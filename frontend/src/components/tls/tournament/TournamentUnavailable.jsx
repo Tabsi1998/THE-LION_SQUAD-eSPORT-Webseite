@@ -7,6 +7,17 @@ import { PublicEmptyState, PublicErrorState } from "@/components/tls/PublicEmpty
 const LIST = { to: "/tournaments", label: "Zur Turnierliste" };
 
 export function TournamentUnavailable({ kind, user = null, loginHref = "/login", onRetry }) {
+  // Abgemeldet (#1942, F13): das Turnier war nur über die eigene Anmeldung sichtbar - keine Fehlermeldung, nur die Bestätigung.
+  if (kind === "left") {
+    return (
+      <PublicEmptyState
+        art="sleep"
+        title="Du bist abgemeldet"
+        description="Deine Anmeldung ist entfernt. Das Turnier ist nur für Mitglieder bzw. über den QR-Code vor Ort sichtbar."
+        primaryAction={LIST}
+      />
+    );
+  }
   if (kind === "notFound") {
     return (
       <PublicEmptyState

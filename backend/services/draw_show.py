@@ -91,11 +91,41 @@ def timing_of(entry: dict, tournament: dict | None, stage: dict | None) -> dict:
             "due_at": since + timedelta(minutes=2 * minutes)}
 
 
+def target_round_label(targets: list[dict], matches: list[dict], tournament: dict | None, stage: dict | None, *,
+                       rounds=None) -> str | None:
+    """Die Zielrunde einer Show-Runde wie im Baum (#1829): „Winner Runde 2“, „Loser Runde 1“."""
+    from services.round_labels import rounds_by_section, side_round_label, stage_kind
+
+    if not targets:
+        return None
+    return side_round_label(targets[0], matches, rounds=rounds if rounds is not None else rounds_by_section(matches),
+                            kind=stage_kind((stage or {}).get("stage_type"), (tournament or {}).get("format"),
+                                            targets[0].get("match_type")))
+
+
+def reminder_text(entry: dict, matches: list[dict], tournament: dict, stage: dict | None, pot_size: int) -> str:
+    """Der Text der Erinnerung (#1942, F7): mit Baumteil und Spielen wie auf der Karte („Loser Runde 2 (LC, LD)“) - stehen
+    Winner und Loser zugleich an, sind die beiden Meldungen zu unterscheiden."""
+    minutes = show_minutes_of(tournament, (stage or {}).get("settings"))
+    targets = sorted(entry["targets"], key=lambda row: (row.get("order") or 0, str(row.get("match_key") or "")))
+    label = next((((slot.get("source") or {}).get("draw") or {}).get("label")
+                  for target in targets for slot in target.get("slots") or []
+                  if ((slot.get("source") or {}).get("draw") or {}).get("label")), None) or "Vorrunde"
+    round_label = target_round_label(targets, matches, tournament, stage)
+    keys = ", ".join(str(target.get("match_key")) for target in targets if target.get("match_key"))
+    where = round_label or label
+    if keys:
+        where = f"{where} ({keys})"
+    names = "1 Name" if pot_size == 1 else f"{pot_size} Namen"
+    return (f"{tournament.get('title') or 'Turnier'}: Die Auslosung für {where} nach {label} wartet seit {minutes} "
+            f"Minuten – {names} im Topf. Jetzt auslosen, sonst lost der Server in {minutes} Minuten selbst.")
+
+
 def lead_cards(matches: list[dict], tournament: dict | None, stages: dict[str, dict], regs_by_id: dict[str, dict],
                *, can_draw: bool, eliminated: set[str] | None = None) -> list[dict]:
     """Die Karten „Auslosung bereit · N Namen“ für die Turnierleitung (Web und App)."""
     from services.match_timing import registration_name
-    from services.round_labels import rounds_by_section, side_round_label, stage_kind
+    from services.round_labels import rounds_by_section
 
     rounds = rounds_by_section(matches)
     cards = []
@@ -115,9 +145,7 @@ def lead_cards(matches: list[dict], tournament: dict | None, stages: dict[str, d
             "label": label or "Vorrunde",
             "round_name": targets[0].get("round_name") if targets else None,
             # Die Zielrunde wie im Baum (#1829): „Winner Runde 2“, „Loser Runde 1“.
-            "round_label": side_round_label(targets[0], matches, rounds=rounds, kind=stage_kind(
-                (stage or {}).get("stage_type"), (tournament or {}).get("format"), targets[0].get("match_type")))
-            if targets else None,
+            "round_label": target_round_label(targets, matches, tournament, stage, rounds=rounds),
             "match_ids": [target["id"] for target in targets],
             "match_keys": [target.get("match_key") for target in targets],
             "pot": [registration_name(regs_by_id.get(registration_id)) for registration_id in pot_ids],
@@ -197,7 +225,8 @@ async def perform_show_draw(db, tournament: dict, stage_id: str, group: str, *, 
 
 # ---------------------------------------------------------------------------------------------- Der Job
 
-async def _remind(db, tournament: dict, stage: dict | None, entry: dict, pot: list[str], now: datetime) -> int:
+async def _remind(db, tournament: dict, stage: dict | None, entry: dict, pot: list[str], now: datetime,
+                  matches: list[dict] | None = None) -> int:
     """Genau eine Erinnerung je Runde: die Marke ``reminded_at`` wird nur gesetzt, wo sie noch fehlt."""
     from services.heat_rebuild import _structure_staff_user_ids
     from services.user_notifications import create_user_notification
@@ -211,11 +240,7 @@ async def _remind(db, tournament: dict, stage: dict | None, entry: dict, pot: li
         return 0
     minutes = show_minutes_of(tournament, (stage or {}).get("settings"))
     key = tournament.get("slug") or tournament["id"]
-    label = next((((slot.get("source") or {}).get("draw") or {}).get("label")
-                  for target in entry["targets"] for slot in target.get("slots") or []
-                  if ((slot.get("source") or {}).get("draw") or {}).get("label")), None) or "Vorrunde"
-    body = (f"{tournament.get('title') or 'Turnier'}: Die Auslosung nach {label} wartet seit {minutes} Minuten – "
-            f"{len(pot)} Namen im Topf. Jetzt auslosen, sonst lost der Server in {minutes} Minuten selbst.")
+    body = reminder_text(entry, matches if matches is not None else entry["targets"], tournament, stage, len(pot))
     for user_id in sorted(await _structure_staff_user_ids(db, tournament["id"])):
         await create_user_notification(
             user_id, "Auslosung wartet", body, url=f"/tournaments/{key}/leitung?fall=draw-{entry['group']}",
@@ -280,5 +305,6 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
                 drawn += await _draw_due(db, tournament, entry)
                 continue
             if timing["remind_at"] <= now and not entry.get("reminded_at"):
-                reminded += await _remind(db, tournament, stage, entry, draw_pot(entry["group"], entry.get("stage_id"), all_matches), now)
+                reminded += await _remind(db, tournament, stage, entry, draw_pot(entry["group"], entry.get("stage_id"), all_matches), now,
+                                         all_matches)
     return {"reminded": reminded, "drawn": drawn}

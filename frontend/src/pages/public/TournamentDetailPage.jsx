@@ -163,6 +163,19 @@ function TournamentDetailView() {
     setLoadProblem(null);
     refresh();
   };
+  // Abgemeldet und danach nicht mehr sichtbar (#1942, F13): ein Nicht-Mitglied ohne QR-Code sah das Turnier nur über
+  // seine Anmeldung - statt „Turnier ist nicht sichtbar“ über der alten Seite kommt eine ruhige Bestätigung.
+  const [leftKey, setLeftKey] = useState("");
+  const reloadAfterLeave = async () => {
+    try {
+      await load();
+      setLoadProblem(null);
+    } catch (error) {
+      const kind = problemKind(error);
+      if (kind === "denied" || kind === "notFound") setLeftKey(loadKey);
+      else setLoadProblem({ key: loadKey, kind });
+    }
+  };
 
   useEffect(() => {
     refresh();
@@ -278,7 +291,7 @@ function TournamentDetailView() {
       if (!ok) return;
       await api.delete(`/tournaments/${t.id}/registrations/${myReg.id}`);
       toast.success("Du bist vom Turnier abgemeldet.");
-      await load();
+      await reloadAfterLeave();
     }, "Abmeldung fehlgeschlagen.");
   };
 
@@ -295,9 +308,19 @@ function TournamentDetailView() {
       if (!ok) return;
       await api.delete(`/tournaments/${t.id}/registrations/${myReg.id}`);
       toast.success("Anmeldung entfernt.");
-      await load();
+      await reloadAfterLeave();
     }, "Die Anmeldung konnte nicht entfernt werden.");
   };
+
+  if (leftKey && leftKey === loadKey) {
+    return (
+      <PublicLayout>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14" data-testid="tournament-unavailable">
+          <TournamentUnavailable kind="left" user={user} />
+        </div>
+      </PublicLayout>
+    );
+  }
 
   if (!t) {
     const problem = user !== undefined && loadProblem?.key === loadKey ? loadProblem.kind : null;

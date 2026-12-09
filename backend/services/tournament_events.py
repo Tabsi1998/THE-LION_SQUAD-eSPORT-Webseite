@@ -283,6 +283,8 @@ def _readvance(heat: dict, by_id: dict[str, dict], registration_id: str, now_iso
                for row in moved_up_seating(heat, by_id, gone) if not row["fixed"] and not row["awaiting"]]
     if all(slot.get("registration_id") == (wanted or {}).get("registration_id") for _e, _t, slot, wanted in entries):
         return
+    entries = _keep_drawn_seats(entries)
+    occupied_before = {id(slot): slot.get("registration_id") for _e, _t, slot, _w in entries}
     touched: dict[str, dict] = {}
     for _entry, target, slot, _wanted in entries:
         if slot.get("registration_id"):
@@ -321,11 +323,73 @@ def _readvance(heat: dict, by_id: dict[str, dict], registration_id: str, now_iso
             slot["source_result"] = {**(slot.get("source_result") or {}),
                                      "reason": "eliminated" if current == registration_id else "bye"}
         heat["updated_at"] = now_iso
+    _order_drawn_ranks(heat, entries)
     for target in touched.values():
         target["status"] = _status_after_slot_fill(target, preserve_terminal=False)
         if target["status"] == "ready" and target.get("scheduled_at"):
             target["status"] = "scheduled"
         target["updated_at"] = now_iso
+    # Ein geloster Lauf, der dabei jemanden verliert und niemanden dazubekommt, spielt mit einem weniger (#1942, F6) -
+    # das steht im Plan, statt still ein Freilos zu werden.
+    for target in touched.values():
+        if not _is_drawn_group(target):
+            continue
+        seats = [slot for _e, t, slot, _w in entries if t is target]
+        lost = [slot for slot in seats if occupied_before.get(id(slot)) and not slot.get("registration_id")]
+        if lost:
+            ops.append({"kind": "slot_cleared", "match_id": target["id"], "match_key": target.get("match_key"),
+                        "round_name": target.get("round_name"), "remaining": _filled(target)})
+
+
+def _is_drawn_group(target: dict) -> bool:
+    """Gemischt oder Show-Auslosung: die Plätze sind gelost, nicht nach Schema (sofort zufällig folgt dem Schema)."""
+    return bool(draw_group_of(target)) and match_mode(target) != "instant"
+
+
+def _keep_drawn_seats(entries: list[tuple]) -> list[tuple]:
+    """Ausgelost (#1942, F6): wer nach dem Aufrücken im selben gelosten Lauf bleibt, behält seinen Sitz - auch wenn sein
+    Rang jetzt zu einem anderen Platz der Quelle gehört. Sonst hieß es „rückt nach“, obwohl die Person schon dort saß,
+    und der Plan verschwieg, dass der Lauf einen weniger hat. Nur die Plätze desselben Laufs und Wegs tauschen."""
+    groups: dict[tuple, list[int]] = defaultdict(list)
+    for index, (entry, target, _slot, _wanted) in enumerate(entries):
+        if _is_drawn_group(target):
+            groups[(target["id"], entry.get("flow"))].append(index)
+    result = list(entries)
+    for indexes in groups.values():
+        free = [entries[index][2] for index in indexes]
+        assigned: dict[int, dict] = {}
+        for index in indexes:
+            wanted_id = (entries[index][3] or {}).get("registration_id")
+            own = next((slot for slot in free if wanted_id and slot.get("registration_id") == wanted_id), None)
+            if own is not None:
+                assigned[index] = own
+                free.remove(own)
+        for index in indexes:
+            if index not in assigned:
+                assigned[index] = free.pop(0)
+            entry, target, _slot, wanted = entries[index]
+            result[index] = (entry, target, assigned[index], wanted)
+    return result
+
+
+def _order_drawn_ranks(heat: dict, entries: list[tuple]) -> None:
+    """Die gelosten Plätze einer Quelle werden nach dem Rang am Platz den Weiterleitungen zugeordnet
+    (``_entry_seat``). Nach ``_keep_drawn_seats`` bekommt ein frei gewordener Platz deshalb den Rang seiner
+    Weiterleitung (nie kleiner als der davor) - so findet ein zweiter Lauf und jede Korrektur dieselbe Zuordnung."""
+    previous: dict[str, int] = {}
+    for entry, target, slot, _wanted in entries:
+        if not _is_drawn_group(target):
+            continue
+        flow = entry.get("flow")
+        origin = slot.get("source_result") or {}
+        if slot.get("registration_id"):
+            previous[flow] = int(origin.get("rank") or 0)
+            continue
+        if origin.get("from_match_id") != heat["id"]:
+            continue
+        rank = max(previous.get(flow, 0), int(_advancement_result_rank(heat, entry) or 0))
+        slot["source_result"] = {**origin, "rank": rank}
+        previous[flow] = rank
 
 
 def _plan_bracket(stage_matches: list[dict], matches: list[dict], by_id: dict[str, dict], registration_id: str,

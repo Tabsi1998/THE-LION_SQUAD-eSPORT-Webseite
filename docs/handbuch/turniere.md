@@ -393,7 +393,8 @@ neuer Rechnung. Alles Weitere steht in [Abrechnung](../ABRECHNUNG.md).
   Bracket auf beiden Wegen: wer auf den Sieger-Weg nachrückt, verlässt dafür das Loser Bracket, dort rückt der Nächste
   auf, der letzte Platz wird ein Freilos. Wer im nächsten Lauf schon aufgerufen oder gefahren ist, bleibt dort. Wird
   die nächste Runde ausgelost (auch **Jetzt auslosen** je Weg und **Neu auslosen**), gilt dieselbe Reihe: wer
-  ausgetreten ist, kommt in keinen Topf, die Nächsten rücken auf. Danach steht
+  ausgetreten ist, kommt in keinen Topf, die Nächsten rücken auf. Ist schon gelost, behält, wer im gelosten Lauf
+  bereits sitzt, seinen Platz; verliert ein Lauf dabei jemanden, sagt der Plan „der Platz wird frei, 3 bleiben“. Danach steht
   die Anmeldung auf **Ausgetreten** bzw. **Disqualifiziert**; setzen lassen sich diese Werte nur über den Umbauplan.
   Zurücknehmen geht über die Statusauswahl, mit demselben Recht wie das Eintragen und nur, wenn die Person in keinem festen Spiel
   mehr steht und im Baum ein Platz frei ist – sonst sagt die Meldung, warum nicht, und nichts ändert sich. Der Check-in
@@ -490,7 +491,8 @@ oder **Stationsleitung** in diesem Turnier; im Status **Check-in offen** öffnet
     im Baum „Auslosung bereit“; die **Turnierleitung am Handy** (Reiter „Braucht Aufmerksamkeit“) und der Kasten
     „Auslosung“ im Reiter Spiele zeigen „Auslosung bereit · N Namen“ mit dem Topf und dem Knopf **Jetzt auslosen**
     (Aufbau-Recht). Nach der eingestellten Zeit (Vorgabe 10 Minuten, je Turnier und Phase) erinnert der Server die
-    Turnierleitung; nach noch einmal so viel Zeit lost er selbst.
+    Turnierleitung – mit Baumteil und Läufen wie auf der Karte („Loser Runde 2 (LC, LD)“), damit zwei Erinnerungen
+    für Sieger- und Verlierer-Weg zu unterscheiden sind; nach noch einmal so viel Zeit lost er selbst.
   - **Sofort zufällig**: Ist ein Spiel fertig, kommt jeder Weiterkommer **sofort** auf einen zufälligen freien Platz
     der nächsten Runde (gleiche Runde und gleicher Abschnitt; Sieger und Verlierer landen ohnehin in getrennten
     Runden). Ein Spiel kann starten, sobald es voll ist – alles kann passieren. Im Baum fährt jeder Name einzeln über die
