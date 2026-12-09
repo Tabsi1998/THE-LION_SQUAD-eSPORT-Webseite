@@ -385,9 +385,7 @@ Anmeldungen auch über Co-Teams, deren Captain/Vertreter man ist. Aufrufer mit e
 
 Die App meldet heute ohne `games`: Erstmeldung → abgelehnt mit dem Satz oben; Bestätigung einer vorhandenen
 Meldung mit gleichem Stand → angenommen; abweichender Stand ohne `games` → ebenfalls abgelehnt mit demselben Satz
-(Einspruch über die App bleibt möglich). Aufstellungen spielen für die Tabelle keine Rolle. Ältere App-Versionen melden so; seit #2173
-meldet die App mit `games`, seit #2590 zeigt sie die gespielten Maps und trägt Aufstellung bzw. Teilnehmerliste über
-`PUT /matches/{id}/lineups` nach (Captain und Vertreter, bis zur Frist).
+(Einspruch über die App bleibt möglich). Aufstellungen spielen für die Tabelle keine Rolle.
 
 ### Spielbetrieb (#2201, Paket A.3)
 
