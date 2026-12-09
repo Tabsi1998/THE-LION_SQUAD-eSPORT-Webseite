@@ -95,6 +95,8 @@ async def test_the_draft_covers_payment_shipping_withdrawal_warranty_and_privacy
     assert "Lieferanschrift" in text and "Gamertag" in text and "nicht auf der Rechnung" in text and "90 Tage" in text
     # Speicherdauer je Angabe: Anschriften, Gamertag und Nummer bis zur Kontolöschung, Abschluss auch „abgelaufen“, Warenkorb
     assert text.count("bis du dein Konto löschst") >= 3 and "abgelaufen" in text and "Warenkorb" in text
+    # Die Bestellung leert den Warenkorb nicht (place_order), der Verfall leert ihn beim Öffnen (shop_cart.view).
+    assert "bis du bestellst" not in text and "leeren wir ihn beim nächsten Öffnen" in text
     # Offene Stellen sind markiert, nichts ist als gültig ausgegeben
     assert "[offen:" in text
     assert not re.search(r"\b(fuer|ueber|weiss)\b", text)

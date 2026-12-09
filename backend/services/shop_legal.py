@@ -193,7 +193,7 @@ def privacy_section(legal: dict, *, draft: bool = DRAFT) -> dict | None:
                        f"**Druckdateien mit Gamertag oder Vereinsnummer** löschen wir {PRINT_FILE_RETENTION_DAYS} Tage, nachdem "
                        "die Bestellung abgeschlossen ist (zugestellt, zurückgeschickt, storniert oder abgelaufen).",
                        "**Warenkorb:** die gewählten Artikel und bei personalisierten Artikeln der Gamertag, bis du ihn leerst "
-                       "oder dein Konto löschst.",
+                       "oder dein Konto löschst. Änderst du ihn längere Zeit nicht, leeren wir ihn beim nächsten Öffnen.",
                        "**Beträge, Artikel und Verlauf der Bestellung** bewahren wir für die Buchhaltung ohne Frist auf. "
                        "Löschst du dein Konto, entfernen wir daran Anschriften (bis auf das Land), Gamertag und Vereinsnummer; "
                        "der Rest bleibt ohne Bezug zu deiner Anschrift.",
