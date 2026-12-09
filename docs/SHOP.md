@@ -383,6 +383,19 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
   oder `None`), `shipping_cents(config, schätzung)` nimmt die Schätzung, sonst die **Ersatzpauschale**; fehlt auch die
   (Vorgabe: keine), wird nicht bestellt – kein Versand zum Nulltarif. 0 € nur, wenn die Schätzung ausdrücklich 0 ist.
   Eingefroren werden Betrag und Herkunft (`frozen.shipping_source`: `estimate` oder `fallback`).
+  **Wer zahlt** (Entscheidung Obmann zu #1715, 07.12.2026): Käufer ohne Mitgliedschaft zahlen den Versand; Mitglieder
+  zahlen ihn ohnehin über den Bruttobetrag von Printful (#2135). Einen Schalter „weitergeben/anteilig/pauschal“ gibt es
+  deshalb nicht – der Versand wird immer weitergegeben und steht als eigene Zeile auf der Rechnung (`invoice_lines`).
+- **Lieferzeit** (#1715): Mit jeder Schätzung des Warenkorbs fragt der Shop Printful nach der Lieferzeit der Versandart
+  `STANDARD` (`PrintfulClient.delivery_estimate`, `POST /v2/shipping-rates`, hinaus gehen nur Land, PLZ, Variante,
+  Menge, Druckfläche mit Technik und Produktoptionen – keine Datei, keine Person). Kasse und Bestellung tragen sie als
+  `delivery` (`min_days`/`max_days`: nur Transport, `min_date`/`max_date`: mit Produktion, `estimated_at`); die
+  Bestellung friert sie ein (`frozen.delivery`). Fehlt die Antwort oder sind die Felder leer bzw. unplausibel, bleibt das
+  Feld leer – eine Lieferzeit hält keine Kasse und keine Bestellung auf.
+- **Ausfall der Schätzung** (#1715): Antwortet Printful nicht, läuft die Bestellung mit der Ersatzpauschale weiter
+  (`shipping_source = "fallback"`) und bekommt das Ereignis `order.shipping_fallback` (mit dem Betrag) – so sieht der
+  Kassier, welche Bestellungen mit Pauschale liefen. Die Abweichung zum echten Versand fängt die Prüfung vor dem
+  Auslösen (`assess`) ab.
 - **Toleranz bei Preisänderung** (`price_tolerance_cents`, #2135): Vorgabe 0,50 €, 0 bis 100 €. Schätzt Printful vor
   dem Auslösen um mehr als diesen Betrag teurer, geht die Bestellung an die Leitung („Preis geändert“). 0 € heißt: jede
   Verteuerung prüft die Leitung.
@@ -1538,7 +1551,7 @@ Vereinsnummer nur mit Berechtigung, vergebener Nummer und Einwilligung des Konto
 Warenkorb auf
 **derselben Grundlage** (`shop_pricing.estimate_rows`: je Position die Grunddateien der Variante): `source`, je
 Position `line_total_cents`, `items_cents`, `shipping_cents`, `fees_cents`, `tax_cents`, `markup_cents`,
-`total_cents`. Es entstehen keine Dateien. Ein Gamertag ändert den Preis nicht - `place_order` friert danach denselben
+`total_cents`, `shipping_source` und die Lieferzeit `delivery` (#1715, sonst `null`). Es entstehen keine Dateien. Ein Gamertag ändert den Preis nicht - `place_order` friert danach denselben
 Betrag ein oder lehnt genauso ab. Ohne Printful derselbe Rückfall (übernommener Preis plus Versandschätzung bzw.
 Ersatzpauschale; fehlt beides, keine Zahl).
 

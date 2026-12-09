@@ -409,7 +409,7 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
     else:
         items_cents = sum(item["quantity"] * item["unit_price_cents"] for item in items)
         amounts = {"items_cents": items_cents, "shipping_cents": shipping_cents, "fees_cents": 0,
-                   "shipping_source": "estimate" if estimate is not None else "fallback",
+                   "shipping_source": shop_pricing.shipping_source(estimate), "delivery": None,
                    "total_cents": items_cents + markup_cents + shipping_cents,
                    "price_source": shop_pricing.SOURCE_FALLBACK, "printful_costs": None, "tax_shares": None}
     order = {
@@ -436,6 +436,11 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
         return await _same_order(db, winner, request_hash)
     await append_event(db, order_id, "order.placed", event_key="placed", actor_id=actor_id,
                        data={"total_cents": order["frozen"]["total_cents"], "item_count": len(items)})
+    if order["frozen"]["shipping_source"] == "fallback":
+        # Printful hat nicht geschätzt: die Bestellung läuft mit der Ersatzpauschale weiter, der Kassier sieht es
+        # (#1715) - die Abweichung zum echten Versand zeigt die Prüfung vor dem Auslösen.
+        await append_event(db, order_id, "order.shipping_fallback", event_key="shipping_fallback", actor_id=actor_id,
+                           data={"shipping_cents": order["frozen"]["shipping_cents"]})
     return order, True
 
 
