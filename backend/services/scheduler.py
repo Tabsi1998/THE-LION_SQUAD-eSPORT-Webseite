@@ -203,6 +203,30 @@ async def _safe_shop_catalog_sync():
         _log_task_failure("shop_catalog_sync", exc)
 
 
+async def _safe_shop_notices():
+    """Shop (#1722): neue Schritte der Bestellungen an Käufer und Finanzen melden - je Ereignis einmal."""
+    try:
+        from database import get_db
+        from services.shop_notifications import send_pending
+        counts = await send_pending(get_db())
+        if counts["buyer"] or counts["finance"]:
+            logger.info(f"[scheduler] shop_notices {counts}")
+    except Exception as exc:
+        _log_task_failure("shop_notices", exc)
+
+
+async def _safe_shop_payment_reminders():
+    """Shop (#1722): Zahlungserinnerung nach den eingefrorenen Tagen (10 und 17) - nie ein automatisches Storno."""
+    try:
+        from database import get_db
+        from services.shop_notifications import send_payment_reminders
+        counts = await send_payment_reminders(get_db())
+        if counts["sent"]:
+            logger.info(f"[scheduler] shop_payment_reminders {counts}")
+    except Exception as exc:
+        _log_task_failure("shop_payment_reminders", exc)
+
+
 async def _safe_shop_pair_sweep():
     """Shop (#2084): halbe Motiv-Paare nach einem Absturz aufräumen - alte ``pending``-Versionen samt Dateien, das
     Motiv zurück auf den Stand davor. Nie etwas, auf das eine Bestellung zeigt."""
@@ -1429,6 +1453,12 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("shop_pair_sweep", _safe_shop_pair_sweep), IntervalTrigger(minutes=15),
                   id="shop_pair_sweep", max_instances=1, coalesce=True,
                   next_run_time=datetime.now(timezone.utc) + timedelta(seconds=45))
+    # Shop (#1722): Meldungen zu Bestellungen jede Minute; Zahlungserinnerungen stündlich ab 9 Uhr (Wiener Zeit) bis 20 Uhr.
+    sched.add_job(_single_replica("shop_notices", _safe_shop_notices), IntervalTrigger(seconds=60),
+                  id="shop_notices", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("shop_payment_reminders", _safe_shop_payment_reminders, lease_seconds=300.0),
+                  CronTrigger(hour="9-20", minute=40, timezone="Europe/Vienna"),
+                  id="shop_payment_reminders", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("achievement_of_week", _safe_achievement_of_week), CronTrigger(day_of_week="mon", hour=8, minute=0, timezone="Europe/Vienna"),
                   id="achievement_of_week", replace_existing=True)
     sched.add_job(_single_replica("achievement_recap", _safe_achievement_recap, lease_seconds=900.0), CronTrigger(day_of_week="mon", hour=9, minute=0, timezone="Europe/Vienna"),

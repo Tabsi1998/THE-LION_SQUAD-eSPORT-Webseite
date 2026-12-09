@@ -91,6 +91,13 @@ OPTIONAL_EMAIL_PREFERENCES = {
         "description": "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.",
         "default": True,
     },
+    # Vereinsshop (#1722): Stand der eigenen Bestellung, für Finanzen die Fälle zum Entscheiden. Bestellbestätigung, Storno und
+    # Zahlungserinnerung kommen trotzdem per Mail (Pflicht, ``REQUIRED_EMAIL_TEMPLATES``).
+    "shop_orders": {
+        "label": "Shop-Bestellungen",
+        "description": "Stand deiner Bestellungen im Vereinsshop: bezahlt, versendet, zugestellt. Bestätigung, Storno und Zahlungserinnerung kommen immer per Mail.",
+        "default": True,
+    },
 }
 
 DELIVERY_CHANNEL_PREFERENCES = {
@@ -165,6 +172,9 @@ TEMPLATE_CATEGORY = {
     "birthday_greeting": "birthday_greetings",
     "achievement_recap": "achievement_recap",
     "invoice_ready": "billing_updates",
+    # Vereinsshop (#1722): die Pflicht-Mail (Bestätigung, Storno, Erinnerung) und die abbestellbare (bezahlt, versendet).
+    "shop_order_notice": "shop_orders",
+    "shop_order_update": "shop_orders",
     "direct_message": "community_messages",
     "team_chat_message": "community_messages",
     "team_chat_mention": "community_messages",
@@ -276,6 +286,10 @@ NOTIFICATION_KIND_CATEGORY = {
     "duty_reminder": "duty_roster",
     "membership_update": "membership_updates",
     "invoice_ready": "billing_updates",
+    # Vereinsshop (#1722): Stand der eigenen Bestellung, Zahlungserinnerung, Fälle für Finanzen.
+    "shop_order": "shop_orders",
+    "shop_payment_reminder": "shop_orders",
+    "shop_finance": "shop_orders",
     # Benachrichtigungs-Zentrum (#1662): jede Art, die der Code erzeugt, hat ein Thema (Wächter
     # tests/test_notification_kinds_inventory_unit.py). Diese hatten bisher keins und ließen sich deshalb nicht abschalten.
     "access_link_invite": "tournament_updates",
@@ -317,7 +331,7 @@ _IMPORTANT = {
     "tournament_staff", "tournament_progress", "tournament_bracket", "tournament_pause", "tournament_heat_rebuild",
     "access_link_invite", "league_broadcast", "direct_message", "match_chat_mention", "team_chat_mention",
     "tournament_chat_mention", "team_invite", "prize_status", "prize_pending", "f1_prize", "f1_prize_reminder",
-    "helper_call", "helper_reminder", "duty_roster", "duty_request", "duty_reminder", "ballot_open", "event_poll_reminder", "invoice_ready", "membership_invited", "rights_change",
+    "helper_call", "helper_reminder", "duty_roster", "duty_request", "duty_reminder", "ballot_open", "event_poll_reminder", "invoice_ready", "shop_payment_reminder", "shop_finance", "membership_invited", "rights_change",
     "membership_decision", "moderation",
 }
 NOTIFICATION_KIND_IMPORTANCE: dict[str, str] = {
@@ -366,6 +380,8 @@ REQUIRED_EMAIL_TEMPLATES = {
     "membership_activated",
     "membership_deactivated",
     "membership_blocked",
+    # Vereinsshop (#1722): Bestellbestätigung, Storno und Zahlungserinnerung - nicht abbestellbar.
+    "shop_order_notice",
     "test",
 }
 
@@ -461,10 +477,12 @@ TOPIC_MODES: dict[str, dict[str, bool]] = {
 LEVEL_TOPICS: tuple[str, ...] = (
     "match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
     "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster",
+    "shop_orders",
 )
 # Je Stufe die Themen per Push; alle anderen „Nur in der App“. Helferdienste sind ein Aufruf an dich - bei „Wichtiges“ per Push.
 # Der Dienstplan (#2635) kommt in jeder Stufe per Push: Wer eingeteilt ist, muss Änderungen sofort erfahren - und bestehende Konten
-# (ohne eigenen Schalter dafür) bleiben so genau in ihrer Stufe statt plötzlich „Eigene Auswahl“ zu zeigen.
+# (ohne eigenen Schalter dafür) bleiben so genau in ihrer Stufe statt plötzlich „Eigene Auswahl“ zu zeigen. Ebenso die
+# Shop-Bestellungen (#1722): die eigene Bestellung und die Fälle für Finanzen.
 NOTIFICATION_LEVELS: dict[str, dict[str, Any]] = {
     "all": {
         "label": "Alles",
@@ -473,14 +491,14 @@ NOTIFICATION_LEVELS: dict[str, dict[str, Any]] = {
     },
     "important": {
         "label": "Wichtiges",
-        "description": "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste und dein Dienstplan per Push. Der Rest liegt in der Glocke.",
+        "description": "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste, dein Dienstplan und deine Shop-Bestellungen per Push. Der Rest liegt in der Glocke.",
         "push": frozenset({"match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts",
-                           "duty_roster"}),
+                           "duty_roster", "shop_orders"}),
     },
     "few": {
         "label": "Wenig",
-        "description": "Nur Spiele und Aufrufe, Rechnungen und dein Dienstplan per Push. Alles andere liegt in der Glocke.",
-        "push": frozenset({"match_reminders", "billing_updates", "duty_roster"}),
+        "description": "Nur Spiele und Aufrufe, Rechnungen, dein Dienstplan und deine Shop-Bestellungen per Push. Alles andere liegt in der Glocke.",
+        "push": frozenset({"match_reminders", "billing_updates", "duty_roster", "shop_orders"}),
     },
 }
 CUSTOM_LEVEL = "custom"

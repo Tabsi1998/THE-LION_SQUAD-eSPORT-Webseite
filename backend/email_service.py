@@ -652,6 +652,34 @@ def tpl_invoice_ready(display_name: str, source: str, amount: str, due_on: str =
     return f"Deine Rechnung zu {subject_source} ist da", _wrap("Deine Rechnung ist da", body, "Rechnung ansehen", url or None)
 
 
+def _shop_order_mail(display_name: str, headline: str, message: str, order_number: str, url: str, preferences_url: str) -> tuple[str, str]:
+    """Shop-Bestellung (#1722): nur die Bestellnummer und der Schritt - Betrag, Anschrift und Artikel stehen im Konto."""
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>{message}</p>"
+        "<p>Alle Einzelheiten findest du bei deiner Bestellung im Konto – nach der Anmeldung, nur für dich.</p>"
+    )
+    if preferences_url:
+        body += (
+            '<p style="font-size:12px;color:#6b7280">'
+            f'Diese Mails kannst du in deinen <a href="{preferences_url}">E-Mail-Einstellungen</a> abbestellen.</p>'
+        )
+    return f"{headline} – {order_number}", _wrap(headline, body, "Bestellung ansehen", url or None)
+
+
+@mail_template
+def tpl_shop_order_notice(display_name: str, headline: str, message: str, order_number: str, url: str = "", preferences_url: str = "") -> tuple[str, str]:
+    """Pflicht-Mail zur Shop-Bestellung (#1722): eingegangen, storniert, abgelaufen, Zahlungserinnerung - nicht abbestellbar,
+    darum ohne Hinweis auf die Einstellungen."""
+    return _shop_order_mail(display_name, headline, message, order_number, url, "")
+
+
+@mail_template
+def tpl_shop_order_update(display_name: str, headline: str, message: str, order_number: str, url: str = "", preferences_url: str = "") -> tuple[str, str]:
+    """Abbestellbare Mail zur Shop-Bestellung (#1722): bezahlt, versendet - Thema „Shop-Bestellungen“."""
+    return _shop_order_mail(display_name, headline, message, order_number, url, preferences_url)
+
+
 @mail_template
 def tpl_direct_message(display_name: str, sender_name: str, preview: str = "", url: str = "", preferences_url: str = "") -> tuple[str, str]:
     sender = sender_name or "Benutzer"
@@ -817,6 +845,8 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "birthday_greeting": tpl_birthday_greeting,
         "achievement_recap": tpl_achievement_recap,
         "invoice_ready": tpl_invoice_ready,
+        "shop_order_notice": tpl_shop_order_notice,
+        "shop_order_update": tpl_shop_order_update,
         "direct_message": tpl_direct_message,
         "team_chat_mention": tpl_team_chat_mention,
         "notification_digest": tpl_notification_digest,

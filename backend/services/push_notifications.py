@@ -109,6 +109,10 @@ PUSH_CHANNELS = {
     "membership_decision": "lion_club",   # Entscheidung oder neuer Status der Mitgliedschaft (#2125)
     "jersey_number": "lion_club",   # Wunschnummer (#2034): Entscheidung des Vorstands
     "invoice_ready": "lion_club",
+    # Vereinsshop (#1722): eigene Bestellung, Zahlungserinnerung, Fälle für Finanzen.
+    "shop_order": "lion_club",
+    "shop_payment_reminder": "lion_club",
+    "shop_finance": "lion_club",
     "moderation": "lion_club",
     "rights_change": "lion_club",   # Rolle, Freigabe oder Vorstandsposten geändert (#2125)
     "admin_push_test": "lion_club",

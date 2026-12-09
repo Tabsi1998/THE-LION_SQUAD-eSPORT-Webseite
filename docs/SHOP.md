@@ -1750,6 +1750,40 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
   führt den Stand nach; abgeschlossene Bestellungen fragt er nicht. Meldet Printful „fulfilled“ und sind alle
   gespeicherten Sendungen zugestellt, holt er „zugestellt“ nach.
 
+## Benachrichtigungen (#1722)
+
+Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute) und `shop_payment_reminders` (stündlich
+9 bis 20 Uhr Wiener Zeit). Thema in den Einstellungen: **Shop-Bestellungen** (`shop_orders`, in jeder Stufe per Push).
+
+- **Postausgang:** Der Job liest neue Ereignisse `order.placed` und `order.status` der letzten 24 Stunden aus dem Verlauf
+  und meldet je Ereignis genau einmal (Merker `notice_at` am Ereignis, vor dem Versand gesetzt). Ein Fehler im Versand
+  hält nie einen Statuswechsel auf; ältere Ereignisse bleiben still. Kommt ein Stand ein zweites Mal (zweiter „Fehler“
+  nach erneuter Freigabe, zweites „Preis geändert“), gibt es wieder eine Meldung.
+- **Käufer** (Art `shop_order`, Link `/shop/bestellung/<id>`):
+
+  | Schritt | Meldung | Mail |
+  | --- | --- | --- |
+  | bestellt | Bestellung eingegangen | Pflicht (`shop_order_notice`) |
+  | bezahlt | Zahlung eingegangen | abbestellbar (`shop_order_update`) |
+  | versendet | Deine Bestellung ist unterwegs | abbestellbar |
+  | zugestellt | Bestellung zugestellt | – |
+  | storniert / abgelaufen | Bestellung storniert / abgelaufen | Pflicht |
+
+- **Finanzen** (Art `shop_finance`, Link `/admin/shop`; alle mit dem Bereich „Finanzen“ außer der Person, die den Schritt
+  selbst gemacht hat): wartet auf Freigabe, Preis geändert, Fehler (angehalten oder abgelehnt), Retoure – ohne Mail.
+- **Zahlungserinnerung** (Art `shop_payment_reminder`, Pflicht-Mail): an den Tagen aus `frozen.payment_rules.reminder_days`
+  (heute 10 und 17), gezählt ab dem Rechnungstag: dem spätesten aus wirksamem Zahlungsziel `due_on` minus
+  `overdue_after_days`, Freigabe und Anlage des Belegs und Bestelltag. Ist das Ziel in Dolibarr kürzer (etwa ein von
+  Hand freigegebener Beleg), kommt die Erinnerung so nie vor Freigabe + Stufe. Nur für Bestellungen „wartet auf Zahlung“ mit freigegebenem Beleg im Zahlungsstand offen,
+  teilweise bezahlt oder überfällig. Keine Erinnerung bei offenem Prüffall oder wenn der Beleg seit mehr als 6 Stunden
+  nicht gelesen wurde (Dolibarr nicht erreichbar). Je Bestellung und Stufe einmal (Ereignis `order.payment_reminder`
+  mit Schlüssel `payment_reminder:<Tag>`); ist eine Stufe verpasst, kommt nur die jüngste. Bei Teilzahlung nennt der
+  Text den offenen Rest ohne Betrag. Storniert wird nie automatisch.
+- **Datenschutz:** Meldung, Push und Mail nennen nur die Bestellnummer `LSW-…` – nie Betrag, Anschrift oder Artikel.
+  Discord ist kein Weg dafür.
+- **Noch offen** (eigene Pakete): Rückfrage bei fehlenden Angaben, „Guthaben bei Printful knapp“, Prüffälle des Shops an
+  Finanzen, Erinnerungstage im Admin einstellen (#1706).
+
 ## Rechtstexte (#1702, Entwurf)
 
 **Stand: Entwurf.** Die Agenten haben die Texte geschrieben; der Verein lässt sie vor dem ersten Verkauf rechtlich

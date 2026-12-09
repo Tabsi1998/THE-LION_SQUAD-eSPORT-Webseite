@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Einstellungen: neues Thema „Shop-Bestellungen“ (Push, Nur App oder Aus) für den Stand eigener Bestellungen und die Zahlungserinnerung; in der Glocke heißen diese Meldungen „Shop“ bzw. „Zahlung“. (#1722)
 - Mobile: Liga-Spiel: die gespielten Maps mit Bild, Modus, Sieger, Punkten und den Aufstellungen beider Seiten stehen jetzt an der Matchseite; „Wiederholt“, „Zugesprochen“ und nicht gespielte Maps wie im Web. (#2590)
 - Mobile: Liga-Spiel: Captain und Vertreter tragen die fehlende Aufstellung je Map bzw. die Teilnehmerliste bis zur Frist in der App nach; danach steht der Weg über die Leitung mit „@leitung im Matchchat“. (#2590)
 - Mobile: Matchseite: „Deine Meldung“ zeigt nach „Problem melden“, was die Turnier- bzw. Liga-Leitung entschieden hat – Ergebnis bleibt, korrigiert oder hinfällig, mit Begründung; „In Klärung“ sagt „Problem gemeldet“ statt „Dispute“. (#2173)

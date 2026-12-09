@@ -67,6 +67,8 @@ CATALOG: dict[str, dict[str, str]] = {
     "membership_exit_withdrawn_admin": {"name": "Austritt zurückgenommen (an den Vorstand)", "purpose": "Hinweis, dass ein Mitglied die Austrittserklärung zurückgenommen hat (#2125).", "recipient": "alle mit der Vereinsverwaltung", "category": "membership"},
     "jersey_number_request_admin": {"name": "Antrag auf eine andere Nummer (an den Vorstand)", "purpose": "Ein Mitglied möchte eine andere Wunschnummer (#2034) – ohne die Nummer selbst; der Antrag steht im Admin unter Mitglieder → Nummern.", "recipient": "Club-Admins und Superadmins", "category": "membership"},
     "invoice_ready": {"name": "Deine Rechnung ist da", "purpose": "Sobald eine Event- oder Turnierrechnung freigegeben ist (#841) – mit Betrag, Zahlungsziel und Link ins Konto, ohne Anhang.", "recipient": "die Person, die angemeldet hat", "category": "billing"},
+    "shop_order_notice": {"name": "Shop: Bestellung (Pflicht)", "purpose": "Bestellung eingegangen, storniert oder abgelaufen und die Zahlungserinnerung nach 10 und 17 Tagen (#1722) – nur Bestellnummer und Link ins Konto, nicht abbestellbar.", "recipient": "die Person, die bestellt hat", "category": "billing"},
+    "shop_order_update": {"name": "Shop: Stand der Bestellung", "purpose": "Zahlung eingegangen oder Bestellung versendet (#1722) – nur Bestellnummer und Link ins Konto, abbestellbar unter „Shop-Bestellungen“.", "recipient": "die Person, die bestellt hat", "category": "billing"},
     "birthday_greeting": {"name": "Geburtstagsgruß", "purpose": "Ein Gruß am Geburtstag, wenn das Datum im Profil steht.", "recipient": "das Konto", "category": "community"},
     "achievement_recap": {"name": "Wochenrückblick Erfolge", "purpose": "Montags 09:00 an alle, die in der Woche XP oder Erfolge gesammelt haben – abbestellbar.", "recipient": "das Konto", "category": "community"},
     "direct_message": {"name": "Neue Direktnachricht", "purpose": "Jemand hat eine Nachricht geschrieben (nur, wenn die Person Mails dazu zulässt).", "recipient": "der Empfänger der Nachricht", "category": "community"},
@@ -87,6 +89,7 @@ CATALOG: dict[str, dict[str, str]] = {
 
 # Beispielwerte je Variablenname - für Vorschau und Testmail.
 SAMPLES: dict[str, str] = {
+    "headline": "Bestellung eingegangen", "order_number": "LSW-1A2B3C4D5E",
     "display_name": "Paula", "name": "Paula", "applicant": "Paula Beispiel", "member": "Paula Beispiel", "invited_by": "Vorstand", "sender_name": "Max", "team_name": "Neon Kings",
     "tournament_title": "Mario Kart Winter Cup", "title": "Winter Clash 2026 – Anmeldung offen", "opponent": "Team Neon Kings", "station": "Station 3",
     "when": "Samstag, 04.10.2026, 18:00", "until": "18:30 Uhr", "deadline": "31.10.2026", "location": "Vereinsheim Innsbruck",
