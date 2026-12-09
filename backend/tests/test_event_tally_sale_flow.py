@@ -23,6 +23,7 @@ async def sale_setup(flow, fake, **kwargs):
         for _ in range(taps):
             assert (await own_mark(flow, people[name], event, bier)).status_code == 200
     kassier = await person(flow, "kassier", areas=["finance"])
+    fake.bank_accounts.append({"id": "3", "ref": "KASSA", "label": "Kassa", "type": "2", "clos": "0"})
     return leitung, event, people, kassier
 
 
@@ -43,7 +44,7 @@ async def sale(flow, kassier, event):
     return await flow.get(f"/api/admin/events/{event['id']}/tally/sale")
 
 
-async def book(flow, kassier, event, amount_cents, account_id=1):
+async def book(flow, kassier, event, amount_cents, account_id=3):
     flow.act_as(kassier)
     return await flow.post(f"/api/admin/events/{event['id']}/tally/sale",
                            json={"account_id": account_id, "amount_cents": amount_cents})
@@ -74,7 +75,7 @@ async def test_one_paid_cash_sale_without_names_and_without_second_stock_booking
     assert customer["name"] == "Barverkauf Getränke"
     sent = str(invoice)
     assert "paula" not in sent and "max" not in sent
-    assert [payment["accountid"] for payment in invoice["payments"]] == [1]
+    assert [payment["accountid"] for payment in invoice["payments"]] == [3]
 
 
 @pytest.mark.asyncio
@@ -129,4 +130,66 @@ async def test_only_finance_books_and_unknown_accounts_are_refused(flow, fake):
     assert (await book(flow, leitung, event, 700)).status_code == 403
     assert (await book(flow, people["paula"], event, 700)).status_code == 403
     assert (await book(flow, kassier, event, 700, account_id=99)).status_code == 400
+    # Das Girokonto ist keine Kasse.
+    assert (await book(flow, kassier, event, 700, account_id=1)).status_code == 400
+    assert [row["id"] for row in (await sale(flow, kassier, event)).json()["accounts"]] == [3]
     assert not fake.core_invoices
+
+
+@pytest.mark.asyncio
+async def test_booking_is_refused_while_the_list_is_open(flow, fake):
+    _leitung, event, people, kassier = await sale_setup(flow, fake)
+    await pay(flow, kassier, event, people["paula"], 700)
+    response = await book(flow, kassier, event, 700)
+    assert response.status_code == 409 and "abschließen" in response.json()["detail"]
+    assert not fake.core_invoices
+
+
+@pytest.mark.asyncio
+async def test_a_retry_books_exactly_the_amount_of_the_existing_invoice_and_says_so(flow, fake):
+    leitung, event, people, kassier = await sale_setup(flow, fake)
+    await pay(flow, kassier, event, people["paula"], 700)
+    await close(flow, leitung, event)
+    fake.payment_forbidden = True
+    assert (await book(flow, kassier, event, 700)).status_code == 502
+    fake.payment_forbidden = False
+    await pay(flow, kassier, event, people["max"], 350)
+    shown = (await sale(flow, kassier, event)).json()
+    assert (shown["amount_cents"], shown["later_cents"], shown["pending_ref"] != "") == (700, 350, True), shown
+    refused = await book(flow, kassier, event, 1050)
+    assert refused.status_code == 409
+    [invoice] = fake.core_invoices.values()
+    assert not invoice["payments"]
+    done = await book(flow, kassier, event, 700)
+    assert done.status_code == 200, done.text
+    assert done.json()["sale"]["amount_cents"] == 700 and done.json()["sale"]["difference_cents"] == 350
+
+
+@pytest.mark.asyncio
+async def test_a_partial_payment_made_in_dolibarr_is_not_reported_as_booked(flow, fake):
+    leitung, event, people, kassier = await sale_setup(flow, fake)
+    await pay(flow, kassier, event, people["paula"], 700)
+    await close(flow, leitung, event)
+    fake.payment_forbidden = True
+    assert (await book(flow, kassier, event, 700)).status_code == 502
+    fake.payment_forbidden = False
+    [invoice] = fake.core_invoices.values()
+    invoice["payments"] = [{"amount": "2.00", "type": "LIQ"}]
+    response = await book(flow, kassier, event, 700)
+    assert response.status_code == 409 and "Teilzahlung" in response.json()["detail"]
+    assert (await sale(flow, kassier, event)).json()["sale"]["state"] == "booking"
+
+
+@pytest.mark.asyncio
+async def test_only_the_drinks_of_partial_payers_decide_the_tax_rate(flow, fake):
+    fake.products[31]["tva_tx"] = "20"
+    leitung, event, people, kassier = await sale_setup(flow, fake)
+    flow.act_as(leitung)
+    # Ein nie getippter eigener Eintrag (ohne Steuer) darf die Teilzahlung nicht blockieren.
+    assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"name": "Punsch", "price": "3"})).status_code == 200
+    await pay(flow, kassier, event, people["paula"], 500)
+    await close(flow, leitung, event)
+    response = await book(flow, kassier, event, 500)
+    assert response.status_code == 200, response.text
+    [invoice] = fake.core_invoices.values()
+    assert [(line["desc"], line["tva_tx"]) for line in invoice["lines"]] == [("Teilzahlungen Getränke", 20.0)]

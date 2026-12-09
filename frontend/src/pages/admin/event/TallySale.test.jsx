@@ -31,6 +31,15 @@ test("bucht den gezeigten Betrag auf die Kasse, nennt Offenes und zeigt danach d
   expect(screen.queryByTestId("tally-sale-book")).toBeNull();
 });
 
+test("liegt der Beleg schon da, steht das dabei - gebucht wird sein Betrag", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...OPEN, pending_ref: "FA2612-0001", later_cents: 350, sale: { state: "booking", error: "" } } });
+  apiMock.post.mockResolvedValue({ data: OPEN });
+  render(<TallySale base="/admin/events/e1/tally" refresh="x" />);
+  expect(await screen.findByTestId("tally-sale-pending")).toHaveTextContent("Seither +3,50 €");
+  fireEvent.click(screen.getByTestId("tally-sale-book"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/sale", { account_id: 3, amount_cents: 700 }));
+});
+
 test("ohne Abschluss nur der Grund, kein Knopf", async () => {
   apiMock.get.mockResolvedValue({ data: { ...OPEN, can_book: false, reason_text: "Erst die Liste abschließen, dann buchen.", accounts: [] } });
   render(<TallySale base="/admin/events/e1/tally" refresh="x" />);

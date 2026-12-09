@@ -869,12 +869,13 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
 - **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
   einer Zeile **Teilzahlungen Getränke**. Offene Beträge kommen nicht auf den Beleg.
-- **Buchen:** Kassakonto wählen → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
+- **Buchen:** Kassakonto wählen (nur Konten der Art **Kasse**) → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
   **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
   Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
 - **Lager:** bucht schon jeder Strich ab, der Beleg zieht nichts ein zweites Mal ab. Ohne gewähltes Lager wurde nichts abgebucht.
 - **Klappt es nicht** (Dolibarr weg, Recht fehlt): Grund lesen, beheben, **Noch einmal buchen**. Es entsteht nie ein zweiter
-  Beleg und keine zweite Zahlung.
+  Beleg und keine zweite Zahlung. Liegt der Beleg schon in Dolibarr, wird er mit **seinem** Betrag fertig gebucht; was seither
+  abgehakt wurde, steht als Unterschied da.
 - **Nach der Buchung** noch abgehakt oder zurückgenommen: Die Verwaltung zeigt den Unterschied, nachgetragen wird in Dolibarr von Hand.
 - **Rechte in Dolibarr** für den Website-Benutzer: Rechnungen erstellen und freigeben, Zahlungen erfassen, Bankkonten einsehen,
   Geschäftspartner anlegen. Dazu ein Kassakonto und die Zahlungsart **Bar**.

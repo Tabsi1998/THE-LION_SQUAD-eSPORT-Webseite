@@ -10,7 +10,8 @@ Entscheidungen des Obmanns (07. und 08.12.2026): **ein Barverkauf je Event**, **
 - **Lager**: das bucht schon jeder Strich (#2655). Die Zeilen tragen deshalb **kein** Produkt - sonst zöge Dolibarr
   denselben Verbrauch beim Freigeben ein zweites Mal ab.
 - **Genau einmal**: Der Beleg trägt ``ref_ext`` ``tls-strichliste-<Event>``. Jeder neue Versuch sieht zuerst nach, was in
-  Dolibarr schon da ist (Beleg, Freigabe, Zahlung), und macht nur den fehlenden Schritt.
+  Dolibarr schon da ist (Beleg, Freigabe, Zahlung), und macht nur den fehlenden Schritt. Liegt der Beleg schon da, zählt
+  **sein** Betrag: Vorschau und Bestätigung nennen ihn, was seither abgehakt wurde, ist der Unterschied.
 """
 from __future__ import annotations
 
@@ -63,11 +64,23 @@ async def bookable(db, event_id: str) -> dict:
         line = grouped.setdefault((mark.get("drink_id"), price), {
             "drink_id": mark.get("drink_id"), "name": mark.get("drink_name") or "Getränk", "price_cents": price, "qty": 0})
         line["qty"] += 1
+    # Nur diese Getränke entscheiden über den Steuersatz der Teilzahlungen.
+    partial_drinks = sorted({str(mark.get("drink_id")) for mark in marks
+                             if mark["guest_key"] not in full and payments.get(mark["guest_key"], 0) > 0})
     lines = sorted(grouped.values(), key=lambda row: (row["name"].lower(), row["price_cents"]))
     if partial_cents:
         lines.append({"drink_id": None, "name": PARTIAL_LABEL, "price_cents": partial_cents, "qty": 1})
     amount = sum(line["price_cents"] * line["qty"] for line in lines)
-    return {"lines": lines, "amount_cents": amount, "open_cents": sum(totals.values()) - amount}
+    return {"lines": lines, "amount_cents": amount, "open_cents": sum(totals.values()) - amount, "partial_drinks": partial_drinks}
+
+
+def _cents(invoice: dict) -> int:
+    return round(float(invoice.get("total_ttc") or 0) * 100)
+
+
+async def _existing_invoice(client: DolibarrClient, event_id: str) -> dict | None:
+    found = await client.invoices_by_ref_ext(ref_ext_for(event_id))
+    return await client.invoice(int(found[0]["id"])) if found else None
 
 
 def _sale_view(sale: dict | None, amount_cents: int) -> dict | None:
@@ -84,10 +97,11 @@ async def _cash_accounts(client: DolibarrClient) -> list[dict] | None:
     rows = await client.bank_accounts()
     if rows is None:
         return None
-    accounts = [{"id": int(row["id"]), "label": str(row.get("label") or row.get("ref") or f"Konto {row['id']}")[:80],
-                 "cash": str(row.get("type", row.get("courant", ""))) == CASH_ACCOUNT_TYPE}
-                for row in rows if str(row.get("id") or "").isdigit() and str(row.get("clos") or "0") != "1"]
-    return sorted(accounts, key=lambda row: (not row["cash"], row["label"].lower(), row["id"]))
+    # Nur Kassakonten: Dolibarr nähme eine Barzahlung auch auf dem Girokonto an.
+    accounts = [{"id": int(row["id"]), "label": str(row.get("label") or row.get("ref") or f"Konto {row['id']}")[:80]}
+                for row in rows if str(row.get("id") or "").isdigit() and str(row.get("clos") or "0") != "1"
+                and str(row.get("type", row.get("courant", ""))) == CASH_ACCOUNT_TYPE]
+    return sorted(accounts, key=lambda row: (row["label"].lower(), row["id"]))
 
 
 async def _settings_problem(settings: dict) -> str:
@@ -106,10 +120,21 @@ async def preview(db, event: dict) -> dict:
     sale = doc.get("sale")
     accounts: list[dict] = []
     reason = ""
-    if not (sale or {}).get("state") == BOOKED:
+    # Liegt aus einem abgebrochenen Versuch schon ein Beleg da, wird dieser fertig gebucht - mit seinem Betrag.
+    pending = None
+    if (sale or {}).get("state") == BOOKING and not await _settings_problem(settings):
+        try:
+            pending = await _existing_invoice(DolibarrClient(settings), event["id"])
+        except DolibarrError as exc:
+            reason = f"Dolibarr ist gerade nicht erreichbar ({exc.text})."
+    later_cents = 0
+    if pending:
+        later_cents = data["amount_cents"] - _cents(pending)
+        data = {**data, "amount_cents": _cents(pending), "lines": sale.get("lines") or []}
+    if not reason and (sale or {}).get("state") != BOOKED:
         if not event_tally.is_closed(doc):
             reason = "Erst die Liste abschließen, dann buchen."
-        elif data["amount_cents"] <= 0:
+        elif data["amount_cents"] <= 0 and not pending:
             reason = "Noch nichts abgehakt – es gibt nichts zu buchen."
         else:
             reason = await _settings_problem(settings)
@@ -119,8 +144,8 @@ async def preview(db, event: dict) -> dict:
                 if found:
                     accounts = found
                 else:
-                    reason = ("Dolibarr gibt keine Konten heraus – dem Website-Benutzer fehlt das Recht „Bankkonten einsehen“, "
-                              "oder es ist noch keine Kasse angelegt.")
+                    reason = ("In Dolibarr ist kein Kassakonto zu sehen – es braucht ein offenes Konto der Art „Kasse“ und für den "
+                              "Website-Benutzer das Recht „Bankkonten einsehen“.")
             except DolibarrError as exc:
                 reason = f"Dolibarr ist gerade nicht erreichbar ({exc.text})."
     hints = []
@@ -129,7 +154,8 @@ async def preview(db, event: dict) -> dict:
     elif await db.event_tally_stock_moves.count_documents(
             {"event_id": event["id"], "state": {"$in": list(event_tally_stock.OPEN_STATES)}}):
         hints.append("Es sind noch Lagerbuchungen offen oder fehlgeschlagen – siehe Bestand.")
-    return {**data, "can_book": not reason and (sale or {}).get("state") != BOOKED, "reason_text": reason, "accounts": accounts,
+    data.pop("partial_drinks")
+    return {**data, "pending_ref": str((pending or {}).get("ref") or ""), "later_cents": later_cents, "can_book": not reason and (sale or {}).get("state") != BOOKED, "reason_text": reason, "accounts": accounts,
             "hints": hints, "sale": _sale_view(sale, data["amount_cents"])}
 
 
@@ -143,27 +169,26 @@ def _day_timestamp(event: dict) -> int:
     return int(datetime.combine(day, time(12, 0), tzinfo=CLUB_TZ).timestamp())
 
 
-async def _tax_rates(client: DolibarrClient, drinks: list[dict], lines: list[dict]) -> dict:
+async def _tax_rates(client: DolibarrClient, drinks: list[dict], lines: list[dict], partial_drinks: list[str]) -> dict:
     """Der Steuersatz je Getränk, wie ihn das Produkt in Dolibarr führt; eigene Einträge ohne Produkt sind ohne Steuer.
-    Teilzahlungen gehören zu keinem Getränk: sie gehen nur, wenn alle Getränke denselben Satz haben."""
+    Teilzahlungen gehören zu keinem einzelnen Getränk: sie gehen nur, wenn die Getränke der Teilzahler denselben Satz haben."""
     products = {drink["id"]: int(drink["product_id"]) for drink in drinks if event_tally_stock.tracked(drink)}
+    partial = any(line["drink_id"] is None for line in lines)
     cache: dict[int, float] = {}
     rates: dict = {}
-    wanted = {line["drink_id"] for line in lines if line["drink_id"]}
-    if any(line["drink_id"] is None for line in lines):
-        wanted |= {drink["id"] for drink in drinks}
+    wanted = {line["drink_id"] for line in lines if line["drink_id"]} | (set(partial_drinks) if partial else set())
     for drink_id in wanted:
         product_id = products.get(drink_id)
         if product_id and product_id not in cache:
             cache[product_id] = float((await client.product(product_id)).get("tva_tx") or 0)
         rates[drink_id] = cache.get(product_id, 0.0) if product_id else 0.0
-    if any(line["drink_id"] is None for line in lines):
-        found = set(rates.values()) or {0.0}
+    if partial:
+        found = {rates[drink_id] for drink_id in partial_drinks}
         if len(found) > 1:
             raise event_tally.TallyError(409, (
-                "Die Getränke haben verschiedene Steuersätze – Teilzahlungen lassen sich keinem zuordnen. "
-                "Bitte erst alle Teilzahlungen fertig abhaken oder zurücknehmen."))
-        rates[None] = found.pop()
+                "Die Getränke der Teilzahlungen haben verschiedene Steuersätze – sie lassen sich keinem zuordnen. "
+                "Bitte erst diese Teilzahlungen fertig abhaken oder zurücknehmen."))
+        rates[None] = found.pop() if found else 0.0
     return rates
 
 
@@ -215,22 +240,24 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
     if problem:
         raise event_tally.TallyError(409, problem)
     data = await bookable(db, event["id"])
-    if data["amount_cents"] <= 0:
-        raise event_tally.TallyError(409, "Noch nichts abgehakt – es gibt nichts zu buchen.")
-    if data["amount_cents"] != amount_cents:
-        raise event_tally.TallyError(409, "Der Betrag hat sich geändert – bitte neu laden und prüfen.")
     ref_ext = ref_ext_for(event["id"])
     try:
         client = DolibarrClient(settings)
         if not any(row["id"] == account_id for row in await _cash_accounts(client) or []):
             raise event_tally.TallyError(400, "Dieses Konto gibt es in Dolibarr nicht (oder es ist geschlossen).")
         cash_type = await _cash_type(client)
-        existing = await client.invoices_by_ref_ext(ref_ext)
-        if existing:
-            invoice_id = int(existing[0]["id"])
+        invoice = await _existing_invoice(client, event["id"])
+        # Gebucht wird nur, was die Kasse bestätigt hat: den Betrag des vorhandenen Belegs, sonst den des Abgehakten.
+        booked_cents = _cents(invoice) if invoice else data["amount_cents"]
+        if booked_cents <= 0:
+            raise event_tally.TallyError(409, "Noch nichts abgehakt – es gibt nichts zu buchen.")
+        if booked_cents != amount_cents:
+            raise event_tally.TallyError(409, "Der Betrag hat sich geändert – bitte neu laden und prüfen.")
+        if invoice:
+            invoice_id = int(invoice["id"])
         else:
             lines = data["lines"]
-            rates = await _tax_rates(client, doc.get("drinks") or [], lines)
+            rates = await _tax_rates(client, doc.get("drinks") or [], lines, data["partial_drinks"])
             socid = await _customer(client)
             # Vor dem Beleg festhalten, was darauf steht - ein Abbruch ab hier verliert das nicht.
             await db.event_tallies.update_one({"event_id": event["id"]}, {"$set": {"sale": {
@@ -244,9 +271,17 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
         if str(invoice.get("statut", invoice.get("status"))) == "0":
             await client.validate_invoice(invoice_id)
             invoice = await client.invoice(invoice_id)
-        total = round(float(invoice.get("total_ttc") or 0) * 100)
-        # Nie ein zweites Mal kassieren: schon eine Zahlung da oder nichts mehr offen heißt fertig.
-        if str(invoice.get("paye") or "0") != "1" and not await client.invoice_payments(invoice_id):
+        total = _cents(invoice)
+        # Nie ein zweites Mal kassieren. Liegt nur ein Teil als bezahlt da, entscheidet ein Mensch in Dolibarr.
+        if str(invoice.get("paye") or "0") != "1":
+            paid = round(sum(float(row.get("amount") or 0) for row in await client.invoice_payments(invoice_id)) * 100)
+            if 0 < paid < total:
+                raise event_tally.TallyError(409, (
+                    f"Auf dem Beleg {invoice.get('ref')} liegt in Dolibarr schon eine Teilzahlung – bitte dort fertig kassieren "
+                    "und danach noch einmal buchen."))
+        else:
+            paid = total
+        if paid < total:
             await client.add_invoice_payment(invoice_id, {
                 "datepaye": _day_timestamp(event), "paymentid": cash_type, "closepaidinvoices": "yes", "accountid": account_id,
                 "num_payment": "", "comment": f"Barverkauf Getränke – {event.get('name') or 'Event'}"[:250]})
@@ -256,11 +291,10 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
         logger.warning("[tally] Barverkauf für Event %s nicht gebucht: %s", log_safe(event["id"]), exc.kind)
         await db.event_tallies.update_one({"event_id": event["id"], "sale": {"$exists": True}}, {"$set": {"sale.error": text}})
         raise event_tally.TallyError(502, f"{text} – noch einmal buchen setzt fort, es wird nichts doppelt angelegt.") from exc
-    stored = (await event_tally.tally_doc(db, event["id"]) or {}).get("sale") or {}
     now = now_utc().isoformat()
     await _store(db, event["id"], {
-        "state": BOOKED, "ref_ext": ref_ext, "amount_cents": stored.get("amount_cents") or data["amount_cents"],
+        "state": BOOKED, "ref_ext": ref_ext, "amount_cents": booked_cents,
         "invoice_id": invoice_id, "invoice_ref": str(invoice.get("ref") or ""), "total_cents": total, "account_id": account_id,
         "booked_at": now, "booked_by": me["id"], "error": ""})
     await db.audit_logs.insert_one({"id": new_id(), "action": "event.tally.sale", "actor_id": me["id"], "target_id": event["id"],
-                                    "data": {"invoice_id": invoice_id, "amount_cents": data["amount_cents"]}, "created_at": now})
+                                    "data": {"invoice_id": invoice_id, "amount_cents": booked_cents}, "created_at": now})

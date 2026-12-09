@@ -77,6 +77,12 @@ export function TallySale({ base, refresh }) {
             Zu buchen <span className="tls-type-num">{euro(sale.amount_cents)}</span>
             {sale.open_cents > 0 ? ` · offen (nicht dabei) ${euro(sale.open_cents)}` : ""}
           </p>
+          {sale.pending_ref ? (
+            <p className="tls-type-small text-warn break-words" data-testid="tally-sale-pending">
+              Der Beleg liegt schon in Dolibarr und wird mit diesem Betrag fertig gebucht.
+              {sale.later_cents ? ` Seither ${sale.later_cents > 0 ? "+" : "−"}${euro(Math.abs(sale.later_cents))} – das bitte in Dolibarr nachtragen.` : ""}
+            </p>
+          ) : null}
           {sale.sale?.error ? <p className="tls-type-small text-warn break-words" data-testid="tally-sale-error">{sale.sale.error}</p> : null}
           {sale.reason_text ? <p className="tls-type-small text-quiet" data-testid="tally-sale-reason">{sale.reason_text}</p> : null}
           {sale.can_book ? (
