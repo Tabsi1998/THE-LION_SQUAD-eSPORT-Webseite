@@ -2,7 +2,9 @@ const { test, expect } = require("@playwright/test");
 
 // Kasse des Shops (#1714): Anschrift, abweichender Empfänger, Vorschau des Gamertags bestätigen, Bedingungen akzeptieren,
 // bestellen - danach die Zusammenfassung mit Überweisung und Zahlungsziel. Doppelklick und Reload erzeugen keine zweite
-// Bestellung (derselbe Schlüssel). Ohne Shop-Zugang: „Den Shop gibt es gerade nicht.“ Server nachgestellt, Namen erfunden.
+// Bestellung (derselbe Schlüssel); nach einem Reload führt die Kasse zur schon angelegten Bestellung. Der Gesamtbetrag
+// samt Versand steht von selbst direkt über „Zahlungspflichtig bestellen“ (§ 8 FAGG). Ohne Shop-Zugang: „Den Shop gibt es
+// gerade nicht.“ Server nachgestellt, Namen erfunden.
 
 const WIDTHS = [["handy", 390, 844], ["pc", 1440, 900]];
 const MEMBER = { id: "u-1", username: "testloewe", display_name: "Test Löwe", role: "player", is_club_member: true };
@@ -39,12 +41,19 @@ async function mockServer(page, state) {
   });
   await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname.replace(/^\/api/, "");
+    const url = new URL(request.url());
+    const path = url.pathname.replace(/^\/api/, "");
     const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (path.startsWith("/changes")) return route.abort();
     if (path === "/auth/me") return json(MEMBER);
     if (path === "/settings/public") return json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" });
-    if (path === "/shop/checkout") return state.closed ? json({ detail: "Diese Seite gibt es nicht." }, 404) : json(OVERVIEW);
+    if (path === "/shop/checkout") {
+      if (state.closed) return json({ detail: "Diese Seite gibt es nicht." }, 404);
+      // Wie der Server: mit dem Schlüssel eines schon bestellten Versuchs kommt die Bestellung mit.
+      const key = url.searchParams.get("key");
+      state.lookups.push(key);
+      return json({ ...OVERVIEW, placed_order_id: key && state.keys.has(key) && state.last ? state.last.id : null });
+    }
     if (path === "/shop/checkout/quote") {
       state.quotes.push(request.postDataJSON());
       return json({ source: "fallback", items_cents: 4980, shipping_cents: 590, fees_cents: 0, markup_cents: 0, total_cents: 5570, lines: [] });
@@ -57,6 +66,8 @@ async function mockServer(page, state) {
       const created = !state.keys.has(body.idempotency_key);
       state.keys.add(body.idempotency_key);
       state.last = summary(body);
+      // Die Bestellung ist angelegt, aber die Antwort geht verloren (Reload, Verbindung weg).
+      if (state.dropReply) return route.abort();
       return json({ order: state.last, created });
     }
     if (path === "/shop/orders/mine/o-1") return json(state.last);
@@ -73,7 +84,7 @@ async function noSideScroll(page) {
 for (const [label, width, height] of WIDTHS) {
   test(`Kasse (${label}): Anschrift, Vorschau, Bedingungen, eine Bestellung, Überweisung`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const state = { quotes: [], orders: [], keys: new Set(), last: null };
+    const state = { quotes: [], orders: [], lookups: [], keys: new Set(), last: null };
     await mockServer(page, state);
     await page.goto("/shop/kasse");
 
@@ -97,9 +108,18 @@ for (const [label, width, height] of WIDTHS) {
     await page.getByTestId("checkout-shipping-zip").fill("8010");
     await page.getByTestId("checkout-shipping-city").fill("Graz");
 
-    await page.getByTestId("checkout-quote").click();
-    await expect(page.getByTestId("checkout-quote-total")).toContainText("55,70 €");
-    expect(state.quotes[0].shipping_address).toMatchObject({ recipient: "Testperson Zwei", zip: "8010", country: "AT" });
+    // Ohne Knopf: sobald die Lieferanschrift stimmt, steht der Gesamtbetrag mit Versand da - direkt vor dem Bestellknopf.
+    await expect(page.getByTestId("checkout-quote-total")).toHaveText("55,70 €");
+    await expect(page.getByTestId("checkout-shipping-total")).toHaveText("5,90 €");
+    expect(state.quotes.at(-1).shipping_address).toMatchObject({ recipient: "Testperson Zwei", zip: "8010", country: "AT" });
+    const order = await page.evaluate(() => {
+      const total = document.querySelector("[data-testid=checkout-total]");
+      const button = document.querySelector("[data-testid=checkout-submit]");
+      const between = [...document.querySelectorAll("[data-testid=checkout-total] ~ *")].filter((el) => el.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return { before: Boolean(total.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING), between: between.map((el) => el.dataset.testid || el.tagName) };
+    });
+    expect(order.before).toBe(true);
+    expect(order.between.filter((name) => name !== "checkout-error")).toEqual([]);
 
     await expect(page.getByTestId("checkout-preview")).toContainText("Testlöwe");
     await page.getByTestId("checkout-submit").click();
@@ -115,7 +135,7 @@ for (const [label, width, height] of WIDTHS) {
     await expect(page.getByTestId("shop-order")).toBeVisible();
     expect(state.orders).toHaveLength(1);
     const body = state.orders[0];
-    expect(body).toMatchObject({ terms_version: "entwurf-1702", preview_confirmed: true,
+    expect(body).toMatchObject({ terms_version: "entwurf-1702", preview_confirmed: true, expected_total_cents: 5570,
       billing_address: { name: "Testperson Eins", city: "Wien", country: "AT" }, shipping_address: { recipient: "Testperson Zwei", city: "Graz" } });
     expect(JSON.stringify(body)).not.toMatch(/price|variant_id|buyer_kind/);
 
@@ -133,27 +153,35 @@ for (const [label, width, height] of WIDTHS) {
   });
 }
 
-test("Kasse: Reload nach dem Absenden schickt denselben Schlüssel - keine zweite Bestellung", async ({ page }) => {
-  const state = { quotes: [], orders: [], keys: new Set(), last: null };
+test("Kasse: Reload nach dem Absenden führt zur Bestellung - keine zweite", async ({ page }) => {
+  const state = { quotes: [], orders: [], lookups: [], keys: new Set(), last: null, dropReply: true };
   await mockServer(page, state);
   await page.goto("/shop/kasse");
-  // Der erste Versuch vor dem Reload hat seinen Schlüssel im Sitzungsspeicher hinterlassen - und kam beim Server an.
-  await page.evaluate(() => window.sessionStorage.setItem("tls.shop.checkout.key", "kasse-reload-0001"));
-  state.keys.add("kasse-reload-0001");
   await page.getByTestId("checkout-billing-name").fill("Testperson Eins");
   await page.getByTestId("checkout-billing-street").fill("Probegasse 1");
   await page.getByTestId("checkout-billing-zip").fill("1010");
   await page.getByTestId("checkout-billing-city").fill("Wien");
   await page.getByTestId("checkout-preview-ok").check();
   await page.getByTestId("checkout-terms").check();
+  await expect(page.getByTestId("checkout-quote-total")).toHaveText("55,70 €");
   await page.getByTestId("checkout-submit").click();
-  await expect(page.getByTestId("shop-order")).toBeVisible();
-  expect(state.orders.map((row) => row.idempotency_key)).toEqual(["kasse-reload-0001"]);
+  // Die Bestellung kam an, die Antwort nicht - die Seite zeigt einen Fehler, der Schlüssel bleibt.
+  await expect(page.getByTestId("checkout-error")).toBeVisible();
+  expect(state.orders).toHaveLength(1);
+  const key = state.orders[0].idempotency_key;
+  expect(await page.evaluate(() => window.sessionStorage.getItem("tls.shop.checkout.key"))).toBe(key);
+  // Reload: die Kasse fragt mit dem Schlüssel nach und führt zur Bestellung, ohne erneut zu bestellen.
+  state.dropReply = false;
+  await page.reload();
+  await expect(page).toHaveURL(/\/shop\/bestellung\/o-1$/);
+  await expect(page.getByTestId("order-total")).toHaveText("55,70 €");
+  expect(state.lookups).toContain(key);
+  expect(state.orders).toHaveLength(1);
   expect(await page.evaluate(() => window.sessionStorage.getItem("tls.shop.checkout.key"))).toBeNull();
 });
 
 test("Kasse ohne Shop-Zugang: der Shop verrät nichts", async ({ page }) => {
-  const state = { quotes: [], orders: [], keys: new Set(), last: null, closed: true };
+  const state = { quotes: [], orders: [], lookups: [], keys: new Set(), last: null, closed: true };
   await mockServer(page, state);
   await page.goto("/shop/kasse");
   await expect(page.getByTestId("checkout-missing")).toHaveText("Den Shop gibt es gerade nicht.");

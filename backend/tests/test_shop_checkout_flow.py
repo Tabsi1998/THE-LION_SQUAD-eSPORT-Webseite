@@ -47,11 +47,16 @@ async def member(flow, name="mitglied"):
     return user
 
 
+# Fallback ohne Printful: 2 × 24,90 € plus Ersatzpauschale 5,90 € - was die Kasse vor dem Knopf zeigt.
+TOTAL = 2 * 2490 + 590
+
+
 def order_body(key="kasse-0001", **extra):
     from services import shop_checkout
 
     return {"idempotency_key": key, "billing_address": dict(BILLING), "shipping_address": dict(SHIPPING),
-            "terms_version": shop_checkout.TERMS["version"], "preview_confirmed": True, **extra}
+            "terms_version": shop_checkout.TERMS["version"], "preview_confirmed": True,
+            "expected_total_cents": TOTAL, **extra}
 
 
 async def fill_cart(flow, variant, *, gamertag="Testlöwe", quantity=2):
@@ -154,6 +159,11 @@ async def test_terms_preview_and_country_are_required(flow):
         ({"billing_address": {**BILLING, "country": "DE"}}, "Österreich"),
         ({"shipping_address": {**SHIPPING, "street": ""}}, "Lieferanschrift"),
     )
+    cases += (
+        ({"shipping_address": {**SHIPPING, "zip": "80100"}}, "vier Ziffern"),
+        ({"billing_address": {**BILLING, "zip": "10a0"}}, "vier Ziffern"),
+        ({"expected_total_cents": None}, "Gesamtbetrag"),
+    )
     for extra, word in cases:
         answer = await flow.post(ORDERS, json=order_body(**extra))
         assert answer.status_code == 400 and word in answer.json()["detail"], (extra, answer.text)
@@ -182,3 +192,73 @@ async def test_a_foreign_order_is_404(flow):
     await member(flow, name="anderes-mitglied")
     assert (await flow.get(f"/api/shop/orders/mine/{order['id']}")).status_code == 404
 
+
+
+@pytest.mark.asyncio
+async def test_a_different_total_than_shown_orders_nothing(flow):
+    _product, variant = await shop(flow)
+    await member(flow)
+    await fill_cart(flow, variant)
+    answer = await flow.post(ORDERS, json=order_body(expected_total_cents=TOTAL - 1))
+    assert answer.status_code == 409 and "Gesamtbetrag" in answer.json()["detail"]
+    assert await flow.db.shop_orders.count_documents({}) == 0
+    quote = (await flow.post(QUOTE, json={"shipping_address": dict(SHIPPING)})).json()
+    assert quote["total_cents"] == TOTAL  # die Kasse zeigt genau diesen Betrag
+
+
+@pytest.mark.asyncio
+async def test_an_old_key_never_empties_a_new_cart(flow):
+    _product, variant = await shop(flow)
+    await member(flow)
+    await fill_cart(flow, variant)
+    first = (await flow.post(ORDERS, json=order_body())).json()["order"]
+    # Neuer Warenkorb mit anderem Inhalt, dann ein alter Tab mit dem alten Schlüssel: 409, der Warenkorb bleibt.
+    await fill_cart(flow, variant, quantity=1, gamertag="Neuer Löwe")
+    again = await flow.post(ORDERS, json=order_body())
+    assert again.status_code == 409 and "neu laden" in again.json()["detail"]
+    cart = (await flow.get(CART)).json()
+    assert [(row["quantity"], row["gamertag"]) for row in cart["items"]] == [(1, "Neuer Löwe")]
+    # Nach dem Reload führt die Kasse mit dem alten Schlüssel zur Bestellung.
+    overview = (await flow.get(CHECKOUT, params={"key": "kasse-0001"})).json()
+    assert overview["placed_order_id"] == first["id"]
+    assert (await flow.get(CHECKOUT, params={"key": "kasse-unbekannt"})).json()["placed_order_id"] is None
+    assert await flow.db.shop_orders.count_documents({}) == 1
+
+
+@pytest.mark.asyncio
+async def test_the_repeated_call_empties_the_same_cart_again(flow):
+    _product, variant = await shop(flow)
+    await member(flow)
+    await fill_cart(flow, variant)
+    first = (await flow.post(ORDERS, json=order_body())).json()["order"]
+    # Derselbe Inhalt kommt zurück (etwa ein zweiter Tab speichert den alten Stand): der wiederholte Aufruf leert ihn.
+    await fill_cart(flow, variant)
+    again = await flow.post(ORDERS, json=order_body())
+    assert again.status_code == 200 and again.json()["created"] is False
+    assert again.json()["order"]["id"] == first["id"]
+    assert (await flow.get(CART)).json()["items"] == []
+    assert await flow.db.shop_orders.count_documents({}) == 1
+
+
+@pytest.mark.asyncio
+async def test_double_click_fallback_returns_the_winners_order(flow, monkeypatch):
+    # Der zweite Klick sah noch keine Bestellung, findet dann aber einen leeren Warenkorb - die erste Anfrage hat in
+    # der Zwischenzeit bestellt. Er bekommt deren Bestellung statt „Warenkorb leer“.
+    from services import shop_checkout
+
+    _product, variant = await shop(flow)
+    me = await member(flow)
+    await fill_cart(flow, variant)
+    winner = (await flow.post(ORDERS, json=order_body())).json()["order"]
+    await fill_cart(flow, variant)
+    await flow.db.shop_carts.delete_many({"user_id": me["id"]})
+    original, calls = shop_checkout._order_for_key, []
+
+    async def first_none(db, key):
+        calls.append(key)
+        return None if len(calls) == 1 else await original(db, key)
+
+    monkeypatch.setattr(shop_checkout, "_order_for_key", first_none)
+    answer = await flow.post(ORDERS, json=order_body())
+    assert answer.status_code == 200 and answer.json()["created"] is False, answer.text
+    assert answer.json()["order"]["id"] == winner["id"] and len(calls) == 2

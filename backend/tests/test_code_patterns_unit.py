@@ -163,6 +163,11 @@ async def order(me=Depends(get_current_user), _v=Depends(shop_access.require_sho
     return {}
 
 
+@router.post("/checkout/quote")
+async def quote(me=Depends(get_current_user), _v=Depends(require_shop_viewer)):
+    return {}
+
+
 @router.get("/checkout/secret")
 async def unlisted(me=Depends(get_current_user), _v=Depends(require_shop_viewer())):
     return {}
@@ -179,7 +184,9 @@ def test_buyer_routes_need_account_and_shop_access_and_a_listed_entry(tmp_path):
     assert found == [
         "GET /api/shop/checkout ohne get_current_user",
         "GET /api/shop/checkout/secret ist öffentlich",
-        "PUT /api/shop/cart ohne require_shop_viewer",
+        # Ohne Klammern ist die Fabrik selbst die Abhängigkeit und prüft nichts (QA #2816).
+        "POST /api/shop/checkout/quote ohne require_shop_viewer()",
+        "PUT /api/shop/cart ohne require_shop_viewer()",
     ]
     reason = patterns.BUYER_SHOP_ROUTES[("POST", "/api/shop/checkout/orders", "backend/routes/shop_buyer_routes.py")]
     assert "Warenkorb" in reason

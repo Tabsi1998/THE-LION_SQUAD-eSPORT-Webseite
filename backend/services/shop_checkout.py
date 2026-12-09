@@ -19,13 +19,16 @@ Baut auf dem Warenkorb (``shop_cart``, #1713) und der Bestellung (``shop_orders.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import re
 from datetime import timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from services import payment_qr, shop_cart, shop_catalog, shop_orders, shop_print_files
 from services.date_text import as_utc
-from services.shop_common import ShopError
+from services.shop_common import ShopConflict, ShopError
 from services.shop_fulfillment import FulfillmentProvider
 
 LOCAL_TZ = ZoneInfo("Europe/Vienna")
@@ -44,6 +47,11 @@ EMPTY = "Dein Warenkorb ist leer."
 NOT_ALL_ORDERABLE = "Im Warenkorb ist etwas nicht mehr bestellbar - bitte den Warenkorb prüfen."
 TERMS_MISSING = "Bitte die aktuellen Bedingungen lesen und akzeptieren."
 PREVIEW_MISSING = "Bitte den gedruckten Text in der Vorschau prüfen und bestätigen."
+TOTAL_CHANGED = "Der Gesamtbetrag hat sich geändert - bitte den neuen Betrag prüfen und noch einmal bestellen."
+TOTAL_MISSING = "Bitte zuerst den Gesamtbetrag mit Versand anzeigen lassen."
+KEY_USED = ("Dieser Bestellversuch ist schon abgeschlossen, dein Warenkorb hat sich seither geändert - bitte die Seite "
+            "neu laden.")
+ZIP_AT = re.compile(r"^\d{4}$")
 NO_ACCOUNT = "Die Bankdaten stehen auf deiner Rechnung, die du per Mail bekommst."
 _BILLING_KEYS = ("name", "company", "street", "street2", "zip", "city", "country")
 _SHIPPING_KEYS = ("recipient", "company", "street", "street2", "zip", "city", "country")
@@ -60,7 +68,21 @@ def _address(raw: Any, keys: tuple[str, ...], label: str) -> dict:
     country = str(raw.get("country") or "AT").strip().upper()
     if country not in COUNTRIES:
         raise ShopError(f"{label}: wir liefern und verrechnen nur in Österreich.")
-    return {**{key: raw.get(key) for key in keys}, "country": country, "source": "checkout"}
+    zip_code = str(raw.get("zip") or "").strip()
+    if zip_code and not ZIP_AT.match(zip_code):
+        raise ShopError(f"{label}: die PLZ hat in Österreich vier Ziffern.")
+    return {**{key: raw.get(key) for key in keys}, "zip": zip_code or None, "country": country, "source": "checkout"}
+
+
+def cart_fingerprint(items: list[dict]) -> str:
+    """Was im Warenkorb lag (Variante, Menge, Gamertag) - so erkennt ein wiederholter Bestellschlüssel, ob der Warenkorb
+    noch zu seiner Bestellung gehört. Ohne Preise und ohne Person."""
+    rows = [[row.get("variant_id"), row.get("quantity"), row.get("gamertag")] for row in items or []]
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()[:32]
+
+
+async def _order_for_key(db, key: str) -> dict | None:
+    return await db.shop_orders.find_one({"idempotency_key": key}, {"_id": 0})
 
 
 async def _personalized(db, items: list[dict]) -> tuple[list[int], list[int]]:
@@ -78,12 +100,17 @@ async def _personalized(db, items: list[dict]) -> tuple[list[int], list[int]]:
     return preview, number
 
 
-async def overview(db, user: dict) -> dict:
+async def overview(db, user: dict, *, idempotency_key: str | None = None) -> dict:
     """Was die Kasse anzeigt: der Warenkorb mit Preisen, welche Positionen eine Vorschau brauchen, der Haken für die
-    Vereinsnummer, die Bedingungen und die Zahlungsart."""
+    Vereinsnummer, die Bedingungen und die Zahlungsart. Mit dem Schlüssel eines laufenden Versuchs (Reload nach dem
+    Absenden) dazu ``placed_order_id``, wenn er schon zu einer Bestellung gehört - die Kasse führt dann dorthin."""
+    placed = None
+    if idempotency_key and shop_orders.KEY.match(str(idempotency_key)):
+        order = await _order_for_key(db, f"{user['id']}:{idempotency_key}")
+        placed = order["id"] if order else None
     cart = await shop_cart.view(db, user)
     preview, number = await _personalized(db, cart["items"])
-    return {"cart": cart, "preview_positions": preview, "number_positions": number,
+    return {"placed_order_id": placed, "cart": cart, "preview_positions": preview, "number_positions": number,
             "number_consent": shop_orders.number_consent_terms(), "terms": dict(TERMS), "countries": list(COUNTRIES),
             "payment": {"method": "transfer", "due_days": PAYMENT_DAYS, "note": SHIPPING_NOTE}}
 
@@ -111,8 +138,8 @@ async def quote(db, user: dict, *, shipping_address: Any, number_consent: Any = 
     """Der Betrag mit Versand für die Lieferanschrift - dieselbe Prüfung und Grundlage wie die Bestellung. Es entsteht
     keine Datei und nichts wird gespeichert."""
     shipping = _address(shipping_address, _SHIPPING_KEYS, "Lieferanschrift")
-    if not str(shipping.get("zip") or "").strip():
-        raise ShopError("Lieferanschrift: zip fehlt.")
+    if not shipping.get("zip"):
+        raise ShopError("Lieferanschrift: PLZ fehlt.")
     cart = await _cart_for_order(db, user)
     kind = await shop_cart.buyer_kind(db, user)
     return await shop_orders.quote_cart(db, _lines(cart, list(number_consent or [])), provider=provider,
@@ -121,21 +148,24 @@ async def quote(db, user: dict, *, shipping_address: Any, number_consent: Any = 
 
 
 async def place(db, user: dict, *, idempotency_key: str, billing_address: Any, shipping_address: Any,
-                terms_version: Any, preview_confirmed: bool = False, number_consent: Any = (),
-                provider: FulfillmentProvider | None = None) -> tuple[dict, bool]:
+                terms_version: Any, expected_total_cents: Any, preview_confirmed: bool = False,
+                number_consent: Any = (), provider: FulfillmentProvider | None = None) -> tuple[dict, bool]:
     """Bestellen aus dem eigenen Warenkorb. Liefert (Zusammenfassung, neu angelegt).
 
-    Derselbe Schlüssel noch einmal (Doppelklick, Reload) liefert die erste Bestellung - auch wenn der Warenkorb
-    inzwischen leer ist. Nach dem Bestellen ist der Warenkorb leer."""
+    Derselbe Schlüssel noch einmal (Doppelklick, Reload) liefert die erste Bestellung - wenn der Warenkorb leer ist oder
+    noch genau das enthält, was bestellt wurde (dann wird er geleert). Liegt inzwischen etwas anderes darin, ist das ein
+    Konflikt (409) und der Warenkorb bleibt.
+
+    **Gesamtbetrag (§ 8 FAGG):** Die Kasse zeigt den Betrag samt Versand unmittelbar vor „Zahlungspflichtig bestellen“
+    und schickt ihn mit (``expected_total_cents``). Weicht der Betrag des Servers ab, wird nicht bestellt (409)."""
     if not user or not user.get("id"):
         raise ShopError("Ohne Konto keine Bestellung.")
     if not shop_orders.KEY.match(str(idempotency_key or "")):
         raise ShopError("Bestellschlüssel: 8 bis 128 Zeichen aus Buchstaben, Ziffern und _.:-")
     key = f"{user['id']}:{idempotency_key}"
-    existing = await db.shop_orders.find_one({"idempotency_key": key}, {"_id": 0})
+    existing = await _order_for_key(db, key)
     if existing:
-        await shop_cart.clear(db, user["id"])
-        return await summary(db, existing), False
+        return await _replay(db, user, existing)
     billing = _address(billing_address, _BILLING_KEYS, "Rechnungsanschrift")
     shipping = _address(shipping_address, _SHIPPING_KEYS, "Lieferanschrift")
     if terms_version != TERMS["version"]:
@@ -144,23 +174,41 @@ async def place(db, user: dict, *, idempotency_key: str, billing_address: Any, s
         cart = await _cart_for_order(db, user)
     except ShopError:
         # Doppelklick: die erste Anfrage hat gerade bestellt und den Warenkorb geleert - dann ihre Bestellung.
-        winner = await db.shop_orders.find_one({"idempotency_key": key}, {"_id": 0})
+        winner = await _order_for_key(db, key)
         if winner:
             return await summary(db, winner), False
         raise
     preview, _number = await _personalized(db, cart["items"])
     if preview and preview_confirmed is not True:
         raise ShopError(PREVIEW_MISSING)
+    if isinstance(expected_total_cents, bool) or not isinstance(expected_total_cents, int):
+        raise ShopError(TOTAL_MISSING)
     lines = _lines(cart, list(number_consent or []))
     kind = await shop_cart.buyer_kind(db, user)
+    quoted = await shop_orders.quote_cart(db, lines, provider=provider, country=shipping["country"],
+                                          zip_code=str(shipping["zip"] or ""), buyer_kind=kind, user_id=user["id"])
+    if quoted["total_cents"] != expected_total_cents:
+        raise ShopConflict(TOTAL_CHANGED)
     checkout = {"terms_version": TERMS["version"], "terms_draft": TERMS["draft"], "preview_confirmed": bool(preview),
-                "payment_method": "transfer", "payment_due_days": PAYMENT_DAYS}
+                "payment_method": "transfer", "payment_due_days": PAYMENT_DAYS, "shown_total_cents": expected_total_cents,
+                "cart_hash": cart_fingerprint(cart["items"])}
     order, created = await shop_orders.place_order(
         db, user_id=user["id"], idempotency_key=idempotency_key, buyer_kind=kind, lines=lines,
         shipping_estimate_cents=None, billing_address=billing, shipping_address=shipping, actor_id=user["id"],
         payment_rules=dict(PAYMENT_RULES), provider=provider, checkout=checkout)
     await shop_cart.clear(db, user["id"])
     return await summary(db, order), created
+
+
+async def _replay(db, user: dict, order: dict) -> tuple[dict, bool]:
+    """Ein Schlüssel, der schon zu einer Bestellung gehört: leerer oder unveränderter Warenkorb - die Bestellung (und der
+    Warenkorb wird geleert); anderer Inhalt - Konflikt, nichts wird geleert."""
+    cart = await shop_cart.view(db, user)
+    if cart["items"]:
+        if cart_fingerprint(cart["items"]) != (order.get("checkout") or {}).get("cart_hash"):
+            raise ShopConflict(KEY_USED)
+        await shop_cart.clear(db, user["id"])
+    return await summary(db, order), False
 
 
 def payment_reference(order: dict) -> str:

@@ -188,6 +188,22 @@ async def test_the_only_public_shop_routes_are_the_print_file_and_the_webhook_fo
     assert buyer and set(buyer) <= set(shop), "jede freigegebene Käufer-Route gibt es wirklich"
 
 
+@pytest.mark.asyncio
+async def test_buyer_shop_routes_need_an_account_and_shop_access(flow):
+    # Regel 3 (#1714): Käufer-Routen hängen an der Anmeldung und am Shop-Zugang - ohne Konto 401, Shop aus 404.
+    flow.act_as(None)
+    for method, url, _file in BUYER_SHOP_ROUTES:
+        concrete = url.replace("{order_id}", "keine-bestellung")
+        answer = await getattr(flow, method.lower())(concrete, **({"json": {}} if method in ("POST", "PUT") else {}))
+        assert answer.status_code == 401, (method, url, answer.status_code)
+    flow.act_as(await flow.add_user(role="superadmin", name="root-kaeufer"))
+    for method, url, _file in BUYER_SHOP_ROUTES:
+        # Stufe „Aus“: auch der Superadmin nicht - lesend wie schreibend, vor jeder Prüfung des Inhalts.
+        concrete = url.replace("{order_id}", "keine-bestellung")
+        answer = await getattr(flow, method.lower())(concrete, **({"json": {}} if method in ("POST", "PUT") else {}))
+        assert answer.status_code == 404, (method, url, answer.status_code)
+
+
 def _routes(routes):
     for route in routes or []:
         original = getattr(route, "original_router", None)

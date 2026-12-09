@@ -48,7 +48,7 @@ function trimmed(address) {
 }
 
 /** Der Rumpf der Bestellung - nur, was der Server annimmt. */
-export function orderBody({ key, billing, shipping, separate, termsVersion, previewConfirmed, numberConsent }) {
+export function orderBody({ key, billing, shipping, separate, termsVersion, previewConfirmed, numberConsent, totalCents }) {
   return {
     idempotency_key: key,
     billing_address: trimmed({ ...EMPTY_BILLING, ...billing, country: "AT" }),
@@ -56,6 +56,8 @@ export function orderBody({ key, billing, shipping, separate, termsVersion, prev
     terms_version: termsVersion,
     preview_confirmed: Boolean(previewConfirmed),
     number_consent: [...(numberConsent || [])].sort((a, b) => a - b),
+    // Der Gesamtbetrag, der direkt vor dem Knopf stand (§ 8 FAGG) - weicht der Server ab, bestellt er nicht.
+    expected_total_cents: Number.isInteger(totalCents) ? totalCents : null,
   };
 }
 
@@ -74,6 +76,17 @@ export function orderKey(storage = globalThis.sessionStorage) {
   key = `kasse-${randomPart()}`;
   try { storage?.setItem(KEY_STORE, key); } catch { /* ohne Speicher gilt der Schlüssel nur bis zum Neuladen */ }
   return key;
+}
+
+/** Der Schlüssel eines laufenden Versuchs, ohne einen neuen anzulegen - nach einem Reload fragt die Kasse damit, ob
+ * die Bestellung schon da ist. */
+export function pendingOrderKey(storage = globalThis.sessionStorage) {
+  try {
+    const key = storage?.getItem(KEY_STORE);
+    return key && /^[A-Za-z0-9_.:-]{8,128}$/.test(key) ? key : null;
+  } catch {
+    return null;
+  }
 }
 
 export function forgetOrderKey(storage = globalThis.sessionStorage) {

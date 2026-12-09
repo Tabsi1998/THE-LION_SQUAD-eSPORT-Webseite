@@ -1,4 +1,4 @@
-import { BILLING_FIELDS, SHIPPING_FIELDS, addressProblems, forgetOrderKey, orderBody, orderKey, shippingFrom } from "./shopCheckout";
+import { BILLING_FIELDS, SHIPPING_FIELDS, addressProblems, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom } from "./shopCheckout";
 
 // Kasse (#1714): Anschriften, Bestellschlüssel für Doppelklick und Reload, Rumpf ohne Preise und Positionen.
 
@@ -24,8 +24,9 @@ test("ohne eigene Lieferanschrift geht die Lieferung an die Rechnungsanschrift",
 
 test("der Rumpf trägt nie Preis, Variante oder Art des Kaufs", () => {
   const body = orderBody({ key: "kasse-aaaaaaaa", billing: { ...BILLING, name: " Testperson Eins " }, shipping: {}, separate: false,
-    termsVersion: "entwurf-1702", previewConfirmed: true, numberConsent: new Set([2, 1]) });
-  expect(Object.keys(body).sort()).toEqual(["billing_address", "idempotency_key", "number_consent", "preview_confirmed", "shipping_address", "terms_version"]);
+    termsVersion: "entwurf-1702", previewConfirmed: true, numberConsent: new Set([2, 1]), totalCents: 5570 });
+  expect(Object.keys(body).sort()).toEqual(["billing_address", "expected_total_cents", "idempotency_key", "number_consent", "preview_confirmed", "shipping_address", "terms_version"]);
+  expect(body.expected_total_cents).toBe(5570);
   expect(body.billing_address.name).toBe("Testperson Eins");
   expect(body.billing_address.country).toBe("AT");
   expect(body.number_consent).toEqual([1, 2]);
@@ -34,7 +35,9 @@ test("der Rumpf trägt nie Preis, Variante oder Art des Kaufs", () => {
 
 test("Doppelklick und Reload nehmen denselben Schlüssel, nach der Bestellung gibt es einen neuen", () => {
   const storage = memoryStorage();
+  expect(pendingOrderKey(storage)).toBeNull();
   const first = orderKey(storage);
+  expect(pendingOrderKey(storage)).toBe(first);
   expect(first).toMatch(/^kasse-[0-9a-f]{24}$/);
   expect(orderKey(storage)).toBe(first);
   forgetOrderKey(storage);

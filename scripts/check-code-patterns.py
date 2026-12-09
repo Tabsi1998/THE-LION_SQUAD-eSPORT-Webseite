@@ -116,7 +116,9 @@ PUBLIC_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
 SHOP_BUYER_PREFIX = "/api/shop/"
 # Käufer-Routen (#1714, Absprache mit dem Lead Developer): angemeldet UND mit Shop-Zugang (Stufe), nie Finanzen. Je
 # Methode, genauer Pfad und Datei, mit Begründung - eine neue braucht einen Eintrag hier und einen Test.
-BUYER_GUARDS = ("get_current_user", "require_shop_viewer")
+# ``require_shop_viewer`` ist eine Fabrik: nur ``Depends(require_shop_viewer())`` schützt - ohne Klammern wäre die Fabrik
+# selbst die Abhängigkeit und prüfte nichts. Darum zählt sie nur aufgerufen (Name mit „()“).
+BUYER_GUARDS = ("get_current_user", "require_shop_viewer()")
 _BUYER_FILE = "backend/routes/shop_buyer_routes.py"
 BUYER_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
     ("GET", "/api/shop/cart", _BUYER_FILE): "Eigener Warenkorb (#1713) - nur das Konto selbst, Preise vom Server.",
@@ -165,18 +167,19 @@ def _required_areas(function: ast.AST) -> tuple[tuple[str, ...], ...]:
 
 def _dependency_names(function: ast.AST) -> tuple[str, ...]:
     """Die Namen hinter jedem ``Depends(...)`` der Parameter: ``Depends(get_current_user)`` -> ``get_current_user``,
-    ``Depends(shop_access.require_shop_viewer())`` -> ``require_shop_viewer``."""
+    ``Depends(shop_access.require_shop_viewer())`` -> ``require_shop_viewer()`` (aufgerufen mit „()“)."""
     found = []
     arguments = function.args
     for default in [*arguments.defaults, *[value for value in arguments.kw_defaults if value is not None]]:
         if getattr(getattr(default, "func", None), "id", None) != "Depends" or not default.args:
             continue
         inner = default.args[0]
-        if isinstance(inner, ast.Call):
+        called = isinstance(inner, ast.Call)
+        if called:
             inner = inner.func
         name = inner.id if isinstance(inner, ast.Name) else inner.attr if isinstance(inner, ast.Attribute) else None
         if name:
-            found.append(name)
+            found.append(f"{name}()" if called else name)
     return tuple(found)
 
 

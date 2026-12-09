@@ -180,18 +180,25 @@ im Abschnitt [Kasse](#kasse-1714).
   die Fassung der akzeptierten Bedingungen, die bestätigte Vorschau und je Position den Haken für die Vereinsnummer – nie
   Variante, Preis, Art des Kaufs oder Gamertag (die Routen lehnen unbekannte Felder mit 422 ab).
 - **Anschriften:** Rechnung und Lieferung getrennt (Quelle `checkout`), Empfänger darf abweichen; Land nur Österreich
-  (`shop_checkout.COUNTRIES`), die PLZ prüft die Seite auf vier Ziffern. Vorschlag aus dem Konto oder aus Dolibarr fehlt
+  (`shop_checkout.COUNTRIES`), die PLZ hat vier Ziffern (Seite und Server). Vorschlag aus dem Konto oder aus Dolibarr fehlt
   noch (siehe unten).
 - **Vorschau:** Trägt eine Position einen Gamertag oder druckt die Vereinsnummer, bestätigt der Käufer den gedruckten
   Text (`preview_confirmed`); die Bestellung hält das in `checkout` fest.
 - **Bedingungen (#1702):** `shop_checkout.TERMS` ist ein **Platzhalter** (`draft = true`, Fassung `entwurf-1702`), bis die
   Rechtstexte geprüft sind – dann Fassung, Titel und Adresse dort eintragen. Eine andere Fassung als die aktuelle lehnt
   die Kasse ab; die Bestellung friert die akzeptierte ein (`checkout.terms_version`, `terms_draft`).
+- **Gesamtbetrag vor dem Knopf (§ 8 FAGG):** Sobald die Lieferanschrift vollständig ist, rechnet die Seite den Betrag
+  samt Versand (`/checkout/quote`) und zeigt ihn unmittelbar über „Zahlungspflichtig bestellen“. Die Bestellung schickt
+  ihn mit (`expected_total_cents`); der Server rechnet vor dem Bestellen neu und lehnt bei Abweichung mit 409 ab – die
+  Seite rechnet dann neu. Der gezeigte Betrag steht in `checkout.shown_total_cents`.
 - **Idempotenz:** Die Seite erzeugt je Bestellversuch einen Schlüssel und legt ihn in den Sitzungsspeicher – Doppelklick
-  und Reload schicken denselben. Der Server liefert dann die erste Bestellung (`created = false`), auch wenn der
-  Warenkorb schon leer ist; zwei gleichzeitige Klicks entscheidet der eindeutige Index. Erst nach der Bestellung gibt es
-  einen neuen Schlüssel.
-- **Warenkorb leeren:** Nach jeder erfolgreichen Bestellung (auch beim wiederholten Aufruf) ist der Warenkorb leer.
+  und Reload schicken denselben; zwei gleichzeitige Klicks entscheidet der eindeutige Index. Nach einem Reload fragt die
+  Kasse mit dem Schlüssel nach (`GET /api/shop/checkout?key=…`, `placed_order_id`) und führt zur schon angelegten
+  Bestellung. Erst nach der Bestellung gibt es einen neuen Schlüssel.
+- **Warenkorb leeren:** Nach jeder erfolgreichen Bestellung ist der Warenkorb leer. Die Bestellung merkt sich einen
+  Fingerabdruck ihres Warenkorbs (`checkout.cart_hash`: Variante, Menge, Gamertag). Ein alter Schlüssel liefert die
+  Bestellung nur, wenn der Warenkorb leer ist oder genau so aussieht (dann wird er geleert); liegt inzwischen etwas
+  anderes darin, antwortet der Server 409 und der neue Warenkorb bleibt.
 - **Zahlung per Überweisung** (Entscheidung vom 07.12.2026): Zahlungsziel 14 Tage, Erinnerung nach 10 und 17 Tagen, Storno
   nur von Hand – als `frozen.payment_rules` (`reminder_days`, `overdue_after_days`, `cancel_procedure = manual`). Die
   Zusammenfassung nennt Betrag, Verwendungszweck (`LSW-` plus zehn Zeichen der Bestellung, bis die Rechnung aus Dolibarr
@@ -204,14 +211,15 @@ im Abschnitt [Kasse](#kasse-1714).
 | Route (Anmeldung **und** `require_shop_viewer()`) | Zweck |
 | --- | --- |
 | `GET /api/shop/cart`, `PUT /api/shop/cart` | Eigener Warenkorb (#1713) |
-| `GET /api/shop/checkout` | Warenkorb, Positionen mit Vorschau bzw. Vereinsnummer, Bedingungen, Zahlungsart |
+| `GET /api/shop/checkout` | Warenkorb, Positionen mit Vorschau bzw. Vereinsnummer, Bedingungen, Zahlungsart; mit `?key=` die schon angelegte Bestellung |
 | `POST /api/shop/checkout/quote` | Betrag mit Versand für die Lieferanschrift – keine Datei |
 | `POST /api/shop/checkout/orders` | Bestellen aus dem eigenen Warenkorb |
 | `GET /api/shop/orders/mine/{order_id}` | Zusammenfassung der eigenen Bestellung – fremde sind 404 |
 
 Ohne Konto 401, ohne Shop-Zugang (Stufe) 404. Schreibende Routen sind je Konto gedrosselt (`shop_buyer_routes.LIMITS`)
 und nehmen höchstens 16 KB an (`body_limits`). Regel 3 in `scripts/check-code-patterns.py` gibt jede Käufer-Route einzeln
-frei (`BUYER_SHOP_ROUTES`) und verlangt beide Wächter.
+frei (`BUYER_SHOP_ROUTES`) und verlangt beide Wächter – `require_shop_viewer` nur aufgerufen (`Depends(require_shop_viewer())`;
+ohne Klammern wäre die Fabrik selbst die Abhängigkeit und prüfte nichts).
 
 **Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild (mit den
 Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen (#1702).

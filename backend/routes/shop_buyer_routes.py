@@ -10,7 +10,7 @@ deutsche Sätze; Anschriften stehen nie im Log.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from auth import get_current_user
@@ -91,6 +91,8 @@ class OrderRequest(BaseModel):
     terms_version: str = Field(..., min_length=1, max_length=64)
     preview_confirmed: bool = False
     number_consent: list[int] = Field(default_factory=list, max_length=20)
+    # Der Gesamtbetrag samt Versand, den die Kasse direkt vor dem Knopf gezeigt hat (§ 8 FAGG) - der Server vergleicht.
+    expected_total_cents: int | None = Field(None, ge=0, le=10_000_000)
 
 
 def _refused(exc: Exception) -> HTTPException:
@@ -136,8 +138,10 @@ async def put_cart(body: CartRequest, request: Request, me: dict = Depends(get_c
 
 
 @router.get("/checkout")
-async def checkout(me: dict = Depends(get_current_user), _viewer=Depends(require_shop_viewer())):
-    return await shop_checkout.overview(get_db(), me)
+async def checkout(key: str | None = Query(None, max_length=128), me: dict = Depends(get_current_user),
+                   _viewer=Depends(require_shop_viewer())):
+    """Mit ``key`` (Schlüssel eines laufenden Versuchs nach einem Reload) dazu die Bestellung, falls es sie schon gibt."""
+    return await shop_checkout.overview(get_db(), me, idempotency_key=key)
 
 
 @router.post("/checkout/quote")
@@ -161,7 +165,7 @@ async def checkout_order(body: OrderRequest, request: Request, me: dict = Depend
         order, created = await shop_checkout.place(
             db, me, idempotency_key=body.idempotency_key, billing_address=body.billing_address.model_dump(),
             shipping_address=body.shipping_address.model_dump(), terms_version=body.terms_version,
-            preview_confirmed=body.preview_confirmed, number_consent=body.number_consent,
+            expected_total_cents=body.expected_total_cents, preview_confirmed=body.preview_confirmed, number_consent=body.number_consent,
             provider=await _provider(db))
     except (ShopError, LookupError, FulfillmentError) as exc:
         raise _refused(exc) from exc

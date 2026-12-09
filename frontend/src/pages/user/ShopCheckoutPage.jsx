@@ -5,12 +5,16 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { formatCents } from "@/lib/billing";
 import {
-  BILLING_FIELDS, EMPTY_BILLING, EMPTY_SHIPPING, SHIPPING_FIELDS, addressProblems, forgetOrderKey, orderBody, orderKey, shippingFrom,
+  BILLING_FIELDS, EMPTY_BILLING, EMPTY_SHIPPING, SHIPPING_FIELDS, addressProblems, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom,
 } from "@/lib/shopCheckout";
 
 // Kasse des Shops (#1714): Rechnungs- und Lieferanschrift (nur Österreich), Vorschau des gedruckten Texts bestätigen,
 // Bedingungen akzeptieren, zahlungspflichtig bestellen. Positionen und Preise kommen vom Server aus dem eigenen Warenkorb;
-// derselbe Bestellschlüssel bei Doppelklick und Reload verhindert eine zweite Bestellung.
+// derselbe Bestellschlüssel bei Doppelklick und Reload verhindert eine zweite Bestellung, und nach einem Reload führt die
+// Kasse zur schon angelegten Bestellung. Den Gesamtbetrag samt Versand rechnet die Seite, sobald die Lieferanschrift
+// stimmt, und zeigt ihn direkt über „Zahlungspflichtig bestellen“ (§ 8 FAGG); der Server bestellt nur zu diesem Betrag.
+
+const QUOTE_DELAY_MS = 400;
 
 const INPUT = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm";
 
@@ -68,21 +72,33 @@ export default function ShopCheckoutPage() {
   const [consent, setConsent] = useState(() => new Set());
   const [shown, setShown] = useState(false);
   const [quote, setQuote] = useState(null);
+  const [quoteState, setQuoteState] = useState("idle");
+  const [requote, setRequote] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const sending = useRef(false);
 
   useEffect(() => {
     let live = true;
-    api.get("/shop/checkout")
-      .then(({ data }) => { if (live) setState({ loading: false, data, missing: false, error: "" }); })
+    const pending = pendingOrderKey();
+    api.get("/shop/checkout", pending ? { params: { key: pending } } : undefined)
+      .then(({ data }) => {
+        if (!live) return;
+        if (data.placed_order_id) {
+          // Reload nach dem Absenden: die Bestellung gibt es schon - dorthin, nie ein zweites Mal bestellen.
+          forgetOrderKey();
+          navigate(`/shop/bestellung/${encodeURIComponent(data.placed_order_id)}`, { replace: true });
+          return;
+        }
+        setState({ loading: false, data, missing: false, error: "" });
+      })
       .catch((exc) => {
         if (!live) return;
         const status = exc?.response?.status;
         setState({ loading: false, data: null, missing: status === 404, error: status === 404 ? "" : formatRequestError(exc, "Die Kasse lässt sich gerade nicht laden.") });
       });
     return () => { live = false; };
-  }, []);
+  }, [navigate]);
 
   const billingProblems = useMemo(() => addressProblems(billing, BILLING_FIELDS), [billing]);
   const shippingProblems = useMemo(() => (separate ? addressProblems(shipping, SHIPPING_FIELDS) : {}), [separate, shipping]);
@@ -91,17 +107,29 @@ export default function ShopCheckoutPage() {
   const previewItems = (cart?.items || []).filter((row) => data?.preview_positions?.includes(row.position));
   const numberPositions = data?.number_positions || [];
 
-  const shippingAddress = () => shippingFrom(billing, shipping, separate);
+  const hasCart = Boolean(cart?.items?.length);
+  const shippingReady = hasCart && !Object.keys(addressProblems(shippingFrom(billing, shipping, separate), SHIPPING_FIELDS)).length;
+  const shippingText = JSON.stringify(orderBody({ billing, shipping, separate }).shipping_address);
+  const consentText = [...consent].sort((a, b) => a - b).join(",");
 
-  const calculate = async () => {
-    setError("");
-    try {
-      const { data: answer } = await api.post("/shop/checkout/quote", { shipping_address: orderBody({ billing, shipping, separate }).shipping_address, number_consent: [...consent] });
-      setQuote(answer);
-    } catch (exc) {
-      setError(formatRequestError(exc, "Der Betrag lässt sich gerade nicht berechnen."));
-    }
-  };
+  // Der Gesamtbetrag rechnet sich von selbst, sobald die Lieferanschrift stimmt - kein freiwilliger Knopf.
+  useEffect(() => {
+    setQuote(null);
+    if (!shippingReady) { setQuoteState("idle"); return undefined; }
+    let live = true;
+    setQuoteState("loading");
+    const timer = setTimeout(async () => {
+      try {
+        const { data: answer } = await api.post("/shop/checkout/quote", {
+          shipping_address: JSON.parse(shippingText), number_consent: consentText ? consentText.split(",").map(Number) : [],
+        });
+        if (live) { setQuote(answer); setQuoteState("ready"); }
+      } catch (exc) {
+        if (live) { setQuoteState("failed"); setError(formatRequestError(exc, "Der Betrag lässt sich gerade nicht berechnen.")); }
+      }
+    }, QUOTE_DELAY_MS);
+    return () => { live = false; clearTimeout(timer); };
+  }, [shippingReady, shippingText, consentText, requote]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -114,16 +142,20 @@ export default function ShopCheckoutPage() {
     if (previewItems.length && !preview) { setError("Bitte den gedruckten Text bestätigen."); return; }
     if (numberPositions.some((position) => !consent.has(position))) { setError("Für den Druck der Vereinsnummer brauchen wir deine Einwilligung."); return; }
     if (!terms) { setError("Bitte die Bedingungen akzeptieren."); return; }
+    if (!quote) { setError("Einen Moment – der Gesamtbetrag wird noch berechnet."); return; }
     // Ein zweiter Klick, solange der erste läuft, schickt nichts - und ein Reload nimmt denselben Schlüssel.
     if (sending.current) return;
     sending.current = true;
     setBusy(true);
     try {
-      const body = orderBody({ key: orderKey(), billing, shipping, separate, termsVersion: data.terms.version, previewConfirmed: preview, numberConsent: consent });
+      const body = orderBody({ key: orderKey(), billing, shipping, separate, termsVersion: data.terms.version, previewConfirmed: preview, numberConsent: consent, totalCents: quote.total_cents });
       const { data: answer } = await api.post("/shop/checkout/orders", body);
       forgetOrderKey();
       navigate(`/shop/bestellung/${encodeURIComponent(answer.order.id)}`, { replace: true, state: { order: answer.order } });
     } catch (exc) {
+      const detail = String(exc?.response?.data?.detail || "");
+      if (exc?.response?.status === 409 && /Gesamtbetrag/.test(detail)) setRequote((count) => count + 1);
+      if (exc?.response?.status === 409 && /neu laden/.test(detail)) forgetOrderKey();
       setError(formatRequestError(exc, "Die Bestellung hat nicht geklappt. Bitte noch einmal versuchen."));
     } finally {
       sending.current = false;
@@ -168,16 +200,6 @@ export default function ShopCheckoutPage() {
               {separate ? (
                 <AddressFields prefix="shipping" fields={SHIPPING_FIELDS} value={shipping} problems={shown ? shippingProblems : {}} onChange={(next) => { setShipping(next); setQuote(null); }} />
               ) : <p className="tls-type-small text-quiet">Wir liefern an die Rechnungsanschrift – nur innerhalb Österreichs.</p>}
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={calculate} disabled={!shippingAddress().zip} className="tls-btn tls-btn--secondary px-4 py-2" data-testid="checkout-quote">
-                  Betrag mit Versand berechnen
-                </button>
-                {quote ? (
-                  <span className="tls-type-body" data-testid="checkout-quote-total">
-                    Versand {formatCents(quote.shipping_cents)} · gesamt <strong>{formatCents(quote.total_cents)}</strong>
-                  </span>
-                ) : null}
-              </div>
             </section>
 
             {previewItems.length ? (
@@ -233,6 +255,21 @@ export default function ShopCheckoutPage() {
               <p className="tls-type-small text-quiet">{data.payment.note}</p>
             </section>
 
+            <section aria-labelledby="checkout-total-title" aria-live="polite" className="border border-brand/25 bg-[#121212] rounded-sm p-4" data-testid="checkout-total">
+              <h2 id="checkout-total-title" className="sr-only">Gesamtbetrag</h2>
+              {quote ? (
+                <dl className="space-y-1 tls-type-body">
+                  <div className="flex justify-between"><dt>Artikel</dt><dd>{formatCents(quote.items_cents + (quote.markup_cents || 0))}</dd></div>
+                  <div className="flex justify-between"><dt>Versand nach Österreich</dt><dd data-testid="checkout-shipping-total">{formatCents(quote.shipping_cents)}</dd></div>
+                  {quote.fees_cents ? <div className="flex justify-between"><dt>Weitere Kosten</dt><dd>{formatCents(quote.fees_cents)}</dd></div> : null}
+                  <div className="flex justify-between font-bold"><dt>Gesamtbetrag</dt><dd data-testid="checkout-quote-total">{formatCents(quote.total_cents)}</dd></div>
+                </dl>
+              ) : (
+                <p className="tls-type-small text-quiet" data-testid="checkout-total-pending">
+                  {quoteState === "loading" ? "Der Gesamtbetrag mit Versand wird berechnet …" : "Den Gesamtbetrag mit Versand siehst du hier, sobald die Lieferanschrift vollständig ist."}
+                </p>
+              )}
+            </section>
             {error ? <p role="alert" data-testid="checkout-error" className="tls-type-small text-warn">{error}</p> : null}
             <button type="submit" disabled={busy || !cart.all_orderable} data-testid="checkout-submit" className="tls-btn tls-btn--primary w-full py-3 font-black uppercase tracking-wider disabled:opacity-40">
               {busy ? "Bestelle …" : "Zahlungspflichtig bestellen"}
