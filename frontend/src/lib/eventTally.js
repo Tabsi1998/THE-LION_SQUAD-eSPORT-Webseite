@@ -133,6 +133,8 @@ export function normalizeAdminTally(data) {
     closed_by_name: value.closed_by_name || "",
     // Turnierleitung: Getränke, Terminals, Korrekturen. Ohne (nur Finanzen): ansehen, „bezahlt“, CSV.
     can_manage: value.can_manage === true,
+    // Bereich Finanzen: Barverkauf in Dolibarr (#2633).
+    can_book: value.can_book === true,
     window: ["before", "after", "none"].includes(value.window) ? value.window : "open",
     window_text: value.window_text || "",
     event: value.event && typeof value.event === "object" ? value.event : null,

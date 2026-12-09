@@ -212,6 +212,7 @@ class FakeDolibarr:
         # Lagerbewegung. Rechte einzeln abschaltbar („Warenlager und Lagerbestände einsehen“, „Warenlager erstellen/bearbeiten“). ``lose_stock_responses``:
         # so viele Bewegungen bucht Dolibarr, die Antwort geht aber verloren (Zeitüberschreitung) - für „genau einmal“.
         # ``allow_negative_stock`` wie STOCK_ALLOW_NEGATIVE_TRANSFER; ``unreachable``: Dolibarr ist gar nicht erreichbar.
+        self.payment_forbidden = False
         self.warehouses: dict[int, dict] = {}
         self.stock: dict[tuple[int, int], float] = {}
         self.stock_movements: list[dict] = []
@@ -1062,6 +1063,10 @@ class FakeDolibarr:
             rows = [{**r, "id": str(r["id"])} for _id, r in sorted(self.thirdparties.items()) if wanted in self.thirdparty_categories.get(_id, set())]
             rows = rows[page * limit:(page + 1) * limit]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
+        if path == "/thirdparties" and method == "GET" and "t.nom" in params.get("sqlfilters", ""):
+            match = re.search(r"t\.nom:=:'([^']*)'", params["sqlfilters"])
+            rows = [r for r in self.thirdparties.values() if r.get("name") == match.group(1)]
+            return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         if path == "/thirdparties" and method == "GET":
             match = re.search(r"t\.email:=:'([^']*)'", params.get("sqlfilters", ""))
             rows = [r for r in self.thirdparties.values() if match and r.get("email", "").lower() == match.group(1).lower()]
@@ -1117,6 +1122,16 @@ class FakeDolibarr:
                 rows = [r for r in self.core_invoices.values() if match and r.get("ref_ext") == match.group(1)]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         match = re.fullmatch(r"/invoices/(\d+)/payments", path)
+        if match and method == "POST":
+            row = self.core_invoices.get(int(match.group(1)))
+            assert row and int(row["statut"]) == 1, "Zahlung nur auf einen freigegebenen Beleg"
+            assert body.get("closepaidinvoices") == "yes" and body.get("accountid") and body.get("paymentid")
+            if self.payment_forbidden:
+                return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
+            row.setdefault("payments", []).append({"amount": f"{float(row['remaintopay']):.2f}", "type": "LIQ",
+                                                   "accountid": body["accountid"], "date": body.get("datepaye")})
+            row["remaintopay"], row["paye"] = 0, 1
+            return httpx.Response(200, json=len(row["payments"]))
         if match and method == "GET":
             row = self.core_invoices.get(int(match.group(1)))
             if not row:

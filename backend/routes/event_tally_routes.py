@@ -7,6 +7,7 @@
 - ``/api/admin/events/{event}/tally...`` - an/aus, Getränke, Korrekturen, Abschluss, Terminals: Turnierleitung. Das Bild
   eines Getränks kommt aus Dolibarr (beim Hinzufügen, „neu übernehmen“) oder bei eigenen Einträgen über
   ``.../drinks/{drink}/image`` (#2634).
+  Barverkauf in Dolibarr (#2633): ``.../tally/sale`` - nur Finanzen, ein Beleg je Event (``services/event_tally_sale.py``).
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
 - Bestand aus dem Dolibarr-Lager (#2655): ``.../tally/warehouses`` und ``.../tally/warehouse`` (Lager wählen,
   Turnierleitung), ``.../tally/stock/refresh`` und ``.../tally/stock/resend`` (Bestand neu lesen, fehlgeschlagene Buchungen
@@ -25,7 +26,7 @@ from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
 from auth import get_current_user, get_optional_user, require_admin, require_area
 from database import get_db
 from routes.event_poll_routes import _event, _visible_event
-from services import event_tally
+from services import event_tally, event_tally_sale
 from services.access_links import touch_access_link, validate_access_link
 from services.permissions import area_refusal
 from services.rate_limit import enforce_rate_limit, get_client_ip
@@ -208,6 +209,8 @@ async def admin_tally(event_id: str, me: dict = Depends(require_cashier())):
     event = await _event(event_id)
     view = await event_tally.admin_view(get_db(), event, can_manage=await _can_manage(me))
     view["event"] = {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or ""}
+    # Der Barverkauf in Dolibarr (#2633) ist nur für die Kasse.
+    view["can_book"] = await area_refusal(me, ("finance",)) is None
     return view
 
 
@@ -335,6 +338,27 @@ async def admin_revoke_mark(event_id: str, mark_id: str, body: RevokeIn, me: dic
 async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict = Depends(require_cashier())):
     try:
         return await event_tally.set_paid(get_db(), await _event(event_id), me, guest_key, paid=body.paid, amount_cents=body.amount_cents)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+class SaleIn(BaseModel):
+    account_id: StrictInt = Field(ge=1, le=10**9)
+    # Der Betrag, den die Kasse gesehen hat - hat er sich geändert, wird nichts gebucht.
+    amount_cents: StrictInt = Field(ge=1, le=10**9)
+
+
+@admin_router.get("/{event_id}/tally/sale")
+async def admin_sale(event_id: str, me: dict = Depends(require_area("finance"))):
+    """Barverkauf in Dolibarr (#2633): was gebucht würde bzw. gebucht ist - nur die Kasse."""
+    return await event_tally_sale.preview(get_db(), await _event(event_id))
+
+
+@admin_router.post("/{event_id}/tally/sale")
+async def admin_book_sale(event_id: str, body: SaleIn, me: dict = Depends(require_area("finance"))):
+    try:
+        return await event_tally_sale.book(get_db(), await _event(event_id), me, account_id=body.account_id,
+                                           amount_cents=body.amount_cents)
     except event_tally.TallyError as exc:
         _raise(exc)
 

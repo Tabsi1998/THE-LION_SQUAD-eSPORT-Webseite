@@ -709,7 +709,8 @@ Standort, die Abstimmung beim Standort und „Wo bist du dabei?“ bei Anmeldung
 
 Am Event gibt es eine Getränkeliste mit Preisen (#2616). Jede Person setzt ihre Striche selbst, am Handy auf der Event-Seite oder am
 Terminal im Vereinsheim, und sieht ihre eigene Summe. Bezahlt wird vor Ort, ihr hakt in der Verwaltung **bezahlt** ab. Online
-bezahlen gibt es nicht. Eine Rechnung in Dolibarr kommt erst in einer zweiten Stufe.
+bezahlen gibt es nicht. Nach dem Abend bucht die Kasse das Abgehakte als Barverkauf in
+Dolibarr (siehe unten).
 
 **Einschalten:** Event bearbeiten → Abschnitt **Getränke-Strichliste** → Haken **Getränke-Strichliste bei diesem Event**. Was hier
 passiert, wirkt sofort, nicht erst mit **Speichern** des Formulars. Ohne Haken bleibt das Event, wie es ist. Ausschalten blendet die
@@ -760,7 +761,7 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - **Lager wählen:** Abschnitt **Bestand aus dem Dolibarr-Lager** → **Lager wählen**. Die Auswahl zeigt die offenen Lager aus dem
   Dolibarr des Vereins (die Anbindung unter Einstellungen → Dolibarr). **– ohne Bestand –** schaltet den Bestand wieder ab.
 - **Was dann passiert:** Jeder Strich bucht in Dolibarr eine Lagerbewegung **−1**, Zurücknehmen bucht **+1** zurück. Das betrifft
-  nur Getränke aus Dolibarr; eigene Einträge zählen ohne Bestand. Rechnung und Barverkauf in Dolibarr kommen weiter erst in Stufe 2.
+  nur Getränke aus Dolibarr; eigene Einträge zählen ohne Bestand. Der Barverkauf (unten) bucht deshalb nichts mehr vom Lager ab.
 - **Das Terminal wartet nie auf Dolibarr.** Der Strich zählt sofort. Gebucht wird gleich danach im Hintergrund, alle paar
   Sekunden. Jede Bewegung trägt die Kennung des Strichs (in Dolibarr als Code `LSW-STRICH-…`, die Rückbuchung mit `-ZURUECK`, Text
   „Strichliste: <Event>“, nie ein Name). So wird **jeder Strich genau einmal** gebucht, auch wenn das Netz hakt: Vor einem zweiten
@@ -862,13 +863,29 @@ mehr. Korrekturen macht nur noch die Verwaltung, und jede braucht einen **Grund*
 **alle Terminal-Links widerrufen**, jeder mit Eintrag im Protokoll. **Wieder öffnen** geht, falls ihr zu früh abgeschlossen habt.
 Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – für ein Tablet einen neuen Link anlegen.
 
+**Barverkauf in Dolibarr** (#2633, Entscheidungen des Obmanns vom 07. und 08.12.): **ein Barverkauf je Event, ohne Namen.**
+
+- **Wer:** nur die Kasse (Bereich Finanzen), unten in der Strichliste unter **Barverkauf in Dolibarr**.
+- **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
+- **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
+  einer Zeile **Teilzahlungen Getränke**. Offene Beträge kommen nicht auf den Beleg.
+- **Buchen:** Kassakonto wählen → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
+  **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
+  Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
+- **Lager:** bucht schon jeder Strich ab, der Beleg zieht nichts ein zweites Mal ab. Ohne gewähltes Lager wurde nichts abgebucht.
+- **Klappt es nicht** (Dolibarr weg, Recht fehlt): Grund lesen, beheben, **Noch einmal buchen**. Es entsteht nie ein zweiter
+  Beleg und keine zweite Zahlung.
+- **Nach der Buchung** noch abgehakt oder zurückgenommen: Die Verwaltung zeigt den Unterschied, nachgetragen wird in Dolibarr von Hand.
+- **Rechte in Dolibarr** für den Website-Benutzer: Rechnungen erstellen und freigeben, Zahlungen erfassen, Bankkonten einsehen,
+  Geschäftspartner anlegen. Dazu ein Kassakonto und die Zahlungsart **Bar**.
+
 **CSV:** **CSV je Person** liefert Name, Striche, Summe, bezahlt, offen und wer wann abgehakt hat. **CSV alle Striche** liefert jeden
 Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
 Mail-Adressen stehen nicht drin. Jeder Abruf steht im Protokoll.
 
 **Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche und den
 Stand **bezahlt**. Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
-den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Die Belegfrist folgt mit der Rechnung in Stufe 2. Ein Event mit
+den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Der Barverkauf in Dolibarr enthält keine Namen. Ein Event mit
 Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
 
 In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert die Event-Seite schon mit (`tally`). Den Bestand
@@ -1120,4 +1137,4 @@ wählt die Turnierleitung.
 **Was ist noch nicht da?**
 Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen, Strichliste, die Pläne je Standort, den Ablauf
 und „Wo bist du dabei?“ hat die App ab LionsAPP 1.7.16 wie das Web; ältere App-Versionen melden zu allen Standorten an.
-Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2633).
+Statistik und Belegfrist der Strichliste folgen mit den weiteren Teilen von Stufe 2 (#2633).
