@@ -129,7 +129,7 @@ def test_the_real_shop_routes_are_guarded():
     assert outside == (set(patterns.PUBLIC_SHOP_ROUTES) | set(patterns.BUYER_SHOP_ROUTES)
                        | set(patterns.CATALOG_SHOP_ROUTES)), \
         "jede Ausnahme gibt es wirklich, und es gibt keine weitere"
-    assert len(patterns.PUBLIC_SHOP_ROUTES) == 2, "öffentlich bleiben nur Druckdatei und Webhook für Printful"
+    assert len(patterns.PUBLIC_SHOP_ROUTES) == 3, "öffentlich bleiben nur Druckdatei (GET, HEAD) und Webhook für Printful"
     for route in routes:
         if (route.method, route.url, route.path) in patterns.BUYER_SHOP_ROUTES:
             assert set(patterns.BUYER_GUARDS) <= set(route.guards), route
@@ -248,6 +248,11 @@ async def listing(public_id: str):
     return {}
 
 
+@router.head("/{public_id}")
+async def probe(public_id: str):
+    return {}
+
+
 @router.post("/{public_id}/{filename}")
 async def replace(public_id: str, filename: str):
     return {}
@@ -269,8 +274,10 @@ def test_the_print_file_exception_holds_only_for_its_method_path_and_file(tmp_pa
     assert found == [
         ("shop_copy_routes.py", f"GET {base} ist öffentlich"),
         ("shop_copy_routes.py", f"GET {base}/{{filename}} ist öffentlich"),
+        ("shop_copy_routes.py", f"HEAD {base} ist öffentlich"),
         ("shop_copy_routes.py", f"POST {base}/{{filename}} ist öffentlich"),
         ("shop_print_file_routes.py", f"GET {base} ist öffentlich"),
+        ("shop_print_file_routes.py", f"HEAD {base} ist öffentlich"),
         ("shop_print_file_routes.py", f"POST {base}/{{filename}} ist öffentlich"),
     ]
 

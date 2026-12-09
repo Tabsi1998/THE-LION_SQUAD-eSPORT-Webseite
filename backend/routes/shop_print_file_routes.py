@@ -10,6 +10,7 @@ Der Schutz:
   unbekannter Schlüssel - ist dieselbe 404. Es gibt keine Liste, keinen Index und keine Aufzählung.
 - Ausgeliefert wird nur die fertige, neu kodierte Druckdatei als ``image/png`` mit ``nosniff``; nie ein Original.
 - Unabhängig von der Shop-Stufe: Printful braucht die Datei auch für Testentwürfe (#2062) und bestehende Bestellungen.
+- GET und HEAD (#2196): HEAD liefert nur die Kopfzeilen derselben Prüfung.
 """
 from __future__ import annotations
 
@@ -33,6 +34,9 @@ HEADERS = {
 
 
 @router.get("/{public_id}/{filename}")
+# Abrufdienste fragen oft erst mit HEAD nach Art und Größe (#2196); FastAPI legt zu GET kein HEAD an - ohne diese
+# Zeile wäre das 405. Dieselbe Prüfung, dieselben Kopfzeilen, ohne Inhalt.
+@router.head("/{public_id}/{filename}")
 async def print_file(public_id: str, filename: str):
     db = get_db()
     path = await shop_designs.public_file(db, public_id, filename)

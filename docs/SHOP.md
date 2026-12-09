@@ -497,7 +497,8 @@ und eigenem Zufallsschlüssel. Dieselbe Datei wie die aktuelle Version ergibt ke
 `design_key`, `version` und `sha256` ein und behält damit ihre Version samt Adresse. Ein Design behält seine
 Platzierung; für eine andere Platzierung gibt es ein eigenes Design.
 
-**Öffentliche Adresse für Printful:** `GET /api/shop/print-files/<public_id>/<design>-v<version>.png`
+**Öffentliche Adresse für Printful:** `GET /api/shop/print-files/<public_id>/<design>-v<version>.png` (auch `HEAD`,
+nur Kopfzeilen - Abrufdienste fragen oft erst so nach Art und Größe, #2196)
 
 - `public_id` = `secrets.token_urlsafe(32)` (256 Bit), je Version neu, unabhängig von Design, Version und Prüfsumme.
   Die Version steht im Namen, damit Printful eine neue Datei nicht aus dem Zwischenspeicher nimmt.
