@@ -369,6 +369,9 @@ async def admin_view(db, event: dict) -> dict:
     days = plan_days(event, roster)
     all_shifts = await load_shifts(db, roster)
     shifts = [shift for shift in all_shifts if not shift.get("removed")]
+    # Erfasste Dienste gelöschter Konten (Stufe 4) bleiben ohne Kennung im Plan: sie zählen zur Besetzung und zu den Stunden, aber
+    # nicht zu den Prüfungen je Person.
+    personal = [shift for shift in shifts if shift.get("user_id")]
     rules = duty_checks.rules_of(roster)
     areas = roster.get("areas") or []
     defs = duty_shift_defs.defs_of(roster)
@@ -380,7 +383,8 @@ async def admin_view(db, event: dict) -> dict:
     names = {uid: person["name"] for uid, person in people.items()}
     covered = duty_checks.coverage(areas, shifts, days)
     tournaments = await _tournament_windows(db, event, {shift.get("user_id") for shift in shifts if shift.get("user_id")})
-    hints = duty_checks.evaluate(days=days, rules=rules, areas=areas, shifts=shifts, names=names, tournaments=tournaments, covered=covered)
+    hints = duty_checks.evaluate(days=days, rules=rules, areas=areas, shifts=personal, names=names, tournaments=tournaments,
+                                 covered=covered)
     # Ein veröffentlichter Dienst, dessen Konto gelöscht wurde (Review #2635): die Lücke steht im Plan, die Leitung bekommt einen Hinweis.
     every_area = {area["id"]: area for area in _areas_by_id_list(roster)}
     hints = [*(duty_checks.vacated_hint(_shift_line(shift.get("published") or {}, every_area), shift.get("published", {}).get("event_day"))
@@ -395,7 +399,7 @@ async def admin_view(db, event: dict) -> dict:
     # Stufe 2: Pausen-Vorschläge, die die Mindestbesetzung halten. Die Änderungswünsche hängt ``duty_requests.admin_view`` an.
     from services import duty_breaks
 
-    suggestions = duty_breaks.suggest(days=days, rules=rules, areas=areas, shifts=shifts, names=names)
+    suggestions = duty_breaks.suggest(days=days, rules=rules, areas=areas, shifts=personal, names=names)
     current = now_utc()
     return {
         "event": {**_event_head(event, days), "parent_event": await _parent(db, event)},
@@ -412,7 +416,7 @@ async def admin_view(db, event: dict) -> dict:
                     "start": duty_time.wall_clocks(shift.get("start_at"), shift.get("end_at"))[0],
                     "end": duty_time.wall_clocks(shift.get("start_at"), shift.get("end_at"))[1],
                     "minutes": duty_time.minutes(shift.get("start_at"), shift.get("end_at")),
-                    "name": names.get(shift.get("user_id")) or "Unbekannt",
+                    "name": (names.get(shift.get("user_id")) or "Unbekannt") if shift.get("user_id") else duty_done.GONE_NAME,
                     "state": "new" if not shift.get("published") else "changed" if is_pending(shift) else "published",
                     # Schicht (#2718): Kennung und Name; ``shift_moved``: ist mit einer geänderten Schicht mitgezogen.
                     "shift_id": shift.get("shift_id"), "shift_name": shift_names.get(shift.get("shift_id")) if shift.get("shift_id") else None,
@@ -424,7 +428,7 @@ async def admin_view(db, event: dict) -> dict:
         "done": duty_done.summary(shifts, roster, names, current),
         # Schicht-Raster (#2718): je Tag, Schicht und Bereich eine Zelle; „halber Tag frei“ je Person und Tag.
         "shift_cells": duty_shift_defs.cells(days, defs, areas, shifts, covered),
-        "day_free": _day_free_rows(days, defs, shifts, names),
+        "day_free": _day_free_rows(days, defs, personal, names),
         "removed": [{"id": shift["id"], "name": names.get((shift.get("published") or {}).get("user_id")) or "Gelöschtes Konto",
                      "text": _shift_line((shift.get("published") or {}), {area["id"]: area for area in _areas_by_id_list(roster)})}
                     for shift in all_shifts if shift.get("removed")],
@@ -649,7 +653,6 @@ async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: di
             blocks = await load_shifts(db, roster)
             changes, dropped = _retime(event, roster, duty_shift_defs.defs_of(roster), areas, blocks,
                                        mark=roster.get("published_version") is not None)
-            _guard_done([block for block in blocks if block["id"] in changes])
         now = now_utc().isoformat()
         await _bump(db, roster, expected, me, now, {"areas": areas})
         await _write_retime(db, changes, dropped, me, now)
@@ -849,6 +852,10 @@ def _retime(event: dict, roster: dict, defs: list[dict], areas: list[dict], shif
     for block in live:
         if not block.get("shift_id") or block.get("kind", "duty") != "duty":
             continue
+        # Schon als geleistet bzw. nicht erschienen erfasst (Stufe 4): Der Dienst ist Geschichte und bleibt, wie er war - neue
+        # Schicht-Zeiten gelten nur für die übrigen (QA #2843: sonst sperrte Tag 1 die Zeiten der späteren Tage).
+        if block.get("done_state"):
+            continue
         # Auf einem Tag, den der Plan nicht mehr hat (Event verschoben), bleibt der Dienst, wo er ist - der Hinweis „liegt an einem
         # Tag, den das Event nicht mehr hat“ sagt, wie er mit seiner Schicht auf einen Tag im Plan kommt (Review #2718).
         if not duty_time.find_day(days, block.get("event_day")):
@@ -973,7 +980,6 @@ async def save_shift_defs(db, event: dict, raw_list, expected, me: dict) -> dict
         areas, staffing_moved = _retime_staffing(event, roster, duty_shift_defs.defs_of(roster), defs, roster.get("areas") or [], areas)
         shifts = await load_shifts(db, roster)
         changes, dropped = _retime(event, roster, defs, areas, shifts, mark=roster.get("published_version") is not None)
-        _guard_done([block for block in shifts if block["id"] in changes])
         now = now_utc().isoformat()
         rules = {**(roster.get("rules") or {}), **duty_checks.rules_of(roster), "shifts": defs}
         await _bump(db, roster, expected, me, now, {"rules": rules, "areas": areas})
@@ -1005,9 +1011,14 @@ async def mark_done(db, event: dict, rows: list[dict], me: dict) -> int:
         except duty_done.DoneError as exc:
             raise DutyError(exc.status, exc.detail) from None
         now = now_utc().isoformat()
+        # Gesammelt je gleichem Stand und gleichen Minuten - „alle offenen“ kann so viele Dienste treffen, wie der Plan hat (QA #2843).
+        groups: dict[tuple, list[str]] = {}
         for shift_id, values in planned:
-            stamp = {"done_at": now, "done_by": me["id"]} if values.get("done_state") else {}
-            await db.duty_shifts.update_one({"id": shift_id, "roster_id": roster["id"]}, {"$set": {**values, **stamp}})
+            groups.setdefault((values.get("done_state"), values.get("done_minutes")), []).append(shift_id)
+        for (state, minutes), ids in groups.items():
+            values = {"done_state": state, "done_minutes": minutes,
+                      **({"done_at": now, "done_by": me["id"]} if state else {"done_at": None, "done_by": None})}
+            await db.duty_shifts.update_many({"id": {"$in": ids}, "roster_id": roster["id"]}, {"$set": values})
     await _audit(db, "duty.shift.done", me, event, {"shift_ids": [shift_id for shift_id, _ in planned],
                                                      "states": sorted({values.get("done_state") or "open" for _, values in planned})})
     return len(planned)
@@ -1677,16 +1688,28 @@ async def scrub_person(db, user_id: str) -> None:
     - Steht sie nur noch im Abbild (danach umgeteilt), fällt die Kennung dort heraus.
     - Als Ansprechperson fällt die Kennung samt Telefon aus jedem Bereich, auch aus dem veröffentlichten Abbild."""
     now = now_utc().isoformat()
-    for shift in await db.duty_shifts.find({"user_id": user_id}, {"_id": 0, "id": 1, "published": 1, "removed": 1,
-                                                                  "done_state": 1}).to_list(SHIFT_MAX * 10):
+    own = await db.duty_shifts.find({"user_id": user_id}, {"_id": 0}).to_list(SHIFT_MAX * 10)
+    done_spans = [duty_checks._span(row) for row in own if row.get("done_state") and not row.get("removed") and duty_checks._span(row)]
+    for shift in own:
         before = shift.get("published")
+        span = duty_checks._span(shift)
+        if shift.get("kind") == "break" and span and any(first <= span[0] and span[1] <= last for first, last in done_spans):
+            # Eine Pause im erfassten Dienst ist mit ihm erledigt - niemand muss davon erfahren (QA #2843).
+            await db.duty_shifts.delete_one({"id": shift["id"]})
+            continue
+        if shift.get("done_state") and not shift.get("removed"):
+            # Schon erfasst (Stufe 4, QA #2843): Der Dienst bleibt ohne Kennung als Geschichte im Plan - samt Stand und Minuten. Das
+            # Abbild bekommt denselben Stand, damit „Änderungen veröffentlichen“ nichts meldet und nichts löscht.
+            anonymous = {**shift, "user_id": None}
+            await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "published": _snapshot(anonymous),
+                                                                           "vacated": False, "seen_at": None, "updated_at": now}})
+            continue
         if not before:
             await db.duty_shifts.delete_one({"id": shift["id"]})
         elif before.get("user_id") == user_id:
             # „Frei geworden“ nur für einen veröffentlichten Dienst, der noch gilt - eine Pause oder ein schon entfernter Block ist
             # keine Lücke, die jemand füllen muss (Review #2635).
-            # Ein schon erfasster Dienst (Stufe 4) liegt in der Vergangenheit - auch er ist keine Lücke mehr.
-            vacated = not shift.get("removed") and before.get("kind", "duty") == "duty" and not shift.get("done_state")
+            vacated = not shift.get("removed") and before.get("kind", "duty") == "duty"
             await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "removed": True, "vacated": vacated, "seen_at": None,
                                                                            "published.user_id": None, "updated_at": now}})
         else:

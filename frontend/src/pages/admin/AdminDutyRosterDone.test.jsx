@@ -110,3 +110,14 @@ test("vor dem Veröffentlichen gibt es nichts zu erfassen", async () => {
   renderPage();
   expect(await screen.findByTestId("duty-done-unpublished")).toHaveTextContent("Noch nichts zu erfassen");
 });
+
+test("die Stunden gelöschter Konten stehen gesammelt unter „Gelöschtes Konto“", async () => {
+  serve(viewWith({ done: { open: 1, minutes: 300, done: 2, no_show: 0, people: [
+    { user_id: "u-2", name: "Ben Lang", done: 1, no_show: 0, minutes: 240 },
+    { user_id: null, name: "Gelöschtes Konto", done: 1, no_show: 0, minutes: 60 },
+  ] } }));
+  renderPage();
+  const people = await screen.findByTestId("duty-done-people");
+  expect(within(people).getAllByRole("listitem")).toHaveLength(2);
+  expect(people).toHaveTextContent("Gelöschtes Konto1 Dienst · 1 Std.");
+});

@@ -9,7 +9,8 @@ Nach dem Beginn eines Dienstes hält die Leitung fest, was wirklich war - am Blo
 
 Erfassen geht nur für Dienste (keine Pausen) eines Plans, der schon veröffentlicht war, und erst ab Beginn des Dienstes. Es ist
 keine Änderung am Plan: Die Fassung (``version``) bleibt, niemand wird benachrichtigt, die Sperre des Events gilt trotzdem. Ein
-erfasster Dienst lässt sich nicht mehr verschieben oder entfernen (``locked_reason``) - erst zurücksetzen.
+erfasster Dienst lässt sich nicht mehr verschieben, umteilen oder entfernen (``locked_reason``) - erst zurücksetzen. Neue Schicht-
+oder Bereichszeiten ziehen ihn nicht mit. Nach einer Kontolöschung bleibt er ohne Kennung stehen und zählt unter „Gelöschtes Konto“.
 
 Die Übergabe ins Vereinsmodul (Teilnahme ``shift`` mit Stunden) folgt in einem eigenen Teil; sie liest genau diese Felder.
 """
@@ -22,7 +23,9 @@ from services import duty_checks, duty_time
 from services.date_text import as_utc
 
 STATES = ("done", "no_show")
-MARK_MAX = 300
+# So viele, wie ein Plan Blöcke haben darf (``duty_roster.SHIFT_MAX``) - „Alle offenen als geleistet“ geht in einem Schritt.
+MARK_MAX = 3000
+GONE_NAME = "Gelöschtes Konto"
 MINUTES_MAX = 24 * 60
 LOCKED = "Dieser Dienst ist schon als geleistet bzw. nicht erschienen erfasst. Erst unter „Geleistet“ zurücksetzen, dann ändern."
 
@@ -85,21 +88,23 @@ def summary(shifts: list[dict], roster: dict, names: dict[str, str], now: dateti
     people: dict[str, dict] = {}
     open_count = 0
     for shift in shifts:
-        if shift.get("kind", "duty") != "duty" or shift.get("removed") or not shift.get("user_id"):
+        if shift.get("kind", "duty") != "duty" or shift.get("removed"):
             continue
         state = shift.get("done_state")
         if not state:
             if can_mark(shift, roster, now):
                 open_count += 1
             continue
-        row = people.setdefault(shift["user_id"], {"user_id": shift["user_id"], "name": names.get(shift["user_id"]) or "Unbekannt",
-                                                   "done": 0, "no_show": 0, "minutes": 0})
+        # Ohne Kennung (Konto gelöscht) zählen die Stunden gesammelt unter „Gelöschtes Konto“.
+        user_id = shift.get("user_id")
+        row = people.setdefault(user_id, {"user_id": user_id, "name": (names.get(user_id) or "Unbekannt") if user_id else GONE_NAME,
+                                          "done": 0, "no_show": 0, "minutes": 0})
         if state == "done":
             row["done"] += 1
             row["minutes"] += int(shift.get("done_minutes") or 0)
         else:
             row["no_show"] += 1
-    rows = sorted(people.values(), key=lambda row: (row["name"].casefold(), row["user_id"]))
+    rows = sorted(people.values(), key=lambda row: (row["user_id"] is None, row["name"].casefold(), row["user_id"] or ""))
     return {"open": open_count, "minutes": sum(row["minutes"] for row in rows), "done": sum(row["done"] for row in rows),
             "no_show": sum(row["no_show"] for row in rows), "people": rows}
 

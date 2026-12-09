@@ -319,7 +319,12 @@ Dienste, die schon begonnen haben, je Tag. Pausen erscheinen hier nicht.
 
 Das ist kein Umplanen: Niemand bekommt eine Nachricht, und „Änderungen veröffentlichen“ bleibt, wie es ist. Erfassen geht
 erst, wenn der Plan veröffentlicht ist und der Dienst begonnen hat. Ein erfasster Dienst lässt sich nicht mehr
-verschieben, umteilen oder entfernen. Dafür zuerst zurücksetzen.
+verschieben, umteilen oder entfernen. Dafür zuerst zurücksetzen. Ändern sich danach die Zeiten einer Schicht oder eines
+Bereichs, ziehen nur die noch offenen Dienste mit. Erfasste Dienste bleiben, wie sie waren – so lassen sich bei
+mehrtägigen Events die späteren Tage weiter planen.
+
+Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen stehen. Ihre Stunden zählen weiter,
+unter „Gelöschtes Konto“.
 
 ## „Mein Dienst“ für Helfer
 

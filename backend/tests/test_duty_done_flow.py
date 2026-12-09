@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from flow_harness import make_flow, new_id  # noqa: E402
 from models import now_utc  # noqa: E402
 from services import duty_done, duty_roster, duty_time  # noqa: E402
+from services.date_text import as_utc  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -191,11 +192,107 @@ async def test_export_and_account_deletion_keep_done_duty_without_gap(flow):
     row = await flow.db.duty_shifts.find_one({"id": duty["id"]}, {"_id": 0})
     assert row["done_by"] is None and row["done_state"] == "done"
 
+    ben = await person(flow, "Ben Muster")
     await duty_roster.scrub_person(flow.db, anna["id"])
     row = await flow.db.duty_shifts.find_one({"id": duty["id"]}, {"_id": 0})
-    assert row["user_id"] is None and row["removed"] is True
-    # Erfasst und vorbei: keine Lücke, die jemand füllen muss.
-    assert row["vacated"] is False
+    # Erfasst und vorbei (QA #2843): bleibt ohne Kennung stehen - keine Lücke, keine unveröffentlichte Änderung.
+    assert row["user_id"] is None and row.get("removed") is False and row["vacated"] is False
+    assert row["published"]["user_id"] is None and row["done_state"] == "done" and row["done_minutes"] == 200
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    assert not view["pending"]["has_changes"] and view["pending"]["count"] == 0
+    assert view["done"]["minutes"] == 200
+    assert [(r["name"], r["minutes"]) for r in view["done"]["people"]] == [("Gelöschtes Konto", 200)]
+    assert next(s for s in view["shifts"] if s["id"] == duty["id"])["name"] == "Gelöschtes Konto"
+
+    # Ein weiteres Veröffentlichen lässt den erfassten Block stehen.
+    area_id = view["roster"]["areas"][0]["id"]
+    view = await ok(await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": ben["id"], "area_id": area_id,
+                                                                   "event_day": duty_time.event_days(event)[0]["date"],
+                                                                   "start": "17:00", "end": "18:00"}))
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    row = await flow.db.duty_shifts.find_one({"id": duty["id"]}, {"_id": 0})
+    assert row is not None and row["done_minutes"] == 200
+    assert view["done"]["minutes"] == 200
+
+
+@pytest.mark.asyncio
+async def test_mark_all_takes_more_than_300_duties_at_once(flow):
+    lead = await person(flow, "Leitung", areas=["club"])
+    helpers = [await person(flow, f"Helfer {index}") for index in range(4)]
+    event = await make_event(flow, days_ahead=-1)
+    view = await plan(flow, event, lead, helpers[:1])
+    roster_id = view["roster"]["id"]
+    area_id = view["roster"]["areas"][0]["id"]
+    day = duty_time.event_days(event)[0]["date"]
+    start = duty_time.event_days(event)[0]["start_at"]
+    first = as_utc(start)
+    docs = []
+    # 4 Personen × 80 Blöcke à 10 Minuten hintereinander - ohne Überschneidung.
+    for helper in helpers:
+        for index in range(80):
+            begin = first + timedelta(minutes=10 * index)
+            values = {"user_id": helper["id"], "area_id": area_id, "kind": "duty", "event_day": day,
+                      "start_at": begin.isoformat(), "end_at": (begin + timedelta(minutes=10)).isoformat(), "day_kind": "event"}
+            if helper is helpers[0]:
+                values["start_at"] = (begin + timedelta(days=-2)).isoformat()
+                values["end_at"] = (begin + timedelta(days=-2, minutes=10)).isoformat()
+            docs.append({"id": new_id(), "event_id": event["id"], "roster_id": roster_id, **values, "published": dict(values),
+                         "published_at": "2026-01-01T00:00:00+00:00", "removed": False, "seen_at": None})
+    await flow.db.duty_shifts.insert_many([dict(doc) for doc in docs])
+    view = await ok(await flow.get(base(event)))
+    open_ids = [s["id"] for s in view["shifts"] if s["kind"] == "duty" and s.get("can_mark") and not s["done_state"]]
+    assert len(open_ids) > 300
+    view = await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": i, "state": "done"} for i in open_ids]}))
+    assert view["marked"] == len(open_ids) and view["done"]["open"] == 0
+
+
+@pytest.mark.asyncio
+async def test_new_shift_times_leave_marked_duties_and_requests_are_locked(flow):
+    lead = await person(flow, "Leitung", areas=["club"])
+    anna, ben = await person(flow, "Anna Beispiel"), await person(flow, "Ben Muster")
+    event = await make_event(flow, days_ahead=-1)
+    flow.act_as(lead)
+    view = await ok(await flow.post(f"{base(event)}/areas", json={"version": 0, "name": "Bar"}))
+    area_id = view["roster"]["areas"][0]["id"]
+    day = duty_time.event_days(event)[0]
+    # Schicht „Früh“ 08:00–12:00 an allen Tagen.
+    response = await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        {"name": "Früh", "start": "08:00", "end": "12:00"}]})
+    view = await ok(response)
+    shift_def = view["roster"]["shift_defs"][0]["id"]
+    for helper in (anna, ben):
+        view = await ok(await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": helper["id"],
+                                                                       "area_id": area_id, "event_day": day["date"], "shift_id": shift_def}))
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    anna_duty, ben_duty = duty_of(view, anna), duty_of(view, ben)
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": anna_duty["id"], "state": "done"}]}))
+
+    # Neue Schicht-Zeiten: Bens offener Dienst zieht mit, Annas erfasster bleibt (QA #2843).
+    view = await ok(await flow.get(base(event)))
+    view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        {**view["roster"]["shift_defs"][0], "start": "09:00", "end": "13:00"}]}))
+    assert duty_of(view, anna)["start"] == "08:00" and duty_of(view, ben)["start"] == "09:00"
+    # Eigene Zeiten im Bereich ebenso.
+    view = await ok(await flow.patch(f"{base(event)}/areas/{area_id}", json={"version": view["roster"]["version"], "shift_overrides": [
+        {"shift_id": shift_def, "start": "10:00", "end": "14:00"}]}))
+    assert duty_of(view, anna)["start"] == "08:00" and duty_of(view, ben)["start"] == "10:00"
+
+    # Ein offener Wunsch zum erfassten Dienst lässt sich nicht eintragen.
+    stored = await flow.db.duty_shifts.find_one({"id": anna_duty["id"]}, {"_id": 0})
+    other_area = await ok(await flow.post(f"{base(event)}/areas", json={"version": view["roster"]["version"], "name": "Kassa"}))
+    kassa = next(a["id"] for a in other_area["roster"]["areas"] if a["name"] == "Kassa")
+    request_id = new_id()
+    await flow.db.duty_requests.insert_one({
+        "id": request_id, "event_id": event["id"], "roster_id": other_area["roster"]["id"], "shift_id": anna_duty["id"], "user_id": anna["id"],
+        "kind": "area", "reason": "", "wish": {"area_id": kassa},
+        "block": {key: stored.get(key) for key in ("area_id", "kind", "event_day", "start_at", "end_at")},
+        "swap_user_id": None, "swap_block": None, "status": "open", "open": True, "answer": "", "applied": False,
+        "created_at": "2026-01-01T00:00:00+00:00", "updated_at": "2026-01-01T00:00:00+00:00"})
+    response = await flow.post(f"{base(event)}/requests/{request_id}/approve",
+                               json={"answer": None, "apply": True, "version": other_area["roster"]["version"]})
+    assert response.status_code == 409 and "zurücksetzen" in response.json()["detail"]
+    assert (await flow.db.duty_shifts.find_one({"id": anna_duty["id"]}, {"_id": 0}))["area_id"] == area_id
 
 
 def test_break_minutes_counts_only_own_overlap():

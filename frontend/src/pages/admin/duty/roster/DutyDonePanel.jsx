@@ -1,7 +1,7 @@
 // Dienstplan (#2635, Stufe 4, Teil 1): der Reiter „Geleistet“ - nach dem Beginn eines Dienstes hält die Leitung fest, was wirklich war.
 // Oben die Summe je Person (Stunden, nicht erschienen), darunter je Tag die begonnenen Dienste mit „Geleistet“, „Nicht erschienen“,
 // „Zeit ändern“ und „Zurücksetzen“. Das ist kein Umplanen: keine neue Fassung, keine Nachricht. Ein erfasster Dienst lässt sich erst
-// nach dem Zurücksetzen verschieben oder entfernen.
+// nach dem Zurücksetzen verschieben oder entfernen. Die Stunden gelöschter Konten stehen gesammelt unter „Gelöschtes Konto“.
 import { useState } from "react";
 import { Check, CheckCheck, Clock, RotateCcw, UserX } from "lucide-react";
 import { AdminSheet } from "@/components/tls/AdminSheet";
@@ -41,7 +41,7 @@ export function DutyDonePanel({ view, busy, onMark, onMarkAll, onEditMinutes }) 
         {summary.people.length ? (
           <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#121212]" data-testid="duty-done-people">
             {summary.people.map((row) => (
-              <li key={row.user_id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5">
+              <li key={row.user_id || "geloescht"} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5">
                 <span className="min-w-0 font-semibold text-white tls-wrap">{row.name}</span>
                 <span className="tls-type-small tabular-nums text-white/70">
                   {row.done ? `${row.done === 1 ? "1 Dienst" : `${row.done} Dienste`} · ${durationText(row.minutes)}` : ""}
