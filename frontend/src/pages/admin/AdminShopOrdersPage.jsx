@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, Download, ExternalLink, FileImage, History, P
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { wordFor } from "@/lib/adminWords";
 import { formatCents } from "@/lib/billing";
 import { formatWhen } from "@/lib/datetime";
 import { exportFilename, filtersFromSearch, orderParams, periodBackwards } from "@/lib/shopOrders";
@@ -19,6 +20,8 @@ import { ReasonedButton } from "./AdminShopPage";
 const BASE = "/admin/shop/orders";
 const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small focus:border-brand outline-none";
 const QUICK_ORDER = ["release", "failed", "review", "held"];
+// Bis die Antwort da ist, dieselben Wörter wie der Server (QUICK_LABELS in services/shop_order_admin.py).
+const QUICK_WORDS = { release: "wartet auf Freigabe", failed: "Fehler", review: "Prüffall", held: "angehalten" };
 const QUICK_TONES = { release: "text-brand", failed: "text-warn", review: "text-honor", held: "text-warn" };
 const EVENT_LABELS = {
   "order.placed": "Bestellung angelegt",
@@ -116,7 +119,7 @@ function OrderList() {
             <button key={key} type="button" aria-pressed={active} onClick={() => set("quick", active ? "" : key)}
               className={`tls-btn tls-btn--${active ? "primary" : "quiet"} min-h-10 px-3 rounded-sm tls-type-label inline-flex items-center gap-2`}
               data-testid={`shop-orders-quick-${key}`}>
-              {quickLabels[key] || key}
+              {wordFor(quickLabels, key, QUICK_WORDS[key])}
               <span className={`tabular-nums ${active ? "" : QUICK_TONES[key]}`}>{data?.quick?.[key] ?? "–"}</span>
             </button>
           );
@@ -147,7 +150,7 @@ function OrderList() {
 
       {data && !orders.length && <p className="tls-type-small text-white/55" data-testid="shop-orders-empty">Keine Bestellung in dieser Auswahl.</p>}
       {orders.length > 0 && (
-        <div className="overflow-x-auto border border-white/10 rounded-sm">
+        <div className="tls-swipe pb-0 border border-white/10 rounded-sm">
           <table className="w-full tls-type-small" data-testid="shop-orders-table">
             <thead className="text-left text-white/50">
               <tr>
@@ -172,7 +175,7 @@ function OrderList() {
                   </td>
                   <td className="px-3 py-2 text-white/70">{formatWhen(row.created_at)}</td>
                   <td className="px-3 py-2">{row.status_label}</td>
-                  <td className="px-3 py-2 text-white/70">{data.buyer_kind_labels?.[row.buyer_kind] || row.buyer_kind}{row.source !== "buyer" ? ` · ${data.source_labels?.[row.source] || row.source}` : ""}</td>
+                  <td className="px-3 py-2 text-white/70">{wordFor(data.buyer_kind_labels, row.buyer_kind)}{row.source !== "buyer" ? ` · ${wordFor(data.source_labels, row.source)}` : ""}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCents(row.total_cents, row.currency)}</td>
                   <td className="px-3 py-2 text-white/70">{row.invoice_ref || "–"}</td>
                 </tr>
@@ -269,7 +272,7 @@ function OrderDetail({ orderId }) {
       {back}
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 className="tls-type-heading">{data.number}</h2>
-        <span className="tls-type-label text-brand" data-testid="shop-order-status">{labels[order.status] || order.status}</span>
+        <span className="tls-type-label text-brand" data-testid="shop-order-status">{wordFor(labels, order.status)}</span>
       </div>
       {order.attention && (
         <p role="status" className="tls-type-small text-warn inline-flex items-center gap-2" data-testid="shop-order-attention">
@@ -370,8 +373,8 @@ function OrderDetail({ orderId }) {
           {events.map((event) => (
             <li key={event.id} className="flex flex-wrap gap-x-3" data-testid={`shop-order-event-${event.kind}`}>
               <span className="text-white/45 tabular-nums">{formatWhen(event.at)}</span>
-              <span>{EVENT_LABELS[event.kind] || event.kind}</span>
-              {event.kind === "order.status" && <span className="text-white/60">{labels[event.data?.from] || event.data?.from} → {labels[event.data?.to] || event.data?.to}{event.data?.reason ? ` – ${event.data.reason}` : ""}</span>}
+              <span>{wordFor(EVENT_LABELS, event.kind, "Ereignis")}</span>
+              {event.kind === "order.status" && <span className="text-white/60">{wordFor(labels, event.data?.from)} → {wordFor(labels, event.data?.to)}{event.data?.reason ? ` – ${event.data.reason}` : ""}</span>}
               {event.kind === "order.note" && <span className="text-white/60">{event.data?.text}</span>}
             </li>
           ))}
