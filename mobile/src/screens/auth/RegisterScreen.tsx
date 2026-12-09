@@ -9,6 +9,7 @@ import { Body, Heading, Muted } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { errorMessage } from "../../lib/api";
 import { PASSWORD_RULE_HINT } from "../../lib/passwordRules";
+import { USERNAME_RULE_HINT, usernameProblem } from "../../lib/username";
 import type { RootStackParamList } from "../../navigation/types";
 import { colors, radius } from "../../theme";
 import { API_BASE_URL } from "../../config";
@@ -28,6 +29,12 @@ export function RegisterScreen({ navigation }: Props) {
   const [submitting, setSubmitting] = useState(false);
 
   async function submit() {
+    // Dieselbe Prüfung wie im Web (#2126) - so kommt der Hinweis vor dem Absenden, nicht erst als Fehler vom Server.
+    const problem = usernameProblem(username);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -58,7 +65,8 @@ export function RegisterScreen({ navigation }: Props) {
             <Body>Dein App-Account ist derselbe Account wie auf der Website.</Body>
           </View>
           <Card style={styles.card}>
-            <FormInput label="Benutzername" value={username} onChangeText={setUsername} autoCapitalize="none" />
+            <FormInput label="Benutzername" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+            <Muted>{USERNAME_RULE_HINT}</Muted>
             <FormInput label="E-Mail" value={email} onChangeText={setEmail} keyboardType="email-address" />
             <FormInput label="Passwort" value={password} onChangeText={setPassword} secureTextEntry />
             <Toggle label="Datenschutz akzeptieren" value={acceptPrivacy} onValueChange={setAcceptPrivacy} />

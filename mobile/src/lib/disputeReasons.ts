@@ -8,3 +8,8 @@ export const DISPUTE_REASONS: Array<[DisputeReason, string]> = [
   ["technical", "Technik"],
   ["other", "Sonstiges"],
 ];
+
+/** Das Wort zum Grund - Unbekanntes heißt „Sonstiges“ wie im Web (disputeReasonLabel). */
+export function disputeReasonLabel(code?: string | null) {
+  return (DISPUTE_REASONS.find(([key]) => key === code) || DISPUTE_REASONS[3])[1];
+}
