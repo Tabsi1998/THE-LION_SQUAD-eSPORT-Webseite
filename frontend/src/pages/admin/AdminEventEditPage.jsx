@@ -204,7 +204,7 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
     city: source.city || "",
     country: source.country || "Österreich",
     show_map: source.show_map ?? true,
-    organizer_name: source.organizer_name || (forNew ? "THE LION SQUAD - eSports" : ""),
+    organizer_name: source.organizer_name || (forNew ? "THE LION SQUAD - eSPORTS" : ""),
     organizer_url: source.organizer_url || "",
     owned_by_club: source.owned_by_club ?? true,
     show_sponsors: source.show_sponsors ?? true,

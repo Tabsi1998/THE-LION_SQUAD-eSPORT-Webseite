@@ -35,7 +35,7 @@ function reportContext(params) {
 export default function ContactPage() {
   useDocumentTitle(
     "Kontakt",
-    "Kontakt zu THE LION SQUAD eSports für Mitgliedschaft, Turniere, Events, Sponsoring, Kooperationen und Gaming-Anfragen in Tirol."
+    "Kontakt zu THE LION SQUAD - eSPORTS für Mitgliedschaft, Turniere, Events, Sponsoring, Kooperationen und Gaming-Anfragen in Tirol."
   );
 
   const { user } = useAuth();

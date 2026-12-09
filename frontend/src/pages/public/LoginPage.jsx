@@ -19,7 +19,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
-  useDocumentTitle("Anmelden", "Anmelden für Mitglieder und Community-User von THE LION SQUAD eSports.", { robots: "noindex, follow" });
+  useDocumentTitle("Anmelden", "Anmelden für Mitglieder und Community-User von THE LION SQUAD - eSPORTS.", { robots: "noindex, follow" });
 
   const { login, completeMfa, setUser, mfaTicket, setMfaTicket } = useAuth();
   const settings = usePublicSiteSettings();

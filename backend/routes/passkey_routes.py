@@ -1,4 +1,5 @@
 """Website passkey enrollment and login using verified WebAuthn ceremonies."""
+from services.club_name import CLUB_NAME
 import base64
 import binascii
 import json
@@ -216,7 +217,7 @@ async def registration_options(body: RegistrationStart, request: Request, respon
     if len(existing) >= 10:
         raise HTTPException(400, "Bitte zuerst einen nicht mehr benötigten Passkey entfernen.")
     options = generate_registration_options(
-        rp_id=config["rp_id"], rp_name="THE LION SQUAD", user_id=user["id"].encode(),
+        rp_id=config["rp_id"], rp_name=CLUB_NAME, user_id=user["id"].encode(),
         user_name=current["email"], user_display_name=current.get("display_name") or current.get("username"),
         authenticator_selection=AuthenticatorSelectionCriteria(
             resident_key=ResidentKeyRequirement.REQUIRED, require_resident_key=True,
@@ -400,7 +401,7 @@ async def mobile_registration_options(body: MobileRegistrationStart, request: Re
     if len(existing) >= 10:
         raise HTTPException(400, "Bitte zuerst einen nicht mehr benötigten Passkey entfernen.")
     options = generate_registration_options(
-        rp_id=config["rp_id"], rp_name="THE LION SQUAD", user_id=user["id"].encode(),
+        rp_id=config["rp_id"], rp_name=CLUB_NAME, user_id=user["id"].encode(),
         user_name=current["email"], user_display_name=current.get("display_name") or current.get("username"),
         authenticator_selection=AuthenticatorSelectionCriteria(
             resident_key=ResidentKeyRequirement.REQUIRED, require_resident_key=True,

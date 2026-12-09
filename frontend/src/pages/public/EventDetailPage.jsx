@@ -200,7 +200,7 @@ export default function EventDetailPage() {
   const returnFrom = searchParams.get(RETURN_PARAM) || "";
   const navigate = useNavigate();
   const { hasConsent } = useCookieConsent();
-  const seoDescription = seoTextPreview(e?.description || e?.program, "Gaming Event von THE LION SQUAD eSports in Tirol.");
+  const seoDescription = seoTextPreview(e?.description || e?.program, "Gaming Event von THE LION SQUAD - eSPORTS in Tirol.");
   useDocumentTitle(e?.name || "Event", seoDescription, {
     image: e?.banner_url,
     type: "event",
@@ -421,7 +421,7 @@ function EventFactsBox({ e, user, over, onRegister }) {
 
 function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, registerOpen, yoursRef, onLive, onRegistered }) {
   const eventSponsors = uniqueLogoSponsors(e.sponsors || []);
-  const organizerName = e.organizer_name || (e.owned_by_club ? "THE LION SQUAD - eSports" : "");
+  const organizerName = e.organizer_name || (e.owned_by_club ? "THE LION SQUAD - eSPORTS" : "");
   const photosComing = Boolean(e.photos_coming) && (e.albums || []).every((album) => album.is_empty) && photosComingWindow(e);
   const rows = whatsOnRows(e);
   // Rückblick (#1187): nach dem letzten Event-Tag (nicht bei Absage) statt Anmeldung und „Was läuft“.

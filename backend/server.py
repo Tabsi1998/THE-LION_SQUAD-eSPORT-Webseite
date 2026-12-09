@@ -1,4 +1,4 @@
-"""THE LION SQUAD eSports - FastAPI main entry."""
+"""THE LION SQUAD - eSPORTS - FastAPI main entry."""
 from dotenv import load_dotenv
 from pathlib import Path
 ROOT = Path(__file__).parent
@@ -311,7 +311,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="THE LION SQUAD eSports",
+    title="THE LION SQUAD - eSPORTS",
     version="1.0.0",
     lifespan=lifespan,
     docs_url=None if is_production else "/docs",
@@ -797,7 +797,7 @@ app.add_middleware(ops_monitor.OpsMonitorMiddleware)
 
 @app.get("/api/")
 async def root():
-    return {"name": "THE LION SQUAD eSports", "version": "1.0.0", "status": "running"}
+    return {"name": "THE LION SQUAD - eSPORTS", "version": "1.0.0", "status": "running"}
 
 
 @app.get("/api/health")

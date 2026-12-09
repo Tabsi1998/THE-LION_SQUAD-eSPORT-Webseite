@@ -57,6 +57,10 @@ jobs:
           fetch-depth: 0
       - name: Scan tracked source for secrets and removed provider remnants
         run: python3 scripts/check-secrets.py
+      # Vereinsname (#2773): liest Backend, Web und App - hier läuft er bei jeder Änderung, auch bei reinen Web- oder
+      # App-PRs, ohne dafür die Backend-Tests zu starten.
+      - name: Club name spelled exactly across backend, web and app
+        run: python3 scripts/check-club-name.py
       - name: Decide which jobs this change needs
         id: areas
         env:

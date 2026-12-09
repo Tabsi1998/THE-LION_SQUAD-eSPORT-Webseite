@@ -105,7 +105,7 @@ export function Hints({ me }) {
 }
 
 export default function EasterHuntPage() {
-  useDocumentTitle("Ostereiersuche", "Ostereier auf der Website und in der App von THE LION SQUAD eSports finden – mit Verlosung und Preisen für die Schnellsten.");
+  useDocumentTitle("Ostereiersuche", "Ostereier auf der Website und in der App von THE LION SQUAD - eSPORTS finden – mit Verlosung und Preisen für die Schnellsten.");
   const { user } = useAuth();
   const reduced = useReducedMotion();
   const [page, setPage] = useState(null);

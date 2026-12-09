@@ -14,6 +14,7 @@ Felder, Farben, Barcode - damit die Anbindung später nur noch signieren muss.
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import secrets
 from datetime import timedelta
 
@@ -63,7 +64,7 @@ async def card_for(user: dict, db=None) -> dict:
     membership = await db.memberships.find_one({"user_id": user["id"]}, {"_id": 0})
     status = card_status(membership)
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1, "primary_color": 1, "logo_url": 1, "domain": 1}) or {}
-    club = branding.get("club_name") or "THE LION SQUAD"
+    club = branding.get("club_name") or CLUB_NAME
     if status != "valid":
         return {"status": status, "club_name": club}
     token = secrets.token_urlsafe(TOKEN_BYTES)
@@ -91,7 +92,7 @@ async def verify_token(token: str, db=None) -> dict:
     db = db if db is not None else get_db()
     clean = "".join(ch for ch in str(token or "") if ch.isalnum() or ch in "-_")[:40]
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
-    club = branding.get("club_name") or "THE LION SQUAD"
+    club = branding.get("club_name") or CLUB_NAME
     invalid = {"valid": False, "club_name": club}
     if not clean:
         return invalid

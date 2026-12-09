@@ -13,6 +13,7 @@ Schlüssel erzeugen: ``python -m services.web_push --generate`` im Backend-Conta
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import asyncio
 import base64
 import hashlib
@@ -323,7 +324,7 @@ NEUTRAL_TEXTS = {
     "invoice_ready": ("Deine Rechnung ist da", "Deine Rechnung liegt in deinem Konto."),
 }
 MONEY_BODY = "Die Einzelheiten findest du in deinem Konto."
-PRIVATE_TITLE = "THE LION SQUAD"
+PRIVATE_TITLE = CLUB_NAME
 PRIVATE_BODY = "Neue Benachrichtigung"
 _CURRENCY_MARKS = ("€", "EUR", "Euro", "CHF")
 

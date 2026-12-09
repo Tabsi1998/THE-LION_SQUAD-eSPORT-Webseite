@@ -34,7 +34,7 @@ export default function TournamentBracketPage() {
   const catchUp = useRef(false);
   const tournament = data?.tournament;
   const trail = useLeagueTrail(tournament);
-  const seoDescription = seoTextPreview(tournament?.description, "Live-Turnierbaum von THE LION SQUAD eSports mit Runden, Matches und Ergebnissen.");
+  const seoDescription = seoTextPreview(tournament?.description, "Live-Turnierbaum von THE LION SQUAD - eSPORTS mit Runden, Matches und Ergebnissen.");
   useDocumentTitle(`${tournament?.title || "Turnier"} Turnierbaum`, seoDescription, {
     image: tournament?.banner_url,
     canonical: tournament?.slug ? `${window.location.origin}/tournaments/${tournament.slug}/bracket` : undefined,

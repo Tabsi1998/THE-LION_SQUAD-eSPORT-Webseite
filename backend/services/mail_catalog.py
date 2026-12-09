@@ -5,6 +5,7 @@ schicken und auf den Standard zurücksetzen. Die Vorlagen aus der Datenbank (Bew
 Moderation) laufen weiter über `render_template` in phase_ef_routes."""
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import inspect
 from typing import Any
 
@@ -95,7 +96,7 @@ SAMPLES: dict[str, str] = {
     "reply": "Danke für deine Nachricht! Der Termin passt uns gut.",
     "excerpt": "Mario Kart Winter Cup und Smash Showdown – jetzt anmelden!", "preview": "Bist du am Samstag dabei?", "note": "Wir freuen uns auf dich!",
     "url": "{origin}/tournaments/mario-kart-winter-cup", "verification_url": "{origin}/verify-email?token=beispiel", "reset_url": "{origin}/reset-password?token=beispiel",
-    "invite_url": "{origin}/register?invite=beispiel", "preferences_url": "{origin}/profile", "appeal_url": "{origin}/contact", "branding": "THE LION SQUAD",
+    "invite_url": "{origin}/register?invite=beispiel", "preferences_url": "{origin}/profile", "appeal_url": "{origin}/contact", "branding": CLUB_NAME,
     "unsubscribe_url": "{origin}/newsletter/abbestellen?token=beispiel",
     # Rechnung ist da (#841)
     "source": "Weihnachtsfeier", "amount": "40,00 €", "due_on": "17.10.2026", "paid": "",
@@ -140,7 +141,7 @@ def default_source(key: str, fn: Any | None, default_doc: dict | None) -> dict:
     """Der Standard einer Vorlage mit `{{variable}}` statt Beispieldaten (#2119 ML1) - Ausgangspunkt im Editor."""
     if fn is not None:
         variables = template_vars(key, fn, None)
-        kwargs = {"branding": "THE LION SQUAD"} if key == "test" else _placeholder_kwargs(variables)
+        kwargs = {"branding": CLUB_NAME} if key == "test" else _placeholder_kwargs(variables)
         subject, html = fn(**kwargs)
         return {"subject": subject, "html": html}
     if default_doc:
@@ -213,7 +214,7 @@ async def render(db, key: str, *, subject: str | None = None, html: str | None =
     if fn is not None:
         kwargs = {v: sample[v] for v in variables}
         if key == "test":
-            kwargs = {"branding": branding.get("club_name") or sample.get("branding", "THE LION SQUAD")}
+            kwargs = {"branding": branding.get("club_name") or sample.get("branding", CLUB_NAME)}
         rendered_subject, rendered_html = fn(**kwargs)
         return {"subject": rendered_subject, "html": rendered_html, "vars": variables, "sample": sample, "source": "code"}
     if doc:

@@ -11,6 +11,7 @@ Kennung selbst. Lässt die Person keine Direktnachrichten zu, passiert nichts we
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_INT
 import hashlib
 
@@ -42,7 +43,7 @@ def person_key(discord_user_id) -> str:
     return hashlib.sha256(f"lion-discord-welcome:{discord_user_id}".encode("utf-8")).hexdigest()
 
 
-def welcome_message(text: str, *, name: str = "", club: str = "THE LION SQUAD") -> dict:
+def welcome_message(text: str, *, name: str = "", club: str = CLUB_NAME) -> dict:
     """Die Nachricht, wie sie ankommt - die Vorschau im Admin baut sie hiermit."""
     body = str(text or DEFAULT_TEXT).replace("{name}", (name or "").strip() or "du").replace("{verein}", club)
     return {"title": f"Willkommen bei {club}!"[:256], "description": body[:4000], "color": BRAND_INT, "url": "/", "buttons": [dict(b) for b in BUTTONS]}
@@ -50,7 +51,7 @@ def welcome_message(text: str, *, name: str = "", club: str = "THE LION SQUAD") 
 
 async def _club_name(db) -> str:
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1, "site_name": 1}) or {}
-    return str(branding.get("club_name") or branding.get("site_name") or "THE LION SQUAD")
+    return str(branding.get("club_name") or branding.get("site_name") or CLUB_NAME)
 
 
 async def render(db, text: str, name: str = "") -> dict:

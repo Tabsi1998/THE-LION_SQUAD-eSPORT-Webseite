@@ -362,7 +362,7 @@ export default function PublicProfilePage() {
   // Leichtes 3D im Profilkopf (#1078): der Rahmen für Bild und Name neigt sich mit der Maus.
   const tiltRef = useTilt();
   const [referenceFilter, setReferenceFilter] = useState("all");
-  const seoDescription = seoTextPreview(profile?.bio, "Community-Profil bei THE LION SQUAD eSports.");
+  const seoDescription = seoTextPreview(profile?.bio, "Community-Profil bei THE LION SQUAD - eSPORTS.");
   useDocumentTitle(profile?.display_name || profile?.username || "Community-Profil", seoDescription, {
     image: profile?.avatar_url || profile?.banner_url,
     type: "profile",

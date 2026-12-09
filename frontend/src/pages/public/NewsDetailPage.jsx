@@ -150,7 +150,7 @@ export default function NewsDetailPage() {
   const [loadedFor, setLoadedFor] = useState(null);
   const [more, setMore] = useState([]);
   const [error, setError] = useState(null);
-  const seoDescription = seoTextPreview(post?.excerpt || post?.content, "News von THE LION SQUAD eSports aus Tirol.");
+  const seoDescription = seoTextPreview(post?.excerpt || post?.content, "News von THE LION SQUAD - eSPORTS aus Tirol.");
   useDocumentTitle(post?.title || "News", seoDescription, {
     image: post?.banner_url,
     type: "article",

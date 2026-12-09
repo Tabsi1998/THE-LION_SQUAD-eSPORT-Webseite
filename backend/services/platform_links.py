@@ -21,6 +21,7 @@ Websites, Instagram nur für Business-Konten über eine geprüfte Meta-App - sie
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import asyncio
 import base64
 import hashlib
@@ -307,7 +308,7 @@ def redirect_uri(platform: str) -> str:
 
 
 def client_name(branding: dict | None) -> str:
-    return str((branding or {}).get("club_name") or "THE LION SQUAD").strip() or "THE LION SQUAD"
+    return str((branding or {}).get("club_name") or CLUB_NAME).strip() or CLUB_NAME
 
 
 async def begin_link(db, platform: str, branding: dict, state: str, user_input: str = "") -> str:

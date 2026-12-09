@@ -96,7 +96,7 @@ export default function GalleryAlbumPage() {
   const sectionGroups = buildSectionGroups(items, a?.sections || []);
   const hasSections = sectionGroups.some((group) => group.section);
   const firstPreview = items.find((item) => galleryPosterUrl(item) || item.image_url);
-  const seoDescription = seoTextPreview(a?.description, "Fotos, Videos und Eindrücke von THE LION SQUAD eSports: Turniere, LAN-Partys, Events und Gaming Community.");
+  const seoDescription = seoTextPreview(a?.description, "Fotos, Videos und Eindrücke von THE LION SQUAD - eSPORTS: Turniere, LAN-Partys, Events und Gaming Community.");
   useDocumentTitle(a?.title || "Galerie", seoDescription, {
     image: a?.cover_url || galleryPosterUrl(firstPreview) || firstPreview?.image_url,
     canonical: a?.slug ? `${window.location.origin}/galerie/${a.slug}` : undefined,

@@ -64,10 +64,10 @@ async def test_the_standard_looks_like_before_plus_author_footer_and_time(flow):
     news = await discord_announcements.designed_news(flow.db, post)
     embed = news["embed"]
     assert embed["title"] == "📰 Vereinsrekord" and embed["description"] == "120 Leute bei der LAN." and embed["url"].endswith("/news/rekord")
-    assert embed["author"]["name"] == "THE LION SQUAD · News" and embed["footer"]["text"] == "THE LION SQUAD" and embed["timestamp"]
+    assert embed["author"]["name"] == "THE LION SQUAD - eSPORTS · News" and embed["footer"]["text"] == "THE LION SQUAD - eSPORTS" and embed["timestamp"]
     assert embed["image"] == {"url": "https://cdn.example.org/b.webp"} and embed["color"] == 0x23AAE1
     members = await discord_announcements.designed_news(flow.db, {**post, "visibility": "members"})
-    assert members["embed"]["footer"]["text"] == "THE LION SQUAD · nur für Mitglieder"
+    assert members["embed"]["footer"]["text"] == "THE LION SQUAD - eSPORTS · nur für Mitglieder"
     internal = await discord_announcements.designed_news(flow.db, {**post, "visibility": "internal"})
     assert "embed" not in internal and internal["description"] == "", "intern: keine Vorlage, kein Text im fremden Dienst"
 
@@ -104,7 +104,7 @@ async def test_an_own_template_goes_out_exactly_so_and_resend_keeps_it(flow, pos
     ])
     await discord_announcements.announce_due()
     by_channel = {call["channel_id"]: call for call in posted}
-    assert by_channel[NEWS]["embed"]["title"] == "Neu bei uns: Sommerfest" and by_channel[NEWS]["content"] == "📣 THE LION SQUAD hat Neuigkeiten"
+    assert by_channel[NEWS]["embed"]["title"] == "Neu bei uns: Sommerfest" and by_channel[NEWS]["content"] == "📣 THE LION SQUAD - eSPORTS hat Neuigkeiten"
     assert by_channel[MEMBERS]["embed"]["title"] == "Neu bei uns: Mitgliederabend" and "nur für Mitglieder" in by_channel[MEMBERS]["embed"]["footer"]["text"]
 
     # Fehlgeschlagen und erneut gesendet: dieselbe gestaltete Einbettung, an dasselbe Ziel.

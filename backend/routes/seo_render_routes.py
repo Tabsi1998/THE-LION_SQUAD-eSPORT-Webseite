@@ -1,6 +1,7 @@
 """Server-rendered SEO/share previews for public SPA routes."""
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import json
 import os
 import re
@@ -37,7 +38,7 @@ DEFAULT_FAVICON = "/assets/brand/tls-favicon.png"
 DEFAULT_FAVICON_LIGHT = "/assets/brand/tls-favicon-light.png"
 DEFAULT_FAVICON_DARK = "/assets/brand/tls-favicon-dark.png"
 DEFAULT_SITE_DESCRIPTION = (
-    "THE LION SQUAD eSports ist ein Gaming und eSports Verein aus Tirol mit "
+    "THE LION SQUAD - eSPORTS ist ein Gaming und eSports Verein aus Tirol mit "
     "Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben."
 )
 
@@ -207,7 +208,7 @@ async def resolve_meta(raw_path: str, request: Request) -> dict:
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
     origin = public_origin(request, branding)
     canonical = f"{origin}{path}"
-    site_name = branding.get("club_name") or "THE LION SQUAD"
+    site_name = branding.get("club_name") or CLUB_NAME
     default_description = branding.get("site_description") or DEFAULT_SITE_DESCRIPTION
     default_image = absolute_url(effective_share_image_url(branding), origin)
     default_logo = absolute_url(effective_logo_url(branding), origin)
@@ -415,7 +416,7 @@ async def event_meta(db, slug: str, base: dict, origin: str) -> dict:
         details=[event.get("location"), format_date_label(event.get("start_date"))],
     )
     image = absolute_url(event.get("banner_url") or base["image"], origin)
-    place = event.get("location") or "THE LION SQUAD"
+    place = event.get("location") or CLUB_NAME
     canonical = f"{origin}/events/{event.get('slug') or slug}"
     meta = {
         **base,
@@ -744,7 +745,7 @@ async def member_profile_meta(db, slug: str, base: dict, origin: str) -> dict:
         **base,
         "title": f"{label} · {base['site_name']}",
         "description": seo_description(
-            profile.get("bio") or f"{label} ist Vereinsmitglied bei THE LION SQUAD eSports.",
+            profile.get("bio") or f"{label} ist Vereinsmitglied bei THE LION SQUAD - eSPORTS.",
             prefix="Vereinsmitglied",
             details=[profile.get("role_title"), profile.get("gamertag")],
         ),
@@ -962,32 +963,32 @@ async def reference_round_meta(db, lineage_slug: str, season_slug: str, number: 
 def static_page_meta(slug: str, base: dict) -> dict | None:
     labels = {
         "esports": ("eSports", "Alle eSports-Aktivitäten von THE LION SQUAD: Turniere, Fast-Lap-Challenges, Jahreswertung, Live-Brackets und Leaderboards."),
-        "news": ("News", "Aktuelle News, Ergebnisse, Ankündigungen, Events und Turnier-Updates von THE LION SQUAD eSports aus Tirol."),
-        "events": ("Events", "Gaming Events, Vereinsabende, LAN-Partys, Messen und öffentliche Termine von THE LION SQUAD eSports in Tirol."),
+        "news": ("News", "Aktuelle News, Ergebnisse, Ankündigungen, Events und Turnier-Updates von THE LION SQUAD - eSPORTS aus Tirol."),
+        "events": ("Events", "Gaming Events, Vereinsabende, LAN-Partys, Messen und öffentliche Termine von THE LION SQUAD - eSPORTS in Tirol."),
         "liga": ("Liga", "Die Ligen von THE LION SQUAD: Seasons, Staffeln, Tabellen, Spielpläne und Ergebnisse je Spieltag."),
         "tournaments": ("eSports Turniere", "Aktuelle eSports Turniere von THE LION SQUAD: Anmeldung, Check-in, Brackets, Spielpläne und Ranglisten für Gaming Events in Tirol."),
         "fastlap": ("F1 Fast Lap Challenges", "F1 und Racing Fast-Lap-Challenges von THE LION SQUAD mit Live-Ranglisten, Strecken, Zeiten und Gesamtwertung."),
-        "f1": ("F1 Fast Lap Challenges", "Formel-1-Fast-Lap-Challenges, aktuelle Strecken, Bestenlisten und Racing Events von THE LION SQUAD eSports."),
-        "references": ("Referenzen", "Externe Turniere, Ligen, Platzierungen, Podien und Erfolge von THE LION SQUAD eSports."),
+        "f1": ("F1 Fast Lap Challenges", "Formel-1-Fast-Lap-Challenges, aktuelle Strecken, Bestenlisten und Racing Events von THE LION SQUAD - eSPORTS."),
+        "references": ("Referenzen", "Externe Turniere, Ligen, Platzierungen, Podien und Erfolge von THE LION SQUAD - eSPORTS."),
         "teams": ("Teams & Clans", "Teams, Co-Teams und Clans der THE LION SQUAD Gaming Community: Profile, Mitglieder, Beitrittscodes und eSports Organisation."),
         "players": ("Community-Spieler", "Öffentliche Spielerprofile, Community-Mitglieder und aktive eSports-Profile von THE LION SQUAD."),
-        "members": ("Vereinsmitglieder", "Offizielle Vereinsmitglieder von THE LION SQUAD eSports: Gaming Profile, Rollen, Teams und Community aus Tirol."),
+        "members": ("Vereinsmitglieder", "Offizielle Vereinsmitglieder von THE LION SQUAD - eSPORTS: Gaming Profile, Rollen, Teams und Community aus Tirol."),
         "membership": ("Mitgliedschaft", "Mitglied werden bei THE LION SQUAD: eSports Verein, Gaming Community, Mitgliederbereich, Events, Turniere und Vorteile in Tirol."),
         "membership/join": ("Mitglied werden", "Mitglied werden bei THE LION SQUAD: eSports Verein, Gaming Community, Mitgliederbereich, Events, Turniere und Vorteile in Tirol."),
-        "membership/apply": ("Mitgliedschaft beantragen", "Online Mitgliedschaft bei THE LION SQUAD eSports beantragen und Teil der Gaming Community in Tirol werden."),
-        "community": ("Gaming Community", "Community, Teams, Spielerprofile und Vereinsmitglieder von THE LION SQUAD eSports aus Tirol."),
+        "membership/apply": ("Mitgliedschaft beantragen", "Online Mitgliedschaft bei THE LION SQUAD - eSPORTS beantragen und Teil der Gaming Community in Tirol werden."),
+        "community": ("Gaming Community", "Community, Teams, Spielerprofile und Vereinsmitglieder von THE LION SQUAD - eSPORTS aus Tirol."),
         "servers": ("Community Server", "Öffentliche und geschützte Community-Gameserver von THE LION SQUAD für Gaming, Training und Vereinsmitglieder."),
-        "sponsors": ("Sponsoren", "Sponsoren, Hauptsponsoren und Unterstützer von THE LION SQUAD eSports, Turnieren, Events und Vereinsarbeit in Tirol."),
-        "partners": ("Partner", "Partner, Vereine, Veranstalter und Communitys im Netzwerk von THE LION SQUAD eSports aus Tirol."),
-        "gallery": ("Galerie", "Fotos und Eindrücke von THE LION SQUAD eSports: Turniere, LAN-Partys, Events und Gaming Community in Tirol."),
-        "galerie": ("Galerie", "Fotos und Eindrücke von THE LION SQUAD eSports: Turniere, LAN-Partys, Events und Gaming Community in Tirol."),
+        "sponsors": ("Sponsoren", "Sponsoren, Hauptsponsoren und Unterstützer von THE LION SQUAD - eSPORTS, Turnieren, Events und Vereinsarbeit in Tirol."),
+        "partners": ("Partner", "Partner, Vereine, Veranstalter und Communitys im Netzwerk von THE LION SQUAD - eSPORTS aus Tirol."),
+        "gallery": ("Galerie", "Fotos und Eindrücke von THE LION SQUAD - eSPORTS: Turniere, LAN-Partys, Events und Gaming Community in Tirol."),
+        "galerie": ("Galerie", "Fotos und Eindrücke von THE LION SQUAD - eSPORTS: Turniere, LAN-Partys, Events und Gaming Community in Tirol."),
         "about": ("eSports Verein in Tirol", "THE LION SQUAD ist ein österreichischer eSports und Gaming Verein aus Tirol mit Community, Events, Turnieren und echtem Zusammenhalt."),
-        "board": ("Vorstand", "Vorstand, Ansprechpartner und Vereinsverantwortliche von THE LION SQUAD eSports in Tirol."),
-        "values": ("Werte & Ziele", "Fairplay, Zusammenhalt, Gaming-Kultur und Vereinsziele von THE LION SQUAD eSports."),
-        "contact": ("Kontakt", "Kontakt zu THE LION SQUAD eSports für Mitgliedschaft, Turniere, Events, Sponsoring, Kooperationen und Gaming-Anfragen in Tirol."),
-        "privacy": ("Datenschutz", "Datenschutzerklärung von THE LION SQUAD eSports mit Informationen zu Cookies, Diensten und Rechten."),
-        "imprint": ("Impressum", "Impressum, Vereinsangaben, Kontaktinformationen und rechtliche Hinweise von THE LION SQUAD eSports."),
-        "terms": ("Nutzungsbedingungen", "Nutzungsbedingungen für Accounts, Community-Funktionen und Wettbewerbe von THE LION SQUAD eSports."),
+        "board": ("Vorstand", "Vorstand, Ansprechpartner und Vereinsverantwortliche von THE LION SQUAD - eSPORTS in Tirol."),
+        "values": ("Werte & Ziele", "Fairplay, Zusammenhalt, Gaming-Kultur und Vereinsziele von THE LION SQUAD - eSPORTS."),
+        "contact": ("Kontakt", "Kontakt zu THE LION SQUAD - eSPORTS für Mitgliedschaft, Turniere, Events, Sponsoring, Kooperationen und Gaming-Anfragen in Tirol."),
+        "privacy": ("Datenschutz", "Datenschutzerklärung von THE LION SQUAD - eSPORTS mit Informationen zu Cookies, Diensten und Rechten."),
+        "imprint": ("Impressum", "Impressum, Vereinsangaben, Kontaktinformationen und rechtliche Hinweise von THE LION SQUAD - eSPORTS."),
+        "terms": ("Nutzungsbedingungen", "Nutzungsbedingungen für Accounts, Community-Funktionen und Wettbewerbe von THE LION SQUAD - eSPORTS."),
     }
     item = labels.get(slug)
     if not item:

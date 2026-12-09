@@ -8,6 +8,7 @@ Aggregates:
 
 Hides drafts and respects per-object visibility.
 """
+from services.club_name import CLUB_NAME
 import re
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -602,7 +603,7 @@ async def _about_organization(db) -> dict:
     # Gründung (Jahr und Tag): eine Rechnung für Über uns, den Vereinsgeburtstag und die Erfolge (#644).
     founded = await founding.founding(db)
     organization = {
-        "name": branding.get("club_name") or "THE LION SQUAD",
+        "name": branding.get("club_name") or CLUB_NAME,
         "legal_name": legal.get("legal_name") or "",
         "zvr_number": legal.get("zvr_number") or "",
         "registered_seat": legal.get("registered_seat") or legal.get("city") or "",

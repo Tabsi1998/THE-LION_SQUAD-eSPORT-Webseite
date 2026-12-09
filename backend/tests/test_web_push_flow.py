@@ -369,7 +369,7 @@ async def test_inhalt_verbergen_je_browser(flow, keys, push_service):
                                                    "title": "Check-in offen", "body": "Bis 18:00", "url": "/tournaments/cup"})
     got = {url: payload for url, payload, _headers in push_service["received"]}
     assert got[open_browser.endpoint]["title"] == "Check-in offen"
-    assert got[hidden_browser.endpoint] == {"title": "THE LION SQUAD", "body": "Neue Benachrichtigung", "url": "/tournaments/cup",
+    assert got[hidden_browser.endpoint] == {"title": "THE LION SQUAD - eSPORTS", "body": "Neue Benachrichtigung", "url": "/tournaments/cup",
                                             "tag": "n1", "kind": ""}
 
 

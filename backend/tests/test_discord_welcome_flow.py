@@ -62,7 +62,7 @@ async def test_off_by_default_with_template_preview_and_validated_text(flow, dms
     await admin(flow)
     welcome = (await flow.get("/api/settings/discord")).json()["welcome"]
     assert welcome["enabled"] is False and welcome["custom"] is False and welcome["text"] == discord_welcome.DEFAULT_TEXT
-    assert welcome["preview"]["embed"]["title"] == "Willkommen bei THE LION SQUAD!"
+    assert welcome["preview"]["embed"]["title"] == "Willkommen bei THE LION SQUAD - eSPORTS!"
     assert welcome["preview"]["embed"]["description"].startswith("Hallo Paula, schön, dass du da bist!")
     assert [(b["label"], b["url"].split("://", 1)[-1].split("/", 1)[-1]) for b in welcome["preview"]["buttons"]] == [
         ("Auf der Website anmelden", "register"), ("Konto verknüpfen", "profile?tab=socials")]
@@ -74,7 +74,7 @@ async def test_off_by_default_with_template_preview_and_validated_text(flow, dms
     saved = await flow.put("/api/settings/discord", json={"welcome": {"enabled": True, "text": "Servus {name}! Schön bei {verein}."}})
     assert saved.status_code == 200, saved.text
     welcome = (await flow.get("/api/settings/discord")).json()["welcome"]
-    assert welcome["enabled"] is True and welcome["custom"] is True and welcome["preview"]["embed"]["description"] == "Servus Paula! Schön bei THE LION SQUAD."
+    assert welcome["enabled"] is True and welcome["custom"] is True and welcome["preview"]["embed"]["description"] == "Servus Paula! Schön bei THE LION SQUAD - eSPORTS."
     assert (await flow.put("/api/settings/discord", json={"welcome": {"text": "x" * 1501}})).status_code == 400
     assert (await flow.put("/api/settings/discord", json={"welcome": {"channel": "1"}})).status_code == 400
     preview = (await flow.post("/api/settings/discord/welcome/preview", json={"text": "Hey {name} 👋"})).json()

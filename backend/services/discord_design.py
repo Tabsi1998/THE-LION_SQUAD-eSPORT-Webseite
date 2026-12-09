@@ -14,6 +14,7 @@ die eine gewählte Rolle (``allowed_mentions`` beim Senden).
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX, BRAND_INT, is_legacy_brand
 import copy
 import re
@@ -46,7 +47,7 @@ URL_SLOTS = ("url", "author.url", "author.icon_url", "thumbnail.url", "image.url
 # Platzhalter, die jede Vorlage kennt: (Erklärung, Art, Beispiel). Arten: text (wird entschärft), url, raw, color.
 COMMON = {
     "site": ("Adresse der Website", "url", "{origin}"),
-    "club": ("Vereinsname", "text", "THE LION SQUAD"),
+    "club": ("Vereinsname", "text", CLUB_NAME),
     "logo": ("Vereinslogo als Bild", "url", "{origin}/assets/brand/tls-favicon.png"),
     "now": ("Jetzt, z. B. 03.10.2026, 20:12 Uhr", "text", "03.10.2026, 20:12 Uhr"),
 }
@@ -681,5 +682,5 @@ async def common_values(db, now: datetime | None = None) -> dict:
     origin = (frontend_url() or "https://lionsquad.at").rstrip("/")
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
     current = (now or now_utc()).astimezone(VIENNA)
-    return {"site": origin, "club": branding.get("club_name") or "THE LION SQUAD", "logo": f"{origin}/assets/brand/tls-favicon.png",
+    return {"site": origin, "club": branding.get("club_name") or CLUB_NAME, "logo": f"{origin}/assets/brand/tls-favicon.png",
             "now": format_moment(current, now=current)}

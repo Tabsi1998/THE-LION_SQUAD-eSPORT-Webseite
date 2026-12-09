@@ -93,7 +93,7 @@ export default function AchievementsShowcasePage() {
 
   useDocumentTitle(
     "Erfolge",
-    "Alle Erfolge, Abzeichen und Bestenliste von THE LION SQUAD eSports – schalte Erfolge frei und klettere im Ranking.",
+    "Alle Erfolge, Abzeichen und Bestenliste von THE LION SQUAD - eSPORTS – schalte Erfolge frei und klettere im Ranking.",
   );
 
   // Die Übersicht hängt am Konto (eigener Stand, gefundene Geheimnisse) - nach dem Anmelden neu.

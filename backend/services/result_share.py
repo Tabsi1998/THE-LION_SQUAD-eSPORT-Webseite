@@ -14,6 +14,7 @@ breite Bild als Vorschau (seo_render_routes).
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from PIL import ImageDraw
 
 from services import share_image
@@ -91,7 +92,7 @@ async def share_payload(db, tournament_ref: str, username: str) -> dict | None:
         "steps": [{"label": step["label"], "result": step["result"], "outcome": step["outcome"], "kind": step["kind"],
                    **({"contested": step["contested"]} if step.get("contested") else {})} for step in steps],
         "chips": [chip_text(step) for step in steps][:MAX_CHIPS],
-        "club_name": branding.get("club_name") or "THE LION SQUAD",
+        "club_name": branding.get("club_name") or CLUB_NAME,
         "domain": str(branding.get("domain") or "lionsquad.at").replace("https://", "").replace("http://", "").strip("/"),
         "path": f"/tournaments/{slug}/ergebnis/{user['username']}",
         "image_paths": {

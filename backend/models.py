@@ -1,4 +1,4 @@
-"""Pydantic v2 models for THE LION SQUAD eSports."""
+"""Pydantic v2 models for THE LION SQUAD - eSPORTS."""
 from pydantic import BaseModel, Field, EmailStr, ConfigDict, PrivateAttr, field_validator, model_serializer, model_validator
 from pydantic import AfterValidator
 from typing import Annotated, Optional, List, Literal, Any, Dict

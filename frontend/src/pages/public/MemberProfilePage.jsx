@@ -24,7 +24,7 @@ export default function MemberProfilePage() {
   const [loadedFor, setLoadedFor] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const seoDescription = seoTextPreview(profile?.bio, "Vereinsmitglied bei THE LION SQUAD eSports aus Tirol.");
+  const seoDescription = seoTextPreview(profile?.bio, "Vereinsmitglied bei THE LION SQUAD - eSPORTS aus Tirol.");
   useDocumentTitle(profile?.display_name || "Vereinsmitglied", seoDescription, {
     image: profile?.avatar_url || profile?.banner_url,
     type: "profile",

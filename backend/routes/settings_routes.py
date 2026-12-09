@@ -1,5 +1,6 @@
 """Admin settings: email, SMTP, branding, socials, legal texts, banners, Discord and auth."""
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_INT, brand_or_default
 import logging
 import os
@@ -854,7 +855,7 @@ async def public_settings(response: Response):
     legal_settings.pop("missing_legal_fields", None)
     legal_settings["privacy_facts"] = facts
     return {
-        "club_name": b.get("club_name", "THE LION SQUAD"),
+        "club_name": b.get("club_name", CLUB_NAME),
         "tagline": tagline,
         "site_title": b.get("site_title") or "THE LION SQUAD - eSPORTS",
         "site_description": b.get("site_description") or "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.",
@@ -1397,7 +1398,7 @@ async def notification_digest_instant(request: Request, token: str = Query("", m
 
 @settings_router.post("/email/test")
 async def send_test(body: TestEmailBody, me: dict = Depends(require_club_admin())):
-    res = await send_template("test", body.to, branding="THE LION SQUAD", queue=False)
+    res = await send_template("test", body.to, branding=CLUB_NAME, queue=False)
     return res
 
 

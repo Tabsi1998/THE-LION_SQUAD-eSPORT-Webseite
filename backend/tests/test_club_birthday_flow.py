@@ -153,7 +153,7 @@ async def test_discord_greets_once_a_year_from_ten_only_when_switched_on(flow, m
     assert (await club_birthday.greet_on_discord(flow.db, season, morning))["reason"] == "too_early"
     assert (await club_birthday.greet_on_discord(flow.db, {**season, "forced": True}, ten))["reason"] == "no_birthday"
     assert (await club_birthday.greet_on_discord(flow.db, season, ten))["sent"] is True
-    assert sent == [("club.birthday", "🎂 8 Jahre THE LION SQUAD", "8 Jahre THE LION SQUAD – danke, dass ihr dabei seid")]
+    assert sent == [("club.birthday", "🎂 8 Jahre THE LION SQUAD - eSPORTS", "8 Jahre THE LION SQUAD – danke, dass ihr dabei seid")]
     assert (await club_birthday.greet_on_discord(flow.db, season, ten))["reason"] == "already_sent"
     assert len(sent) == 1
     assert discord_service.EVENTS["club.birthday"] == {"target": "community", "label": "Vereinsgeburtstag", "default": False}

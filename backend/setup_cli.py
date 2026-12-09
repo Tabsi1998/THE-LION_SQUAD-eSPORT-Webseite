@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Interactive First-Run Setup Wizard for THE LION SQUAD eSports.
+"""Interactive First-Run Setup Wizard for THE LION SQUAD - eSPORTS.
 
 Usage:
     docker exec -it tls-backend python setup_cli.py
     # or locally:
     cd /app/backend && python setup_cli.py
 """
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX
 import asyncio
 import getpass
@@ -39,7 +40,7 @@ def banner():
    ██    ██      ███████     ███████ ██████  █████   ██ ██  ██ ███████
    ██    ██           ██     ██   ██ ██   ██ ██      ██  ██ ██ ██   ██
    ██    ███████ ███████     ██   ██ ██   ██ ███████ ██   ████ ██   ██
-{RESET}{DIM}            THE LION SQUAD · eSports Tournament System{RESET}
+{RESET}{DIM}            THE LION SQUAD - eSPORTS · Tournament System{RESET}
 """)
 
 
@@ -124,7 +125,7 @@ async def main():
         return
 
     print(f"\n{BOLD}[1/6]{RESET} Vereins-Branding")
-    club_name = ask("Vereinsname", "THE LION SQUAD")
+    club_name = ask("Vereinsname", CLUB_NAME)
     tagline = ask("Tagline / Untertitel", "eSports Verein")
     domain = ask("Öffentliche Domain", "lionsquad.at")
     timezone_str = ask("Zeitzone", "Europe/Vienna")

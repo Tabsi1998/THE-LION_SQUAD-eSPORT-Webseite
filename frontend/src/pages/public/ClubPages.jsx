@@ -52,7 +52,7 @@ function Seat({ seat, size }) {
 }
 
 export function BoardPage() {
-  useDocumentTitle("Vorstand", "Vorstand, Ansprechpartner und Vereinsverantwortliche von THE LION SQUAD eSports in Tirol.");
+  useDocumentTitle("Vorstand", "Vorstand, Ansprechpartner und Vereinsverantwortliche von THE LION SQUAD - eSPORTS in Tirol.");
   const [positions, setPositions] = useState([]);
   const [statutes, setStatutes] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,7 @@ export function BoardPage() {
         <span className="tls-type-label text-brand">Organisation</span>
         <h1 className="mt-2 tls-type-title"><ShortCaps>Vorstand</ShortCaps></h1>
         <p className="mt-4 text-white/70 max-w-2xl">
-          Das Team hinter THE LION SQUAD — eSports. Ehrenamtlich, leidenschaftlich, mit klarem Fokus auf Community und Fairplay.
+          Das Team hinter THE LION SQUAD - eSPORTS. Ehrenamtlich, leidenschaftlich, mit klarem Fokus auf Community und Fairplay.
         </p>
 
         {loading ? (
@@ -146,7 +146,7 @@ function StatutesBox({ statutes }) {
       <h2 className="tls-type-section mb-2">Statuten</h2>
       {!available ? (
         <p className="tls-type-body text-white/60">
-          THE LION SQUAD — eSports ist ein eingetragener österreichischer eSports-Verein. Statuten und ZVR-Nummer werden im Mitgliederbereich nach dem Anmelden angezeigt.
+          THE LION SQUAD - eSPORTS ist ein eingetragener österreichischer eSports-Verein. Statuten und ZVR-Nummer werden im Mitgliederbereich nach dem Anmelden angezeigt.
         </p>
       ) : (
         <div className="space-y-4">

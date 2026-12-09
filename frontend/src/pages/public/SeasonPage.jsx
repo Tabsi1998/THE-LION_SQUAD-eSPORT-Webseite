@@ -76,7 +76,7 @@ export default function SeasonPage() {
   const isMine = (row) => Boolean(user?.id) && row.user_id === user.id;
   const [data, setData] = useState(null);
   const season = data?.season;
-  const seoDescription = seoTextPreview(season?.description, "Jahreswertung von THE LION SQUAD eSports mit Turnieren, Fast-Lap-Challenges und Community-Punkten.");
+  const seoDescription = seoTextPreview(season?.description, "Jahreswertung von THE LION SQUAD - eSPORTS mit Turnieren, Fast-Lap-Challenges und Community-Punkten.");
   useDocumentTitle(season?.name || "Jahreswertung", seoDescription, {
     image: season?.banner_url,
     canonical: season?.slug ? `${window.location.origin}/seasons/${season.slug}` : undefined,

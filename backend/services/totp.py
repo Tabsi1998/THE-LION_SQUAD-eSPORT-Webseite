@@ -1,6 +1,7 @@
 """RFC 6238 TOTP helpers without an external authentication service."""
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import base64
 import hashlib
 import hmac
@@ -48,7 +49,7 @@ def verify_totp(secret: str, code: str, at_time: int | None = None, window: int 
     return matching_totp_counter(secret, code, at_time, window) is not None
 
 
-def provisioning_uri(secret: str, account: str, issuer: str = "THE LION SQUAD") -> str:
+def provisioning_uri(secret: str, account: str, issuer: str = CLUB_NAME) -> str:
     label = quote(f"{issuer}:{account}")
     return f"otpauth://totp/{label}?secret={quote(secret)}&issuer={quote(issuer)}&algorithm=SHA1&digits={DIGITS}&period={PERIOD_SECONDS}"
 

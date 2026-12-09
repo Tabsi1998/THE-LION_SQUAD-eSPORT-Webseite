@@ -15,6 +15,7 @@ Daten je Link 30 Sekunden (``PAYLOAD_TTL_SECONDS``, auch ein „gibt es nicht“
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import brand_or_default
 import time
 import weakref
@@ -142,7 +143,7 @@ async def payload(db, league_slug: str, season_slug: str, ref: str, *, hidden, r
         "rank": int(row["rank"]) if row and record["played"] and row.get("rank") else None, "teams": len(rows),
         "record": record, "final": tournament.get("status") in ("completed", "archived"),
         "accent": brand_or_default(entry["league"].get("accent_color"), share_image.CYAN),
-        "club_name": branding.get("club_name") or "THE LION SQUAD",
+        "club_name": branding.get("club_name") or CLUB_NAME,
     }
 
 
@@ -265,7 +266,7 @@ def render(data: dict) -> bytes:
         share_image.chip(draw, x, 214, points_text(record), stats_font, color=accent)
     else:
         draw.text((left, 222), "Noch ohne Spiel", font=stats_font, fill=(255, 255, 255, 170))
-    club = str(data.get("club_name") or "THE LION SQUAD").upper()
+    club = str(data.get("club_name") or CLUB_NAME)  # nie upper(): aus „eSPORTS“ würde „ESPORTS“ (#2773)
     club_font = share_image.font(18)
     width = draw.textlength(club, font=club_font)
     draw.text((right - width, 252), club, font=club_font, fill=(255, 255, 255, 120))

@@ -16,6 +16,7 @@ die Vorlage - eigene Fassung oder Standard - macht daraus die Einbettung.
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_INT, brand_or_default
 import hashlib
 import json
@@ -149,7 +150,7 @@ def achievement_week_context(doc: dict | None, origin: str, *, share_image: bool
 
 
 def _common(origin: str, now: datetime | None) -> dict:
-    return {"site": origin, "club": "THE LION SQUAD", "logo": f"{origin}/assets/brand/tls-favicon.png",
+    return {"site": origin, "club": CLUB_NAME, "logo": f"{origin}/assets/brand/tls-favicon.png",
             "now": format_moment(now or now_utc(), now=now)}
 
 

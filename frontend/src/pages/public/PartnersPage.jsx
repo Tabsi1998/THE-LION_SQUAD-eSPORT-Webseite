@@ -16,7 +16,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 export default function PartnersPage() {
   useDocumentTitle(
     "Partner",
-    "Partner, Vereine, Veranstalter und Communitys im Netzwerk von THE LION SQUAD eSports aus Tirol."
+    "Partner, Vereine, Veranstalter und Communitys im Netzwerk von THE LION SQUAD - eSPORTS aus Tirol."
   );
 
   const [partners, setPartners] = useState([]);

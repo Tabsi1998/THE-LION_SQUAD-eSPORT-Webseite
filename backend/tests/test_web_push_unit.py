@@ -155,7 +155,7 @@ def test_sperrbildschirm_ohne_nachrichtentext_und_betrag():
     fee = web_push.build_payload({"kind": "event_registration", "title": "Angemeldet: Sommerfest",
                                   "body": "Dein Kostenbeitrag: 12,50 €. Die Rechnung findest du unter „Meine Rechnungen“."})
     assert fee["title"] == "Angemeldet: Sommerfest" and fee["body"] == web_push.MONEY_BODY
-    assert web_push.build_payload({"kind": "x", "title": "Gewinn 100 EUR", "body": "ok"})["title"] == "THE LION SQUAD"
+    assert web_push.build_payload({"kind": "x", "title": "Gewinn 100 EUR", "body": "ok"})["title"] == "THE LION SQUAD - eSPORTS"
     # Andere Meldungen bleiben, wie sie sind.
     checkin = web_push.build_payload({"kind": "tournament_checkin", "title": "Check-in offen", "body": "Bis 18:00 Uhr"})
     assert checkin["body"] == "Bis 18:00 Uhr"
@@ -164,7 +164,7 @@ def test_sperrbildschirm_ohne_nachrichtentext_und_betrag():
 def test_inhalt_verbergen_zeigt_nur_dass_etwas_da_ist():
     hidden = web_push.build_payload({"id": "n1", "kind": "tournament_checkin", "title": "Check-in offen", "body": "Bis 18:00",
                                      "url": "/tournaments/cup"}, private=True)
-    assert hidden["title"] == "THE LION SQUAD" and hidden["body"] == "Neue Benachrichtigung"
+    assert hidden["title"] == "THE LION SQUAD - eSPORTS" and hidden["body"] == "Neue Benachrichtigung"
     assert hidden["url"] == "/tournaments/cup" and "actions" not in hidden and hidden["kind"] == ""
 
 

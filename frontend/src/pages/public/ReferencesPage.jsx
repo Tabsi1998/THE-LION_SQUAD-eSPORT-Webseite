@@ -49,7 +49,7 @@ function useSeriesOverview() {
 }
 
 export default function ReferencesPage() {
-  useDocumentTitle("Erfolge & Referenzen", "Turniere, Ligen, Platzierungen und Podestplätze von THE LION SQUAD eSports - die Erfolgswand des Vereins.");
+  useDocumentTitle("Erfolge & Referenzen", "Turniere, Ligen, Platzierungen und Podestplätze von THE LION SQUAD - eSPORTS - die Erfolgswand des Vereins.");
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({});
   const [showcase, setShowcase] = useState(null);
@@ -114,7 +114,7 @@ export function ReferenceDetailPage() {
   const seoTitle = item ? displayTitle(item) : "Referenz";
   const seoDescription = seoTextPreview(
     item?.description || item?.highlights,
-    `${referenceGameName(item || {})} Referenz von THE LION SQUAD eSports mit Platzierung, Aufstellung und Ergebnis.`
+    `${referenceGameName(item || {})} Referenz von THE LION SQUAD - eSPORTS mit Platzierung, Aufstellung und Ergebnis.`
   );
   useDocumentTitle(seoTitle, seoDescription, {
     image: item?.game?.cover_url || item?.game?.logo_url,

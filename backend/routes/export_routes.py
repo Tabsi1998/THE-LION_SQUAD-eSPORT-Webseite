@@ -1,5 +1,6 @@
 """PDF exports: participants, matches, standings, check-in, signs and certificates."""
 
+from services.club_name import CLUB_NAME
 import re
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
@@ -191,7 +192,7 @@ async def _require_f1_own_certificate(challenge: dict, user: dict | None, person
 
 def _certificate_source_from_item(item: dict, subtitle: str) -> dict:
     return {
-        "title": item.get("title") or item.get("name") or "THE LION SQUAD",
+        "title": item.get("title") or item.get("name") or CLUB_NAME,
         "subtitle": subtitle,
         "certificate_image_url": item.get("certificate_image_url"),
         "banner_url": item.get("banner_url") or item.get("share_banner_url"),
@@ -255,7 +256,7 @@ def _f1_championship_certificate_metrics(row: dict) -> list[dict]:
 @pdf_router.get("/qr/sign.pdf")
 async def pdf_qr_sign_export(
     url: str,
-    title: str = "THE LION SQUAD",
+    title: str = CLUB_NAME,
     subtitle: str = "",
     eyebrow: str = "QR CODE",
     me: dict = Depends(require_area("tournaments")),

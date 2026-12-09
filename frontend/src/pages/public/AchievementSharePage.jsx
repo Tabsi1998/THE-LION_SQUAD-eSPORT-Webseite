@@ -35,7 +35,7 @@ export default function AchievementSharePage() {
   const person = card?.user?.display_name || "Spieler";
   useDocumentTitle(
     card ? `${card.name} · ${card.material_name} · ${person}` : "Achievement",
-    card ? `${person} hat ${card.name} (${card.material_name}) freigeschaltet.` : "Ein geteilter Erfolg bei THE LION SQUAD eSports.",
+    card ? `${person} hat ${card.name} (${card.material_name}) freigeschaltet.` : "Ein geteilter Erfolg bei THE LION SQUAD - eSPORTS.",
     card ? { image: imageUrl, type: "article", robots: "noindex, follow", canonical: `${window.location.origin}${card.path}` } : { robots: "noindex, follow" },
   );
 
