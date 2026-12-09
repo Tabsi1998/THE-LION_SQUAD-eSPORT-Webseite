@@ -58,7 +58,13 @@ Runden, Fahrer des Tages, Ausfälle, Ø Start, Ø Ziel und gutgemachte Plätze (
 `POST …/team-colors/suggestions` (Vorstand und Captains; der Vorschlag aus dem Ergebnis-Bild,
 `team_color_suggestions`).
 
-**Team-Liga (#1931)** – alles optional, gespeichert nur, was angegeben ist:
+**Team-Liga (#1931)** – wird ausgebaut (#2025). Teil 1: keine neue Team-Liga mehr - weder als Spur, als Wechsel der
+Art, als Saison einer bestehenden Team-Liga noch über die Bündelung (422, `series_kinds.check_new_kind`); bestehende
+bleiben lesbar und bearbeitbar. Vor jedem weiteren Schritt liegt alles unverändert in `team_league_backups`
+(Startmigration 26, `services/team_league_backup.py`: Spuren, Saisons, Termine, Blätter samt Revisionen, Originale,
+Teilnehmer, Stände, Saison-Team, zugehörige Referenzen und Bündelungen; Protokoll `team_league.backup`). Tests, die
+Team-Ligen anlegen, laufen ohne Sperre (`conftest.team_league_creatable`); mit Marker `team_league_retired` mit ihr.
+Bisher - alles optional, gespeichert nur, was angegeben ist:
 - `matches` hält das eigene Spiel und die übrigen Spiele des Spieltags; welches das eigene ist, sagen die eigenen Teams.
   Die Warnung `own_team_missing` kommt nur, wenn in keinem Spiel ein eigenes Team spielt; die Tabelle rechnet aus allen
   Spielen.
@@ -634,8 +640,9 @@ Server lesen es statt eigener Weichen je Art.
 
 ### So kommt ein neues Spiel dazu
 
-1. **Passt es zu einer Art?** Rennen mit Plätzen und Zeiten → `racing`; Turniertage mit Runden und Lobbys → `series`;
-   Spiele Team gegen Team mit Tabelle → `team_league`. Dann reicht im Admin eine neue Spur dieser Art, dazu eine
+1. **Passt es zu einer Art?** Rennen mit Plätzen und Zeiten → `racing`; Turniertage mit Runden und Lobbys → `series`.
+   Die Team-Liga (`team_league`) wird ausgebaut (#2025): neu anlegen geht nicht mehr (`series_kinds.RETIRED_KINDS`) -
+   Team-Ligen wie CoD kommen als Referenz mit Platz bzw. Ergebnis. Dann reicht im Admin eine neue Spur dieser Art, dazu eine
    Punkteschema-Vorlage in den Einstellungen (`settings.points_schemes`, Feld `kinds`), falls die Standardregeln nicht
    passen. Programmiert wird nichts.
 2. **Andere Begriffe oder Felder?** Ein neuer Eintrag in `PROFILES` (und in `reference_series.SERIES_KINDS`, im Modell

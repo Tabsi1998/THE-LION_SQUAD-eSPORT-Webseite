@@ -170,6 +170,10 @@ async def _series_links(db, profile_ids: list[str], now: str) -> None:
         "profile_id": None, "link": "external", "is_club_member": False, "name_hidden": True, "read_aliases": [],
         "updated_at": now}})
     await db.reference_aliases.delete_many({"profile_id": {"$in": profile_ids}})
+    # Die Sicherung der Team-Liga (#2025) folgt dem Original.
+    from services import team_league_backup
+
+    await team_league_backup.scrub_profiles(db, profile_ids)
 
 
 async def _applications(db, user_id: str, now: str) -> None:
@@ -617,6 +621,10 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     await freeze_for_account(db, user_id)
     for name in PURGED:
         purged += (await getattr(db, name).delete_many({"user_id": user_id})).deleted_count
+    # Gesicherte Captain-Einträge der Team-Liga (#2025) gehen wie das Original in PURGED.
+    from services import team_league_backup
+
+    await team_league_backup.scrub_staff(db, user_id)
     directory_images = await _directory(db, user_id, now)
     await _applications(db, user_id, now)
     # Selbstanmeldung (#2205): Der Antrag gehört dem Co-Team, die Person fällt heraus.

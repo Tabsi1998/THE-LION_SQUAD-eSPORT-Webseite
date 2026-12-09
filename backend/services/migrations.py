@@ -748,6 +748,16 @@ async def migrate_sponsor_show_on_stream(db) -> str:
     return f"{len(rows)} sponsors got show_on_stream"
 
 
+async def migrate_team_league_backup(db) -> str:
+    """Team-Liga sichern (#2025, Teil 1): jede Spur der Art Team-Liga mit allem, was daran hängt, unverändert nach
+    ``team_league_backups`` (services/team_league_backup.py). Ändert keine Quelldaten; ein zweiter Lauf schreibt nur
+    den neuesten Stand darüber."""
+    from services.team_league_backup import backup_team_league
+    summary = await backup_team_league(db, reason="migration_2025_teil1")
+    return (f"{summary['documents']} documents from {summary['lineages']} team-league lineages "
+            f"({summary['seasons']} seasons) backed up")
+
+
 MIGRATIONS = (
     (1, "encrypt_legacy_integration_credentials", migrate_plaintext_secrets),
     (2, "team_leader_role_to_player", migrate_team_leader_role),
@@ -790,6 +800,8 @@ MIGRATIONS = (
     (24, "achievements_stage3_2741", migrate_achievements_stage3_2741),
     # #2783: Sponsoren bekommen „Im Stream zeigen“ - bestehende übernehmen ihren TV-Haken, neue starten ohne.
     (25, "sponsor_show_on_stream", migrate_sponsor_show_on_stream),
+    # #2025: Team-Liga vor dem Ausbau sichern - nichts wird geändert oder gelöscht (services/team_league_backup.py).
+    (26, "team_league_backup_2025", migrate_team_league_backup),
 )
 
 

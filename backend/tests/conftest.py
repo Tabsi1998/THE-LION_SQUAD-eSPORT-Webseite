@@ -147,6 +147,23 @@ def printful_rate_window():
     yield
 
 
+@pytest.fixture(autouse=True)
+def team_league_creatable(request, monkeypatch):
+    """Team-Ligen gibt es nicht mehr neu (#2025, ``series_kinds.RETIRED_KINDS``). Bis die Art ausgebaut ist, prüfen die
+    vorhandenen Tests sie weiter und legen dafür Team-Ligen über die Routen an - darum ist die Sperre in Tests aus.
+    Tests mit dem Marker ``team_league_retired`` laufen mit der echten Sperre."""
+    if request.node.get_closest_marker("team_league_retired"):
+        yield
+        return
+    try:
+        from services import series_kinds
+    except ImportError:  # Live-Tests gegen einen laufenden Server laden die Dienste nicht
+        yield
+        return
+    monkeypatch.setattr(series_kinds, "RETIRED_KINDS", frozenset())
+    yield
+
+
 @pytest.fixture
 def still_rate_limit_clock(monkeypatch):
     """Die Uhr der Drosselung steht für diesen Test still (#2512) - für jeden Test, der über mehrere Aufrufe eine 429 aus

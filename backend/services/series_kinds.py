@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import copy
 
+from fastapi import HTTPException
+
 from services.scoring_rules import normalize_rules
 
 FIELD_KEYS = ("venue", "country", "session", "opponent", "race_details", "race_extras", "race_bonuses",
@@ -107,6 +109,20 @@ PROFILES: dict[str, dict] = {
     },
 }
 FALLBACK_KIND = "series"
+# Arten, die es nicht mehr neu gibt (#2025): Die Team-Liga wird ausgebaut, CoD kommt künftig als Referenz über das
+# Ergebnis.
+# Bestehende Spuren dieser Art bleiben lesbar und bearbeitbar, bis sie umgewandelt sind - nur neu anlegen bzw. eine
+# andere Spur zu dieser Art machen geht nicht mehr.
+RETIRED_KINDS = frozenset({"team_league"})
+RETIRED_MESSAGE = ("Team-Ligen werden nicht mehr neu angelegt. Bitte die Teilnahme als Referenz mit Platz bzw. "
+                   "Ergebnis eintragen.")
+
+
+def check_new_kind(kind, current=None) -> None:
+    """422, wenn eine Spur neu zu einer ausgebauten Art würde - beim Anlegen (``current`` leer) oder beim Wechsel der
+    Art. Bleibt eine bestehende Spur bei ihrer Art, ist das kein Wechsel."""
+    if kind in RETIRED_KINDS and kind != current:
+        raise HTTPException(422, RETIRED_MESSAGE)
 
 
 def kind_of(kind) -> str:
@@ -125,6 +141,7 @@ def profile(kind) -> dict:
     out = copy.deepcopy(PROFILES[key])
     out["kind"] = key
     out["default_rules"] = default_rules(key)
+    out["retired"] = key in RETIRED_KINDS  # #2025: im Admin nicht mehr als neue Art anbieten
     return out
 
 

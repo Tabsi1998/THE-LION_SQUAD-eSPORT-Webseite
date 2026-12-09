@@ -72,13 +72,16 @@ test("Neue Spur: Seitenblatt, Speichern legt an und lädt neu", async () => {
   await screen.findByText("Probe Racing F1");
   fireEvent.click(screen.getByTestId("lineage-new"));
   expect(screen.getByRole("dialog", { name: "Neue Spur" })).toBeInTheDocument();
-  fireEvent.change(screen.getByTestId("lineage-title"), { target: { value: "Probe Team-Liga" } });
-  fireEvent.change(screen.getByTestId("lineage-kind"), { target: { value: "team_league" } });
-  fireEvent.change(screen.getByTestId("lineage-label"), { target: { value: "5vs5" } });
+  fireEvent.change(screen.getByTestId("lineage-title"), { target: { value: "Probe Rennliga" } });
+  // #2025: Die Team-Liga gibt es nicht mehr neu.
+  const kinds = [...screen.getByTestId("lineage-kind").querySelectorAll("option")].map((option) => option.value);
+  expect(kinds).toEqual(["series", "racing"]);
+  fireEvent.change(screen.getByTestId("lineage-kind"), { target: { value: "racing" } });
+  fireEvent.change(screen.getByTestId("lineage-label"), { target: { value: "F1" } });
   fireEvent.submit(screen.getByTestId("lineage-sheet"));
 
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/reference-series/admin/lineages", expect.objectContaining({
-    title: "Probe Team-Liga", kind: "team_league", label: "5vs5", organizer: null,
+    title: "Probe Rennliga", kind: "racing", label: "F1", organizer: null,
   })));
   await waitFor(() => expect(screen.queryByTestId("lineage-sheet")).toBeNull());
   expect(apiMock.get.mock.calls.filter(([url]) => url === "/reference-series/admin")).toHaveLength(2);
@@ -162,6 +165,8 @@ test("Spur: Reihenfolge der Stufen - Vorgabe aus der Zahl, Verschieben legt sie 
   renderPage();
   await screen.findByText("Probe Liga 4vs4");
   fireEvent.click(screen.getByTestId("lineage-edit-spur-2"));
+  // #2025: Eine bestehende Team-Liga behält ihre Art in der Auswahl.
+  expect(screen.getByTestId("lineage-kind")).toHaveValue("team_league");
   const order = () => within(screen.getByTestId("lineage-tier-order")).getAllByRole("listitem").map((item) => item.textContent);
   expect(order()).toEqual(["1.Liga 1", "2.Liga 2", "3.Gold"]);
   expect(screen.queryByTestId("lineage-tier-reset")).toBeNull();

@@ -86,7 +86,7 @@ async def test_the_assistant_groups_unlinked_references_by_organizer_game_mode_a
     lineage = group["lineage"]
     assert lineage["id"] is None and lineage["title"] == "Probe Liga"
     assert (lineage["organizer"], lineage["label"], lineage["game_name"]) == ("Probe Verband", "4vs4", "Probespiel")
-    assert lineage["kind"] == "team_league"
+    assert lineage["kind"] == "series"  # #2025: eine Team-Liga schlägt die Bündelung nicht mehr vor
     seasons = group["seasons"]
     assert [(item["season"], item["tier"], item["id"]) for item in seasons] == [
         ("Season 1", "Division 3", None), ("Season 2", "Division 2", None)]
@@ -136,7 +136,7 @@ async def test_confirming_creates_lineage_and_seasons_links_the_references_and_l
     bundle = response.json()
     assert bundle["linked"] == 2 and bundle["lineage_created"] is True and len(bundle["series_created"]) == 2
     lineage = await flow.db.reference_lineages.find_one({"id": bundle["lineage_id"]}, {"_id": 0})
-    assert (lineage["title"], lineage["kind"], lineage["visibility"]) == ("Probe Liga", "team_league", "public")
+    assert (lineage["title"], lineage["kind"], lineage["visibility"]) == ("Probe Liga", "series", "public")
     seasons = {item["id"]: item async for item in flow.db.reference_series.find({"lineage_id": lineage["id"]}, {"_id": 0})}
     refs = {item["id"]: item async for item in flow.db.references.find({"id": {"$in": ["ref-s1", "ref-s2"]}}, {"_id": 0})}
     for rid in ("ref-s1", "ref-s2"):
@@ -370,3 +370,41 @@ async def test_a_busy_season_leaves_no_new_lineage_or_season_behind(flow):
     # Danach geht es ganz normal.
     again = await flow.post(BUNDLES, json={"group_key": group["key"], "reference_ids": ["ref-s1", "ref-s2"]})
     assert again.status_code == 200, again.text
+
+# ---------------------------------------------------------------- Team-Liga ausgebaut (#2025)
+@pytest.mark.team_league_retired
+@pytest.mark.asyncio
+async def test_bundling_never_creates_a_new_team_league(flow):
+    await _board(flow)
+    await _legacy(flow)
+    group = _group(await _proposals(flow), "ref-s1", "ref-s2")
+    response = await flow.post(BUNDLES, json={"group_key": group["key"], "reference_ids": ["ref-s1", "ref-s2"],
+                                              "lineage_kind": "team_league"})
+    assert response.status_code == 422, response.text
+    assert "Team-Ligen werden nicht mehr neu angelegt" in response.json()["detail"]
+    assert await flow.db.reference_lineages.count_documents({}) == 0
+    assert await flow.db.references.count_documents({"series_id": {"$exists": True}}) == 1  # nur die alte
+
+
+@pytest.mark.team_league_retired
+@pytest.mark.asyncio
+async def test_bundling_adds_no_new_season_to_an_existing_team_league_but_may_link_an_existing_one(flow):
+    await _board(flow)
+    await _legacy(flow)
+    await flow.db.reference_lineages.insert_one({
+        "id": "alte-liga", "title": "Probe Liga 4vs4", "slug": "probe-liga-4vs4", "kind": "team_league",
+        "organizer": "Probe Verband", "label": "4vs4", "game_name": "Probespiel", "visibility": "public",
+        "is_archived": False, "partner_ids": []})
+    await flow.db.reference_series.insert_one({
+        "id": "alte-s2", "lineage_id": "alte-liga", "season": "Season 2", "tier": "Division 2",
+        "season_slug": "season-2-division-2", "status": "completed", "visibility": "public", "rules": {}})
+    group = _group(await _proposals(flow), "ref-s1", "ref-s2")
+    assert group["lineage"]["id"] == "alte-liga"
+    response = await flow.post(BUNDLES, json={"group_key": group["key"], "reference_ids": ["ref-s1", "ref-s2"]})
+    assert response.status_code == 422, response.text
+    assert await flow.db.reference_series.count_documents({"lineage_id": "alte-liga"}) == 1
+    # Nur die schon vorhandene Saison: Verknüpfen bleibt möglich, es entsteht nichts Neues.
+    group = _group(await _proposals(flow), "ref-s1", "ref-s2")
+    response = await flow.post(BUNDLES, json={"group_key": group["key"], "reference_ids": ["ref-s2"]})
+    assert response.status_code == 200, response.text
+    assert (await flow.db.references.find_one({"id": "ref-s2"}))["series_id"] == "alte-s2"
