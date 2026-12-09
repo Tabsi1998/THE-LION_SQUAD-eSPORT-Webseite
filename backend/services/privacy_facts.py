@@ -44,7 +44,7 @@ def platform_facts(branding: dict | None) -> list[dict]:
 
 
 def facts_from(branding: dict | None, auth: dict | None, discord: dict | None, email: dict | None, dolibarr: dict | None, media_scan: dict | None = None,
-               platforms: list[dict] | None = None, spam_turnstile: bool = False) -> dict:
+               platforms: list[dict] | None = None, spam_turnstile: bool = False, shop_orders: bool = False) -> dict:
     """Reine Rechnung aus den Einstellungsdokumenten - ohne Geheimnisse."""
     b = branding or {}
     d = dolibarr or {}
@@ -65,6 +65,8 @@ def facts_from(branding: dict | None, auth: dict | None, discord: dict | None, e
         "platforms": list(platforms or []),
         # Spamschutz (#2067): Cloudflare Turnstile ist an und gilt für mindestens ein Formular.
         "spam_turnstile": bool(spam_turnstile),
+        # Vereinsshop (#1702): Mitglieder oder alle können bestellen (Stufe „Vereinsmitglieder“ oder „Öffentlich“).
+        "shop_orders": bool(shop_orders),
     }
 
 
@@ -83,5 +85,7 @@ async def privacy_facts(db) -> dict:
     from services import spam_guard
     spam = await spam_guard.load(db)
     turnstile = any(spam_guard.turnstile_applies(spam, form) for form in spam_guard.TURNSTILE_FORMS)
+    from services import shop_config
+    shop_orders = shop_config.effective_stage(await shop_config.load(db)) in shop_config.ORDER_STAGES
     return facts_from(branding, await load_auth_settings(db), discord, email, dolibarr, media_scan=await load_media_scan(db), platforms=platform_facts(branding),
-                      spam_turnstile=turnstile)
+                      spam_turnstile=turnstile, shop_orders=shop_orders)

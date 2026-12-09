@@ -36,6 +36,8 @@ STAGE_HINTS = {
     "public": "Alle Besucherinnen und Besucher.",
 }
 # Zum Start nur Österreich; die EU-Öffnung folgt erst nach der steuerlichen Klärung (#1699, #1701).
+# Stufen, in denen außer der Leitung jemand bestellen kann - ab hier braucht es die Shop-Angaben im Datenschutz (#1702).
+ORDER_STAGES = ("members", "public")
 SHIPPING_COUNTRIES = ("AT",)
 # Mitglieder zahlen, was der Verein an Printful zahlt (#2135: brutto aus Ware, Versand und Steuer) - ohne Aufschlag.
 MEMBER_MARKUP_CENTS = 0
