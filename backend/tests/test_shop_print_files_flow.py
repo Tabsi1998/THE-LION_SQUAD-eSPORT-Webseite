@@ -41,6 +41,11 @@ async def test_a_new_file_is_a_new_version_with_a_new_address_and_the_old_one_st
         # Die Adresse ist das Geheimnis: sie darf nie als Referer weitergehen - die Middleware lässt das stehen.
         assert answer.headers.get_list("referrer-policy") == ["no-referrer"]
         assert hashlib.sha256(answer.content).hexdigest() == item["sha256"]
+        # Abrufdienste fragen oft erst mit HEAD nach Art und Größe (#2196) - ohne eigene Route wäre das 405.
+        probe = await flow.client.head(item["public_path"])
+        assert probe.status_code == 200 and probe.headers["content-type"] == "image/png" and probe.content == b""
+        assert probe.headers["content-length"] == str(len(answer.content))
+        assert probe.headers.get_list("referrer-policy") == ["no-referrer"]
 
 
 def test_the_key_never_reaches_the_access_log_of_uvicorn():
@@ -113,6 +118,7 @@ async def test_the_public_address_is_not_guessable_and_nothing_can_be_listed(flo
         refused = await flow.get(url)
         assert refused.status_code in (404, 405), (url, refused.status_code)
         assert refused.headers["content-type"] == "application/json" and public_id not in refused.text
+        assert (await flow.client.head(url)).status_code in (404, 405), url
     # Eine abgeschaltete Version (Aufbewahrung) ist dieselbe 404.
     await flow.db.shop_designs.update_one({"design_key": "loewe-weiss"}, {"$set": {"public_disabled_at": "x"}})
     assert (await flow.get(path)).status_code == 404

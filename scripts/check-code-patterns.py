@@ -100,7 +100,7 @@ def side_effect_asserts(root: Path = ROOT) -> list[Finding]:
     return sorted(found, key=lambda item: (item.path, item.line))
 
 
-HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
+HTTP_METHODS = {"get", "head", "post", "put", "patch", "delete"}
 SHOP_ADMIN_PREFIX = "/api/admin/shop"
 SHOP_SEGMENT = re.compile(r"(^|/)shop(/|$)")
 # Bewusst öffentliche Shop-Routen - je Methode, genauer Pfad und Datei, mit Begründung. Alles andere mit „shop“ im Pfad
@@ -109,6 +109,9 @@ PUBLIC_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
     ("GET", "/api/shop/print-files/{public_id}/{filename}", "backend/routes/shop_print_file_routes.py"):
         "Druckdateien für Printful (#1708): Printful holt sie ohne Anmeldung. Schutz: 256-Bit-Zufallsschlüssel je "
         "Version, Name muss genau passen, nur die neu kodierte Druckdatei, keine Liste - alles andere ist 404.",
+    ("HEAD", "/api/shop/print-files/{public_id}/{filename}", "backend/routes/shop_print_file_routes.py"):
+        "Dieselbe Druckdatei nur mit Kopfzeilen (#2196): Abrufdienste fragen oft erst mit HEAD - sonst 405. Gleicher "
+        "Schutz wie GET, dieselbe Funktion, kein Inhalt.",
     ("POST", "/api/shop/printful/webhook", "backend/routes/shop_webhook_routes.py"):
         "Webhooks von Printful (#1720): Printful ruft ohne Anmeldung auf. Schutz: HMAC-Signatur mit dem verschlüsselt "
         "gespeicherten Geheimnis, ohne Geheimnis 503, höchstens 64 KB, gedrosselt; die Antwort nennt keine Daten.",
