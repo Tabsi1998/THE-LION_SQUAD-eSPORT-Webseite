@@ -80,6 +80,23 @@ def validate(value, schema: dict, where: str = "$") -> None:
             validate(item, schema.get("items") or {}, f"{where}[{index}]")
 
 
+WEBHOOK_EXAMPLES = CONTRACTS / "webhooks"
+
+
+def validate_webhook(payload: dict) -> None:
+    """Eine Webhook-Meldung gegen den Vertrag (``x-webhooks``): Hülle und ``data`` des Ereignistyps."""
+    hooks = SPEC["x-webhooks"]
+    validate(payload, hooks["event"], "$webhook")
+    if payload["type"] not in hooks["events"]:
+        raise ContractViolation(f"$webhook.type: {payload['type']!r} steht nicht in x-webhooks.events")
+    validate(payload["data"], hooks["events"][payload["type"]], "$webhook.data")
+
+
+def webhook_example(kind: str) -> dict:
+    """Die Beispielmeldung eines Typs, frisch gelesen (jeder Aufruf bekommt eine eigene Kopie)."""
+    return json.loads((WEBHOOK_EXAMPLES / f"{kind}.json").read_text(encoding="utf-8"))
+
+
 def _template_regex(template: str) -> re.Pattern:
     return re.compile("^" + re.sub(r"\\\{[a-z_]+\\\}", "([^/]+)", re.escape(template)) + "$")
 
@@ -312,6 +329,21 @@ class FakePrintful:
     def sign(body: bytes, secret_hex: str = WEBHOOK_SECRET_HEX) -> str:
         """So signiert Printful einen Webhook (Vertrag ``x-webhooks``): HMAC-SHA256 mit dem dekodierten Geheimnis, hex."""
         return hmac.new(bytes.fromhex(secret_hex), body, hashlib.sha256).hexdigest()
+
+    @staticmethod
+    def webhook(kind: str, *, secret_hex: str = WEBHOOK_SECRET_HEX, **changes) -> tuple[bytes, str]:
+        """Eine Beispielmeldung aus ``contracts/printful/webhooks/`` als Rumpf mit Signatur, wie Printful sie zustellt.
+
+        ``changes`` überschreibt Felder der Hülle (``occurred_at``, ``retries`` …) oder - als ``order=``/``shipment=``
+        - einzelne Felder in ``data``. Die Meldung wird vorher gegen den Vertrag geprüft."""
+        payload = webhook_example(kind)
+        for key in ("order", "shipment"):
+            if key in changes:
+                payload["data"][key] = {**payload["data"][key], **changes.pop(key)}
+        payload.update(changes)
+        validate_webhook(payload)
+        body = json.dumps(payload).encode()
+        return body, FakePrintful.sign(body, secret_hex)
 
     # ------------------------------------------------ Aufrufe
     def _handle(self, request: httpx.Request) -> httpx.Response:

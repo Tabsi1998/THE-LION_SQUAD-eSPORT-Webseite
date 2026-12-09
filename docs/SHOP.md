@@ -1602,7 +1602,9 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
   vor „versendet“), geht es über die Zwischenstände. Einen nicht erlaubten Übergang vermerkt sie nur und markiert die
   Bestellung. Verliert ein Wechsel gegen eine gleichzeitige Meldung, wird er mit dem neuen Stand wiederholt.
 - **Sendung:** `shipments` an der Bestellung – Kennung, Versanddienst, Sendungsnummer, Tracking-Link (nur `https://`),
-  voraussichtliche Zustellung, je Paket eine Zeile. Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
+  voraussichtliche Zustellung, je Paket eine Zeile. Versanddienst und voraussichtliche Zustellung stehen im
+  Webhook-Schema von v2 nicht; bei echten Meldungen bleiben sie leer (Beispiele in
+  `backend/tests/contracts/printful/webhooks/`). Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
   Tracking-Link; spätere Meldungen speichern sie dann auch nicht mehr. Fehlt die Kennung, steht die Sendung unter
   `ohne-kennung`. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die Markierung in der Bestellübersicht mit
   #1723.

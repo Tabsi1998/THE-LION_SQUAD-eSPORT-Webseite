@@ -73,8 +73,13 @@ def _arg(call: ast.Call, position: int, name: str):
 
 def _assigned(function: ast.AST, name: str) -> list[ast.AST | None]:
     """Alle Werte, die ``name`` in der Funktion bekommt. ``None`` steht für eine Zuweisung, deren Wert der Test nicht
-    lesen kann (``+=``, Schleifen, ``with … as``, Tupel) - dann gilt die ganze Variable als unlesbar."""
+    lesen kann (``+=``, Schleifen, ``with … as``, ``except … as``, Tupel, Parameter der Funktion) - dann gilt die ganze
+    Variable als unlesbar."""
     values = []
+    arguments = function.args
+    parameters = [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs, arguments.vararg, arguments.kwarg]
+    if any(parameter is not None and parameter.arg == name for parameter in parameters):
+        values.append(None)  # den Wert bestimmt der Aufrufer
     for node in ast.walk(function):
         if isinstance(node, ast.Assign):
             for target in node.targets:
@@ -84,6 +89,8 @@ def _assigned(function: ast.AST, name: str) -> list[ast.AST | None]:
                     values.append(None)
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
             values.append(node.value)
+        elif isinstance(node, ast.ExceptHandler) and node.name == name:
+            values.append(None)
         elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor, ast.withitem, ast.NamedExpr)):
             target = node.optional_vars if isinstance(node, ast.withitem) else node.target
             if target is not None and any(isinstance(inner, ast.Name) and inner.id == name
@@ -244,3 +251,35 @@ def test_creating_an_order_with_confirm_breaks_the_contract():
     create = SPEC["components"]["schemas"][create["$ref"].rsplit("/", 1)[-1]] if "$ref" in create else create
     assert create.get("additionalProperties") is False
     assert "confirm" not in create.get("properties", {})
+
+
+# ------------------------------------------------------------- Unlesbare Variablen (QA TAB-85)
+
+def _function(source: str) -> ast.AST:
+    return next(_functions(ast.parse(source)))
+
+
+@pytest.mark.parametrize("source", [
+    # Parameter: der Aufrufer bestimmt den Weg, die Zuweisung im Zweig ist nur einer von mehreren Werten.
+    'def f(self, path):\n    if self.x:\n        path = "/v2/orders"\n    return path\n',
+    'def f(self, *, path="/v2/orders"):\n    return path\n',
+    'def f(self, *path):\n    path = "/v2/orders"\n',
+    'def f(self, **path):\n    path = "/v2/orders"\n',
+    'def f(self, path, /):\n    path = "/v2/orders"\n',
+    # ``except … as`` bindet den Namen an die Ausnahme.
+    'def f(self):\n    path = "/v2/orders"\n    try:\n        pass\n    except ValueError as path:\n        pass\n',
+])
+def test_a_parameter_or_except_binding_makes_the_variable_unreadable(source):
+    function = _function(source)
+    assert None in _assigned(function, "path")
+    assert _paths(ast.Name(id="path"), function) == []
+
+
+def test_a_parameter_named_like_the_operation_is_unreadable_too():
+    function = _function('def f(self, operation):\n    operation = "getOrder"\n')
+    assert _operation(ast.Name(id="operation"), function) is None
+
+
+def test_a_plain_local_assignment_stays_readable():
+    function = _function('def f(self, other):\n    path = "/v2/orders"\n    return path\n')
+    assert _paths(ast.Name(id="path"), function) == ["/v2/orders"]
