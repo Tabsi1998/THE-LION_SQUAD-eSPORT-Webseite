@@ -268,6 +268,9 @@ in keinem sichtbaren Text, bei 360, 390, 768 und 1440 px –, keine halbe Kachel
 (`e2e/fixtures/longTextMocksStage2.js`): Turnierbaum, Spielplan, Spielseite, Teams, Erfolge, Mitglieder, Spieler,
 Partner, Server und Nachrichten, dazu gleich hohe Karten im Spielplan. Vorschau-Texte außerhalb eines `p` tragen
 `data-preview`.
+Stufe 3 (#2719), erster Teil: die Ergebnis-Eingabe (`components/tls/results/`) zeigt Namen, Runde und Satz ganz –
+Namen über `nameWrapClass` und `<BreakableName>`; gekürzt bleiben nur Link und Prüfsumme eines Nachweises (im `title`).
+Offen: Druck (`printView`), TV-Tabelle und Aufruf-Tafel, Fast-Lap-Verwaltung, Serien, `AccountBox`.
 
 ## Datum (#1307)
 

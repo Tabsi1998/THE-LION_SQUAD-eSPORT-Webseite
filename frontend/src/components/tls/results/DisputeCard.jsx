@@ -44,7 +44,7 @@ export function DisputeCard({ item, busy = false, highlighted = false, onKeep, o
         <div className="min-w-0">
           <div className="tls-type-label text-warn">Gemeldet von {dispute.by}{dispute.at ? ` · ${clock(dispute.at)}` : ""}</div>
           <div className="mt-1 flex items-center gap-2 tls-type-card"><AlertTriangle className="w-4 h-4 text-warn" /> {dispute.category_label}</div>
-          <div className="tls-type-small text-white/50 truncate">{item.stage_name ? `${item.stage_name} · ` : ""}{item.label}</div>
+          <div className="tls-type-small text-white/50 tls-wrap">{item.stage_name ? `${item.stage_name} · ` : ""}{item.label}</div>
         </div>
       </div>
       {dispute.text ? <p className="tls-type-body text-white/80">„{dispute.text}“</p> : null}
