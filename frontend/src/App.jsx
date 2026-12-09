@@ -226,6 +226,7 @@ const AdminShopDesignsPage = lazyPage(() => import("@/pages/admin/AdminShopDesig
 const AdminShopProductsPage = lazyPage(() => import("@/pages/admin/AdminShopProductsPage"));
 const AdminShopGamertagPage = lazyPage(() => import("@/pages/admin/AdminShopGamertagPage"));
 const AdminShopTestDraftPage = lazyPage(() => import("@/pages/admin/AdminShopTestDraftPage"));
+const AdminShopOrdersPage = lazyPage(() => import("@/pages/admin/AdminShopOrdersPage"));
 const AdminShopLegalPage = lazyPage(() => import("@/pages/admin/AdminShopLegalPage"));
 const AdminModerationPage = lazyPage(() => import("@/pages/admin/AdminModerationPage"));
 const AdminSetupPage = lazyPage(() => import("@/pages/admin/AdminSetupPage"));
@@ -542,6 +543,8 @@ function App() {
           <Route path="/admin/shop/products" element={<ProtectedRoute requireArea={["finance"]}><AdminShopProductsPage /></ProtectedRoute>} />
           <Route path="/admin/shop/products/:productId" element={<ProtectedRoute requireArea={["finance"]}><AdminShopProductsPage /></ProtectedRoute>} />
           <Route path="/admin/shop/gamertag" element={<ProtectedRoute requireArea={["finance"]}><AdminShopGamertagPage /></ProtectedRoute>} />
+          <Route path="/admin/shop/orders" element={<ProtectedRoute requireArea={["finance"]}><AdminShopOrdersPage /></ProtectedRoute>} />
+          <Route path="/admin/shop/orders/:orderId" element={<ProtectedRoute requireArea={["finance"]}><AdminShopOrdersPage /></ProtectedRoute>} />
           <Route path="/admin/shop/test-draft" element={<ProtectedRoute requireArea={["finance"]}><AdminShopTestDraftPage /></ProtectedRoute>} />
           <Route path="/admin/shop/rechtstexte" element={<ProtectedRoute requireArea={["finance"]}><AdminShopLegalPage /></ProtectedRoute>} />
           <Route path="/admin/audit" element={<Navigate to="/admin/ops?tab=events&source=audit" replace />} />

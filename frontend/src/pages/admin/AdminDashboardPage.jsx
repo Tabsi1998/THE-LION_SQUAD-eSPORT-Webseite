@@ -1,5 +1,6 @@
 import { opsDetail, opsTone } from "@/lib/ops";
 import { attentionLine, firstAttention } from "@/lib/billing";
+import { firstQuick, openTasks } from "@/lib/shopOrders";
 import { countWord } from "@/lib/adminWords";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -12,7 +13,7 @@ import { DutyList } from "@/pages/admin/duty/DutyList";
 import { DutyAttention, hasDutyAttention } from "@/pages/admin/duty/DutyAttention";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { Trophy, Users as UsersIcon, Flag, CalendarDays, Radio, AlertTriangle, ShieldCheck, GamepadIcon, Sparkles, ImageIcon, Activity, BellRing, Bug, Inbox, Award, Mail, Search, Settings as SettingsIcon, LogIn, Palette, MessageSquare, Database, Server, RefreshCw, Share2, TrendingUp, ClipboardCheck, MessageCircleWarning, Clock, Wallet, Star } from "lucide-react";
+import { Trophy, Users as UsersIcon, Flag, CalendarDays, Radio, AlertTriangle, ShieldCheck, GamepadIcon, Sparkles, ImageIcon, Activity, BellRing, Bug, Inbox, Award, Mail, Search, Settings as SettingsIcon, LogIn, Palette, MessageSquare, Database, Server, RefreshCw, Share2, TrendingUp, ClipboardCheck, MessageCircleWarning, Clock, Wallet, Star, ShoppingBag } from "lucide-react";
 import { formatClock, formatWhen } from "@/lib/datetime";
 import { seasonAnchorUrl } from "@/lib/seasonTabs";
 import { ShortCaps } from "@/components/tls/ShortCaps";
@@ -123,6 +124,7 @@ export default function AdminDashboardPage() {
   // Wo Belege hängen (#842): schickt der Server nur dem Bereich Finanzen.
   const financeAttention = data?.finance_attention || null;
   const financeFirst = firstAttention(financeAttention);
+  const shopOrders = data?.shop_orders || null;
   const today = Array.isArray(data?.today) ? data.today : [];
   // Streitfälle der Liga getrennt (Paket D, #2262): Die der Turniere führen in die Turnierliste, die der Liga in den Leitstand ihrer
   // Season (Gruppe „Verfahren“) - liegen sie in mehreren Seasons, auf die Liga. Nur für den Bereich Ligen.
@@ -199,6 +201,15 @@ export default function AdminDashboardPage() {
       icon: Wallet,
       tone: Number(financeAttention.overdue || 0) > 0 ? ROLE_COLORS.warn : financeFirst ? ROLE_COLORS.brand : ROLE_COLORS.ok,
       key: "finance-attention",
+    }] : []),
+    // Shop-Bestellungen (#1723): wartet auf Freigabe, Fehler, Prüffall, angehalten - schickt der Server nur Finanzen.
+    ...(canFinance && shopOrders ? [{
+      label: "Shop-Bestellungen",
+      detail: `${shopOrders.release || 0} zur Freigabe, ${shopOrders.failed || 0} Fehler, ${shopOrders.review || 0} Prüffälle, ${shopOrders.held || 0} angehalten`,
+      to: firstQuick(shopOrders) ? `/admin/shop/orders?quick=${firstQuick(shopOrders)}` : "/admin/shop/orders",
+      icon: ShoppingBag,
+      tone: Number(shopOrders.failed || 0) + Number(shopOrders.held || 0) > 0 ? ROLE_COLORS.warn : openTasks(shopOrders) > 0 ? ROLE_COLORS.brand : ROLE_COLORS.ok,
+      key: "shop-orders",
     }] : []),
     // Sponsoring läuft aus (#405): 30 Tage vorher, damit verlängert oder verabschiedet wird - nur für die Redaktion.
     ...(canContent ? [{
@@ -304,6 +315,7 @@ export default function AdminDashboardPage() {
     // Aufgaben des Kassiers (#992): Prüffälle und Belege, die hängen.
     if (item.key === "billing-cases") return billingCases > 0;
     if (item.key === "finance-attention") return Boolean(financeFirst) || Number(financeAttention?.overdue || 0) > 0;
+    if (item.key === "shop-orders") return openTasks(shopOrders) > 0;
     if (item.to === "/admin/moderation") return moderationReports > 0;
     if (item.to === "/admin/contact") return contactMessages > 0;
     if (item.to === "/setup") return Boolean(setupStatus && (!setupStatus.completed || (setupStatus.health_score || 0) < 100));

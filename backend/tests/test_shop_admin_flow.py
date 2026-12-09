@@ -329,8 +329,9 @@ async def test_the_order_list_shows_no_addresses_and_the_detail_its_events(flow)
     # Angezeigt deutsch über dieselbe Übersetzung (#2105), gespeichert bleibt die Bezeichnung von damals.
     assert [(item["variant_label"], item["variant_display"]) for item in detail["items"]] == [("M", "M")]
     assert [event["kind"] for event in detail["events"]] == ["order.placed"]
-    # Lesen ist keine Adminaktion.
-    assert await flow.db.audit_logs.count_documents({}) == logged
+    # Die Liste zu lesen ist keine Adminaktion; die Einzelansicht mit Anschrift steht im Protokoll (#1723).
+    assert await flow.db.audit_logs.count_documents({}) == logged + 1
+    assert await flow.db.audit_logs.count_documents({"action": "shop.order.view", "target_id": order["id"]}) == 1
 
 
 @pytest.mark.asyncio

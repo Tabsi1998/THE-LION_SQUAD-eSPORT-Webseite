@@ -13,14 +13,22 @@ hinterlegt nur, wer zusätzlich den Bereich System hat. Alle Routen hängen trot
 """
 from __future__ import annotations
 
+import csv
+import io
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
 
 from auth import require_area
 from database import get_db
-from services import printful_client, shop_catalog, shop_common, shop_config, shop_orders, shop_precheck, shop_products
+from models import now_utc
+from routes.finance_routes import dolibarr_invoice_url
+from services import (printful_client, shop_catalog, shop_common, shop_config, shop_order_admin, shop_order_status,
+                      shop_orders, shop_precheck, shop_products)
+from services.csv_safe import safe_cell
+from services.dolibarr_client import load_settings
+from services.dolibarr_policy import CLUB_TZ
 from services.permissions import can_use_area, is_superadmin
 from services.shop_common import ShopConflict, ShopError
 
@@ -280,27 +288,122 @@ async def test_printful(me: dict = Depends(require_area("finance"))):
     return await _config_answer(me, result=result)
 
 
-# ---------------------------------------------------------------- Bestellungen
+# ---------------------------------------------------------------- Bestellungen (#1723)
+
+ORDER_DAY = r"^\d{4}-\d{2}-\d{2}$"
+
+
+async def _order_query(db, status, quick, date_from, date_to, buyer_kind, product, source) -> dict:
+    try:
+        return await shop_order_admin.build_query(db, status=status, quick=quick, date_from=date_from,
+                                                  date_to=date_to, buyer_kind=buyer_kind, product_id=product,
+                                                  source=source)
+    except ValueError as exc:
+        # ShopError (unbekannter Filter) und der Zeitraum aus der Finanzübersicht - beides deutsch.
+        raise HTTPException(400, str(exc) if isinstance(exc, ShopError) or str(exc).startswith("Der Zeitraum")
+                            else "Diesen Tag gibt es nicht.") from exc
+
 
 @router.get("/orders")
-async def list_orders(status: str | None = Query(None, max_length=40), me: dict = Depends(require_area("finance"))):
-    """Bestellungen ohne Anschriften - die stehen nur in der Einzelansicht."""
-    return {"orders": await shop_orders.list_orders(get_db(), status=status),
-            "status_labels": shop_orders.STATUS_LABELS}
+async def list_orders(status: str | None = Query(None, max_length=40), quick: str | None = Query(None, max_length=20),
+                      date_from: str | None = Query(None, alias="from", pattern=ORDER_DAY),
+                      date_to: str | None = Query(None, alias="to", pattern=ORDER_DAY),
+                      buyer_kind: str | None = Query(None, max_length=20), product: str | None = Query(None, max_length=80),
+                      source: str | None = Query(None, max_length=20), me: dict = Depends(require_area("finance"))):
+    """Bestellungen ohne Anschriften und Namen - die stehen nur in der Einzelansicht. Dazu die Zahlen der
+    Schnellfilter und die Auswahl für die Filter. Lesen der Liste ist keine Adminaktion."""
+    db = get_db()
+    query = await _order_query(db, status, quick, date_from, date_to, buyer_kind, product, source)
+    products = await db.shop_products.find({}, {"_id": 0, "id": 1, "title": 1}).sort("title", 1).to_list(500)
+    return {"orders": await shop_order_admin.list_view(db, query), "limit": shop_order_admin.LIST_LIMIT,
+            "quick": await shop_order_admin.quick_counts(db), "quick_labels": shop_order_admin.QUICK_LABELS,
+            "status_labels": shop_orders.STATUS_LABELS, "source_labels": shop_order_admin.SOURCE_LABELS,
+            "buyer_kind_labels": shop_order_admin.BUYER_KIND_LABELS, "products": products}
+
+
+@router.get("/orders/export.csv")
+async def export_orders(status: str | None = Query(None, max_length=40), quick: str | None = Query(None, max_length=20),
+                        date_from: str | None = Query(None, alias="from", pattern=ORDER_DAY),
+                        date_to: str | None = Query(None, alias="to", pattern=ORDER_DAY),
+                        buyer_kind: str | None = Query(None, max_length=20),
+                        product: str | None = Query(None, max_length=80), source: str | None = Query(None, max_length=20),
+                        me: dict = Depends(require_area("finance"))):
+    """Die Auswahl für den Kassier: ohne Anschrift, Namen, Bankdaten und Konto-Kennung. Das Protokoll nennt die
+    Auswahl und die Zahl der Zeilen."""
+    db = get_db()
+    query = await _order_query(db, status, quick, date_from, date_to, buyer_kind, product, source)
+    rows = await shop_order_admin.export_rows(db, query)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(shop_order_admin.EXPORT_COLUMNS)
+    for row in rows:
+        writer.writerow([safe_cell(cell) for cell in shop_order_admin.export_cells(row)])
+    await shop_common.record_admin_action(db, "shop.order.export", actor_id=me["id"], target_id="shop_orders", reason="",
+                                          data={"rows": len(rows), "from": date_from, "to": date_to, "status": status,
+                                                "quick": quick, "buyer_kind": buyer_kind, "product": product,
+                                                "source": source})
+    period = "-".join(part for part in (date_from, date_to) if part)
+    filename = f"shop-bestellungen-{period or now_utc().astimezone(CLUB_TZ).strftime('%Y-%m-%d')}"
+    return Response(content="\ufeff" + buffer.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}.csv"',
+                             "X-Export-Rows": str(len(rows)), "Cache-Control": "no-store"})
 
 
 @router.get("/orders/{order_id}")
 async def order_detail(order_id: str, me: dict = Depends(require_area("finance"))):
+    """Die Einzelansicht mit Anschriften - jeder Abruf steht im Protokoll der Adminaktionen (``shop.order.view``)."""
     db = get_db()
     order = await shop_orders.get_order(db, order_id)
     if not order:
         raise HTTPException(404, "Bestellung nicht gefunden.")
     for hidden in ("request_hash", "idempotency_key"):
         order.pop(hidden, None)
-    items = await shop_orders.items_view(db, await shop_orders.items_for(db, order_id))
-    return {"order": order, "items": items, "precheck": shop_precheck.view(order),
-            "precheck_rules": shop_precheck.RULES,
+    await shop_common.record_admin_action(db, "shop.order.view", actor_id=me["id"], target_id=order_id, reason="")
+    items = await shop_order_admin.with_file_links(
+        db, await shop_orders.items_view(db, await shop_orders.items_for(db, order_id)))
+    settings = await load_settings(db)
+    return {"order": order, "items": items, **shop_order_admin.detail_extras(order),
+            "precheck_rules": shop_precheck.RULES, "status_labels": shop_orders.STATUS_LABELS,
+            "dolibarr_url": dolibarr_invoice_url(settings, order.get("invoice_id")),
             "events": await shop_orders.events_for(db, order_id)}
+
+
+class OrderAction(Reasoned):
+    target: str = Field(..., max_length=40)
+    expected_version: int = Field(..., ge=0)
+
+
+class OrderNote(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    text: str = Field(..., min_length=2, max_length=shop_order_admin.NOTE_MAX)
+    resolve_attention: bool = False
+
+
+@router.post("/orders/{order_id}/action")
+async def order_action(order_id: str, body: OrderAction, me: dict = Depends(require_area("finance"))):
+    """Erneut versuchen, zurück zur Zahlung oder stornieren (#1723) - immer mit Grund und der gelesenen Version."""
+    db = get_db()
+    try:
+        order = await shop_order_admin.act(db, order_id, body.target, actor_id=me["id"], reason=body.reason,
+                                           expected_version=body.expected_version)
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    action = "shop.order.cancel" if body.target == shop_order_status.CANCELLED else "shop.order.status"
+    await shop_common.record_admin_action(db, action, actor_id=me["id"], target_id=order_id, reason=body.reason,
+                                          data={"to": body.target})
+    return {"order": shop_order_admin.list_row(order), "actions": shop_order_admin.actions_for(order)}
+
+
+@router.post("/orders/{order_id}/notes")
+async def order_note(order_id: str, body: OrderNote, me: dict = Depends(require_area("finance"))):
+    """Eine Notiz in den Verlauf; auf Wunsch erledigt sie die Markierung (angehalten, Fehler von Printful)."""
+    try:
+        event = await shop_order_admin.add_note(get_db(), order_id, body.text, actor_id=me["id"],
+                                                resolve=body.resolve_attention)
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    return {"event": event}
 
 
 class PrecheckRule(BaseModel):

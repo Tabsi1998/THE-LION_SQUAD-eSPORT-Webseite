@@ -230,6 +230,13 @@ async def dashboard(me: dict = Depends(require_dashboard())):
         except Exception:  # noqa: BLE001 - die Tageszentrale darf daran nicht scheitern
             logger.warning("finance attention failed", exc_info=True)
             out["finance_attention"] = None
+        # Shop-Bestellungen (#1723): wartet auf Freigabe, Fehler, Prüffall, angehalten - die Schnellfilter der Übersicht.
+        try:
+            from services.shop_order_admin import quick_counts
+            out["shop_orders"] = await quick_counts(db)
+        except Exception:  # noqa: BLE001 - die Tageszentrale darf daran nicht scheitern
+            logger.warning("shop order counts failed", exc_info=True)
+            out["shop_orders"] = None
     if "system" in held:
         try:
             out["ops"] = await ops_summary(db)
