@@ -16,18 +16,19 @@ from flow_harness import make_flow  # noqa: E402
 from shop_testdata import publish_unchecked  # noqa: E402
 
 
-def _buyer_routes() -> dict:
-    """Die freigegebenen Käufer-Routen aus Regel 3 (``scripts/check-code-patterns.py``, #1714)."""
+def _rule_three():
+    """Regel 3 aus ``scripts/check-code-patterns.py`` - die freigegebenen Käufer- (#1714) und Katalog-Routen (#1712)."""
     import importlib.util
 
     script = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "check-code-patterns.py"
     spec = importlib.util.spec_from_file_location("check_code_patterns_shop", script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.BUYER_SHOP_ROUTES
+    return module
 
 
-BUYER_SHOP_ROUTES = _buyer_routes()
+BUYER_SHOP_ROUTES = _rule_three().BUYER_SHOP_ROUTES
+CATALOG_SHOP_ROUTES = _rule_three().CATALOG_SHOP_ROUTES
 
 BASE = "/api/admin/shop"
 BY = {"actor_id": "test", "reason": "Testdaten"}
@@ -179,7 +180,7 @@ async def test_the_only_public_shop_routes_are_the_print_file_and_the_webhook_fo
 
     paths = sorted({getattr(route, "path", "") for route in _routes(app.routes)})
     shop = [path for path in paths if "shop" in path]
-    buyer = sorted({url for _method, url, _file in BUYER_SHOP_ROUTES})
+    buyer = sorted({url for _method, url, _file in (*BUYER_SHOP_ROUTES, *CATALOG_SHOP_ROUTES)})
     public = [path for path in shop if not (path.startswith(f"{BASE}/") or path == BASE) and path not in buyer]
     # Bewusst öffentlich (Regel 3 in scripts/check-code-patterns.py): Printful holt die Druckdateien (#1708) und meldet
     # Änderungen per signiertem Webhook (#1720). Die Käufer-Routen (#1714) sind nicht öffentlich - Anmeldung und
@@ -202,6 +203,16 @@ async def test_buyer_shop_routes_need_an_account_and_shop_access(flow):
         concrete = url.replace("{order_id}", "keine-bestellung")
         answer = await getattr(flow, method.lower())(concrete, **({"json": {}} if method in ("POST", "PUT") else {}))
         assert answer.status_code == 404, (method, url, answer.status_code)
+
+
+@pytest.mark.asyncio
+async def test_catalog_shop_routes_need_shop_access_even_for_the_superadmin(flow):
+    # Regel 3 (#1712): Liste und Produkt ohne Anmeldung, aber am Shop-Zugang - Stufe „Aus“ ist für alle 404.
+    for user in (None, await flow.add_user(role="superadmin", name="root-katalog")):
+        flow.act_as(user)
+        for method, url, _file in CATALOG_SHOP_ROUTES:
+            answer = await getattr(flow, method.lower())(url.replace("{slug}", "loewen-shirt"))
+            assert answer.status_code == 404, (method, url, answer.status_code)
 
 
 def _routes(routes):

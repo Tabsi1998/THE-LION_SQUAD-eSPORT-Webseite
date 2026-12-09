@@ -38,6 +38,8 @@ STATUS_ONLY_BY_CHECK = "Den Stand ändert nur die Prüfung (Schritt „Prüfen u
 MAX_PRICE_CENTS = 100_000  # 1000 Euro je Artikel - alles darüber ist ein Tippfehler
 MAX_MARKUP_CENTS = 10_000
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# Seiten unter /shop/ (#1712, #1714) - ein Produkt mit diesem Slug wäre auf der Website nicht erreichbar.
+RESERVED_SLUGS = frozenset({"kasse", "bestellung"})
 SKU = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 DESIGN_KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -94,6 +96,8 @@ def _product_value(key: str, value: Any) -> Any:
         slug = str(value or "").strip()
         if not SLUG.match(slug) or len(slug) > 80:
             raise ShopError("Slug: nur Kleinbuchstaben, Ziffern und Bindestriche.")
+        if slug in RESERVED_SLUGS:
+            raise ShopError(f"Slug „{slug}“ ist eine Seite des Shops - bitte einen anderen wählen.")
         return slug
     if key == "title":
         return _text(value, "Titel", 120, required=True)

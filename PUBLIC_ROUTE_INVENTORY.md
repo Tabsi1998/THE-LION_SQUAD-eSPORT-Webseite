@@ -90,6 +90,8 @@ Dienstplan, Schichten (#2718): `/events/<slug>/dienst/wuensche` (Schicht-Wünsch
 
 Vereinsshop, Kasse (#1714): `/shop/kasse` und `/shop/bestellung/<id>` verlangen eine Anmeldung; ob der Shop sichtbar ist, entscheidet der Server je Stufe. `GET`/`PUT /api/shop/cart`, `GET /api/shop/checkout`, `POST /api/shop/checkout/quote`, `POST /api/shop/checkout/orders` und `GET /api/shop/orders/mine/<id>` antworten ohne Anmeldung mit 401, ohne Shop-Zugang mit 404 und nur zum eigenen Konto (fremde Bestellungen 404); Schreiben ist je Konto gedrosselt und auf 16 KB begrenzt. Anschriften stehen nur in der Bestellung, Bankdaten nur in der Antwort. Nichts davon steht in der Sitemap.
 
+Vereinsshop, Shop-Seiten (#1712): `/shop` (Liste) und `/shop/<slug>` (Produkt) sind ohne Anmeldung erreichbar und setzen `noindex, follow`; was die Seite zeigt, entscheidet der Server. `GET /api/shop/products` und `GET /api/shop/products/<slug>` hängen am Shop-Zugang je Stufe (ohne Zugang 404, bei „Öffentlich“ auch für Gäste), liefern nur veröffentlichte Produkte, die die Person sehen darf (Gäste und Konten ohne Mitgliedschaft nur „öffentlich“, Mitglieder dazu „nur Mitglieder“, „nur intern“ nie – sonst 404), und den Preis des Servers (Mitgliederpreis gekennzeichnet) – nie Einkauf, Aufschlag oder Printful-Kennungen. Gedrosselt je Adresse. Die Slugs `kasse` und `bestellung` sind für die Kassen-Seiten reserviert (`shop_catalog.RESERVED_SLUGS`). Nichts davon steht in der Sitemap.
+
 ## Permanente Weiterleitungen
 
 | Alter oder doppelter Pfad | Kanonisches Ziel |
