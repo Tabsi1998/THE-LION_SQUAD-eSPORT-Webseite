@@ -1,6 +1,8 @@
 // Kasse des Shops (#1714): Bestellschlüssel, Anschriften und der Rumpf der Bestellung. Preise, Art des Kaufs und
 // Positionen bestimmt der Server aus dem eigenen Warenkorb - der Browser schickt nie einen Preis und nie eine Variante.
 
+import { formatRange } from "./datetime";
+
 const KEY_STORE = "tls.shop.checkout.key";
 
 // Felder je Anschrift; `autoComplete` mit Abschnitt („billing“, „shipping“), damit der Browser die richtige vorschlägt.
@@ -91,4 +93,21 @@ export function pendingOrderKey(storage = globalThis.sessionStorage) {
 
 export function forgetOrderKey(storage = globalThis.sessionStorage) {
   try { storage?.removeItem(KEY_STORE); } catch { /* nichts zu tun */ }
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Die Lieferzeit von Printful (#1715) als Satzteil: die Wiener Tage (mit Produktion), sonst die Transporttage - ohne
+ * Schätzung nichts. */
+export function deliveryText(delivery, { now = new Date() } = {}) {
+  if (!delivery) return "";
+  const { min_date: from, max_date: to, min_days: fewest, max_days: most } = delivery;
+  if (DAY_RE.test(from || "") && DAY_RE.test(to || "")) {
+    const days = formatRange(from, to, { now });
+    if (days) return `voraussichtlich ${from === to ? "am " : ""}${days}`;
+  }
+  if (Number.isInteger(fewest) && Number.isInteger(most)) {
+    return fewest === most ? `etwa ${most} Tage unterwegs` : `etwa ${fewest} bis ${most} Tage unterwegs`;
+  }
+  return "";
 }
