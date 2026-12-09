@@ -112,8 +112,8 @@ export default function JoinMembershipPage() {
             <li>• Fairplay und Respekt gegenüber jedem im Verein</li>
             <li>• Zusammenhalt — keiner bleibt allein</li>
             <li>• Aktive Teilnahme an Events und der Community</li>
-            <li>• Einhaltung der Vereinsregeln und <Link to="/board#statuten" className="text-brand hover:underline">Statuten</Link></li>
-            <li>• Den Mitgliedsbeitrag (siehe <a href="#beitrag" className="text-brand hover:underline">Beitrag</a>)</li>
+            <li>• Einhaltung der Vereinsregeln und <Link to="/board#statuten" className="text-brand underline underline-offset-2 hover:text-white">Statuten</Link></li>
+            <li>• Den Mitgliedsbeitrag (siehe <a href="#beitrag" className="text-brand underline underline-offset-2 hover:text-white">Beitrag</a>)</li>
             <li>• Lust auf Gaming, Spaß und echten Teamgeist</li>
           </ul>
         </section>

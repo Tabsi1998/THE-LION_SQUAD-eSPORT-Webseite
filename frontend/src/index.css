@@ -3118,7 +3118,8 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
+  /* Offene Schritte in der leisen Rolle (#2547): weiß 40 % lag mit 3,83 : 1 unter WCAG AA. */
+  color: var(--tls-quiet);
   transition: color var(--tls-motion-mid) var(--tls-ease);
 }
 .tls-steps__bar {
