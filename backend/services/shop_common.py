@@ -159,6 +159,22 @@ def scrub_shipments(shipments: list[dict] | None) -> list[dict]:
     return [{key: value for key, value in row.items() if key not in SHIPMENT_PERSONAL} for row in shipments or []]
 
 
+async def scrub_erased_shipments(db, order_id: str, *, retries: int = 5) -> list[dict]:
+    """Nach der Kontolöschung (``anonymized_at`` gesetzt): Sendungsnummer und Tracking-Link aus allen Sendungen
+    entfernen, die inzwischen dazugekommen sind. Gespeichert wird nur, wenn sich die Sendungen seit dem Lesen nicht
+    geändert haben - sonst neu lesen. Läuft nach jedem Schreiben von Webhook (#1720) und Löschung (#2821), damit
+    eine gleichzeitige Sendungsmeldung nichts stehen lässt. Liefert alle Sendungen."""
+    rows: list[dict] = []
+    for _attempt in range(retries):
+        order = await db.shop_orders.find_one({"id": order_id}, {"_id": 0, "shipments": 1, "anonymized_at": 1}) or {}
+        rows = list(order.get("shipments") or [])
+        if not order.get("anonymized_at") or not any(key in row for row in rows for key in SHIPMENT_PERSONAL):
+            return rows
+        await db.shop_orders.update_one({"id": order_id, "shipments": rows},
+                                        {"$set": {"shipments": scrub_shipments(rows)}})
+    return scrub_shipments(rows)
+
+
 def model_field_names() -> set[str]:
     names = {field for fields in MODEL_FIELDS.values() for field in fields}
     return names | set(BILLING_FIELDS) | set(SHIPPING_FIELDS)

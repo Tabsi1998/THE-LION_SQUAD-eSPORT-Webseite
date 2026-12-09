@@ -42,7 +42,7 @@ from models import now_utc
 from services import shop_order_status as status_machine
 from services.log_safe import log_safe
 from services.printful_client import verify_webhook_signature
-from services.shop_common import SHIPMENT_PERSONAL, ShopConflict, ShopError, scrub_shipments
+from services.shop_common import SHIPMENT_PERSONAL, ShopConflict, ShopError, scrub_erased_shipments
 from services.shop_fulfillment import FulfillmentError, FulfillmentProvider, PrintfulOrderId
 from services.shop_order_events import append_event
 
@@ -148,14 +148,7 @@ async def _store_shipment(db, order_id: str, shipment: dict, *, delivered: bool 
         if added.matched_count:
             break
     # Lief die Kontolöschung gerade zwischen Lesen und Speichern: Sendungsnummer und Link gleich wieder entfernen.
-    for _attempt in range(CONFLICT_RETRIES):
-        order = await db.shop_orders.find_one({"id": order_id}, {"_id": 0, "shipments": 1, "anonymized_at": 1}) or {}
-        rows = list(order.get("shipments") or [])
-        if not order.get("anonymized_at") or not any(key in row for row in rows for key in SHIPMENT_PERSONAL):
-            return rows
-        await db.shop_orders.update_one({"id": order_id, "shipments": rows},
-                                        {"$set": {"shipments": scrub_shipments(rows)}})
-    return scrub_shipments(rows)
+    return await scrub_erased_shipments(db, order_id, retries=CONFLICT_RETRIES)
 
 
 def all_delivered(shipments: list[dict] | None) -> bool:
