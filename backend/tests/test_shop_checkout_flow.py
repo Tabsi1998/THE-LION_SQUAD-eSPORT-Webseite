@@ -265,7 +265,7 @@ async def test_double_click_fallback_returns_the_winners_order(flow, monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_cart_quote_and_order_are_rate_limited_per_account(flow, monkeypatch):
+async def test_cart_quote_and_order_are_rate_limited_per_account(flow, monkeypatch, still_rate_limit_clock):
     # Überlastung (Bedrohungsmodell): Schreiben in Warenkorb und Kasse ist je Konto gedrosselt - hier auf 2 gesenkt.
     from routes import shop_buyer_routes
 
