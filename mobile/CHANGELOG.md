@@ -4,6 +4,9 @@
 
 - Mobile: Liga-Spiel: die gespielten Maps mit Bild, Modus, Sieger, Punkten und den Aufstellungen beider Seiten stehen jetzt an der Matchseite; „Wiederholt“, „Zugesprochen“ und nicht gespielte Maps wie im Web. (#2590)
 - Mobile: Liga-Spiel: Captain und Vertreter tragen die fehlende Aufstellung je Map bzw. die Teilnehmerliste bis zur Frist in der App nach; danach steht der Weg über die Leitung mit „@leitung im Matchchat“. (#2590)
+- Mobile: Matchseite: „Deine Meldung“ zeigt nach „Problem melden“, was die Turnier- bzw. Liga-Leitung entschieden hat – Ergebnis bleibt, korrigiert oder hinfällig, mit Begründung; „In Klärung“ sagt „Problem gemeldet“ statt „Dispute“. (#2173)
+- Mobile: Konto anlegen: Regel und Hinweis zum Benutzernamen wie im Web (3–32 Zeichen, Buchstaben ohne Umlaute, Ziffern, _ . -); ein unpassender Name geht nicht erst an den Server. (#2173)
+- Mobile: Direktnachrichten: „Nur Moderation und Admins“ und „Niemand außer der Moderation“ wie im Web. (#2173)
 
 ## 1.7.17 - 2026-12-01
 

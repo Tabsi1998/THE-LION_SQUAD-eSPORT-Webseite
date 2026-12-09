@@ -41,7 +41,8 @@ import { MatchReportCard, type ReportPayload, type ReportState } from "../../com
 import type { ResultEntry } from "../../lib/resultEntry";
 import { ProblemReportCard, type ProblemPayload } from "../../components/results/ProblemReportCard";
 import { ResultEntrySheet, ResultUndoBar, useResultUndo } from "../../components/results/ResultEntrySheet";
-import type { DisputeReason } from "../../lib/disputeReasons";
+import { disputeReasonLabel, type DisputeReason } from "../../lib/disputeReasons";
+import { disputeDecisionText, ownDisputes } from "../../lib/ownDisputes";
 import { countdown, type MatchCall } from "../../lib/matchCall";
 import { asInstant, viennaTime } from "../../lib/vienna";
 import type { CatalogSticker } from "../../lib/stickers";
@@ -317,6 +318,7 @@ export function MatchDetailScreen({ navigation, route }: Props) {
   const procedures = page?.league?.procedures || [];
   const [procedureStep, setProcedureStep] = useState<string | null>(null);
   const canDispute = Boolean(procedureForm ? (page?.can_dispute && procedureForm.open) || procedureStep : page?.can_dispute);
+  const myDisputes = useMemo(() => ownDisputes(page?.match, user?.id), [page?.match, user?.id]);
   const hasResultActions = Boolean(canPlayerReportResult || showReportReadOnly || canSubmitV2Result || canDispute);
   const showFlowNotice = Boolean(!hasResultActions && (page?.result_entry_mode || page?.schedule_mode));
   // Matchablauf (#2173): der Stand des Liga-Check-ins als Schild im Kopf - ohne Regeln an der Staffel nichts.
@@ -635,9 +637,25 @@ export function MatchDetailScreen({ navigation, route }: Props) {
         {page.in_dispute ? (
           <View style={styles.disputeNotice} testID="match-in-dispute">
             <Ionicons name="alert-circle-outline" color={colors.live} size={20} />
-            <Body style={styles.flex}>{page.league ? "In Klärung – zu diesem Spiel wurde ein Problem gemeldet. Die Liga-Leitung prüft und entscheidet." : "In Klärung – zu diesem Spiel liegt ein Dispute vor. Die Turnierleitung prüft und entscheidet."}</Body>
+            <Body style={styles.flex}>{page.league ? "In Klärung – zu diesem Spiel wurde ein Problem gemeldet. Die Liga-Leitung prüft und entscheidet." : "In Klärung – zu diesem Spiel wurde ein Problem gemeldet. Die Turnierleitung prüft und entscheidet."}</Body>
           </View>
         ) : null}
+
+        {/* Deine Meldung – Entscheidung (#2173, #2124 TP4): was die Leitung zur eigenen Meldung entschieden hat - wie im Web. */}
+        {myDisputes.map((row, index) => {
+          const done = Boolean(row.resolved_at);
+          return (
+            <View key={`${row.at || ""}-${index}`} style={[styles.ownDispute, done ? styles.ownDisputeDone : null]} testID="match-own-dispute">
+              <Ionicons name={done ? "checkmark-circle-outline" : "alert-circle-outline"} color={done ? colors.cyan : colors.gold} size={20} />
+              <View style={styles.flex}>
+                <Muted>Deine Meldung · {disputeReasonLabel(row.category)}{row.at ? ` · ${formatWhen(row.at)}` : ""}</Muted>
+                {row.reason ? <Body>„{row.reason}“</Body> : null}
+                <Heading testID="match-own-dispute-decision">{disputeDecisionText(row, Boolean(page.league))}</Heading>
+                {done && row.decision_note ? <Muted testID="match-own-dispute-note">Begründung: {row.decision_note}</Muted> : null}
+              </View>
+            </View>
+          );
+        })}
 
         {/* Liga-Verfahren (E.2): öffentlich nur „in Klärung“ - Beteiligte sehen Stand, Fristen und Entscheidung. */}
         {page.league?.contested && !page.in_dispute ? (
@@ -1003,6 +1021,20 @@ const styles = StyleSheet.create({
   },
   callTime: {
     fontVariant: ["tabular-nums"],
+  },
+  ownDispute: {
+    alignItems: "flex-start",
+    backgroundColor: "rgba(255,215,0,0.08)",
+    borderColor: "rgba(255,215,0,0.4)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 9,
+    padding: 12,
+  },
+  ownDisputeDone: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderColor: colors.border,
   },
   disputeNotice: {
     alignItems: "center",

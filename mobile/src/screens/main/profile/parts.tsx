@@ -41,13 +41,14 @@ export const notificationLabels: Array<{ key: string; label: string; detail: str
 }));
 export const notificationPreferenceKey = (channel: string, topic: string) => `${channel}:${topic}`;
 
+// Wer dir schreiben darf (#2173, #2126): die Moderation darf immer - deshalb wie im Web (DIRECT_MESSAGE_PRIVACY) ehrlich benannt.
 export const dmOptions = [
   ["everyone", "Alle"],
   ["friends", "Freunde"],
   ["team_members", "Team"],
   ["club_members", "Verein"],
-  ["admins_only", "Admins"],
-  ["none", "Niemand"],
+  ["admins_only", "Nur Moderation und Admins"],
+  ["none", "Niemand außer der Moderation"],
 ];
 
 
