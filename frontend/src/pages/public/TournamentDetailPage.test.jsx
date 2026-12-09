@@ -105,6 +105,29 @@ test("abgelehnte Anmeldung: entfernen führt zurück zu „Jetzt anmelden“", a
   expect(screen.queryByTestId("tournament-my-stand")).toBeNull();
 });
 
+// Abmelden ohne QR-Code (#1942, F13): sah das Nicht-Mitglied das Turnier nur über seine Anmeldung, kommt danach eine
+// ruhige Bestätigung - keine Fehlermeldung „nicht sichtbar“ über der alten Seite.
+test("abmelden, danach nicht mehr sichtbar: Bestätigung statt Fehlermeldung", async () => {
+  const { toast } = await import("sonner");
+  toast.error.mockClear();
+  let registered = true;
+  apiMock.get.mockImplementation((path) => {
+    if (path === "/tournaments/cup") {
+      return registered ? Promise.resolve({ data: base })
+        : Promise.reject({ response: { status: 403, data: { detail: "Turnier ist nicht sichtbar" } } });
+    }
+    if (path === "/tournaments/t1/registrations") return Promise.resolve({ data: [{ id: "r1", tournament_id: "t1", user_id: "u1", status: "approved" }] });
+    return Promise.resolve({ data: [] });
+  });
+  apiMock.delete.mockImplementation(async () => { registered = false; return { data: { ok: true } }; });
+  renderPage();
+  fireEvent.click(await screen.findByTestId("tournament-unregister-btn"));
+  await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/tournaments/t1/registrations/r1"));
+  expect(await screen.findByText("Du bist abgemeldet")).toBeInTheDocument();
+  expect(screen.queryByTestId("tournament-title")).toBeNull();
+  expect(toast.error).not.toHaveBeenCalled();
+});
+
 // Angaben ändern (#2113, L-A2): der Server entscheidet (`can_edit`) - ein Teammitglied sieht nur den Hinweis.
 test("Angaben ändern: Link, wenn der Server es erlaubt; Teammitglied bekommt nur den Hinweis", async () => {
   apiMock.get.mockImplementation((path) => {

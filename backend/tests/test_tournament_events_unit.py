@@ -26,7 +26,7 @@ from services.match_v2_results import (  # noqa: E402
     build_show_draw_application,
     build_v2_result_application,
 )
-from services.tournament_events import REMOVAL_KINDS, describe_removal, plan_removal, removal_hash  # noqa: E402
+from services.tournament_events import REMOVAL_KINDS, describe_op, describe_removal, plan_removal, removal_hash  # noqa: E402
 from services.v2_match_flows import results_for_forfeit  # noqa: E402
 
 NOW = "2026-10-31T10:00:00+00:00"
@@ -754,6 +754,44 @@ def test_heat_withdrawal_with_the_show_draw_moves_up_on_both_paths(case):
     apply_result(matches, by_key["A"], [first, second, third, fourth], eliminated=gone, force=True)
     assert seating_of(matches, 2) == before, "die Korrektur findet jeden auf seinem Platz"
     play_show(matches, gone)
+    assert all(m["status"] in TERMINAL for m in matches), [m["match_key"] for m in matches if m["status"] not in TERMINAL]
+
+
+def test_heat_withdrawal_after_the_show_draw_keeps_who_already_sits_in_the_drawn_heat():
+    """#1942 (F6): der Dritte und der Vierte aus A sind gelost im selben Loser-Lauf. Der Erste tritt aus, der Dritte
+    rückt in den Sieger-Weg. Der Vierte saß schon in diesem Lauf - der Plan meldet kein „rückt nach“ für ihn, er
+    behält seinen Sitz, und der Plan sagt, dass der Lauf einen weniger hat. Ein zweiter Lauf ändert nichts, eine
+    Korrektur von A findet jeden auf seinem Platz."""
+    for _attempt in range(100):
+        matches = heats_with_losers(CUP_WITH_LOSERS, 16, "draw_show")
+        by_key = by_key_of(matches)
+        for key in "ABCD":
+            apply_result(matches, by_key[key], filled_ids(by_key[key]))
+        for group in (draw_group_of(by_key["E"]), draw_group_of(by_key["LA"])):
+            show_draw(matches, group, set())
+        first, second, third, fourth = [row["registration_id"] for row in by_key["A"]["results"]]
+        heat = next(m for m in matches if section_of(m) == "LB" and m["round"] == 2 and fourth in filled_ids(m))
+        if third in filled_ids(heat):
+            break
+    else:
+        pytest.fail("kein Los mit dem Dritten und Vierten aus A im selben Loser-Lauf")
+    seat = next(slot for slot in heat["slots"] if slot.get("registration_id") == fourth)
+
+    plan = plan_removal(matches, first, kind="withdrawn", now_iso=NOW)
+    assert seat.get("registration_id") == fourth, "der Vierte behält seinen gelosten Sitz"
+    assert third not in filled_ids(heat) and len(filled_ids(heat)) == 3
+    assert not [op for op in plan["ops"] if op["kind"] == "readvanced" and op["registration_id"] == fourth]
+    cleared = [op for op in plan["ops"] if op["kind"] == "slot_cleared" and op["match_id"] == heat["id"]]
+    assert len(cleared) == 1 and describe_op(cleared[0]) == f"{heat['match_key']}: der Platz wird frei, 3 bleiben."
+    assert_once_per_round(matches)
+    assert_graph_valid(matches)
+
+    again = plan_removal(matches, first, kind="withdrawn", now_iso=NOW, eliminated={first})
+    assert again["ops"] == [] and again["changed_ids"] == [], "ein zweiter Lauf ändert nichts"
+    before = seating_of(matches, 2)
+    apply_result(matches, by_key["A"], [first, second, third, fourth], eliminated={first}, force=True)
+    assert seating_of(matches, 2) == before, "die Korrektur findet jeden auf seinem Platz"
+    play_show(matches, {first})
     assert all(m["status"] in TERMINAL for m in matches), [m["match_key"] for m in matches if m["status"] not in TERMINAL]
 
 
