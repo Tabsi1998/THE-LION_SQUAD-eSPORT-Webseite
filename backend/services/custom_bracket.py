@@ -10,6 +10,10 @@ Numeric tokens are seed slots. Reference tokens use FLOW:MATCH:RANK. W picks
 qualified ranks, L picks non-qualified ranks after the configured qualifiers,
 and R picks the raw absolute rank.
 
+``G:GRUPPE:PLATZ`` (#1778) ist ein Platz aus der Tabelle einer Gruppe der Gruppenphase, etwa ``G:A:1`` für den
+Sieger von Gruppe A. Er verweist über die Phase hinaus und bleibt offen, bis die Gruppe fertig ist - dann füllt ihn
+``services/group_knockout``.
+
 Ein Duell, dessen beide Plätze ``W:X:1`` und ``W:X:2`` desselben Duells X sind,
 ist ein Reset-Spiel (Grand Final Reset, #1549): es wird nur gespielt, wenn in X
 der Spieler aus Platz 2 gewinnt - Platz 1 von X ist die Siegerrunde.
@@ -37,6 +41,7 @@ from services.match_v2_results import resolve_walkovers
 ASSIGNMENT_RE = re.compile(r"^(?P<key>[A-Za-z0-9_.-]+)\s*=\s*\[(?P<slots>.*)\]\s*$")
 SECTION_RE = re.compile(r"^\[(?P<section>[A-Za-z0-9_. -]+)\]\s*$")
 SOURCE_RE = re.compile(r"^(?P<flow>[WLR]):(?P<match>[A-Za-z0-9_.-]+):(?P<rank>[1-9][0-9]*)$")
+GROUP_SOURCE_RE = re.compile(r"^G:(?P<group>[A-Za-z0-9]+):(?P<rank>[1-9][0-9]*)$")
 ROUND_RE = re.compile(r"\b(?:round|runde|spieltag)\s+([0-9]+)\b", re.IGNORECASE)
 
 
@@ -77,6 +82,9 @@ def _parse_source(raw: str) -> dict[str, Any]:
         if seed <= 0:
             raise BracketSchemaError(f"Setzplatz muss größer 0 sein: {token}")
         return {"type": "seed", "seed": seed, "raw": token}
+    group = GROUP_SOURCE_RE.match(token)
+    if group:
+        return {"type": "group", "group_key": group.group("group"), "rank": int(group.group("rank")), "raw": token}
     match = SOURCE_RE.match(token)
     if not match:
         raise BracketSchemaError(f"Ungültiger Slot-Ausdruck: {token}")
@@ -236,9 +244,12 @@ def _match_key(index: int) -> str:
             return key
 
 
-def _auto_single_elim_schema(slot_count: int, bronze_match: bool = False) -> str:
+def _auto_single_elim_schema(slot_count: int, bronze_match: bool = False,
+                             first_round: list[str] | None = None) -> str:
+    """``first_round`` (#1778): die Plätze der ersten Runde in Baum-Reihenfolge, statt der Setzplätze - so baut die
+    K.-o.-Phase nach Gruppen denselben Baum mit ``G:``-Quellen und Freilosen."""
     bracket_size = _next_power_of_two(max(2, slot_count))
-    sources = [str(seed) for seed in _seed_positions(bracket_size)]
+    sources = list(first_round) if first_round else [str(seed) for seed in _seed_positions(bracket_size)]
     lines = ["[WB]"]
     next_key_index = 0
     round_num = 1
@@ -778,7 +789,7 @@ def _validate_stage_flow(tournament: dict, stage: dict, specs: list[BracketMatch
 def _ready_status_for_slots(slots: list[dict], min_players: int) -> str:
     filled = sum(1 for slot in slots if slot.get("status") == "filled" and slot.get("registration_id"))
     has_pending_ref = any(
-        slot.get("status") == "pending" and (slot.get("source") or {}).get("type") == "rank"
+        slot.get("status") == "pending" and (slot.get("source") or {}).get("type") in ("rank", "group")
         for slot in slots
     )
     return "ready" if not has_pending_ref and filled >= min_players else "pending"

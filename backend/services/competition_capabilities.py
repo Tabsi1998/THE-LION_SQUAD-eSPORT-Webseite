@@ -128,6 +128,11 @@ CAPABILITIES: tuple[Capability, ...] = (
        note="Block 3: Gruppen stehen im Voraus fest und passen deshalb ins Schema. Die "
             "Gruppenzuteilung läuft im Schlangensystem, damit die stärksten Setzplätze nicht "
             "in derselben Gruppe landen."),
+    _c("structure.groups_knockout", "K.-o.-Phase nach den Gruppen",
+       ["POST /api/tournaments/{tid}/groups/knockout", "GET /api/tournaments/{tid}/groups/advancement",
+        "POST /api/tournaments/{tid}/groups/{group_id}/tie-decision"], [GRAPH],
+       note="#1778: Der Baum nennt Gruppenplätze (G:A:1) statt Setzplätze, gesetzt über Kreuz. Fertige Gruppen "
+            "ziehen nach jedem Ergebnis ein; einen Gleichstand, den die Tabelle nicht löst, entscheidet die Leitung."),
 
     # ---------- Struktur lesen ----------
     _c("structure.read", "Turnierbaum und Abschnitte lesen",

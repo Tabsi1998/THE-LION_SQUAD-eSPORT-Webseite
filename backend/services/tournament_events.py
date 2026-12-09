@@ -799,6 +799,9 @@ async def _apply(db, tournament: dict, registration: dict, fresh: dict, matches:
     # Schweizer System (#1559): wertet ein Austritt das letzte offene Spiel der Runde kampflos, folgt die nächste Runde.
     from services.swiss_rounds import advance_after_write
     await advance_after_write(db, tid, actor_id=actor_id)
+    # Gruppenphase → K.-o.-Phase (#1778): Ist damit eine Gruppe fertig, ziehen ihre Platzierten in den Baum ein.
+    from services.group_knockout import advance_after_write as groups_advance_after_write
+    await groups_advance_after_write(db, tid, actor_id=actor_id)
     for stage in stages:
         if any(m.get("stage_id") == stage.get("id") for m in changed):
             await _replan_schedule(db, tournament, stage)

@@ -192,7 +192,8 @@ MATCH_FIELDS = ("id", "tournament_id", "stage_id", "stage_number", "stage_type",
 CHECKIN_STATUSES = ("approved", "checked_in")
 SEAT_STATUSES = ("pending", "approved", "checked_in")
 SLOT_FIELDS = ("slot", "registration_id", "status", "seed", "source")
-SOURCE_FIELDS = ("type", "flow", "match_key", "rank", "seed", "raw")
+# ``group_key`` (#1778): „Sieger Gruppe A“ am TV.
+SOURCE_FIELDS = ("type", "flow", "match_key", "group_key", "rank", "seed", "raw")
 # Ausgefallen (#1564): Aufgabe bzw. nicht ins Ziel - nur die Kennzeichen, nie Notiz oder Konto.
 RESULT_FIELDS = ("registration_id", "rank", "score", "points", "qualified", "dnf", "forfeit")
 MATCH_SETTING_FIELDS = ("match_size", "qualifiers_per_match", "duration_minutes", "best_of", "draw_group",

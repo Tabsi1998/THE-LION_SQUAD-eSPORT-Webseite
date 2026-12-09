@@ -10,6 +10,7 @@ export type SlotSource = {
   type?: string;
   flow?: string;
   match_key?: string;
+  group_key?: string;
   rank?: number;
   seed?: number;
   raw?: string;
@@ -34,6 +35,9 @@ type MatchLike = {
 export type SlotView = { kind: "player" | "bye" | "pending" | "empty"; label: string };
 
 const RAW_RANK = /^([WLR]):([A-Za-z0-9_.-]+):([1-9][0-9]*)$/;
+const RAW_GROUP = /^G:([A-Za-z0-9]+):([1-9][0-9]*)$/;
+// Platz aus einer Gruppe (#1778): „Sieger Gruppe A“, „Zweiter Gruppe B“, „Dritter Gruppe C“, sonst „Platz 4 Gruppe D“.
+const GROUP_PLACES = ["", "Sieger", "Zweiter", "Dritter"];
 const RAW_BYE = new Set(["bye", "-", "null", "none"]);
 
 /** Die Herkunft eines Platzes - auch aus älteren Daten, die nur den Text („W:A:1“) kennen. */
@@ -44,6 +48,8 @@ export function normalizeSource(source: SlotSource): SlotSource {
   if (!raw) return null;
   if (RAW_BYE.has(raw.toLowerCase())) return { type: "bye", raw };
   if (/^\d+$/.test(raw)) return { type: "seed", seed: Number(raw), raw };
+  const group = RAW_GROUP.exec(raw);
+  if (group) return { type: "group", group_key: group[1], rank: Number(group[2]), raw };
   const match = RAW_RANK.exec(raw);
   if (match) return { type: "rank", flow: match[1], match_key: match[2], rank: Number(match[3]), raw };
   return { type: "unknown", raw };
@@ -68,11 +74,15 @@ export function absoluteRank(source: SlotSource, fromMatch?: MatchLike) {
   return rank;
 }
 
-/** „Sieger aus A“, „Verlierer aus A“, „Platz 2 aus A“, „Freilos“ - oder leer (Setzplatz, unbekannt). */
+/** „Sieger aus A“, „Verlierer aus A“, „Platz 2 aus A“, „Sieger Gruppe A“, „Freilos“ - oder leer (Setzplatz, unbekannt). */
 export function sourceLabel(source: SlotSource, findMatch: (key: string) => MatchLike | undefined = () => undefined) {
   const normalized = normalizeSource(source);
   if (!normalized) return "";
   if (normalized.type === "bye") return "Freilos";
+  if (normalized.type === "group" && normalized.group_key) {
+    const place = Number(normalized.rank || 0);
+    return `${GROUP_PLACES[place] || `Platz ${place}`} Gruppe ${normalized.group_key}`;
+  }
   if (normalized.type !== "rank" || !normalized.match_key) return "";
   // Gemischt (#1548): bis zur Auslosung ist offen, wer aus welchem Spiel kommt - nur die Runde steht fest.
   if (normalized.draw) return `Platz aus ${normalized.draw.label || "der Vorrunde"}`;

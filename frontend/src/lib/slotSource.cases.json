@@ -37,7 +37,12 @@
     { "name": "Kürzel gelten je Phase (Phase 1)", "set": "phases", "stage": "phase-1", "source": { "type": "rank", "flow": "W", "match_key": "A", "rank": 2, "raw": "W:A:2" }, "text": "Verlierer aus A" },
     { "name": "gemischt: vor der Auslosung (#1548)", "set": "duels", "stage": "s1", "source": { "type": "rank", "flow": "W", "match_key": "A", "rank": 1, "raw": "W:A:1", "draw": { "group": "WB:2", "label": "Runde 1" } }, "text": "Platz aus Runde 1" },
     { "name": "gemischt: Loser Bracket aus zwei Runden", "set": "duels", "stage": "s1", "source": { "type": "rank", "flow": "L", "match_key": "E", "rank": 1, "raw": "L:E:1", "draw": { "group": "LB:3", "label": "Winner Runde 2 / Loser Runde 1" } }, "text": "Platz aus Winner Runde 2 / Loser Runde 1" },
-    { "name": "gemischt: Gruppe ohne Klartext", "set": "duels", "stage": "s1", "source": { "type": "rank", "flow": "W", "match_key": "A", "rank": 1, "raw": "W:A:1", "draw": { "group": "WB:2" } }, "text": "Platz aus der Vorrunde" }
+    { "name": "gemischt: Gruppe ohne Klartext", "set": "duels", "stage": "s1", "source": { "type": "rank", "flow": "W", "match_key": "A", "rank": 1, "raw": "W:A:1", "draw": { "group": "WB:2" } }, "text": "Platz aus der Vorrunde" },
+    { "name": "Gruppensieger (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "A", "rank": 1, "raw": "G:A:1" }, "text": "Sieger Gruppe A" },
+    { "name": "Gruppenzweiter (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "B", "rank": 2, "raw": "G:B:2" }, "text": "Zweiter Gruppe B" },
+    { "name": "Gruppendritter (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "C", "rank": 3, "raw": "G:C:3" }, "text": "Dritter Gruppe C" },
+    { "name": "Gruppenplatz 4 (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "D", "rank": 4, "raw": "G:D:4" }, "text": "Platz 4 Gruppe D" },
+    { "name": "Gruppenplatz nur als Text (#1778)", "set": "none", "stage": "s1", "source": { "raw": "G:A:2" }, "text": "Zweiter Gruppe A" }
   ],
   "describeSlot": [
     { "name": "Anmeldung", "set": "duels", "slot": { "registration_id": "r1" }, "result": { "kind": "player", "label": "NeonFalke" } },

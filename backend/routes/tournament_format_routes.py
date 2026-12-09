@@ -1,6 +1,7 @@
 """Schweizer Runden und Gruppen erzeugen.
 """
 from fastapi import HTTPException, Depends
+from pydantic import BaseModel, Field
 from database import get_db
 from auth import get_optional_user
 from services.custom_bracket import (
@@ -9,7 +10,7 @@ from services.custom_bracket import (
     groups_from_generated_matches,
 )
 from services.competition_versions import persist_competition_versions
-from services import swiss_rounds
+from services import group_knockout, swiss_rounds
 from services import tournament_guard
 from services.station_runtime import free_stations_of_deleted_matches, held_calls, tell_withdrawn_calls
 from models import REGISTRATION_LIMIT, GROUP_LIMIT, now_utc, new_id
@@ -192,6 +193,8 @@ async def _groups_generate_graph(db, tournament: dict, group_count: int, actor_i
         {"$set": {"status": "ready", "updated_at": now_utc().isoformat()}},
     )
     await persist_competition_versions(db, tournament, "graph")
+    # Neue Gruppen (#1778): Plätze im Baum, die aus den alten Gruppen kamen und noch nicht gespielt sind, warten wieder.
+    await group_knockout.fill_from_groups(db, tournament, actor_id=actor_id)
     # Der Status bleibt (#2120, TA10): vorher setzte „Gruppen generieren“ jedes Turnier hart auf „Live“, sogar ein
     # beendetes. Gestartet wird über „Turnier starten“.
     await _audit_tournament_action(
@@ -232,3 +235,164 @@ async def list_groups(tid: str, user=Depends(get_optional_user)):
     tid = await _resolve_tid(tid)
     await _get_visible_tournament(tid, user)
     return await db.tournament_groups.find({"tournament_id": tid}, {"_id": 0}).to_list(GROUP_LIMIT)
+
+
+# ---------------------------------------------------------------- Gruppenphase → K.-o.-Phase (#1778)
+
+class GroupKnockoutPayload(BaseModel):
+    # Wie viele je Gruppe in den Baum einziehen.
+    per_group: int = Field(default=2, ge=1, le=8)
+    # Spiel um Platz 3 - leer: wie am Turnier eingestellt.
+    bronze_match: bool | None = None
+
+
+class GroupTieDecisionPayload(BaseModel):
+    # Die Reihenfolge der Punktgleichen, Beste zuerst.
+    order: list[str] = Field(min_length=2, max_length=64)
+    reason: str = Field(min_length=1, max_length=group_knockout.REASON_MAX)
+
+
+async def _groups_tournament(db, tid: str) -> dict:
+    t = await db.tournaments.find_one({"id": tid}, {"_id": 0})
+    if not t or t.get("format") != "groups":
+        raise HTTPException(status_code=400, detail="Die K.-o.-Phase nach Gruppen gibt es nur beim Format „Gruppenphase“.")
+    await _ensure_tournament_unlocked(db, tid)
+    finished = tournament_guard.finished_problem(t)
+    if finished:
+        raise HTTPException(status_code=409, detail=finished)
+    return t
+
+
+@router.post("/{tid}/groups/knockout")
+async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, force: bool = False,
+                          me: dict = Depends(require_lead_of("season")),
+                          _mutation_tid: str = Depends(_serialized_tournament_write)):
+    """Legt die K.-o.-Phase nach den Gruppen an (oder neu): Kreuzsetzung aus den Gruppenplätzen, fertige Gruppen ziehen
+    sofort ein, die übrigen nach ihrem letzten Spiel."""
+    db = get_db()
+    tid = await _resolve_tid(tid)
+    t = await _groups_tournament(db, tid)
+    body = body or GroupKnockoutPayload()
+    group_stage = await db.tournament_stages.find_one(
+        {"tournament_id": tid, "stage_type": group_knockout.GROUP_STAGE_TYPE}, {"_id": 0})
+    groups = await db.tournament_groups.find({"tournament_id": tid}, {"_id": 0}).to_list(GROUP_LIMIT)
+    if not group_stage or not groups:
+        raise HTTPException(status_code=409, detail="Erst die Gruppen auslosen – der Baum entsteht aus ihren Plätzen.")
+    group_keys = sorted({str(group.get("group_key")) for group in groups if group.get("group_key")})
+    largest = max(len(group.get("participant_ids") or []) for group in groups)
+    if body.per_group > largest:
+        raise HTTPException(status_code=400, detail=f"Die größte Gruppe hat {largest} Teilnehmer – so viele können "
+                                                    "höchstens je Gruppe einziehen.")
+    if len(group_keys) * body.per_group < 2:
+        raise HTTPException(status_code=400, detail="Für einen Baum braucht es mindestens zwei, die einziehen.")
+    bronze = bool(t.get("bronze_match")) if body.bronze_match is None else body.bronze_match
+    schema = group_knockout.knockout_schema(group_keys, body.per_group, bronze)
+
+    stage = await db.tournament_stages.find_one(
+        {"tournament_id": tid, "settings.source": "groups"}, {"_id": 0})
+    if stage:
+        impact = tournament_guard.match_impact(
+            await tournament_guard.tournament_matches(db, {"stage_id": stage["id"]}))
+        if impact["match_count"] and not force:
+            raise HTTPException(status_code=409, detail=tournament_guard.confirm_detail(
+                "confirm_destruction",
+                f"Ein neuer Baum löscht alle Spiele der K.-o.-Phase ({tournament_guard.impact_text(impact)}) samt "
+                "Ergebnissen.",
+                impact,
+            ))
+        settings = {**(stage.get("settings") or {}), "schema": schema, "per_group": body.per_group,
+                    "bronze_match": bronze}
+        await db.tournament_stages.update_one(
+            {"id": stage["id"]}, {"$set": {"settings": settings, "updated_at": now_utc().isoformat()}})
+        stage["settings"] = settings
+    else:
+        last = await db.tournament_stages.find({"tournament_id": tid}, {"_id": 0, "number": 1}).sort("number", -1).to_list(1)
+        stage = {
+            "id": new_id(),
+            "tournament_id": tid,
+            "name": group_knockout.KNOCKOUT_STAGE_NAME,
+            "number": int((last[0].get("number") if last else 0) or 0) + 1,
+            "stage_type": "single_elimination",
+            "match_type": "duel",
+            "settings": {"min_players": 2, "match_size": 2, "qualifiers_per_match": 1, "score_type": "points",
+                         "calculation": "points", "source": "groups", "schema": schema,
+                         "per_group": body.per_group, "bronze_match": bronze},
+            "status": "pending",
+            "created_at": now_utc().isoformat(),
+            "updated_at": now_utc().isoformat(),
+            "created_by": me.get("id"),
+        }
+        await db.tournament_stages.insert_one(dict(stage))
+    try:
+        matches = build_matches_v2_from_schema(t, stage, [], preview=False)
+    except BracketSchemaError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    old_match_ids = await db.matches_v2.distinct("id", {"stage_id": stage["id"]})
+    withdrawn = await held_calls(db, old_match_ids)
+    if old_match_ids:
+        await db.match_reports_v2.delete_many({"match_id": {"$in": old_match_ids}})
+    await db.matches_v2.delete_many({"stage_id": stage["id"]})
+    await free_stations_of_deleted_matches(db, old_match_ids)
+    await tell_withdrawn_calls(db, withdrawn)
+    await db.matches_v2.insert_many(matches)
+    await db.tournament_stages.update_one(
+        {"id": stage["id"]}, {"$set": {"status": "ready", "updated_at": now_utc().isoformat()}})
+    await persist_competition_versions(db, t, "graph")
+    await _audit_tournament_action(
+        db, "tournament.groups.knockout", me.get("id"), tid,
+        {"engine": "graph", "stage_id": stage["id"], "per_group": body.per_group, "bronze_match": bronze,
+         "group_count": len(group_keys), "match_count": len(matches), "force": force},
+    )
+    filled = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
+    return {"ok": True, "stage_id": stage["id"], "match_count": len(matches), "filled_match_ids": filled}
+
+
+@router.get("/{tid}/groups/advancement")
+async def groups_advancement(tid: str, me: dict = Depends(require_lead_of("season"))):
+    """Je Gruppe: fertig, wer auf welchem Platz einzieht, Freilose und offene Gleichstände."""
+    db = get_db()
+    tid = await _resolve_tid(tid)
+    t = await db.tournaments.find_one({"id": tid}, {"_id": 0})
+    if not t or t.get("format") != "groups":
+        raise HTTPException(status_code=400, detail="Das gibt es nur beim Format „Gruppenphase“.")
+    state = await group_knockout._load(db, tid)
+    if not state:
+        return {"groups": []}
+    return {"groups": [
+        {**row, "places": {str(place): rid for place, rid in row["places"].items()}}
+        for row in group_knockout.advancement_overview(state, t)
+    ]}
+
+
+@router.post("/{tid}/groups/{group_id}/tie-decision")
+async def groups_tie_decision(tid: str, group_id: str, body: GroupTieDecisionPayload,
+                              me: dict = Depends(require_lead_of("season")),
+                              _mutation_tid: str = Depends(_serialized_tournament_write)):
+    """Gleichstand, den die Tabellenregeln nicht lösen: Die Leitung legt die Reihenfolge fest - mit Begründung im
+    Protokoll. Danach ziehen die Plätze in den Baum ein."""
+    db = get_db()
+    tid = await _resolve_tid(tid)
+    t = await _groups_tournament(db, tid)
+    group = await db.tournament_groups.find_one({"tournament_id": tid, "id": group_id}, {"_id": 0})
+    if not group:
+        raise HTTPException(status_code=404, detail="Gruppe nicht gefunden")
+    state = await group_knockout._load(db, tid)
+    row = next((item for item in group_knockout.advancement_overview(state, t) if item["group_key"] == group.get("group_key")),
+               {}) if state else {}
+    problem = group_knockout.decision_problem(group, row, body.order, body.reason)
+    if problem:
+        raise HTTPException(status_code=409, detail=problem)
+    decision = {
+        "order": group_knockout.merged_decision(group, body.order),
+        "reason": body.reason.strip(),
+        "decided_by": me.get("id"),
+        "decided_at": now_utc().isoformat(),
+    }
+    await db.tournament_groups.update_one({"id": group["id"]}, {"$set": {"placement_decision": decision}})
+    await _audit_tournament_action(
+        db, "tournament.groups.tie_decision", me.get("id"), tid,
+        {"engine": "graph", "group_id": group["id"], "order": body.order, "reason": body.reason.strip()},
+    )
+    filled = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
+    return {"ok": True, "filled_match_ids": filled}
