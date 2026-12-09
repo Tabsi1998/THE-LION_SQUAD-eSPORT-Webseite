@@ -317,11 +317,16 @@ stehen unter **Partner** (3.7). Je Sponsor ein Blatt (**Sponsor bearbeiten**):
   Unterstützern; die Vorschau „Ausspielung“ sagt „Wird ausgespielt“ oder „Nicht öffentlich“.
 - **Löschen** geht nur, wenn der Sponsor nirgends verwendet wird (Event-Auswahl, Sponsor je Runde); sonst nennt die Meldung, wo er
   noch steht. Archivieren, Zurückholen und Löschen stehen im Protokoll.
-- **Wo er erscheint:** **Auf der Startseite**, **In der Fußzeile**, **Events**, **TV / Anzeige**, **PDFs**, **E-Mails**. **Vorgabe der Stufe** ist nur eine Vorlage; die
+- **Wo er erscheint:** **Auf der Startseite**, **In der Fußzeile**, **Events**, **TV / Anzeige**, **PDFs**, **E-Mails**, **Im Stream zeigen**. **Vorgabe der Stufe** ist nur eine Vorlage; die
   Haken entscheiden. Mit dem Haken **Events** wählst du **Bei allen Events** oder **Bei ausgewählten Events** (dann
   mindestens eines). Nur hier wird das festgelegt – das Event zeigt die Sponsoren nur an (#1371).
 - **Ansprechpartner**, **Kontakt E-Mail**, **Telefon**, **Interne Notizen** (nie öffentlich).
 - Sponsoren am TV: Haken **TV / Anzeige**, siehe [TV und Beamer](tv.md).
+- Sponsoren im Stream: Haken **Im Stream zeigen** – das Logo erscheint im Twitch-/YouTube-Stream des Vereins. Das
+  Stream-System zeigt nur Sponsoren mit diesem Haken, Sponsoren immer vor den Partnern; Partner haben keinen Haken und werden
+  im Stream je Sendung geschaltet. Keine Stufe gibt den Haken vor, **Vorgabe der Stufe** lässt ihn stehen; neue Sponsoren
+  starten ohne. Beim Update auf diese Version übernimmt jeder bestehende Sponsor einmalig seinen Haken **TV / Anzeige**, im
+  Stream ändert sich also nichts. Danach sind TV und Stream getrennt (#2783).
 - Mit Dolibarr-Anbindung kommen Name, Stufe, Laufzeit und Kontakt von dort (diese Felder sind gesperrt); Link, Platzierungen,
   Reihenfolge und Texte bleiben hier. Logo und Banner kommen ab Vereinsmodul 1.9 aus Dolibarr. Technik: [Dolibarr](../DOLIBARR.md).
   **Löschen** ist gesperrt, solange die Firma in der Kategorie steht: Der nächste Abgleich legte sie sonst neu an, ohne Logo und

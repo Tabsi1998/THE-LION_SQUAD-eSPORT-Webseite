@@ -1058,7 +1058,7 @@ def _sponsor_defaults(doc: dict) -> dict:
 
 @router.get("/sponsors")
 async def list_sponsors(placement: Optional[str] = None):
-    """Public list. ?placement=home/footer/events/tv/pdf/emails filters by enabled placement."""
+    """Public list. ?placement=home/footer/events/tv/pdf/emails/stream filters by enabled placement."""
     db = get_db()
     q = {"is_active": {"$ne": False}}
     sp = await db.sponsors.find(q, {"_id": 0}).to_list(500)
@@ -1079,6 +1079,8 @@ async def list_sponsors(placement: Optional[str] = None):
         sp = [s for s in sp if s["show_on_pdf"]]
     elif placement == "emails":
         sp = [s for s in sp if s["show_in_emails"]]
+    elif placement == "stream":
+        sp = [s for s in sp if s["show_on_stream"]]
     # Sort by tier then order_index
     sp.sort(key=lambda s: (_TIER_ORDER.get(s["tier"], 99), s.get("order_index") or 0, s.get("name") or ""))
     return dedupe_public_sponsors(sp)

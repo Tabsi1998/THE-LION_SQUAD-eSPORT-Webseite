@@ -2009,6 +2009,7 @@ class SponsorCreate(BaseModel):
     show_on_tv: Optional[bool] = None
     show_on_pdf: Optional[bool] = None
     show_in_emails: Optional[bool] = None
+    show_on_stream: Optional[bool] = None  # #2783: Stream-System des Vereins
     event_ids: List[str] = []
     order_index: int = 0
 
@@ -2032,6 +2033,7 @@ class SponsorUpdate(BaseModel):
     show_on_tv: Optional[bool] = None
     show_on_pdf: Optional[bool] = None
     show_in_emails: Optional[bool] = None
+    show_on_stream: Optional[bool] = None  # #2783: Stream-System des Vereins
     event_ids: Optional[List[str]] = None
     order_index: Optional[int] = None
 
