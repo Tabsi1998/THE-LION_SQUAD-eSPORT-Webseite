@@ -20,6 +20,7 @@ import { downloadCsv, formatAdminDate, normalizeSearch } from "@/lib/adminListTo
 import { sortByNearestDate } from "@/lib/contentSort";
 import { endText, liveAfterEnd } from "@/lib/endedLive";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 const EVENT_MODE_LABELS = {
   hybrid: "Hybrid",
@@ -365,15 +366,15 @@ function RulePills({ tournament, compact = false }) {
     // Am Handy (#2463) eine Zeile statt drei Schilder.
     return (
       <p className="tls-type-small leading-snug text-white/50">
-        {[EVENT_MODE_LABELS[eventMode] || eventMode, RESULT_ENTRY_MODE_LABELS[resultMode] || resultMode, SCHEDULE_MODE_LABELS[scheduleMode] || scheduleMode].filter(Boolean).join(" · ")}
+        {[wordFor(EVENT_MODE_LABELS, eventMode), wordFor(RESULT_ENTRY_MODE_LABELS, resultMode), wordFor(SCHEDULE_MODE_LABELS, scheduleMode)].filter(Boolean).join(" · ")}
       </p>
     );
   }
   return (
     <div className="flex flex-wrap gap-1.5">
-      <RulePill label={EVENT_MODE_LABELS[eventMode] || eventMode} tone={eventMode === "local" ? "gold" : eventMode === "hybrid" ? "purple" : "cyan"} />
-      <RulePill label={RESULT_ENTRY_MODE_LABELS[resultMode] || resultMode} />
-      <RulePill label={SCHEDULE_MODE_LABELS[scheduleMode] || scheduleMode} />
+      <RulePill label={wordFor(EVENT_MODE_LABELS, eventMode)} tone={eventMode === "local" ? "gold" : eventMode === "hybrid" ? "purple" : "cyan"} />
+      <RulePill label={wordFor(RESULT_ENTRY_MODE_LABELS, resultMode)} />
+      <RulePill label={wordFor(SCHEDULE_MODE_LABELS, scheduleMode)} />
     </div>
   );
 }

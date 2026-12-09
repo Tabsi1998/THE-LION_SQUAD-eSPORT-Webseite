@@ -28,3 +28,12 @@ const DOCUMENT_VISIBILITY = {
 export function documentVisibility(value) {
   return DOCUMENT_VISIBILITY[String(value || "").toLowerCase()] || { label: "Unbekannt", cls: "bg-white/5 text-quiet border-white/10" };
 }
+
+// Wort zu einem Wert aus der Datenbank (#1377): aus der Tabelle der Seite - Einträge als Text oder als { l } / { label }.
+// Kennt die Tabelle den Wert nicht, steht ein Wort da („Unbekannt“ oder das mitgegebene), nie der Rohwert.
+export function wordFor(labels, value, fallback = "Unbekannt") {
+  const key = value === null || value === undefined ? "" : String(value);
+  const entry = labels && Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : undefined;
+  const word = entry && typeof entry === "object" ? entry.l ?? entry.label : entry;
+  return typeof word === "string" && word ? word : fallback;
+}

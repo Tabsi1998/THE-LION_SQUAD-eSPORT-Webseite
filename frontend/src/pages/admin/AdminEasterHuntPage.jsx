@@ -12,6 +12,7 @@ import { EggShape, PATTERN_LABELS } from "@/seasons/easterHunt/EggShape";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 // Ostereiersuche pflegen (#646, #757): je Jahr ein Vorschlag mit Saat aus dem Jahr (jedes Jahr andere Seiten, Kanten
 // und Muster), danach jedes Ei von Hand: Seite, Kante, Ecke, Muster, Hinweis. Dazu Preise, Freigabe, die Zahlen und
@@ -62,7 +63,7 @@ function EggCard({ egg, index, view, locked, onChange, onPreview }) {
       <div className="mb-3 flex items-center gap-3">
         <EggShape pattern={egg.pattern} size={22} />
         <span className="font-bold">Ei {egg.egg_no ?? index + 1}</span>
-        <span className="min-w-0 flex-1 tls-wrap tls-type-small text-white/50">{egg.channel === "app" ? "App" : "Website"} · {routes[egg.route] || egg.route}</span>
+        <span className="min-w-0 flex-1 tls-wrap tls-type-small text-white/50">{egg.channel === "app" ? "App" : "Website"} · {wordFor(routes, egg.route)}</span>
         <span className="tls-type-small tabular-nums text-white/60">{egg.found ? `${egg.found}× gefunden` : "noch nicht gefunden"}</span>
         {egg.channel === "web" && onPreview ? (
           <button type="button" onClick={() => onPreview(egg)} className="inline-flex items-center gap-1 rounded-sm border border-white/15 px-2 py-1 tls-type-label text-white/75 hover:border-white/30" title="Das Ei auf der Seite ansehen (Vorschau, zählt nicht)" data-testid={`easter-admin-view-${egg.egg_no ?? index + 1}`}>
@@ -74,7 +75,7 @@ function EggCard({ egg, index, view, locked, onChange, onPreview }) {
         <label className="block min-w-0">
           <span className={FIELD_LABEL}>Muster</span>
           <select value={egg.pattern} disabled={locked} onChange={(e) => set({ pattern: e.target.value })} className={FIELD_INPUT}>
-            {(view.patterns || []).map((pattern) => <option key={pattern} value={pattern}>{PATTERN_LABELS[pattern] || pattern}</option>)}
+            {(view.patterns || []).map((pattern) => <option key={pattern} value={pattern}>{wordFor(PATTERN_LABELS, pattern)}</option>)}
           </select>
         </label>
         <label className="block min-w-0">
@@ -93,7 +94,7 @@ function EggCard({ egg, index, view, locked, onChange, onPreview }) {
         <label className="block min-w-0">
           <span className={FIELD_LABEL}>Kante</span>
           <select value={egg.spot?.kind} disabled={locked} onChange={(e) => setSpot({ kind: e.target.value })} className={FIELD_INPUT}>
-            {kinds.map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind] || kind}</option>)}
+            {kinds.map((kind) => <option key={kind} value={kind}>{wordFor(KIND_LABELS, kind)}</option>)}
           </select>
         </label>
         {numbered ? (
@@ -105,7 +106,7 @@ function EggCard({ egg, index, view, locked, onChange, onPreview }) {
         <label className="block min-w-0">
           <span className={FIELD_LABEL}>Ecke</span>
           <select value={egg.spot?.place} disabled={locked} onChange={(e) => setSpot({ place: e.target.value })} className={FIELD_INPUT}>
-            {(view.places || []).map((place) => <option key={place} value={place}>{PLACE_LABELS[place] || place}</option>)}
+            {(view.places || []).map((place) => <option key={place} value={place}>{wordFor(PLACE_LABELS, place)}</option>)}
           </select>
         </label>
         <label className="col-span-2 block min-w-0 sm:col-span-3">
@@ -232,13 +233,13 @@ export default function AdminEasterHuntPage() {
         {view && (
           <>
             <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Tile label="Stand" value={PHASE_LABELS[view.phase] || view.phase} tone={view.phase === "running" ? "text-[#5fd38d]" : "text-white"} testId="easter-admin-phase" />
+              <Tile label="Stand" value={wordFor(PHASE_LABELS, view.phase)} tone={view.phase === "running" ? "text-[#5fd38d]" : "text-white"} testId="easter-admin-phase" />
               <Tile label="Eier" value={rows.length} testId="easter-admin-count" />
               <Tile label="Angefangen" value={view.started} testId="easter-admin-started" />
               <Tile label="Voller Korb" value={view.completed} tone={view.completed ? "text-honor" : "text-white/60"} testId="easter-admin-completed" />
             </div>
             <p className="mb-6 tls-type-body text-white/60">
-              Suche von {dateText(view.starts_at)} bis {dateText(view.ends_at)} · Hinweise ab {dateText(view.hints_open_at)} · Status: {STATUS_LABELS[view.status] || view.status}
+              Suche von {dateText(view.starts_at)} bis {dateText(view.ends_at)} · Hinweise ab {dateText(view.hints_open_at)} · Status: {wordFor(STATUS_LABELS, view.status)}
             </p>
 
             <section className="mb-6 rounded-sm border border-white/10 bg-[#121212] p-5" data-testid="easter-admin-eggs">

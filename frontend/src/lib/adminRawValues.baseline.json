@@ -1,19 +1,7 @@
 {
-  "_grund": "Altlasten aus #1377 (Stand 30.11.2026): Rückfall auf Rohwerte oder Klammer-Mehrzahl. Behobene Stellen senken die Zahl; neue Dateien kommen nicht dazu.",
+  "_grund": "Altlasten aus #1377 (Stand 09.12.2026): Rückfall auf Rohwerte oder Klammer-Mehrzahl. Behobene Stellen senken die Zahl; neue Dateien kommen nicht dazu.",
   "pages/admin/AdminBenefitsPage.jsx": {
     "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminContactPage.jsx": {
-    "count": 5,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminDolibarrPage.jsx": {
-    "count": 4,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminEasterHuntPage.jsx": {
-    "count": 6,
     "grund": "noch offen aus #1377"
   },
   "pages/admin/AdminFeedbackPage.jsx": {
@@ -30,10 +18,6 @@
   },
   "pages/admin/AdminMediaPage.jsx": {
     "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminMembersPage.jsx": {
-    "count": 5,
     "grund": "noch offen aus #1377"
   },
   "pages/admin/AdminOpsPage.jsx": {
@@ -58,10 +42,6 @@
   },
   "pages/admin/AdminSponsorsPage.jsx": {
     "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminTournamentsPage.jsx": {
-    "count": 6,
     "grund": "noch offen aus #1377"
   },
   "pages/admin/achievements/AwardTab.jsx": {
@@ -94,14 +74,6 @@
   },
   "pages/admin/media/parts.jsx": {
     "count": 2,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/members/JerseyNumbersBox.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/membership/InvitationsBox.jsx": {
-    "count": 1,
     "grund": "noch offen aus #1377"
   },
   "pages/admin/ops/FileCleanupsPanel.jsx": {
@@ -146,10 +118,6 @@
   },
   "pages/admin/sponsors/SponsoringOfferPanel.jsx": {
     "count": 3,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/tournament/shared.js": {
-    "count": 1,
     "grund": "noch offen aus #1377"
   }
 }

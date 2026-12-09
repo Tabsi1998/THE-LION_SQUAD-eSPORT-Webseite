@@ -19,6 +19,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
 import { formatWhen } from "@/lib/datetime";
+import { wordFor } from "@/lib/adminWords";
 const STATUS_LABELS = {
   none: "Kein Mitglied",
   // Entsteht nur aus einem Dolibarr-Entwurf; offene Bewerbungen der Website stehen unter „Bewerbungen“ (#2125).
@@ -252,7 +253,7 @@ export default function AdminMembersPage() {
                       {m?.exit_request && <div className="mt-1 tls-type-label text-warn" data-testid={`member-exit-${u.username}`}>Austritt erklärt</div>}
                     </td>
                     <td className="px-4 py-3 tls-type-small font-mono text-honor">{m?.member_number || "—"}</td>
-                    <td className="px-4 py-3 tls-type-small text-white/70">{m?.membership_type ? TYPE_LABELS[m.membership_type] || m.membership_type : "—"}</td>
+                    <td className="px-4 py-3 tls-type-small text-white/70">{m?.membership_type ? wordFor(TYPE_LABELS, m.membership_type) : "—"}</td>
                     <td className="px-4 py-3 tls-type-small text-white/70">{formatMemberSince(m?.member_since, m?.member_since_precision)}</td>
                     <td className="px-4 py-3 tls-type-small text-white/70">{m?.internal_role || "—"}</td>
                     <td className="px-4 py-3 text-center">
@@ -289,7 +290,7 @@ function StatusPill({ status }) {
   };
   return (
     <span className={`tls-type-label px-2 py-0.5 rounded-sm border ${colors[status] || colors.none}`}>
-      {STATUS_LABELS[status] || status}
+      {wordFor(STATUS_LABELS, status)}
     </span>
   );
 }
@@ -323,7 +324,7 @@ function EditModal({ entry, meta, onClose, onSave }) {
     e.preventDefault();
     if (statusChanged && !await confirm({
       title: "Status ändern?",
-      description: statusChangeSentence({ name: u.display_name || u.username, statusLabel: STATUS_LABELS[form.member_status] || form.member_status, status: form.member_status, notify }),
+      description: statusChangeSentence({ name: u.display_name || u.username, statusLabel: wordFor(STATUS_LABELS, form.member_status), status: form.member_status, notify }),
       confirmLabel: "Status ändern",
       tone: ["former", "blocked"].includes(form.member_status) ? "danger" : "info",
     })) return;
@@ -359,8 +360,8 @@ function EditModal({ entry, meta, onClose, onSave }) {
         </p>
       )}
       <FormGrid>
-        <SelectField label="Status" disabled={led} value={form.member_status} onChange={(v) => set("member_status", v)} options={meta.statuses.map((s) => [s, STATUS_LABELS[s] || s])} testId="edit-status" />
-        <SelectField label="Mitgliedsart" disabled={led} value={form.membership_type} onChange={(v) => set("membership_type", v)} options={[["", "— wählen —"], ...meta.types.map((t) => [t, TYPE_LABELS[t] || t])]} testId="edit-type" />
+        <SelectField label="Status" disabled={led} value={form.member_status} onChange={(v) => set("member_status", v)} options={meta.statuses.map((s) => [s, wordFor(STATUS_LABELS, s)])} testId="edit-status" />
+        <SelectField label="Mitgliedsart" disabled={led} value={form.membership_type} onChange={(v) => set("membership_type", v)} options={[["", "— wählen —"], ...meta.types.map((t) => [t, wordFor(TYPE_LABELS, t)])]} testId="edit-type" />
       </FormGrid>
       {statusMails && (
         <CheckField label={`Person informieren: Mail „${STATUS_MAIL[form.member_status]}“ und Meldung`} checked={notify} onChange={setNotify} testId="edit-notify" accent={ROLE_COLORS.honor} />
