@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.125.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.124.0...v1.125.0) (2026-12-09)
+
+
+### Neu
+
+* Shop – Bedrohungsmodell mit Nachweisen und Drosselung der übrigen Vorschauen ([#2824](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2824)) ([a3a7f50](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a3a7f5022128cb23759c29f0210e3dbee2077b13))
+* Shop – Druckdateien mit Name 90 Tage nach Abschluss löschen, Datenübersicht ([#1731](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1731)) ([#2811](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2811)) ([ac36f1c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ac36f1c0bbbd525108f792df607dff8104a3c5a3))
+* Shop – Printful-Webhooks für Status, Versand und Fehler mit täglichem Reserveabgleich ([#2819](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2819)) ([685f783](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/685f783ab530b04c44120d6d8cc34031fc37f4f3))
+* Shop – Warenkorb mit Prüfung bei jeder Änderung und Preisen vom Server ([#1713](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1713)) ([#2802](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2802)) ([b5e6212](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b5e621293ba7edae05f44b814a877039d33562fe))
+
+
+### Fehlerbehebungen
+
+* Kontolöschung überschreibt Sendungsstand im Shop nicht mehr ([#2825](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2825)) ([687d9ba](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/687d9baa8d58488bc6986740e7d99d44eefe0353))
+* Sendungsnummer bei gleichzeitiger Kontolöschung entfernen ([#2822](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2822)) ([12820eb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/12820eba1fbfe563c52db08b75bfa04be327139a))
+* Vereinsname überall exakt, Teilen-Bilder ohne Blockade ([#2817](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2817)) ([b8b10ac](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b8b10acdb34142750cb1270653c873898292d1ac))
+* **verwaltung:** Keine Rohwerte mehr in Turnieren, Ostersuche, Kontakt, Mitgliedern und Dolibarr ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377), Teil 3) ([#2818](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2818)) ([57436d0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/57436d00bcf1b8ea9840afe3c4cf5a84fdb0f692))
+* Web-Vitals angemeldeter Personen nicht mehr mit 403 abweisen ([#2797](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2797)) ([#2807](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2807)) ([9f1c5d0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9f1c5d07ba7e2ec918cc6bc4b28a973747fcee72))
+* **web:** Ergebnis-Eingabe zeigt lange Namen ganz statt mit „…“ ([#2820](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2820)) ([9d17a24](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9d17a24914c888d13f86ea791eface9f4b7be07b))
+
 ## 1.124.0 (08.12.2026)
 
 ### Neu
