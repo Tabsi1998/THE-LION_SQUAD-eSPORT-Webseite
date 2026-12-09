@@ -42,9 +42,9 @@ async def people(flow):
     return buyer, kassier, obmann
 
 
-async def placed_order(flow, buyer, *, state=status.PLACED, rules=None, order_id=ORDER):
+async def placed_order(flow, buyer, *, state=status.PLACED, rules=None, order_id=ORDER, created_at=None):
     await shop_schema.apply(flow.db)
-    now = now_utc().isoformat()
+    now = created_at or now_utc().isoformat()
     await flow.db.shop_orders.insert_one({
         "id": order_id, "user_id": buyer["id"], "status": state, "status_version": 0, "status_changed_at": now,
         "idempotency_key": f"{buyer['id']}:{order_id}", "printful_external_id": f"lsw-{order_id[:8]}",
@@ -180,6 +180,26 @@ async def test_events_from_before_the_update_stay_silent(flow):
 
 
 @pytest.mark.asyncio
+async def test_finance_hears_about_a_repeated_error_and_price_change(flow):
+    """QA #2837: Ein zweiter „Fehler“ nach erneuter Freigabe und ein zweites „Preis geändert“ melden sich wieder."""
+    buyer, _kassier, obmann = await people(flow)
+    await placed_order(flow, buyer, state=status.PAID)
+    await walk(flow, status.AWAITING_RELEASE, status.FAILED)
+    await notices.send_pending(flow.db)
+    await walk(flow, status.AWAITING_RELEASE, status.PRINTFUL_DRAFT, status.FAILED)
+    await notices.send_pending(flow.db)
+    await walk(flow, status.AWAITING_RELEASE, status.PRICE_CHANGED, status.AWAITING_RELEASE, status.PRICE_CHANGED)
+    counts = await notices.send_pending(flow.db)
+    assert counts["finance"] > 0
+    titles = [row["title"] for row in await shop_notices(flow, obmann["id"])]
+    assert titles.count("Shop: Bestellung angehalten") == 2
+    assert titles.count("Shop: Preis geändert") == 2
+    assert titles.count("Shop: Bestellung wartet auf Freigabe") == 4
+    # Je Ereignis trotzdem nur einmal.
+    assert (await notices.send_pending(flow.db))["finance"] == 0
+
+
+@pytest.mark.asyncio
 async def test_finance_recipients_come_from_role_and_grant(flow):
     buyer, kassier, obmann = await people(flow)
     gesperrt = await flow.add_user(role="player", name="gesperrt")
@@ -197,17 +217,26 @@ async def test_finance_recipients_come_from_role_and_grant(flow):
 TODAY = date.fromisoformat(club_today())
 
 
-async def invoice(flow, *, due_in_days: int, payment_state="open", synced_hours_ago=0, invoice_status="validated"):
+def noon(day: date) -> str:
+    return f"{day.isoformat()}T11:00:00+00:00"
+
+
+async def invoice(flow, *, due_in_days: int, payment_state="open", synced_hours_ago=0, invoice_status="validated",
+                  invoiced_on: date | None = None):
+    invoiced_on = invoiced_on or TODAY + timedelta(days=due_in_days - 14)
     await flow.db.billing_orders.insert_one({
+        "invoiced_at": noon(invoiced_on), "invoice_notice_due_at": noon(invoiced_on),
         "id": "beleg-1", "kind": "shop", "registration_id": ORDER, "status": "invoiced", "invoice_status": invoice_status,
         "payment_state": payment_state, "due_on": (TODAY + timedelta(days=due_in_days)).isoformat(),
         "synced_at": (now_utc() - timedelta(hours=synced_hours_ago)).isoformat(), "invoice_id": 501,
     })
 
 
-async def awaiting(flow, *, rules=None, **invoice_args):
+async def awaiting(flow, *, rules=None, ordered_on: date | None = None, **invoice_args):
+    """Standard: Bestellung und Beleg am Rechnungstag (Zahlungsziel minus 14 Tage)."""
     buyer, _kassier, _obmann = await people(flow)
-    await placed_order(flow, buyer, state=status.AWAITING_PAYMENT, rules=rules)
+    ordered_on = ordered_on or invoice_args.get("invoiced_on") or TODAY + timedelta(days=invoice_args["due_in_days"] - 14)
+    await placed_order(flow, buyer, state=status.AWAITING_PAYMENT, rules=rules, created_at=noon(ordered_on))
     await invoice(flow, **invoice_args)
     return buyer
 
@@ -320,6 +349,27 @@ async def test_no_reminder_with_an_open_review_case(flow):
 async def test_no_reminder_for_a_draft_invoice(flow):
     await awaiting(flow, due_in_days=4, invoice_status="draft", payment_state="draft")
     assert (await notices.send_payment_reminders(flow.db, today=TODAY))["sent"] == 0
+
+
+@pytest.mark.asyncio
+async def test_a_short_due_date_in_dolibarr_never_reminds_before_invoice_day_plus_stage(flow):
+    """QA #2837: Von Hand freigegeben, Ziel = Rechnungstag. Nicht am selben Tag erinnern, sondern ab Freigabe + 10."""
+    await awaiting(flow, due_in_days=0, invoiced_on=TODAY)
+    assert (await notices.send_payment_reminders(flow.db, today=TODAY))["sent"] == 0
+    assert (await notices.send_payment_reminders(flow.db, today=TODAY + timedelta(days=9)))["sent"] == 0
+    assert (await notices.send_payment_reminders(flow.db, today=TODAY + timedelta(days=10)))["sent"] == 1
+    rows = await reminders(flow)
+    assert "war am" in rows[0]["body"]
+    events = await flow.db.shop_order_events.find({"order_id": ORDER, "kind": "order.payment_reminder"}).to_list(10)
+    assert [event["data"]["day"] for event in events] == [10]
+
+
+@pytest.mark.asyncio
+async def test_the_order_day_counts_when_the_invoice_is_older_on_paper(flow):
+    # Zahlungsziel ergäbe Tag 12, bestellt wurde aber erst vor 5 Tagen.
+    await awaiting(flow, due_in_days=2, ordered_on=TODAY - timedelta(days=5), invoiced_on=TODAY - timedelta(days=12))
+    assert (await notices.send_payment_reminders(flow.db, today=TODAY))["sent"] == 0
+    assert (await notices.send_payment_reminders(flow.db, today=TODAY + timedelta(days=5)))["sent"] == 1
 
 
 @pytest.mark.asyncio

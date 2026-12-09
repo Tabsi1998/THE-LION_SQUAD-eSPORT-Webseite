@@ -13,7 +13,8 @@ bleiben still.
   geändert, Fehler (Printful hat abgelehnt oder angehalten), Retoure - in Glocke und Push, ohne Mail.
 - **Zahlungserinnerung** (``send_payment_reminders``, Entscheidung Obmann 07.12.2026: nach 10 und 17 Tagen, Storno nur
   von Hand): die Tage stehen eingefroren an der Bestellung (``frozen.payment_rules.reminder_days``). Gezählt wird ab dem
-  Rechnungstag, den Dolibarr über das wirksame Zahlungsziel vorgibt (``due_on`` minus ``overdue_after_days``). Keine
+  Rechnungstag: dem spätesten aus Zahlungsziel laut Dolibarr minus ``overdue_after_days``, Freigabe und Anlage des Belegs und
+  Bestelltag - so kommt keine Erinnerung zu früh, wenn das Ziel in Dolibarr kürzer ist. Keine
   Erinnerung bei bezahlt, gutgeschrieben, aufgegeben, offenem Prüffall oder veraltetem Abgleich (Dolibarr nicht
   erreichbar). Je Bestellung und Stufe höchstens einmal (Ereignis ``order.payment_reminder`` mit festem Schlüssel);
   wurde eine Stufe verpasst, kommt nur die jüngste. Pflicht-Mail, dazu Glocke und Push.
@@ -28,7 +29,7 @@ from datetime import date, timedelta
 
 from models import now_utc
 from services import shop_order_status as status
-from services.date_text import format_moment
+from services.date_text import format_moment, vienna_day
 from services.dolibarr_policy import club_today
 from services.log_safe import log_safe
 from services.shop_order_events import append_event
@@ -136,7 +137,7 @@ async def finance_user_ids(db) -> set[str]:
 # ---------------------------------------------------------------- Versand
 
 
-async def _tell_buyer(db, order: dict, state: str) -> bool:
+async def _tell_buyer(db, order: dict, state: str, event_id: str) -> bool:
     from services.notification_preferences import send_user_template
     from services.user_notifications import build_public_url, create_user_notification
 
@@ -148,10 +149,10 @@ async def _tell_buyer(db, order: dict, state: str) -> bool:
     body = text.format(number=number)
     path = buyer_path(order["id"])
     await create_user_notification(user["id"], title, body, path, kind=KIND_BUYER,
-                                   meta={"category": TOPIC, "dedupe_key": f"shop:{order['id']}:{state}",
+                                   meta={"category": TOPIC, "dedupe_key": f"shop:{order['id']}:{state}:{event_id}",
                                          "order_id": order["id"]})
     if template:
-        await _mail(send_user_template, user, template, dedupe_key=f"{template}:{order['id']}:{state}",
+        await _mail(send_user_template, user, template, dedupe_key=f"{template}:{order['id']}:{state}:{event_id}",
                     order_id=order["id"], headline=title, message=body, order_number=number,
                     url=await build_public_url(path))
     return True
@@ -170,7 +171,7 @@ async def _mail(send_user_template, user: dict, template: str, *, dedupe_key: st
         logger.warning("[shop] Mail zu Bestellung %s nicht eingereiht: %s", log_safe(order_id), log_safe(exc))
 
 
-async def _tell_finance(db, order: dict, state: str, *, actor_id: str | None) -> int:
+async def _tell_finance(db, order: dict, state: str, event_id: str, *, actor_id: str | None) -> int:
     from services.user_notifications import create_user_notification
 
     title, text = FINANCE_TEXTS[state]
@@ -178,7 +179,7 @@ async def _tell_finance(db, order: dict, state: str, *, actor_id: str | None) ->
     sent = 0
     for user_id in sorted(await finance_user_ids(db) - {actor_id}):
         if await create_user_notification(user_id, title, body, FINANCE_PATH, kind=KIND_FINANCE,
-                                          meta={"category": TOPIC, "dedupe_key": f"shop:{order['id']}:{state}",
+                                          meta={"category": TOPIC, "dedupe_key": f"shop:{order['id']}:{state}:{event_id}",
                                                 "order_id": order["id"]}):
             sent += 1
     return sent
@@ -210,10 +211,10 @@ async def send_pending(db) -> dict:
             counts["skipped"] += 1
             continue
         try:
-            if target in BUYER_TEXTS and await _tell_buyer(db, order, target):
+            if target in BUYER_TEXTS and await _tell_buyer(db, order, target, event["id"]):
                 counts["buyer"] += 1
             if target in FINANCE_TEXTS:
-                counts["finance"] += await _tell_finance(db, order, target, actor_id=event.get("actor_id"))
+                counts["finance"] += await _tell_finance(db, order, target, event["id"], actor_id=event.get("actor_id"))
         except Exception:  # noqa: BLE001 - ein Ereignis hält die anderen nicht auf
             logger.warning("[shop] Meldung zu Bestellung %s fehlgeschlagen", log_safe(order["id"]), exc_info=True)
     return counts
@@ -235,8 +236,23 @@ def reminder_days(order: dict) -> list[int]:
     return sorted(set(days))
 
 
+def issued_day(order: dict, billing: dict, payment_days: int) -> date | None:
+    """Ab wann gezählt wird: der späteste bekannte Tag aus Zahlungsziel minus Frist, Freigabe des Belegs (die Website merkt
+    sie sich für „Deine Rechnung ist da“), Anlage des Belegs und Bestellung. Ein Beleg, der später von Hand und mit
+    kürzerem Ziel freigegeben wurde, erinnert so nie vor Freigabe + Stufe (QA #2837)."""
+    due_on = _day(billing.get("due_on"))
+    if not due_on:
+        return None
+    candidates = [due_on - timedelta(days=payment_days)]
+    for value in (billing.get("invoice_notice_due_at"), billing.get("invoiced_at"), order.get("created_at")):
+        day = vienna_day(value) if value else None
+        if day:
+            candidates.append(day)
+    return max(candidates)
+
+
 def due_stage(order: dict, billing: dict, today: date) -> int | None:
-    """Die jüngste fällige Stufe - oder ``None``. Gezählt ab dem Rechnungstag laut Dolibarr (Zahlungsziel minus Frist)."""
+    """Die jüngste fällige Stufe - oder ``None``. Gezählt ab dem Rechnungstag (``issued_day``)."""
     days = reminder_days(order)
     due_on = _day(billing.get("due_on"))
     if not days or not due_on:
@@ -246,7 +262,9 @@ def due_stage(order: dict, billing: dict, today: date) -> int | None:
         payment_days = int(rules.get("overdue_after_days") or DEFAULT_PAYMENT_DAYS)
     except (TypeError, ValueError):
         payment_days = DEFAULT_PAYMENT_DAYS
-    issued = due_on - timedelta(days=payment_days)
+    issued = issued_day(order, billing, payment_days)
+    if not issued:
+        return None
     reached = [day for day in days if issued + timedelta(days=day) <= today]
     return reached[-1] if reached else None
 
@@ -289,7 +307,7 @@ async def send_payment_reminders(db, *, today: date | None = None) -> dict:
 
     today = today or date.fromisoformat(club_today())
     counts = {"sent": 0, "skipped": 0}
-    fields = {"_id": 0, "id": 1, "user_id": 1, "frozen.payment_rules": 1}
+    fields = {"_id": 0, "id": 1, "user_id": 1, "created_at": 1, "frozen.payment_rules": 1}
     async for order in db.shop_orders.find({"status": status.AWAITING_PAYMENT}, fields).limit(BATCH * 5):
         if not reminder_days(order):
             continue
