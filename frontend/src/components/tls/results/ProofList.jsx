@@ -59,14 +59,14 @@ function ProofItem({ item, sideLabels, testId, confirming, busy, onRemove }) {
       <div className="min-w-0 flex-1 tls-type-small">
         {item.type === "link" ? (
           <a href={item.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1 text-brand hover:underline" data-testid={`${testId}-link-${item.id}`}>
-            <span className="truncate">{linkLabel(item.link)}</span>
+            <span className="truncate" title={item.link}>{linkLabel(item.link)}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="sr-only">(öffnet in neuem Tab)</span>
           </a>
         ) : item.type === "file" ? (
           <a href={chatAttachmentSrc(item.url)} download className="inline-flex max-w-full items-center gap-1 text-brand hover:underline" data-testid={`${testId}-file-${item.id}`}>
             <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">MOSS-Datei (ZIP, {sizeText(item.size)}) herunterladen</span>
+            <span className="tls-wrap">MOSS-Datei (ZIP, {sizeText(item.size)}) herunterladen</span>
           </a>
         ) : <span className="text-white/70">Bild</span>}
         {item.type === "file" && item.sha256 ? <div className="truncate font-mono tls-type-small text-quiet" title={item.sha256}>SHA-256 {item.sha256}</div> : null}

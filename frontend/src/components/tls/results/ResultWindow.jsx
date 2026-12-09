@@ -176,7 +176,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0F0F10] px-4 py-3">
           <div className="min-w-0">
-            <div className="tls-type-label text-brand truncate">{meta}</div>
+            <div className="tls-type-label text-brand tls-wrap" data-testid="result-window-meta">{meta}</div>
             <h2 className="tls-type-section">{correcting ? "Ergebnis korrigieren" : "Ergebnis eintragen"}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="shrink-0 p-2 text-white/50 hover:text-white" data-testid={`${testId}-close`}>

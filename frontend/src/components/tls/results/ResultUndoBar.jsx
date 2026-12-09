@@ -57,7 +57,7 @@ export function ResultUndoBar({ undo }) {
       <div className="pointer-events-auto mx-auto flex max-w-xl items-center gap-3 rounded-lg border border-brand/40 bg-[#0F1D23] px-4 py-3 shadow-2xl shadow-black/60" role="status" aria-live="polite">
         <div className="min-w-0 flex-1">
           <div className="tls-type-label text-brand">Gespeichert</div>
-          <div className="tls-type-small text-white/80 truncate" data-testid="result-undo-sentence">{undo.pending.sentence}</div>
+          <div className="tls-type-small text-white/80 tls-wrap" data-testid="result-undo-sentence">{undo.pending.sentence}</div>
         </div>
         <button type="button" onClick={undo.undo} className="tls-btn tls-btn--secondary shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-sm tls-type-label" data-testid="result-undo">
           <Undo2 className="w-4 h-4" /> Rückgängig ({undo.secondsLeft})

@@ -1,8 +1,16 @@
 import { Check, Minus, Plus } from "lucide-react";
 import { FLAG_LABELS, winsNeeded } from "@/lib/resultEntry";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Bausteine des Ergebnis-Fensters (#1156, #1370): große Knöpfe statt Zahlenfelder. Dieselben Bausteine nutzt die
 // Spieler-Meldung (#1157). Jeder Knopf ist mindestens 44 px hoch - am Handy mit dem Daumen gut zu treffen.
+// Namen stehen ganz da (#2719): sie brechen um statt mit „…“ zu enden - wer einträgt, muss die Seiten sicher erkennen.
+
+/** Der Name einer Seite, ganz und umbrechend (lib/headName.js, <BreakableName>). */
+function SideName({ name, className = "" }) {
+  return <span className={`${className} ${nameWrapClass(name)}`.trim()}><BreakableName>{name}</BreakableName></span>;
+}
 
 export function Stepper({ value = 0, onChange, label, min = 0, step = 1, testId }) {
   const number = Number(value || 0);
@@ -49,7 +57,7 @@ export function ScoreInput({ entry, state, onChange, showFlags = true }) {
       {(entry.participants || []).map((side) => (
         <div key={side.registration_id} className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3">
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 font-bold truncate">{side.name}</div>
+            <SideName name={side.name} className="block min-w-0 font-bold" />
             {state.flags[side.registration_id] === "no_show" ? (
               <span className="tls-type-label text-quiet">nicht erschienen</span>
             ) : (
@@ -109,10 +117,10 @@ export function BestOfInput({ entry, state, onTap, onChange, showFlags = true })
                   disabled={off}
                   aria-pressed={active}
                   onClick={() => onTap(index, side.registration_id)}
-                  className={`min-h-[44px] rounded-sm border px-2 tls-type-label truncate transition ${active ? "border-brand/70 bg-brand/15 text-brand" : "border-white/10 bg-white/5 text-white/70 hover:border-brand/45"}`}
+                  className={`min-h-[44px] rounded-sm border px-2 tls-type-label transition ${active ? "border-brand/70 bg-brand/15 text-brand" : "border-white/10 bg-white/5 text-white/70 hover:border-brand/45"}`}
                   data-testid={`result-game-${index + 1}-${side.registration_id}`}
                 >
-                  {active ? <Check className="inline w-3.5 h-3.5 mr-1 -mt-0.5" /> : null}{side.name}
+                  {active ? <Check className="inline w-3.5 h-3.5 mr-1 -mt-0.5" /> : null}<SideName name={side.name} />
                 </button>
               );
             })}
@@ -122,7 +130,7 @@ export function BestOfInput({ entry, state, onTap, onChange, showFlags = true })
       {showFlags ? <div className="grid grid-cols-2 gap-2 pt-1">
         {sides.map((side) => (
           <div key={side.registration_id}>
-            <div className="tls-type-small text-white/45 truncate mb-1">{side.name}</div>
+            <SideName name={side.name} className="block tls-type-small text-white/45 mb-1" />
             <FlagChips value={state.flags[side.registration_id] || null} onChange={(flag) => onChange(withFlag(state, side.registration_id, flag, true))} testId={`result-flag-${side.registration_id}`} />
           </div>
         ))}
@@ -172,7 +180,7 @@ export function OrderInput({ entry, state, onChange, showFlags = true }) {
           <div key={side.registration_id} className={`rounded-sm border p-2 ${place ? "border-brand/40 bg-brand/5" : "border-white/10 bg-[#0A0A0A]"}`}>
             <button type="button" onClick={() => tap(side.registration_id)} disabled={Boolean(flag)} className="w-full min-h-[44px] flex items-center gap-3 text-left disabled:opacity-60" data-testid={`result-order-${side.registration_id}`}>
               <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full tls-type-card tls-type-num ${place === 1 ? "bg-honor text-black" : place ? "bg-brand text-black" : "bg-white/10 text-white/40"}`}>{flag ? "–" : place || ""}</span>
-              <span className="min-w-0 flex-1 font-bold truncate">{side.name}</span>
+              <SideName name={side.name} className="min-w-0 flex-1 font-bold" />
               {flag ? <span className="tls-type-label text-quiet">{FLAG_LABELS[flag]}</span> : null}
             </button>
             {showFlags ? (
@@ -196,7 +204,7 @@ export function PointsInput({ entry, state, onChange }) {
         return (
           <div key={side.registration_id} className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3">
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 font-bold truncate">{side.name}</div>
+              <SideName name={side.name} className="block min-w-0 font-bold" />
               {flag ? <span className="tls-type-label text-quiet">{FLAG_LABELS[flag]}</span> : (
                 <Stepper label={side.name} value={state.scores[side.registration_id] || 0} onChange={(next) => onChange({ ...state, scores: { ...state.scores, [side.registration_id]: next } })} testId={`result-points-${side.registration_id}`} />
               )}

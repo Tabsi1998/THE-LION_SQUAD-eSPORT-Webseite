@@ -96,6 +96,9 @@ const ALLOWED = [
   { file: "pages/user/MessagesPage.jsx", needle: "truncate\">{chatPreview(item)}", why: "Vorschau: letzte Nachricht der Unterhaltung, ganz im Chat" },
   { file: "pages/public/ServersPage.jsx", needle: "line-clamp-3\">{server.description}", why: "Vorschau: Beschreibung des Servers in der Karte" },
   { file: "pages/public/PartnerDetailPage.jsx", needle: "truncate min-w-0\" title={[twitch.title", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
+  // Stufe 3 (#2719): in der Ergebnis-Eingabe bleiben nur technische Werte gekürzt, Namen und Sätze brechen um.
+  { file: "components/tls/results/ProofList.jsx", needle: "truncate\" title={item.link}", why: "technisch: Link des Nachweises, ganz im title" },
+  { file: "components/tls/results/ProofList.jsx", needle: "truncate font-mono tls-type-small text-quiet\" title={item.sha256}", why: "technisch: Prüfsumme der Datei, ganz im title" },
 ];
 
 // Kürzungen im Code (JS/JSX), Review S6: Tailwind-Klassen (`truncate`, `text-ellipsis`, `line-clamp-2`), beliebige Werte
