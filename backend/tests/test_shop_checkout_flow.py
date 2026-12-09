@@ -262,3 +262,26 @@ async def test_double_click_fallback_returns_the_winners_order(flow, monkeypatch
     answer = await flow.post(ORDERS, json=order_body())
     assert answer.status_code == 200 and answer.json()["created"] is False, answer.text
     assert answer.json()["order"]["id"] == winner["id"] and len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_cart_quote_and_order_are_rate_limited_per_account(flow, monkeypatch):
+    # Überlastung (Bedrohungsmodell): Schreiben in Warenkorb und Kasse ist je Konto gedrosselt - hier auf 2 gesenkt.
+    from routes import shop_buyer_routes
+
+    monkeypatch.setattr(shop_buyer_routes, "LIMITS", {"cart": (2, 60), "quote": (2, 60), "order": (2, 300)})
+    _product, variant = await shop(flow)
+    await member(flow)
+    for _ in range(2):
+        await fill_cart(flow, variant)
+    busy = await flow.put(CART, json={"items": [{"variant_id": variant["id"], "quantity": 1}]})
+    assert busy.status_code == 429
+    for _ in range(2):
+        assert (await flow.post(QUOTE, json={"shipping_address": dict(SHIPPING)})).status_code == 200
+    assert (await flow.post(QUOTE, json={"shipping_address": dict(SHIPPING)})).status_code == 429
+    for index in range(2):
+        await flow.post(ORDERS, json=order_body(key=f"kasse-drossel-{index}"))
+    assert (await flow.post(ORDERS, json=order_body(key="kasse-drossel-9"))).status_code == 429
+    other = await member(flow, name="zweites-mitglied")  # ein anderes Konto hat sein eigenes Kontingent
+    assert other and (await flow.get(CART)).status_code == 200
+    assert (await flow.post(QUOTE, json={"shipping_address": dict(SHIPPING)})).status_code != 429
