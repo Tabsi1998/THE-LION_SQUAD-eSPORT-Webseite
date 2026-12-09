@@ -169,8 +169,9 @@ PERSONAL: dict[str, Entry] = {
                                  "ops_retention); die Zeile bleibt ohne Konto als Nachweis (Datei war da, gelöscht am) "
                                  "- ohne Prüfsumme, Dateigröße, Textbreite und -höhe, aus denen sich Name oder "
                                  "Nummer zurückrechnen ließen (#2150)"),
-    "shop_order_events": Entry(KEPT, note="Verlauf einer Bestellung als Nachweis; nur Kennungen, Beträge und Stände, nie "
-                               "eine Anschrift"),
+    "shop_order_events": Entry(KEPT, note="Verlauf einer Bestellung als Nachweis; Kennungen, Beträge und Stände, nie "
+                               "eine Anschrift. Notizen und Gründe von Finanzen (#1723) sind Freitext ohne Namen "
+                               "und Anschrift (Mail-Adressen gekürzt) und bleiben als Nachweis"),
     # Druckdateien (#2069): Grunddateien gehören zum Katalog (kein Konto); eine Bestelldatei mit Gamertag zeigt den Namen.
     "shop_print_files": Entry(OVERWRITTEN, ("shop_print_files",),
                               "Druckdatei einer Bestellung mit Gamertag bzw. Vereinsnummer: Adresse abgeschaltet und "

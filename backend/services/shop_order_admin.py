@@ -13,7 +13,8 @@ Baut auf der Statusmaschine (``services/shop_order_status``, #1716) auf - hier w
   (zurück in die Freigabe oder zur Zahlung) und „stornieren“ - Stornieren nur, solange kein Auftrag bei Printful
   besteht; danach gehört es zu Storno und Retoure (#1721). Die Auslösung bei Printful selbst kommt mit #1718.
   Eine Aktion erledigt die Markierung ``attention``; die Markierung bleibt im Verlauf (Ereignis).
-- **Notiz:** ein Ereignis ``order.note`` im Verlauf, ohne Anschrift.
+- **Notiz:** ein Ereignis ``order.note`` im Verlauf - ohne Namen und Anschrift (Mail-Adressen werden gekürzt); sie bleibt
+  auch nach einer Kontolöschung als Nachweis stehen.
 - **CSV** für den Kassier: keine Anschrift, kein Name, keine Bankdaten, keine Konto-Kennung.
 """
 from __future__ import annotations
@@ -22,8 +23,7 @@ from typing import Any
 
 from services import (billing_orders, shop_billing, shop_order_status as status_machine, shop_orders, shop_precheck,
                       shop_print_files)
-from services.date_text import as_utc
-from services.dolibarr_policy import CLUB_TZ
+from services.date_text import format_official_moment
 from services.log_safe import mask_addresses
 from services.shop_common import ShopError
 from services.shop_order_events import append_event
@@ -134,9 +134,13 @@ async def list_view(db, query: dict, *, limit: int = LIST_LIMIT) -> list[dict]:
 def actions_for(order: dict) -> list[dict]:
     """Was Finanzen aus dem aktuellen Stand anbieten kann. Ohne Zahlung keine Freigabe (die Statusmaschine sagt es)."""
     current = order.get("status")
+    paid = bool(order.get("paid_at"))
+    # Freigabe nur bezahlt (Statusmaschine), zurück zur Zahlung nur unbezahlt - sonst wartete eine bezahlte Bestellung
+    # wieder auf Geld (QA #2836).
     out = [{"target": target, "label": label} for target, label in ACTIONS.get(current, {}).items()
            if status_machine.allowed(current, target)
-           and (target not in status_machine.REQUIRES_PAYMENT or order.get("paid_at"))]
+           and (target not in status_machine.REQUIRES_PAYMENT or paid)
+           and (target != status_machine.AWAITING_PAYMENT or not paid)]
     if status_machine.allowed(current, status_machine.CANCELLED) and not order.get("printful_order_id"):
         out.append({"target": status_machine.CANCELLED, "label": CANCEL_LABEL})
     return out
@@ -184,11 +188,6 @@ async def add_note(db, order_id: str, text: Any, *, actor_id: str, resolve: bool
     return event
 
 
-def _vienna(value: Any) -> str:
-    moment = as_utc(value) if value else None
-    return moment.astimezone(CLUB_TZ).strftime("%d.%m.%Y %H:%M") if moment else ""
-
-
 def _euro(cents: Any) -> str:
     if cents is None:
         return ""
@@ -198,12 +197,12 @@ def _euro(cents: Any) -> str:
 def export_cells(order: dict) -> tuple:
     frozen = order.get("frozen") or {}
     return (
-        shop_billing.order_number(order), _vienna(order.get("created_at")), status_machine.label(order.get("status")),
+        shop_billing.order_number(order), format_official_moment(order.get("created_at")), status_machine.label(order.get("status")),
         BUYER_KIND_LABELS.get(frozen.get("buyer_kind"), frozen.get("buyer_kind") or ""),
         SOURCE_LABELS.get(source_of(order), source_of(order)), order.get("item_count") or 0,
         _euro(frozen.get("items_cents")), _euro(frozen.get("markup_cents")), _euro(frozen.get("shipping_cents")),
         _euro(frozen.get("total_cents")), order.get("invoice_ref") or "",
-        billing_orders.PAYMENT_STATE_LABELS.get(order.get("payment_state") or "", ""), _vienna(order.get("paid_at")),
+        billing_orders.PAYMENT_STATE_LABELS.get(order.get("payment_state") or "", ""), format_official_moment(order.get("paid_at")),
     )
 
 

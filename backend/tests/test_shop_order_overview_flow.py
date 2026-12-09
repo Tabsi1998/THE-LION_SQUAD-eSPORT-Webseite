@@ -148,11 +148,14 @@ async def test_detail_is_logged_and_actions_go_through_the_status_machine(flow):
     data = detail.json()
     assert data["order"]["billing_address"]["name"] == "Testperson Eins"
     assert data["number"].startswith("LSW-")
-    assert [action["target"] for action in data["actions"]] == ["awaiting_release", "awaiting_payment", "cancelled"]
+    # Bezahlt: zurück in die Freigabe, nie zurück zur Zahlung (QA #2836).
+    assert [action["target"] for action in data["actions"]] == ["awaiting_release", "cancelled"]
     assert await flow.db.audit_logs.count_documents({"action": "shop.order.view", "target_id": failed["id"],
                                                      "actor_id": who["finanzen"]["id"]}) == 1
 
     url = f"{BASE}/orders/{failed['id']}/action"
+    assert (await flow.post(url, json={"target": "awaiting_payment", "reason": "Doch nicht bezahlt",
+                                       "expected_version": 0})).status_code == 400
     # Ohne Grund nicht, mit veralteter Version nicht, und nur, was angeboten wird.
     assert (await flow.post(url, json={"target": "awaiting_release", "reason": "",
                                        "expected_version": 0})).status_code == 400
@@ -233,3 +236,17 @@ async def test_dashboard_shows_shop_tasks_only_for_finance(flow):
     flow.act_as(who["turnierleitung"])
     board = (await flow.get("/api/admin/dashboard")).json()
     assert "shop_orders" not in board
+
+
+@pytest.mark.asyncio
+async def test_unpaid_failed_order_goes_back_to_payment_not_to_release(flow):
+    who = await people(flow)
+    shop = await catalog(flow)
+    unpaid = await order(flow, shop["shirt"]["variant"], "0001", status="failed")
+    flow.act_as(who["finanzen"])
+    detail = (await flow.get(f"{BASE}/orders/{unpaid['id']}")).json()
+    assert [action["target"] for action in detail["actions"]] == ["awaiting_payment", "cancelled"]
+    moved = await flow.post(f"{BASE}/orders/{unpaid['id']}/action",
+                            json={"target": "awaiting_payment", "reason": "Zahlung fehlt noch", "expected_version": 0})
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["order"]["status"] == "awaiting_payment"

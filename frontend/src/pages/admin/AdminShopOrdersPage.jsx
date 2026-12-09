@@ -385,7 +385,7 @@ function OrderDetail({ orderId }) {
         <form onSubmit={saveNote} className="space-y-2">
           <label className="sr-only" htmlFor="shop-order-note-text">Notiz</label>
           <textarea id="shop-order-note-text" value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2}
-            placeholder="Notiz für den Verlauf (ohne Anschrift)" className={`${INPUT} min-h-16 py-2`} data-testid="shop-order-note-text" />
+            placeholder="Notiz für den Verlauf (ohne Namen und Anschrift)" className={`${INPUT} min-h-16 py-2`} data-testid="shop-order-note-text" />
           {order.attention && (
             <label className="tls-type-small text-white/70 inline-flex items-center gap-2">
               <input type="checkbox" checked={resolve} onChange={(event) => setResolve(event.target.checked)} data-testid="shop-order-note-resolve" />

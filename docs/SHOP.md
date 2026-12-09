@@ -370,12 +370,13 @@ verlängern; auf dem Handy scrollen die Reiter in ihrer Leiste seitlich.
   *wartet auf Freigabe* (Stand), *Fehler* (Stand „Fehler“ ohne Anhalten), *angehalten* (Markierung von Printful
   `…put_hold…`, #1720), *Prüffall* (Preis geändert, Vorab-Prüfung mit Warnung oder Fehler, sonstige offene Markierung).
 - **Aktionen** (immer mit Grund und gelesener Version, sonst 409): aus „Fehler“ und „Preis geändert“ *erneut
-  versuchen* (zurück in die Freigabe, nur bezahlt) oder *zurück zur Zahlung*; *stornieren*, solange kein Auftrag bei
+  versuchen* (zurück in die Freigabe, nur bezahlt) oder *zurück zur Zahlung* (nur unbezahlt); *stornieren*, solange kein Auftrag bei
   Printful besteht – danach gehört es zu Storno und Retoure (#1721). Die Auslösung bei Printful selbst kommt mit #1718.
   Eine Aktion erledigt die Markierung `attention` (Ereignis `order.attention_resolved`).
 - **Einzelansicht:** Positionen mit eingefrorenen Preisen, Gamertag und Nummer, Druckdateien (eigene Datei bzw.
   Grunddatei, abgeschaltete Adressen leer), Vorab-Prüfung, Printful-Nummern, Sendungen, Rechnung mit Zahlungsstand und
-  Link nach Dolibarr, Verlauf und Notizen (`order.note`, Mail-Adressen gekürzt).
+  Link nach Dolibarr, Verlauf und Notizen (`order.note`, ohne Namen und Anschrift, Mail-Adressen gekürzt; Notizen
+  und Gründe bleiben als Nachweis auch nach einer Kontolöschung).
 - **CSV:** Bestellnummer, Datum, Stand, Art des Kaufs, Quelle, Positionen, Beträge, Rechnung, Zahlungsstand, bezahlt am
   – keine Anschrift, kein Name, keine Bankdaten, keine Konto-Kennung; Formeln werden entschärft (`csv_safe`).
 

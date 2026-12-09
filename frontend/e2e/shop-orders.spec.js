@@ -25,7 +25,7 @@ function detail(status) {
     number: "LSW-AAAA000001", payment_label: "bezahlt", dolibarr_url: null, status_labels: LABELS, precheck: null,
     items: [{ id: "i1", position: 1, quantity: 1, product_title: "Shirt", variant_display: "Schwarz / M", sku: "S-M", unit_price_cents: 2000, markup_cents: 0, line_total_cents: 2000, gamertag: "Leo", print_files: [] }],
     actions: released ? [{ target: "cancelled", label: "Stornieren" }]
-      : [{ target: "awaiting_release", label: "Erneut versuchen (zurück in die Freigabe)" }, { target: "awaiting_payment", label: "Zurück zur Zahlung" }, { target: "cancelled", label: "Stornieren" }],
+      : [{ target: "awaiting_release", label: "Erneut versuchen (zurück in die Freigabe)" }, { target: "cancelled", label: "Stornieren" }],
     events: [{ id: "e1", kind: "order.placed", at: "2026-12-01T10:00:00Z", data: {} },
       ...(released ? [{ id: "e2", kind: "order.status", at: "2026-12-02T10:00:00Z", data: { from: "failed", to: "awaiting_release", reason: "Printful hat freigegeben" } }] : [])],
   };
