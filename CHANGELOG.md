@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.125.0 (09.12.2026)
+
+### Neu
+
+* Shop – Bedrohungsmodell mit Nachweisen und Drosselung der übrigen Vorschauen (#2824)
+* Shop – Druckdateien mit Name 90 Tage nach Abschluss löschen, Datenübersicht (#1731)
+* Shop – Printful-Webhooks für Status, Versand und Fehler mit täglichem Reserveabgleich (#2819)
+* Shop – Warenkorb mit Prüfung bei jeder Änderung und Preisen vom Server (#1713)
+
+### Fehlerbehebungen
+
+* Kontolöschung überschreibt Sendungsstand im Shop nicht mehr (#2825)
+* Sendungsnummer bei gleichzeitiger Kontolöschung entfernen (#2822)
+* Vereinsname überall exakt, Teilen-Bilder ohne Blockade (#2817)
+* **verwaltung:** Keine Rohwerte mehr in Turnieren, Ostersuche, Kontakt, Mitgliedern und Dolibarr ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377), Teil 3) (#2818)
+* Web-Vitals angemeldeter Personen nicht mehr mit 403 abweisen (#2797)
+* **web:** Ergebnis-Eingabe zeigt lange Namen ganz statt mit „…“ (#2820)
+
 ## 1.124.0 (08.12.2026)
 
 ### Neu
