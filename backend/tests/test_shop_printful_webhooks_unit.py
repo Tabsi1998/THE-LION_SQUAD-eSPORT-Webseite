@@ -260,6 +260,56 @@ async def test_erasing_the_account_removes_tracking_number_and_link(db):
 
 
 @pytest.mark.asyncio
+async def test_a_message_after_the_erasure_stores_no_tracking_number_or_link(db):
+    await order_in(db, "in_production")
+    await deliver(db, event("shipment_sent", shipment={"id": 77, "carrier": "DHL", "tracking_number": "TEST123",
+                                                       "tracking_url": "https://track.example/TEST123"}))
+    await shop_orders.anonymize_user(db, "konto-1")
+    await deliver(db, event("shipment_delivered", occurred="2026-12-11T09:00:00Z", shipment={
+        "id": 77, "carrier": "DHL", "tracking_number": "TEST123", "tracking_url": "https://track.example/TEST123"}))
+    await deliver(db, event("shipment_sent", occurred="2026-12-11T10:00:00Z", shipment={
+        "id": 78, "tracking_number": "TEST456", "tracking_url": "https://track.example/TEST456"}))
+    order = await shop_orders.get_order(db, "bestellung-1")
+    for stored in order["shipments"]:
+        assert "tracking_number" not in stored and "tracking_url" not in stored, stored
+    assert order["shipments"][0]["delivered"] is True, "der Stand der Sendung wird weiter nachgeführt"
+
+
+@pytest.mark.asyncio
+async def test_a_canceled_and_replaced_shipment_does_not_block_delivered(db):
+    await order_in(db, "in_production")
+    await deliver(db, event("shipment_sent", shipment={"id": 77}))
+    await deliver(db, event("shipment_canceled", occurred="2026-12-08T11:00:00Z", shipment={"id": 77}))
+    await deliver(db, event("shipment_sent", occurred="2026-12-08T12:00:00Z", shipment={"id": 78}))
+    assert await status_of(db) == "shipped"
+    await deliver(db, event("shipment_delivered", occurred="2026-12-10T09:00:00Z", order={"status": "fulfilled"},
+                            shipment={"id": 78}))
+    order = await shop_orders.get_order(db, "bestellung-1")
+    assert order["status"] == "delivered", "die stornierte Sendung zählt nicht mehr als offen"
+    assert [row.get("canceled") for row in order["shipments"]] == [True, None]
+
+
+@pytest.mark.asyncio
+async def test_reconcile_ignores_a_canceled_shipment(db):
+    await order_in(db, "shipped", printful_order_id=1)
+    await db.shop_orders.update_one({"id": "bestellung-1"}, {"$set": {"shipments": [
+        {"id": 1, "canceled": True}, {"id": 2, "delivered": True}]}})
+    await webhooks.reconcile(db, StubProvider({1: "fulfilled"}))
+    assert await status_of(db) == "delivered"
+
+
+@pytest.mark.asyncio
+async def test_a_shipment_without_id_is_stored_not_a_server_error(db):
+    await order_in(db, "in_production")
+    result = await deliver(db, event("shipment_sent", shipment={"carrier": "DHL", "tracking_number": "T1"}))
+    assert result["status"] == "changed" and await status_of(db) == "shipped"
+    await deliver(db, event("shipment_delivered", occurred="2026-12-10T09:00:00Z",
+                            shipment={"carrier": "DHL", "tracking_number": "T1"}))
+    order = await shop_orders.get_order(db, "bestellung-1")
+    assert len(order["shipments"]) == 1 and order["status"] == "delivered"
+
+
+@pytest.mark.asyncio
 async def test_two_parcels_are_both_kept_and_only_both_delivered_close_the_order(db):
     await order_in(db, "in_production")
     for parcel in (77, 78):

@@ -19,10 +19,12 @@ Stand über die Statusmaschine nach (``shop_order_status.transition``, Quelle ``
   jede bekannte Sendung zugestellt ist und Printful den Auftrag nicht als „teilweise“ meldet. Kommt ein weiteres Paket
   erst nach der Zustellung des ersten, steht die Bestellung schon auf „zugestellt“ - bewusst so, Printful nennt die
   Zahl der Pakete vorab nicht.
+  Eine stornierte Sendung (``shipment_canceled``) bleibt mit ``canceled`` stehen, zählt dafür aber nicht mehr - die
+  Ersatzsendung entscheidet.
 - **Angehalten und Fehler:** setzen den Stand „Fehler“ und die Markierung ``attention`` an der Bestellung - die
   Bestellübersicht (#1723) zeigt sie Finanzen als Aufgabe.
 - **Sendung:** Tracking-Link, Sendungsnummer, Versanddienst und voraussichtliche Zustellung stehen an der Bestellung
-  (``shipments``) - ohne Anschrift.
+  (``shipments``) - ohne Anschrift. Nach der Kontolöschung kommen Sendungsnummer und Tracking-Link nicht mehr dazu.
 - **Unbekannte oder nicht bestellbezogene Meldungen** (Katalog, Mockups) werden nur protokolliert (``ignored``).
 
 ``reconcile`` fragt täglich offene Bestellungen mit Printful-Auftrag bei Printful ab - die am längsten nicht geprüften
@@ -40,7 +42,7 @@ from models import now_utc
 from services import shop_order_status as status_machine
 from services.log_safe import log_safe
 from services.printful_client import verify_webhook_signature
-from services.shop_common import ShopConflict, ShopError
+from services.shop_common import SHIPMENT_PERSONAL, ShopConflict, ShopError, scrub_shipments
 from services.shop_fulfillment import FulfillmentError, FulfillmentProvider, PrintfulOrderId
 from services.shop_order_events import append_event
 
@@ -84,6 +86,8 @@ PRINTFUL_STATES = {"draft": status_machine.PRINTFUL_DRAFT, "pending": status_mac
                    "onhold": status_machine.FAILED}
 # Wie oft ein verlorenes Wettrennen wiederholt wird; danach 500, Printful wiederholt die Meldung.
 CONFLICT_RETRIES = 5
+# Kennung einer Sendung, wenn Printful keine mitschickt - sonst scheitert der Positionsoperator (500 ohne Ende).
+NO_SHIPMENT_ID = "ohne-kennung"
 SHIPMENT_FIELDS = ("id", "carrier", "service", "tracking_number", "tracking_url", "estimated_delivery", "shipped_at",
                    "delivered_at", "status")
 
@@ -118,13 +122,19 @@ def _shipment(data: dict) -> dict | None:
     url = str(out.get("tracking_url") or "")
     if url and not url.startswith("https://"):
         out.pop("tracking_url")  # nur sichere Links ins Konto
+    out.setdefault("id", NO_SHIPMENT_ID)
     return {key: (str(value)[:300] if not isinstance(value, (int, float)) else value) for key, value in out.items()}
 
 
-async def _store_shipment(db, order_id: str, shipment: dict, *, delivered: bool = False) -> list[dict]:
+async def _store_shipment(db, order_id: str, shipment: dict, *, delivered: bool = False, canceled: bool = False,
+                          erased: bool = False) -> list[dict]:
     """Die Sendung ergänzen (gleiche Kennung: zusammenführen, neue Werte gewinnen) - je Feld atomar, damit zwei
-    gleichzeitige Pakete sich nicht überschreiben. Liefert alle Sendungen."""
-    row = {**shipment, "updated_at": now_utc().isoformat(), **({"delivered": True} if delivered else {})}
+    gleichzeitige Pakete sich nicht überschreiben. Nach der Kontolöschung (``erased``) ohne Sendungsnummer und
+    Tracking-Link. Liefert alle Sendungen."""
+    if erased:
+        shipment = {key: value for key, value in shipment.items() if key not in SHIPMENT_PERSONAL}
+    row = {**shipment, "updated_at": now_utc().isoformat(), **({"delivered": True} if delivered else {}),
+           **({"canceled": True} if canceled else {})}
     shipment_id = shipment.get("id")
     for _attempt in range(CONFLICT_RETRIES):
         known = await db.shop_orders.update_one(
@@ -137,12 +147,20 @@ async def _store_shipment(db, order_id: str, shipment: dict, *, delivered: bool 
             {"$push": {"shipments": {"$each": [row], "$slice": -10}}})
         if added.matched_count:
             break
-    order = await db.shop_orders.find_one({"id": order_id}, {"_id": 0, "shipments": 1}) or {}
-    return list(order.get("shipments") or [])
+    # Lief die Kontolöschung gerade zwischen Lesen und Speichern: Sendungsnummer und Link gleich wieder entfernen.
+    for _attempt in range(CONFLICT_RETRIES):
+        order = await db.shop_orders.find_one({"id": order_id}, {"_id": 0, "shipments": 1, "anonymized_at": 1}) or {}
+        rows = list(order.get("shipments") or [])
+        if not order.get("anonymized_at") or not any(key in row for row in rows for key in SHIPMENT_PERSONAL):
+            return rows
+        await db.shop_orders.update_one({"id": order_id, "shipments": rows},
+                                        {"$set": {"shipments": scrub_shipments(rows)}})
+    return scrub_shipments(rows)
 
 
 def all_delivered(shipments: list[dict] | None) -> bool:
-    rows = shipments or []
+    """Jede nicht stornierte Sendung ist zugestellt - eine stornierte (und ersetzte) zählt nicht mehr als offen."""
+    rows = [row for row in shipments or [] if not row.get("canceled")]
     return bool(rows) and all(row.get("delivered") for row in rows)
 
 
@@ -227,7 +245,8 @@ async def apply(db, payload: dict) -> dict:
         return {"result": "duplicate", "type": kind}
     # Erst alle (wiederholbaren) Schritte, dann das Ereignis: bricht etwas ab, wirkt Printfuls Wiederholung noch.
     if shipment:
-        shipments = await _store_shipment(db, order["id"], shipment, delivered=kind == "shipment_delivered")
+        shipments = await _store_shipment(db, order["id"], shipment, delivered=kind == "shipment_delivered",
+                                          canceled=kind == "shipment_canceled", erased=bool(order.get("anonymized_at")))
         if kind == "shipment_delivered" and (not all_delivered(shipments) or printful_state == "partial"):
             target = None  # ein anderes Paket ist noch unterwegs
     if kind in ATTENTION:

@@ -1579,11 +1579,14 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
   Bestellung. Verliert ein Wechsel gegen eine gleichzeitige Meldung, wird er mit dem neuen Stand wiederholt.
 - **Sendung:** `shipments` an der Bestellung – Kennung, Versanddienst, Sendungsnummer, Tracking-Link (nur `https://`),
   voraussichtliche Zustellung, je Paket eine Zeile. Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
-  Tracking-Link. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die Markierung in der Bestellübersicht mit
+  Tracking-Link; spätere Meldungen speichern sie dann auch nicht mehr. Fehlt die Kennung, steht die Sendung unter
+  `ohne-kennung`. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die Markierung in der Bestellübersicht mit
   #1723.
 - **Mehrere Pakete:** „zugestellt“ gilt für die Bestellung erst, wenn jede bekannte Sendung zugestellt ist und Printful
   den Auftrag nicht als `partial` meldet. Printful nennt die Zahl der Pakete vorab nicht: Kommt ein Paket erst nach der
   Zustellung aller früheren auf den Weg, steht die Bestellung schon auf „zugestellt“ – bewusst so festgehalten.
+- **Stornierte Sendung:** `shipment_canceled` kennzeichnet die Sendung mit `canceled`; sie bleibt sichtbar, zählt
+  für „zugestellt“ aber nicht mehr (auch nicht im Reserveabgleich) – die Ersatzsendung entscheidet.
 - **Reserveabgleich:** Der tägliche Job `ops_retention` fragt mit lesbarem Schlüssel alle offenen Bestellungen mit
   Printful-Auftrag ab (`reconcile`, höchstens 200, die am längsten nicht geprüften zuerst – `printful_checked_at`) und
   führt den Stand nach; abgeschlossene Bestellungen fragt er nicht. Meldet Printful „fulfilled“ und sind alle
