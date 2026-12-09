@@ -736,6 +736,18 @@ async def migrate_achievements_stage3_2741(db) -> str:
     return f"{corrected} founding members got missing XP, {len(winners)} year champions queued"
 
 
+async def migrate_sponsor_show_on_stream(db) -> str:
+    """Haken „Im Stream zeigen“ (#2783): Bestehende Sponsoren übernehmen einmalig ihren TV-Haken - so, wie er wirkt, also
+    bei fehlendem Haken die Vorgabe der Stufe. Bis hierher fiel das Stream-System auf ``show_on_tv`` zurück; im Stream ändert
+    sich so nichts. Wer ``show_on_stream`` schon hat, bleibt, wie er ist; ein zweiter Lauf zieht nur Fehlendes nach."""
+    from services import sponsor_utils
+    rows = await db.sponsors.find({"show_on_stream": {"$exists": False}}, {"_id": 1, "tier": 1, "show_on_tv": 1}).to_list(None)
+    for row in rows:
+        await db.sponsors.update_one({"_id": row["_id"], "show_on_stream": {"$exists": False}},
+                                     {"$set": {"show_on_stream": sponsor_utils.shows(row, "show_on_tv")}})
+    return f"{len(rows)} sponsors got show_on_stream"
+
+
 MIGRATIONS = (
     (1, "encrypt_legacy_integration_credentials", migrate_plaintext_secrets),
     (2, "team_leader_role_to_player", migrate_team_leader_role),
@@ -776,6 +788,8 @@ MIGRATIONS = (
     (23, "achievements_catalog_recheck_2339", migrate_achievements_catalog_recheck),
     # #2741: Gründungsmitglied legendär (fehlende XP als Korrektur, nur nach oben), Jahressieger rückwirkend auswerten.
     (24, "achievements_stage3_2741", migrate_achievements_stage3_2741),
+    # #2783: Sponsoren bekommen „Im Stream zeigen“ - bestehende übernehmen ihren TV-Haken, neue starten ohne.
+    (25, "sponsor_show_on_stream", migrate_sponsor_show_on_stream),
 )
 
 

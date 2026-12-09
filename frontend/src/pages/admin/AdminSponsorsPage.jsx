@@ -47,6 +47,7 @@ const PLACEMENT_LABELS = [
   ["show_on_tv", "TV"],
   ["show_on_pdf", "PDF"],
   ["show_in_emails", "E-Mail"],
+  ["show_on_stream", "Stream"],
 ];
 
 // Dieselbe Rechnung wie auf dem Server (#2130): der Schalter „Öffentlich zeigen“, dazu die Laufzeit.
@@ -164,6 +165,7 @@ export default function AdminSponsorsPage() {
                     {s.show_on_tv && <span className="tls-type-label px-1.5 py-0.5 bg-[#9F7AEA]/15 text-[#BFA6FF] rounded-sm">TV</span>}
                     {s.show_on_pdf && <span className="tls-type-label px-1.5 py-0.5 bg-brand/15 text-[#84DEFC] rounded-sm">PDF</span>}
                     {s.show_in_emails && <span className="tls-type-label px-1.5 py-0.5 bg-[#18C29C]/15 text-[#18C29C] rounded-sm">E-Mail</span>}
+                    {s.show_on_stream && <span className="tls-type-label px-1.5 py-0.5 border border-[#9F7AEA]/40 text-[#BFA6FF] rounded-sm" data-testid={`sponsor-stream-${s.id}`}>Stream</span>}
                     {s.source === "dolibarr" && <span className="tls-type-label px-1.5 py-0.5 bg-brand/15 text-brand rounded-sm" data-testid={`sponsor-dolibarr-${s.id}`}>Dolibarr</span>}
                     {imageSourceText(s.dolibarr_image_summary) && <span className="tls-type-label px-1.5 py-0.5 bg-brand/10 text-[#84DEFC] rounded-sm" title={imageSourceText(s.dolibarr_image_summary)} data-testid={`sponsor-images-${s.id}`}>Bilder: Dolibarr</span>}
                   </div>
@@ -235,6 +237,8 @@ function SponsorForm({ sponsor, events = [], locked = new Set(), onClose, onSave
     show_on_tv: sponsor ? sponsor?.show_on_tv === true : initialDefaults.show_on_tv,
     show_on_pdf: sponsor ? sponsor?.show_on_pdf === true : initialDefaults.show_on_pdf,
     show_in_emails: sponsor ? sponsor?.show_in_emails === true : initialDefaults.show_in_emails,
+    // Im Stream (#2783) gibt keine Stufe etwas vor: neue Sponsoren starten ohne, „Vorgabe der Stufe“ lässt den Haken stehen.
+    show_on_stream: sponsor?.show_on_stream === true,
     event_ids: sponsor?.event_ids || [],
     order_index: sponsor?.order_index ?? 0,
   });
@@ -332,6 +336,7 @@ function SponsorForm({ sponsor, events = [], locked = new Set(), onClose, onSave
           <CheckField label="TV / Anzeige" checked={form.show_on_tv === true} onChange={(v) => setPlacement("show_on_tv", v)} testId="sponsor-show-tv" accent="#9F7AEA" />
           <CheckField label="PDFs" checked={form.show_on_pdf === true} onChange={(v) => setPlacement("show_on_pdf", v)} testId="sponsor-show-pdf" />
           <CheckField label="E-Mails" checked={form.show_in_emails === true} onChange={(v) => setPlacement("show_in_emails", v)} testId="sponsor-show-emails" accent="#18C29C" />
+          <CheckField label="Im Stream zeigen" hint="Logo erscheint im Twitch-/YouTube-Stream des Vereins." checked={form.show_on_stream === true} onChange={(v) => set("show_on_stream", v)} testId="sponsor-show-stream" accent="#9F7AEA" />
         </FormGrid>
         {form.show_on_events && (
           <div className="border border-white/10 rounded-sm p-3 bg-[#0A0A0A] space-y-2" data-testid="sponsor-event-scope">

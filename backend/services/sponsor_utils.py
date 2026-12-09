@@ -2,16 +2,17 @@ from services import sponsor_images
 
 # Stufen und wo ein Sponsor erscheint - eine Quelle für Sponsorenseite, Startseite, Fußzeile, TV, Event-Seiten, PDFs, Mails und
 # den Sponsoring-Bericht (#2723). Ein Haken, der am Sponsor fehlt (``None``, etwa bei einem frisch aus Dolibarr angelegten
-# Sponsor), gilt nach der Vorgabe seiner Stufe.
+# Sponsor), gilt nach der Vorgabe seiner Stufe. ``show_on_stream`` (#2783) steuert das Stream-System des Vereins (Twitch/YouTube)
+# und ist in keiner Stufe vorbelegt: neue Sponsoren starten ohne, bestehende haben bei der Migration ihren TV-Haken übernommen.
 TIER_ORDER = {"main": 0, "platinum": 1, "gold": 2, "silver": 3, "bronze": 4}
 LEGACY_TIER_MAP = {"supporter": "bronze", "partner": "bronze"}
-PLACEMENT_FIELDS = ("show_on_home", "show_on_footer", "show_on_events", "show_on_tv", "show_on_pdf", "show_in_emails")
+PLACEMENT_FIELDS = ("show_on_home", "show_on_footer", "show_on_events", "show_on_tv", "show_on_pdf", "show_in_emails", "show_on_stream")
 TIER_PLACEMENT_DEFAULTS = {
-    "main": {"show_on_home": True, "show_on_footer": True, "show_on_events": False, "show_on_tv": True, "show_on_pdf": True, "show_in_emails": True},
-    "platinum": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": True, "show_on_pdf": False, "show_in_emails": False},
-    "gold": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False},
-    "silver": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False},
-    "bronze": {"show_on_home": False, "show_on_footer": False, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False},
+    "main": {"show_on_home": True, "show_on_footer": True, "show_on_events": False, "show_on_tv": True, "show_on_pdf": True, "show_in_emails": True, "show_on_stream": False},
+    "platinum": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": True, "show_on_pdf": False, "show_in_emails": False, "show_on_stream": False},
+    "gold": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False, "show_on_stream": False},
+    "silver": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False, "show_on_stream": False},
+    "bronze": {"show_on_home": False, "show_on_footer": False, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False, "show_on_stream": False},
 }
 
 

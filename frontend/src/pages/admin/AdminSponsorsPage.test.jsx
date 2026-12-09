@@ -194,3 +194,29 @@ test("Events: bei allen leert die Auswahl, bei ausgewählten verlangt mindestens
   fireEvent.click(screen.getByTestId("sponsor-save"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/sponsors/s3", expect.objectContaining({ show_on_events: true, event_ids: [] })));
 });
+
+// Haken „Im Stream zeigen“ (#2783): mit Hinweis, wird gespeichert, keine Stufe gibt ihn vor, die Karte nennt ihn.
+test("Im Stream zeigen: Haken mit Hinweis, „Vorgabe der Stufe“ lässt ihn stehen, Speichern schickt ihn mit", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/admin/dolibarr/sponsors") return { data: SOURCE_OFF };
+    if (url === "/sponsors/admin") return { data: [
+      { id: "s6", name: "Stream GmbH", tier: "main", is_active: true, effective_status: "active", show_on_tv: true, show_on_stream: true },
+      { id: "s7", name: "Nur TV GmbH", tier: "main", is_active: true, effective_status: "active", show_on_tv: true, show_on_stream: false },
+    ] };
+    return { data: [] };
+  });
+  apiMock.patch.mockResolvedValue({ data: {} });
+  render(<MemoryRouter><AdminSponsorsPage /></MemoryRouter>);
+  expect(await screen.findByTestId("sponsor-stream-s6")).toHaveTextContent("Stream");
+  expect(screen.queryByTestId("sponsor-stream-s7")).toBeNull();
+
+  fireEvent.click(screen.getByTestId("sponsor-card-s7").querySelector("button"));
+  const box = screen.getByTestId("sponsor-show-stream");
+  expect(box).not.toBeChecked();
+  expect(screen.getByText("Logo erscheint im Twitch-/YouTube-Stream des Vereins.")).toBeInTheDocument();
+  fireEvent.click(box);
+  fireEvent.click(screen.getByText("Vorgabe der Stufe"));
+  expect(screen.getByTestId("sponsor-show-stream")).toBeChecked();
+  fireEvent.click(screen.getByTestId("sponsor-save"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/sponsors/s7", expect.objectContaining({ show_on_stream: true, show_on_tv: true })));
+});
