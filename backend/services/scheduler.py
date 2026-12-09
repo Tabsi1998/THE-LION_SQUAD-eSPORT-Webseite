@@ -1046,6 +1046,14 @@ async def _safe_ops_retention():
         purged = await purge_order_files(get_db())
         if purged["orders"]:
             logger.info(f"[scheduler] shop_order_files purged={purged}")
+        # Reserveabgleich mit Printful (#1720): verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
+        from services import printful_client, shop_config
+        from services.shop_printful_webhooks import reconcile as reconcile_printful
+        printful_key = await shop_config.printful_api_key(get_db())
+        if printful_key:
+            reconciled = await reconcile_printful(get_db(), printful_client.PrintfulClient(printful_key))
+            if reconciled["changed"] or reconciled["failed"]:
+                logger.info(f"[scheduler] printful_reconcile {reconciled}")
     except Exception as exc:
         _log_task_failure("ops_retention", exc)
     # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks - eine Frist aus

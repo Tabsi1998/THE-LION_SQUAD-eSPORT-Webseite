@@ -1547,6 +1547,51 @@ mit der Prüfung vor dem Veröffentlichen eines Produkts (#1707).
   Protokoll als `shop.precheck.rule`. Die Regel steht dann als `off` mit Grund im Ergebnis und blockiert nicht.
 - Im Ergebnis stehen nie Anschrift, Gamertag oder Nummer.
 
+## Webhooks und Reserveabgleich (#1720)
+
+Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/webhook` ist bewusst öffentlich (Regel 3,
+`PUBLIC_ROUTE_INVENTORY.md`); die Sicherheitsgrenze ist die Signatur. Logik: `backend/services/shop_printful_webhooks.py`.
+
+- **Einrichten:** Bei Printful (`POST /v2/webhooks`) die Adresse der Website und die Ereignisse eintragen; das zurückgegebene
+  `secret_key` (Hex) im Admin hinterlegen: `PUT /api/admin/shop/config/printful-webhook-secret` (Bereich „System“ wie
+  der Schlüssel; leer mit Grund entfernt es). Gespeichert verschlüsselt, angezeigt nur als Zustand
+  (`config.printful_webhook`). Ohne Geheimnis antwortet die Route 503.
+- **Schutz:** ohne gültige Signatur 401, kein Format 400, mehr als 64 KB 413 (nginx und Dienst), 120 Zustellungen je
+  Adresse und Minute. Die Antwort nennt keine Daten; Logs nennen Typ und Bestellkennung, nie den Rumpf.
+- **Zuordnung:** über `data.order.external_id` = `shop_orders.printful_external_id`. Jede Meldung steht als Ereignis
+  `printful.<typ>` mit festem Schlüssel aus Typ, Auftrag, Sendung und Zeitpunkt im Verlauf – eine Wiederholung (Printful
+  zählt `retries` hoch) ändert nichts und bekommt trotzdem 200. Das Ereignis wird erst geschrieben, wenn Sendung,
+  Markierung und Stand gespeichert sind: bricht vorher etwas ab (500), wirkt Printfuls Wiederholung noch.
+
+| Meldung | Stand | Markierung für Finanzen (`attention`) |
+| --- | --- | --- |
+| `order_updated` | nach `data.order.status`: `draft` → bei Printful angelegt, `pending` → bestätigt, `inprocess`/`partial` → in Produktion, `fulfilled` → versendet, `canceled` → storniert, `failed`/`onhold` → Fehler | – |
+| `order_failed`, `order_put_hold`, `order_put_hold_approval` | Fehler | ja |
+| `order_canceled` | storniert | – |
+| `shipment_sent` / `shipment_delivered` / `shipment_returned` | versendet / zugestellt / Retoure | Retoure: ja |
+| `order_refunded`, `shipment_out_of_stock`, `shipment_put_hold…` | – | ja |
+| `order_created`, `order_remove_hold`, `shipment_canceled` | – (nur Verlauf) | – |
+| alles andere (Katalog, Mockups) | wird nur protokolliert | – |
+
+- **Reihenfolge:** Der Stand geht über die Statusmaschine (Quelle `printful`). Eine verspätete Meldung hinter dem
+  aktuellen Stand ändert nichts. Liegt das Ziel auf dem Hauptweg voraus, aber nicht direkt erreichbar („zugestellt“
+  vor „versendet“), geht es über die Zwischenstände. Einen nicht erlaubten Übergang vermerkt sie nur und markiert die
+  Bestellung. Verliert ein Wechsel gegen eine gleichzeitige Meldung, wird er mit dem neuen Stand wiederholt.
+- **Sendung:** `shipments` an der Bestellung – Kennung, Versanddienst, Sendungsnummer, Tracking-Link (nur `https://`),
+  voraussichtliche Zustellung, je Paket eine Zeile. Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
+  Tracking-Link; spätere Meldungen speichern sie dann auch nicht mehr. Fehlt die Kennung, steht die Sendung unter
+  `ohne-kennung`. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die Markierung in der Bestellübersicht mit
+  #1723.
+- **Mehrere Pakete:** „zugestellt“ gilt für die Bestellung erst, wenn jede bekannte Sendung zugestellt ist und Printful
+  den Auftrag nicht als `partial` meldet. Printful nennt die Zahl der Pakete vorab nicht: Kommt ein Paket erst nach der
+  Zustellung aller früheren auf den Weg, steht die Bestellung schon auf „zugestellt“ – bewusst so festgehalten.
+- **Stornierte Sendung:** `shipment_canceled` kennzeichnet die Sendung mit `canceled`; sie bleibt sichtbar, zählt
+  für „zugestellt“ aber nicht mehr (auch nicht im Reserveabgleich) – die Ersatzsendung entscheidet.
+- **Reserveabgleich:** Der tägliche Job `ops_retention` fragt mit lesbarem Schlüssel alle offenen Bestellungen mit
+  Printful-Auftrag ab (`reconcile`, höchstens 200, die am längsten nicht geprüften zuerst – `printful_checked_at`) und
+  führt den Stand nach; abgeschlossene Bestellungen fragt er nicht. Meldet Printful „fulfilled“ und sind alle
+  gespeicherten Sendungen zugestellt, holt er „zugestellt“ nach.
+
 ## Printful-Adapter (#1705)
 
 Code: `backend/services/shop_fulfillment.py` (austauschbare Schnittstelle `FulfillmentProvider`, Typen, Fehlerklassen)
@@ -1681,7 +1726,7 @@ Einen **privaten Schlüssel für den Vereins-Store** anlegen (Printful → Devel
 `verify_webhook_signature(rumpf_bytes, kopf_x_pf_webhook_signature, secret_key_hex)`: HMAC-SHA256 über den
 **unveränderten** Rumpf, Schlüssel = `secret_key` aus der Webhook-Einrichtung (Hex-Text, wird zu Bytes dekodiert),
 Vergleich in konstanter Zeit. Fehlt etwas oder passt es nicht, ist das Ergebnis `False` – nie eine Ausnahme. Das
-Geheimnis gehört verschlüsselt in die Shop-Einstellungen (#1720).
+Geheimnis liegt verschlüsselt in den Shop-Einstellungen (#1720, Abschnitt [Webhooks](#webhooks-und-reserveabgleich-1720)).
 
 ### Tests
 

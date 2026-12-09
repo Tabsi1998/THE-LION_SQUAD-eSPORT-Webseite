@@ -178,6 +178,11 @@ class PrintfulKey(Reasoned):
     api_key: str = Field(..., min_length=shop_config.MIN_KEY_LENGTH, max_length=shop_config.MAX_KEY_LENGTH + 20)
 
 
+class WebhookSecret(Reasoned):
+    # Leer entfernt das Geheimnis (Grund Pflicht); sonst der Hex-Text aus der Webhook-Einrichtung bei Printful.
+    secret: str = Field("", max_length=shop_config.WEBHOOK_SECRET_LENGTHS[1] + 20)
+
+
 ACCESS_NEEDS_SYSTEM = "Den Printful-Zugang hinterlegt, wer den Bereich „System“ hat (Club-Admin, Superadmin)."
 ONLY_SUPERADMIN_TAX = "Die Freigabe „Steuer geklärt“ setzt nur der Superadmin."
 
@@ -246,6 +251,18 @@ async def remove_printful_key(body: Reasoned, me: dict = Depends(require_area("f
     await _require_system(me)
     try:
         config = await shop_config.remove_printful_key(get_db(), actor=me, reason=body.reason)
+    except ShopError as exc:
+        raise _config_refused(exc) from exc
+    return await _config_answer(me, config)
+
+
+@router.put("/config/printful-webhook-secret")
+async def set_printful_webhook_secret(body: WebhookSecret, me: dict = Depends(require_area("finance"))):
+    """Webhook-Geheimnis (#1720) verschlüsselt speichern oder entfernen - wie der Schlüssel nur mit Bereich „System“;
+    es kommt nie zurück."""
+    await _require_system(me)
+    try:
+        config = await shop_config.set_webhook_secret(get_db(), body.secret or None, actor=me, reason=body.reason)
     except ShopError as exc:
         raise _config_refused(exc) from exc
     return await _config_answer(me, config)

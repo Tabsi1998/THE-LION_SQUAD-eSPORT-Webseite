@@ -104,7 +104,9 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                     # Vorab-Prüfung (#1719): Zeitpunkt, Gesamtergebnis, Regeln
                     "precheck",
                     # Statusmaschine (#1716): Versionszähler und Zeitpunkt des letzten Übergangs
-                    "status_version", "status_changed_at", "paid_at"),
+                    "status_version", "status_changed_at", "paid_at",
+                    # Printful-Webhooks (#1720): Sendungen (ohne Anschrift), Markierung für Finanzen, letzter Abgleich
+                    "shipments", "attention", "printful_checked_at"),
     "shop_order_items": ("id", "order_id", "user_id", "position", "product_id", "variant_id", "product_title",
                          "variant_label", "sku", "quantity", "unit_price_cents", "markup_cents", "line_total_cents",
                          "gamertag", "design", "printful", "tax_profile",
@@ -141,12 +143,20 @@ FORBIDDEN_FIELD_PARTS = ("iban", "bic", "bank", "account_number", "card", "cvv",
 # Personenbezogene Felder je Sammlung - für Auskunft und Kontolöschung (#1731, services/personal_data.py). Alles andere
 # in den Shop-Sammlungen ist Katalog, Betrag oder Kennung.
 PERSONAL_FIELDS: dict[str, tuple[str, ...]] = {
-    "shop_orders": ("user_id", "billing_address", "shipping_address"),
+    "shop_orders": ("user_id", "billing_address", "shipping_address", "shipments"),
     "shop_order_items": ("user_id", "gamertag", "print_number"),
     "shop_carts": ("user_id", "items"),
     "shop_gamertag_files": ("user_id",),  # und die Datei selbst (sie zeigt den Gamertag bzw. die Nummer, #2150)
     "shop_print_files": ("user_id",),  # Bestelldateien mit Gamertag bzw. Nummer (#2069, #2150) - und die Datei selbst
 }
+
+# Personenbezogen an einer Printful-Sendung (#1720, ``shop_orders.shipments``): bei der Kontolöschung entfernt.
+SHIPMENT_PERSONAL = ("tracking_number", "tracking_url")
+
+
+def scrub_shipments(shipments: list[dict] | None) -> list[dict]:
+    """Kontolöschung: Sendungsnummer und Tracking-Link weg; Versanddienst, Daten und Stand bleiben."""
+    return [{key: value for key, value in row.items() if key not in SHIPMENT_PERSONAL} for row in shipments or []]
 
 
 def model_field_names() -> set[str]:

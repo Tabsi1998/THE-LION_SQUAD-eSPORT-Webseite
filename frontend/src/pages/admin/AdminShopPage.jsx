@@ -115,6 +115,7 @@ export default function AdminShopPage() {
   const [maxQuantity, setMaxQuantity] = useState("");
   const [expiryDays, setExpiryDays] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [webhookSecret, setWebhookSecret] = useState("");
 
   const take = useCallback((next) => {
     setData(next);
@@ -154,6 +155,7 @@ export default function AdminShopPage() {
 
   const { config, stages, rights } = data;
   const key = config.printful_key || {};
+  const webhook = config.printful_webhook || { state: "missing" };
   const lastTest = config.printful_last_test;
   const markupCents = centsFromInput(markup);
   const fallbackCents = centsFromInput(fallback);
@@ -346,6 +348,30 @@ export default function AdminShopPage() {
                 <ReasonedButton id="shop-key-remove" label="Schlüssel entfernen" variant="danger" busy={busy === "remove"} required
                   onSubmit={(reason) => run("remove", () => api.post(`${BASE}/printful-key/remove`, { reason }), "Schlüssel entfernt – Notschalter ist aus.")} />
               )}
+              {/* Webhooks (#1720): das Geheimnis aus der Webhook-Einrichtung bei Printful - wie der Schlüssel nie wieder angezeigt. */}
+              <div className="space-y-2 border-t border-white/10 pt-3" data-testid="shop-webhook">
+                <p className="tls-type-small text-white/65" data-testid="shop-webhook-state">
+                  {webhook.state === "ok" && <>Webhook-Geheimnis hinterlegt seit {formatWhen(webhook.saved_at)}. Printful kann Statusmeldungen schicken.</>}
+                  {webhook.state === "missing" && "Kein Webhook-Geheimnis hinterlegt – Statusmeldungen von Printful werden abgewiesen."}
+                  {webhook.state === "unreadable" && <span className="text-warn">Webhook-Geheimnis gespeichert, aber nicht lesbar.</span>}
+                </p>
+                <label className="block tls-type-small">
+                  <span className="text-white/70">Webhook-Geheimnis (secret_key aus der Einrichtung bei Printful)</span>
+                  <input type="password" autoComplete="off" value={webhookSecret} onChange={(event) => setWebhookSecret(event.target.value)}
+                    className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 focus:border-brand outline-none" data-testid="shop-webhook-input" />
+                </label>
+                <ReasonedButton id="shop-webhook-save" label="Webhook-Geheimnis speichern" busy={busy === "webhook"} disabled={!/^[0-9a-fA-F]{32,128}$/.test(webhookSecret.trim())}
+                  blockedHint="Erst das Geheimnis einfügen (Hex-Text mit 32 bis 128 Zeichen)."
+                  onSubmit={async (reason) => {
+                    const done = await run("webhook", () => api.put(`${BASE}/printful-webhook-secret`, { secret: webhookSecret.trim(), reason }), "Webhook-Geheimnis verschlüsselt gespeichert.");
+                    if (done) setWebhookSecret("");
+                    return done;
+                  }} />
+                {webhook.state !== "missing" && (
+                  <ReasonedButton id="shop-webhook-remove" label="Webhook-Geheimnis entfernen" variant="danger" busy={busy === "webhook-remove"} required
+                    onSubmit={(reason) => run("webhook-remove", () => api.put(`${BASE}/printful-webhook-secret`, { secret: "", reason }), "Webhook-Geheimnis entfernt.")} />
+                )}
+              </div>
             </div>
           ) : (
             <p className="tls-type-small text-white/45" data-testid="shop-key-system-only">Den Zugang hinterlegt, wer den Bereich „System“ hat (Club-Admin, Superadmin).</p>

@@ -107,6 +107,9 @@ PUBLIC_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
     ("GET", "/api/shop/print-files/{public_id}/{filename}", "backend/routes/shop_print_file_routes.py"):
         "Druckdateien für Printful (#1708): Printful holt sie ohne Anmeldung. Schutz: 256-Bit-Zufallsschlüssel je "
         "Version, Name muss genau passen, nur die neu kodierte Druckdatei, keine Liste - alles andere ist 404.",
+    ("POST", "/api/shop/printful/webhook", "backend/routes/shop_webhook_routes.py"):
+        "Webhooks von Printful (#1720): Printful ruft ohne Anmeldung auf. Schutz: HMAC-Signatur mit dem verschlüsselt "
+        "gespeicherten Geheimnis, ohne Geheimnis 503, höchstens 64 KB, gedrosselt; die Antwort nennt keine Daten.",
 }
 
 
