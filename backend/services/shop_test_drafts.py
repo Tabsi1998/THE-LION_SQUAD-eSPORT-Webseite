@@ -424,7 +424,7 @@ def price_check(product: dict, variant: dict, mapping: dict, estimate) -> dict:
             (line,) = shop_pricing.breakdown(shop_pricing.split(estimate), [1])["lines"]
             gross, net = line["gross_cents"], line["net_cents"]
         except shop_pricing.EstimateUnusable:
-            pass
+            pass  # ohne brauchbare Schätzung bleiben Brutto und Netto leer
     shop = variant.get("price_cents")
     catalog = shop_costs.cost_cents(product, mapping)
     level = "open" if None in (shop, gross) else (

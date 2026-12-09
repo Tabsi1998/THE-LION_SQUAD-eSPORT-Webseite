@@ -70,7 +70,7 @@ async def fill_cart(flow, variant, *, gamertag="Testlöwe", quantity=2):
 
 @pytest.mark.asyncio
 async def test_guests_get_401_and_people_without_shop_access_get_404(flow):
-    _product, variant = await shop(flow, stage="members")
+    await shop(flow, stage="members")
     flow.act_as(None)
     for method, url in (("get", CART), ("get", CHECKOUT), ("post", ORDERS), ("get", "/api/shop/orders/mine/x")):
         answer = await getattr(flow, method)(url, **({"json": order_body()} if method == "post" else {}))
