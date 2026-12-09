@@ -64,6 +64,8 @@ function answer(path: string, config?: { params?: Record<string, string> }) {
     "/achievements/user/u-kiwi": { awards: [], groups: [], pinned: [] },
   };
   if (path === "/users/public/neonfalke") return mockPublic.private ? Promise.reject(notFound()) : Promise.resolve({ data: config?.params?.view_as === "public" ? asOthers : publicNeon });
+  // Alter Benutzername von vor der Namensregel (#2173 Teil 2): kodiert als ein Pfadteil, wie im Web.
+  if (path === "/users/public/ac%2Fdc%3F") return Promise.resolve({ data: { id: "u-old", username: "ac/dc?", display_name: "AC DC", is_club_member: false, stats: {}, relationship: { status: "none" }, teams: [], awards: [], references: { items: [] } } });
   if (path === "/users/public/kiwikomet") return mockPublic.kiwiHidden ? Promise.reject(notFound()) : Promise.resolve({ data: { id: "u-kiwi", username: "kiwikomet", display_name: "KiwiKomet", is_club_member: false, stats: { wins: 2 }, can_message: true, relationship: { status: "none" }, teams: [], awards: [], references: { items: [] }, ...mockPublic.kiwiExtra } });
   return path in responses ? Promise.resolve({ data: responses[path] }) : Promise.reject(new Error(`unerwartet ${path}`));
 }
@@ -197,6 +199,12 @@ test("eigenes Profil ohne Referenzen: Satz mit Weg zu den Turnieren, keine Null-
   expect(screen.queryByTestId("profile-reference-stats")).toBeNull();
   await fireEvent.press(screen.getByTestId("profile-references-discover"));
   expect(openTab).toHaveBeenLastCalledWith("TournamentList", { filter: "tournaments" });
+});
+
+test("alter Benutzername mit / und ? (#2173 Teil 2): das Profil öffnet, statt „nicht gefunden“", async () => {
+  await render(<PublicProfileScreen navigation={navigation} route={{ key: "p", name: "PublicProfile", params: { username: "ac/dc?" } } as never} />);
+  await waitFor(() => expect(screen.getByText("AC DC")).toBeTruthy());
+  expect(mockGet).toHaveBeenCalledWith("/users/public/ac%2Fdc%3F", undefined);
 });
 
 test("fremdes privates Profil: nur der Hinweis", async () => {

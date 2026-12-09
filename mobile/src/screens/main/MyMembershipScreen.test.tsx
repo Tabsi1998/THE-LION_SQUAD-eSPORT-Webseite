@@ -10,9 +10,10 @@ import { MyMembershipScreen } from "./MyMembershipScreen";
 const mockGet = jest.fn();
 const mockPost = jest.fn();
 const mockPut = jest.fn();
+const mockDelete = jest.fn();
 const mockOpenInvoice = jest.fn();
 jest.mock("../../lib/api", () => ({
-  api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args), put: (...args: unknown[]) => mockPut(...args) },
+  api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args), put: (...args: unknown[]) => mockPut(...args), delete: (...args: unknown[]) => mockDelete(...args) },
   errorMessage: (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback),
 }));
 jest.mock("../../lib/memberDocuments", () => ({ openInvoice: (...args: unknown[]) => mockOpenInvoice(...args) }));
@@ -254,4 +255,94 @@ test("Meine Nummer (#2050): steht im eigenen Mitgliederbereich, gleich unter dem
   await waitFor(() => expect(screen.getByTestId("jersey-number")).toHaveTextContent("12"));
   expect(mockGet).toHaveBeenCalledWith("/membership/me/jersey-number");
   expect(screen.getByTestId("jersey-ask")).toBeTruthy();
+});
+
+// Eigene Mitgliedschaft ohne Dolibarr (#2173 Teil 2, wie im Web aus #2125): Nummer öffentlich, Austritt mit Rücknahme, Antrag zurückziehen.
+const websiteMember = (extra: object = {}) => ({
+  membership: { member_number: "TLS-0042", member_since: "2025-01-10", member_status: "active", membership_type: "ordinary", show_member_number_publicly: false, ...extra },
+  is_active_member: true,
+  dolibarr: { connected: false, led_by_dolibarr: false },
+});
+
+function mockWebsiteMember(membership: object, application: object | null = null) {
+  mockGet.mockImplementation((path: string) => {
+    if (path === "/membership/me") return Promise.resolve({ data: membership });
+    if (path === "/membership/apply/me") return Promise.resolve({ data: application });
+    return Promise.reject(new Error("nope"));
+  });
+}
+
+function pressInAlert(label: string) {
+  return jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+    const go = Array.isArray(buttons) ? buttons.find((b) => b.text === label) : undefined;
+    if (go?.onPress) go.onPress();
+  });
+}
+
+test("Mitgliedsnummer öffentlich: der Schalter speichert die eigene Wahl, Standard ist aus", async () => {
+  mockWebsiteMember(websiteMember());
+  mockPut.mockResolvedValue({ data: { show_member_number_publicly: true } });
+  const alert = pressInAlert("");
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-number-card")).toBeTruthy());
+  const toggle = screen.getByLabelText("Mitgliedsnummer öffentlich zeigen");
+  expect(toggle.props.value).toBe(false);
+  await fireEvent(toggle, "valueChange", true);
+  await waitFor(() => expect(mockPut).toHaveBeenCalledWith("/membership/me/number-visibility", { public: true }));
+  expect(alert).toHaveBeenCalledWith("Gespeichert", "Deine Mitgliedsnummer steht jetzt auf deinem öffentlichen Profil.");
+  alert.mockRestore();
+});
+
+test("ohne Mitgliedsnummer gibt es keinen Schalter", async () => {
+  mockWebsiteMember({ ...websiteMember(), membership: { ...websiteMember().membership, member_number: null } });
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-status")).toBeTruthy());
+  expect(screen.queryByTestId("membership-number-card")).toBeNull();
+});
+
+test("Austritt ohne Dolibarr: Rückfrage, Erklärung an den Vorstand, danach zurücknehmbar", async () => {
+  mockWebsiteMember(websiteMember());
+  mockPost.mockResolvedValue({ data: { exit_request: { declared_at: "2026-12-09T10:00:00Z", wished_last_day: "2026-12-31" } } });
+  const alert = pressInAlert("Austritt erklären");
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-exit-card")).toBeTruthy());
+  // Gegenprobe: der Weg über Dolibarr („Meine Daten“) ist hier nicht da.
+  expect(screen.queryByTestId("membership-self-exit")).toBeNull();
+  await fireEvent.changeText(screen.getByTestId("membership-exit-date"), "2026-12-31");
+  await fireEvent.press(screen.getByTestId("membership-exit-button"));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/membership/me/exit", { wished_last_day: "2026-12-31" }));
+  expect(alert).toHaveBeenCalledWith("Austritt aus dem Verein erklären?", expect.stringContaining("bis dahin kannst du die Erklärung zurücknehmen"), expect.any(Array));
+  alert.mockRestore();
+
+  mockWebsiteMember(websiteMember({ exit_request: { declared_at: "2026-12-09T10:00:00Z", wished_last_day: "2026-12-31" } }));
+  mockDelete.mockResolvedValue({ data: {} });
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-exit-declared")).toHaveTextContent(/Austritt erklärt am 09.12.2026, Wunschtermin 31.12.2026./));
+  await fireEvent.press(screen.getByTestId("membership-exit-withdraw"));
+  await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("/membership/me/exit"));
+});
+
+test("Mitgliedschaft über Dolibarr: kein einfacher Austritt (er geht über „Meine Daten“)", async () => {
+  mockGet.mockImplementation((path: string) => (path === "/membership/me" ? Promise.resolve({ data: ledByDolibarr }) : Promise.reject(new Error("nope"))));
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-status")).toBeTruthy());
+  expect(screen.queryByTestId("membership-exit-card")).toBeNull();
+});
+
+test("offener Antrag: Stand und „Zurückziehen“ nach Rückfrage; entschiedene Anträge ohne Knopf", async () => {
+  const none = { membership: null, is_active_member: false, dolibarr: { connected: false, led_by_dolibarr: false } };
+  mockWebsiteMember(none, { id: "a-1", status: "pending", created_at: "2026-12-02T10:00:00Z", coupled: false });
+  mockPost.mockResolvedValue({ data: { id: "a-1", status: "withdrawn" } });
+  const alert = pressInAlert("Zurückziehen");
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-application-pending")).toBeTruthy());
+  expect(screen.getByText("Antrag eingegangen")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("membership-application-withdraw"));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/membership/apply/withdraw"));
+  alert.mockRestore();
+
+  mockWebsiteMember(none, { id: "a-1", status: "rejected" });
+  await render(<MyMembershipScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("membership-status")).toBeTruthy());
+  expect(screen.queryByTestId("membership-application-withdraw")).toBeNull();
 });

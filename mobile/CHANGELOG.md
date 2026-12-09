@@ -7,6 +7,11 @@
 - Mobile: Matchseite: „Deine Meldung“ zeigt nach „Problem melden“, was die Turnier- bzw. Liga-Leitung entschieden hat – Ergebnis bleibt, korrigiert oder hinfällig, mit Begründung; „In Klärung“ sagt „Problem gemeldet“ statt „Dispute“. (#2173)
 - Mobile: Konto anlegen: Regel und Hinweis zum Benutzernamen wie im Web (3–32 Zeichen, Buchstaben ohne Umlaute, Ziffern, _ . -); ein unpassender Name geht nicht erst an den Server. (#2173)
 - Mobile: Direktnachrichten: „Nur Moderation und Admins“ und „Niemand außer der Moderation“ wie im Web. (#2173)
+- Mobile: Meine Mitgliedschaft: Schalter „Mitgliedsnummer öffentlich zeigen“ wie im Web – Standard ist aus, das entscheidest nur du. (#2173)
+- Mobile: Meine Mitgliedschaft: Führt Dolibarr die Mitgliedschaft nicht, erklärst du den Austritt in der App an den Vorstand und nimmst ihn bei Bedarf wieder zurück. (#2173)
+- Mobile: Meine Mitgliedschaft: Ein offener Antrag steht mit Stand da und lässt sich zurückziehen, solange der Verein nicht entschieden hat. (#2173)
+- Mobile: Profile alter Benutzernamen mit „/“, „?“ oder „#“ öffnen jetzt auch in der App. (#2173)
+- Mobile: Profil bearbeiten: Ein Hinweis bei „Bevorzugte Rolle“ sagt, dass andere die Rolle erst sehen, wenn du ihr auf der Website eine Stufe gibst. (#2173)
 
 ## 1.7.17 - 2026-12-01
 

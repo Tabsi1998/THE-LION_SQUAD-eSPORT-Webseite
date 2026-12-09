@@ -1,4 +1,4 @@
-import { InvalidIdError, idSegment, isValidId } from "./apiIds";
+import { InvalidIdError, idSegment, isValidId, usernameSegment } from "./apiIds";
 import { loadProblem } from "../components/ListState";
 
 // Kennungen auf dem Weg in den API-Pfad (#1000): einmal dekodiert, geprüft, als genau ein Pfadteil kodiert.
@@ -35,4 +35,22 @@ test("eine ungültige Kennung zeigt der Screen als „nicht gefunden“", () => 
     error = caught;
   }
   expect(loadProblem(error).kind).toBe("notFound");
+});
+
+test("Benutzernamen (#2173 Teil 2): alte Namen mit / ? # öffnen wie im Web, kodiert als ein Pfadteil", () => {
+  expect(usernameSegment("neonfalke")).toBe("neonfalke");
+  expect(usernameSegment("ac/dc")).toBe("ac%2Fdc");
+  expect(usernameSegment("ac%2Fdc")).toBe("ac%2Fdc");
+  expect(usernameSegment("wer?")).toBe("wer%3F");
+  expect(usernameSegment("#1")).toBe("%231");
+  expect(usernameSegment("löwe")).toBe("l%C3%B6we");
+  // Gegenprobe: für alle anderen Kennungen bleibt es streng.
+  expect(isValidId("ac/dc")).toBe(false);
+});
+
+test("Benutzernamen: leer, Punkte als Pfadteil, Steuerzeichen, Überlänge und falscher Typ bleiben draußen", () => {
+  for (const value of ["", "  ", ".", "..", "%2e%2e", "../admin", "..%2Fadmin", "a/../b", "a\\..", "a%00b", "a\nb", "x".repeat(201), null, undefined, {}, true]) {
+    expect(() => usernameSegment(value)).toThrow(InvalidIdError);
+  }
+  expect(usernameSegment("a..b")).toBe("a..b");
 });

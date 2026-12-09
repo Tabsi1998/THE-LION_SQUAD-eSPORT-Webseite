@@ -131,3 +131,8 @@ test("alte Kennung mouse_keyboard heißt neu keyboard_mouse; „both“ wählt b
   await fireEvent.press(screen.getByTestId("profile-edit-save"));
   expect(mockPatch).not.toHaveBeenCalled();
 });
+
+test("bevorzugte Rolle (#2126, #2173 Teil 2): der Hinweis sagt, dass andere sie erst mit Stufe sehen", async () => {
+  await render(<ProfileEditScreen />);
+  expect(screen.getByTestId("profile-edit-role-hint")).toHaveTextContent(/erst, wenn du ihr auf der Website eine Stufe gibst/);
+});

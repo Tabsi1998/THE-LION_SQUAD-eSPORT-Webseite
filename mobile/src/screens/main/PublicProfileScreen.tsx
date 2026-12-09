@@ -21,7 +21,7 @@ import { PublicSeasonFindsCard } from "../../seasons/SeasonFinds";
 import { PinnedAwardsCard, type PublicAchievementData, PublicAchievementsTab } from "../../achievements/profile/PublicAchievements";
 import { prestigeStars } from "../../achievements/showcase/model";
 import { api, errorMessage } from "../../lib/api";
-import { idSegment } from "../../lib/apiIds";
+import { idSegment, usernameSegment } from "../../lib/apiIds";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import type { Award } from "../../lib/awards";
 import { formatDate, formatStatus } from "../../lib/format";
@@ -259,7 +259,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
     const split = key.indexOf(":");
     const view = key.slice(0, split);
     const name = key.slice(split + 1);
-    const { data } = await api.get<PublicProfilePayload>(`/users/public/${idSegment(name)}`, view === "public" ? { params: { view_as: "public" } } : undefined);
+    const { data } = await api.get<PublicProfilePayload>(`/users/public/${usernameSegment(name)}`, view === "public" ? { params: { view_as: "public" } } : undefined);
     const loaded = data || null;
     let achievements = previous?.achievements || NO_ACHIEVEMENTS;
     if (loaded?.id) {
