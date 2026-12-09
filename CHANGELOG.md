@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.126.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.125.0...v1.126.0) (2026-12-09)
+
+
+### Neu
+
+* Shop – Dolibarr-Rechnung für jede Bestellung ([#1717](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1717)) ([#2826](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2826)) ([5fc21d0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc21d0dc2a8b2eeebbbef77e0b4f87ac767222c))
+* Shop – Kasse mit Anschrift, Vorschau, Bedingungen und Überweisung ([#1714](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1714)) ([#2816](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2816)) ([8969b50](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8969b50acc3fbf04992f5a1ec79011508f757a24))
+* Shop – Lieferzeit von Printful und Markierung bei Versandpauschale ([#2831](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2831)) ([3eb9a30](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3eb9a305ce9f80306db21389817a7502ec7ce44c))
+* Shop – Rechtstexte als Entwurf mit Vorschau im Admin ([#2813](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2813)) ([13f61b4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/13f61b4a42a281cedfe2cb55ec8bbe6591a2f188))
+* Shop-Seiten – Liste und Produktseite (Teil 1) ([#2832](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2832)) ([ad519a6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ad519a68cdbf9635c3ede63243ce691f4e18580f))
+* Sponsoren-Haken „Im Stream zeigen“ für das Stream-System ([#2833](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2833)) ([ed8a2f7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ed8a2f713ba7c3c55c24d8bd6be1cd9044c906b3))
+
+
+### Fehlerbehebungen
+
+* Funde aus GP3 – Umbauplan mit gelosten Plätzen, Auslosungs-Erinnerung mit Baumteil, Abmelden ohne QR ([#2828](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2828)) ([ed5d70c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ed5d70cfea76ca79c0e9f4c3d513b9ca7f090fa9))
+* Letzte Kontrast- und Namensfunde behoben, Prüftor-Liste bekannter Funde leer ([#2830](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2830)) ([aa89473](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/aa89473dc0b275f2b4e0c0c4112a9b528ddca2a0))
+* Shop – Druckdatei-Adresse antwortet auch auf HEAD ([#2835](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2835)) ([19e241f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/19e241fe8b22261945a3bb649fd8e710361a21d6))
+
 ## 1.125.0 (09.12.2026)
 
 ### Neu
