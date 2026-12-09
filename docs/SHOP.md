@@ -10,7 +10,8 @@ Druckdateien aus #2069 (Abschnitt „Druckvorlagen und Druckdateien“), Allover
 [Bruttopreise](#bruttopreise-2135)), Teil des Epics #1699. Der Shop ist **von außen
 unsichtbar**: Es gibt nur eine öffentliche Route - die Druckdateien für Printful hinter einem Zufallsschlüssel; im Admin
 steht er unter Finanzen → Shop. Seit #1714 gibt es die Kasse für angemeldete Käufer mit Shop-Zugang (Abschnitt
-[Kasse](#kasse-1714)). Steuer (#1701) und die Shop-Seiten (#1712 ff.) folgen.
+[Kasse](#kasse-1714)), seit #1712 die Shop-Seiten (Abschnitt [Shop-Seiten](#shop-seiten-1712)). Steuer (#1701)
+folgt.
 
 Code: `backend/services/shop_common.py` (Fehler, Anschriften, Protokoll, personenbezogene Felder),
 `shop_catalog.py` (Katalog), `shop_designs.py` (Druckdateien, #1708), `shop_motifs.py` (Motive mit Fassung für dunkle
@@ -227,6 +228,32 @@ ohne Klammern wäre die Fabrik selbst die Abhängigkeit und prüfte nichts).
 
 **Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild (mit den
 Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen (#1702).
+
+### Shop-Seiten (#1712)
+
+`backend/services/shop_storefront.py`, Routen in `backend/routes/shop_catalog_routes.py`, Seiten `/shop` und
+`/shop/<slug>` (`frontend/src/pages/public/ShopPage.jsx`, `ShopProductPage.jsx`, Logik in
+`frontend/src/lib/shopStorefront.js`).
+
+- **Zugang:** `GET /api/shop/products` und `GET /api/shop/products/<slug>` hängen nur am Shop-Zugang
+  (`require_shop_viewer()`, je Stufe) – bei „Öffentlich“ auch für Gäste. Sie stehen einzeln in `CATALOG_SHOP_ROUTES`
+  (Regel 3 in `scripts/check-code-patterns.py`), nur lesend und je Adresse gedrosselt.
+- **Sichtbarkeit:** dieselbe Regel wie Warenkorb und Bestellung (`shop_orders.VISIBLE_FOR`): Gäste und Konten ohne aktive
+  Mitgliedschaft sehen nur „öffentlich“, Mitglieder dazu „nur Mitglieder“; „nur intern“, Entwürfe und Archiviertes nie.
+  Ein nicht sichtbares Produkt ist 404 wie ein unbekanntes – der Server liefert es gar nicht aus. Im Test-Betrieb
+  („Nur Admins“) sieht ein Admin ohne eigene Mitgliedschaft also nur öffentliche Produkte, wie im Warenkorb.
+- **Preis:** je Variante `shop_pricing.display_price` mit der Art des Kaufs aus der Mitgliedschaft – derselbe Preis wie
+  im Warenkorb; für Mitglieder als „Mitgliederpreis“ gekennzeichnet (`price_label`). Einkauf, Aufschlag, SKU und
+  Printful-Kennungen gehen nicht hinaus.
+- **Bestellbar** heißt: aktiv, nicht gesperrt, bei Printful als lieferbar gemeldet, Pflichtoptionen gewählt, Preis nicht
+  unter dem Mindestpreis. Nicht bestellbare Varianten stehen ohne Preis als „nicht lieferbar“ da. Gamertag, Vereinsnummer
+  und Menge prüft weiter der Warenkorb.
+- **Seite:** Farbe und Größe als Radiogruppen (Pfeiltasten), Menge, Gamertag für Mitglieder bei Produkten mit Gamertag,
+  Hinweise zu Lieferung, Personalisierung, Widerruf und Konto. „In den Warenkorb“ liest den eigenen Warenkorb und
+  schickt ihn mit der neuen Position zurück (`PUT /api/shop/cart`) – nie einen Preis. Gäste sehen „Anmelden zum
+  Bestellen“. Beide Seiten setzen `noindex, follow`.
+- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom (hängt an #1710), Größentabelle,
+  Vorschau mit dem eigenen Gamertag aus Dolibarr, Eintrag im Hauptmenü nur bei sichtbarem Shop.
 
 ### Indizes, Migration, Rückweg
 

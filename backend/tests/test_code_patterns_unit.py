@@ -126,12 +126,15 @@ def test_the_real_shop_routes_are_guarded():
     assert routes, "die Suche findet die Shop-Routen"
     outside = {(route.method, route.url, route.path) for route in routes
                if not route.url.startswith(patterns.SHOP_ADMIN_PREFIX + "/")}
-    assert outside == set(patterns.PUBLIC_SHOP_ROUTES) | set(patterns.BUYER_SHOP_ROUTES), \
+    assert outside == (set(patterns.PUBLIC_SHOP_ROUTES) | set(patterns.BUYER_SHOP_ROUTES)
+                       | set(patterns.CATALOG_SHOP_ROUTES)), \
         "jede Ausnahme gibt es wirklich, und es gibt keine weitere"
     assert len(patterns.PUBLIC_SHOP_ROUTES) == 2, "öffentlich bleiben nur Druckdatei und Webhook für Printful"
     for route in routes:
         if (route.method, route.url, route.path) in patterns.BUYER_SHOP_ROUTES:
             assert set(patterns.BUYER_GUARDS) <= set(route.guards), route
+        if (route.method, route.url, route.path) in patterns.CATALOG_SHOP_ROUTES:
+            assert set(patterns.CATALOG_GUARDS) <= set(route.guards), route
 
 
 BUYER_ROUTES = '''from fastapi import APIRouter, Depends
@@ -190,6 +193,44 @@ def test_buyer_routes_need_account_and_shop_access_and_a_listed_entry(tmp_path):
     ]
     reason = patterns.BUYER_SHOP_ROUTES[("POST", "/api/shop/checkout/orders", "backend/routes/shop_buyer_routes.py")]
     assert "Warenkorb" in reason
+
+
+CATALOG_ROUTES = '''from fastapi import APIRouter, Depends
+
+from services.shop_access import require_shop_viewer
+
+router = APIRouter(prefix="/api/shop", tags=["shop"])
+
+
+@router.get("/products")
+async def products(viewer=Depends(require_shop_viewer())):
+    return {}
+
+
+@router.get("/products/{slug}")
+async def product(slug: str, viewer=Depends(require_shop_viewer)):
+    return {}
+
+
+@router.post("/products")
+async def create():
+    return {}
+'''
+
+
+def test_catalog_routes_need_shop_access_and_a_listed_entry(tmp_path):
+    # Shop-Seiten (#1712): Liste und Produkt ohne Anmeldung (Gäste bei „Öffentlich“), aber immer am Shop-Zugang - und
+    # nur genau die freigegebenen Methoden. Ein Schreibzugriff daneben bleibt öffentlich und damit ein Fehler.
+    routes = tmp_path / "backend" / "routes"
+    routes.mkdir(parents=True)
+    (routes / "shop_catalog_routes.py").write_text(CATALOG_ROUTES, encoding="utf-8")
+    found = sorted(item.name for item in patterns.shop_route_guards(tmp_path))
+    assert found == [
+        "GET /api/shop/products/{slug} ohne require_shop_viewer()",
+        "POST /api/shop/products ist öffentlich",
+    ]
+    reason = patterns.CATALOG_SHOP_ROUTES[("GET", "/api/shop/products/{slug}", "backend/routes/shop_catalog_routes.py")]
+    assert "404" in reason
 
 
 PRINT_FILE_ROUTES = '''from fastapi import APIRouter

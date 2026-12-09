@@ -169,6 +169,8 @@ const ConsentPage = lazyPage(() => import("@/pages/user/ConsentPage"));
 const UsernamePage = lazyPage(() => import("@/pages/user/UsernamePage"));
 const ShopCheckoutPage = lazyPage(() => import("@/pages/user/ShopCheckoutPage"));
 const ShopOrderPage = lazyPage(() => import("@/pages/user/ShopOrderPage"));
+const ShopPage = lazyPage(() => import("@/pages/public/ShopPage"));
+const ShopProductPage = lazyPage(() => import("@/pages/public/ShopProductPage"));
 // „Mein Bereich“ (#2059): ein Rahmen, jede Gruppe ein eigener Teil.
 const MeinBereichLayout = lazyPage(() => import("@/pages/user/meinBereich/MeinBereichLayout"));
 // Alte Adressen (/profile?tab=…, /members/*, /account/*, /my/*, /privacy-account) - die Zuordnung lädt erst bei Bedarf.
@@ -438,6 +440,9 @@ function App() {
           {/* Vereinsshop (#1714): Kasse und eigene Bestellung - angemeldet; den Zugang je Stufe prüft der Server (404). */}
           <Route path="/shop/kasse" element={<ProtectedRoute><ShopCheckoutPage /></ProtectedRoute>} />
           <Route path="/shop/bestellung/:orderId" element={<ProtectedRoute><ShopOrderPage /></ProtectedRoute>} />
+          {/* Shop-Seiten (#1712): Liste und Produkt - auch für Gäste; was jemand sieht, entscheidet der Server (404). */}
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/shop/:slug" element={<ShopProductPage />} />
           {/* Mein Bereich (#2059): Übersicht, Profil, Mitgliedschaft, Rechnungen & Unterlagen, Verein, Benachrichtigungen,
               Konto & Sicherheit, Datenschutz - die alten Adressen darunter leiten hierher. */}
           <Route path={BEREICH} element={<ProtectedRoute><MeinBereichLayout /></ProtectedRoute>}>

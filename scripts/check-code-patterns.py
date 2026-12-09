@@ -14,7 +14,8 @@ Ohne flake8 oder ohne origin/main (flacher Checkout) wird Regel 2 übersprungen.
 Regel 3 - Shop-Routen (#1704): jede Route mit „shop“ als Pfadteil liegt unter /api/admin/shop und hängt an
 require_area("finance"). Öffentlich ist nur, was in PUBLIC_SHOP_ROUTES mit Begründung steht - bisher allein die
 Druckdateien für Printful (#1708). Käufer-Routen (#1714) stehen einzeln in BUYER_SHOP_ROUTES unter /api/shop/ und
-hängen an der Anmeldung (get_current_user) und am Shop-Zugang (shop_access.require_shop_viewer).
+hängen an der Anmeldung (get_current_user) und am Shop-Zugang (shop_access.require_shop_viewer). Die Shop-Seiten
+(#1712, Liste und Produkt) stehen einzeln in CATALOG_SHOP_ROUTES und hängen nur am Shop-Zugang - Gäste bei „Öffentlich“.
 
     python scripts/check-code-patterns.py [--python PFAD-ZU-PYTHON-MIT-FLAKE8] [--base origin/main]
 """
@@ -131,6 +132,17 @@ BUYER_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "Zusammenfassung der eigenen Bestellung (#1714) - fremde Bestellungen sind 404.",
 }
 
+# Shop-Seiten (#1712): Liste und Produktseite - nur lesend, am Shop-Zugang je Stufe (bei „Öffentlich“ auch Gäste), ohne
+# Anmeldung. Welche Produkte und Preise, entscheidet der Server aus der Mitgliedschaft (``services/shop_storefront.py``).
+CATALOG_GUARDS = ("require_shop_viewer()",)
+_CATALOG_FILE = "backend/routes/shop_catalog_routes.py"
+CATALOG_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
+    ("GET", "/api/shop/products", _CATALOG_FILE):
+        "Shop-Liste (#1712): veröffentlichte Produkte, die die Person sehen darf - Mitgliederprodukte nur für Mitglieder.",
+    ("GET", "/api/shop/products/{slug}", _CATALOG_FILE):
+        "Produktseite (#1712): nicht sichtbare Produkte sind 404, Preise vom Server, keine Einkaufsdaten.",
+}
+
 
 class Route(NamedTuple):
     path: str
@@ -215,13 +227,16 @@ def shop_route_guards(root: Path = ROOT) -> list[Finding]:
     Finanzen, kein weiterer Bereich. Eine öffentliche Shop-Route gibt es erst mit Betriebsarten und Shop-Seiten
     (#1706, #1712); dann wird diese Regel bewusst erweitert. Ausnahmen stehen einzeln in ``PUBLIC_SHOP_ROUTES``
     (Methode, Pfad und Datei müssen genau passen) - bisher nur die Druckdateien für Printful (#1708). Käufer-Routen
-    (#1714) stehen einzeln in ``BUYER_SHOP_ROUTES``, liegen unter /api/shop/ und hängen an Anmeldung und Shop-Zugang."""
+    (#1714) stehen einzeln in ``BUYER_SHOP_ROUTES``, liegen unter /api/shop/ und hängen an Anmeldung und Shop-Zugang;
+    die Shop-Seiten (#1712) einzeln in ``CATALOG_SHOP_ROUTES``, nur am Shop-Zugang (Gäste bei „Öffentlich“)."""
     findings = []
     for route in shop_routes(root):
         if (route.method, route.url, route.path) in PUBLIC_SHOP_ROUTES:
             continue
-        if (route.method, route.url, route.path) in BUYER_SHOP_ROUTES:
-            missing = [guard for guard in BUYER_GUARDS if guard not in route.guards]
+        listed = (route.method, route.url, route.path)
+        if listed in BUYER_SHOP_ROUTES or listed in CATALOG_SHOP_ROUTES:
+            needed = BUYER_GUARDS if listed in BUYER_SHOP_ROUTES else CATALOG_GUARDS
+            missing = [guard for guard in needed if guard not in route.guards]
             if not route.url.startswith(SHOP_BUYER_PREFIX) or route.url.startswith(SHOP_ADMIN_PREFIX):
                 findings.append(Finding(route.path, route.line, f"{route.method} {route.url} liegt nicht unter "
                                                                 f"{SHOP_BUYER_PREFIX}"))
