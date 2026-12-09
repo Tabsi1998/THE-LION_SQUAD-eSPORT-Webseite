@@ -7,7 +7,6 @@ import { cartWithLine, chooseColor, colorsOf, initialChoice, pickVariant, sizesO
 import { useOptionalAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicEmptyState, PublicErrorState } from "@/components/tls/PublicEmptyState";
-import { ShortCaps } from "@/components/tls/ShortCaps";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 // Produktseite des Vereinsshops (#1712): Farbe und Größe wählen (Radiogruppen, mit Pfeiltasten bedienbar), Preis vom
@@ -122,7 +121,7 @@ export default function ShopProductPage() {
           <div className="mt-6 grid gap-10 lg:grid-cols-2">
             <section aria-labelledby="shop-product-title" className="min-w-0 space-y-4">
               {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
-              <h1 id="shop-product-title" className="tls-type-title break-words"><ShortCaps>{product.title}</ShortCaps></h1>
+              <h1 id="shop-product-title" className="tls-type-title break-words">{product.title}</h1>
               {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words">{product.description}</p> : null}
               <Notes notes={data.notes} personalized={product.personalization?.gamertag || product.personalization?.number} signedIn={signedIn} />
             </section>
@@ -132,9 +131,9 @@ export default function ShopProductPage() {
                 {variant?.orderable && data.price_label ? <span className="ml-2 tls-type-label text-brand" data-testid="shop-member-price">{data.price_label}</span> : null}
               </p>
               {variant?.price_note ? <p className="-mt-4 tls-type-small text-white/60">{variant.price_note}</p> : null}
-              <Choices legend="Farbe" name="farbe" options={colors} value={choice.color} swatch
+              <Choices legend="Farbe" name="color" options={colors} value={choice.color} swatch
                 onChange={(color) => setChoice((prev) => chooseColor(variants, prev, color))} />
-              <Choices legend="Größe" name="groesse" options={sizes} value={choice.size}
+              <Choices legend="Größe" name="size" options={sizes} value={choice.size}
                 onChange={(size) => setChoice((prev) => ({ ...prev, size }))} />
               {signedIn ? (
                 <>

@@ -131,10 +131,10 @@ for (const role of ["member", "admin"]) {
     await page.goto("/shop/trikot-gamertag");
     await expect(page.getByTestId("shop-member-price")).toHaveText("Mitgliederpreis");
     // Farbe und Größe mit der Tastatur: Weiß gibt es nicht, also bleibt Schwarz wählbar; Pfeil nach rechts wechselt die Größe.
-    await expect(page.getByTestId("shop-farbe-White").locator("input")).toBeDisabled();
-    await page.getByTestId("shop-groesse-S").locator("input").focus();
+    await expect(page.getByTestId("shop-color-White").locator("input")).toBeDisabled();
+    await page.getByTestId("shop-size-S").locator("input").focus();
     await page.keyboard.press("ArrowRight");
-    await expect(page.getByTestId("shop-groesse-M").locator("input")).toBeChecked();
+    await expect(page.getByTestId("shop-size-M").locator("input")).toBeChecked();
     await page.getByTestId("shop-quantity").fill("2");
     await page.getByTestId("shop-gamertag").fill("Testlöwe");
     await page.getByTestId("shop-add-to-cart").click();
