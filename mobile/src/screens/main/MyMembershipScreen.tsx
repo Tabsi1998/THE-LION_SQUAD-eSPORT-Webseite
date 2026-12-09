@@ -9,12 +9,14 @@ import { SkeletonList } from "../../components/ListState";
 import { MemberCardArt } from "../../components/MemberCardArt";
 import { MemberFileAccounts } from "../../components/MemberFileAccounts";
 import { MemberJerseyNumber } from "../../components/MemberJerseyNumber";
+import { ApplicationStateCard, NumberVisibilityCard, SimpleExitCard } from "./MyMembershipCards";
 import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted } from "../../components/Text";
 import { api, errorMessage } from "../../lib/api";
 import { formatDate, formatDateTime } from "../../lib/format";
 import { areaCard, feeCard, formatMoney, linkPrompt, STATUS_LABELS, TYPE_LABELS, type AreaCard, type DolibarrView } from "../../lib/memberArea";
 import type { InvoiceList } from "../../lib/memberDocuments";
+import { canDeclareSimpleExit, type ExitRequest, type OwnApplication } from "../../lib/membershipOwn";
 import { changedFields, exitLine, fieldLabel, selfRequestLine, validWishedDay, changedWebsiteFields, websiteFieldText, websiteStateLine, type IdentityState, type SelfService, type WebsiteField, type WebsiteProfile } from "../../lib/selfService";
 import { BEREICH } from "../../lib/meinBereich";
 import { navigateToUrl } from "../../navigation/rootNavigation";
@@ -32,7 +34,15 @@ import { colors, radius } from "../../theme";
 type Props = NativeStackScreenProps<MoreStackParamList, "MyMembership">;
 
 type MembershipMe = {
-  membership?: { member_number?: string | null; member_since?: string | null; member_status?: string | null; membership_type?: string | null } | null;
+  membership?: {
+    member_number?: string | null;
+    member_since?: string | null;
+    member_status?: string | null;
+    membership_type?: string | null;
+    // Ohne Dolibarr (#2173 Teil 2, wie im Web #2125): Nummer öffentlich und die offene Austrittserklärung.
+    show_member_number_publicly?: boolean | null;
+    exit_request?: ExitRequest | null;
+  } | null;
   is_active_member?: boolean;
   dolibarr?: DolibarrView;
 };
@@ -55,6 +65,8 @@ export function MyMembershipScreen({ navigation, route }: Props) {
   const [busy, setBusy] = useState<"" | "claim" | "save" | "exit" | "website">("");
   // Eigenes Website-Profil (#260): liegt in der Vereinsakte, sichtbar nur mit Einwilligung.
   const [website, setWebsite] = useState<WebsiteProfile | null>(null);
+  // Der eigene Antrag (#2173 Teil 2): gestellt wird er auf der Website, zurückziehen geht auch hier.
+  const [application, setApplication] = useState<OwnApplication | null>(null);
   const [websiteDraft, setWebsiteDraft] = useState<Record<string, unknown>>({});
   const scrollRef = useRef<ScrollView>(null);
   const anker = useAnker(scrollRef, route?.params?.ziel);
@@ -62,12 +74,13 @@ export function MyMembershipScreen({ navigation, route }: Props) {
   const load = useCallback(async () => {
     setError("");
     try {
-      const [my, list, ident, selfView, websiteView] = await Promise.all([
+      const [my, list, ident, selfView, websiteView, own] = await Promise.all([
         api.get<MembershipMe>("/membership/me"),
         api.get<InvoiceList>("/account/invoices").catch(() => null),
         api.get<IdentityState>("/membership/me/identity").catch(() => null),
         api.get<SelfService>("/membership/me/self-service").catch(() => null),
         api.get<WebsiteProfile>("/membership/me/website-profile").catch(() => null),
+        api.get<OwnApplication | null>("/membership/apply/me").catch(() => null),
       ]);
       setMe(my.data || null);
       setInvoices(list?.data || null);
@@ -76,6 +89,7 @@ export function MyMembershipScreen({ navigation, route }: Props) {
       setDraft({});
       setWebsite(websiteView?.data && websiteView.data.available === true ? websiteView.data : null);
       setWebsiteDraft({});
+      setApplication(own?.data || null);
     } catch (err) {
       setError(errorMessage(err, "Die Mitgliedschaft konnte nicht geladen werden."));
     } finally {
@@ -261,6 +275,9 @@ export function MyMembershipScreen({ navigation, route }: Props) {
         </Card>
         </AnkerView>
 
+        {/* Mitgliedsnummer öffentlich (#2173 Teil 2, wie im Web #2125): entscheidet das Mitglied selbst; Standard ist nein. */}
+        {membership?.member_number ? <NumberVisibilityCard isPublic={Boolean(membership.show_member_number_publicly)} onChanged={load} /> : null}
+
         {/* Meine Nummer (#2050, wie im Web #2034): einmal wählen, danach nur über den Vorstand; der Server sagt, ob es sie gibt. */}
         <AnkerView id="nummer">
           <MemberJerseyNumber />
@@ -279,6 +296,9 @@ export function MyMembershipScreen({ navigation, route }: Props) {
           </Card>
           </AnkerView>
         ) : null}
+
+        {/* Der eigene Antrag (#2173 Teil 2): nur ohne laufende Mitgliedschaft. */}
+        {status === "active" || status === "honorary" ? null : <ApplicationStateCard application={application} onChanged={load} />}
 
         {prompt === "ask" ? (
           <Card style={styles.card} testID="membership-link">
@@ -426,6 +446,13 @@ export function MyMembershipScreen({ navigation, route }: Props) {
             )}
             </AnkerView>
           </Card>
+          </AnkerView>
+        ) : null}
+
+        {/* Austritt ohne Dolibarr (#2173 Teil 2, wie im Web #2125): eine Erklärung an den Vorstand, zurücknehmbar. Mit Dolibarr geht er über „Meine Daten“. */}
+        {canDeclareSimpleExit(status, view?.led_by_dolibarr) && !profile ? (
+          <AnkerView id="austritt">
+            <SimpleExitCard exitRequest={membership?.exit_request} onChanged={load} />
           </AnkerView>
         ) : null}
 

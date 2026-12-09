@@ -36,3 +36,19 @@ export function idSegment(value: unknown): string {
   if (!isValidId(value)) throw new InvalidIdError(value);
   return encodeURIComponent(decodeOnce(String(value).trim()));
 }
+
+/**
+ * Ein Benutzername als kodierter Pfadteil für `/users/public/…` (#2173 Teil 2). Alte Namen aus der Zeit vor der
+ * Namensregel können `/`, `?` oder `#` enthalten; der Server nimmt den Namen als ganzen Rest der Adresse und das Web
+ * kodiert ihn mit `encodeURIComponent` - so öffnen solche Profile auch in der App. Leer, Steuerzeichen, Überlänge und
+ * „.“ oder „..“ als Teil zwischen `/` (aus „../admin“ wird nie ein anderer Abruf) bleiben ausgeschlossen; wirft dann
+ * `InvalidIdError`.
+ */
+export function usernameSegment(value: unknown): string {
+  if (typeof value !== "string" && typeof value !== "number") throw new InvalidIdError(value);
+  const name = decodeOnce(String(value).trim());
+  // eslint-disable-next-line no-control-regex
+  if (!name || name.length > MAX_LENGTH || /[\u0000-\u001f\u007f]/.test(name)) throw new InvalidIdError(value);
+  if (name.split(/[/\\]/).some((part) => part === "." || part === "..")) throw new InvalidIdError(value);
+  return encodeURIComponent(name);
+}

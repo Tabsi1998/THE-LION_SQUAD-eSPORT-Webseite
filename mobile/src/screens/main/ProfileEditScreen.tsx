@@ -246,6 +246,8 @@ export function ProfileEditScreen() {
           <Field label="Lieblingsspiele, getrennt mit Komma" value={form.favorite_games} onChangeText={(v) => setField(setForm, "favorite_games", v)} />
           <Field label="Hauptplattform" value={form.main_platform} onChangeText={(v) => setField(setForm, "main_platform", v)} />
           <Field label="Bevorzugte Rolle" value={form.preferred_role} onChangeText={(v) => setField(setForm, "preferred_role", v)} />
+          {/* Ohne gewählte Stufe privat (#2126, #2173 Teil 2): der Server zeigt die Rolle anderen erst mit Stufe. */}
+          <Muted testID="profile-edit-role-hint">Andere sehen deine Rolle erst, wenn du ihr auf der Website eine Stufe gibst: Mein Bereich → Datenschutz → Sichtbarkeit der Felder.</Muted>
           <InputDeviceChoice value={form.input_devices || []} legacy={legacyInputDeviceText(user as Record<string, any> | null)} onChange={(next) => setField(setForm, "input_devices", next)} />
         </Card>
         <Card style={profileStyles.card}>
