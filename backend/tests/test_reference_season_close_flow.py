@@ -128,6 +128,7 @@ async def _racing(flow, *, final=False):
     return lineage, series
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_team_league_proposal_takes_the_organizer_table_and_the_lineup_members(flow):
     await _board(flow)
@@ -176,6 +177,7 @@ async def test_published_final_decides_the_solo_placement(flow):
     assert (solo["placement"], solo["participant_count"], solo["placement_label"]) == (2, 4, "Finale")
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_confirming_creates_the_reference_once_and_closing_again_updates_it(flow):
     await _board(flow)
@@ -215,6 +217,7 @@ async def test_confirming_creates_the_reference_once_and_closing_again_updates_i
     assert (summary["total"], summary["entries"], summary["podiums"]) == (1, 1, 0)
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_existing_season_reference_is_proposed_and_updated_instead_of_doubled(flow):
     await _board(flow)
@@ -239,6 +242,7 @@ async def test_existing_season_reference_is_proposed_and_updated_instead_of_doub
     assert (await flow.db.reference_series.find_one({"id": series["id"]}))["reference_id"] == old["id"]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_reference_of_another_season_cannot_be_the_target(flow):
     await _board(flow)
@@ -302,6 +306,7 @@ async def test_closing_keeps_hand_values_the_season_does_not_have(flow):
     assert (team["placement"], team["team_count"], team["participant_count"]) == (2, 5, 48)
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_without_end_standing_nothing_is_proposed_and_closing_is_refused(flow):
     """Team-Liga ohne Tabelle: kein leerer Team-Eintrag, kein Abschluss - der von Hand eingetragene Platz bleibt."""
@@ -369,6 +374,7 @@ async def test_belonging_to_a_season_makes_the_reference_at_least_as_strict(flow
     assert unlinked["visibility"] == "public"
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_closing_again_drops_players_who_left_the_season_but_keeps_hand_added_ones(flow):
     await _board(flow)
@@ -407,6 +413,7 @@ async def test_closing_again_drops_the_solo_entry_of_a_player_now_shown_as_guest
     assert saved["entries"][0]["member_profile_ids"] == []
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_an_outdated_reference_form_cannot_overwrite_the_season_end(flow):
     """Formular vor dem Abschluss geöffnet, danach gespeichert: 409 statt still den Endplatz zu überschreiben."""
@@ -447,6 +454,7 @@ async def _set_rank(flow, series, rank):
         {"series_id": series["id"], "scope": "table", "rows.team": OWN}, {"$set": {"rows.$.rank": rank}})
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_hand_edits_of_a_season_entry_survive_closing_again(flow):
     """Probe A: externer Spieler, eigene Bezeichnung und eigener Teamname - der Eintrag bleibt, nur Platz und Feldgröße
@@ -466,6 +474,7 @@ async def test_hand_edits_of_a_season_entry_survive_closing_again(flow):
     assert team["member_profile_ids"] == ["profil-alpha", "profil-beta"]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_hand_lineup_survives_renaming_the_own_team_in_the_season(flow):
     """Probe B: das eigene Team heißt in der Saison neu, der alte Name bleibt Schreibweise - derselbe Eintrag bleibt."""
@@ -499,6 +508,7 @@ async def test_a_season_entry_with_hand_data_is_kept_when_the_season_no_longer_h
         "solo", ["Probe Begleiter"], [], 3)
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_season_player_removed_by_hand_stays_removed(flow):
     await _board(flow)

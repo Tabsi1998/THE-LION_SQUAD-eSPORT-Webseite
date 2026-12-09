@@ -141,6 +141,7 @@ def _expected_table():
     return {team: {**row, "points": row["won"] * 3 + row["drawn"]} for team, row in rows.items()}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_whole_season_entered_by_paste_has_the_right_table_record_and_appearances(flow):
     _, lineage, series = await _setup(flow)
@@ -179,6 +180,7 @@ async def test_a_whole_season_entered_by_paste_has_the_right_table_record_and_ap
     assert players["Spieler A"]["profile_slug"] == "spieler-a"
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_matchday_cards_carry_maps_with_picks_bans_the_time_and_the_other_matches(flow):
     _, lineage, series = await _setup(flow)
@@ -199,6 +201,7 @@ async def test_matchday_cards_carry_maps_with_picks_bans_the_time_and_the_other_
     assert [(item["home"], item["away"]) for item in first["others"]] == [game for game in games if OWN not in game]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_member_profile_shows_the_appearances_of_a_linked_season(flow):
     admin, _, series = await _setup(flow)
@@ -249,6 +252,7 @@ async def test_the_member_profile_counts_races_of_a_racing_season(flow):
                                         "unit_words": ["Rennen", "Rennen"]}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_two_own_teams_on_the_same_matchday_each_get_card_record_and_appearances(flow):
     """Prüfung #1931, Punkt 1: spielen zwei eigene Teams am selben Spieltag, zählt jedes - Karte, Bilanz, Form und
@@ -291,6 +295,7 @@ async def test_two_own_teams_on_the_same_matchday_each_get_card_record_and_appea
         "Black Eins": (1, 1, "Lions Black", 0), "Black Zwei": (0, 1, "Lions Black", 1)}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_played_map_needs_its_result_an_unplayed_pick_or_decider_stays_empty(flow):
     """Prüfung #1931, Punkt 3: eine gespielte Map ohne Ergebnis wird nicht still 0:0 - 422 mit Hinweis auf Spiel, Map

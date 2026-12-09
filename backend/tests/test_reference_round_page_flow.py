@@ -176,6 +176,7 @@ async def test_a_race_without_times_shows_only_place_team_and_points(flow):
     assert page["summary"]["pole"] is None and page["summary"]["fastest_lap"] is None
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_unknown_rounds_and_other_kinds_are_not_found(flow):
     lineage, series, _ = await _season(flow)

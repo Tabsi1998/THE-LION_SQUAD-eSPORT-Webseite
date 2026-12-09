@@ -75,6 +75,7 @@ def _sheet(maps, *extra_maps):
 
 
 # ---------------------------------------------------------------- Auswahl im Ergebnisblatt
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_sheet_offers_the_season_pool_with_images_and_aliases(flow):
     _game, maps, _lineage, series, round_doc = await _setup(flow)
@@ -87,6 +88,7 @@ async def test_the_sheet_offers_the_season_pool_with_images_and_aliases(flow):
         maps["Hafenkante"]["id"], "/api/static/uploads/hafenkante.webp", ["Harbour Edge"])
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_without_season_pool_the_sheet_offers_the_game_library_and_without_game_free_text(flow):
     _game, _maps, _lineage, series, round_doc = await _setup(flow, with_pool=False)
@@ -96,6 +98,7 @@ async def test_without_season_pool_the_sheet_offers_the_game_library_and_without
         ("snd", ["Hafenkante", "Nebelwerk", "Sturmdeck"]), ("stellung", ["Hafenkante", "Glutsenke"])]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_lineage_without_game_has_no_choices(flow):
     _game, _maps, _lineage, series, round_doc = await _setup(flow, with_game=False, with_pool=False)
@@ -103,6 +106,7 @@ async def test_a_lineage_without_game_has_no_choices(flow):
 
 
 # ---------------------------------------------------------------- Speichern mit Snapshot
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_saved_match_keeps_name_and_image_of_its_maps_when_the_library_changes(flow):
     game, maps, lineage, series, round_doc = await _setup(flow)
@@ -128,6 +132,7 @@ async def test_a_saved_match_keeps_name_and_image_of_its_maps_when_the_library_c
     assert veto[2]["outcome"] == "win" and veto[3]["outcome"] == "loss"
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_foreign_map_id_is_refused_with_the_place_of_the_map(flow):
     _game, maps, _lineage, series, round_doc = await _setup(flow)
@@ -144,6 +149,7 @@ async def test_a_foreign_map_id_is_refused_with_the_place_of_the_map(flow):
 
 
 # ---------------------------------------------------------------- Statistik
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_team_league_page_counts_bans_picks_plays_and_results_per_map_for_own_teams(flow):
     _game, maps, lineage, series, round_doc = await _setup(flow)
@@ -192,6 +198,7 @@ async def _codes(flow, series, round_doc, sheet):
 
 
 # ---------------------------------------------------------------- Befund 1: nur aus dem geltenden Pool
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_new_entry_takes_only_maps_of_the_current_season_pool(flow):
     game, maps, _lineage, series, round_doc = await _setup(flow)
@@ -210,6 +217,7 @@ async def test_a_new_entry_takes_only_maps_of_the_current_season_pool(flow):
         {"name": "Hafenkante", "map_id": maps["Hafenkante"]["id"], "mode": "snd"})) == []
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_without_season_pool_only_active_maps_of_the_game_are_taken(flow):
     game, maps, _lineage, series, round_doc = await _setup(flow, with_pool=False)
@@ -221,6 +229,7 @@ async def test_without_season_pool_only_active_maps_of_the_game_are_taken(flow):
     assert await _codes(flow, series, round_doc, _one_map({"name": "Nebelwerk", "map_id": maps["Nebelwerk"]["id"]})) == []
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_saved_match_keeps_its_old_map_when_saved_again(flow):
     game, maps, _lineage, series, round_doc = await _setup(flow)
@@ -243,6 +252,7 @@ async def test_a_saved_match_keeps_its_old_map_when_saved_again(flow):
     assert "map_unknown" in await _codes(flow, series, second, _one_map({"name": "Sturmdeck", "map_id": sturm}))
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_kept_old_map_is_bound_to_its_place_in_the_saved_match(flow):
     """Nachprüfung: die Ausnahme gilt nur für dieselbe Map an derselben Stelle - gleiches Spiel, gleiche Map-Nummer,
@@ -273,6 +283,7 @@ async def test_the_kept_old_map_is_bound_to_its_place_in_the_saved_match(flow):
     assert [(item["match"], item["map"]) for item in problems if item["code"] == "map_unknown"] == [(1, 0)]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_copied_match_with_the_same_teams_does_not_reuse_the_kept_map(flow):
     """Dritte Runde: dieselbe Begegnung ein zweites Mal ins Blatt kopiert - der gespeicherte Snapshot gilt nur für so
@@ -292,6 +303,7 @@ async def test_a_copied_match_with_the_same_teams_does_not_reuse_the_kept_map(fl
 
 
 # ---------------------------------------------------------------- Befund 2: Name und Bild nie aus der Eingabe
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_name_and_image_of_a_library_map_never_come_from_the_input(flow):
     _game, maps, _lineage, series, round_doc = await _setup(flow)
@@ -304,6 +316,7 @@ async def test_name_and_image_of_a_library_map_never_come_from_the_input(flow):
 
 
 # ---------------------------------------------------------------- Befund 4: Mediathek ohne Vollscan der Blätter
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_map_images_of_saved_matches_stay_used_without_scanning_result_sheets(flow):
     from services import media_audit

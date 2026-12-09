@@ -162,6 +162,7 @@ async def test_learned_spellings_count_and_unknown_names_are_yellow(flow, fake_t
     assert 1 not in drivers["rows"][0]["uncertain"] and 1 in drivers["rows"][1]["uncertain"]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_no_table_unavailable_and_team_league_are_refused(flow, fake_table, monkeypatch):
     board, series, _ = await _season(flow)

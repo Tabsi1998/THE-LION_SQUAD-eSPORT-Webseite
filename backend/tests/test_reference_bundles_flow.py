@@ -96,6 +96,7 @@ async def test_the_assistant_groups_unlinked_references_by_organizer_game_mode_a
     assert group["hints"] == []
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_an_existing_lineage_and_season_are_chosen_instead_of_new_ones(flow):
     await _board(flow)
@@ -175,6 +176,7 @@ async def test_bundling_never_opens_visibility_and_follows_a_stricter_existing_l
     assert bundle["linked"] == 2
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_stricter_existing_lineage_tightens_the_linked_reference_and_says_so(flow):
     await _board(flow)
@@ -284,6 +286,7 @@ async def test_undo_keeps_seasons_changed_since(flow):
     assert await flow.db.references.count_documents({"series_id": {"$in": [changed]}}) == 0
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_undo_keeps_the_stricter_visibility_and_names_the_previous_one(flow):
     await _board(flow)
@@ -350,6 +353,7 @@ async def test_undo_never_removes_a_season_filled_without_a_stamp(flow):
     assert await flow.db.references.count_documents({"series_id": {"$in": [first, second]}}) == 0
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_busy_season_leaves_no_new_lineage_or_season_behind(flow):
     await _board(flow)
@@ -372,7 +376,6 @@ async def test_a_busy_season_leaves_no_new_lineage_or_season_behind(flow):
     assert again.status_code == 200, again.text
 
 # ---------------------------------------------------------------- Team-Liga ausgebaut (#2025)
-@pytest.mark.team_league_retired
 @pytest.mark.asyncio
 async def test_bundling_never_creates_a_new_team_league(flow):
     await _board(flow)
@@ -386,7 +389,6 @@ async def test_bundling_never_creates_a_new_team_league(flow):
     assert await flow.db.references.count_documents({"series_id": {"$exists": True}}) == 1  # nur die alte
 
 
-@pytest.mark.team_league_retired
 @pytest.mark.asyncio
 async def test_bundling_adds_no_new_season_to_an_existing_team_league_but_may_link_an_existing_one(flow):
     await _board(flow)

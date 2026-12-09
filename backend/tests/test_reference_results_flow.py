@@ -790,6 +790,7 @@ async def test_round_ids_of_another_series_answer_404_and_other_series_stay_clos
 
 
 # ---------------------------------------------------------------- Team-Liga
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_team_league_own_match_and_the_official_table_with_deviation(flow):
     ctx = await _setup(flow, kind="team_league", scheme="team_league_3_1_0", rules={}, team_name="Probe Löwen",

@@ -8,7 +8,11 @@ Obmann 07.12.2026). Bevor irgendetwas umgewandelt oder entfernt wird, liegt jede
 - alles, was an einer dieser Saisons hängt (Termine, Ergebnisblätter samt Revisionen, Originale, Teilnehmer, Stände,
   Saison-Team),
 - die Referenzen, die zu einer dieser Saisons gehören (``series_id``) oder ihre Saison-Referenz sind (``reference_id``),
-- die Bündelungen, die eine dieser Spuren angelegt oder befüllt haben.
+- die Bündelungen, die eine dieser Spuren angelegt oder befüllt haben,
+- die Map-Pools dieser Saisons in allen Fassungen (``map_pools``, ``scope = reference_series``).
+
+Gesichert werden Dokumente, keine Dateien: Logos und Ergebnis-Bilder bleiben, wo sie sind. Ein späterer Teil, der
+Originale entfernt, muss darum ihre Dateien behalten (die Prüfung der Mediathek sieht nur die lebenden Sammlungen).
 
 Je Quelldokument gibt es genau einen Eintrag (Schlüssel: Sammlung + Kennung). Ein weiterer Lauf - etwa unmittelbar vor
 der Umwandlung in einem späteren Teil - schreibt den neuesten Stand darüber, ``first_backed_up_at`` bleibt. Nichts an
@@ -56,6 +60,10 @@ async def _documents(db) -> list[tuple[str, dict, str | None, str | None]]:
         out.append(("references", row, lineage_of.get(sid), sid))
     async for row in db.reference_bundles.find({"lineage_id": {"$in": lineage_ids}}):
         out.append(("reference_bundles", row, row.get("lineage_id"), None))
+    # Map-Pools der Saisons (alle Fassungen): gespeicherte Ergebnisse zeigen über ihre Fassung darauf.
+    if series_ids:
+        async for row in db.map_pools.find({"scope": "reference_series", "scope_id": {"$in": series_ids}}):
+            out.append(("map_pools", row, lineage_of.get(row.get("scope_id")), row.get("scope_id")))
     return out
 
 
@@ -63,6 +71,8 @@ async def backup_team_league(db, reason: str, actor_id: str | None = None) -> di
     """Sichert alle Team-Liga-Daten nach ``team_league_backups`` und liefert die Zahlen je Sammlung."""
     now = now_utc().isoformat()
     counts: dict[str, int] = {}
+    # Je Quelldokument genau ein Eintrag - auch wenn zwei Läufe gleichzeitig sichern.
+    await db.team_league_backups.create_index([("collection", 1), ("source_id", 1)], unique=True)
     documents = await _documents(db)
     for collection, doc, lineage_id, series_id in documents:
         source = {key: value for key, value in doc.items() if key != "_id"}

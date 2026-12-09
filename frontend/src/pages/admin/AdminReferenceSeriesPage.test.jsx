@@ -164,6 +164,8 @@ test("Spur: Reihenfolge der Stufen - Vorgabe aus der Zahl, Verschieben legt sie 
   apiMock.patch.mockResolvedValue({ data: { id: "spur-2" } });
   renderPage();
   await screen.findByText("Probe Liga 4vs4");
+  // #2025: Eine Team-Liga bekommt keine neue Saison mehr.
+  expect(screen.queryByTestId("series-new-spur-2")).toBeNull();
   fireEvent.click(screen.getByTestId("lineage-edit-spur-2"));
   // #2025: Eine bestehende Team-Liga behält ihre Art in der Auswahl.
   expect(screen.getByTestId("lineage-kind")).toHaveValue("team_league");

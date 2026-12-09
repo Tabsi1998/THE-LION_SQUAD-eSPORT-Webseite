@@ -47,6 +47,7 @@ async def _series(flow, lineage_id: str, **fields) -> dict:
 
 
 # ---------------------------------------------------------------- Anlegen
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_board_creates_all_three_kinds_with_rules_copied_from_a_template(flow):
     await _board(flow)

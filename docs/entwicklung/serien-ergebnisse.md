@@ -63,7 +63,9 @@ Art, als Saison einer bestehenden Team-Liga noch über die Bündelung (422, `ser
 bleiben lesbar und bearbeitbar. Vor jedem weiteren Schritt liegt alles unverändert in `team_league_backups`
 (Startmigration 26, `services/team_league_backup.py`: Spuren, Saisons, Termine, Blätter samt Revisionen, Originale,
 Teilnehmer, Stände, Saison-Team, zugehörige Referenzen und Bündelungen; Protokoll `team_league.backup`). Tests, die
-Team-Ligen anlegen, laufen ohne Sperre (`conftest.team_league_creatable`); mit Marker `team_league_retired` mit ihr.
+Team-Ligen anlegen, nehmen die Sperre mit dem Marker `team_league_creatable` heraus; alle anderen laufen mit ihr.
+Gesichert werden Dokumente samt Map-Pools der Saisons, keine Dateien: wer später Originale entfernt, behält ihre Logos
+und Ergebnis-Bilder.
 Bisher - alles optional, gespeichert nur, was angegeben ist:
 - `matches` hält das eigene Spiel und die übrigen Spiele des Spieltags; welches das eigene ist, sagen die eigenen Teams.
   Die Warnung `own_team_missing` kommt nur, wenn in keinem Spiel ein eigenes Team spielt; die Tabelle rechnet aus allen

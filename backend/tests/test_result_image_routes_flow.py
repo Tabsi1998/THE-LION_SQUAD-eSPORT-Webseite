@@ -136,6 +136,7 @@ async def test_only_board_and_captains_of_the_season(flow, fake_ocr):
         assert (await flow.post(ctx["url"], content=_png(), headers=PNG)).status_code == 200
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_template_per_lineage_and_season(flow, fake_ocr):
     ctx = await _setup(flow, kind="team_league")

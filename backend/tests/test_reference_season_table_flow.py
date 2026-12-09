@@ -273,6 +273,7 @@ async def test_unclear_points_and_unknown_cells_stop_only_their_round(flow):
     assert [item["id"] for item in data["rounds"]] == [item["id"] for item in rounds]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_only_the_board_reads_a_season_table_and_not_for_a_team_league(flow):
     board, series, _ = await _season(flow, rounds=1)

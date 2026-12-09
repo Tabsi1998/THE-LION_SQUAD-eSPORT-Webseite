@@ -51,10 +51,12 @@ async def _old_league(db, lineage_id="alte-liga", series_id="alte-saison"):
     await db.references.insert_one({"id": f"ref-tag-{series_id}", "title": "Probe Liga Spieltag",
                                     "series_id": series_id})
     await db.reference_bundles.insert_one({"id": f"buendel-{series_id}", "lineage_id": lineage_id})
+    await db.map_pools.insert_many([
+        {"id": f"pool-{series_id}-{version}", "scope": "reference_series", "scope_id": series_id, "version": version}
+        for version in (1, 2)])
 
 
 # ---------------------------------------------------------------- keine neue Team-Liga
-@pytest.mark.team_league_retired
 @pytest.mark.asyncio
 async def test_a_new_team_league_cannot_be_created_but_racing_and_series_can(flow):
     await _board(flow)
@@ -67,7 +69,6 @@ async def test_a_new_team_league_cannot_be_created_but_racing_and_series_can(flo
         assert response.status_code == 200, response.text
 
 
-@pytest.mark.team_league_retired
 @pytest.mark.asyncio
 async def test_no_lineage_turns_into_a_team_league(flow):
     await _board(flow)
@@ -77,7 +78,6 @@ async def test_no_lineage_turns_into_a_team_league(flow):
     assert (await flow.db.reference_lineages.find_one({"id": cup["id"]}))["kind"] == "series"
 
 
-@pytest.mark.team_league_retired
 @pytest.mark.asyncio
 async def test_an_existing_team_league_stays_editable_but_gets_no_new_season(flow):
     await _board(flow)
@@ -90,7 +90,6 @@ async def test_an_existing_team_league_stays_editable_but_gets_no_new_season(flo
     assert await flow.db.reference_series.count_documents({"lineage_id": "alte-liga"}) == 1
 
 
-@pytest.mark.team_league_retired
 @pytest.mark.asyncio
 async def test_the_admin_overview_marks_the_team_league_as_retired(flow):
     await _board(flow)
@@ -103,7 +102,7 @@ async def test_the_admin_overview_marks_the_team_league_as_retired(flow):
 
 # ---------------------------------------------------------------- vorher sichern
 async def _snapshot(db) -> dict:
-    names = ("reference_lineages", "reference_series", "references", "reference_bundles", *SERIES_CHILDREN)
+    names = ("reference_lineages", "reference_series", "references", "reference_bundles", "map_pools", *SERIES_CHILDREN)
     return {name: await db[name].find({}, {"_id": 0}).sort("id", 1).to_list(None) for name in names}
 
 
@@ -116,17 +115,20 @@ async def test_the_migration_backs_up_every_team_league_document_and_changes_not
     await db.reference_series.insert_one({"id": "rennen-2026", "lineage_id": "rennen", "season": "2026"})
     await db.reference_rounds.insert_one({"id": "rennen-r1", "series_id": "rennen-2026"})
     await db.references.insert_one({"id": "ref-rennen", "title": "Probe Rennen", "series_id": "rennen-2026"})
+    await db.map_pools.insert_one({"id": "pool-rennen", "scope": "reference_series", "scope_id": "rennen-2026"})
+    await db.map_pools.insert_one({"id": "pool-turnier", "scope": "tournament", "scope_id": "alte-saison"})
     before = await _snapshot(db)
 
     result = await migrations.migrate_team_league_backup(db)
 
-    assert result == "12 documents from 1 team-league lineages (1 seasons) backed up"
+    assert result == "14 documents from 1 team-league lineages (1 seasons) backed up"
     assert await _snapshot(db) == before
     rows = await db[BACKUP_COLLECTION].find({}, {"_id": 0}).to_list(None)
     stored = {(row["collection"], row["source_id"]): row for row in rows}
     expected = {("reference_lineages", "alte-liga"), ("reference_series", "alte-saison"),
                 ("references", "ref-alte-saison"), ("references", "ref-tag-alte-saison"),
-                ("reference_bundles", "buendel-alte-saison"),
+                ("reference_bundles", "buendel-alte-saison"), ("map_pools", "pool-alte-saison-1"),
+                ("map_pools", "pool-alte-saison-2"),
                 *((name, f"{name}-alte-saison") for name in SERIES_CHILDREN)}
     assert set(stored) == expected
     original = next(item for item in before["reference_series"] if item["id"] == "alte-saison")
@@ -134,7 +136,7 @@ async def test_the_migration_backs_up_every_team_league_document_and_changes_not
     assert {row["lineage_id"] for row in rows} == {"alte-liga"}
     assert stored[("references", "ref-alte-saison")]["series_id"] == "alte-saison"
     log = await db.audit_logs.find_one({"action": "team_league.backup"}, {"_id": 0})
-    assert log["data"]["documents"] == 12 and log["data"]["seasons"] == 1
+    assert log["data"]["documents"] == 14 and log["data"]["seasons"] == 1
     assert log["data"]["collections"]["references"] == 2
 
 
@@ -149,8 +151,8 @@ async def test_a_second_run_keeps_one_entry_per_document_with_the_newest_state(f
 
     summary = await backup_team_league(db, reason="zweiter")
 
-    assert summary["lineages"] == 2 and summary["documents"] == 24
-    assert await db[BACKUP_COLLECTION].count_documents({}) == 24
+    assert summary["lineages"] == 2 and summary["documents"] == 28
+    assert await db[BACKUP_COLLECTION].count_documents({}) == 28
     again = await db[BACKUP_COLLECTION].find_one({"source_id": "alte-saison"}, {"_id": 0})
     assert again["doc"]["status"] == "archived" and again["reason"] == "zweiter"
     assert (again["id"], again["first_backed_up_at"]) == (first["id"], first["first_backed_up_at"])
