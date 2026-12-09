@@ -273,9 +273,14 @@ PNG_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, n
 
 
 @router.get("/products/{product_id}/preview")
-async def preview(product_id: str, placement: str = Query(..., max_length=64), color: str = Query(..., max_length=60),
-                  sample: bool = True, me: dict = Depends(require_area("finance"))):
-    """Vorschau: Druckdatei über dem Printful-Vorlagenbild (Sicherheitslinien) auf der Shirtfarbe - als PNG."""
+async def preview(product_id: str, request: Request, placement: str = Query(..., max_length=64),
+                  color: str = Query(..., max_length=60), sample: bool = True,
+                  me: dict = Depends(require_area("finance"))):
+    """Vorschau: Druckdatei über dem Printful-Vorlagenbild (Sicherheitslinien) auf der Shirtfarbe - als PNG. Je Konto
+    gedrosselt wie die Vorschau des Aufbaus (``preview_limit``, eigener Zähler), darüber 429 (#1729)."""
+    limit, window = preview_limit()
+    await enforce_rate_limit(request, "shop:print-preview", limit=limit, window_seconds=window, subject=me["id"],
+                             message=PREVIEW_BUSY)
     db = get_db()
     try:
         product = await shop_products._product(db, product_id)

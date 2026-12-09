@@ -8,15 +8,20 @@ Printful ist dieselbe wie bei den Designs (``routes/shop_print_file_routes.py``)
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from auth import require_area
 from database import get_db
+from routes.shop_product_routes import PREVIEW_BUSY, preview_limit
 from services import shop_gamertag
+from services.rate_limit import enforce_rate_limit
 from services.shop_common import ShopError
 
 router = APIRouter(prefix="/api/admin/shop", tags=["shop"])
+
+TEST_FILE_LIMIT = 20  # Testdateien je Konto und Minute - jede wird gerendert und abgelegt (#1729)
+TEST_FILE_BUSY = "Zu viele Testdateien. Bitte warte noch {wait}."
 
 
 class NameBody(BaseModel):
@@ -66,8 +71,12 @@ async def gamertag_view(me: dict = Depends(require_area("finance"))):
 
 
 @router.post("/gamertag/preview")
-async def gamertag_preview(body: NameBody, me: dict = Depends(require_area("finance"))):
-    """Die Druckdatei zum Ansehen - geprüft (auch Wortfilter) und gerendert, aber nicht abgelegt."""
+async def gamertag_preview(body: NameBody, request: Request, me: dict = Depends(require_area("finance"))):
+    """Die Druckdatei zum Ansehen - geprüft (auch Wortfilter) und gerendert, aber nicht abgelegt. Je Konto gedrosselt
+    wie die anderen Vorschauen (``preview_limit``, eigener Zähler), darüber 429 (#1729)."""
+    limit, window = preview_limit()
+    await enforce_rate_limit(request, "shop:gamertag-preview", limit=limit, window_seconds=window, subject=me["id"],
+                             message=PREVIEW_BUSY)
     try:
         return await shop_gamertag.preview(get_db(), body.text, color_key=body.color)
     except ShopError as exc:
@@ -75,8 +84,11 @@ async def gamertag_preview(body: NameBody, me: dict = Depends(require_area("fina
 
 
 @router.post("/gamertag/test-files")
-async def gamertag_test_file(body: TestFileBody, me: dict = Depends(require_area("finance"))):
-    """Eine Testdatei mit Prüfsumme und öffentlicher Adresse für den Testentwurf an Printful (#2062)."""
+async def gamertag_test_file(body: TestFileBody, request: Request, me: dict = Depends(require_area("finance"))):
+    """Eine Testdatei mit Prüfsumme und öffentlicher Adresse für den Testentwurf an Printful (#2062). Je Konto höchstens
+    ``TEST_FILE_LIMIT`` in der Minute (#1729)."""
+    await enforce_rate_limit(request, "shop:gamertag-file", limit=TEST_FILE_LIMIT, window_seconds=60,
+                             subject=me["id"], message=TEST_FILE_BUSY)
     db = get_db()
     try:
         stored = await shop_gamertag.store(db, body.text, purpose="test", color_key=body.color, actor_id=me["id"],
