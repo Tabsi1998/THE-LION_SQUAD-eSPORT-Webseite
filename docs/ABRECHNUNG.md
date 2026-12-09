@@ -127,6 +127,33 @@ der Leitung eingetragen), entsteht dabei keine Rechnung.
 enthält, setzt ihr im Abschnitt „Startgeld“ den Haken „Im Eventbeitrag enthalten“ – dann zeigt
 das Turnier kein Startgeld und es entsteht keine zweite Rechnung.
 
+## Shop-Bestellungen (#1717)
+
+**Jede Shop-Bestellung wird genau eine Rechnung.** Der Rechnungs-Job (alle zwei Minuten) legt zu jeder Bestellung im
+Stand „bestellt“ oder „wartet auf Zahlung“, die noch keinen Auftrag hat, genau einen an (Quelle „Vereinsshop“ in der
+Finanzübersicht, Filter „shop“). Ab dort gilt derselbe Weg wie bei Events: Geschäftspartner, Beleg mit externer
+Referenz (nie doppelt, auch nach Ausfall oder verlorener Antwort), Stand und Zahlung nachlesen, Prüffälle.
+
+- **Zeilen:** nach dem Vertrag aus #2135 (`shop_pricing.invoice_lines`, siehe `docs/SHOP.md`): je Artikel
+  „Produkt - Farbe / Größe“ mit Menge (der Vereinsaufschlag öffentlicher Käufe steckt in dieser Zeile), „Versand“ und,
+  wenn größer 0, „Zusatzkosten Printful“ - brutto, die Summe ist genau der Betrag der Bestellung. Darunter
+  „Shop-Bestellung LSW-… am TT.MM.JJJJ“. **Kein Gamertag, keine Vereinsnummer** auf der Rechnung (Entscheidung Obmann,
+  08.12.2026). Waren sind Zeilen vom Typ „Produkt“, Versand und Zusatzkosten Leistungen; es sind freie Zeilen, eigene
+  Artikel in Dolibarr braucht es nicht.
+- **Zahlungsziel:** eigenes Feld „Zahlungsziel Shop“ unter Finanzübersicht → Rechnungsangaben (Vorgabe 14 Tage wie an
+  der Kasse). Event- und Turnierrechnungen behalten ihr Ziel. Ohne dieses Feld bleibt jede Shop-Rechnung Entwurf.
+- **Steuer:** Artikelzeilen tragen das Steuerprofil des Produkts, Versand das der Bestellung. Fehlt eines (#1701 ist
+  offen), bleibt der Beleg **immer Entwurf**, auch mit „gleich freigeben“ - die Steuer setzt ihr dann in Dolibarr.
+- **Geschäftspartner:** Mitglieder mit bestätigter Zuordnung bekommen ihren Geschäftspartner aus Dolibarr. Wer neu
+  angelegt wird, heißt wie die an der Kasse bestätigte Rechnungsanschrift (Name oder Firma, Straße, PLZ, Ort) - nie wie
+  der Anzeigename des Kontos. Bestehende Geschäftspartner ändert die Website nie. Gleiche E-Mail → „Zuordnung prüfen“.
+- **Stand an der Bestellung:** Nummer und Zahlungsstand stehen an der Bestellung. Freigegeben → „wartet auf Zahlung“,
+  in Dolibarr voll bezahlt (auch „bezahlt mit Abzug“) → „bezahlt“. Ein Entwurf ändert den Bestellstand nicht.
+- **Storno:** Wird die Bestellung storniert oder läuft ab, bevor es einen Beleg gibt, schließt der Auftrag. Gibt es den
+  Beleg schon, bleibt er - mit Prüffall „Storniert, Beleg existiert“ und, mit Schalter, Gutschrift-Entwurf.
+- Ergeben die Zeilen nicht den Betrag der Bestellung (darf nicht vorkommen), entsteht kein Auftrag; der Grund steht an
+  der Bestellung (`billing_error`), abgerechnet wird von Hand.
+
 ## Zahlungs-QR-Code bei Rechnungen (#1244)
 
 **Offene Rechnungen lassen sich per Banking-App überweisen.** In Mein Bereich → Rechnungen & Unterlagen zeigt jede

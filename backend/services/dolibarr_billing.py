@@ -115,8 +115,27 @@ def tax_confirmed(settings: dict) -> bool:
     return bool(settings.get("tax_confirmed_at"))
 
 
-def may_auto_validate(settings: dict) -> bool:
-    return bool(settings.get("invoice_auto_validate")) and terms_complete(settings) and tax_confirmed(settings)
+def may_auto_validate(settings: dict, order: dict | None = None) -> bool:
+    """Gleich freigeben nur mit Schalter, vollständigen Konditionen und bestätigten Steuersätzen. Shop-Belege (#1717)
+    zusätzlich nur mit dem Zahlungsziel des Shops und mit Steuerprofil an jeder Zeile - sonst Entwurf."""
+    if not (bool(settings.get("invoice_auto_validate")) and terms_complete(settings) and tax_confirmed(settings)):
+        return False
+    if (order or {}).get("kind") == "shop":
+        return bool(shop_payment_term(settings)) and not (order.get("snapshot") or {}).get("tax_open")
+    return True
+
+
+SHOP_TERM_FIELD = "invoice_shop_payment_term_id"
+
+
+def shop_payment_term(settings: dict) -> int | None:
+    """Das Zahlungsziel für Shop-Rechnungen (#1717, Vorgabe 14 Tage wie an der Kasse) - eigenes Feld, damit Event- und
+    Turnierrechnungen ihr Ziel behalten."""
+    try:
+        value = int(settings.get(SHOP_TERM_FIELD) or 0)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
 
 
 # ---------------------------------------------------------------- Rechnungs-PDF (#840)
@@ -252,6 +271,8 @@ def line_context(facts: dict, line: dict) -> str:
     quantity = int(line.get("quantity") or 1)
     per_person = line.get("basis") == "per_person"
     person = facts.get("person") or ""
+    if facts.get("kind") == "shop":
+        return head   # „Shop-Bestellung LSW-… am 09.12.2026“ - nie eine Person oder ein Gamertag (#1717)
     if facts.get("kind") == "tournament":
         team = f"Team {facts['team']}" if facts.get("team") else person
         who = f"{team}, {quantity} Spieler" if per_person and quantity > 1 else team
@@ -285,7 +306,9 @@ def invoice_lines(snapshot: dict, settings: dict, facts: dict | None = None, ext
                 desc = f"{desc}\n{context}"
         if index == 0 and (extra_text or "").strip():
             desc = f"{desc}\n{extra_text.strip()}"
-        entry = {"desc": desc[:MAX_DESC], "subprice": net, "qty": int(line.get("quantity") or 1), "tva_tx": rate, "product_type": 1}
+        # Shop-Waren sind Typ 0 (#1717), alles andere Leistungen.
+        entry = {"desc": desc[:MAX_DESC], "subprice": net, "qty": int(line.get("quantity") or 1), "tva_tx": rate,
+                 "product_type": 0 if line.get("product_type") == 0 else 1}
         if line.get("dolibarr_product_id"):
             entry["fk_product"] = int(line["dolibarr_product_id"])
         lines.append(entry)
@@ -299,10 +322,11 @@ def invoice_text_preview(order: dict, settings: dict, facts: dict) -> list[str]:
 
 def invoice_payload(order: dict, socid: int, settings: dict, *, facts: dict, person: str) -> dict:
     snapshot = order.get("snapshot") or {}
-    note = f"Anmeldung: {source_label(facts)} – {person}"
+    shop = order.get("kind") == "shop"
+    note = source_label(facts) if shop else f"Anmeldung: {source_label(facts)} – {person}"
     if (order.get("invoice_extra_text") or "").strip():
         note = f"{note}\n{order['invoice_extra_text'].strip()}"
-    return {
+    payload = {
         "socid": int(socid),
         "type": 0,
         "date": int(time.time()),
@@ -310,7 +334,12 @@ def invoice_payload(order: dict, socid: int, settings: dict, *, facts: dict, per
         "note_public": note[:MAX_DESC],
         "lines": invoice_lines(snapshot, settings, facts, order.get("invoice_extra_text") or ""),
         **invoice_terms(settings),
+        # Shop (#1717): das Zahlungsziel des Shops. Fehlt es, kein Ziel aus den Event-Angaben - der Beleg bleibt Entwurf.
+        **({"cond_reglement_id": shop_payment_term(settings)} if shop and shop_payment_term(settings) else {}),
     }
+    if shop and not shop_payment_term(settings):
+        payload.pop("cond_reglement_id", None)
+    return payload
 
 
 # ---------------------------------------------------------------- Leistungen aus Dolibarr
@@ -357,8 +386,23 @@ async def remember_customer(db, settings: dict, user_id: str, thirdparty_id: int
     )
 
 
-async def ensure_thirdparty(db, settings: dict, client: DolibarrClient, user: dict) -> int:
-    """Der Geschäftspartner der Person - gefunden, am Mitglied gelesen oder neu angelegt. Sonst `Waiting`."""
+async def _shop_party(db, order: dict) -> dict | None:
+    """Für einen neuen Geschäftspartner zu einer Shop-Bestellung (#1717): Name und Anschrift aus der an der Kasse
+    bestätigten Rechnungsanschrift - nicht der Anzeigename des Kontos. Ein bestehender Geschäftspartner wird nie geändert."""
+    if order.get("kind") != "shop":
+        return None
+    shop_order = await db.shop_orders.find_one({"id": order.get("registration_id")}, {"_id": 0, "billing_address": 1})
+    address = (shop_order or {}).get("billing_address") or {}
+    if not address.get("name") or address.get("anonymized"):
+        return None
+    street = ", ".join(part for part in (address.get("street"), address.get("street2")) if part)
+    return {"name": address.get("company") or address["name"], "address": street, "zip": address.get("zip") or "",
+            "town": address.get("city") or ""}
+
+
+async def ensure_thirdparty(db, settings: dict, client: DolibarrClient, user: dict, *, new_party: dict | None = None) -> int:
+    """Der Geschäftspartner der Person - gefunden, am Mitglied gelesen oder neu angelegt. Sonst `Waiting`.
+    ``new_party`` (Shop): Name und Anschrift, falls ein neuer angelegt wird."""
     link = await verified_link(db, settings, user["id"])
     if link and link.get("thirdparty_id"):
         return int(link["thirdparty_id"])
@@ -377,8 +421,9 @@ async def ensure_thirdparty(db, settings: dict, client: DolibarrClient, user: di
         if clashes:
             ids = ", ".join(str(row.get("id")) for row in clashes[:3])
             raise Waiting("waiting_review", f"In Dolibarr gibt es schon einen Geschäftspartner mit dieser E-Mail (Nr. {ids}). Bitte in der Finanzübersicht zuordnen oder neu anlegen lassen.")
-    name = str(user.get("display_name") or user.get("username") or "Website-Konto").strip()
-    socid = await client.create_thirdparty(name=name, email=email or None, note=f"Angelegt von der Website für Konto {user['id']}")
+    name = str((new_party or {}).get("name") or user.get("display_name") or user.get("username") or "Website-Konto").strip()
+    address = {key: value for key, value in (new_party or {}).items() if key != "name" and value}
+    socid = await client.create_thirdparty(name=name, email=email or None, note=f"Angelegt von der Website für Konto {user['id']}", **address)
     if link:
         await db.dolibarr_links.update_one({"id": link["id"]}, {"$set": {"thirdparty_id": socid, "thirdparty_source": "created", "updated_at": now_utc().isoformat()}})
     else:
@@ -544,6 +589,10 @@ async def _mark_invoiced(db, order: dict, state: dict, *, payments: list[dict] |
     collection = {"event": db.event_registrations, "tournament": db.tournament_registrations}.get(order.get("kind"))
     if collection is not None:
         await collection.update_one(own_registration(order), {"$set": invoice_fields(state)})
+    elif order.get("kind") == "shop":
+        from services import shop_billing
+
+        await shop_billing.mirror(db, order, invoice_fields(state), state)
 
 
 async def create_invoice_for(db, settings: dict, client: DolibarrClient, order: dict) -> dict:
@@ -551,12 +600,18 @@ async def create_invoice_for(db, settings: dict, client: DolibarrClient, order: 
     user = await db.users.find_one({"id": order["user_id"]}, {"_id": 0, "id": 1, "display_name": 1, "username": 1, "email": 1})
     if not user:
         raise Waiting("failed", "Das Konto der Person gibt es nicht mehr.")
-    socid = await ensure_thirdparty(db, settings, client, user)
+    socid = await ensure_thirdparty(db, settings, client, user, new_party=await _shop_party(db, order))
     existing = await client.invoices_by_ref_ext(ref_ext_for(order))
     if existing:
         invoice = await client.invoice(int(existing[0]["id"]))
         await ensure_pdf(db, settings, client, order, invoice)
         return _invoice_state(invoice)
+    if order.get("kind") == "shop":
+        # Sicherheitsnetz (#1717): eine inzwischen stornierte oder abgelaufene Bestellung bekommt keinen neuen Beleg -
+        # ein schon angelegter (oben über ``ref_ext`` gefunden) bleibt und wird zum Prüffall.
+        shop_order = await db.shop_orders.find_one({"id": order.get("registration_id")}, {"_id": 0, "status": 1})
+        if not shop_order or shop_order.get("status") in ("cancelled", "expired"):
+            raise Waiting("cancelled", "Die Bestellung ist storniert oder abgelaufen – keine Rechnung.")
     facts = await booking_facts(db, order)
     if not facts.get("person"):
         facts["person"] = user.get("display_name") or user.get("username") or ""
@@ -566,7 +621,7 @@ async def create_invoice_for(db, settings: dict, client: DolibarrClient, order: 
     await db.billing_orders.update_one({"id": order["id"]}, {"$set": {"invoice_id": invoice_id, "thirdparty_id": socid, "updated_at": now_utc().isoformat()}})
     # Freigeben nur mit vollständigen Konditionen (#370) und bestätigten Steuersätzen (#322) -
     # sonst bleibt der Beleg Entwurf zur Prüfung.
-    if may_auto_validate(settings):
+    if may_auto_validate(settings, order):
         await client.validate_invoice(invoice_id)
     invoice = await client.invoice(invoice_id)
     # Das PDF gleich mitbauen (#840) - beim Freigeben über die Schnittstelle entsteht keins.

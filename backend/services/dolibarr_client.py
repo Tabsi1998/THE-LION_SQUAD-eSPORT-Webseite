@@ -337,8 +337,11 @@ class DolibarrClient:
             raise
         return data if isinstance(data, list) else []
 
-    async def create_thirdparty(self, *, name: str, email: str | None, note: str) -> int:
-        payload = {"name": name[:120], "email": email or "", "client": 1, "code_client": "-1", "note_private": note[:500]}
+    async def create_thirdparty(self, *, name: str, email: str | None, note: str, address: str = "", zip: str = "",
+                                town: str = "") -> int:
+        """Ein neuer Kunde. Anschrift nur, wenn sie bekannt ist (Shop, #1717); das Land setzt die Finanzverwaltung."""
+        payload = {"name": name[:120], "email": email or "", "client": 1, "code_client": "-1", "note_private": note[:500],
+                   **{key: value for key, value in (("address", address[:255]), ("zip", zip[:25]), ("town", town[:80])) if value}}
         data = await self._send("POST", "/thirdparties", payload)
         return _as_id(data)
 

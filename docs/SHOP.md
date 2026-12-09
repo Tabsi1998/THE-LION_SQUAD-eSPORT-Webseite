@@ -126,6 +126,9 @@ setzen `status` nie selbst.
   Printful; sie geht dann zurück nach „wartet auf Zahlung“.
 - **Zahlung getrennt:** Offen, teilweise bezahlt, überfällig und gutgeschrieben sind Stände der Dolibarr-Rechnung
   (#1717), keine Bestellstände. Nach `paid` geht es erst bei vollständiger Zahlung; „überfällig“ storniert nichts.
+  Die Rechnung selbst (Auftrag, Zeilen, Zahlungsziel, Storno) beschreibt `docs/ABRECHNUNG.md`, Abschnitt
+  „Shop-Bestellungen (#1717)“: freigegeben → `awaiting_payment`, voll bezahlt → `paid` (Quelle `dolibarr`); `cancelled`
+  und `expired` schließen den Rechnungsauftrag (`shop_order_status.ENDS_BILLING`).
   `expired` setzt nur ein vom Betreiber ausdrücklich eingestelltes Storno.
 - **Idempotent:** Steht die Bestellung schon im Ziel, ändert ein zweiter Aufruf nichts und schreibt kein Ereignis.
   Mit `tolerate_behind=True` gilt das auch für eine verspätete Meldung, deren Ziel auf dem Hauptweg schon hinter dem

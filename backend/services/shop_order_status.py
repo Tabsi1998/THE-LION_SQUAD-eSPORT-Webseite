@@ -181,7 +181,21 @@ async def transition(db, order_id: str, target: str, *, actor_id: str | None, so
                        log_safe(target))
         raise ShopConflict(STALE)
     await record(db, order_id, current, target, version + 1, actor_id=actor_id, source=source, reason=clean_reason)
+    if target in ENDS_BILLING:
+        await _end_billing(db, order_id, target, clean_reason)
     return updated, True
+
+
+# Storniert oder abgelaufen (#1717): kein Beleg mehr anlegen. Gibt es ihn schon, bleibt er - die Finanzverwaltung bekommt
+# den Prüffall „Storniert, Beleg existiert“ und, mit Schalter, einen Gutschrift-Entwurf (wie bei Events).
+ENDS_BILLING = frozenset({CANCELLED, EXPIRED})
+
+
+async def _end_billing(db, order_id: str, target: str, reason: str | None) -> None:
+    from services import billing_orders
+
+    await billing_orders.cancel_orders_for(db, kind="shop", registration_id=order_id,
+                                           reason=reason or f"Bestellung {label(target)}")
 
 
 async def record(db, order_id: str, current: str | None, target: str, version: int, *, actor_id: str | None,

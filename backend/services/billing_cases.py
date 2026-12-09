@@ -123,7 +123,7 @@ async def cases_for_order(db, order_id: str) -> list[dict]:
 def case_query(status: str = "open", *, kind: str | None = None, source_id: str | None = None, user_ids: list[str] | None = None) -> dict:
     """Die Auswahl von Finanzen (#2131): Liste und Zähler lesen dieselbe Abfrage, sonst nennt die Kachel etwas anderes als die Liste."""
     query: dict = {} if status == "all" else {"status": status}
-    if kind in ("event", "tournament"):
+    if kind in ("event", "tournament", "shop"):
         query["source_kind"] = kind
     if source_id:
         query["source_id"] = source_id

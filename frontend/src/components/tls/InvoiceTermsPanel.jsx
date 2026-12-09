@@ -16,6 +16,9 @@ const FIELDS = [
   { key: "payment_mode_id", setting: "invoice_payment_mode_id", list: "modes", label: "Zahlungsart", hint: "Vorgabe des Vereins: Banküberweisung" },
   { key: "bank_account_id", setting: "invoice_bank_account_id", list: "accounts", label: "Bankkonto", hint: "das Girokonto des Vereins" },
 ];
+// Zahlungsziel nur für Shop-Rechnungen (#1717): eigenes Feld, Event- und Turnierrechnungen behalten ihr Ziel. Ohne bleibt
+// jede Shop-Rechnung Entwurf. Gespeichert wird es nur, wenn es sich geändert hat.
+const SHOP_FIELD = { key: "shop_payment_term_id", setting: "invoice_shop_payment_term_id", list: "terms", label: "Zahlungsziel Shop", hint: "Vorgabe: 14 Tage wie an der Kasse – ohne bleibt jede Shop-Rechnung Entwurf" };
 
 // Die Listen holt das Feld je nach Seite: Dolibarr → Verbindung (System) oder Finanzübersicht → Rechnungsangaben (#1358).
 export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl = "/admin/dolibarr/invoice-options", saveLabel = "Konditionen speichern" }) {
@@ -31,6 +34,9 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
     setDraft(valuesOf({ payment_term_id: termId, payment_mode_id: modeId, bank_account_id: accountId }));
   }, [termId, modeId, accountId]);
   useEffect(() => { setLang(savedLang); }, [savedLang]);
+  const savedShopTerm = terms?.shop_payment_term_id ? String(terms.shop_payment_term_id) : "";
+  const [shopTerm, setShopTerm] = useState(savedShopTerm);
+  useEffect(() => { setShopTerm(savedShopTerm); }, [savedShopTerm]);
   // Zahlungs-QR-Code (#1244): Vorgabe an. Ob er erscheint, hängt am gespeicherten Konto - nach dem Umschalten oder einem
   // neuen Konto liest die Seite den Stand neu.
   const qrOn = terms?.payment_qr !== false;
@@ -44,14 +50,38 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
   }, [connected, optionsUrl, qrOn, accountId]);
 
   const termsDirty = FIELDS.some((field) => String(draft[field.key] || "") !== String(terms?.[field.key] || ""));
-  const dirty = termsDirty || lang !== savedLang;
+  const shopDirty = shopTerm !== savedShopTerm;
+  const dirty = termsDirty || lang !== savedLang || shopDirty;
   // Solange die Listen aus Dolibarr unterwegs sind, steht ein gesperrtes Auswahlfeld da - nicht das Feld für die Nummer
   // von Hand: das wurde sonst nach dem Laden unter dem Finger zur Auswahl getauscht, Getipptes inklusive.
   const listsLoading = Boolean(connected) && options === null;
   const suggested = options?.suggested || {};
   const canSuggest = FIELDS.some((field) => suggested[field.key] && !draft[field.key]);
   const complete = FIELDS.every((field) => Number(draft[field.key]) > 0);
-  const save = () => onSave({ ...Object.fromEntries(FIELDS.map((field) => [field.setting, Number(draft[field.key]) > 0 ? Number(draft[field.key]) : 0])), invoice_pdf_lang: lang });
+  const save = () => onSave({
+    ...Object.fromEntries(FIELDS.map((field) => [field.setting, Number(draft[field.key]) > 0 ? Number(draft[field.key]) : 0])),
+    ...(shopDirty ? { [SHOP_FIELD.setting]: Number(shopTerm) > 0 ? Number(shopTerm) : 0 } : {}),
+    invoice_pdf_lang: lang,
+  });
+  const fieldInput = (field, value, setValue) => {
+    const list = options?.[field.list];
+    if (listsLoading) {
+      return (
+        <select disabled value="" onChange={() => {}} aria-busy="true" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm opacity-60" data-testid={`invoice-terms-${field.key}`}>
+          <option value="">Liste lädt …</option>
+        </select>
+      );
+    }
+    if (Array.isArray(list) && list.length) {
+      return (
+        <select value={value || ""} onChange={(ev) => setValue(ev.target.value)} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`invoice-terms-${field.key}`}>
+          <option value="">– bitte wählen –</option>
+          {list.map((item) => <option key={item.id} value={item.id}>{item.label}{item.code ? ` (${item.code})` : ""}</option>)}
+        </select>
+      );
+    }
+    return <input value={value || ""} onChange={(ev) => setValue(ev.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Nummer aus Dolibarr" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`invoice-terms-${field.key}`} />;
+  };
 
   return (
     <div className="border border-white/10 rounded-sm p-3 space-y-3" data-testid="invoice-terms">
@@ -70,28 +100,19 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
         </div>
       )}
       <div className="grid sm:grid-cols-3 gap-3">
-        {FIELDS.map((field) => {
-          const list = options?.[field.list];
-          return (
-            <label key={field.key} className="tls-type-small">
-              <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{field.label}</div>
-              {listsLoading ? (
-                <select disabled value="" onChange={() => {}} aria-busy="true" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm opacity-60" data-testid={`invoice-terms-${field.key}`}>
-                  <option value="">Liste lädt …</option>
-                </select>
-              ) : Array.isArray(list) && list.length ? (
-                <select value={draft[field.key] || ""} onChange={(ev) => setDraft((current) => ({ ...current, [field.key]: ev.target.value }))} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`invoice-terms-${field.key}`}>
-                  <option value="">– bitte wählen –</option>
-                  {list.map((item) => <option key={item.id} value={item.id}>{item.label}{item.code ? ` (${item.code})` : ""}</option>)}
-                </select>
-              ) : (
-                <input value={draft[field.key] || ""} onChange={(ev) => setDraft((current) => ({ ...current, [field.key]: ev.target.value.replace(/\D/g, "") }))} inputMode="numeric" placeholder="Nummer aus Dolibarr" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`invoice-terms-${field.key}`} />
-              )}
-              <div className="mt-1 text-white/40">{field.hint}</div>
-            </label>
-          );
-        })}
+        {FIELDS.map((field) => (
+          <label key={field.key} className="tls-type-small">
+            <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{field.label}</div>
+            {fieldInput(field, draft[field.key], (value) => setDraft((current) => ({ ...current, [field.key]: value })))}
+            <div className="mt-1 text-white/40">{field.hint}</div>
+          </label>
+        ))}
       </div>
+      <label className="block tls-type-small max-w-xs">
+        <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{SHOP_FIELD.label}</div>
+        {fieldInput(SHOP_FIELD, shopTerm, setShopTerm)}
+        <div className="mt-1 text-white/40">{SHOP_FIELD.hint}</div>
+      </label>
       <PaymentQrSetting on={qrOn} state={connected ? options?.payment_qr : null} connected={connected} loading={listsLoading} busy={busy} onSave={onSave} />
       <label className="block tls-type-small max-w-xs">
         <div className="uppercase tracking-widest text-white/45 font-bold mb-1">Sprache der Rechnungs-PDFs</div>
