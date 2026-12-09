@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.126.0 (09.12.2026)
+
+### Neu
+
+* Shop – Dolibarr-Rechnung für jede Bestellung (#1717)
+* Shop – Kasse mit Anschrift, Vorschau, Bedingungen und Überweisung (#1714)
+* Shop – Lieferzeit von Printful und Markierung bei Versandpauschale (#2831)
+* Shop – Rechtstexte als Entwurf mit Vorschau im Admin (#2813)
+* Shop-Seiten – Liste und Produktseite (Teil 1) (#2832)
+* Sponsoren-Haken „Im Stream zeigen“ für das Stream-System (#2833)
+
+### Fehlerbehebungen
+
+* Funde aus GP3 – Umbauplan mit gelosten Plätzen, Auslosungs-Erinnerung mit Baumteil, Abmelden ohne QR (#2828)
+* Letzte Kontrast- und Namensfunde behoben, Prüftor-Liste bekannter Funde leer (#2830)
+* Shop – Druckdatei-Adresse antwortet auch auf HEAD (#2835)
+
 ## 1.125.0 (09.12.2026)
 
 ### Neu
