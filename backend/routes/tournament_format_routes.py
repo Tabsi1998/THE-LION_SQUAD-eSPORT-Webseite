@@ -9,6 +9,7 @@ from services.custom_bracket import (
     build_matches_v2_from_schema,
     groups_from_generated_matches,
 )
+from services.competition_standings import public_group
 from services.competition_versions import persist_competition_versions
 from services import group_knockout, swiss_rounds
 from services import tournament_guard
@@ -90,7 +91,6 @@ async def _swiss_tournament(db, tid: str) -> dict:
     return t
 
 
-STAFF_ONLY_GROUP_FIELDS = ("placement_decision", "advancement_conflict")
 SWISS_CANCELLED = "Das Turnier ist abgesagt – es gibt keine neue Runde."
 
 
@@ -240,7 +240,7 @@ async def list_groups(tid: str, user=Depends(get_optional_user)):
     if await _is_tournament_staff(tid, user):
         return groups
     # Entscheidung bei Gleichstand und Widerspruch im Baum (#1778): Begründung und wer entschied, nur für die Leitung.
-    return [{key: value for key, value in group.items() if key not in STAFF_ONLY_GROUP_FIELDS} for group in groups]
+    return [public_group(group) for group in groups]
 
 
 # ---------------------------------------------------------------- Gruppenphase → K.-o.-Phase (#1778)

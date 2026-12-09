@@ -909,6 +909,15 @@ def _swiss_rows(matches: list[dict], registrations: list[dict], settings: dict |
     return rows
 
 
+# Gruppenphase → K.-o.-Phase (#1778): Entscheidung bei Gleichstand (Begründung, wer, wann) und Widerspruch im Baum
+# gehören nur der Leitung - jede Tabelle (Rangliste, Event, Saison, Profil) gibt die Gruppe ohne sie heraus.
+STAFF_ONLY_GROUP_FIELDS = ("placement_decision", "advancement_conflict")
+
+
+def public_group(group: dict) -> dict:
+    return {key: value for key, value in (group or {}).items() if key not in STAFF_ONLY_GROUP_FIELDS}
+
+
 def group_standings(matches: list[dict], registrations: list[dict], groups: list[dict], *,
                     tournament: dict | None = None) -> list[dict]:
     """Je Gruppe eine Tabelle. ``tournament`` (#1559): seine Reihenfolge bei Punktgleichheit (``table_tiebreakers``) gilt
@@ -931,7 +940,7 @@ def group_standings(matches: list[dict], registrations: list[dict], groups: list
             if registration_id in registration_map
         ]
         result.append({
-            "group": group,
+            "group": public_group(group),
             "standings": round_robin_standings(group_matches, group_registrations, tournament=table_settings),
         })
     return result

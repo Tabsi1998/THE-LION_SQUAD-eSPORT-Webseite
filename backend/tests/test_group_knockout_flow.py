@@ -403,8 +403,8 @@ async def test_undo_is_refused_once_the_knockout_of_that_group_has_begun(flow):
     _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 8, 2, 2)
     knockout = await _stage_matches(flow, tournament, "single_elimination")
     first = next(m for m in knockout if m["round"] == 1 and ranked["A"][0] in [s["registration_id"] for s in m["slots"]])
-    await _report(flow, first, ranked["A"][0], next(s["registration_id"] for s in first["slots"]
-                                                     if s["registration_id"] != ranked["A"][0]))
+    opponent = next(s["registration_id"] for s in first["slots"] if s["registration_id"] != ranked["A"][0])
+    await _report(flow, first, ranked["A"][0], opponent)
     last = await _group_match(flow, tournament, "group_A", ranked["A"][2], ranked["A"][3])
     refused = await flow.post(f"/api/matches/{last['id']}/result/undo", json={})
     assert refused.status_code == 409
@@ -465,8 +465,8 @@ async def test_correction_after_a_played_knockout_match_keeps_the_tree_and_tells
     _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 8, 2, 2)
     knockout = await _stage_matches(flow, tournament, "single_elimination")
     first = next(m for m in knockout if m["round"] == 1 and ranked["A"][0] in [s["registration_id"] for s in m["slots"]])
-    await _report(flow, first, ranked["A"][0], next(s["registration_id"] for s in first["slots"]
-                                                     if s["registration_id"] != ranked["A"][0]))
+    opponent = next(s["registration_id"] for s in first["slots"] if s["registration_id"] != ranked["A"][0])
+    await _report(flow, first, ranked["A"][0], opponent)
 
     match = await _group_match(flow, tournament, "group_A", ranked["A"][0], ranked["A"][1])
     corrected = await _correct(flow, match, ranked["A"][1], ranked["A"][0])
@@ -509,6 +509,59 @@ async def test_tie_decision_is_visible_to_the_lead_only(flow):
     public = await flow.get(f"/api/tournaments/{tournament['id']}/groups")
     assert public.status_code == 200, public.text
     assert all("placement_decision" not in group for group in public.json())
+    table = await flow.get(f"/api/tournaments/{tournament['id']}/standings")
+    assert table.status_code == 200, table.text
+    assert "placement_decision" not in table.text and "Losentscheid" not in table.text, \
+        "auch die Rangliste gibt Begründung und Person nicht heraus"
+    assert "advancement_conflict" not in table.text
     flow.act_as(staff)
     internal = await flow.get(f"/api/tournaments/{tournament['id']}/groups")
     assert any(group.get("placement_decision") for group in internal.json())
+
+
+@pytest.mark.asyncio
+async def test_undo_is_refused_when_a_bye_holder_already_played_on(flow):
+    """3 Gruppen zu 3, Top 2: Ein Gruppensieger hat ein Freilos und hat sein nächstes Spiel schon gespielt. Ein
+    Ergebnis seiner Gruppe zurückzunehmen geht dann nicht mehr - wie bei begonnenen K.-o.-Spielen."""
+    _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 9, 3, 2)
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    bye_match = next(m for m in knockout if m["round"] == 1 and m["status"] == "completed")
+    holder = bye_match["results"][0]["registration_id"]
+    key = next(k for k, members in ranked.items() if holder in members)
+    # Das andere Spiel der ersten Runde, das ins selbe Folgespiel führt, und dann das Folgespiel selbst.
+    follow_id = bye_match["advancement"][0]["to_match_id"]
+    feeder = next(m for m in knockout if m["round"] == 1 and m["status"] == "ready"
+                  and any(entry.get("to_match_id") == follow_id for entry in m.get("advancement") or []))
+    a, b = [slot["registration_id"] for slot in feeder["slots"]]
+    await _report(flow, feeder, a, b)
+    follow = next(m for m in await _stage_matches(flow, tournament, "single_elimination") if m["id"] == follow_id)
+    assert follow["status"] == "ready", follow["status"]
+    other = next(slot["registration_id"] for slot in follow["slots"] if slot["registration_id"] != holder)
+    await _report(flow, follow, holder, other)
+
+    last = await _group_match(flow, tournament, f"group_{key}", ranked[key][1], ranked[key][2])
+    refused = await flow.post(f"/api/matches/{last['id']}/result/undo", json={})
+    assert refused.status_code == 409, refused.text
+    assert "begonnen" in refused.json()["detail"]
+    still = next(m for m in await _stage_matches(flow, tournament, "single_elimination") if m["id"] == follow_id)
+    assert still["status"] == "completed", "das gespielte Folgespiel bleibt"
+
+
+@pytest.mark.asyncio
+async def test_undo_with_an_untouched_bye_reopens_it(flow):
+    """Gegenstück: Hat das Folgespiel des Freilos-Inhabers noch nicht begonnen, geht Rückgängig - das Freilos-Spiel ist
+    wieder offen und der Platz im Folgespiel wartet."""
+    _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 9, 3, 2)
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    bye_match = next(m for m in knockout if m["round"] == 1 and m["status"] == "completed")
+    holder = bye_match["results"][0]["registration_id"]
+    key = next(k for k, members in ranked.items() if holder in members)
+    last = await _group_match(flow, tournament, f"group_{key}", ranked[key][1], ranked[key][2])
+    undone = await flow.post(f"/api/matches/{last['id']}/result/undo", json={})
+    assert undone.status_code == 200, undone.text
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    reopened = next(m for m in knockout if m["id"] == bye_match["id"])
+    assert reopened["status"] == "pending" and not reopened["results"]
+    follow = next(m for m in knockout if m["id"] == bye_match["advancement"][0]["to_match_id"])
+    assert holder not in [slot["registration_id"] for slot in follow["slots"]]
+    _everyone_once(knockout)

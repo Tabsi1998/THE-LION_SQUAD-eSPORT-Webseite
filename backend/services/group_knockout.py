@@ -476,9 +476,21 @@ async def started_knockout_for(db, match: dict) -> dict | None:
     rows = await db.matches_v2.find(
         {"tournament_id": match.get("tournament_id"), "slots.source.type": "group", "slots.source.group_key": key},
         {"_id": 0}).to_list(500)
+    if not rows:
+        return None
+    # Ein Freilos-Spiel (#1778, QA): Es zählt als begonnen, sobald sein Folgespiel begonnen hat - dann steht der
+    # Gruppenplatz schon weiter hinten im Baum.
+    stage_ids = sorted({row.get("stage_id") for row in rows if row.get("stage_id")})
+    stage_matches = await db.matches_v2.find({"stage_id": {"$in": stage_ids}}, {"_id": 0}).to_list(5000)
+    by_id = {row["id"]: row for row in stage_matches}
     for row in sorted(rows, key=lambda item: (item.get("round") or 0, item.get("order") or 0)):
-        if _plainly_locked(row) and not _auto_bye(row):
+        if not _plainly_locked(row):
+            continue
+        if not _auto_bye(row):
             return row
+        if not _revertible(row, by_id):
+            return next((by_id[entry["to_match_id"]] for entry in row.get("advancement") or []
+                         if entry.get("to_match_id") in by_id and _plainly_locked(by_id[entry["to_match_id"]])), row)
     return None
 
 
