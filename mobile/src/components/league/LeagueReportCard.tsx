@@ -99,7 +99,7 @@ export function LineupChips({ roster = [], value = [], size = 1, minimum = null,
 }
 
 /** Teilnehmerliste einmal je Spiel (#2204): alle ankreuzen, die mindestens eine Map gespielt haben - nach oben offen. */
-function ParticipantsChips({ league, value, onChange, label = "Wer hat gespielt?", testID = "league-participants" }: {
+export function ParticipantsChips({ league, value, onChange, label = "Wer hat gespielt?", testID = "league-participants" }: {
   league: LeagueBlock; value: string[]; onChange: (next: string[]) => void; label?: string; testID?: string;
 }) {
   const minimum = league.lineup_min_players || 1;
