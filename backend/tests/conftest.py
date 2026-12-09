@@ -149,9 +149,9 @@ def printful_rate_window():
 
 @pytest.fixture(autouse=True)
 def team_league_creatable(request, monkeypatch):
-    """Team-Ligen gibt es nicht mehr neu (#2025, ``series_kinds.RETIRED_KINDS``) - jeder Test läuft mit der echten Sperre.
-    Nur die vorhandenen Tests der Team-Liga, die sie bis zu ihrem Ausbau weiter prüfen und dafür Team-Ligen über die
-    Routen anlegen, nehmen sie mit dem Marker ``team_league_creatable`` heraus."""
+    """Team-Ligen gibt es nicht mehr neu (#2025, ``series_kinds.RETIRED_KINDS``) - jeder Test läuft mit der echten
+    Sperre. Nur die vorhandenen Tests der Team-Liga, die sie bis zu ihrem Ausbau weiter prüfen und dafür Team-Ligen
+    über die Routen anlegen, nehmen sie mit dem Marker ``team_league_creatable`` heraus."""
     if not request.node.get_closest_marker("team_league_creatable"):
         yield
         return
