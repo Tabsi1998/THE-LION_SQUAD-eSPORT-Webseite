@@ -6,6 +6,7 @@
 // eines Bereichs und „Drucken“ (Druckansicht je Bereich bzw. Tag).
 // Schichten (#2718): Reiter „Schichten“ (Früh, Spät, Nacht … und die Schicht-Wünsche der Helfer); im Plan ein Umschalter zwischen
 // Schicht-Raster (Bereich × Schicht, mehrere Personen in einem Schritt) und Uhrzeit-Raster (`?ansicht=`).
+// Stufe 4, Teil 1: Reiter „Geleistet“ - nach dem Beginn geleistet bzw. nicht erschienen und die Minuten festhalten.
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CalendarClock, Clock, LayoutGrid, Plus, Printer, Send } from "lucide-react";
@@ -29,9 +30,10 @@ import { DutyDecisionSheet, DutyRequests } from "@/pages/admin/duty/roster/DutyR
 import { DutyShiftGrid } from "@/pages/admin/duty/roster/DutyShiftGrid";
 import { DutyShiftCellSheet } from "@/pages/admin/duty/roster/DutyShiftCellSheet";
 import { DutyShiftDefsSheet, DutyShiftsPanel, DutyWishAskSheet } from "@/pages/admin/duty/roster/DutyShiftsPanel";
+import { DutyDoneMinutesSheet, DutyDonePanel } from "@/pages/admin/duty/roster/DutyDonePanel";
 import { PLAN_MODES, planMode } from "@/lib/dutyShifts";
 
-const TABS = ["plan", "wuensche", "bereiche", "schichten", "hinweise", "vorgaben"];
+const TABS = ["plan", "wuensche", "geleistet", "bereiche", "schichten", "hinweise", "vorgaben"];
 
 const STATE_CHIP = { draft: "waiting", published: "free", pending: "problem" };
 
@@ -208,6 +210,40 @@ export default function AdminDutyRosterPage() {
       setBusy(false);
     }
   };
+  // Geleistet (Stufe 4): kein Umplanen - ohne Stand, ohne Nachricht. Die Antwort ist der ganze neue Stand.
+  const markDone = async (rows, success) => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`${base}/done`, { rows });
+      setView(data);
+      toast.success(success);
+      return null;
+    } catch (err) {
+      const message = formatRequestError(err, "Das hat nicht geklappt.");
+      if (err?.response?.status === 404) await load();
+      return message;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const markRows = async (rows) => {
+    const state = rows[0]?.state;
+    const error = await markDone(rows, state === "done" ? "Als geleistet erfasst." : state === "no_show" ? "Als nicht erschienen erfasst." : "Zurückgesetzt.");
+    if (error) toast.error(error);
+  };
+  const markAll = async (ids) => {
+    if (!await confirm({ title: `${ids.length === 1 ? "1 Dienst" : `${ids.length} Dienste`} als geleistet erfassen?`,
+      description: "Jeweils mit der geplanten Zeit ohne Pausen. Einzelne Zeiten kannst du danach noch ändern.",
+      confirmLabel: "Erfassen", cancelLabel: "Zurück" })) return;
+    const error = await markDone(ids.map((shiftId) => ({ shift_id: shiftId, state: "done" })),
+      ids.length === 1 ? "1 Dienst als geleistet erfasst." : `${ids.length} Dienste als geleistet erfasst.`);
+    if (error) toast.error(error);
+  };
+  const saveDoneMinutes = async (shift, minutes) => {
+    const error = await markDone([{ shift_id: shift.id, state: "done", minutes }], "Zeit gespeichert.");
+    if (!error) setSheet(null);
+    return error;
+  };
   const deleteArea = async (area) => {
     if (!await confirm({ title: `Bereich ${area.name} löschen?`, description: "Geht nur, wenn dort niemand mehr eingeteilt ist.", confirmLabel: "Löschen", cancelLabel: "Zurück", tone: "danger" })) return;
     const error = await run((version) => api.delete(`${base}/areas/${area.id}`, { params: { version } }), "Bereich gelöscht.");
@@ -345,6 +381,8 @@ export default function AdminDutyRosterPage() {
     { key: "plan", label: "Plan" },
     // Wünsche (Stufe 2): die Zahl nennt, was bei der Leitung liegt.
     { key: "wuensche", label: view?.requests_open ? `Wünsche (${view.requests_open})` : "Wünsche" },
+    // Geleistet (Stufe 4): die Zahl nennt die begonnenen Dienste, die noch nicht erfasst sind.
+    { key: "geleistet", label: view?.done?.open ? `Geleistet (${view.done.open})` : "Geleistet" },
     { key: "bereiche", label: `Bereiche (${view?.roster?.areas?.length || 0})` },
     { key: "schichten", label: view?.roster?.shift_defs?.length ? `Schichten (${view.roster.shift_defs.length})` : "Schichten" },
     { key: "hinweise", label: view?.hints?.length ? `Hinweise (${view.hints.length})` : "Hinweise" },
@@ -439,6 +477,9 @@ export default function AdminDutyRosterPage() {
         {tab === "wuensche" && (
           <DutyRequests view={view} busy={busy} onDecide={(row, action) => setSheet({ type: "decide", row, action })} />
         )}
+        {tab === "geleistet" && (
+          <DutyDonePanel view={view} busy={busy} onMark={markRows} onMarkAll={markAll} onEditMinutes={(shift) => setSheet({ type: "done", shift })} />
+        )}
         {tab === "bereiche" && (
           <DutyAreas view={view} busy={busy} onEdit={(area) => setSheet({ type: "area", area })} onCreate={() => setSheet({ type: "area" })} onMove={moveArea} />
         )}
@@ -472,6 +513,10 @@ export default function AdminDutyRosterPage() {
       {sheet?.type === "cell" && (
         <DutyShiftCellSheet key={`${sheet.area.id}-${sheet.shift.id}-${day?.date}`} view={view} day={day} area={sheet.area} shift={sheet.shift}
           cell={sheet.cell} saving={busy} onClose={() => setSheet(null)} onSave={saveCell} />
+      )}
+      {sheet?.type === "done" && (
+        <DutyDoneMinutesSheet key={sheet.shift.id} shift={sheet.shift} saving={busy} onClose={() => setSheet(null)}
+          onSave={(minutes) => saveDoneMinutes(sheet.shift, minutes)} />
       )}
       {sheet?.type === "defs" && <DutyShiftDefsSheet view={view} saving={busy} onClose={() => setSheet(null)} onSave={saveDefs} />}
       {sheet?.type === "ask" && <DutyWishAskSheet view={view} saving={busy} onClose={() => setSheet(null)} onSave={askWishes} />}

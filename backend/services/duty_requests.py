@@ -390,6 +390,8 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
             changes[pause["id"]] = {"user_id": row["swap_user_id"]}
         for pause in _breaks_inside(shifts, other, row["swap_user_id"]):
             changes[pause["id"]] = {"user_id": row["user_id"]}
+    # Ein schon erfasster Dienst (Stufe 4) bleibt, wie er ist.
+    duty_roster._guard_done([by_id[shift_id] for shift_id in changes])
     candidates = [{**by_id[shift_id], **values} for shift_id, values in changes.items()]
     gone = {pause["id"] for pause in dropped}
     rest = [shift for shift in shifts if shift["id"] not in changes and shift["id"] not in gone]
