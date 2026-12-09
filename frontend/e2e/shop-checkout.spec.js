@@ -141,7 +141,7 @@ for (const [label, width, height] of WIDTHS) {
 
     await expect(page.getByTestId("order-amount")).toHaveText("55,70 €");
     await expect(page.getByTestId("order-reference")).toHaveText("LSW-0A1B2C3D4E");
-    await expect(page.getByTestId("order-due")).toHaveText("23.12.2026");
+    await expect(page.getByTestId("order-due")).toContainText("23. Dezember");
     await expect(page.getByTestId("order-shipping-note")).toContainText("Zahlung");
     await expect(page.getByTestId("invoice-transfer-o-1")).toContainText("Verwendungszweck");
     await noSideScroll(page);

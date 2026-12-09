@@ -5,7 +5,7 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { TransferLines, TransferQr } from "@/components/tls/InvoiceTransfer";
 import { formatCents } from "@/lib/billing";
-import { viennaDate } from "@/lib/vienna";
+import { formatWhen } from "@/lib/datetime";
 
 // Zusammenfassung einer eigenen Bestellung (#1714): Positionen, Beträge, Anschriften und die Überweisung mit
 // Verwendungszweck und Zahlungsziel (14 Tage). Nach dem Bestellen kommt sie aus der Antwort, nach einem Reload vom Server.
@@ -24,7 +24,8 @@ function Address({ title, address, person }) {
 
 function dueText(day) {
   if (!day) return "";
-  return viennaDate(`${day}T12:00:00Z`, { day: "2-digit", month: "2-digit", year: "numeric" });
+  // Ein Wiener Kalendertag („JJJJ-MM-TT“) - nie „heute“ oder „morgen“, das Zahlungsziel steht als Datum da.
+  return formatWhen(day, { time: false, relative: false });
 }
 
 export default function ShopOrderPage() {
