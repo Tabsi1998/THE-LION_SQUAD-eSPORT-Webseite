@@ -33,7 +33,7 @@ from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
 from services import shop_order_events, shop_order_status, shop_print_files
 from services.log_safe import log_safe
-from services.shop_common import ShopConflict, ShopError, assert_no_address, scrub_erased_shipments, scrub_shipments
+from services.shop_common import SHIPMENT_PERSONAL, ShopConflict, ShopError, assert_no_address, scrub_erased_shipments
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
 
 logger = logging.getLogger("tls-arena.shop-orders")
@@ -550,21 +550,27 @@ async def anonymize_user(db, user_id: str) -> dict:
     ohne Nummer."""
     now = now_utc().isoformat()
     orders = 0
-    open_orders = {"user_id": user_id, "anonymized_at": {"$exists": False}}
-    fields = {"_id": 0, "id": 1, "billing_address": 1, "shipping_address": 1, "shipments": 1}
+    # Auch schon gelöschte Bestellungen, an denen noch eine Sendungsnummer hängt: Brach ein früherer Lauf direkt nach
+    # dem Setzen von ``anonymized_at`` ab, holt der nächste das Aufräumen der Sendungen nach (#2823).
+    open_orders = {"user_id": user_id, "$or": [
+        {"anonymized_at": {"$exists": False}},
+        *({f"shipments.{key}": {"$exists": True}} for key in SHIPMENT_PERSONAL)]}
+    fields = {"_id": 0, "id": 1, "billing_address": 1, "shipping_address": 1, "anonymized_at": 1}
     async for order in db.shop_orders.find(open_orders, fields):
-        update = {"anonymized_at": now, "updated_at": now}
-        if order.get("shipments"):  # Sendungsnummer und Tracking-Link von Printful (#1720)
-            update["shipments"] = scrub_shipments(order["shipments"])
-        for field, person in (("billing_address", "name"), ("shipping_address", "recipient")):
-            address = order.get(field) or {}
-            update[field] = {person: ERASED_ADDRESS, "country": address.get("country"), "source": address.get("source"),
-                             "anonymized": True}
-        await db.shop_orders.update_one({"id": order["id"]}, {"$set": update})
-        # Kam die erste Sendung zwischen Lesen und Schreiben (#2821), hat ihr Webhook ``anonymized_at`` noch nicht
-        # gesehen: Sendungsnummer und Tracking-Link jetzt nachträglich entfernen.
+        if not order.get("anonymized_at"):
+            update = {"anonymized_at": now, "updated_at": now}
+            for field, person in (("billing_address", "name"), ("shipping_address", "recipient")):
+                address = order.get(field) or {}
+                update[field] = {person: ERASED_ADDRESS, "country": address.get("country"),
+                                 "source": address.get("source"), "anonymized": True}
+            # Die Sendungen nicht aus dem gelesenen Stand zurückschreiben: Eine gleichzeitige Meldung von Printful
+            # (neue Sendung, „zugestellt“) ginge sonst verloren (#2823).
+            await db.shop_orders.update_one({"id": order["id"], "anonymized_at": {"$exists": False}},
+                                            {"$set": update})
+            orders += 1
+        # Sendungsnummer und Tracking-Link entfernen - auch aus einer Sendung, die zwischen Lesen und Schreiben kam und
+        # deren Webhook ``anonymized_at`` noch nicht gesehen hat (#2821).
         await scrub_erased_shipments(db, order["id"])
-        orders += 1
     items = await db.shop_order_items.update_many(
         {"user_id": user_id, "$or": [{"gamertag": {"$ne": None}}, {"print_number": {"$ne": None}}]},
         {"$set": {"gamertag": None, "print_number": None}})

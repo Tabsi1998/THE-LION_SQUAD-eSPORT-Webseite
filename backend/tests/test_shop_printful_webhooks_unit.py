@@ -276,11 +276,12 @@ async def test_a_message_after_the_erasure_stores_no_tracking_number_or_link(db)
 
 
 class _FirstShipmentDuringErasure:
-    """Stellt den Wettlauf aus #2821 nach: Die Kontolöschung hat die Bestellung noch ohne Sendung gelesen, dann
-    speichert die erste Sendungsmeldung ihr Paket - erst danach schreibt die Löschung ``anonymized_at``."""
+    """Stellt den Wettlauf aus #2821 nach: Die Kontolöschung hat die Bestellung schon gelesen, dann speichert eine
+    Sendungsmeldung ihr Paket - erst danach schreibt die Löschung ``anonymized_at``. Mit ``crash=True`` bricht die
+    Löschung direkt nach diesem Schreiben ab (#2823)."""
 
-    def __init__(self, db, body: bytes):
-        self._db, self._body, self.raced = db, body, False
+    def __init__(self, db, body: bytes, *, crash: bool = False):
+        self._db, self._body, self._crash, self.raced = db, body, crash, False
 
     def __getattr__(self, name):
         return getattr(self._db, name)
@@ -297,6 +298,9 @@ class _FirstShipmentDuringErasure:
                 if not outer.raced and "anonymized_at" in update.get("$set", {}):
                     outer.raced = True
                     await deliver(outer._db, outer._body)
+                    if outer._crash:
+                        await orders.update_one(query, update, *args, **kwargs)
+                        raise RuntimeError("Prozess bricht nach dem Setzen von anonymized_at ab")
                 return await orders.update_one(query, update, *args, **kwargs)
 
         return Orders()
@@ -313,6 +317,45 @@ async def test_a_first_shipment_racing_the_erasure_keeps_no_tracking_number_or_l
     (stored,) = order["shipments"]
     assert "tracking_number" not in stored and "tracking_url" not in stored, stored
     assert stored["carrier"] == "DHL" and order["anonymized_at"]
+
+
+@pytest.mark.asyncio
+async def test_a_message_racing_the_erasure_keeps_new_shipments_and_delivered(db):
+    """#2823: Die Löschung schreibt die Sendungen nicht aus ihrem alten Stand zurück."""
+    await order_in(db, "in_production")
+    await deliver(db, event("shipment_sent", shipment={"id": 77, "carrier": "DHL", "tracking_number": "TEST123",
+                                                       "tracking_url": "https://track.example/TEST123"}))
+    for racing_message in (
+            event("shipment_delivered", occurred="2026-12-10T09:00:00Z", shipment={"id": 77, "carrier": "DHL"}),
+            event("shipment_sent", occurred="2026-12-10T10:00:00Z", shipment={
+                "id": 78, "tracking_number": "TEST456", "tracking_url": "https://track.example/TEST456"})):
+        await db.shop_orders.update_one({"id": "bestellung-1"}, {"$unset": {"anonymized_at": ""}})
+        racing = _FirstShipmentDuringErasure(db, racing_message)
+        await shop_orders.anonymize_user(racing, "konto-1")
+        assert racing.raced, "die Meldung kam zwischen Lesen und Schreiben der Löschung"
+    order = await shop_orders.get_order(db, "bestellung-1")
+    assert [row.get("id") for row in order["shipments"]] == [77, 78], "die neue Sendung bleibt"
+    assert order["shipments"][0].get("delivered") is True, "„zugestellt“ bleibt"
+    for stored in order["shipments"]:
+        assert "tracking_number" not in stored and "tracking_url" not in stored, stored
+
+
+@pytest.mark.asyncio
+async def test_a_repeated_erasure_finishes_an_order_left_after_a_crash(db):
+    """#2823: Bricht die Löschung nach dem Setzen von ``anonymized_at`` ab, räumt der nächste Lauf die Sendung auf."""
+    await order_in(db, "in_production")
+    crashing = _FirstShipmentDuringErasure(db, event("shipment_sent", shipment={
+        "id": 77, "carrier": "DHL", "tracking_number": "TEST123", "tracking_url": "https://track.example/TEST123"}),
+        crash=True)
+    with pytest.raises(RuntimeError):
+        await shop_orders.anonymize_user(crashing, "konto-1")
+    first = await shop_orders.get_order(db, "bestellung-1")
+    assert first["anonymized_at"] and first["shipments"][0].get("tracking_number"), "Stand nach dem Abbruch"
+    await shop_orders.anonymize_user(db, "konto-1")
+    order = await shop_orders.get_order(db, "bestellung-1")
+    (stored,) = order["shipments"]
+    assert "tracking_number" not in stored and "tracking_url" not in stored, stored
+    assert order["anonymized_at"] == first["anonymized_at"], "der erste Löschzeitpunkt bleibt"
 
 
 @pytest.mark.asyncio
