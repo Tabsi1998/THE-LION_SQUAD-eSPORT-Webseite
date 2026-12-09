@@ -1,0 +1,72 @@
+const { test, expect } = require("@playwright/test");
+const { mockTvApi } = require("./fixtures/tvMock");
+
+// Folie „Tabelle“ am TV mit langen Namen (#2719): Namen brechen um statt „…“, lange eine Stufe kleiner - und nichts läuft
+// aus der Tabelle oder aus dem Bild. Passt es nicht auf ein Bild, blättert die Folie. Bei 1920×1080 und 1280×720, normale
+// und große Schrift. Alle Namen erfunden, alle Antworten aus dem Test (page.route). Bild in SHOT_DIR, wenn gesetzt.
+
+const SHOTS = process.env.SHOT_DIR || "";
+const TV = "/display/bracket/t1?key=tv-schluessel&pixel_shift=0&playlist=tree-1";
+const LONG = [
+  "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie",
+  "Die Unaufhaltsamen Nordlicht-Wölfe aus dem Waldviertel",
+  "Kieselkatze",
+  "HTL Probeberg Klasse 4B Informationstechnik",
+  "Wolkenfuchs",
+  "Steinbock Gaming Collective Österreich",
+];
+const nameAt = (index) => (index % 3 === 0 ? LONG[index % LONG.length] : `Spieler ${index + 1}`);
+const row = (id, name, rank, extra = {}) => ({ registration_id: id, display_name: name, rank, played: 3, won: 2, drawn: 0, lost: 1, score_diff: 2, points: 6, ...extra });
+
+function bracket(format, standings) {
+  return {
+    tournament: { id: "t1", slug: "probe", title: "Probe-Turnier", status: "live", format, team_mode: "team" },
+    registrations: [], stages: [], matches_v2: [], standings, display_key: true,
+  };
+}
+
+const LEAGUE = Array.from({ length: 16 }, (_, index) => row(`r${index}`, nameAt(index), index + 1, index === 3 ? { guest_badge: { label: "Gast" } } : {}));
+const GROUPS = "abcdefgh".split("").map((key, group) => ({
+  group: { id: `g-${key}`, group_key: key },
+  standings: Array.from({ length: 8 }, (_, index) => row(`r-${group}-${index}`, nameAt(group * 8 + index), index + 1)),
+}));
+
+/** Jede Seite der Folie: kein Name abgeschnitten, keine Zeile außerhalb ihrer Tabelle oder des Bilds. */
+function inspect(page) {
+  return page.evaluate(() => {
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const slide = document.querySelector("[data-testid='tv-standings-slide']");
+    const problems = [];
+    for (const block of slide.querySelectorAll(".tv-standings__block")) {
+      const frame = block.getBoundingClientRect();
+      if (frame.bottom > view.height + 1 || frame.right > view.width + 1) problems.push(`Tabelle außerhalb des Bilds: ${block.dataset.testid}`);
+      for (const cell of block.querySelectorAll("td.tv-standings__name")) {
+        const text = cell.querySelector(".tv-standings__nametext");
+        const rect = cell.getBoundingClientRect();
+        if (rect.bottom > frame.bottom + 1) problems.push(`Zeile unter der Tabelle: ${cell.textContent}`);
+        if (cell.scrollWidth > cell.clientWidth + 1 || text.scrollWidth > text.clientWidth + 1) problems.push(`Name abgeschnitten: ${cell.textContent}`);
+        if (getComputedStyle(text).textOverflow === "ellipsis") problems.push(`„…“ am Namen: ${cell.textContent}`);
+      }
+    }
+    return { problems, page: slide.dataset.page || "", names: slide.querySelectorAll("td.tv-standings__name").length };
+  });
+}
+
+for (const [label, viewport] of [["1920", { width: 1920, height: 1080 }], ["1280", { width: 1280, height: 720 }]]) {
+  for (const size of ["", "&text_size=large"]) {
+    for (const [kind, data] of [["Liga", bracket("league", LEAGUE)], ["Gruppen", bracket("groups", GROUPS)]]) {
+      test(`${kind} ${label}${size ? " groß" : ""}: lange Namen ganz, nichts außerhalb des Bilds`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.clock.install({ time: new Date("2026-11-15T20:00:00+01:00") });
+        await mockTvApi(page, { bracket: data });
+        await page.goto(`${TV}${size}`);
+        await expect(page.getByTestId("bracket-tv")).toHaveAttribute("data-slide", "table", { timeout: 8000 });
+        await page.waitForTimeout(700);
+        const result = await inspect(page);
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/tv-standings-${kind}-${label}${size ? "-gross" : ""}.png` });
+        expect(result.names).toBeGreaterThan(0);
+        expect(result.problems).toEqual([]);
+      });
+    }
+  }
+}

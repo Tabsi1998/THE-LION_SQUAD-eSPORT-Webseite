@@ -3,6 +3,7 @@
 // und kürt den Sieger aus Platz 1, sobald das Turnier beendet ist - ein Finale, aus dem er sonst kommt, gibt es dort
 // nicht. Die Tabelle rechnet der Server (GET /bracket/display, `standings`); hier wird nur ausgewählt und beschriftet.
 import { STANDING_COLUMNS, standingSections, tableKind } from "@/lib/standingsTable";
+import { TV_LINE, nameFit } from "@/lib/tvType";
 
 export const TABLE_SLIDE = "table";
 const TABLE_FORMATS = new Set(["league", "round_robin", "swiss", "groups"]);
@@ -74,4 +75,35 @@ export function tableChampionOf(standings, tournament) {
     viaLoser: false,
     fromTable: true,
   };
+}
+
+// Namen ganz am TV (#2719): Die Tabelle hat feste Zeilen. Ein Name, der nicht in eine Zeile passt, kommt eine Stufe
+// kleiner (nameMin, nie darunter) und bricht dann um - die Zeilen der Folie werden so hoch, dass er ganz hineinpasst;
+// reicht der Platz dann nicht, blättert die Folie. Breiten in TV-Einheiten wie in tv.css (.tv-standings…): Die Breite
+// einer Zelle schließt ihren Innenabstand ein (table-layout: fixed). Gemessen bei 1920×1080: Folie 173 Einheiten breit.
+export const TV_TABLE_WIDTH_U = 173;
+const RANK_U = 6;
+const NUM_U = 7.5;
+const NUM_COMPACT_U = 6;
+const CELL_PAD_U = 1.2;
+const ROW_PAD_U = 0.7;
+// Fette Schrift läuft etwas breiter als CHAR_EM - eine Einheit Luft, damit die Rechnung nie knapper ist als das Bild.
+const SAFETY_U = 1;
+
+/** Platz für den Namen in einer Tabelle: Folie durch die Spalten, ohne Rand, Platz-Spalte und Zahlen. */
+export function tvNameWidth({ width = TV_TABLE_WIDTH_U, cols = 1, columns = 0, compact = false, grouped = false } = {}) {
+  const gap = grouped ? 1.8 : 2.4;
+  const block = (width - gap * (Math.max(1, cols) - 1)) / Math.max(1, cols) - (compact ? 2.4 : 3.6);
+  return block - RANK_U - columns * (compact ? NUM_COMPACT_U : NUM_U) - CELL_PAD_U - SAFETY_U;
+}
+
+/**
+ * Wie die Namen in die Zeilen passen: `small` je Name (eine Stufe kleiner) und `rowU`, wie hoch eine Zeile mindestens
+ * sein muss, damit der längste ganz zu sehen ist. `compact` (viele Gruppen): die Zeilen stehen schon in nameMin.
+ */
+export function tvNameRows(labels, widthU, scale, { compact = false } = {}) {
+  const base = compact ? { name: scale.nameMin, nameMin: scale.nameMin } : scale;
+  const fits = (labels || []).map((label) => nameFit(label, widthU, base));
+  const text = Math.max(0, ...fits.map((fit) => fit.lines * fit.size * TV_LINE.name));
+  return { small: fits.map((fit) => fit.small && !compact), rowU: text + ROW_PAD_U };
 }

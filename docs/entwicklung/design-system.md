@@ -254,7 +254,10 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
   Spielplan, Stand auf der Spielseite, Punkte im Podest der Erfolge), sitzt mit `mt-auto` unten, auch wenn ein Name
   umbricht. Zwei Eingabefelder nebeneinander stehen auf gleicher Höhe (Beschriftung `flex flex-col`, Feld `mt-auto`).
 - **TV:** feste Flächen – ein langer Name kommt eine Stufe kleiner (`data-fit`, `.tv-t-name[data-fit="small"]`; der
-  Meister am Podest bis „micro“), statt mit „…“ zu enden. Offen: Tabelle (feste Zeilenhöhe) und Aufruf-Tafel (#1822).
+  Meister am Podest bis „micro“), statt mit „…“ zu enden. Die Folie „Tabelle“ rechnet je Name, ob er in eine Zeile
+  passt (`lib/tvTable` `tvNameRows`, mit einer Einheit Luft): sonst eine Stufe kleiner, dann umbrochen; die Zeilen
+  werden so hoch wie der längste Name, und passt es dann nicht mehr auf ein Bild, blättert die Folie. Die Aufruf-Tafel
+  verkleinert ein Stationswort über 12 Zeichen weiter (`data-fit="long"`) und bricht es erst ganz zuletzt um (#2719).
 - **Druck:** die A4-Blätter bleiben einzeilig mit „…“ – jede Zeilenhöhe ist in `lib/printView` gerechnet. Offen.
 
 Wächter: `styles/truncate.test.js`. Gezählt wird im Code `truncate`, `text-ellipsis`, `line-clamp-N`,
@@ -270,7 +273,8 @@ Partner, Server und Nachrichten, dazu gleich hohe Karten im Spielplan. Vorschau-
 `data-preview`.
 Stufe 3 (#2719), erster Teil: die Ergebnis-Eingabe (`components/tls/results/`) zeigt Namen, Runde und Satz ganz –
 Namen über `nameWrapClass` und `<BreakableName>`; gekürzt bleiben nur Link und Prüfsumme eines Nachweises (im `title`).
-Offen: Druck (`printView`), TV-Tabelle und Aufruf-Tafel, Fast-Lap-Verwaltung, Serien, `AccountBox`.
+Zweiter Teil: TV-Tabelle und Aufruf-Tafel (oben unter **TV**), geprüft in `e2e/tv-standings.spec.js` und
+`e2e/tv-hall.spec.js` bei 1280 und 1920. Offen: Druck (`printView`), Fast-Lap-Verwaltung, Serien, `AccountBox`.
 
 ## Datum (#1307)
 

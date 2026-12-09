@@ -1,4 +1,5 @@
-import { TABLE_SLIDE, isTreeless, tableChampionOf, tvTableColumns, tvTableSections, tvWords, withTableSlide } from "./tvTable";
+import { TABLE_SLIDE, isTreeless, tableChampionOf, tvNameRows, tvNameWidth, tvTableColumns, tvTableSections, tvWords, withTableSlide } from "./tvTable";
+import { TV_SCALES } from "./tvType";
 import { championKey } from "./tvChampion";
 
 // Tabelle am Turnierbaum-TV (#2121) - erfundene Namen.
@@ -44,4 +45,24 @@ test("Sieger aus Platz 1 erst nach dem Ende, nie bei Gleichstand und nie bei Gru
   expect(tableChampionOf(rows, { status: "completed", format: "groups" })).toBeNull();
   expect(tableChampionOf([{ ...rows[0] }, { ...rows[1], rank: 1 }], { status: "completed", format: "round_robin" })).toBeNull();
   expect(tableChampionOf(rows.map((row) => ({ ...row, rank: 1, played: 0 })), { status: "completed", format: "swiss" })).toBeNull();
+});
+
+// Nichts abschneiden (#2719): gemessen bei 1920×1080 - Liga in zwei Spalten ≈ 29,5 Einheiten für den Namen, acht Gruppen
+// nebeneinander ≈ 14,2. Die Rechnung lässt eine Einheit Luft.
+test("Platz für den Namen wie am Bildschirm, mit einer Einheit Luft", () => {
+  expect(tvNameWidth({ cols: 2, columns: 6 })).toBeCloseTo(28.5, 1);
+  expect(tvNameWidth({ cols: 4, columns: 3, compact: true, grouped: true })).toBeCloseTo(13.3, 1);
+  expect(tvNameWidth({ cols: 1, columns: 6 })).toBeGreaterThan(100);
+});
+
+test("ein langer Name kommt eine Stufe kleiner und macht die Zeile so hoch, wie er umbricht", () => {
+  const scale = TV_SCALES.normal;
+  const short = tvNameRows(["Nordlicht", "Steinbock"], 28.6, scale);
+  expect(short.small).toEqual([false, false]);
+  expect(short.rowU).toBeCloseTo(2.3 * 1.12 + 0.7, 5);
+  const long = tvNameRows(["Nordlicht", "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie"], 28.6, scale);
+  expect(long.small).toEqual([false, true]);
+  expect(long.rowU).toBeCloseTo(3 * 2 * 1.12 + 0.7, 5);
+  // Viele Gruppen: die Zeilen stehen schon in der kleineren Stufe - kein data-fit.
+  expect(tvNameRows(["Donaudampfschifffahrtsgesellschaft"], 13.2, scale, { compact: true }).small).toEqual([false]);
 });
