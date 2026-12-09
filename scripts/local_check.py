@@ -987,6 +987,12 @@ def doc_links(context: Context) -> str:
     return "every documentation link resolves"
 
 
+def club_name(context: Context) -> str:
+    """The club name with its suffix is spelled exactly across backend, web and app (#2773)."""
+    completed = repo_script(context, "check-club-name.py")
+    return completed.stdout.strip() or "club name spelled exactly"
+
+
 def code_patterns(context: Context) -> str:
     """What GitHub's code scanning turns a pull request red for (#1408), found before the push: an assert with an
     effect anywhere in the backend, and new unused imports or variables in the Python files changed against
@@ -1029,6 +1035,7 @@ def repository_steps() -> list:
     return [
         Step("repository", "secrets", "Secrets and removed provider remnants", check_secrets),
         Step("repository", "doc-links", "Every documentation link resolves", doc_links),
+        Step("repository", "club-name", "The club name is spelled exactly", club_name),
         Step("repository", "code-patterns", "No assert with an effect, no new unused names", code_patterns),
         Step("repository", "shell", "Every shell script parses", shell_scripts),
         Step("repository", "routes", "The public and legacy route contract", public_routes),

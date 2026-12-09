@@ -1,7 +1,8 @@
 """Wächter für den Vereinsnamen (#2773): überall exakt „THE LION SQUAD - eSPORTS“.
 
-Regel 1 - in Backend, Web und App (ohne Tests) steht der Name mit Zusatz nur genau so: normaler Bindestrich,
-„eSPORTS“ mit kleinem „e“. „THE LION SQUAD eSports“, „– eSports“ oder „ESPORTS“ fallen auf.
+Regel 1 - in Backend, Web und App (ohne Tests) steht der Name mit Zusatz nur genau so. Das prüft
+``scripts/check-club-name.py`` bei jeder Änderung (CI-Job „Bereiche und Geheimnis-Scan“, lokal ``repository``);
+hier nur der Selbsttest des Skripts.
 Regel 2 - im Backend ist „THE LION SQUAD“ nie die Vorgabe für den Vereinsnamen: dafür gibt es
 ``services.club_name.CLUB_NAME``. Erlaubte Ausnahmen (z. B. ein Teamname) tragen ``# vereinsname: ok``.
 Regel 3 - kein ``.upper()`` auf den Vereinsnamen (aus „eSPORTS“ würde „ESPORTS“).
@@ -10,6 +11,7 @@ Regel 4 - Teilen-Bilder werden nie im Event-Loop gezeichnet: Routen nehmen ``dra
 from __future__ import annotations
 
 import ast
+import importlib.util
 import re
 from pathlib import Path
 
@@ -17,27 +19,12 @@ from services.club_name import CLUB_NAME, club_name
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
-SOURCES = [
-    (BACKEND, ("*.py",)),
-    (ROOT / "frontend" / "src", ("*.js", "*.jsx", "*.ts", "*.tsx")),
-    (ROOT / "mobile" / "src", ("*.ts", "*.tsx")),
-]
-SINGLE_FILES = [ROOT / "frontend" / "index.html", ROOT / "mobile" / "App.tsx", ROOT / "mobile" / "app.json"]
 TEST_FILE = re.compile(r"(^|/)(tests?|__tests__|e2e)/|\.test\.[jt]sx?$|\.spec\.[jt]sx?$")
-# Der Name mit irgendeinem Zusatz „eSports“ - Groß-/Kleinschreibung und Trennzeichen egal.
-WITH_SUFFIX = re.compile(r"THE LION SQUAD[\s\-–—·]*e-?sports?\b", re.IGNORECASE)
 OK_MARK = "vereinsname: ok"
 
-
-def _files():
-    for base, patterns in SOURCES:
-        for pattern in patterns:
-            for path in base.rglob(pattern):
-                rel = path.relative_to(ROOT).as_posix()
-                if "node_modules" in rel or TEST_FILE.search(rel):
-                    continue
-                yield path
-    yield from (path for path in SINGLE_FILES if path.exists())
+_spec = importlib.util.spec_from_file_location("check_club_name", ROOT / "scripts" / "check-club-name.py")
+check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check)
 
 
 def test_the_constant_is_the_exact_club_name():
@@ -46,16 +33,31 @@ def test_the_constant_is_the_exact_club_name():
     assert club_name({"club_name": "Anderer Verein"}) == "Anderer Verein"
 
 
-def test_the_club_name_with_suffix_is_always_written_exactly():
-    wrong = []
-    for path in _files():
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if OK_MARK in line:
-                continue
-            for match in WITH_SUFFIX.finditer(line):
-                if match.group(0) != CLUB_NAME:
-                    wrong.append(f"{path.relative_to(ROOT).as_posix()}:{number}: {match.group(0)!r}")
-    assert not wrong, "Vereinsname falsch geschrieben - richtig ist „THE LION SQUAD - eSPORTS“:\n" + "\n".join(wrong)
+def test_the_spelling_check_knows_the_same_name_as_the_backend():
+    assert check.CLUB_NAME == CLUB_NAME
+
+
+def test_the_spelling_check_finds_every_wrong_variant():
+    text = "\n".join([
+        f"title = '{CLUB_NAME}'",
+        "a = 'THE LION SQUAD eSports'",
+        "b = 'THE LION SQUAD – eSports'",
+        "c = 'THE LION SQUAD - ESPORTS'",
+        "d = 'THE LION SQUAD e-Sport'",
+        "e = 'THE LION SQUAD eSports'  # vereinsname: ok",
+        "f = 'THE LION SQUAD'",
+    ])
+    assert check.wrong_spellings(text) == [(2, "THE LION SQUAD eSports"), (3, "THE LION SQUAD – eSports"),
+                                           (4, "THE LION SQUAD - ESPORTS"), (5, "THE LION SQUAD e-Sport")]
+
+
+def test_the_spelling_check_skips_tests_and_sees_web_and_app(tmp_path):
+    for rel in ["backend/a.py", "backend/tests/test_a.py", "frontend/src/A.jsx", "frontend/src/A.test.jsx",
+                "frontend/src/e2e/x.js", "mobile/src/B.tsx", "mobile/app.json", "frontend/node_modules/x.js"]:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("", encoding="utf-8")
+    seen = sorted(path.relative_to(tmp_path).as_posix() for path in check.files(tmp_path))
+    assert seen == ["backend/a.py", "frontend/src/A.jsx", "mobile/app.json", "mobile/src/B.tsx"]
 
 
 def _backend_python():
