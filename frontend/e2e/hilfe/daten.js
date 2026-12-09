@@ -53,17 +53,17 @@ const PLAYER = {
 };
 // Benachrichtigungen (#1204): Stufen wie in backend/services/notification_preferences.py.
 const NOTIFY_TOPICS = ["match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
-  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster"];
+  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster", "shop_orders"];
 const notifyModes = (pushed) => Object.fromEntries(NOTIFY_TOPICS.map((topic) => [topic, pushed.includes(topic) ? "push" : "app"]));
 const NOTIFICATION_SETTINGS = {
   discord: { linked: false },
   topics: NOTIFY_TOPICS,
   levels: [
     { key: "all", label: "Alles", description: "Jedes Thema per Push – nichts verpasst.", modes: notifyModes(NOTIFY_TOPICS) },
-    { key: "important", label: "Wichtiges", description: "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste und dein Dienstplan per Push. Der Rest liegt in der Glocke.",
-      modes: notifyModes(["match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts", "duty_roster"]) },
-    { key: "few", label: "Wenig", description: "Nur Spiele und Aufrufe, Rechnungen und dein Dienstplan per Push. Alles andere liegt in der Glocke.",
-      modes: notifyModes(["match_reminders", "billing_updates", "duty_roster"]) },
+    { key: "important", label: "Wichtiges", description: "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste, dein Dienstplan und deine Shop-Bestellungen per Push. Der Rest liegt in der Glocke.",
+      modes: notifyModes(["match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts", "duty_roster", "shop_orders"]) },
+    { key: "few", label: "Wenig", description: "Nur Spiele und Aufrufe, Rechnungen, dein Dienstplan und deine Shop-Bestellungen per Push. Alles andere liegt in der Glocke.",
+      modes: notifyModes(["match_reminders", "billing_updates", "duty_roster", "shop_orders"]) },
   ],
   quiet_hours_exceptions: [
     "Aufruf zu deinem Spiel und „Match startet jetzt“",

@@ -20,6 +20,7 @@ export const TOPIC_LABELS = {
   club_internal: "Vereinsintern",
   helper_shifts: "Helferdienste",
   duty_roster: "Dienstplan",
+  shop_orders: "Shop-Bestellungen",
   [ACCOUNT_TOPIC]: "Konto & System",
 };
 export const DAY_KEYS = ["today", "yesterday", "earlier"];

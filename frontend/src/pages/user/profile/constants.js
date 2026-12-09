@@ -126,6 +126,8 @@ export const EMAIL_PREFERENCES = [
   { k: "helper_shifts", l: "Helferdienste", d: "Nur für Vereinsmitglieder: Aufrufe für offene Helferschichten und die Erinnerung am Vortag.", defaultOn: true, channels: ["in_app", "push", "browser", "discord"] },
   // Dienstplan (#2635): für alle Konten, die bei einem Event eingeteilt sind - der veröffentlichte Plan und jede Änderung.
   { k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true },
+  // Vereinsshop (#1722): Stand der eigenen Bestellung; Bestätigung, Storno und Erinnerung kommen immer per Mail.
+  { k: "shop_orders", l: "Shop-Bestellungen", d: "Stand deiner Bestellungen im Vereinsshop: bezahlt, versendet, zugestellt. Bestätigung, Storno und Zahlungserinnerung kommen immer per Mail.", defaultOn: true },
 ];
 
 export const NOTIFICATION_CHANNELS = [

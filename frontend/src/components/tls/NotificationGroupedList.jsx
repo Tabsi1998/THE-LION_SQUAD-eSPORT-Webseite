@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  Award, BadgeCheck, CalendarClock, Gift, HeartHandshake, House, Inbox, MessageCircle, Newspaper, Receipt, ShieldCheck, Swords, Trophy,
+  Award, BadgeCheck, CalendarClock, Gift, HeartHandshake, House, Inbox, MessageCircle, Newspaper, Receipt, ShieldCheck, ShoppingBag, Swords, Trophy,
 } from "lucide-react";
 import { NotificationRow } from "@/components/tls/NotificationRow";
 import { TOPIC_LABELS, groupNotifications, topicCounts } from "@/lib/notificationGroups";
@@ -21,6 +21,7 @@ const TOPIC_ICONS = {
   club_internal: House,
   helper_shifts: HeartHandshake,
   duty_roster: CalendarClock,
+  shop_orders: ShoppingBag,
   account: ShieldCheck,
 };
 const IMPORTANCE_TONE = { urgent: "text-live", important: "text-brand", normal: "text-white/45" };

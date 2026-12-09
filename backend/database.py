@@ -930,6 +930,8 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     ("shop_orders", [("status", 1), ("created_at", -1)]),
     ("shop_order_items", "user_id"),
     ("shop_order_events", [("order_id", 1), ("at", 1)]),
+    # Benachrichtigungen (#1722): der Job liest neue Ereignisse nach Art und Zeit.
+    ("shop_order_events", [("kind", 1), ("at", 1)]),
     ("shop_products", "id"),
     ("shop_variants", "id"),
     ("shop_variants", "product_id"),

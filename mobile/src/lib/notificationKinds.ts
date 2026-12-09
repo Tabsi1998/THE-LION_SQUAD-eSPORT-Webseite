@@ -82,6 +82,10 @@ const KIND_LABELS: Record<string, string> = {
   crown_onyx: "Krone",
   moderation: "Moderation",
   invoice_ready: "Rechnung",
+  // Vereinsshop (#1722): eigene Bestellung, Zahlungserinnerung, Fälle für Finanzen.
+  shop_order: "Shop",
+  shop_payment_reminder: "Zahlung",
+  shop_finance: "Shop",
   helper_call: "Helfer gesucht",
   helper_reminder: "Helferdienst",
   shift: "Helferdienst",
@@ -121,6 +125,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   club_internal: "Verein",
   helper_shifts: "Helferdienst",
   duty_roster: "Dienstplan",
+  shop_orders: "Shop",
 };
 
 const PREFIX_LABELS: Array<[string, string]> = [
