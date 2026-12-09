@@ -228,6 +228,11 @@ class FakePrintful:
         # einen Auftrag oder eine Schätzung ohne sie mit 400 ab.
         self.required_options: dict[int, set[str]] = {}
         self.shipping = Decimal("4.95")
+        # Lieferzeit der Versandart STANDARD (#1715, ``calculateShppingRates``). Leer = Printful hat keine Schätzung
+        # (die Felder fehlen dann ganz); ``shipping_methods`` sind die angebotenen Versandarten.
+        self.delivery: dict = {"min_delivery_days": 3, "max_delivery_days": 5,
+                               "min_delivery_date": "2026-12-15", "max_delivery_date": "2026-12-19"}
+        self.shipping_methods: tuple[str, ...] = ("STANDARD", "EXPRESS")
         self.vat_rate = Decimal("0.20")
 
     # ------------------------------------------------ Testdaten
@@ -509,6 +514,24 @@ class FakePrintful:
                                   "failure_reasons": []}}
         return 200, {"data": {"id": params["id"], "status": "completed", "costs": self._costs(task["items"]),
                               "retail_costs": None, "failure_reasons": []}}
+
+    def _op_calculateShppingRates(self, args, params, body):
+        problem = self._option_problem(body["order_items"])
+        if problem:
+            return 400, problem
+        unknown = self._unknown_variant(body["order_items"])
+        if unknown:
+            return 400, f"Variant {unknown} not found"
+        rows = []
+        for method in self.shipping_methods:
+            rate = self.shipping if method == "STANDARD" else self.shipping * 3
+            rows.append({"shipping": method, "shipping_method_name": method.title(), "rate": _money(rate),
+                         "currency": body["currency"], **(self.delivery if method == "STANDARD" else {}),
+                         "shipments": [{"departure_country": "LV", "customs_fees_possible": False,
+                                        "shipment_items": [{"catalog_variant_id": item["catalog_variant_id"],
+                                                            "quantity": item["quantity"]}
+                                                           for item in body["order_items"]]}]})
+        return 200, {"data": rows}
 
     # ------------------------------------------------ Aufträge
     def _order_view(self, order_id: int) -> dict:

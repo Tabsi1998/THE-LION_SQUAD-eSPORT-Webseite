@@ -1,4 +1,4 @@
-import { BILLING_FIELDS, SHIPPING_FIELDS, addressProblems, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom } from "./shopCheckout";
+import { BILLING_FIELDS, SHIPPING_FIELDS, addressProblems, deliveryText, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom } from "./shopCheckout";
 
 // Kasse (#1714): Anschriften, Bestellschlüssel für Doppelklick und Reload, Rumpf ohne Preise und Positionen.
 
@@ -42,4 +42,15 @@ test("Doppelklick und Reload nehmen denselben Schlüssel, nach der Bestellung gi
   expect(orderKey(storage)).toBe(first);
   forgetOrderKey(storage);
   expect(orderKey(storage)).not.toBe(first);
+});
+
+test("die Lieferzeit von Printful steht als Wiener Tage da, sonst als Transporttage, ohne Schätzung leer (#1715)", () => {
+  const now = new Date("2026-12-09T10:00:00Z");
+  expect(deliveryText({ min_date: "2026-12-15", max_date: "2026-12-19", min_days: 3, max_days: 5 }, { now })).toBe("voraussichtlich Di 15. – Sa 19. Dezember");
+  expect(deliveryText({ min_date: "2026-12-29", max_date: "2027-01-04" }, { now })).toBe("voraussichtlich Di 29. Dezember 2026 – Mo 4. Jänner 2027");
+  expect(deliveryText({ min_date: "2026-12-19", max_date: "2026-12-19" }, { now })).toBe("voraussichtlich am Sa 19. Dezember");
+  expect(deliveryText({ min_date: null, max_date: null, min_days: 3, max_days: 5 }, { now })).toBe("etwa 3 bis 5 Tage unterwegs");
+  expect(deliveryText({ min_days: 4, max_days: 4 }, { now })).toBe("etwa 4 Tage unterwegs");
+  expect(deliveryText({ min_date: "15.12.", max_date: "x" }, { now })).toBe("");
+  expect(deliveryText(null)).toBe("");
 });

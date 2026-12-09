@@ -43,7 +43,8 @@ from pymongo.errors import DuplicateKeyError
 from services import money, shop_config
 from services.log_safe import log_safe, mask_addresses
 from services.shop_fulfillment import (
-    CatalogCategory, CatalogEntry, CatalogProduct, CatalogProductId, CatalogVariant, CatalogVariantId, Costs, DraftLine, DraftOrder,
+    CatalogCategory, CatalogEntry, CatalogProduct, CatalogProductId, CatalogVariant, CatalogVariantId, Costs, DeliveryEstimate, DraftLine,
+    DraftOrder,
     FulfillmentError, FulfillmentInvalid, FulfillmentOrder, FulfillmentPermanent, FulfillmentTransient, MockupImage,
     MockupTask, MockupTemplate, OPTION_NAME_RE, OrderItem, PLACEMENT_RE, PlacedFile, Placement, PrintArea, PrintFile,
     PrintfulOrderId, ProductOption, ProductPlacementInfo, Rows, TECHNIQUE_RE, check_external_id, check_https_url,
@@ -52,6 +53,7 @@ from services.shop_fulfillment import (
 logger = logging.getLogger("tls.printful")
 
 API_BASE = "https://api.printful.com"
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 TIMEOUT_SECONDS = 15.0
 RETRY_PAUSES = (1.0, 3.0)
 # Längere Wartezeiten aus ``Retry-After`` gibt der Client als Fehler zurück, statt eine Anfrage zu blockieren.
@@ -814,6 +816,47 @@ class PrintfulClient:
             if poll < ESTIMATE_POLLS - 1:
                 await _sleep(ESTIMATE_PAUSE)
         raise FulfillmentTransient("estimate_pending")
+
+    @staticmethod
+    def _delivery(row: dict, shipping: str) -> DeliveryEstimate:
+        """Die Lieferfelder einer Versandart - nur paarweise und nur, wenn sie plausibel sind; sonst bleibt das Paar
+        leer (Printful lässt sie ohne Schätzung weg)."""
+        days = row.get("min_delivery_days"), row.get("max_delivery_days")
+        if not all(type(day) is int and 0 <= day <= 120 for day in days) or days[0] > days[1]:
+            days = (None, None)
+        dates = row.get("min_delivery_date"), row.get("max_delivery_date")
+        if (not all(isinstance(day, str) and DATE_RE.fullmatch(day) for day in dates)) or dates[0] > dates[1]:
+            dates = (None, None)
+        return DeliveryEstimate(shipping=shipping, min_days=days[0], max_days=days[1], min_date=dates[0],
+                                max_date=dates[1])
+
+    async def delivery_estimate(self, lines: tuple[DraftLine, ...], *, country_code: str, zip_code: str,
+                                shipping: str = "STANDARD") -> DeliveryEstimate | None:
+        """Lieferzeit der Versandart ``shipping`` für Positionen und Ziel (``POST /v2/shipping-rates``, #1715).
+        Hinaus gehen nur Land, PLZ, Variante, Menge, Druckflächen mit Technik und Produktoptionen - keine Dateien,
+        keine Person. ``None``, wenn Printful diese Versandart für das Ziel nicht anbietet. Den Versandpreis liefert
+        weiter ``estimate_costs``. Nicht wiederholt (POST) - eine fehlende Lieferzeit hält keine Kasse auf."""
+        if not isinstance(lines, tuple) or not lines:
+            raise ValueError("Positionen als Tupel")
+        if not re.fullmatch(r"[A-Z]{2}", str(country_code)) or not re.fullmatch(r"[A-Za-z0-9 -]{2,12}", str(zip_code)):
+            raise ValueError("Land (AT) und PLZ")
+        if not re.fullmatch(r"[A-Z_]{1,32}", str(shipping)):
+            raise ValueError("Versandart: Großbuchstaben und _")
+        items = []
+        for line in lines:
+            require(line, DraftLine, "line")
+            item = {"source": "catalog", "catalog_variant_id": line.variant.value, "quantity": line.quantity,
+                    "placements": [{"placement": place.placement, "technique": place.technique}
+                                   for place in line.placements]}
+            if line.options:
+                item["product_options"] = [{"name": name, "value": value} for name, value in line.options]
+            items.append(item)
+        body = await self._request("POST", "/v2/shipping-rates", operation="calculateShppingRates",
+                                   payload={"recipient": {"country_code": country_code, "zip": zip_code},
+                                            "order_items": items, "currency": "EUR"})
+        rows = _data(body, list)
+        row = next((row for row in rows if isinstance(row, dict) and row.get("shipping") == shipping), None)
+        return None if row is None else self._delivery(row, shipping)
 
     # ------------------------------------------------ Aufträge
     @staticmethod

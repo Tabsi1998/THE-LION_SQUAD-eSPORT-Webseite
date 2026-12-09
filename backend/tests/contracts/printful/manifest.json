@@ -67,5 +67,14 @@
     "catalog": "GET /v2/catalog-products/{id} - product_options[] als CatalogOption: name, techniques[], type, values[] (Beispiel der Spec: stitch_color, techniques cut-sew, type string, values White/Black)",
     "order_item": "product_options[] je Position als {name, value} (ProductOptions, etwa StitchColorOption) - in POST /v2/orders, POST /v2/order-estimation-tasks und in den gelesenen Positionen",
     "required": "die Katalogantwort sagt nicht, welche Option Pflicht ist - Printful meldet sonst 400 „The required product option: `stitch_color` is missing.“ (Testentwurf Allover-Trikot, Variante 16261)"
+  },
+  "shipping_rates": {
+    "issue": "#1715",
+    "retrieved": "2026-12-09",
+    "path": "POST /v2/shipping-rates",
+    "operation": "calculateShppingRates (so geschrieben bei Printful)",
+    "sent": "recipient nur country_code und zip, je Position catalog_variant_id, quantity, placements (placement, technique - ohne Dateien), product_options; currency EUR",
+    "read": "je Versandart shipping, rate, currency, min/max_delivery_days (nur Transport) und min/max_delivery_date (mit Produktion) - die vier Lieferfelder fehlen ohne Schätzung, paarweise",
+    "use": "nur die Lieferzeit der Versandart STANDARD; den Versandpreis liefert weiter die Kostenschätzung (createOrderEstimationTask)"
   }
 }

@@ -56,7 +56,8 @@ async function mockServer(page, state) {
     }
     if (path === "/shop/checkout/quote") {
       state.quotes.push(request.postDataJSON());
-      return json({ source: "fallback", items_cents: 4980, shipping_cents: 590, fees_cents: 0, markup_cents: 0, total_cents: 5570, lines: [] });
+      return json({ source: "printful_estimate", items_cents: 4980, shipping_cents: 590, fees_cents: 0, markup_cents: 0, total_cents: 5570, lines: [],
+        shipping_source: "estimate", delivery: { shipping: "STANDARD", min_days: 3, max_days: 5, min_date: "2026-12-15", max_date: "2026-12-19" } });
     }
     if (path === "/shop/checkout/orders") {
       const body = request.postDataJSON();
@@ -111,6 +112,8 @@ for (const [label, width, height] of WIDTHS) {
     // Ohne Knopf: sobald die Lieferanschrift stimmt, steht der Gesamtbetrag mit Versand da - direkt vor dem Bestellknopf.
     await expect(page.getByTestId("checkout-quote-total")).toHaveText("55,70 €");
     await expect(page.getByTestId("checkout-shipping-total")).toHaveText("5,90 €");
+    // Die Lieferzeit von Printful (#1715) steht unter dem Betrag.
+    await expect(page.getByTestId("checkout-delivery")).toContainText(/voraussichtlich \S+ 15\. – \S+ 19\. Dezember/);
     expect(state.quotes.at(-1).shipping_address).toMatchObject({ recipient: "Testperson Zwei", zip: "8010", country: "AT" });
     const order = await page.evaluate(() => {
       const total = document.querySelector("[data-testid=checkout-total]");

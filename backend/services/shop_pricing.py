@@ -13,6 +13,9 @@ Käufe zahlen ihn plus den Vereinsaufschlag je Artikel. Die Quelle ist dieselbe 
   Ware, Versand, Zusatzkosten, Steuer und Gesamt (``frozen.printful_costs``) und je Position ihr Anteil
   (``gross``: netto, Steuer, brutto).
 - **An der Kasse** (``shop_orders.quote_cart`` → ``quote_lines``, für #1712/#1714): derselbe Betrag vor dem Bestellen.
+- **Lieferzeit** (#1715, ``delivery_for``): mit jeder Schätzung des Warenkorbs fragt der Shop Printful nach der
+  Lieferzeit der Versandart STANDARD (``shipping_rates``). Sie gilt nur für diese Antwort, die Bestellung friert sie ein
+  (``frozen.delivery``). Fehlt sie, bleibt das Feld leer - eine Lieferzeit hält keine Bestellung auf.
 - **Vor dem Auslösen** (``shop_orders.recheck_before_release`` → ``assess``, für #1718): nach dem Zahlungseingang neu
   schätzen. Teurer um mehr
   als die Toleranz (Einstellung ``price_tolerance_cents``, Vorgabe 0,50 €): nicht auslösen, Stand „Preis geändert“
@@ -38,7 +41,8 @@ from services import shop_catalog, shop_config, shop_costs, shop_designs, shop_o
 from services.log_safe import log_safe
 from services.shop_common import ShopError
 from services.shop_fulfillment import (
-    CatalogVariantId, Costs, DraftLine, FulfillmentError, FulfillmentInvalid, FulfillmentProvider, Placement)
+    CatalogVariantId, Costs, DeliveryEstimate, DraftLine, FulfillmentError, FulfillmentInvalid, FulfillmentProvider,
+    Placement)
 
 logger = logging.getLogger("tls.shop-pricing")
 
@@ -55,6 +59,8 @@ STRONG_DEVIATION_MIN_CENTS = 100
 # So viele Schätzungen höchstens je Produkt und Abgleich (je Preisgruppe eine) - der Rest behält seinen letzten Stand.
 MAX_ESTIMATE_GROUPS = 20
 STATUS_PRICE_CHANGED = "price_changed"
+# Versandart für Bestellung und Lieferzeit - dieselbe wie im Entwurf (``DraftOrder.shipping``).
+SHIPPING_METHOD = "STANDARD"
 DECISIONS = ("release", "hold", "retry", "blocked")
 
 
@@ -365,7 +371,26 @@ async def estimate_rows(db, rows: list[dict], *, provider: FulfillmentProvider |
                        log_safe(getattr(exc, "reason", str(exc))))
         return None
     return {"parts": parts, "shares": breakdown(parts, _weights(rows)), "estimated_at": now_utc().isoformat(),
-            "country": address.get("country")}
+            "country": address.get("country"), "delivery": await delivery_for(provider, tuple(lines), address)}
+
+
+def delivery_view(estimate: DeliveryEstimate | None, *, at: str) -> dict | None:
+    """Die Lieferzeit, wie Kasse und Bestellung sie zeigen und einfrieren - ``None`` ohne Schätzung."""
+    if estimate is None or not estimate.known:
+        return None
+    return {"shipping": estimate.shipping, "min_days": estimate.min_days, "max_days": estimate.max_days,
+            "min_date": estimate.min_date, "max_date": estimate.max_date, "estimated_at": at}
+
+
+async def delivery_for(provider: FulfillmentProvider, lines: tuple[DraftLine, ...], address: dict) -> dict | None:
+    """Lieferzeit der Versandart STANDARD für den Warenkorb (#1715). Nie ein Fehler: ohne Antwort bleibt sie leer."""
+    try:
+        estimate = await provider.delivery_estimate(lines, country_code=str(address.get("country") or ""),
+                                                    zip_code=str(address.get("zip") or ""), shipping=SHIPPING_METHOD)
+    except (FulfillmentError, ValueError) as exc:
+        logger.warning("[shop-pricing] delivery estimate failed: reason=%s", log_safe(getattr(exc, "reason", str(exc))))
+        return None
+    return delivery_view(estimate, at=now_utc().isoformat())
 
 
 async def quote_lines(db, rows: list[dict], *, provider: FulfillmentProvider | None, country: str, zip_code: str,
@@ -382,7 +407,8 @@ async def quote_lines(db, rows: list[dict], *, provider: FulfillmentProvider | N
                      for row, share in zip(rows, shares["lines"])]
         return {"source": SOURCE_ESTIMATE, "lines": out_lines, "items_cents": shares["goods_gross_cents"],
                 "shipping_cents": shares["shipping"]["gross_cents"], "fees_cents": shares["fees"]["gross_cents"],
-                "tax_cents": parts["tax_cents"], "markup_cents": markup, "total_cents": parts["total_cents"] + markup}
+                "tax_cents": parts["tax_cents"], "markup_cents": markup, "total_cents": parts["total_cents"] + markup,
+                "shipping_source": "estimate", "delivery": priced["delivery"]}
     shipping = shop_config.shipping_cents(config, shipping_estimate_cents)
     items = sum(row["quantity"] * row["unit_price_cents"] for row in rows)
     return {"source": SOURCE_FALLBACK,
@@ -390,7 +416,8 @@ async def quote_lines(db, rows: list[dict], *, provider: FulfillmentProvider | N
                        "line_total_cents": row["quantity"] * (row["unit_price_cents"] + row["markup_cents"])}
                       for row in rows],
             "items_cents": items, "shipping_cents": shipping, "fees_cents": 0, "tax_cents": None,
-            "markup_cents": markup, "total_cents": items + markup + shipping}
+            "markup_cents": markup, "total_cents": items + markup + shipping,
+            "shipping_source": shipping_source(shipping_estimate_cents), "delivery": None}
 
 
 # ---------------------------------------------------------------- Je Bestellung
@@ -463,6 +490,12 @@ def apply_order_prices(items: list[dict], priced: dict) -> None:
         item["line_total_cents"] = share["gross_cents"] + quantity * int(item["markup_cents"])
 
 
+def shipping_source(estimate_cents: int | None) -> str:
+    """Rückfall: ``estimate``, wenn der Aufrufer eine Versandschätzung mitgab, sonst ``fallback`` (Ersatzpauschale aus
+    den Einstellungen - für den Kassier markiert, #1715)."""
+    return "estimate" if estimate_cents is not None else "fallback"
+
+
 def frozen_prices(priced: dict, markup_cents: int) -> dict:
     """Was die Bestellung bei einer Schätzung einfriert: Ware, Versand, Zusatzkosten brutto und die Teile von Printful
     (netto, Steuer, Gesamt) samt Zeitpunkt."""
@@ -471,6 +504,7 @@ def frozen_prices(priced: dict, markup_cents: int) -> dict:
         "items_cents": shares["goods_gross_cents"], "shipping_cents": shares["shipping"]["gross_cents"],
         "fees_cents": shares["fees"]["gross_cents"], "shipping_source": "estimate",
         "total_cents": parts["total_cents"] + markup_cents, "price_source": SOURCE_ESTIMATE,
+        "delivery": priced.get("delivery"),
         "printful_costs": {**parts, "estimated_at": priced["estimated_at"], "country": priced["country"]},
         "tax_shares": {"goods_cents": sum(line["tax_cents"] for line in shares["lines"]),
                        "shipping_cents": shares["shipping"]["tax_cents"], "fees_cents": shares["fees"]["tax_cents"]},

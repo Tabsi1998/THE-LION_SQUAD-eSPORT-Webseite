@@ -348,6 +348,21 @@ class Rows(tuple):
 
 
 @dataclass(frozen=True, slots=True)
+class DeliveryEstimate:
+    """Lieferzeit einer Versandart (#1715). ``min_days``/``max_days`` zählen nur den Transport, ``min_date``/
+    ``max_date`` (``JJJJ-MM-TT``) schließen die Produktion ein. Ohne Schätzung bleiben die Paare leer."""
+    shipping: str
+    min_days: int | None = None
+    max_days: int | None = None
+    min_date: str | None = None
+    max_date: str | None = None
+
+    @property
+    def known(self) -> bool:
+        return self.max_date is not None or self.max_days is not None
+
+
+@dataclass(frozen=True, slots=True)
 class Costs:
     currency: str | None
     calculation_status: str
@@ -510,6 +525,9 @@ class FulfillmentProvider(Protocol):
 
     async def estimate_costs(self, lines: tuple[DraftLine, ...], *, country_code: str, zip_code: str,
                              state_code: str = "") -> Costs: ...
+
+    async def delivery_estimate(self, lines: tuple[DraftLine, ...], *, country_code: str, zip_code: str,
+                                shipping: str = "STANDARD") -> DeliveryEstimate | None: ...
 
     async def create_draft(self, db, draft: DraftOrder) -> FulfillmentOrder: ...
 

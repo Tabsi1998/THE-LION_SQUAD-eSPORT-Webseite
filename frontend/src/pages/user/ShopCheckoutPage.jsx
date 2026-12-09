@@ -5,7 +5,7 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { formatCents } from "@/lib/billing";
 import {
-  BILLING_FIELDS, EMPTY_BILLING, EMPTY_SHIPPING, SHIPPING_FIELDS, addressProblems, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom,
+  BILLING_FIELDS, EMPTY_BILLING, EMPTY_SHIPPING, SHIPPING_FIELDS, addressProblems, deliveryText, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom,
 } from "@/lib/shopCheckout";
 
 // Kasse des Shops (#1714): Rechnungs- und Lieferanschrift (nur Österreich), Vorschau des gedruckten Texts bestätigen,
@@ -258,12 +258,17 @@ export default function ShopCheckoutPage() {
             <section aria-labelledby="checkout-total-title" aria-live="polite" className="border border-brand/25 bg-[#121212] rounded-sm p-4" data-testid="checkout-total">
               <h2 id="checkout-total-title" className="sr-only">Gesamtbetrag</h2>
               {quote ? (
+                <>
                 <dl className="space-y-1 tls-type-body">
                   <div className="flex justify-between"><dt>Artikel</dt><dd>{formatCents(quote.items_cents + (quote.markup_cents || 0))}</dd></div>
                   <div className="flex justify-between"><dt>Versand nach Österreich</dt><dd data-testid="checkout-shipping-total">{formatCents(quote.shipping_cents)}</dd></div>
                   {quote.fees_cents ? <div className="flex justify-between"><dt>Weitere Kosten</dt><dd>{formatCents(quote.fees_cents)}</dd></div> : null}
                   <div className="flex justify-between font-bold"><dt>Gesamtbetrag</dt><dd data-testid="checkout-quote-total">{formatCents(quote.total_cents)}</dd></div>
                 </dl>
+                {deliveryText(quote.delivery) ? (
+                  <p className="mt-2 tls-type-small text-quiet" data-testid="checkout-delivery">Lieferung {deliveryText(quote.delivery)}, wenn deine Zahlung gleich eingeht (Schätzung von Printful).</p>
+                ) : null}
+                </>
               ) : (
                 <p className="tls-type-small text-quiet" data-testid="checkout-total-pending">
                   {quoteState === "loading" ? "Der Gesamtbetrag mit Versand wird berechnet …" : "Den Gesamtbetrag mit Versand siehst du hier, sobald die Lieferanschrift vollständig ist."}

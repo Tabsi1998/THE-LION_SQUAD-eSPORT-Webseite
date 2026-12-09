@@ -102,6 +102,14 @@
         "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrderEstimationTaskAnswer"}}}}}
       }
     },
+    "/v2/shipping-rates": {
+      "post": {
+        "operationId": "calculateShppingRates",
+        "description": "Versandpreis und Lieferzeit je Versandart (#1715). Die operationId schreibt Printful so (ohne i). Die vier Lieferfelder fehlen ohne Schätzung (nie null), Tage und Daten kommen je paarweise. Abgeschrieben am 09.12.2026.",
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ShippingRatesInput"}}}},
+        "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ShippingRatesAnswer"}}}}}
+      }
+    },
     "/v2/orders": {
       "post": {
         "operationId": "createOrder",
@@ -573,6 +581,48 @@
       "MockupTaskList": {
         "type": "object", "required": ["data"],
         "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/MockupGeneratorTask"}}, "paging": {"$ref": "#/components/schemas/Paging"}, "_links": {"type": "object"}}
+      },
+      "ShippingRatesRecipient": {
+        "type": "object", "required": ["country_code", "zip"], "additionalProperties": false,
+        "properties": {"country_code": {"type": "string", "pattern": "^[A-Z]{2}$"}, "zip": {"type": "string"}}
+      },
+      "ShippingRatePlacementInput": {
+        "type": "object", "required": ["placement", "technique"], "additionalProperties": false,
+        "properties": {"placement": {"type": "string", "pattern": "^[a-z0-9_]{1,64}$"}, "technique": {"type": "string", "pattern": "^[a-z0-9-]{1,32}$"}}
+      },
+      "ShippingRateItemInput": {
+        "type": "object", "required": ["source", "catalog_variant_id", "quantity", "placements"], "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string", "enum": ["catalog"]}, "catalog_variant_id": {"type": "integer", "minimum": 1},
+          "quantity": {"type": "integer", "minimum": 1, "maximum": 1000},
+          "placements": {"type": "array", "items": {"$ref": "#/components/schemas/ShippingRatePlacementInput"}},
+          "product_options": {"type": "array", "items": {"$ref": "#/components/schemas/ProductOption"}}
+        }
+      },
+      "ShippingRatesInput": {
+        "type": "object", "required": ["recipient", "order_items", "currency"], "additionalProperties": false,
+        "properties": {
+          "recipient": {"$ref": "#/components/schemas/ShippingRatesRecipient"},
+          "order_items": {"type": "array", "items": {"$ref": "#/components/schemas/ShippingRateItemInput"}},
+          "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+        }
+      },
+      "ShippingRateShipment": {
+        "type": "object", "required": ["departure_country", "shipment_items", "customs_fees_possible"],
+        "properties": {"departure_country": {"type": "string", "nullable": true}, "shipment_items": {"type": "array", "items": {"type": "object"}}, "customs_fees_possible": {"type": "boolean"}}
+      },
+      "ShippingRate": {
+        "type": "object", "required": ["shipping", "shipping_method_name", "rate", "currency", "shipments"],
+        "properties": {
+          "shipping": {"type": "string"}, "shipping_method_name": {"type": "string"}, "rate": {"type": "string"}, "currency": {"type": "string"},
+          "min_delivery_days": {"type": "integer"}, "max_delivery_days": {"type": "integer"},
+          "min_delivery_date": {"type": "string"}, "max_delivery_date": {"type": "string"},
+          "shipments": {"type": "array", "items": {"$ref": "#/components/schemas/ShippingRateShipment"}}
+        }
+      },
+      "ShippingRatesAnswer": {
+        "type": "object", "required": ["data"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/ShippingRate"}}}
       }
     }
   }
