@@ -52,10 +52,12 @@ AUDIT_GATE = {"scripts/dependency-audit-gate.cjs", "scripts/dependency-audit-gat
 # - PERFORMANCE_BUDGETS.md: Ziele und Grenzen des Prüftors (#1660). Die Grenzen liest sonst nur ``check:bundle``
 #   (Selbsttest check-bundle-budget.test.mjs) - den lässt das Tor mitlaufen (#2556), deshalb reicht ``prueftor``.
 # - docs/BETRIEB.md: test_deploy_migration_wait_unit.py prüft den Text.
+# - docs/SHOP.md: test_shop_security_flow.py prüft die Nachweise des Bedrohungsmodells (#1729).
 # - mobile/*.md: Release-Vorprüfung, „Was ist neu“ und Play-Hinweis lesen CHANGELOG.md, RELEASES.md, PLAY_NOTES.md.
 MARKDOWN_READERS = {
     "frontend/PERFORMANCE_BUDGETS.md": {"prueftor"},
     "docs/BETRIEB.md": {"backend"},
+    "docs/SHOP.md": {"backend"},
 }
 
 # Querverweise (#2668): Tests eines Bereichs lesen Dateien eines anderen, damit beide Seiten gleich bleiben. Ändert
