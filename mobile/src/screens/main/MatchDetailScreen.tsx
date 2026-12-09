@@ -50,6 +50,7 @@ import { playMoment } from "../../lib/tournamentHaptics";
 import { CheckinCard } from "../../components/league/CheckinCard";
 import { VetoCard } from "../../components/league/VetoCard";
 import { LeagueReportCard, type LeagueReportSend } from "../../components/league/LeagueReportCard";
+import { LeagueGamesView, LineupAmendForm, type LineupAmendSend } from "../../components/league/LeagueGamesView";
 import { IncidentPanel, MapStateNotes, type IncidentLeague } from "../../components/league/IncidentPanel";
 import { AppealForm, ProcedureCard, ProcedureGuidedForm } from "../../components/league/ProcedurePanel";
 import type { Procedure, ProcedureGuide, ProcedurePayload } from "../../lib/leagueProcedures";
@@ -440,6 +441,29 @@ export function MatchDetailScreen({ navigation, route }: Props) {
     return Boolean(done);
   }, [busy, canPlayerReportResult, load, once, refreshAfterResult, route.params.id]);
 
+  // Aufstellung nachtragen (#1650, App #2590): die eigene Seite bis zur Frist - die Antwort ist das ganze Spiel, also frisch laden.
+  const saveLineups = useCallback(async (payload: LineupAmendSend) => {
+    if (busy) return false;
+    return Boolean(await once(async () => {
+      setBusy(true);
+      setError("");
+      setSuccess("");
+      try {
+        await api.put(`/matches/${idSegment(route.params.id)}/lineups`, payload);
+        await invalidateCache(`/matches/${route.params.id}`);
+        await load({ preserveDrafts: true });
+        setSuccess("lineup" in payload ? "Teilnehmerliste gespeichert." : "Aufstellung gespeichert.");
+        return true;
+      } catch (err) {
+        setError(errorMessage(err, "Aufstellung konnte nicht gespeichert werden."));
+        void load({ preserveDrafts: true });
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    }));
+  }, [busy, load, once, route.params.id]);
+
   const resultUndo = useResultUndo(() => { void refreshAfterResult(); });
 
   // Problem melden (#1158): Grund, Text und auf Wunsch ein Foto - die Turnierleitung entscheidet.
@@ -584,6 +608,16 @@ export function MatchDetailScreen({ navigation, route }: Props) {
 
         {/* Vorfälle (D.5): öffentlich nur „in Klärung“ bzw. „zählt nicht“ je Map - wie im Web unter dem Ergebnis. */}
         {league ? <MapStateNotes league={league} /> : null}
+
+        {/* Liga (#1650, App #2590): gespielte Maps mit Sieger und Aufstellungen; fehlt die eigene noch, hier nachtragen. */}
+        {league && (league.games || []).length ? (
+          <Card style={styles.card} testID="match-league-games">
+            <Heading>Maps</Heading>
+            <LeagueGamesView league={league} />
+            <LineupAmendForm key={`${(league.lineups_missing || []).join(",")}-${match.updated_at || ""}`} league={league} busy={busy}
+              onSave={saveLineups} onAskStaff={canUseChat ? addStaffMention : null} />
+          </Card>
+        ) : null}
 
         {page.call ? <MatchCallCard call={page.call} /> : null}
 

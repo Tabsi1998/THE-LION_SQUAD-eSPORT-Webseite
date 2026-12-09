@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Mobile: Liga-Spiel: die gespielten Maps mit Bild, Modus, Sieger, Punkten und den Aufstellungen beider Seiten stehen jetzt an der Matchseite; „Wiederholt“, „Zugesprochen“ und nicht gespielte Maps wie im Web. (#2590)
+- Mobile: Liga-Spiel: Captain und Vertreter tragen die fehlende Aufstellung je Map bzw. die Teilnehmerliste bis zur Frist in der App nach; danach steht der Weg über die Leitung mit „@leitung im Matchchat“. (#2590)
+
 ## 1.7.17 - 2026-12-01
 
 - Mobile: Zeiten rechnen wie Website und Server – in der doppelten Stunde Ende Oktober gilt die erste 02:30; „Stand“ der Mitgliedsbeiträge nennt den Wiener Tag. (#2684)

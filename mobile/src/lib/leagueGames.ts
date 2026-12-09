@@ -15,6 +15,9 @@ export type PlannedGame = {
 export type ServerGame = {
   position: number; mode?: string | null; mode_label?: string | null; map_id?: string | null; map_name?: string | null;
   winner_registration_id?: string | null; scores?: Record<string, number | string | null> | null;
+  // Nur in `games` (gespielte Maps, #1650): Bild, Symbol, Aufstellungen je Seite und die Zusatzfelder (C.3, #1617).
+  map_image_url?: string | null; mode_icon_url?: string | null; lineups?: Record<string, LeaguePerson[]> | null;
+  status?: string | null; replay_reason?: string | null; decision?: string | null;
 };
 
 /** Der Block `league` der Matchseite - alle Felder optional, ältere Server schicken manche nicht. */
@@ -39,6 +42,11 @@ export type LeagueBlock = {
   scores_required?: boolean | null;
   not_played?: number[] | null;
   lineups_missing?: string[] | null;
+  // Nachtragen (#1650, #2204): ob die eigene Seite noch darf, bis wann, die Teilnehmerliste je Seite, Solo-Liga ohne Aufstellung.
+  can_amend_lineup?: boolean | null;
+  amend_until?: string | null;
+  participants?: Record<string, LeaguePerson[]> | null;
+  auto_lineup?: boolean | null;
   [key: string]: unknown;
 };
 
@@ -56,6 +64,20 @@ export type FormGame = {
 /** Teilnehmerliste einmal je Spiel (#2204): Staffeln ohne Feld bleiben bei der Aufstellung je Map. */
 export function isSeries(league?: LeagueBlock | null): boolean {
   return league?.lineup_mode === "series";
+}
+
+/** Solo-Liga (#1629, P3): Aufgestellt ist die Person selbst - es gibt nichts nachzutragen. */
+export function autoLineup(league?: LeagueBlock | null): boolean {
+  return Boolean(league?.auto_lineup);
+}
+
+/** Die eigene Aufstellung fehlt und die Frist zum Nachtragen ist vorbei (#2110, L-D9) - wie `lineupAmendClosed` im Web. */
+export function lineupAmendClosed(league?: LeagueBlock | null, now: number = Date.now()): boolean {
+  const own = league?.own_registration_id;
+  if (!own || !(league?.games || []).length || !(league?.lineups_missing || []).includes(own)) return false;
+  if (league?.can_amend_lineup) return false;
+  const until = Date.parse(league?.amend_until || "");
+  return Number.isFinite(until) && until < now;
 }
 
 /** Was an der Teilnehmerliste fehlt - der Satz für die Seite, sonst `null`. Nach oben offen. */
