@@ -14,6 +14,7 @@ Keine personenbezogenen Beispiele: Die Texte nennen nur den Verein (aus den öff
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.legal_blocks import address_lines, info, link, lst, mail, p, section, site
 
 DRAFT = True
@@ -41,7 +42,7 @@ DRAFT_NOTICE = ("**Entwurf - noch nicht gültig.** Diese Bedingungen sind ein En
 
 
 def _club(legal: dict) -> str:
-    return legal.get("legal_name") or legal.get("club_name") or "THE LION SQUAD"
+    return legal.get("legal_name") or legal.get("club_name") or CLUB_NAME
 
 
 def _contact(legal: dict) -> str:
