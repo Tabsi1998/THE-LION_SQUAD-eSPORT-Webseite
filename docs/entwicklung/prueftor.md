@@ -33,7 +33,8 @@ Gelockerte Regeln zählen wie rot, solange der PR-Text sie nicht begründet: ein
 Funde aus der Zeit vor dem Tor stehen je Seite, Art (`a11y`, `tastatur`, `kontrast`) und Element mit Begründung in
 `frontend/e2e/prueftor-bekannt.json`. Die Tests lassen genau diese durch, jeder andere Fund ist rot – auch derselbe
 Fehler auf einer anderen Seite oder an einem anderen Element. Wer einen behebt, streicht ihn aus der Liste. Die Liste
-soll schrumpfen; sie ist kein Ort für neue Funde.
+soll schrumpfen; sie ist kein Ort für neue Funde. Seit #2547 ist sie leer: Die Farb-Rollen (#2598) hatten die
+meisten Funde schon behoben, die letzten (Schritt-Namen und Links im Fließtext auf „Mitglied werden“) sind nachgezogen.
 
 Ein Ziel trägt seinen Bereich: `color-contrast: [Fuß] a[data-testid="footer-imprint"]`. Bereiche sind `Fuß`
 (`<footer>`), `Navigation` (`<nav>`), `Kopf` (`<header>`) und `Inhalt`. Seite `"*"` (gilt auf jeder Seite) ist nur
