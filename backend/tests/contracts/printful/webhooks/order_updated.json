@@ -1,0 +1,17 @@
+{
+  "type": "order_updated",
+  "occurred_at": "2026-12-02T08:15:00Z",
+  "retries": 0,
+  "store_id": 1,
+  "data": {
+    "order": {
+      "id": 4711,
+      "external_id": "lsw-beispiel-0001",
+      "status": "inprocess",
+      "store_id": 1,
+      "dashboard_url": "https://www.printful.com/dashboard?order_id=4711",
+      "created_at": "2026-12-01T10:05:00Z",
+      "updated_at": "2026-12-02T08:15:00Z"
+    }
+  }
+}

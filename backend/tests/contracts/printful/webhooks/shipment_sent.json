@@ -1,0 +1,29 @@
+{
+  "type": "shipment_sent",
+  "occurred_at": "2026-12-04T14:30:00Z",
+  "retries": 0,
+  "store_id": 1,
+  "data": {
+    "shipment": {
+      "id": 9001,
+      "status": "shipped",
+      "store_id": 1,
+      "tracking_number": "TEST0000000001",
+      "tracking_url": "https://track.example/TEST0000000001",
+      "created_at": "2026-12-04T09:00:00Z",
+      "ship_date": "2026-12-04",
+      "shipped_at": "2026-12-04T14:30:00Z",
+      "delivered_at": null,
+      "reshipment": false
+    },
+    "order": {
+      "id": 4711,
+      "external_id": "lsw-beispiel-0001",
+      "status": "fulfilled",
+      "store_id": 1,
+      "dashboard_url": "https://www.printful.com/dashboard?order_id=4711",
+      "created_at": "2026-12-01T10:05:00Z",
+      "updated_at": "2026-12-04T14:30:00Z"
+    }
+  }
+}

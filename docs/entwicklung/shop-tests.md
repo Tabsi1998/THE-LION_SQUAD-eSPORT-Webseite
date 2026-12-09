@@ -27,6 +27,7 @@ Backend, die Web-Tests bei jeder im Frontend. Es gibt keinen eigenen Schalter: S
 | Baustein | Ort | Was er sichert |
 | --- | --- | --- |
 | Vertrag | `backend/tests/contracts/printful/` (`openapi-v2-excerpt.json`, `manifest.json`) | Ausschnitt der API-Beschreibung von Printful v2 mit Quelle und Abrufdatum |
+| Webhook-Beispiele | `backend/tests/contracts/printful/webhooks/`, `backend/tests/test_shop_printful_webhook_examples_unit.py` | Meldungen in der Form des Vertrags (Sendung, Stand geändert, Fehler) mit erfundenen Werten. Der Fake signiert sie (`FakePrintful.webhook`), der Test spielt sie gegen `POST /api/shop/printful/webhook`. Quelle und Stand stehen im Manifest (`webhook_examples`) |
 | Fake | `backend/tests/printful_fake.py` | Jeder Aufruf und jede Antwort wird gegen den Vertrag geprüft. Fehler (Zeitüberschreitung, 429, 5xx, 400), Produktoptionen, Druckflächen und Webhook-Signatur lassen sich einspielen |
 | Vertrag selbst | `backend/tests/test_printful_contract_unit.py` | Vertrag, Fake und Client passen zusammen: jede Operation hat eine Antwort im Fake, jeder Aufruf im Client steht unter dem richtigen Namen im Vertrag, kein toter Weg, alle `$ref` lösen sich, die Prüfung schlägt wirklich an |
 | Client | `backend/tests/test_printful_client_unit.py` | Katalog, Schätzung, Entwurf (bestätigt nie), Bestätigen nur mit Notschalter, Dateien, Mockups, Fehlerklassen, Wiederholen |
@@ -38,7 +39,8 @@ Einzeln ausführen (aus dem Repo-Stamm):
 
 ```bash
 APP_ENV=test MONGO_URL=mongodb://127.0.0.1:27017 DB_NAME=tls_ci DISABLE_SCHEDULER=true CI=true \
-  python -m pytest -q backend/tests/test_printful_contract_unit.py backend/tests/test_printful_client_unit.py
+  python -m pytest -q backend/tests/test_printful_contract_unit.py backend/tests/test_printful_client_unit.py \
+  backend/tests/test_shop_printful_webhook_examples_unit.py
 ```
 
 **Wenn Printful seine API ändert:** den Ausschnitt in `openapi-v2-excerpt.json` aus der Quelle im Manifest neu
@@ -49,11 +51,10 @@ nicht erst bei Printful.
 
 Diese Punkte hängen an Arbeiten, die noch nicht in `main` sind. Sie kommen mit eigenen PRs dazu:
 
-- **Webhooks mit aufgezeichneten Beispielen** (nach #1720): echte Beispielmeldungen von Printful (Sendung, Stand
-  geändert, Fehler) als Dateien neben dem Vertrag. Der Fake signiert sie, die Tests spielen sie gegen die
-  Webhook-Route.
-- **Playwright für Gast, Mitglied, Nicht-Mitglied und Finanzen** (nach Warenkorb #1713 und Shop-Seiten #1712):
+- **Playwright für Gast, Mitglied, Nicht-Mitglied und Finanzen** (nach Shop-Seiten #1712 und Kasse #1714):
   Ende-zu-Ende vom Produkt bis zur Bestellung, API über `page.route`. Heute gibt es nur die Verwaltung.
+- **Webhook-Beispiele mit einer echten Zustellung vergleichen** (Stufe 3): Die Beispiele sind aus dem Schema gebaut,
+  Printful nennt in v2 keine fertigen Rümpfe. Weicht die echte Meldung ab, Beispiel und Vertrag nachziehen.
 
 ## Stufe 2: echtes Printful, nur lesend und Entwürfe
 
@@ -84,6 +85,8 @@ Eigene Dateien **außerhalb des Repositorys**, etwa in `~/lsw-shoptest/`:
      dort nur 404.
    - `BACKEND_BIND` und `FRONTEND_BIND` bleiben `127.0.0.1`. Die Verwaltung bedient der Obmann nur lokal.
    - `OUTBOUND_DISABLED=true` bleibt; Printful ist davon nicht betroffen.
+   - `ABNAHME_PROJECT=lsw-shoptest` dazuschreiben. Daraus entstehen die Containernamen. Mit `--env-file` gilt der
+     Wert dann bei jedem Befehl unten, auch in einer neuen Shell ohne `export`.
 2. **`override.yml`:** gibt nur dem Backend die öffentliche Adresse und eine eigene Datenbank.
    `docker-compose.yml` reicht `PUBLIC_BACKEND_URL` nicht ans Backend weiter, `_public_base_url()` liest dann
    `PUBLIC_BASE_URL`:

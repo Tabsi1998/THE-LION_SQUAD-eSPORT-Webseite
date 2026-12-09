@@ -170,11 +170,47 @@
       "digest": "hex",
       "secret": "secret_key aus POST /v2/webhooks, als Hex-Text - vor dem Rechnen zu Bytes dekodieren"
     },
-    "event": {"required": ["type", "occurred_at", "retries", "store_id", "data"]}
+    "event": {
+      "type": "object", "required": ["type", "occurred_at", "retries", "store_id", "data"],
+      "properties": {"type": {"type": "string"}, "occurred_at": {"type": "string"}, "retries": {"type": "integer"},
+                     "store_id": {"type": "integer"}, "data": {"type": "object"}}
+    },
+    "events": {
+      "shipment_sent": {
+        "type": "object", "required": ["shipment", "order"],
+        "properties": {"shipment": {"$ref": "#/components/schemas/WebhookShipmentData"},
+                       "order": {"$ref": "#/components/schemas/WebhookOrderData"}}
+      },
+      "order_updated": {
+        "type": "object", "required": ["order"],
+        "properties": {"order": {"$ref": "#/components/schemas/WebhookOrderData"}}
+      },
+      "order_failed": {
+        "type": "object", "required": ["reason", "order"],
+        "properties": {"reason": {"type": "string"}, "order": {"$ref": "#/components/schemas/WebhookOrderData"}}
+      }
+    }
   },
   "components": {
     "schemas": {
       "Link": {"type": "object", "properties": {"href": {"type": "string"}}},
+      "WebhookShipmentData": {
+        "type": "object",
+        "required": ["id", "status", "store_id", "tracking_number", "tracking_url", "created_at", "ship_date",
+                     "shipped_at", "delivered_at", "reshipment"],
+        "properties": {"id": {"type": "integer"}, "status": {"type": "string"}, "store_id": {"type": "integer"},
+                       "tracking_number": {"type": "string"}, "tracking_url": {"type": "string"},
+                       "created_at": {"type": "string"}, "ship_date": {"type": "string"},
+                       "shipped_at": {"type": "string"}, "delivered_at": {"type": "string", "nullable": true},
+                       "reshipment": {"type": "boolean"}}
+      },
+      "WebhookOrderData": {
+        "type": "object",
+        "required": ["id", "external_id", "status", "store_id", "dashboard_url", "created_at", "updated_at"],
+        "properties": {"id": {"type": "integer"}, "external_id": {"type": "string"}, "status": {"type": "string"},
+                       "store_id": {"type": "integer"}, "dashboard_url": {"type": "string"},
+                       "created_at": {"type": "string"}, "updated_at": {"type": "string"}}
+      },
       "Paging": {
         "type": "object", "required": ["total", "offset", "limit"],
         "properties": {"total": {"type": "integer"}, "offset": {"type": "integer"}, "limit": {"type": "integer"}}

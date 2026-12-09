@@ -1,0 +1,18 @@
+{
+  "type": "order_failed",
+  "occurred_at": "2026-12-02T09:40:00Z",
+  "retries": 0,
+  "store_id": 1,
+  "data": {
+    "reason": "Druckdatei konnte nicht geladen werden (erfundenes Beispiel)",
+    "order": {
+      "id": 4712,
+      "external_id": "lsw-beispiel-0002",
+      "status": "failed",
+      "store_id": 1,
+      "dashboard_url": "https://www.printful.com/dashboard?order_id=4712",
+      "created_at": "2026-12-01T11:00:00Z",
+      "updated_at": "2026-12-02T09:40:00Z"
+    }
+  }
+}
