@@ -8,8 +8,9 @@ Druckdateien aus #2069 (Abschnitt „Druckvorlagen und Druckdateien“), Allover
 (Abschnitt „Allover: Hintergrund mit Ebenen“), der Testentwurf an Printful aus #2062 (Abschnitt
 „Testentwurf an Printful“) und der Bruttopreis aus der Kostenschätzung von Printful aus #2135 (Abschnitt
 [Bruttopreise](#bruttopreise-2135)), Teil des Epics #1699. Der Shop ist **von außen
-unsichtbar**: Es gibt keine Seiten für Mitglieder und nur eine öffentliche Route - die Druckdateien für Printful hinter
-einem Zufallsschlüssel; im Admin steht er unter Finanzen → Shop. Steuer (#1701) und die Shop-Seiten (#1712 ff.) folgen.
+unsichtbar**: Es gibt nur eine öffentliche Route - die Druckdateien für Printful hinter einem Zufallsschlüssel; im Admin
+steht er unter Finanzen → Shop. Seit #1714 gibt es die Kasse für angemeldete Käufer mit Shop-Zugang (Abschnitt
+[Kasse](#kasse-1714)). Steuer (#1701) und die Shop-Seiten (#1712 ff.) folgen.
 
 Code: `backend/services/shop_common.py` (Fehler, Anschriften, Protokoll, personenbezogene Felder),
 `shop_catalog.py` (Katalog), `shop_designs.py` (Druckdateien, #1708), `shop_motifs.py` (Motive mit Fassung für dunkle
@@ -164,9 +165,64 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
   je Variante über alle Positionen, `shop_orders.check_variant_totals`; gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
   verfallener Warenkorb ist leer (`expired`).
 
-Die Routen für Käufer kommen mit den Shop-Seiten (#1712) – bis dahin erlaubt Regel 3 in
-`scripts/check-code-patterns.py` nur Shop-Routen für Finanzen. **Offen für #1714/#1729:** `place_order` prüft die
-Sichtbarkeit noch nicht selbst; vor der ersten Käufer-Route muss sie dort dazukommen.
+Seit #1714 prüft die gemeinsame Vorprüfung (`shop_orders._checked_line`) die **Sichtbarkeit selbst**
+(`shop_orders.VISIBLE_FOR`) – Warenkorb, Kasse (`quote_cart`) und Bestellung (`place_order`) gleich. Nur ein ausdrücklich
+interner Weg (`internal=True`, später Vereinsbestellung #1724 und Gewinn #1726) übergeht sie. Die Routen für Käufer stehen
+im Abschnitt [Kasse](#kasse-1714).
+
+### Kasse (#1714)
+
+`backend/services/shop_checkout.py`, Routen in `backend/routes/shop_buyer_routes.py`, Seiten `/shop/kasse` und
+`/shop/bestellung/<id>` (`frontend/src/pages/user/ShopCheckoutPage.jsx`, `ShopOrderPage.jsx`, Logik in
+`frontend/src/lib/shopCheckout.js`).
+
+- **Positionen nur aus dem eigenen Warenkorb.** Die Anfrage bringt Rechnungs- und Lieferanschrift, den Bestellschlüssel,
+  die Fassung der akzeptierten Bedingungen, die bestätigte Vorschau und je Position den Haken für die Vereinsnummer – nie
+  Variante, Preis, Art des Kaufs oder Gamertag (die Routen lehnen unbekannte Felder mit 422 ab).
+- **Anschriften:** Rechnung und Lieferung getrennt (Quelle `checkout`), Empfänger darf abweichen; Land nur Österreich
+  (`shop_checkout.COUNTRIES`), die PLZ hat vier Ziffern (Seite und Server). Vorschlag aus dem Konto oder aus Dolibarr fehlt
+  noch (siehe unten).
+- **Vorschau:** Trägt eine Position einen Gamertag oder druckt die Vereinsnummer, bestätigt der Käufer den gedruckten
+  Text (`preview_confirmed`); die Bestellung hält das in `checkout` fest.
+- **Bedingungen (#1702):** `shop_checkout.TERMS` ist ein **Platzhalter** (`draft = true`, Fassung `entwurf-1702`), bis die
+  Rechtstexte geprüft sind – dann Fassung, Titel und Adresse dort eintragen. Eine andere Fassung als die aktuelle lehnt
+  die Kasse ab; die Bestellung friert die akzeptierte ein (`checkout.terms_version`, `terms_draft`).
+- **Gesamtbetrag vor dem Knopf (§ 8 FAGG):** Sobald die Lieferanschrift vollständig ist, rechnet die Seite den Betrag
+  samt Versand (`/checkout/quote`) und zeigt ihn unmittelbar über „Zahlungspflichtig bestellen“. Die Bestellung schickt
+  ihn mit (`expected_total_cents`); der Server rechnet vor dem Bestellen neu und lehnt bei Abweichung mit 409 ab – die
+  Seite rechnet dann neu. Der gezeigte Betrag steht in `checkout.shown_total_cents`.
+- **Idempotenz:** Die Seite erzeugt je Bestellversuch einen Schlüssel und legt ihn in den Sitzungsspeicher – Doppelklick
+  und Reload schicken denselben; zwei gleichzeitige Klicks entscheidet der eindeutige Index. Nach einem Reload fragt die
+  Kasse mit dem Schlüssel nach (`GET /api/shop/checkout?key=…`, `placed_order_id`) und führt zur schon angelegten
+  Bestellung. Erst nach der Bestellung gibt es einen neuen Schlüssel.
+- **Warenkorb leeren:** Nach jeder erfolgreichen Bestellung ist der Warenkorb leer. Die Bestellung merkt sich einen
+  Fingerabdruck ihres Warenkorbs (`checkout.cart_hash`: Variante, Menge, Gamertag). Ein alter Schlüssel liefert die
+  Bestellung nur, wenn der Warenkorb leer ist oder genau so aussieht (dann wird er geleert); liegt inzwischen etwas
+  anderes darin, antwortet der Server 409 und der neue Warenkorb bleibt.
+- **Zahlung per Überweisung** (Entscheidung vom 07.12.2026): Zahlungsziel 14 Tage, Erinnerung nach 10 und 17 Tagen, Storno
+  nur von Hand – als `frozen.payment_rules` (`reminder_days`, `overdue_after_days`, `cancel_procedure = manual`). Die
+  Zusammenfassung nennt Betrag, Verwendungszweck (`LSW-` plus zehn Zeichen der Bestellung, bis die Rechnung aus Dolibarr
+  kommt, #1717), Zahlungsziel als Wiener Kalendertag und – wie der Zahlungs-QR (#1244) – Kontoinhaber, IBAN und BIC
+  aus Dolibarr mit Kopier-Zeilen und QR-Code. Die Bankdaten stehen nur in der Antwort, nie in der Datenbank; ohne
+  lesbares Konto gibt es den Hinweis auf die Rechnung. Der Versand beginnt erst nach Zahlungseingang.
+- **Betrag:** `POST /api/shop/checkout/quote` rechnet mit derselben Prüfung und Grundlage wie die Bestellung
+  (`quote_cart`); mit Printful-Schlüssel schätzt Printful, sonst gilt der Rückfall mit der Ersatzpauschale.
+
+| Route (Anmeldung **und** `require_shop_viewer()`) | Zweck |
+| --- | --- |
+| `GET /api/shop/cart`, `PUT /api/shop/cart` | Eigener Warenkorb (#1713) |
+| `GET /api/shop/checkout` | Warenkorb, Positionen mit Vorschau bzw. Vereinsnummer, Bedingungen, Zahlungsart; mit `?key=` die schon angelegte Bestellung |
+| `POST /api/shop/checkout/quote` | Betrag mit Versand für die Lieferanschrift – keine Datei |
+| `POST /api/shop/checkout/orders` | Bestellen aus dem eigenen Warenkorb |
+| `GET /api/shop/orders/mine/{order_id}` | Zusammenfassung der eigenen Bestellung – fremde sind 404 |
+
+Ohne Konto 401, ohne Shop-Zugang (Stufe) 404. Schreibende Routen sind je Konto gedrosselt (`shop_buyer_routes.LIMITS`)
+und nehmen höchstens 16 KB an (`body_limits`). Regel 3 in `scripts/check-code-patterns.py` gibt jede Käufer-Route einzeln
+frei (`BUYER_SHOP_ROUTES`) und verlangt beide Wächter – `require_shop_viewer` nur aufgerufen (`Depends(require_shop_viewer())`;
+ohne Klammern wäre die Fabrik selbst die Abhängigkeit und prüfte nichts).
+
+**Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild (mit den
+Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen (#1702).
 
 ### Indizes, Migration, Rückweg
 
@@ -228,7 +284,9 @@ die Rolle, andere über eine Freigabe. Matrix: [docs/ROLLEN.md](ROLLEN.md#shop-1
 und hängt an `require_area("finance")`. Öffentlich ist nur, was in `PUBLIC_SHOP_ROUTES` mit Methode, genauem Pfad,
 Datei und Begründung steht - bisher allein `GET /api/shop/print-files/{public_id}/{filename}` (#1708; seit #2069
 liefert sie auch die erzeugten Druckdateien aus `shop_print_files`). Jede andere
-öffentliche Shop-Route schlägt fehl, bis sie dort bewusst freigegeben wird (Shop-Seiten #1712).
+öffentliche Shop-Route schlägt fehl, bis sie dort bewusst freigegeben wird (Shop-Seiten #1712). Käufer-Routen (#1714)
+stehen einzeln in `BUYER_SHOP_ROUTES` unter `/api/shop/` und hängen an `get_current_user` und
+`shop_access.require_shop_viewer()` ([Kasse](#kasse-1714)).
 
 **Protokoll** (Betrieb → Ereignisse, Quelle Adminaktionen): `shop_common.record_admin_action` schreibt jede Aktion
 mit Person (`actor_id`), Ziel und Grund (Pflicht, eine Zeile, Mail-Adressen gekürzt) – nie mit Anschrift. Preis- und
@@ -272,19 +330,19 @@ jeden hier genannten Test gibt und jede Bedrohung mindestens einen nennt. Befund
 | Bedrohung | Schutz | Nachweis |
 | --- | --- | --- |
 | **Preismanipulation** | Preise, Aufschlag, Versand und Mitgliederstatus bestimmt nur der Server; Warenkorb und Bestellung nehmen nur Variante, Menge, Gamertag und Einwilligung. Die Bestellung friert die Beträge ein. Höchstmenge je Variante über alle Positionen. | `test_shop_cart_unit.py::test_the_browser_can_not_send_a_price_or_a_role`, `test_shop_model_unit.py::test_an_order_freezes_prices_markup_shipping_tax_profile_gamertag_design_and_printful`, `test_shop_cart_unit.py::test_the_quantity_limit_counts_the_same_variant_over_all_lines` |
-| **Rollenanhebung** | Verwaltung nur mit Bereich Finanzen und Zwei-Faktor (Regel 3 in `scripts/check-code-patterns.py`). Mitglied oder nicht kommt aus der Mitgliedschaft, nie aus der Anfrage; „nur intern“ nie über den Warenkorb. | `test_shop_admin_flow.py::test_player_member_and_tournament_lead_may_nothing_in_the_shop`, `test_shop_admin_flow.py::test_without_the_second_factor_no_one_gets_in`, `test_shop_cart_unit.py::test_visibility_decides_who_may_put_a_product_in_the_cart`, `test_shop_cart_unit.py::test_losing_the_membership_recalculates_and_drops_the_gamertag` |
-| **Fremde Bestellungen** | Liste und Einzelansicht aller Bestellungen nur für Finanzen. Bestellschlüssel gelten je Konto. Die Käufer-Routen kommen mit der Kasse (#1714) und brauchen Anmeldung und Shop-Zugang; ihr Test mit fremder Kennung gehört in diesen PR. | `test_shop_admin_flow.py::test_player_member_and_tournament_lead_may_nothing_in_the_shop`, `test_shop_model_unit.py::test_idempotency_keys_belong_to_one_account`, `test_shop_access_flow.py::test_the_guard_for_later_shop_pages_answers_404_to_everyone_who_may_not_look` |
+| **Rollenanhebung** | Verwaltung nur mit Bereich Finanzen und Zwei-Faktor (Regel 3 in `scripts/check-code-patterns.py`). Mitglied oder nicht kommt aus der Mitgliedschaft, nie aus der Anfrage; „nur intern“ nie über Warenkorb, Kasse oder Bestellung (`place_order` prüft selbst, #1714). | `test_shop_checkout_unit.py::test_place_order_checks_visibility_itself`, `test_shop_admin_flow.py::test_player_member_and_tournament_lead_may_nothing_in_the_shop`, `test_shop_admin_flow.py::test_without_the_second_factor_no_one_gets_in`, `test_shop_cart_unit.py::test_visibility_decides_who_may_put_a_product_in_the_cart`, `test_shop_cart_unit.py::test_losing_the_membership_recalculates_and_drops_the_gamertag` |
+| **Fremde Bestellungen** | Liste und Einzelansicht aller Bestellungen nur für Finanzen. Bestellschlüssel gelten je Konto. Die Käufer-Routen der Kasse (#1714) brauchen Anmeldung und Shop-Zugang; eine fremde Bestellkennung ist 404. | `test_shop_admin_flow.py::test_player_member_and_tournament_lead_may_nothing_in_the_shop`, `test_shop_model_unit.py::test_idempotency_keys_belong_to_one_account`, `test_shop_access_flow.py::test_the_guard_for_later_shop_pages_answers_404_to_everyone_who_may_not_look`, `test_shop_checkout_flow.py::test_a_foreign_order_is_404`, `test_shop_admin_flow.py::test_buyer_shop_routes_need_an_account_and_shop_access` |
 | **Gamertag-Missbrauch** | Nur Mitglieder bei Produkten mit Gamertag; 2 bis 24 Zeichen ohne Markup und Steuerzeichen; der Wortfilter der Moderation läuft vor dem Rendern; der Name steht nie im Log oder Protokoll. | `test_shop_security_flow.py::test_a_gamertag_with_markup_control_characters_or_wrong_length_is_refused`, `test_shop_model_unit.py::test_the_gamertag_is_only_for_members_on_products_that_allow_it`, `test_shop_gamertag_flow.py::test_the_word_filter_of_the_moderation_runs_before_rendering`, `test_shop_gamertag_flow.py::test_the_name_never_appears_in_the_log_or_the_audit_trail` |
 | **Webhook-Fälschung** | Ohne Geheimnis bleibt die Tür zu (503), ohne gültige Signatur 401, nichts ändert sich. Wiederholungen ändern nichts. Tracking-Links nur `https://`. | `test_shop_printful_webhooks_unit.py::test_the_route_is_closed_without_secret_rejects_bad_signatures_and_applies_good_ones`, `test_shop_printful_webhooks_unit.py::test_unsigned_or_wrongly_signed_messages_change_nothing`, `test_shop_printful_webhooks_unit.py::test_shipment_sent_moves_to_shipped_and_keeps_only_safe_tracking` |
 | **Doppelbestellung** | Bestellschlüssel je Konto mit eindeutigem Index: derselbe Auftrag zweimal ergibt eine Bestellung, derselbe Schlüssel mit anderem Inhalt einen Konflikt, ein verlorenes Rennen keine Reste. Eine Webhook-Meldung wirkt nur einmal. | `test_shop_model_unit.py::test_the_same_order_twice_gives_one_order_one_set_of_items_and_one_placed_event`, `test_shop_model_unit.py::test_the_same_key_with_a_different_order_is_a_conflict`, `test_shop_model_unit.py::test_a_lost_race_on_the_key_leaves_no_second_order_and_no_stray_items`, `test_shop_printful_webhooks_unit.py::test_the_same_message_twice_changes_nothing_the_second_time` |
 | **Abfluss von Adressen** | Anschriften nur in der Einzelansicht für Finanzen; nicht in der Liste, nicht in Ereignissen, nicht im Protokoll, nicht in Webhook-Antworten. Die Kontolöschung überschreibt sie bis auf das Land. | `test_shop_admin_flow.py::test_the_order_list_shows_no_addresses_and_the_detail_its_events`, `test_shop_admin_flow.py::test_no_log_entry_of_the_shop_carries_an_address`, `test_shop_model_unit.py::test_events_carry_no_addresses`, `test_shop_model_unit.py::test_erasing_an_account_overwrites_addresses_and_gamertag_and_drops_the_cart` |
 | **Druckdateien** | Öffentlich sind nur die Druckdatei-Adresse und der Webhook. Die Adresse hat einen Zufallsschlüssel mit 256 Bit, nichts lässt sich auflisten; ausgeliefert wird nur das neu kodierte PNG mit `nosniff`; nginx protokolliert die Adresse gekürzt. | `test_shop_admin_flow.py::test_the_only_public_shop_routes_are_the_print_file_and_the_webhook_for_printful`, `test_shop_print_files_flow.py::test_the_public_address_is_not_guessable_and_nothing_can_be_listed`, `test_shop_print_files_flow.py::test_nginx_logs_the_print_file_address_only_redacted_and_sends_no_referrer`, `test_shop_print_files_flow.py::test_a_new_file_is_a_new_version_with_a_new_address_and_the_old_one_stays` (`nosniff`), `test_shop_designs_flow.py::test_metadata_is_stripped_and_transparency_is_kept` (neu kodiert) |
-| **Überlastung** | Drosselung je Konto für jede Vorschau (Aufbau, Fläche, Beispielname, Gamertag), Testdateien und Schätzungen bei Printful; der Webhook je Adresse vor jeder Prüfung. Größenlimits für Webhook (64 KB) und Gamertag-Anfragen. Warenkorb und Kasse bringen ihre Drosselung mit #1714 mit. | `test_shop_security_flow.py::test_the_print_preview_is_rate_limited_per_account`, `test_shop_security_flow.py::test_the_gamertag_preview_and_test_files_are_rate_limited_per_account`, `test_shop_security_flow.py::test_the_webhook_is_rate_limited_per_address_before_anything_is_read`, `test_shop_products_flow.py::test_the_draft_preview_is_rate_limited_per_account`, `test_shop_products_flow.py::test_the_name_sample_is_rate_limited_per_account`, `test_shop_gamertag_flow.py::test_oversized_requests_are_refused_before_the_body_is_read`, `test_shop_security_flow.py::test_the_price_estimate_is_rate_limited_per_account`, `test_shop_printful_webhooks_unit.py::test_the_route_is_closed_without_secret_rejects_bad_signatures_and_applies_good_ones` (Webhook über 64 KB: 413) |
+| **Überlastung** | Drosselung je Konto für jede Vorschau (Aufbau, Fläche, Beispielname, Gamertag), Testdateien und Schätzungen bei Printful; der Webhook je Adresse vor jeder Prüfung. Größenlimits für Webhook (64 KB) und Gamertag-Anfragen. Warenkorb, Betrag und Bestellen der Kasse je Konto (#1714, `shop_buyer_routes.LIMITS`), höchstens 16 KB je Anfrage. | `test_shop_security_flow.py::test_the_print_preview_is_rate_limited_per_account`, `test_shop_security_flow.py::test_the_gamertag_preview_and_test_files_are_rate_limited_per_account`, `test_shop_security_flow.py::test_the_webhook_is_rate_limited_per_address_before_anything_is_read`, `test_shop_products_flow.py::test_the_draft_preview_is_rate_limited_per_account`, `test_shop_products_flow.py::test_the_name_sample_is_rate_limited_per_account`, `test_shop_gamertag_flow.py::test_oversized_requests_are_refused_before_the_body_is_read`, `test_shop_security_flow.py::test_the_price_estimate_is_rate_limited_per_account`, `test_shop_printful_webhooks_unit.py::test_the_route_is_closed_without_secret_rejects_bad_signatures_and_applies_good_ones` (Webhook über 64 KB: 413), `test_shop_checkout_flow.py::test_cart_quote_and_order_are_rate_limited_per_account` |
 | **Geheimnisse** | Printful-Schlüssel und Webhook-Geheimnis nur verschlüsselt gespeichert und nie wieder angezeigt; im Modell keine Bank- oder Zugangsdaten. | `test_shop_config_flow.py::test_the_printful_key_is_stored_encrypted_and_never_shown_again`, `test_shop_printful_webhooks_unit.py::test_the_webhook_secret_is_stored_encrypted_and_checked`, `test_shop_model_unit.py::test_the_model_has_no_field_for_bank_or_access_data` |
 | **CSRF** | Keine Shop-Route ist von der CSRF-Prüfung ausgenommen: Schreiben aus einer Browser-Sitzung braucht das Token, fremde Seiten kommen nicht durch. | `test_shop_security_flow.py::test_shop_writes_from_a_browser_session_need_the_csrf_token` |
 
-**Stand der Prüfung (09.12.2026):** keine offenen Befunde mit hoher Schwere. Vor der ersten Käufer-Route (#1714) bleibt
-offen: die Sichtbarkeit in `place_order` (siehe Warenkorb oben) und ein Negativtest mit fremder Bestellkennung.
+**Stand der Prüfung (09.12.2026):** keine offenen Befunde mit hoher Schwere. Mit der Kasse (#1714) erledigt: die Sichtbarkeit in
+`place_order` (siehe Warenkorb oben) und der Negativtest mit fremder Bestellkennung.
 Mockups für Käufer gibt es noch nicht; kommen sie, brauchen sie eine Drosselung je Käufer.
 
 ## Einstellungen, Stufen und Notschalter (#1706)

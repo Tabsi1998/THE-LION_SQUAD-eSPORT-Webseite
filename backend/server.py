@@ -121,6 +121,7 @@ from routes.shop_design_routes import router as shop_design_router
 from routes.shop_product_routes import router as shop_product_router
 from routes.shop_gamertag_routes import router as shop_gamertag_router
 from routes.shop_print_file_routes import router as shop_print_file_router
+from routes import shop_buyer_routes
 from routes.shop_print_template_routes import router as shop_print_template_router
 from routes.shop_test_draft_routes import router as shop_test_draft_router
 from routes.shop_webhook_routes import router as shop_webhook_router
@@ -353,6 +354,7 @@ app.add_middleware(BodySizeLimit, limits={"/api/admin/shop/designs/upload": shop
                                           "/api/admin/shop/designs/pair-check": shop_designs.pair_body_limit})
 # Gamertag-Druckdatei (#1711): Vorschau, Testdatei und Regeln nehmen nur kleine Anfragen an.
 app.add_middleware(BodySizeLimit, limits=shop_gamertag.body_limits())
+app.add_middleware(BodySizeLimit, limits=shop_buyer_routes.body_limits())  # Kasse (#1714): nur kleine Anfragen
 
 app.add_middleware(
     TrustedHostMiddleware,
@@ -553,6 +555,7 @@ app.include_router(shop_test_draft_router)  # Testentwurf an Printful (#2062): n
 app.include_router(shop_legal_router)  # Shop-Rechtstexte als Entwurf (#1702): nur Vorschau für Finanzen
 app.include_router(shop_print_file_router)  # Druckdateien für Printful (#1708): bewusst öffentlich, Regel 3
 app.include_router(shop_webhook_router)  # Webhooks von Printful (#1720): bewusst öffentlich, Regel 3
+app.include_router(shop_buyer_routes.router)  # Käufer (#1714): Anmeldung und Shop-Zugang, Regel 3
 app.include_router(platform_link_router)
 app.include_router(discord_bot_router)
 app.include_router(discord_guild_router)
