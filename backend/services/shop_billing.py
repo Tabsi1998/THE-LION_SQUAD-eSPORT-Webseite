@@ -29,6 +29,8 @@ import json
 import logging
 
 from services import billing_orders, shop_order_status, shop_orders, shop_pricing
+from models import now_utc
+from services.billing_amounts import invoice_fields
 from services.billing_facts import _club_date
 from services.log_safe import log_safe
 from services.shop_common import ShopError
@@ -121,7 +123,9 @@ async def ensure_order(db, order: dict) -> dict | None:
 
 
 async def repair_missing(db, counts: dict) -> None:
-    """Für den Rechnungs-Job: jede offene Bestellung ohne Auftrag bekommt genau einen."""
+    """Für den Rechnungs-Job: jede offene Bestellung ohne Auftrag bekommt genau einen. Danach schließt er die Aufträge
+    stornierter und abgelaufener Bestellungen und trägt Nummer und Zahlungsstand an die Bestellung (``sync_orders``) -
+    hier und nicht in Statusmaschine oder Abgleich, damit kein Import-Kreis entsteht."""
     query = {"status": {"$in": list(BILLABLE)}, "billing_order_id": {"$exists": False}, "billing_error": {"$exists": False},
              "frozen.total_cents": {"$gt": 0}}
     async for order in db.shop_orders.find(query, {"_id": 0}).sort("created_at", 1).limit(BATCH):
@@ -132,6 +136,37 @@ async def repair_missing(db, counts: dict) -> None:
         except Exception:  # noqa: BLE001 - eine Bestellung hält die anderen nicht auf; der nächste Lauf versucht es wieder
             counts["errors"] += 1
             logger.warning("Rechnungsauftrag zur Bestellung %s nicht angelegt", log_safe(order.get("id")), exc_info=True)
+    await close_ended(db)
+    await sync_orders(db)
+
+
+# Storniert oder abgelaufen: kein Beleg mehr anlegen. Gibt es ihn schon, bleibt er - die Finanzverwaltung bekommt den
+# Prüffall „Storniert, Beleg existiert“ und, mit Schalter, einen Gutschrift-Entwurf (wie bei Events).
+ENDED = (shop_order_status.CANCELLED, shop_order_status.EXPIRED)
+
+
+async def close_ended(db) -> int:
+    """Aufträge stornierter und abgelaufener Bestellungen schließen - je Bestellung einmal (``billing_closed_at``)."""
+    closed = 0
+    query = {"status": {"$in": list(ENDED)}, "billing_order_id": {"$exists": True}, "billing_closed_at": {"$exists": False}}
+    async for order in db.shop_orders.find(query, {"_id": 0, "id": 1, "status": 1}).limit(BATCH):
+        reason = f"Bestellung {shop_order_status.label(order['status'])}"
+        closed += await billing_orders.cancel_orders_for(db, kind=KIND, registration_id=order["id"], reason=reason)
+        await db.shop_orders.update_one({"id": order["id"]}, {"$set": {"billing_closed_at": now_utc().isoformat()}})
+    return closed
+
+
+async def sync_orders(db) -> None:
+    """Den gelesenen Stand jedes Shop-Belegs an die Bestellung tragen, wo er noch fehlt oder sich geändert hat."""
+    async for billing in db.billing_orders.find({"kind": KIND, "status": "invoiced"}, {"_id": 0, "snapshot": 0}).limit(BATCH * 5):
+        fields = invoice_fields(billing)
+        order = await db.shop_orders.find_one({"id": billing["registration_id"]}, {"_id": 0, "status": 1, **{key: 1 for key in fields}})
+        if not order:
+            continue
+        mirrored = all(order.get(key) == value for key, value in fields.items())
+        if mirrored and not _next_steps(order.get("status"), billing):
+            continue
+        await mirror(db, billing, fields, billing)
 
 
 # ---------------------------------------------------------------- Stand der Rechnung an der Bestellung
@@ -140,18 +175,27 @@ PAID_STATES = ("paid", "paid_reduced", "overpaid")
 INVOICE_SHOWN = ("validated", "paid")
 
 
+def _wanted(state: dict) -> list[str]:
+    """Wohin die Bestellung laut Beleg gehört: freigegeben → wartet auf Zahlung, voll bezahlt → bezahlt."""
+    steps = []
+    if state.get("invoice_status") in INVOICE_SHOWN:
+        steps.append(shop_order_status.AWAITING_PAYMENT)
+    if state.get("paid") or state.get("payment_state") in PAID_STATES:
+        steps.append(shop_order_status.PAID)
+    return steps
+
+
+def _next_steps(current: str | None, state: dict) -> list[str]:
+    return [target for target in _wanted(state) if shop_order_status.allowed(current, target)]
+
+
 async def mirror(db, billing_order: dict, fields: dict, state: dict) -> None:
     """Nummer und Zahlungsstand der Rechnung an die Bestellung. Freigegeben → „wartet auf Zahlung“, voll bezahlt (auch mit
     Abzug, den der Kassier so abgeschlossen hat) → „bezahlt“. Dolibarr ist führend; ein Fehler im Bestellstand hält den
     Abgleich nicht auf."""
     order_id = billing_order["registration_id"]
     await db.shop_orders.update_one({"id": order_id}, {"$set": fields})
-    steps = []
-    if state.get("invoice_status") in INVOICE_SHOWN:
-        steps.append(shop_order_status.AWAITING_PAYMENT)
-    if state.get("paid") or state.get("payment_state") in PAID_STATES:
-        steps.append(shop_order_status.PAID)
-    for target in steps:
+    for target in _wanted(state):
         order = await db.shop_orders.find_one({"id": order_id}, {"_id": 0, "status": 1})
         if not order or not (shop_order_status.allowed(order.get("status"), target) or order.get("status") == target):
             continue

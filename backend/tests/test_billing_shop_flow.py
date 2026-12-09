@@ -133,6 +133,7 @@ async def test_invoice_has_no_gamertag_and_uses_the_billing_address_for_a_new_cu
     assert billing["invoice_status"] == "validated"
     # Gesamtbetrag in Dolibarr gleich dem Warenkorb.
     assert round(fake.core_invoices[billing["invoice_id"]]["total_ttc"] * 100) == order["frozen"]["total_cents"]
+    await billing_repair.repair_missing_orders(flow.db)   # der Job trägt den Stand an die Bestellung
     stored = await flow.db.shop_orders.find_one({"id": order["id"]}, {"_id": 0})
     assert stored["status"] == "awaiting_payment" and stored["invoice_id"] == billing["invoice_id"]
 
@@ -146,6 +147,7 @@ async def test_without_tax_profile_or_shop_term_the_invoice_stays_a_draft(flow, 
     assert (await billing_orders.classify_due())["invoiced"] == 1
     assert (await billing_of(flow, open_tax))[0]["invoice_status"] == "draft"
     assert (await billing_of(flow, open_tax))[0]["snapshot"]["tax_open"] is True
+    await billing_repair.repair_missing_orders(flow.db)
     assert (await flow.db.shop_orders.find_one({"id": open_tax["id"]}))["status"] == "placed", "Entwurf: noch keine Zahlungsaufforderung"
 
     await connect(flow, **{**READY, "invoice_shop_payment_term_id": None})
@@ -201,6 +203,7 @@ async def test_payment_in_dolibarr_marks_the_order_paid(flow, fake):
     billing = (await billing_of(flow, order))[0]
     fake.pay(billing["invoice_id"])
     assert (await billing_orders.sync_due())["paid"] == 1
+    await billing_repair.repair_missing_orders(flow.db)   # der Job trägt den Stand an die Bestellung
     stored = await flow.db.shop_orders.find_one({"id": order["id"]}, {"_id": 0})
     assert stored["status"] == "paid" and stored["paid_at"] and stored["billing_status"] == "paid"
     assert stored["invoice_ref"] == fake.core_invoices[billing["invoice_id"]]["ref"]
@@ -213,6 +216,7 @@ async def test_cancelled_order_gets_no_invoice_and_an_invoiced_one_becomes_a_cas
     early = await shop_order(flow, user)
     await billing_repair.repair_missing_orders(flow.db)
     await shop_order_status.transition(flow.db, early["id"], "cancelled", actor_id=None, source="system", reason="Kunde storniert")
+    await billing_repair.repair_missing_orders(flow.db)   # der Job schließt den Auftrag
     assert (await billing_of(flow, early))[0]["status"] == "cancelled"
     assert (await billing_orders.classify_due())["looked"] == 0 and not invoice_posts(fake)
     assert (await billing_repair.repair_missing_orders(flow.db))["repaired"] == 0
@@ -221,6 +225,7 @@ async def test_cancelled_order_gets_no_invoice_and_an_invoiced_one_becomes_a_cas
     await billing_repair.repair_missing_orders(flow.db)
     await billing_orders.classify_due()
     await shop_order_status.transition(flow.db, late["id"], "cancelled", actor_id=None, source="system", reason="Kunde storniert")
+    await billing_repair.repair_missing_orders(flow.db)   # der Job schließt den Auftrag
     billing = (await billing_of(flow, late))[0]
     assert billing["status"] == "invoiced" and billing["booking_state"] == "cancelled"
     case = await flow.db.billing_cases.find_one({"order_id": billing["id"], "kind": "cancelled_after_invoice"}, {"_id": 0})

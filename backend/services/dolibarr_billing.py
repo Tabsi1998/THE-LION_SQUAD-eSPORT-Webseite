@@ -589,10 +589,7 @@ async def _mark_invoiced(db, order: dict, state: dict, *, payments: list[dict] |
     collection = {"event": db.event_registrations, "tournament": db.tournament_registrations}.get(order.get("kind"))
     if collection is not None:
         await collection.update_one(own_registration(order), {"$set": invoice_fields(state)})
-    elif order.get("kind") == "shop":
-        from services import shop_billing
-
-        await shop_billing.mirror(db, order, invoice_fields(state), state)
+    # Shop (#1717): Nummer und Zahlungsstand trägt der Rechnungs-Job an die Bestellung (``shop_billing.sync_orders``).
 
 
 async def create_invoice_for(db, settings: dict, client: DolibarrClient, order: dict) -> dict:

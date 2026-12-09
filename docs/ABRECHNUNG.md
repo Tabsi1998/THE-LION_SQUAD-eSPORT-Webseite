@@ -148,7 +148,8 @@ Referenz (nie doppelt, auch nach Ausfall oder verlorener Antwort), Stand und Zah
   angelegt wird, heißt wie die an der Kasse bestätigte Rechnungsanschrift (Name oder Firma, Straße, PLZ, Ort) - nie wie
   der Anzeigename des Kontos. Bestehende Geschäftspartner ändert die Website nie. Gleiche E-Mail → „Zuordnung prüfen“.
 - **Stand an der Bestellung:** Nummer und Zahlungsstand stehen an der Bestellung. Freigegeben → „wartet auf Zahlung“,
-  in Dolibarr voll bezahlt (auch „bezahlt mit Abzug“) → „bezahlt“. Ein Entwurf ändert den Bestellstand nicht.
+  in Dolibarr voll bezahlt (auch „bezahlt mit Abzug“) → „bezahlt“ – mit dem nächsten Lauf des Rechnungs-Jobs. Ein
+  Entwurf ändert den Bestellstand nicht.
 - **Storno:** Wird die Bestellung storniert oder läuft ab, bevor es einen Beleg gibt, schließt der Auftrag. Gibt es den
   Beleg schon, bleibt er - mit Prüffall „Storniert, Beleg existiert“ und, mit Schalter, Gutschrift-Entwurf.
 - Ergeben die Zeilen nicht den Betrag der Bestellung (darf nicht vorkommen), entsteht kein Auftrag; der Grund steht an

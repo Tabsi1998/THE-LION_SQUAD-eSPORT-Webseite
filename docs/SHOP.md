@@ -128,7 +128,8 @@ setzen `status` nie selbst.
   (#1717), keine Bestellstände. Nach `paid` geht es erst bei vollständiger Zahlung; „überfällig“ storniert nichts.
   Die Rechnung selbst (Auftrag, Zeilen, Zahlungsziel, Storno) beschreibt `docs/ABRECHNUNG.md`, Abschnitt
   „Shop-Bestellungen (#1717)“: freigegeben → `awaiting_payment`, voll bezahlt → `paid` (Quelle `dolibarr`); `cancelled`
-  und `expired` schließen den Rechnungsauftrag (`shop_order_status.ENDS_BILLING`).
+  und `expired` schließen den Rechnungsauftrag. Beides erledigt der Rechnungs-Job (`shop_billing.sync_orders`,
+  `close_ended`) - die Statusmaschine selbst kennt die Abrechnung nicht (kein Import-Kreis).
   `expired` setzt nur ein vom Betreiber ausdrücklich eingestelltes Storno.
 - **Idempotent:** Steht die Bestellung schon im Ziel, ändert ein zweiter Aufruf nichts und schreibt kein Ereignis.
   Mit `tolerate_behind=True` gilt das auch für eine verspätete Meldung, deren Ziel auf dem Hauptweg schon hinter dem
