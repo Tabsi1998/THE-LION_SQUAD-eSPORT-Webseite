@@ -156,7 +156,8 @@ PERSONAL: dict[str, Entry] = {
     "billing_cases": Entry(KEPT, note="Buchhaltungsfall zu einem Auftrag; nur Kennungen - Belege sieben Jahre"),
     # Shop (#1703, #1731 verfeinert): personenbezogene Felder stehen in services/shop_common.PERSONAL_FIELDS.
     "shop_orders": Entry(OVERWRITTEN, ("shop_orders",), "Beträge, Positionen und Verlauf bleiben für die Buchhaltung (die "
-                         "Rechnung liegt in Dolibarr); Rechnungs- und Lieferanschrift bis auf das Land überschrieben"),
+                         "Rechnung liegt in Dolibarr); Rechnungs- und Lieferanschrift bis auf das Land überschrieben, "
+                         "Sendungsnummer und Tracking-Link entfernt"),
     "shop_order_items": Entry(OVERWRITTEN, ("shop_order_items",), "Position einer Bestellung; Gamertag und gedruckte "
                               "Vereinsnummer werden entfernt, der Nachweis der Einwilligung bleibt ohne Nummer"),
     "shop_carts": Entry(DELETED, ("shop_cart",)),

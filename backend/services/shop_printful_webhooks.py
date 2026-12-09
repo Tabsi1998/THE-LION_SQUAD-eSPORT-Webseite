@@ -6,19 +6,28 @@ Stand über die Statusmaschine nach (``shop_order_status.transition``, Quelle ``
 
 - **Signatur:** ohne gültige Signatur passiert nichts (``rejected``); das Log nennt nur den Grund, nie den Rumpf.
 - **Wiederholungen:** Printful schickt eine Meldung bei Fehlern erneut (mit höherem ``retries``). Jede Meldung steht als
-  Ereignis ``printful.<typ>`` mit festem Schlüssel aus Typ, Auftrag und Zeitpunkt im Verlauf - eine zweite Zustellung
-  ändert nichts (``duplicate``).
+  Ereignis ``printful.<typ>`` mit festem Schlüssel aus Typ, Auftrag, Sendung und Zeitpunkt im Verlauf - eine zweite
+  Zustellung ändert nichts (``duplicate``). Das Ereignis wird erst **nach** Sendung, Markierung und Statuswechsel
+  geschrieben (alle drei wiederholbar): bricht etwas ab (500), wirkt Printfuls Wiederholung noch.
+- **Gleichzeitige Meldungen:** Verliert ein Statuswechsel das Wettrennen (``ShopConflict``), wird er mit dem neuen Stand
+  wiederholt - nicht als verbotener Übergang verworfen.
 - **Vertauschte Reihenfolge:** Eine verspätete Meldung, deren Stand hinter dem aktuellen liegt, ändert nichts
-  (``tolerate_behind``). Ein Übergang, den die Statusmaschine nicht erlaubt, wird nur vermerkt (``skipped``) und
-  bekommt eine Markierung für Finanzen.
+  (``tolerate_behind``). Liegt das Ziel auf dem Hauptweg voraus, aber nicht direkt erreichbar (etwa „zugestellt“ vor
+  „versendet“), geht es über die Zwischenstände. Ein Übergang, den die Statusmaschine nicht erlaubt, wird nur vermerkt
+  (``skipped``) und bekommt eine Markierung für Finanzen.
+- **Mehrere Pakete:** Jede Sendung steht einzeln an der Bestellung. „Zugestellt“ gilt für die Bestellung erst, wenn
+  jede bekannte Sendung zugestellt ist und Printful den Auftrag nicht als „teilweise“ meldet. Kommt ein weiteres Paket
+  erst nach der Zustellung des ersten, steht die Bestellung schon auf „zugestellt“ - bewusst so, Printful nennt die
+  Zahl der Pakete vorab nicht.
 - **Angehalten und Fehler:** setzen den Stand „Fehler“ und die Markierung ``attention`` an der Bestellung - die
   Bestellübersicht (#1723) zeigt sie Finanzen als Aufgabe.
 - **Sendung:** Tracking-Link, Sendungsnummer, Versanddienst und voraussichtliche Zustellung stehen an der Bestellung
   (``shipments``) - ohne Anschrift.
-- **Unbekannte oder nicht bestellbezogene Meldungen** (Katalog, Mockups) werden nur gezählt (``ignored``).
+- **Unbekannte oder nicht bestellbezogene Meldungen** (Katalog, Mockups) werden nur protokolliert (``ignored``).
 
-``reconcile`` fragt täglich alle offenen Bestellungen mit Printful-Auftrag bei Printful ab und holt verpasste
-Meldungen nach (Reserveabgleich).
+``reconcile`` fragt täglich offene Bestellungen mit Printful-Auftrag bei Printful ab - die am längsten nicht geprüften
+zuerst (``printful_checked_at``) - und holt verpasste Meldungen nach (Reserveabgleich). „Zugestellt“ kennt Printful
+nur je Sendung: Sind alle gespeicherten Sendungen zugestellt, holt der Abgleich den Stand nach.
 """
 from __future__ import annotations
 
@@ -31,7 +40,7 @@ from models import now_utc
 from services import shop_order_status as status_machine
 from services.log_safe import log_safe
 from services.printful_client import verify_webhook_signature
-from services.shop_common import ShopError
+from services.shop_common import ShopConflict, ShopError
 from services.shop_fulfillment import FulfillmentError, FulfillmentProvider, PrintfulOrderId
 from services.shop_order_events import append_event
 
@@ -73,6 +82,8 @@ PRINTFUL_STATES = {"draft": status_machine.PRINTFUL_DRAFT, "pending": status_mac
                    "fulfilled": status_machine.SHIPPED, "canceled": status_machine.CANCELLED,
                    "cancelled": status_machine.CANCELLED, "failed": status_machine.FAILED,
                    "onhold": status_machine.FAILED}
+# Wie oft ein verlorenes Wettrennen wiederholt wird; danach 500, Printful wiederholt die Meldung.
+CONFLICT_RETRIES = 5
 SHIPMENT_FIELDS = ("id", "carrier", "service", "tracking_number", "tracking_url", "estimated_delivery", "shipped_at",
                    "delivered_at", "status")
 
@@ -94,8 +105,8 @@ def _external_id(data: dict) -> str | None:
     return str(value)[:64] if value else None
 
 
-def _event_key(kind: str, external_id: str, occurred_at: Any) -> str:
-    digest = hashlib.sha256(f"{kind}|{external_id}|{occurred_at}".encode()).hexdigest()[:32]
+def _event_key(kind: str, external_id: str, occurred_at: Any, shipment_id: Any = None) -> str:
+    digest = hashlib.sha256(f"{kind}|{external_id}|{shipment_id or ''}|{occurred_at}".encode()).hexdigest()[:32]
     return f"printful:{digest}"
 
 
@@ -110,11 +121,29 @@ def _shipment(data: dict) -> dict | None:
     return {key: (str(value)[:300] if not isinstance(value, (int, float)) else value) for key, value in out.items()}
 
 
-async def _store_shipment(db, order_id: str, shipment: dict) -> None:
+async def _store_shipment(db, order_id: str, shipment: dict, *, delivered: bool = False) -> list[dict]:
+    """Die Sendung ergänzen (gleiche Kennung: zusammenführen, neue Werte gewinnen) - je Feld atomar, damit zwei
+    gleichzeitige Pakete sich nicht überschreiben. Liefert alle Sendungen."""
+    row = {**shipment, "updated_at": now_utc().isoformat(), **({"delivered": True} if delivered else {})}
+    shipment_id = shipment.get("id")
+    for _attempt in range(CONFLICT_RETRIES):
+        known = await db.shop_orders.update_one(
+            {"id": order_id, "shipments.id": shipment_id},
+            {"$set": {f"shipments.$.{key}": value for key, value in row.items()}})
+        if known.matched_count:
+            break
+        added = await db.shop_orders.update_one(
+            {"id": order_id, "shipments.id": {"$ne": shipment_id}},
+            {"$push": {"shipments": {"$each": [row], "$slice": -10}}})
+        if added.matched_count:
+            break
     order = await db.shop_orders.find_one({"id": order_id}, {"_id": 0, "shipments": 1}) or {}
-    rows = [row for row in order.get("shipments") or [] if row.get("id") != shipment.get("id")]
-    rows.append({**shipment, "updated_at": now_utc().isoformat()})
-    await db.shop_orders.update_one({"id": order_id}, {"$set": {"shipments": rows[-10:]}})
+    return list(order.get("shipments") or [])
+
+
+def all_delivered(shipments: list[dict] | None) -> bool:
+    rows = shipments or []
+    return bool(rows) and all(row.get("delivered") for row in rows)
 
 
 async def _flag(db, order_id: str, reason: str, kind: str) -> None:
@@ -122,18 +151,56 @@ async def _flag(db, order_id: str, reason: str, kind: str) -> None:
         "reason": reason, "source": f"printful:{kind}", "at": now_utc().isoformat()}}})
 
 
+def _steps(current: str | None, target: str) -> list[str]:
+    """Der Weg zu ``target``: direkt, oder - liegt es auf dem Hauptweg ab „bei Printful angelegt“ voraus - über die
+    Zwischenstände, jeweils so weit wie erlaubt (etwa „in Produktion“ → „versendet“ → „zugestellt“)."""
+    line = status_machine.MAIN_LINE
+    start = line.index(status_machine.PRINTFUL_DRAFT)
+    if status_machine.allowed(current, target) or current not in line[start:] or target not in line \
+            or line.index(target) <= line.index(current):
+        return [target]
+    steps, here = [], current
+    while here != target:
+        ahead = [state for state in line[line.index(here) + 1:line.index(target) + 1]
+                 if status_machine.allowed(here, state)]
+        if not ahead:
+            return [target]  # kein Weg - der Übergang scheitert und wird vermerkt
+        here = ahead[-1]
+        steps.append(here)
+    return steps
+
+
+async def _transition(db, order_id: str, target: str, *, reason: str) -> bool:
+    """Ein Statuswechsel; ein verlorenes Wettrennen wird mit dem neuen Stand wiederholt."""
+    for attempt in range(1, CONFLICT_RETRIES + 1):
+        try:
+            _updated, changed = await status_machine.transition(db, order_id, target, actor_id=ACTOR,
+                                                                source="printful", reason=reason, tolerate_behind=True)
+            return changed
+        except ShopConflict:
+            if attempt == CONFLICT_RETRIES:
+                raise
+    raise AssertionError("unreachable")
+
+
 async def _move(db, order: dict, target: str | None, *, reason: str) -> str:
-    """Den Stand nachführen; liefert ``changed``, ``unchanged`` oder ``skipped``."""
+    """Den Stand nachführen; liefert ``changed``, ``unchanged`` oder ``skipped``. ``ShopConflict`` nach mehreren
+    verlorenen Wettrennen geht weiter (500, Printful wiederholt)."""
     if target is None:
         return "unchanged"
+    changed = False
     try:
-        _updated, changed = await status_machine.transition(db, order["id"], target, actor_id=ACTOR, source="printful",
-                                                            reason=reason, tolerate_behind=True)
+        fresh = await db.shop_orders.find_one({"id": order["id"]}, {"_id": 0, "status": 1}) or order
+        for step in _steps(fresh.get("status"), target):
+            changed = await _transition(db, order["id"], step, reason=reason) or changed
+    except ShopConflict:
+        raise
     except ShopError as exc:
+        current = (await db.shop_orders.find_one({"id": order["id"]}, {"_id": 0, "status": 1}) or order).get("status")
         logger.warning("[printful-webhook] transition skipped: order=%s target=%s reason=%s", log_safe(order["id"]),
                        log_safe(target), log_safe(str(exc)))
         await _flag(db, order["id"], f"Printful meldet „{status_machine.label(target)}“, das passt nicht zum Stand "
-                                     f"„{status_machine.label(order.get('status'))}“.", "state")
+                                     f"„{status_machine.label(current)}“.", "state")
         return "skipped"
     return "changed" if changed else "unchanged"
 
@@ -150,23 +217,28 @@ async def apply(db, payload: dict) -> dict:
         logger.warning("[printful-webhook] unknown order: type=%s", log_safe(kind))
         return {"result": "ignored", "type": kind, "reason": "unknown_order"}
     target = EVENT_TARGETS[kind]
+    printful_state = str(((data.get("order") or {}) if isinstance(data.get("order"), dict) else {}).get("status")
+                         or "")
     if kind == "order_updated":
-        printful_state = str(((data.get("order") or {}) if isinstance(data.get("order"), dict) else {}).get("status")
-                             or "")
         target = PRINTFUL_STATES.get(printful_state)
-    _event, created = await append_event(
-        db, order["id"], f"printful.{kind}", actor_id=ACTOR,
-        event_key=_event_key(kind, external_id, payload.get("occurred_at")),
-        data={"type": kind, "occurred_at": str(payload.get("occurred_at") or "")[:40],
-              "retries": payload.get("retries") if isinstance(payload.get("retries"), int) else None})
-    if not created:
-        return {"result": "duplicate", "type": kind}
     shipment = _shipment(data)
+    event_key = _event_key(kind, external_id, payload.get("occurred_at"), (shipment or {}).get("id"))
+    if await db.shop_order_events.find_one({"order_id": order["id"], "event_key": event_key}, {"_id": 1}):
+        return {"result": "duplicate", "type": kind}
+    # Erst alle (wiederholbaren) Schritte, dann das Ereignis: bricht etwas ab, wirkt Printfuls Wiederholung noch.
     if shipment:
-        await _store_shipment(db, order["id"], shipment)
+        shipments = await _store_shipment(db, order["id"], shipment, delivered=kind == "shipment_delivered")
+        if kind == "shipment_delivered" and (not all_delivered(shipments) or printful_state == "partial"):
+            target = None  # ein anderes Paket ist noch unterwegs
     if kind in ATTENTION:
         await _flag(db, order["id"], ATTENTION[kind], kind)
     moved = await _move(db, order, target, reason=f"Printful: {kind}")
+    _event, created = await append_event(
+        db, order["id"], f"printful.{kind}", actor_id=ACTOR, event_key=event_key,
+        data={"type": kind, "occurred_at": str(payload.get("occurred_at") or "")[:40],
+              "retries": payload.get("retries") if isinstance(payload.get("retries"), int) else None})
+    if not created:
+        return {"result": "duplicate", "type": kind}  # dieselbe Meldung kam gleichzeitig zweimal
     return {"result": "applied", "type": kind, "status": moved}
 
 
@@ -190,9 +262,12 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> d
     """Reserveabgleich: offene Bestellungen mit Printful-Auftrag bei Printful abfragen und den Stand nachführen."""
     counts = {"checked": 0, "changed": 0, "skipped": 0, "failed": 0}
     query = {"printful_order_id": {"$nin": [None, ""]}, "status": {"$nin": sorted(status_machine.CLOSED)}}
-    orders = await db.shop_orders.find(query, {"_id": 0}).to_list(limit)
+    # Am längsten nicht geprüfte zuerst (nie geprüfte vorne) - sonst kämen hinter ``limit`` hängenden nie andere dran.
+    orders = await db.shop_orders.find(query, {"_id": 0}).sort([("printful_checked_at", 1), ("created_at", 1)]) \
+        .to_list(limit)
     for order in orders:
         counts["checked"] += 1
+        await db.shop_orders.update_one({"id": order["id"]}, {"$set": {"printful_checked_at": now_utc().isoformat()}})
         try:
             remote = await provider.get_order(PrintfulOrderId(int(order["printful_order_id"])))
         except (FulfillmentError, TypeError, ValueError) as exc:
@@ -201,6 +276,8 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> d
                            log_safe(type(exc).__name__))
             continue
         target = PRINTFUL_STATES.get(remote.status)
+        if target == status_machine.SHIPPED and all_delivered(order.get("shipments")):
+            target = status_machine.DELIVERED  # die Zustellmeldung ging verloren, die Sendungen sagen es
         result = await _move(db, order, target, reason=f"Reserveabgleich: Printful „{remote.status}“")
         if result == "changed":
             counts["changed"] += 1

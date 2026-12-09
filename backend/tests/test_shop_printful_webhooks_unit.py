@@ -82,7 +82,8 @@ async def test_shipment_sent_moves_to_shipped_and_keeps_only_safe_tracking(db):
     await deliver(db, event("shipment_delivered", occurred="2026-12-11T09:00:00Z",
                             shipment={"id": 77, "tracking_url": "http://unsicher.example"}))
     order = await shop_orders.get_order(db, "bestellung-1")
-    assert order["status"] == "delivered" and "tracking_url" not in order["shipments"][0], "nur https"
+    assert order["status"] == "delivered", order["status"]
+    assert order["shipments"][0]["tracking_url"] == "https://track.example/TEST123", "nur https, der sichere bleibt"
 
 
 @pytest.mark.asyncio
@@ -113,9 +114,9 @@ async def test_hold_and_failure_set_the_failed_state_and_flag_finance(db):
 
 @pytest.mark.asyncio
 async def test_a_transition_the_state_machine_forbids_is_noted_and_flagged(db):
-    await order_in(db, "printful_draft")
+    await order_in(db, "awaiting_release")  # noch nicht bei Printful - eine Sendung passt nicht dazu
     result = await deliver(db, event("shipment_delivered"))
-    assert result["status"] == "skipped" and await status_of(db) == "printful_draft"
+    assert result["status"] == "skipped" and await status_of(db) == "awaiting_release"
     assert "passt nicht zum Stand" in (await shop_orders.get_order(db, "bestellung-1"))["attention"]["reason"]
 
 
@@ -165,6 +166,110 @@ async def test_reconcile_catches_up_a_missed_message_and_skips_closed_orders(db)
     assert sorted(provider.asked) == [1, 4], "abgeschlossene und Bestellungen ohne Auftrag nicht abfragen"
     assert await status_of(db, "offen") == "shipped"
     assert (await webhooks.reconcile(db, StubProvider({1: "fulfilled"}, fail={4})))["changed"] == 0
+
+
+# ---------------------------------------------------------------- QA #2819 (TAB-144)
+
+@pytest.mark.asyncio
+async def test_a_retry_after_an_abort_is_applied_not_dropped_as_duplicate(db, monkeypatch):
+    await order_in(db, "in_production")
+    original = webhooks._store_shipment
+    calls = {"n": 0}
+
+    async def flaky(db_, order_id, shipment, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("Datenbank weg")
+        return await original(db_, order_id, shipment, **kwargs)
+
+    monkeypatch.setattr(webhooks, "_store_shipment", flaky)
+    body = event("shipment_sent", shipment={"id": 77, "tracking_number": "TEST123"})
+    with pytest.raises(RuntimeError):
+        await deliver(db, body)  # die Route antwortet 500, Printful wiederholt
+    retry = await deliver(db, body)
+    assert retry["result"] == "applied" and await status_of(db) == "shipped"
+    assert (await shop_orders.get_order(db, "bestellung-1"))["shipments"][0]["tracking_number"] == "TEST123"
+    assert (await deliver(db, body))["result"] == "duplicate"
+
+
+@pytest.mark.asyncio
+async def test_a_lost_race_is_retried_instead_of_skipped(db, monkeypatch):
+    from services import shop_order_status as machine
+
+    await order_in(db, "confirmed")
+    original = machine._load
+    raced = {"done": False}
+
+    async def load_then_lose(db_, order_id):
+        order = await original(db_, order_id)
+        if not raced["done"]:  # zwischen Lesen und Schreiben gewinnt „order_updated“ (in Produktion)
+            raced["done"] = True
+            await db_.shop_orders.update_one({"id": order_id}, {"$set": {"status": "in_production"},
+                                                                "$inc": {"status_version": 1}})
+        return order
+
+    monkeypatch.setattr(machine, "_load", load_then_lose)
+    result = await deliver(db, event("shipment_sent"))
+    assert result["status"] == "changed" and await status_of(db) == "shipped"
+    assert "attention" not in await shop_orders.get_order(db, "bestellung-1"), "keine falsche Markierung"
+
+
+@pytest.mark.asyncio
+async def test_delivered_before_shipped_is_caught_up(db):
+    await order_in(db, "in_production")
+    result = await deliver(db, event("shipment_delivered", shipment={"id": 77, "tracking_number": "TEST123"}))
+    assert result["status"] == "changed" and await status_of(db) == "delivered"
+    late = await deliver(db, event("shipment_sent", occurred="2026-12-07T10:00:00Z", shipment={"id": 77}))
+    assert late["status"] == "unchanged" and await status_of(db) == "delivered"
+    statuses = [row["data"]["to"] for row in await shop_orders.events_for(db, "bestellung-1")
+                if row["kind"] == "order.status"]
+    assert statuses == ["shipped", "delivered"], "über „versendet“, wie die Statusmaschine es verlangt"
+
+
+@pytest.mark.asyncio
+async def test_reconcile_catches_up_delivered_when_every_shipment_arrived(db):
+    await order_in(db, "shipped", order_id="angekommen", external="lsw-a", printful_order_id=1)
+    await db.shop_orders.update_one({"id": "angekommen"}, {"$set": {"shipments": [{"id": 1, "delivered": True}]}})
+    await order_in(db, "shipped", order_id="unterwegs", external="lsw-b", printful_order_id=2)
+    await db.shop_orders.update_one({"id": "unterwegs"}, {"$set": {"shipments": [
+        {"id": 2, "delivered": True}, {"id": 3}]}})
+    await webhooks.reconcile(db, StubProvider({1: "fulfilled", 2: "fulfilled"}))
+    assert await status_of(db, "angekommen") == "delivered"
+    assert await status_of(db, "unterwegs") == "shipped"
+
+
+@pytest.mark.asyncio
+async def test_reconcile_asks_the_longest_unchecked_orders_first(db):
+    for number in range(1, 4):
+        await order_in(db, "failed", order_id=f"haengt-{number}", external=f"lsw-{number}", printful_order_id=number)
+    provider = StubProvider({}, fail={1, 2, 3})
+    for _ in range(2):
+        await webhooks.reconcile(db, provider, limit=2)
+    assert sorted(set(provider.asked)) == [1, 2, 3], "auch die dritte Bestellung kommt dran"
+
+
+@pytest.mark.asyncio
+async def test_erasing_the_account_removes_tracking_number_and_link(db):
+    await order_in(db, "in_production")
+    await deliver(db, event("shipment_sent", shipment={"id": 77, "carrier": "DHL", "tracking_number": "TEST123",
+                                                       "tracking_url": "https://track.example/TEST123"}))
+    await shop_orders.anonymize_user(db, "konto-1")
+    (stored,) = (await shop_orders.get_order(db, "bestellung-1"))["shipments"]
+    assert "tracking_number" not in stored and "tracking_url" not in stored
+    assert stored["carrier"] == "DHL", "Versanddienst und Stand bleiben für die Buchhaltung"
+
+
+@pytest.mark.asyncio
+async def test_two_parcels_are_both_kept_and_only_both_delivered_close_the_order(db):
+    await order_in(db, "in_production")
+    for parcel in (77, 78):
+        result = await deliver(db, event("shipment_sent", shipment={"id": parcel, "tracking_number": f"T{parcel}"}))
+        assert result["result"] == "applied", "gleicher Zeitpunkt, andere Sendung: kein Duplikat"
+    assert [row["id"] for row in (await shop_orders.get_order(db, "bestellung-1"))["shipments"]] == [77, 78]
+    first = await deliver(db, event("shipment_delivered", occurred="2026-12-10T09:00:00Z", shipment={"id": 77}))
+    assert first["status"] == "unchanged" and await status_of(db) == "shipped", "ein Paket ist noch unterwegs"
+    await deliver(db, event("shipment_delivered", occurred="2026-12-10T09:00:00Z", shipment={"id": 78}))
+    assert await status_of(db) == "delivered"
 
 
 # ---------------------------------------------------------------- Geheimnis in den Einstellungen

@@ -1559,8 +1559,9 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
 - **Schutz:** ohne gültige Signatur 401, kein Format 400, mehr als 64 KB 413 (nginx und Dienst), 120 Zustellungen je
   Adresse und Minute. Die Antwort nennt keine Daten; Logs nennen Typ und Bestellkennung, nie den Rumpf.
 - **Zuordnung:** über `data.order.external_id` = `shop_orders.printful_external_id`. Jede Meldung steht als Ereignis
-  `printful.<typ>` mit festem Schlüssel aus Typ, Auftrag und Zeitpunkt im Verlauf – eine Wiederholung (Printful zählt
-  `retries` hoch) ändert nichts und bekommt trotzdem 200.
+  `printful.<typ>` mit festem Schlüssel aus Typ, Auftrag, Sendung und Zeitpunkt im Verlauf – eine Wiederholung (Printful
+  zählt `retries` hoch) ändert nichts und bekommt trotzdem 200. Das Ereignis wird erst geschrieben, wenn Sendung,
+  Markierung und Stand gespeichert sind: bricht vorher etwas ab (500), wirkt Printfuls Wiederholung noch.
 
 | Meldung | Stand | Markierung für Finanzen (`attention`) |
 | --- | --- | --- |
@@ -1570,15 +1571,23 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
 | `shipment_sent` / `shipment_delivered` / `shipment_returned` | versendet / zugestellt / Retoure | Retoure: ja |
 | `order_refunded`, `shipment_out_of_stock`, `shipment_put_hold…` | – | ja |
 | `order_created`, `order_remove_hold`, `shipment_canceled` | – (nur Verlauf) | – |
-| alles andere (Katalog, Mockups) | wird nur gezählt | – |
+| alles andere (Katalog, Mockups) | wird nur protokolliert | – |
 
 - **Reihenfolge:** Der Stand geht über die Statusmaschine (Quelle `printful`). Eine verspätete Meldung hinter dem
-  aktuellen Stand ändert nichts; einen nicht erlaubten Übergang vermerkt sie nur und markiert die Bestellung.
+  aktuellen Stand ändert nichts. Liegt das Ziel auf dem Hauptweg voraus, aber nicht direkt erreichbar („zugestellt“
+  vor „versendet“), geht es über die Zwischenstände. Einen nicht erlaubten Übergang vermerkt sie nur und markiert die
+  Bestellung. Verliert ein Wechsel gegen eine gleichzeitige Meldung, wird er mit dem neuen Stand wiederholt.
 - **Sendung:** `shipments` an der Bestellung – Kennung, Versanddienst, Sendungsnummer, Tracking-Link (nur `https://`),
-  voraussichtliche Zustellung. Nie eine Anschrift. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die
-  Markierung in der Bestellübersicht mit #1723.
+  voraussichtliche Zustellung, je Paket eine Zeile. Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
+  Tracking-Link. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die Markierung in der Bestellübersicht mit
+  #1723.
+- **Mehrere Pakete:** „zugestellt“ gilt für die Bestellung erst, wenn jede bekannte Sendung zugestellt ist und Printful
+  den Auftrag nicht als `partial` meldet. Printful nennt die Zahl der Pakete vorab nicht: Kommt ein Paket erst nach der
+  Zustellung aller früheren auf den Weg, steht die Bestellung schon auf „zugestellt“ – bewusst so festgehalten.
 - **Reserveabgleich:** Der tägliche Job `ops_retention` fragt mit lesbarem Schlüssel alle offenen Bestellungen mit
-  Printful-Auftrag ab (`reconcile`, höchstens 200) und führt den Stand nach; abgeschlossene Bestellungen fragt er nicht.
+  Printful-Auftrag ab (`reconcile`, höchstens 200, die am längsten nicht geprüften zuerst – `printful_checked_at`) und
+  führt den Stand nach; abgeschlossene Bestellungen fragt er nicht. Meldet Printful „fulfilled“ und sind alle
+  gespeicherten Sendungen zugestellt, holt er „zugestellt“ nach.
 
 ## Printful-Adapter (#1705)
 

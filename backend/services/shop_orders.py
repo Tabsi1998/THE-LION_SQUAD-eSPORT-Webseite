@@ -33,7 +33,7 @@ from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
 from services import shop_order_events, shop_order_status, shop_print_files
 from services.log_safe import log_safe
-from services.shop_common import ShopConflict, ShopError, assert_no_address
+from services.shop_common import ShopConflict, ShopError, assert_no_address, scrub_shipments
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
 
 logger = logging.getLogger("tls-arena.shop-orders")
@@ -544,15 +544,18 @@ ERASED_ADDRESS = "Gelöschter User"
 
 async def anonymize_user(db, user_id: str) -> dict:
     """Kontolöschung (#1731 verfeinert das): Bestellungen behalten Beträge, Positionen und Verlauf für die Buchhaltung -
-    die Rechnung selbst liegt in Dolibarr. Anschriften werden bis auf das Land überschrieben, Gamertag und
+    die Rechnung selbst liegt in Dolibarr. Anschriften werden bis auf das Land überschrieben, Sendungsnummer und
+    Tracking-Link entfernt (#1720), Gamertag und
     Vereinsnummer (#2150) entfernt, der Warenkorb gelöscht. Der Nachweis der Einwilligung (Zeitpunkt, Fassung) bleibt -
     ohne Nummer."""
     now = now_utc().isoformat()
     orders = 0
     open_orders = {"user_id": user_id, "anonymized_at": {"$exists": False}}
-    fields = {"_id": 0, "id": 1, "billing_address": 1, "shipping_address": 1}
+    fields = {"_id": 0, "id": 1, "billing_address": 1, "shipping_address": 1, "shipments": 1}
     async for order in db.shop_orders.find(open_orders, fields):
         update = {"anonymized_at": now, "updated_at": now}
+        if order.get("shipments"):  # Sendungsnummer und Tracking-Link von Printful (#1720)
+            update["shipments"] = scrub_shipments(order["shipments"])
         for field, person in (("billing_address", "name"), ("shipping_address", "recipient")):
             address = order.get(field) or {}
             update[field] = {person: ERASED_ADDRESS, "country": address.get("country"), "source": address.get("source"),
