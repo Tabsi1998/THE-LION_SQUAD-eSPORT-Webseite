@@ -29,6 +29,7 @@ const DASHBOARD = {
   daily_tasks: { reported_results: 1, moderation_reports: 2, contact_messages: 1, billing_cases: 1, sponsors_expiring: 1 },
   open_disputes: 1, membership_applications: { pending: 1 }, prize_pickups: { pending: 1 },
   tournament_registrations: { pending: 1 }, finance_attention: { overdue: 1 }, mobile_push: { ticket_errors: 1 },
+  shop_orders: { release: 1, failed: 0, review: 2, held: 0 },
   client_logs: { open: 1, critical_open: 1 }, ops: { checks: { status: "warn" } }, discord_broken: [{ label: "News", text: "kein Recht" }],
   today: [{ kind: "check_in", at: "2026-10-13T16:00:00Z", title: "Check-in: Cup", url: "/admin/tournaments/t-1" }],
   recent_audit_logs: [],
@@ -122,6 +123,24 @@ test("Kassier mit der Antwort des Servers: nur Finanz-Aufgaben, keine fremden Bl
   expect(screen.getByTestId("dashboard-task-finance-attention")).toBeInTheDocument();
   for (const testId of ["dashboard-kpis", "dashboard-today", "dashboard-audit-log", "dashboard-growth-widget"]) expect(screen.queryByTestId(testId)).toBeNull();
   expect(requested()).not.toContain("/admin/growth-stats?days=30");
+});
+
+// Shop-Bestellungen (#1723): nur für Finanzen, der Link öffnet den dringendsten Schnellfilter.
+test("Kassier: Aufgabe Shop-Bestellungen führt in den Schnellfilter", async () => {
+  authState.user = { id: "k", role: "player", areas: ["finance"], ...mfa };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url === "/admin/dashboard" ? { shop_orders: { release: 1, failed: 0, review: 2, held: 1 } } : {} }));
+  render(<MemoryRouter><AdminDashboardPage /></MemoryRouter>);
+  const task = await screen.findByTestId("dashboard-task-shop-orders");
+  expect(task).toHaveTextContent("1 zur Freigabe, 0 Fehler, 2 Prüffälle, 1 angehalten");
+  expect(task.closest("a") || task.querySelector("a")).toHaveAttribute("href", "/admin/shop/orders?quick=held");
+});
+
+test("Ohne Finanzen keine Shop-Aufgabe", async () => {
+  authState.user = { id: "r", role: "player", areas: ["content"], ...mfa };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url === "/admin/dashboard" ? { shop_orders: { release: 1 }, daily_tasks: { sponsors_expiring: 1 } } : {} }));
+  render(<MemoryRouter><AdminDashboardPage /></MemoryRouter>);
+  expect(await screen.findByTestId("dashboard-task-sponsors-expiring")).toBeInTheDocument();
+  expect(screen.queryByTestId("dashboard-task-shop-orders")).toBeNull();
 });
 
 // Kasten „Wachstum“ (#1378): Konten heißen Konten, die neuen Vereinsmitglieder kommen aus der Mitgliedschaft; alle

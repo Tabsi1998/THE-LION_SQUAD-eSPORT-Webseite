@@ -79,6 +79,9 @@ test("Shop (#1706): Menüeintrag, Seiten-Schutz und alle Server-Routen verlangen
   expect(app).toMatch(/path="\/admin\/shop\/products" element=\{<ProtectedRoute requireArea=\{\["finance"\]\}>/);
   expect(app).toMatch(/path="\/admin\/shop\/products\/:productId" element=\{<ProtectedRoute requireArea=\{\["finance"\]\}>/);
   expect(app).toMatch(/path="\/admin\/shop\/test-draft" element=\{<ProtectedRoute requireArea=\{\["finance"\]\}>/);
+  // Bestellübersicht (#1723): Liste und Einzelansicht mit Anschrift.
+  expect(app).toMatch(/path="\/admin\/shop\/orders" element=\{<ProtectedRoute requireArea=\{\["finance"\]\}>/);
+  expect(app).toMatch(/path="\/admin\/shop\/orders\/:orderId" element=\{<ProtectedRoute requireArea=\{\["finance"\]\}>/);
 });
 
 test("Startseite der Verwaltung: der Server-Wächter verlangt genau die Verwaltungsbereiche des Webs", () => {

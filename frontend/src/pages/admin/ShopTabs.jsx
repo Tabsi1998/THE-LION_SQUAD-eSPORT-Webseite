@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
 
 // Reiter des Shops unter Verwaltung → Finanzen → Shop (#1708): ein Menüeintrag, darin Einstellungen, Produkte (#1707),
-// Motive (#2069, vorher „Designs“; die Adresse bleibt), Gamertag (#1711), Testentwurf an Printful (#2062) und die
+// Motive (#2069, vorher „Designs“; die Adresse bleibt), Bestellungen (#1723), Gamertag (#1711), Testentwurf an Printful (#2062) und die
 // Rechtstexte als Entwurf (#1702) - ohne das
 // Menü zu verlängern. Auf dem Handy scrollen die Reiter in ihrer Leiste seitlich; die Seite selbst bleibt schmal.
 const TABS = [
   { to: "/admin/shop", label: "Einstellungen", end: true },
+  { to: "/admin/shop/orders", label: "Bestellungen" },
   { to: "/admin/shop/products", label: "Produkte" },
   { to: "/admin/shop/designs", label: "Motive" },
   { to: "/admin/shop/gamertag", label: "Gamertag" },

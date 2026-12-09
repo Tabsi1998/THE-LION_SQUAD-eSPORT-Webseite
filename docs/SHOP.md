@@ -308,8 +308,11 @@ die Rolle, andere über eine Freigabe. Matrix: [docs/ROLLEN.md](ROLLEN.md#shop-1
 | `PATCH /api/admin/shop/products/{id}` | Grunddaten ändern (Grund optional) - nie den Stand |
 | `POST /api/admin/shop/products/{id}/variants` | Variante anlegen (Grund optional) |
 | `PATCH /api/admin/shop/variants/{id}` | Variante ändern (Grund optional) |
-| `GET /api/admin/shop/orders` | Bestellungen lesen – ohne Anschriften |
-| `GET /api/admin/shop/orders/{id}` | Bestellung mit Positionen, Anschriften und Verlauf |
+| `GET /api/admin/shop/orders` | Bestellungen lesen – ohne Anschriften und Namen, mit Filtern und Schnellfiltern (#1723) |
+| `GET /api/admin/shop/orders/export.csv` | CSV für den Kassier – ohne Anschrift, Namen, Bankdaten, Konto-Kennung (#1723) |
+| `GET /api/admin/shop/orders/{id}` | Bestellung mit Positionen, Anschriften, Druckdateien, Rechnung und Verlauf – jeder Abruf im Protokoll |
+| `POST /api/admin/shop/orders/{id}/action` | Erneut versuchen, zurück zur Zahlung, stornieren – mit Grund und Version (#1723) |
+| `POST /api/admin/shop/orders/{id}/notes` | Notiz in den Verlauf, auf Wunsch Markierung erledigen (#1723) |
 
 `scripts/check-code-patterns.py` (Regel 3) hält fest: Jede Route mit `shop` im Pfad liegt unter `/api/admin/shop`
 und hängt an `require_area("finance")`. Öffentlich ist nur, was in `PUBLIC_SHOP_ROUTES` mit Methode, genauem Pfad,
@@ -321,8 +324,9 @@ stehen einzeln in `BUYER_SHOP_ROUTES` unter `/api/shop/` und hängen an `get_cur
 
 **Protokoll** (Betrieb → Ereignisse, Quelle Adminaktionen): `shop_common.record_admin_action` schreibt jede Aktion
 mit Person (`actor_id`), Ziel und Grund (Pflicht, eine Zeile, Mail-Adressen gekürzt) – nie mit Anschrift. Preis- und
-Sichtbarkeitsänderungen stehen als eigene Einträge mit vorher und nachher. Lesen ist keine Adminaktion; ein Speichern
-ohne Änderung schreibt nichts.
+Sichtbarkeitsänderungen stehen als eigene Einträge mit vorher und nachher. Lesen ist keine Adminaktion – außer der
+Einzelansicht einer Bestellung, die Anschriften zeigt (`shop.order.view`, #1723); ein Speichern ohne Änderung schreibt
+nichts.
 
 | Aktion | Wann |
 | --- | --- |
@@ -343,14 +347,37 @@ ohne Änderung schreibt nichts.
 | `shop.catalog.sync` | Abgleich mit Printful: gesperrte, freigegebene Varianten, Preisänderungen - nur wenn sich etwas ändert (#1709) |
 | `shop.gamertag.rules`, `shop.gamertag.file` | Regeln der Gamertag-Druckdatei (vorher/nachher) bzw. Testdatei mit Prüfsumme und Maßen - nie mit dem Namen (#1711) |
 | `shop.test_draft.send`, `shop.test_draft.delete`, `shop.test_draft.recheck` | Testentwurf an Printful gesendet, gelöscht bzw. nachgesehen (#2062, #2138 – beim Nachsehen auch der Aufbau der Antwort ohne Werte): `external_id`, Printful-Nummer, Produkt, Variante, Prüfsummen der Dateien, Zahl der Abweichungen - nie Anschrift oder Gamertag |
-| `shop.order.release`, `shop.order.printful_confirm`, `shop.order.cancel` | vorgesehen für #1718, #1721 |
+| `shop.order.view` | Einzelansicht einer Bestellung mit Anschrift geöffnet (#1723) |
+| `shop.order.status`, `shop.order.cancel` | Finanzen ändert den Stand bzw. storniert aus der Bestellübersicht – mit Grund und Ziel (#1723) |
+| `shop.order.export` | CSV der Bestellungen: Auswahl und Zahl der Zeilen (#1723) |
+| `shop.order.release`, `shop.order.printful_confirm` | vorgesehen für #1718, #1721 |
 | `shop.order.club`, `shop.order.prize` | vorgesehen für #1724, #1726 |
 | `shop.config` | Einstellungen geändert (#1706): Stufe, Freigabe „Steuer geklärt“, Notschalter, Preise, Printful-Schlüssel – mit vorher und nachher, nie mit Schlüssel |
 
 **Menü:** Verwaltung → Finanzen → **Shop** (`/admin/shop`, #1706) - ein Menüeintrag mit Reitern: **Einstellungen**
-(`/admin/shop`), **Produkte** (`/admin/shop/products`, #1707), **Motive** (`/admin/shop/designs`, #1708, seit #2069 „Motive“ statt „Designs“), **Gamertag** (`/admin/shop/gamertag`, #1711) und
+(`/admin/shop`), **Bestellungen** (`/admin/shop/orders`, #1723), **Produkte** (`/admin/shop/products`, #1707), **Motive** (`/admin/shop/designs`, #1708, seit #2069 „Motive“ statt „Designs“), **Gamertag** (`/admin/shop/gamertag`, #1711) und
 **Testentwurf** (`/admin/shop/test-draft`, #2062) - Reiter in `frontend/src/pages/admin/ShopTabs.jsx`, ohne das Menü zu
 verlängern; auf dem Handy scrollen die Reiter in ihrer Leiste seitlich.
+
+### Bestellübersicht (#1723)
+
+`services/shop_order_admin.py`, Seite `AdminShopOrdersPage.jsx`. Stände ändert nur die Statusmaschine (#1716).
+
+- **Filter:** Stand, Zeitraum (Tag des Anlegens, Wiener Uhr, wie der Export der Finanzen), Art des Kaufs, Produkt,
+  Quelle (Käufer, Verein, Gewinn – ohne `order_source` gilt „Käufer“; Verein und Gewinn kommen mit #1724/#1726).
+  Die Liste zeigt höchstens 200, die neuesten zuerst.
+- **Schnellfilter** (auch auf der Startseite der Verwaltung als Aufgabe „Shop-Bestellungen“, nur für Finanzen):
+  *wartet auf Freigabe* (Stand), *Fehler* (Stand „Fehler“ ohne Anhalten), *angehalten* (Markierung von Printful
+  `…put_hold…`, #1720), *Prüffall* (Preis geändert, Vorab-Prüfung mit Warnung oder Fehler, sonstige offene Markierung).
+- **Aktionen** (immer mit Grund und gelesener Version, sonst 409): aus „Fehler“ und „Preis geändert“ *erneut
+  versuchen* (zurück in die Freigabe, nur bezahlt) oder *zurück zur Zahlung*; *stornieren*, solange kein Auftrag bei
+  Printful besteht – danach gehört es zu Storno und Retoure (#1721). Die Auslösung bei Printful selbst kommt mit #1718.
+  Eine Aktion erledigt die Markierung `attention` (Ereignis `order.attention_resolved`).
+- **Einzelansicht:** Positionen mit eingefrorenen Preisen, Gamertag und Nummer, Druckdateien (eigene Datei bzw.
+  Grunddatei, abgeschaltete Adressen leer), Vorab-Prüfung, Printful-Nummern, Sendungen, Rechnung mit Zahlungsstand und
+  Link nach Dolibarr, Verlauf und Notizen (`order.note`, Mail-Adressen gekürzt).
+- **CSV:** Bestellnummer, Datum, Stand, Art des Kaufs, Quelle, Positionen, Beträge, Rechnung, Zahlungsstand, bezahlt am
+  – keine Anschrift, kein Name, keine Bankdaten, keine Konto-Kennung; Formeln werden entschärft (`csv_safe`).
 
 ## Bedrohungsmodell (#1729)
 
@@ -1291,7 +1318,7 @@ druckt die Bestellung die **Wunschnummer** (#2034) - nie die Mitgliedsnummer aus
    `number_file_id` (neben `gamertag_file_id`). Passt die Nummer nicht in die Ebene (etwa vier Stellen bei zu kleiner
    Höchstbreite), ist die Position „nicht bestellbar“; der Grund ohne Nummer steht im Log.
 5. **Sichtbar** nur für das Mitglied (Auskunft; die eigene Bestellansicht kommt mit der Kasse, #1712) und die Finanzen
-   (`GET /api/admin/shop/orders/{id}`, Bereich Finanzen; die Oberfläche kommt mit #1723).
+   (`GET /api/admin/shop/orders/{id}`, Bereich Finanzen; Oberfläche: Bestellübersicht, #1723).
 
 **Datenschutz:** Eine Bestelldatei mit Gamertag bzw. Nummer ist personenbezogen (das PNG zeigt Name bzw. Nummer) -
 `user_id`, Bestellung und Position an der Zeile, nie Name oder Nummer als Text. Auskunft unter `shop_print_files` und
@@ -1631,7 +1658,8 @@ richten.
 Jede Prüfung steht an der Bestellung (`price_check`: Zeitpunkt, Entscheidung, eingefroren, geschätzt, Differenz,
 Toleranz, Teile) und als Ereignis (`order.price_checked`, `order.price_changed`, `order.price_check_retry`,
 `order.price_check_blocked`, ohne Anschrift). Die eingefrorenen Beträge ändern sich nie. Wie die Leitung eine
-angehaltene Bestellung freigibt oder storniert, kommt mit #1718/#1723.
+angehaltene Bestellung freigibt oder storniert: Bestellübersicht (#1723) – „Zum neuen Preis freigeben“, „Zurück zur
+Zahlung“ oder „Stornieren“; das Auslösen bei Printful kommt mit #1718.
 
 **Rechnung (Vertrag für #1717):** `shop_pricing.invoice_lines(order, items, show_tax=False)` liefert die Positionen mit den
 eingefrorenen Beträgen: Ware je Artikel (Menge, Zeilensumme, Einzelpreis nur wenn glatt teilbar), Versand,
@@ -1708,8 +1736,8 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
   Webhook-Schema von v2 nicht; bei echten Meldungen bleiben sie leer (Beispiele in
   `backend/tests/contracts/printful/webhooks/`). Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
   Tracking-Link; spätere Meldungen speichern sie dann auch nicht mehr. Fehlt die Kennung, steht die Sendung unter
-  `ohne-kennung`. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712), die Markierung in der Bestellübersicht mit
-  #1723.
+  `ohne-kennung`. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712); die Markierung zeigt die Bestellübersicht
+  (#1723) als Schnellfilter „angehalten“ bzw. „Prüffall“.
 - **Mehrere Pakete:** „zugestellt“ gilt für die Bestellung erst, wenn jede bekannte Sendung zugestellt ist und Printful
   den Auftrag nicht als `partial` meldet. Printful nennt die Zahl der Pakete vorab nicht: Kommt ein Paket erst nach der
   Zustellung aller früheren auf den Weg, steht die Bestellung schon auf „zugestellt“ – bewusst so festgehalten.

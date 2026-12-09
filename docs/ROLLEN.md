@@ -83,6 +83,8 @@ Anschrift (docs/SHOP.md).
 | Shop-Admin (`/api/admin/shop/…`) | Spieler | Mitglied | Turnierleitung | Finanzen (Freigabe) | Club-Admin | Superadmin |
 | --- | --- | --- | --- | --- | --- | --- |
 | Produkte und Bestellungen lesen | – | – | – | ja | ja | ja |
+| Bestellung mit Anschrift öffnen (steht im Protokoll, #1723) | – | – | – | ja | ja | ja |
+| Bestellung erneut versuchen, zurück zur Zahlung, stornieren; Notiz; CSV-Export (#1723) | – | – | – | ja, mit Grund | ja, mit Grund | ja, mit Grund |
 | Produkt anlegen, ändern (Preis, Sichtbarkeit) | – | – | – | ja, mit Grund | ja, mit Grund | ja, mit Grund |
 | Variante anlegen, ändern | – | – | – | ja, mit Grund | ja, mit Grund | ja, mit Grund |
 | Einstellungen lesen (#1706) | – | – | – | ja | ja | ja |
