@@ -275,6 +275,46 @@ async def test_a_message_after_the_erasure_stores_no_tracking_number_or_link(db)
     assert order["shipments"][0]["delivered"] is True, "der Stand der Sendung wird weiter nachgeführt"
 
 
+class _FirstShipmentDuringErasure:
+    """Stellt den Wettlauf aus #2821 nach: Die Kontolöschung hat die Bestellung noch ohne Sendung gelesen, dann
+    speichert die erste Sendungsmeldung ihr Paket - erst danach schreibt die Löschung ``anonymized_at``."""
+
+    def __init__(self, db, body: bytes):
+        self._db, self._body, self.raced = db, body, False
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
+
+    @property
+    def shop_orders(self):
+        outer, orders = self, self._db.shop_orders
+
+        class Orders:
+            def __getattr__(self, name):
+                return getattr(orders, name)
+
+            async def update_one(self, query, update, *args, **kwargs):
+                if not outer.raced and "anonymized_at" in update.get("$set", {}):
+                    outer.raced = True
+                    await deliver(outer._db, outer._body)
+                return await orders.update_one(query, update, *args, **kwargs)
+
+        return Orders()
+
+
+@pytest.mark.asyncio
+async def test_a_first_shipment_racing_the_erasure_keeps_no_tracking_number_or_link(db):
+    await order_in(db, "in_production")
+    racing = _FirstShipmentDuringErasure(db, event("shipment_sent", shipment={
+        "id": 77, "carrier": "DHL", "tracking_number": "TEST123", "tracking_url": "https://track.example/TEST123"}))
+    await shop_orders.anonymize_user(racing, "konto-1")
+    assert racing.raced, "die Sendung kam zwischen Lesen und Schreiben der Löschung"
+    order = await shop_orders.get_order(db, "bestellung-1")
+    (stored,) = order["shipments"]
+    assert "tracking_number" not in stored and "tracking_url" not in stored, stored
+    assert stored["carrier"] == "DHL" and order["anonymized_at"]
+
+
 @pytest.mark.asyncio
 async def test_a_canceled_and_replaced_shipment_does_not_block_delivered(db):
     await order_in(db, "in_production")

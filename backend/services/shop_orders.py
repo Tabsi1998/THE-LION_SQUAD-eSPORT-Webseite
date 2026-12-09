@@ -33,7 +33,7 @@ from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
 from services import shop_order_events, shop_order_status, shop_print_files
 from services.log_safe import log_safe
-from services.shop_common import ShopConflict, ShopError, assert_no_address, scrub_shipments
+from services.shop_common import ShopConflict, ShopError, assert_no_address, scrub_erased_shipments, scrub_shipments
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
 
 logger = logging.getLogger("tls-arena.shop-orders")
@@ -561,6 +561,9 @@ async def anonymize_user(db, user_id: str) -> dict:
             update[field] = {person: ERASED_ADDRESS, "country": address.get("country"), "source": address.get("source"),
                              "anonymized": True}
         await db.shop_orders.update_one({"id": order["id"]}, {"$set": update})
+        # Kam die erste Sendung zwischen Lesen und Schreiben (#2821), hat ihr Webhook ``anonymized_at`` noch nicht
+        # gesehen: Sendungsnummer und Tracking-Link jetzt nachträglich entfernen.
+        await scrub_erased_shipments(db, order["id"])
         orders += 1
     items = await db.shop_order_items.update_many(
         {"user_id": user_id, "$or": [{"gamertag": {"$ne": None}}, {"print_number": {"$ne": None}}]},
