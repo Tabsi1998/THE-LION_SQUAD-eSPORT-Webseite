@@ -28,6 +28,7 @@ from datetime import date, timedelta
 
 from models import now_utc
 from services import shop_order_status as status
+from services.date_text import format_moment
 from services.dolibarr_policy import club_today
 from services.log_safe import log_safe
 from services.shop_order_events import append_event
@@ -103,7 +104,8 @@ def _day(value) -> date | None:
 
 
 def _day_text(value: date) -> str:
-    return value.strftime("%d.%m.%Y")
+    """„Mo 21. Dezember“ - die Form für Meldungen und Mails (``services/date_text``), nie „heute“ oder „morgen“."""
+    return format_moment(value.isoformat(), time=False)
 
 
 # ---------------------------------------------------------------- Empfänger
