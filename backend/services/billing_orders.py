@@ -45,6 +45,8 @@ from services.billing_cases import REBOOKED_CASE
 
 logger = logging.getLogger("tls.billing")
 
+# Woher Aufträge kommen: Events, Turnier-Startgelder und Shop-Bestellungen (#1717).
+KINDS = ("event", "tournament", "shop")
 OPEN_STATUSES = ("pending", "waiting_write_access", "waiting_link", "waiting_review", "ready")
 # Die Belegfelder einer Anmeldung, wenn ihr alter Beleg nicht mehr gilt und ein neuer Auftrag kommt (#2184).
 INVOICE_LINK_CLEARED = {"invoice_id": None, "invoice_ref": None, "invoice_status": None, "payment_state": None}
@@ -500,7 +502,7 @@ async def attention_counts(db, base: dict | None = None, now=None) -> dict:
 
 def _row_query(*, kind: str | None = None, source_id: str | None = None, user_ids: list[str] | None = None) -> dict:
     query: dict = {}
-    if kind in ("event", "tournament"):
+    if kind in KINDS:
         query["kind"] = kind
     if source_id:
         query["source_id"] = source_id

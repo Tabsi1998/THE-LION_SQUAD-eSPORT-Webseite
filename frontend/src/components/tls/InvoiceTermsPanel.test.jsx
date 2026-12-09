@@ -86,3 +86,16 @@ test("solange die Listen laden, steht ein gesperrtes Auswahlfeld da - kein Feld 
   // Kontenliste nicht lesbar: erst jetzt das Feld für die Nummer von Hand.
   expect(screen.getByTestId("invoice-terms-bank_account_id").tagName).toBe("INPUT");
 });
+
+// Zahlungsziel Shop (#1717): eigenes Feld, gespeichert nur, wenn es sich geändert hat - das Ziel der Events bleibt.
+test("Zahlungsziel Shop wird getrennt gespeichert", async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn();
+  apiMock.get.mockResolvedValue({ data: { ...OPTIONS, terms: [{ id: 2, code: "30D", label: "30 Tage" }, { id: 7, code: "14D", label: "14 Tage" }], payment_qr: READY } });
+  render(<InvoiceTermsPanel terms={TERMS} connected busy="" onSave={onSave} />);
+  await screen.findAllByRole("option", { name: "14 Tage (14D)" });
+  await user.selectOptions(screen.getByTestId("invoice-terms-shop_payment_term_id"), "7");
+  expect(screen.getByTestId("invoice-terms-shop_payment_term_id")).toHaveValue("7");
+  await user.click(screen.getByTestId("invoice-terms-save"));
+  expect(onSave).toHaveBeenCalledWith({ invoice_payment_term_id: 2, invoice_payment_mode_id: 4, invoice_bank_account_id: 1, invoice_shop_payment_term_id: 7, invoice_pdf_lang: "de_AT" });
+});

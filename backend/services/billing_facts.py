@@ -47,11 +47,19 @@ async def booking_facts(db, order: dict) -> dict:
         facts["team"] = (snapshot.get("source") or {}).get("display_name") or ""
         per_person = [int(line.get("quantity") or 1) for line in snapshot.get("positions") or [] if line.get("basis") == "per_person"]
         facts["players"] = max(per_person) if per_person else 0
+    elif order.get("kind") == "shop":
+        # Shop-Bestellung (#1717): Nummer und Tag stehen im Snapshot - keine Person, kein Gamertag auf der Rechnung.
+        source = snapshot.get("source") or {}
+        facts["name"] = f"Shop-Bestellung {source.get('order_number') or ''}".strip()
+        facts["date"] = source.get("ordered_on") or ""
+        facts["person"] = ""
     return facts
 
 
 def source_label(facts: dict) -> str:
-    """„Startgeld Herbst-Cup – Team Lions“ oder „Vereinsausflug“ - der Vorgang in einem Wort."""
+    """„Startgeld Herbst-Cup – Team Lions“, „Shop-Bestellung LSW-…“ oder „Vereinsausflug“ - der Vorgang in einem Wort."""
+    if facts.get("kind") == "shop":
+        return facts.get("name") or "Shop-Bestellung"
     if facts.get("kind") == "tournament":
         return f"Startgeld {facts.get('name') or 'Turnier'}" + (f" – {facts['team']}" if facts.get("team") else "")
     return facts.get("name") or "Event"

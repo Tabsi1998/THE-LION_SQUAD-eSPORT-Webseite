@@ -22,7 +22,8 @@ from pydantic import BaseModel, Field
 from auth import get_current_user, require_area, require_super
 from database import get_db
 from models import new_id, now_utc
-from services.dolibarr_billing import DEFAULT_MODE_CODE, DEFAULT_PDF_LANG, DEFAULT_TAX_RATES, DEFAULT_TERM_CODE, PDF_LANGS, TERM_FIELDS, pdf_lang, tax_confirmed, tax_rate_for, terms_complete
+from services.dolibarr_billing import (DEFAULT_MODE_CODE, DEFAULT_PDF_LANG, DEFAULT_TAX_RATES, DEFAULT_TERM_CODE, PDF_LANGS, SHOP_TERM_FIELD, TERM_FIELDS, pdf_lang,
+                                       shop_payment_term, tax_confirmed, tax_rate_for, terms_complete)
 from services.dolibarr_client import (
     ENVIRONMENTS, MODES, SETTINGS_ID, DolibarrClient, DolibarrError, capabilities_for, clean_base_url, load_settings,
     write_capable,
@@ -260,6 +261,8 @@ def invoice_terms_view(settings: dict) -> dict:
     der Finanzübersicht (#1358)."""
     return {
         "payment_term_id": settings.get("invoice_payment_term_id") or None,
+        # Shop (#1717): eigenes Zahlungsziel (Vorgabe 14 Tage wie an der Kasse); ohne bleibt jeder Shop-Beleg Entwurf.
+        "shop_payment_term_id": shop_payment_term(settings),
         "payment_mode_id": settings.get("invoice_payment_mode_id") or None,
         "bank_account_id": settings.get("invoice_bank_account_id") or None,
         "complete": terms_complete(settings),
@@ -285,14 +288,14 @@ def invoice_details_view(settings: dict) -> dict:
 
 
 # Die Felder, die der Kassier selbst pflegt (#1358) - alle anderen Dolibarr-Einstellungen bleiben beim System.
-INVOICE_DETAIL_FIELDS = (*TERM_FIELDS, "invoice_payment_qr", "invoice_pdf_lang", "tax_confirmed", "invoice_auto_validate")
+INVOICE_DETAIL_FIELDS = (*TERM_FIELDS, SHOP_TERM_FIELD, "invoice_payment_qr", "invoice_pdf_lang", "tax_confirmed", "invoice_auto_validate")
 
 
 def apply_invoice_updates(data: dict, current: dict, me: dict, updates: dict) -> None:
     """Rechnungsangaben prüfen und in ``updates`` schreiben - derselbe Weg für System (Verbindung) und Finanzen
     (Rechnungsangaben). Zahlungsziel, Zahlungsart, Bankkonto, Sprache der PDFs, „Steuersätze geprüft“ und „Rechnungen
     gleich freigeben“."""
-    for key in TERM_FIELDS:
+    for key in (*TERM_FIELDS, SHOP_TERM_FIELD):
         if key in data:
             updates[key] = int(data[key]) if data[key] else None
     if "invoice_payment_qr" in data and data["invoice_payment_qr"] is not None:
@@ -438,6 +441,8 @@ class DolibarrSettingsUpdate(BaseModel):
     invoice_payment_term_id: int | None = Field(None, ge=0, le=999999)
     invoice_payment_mode_id: int | None = Field(None, ge=0, le=999999)
     invoice_bank_account_id: int | None = Field(None, ge=0, le=999999)
+    # Zahlungsziel nur für Shop-Rechnungen (#1717) - ohne bleibt jeder Shop-Beleg Entwurf.
+    invoice_shop_payment_term_id: int | None = Field(None, ge=0, le=999999)
     # Zahlungs-QR-Code bei Rechnungen (#1244): Vorgabe an.
     invoice_payment_qr: bool | None = None
     # Sprache der Rechnungs-PDFs (#840): ein Code aus PDF_LANGS, "" = wie in Dolibarr eingestellt.

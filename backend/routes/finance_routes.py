@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from auth import require_area
 from database import get_db
 from models import new_id, now_utc
-from services import billing_cases, billing_orders, pricing
+from services import billing_cases, billing_orders, pricing, shop_billing
 from services.csv_safe import safe_cell
 from services.dolibarr_policy import CLUB_TZ
 from services.dolibarr_billing import MAX_EXTRA_TEXT, assign_thirdparty, booking_facts, build_missing_pdfs, invoice_text_preview, missing_pdf_query, service_view, sync_one, terms_complete
@@ -39,6 +39,8 @@ async def _names(db, rows: list[dict]) -> tuple[dict, dict]:
     if tournament_ids:
         async for tournament in db.tournaments.find({"id": {"$in": tournament_ids}}, {"_id": 0, "id": 1, "title": 1, "slug": 1}):
             names[tournament["id"]] = {"name": f"Startgeld {tournament.get('title')}", "slug": tournament.get("slug"), "kind": "tournament"}
+    if any((row.get("kind") or row.get("source_kind")) == "shop" for row in rows):
+        names[shop_billing.SOURCE_ID] = {"name": shop_billing.SOURCE_NAME, "slug": None, "kind": "shop"}
     user_ids = sorted({row["user_id"] for row in rows if row.get("user_id")})
     people = {}
     if user_ids:
@@ -171,7 +173,7 @@ async def finance_overview(kind: str | None = Query(None), source: str | None = 
         if order:
             row["invoice_text"] = invoice_text_preview(order, settings, await booking_facts(db, order))
             row["extra_text"] = order.get("invoice_extra_text") or ""
-    summary = await billing_orders.source_summary(db, kind if kind in ("event", "tournament") else next((row["kind"] for row in data["open"] + data["invoiced"]), "event"), source) if source else None
+    summary = await billing_orders.source_summary(db, kind if kind in billing_orders.KINDS else next((row["kind"] for row in data["open"] + data["invoiced"]), "event"), source) if source else None
     return {
         **data,
         "summary": summary,
@@ -217,6 +219,8 @@ class InvoiceDetailsBody(BaseModel):
     invoice_payment_term_id: int | None = Field(None, ge=0, le=999999)
     invoice_payment_mode_id: int | None = Field(None, ge=0, le=999999)
     invoice_bank_account_id: int | None = Field(None, ge=0, le=999999)
+    # Zahlungsziel nur für Shop-Rechnungen (#1717).
+    invoice_shop_payment_term_id: int | None = Field(None, ge=0, le=999999)
     # Zahlungs-QR-Code bei Rechnungen (#1244).
     invoice_payment_qr: bool | None = None
     invoice_pdf_lang: str | None = Field(None, max_length=10)
@@ -258,7 +262,7 @@ async def finance_invoice_options(me: dict = Depends(require_area("finance", "sy
 @router.get("/sources/{kind}/{source_id}")
 async def source_summary(kind: str, source_id: str, me: dict = Depends(require_area("finance"))):
     """Die Zahlen einer Veranstaltung (#322): gebucht, fakturiert, bezahlt, offen, gutgeschrieben, erlassen, erstattet."""
-    if kind not in ("event", "tournament"):
+    if kind not in billing_orders.KINDS:
         raise HTTPException(404, "Unbekannte Art.")
     return await billing_orders.source_summary(get_db(), kind, source_id)
 
