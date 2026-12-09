@@ -5,6 +5,7 @@ import { api, formatRequestError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { jerseyRequestLine, parseJerseyInput } from "@/lib/jerseyNumber";
+import { wordFor } from "@/lib/adminWords";
 
 // Nummern der Mitglieder (#2034): vergebene Nummern mit Stand in Dolibarr, offene Anträge, Nummern nur in Dolibarr und
 // die Regeln (Bereich, reservierte Nummern, Feldname in Dolibarr). Nur für den Vorstand (Bereich „club“).
@@ -194,7 +195,7 @@ function MemberRow({ row, range, onChanged }) {
         <ol className="tls-reveal mt-3 space-y-1 border-l-2 border-white/10 pl-3 tls-type-small text-white/60">
           {row.log.map((entry, i) => (
             <li key={`${entry.at}-${i}`}>
-              {day(entry.at)} · {ACTIONS[entry.action] || entry.action}
+              {day(entry.at)} · {wordFor(ACTIONS, entry.action)}
               {entry.from !== entry.to ? ` · ${numberText(entry.from)} → ${numberText(entry.to)}` : ""}
               {entry.note ? ` · ${entry.note}` : ""}
             </li>

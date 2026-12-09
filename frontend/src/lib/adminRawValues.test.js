@@ -14,8 +14,9 @@ const ADMIN_ROOTS = ["pages/admin"];
 const ADMIN_COMPONENTS = ["components/tls/AccessLinksPanel.jsx", "components/tls/UploadProgressPanel.jsx", "components/tls/AdminLayout.jsx", "components/tls/PersonPicker.jsx"];
 
 const RULES = [
-  // „LABELS[row.status] || row.status“, auch mit „?.l“ dazwischen: ein unbekannter Wert stünde roh da.
-  ["Rohwert als Rückfall", /([A-Za-z_$][\w$]*)\[([\w$.?]+)\](?:\?\.[\w$]+)?\s*\|\|\s*\2(?![\w$.[(?])/g],
+  // „LABELS[row.status] || row.status“, auch mit „?.l“ dazwischen: ein unbekannter Wert stünde roh da. Ein fester
+  // Index wie „rows[0]?.round || 0“ ist kein Rohwert.
+  ["Rohwert als Rückfall", /([A-Za-z_$][\w$]*)\[((?!\d)[\w$.?]+)\](?:\?\.[\w$]+)?\s*\|\|\s*\2(?![\w$.[(?])/g],
   // „item.kind_label || item.kind“: fehlt das Wort vom Server, stünde der Rohwert da.
   ["Rohwert statt Wort vom Server", /([\w$]+(?:\??\.[\w$]+)*)\??\.([\w$]+)_label\s*\|\|\s*\1\??\.\2(?![\w$.[(?])/g],
   // „Speziallink(s)“, „Verweis(e)“, „Originaldatei(en)“: ein Hauptwort mit Klammer - nicht „http(s)“, kein Aufruf wie „remove(n)“.
@@ -57,6 +58,7 @@ test("die Muster finden Rückfälle auf Rohwerte und Klammer-Mehrzahlen - und la
   expect(findRawValues("`${n} Medium/Medien`")).toHaveLength(1);
   expect(findRawValues("{STATUS_LABEL[report.status] || \"Unbekannt\"}")).toEqual([]);
   expect(findRawValues("{LABELS[row.kind] || row.kind_label}")).toEqual([]);
+  expect(findRawValues("round: sorted[0]?.round || 0,")).toEqual([]);
   expect(findRawValues("// nur http(s) wird ein Link\nconst ok = /^https?:/; const t = \"nur http(s)\";")).toEqual([]);
   expect(findRawValues("// Person(en) im Kommentar zählt nicht")).toEqual([]);
 });

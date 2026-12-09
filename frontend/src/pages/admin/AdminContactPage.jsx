@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Inbox, MailOpen, Trash2, ArrowLeft, AlertCircle, ShieldCheck, Search, Send } from "lucide-react";
 import { formatWhen } from "@/lib/datetime";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 const STATUS_LABEL = {
   new: { l: "Neu", c: "text-brand bg-brand/10 border-brand/30" },
@@ -55,7 +56,7 @@ function SpamCounter({ stats }) {
       {reasons.length > 0 && (
         <ul className="flex flex-wrap gap-2 tls-type-small" aria-label="Gründe der letzten 7 Tage" data-testid="contact-spam-reasons">
           {reasons.map(([reason, count]) => (
-            <li key={reason} className="px-2 py-1 rounded-sm border border-white/10 text-white/70">{labels[reason] || reason}: {count}</li>
+            <li key={reason} className="px-2 py-1 rounded-sm border border-white/10 text-white/70">{wordFor(labels, reason)}: {count}</li>
           ))}
         </ul>
       )}
@@ -199,7 +200,7 @@ export default function AdminContactPage() {
     } catch (e) { toast.error(formatApiError(e.response?.data?.detail) || "Fehler"); }
   };
 
-  const setStatus = (id, status) => patch(id, { status }, `Status: ${STATUS_LABEL[status]?.l || status}`);
+  const setStatus = (id, status) => patch(id, { status }, `Status: ${wordFor(STATUS_LABEL, status)}`);
   // Die Notiz speichert nur, wenn sie sich geändert hat, und meldet sich als Notiz - nicht als Status (#2131).
   const saveNote = (message, note) => {
     if (note === (message.internal_note || "")) return;
@@ -253,7 +254,7 @@ export default function AdminContactPage() {
           <div className="lg:col-span-2 min-w-0 border border-white/10 bg-[#121212] rounded-sm p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className={`tls-type-label px-2 py-1 rounded-sm border ${s.c}`} data-testid="contact-detail-status">{s.l}</span>
-              <span className="tls-type-label px-2 py-1 rounded-sm border border-white/10 text-white/60" data-testid="contact-detail-topic">{topics[active.topic] || active.topic}</span>
+              <span className="tls-type-label px-2 py-1 rounded-sm border border-white/10 text-white/60" data-testid="contact-detail-topic">{wordFor(topics, active.topic, "–")}</span>
             </div>
             <h1 className="tls-type-title mb-3 break-words">{active.subject}</h1>
             <div className="tls-type-small text-white/60 mb-4 break-words">
@@ -285,7 +286,7 @@ export default function AdminContactPage() {
             {flagged && (
               <div className="border border-warn/30 bg-warn/5 rounded-sm p-4" data-testid="contact-spam-box">
                 <div className="tls-type-label text-warn mb-2">Vom Spamschutz markiert</div>
-                <p className="tls-type-small text-white/70 mb-2">Gründe: {active.spam.reasons.map((r) => reasonLabels[r] || r).join(", ")}. Bisher ging keine Mail hinaus – weder an den Absender noch an den Vorstand.</p>
+                <p className="tls-type-small text-white/70 mb-2">Gründe: {active.spam.reasons.map((r) => wordFor(reasonLabels, r)).join(", ")}. Bisher ging keine Mail hinaus – weder an den Absender noch an den Vorstand.</p>
                 <button type="button" onClick={() => notSpam(active.id)} disabled={releasing} data-testid="contact-not-spam"
                   className="w-full px-4 py-2 border border-ok/40 text-ok tls-type-label rounded-sm hover:bg-ok/10 disabled:opacity-50">
                   Kein Spam – einordnen und Mails nachholen
@@ -397,7 +398,7 @@ export default function AdminContactPage() {
                   <tr key={m.id} onClick={() => openMessage(m)} data-testid={`contact-row-${m.id}`} className="cursor-pointer hover:bg-white/5">
                     <td className="px-4 py-3 text-white/50 tls-type-small whitespace-nowrap">{formatWhen(m.created_at, { time: false })}</td>
                     <td className="px-4 py-3"><div className="text-white/85">{m.name}</div><div className="tls-type-small text-quiet">{m.email}</div></td>
-                    <td className="px-4 py-3 tls-type-small text-brand" data-testid={`contact-topic-${m.id}`}>{topics[m.topic] || m.topic}</td>
+                    <td className="px-4 py-3 tls-type-small text-brand" data-testid={`contact-topic-${m.id}`}>{wordFor(topics, m.topic, "–")}</td>
                     <td className="px-4 py-3"><div className="font-semibold tls-wrap max-w-md">{m.subject}</div></td>
                     <td className="px-4 py-3 tls-type-small text-white/60">{m.assigned_to_name || "–"}</td>
                     <td className="px-4 py-3"><span className={`inline-flex tls-type-label px-2 py-1 rounded-sm border ${s.c}`}>{s.l}</span></td>

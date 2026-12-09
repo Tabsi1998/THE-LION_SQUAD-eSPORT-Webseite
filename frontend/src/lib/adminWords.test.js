@@ -1,4 +1,4 @@
-import { countWord, documentVisibility, timesDone } from "@/lib/adminWords";
+import { countWord, documentVisibility, timesDone, wordFor } from "@/lib/adminWords";
 
 // Wortliste der Verwaltung (#1367, #1378 - Grundstock für #1377): Zahl und Wort in richtiger Ein- und Mehrzahl,
 // Werte aus der Datenbank als Wörter.
@@ -28,4 +28,17 @@ test("Sichtbarkeit eines Dokuments: Alle, Mitglieder, Vorstand - nie der Rohwert
   // Unbekannt: ein Wort statt des Rohwerts.
   expect(documentVisibility("irgendwas").label).toBe("Unbekannt");
   expect(documentVisibility(undefined).label).toBe("Unbekannt");
+});
+
+test("Wort zu einem Wert: aus der Tabelle, sonst ein Wort statt des Rohwerts (#1377)", () => {
+  const labels = { active: "Aktiv", draft: { l: "Entwurf" }, old: { label: "Alt" } };
+  expect(wordFor(labels, "active")).toBe("Aktiv");
+  expect(wordFor(labels, "draft")).toBe("Entwurf");
+  expect(wordFor(labels, "old")).toBe("Alt");
+  expect(wordFor(labels, "harassment")).toBe("Unbekannt");
+  expect(wordFor(labels, undefined)).toBe("Unbekannt");
+  expect(wordFor(undefined, "active")).toBe("Unbekannt");
+  expect(wordFor(labels, "failed", "–")).toBe("–");
+  // Geerbte Schlüssel des Objekts sind keine Wörter.
+  expect(wordFor(labels, "toString")).toBe("Unbekannt");
 });

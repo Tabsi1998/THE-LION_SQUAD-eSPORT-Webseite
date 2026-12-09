@@ -10,6 +10,7 @@ import { CAPABILITY_LABELS, DOLIBARR_STATUS_LABELS, LINK_STATUS_LABELS, MODE_HIN
 import { Empty, Field, Panel, Tile } from "./dolibarr/parts";
 import { FeaturesTab } from "./dolibarr/FeaturesTab";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 // Dolibarr (#316, #295, #297, #330, #510). Wer was sieht: Verbindung und Schlüssel nur
 // „System“, Zuordnungen und Umstellung die Vereinsverwaltung, die Freigabe
@@ -333,7 +334,7 @@ export default function AdminDolibarrPage() {
                     <div className="font-bold tls-wrap">{link.display_name || link.username}</div>
                     <div className="tls-type-small text-white/45">{link.member_ref ? `Mitglied Nr. ${link.member_ref}` : "ohne Mitglied"}</div>
                   </div>
-                  <span className={`tls-type-label ${link.status === "verified" ? "text-ok" : link.status === "conflict" ? "text-warn" : "text-quiet"}`}>{LINK_STATUS_LABELS[link.status] || link.status}</span>
+                  <span className={`tls-type-label ${link.status === "verified" ? "text-ok" : link.status === "conflict" ? "text-warn" : "text-quiet"}`}>{wordFor(LINK_STATUS_LABELS, link.status)}</span>
                   <div className="tls-type-small text-white/50 flex-1 min-w-0">{link.note || (link.verified_at ? `seit ${formatDate(link.verified_at)}` : "")}</div>
                   {link.status === "verified" && (
                     <button type="button" onClick={() => removeLink(link)} className="tls-type-label text-live inline-flex items-center gap-1"><Unlink className="w-3 h-3" /> Lösen</button>
@@ -371,8 +372,8 @@ export default function AdminDolibarrPage() {
                           <div className="tls-type-small text-white/45">hier: {row.local_status}{row.requested_ref ? ` · gibt Nr. ${row.requested_ref} an` : ""}</div>
                         </div>
                         <div className="tls-type-small text-white/70 flex-1 min-w-0">
-                          {PREVIEW_STATE_LABELS[row.state] || row.state}
-                          {row.member_id ? ` → ${row.member_name} (Nr. ${row.member_ref}, ${DOLIBARR_STATUS_LABELS[row.dolibarr_status] || row.dolibarr_status})` : ""}
+                          {wordFor(PREVIEW_STATE_LABELS, row.state)}
+                          {row.member_id ? ` → ${row.member_name} (Nr. ${row.member_ref}, ${wordFor(DOLIBARR_STATUS_LABELS, row.dolibarr_status)})` : ""}
                           {row.would_change_status && <span className="text-warn"> · Status ändert sich</span>}
                         </div>
                         {(row.state === "match" || row.state === "match_unverified_email") && (
@@ -408,7 +409,7 @@ export default function AdminDolibarrPage() {
                         onChange={(e) => saveSettings({ type_map: { ...(status?.type_map || {}), [String(type.id)]: e.target.value } }, "Mitgliedsart zugeordnet.")}
                         className="bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm disabled:opacity-50">
                         <option value="">– nicht zugeordnet –</option>
-                        {(status?.website_types || []).map((key) => <option key={key} value={key}>{TYPE_LABELS[key] || key}</option>)}
+                        {(status?.website_types || []).map((key) => <option key={key} value={key}>{wordFor(TYPE_LABELS, key)}</option>)}
                       </select>
                     </label>
                   ))}
