@@ -25,7 +25,7 @@ TESTS = pathlib.Path(__file__).resolve().parent
 SHOP_DOC = TESTS.parents[1] / "docs" / "SHOP.md"
 SECTION = "## Bedrohungsmodell (#1729)"
 THREATS = ("Preismanipulation", "Rollenanhebung", "Fremde Bestellungen", "Gamertag-Missbrauch", "Webhook-Fälschung",
-           "Doppelbestellung", "Abfluss von Adressen", "Druckdateien", "Überlastung", "Geheimnisse", "CSRF")
+           "Doppelbestellung", "Abfluss von Adressen", "Formeln im CSV-Export", "Statusmissbrauch", "Druckdateien", "Überlastung", "Geheimnisse", "CSRF")
 EVIDENCE = re.compile(r"`(test_[a-z0-9_]+\.py)::(test_[a-z0-9_]+)`")
 
 
