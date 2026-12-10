@@ -4,12 +4,11 @@ import { api, formatApiError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { COUNT_MODE_OPTIONS, KIND_OPTIONS, STATUS_LABELS, TIEBREAKER_OPTIONS } from "@/lib/referenceSeries";
+import { COUNT_MODE_OPTIONS, KIND_OPTIONS, STATUS_LABELS, TIEBREAKER_OPTIONS, isFrozenTeamLeague } from "@/lib/referenceSeries";
 import { SeriesForm } from "./referenceSeries/SeriesForm";
 import { SeriesCalendarSection } from "./referenceSeries/SeriesCalendarSection";
 import { SeriesParticipantsSection } from "./referenceSeries/SeriesParticipantsSection";
 import { SeriesResultsSection } from "./referenceSeries/SeriesResultsSection";
-import { SeriesRosterSection } from "./referenceSeries/SeriesRosterSection";
 import { SeriesStaffSection } from "./referenceSeries/SeriesStaffSection";
 import { SeriesTeamColorsSection } from "./referenceSeries/SeriesTeamColorsSection";
 import { SeriesAdjustmentsSection } from "./referenceSeries/SeriesAdjustmentsSection";
@@ -32,6 +31,8 @@ import { Archive, ArchiveRestore, ArrowLeft, Flag, Pencil } from "lucide-react";
 // Bearbeiten, Archivieren und die Captain-Verwaltung bleiben beim Vorstand.
 // Saison abschließen (#1750, nur Vorstand, auch nachträglich): der Vorschlag mit den Endständen kommt im Seitenblatt,
 // der Kopf zeigt danach „Referenz: Platz 6 von 8 · ansehen“.
+// Ausgebaute Team-Liga (#2025): die Saison ist eingefroren - statt Kalender, Teilnehmern, Ergebnissen und Anpassungen
+// (der Server lehnt sie mit 409 ab) ein Hinweis mit dem Weg zur Referenz. Stammdaten, Abschluss und Archiv bleiben.
 
 const KIND_LABELS = Object.fromEntries(KIND_OPTIONS);
 const COUNT_LABELS = Object.fromEntries(COUNT_MODE_OPTIONS);
@@ -120,6 +121,8 @@ export default function AdminReferenceSeriesDetailPage() {
   const lineage = series?.lineage || {};
   const access = series?.access || { role: "board", can_publish: true };
   const current = preview?.current;
+  const frozen = isFrozenTeamLeague(series);
+  const movedTo = series?.converted_reference_id || current?.id || null;
   return (
     <AdminLayout>
       <Link to={board ? "/admin/reference-series" : "/admin/dienst"} data-testid="series-detail-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-brand">
@@ -162,24 +165,28 @@ export default function AdminReferenceSeriesDetailPage() {
               Du bist Captain dieser Saison{dayLabel(access.valid_until) ? ` bis ${dayLabel(access.valid_until)}` : ""} · {publishText(access.can_publish)}.
             </p>
           )}
+          {frozen && (
+            <p className="mb-4 border border-white/15 bg-white/[0.03] rounded-sm px-4 py-3 tls-type-small text-white/75" data-testid="series-detail-frozen">
+              Die Team-Liga ist ausgebaut. Diese Saison ist eingefroren: Termine, Ergebnisse und Teilnehmer ändert hier niemand mehr.
+              {movedTo ? <> Das Ergebnis steht in der <Link to={`/references/${movedTo}`} data-testid="series-detail-frozen-link" className="text-brand hover:text-white underline-offset-2 hover:underline">Referenz</Link>.</> : " Das Ergebnis kommt in die Referenz."}
+            </p>
+          )}
           <div className="space-y-4">
-            <RulesSummary series={series} />
-            <SeriesCalendarSection series={series} onChanged={load} />
+            {!frozen && <RulesSummary series={series} />}
+            {!frozen && <SeriesCalendarSection series={series} onChanged={load} />}
             {/* Zuordnung der Namen (Aliase, Verknüpfungen) bleibt beim Vorstand (#1743) - Captains sehen sie nicht. */}
-            {board && <SeriesParticipantsSection series={series} onChanged={load} />}
-            {/* Kader je eigenem Team (#1931) - nur Team-Liga, nur Vorstand. */}
-            {board && lineage.kind === "team_league" && <SeriesRosterSection series={series} />}
+            {board && !frozen && <SeriesParticipantsSection series={series} onChanged={load} />}
             {/* Partner-Plattform (#1964): Turniertage samt Runden als Entwurf holen - Turnierserie, nur Vorstand. */}
             {board && lineage.kind === "series" && <SeriesPartnerSourceSection series={series} onChanged={load} />}
-            <SeriesResultsSection series={series} onChanged={load} />
-            {/* Saisontabelle einlesen (#1928): vergangene Runden als Entwürfe nachtragen - nur Vorstand, nicht Team-Liga. */}
-            {board && lineage.kind !== "team_league" && <SeasonTableSection series={series} onChanged={load} />}
+            {!frozen && <SeriesResultsSection series={series} onChanged={load} />}
+            {/* Saisontabelle einlesen (#1928): vergangene Runden als Entwürfe nachtragen - nur Vorstand. */}
+            {board && !frozen && <SeasonTableSection series={series} onChanged={load} />}
             {/* Teamfarben für die Ergebnistabelle je Runde (#1950) - nur Rennliga, nur Vorstand. */}
             {board && lineage.kind === "racing" && <SeriesTeamColorsSection series={series} />}
-            {/* Map-Pool der Saison (#1616): mit Spiel der Spur, bei der Team-Liga auch ohne (Hinweis auf den Freitext). */}
-            {board && (lineage.game_id || lineage.kind === "team_league") && <SeriesMapPoolSection series={series} />}
+            {/* Map-Pool der Saison (#1616): nur mit Spiel der Spur. */}
+            {board && lineage.game_id && <SeriesMapPoolSection series={series} />}
             {/* Anpassungen (#1960): ±Punkte ohne Rennergebnis - nur der Vorstand. */}
-            {board && <SeriesAdjustmentsSection series={series} onChanged={load} />}
+            {board && !frozen && <SeriesAdjustmentsSection series={series} onChanged={load} />}
             {board && <SeriesStaffSection series={series} />}
           </div>
           {board && editing && <SeriesForm series={series} lineage={lineage} profile={series.profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}

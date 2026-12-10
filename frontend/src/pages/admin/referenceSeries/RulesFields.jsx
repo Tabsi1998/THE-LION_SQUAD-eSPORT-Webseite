@@ -1,12 +1,12 @@
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { CheckField, SelectField, TextField } from "@/components/tls/FormFields";
-import { COUNT_MODE_OPTIONS, DOUBLE_UP_OPTIONS, POINTS_MODE_OPTIONS, TABLE_TIEBREAKER_OPTIONS, TIEBREAKER_OPTIONS, emptyBonus } from "@/lib/referenceSeries";
+import { COUNT_MODE_OPTIONS, DOUBLE_UP_OPTIONS, POINTS_MODE_OPTIONS, TIEBREAKER_OPTIONS, emptyBonus } from "@/lib/referenceSeries";
 import { TEAM_MODE_OPTIONS } from "@/lib/seriesSpecialRules";
 import { kindShows, kindWord } from "@/lib/seriesKinds";
 import { Plus, X } from "lucide-react";
 
 // Regeln einer Serie (#1741) - alles einstellbar, nichts fest verdrahtet. Die Felder kommen aus `rulesToForm`, gerechnet
-// wird im Server. Eine Team-Liga braucht nur Sieg/Unentschieden/Niederlage und den Vorrang ihrer Tabelle.
+// wird im Server. Eine alte Team-Liga (#2025, ausgebaut) zeigt nur einen Hinweis.
 // Turnierserie (#1961): dazu Runden je Turniertag mit Rundenpunkten und eigene Sonderboni; „Top N“ beim Vorrang.
 
 function DoubleUpPoints({ rules, set }) {
@@ -75,20 +75,12 @@ export function RulesFields({ rules, kind, profile = null, onChange }) {
   const round = kindWord(profile, "round_one", "Runde");
   const roundsOf = kindWord(profile, "round_many", "Runden");
 
+  // #2025: Die Team-Liga ist ausgebaut - ihre Saisons rechnen nicht mehr, die Regeln bleiben, wie sie sind.
   if (kind === "team_league") {
     return (
-      <FormSection title="Team-Liga" hint="Punkte für ein Spiel und der Vorrang in der Tabelle. Die Tabelle des Veranstalters gilt, sobald sie eingefügt ist." plain testId="series-rules-league">
-        <FormGrid cols={3}>
-          <TextField label="Sieg" type="number" step="any" value={rules.match_win} onChange={(v) => set("match_win", v)} testId="series-rules-win" />
-          <TextField label="Unentschieden" type="number" step="any" value={rules.match_draw} onChange={(v) => set("match_draw", v)} testId="series-rules-draw" />
-          <TextField label="Niederlage" type="number" step="any" value={rules.match_loss} onChange={(v) => set("match_loss", v)} testId="series-rules-loss" />
-        </FormGrid>
-        <FormGrid cols={3}>
-          {rules.table_tiebreakers.map((value, index) => (
-            <SelectField key={index} label={`Vorrang ${index + 1}`} value={value} onChange={(v) => setAt("table_tiebreakers", index, v)} options={TABLE_TIEBREAKER_OPTIONS} testId={`series-rules-table-tiebreaker-${index}`} />
-          ))}
-        </FormGrid>
-      </FormSection>
+      <p className="tls-type-small text-white/60" data-testid="series-rules-frozen">
+        Team-Liga ausgebaut: Die Regeln dieser Saison bleiben, wie sie sind. Das Ergebnis steht in der Referenz.
+      </p>
     );
   }
 

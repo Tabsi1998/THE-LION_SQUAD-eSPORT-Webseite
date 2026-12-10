@@ -13,6 +13,12 @@ export function movedTarget(err) {
   return typeof target === "string" && /^\/references\/[A-Za-z0-9_-]+$/.test(target) ? target : null;
 }
 
+/** #2025: Saison einer ausgebauten Team-Liga - umgewandelt (`converted_reference_id`) oder ihre Spur ist noch eine. Der
+ *  Server lehnt dort Termine, Ergebnisse, Teilnehmer und Anpassungen mit 409 ab (`reference_series.is_frozen_team_league`). */
+export function isFrozenTeamLeague(series) {
+  return Boolean(series?.converted_reference_id) || RETIRED_KINDS.includes(series?.lineage?.kind);
+}
+
 // Wählbare Arten einer Spur: ausgebaute nur, wenn die Spur schon diese Art hat (sonst verschwände ihr Wert aus der Liste).
 export function kindOptionsFor(current) {
   return KIND_OPTIONS.filter(([value]) => !RETIRED_KINDS.includes(value) || value === current);
@@ -34,7 +40,6 @@ export const TIEBREAKER_OPTIONS = [
   ["best_place", "Bester Einzelplatz"],
   ["latest_result", "Besseres letztes Ergebnis"],
 ];
-export const TABLE_TIEBREAKER_OPTIONS = [["", "—"], ["score_diff", "Differenz"], ["score_for", "Erzielte Punkte"], ["wins", "Siege"]];
 // Double-Up-Punkte (#2015): ein Team auf Platz k bekommt die Punkte von Einzelplatz 2k−1 (wie PineApps, Vorgabe) oder
 // die von Platz k.
 export const DOUBLE_UP_OPTIONS = [

@@ -1,6 +1,6 @@
 // Map-Pool der Saison (#1616), nur Vorstand: aus der Map-Bibliothek des Spiels der Spur, je Modus. Die Serienseite
-// zeigt ihn mit Bildern; das Ergebnisblatt der Team-Liga wählt später daraus (#1931). Ohne Spiel der Spur bleibt der
-// Freitext bei den Maps. Spätere Änderungen an der Bibliothek ändern den gespeicherten Pool nicht (Snapshot).
+// zeigt ihn mit Bildern. Ohne Spiel der Spur gibt es keinen Pool. Spätere Änderungen an der Bibliothek ändern den
+// gespeicherten Pool nicht (Snapshot).
 import { useCallback, useEffect, useState } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";

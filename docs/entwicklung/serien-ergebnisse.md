@@ -108,6 +108,17 @@ Aufstellungen werden nicht als unbenutzt entfernt (`series_participants`), Map-B
 (`game_usage`), Saisonabschluss und Umwandlung lesen Tabelle und Aufstellungen (`season_close`, Migration 27). Sicherung,
 Umwandlung, Weiterleitung und das Profil `team_league` (nur Name und Begriffe der archivierten Spuren) bleiben.
 
+Teil 4 (Web ausgebaut): Die Serienseite zeigt keinen Team-Liga-Block mehr (`components/tls/series/TeamLeague.jsx` ist
+weg, ihre Adressen leiten seit Teil 2 weiter). Im Ergebnisblatt fehlen Spiele, Maps, Aufstellung und „Tabelle laut
+Veranstalter“ (`TeamLeagueEntry.jsx`, `lib/teamLeagueEntry.js`, `lib/teamLeagueMaps.js`, `lib/matchdayPaste.js`), im
+Termin und in der Terminliste Gegner, Heim/Auswärts und Spieltag-Ende; `formToPayload` und `roundPayload` schicken diese
+Felder nicht mehr. Der Kader (`SeriesRosterSection`) ist weg, die Regel-Felder einer Team-Liga zeigen nur einen Hinweis.
+Die Verwaltungsseite einer eingefrorenen Saison (`isFrozenTeamLeague` in `lib/referenceSeries.js`, wie der Server)
+zeigt einen Hinweis mit dem Weg zur Referenz statt Kalender, Teilnehmern, Ergebnissen, Saisontabelle und Anpassungen;
+Stammdaten, Abschluss, Archiv, Captains und Map-Pool (mit Spiel der Spur) bleiben. „Team-Liga“ bleibt als Name der
+Art für archivierte Spuren (`KIND_LABELS`, `RETIRED_KINDS`). `parseTablePaste` in `lib/resultPaste.js` und
+`scoring_rules.league_table` im Server sind ungenutzt und gehen beim Aufräumen in Teil 6.
+
 **Eigene Teams (#1926):** Die Serie hat `own_teams` (`[{name, aliases}]`, `team_name` = das erste). Ein Team aus der
 Liste oder aus den Zeilen zählt als eigenes, wenn Name oder Alias ohne Groß/klein, Leer- und Satzzeichen
 passt; die Stände führen es unter seinem Namen.

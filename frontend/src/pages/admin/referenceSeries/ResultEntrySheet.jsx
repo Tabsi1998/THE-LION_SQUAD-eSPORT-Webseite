@@ -4,13 +4,12 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { INPUT_CLASS, TextAreaField } from "@/components/tls/FormFields";
 import { roundWhen } from "@/lib/referenceCalendar";
 import { qualifyingMode, roundKind, sessionLabel } from "@/lib/raceWeekend";
-import { parseResultPaste, parseTablePaste } from "@/lib/resultPaste";
+import { parseResultPaste } from "@/lib/resultPaste";
 import {
   MARK_OPTIONS, autoPlaces, countFieldErrors, fieldErrors, hintToPoints, emptyRow, formStamp, formToPayload, formatPoints, matchParticipant,
   pastedToRows, problemsByRow, scoredText, sheetToForm,
 } from "@/lib/referenceResults";
 import { ResultPreview } from "./ResultPreview";
-import { TeamLeagueEntry } from "./TeamLeagueEntry";
 import { OfficialTeamTotals } from "./OfficialTeamTotals";
 import { teamCountHint } from "@/lib/seriesSpecialRules";
 import { VenueWithFlag } from "@/components/tls/CountryFlag";
@@ -28,8 +27,7 @@ import { ClipboardList, Plus, RefreshCw, SlidersHorizontal, X } from "lucide-rea
 
 // Ergebnis eintragen (#1744): ein Termin, eine dynamische Liste. Zeilen hinzufügen und entfernen, Platz aus der
 // Reihenfolge (überschreibbar), Name mit Vorschlag aus den Teilnehmern, Team je Rennen, Punkte leer = nach Schlüssel,
-// Marken und Strafpunkte unter „Mehr“. Team-Liga: Spieltag einfügen, eigenes Spiel mit Maps im Veto und Aufstellung aus
-// dem Kader, die übrigen Spiele (#1931, `TeamLeagueEntry`), dazu die Tabelle laut Veranstalter zum Einfügen. Erst prüft
+// Marken und Strafpunkte unter „Mehr“. Die Team-Liga mit Spielen, Maps und Tabelle ist ausgebaut (#2025). Erst prüft
 // der Server (Vorschau), dann wird übernommen – als Entwurf, veröffentlicht oder, wenn das Blatt schon veröffentlicht
 // ist und die Person nicht veröffentlichen darf, als Entwurf daneben.
 // Rennliga (#1927): je Zeile unter „Mehr“ auch Startplatz, Zeit und Abstand, je Rennen schnellste Runde mit Zeit und
@@ -297,44 +295,6 @@ function RaceExtras({ form, onChange, invalid, problems = {} }) {
   );
 }
 
-function OfficialTable({ rows, onPaste, onClear }) {
-  return (
-    <section className="space-y-2" data-testid="result-table">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="tls-type-label text-brand">Tabelle laut Veranstalter</h3>
-        {rows.length > 0 && <button type="button" onClick={onClear} data-testid="result-table-clear" className="tls-btn tls-btn--quiet px-2.5 py-1.5 rounded-sm tls-type-label">Leeren</button>}
-      </div>
-      {rows.length > 0 ? (
-        <div className="tls-swipe pb-0">
-          <table className="w-full tls-type-small tabular-nums">
-            <thead>
-              <tr className="text-left tls-type-label text-white/45">
-                <th className="py-1 pr-2 font-bold">#</th><th className="py-1 pr-2 font-bold">Team</th><th className="py-1 pr-2 font-bold">Sp</th>
-                <th className="py-1 pr-2 font-bold">S-U-N</th><th className="py-1 pr-2 font-bold">Maps</th><th className="py-1 font-bold text-right">Pkt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={`${row.team}-${index}`} className="border-t border-white/5" data-testid="result-table-row">
-                  <td className="py-1 pr-2">{row.rank ?? "–"}</td>
-                  <td className="py-1 pr-2 font-bold break-words">{row.team}</td>
-                  <td className="py-1 pr-2">{row.played ?? "–"}</td>
-                  <td className="py-1 pr-2 whitespace-nowrap">{[row.won, row.drawn, row.lost].map((value) => value ?? "–").join("-")}</td>
-                  <td className="py-1 pr-2 whitespace-nowrap">{row.score_for !== null && row.score_for !== undefined ? `${row.score_for}:${row.score_against}` : "–"}</td>
-                  <td className="py-1 text-right font-bold">{row.points !== null && row.points !== undefined ? formatPoints(row.points) : "–"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <PasteBox onApply={onPaste} label="Tabelle einfügen" testId="result-table-paste" placeholder={"1. Team A 10 7 1 2 22\n2. Team B 10 6 0 4 18"}
-          hint="Von der Seite des Veranstalters kopieren – mit Tab, „|“ oder „;“ getrennt, gern mit Kopfzeile (Pl, Team, Sp, S, U, N, Maps, Pkt)." />
-      )}
-    </section>
-  );
-}
-
 function PendingDraft({ draft, participants, busy, onApprove, onDiscard }) {
   const names = Object.fromEntries((participants || []).map((person) => [person.id, person.name]));
   const rows = draft.rows || [];
@@ -351,9 +311,6 @@ function PendingDraft({ draft, participants, busy, onApprove, onDiscard }) {
           ))}
         </ol>
       )}
-      {(draft.matches || []).map((match, index) => (
-        <div key={index} className="tls-type-small text-white/80">{match.home} {match.home_score}:{match.away_score} {match.away}</div>
-      ))}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={onApprove} data-testid="result-pending-approve" className="tls-btn tls-btn--primary px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">Freigeben</button>
         <button type="button" disabled={busy} onClick={onDiscard} data-testid="result-pending-discard" className="tls-btn tls-btn--quiet px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">Verwerfen</button>
@@ -366,9 +323,6 @@ function mineSummary(form) {
   const names = form.rows.map((row) => String(row.name || "").trim()).filter(Boolean);
   const parts = [];
   if (names.length) parts.push(`${names.length} ${names.length === 1 ? "Zeile" : "Zeilen"}: ${names.slice(0, 8).join(", ")}${names.length > 8 ? " …" : ""}`);
-  const matches = form.matches.filter((match) => String(match.home || "").trim() || String(match.away || "").trim());
-  if (matches.length) parts.push(matches.map((match) => `${match.home} ${match.home_score || 0}:${match.away_score || 0} ${match.away}`).join(" · "));
-  if (form.table.length) parts.push(`Tabelle mit ${form.table.length} Teams`);
   return parts.join(" · ") || "Keine Einträge.";
 }
 
@@ -392,7 +346,7 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
       setStale(false);
       const sheet = result.sheet;
       const source = result.target === "pending_draft" && sheet?.pending_draft ? sheet.pending_draft : sheet;
-      setForm(sheetToForm(source, result.participants, { kind: result.series?.kind, teamName: result.series?.team_name, opponent: result.round?.opponent, rules: result.series?.rules }));
+      setForm(sheetToForm(source, result.participants, { rules: result.series?.rules }));
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Ergebnis nicht geladen.");
       onClose();
@@ -408,7 +362,6 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
   // Ein gewerteter Termin braucht ein Datum (#2024): ohne Datum fragt das Blatt beim Veröffentlichen nach dem Tag.
   const needsDay = Boolean(data && !data.round?.club_day && kindShows(profile, "result_needs_day", false));
   const [roundDay, setRoundDay] = useState(() => viennaDay(new Date()));
-  const teamLeague = kind === "team_league";
   const organizerMode = rules.points_mode === "organizer";
   // Qualifying (#1930): Zeit statt Punkte, ohne schnellste Runde und Fahrer des Tages.
   const qualifying = kind === "racing" && roundKind(data?.round || round) === "qualifying";
@@ -453,18 +406,10 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
       }
     },
   });
-  // Eigene Teams samt Schreibweisen (#1931) - daran erkennt „Spieltag einfügen“ das eigene Spiel.
-  const ownTeams = useMemo(() => {
-    const series = data?.series || {};
-    if (series.own_team_list?.length) return series.own_team_list;
-    const names = series.own_teams?.length ? series.own_teams : [series.team_name].filter(Boolean);
-    return names.map((name) => ({ name, aliases: [] }));
-  }, [data]);
-
   // Turniertag (#1961): Runden je Termin, Sonderboni und Double Up - sobald die Saison Runden führt oder das Blatt sie hat.
   const day = useMemo(() => {
     // #2024: bei einer Art mit Turniertagen (Turnierserie) immer - auch ohne Runden-Vorgabe gibt es GES P je Zeile.
-    if (!form || kind === "team_league" || kind === "racing") return null;
+    if (!form || kind === "racing") return null;
     if (!usesDayRounds(rules, form.rows) && !kindShows(profile, "day_rounds", false)) return null;
     return { count: roundCount(rules, form.rows), scheme: schemeOf(rules), doubleUp: Boolean(form.doubleUp), bonuses: rules.custom_bonuses || [] };
   }, [form, rules, kind, profile]);
@@ -558,12 +503,6 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
     }
     return result;
   };
-  const pasteTable = (text) => {
-    const result = parseTablePaste(text);
-    if (result.rows.length) update({ table: result.rows.map(({ line, ...row }) => row) });
-    return result;
-  };
-
   const reloadCurrent = () => {
     setMine(form);
     setPreview(null);
@@ -742,55 +681,46 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
           <datalist id="result-teams">{teams.map((team) => <option key={team} value={team} />)}</datalist>
           <datalist id="result-row-names">{[...new Set(form.rows.map((row) => String(row.name || "").trim()).filter(Boolean))].map((name) => <option key={name} value={name} />)}</datalist>
 
-          {teamLeague && (
-            <section className="space-y-3" data-testid="result-matches">
-              <TeamLeagueEntry form={form} setForm={setForm} ownTeams={ownTeams} round={data.round} participants={participants} invalid={invalid} mapNames={data.series?.map_names || []} mapChoices={data.series?.map_choices || null} />
-              <OfficialTable rows={form.table} onPaste={pasteTable} onClear={() => update({ table: [] })} />
-            </section>
-          )}
-
-          {(!teamLeague || form.rows.length > 0) && (
-            <section className="space-y-2" data-testid="result-rows-section">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h3 className="tls-type-label text-brand">Ergebnisliste{filledRows ? ` · ${filledRows}` : ""}</h3>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => setPasting((value) => !value)} aria-expanded={pasting} data-testid="result-paste-toggle" className="tls-btn tls-btn--quiet px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
-                    <ClipboardList className="w-3.5 h-3.5" /> Liste einfügen
-                  </button>
-                  <ResultImageButton image={image} />
-                </div>
+          <section className="space-y-2" data-testid="result-rows-section">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="tls-type-label text-brand">Ergebnisliste{filledRows ? ` · ${filledRows}` : ""}</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setPasting((value) => !value)} aria-expanded={pasting} data-testid="result-paste-toggle" className="tls-btn tls-btn--quiet px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
+                  <ClipboardList className="w-3.5 h-3.5" /> Liste einfügen
+                </button>
+                <ResultImageButton image={image} />
               </div>
-              <ResultImageSummary image={image} rows={form.rows} raceOcr={form.raceOcr} />
-              <ConfirmNamesBar count={namesOpen} confirmed={namesUndo?.count || 0} onConfirm={confirmAllNames} onUndo={undoAllNames} />
-              {hinted > 1 && (
-                <div className="flex flex-wrap items-center gap-2 border border-warn/40 bg-warn/10 rounded-sm px-3 py-2 tls-type-small text-white/85" data-testid="result-hints">
-                  <span className="flex-1 min-w-[12rem]">{hinted} Zeilen enden auf eine Zahl – Teil des Namens oder Punkte?</span>
-                  <button type="button" onClick={allHintsToPoints} data-testid="result-hints-points" className="tls-btn tls-btn--quiet px-2.5 py-1.5 rounded-sm tls-type-label">Bei allen: letzte Zahl = Punkte</button>
-                </div>
-              )}
-              {pasting && (day ? (
-                <PasteBox onApply={pasteRows} label="Ergebnisliste einfügen" testId="result-paste" placeholder={"Name\tR 1\tR 2\tR 3\tR 4\tR 5\tGES P\nProbe Eins\t8\t7\t8\t6\t8\t37"}
-                  hint={`Tabelle mit Kopfzeile aus Excel oder von der Seite des Veranstalters (Tab, „|“, „;“): Name, R 1 … R ${day.count || 5}, GES P – gern mit Platz${day.bonuses.length ? ` und je Bonus eine Spalte (${day.bonuses.map((bonus) => bonus.label).join(", ")})` : ""}. Ohne Platz bestimmt GES P den Platz. Ersetzt die Liste unten.`} />
-              ) : (
-                <PasteBox onApply={pasteRows} label="Ergebnisliste einfügen" testId="result-paste" placeholder={"1. Name  25\n2. Name 18 Pkt\n3. Name DNF"}
-                  hint="Je Zeile ein Teilnehmer: „1. Name  25“ (Punkte mit zwei Leerzeichen oder „Pkt“ abgesetzt), nur Namen in Reihenfolge oder eine Tabelle aus Excel oder einer Website (Tab, „|“, „;“) – gern mit Spalten Nr, Start, Zeit, Abstand und Beste Runde. Dazu „Schnellste Runde: Name 1:31.456“ und „Fahrer des Tages: Name“. Ersetzt die Liste unten." />
+            </div>
+            <ResultImageSummary image={image} rows={form.rows} raceOcr={form.raceOcr} />
+            <ConfirmNamesBar count={namesOpen} confirmed={namesUndo?.count || 0} onConfirm={confirmAllNames} onUndo={undoAllNames} />
+            {hinted > 1 && (
+              <div className="flex flex-wrap items-center gap-2 border border-warn/40 bg-warn/10 rounded-sm px-3 py-2 tls-type-small text-white/85" data-testid="result-hints">
+                <span className="flex-1 min-w-[12rem]">{hinted} Zeilen enden auf eine Zahl – Teil des Namens oder Punkte?</span>
+                <button type="button" onClick={allHintsToPoints} data-testid="result-hints-points" className="tls-btn tls-btn--quiet px-2.5 py-1.5 rounded-sm tls-type-label">Bei allen: letzte Zahl = Punkte</button>
+              </div>
+            )}
+            {pasting && (day ? (
+              <PasteBox onApply={pasteRows} label="Ergebnisliste einfügen" testId="result-paste" placeholder={"Name\tR 1\tR 2\tR 3\tR 4\tR 5\tGES P\nProbe Eins\t8\t7\t8\t6\t8\t37"}
+                hint={`Tabelle mit Kopfzeile aus Excel oder von der Seite des Veranstalters (Tab, „|“, „;“): Name, R 1 … R ${day.count || 5}, GES P – gern mit Platz${day.bonuses.length ? ` und je Bonus eine Spalte (${day.bonuses.map((bonus) => bonus.label).join(", ")})` : ""}. Ohne Platz bestimmt GES P den Platz. Ersetzt die Liste unten.`} />
+            ) : (
+              <PasteBox onApply={pasteRows} label="Ergebnisliste einfügen" testId="result-paste" placeholder={"1. Name  25\n2. Name 18 Pkt\n3. Name DNF"}
+                hint="Je Zeile ein Teilnehmer: „1. Name  25“ (Punkte mit zwei Leerzeichen oder „Pkt“ abgesetzt), nur Namen in Reihenfolge oder eine Tabelle aus Excel oder einer Website (Tab, „|“, „;“) – gern mit Spalten Nr, Start, Zeit, Abstand und Beste Runde. Dazu „Schnellste Runde: Name 1:31.456“ und „Fahrer des Tages: Name“. Ersetzt die Liste unten." />
+            ))}
+            {day && <DoubleUpToggle value={day.doubleUp} onChange={(value) => update({ doubleUp: value })} />}
+            <ol className="divide-y divide-white/5" data-testid="result-rows">
+              {form.rows.map((row, index) => (
+                <ResultRow key={row.key} row={row} index={index} autoPlace={auto[row.key]} organizerMode={organizerMode} qualifying={qualifying} day={day} invalid={invalid[row.key]}
+                  problems={problems.byRow[row.key]} info={infoByKey[row.key]}
+                  onChange={(values) => updateRow(row.key, values)} onHint={() => updateRow(row.key, hintToPoints(row, participants))} onRemove={() => removeRow(row.key)}
+                  onConfirmImage={() => confirmImageRow(row.key)}
+                  teamHint={kind === "racing" && !qualifying ? teamCountHint(row, participants, rules.team_scoring, infoByKey[row.key]?.participant_id) : null}
+                  showTeam={showTeam} profile={profile} />
               ))}
-              {day && <DoubleUpToggle value={day.doubleUp} onChange={(value) => update({ doubleUp: value })} />}
-              <ol className="divide-y divide-white/5" data-testid="result-rows">
-                {form.rows.map((row, index) => (
-                  <ResultRow key={row.key} row={row} index={index} autoPlace={auto[row.key]} organizerMode={organizerMode} qualifying={qualifying} day={day} invalid={invalid[row.key]}
-                    problems={problems.byRow[row.key]} info={infoByKey[row.key]}
-                    onChange={(values) => updateRow(row.key, values)} onHint={() => updateRow(row.key, hintToPoints(row, participants))} onRemove={() => removeRow(row.key)}
-                    onConfirmImage={() => confirmImageRow(row.key)}
-                    teamHint={kind === "racing" && !qualifying ? teamCountHint(row, participants, rules.team_scoring, infoByKey[row.key]?.participant_id) : null}
-                    showTeam={showTeam} profile={profile} />
-                ))}
-              </ol>
-              <button type="button" onClick={addRow} data-testid="result-row-add" className="tls-btn tls-btn--secondary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
-                <Plus className="w-3.5 h-3.5" /> Teilnehmer
-              </button>
-            </section>
-          )}
+            </ol>
+            <button type="button" onClick={addRow} data-testid="result-row-add" className="tls-btn tls-btn--secondary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
+              <Plus className="w-3.5 h-3.5" /> Teilnehmer
+            </button>
+          </section>
           {kind === "racing" && !qualifying && <RaceExtras form={form} onChange={update} invalid={invalid.race} problems={problems.byField} />}
           {/* Teamwertung laut Veranstalter (#1960): sichtbare Eingabe mit Einfügen - sie gilt dann für Platz und Punkte.
               Nur der Vorstand: was ein Captain schickt, übernimmt der Server nicht. */}
@@ -798,12 +728,6 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
             <OfficialTeamTotals key={`${data.version}-${mine ? "mine" : "stand"}`} totals={form.teamTotals} teams={teams} onChange={(teamTotals) => update({ teamTotals })}
               imageBase={`/reference-series/admin/series/${series.id}/season-table`} onOpenChange={setTeamTotalsOpen}
               onImage={(file) => setReadOriginal({ file, picture: originalPicture(file), kind: "table", map: null })} />
-          )}
-
-          {teamLeague && form.rows.length === 0 && (
-            <button type="button" onClick={addRow} data-testid="result-row-add" className="tls-btn tls-btn--quiet px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
-              <Plus className="w-3.5 h-3.5" /> Einzelwertung (optional)
-            </button>
           )}
 
           {/* Original-Bilder des Veranstalters (#1933) - Strg+V landet hier, wenn die Bild-Erkennung es nicht nimmt. */}

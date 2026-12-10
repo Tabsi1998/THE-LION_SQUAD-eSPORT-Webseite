@@ -91,24 +91,6 @@ export function roundWhen(round, { open = "Termin offen" } = {}) {
   return round.time && CLOCK_RE.test(round.time) ? formatWhen(`${round.club_day}T${round.time}`) : day;
 }
 
-/** Gegner eines Spieltags (#1931): „vs Team“ daheim, „@ Team“ auswärts, sonst „gegen Team“ - leer ohne Gegner. */
-export function opponentText(round) {
-  const name = String(round?.opponent || "").trim();
-  if (!name) return "";
-  if (round.at_home === true) return `vs ${name}`;
-  if (round.at_home === false) return `@ ${name}`;
-  return `gegen ${name}`;
-}
-
-/** „Heim“, „Auswärts“ oder leer. */
-export function sideLabel(round) {
-  if (round?.at_home === true) return "Heim";
-  if (round?.at_home === false) return "Auswärts";
-  return "";
-}
-
-const SIDE_FORM = { true: "home", false: "away" };
-
 /** Kurzname eines Termins: Kürzel, sonst „Termin 3“. */
 export function roundLabel(round) {
   return (round?.code || "").trim() || `Termin ${round?.position || ""}`.trim();
@@ -146,19 +128,15 @@ export function roundToForm(round = {}, { day = "", time = "" } = {}) {
     time: round.id ? round.time || "" : time,
     kind: round.kind || "regular",
     counts: round.counts !== false,
-    opponent: round.opponent || "",
     note: round.note || "",
-    // Team-Liga (#1931): Heim („home“), Auswärts („away“) oder offen („“), letzter Tag des Spieltags.
-    at_home: SIDE_FORM[round.at_home] || "",
-    day_end: round.club_day_end || "",
   };
 }
 
 /**
  * Formular → Body für POST/PATCH; leere Uhrzeit heißt „ohne Uhrzeit“. Land automatisch: der Server erkennt es. Lauf
- * (#1930): leer heißt Rennen. `teamLeague`: dazu Heim/Auswärts und das Ende des Spieltags (#1931).
+ * (#1930): leer heißt Rennen. Gegner, Heim/Auswärts und Spieltag-Ende der Team-Liga sind ausgebaut (#2025).
  */
-export function roundPayload(form, { teamLeague = false } = {}) {
+export function roundPayload(form) {
   return {
     ...countryPayload(form.country),
     code: form.code.trim() || null,
@@ -169,8 +147,6 @@ export function roundPayload(form, { teamLeague = false } = {}) {
     time: form.time || null,
     kind: form.kind,
     counts: Boolean(form.counts),
-    opponent: form.opponent.trim() || null,
     note: form.note.trim() || null,
-    ...(teamLeague ? { at_home: form.at_home === "home" ? true : form.at_home === "away" ? false : null, day_end: form.day_end || null } : {}),
   };
 }

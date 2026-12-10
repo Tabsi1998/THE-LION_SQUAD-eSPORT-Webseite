@@ -80,7 +80,7 @@ test("neuer Termin: Vorgabe nächster Standard-Wochentag und Standard-Uhrzeit", 
   fireEvent.click(screen.getByTestId("round-save"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/reference-series/admin/series/serie-1/rounds", {
     // Rennliga (#1930): die Wertung sagt die Vorgabe des Laufs - ohne Haken von Hand geht sie nicht mit.
-    code: "R5", session: null, title: null, venue: "Musterkurs", day: "2026-11-19", time: "20:30", kind: "regular", opponent: null, note: null,
+    code: "R5", session: null, title: null, venue: "Musterkurs", day: "2026-11-19", time: "20:30", kind: "regular", note: null,
     country_auto: true, expected_version: 7,
   }));
 });
@@ -188,30 +188,22 @@ test("Bearbeiten, Archivieren und Wiederansetzen senden den Stand; 409 beim Vers
   expect(screen.getByTestId("postpone-sheet")).toBeInTheDocument();
 });
 
-test("Team-Liga (#1931): Gegner mit Seite und Zeitraum in Liste und Vorschau, Heim/Auswärts und Ende im Termin", async () => {
-  const league = { ...SERIES, lineage: { id: "spur-2", title: "Probe Liga", kind: "team_league" } };
+test("Team-Liga ausgebaut (#2025): kein Gegner, keine Seite, kein Spieltag-Ende - weder angezeigt noch gesendet", async () => {
   const rounds = [{ id: "s1", position: 1, code: "ST1", club_day: "2026-05-13", club_day_end: "2026-05-17", time: "20:00", status: "planned", state: "planned", counts: true, kind: "regular", opponent: "Probe Wölfe", at_home: false }];
   apiMock.get.mockResolvedValue({ data: { ...CALENDAR, rounds, hints: [] } });
-  render(<SeriesCalendarSection series={league} onChanged={() => {}} />);
+  render(<SeriesCalendarSection series={SERIES} onChanged={() => {}} />);
   const [item] = await screen.findAllByTestId("calendar-round");
-  expect(item).toHaveTextContent("Mi 13. – So 17. Mai · @ Probe Wölfe");
+  expect(item).toHaveTextContent("Mi 13. – So 17. Mai");
+  expect(item).not.toHaveTextContent("Probe Wölfe");
 
   fireEvent.click(within(item).getByTestId("round-edit"));
-  expect(screen.getByTestId("round-side")).toHaveValue("away");
-  expect(screen.getByTestId("round-day-end")).toHaveValue("2026-05-17");
-  fireEvent.change(screen.getByTestId("round-side"), { target: { value: "home" } });
+  expect(screen.queryByTestId("round-side")).toBeNull();
+  expect(screen.queryByTestId("round-day-end")).toBeNull();
+  expect(screen.queryByTestId("round-opponent")).toBeNull();
   fireEvent.click(screen.getByTestId("round-save"));
-  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/reference-series/admin/series/serie-1/rounds/s1",
-    expect.objectContaining({ opponent: "Probe Wölfe", at_home: true, day_end: "2026-05-17" })));
-
-  apiMock.post.mockResolvedValueOnce({ data: { errors: [], rows: [
-    { line: 1, code: "ST2", day: "2026-05-20", day_end: "2026-05-24", time: "20:00", venue: null, opponent: "Probe Falken", at_home: true },
-  ] } });
-  fireEvent.click(screen.getByTestId("calendar-paste"));
-  fireEvent.change(screen.getByTestId("paste-text"), { target: { value: "ST2 · 20.05.–24.05. · vs Probe Falken" } });
-  fireEvent.click(screen.getByTestId("paste-submit"));
-  expect(await screen.findByTestId("paste-opponent")).toHaveTextContent("vs Probe Falken");
-  expect(screen.getByTestId("paste-day-end")).toHaveTextContent("bis So 24. Mai");
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalled());
+  const [, body] = apiMock.patch.mock.calls.at(-1);
+  for (const key of ["opponent", "at_home", "day_end"]) expect(body).not.toHaveProperty(key);
 });
 
 test("ein Captain sieht den Kalender seiner Saison nur zum Lesen", async () => {

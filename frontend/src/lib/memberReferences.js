@@ -3,7 +3,6 @@ import { leaguePath, yearOf } from "@/lib/referencesOverview";
 import { safeHttpUrl } from "@/lib/safeLink";
 import { seriesAddress } from "@/lib/referenceSeries";
 import { seasonHref } from "@/lib/seasonClose";
-import { appearancesText } from "@/lib/teamLeagueEntry";
 import { formatMonth } from "@/lib/datetime";
 
 // Vereinsplatzierungen im Mitgliederprofil (#1944): die Logik hinter Kopf, Liga-Weg und Chronik der Person - ohne
@@ -154,4 +153,21 @@ export function memberPaths(lineages, references) {
     });
   }
   return paths;
+}
+
+// Aus der ausgebauten Team-Liga übernommen (#2025): Einsätze kommen weiter vom Server (`series_appearances`).
+const UNITS = {
+  matches: ["Spiel", "Spielen"],
+  races: ["Rennen", "Rennen"],
+  rounds: ["Runde", "Runden"],
+};
+
+/** Einsätze in Worten: „5 von 7 Spielen“ - leer ohne gezählte Spiele. Mit Art-Profil (#2024) die Wörter des Servers
+ *  (`unit_words`, etwa „Turniertag“, „Turniertagen“). */
+export function appearancesText(appearances) {
+  const of = Number(appearances?.of) || 0;
+  if (!of) return "";
+  const words = Array.isArray(appearances.unit_words) && appearances.unit_words.length === 2 ? appearances.unit_words : null;
+  const [one, many] = words || UNITS[appearances.unit] || UNITS.matches;
+  return `${Number(appearances.played) || 0} von ${of} ${of === 1 ? one : many}`;
 }

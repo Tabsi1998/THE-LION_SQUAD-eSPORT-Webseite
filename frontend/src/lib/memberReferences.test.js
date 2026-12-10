@@ -1,5 +1,6 @@
 import { shortTitle } from "@/components/tls/references/referenceParts";
 import {
+  appearancesText,
   bestResult,
   detailsOf,
   fieldSize,
@@ -207,4 +208,16 @@ test("memberPaths: wie in der App erst ab zwei Saisons einer Spur - eine Saison 
 test("organizerUrl: nur http(s) - javascript: und ftp: fallen weg, der nächste sichere Link zählt", () => {
   expect(organizerUrl({ external_url: "javascript:alert(1)", result_url: "ftp://x.example/a", bracket_url: "https://c.example/b" })).toBe("https://c.example/b");
   expect(organizerUrl({ external_url: "javascript:alert(1)" })).toBe("");
+});
+
+test("Einsätze in Worten", () => {
+  expect(appearancesText({ played: 5, of: 7, unit: "matches" })).toBe("5 von 7 Spielen");
+  expect(appearancesText({ played: 1, of: 1, unit: "matches" })).toBe("1 von 1 Spiel");
+  expect(appearancesText({ played: 3, of: 5, unit: "races" })).toBe("3 von 5 Rennen");
+  expect(appearancesText({ played: 2, of: 4, unit: "rounds" })).toBe("2 von 4 Runden");
+  expect(appearancesText({ played: 0, of: 0, unit: "matches" })).toBe("");
+  expect(appearancesText(null)).toBe("");
+  // Art-Profil (#2024): die Wörter des Servers gehen vor - „5 von 9 Turniertagen“.
+  expect(appearancesText({ played: 5, of: 9, unit: "rounds", unit_words: ["Turniertag", "Turniertagen"] })).toBe("5 von 9 Turniertagen");
+  expect(appearancesText({ played: 1, of: 1, unit: "rounds", unit_words: ["Turniertag", "Turniertagen"] })).toBe("1 von 1 Turniertag");
 });
