@@ -126,7 +126,9 @@ async def convert_team_leagues(db, freeze) -> dict:
         if not failed and not lineage.get("converted_at"):
             now = now_utc().isoformat()
             await db.reference_lineages.update_one({"id": lineage["id"]}, {"$set": {
-                "is_archived": True, "archived_at": lineage.get("archived_at") or now, "converted_at": now}})
+                "is_archived": True, "archived_at": lineage.get("archived_at") or now, "converted_at": now,
+                # Schon vorher von Hand archiviert: ihre Einsätze bleiben im Profil verborgen (series_appearances).
+                "converted_from_archived": was_archived}})
     return {"backup": backup["documents"], "lineages": len(lineages), **counts}
 
 

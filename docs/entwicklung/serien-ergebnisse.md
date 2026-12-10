@@ -87,7 +87,8 @@ Dokument der Sammlung `collection` mit der Kennung `source_id` durch `restore_po
 `team_league_converted_from` löschen. Nur zusammen mit dem Code-Rollback auf einen Stand vor Migration 27 - erst dann
 den Eintrag `27` aus `schema_migrations` nehmen, sonst wandelt der nächste Start sofort wieder um. Ohne Eile oder bei Zweifel: den
 Restore der Datenbank-Sicherung von `update.sh` (`PRE_UPDATE_BACKUP=true`, [BACKUP_RESTORE.md](../../BACKUP_RESTORE.md)).
-Einsätze im Mitgliederprofil zählen auch nach der Umwandlung (die Spur ist archiviert, aber `converted_at` gesetzt).
+Einsätze im Mitgliederprofil zählen auch nach der Umwandlung (die Spur ist archiviert, aber `converted_at` gesetzt);
+war die Spur schon vorher von Hand archiviert (`converted_from_archived`), bleiben sie verborgen.
 
 Bisher - alles optional, gespeichert nur, was angegeben ist:
 - `matches` hält das eigene Spiel und die übrigen Spiele des Spieltags; welches das eigene ist, sagen die eigenen Teams.

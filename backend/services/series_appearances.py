@@ -111,14 +111,17 @@ async def profile_appearances(db, profile_id: str, series_list: list[dict]) -> d
         pids_by.setdefault(row["series_id"], set()).add(row["id"])
     lineages = {item["id"]: item async for item in db.reference_lineages.find(
         {"id": {"$in": list({series.get("lineage_id") for series in series_list})}},
-        {"_id": 0, "id": 1, "kind": 1, "visibility": 1, "is_archived": 1, "converted_at": 1})}
+        {"_id": 0, "id": 1, "kind": 1, "visibility": 1, "is_archived": 1, "converted_at": 1,
+         "converted_from_archived": 1})}
     out: dict[str, dict] = {}
     for series in series_list:
         lineage = lineages.get(series.get("lineage_id")) or {}
         pids = pids_by.get(series["id"])
-        # Eine zur Referenz umgewandelte Team-Liga (#2025) ist archiviert, ihre Einsätze zählen weiter - nur von Hand
-        # archivierte Spuren fallen heraus.
-        archived = lineage.get("is_archived") and not lineage.get("converted_at")
+        # Eine zur Referenz umgewandelte Team-Liga (#2025) ist archiviert, ihre Einsätze zählen weiter - von Hand
+        # archivierte Spuren fallen heraus, auch wenn die Umwandlung sie danach erfasst hat
+        # (``converted_from_archived``).
+        archived = lineage.get("is_archived") and (
+            not lineage.get("converted_at") or lineage.get("converted_from_archived"))
         if (not pids or archived or series.get("status") == "archived"
                 or not await user_can_see(None, lineage.get("visibility"))
                 or not await user_can_see(None, series.get("visibility"))):

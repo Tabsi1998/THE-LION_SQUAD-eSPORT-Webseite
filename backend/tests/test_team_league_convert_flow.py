@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from routes import seo_render_routes  # noqa: E402
-from services import account_erasure, migrations, season_close  # noqa: E402
+from services import account_erasure, migrations, season_close, series_appearances  # noqa: E402
 from services.team_league_backup import BACKUP_COLLECTION, backup_team_league, restore_point  # noqa: E402
 
 PUBLIC = "/api/reference-series/public"
@@ -363,3 +363,64 @@ async def test_the_share_preview_of_an_old_address_shows_the_reference(flow):
 
 def test_the_conversion_is_registered_as_migration_27():
     assert (27, "team_league_to_references_2025") in [entry[:2] for entry in migrations.MIGRATIONS]
+
+
+@pytest.mark.asyncio
+async def test_the_way_back_keeps_edits_since_part_one_and_a_later_backup_changes_nothing(flow, monkeypatch):
+    """Zwischen Teil 1 und Teil 2 von Hand geändert: der Rückweg hält diesen Stand - auch nach Teilfehler,
+    Wiederholung und einem späteren Lauf der Sicherung. Neue Referenzen der Umwandlung haben keinen Rückweg-Stand."""
+    db = flow.db
+    await _league(db)
+    for sid in ("s1", "s2", "s3", "s4"):
+        await _season(db, sid, table=TABLE)
+    await _season(db, "s9", table=TABLE)
+    await _ref(db, "zugeordnet", series_id="s2", placement=9)
+    await migrations.migrate_team_league_backup(db)
+    await db.reference_series.update_one({"id": "s1"}, {"$set": {"season": "Season s1 neu"}})
+    originals = {sid: await db.reference_series.find_one({"id": sid}, {"_id": 0})
+                 for sid in ("s1", "s2", "s3", "s4", "s9")}
+    lineage = await db.reference_lineages.find_one({"id": "liga"}, {"_id": 0})
+    real_close = season_close.close
+
+    async def broken(db_, series, *args, **kwargs):
+        if series["id"] == "s9":
+            raise RuntimeError("Probe-Fehler")
+        return await real_close(db_, series, *args, **kwargs)
+
+    monkeypatch.setattr(season_close, "close", broken)
+    with pytest.raises(migrations.MigrationIncomplete):
+        await _migrate(db)
+    monkeypatch.setattr(season_close, "close", real_close)
+    await _migrate(db)
+    await migrations.migrate_team_league_backup(db)
+    rows = {(r["collection"], r["source_id"]): r async for r in db[BACKUP_COLLECTION].find({}, {"_id": 0})}
+    for sid, original in originals.items():
+        assert restore_point(rows[("reference_series", sid)]) == original, sid
+    assert restore_point(rows[("references", "zugeordnet")])["placement"] == 9
+    assert restore_point(rows[("reference_lineages", "liga")]) == lineage
+    async for ref in db.references.find({"id": {"$ne": "zugeordnet"}}, {"_id": 0, "id": 1}):
+        row = rows.get(("references", ref["id"]))
+        assert row is None or restore_point(row) is None, ref["id"]
+
+
+@pytest.mark.asyncio
+async def test_appearances_stay_after_the_conversion_but_a_hidden_league_stays_hidden(flow):
+    """Einsätze im Profil wie vorher: die umgewandelte Spur zählt weiter, eine schon vorher von Hand archivierte
+    bleibt verborgen."""
+    db = flow.db
+    await _league(db)
+    await _league(db, "versteckt", is_archived=True, archived_at="2026-01-01T00:00:00+00:00")
+    for sid, lineage_id in (("s3", "liga"), ("s7", "versteckt")):
+        await _season(db, sid, table=TABLE, lineage_id=lineage_id)
+        await db.reference_participants.insert_one({"id": f"p-{sid}", "series_id": sid, "name": "Probe Alpha",
+                                                    "profile_id": "profil-1", "link": "member",
+                                                    "default_team": OWN})
+        await db.reference_round_results.insert_one({
+            "id": f"blatt-{sid}", "round_id": f"{sid}-r1", "series_id": sid, "status": "published",
+            "matches": [{"home": OWN, "away": "Probe Gegner", "lineup": [f"p-{sid}"]}]})
+    seasons = [await db.reference_series.find_one({"id": sid}, {"_id": 0}) for sid in ("s3", "s7")]
+    before = await series_appearances.profile_appearances(db, "profil-1", seasons)
+    assert before["s3"]["played"] == 1 and "s7" not in before
+    await _migrate(db)
+    seasons = [await db.reference_series.find_one({"id": sid}, {"_id": 0}) for sid in ("s3", "s7")]
+    assert await series_appearances.profile_appearances(db, "profil-1", seasons) == before
