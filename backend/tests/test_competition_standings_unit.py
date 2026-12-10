@@ -488,3 +488,43 @@ def test_raw_group_rank_only_win_counts_and_shared_first_stays_a_draw():
     assert (rows["r1"]["won"], rows["r1"]["points"]) == (1, 3)
     assert (rows["r2"]["lost"], rows["r2"]["drawn"], rows["r2"]["points"]) == (1, 1, 1)
     assert (rows["r3"]["drawn"], rows["r3"]["points"]) == (1, 1)
+
+
+CUP_REGISTRATIONS = [{"id": reg, "display_name": reg.upper(), "user_id": f"u-{reg}"} for reg in "abcdefgh"]
+
+
+def _heat(match_id: str, section: str, round_number: int, order: list[str]) -> dict:
+    """Ein Lauf zu viert wie beim Vor-Ort-Cup (#2870): ``order`` ist der Zieleinlauf."""
+    return {
+        "id": match_id, "tournament_id": "t1", "stage_id": "s1", "stage_number": 1, "round": round_number,
+        "section": section,
+        "slots": [{"slot": index, "registration_id": reg, "status": "filled"} for index, reg in enumerate(order, start=1)],
+        "results": [{"registration_id": reg, "rank": index} for index, reg in enumerate(order, start=1)],
+        "status": "completed",
+    }
+
+
+def test_multiplayer_grand_final_awards_every_place_it_holds():
+    """#2870 (Generaltest Weberei Lions Cup): ein ``[FINAL]``-Lauf zu viert nach Winner und Loser Bracket vergibt die
+    Plätze 1 bis 4 - auch wenn der Dritte weniger Siege hat als der Vierte und der Zweite des Loser-Finales schon
+    weiter vorne steht."""
+    matches = [
+        _heat("wb1-a", "WB", 1, ["a", "b", "c", "d"]),
+        _heat("wb1-b", "WB", 1, ["e", "f", "g", "h"]),
+        _heat("wb2", "WB", 2, ["e", "a", "b", "f"]),
+        _heat("lb1", "LB", 1, ["c", "g", "d", "h"]),
+        _heat("lb2", "LB", 2, ["b", "c", "g", "f"]),
+        _heat("final", "FINAL", 3, ["a", "c", "b", "e"]),
+    ]
+
+    rows = stage_standings(matches, CUP_REGISTRATIONS)
+    wins = {row["registration_id"]: row["won"] for row in rows}
+    assert wins["b"] < wins["e"]  # Der Dritte hat weniger Siege als der Vierte.
+
+    assert [row["registration_id"] for row in rows[:4]] == ["a", "c", "b", "e"]
+    snapshot = build_structure_snapshot("t1", stage_matches=matches)
+    placements = placements_for_structure(snapshot, CUP_REGISTRATIONS)
+    # Podest und Pokale lesen ``placements_for_structure``: Platz 3 und 4 sind der Dritte und Vierte des Finales.
+    assert {rank: [p["registration_id"] for p in placements[rank]] for rank in (1, 2, 3, 4)} == {
+        1: ["a"], 2: ["c"], 3: ["b"], 4: ["e"],
+    }
