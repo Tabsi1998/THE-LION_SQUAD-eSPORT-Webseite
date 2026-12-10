@@ -179,3 +179,34 @@ async def test_rebuilding_is_for_system_only_and_logged(flow):
     assert response.status_code == 200, response.text
     log = await flow.db.audit_logs.find_one({"action": "awards.rebuild"}, {"_id": 0})
     assert log["data"] == response.json()
+
+@pytest.mark.asyncio
+async def test_who_never_played_gets_no_award_and_is_not_counted(flow):
+    """#2873 (Generaltest Weberei Lions Cup): Steht der Baum fest, bekommt nur eine Auszeichnung, wer in mindestens einem
+    Spiel stand - nicht, wer nie eingecheckt hat oder zu spät kam und in keinen Lauf rückte. Die Spielerzahl auf
+    Auszeichnung und Ergebnisbild zählt nur sie."""
+    from services.profile_references import _tournament_rank_for_user
+
+    users = [await flow.add_user(role="player", name=name) for name in ("paula", "max", "nie", "spaet")]
+    await seed_tournament(flow)
+    await flow.db.tournaments.update_one({"id": "t1"}, {"$set": {"format": "ffa_custom_bracket"}})
+    statuses = ("checked_in", "checked_in", "approved", "checked_in")
+    await flow.db.tournament_registrations.insert_many([
+        {"id": f"r{index}", "tournament_id": "t1", "user_id": user["id"], "status": status}
+        for index, (user, status) in enumerate(zip(users, statuses), start=1)
+    ])
+    await flow.db.matches_v2.insert_one({
+        "id": "final", "tournament_id": "t1", "stage_id": "s1", "stage_number": 1, "round": 1, "match_type": "ffa",
+        "slots": [{"slot": 1, "registration_id": "r1", "user_id": users[0]["id"], "status": "filled"},
+                  {"slot": 2, "registration_id": "r2", "user_id": users[1]["id"], "status": "filled"}],
+        "results": [{"registration_id": "r1", "rank": 1}, {"registration_id": "r2", "rank": 2}],
+        "status": "completed",
+    })
+
+    assert await awards.record_tournament_awards(flow.db, "t1") == 2
+    docs = {doc["registration_id"]: doc for doc in await flow.db.tournament_awards.find({}, {"_id": 0}).to_list(10)}
+    assert set(docs) == {"r1", "r2"}
+    assert docs["r1"]["participants"] == 2 and docs["r1"]["rank"] == 1 and docs["r2"]["rank"] == 2
+    assert (await awards.tournament_outcome(flow.db, "t1"))["participants"] == 2
+    # Das Ergebnisbild nennt die Spielerzahl aus derselben Rechnung.
+    assert await _tournament_rank_for_user("t1", users[0]["id"], []) == (1, 2)

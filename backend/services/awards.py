@@ -19,6 +19,7 @@ from services.competition_standings import (
     final_match,
     final_participants,
     placements_for_structure,
+    played_registrations,
     registration_match_summary,
     standings_for_structure,
 )
@@ -140,6 +141,10 @@ async def tournament_ranks(db, tournament: dict, *, surface: str = "awards") -> 
     snapshot = read_model.structure_snapshot()
     observe_structure_read(snapshot, surface=surface)
     matches = snapshot.get("matches") or []
+    # Wer nie in einem Spiel stand, bekommt keine Auszeichnung und zählt nicht zum Feld (#2873).
+    regs = played_registrations(regs, matches, tournament)
+    if not regs:
+        return [], snapshot, {}
     placements = {}
     # Ein geteilter Platz (#1593) zählt für jeden, der ihn hält.
     for rank, group in placements_for_structure(snapshot, regs, tournament=tournament).items():

@@ -985,25 +985,44 @@ def standings_for_structure(
     return elimination_standings(legacy_matches, registrations)
 
 
-def standing_registrations(registrations: list[dict], matches: list[dict]) -> list[dict]:
-    """Die Anmeldungen der Rangliste (#2121): angenommen oder eingecheckt - und wer schon in einem Spiel steht.
-
-    So bleibt, wer mit Spielen ausgeschieden ist (disqualifiziert, abgemeldet, nicht erschienen), mit ihnen in der
-    Tabelle; Warteliste, Ausstehend, Abgelehnt und Nicht erschienen ohne Spiel stehen nie darin. Ohne Status gilt eine
-    Anmeldung als angenommen (Altbestand).
-    """
-    in_matches = {
+def _registration_ids_in(matches) -> set[str]:
+    return {
         entry.get("registration_id")
         for match in matches
         for entry in [*(match.get("slots") or []), *(match.get("results") or [])]
         if entry.get("registration_id")
     }
+
+
+def standing_registrations(registrations: list[dict], matches: list[dict]) -> list[dict]:
+    """Die Anmeldungen der Rangliste (#2121): angenommen oder eingecheckt - und wer schon in einem Spiel steht.
+
+    So bleibt, wer mit Spielen ausgeschieden ist (disqualifiziert, abgemeldet, nicht erschienen), mit ihnen in der
+    Tabelle; Warteliste, Ausstehend, Abgelehnt und Nicht erschienen ohne Spiel stehen nie darin. Ohne Status gilt eine
+    Anmeldung als angenommen (Altbestand). Im Baum zählt danach nur, wer gespielt hat (``played_registrations``).
+    """
+    in_matches = _registration_ids_in(matches)
     return [
         registration
         for registration in registrations
         if (registration.get("status") or "approved") in STANDING_REGISTRATION_STATUSES
         or registration.get("id") in in_matches
     ]
+
+
+def played_registrations(registrations: list[dict], matches: list[dict], tournament: dict | None = None) -> list[dict]:
+    """Steht der Baum fest, zählt nur, wer in mindestens einem Spiel stand (#2873) - für Rangliste, Auszeichnungen und
+    Spielerzahl. Nicht, wer angemeldet war und nie eingecheckt hat, und nicht, wer zu spät kam und in kein Spiel mehr
+    rückte. Fest ist der Baum mit dem ersten Spiel außerhalb der Vorschau; abgesagte Spiele (zusammengelegte Läufe)
+    zählen nicht. Tabellen (Liga, Jeder gegen jeden, Schweizer System, Gruppen) führen weiter alle - wer spät in eine
+    Staffel kommt, steht dort ohne Spiel."""
+    if (tournament or {}).get("format") in TABLE_FORMATS:
+        return list(registrations)
+    fixed = [match for match in matches if not match.get("is_preview") and match.get("status") != "cancelled"]
+    if not fixed:
+        return list(registrations)
+    seated = _registration_ids_in(fixed)
+    return [registration for registration in registrations if registration.get("id") in seated]
 
 
 def has_results(matches: list[dict]) -> bool:
@@ -1176,7 +1195,7 @@ def public_standings(
 ) -> list[dict]:
     """Die Rangliste, wie Website, App, PDF und TV sie zeigen (#2121).
 
-    Nur die Anmeldungen aus ``standing_registrations``. Ein K.-o.- oder FFA-Turnier vergibt Plätze erst mit dem ersten
+    Nur die Anmeldungen aus ``standing_registrations`` - im Baum davon nur, wer gespielt hat (#2873). Ein K.-o.- oder FFA-Turnier vergibt Plätze erst mit dem ersten
     echten Ergebnis - vorher ist die Liste leer („Noch keine Ergebnisse“) statt Platz 1 bis N nach der Anmeldung; dort
     sagt ``reached``, wie weit jemand kam. Tabellen (Liga, Jeder gegen jeden, Schweizer System, Gruppen) stehen von
     Anfang an mit allen Teilnehmern.
@@ -1186,7 +1205,8 @@ def public_standings(
         return standings_for_structure(tournament, snapshot, standing_registrations(registrations, matches), groups=groups)
     if not has_results(matches):
         return []
-    rows = standings_for_structure(tournament, snapshot, standing_registrations(registrations, matches), groups=groups)
+    standing = played_registrations(standing_registrations(registrations, matches), matches, tournament)
+    rows = standings_for_structure(tournament, snapshot, standing, groups=groups)
     labels = reached_labels(matches, stages, tournament)
     paths = place_paths(matches, stages, tournament, registrations)
     for row in rows:

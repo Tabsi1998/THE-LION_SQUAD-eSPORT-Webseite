@@ -907,7 +907,11 @@ Team-Turnieren für alle Mitglieder des Teams.
 In der Rangliste stehen nur **angenommene und eingecheckte** Anmeldungen – Warteliste, Ausstehend, Abgelehnt und Nicht
 erschienen nie; wer mit Spielen ausgeschieden ist (disqualifiziert, abgemeldet), bleibt mit diesen Spielen drin. Im K.-o.
 und bei Läufen gibt es Plätze erst mit dem **ersten Ergebnis** (ein Freilos zählt nicht) – vorher steht „Noch keine
-Ergebnisse“. Die Turnierseite nennt den **Endplatz** in der Teilnehmerliste erst nach dem Ende.
+Ergebnisse“. Steht der Baum fest, zählt dort nur, wer in **mindestens einem Spiel** stand: Wer angemeldet war und nie
+eingecheckt hat oder zu spät kam und in kein Spiel mehr rückte, steht nicht in der Rangliste, bekommt keine Auszeichnung
+und zählt nicht zur Spielerzahl im Ergebnisbild. Liga, Jeder gegen jeden, Schweizer System und Gruppen führen weiter alle
+(wer spät in eine Staffel kommt, steht dort ohne Spiel). Die Turnierseite nennt den **Endplatz** in der Teilnehmerliste
+erst nach dem Ende.
 
 Nach dem Ende stehen über der Rangliste **Ergebnis-PDF** (heißt „Rangliste“, mit denselben Spalten wie die Seite und bei
 Gruppen je Gruppe einer Tabelle) und **Urkunden** (nur, wenn es Platz 1 bis 4 gibt – bei Gruppen nicht, dort fehlt noch
