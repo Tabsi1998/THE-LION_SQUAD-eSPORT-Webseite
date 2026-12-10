@@ -5,6 +5,7 @@ import { checkinStatusText, placementMessage } from "./tournamentFillIn";
 test("Platz einer Person „Nicht erschienen“, Platz mit Freilos, kein Platz frei", () => {
   expect(placementMessage({ ok: true, kind: "no_show" })).toEqual({ tone: "success", text: "Rückt auf den Platz einer Person „Nicht erschienen“ nach." });
   expect(placementMessage({ ok: true, kind: "bye" })).toEqual({ tone: "success", text: "Rückt auf einen Platz mit Freilos nach – dieses Spiel wird jetzt gespielt." });
+  expect(placementMessage({ ok: true, kind: "heat_seat" })).toEqual({ tone: "success", text: "Rückt auf einen freien Platz in einem Lauf nach, der noch nicht begonnen hat." });
   expect(placementMessage({ ok: false, detail: "Im Turnierbaum ist kein Platz frei." })).toEqual({ tone: "warning", text: "Im Turnierbaum ist kein Platz frei." });
   expect(placementMessage(null)).toBeNull();
 });

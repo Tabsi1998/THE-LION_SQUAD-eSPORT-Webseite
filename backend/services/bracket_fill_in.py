@@ -5,6 +5,8 @@ Ein freier Platz ist
 - der Platz einer Person mit „Nicht erschienen“ - auch einer mit Freilos: das Freilos zählt dann für den Nachrücker,
 - oder ein leerer Platz neben einem Freilos (Baum mit weniger Teilnehmern als Plätzen): das Freilos-Spiel wird
   zurückgesetzt, der Spieler mit Freilos rückt aus der nächsten Runde zurück, und das Spiel ist ganz normal spielbar.
+- oder ein leerer Platz in einem Lauf (Mehrspieler, #2872), der noch nicht aufgerufen ist und nicht begonnen hat: der
+  Lauf fährt dann mit einer Person mehr. Quote und Verlierer-Wege gleicht der Läufe-Umbau danach an (#1550).
 
 Liga (jeder gegen jeden): der Nachrücker übernimmt die offenen Spiele der Person, solange höchstens ein Spieltag
 gespielt ist. Gespielte Spiele bleiben, wie sie sind.
@@ -19,6 +21,7 @@ from services.match_v2_results import (
     _cascade_clear_downstream,
     _clear_slot,
     _downstream_links,
+    _draw_started,
     _find_slot,
     _reset_match_result_state,
     _status_after_slot_fill,
@@ -162,6 +165,43 @@ def free_bye_place(matches: list[dict]) -> dict | None:
         if empty and _first_real_match_open(match, by_id, slot_ids(match)[0]):
             return {"match": match, "slot": empty["slot"]}
     return None
+
+
+# Ein Lauf, in den sich noch jemand setzen kann (#2872): gebaut, aber weder aufgerufen noch begonnen noch abgesagt.
+OPEN_HEAT_STATUSES = {"pending", "ready", "scheduled"}
+
+
+def _empty_seed_seat(match: dict) -> dict | None:
+    """Ein Platz aus dem Bau, für den es keine Anmeldung gab - kein Freilos-Platz einer Weiterleitung."""
+    return next((slot for slot in match.get("slots") or []
+                 if slot.get("status") == "bye" and not slot.get("registration_id")
+                 and (slot.get("source") or {}).get("type") == "seed"), None)
+
+
+def free_heat_seat(matches: list[dict]) -> dict | None:
+    """Der erste leere Platz eines Laufs, der noch nicht aufgerufen ist und nicht begonnen hat (#2872).
+
+    Ein Lauf zu viert mit nur drei Leuten ist kein Freilos-Spiel (``free_bye_place`` findet ihn nicht), sein vierter
+    Platz ist aber genauso frei. Freilos-Spiele (ein einziger Spieler) bleiben ``free_bye_place``."""
+    ordered = sorted(_fixed(matches), key=lambda row: (row.get("stage_number") or 0, row.get("round") or 0,
+                                                       row.get("order") or 0))
+    for match in ordered:
+        if (is_auto_bye(match) or len(slot_ids(match)) < 2 or str(match.get("status") or "") not in OPEN_HEAT_STATUSES
+                or _draw_started(match) or has_started(match)):
+            continue
+        empty = _empty_seed_seat(match)
+        if empty:
+            return {"match": match, "slot": empty["slot"]}
+    return None
+
+
+def seated_in_heat(place: dict, new_reg: dict, now_iso: str) -> dict:
+    """Die Felder des Laufs, wenn der Nachrücker den leeren Platz nimmt (#2872) - nur dieser Platz und der Status."""
+    match = place["match"]
+    seat = {"registration_id": new_reg["id"], "user_id": new_reg.get("user_id"), "status": "filled", "source_result": None}
+    slots = [{**slot, **seat} if slot.get("slot") == place["slot"] else dict(slot) for slot in match.get("slots") or []]
+    return {"slots": slots, "status": _status_after_slot_fill({**match, "slots": slots}, preserve_terminal=False),
+            "no_show_proposal": None, "no_show_extended_until": None, "updated_at": now_iso}
 
 
 def reopened_bye(place: dict, matches: list[dict], new_reg: dict, now_iso: str) -> dict[str, dict]:
