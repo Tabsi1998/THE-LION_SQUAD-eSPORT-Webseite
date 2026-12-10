@@ -3,9 +3,10 @@
 export function placementMessage(placement) {
   if (!placement) return null;
   if (!placement.ok) return { tone: "warning", text: placement.detail || "Im Turnierbaum ist kein Platz frei." };
-  return placement.kind === "bye"
-    ? { tone: "success", text: "Rückt auf einen Platz mit Freilos nach – dieses Spiel wird jetzt gespielt." }
-    : { tone: "success", text: "Rückt auf den Platz einer Person „Nicht erschienen“ nach." };
+  if (placement.kind === "bye") return { tone: "success", text: "Rückt auf einen Platz mit Freilos nach – dieses Spiel wird jetzt gespielt." };
+  // Freier Platz in einem Lauf, der noch nicht begonnen hat (#2872).
+  if (placement.kind === "heat_seat") return { tone: "success", text: "Rückt auf einen freien Platz in einem Lauf nach, der noch nicht begonnen hat." };
+  return { tone: "success", text: "Rückt auf den Platz einer Person „Nicht erschienen“ nach." };
 }
 
 const registrationName = (registration) => registration?.display_name || registration?.user?.display_name || registration?.ingame_name || "";

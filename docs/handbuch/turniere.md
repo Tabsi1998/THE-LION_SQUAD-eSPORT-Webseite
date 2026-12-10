@@ -473,8 +473,9 @@ oder **Stationsleitung** in diesem Turnier; im Status **Check-in offen** öffnet
 - Ohne Check-in (direkt **Turnier starten**) kommen alle **Bestätigten** in den Baum.
 - **Nachrücker** nach dem Ende des Check-ins: Wer jetzt eingecheckt, bestätigt oder über **Teilnehmer hinzufügen**
   eingetragen wird, übernimmt genau einen freien Platz – zuerst den einer Person mit **Nicht erschienen**, sonst einen
-  leeren Platz neben einem **Freilos** (das Freilos-Spiel wird dann normal gespielt). Das geht, solange das erste Spiel
-  dieses Platzes nicht begonnen hat; in Liga und Gruppen, solange höchstens ein Spieltag gespielt ist. Ist kein Platz
+  leeren Platz neben einem **Freilos** (das Freilos-Spiel wird dann normal gespielt), sonst einen freien Platz in einem
+  **Lauf**, der noch nicht aufgerufen ist (etwa der vierte Platz in einem Lauf zu dritt; der Lauf schickt danach wieder
+  so viele weiter wie ein voller). Das geht, solange das erste Spiel dieses Platzes nicht begonnen hat; in Liga und Gruppen, solange höchstens ein Spieltag gespielt ist. Ist kein Platz
   frei, sagt die Seite es und auch, was noch geht: Solange nichts gespielt ist, holen **Zurücksetzen** und neu bauen
   die Person in den Baum (schon aufgerufene Spiele werden dabei zurückgenommen). Wird schon gespielt, geht es nur noch
   über **Zurücksetzen** – dann gehen die bisherigen Ergebnisse verloren. Gezielt ersetzt **Teilnehmer hinzufügen** mit

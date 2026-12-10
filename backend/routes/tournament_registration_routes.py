@@ -35,8 +35,10 @@ from services.bracket_fill_in import (
     NO_PLACE_STARTED,
     FillInRefused,
     free_bye_place,
+    free_heat_seat,
     has_started,
     reopened_bye,
+    seated_in_heat,
     replacement_targets,
     slot_ids,
     swapped,
@@ -476,7 +478,8 @@ async def _require_free_place_on_return(db, tournament: dict, reg: dict, new_sta
 
 async def _open_place(db, tid: str, matches: list[dict]) -> dict | None:
     """Der Platz, den ein Nachrücker im festen Baum bekäme (#1551) - nur nachsehen, nichts schreiben. Zuerst der einer
-    Person „Nicht erschienen“ (mit dem niedrigsten Setzplatz), sonst ein leerer Platz neben einem Freilos."""
+    Person „Nicht erschienen“ (mit dem niedrigsten Setzplatz), sonst ein leerer Platz neben einem Freilos, sonst ein
+    leerer Platz in einem Lauf (#2872)."""
     in_tree = sorted({reg_id for match in matches if not match.get("is_preview") for reg_id in slot_ids(match)})
     absent = await db.tournament_registrations.find(
         {"tournament_id": tid, "status": "no_show", "id": {"$in": in_tree}}, {"_id": 0, "id": 1, "seed": 1},
@@ -489,7 +492,11 @@ async def _open_place(db, tid: str, matches: list[dict]) -> dict | None:
         if targets:
             return {"kind": "no_show", "registration_id": row["id"], "targets": targets}
     place = free_bye_place(matches)
-    return {"kind": "bye", "place": place} if place else None
+    if place:
+        return {"kind": "bye", "place": place}
+    # Ein freier Platz in einem Lauf, der noch nicht begonnen hat (#2872).
+    seat = free_heat_seat(matches)
+    return {"kind": "heat_seat", "place": seat} if seat else None
 
 
 async def _place_fill_in(db, tid: str, reg: dict, actor_id: str | None) -> dict | None:
@@ -513,6 +520,11 @@ async def _place_fill_in(db, tid: str, reg: dict, actor_id: str | None) -> dict 
         absent_id, targets = spot["registration_id"], spot["targets"]
         await _replace_registration_in_open_matches(db, tid, absent_id, reg, actor_id, targets)
         placement = {"ok": True, "kind": "no_show", "match_id": targets[0]["id"], "replaced_registration_id": absent_id}
+    elif spot["kind"] == "heat_seat":
+        place = spot["place"]
+        await db.matches_v2.update_one({"id": place["match"]["id"]},
+                                       {"$set": seated_in_heat(place, reg, now_utc().isoformat())})
+        placement = {"ok": True, "kind": "heat_seat", "match_id": place["match"]["id"]}
     else:
         place = spot["place"]
         changes = reopened_bye(place, matches, reg, now_utc().isoformat())
