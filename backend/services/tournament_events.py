@@ -150,6 +150,13 @@ def _clear_seat(slot: dict, registration_id: str, kind: str, now_iso: str) -> No
     slot["status"] = "bye"
 
 
+def _clear_group_seat(slot: dict, registration_id: str, kind: str, now_iso: str) -> None:
+    """Ein Platz „Sieger Gruppe A“ wird frei, bleibt aber offen: der Einzug setzt den Nächsten der Gruppe ein."""
+    slot.update({"registration_id": None, "user_id": None, "status": "pending",
+                 "source_result": {"skipped": True, "reason": kind, "removed_registration_id": registration_id,
+                                   "confirmed_at": now_iso}})
+
+
 def _apply_application(match: dict, by_id: dict[str, dict], application: dict) -> None:
     match.update(application["match_set"])
     for target_id, update in application["target_sets"].items():
@@ -425,13 +432,21 @@ def _plan_bracket(stage_matches: list[dict], matches: list[dict], by_id: dict[st
         if _started(match) and len(_filled(match)) >= 2:
             _forfeit(match, matches, by_id, registration_id, kind, now_iso, ops, eliminated, draws)
             continue
+        walkover = False
         for slot in _seats(match, registration_id):
+            if (slot.get("source") or {}).get("type") == "group":
+                # Platz aus der Gruppenphase (#1778): kein Freilos - der Nächste aus der Tabelle rückt auf
+                # (services/group_knockout nach dem Umbau).
+                _clear_group_seat(slot, registration_id, kind, now_iso)
+                continue
             _clear_seat(slot, registration_id, kind, now_iso)
+            walkover = True
         match["status"] = _status_after_slot_fill(match, preserve_terminal=False)
         match["updated_at"] = now_iso
         ops.append({"kind": "slot_cleared", "match_id": match["id"], "match_key": match.get("match_key"),
                     "round_name": match.get("round_name"), "remaining": _filled(match)})
-        chain.append(match["id"])
+        if walkover:
+            chain.append(match["id"])
     if chain:
         before = {match_id: str(by_id[match_id].get("status") or "") for match_id in by_id}
         target_sets: dict[str, dict] = {}
@@ -799,6 +814,9 @@ async def _apply(db, tournament: dict, registration: dict, fresh: dict, matches:
     # Schweizer System (#1559): wertet ein Austritt das letzte offene Spiel der Runde kampflos, folgt die nächste Runde.
     from services.swiss_rounds import advance_after_write
     await advance_after_write(db, tid, actor_id=actor_id)
+    # Gruppenphase → K.-o.-Phase (#1778): Ist damit eine Gruppe fertig, ziehen ihre Platzierten in den Baum ein.
+    from services.group_knockout import advance_after_write as groups_advance_after_write
+    await groups_advance_after_write(db, tid, actor_id=actor_id)
     for stage in stages:
         if any(m.get("stage_id") == stage.get("id") for m in changed):
             await _replan_schedule(db, tournament, stage)

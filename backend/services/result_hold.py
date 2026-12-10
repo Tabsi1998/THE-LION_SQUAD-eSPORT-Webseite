@@ -423,6 +423,14 @@ async def _revert_published(db, match: dict, *, actor_id: str, hold_id: str | No
             name = target.get("round_name") or target.get("match_key") or "Das nächste Spiel"
             raise MatchV2ResultError(
                 f"Rückgängig geht nicht mehr: {name} hat schon begonnen. Bitte das Ergebnis über „Korrigieren“ ändern.", 409)
+    # Gruppenphase (#1778): Spielt im K.-o.-Baum schon jemand auf einem Platz dieser Gruppe, bleibt das Ergebnis.
+    from services.group_knockout import started_knockout_for
+    knockout = await started_knockout_for(db, match)
+    if knockout:
+        name = knockout.get("round_name") or knockout.get("match_key") or "Ein Spiel der K.-o.-Phase"
+        raise MatchV2ResultError(
+            f"Rückgängig geht nicht mehr: {name} mit Plätzen dieser Gruppe hat schon begonnen. Bitte das Ergebnis über "
+            "„Korrigieren“ ändern.", 409)
     follow_up = await _swiss_follow_up(db, match, stage_matches)
     now_iso = now_utc().isoformat()
     cleared: list[str] = []
@@ -478,6 +486,9 @@ async def _revert_published(db, match: dict, *, actor_id: str, hold_id: str | No
         "held": False, "report_id": meta.get("report_id"), "cleared_matches": cleared, **removed,
     })
     await _tell_players_undone(db, match, meta.get("report_id"))
+    # Gruppenphase (#1778): Ist die Gruppe damit wieder offen, warten ihre Plätze im Baum wieder.
+    from services.group_knockout import advance_after_write as groups_advance_after_write
+    await groups_advance_after_write(db, match.get("tournament_id"), actor_id=actor_id)
     try:
         from services.change_events import publish_api_change
 
