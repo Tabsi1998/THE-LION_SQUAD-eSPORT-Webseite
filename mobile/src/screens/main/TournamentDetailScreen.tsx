@@ -348,6 +348,8 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
         accept_privacy: true,
         accept_costs: Boolean(payload.accept_costs),
         selected_positions: payload.selected_positions || [],
+        // Zahlweise „wählbar“ (#2881): nur mitschicken, wenn das Blatt gefragt hat - sonst entscheidet das Turnier.
+        ...(payload.pay_onsite === undefined ? {} : { pay_onsite: payload.pay_onsite }),
       });
       setRegisterModal(false);
       await load();
