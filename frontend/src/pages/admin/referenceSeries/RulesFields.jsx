@@ -79,7 +79,7 @@ export function RulesFields({ rules, kind, profile = null, onChange }) {
   if (kind === "team_league") {
     return (
       <p className="tls-type-small text-white/60" data-testid="series-rules-frozen">
-        Team-Liga ausgebaut: Die Regeln dieser Saison bleiben, wie sie sind. Das Ergebnis steht in der Referenz.
+        Team-Liga ausgebaut: Die Regeln dieser Saison bleiben, wie sie sind. Das Ergebnis gehört in die Referenz.
       </p>
     );
   }
