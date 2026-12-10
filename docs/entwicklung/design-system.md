@@ -262,7 +262,9 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
   `lib/printView` rechnet jede Zeile so hoch wie gewohnt plus eine Textzeile je Umbruch in ihrer längsten Zelle (wie beim
   Dienstplan), ein Lauf teilt sich nach Höhe statt nach Zahl (#2719). Im Turnierbaum steht ein langer Name eine Stufe
   kleiner (`data-fit="small"`) und bricht notfalls um; sein Platz wird höher (`treeSlotFit`), Karten, Spalten und große
-  Läufe rechnen mit diesen Höhen. Ein langer Rundenname steht kleiner in zwei Zeilen (`treeTitleFit`).
+  Läufe rechnen mit diesen Höhen. Ein langer Rundenname steht kleiner in zwei Zeilen (`treeTitleFit`). Ob ein Name passt,
+  wird im Browser gemessen (Canvas in der Druckschrift, fett für den Sieger) – Großbuchstaben sind breiter, als eine
+  Zählung annimmt; ohne Canvas schätzt `estimateTextWidth` vorsichtig.
 
 Wächter: `styles/truncate.test.js`. Gezählt wird im Code `truncate`, `text-ellipsis`, `line-clamp-N`,
 `line-clamp-[n]`, `[-webkit-line-clamp:n]`, `textOverflow`/`WebkitLineClamp` im `style` und die Verwendung jeder

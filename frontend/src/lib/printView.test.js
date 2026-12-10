@@ -4,6 +4,7 @@ import { displayRoundLabels, roundName } from "@/lib/bracketNames";
 import {
   CHECKIN, DAYPLAN, PRINT_DEFAULTS, STANDINGS, bracketBlocks, bracketPages, cardHeight, checkinPages, columnHeight, dayPlanPages, eventCheckinSections, listCapacity,
   TITLE_MAX, TREE, dutyRowHeight, paginate, standingsRowHeight, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
+  estimateTextWidth, measuredLines, treeSlotFit,
 } from "@/lib/printView";
 import { runAtTestClock } from "@/testClock";
 
@@ -500,5 +501,41 @@ describe("Baum mit langen Namen (#2719)", () => {
     const columns = page.blocks.flatMap((block) => block.columns);
     expect(columns.find((column) => column.title.startsWith("Viertelfinale der")).titleFit).toBe("small");
     expect(columns.find((column) => column.title === "Halbfinale").titleFit).toBeUndefined();
+  });
+});
+
+// Großbuchstaben (QA zu #2719): breiter, als die Zählung der Listen annimmt - sie wurden ohne „…“ mitten im Wort
+// abgeschnitten. Im Browser misst ein Canvas (e2e/druck-lange-namen.spec.js); ohne Canvas (hier, jsdom) muss die Schätzung
+// mindestens so breit rechnen wie der Browser gemessen hat. Erfundene Namen.
+describe("Baum: Großbuchstaben ohne Messung (#2719)", () => {
+  const CAPS = ["THE UNSTOPPABLE BROTHERHOOD", "GOODGUYS GAMING CREW", "ABCDEFGHJKNOPQRSTUVD", "Q".repeat(22)];
+  const px = (value) => (value * 25.4) / 96;
+
+  test("die im Browser abgeschnittenen Fälle stehen kleiner - kurze Namen bleiben wie bisher", () => {
+    // Abgeschnitten waren (Chromium): der fette Sieger quer, die anderen hoch, lauter „Q“ in beiden Richtungen.
+    expect(treeSlotFit({ label: CAPS[0], kind: "player", winner: true }, "landscape").fit).toBe("small");
+    for (const label of CAPS.slice(1)) expect(treeSlotFit({ label, kind: "player" }, "portrait").fit).toBe("small");
+    expect(treeSlotFit({ label: CAPS[3], kind: "player" }, "landscape").fit).toBe("small");
+    for (const orientation of ["landscape", "portrait"]) {
+      for (const label of ["Dino", "Spieler 12", "Team Probeberg"]) expect(treeSlotFit({ label, kind: "player" }, orientation)).toEqual({ fit: undefined, height: TREE.cardRow });
+    }
+  });
+
+  test("die Schätzung liegt nicht unter der im Browser gemessenen Breite (9 pt)", () => {
+    expect(estimateTextWidth(CAPS[0], { pt: 9, weight: 800 })).toBeGreaterThan(px(227));
+    expect(estimateTextWidth(CAPS[1], { pt: 9 })).toBeGreaterThan(px(169));
+    expect(estimateTextWidth(CAPS[2], { pt: 9 })).toBeGreaterThan(px(172));
+    expect(estimateTextWidth(CAPS[3], { pt: 9 })).toBeGreaterThan(px(231));
+    expect(estimateTextWidth("ABCDEFGH")).toBeGreaterThan(estimateTextWidth("abcdefgh"));
+    expect(estimateTextWidth("abcdefgh", { weight: 800 })).toBeGreaterThan(estimateTextWidth("abcdefgh"));
+    expect(estimateTextWidth("abcdefgh", { pt: 7.5 })).toBeLessThan(estimateTextWidth("abcdefgh"));
+  });
+
+  test("Umbruch wie im Browser: nach Wörtern, ein zu langes Wort mitten drin", () => {
+    const word = estimateTextWidth("abcde");
+    expect(measuredLines("abcde abcde", word * 3)).toBe(1);
+    expect(measuredLines("abcde abcde", word * 1.5)).toBe(2);
+    expect(measuredLines("abcdeabcdeabcde", word * 1.2)).toBe(3);
+    expect(measuredLines("", 10)).toBe(1);
   });
 });

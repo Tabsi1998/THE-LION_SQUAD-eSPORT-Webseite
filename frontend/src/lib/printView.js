@@ -136,13 +136,9 @@ export function treeColumnWidth(orientation = "landscape") {
   return (sheetBody(orientation).width - (max - 1) * TREE.columnGap) / max;
 }
 
-// Die Schrift im Baum: Namen 9 pt, lang eine Stufe kleiner 7,5 pt (`fit: "small"`). Kleinere Schrift fasst je Millimeter
-// entsprechend mehr Zeichen - gerechnet mit derselben Zählung wie die Listen (lineCount).
-const TREE_SMALL = 7.5 / 9;
-
 // Echte Messung (#2719, QA): Großbuchstaben und fette Sieger sind breiter, als eine Schätzung je Zeichen annimmt. Im Browser
 // misst ein Canvas mit der Druckschrift (Outfit, wie .tls-paper-sheet); PrintPage rechnet neu, sobald die Schrift geladen
-// ist. Ohne Canvas (Tests, Server) gilt die Schätzung lineCount.
+// ist. Ohne Canvas (Tests, Server) schätzt estimateTextWidth vorsichtig.
 const PRINT_FONT = `Outfit, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
 const PX_MM = 25.4 / 96;
 let measureCanvas;
@@ -167,16 +163,34 @@ export function textWidthMm(text, { pt = 9, weight = 400, italic = false } = {})
   return context.measureText(String(text)).width * PX_MM;
 }
 
-/** Zeilen nach echter Messung, umbrochen wie im Browser (nach Wörtern, ein zu langes Wort mitten drin) - `null` ohne Messung. */
+/**
+ * Breite ohne Messung (Tests, Server): Breiten der Druckschrift Outfit, je Gruppe aufgerundet - Großbuchstaben und Ziffern
+ * 0,88 em (die Zählung der Listen nimmt für sie nur 0,61 em), M, W, @, % 1 em, Kleinbuchstaben 0,6 em, fett 5 % breiter.
+ * Lieber eine Zeile zu viel als ein abgeschnittener Name (QA zu #2719).
+ */
+export function estimateTextWidth(text, { pt = 9, weight = 400 } = {}) {
+  let em = 0;
+  for (const char of Array.from(String(text || ""))) {
+    if (FULL_WIDTH.test(char)) em += 1.05;
+    else if (WIDE_LATIN.test(char)) em += 1;
+    else if (/\s/u.test(char)) em += 0.25;
+    else if (/[\p{Lu}\p{N}]/u.test(char)) em += 0.88;
+    else em += 0.6;
+  }
+  return em * pt * (25.4 / 72) * (weight >= 700 ? 1.05 : 1);
+}
+
+const widthOf = (text, style) => textWidthMm(text, style) ?? estimateTextWidth(text, style);
+
+/** Zeilen nach Breite, umbrochen wie im Browser (nach Wörtern, ein zu langes Wort mitten drin) - gemessen, sonst geschätzt. */
 export function measuredLines(text, widthMm, style = {}) {
   const words = String(text || "").split(/\s+/).filter(Boolean);
   if (!words.length) return 1;
-  const space = textWidthMm(" ", style);
-  if (space === null) return null;
+  const space = widthOf(" ", style);
   let lines = 1;
   let used = 0;
   for (const word of words) {
-    const width = textWidthMm(word, style);
+    const width = widthOf(word, style);
     if (used && used + space + width <= widthMm) {
       used += space + width;
       continue;
@@ -191,7 +205,7 @@ export function measuredLines(text, widthMm, style = {}) {
 /**
  * Wie ein Name in seinen Platz passt (#2719): in einer Zeile wie bisher; sonst eine Stufe kleiner; passt er auch so nicht,
  * bricht er um und der Platz wird um eine kleine Zeile je Umbruch höher. Nie „…“. Gemessen in der Schrift des Platzes (Sieger
- * fett, offene Plätze kursiv und kleiner), mit etwas Luft; ohne Messung geschätzt.
+ * fett, offene Plätze kursiv und kleiner), mit etwas Luft; ohne Canvas vorsichtig geschätzt (estimateTextWidth).
  */
 export function treeSlotFit(slot, orientation = "landscape") {
   const width = treeColumnWidth(orientation) - TREE.scoreCol - (slot?.note ? TREE.noteCol : 0);
@@ -200,22 +214,15 @@ export function treeSlotFit(slot, orientation = "landscape") {
   const style = { pt: pending ? 8 : 9, weight: slot?.winner ? 800 : 400, italic: Boolean(pending) };
   // Platz für den Namen: ohne Innenabstand (2 × 1,5 mm), 3 % und ein halber Millimeter Luft für Rundungen der Schrift.
   const room = (width - 3) * 0.97 - 0.5;
-  const measured = measuredLines(label, room, style);
-  if (measured !== null) {
-    if (measured <= 1) return { fit: undefined, height: TREE.cardRow };
-    const lines = measuredLines(label, room, { ...style, pt: 7.5 });
-    return { fit: "small", height: TREE.cardRow + (lines - 1) * TREE.smallLine };
-  }
-  if (lineCount(label, width) <= 1) return { fit: undefined, height: TREE.cardRow };
-  const lines = lineCount(label, width / TREE_SMALL);
+  if (measuredLines(label, room, style) <= 1) return { fit: undefined, height: TREE.cardRow };
+  const lines = measuredLines(label, room, { ...style, pt: 7.5 });
   return { fit: "small", height: TREE.cardRow + (lines - 1) * TREE.smallLine };
 }
 
 /** Rundenname über der Spalte: lang eine Stufe kleiner und in zwei Zeilen (der Kopf ist dafür hoch genug). */
 export function treeTitleFit(title, orientation = "landscape") {
   const room = (treeColumnWidth(orientation) - 10) * 0.97;
-  const measured = measuredLines(title, room, { pt: 8.5, weight: 800 });
-  return (measured ?? lineCount(title, treeColumnWidth(orientation) - 10)) > 1 ? "small" : undefined;
+  return measuredLines(title, room, { pt: 8.5, weight: 800 }) > 1 ? "small" : undefined;
 }
 
 /** Wie viele Spalten (Runden) nebeneinander passen. */
