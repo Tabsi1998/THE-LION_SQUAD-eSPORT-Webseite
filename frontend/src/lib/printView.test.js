@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { displayRoundLabels, roundName } from "@/lib/bracketNames";
 import {
-  CHECKIN, PRINT_DEFAULTS, STANDINGS, bracketBlocks, bracketPages, cardHeight, checkinPages, columnHeight, dayPlanPages, eventCheckinSections, listCapacity,
+  CHECKIN, DAYPLAN, PRINT_DEFAULTS, STANDINGS, bracketBlocks, bracketPages, cardHeight, checkinPages, columnHeight, dayPlanPages, eventCheckinSections, listCapacity,
   TITLE_MAX, paginate, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
 } from "@/lib/printView";
 import { runAtTestClock } from "@/testClock";
@@ -373,5 +373,64 @@ describe("Listen", () => {
     expect(pages[0].sections[0].rows.map((row) => [row.time, row.title, row.note])).toEqual([
       ["08:30", "Einlass", ""], ["ab 10:00", "Fast Lap", ""], ["11:00–15:00", "Herbst-Cup", "Check-in ab 10:00"],
     ]);
+  });
+});
+
+// Nichts abschneiden (#2719): In den Listen brechen lange Namen um; die Zeile wird um je eine Textzeile höher, kurze Zeilen
+// bleiben genau so hoch wie bisher, und jede Seite passt weiter auf A4. Erfundene Namen.
+describe("Listen mit langen Namen (#2719)", () => {
+  const LONG = "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie Probeberg Ost";
+  const usedOf = (page, head, section) => head + page.sections.reduce((sum, item) => sum + section + item.rows.reduce((total, row) => total + row.height, 0), 0);
+
+  test("Tabelle: langer Name macht nur seine Zeile höher, jede Seite passt", () => {
+    for (const orientation of ["portrait", "landscape"]) {
+      const standings = Array.from({ length: 40 }, (_, index) => ({ registration_id: `r${index}`, display_name: index % 4 ? `Team ${index}` : `${LONG} ${LONG} ${index}`, rank: index + 1, played: 3, won: 2, drawn: 0, lost: 1, score_diff: 2, points: 6 }));
+      const pages = standingsPages(standings, { orientation });
+      const rows = pages.flatMap((page) => page.sections.flatMap((section) => section.rows));
+      expect(rows).toHaveLength(40);
+      expect(rows[1].height).toBe(STANDINGS.row);
+      expect(rows[0].height).toBeGreaterThan(STANDINGS.row);
+      for (const page of pages) expect(usedOf(page, STANDINGS.tableHead, 0)).toBeLessThanOrEqual(listCapacity(orientation));
+    }
+  });
+
+  test("Check-in-Liste: Name samt Zusatz bricht um, kurze Zeilen unverändert", () => {
+    const expected = Array.from({ length: 60 }, (_, index) => ({ id: `e${index}`, name: index % 3 ? `Spieler ${index}` : LONG, ingame_name: index % 3 ? "" : "Sehr langer Ingame-Name mit Zusatz", seed: index + 1 }));
+    const pages = checkinPages(tournamentCheckinSections({ expected, waitlist: [], counts: { expected: 60, checked_in: 0 } }));
+    const rows = pages.flatMap((page) => page.sections.flatMap((section) => section.rows));
+    expect(rows).toHaveLength(60);
+    expect(rows[1].height).toBe(CHECKIN.row);
+    expect(rows[0].height).toBeGreaterThan(CHECKIN.row);
+    for (const page of pages) expect(usedOf(page, CHECKIN.tableHead, CHECKIN.sectionHead)).toBeLessThanOrEqual(listCapacity("portrait"));
+  });
+
+  test("Tagesplan: langer Programmpunkt bricht um", () => {
+    const event = {
+      start_date: "2026-10-31T08:00:00Z", end_date: "2026-10-31T20:00:00Z",
+      tournaments: [{ id: "t", title: `${LONG} Herbst-Cup`, start_date: "2026-10-31T10:00:00Z", end_date: "2026-10-31T14:00:00Z" }],
+      f1_challenges: [{ id: "f", title: "Fast Lap", start_date: "2026-10-31T09:00:00Z" }],
+    };
+    const rows = dayPlanPages(event)[0].sections[0].rows;
+    expect(rows.find((row) => row.title === "Fast Lap").height).toBe(DAYPLAN.row);
+    expect(rows.find((row) => row.title.startsWith("Donau")).height).toBeGreaterThan(DAYPLAN.row);
+  });
+
+  test("Spielplan: lange Namen und Stationen machen die Zeile höher; ein Lauf mit langen Namen teilt sich nach Höhe", () => {
+    const bracket = doubleElim();
+    bracket.registrations[0].display_name = LONG;
+    bracket.matches_v2[1].station_text = "Rennsimulator-Cockpit hinten links beim Notausgang";
+    const pages = schedulePages(bracket, { orientation: "portrait" });
+    const rows = pages.flatMap((page) => page.sections.flatMap((section) => section.rows));
+    const plain = rows.find((row) => row.sides.every((side) => side.label !== LONG) && !String(row.station || "").startsWith("Renn"));
+    expect(scheduleRowHeight(plain)).toBe(8);
+    expect(rows.find((row) => row.sides.some((side) => side.label === LONG)).height).toBeGreaterThan(8);
+    expect(rows.find((row) => String(row.station || "").startsWith("Renn")).height).toBeGreaterThan(8);
+
+    const regs = Array.from({ length: 64 }, (_, index) => `${LONG} ${index + 1}`);
+    const big = { stages: [{ id: "s1", number: 1 }], registrations: regs.map(reg), matches_v2: [match({ round: 1, order: 0, slots: 64, regs, key: "A", label: "Runde 1", match_type: "ffa", scheduled_at: "2026-10-31T09:00:00Z" })] };
+    const heatPages = schedulePages(big, { orientation: "portrait" });
+    const parts = heatPages.flatMap((page) => page.sections.flatMap((section) => section.rows));
+    expect(parts.flatMap((row) => row.sides).length).toBe(64);
+    for (const page of heatPages) expect(usedOf(page, 8, 9)).toBeLessThanOrEqual(listCapacity("portrait"));
   });
 });

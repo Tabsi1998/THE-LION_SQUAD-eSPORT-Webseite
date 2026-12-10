@@ -1,0 +1,124 @@
+const { test, expect } = require("@playwright/test");
+
+// Druckansicht mit langen Namen (#2719): In Tabelle, Spielplan, Check-in-Liste und Tagesplan brechen Namen und Texte um,
+// statt mit „…“ zu enden - und nichts ragt aus dem Inhaltsbereich eines A4-Blatts, hoch und quer. Der Turnierbaum (feste
+// Karten) ist hier nicht dabei. Alle Namen erfunden, alle Antworten aus dem Test (page.route). Bild in SHOT_DIR, wenn gesetzt.
+
+const SHOTS = process.env.SHOT_DIR || "";
+const LONG = [
+  "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie Probeberg",
+  "HTL Probeberg Klasse 4B Informationstechnik und Netzwerktechnik",
+  "Die Unaufhaltsamen Nordlicht-Wölfe aus dem oberen Waldviertel",
+];
+const nameAt = (index) => (index % 3 === 0 ? `${LONG[index % LONG.length]} ${index + 1}` : `Spieler ${index + 1}`);
+const REGS = Array.from({ length: 24 }, (_, index) => ({ id: `r${index}`, display_name: nameAt(index) }));
+
+function matches() {
+  const out = [];
+  for (let index = 0; index < 12; index += 1) {
+    out.push({
+      id: `m${index}`, stage_id: "s1", stage_type: "league", section: "league", round: Math.floor(index / 4) + 1, order: index % 4, match_key: `M${index + 1}`,
+      round_label: index % 2 ? "Spieltag" : "Spieltag mit sehr langem Namen für die Gruppenphase am Samstag", status: "pending",
+      station_text: index % 3 ? `PC ${index}` : "Rennsimulator-Cockpit hinten links beim Notausgang",
+      scheduled_at: `2026-10-31T${String(9 + Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}:00Z`,
+      slots: [{ slot: 1, registration_id: `r${index * 2}` }, { slot: 2, registration_id: `r${index * 2 + 1}` }],
+    });
+  }
+  // Ein Lauf mit 8 Plätzen, darunter lange Namen.
+  out.push({
+    id: "h1", stage_id: "s1", stage_type: "league", section: "league", round: 4, order: 0, match_key: "L1", round_label: "Finallauf", status: "pending", match_type: "ffa",
+    scheduled_at: "2026-10-31T16:00:00Z", slots: Array.from({ length: 8 }, (_, index) => ({ slot: index + 1, registration_id: `r${index * 3}` })),
+  });
+  return out;
+}
+
+const STANDINGS = REGS.map((reg, index) => ({
+  registration_id: reg.id, display_name: reg.display_name, rank: index + 1, played: 3, won: 2, drawn: 0, lost: 1, score_diff: 2, points: 6,
+  ...(index === 3 ? { exit: { kind: "withdrawn" } } : {}),
+}));
+
+const CHECKIN = {
+  expected: REGS.map((reg, index) => ({ id: reg.id, name: reg.display_name, ingame_name: index % 3 ? "" : "Langer Ingame-Name mit Zusatz", team_tag: index % 3 ? "" : "LONGTAG", seed: index + 1, checked_in: index < 2 })),
+  waitlist: [{ id: "w1", name: `${LONG[0]} Warteliste` }],
+  counts: { expected: REGS.length, checked_in: 2, waitlist: 1 },
+};
+
+const EVENT = {
+  id: "e1", slug: "probe-event", title: "Probe-Event", start_date: "2026-10-31T08:00:00Z", end_date: "2026-10-31T20:00:00Z", door_time: "2026-10-31T07:30:00Z",
+  tournaments: [
+    { id: "t1", title: `${LONG[0]} Herbst-Cup`, start_date: "2026-10-31T10:00:00Z", end_date: "2026-10-31T14:00:00Z", check_in_from: "2026-10-31T09:00:00Z" },
+    { id: "t2", title: "Kurz-Cup", start_date: "2026-10-31T15:00:00Z", end_date: "2026-10-31T17:00:00Z" },
+  ],
+  f1_challenges: [{ id: "f", title: `${LONG[2]} Fast Lap`, start_date: "2026-10-31T09:00:00Z" }],
+};
+
+async function mockApi(page) {
+  const json = (body, status = 200) => (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("tls_cookie_consent_v1", JSON.stringify({ essential: true, external_media: false, analytics: false, meta: false, tiktok: false, saved_at: Date.now(), expires_at: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
+  });
+  await page.route("**/api/**", json([]));
+  await page.route("**/api/auth/me", json({ detail: "Nicht angemeldet" }, 401));
+  await page.route("**/api/auth/refresh", json({ detail: "Nicht angemeldet" }, 401));
+  await page.route("**/api/settings/public", json({ club_name: "THE LION SQUAD", tagline: "eSports", domain: "example.test" }));
+  await page.route("**/api/tournaments/probe-cup", json({ id: "t1", slug: "probe-cup", title: "Probe-Cup", format: "league", status: "live", can_check_in: true, start_date: "2026-10-31T08:00:00Z" }));
+  await page.route("**/api/tournaments/t1/bracket", json({ tournament: { id: "t1", slug: "probe-cup", format: "league" }, stages: [{ id: "s1", number: 1, stage_type: "league" }], registrations: REGS, matches_v2: matches() }));
+  await page.route("**/api/tournaments/t1/standings", json(STANDINGS));
+  await page.route("**/api/tournaments/t1/print/checkin", json(CHECKIN));
+  await page.route("**/api/events/probe-event", json(EVENT));
+}
+
+/** Je Blatt: nichts ragt aus dem Inhaltsbereich, keine Zeile endet mit „…“, kein Text ist seitlich abgeschnitten. */
+function inspect(page) {
+  return page.evaluate(() => {
+    const out = [];
+    let rows = 0;
+    document.querySelectorAll("[data-orientation]").forEach((sheet, index) => {
+      const body = sheet.querySelector("[data-print-body]");
+      if (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1) out.push(`Blatt ${index + 1}: Inhalt ${body.scrollWidth}x${body.scrollHeight} > ${body.clientWidth}x${body.clientHeight}`);
+      const box = body.getBoundingClientRect();
+      for (const row of body.querySelectorAll("tbody tr")) {
+        rows += 1;
+        const rect = row.getBoundingClientRect();
+        if (rect.bottom > box.bottom + 1) out.push(`Blatt ${index + 1}: Zeile „${row.textContent.trim().slice(0, 40)}“ unter dem Rand`);
+        for (const cell of row.querySelectorAll("td, td *")) {
+          const style = getComputedStyle(cell);
+          if (style.textOverflow === "ellipsis") out.push(`Blatt ${index + 1}: „…“ an „${cell.textContent.trim().slice(0, 40)}“`);
+          if (cell.scrollWidth > cell.clientWidth + 1 || cell.scrollHeight > cell.clientHeight + 1) out.push(`Blatt ${index + 1}: „${cell.textContent.trim().slice(0, 40)}“ abgeschnitten`);
+        }
+      }
+    });
+    return { problems: [...new Set(out)], rows, sheets: document.querySelectorAll("[data-orientation]").length };
+  });
+}
+
+for (const orientation of ["hoch", "quer"]) {
+  test(`Turnier ${orientation}: Tabelle, Spielplan und Check-in-Liste mit langen Namen - ganz, nichts über den Rand`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockApi(page);
+    await page.goto(`/print/tournaments/probe-cup?teile=tabelle,spielplan,liste&listen=${orientation}`);
+    await expect(page.getByTestId("print-checkin-row").first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("print-standing-row").first()).toBeVisible();
+    await expect(page.getByTestId("print-schedule-row").first()).toBeVisible();
+    await expect(page.getByText(LONG[0], { exact: false }).first()).toBeVisible();
+    const result = await inspect(page);
+    if (SHOTS) {
+      for (const kind of ["print-standing-row", "print-schedule-row", "print-checkin-row"]) {
+        await page.getByTestId(kind).first().locator("xpath=ancestor::section[1]").screenshot({ path: `${SHOTS}/druck-${kind}-${orientation}.png` });
+      }
+    }
+    expect(result.rows).toBeGreaterThan(40);
+    expect(result.problems).toEqual([]);
+  });
+
+  test(`Event ${orientation}: Tagesplan mit langen Programmpunkten - ganz, nichts über den Rand`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockApi(page);
+    await page.goto(`/print/events/probe-event?teile=tagesplan&listen=${orientation}`);
+    await expect(page.getByTestId("print-dayplan-row").first()).toBeVisible({ timeout: 15000 });
+    const result = await inspect(page);
+    if (SHOTS) await page.getByTestId("print-dayplan-row").first().locator("xpath=ancestor::section[1]").screenshot({ path: `${SHOTS}/druck-event-${orientation}.png` });
+    expect(result.rows).toBeGreaterThan(2);
+    expect(result.problems).toEqual([]);
+  });
+}

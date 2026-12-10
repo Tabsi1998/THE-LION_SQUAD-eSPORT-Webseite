@@ -206,6 +206,8 @@
 }
 .tls-print-section span { font-weight: 500; font-size: 7.5pt; margin-left: 2mm; }
 .tls-print-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Listen (#2719): Namen und Texte brechen um, auch mitten in einem sehr langen Wort - die Zeile ist dafür gerechnet. */
+.tls-print-wrap { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .tls-print-muted { color: #444; font-size: 7.5pt; }
 .tls-print-box {
   display: inline-flex;
