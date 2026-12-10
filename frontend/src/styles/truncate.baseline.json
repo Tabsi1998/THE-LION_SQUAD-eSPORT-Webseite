@@ -3,11 +3,6 @@
   "dateien": {
     "components/tls/BallotPopup.jsx": 1,
     "components/tls/DiscordNow.jsx": 1,
-    "components/tls/fastlap/FastLapDriverChooser.jsx": 2,
-    "components/tls/fastlap/FastLapGuestLinkDialog.jsx": 1,
-    "components/tls/fastlap/FastLapGuestsPanel.jsx": 1,
-    "components/tls/fastlap/FastLapQueuePanel.jsx": 2,
-    "components/tls/fastlap/FastLapQuickEntry.jsx": 3,
     "components/tls/MarkdownEditor.jsx": 1,
     "components/tls/MentionTextarea.jsx": 2,
     "components/tls/references/PartnerHostBadge.jsx": 1,

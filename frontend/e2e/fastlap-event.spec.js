@@ -24,6 +24,9 @@ const LONG_NAMES = [
   "Ö",
 ];
 
+// Breit und ohne Leerzeichen (40 Zeichen, die Grenze des Gast-Namens): bricht nur nach „_“ und „.“ oder getrennt um.
+const WIDE_GUEST = "WWWWWWWWWWWWW_MMMMMMMMMMMMMM.WWWWWWWWWWW";
+
 function fakeBackend({ lead = true, worst = false } = {}) {
   const WORST = worst;
   const state = {
@@ -53,6 +56,7 @@ function fakeBackend({ lead = true, worst = false } = {}) {
       if (index % 3 === 0) add({ user_id: user.id, track_id: "t-1", time_ms: 0, is_invalid: true });
     });
     state.guests.push({ id: "g-long", display_name: "Maximilian-Alexander von Hohenzoller", number: 1 });
+    state.guests.push({ id: "g-weit", display_name: WIDE_GUEST, number: 2 });
     add({ guest_id: "g-long", track_id: "t-1", time_ms: 599999 });
     add({ guest_id: "g-long", track_id: "t-1", time_ms: 0, is_invalid: true });
     add({ guest_id: "g-long", track_id: "t-1", time_ms: 0, is_invalid: true });
@@ -166,6 +170,26 @@ function fakeBackend({ lead = true, worst = false } = {}) {
     });
   }
   return { state, install, add, board };
+}
+
+/** Nichts abschneiden (#2719): kein Text mit „…“ und kein Text, der aus seiner Fläche läuft - in den Bereichen der Verwaltung. */
+async function cutOrOverflowing(page, testIds) {
+  return page.evaluate((ids) => {
+    const found = [];
+    for (const id of ids) {
+      const root = document.querySelector(`[data-testid="${id}"]`);
+      if (!root) { found.push(`${id} fehlt`); continue; }
+      for (const el of [root, ...root.querySelectorAll("*")]) {
+        // Unsichtbar oder nur für Screenreader (sr-only, 1 px breit) zählt nicht.
+        if (!el.getClientRects().length || !el.textContent.trim() || el.getBoundingClientRect().width <= 1) continue;
+        const style = getComputedStyle(el);
+        const cut = style.textOverflow === "ellipsis" || (style.webkitLineClamp && style.webkitLineClamp !== "none");
+        const out = el.scrollWidth > el.clientWidth + 1 && style.overflowX !== "visible" && !/auto|scroll/.test(style.overflowX);
+        if (cut || out) found.push(`${id}: ${el.tagName} „${el.textContent.trim().slice(0, 40)}“`);
+      }
+    }
+    return found;
+  }, testIds);
 }
 
 async function expectNoPageXOverflow(page) {
@@ -305,7 +329,19 @@ test.describe("Fast Lap vor Ort (#1585)", () => {
         await shot(page, `07-schlimmster-fall-tabelle-${width}`);
         await page.goto("/admin/f1/c-1");
         await expect(page.getByTestId("fl-quick-driver-selected")).toContainText("Maximilian");
-        await expect(page.getByTestId("fl-queue-ontrack")).toContainText("Simulator 1");
+        await expect(page.getByTestId("fl-queue-ontrack")).toContainText("Simulator 1 – Logitech G Pro Rennsitz");
+        await expect(page.getByTestId("fl-quick")).toContainText("Spielberg | Red Bull Ring (Grand-Prix-Kurs, trocken)");
+        // Nichts abschneiden (#2719): Name, Station und Strecke stehen ganz, auch die Gäste und die Gästeliste.
+        await expect(page.getByTestId("f1-guest-g-long")).toContainText("Maximilian-Alexander von Hohenzoller");
+        await page.getByTestId("fl-quick-driver-selected").getByRole("button").click();
+        await page.getByTestId("fl-quick-driver-tab-guest").click();
+        await expect(page.getByTestId("fl-quick-driver-guest-g-weit")).toContainText(WIDE_GUEST);
+        expect(await cutOrOverflowing(page, ["fl-quick", "fl-queue", "f1-guests-panel"])).toEqual([]);
+        // Am Handy darf der Name in „Am Start“ nicht zur schmalen Spalte zwischen Abzeichen und Knöpfen werden:
+        // Wird es eng, rutschen die Knöpfe unter den Text, und dem Namen bleiben mindestens 10rem.
+        const narrow = await page.getByTestId("fl-queue").locator("[data-queue-text]").evaluateAll((els) =>
+          els.map((el) => Math.round(el.getBoundingClientRect().width)).filter((w) => w < 160));
+        expect(narrow).toEqual([]);
         await page.getByTestId("fl-quick").scrollIntoViewIfNeeded();
         await expectNoPageXOverflow(page);
         await shot(page, `08-schlimmster-fall-eingabe-${width}`);
