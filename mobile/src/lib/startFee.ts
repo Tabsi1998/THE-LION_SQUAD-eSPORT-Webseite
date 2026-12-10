@@ -91,3 +91,26 @@ export function ownPriceLine(price: TournamentPrice | null | undefined): string 
   if (price.invoice_ref && price.invoice_status !== "draft") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref} offen – unter „Meine Rechnungen“`;
   return `Dein Startgeld: ${amount} · die Rechnung kommt in dein Konto unter „Meine Rechnungen“`;
 }
+
+/** Die eigene Wahl bei „wählbar“ (#2902) wie im Web (``ownPayOnsite``): erst der Preis, sonst ``fee_payment`` der Anmeldung
+ * (Warteliste, ausstehend - noch ohne Preis); ``undefined`` heißt „noch nicht gewählt“. */
+export function ownPayOnsite(registration: { price?: TournamentPrice | null; fee_payment?: string | null } | null | undefined): boolean | undefined {
+  if (registration?.price) return Boolean(registration.price.pay_onsite);
+  if (registration?.fee_payment) return registration.fee_payment === "onsite";
+  return undefined;
+}
+
+/** Der Satz unter dem Startgeld (#2902): wer zahlt und wie - je Zahlweise; bei „wählbar“ nach der eigenen Wahl (``payOnsite``). */
+export function offerPaymentNote(offer: TournamentOffer | null | undefined, team = false, payOnsite?: boolean): string {
+  const mode = paymentMode(offer);
+  if (mode === "onsite" || (mode === "choice" && payOnsite === true)) {
+    return team
+      ? "Die Teamleitung zahlt das Startgeld für das Team beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung."
+      : "Bezahlt wird beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung.";
+  }
+  if (mode === "choice" && payOnsite === undefined) {
+    // Gewählt wird im Anmeldeblatt der App wie im Web (#2881); dieselben Wörter wie frontend/src/lib/onsiteFees.js.
+    return `${team ? "Die Teamleitung wählt" : "Du wählst"} bei der Anmeldung: beim Check-in vor Ort zahlen (bar oder Karte) oder vorab eine Rechnung.`;
+  }
+  return `${team ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst, wenn die Teilnahme bestätigt ist.`;
+}

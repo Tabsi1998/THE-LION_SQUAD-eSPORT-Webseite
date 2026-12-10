@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  costsLabel, dayLabel, dayTotals, differenceText, methodLabel, onsiteChip, onsiteNotice, paymentMode, receiptLabel, receiptLines,
+  costsLabel, dayLabel, offerPaymentNote, ownPayOnsite, dayTotals, differenceText, methodLabel, onsiteChip, onsiteNotice, paymentMode, receiptLabel, receiptLines,
 } from "./onsiteFees";
 
 describe("Startgeld vor Ort (#2869)", () => {
@@ -49,5 +49,25 @@ describe("Startgeld vor Ort (#2869)", () => {
     expect(lines).toContain("Erhalten am: 31.01.2027, 10:05");
     expect(lines).toContain("Beleg-Nr.: folgt per Mail bzw. im Konto");
     expect(receiptLines({ ...payment, invoice_ref: "FA2701-0007" })).toContain("Beleg-Nr.: FA2701-0007");
+  });
+
+  it("sagt auf der Turnierseite je Zahlweise, wie bezahlt wird (#2902)", () => {
+    const solo = (mode, payOnsite) => offerPaymentNote({ payment_mode: mode }, { payOnsite });
+    expect(solo("invoice")).toBe("Die Rechnung geht an dich. Bezahlt wird erst, wenn die Teilnahme bestätigt ist.");
+    expect(solo("onsite")).toMatch(/beim Check-in vor Ort – bar oder mit Karte/);
+    expect(solo("onsite")).not.toMatch(/Rechnung geht an dich/);
+    expect(solo("choice")).toMatch(/Du wählst bei der Anmeldung/);
+    expect(solo("choice", true)).toMatch(/beim Check-in vor Ort/);
+    expect(solo("choice", false)).toMatch(/Die Rechnung geht an dich/);
+    expect(offerPaymentNote({ payment_mode: "onsite" }, { team: true })).toMatch(/^Die Teamleitung zahlt/);
+    expect(offerPaymentNote(null)).toMatch(/Rechnung geht an dich/);
+  });
+
+  it("liest die eigene Wahl aus Preis oder Anmeldung", () => {
+    expect(ownPayOnsite({ price: { pay_onsite: true } })).toBe(true);
+    expect(ownPayOnsite({ price: { pay_onsite: false }, fee_payment: "onsite" })).toBe(false);
+    expect(ownPayOnsite({ fee_payment: "onsite" })).toBe(true);
+    expect(ownPayOnsite({ fee_payment: "invoice" })).toBe(false);
+    expect(ownPayOnsite(null)).toBeUndefined();
   });
 });

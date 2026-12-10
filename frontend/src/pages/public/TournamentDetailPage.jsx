@@ -33,6 +33,7 @@ import { seoTextPreview } from "@/lib/textPreview";
 import { formatTeamMode, formatTournamentDisplay, hasBracketTree, runningMainView } from "@/lib/tournamentLabels";
 import { gameLabel } from "@/lib/gameLabels";
 import { formatCents, startFeeSummary } from "@/lib/pricing";
+import { offerPaymentNote, ownPayOnsite } from "@/lib/onsiteFees";
 import { TournamentTabs } from "@/components/tls/tournament/TournamentTabs";
 import { useLeagueTrail } from "@/hooks/useLeagueTrail";
 import { tournamentCrumbs } from "@/lib/leagueTrail";
@@ -522,7 +523,7 @@ function TournamentDetailView() {
                   <li key={position.key}>{position.label}: {formatCents(position.amount_cents, t.offer.currency)} {position.basis === "per_person" ? "je Spieler" : position.basis === "per_team" ? "je Team" : ""}</li>
                 ))}
               </ul>
-              <div className="mt-1 tls-type-small text-white/45">{isTeamTournament ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst, wenn die Teilnahme bestätigt ist.</div>
+              <div className="mt-1 tls-type-small text-white/45" data-testid="tournament-offer-payment">{offerPaymentNote(t.offer, { team: isTeamTournament, payOnsite: ownPayOnsite(myReg) })}</div>
             </div>
           )}
 

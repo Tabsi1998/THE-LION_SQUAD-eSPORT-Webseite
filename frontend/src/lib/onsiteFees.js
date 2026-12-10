@@ -29,6 +29,27 @@ export function onsiteNotice(offer) {
   return "";
 }
 
+/** Zahlt diese eigene Anmeldung vor Ort? Mit Preis sagt es der Server, sonst die Wahl an der Anmeldung; ohne beides offen. */
+export function ownPayOnsite(registration) {
+  if (registration?.price) return Boolean(registration.price.pay_onsite);
+  if (registration?.fee_payment) return registration.fee_payment === "onsite";
+  return undefined;
+}
+
+/** Der Satz unter dem Startgeld der Turnierseite (#2902): wer zahlt und wie - je Zahlweise, bei „wählbar“ nach der Wahl. */
+export function offerPaymentNote(offer, { team = false, payOnsite } = {}) {
+  const mode = paymentMode(offer);
+  if (mode === "onsite" || (mode === "choice" && payOnsite === true)) {
+    return team
+      ? "Die Teamleitung zahlt das Startgeld für das Team beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung."
+      : "Bezahlt wird beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung.";
+  }
+  if (mode === "choice" && payOnsite == null) {
+    return `${team ? "Die Teamleitung wählt" : "Du wählst"} bei der Anmeldung: beim Check-in vor Ort zahlen (bar oder Karte) oder vorab eine Rechnung.`;
+  }
+  return `${team ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst, wenn die Teilnahme bestätigt ist.`;
+}
+
 /** Der Text am Haken „Kosten übernehmen“ je nach Zahlweise. */
 export function costsLabel(offer, { team = false, onsite = false } = {}) {
   const payOnsite = paymentMode(offer) === "onsite" || (paymentMode(offer) === "choice" && onsite);

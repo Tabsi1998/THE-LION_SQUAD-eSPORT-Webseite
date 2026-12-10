@@ -4,6 +4,7 @@ import { StatusBadge } from "@/components/tls/StatusBadge";
 import { StepBar, tournamentStep, tournamentSteps } from "@/components/tls/StepBar";
 import { checkInLine, checkInState } from "@/lib/checkInTimes";
 import { formatCents } from "@/lib/pricing";
+import { methodLabel, ownPayOnsite, paymentMode } from "@/lib/onsiteFees";
 import { TeamDayPanel } from "@/components/tls/tournament/TeamDayPanel";
 import { ResultShareButton } from "@/components/tls/ResultShareButton";
 import { LiveQueueStatus } from "@/components/tls/live/LiveQueueStatus";
@@ -18,6 +19,9 @@ export function paymentLine(price) {
   if (!price) return null;
   const amount = formatCents(price.total_cents, price.currency);
   if (price.billing_status === "cancelled") return `${amount} · storniert`;
+  // Vor Ort (#2902): keine Rechnung vorab - offen heißt „beim Check-in“, bezahlt nennt die Zahlart.
+  if (price.billing_status === "onsite") return `${amount} · zahlst du beim Check-in vor Ort – bar oder mit Karte`;
+  if (price.billing_status === "paid" && price.onsite_method) return `${amount} · vor Ort bezahlt (${methodLabel(price.onsite_method)}) – danke!`;
   if (price.billing_status === "paid") return `${amount} · Rechnung ${price.invoice_ref || ""} bezahlt – danke!`.replace("  ", " ");
   if (price.invoice_ref && price.invoice_status !== "draft") return `${amount} · Rechnung ${price.invoice_ref} offen – unter „Meine Rechnungen“`;
   return `${amount} · die Rechnung kommt unter „Meine Rechnungen“`;
@@ -63,7 +67,7 @@ export function MyStandCard({ tournament: t, registration: myReg, team = null, i
           <div className="flex items-start gap-2"><Wallet className="w-4 h-4 text-white/50 mt-0.5" /><div><dt className="tls-type-label text-white/50">Startgeld</dt><dd data-testid="tournament-own-price">{line}</dd></div></div>
         ) : null}
         {!line && t.offer && myReg.user_id && ["pending", "waitlist"].includes(myReg.status) ? (
-          <div className="flex items-start gap-2"><Wallet className="w-4 h-4 text-white/50 mt-0.5" /><div><dt className="tls-type-label text-white/50">Startgeld</dt><dd className="text-white/60" data-testid="tournament-price-pending">Bezahlt wird erst, wenn deine Teilnahme bestätigt ist.</dd></div></div>
+          <div className="flex items-start gap-2"><Wallet className="w-4 h-4 text-white/50 mt-0.5" /><div><dt className="tls-type-label text-white/50">Startgeld</dt><dd className="text-white/60" data-testid="tournament-price-pending">{paymentMode(t.offer) === "onsite" || ownPayOnsite(myReg) ? "Bezahlt wird beim Check-in vor Ort, sobald deine Teilnahme bestätigt ist." : "Bezahlt wird erst, wenn deine Teilnahme bestätigt ist."}</dd></div></div>
         ) : null}
         {/* Die wirksamen Zeiten (#1938): nach einem Check-in von Hand nie „ab 10:56 bis 10:48“. */}
         {checkIn ? (

@@ -35,7 +35,7 @@ import { getRegistrationState } from "../../lib/registration";
 import { TeamDayCard } from "../../components/tournament/TeamDayCard";
 import { TournamentMapPools } from "../../components/tournament/TournamentMapPools";
 import { ResultShareCard } from "../../components/ResultShareCard";
-import { ownPriceLine, startFeeSummary } from "../../lib/startFee";
+import { offerPaymentNote, ownPayOnsite, ownPriceLine, startFeeSummary } from "../../lib/startFee";
 import { isGuestUser } from "../../live";
 import { FriendsAtEventCard } from "../../components/FriendsAtEventCard";
 import { offerFriendsHint } from "../../lib/friendsHint";
@@ -517,7 +517,7 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
                   <View style={styles.feeBox} testID="tournament-offer">
                     <Muted style={styles.feeLabel}>Startgeld</Muted>
                     <Body style={styles.strong}>{startFeeSummary(tournament.offer, tournament.team_mode || "solo", tournament.team_size || 1)}</Body>
-                    <Muted>{isTeamTournament ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst mit der verbindlichen Teilnahme.</Muted>
+                    <Muted testID="tournament-offer-payment">{offerPaymentNote(tournament.offer, isTeamTournament, ownPayOnsite(ownRegistration))}</Muted>
                   </View>
                 ) : null}
                 {guest ? (

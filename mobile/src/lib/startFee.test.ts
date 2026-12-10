@@ -1,4 +1,4 @@
-import { costsHint, costsLabel, formatCents, onsiteNotice, ownPriceLine, paymentMode, quoteTotal, startFeeSummary } from "./startFee";
+import { costsHint, costsLabel, formatCents, offerPaymentNote, onsiteNotice, ownPayOnsite, ownPriceLine, paymentMode, quoteTotal, startFeeSummary } from "./startFee";
 
 // Startgeld in der App (#319): dieselbe Vorschau wie im Web - Solo eine Person, Team der Roster.
 
@@ -68,4 +68,25 @@ test("eigener Preis vor Ort: offen sagt Check-in, bezahlt nennt die Zahlart", ()
     .toBe("Dein Startgeld: 15,00 € · vor Ort bar bezahlt – danke! Den Beleg findest du unter „Meine Rechnungen“");
   expect(ownPriceLine({ total_cents: 1500, billing_status: "paid", pay_onsite: true, onsite_method: "card" })).toContain("mit Karte bezahlt");
   expect(ownPriceLine({ total_cents: 1500, billing_status: "cancelled", pay_onsite: true })).toContain("storniert");
+});
+
+test("Satz unter dem Startgeld je Zahlweise (#2902)", () => {
+  const onsite = { ...OFFER, payment_mode: "onsite" as const };
+  expect(offerPaymentNote(onsite)).toBe("Bezahlt wird beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung.");
+  expect(offerPaymentNote(onsite, true)).toMatch(/^Die Teamleitung zahlt/);
+  expect(offerPaymentNote({ ...OFFER, payment_mode: "choice" })).toBe("Du wählst bei der Anmeldung: beim Check-in vor Ort zahlen (bar oder Karte) oder vorab eine Rechnung.");
+  expect(offerPaymentNote({ ...OFFER, payment_mode: "choice" })).not.toMatch(/im Web/);
+  expect(offerPaymentNote({ ...OFFER, payment_mode: "choice" }, false, true)).toMatch(/beim Check-in vor Ort/);
+  expect(offerPaymentNote({ ...OFFER, payment_mode: "choice" }, false, false)).toBe("Die Rechnung geht an dich. Bezahlt wird erst, wenn die Teilnahme bestätigt ist.");
+  expect(offerPaymentNote(OFFER)).toBe("Die Rechnung geht an dich. Bezahlt wird erst, wenn die Teilnahme bestätigt ist.");
+});
+
+test("eigene Wahl bei „wählbar“: auch ohne Preis aus der Anmeldung (#2902)", () => {
+  expect(ownPayOnsite({ fee_payment: "onsite" })).toBe(true);
+  expect(ownPayOnsite({ fee_payment: "invoice" })).toBe(false);
+  expect(ownPayOnsite({ price: { total_cents: 1500, pay_onsite: true }, fee_payment: "invoice" })).toBe(true);
+  expect(ownPayOnsite({})).toBeUndefined();
+  expect(ownPayOnsite(null)).toBeUndefined();
+  // Warteliste mit „vor Ort“: die Turnierseite nennt den Check-in, nicht mehr „Du wählst …“.
+  expect(offerPaymentNote({ ...OFFER, payment_mode: "choice" }, false, ownPayOnsite({ fee_payment: "onsite" }))).toMatch(/^Bezahlt wird beim Check-in vor Ort/);
 });

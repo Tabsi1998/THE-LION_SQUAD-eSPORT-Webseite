@@ -526,6 +526,9 @@ def _public_registration(reg: dict, user: dict | None, is_staff: bool) -> dict:
         out["deleted"] = True
     if is_self:
         out["user_id"] = reg.get("user_id")
+        # Die eigene Wahl bei „wählbar“ (#2902) - auch ohne Preis (Warteliste, ausstehend) sagt die Turnierseite danach.
+        if reg.get("fee_payment"):
+            out["fee_payment"] = reg.get("fee_payment")
         from services.tournament_fees import public_price
         price = public_price(reg)
         if price:
