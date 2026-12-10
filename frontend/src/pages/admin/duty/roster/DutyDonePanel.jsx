@@ -93,6 +93,11 @@ function DoneRow({ shift, busy, onMark, onEditMinutes }) {
         <StatusChip kind={chip.kind} label={key === "done" ? `${chip.label} · ${durationText(shift.done_minutes)}` : chip.label}
           testId={`duty-done-state-${shift.id}`} />
       </div>
+      {shift.gone ? (
+        <p className="mt-3 tls-type-small text-white/55" data-testid={`duty-done-gone-${shift.id}`}>
+          Konto gelöscht – nur noch lesbar. Die Stunden zählen unter „Gelöschtes Konto“.
+        </p>
+      ) : (
       <div className="mt-3 flex flex-wrap gap-2">
         {key !== "done" ? (
           <button type="button" onClick={() => onMark([{ shift_id: shift.id, state: "done" }])} disabled={busy} data-testid={`duty-done-mark-${shift.id}`}
@@ -118,6 +123,7 @@ function DoneRow({ shift, busy, onMark, onEditMinutes }) {
           </button>
         ) : null}
       </div>
+      )}
     </li>
   );
 }

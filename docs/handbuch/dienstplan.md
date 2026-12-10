@@ -324,7 +324,8 @@ Bereichs, ziehen nur die noch offenen Dienste mit. Erfasste Dienste bleiben, wie
 mehrtägigen Events die späteren Tage weiter planen.
 
 Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen stehen. Ihre Stunden zählen weiter,
-unter „Gelöschtes Konto“.
+unter „Gelöschtes Konto“. Solche Dienste sind nur noch lesbar: Zurücksetzen oder Ändern geht nicht mehr, Entfernen schon –
+dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, lässt es sich nicht löschen, nur archivieren.
 
 ## „Mein Dienst“ für Helfer
 
@@ -359,6 +360,8 @@ unter „Gelöschtes Konto“.
 | Einteilen im Schicht-Raster: „Es wurde niemand eingeteilt“ | Eine gewählte Person hat zur selben Zeit schon Dienst | Diese Person aus der Auswahl nehmen, dann noch einmal |
 | Helfer sieht „Keine Abfrage gefunden“ | Die Person wurde nicht gefragt | „Schicht-Wünsche abfragen“ mit ihr (einzelne Person) |
 | „Dieser Dienst ist schon als geleistet bzw. nicht erschienen erfasst …“ | Der Dienst ist unter „Geleistet“ erfasst | Dort zurücksetzen, dann ändern |
+| „Dieser Dienst gehört zu einem gelöschten Konto und ist nur noch lesbar …“ | Das Konto der Person ist gelöscht | Nichts zu tun – entfernen geht, dann fallen die Stunden weg |
+| „Für dieses Event sind geleistete Dienste erfasst …“ beim Löschen des Events | Unter „Geleistet“ sind Stunden erfasst | Event archivieren statt löschen |
 | „Erfassen geht nur bei Diensten, die schon begonnen haben …“ | Der Dienst liegt noch in der Zukunft | Ab dem Beginn erfassen |
 | „Die Frist für die Schicht-Wünsche ist vorbei“ | Frist abgelaufen oder Abfrage beendet | Noch einmal abfragen oder direkt mit der Person reden |
 

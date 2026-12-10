@@ -121,3 +121,18 @@ test("die Stunden gelöschter Konten stehen gesammelt unter „Gelöschtes Konto
   expect(within(people).getAllByRole("listitem")).toHaveLength(2);
   expect(people).toHaveTextContent("Gelöschtes Konto1 Dienst · 1 Std.");
 });
+
+test("ein erfasster Dienst eines gelöschten Kontos steht als erfasst da – ohne Knöpfe", async () => {
+  const gone = { ...DUTY, id: "s-9", user_id: null, start_at: "2026-12-12T09:00:00Z", end_at: "2026-12-12T10:00:00Z", start: "10:00", end: "11:00", minutes: 60,
+    planned_minutes: 60, name: "Gelöschtes Konto", can_mark: false, gone: true, done_state: "done", done_minutes: 60 };
+  serve(viewWith({ shifts: [...viewWith().shifts, gone] }));
+  renderPage();
+  const row = await screen.findByTestId("duty-done-row-s-9");
+  expect(row).toHaveAttribute("data-state", "done");
+  expect(screen.getByTestId("duty-done-state-s-9")).toHaveTextContent("Geleistet · 1 Std.");
+  expect(screen.getByTestId("duty-done-gone-s-9")).toHaveTextContent("Konto gelöscht – nur noch lesbar");
+  expect(within(row).queryAllByRole("button")).toHaveLength(0);
+  // „Noch nicht begonnen“ zählt nur Cleo.
+  expect(screen.getByTestId("duty-done-later")).toHaveTextContent("1 Dienst hat noch nicht begonnen");
+});
+

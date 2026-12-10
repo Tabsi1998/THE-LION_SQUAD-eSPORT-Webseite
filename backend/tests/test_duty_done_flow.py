@@ -215,6 +215,24 @@ async def test_export_and_account_deletion_keep_done_duty_without_gap(flow):
     assert row is not None and row["done_minutes"] == 200
     assert view["done"]["minutes"] == 200
 
+    # Nur noch lesbar (QA #2843): im Reiter als erfasst, aber nicht mehr erfassbar - mit einer Meldung, die nichts Unmögliches verlangt.
+    gone = next(s for s in view["shifts"] if s["id"] == duty["id"])
+    assert gone["gone"] is True and gone["can_mark"] is False and gone["done_state"] == "done"
+    for body in ({"state": None}, {"state": "no_show"}, {"state": "done", "minutes": 100}):
+        response = await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], **body}]})
+        assert response.status_code == 409 and "gelöschten Konto" in response.json()["detail"], response.text
+    response = await flow.patch(f"{base(event)}/shifts/{duty['id']}", json={"version": view["roster"]["version"], "start": "13:00"})
+    assert response.status_code == 409 and "gelöschten Konto" in response.json()["detail"]
+    printed = await ok(await flow.get(f"{base(event)}/print"))
+    assert next(b for b in printed["blocks"] if b["id"] == duty["id"])["name"] == "Gelöschtes Konto"
+    # Erfasste Stunden halten das Löschen des Events auf.
+    assert "archivieren" in (await duty_roster.delete_block_reason(flow.db, event) or "")
+
+    # Entfernen geht - sofort, ohne Nachricht; die Stunden fallen weg.
+    view = await ok(await flow.delete(f"{base(event)}/shifts/{duty['id']}", params={"version": view["roster"]["version"]}))
+    assert await flow.db.duty_shifts.find_one({"id": duty["id"]}) is None
+    assert view["done"]["minutes"] == 0 and not view["pending"]["has_changes"]
+
 
 @pytest.mark.asyncio
 async def test_mark_all_takes_more_than_300_duties_at_once(flow):

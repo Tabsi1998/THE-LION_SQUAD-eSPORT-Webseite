@@ -46,3 +46,14 @@ describe("doneKey und parseMinutes", () => {
     expect(parseMinutes("")).toBeNull();
   });
 });
+
+describe("doneGroups mit gelöschtem Konto", () => {
+  it("listet einen erfassten Dienst ohne can_mark und zählt ihn nicht als „noch nicht begonnen“", () => {
+    const gone = { id: "s-9", kind: "duty", event_day: "2026-12-12", start_at: "2026-12-12T08:00:00Z", name: "Gelöschtes Konto", area_id: "a-1",
+      can_mark: false, gone: true, done_state: "done", done_minutes: 60 };
+    const { groups, later, openIds } = doneGroups({ ...view, shifts: [...view.shifts, gone] });
+    expect(groups[0].rows.map((row) => row.id)).toContain("s-9");
+    expect(later).toBe(1);
+    expect(openIds).not.toContain("s-9");
+  });
+});

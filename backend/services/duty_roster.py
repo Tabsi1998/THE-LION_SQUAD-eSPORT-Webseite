@@ -1032,10 +1032,15 @@ async def delete_shift(db, event: dict, shift_id: str, expected, me: dict) -> No
         shift = await db.duty_shifts.find_one({"id": shift_id, "roster_id": roster.get("id") or "-", "removed": {"$ne": True}}, {"_id": 0})
         if not shift:
             raise DutyError(404, "Diesen Block gibt es nicht (mehr).")
-        _guard_done([shift])
+        # Ein erfasster Dienst eines gelöschten Kontos (QA #2843) geht ganz - es gibt niemanden, dem er entfällt.
+        gone = duty_done.is_gone(shift)
+        if not gone:
+            _guard_done([shift])
         now = now_utc().isoformat()
         await _bump(db, roster, expected, me, now)
-        if shift.get("published"):
+        if gone:
+            await db.duty_shifts.delete_one({"id": shift_id})
+        elif shift.get("published"):
             await db.duty_shifts.update_one({"id": shift_id}, {"$set": {"removed": True, "updated_at": now, "updated_by": me["id"]}})
         else:
             await db.duty_shifts.delete_one({"id": shift_id})
@@ -1106,7 +1111,8 @@ async def print_view(db, event: dict, *, phone: bool = False) -> dict:
                    "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None,
                    "contact_phone": (area.get("contact_phone") or None) if phone else None} for area in areas],
         "blocks": [{"id": shift["id"], "area_id": shift.get("area_id"), "user_id": shift.get("user_id"), "kind": shift.get("kind") or "duty",
-                    "name": names.get(shift.get("user_id")) or "Unbekannt", "event_day": shift.get("event_day"),
+                    "name": (names.get(shift.get("user_id")) or "Unbekannt") if shift.get("user_id") else duty_done.GONE_NAME,
+                    "event_day": shift.get("event_day"),
                     "start_at": shift.get("start_at"), "end_at": shift.get("end_at"), "shift_id": shift.get("shift_id")} for shift in shifts],
         # Druck mit Schicht-Spalten (#2718): die Schichten und je Tag, Schicht und Bereich die Zeit der Zelle.
         "shift_defs": [{key: row.get(key) for key in ("id", "name", "start", "end")} for row in duty_shift_defs.defs_of(roster)],
@@ -1646,6 +1652,10 @@ async def delete_block_reason(db, event: dict) -> str | None:
     roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0, "id": 1, "published_version": 1})
     if not roster or roster.get("published_version") is None:
         return None
+    # Erfasste Stunden (Stufe 4) gingen mit - auch wenn alle Eingeteilten inzwischen gelöschte Konten sind (QA #2843).
+    if await db.duty_shifts.find_one({"roster_id": roster["id"], "done_state": {"$ne": None}, "removed": {"$ne": True}}, {"_id": 1}):
+        return ("Für dieses Event sind geleistete Dienste erfasst. Bitte archivieren statt löschen – sonst gingen die Stunden "
+                "verloren.")
     if not await db.duty_shifts.find_one({"roster_id": roster["id"], "published.user_id": {"$ne": None}}, {"_id": 1}):
         return None
     return ("Für dieses Event gibt es einen veröffentlichten Dienstplan. Bitte das Event zuerst absagen – dann erfahren alle "

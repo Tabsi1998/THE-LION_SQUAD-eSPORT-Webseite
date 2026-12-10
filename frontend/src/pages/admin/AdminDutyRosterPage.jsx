@@ -142,7 +142,10 @@ export default function AdminDutyRosterPage() {
     const published = shift.state !== "new";
     if (!await confirm({
       title: shift.kind === "break" ? "Pause entfernen?" : "Dienst entfernen?",
-      description: published
+      // Erfasster Dienst eines gelöschten Kontos (QA #2843): niemand bekommt eine Nachricht, aber die Stunden fallen weg.
+      description: shift.gone
+        ? "Der Dienst gehört zu einem gelöschten Konto. Er verschwindet sofort, seine Stunden zählen dann nicht mehr."
+        : published
         ? `${shift.name} bekommt mit „Änderungen veröffentlichen“ die Nachricht, dass der Block entfällt.`
         : "Der Block ist noch nicht veröffentlicht – er verschwindet einfach.",
       confirmLabel: "Entfernen", cancelLabel: "Zurück", tone: "danger",

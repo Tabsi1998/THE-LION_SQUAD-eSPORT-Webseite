@@ -26,6 +26,8 @@ STATES = ("done", "no_show")
 # So viele, wie ein Plan Blöcke haben darf (``duty_roster.SHIFT_MAX``) - „Alle offenen als geleistet“ geht in einem Schritt.
 MARK_MAX = 3000
 GONE_NAME = "Gelöschtes Konto"
+GONE_LOCKED = ("Dieser Dienst gehört zu einem gelöschten Konto und ist nur noch lesbar. Er lässt sich nur noch entfernen – dann "
+               "fallen seine Stunden weg.")
 MINUTES_MAX = 24 * 60
 LOCKED = "Dieser Dienst ist schon als geleistet bzw. nicht erschienen erfasst. Erst unter „Geleistet“ zurücksetzen, dann ändern."
 
@@ -70,8 +72,17 @@ def can_mark(shift: dict, roster: dict, now: datetime) -> bool:
     return bool(start and start <= now)
 
 
+def is_gone(shift: dict | None) -> bool:
+    """Erfasster Dienst eines gelöschten Kontos (QA #2843): nur noch lesbar - er lässt sich weder ändern noch zurücksetzen, nur
+    entfernen (dann fallen seine Stunden weg)."""
+    return bool(shift and shift.get("done_state") and not shift.get("user_id"))
+
+
 def locked_reason(shift: dict | None) -> str | None:
-    """Ein erfasster Dienst bleibt, wie er ist - verschieben, umteilen oder entfernen erst nach dem Zurücksetzen."""
+    """Ein erfasster Dienst bleibt, wie er ist - verschieben oder umteilen erst nach dem Zurücksetzen. Der Dienst eines gelöschten
+    Kontos lässt sich gar nicht mehr ändern; entfernen geht (``duty_roster.delete_shift``)."""
+    if is_gone(shift):
+        return GONE_LOCKED
     return LOCKED if shift and shift.get("done_state") else None
 
 
@@ -80,7 +91,7 @@ def shift_fields(shift: dict, shifts: list[dict], roster: dict, now: datetime) -
     if shift.get("kind", "duty") != "duty":
         return {}
     return {"done_state": shift.get("done_state"), "done_minutes": shift.get("done_minutes"),
-            "planned_minutes": planned_minutes(shift, shifts), "can_mark": can_mark(shift, roster, now)}
+            "planned_minutes": planned_minutes(shift, shifts), "can_mark": can_mark(shift, roster, now), "gone": is_gone(shift)}
 
 
 def summary(shifts: list[dict], roster: dict, names: dict[str, str], now: datetime) -> dict:
@@ -129,6 +140,8 @@ def resolve(rows: list[dict], shifts: list[dict], roster: dict, now: datetime | 
             raise DoneError(404, "Diesen Dienst gibt es nicht (mehr). Bitte neu laden.")
         if roster.get("published_version") is None:
             raise DoneError(409, "Erfassen geht erst, wenn der Plan veröffentlicht ist.")
+        if is_gone(shift):
+            raise DoneError(409, GONE_LOCKED)
         if not can_mark(shift, roster, current):
             raise DoneError(409, "Erfassen geht nur bei Diensten, die schon begonnen haben – nicht bei Pausen.")
         state = row.get("state")
