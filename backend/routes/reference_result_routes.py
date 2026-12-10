@@ -12,15 +12,12 @@ Server nimmt nur strukturierte Zeilen. Kurzfassung des Vertrags: ``docs/entwickl
      version, sheet | null, target: "sheet" | "pending_draft",
      participants: [{id, name, start_number, default_team, kind, is_club_member*, link_status*}]}
 
-``version`` ist 0, solange es kein Blatt gibt. ``sheet`` enthält ``rows``, ``matches``, ``official_totals``,
-``official_team_totals``, ``official_table``, ``note``, ``status`` („draft“/„published“), ``version`` und
-``pending_draft`` (Entwurf neben dem veröffentlichten Blatt oder ``null``). ``target`` sagt, wohin Übernehmen schreibt.
-``series.own_team_list`` nennt die eigenen Teams samt Schreibweisen (#1931) - damit erkennt die Oberfläche beim Einfügen
-der Begegnungsliste das eigene Spiel; ``series.map_names`` die Map-Namen, die in der Saison schon stehen (Vorschläge,
-häufigste zuerst). Team-Liga (#1931): ``matches`` hält das eigene Spiel und die übrigen Spiele des Spieltags; Maps in
-der Reihenfolge des Vetos mit Rolle (``banned``, ``picked``, ``decider``, ``played``), wer (``own``/``opponent``),
-optional ``map_id`` (Map-Bibliothek, #1616) und Aufstellung je Map, dazu Termin des Spiels (``day``, ``time``) - siehe
-``services/team_league_sheet.py``.
+``version`` ist 0, solange es kein Blatt gibt. ``sheet`` enthält ``rows``, ``official_totals``,
+``official_team_totals``, ``note``, ``status`` („draft“/„published“), ``version`` und ``pending_draft`` (Entwurf neben
+dem veröffentlichten Blatt oder ``null``). ``target`` sagt, wohin Übernehmen schreibt. ``series.own_team_list`` nennt
+die eigenen Teams samt Schreibweisen (#1931). Die Team-Liga ist ausgebaut (#2025, Teil 3): Spiele, Maps, Aufstellung
+und die Tabelle laut Veranstalter nimmt das Blatt nicht mehr an (ältere Formulare schicken sie noch - still
+übergangen).
 Captains bekommen keine ``*_by``-Kennungen.
 
 **Captains** sehen nur, wer bekannt ist und wer neu - keine Zuordnung, keinen Alias, keine Vereinsmitgliedschaft
@@ -34,12 +31,7 @@ Captains bekommen keine ``*_by``-Kennungen.
              day_points?, partner?: {participant_id? | name?}, bonus_keys?: ["<Kennung>"]}],
      double_up?: false,
      fastest_lap?: {participant_id? | name?, start_number?, time?}, driver_of_the_day?: "Name" | {participant_id? | name?},
-     matches: [{home, away, home_score, away_score, maps: [{name, map_id?, role?, by?, home_score?, away_score?,
-                                                            lineup?}],
-                lineup: [{participant_id? | name?, start_number?}], day?, time?}],
-     official_team_totals: {"<Team>": Zahl}, official_table: [{team, rank?, played?, won?, drawn?, lost?,
-                                                                score_for?, score_against?, score_diff?, points?}],
-     note?}
+     official_team_totals: {"<Team>": Zahl}, note?}
 
 Antwort::
 
@@ -47,16 +39,14 @@ Antwort::
      rows: [{index, participant_id, match, name, is_new, is_club_member*, place, team, marks, points, points_source,
              scored: {points, base, bonus, penalty, source, participated}, partner_id, bonus_keys, bonus,
              day_rounds: [{place?, points, lobby?} | null] | null, day_points}],
-     matches, unknown_names: [{participant_id, name, start_number, team, rows, matches, auto_assigned*, alias*,
-                               suggestions*}],
+     unknown_names: [{participant_id, name, start_number, team, rows, auto_assigned*, alias*, suggestions*}],
      club_members*: [{participant_id, name, profile_name}],
-     standings: {round_seq, scopes: {drivers|teams|table: [Zeile mit rank, rank_change, points, computed_points,
+     standings: {round_seq, scopes: {drivers|teams: [Zeile mit rank, rank_change, points, computed_points,
                                                           official_points, deviation, … name, is_new,
                                                           is_club_member*]}} | null,
      final: {top_n, participant_ids, entered, left} | null, latest: {round_id, round_seq, scopes} | null}
 
-``Problem`` ist ``{code, message, rows: [Index der Zeile], match?, places?, scope?, map?, map_field?}`` (``map``:
-Index der Map im Spiel ``match``, ``map_field``: das Feld, Prüfung #1931). ``match`` sagt, wie eine Zeile
+``Problem`` ist ``{code, message, rows: [Index der Zeile], places?, scope?}``. ``match`` sagt, wie eine Zeile
 gefunden wurde: ``id``, ``name``, ``name_untagged``, ``start_number`` oder ``new``. Neue Namen haben in der Vorschau
 die Kennung ``neu:<Schlüssel>``. ``standings`` ist der Zwischenstand nach diesem Termin, als wäre das Blatt
 veröffentlicht; ``rank_change`` vergleicht mit dem Termin davor. ``latest`` kommt nur, wenn danach schon Termine
@@ -107,7 +97,7 @@ from __future__ import annotations
 import difflib
 import math
 from datetime import date
-from typing import Dict, List, Literal, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -115,11 +105,10 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from database import get_db
-from match_rules import RESULT_MAX_SCORE
-from models import ReferencePointsSource, ReferenceResultMark, ReferenceResultStatus, _clock, new_id, now_utc
+from models import ReferencePointsSource, ReferenceResultMark, ReferenceResultStatus, new_id, now_utc
 from services import (
     race_weekend, read_spellings, reference_originals, reference_running_cache, reference_series, series_adjustments,
-    series_identity, series_kinds, series_results, team_league_maps, tournament_days,
+    series_identity, series_kinds, series_results, tournament_days,
 )
 from routes.reference_round_routes import _dated_order, _write_order
 from services.dolibarr_policy import club_today
@@ -135,16 +124,13 @@ router = APIRouter(prefix="/api/reference-series", tags=["reference-series"],
 
 BASE = "/admin/series/{series_id}/rounds/{round_id}/results"
 MAX_ROWS = 500
-MAX_MATCHES = 50
-MAX_MAPS = 15
-MAX_LINEUP = 40
 MAX_TABLE = 100
 TOTAL_LIMIT = 100_000
 STALE = "Das Ergebnis wurde inzwischen geändert – bitte neu laden."
 BROKEN_RULES = "Die Regeln der Serie lassen sich nicht anwenden – bitte in der Saison prüfen."
 BROKEN_SHEETS = "Die Ergebnisse der Serie lassen sich so nicht werten – bitte die veröffentlichten Blätter prüfen."
 ROUND_FIELDS = ("id", "order", "code", "title", "venue", "club_day", "starts_at", "status", "kind", "counts",
-                "opponent", "country_code", "session", "at_home", "club_day_end")
+                "country_code", "session")
 PARTICIPANT_FIELDS = ("id", "name", "start_number", "default_team", "kind", "is_club_member", "link_status")
 # Captains: nur, wer in der Saison steht - Zuordnung, Alias und Vereinsmitgliedschaft liest nur die Verwaltung (#1743).
 CAPTAIN_PARTICIPANT_FIELDS = ("id", "name", "start_number", "default_team", "kind")
@@ -210,72 +196,10 @@ class ResultFastestLap(ResultParticipantRef):
     time: Optional[str] = Field(default=None, max_length=20)
 
 
-class ResultMapEntry(BaseModel):
-    """Eine Map im Veto (#1931): Name, später die Kennung aus der Map-Bibliothek (``map_id``, #1616), die Rolle
-    (``banned``, ``picked``, ``decider``, ``played`` - ohne Rolle gespielt), bei Bann und Wahl wer
-    (``own``/``opponent``), das Ergebnis (nicht bei Bann) und optional die Aufstellung dieser Map. Eine gespielte Map
-    (``played``/ohne Rolle) braucht beide Stände, Wahl und Decider beide oder keinen - sonst 422 mit ``map`` und
-    ``map_field`` im Problem (Prüfung #1931)."""
-    name: str = Field(min_length=1, max_length=80)
-    map_id: Optional[str] = Field(default=None, max_length=80)
-    # Modus im Map-Pool der Saison (#1616): mit ``map_id`` geprüft je Modus, ohne Angabe in irgendeinem Modus des Pools.
-    mode: Optional[str] = Field(default=None, max_length=40)
-    role: Optional[Literal["banned", "picked", "decider", "played"]] = None
-    by: Optional[Literal["own", "opponent"]] = None
-    home_score: Optional[float] = Field(default=None, ge=0, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    away_score: Optional[float] = Field(default=None, ge=0, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    lineup: List[ResultParticipantRef] = Field(default_factory=list, max_length=MAX_LINEUP)
-
-
-class ResultMatchEntry(BaseModel):
-    """Team-Liga: ein Spiel des Spieltags mit Ergebnis, Maps und Aufstellung (wer gespielt hat) - das eigene und, wenn
-    gewünscht, die übrigen (#1931). ``day``/``time``: Wiener Tag und Uhrzeit des Spiels."""
-    home: str = Field(min_length=1, max_length=120)
-    away: str = Field(min_length=1, max_length=120)
-    home_score: float = Field(ge=0, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    away_score: float = Field(ge=0, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    maps: List[ResultMapEntry] = Field(default_factory=list, max_length=MAX_MAPS)
-    lineup: List[ResultParticipantRef] = Field(default_factory=list, max_length=MAX_LINEUP)
-    day: Optional[str] = Field(default=None, max_length=10)
-    time: Optional[str] = Field(default=None, max_length=5)
-
-    @field_validator("day")
-    @classmethod
-    def _day(cls, value):
-        text = (value or "").strip()
-        if not text:
-            return None
-        try:
-            return date.fromisoformat(text).isoformat()
-        except ValueError:
-            raise ValueError("Tag des Spiels als JJJJ-MM-TT.") from None
-
-    @field_validator("time")
-    @classmethod
-    def _time(cls, value):
-        return _clock(value)
-
-
-class ResultTableEntry(BaseModel):
-    """Zeile der Tabelle laut Veranstalter nach diesem Spieltag (Entscheidung 3) - der offizielle Wert."""
-    team: str = Field(min_length=1, max_length=120)
-    rank: Optional[int] = Field(default=None, ge=1, le=1000)
-    played: Optional[int] = Field(default=None, ge=0, le=1000)
-    won: Optional[int] = Field(default=None, ge=0, le=1000)
-    drawn: Optional[int] = Field(default=None, ge=0, le=1000)
-    lost: Optional[int] = Field(default=None, ge=0, le=1000)
-    score_for: Optional[float] = Field(default=None, ge=0, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    score_against: Optional[float] = Field(default=None, ge=0, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    score_diff: Optional[float] = Field(default=None, ge=-RESULT_MAX_SCORE, le=RESULT_MAX_SCORE, allow_inf_nan=False)
-    points: Optional[float] = Field(default=None, ge=-TOTAL_LIMIT, le=TOTAL_LIMIT, allow_inf_nan=False)
-
-
 class ResultSheetInput(BaseModel):
     """Ein Ergebnisblatt zum Prüfen (Vorschau)."""
     rows: List[ResultEntryRow] = Field(default_factory=list, max_length=MAX_ROWS)
-    matches: List[ResultMatchEntry] = Field(default_factory=list, max_length=MAX_MATCHES)
     official_team_totals: Dict[str, float] = Field(default_factory=dict)
-    official_table: List[ResultTableEntry] = Field(default_factory=list, max_length=MAX_TABLE)
     note: Optional[str] = Field(default=None, max_length=1000)
     fastest_lap: Optional[ResultFastestLap] = None  # #1927
     driver_of_the_day: Optional[ResultParticipantRef] = None  # #1927, auch nur als Name
@@ -419,7 +343,7 @@ def _day_update(kind: str | None, round_doc: dict, day: str | None) -> dict | No
     """Ein gewerteter Termin braucht ein Datum (#2024, Entscheidung des Obmanns 26.10.): Wird ein Termin ohne Datum
     gewertet, muss der Vorgang den Tag mitbringen (``round_day``) - sonst 422 mit klarer Meldung, bevor etwas
     geschrieben ist. Liefert die Änderung am Termin (Tag, mit der gemerkten Uhrzeit der Zeitpunkt) oder ``None``, wenn
-    der Termin schon ein Datum hat bzw. die Art keines verlangt (Team-Liga, unverändert)."""
+    der Termin schon ein Datum hat bzw. die Art keines verlangt."""
     if round_doc.get("club_day") or not series_kinds.shows(kind, "result_needs_day"):
         return None
     if not day:
@@ -493,9 +417,6 @@ async def _prepare(db, access: SeriesAccess, round_doc: dict, body: ResultSheetI
     rules = await _round_rules(db, access.series, round_doc)
     participants = await _participants(db, access.series_id)
     resolution = series_results.resolve(body.model_dump(), participants, rules)
-    # Maps aus der Bibliothek (#1616): nur aus der geltenden Auswahl, Name und Bild als Snapshot ins Blatt - Maps des
-    # schon gespeicherten Blatts behalten ihren Snapshot.
-    await team_league_maps.attach(db, access.series, resolution, await _sheet(db, access.series_id, round_doc["id"]))
     series_results.check(resolution, rules, round_doc, club_today(), own_teams(access.series))
     if race_weekend.session_kind(round_doc.get("session")) == "qualifying":
         # Qualifying (#1930): dass es nicht zur Wertung zählt, ist gewollt; die Pole setzt sich im Qualifying fürs
@@ -612,7 +533,7 @@ async def _unknown_names(db, access: SeriesAccess, resolution) -> tuple[list[dic
     """Neue Namen. Der Vorstand bekommt Vorschläge, das Alias-Ziel und ``auto_assigned`` dazu, dazu die Namen, die ein
     bestätigter Alias gleich einem Mitglied zuordnet. Captains nur die Namen - Aliase liest nur die Verwaltung."""
     people = list(resolution.new_people.values())
-    fields = ("participant_id", "name", "start_number", "team", "rows", "matches")
+    fields = ("participant_id", "name", "start_number", "team", "rows")
     if not access.is_board:
         return [{key: person[key] for key in fields} for person in people], []
     if not people:
@@ -650,9 +571,6 @@ async def preview_results(series_id: str, round_id: str, body: ResultSheetInput,
         by_id = {person["id"]: person for person in participants}
         club_ids = {row["participant_id"] for row in resolution.rows if row["participant_id"] in by_id
                     and series_identity.counts_for_club(by_id[row["participant_id"]])}
-        for match in resolution.matches:
-            club_ids.update(pid for pid in match["lineup"]
-                            if pid in by_id and series_identity.counts_for_club(by_id[pid]))
         profiles = await _profile_names(db, [by_id[pid].get("profile_id") for pid in club_ids])
         club_members = [{"participant_id": pid, "name": by_id[pid].get("name"),
                          "profile_name": profiles.get(by_id[pid].get("profile_id"))}
@@ -683,7 +601,7 @@ async def preview_results(series_id: str, round_id: str, body: ResultSheetInput,
         "sheet_status": (existing or {}).get("status"),
         "has_pending_draft": bool((existing or {}).get("pending_draft")),
         "target": access.edit_target(existing), "can_save": not resolution.errors,
-        "errors": resolution.errors, "warnings": resolution.warnings, "rows": rows, "matches": resolution.matches,
+        "errors": resolution.errors, "warnings": resolution.warnings, "rows": rows,
         "unknown_names": unknown, "standings": standings, "final": final, "latest": latest,
     }
     if club_members is not None:
@@ -692,26 +610,6 @@ async def preview_results(series_id: str, round_id: str, body: ResultSheetInput,
 
 
 # ---------------------------------------------------------------- Lesen
-MAX_MAP_NAMES = 60
-
-
-async def _map_names(db, series_id: str) -> list[str]:
-    """Map-Namen, die in den Blättern der Saison schon stehen (auch im Entwurf daneben) - als Vorschläge, häufigste
-    zuerst (#1931). Gleich ist, was ohne Groß/klein gleich ist; gezeigt wird die erste Schreibweise."""
-    seen: dict[str, list] = {}
-    async for sheet in db.reference_round_results.find(
-            {"series_id": series_id}, {"_id": 0, "matches.maps.name": 1, "pending_draft.matches.maps.name": 1}):
-        for content in (sheet, sheet.get("pending_draft") or {}):
-            for match in content.get("matches") or []:
-                for item in match.get("maps") or []:
-                    name = series_results.clean(item.get("name"))
-                    if name:
-                        entry = seen.setdefault(name.casefold(), [name, 0])
-                        entry[1] += 1
-    ordered = sorted(seen.values(), key=lambda entry: (-entry[1], entry[0].casefold()))
-    return [name for name, _ in ordered[:MAX_MAP_NAMES]]
-
-
 @router.get(BASE)
 async def get_results(series_id: str, round_id: str, access: SeriesAccess = Depends(require_series_editor)):
     """Termin, Blatt (mit Entwurf daneben), Stand der Version und die Teilnehmer zur Auswahl."""
@@ -728,9 +626,6 @@ async def get_results(series_id: str, round_id: str, access: SeriesAccess = Depe
                    "own_teams": own_team_names(access.series),
                    "rules": await _round_rules(db, access.series, round_doc),
                    "own_team_list": own_teams(access.series),
-                   "map_names": await _map_names(db, series_id),
-                   # Maps zur Auswahl (#1616): Pool der Saison, sonst Vorgabe des Spiels; ohne Spiel None (Freitext).
-                   "map_choices": await team_league_maps.choices(db, access.series) if kind == "team_league" else None,
                    "publish_mode": access.series.get("publish_mode"),
                    # Art-Profil (#2024): Felder, Marken und Begriffe des Blatts.
                    "profile": series_kinds.profile(kind)},
@@ -769,8 +664,7 @@ async def _log(db, action: str, access: SeriesAccess, sheet: dict, data: dict) -
 
 
 def _counts(content: dict) -> dict:
-    return {"rows": len(content.get("rows") or []), "matches": len(content.get("matches") or []),
-            "official_table": len(content.get("official_table") or [])}
+    return {"rows": len(content.get("rows") or [])}
 
 
 async def _sync_round(db, access: SeriesAccess, round_id: str, published: bool) -> None:
@@ -1001,7 +895,6 @@ async def _approval_errors(db, access: SeriesAccess, round_doc: dict, content: d
     if round_doc.get("archived_at") or round_doc.get("status") == "cancelled":
         errors.append({"code": "round_closed", "message": "Der Termin ist abgesagt oder archiviert.", "rows": []})
     wanted = {row.get("participant_id") for row in content.get("rows") or []}
-    wanted |= {pid for match in content.get("matches") or [] for pid in match.get("lineup") or []}
     wanted.discard(None)
     known = {row["id"] async for row in db.reference_participants.find(
         {"series_id": access.series_id, "id": {"$in": sorted(wanted)}}, {"_id": 0, "id": 1})}

@@ -15,9 +15,8 @@ und der Parser für eingefügte Terminlisten.
   Serie (sonst eine Woche) nach der Zeile davor, ohne Uhrzeit die Standard-Uhrzeit. Aus dem Ort kommt das Land
   (``country_code``, #1925) - etwa „R1 · 18.06.2026 · Aserbaidschan“. Ein Lauf am Kürzel („R1S“, „R1 Sprint“, „R1 Q“,
   #1930) kommt nach ``session`` statt in den Ort (``race_weekend.take_code``); die Ablauf je Runde legt
-  ``race_weekend.expand_paste`` an. Team-Liga (#1931): „vs Team X“ (Heimspiel) bzw. „@ Team X“ (auswärts) wird zum
-  Gegner, „13.05.–17.05.“ zum Spieltag-Zeitraum (``day_end``) - beides liest ``services/team_league_calendar.py``
-  aus dem, was nach Kürzel und Lauf als Ort bleibt. Mit Zeitraum ist ein Spieltag bis zu seinem letzten Tag „heute“.
+  ``race_weekend.expand_paste`` an. Gegner und Spieltag-Zeitraum der Team-Liga liest der Parser nicht mehr (#2025,
+  Teil 3).
 - **Termin offen** (#2015): „offen“, „?“ oder „tbd“ an Stelle des Datums heißt kein Datum (``open``) - optional mit
   Uhrzeit (sonst die Standard-Uhrzeit, gemerkt als ``time``, bis das Datum nachgetragen wird) und Ort. Eine Zeile
   danach ohne Datum rechnet vom letzten Datum weiter. ``missing_codes`` nennt die Kürzel für „fehlende Termine
@@ -33,7 +32,6 @@ from services.race_weekend import GAP, annotate, take_code
 from services import series_kinds
 from services.round_countries import detect_country
 from services.series_standings import ordered_rounds
-from services.team_league_calendar import MAX_OPPONENT, take_opponent, take_window, window_end
 from services.date_text import as_utc, format_moment
 
 STATES = ("planned", "today", "missing", "cancelled", "postponed", "scored")
@@ -111,10 +109,9 @@ def round_status(rnd: dict, has_result: bool, today: str) -> str:
     if has_result or stored == "scored":
         return "scored"
     day = rnd.get("club_day") or club_day_of(rnd.get("starts_at"))
-    last = max(day, rnd.get("club_day_end") or day) if day else None  # Spieltag-Zeitraum (#1931)
-    if day and day <= today <= last:
+    if day and day == today:
         return "today"
-    if last and last < today:
+    if day and day < today:
         return "missing"
     return "postponed" if stored == "postponed" else "planned"
 
@@ -244,10 +241,8 @@ def parse_round_lines(text: str, *, season: str | None, today: str, default_week
     rows, errors = [], []
     previous: date | None = None
     for number, raw in lines:
-        rest, window = take_window(raw)
-        rest, marked_open = _take_open(rest)
+        rest, marked_open = _take_open(raw)
         day: date | None = None
-        day_end: date | None = None
         error = None
         iso = _ISO_DATE.search(rest)
         dot = None if iso else _DOT_DATE.search(rest)
@@ -272,8 +267,6 @@ def parse_round_lines(text: str, *, season: str | None, today: str, default_week
                 day = date(y, m, d)
             except ValueError:
                 error = f"Datum {shown} gibt es nicht."
-        if window and day and not error:
-            day_end, error = window_end(day, window)
         clock = None
         found = _CLOCK.search(rest)
         if found and not error:
@@ -285,8 +278,7 @@ def parse_round_lines(text: str, *, season: str | None, today: str, default_week
         code, session, rest = take_code(rest)
         if kind is not None and not series_kinds.shows(kind, "session"):
             session = None  # #2024: eine Art ohne Läufe kennt keinen Lauf am Kürzel
-        # Gegner erst nach Kürzel und Lauf (#1931): „vs“/„@“ sind keine Lauf-Wörter, ein Lauf-Wort kein Gegner.
-        venue, opponent, at_home = take_opponent(_clean_venue(rest) or None) if places else (None, None, None)
+        venue = (_clean_venue(rest) or None) if places else None
         undated = False
         # Termin offen (#2015): kein Datum, kein vorgeschlagener Tag - und die Zeile rechnet nicht weiter.
         is_open = (marked_open or open_without_day) and day is None and not error
@@ -300,8 +292,6 @@ def parse_round_lines(text: str, *, season: str | None, today: str, default_week
             error = f"Ort ist zu lang (höchstens {MAX_VENUE} Zeichen)."
         if not error and code and len(code) > MAX_CODE:
             error = f"Kürzel ist zu lang (höchstens {MAX_CODE} Zeichen)."
-        if not error and opponent and len(opponent) > MAX_OPPONENT:
-            error = f"Gegner ist zu lang (höchstens {MAX_OPPONENT} Zeichen)."
         clock = clock or default_time
         starts_at = None
         if not error and day is not None:
@@ -319,6 +309,5 @@ def parse_round_lines(text: str, *, season: str | None, today: str, default_week
         rows.append({"line": number, "text": raw, "code": code, "session": session, "venue": venue,
                      "day": day.isoformat() if day else None, "open": day is None,
                      "time": clock, "starts_at": starts_at, "derived_day": undated,
-                     "warning": warning, "country_code": detect_country(venue), "opponent": opponent,
-                     "at_home": at_home, "day_end": day_end.isoformat() if day_end else None})
+                     "warning": warning, "country_code": detect_country(venue)})
     return {"rows": [] if errors else rows, "errors": errors}

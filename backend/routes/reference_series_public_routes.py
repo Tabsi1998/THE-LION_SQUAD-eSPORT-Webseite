@@ -1,4 +1,4 @@
-"""Externe Serien - öffentliche Seiten (#1745 bis #1748): Serienseite, Rennliga, Team-Liga und der schlanke Endpunkt
+"""Externe Serien - öffentliche Seiten (#1745 bis #1748): Serienseite, Rennliga und der schlanke Endpunkt
 für „Heute im Einsatz“ und „Läuft gerade“, dazu „Serien und Ligen“ der Übersicht (#1878). Öffentliche Pfade unter
 ``/api/reference-series/public/…``, damit
 eine Spur-Adresse nie mit ``/admin`` zusammenfällt; Sichtbarkeit der Serie gilt auch für Termine und Tabellen.
@@ -38,14 +38,12 @@ from services import (
     series_identity, series_kinds, series_logo, series_partners,
 )
 from services.dolibarr_policy import club_today
-from services.own_teams import Matcher, own_teams
 from services.rate_limit import enforce_rate_limit
 from services.reference_calendar import calendar_view, vienna_clock
 from services.scoring_rules import normalize_rules
 from services.series_racing import adjustment_view, racing_block
 from services.series_rule_changes import rule_changes
 from services.series_standings import RACE_DETAILS
-from services.team_league_page import team_league_view
 from services.visibility import user_can_see
 
 router = APIRouter(prefix="/api/reference-series", tags=["reference-series"])
@@ -204,8 +202,7 @@ def _running_progress(rounds: list[dict], by_weekend: bool = False, planned=None
     return {"total": counts["total"], "scored": counts["scored"]}
 
 
-# Team-Liga (#1931): dazu Gegner, Heim/Auswärts und Ende des Spieltags.
-NEXT_FIELDS = ("code", "title", "club_day", "state", "country_code", "session", "opponent", "at_home", "club_day_end")
+NEXT_FIELDS = ("code", "title", "club_day", "state", "country_code", "session")
 
 
 def _running_next(rounds: list[dict], by_weekend: bool = False, kind: str | None = "racing") -> dict | None:
@@ -227,15 +224,8 @@ def _running_next(rounds: list[dict], by_weekend: bool = False, kind: str | None
 
 
 def _club_place(lineage: dict, series: dict, snapshots: dict, club_ids: set) -> dict | None:
-    """Platz des Vereins im letzten gespeicherten Stand: bei der Team-Liga der beste Platz eines eigenen Teams in der
-    Tabelle (#1926: alle eigenen Teams, auch in anderer Schreibweise), sonst der beste Platz eines Vereinsmitglieds in
-    der Gesamtwertung. Ohne Stand oder ohne Eintrag ``None``."""
-    if lineage.get("kind") == "team_league":
-        rows = (snapshots.get((series["id"], "table")) or {}).get("rows") or []
-        own = Matcher(own_teams(series))
-        others = [row.get("team") for row in rows]
-        ranks = [row["rank"] for row in rows if row.get("rank") and own.is_own(row.get("team"), others)]
-        return {"rank": min(ranks), "of": len(rows)} if ranks else None
+    """Platz des Vereins im letzten gespeicherten Stand: der beste Platz eines Vereinsmitglieds in der Gesamtwertung.
+    Ohne Stand oder ohne Eintrag ``None``. Die Tabelle der Team-Liga zählt nicht mehr (#2025, ausgebaut)."""
     rows = (snapshots.get((series["id"], "drivers")) or {}).get("rows") or []
     ranks = [row["rank"] for row in rows if row.get("rank") and row.get("participant_id") in club_ids]
     return {"rank": min(ranks), "of": len(rows)} if ranks else None
@@ -313,18 +303,17 @@ async def _running(user: dict | None, today: str) -> dict:
             visible_pairs.append((lineage, series))
     if not visible_pairs:
         return {"today": today, "items": []}
-    # Der nächste offene Termin je Serie in EINER Abfrage: nicht abgesagt, nicht gewertet, nicht archiviert, ab heute -
-    # oder ein Spieltag-Zeitraum, der vor heute begann und noch läuft (#1931): er zählt als heute.
+    # Der nächste offene Termin je Serie in EINER Abfrage: nicht abgesagt, nicht gewertet, nicht archiviert, ab heute.
     # Termine ohne Datum (#2024): eine Saison, deren nächster Termin noch offen ist („Termin folgt“), steht nach allen
     # mit einem Tag, aber vor Saisons ohne kommenden Termin - sie läuft ja und hat etwas vor sich. Ein Datum ist
     # konkreter als „folgt“, darum nicht davor.
     next_day: dict = {}
     async for item in db.reference_rounds.find(
             {"series_id": {"$in": [series["id"] for _, series in visible_pairs]},
-             "$or": [{"club_day": {"$gte": today}}, {"club_day_end": {"$gte": today}}, {"club_day": None}],
+             "$or": [{"club_day": {"$gte": today}}, {"club_day": None}],
              "status": {"$nin": ["cancelled", "scored"]}, "archived_at": None},
             {"_id": 0, "series_id": 1, "club_day": 1}):
-        day = max(str(item.get("club_day")), today) if item.get("club_day") else OPEN_DAY
+        day = str(item["club_day"]) if item.get("club_day") else OPEN_DAY
         if day < next_day.get(item["series_id"], NO_DAY):
             next_day[item["series_id"]] = day
     # Heute zuerst (der nächste Termin ist dann heute), dann nach nächstem Termin, offene danach, ohne Termin ans Ende.
@@ -341,7 +330,7 @@ async def _running(user: dict | None, today: str) -> dict:
         published[item["series_id"]].append(item["round_id"])
     snapshots: dict = {}
     async for snap in db.reference_standings.find(
-            {"series_id": {"$in": ids}, "scope": {"$in": ["drivers", "table"]}},
+            {"series_id": {"$in": ids}, "scope": "drivers"},
             {"_id": 0, "series_id": 1, "scope": 1, "round_seq": 1, "rows.rank": 1, "rows.participant_id": 1,
              "rows.team": 1}):
         key = (snap["series_id"], snap["scope"])
@@ -403,10 +392,10 @@ def _natural(value) -> tuple:
 
 
 async def _latest_snapshots(db, series_ids: list[str]) -> dict:
-    """Je Serie und Wertung (Fahrer/Gesamt bzw. Tabelle) der jüngste gespeicherte Stand - eine Abfrage für alle."""
+    """Je Serie der jüngste gespeicherte Stand der Fahrer- bzw. Gesamtwertung - eine Abfrage für alle."""
     out: dict = {}
     async for snap in db.reference_standings.aggregate([
-            {"$match": {"series_id": {"$in": series_ids}, "scope": {"$in": ["drivers", "table"]}}},
+            {"$match": {"series_id": {"$in": series_ids}, "scope": "drivers"}},
             {"$sort": {"round_seq": -1}},
             {"$group": {"_id": {"series_id": "$series_id", "scope": "$scope"}, "rows": {"$first": "$rows"}}}]):
         rows = [{key: row.get(key) for key in ("rank", "participant_id", "team")} for row in snap.get("rows") or []]
@@ -549,9 +538,6 @@ async def public_series(lineage_slug: str, season_slug: str, user: dict | None =
             "rows": [_standing_row(row, people) for row in latest.get("rows") or []],
         },
         "final": await _final(db, sid, rounds, people, kind),
-        # Team-Liga (#1747): Tabelle, Spielplan, Aufstellung und Liga-Weg - bei anderen Arten ``None``.
-        "team_league": await team_league_view(db, user, lineage, series,
-                                              [_public_round(item, kind) for item in rounds]),
         # Rennliga (#1746): Saisons, Teamwertung, Team je Rennen und Vereinsteams - bei anderen Arten ``None``.
         "racing": await racing_block(db, user, lineage, series, people, latest),
         # Map-Pool der Saison (#1616) als Snapshot - ``None`` ohne Pool oder ohne Spiel der Spur.

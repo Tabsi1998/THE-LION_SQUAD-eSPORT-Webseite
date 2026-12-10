@@ -68,12 +68,11 @@ async def _setup(flow):
     await _scored(flow, cup_series, cup_rounds["Q1"], 1, "drivers", [
         {"participant_id": "p-beta", "rank": 1, "points": 10}, {"participant_id": "p-alpha", "rank": 2, "points": 8}])
     league, league_series, league_rounds = await _season(
-        flow, "Probe Liga 4vs4", "team_league", "2026", [("ST1", "2026-11-23"), ("ST2", "2026-11-30")],
+        flow, "Probe Rennliga", "racing", "2026", [("R1", "2026-11-23"), ("R2", "2026-11-30")],
         team_name=OWN)
     return admin, cup, cup_series, cup_rounds, league, league_series, league_rounds
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_lists_active_seasons_with_progress_next_date_and_rank(flow):
     await _setup(flow)
@@ -89,27 +88,13 @@ async def test_running_lists_active_seasons_with_progress_next_date_and_rank(flo
     assert cup["today"] is True
     assert cup["club"] == {"rank": 2, "of": 2}
     assert cup["series"]["season"] == "2026" and cup["lineage"]["slug"] and cup["series"]["season_slug"]
-    league = by_title["Probe Liga 4vs4"]
+    league = by_title["Probe Rennliga"]
     assert league["today"] is False and league["club"] is None
-    assert league["next"]["code"] == "ST1" and league["progress"] == {"total": 2, "scored": 0}
+    assert league["next"]["code"] == "R1" and league["progress"] == {"total": 2, "scored": 0}
     # Heute zuerst.
-    assert [item["lineage"]["title"] for item in body["items"]] == ["Probe Monatscup", "Probe Liga 4vs4"]
+    assert [item["lineage"]["title"] for item in body["items"]] == ["Probe Monatscup", "Probe Rennliga"]
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
-@pytest.mark.asyncio
-async def test_running_shows_the_own_team_rank_of_a_team_league(flow):
-    *_, league_series, league_rounds = await _setup(flow)
-    await _scored(flow, league_series, league_rounds["ST1"], 1, "table",
-                  [{"team": "Fremd Füchse", "rank": 1}, {"team": OWN, "rank": 2}, {"team": "Fremd Bären", "rank": 3}])
-    flow.act_as(None)
-    items = (await flow.get(RUNNING)).json()["items"]
-    league = next(item for item in items if item["lineage"]["kind"] == "team_league")
-    assert league["club"] == {"rank": 2, "of": 3}
-    assert "Fremd Füchse" not in str(items)
-
-
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_hides_planned_completed_archived_and_hidden_series_and_foreign_names(flow):
     admin, cup, *_ = await _setup(flow)
@@ -119,14 +104,14 @@ async def test_running_hides_planned_completed_archived_and_hidden_series_and_fo
     flow.act_as(None)
     response = await flow.get(RUNNING)
     titles = [item["lineage"]["title"] for item in response.json()["items"]]
-    assert sorted(titles) == ["Probe Liga 4vs4", "Probe Monatscup"]
+    assert sorted(titles) == ["Probe Monatscup", "Probe Rennliga"]
     assert "Fremd Beta" not in response.text and "Probe Alpha" not in response.text
     flow.act_as(admin)
     await flow.db.reference_lineages.update_one({"id": cup["id"]}, {"$set": {"is_archived": True}})
     reference_running_cache.reset()  # direkt in der Datenbank, an der Verwaltung vorbei
     flow.act_as(None)
     titles = [item["lineage"]["title"] for item in (await flow.get(RUNNING)).json()["items"]]
-    assert titles == ["Probe Liga 4vs4"]
+    assert titles == ["Probe Rennliga"]
 
 
 @pytest.mark.asyncio
@@ -136,7 +121,6 @@ async def test_running_is_empty_without_active_series(flow):
     assert body["items"] == []
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_counts_only_active_visible_members_for_the_club_place(flow):
     _, _, cup_series, *_ = await _setup(flow)
@@ -160,7 +144,6 @@ async def test_running_counts_only_active_visible_members_for_the_club_place(flo
     assert next(item for item in items if item["lineage"]["kind"] == "series")["club"] == {"rank": 2, "of": 3}
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_loads_details_for_at_most_twelve_series(flow, monkeypatch):
     await _setup(flow)
@@ -191,41 +174,12 @@ async def test_running_loads_details_for_at_most_twelve_series(flow, monkeypatch
     items = (await flow.get(RUNNING)).json()["items"]
     assert len(items) == 12 and len(loaded) == 12
     slugs = [item["lineage"]["slug"] for item in items]
-    assert slugs[:3] == ["probe-monatscup", "l14", "probe-liga-4vs4"]
+    assert slugs[:3] == ["probe-monatscup", "l14", "probe-rennliga"]
     assert "l13" not in slugs and "l12" not in slugs
     days = [item["next"]["club_day"] for item in items]
     assert days == sorted(days)
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
-@pytest.mark.asyncio
-async def test_a_running_matchday_window_counts_before_the_cut_to_twelve(flow):
-    """Prüfung #1931, Punkt 5: ein Spieltag-Zeitraum, der vor heute begann und noch läuft, zählt beim Vorsortieren als
-    heute - die Saison fällt nicht aus den zwölf, nur weil ihr Spieltag gestern anfing."""
-    await _setup(flow)
-    lineages, series_docs = [], []
-    for number in range(14):
-        lineages.append({"id": f"l{number}", "slug": f"l{number}", "title": f"Probe Spur {number:02d}",
-                         "kind": "series", "visibility": "public", "is_archived": False})
-        series_docs.append({"id": f"s{number}", "lineage_id": f"l{number}", "season": "2026", "season_slug": "2026",
-                            "status": "active", "visibility": "public", "order_index": 5})
-    await flow.db.reference_lineages.insert_many(lineages)
-    await flow.db.reference_series.insert_many(series_docs)
-    # 13 Saisons mit einem Termin in drei Wochen; die letzte nur mit einem Spieltag vom 07. bis 11.11. (heute 09.11.).
-    await flow.db.reference_rounds.insert_many(
-        [{"id": f"r{number}", "series_id": f"s{number}", "order": 1, "club_day": "2026-12-01", "status": "planned"}
-         for number in range(13)]
-        + [{"id": "r-fenster", "series_id": "s13", "order": 1, "club_day": "2026-11-07",
-            "club_day_end": "2026-11-11", "status": "planned"}])
-    flow.act_as(None)
-    items = (await flow.get(RUNNING)).json()["items"]
-    window = next((item for item in items if item["lineage"]["slug"] == "l13"), None)
-    assert window is not None, [item["lineage"]["slug"] for item in items]
-    assert window["today"] is True
-    assert (window["next"]["club_day"], window["next"]["club_day_end"]) == ("2026-11-07", "2026-11-11")
-
-
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_counts_the_club_members_of_a_season_without_names(flow):
     """Heute im Einsatz auf der Startseite (#1753): je Saison, wie viele Vereinsmitglieder gemeldet sind - nur die Zahl,
@@ -243,7 +197,7 @@ async def test_running_counts_the_club_members_of_a_season_without_names(flow):
     response = await flow.get(RUNNING)
     by_kind = {item["lineage"]["kind"]: item for item in response.json()["items"]}
     assert by_kind["series"]["club_count"] == 2
-    assert by_kind["team_league"]["club_count"] == 0
+    assert by_kind["racing"]["club_count"] == 0
     assert "Probe Gamma" not in response.text
 
 
@@ -259,7 +213,6 @@ def _count_loads(monkeypatch):
     return loaded
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_is_cached_per_visibility_and_a_write_clears_it(flow, monkeypatch):
     """Startseiten-Last (#1753): der zweite Aufruf kommt aus dem Cache, eine Schreibstelle der Verwaltung leert ihn, und
@@ -289,7 +242,6 @@ async def test_running_is_cached_per_visibility_and_a_write_clears_it(flow, monk
     assert "Probe Monatscup" not in titles and len(loaded) == 6
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_cache_expires_after_the_ttl(flow, monkeypatch):
     await _setup(flow)

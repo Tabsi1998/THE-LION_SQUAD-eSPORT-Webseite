@@ -2227,7 +2227,8 @@ class ReferenceShowcaseSettings(BaseModel):
 # Eine Spur (``reference_lineages``) ist die Klammer, darunter je Saison und Stufe eine Serie (``reference_series``).
 # Gerechnet wird mit ``services/scoring_rules.py`` und ``services/series_standings.py``; Routen in
 # ``routes/reference_series_routes.py``. Alle Werte einer Serie sind einstellbar, nichts ist fest verdrahtet.
-ReferenceSeriesKind = Literal["series", "racing", "team_league"]  # Turnierserie, Rennliga, Team-Liga
+# Turnierserie, Rennliga, Team-Liga - die Team-Liga nur noch als gespeicherte Art alter Spuren (#2025, ausgebaut).
+ReferenceSeriesKind = Literal["series", "racing", "team_league"]
 # #1960: „cancelled“ = Saison abgebrochen (Ergebnisse bleiben sichtbar, kein Meister, keine Platzierung).
 ReferenceSeriesStatus = Literal["planned", "active", "completed", "cancelled", "archived"]
 ReferenceSeriesOpenStatus = Literal["planned", "active", "completed"]
@@ -2553,7 +2554,6 @@ class ReferenceRoundCreate(BaseModel):
     original_starts_at: Optional[ClubDateTime] = None  # bei „verschoben“: der ursprüngliche Termin
     kind: ReferenceRoundKind = "regular"
     counts: bool = True  # zählt zur Wertung
-    opponent: Optional[str] = Field(default=None, max_length=120)  # Team-Liga
     note: Optional[str] = Field(default=None, max_length=1000)
     # #1925: Land des Termins (ISO 3166-1 alpha-2) für die Flagge. ``country_auto``: aus Ort bzw. Titel erkannt;
     # ``False`` heißt von Hand gewählt (auch „ohne Flagge“) - dann bleibt es, auch wenn sich die Strecke ändert.
@@ -2588,7 +2588,6 @@ class ReferenceRoundUpdate(BaseModel):
     original_starts_at: Optional[ClubDateTime] = None
     kind: Optional[ReferenceRoundKind] = None
     counts: Optional[bool] = None
-    opponent: Optional[str] = Field(default=None, max_length=120)
     note: Optional[str] = Field(default=None, max_length=1000)
     country_code: Optional[str] = Field(default=None, max_length=2)
     country_auto: Optional[bool] = None
@@ -2650,43 +2649,11 @@ class ReferenceResultRow(BaseModel):
     note: Optional[str] = Field(default=None, max_length=300)
 
 
-class ReferenceMatchMap(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
-    home_score: float = Field(ge=0, le=RESULT_MAX_SCORE)
-    away_score: float = Field(ge=0, le=RESULT_MAX_SCORE)
-
-
-class ReferenceMatch(BaseModel):
-    """Spiel einer Team-Liga (#1747): das eigene Spiel mit Maps und Aufstellung (Teilnehmer-Kennungen)."""
-    home: str = Field(min_length=1, max_length=120)
-    away: str = Field(min_length=1, max_length=120)
-    home_score: float = Field(ge=0, le=RESULT_MAX_SCORE)
-    away_score: float = Field(ge=0, le=RESULT_MAX_SCORE)
-    maps: List[ReferenceMatchMap] = Field(default_factory=list)
-    lineup: List[str] = Field(default_factory=list)
-
-
-class ReferenceOfficialTableRow(BaseModel):
-    """Zeile der Tabelle laut Veranstalter (Entscheidung 3)."""
-    team: str = Field(min_length=1, max_length=120)
-    rank: Optional[int] = Field(default=None, ge=1)
-    played: Optional[int] = Field(default=None, ge=0)
-    won: Optional[int] = Field(default=None, ge=0)
-    drawn: Optional[int] = Field(default=None, ge=0)
-    lost: Optional[int] = Field(default=None, ge=0)
-    score_for: Optional[float] = Field(default=None, ge=0)
-    score_against: Optional[float] = Field(default=None, ge=0)
-    score_diff: Optional[float] = None
-    points: Optional[float] = None
-
-
 class ReferenceRoundResultSave(BaseModel):
     """Genau ein Blatt je Termin. ``expected_version`` schützt vor gleichzeitigem Überschreiben (409)."""
     rows: List[ReferenceResultRow] = Field(default_factory=list)
-    matches: List[ReferenceMatch] = Field(default_factory=list)
     official_totals: Dict[str, float] = Field(default_factory=dict)  # offizieller Stand je Teilnehmer nach der Runde
     official_team_totals: Dict[str, float] = Field(default_factory=dict)
-    official_table: List[ReferenceOfficialTableRow] = Field(default_factory=list)
     status: ReferenceResultStatus = "draft"
     expected_version: Optional[int] = Field(default=None, ge=0)
     note: Optional[str] = Field(default=None, max_length=1000)

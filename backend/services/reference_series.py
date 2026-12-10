@@ -137,6 +137,7 @@ async def follow_aliases_elsewhere(db, plan: dict[str, list[dict]]) -> tuple[lis
 
 
 POINTS_SCHEMES_ID = "points_schemes"
+# ``team_league`` bleibt als gespeicherte Art alter Spuren (#2025) - neu anlegen sperrt ``series_kinds.RETIRED_KINDS``.
 SERIES_KINDS = ("series", "racing", "team_league")
 
 # Vorlagen, die die Migration anlegt (nur, was fehlt - eine bearbeitete Vorlage bleibt). Werte, die der Verein selbst
@@ -158,15 +159,6 @@ POINTS_SCHEME_TEMPLATES: tuple[dict, ...] = (
         "rules": {"points_mode": "scheme", "points_by_place": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
                   "tiebreakers": ["countback", "latest_result"],
                   "team_scoring": {"enabled": True, "counting_drivers": None, "guests_count": True}},
-    },
-    {
-        "id": "team_league_3_1_0",
-        "name": "Team-Liga (Sieg 3, Unentschieden 1, Niederlage 0)",
-        "description": "Tabelle nach Punkten, dann Differenz und erzielten Punkten.",
-        "kinds": ["team_league"],
-        "rules": {"points_mode": "organizer", "points_by_place": [],
-                  "match_points": {"win": 3, "draw": 1, "loss": 0},
-                  "table_tiebreakers": ["score_diff", "score_for"]},
     },
     {
         # #2024: Turniertag mit fünf Runden (8…1 je Lobby-Platz), Saisonpunkte je Tagesplatz, Double Up als Schalter,
@@ -227,8 +219,13 @@ async def narrow_formula_1(db) -> bool:
 
 async def recompute_standings(db, series: dict) -> int:
     """Alle Stände einer Serie neu: aus dem Kalender (ohne archivierte Termine), den veröffentlichten Ergebnisblättern
-    und den Teilnehmern. Bestehende Stände werden ersetzt, überholte entfernt. Liefert die Zahl der Stände."""
+    und den Teilnehmern. Bestehende Stände werden ersetzt, überholte entfernt. Liefert die Zahl der Stände.
+
+    Eine Saison der ausgebauten Team-Liga (#2025, Teil 3) rechnet nichts mehr: ihre gespeicherte Tabelle (Wertung
+    ``table``) bleibt, wie sie ist - der Rechenkern kennt keine Spiele mehr und würde sie sonst still entfernen."""
     sid = series["id"]
+    if await is_frozen_team_league(db, series):
+        return 0
     rounds = await db.reference_rounds.find({"series_id": sid, "archived_at": None}, {"_id": 0}).to_list(None)
     # Wertung je Lauf (#1930): Termine ohne Handänderung folgen der Vorgabe ihres Laufs - auch nach einer Änderung des
     # Ablaufs oder des Kalenders. Der Kalender bekommt dann einen neuen Stand.
@@ -265,6 +262,13 @@ async def recompute_standings(db, series: dict) -> int:
     if credit != (series.get("adjustment_teams") or {}):
         await db.reference_series.update_one({"id": sid}, {"$set": {"adjustment_teams": credit}})
     return len(snapshots)
+
+
+async def is_frozen_team_league(db, series: dict) -> bool:
+    """Saison einer alten Team-Liga (#2025): umgewandelt (``converted_reference_id``) oder mit gespeicherter Tabelle."""
+    if series.get("converted_reference_id"):
+        return True
+    return bool(await db.reference_standings.find_one({"series_id": series["id"], "scope": "table"}, {"_id": 0, "id": 1}))
 
 
 def adjustment_credit(snapshots: list[dict]) -> dict:

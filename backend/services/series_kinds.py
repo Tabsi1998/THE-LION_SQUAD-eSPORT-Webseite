@@ -3,7 +3,7 @@ Stelle statt verstreuter Weichen in Web, App und Server.
 
 Ein Profil hat vier Teile:
 
-- ``fields``: welche Felder es gibt - Ort, Land (Flagge), Läufe, Gegner, Rennergebnis (Startnummer, Startplatz, Zeit,
+- ``fields``: welche Felder es gibt - Ort, Land (Flagge), Läufe, Rennergebnis (Startnummer, Startplatz, Zeit,
   Abstand, Strafsekunden), schnellste Runde und Fahrer des Tages, F1-Boni (schnellste Runde, Pole, Ausfall),
   Teamwertung, Turniertag mit Runden, Double Up, Namen ohne Tag, die Marken im Ergebnisblatt und ob ein gewerteter
   Termin ein Datum braucht.
@@ -19,7 +19,8 @@ Ausgangsstand zum Eintragen, der Serienseite und „Läuft gerade“. Web und Ap
 gilt dort das bisherige Verhalten.
 
 **So kommt ein neues Spiel dazu:** Passt es zu einer vorhandenen Art (Rennen mit Plätzen → ``racing``, Turniertage mit
-Runden → ``series``, Spiele Team gegen Team → ``team_league``), reicht im Admin eine neue Spur dieser Art samt Vorlage.
+Runden → ``series``), reicht im Admin eine neue Spur dieser Art samt Vorlage. Team-Ligen wie CoD kommen als Referenz
+mit Platz bzw. Ergebnis (#2025).
 Braucht es eigene Begriffe oder Felder, ist es ein neuer Eintrag in ``PROFILES`` (und in ``SERIES_KINDS``); nur ein
 ganz neues Feld oder eine neue Rechnung muss programmiert werden. Siehe ``docs/entwicklung/serien-ergebnisse.md``.
 """
@@ -31,7 +32,7 @@ from fastapi import HTTPException
 
 from services.scoring_rules import normalize_rules
 
-FIELD_KEYS = ("venue", "country", "session", "opponent", "race_details", "race_extras", "race_bonuses",
+FIELD_KEYS = ("venue", "country", "session", "race_details", "race_extras", "race_bonuses",
               "team_scoring", "start_number", "day_rounds", "double_up", "name_tags", "marks", "result_needs_day",
               "original_kinds")
 VOCAB_KEYS = ("round_one", "round_many", "round_dative", "progress_verb", "next_round", "code_prefix",
@@ -52,7 +53,7 @@ _COMMON_VOCAB = {"no_round": "Noch kein Termin", "open_round": "Termin folgt"}
 PROFILES: dict[str, dict] = {
     "racing": {
         "label": "Rennliga",
-        "fields": {"venue": True, "country": True, "session": True, "opponent": False, "race_details": True,
+        "fields": {"venue": True, "country": True, "session": True, "race_details": True,
                    "race_extras": True, "race_bonuses": True, "team_scoring": True, "start_number": True,
                    "day_rounds": False, "double_up": False, "name_tags": False,
                    "marks": ["dnf", "dns", "dsq", "fastest_lap", "pole"], "result_needs_day": True,
@@ -71,7 +72,7 @@ PROFILES: dict[str, dict] = {
     },
     "series": {
         "label": "Turnierserie",
-        "fields": {"venue": False, "country": False, "session": False, "opponent": False, "race_details": False,
+        "fields": {"venue": False, "country": False, "session": False, "race_details": False,
                    "race_extras": False, "race_bonuses": False, "team_scoring": False, "start_number": False,
                    "day_rounds": True, "double_up": True, "name_tags": True, "marks": ["dns", "dsq", "left"],
                    "result_needs_day": True, "original_kinds": ["scoreboard", "table", "other"]},
@@ -89,7 +90,7 @@ PROFILES: dict[str, dict] = {
     },
     "team_league": {
         "label": "Team-Liga",
-        "fields": {"venue": True, "country": True, "session": False, "opponent": True, "race_details": False,
+        "fields": {"venue": True, "country": True, "session": False, "race_details": False,
                    "race_extras": False, "race_bonuses": False, "team_scoring": False, "start_number": True,
                    "day_rounds": False, "double_up": False, "name_tags": False,
                    "marks": ["dnf", "dns", "dsq", "fastest_lap", "pole"], "result_needs_day": False,
@@ -101,7 +102,7 @@ PROFILES: dict[str, dict] = {
                   "venue_label": "Ort", "since_previous": "seit dem Spieltag davor",
                   "after_first": "nach dem ersten gewerteten Spieltag", **_COMMON_VOCAB},
         "default_rules": {},
-        "templates": ["organizer", "team_league_3_1_0"],
+        "templates": ["organizer"],
         "placeholders": {"lineage_title": "Lion Liga", "lineage_label": "4vs4", "round_code": "ST1"},
         "examples": {"calendar_paste": "ST1 · 13.05.2026 20:30 · vs Team A\nST2 · 20.05.–24.05. · @ Team B\n"
                                        "ST3 · 27.05. · vs Team C",
@@ -109,10 +110,10 @@ PROFILES: dict[str, dict] = {
     },
 }
 FALLBACK_KIND = "series"
-# Arten, die es nicht mehr neu gibt (#2025): Die Team-Liga wird ausgebaut, CoD kommt künftig als Referenz über das
-# Ergebnis.
-# Bestehende Spuren dieser Art bleiben lesbar und bearbeitbar, bis sie umgewandelt sind - nur neu anlegen bzw. eine
-# andere Spur zu dieser Art machen geht nicht mehr.
+# Arten, die es nicht mehr neu gibt (#2025): Die Team-Liga ist ausgebaut, CoD kommt künftig als Referenz über das
+# Ergebnis. Ihr Profil bleibt nur als Name und Begriffe der alten, archivierten Spuren (Verwaltung, App) - Spiele, Maps,
+# Aufstellung und Tabelle laut Veranstalter rechnet der Server nicht mehr (Teil 3). Neu anlegen bzw. eine andere Spur
+# zu dieser Art machen geht nicht.
 RETIRED_KINDS = frozenset({"team_league"})
 RETIRED_MESSAGE = ("Team-Ligen werden nicht mehr neu angelegt. Bitte die Teilnahme als Referenz mit Platz bzw. "
                    "Ergebnis eintragen.")

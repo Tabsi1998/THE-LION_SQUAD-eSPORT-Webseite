@@ -5,7 +5,7 @@ eines Schritts bestimmen (nur, was die Serie vervollständigbar lässt), die Zuf
 Poolgrößen. ``checkin_rules`` (Stand), ``league_veto`` (Datenbank), ``league_readiness`` (Prüfung) und ``league_rule_blocks`` (Baustein)
 lesen nur hier. Kein Wert eines Titels steht hier.
 
-Begriffe wie im Ergebnisblatt der Referenz-Ligen (#1931, ``team_league_sheet.ROLES``): eine Map ist ``banned``, ``picked`` oder
+Begriffe wie früher im Ergebnisblatt der Team-Liga (#1931, ausgebaut #2025): eine Map ist ``banned``, ``picked`` oder
 ``decider``. Die Schrittarten der Vorlage heißen ``ban``, ``pick`` und ``decider``; das Modell bleibt offen für weitere Arten.
 
 **Vorgabe der Woche** (``preset``, #2326, Entscheidung Nr. 122): Die Liga-Leitung legt je Spielwoche für einen Modus eine Map fest. Sie

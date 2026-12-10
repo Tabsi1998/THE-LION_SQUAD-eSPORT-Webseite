@@ -1,7 +1,6 @@
 """Mehrere eigene Teams je Saison (#1926): die Liste „Eigene Teams“ (das alte Feld ``team_name`` wird übernommen) und
 die Zuordnung eines Ergebnis-Teams über Schreibweisen und Alias. In den Ständen zählt jedes eigene Team unter seinem
 Namen, auch wenn der Veranstalter es einmal anders schreibt. Nur erfundene Namen."""
-import pytest
 
 from services import own_teams, series_results
 from services.scoring_rules import normalize_rules
@@ -73,18 +72,6 @@ def test_without_own_teams_spellings_stay_apart_as_before():
     snapshots = compute_standings(rules=rules, rounds=rounds, sheets=sheets, participants=PEOPLE)
     table = [snap for snap in snapshots if snap["scope"] == "teams"][-1]["rows"]
     assert sorted(row["team"] for row in table) == ["Probe DarkFriday", "Probe-DarkFriday"]
-
-
-@pytest.mark.parametrize(("home", "away", "missing"), [
-    ("Probe Löwen B", "Fremd Rot", False), ("Fremd Rot", "probe-löwen", False), ("Fremd Rot", "Fremd Blau", True)])
-def test_the_own_team_check_of_a_match_knows_every_own_team(home, away, missing):
-    resolution = series_results.resolve(
-        {"matches": [{"home": home, "away": away, "home_score": 2, "away_score": 1}]}, [],
-        normalize_rules({"points_mode": "organizer"}))
-    series_results.check(resolution, normalize_rules({"points_mode": "organizer"}), {"status": "planned"},
-                         "2026-11-01", [{"name": "Probe Löwen"}, {"name": "Probe Löwen B"}])
-    codes = [warning["code"] for warning in resolution.warnings]
-    assert ("own_team_missing" in codes) is missing
 
 
 # ---------------------------------------------------------------- Schreibweisen ohne stilles Zusammenlegen

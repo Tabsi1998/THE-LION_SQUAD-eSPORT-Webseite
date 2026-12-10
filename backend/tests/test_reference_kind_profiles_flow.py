@@ -141,7 +141,8 @@ async def test_a_tournament_series_takes_no_place_flag_lap_or_opponent(flow):
                                                      "session": "Sprint", "opponent": "Team X"})
     assert created.status_code == 200, created.text
     body = created.json()
-    assert (body["venue"], body["country_code"], body["session"], body["opponent"]) == (None, None, None, None)
+    assert (body["venue"], body["country_code"], body["session"]) == (None, None, None)
+    assert "opponent" not in body  # Team-Liga ausgebaut (#2025): der Gegner wird still übergangen
     version = (await _calendar(flow, series))["version"]
     patched = await flow.patch(f"{_rounds(series)}/{body['id']}", json={"venue": "Baku", "expected_version": version})
     assert patched.status_code == 200 and patched.json()["venue"] is None

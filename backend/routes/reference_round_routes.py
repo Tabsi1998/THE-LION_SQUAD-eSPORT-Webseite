@@ -18,10 +18,9 @@ Zeile ohne Lauf legt alle Läufe an, die die Saison für diese Runde vorgibt (�
 archiviert sind, ohne Notizen. Die Felder (Titel, Ort, Tag, Zeitpunkt, Status) sind so gewählt, dass der Vereinskalender
 (``calendar_items``, Stufe 2, #1752) sie später übernehmen kann.
 
-Team-Liga (#1931): ein Termin nennt den Gegner (``opponent``), ob das eigene Team daheim spielt (``at_home``: wahr,
-falsch oder offen) und optional das Ende des Spieltags (``club_day_end``, Wiener Tag, nicht vor dem Tag) - die
-eingefügte Liste liest beides aus „vs Team X“, „@ Team X“ und „13.05.–17.05.“. Verschieben nimmt den Zeitraum weg:
-der neue Tag ist ein fester Termin.
+Team-Liga: ausgebaut (#2025, Teil 3) - Gegner, Heim/Auswärts und Spieltag-Zeitraum nimmt der Kalender nicht mehr an
+und gibt sie nicht mehr aus. Alte Termine behalten die Felder in der Datenbank; die Adressen umgewandelter Saisons
+leiten weiter (``visible_series``, ``SeriesMoved``).
 """
 from __future__ import annotations
 
@@ -52,9 +51,8 @@ router = APIRouter(prefix="/api/reference-series", tags=["reference-series"],
                    dependencies=[Depends(reference_running_cache.reset_after_write)])
 
 PUBLIC_FIELDS = ("id", "position", "code", "title", "venue", "starts_at", "club_day", "time", "state", "status",
-                 "original_starts_at", "original_club_day", "kind", "counts", "opponent", "country_code",
-                 "session", "session_kind", "weekend", "at_home", "club_day_end", "no_score_reason",
-                 "no_score_note")
+                 "original_starts_at", "original_club_day", "kind", "counts", "country_code",
+                 "session", "session_kind", "weekend", "no_score_reason", "no_score_note")
 
 
 def _day(value: Optional[str]) -> Optional[str]:
@@ -78,11 +76,6 @@ class _DayTime(BaseModel):
     def _check_time(cls, value):
         return _clock(value)
 
-    @field_validator("day_end", check_fields=False)
-    @classmethod
-    def _check_day_end(cls, value):
-        return _day(value)
-
 
 class _Versioned(BaseModel):
     """``expected_version``: der Stand des Kalenders, den die Seite kennt (``version`` aus dem Kalender). Hat ihn
@@ -95,15 +88,11 @@ class RoundCreateBody(_DayTime, _Versioned, ReferenceRoundCreate):
     ausdrücklich „ohne Uhrzeit“."""
     day: Optional[str] = None
     time: Optional[str] = None
-    at_home: Optional[bool] = None  # Team-Liga (#1931): daheim, auswärts oder offen
-    day_end: Optional[str] = None  # letzter Tag des Spieltags (#1931)
 
 
 class RoundUpdateBody(_DayTime, _Versioned, ReferenceRoundUpdate):
     day: Optional[str] = None
     time: Optional[str] = None
-    at_home: Optional[bool] = None
-    day_end: Optional[str] = None
 
 
 class RoundPostponeBody(_DayTime, _Versioned):
@@ -176,13 +165,12 @@ async def _kind(db, series: dict) -> str | None:
 
 
 # Art-Profil (#2024): Felder eines Termins, die es nur bei manchen Arten gibt - samt ihrem Schalter im Profil.
-KIND_ROUND_FIELDS = (("venue", "venue"), ("country_code", "country"), ("session", "session"),
-                     ("opponent", "opponent"))
+KIND_ROUND_FIELDS = (("venue", "venue"), ("country_code", "country"), ("session", "session"))
 
 
 def _without_kind_fields(kind: str | None, raw: dict) -> dict:
-    """Was die Art nicht kennt, nimmt der Server nicht an (#2024): bei einer Turnierserie kein Ort, kein Land, kein Lauf
-    und kein Gegner. Still übergangen statt 422 - ältere Formulare und die heutige App schicken die Felder noch mit
+    """Was die Art nicht kennt, nimmt der Server nicht an (#2024): bei einer Turnierserie kein Ort, kein Land und kein
+    Lauf. Still übergangen statt 422 - ältere Formulare und die heutige App schicken die Felder noch mit
     (leer oder mit altem Wert), und dafür soll niemand eine Fehlermeldung sehen. Gespeichert wird so nichts davon."""
     out = dict(raw)
     for key, field in KIND_ROUND_FIELDS:
@@ -218,18 +206,6 @@ def _when(day: Optional[str], clock: Optional[str]) -> dict:
 def _country(auto: bool, code: Optional[str], venue: Optional[str], title: Optional[str]) -> dict:
     """Land des Termins (#1925): automatisch aus Ort bzw. Strecke, sonst aus dem Titel - oder wie von Hand gewählt."""
     return {"country_code": detect_country(venue, title) if auto else code, "country_auto": bool(auto)}
-
-
-WINDOW_BEFORE = "Der Spieltag kann nicht vor seinem ersten Tag enden."
-
-
-def _window(day: Optional[str], end: Optional[str]) -> Optional[str]:
-    """Ende des Spieltags (#1931): nie vor dem Tag; ohne Tag oder gleich dem Tag gibt es keinen Zeitraum."""
-    if not end or not day or end == day:
-        return None
-    if end < day:
-        raise HTTPException(422, WINDOW_BEFORE)
-    return end
 
 
 def _when_from_instant(value) -> dict:
@@ -269,7 +245,7 @@ async def _log(db, action: str, me: dict, series_id: str, data: dict) -> None:
 def _brief(doc: dict) -> dict:
     """Knapper Stand eines neuen Termins fürs Protokoll: gesetzte Felder, Art und Wertung nur, wenn abweichend."""
     out = {key: doc.get(key) for key in ("code", "session", "title", "venue", "club_day", "starts_at", "order",
-                                         "opponent", "country_code", "at_home", "club_day_end")
+                                         "country_code")
            if doc.get(key) is not None}
     if doc.get("kind", "regular") != "regular":
         out["kind"] = doc["kind"]
@@ -295,11 +271,11 @@ def _new_round(series_id: str, me: dict, **fields) -> dict:
         "original_club_day": None, "cancelled_from": None, "status_note": None, "kind": "regular", "counts": True,
         # #1930: ``counts`` folgt der Vorgabe des Laufs, bis jemand sie am Termin von Hand setzt.
         "counts_manual": False,
-        "opponent": None, "note": None, "country_code": None, "country_auto": True, "session": None,
+        "note": None, "country_code": None, "country_auto": True, "session": None,
         # #1960: Termin ohne Wertung mit Grund - öffentlich, unterschieden von „abgesagt“.
         "no_score_reason": None, "no_score_note": None,
         "source": "manual",
-        "archived_at": None, "at_home": None, "club_day_end": None,
+        "archived_at": None,
         # #2015: Termin offen - die Uhrzeit, bis das Datum nachgetragen ist (dann gilt ``starts_at``).
         "open_time": None,
         "created_at": now, "created_by": me["id"], **_stamp(me), **fields,
@@ -347,7 +323,6 @@ async def create_round(series_id: str, body: RoundCreateBody, me: dict = Depends
         when = _when(body.day, clock)
     else:
         when = _when_from_instant(body.starts_at)
-    window_end = _window(when["club_day"], body.day_end)
     first = await _claim(db, series_id, body.expected_version, orders=1)
     # Ohne ausdrückliche Angabe gilt die Vorgabe des Laufs (#1930): ein Qualifying zählt nicht - außer es hat Punkte.
     # Ein Grund „ohne Wertung“ (#1960) nimmt den Termin aus der Wertung.
@@ -362,7 +337,7 @@ async def create_round(series_id: str, body: RoundCreateBody, me: dict = Depends
     # Was die Art nicht kennt (#2024), bleibt leer - eine Turnierserie hat weder Ort noch Flagge.
     kind = await _kind(db, series)
     given = _without_kind_fields(kind, {"venue": _text(body.venue), "session": body.session,
-                                        "opponent": _text(body.opponent), "country_code": body.country_code})
+                                        "country_code": body.country_code})
     country = (_country(body.country_auto, body.country_code, given.get("venue"), _text(body.title))
                if "country_code" in given else {"country_code": None, "country_auto": True})
     # Die Nummer vergibt immer die Folge - ein mitgeschicktes ``order`` zählt nicht (Reihenfolge nur über Ordnen).
@@ -370,8 +345,7 @@ async def create_round(series_id: str, body: RoundCreateBody, me: dict = Depends
                      title=_text(body.title), venue=given.get("venue"), **when, kind=body.kind, counts=counts,
                      counts_manual=manual, no_score_reason=body.no_score_reason,
                      no_score_note=_text(body.no_score_note) if body.no_score_reason else None,
-                     opponent=given.get("opponent"), note=_text(body.note), at_home=body.at_home,
-                     club_day_end=window_end, open_time=None if when["club_day"] else clock, **country)
+                     note=_text(body.note), open_time=None if when["club_day"] else clock, **country)
     await db.reference_rounds.insert_one(doc)
     await _log(db, "reference_round.create", me, series_id, {"round_id": doc["id"], "after": _brief(doc)})
     await _recompute(db, series_id)
@@ -392,7 +366,7 @@ async def update_round(series_id: str, round_id: str, body: RoundUpdateBody,
         raise HTTPException(422, "Die Reihenfolge ändern „Ordnen“ und „Nach Datum ordnen“.")
     if "status" in raw or "original_starts_at" in raw:
         raise HTTPException(422, "Den Status ändern Verschieben, Absagen und das Ergebnis.")
-    updates: dict = {key: _text(raw[key]) for key in ("code", "session", "title", "venue", "opponent", "note")
+    updates: dict = {key: _text(raw[key]) for key in ("code", "session", "title", "venue", "note")
                      if key in raw}
     updates.update({key: raw[key] for key in ("kind",) if raw.get(key) is not None})
     # Wertung (#1930): von Hand gesetzt bleibt sie; ``counts: null`` gibt sie an die Vorgabe des Laufs zurück (das
@@ -424,12 +398,6 @@ async def update_round(series_id: str, round_id: str, body: RoundUpdateBody,
     # Datum nachgetragen (#2015): ein offener Termin rückt vor den ersten offenen bzw. späteren Termin.
     reorder = (await _dated_order(db, series_id, round_id, updates["club_day"])
                if not existing.get("club_day") and updates.get("club_day") else None)
-    if "at_home" in raw:
-        updates["at_home"] = raw["at_home"]
-    if "day_end" in raw or ("club_day" in updates and existing.get("club_day_end")):
-        # Spieltag-Zeitraum (#1931): ein neuer Tag nach dem Ende passt nicht - erst das Ende ändern.
-        day = updates["club_day"] if "club_day" in updates else existing.get("club_day")
-        updates["club_day_end"] = _window(day, raw["day_end"] if "day_end" in raw else existing.get("club_day_end"))
     # Land (#1925): eine Wahl im Termin gilt; ohne Wahl folgt ein automatisches Land einer neuen Strecke bzw. einem neuen
     # Titel - ein von Hand gewähltes bleibt.
     venue = updates["venue"] if "venue" in updates else existing.get("venue")
@@ -477,7 +445,6 @@ async def postpone_round(series_id: str, round_id: str, body: RoundPostponeBody,
         "original_starts_at": existing.get("original_starts_at") if keep else existing.get("starts_at"),
         "original_club_day": existing.get("original_club_day") if keep else existing.get("club_day"),
         "status_note": _text(body.note),
-        "club_day_end": None,  # verschoben ist ein fester Tag, kein Zeitraum mehr (#1931)
         "open_time": None,  # mit Tag gilt der Zeitpunkt (#2015)
     }
     await _claim(db, series_id, body.expected_version)
@@ -619,7 +586,7 @@ async def paste_rounds(series_id: str, body: RoundPasteBody, me: dict = Depends(
     keine Zeile einen Fehler hat (sonst 422 mit den Fehlern je Zeile)."""
     db = get_db()
     series = await _series(db, series_id)
-    # Art-Profil (#2024): bei der Turnierserie ohne Ort, Land und Gegner, eine Zeile ohne Datum ist ein offener Termin.
+    # Art-Profil (#2024): bei der Turnierserie ohne Ort und Land, eine Zeile ohne Datum ist ein offener Termin.
     parsed = parse_round_lines(body.text, season=series.get("season"), today=club_today(),
                                default_weekday=series.get("default_weekday"),
                                default_time=series.get("default_time"), kind=await _kind(db, series))
@@ -633,15 +600,10 @@ async def paste_rounds(series_id: str, body: RoundPasteBody, me: dict = Depends(
                                   "errors": parsed["errors"]})
     order = await _claim(db, series_id, body.expected_version, orders=parsed["count"])
     planned = [(row, item) for row in parsed["rows"] for item in row["sessions"]]
-    # Team-Liga (#1931): Gegner, Heim/Auswärts und Spieltag-Zeitraum aus der Zeile - der Zeitraum nur, wenn er nicht
-    # vor dem Tag des Laufs endet.
     # Termin offen (#2015): ohne Tag kein Zeitpunkt - die Uhrzeit bleibt als ``open_time`` für das spätere Datum.
     docs = [_new_round(series_id, me, order=order + offset, code=row["code"], session=item["session"],
                        venue=row["venue"], club_day=item["day"], starts_at=item["starts_at"], counts=item["counts"],
                        source="paste", country_code=row["country_code"], country_auto=True,
-                       opponent=row.get("opponent"), at_home=row.get("at_home"),
-                       club_day_end=row["day_end"] if item["day"] and (row.get("day_end") or "") >= item["day"]
-                       else None,
                        open_time=None if item["day"] else item.get("time"))
             for offset, (row, item) in enumerate(planned)]
     await db.reference_rounds.insert_many(docs)
