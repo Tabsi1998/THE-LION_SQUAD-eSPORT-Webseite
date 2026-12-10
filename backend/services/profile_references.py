@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from database import get_db
 from models import REGISTRATION_LIMIT, GROUP_LIMIT
 from services.competition_read import load_competition_read_model, observe_structure_read
-from services.competition_standings import placements_for_structure, standings_for_structure
+from services.competition_standings import placements_for_structure, played_registrations, standings_for_structure
 from services.league_scope import is_league_staffel, league_label
 from services.profile_visibility import (
     PUBLIC,
@@ -221,6 +221,10 @@ async def _tournament_rank_for_user(tournament_id: str, user_id: str, team_ids: 
         groups = await db.tournament_groups.find({"tournament_id": tournament_id}, {"_id": 0}).to_list(GROUP_LIMIT)
     structure = read_model.structure_snapshot()
     observe_structure_read(structure, surface="profile_references")
+    # Steht der Baum fest, zählt nur, wer in einem Spiel stand (#2873) - wie Rangliste und Auszeichnung; das Ergebnisbild
+    # sagte sonst „31 Spieler“ bei 29 Startern.
+    regs = played_registrations(regs, structure.get("matches") or [], tournament)
+    participant_count = len(regs) or None
     placements = placements_for_structure(structure, regs, tournament=tournament)
     for rank, group in sorted(placements.items()):
         if any(placement.get("registration_id") in reg_ids for placement in group):

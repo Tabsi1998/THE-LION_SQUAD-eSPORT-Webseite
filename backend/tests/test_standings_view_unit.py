@@ -4,7 +4,14 @@ welche Spalten das PDF je Format hat. Alle Namen sind erfunden."""
 from pdf_service import _pdf_standings_tables, pdf_standings
 from routes.export_routes import _tournament_certificate_metrics
 from services.competition_snapshot import adapt_stage_matches, build_structure_snapshot
-from services.competition_standings import has_results, public_standings, reached_labels, stage_standings, standing_registrations
+from services.competition_standings import (
+    has_results,
+    played_registrations,
+    public_standings,
+    reached_labels,
+    stage_standings,
+    standing_registrations,
+)
 
 
 def _duel(match_id, round_number, winner, loser, *, status="completed", section="main"):
@@ -246,3 +253,33 @@ def test_the_knockout_standings_carry_how_far_everyone_got():
         {"format": "single_elim"}, snapshot, REGS, stages=[{"id": "s1", "name": "K.-o.", "number": 1}])}
 
     assert rows["r1"]["reached"] == "Finale" and rows["r2"]["reached"] == "Halbfinale"
+
+
+def test_once_the_tree_is_fixed_only_who_stood_in_a_match_is_ranked():
+    """#2873 (Generaltest Weberei Lions Cup): angemeldet, aber nie eingecheckt, oder zu spät eingecheckt und in keinen
+    Lauf gekommen - wer in keinem Spiel stand, steht nicht in der Rangliste. Vor dem festen Baum (nur Vorschau) zählen
+    alle Angenommenen und Eingecheckten wie bisher."""
+    registrations = [
+        {"id": "r1", "display_name": "Alpha", "status": "checked_in"},
+        {"id": "r2", "display_name": "Bravo", "status": "checked_in"},
+        {"id": "r3", "display_name": "Nie eingecheckt", "status": "approved"},
+        {"id": "r4", "display_name": "Zu spät", "status": "checked_in"},
+    ]
+    heat = {
+        "id": "final", "tournament_id": "t1", "stage_id": "s1", "stage_number": 1, "round": 1, "match_type": "ffa",
+        "slots": [{"slot": 1, "registration_id": "r1", "status": "filled"},
+                  {"slot": 2, "registration_id": "r2", "status": "filled"},
+                  {"slot": 3, "registration_id": None, "status": "bye"}],
+        "results": [{"registration_id": "r1", "rank": 1}, {"registration_id": "r2", "rank": 2}],
+        "status": "completed",
+    }
+    preview = {**heat, "id": "preview", "is_preview": True, "status": "pending", "results": []}
+
+    cup = {"id": "t1", "format": "ffa_custom_bracket"}
+    assert [reg["id"] for reg in played_registrations(registrations, [preview], cup)] == ["r1", "r2", "r3", "r4"]
+    assert [reg["id"] for reg in played_registrations(registrations, [heat], cup)] == ["r1", "r2"]
+    snapshot = build_structure_snapshot("t1", stage_matches=[heat])
+    rows = public_standings(cup, snapshot, registrations)
+    assert [row["registration_id"] for row in rows] == ["r1", "r2"]
+    # Eine Liga führt weiter alle - wer spät in die Staffel kam, steht ohne Spiel in der Tabelle.
+    assert len(played_registrations(registrations, [heat], {"format": "league"})) == 4
