@@ -544,8 +544,10 @@ def column_anchors(columns: list[dict], labels: dict[int, Cell] | None, data_lin
             for index, column in enumerate(columns)]
 
 
-def _fits(kind: str, text: str) -> bool:
-    """Passt der Inhalt einer Zelle zur Art der Spalte? Nur grob - entschieden wird in ``result_image_match``."""
+def _fits(kind: str, text: str, fmt: image_values.TimeFormat | None = None) -> bool:
+    """Passt der Inhalt einer Zelle zur Art der Spalte? Nur grob - entschieden wird in ``result_image_match``. Mit der
+    Form der Vorlage (``fmt``) ist auch eine Zeit ohne gelesenen Doppelpunkt eine Zeit („132,709“, #2885) - aber nur mit
+    mindestens einem Trennzeichen: eine Spalte nur aus Ziffern (Punkte, Grid) ist nie eine Zeit."""
     key = "".join(text.split())
     if not key:
         return False
@@ -556,7 +558,9 @@ def _fits(kind: str, text: str) -> bool:
         return sum(char.isalpha() for char in key) >= 2 and not image_values.is_placeholder(key)
     if kind == "time":
         lapped = image_values.parse_gap(key)
-        return bool(image_values.parse_time(key, fix=True) or image_values.mark_of(key)
+        by_format = bool(fmt and any(char in key for char in ",.:;")
+                         and image_values.parse_clock(key, fmt, fix=True))
+        return bool(image_values.parse_time(key, fix=True) or by_format or image_values.mark_of(key)
                     or image_values.is_placeholder(key) or (lapped and lapped[1] is None))
     if kind == "gap":
         return bool(image_values.parse_gap(key, fix=True) or image_values.is_placeholder(key))
@@ -587,11 +591,12 @@ def column_groups(rows: list[list[Cell]], tolerance: float, min_share: float = 0
 
 
 def plan_columns(data_lines: list[Line], columns: list[dict], labels: dict[int, Cell] | None,
-                 height: float) -> list[dict[int, Cell]] | None:
+                 height: float, fmt: image_values.TimeFormat | None = None) -> list[dict[int, Cell]] | None:
     """Zellen den Spalten zuordnen - aus den Daten statt aus festen Lagen: erst die Spalten des Bilds suchen (wo in
     vielen Zeilen Zellen stehen), dann sie in ihrer Reihenfolge den Spalten der Vorlage zuordnen, je nachdem, was in
     ihnen steht (Platz, Zahlen, Text, Zeiten, Abstände). Eine Überschrift darüber zählt mit. Fehlt eine Spalte im Bild
-    (etwa Grid im Qualifying), bleibt sie leer. ``None``, wenn das nicht aufgeht (dann gelten die Anker der Vorlage)."""
+    (etwa Grid im Qualifying), bleibt sie leer. ``fmt``: die Form der Zeiten (Vorlage, ``_fits``). ``None``, wenn das
+    nicht aufgeht (dann gelten die Anker der Vorlage)."""
     rows = [cells_of(line) for line in data_lines]
     groups = column_groups(rows, tolerance=height * 0.5)
     if len(groups) < 3:
@@ -609,7 +614,7 @@ def plan_columns(data_lines: list[Line], columns: list[dict], labels: dict[int, 
     for group_index, items in enumerate(members):
         left, right = groups[group_index]
         for col_index, column in enumerate(columns):
-            share = (sum(1 for _, cell in items if _fits(column["kind"], " ".join(w.text for w in cell.words)))
+            share = (sum(1 for _, cell in items if _fits(column["kind"], " ".join(w.text for w in cell.words), fmt))
                      / max(1, len(items)))
             label = (labels or {}).get(col_index)
             near = label is not None and label.left <= right + height and label.right >= left - height
@@ -891,7 +896,8 @@ def _read_in_budget(img: Image.Image, template: dict, max_rows: int | None) -> R
     reading.header = _header_fields(above, template)
     reading.labelled = {columns[index]["field"] for index in (labels or {})}
     height = statistics.median(line.height for line in data_lines) if data_lines else TARGET_TEXT_HEIGHT
-    assigned = plan_columns(data_lines, columns, labels, height)
+    fmt = image_values.time_format(template.get("time_format"))
+    assigned = plan_columns(data_lines, columns, labels, height, fmt)
     if assigned is None:
         anchors = column_anchors(columns, labels, data_lines)
         assigned = [assign(cells_of(line), columns, anchors) for line in data_lines]

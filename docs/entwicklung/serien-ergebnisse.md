@@ -463,7 +463,9 @@ Dienst) und landet als Zeilen im Blatt – gespeichert wird beim Lesen nichts, a
 - **Spalten aus den Daten:** `result_image_ocr.plan_columns` sucht die Spalten des Bilds an den gelesenen Zeilen und
   ordnet sie den Spalten der Vorlage nach Inhalt (Platz, Zahl, Text, Zeit, Abstand) und Reihenfolge zu; Überschriften
   geben nur einen Bonus. Fehlt eine Spalte im Bild (etwa Grid im Qualifying, Punkte), bleibt sie leer. Erst wenn das
-  nicht aufgeht, gelten `align`/`at` der Vorlage. Punkte gelten nur, wenn ihre Überschrift im Bild steht
+  nicht aufgeht, gelten `align`/`at` der Vorlage. Zeiten erkennt die Zuordnung nach der Form der Vorlage
+  (`time_format`): eine ohne gelesenen Doppelpunkt („132,709“) ist eine Zeit, eine Spalte nur aus Ziffern nie (#2885).
+  Punkte gelten nur, wenn ihre Überschrift im Bild steht
   (`needs_label`, `Reading.labelled`); ein Strich (Rand der Tabelle) ist nie eine Ziffer.
 - **Werte:** OUT/DNF/DNS/DSQ statt Platz oder Zeit sind ein Ausfall; Platzhalter wie `--:--.---` heißen „keine Zeit“,
   beim Ersten (Platz 1) ist alles ohne gültigen Abstand „kein Abstand“ (auch ein verlesener Platzhalter).
@@ -535,7 +537,9 @@ Dienst) und landet als Zeilen im Blatt – gespeichert wird beim Lesen nichts, a
 - **Kopf:** `track` (oberste Zeile ohne Beschriftung), `session {name, kind}` (Rennen, Sprint, Qualifying - nur ein
   Hinweis, bis es Läufe je Termin gibt, #1930), `pole` und `fastest_lap {name, time}`, `driver_of_the_day`; der Wert
   darf hinter oder unter der Beschriftung stehen. Passt die Strecke zu einem anderen Termin der Saison, nennt die
-  Warnung `other_track` ihn (`suggested_round`).
+  Warnung `other_track` ihn (`suggested_round`). Passt die Art im Bild nicht zur Art des Termins
+  (`race_weekend.session_kind`, etwa ein Qualifying-Bild beim Rennen), warnt `other_session` (#2885). Ein Qualifying
+  ohne lesbare Zeiten lehnt die Route mit eigener Meldung ab (`QUALI_NO_TIMES`) statt „Saisontabelle oder Kalender?“.
 - **Antwort:** `rows` mit `place`, `dnf`, `marks`, `start_number`, `name`, `participant_id`, `team`, `grid`, `time`,
   `gap`, `points`, `color` (Schriftfarbe von Startnummer oder Team), `uncertain` (Felder), `read` (was im Bild
   stand, wenn es abweicht), `hint` (Hinweis je Feld, etwa „wie in Saison 1/2025“, „bisher 15“) und `image` (Name und

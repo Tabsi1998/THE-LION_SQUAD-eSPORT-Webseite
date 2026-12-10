@@ -294,8 +294,9 @@ async def test_track_in_the_image_suggests_the_round(flow, fake_ocr):
     data = (await flow.post(ctx["url"], content=_png(), headers=PNG)).json()
     assert data["suggested_round"]["id"] == other["id"]
     assert data["session"] == {"name": "Qualifying", "kind": "qualifying"}
-    assert [item["code"] for item in data["warnings"]] == ["other_track"]
-    assert "R2" in data["warnings"][0]["message"]
+    # Qualifying-Bild beim Rennen: auch das sagt eine Warnung (#2885).
+    assert [item["code"] for item in data["warnings"]] == ["other_session", "other_track"]
+    assert "R2" in data["warnings"][1]["message"]
     fake_ocr.reading = _fake_reading(("Anna Probe", "7"))  # „Probering Nord“ wie der Termin selbst
     assert (await flow.post(ctx["url"], content=_png(), headers=PNG)).json()["suggested_round"] is None
 
@@ -334,6 +335,36 @@ async def test_tables_without_times_are_refused(flow, fake_ocr):
     fake_ocr.reading = _fake_reading(("Anna Probe", "7"), ("Bert Bolzt", "12"), times=False)
     answer = await flow.post(ctx["url"], content=_png(), headers=PNG)
     assert (answer.status_code, answer.json()["detail"]) == (422, image_routes.NOT_A_RESULT)
+
+
+@pytest.mark.asyncio
+async def test_a_qualifying_without_readable_times_says_so(flow, fake_ocr):
+    """#2885: Ein Qualifying-Bild, dessen Zeiten nicht lesbar waren, ist keine „Saisontabelle oder Kalender?“ - die
+    Meldung sagt, dass es ein Qualifying ist, und was zu tun ist."""
+    ctx = await _setup(flow)
+    reading = _fake_reading(("Anna Probe", "7"), ("Bert Bolzt", "12"), times=False)
+    reading.header["session"] = Read("Qualifying", 95, [("Qualifying", 95)])
+    fake_ocr.reading = reading
+    answer = await flow.post(ctx["url"], content=_png(), headers=PNG)
+    assert (answer.status_code, answer.json()["detail"]) == (422, image_routes.QUALI_NO_TIMES)
+
+
+@pytest.mark.asyncio
+async def test_a_qualifying_image_is_marked_and_warns_on_a_race_round(flow, fake_ocr):
+    """#2885: Steht im Bild „Qualifying“, kommt es als Qualifying zurück. Ist der Termin ein Rennen, sagt eine Warnung,
+    dass Bild und Termin nicht zusammenpassen; beim Qualifying-Termin nicht."""
+    ctx = await _setup(flow)
+    reading = _fake_reading(("Anna Probe", "7"), ("Bert Bolzt", "12"))
+    reading.header["session"] = Read("Qualifying", 95, [("Qualifying", 95)])
+    fake_ocr.reading = reading
+    data = (await flow.post(ctx["url"], content=_png(), headers=PNG)).json()
+    assert data["session"] == {"name": "Qualifying", "kind": "qualifying"}
+    assert [item["code"] for item in data["warnings"]] == ["other_session"]
+    expected = image_routes.OTHER_SESSION.format(image="ein Qualifying", round="ein Rennen")
+    assert data["warnings"][0]["message"] == expected
+    await flow.db.reference_rounds.update_one({"id": ctx["round"]["id"]}, {"$set": {"session": "Qualifying"}})
+    data = (await flow.post(ctx["url"], content=_png(), headers=PNG)).json()
+    assert data["warnings"] == []
 
 
 @pytest.mark.asyncio

@@ -25,9 +25,11 @@ Inhalt). Antwort::
      team_colors: {Team: "#rrggbb"}, suggested_round: {id, code, venue, club_day} | null,
      warnings: [{code, message}]}
 
-``session`` und ``suggested_round`` (der Termin, zu dem die Strecke im Bild passt) sind nur Hinweise; ``color`` und
+``session`` und ``suggested_round`` (der Termin, zu dem die Strecke im Bild passt) sind nur Hinweise - passt die Art im
+Bild (etwa „Qualifying“) nicht zum Termin, warnt ``other_session`` (#2885); ``color`` und
 ``team_colors`` (Schriftfarbe von Startnummer bzw. Team) sind ein Vorschlag für Teamfarben - gespeichert wird nichts.
-Saisontabellen und Kalender (keine Zeiten) lehnt die Route mit 422 ab - dafür gibt es
+Saisontabellen und Kalender (keine Zeiten) lehnt die Route mit 422 ab (ein Qualifying ohne lesbare Zeiten mit eigener
+Meldung, ``QUALI_NO_TIMES``) - für Tabellen gibt es
 ``GET``/``POST /admin/series/{series_id}/season-table/image?table=drivers|teams`` (#1999, nur Vorstand): die Saison-
 bzw. Teamtabelle des Veranstalters mit denselben Grenzen, demselben Rate-Limit und derselben Warteschlange; Antwort
 ``{template, kind, detected, columns: [{label, kind}], rows: [{cells, uncertain, read, notes}], uncertain_cells,
@@ -66,7 +68,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from database import get_db
 from routes.reference_result_routes import MAX_ROWS
 from routes.reference_season_table_routes import known_teams
-from services import result_image_match, result_image_ocr, result_image_table, result_image_templates, season_table
+from services import (
+    race_weekend, result_image_match, result_image_ocr, result_image_table, result_image_templates, season_table,
+)
 from services.image_upload import MAX_BYTES, MAX_IMAGE_UPLOAD_MB
 from services.own_teams import own_teams
 from services.rate_limit import enforce_rate_limit, keyed_subject
@@ -110,6 +114,11 @@ NO_TABLE = ("Im Bild wurde keine Ergebnistabelle gefunden. Passt die Vorlage zum
             "abtippen.")
 NOT_A_RESULT = ("Das Bild sieht nicht nach einem Rennergebnis aus (keine Zeiten) - etwa eine Saisontabelle oder der "
                 "Kalender? Bitte das Ergebnis dieses Termins einfügen.")
+# Ein Qualifying (Art im Kopf des Bilds), dessen Zeiten nicht lesbar waren (#2885) - keine Saisontabelle.
+QUALI_NO_TIMES = ("Das Bild ist ein Qualifying, aber die Zeiten ließen sich nicht lesen. Bitte nur die Tabelle als "
+                  "scharfen Screenshot einfügen - oder die Liste einfügen oder abtippen.")
+OTHER_SESSION = "Das Bild ist {image}, der Termin {round} - richtiger Termin?"
+SESSION_WORDS = {"qualifying": "ein Qualifying", "sprint": "ein Sprint", "race": "ein Rennen"}
 TOO_MANY_ROWS = (f"Im Bild stehen mehr als {MAX_ROWS} Ergebniszeilen - so viele nimmt ein Ergebnis-Blatt nicht. Bitte "
                  "nur das Ergebnis dieses Termins einfügen.")
 BLURRY = "Das Bild ist unscharf oder sehr klein - bitte die gelben Felder genau prüfen."
@@ -278,6 +287,12 @@ def _warnings(reading: result_image_ocr.Reading, built: dict, round_doc: dict, s
     out.extend(_second_warnings(reading))
     if reading.text_height < 8 or reading.mean_conf < 85:
         out.append({"code": "blurry", "message": BLURRY})
+    # Art des Laufs (#2885): ein Qualifying-Bild beim Rennen (oder umgekehrt) ist meist der falsche Termin.
+    image_kind = (built.get("session") or {}).get("kind")
+    round_kind = race_weekend.session_kind(round_doc.get("session"))
+    if image_kind in SESSION_WORDS and image_kind != round_kind:
+        out.append({"code": "other_session", "message": OTHER_SESSION.format(image=SESSION_WORDS[image_kind],
+                                                                             round=SESSION_WORDS[round_kind])})
     venue = str(round_doc.get("venue") or "").strip()
     track = (built.get("track") or {}).get("name") or ""
     if suggestion:
@@ -498,7 +513,8 @@ async def read_result_image(series_id: str, round_id: str, request: Request,
     if not built["rows"]:
         raise HTTPException(422, NO_TABLE)
     if not built.pop("is_result"):
-        raise HTTPException(422, NOT_A_RESULT)
+        raise HTTPException(422, QUALI_NO_TIMES if (built.get("session") or {}).get("kind") == "qualifying"
+                            else NOT_A_RESULT)
     suggestion = await _suggested_round(db, series_id, round_doc, (built.get("track") or {}).get("name") or "")
     return {"template": result_image_templates.summary(template), **built, "suggested_round": suggestion,
             "warnings": _warnings(reading, built, round_doc, suggestion)}

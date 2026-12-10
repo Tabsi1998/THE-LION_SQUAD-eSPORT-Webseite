@@ -344,6 +344,43 @@ def test_columns_come_from_the_data_not_from_fixed_positions():
     assert all("grid" not in row for row in fields)
 
 
+def test_a_time_column_whose_colons_were_not_read_is_still_the_time_column():
+    """Echter Fall (#2885): ein Liga-Qualifying (Pos | Nr. + Name | Team | Time | Gap, Zeiten mit Komma) - die Seite las
+    jede Zeit ohne Doppelpunkt („132,709“ statt „1:32,709“). Die Spalte passte so zu keiner Zeit, blieb ohne Zuordnung,
+    und das Bild galt als „keine Zeiten“ (422). Zeiten zählen jetzt nach der Form der Vorlage. Lesung des echten Bilds,
+    Namen erfunden; Platz 1 im Kasten als „@“, Platzhalter als „Hanlanem“, ein Abstand ohne Plus - wie gelesen."""
+    def line(top, *cells):
+        return result_image_ocr.Line([
+            result_image_ocr.Word(text, 95, left, top, right - left, 56, ("1", "1", str(top)))
+            for text, left, right in cells])
+    entries = [("@", "45", "Probe_Anna", "Skyline Probe", "132,709", "Hanlanem"),
+               ("2", "95", "Probe_Bert", "Ersatzfahrer", "133,274", "+0,565"),
+               ("3", "7", "Probe_Carl", "Kometen", "133,774", "+1,065"),
+               ("4", "8", "Probe_Dora", "Nordlicht", "133,828", "+1,119"),
+               ("5", "13", "Probe_Emil", "Waffelwerk", "133,919", "+1,210"),
+               ("6", "24", "Probe_Frida", "Ersatzfahrer", "134,134", "1,425")]
+    rows = [line(400 + 96 * index, (place, 190, 224), (number, 404, 474), (name, 604, 912), (team, 1160, 1468),
+                 (time, 1800, 1986), (gap, 2132, 2276), ("|", 2455, 2456))
+            for index, (place, number, name, team, time, gap) in enumerate(entries)]
+    columns = TEMPLATE["columns"]
+    index_of = {column["field"]: i for i, column in enumerate(columns)}
+    heads = (("place", "Pos", 175, 267), ("name", "Name", 394, 534), ("team", "Team", 1166, 1300),
+             ("time", "Time", 1799, 1915), ("gap", "Gap", 2130, 2222))
+    labels = {index_of[field]: result_image_ocr.Cell([result_image_ocr.Word(text, 95, left, 300, right - left, 30)])
+              for field, text, left, right in heads}
+    fmt = result_image_match.time_format(TEMPLATE["time_format"])
+    planned = result_image_ocr.plan_columns(rows, columns, labels, 56, fmt)
+    fields = [{columns[index]["field"]: " ".join(w.text for w in cell.words) for index, cell in row.items()}
+              for row in planned]
+    assert [row.get("time") for row in fields] == [entry[4] for entry in entries]
+    assert fields[1] == {"place": "2", "start_number": "95", "name": "Probe_Bert", "team": "Ersatzfahrer",
+                         "time": "133,274", "gap": "+0,565"}
+    assert all("grid" not in row for row in fields)
+    # Ohne die Form der Vorlage bleibt es streng: eine Spalte nur aus Ziffern ist nie eine Zeit.
+    assert not result_image_ocr._fits("time", "133274", fmt)
+    assert result_image_ocr._fits("time", "133,274", fmt) and not result_image_ocr._fits("time", "133,274")
+
+
 def test_header_values_below_labels_side_by_side():
     """Kopf wie bei echten Rennligen: drei Beschriftungen nebeneinander, Name und Zeit je darunter; die Strecke ohne
     die Art der Sitzung. Reste von Linien („|“) gehören nicht zur Zeit."""
