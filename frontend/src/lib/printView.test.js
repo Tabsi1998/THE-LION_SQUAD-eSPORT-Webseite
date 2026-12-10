@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { displayRoundLabels, roundName } from "@/lib/bracketNames";
 import {
   CHECKIN, DAYPLAN, PRINT_DEFAULTS, STANDINGS, bracketBlocks, bracketPages, cardHeight, checkinPages, columnHeight, dayPlanPages, eventCheckinSections, listCapacity,
-  TITLE_MAX, dutyRowHeight, paginate, standingsRowHeight, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
+  TITLE_MAX, TREE, dutyRowHeight, paginate, standingsRowHeight, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
 } from "@/lib/printView";
 import { runAtTestClock } from "@/testClock";
 
@@ -442,5 +442,63 @@ describe("Listen mit langen Namen (#2719)", () => {
     const parts = heatPages.flatMap((page) => page.sections.flatMap((section) => section.rows));
     expect(parts.flatMap((row) => row.sides).length).toBe(64);
     for (const page of heatPages) expect(usedOf(page, 8, 9)).toBeLessThanOrEqual(listCapacity("portrait"));
+  });
+});
+
+// Nichts abschneiden im Baum (#2719): ein langer Name steht eine Stufe kleiner, bricht notfalls um und macht nur seinen Platz
+// höher; jede Spalte passt weiter auf ihr Blatt, ein großer Lauf teilt sich nach Höhe. Erfundene Namen.
+describe("Baum mit langen Namen (#2719)", () => {
+  const LONG = "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie Probeberg Ost";
+
+  function longCup() {
+    const bracket = doubleElim();
+    bracket.registrations[0].display_name = LONG;
+    bracket.registrations[1].display_name = "Donaudampfschiff Esports";
+    bracket.registrations[2].display_name = "M".repeat(45);
+    return bracket;
+  }
+
+  test("kurz wie bisher, mittel eine Stufe kleiner, lang zusätzlich höher - und jede Spalte passt", () => {
+    for (const orientation of ["landscape", "portrait"]) {
+      const pages = bracketPages(longCup(), { orientation });
+      everyColumnFits(pages, orientation);
+      const slots = pages.flatMap((page) => page.blocks.flatMap((block) => block.columns.flatMap((column) => column.matches.flatMap((match) => match.slots))));
+      const by = (label) => slots.find((slot) => slot.label === label);
+      expect(by("Dino")).toMatchObject({ fit: undefined, height: TREE.cardRow });
+      expect(by(LONG).fit).toBe("small");
+      expect(by(LONG).height).toBeGreaterThan(TREE.cardRow);
+      expect(by("M".repeat(45)).height).toBeGreaterThan(TREE.cardRow);
+    }
+  });
+
+  test("Karte so hoch wie ihre Plätze: ein langer Name macht nur seine Karte höher", () => {
+    const pages = bracketPages(longCup(), { orientation: "landscape" });
+    const cards = pages.flatMap((page) => page.blocks.flatMap((block) => block.columns.flatMap((column) => column.matches)));
+    const withLong = cards.find((card) => card.slots.some((slot) => slot.label === LONG));
+    const plain = cards.find((card) => card.slots.every((slot) => slot.height === TREE.cardRow) && card.slots.length === 2);
+    expect(cardHeight(plain)).toBe(cardHeight(2));
+    expect(cardHeight(withLong)).toBeGreaterThan(cardHeight(2));
+  });
+
+  test("großer Lauf mit langen Namen teilt sich nach Höhe, alle Plätze genau einmal, nichts zu hoch", () => {
+    const regs = Array.from({ length: 64 }, (_, index) => `${LONG} ${index + 1}`);
+    const big = { stages: [{ id: "s1", number: 1 }], registrations: regs.map(reg), matches_v2: [match({ round: 1, order: 0, slots: 64, regs, key: "A", label: "Runde 1", match_type: "ffa" })] };
+    for (const orientation of ["landscape", "portrait"]) {
+      const pages = bracketPages(big, { orientation });
+      everyColumnFits(pages, orientation);
+      const cards = pages.flatMap((page) => page.blocks.flatMap((block) => block.columns.flatMap((column) => column.matches)));
+      expect(cards.flatMap((card) => card.slots.map((slot) => slot.label))).toEqual(regs);
+      expect(cards.every((card) => card.piece.of === cards.length)).toBe(true);
+      expect(pages.every((page) => page.blocks.every((block) => !block.overflow))).toBe(true);
+    }
+  });
+
+  test("langer Rundenname: eine Stufe kleiner in zwei Zeilen", () => {
+    const bracket = longCup();
+    bracket.matches_v2.filter((item) => item.round === 1 && item.section === "WB").forEach((item) => { item.round_label = "Viertelfinale der oberen Hälfte am Samstagvormittag"; });
+    const page = bracketPages(bracket, { orientation: "landscape" })[0];
+    const columns = page.blocks.flatMap((block) => block.columns);
+    expect(columns.find((column) => column.title.startsWith("Viertelfinale der")).titleFit).toBe("small");
+    expect(columns.find((column) => column.title === "Halbfinale").titleFit).toBeUndefined();
   });
 });
