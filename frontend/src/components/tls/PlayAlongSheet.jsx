@@ -8,7 +8,7 @@ import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { offerFriendsHint } from "@/lib/friendsHint";
 import { offerCalendarHint } from "@/lib/calendarHint";
-import { registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
+import { registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
 import { KIND_COLORS } from "@/lib/categoryColors";
 
 // „Spielst du auch mit?“ (#1184): nach der Event-Anmeldung die Turniere des Events in einem Schritt. Am Handy ein Blatt
