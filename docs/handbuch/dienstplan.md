@@ -24,6 +24,7 @@ Nach dem Beginn eines Dienstes hält die Leitung unter **Geleistet** fest, wer d
 | Änderungswünsche | am Plan: Reiter **Wünsche** (die Zahl nennt die offenen); im Überblick „2 Wünsche offen“ | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Druck | am Plan: **Drucken** (`/print/events/<event>?teile=dienstplan`) | ebenso |
 | Schichten und Schicht-Wünsche | am Plan: Reiter **Schichten**; im Reiter „Plan“ der Umschalter **Schichten · Uhrzeit** | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
+| Geleistet im eigenen Bereich | `/events/<event>/dienst/geleistet`, verlinkt aus „Mein Dienst“ | die Ansprechperson des Bereichs |
 | Geleistet und Stunden | am Plan: Reiter **Geleistet** (die Zahl nennt die begonnenen, noch nicht erfassten Dienste) | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Eigene Schicht-Wünsche | `/events/<event>/dienst/wuensche`, verlinkt aus „Mein Dienst“ und der Dienst-Übersicht; Nachricht und Mail nennen `/dienst/<event>/wuensche` | nur Gefragte |
 
@@ -334,6 +335,15 @@ Erfasstes holt der Knopf „Letzte 12 Monate nachtragen“ unter Dolibarr → Fu
 **In „Mein Dienst“** sieht jede Person an ihren eigenen Diensten „Geleistet · 4 Std.“ bzw. „Nicht
 erschienen“ – im ganzen Plan steht das bei niemandem.
 
+**Ansprechpersonen** erfassen „Geleistet“ für ihren Bereich selbst: In „Mein Dienst“ führt „Du bist Ansprechperson – geleistete
+Dienste in deinem Bereich festhalten“ auf `/events/<event>/dienst/geleistet`. Dort stehen die begonnenen Dienste der anderen in
+ihren Bereichen, mit denselben Knöpfen wie bei der Leitung. Ihre eigenen Dienste erfasst die Leitung – niemand bestätigt sich
+selbst Stunden. Das geht erst nach dem Veröffentlichen, und es gilt der veröffentlichte Stand: Neue, umgeteilte oder verschobene
+Dienste erscheinen dort erst, wenn die Leitung die Änderungen veröffentlicht hat. Eine neu eingetragene Ansprechperson bekommt die Seite
+ebenfalls erst mit dem Veröffentlichen; wird sie am Bereich ausgetragen, ist die Seite sofort weg. Wer selbst keinen Dienst hat, findet
+die Seite in der Verwaltung unter „Mein Dienst“ („Geleistet · <Event>“) – bis kurz nach dem letzten Dienst im Bereich, solange
+noch etwas offen ist bis zu sieben Tage danach.
+
 Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen stehen. Ihre Stunden zählen weiter,
 unter „Gelöschtes Konto“. Solche Dienste sind nur noch lesbar: Zurücksetzen oder Ändern geht nicht mehr, Entfernen schon –
 dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, lässt es sich nicht löschen, nur archivieren.
@@ -386,5 +396,5 @@ veröffentlichen“ drückt – dann genau eine Nachricht je betroffener Person.
 **Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
 offener Wunsch ist dann erledigt.
 
-**Was kommt noch?** „Geleistet“ für Ansprechpersonen in ihrem Bereich, „Geleistet“ in der App, die TV-Ansicht „Wer ist wo“ und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
+**Was kommt noch?** „Geleistet“ in der App, die TV-Ansicht „Wer ist wo“ und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
 auch in der App.

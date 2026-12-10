@@ -136,6 +136,7 @@ const EventLeadPage = lazyPage(() => import("@/pages/public/EventLeadPage"));
 // „Mein Dienst“ am Event (#2635): eigene Dienste und der ganze veröffentlichte Plan - nur für Eingeteilte (der Server prüft).
 const EventDutyPage = lazyPage(() => import("@/pages/public/EventDutyPage"));
 const EventDutyWishesPage = lazyPage(() => import("@/pages/public/EventDutyWishesPage"));
+const EventDutyDonePage = lazyPage(() => import("@/pages/public/EventDutyDonePage"));
 const CalendarPage = lazyPage(() => import("@/pages/public/CalendarPage"));
 const AdventCalendarPage = lazyPage(() => import("@/pages/public/AdventCalendarPage"));
 const EventDetailPage = lazyPage(() => import("@/pages/public/EventDetailPage"));
@@ -407,6 +408,8 @@ function App() {
           <Route path="/events/:slug/leitung" element={<EventLeadPage />} />
           <Route path="/events/:slug/dienst" element={<ProtectedRoute><EventDutyPage /></ProtectedRoute>} />
           <Route path="/events/:slug/dienst/wuensche" element={<ProtectedRoute><EventDutyWishesPage /></ProtectedRoute>} />
+          {/* Geleistet als Ansprechperson (#2635, Stufe 4, Teil 3) - der Server antwortet allen anderen 404. */}
+          <Route path="/events/:slug/dienst/geleistet" element={<ProtectedRoute><EventDutyDonePage /></ProtectedRoute>} />
           <Route path="/dienst/:slug" element={<DutyNoticeRedirect />} />
           <Route path="/dienst/:slug/wuensche" element={<DutyWishesRedirect />} />
           <Route path="/calendar" element={<CalendarPage />} />

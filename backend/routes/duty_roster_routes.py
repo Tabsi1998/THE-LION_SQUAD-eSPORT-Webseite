@@ -28,6 +28,11 @@ Stufe 4, Teil 1:
 - ``POST /api/admin/events/{event}/duty/done`` - nach Beginn eines Dienstes „geleistet“ (mit Minuten) bzw. „nicht erschienen“
   erfassen oder zurücksetzen; mehrere auf einmal, alles oder nichts. Keine neue Fassung, keine Nachricht.
 
+Stufe 4, Teil 3:
+
+- ``GET``/``POST /api/events/{event}/dienst/geleistet`` - die Ansprechperson eines Bereichs sieht und erfasst die begonnenen Dienste
+  dort (nie die eigenen); alle anderen bekommen 404.
+
 Logik in ``services/duty_roster.py`` (Zeiten ``duty_time.py``, Prüfungen ``duty_checks.py``), Wünsche ``duty_requests.py``,
 Pausen-Vorschlag ``duty_breaks.py``, Vorlagen ``duty_templates.py``, Schichten ``duty_shift_defs.py`` und ``duty_shift_sets.py``,
 Schicht-Wünsche ``duty_shift_wishes.py``.
@@ -574,6 +579,31 @@ async def my_duty_request_answer(event_id: str, request_id: str, body: PartnerAn
     """Tausch: die andere Person sagt zu (dann entscheidet die Leitung) oder ab."""
     event = await _helper_event(event_id)
     return await _helper_after(event, me, lambda db: duty_requests.partner_answer(db, event, me, request_id, body.accept))
+
+
+# ---------------------------------------------------------------- Geleistet als Ansprechperson (Stufe 4, Teil 3)
+
+@router.get("/{event_id}/dienst/geleistet")
+async def contact_done_view(event_id: str, user: dict | None = Depends(get_optional_user)):
+    """Die begonnenen Dienste in den eigenen Bereichen - nur für die Ansprechperson, alle anderen bekommen 404."""
+    event = await _helper_event(event_id)
+    try:
+        return await duty_roster.contact_view(get_db(), event, user)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/dienst/geleistet")
+async def contact_done_mark(event_id: str, body: DoneIn, request: Request, me: dict = Depends(get_current_user)):
+    """Geleistet bzw. nicht erschienen in den eigenen Bereichen erfassen - nie die eigenen Dienste. Antwort: die Ansicht neu."""
+    await enforce_rate_limit(request, "duty-done:contact", 120, 3600, subject=me["id"])
+    db = get_db()
+    event = await _helper_event(event_id)
+    try:
+        marked = await duty_roster.mark_done(db, event, [row.model_dump() for row in body.rows], me, as_contact=True)
+        return {**await duty_roster.contact_view(db, event, me), "marked": marked}
+    except duty_roster.DutyError as exc:
+        _raise(exc)
 
 
 # ---------------------------------------------------------------- Schicht-Wünsche (#2718)
