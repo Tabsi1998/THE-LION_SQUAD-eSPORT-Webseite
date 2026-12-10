@@ -18,7 +18,11 @@ const WIDE = [
   () => "東京電子競技部隊北海道支部選抜チーム第三班と大阪電子競技部隊近畿支部選抜",
   () => "WWWWWWWW MMMMMMMM WOLFSRUDEL WWWWWWWW MMMMMMMM",
 ];
+// Gewöhnliche Namen in Großbuchstaben (QA zu #2719): breiter, als eine Schätzung je Zeichen annimmt - der erste ist Sieger
+// seines Spiels und steht fett.
+const CAPS = ["THE UNSTOPPABLE BROTHERHOOD", "GOODGUYS GAMING CREW", "ABCDEFGHJKNOPQRSTUVD", "QQQQQQQQQQQQQQQQQQQQQQ"];
 const NAMES = {
+  gross: (index) => CAPS[index % CAPS.length],
   lang: (index) => (index % 3 === 0 ? `${LONG[index % LONG.length]} ${index + 1}` : `Spieler ${index + 1}`),
   breit: (index) => (index % 3 === 0 ? WIDE[(index / 3) % WIDE.length](index) : `Spieler ${index + 1}`),
 };
@@ -93,6 +97,8 @@ function koMatches() {
         round_label: round === 1 ? "Achtelfinale der oberen und unteren Hälfte am Samstagvormittag" : "",
         station_text: order % 2 ? "" : "Rennsimulator-Cockpit hinten links",
         slots: round === 1 ? [{ slot: 1, registration_id: `r${order * 2}` }, { slot: 2, registration_id: `r${order * 2 + 1}` }] : [{ slot: 1 }, { slot: 2 }],
+        // Das erste Spiel ist entschieden: der Sieger steht fett.
+        ...(round === 1 && order === 0 ? { status: "completed", winner_id: "r0", results: [{ registration_id: "r0", rank: 1, score: 2 }, { registration_id: "r1", rank: 2, score: 1 }] } : {}),
       });
     }
   }
@@ -182,7 +188,7 @@ for (const orientation of ["hoch", "quer"]) {
 }
 
 for (const orientation of ["quer", "hoch"]) {
-  for (const names of ["lang", "breit"]) {
+  for (const names of ["lang", "breit", "gross"]) {
     test(`Turnierbaum ${orientation}, ${names}e Namen: eine Stufe kleiner, umbrochen, nichts über den Rand`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await mockApi(page, names);

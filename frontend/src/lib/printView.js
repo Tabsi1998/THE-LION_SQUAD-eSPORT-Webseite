@@ -140,13 +140,72 @@ export function treeColumnWidth(orientation = "landscape") {
 // entsprechend mehr Zeichen - gerechnet mit derselben Zählung wie die Listen (lineCount).
 const TREE_SMALL = 7.5 / 9;
 
+// Echte Messung (#2719, QA): Großbuchstaben und fette Sieger sind breiter, als eine Schätzung je Zeichen annimmt. Im Browser
+// misst ein Canvas mit der Druckschrift (Outfit, wie .tls-paper-sheet); PrintPage rechnet neu, sobald die Schrift geladen
+// ist. Ohne Canvas (Tests, Server) gilt die Schätzung lineCount.
+const PRINT_FONT = `Outfit, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
+const PX_MM = 25.4 / 96;
+let measureCanvas;
+
+function measureContext() {
+  if (measureCanvas !== undefined) return measureCanvas;
+  measureCanvas = null;
+  if (typeof document === "undefined" || /jsdom/i.test(globalThis.navigator?.userAgent || "")) return measureCanvas;
+  try {
+    measureCanvas = document.createElement("canvas").getContext("2d") || null;
+  } catch {
+    measureCanvas = null;
+  }
+  return measureCanvas;
+}
+
+/** Breite eines Textes in Millimetern in der Druckschrift - `null`, wenn es nichts zum Messen gibt. */
+export function textWidthMm(text, { pt = 9, weight = 400, italic = false } = {}) {
+  const context = measureContext();
+  if (!context) return null;
+  context.font = `${italic ? "italic " : ""}${weight} ${pt}pt ${PRINT_FONT}`;
+  return context.measureText(String(text)).width * PX_MM;
+}
+
+/** Zeilen nach echter Messung, umbrochen wie im Browser (nach Wörtern, ein zu langes Wort mitten drin) - `null` ohne Messung. */
+export function measuredLines(text, widthMm, style = {}) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if (!words.length) return 1;
+  const space = textWidthMm(" ", style);
+  if (space === null) return null;
+  let lines = 1;
+  let used = 0;
+  for (const word of words) {
+    const width = textWidthMm(word, style);
+    if (used && used + space + width <= widthMm) {
+      used += space + width;
+      continue;
+    }
+    if (used) lines += 1;
+    lines += Math.max(1, Math.ceil(width / widthMm)) - 1;
+    used = width > widthMm ? width % widthMm || widthMm : width;
+  }
+  return lines;
+}
+
 /**
  * Wie ein Name in seinen Platz passt (#2719): in einer Zeile wie bisher; sonst eine Stufe kleiner; passt er auch so nicht,
- * bricht er um und der Platz wird um eine kleine Zeile je Umbruch höher. Nie „…“.
+ * bricht er um und der Platz wird um eine kleine Zeile je Umbruch höher. Nie „…“. Gemessen in der Schrift des Platzes (Sieger
+ * fett, offene Plätze kursiv und kleiner), mit etwas Luft; ohne Messung geschätzt.
  */
 export function treeSlotFit(slot, orientation = "landscape") {
   const width = treeColumnWidth(orientation) - TREE.scoreCol - (slot?.note ? TREE.noteCol : 0);
   const label = String(slot?.label || "");
+  const pending = slot?.kind && slot.kind !== "player";
+  const style = { pt: pending ? 8 : 9, weight: slot?.winner ? 800 : 400, italic: Boolean(pending) };
+  // Platz für den Namen: ohne Innenabstand (2 × 1,5 mm), 3 % und ein halber Millimeter Luft für Rundungen der Schrift.
+  const room = (width - 3) * 0.97 - 0.5;
+  const measured = measuredLines(label, room, style);
+  if (measured !== null) {
+    if (measured <= 1) return { fit: undefined, height: TREE.cardRow };
+    const lines = measuredLines(label, room, { ...style, pt: 7.5 });
+    return { fit: "small", height: TREE.cardRow + (lines - 1) * TREE.smallLine };
+  }
   if (lineCount(label, width) <= 1) return { fit: undefined, height: TREE.cardRow };
   const lines = lineCount(label, width / TREE_SMALL);
   return { fit: "small", height: TREE.cardRow + (lines - 1) * TREE.smallLine };
@@ -154,7 +213,9 @@ export function treeSlotFit(slot, orientation = "landscape") {
 
 /** Rundenname über der Spalte: lang eine Stufe kleiner und in zwei Zeilen (der Kopf ist dafür hoch genug). */
 export function treeTitleFit(title, orientation = "landscape") {
-  return lineCount(title, treeColumnWidth(orientation) - 10) > 1 ? "small" : undefined;
+  const room = (treeColumnWidth(orientation) - 10) * 0.97;
+  const measured = measuredLines(title, room, { pt: 8.5, weight: 800 });
+  return (measured ?? lineCount(title, treeColumnWidth(orientation) - 10)) > 1 ? "small" : undefined;
 }
 
 /** Wie viele Spalten (Runden) nebeneinander passen. */
