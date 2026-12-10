@@ -81,15 +81,18 @@ async def _setup(flow):
         {"participant_id": f"fremd-{current['id']}", "rank": 1},
         {"participant_id": f"alpha-{current['id']}", "rank": 2}, {"participant_id": "x3", "rank": 3}])
 
-    league = await _lineage(flow, "Probe Liga 4vs4", "team_league", label="4vs4")
+    league = await _lineage(flow, "Probe Rennliga", "racing", label="F1")
     before = await _series(flow, league, "2025", tier="Division 3", team_name=OWN)
     await _series(flow, league, "2026", tier="Division 2", status="active", team_name=OWN)
-    await _standing(flow, before, 1, "table", [
-        {"team": "Fremd Füchse", "rank": 1}, {"team": OWN, "rank": 2}, {"team": "Fremd Bären", "rank": 3}])
+    await flow.db.reference_participants.insert_one(
+        {"id": f"alpha-{before['id']}", "series_id": before["id"], "name": "Probe Alpha", "link": "member",
+         "profile_id": "profil-a", "is_club_member": True, "name_hidden": False})
+    await _standing(flow, before, 1, "drivers", [
+        {"participant_id": "x8", "rank": 1}, {"participant_id": f"alpha-{before['id']}", "rank": 2},
+        {"participant_id": "x9", "rank": 3}])
     return admin, cup, (early, middle, current), league
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineages_list_the_visible_seasons_with_tier_status_and_our_place(flow):
     admin, cup, (early, middle, current), _ = await _setup(flow)
@@ -101,7 +104,7 @@ async def test_lineages_list_the_visible_seasons_with_tier_status_and_our_place(
     assert response.status_code == 200, response.text
     body = response.json()
     by_title = {item["lineage"]["title"]: item for item in body["items"]}
-    assert sorted(by_title) == ["Probe Liga 4vs4", "Probe Monatscup"]
+    assert sorted(by_title) == ["Probe Monatscup", "Probe Rennliga"]
 
     cup_item = by_title["Probe Monatscup"]
     assert cup_item["lineage"]["slug"] == cup["slug"] and cup_item["lineage"]["kind"] == "series"
@@ -114,15 +117,14 @@ async def test_lineages_list_the_visible_seasons_with_tier_status_and_our_place(
         early["season_slug"], middle["season_slug"], current["season_slug"]]
     assert seasons[1]["reference_ids"] == [champion["id"]] and seasons[0]["reference_ids"] == []
 
-    league_item = by_title["Probe Liga 4vs4"]
+    league_item = by_title["Probe Rennliga"]
     assert [(item["tier"], item["club"]) for item in league_item["seasons"]] == [
         ("Division 3", {"rank": 2, "of": 3}), ("Division 2", None)]
     # Fremde Namen kommen nicht mit - weder Fahrer noch Teams; das eigene Team auch nicht.
-    for name in ("Fremd Beta", "Fremd Füchse", "Fremd Bären", "Probe Alpha", OWN):
+    for name in ("Fremd Beta", "Probe Alpha", OWN):
         assert name not in response.text
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineages_hide_archived_and_hidden_lineages_seasons_and_references(flow):
     admin, cup, (early, middle, current), league = await _setup(flow)
@@ -142,7 +144,7 @@ async def test_lineages_hide_archived_and_hidden_lineages_seasons_and_references
     flow.act_as(None)
     response = await flow.get(LINEAGES)
     items = response.json()["items"]
-    assert sorted(item["lineage"]["title"] for item in items) == ["Probe Liga 4vs4", "Probe Monatscup"]
+    assert sorted(item["lineage"]["title"] for item in items) == ["Probe Monatscup", "Probe Rennliga"]
     cup_item = next(item for item in items if item["lineage"]["title"] == "Probe Monatscup")
     assert [item["season"] for item in cup_item["seasons"]] == ["2025", "2026"]
     assert secret["id"] not in response.text
@@ -200,7 +202,6 @@ class _CountingDb:
         return _CountingCollection(getattr(self._db, name), name, self._calls)
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineages_load_in_a_fixed_number_of_queries(flow, monkeypatch):
     """Keine Abfrage je Spur oder Saison: drei Spuren mit je drei Saisons kosten so viele Abfragen wie eine."""
@@ -217,7 +218,7 @@ async def test_lineages_load_in_a_fixed_number_of_queries(flow, monkeypatch):
 
     flow.act_as(admin)
     for number in range(3):
-        lineage = await _lineage(flow, f"Probe Viele {number}", "team_league", game_name=None)
+        lineage = await _lineage(flow, f"Probe Viele {number}", "racing", game_name=None)
         for season in ("2024", "2025", "2026"):
             await _series(flow, lineage, season, team_name=OWN)
     calls.clear()

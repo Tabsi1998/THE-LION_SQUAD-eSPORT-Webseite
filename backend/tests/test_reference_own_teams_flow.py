@@ -11,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from routes import reference_round_routes, reference_series_public_routes  # noqa: E402
-from services import migrations, reference_running_cache, reference_series  # noqa: E402
+from services import migrations, reference_running_cache  # noqa: E402
 
 ADMIN = "/api/reference-series/admin"
 PUBLIC = "/api/reference-series/public"
@@ -128,40 +128,6 @@ async def test_an_old_season_with_one_team_stays_as_it_was(flow):
     assert [(row["team"], row["points"]) for row in racing["teams"]["rows"]] == [
         ("Probe Löwen", 61), ("Fremd Rot", 56), ("probe-darkfriday", 35), ("Probe DarkFriday", 30)]
     assert racing["club_teams"] == ["Probe Löwen"]
-
-
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
-@pytest.mark.asyncio
-async def test_team_league_place_and_path_use_the_best_own_team(flow):
-    await _admin(flow)
-    lineage = await _lineage(flow, kind="team_league", title="Probe Liga")
-    series = (await flow.post(f"{ADMIN}/series", json={
-        "lineage_id": lineage["id"], "season": "2026", "status": "active",
-        "own_teams": [{"name": "Probe Löwen"}, {"name": "Probe Löwen B", "aliases": ["PLB"]}]})).json()
-    round_id = (await flow.post(f"{ADMIN}/series/{series['id']}/rounds",
-                                json={"code": "ST1", "day": "2026-11-05"})).json()["id"]
-    await flow.db.reference_round_results.insert_one({
-        "id": "blatt-st1", "series_id": series["id"], "round_id": round_id, "status": "published",
-        "matches": [{"home": "Fremd Rot", "away": "PLB", "home_score": 1, "away_score": 2, "maps": [], "lineup": []}],
-        "official_table": [{"team": "Fremd Rot", "rank": 1, "points": 9}, {"team": "plb", "rank": 2, "points": 6},
-                           {"team": "Probe Löwen", "rank": 5, "points": 1}]})
-    await flow.db.reference_rounds.update_one({"id": round_id}, {"$set": {"status": "scored"}})
-    stored = await flow.db.reference_series.find_one({"id": series["id"]}, {"_id": 0})
-    await reference_series.recompute_standings(flow.db, stored)
-
-    flow.act_as(None)
-    running = (await flow.get(f"{PUBLIC}/running")).json()
-    assert running["items"][0]["club"] == {"rank": 2, "of": 3}
-    page = (await flow.get(f"{PUBLIC}/{lineage['slug']}/{series['season_slug']}")).json()["team_league"]
-    assert page["own_teams"] == ["Probe Löwen", "Probe Löwen B"]
-    assert [(row["team"], row["own"]) for row in page["table"]["rows"]] == [
-        ("Fremd Rot", False), ("Probe Löwen B", True), ("Probe Löwen", True)]
-    match = page["matchdays"][0]["match"]
-    assert (match["team"], match["opponent"], match["home"], match["outcome"]) == ("Probe Löwen B", "Fremd Rot",
-                                                                                   False, "win")
-    assert page["path"][0]["rank"] == 2
-    lineages = (await flow.get(f"{PUBLIC}/lineages")).json()
-    assert lineages["items"][0]["seasons"][0]["club"] == {"rank": 2, "of": 3}
 
 
 @pytest.mark.asyncio

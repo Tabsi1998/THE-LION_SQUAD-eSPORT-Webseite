@@ -162,7 +162,6 @@ async def test_learned_spellings_count_and_unknown_names_are_yellow(flow, fake_t
     assert 1 not in drivers["rows"][0]["uncertain"] and 1 in drivers["rows"][1]["uncertain"]
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_no_table_unavailable_and_team_league_are_refused(flow, fake_table, monkeypatch):
     board, series, _ = await _season(flow)
@@ -171,8 +170,10 @@ async def test_no_table_unavailable_and_team_league_are_refused(flow, fake_table
     assert (await flow.post(url, content=_png(), headers=PNG)).status_code == 422
     monkeypatch.setattr(result_image_ocr, "available", lambda: False)
     assert (await flow.post(url, content=_png(), headers=PNG)).status_code == 503
-    lineage = (await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Liga", "kind": "team_league"})).json()
+    # Eine alte Team-Liga (#2025: neu anlegen geht nicht mehr - die Art steht direkt in der Datenbank).
+    lineage = (await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Liga", "kind": "racing"})).json()
     league = (await flow.post(f"{ADMIN}/series", json={"lineage_id": lineage["id"], "season": "2026"})).json()
+    await flow.db.reference_lineages.update_one({"id": lineage["id"]}, {"$set": {"kind": "team_league"}})
     monkeypatch.setattr(result_image_ocr, "available", lambda: True)
     assert (await flow.post(f"{ADMIN}/series/{league['id']}/season-table/image", content=_png(),
                             headers=PNG)).status_code == 409

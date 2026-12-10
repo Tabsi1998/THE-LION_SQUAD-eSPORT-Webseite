@@ -30,7 +30,7 @@ def test_an_unknown_kind_falls_back_to_the_tournament_series():
 
 def test_the_tournament_series_has_no_place_flag_or_race_extras():
     fields = series_kinds.profile("series")["fields"]
-    assert not any(fields[key] for key in ("venue", "country", "session", "opponent", "race_details",
+    assert not any(fields[key] for key in ("venue", "country", "session", "race_details",
                                            "race_extras", "race_bonuses", "team_scoring", "start_number"))
     assert fields["day_rounds"] and fields["double_up"] and fields["name_tags"] and fields["result_needs_day"]
     assert fields["marks"] == ["dns", "dsq", "left"]
@@ -90,5 +90,4 @@ def test_the_tournament_series_list_reads_no_place_and_no_flag():
     parsed = parse_round_lines("T1 · 01.10.2026 · Monza\nT2 · offen · vs Team X", season="2026",
                                today="2026-10-20", default_weekday=None, default_time=None, kind="series")
     assert parsed["errors"] == []
-    assert [(row["venue"], row["country_code"], row["opponent"]) for row in parsed["rows"]] == [
-        (None, None, None), (None, None, None)]
+    assert [(row["venue"], row["country_code"]) for row in parsed["rows"]] == [(None, None), (None, None)]

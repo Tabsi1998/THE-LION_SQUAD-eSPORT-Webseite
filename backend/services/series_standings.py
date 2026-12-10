@@ -12,10 +12,8 @@ gewerteter Runde einen Stand je Wertung (``scope``):
   es ist; ein Gast zählt fürs Team, wenn ``guests_count`` an ist. Die Teamwertung laut Veranstalter
   (``official_team_totals``) gilt für Platz und Punkte. Ohne ein einziges Team gibt es keinen (leeren) Teamstand.
 - Anpassungen (#1960, ``series_adjustments``): ±Punkte ohne Rennergebnis je Fahrer bzw. Team, ab ihrem Stand.
-- ``table``: Tabelle einer Team-Liga aus den eingetragenen Spielen; hat das Blatt die Tabelle des Veranstalters
-  (``official_table``), gilt sie für Teams und Plätze: Teams aus den Spielen in anderer Schreibweise zählen für ihre
-  Zeile (``team_names.align_to_table``), ohne passende Zeile bekommen sie keine eigene, und offizielle Plätze werden nie
-  neu gerechnet. Abgeglichen wird das eigene Team (``own_teams``).
+- ``table`` (Tabelle der Team-Liga) rechnet nichts mehr - die Team-Liga ist ausgebaut (#2025, Teil 3). Gespeicherte
+  Tabellen alter Team-Ligen bleiben stehen, ``reference_series.recompute_standings`` rührt solche Saisons nicht mehr an.
 
 Gewertet wird eine Runde mit Status ``scored`` und Blatt; Runden mit ``counts=False`` (etwa ein Finale außerhalb der
 Wertung) bleiben draußen. Eine abgesagte Runde hat keinen Stand und zählt nicht zu den Runden des Kalenders, behält aber
@@ -34,12 +32,10 @@ import math
 from services import series_adjustments, tournament_days
 from services.own_teams import Matcher
 from services.scoring_rules import (
-    counted_results, is_no_team, league_table, normalize_rules, rank_with_ties, result_points, validate_sheet,
+    counted_results, is_no_team, normalize_rules, rank_with_ties, result_points, validate_sheet,
 )
-from services.team_names import align_to_table
 
 WORST = -math.inf
-TABLE_FIELDS = ("played", "won", "drawn", "lost", "score_for", "score_against", "score_diff")
 RESULT_FIELDS = ("round_id", "place", "points", "source", "marks", "team")
 # Angaben aus dem Rennergebnis (#1927) - nur, wo eingetragen: Startnummer, Startplatz, Zeit, Abstand, schnellste Runde
 # mit Zeit und Fahrer des Tages.
@@ -431,75 +427,17 @@ def _mark_credit(drivers: list[dict], teams: list[dict], rules: dict, people: di
                 item["team_note"] = "guest" if guest else "no_team"
 
 
-# ---------------------------------------------------------------- Tabelle der Team-Liga
-def _team(value) -> str:
-    return " ".join(str(value or "").split())
-
-
-def _table_rank(rows: list[dict], rules: dict) -> None:
-    field = {"score_diff": "score_diff", "score_for": "score_for", "wins": "won"}
-    rank_with_ties(rows, lambda row: (row["points"], *(row[field[name]] for name in rules["table_tiebreakers"])))
-
-
-def _table_rows(rules: dict, upto: list[dict], sheets: dict, own_teams: set[str]) -> list[dict]:
-    matches = [match for item in upto for match in sheets[item["id"]].get("matches") or []]
-    official = {_team(row.get("team")): row for row in sheets[upto[-1]["id"]].get("official_table") or []
-                if _team(row.get("team"))}
-    if official:
-        # Die Tabelle des Veranstalters ist für Teams und Plätze maßgeblich (Prüfung #1931): ein Team aus den Spielen in
-        # anderer Schreibweise zählt für seine Zeile, eines ohne passende Zeile bekommt keine eigene - die Prüfung des
-        # Ergebnisblatts nennt es (``table_team_unknown``).
-        mapping, _unclear = align_to_table([match.get(side) for match in matches for side in ("home", "away")],
-                                           list(official))
-        matches = [{**match, "home": mapping.get(_team(match.get("home")), match.get("home")),
-                    "away": mapping.get(_team(match.get("away")), match.get("away"))} for match in matches]
-    computed = {_team(row["team"]): row for row in league_table(matches, rules)}
-    rows = []
-    for team in sorted(official or computed, key=lambda name: (name.casefold(), name)):
-        mine, theirs = computed.get(team) or {}, official.get(team)
-        row = {"team": team, **{field: mine.get(field, 0) for field in TABLE_FIELDS},
-               "computed_points": mine.get("points", 0)}
-        if theirs:
-            row.update({field: theirs[field] for field in TABLE_FIELDS if theirs.get(field) is not None})
-        has_official = bool(theirs) and theirs.get("points") is not None
-        row["points"] = _number(theirs["points"]) if has_official else row["computed_points"]
-        row["official_points"] = row["points"] if has_official else None
-        row["deviation"] = (_number(row["official_points"] - row["computed_points"])
-                            if row["official_points"] is not None and team in own_teams and team in computed else None)
-        row["_official_rank"] = theirs.get("rank") if theirs else None
-        rows.append(row)
-    ranked = [row for row in rows if isinstance(row["_official_rank"], int)]
-    if ranked:
-        # Offizielle Plätze werden nie neu gerechnet; Teams ohne Platz folgen dahinter, nach Punkten.
-        rest = [row for row in rows if not isinstance(row["_official_rank"], int)]
-        for row in ranked:
-            row["rank"] = row["_official_rank"]
-        _table_rank(rest, rules)
-        top = max(row["rank"] for row in ranked)
-        for row in rest:
-            row["rank"] += top
-        rows = ranked + rest
-    else:
-        _table_rank(rows, rules)
-    rows.sort(key=lambda row: (row["rank"], row["team"].casefold()))
-    for row in rows:
-        row.pop("_official_rank", None)
-    return rows
-
-
 # ---------------------------------------------------------------- Eigene Teams
 def sheet_teams(sheet: dict) -> list[str]:
-    """Alle Teamnamen eines Blatts: Zeilen, Spiele, Tabelle und Teamwerte laut Veranstalter."""
+    """Alle Teamnamen eines Blatts: Zeilen und Teamwerte laut Veranstalter."""
     names = [row.get("team") for row in sheet.get("rows") or []]
-    names += [match.get(side) for match in sheet.get("matches") or [] for side in ("home", "away")]
-    names += [row.get("team") for row in sheet.get("official_table") or []]
     names += list((sheet.get("official_team_totals") or {}).keys())
     return [name for name in names if name]
 
 
 def _own_spelling(sheet: dict, matcher: Matcher) -> dict:
     """Ein Blatt mit den Namen der eigenen Teams (#1926): Name, Alias und eindeutige Schreibweisen eines eigenen Teams
-    werden zu seinem Namen - in Zeilen, Spielen, Tabelle und Teamwerten laut Veranstalter. Steht im selben Blatt ein
+    werden zu seinem Namen - in Zeilen und Teamwerten laut Veranstalter. Steht im selben Blatt ein
     wörtlich anderes Team mit derselben Schreibweise, bleibt es getrennt (``Matcher.resolve``). Fremde Teams bleiben."""
     others = sheet_teams(sheet)
 
@@ -508,9 +446,6 @@ def _own_spelling(sheet: dict, matcher: Matcher) -> dict:
 
     out = dict(sheet)
     out["rows"] = [{**row, "team": own(row.get("team"))} for row in sheet.get("rows") or []]
-    out["matches"] = [{**match, "home": own(match.get("home")), "away": own(match.get("away"))}
-                      for match in sheet.get("matches") or []]
-    out["official_table"] = [{**row, "team": own(row.get("team"))} for row in sheet.get("official_table") or []]
     totals = sheet.get("official_team_totals") or {}
     out["official_team_totals"] = {own(team): value for team, value in totals.items()}
     return out
@@ -549,7 +484,6 @@ def compute_standings(*, rules: dict, rounds: list[dict], sheets: dict[str, dict
     for item in scored:
         validate_sheet(sheets[item["id"]], item["id"])
     people = {person["id"]: person for person in participants if person.get("id")}
-    own = set(matcher.names)
     calendar = [item for item in ordered_rounds(rounds) if not item.get("archived_at")]
     if matcher:
         adjustments = [{**item, "team": matcher.canonical(item["team"])} if item.get("team") else item
@@ -571,8 +505,6 @@ def compute_standings(*, rules: dict, rounds: list[dict], sheets: dict[str, dict
             _mark_credit(drivers, teams, rules, people)
             if teams:
                 scopes.append(("teams", "team", teams))
-        if any(sheets[done["id"]].get("matches") or sheets[done["id"]].get("official_table") for done in upto):
-            scopes.append(("table", "team", _table_rows(rules, upto, sheets, own)))
         for scope, key, rows in scopes:
             previous[scope] = _movement(rows, key, previous.get(scope))
             snapshots.append({"round_id": item["id"], "round_seq": seq_of[item["id"]], "scope": scope, "rows": rows})

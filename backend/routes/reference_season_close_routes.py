@@ -46,7 +46,7 @@ async def close_preview(series_id: str, me: dict = Depends(require_area("content
 
 
 @router.post("/admin/series/{series_id}/close")
-@reference_series.series_locked
+@reference_series.series_locked(frozen_ok=True)  # Abschluss liest nur - auch eine alte Team-Liga-Saison (#2025)
 async def close_season(series_id: str, body: ReferenceSeasonClose, me: dict = Depends(require_area("content"))):
     from routes.news_routes import _freeze_reference_members
 

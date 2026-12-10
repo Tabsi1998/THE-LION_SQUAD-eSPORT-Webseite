@@ -35,7 +35,7 @@ async def _board(flow):
 
 
 async def _lineage(flow, **fields) -> dict:
-    response = await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Liga 4vs4", "kind": "team_league", **fields})
+    response = await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Rennliga", "kind": "racing", **fields})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -46,7 +46,6 @@ async def _series(flow, lineage_id: str, **fields) -> dict:
     return response.json()
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_season_carries_its_result_and_can_clear_it(flow):
     await _board(flow)
@@ -67,7 +66,6 @@ async def test_a_season_carries_its_result_and_can_clear_it(flow):
     assert plain.get("season_result") is None
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_lineage_keeps_its_own_order_of_tiers(flow):
     await _board(flow)
@@ -84,7 +82,6 @@ async def test_a_lineage_keeps_its_own_order_of_tiers(flow):
     assert overview["lineages"][0]["tier_order"] is None
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_public_page_and_the_league_path_carry_result_and_order(flow):
     await _board(flow)
@@ -95,12 +92,12 @@ async def test_the_public_page_and_the_league_path_carry_result_and_order(flow):
     page = (await flow.get(f"{PUBLIC}/{lineage['slug']}/{second['season_slug']}")).json()
     assert page["lineage"]["tier_order"] == ["Gold", "Silber"]
     assert page["series"]["season_result"] is None
-    path = page["team_league"]["path"]
-    assert [(item["season_slug"], item["season_result"]) for item in path] == [
-        (first["season_slug"], "promoted"), (second["season_slug"], None)]
+    # Umschalter der Rennliga (#1746) - neueste Saison zuerst.
+    seasons = page["racing"]["seasons"]
+    assert [(item["season_slug"], item["season_result"]) for item in seasons] == [
+        (second["season_slug"], None), (first["season_slug"], "promoted")]
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_overview_lineages_carry_result_and_order(flow):
     await _board(flow)

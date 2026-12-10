@@ -96,13 +96,12 @@ async def test_the_assistant_groups_unlinked_references_by_organizer_game_mode_a
     assert group["hints"] == []
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_an_existing_lineage_and_season_are_chosen_instead_of_new_ones(flow):
     await _board(flow)
     await _legacy(flow)
     lineage = (await flow.post(f"{ADMIN}/lineages", json={
-        "title": "Probe Liga 4vs4", "kind": "team_league", "organizer": "Probe Verband", "label": "4vs4",
+        "title": "Probe Liga 4vs4", "kind": "racing", "organizer": "Probe Verband", "label": "4vs4",
         "game_name": "Probespiel"})).json()
     season = (await flow.post(f"{ADMIN}/series", json={
         "lineage_id": lineage["id"], "season": "Season 2", "tier": "Division 2"})).json()
@@ -176,13 +175,12 @@ async def test_bundling_never_opens_visibility_and_follows_a_stricter_existing_l
     assert bundle["linked"] == 2
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_stricter_existing_lineage_tightens_the_linked_reference_and_says_so(flow):
     await _board(flow)
     await _legacy(flow)
     lineage = (await flow.post(f"{ADMIN}/lineages", json={
-        "title": "Probe Liga 4vs4", "kind": "team_league", "organizer": "Probe Verband", "label": "4vs4",
+        "title": "Probe Liga 4vs4", "kind": "racing", "organizer": "Probe Verband", "label": "4vs4",
         "game_name": "Probespiel", "visibility": "members"})).json()
     group = _group(await _proposals(flow), "ref-s1", "ref-s2")
     assert group["lineage"]["id"] == lineage["id"]
@@ -286,13 +284,12 @@ async def test_undo_keeps_seasons_changed_since(flow):
     assert await flow.db.references.count_documents({"series_id": {"$in": [changed]}}) == 0
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_undo_keeps_the_stricter_visibility_and_names_the_previous_one(flow):
     await _board(flow)
     await _legacy(flow)
     await flow.post(f"{ADMIN}/lineages", json={
-        "title": "Probe Liga 4vs4", "kind": "team_league", "organizer": "Probe Verband", "label": "4vs4",
+        "title": "Probe Liga 4vs4", "kind": "racing", "organizer": "Probe Verband", "label": "4vs4",
         "game_name": "Probespiel", "visibility": "members"})
     group = _group(await _proposals(flow), "ref-s1", "ref-s2")
     bundle = (await flow.post(BUNDLES, json={"group_key": group["key"], "reference_ids": ["ref-s1", "ref-s2"]})).json()
@@ -353,13 +350,12 @@ async def test_undo_never_removes_a_season_filled_without_a_stamp(flow):
     assert await flow.db.references.count_documents({"series_id": {"$in": [first, second]}}) == 0
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_busy_season_leaves_no_new_lineage_or_season_behind(flow):
     await _board(flow)
     await _legacy(flow)
     lineage = (await flow.post(f"{ADMIN}/lineages", json={
-        "title": "Probe Liga 4vs4", "kind": "team_league", "organizer": "Probe Verband", "label": "4vs4",
+        "title": "Probe Liga 4vs4", "kind": "racing", "organizer": "Probe Verband", "label": "4vs4",
         "game_name": "Probespiel"})).json()
     season = (await flow.post(f"{ADMIN}/series", json={
         "lineage_id": lineage["id"], "season": "Season 2", "tier": "Division 2"})).json()

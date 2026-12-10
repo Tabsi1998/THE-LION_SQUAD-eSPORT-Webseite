@@ -273,7 +273,6 @@ async def test_unclear_points_and_unknown_cells_stop_only_their_round(flow):
     assert [item["id"] for item in data["rounds"]] == [item["id"] for item in rounds]
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_only_the_board_reads_a_season_table_and_not_for_a_team_league(flow):
     board, series, _ = await _season(flow, rounds=1)
@@ -288,6 +287,8 @@ async def test_only_the_board_reads_a_season_table_and_not_for_a_team_league(flo
     flow.act_as(None)
     assert (await flow.post(_url(series, "preview"), json=body)).status_code == 401
     flow.act_as(board)
-    lineage = (await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Liga", "kind": "team_league"})).json()
+    # Eine alte Team-Liga (#2025: neu anlegen geht nicht mehr - die Art steht direkt in der Datenbank).
+    lineage = (await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Liga", "kind": "racing"})).json()
     league = (await flow.post(f"{ADMIN}/series", json={"lineage_id": lineage["id"], "season": "2026"})).json()
+    await flow.db.reference_lineages.update_one({"id": lineage["id"]}, {"$set": {"kind": "team_league"}})
     assert (await flow.post(_url(league, "preview"), json=body)).status_code == 409

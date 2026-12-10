@@ -57,8 +57,7 @@ async def _setup(flow, *, kind: str = "racing", scheme: str = "formula_1", rules
     round_ids = []
     for offset in range(rounds):
         created = await flow.post(f"{ADMIN}/series/{own['id']}/rounds",
-                                  json={"day": _day(-30 + offset * 7), "code": f"R{offset + 1}",
-                                        "opponent": "Probe Gegner" if kind == "team_league" else None})
+                                  json={"day": _day(-30 + offset * 7), "code": f"R{offset + 1}"})
         assert created.status_code == 200, created.text
         round_ids.append(created.json()["id"])
     foreign_round = (await flow.post(f"{ADMIN}/series/{other['id']}/rounds", json={"day": _day(-30)})).json()
@@ -750,7 +749,7 @@ async def test_a_captain_of_a_direct_series_publishes_and_sees_no_alias_details(
     assert preview["access"]["can_publish"] is True
     # Nur bekannt oder unbekannt: keine Zuordnung, kein Alias, keine Vereinsmitglieder.
     assert [set(item) for item in preview["unknown_names"]] == [
-        {"participant_id", "name", "start_number", "team", "rows", "matches"}] * 2
+        {"participant_id", "name", "start_number", "team", "rows"}] * 2
     assert [row["match"] for row in preview["rows"]] == ["name", "new", "new"]
     assert "club_members" not in preview
     assert not [row for row in preview["rows"] if "is_club_member" in row]
@@ -790,39 +789,24 @@ async def test_round_ids_of_another_series_answer_404_and_other_series_stay_clos
 
 
 # ---------------------------------------------------------------- Team-Liga
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
-async def test_team_league_own_match_and_the_official_table_with_deviation(flow):
-    ctx = await _setup(flow, kind="team_league", scheme="team_league_3_1_0", rules={}, team_name="Probe Löwen",
-                       rounds=2)
-    body = {
-        "matches": [{"home": "Probe Löwen", "away": "Probe Gegner", "home_score": 2, "away_score": 1,
-                     "maps": [{"name": "Map A", "home_score": 13, "away_score": 7},
-                              {"name": "Map B", "home_score": 9, "away_score": 13},
-                              {"name": "Map C", "home_score": 13, "away_score": 11}],
-                     "lineup": [{"name": "Anna Probe"}, {"name": "Neu Nora"}]}],
-        "official_table": [{"team": "Probe Löwen", "rank": 1, "played": 1, "won": 1, "points": 4},
-                           {"team": "Probe Gegner", "rank": 2, "played": 1, "lost": 1, "points": 0}],
-    }
-    loaded = (await flow.get(_url(ctx))).json()
-    assert (loaded["series"]["kind"], loaded["series"]["team_name"], loaded["round"]["opponent"]) == (
-        "team_league", "Probe Löwen", "Probe Gegner")
+async def test_the_sheet_takes_no_matches_and_no_organizer_table_any_more(flow):
+    """#2025, Teil 3: Spiele und Tabelle laut Veranstalter nimmt das Blatt nicht mehr an - ältere Formulare schicken
+    sie noch, der Server übergeht sie still (kein 422, keine neuen Teilnehmer aus Aufstellungen)."""
+    ctx = await _setup(flow, rounds=2)
+    body = {"rows": _rows("Anna Probe", "Bert Bolzt"),
+            "matches": [{"home": "Probe Löwen", "away": "Probe Gegner", "home_score": 2, "away_score": 1,
+                         "lineup": [{"name": "Neu Nora"}]}],
+            "official_table": [{"team": "Probe Löwen", "rank": 2}]}
     preview = (await flow.post(_url(ctx, 0, "/preview"), json=body)).json()
-    assert preview["errors"] == []
-    table = preview["standings"]["scopes"]["table"]
-    assert [(row["team"], row["rank"], row["points"], row["computed_points"], row["deviation"]) for row in table] == [
-        ("Probe Löwen", 1, 4, 3, 1), ("Probe Gegner", 2, 0, 0, None)]
-    assert [item["code"] for item in preview["warnings"]] == ["official_differs"]
-    assert [item["name"] for item in preview["unknown_names"]] == ["Neu Nora"]
-
+    assert preview["errors"] == [] and "matches" not in preview
+    assert preview["unknown_names"] == []
     saved = await flow.put(_url(ctx), json={**body, "status": "published", "expected_version": 0})
     assert saved.status_code == 200, saved.text
-    lineup = saved.json()["sheet"]["matches"][0]["lineup"]
-    nora = await flow.db.reference_participants.find_one({"name": "Neu Nora"})
-    assert lineup == [ctx["people"]["Anna Probe"], nora["id"]]
-    stored = await _standing(flow, ctx, 0, "table")
-    assert [(row["team"], row["points"], row["deviation"]) for row in stored] == [
-        ("Probe Löwen", 4, 1), ("Probe Gegner", 0, None)]
+    sheet = await flow.db.reference_round_results.find_one({"series_id": ctx["own"]["id"]}, {"_id": 0})
+    assert "matches" not in sheet and "official_table" not in sheet
+    assert await flow.db.reference_participants.count_documents({"name": "Neu Nora"}) == 0
+    assert await _standing(flow, ctx, 0, "table") == []
 
 
 @pytest.mark.asyncio
