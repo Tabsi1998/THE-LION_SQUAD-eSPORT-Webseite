@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  collectsOnsite, costsLabel, dayLabel, dayTotals, differenceText, methodLabel, onsiteChip, onsiteNotice, paymentMode, receiptLabel, receiptLines,
+  costsLabel, dayLabel, dayTotals, differenceText, methodLabel, onsiteChip, onsiteNotice, paymentMode, receiptLabel, receiptLines,
 } from "./onsiteFees";
 
 describe("Startgeld vor Ort (#2869)", () => {
@@ -49,15 +49,5 @@ describe("Startgeld vor Ort (#2869)", () => {
     expect(lines).toContain("Erhalten am: 31.01.2027, 10:05");
     expect(lines).toContain("Beleg-Nr.: folgt per Mail bzw. im Konto");
     expect(receiptLines({ ...payment, invoice_ref: "FA2701-0007" })).toContain("Beleg-Nr.: FA2701-0007");
-  });
-
-  it("kassiert Nachzügler der Leitung nur, wenn das Turnier vor Ort kassiert (#2903)", () => {
-    const paid = { enabled: true, positions: [{ key: "a", amount_cents: 1500 }] };
-    expect(collectsOnsite({ billing: { ...paid, payment_mode: "onsite" } })).toBe(true);
-    expect(collectsOnsite({ billing: { ...paid, payment_mode: "choice" } })).toBe(true);
-    expect(collectsOnsite({ billing: { ...paid, payment_mode: "invoice" } })).toBe(false);
-    expect(collectsOnsite({ billing: { enabled: true, positions: [], payment_mode: "onsite" } })).toBe(false);
-    expect(collectsOnsite({ event_id: "e1", billing: { ...paid, payment_mode: "onsite", included_in_event: true } })).toBe(false);
-    expect(collectsOnsite(null)).toBe(false);
   });
 });

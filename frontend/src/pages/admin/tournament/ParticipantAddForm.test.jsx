@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ParticipantAddForm } from "./ParticipantAddForm";
+import { collectsOnsite } from "@/lib/onsiteFees";
 
 vi.mock("@/components/tls/PersonPicker", () => ({ PersonPicker: () => <div data-testid="participant-add-user" /> }));
 
@@ -28,5 +29,15 @@ describe("Teilnehmer hinzufügen: Startgeld vor Ort (#2903)", () => {
     show({ ...onsite, billing: { ...onsite.billing, payment_mode: "invoice" } }, { id: "u1" });
     expect(screen.queryByTestId("participant-add-fee")).toBeNull();
     expect(screen.queryByTestId("participant-add-fee-none")).toBeNull();
+  });
+
+  it("kassiert nur, wenn das Turnier vor Ort kassiert", () => {
+    const paid = { enabled: true, positions: [{ key: "a", amount_cents: 1500 }] };
+    expect(collectsOnsite({ billing: { ...paid, payment_mode: "onsite" } })).toBe(true);
+    expect(collectsOnsite({ billing: { ...paid, payment_mode: "choice" } })).toBe(true);
+    expect(collectsOnsite({ billing: { ...paid, payment_mode: "invoice" } })).toBe(false);
+    expect(collectsOnsite({ billing: { enabled: true, positions: [], payment_mode: "onsite" } })).toBe(false);
+    expect(collectsOnsite({ event_id: "e1", billing: { ...paid, payment_mode: "onsite", included_in_event: true } })).toBe(false);
+    expect(collectsOnsite(null)).toBe(false);
   });
 });
