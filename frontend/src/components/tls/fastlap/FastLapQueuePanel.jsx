@@ -2,6 +2,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUp, Check, Play, Plus, SkipForward, X } from "lucide-react";
 import { toast } from "sonner";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { api, formatRequestError } from "@/lib/api";
 import { attemptLabel } from "@/lib/fastLapEvent";
 import { MOTION, motionAllowed } from "@/lib/motion";
@@ -16,11 +18,11 @@ function Row({ row, max, children }) {
   return (
     <div className="flex items-center gap-3 min-w-0">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-start gap-2 min-w-0">
           {row.is_guest && <span className="shrink-0 tls-type-label text-quiet border border-white/20 rounded-sm px-1">Gast</span>}
-          <span className="tls-type-small font-semibold truncate" title={row.display_name}>{row.display_name}</span>
+          <span className={`min-w-0 tls-type-small font-semibold ${nameWrapClass(row.display_name)}`}><BreakableName>{row.display_name}</BreakableName></span>
         </div>
-        <div className="tls-type-small text-white/45 truncate">{[row.station, attemptLabel(row.attempts_used, max)].filter(Boolean).join(" · ")}</div>
+        <div className="tls-type-small text-white/45 tls-wrap">{[row.station, attemptLabel(row.attempts_used, max)].filter(Boolean).join(" · ")}</div>
       </div>
       <div className="flex items-center gap-1 shrink-0">{children}</div>
     </div>

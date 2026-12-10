@@ -277,7 +277,10 @@ Stufe 3 (#2719), erster Teil: die Ergebnis-Eingabe (`components/tls/results/`) z
 Namen über `nameWrapClass` und `<BreakableName>`; gekürzt bleiben nur Link und Prüfsumme eines Nachweises (im `title`).
 Zweiter Teil: TV-Tabelle und Aufruf-Tafel (oben unter **TV**), geprüft in `e2e/tv-standings.spec.js` und
 `e2e/tv-hall.spec.js` bei 1280 und 1920. Dritter Teil: die Listen der Druckansicht (oben unter **Druck**), geprüft in
-`e2e/druck-lange-namen.spec.js` hoch und quer. Offen: Turnierbaum im Druck, Fast-Lap-Verwaltung, Serien, `AccountBox`.
+`e2e/druck-lange-namen.spec.js` hoch und quer. Fünfter Teil: die Fast-Lap-Verwaltung (`components/tls/fastlap/`) –
+Fahrer, Gäste, Station, Versuch und Strecke stehen ganz (`nameWrapClass`, `<BreakableName>`, sonst `tls-wrap`), auch in
+den Knöpfen „Am Start“ und der Gästewahl; geprüft im schlimmsten Fall von `e2e/fastlap-event.spec.js` bei 375 und
+1366 px. Offen: Turnierbaum im Druck, Serien, `AccountBox`.
 
 ## Datum (#1307)
 

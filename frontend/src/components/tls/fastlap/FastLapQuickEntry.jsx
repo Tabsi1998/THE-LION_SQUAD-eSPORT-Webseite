@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Delete, Flag, RotateCcw, SkipForward } from "lucide-react";
 import { toast } from "sonner";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { api, formatRequestError } from "@/lib/api";
 import { formatLapTime, plausibilityText, showLapTime } from "@/lib/laptime";
 import {
@@ -132,7 +134,7 @@ export function FastLapQuickEntry({ challenge, track, times, guests, onGuestCrea
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 mb-4">
         <div className="min-w-0">
           <h2 className="tls-type-section leading-tight [hyphens:manual]">Schnelleingabe</h2>
-          <div className="tls-type-small text-white/45 mt-0.5 truncate">{track?.name || "Strecke wählen"}</div>
+          <div className="tls-type-small text-white/45 mt-0.5 tls-wrap">{track?.name || "Strecke wählen"}</div>
         </div>
         <div className={`tls-attempt-chip whitespace-nowrap ${status.tone}`} data-testid="fl-quick-attempt" key={`${driver?.id || ""}:${used}`}>{status.text}</div>
       </div>
@@ -140,8 +142,8 @@ export function FastLapQuickEntry({ challenge, track, times, guests, onGuestCrea
       {onTrack.length > 0 && !driver && (
         <div className="mb-3 flex flex-wrap gap-1.5" data-testid="fl-quick-ontrack">
           {onTrack.filter((row) => row.track_id === track?.id).map((row) => (
-            <button key={row.id} type="button" onClick={() => setDriver(driverFromRow(row))} className="tls-btn tls-btn--secondary px-2.5 py-1 rounded-sm tls-type-small max-w-full truncate">
-              {row.display_name}{row.station ? ` · ${row.station}` : ""}
+            <button key={row.id} type="button" onClick={() => setDriver(driverFromRow(row))} className="tls-btn tls-btn--secondary px-2.5 py-1 rounded-sm tls-type-small max-w-full text-left">
+              <span className={nameWrapClass(row.display_name)}><BreakableName>{row.display_name}</BreakableName>{row.station ? ` · ${row.station}` : ""}</span>
             </button>
           ))}
         </div>
@@ -209,8 +211,8 @@ export function FastLapQuickEntry({ challenge, track, times, guests, onGuestCrea
           </div>
         )}
         {last && !correcting && (
-          <div className="mt-3 tls-type-small text-white/50 truncate" data-testid="fl-quick-last">
-            Zuletzt: <span className="text-white/80">{last.driverName}</span> · {last.is_invalid ? "ungültig" : showLapTime(last.time_ms)}
+          <div className="mt-3 tls-type-small text-white/50 tls-wrap" data-testid="fl-quick-last">
+            Zuletzt: <span className="text-white/80"><BreakableName>{last.driverName}</BreakableName></span> · {last.is_invalid ? "ungültig" : showLapTime(last.time_ms)}
           </div>
         )}
         <div className="mt-2 hidden sm:block tls-type-small text-quiet">Tastatur: Enter = eintragen · + = eintragen &amp; nächster Fahrer · / = Doppelpunkt</div>

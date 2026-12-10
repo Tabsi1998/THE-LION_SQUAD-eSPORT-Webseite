@@ -1,5 +1,7 @@
 import { Pencil, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { api, formatRequestError } from "@/lib/api";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
 
@@ -83,9 +85,9 @@ export function FastLapGuestsPanel({ guests, locked, onChanged }) {
       <ul className="space-y-1">
         {guests.map((guest) => (
           <li key={guest.id} data-testid={`f1-guest-${guest.id}`} className="flex items-center justify-between gap-3 border border-white/5 rounded-sm px-3 py-2">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
               <UserRound className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />
-              <span className="tls-type-small text-white truncate">{guest.display_name}</span>
+              <span className={`min-w-0 tls-type-small text-white ${nameWrapClass(guest.display_name)}`}><BreakableName>{guest.display_name}</BreakableName></span>
               {guest.linked_user_id && <span className="tls-type-label text-brand border border-brand/40 rounded-sm px-1">Verknüpft</span>}
               {!guest.has_times && <span className="tls-type-small text-quiet">ohne Zeiten</span>}
             </div>

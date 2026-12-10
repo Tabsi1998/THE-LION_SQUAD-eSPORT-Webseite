@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link2 } from "lucide-react";
 import { toast } from "sonner";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { api, formatRequestError } from "@/lib/api";
 import { PersonPicker } from "@/components/tls/PersonPicker";
 import { INPUT_CLASS } from "@/components/tls/FormFields";
@@ -58,7 +60,7 @@ export function FastLapGuestLinkDialog({ challengeId, guest, onClose, onLinked }
       <DialogContent className="bg-[#121212] border border-white/10 rounded-sm max-w-md w-[calc(100vw-2rem)] p-6 space-y-4 min-w-0" data-testid="fl-link-dialog">
         <div className="min-w-0 pr-6">
           <DialogTitle className="tls-type-card">Mit Konto verknüpfen</DialogTitle>
-          <DialogDescription className="tls-type-small text-white/55 mt-1 truncate">Gast „{guest.name}“</DialogDescription>
+          <DialogDescription className={`tls-type-small text-white/55 mt-1 ${nameWrapClass(guest.name)}`}>Gast „<BreakableName>{guest.name}</BreakableName>“</DialogDescription>
         </div>
         <PersonPicker purpose="fastlap" contextId={challengeId} value={person} onChange={setPerson} label="Konto" placeholder="Konto suchen …" testId="fl-link-person" />
         {preview && (

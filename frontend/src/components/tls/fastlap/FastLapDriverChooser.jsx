@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { api, formatRequestError } from "@/lib/api";
 import { PersonPicker } from "@/components/tls/PersonPicker";
 import { INPUT_CLASS } from "@/components/tls/FormFields";
@@ -56,7 +58,7 @@ export function FastLapDriverChooser({ challengeId, guests, onGuestCreated, valu
         <div className="tls-type-label text-white/60 mb-1.5">Fahrer</div>
         <div className="flex items-center gap-3 border border-white/15 bg-white/[0.04] rounded-sm px-3 py-2" data-testid={`${testId}-selected`}>
           <span className="shrink-0 tls-type-label text-quiet border border-white/20 rounded-sm px-1.5 py-0.5">Gast</span>
-          <span className="min-w-0 flex-1 tls-type-small font-semibold truncate">{value.name}</span>
+          <span className={`min-w-0 flex-1 tls-type-small font-semibold ${nameWrapClass(value.name)}`}><BreakableName>{value.name}</BreakableName></span>
           <button type="button" onClick={() => onChange(null)} aria-label="Anderen Fahrer wählen" className="p-1 text-white/50 hover:text-white"><X className="w-4 h-4" /></button>
         </div>
       </div>
@@ -88,8 +90,8 @@ export function FastLapDriverChooser({ challengeId, guests, onGuestCreated, valu
           {open.length > 0 && (
             <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto" data-testid={`${testId}-guests`}>
               {open.map((guest) => (
-                <button key={guest.id} type="button" onClick={() => onChange(driverFromGuest(guest))} data-testid={`${testId}-guest-${guest.id}`} className="tls-btn tls-btn--quiet max-w-full truncate px-2.5 py-1 rounded-sm tls-type-small">
-                  {guest.display_name}
+                <button key={guest.id} type="button" onClick={() => onChange(driverFromGuest(guest))} data-testid={`${testId}-guest-${guest.id}`} className="tls-btn tls-btn--quiet max-w-full text-left px-2.5 py-1 rounded-sm tls-type-small">
+                  <span className={nameWrapClass(guest.display_name)}><BreakableName>{guest.display_name}</BreakableName></span>
                 </button>
               ))}
             </div>
