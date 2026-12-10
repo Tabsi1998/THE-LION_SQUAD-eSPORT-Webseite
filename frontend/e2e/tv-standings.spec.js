@@ -34,7 +34,17 @@ const groupsOf = (count, size) => "abcdefgh".slice(0, count).split("").map((key,
 }));
 const GROUPS = groupsOf(8, 8);
 // Die letzte Seite hat ein anderes Raster als die übrigen (3 + 1 Gruppen), und eine Gruppe, die allein nicht auf ein Bild passt.
-const CASES = [["Liga", bracket("league", LEAGUE)], ["Gruppen", bracket("groups", GROUPS)], ["4×12", bracket("groups", groupsOf(4, 12))], ["1×30", bracket("groups", groupsOf(1, 30))]];
+// Grenzfälle der Breiten-Schätzung (#2849): Namen ganz in Großbuchstaben (bis 50 Zeichen) und Namen aus lauter breiten
+// Zeichen (W, M) - einmal jeder vierte, einmal alle. Die Schätzung darf nie knapper sein als das Bild.
+const CAPS = LONG.map((name) => name.toUpperCase().slice(0, 50));
+const WIDE = ["WMWMWMWMWMWMWMWMWMWM", "MWMWMWMWMWMWMWMWMWMWMWMW WMWMW", "WWW MMM WWW MMM WWW MMM WWW", "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"];
+const leagueOf = (nameOf) => bracket("league", Array.from({ length: 16 }, (_, index) => row(`r${index}`, nameOf(index), index + 1)));
+const CASES = [
+  ["Liga", bracket("league", LEAGUE)], ["Gruppen", bracket("groups", GROUPS)], ["4×12", bracket("groups", groupsOf(4, 12))], ["1×30", bracket("groups", groupsOf(1, 30))],
+  ["Großbuchstaben", leagueOf((index) => CAPS[index % CAPS.length])],
+  ["breit jeder vierte", leagueOf((index) => (index % 4 === 0 ? WIDE[(index / 4) % WIDE.length] : `Spieler ${index + 1}`))],
+  ["breit alle", leagueOf((index) => WIDE[index % WIDE.length])],
+];
 
 /** Jede Seite der Folie: kein Name abgeschnitten, keine Zeile außerhalb ihrer Tabelle oder des Bilds. */
 function inspect(page) {

@@ -25,6 +25,37 @@ export const TV_BOXES = Object.freeze({
 export const TV_LINE = Object.freeze({ meta: 1.25, info: 1.25, name: 1.12, num: 1, head: 1.1, title: 1.05, hero: 1 });
 // Durchschnittliche Zeichenbreite in em - eher großzügig, die Ersatzschriften sind breiter als Outfit.
 export const CHAR_EM = 0.5;
+// Breite je Zeichen (#2849): Eine feste Breite für alle Zeichen unterschätzt Namen in Großbuchstaben oder aus lauter W/M -
+// die liefen unter die Folie. Gemessen an Outfit 600 (Namen am TV, eigene Datei, keine Ersatzschrift), leicht aufgerundet:
+// W 0,96 em, M 0,85, O/Q 0,82, G 0,79, übrige Großbuchstaben bis 0,75, m 0,87, w 0,75, übrige Kleinbuchstaben und Ziffern
+// bis 0,59 (0: 0,66), schmale Zeichen (i, l, f, t, r, Satzzeichen, Leerzeichen) 0,2-0,42.
+const GLYPH_EM = Object.freeze({
+  W: 1, M: 0.88, O: 0.84, Ö: 0.84, Q: 0.84, G: 0.82, m: 0.9, w: 0.78, "0": 0.68, "&": 0.7, "@": 0.95, "%": 0.8,
+  I: 0.3, i: 0.3, l: 0.3, j: 0.34, ".": 0.32, ",": 0.32, "'": 0.3, "!": 0.3, "|": 0.3, ":": 0.32, ";": 0.32, "·": 0.3,
+  f: 0.38, t: 0.38, r: 0.44, "(": 0.34, ")": 0.34, "[": 0.34, "]": 0.34, " ": 0.26, J: 0.5, "1": 0.4,
+  D: 0.78, N: 0.76, H: 0.76, U: 0.74, Ü: 0.74, a: 0.62, ä: 0.62, b: 0.62, d: 0.62, p: 0.62, q: 0.62, g: 0.62, ß: 0.62,
+  c: 0.52, s: 0.48, z: 0.5,
+});
+// Übrige Großbuchstaben 0,55-0,69 em, übrige Kleinbuchstaben, Ziffern und Zeichen bis 0,59.
+const UPPER_EM = 0.72;
+const OTHER_EM = 0.6;
+// Zeichen aus breiten Schriften (CJK, Emoji): etwa ein Geviert.
+const FULL_EM = 1.05;
+
+/** Breite eines Zeichens in em. */
+export function glyphEm(char) {
+  if (GLYPH_EM[char]) return GLYPH_EM[char];
+  if ((char.codePointAt(0) || 0) >= 0x2e80) return FULL_EM;
+  return char !== char.toLowerCase() ? UPPER_EM : OTHER_EM;
+}
+
+/** Breite eines Texts in „Zeichen“ zu CHAR_EM - so viel, wie charsPerLine zählt. */
+export function textChars(text) {
+  let sum = 0;
+  for (const char of String(text || "")) sum += glyphEm(char);
+  return sum / CHAR_EM;
+}
+
 export function tvScale(textSize) {
   return TV_SCALES[textSize === "large" ? "large" : "normal"];
 }
@@ -59,22 +90,40 @@ export function charsPerLine(widthUnits, fontUnits) {
   return Math.max(4, Math.floor(widthUnits / (fontUnits * CHAR_EM)));
 }
 
-/** Zeilen nach Wörtern umbrochen; ein Wort länger als die Zeile bricht mitten drin (wie overflow-wrap: anywhere). */
-export function wrapLines(text, perLine) {
+/**
+ * Zeilen nach Wörtern umbrochen; ein Wort länger als die Zeile bricht mitten drin (wie overflow-wrap: anywhere). Breite
+ * Zeichen zählen mehr als eines (textChars), `perLine` ist die Breite der Zeile in Zeichen zu CHAR_EM. `flat`: jedes
+ * Zeichen zählt eins - für Stellen mit eigener, am TV gemessener Breite je Zeichen (Saisonfinale in der Überschriftenschrift).
+ */
+export function wrapLines(text, perLine, { flat = false } = {}) {
   const words = String(text || "").trim().split(/\s+/).filter(Boolean);
   if (!words.length) return 0;
+  const room = Math.max(1, perLine);
+  const widthOf = (char) => (flat ? 1 : glyphEm(char) / CHAR_EM);
+  const SPACE = widthOf(" ");
   let lines = 1;
   let used = 0;
+  // Ein Wort, das nicht in eine Zeile passt, füllt Zeile um Zeile - Zeichen für Zeichen.
+  const place = (word) => {
+    for (const char of word) {
+      const width = widthOf(char);
+      if (used > 0 && used + width > room + 1e-9) {
+        lines += 1;
+        used = 0;
+      }
+      used += width;
+    }
+  };
   for (const word of words) {
-    const length = [...word].length;
+    const width = flat ? [...word].length : textChars(word);
     if (used === 0) {
-      lines += Math.ceil(length / perLine) - 1;
-      used = length % perLine || perLine;
-    } else if (used + 1 + length <= perLine) {
-      used += 1 + length;
+      place(word);
+    } else if (used + SPACE + width <= room + 1e-9) {
+      used += SPACE + width;
     } else {
-      lines += Math.ceil(length / perLine);
-      used = length % perLine || perLine;
+      lines += 1;
+      used = 0;
+      place(word);
     }
   }
   return lines;

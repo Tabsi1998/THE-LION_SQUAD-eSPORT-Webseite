@@ -1441,7 +1441,9 @@
 .tv-calls__list--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tv-call-row {
   display: grid;
-  grid-template-columns: minmax(calc(var(--tv-u) * 14), auto) minmax(0, 1fr) auto;
+  /* Die Station höchstens knapp die Hälfte der Zeile (#2849) - ein langer Name aus vielen Wörtern bricht so in zwei, drei
+     Zeilen um statt in fünf, und Namen und Countdown behalten ihren Platz. */
+  grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
   align-items: center;
   gap: calc(var(--tv-u) * 2);
   padding: calc(var(--tv-u) * 1) calc(var(--tv-u) * 2);
@@ -1450,9 +1452,10 @@
   background: var(--tv-card);
 }
 .tv-screen[data-tv-contrast="1"] .tv-call-row { border-color: var(--tv-gold); }
-.tv-call-row__station { font-size: calc(var(--tv-fs-head) * 1.35); line-height: 1.05; font-weight: 900; text-transform: uppercase; color: var(--tv-gold); overflow-wrap: normal; word-break: keep-all; hyphens: none; }
-/* Langer Stationsname in der Liste (#2719): eine Stufe kleiner, höchstens ein Drittel der Zeile, notfalls umbrochen. */
-.tv-call-row__station[data-fit="long"] { font-size: var(--tv-fs-head); max-width: calc(var(--tv-u) * 36); overflow-wrap: anywhere; }
+.tv-call-row__station { min-width: calc(var(--tv-u) * 14); font-size: calc(var(--tv-fs-head) * 1.35); line-height: 1.05; font-weight: 900; text-transform: uppercase; color: var(--tv-gold); overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+/* Langer Stationsname in der Liste (#2719, #2849): eine Stufe kleiner, nach Wörtern umbrochen; nur ein Wort, das allein
+   nicht in die Spalte passt, bricht mitten drin. */
+.tv-call-row__station[data-fit="long"] { font-size: var(--tv-fs-head); overflow-wrap: anywhere; }
 .tv-call-row__body { display: grid; gap: calc(var(--tv-u) * 0.3); min-width: 0; }
 .tv-call-next {
   flex-shrink: 0;
