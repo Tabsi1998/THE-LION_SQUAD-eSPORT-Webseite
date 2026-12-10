@@ -50,6 +50,15 @@ export function shownPeople(people, limit = DUTY_SHOWN) {
   return { shown: list.slice(0, limit), more: Math.max(0, list.length - limit) };
 }
 
+/** Ob eine Karte zu voll ist: Sie selbst ragt über ihren Platz, oder die Namensliste läuft über ihren Teil hinaus - dann läge
+ * sie unter der Zeile „Ansprechperson“ (TAB-353). */
+export function dutyCardTight(card) {
+  if (!card) return false;
+  if (card.scrollHeight > card.clientHeight + 1) return true;
+  const body = card.querySelector?.(".tv-duty__body");
+  return Boolean(body && body.scrollHeight > body.clientHeight + 1);
+}
+
 /** Wann die Tafel wieder lädt: eine Sekunde nach der nächsten Änderung (Beginn oder Ende eines Blocks), spätestens nach 30 s. */
 export function dutyReloadDelay(nextChangeAt, now = Date.now()) {
   const at = Date.parse(nextChangeAt || "");

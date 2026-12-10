@@ -16,9 +16,9 @@ from models import now_utc
 from services import duty_time
 from services.date_text import as_utc
 
-# So weit voraus zeigt die Tafel, wer als Nächstes kommt - und höchstens so viele je Bereich.
+# So weit voraus zeigt die Tafel, wer als Nächstes kommt. Alle in diesem Fenster kommen mit: Die Tafel zeigt die ersten Namen
+# und zählt den Rest („+ 4 weitere“) - gekürzt ohne Hinweis würden Leute fehlen (TAB-353).
 NEXT_HOURS = 3
-NEXT_PER_AREA = 4
 TV_OFF = "Die TV-Ansicht des Dienstplans ist ausgeschaltet. Die Leitung schaltet sie am Dienstplan des Events ein."
 
 
@@ -97,7 +97,7 @@ def build(
                 and b.get("user_id") not in busy
             ),
             key=lambda b: (b.get("start_at") or "", names.get(b.get("user_id")) or ""),
-        )[:NEXT_PER_AREA]
+        )
         areas.append(
             {
                 "id": area.get("id"),
@@ -105,9 +105,10 @@ def build(
                 "color": area.get("color"),
                 "place": area.get("place") or "",
                 "location": location_names.get(area.get("location_key")) or None,
+                # Abgesagt: keine Namen, auch nicht die Ansprechperson.
                 "contact_name": (
                     names.get(area.get("contact_user_id"))
-                    if area.get("contact_user_id")
+                    if area.get("contact_user_id") and not cancelled
                     else None
                 ),
                 "now": [] if cancelled else [person(b, at="end") for b in on_duty],

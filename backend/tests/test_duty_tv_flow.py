@@ -331,3 +331,43 @@ async def test_display_needs_the_event_key_and_the_switch_and_never_shows_phone_
         {"id": event["id"]}, {"$set": {"visibility": "internal"}}
     )
     assert (await tafel(flow, event, key)).status_code == 403
+
+
+def _block(user_id: str, start: datetime, hours: int = 2) -> dict:
+    return {
+        "id": new_id(),
+        "published": {
+            "user_id": user_id,
+            "area_id": "a-bar",
+            "kind": "duty",
+            "start_at": start.isoformat(),
+            "end_at": (start + timedelta(hours=hours)).isoformat(),
+        },
+    }
+
+
+def test_next_lists_everyone_in_the_window_so_the_board_can_count_the_rest():
+    # TAB-353: Die Tafel zeigt höchstens vier Namen und den Rest als „+ N weitere“ - dafür braucht sie alle, sonst fehlen
+    # Leute ohne Hinweis.
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    rows = [_block(f"u{index}", now + timedelta(hours=1)) for index in range(8)]
+    names = {f"u{index}": f"Helfer {index}" for index in range(8)}
+    roster = {"published_areas": [{"id": "a-bar", "name": "Bar"}]}
+    board = duty_tv.build({"id": "e-1"}, roster, rows, names, {}, now)
+    assert len(board["areas"][0]["next"]) == 8
+
+
+def test_cancelled_board_shows_no_contact_either():
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    roster = {
+        "published_areas": [{"id": "a-bar", "name": "Bar", "contact_user_id": "u1"}]
+    }
+    rows = [_block("u1", now - timedelta(hours=1))]
+    names = {"u1": "Dora Kontakt"}
+    live = duty_tv.build({"id": "e-1"}, roster, rows, names, {}, now)
+    assert live["areas"][0]["contact_name"] == "Dora Kontakt"
+    board = duty_tv.build(
+        {"id": "e-1", "status": "cancelled"}, roster, rows, names, {}, now
+    )
+    assert board["areas"][0]["contact_name"] is None
+    assert "Dora Kontakt" not in json.dumps(board, ensure_ascii=False)

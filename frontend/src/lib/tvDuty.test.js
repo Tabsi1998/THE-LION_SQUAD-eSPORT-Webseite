@@ -1,4 +1,4 @@
-import { DUTY_FITS, DUTY_PER_PAGE, DUTY_SHOWN, dutyColumns, dutyFit, dutyPages, dutyReloadDelay, shownPeople } from "@/lib/tvDuty";
+import { DUTY_FITS, DUTY_PER_PAGE, DUTY_SHOWN, dutyCardTight, dutyColumns, dutyFit, dutyPages, dutyReloadDelay, shownPeople } from "@/lib/tvDuty";
 
 // TV „Wer ist gerade wo“ (#2635, Stufe 4): Bereiche als Karten, höchstens sechs je Bild, sonst blättert die Tafel; je Liste
 // höchstens vier Namen, der Rest als „+ 4 weitere“ - so läuft auf 1920×1080 nichts aus dem Bild.
@@ -46,4 +46,14 @@ test("Stufen: erst weniger Namen, dann weniger Bereiche je Bild - nie mehr als v
   expect(dutyFit(99)).toEqual({ perPage: 1, shown: 1 });
   expect(dutyPages(areas(6), 4).map((page) => page.length)).toEqual([3, 3]);
   expect(shownPeople([{ name: "A" }, { name: "B" }, { name: "C" }], 2)).toEqual({ shown: [{ name: "A" }, { name: "B" }], more: 1 });
+});
+
+test("zu voll ist auch eine Karte, deren Namensliste in die Zeile „Ansprechperson“ läuft (TAB-353)", () => {
+  const box = (scrollHeight, clientHeight, body = null) => ({ scrollHeight, clientHeight, querySelector: () => body });
+  expect(dutyCardTight(box(200, 200, box(150, 150)))).toBe(false);
+  expect(dutyCardTight(box(240, 200, box(150, 150)))).toBe(true);
+  // Die Karte selbst passt, nur die Liste ragt über ihren Teil - vorher unbemerkt.
+  expect(dutyCardTight(box(200, 200, box(170, 150)))).toBe(true);
+  expect(dutyCardTight(box(200, 200))).toBe(false);
+  expect(dutyCardTight(null)).toBe(false);
 });

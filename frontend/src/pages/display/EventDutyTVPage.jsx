@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { DisplayStatusBanner } from "@/components/tls/DisplayStatusBanner";
 import { TvScreen } from "@/components/tv/TvScreen";
 import { TvFooter, TvHeader, TvKeyRefused, TvPill } from "@/components/tv/TvParts";
-import { DUTY_FITS, DUTY_PAGE_MS, dutyColumns, dutyFit, dutyPages, dutyReloadDelay, shownPeople } from "@/lib/tvDuty";
+import { DUTY_FITS, DUTY_PAGE_MS, dutyCardTight, dutyColumns, dutyFit, dutyPages, dutyReloadDelay, shownPeople } from "@/lib/tvDuty";
 import { formatClock } from "@/lib/datetime";
 
 // TV „Wer ist gerade wo“ (#2635, Stufe 4, Teil 5): je Bereich, wer gerade Dienst hat, wer Pause macht und wer als Nächstes
@@ -136,13 +136,30 @@ function EventDutyTv() {
   const fit = dutyFit(fitIndex);
   const pages = useMemo(() => dutyPages(board?.areas, fit.perPage), [board, fit.perPage]);
   const page = usePage(pages.length);
-  // Vor dem Zeichnen messen: ragt eine Karte über ihren Platz, die nächste Stufe - nie zurück, solange die Antwort gleich bleibt.
+  // Erst wenn die Schriften da sind oder sich die Bühne ändert, stimmen die Maße - dann noch einmal messen.
+  const [measureTick, setMeasureTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    document.fonts?.ready?.then(() => alive && setMeasureTick((tick) => tick + 1));
+    const grid = gridRef.current;
+    const observer = grid && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => setMeasureTick((tick) => tick + 1)) : null;
+    observer?.observe(grid);
+    return () => {
+      alive = false;
+      observer?.disconnect();
+    };
+  }, [board]);
+  // Vor dem Zeichnen messen: ragt eine Karte über ihren Platz oder laufen die Namen in die Zeile „Ansprechperson“, die nächste
+  // Stufe - nie zurück, solange die Antwort gleich bleibt. Die Karte allein reicht nicht: Der Überlauf steckt in der Namensliste
+  // und bleibt unbemerkt, solange er kleiner als die Zeile darunter ist (TAB-353).
   useLayoutEffect(() => {
     const grid = gridRef.current;
-    if (!grid || fitIndex >= DUTY_FITS.length - 1) return;
-    const tight = [...grid.children].some((card) => card.scrollHeight > card.clientHeight + 1);
-    if (tight) setFitIndex((current) => Math.min(current + 1, DUTY_FITS.length - 1));
-  }, [fitIndex, page, pages]);
+    if (!grid) return;
+    const tight = [...grid.children].some((card) => dutyCardTight(card));
+    const last = fitIndex >= DUTY_FITS.length - 1;
+    grid.dataset.settled = String(!tight || last);
+    if (tight && !last) setFitIndex((current) => Math.min(current + 1, DUTY_FITS.length - 1));
+  }, [fitIndex, page, pages, measureTick]);
   const onDuty = (board?.areas || []).reduce((sum, area) => sum + (area.now?.length || 0), 0);
 
   if (state === "refused") return <TvKeyRefused />;

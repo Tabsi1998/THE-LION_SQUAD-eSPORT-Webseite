@@ -28,3 +28,22 @@ export function dutyBoard({ worst = false, areas: count = 3 } = {}) {
     next_change_at: "2026-12-12T13:30:00+00:00", next_start_at: "2026-12-12T14:00:00+00:00",
   };
 }
+
+// Raster für die Kombinationsprobe (TAB-353): `areas` Bereiche, je Liste `now`/`breaks`/`next` Namen - kurz oder lang.
+export function dutyGrid({ areas = 6, now = 3, breaks = 3, next = 3, long = false } = {}) {
+  const names = long
+    ? ["Maximilian-Alexander von Hohenzollern-Sigmaringen", "Aleksandra Wiśniewska-Kowalczyk", "WWWWWWWWWWWWW_MMMMMMMMMMMM", "Lena 🏎️💨", "Jo"]
+    : ["Anna Berg", "Ben Kurz", "Cleo Hahn", "Dora Lind", "Emil Fuchs"];
+  const list = (count, field, clock) => Array.from({ length: count }, (_, index) => person(`${names[index % names.length]} ${index + 1}`, field, clock));
+  return {
+    event: { id: "e-1", name: "Herbstfest", slug: "herbstfest" },
+    cancelled: false, now: "2026-12-12T13:10:00+00:00",
+    areas: Array.from({ length: areas }, (_, index) => ({
+      id: `a-${index}`, name: long ? "Turnierleitung Bühne und Streaming-Technik" : `Bereich ${index + 1}`, color: "#9F7AEA",
+      place: long ? "Haupteingang Nord neben der Garderobe" : "Foyer", location: long ? "Messezentrum Wels Halle 20" : null,
+      contact_name: long ? "Maximilian-Alexander von Hohenzollern-Sigmaringen" : "Dora Kontakt",
+      now: list(now, "end", "16:00"), breaks: list(breaks, "end", "14:30"), next: list(next, "start", "16:00"),
+    })),
+    next_change_at: "2026-12-12T13:30:00+00:00", next_start_at: "2026-12-12T14:00:00+00:00",
+  };
+}

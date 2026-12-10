@@ -366,7 +366,7 @@ Was die Tafel zeigt und was nicht:
   oder Wünsche.
 - Wer gerade Pause hat, steht unter „Pause“ und nicht unter „Jetzt im Dienst“.
 - Bis sechs Bereiche auf einem Bild, mehr blättern alle 12 Sekunden („Seite 1/2“). Je Liste stehen bis zu vier Namen, der Rest
-  als „+ 3 weitere“. Wird es eng (lange Namen, kleiner Bildschirm), zeigt die Tafel weniger Namen bzw. weniger Bereiche je Bild –
+  als „+ 3 weitere“ – auch bei „Als Nächstes“: Dort zählen alle, die in den nächsten drei Stunden beginnen. Wird es eng (lange Namen, kleiner Bildschirm), zeigt die Tafel weniger Namen bzw. weniger Bereiche je Bild –
   sie kürzt nie mit „…“.
 - Unten führt ein QR-Code zu „Mein Dienst“.
 - Die Tafel lädt zu jedem Dienstbeginn, -ende und Pausenwechsel neu, sonst alle 30 Sekunden.
