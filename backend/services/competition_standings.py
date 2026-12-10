@@ -67,10 +67,10 @@ def _section_kind(match: dict) -> str:
 def decided_places(matches: list[dict]) -> dict[str, int]:
     """Welche Plätze der Baum selbst schon vergeben hat (#1549): das entscheidende Spiel schlägt jede Zählung.
 
-    Grand Final (das letzte gespielte - ein nicht nötiger Reset zählt nicht) vergibt Platz 1 und 2, sonst das Finale
-    der Siegerrunde; im Doppel-K.-o. ist der Sieger der Verliererrunde Zweiter, wenn es kein Grand Final gibt, und
-    ihr Finalverlierer Dritter. Ein Finale mit mehreren Plätzen (FFA) vergibt alle seine Plätze, das Spiel um Platz 3
-    die Plätze 3 und 4. Nur die letzte Phase zählt."""
+    Grand Final (das letzte gespielte - ein nicht nötiger Reset zählt nicht) vergibt Platz 1 und 2, ein Finallauf mit
+    mehr Leuten alle seine Plätze (#2870); sonst das Finale der Siegerrunde; im Doppel-K.-o. ist der Sieger der
+    Verliererrunde Zweiter, wenn es kein Grand Final gibt, und ihr Finalverlierer Dritter. Ein Finale mit mehreren
+    Plätzen (FFA) vergibt alle seine Plätze, das Spiel um Platz 3 die Plätze 3 und 4. Nur die letzte Phase zählt."""
     decided = [match for match in matches if match.get("status") in TERMINAL_MATCH_STATUSES and match.get("results")]
     if not decided:
         return {}
@@ -107,7 +107,9 @@ def decided_places(matches: list[dict]) -> dict[str, int]:
     main_final = ranked(last_of("main"))
     loser_final = ranked(last_of("loser"))
     if grand_final:
-        for index, registration_id in enumerate(grand_final[:2], start=1):
+        # Ein Finallauf mit mehr als zwei Leuten (``[FINAL]`` zu viert, #2870) vergibt alle seine Plätze - sonst
+        # entschied die Zählung über Platz 3, und Podest und Pokal gingen an den Vierten oder an jemanden ohne Finale.
+        for index, registration_id in enumerate(grand_final, start=1):
             place(registration_id, index)
     elif has_loser_bracket:
         place(main_final[0] if main_final else None, 1)
