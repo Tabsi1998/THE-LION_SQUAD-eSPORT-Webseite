@@ -409,6 +409,8 @@ async def admin_view(db, event: dict) -> dict:
             "id": roster.get("id"), "status": roster.get("status") or "draft", "version": int(roster.get("version") or 0),
             "published_version": roster.get("published_version"), "published_at": roster.get("published_at"),
             "rules": rules, "schedule_changed_at": roster.get("schedule_changed_at"),
+            # TV „Wer ist gerade wo“ (Stufe 4): nur mit diesem Schalter und dem Anzeige-Schlüssel des Events.
+            "tv_enabled": bool(roster.get("tv_enabled")),
             "areas": [{**area, "shift_overrides": area.get("shift_overrides") or [],
                        "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None}
                       for area in areas],
@@ -590,6 +592,18 @@ async def update_rules(db, event: dict, raw: dict, expected, me: dict) -> None:
         stored = {**merged, "shifts": duty_shift_defs.defs_of(roster)} if duty_shift_defs.defs_of(roster) else merged
         await _bump(db, roster, expected, me, now_utc().isoformat(), {"rules": stored})
     await _audit(db, "duty.rules.update", me, event, {"keys": sorted(rules)})
+
+
+async def set_tv(db, event: dict, enabled: bool, expected, me: dict) -> None:
+    """Schalter für den TV „Wer ist gerade wo“ (Stufe 4, ``services/duty_tv.py``). Erst mit einem veröffentlichten Plan - vorher
+    gäbe es nichts zu zeigen. Ausschalten geht immer."""
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        if enabled and roster.get("published_version") is None:
+            raise DutyError(409, "Die TV-Ansicht gibt es erst, wenn der Dienstplan veröffentlicht ist.")
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"tv_enabled": bool(enabled)})
+    await _audit(db, "duty.tv.update", me, event, {"enabled": bool(enabled)})
 
 
 async def _guard_dropped_days(db, event: dict, roster: dict, merged: dict) -> None:

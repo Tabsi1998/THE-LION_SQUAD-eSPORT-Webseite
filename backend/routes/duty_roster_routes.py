@@ -33,6 +33,11 @@ Stufe 4, Teil 3:
 - ``GET``/``POST /api/events/{event}/dienst/geleistet`` - die Ansprechperson eines Bereichs sieht und erfasst die begonnenen Dienste
   dort (nie die eigenen); alle anderen bekommen 404.
 
+Stufe 4, Teil 5:
+
+- ``PUT /api/admin/events/{event}/duty/tv`` - den TV „Wer ist gerade wo“ ein- oder ausschalten (erst nach dem Veröffentlichen). Die
+  Tafel selbst liest ``GET /api/events/{event}/display/dienst?key=…`` (``routes/event_display_routes.py``, ``services/duty_tv.py``).
+
 Logik in ``services/duty_roster.py`` (Zeiten ``duty_time.py``, Prüfungen ``duty_checks.py``), Wünsche ``duty_requests.py``,
 Pausen-Vorschlag ``duty_breaks.py``, Vorlagen ``duty_templates.py``, Schichten ``duty_shift_defs.py`` und ``duty_shift_sets.py``,
 Schicht-Wünsche ``duty_shift_wishes.py``.
@@ -220,6 +225,11 @@ class VersionIn(BaseModel):
     version: int = Field(ge=0)
 
 
+class TvIn(BaseModel):
+    version: int = Field(ge=0)
+    enabled: bool
+
+
 # ---------------------------------------------------------------- Stufe 2: Wünsche, Pausen, Vorlagen
 
 class RequestIn(BaseModel):
@@ -296,6 +306,13 @@ async def roster_overview(limit: int = Query(duty_roster.OVERVIEW_PAGE, ge=1, le
 @admin_router.get("/{event_id}/duty")
 async def roster_view(event_id: str, me: dict = Depends(require_roster_lead())):
     return await duty_requests.admin_view(get_db(), await _event(event_id))
+
+
+@admin_router.put("/{event_id}/duty/tv")
+async def roster_tv(event_id: str, body: TvIn, me: dict = Depends(require_roster_lead())):
+    """Stufe 4: den TV „Wer ist gerade wo“ ein- oder ausschalten. Den Link mit Anzeige-Schlüssel gibt es unter TV & Beamer."""
+    event = await _event(event_id)
+    return await _after(event, lambda db: duty_roster.set_tv(db, event, body.enabled, body.version, me))
 
 
 @admin_router.put("/{event_id}/duty/rules")

@@ -453,7 +453,9 @@ function LinkBuilder({ defaults }) {
           {takesTvKey(meta) ? (
             <div className={FIELD_BOX} data-testid="tv-key-box">
               <div className="tls-type-small font-bold text-white/90 inline-flex items-center gap-2"><KeyRound className="w-4 h-4 text-brand" /> Anzeige-Schlüssel{meta.needsKey ? "" : " (freiwillig)"}</div>
-              {meta.keyFor === "event" ? (
+              {meta.key === "duty" ? (
+                <p className="mt-1 tls-type-small text-white/50" data-testid="tv-key-hint">Die Tafel „Wer ist gerade wo“ zeigt je Bereich, wer gerade Dienst hat, Pause macht oder als Nächstes kommt – nur aus dem veröffentlichten Dienstplan, ohne Telefon. Sie braucht diesen Schlüssel und den Schalter „TV-Ansicht“ am Dienstplan des Events.</p>
+              ) : meta.keyFor === "event" ? (
                 <p className="mt-1 tls-type-small text-white/50" data-testid="tv-key-hint">Für Turniere „Nur Mitglieder“ braucht der Bildschirm einen TV-Zugang: Mit Schlüssel zeigen Hallen- und Aufruf-Tafel am Hallen-PC ohne Anmeldung alle Turniere dieses Events, ohne Schlüssel nur die öffentlichen. Der Schlüssel erlaubt nur das Anschauen dieses einen Events und lässt sich unten widerrufen.</p>
               ) : (
                 <p className="mt-1 tls-type-small text-white/50" data-testid="tv-key-hint">Damit läuft der Turnierbaum (und jede Station dieses Turniers) am Hallen-PC ohne Anmeldung. Der Schlüssel erlaubt nur das Anschauen dieses einen Turniers und lässt sich unten widerrufen.</p>

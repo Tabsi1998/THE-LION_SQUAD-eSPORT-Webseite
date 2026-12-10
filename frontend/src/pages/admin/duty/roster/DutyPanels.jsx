@@ -1,7 +1,8 @@
 // Dienstplan (#2635): Hinweisliste, Vorgaben je Event und das Blatt „Veröffentlichen“. Hinweise sperren nie - gesperrt ist nur die
 // Überschneidung bei einer Person, und die lässt der Server gar nicht erst zu.
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, Coffee, Info, Send } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, ArrowRight, Coffee, Info, Send, Tv } from "lucide-react";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
@@ -83,6 +84,43 @@ export function HintList({ hints, onOpen, testId = "duty-hints", compact = false
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * TV „Wer ist gerade wo“ (Stufe 4, Teil 5): ein Schalter, erst nach dem Veröffentlichen. Die Tafel braucht dazu den Anzeige-Schlüssel des
+ * Events aus TV & Beamer (Ansicht „Dienstplan“). Sie zeigt nur den veröffentlichten Stand, nie Telefon oder Aufgaben.
+ */
+export function DutyTvSwitch({ view, busy, onToggle }) {
+  const on = Boolean(view.roster.tv_enabled);
+  const published = view.roster.published_version != null;
+  const eventId = view.event?.id || "";
+  return (
+    <section className="max-w-2xl border border-white/10 bg-[#121212] rounded-sm p-5 space-y-3" data-testid="duty-tv" aria-labelledby="duty-tv-label">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 id="duty-tv-label" className="tls-type-card inline-flex items-center gap-2"><Tv className="h-4 w-4 text-brand" aria-hidden="true" /> TV „Wer ist gerade wo“</h2>
+          <p className="tls-type-small text-white/60 mt-1">
+            Ein Bildschirm in der Halle zeigt je Bereich, wer gerade Dienst hat, wer Pause macht und wer als Nächstes kommt – mit Namen,
+            Ort und Ansprechperson, ohne Telefon und Aufgaben. Nur der veröffentlichte Stand.
+          </p>
+        </div>
+        <button type="button" role="switch" aria-checked={on} aria-labelledby="duty-tv-label" disabled={busy || (!on && !published)}
+          onClick={() => onToggle(!on)} data-testid="duty-tv-switch"
+          className={`relative w-12 h-6 rounded-full shrink-0 disabled:opacity-40 ${on ? "bg-brand" : "bg-white/15"}`}>
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white ${on ? "translate-x-6" : ""}`} />
+        </button>
+      </div>
+      {!published ? (
+        <p className="tls-type-small text-quiet" data-testid="duty-tv-unpublished">Einschalten geht, sobald der Dienstplan veröffentlicht ist.</p>
+      ) : (
+        <p className="tls-type-small text-white/60" data-testid="duty-tv-link-hint">
+          Den Link mit Anzeige-Schlüssel erstellt die Turnierleitung unter{" "}
+          <Link to={`/admin/tv?view=duty&target=${encodeURIComponent(eventId)}`} className="text-brand hover:underline" data-testid="duty-tv-link">TV &amp; Beamer</Link>{" "}
+          (Ansicht „Dienstplan“). {on ? "Die Tafel zeigt jetzt den Plan." : "Solange der Schalter aus ist, zeigt die Tafel nur einen Hinweis."}
+        </p>
+      )}
+    </section>
   );
 }
 

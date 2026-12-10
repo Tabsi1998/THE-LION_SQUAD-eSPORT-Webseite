@@ -2070,3 +2070,46 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
 .tv-veto__game > :not(.tv-veto__game-media) { padding-inline: calc(var(--tv-u) * 1); }
 .tv-veto__game-media { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(160deg, #10232b 0%, #0b0b0c 100%); }
 .tv-veto__game-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------------------------------------------------------------- Dienstplan: Wer ist gerade wo (#2635, Stufe 4)
+   Bereiche als Karten, bis vier nebeneinander, fünf und sechs in zwei Reihen zu drei (lib/tvDuty.js). Die Farbe des Bereichs
+   steht als Leiste oben. Namen brechen um, nichts wird mit „…“ gekürzt; je Liste höchstens vier Namen, der Rest als Zahl. */
+.tv-duty__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--tv-duty-cols, 3), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--tv-gap);
+  height: 100%;
+  min-height: 0;
+}
+.tv-duty__area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-top: calc(var(--tv-u) * 0.6) solid var(--tv-duty-color, var(--tv-accent));
+}
+.tv-duty__head { padding: var(--tv-pad-y) var(--tv-pad-x) 0; min-width: 0; }
+.tv-duty__title { overflow-wrap: anywhere; line-height: 1.05; }
+.tv-duty__where { overflow-wrap: anywhere; margin-top: 0.2em; }
+.tv-duty__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--tv-u) * 0.9);
+  padding: calc(var(--tv-u) * 0.9) var(--tv-pad-x);
+}
+.tv-duty__label { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; color: var(--tv-faint); }
+.tv-duty__group[data-tone="now"] .tv-duty__label { color: var(--tv-green); }
+.tv-duty__group[data-tone="break"] .tv-duty__label { color: var(--tv-gold); }
+.tv-duty__people { display: flex; flex-direction: column; gap: 0.15em; margin-top: 0.2em; }
+.tv-duty__person { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6em; min-width: 0; }
+.tv-duty__name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.tv-duty__time { color: var(--tv-muted); white-space: nowrap; }
+.tv-duty__more { color: var(--tv-muted); margin-top: 0.15em; }
+.tv-duty__contact { padding: 0 var(--tv-pad-x) var(--tv-pad-y); color: var(--tv-muted); overflow-wrap: anywhere; }
+.tv-duty__page { position: absolute; right: var(--tv-edge); bottom: calc(var(--tv-u) * 0.3); color: var(--tv-faint); }
+.tv-main:has(> .tv-duty__page) { position: relative; }
+.tv-screen[data-tv-contrast="1"] .tv-duty__label,
+.tv-screen[data-tv-contrast="1"] .tv-duty__time { color: var(--tv-text); }
