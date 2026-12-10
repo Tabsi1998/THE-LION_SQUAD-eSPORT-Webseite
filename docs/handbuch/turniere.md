@@ -648,6 +648,13 @@ Bracket scheiden sie aus. Fehlen mehrere, teilen sie sich den letzten Platz; unt
 ohne Setzplatz der Sitzplatz im Lauf, wer einen der Plätze im Loser Bracket bekommt. Ist sie doch noch gekommen und
 mitgefahren, nehmt ihr den Schalter im Ergebnis-Fenster zurück – dann fällt auch der Eintrag unter ihren Strafen weg.
 
+Fehlt jemand im **Finallauf** (oder im Lauf um Platz 3), kommt er im Endstand **nie aufs Podest**: Die Anwesenden
+bekommen ihre Plätze aus dem Lauf, Platz 3 geht an die oder den Besten dahinter, und die Person steht gleich hinter dem
+Podest. Rückt niemand nach, bleibt der Platz auf dem Podest frei („–“), die Person steht trotzdem erst auf Platz 4 –
+ohne Pokal. In der Rangliste steht unter **Erreicht** „Finale · nicht erschienen“. Ein kampflos gewertetes Duell bleibt
+eine gewöhnliche Wertung. Im Doppel-K.-o. zählt nur, wo jemand zuletzt fehlte: Wer im Finale der Siegerrunde nicht da
+war, danach aber das Loser Final oder das Grand Final gefahren ist, bekommt seinen Platz daraus ganz normal.
+
 ### 3.8 Stationen
 
 **Admin → eSports → Stationen** (Seite „Stationen & Spiel-Zuweisung“). Oben das **Aktive Turnier** wählen. Die Seite ist

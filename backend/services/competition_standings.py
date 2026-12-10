@@ -64,16 +64,32 @@ def _section_kind(match: dict) -> str:
     return section_kind(match.get("section"))
 
 
+# Die Plätze auf dem Podest - wer im entscheidenden Lauf nicht erschienen ist, steht nie darauf (#2891).
+PODIUM_PLACES = 3
+
+
 def decided_places(matches: list[dict]) -> dict[str, int]:
     """Welche Plätze der Baum selbst schon vergeben hat (#1549): das entscheidende Spiel schlägt jede Zählung.
 
     Grand Final (das letzte gespielte - ein nicht nötiger Reset zählt nicht) vergibt Platz 1 und 2, ein Finallauf mit
     mehr Leuten alle seine Plätze (#2870); sonst das Finale der Siegerrunde; im Doppel-K.-o. ist der Sieger der
     Verliererrunde Zweiter, wenn es kein Grand Final gibt, und ihr Finalverlierer Dritter. Ein Finale mit mehreren
-    Plätzen (FFA) vergibt alle seine Plätze, das Spiel um Platz 3 die Plätze 3 und 4. Nur die letzte Phase zählt."""
+    Plätzen (FFA) vergibt alle seine Plätze, das Spiel um Platz 3 die Plätze 3 und 4. Nur die letzte Phase zählt.
+    Wer in einem dieser Läufe (mehr als zwei Spieler) nicht erschienen ist, bekommt daraus keinen Platz (#2891,
+    ``deciding_no_shows``)."""
+    return _decided(matches)[0]
+
+
+def deciding_no_shows(matches: list[dict]) -> set[str]:
+    """Wer im Lauf, der die Plätze vergibt (Finale, Grand Final, Loser Final, Spiel um Platz 3), nicht erschienen ist
+    (#2891) - nur in Läufen mit mehr als zwei Spielern; ein kampfloses Duell bleibt eine gewöhnliche Wertung."""
+    return _decided(matches)[1]
+
+
+def _decided(matches: list[dict]) -> tuple[dict[str, int], set[str]]:
     decided = [match for match in matches if match.get("status") in TERMINAL_MATCH_STATUSES and match.get("results")]
     if not decided:
-        return {}
+        return {}, set()
     last_stage = max(_safe_int(match.get("stage_number")) for match in decided)
     decided = [match for match in decided if _safe_int(match.get("stage_number")) == last_stage]
     by_kind: dict[str, list[dict]] = {}
@@ -92,8 +108,24 @@ def decided_places(matches: list[dict]) -> dict[str, int]:
         final_round = [row for row in rows if _safe_int(row.get("round")) == top_round]
         return final_round[0] if len(final_round) == 1 else None
 
+    def heat_no_shows(match: dict | None) -> set[str]:
+        # Nur im Lauf mit mehr als zwei Spielern - ein kampfloses Duell bleibt eine gewöhnliche Wertung.
+        return no_show_ids(match) if match and len(participant_ids(match)) > 2 else set()
+
+    # Wer in einem entscheidenden Lauf fehlte, danach aber in einem späteren angetreten ist, gilt nicht als abwesend
+    # (Befund zu #2891: im Doppel-K.-o. im Finale der Siegerrunde gefehlt, dann Loser Final und Grand Final gewonnen).
+    # Reihenfolge im Baum: Finale der Siegerrunde und Spiel um Platz 3, dann Loser Final, zuletzt Grand Final.
+    absent: set[str] = set()
+    for kind in ("main", "bronze", "loser", "grand_final"):
+        match = last_of(kind)
+        if match:
+            absent -= participant_ids(match) - no_show_ids(match)
+            absent |= heat_no_shows(match)
+
     def ranked(match: dict | None) -> list[str]:
-        rows = sorted((row for row in (match or {}).get("results") or [] if row.get("registration_id")),
+        missing = heat_no_shows(match)
+        rows = sorted((row for row in (match or {}).get("results") or []
+                       if row.get("registration_id") and row["registration_id"] not in missing),
                       key=lambda row: _safe_int(row.get("rank"), 999))
         return [row["registration_id"] for row in rows]
 
@@ -121,11 +153,11 @@ def decided_places(matches: list[dict]) -> dict[str, int]:
         place(loser_final[1], 3)
     for index, registration_id in enumerate(ranked(last_of("bronze"))[:2], start=3):
         place(registration_id, index)
-    return places
+    return places, absent
 
 
 def stage_standings(matches: list[dict], registrations: list[dict]) -> list[dict]:
-    places = decided_places(matches)
+    places, absent = _decided(matches)
     rank_map = {
         registration["id"]: {
             "registration_id": registration["id"],
@@ -197,8 +229,29 @@ def stage_standings(matches: list[dict], registrations: list[dict]) -> list[dict
         ),
         reverse=True,
     )
+    # Nicht erschienen im entscheidenden Lauf (#2891): nie aufs Podest. Wer anwesend war, rückt nach; die Person steht
+    # gleich dahinter. Rückt niemand nach, bleibt der Platz auf dem Podest frei - sie steht trotzdem erst auf Platz 4.
+    # Verschoben wird nur nach unten: wer ohnehin hinter dem Podest steht (etwa im Loser Final gefehlt und damit nicht
+    # im Grand Final), behält seinen Platz und rückt nie vor jemanden, der weiter gekommen ist.
+    absent &= set(rank_map)
+    if absent:
+        podium_end, seen = len(rows), 0
+        for index, row in enumerate(rows):
+            if row["registration_id"] not in absent:
+                seen += 1
+                if seen == PODIUM_PLACES:
+                    podium_end = index + 1
+                    break
+        head = rows[:podium_end]
+        rows = (
+            [row for row in head if row["registration_id"] not in absent]
+            + [row for row in head if row["registration_id"] in absent]
+            + rows[podium_end:]
+        )
     for index, row in enumerate(rows, start=1):
-        row["rank"] = index
+        row["rank"] = max(index, PODIUM_PLACES + 1) if row["registration_id"] in absent else index
+        if row["registration_id"] in absent:
+            row["no_show_final"] = True
     return rows
 
 
@@ -1214,6 +1267,9 @@ def public_standings(
     for row in rows:
         if row.get("registration_id") in labels:
             row["reached"] = labels[row["registration_id"]]
+            # Die Erklärung, warum jemand aus dem Finale nicht auf dem Podest steht (#2891).
+            if row.get("no_show_final"):
+                row["reached"] = f"{row['reached']} · nicht erschienen"
         # Wie der Platz zustande kam (#2336) - nur im beendeten Duell-Baum.
         if row.get("registration_id") in paths:
             row["place_path"] = paths[row["registration_id"]]
