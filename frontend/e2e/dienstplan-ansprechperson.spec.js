@@ -87,3 +87,25 @@ for (const [width, height] of WIDTHS) {
     await shot(page, `ansprechperson-erfasst-${width}`);
   });
 }
+
+// QA TAB-314: Ohne eigenen Dienst führt „Mein Dienst“ in der Verwaltung zur Seite, und dort fehlt der Link auf „Mein Dienst“.
+for (const [width, height] of WIDTHS) {
+  test(`Ansprechperson ohne eigenen Dienst findet „Geleistet“ (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockServer(page, {});
+    await page.route("**/api/auth/me", (route) => route.fulfill({ status: 200, contentType: "application/json",
+      body: JSON.stringify({ ...CLEO, has_duty_roster: true }) }));
+    await page.route("**/api/users/me/duty*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      assignments: [], moderation: null, lead_today: [], series: [], leagues: [], rosters: [], shift_wishes: [],
+      contact_rosters: [{ kind: "contact", id: "e-1", title: "Winterfest mit einem recht langen Namen für das Wochenende", slug: "winterfest",
+        url: "/events/winterfest/dienst/geleistet", areas: ["Bar", "Kassa"], starts_at: at("10:00"), open: 2, cancelled: false }],
+    }) }));
+    await page.goto("/admin/dienst");
+    await expect(page.getByTestId("duty-contact-e-1")).toContainText("Ansprechperson für Bar, Kassa · 2 offen");
+    await noSideScroll(page);
+    await shot(page, `ansprechperson-mein-dienst-${width}`);
+    await page.getByTestId("duty-contact-open-e-1").click();
+    await expect(page.getByTestId("duty-contact-title")).toHaveText("Geleistet in Bar");
+    await expect(page.getByTestId("duty-contact-my-duty")).toHaveCount(0);
+  });
+}

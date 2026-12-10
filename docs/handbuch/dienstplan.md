@@ -338,7 +338,11 @@ erschienen“ – im ganzen Plan steht das bei niemandem.
 **Ansprechpersonen** erfassen „Geleistet“ für ihren Bereich selbst: In „Mein Dienst“ führt „Du bist Ansprechperson – geleistete
 Dienste in deinem Bereich festhalten“ auf `/events/<event>/dienst/geleistet`. Dort stehen die begonnenen Dienste der anderen in
 ihren Bereichen, mit denselben Knöpfen wie bei der Leitung. Ihre eigenen Dienste erfasst die Leitung – niemand bestätigt sich
-selbst Stunden. Das geht erst nach dem Veröffentlichen; wird die Ansprechperson am Bereich ausgetragen, ist die Seite weg.
+selbst Stunden. Das geht erst nach dem Veröffentlichen, und es gilt der veröffentlichte Stand: Neue, umgeteilte oder verschobene
+Dienste erscheinen dort erst, wenn die Leitung die Änderungen veröffentlicht hat. Eine neu eingetragene Ansprechperson bekommt die Seite
+ebenfalls erst mit dem Veröffentlichen; wird sie am Bereich ausgetragen, ist die Seite sofort weg. Wer selbst keinen Dienst hat, findet
+die Seite in der Verwaltung unter „Mein Dienst“ („Geleistet · <Event>“) – bis kurz nach dem letzten Dienst im Bereich, solange
+noch etwas offen ist bis zu sieben Tage danach.
 
 Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen stehen. Ihre Stunden zählen weiter,
 unter „Gelöschtes Konto“. Solche Dienste sind nur noch lesbar: Zurücksetzen oder Ändern geht nicht mehr, Entfernen schon –

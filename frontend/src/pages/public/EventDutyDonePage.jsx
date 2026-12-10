@@ -105,10 +105,13 @@ export default function EventDutyDonePage() {
         <header className="mb-8">
           <h1 className="tls-type-title tls-wrap" data-testid="duty-contact-title">Geleistet in {areaNames}</h1>
           <p className="mt-2 text-lg text-white/85 tls-wrap">{view.event.name}</p>
-          <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`}
-            className="mt-2 inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
-            Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          {/* Ohne eigenen Dienst gäbe „Mein Dienst“ nur 404 (QA TAB-314). */}
+          {view.own_duty ? (
+            <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} data-testid="duty-contact-my-duty"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
+              Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
           <p className="mt-3 text-white/75">
             Als Ansprechperson hältst du nach dem Beginn fest, wer da war und wie lange. Deine eigenen Dienste erfasst die Leitung.
           </p>

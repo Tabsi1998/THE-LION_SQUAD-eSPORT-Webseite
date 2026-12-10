@@ -70,6 +70,8 @@ MATCH_FALLBACK_MINUTES = 30
 ACTIVE_REGISTRATIONS = ("pending", "approved", "checked_in", "waitlist")
 # Nach dem Ende des letzten Dienstes steht der Plan noch so lange unter „Mein Dienst“.
 LISTED_AFTER_HOURS = 12
+# Ansprechperson (QA TAB-314): Ihre Zeile in „Mein Dienst“ bleibt, solange noch Dienste zu erfassen sind - höchstens so viele Tage.
+CONTACT_OPEN_DAYS = 7
 SHIFT_FIELDS = ("user_id", "area_id", "kind", "event_day", "start_at", "end_at")
 AREA_NOTICE_FIELDS = {"name": "Name", "description": "Beschreibung", "tasks": "Aufgaben", "location_key": "Standort",
                       "place": "Ort", "contact_user_id": "Ansprechperson", "contact_phone": "Ansprechperson"}
@@ -999,10 +1001,25 @@ def _guard_done(blocks: list[dict]) -> None:
 
 
 def contact_area_ids(roster: dict | None, user: dict | None) -> set[str]:
-    """Die Bereiche, in denen die Person jetzt Ansprechperson ist (Stufe 4, Teil 3) - nur bei einem veröffentlichten Plan."""
+    """Die Bereiche, in denen die Person Ansprechperson ist (Stufe 4, Teil 3) - nur bei einem veröffentlichten Plan, und nur, wenn sie
+    es im veröffentlichten **und** im aktuellen Stand ist (QA TAB-314): Eintragen gilt erst mit dem Veröffentlichen, Austragen sofort."""
     if not roster or not user or not user.get("id") or roster.get("published_version") is None:
         return set()
-    return {area["id"] for area in roster.get("areas") or [] if area.get("contact_user_id") == user["id"]}
+
+    def mine(areas) -> set[str]:
+        return {area["id"] for area in areas or [] if area.get("contact_user_id") == user["id"]}
+
+    return mine(roster.get("published_areas")) & mine(roster.get("areas"))
+
+
+def _settled(shifts: list[dict]) -> list[dict]:
+    """Die Blöcke, wie die Helfer sie kennen: veröffentlicht und ohne offene Änderung. Nur diese sieht und erfasst die Ansprechperson -
+    neue, umgeteilte oder verschobene Blöcke erst nach dem Veröffentlichen (QA TAB-314)."""
+    return [shift for shift in shifts if shift.get("published") and not shift.get("removed") and not is_pending(shift)]
+
+
+async def _has_own_published_duty(db, roster: dict, user: dict) -> bool:
+    return bool(await db.duty_shifts.find_one({"roster_id": roster["id"], "published.user_id": user["id"]}, {"_id": 1}))
 
 
 async def contact_view(db, event: dict, user: dict | None, now: datetime | None = None) -> dict:
@@ -1013,7 +1030,7 @@ async def contact_view(db, event: dict, user: dict | None, now: datetime | None 
     if not areas:
         raise DutyError(404, NOT_FOUND)
     current = now or now_utc()
-    shifts = [shift for shift in await load_shifts(db, roster) if not shift.get("removed")]
+    shifts = _settled(await load_shifts(db, roster))
     # Die eigenen Dienste stehen in „Mein Dienst“ - erfassen kann sie nur die Leitung, hier fehlen sie ganz.
     mine = [shift for shift in shifts if shift.get("area_id") in areas and shift.get("kind", "duty") == "duty"
             and shift.get("user_id") != user["id"]]
@@ -1033,6 +1050,8 @@ async def contact_view(db, event: dict, user: dict | None, now: datetime | None 
                              for area in roster.get("areas") or [] if area["id"] in areas]},
         "shifts": sorted(rows, key=lambda row: (row.get("start_at") or "", row["name"].casefold())),
         "done": duty_done.summary(mine, roster, names, current),
+        # Ohne eigenen Dienst gibt es kein „Mein Dienst“ zu verlinken (QA TAB-314).
+        "own_duty": await _has_own_published_duty(db, roster, user),
     }
 
 
@@ -1051,7 +1070,7 @@ async def mark_done(db, event: dict, rows: list[dict], me: dict, *, as_contact: 
             areas = contact_area_ids(roster, me)
             if not areas or roster.get("published_version") is None:
                 raise DutyError(404, NOT_FOUND)
-            by_id = {shift["id"]: shift for shift in shifts}
+            by_id = {shift["id"]: shift for shift in _settled(shifts)}
             for row in rows or []:
                 shift = by_id.get(row.get("shift_id"))
                 if not shift or shift.get("area_id") not in areas:
@@ -1574,8 +1593,7 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
         "plan": plan,
         "day_free": free_days,
         # Stufe 4, Teil 3: Ansprechperson eines Bereichs - „Geleistet“ unter ``…/dienst/geleistet``.
-        "contact_done_url": (f"/events/{event.get('slug') or event['id']}/dienst/geleistet"
-                             if contact_area_ids(roster, user) else None),
+        "contact_done_url": contact_path(event) if contact_area_ids(roster, user) else None,
     }
 
 
@@ -1612,6 +1630,55 @@ async def my_roster_rows(db, user: dict, now: datetime | None = None) -> list[di
             "unseen": any(not row.get("seen_at") or (row.get("published_at") and row["seen_at"] < row["published_at"]) for row in shifts),
             "cancelled": event.get("status") == "cancelled",
             "parent": (parents.get(event.get("parent_event_id")) or {}).get("name"),
+        })
+    return sorted(out, key=lambda row: (row["starts_at"] or "9999", row["title"]))
+
+
+def contact_path(event: dict) -> str:
+    """„Geleistet“ der Ansprechperson im Web (Stufe 4, Teil 3)."""
+    return f"/events/{event.get('slug') or event['id']}/dienst/geleistet"
+
+
+async def my_contact_rows(db, user: dict | None, now: datetime | None = None) -> list[dict]:
+    """Für „Mein Dienst“ im Web (QA TAB-314): je Event, in dem die Person Ansprechperson eines Bereichs ist, eine Zeile zu „Geleistet“ -
+    auch ohne eigenen Dienst. Bis kurz nach dem letzten veröffentlichten Dienst in ihren Bereichen wie die Zeilen der Eingeteilten -
+    und, solange dort noch etwas zu erfassen ist, bis zu ``CONTACT_OPEN_DAYS`` Tage danach: Erfasst wird ja erst hinterher."""
+    if not user or not user.get("id"):
+        return []
+    current = now or now_utc()
+    cutoff = (current - timedelta(hours=LISTED_AFTER_HOURS)).astimezone(timezone.utc).isoformat()
+    open_cutoff = (current - timedelta(days=CONTACT_OPEN_DAYS)).astimezone(timezone.utc).isoformat()
+    rosters = await db.duty_rosters.find({"published_version": {"$ne": None}, "published_areas.contact_user_id": user["id"],
+                                          "areas.contact_user_id": user["id"]}, {"_id": 0}).to_list(200)
+    found: list[tuple[dict, list[dict], set[str], int]] = []
+    for roster in rosters:
+        areas = contact_area_ids(roster, user)
+        if not areas:
+            continue
+        shifts = [shift for shift in _settled(await load_shifts(db, roster))
+                  if shift.get("area_id") in areas and shift.get("kind", "duty") == "duty" and shift.get("user_id") != user["id"]]
+        if not shifts:
+            continue
+        last = max(shift.get("end_at") or "" for shift in shifts)
+        open_count = sum(1 for shift in shifts if not shift.get("done_state") and duty_done.can_mark(shift, roster, current))
+        if last >= cutoff or (open_count and last >= open_cutoff):
+            found.append((roster, shifts, areas, open_count))
+    if not found:
+        return []
+    events = {event["id"]: event for event in await db.events.find(
+        {"id": {"$in": sorted({roster["event_id"] for roster, *_ in found})}},
+        {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1}).to_list(len(found))}
+    out = []
+    for roster, shifts, areas, open_count in found:
+        event = events.get(roster["event_id"])
+        if not event:
+            continue
+        out.append({
+            "kind": "contact", "id": event["id"], "title": event.get("name") or "Event", "slug": event.get("slug"), "url": contact_path(event),
+            "areas": [area.get("name") or "Bereich" for area in roster.get("areas") or [] if area["id"] in areas],
+            "starts_at": min(shift.get("start_at") or "" for shift in shifts) or None,
+            "open": open_count,
+            "cancelled": event.get("status") == "cancelled",
         })
     return sorted(out, key=lambda row: (row["starts_at"] or "9999", row["title"]))
 

@@ -131,3 +131,117 @@ async def test_unpublished_plan_or_removed_contact_is_404(flow):
     flow.act_as(t["cleo"])
     await ok(await flow.get(contact_url(t["event"])), 404)
     await ok(await flow.post(contact_url(t["event"]), json={"rows": [{"shift_id": t["ids"][t["anna"]["id"]], "state": "done"}]}), 404)
+
+
+# ---------------------------------------------------------------- Nur der veröffentlichte Stand (QA TAB-314)
+
+async def add_shift(flow, s: dict, helper: dict, start: str = "12:00", end: str = "16:00") -> str:
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    day = duty_time.event_days(s["event"])[0]["date"]
+    view = await ok(await flow.post(f"{base(s['event'])}/shifts", json={"version": view["roster"]["version"], "user_id": helper["id"],
+                                                                       "area_id": s["bar"], "event_day": day, "start": start, "end": end}))
+    return next(shift["id"] for shift in view["shifts"] if shift["user_id"] == helper["id"])
+
+
+@pytest.mark.asyncio
+async def test_unpublished_new_shift_is_neither_shown_nor_markable(flow):
+    s = await scene(flow)
+    dora = await person(flow, "Dora Neu")
+    new = await add_shift(flow, s, dora)
+    flow.act_as(s["cleo"])
+    view = await ok(await flow.get(contact_url(s["event"])))
+    assert [row["name"] for row in view["shifts"]] == ["Anna Beispiel"] and "Dora" not in str(view)
+    await ok(await flow.post(contact_url(s["event"]), json={"rows": [{"shift_id": new, "state": "done"}]}), 404)
+    assert (await flow.db.duty_shifts.find_one({"id": new}, {"_id": 0})).get("done_state") is None
+
+
+@pytest.mark.asyncio
+async def test_pending_change_hides_the_shift_until_published(flow):
+    s = await scene(flow)
+    dora = await person(flow, "Dora Neu")
+    anna_shift = s["ids"][s["anna"]["id"]]
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    await ok(await flow.patch(f"{base(s['event'])}/shifts/{anna_shift}", json={"version": view["roster"]["version"], "user_id": dora["id"],
+                                                                              "start": "13:00", "end": "15:00"}))
+    flow.act_as(s["cleo"])
+    view = await ok(await flow.get(contact_url(s["event"])))
+    assert view["shifts"] == [] and "Dora" not in str(view) and view["done"]["open"] == 0
+    await ok(await flow.post(contact_url(s["event"]), json={"rows": [{"shift_id": anna_shift, "state": "done"}]}), 404)
+
+    # Nach dem Veröffentlichen gilt der neue Stand.
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    await ok(await flow.post(f"{base(s['event'])}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(s["cleo"])
+    view = await ok(await flow.get(contact_url(s["event"])))
+    assert [(row["name"], row["minutes"]) for row in view["shifts"]] == [("Dora Neu", 120)]
+
+
+@pytest.mark.asyncio
+async def test_contact_changed_in_draft_needs_publishing(flow):
+    s = await scene(flow)
+    dora = await person(flow, "Dora Neu")
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    await ok(await flow.patch(f"{base(s['event'])}/areas/{s['bar']}", json={"version": view["roster"]["version"], "contact_user_id": dora["id"]}))
+    # Die neue erst nach dem Veröffentlichen, die bisherige ist sofort ausgetragen.
+    for who in (dora, s["cleo"]):
+        flow.act_as(who)
+        await ok(await flow.get(contact_url(s["event"])), 404)
+        await ok(await flow.post(contact_url(s["event"]), json={"rows": [{"shift_id": s["ids"][s["anna"]["id"]], "state": "done"}]}), 404)
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    await ok(await flow.post(f"{base(s['event'])}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(dora)
+    view = await ok(await flow.get(contact_url(s["event"])))
+    assert sorted(row["name"] for row in view["shifts"]) == ["Anna Beispiel", "Cleo Rot"]
+
+
+@pytest.mark.asyncio
+async def test_contact_without_own_duty_finds_the_page(flow):
+    s = await scene(flow)
+    dora = await person(flow, "Dora Neu")
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    view = await ok(await flow.patch(f"{base(s['event'])}/areas/{s['bar']}", json={"version": view["roster"]["version"],
+                                                                                  "contact_user_id": dora["id"]}))
+    await ok(await flow.post(f"{base(s['event'])}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(dora)
+    view = await ok(await flow.get(contact_url(s["event"])))
+    assert view["own_duty"] is False
+    me = await ok(await flow.get("/api/auth/me"))
+    assert me["has_duty_roster"] is True
+    duty = await ok(await flow.get("/api/users/me/duty"))
+    assert duty["rosters"] == []
+    assert [(row["title"], row["url"]) for row in duty["contact_rosters"]] == [("Herbstfest", f"/events/{s['event']['slug']}/dienst/geleistet")]
+
+    # Wer selbst Dienst hat, findet „Mein Dienst“ auf der Seite; ausgetragen verschwindet die Zeile.
+    flow.act_as(s["anna"])
+    assert (await ok(await flow.get("/api/users/me/duty")))["contact_rosters"] == []
+    flow.act_as(s["lead"])
+    view = await ok(await flow.get(base(s["event"])))
+    await ok(await flow.patch(f"{base(s['event'])}/areas/{s['bar']}", json={"version": view["roster"]["version"], "contact_user_id": s["cleo"]["id"]}))
+    view = await ok(await flow.get(base(s["event"])))
+    await ok(await flow.post(f"{base(s['event'])}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(s["cleo"])
+    assert (await ok(await flow.get(contact_url(s["event"]))))["own_duty"] is True
+    flow.act_as(dora)
+    assert (await ok(await flow.get("/api/users/me/duty")))["contact_rosters"] == []
+    assert (await ok(await flow.get("/api/auth/me")))["has_duty_roster"] is False
+
+
+@pytest.mark.asyncio
+async def test_contact_row_stays_while_something_is_open(flow):
+    from services import duty_roster
+
+    s = await scene(flow)
+    cleo, now = s["cleo"], now_utc()
+    rows = await duty_roster.my_contact_rows(flow.db, cleo, now)
+    assert [(row["open"], row["areas"]) for row in rows] == [(1, ["Bar"])]
+    assert await duty_roster.my_contact_rows(flow.db, cleo, now + timedelta(days=duty_roster.CONTACT_OPEN_DAYS + 1)) == []
+    flow.act_as(cleo)
+    await ok(await flow.post(contact_url(s["event"]), json={"rows": [{"shift_id": s["ids"][s["anna"]["id"]], "state": "done"}]}))
+    # Alles erfasst: nur noch bis kurz nach dem letzten Dienst.
+    assert await duty_roster.my_contact_rows(flow.db, cleo, now + timedelta(days=1)) == []
