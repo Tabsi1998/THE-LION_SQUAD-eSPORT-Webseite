@@ -5,13 +5,14 @@ import { api } from "@/lib/api";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
+import { TallySale } from "./TallySale";
 import { formatWhen } from "@/lib/datetime";
 import { TALLY_REFRESH_MS, euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, readAgo, tallyError } from "@/lib/eventTally";
 import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 
 // Getränke-Strichliste am Event (#2616) in der Verwaltung: an/aus, Getränke aus Dolibarr (oder gekennzeichnet von Hand),
 // Terminals, Summen je Person mit „bezahlt“, Striche einsehen und korrigieren, abschließen und CSV. Alles hier wirkt
-// sofort - nicht erst mit „Speichern“ der Maske. Bezahlt wird vor Ort; eine Rechnung in Dolibarr kommt in Stufe 2.
+// sofort - nicht erst mit „Speichern“ der Maske. Bezahlt wird vor Ort; die Kasse bucht das Abgehakte als Barverkauf in Dolibarr (#2633).
 // Bilder der Getränke (#2634): aus Dolibarr beim Hinzufügen bzw. „neu übernehmen“, bei eigenen Einträgen per Upload; ein
 // Problem mit dem Bild steht als Hinweis am Getränk - das Getränk kommt trotzdem.
 
@@ -377,7 +378,8 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
     changes.current += 1;
     try {
       const { data } = await action();
-      if (data && "drinks" in data) setTally(normalizeAdminTally(data));
+      // Nur das Laden nennt ``can_book`` - Antworten auf Änderungen behalten den Stand.
+      if (data && "drinks" in data) setTally((before) => ({ ...normalizeAdminTally(data), can_book: before?.can_book === true }));
       if (success) toast.success(success);
       // Das Getränk ist da, nur das Bild nicht (#2634): der Grund steht als Hinweis da und bleibt am Getränk stehen.
       if (data?.image_notice) toast.warning(data.image_notice);
@@ -697,6 +699,8 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
               </ul>
             ) : <p className="tls-type-small text-white/60">Noch niemand angemeldet.</p>}
           </section>
+
+          {tally.can_book ? <TallySale base={base} refresh={`${tally.status}:${tally.totals.total_cents}:${tally.totals.paid_cents}`} /> : null}
         </>
       )}
     </div>

@@ -264,6 +264,8 @@ test("Bestand (#2655): die Seite lädt im Takt nach, solange sie sichtbar ist, u
     render(<EventTallyPanel eventId="e1" />);
     expect(await screen.findByTestId("tally-admin-stock-read", {}, { timeout: 3000 })).toHaveTextContent("gelesen vor 20 s");
     expect(loads()).toBe(1);
+    // Der Takt entsteht erst im Effekt nach dem Anzeigen - sonst läuft die Uhr unten manchmal an ihm vorbei.
+    await act(async () => {});
     view = later;
     await act(async () => { vi.advanceTimersByTime(30000); });
     await waitFor(() => expect(screen.getByTestId("tally-admin-stock-drink-d1")).toHaveTextContent("verfügbar 9"), { timeout: 3000 });

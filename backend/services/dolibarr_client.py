@@ -337,6 +337,20 @@ class DolibarrClient:
             raise
         return data if isinstance(data, list) else []
 
+    async def thirdparties_by_name(self, name: str) -> list[dict]:
+        """Geschäftspartner mit genau diesem Namen (#2633, „Barverkauf Getränke“)."""
+        clean = str(name or "").strip().replace("'", "")
+        if not clean:
+            return []
+        try:
+            data = await self._get("/thirdparties", {"sqlfilters": f"(t.nom:=:'{clean}')", "limit": 20})
+        except DolibarrError as exc:
+            if exc.kind == "not_found" and exc.detail is not None:
+                return []
+            raise
+        return [row for row in data if isinstance(row, dict) and str(row.get("name") or "").casefold() == clean.casefold()] \
+            if isinstance(data, list) else []
+
     async def create_thirdparty(self, *, name: str, email: str | None, note: str, address: str = "", zip: str = "",
                                 town: str = "") -> int:
         """Ein neuer Kunde. Anschrift nur, wenn sie bekannt ist (Shop, #1717); das Land setzt die Finanzverwaltung."""
@@ -553,6 +567,11 @@ class DolibarrClient:
     async def validate_invoice(self, invoice_id: int) -> dict:
         data = await self._send("POST", f"/invoices/{int(invoice_id)}/validate", {"idwarehouse": 0, "notrigger": 0})
         return data if isinstance(data, dict) else {}
+
+    async def add_invoice_payment(self, invoice_id: int, payload: dict) -> int:
+        """Eine Zahlung auf einen freigegebenen Beleg (#2633) - Dolibarr bucht den ganzen offenen Rest. Ohne Wiederholung;
+        wer erneut versucht, liest vorher die Zahlungen."""
+        return _as_id(await self._send("POST", f"/invoices/{int(invoice_id)}/payments", payload))
 
     # ------------------------------------------------ Lager (#2655): Bestand der Getränke-Strichliste
     # Lesen braucht „Warenlager und Lagerbestände einsehen“ (dazu „Produkte/Leistungen einsehen“), Buchen über die
