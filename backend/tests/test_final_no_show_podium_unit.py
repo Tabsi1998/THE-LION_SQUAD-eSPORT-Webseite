@@ -58,14 +58,16 @@ def test_trophy_placements_skip_the_absent_finalist():
 
     placements = placements_for_structure(snapshot, REGS[:3])
 
-    assert {rank: [p["registration_id"] for p in group] for rank, group in placements.items()} == {1: ["r1"], 2: ["r2"], 4: ["r3"]}
+    by_rank = {rank: [p["registration_id"] for p in group] for rank, group in placements.items()}
+    assert by_rank == {1: ["r1"], 2: ["r2"], 4: ["r3"]}
 
 
 def test_public_standings_explain_the_missing_final():
     tournament = {"id": "t1", "format": "ffa", "status": "results_published"}
     snapshot = {"matches": adapt_stage_matches(_cup())}
 
-    rows = {row["registration_id"]: row for row in public_standings(tournament, snapshot, [{**reg, "status": "approved"} for reg in REGS])}
+    regs = [{**reg, "status": "approved"} for reg in REGS]
+    rows = {row["registration_id"]: row for row in public_standings(tournament, snapshot, regs)}
 
     assert rows["r2"]["reached"].endswith("· nicht erschienen")
     assert "nicht erschienen" not in rows["r1"]["reached"]
