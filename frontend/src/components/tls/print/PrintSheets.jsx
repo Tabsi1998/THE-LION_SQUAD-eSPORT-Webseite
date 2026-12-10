@@ -1,10 +1,11 @@
 import { Check } from "lucide-react";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
-import { CHECKIN, DAYPLAN, DUTYPLAN, DUTY_SHIFT_AREA_COL, SCHEDULE, SHEET, STANDINGS, TREE, cardHeight, scheduleRowHeight, sheetBody, titleTier, treeColumnCapacity, treeColumns } from "@/lib/printView";
+import { CHECKIN, DAYPLAN, DUTYPLAN, DUTY_SHIFT_AREA_COL, SCHEDULE, SHEET, STANDINGS, TREE, cardHeight, scheduleRowHeight, scheduleSideHeight, sheetBody, standingsNumberCol, titleTier, treeColumnCapacity, treeColumns } from "@/lib/printView";
 import "@/styles/printView.css";
 
 // Druckansicht (#1283): die Blätter. Jede Höhe kommt aus lib/printView (Millimeter) - Karten und Zeilen sind genau so
-// hoch, wie die Aufteilung gerechnet hat; Namen bleiben einzeilig und enden mit „…“, statt das Blatt zu sprengen.
+// hoch, wie die Aufteilung gerechnet hat. In den Listen brechen Namen und Texte um (#2719) - die Zeile ist so hoch, wie
+// lib/printView sie aus der Länge gerechnet hat. Im Baum (feste Karten) bleiben Namen noch einzeilig mit „…“.
 
 const mm = (value) => `${value}mm`;
 const TITLE_CLASS = { normal: "", long: "tls-print-title--long", longer: "tls-print-title--longer" };
@@ -128,10 +129,10 @@ function SectionRow({ section, span }) {
   );
 }
 
-function ScheduleSides({ row }) {
+function ScheduleSides({ row, orientation }) {
   if (!row.heat) {
     return (
-      <div className="tls-print-ellipsis">
+      <div className="tls-print-wrap">
         {row.sides.map((side, index) => (
           <span key={index} className={!side.known ? "tls-print-slot__name--pending" : side.winner ? "font-extrabold" : ""}>
             {index ? " – " : ""}{side.label}{side.score ? ` (${side.score})` : ""}
@@ -141,8 +142,8 @@ function ScheduleSides({ row }) {
     );
   }
   return row.sides.map((side, index) => (
-    <div key={index} className="flex items-center gap-[2mm]" style={{ height: mm(SCHEDULE.linePerSide) }}>
-      <span className={`tls-print-ellipsis flex-1 ${!side.known ? "tls-print-slot__name--pending" : ""}`}>{side.label}</span>
+    <div key={index} className="flex items-center gap-[2mm]" style={{ height: mm(scheduleSideHeight(side, orientation)) }}>
+      <span className={`tls-print-wrap flex-1 ${!side.known ? "tls-print-slot__name--pending" : ""}`}>{side.label}</span>
       <span className="tls-print-box" style={{ width: "8mm" }}>{side.score}</span>
     </div>
   ));
@@ -153,11 +154,11 @@ export function ScheduleBody({ page }) {
   return (
     <table className="tls-print-table">
       <colgroup>
-        <col style={{ width: "19mm" }} />
-        <col style={{ width: "32mm" }} />
-        <col style={{ width: "34mm" }} />
+        <col style={{ width: mm(SCHEDULE.timeCol) }} />
+        <col style={{ width: mm(SCHEDULE.stationCol) }} />
+        <col style={{ width: mm(SCHEDULE.roundCol) }} />
         <col />
-        <col style={{ width: "24mm" }} />
+        <col style={{ width: mm(SCHEDULE.resultCol) }} />
       </colgroup>
       <thead>
         <tr style={{ height: mm(SCHEDULE.tableHead) }}><th>Zeit</th><th>Station</th><th>Spiel</th><th>Teilnehmer</th><th>Ergebnis</th></tr>
@@ -166,11 +167,11 @@ export function ScheduleBody({ page }) {
         {page.sections.map((section) => [
           <SectionRow key={`${section.key}-head`} section={section} span={5} />,
           ...section.rows.map((row) => (
-            <tr key={row.id} style={{ height: mm(scheduleRowHeight(row)) }} data-testid="print-schedule-row">
+            <tr key={row.id} style={{ height: mm(row.height ?? scheduleRowHeight(row, page.orientation)) }} data-testid="print-schedule-row">
               <td className="whitespace-nowrap">{row.time ? `${row.forecast ? "ca. " : ""}${row.time}` : "–"}</td>
-              <td className="tls-print-ellipsis">{row.station || "–"}</td>
-              <td><div className="tls-print-ellipsis font-bold">{row.round}</div><div className="tls-print-muted tls-print-ellipsis">{[row.group, row.heat ? `Lauf ${row.key}` : `Spiel ${row.key}`, row.piece ? `Teil ${row.piece.index}/${row.piece.of}` : ""].filter(Boolean).join(" · ")}</div></td>
-              <td><ScheduleSides row={row} /></td>
+              <td className="tls-print-wrap">{row.station || "–"}</td>
+              <td><div className="tls-print-wrap font-bold">{row.round}</div><div className="tls-print-muted tls-print-wrap">{[row.group, row.heat ? `Lauf ${row.key}` : `Spiel ${row.key}`, row.piece ? `Teil ${row.piece.index}/${row.piece.of}` : ""].filter(Boolean).join(" · ")}</div></td>
+              <td><ScheduleSides row={row} orientation={page.orientation} /></td>
               <td>{row.heat ? <span className="tls-print-muted">Platz je Zeile</span> : <span className="tls-print-write">{row.done ? <span className="block text-center font-bold">{row.sides.map((side) => side.score || "–").join(" : ")}</span> : null}</span>}</td>
             </tr>
           )),
@@ -187,9 +188,9 @@ export function StandingsBody({ page, nameLabel = "Name" }) {
   return (
     <table className="tls-print-table">
       <colgroup>
-        <col style={{ width: "12mm" }} />
+        <col style={{ width: mm(STANDINGS.rankCol) }} />
         <col />
-        {heads.map((head) => <col key={head.key} style={{ width: heads.length > 4 ? "13mm" : "20mm" }} />)}
+        {heads.map((head) => <col key={head.key} style={{ width: mm(standingsNumberCol(heads.length)) }} />)}
       </colgroup>
       <thead>
         <tr style={{ height: mm(STANDINGS.tableHead) }}>
@@ -202,9 +203,9 @@ export function StandingsBody({ page, nameLabel = "Name" }) {
         {page.sections.map((section) => [
           section.title ? <SectionRow key={`${section.key}-head`} section={section} span={span} /> : null,
           ...section.rows.map((row) => (
-            <tr key={row.id} style={{ height: mm(STANDINGS.row) }} data-testid="print-standing-row">
+            <tr key={row.id} style={{ height: mm(row.height ?? STANDINGS.row) }} data-testid="print-standing-row">
               <td className="font-bold">{row.rank}</td>
-              <td><div className="tls-print-ellipsis font-bold">{row.name}</div></td>
+              <td><div className="tls-print-wrap font-bold">{row.name}</div></td>
               {row.cells.map((cell, index) => <td key={heads[index]?.key || index} className="text-right tabular-nums">{cell}</td>)}
             </tr>
           )),
@@ -220,12 +221,12 @@ export function CheckinBody({ page, extraLabel = "Begleitung" }) {
   return (
     <table className="tls-print-table">
       <colgroup>
-        <col style={{ width: "9mm" }} />
-        <col style={{ width: "9mm" }} />
+        <col style={{ width: mm(CHECKIN.boxCol) }} />
+        <col style={{ width: mm(CHECKIN.numberCol) }} />
         <col />
-        <col style={{ width: "16mm" }} />
-        <col style={{ width: "28mm" }} />
-        <col style={{ width: "40mm" }} />
+        <col style={{ width: mm(CHECKIN.seedCol) }} />
+        <col style={{ width: mm(CHECKIN.extraCol) }} />
+        <col style={{ width: mm(CHECKIN.noteCol) }} />
       </colgroup>
       <thead>
         <tr style={{ height: mm(CHECKIN.tableHead) }}><th>Da</th><th>Nr.</th><th>Name</th><th>Setzpl.</th><th>{extraLabel}</th><th>Notiz</th></tr>
@@ -235,12 +236,12 @@ export function CheckinBody({ page, extraLabel = "Begleitung" }) {
           <SectionRow key={`${section.key}-head`} section={section} span={6} />,
           ...(section.empty ? [<tr key={`${section.key}-empty`} style={{ height: mm(CHECKIN.row) }}><td colSpan={6} className="tls-print-empty">Noch niemand angemeldet.</td></tr>] : []),
           ...section.rows.map((row) => (
-            <tr key={row.id} style={{ height: mm(CHECKIN.row) }} data-testid="print-checkin-row">
+            <tr key={row.id} style={{ height: mm(row.height ?? CHECKIN.row) }} data-testid="print-checkin-row">
               <td><span className="tls-print-box" aria-label={row.checked ? "schon da" : "abhaken"}>{row.checked ? <Check className="w-[3.5mm] h-[3.5mm]" strokeWidth={3} aria-hidden="true" /> : null}</span></td>
               <td>{row.number}</td>
-              <td><div className="tls-print-ellipsis font-bold">{row.name}{row.detail ? <span className="tls-print-muted font-normal"> · {row.detail}</span> : null}</div></td>
+              <td><div className="tls-print-wrap font-bold">{row.name}{row.detail ? <span className="tls-print-muted font-normal"> · {row.detail}</span> : null}</div></td>
               <td>{row.seed}</td>
-              <td>{row.extra || (extraLabel === "Begleitung" ? "" : <span className="tls-print-line" />)}</td>
+              <td className="tls-print-wrap">{row.extra || (extraLabel === "Begleitung" ? "" : <span className="tls-print-line" />)}</td>
               <td><span className="tls-print-line" /></td>
             </tr>
           )),
@@ -316,11 +317,11 @@ export function DayPlanBody({ page }) {
   return (
     <table className="tls-print-table">
       <colgroup>
-        <col style={{ width: "26mm" }} />
+        <col style={{ width: mm(DAYPLAN.timeCol) }} />
         <col />
-        <col style={{ width: "20mm" }} />
-        <col style={{ width: "40mm" }} />
-        <col style={{ width: "36mm" }} />
+        <col style={{ width: mm(DAYPLAN.kindCol) }} />
+        <col style={{ width: mm(DAYPLAN.hintCol) }} />
+        <col style={{ width: mm(DAYPLAN.noteCol) }} />
       </colgroup>
       <thead>
         <tr style={{ height: mm(DAYPLAN.tableHead) }}><th>Zeit</th><th>Programmpunkt</th><th>Art</th><th>Hinweis</th><th>Notiz</th></tr>
@@ -330,11 +331,11 @@ export function DayPlanBody({ page }) {
           <SectionRow key={`${section.key}-head`} section={section} span={5} />,
           ...(section.empty ? [<tr key={`${section.key}-empty`} style={{ height: mm(DAYPLAN.row) }}><td colSpan={5} className="tls-print-empty">Für diesen Tag steht noch nichts mit Uhrzeit fest.</td></tr>] : []),
           ...section.rows.map((row) => (
-            <tr key={row.id} style={{ height: mm(DAYPLAN.row) }} data-testid="print-dayplan-row">
+            <tr key={row.id} style={{ height: mm(row.height ?? DAYPLAN.row) }} data-testid="print-dayplan-row">
               <td className="font-bold">{row.time}</td>
-              <td className="tls-print-ellipsis font-bold">{row.title}</td>
+              <td className="tls-print-wrap font-bold">{row.title}</td>
               <td>{row.kind}</td>
-              <td className="tls-print-ellipsis">{row.note}</td>
+              <td className="tls-print-wrap">{row.note}</td>
               <td><span className="tls-print-line" /></td>
             </tr>
           )),

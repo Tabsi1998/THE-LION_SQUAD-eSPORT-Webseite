@@ -387,12 +387,40 @@ export function listCapacity(orientation = PRINT_DEFAULTS.listOrientation) {
 
 // -------------------------------------------------------------------------------------------------------- Spielplan
 
-export const SCHEDULE = { tableHead: 8, sectionHead: 9, linePerSide: 5, rowPad: 2, minRow: 8 };
+export const SCHEDULE = { tableHead: 8, sectionHead: 9, linePerSide: 5, rowPad: 2, minRow: 8, timeCol: 19, stationCol: 32, roundCol: 34, resultCol: 24, scoreBox: 10 };
 
-export function scheduleRowHeight(row) {
+// Nichts abschneiden (#2719): Namen und Texte in den Listen brechen um. Jede Zeile ist so hoch wie gewohnt und wächst um eine
+// Textzeile (PRINT_LINE) je Umbruch in ihrer längsten Zelle - gerechnet wie beim Dienstplan (lineCount), eher großzügig.
+const PRINT_LINE = 4.2;
+const extraLines = (...cells) => Math.max(0, ...cells.map(([text, width]) => lineCount(text, width) - 1));
+
+/** Breite der Teilnehmer-Spalte im Spielplan. */
+export function scheduleSidesWidth(orientation = PRINT_DEFAULTS.listOrientation) {
+  return sheetBody(orientation).width - SCHEDULE.timeCol - SCHEDULE.stationCol - SCHEDULE.roundCol - SCHEDULE.resultCol;
+}
+
+function scheduleSideText(side) {
+  return `${side.label || ""}${side.score ? ` (${side.score})` : ""}`;
+}
+
+/** Höhe eines Platzes in einem Lauf: eine Zeile, lange Namen umbrochen. */
+export function scheduleSideHeight(side, orientation = PRINT_DEFAULTS.listOrientation) {
+  return SCHEDULE.linePerSide + (lineCount(side?.label, scheduleSidesWidth(orientation) - SCHEDULE.scoreBox) - 1) * PRINT_LINE;
+}
+
+function scheduleMeta(row) {
+  return [row.group, row.heat ? `Lauf ${row.key}` : `Spiel ${row.key}`, row.piece ? `Teil ${row.piece.index}/${row.piece.of}` : ""].filter(Boolean).join(" · ");
+}
+
+export function scheduleRowHeight(row, orientation = PRINT_DEFAULTS.listOrientation) {
   if (!row) return SCHEDULE.minRow;
-  const lines = row.heat ? row.sides.length : 1;
-  return Math.max(SCHEDULE.minRow, SCHEDULE.rowPad + lines * SCHEDULE.linePerSide);
+  const cells = extraLines([row.station, SCHEDULE.stationCol], [row.round, SCHEDULE.roundCol], [scheduleMeta(row), SCHEDULE.roundCol]) * PRINT_LINE;
+  if (row.heat) {
+    const sides = row.sides.reduce((sum, side) => sum + scheduleSideHeight(side, orientation), 0);
+    return Math.max(SCHEDULE.minRow, SCHEDULE.rowPad + sides, SCHEDULE.minRow + cells);
+  }
+  const sides = extraLines([row.sides.map(scheduleSideText).join(" – "), scheduleSidesWidth(orientation)]) * PRINT_LINE;
+  return SCHEDULE.minRow + Math.max(cells, sides);
 }
 
 function scheduleRow(entry) {
@@ -433,30 +461,53 @@ export function scheduleSections(bracket, { order = PRINT_DEFAULTS.scheduleOrder
   return [...sections.values()];
 }
 
-/** Ein Lauf mit mehr Plätzen, als auf eine Seite passen, geht in Teilzeilen weiter („Teil 2/2“) - nie abgeschnitten. */
-export function splitTallRows(rows, capacity) {
-  const most = Math.max(1, Math.floor((capacity - SCHEDULE.tableHead - SCHEDULE.sectionHead - SCHEDULE.rowPad) / SCHEDULE.linePerSide));
+/** Ein Lauf mit mehr Plätzen, als auf eine Seite passen, geht in Teilzeilen weiter („Teil 2/2“) - nie abgeschnitten. Lange
+ * Namen brechen um und machen ihren Platz höher - geteilt wird nach Höhe, nicht nach Zahl. */
+export function splitTallRows(rows, capacity, orientation = PRINT_DEFAULTS.listOrientation) {
+  const room = capacity - SCHEDULE.tableHead - SCHEDULE.sectionHead - SCHEDULE.rowPad;
   return rows.flatMap((row) => {
-    if (!row.heat || row.sides.length <= most) return [row];
-    const count = Math.ceil(row.sides.length / most);
-    const size = Math.ceil(row.sides.length / count);
-    return Array.from({ length: count }, (_, index) => ({
-      ...row, id: `${row.id}#${index + 1}`, piece: { index: index + 1, of: count }, sides: row.sides.slice(index * size, (index + 1) * size),
-    }));
+    if (!row.heat) return [row];
+    const parts = [];
+    let used = 0;
+    for (const side of row.sides) {
+      const height = scheduleSideHeight(side, orientation);
+      if (!parts.length || (used + height > room && parts[parts.length - 1].length)) {
+        parts.push([]);
+        used = 0;
+      }
+      parts[parts.length - 1].push(side);
+      used += height;
+    }
+    if (parts.length <= 1) return [row];
+    return parts.map((sides, index) => ({ ...row, id: `${row.id}#${index + 1}`, piece: { index: index + 1, of: parts.length }, sides }));
   });
 }
 
 export function schedulePages(bracket, { orientation = PRINT_DEFAULTS.listOrientation, order = PRINT_DEFAULTS.scheduleOrder } = {}) {
   const capacity = listCapacity(orientation);
-  const sections = scheduleSections(bracket, { order }).map((section) => ({ ...section, rows: splitTallRows(section.rows, capacity) }));
+  const sections = scheduleSections(bracket, { order }).map((section) => ({
+    ...section, rows: splitTallRows(section.rows, capacity, orientation).map((row) => ({ ...row, height: scheduleRowHeight(row, orientation) })),
+  }));
   return paginate(sections, {
-    capacity: listCapacity(orientation), tableHead: SCHEDULE.tableHead, sectionHead: SCHEDULE.sectionHead, rowHeight: scheduleRowHeight,
+    capacity: listCapacity(orientation), tableHead: SCHEDULE.tableHead, sectionHead: SCHEDULE.sectionHead, rowHeight: (row) => row?.height ?? SCHEDULE.minRow,
   }).map((page) => ({ ...page, kind: "spielplan", orientation }));
 }
 
 // ------------------------------------------------------------------------------------------------- Tabelle (#2121)
 
-export const STANDINGS = { tableHead: 8, sectionHead: 9, row: 7 };
+export const STANDINGS = { tableHead: 8, sectionHead: 9, row: 7, rankCol: 12 };
+
+/** Breite einer Zahlen-Spalte der Tabelle - schmaler, wenn es viele sind. */
+export function standingsNumberCol(count) {
+  return count > 4 ? 13 : 20;
+}
+
+/** Höhe einer Zeile der Tabelle: lange Namen brechen um (#2719). */
+export function standingsRowHeight(row, columns = 0, orientation = PRINT_DEFAULTS.listOrientation) {
+  if (!row) return STANDINGS.row;
+  const width = sheetBody(orientation).width - STANDINGS.rankCol - columns * standingsNumberCol(columns);
+  return STANDINGS.row + extraLines([row.name, width]) * PRINT_LINE;
+}
 
 /**
  * Die Tabelle (bzw. Rangliste) für Papier: je Gruppe ein Abschnitt mit Namen, sonst einer ohne Kopf. Spalten wie auf der
@@ -491,14 +542,25 @@ export function standingsSections(standings, { heats = false } = {}) {
 export function standingsPages(standings, { orientation = PRINT_DEFAULTS.listOrientation, heats = false } = {}) {
   const sections = standingsSections(standings, { heats });
   const grouped = sections.some((section) => section.title);
-  return paginate(sections.map((section) => ({ ...section, rows: section.rows.map((row) => ({ ...row, heads: section.heads })) })), {
-    capacity: listCapacity(orientation), tableHead: STANDINGS.tableHead, sectionHead: grouped ? STANDINGS.sectionHead : 0, rowHeight: () => STANDINGS.row,
+  // Die Spalten kommen vom ersten Abschnitt mit Zeilen (wie in PrintSheets) - danach richtet sich die Breite des Namens.
+  const columns = sections[0]?.heads.length || 0;
+  return paginate(sections.map((section) => ({
+    ...section, rows: section.rows.map((row) => ({ ...row, heads: section.heads, height: standingsRowHeight(row, columns, orientation) })),
+  })), {
+    capacity: listCapacity(orientation), tableHead: STANDINGS.tableHead, sectionHead: grouped ? STANDINGS.sectionHead : 0, rowHeight: (row) => row?.height ?? STANDINGS.row,
   }).map((page) => ({ ...page, kind: "tabelle", orientation }));
 }
 
 // ------------------------------------------------------------------------------------------------- Check-in-Liste
 
-export const CHECKIN = { tableHead: 8, sectionHead: 9, row: 8 };
+export const CHECKIN = { tableHead: 8, sectionHead: 9, row: 8, boxCol: 9, numberCol: 9, seedCol: 16, extraCol: 28, noteCol: 40 };
+
+/** Höhe einer Zeile der Check-in-Liste: Name samt Zusatz und Begleitung brechen um (#2719). */
+export function checkinRowHeight(row, orientation = PRINT_DEFAULTS.listOrientation) {
+  if (!row) return CHECKIN.row;
+  const width = sheetBody(orientation).width - CHECKIN.boxCol - CHECKIN.numberCol - CHECKIN.seedCol - CHECKIN.extraCol - CHECKIN.noteCol;
+  return CHECKIN.row + extraLines([`${row.name}${row.detail ? ` · ${row.detail}` : ""}`, width], [row.extra, CHECKIN.extraCol]) * PRINT_LINE;
+}
 
 /** Turnier: Antwort von GET /api/tournaments/:id/print/checkin. */
 export function tournamentCheckinSections(list) {
@@ -530,13 +592,21 @@ export function eventCheckinSections(lead) {
 }
 
 export function checkinPages(sections, { orientation = PRINT_DEFAULTS.listOrientation } = {}) {
-  return paginate(sections, { capacity: listCapacity(orientation), tableHead: CHECKIN.tableHead, sectionHead: CHECKIN.sectionHead, rowHeight: () => CHECKIN.row })
+  const sized = sections.map((section) => ({ ...section, rows: (section.rows || []).map((row) => ({ ...row, height: checkinRowHeight(row, orientation) })) }));
+  return paginate(sized, { capacity: listCapacity(orientation), tableHead: CHECKIN.tableHead, sectionHead: CHECKIN.sectionHead, rowHeight: (row) => row?.height ?? CHECKIN.row })
     .map((page) => ({ ...page, kind: "liste", orientation }));
 }
 
 // ------------------------------------------------------------------------------------------------------ Tagesplan
 
-export const DAYPLAN = { tableHead: 8, sectionHead: 9, row: 9 };
+export const DAYPLAN = { tableHead: 8, sectionHead: 9, row: 9, timeCol: 26, kindCol: 20, hintCol: 40, noteCol: 36 };
+
+/** Höhe einer Zeile des Tagesplans: Programmpunkt und Hinweis brechen um (#2719). */
+export function dayPlanRowHeight(row, orientation = PRINT_DEFAULTS.listOrientation) {
+  if (!row) return DAYPLAN.row;
+  const width = sheetBody(orientation).width - DAYPLAN.timeCol - DAYPLAN.kindCol - DAYPLAN.hintCol - DAYPLAN.noteCol;
+  return DAYPLAN.row + extraLines([row.title, width], [row.note, DAYPLAN.hintCol]) * PRINT_LINE;
+}
 
 function clock(time) {
   return formatClock(time);
@@ -575,7 +645,8 @@ export function dayPlanSections(event) {
 }
 
 export function dayPlanPages(event, { orientation = PRINT_DEFAULTS.listOrientation } = {}) {
-  return paginate(dayPlanSections(event), { capacity: listCapacity(orientation), tableHead: DAYPLAN.tableHead, sectionHead: DAYPLAN.sectionHead, rowHeight: () => DAYPLAN.row })
+  const sections = dayPlanSections(event).map((section) => ({ ...section, rows: section.rows.map((row) => ({ ...row, height: dayPlanRowHeight(row, orientation) })) }));
+  return paginate(sections, { capacity: listCapacity(orientation), tableHead: DAYPLAN.tableHead, sectionHead: DAYPLAN.sectionHead, rowHeight: (row) => row?.height ?? DAYPLAN.row })
     .map((page) => ({ ...page, kind: "tagesplan", orientation }));
 }
 
@@ -589,9 +660,35 @@ export function dayPlanPages(event, { orientation = PRINT_DEFAULTS.listOrientati
  */
 export const DUTYPLAN = { tableHead: 8, line: 4.2, pad: 3, minRow: 8, sectionPad: 4, minSection: 9, charMm: 1.95, timeCol: 32, pauseCol: 38, noteCol: 30 };
 
+// Breite eines Zeichens in „Durchschnittszeichen“ (#2719): breite Buchstaben und Zeichen (M, W, @ …) etwa anderthalb,
+// chinesische, japanische und koreanische Schrift, Vollbreite und Emoji etwa zwei - sonst fehlten unten Zeilen im Ausdruck.
+const WIDE_LATIN = /[MWmw@%ÆŒæœ]/u;
+const FULL_WIDTH = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1FAFF}]/u;
+
+function charUnits(char) {
+  if (FULL_WIDTH.test(char)) return 2;
+  return WIDE_LATIN.test(char) ? 1.5 : 1;
+}
+
+/** Zeilen eines Textes in einer Spalte: nach Wörtern umbrochen wie im Browser, ein zu langes Wort bricht mitten drin. */
 function lineCount(text, widthMm) {
   const perLine = Math.max(6, Math.floor((widthMm - 3) / DUTYPLAN.charMm));
-  return Math.max(1, String(text || "").split("\n").reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / perLine)), 0));
+  const linesOf = (part) => {
+    let lines = 1;
+    let used = 0;
+    for (const word of part.split(/\s+/).filter(Boolean)) {
+      const width = Array.from(word).reduce((sum, char) => sum + charUnits(char), 0);
+      if (used && used + 1 + width <= perLine) {
+        used += 1 + width;
+        continue;
+      }
+      if (used) lines += 1;
+      lines += Math.ceil(width / perLine) - 1;
+      used = width % perLine || perLine;
+    }
+    return lines;
+  };
+  return Math.max(1, String(text || "").split("\n").reduce((sum, part) => sum + linesOf(part), 0));
 }
 
 /** Breite der Namensspalte - der Rest neben Zeit, Pause und Notiz. */
