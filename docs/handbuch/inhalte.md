@@ -202,6 +202,32 @@ App) – oder lasst einen Beitrag aus der App heraus.
   **Anmelden** – das führt direkt zur Anmeldung auf der Turnier- bzw. Event-Seite. Ist die Anmeldung zu, steht dort der Stand
   (ausgebucht, öffnet am …, läuft, Ergebnisse). Schreibt den wichtigsten Satz also in den ersten Absatz.
 
+#### News-Entwurf aus Ergebnissen (Turnier, Fast Lap, Serie)
+
+Nach einem **beendeten Turnier**, einer **vorbeigegangenen Fast Lap** und einer **abgeschlossenen Serien-Saison** steht oben
+in der Verwaltung der Knopf **„News-Entwurf erstellen“** – nur für die Redaktion. Er schreibt einen Bericht aus den Daten,
+ohne KI, aus festen Textbausteinen:
+
+- **Titel** und **Kurzbeschreibung** mit dem Sieger, dazu ein kurzer Einstieg.
+- **Kurz zusammengefasst:** was, wann, wo, wie viele dabei waren, Stand „abgeschlossen“.
+- **Das Podest** (Plätze 1–3; bei Rennserien mit Teamwertung auch das Podest der Teams).
+- **Besonderheiten:** meiste Siege, gespielte Partien, Bestzeiten je Strecke, Pole-Positions, schnellste Runden, Fahrer des
+  Tages – je nachdem, was die Daten hergeben.
+- **Unsere Spieler:** jedes Vereinsmitglied mit einem Satz Lob – nach Platz, mit Verbesserung gegenüber der Saison davor
+  (Serie) und eigenen Bestleistungen. Im Podest steht „(Vereinsmitglied)“, in der Tabelle sind ihre Zeilen fett.
+- **Endstand** bzw. **Gesamtwertung** (die ersten 16, der Rest steht auf der Seite) und der **Link** zur Turnier-, Fast-Lap-
+  bzw. Serienseite. Das **Titelbild** kommt vom Turnier bzw. der Fast Lap, sonst vom Event; bei der Serie das Logo.
+
+Es entsteht **immer nur ein Entwurf** (Kategorie „Rückblick“, gleiche Sichtbarkeit wie die Quelle, nie offener). Ihr prüft
+ihn im Editor und veröffentlicht ihn selbst – vorher geht nichts hinaus (kein Newsletter, kein Discord, kein Push).
+**Ein zweiter Klick** öffnet denselben Entwurf: Habt ihr ihn noch nicht angefasst, kommen die neuesten Daten hinein;
+habt ihr ihn bearbeitet oder schon veröffentlicht, bleibt er, wie er ist. Wer einen frischen Bericht will, löscht den
+Entwurf und klickt erneut.
+
+**Welche Namen drinstehen:** nur, was die öffentlichen Seiten auch zeigen. Bei der Fast Lap steht, wer kein öffentliches
+Profil hat, so da wie auf der Bestenliste, bei der Serie fehlen ausgeblendete Namen ganz, gesperrte oder gelöschte Konten
+heißen „Spieler“. Bei Team-Turnieren steht das Team, nicht die einzelnen Spieler.
+
 <table><tr>
 <td><img src="../assets/news/news-aufmacher.png" alt="News-Seite: angepinnter Beitrag als breiter Aufmacher, darüber die Filterzeile" width="560"></td>
 <td><img src="../assets/news/news-anmeldekarte-handy.png" alt="Anmelde-Karten im Beitrag am Handy: Turnier mit freien Plätzen und Anmelden, Event ausgebucht" width="220"></td>

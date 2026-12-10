@@ -3,6 +3,8 @@ import { useParams, Link, Navigate, useSearchParams } from "react-router-dom";
 import { API, api, formatRequestError } from "@/lib/api";
 import { placementMessage } from "@/lib/tournamentFillIn";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { NewsDraftButton } from "@/components/tls/NewsDraftButton";
+import { canUseArea } from "@/lib/permissions";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { BracketTree } from "@/components/tls/BracketTree";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
@@ -38,7 +40,7 @@ export default function AdminTournamentEditPage() {
   // Globale Aktionen nur für die Turnierleitung mit Zwei-Faktor (#1028), Helfer sehen die ihres Einsatzes.
   // Turnierleitung über alle Turniere (mit Zwei-Faktor) für Einstellungen, Team, Sperren und Zugangslinks; alles
   // andere nach den Rechten, die der Server je Turnier schickt (#1353) - nicht nach „irgendein Adminbereich“.
-  const { isTournamentLead: tournamentLead } = useAuth();
+  const { isTournamentLead: tournamentLead, user } = useAuth();
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [t, setT] = useState(null);
@@ -515,6 +517,8 @@ export default function AdminTournamentEditPage() {
               <Link to={`/tournaments/${t.slug || t.id}`} target="_blank" className="text-brand tls-type-label hover:text-white inline-flex items-center gap-1"><Eye className="w-3 h-3" /> Öffentliche Seite</Link>
               {/* TV & Beamer (#1110): der Link für den Hallen-Bildschirm, Turnier schon gewählt. */}
               <Link to={`/admin/tv?view=bracket&target=${encodeURIComponent(t.id)}`} data-testid="tournament-tv-link" className="text-brand tls-type-label hover:text-white inline-flex items-center gap-1"><Tv className="w-3 h-3" /> TV-Link</Link>
+              {/* News-Entwurf aus den Ergebnissen (#1668) - nur Redaktion, erst nach dem Turnier. */}
+              <NewsDraftButton kind="tournament" allowed={canUseArea(user, "content")} id={t.id} finished={["completed", "results_published", "archived"].includes(t.status)} />
             </div>
           </div>
           {/* Hier steht nur, was das Turnier weiterschiebt: der nächste Schritt,

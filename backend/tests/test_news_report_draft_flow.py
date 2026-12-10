@@ -1,0 +1,262 @@
+"""News-Entwurf auf Knopfdruck (#1668) über die echten Routen: Turnier, Fast Lap und Serie.
+
+Geprüft wird: erst nach dem Abschluss, nur ein Entwurf je Quelle, nie veröffentlicht, ein bearbeiteter oder schon
+veröffentlichter Entwurf wird nicht überschrieben, Vereinsmitglieder stehen im Absatz „Unsere Spieler“, und es stehen nur
+Namen drin, die öffentlich sichtbar sind. Nur erfundene Namen."""
+import asyncio
+import pathlib
+import sys
+
+import pytest
+import pytest_asyncio
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from flow_harness import make_flow  # noqa: E402
+from models import new_id  # noqa: E402
+from routes import reference_round_routes  # noqa: E402
+from services import migrations, reference_series  # noqa: E402
+
+DRAFTS = "/api/admin/news-drafts"
+
+
+@pytest_asyncio.fixture
+async def flow(monkeypatch):
+    instance, shutdown = make_flow()
+    monkeypatch.setattr(reference_round_routes, "club_today", lambda: "2026-12-10")
+    try:
+        yield instance
+    finally:
+        await shutdown()
+
+
+def _duel(match_id: str, tournament_id: str, first: str, second: str, round_: int = 1) -> dict:
+    return {
+        "id": match_id, "tournament_id": tournament_id, "stage_id": f"stage-{tournament_id}", "stage_number": 1,
+        "round": round_, "match_type": "duel", "status": "completed",
+        "slots": [{"slot": 1, "registration_id": first, "status": "filled"}, {"slot": 2, "registration_id": second, "status": "filled"}],
+        "results": [{"registration_id": first, "rank": 1, "score": 3}, {"registration_id": second, "rank": 2, "score": 1}],
+    }
+
+
+async def _tournament(flow, *, status="completed"):
+    """Ein Einzel-Turnier mit drei Spielern, eins davon Vereinsmitglied (Probe Lena), dazu ein Event mit Bild."""
+    lena = await flow.add_user(role="player", name="Probe Lena")
+    noah = await flow.add_user(role="player", name="Probe Noah")
+    mia = await flow.add_user(role="player", name="Probe Mia")
+    await flow.db.memberships.insert_one({"id": new_id(), "user_id": lena["id"], "member_status": "active"})
+    await flow.db.events.insert_one({"id": "e-lan", "slug": "probe-lan", "name": "Probe-LAN", "location": "Probehalle",
+                                     "banner_url": "/api/uploads/probe-lan.webp", "status": "completed", "visibility": "public",
+                                     "start_date": "2026-11-20T08:00:00+00:00", "end_date": "2026-11-20T20:00:00+00:00"})
+    await flow.db.tournaments.insert_one({
+        "id": "t-cup", "slug": "probe-cup", "title": "Probe Cup", "event_id": "e-lan", "status": status, "visibility": "public",
+        "is_public": True, "format": "single_elim", "team_mode": "solo", "start_date": "2026-11-20T10:00:00+00:00"})
+    await flow.db.tournament_stages.insert_one({"id": "stage-t-cup", "tournament_id": "t-cup", "number": 1,
+                                                "stage_type": "single_elimination"})
+    await flow.db.tournament_registrations.insert_many([
+        {"id": "r-lena", "tournament_id": "t-cup", "user_id": lena["id"], "display_name": "Probe Lena", "status": "checked_in"},
+        {"id": "r-noah", "tournament_id": "t-cup", "user_id": noah["id"], "display_name": "Probe Noah", "status": "approved"},
+        {"id": "r-mia", "tournament_id": "t-cup", "user_id": mia["id"], "display_name": "Probe Mia", "status": "approved"},
+    ])
+    await flow.db.matches_v2.insert_many([_duel("m-1", "t-cup", "r-noah", "r-mia"), _duel("m-2", "t-cup", "r-lena", "r-noah", 2)])
+    return lena
+
+
+async def _editor(flow):
+    editor = await flow.add_user(role="club_admin", name="Probe Redaktion")
+    flow.act_as(editor)
+    return editor
+
+
+@pytest.mark.asyncio
+async def test_a_finished_tournament_becomes_exactly_one_unpublished_draft(flow):
+    await _tournament(flow)
+    await _editor(flow)
+    assert (await flow.get(f"{DRAFTS}/tournament/t-cup")).json()["state"] == "none"
+
+    response = await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})
+    assert response.status_code == 200, response.text
+    answer = response.json()
+    assert answer["state"] == "created"
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    assert post["published"] is False and post["published_at"] is None, "nur ein Entwurf"
+    assert post["category"] == "recap" and post["visibility"] == "public"
+    assert post["linked_tournament_ids"] == ["t-cup"] and post["linked_event_ids"] == ["e-lan"]
+    assert post["banner_url"] == "/api/uploads/probe-lan.webp", "Titelbild aus dem Event"
+    assert post["report_source"] == "tournament:t-cup"
+    assert "Probe Lena" in post["title"]
+    body = post["content"]
+    assert "- **Wo:** Probe-LAN, Probehalle" in body and "- **Dabei:** 3 Spieler" in body
+    assert "- **1. Platz:** Probe Lena" in body and "(Vereinsmitglied)" in body
+    members = body.split("## Unsere Spieler")[1].split("## ")[0]
+    assert "Probe Lena" in members and "Probe Noah" not in members
+    assert "[Turnierseite](/tournaments/probe-cup)" in body
+    assert not post.get("newsletter_sent_at") and not post.get("members_notified_at")
+
+    # Zweiter Klick: derselbe Entwurf, kein zweiter.
+    again = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert again == {**answer, "state": "unchanged"}
+    assert await flow.db.news_posts.count_documents({"report_source": "tournament:t-cup"}) == 1
+    assert (await flow.get(f"{DRAFTS}/tournament/t-cup")).json()["state"] == "draft"
+
+
+@pytest.mark.asyncio
+async def test_new_data_refreshes_an_untouched_draft_but_never_an_edited_or_published_one(flow):
+    await _tournament(flow)
+    await _editor(flow)
+    news_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+
+    # Neue Daten (Turnier umbenannt): ein unberührter Entwurf wird aufgefrischt.
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"title": "Probe Cup Finale"}})
+    refreshed = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert (refreshed["state"], refreshed["news_id"]) == ("updated", news_id)
+    assert "Probe Cup Finale" in (await flow.db.news_posts.find_one({"id": news_id}))["content"]
+
+    # Die Redaktion bearbeitet den Text: ein weiterer Klick öffnet ihn nur.
+    edited = await flow.patch(f"/api/news/{news_id}", json={"content": "Eigener Text der Redaktion."})
+    assert edited.status_code == 200, edited.text
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"title": "Noch ein Name"}})
+    kept = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert (kept["state"], kept["news_id"]) == ("edited", news_id)
+    assert (await flow.db.news_posts.find_one({"id": news_id}))["content"] == "Eigener Text der Redaktion."
+
+    # Veröffentlicht: bleibt, wie er ist.
+    await flow.db.news_posts.update_one({"id": news_id}, {"$set": {"published": True, "published_at": "2026-12-01T10:00:00+00:00"}})
+    published = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert published["state"] == "published"
+    assert (await flow.get(f"{DRAFTS}/tournament/t-cup")).json()["state"] == "published"
+    assert await flow.db.news_posts.count_documents({"report_source": "tournament:t-cup"}) == 1
+
+
+@pytest.mark.asyncio
+async def test_no_draft_before_the_end_and_only_for_the_newsroom(flow):
+    await _tournament(flow, status="live")
+    player = await flow.add_user(role="player", name="Probe Spieler")
+    flow.act_as(player)
+    assert (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).status_code == 403
+    lead = await flow.add_user(role="tournament_admin", name="Probe Turnierleitung")
+    flow.act_as(lead)
+    assert (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).status_code == 403, "nur Bereich Redaktion"
+    await _editor(flow)
+    early = await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})
+    assert early.status_code == 409 and "sobald das Turnier beendet ist" in early.json()["detail"]
+    assert (await flow.post(DRAFTS, json={"kind": "tournament", "id": "gibt-es-nicht"})).status_code == 404
+    assert (await flow.post(DRAFTS, json={"kind": "liga", "id": "t-cup"})).status_code == 422
+    assert await flow.db.news_posts.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_members_only_tournament_gives_a_members_only_draft(flow):
+    await _tournament(flow)
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"visibility": "members"}})
+    await _editor(flow)
+    answer = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert (await flow.db.news_posts.find_one({"id": answer["news_id"]}))["visibility"] == "members"
+
+
+@pytest.mark.asyncio
+async def test_a_fast_lap_names_drivers_like_the_public_leaderboard(flow):
+    lena = await flow.add_user(role="player", name="Probe Lena")
+    noah = await flow.add_user(role="player", name="Probe Noah")
+    await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"privacy_public_profile": True}})
+    await flow.db.users.update_one({"id": noah["id"]}, {"$set": {"username": "probe_tag_noah"}})
+    await flow.db.memberships.insert_one({"id": new_id(), "user_id": noah["id"], "member_status": "active"})
+    await flow.db.f1_challenges.insert_one({"id": "f-spa", "slug": "probe-spa", "title": "Fast Lap Probe", "status": "completed",
+                                            "visibility": "public", "start_date": "2026-11-01T10:00:00+00:00",
+                                            "end_date": "2026-11-30T20:00:00+00:00", "banner_url": "/api/uploads/spa.webp"})
+    await flow.db.f1_tracks.insert_one({"id": "trk-spa", "challenge_id": "f-spa", "name": "Probering", "order_index": 0})
+    await flow.db.f1_lap_times.insert_many([
+        {"id": new_id(), "challenge_id": "f-spa", "track_id": "trk-spa", "user_id": lena["id"], "time_ms": 91234},
+        {"id": new_id(), "challenge_id": "f-spa", "track_id": "trk-spa", "user_id": noah["id"], "time_ms": 92500},
+    ])
+    await _editor(flow)
+    answer = (await flow.post(DRAFTS, json={"kind": "fastlap", "id": "f-spa"})).json()
+    assert answer["state"] == "created"
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    body = post["content"]
+    assert post["linked_f1_challenge_ids"] == ["f-spa"] and post["banner_url"] == "/api/uploads/spa.webp"
+    assert "Probe Lena" in body and "1:31.234" in body
+    # Ohne gelistetes Profil steht Noah wie auf der Bestenliste - nie mit dem Anzeigenamen.
+    assert "Probe Noah" not in body and "probe_tag_noah" in body
+    members = body.split("## Unsere Spieler")[1].split("## ")[0]
+    assert "probe_tag_noah" in members and "Podest" in members and "Probe Lena" not in members
+    assert "[Fast-Lap-Seite](/fastlap/probe-spa)" in body
+
+
+@pytest.mark.asyncio
+async def test_a_running_fast_lap_has_no_draft(flow):
+    await flow.db.f1_challenges.insert_one({"id": "f-live", "title": "Läuft noch", "status": "active", "visibility": "public",
+                                            "end_date": "2099-01-01T00:00:00+00:00"})
+    await _editor(flow)
+    assert (await flow.post(DRAFTS, json={"kind": "fastlap", "id": "f-live"})).status_code == 409
+
+
+async def _series(flow):
+    await migrations.migrate_points_scheme_templates(flow.db)
+    admin = await _editor(flow)
+    admin_url = "/api/reference-series/admin"
+    lineage = (await flow.post(f"{admin_url}/lineages", json={
+        "title": "Probe Monatscup", "kind": "series", "organizer": "Probe Liga", "game_name": "Probespiel"})).json()
+    series = (await flow.post(f"{admin_url}/series", json={
+        "lineage_id": lineage["id"], "season": "2026", "default_time": "20:00",
+        "rules": {"points_mode": "scheme", "points_by_place": [10, 8, 6, 4], "tiebreakers": ["wins", "latest_result"]}})).json()
+    rounds = {}
+    for code, day in (("Q1", "2026-11-01"), ("Q2", "2026-11-08")):
+        response = await flow.post(f"{admin_url}/series/{series['id']}/rounds", json={"code": code, "day": day})
+        assert response.status_code == 200, response.text
+        rounds[code] = response.json()["id"]
+    await flow.db.club_member_profiles.insert_one({"id": "profil-alpha", "slug": "probe-alpha", "display_name": "Probe Alpha",
+                                                   "is_active": True})
+    await flow.db.reference_participants.insert_many([
+        {"series_id": series["id"], "id": "p-alpha", "name": "Probe Alpha", "link": "member", "profile_id": "profil-alpha",
+         "is_club_member": True, "name_hidden": False},
+        {"series_id": series["id"], "id": "p-beta", "name": "Fremd Beta", "link": "external", "is_club_member": False,
+         "name_hidden": False},
+        {"series_id": series["id"], "id": "p-gamma", "name": "Versteckt Gamma", "link": "external", "is_club_member": False,
+         "name_hidden": True},
+    ])
+    for code, order in {"Q1": ["p-beta", "p-alpha", "p-gamma"], "Q2": ["p-alpha", "p-gamma", "p-beta"]}.items():
+        await flow.db.reference_round_results.insert_one({
+            "id": f"blatt-{code}", "series_id": series["id"], "round_id": rounds[code], "status": "published",
+            "rows": [{"participant_id": pid, "place": place} for place, pid in enumerate(order, start=1)]})
+        await flow.db.reference_rounds.update_one({"id": rounds[code]}, {"$set": {"status": "scored"}})
+    stored = await flow.db.reference_series.find_one({"id": series["id"]}, {"_id": 0})
+    await reference_series.recompute_standings(flow.db, stored)
+    return admin, lineage, series
+
+
+@pytest.mark.asyncio
+async def test_a_completed_series_draft_shows_only_public_names(flow):
+    _, lineage, series = await _series(flow)
+    early = await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})
+    assert early.status_code == 409, "erst, wenn die Saison abgeschlossen ist"
+    await flow.db.reference_series.update_one({"id": series["id"]}, {"$set": {"status": "completed"}})
+
+    answer = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    assert answer["state"] == "created"
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    body = post["content"]
+    assert "Probe Monatscup 2026" in post["title"] or "Probe Monatscup 2026" in body
+    assert "Versteckt Gamma" not in body and "Versteckt Gamma" not in post["title"], "ausgeblendete Namen nie"
+    assert "- **1. Platz:** Probe Alpha – 18 Punkte (Vereinsmitglied)" in body
+    assert "- **Wo:** veranstaltet von Probe Liga" in body
+    assert "- **Wann:** So 1. – So 8. November 2026" in body
+    members = body.split("## Unsere Spieler")[1].split("## ")[0]
+    assert "Probe Alpha" in members and "Fremd Beta" not in members
+    assert f"[Serienseite](/references/series/{lineage['slug']}/{series['season_slug']})" in body
+    assert post["published"] is False and post["report_source"] == f"series:{series['id']}"
+
+
+@pytest.mark.asyncio
+async def test_two_clicks_at_once_still_give_one_draft(flow):
+    """Der eindeutige Index auf ``report_source`` hält auch zwei gleichzeitige Klicks auf einen Entwurf."""
+    if not flow.real_mongo:
+        pytest.skip("Indizes gibt es nur auf echtem MongoDB (FLOW_MONGO_URL)")
+    await _tournament(flow)
+    await _editor(flow)
+    first, second = await asyncio.gather(
+        flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"}),
+        flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"}))
+    assert first.status_code == 200 and second.status_code == 200, (first.text, second.text)
+    assert first.json()["news_id"] == second.json()["news_id"]
+    assert await flow.db.news_posts.count_documents({"report_source": "tournament:t-cup"}) == 1
