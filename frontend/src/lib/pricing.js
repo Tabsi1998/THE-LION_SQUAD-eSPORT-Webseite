@@ -117,6 +117,8 @@ export function formToBilling(form) {
   // Turnier-Schalter (#319) nur mitschicken, wenn das Formular sie führt - das Event kennt sie nicht.
   if ("count_substitutes" in form) billing.count_substitutes = Boolean(form.count_substitutes);
   if ("included_in_event" in form) billing.included_in_event = Boolean(form.included_in_event);
+  // Zahlweise (#2869): Rechnung vorab, vor Ort oder wählbar - nur am Turnier.
+  if ("payment_mode" in form) billing.payment_mode = form.payment_mode || "invoice";
   return billing;
 }
 
@@ -128,6 +130,7 @@ export function tournamentBillingToForm(billing) {
     invoice_timing: billing?.invoice_timing || "on_confirm",
     count_substitutes: Boolean(billing?.count_substitutes),
     included_in_event: Boolean(billing?.included_in_event),
+    payment_mode: billing?.payment_mode || "invoice",
   };
 }
 

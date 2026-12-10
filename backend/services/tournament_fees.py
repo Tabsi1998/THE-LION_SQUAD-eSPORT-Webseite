@@ -15,13 +15,17 @@ Abgerechnet wird erst mit der **verbindlichen Teilnahme** (Status ``approved``):
 offene Freigabe zahlen nichts; Ablehnung oder Abmeldung vor dem Beleg schließt den Auftrag.
 Hängt das Turnier an einem Event, dessen Beitrag das Startgeld schon enthält, setzt der Admin
 ``included_in_event`` - dann entsteht keine zweite Rechnung.
+
+**Zahlweise** (#2869, ``payment_mode``): Rechnung vorab (Vorgabe), vor Ort oder wählbar. Wer vor Ort zahlt, bekommt bei der
+verbindlichen Anmeldung den eingefrorenen Preis, aber keinen Auftrag - die Anmeldung steht auf ``billing_status`` „onsite“.
+Den Auftrag legt erst die Zahlung beim Check-in an (``tournament_onsite_fees``).
 """
 from __future__ import annotations
 
 from fastapi import HTTPException
 
 from models import now_utc
-from services import billing_orders, pricing
+from services import billing_orders, pricing, tournament_onsite_fees
 from services.billing_amounts import public_payment_state
 from services.permissions import user_has_area
 
@@ -42,6 +46,7 @@ async def billing_updates(raw: dict, existing: dict | None, me: dict) -> dict | 
     extras = raw.get("billing") or {}
     offer["count_substitutes"] = bool(extras.get("count_substitutes"))
     offer["included_in_event"] = bool(extras.get("included_in_event"))
+    offer["payment_mode"] = tournament_onsite_fees.normalize_mode(extras.get("payment_mode"))
     return pricing.bump_version((existing or {}).get("billing"), offer)
 
 
@@ -137,17 +142,20 @@ async def freeze_price(db, registration: dict, tournament: dict, *, payer: dict,
         await db.tournament_registrations.update_one({"id": registration["id"]}, {"$set": {**fields, "updated_at": now}})
         registration.update(fields, invoice_kept=True)
         return registration.get("price_snapshot")
+    # Vor Ort (#2869): Preis einfrieren wie sonst, aber kein Auftrag - den legt erst die Zahlung beim Check-in an.
+    onsite = tournament_onsite_fees.pays_onsite(offer, registration)
     snapshot = pricing.snapshot(price, recipient=payer, source={
         "kind": "tournament", "id": tournament["id"], "slug": tournament.get("slug"), "registration_id": registration["id"],
         "team_id": registration.get("team_id"), "display_name": registration.get("display_name"),
-    }, invoice_timing=offer.get("invoice_timing") or "on_confirm")
-    fields = {"price_snapshot": snapshot, "billing_status": "pending"}
+    }, invoice_timing="on_confirm" if onsite else offer.get("invoice_timing") or "on_confirm")
+    fields = {"price_snapshot": snapshot, "billing_status": tournament_onsite_fees.ONSITE_OPEN if onsite else "pending"}
     if registration.get("invoice_id") or registration.get("invoice_ref"):
         fields.update(billing_orders.INVOICE_LINK_CLEARED)   # der alte Beleg gilt nicht mehr - die Anmeldung zeigt ihn nicht weiter
     await db.tournament_registrations.update_one({"id": registration["id"]}, {"$set": {**fields, "updated_at": now}})
     registration.update(fields)
-    await billing_orders.create_order(db, kind="tournament", source_id=tournament["id"], registration_id=registration["id"], user_id=payer["id"],
-                                      snapshot=snapshot, timing=pricing.order_timing(snapshot, offer))
+    if not onsite:
+        await billing_orders.create_order(db, kind="tournament", source_id=tournament["id"], registration_id=registration["id"], user_id=payer["id"],
+                                          snapshot=snapshot, timing=pricing.order_timing(snapshot, offer))
     return snapshot
 
 
@@ -203,7 +211,8 @@ async def repair_order(db, registration: dict, tournament: dict, *, actor: dict 
 async def close_price(db, registration: dict, reason: str) -> None:
     """Abgelehnt oder abgemeldet, bevor ein Beleg entstand: Auftrag zu, Snapshot bleibt als Verlauf."""
     await billing_orders.cancel_orders_for(db, kind="tournament", registration_id=registration["id"], reason=reason)
-    if registration.get("price_snapshot") and registration.get("billing_status") in (None, "pending"):
+    # Vor Ort noch offen (#2869) schließt genauso; vor Ort bezahlt bleibt bezahlt - der Beleg entsteht trotzdem.
+    if registration.get("price_snapshot") and registration.get("billing_status") in (None, "pending", tournament_onsite_fees.ONSITE_OPEN):
         await db.tournament_registrations.update_one({"id": registration["id"]}, {"$set": {"billing_status": "cancelled"}})
 
 
@@ -219,4 +228,7 @@ def public_price(registration: dict) -> dict | None:
         "invoice_ref": registration.get("invoice_ref"), "invoice_status": registration.get("invoice_status"),
         "payment_state": public_payment_state(registration.get("payment_state")),
         "payer_user_id": (snapshot.get("recipient") or {}).get("user_id"),
+        # Vor Ort (#2869): offen heißt „bar oder Karte beim Check-in“; bezahlt nennt die Zahlart.
+        "pay_onsite": registration.get("billing_status") == tournament_onsite_fees.ONSITE_OPEN or bool(registration.get("onsite_payment")),
+        "onsite_method": (registration.get("onsite_payment") or {}).get("method"),
     }

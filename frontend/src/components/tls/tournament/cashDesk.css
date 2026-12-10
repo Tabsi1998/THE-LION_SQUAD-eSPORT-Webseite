@@ -1,0 +1,25 @@
+/* Quittung drucken (#2869): beim Druck steht nur die Quittung auf dem Blatt - schwarz auf weiß, Bon-Breite. */
+@media print {
+  body.tls-print-receipt * {
+    visibility: hidden;
+  }
+
+  body.tls-print-receipt .tls-receipt,
+  body.tls-print-receipt .tls-receipt * {
+    visibility: visible;
+    color: #000 !important;
+  }
+
+  body.tls-print-receipt .tls-receipt {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 80mm;
+    border: 0;
+    background: #fff;
+  }
+
+  body.tls-print-receipt .tls-receipt-actions {
+    display: none;
+  }
+}

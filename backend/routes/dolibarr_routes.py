@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from auth import get_current_user, require_area, require_super
 from database import get_db
 from models import new_id, now_utc
-from services.dolibarr_billing import (DEFAULT_MODE_CODE, DEFAULT_PDF_LANG, DEFAULT_TAX_RATES, DEFAULT_TERM_CODE, PDF_LANGS, SHOP_TERM_FIELD, TERM_FIELDS, pdf_lang,
+from services.dolibarr_billing import (ONSITE_CARD_FIELD, ONSITE_CASH_FIELD, DEFAULT_MODE_CODE, DEFAULT_PDF_LANG, DEFAULT_TAX_RATES, DEFAULT_TERM_CODE, PDF_LANGS, SHOP_TERM_FIELD, TERM_FIELDS, pdf_lang,
                                        shop_payment_term, tax_confirmed, tax_rate_for, terms_complete)
 from services.dolibarr_client import (
     ENVIRONMENTS, MODES, SETTINGS_ID, DolibarrClient, DolibarrError, capabilities_for, clean_base_url, load_settings,
@@ -266,6 +266,9 @@ def invoice_terms_view(settings: dict) -> dict:
         "shop_payment_term_id": shop_payment_term(settings),
         "payment_mode_id": settings.get("invoice_payment_mode_id") or None,
         "bank_account_id": settings.get("invoice_bank_account_id") or None,
+        # Startgeld vor Ort (#2869): Kassakonto für bar, Konto für Karte (ohne Angabe das Bankkonto oben).
+        "onsite_cash_account_id": settings.get(ONSITE_CASH_FIELD) or None,
+        "onsite_card_account_id": settings.get(ONSITE_CARD_FIELD) or None,
         "complete": terms_complete(settings),
         # Zahlungs-QR-Code bei Rechnungen (#1244): an (Vorgabe) oder aus - steht beim Bankkonto, aus dem er entsteht.
         "payment_qr": payment_qr.enabled(settings),
@@ -289,14 +292,14 @@ def invoice_details_view(settings: dict) -> dict:
 
 
 # Die Felder, die der Kassier selbst pflegt (#1358) - alle anderen Dolibarr-Einstellungen bleiben beim System.
-INVOICE_DETAIL_FIELDS = (*TERM_FIELDS, SHOP_TERM_FIELD, "invoice_payment_qr", "invoice_pdf_lang", "tax_confirmed", "invoice_auto_validate")
+INVOICE_DETAIL_FIELDS = (*TERM_FIELDS, SHOP_TERM_FIELD, ONSITE_CASH_FIELD, ONSITE_CARD_FIELD, "invoice_payment_qr", "invoice_pdf_lang", "tax_confirmed", "invoice_auto_validate")
 
 
 def apply_invoice_updates(data: dict, current: dict, me: dict, updates: dict) -> None:
     """Rechnungsangaben prüfen und in ``updates`` schreiben - derselbe Weg für System (Verbindung) und Finanzen
     (Rechnungsangaben). Zahlungsziel, Zahlungsart, Bankkonto, Sprache der PDFs, „Steuersätze geprüft“ und „Rechnungen
     gleich freigeben“."""
-    for key in (*TERM_FIELDS, SHOP_TERM_FIELD):
+    for key in (*TERM_FIELDS, SHOP_TERM_FIELD, ONSITE_CASH_FIELD, ONSITE_CARD_FIELD):
         if key in data:
             updates[key] = int(data[key]) if data[key] else None
     if "invoice_payment_qr" in data and data["invoice_payment_qr"] is not None:
@@ -442,6 +445,9 @@ class DolibarrSettingsUpdate(BaseModel):
     invoice_payment_term_id: int | None = Field(None, ge=0, le=999999)
     invoice_payment_mode_id: int | None = Field(None, ge=0, le=999999)
     invoice_bank_account_id: int | None = Field(None, ge=0, le=999999)
+    # Startgeld vor Ort (#2869).
+    onsite_cash_account_id: int | None = Field(None, ge=0, le=999999)
+    onsite_card_account_id: int | None = Field(None, ge=0, le=999999)
     # Zahlungsziel nur für Shop-Rechnungen (#1717) - ohne bleibt jeder Shop-Beleg Entwurf.
     invoice_shop_payment_term_id: int | None = Field(None, ge=0, le=999999)
     # Zahlungs-QR-Code bei Rechnungen (#1244): Vorgabe an.

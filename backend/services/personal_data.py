@@ -307,6 +307,9 @@ CLUB_CONTENT = frozenset({
     "event_polls",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
+    # Kassenabschluss beim Startgeld vor Ort (#2869): je Turnier und Tag Summen bar und Karte, gezähltes Bargeld, Notiz - nur die
+    # Kennung, wer abgeschlossen hat. Die Zahlungen selbst stehen an den Rechnungsaufträgen (billing_orders).
+    "tournament_cash_closings",
     # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
     # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_area_templates",

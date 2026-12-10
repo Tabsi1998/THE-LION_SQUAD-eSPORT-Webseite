@@ -19,6 +19,12 @@ const FIELDS = [
 // Zahlungsziel nur für Shop-Rechnungen (#1717): eigenes Feld, Event- und Turnierrechnungen behalten ihr Ziel. Ohne bleibt
 // jede Shop-Rechnung Entwurf. Gespeichert wird es nur, wenn es sich geändert hat.
 const SHOP_FIELD = { key: "shop_payment_term_id", setting: "invoice_shop_payment_term_id", list: "terms", label: "Zahlungsziel Shop", hint: "Vorgabe: 14 Tage wie an der Kasse – ohne bleibt jede Shop-Rechnung Entwurf" };
+// Startgeld vor Ort (#2869): bar gebucht auf das Kassakonto, Karte auf das Konto für Kartenzahlungen (ohne Angabe das
+// Bankkonto oben). Ohne Kassakonto bleibt eine Barzahlung vor Ort ohne Beleg, bis es eingetragen ist.
+const ONSITE_FIELDS = [
+  { key: "onsite_cash_account_id", setting: "onsite_cash_account_id", list: "accounts", label: "Kassakonto (Startgeld bar)", hint: "Dolibarr-Konto der Art „Kasse“ – Barzahlungen vor Ort" },
+  { key: "onsite_card_account_id", setting: "onsite_card_account_id", list: "accounts", label: "Konto für Kartenzahlungen", hint: "leer = das Bankkonto oben" },
+];
 
 // Die Listen holt das Feld je nach Seite: Dolibarr → Verbindung (System) oder Finanzübersicht → Rechnungsangaben (#1358).
 export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl = "/admin/dolibarr/invoice-options", saveLabel = "Konditionen speichern" }) {
@@ -37,6 +43,11 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
   const savedShopTerm = terms?.shop_payment_term_id ? String(terms.shop_payment_term_id) : "";
   const [shopTerm, setShopTerm] = useState(savedShopTerm);
   useEffect(() => { setShopTerm(savedShopTerm); }, [savedShopTerm]);
+  const savedCash = terms?.onsite_cash_account_id ? String(terms.onsite_cash_account_id) : "";
+  const savedCard = terms?.onsite_card_account_id ? String(terms.onsite_card_account_id) : "";
+  const [onsite, setOnsite] = useState({ onsite_cash_account_id: savedCash, onsite_card_account_id: savedCard });
+  useEffect(() => { setOnsite({ onsite_cash_account_id: savedCash, onsite_card_account_id: savedCard }); }, [savedCash, savedCard]);
+  const onsiteChanged = ONSITE_FIELDS.filter((field) => onsite[field.key] !== (field.key === "onsite_cash_account_id" ? savedCash : savedCard));
   // Zahlungs-QR-Code (#1244): Vorgabe an. Ob er erscheint, hängt am gespeicherten Konto - nach dem Umschalten oder einem
   // neuen Konto liest die Seite den Stand neu.
   const qrOn = terms?.payment_qr !== false;
@@ -51,7 +62,7 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
 
   const termsDirty = FIELDS.some((field) => String(draft[field.key] || "") !== String(terms?.[field.key] || ""));
   const shopDirty = shopTerm !== savedShopTerm;
-  const dirty = termsDirty || lang !== savedLang || shopDirty;
+  const dirty = termsDirty || lang !== savedLang || shopDirty || onsiteChanged.length > 0;
   // Solange die Listen aus Dolibarr unterwegs sind, steht ein gesperrtes Auswahlfeld da - nicht das Feld für die Nummer
   // von Hand: das wurde sonst nach dem Laden unter dem Finger zur Auswahl getauscht, Getipptes inklusive.
   const listsLoading = Boolean(connected) && options === null;
@@ -61,6 +72,7 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
   const save = () => onSave({
     ...Object.fromEntries(FIELDS.map((field) => [field.setting, Number(draft[field.key]) > 0 ? Number(draft[field.key]) : 0])),
     ...(shopDirty ? { [SHOP_FIELD.setting]: Number(shopTerm) > 0 ? Number(shopTerm) : 0 } : {}),
+    ...Object.fromEntries(onsiteChanged.map((field) => [field.setting, Number(onsite[field.key]) > 0 ? Number(onsite[field.key]) : 0])),
     invoice_pdf_lang: lang,
   });
   const fieldInput = (field, value, setValue) => {
@@ -113,6 +125,15 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
         {fieldInput(SHOP_FIELD, shopTerm, setShopTerm)}
         <div className="mt-1 text-white/40">{SHOP_FIELD.hint}</div>
       </label>
+      <div className="grid sm:grid-cols-2 gap-3" data-testid="invoice-terms-onsite">
+        {ONSITE_FIELDS.map((field) => (
+          <label key={field.key} className="tls-type-small">
+            <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{field.label}</div>
+            {fieldInput(field, onsite[field.key], (value) => setOnsite((current) => ({ ...current, [field.key]: value })))}
+            <div className="mt-1 text-white/40">{field.hint}</div>
+          </label>
+        ))}
+      </div>
       <PaymentQrSetting on={qrOn} state={connected ? options?.payment_qr : null} connected={connected} loading={listsLoading} busy={busy} onSave={onSave} />
       <label className="block tls-type-small max-w-xs">
         <div className="uppercase tracking-widest text-white/45 font-bold mb-1">Sprache der Rechnungs-PDFs</div>

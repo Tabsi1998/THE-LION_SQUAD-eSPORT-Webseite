@@ -46,7 +46,7 @@ from services.slug_utils import (
     unique_slug,
 )
 from models import MIN_OVER_MAX, TournamentCreate, TournamentUpdate, now_utc, new_id
-from services import pricing, tournament_fees
+from services import pricing, tournament_fees, tournament_onsite_fees
 from services.advancement_draw import MODE_KEY, SETTING_KEY as LEGACY_MODE_KEY, advancement_mode_of, sync_advancement_fields
 from services.permissions import can_use_area, user_has_area
 from routes.tournament_common import (
@@ -475,6 +475,9 @@ def _expose_offer(t: dict, finance: bool) -> None:
     """Startgeld (#319): Preisangabe für alle, die Konfiguration mit Dolibarr-Nummern nur für Finanzen."""
     offer = t.pop("billing", None)
     t["offer"] = pricing.public_offer(offer) if tournament_fees.charges(t, offer) else None
+    if t["offer"]:
+        # Zahlweise (#2869): Rechnung vorab, vor Ort oder wählbar - das Anmeldeformular sagt es vorher.
+        t["offer"]["payment_mode"] = tournament_onsite_fees.payment_mode(offer)
     if finance:
         t["billing"] = offer or pricing.normalize_offer(None)
 

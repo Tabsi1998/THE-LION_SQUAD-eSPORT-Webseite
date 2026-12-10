@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
+import { PAYMENT_MODES } from "@/lib/onsiteFees";
 import { PRICE_BASES, TAX_PROFILES, TOURNAMENT_PRICE_BASES, applyDolibarrService, billingFormError, emptyPosition, formatCents, previewQuote, formToBilling } from "@/lib/pricing";
 
 // „Kosten und Abrechnung“ am Event (#315, #318, #322): nur wer den Bereich Finanzen hat, sieht
 // und pflegt den Abschnitt. Beträge als Text („20“ oder „20,50“), typisierte Preisbasis und
 // Steuerprofil - keine Formeln. Was die Anmeldung kostet, zeigt die Vorschau rechts.
 // Mit `kind="tournament"` (#319) heißt der Abschnitt „Startgeld“, „je Person“ meint den Roster,
-// und es kommen zwei Schalter dazu: Ersatzspieler mitzählen, im Eventbeitrag enthalten.
+// und es kommen zwei Schalter dazu: Ersatzspieler mitzählen, im Eventbeitrag enthalten. Dazu die Zahlweise (#2869):
+// Rechnung vorab, vor Ort (bar oder Karte beim Check-in) oder wählbar.
 
 const KINDS = {
   event: {
@@ -126,6 +128,22 @@ export function EventBillingSection({ value, onChange, canEdit, dolibarrConnecte
               ) : null}
             </div>
           </div>
+          {kind === "tournament" && (
+            <fieldset className="tls-type-small" data-testid="tournament-billing-payment-mode">
+              <legend className="font-bold text-white/85">Zahlweise</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {PAYMENT_MODES.map(([key, label, hint]) => (
+                  <label key={key} className={`flex items-start gap-2 rounded-sm border p-2 ${(form.payment_mode || "invoice") === key ? "border-brand/60" : "border-white/10"}`}>
+                    <input type="radio" name="tournament-payment-mode" value={key} checked={(form.payment_mode || "invoice") === key} onChange={() => set({ payment_mode: key })} className="mt-1" data-testid={`tournament-billing-mode-${key}`} />
+                    <span>{label}<br /><span className="tls-type-small text-white/45">{hint}</span></span>
+                  </label>
+                ))}
+              </div>
+              {(form.payment_mode || "invoice") !== "invoice" ? (
+                <p className="mt-2 text-white/45">Kassiert wird im Reiter „Check-in“ der Turnierleitung. Kassakonto und Konto für Kartenzahlungen stehen unter Finanzübersicht → Rechnungsangaben.</p>
+              ) : null}
+            </fieldset>
+          )}
           {kind === "tournament" && (
             <div className="grid sm:grid-cols-2 gap-3 tls-type-small" data-testid="tournament-billing-options">
               <label className="flex items-start gap-2">

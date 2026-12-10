@@ -21,7 +21,7 @@ from database import get_db
 from models import new_id, now_utc
 from routes.tournament_common import _ensure_tournament_unlocked, _resolve_tid, _serialized_tournament_write
 from routes.tournament_router import router
-from services import checkin_rules
+from services import checkin_rules, tournament_onsite_fees
 from services.league_permissions import READ, require_no_conflict
 from services.match_forfeit import apply_forfeit
 from services.league_scope import is_league_staffel
@@ -104,6 +104,87 @@ async def tournament_lead_checkin(tid: str, response: Response, me: dict = Depen
     show_amounts = await area_refusal(me, ("finance",), db) is None
     board = await checkin_board(db, tournament, show_amounts=show_amounts)
     return {**board, "tournament": head}
+
+
+# ---------------------------------------------------------------- Startgeld vor Ort (#2869)
+# Kassieren beim Check-in, Kasse und Kassenabschluss: dieselben Rollen wie der Check-in. In einer Liga-Staffel nie.
+
+class OnsitePayment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    method: Literal["cash", "card"]
+    # Der Betrag, den die Turnierleitung gesehen hat - ändert er sich, wird nichts gebucht.
+    amount_cents: int = Field(ge=1, le=10_000_000)
+    # Beleg per Mail an die Person (Vorgabe an).
+    send_receipt: bool = True
+
+
+class CashClosing(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    counted_cash_cents: int | None = Field(default=None, ge=0, le=100_000_000)
+    note: str = Field(default="", max_length=300)
+
+
+async def _cash_tournament(tid: str, me: dict) -> dict:
+    db = get_db()
+    tournament_id = await _resolve_tid(tid)
+    if not await has_tournament_staff_permission(me, tournament_id, CHECKIN_STAFF_ROLES, capability="matches"):
+        raise HTTPException(status_code=403, detail="Kassieren macht die Turnierleitung dieses Turniers.")
+    tournament = await db.tournaments.find_one({"id": tournament_id}, {"_id": 0, "id": 1, "slug": 1, "title": 1, "billing": 1, "league_context": 1,
+                                                                        "event_id": 1})
+    if not tournament:
+        raise HTTPException(status_code=404, detail="Turnier nicht gefunden")
+    if is_league_staffel(tournament):
+        raise HTTPException(status_code=409, detail="In einer Liga-Staffel gibt es kein Startgeld vor Ort.")
+    return tournament
+
+
+async def _cash_registration(db, tournament: dict, rid: str) -> dict:
+    registration = await db.tournament_registrations.find_one({"id": rid, "tournament_id": tournament["id"]}, {"_id": 0})
+    if not registration:
+        raise HTTPException(status_code=404, detail="Anmeldung nicht gefunden")
+    return registration
+
+
+@router.get("/{tid}/lead/cash")
+async def tournament_lead_cash(tid: str, response: Response, day: str | None = None, me: dict = Depends(get_current_user)):
+    """Die Kasse: wer vor Ort bezahlt hat, wer noch offen ist, Summen bar und Karte je Tag, Kassenabschlüsse."""
+    response.headers["Cache-Control"] = "private, no-store"
+    tournament = await _cash_tournament(tid, me)
+    view = await tournament_onsite_fees.cash_view(get_db(), tournament, day=day)
+    return {**view, "tournament": {"id": tournament["id"], "slug": tournament.get("slug"), "title": tournament.get("title")}}
+
+
+@router.post("/{tid}/lead/cash/{rid}")
+async def tournament_lead_cash_pay(tid: str, rid: str, body: OnsitePayment, me: dict = Depends(get_current_user),
+                                   _mutation_tid: str = Depends(_serialized_tournament_write)):
+    """„Bar bezahlt“ bzw. „Karte bezahlt“ - daraus entsteht der bezahlte Beleg in Dolibarr."""
+    db = get_db()
+    tournament = await _cash_tournament(tid, me)
+    registration = await _cash_registration(db, tournament, rid)
+    return await tournament_onsite_fees.record_payment(db, tournament, registration, me, method=body.method,
+                                                       amount_cents=body.amount_cents, send_receipt=body.send_receipt)
+
+
+@router.delete("/{tid}/lead/cash/{rid}")
+async def tournament_lead_cash_undo(tid: str, rid: str, me: dict = Depends(get_current_user),
+                                    _mutation_tid: str = Depends(_serialized_tournament_write)):
+    """Falsch getippt: zurück auf „offen vor Ort“, solange kein Beleg in Dolibarr liegt und der Tag offen ist."""
+    db = get_db()
+    tournament = await _cash_tournament(tid, me)
+    registration = await _cash_registration(db, tournament, rid)
+    return await tournament_onsite_fees.undo_payment(db, tournament, registration, me)
+
+
+@router.post("/{tid}/lead/cash-closing")
+async def tournament_lead_cash_close(tid: str, body: CashClosing, me: dict = Depends(get_current_user),
+                                     _mutation_tid: str = Depends(_serialized_tournament_write)):
+    """Kassenabschluss eines Tages - einmal; danach lässt sich an diesem Tag nichts mehr zurücknehmen."""
+    tournament = await _cash_tournament(tid, me)
+    return await tournament_onsite_fees.close_day(get_db(), tournament, me, day=body.day, counted_cash_cents=body.counted_cash_cents,
+                                                  note=body.note)
 
 
 STALE_PROPOSAL_DETAIL = ("Der Vorschlag gilt nicht mehr: Das Spiel hat begonnen, eine Seite hat gemeldet, "

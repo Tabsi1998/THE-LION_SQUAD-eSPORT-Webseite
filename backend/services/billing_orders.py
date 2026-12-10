@@ -110,14 +110,20 @@ def booking_key(kind: str, registration_id: str, snapshot: dict | None) -> str |
     return f"{kind}:{registration_id}:{digest}" if digest else None
 
 
-async def create_order(db, *, kind: str, source_id: str, registration_id: str, user_id: str, snapshot: dict, timing: str) -> dict | None:
+async def create_order(db, *, kind: str, source_id: str, registration_id: str, user_id: str, snapshot: dict, timing: str,
+                       onsite: dict | None = None) -> dict | None:
     """Ein Auftrag je Buchung. Gibt es schon einen offenen oder erledigten, bleibt er.
 
     Idempotent (#1184): derselbe eingefrorene Preis legt auch bei Wiederholung oder gleichzeitigen Anfragen nur einen
-    Auftrag an - der eindeutige ``booking_key`` fängt das Rennen ab, dann gilt der vorhandene Auftrag."""
+    Auftrag an - der eindeutige ``booking_key`` fängt das Rennen ab, dann gilt der vorhandene Auftrag.
+
+    ``onsite`` (#2869): vor Ort bezahlt - der Beleg wird gleich als bezahlt gebucht (``dolibarr_billing.settle_onsite``). Der
+    Schlüssel nennt dann den Zeitpunkt der Zahlung: eine zurückgenommene Zahlung (Auftrag storniert) hält die neue nicht auf."""
     if int(snapshot.get("total_cents") or 0) <= 0:
         return None
     key = booking_key(kind, registration_id, snapshot)
+    if key and onsite:
+        key = f"{key}:onsite:{onsite.get('paid_at')}"
     if key:
         same = await db.billing_orders.find_one({"booking_key": key}, {"_id": 0})
         if same:
@@ -142,6 +148,7 @@ async def create_order(db, *, kind: str, source_id: str, registration_id: str, u
         "timing": timing,                      # on_confirm | manual
         "status": "pending" if timing == "on_confirm" else "held",
         "attempts": 0,
+        **({"onsite": onsite} if onsite else {}),
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }
@@ -158,12 +165,15 @@ async def create_order(db, *, kind: str, source_id: str, registration_id: str, u
 
 async def cancel_orders_for(db, *, kind: str, registration_id: str, reason: str) -> int:
     """Buchung storniert: Aufträge ohne Beleg zu. Ein angelegter Beleg bleibt - er wird zum Prüffall,
-    die Buchung ist am Auftrag als weg vermerkt (#321)."""
+    die Buchung ist am Auftrag als weg vermerkt (#321).
+
+    Vor Ort bezahlt (#2869): das Geld liegt schon in der Kasse - der Auftrag bleibt und wird zum bezahlten Beleg; erstattet
+    wird wie sonst über die Finanzübersicht."""
     from services import billing_cases
 
     now = now_utc().isoformat()
     result = await db.billing_orders.update_many(
-        {"kind": kind, "registration_id": registration_id, "status": {"$in": list(OPEN_STATUSES) + ["held"]}},
+        {"kind": kind, "registration_id": registration_id, "status": {"$in": list(OPEN_STATUSES) + ["held"]}, "onsite": {"$exists": False}},
         {"$set": {"status": "cancelled", "cancel_reason": reason, "updated_at": now}},
     )
     count = int(result.modified_count)

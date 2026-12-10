@@ -106,7 +106,7 @@ async def test_list_with_fee_state_and_counts(flow):
     assert list(rows) == ["Anton", "Berta", "Carl", "Dora", "Zora"], "Warteliste, Absage und Austritt fehlen"
     assert {name: row["fee"] for name, row in rows.items()} == {
         "Anton": "paid", "Berta": "open", "Carl": None, "Dora": None, "Zora": "open"}
-    assert body["counts"] == {"total": 5, "present": 1, "no_show": 1, "open": 3, "fee_open": 2}
+    assert body["counts"] == {"total": 5, "present": 1, "no_show": 1, "open": 3, "fee_open": 2, "fee_onsite": 0}
     assert all(row["kind"] == "solo" for row in body["rows"])
     # Die Turnierleitung sieht den Stand, keinen Betrag - und keine Mail-Adressen.
     assert "fee_cents" not in response.text and "1500" not in response.text and "@" not in response.text
