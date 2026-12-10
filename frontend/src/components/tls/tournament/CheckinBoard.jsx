@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Search, UserX, Undo2, Users } from "lucide-react";
+import { Banknote, CreditCard, Search, UserX, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
@@ -9,12 +9,15 @@ import { checkinStatusText, placementMessage } from "@/lib/tournamentFillIn";
 import {
   checkinCounterText, checkinCounts, checkinFilter, checkinMatches, checkinSummary, feeAmount, memberGroups, shownStatus,
 } from "@/lib/tournamentCheckin";
+import { onsiteChip } from "@/lib/onsiteFees";
+import { CashDesk } from "@/components/tls/tournament/CashDesk";
 
 // Reiter „Check-in“ der Turnierleitung (#1161): vor Ort checkt nur die Turnierleitung ein - am Handy mit einem Tipp.
 // Oben „13 von 16 da“, darunter die Suche; je Zeile „Da“, „Rückgängig“ und „Nicht erschienen“. Teams stehen als eine
 // Zeile da, mit Aufstellung oder Mitgliedern. Ein offenes Startgeld trägt ein Etikett.
 // Der Zähler stimmt sofort: der Tipp setzt den Stand gleich (optimistisch), der Server bestätigt - geht es schief, springt
 // die Zeile zurück und eine Meldung sagt warum. Gespeichert wird über denselben Weg wie in der App.
+// Startgeld vor Ort (#2869): wer vor Ort zahlt, hat in der Zeile „Bar“ und „Karte“; darunter steht die Kasse (`CashDesk`).
 
 const FILTERS = [
   ["missing", "Fehlen noch"],
@@ -33,6 +36,10 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
   const [fresh, setFresh] = useState({});
   // Rückfrage vor „Nicht erschienen“ (Review M2): rückt dann jemand von der Warteliste nach, erst bestätigen lassen.
   const [asking, setAsking] = useState("");
+  // Vor Ort (#2869): Beleg per Mail an die Person (Vorgabe an), Kassieren läuft, Kasse neu laden.
+  const [sendReceipt, setSendReceipt] = useState(true);
+  const [paying, setPaying] = useState("");
+  const [cashReload, setCashReload] = useState(0);
 
   // Veraltete Antworten verwerfen (Review N4): eine Liste, die vor dem eigenen Tipp angefragt wurde, kennt ihn nicht und
   // setzte die Zeile zurück. Gilt nur die jüngste Abfrage, und nur, wenn seit ihrem Start nichts gespeichert wurde - die
@@ -61,6 +68,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
   // Freigeben steht in der Turnierverwaltung, Reiter Teilnehmer.
   const adminUrl = `/admin/tournaments/${encodeURIComponent(board?.tournament?.id || tournamentId || slug)}?tab=participants`;
   const counts = checkinCounts(rows, pending);
+  const hasOnsite = rows.some((row) => row.fee === "onsite" || row.fee_method);
   const shown = useMemo(
     () => rows.filter((row) => checkinMatches(row, query) && checkinFilter(row, filter, pending)),
     [rows, query, filter, pending],
@@ -102,6 +110,24 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
     }
   };
 
+  const pay = async (row, method) => {
+    if (paying) return;
+    setPaying(row.id);
+    try {
+      await api.post(`/tournaments/${encodeURIComponent(tournamentId || slug)}/lead/cash/${row.id}`, {
+        method, amount_cents: row.fee_cents, send_receipt: sendReceipt,
+      });
+      toast.success(`${row.name}: ${method === "cash" ? "bar" : "mit Karte"} bezahlt.`);
+      setBoard((now) => (now ? { ...now, rows: now.rows.map((item) => (item.id === row.id ? { ...item, fee: "paid", fee_method: method } : item)) } : now));
+      setCashReload((n) => n + 1);
+    } catch (err) {
+      toast.error(`${row.name}: ${formatApiError(err.response?.data?.detail) || "Das hat nicht geklappt – bitte noch einmal."}`);
+      load();
+    } finally {
+      setPaying("");
+    }
+  };
+
   if (error && !board) {
     return <div className="mt-5 rounded-sm border border-white/10 bg-surface-1 p-6 text-center text-white/60" data-testid="lead-checkin-error">{error}</div>;
   }
@@ -138,9 +164,16 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
         })}
       </div>
 
+      {hasOnsite ? (
+        <label className="mt-3 flex min-h-[44px] items-center gap-2 tls-type-small text-white/75" data-testid="lead-checkin-send-receipt">
+          <input type="checkbox" checked={sendReceipt} onChange={(event) => setSendReceipt(event.target.checked)} className="h-5 w-5 accent-brand" />
+          Beleg nach dem Kassieren per Mail an die Person schicken
+        </label>
+      ) : null}
+
       <ul className="mt-3 space-y-2" data-testid="lead-checkin-list">
         {shown.map((row) => (
-          <CheckinRow key={row.id} row={row} status={shownStatus(row, pending)} saving={Boolean(pending[row.id])} fresh={Boolean(fresh[row.id])} asking={asking === row.id} adminUrl={adminUrl} onStatus={(status) => ask(row, status)} onConfirm={() => setStatus(row, "no_show")} onCancel={() => setAsking("")} />
+          <CheckinRow key={row.id} row={row} status={shownStatus(row, pending)} saving={Boolean(pending[row.id])} fresh={Boolean(fresh[row.id])} asking={asking === row.id} adminUrl={adminUrl} onStatus={(status) => ask(row, status)} onConfirm={() => setStatus(row, "no_show")} onCancel={() => setAsking("")} paying={paying === row.id} onPay={(method) => pay(row, method)} />
         ))}
       </ul>
       {rows.length === 0 ? (
@@ -150,6 +183,8 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
           {query ? `Niemand passt zu „${query}“.` : filter === "missing" ? "Alle da – niemand fehlt mehr." : "Hier ist gerade niemand."}
         </div>
       ) : null}
+
+      {hasOnsite ? <CashDesk tournamentId={board.tournament?.id || tournamentId || slug} title={board.tournament?.title} reloadKey={cashReload} onChanged={load} /> : null}
 
       <p className="mt-4 tls-type-small text-quiet">
         {board.tournament?.self_checkin
@@ -195,8 +230,14 @@ function CheckMark({ draw }) {
 
 function StatusChips({ row, status }) {
   const amount = feeAmount(row);
+  const onsite = onsiteChip(row);
   return (
     <div className="mt-1 flex flex-wrap gap-1.5">
+      {onsite ? (
+        <span className={`rounded-sm border px-1.5 py-0.5 tls-type-label ${row.fee_method ? "border-ok/50 bg-ok/10 text-ok" : "border-warn/50 bg-warn/10 text-warn"}`} data-testid={`lead-checkin-onsite-${row.id}`}>
+          {onsite}
+        </span>
+      ) : null}
       {row.fee === "open" ? (
         <span className="rounded-sm border border-warn/50 bg-warn/10 px-1.5 py-0.5 tls-type-label text-warn" data-testid={`lead-checkin-fee-${row.id}`}>
           Startgeld offen{amount ? ` · ${amount}` : ""}
@@ -261,7 +302,7 @@ function NoShowQuestion({ row, onConfirm, onCancel }) {
   );
 }
 
-export function CheckinRow({ row, status, saving, fresh, asking = false, adminUrl = "", onStatus, onConfirm, onCancel }) {
+export function CheckinRow({ row, status, saving, fresh, asking = false, adminUrl = "", onStatus, onConfirm, onCancel, paying = false, onPay }) {
   const here = status === "checked_in";
   const gone = status === "no_show";
   const at = here && row.checked_in_at ? formatClock(row.checked_in_at) : "";
@@ -304,6 +345,17 @@ export function CheckinRow({ row, status, saving, fresh, asking = false, adminUr
         <div className="mt-2 flex justify-end">
           <button type="button" disabled={saving} onClick={() => onStatus("no_show")} className="tls-lead-tap inline-flex min-h-[44px] items-center gap-1.5 rounded-sm px-2 tls-type-label text-white/50 hover:text-warn" data-testid={`lead-checkin-noshow-${row.id}`} aria-label={`${row.name} nicht erschienen`}>
             <UserX className="h-4 w-4" aria-hidden="true" /> Nicht erschienen
+          </button>
+        </div>
+      ) : null}
+      {row.fee === "onsite" && status !== "pending" && status !== "no_show" && onPay ? (
+        // Vor Ort kassieren (#2869): ein Tipp je Zahlart - daraus wird der bezahlte Beleg.
+        <div className="mt-2 grid grid-cols-2 gap-2" data-testid={`lead-checkin-pay-${row.id}`}>
+          <button type="button" disabled={paying} onClick={() => onPay("cash")} className="tls-btn tls-btn--secondary tls-lead-tap inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-sm px-3 tls-type-label" data-testid={`lead-checkin-pay-cash-${row.id}`} aria-label={`${row.name} hat bar bezahlt`}>
+            <Banknote className="h-4 w-4" aria-hidden="true" /> Bar bezahlt
+          </button>
+          <button type="button" disabled={paying} onClick={() => onPay("card")} className="tls-btn tls-btn--secondary tls-lead-tap inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-sm px-3 tls-type-label" data-testid={`lead-checkin-pay-card-${row.id}`} aria-label={`${row.name} hat mit Karte bezahlt`}>
+            <CreditCard className="h-4 w-4" aria-hidden="true" /> Karte bezahlt
           </button>
         </div>
       ) : null}

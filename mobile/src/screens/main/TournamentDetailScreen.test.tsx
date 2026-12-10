@@ -365,6 +365,15 @@ describe("Bestätigungs-Blatt", () => {
     await fireEvent.press(screen.getByTestId("tournament-accept-costs"));
     await fireEvent.press(screen.getByTestId("tournament-register-submit"));
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("register-sheet-payment-choice")).toBeNull();
+  });
+
+  // Startgeld „wählbar“ (#2869): die App kennt die Wahl noch nicht (#2881) - sie sagt, wo es geht, statt still die Rechnung zu nehmen.
+  test("bei wählbarer Zahlweise steht der Hinweis, sie im Web zu wählen", async () => {
+    const offer = { enabled: true, currency: "EUR", payment_mode: "choice" as const,
+                    positions: [{ key: "fee", label: "Startgeld", amount_cents: 500, basis: "per_registration", optional: false }] };
+    await openSheet({ ...SOLO, offer });
+    expect(screen.getByTestId("register-sheet-payment-choice")).toHaveTextContent(/Zahlweise im Web wählen/);
   });
 });
 

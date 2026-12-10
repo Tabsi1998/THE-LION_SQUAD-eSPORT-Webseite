@@ -48,6 +48,9 @@ logger = logging.getLogger("tls.billing")
 # Woher Aufträge kommen: Events, Turnier-Startgelder und Shop-Bestellungen (#1717).
 KINDS = ("event", "tournament", "shop")
 OPEN_STATUSES = ("pending", "waiting_write_access", "waiting_link", "waiting_review", "ready")
+# Vor Ort bezahlt (#2869): Ein Auftrag mit Kassenvermerk trägt das Geld in jedem Zustand außer diesen beiden - storniert heißt
+# zurückgenommen, „Rechnung angelegt“ läuft über den Beleg. Auch „gescheitert“ und „angehalten“ zählen (TAB-490).
+ONSITE_SETTLED = ["cancelled", "invoiced"]
 # Die Belegfelder einer Anmeldung, wenn ihr alter Beleg nicht mehr gilt und ein neuer Auftrag kommt (#2184).
 INVOICE_LINK_CLEARED = {"invoice_id": None, "invoice_ref": None, "invoice_status": None, "payment_state": None}
 # Ein Beleg, der in Dolibarr noch gilt (#2184): nicht voll gutgeschrieben und nicht aufgegeben.
@@ -110,14 +113,20 @@ def booking_key(kind: str, registration_id: str, snapshot: dict | None) -> str |
     return f"{kind}:{registration_id}:{digest}" if digest else None
 
 
-async def create_order(db, *, kind: str, source_id: str, registration_id: str, user_id: str, snapshot: dict, timing: str) -> dict | None:
+async def create_order(db, *, kind: str, source_id: str, registration_id: str, user_id: str, snapshot: dict, timing: str,
+                       onsite: dict | None = None) -> dict | None:
     """Ein Auftrag je Buchung. Gibt es schon einen offenen oder erledigten, bleibt er.
 
     Idempotent (#1184): derselbe eingefrorene Preis legt auch bei Wiederholung oder gleichzeitigen Anfragen nur einen
-    Auftrag an - der eindeutige ``booking_key`` fängt das Rennen ab, dann gilt der vorhandene Auftrag."""
+    Auftrag an - der eindeutige ``booking_key`` fängt das Rennen ab, dann gilt der vorhandene Auftrag.
+
+    ``onsite`` (#2869): vor Ort bezahlt - der Beleg wird gleich als bezahlt gebucht (``dolibarr_billing.settle_onsite``). Der
+    Schlüssel nennt dann den Zeitpunkt der Zahlung: eine zurückgenommene Zahlung (Auftrag storniert) hält die neue nicht auf."""
     if int(snapshot.get("total_cents") or 0) <= 0:
         return None
     key = booking_key(kind, registration_id, snapshot)
+    if key and onsite:
+        key = f"{key}:onsite:{onsite.get('paid_at')}"
     if key:
         same = await db.billing_orders.find_one({"booking_key": key}, {"_id": 0})
         if same:
@@ -142,6 +151,7 @@ async def create_order(db, *, kind: str, source_id: str, registration_id: str, u
         "timing": timing,                      # on_confirm | manual
         "status": "pending" if timing == "on_confirm" else "held",
         "attempts": 0,
+        **({"onsite": onsite} if onsite else {}),
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }
@@ -158,16 +168,33 @@ async def create_order(db, *, kind: str, source_id: str, registration_id: str, u
 
 async def cancel_orders_for(db, *, kind: str, registration_id: str, reason: str) -> int:
     """Buchung storniert: Aufträge ohne Beleg zu. Ein angelegter Beleg bleibt - er wird zum Prüffall,
-    die Buchung ist am Auftrag als weg vermerkt (#321)."""
+    die Buchung ist am Auftrag als weg vermerkt (#321).
+
+    Vor Ort bezahlt (#2869): das Geld liegt schon in der Kasse - der Auftrag bleibt und wird zum bezahlten Beleg, die Buchung
+    ist aber als storniert vermerkt wie bei einem Beleg. Sobald der Beleg in Dolibarr liegt, öffnet der Rechnungs-Job den Fall
+    „Storniert, Beleg existiert“ (``dolibarr_billing.process_order``); erstattet wird über die Finanzübersicht. Kommt die Person
+    zurück, übernimmt die Anmeldung die Zahlung (``tournament_onsite_fees.returning_payment``)."""
     from services import billing_cases
 
     now = now_utc().isoformat()
     result = await db.billing_orders.update_many(
-        {"kind": kind, "registration_id": registration_id, "status": {"$in": list(OPEN_STATUSES) + ["held"]}},
+        {"kind": kind, "registration_id": registration_id, "status": {"$in": list(OPEN_STATUSES) + ["held"]}, "onsite": {"$exists": False}},
         {"$set": {"status": "cancelled", "cancel_reason": reason, "updated_at": now}},
     )
     count = int(result.modified_count)
     credit_draft: bool | None = None
+    # Kassiert ist kassiert (TAB-490): auch ein gescheiterter oder angehaltener Auftrag trägt das Geld - nur „storniert“ (zurückgenommen)
+    # und „Rechnung angelegt“ (folgt unten) nicht.
+    async for order in db.billing_orders.find({"kind": kind, "registration_id": registration_id, "onsite": {"$exists": True},
+                                               "status": {"$nin": ONSITE_SETTLED}, "booking_state": {"$ne": "cancelled"}}, {"_id": 0}):
+        if credit_draft is None:
+            switch = await db.settings.find_one({"id": "dolibarr"}, {"_id": 0, "credit_note_draft_on_cancel": 1}) or {}
+            credit_draft = bool(switch.get("credit_note_draft_on_cancel"))
+        await db.billing_orders.update_one({"id": order["id"], "status": {"$nin": ONSITE_SETTLED}}, {"$set": {
+            "booking_state": "cancelled", "booking_cancelled_at": now, "cancel_reason": reason, "paid_cents_at_cancel": int(order.get("total_cents") or 0),
+            "updated_at": now, **({"credit_note_due_at": now} if credit_draft else {}),
+        }, "$push": {"booking_events": {"state": "cancelled", "at": now, "reason": reason}}})
+        count += 1
     async for order in db.billing_orders.find({"kind": kind, "registration_id": registration_id, "status": "invoiced", "booking_state": {"$ne": "cancelled"}}, {"_id": 0}):
         if credit_draft is None:
             # Gutschrift-Entwurf bei Abmeldung (#843): nur vormerken - Dolibarr fragt der Abgleich, nicht die Abmeldung.

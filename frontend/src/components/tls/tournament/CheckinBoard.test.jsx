@@ -204,3 +204,78 @@ test("eine Liste von vor dem eigenen Tipp setzt die Zeile nicht zurück (veralte
   expect(screen.getByTestId("lead-checkin-row-r3")).toHaveAttribute("data-status", "checked_in");
   expect(counter()).toHaveTextContent("2 von 5 da");
 });
+
+// Startgeld vor Ort (#2869): „Bar bezahlt“ und „Karte bezahlt“ in der Zeile, darunter die Kasse mit Summen und Abschluss.
+const ONSITE_BOARD = {
+  applies: true, team_mode: false, tournament: { id: "t3", slug: "lions-cup", title: "Lions Cup", self_checkin: false },
+  rows: [
+    solo("o1", "Emil", { fee: "onsite", fee_cents: 1500, fee_currency: "EUR" }),
+    solo("o2", "Frida", { status: "checked_in", checked_in: true, fee: "paid", fee_method: "card", fee_cents: 1500, fee_currency: "EUR" }),
+    solo("o3", "Gustav", { status: "pending", fee: "onsite", fee_cents: 1500, fee_currency: "EUR" }),
+  ],
+};
+const CASH = {
+  payment_mode: "onsite", today: "2027-01-31", open: [{ registration_id: "o1", name: "Emil", amount_cents: 1500, currency: "EUR", checked_in: false }],
+  paid: [{ registration_id: "o2", name: "Frida", amount_cents: 1500, currency: "EUR", method: "card", paid_at: "2027-01-31T09:00:00Z", day: "2027-01-31",
+    recorded_by_name: "Leitung", receipt: "waiting", invoice_ref: "", send_receipt: true, can_undo: true }],
+  days: [{ day: "2027-01-31", cash_cents: 0, card_cents: 1500, total_cents: 1500, count: 1, closed: false }], closings: [],
+};
+
+test("vor Ort kassieren: Bar in der Zeile, Kasse mit Summen, Abschluss mit gezähltem Bargeld", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/lead/cash") ? CASH : ONSITE_BOARD }));
+  apiMock.post.mockResolvedValue({ data: { difference_cents: 0 } });
+  render(<CheckinBoard slug="lions-cup" tournamentId="t3" />);
+  await screen.findByTestId("cash-desk");
+  expect(screen.getByTestId("lead-checkin-summary")).toHaveTextContent("2 zahlen vor Ort");
+  expect(screen.getByTestId("lead-checkin-onsite-o1")).toHaveTextContent("Zahlt vor Ort · 15,00 €");
+  expect(screen.getByTestId("lead-checkin-onsite-o2")).toHaveTextContent("Bezahlt Karte · 15,00 €");
+  expect(screen.queryByTestId("lead-checkin-pay-o3")).not.toBeInTheDocument();
+  expect(screen.getByTestId("cash-desk-card")).toHaveTextContent("15,00 €");
+
+  fireEvent.click(screen.getByTestId("lead-checkin-send-receipt").querySelector("input"));
+  fireEvent.click(screen.getByTestId("lead-checkin-pay-cash-o1"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t3/lead/cash/o1", { method: "cash", amount_cents: 1500, send_receipt: false }));
+  await waitFor(() => expect(screen.getByTestId("lead-checkin-onsite-o1")).toHaveTextContent("Bezahlt bar"));
+  expect(screen.queryByTestId("lead-checkin-pay-o1")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId("cash-desk-receipt-o2"));
+  expect(screen.getByTestId("cash-desk-receipt")).toHaveTextContent("Quittung");
+  expect(screen.getByTestId("cash-desk-receipt")).toHaveTextContent("Startgeld Lions Cup");
+
+  fireEvent.change(screen.getByTestId("cash-desk-counted"), { target: { value: "0" } });
+  expect(screen.getByTestId("cash-desk-difference")).toHaveTextContent("Kasse stimmt");
+  fireEvent.click(screen.getByTestId("cash-desk-close"));
+  // Erst die Rückfrage - ein Tipp allein schließt nichts ab.
+  expect(apiMock.post).not.toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", expect.anything());
+  expect(screen.getByTestId("cash-desk-confirm")).toHaveTextContent("geht nicht rückgängig");
+  fireEvent.click(screen.getByTestId("cash-desk-confirm-close"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", { day: "2027-01-31", counted_cash_cents: 0, note: "" }));
+});
+
+test("ohne Startgeld vor Ort keine Kasse", async () => {
+  renderBoard(SOLO_BOARD);
+  await screen.findByTestId("lead-checkin-list");
+  expect(screen.queryByTestId("cash-desk")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("lead-checkin-send-receipt")).not.toBeInTheDocument();
+});
+
+test("ein vergessener Tag lässt sich nachholen - Auswahl der offenen Tage", async () => {
+  const cash = { ...CASH, days: [{ day: "2027-01-30", cash_cents: 3000, card_cents: 0, total_cents: 3000, count: 2, closed: false }, ...CASH.days] };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/lead/cash") ? cash : ONSITE_BOARD }));
+  apiMock.post.mockResolvedValue({ data: { difference_cents: null } });
+  render(<CheckinBoard slug="lions-cup" tournamentId="t3" />);
+  await screen.findByTestId("cash-desk-day");
+  expect(screen.getByTestId("cash-desk-closing")).toHaveTextContent("bar 30,00 €");
+  fireEvent.click(screen.getByTestId("cash-desk-close"));
+  fireEvent.click(screen.getByTestId("cash-desk-confirm-close"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", { day: "2027-01-30", counted_cash_cents: null, note: "" }));
+});
+
+test("Kassenabschluss nur für die Turnierleitung - Helfer sehen statt des Knopfs, wer abschließt", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/lead/cash") ? { ...CASH, can_close: false } : ONSITE_BOARD }));
+  render(<CheckinBoard slug="lions-cup" tournamentId="t3" />);
+  await screen.findByTestId("cash-desk");
+  expect(screen.queryByTestId("cash-desk-close")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("cash-desk-counted")).not.toBeInTheDocument();
+  expect(screen.getByTestId("cash-desk-close-hint")).toHaveTextContent("Turnierleitung");
+});

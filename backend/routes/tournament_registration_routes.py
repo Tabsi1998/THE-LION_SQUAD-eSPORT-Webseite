@@ -47,7 +47,8 @@ from services.competition_versions import persist_competition_versions
 from services.heat_rebuild import evaluate_after_write
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
 from models import REGISTRATION_LIMIT, RegistrationCreate, RegistrationUpdate, RegistrationAdminCreate, now_utc, new_id
-from services import league_roster, onsite_access, team_history, tournament_event_gate, tournament_fees, tournament_guard, word_filter
+from services import (league_roster, onsite_access, team_history, tournament_event_gate, tournament_fees, tournament_guard,
+                      tournament_onsite_fees, word_filter)
 from services.query_filters import safe_regex
 from services.private_fields import private_projection
 from services.usernames import CHOOSE_USERNAME_FIRST, registration_name, username_still_open
@@ -143,7 +144,7 @@ LEAVES_BRACKET_STATUSES = {"rejected", "waitlist", "pending"}
 # Aufstellung samt „Wer ist da“ von damals.
 REOPEN_CLEARS = ("rejection_dismissed_at", "notified_status", "price_snapshot", "billing_status", "invoice_id", "invoice_ref", "invoice_status",
                  "payment_state", "lineup", "substitutes", "lineup_updated_at", "lineup_updated_by", "presence", "presence_nudged_at",
-                 "checked_in_at")
+                 "checked_in_at", "onsite_payment")
 SEED_FIXED = "Der Turnierbaum steht schon – Setzplätze ändern sich nur bis zum Ende des Check-ins."
 # Wer nicht (mehr) mitspielt, hält keinen Setzplatz fest - ein Ersatz darf den Platz einer fehlenden Person übernehmen.
 SEED_FREE_STATUSES = ["rejected", "no_show", "withdrawn", "disqualified", "cancelled"]
@@ -744,6 +745,8 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         "registered_via": via,
         "selected_positions": list(body.selected_positions or []),
         "costs_accepted_by": me["id"] if body.accept_costs else None,
+        # Zahlweise bei „wählbar“ (#2869): vor Ort oder Rechnung vorab - sonst gilt das Turnier.
+        "fee_payment": tournament_onsite_fees.choice_for(fee_offer, body.pay_onsite) if tournament_fees.charges(tournament, fee_offer) else None,
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }

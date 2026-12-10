@@ -236,7 +236,7 @@ function TournamentDetailView() {
     return false;
   };
 
-  const submitRegistration = async ({ playerIds = {}, teamId = null, acceptCosts = false, selectedPositions = [] } = {}) => {
+  const submitRegistration = async ({ playerIds = {}, teamId = null, acceptCosts = false, selectedPositions = [], payOnsite = null } = {}) => {
     if (!user) { nav(`/login?next=${encodeURIComponent(`/tournaments/${slug}${accessToken ? `?access=${accessToken}` : ""}`)}`); return; }
     await runAction(async () => {
       const { data: created } = await api.post(`/tournaments/${t.id}/register`, {
@@ -249,6 +249,8 @@ function TournamentDetailView() {
         // Startgeld (#319): wer anmeldet, übernimmt es - der Server verlangt die Bestätigung.
         accept_costs: Boolean(acceptCosts),
         selected_positions: selectedPositions,
+        // Zahlweise „wählbar“ (#2869): vor Ort statt Rechnung vorab.
+        ...(payOnsite === null ? {} : { pay_onsite: Boolean(payOnsite) }),
       }, { params: accessToken ? { access: accessToken } : undefined });
       toast.success(created?.status === "pending" ? "Anmeldung eingegangen – die Turnierleitung prüft sie." : "Erfolgreich angemeldet!");
       setRegisterModal(false);

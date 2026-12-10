@@ -38,6 +38,8 @@ export type AuthResponse = {
 export type TournamentOffer = {
   enabled: boolean;
   currency?: string;
+  // Zahlweise des Startgelds (#2869): Rechnung vorab, vor Ort oder wählbar - die Wahl gibt es bisher nur im Web (#2881).
+  payment_mode?: "invoice" | "onsite" | "choice";
   positions: Array<{ key: string; label: string; description?: string | null; amount_cents: number; basis: string; optional?: boolean }>;
 };
 

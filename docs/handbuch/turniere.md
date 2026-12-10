@@ -463,6 +463,20 @@ oder **Stationsleitung** in diesem Turnier; im Status **Check-in offen** öffnet
   **Ich bin da** getippt hat (3.5). Abgehakt wird das ganze Team.
 - Zwei Helfer am Einlass sehen gegenseitig, was der andere abhakt. Jeder Tipp steht im Protokoll (wer, wann, von welchem
   Stand zu welchem). Die App nutzt denselben Weg.
+- **Startgeld vor Ort (#2869).** Steht im Startgeld-Block die Zahlweise **Vor Ort** (oder **Beides wählbar** und die Person hat
+  „vor Ort zahlen“ gewählt), trägt die Zeile **Zahlt vor Ort · 15,00 €** und die Knöpfe **Bar bezahlt** und **Karte bezahlt**.
+  Ein Tipp kassiert; die Zeile steht dann auf **Bezahlt bar** bzw. **Bezahlt Karte**. Der Haken oben **Beleg nach dem
+  Kassieren per Mail an die Person schicken** ist an – wer keine Mail will, nimmt ihn vor dem Tipp weg. Den Beleg legt der
+  Rechnungs-Job in Dolibarr an: eine Rechnung an die Person, sofort freigegeben und bezahlt (Abrechnung, „Startgeld vor Ort“).
+- Unter der Liste steht dann die **Kasse** des Tages: Summen **Bar**, **Karte**, **Gesamt**, wer bezahlt hat (Betrag, Zahlart,
+  Uhrzeit, wer kassiert hat, Stand des Belegs) und wie viel noch offen ist. Je Zahlung **Quittung** – sie lässt sich am Handy
+  oder PC drucken (nur die Quittung, Bon-Breite) – und **Zurücknehmen**, falls falsch getippt: Das geht, solange der Beleg
+  noch nicht in Dolibarr liegt und der Tag nicht abgeschlossen ist. **Kasse abschließen** fragt einmal nach und hält dann die
+  Summen und das gezählte Bargeld fest („Kasse stimmt“ oder „0,50 € fehlen“); danach wird an diesem Tag nicht mehr kassiert. Den
+  Abschluss macht die Turnierleitung des Turniers (Rolle „Organisation“) oder die Vereinsverwaltung – die übrigen Check-in-Helfer
+  kassieren und nehmen zurück, sehen aber keinen Abschluss-Knopf.
+  Ein vergessener Tag lässt sich später nachholen (Auswahl **Tag**). Meldet sich jemand nach dem Kassieren ab und wieder an,
+  steht die Anmeldung wieder als **Bezahlt** da – nicht noch einmal kassieren.
 
   <img src="../assets/turniere/checkin-leitung-handy.png" alt="Turnierleitung am Handy, Reiter Check-in: oben 3 von 6 da mit grünem Balken, darunter Suche, Filter Fehlen noch, Da, Alle und die Zeilen mit grünem Häkchen, Knopf Da, Rückgängig, Nicht erschienen und dem Etikett Startgeld offen" width="300">
 

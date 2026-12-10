@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 
 from models import new_id, now_utc
 from services import money
-from services.billing_amounts import invoice_fields, own_registration, paid_cents
+from services.billing_amounts import invoice_fields, onsite_claim_free, own_registration, paid_cents
 from services.billing_facts import booking_facts, source_label
 from services.discord_plain_text import _without_tags
 from services.dolibarr_client import DolibarrClient, DolibarrError, instance_key, write_capable
@@ -592,15 +592,84 @@ async def _mark_invoiced(db, order: dict, state: dict, *, payments: list[dict] |
     # Shop (#1717): Nummer und Zahlungsstand trägt der Rechnungs-Job an die Bestellung (``shop_billing.sync_orders``).
 
 
+# ---------------------------------------------------------------- Startgeld vor Ort (#2869)
+# Vor Ort bezahlt: der Beleg ist eine Rechnung an die zahlende Person, gleich freigegeben und als bezahlt gebucht - bar auf
+# das Kassakonto, Karte auf das Bankkonto. Die Konten pflegt der Kassier unter Rechnungsangaben; für Karte gilt ohne eigenes
+# Konto das Bankkonto der Rechnungen.
+
+ONSITE_CASH_FIELD = "onsite_cash_account_id"
+ONSITE_CARD_FIELD = "onsite_card_account_id"
+ONSITE_PAYMENT_CODES = {"cash": "LIQ", "card": "CB"}
+ONSITE_METHOD_TEXT = {"cash": "bar", "card": "mit Karte"}
+
+
+def onsite_account(settings: dict, method: str | None) -> int | None:
+    keys = (ONSITE_CASH_FIELD,) if method == "cash" else (ONSITE_CARD_FIELD, "invoice_bank_account_id")
+    for key in keys:
+        try:
+            value = int(settings.get(key) or 0)
+        except (TypeError, ValueError):
+            value = 0
+        if value > 0:
+            return value
+    return None
+
+
+async def _onsite_terms(settings: dict, client: DolibarrClient, order: dict) -> dict:
+    """Zahlart und Konto für den Beleg vor Ort - fehlt etwas, wartet der Auftrag mit einem Satz, was zu tun ist."""
+    method = (order.get("onsite") or {}).get("method")
+    if not tax_confirmed(settings):
+        raise Waiting("waiting_write_access", "Belege vor Ort werden gleich freigegeben – dazu müssen die Steuersätze bestätigt sein (Rechnungsangaben).")
+    account = onsite_account(settings, method)
+    if not account:
+        raise Waiting("waiting_write_access", "Für Zahlungen vor Ort fehlt das Konto (Rechnungsangaben: Kassakonto bzw. Konto für Kartenzahlungen).")
+    code = ONSITE_PAYMENT_CODES.get(method or "")
+    for row in await client.payment_types() or []:
+        if str(row.get("code") or "").upper() == code and str(row.get("id") or "").isdigit():
+            return {"mode_reglement_id": int(row["id"]), "fk_account": account}
+    raise Waiting("waiting_write_access", f"In Dolibarr fehlt die Zahlungsart „{code}“ ({ONSITE_METHOD_TEXT.get(method or '', '')}) oder sie ist nicht lesbar.")
+
+
+def _onsite_timestamp(order: dict) -> int:
+    try:
+        moment = datetime.fromisoformat(str((order.get("onsite") or {}).get("paid_at")))
+    except (TypeError, ValueError):
+        moment = now_utc()
+    return int((moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).timestamp())
+
+
+async def settle_onsite(client: DolibarrClient, order: dict, invoice: dict, terms: dict) -> dict:
+    """Den Beleg vor Ort fertig machen: freigeben und die Zahlung buchen - genau einmal. Jeder Versuch liest vorher, was in
+    Dolibarr schon da ist; liegt schon eine (Teil-)Zahlung da, bucht die Website nichts dazu - den Rest entscheidet ein Mensch."""
+    invoice_id = int(invoice["id"])
+    if str(invoice.get("statut", invoice.get("status"))) == "0":
+        await client.validate_invoice(invoice_id)
+        invoice = await client.invoice(invoice_id)
+    if str(invoice.get("paye") or "0") == "1":
+        return invoice
+    total = round(float(invoice.get("total_ttc") or 0) * 100)
+    paid = round(sum(float(row.get("amount") or 0) for row in await client.invoice_payments(invoice_id)) * 100)
+    if paid > 0 or total <= 0:
+        return invoice
+    method = (order.get("onsite") or {}).get("method") or ""
+    await client.add_invoice_payment(invoice_id, {
+        "datepaye": _onsite_timestamp(order), "paymentid": terms["mode_reglement_id"], "closepaidinvoices": "yes",
+        "accountid": terms["fk_account"], "num_payment": "", "comment": f"Startgeld vor Ort {ONSITE_METHOD_TEXT.get(method, '')}".strip()[:250]})
+    return await client.invoice(invoice_id)
+
+
 async def create_invoice_for(db, settings: dict, client: DolibarrClient, order: dict) -> dict:
     """Der Beleg zu einem Auftrag - vorhandenen übernehmen, sonst anlegen. Gibt den Stand zurück."""
     user = await db.users.find_one({"id": order["user_id"]}, {"_id": 0, "id": 1, "display_name": 1, "username": 1, "email": 1})
     if not user:
         raise Waiting("failed", "Das Konto der Person gibt es nicht mehr.")
+    onsite_terms = await _onsite_terms(settings, client, order) if order.get("onsite") else None
     socid = await ensure_thirdparty(db, settings, client, user, new_party=await _shop_party(db, order))
     existing = await client.invoices_by_ref_ext(ref_ext_for(order))
     if existing:
         invoice = await client.invoice(int(existing[0]["id"]))
+        if onsite_terms:
+            invoice = await settle_onsite(client, order, invoice, onsite_terms)
         await ensure_pdf(db, settings, client, order, invoice)
         return _invoice_state(invoice)
     if order.get("kind") == "shop":
@@ -613,14 +682,20 @@ async def create_invoice_for(db, settings: dict, client: DolibarrClient, order: 
     if not facts.get("person"):
         facts["person"] = user.get("display_name") or user.get("username") or ""
     payload = invoice_payload(order, socid, settings, facts=facts, person=user.get("display_name") or user.get("username") or "")
+    if onsite_terms:
+        # Vor Ort (#2869): Tag der Zahlung, Zahlart und Konto der Zahlung - der Beleg ist gleich bezahlt.
+        payload.update(onsite_terms, date=_onsite_timestamp(order))
     invoice_id = await client.create_invoice(payload)
     # Sofort merken: Ab hier gibt es den Beleg - ein Abbruch darf keinen zweiten erzeugen.
     await db.billing_orders.update_one({"id": order["id"]}, {"$set": {"invoice_id": invoice_id, "thirdparty_id": socid, "updated_at": now_utc().isoformat()}})
     # Freigeben nur mit vollständigen Konditionen (#370) und bestätigten Steuersätzen (#322) -
     # sonst bleibt der Beleg Entwurf zur Prüfung.
-    if may_auto_validate(settings, order):
-        await client.validate_invoice(invoice_id)
-    invoice = await client.invoice(invoice_id)
+    if onsite_terms:
+        invoice = await settle_onsite(client, order, await client.invoice(invoice_id), onsite_terms)
+    else:
+        if may_auto_validate(settings, order):
+            await client.validate_invoice(invoice_id)
+        invoice = await client.invoice(invoice_id)
     # Das PDF gleich mitbauen (#840) - beim Freigeben über die Schnittstelle entsteht keins.
     await ensure_pdf(db, settings, client, order, invoice)
     return _invoice_state(invoice)
@@ -639,7 +714,24 @@ async def _notice(db, order_id: str, previous_status: str | None, state: dict) -
 
 
 async def process_order(db, settings: dict, client: DolibarrClient, order: dict) -> str:
-    """Einen Auftrag bis zum Beleg bringen. Gibt den neuen Status zurück."""
+    """Einen Auftrag bis zum Beleg bringen. Gibt den neuen Status zurück.
+
+    Vor Ort (#2869): erst den Auftrag beanspruchen - solange der Job daran arbeitet, lässt er sich nicht zurücknehmen
+    (``tournament_onsite_fees.undo_payment``), und ein schon zurückgenommener wird nicht mehr gebucht."""
+    if not order.get("onsite"):
+        return await _process_order(db, settings, client, order)
+    claim = now_utc().isoformat()
+    claimed = await db.billing_orders.update_one({"id": order["id"], "status": {"$ne": "cancelled"}, **onsite_claim_free()},
+                                                 {"$set": {"onsite_claim_at": claim}})
+    if claimed.modified_count != 1:
+        return "pending"
+    try:
+        return await _process_order(db, settings, client, order)
+    finally:
+        await db.billing_orders.update_one({"id": order["id"], "onsite_claim_at": claim}, {"$unset": {"onsite_claim_at": ""}})
+
+
+async def _process_order(db, settings: dict, client: DolibarrClient, order: dict) -> str:
     try:
         state = await create_invoice_for(db, settings, client, order)
     except Waiting as waiting:
@@ -653,7 +745,20 @@ async def process_order(db, settings: dict, client: DolibarrClient, order: dict)
         logger.warning("[billing] Auftrag %s: %s (%s)", order["id"], exc.kind, attempts)
         return status
     await _mark_invoiced(db, order, state)
-    await _notice(db, order["id"], None, state)
+    if order.get("onsite"):
+        # Vor Ort bezahlt und vor dem Beleg abgemeldet (#2869): jetzt gibt es den Beleg - die Finanzverwaltung bekommt den Fall
+        # zum Erstatten, wie bei einer Abmeldung nach der Rechnung (``billing_orders.cancel_orders_for``).
+        fresh = await db.billing_orders.find_one({"id": order["id"]}, {"_id": 0}) or order
+        if fresh.get("booking_state") == "cancelled":
+            from services import billing_cases
+
+            await billing_cases.open_case(db, fresh, "cancelled_after_invoice", {
+                "reason": fresh.get("cancel_reason") or "", "invoice_ref": fresh.get("invoice_ref") or "", "paid_cents": paid_cents(fresh),
+                "invoice_status": fresh.get("invoice_status")})
+            return "invoiced"
+    # Vor Ort (#2869): die Quittung per Mail nur, wenn die Person sie wollte.
+    if (order.get("onsite") or {}).get("send_receipt") is not False:
+        await _notice(db, order["id"], None, state)
     return "invoiced"
 
 

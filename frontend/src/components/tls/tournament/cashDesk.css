@@ -1,0 +1,26 @@
+/* Quittung drucken (#2869): beim Druck steht nur die Quittung auf dem Blatt - die Seite fällt ganz weg (display: none,
+   nicht nur unsichtbar: sonst bleiben ihre Höhe und damit leere Seiten). Schwarz auf weiß, Bon-Breite. */
+.tls-receipt-print {
+  display: none;
+}
+
+@media print {
+  body.tls-print-receipt > *:not(.tls-receipt-print) {
+    display: none !important;
+  }
+
+  body.tls-print-receipt .tls-receipt-print {
+    display: block;
+    width: 80mm;
+    margin: 0;
+    padding: 4mm;
+    color: #000;
+    background: #fff;
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  body.tls-print-receipt .tls-receipt-print p:nth-child(-n + 2) {
+    font-weight: 700;
+  }
+}

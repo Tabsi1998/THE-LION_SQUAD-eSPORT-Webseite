@@ -7,6 +7,9 @@ App gleich. Diese Liste liest nur.
 Startgeld (#319): je Zeile nur der Stand - ``open`` (Beleg offen), ``paid`` oder ``None`` (kostet nichts, im Event
 enthalten, storniert). Beträge stehen nur für den Bereich „Finanzen“ dabei; die Turnierleitung braucht zum Abhaken nur
 das Etikett. Keine Mail-Adressen, keine Dolibarr-Nummern, keine Notizen.
+
+Vor Ort (#2869): ``onsite`` heißt „zahlt hier, bar oder Karte“ - dann steht der Betrag für alle mit Check-in-Recht dabei,
+die Turnierleitung kassiert ihn ja. Bezahlt vor Ort nennt dazu die Zahlart (``fee_method``).
 """
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ _REG_FIELDS = {
     "_id": 0, "id": 1, "display_name": 1, "ingame_name": 1, "team_name": 1, "team_id": 1, "squad_id": 1, "seed": 1,
     "status": 1, "registration_type": 1, "lineup": 1, "substitutes": 1, "presence": 1, "checked_in_at": 1,
     "price_snapshot.total_cents": 1, "price_snapshot.currency": 1, "billing_status": 1, "invoice_status": 1,
-    "payment_state": 1, "registered_via": 1, "created_at": 1,
+    "payment_state": 1, "registered_via": 1, "created_at": 1, "onsite_payment.method": 1,
 }
 
 
@@ -38,6 +41,8 @@ def fee_state(registration: dict) -> str | None:
     snapshot = registration.get("price_snapshot") or {}
     if int(snapshot.get("total_cents") or 0) <= 0 or registration.get("billing_status") == "cancelled":
         return None
+    if registration.get("billing_status") == "onsite":
+        return "onsite"
     state = registration.get("payment_state")
     if registration.get("invoice_status") == "paid" or registration.get("billing_status") == "paid" or state in PAID_STATES:
         return "paid"
@@ -116,7 +121,9 @@ async def checkin_board(db, tournament: dict, *, show_amounts: bool = False) -> 
             "fee": fee,
             "onsite": registration.get("registered_via") == "onsite",
         })
-        if show_amounts and fee:
+        if (registration.get("onsite_payment") or {}).get("method"):
+            row["fee_method"] = registration["onsite_payment"]["method"]
+        if fee and (show_amounts or fee == "onsite" or row.get("fee_method")):
             row["fee_cents"] = int((registration.get("price_snapshot") or {}).get("total_cents") or 0)
             row["fee_currency"] = (registration.get("price_snapshot") or {}).get("currency") or "EUR"
         if row["kind"] == "team":
@@ -139,5 +146,6 @@ async def checkin_board(db, tournament: dict, *, show_amounts: bool = False) -> 
             "no_show": sum(1 for row in rows if row["status"] == "no_show"),
             "open": sum(1 for row in rows if row["status"] in ("pending", "approved")),
             "fee_open": sum(1 for row in rows if row["fee"] == "open"),
+            "fee_onsite": sum(1 for row in rows if row["fee"] == "onsite"),
         },
     }

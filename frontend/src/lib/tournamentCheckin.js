@@ -38,13 +38,15 @@ export function checkinCounts(rows = [], pending = {}) {
   let present = 0;
   let noShow = 0;
   let feeOpen = 0;
+  let feeOnsite = 0;
   for (const row of rows) {
     const status = shownStatus(row, pending);
     if (status === "checked_in") present += 1;
     if (status === "no_show") noShow += 1;
     if (row.fee === "open") feeOpen += 1;
+    if (row.fee === "onsite") feeOnsite += 1;
   }
-  return { total: rows.length, present, noShow, missing: rows.length - present - noShow, feeOpen };
+  return { total: rows.length, present, noShow, missing: rows.length - present - noShow, feeOpen, feeOnsite };
 }
 
 /** „13 von 16 da“ - auch für Vorleser und den Seitentitel. */
@@ -58,6 +60,8 @@ export function checkinSummary(counts) {
   if (counts?.missing) parts.push(`${counts.missing} ${counts.missing === 1 ? "fehlt" : "fehlen"} noch`);
   if (counts?.noShow) parts.push(`${counts.noShow} nicht erschienen`);
   if (counts?.feeOpen) parts.push(`${counts.feeOpen} Startgeld offen`);
+  // Vor Ort (#2869): wer hier noch bar oder mit Karte zahlt.
+  if (counts?.feeOnsite) parts.push(`${counts.feeOnsite} ${counts.feeOnsite === 1 ? "zahlt" : "zahlen"} vor Ort`);
   if (!parts.length && counts?.total) return "Alle da.";
   return parts.join(" · ");
 }

@@ -248,6 +248,8 @@ async def init_indexes():
     await db.event_tally_marks.create_index("user_id")
     await db.event_tally_payments.create_index([("event_id", 1), ("guest_key", 1)], unique=True)
     await db.event_tally_payments.create_index("user_id")
+    # Startgeld vor Ort (#2869): ein Kassenabschluss je Turnier und Wiener Tag.
+    await db.tournament_cash_closings.create_index([("tournament_id", 1), ("day", 1)], unique=True)
     # Bestand aus dem Dolibarr-Lager (#2655): die Ausgangs-Warteschlange - je Strich höchstens eine Abbuchung und eine
     # Rückbuchung; der Job sucht nach Zustand und Zeit, die Anzeige je Lager und Produkt, die Verwaltung je Event.
     await db.event_tally_stock_moves.create_index("id", unique=True)

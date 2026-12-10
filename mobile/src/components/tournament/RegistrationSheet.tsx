@@ -243,6 +243,12 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
                     <Muted>Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.</Muted>
                   </View>
                 </Pressable>
+                {offer.payment_mode === "choice" ? (
+                  // „Wählbar“ (#2869): die App meldet mit Rechnung an, bis sie die Wahl kann (#2881).
+                  <Muted testID="register-sheet-payment-choice">
+                    Lieber bar oder mit Karte vor Ort zahlen? Zahlweise im Web wählen – hier in der App gilt die Rechnung.
+                  </Muted>
+                ) : null}
               </View>
             ) : null}
 

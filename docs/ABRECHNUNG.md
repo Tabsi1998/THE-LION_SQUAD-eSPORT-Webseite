@@ -123,6 +123,46 @@ Ist die alte Rechnung voll gutgeschrieben oder aufgegeben, gilt der aktuelle Pre
 einen Ersatz für die Person einträgt. Kommt eine Anmeldung ohne Startgeld und ohne Kostenübernahme zurück (von
 der Leitung eingetragen), entsteht dabei keine Rechnung.
 
+**Startgeld vor Ort (#2869).** Im Abschnitt „Startgeld“ gibt es die **Zahlweise**: **Rechnung vorab** (wie bisher,
+Vorgabe), **Vor Ort (bar oder Karte)** oder **Beides wählbar** (die Person wählt beim Anmelden). Wer vor Ort zahlt:
+
+- Bei der verbindlichen Anmeldung wird der Preis eingefroren wie sonst, aber es entsteht **kein Auftrag und keine
+  Rechnung**. Die Anmeldung steht auf „zahlt vor Ort“.
+- Beim Check-in tippt die Turnierleitung **Bar bezahlt** oder **Karte bezahlt** (Handbuch Turniere, Reiter „Check-in“).
+  Erst daraus entsteht der Rechnungsauftrag. Der Rechnungs-Job legt in Dolibarr eine **Rechnung an die zahlende Person** an
+  (Mitglieder: ihr Geschäftspartner; Nicht-Mitglieder aus der QR-Anmeldung: ein eigener Kunde, gleiche E-Mail → „Zuordnung
+  prüfen“), **gibt sie sofort frei** und **bucht die Zahlung**: bar mit der Zahlungsart „Bar“ (LIQ) auf das **Kassakonto**,
+  Karte mit „Kreditkarte“ (CB) auf das **Konto für Kartenzahlungen** (ohne Angabe das Bankkonto der Rechnungen). Belegdatum
+  und Zahltag sind der Moment des Kassierens. Das PDF entsteht gleich mit; die Person bekommt „Deine Rechnung ist da – schon
+  bezahlt, danke!“, wenn die Turnierleitung den Haken „Beleg per Mail“ nicht weggenommen hat.
+- **Warum Rechnung plus Zahlung und kein Barverkauf je Tag:** So gibt es je Person einen eigenen, bezahlten Beleg mit
+  Namen und PDF – derselbe Weg, den Finanzübersicht, Abgleich, Prüffälle und Erstattungen schon kennen. Ein Sammelbeleg
+  wie bei der Getränke-Strichliste hätte keinen Beleg je Person.
+- **Voraussetzungen** (Finanzübersicht → Rechnungsangaben): **Kassakonto (Startgeld bar)** – ein Dolibarr-Konto der Art
+  „Kasse“ –, optional **Konto für Kartenzahlungen**, und **Steuersätze geprüft** (der Beleg wird ohne Prüfung freigegeben).
+  Fehlt etwas, wartet der Auftrag mit Hinweis („wartet auf Schreibzugriff“) – das Geld ist vermerkt, nichts geht verloren.
+  In Dolibarr müssen die Zahlungsarten „LIQ“ und „CB“ aktiv sein.
+- **Genau einmal:** Jeder Versuch liest zuerst, was in Dolibarr schon da ist (Beleg über die externe Referenz, Freigabe,
+  Zahlungen). Liegt schon eine (Teil-)Zahlung am Beleg, bucht die Website nichts dazu.
+- **Zurücknehmen** (falsch getippt) geht, solange der Beleg noch nicht in Dolibarr liegt, der Rechnungs-Job nicht gerade
+  daran bucht und die Kasse des Tages nicht abgeschlossen ist – danach nur über die Finanzübersicht (Gutschrift, Erstattung).
+- **Abmeldung nach dem Kassieren** (auch Ablehnung oder „nicht erschienen“): Das Geld ist in der Kasse – der Auftrag bleibt
+  und wird zum bezahlten Beleg, die Buchung ist als storniert vermerkt. Sobald der Beleg in Dolibarr liegt, steht der Prüffall
+  „Storniert, Beleg existiert“ in der Finanzübersicht – dort wird erstattet (mit Schalter auch Gutschrift-Entwurf). „Deine
+  Rechnung ist da“ geht dann nicht hinaus. Noch nicht bezahlt: die Abmeldung schließt das Startgeld wie bisher.
+- **Wieder angemeldet nach dem Kassieren:** Dieselbe Person mit demselben Team bekommt dieselbe Anmeldung zurück – mit
+  „bezahlt“ und Zahlart. Es wird nicht ein zweites Mal kassiert, es entsteht kein zweiter Beleg. Lag der Beleg schon in
+  Dolibarr, gilt der Weg „Wieder angemeldet, Beleg gilt weiter“ (Prüffälle oben).
+- **Auftrag hängt fest** („gescheitert“ nach fünf Fehlversuchen ohne Dolibarr, oder „wartet auf Freigabe“): Kassiert ist
+  kassiert – Abmeldung, Rückkehr und Zurücknehmen laufen wie oben. Nach „Erneut versuchen“ entsteht der Beleg; bei einer
+  Abmeldung kommt dann der Erstattungsfall.
+- **Kassenabschluss:** je Turnier und Tag einmal, nach einer Rückfrage, mit Summen bar und Karte, dem gezählten Bargeld und
+  dem Unterschied. Abschließen darf nur die Turnierleitung des Turniers (Rolle „Organisation“) oder die
+  Vereinsverwaltung – kassieren und zurücknehmen dürfen alle Check-in-Rollen; wer kassiert hat, steht am Eintrag. Er steht im Protokoll; danach wird an diesem Tag weder kassiert noch zurückgenommen. Ein vergessener Tag
+  lässt sich später nachholen (Auswahl „Tag“ in der Kasse).
+- Ob für eure Barumsätze eine Registrierkasse nötig ist, klärt der Vorstand mit der Steuerberatung – die Website ersetzt
+  keine Registrierkasse.
+
 **Turnier im Event.** Hängt das Turnier an einem Event, dessen Kostenbeitrag das Startgeld schon
 enthält, setzt ihr im Abschnitt „Startgeld“ den Haken „Im Eventbeitrag enthalten“ – dann zeigt
 das Turnier kein Startgeld und es entsteht keine zweite Rechnung.

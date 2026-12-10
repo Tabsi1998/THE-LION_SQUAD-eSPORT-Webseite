@@ -805,6 +805,8 @@ class BillingConfig(BaseModel):
     # Turniere (#319): zählen Ersatzspieler bei „je Person“? Ist das Startgeld im Eventbeitrag enthalten?
     count_substitutes: bool = False
     included_in_event: bool = False
+    # Turniere (#2869): Zahlweise - „invoice“ (Rechnung vorab), „onsite“ (bar oder Karte beim Check-in) oder „choice“.
+    payment_mode: Optional[str] = Field(default=None, max_length=20)
 
 
 class EventSitePlan(BaseModel):
@@ -1403,6 +1405,8 @@ class RegistrationCreate(BaseModel):
     # Startgeld (#319): die anmeldende Person übernimmt die Kosten - bei Teams die Teamleitung.
     accept_costs: bool = False
     selected_positions: List[str] = []
+    # Zahlweise „wählbar“ (#2869): vor Ort (bar oder Karte beim Check-in) statt Rechnung vorab.
+    pay_onsite: Optional[bool] = None
 
 
 class RegistrationUpdate(BaseModel):

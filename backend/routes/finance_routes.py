@@ -219,6 +219,9 @@ class InvoiceDetailsBody(BaseModel):
     invoice_payment_term_id: int | None = Field(None, ge=0, le=999999)
     invoice_payment_mode_id: int | None = Field(None, ge=0, le=999999)
     invoice_bank_account_id: int | None = Field(None, ge=0, le=999999)
+    # Startgeld vor Ort (#2869): Kassakonto für bar, Konto für Karte.
+    onsite_cash_account_id: int | None = Field(None, ge=0, le=999999)
+    onsite_card_account_id: int | None = Field(None, ge=0, le=999999)
     # Zahlungsziel nur für Shop-Rechnungen (#1717).
     invoice_shop_payment_term_id: int | None = Field(None, ge=0, le=999999)
     # Zahlungs-QR-Code bei Rechnungen (#1244).

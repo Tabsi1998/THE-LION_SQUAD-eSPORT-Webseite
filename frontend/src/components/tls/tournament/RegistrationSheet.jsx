@@ -9,6 +9,7 @@ import { gameLabel } from "@/lib/gameLabels";
 import { renderMarkdownLite } from "@/lib/markdownLite";
 import { stripHeadingEmoji } from "@/lib/headingEmoji";
 import { formatCents, previewQuote, startFeeSummary } from "@/lib/pricing";
+import { costsLabel, onsiteNotice, paymentMode } from "@/lib/onsiteFees";
 import { checkInWindow, placeLine, rulesSummary, waitlistLead } from "@/lib/registrationSheet";
 
 // Bestätigungs-Blatt der Turnier-Anmeldung (#1261): jede Anmeldung auf der Website geht hierüber - Einzel und Team, mit
@@ -47,13 +48,16 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
   const offer = tournament.offer || null;
   const [acceptCosts, setAcceptCosts] = useState(false);
   const [selectedPositions, setSelectedPositions] = useState([]);
+  // Zahlweise (#2869): bei „wählbar“ entscheidet die Person; Vorgabe vor Ort, das ist der Sinn der Wahl am Turniertag.
+  const mode = paymentMode(offer);
+  const [payOnsite, setPayOnsite] = useState(true);
   const seats = needsTeam ? Math.max(1, Number(tournament.team_size) || 1) : 1;
   const quote = offer ? previewQuote(offer, { seats, selected: selectedPositions }) : null;
   const dialogRef = useModalBehavior(true, () => onClose?.());
   const set = (key, value) => setPlayerIds((cur) => ({ ...cur, [key]: value }));
   const submit = (e) => {
     e.preventDefault();
-    onSubmit({ playerIds, teamId: needsTeam ? teamId : null, acceptCosts, selectedPositions });
+    onSubmit({ playerIds, teamId: needsTeam ? teamId : null, acceptCosts, selectedPositions, payOnsite: mode === "choice" ? payOnsite : null });
   };
 
   const checkIn = checkInWindow(tournament);
@@ -188,9 +192,23 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
                 {needsTeam && offer.positions.some((position) => position.basis === "per_person") && (
                   <div className="tls-type-small text-white/45">Gezählt wird der Roster bei der Freigabe – fehlen noch Spieler, gilt die Teamgröße.</div>
                 )}
+                {onsiteNotice(offer) ? <div className="tls-type-small text-white/65" data-testid="tournament-onsite-notice">{onsiteNotice(offer)}</div> : null}
+                {mode === "choice" && (
+                  <fieldset className="space-y-1" data-testid="tournament-pay-choice">
+                    <legend className="sr-only">Zahlweise</legend>
+                    <label className="flex min-h-11 items-center gap-2 tls-type-small">
+                      <input type="radio" name="tournament-pay" checked={payOnsite} onChange={() => setPayOnsite(true)} className="h-5 w-5 shrink-0 accent-brand" data-testid="tournament-pay-onsite" />
+                      Vor Ort zahlen (bar oder Karte beim Check-in)
+                    </label>
+                    <label className="flex min-h-11 items-center gap-2 tls-type-small">
+                      <input type="radio" name="tournament-pay" checked={!payOnsite} onChange={() => setPayOnsite(false)} className="h-5 w-5 shrink-0 accent-brand" data-testid="tournament-pay-invoice" />
+                      Rechnung vorab
+                    </label>
+                  </fieldset>
+                )}
                 <label className="flex items-start gap-2 tls-type-small">
                   <input type="checkbox" checked={acceptCosts} onChange={(e) => setAcceptCosts(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" data-testid="tournament-accept-costs" />
-                  <span>{needsTeam ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)." : "Ich übernehme das Startgeld (Rechnung an mich)."}<br /><span className="tls-type-small text-white/45">Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.</span></span>
+                  <span>{costsLabel(offer, { team: needsTeam, onsite: payOnsite })}.<br /><span className="tls-type-small text-white/45">{mode === "onsite" || (mode === "choice" && payOnsite) ? "Bezahlt wird beim Check-in; den Beleg bekommst du danach in dein Konto unter „Meine Rechnungen“." : "Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“."}</span></span>
                 </label>
               </div>
             )}
