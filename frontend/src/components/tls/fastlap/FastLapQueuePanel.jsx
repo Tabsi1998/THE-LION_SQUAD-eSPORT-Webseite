@@ -16,15 +16,15 @@ import { FastLapDriverChooser } from "./FastLapDriverChooser";
 
 function Row({ row, max, children }) {
   return (
-    <div className="flex items-center gap-3 min-w-0">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+      <div className="min-w-0 grow basis-40" data-queue-text>
         <div className="flex items-start gap-2 min-w-0">
           {row.is_guest && <span className="shrink-0 tls-type-label text-quiet border border-white/20 rounded-sm px-1">Gast</span>}
           <span className={`min-w-0 tls-type-small font-semibold ${nameWrapClass(row.display_name)}`}><BreakableName>{row.display_name}</BreakableName></span>
         </div>
         <div className="tls-type-small text-white/45 tls-wrap">{[row.station, attemptLabel(row.attempts_used, max)].filter(Boolean).join(" · ")}</div>
       </div>
-      <div className="flex items-center gap-1 shrink-0">{children}</div>
+      <div className="ml-auto flex items-center gap-1 shrink-0">{children}</div>
     </div>
   );
 }

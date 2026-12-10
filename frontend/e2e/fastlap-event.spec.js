@@ -337,6 +337,11 @@ test.describe("Fast Lap vor Ort (#1585)", () => {
         await page.getByTestId("fl-quick-driver-tab-guest").click();
         await expect(page.getByTestId("fl-quick-driver-guest-g-weit")).toContainText(WIDE_GUEST);
         expect(await cutOrOverflowing(page, ["fl-quick", "fl-queue", "f1-guests-panel"])).toEqual([]);
+        // Am Handy darf der Name in „Am Start“ nicht zur schmalen Spalte zwischen Abzeichen und Knöpfen werden:
+        // Wird es eng, rutschen die Knöpfe unter den Text, und dem Namen bleiben mindestens 10rem.
+        const narrow = await page.getByTestId("fl-queue").locator("[data-queue-text]").evaluateAll((els) =>
+          els.map((el) => Math.round(el.getBoundingClientRect().width)).filter((w) => w < 160));
+        expect(narrow).toEqual([]);
         await page.getByTestId("fl-quick").scrollIntoViewIfNeeded();
         await expectNoPageXOverflow(page);
         await shot(page, `08-schlimmster-fall-eingabe-${width}`);

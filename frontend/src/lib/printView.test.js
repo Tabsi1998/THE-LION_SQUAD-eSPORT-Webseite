@@ -3,7 +3,8 @@ import { describe, expect, test } from "vitest";
 import { displayRoundLabels, roundName } from "@/lib/bracketNames";
 import {
   CHECKIN, DAYPLAN, PRINT_DEFAULTS, STANDINGS, bracketBlocks, bracketPages, cardHeight, checkinPages, columnHeight, dayPlanPages, eventCheckinSections, listCapacity,
-  TITLE_MAX, dutyRowHeight, paginate, standingsRowHeight, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
+  TITLE_MAX, TREE, dutyRowHeight, paginate, standingsRowHeight, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
+  estimateTextWidth, measuredLines, treeSlotFit,
 } from "@/lib/printView";
 import { runAtTestClock } from "@/testClock";
 
@@ -442,5 +443,99 @@ describe("Listen mit langen Namen (#2719)", () => {
     const parts = heatPages.flatMap((page) => page.sections.flatMap((section) => section.rows));
     expect(parts.flatMap((row) => row.sides).length).toBe(64);
     for (const page of heatPages) expect(usedOf(page, 8, 9)).toBeLessThanOrEqual(listCapacity("portrait"));
+  });
+});
+
+// Nichts abschneiden im Baum (#2719): ein langer Name steht eine Stufe kleiner, bricht notfalls um und macht nur seinen Platz
+// höher; jede Spalte passt weiter auf ihr Blatt, ein großer Lauf teilt sich nach Höhe. Erfundene Namen.
+describe("Baum mit langen Namen (#2719)", () => {
+  const LONG = "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie Probeberg Ost";
+
+  function longCup() {
+    const bracket = doubleElim();
+    bracket.registrations[0].display_name = LONG;
+    bracket.registrations[1].display_name = "Donaudampfschiff Esports";
+    bracket.registrations[2].display_name = "M".repeat(45);
+    return bracket;
+  }
+
+  test("kurz wie bisher, mittel eine Stufe kleiner, lang zusätzlich höher - und jede Spalte passt", () => {
+    for (const orientation of ["landscape", "portrait"]) {
+      const pages = bracketPages(longCup(), { orientation });
+      everyColumnFits(pages, orientation);
+      const slots = pages.flatMap((page) => page.blocks.flatMap((block) => block.columns.flatMap((column) => column.matches.flatMap((match) => match.slots))));
+      const by = (label) => slots.find((slot) => slot.label === label);
+      expect(by("Dino")).toMatchObject({ fit: undefined, height: TREE.cardRow });
+      expect(by(LONG).fit).toBe("small");
+      expect(by(LONG).height).toBeGreaterThan(TREE.cardRow);
+      expect(by("M".repeat(45)).height).toBeGreaterThan(TREE.cardRow);
+    }
+  });
+
+  test("Karte so hoch wie ihre Plätze: ein langer Name macht nur seine Karte höher", () => {
+    const pages = bracketPages(longCup(), { orientation: "landscape" });
+    const cards = pages.flatMap((page) => page.blocks.flatMap((block) => block.columns.flatMap((column) => column.matches)));
+    const withLong = cards.find((card) => card.slots.some((slot) => slot.label === LONG));
+    const plain = cards.find((card) => card.slots.every((slot) => slot.height === TREE.cardRow) && card.slots.length === 2);
+    expect(cardHeight(plain)).toBe(cardHeight(2));
+    expect(cardHeight(withLong)).toBeGreaterThan(cardHeight(2));
+  });
+
+  test("großer Lauf mit langen Namen teilt sich nach Höhe, alle Plätze genau einmal, nichts zu hoch", () => {
+    const regs = Array.from({ length: 64 }, (_, index) => `${LONG} ${index + 1}`);
+    const big = { stages: [{ id: "s1", number: 1 }], registrations: regs.map(reg), matches_v2: [match({ round: 1, order: 0, slots: 64, regs, key: "A", label: "Runde 1", match_type: "ffa" })] };
+    for (const orientation of ["landscape", "portrait"]) {
+      const pages = bracketPages(big, { orientation });
+      everyColumnFits(pages, orientation);
+      const cards = pages.flatMap((page) => page.blocks.flatMap((block) => block.columns.flatMap((column) => column.matches)));
+      expect(cards.flatMap((card) => card.slots.map((slot) => slot.label))).toEqual(regs);
+      expect(cards.every((card) => card.piece.of === cards.length)).toBe(true);
+      expect(pages.every((page) => page.blocks.every((block) => !block.overflow))).toBe(true);
+    }
+  });
+
+  test("langer Rundenname: eine Stufe kleiner in zwei Zeilen", () => {
+    const bracket = longCup();
+    bracket.matches_v2.filter((item) => item.round === 1 && item.section === "WB").forEach((item) => { item.round_label = "Viertelfinale der oberen Hälfte am Samstagvormittag"; });
+    const page = bracketPages(bracket, { orientation: "landscape" })[0];
+    const columns = page.blocks.flatMap((block) => block.columns);
+    expect(columns.find((column) => column.title.startsWith("Viertelfinale der")).titleFit).toBe("small");
+    expect(columns.find((column) => column.title === "Halbfinale").titleFit).toBeUndefined();
+  });
+});
+
+// Großbuchstaben (QA zu #2719): breiter, als die Zählung der Listen annimmt - sie wurden ohne „…“ mitten im Wort
+// abgeschnitten. Im Browser misst ein Canvas (e2e/druck-lange-namen.spec.js); ohne Canvas (hier, jsdom) muss die Schätzung
+// mindestens so breit rechnen wie der Browser gemessen hat. Erfundene Namen.
+describe("Baum: Großbuchstaben ohne Messung (#2719)", () => {
+  const CAPS = ["THE UNSTOPPABLE BROTHERHOOD", "GOODGUYS GAMING CREW", "ABCDEFGHJKNOPQRSTUVD", "Q".repeat(22)];
+  const px = (value) => (value * 25.4) / 96;
+
+  test("die im Browser abgeschnittenen Fälle stehen kleiner - kurze Namen bleiben wie bisher", () => {
+    // Abgeschnitten waren (Chromium): der fette Sieger quer, die anderen hoch, lauter „Q“ in beiden Richtungen.
+    expect(treeSlotFit({ label: CAPS[0], kind: "player", winner: true }, "landscape").fit).toBe("small");
+    for (const label of CAPS.slice(1)) expect(treeSlotFit({ label, kind: "player" }, "portrait").fit).toBe("small");
+    expect(treeSlotFit({ label: CAPS[3], kind: "player" }, "landscape").fit).toBe("small");
+    for (const orientation of ["landscape", "portrait"]) {
+      for (const label of ["Dino", "Spieler 12", "Team Probeberg"]) expect(treeSlotFit({ label, kind: "player" }, orientation)).toEqual({ fit: undefined, height: TREE.cardRow });
+    }
+  });
+
+  test("die Schätzung liegt nicht unter der im Browser gemessenen Breite (9 pt)", () => {
+    expect(estimateTextWidth(CAPS[0], { pt: 9, weight: 800 })).toBeGreaterThan(px(227));
+    expect(estimateTextWidth(CAPS[1], { pt: 9 })).toBeGreaterThan(px(169));
+    expect(estimateTextWidth(CAPS[2], { pt: 9 })).toBeGreaterThan(px(172));
+    expect(estimateTextWidth(CAPS[3], { pt: 9 })).toBeGreaterThan(px(231));
+    expect(estimateTextWidth("ABCDEFGH")).toBeGreaterThan(estimateTextWidth("abcdefgh"));
+    expect(estimateTextWidth("abcdefgh", { weight: 800 })).toBeGreaterThan(estimateTextWidth("abcdefgh"));
+    expect(estimateTextWidth("abcdefgh", { pt: 7.5 })).toBeLessThan(estimateTextWidth("abcdefgh"));
+  });
+
+  test("Umbruch wie im Browser: nach Wörtern, ein zu langes Wort mitten drin", () => {
+    const word = estimateTextWidth("abcde");
+    expect(measuredLines("abcde abcde", word * 3)).toBe(1);
+    expect(measuredLines("abcde abcde", word * 1.5)).toBe(2);
+    expect(measuredLines("abcdeabcdeabcde", word * 1.2)).toBe(3);
+    expect(measuredLines("", 10)).toBe(1);
   });
 });

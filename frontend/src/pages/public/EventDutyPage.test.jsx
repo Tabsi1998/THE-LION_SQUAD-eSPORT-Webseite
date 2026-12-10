@@ -107,3 +107,9 @@ test("Stufe 4: „nicht erschienen“ und ohne Stand kein Chip", async () => {
   await screen.findByTestId("event-duty-block-s-1");
   expect(screen.queryByTestId("event-duty-done-s-1")).toBeNull();
 });
+
+test("Stufe 4, Teil 3: Ansprechpersonen finden den Weg zu „Geleistet“", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, contact_done_url: "/events/winterfest/dienst/geleistet" } });
+  renderPage();
+  expect(await screen.findByTestId("event-duty-contact-done")).toHaveAttribute("href", "/events/winterfest/dienst/geleistet");
+});

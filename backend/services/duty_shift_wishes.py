@@ -164,8 +164,11 @@ async def decorate_admin_view(db, roster: dict, view: dict) -> dict:
 
 async def has_duty_or_invite(db, user: dict | None, now: datetime | None = None) -> bool:
     """Merker ``has_duty_roster``: ein veröffentlichter Dienst (``duty_roster.has_published_duty``) oder eine laufende Abfrage der
-    Schicht-Wünsche an die Person - dann führt „Mein Dienst“ dorthin, auch ohne eingeteilten Dienst."""
+    Schicht-Wünsche an die Person oder ein Bereich als Ansprechperson - dann führt „Mein Dienst“ dorthin, auch ohne eingeteilten Dienst."""
     if await duty_roster.has_published_duty(db, user, now):
+        return True
+    # Ansprechperson ohne eigenen Dienst (QA TAB-314): „Mein Dienst“ führt zu „Geleistet“.
+    if await duty_roster.my_contact_rows(db, user, now):
         return True
     return bool(user and await open_rows(db, user, now))
 

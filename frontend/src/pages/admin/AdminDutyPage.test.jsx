@@ -120,6 +120,21 @@ test("Dienstpläne: je Event der nächste Dienst und der Weg zu „Mein Dienst�
   authState.user = { id: "u", role: "player", mfa_enabled: true, auth_mfa_verified: true };
 });
 
+// Ansprechperson ohne eigenen Dienst (QA TAB-314): Die Zeile führt zu „Geleistet“ - mit Bereich und offener Zahl.
+test("Ansprechperson: je Event der Weg zu „Geleistet“, auch ohne eigenen Dienst", async () => {
+  authState.user = { id: "c", role: "player", has_duty_roster: true };
+  renderWith({ assignments: [], moderation: null, lead_today: [], rosters: [], contact_rosters: [
+    { kind: "contact", id: "e-1", title: "Winterfest", slug: "winterfest", url: "/events/winterfest/dienst/geleistet",
+      areas: ["Bar", "Kassa"], starts_at: "2026-12-12T11:00:00Z", open: 3, cancelled: false },
+  ] });
+  const row = await screen.findByTestId("duty-contact-e-1");
+  expect(row).toHaveTextContent("Geleistet · Winterfest");
+  expect(row).toHaveTextContent("Ansprechperson für Bar, Kassa · 3 offen");
+  expect(screen.getByTestId("duty-contact-open-e-1")).toHaveAttribute("href", "/events/winterfest/dienst/geleistet");
+  expect(screen.queryByTestId("duty-empty")).toBeNull();
+  authState.user = { id: "u", role: "player", mfa_enabled: true, auth_mfa_verified: true };
+});
+
 // Leitstand (E.4, Nr. 152): „Mein Dienst“ führt je Season mit der eigenen Zahl in den Leitstand.
 test("Leitstand der Seasons mit eigener und offener Zahl und Link auf #leitstand", async () => {
   renderWith({ assignments: [], moderation: null, lead_today: [], league_desks: [

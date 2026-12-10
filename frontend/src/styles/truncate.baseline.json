@@ -5,7 +5,6 @@
     "components/tls/DiscordNow.jsx": 1,
     "components/tls/MarkdownEditor.jsx": 1,
     "components/tls/MentionTextarea.jsx": 2,
-    "components/tls/print/PrintSheets.jsx": 2,
     "components/tls/references/PartnerHostBadge.jsx": 1,
     "components/tls/references/referenceParts.jsx": 2,
     "components/tls/rewards/rewards.css": 1,
@@ -27,7 +26,6 @@
     "pages/public/EasterHuntPage.jsx": 2,
     "pages/public/EsportsOverviewPage.jsx": 2,
     "pages/public/ResultSharePage.jsx": 1,
-    "pages/public/SponsorsPage.jsx": 1,
-    "styles/printView.css": 2
+    "pages/public/SponsorsPage.jsx": 1
   }
 }

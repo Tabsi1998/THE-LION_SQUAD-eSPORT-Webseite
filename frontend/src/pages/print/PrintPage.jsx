@@ -187,6 +187,16 @@ function PrintView({ scope }) {
     ? [subject.start_date ? formatWhen(subject.start_date, { relative: false }) : null, subject.game ? gameLabel(subject.game) : null, subject.location || subject.venue_name || null].filter(Boolean).join(" · ")
     : "";
 
+  // Der Turnierbaum misst Namen in der Druckschrift (#2719): ist sie geladen, wird neu gerechnet.
+  const [fontsReady, setFontsReady] = useState(0);
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.fonts?.load) return undefined;
+    let alive = true;
+    Promise.all(["400 9pt Outfit", "800 9pt Outfit"].map((font) => document.fonts.load(font)))
+      .then(() => alive && setFontsReady((value) => value + 1), () => {});
+    return () => { alive = false; };
+  }, []);
+
   const sheets = useMemo(() => {
     if (!data) return [];
     const out = [];
@@ -210,7 +220,8 @@ function PrintView({ scope }) {
       push("dienstplan", dutyPrintPages(duty, { orientation: listOrientation, group: dutyGroup }), listOrientation, `${base}/dienst`, "Mein Dienst – für Eingeteilte");
     }
     return out;
-  }, [data, parts, scope, treeOrientation, listOrientation, scheduleOrder, base, staff, list, mode, dutyLead, duty, dutyGroup]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fontsReady`: nach dem Laden der Druckschrift neu messen (lib/printView treeSlotFit)
+  }, [data, parts, scope, treeOrientation, listOrientation, scheduleOrder, base, staff, list, mode, dutyLead, duty, dutyGroup, fontsReady]);
 
   const stamp = stampText(now);
   const printable = sheets.length > 0;

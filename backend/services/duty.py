@@ -159,13 +159,15 @@ async def duty_overview(db, user: dict, now: datetime | None = None, *, desks: b
         wanted = sorted(await staffed_league_ids(db, user))
         async for row in db.leagues.find({"id": {"$in": wanted}}, {"_id": 0, "id": 1, "name": 1, "slug": 1}):
             league_rows.append({**row, "capabilities": sorted(await capabilities_of(db, user, row["id"]))})
-    from services.duty_roster import my_roster_rows
+    from services.duty_roster import my_contact_rows, my_roster_rows
     from services.duty_shift_wishes import open_rows as open_shift_wishes
 
     return {
         "assignments": await helper_rows(db, user, now),
         # Dienstplan (#2635): je Event mit veröffentlichtem eigenem Dienst eine Zeile - auch für Community-Konten ohne Bereich.
         "rosters": await my_roster_rows(db, user, now),
+        # Ansprechperson eines Bereichs (QA TAB-314): „Geleistet“ - auch ohne eigenen Dienst. Eigene Liste, die App kennt sie noch nicht.
+        "contact_rosters": await my_contact_rows(db, user, now),
         # Schicht-Wünsche (#2718): laufende Abfragen, zu denen die Person eingeladen ist.
         "shift_wishes": await open_shift_wishes(db, user, now),
         "leagues": sorted(league_rows, key=lambda row: str(row.get("name") or "").casefold()),
