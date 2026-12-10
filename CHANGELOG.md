@@ -1,33 +1,31 @@
 # Changelog
 
-## [1.127.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.126.0...v1.127.0) (2026-12-10)
-
+## 1.127.0 (10.12.2026)
 
 ### Neu
 
-* **events:** Dienstplan – Ansprechpersonen erfassen „Geleistet“ für ihren Bereich ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 3) ([#2854](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2854)) ([c0e351d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c0e351dce78b5a8fbc70934cae67e5116c09db72))
-* **events:** Dienstplan – geleistete Dienste ins Vereinsmodul, „Geleistet“ in „Mein Dienst“ ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 2) ([#2850](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2850)) ([4f47726](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4f47726a77c864f6a5704def32b870b15b724708))
-* **events:** Dienstplan – geleistete Dienste und Stunden erfassen ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 1) ([#2843](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2843)) ([3fc3af2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3fc3af2780d16e260c3291fe305926ad253b1617))
-* **events:** Dienstplan – TV „Wer ist gerade wo“ ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 5) ([#2860](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2860)) ([f7d5f70](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7d5f70b1ec4cedcdac3dc87f3092f1f9fa6f945))
-* Getränke-Strichliste als Barverkauf in Dolibarr buchen ([#2841](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2841)) ([2d4ccd8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2d4ccd8f3505ffce54bd56fabe8f3d5c423e92e5))
-* Shop – Benachrichtigungen für Käufer und Finanzen, Zahlungserinnerung nach 10 und 17 Tagen ([#2837](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2837)) ([4b732cd](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4b732cd58aefc6be4bd1f9c3715eb96e77d5caf6))
-* Shop – Bestellübersicht für Finanzen mit Filtern, Aktionen und CSV ([#2836](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2836)) ([e3eb8f5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e3eb8f55ebf7024309bbdfc3d11f2139101ad196))
-* Team-Liga ausbauen, Teil 1 – vorher sichern, keine neue Team-Liga mehr ([#2846](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2846)) ([0835fab](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0835fab8e36b0e3ae03c173326b1c054618bb32f))
-* Team-Liga ausbauen, Teil 2 – Saisons werden Referenzen, alte Adressen leiten weiter ([#2851](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2851)) ([90da8ec](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/90da8ec89de9a6403f940236a66c7cefae02cbea))
-* Team-Liga ausbauen, Teil 3 – Backend ohne Spiele, Maps, Aufstellung und Tabelle ([#2859](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2859)) ([12c49c7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/12c49c7851b53d29f48629fc58352312f4dfe1f6))
-* Team-Liga ausbauen, Teil 4 – Web ohne Spiele, Maps, Aufstellung und Tabelle ([#2861](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2861)) ([258c68c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/258c68c35b259e100863ce42a89bb9356bdf853c))
-* **turniere:** Gruppenphase zieht automatisch in die K.-o.-Phase ein (Teil 1) ([#2842](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2842)) ([6b85a3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6b85a3b42141e0c087f35fe591468e8891ff913c))
-
+* **events:** Dienstplan – Ansprechpersonen erfassen „Geleistet“ für ihren Bereich ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 3) (#2854)
+* **events:** Dienstplan – geleistete Dienste ins Vereinsmodul, „Geleistet“ in „Mein Dienst“ ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 2) (#2850)
+* **events:** Dienstplan – geleistete Dienste und Stunden erfassen ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 1) (#2843)
+* **events:** Dienstplan – TV „Wer ist gerade wo“ ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 5) (#2860)
+* Getränke-Strichliste als Barverkauf in Dolibarr buchen (#2841)
+* Shop – Benachrichtigungen für Käufer und Finanzen, Zahlungserinnerung nach 10 und 17 Tagen (#2837)
+* Shop – Bestellübersicht für Finanzen mit Filtern, Aktionen und CSV (#2836)
+* Team-Liga ausbauen, Teil 1 – vorher sichern, keine neue Team-Liga mehr (#2846)
+* Team-Liga ausbauen, Teil 2 – Saisons werden Referenzen, alte Adressen leiten weiter (#2851)
+* Team-Liga ausbauen, Teil 3 – Backend ohne Spiele, Maps, Aufstellung und Tabelle (#2859)
+* Team-Liga ausbauen, Teil 4 – Web ohne Spiele, Maps, Aufstellung und Tabelle (#2861)
+* **turniere:** Gruppenphase zieht automatisch in die K.-o.-Phase ein (Teil 1) (#2842)
 
 ### Fehlerbehebungen
 
-* Gruppen auslosen mit nur einer Gruppe endet nicht mehr in einem Serverfehler ([#2863](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2863)) ([6ede863](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6ede863590f76f7db4f16d95934b24e9f5590ec2))
-* Gruppentabelle zählt kampflose Wertung als Sieg statt Unentschieden ([#2862](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2862)) ([93e300f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/93e300fbddd230f201c712912c0b7c38f2461665))
-* Vereinsname in Backend-Texten nie mehr in der Kurzform ([#2773](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2773), Teil 2) ([#2864](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2864)) ([0cb3382](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0cb3382cf9df2208069af25dcb81cbafe9820f08))
-* **web:** Druckansicht – Listen zeigen lange Namen ganz statt mit „…“ ([#2852](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2852)) ([d4e9ea6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d4e9ea638733374a97b2ec230fc2cfc9be3f24e7))
-* **web:** Druckansicht – Turnierbaum zeigt lange Namen ganz statt mit „…“ ([#2853](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2853)) ([58b380c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/58b380cedf5e59286d5f7f0ed198cd68ac959169))
-* **web:** Fast-Lap-Verwaltung zeigt lange Namen ganz statt mit „…“ ([#2858](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2858)) ([39c8b8f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/39c8b8f304828b56801ff76a5062b7040d16393e))
-* **web:** TV-Tabelle und Aufruf-Tafel zeigen lange Namen ganz statt mit „…“ ([#2847](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2847)) ([ce4ff92](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ce4ff92b22ca20bae2cf70358c906fb293e195ae))
+* Gruppen auslosen mit nur einer Gruppe endet nicht mehr in einem Serverfehler (#2863)
+* Gruppentabelle zählt kampflose Wertung als Sieg statt Unentschieden (#2862)
+* Vereinsname in Backend-Texten nie mehr in der Kurzform ([#2773](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2773), Teil 2) (#2864)
+* **web:** Druckansicht – Listen zeigen lange Namen ganz statt mit „…“ (#2852)
+* **web:** Druckansicht – Turnierbaum zeigt lange Namen ganz statt mit „…“ (#2853)
+* **web:** Fast-Lap-Verwaltung zeigt lange Namen ganz statt mit „…“ (#2858)
+* **web:** TV-Tabelle und Aufruf-Tafel zeigen lange Namen ganz statt mit „…“ (#2847)
 
 ## 1.126.0 (09.12.2026)
 
