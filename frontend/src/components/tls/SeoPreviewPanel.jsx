@@ -117,9 +117,9 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
       </div>
 
       <div className="grid gap-2 tls-type-small text-white/50 sm:grid-cols-2">
-        <div className="flex min-w-0 items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2">
-          <Link2 className="h-3.5 w-3.5 shrink-0 text-brand" />
-          <span className="truncate">{canonical || "Der Link steht nach dem ersten Speichern fest."}</span>
+        <div className="flex min-w-0 items-start gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2">
+          <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+          <span className="min-w-0 break-all" data-testid="seo-preview-link">{canonical || "Der Link steht nach dem ersten Speichern fest."}</span>
         </div>
         <div className="rounded-sm border border-white/10 bg-[#121212] px-3 py-2">
           <span className="text-white/35">Suchmaschinen:</span> <span className="font-bold text-white/70" data-testid="seo-preview-robots">{robotsLabel}</span>

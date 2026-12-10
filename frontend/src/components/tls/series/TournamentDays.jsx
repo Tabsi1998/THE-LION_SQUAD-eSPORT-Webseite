@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { formatNumber } from "@/lib/standingsTable";
 import { roundLabel, roundWhen } from "@/lib/referenceCalendar";
 import { nameOf, roundColumns } from "@/lib/referenceSeriesTable";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { bonusLabels, dayRounds, dayTable, doubleUpDayText, hasLobbies, isDoubleUp, lobbies, placeTone, playerDays, roundPlace, roundsOfDay } from "@/lib/seriesDays";
 import "./referenceSeries.css";
 
@@ -147,11 +149,11 @@ function LobbyView({ table, count, scheme, onOpen }) {
               <h3 className="tls-type-label text-white/55">Lobby {group.lobby}</h3>
               <ol className="mt-2 space-y-1">
                 {group.members.map(({ item, entry, place }) => (
-                  <li key={item.key} className="flex items-center gap-2 tls-type-small tabular-nums">
+                  <li key={item.key} className="flex items-start gap-2 tls-type-small tabular-nums">
                     <span className="tls-day-cell w-7" data-tone={placeTone(place) || undefined}>{place ?? "–"}</span>
-                    <span className="min-w-0 flex-1 truncate">
+                    <span className="min-w-0 flex-1">
                       {item.name_hidden ? <span className="text-white/40 italic">{nameOf(item)}</span>
-                        : <button type="button" onClick={() => onOpen(item.key)} className="tls-day-name text-left text-white">{nameOf(item)}</button>}
+                        : <button type="button" onClick={() => onOpen(item.key)} className={`tls-day-name text-left text-white ${nameWrapClass(nameOf(item))}`}><BreakableName>{nameOf(item)}</BreakableName></button>}
                     </span>
                     <span className="text-white/70">{formatNumber(entry.points)}</span>
                   </li>

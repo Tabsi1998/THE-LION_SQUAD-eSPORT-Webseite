@@ -284,7 +284,12 @@ Zweiter Teil: TV-Tabelle und Aufruf-Tafel (oben unter **TV**), geprüft in `e2e/
 `e2e/druck-lange-namen.spec.js` hoch und quer. Vierter Teil: der Turnierbaum im Druck (ebenda). Fünfter Teil: die
 Fast-Lap-Verwaltung (`components/tls/fastlap/`) – Fahrer, Gäste, Station, Versuch und Strecke stehen ganz (`nameWrapClass`,
 `<BreakableName>`, sonst `tls-wrap`), auch in den Knöpfen „Am Start“ und der Gästewahl; geprüft im schlimmsten Fall von
-`e2e/fastlap-event.spec.js` bei 375 und 1366 px. Offen: Serien, `AccountBox`.
+`e2e/fastlap-event.spec.js` bei 375 und 1366 px. Sechster Teil: Serien und `AccountBox` – auf der Serienseite die
+Rangliste je Kennzahl der Statistik, die Lobby-Ansicht der Turniertage und der Kopf des Original-Vollbilds, in der
+Verwaltung der Kasten „Konto“ des Vereinsprofils (Name, @Benutzername, E-Mail, auch in den Suchtreffern); geprüft in
+`Series.longNames.test.jsx` und `AccountBox.longNames.test.jsx`. Die Map-Zeile der Team-Liga bricht seit
+dem Umbau der Team-Liga (#2025) um. In `SeoPreviewPanel` kürzen nur noch die Nachbildungen der Google- und
+Teilen-Vorschau (in `ALLOWED`, weil Google selbst so kürzt); der Link darunter bricht um. Damit ist Stufe 3 abgeschlossen.
 
 ## Datum (#1307)
 

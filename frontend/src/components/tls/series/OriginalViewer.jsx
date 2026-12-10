@@ -80,10 +80,10 @@ export function OriginalViewer({ items, start = 0, title = "", onClose }) {
     <div ref={container} role="dialog" aria-modal="true" aria-label={title ? `Original-Bilder: ${title}` : "Original-Bilder"}
       className="tls-lightbox tls-original-viewer fixed inset-0 z-50 flex flex-col bg-black/[0.97]" data-testid="original-viewer">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" data-testid="original-viewer-backdrop" />
-      <header className="relative z-10 flex items-center gap-3 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2 sm:px-6">
+      <header className="relative z-10 flex items-start gap-3 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2 sm:px-6">
         <div className="min-w-0 flex-1">
-          {title && <p className="truncate tls-type-small text-white/55">{title}</p>}
-          <p className="truncate tls-type-small font-bold text-white" data-testid="original-viewer-label">{labelOf(item)}</p>
+          {title && <p className="tls-wrap tls-type-small text-white/55">{title}</p>}
+          <p className="tls-wrap tls-type-small font-bold text-white" data-testid="original-viewer-label">{labelOf(item)}</p>
         </div>
         {count > 1 && <span className="shrink-0 tls-type-small tls-type-num text-white/60" data-testid="original-viewer-count">{index + 1} / {count}</span>}
         <button type="button" onClick={onClose} className="tls-original-viewer__icon" aria-label="Schließen" data-testid="original-viewer-close">
