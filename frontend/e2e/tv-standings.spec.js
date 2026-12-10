@@ -3,10 +3,11 @@ const { mockTvApi } = require("./fixtures/tvMock");
 
 // Folie „Tabelle“ am TV mit langen Namen (#2719): Namen brechen um statt „…“, lange eine Stufe kleiner - und nichts läuft
 // aus der Tabelle oder aus dem Bild. Passt es nicht auf ein Bild, blättert die Folie. Bei 1920×1080 und 1280×720, normale
-// und große Schrift. Alle Namen erfunden, alle Antworten aus dem Test (page.route). Bild in SHOT_DIR, wenn gesetzt.
+// und große Schrift - jede Seite der Folie, auch die letzte mit weniger Gruppen. Alle Namen erfunden, alle Antworten aus dem
+// Test (page.route). Bild in SHOT_DIR, wenn gesetzt.
 
 const SHOTS = process.env.SHOT_DIR || "";
-const TV = "/display/bracket/t1?key=tv-schluessel&pixel_shift=0&playlist=tree-1";
+const TV = "/display/bracket/t1?key=tv-schluessel&pixel_shift=0&reduce_motion=1&playlist=tree-2";
 const LONG = [
   "Donaudampfschifffahrtsgesellschaftskapitäne Esports Akademie",
   "Die Unaufhaltsamen Nordlicht-Wölfe aus dem Waldviertel",
@@ -26,20 +27,28 @@ function bracket(format, standings) {
 }
 
 const LEAGUE = Array.from({ length: 16 }, (_, index) => row(`r${index}`, nameAt(index), index + 1, index === 3 ? { guest_badge: { label: "Gast" } } : {}));
-const GROUPS = "abcdefgh".split("").map((key, group) => ({
+const groupsOf = (count, size) => "abcdefgh".slice(0, count).split("").map((key, group) => ({
   group: { id: `g-${key}`, group_key: key },
-  standings: Array.from({ length: 8 }, (_, index) => row(`r-${group}-${index}`, nameAt(group * 8 + index), index + 1)),
+  // Lange Namen teils als Gastteam: „· Gast“ fließt hinter dem Namen mit und muss in der Rechnung stecken.
+  standings: Array.from({ length: size }, (_, index) => row(`r-${group}-${index}`, nameAt(group * size + index), index + 1, index === 3 ? { guest_badge: { label: "Gast" } } : {})),
 }));
+const GROUPS = groupsOf(8, 8);
+// Die letzte Seite hat ein anderes Raster als die übrigen (3 + 1 Gruppen), und eine Gruppe, die allein nicht auf ein Bild passt.
+const CASES = [["Liga", bracket("league", LEAGUE)], ["Gruppen", bracket("groups", GROUPS)], ["4×12", bracket("groups", groupsOf(4, 12))], ["1×30", bracket("groups", groupsOf(1, 30))]];
 
 /** Jede Seite der Folie: kein Name abgeschnitten, keine Zeile außerhalb ihrer Tabelle oder des Bilds. */
 function inspect(page) {
   return page.evaluate(() => {
     const view = { width: window.innerWidth, height: window.innerHeight };
     const slide = document.querySelector("[data-testid='tv-standings-slide']");
+    if (!slide) return { problems: [], page: "", names: 0, missing: true };
     const problems = [];
+    // Die Folie hat eine feste Höhe zwischen Kopf- und Fußleiste; eine Tabelle, die darüber hinaus wächst, liefe in die Leiste.
+    const area = slide.getBoundingClientRect();
     for (const block of slide.querySelectorAll(".tv-standings__block")) {
       const frame = block.getBoundingClientRect();
       if (frame.bottom > view.height + 1 || frame.right > view.width + 1) problems.push(`Tabelle außerhalb des Bilds: ${block.dataset.testid}`);
+      if (frame.bottom > area.bottom + 1) problems.push(`Tabelle unter der Folie: ${block.dataset.testid} (${Math.round(frame.bottom - area.bottom)} px)`);
       for (const cell of block.querySelectorAll("td.tv-standings__name")) {
         const text = cell.querySelector(".tv-standings__nametext");
         const rect = cell.getBoundingClientRect();
@@ -54,18 +63,34 @@ function inspect(page) {
 
 for (const [label, viewport] of [["1920", { width: 1920, height: 1080 }], ["1280", { width: 1280, height: 720 }]]) {
   for (const size of ["", "&text_size=large"]) {
-    for (const [kind, data] of [["Liga", bracket("league", LEAGUE)], ["Gruppen", bracket("groups", GROUPS)]]) {
-      test(`${kind} ${label}${size ? " groß" : ""}: lange Namen ganz, nichts außerhalb des Bilds`, async ({ page }) => {
+    for (const [kind, data] of CASES) {
+      test(`${kind} ${label}${size ? " groß" : ""}: lange Namen ganz, nichts außerhalb des Bilds - auf jeder Seite`, async ({ page }) => {
+        test.setTimeout(90_000);
         await page.setViewportSize(viewport);
         await page.clock.install({ time: new Date("2026-11-15T20:00:00+01:00") });
         await mockTvApi(page, { bracket: data });
         await page.goto(`${TV}${size}`);
         await expect(page.getByTestId("bracket-tv")).toHaveAttribute("data-slide", "table", { timeout: 8000 });
-        await page.waitForTimeout(700);
-        const result = await inspect(page);
-        if (SHOTS) await page.screenshot({ path: `${SHOTS}/tv-standings-${kind}-${label}${size ? "-gross" : ""}.png` });
-        expect(result.names).toBeGreaterThan(0);
-        expect(result.problems).toEqual([]);
+        const seen = new Map();
+        let total = 1;
+        // Jeder Durchgang der Wiedergabeliste zeigt die nächste Seite; so lange nachsehen, bis jede einmal da war.
+        // Jeder Durchgang der Wiedergabeliste (Spielplan, Tabelle) zeigt die nächste Seite - mit der Test-Uhr vorgespult.
+        for (let step = 0; step < 80 && seen.size < total; step += 1) {
+          const result = await inspect(page);
+          const [current, count] = (result.page || "1/1").split("/").map(Number);
+          if (!result.missing) total = count;
+          if (!result.missing && !seen.has(current)) {
+            seen.set(current, result);
+            if (SHOTS) await page.screenshot({ path: `${SHOTS}/tv-standings-${kind}-${label}${size ? "-gross" : ""}-${current}.png` });
+          }
+          await page.clock.runFor(1000);
+          await page.waitForTimeout(60);
+        }
+        expect(seen.size).toBe(total);
+        for (const [current, result] of seen) {
+          expect(result.names, `Seite ${current}`).toBeGreaterThan(0);
+          expect(result.problems, `Seite ${current}/${total}`).toEqual([]);
+        }
       });
     }
   }

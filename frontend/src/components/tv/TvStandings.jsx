@@ -128,6 +128,13 @@ function chunk(list, size) {
   return out;
 }
 
+/** Eine Gruppe, die allein nicht auf ein Bild passt, in Teile mit so vielen Zeilen, wie bei `fit.rowU` hineingehen. */
+function splitGroup(section, fit) {
+  const cap = Math.max(1, Math.floor((fit.share * section.rows.length) / fit.rowU));
+  const parts = chunk(section.rows, cap);
+  return parts.map((rows, index) => [{ ...section, rows, part: `${section.key}-${index + 1}`, label: section.label ? `${section.label} (${index + 1}/${parts.length})` : section.label }]);
+}
+
 /** Wie Gruppen nebeneinander stehen und wie hoch ihre Zeilen dann werden dürfen. */
 function groupLayout(count, longest, large) {
   const cols = groupColumns(count);
@@ -170,31 +177,39 @@ export function TvStandingsSlide({ standings, nameLabel = "Name", final = false,
     const pages = chunk(rows, two ? cap * 2 : cap);
     const shown = pages[turn % pages.length];
     const halves = shown.length > (two ? Math.min(cap, SPLIT_AFTER) : cap) ? [shown.slice(0, Math.ceil(shown.length / 2)), shown.slice(Math.ceil(shown.length / 2))] : [shown];
+    // Steht die Seite doch einspaltig da (letzte Seite), haben die Namen die volle Breite - keine unnötig kleinere Schrift.
+    const fitSmall = two && halves.length === 1 ? nameRowsOf([{ rows: shown }], { width, cols: 1, compact: false, grouped: false, scale, minRow: baseRow }).small : small;
     return (
       <section ref={areaRef} className="tv-standings" data-testid="tv-standings-slide" data-split={halves.length > 1 ? "1" : undefined} data-page={pages.length > 1 ? `${(turn % pages.length) + 1}/${pages.length}` : undefined}
         style={{ "--tv-cols": halves.length, "--tv-row-h": rowHeight(roomPerRow(1, halves[0].length, { titled: false, large }), minRow) }}>
         {halves.map((half, index) => (
-          <TableBlock key={index} rows={half} columns={columns} nameLabel={nameLabel} final={final} small={small} startRank={index ? halves[0].length : 0} testId={`tv-standings-part-${index + 1}`} />
+          <TableBlock key={index} rows={half} columns={columns} nameLabel={nameLabel} final={final} small={fitSmall} startRank={index ? halves[0].length : 0} testId={`tv-standings-part-${index + 1}`} />
         ))}
       </section>
     );
   }
-  const longest = Math.max(...sections.map((section) => section.rows.length));
-  const fitOf = (count) => {
-    const layout = groupLayout(count, longest, large);
-    return { ...layout, ...nameRowsOf(sections, { width, cols: layout.cols, compact: layout.compact, grouped: true, scale, minRow: baseRow }) };
+  // Je Seite: wie die Gruppen nebeneinander stehen und wie hoch ihre Zeilen für die längsten Namen sein müssen (#2719).
+  const fitOf = (list) => {
+    const layout = groupLayout(list.length, Math.max(...list.map((section) => section.rows.length)), large);
+    return { ...layout, ...nameRowsOf(list, { width, cols: layout.cols, compact: layout.compact, grouped: true, scale, minRow: baseRow }) };
   };
+  const fits = (list) => {
+    const fit = fitOf(list);
+    return fit.share >= fit.rowU;
+  };
+  // Jede Seite muss passen - auch die letzte mit weniger Gruppen (anderes Raster, andere Schrift).
   let perPage = sections.length;
-  for (let fit = fitOf(perPage); perPage > 1 && fit.share < fit.rowU; fit = fitOf(perPage)) perPage -= 1;
-  const pages = chunk(sections, perPage);
+  while (perPage > 1 && !chunk(sections, perPage).every(fits)) perPage -= 1;
+  // Passt auch eine Gruppe allein nicht, blättert sie selbst: ihre Zeilen auf mehrere Seiten, nie abgeschnitten.
+  const pages = perPage > 1 ? chunk(sections, perPage) : sections.flatMap((section) => (fits([section]) ? [[section]] : splitGroup(section, fitOf([section]))));
   const shown = pages[turn % pages.length];
-  const { cols, compact, share, rowU, small } = fitOf(shown.length);
+  const { cols, compact, share, rowU, small } = fitOf(shown);
   return (
     <section className="tv-standings tv-standings--groups" data-testid="tv-standings-slide" data-compact={compact ? "1" : undefined} data-page={pages.length > 1 ? `${(turn % pages.length) + 1}/${pages.length}` : undefined}
       ref={areaRef} style={{ "--tv-cols": cols, "--tv-row-h": rowHeight(share, rowU) }}>
       {shown.map((section) => (
         // Ein Gruppenplatz ist kein Podest - kein Gold.
-        <TableBlock key={section.key} title={section.label} rows={section.rows} columns={tvTableColumns(section.rows, { compact })} nameLabel={nameLabel} small={small} testId={`tv-standings-group-${section.key}`} />
+        <TableBlock key={section.part || section.key} title={section.label} rows={section.rows} columns={tvTableColumns(section.rows, { compact })} nameLabel={nameLabel} small={small} testId={`tv-standings-group-${section.key}`} />
       ))}
     </section>
   );

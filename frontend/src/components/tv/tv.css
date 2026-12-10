@@ -1660,10 +1660,9 @@ td.tv-standings__rank { font-weight: 800; color: var(--tv-muted); }
    sind so hoch, dass der längste hineinpasst (TvStandings, lib/tvTable tvNameRows) - sonst blättert die Folie. */
 .tv-standings__name { text-align: left; font-weight: 600; line-height: var(--tv-lh-name); }
 .tv-standings__name[data-fit="small"] { font-size: var(--tv-fs-name-min); }
-/* „· Gast“ (#1665) steht hinter dem Namen und bleibt immer sichtbar. */
-.tv-standings__namerow { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
-.tv-standings__nametext { min-width: 0; overflow-wrap: anywhere; }
-.tv-standings__guest { flex: none; white-space: pre; }
+/* „· Gast“ (#1665) fließt hinter dem Namen mit (so rechnet auch tvNameRows) und bricht nie in sich um. */
+.tv-standings__namerow { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.tv-standings__guest { white-space: nowrap; }
 /* Liga-Staffel (E.1, #1625): am Tabellenende „ausgetreten“ bzw. „disqualifiziert“ - leiser als der Name. */
 .tv-standings__exit { color: var(--tv-muted); font-weight: 500; }
 .tv-standings--groups[data-compact="1"] .tv-standings__row { font-size: var(--tv-fs-name-min); }
