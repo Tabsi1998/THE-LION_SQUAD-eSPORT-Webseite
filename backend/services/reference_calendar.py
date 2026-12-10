@@ -16,7 +16,9 @@ und der Parser für eingefügte Terminlisten.
   (``country_code``, #1925) - etwa „R1 · 18.06.2026 · Aserbaidschan“. Ein Lauf am Kürzel („R1S“, „R1 Sprint“, „R1 Q“,
   #1930) kommt nach ``session`` statt in den Ort (``race_weekend.take_code``); die Ablauf je Runde legt
   ``race_weekend.expand_paste`` an. Gegner und Spieltag-Zeitraum der Team-Liga liest der Parser nicht mehr (#2025,
-  Teil 3).
+  Teil 3); ein Zeitraum wie „13.–15.06.“ oder „13.06.–15.06.2026“ wird zum ersten Tag (``_take_first_day``), damit der
+  Rest weder als Datum noch als Ort zählt. Ein gespeichertes ``club_day_end`` alter Termine gilt weiter: bis zum
+  letzten Tag ist der Termin „heute“.
 - **Termin offen** (#2015): „offen“, „?“ oder „tbd“ an Stelle des Datums heißt kein Datum (``open``) - optional mit
   Uhrzeit (sonst die Standard-Uhrzeit, gemerkt als ``time``, bis das Datum nachgetragen wird) und Ort. Eine Zeile
   danach ohne Datum rechnet vom letzten Datum weiter. ``missing_codes`` nennt die Kürzel für „fehlende Termine
@@ -33,6 +35,10 @@ from services import series_kinds
 from services.round_countries import detect_country
 from services.series_standings import ordered_rounds
 from services.date_text import as_utc, format_moment
+
+# Ein Zeitraum in einer Terminzeile (nach dem Zusammenfassen höchstens ein Leerzeichen zwischen zwei Teilen).
+_WINDOW = re.compile(
+    r"(?<![\d.])(\d{1,2})\.(?:(\d{1,2})\.(\d{4}|\d{2})?)? ?[–-] ?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?!\d)")
 
 STATES = ("planned", "today", "missing", "cancelled", "postponed", "scored")
 MAX_LINES = 200
@@ -109,9 +115,10 @@ def round_status(rnd: dict, has_result: bool, today: str) -> str:
     if has_result or stored == "scored":
         return "scored"
     day = rnd.get("club_day") or club_day_of(rnd.get("starts_at"))
-    if day and day == today:
+    last = max(day, rnd.get("club_day_end") or day) if day else None  # Zeitraum alter Termine (#1931)
+    if day and day <= today <= last:
         return "today"
-    if day and day < today:
+    if last and last < today:
         return "missing"
     return "postponed" if stored == "postponed" else "planned"
 
@@ -164,6 +171,18 @@ def _clean_venue(text: str) -> str:
 # Wörter, die an Stelle des Datums „Termin offen“ heißen (#2015) - ohne Groß/klein, auch mit Trennzeichen daran.
 OPEN_WORDS = frozenset({"offen", "?", "tbd"})
 _WORD_EDGES = " ,;|·()[]"
+
+
+def _take_first_day(text: str) -> str:
+    """Aus einem Zeitraum („13.–15.06.“, „13.06.–15.06.2026“) wird sein erster Tag - das Ende fällt weg."""
+    line = " ".join(str(text or "").split())
+    found = _WINDOW.search(line)
+    if not found:
+        return text
+    start_day, start_month, start_year, _end_day, end_month, end_year = found.groups()
+    month = start_month or end_month  # „13.–15.06.“: der Monat steht nur am Ende
+    year = start_year or (end_year if not start_month else None)
+    return line[:found.start()] + f"{int(start_day):02d}.{int(month):02d}." + (year or "") + line[found.end():]
 
 
 def _take_open(text: str) -> tuple[str, bool]:
@@ -241,7 +260,7 @@ def parse_round_lines(text: str, *, season: str | None, today: str, default_week
     rows, errors = [], []
     previous: date | None = None
     for number, raw in lines:
-        rest, marked_open = _take_open(raw)
+        rest, marked_open = _take_open(_take_first_day(raw))
         day: date | None = None
         error = None
         iso = _ISO_DATE.search(rest)

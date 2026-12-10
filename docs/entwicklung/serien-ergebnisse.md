@@ -60,7 +60,7 @@ Runden, Fahrer des Tages, Ausfälle, Ø Start, Ø Ziel und gutgemachte Plätze (
 
 **Team-Liga (#1931)** – wird ausgebaut (#2025). Teil 1: keine neue Team-Liga mehr - weder als Spur, als Wechsel der
 Art, als Saison einer bestehenden Team-Liga noch über die Bündelung (422, `series_kinds.check_new_kind`); bestehende
-bleiben lesbar und bearbeitbar. Vor jedem weiteren Schritt liegt alles unverändert in `team_league_backups`
+blieben bis Teil 3 lesbar und bearbeitbar. Vor jedem weiteren Schritt liegt alles unverändert in `team_league_backups`
 (Startmigration 26, `services/team_league_backup.py`: Spuren, Saisons, Termine, Blätter samt Revisionen, Originale,
 Teilnehmer, Stände, Saison-Team, zugehörige Referenzen und Bündelungen; Protokoll `team_league.backup`). Tests, die
 eine alte Team-Liga brauchen, legen sie direkt in der Datenbank an (seit Teil 3 gibt es keinen Marker mehr).
@@ -94,6 +94,12 @@ Teil 3 (Backend ausgebaut): Spiele, Maps samt Veto und Map-Auswahl, Aufstellung,
 Heim/Auswärts und Spieltag-Zeitraum im Kalender, der Block `team_league` der Serienseite (Tabelle, Spielplan, Bilanz,
 Kader, Liga-Weg) und die Rechnung der Tabelle (`table`) sind weg - samt `team_league_page/maps/sheet/calendar.py`,
 `team_names.py` und der Vorlage `team_league_3_1_0` (eine schon gespeicherte Vorlage bleibt in den Einstellungen).
+Ein Zeitraum in der Terminliste („13.–15.06.“) wird zu seinem ersten Tag; ein gespeichertes `club_day_end` alter
+Termine gilt weiter („heute“ bis zum letzten Tag, auch in „Läuft gerade“).
+**Eingefroren:** Eine Saison, deren Spur noch die Art `team_league` hat oder die umgewandelt ist
+(`reference_series.is_frozen_team_league`), ändert niemand mehr: `series_write` bzw. `series_locked` antworten mit 409
+(`detail.message`, `detail.moved_to` = die Referenz), ebenso Original-Bilder (`refuse_frozen`). Erlaubt bleiben
+Stammdaten, Archivieren, Abschluss, Sichtbarkeit, Bündeln und Nachträge aus Zuordnungen (`frozen_ok=True`).
 Ältere Formulare und die heutige App schicken die Felder noch mit; der Server übergeht sie still. Daten bleiben:
 `reference_series.recompute_standings` rechnet eine Saison mit gespeicherter Tabelle oder `converted_reference_id` nicht
 mehr neu (`is_frozen_team_league`), damit ihr Endstand stehen bleibt. Weiter gelesen werden gespeicherte Blätter nur, wo

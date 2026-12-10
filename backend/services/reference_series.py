@@ -69,10 +69,17 @@ async def _catch_up(db, series_id: str) -> None:
 
 
 @asynccontextmanager
-async def series_write(db, series_id: str):
+async def series_write(db, series_id: str, *, frozen_ok: bool = False):
     """Sperre je Saison für einen schreibenden Vorgang (Wartezeit wie bei Turnieren). Ist sie zu lange besetzt oder
     geht sie verloren: 409 mit klarer Meldung - nichts halb Geschriebenes. Gleich nach dem Holen zieht sie offene
-    Nachträge aus Zuordnungen anderer Saisons nach (``_catch_up``)."""
+    Nachträge aus Zuordnungen anderer Saisons nach (``_catch_up``).
+
+    Eine Saison der ausgebauten Team-Liga (#2025, Teil 3) ist eingefroren: Blätter, Termine, Teilnehmer und
+    Anpassungen ändert niemand mehr (409, ``FROZEN``) - der Server kennt Spiele und Tabelle nicht mehr und würde sie
+    sonst still verlieren. ``frozen_ok`` lässt Vorgänge durch, die nur Stammdaten, Sichtbarkeit oder Verknüpfungen
+    ändern (Saison bearbeiten, archivieren, abschließen, Bündeln, Sichtbarkeit, Nachträge aus Zuordnungen)."""
+    if not frozen_ok:
+        await refuse_frozen(db, series_id)
     try:
         async with mutation_lock(db, series_write_resource(series_id), wait_seconds=SERIES_WAIT_SECONDS):
             await _catch_up(db, series_id)
@@ -88,19 +95,22 @@ async def series_write_all(db, series_ids):
     ``SERIES_WAIT_SECONDS``. Ist eine besetzt, kommt 409, bevor etwas geändert ist."""
     async with AsyncExitStack() as stack:
         for series_id in sorted({sid for sid in series_ids if sid}):
-            await stack.enter_async_context(series_write(db, series_id))
+            await stack.enter_async_context(series_write(db, series_id, frozen_ok=True))
         yield
 
 
-def series_locked(handler):
+def series_locked(handler=None, *, frozen_ok: bool = False):
     """Decorator für Routen mit ``series_id`` im Pfad: der ganze Vorgang läuft unter ``series_write``. Die Signatur
-    wird mit ausgewerteten Typen weitergegeben, damit FastAPI Körper und Abhängigkeiten der Route erkennt."""
+    wird mit ausgewerteten Typen weitergegeben, damit FastAPI Körper und Abhängigkeiten der Route erkennt.
+    ``@series_locked(frozen_ok=True)`` für Vorgänge, die auch eine eingefrorene Team-Liga-Saison betreffen dürfen."""
+    if handler is None:
+        return functools.partial(series_locked, frozen_ok=frozen_ok)
     signature = inspect.signature(handler, eval_str=True)
 
     @functools.wraps(handler)
     async def locked(*args, **kwargs):
         series_id = kwargs["series_id"] if "series_id" in kwargs else args[0]
-        async with series_write(get_db(), series_id):
+        async with series_write(get_db(), series_id, frozen_ok=frozen_ok):
             return await handler(*args, **kwargs)
 
     locked.__signature__ = signature
@@ -116,7 +126,7 @@ async def follow_aliases_elsewhere(db, plan: dict[str, list[dict]]) -> tuple[lis
     updated, pending, changed = [], [], []
     for series_id, followups in plan.items():
         try:
-            async with series_write(db, series_id):
+            async with series_write(db, series_id, frozen_ok=True):
                 moved = []
                 for followup in followups:
                     moved += await series_participants.follow_alias(db, series_id, followup)
@@ -221,8 +231,9 @@ async def recompute_standings(db, series: dict) -> int:
     """Alle Stände einer Serie neu: aus dem Kalender (ohne archivierte Termine), den veröffentlichten Ergebnisblättern
     und den Teilnehmern. Bestehende Stände werden ersetzt, überholte entfernt. Liefert die Zahl der Stände.
 
-    Eine Saison der ausgebauten Team-Liga (#2025, Teil 3) rechnet nichts mehr: ihre gespeicherte Tabelle (Wertung
-    ``table``) bleibt, wie sie ist - der Rechenkern kennt keine Spiele mehr und würde sie sonst still entfernen."""
+    Eine Saison der ausgebauten Team-Liga (#2025, Teil 3, ``is_frozen_team_league``) rechnet nichts mehr: ihre
+    gespeicherte Tabelle (Wertung ``table``) bleibt, wie sie ist - der Rechenkern kennt keine Spiele mehr und würde sie
+    sonst still entfernen."""
     sid = series["id"]
     if await is_frozen_team_league(db, series):
         return 0
@@ -264,11 +275,27 @@ async def recompute_standings(db, series: dict) -> int:
     return len(snapshots)
 
 
-async def is_frozen_team_league(db, series: dict) -> bool:
-    """Saison einer alten Team-Liga (#2025): umgewandelt (``converted_reference_id``) oder mit gespeicherter Tabelle."""
+FROZEN = ("Diese Saison gehört zur ausgebauten Team-Liga und ist eingefroren. Das Ergebnis steht in der Referenz - "
+          "bitte dort ändern.")
+
+
+async def is_frozen_team_league(db, series: dict | None) -> bool:
+    """Saison einer alten Team-Liga (#2025): umgewandelt (``converted_reference_id``) oder ihre Spur ist (noch) eine
+    Team-Liga. Eine Spur, die schon früher zu einer anderen Art wurde, rechnet und schreibt normal weiter."""
+    if not series:
+        return False
     if series.get("converted_reference_id"):
         return True
-    return bool(await db.reference_standings.find_one({"series_id": series["id"], "scope": "table"}, {"_id": 0, "id": 1}))
+    lineage = await db.reference_lineages.find_one({"id": series.get("lineage_id")}, {"_id": 0, "kind": 1}) or {}
+    return lineage.get("kind") in series_kinds.RETIRED_KINDS
+
+
+async def refuse_frozen(db, series_id: str) -> None:
+    """409 für eine eingefrorene Team-Liga-Saison - mit ``moved_to``, wenn sie schon eine Referenz hat."""
+    series = await db.reference_series.find_one({"id": series_id}, {"_id": 0, "id": 1, "lineage_id": 1,
+                                                                    "converted_reference_id": 1})
+    if await is_frozen_team_league(db, series):
+        raise HTTPException(409, {"message": FROZEN, "moved_to": series.get("converted_reference_id")})
 
 
 def adjustment_credit(snapshots: list[dict]) -> dict:

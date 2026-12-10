@@ -408,7 +408,7 @@ async def _backfill_series(db, series_id: str, now: str) -> tuple[int, bool]:
     from services import reference_series
     from services.scoring_rules import normalize_rules
 
-    async with reference_series.series_write(db, series_id):
+    async with reference_series.series_write(db, series_id, frozen_ok=True):
         series = await db.reference_series.find_one({"id": series_id}, {"_id": 0})
         if not series or series.get("team_backfill_at"):
             return 0, False
@@ -494,7 +494,7 @@ async def _double_up_series(db, series_id: str, now: str) -> bool:
     Saison mit Regel, aber 2k−1-Ständen stehen - der nächste Lauf macht sie fertig. Liefert, ob sie geändert wurde."""
     from services import reference_series
 
-    async with reference_series.series_write(db, series_id):
+    async with reference_series.series_write(db, series_id, frozen_ok=True):
         series = await db.reference_series.find_one({"id": series_id}, {"_id": 0})
         rules = (series or {}).get("rules")
         if not series or not isinstance(rules, dict) or rules.get("double_up_points"):

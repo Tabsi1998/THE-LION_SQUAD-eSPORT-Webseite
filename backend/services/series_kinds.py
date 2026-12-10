@@ -104,8 +104,7 @@ PROFILES: dict[str, dict] = {
         "default_rules": {},
         "templates": ["organizer"],
         "placeholders": {"lineage_title": "Lion Liga", "lineage_label": "4vs4", "round_code": "ST1"},
-        "examples": {"calendar_paste": "ST1 · 13.05.2026 20:30 · vs Team A\nST2 · 20.05.–24.05. · @ Team B\n"
-                                       "ST3 · 27.05. · vs Team C",
+        "examples": {"calendar_paste": "ST1 · 13.05.2026 20:30\nST2 · 20.05.\nST3 · 27.05.",
                      "season_table": "Pos Spieler Team R1 R2 R3 Pkt"},
     },
 }

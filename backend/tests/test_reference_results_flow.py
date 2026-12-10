@@ -790,29 +790,23 @@ async def test_round_ids_of_another_series_answer_404_and_other_series_stay_clos
 
 # ---------------------------------------------------------------- Team-Liga
 @pytest.mark.asyncio
-async def test_an_old_team_league_keeps_its_stored_table_and_the_sheet_takes_no_matches(flow):
-    """#2025, Teil 3: Spiele und Tabelle laut Veranstalter nimmt das Blatt nicht mehr an (still übergangen), und eine
-    Saison mit gespeicherter Tabelle rechnet nicht mehr neu - ihr Endstand bleibt, wie er ist."""
+async def test_the_sheet_takes_no_matches_and_no_organizer_table_any_more(flow):
+    """#2025, Teil 3: Spiele und Tabelle laut Veranstalter nimmt das Blatt nicht mehr an - ältere Formulare schicken
+    sie noch, der Server übergeht sie still (kein 422, keine neuen Teilnehmer aus Aufstellungen)."""
     ctx = await _setup(flow, rounds=2)
-    await flow.db.reference_lineages.update_one({"id": ctx["own"]["lineage_id"]}, {"$set": {"kind": "team_league"}})
-    table = [{"team": "Probe Löwen", "rank": 1, "points": 4}, {"team": "Probe Gegner", "rank": 2, "points": 0}]
-    await flow.db.reference_standings.insert_one({"id": "stand-alt", "series_id": ctx["own"]["id"],
-                                                  "round_id": ctx["rounds"][0], "round_seq": 1, "scope": "table",
-                                                  "rows": table})
     body = {"rows": _rows("Anna Probe", "Bert Bolzt"),
             "matches": [{"home": "Probe Löwen", "away": "Probe Gegner", "home_score": 2, "away_score": 1,
                          "lineup": [{"name": "Neu Nora"}]}],
             "official_table": [{"team": "Probe Löwen", "rank": 2}]}
     preview = (await flow.post(_url(ctx, 0, "/preview"), json=body)).json()
     assert preview["errors"] == [] and "matches" not in preview
-    assert [item["name"] for item in preview["unknown_names"]] == []
+    assert preview["unknown_names"] == []
     saved = await flow.put(_url(ctx), json={**body, "status": "published", "expected_version": 0})
     assert saved.status_code == 200, saved.text
     sheet = await flow.db.reference_round_results.find_one({"series_id": ctx["own"]["id"]}, {"_id": 0})
     assert "matches" not in sheet and "official_table" not in sheet
     assert await flow.db.reference_participants.count_documents({"name": "Neu Nora"}) == 0
-    assert await _standing(flow, ctx, 0, "table") == table
-    assert await _standing(flow, ctx, 0) == []  # nicht neu gerechnet
+    assert await _standing(flow, ctx, 0, "table") == []
 
 
 @pytest.mark.asyncio

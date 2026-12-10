@@ -32,7 +32,7 @@ from auth import get_optional_user
 from database import get_db
 from models import new_id, now_utc
 from routes.reference_round_routes import visible_series
-from services import race_weekend, reference_originals
+from services import race_weekend, reference_originals, reference_series
 from services.rate_limit import enforce_rate_limit, keyed_subject
 from services.reference_series_access import SeriesAccess, require_series_editor
 
@@ -103,6 +103,7 @@ async def upload_original(series_id: str, round_id: str, request: Request, kind:
                           map_number: Optional[int] = Query(default=None, alias="map"), origin: str = "upload",
                           access: SeriesAccess = Depends(require_series_editor)):
     db = get_db()
+    await reference_series.refuse_frozen(db, series_id)  # alte Team-Liga (#2025): Originale bleiben, wie sie sind
     round_doc = await access.round(round_id)
     kind, map_number = reference_originals.check_kind(kind or await _default_kind(access, round_doc), map_number)
     await enforce_rate_limit(request, "reference_original", RATE_LIMIT, RATE_WINDOW_SECONDS,
@@ -119,6 +120,7 @@ async def upload_original(series_id: str, round_id: str, request: Request, kind:
 async def update_original(series_id: str, round_id: str, image_id: str, body: OriginalPatch,
                           access: SeriesAccess = Depends(require_series_editor)):
     db = get_db()
+    await reference_series.refuse_frozen(db, series_id)
     round_doc, doc = await _image(access, round_id, image_id)
     raw = body.model_dump(exclude_unset=True)
     if raw.get("release") and not access.is_board:
@@ -148,6 +150,7 @@ async def delete_original(series_id: str, round_id: str, image_id: str,
                           access: SeriesAccess = Depends(require_series_editor)):
     access.require_board()
     db = get_db()
+    await reference_series.refuse_frozen(db, series_id)
     _, doc = await _image(access, round_id, image_id)
     await reference_originals.delete(db, doc)
     await db.audit_logs.insert_one({

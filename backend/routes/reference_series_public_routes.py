@@ -303,17 +303,18 @@ async def _running(user: dict | None, today: str) -> dict:
             visible_pairs.append((lineage, series))
     if not visible_pairs:
         return {"today": today, "items": []}
-    # Der nächste offene Termin je Serie in EINER Abfrage: nicht abgesagt, nicht gewertet, nicht archiviert, ab heute.
+    # Der nächste offene Termin je Serie in EINER Abfrage: nicht abgesagt, nicht gewertet, nicht archiviert, ab heute -
+    # oder ein gespeicherter Zeitraum eines alten Termins (#1931), der vor heute begann und noch läuft: er zählt als heute.
     # Termine ohne Datum (#2024): eine Saison, deren nächster Termin noch offen ist („Termin folgt“), steht nach allen
     # mit einem Tag, aber vor Saisons ohne kommenden Termin - sie läuft ja und hat etwas vor sich. Ein Datum ist
     # konkreter als „folgt“, darum nicht davor.
     next_day: dict = {}
     async for item in db.reference_rounds.find(
             {"series_id": {"$in": [series["id"] for _, series in visible_pairs]},
-             "$or": [{"club_day": {"$gte": today}}, {"club_day": None}],
+             "$or": [{"club_day": {"$gte": today}}, {"club_day_end": {"$gte": today}}, {"club_day": None}],
              "status": {"$nin": ["cancelled", "scored"]}, "archived_at": None},
             {"_id": 0, "series_id": 1, "club_day": 1}):
-        day = str(item["club_day"]) if item.get("club_day") else OPEN_DAY
+        day = max(str(item.get("club_day")), today) if item.get("club_day") else OPEN_DAY
         if day < next_day.get(item["series_id"], NO_DAY):
             next_day[item["series_id"]] = day
     # Heute zuerst (der nächste Termin ist dann heute), dann nach nächstem Termin, offene danach, ohne Termin ans Ende.
