@@ -468,6 +468,10 @@ oder **Stationsleitung** in diesem Turnier; im Status **Check-in offen** öffnet
   Ein Tipp kassiert; die Zeile steht dann auf **Bezahlt bar** bzw. **Bezahlt Karte**. Der Haken oben **Beleg nach dem
   Kassieren per Mail an die Person schicken** ist an – wer keine Mail will, nimmt ihn vor dem Tipp weg. Den Beleg legt der
   Rechnungs-Job in Dolibarr an: eine Rechnung an die Person, sofort freigegeben und bezahlt (Abrechnung, „Startgeld vor Ort“).
+- **Nachzügler (#2903).** Trägt die Turnierleitung unter **Teilnehmer hinzufügen** eine Person mit Konto ein, ist der Haken
+  **Startgeld vor Ort kassieren** gesetzt: Die Anmeldung zahlt dann wie alle anderen vor Ort und steht in der Kasse unter „noch
+  offen“. Ohne Haken bleibt sie ohne Startgeld. Manuelle Gäste ohne Konto und von Hand eingetragene Teams zahlen hier kein
+  Startgeld – das Formular sagt es dazu.
 - Unter der Liste steht dann die **Kasse** des Tages: Summen **Bar**, **Karte**, **Gesamt**, wer bezahlt hat (Betrag, Zahlart,
   Uhrzeit, wer kassiert hat, Stand des Belegs) und wie viel noch offen ist. Je Zahlung **Quittung** – sie lässt sich am Handy
   oder PC drucken (nur die Quittung, Bon-Breite) – und **Zurücknehmen**, falls falsch getippt: Das geht, solange der Beleg

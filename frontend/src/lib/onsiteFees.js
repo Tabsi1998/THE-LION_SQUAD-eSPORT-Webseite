@@ -85,3 +85,11 @@ export function receiptLines(payment, { tournamentTitle = "", clubName = "THE LI
     "Betrag dankend erhalten.",
   ];
 }
+
+/** Kassiert das Turnier Startgeld vor Ort (vor Ort oder wählbar, nicht im Event enthalten)? Für Nachzügler der Leitung (#2903). */
+export function collectsOnsite(tournament) {
+  const offer = tournament?.billing;
+  if (!offer?.enabled || !offer.positions?.length) return false;
+  if (offer.included_in_event && tournament.event_id) return false;
+  return paymentMode(offer) !== "invoice";
+}
