@@ -850,3 +850,11 @@ test("Browser hat Benachrichtigungen abgelehnt: leise „Aufrufe sind aus – ei
     else delete window.navigator.serviceWorker;
   }
 });
+
+test("Anmeldung geschlossen ohne Zeitfenster (#2908): kein Verwaltungs-Hinweis für Besucher", async () => {
+  mockApi({ ...base, status: "live", public_phase: { state: "live", label: "Live" } });
+  renderPage();
+  const state = await screen.findByTestId("tournament-registration-state");
+  expect(state).toHaveTextContent("Anmeldung geschlossen");
+  expect(state).not.toHaveTextContent("vom Admin");
+});
