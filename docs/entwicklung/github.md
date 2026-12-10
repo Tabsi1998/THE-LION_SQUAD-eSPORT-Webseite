@@ -40,7 +40,7 @@ Teilen auf mehreren Rechnern gleichzeitig – mit denselben Tests und denselben 
 | --- | --- |
 | Doku-Links | Linkziele aller Markdown-Dateien und die Größe von `CLAUDE.md` (`scripts/check-doc-links.py`), bei jeder Änderung |
 | Backend-Prüfungen | Kompilieren, Shell-Skripte, flake8, pip-audit |
-| Backend-Tests (1/4 … 4/4) | je ein Viertel der Testdateien, darin vier Prozesse (`pytest-xdist`, `--numprocesses=auto`) |
+| Backend-Tests (1/6 … 6/6) | je ein Sechstel der Testdateien, darin vier Prozesse (`pytest-xdist`, `--numprocesses=auto`) |
 | Backend-Coverage | prüft, dass jede Testdatei in genau einem Teil lief, legt die Coverage aller Teile zusammen und verlangt wie bisher **35 % über das ganze Backend** |
 | Backend-Abläufe auf MongoDB (1/2, 2/2) | je die Hälfte der Liga-, Squad-, Match- und Map-Abläufe auf echtem MongoDB, ein eigener Job prüft danach, dass jede Datei in genau einem Teil lief; jeder Prozess mit eigener Datenbank ([Abnahme lokal](abnahme-lokal.md#7-backend-abläufe-auf-echtem-mongodb), #2200) |
 | Frontend | Compose- und Nginx-Konfiguration, Routen-Vertrag, Audit, ESLint, Build |
@@ -57,6 +57,9 @@ Testdatei je Projekt ([`e2e-shards.mjs`](../../frontend/scripts/e2e-shards.mjs))
 und läuft wie bisher in ihrer Reihenfolge. Jeder Teil rechnet denselben Plan; die Browser-Teile prüfen ihre
 Testliste vorab mit Playwright, der Coverage-Job die Backend-Teile hinterher. Neue Dateien ohne Messwert zählen
 mit der mittleren Dauer je Test.
+
+Das Zeitlimit der Backend-Teile (20 Minuten) liegt bewusst über dem Ziel: Die Rechner bei GitHub sind
+unterschiedlich schnell, bis etwa um den Faktor 2 (#2896). Es soll nur hängende Läufe beenden.
 
 **Dauern auffrischen**, wenn ein Teil deutlich länger braucht als die anderen – aus den Artefakten eines
 grünen CI-Laufs (sie bleiben sieben Tage):
@@ -83,7 +86,7 @@ Pflicht-Prüfung ganz, und der PR hinge.
 | Bereich | Jobs |
 | --- | --- |
 | immer | Bereiche und Geheimnis-Scan, Doku-Links, CI-Ergebnis |
-| `backend` | Backend-Prüfungen, Backend-Tests (1/4 … 4/4), Backend-Coverage, Backend-Abläufe auf MongoDB (1/2, 2/2, Teile vollständig) |
+| `backend` | Backend-Prüfungen, Backend-Tests (1/6 … 6/6), Backend-Coverage, Backend-Abläufe auf MongoDB (1/2, 2/2, Teile vollständig) |
 | `frontend` | Frontend, Frontend-Unit-Tests (1/2, 2/2), Frontend-Coverage, Browser-Tests (1/6 … 6/6), Prüftor, Prüftor-Kommentar |
 | `frontend_unit` | nur Frontend-Unit-Tests und Frontend-Coverage |
 | `frontend_build` | nur Frontend (Konfiguration, Audit, Lint, Bau) – Release-PRs, siehe unten |
