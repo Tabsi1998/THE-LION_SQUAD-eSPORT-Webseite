@@ -75,7 +75,8 @@ async def notify_call_withdrawn(db, match: dict, station: dict, called_at: str) 
         if await create_user_notification(
             user["id"], "Aufruf zurückgenommen", body, url=f"/matches/{match.get('id')}", kind="match_call",
             meta={"category": "match_reminders", "dedupe_key": dedupe, "match_id": match.get("id"),
-                  "tournament_id": match.get("tournament_id"), "station_id": station.get("id"), "withdrawn": True},
+                  "tournament_id": match.get("tournament_id"), "station_id": station.get("id"), "called_at": called_at,
+                  "withdrawn": True},
         ):
             sent += 1
     return sent
@@ -111,6 +112,8 @@ async def notify_match_called(db, match: dict, station: dict, called_at: str) ->
                 "station_id": station.get("id"),
                 "called_at": called_at,
                 "report_by": due.isoformat() if due else None,
+                # Für die Aufruf-Karte der offenen Website (#1164): die Station im Klartext, ohne den Titel zu zerlegen.
+                "station_text": where,
             },
         ):
             sent += 1
