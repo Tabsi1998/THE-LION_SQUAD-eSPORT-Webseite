@@ -230,8 +230,9 @@ test("Gegenprobe (Review S6): text-ellipsis, beliebige Werte, Inline-Stile und K
   expect(names).toEqual(["x-name", "y-cell", "z-text"]);
   const classes = classPattern(names);
   expect(countCuts('<span className="x-name">{a}</span> <b className={`y-cell ${x}`}>{b}</b> <i className="x-name-long y-row">', { classes })).toBe(2);
-  // Die bekannten Kürz-Klassen der Seite werden erkannt; was Stufe 2 und 3 umbrechen lassen, zählt nicht mehr.
-  expect(CUT_CLASS_NAMES).toEqual(expect.arrayContaining(["tls-tl-map__name"]));
+  // Was Stufe 2 und 3 umbrechen lassen, zählt nicht mehr. Die letzte Kürz-Klasse aus dem CSS (Map-Namen der Team-Liga)
+  // ist mit ihr gegangen (#2025) - eine neue erscheint hier und muss bewusst dazukommen.
+  expect(CUT_CLASS_NAMES).toEqual([]);
   for (const name of ["tls-head-name", "tls-standing-name", "tls-sched-name", "tls-podium__name", "tls-veto-card__name", "tls-league-strip__label",
     "tv-standings__name", "tv-standings__nametext", "tv-call__station", "tls-print-ellipsis", "tls-print-slot__name"]) {
     expect(CUT_CLASS_NAMES).not.toContain(name);

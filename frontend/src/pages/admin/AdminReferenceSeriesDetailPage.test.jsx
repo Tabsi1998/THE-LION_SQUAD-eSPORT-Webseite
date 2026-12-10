@@ -61,7 +61,7 @@ test("Kopf mit Spur, Saison, Status und Regeln samt Version und Hinweis", async 
 test("mit Spiel der Spur wählt der Vorstand den Map-Pool der Saison (#1616)", async () => {
   apiMock.get.mockImplementation((url) => Promise.resolve(String(url).startsWith("/map-pools/")
     ? { data: { game: { id: "g1", name: "Probe Shooter", modes: [] }, library: [], pool: null, previous: null } }
-    : { data: { ...SERIES, lineage: { ...SERIES.lineage, kind: "team_league", game_id: "g1" } } }));
+    : { data: { ...SERIES, lineage: { ...SERIES.lineage, kind: "series", game_id: "g1" } } }));
   renderAt();
   expect(await screen.findByTestId("series-map-pool")).toHaveTextContent("Map-Pool der Saison");
   expect(apiMock.get).toHaveBeenCalledWith("/map-pools/reference-series/serie-1");
@@ -120,6 +120,27 @@ test("Turnierserie: der Vorstand sieht die Partner-Plattform, eine Rennliga und 
   await screen.findByTestId("series-detail-captain");
   expect(screen.queryByTestId("series-partner-source")).toBeNull();
   expect(apiMock.get.mock.calls.map(([url]) => url).filter((url) => url.includes("partner-source"))).toEqual([]);
+});
+
+test("ausgebaute Team-Liga (#2025): eingefroren - Hinweis mit Weg zur Referenz, keine Abschnitte zum Ändern", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve(String(url).endsWith("/close") ? { data: null }
+    : { data: { ...SERIES, converted_reference_id: "ref-7", lineage: { ...SERIES.lineage, kind: "team_league" }, access: { role: "board", can_publish: true } } }));
+  renderAt();
+  const note = await screen.findByTestId("series-detail-frozen");
+  expect(note).toHaveTextContent("eingefroren");
+  expect(screen.getByTestId("series-detail-frozen-link")).toHaveAttribute("href", "/references/ref-7");
+  for (const id of ["series-calendar", "series-results", "season-table", "series-detail-rules"]) expect(screen.queryByTestId(id)).toBeNull();
+  // Stammdaten, Abschluss und Archiv bleiben (der Server erlaubt sie, `frozen_ok`).
+  expect(screen.getByTestId("series-detail-edit")).toBeInTheDocument();
+  expect(screen.getByTestId("series-detail-archive")).toBeInTheDocument();
+  expect(screen.getByTestId("series-detail-close")).toBeInTheDocument();
+});
+
+test("eine Spur, die früher zu einer anderen Art wurde, ist nicht eingefroren", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...SERIES, access: { role: "board", can_publish: true } } });
+  renderAt();
+  expect(await screen.findByTestId("series-calendar")).toBeInTheDocument();
+  expect(screen.queryByTestId("series-detail-frozen")).toBeNull();
 });
 
 // Saisontabelle einlesen (#1928): Rennliga und Turnierserie, nur Vorstand, nie in der Team-Liga.

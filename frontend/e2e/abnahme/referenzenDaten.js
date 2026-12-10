@@ -2,8 +2,8 @@ const { expect } = require("@playwright/test");
 
 // Testdaten der Referenzen-Übersicht (#1878) über die echten Routen: Teilnahmen in vier Jahren und fünf Spielen
 // (Podest und ohne Podest, ein sehr langer Name, ein Name in zwei Einträgen), eine Rennliga mit Aufstieg (2024 und 2025
-// Liga 2, 2026 Liga 1 laufend), eine Team-Liga (Division 3, dann Division 2 laufend) und eine Turnierserie mit einem
-// Termin heute. Fremde Namen stehen nur in den Wertungen. Nur erfundene Namen. Gibt zurück, was die Specs prüfen.
+// Liga 2, 2026 Liga 1 laufend) und eine Turnierserie mit einem Termin heute. Die Team-Liga ist ausgebaut (#2025).
+// Fremde Namen stehen nur in den Wertungen. Nur erfundene Namen. Gibt zurück, was die Specs prüfen.
 
 const SERIES = "/api/reference-series/admin";
 
@@ -26,7 +26,6 @@ function viennaDayOffset(offset) {
 }
 
 const POINTS = { points_mode: "scheme", points_by_place: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] };
-const TABLE_RULES = { points_mode: "organizer", match_points: { win: 3, draw: 1, loss: 0 }, table_tiebreakers: ["score_diff", "wins"] };
 
 /**
  * Eine Saison mit Fahrer- bzw. Gesamtwertung: das Mitglied auf `place` von `field`, `scored` von `total` Terminen gewertet,
@@ -58,27 +57,6 @@ async function driverSeason(admin, lineage, { season, tier, status, place, field
   return series;
 }
 
-/** Eine Team-Liga-Saison, Tabelle laut Veranstalter: das eigene Team auf `place` von `teams`. */
-async function tableSeason(admin, lineage, { season, tier, status, place, teams, scored, total, nextIn, own, stamp }) {
-  const series = await ok(await send(admin, "POST", `${SERIES}/series`, {
-    lineage_id: lineage.id, season, tier, status, team_name: own, rules: TABLE_RULES,
-  }));
-  const others = Array.from({ length: teams - 1 }, (_, index) => `Fremd Team ${index + 1} ${stamp}`);
-  const table = [...others.slice(0, place - 1), own, ...others.slice(place - 1)].map((team, index) => ({ team, rank: index + 1, points: (teams - index) * 3 }));
-  for (let index = 0; index < total; index += 1) {
-    const day = index < scored ? viennaDayOffset((status === "active" ? -3 : -380) - (scored - index) * 7) : viennaDayOffset(nextIn + (index - scored) * 7);
-    const round = await ok(await send(admin, "POST", `${SERIES}/series/${series.id}/rounds`, { code: `ST${index + 1}`, day, opponent: others[index % others.length] }));
-    if (index >= scored) continue;
-    const url = `${SERIES}/series/${series.id}/rounds/${round.id}/results`;
-    const { version } = await ok(await admin.request.get(url));
-    await ok(await send(admin, "PUT", url, {
-      rows: [], matches: [{ home: own, away: others[index % others.length], home_score: 3, away_score: 1, maps: [], lineup: [] }],
-      official_table: table, status: "published", expected_version: version,
-    }));
-  }
-  return series;
-}
-
 async function createReferenceWorld(admin, stamp) {
   const longName = `Maximilian-Leopold Löwenherz-Probenhofer ${stamp}`;
   const shortName = `Kralle ${stamp}`;
@@ -92,13 +70,6 @@ async function createReferenceWorld(admin, stamp) {
   racingSeasons.push(await driverSeason(admin, racing, { season: "2024", tier: "Liga 2", status: "completed", place: 4, field: 6, scored: 2, total: 2, nextIn: 0, profileId: shortId, memberName: shortName, stamp }));
   racingSeasons.push(await driverSeason(admin, racing, { season: "2025", tier: "Liga 2", status: "completed", place: 1, field: 6, scored: 2, total: 2, nextIn: 0, profileId: shortId, memberName: shortName, stamp }));
   racingSeasons.push(await driverSeason(admin, racing, { season: "2026", tier: "Liga 1", status: "active", place: 2, field: 8, scored: 6, total: 10, nextIn: 3, profileId: shortId, memberName: shortName, stamp }));
-
-  // Team-Liga: 2025 Division 3 (2., Aufstieg), 2026 Division 2 laufend (3. von 8).
-  const own = `Lions Alpha ${stamp}`;
-  const league = await ok(await send(admin, "POST", `${SERIES}/lineages`, { title: `Probe Liga Call of Duty ${stamp}`, kind: "team_league", label: "4vs4", organizer: "Probe Verband", game_name: "Call of Duty" }));
-  const leagueSeasons = [];
-  leagueSeasons.push(await tableSeason(admin, league, { season: "2025", tier: "Division 3", status: "completed", place: 2, teams: 8, scored: 1, total: 1, nextIn: 0, own, stamp }));
-  leagueSeasons.push(await tableSeason(admin, league, { season: "2026", tier: "Division 2", status: "active", place: 3, teams: 8, scored: 3, total: 7, nextIn: 2, own, stamp }));
 
   // Turnierserie: Saison 1 und 2 vorbei, Saison 3 läuft und hat heute einen Termin.
   const cup = await ok(await send(admin, "POST", `${SERIES}/lineages`, { title: `Probe Masters Serie ${stamp}`, kind: "series", organizer: "Probe Masters", game_name: "TFT" }));
@@ -134,8 +105,8 @@ async function createReferenceWorld(admin, stamp) {
     entries: [team(`Lions Duo ${stamp}`, [longId, shortId], 2)] });
 
   return {
-    profiles: [longId, shortId], names: { long: longName, short: shortName }, own, references,
-    lineages: { racing, league, cup }, seasons: { racing: racingSeasons, league: leagueSeasons, cup: cupSeasons },
+    profiles: [longId, shortId], names: { long: longName, short: shortName }, references,
+    lineages: { racing, cup }, seasons: { racing: racingSeasons, cup: cupSeasons },
   };
 }
 

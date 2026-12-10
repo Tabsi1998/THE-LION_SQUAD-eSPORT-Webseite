@@ -5,7 +5,7 @@ const { ENABLED, STATE_FILE, state, signIn, watch } = require("./abnahmeSession"
 const { createReferenceWorld, removeReferenceWorld, send, ok } = require("./referenzenDaten");
 
 // Abnahme gegen den echten Server (docs/entwicklung/abnahme-lokal.md): die neu gestaltete Referenzen-Übersicht (#1878).
-// Der Vorstand legt über die echten Routen Teilnahmen in vier Jahren, eine Rennliga mit Aufstieg, eine Team-Liga und eine
+// Der Vorstand legt über die echten Routen Teilnahmen in vier Jahren, eine Rennliga mit Aufstieg und eine
 // Turnierserie mit einem Termin heute an (referenzenDaten.js) und wählt die Meister-Saison als Hauptkarte. Ohne Anmeldung
 // zeigt /references bei 1440 und 360 px alle Abschnitte - Ehrentafel, Läuft gerade, Vitrine, Serien & Ligen, Chronik,
 // Mitmachen -, die Filter der Chronik wirken, nichts läuft seitlich über, kein Name wird abgeschnitten, Touch-Ziele sind
@@ -63,7 +63,6 @@ test.describe("Abnahme #1878: Referenzen - Übersicht neu", () => {
       const champion = world.references.champion;
       const racing = world.lineages.racing;
       const cup = world.lineages.cup;
-      const league = world.lineages.league;
       const cupNow = world.seasons.cup[2];
 
       // Die Verwaltung wählt die Meister-Saison der Rennliga als Hauptkarte.
@@ -110,7 +109,6 @@ test.describe("Abnahme #1878: Referenzen - Übersicht neu", () => {
         await expect(racingCard.locator('[data-note="Aufstieg"]')).toContainText("2025");
         await expect(racingCard.locator('[data-current="true"]')).toContainText("läuft");
         await expect(racingCard).toContainText("3 Saisons · 1 Aufstieg");
-        await expect(page.getByTestId(`references-lineage-${league.slug}`).locator('[data-note="Aufstieg"]')).toContainText("Division 3");
 
         // Chronik: ein Name in zwei Einträgen steht einmal; der lange Name vollständig.
         const autumn = page.getByTestId(`reference-card-${world.references.autumn.id}`);
@@ -200,7 +198,7 @@ test.describe("Abnahme #1878: Referenzen - Übersicht neu", () => {
     }
   });
 
-  test("Vermerk der Saison (#1898): „Aufstieg“ ohne Zahl im Namen - auf der Übersicht und im Liga-Weg der Team-Liga", async ({ browser }, testInfo) => {
+  test("Vermerk der Saison (#1898): „Aufstieg“ ohne Zahl im Namen - auf der Übersicht", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "ein Durchgang genügt");
     const stamp = Date.now().toString(36).slice(-4);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -210,11 +208,11 @@ test.describe("Abnahme #1878: Referenzen - Übersicht neu", () => {
       admin = await context.newPage();
       await signIn(admin, "admin");
       lineage = await ok(await send(admin, "POST", "/api/reference-series/admin/lineages", {
-        title: `Probe Medaillenliga ${stamp}`, kind: "team_league", label: "5vs5", organizer: "Probe Verband", tier_order: ["Gold", "Silber", "Bronze"] }));
+        title: `Probe Medaillenliga ${stamp}`, kind: "series", label: "5vs5", organizer: "Probe Verband", tier_order: ["Gold", "Silber", "Bronze"] }));
       const seasons = [];
       for (const [season, tier, status, result] of [["2024", "Bronze", "completed", null], ["2025", "Silber", "completed", "promoted"], ["2026", "Gold", "active", null]]) {
         seasons.push(await ok(await send(admin, "POST", "/api/reference-series/admin/series", {
-          lineage_id: lineage.id, season, tier, status, team_name: `Probe Löwen ${stamp}`, season_result: result })));
+          lineage_id: lineage.id, season, tier, status, season_result: result })));
       }
       const page = await context.newPage();
       await signIn(page, "anon");
@@ -227,12 +225,6 @@ test.describe("Abnahme #1878: Referenzen - Übersicht neu", () => {
       await page.waitForTimeout(1200); // Einblenden fertig
       await shot(card, "referenzen-liga-weg-vermerk");
 
-      await page.goto(`/references/series/${lineage.slug}/${seasons[2].season_slug}`);
-      const notes = page.getByTestId("team-league-season-note");
-      await expect(notes).toHaveText(["Aufstieg", "Aufstieg"]);
-      await page.getByTestId("team-league-path").scrollIntoViewIfNeeded();
-      await page.waitForTimeout(1200); // Einblenden fertig
-      await shot(page.getByTestId("team-league-path"), "serien-team-liga-weg-vermerk");
       await page.close();
     } finally {
       if (admin && lineage) await send(admin, "POST", `/api/reference-series/admin/lineages/${lineage.id}/archive`).catch(() => {});

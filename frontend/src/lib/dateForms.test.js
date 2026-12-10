@@ -23,7 +23,6 @@ const DIRECT_ALLOWED = {
 const BUILT_ALLOWED = {
   "lib/datetime.js": "die Hilfen selbst",
   "lib/vienna.js": "Wiener Zeit, Grundlage der Hilfen - liest die Teile der Wiener Uhr, schreibt kein Datum für Menschen",
-  "lib/matchdayPaste.js": "Fehlermeldung zur eingefügten Eingabe - nennt das Datum so, wie es getippt wurde",
   "pages/admin/AdminDashboardPage.jsx": "Achse im Diagramm: fünf Zeichen je Tag („24.11.“)",
   "advent/doors.js": "Advent-Sonderform („5. Dezember, 6 Uhr“) - eigenes Folge-Issue #2619",
   "pages/admin/advent/form.js": "Advent-Sonderform („13.12.2026, 20:05 Uhr“) - eigenes Folge-Issue #2619",

@@ -447,3 +447,44 @@ def test_badge_streak_orders_matches_by_completion_not_by_later_correction():
         "matches_won": 3,
         "match_streak_max": 2,
     }
+
+
+def _raw_group_duel(match_id, results):
+    """Ein Gruppenspiel, wie es in ``matches_v2`` steht (Einzug aus der Gruppe, #1778): nur ``rank``, ohne ``outcome``.
+    """
+    return {
+        "id": match_id,
+        "section": "group_A",
+        "status": "forfeit" if any(row.get("forfeit") for row in results) else "completed",
+        "slots": [{"position": index, "registration_id": row["registration_id"]}
+                  for index, row in enumerate(results, 1)],
+        "results": results,
+    }
+
+
+def _raw_group_table(matches):
+    group = {"id": "g1", "group_key": "A", "participant_ids": ["r1", "r2", "r3"]}
+    rows = group_standings(matches, REGISTRATIONS, [group])[0]["standings"]
+    return {row["registration_id"]: row for row in rows}
+
+
+def test_raw_group_walkover_is_a_win_not_a_draw():
+    """#2844: kampflos gewertet heißt Sieg für den Anwesenden, Niederlage für den Abwesenden - nicht 1:1 Punkte."""
+    rows = _raw_group_table([_raw_group_duel("m1", [
+        {"registration_id": "r1", "rank": 1, "score": None},
+        {"registration_id": "r2", "rank": 2, "score": None, "forfeit": True},
+    ])])
+    assert (rows["r1"]["won"], rows["r1"]["drawn"], rows["r1"]["points"]) == (1, 0, 3)
+    assert (rows["r2"]["lost"], rows["r2"]["drawn"], rows["r2"]["points"]) == (1, 0, 0)
+    assert rows["r1"]["rank"] == 1
+
+
+def test_raw_group_rank_only_win_counts_and_shared_first_stays_a_draw():
+    """Ein normaler Sieg ohne Punktstand zählt als Sieg; ein geteilter Platz 1 bleibt ein Unentschieden."""
+    rows = _raw_group_table([
+        _raw_group_duel("m1", [{"registration_id": "r1", "rank": 1}, {"registration_id": "r2", "rank": 2}]),
+        _raw_group_duel("m2", [{"registration_id": "r2", "rank": 1}, {"registration_id": "r3", "rank": 1}]),
+    ])
+    assert (rows["r1"]["won"], rows["r1"]["points"]) == (1, 3)
+    assert (rows["r2"]["lost"], rows["r2"]["drawn"], rows["r2"]["points"]) == (1, 1, 1)
+    assert (rows["r3"]["drawn"], rows["r3"]["points"]) == (1, 1)

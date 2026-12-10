@@ -140,8 +140,8 @@ def withdrawal_section(legal: dict) -> dict | None:
                    p("**Muster-Widerrufsformular** (nur ausfüllen und zurückschicken, wenn du vom Vertrag zurücktreten willst):"),
                    lst([
                        f"An: {club}, {address}",
-                       "Hiermit trete(n) ich/wir (*) von dem von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden "
-                       "Waren (*) zurück:",
+                       ("Hiermit trete(n) ich/wir (*) von dem von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden "
+                        "Waren (*) zurück:"),
                        "Bestellt am (*) / erhalten am (*):",
                        "Bestellnummer:",
                        "Name des/der Verbraucher(s):",
@@ -180,24 +180,24 @@ def privacy_section(legal: dict, *, draft: bool = DRAFT) -> dict | None:
                      "Herstellung, Lieferung und Rechnung brauchen (Art. 6 Abs. 1 lit. b DSGVO), und bewahren Rechnungen so lange "
                      "auf, wie das Steuer- und Unternehmensrecht es verlangt (Art. 6 Abs. 1 lit. c DSGVO)."),
                    lst([
-                       "**Rechnungsanschrift und Name:** an der Bestellung auf dieser Website, bis du dein Konto löschst, und "
-                       "an der Rechnung in der Vereinsverwaltung; die Rechnung bewahren wir sieben Jahre auf.",
-                       "**Lieferanschrift (Empfänger):** an der Bestellung auf dieser Website, bis du dein Konto löschst, und "
-                       "beim Druck- und Versanddienstleister Printful, "
-                       "der sie für den Versand braucht. Printful bekommt nur die Lieferanschrift, nicht die Rechnungsanschrift "
-                       "und keine Kontodaten. [offen: Speicherdauer bei Printful, Vertrag zur Auftragsverarbeitung und "
-                       "Grundlage für eine Übermittlung in Staaten außerhalb der EU.]",
-                       "**Gamertag und Vereinsnummer:** nur bei personalisierten Artikeln. Sie werden auf den Artikel gedruckt "
-                       "und stehen dafür in einer Druckdatei, die Printful zur Herstellung abruft. Die Vereinsnummer drucken wir "
-                       "nur mit deiner ausdrücklichen Zustimmung bei der Bestellung. Gamertag und Vereinsnummer stehen nicht "
-                       "auf der Rechnung. An der Bestellung bleiben sie, bis du dein Konto löschst.",
-                       f"**Druckdateien mit Gamertag oder Vereinsnummer** löschen wir {PRINT_FILE_RETENTION_DAYS} Tage, nachdem "
-                       "die Bestellung abgeschlossen ist (zugestellt, zurückgeschickt, storniert oder abgelaufen).",
-                       "**Warenkorb:** die gewählten Artikel und bei personalisierten Artikeln der Gamertag, bis du ihn leerst "
-                       "oder dein Konto löschst. Änderst du ihn längere Zeit nicht, leeren wir ihn beim nächsten Öffnen.",
-                       "**Beträge, Artikel und Verlauf der Bestellung** bewahren wir für die Buchhaltung ohne Frist auf. "
-                       "Löschst du dein Konto, entfernen wir daran Anschriften (bis auf das Land), Gamertag und Vereinsnummer; "
-                       "der Rest bleibt ohne Bezug zu deiner Anschrift.",
+                       ("**Rechnungsanschrift und Name:** an der Bestellung auf dieser Website, bis du dein Konto löschst, und "
+                        "an der Rechnung in der Vereinsverwaltung; die Rechnung bewahren wir sieben Jahre auf."),
+                       ("**Lieferanschrift (Empfänger):** an der Bestellung auf dieser Website, bis du dein Konto löschst, und "
+                        "beim Druck- und Versanddienstleister Printful, "
+                        "der sie für den Versand braucht. Printful bekommt nur die Lieferanschrift, nicht die Rechnungsanschrift "
+                        "und keine Kontodaten. [offen: Speicherdauer bei Printful, Vertrag zur Auftragsverarbeitung und "
+                        "Grundlage für eine Übermittlung in Staaten außerhalb der EU.]"),
+                       ("**Gamertag und Vereinsnummer:** nur bei personalisierten Artikeln. Sie werden auf den Artikel gedruckt "
+                        "und stehen dafür in einer Druckdatei, die Printful zur Herstellung abruft. Die Vereinsnummer drucken wir "
+                        "nur mit deiner ausdrücklichen Zustimmung bei der Bestellung. Gamertag und Vereinsnummer stehen nicht "
+                        "auf der Rechnung. An der Bestellung bleiben sie, bis du dein Konto löschst."),
+                       (f"**Druckdateien mit Gamertag oder Vereinsnummer** löschen wir {PRINT_FILE_RETENTION_DAYS} Tage, nachdem "
+                        "die Bestellung abgeschlossen ist (zugestellt, zurückgeschickt, storniert oder abgelaufen)."),
+                       ("**Warenkorb:** die gewählten Artikel und bei personalisierten Artikeln der Gamertag, bis du ihn leerst "
+                        "oder dein Konto löschst. Änderst du ihn längere Zeit nicht, leeren wir ihn beim nächsten Öffnen."),
+                       ("**Beträge, Artikel und Verlauf der Bestellung** bewahren wir für die Buchhaltung ohne Frist auf. "
+                        "Löschst du dein Konto, entfernen wir daran Anschriften (bis auf das Land), Gamertag und Vereinsnummer; "
+                        "der Rest bleibt ohne Bezug zu deiner Anschrift."),
                    ], "shop-privacy-list"),
                    p("Auskunft über deine Bestellungen bekommst du über den Datenexport im Konto. Alles Weitere zu deinen Rechten "
                      f"steht in der {link('Datenschutzerklärung', '/privacy')}."))

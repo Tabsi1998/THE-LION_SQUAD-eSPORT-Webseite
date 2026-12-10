@@ -26,7 +26,7 @@ from models import now_utc
 from services import shop_access, shop_config, shop_pricing
 from services.date_text import as_utc
 from services.shop_common import ShopError
-from services.shop_orders import NOT_VISIBLE, VISIBLE_FOR, _checked_line, _lines, check_variant_totals  # noqa: F401
+from services.shop_orders import _checked_line, _lines, check_variant_totals
 
 MEMBER, PUBLIC = "member", "public"
 CHANGED_TO = {MEMBER: "Du bist jetzt als Mitglied angemeldet - die Preise sind neu berechnet.",
@@ -34,7 +34,7 @@ CHANGED_TO = {MEMBER: "Du bist jetzt als Mitglied angemeldet - die Preise sind n
 GAMERTAG_DROPPED = "Den Gamertag gibt es nur für Mitglieder - er ist entfernt."
 EXPIRED = "Dein Warenkorb war länger nicht in Gebrauch und ist jetzt leer."
 # Wer welches Produkt in den Warenkorb legen darf, prüft seit #1714 die gemeinsame Vorprüfung selbst
-# (``shop_orders.VISIBLE_FOR``, hier weitergereicht) - Warenkorb, Kasse und Bestellung gleich; „intern“ nie.
+# (``shop_orders.VISIBLE_FOR``) - Warenkorb, Kasse und Bestellung gleich; „intern“ nie.
 
 
 async def buyer_kind(db, user: dict) -> str:
