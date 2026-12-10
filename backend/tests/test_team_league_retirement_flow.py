@@ -46,7 +46,10 @@ async def _old_league(db, lineage_id="alte-liga", series_id="alte-saison"):
         "id": series_id, "lineage_id": lineage_id, "season": "Season 3", "season_slug": "season-3",
         "status": "completed", "visibility": "public", "rules": {}, "reference_id": f"ref-{series_id}"})
     for name in SERIES_CHILDREN:
-        await db[name].insert_one({"id": f"{name}-{series_id}", "series_id": series_id})
+        # Eigene Schlüssel je Saison - die eindeutigen Indizes des Betriebs (round_id, Saison-Team) greifen auch hier.
+        await db[name].insert_one({"id": f"{name}-{series_id}", "series_id": series_id,
+                                   "round_id": f"runde-{name}-{series_id}", "scope": name,
+                                   "user_id": f"konto-{name}-{series_id}", "role": "captain"})
     await db.references.insert_one({"id": f"ref-{series_id}", "title": "Probe Liga Season 3", "placement": 2})
     await db.references.insert_one({"id": f"ref-tag-{series_id}", "title": "Probe Liga Spieltag",
                                     "series_id": series_id})
@@ -189,6 +192,23 @@ async def test_account_erasure_reaches_the_backup_like_the_original(flow):
     assert club["profile_id"] == "profil-2" and "name_hidden" not in club
     # Das Original geht denselben Weg.
     assert (await db.reference_participants.find_one({"id": "eigen"}))["name_hidden"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_participant_linked_after_the_backup_is_hidden_in_the_backup_too(flow):
+    db = flow.db
+    await _old_league(db)
+    await db.reference_participants.insert_one({"id": "spaeter", "series_id": "alte-saison", "name": "Probe Gamma",
+                                                "profile_id": None, "link": "open", "is_club_member": False})
+    await backup_team_league(db, reason="probe")
+    # Erst nach der Sicherung mit dem eigenen Profil verknüpft - die Kopie kennt das Profil nicht.
+    await db.reference_participants.update_one({"id": "spaeter"},
+                                               {"$set": {"profile_id": "profil-3", "link": "member"}})
+
+    await account_erasure._series_links(db, ["profil-3"], "2026-12-09T10:00:00+00:00")
+
+    copy = (await db[BACKUP_COLLECTION].find_one({"source_id": "spaeter"}))["doc"]
+    assert (copy["link"], copy["name_hidden"]) == ("external", True)
 
 
 def test_the_backup_is_registered_as_migration_26():

@@ -97,12 +97,15 @@ async def scrub_staff(db, user_id: str) -> None:
     await db.team_league_backups.delete_many({"collection": "reference_series_staff", "doc.user_id": user_id})
 
 
-async def scrub_profiles(db, profile_ids: list[str]) -> None:
+async def scrub_profiles(db, profile_ids: list[str], participant_ids: list[str] | None = None) -> None:
     """Kontolöschung: gesicherte Teilnahmen über ein selbst angelegtes Profil werden wie das Original extern und ohne
-    Namen (``account_erasure._series_links``)."""
-    if not profile_ids:
+    Namen (``account_erasure._series_links``). Gefunden über das Profil in der Kopie oder über die Kennung des
+    Originals (``participant_ids``) - so auch eine Teilnahme, die erst nach der Sicherung mit dem Profil verknüpft
+    wurde."""
+    if not profile_ids and not participant_ids:
         return
     await db.team_league_backups.update_many(
-        {"collection": "reference_participants", "doc.profile_id": {"$in": profile_ids}},
+        {"collection": "reference_participants", "$or": [{"doc.profile_id": {"$in": profile_ids or []}},
+                                                          {"source_id": {"$in": participant_ids or []}}]},
         {"$set": {"doc.profile_id": None, "doc.link": "external", "doc.is_club_member": False,
                   "doc.name_hidden": True, "doc.read_aliases": []}})

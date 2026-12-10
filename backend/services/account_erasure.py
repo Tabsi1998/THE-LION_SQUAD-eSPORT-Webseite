@@ -165,6 +165,9 @@ async def _series_links(db, profile_ids: list[str], now: str) -> None:
     """Externe Serien (#1741) zeigen auf Vereinsprofile, nie auf Konten. Geht das eigene Profil mit dem Konto, wird
     der Teilnehmer extern und sein Name (wie beim Veranstalter) ausgeblendet - Ergebnis und Tabelle bleiben; ein Alias
     auf das Profil hat keinen Zweck mehr. Einträge des Vereins im Verzeichnis bleiben und mit ihnen die Verknüpfung."""
+    # Vorher merken, welche Teilnehmer es trifft: auch ihre Kopien in der Sicherung der Team-Liga (#2025) gehen mit.
+    participant_ids = [row["id"] async for row in db.reference_participants.find(
+        {"profile_id": {"$in": profile_ids}}, {"_id": 0, "id": 1})]
     # Gelernte Schreibweisen des Namens aus Bildern (#2012) gehen mit dem Namen.
     await db.reference_participants.update_many({"profile_id": {"$in": profile_ids}}, {"$set": {
         "profile_id": None, "link": "external", "is_club_member": False, "name_hidden": True, "read_aliases": [],
@@ -173,7 +176,7 @@ async def _series_links(db, profile_ids: list[str], now: str) -> None:
     # Die Sicherung der Team-Liga (#2025) folgt dem Original.
     from services import team_league_backup
 
-    await team_league_backup.scrub_profiles(db, profile_ids)
+    await team_league_backup.scrub_profiles(db, profile_ids, participant_ids)
 
 
 async def _applications(db, user_id: str, now: str) -> None:
