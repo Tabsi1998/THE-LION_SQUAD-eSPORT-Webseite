@@ -357,3 +357,53 @@ describe("Grand Final Reset (#1549)", () => {
     expect(screen.getByTestId("bracket-reset-not-needed")).toHaveTextContent("nicht nötig");
   });
 });
+
+// #2906: Im eigenen Schema führt nur Runde 1 des Winner Bracket ins Loser Bracket - der Satz über dem Baum nennt das.
+const { sectionFlowHint: hint } = await import("./BracketTree");
+describe("Hinweis über dem Winner Bracket (#2906)", () => {
+  const rounds = {
+    1: [{ id: "w1", section: "WB", round: 1 }, { id: "w2", section: "WB", round: 1 }],
+    2: [{ id: "w3", section: "WB", round: 2 }],
+    3: [{ id: "w4", section: "WB", round: 3 }],
+  };
+
+  it("nennt nur die Runde, aus der es ins Loser Bracket geht", () => {
+    expect(hint("WB", true, false, rounds, new Set(["w1", "w2"])))
+      .toBe("Wer in Runde 1 verliert, spielt im Loser Bracket weiter; danach scheidet aus, wer verliert.");
+  });
+
+  it("zählt mehrere Runden auf und sagt bei Lücken „in den anderen Runden“", () => {
+    expect(hint("WB", true, false, rounds, new Set(["w1", "w4"])))
+      .toBe("Wer in Runde 1 oder Runde 3 verliert, spielt im Loser Bracket weiter; in den anderen Runden scheidet aus, wer verliert.");
+  });
+
+  it("bleibt beim allgemeinen Satz, wenn jede Runde ins Loser Bracket führt oder Wege fehlen", () => {
+    const general = "Wer hier verliert, spielt im Loser Bracket weiter.";
+    expect(hint("WB", true, false, rounds, new Set(["w1", "w3", "w4"]))).toBe(general);
+    expect(hint("WB", true, false, rounds, new Set())).toBe(general);
+    expect(hint("WB", true)).toBe(general);
+    expect(hint("WB", false, false, rounds, new Set(["w1"]))).toBe("");
+  });
+
+  it("zeigt im Baum den Satz aus den echten Wegen (advancement)", () => {
+    const filled = (registration_id, slot) => ({ slot, registration_id, status: "filled" });
+    const empty = (slot) => ({ slot, registration_id: null, status: "empty" });
+    const data = {
+      registrations: ["r1", "r2", "r3", "r4"].map((id) => ({ id, display_name: id, user: {} })),
+      matches_v2: [
+        { id: "a", section: "WB", round: 1, order: 0, match_key: "A", status: "scheduled", slots: [filled("r1", 1), filled("r2", 2)], results: [],
+          advancement: [{ to_match_id: "c", to_slot: 1, flow: "W", rank: 1 }, { to_match_id: "l", to_slot: 1, flow: "L", rank: 2 }] },
+        { id: "b", section: "WB", round: 1, order: 1, match_key: "B", status: "scheduled", slots: [filled("r3", 1), filled("r4", 2)], results: [],
+          advancement: [{ to_match_id: "c", to_slot: 2, flow: "W", rank: 1 }, { to_match_id: "l", to_slot: 2, flow: "L", rank: 2 }] },
+        { id: "c", section: "WB", round: 2, order: 0, match_key: "C", status: "pending", slots: [empty(1), empty(2)], results: [],
+          advancement: [{ to_match_id: "g", to_slot: 1, flow: "W", rank: 1 }] },
+        { id: "l", section: "LB", round: 1, order: 0, match_key: "L", status: "pending", slots: [empty(1), empty(2)], results: [],
+          advancement: [{ to_match_id: "g", to_slot: 2, flow: "W", rank: 1 }] },
+        { id: "g", section: "GF", round: 1, order: 0, match_key: "GF", status: "pending", slots: [empty(1), empty(2)], results: [] },
+      ],
+    };
+    render(<BracketTree data={data} />);
+    expect(screen.getByText("Wer in Runde 1 verliert, spielt im Loser Bracket weiter; danach scheidet aus, wer verliert.")).toBeInTheDocument();
+    expect(screen.queryByText("Wer hier verliert, spielt im Loser Bracket weiter.")).not.toBeInTheDocument();
+  });
+});
