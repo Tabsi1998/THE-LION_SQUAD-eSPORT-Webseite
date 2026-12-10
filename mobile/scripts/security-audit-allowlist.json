@@ -13,5 +13,20 @@
     "module": "minimatch",
     "reason": "Wie GHSA-CF2H-PXJQ-68XW: minimatch.escape() nur in Bau-Werkzeugen (@expo/fingerprint, glob), nicht im App-Bündel und ohne Eingaben von Nutzern. Fix erst mit Expo 58, befristet bis zum Expo-Update.",
     "expires": "2027-01-31"
+  },
+  "GHSA-4X64-245J-54H4": {
+    "module": "css-what",
+    "reason": "css-what steckt nur im CSS-Teil von react-native-svg (react-native-svg/css über css-select), den die App nicht importiert – sie nutzt SvgXml; damit nicht im App-Bündel und ohne Eingaben von Nutzern. Der Fix kommt erst mit css-what 8.1.0 (neue Hauptversion, react-native-svg 15 bringt über css-select 5 die 6.x mit), Stand 10.12.2026. Kurz befristet, damit wir nach einem passenden Update von react-native-svg sofort aktualisieren (#2855).",
+    "expires": "2027-01-31"
+  },
+  "GHSA-2XP8-P559-R942": {
+    "module": "css-what",
+    "reason": "css-what steckt nur im CSS-Teil von react-native-svg (react-native-svg/css über css-select), den die App nicht importiert – sie nutzt SvgXml; damit nicht im App-Bündel und ohne Eingaben von Nutzern. Der Fix kommt erst mit css-what 8.1.0 (neue Hauptversion, react-native-svg 15 bringt über css-select 5 die 6.x mit), Stand 10.12.2026. Kurz befristet, damit wir nach einem passenden Update von react-native-svg sofort aktualisieren (#2855).",
+    "expires": "2027-01-31"
+  },
+  "GHSA-9J36-46C5-8QFF": {
+    "module": "css-what",
+    "reason": "css-what steckt nur im CSS-Teil von react-native-svg (react-native-svg/css über css-select), den die App nicht importiert – sie nutzt SvgXml; damit nicht im App-Bündel und ohne Eingaben von Nutzern. Der Fix kommt erst mit css-what 8.1.0 (neue Hauptversion, react-native-svg 15 bringt über css-select 5 die 6.x mit), Stand 10.12.2026. Kurz befristet, damit wir nach einem passenden Update von react-native-svg sofort aktualisieren (#2855).",
+    "expires": "2027-01-31"
   }
 }
