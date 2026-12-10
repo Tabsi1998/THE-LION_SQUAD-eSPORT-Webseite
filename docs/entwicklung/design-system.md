@@ -260,7 +260,11 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
   verkleinert ein Stationswort über 12 Zeichen weiter (`data-fit="long"`) und bricht es erst ganz zuletzt um (#2719).
 - **Druck:** In den Listen (Tabelle, Spielplan, Check-in-Liste, Tagesplan) brechen Namen und Texte um (`tls-print-wrap`);
   `lib/printView` rechnet jede Zeile so hoch wie gewohnt plus eine Textzeile je Umbruch in ihrer längsten Zelle (wie beim
-  Dienstplan), ein Lauf teilt sich nach Höhe statt nach Zahl (#2719). Offen: der Turnierbaum mit seinen festen Karten.
+  Dienstplan), ein Lauf teilt sich nach Höhe statt nach Zahl (#2719). Im Turnierbaum steht ein langer Name eine Stufe
+  kleiner (`data-fit="small"`) und bricht notfalls um; sein Platz wird höher (`treeSlotFit`), Karten, Spalten und große
+  Läufe rechnen mit diesen Höhen. Ein langer Rundenname steht kleiner in zwei Zeilen (`treeTitleFit`). Ob ein Name passt,
+  wird im Browser gemessen (Canvas in der Druckschrift, fett für den Sieger) – Großbuchstaben sind breiter, als eine
+  Zählung annimmt; ohne Canvas schätzt `estimateTextWidth` vorsichtig.
 
 Wächter: `styles/truncate.test.js`. Gezählt wird im Code `truncate`, `text-ellipsis`, `line-clamp-N`,
 `line-clamp-[n]`, `[-webkit-line-clamp:n]`, `textOverflow`/`WebkitLineClamp` im `style` und die Verwendung jeder
@@ -277,7 +281,8 @@ Stufe 3 (#2719), erster Teil: die Ergebnis-Eingabe (`components/tls/results/`) z
 Namen über `nameWrapClass` und `<BreakableName>`; gekürzt bleiben nur Link und Prüfsumme eines Nachweises (im `title`).
 Zweiter Teil: TV-Tabelle und Aufruf-Tafel (oben unter **TV**), geprüft in `e2e/tv-standings.spec.js` und
 `e2e/tv-hall.spec.js` bei 1280 und 1920. Dritter Teil: die Listen der Druckansicht (oben unter **Druck**), geprüft in
-`e2e/druck-lange-namen.spec.js` hoch und quer. Offen: Turnierbaum im Druck, Fast-Lap-Verwaltung, Serien, `AccountBox`.
+`e2e/druck-lange-namen.spec.js` hoch und quer. Vierter Teil: der Turnierbaum im Druck (ebenda). Offen: Fast-Lap-Verwaltung,
+Serien, `AccountBox`.
 
 ## Datum (#1307)
 

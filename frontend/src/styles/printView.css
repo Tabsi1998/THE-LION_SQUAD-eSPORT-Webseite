@@ -123,6 +123,10 @@
   white-space: nowrap;
   overflow: hidden;
 }
+.tls-print-col__title > span { min-width: 0; }
+/* Langer Rundenname (#2719): eine Stufe kleiner und in zwei Zeilen statt „…“ (lib/printView treeTitleFit). */
+.tls-print-col__title[data-fit="small"] { font-size: 7pt; line-height: 1.1; }
+.tls-print-col__title[data-fit="small"] > span { white-space: normal; overflow-wrap: anywhere; }
 .tls-print-col__title small { font-weight: 500; font-size: 6.5pt; }
 .tls-print-card {
   flex: none;
@@ -156,11 +160,12 @@
   padding: 0 1.5mm;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
+/* Langer Name (#2719): eine Stufe kleiner, notfalls umbrochen - der Platz ist dafür so hoch gerechnet (treeSlotFit). */
+.tls-print-slot__name[data-fit="small"] { font-size: 7.5pt; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
 .tls-print-slot__name--pending { font-style: italic; color: #444; font-size: 8pt; }
 .tls-print-slot__name--winner { font-weight: 800; }
-/* Nicht erschienen (#1823): kurz vor dem Platz, schlicht - der Name kürzt sich davor. */
+/* Nicht erschienen (#1823): kurz vor dem Platz, schlicht - der Name bricht davor um. */
 .tls-print-slot__note {
   flex: none;
   align-self: center;
@@ -205,7 +210,6 @@
   white-space: nowrap;
 }
 .tls-print-section span { font-weight: 500; font-size: 7.5pt; margin-left: 2mm; }
-.tls-print-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Listen (#2719): Namen und Texte brechen um, auch mitten in einem sehr langen Wort - die Zeile ist dafür gerechnet. */
 .tls-print-wrap { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .tls-print-muted { color: #444; font-size: 7.5pt; }

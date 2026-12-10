@@ -117,10 +117,112 @@ export function stampText(now = Date.now()) {
 // ------------------------------------------------------------------------------------------------------------- Baum
 
 /** Maße im Baum: Abschnitts-Titel, Rundenkopf, Spalten-Abstand, kleinste Spaltenbreite, Karte (Kopf, Zeile, Rand). */
-export const TREE = { blockTitle: 8, columnTitle: 7, columnGap: 6, minColumnWidth: 58, cardHead: 4.5, cardRow: 6, cardPad: 1, cardGap: 3 };
+export const TREE = { blockTitle: 8, columnTitle: 7, columnGap: 6, minColumnWidth: 58, cardHead: 4.5, cardRow: 6, cardPad: 1, cardGap: 3, scoreCol: 9, noteCol: 6, smallLine: 3.2 };
 
-export function cardHeight(slotCount) {
-  return TREE.cardHead + Math.max(1, slotCount) * TREE.cardRow + TREE.cardPad;
+/**
+ * Höhe einer Karte: mit einer Zahl (Plätze) wie bisher je Platz eine Zeile; mit einer Karte so hoch, wie ihre Plätze
+ * gerechnet sind (`slot.height`, siehe treeSlotFit) - ein langer Name macht nur seinen Platz höher (#2719).
+ */
+export function cardHeight(matchOrCount) {
+  if (typeof matchOrCount === "number") return TREE.cardHead + Math.max(1, matchOrCount) * TREE.cardRow + TREE.cardPad;
+  const slots = matchOrCount?.slots || [];
+  const rows = slots.length ? slots.reduce((sum, slot) => sum + (slot.height ?? TREE.cardRow), 0) : TREE.cardRow;
+  return TREE.cardHead + rows + TREE.cardPad;
+}
+
+/** Breite einer Spalte im Baum. */
+export function treeColumnWidth(orientation = "landscape") {
+  const max = treeColumns(orientation);
+  return (sheetBody(orientation).width - (max - 1) * TREE.columnGap) / max;
+}
+
+// Echte Messung (#2719, QA): Großbuchstaben und fette Sieger sind breiter, als eine Schätzung je Zeichen annimmt. Im Browser
+// misst ein Canvas mit der Druckschrift (Outfit, wie .tls-paper-sheet); PrintPage rechnet neu, sobald die Schrift geladen
+// ist. Ohne Canvas (Tests, Server) schätzt estimateTextWidth vorsichtig.
+const PRINT_FONT = `Outfit, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
+const PX_MM = 25.4 / 96;
+let measureCanvas;
+
+function measureContext() {
+  if (measureCanvas !== undefined) return measureCanvas;
+  measureCanvas = null;
+  if (typeof document === "undefined" || /jsdom/i.test(globalThis.navigator?.userAgent || "")) return measureCanvas;
+  try {
+    measureCanvas = document.createElement("canvas").getContext("2d") || null;
+  } catch {
+    measureCanvas = null;
+  }
+  return measureCanvas;
+}
+
+/** Breite eines Textes in Millimetern in der Druckschrift - `null`, wenn es nichts zum Messen gibt. */
+export function textWidthMm(text, { pt = 9, weight = 400, italic = false } = {}) {
+  const context = measureContext();
+  if (!context) return null;
+  context.font = `${italic ? "italic " : ""}${weight} ${pt}pt ${PRINT_FONT}`;
+  return context.measureText(String(text)).width * PX_MM;
+}
+
+/**
+ * Breite ohne Messung (Tests, Server): Breiten der Druckschrift Outfit, je Gruppe aufgerundet - Großbuchstaben und Ziffern
+ * 0,88 em (die Zählung der Listen nimmt für sie nur 0,61 em), M, W, @, % 1 em, Kleinbuchstaben 0,6 em, fett 5 % breiter.
+ * Lieber eine Zeile zu viel als ein abgeschnittener Name (QA zu #2719).
+ */
+export function estimateTextWidth(text, { pt = 9, weight = 400 } = {}) {
+  let em = 0;
+  for (const char of Array.from(String(text || ""))) {
+    if (FULL_WIDTH.test(char)) em += 1.05;
+    else if (WIDE_LATIN.test(char)) em += 1;
+    else if (/\s/u.test(char)) em += 0.25;
+    else if (/[\p{Lu}\p{N}]/u.test(char)) em += 0.88;
+    else em += 0.6;
+  }
+  return em * pt * (25.4 / 72) * (weight >= 700 ? 1.05 : 1);
+}
+
+const widthOf = (text, style) => textWidthMm(text, style) ?? estimateTextWidth(text, style);
+
+/** Zeilen nach Breite, umbrochen wie im Browser (nach Wörtern, ein zu langes Wort mitten drin) - gemessen, sonst geschätzt. */
+export function measuredLines(text, widthMm, style = {}) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if (!words.length) return 1;
+  const space = widthOf(" ", style);
+  let lines = 1;
+  let used = 0;
+  for (const word of words) {
+    const width = widthOf(word, style);
+    if (used && used + space + width <= widthMm) {
+      used += space + width;
+      continue;
+    }
+    if (used) lines += 1;
+    lines += Math.max(1, Math.ceil(width / widthMm)) - 1;
+    used = width > widthMm ? width % widthMm || widthMm : width;
+  }
+  return lines;
+}
+
+/**
+ * Wie ein Name in seinen Platz passt (#2719): in einer Zeile wie bisher; sonst eine Stufe kleiner; passt er auch so nicht,
+ * bricht er um und der Platz wird um eine kleine Zeile je Umbruch höher. Nie „…“. Gemessen in der Schrift des Platzes (Sieger
+ * fett, offene Plätze kursiv und kleiner), mit etwas Luft; ohne Canvas vorsichtig geschätzt (estimateTextWidth).
+ */
+export function treeSlotFit(slot, orientation = "landscape") {
+  const width = treeColumnWidth(orientation) - TREE.scoreCol - (slot?.note ? TREE.noteCol : 0);
+  const label = String(slot?.label || "");
+  const pending = slot?.kind && slot.kind !== "player";
+  const style = { pt: pending ? 8 : 9, weight: slot?.winner ? 800 : 400, italic: Boolean(pending) };
+  // Platz für den Namen: ohne Innenabstand (2 × 1,5 mm), 3 % und ein halber Millimeter Luft für Rundungen der Schrift.
+  const room = (width - 3) * 0.97 - 0.5;
+  if (measuredLines(label, room, style) <= 1) return { fit: undefined, height: TREE.cardRow };
+  const lines = measuredLines(label, room, { ...style, pt: 7.5 });
+  return { fit: "small", height: TREE.cardRow + (lines - 1) * TREE.smallLine };
+}
+
+/** Rundenname über der Spalte: lang eine Stufe kleiner und in zwei Zeilen (der Kopf ist dafür hoch genug). */
+export function treeTitleFit(title, orientation = "landscape") {
+  const room = (treeColumnWidth(orientation) - 10) * 0.97;
+  return measuredLines(title, room, { pt: 8.5, weight: 800 }) > 1 ? "small" : undefined;
 }
 
 /** Wie viele Spalten (Runden) nebeneinander passen. */
@@ -137,7 +239,7 @@ export function treeColumnCapacity(orientation = "landscape") {
 /** Höhe einer Spalte mit diesen Karten (inklusive Mindestabstand). */
 export function columnHeight(matches) {
   if (!matches.length) return 0;
-  return matches.reduce((sum, match) => sum + cardHeight(match.slots.length), 0) + (matches.length - 1) * TREE.cardGap;
+  return matches.reduce((sum, match) => sum + cardHeight(match), 0) + (matches.length - 1) * TREE.cardGap;
 }
 
 const SECTION_ORDER = { main: 0, group: 1, loser: 2, grand_final: 3, bronze: 4 };
@@ -264,19 +366,29 @@ export function slotsPerCard(capacity) {
  * Plätze gehen auf der nächsten Karte weiter („Teil 2/3“). Nie still abschneiden.
  */
 export function splitTallCards(columns, capacity) {
-  const most = slotsPerCard(capacity);
+  // Geteilt wird nach Höhe: ein Platz mit umbrochenem Namen ist höher (#2719).
+  const room = capacity - TREE.cardHead - TREE.cardPad;
   return columns.map((column) => ({
     ...column,
     matches: column.matches.flatMap((match) => {
-      if (match.slots.length <= most) return [match];
-      const count = Math.ceil(match.slots.length / most);
-      const size = Math.ceil(match.slots.length / count);
-      return Array.from({ length: count }, (_, index) => ({
-        ...match,
-        id: `${match.id}#${index + 1}`,
-        piece: { index: index + 1, of: count, from: index * size + 1 },
-        slots: match.slots.slice(index * size, (index + 1) * size),
-      }));
+      if (cardHeight(match) <= capacity) return [match];
+      const parts = [];
+      let used = 0;
+      for (const slot of match.slots) {
+        const height = slot.height ?? TREE.cardRow;
+        if (!parts.length || (used + height > room && parts[parts.length - 1].length)) {
+          parts.push([]);
+          used = 0;
+        }
+        parts[parts.length - 1].push(slot);
+        used += height;
+      }
+      let from = 1;
+      return parts.map((slots, index) => {
+        const piece = { ...match, id: `${match.id}#${index + 1}`, piece: { index: index + 1, of: parts.length, from }, slots };
+        from += slots.length;
+        return piece;
+      });
     }),
   }));
 }
@@ -308,7 +420,13 @@ export function bracketPages(bracket, { orientation = PRINT_DEFAULTS.treeOrienta
     const chunks = [];
     for (let start = 0; start < block.columns.length; start += maxColumns) chunks.push(block.columns.slice(start, start + maxColumns));
     const parts = [];
-    for (const chunk of chunks) {
+    for (const plain of chunks) {
+      // Jeder Platz weiß, wie hoch er ist und ob sein Name eine Stufe kleiner steht (#2719).
+      const chunk = plain.map((column) => ({
+        ...column,
+        titleFit: treeTitleFit(column.title || block.title, orientation),
+        matches: column.matches.map((match) => ({ ...match, slots: match.slots.map((slot) => ({ ...slot, ...treeSlotFit(slot, orientation) })) })),
+      }));
       const { bands, overflow } = splitBands(splitTallCards(chunk, capacity), capacity);
       // Je Spalte: auf wie vielen Seiten sie Spiele hat. Nur dort steht ihr Kopf - mit „1/2“, „2/2“ nur, wenn es mehrere
       // sind. Eine Seite zeigt keine leere Spalte.

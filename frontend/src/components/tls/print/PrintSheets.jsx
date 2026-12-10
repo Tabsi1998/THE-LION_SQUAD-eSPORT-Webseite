@@ -5,7 +5,8 @@ import "@/styles/printView.css";
 
 // Druckansicht (#1283): die Blätter. Jede Höhe kommt aus lib/printView (Millimeter) - Karten und Zeilen sind genau so
 // hoch, wie die Aufteilung gerechnet hat. In den Listen brechen Namen und Texte um (#2719) - die Zeile ist so hoch, wie
-// lib/printView sie aus der Länge gerechnet hat. Im Baum (feste Karten) bleiben Namen noch einzeilig mit „…“.
+// lib/printView sie aus der Länge gerechnet hat. Im Baum steht ein langer Name eine Stufe kleiner und bricht notfalls um -
+// sein Platz ist so hoch, wie lib/printView (treeSlotFit) ihn gerechnet hat.
 
 const mm = (value) => `${value}mm`;
 const TITLE_CLASS = { normal: "", long: "tls-print-title--long", longer: "tls-print-title--longer" };
@@ -62,8 +63,8 @@ export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrL
 function SlotRow({ slot, heat }) {
   const pending = slot.kind !== "player";
   return (
-    <div className="tls-print-slot" style={{ height: mm(TREE.cardRow) }}>
-      <span className={`tls-print-slot__name ${pending ? "tls-print-slot__name--pending" : ""} ${slot.winner ? "tls-print-slot__name--winner" : ""}`}>
+    <div className="tls-print-slot" style={{ height: mm(slot.height ?? TREE.cardRow) }}>
+      <span className={`tls-print-slot__name ${pending ? "tls-print-slot__name--pending" : ""} ${slot.winner ? "tls-print-slot__name--winner" : ""}`} data-fit={slot.fit}>
         {slot.label || (heat ? "" : "noch offen")}
       </span>
       {slot.note ? <span className="tls-print-slot__note" title="nicht erschienen" data-testid="print-no-show">{slot.note}</span> : null}
@@ -75,7 +76,7 @@ function SlotRow({ slot, heat }) {
 function MatchCard({ match }) {
   const info = [match.time ? `${match.forecast ? "ca. " : ""}${match.time}` : "", match.station, match.cancelled ? "entfällt" : match.done ? "gespielt" : ""].filter(Boolean).join(" · ");
   return (
-    <article className="tls-print-card" style={{ height: mm(cardHeight(match.slots.length)) }} data-testid="print-match">
+    <article className="tls-print-card" style={{ height: mm(cardHeight(match)) }} data-testid="print-match">
       <div className="tls-print-card__head" style={{ height: mm(TREE.cardHead) }}>
         <b>{match.heat ? `Lauf ${match.key}` : `Spiel ${match.key}`}{match.piece ? ` · Teil ${match.piece.index}/${match.piece.of}` : ""}</b>
         <span>{info}</span>
@@ -102,8 +103,8 @@ export function TreeBody({ page }) {
           <div className="flex" style={{ gap: mm(TREE.columnGap) }}>
             {block.columns.map((column, index) => (
               <div key={index} style={{ width: mm(width) }} data-testid="print-column">
-                <div className="tls-print-col__title" style={{ height: mm(TREE.columnTitle) }} data-testid="print-round-title">
-                  <span className="tls-print-ellipsis">{column.title || block.title}</span>
+                <div className="tls-print-col__title" style={{ height: mm(TREE.columnTitle) }} data-testid="print-round-title" data-fit={column.titleFit}>
+                  <span>{column.title || block.title}</span>
                   {column.continued ? <small>{column.continued.band} / {column.continued.of}</small> : null}
                 </div>
                 <div className="flex flex-col justify-around" style={{ height: mm(capacity) }}>
