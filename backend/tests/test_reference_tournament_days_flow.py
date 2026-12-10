@@ -151,6 +151,7 @@ async def test_round_page_of_a_racing_season_shows_names_without_tag_like_the_se
     assert (await flow.get(f"{PUBLIC}/{lineage['slug']}/{series['season_slug']}/rounds/1")).status_code == 404
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_team_league_roster_shows_names_without_tag_like_the_series_page(flow):
     """Codex 3: Kader und Einsätze der Team-Liga mit „Namen ohne Tag“ der Saison - wie Serienseite, Rundenseite und

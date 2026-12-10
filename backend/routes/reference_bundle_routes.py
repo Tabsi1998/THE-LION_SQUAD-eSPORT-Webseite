@@ -163,6 +163,11 @@ async def _bundle(db, body: ReferenceBundleCreate, me: dict) -> dict:
     lineage_id = view["id"] or new_id()
     # Kennungen neuer Saisons vorab: erst alle Sperren holen, dann anlegen - ist eine Saison besetzt (409), ist noch
     # nichts geschrieben.
+    # #2025: keine neue Team-Liga - weder als neue Spur noch als neue Saison in einer bestehenden Team-Liga.
+    if view["id"] is None:
+        series_kinds.check_new_kind(body.lineage_kind or view["kind"])
+    elif view.get("kind") in series_kinds.RETIRED_KINDS and any(not season["id"] for season in group["seasons"]):
+        raise HTTPException(422, series_kinds.RETIRED_MESSAGE)
     plan = [(season, season["id"] or new_id()) for season in group["seasons"]]
     targets = {rid: series_id for season, series_id in plan for rid in season["reference_ids"]}
     lock_ids = sorted(set(targets.values()))

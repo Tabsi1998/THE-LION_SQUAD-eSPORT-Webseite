@@ -27,6 +27,8 @@ DYNAMIC = {
     "database.py:init_audit_indexes:getattr(db, collection)": "Indexliste in database.py; jede Sammlung steht dort als Text",
     "database.py:blocked_unique_indexes:getattr(db, collection)": "Indexliste in database.py; jede Sammlung steht dort als Text",
     "reset_data.py:reset_database:db[collection]": "RESET_COLLECTIONS, nur für Entwicklung und Tests",
+    "services/team_league_backup.py:_documents:db[name]": "SERIES_CHILDREN der Team-Liga-Sicherung (#2025) - jede "
+                                                           "Sammlung wird auch direkt angesprochen",
     "routes/chat_routes.py:_chat_summary:getattr(db, collection)": CHATS,
     "routes/chat_routes.py:mark_chat_read:getattr(db, collection)": CHATS,
     "routes/dsgvo_routes.py:own_chat_messages:getattr(db, name)": "die drei Gruppen-Chats in der Auskunft",

@@ -51,6 +51,7 @@ async def _setup(flow):
     return lineage, season, hidden, {"linked": linked, "closing": closing, "secret": secret, "alone": alone}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_list_and_detail_carry_the_season_link(flow):
     lineage, season, _, refs = await _setup(flow)
@@ -67,6 +68,7 @@ async def test_list_and_detail_carry_the_season_link(flow):
     assert detail["season_link"] == {**expected, "season_end": True}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_archived_season_is_not_linked(flow):
     _, season, _, refs = await _setup(flow)
@@ -76,6 +78,7 @@ async def test_archived_season_is_not_linked(flow):
     assert detail.get("season_link") is None
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_member_profile_cards_lead_to_the_season(flow):
     lineage, season, _, _ = await _setup(flow)

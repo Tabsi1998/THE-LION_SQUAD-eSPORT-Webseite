@@ -130,6 +130,7 @@ async def test_an_old_season_with_one_team_stays_as_it_was(flow):
     assert racing["club_teams"] == ["Probe Löwen"]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_team_league_place_and_path_use_the_best_own_team(flow):
     await _admin(flow)

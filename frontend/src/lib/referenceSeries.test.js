@@ -1,4 +1,4 @@
-import { formToRules, parsePointsList, rulesToForm, seriesAddress, seriesPayload, seriesToForm, visibleLineages } from "@/lib/referenceSeries";
+import { formToRules, kindOptionsFor, parsePointsList, rulesToForm, seriesAddress, seriesPayload, seriesToForm, visibleLineages } from "@/lib/referenceSeries";
 
 // Serien (#1741): die Regeln einer Serie kommen vollständig vom Server (Vorlage oder Standard) und gehen vollständig
 // zurück - das Formular rechnet nichts selbst, es wandelt nur zwischen Feldern und Werten.
@@ -102,4 +102,10 @@ test("Archiviertes erscheint nur auf Wunsch", () => {
   ];
   expect(visibleLineages(lineages, false).map((item) => [item.id, item.series.map((series) => series.id)])).toEqual([["a", ["s1"]]]);
   expect(visibleLineages(lineages, true).map((item) => [item.id, item.series.map((series) => series.id)])).toEqual([["a", ["s1", "s2"]], ["b", ["s3"]]]);
+});
+
+test("kindOptionsFor: die Team-Liga nur für eine Spur, die schon eine ist (#2025)", () => {
+  expect(kindOptionsFor().map(([value]) => value)).toEqual(["series", "racing"]);
+  expect(kindOptionsFor("racing").map(([value]) => value)).toEqual(["series", "racing"]);
+  expect(kindOptionsFor("team_league").map(([value]) => value)).toEqual(["series", "racing", "team_league"]);
 });

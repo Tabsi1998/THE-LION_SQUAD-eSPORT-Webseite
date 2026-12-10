@@ -5,7 +5,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { CheckField } from "@/components/tls/FormFields";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { KIND_OPTIONS, STATUS_LABELS, VISIBILITY_OPTIONS, visibleLineages } from "@/lib/referenceSeries";
+import { KIND_OPTIONS, RETIRED_KINDS, STATUS_LABELS, VISIBILITY_OPTIONS, visibleLineages } from "@/lib/referenceSeries";
 import { LineageForm } from "./referenceSeries/LineageForm";
 import { SeriesForm } from "./referenceSeries/SeriesForm";
 import { profileOf } from "@/lib/seriesKinds";
@@ -117,9 +117,12 @@ export default function AdminReferenceSeriesPage() {
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button type="button" onClick={() => setEditingSeries({ lineage, series: null })} data-testid={`series-new-${lineage.id}`} className="tls-btn tls-btn--secondary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
-                  <Plus className="w-3.5 h-3.5" /> Saison
-                </button>
+                {/* #2025: Eine Team-Liga bekommt keine neue Saison mehr. */}
+                {!RETIRED_KINDS.includes(lineage.kind) && (
+                  <button type="button" onClick={() => setEditingSeries({ lineage, series: null })} data-testid={`series-new-${lineage.id}`} className="tls-btn tls-btn--secondary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5" /> Saison
+                  </button>
+                )}
                 <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {lineage.is_archived ? (
                   <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>

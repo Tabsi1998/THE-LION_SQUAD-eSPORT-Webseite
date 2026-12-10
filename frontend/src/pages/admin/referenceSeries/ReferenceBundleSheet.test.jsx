@@ -66,6 +66,11 @@ test("Bündeln schickt nur die gewählten Referenzen mit Titel und Art der neuen
   fireEvent.click(screen.getByTestId("bundle-pick-ref-s2"));
   expect(screen.queryByTestId("bundle-hint-missing_date")).toBeNull();
   fireEvent.change(screen.getByTestId("bundle-lineage-input"), { target: { value: "Probe Liga Pro" } });
+  // #2025: Auch ein alter Vorschlag „Team-Liga“ wird zur Serie - die Team-Liga gibt es nicht mehr neu.
+  expect(screen.getByTestId("bundle-lineage-kind")).toHaveValue("series");
+  const kinds = [...screen.getByTestId("bundle-lineage-kind").querySelectorAll("option")].map((option) => option.value);
+  expect(kinds).toEqual(["series", "racing"]);
+  fireEvent.change(screen.getByTestId("bundle-lineage-kind"), { target: { value: "racing" } });
   fireEvent.change(screen.getByTestId("bundle-lineage-kind"), { target: { value: "series" } });
   fireEvent.click(screen.getByTestId("bundle-confirm"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalled());

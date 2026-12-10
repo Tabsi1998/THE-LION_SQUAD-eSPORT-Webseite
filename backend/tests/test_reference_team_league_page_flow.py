@@ -108,6 +108,7 @@ def _url(lineage, series):
     return f"{PUBLIC}/{lineage['slug']}/{series['season_slug']}"
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_table_rules_form_and_rank_history(flow):
     _, lineage, _, series, rounds = await _setup(flow)
@@ -133,6 +134,7 @@ async def test_table_rules_form_and_rank_history(flow):
         (rounds["ST1"], 1, 2), (rounds["ST2"], 2, 3)]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_schedule_from_the_own_point_of_view(flow):
     _, lineage, _, series, rounds = await _setup(flow)
@@ -151,6 +153,7 @@ async def test_schedule_from_the_own_point_of_view(flow):
     assert third is None and days[2]["round"]["opponent"] == "Fremd Adler"
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineup_counts_appearances_and_keeps_guests_apart(flow):
     _, lineage, _, series, rounds = await _setup(flow)
@@ -175,6 +178,7 @@ async def test_lineup_counts_appearances_and_keeps_guests_apart(flow):
     assert lineup["players"][0]["name"] == "Probe Alpha"
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_league_path_over_the_visible_seasons(flow):
     admin, lineage, old, series, _ = await _setup(flow)
@@ -193,6 +197,7 @@ async def test_league_path_over_the_visible_seasons(flow):
     assert alpha["all_seasons"] == 2
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_other_kinds_and_empty_seasons(flow):
     await migrations.migrate_points_scheme_templates(flow.db)
@@ -210,6 +215,7 @@ async def test_other_kinds_and_empty_seasons(flow):
     assert [(item["season"], item["rank"], item["current"]) for item in body["path"]] == [("2027", None, True)]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineup_links_only_publicly_visible_profiles(flow):
     _, lineage, _, series, _ = await _setup(flow)

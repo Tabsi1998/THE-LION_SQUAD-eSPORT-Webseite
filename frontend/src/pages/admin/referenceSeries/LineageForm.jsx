@@ -3,7 +3,7 @@ import { api, formatApiError } from "@/lib/api";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid } from "@/components/tls/AdminForm";
 import { FieldLabel, SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
-import { KIND_OPTIONS, VISIBILITY_OPTIONS, lineageToForm, lineagePayload, resultImageOptions } from "@/lib/referenceSeries";
+import { VISIBILITY_OPTIONS, kindOptionsFor, lineageToForm, lineagePayload, resultImageOptions } from "@/lib/referenceSeries";
 import { gameOptionLabel, selectableGames } from "@/lib/gameLabels";
 import { moveTier, tierOrderList } from "@/lib/seriesTiers";
 import { organizerSuggestion } from "@/lib/seriesPartners";
@@ -51,7 +51,7 @@ export function LineageForm({ lineage, games = [], partners = [], profiles = nul
     <AdminSheet title={isNew ? "Neue Spur" : "Spur bearbeiten"} eyebrow="Serien" onClose={onClose} onSubmit={save} saving={saving} submitTestId="lineage-save" testId="lineage-sheet">
       <TextField label="Titel" required value={form.title} onChange={(v) => set("title", v)} placeholder={placeholders.lineage_title || "Lion Racing F1"} testId="lineage-title" />
       <FormGrid>
-        <SelectField label="Art" value={form.kind} onChange={(v) => set("kind", v)} options={KIND_OPTIONS} testId="lineage-kind" />
+        <SelectField label="Art" value={form.kind} onChange={(v) => set("kind", v)} options={kindOptionsFor(lineage?.kind)} testId="lineage-kind" />
         <TextField label="Bezeichnung" value={form.label} onChange={(v) => set("label", v)} placeholder={placeholders.lineage_label || "F1, 4vs4 …"} testId="lineage-label" />
         <TextField label="Veranstalter" value={form.organizer} onChange={(v) => set("organizer", v)} testId="lineage-organizer" />
         <SelectField label="Spiel" value={form.game_id} onChange={(v) => set("game_id", v)} options={gameOptions} testId="lineage-game" />

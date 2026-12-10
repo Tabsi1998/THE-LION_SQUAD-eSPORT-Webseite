@@ -4,7 +4,7 @@ import { api, formatApiError } from "@/lib/api";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { CheckField, SelectField, TextField } from "@/components/tls/FormFields";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
-import { KIND_OPTIONS } from "@/lib/referenceSeries";
+import { KIND_OPTIONS, kindOptionsFor } from "@/lib/referenceSeries";
 import { SEASON_NOTE_TONES } from "@/lib/seriesTiers";
 import { formatWhen } from "@/lib/datetime";
 import { dayNoon } from "@/lib/vienna";
@@ -74,7 +74,8 @@ export function ReferenceBundleSheet({ onClose, onDone }) {
 function GroupCard({ group, onDone }) {
   const [selected, setSelected] = useState(() => initialSelection(group));
   const [title, setTitle] = useState(group.lineage.title || "");
-  const [kind, setKind] = useState(group.lineage.kind || "series");
+  // #2025: eine ältere Vorschau könnte noch „Team-Liga“ vorschlagen - die gibt es nicht mehr neu.
+  const [kind, setKind] = useState(() => (kindOptionsFor().some(([value]) => value === group.lineage.kind) ? group.lineage.kind : "series"));
   const [saving, setSaving] = useState(false);
   const confirm = useConfirm();
   const { lineage } = group;
@@ -130,7 +131,7 @@ function GroupCard({ group, onDone }) {
       {fresh && (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <TextField label="Titel der Spur" value={title} onChange={setTitle} maxLength={160} testId="bundle-lineage-input" />
-          <SelectField label="Art" value={kind} onChange={setKind} options={KIND_OPTIONS} testId="bundle-lineage-kind" />
+          <SelectField label="Art" value={kind} onChange={setKind} options={kindOptionsFor()} testId="bundle-lineage-kind" />
         </div>
       )}
 

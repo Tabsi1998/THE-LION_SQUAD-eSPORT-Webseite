@@ -155,13 +155,12 @@ def _placements(ref: dict) -> set[int]:
 
 
 def _kind(refs: list[dict]) -> str:
-    """Art einer neuen Spur - in der Vorschau änderbar: Liga mit Teams → Team-Liga, Rennen → Rennliga, sonst Serie."""
+    """Art einer neuen Spur - in der Vorschau änderbar: Rennen → Rennliga, sonst Serie. Eine Team-Liga schlägt die
+    Bündelung nicht mehr vor (#2025): die Art gibt es nicht mehr neu."""
     words = " ".join(text(ref.get("title")) for ref in refs).casefold()
     if any(word in words for word in ("racing", "rennliga", "grand prix", "f1")):
         return "racing"
-    team = any(entry.get("kind") != "solo" for ref in refs for entry in ref.get("entries") or [] if isinstance(entry, dict))
-    leaguish = any(ref.get("league") for ref in refs) or any(word in words for word in ("liga", "league"))
-    return "team_league" if team and leaguish else "series"
+    return "series"
 
 
 def _own_teams(refs: list[dict]) -> list[str]:

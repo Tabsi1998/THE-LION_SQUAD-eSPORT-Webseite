@@ -226,6 +226,12 @@ PERSONAL: dict[str, Entry] = {
     "reference_participants": Entry(DETACHED, ("reference_participations",),
                                     "Teilnahme an einer externen Serie über ein eigenes Vereinsprofil; Ergebnis und Tabelle "
                                     "bleiben, die Verknüpfung zum selbst angelegten Profil wird gelöst und der Name ausgeblendet"),
+    # Sicherung der Team-Liga vor dem Ausbau (#2025, services/team_league_backup.py): unveränderte Kopien, darunter
+    # Teilnehmer und Saison-Team. Sie folgen bei der Löschung ihrem Original.
+    "team_league_backups": Entry(OVERWRITTEN, note=(
+        "Sicherung der Team-Liga vor ihrem Ausbau; gesicherte Captain-Einträge werden gelöscht, gesicherte Teilnahmen "
+        "über ein eigenes Profil gelöst und ohne Namen - wie das Original. In der Auskunft stehen die Originale "
+        "(reference_participations, reference_series_staff)")),
     "reference_aliases": Entry(DELETED, ("reference_aliases",),
                                "Name bei einem Veranstalter, der auf ein eigenes Vereinsprofil zeigt; mit dem selbst angelegten "
                                "Profil gelöscht, an einem Eintrag des Vereins bleibt er"),

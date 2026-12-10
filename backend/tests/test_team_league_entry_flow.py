@@ -46,6 +46,7 @@ def _rounds(series):
 
 
 # ---------------------------------------------------------------- Terminliste
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_pasted_list_keeps_opponent_side_and_matchday_window(flow):
     _, lineage, series = await _setup(flow)
@@ -78,6 +79,7 @@ async def test_a_pasted_list_keeps_opponent_side_and_matchday_window(flow):
         "ST2", "Probe Wölfe", False, "2026-05-17")
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_round_takes_side_and_window_and_refuses_an_end_before_its_day(flow):
     _, _, series = await _setup(flow)
@@ -99,6 +101,7 @@ async def test_a_round_takes_side_and_window_and_refuses_an_end_before_its_day(f
     assert later.status_code == 422, "Ein neuer Tag nach dem Ende des Spieltags passt nicht."
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_postponing_a_matchday_drops_its_window(flow):
     _, _, series = await _setup(flow)
@@ -115,6 +118,7 @@ async def _roster(flow, series, team, names):
     return response.json()
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_pasted_roster_creates_new_players_and_assigns_known_ones_to_the_team(flow):
     _, _, series = await _setup(flow)
@@ -152,6 +156,7 @@ def _sheet(**own):
     ]}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_matchday_with_the_other_matches_saves_maps_bans_time_and_lineups(flow):
     _, _, series = await _setup(flow)

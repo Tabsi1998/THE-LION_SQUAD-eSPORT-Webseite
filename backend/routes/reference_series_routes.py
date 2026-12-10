@@ -135,6 +135,7 @@ async def admin_points_schemes(me: dict = Depends(require_area("content"))):
 async def create_lineage(body: ReferenceLineageCreate, me: dict = Depends(require_area("content"))):
     db = get_db()
     doc = body.model_dump()
+    series_kinds.check_new_kind(doc.get("kind"))  # #2025: keine neue Team-Liga
     await _check_game(db, doc.get("game_id"))
     await series_logo.check(db, doc.get("logo_url"))  # #2014: nur aus der Mediathek
     await series_partners.clean(db, doc)  # #1934: Partner mit Rolle
@@ -153,6 +154,8 @@ async def update_lineage(lineage_id: str, body: ReferenceLineageUpdate, me: dict
     existing = await _lineage(db, lineage_id)
     raw = body.model_dump(exclude_unset=True)
     updates = {key: value for key, value in raw.items() if value is not None or key in LINEAGE_NULLABLE}
+    if "kind" in updates:
+        series_kinds.check_new_kind(updates["kind"], existing.get("kind"))  # #2025: keine Spur wird zur Team-Liga
     await _check_game(db, updates.get("game_id"), existing.get("game_id"))
     if updates.get("logo_url") != existing.get("logo_url"):  # ein gespeichertes Logo bleibt, auch wenn es alt ist
         await series_logo.check(db, updates.get("logo_url"))
@@ -218,6 +221,8 @@ async def restore_lineage(lineage_id: str, me: dict = Depends(require_area("cont
 async def create_series(body: ReferenceSeriesCreate, me: dict = Depends(require_area("content"))):
     db = get_db()
     lineage = await _lineage(db, body.lineage_id)
+    if lineage.get("kind") in series_kinds.RETIRED_KINDS:  # #2025: keine neue Saison einer Team-Liga
+        raise HTTPException(422, series_kinds.RETIRED_MESSAGE)
     doc = body.model_dump()
     template: dict = {}
     if doc.get("points_scheme_id"):

@@ -3,6 +3,13 @@
 // nur zwischen Formularfeldern und Werten gewandelt. Gerechnet wird im Server (services/scoring_rules.py).
 
 export const KIND_OPTIONS = [["series", "Turnierserie"], ["racing", "Rennliga"], ["team_league", "Team-Liga"]];
+// #2025: Die Team-Liga gibt es nicht mehr neu (Server: series_kinds.RETIRED_KINDS) - CoD kommt als Referenz.
+export const RETIRED_KINDS = ["team_league"];
+
+// Wählbare Arten einer Spur: ausgebaute nur, wenn die Spur schon diese Art hat (sonst verschwände ihr Wert aus der Liste).
+export function kindOptionsFor(current) {
+  return KIND_OPTIONS.filter(([value]) => !RETIRED_KINDS.includes(value) || value === current);
+}
 // #1960: „Abgebrochen“ - Ergebnisse bleiben sichtbar, ohne Meister und ohne Platzierung.
 export const STATUS_OPTIONS = [["planned", "Geplant"], ["active", "Läuft"], ["completed", "Abgeschlossen"], ["cancelled", "Abgebrochen"]];
 export const STATUS_LABELS = { ...Object.fromEntries(STATUS_OPTIONS), archived: "Archiviert" };

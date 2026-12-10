@@ -46,6 +46,7 @@ async def _series(flow, lineage_id: str, **fields) -> dict:
     return response.json()
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_season_carries_its_result_and_can_clear_it(flow):
     await _board(flow)
@@ -66,6 +67,7 @@ async def test_a_season_carries_its_result_and_can_clear_it(flow):
     assert plain.get("season_result") is None
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_lineage_keeps_its_own_order_of_tiers(flow):
     await _board(flow)
@@ -82,6 +84,7 @@ async def test_a_lineage_keeps_its_own_order_of_tiers(flow):
     assert overview["lineages"][0]["tier_order"] is None
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_public_page_and_the_league_path_carry_result_and_order(flow):
     await _board(flow)
@@ -97,6 +100,7 @@ async def test_the_public_page_and_the_league_path_carry_result_and_order(flow):
         (first["season_slug"], "promoted"), (second["season_slug"], None)]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_the_overview_lineages_carry_result_and_order(flow):
     await _board(flow)

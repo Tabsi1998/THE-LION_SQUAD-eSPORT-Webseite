@@ -89,6 +89,7 @@ async def _setup(flow):
     return admin, cup, (early, middle, current), league
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineages_list_the_visible_seasons_with_tier_status_and_our_place(flow):
     admin, cup, (early, middle, current), _ = await _setup(flow)
@@ -121,6 +122,7 @@ async def test_lineages_list_the_visible_seasons_with_tier_status_and_our_place(
         assert name not in response.text
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineages_hide_archived_and_hidden_lineages_seasons_and_references(flow):
     admin, cup, (early, middle, current), league = await _setup(flow)
@@ -198,6 +200,7 @@ class _CountingDb:
         return _CountingCollection(getattr(self._db, name), name, self._calls)
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_lineages_load_in_a_fixed_number_of_queries(flow, monkeypatch):
     """Keine Abfrage je Spur oder Saison: drei Spuren mit je drei Saisons kosten so viele Abfragen wie eine."""

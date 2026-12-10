@@ -73,6 +73,7 @@ async def _setup(flow):
     return admin, cup, cup_series, cup_rounds, league, league_series, league_rounds
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_lists_active_seasons_with_progress_next_date_and_rank(flow):
     await _setup(flow)
@@ -95,6 +96,7 @@ async def test_running_lists_active_seasons_with_progress_next_date_and_rank(flo
     assert [item["lineage"]["title"] for item in body["items"]] == ["Probe Monatscup", "Probe Liga 4vs4"]
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_shows_the_own_team_rank_of_a_team_league(flow):
     *_, league_series, league_rounds = await _setup(flow)
@@ -107,6 +109,7 @@ async def test_running_shows_the_own_team_rank_of_a_team_league(flow):
     assert "Fremd Füchse" not in str(items)
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_hides_planned_completed_archived_and_hidden_series_and_foreign_names(flow):
     admin, cup, *_ = await _setup(flow)
@@ -133,6 +136,7 @@ async def test_running_is_empty_without_active_series(flow):
     assert body["items"] == []
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_counts_only_active_visible_members_for_the_club_place(flow):
     _, _, cup_series, *_ = await _setup(flow)
@@ -156,6 +160,7 @@ async def test_running_counts_only_active_visible_members_for_the_club_place(flo
     assert next(item for item in items if item["lineage"]["kind"] == "series")["club"] == {"rank": 2, "of": 3}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_loads_details_for_at_most_twelve_series(flow, monkeypatch):
     await _setup(flow)
@@ -192,6 +197,7 @@ async def test_running_loads_details_for_at_most_twelve_series(flow, monkeypatch
     assert days == sorted(days)
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_running_matchday_window_counts_before_the_cut_to_twelve(flow):
     """Prüfung #1931, Punkt 5: ein Spieltag-Zeitraum, der vor heute begann und noch läuft, zählt beim Vorsortieren als
@@ -219,6 +225,7 @@ async def test_a_running_matchday_window_counts_before_the_cut_to_twelve(flow):
     assert (window["next"]["club_day"], window["next"]["club_day_end"]) == ("2026-11-07", "2026-11-11")
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_counts_the_club_members_of_a_season_without_names(flow):
     """Heute im Einsatz auf der Startseite (#1753): je Saison, wie viele Vereinsmitglieder gemeldet sind - nur die Zahl,
@@ -252,6 +259,7 @@ def _count_loads(monkeypatch):
     return loaded
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_is_cached_per_visibility_and_a_write_clears_it(flow, monkeypatch):
     """Startseiten-Last (#1753): der zweite Aufruf kommt aus dem Cache, eine Schreibstelle der Verwaltung leert ihn, und
@@ -281,6 +289,7 @@ async def test_running_is_cached_per_visibility_and_a_write_clears_it(flow, monk
     assert "Probe Monatscup" not in titles and len(loaded) == 6
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_running_cache_expires_after_the_ttl(flow, monkeypatch):
     await _setup(flow)
