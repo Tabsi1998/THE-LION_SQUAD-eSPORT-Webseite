@@ -6,6 +6,8 @@ import { CountUp } from "@/components/tls/motion/CountUp";
 import { StaggerIn } from "@/components/tls/motion/StaggerIn";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { nameOf } from "@/lib/referenceSeriesTable";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { METRICS, leaders, metricText, rankBy } from "@/lib/seasonStatistics";
 import "./roundResults.css";
 
@@ -24,6 +26,14 @@ function Who({ row }) {
 
 function mine(row) {
   return Boolean(row.club_member || row.own);
+}
+
+/** Name in der Rangliste je Kennzahl: ganz, er bricht in der Karte um (#2719). */
+function LeaderName({ row }) {
+  const name = row.team && row.key === row.team ? row.team : nameOf(row);
+  return (
+    <span className={`min-w-0 flex-1 ${nameWrapClass(name)} ${mine(row) ? "text-brand font-semibold" : "text-white/85"}`}><BreakableName>{name}</BreakableName></span>
+  );
 }
 
 export function SeasonStatistics({ lineageSlug, seasonSlug }) {
@@ -82,7 +92,7 @@ export function SeasonStatistics({ lineageSlug, seasonSlug }) {
               {leaders(rows, key).map(({ row, rank }) => (
                 <li key={row.key} className="flex items-baseline gap-2 tls-type-small min-w-0" data-mine={mine(row) ? "true" : undefined}>
                   <span className="w-4 shrink-0 text-white/45 tabular-nums">{rank}</span>
-                  <span className={`min-w-0 flex-1 truncate ${mine(row) ? "text-brand font-semibold" : "text-white/85"}`}>{row.team && row.key === row.team ? row.team : nameOf(row)}</span>
+                  <LeaderName row={row} />
                   <CountUp className="shrink-0 font-bold" value={metricText(row, key)} />
                 </li>
               ))}

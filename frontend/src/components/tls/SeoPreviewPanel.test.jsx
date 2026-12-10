@@ -20,3 +20,12 @@ test("öffentlich: Suchmaschinen dürfen ihn finden", () => {
   render(<SeoPreviewPanel path="" fallback={{ title: "Herbst-LAN", robots: "index, follow", published: true }} />);
   expect(screen.getByTestId("seo-preview-robots")).toHaveTextContent("dürfen ihn finden");
 });
+
+test("der Link unter der Vorschau steht ganz und bricht um (#2719)", () => {
+  const url = "https://lionsquad.at/news/herbst-lan-mit-sehr-langem-titel-der-in-keine-zeile-passt-und-trotzdem-ganz-dasteht";
+  render(<SeoPreviewPanel path="" fallback={{ title: "Herbst-LAN", canonical: url, published: true }} />);
+  const link = screen.getByTestId("seo-preview-link");
+  expect(link).toHaveTextContent(url);
+  expect(link.className).toContain("break-all");
+  expect(link.className).not.toContain("truncate");
+});

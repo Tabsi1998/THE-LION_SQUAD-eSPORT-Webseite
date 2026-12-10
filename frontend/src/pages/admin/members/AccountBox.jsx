@@ -3,12 +3,27 @@ import { Link } from "react-router-dom";
 import { ExternalLink, Link2, Search, Unlink, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Konto ↔ Vereinsprofil (#506): der Vorstand sucht das Website-Konto (Name, E-Mail, Benutzername), verknüpft
 // oder löst es und übernimmt auf Wunsch Bild, Spiele und Plattformen aus dem Konto. Ein Profil ist kein Konto
 // und keine Mitgliedschaft - das bleibt getrennt. Hat ein Konto schon ein anderes Profil, steht es dabei.
 
 const TAKEOVER_LABELS = { photo_url: "Profilbild", games: "Spiele", platforms: "Plattformen", gamertag: "Gamertag" };
+
+/** Name und darunter @Benutzername · E-Mail (· Hinweis): ganz, sie brechen um statt mit „…“ zu enden (#2719). */
+function AccountLines({ user, note = "", nameTestId }) {
+  const name = user.display_name || user.username;
+  return (
+    <div className="min-w-0 flex-1 tls-type-small">
+      <div className={`font-bold text-white ${nameWrapClass(name)}`} data-testid={nameTestId}><BreakableName>{name}</BreakableName></div>
+      <div className="tls-type-small text-white/50 tls-wrap">
+        @<BreakableName>{user.username}</BreakableName>{user.email ? <> · <BreakableName>{user.email}</BreakableName></> : null}{note}
+      </div>
+    </div>
+  );
+}
 
 function splitList(value) {
   return String(value || "").split(",").map((entry) => entry.trim()).filter(Boolean);
@@ -86,10 +101,7 @@ export function AccountBox({ form, set, profile, profiles = [] }) {
           <span className="w-10 h-10 shrink-0 rounded-sm border border-white/15 bg-[#0A0A0A] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand">
             {account.avatar_url ? <img src={resolveMediaUrl(account.avatar_url)} alt="" className="w-full h-full object-cover" /> : initials}
           </span>
-          <div className="min-w-0 flex-1 tls-type-small">
-            <div className="font-bold text-white truncate" data-testid="club-member-account-name">{account.display_name || account.username}</div>
-            <div className="tls-type-small text-white/50 truncate">@{account.username}{account.email ? ` · ${account.email}` : ""}</div>
-          </div>
+          <AccountLines user={account} nameTestId="club-member-account-name" />
           <Link to={`/u/${encodeURIComponent(account.username)}`} target="_blank" data-testid="club-member-account-profile" className="inline-flex items-center gap-1 tls-type-label text-brand hover:text-white">
             <ExternalLink className="w-3.5 h-3.5" /> Spielerprofil
           </Link>
@@ -118,10 +130,7 @@ export function AccountBox({ form, set, profile, profiles = [] }) {
                 const other = otherProfileOf(user.id);
                 return (
                   <li key={user.id} className="flex items-center gap-3 px-3 py-2">
-                    <div className="min-w-0 flex-1 tls-type-small">
-                      <div className="font-bold text-white truncate">{user.display_name || user.username}</div>
-                      <div className="tls-type-small text-white/50 truncate">@{user.username}{user.email ? ` · ${user.email}` : ""}{other ? ` · hat schon das Profil „${other.display_name}“` : ""}</div>
-                    </div>
+                    <AccountLines user={user} note={other ? ` · hat schon das Profil „${other.display_name}“` : ""} />
                     <button type="button" disabled={Boolean(other)} onClick={() => link(user)} data-testid={`club-member-account-link-${user.username}`}
                       className="px-2.5 py-1.5 border border-brand/50 rounded-sm tls-type-label text-brand hover:bg-brand/10 disabled:opacity-40">Verknüpfen</button>
                   </li>
