@@ -190,6 +190,12 @@ target=$(cat .deploy/previous-release)
 ROLLBACK_CONFIRM="$target" bash scripts/rollback-release.sh "$target"
 ```
 
+**Team-Liga wird Referenz (#2025, Migration 27):** Vor diesem Update mit Datenbank-Sicherung starten
+(`PRE_UPDATE_BACKUP=true ./update.sh` bzw. `scripts/deploy-release.sh`). Die Migration löscht nichts und hält je
+Dokument den Stand davor in `team_league_backups` (`before_conversion`) fest - der gezielte Rückweg steht in
+[Serien und Ergebnisse](docs/entwicklung/serien-ergebnisse.md#team-liga-rückweg). Der vollständige Restore bleibt die
+Sicherung von `update.sh`.
+
 Hat eine Migration Daten unverträglich geändert: Dienst stoppen, dann den bestätigten Restore aus
 [BACKUP_RESTORE.md](BACKUP_RESTORE.md). Ein Datenbank-Restore ist keine Antwort auf einen reinen
 Frontend-Fehler. Für einen getrennten Teststack liegen `scripts/staging-*.sh` bereit (derzeit nicht

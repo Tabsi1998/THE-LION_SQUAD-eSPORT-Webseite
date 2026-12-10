@@ -3,7 +3,9 @@
 Entscheidung Obmann 07.12.2026: alte Team-Liga-Saisons bleiben als einfacher Eintrag; bestätigt 08.12.2026: vorher
 sichern und alte Links weiterleiten. Startmigration 27 (``convert_team_leagues``):
 
-1. **Sichern** - noch einmal unmittelbar davor (``team_league_backup``), damit die Sicherung den letzten Stand hält.
+1. **Sichern** - noch einmal unmittelbar davor (``team_league_backup``): ``before_conversion`` hält je Dokument einmalig
+   den Stand vor der Umwandlung, ein weiterer Lauf überschreibt nichts. Neue Referenzen der Umwandlung tragen
+   ``team_league_converted_from`` - der Rückweg löscht sie (``team_league_backup.restore_point``).
 2. **Je Saison genau eine Referenz** - wie beim Saisonabschluss (``season_close``), nie eine zweite daneben:
    - Hat die Saison schon ihre Referenz (``reference_id``), bleibt diese, wie sie ist - von Hand gepflegt.
    - Sonst eine Referenz, die schon zur Saison gehört (``series_id``, die neueste): sie wird die Referenz der Saison;
@@ -56,7 +58,8 @@ async def _bare_reference(db, series: dict, lineage: dict, hidden: bool, freeze)
                           series_id=series["id"], entries=entries, is_active=not hidden).model_dump()
     await freeze(db, doc)
     now = now_utc().isoformat()
-    doc.update({"id": new_id(), "created_at": now, "updated_at": now, "season_close_origin": origin})
+    doc.update({"id": new_id(), "created_at": now, "updated_at": now, "season_close_origin": origin,
+                "team_league_converted_from": series["id"]})
     await db.references.insert_one(doc)
     return doc["id"]
 
@@ -70,6 +73,9 @@ async def _reference_for(db, series: dict, lineage: dict, hidden: bool, freeze) 
     target = rows[0]["id"] if rows else None
     if not hidden and series.get("status") in FINISHED and await season_close.proposed_entries(db, series, lineage):
         result = await season_close.close(db, series, lineage, target, SYSTEM, freeze)
+        if result["created"]:  # neu durch die Umwandlung - der Rückweg erkennt sie daran
+            await db.references.update_one({"id": result["reference_id"]},
+                                           {"$set": {"team_league_converted_from": series["id"]}})
         return result["reference_id"], "closed"
     if target:
         return target, "linked"
@@ -80,8 +86,9 @@ async def _convert(db, series: dict, lineage: dict, was_archived: bool, freeze) 
     hidden = was_archived or series.get("status") == "archived"
     reference_id, how = await _reference_for(db, series, lineage, hidden, freeze)
     now = now_utc().isoformat()
-    await db.reference_series.update_one({"id": series["id"]}, {"$set": {
-        "reference_id": reference_id, "converted_reference_id": reference_id, "converted_at": now}})
+    # Reihenfolge (QA TAB-310): erst die Referenz an der Saison, dann verschärfen und protokollieren - als Letztes
+    # ``converted_reference_id``. Bricht es dazwischen ab, holt der nächste Lauf die Saison nach (dann „kept“).
+    await db.reference_series.update_one({"id": series["id"]}, {"$set": {"reference_id": reference_id}})
     # Nie offener als Saison und Spur (#1970) - auch eine übernommene ältere Referenz.
     _, tightened = await season_close.tighten_references(db, series["id"])
     await db.audit_logs.insert_one({
@@ -89,6 +96,8 @@ async def _convert(db, series: dict, lineage: dict, was_archived: bool, freeze) 
         "created_at": now,
         "data": {"lineage_id": lineage["id"], "reference_id": reference_id, "how": how, "hidden": hidden,
                  "status": series.get("status"), "tightened": tightened}})
+    await db.reference_series.update_one({"id": series["id"]}, {"$set": {
+        "converted_reference_id": reference_id, "converted_at": now}})
     return how
 
 
@@ -97,7 +106,7 @@ async def convert_team_leagues(db, freeze) -> dict:
     Saison, bleiben die übrigen umgewandelt, ihre Spur bleibt offen, und ``failed`` nennt die Zahl - der nächste Lauf
     holt sie nach. ``freeze`` normalisiert die Einträge wie das Referenz-Formular
     (``news_routes._freeze_reference_members``, von der Migration übergeben - ein Dienst importiert keine Route)."""
-    backup = await backup_team_league(db, reason="migration_2025_teil2")
+    backup = await backup_team_league(db, reason="migration_2025_teil2", before_conversion=True)
     counts = {"kept": 0, "closed": 0, "linked": 0, "created": 0, "skipped": 0, "failed": 0}
     lineages = await db.reference_lineages.find({"kind": KIND}, {"_id": 0}).to_list(None)
     for lineage in lineages:

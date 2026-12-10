@@ -20,7 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from flow_harness import make_flow  # noqa: E402
 from routes import seo_render_routes  # noqa: E402
 from services import account_erasure, migrations, season_close  # noqa: E402
-from services.team_league_backup import BACKUP_COLLECTION  # noqa: E402
+from services.team_league_backup import BACKUP_COLLECTION, backup_team_league, restore_point  # noqa: E402
 
 PUBLIC = "/api/reference-series/public"
 OWN = "Probe Löwen"
@@ -250,6 +250,75 @@ async def test_a_failing_season_leaves_the_rest_converted_and_runs_again_on_the_
     assert "1 closed" in result and "1 skipped" in result
     assert (await db.reference_lineages.find_one({"id": "liga"}))["is_archived"] is True
     assert await db.references.count_documents({}) == 2
+
+
+@pytest.mark.asyncio
+async def test_the_way_back_survives_a_partial_failure_and_a_rerun(flow, monkeypatch):
+    """QA TAB-310: Ein weiterer Lauf überschreibt die Sicherung nie - der Stand vor der Umwandlung bleibt der Rückweg,
+    und was erst die Umwandlung angelegt hat, ist als neu erkennbar."""
+    db = flow.db
+    await _league(db)
+    await _season(db, "s3", table=TABLE)  # bekommt im ersten Lauf eine neue Referenz
+    await _season(db, "s4", table=TABLE)  # schließt eine übernommene Referenz ab (Platz 9 → 2)
+    await _ref(db, "uebernommen", series_id="s4", placement=9,
+               entries=[{"id": "e1", "kind": "team", "team_name": OWN, "placement": 9}])
+    await _season(db, "s9", table=TABLE)  # scheitert im ersten Lauf
+    # Sicherung aus Teil 1, danach noch eine Änderung: der Rückweg ist der Stand direkt vor der Umwandlung.
+    await backup_team_league(db, reason="migration_2025_teil1")
+    await db.reference_lineages.update_one({"id": "liga"}, {"$set": {"label": "5vs5"}})
+    originals = {("reference_lineages", "liga"): await db.reference_lineages.find_one({"id": "liga"}, {"_id": 0}),
+                 ("references", "uebernommen"): await db.references.find_one({"id": "uebernommen"}, {"_id": 0})}
+    for sid in ("s3", "s4", "s9"):
+        originals[("reference_series", sid)] = await db.reference_series.find_one({"id": sid}, {"_id": 0})
+    real_close = season_close.close
+
+    async def broken(db_, series, *args, **kwargs):
+        if series["id"] == "s9":
+            raise RuntimeError("Probe-Fehler")
+        return await real_close(db_, series, *args, **kwargs)
+
+    monkeypatch.setattr(season_close, "close", broken)
+    with pytest.raises(migrations.MigrationIncomplete):
+        await _migrate(db)
+    monkeypatch.setattr(season_close, "close", real_close)
+    await _migrate(db)
+
+    assert (await db.references.find_one({"id": "uebernommen"}))["entries"][0]["placement"] == 2
+    for (collection, source_id), original in originals.items():
+        entry = await db[BACKUP_COLLECTION].find_one({"collection": collection, "source_id": source_id}, {"_id": 0})
+        assert restore_point(entry) == original, (collection, source_id)
+    assert (await db[BACKUP_COLLECTION].find_one({"source_id": "liga"}))["doc"]["label"] == "4vs4"  # erster Stand
+    created = await db.references.find({"team_league_converted_from": {"$exists": True}}, {"_id": 0}).to_list(None)
+    assert sorted(ref["team_league_converted_from"] for ref in created) == ["s3", "s9"]
+    # Die Referenz aus dem ersten Lauf hat der zweite gesichert - ihr Rückweg heißt: löschen.
+    first = next(ref for ref in created if ref["team_league_converted_from"] == "s3")
+    entry = await db[BACKUP_COLLECTION].find_one({"collection": "references", "source_id": first["id"]}, {"_id": 0})
+    assert restore_point(entry) is None
+
+
+@pytest.mark.asyncio
+async def test_a_season_counts_as_converted_only_after_its_reference_is_tightened(flow, monkeypatch):
+    """QA TAB-310: bricht es nach dem Verknüpfen ab, holt der nächste Lauf die Saison nach - die Referenz wird nie
+    dauerhaft offener als die Saison."""
+    db = flow.db
+    await _league(db)
+    await _ref(db, "alt-offen", placement=3)
+    await _season(db, "s8", table=TABLE, visibility="members", reference_id="alt-offen")
+    real = season_close.tighten_references
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError("Probe-Absturz")
+
+    monkeypatch.setattr(season_close, "tighten_references", broken)
+    with pytest.raises(migrations.MigrationIncomplete):
+        await _migrate(db)
+    assert not (await db.reference_series.find_one({"id": "s8"})).get("converted_reference_id")
+    assert await db.audit_logs.count_documents({"action": "team_league.converted"}) == 0
+
+    monkeypatch.setattr(season_close, "tighten_references", real)
+    assert "1 kept" in await _migrate(db)
+    assert (await db.references.find_one({"id": "alt-offen"}))["visibility"] == "members"
+    assert (await db.reference_series.find_one({"id": "s8"}))["converted_reference_id"] == "alt-offen"
 
 
 # ---------------------------------------------------------------- weiterleiten
