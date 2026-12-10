@@ -1,15 +1,14 @@
 # Changelog
 
-## [1.128.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.128.0...v1.128.1) (2026-12-10)
-
+## 1.128.1 (10.12.2026)
 
 ### Fehlerbehebungen
 
-* Ergebnis-Bild – Qualifying mit Komma-Zeiten nicht mehr als „keine Zeiten“ abgelehnt ([#2888](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2888)) ([21506bb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/21506bbadae154ed7ade8f43ec7e4f26401f32ff))
-* **turniere:** Läufe-Baum mit Finallauf nennt die letzte Winner-Runde „Winner Final“ ([#2901](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2901)) ([dc4dd14](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/dc4dd149e9ac6cc8e6e7fa80d3f68b0b348e7fb6))
-* **turniere:** Nachzügler der Turnierleitung zahlen Startgeld vor Ort ([#2915](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2915)) ([31d923d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/31d923dd0f8636f4e2fb4e711e28ff5f8669cf9d))
-* **turniere:** Startgeld vor Ort verspricht keine Rechnung mehr ([#2916](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2916)) ([8107382](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8107382158fb607498c86af38494b39432d6b27b))
-* **turniere:** Wer im Finallauf nicht erschienen ist, kommt nicht aufs Podest ([#2894](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2894)) ([f4e3ee6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f4e3ee649fcc01127ec185e257f80c2897a32eae))
+* Ergebnis-Bild – Qualifying mit Komma-Zeiten nicht mehr als „keine Zeiten“ abgelehnt (#2888)
+* **turniere:** Läufe-Baum mit Finallauf nennt die letzte Winner-Runde „Winner Final“ (#2901)
+* **turniere:** Nachzügler der Turnierleitung zahlen Startgeld vor Ort (#2915)
+* **turniere:** Startgeld vor Ort verspricht keine Rechnung mehr (#2916)
+* **turniere:** Wer im Finallauf nicht erschienen ist, kommt nicht aufs Podest (#2894)
 
 ## 1.128.0 (10.12.2026)
 
