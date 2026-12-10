@@ -8,7 +8,7 @@ import { Body, Heading, Muted } from "../Text";
 import { WEBSITE_BASE_URL } from "../../config";
 import { formatWhen } from "../../lib/format";
 import { checkInWindow, NO_RULES_TEXT, placeLine, rulesSummary, rulesText, waitlistLead } from "../../lib/registrationSheet";
-import { basisLabel, formatCents, quoteTotal, startFeeSummary } from "../../lib/startFee";
+import { basisLabel, costsHint, costsLabel, formatCents, onsiteNotice, paymentMode, quoteTotal, startFeeSummary } from "../../lib/startFee";
 import { useSeasonOverlay } from "../../seasons/anchors";
 import { colors, radius } from "../../theme";
 import type { Team, Tournament, User } from "../../types";
@@ -25,6 +25,8 @@ export type RegistrationPayload = {
   // Startgeld (#319): wer anmeldet, übernimmt es - der Server verlangt die Bestätigung.
   accept_costs?: boolean;
   selected_positions?: string[];
+  // Zahlweise „wählbar“ (#2869, App #2881): true = vor Ort, false = Rechnung vorab. Fehlt bei den anderen Zahlweisen.
+  pay_onsite?: boolean;
 };
 
 type Field = NonNullable<NonNullable<Tournament["game"]>["effective_player_id_fields"]>[number];
@@ -71,6 +73,9 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
   const offer = tournament.offer || null;
   const [acceptCosts, setAcceptCosts] = useState(false);
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
+  // „Wählbar“: vor Ort ist vorgewählt wie im Web.
+  const mode = paymentMode(offer);
+  const [payOnsite, setPayOnsite] = useState(true);
   const seats = isTeamTournament ? Math.max(1, Number(tournament.team_size) || 1) : 1;
   const total = offer ? quoteTotal(offer, seats, selectedPositions) : 0;
   const currency = offer?.currency || "EUR";
@@ -84,6 +89,7 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
     setTeamId(teams[0]?.id || "");
     setAcceptCosts(false);
     setSelectedPositions([]);
+    setPayOnsite(true);
     setRulesOpen(false);
   }, [initialIds, teams, visible]);
 
@@ -96,7 +102,10 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
   const submit = () => {
     if (!canSubmit || sent.current) return;
     sent.current = true;
-    onSubmit({ team_id: isTeamTournament ? teamId : null, player_ids: playerIds, accept_costs: acceptCosts, selected_positions: selectedPositions });
+    onSubmit({
+      team_id: isTeamTournament ? teamId : null, player_ids: playerIds, accept_costs: acceptCosts, selected_positions: selectedPositions,
+      ...(offer && mode === "choice" ? { pay_onsite: payOnsite } : {}),
+    });
   };
 
   const gameName = tournament.game?.display_name || tournament.game?.name || "Dieses Spiel";
@@ -230,6 +239,24 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
                 {isTeamTournament && offer.positions.some((position) => position.basis === "per_person") ? (
                   <Muted>Gezählt wird der Roster bei der Freigabe – fehlen noch Spieler, gilt die Teamgröße.</Muted>
                 ) : null}
+                {onsiteNotice(offer) ? <Muted testID="tournament-onsite-notice">{onsiteNotice(offer)}</Muted> : null}
+                {mode === "choice" ? (
+                  <View accessibilityRole="radiogroup" accessibilityLabel="Zahlweise" testID="tournament-pay-choice">
+                    {([[true, "Vor Ort zahlen (bar oder Karte beim Check-in)", "tournament-pay-onsite"], [false, "Rechnung vorab", "tournament-pay-invoice"]] as const).map(([value, label, testID]) => (
+                      <Pressable
+                        key={testID}
+                        onPress={() => setPayOnsite(value)}
+                        style={styles.checkRow}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: payOnsite === value }}
+                        testID={testID}
+                      >
+                        <View style={[styles.radio, styles.radioOffset, payOnsite === value && styles.radioGold]} />
+                        <Body style={styles.flex}>{label}</Body>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
                 <Pressable
                   onPress={() => setAcceptCosts((current) => !current)}
                   style={styles.checkRow}
@@ -239,16 +266,10 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
                 >
                   <View style={[styles.checkbox, acceptCosts && styles.checkboxActive]} />
                   <View style={styles.flex}>
-                    <Body>{isTeamTournament ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)." : "Ich übernehme das Startgeld (Rechnung an mich)."}</Body>
-                    <Muted>Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.</Muted>
+                    <Body>{costsLabel(offer, { team: isTeamTournament, onsite: payOnsite })}.</Body>
+                    <Muted>{costsHint(offer, { onsite: payOnsite })}</Muted>
                   </View>
                 </Pressable>
-                {offer.payment_mode === "choice" ? (
-                  // „Wählbar“ (#2869): die App meldet mit Rechnung an, bis sie die Wahl kann (#2881).
-                  <Muted testID="register-sheet-payment-choice">
-                    Lieber bar oder mit Karte vor Ort zahlen? Zahlweise im Web wählen – hier in der App gilt die Rechnung.
-                  </Muted>
-                ) : null}
               </View>
             ) : null}
 
@@ -312,6 +333,8 @@ const styles = StyleSheet.create({
   teamChoiceActive: { backgroundColor: "rgba(35,170,225,0.13)", borderColor: "rgba(35,170,225,0.5)" },
   radio: { borderColor: colors.border, borderRadius: 8, borderWidth: 2, height: 16, width: 16 },
   radioActive: { backgroundColor: colors.cyan, borderColor: colors.cyan },
+  radioOffset: { marginTop: 3 },
+  radioGold: { backgroundColor: colors.gold, borderColor: colors.gold },
   feeBox: {
     backgroundColor: "rgba(255,215,0,0.06)",
     borderColor: "rgba(255,215,0,0.35)",
