@@ -27,7 +27,7 @@ export const TV_DEFAULTS = Object.freeze({
   track_seconds: 45,
 });
 
-const ALL_VIEWS = Object.freeze(["bracket", "station", "event", "calls", "fastlap"]);
+const ALL_VIEWS = Object.freeze(["bracket", "station", "event", "calls", "fastlap", "duty"]);
 
 // Die Bereiche der Admin-Seite - jede Einstellung steht an genau einer Stelle.
 export const TV_GROUPS = Object.freeze([
@@ -306,6 +306,8 @@ export const TV_VIEWS = Object.freeze([
   { key: "event", label: "Event", path: "/display/event/", target: "Event", needsKey: false, keyOptional: true, keyFor: "event" },
   { key: "calls", label: "Aufrufe", path: "/display/event/", suffix: "/calls", target: "Event", needsKey: false, keyOptional: true, keyFor: "event" },
   { key: "fastlap", label: "Fast Lap", path: "/display/f1/", target: "Fast-Lap-Challenge", needsKey: false },
+  // Dienstplan „Wer ist gerade wo“ (#2635, Stufe 4): nur mit dem Schlüssel des Events und dem Schalter am Dienstplan.
+  { key: "duty", label: "Dienstplan", path: "/display/event/", suffix: "/dienst", target: "Event", needsKey: true, keyFor: "event" },
 ]);
 
 /** Trägt diese Ansicht einen Anzeige-Schlüssel im Link - Pflicht (Turnierbaum, Station) oder freiwillig (Event, Aufrufe)? */
@@ -342,6 +344,8 @@ export function parseTvPath(pathname) {
   if (station) return { view: "station", targetId: decodeURIComponent(station[1]), stationId: decodeURIComponent(station[2]) };
   const calls = /^\/display\/event\/([^/]+)\/calls\/?$/.exec(path);
   if (calls) return { view: "calls", targetId: decodeURIComponent(calls[1]), stationId: "" };
+  const duty = /^\/display\/event\/([^/]+)\/dienst\/?$/.exec(path);
+  if (duty) return { view: "duty", targetId: decodeURIComponent(duty[1]), stationId: "" };
   for (const entry of TV_VIEWS) {
     if (entry.needsStation || entry.suffix || !String(path).startsWith(entry.path)) continue;
     const targetId = decodeURIComponent(String(path).slice(entry.path.length).split("/")[0] || "");

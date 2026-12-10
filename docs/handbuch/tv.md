@@ -39,6 +39,7 @@ Seite von selbst weiter, ohne Maus und ohne Tastatur.
 | **Event** (Hallen-Tafel) | Den Tagesplan mit „jetzt“-Linie, alle Stationen, was läuft und was als Nächstes kommt. | freiwillig – für Turniere „Nur Mitglieder“ ja (ein Schlüssel je Event) |
 | **Aufrufe** (Aufruf-Tafel) | Nur die Aufrufe, über alle Turniere eines Events: wer jetzt an welche Station soll, mit Countdown. | freiwillig – für Turniere „Nur Mitglieder“ ja (derselbe wie bei der Hallen-Tafel) |
 | **Fast Lap** | Podium und Rangliste einer Challenge, die Vereins-Referenz und den Bestzeit-Moment. | nein |
+| **Dienstplan** („Wer ist gerade wo“) | Je Bereich, wer gerade Dienst hat, Pause macht oder als Nächstes kommt – aus dem veröffentlichten Dienstplan. Nur, wenn am Dienstplan der Schalter an ist ([Dienstplan](dienstplan.md#tv-wer-ist-gerade-wo)). | ja (derselbe wie bei der Hallen-Tafel) |
 
 Dazu kommen Einstellungen, die für alle Bildschirme gelten (Grundwerte) oder nur für einen:
 

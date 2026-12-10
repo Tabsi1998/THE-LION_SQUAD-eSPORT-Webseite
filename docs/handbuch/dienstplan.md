@@ -26,6 +26,7 @@ Nach dem Beginn eines Dienstes hält die Leitung unter **Geleistet** fest, wer d
 | Schichten und Schicht-Wünsche | am Plan: Reiter **Schichten**; im Reiter „Plan“ der Umschalter **Schichten · Uhrzeit** | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Geleistet im eigenen Bereich | `/events/<event>/dienst/geleistet`, verlinkt aus „Mein Dienst“ | die Ansprechperson des Bereichs |
 | Geleistet und Stunden | am Plan: Reiter **Geleistet** (die Zahl nennt die begonnenen, noch nicht erfassten Dienste) | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
+| TV „Wer ist gerade wo“ | am Plan: Reiter **Vorgaben** → Schalter **TV „Wer ist gerade wo“**; den Link erstellt die Turnierleitung unter TV & Beamer, Ansicht **Dienstplan** | Schalter: Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor; Link: Turnierleitung |
 | Eigene Schicht-Wünsche | `/events/<event>/dienst/wuensche`, verlinkt aus „Mein Dienst“ und der Dienst-Übersicht; Nachricht und Mail nennen `/dienst/<event>/wuensche` | nur Gefragte |
 
 Eingeteilt werden kann **jedes Konto** – Mitglieder und Community. Wer kein Konto hat, kann in Stufe 1 nicht eingeteilt
@@ -348,6 +349,31 @@ Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen
 unter „Gelöschtes Konto“. Solche Dienste sind nur noch lesbar: Zurücksetzen oder Ändern geht nicht mehr, Entfernen schon –
 dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, lässt es sich nicht löschen, nur archivieren.
 
+## TV „Wer ist gerade wo“
+
+Ein Bildschirm in der Halle zeigt je Bereich, **wer gerade Dienst hat**, **wer Pause macht** (bis wann) und **wer als Nächstes
+kommt** (die nächsten drei Stunden). Dazu Ort und Ansprechperson des Bereichs. So finden Helfer und Leitung schnell, wer wo ist.
+
+1. Den Plan **veröffentlichen** – die Tafel zeigt nur den veröffentlichten Stand. Änderungen im Entwurf erscheinen dort erst nach
+   „Änderungen veröffentlichen“.
+2. Am Plan im Reiter **Vorgaben** den Schalter **TV „Wer ist gerade wo“** einschalten.
+3. Unter Admin → eSports → **TV & Beamer** die Ansicht **Dienstplan** und das Event wählen und **Link erstellen**. Der Link trägt
+   den Anzeige-Schlüssel des Events (derselbe wie für Hallen- und Aufruf-Tafel) und läuft am Hallen-PC ohne Anmeldung.
+
+Was die Tafel zeigt und was nicht:
+
+- Namen, Bereich, Ort und Ansprechperson, die Uhrzeit „bis 16:00“ bzw. „ab 16:00“. **Nie** Telefon, Aufgaben, Geleistet-Stand
+  oder Wünsche.
+- Wer gerade Pause hat, steht unter „Pause“ und nicht unter „Jetzt im Dienst“.
+- Bis sechs Bereiche auf einem Bild, mehr blättern alle 12 Sekunden („Seite 1/2“). Je Liste stehen bis zu vier Namen, der Rest
+  als „+ 3 weitere“. Wird es eng (lange Namen, kleiner Bildschirm), zeigt die Tafel weniger Namen bzw. weniger Bereiche je Bild –
+  sie kürzt nie mit „…“.
+- Unten führt ein QR-Code zu „Mein Dienst“.
+- Die Tafel lädt zu jedem Dienstbeginn, -ende und Pausenwechsel neu, sonst alle 30 Sekunden.
+- Schalter aus: Die Tafel zeigt nur „Die TV-Ansicht des Dienstplans ist ausgeschaltet …“. Schlüssel widerrufen oder abgelaufen
+  (eine Woche nach dem Event): „Dieser TV-Link gilt nicht mehr“. Vereinsinterne Events haben keinen TV-Link.
+- Ist das Event abgesagt, steht dort nur „Das Event ist abgesagt“.
+
 ## „Mein Dienst“ für Helfer
 
 - Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`). In der App öffnen Glocke und
@@ -384,6 +410,8 @@ dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, l�
 | „Dieser Dienst gehört zu einem gelöschten Konto und ist nur noch lesbar …“ | Das Konto der Person ist gelöscht | Nichts zu tun – entfernen geht, dann fallen die Stunden weg |
 | „Für dieses Event sind geleistete Dienste erfasst …“ beim Löschen des Events | Unter „Geleistet“ sind Stunden erfasst | Event archivieren statt löschen |
 | „Erfassen geht nur bei Diensten, die schon begonnen haben …“ | Der Dienst liegt noch in der Zukunft | Ab dem Beginn erfassen |
+| Schalter „TV „Wer ist gerade wo““ lässt sich nicht einschalten | Der Plan ist noch nicht veröffentlicht | Erst veröffentlichen |
+| TV zeigt „Die TV-Ansicht des Dienstplans ist ausgeschaltet“ | Der Schalter am Plan ist aus | Am Plan unter **Vorgaben** einschalten |
 | „Die Frist für die Schicht-Wünsche ist vorbei“ | Frist abgelaufen oder Abfrage beendet | Noch einmal abfragen oder direkt mit der Person reden |
 
 ## Häufige Fragen
@@ -391,10 +419,11 @@ dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, l�
 **Bekommen Helfer jede kleine Änderung sofort?** Nein. Änderungen sammeln sich, bis die Leitung „Änderungen
 veröffentlichen“ drückt – dann genau eine Nachricht je betroffener Person.
 
-**Sieht die Öffentlichkeit den Plan?** Nein. Nur die Eingeteilten und die Leitung.
+**Sieht die Öffentlichkeit den Plan?** Nein. Nur die Eingeteilten und die Leitung. Schaltet die Leitung die TV-Ansicht ein,
+zeigt ein Bildschirm in der Halle, wer gerade wo ist – nur mit dem Anzeige-Schlüssel, nie auf der Website.
 
 **Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
 offener Wunsch ist dann erledigt.
 
-**Was kommt noch?** „Geleistet“ in der App, die TV-Ansicht „Wer ist wo“ und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
+**Was kommt noch?** „Geleistet“ in der App und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
 auch in der App.

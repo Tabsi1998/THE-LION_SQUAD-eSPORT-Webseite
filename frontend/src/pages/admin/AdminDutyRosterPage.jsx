@@ -25,7 +25,7 @@ import { CoverageLegend, DutyGrid } from "@/pages/admin/duty/roster/DutyGrid";
 import { DutyDayList } from "@/pages/admin/duty/roster/DutyDayList";
 import { DutyShiftSheet } from "@/pages/admin/duty/roster/DutyShiftSheet";
 import { DutyAreaSheet, DutyAreas } from "@/pages/admin/duty/roster/DutyAreas";
-import { BreakSuggestions, DutyPublishSheet, DutyRules, HintList } from "@/pages/admin/duty/roster/DutyPanels";
+import { BreakSuggestions, DutyPublishSheet, DutyRules, DutyTvSwitch, HintList } from "@/pages/admin/duty/roster/DutyPanels";
 import { DutyDecisionSheet, DutyRequests } from "@/pages/admin/duty/roster/DutyRequests";
 import { DutyShiftGrid } from "@/pages/admin/duty/roster/DutyShiftGrid";
 import { DutyShiftCellSheet } from "@/pages/admin/duty/roster/DutyShiftCellSheet";
@@ -259,6 +259,10 @@ export default function AdminDutyRosterPage() {
   };
   const saveRules = async (rules) => {
     const error = await run((version) => api.put(`${base}/rules`, { ...rules, version }), "Vorgaben gespeichert.");
+    if (error) toast.error(error);
+  };
+  const toggleTv = async (enabled) => {
+    const error = await run((version) => api.put(`${base}/tv`, { enabled, version }), enabled ? "TV-Ansicht eingeschaltet." : "TV-Ansicht ausgeschaltet.");
     if (error) toast.error(error);
   };
   const scheduleChecked = async () => {
@@ -495,7 +499,12 @@ export default function AdminDutyRosterPage() {
             </div>
           </div>
         )}
-        {tab === "vorgaben" && <DutyRules key={view.roster.version} view={view} busy={busy} onSave={saveRules} />}
+        {tab === "vorgaben" && (
+          <div className="space-y-8">
+            <DutyRules key={view.roster.version} view={view} busy={busy} onSave={saveRules} />
+            <DutyTvSwitch view={view} busy={busy} onToggle={toggleTv} />
+          </div>
+        )}
       </div>
 
       {sheet?.type === "shift" && (
