@@ -68,6 +68,9 @@ async def test_reserving_calls_the_players_once_and_starting_says_now(flow):
     assert {row["user_id"] for row in first} == expected
     assert first[0]["title"] == "Du bist dran: Station 3 · Switch 2"
     assert "antreten" in first[0]["body"] and "Kabel intern" not in first[0]["body"], "die Station im Klartext, nie interne Notizen"
+    # Die Aufruf-Karte der Website (#1164) liest Station und Frist aus den Daten der Meldung, nicht aus dem Titel.
+    assert first[0]["meta"]["station_text"] == "Station 3 · Switch 2" and first[0]["meta"]["report_by"]
+    assert first[0]["meta"]["match_id"] == match["id"]
 
     # Dieselbe Reservierung noch einmal speichern: „aufgerufen um“ bleibt - keine zweite Nachricht.
     again = await flow.post(f"/api/stations/{station['id']}/assign/{match['id']}")

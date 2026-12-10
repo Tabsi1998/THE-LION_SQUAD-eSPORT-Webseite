@@ -13,6 +13,7 @@ import { Logo } from "@/components/tls/Logo";
 import { MainNav, MobileNav } from "@/components/tls/MainNav";
 import { InvitationBanner } from "@/components/tls/InvitationBanner";
 import { CrownCelebration } from "@/components/tls/CrownCelebration";
+import { MatchCallAlert } from "@/components/tls/MatchCallAlert";
 import { LevelUpCelebration } from "@/components/tls/LevelUpCelebration";
 import { SponsorTicker } from "@/components/tls/SponsorTicker";
 import { PartnerTicker } from "@/components/tls/PartnerTicker";
@@ -269,6 +270,7 @@ export function PublicLayout({ children }) {
       {/* Seitenwechsel (#1073): der neue Inhalt blendet ein (index.css, .tls-route); der erste Aufbau bleibt ohne. */}
       <main id="main-content" tabIndex={-1} data-route-fade={routeFade || undefined} className="tls-route flex-1 min-w-0 max-w-full overflow-x-clip">{children}</main>
       <CrownCelebration />
+      <MatchCallAlert />
       <LevelUpCelebration />
       <div className="contents" data-chat-chrome="">
         <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="above_footer" />

@@ -163,3 +163,27 @@ test("lehnt der Server „gelesen“ ab, bleibt sie ungelesen und ein Hinweis bi
   expect(apiMock.post).toHaveBeenCalledTimes(2);
   await waitFor(() => expect(screen.queryByTestId("notification-unread-badge")).toBeNull());
 });
+
+test("ein frischer Aufruf kommt als große Karte statt als Einblendung (#1164)", async () => {
+  const calledAt = new Date();
+  const due = new Date(calledAt.getTime() + 2 * 60 * 1000);
+  const CALL = { id: "n-call", kind: "match_call", title: "Du bist dran: PC 3", body: "Cup: bitte an PC 3 antreten.", url: "/matches/m-1",
+    meta: { match_id: "m-1", station_text: "PC 3", called_at: calledAt.toISOString(), report_by: due.toISOString() },
+    read: false, created_at: calledAt.toISOString() };
+  const seen = [];
+  const listen = (event) => seen.push(event.detail);
+  window.addEventListener("tls-match-call", listen);
+  try {
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>);
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(1));
+    apiMock.get.mockResolvedValue({ data: [CALL, FRESH, OLD] });
+    await act(async () => { await live.reload(); });
+    await waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0].show).toMatchObject({ id: "n-call", matchId: "m-1", station: "PC 3" });
+    // Die übrigen frischen Meldungen kommen weiter als Einblendung - der Aufruf nicht doppelt.
+    expect(toastMock.info).toHaveBeenCalledTimes(1);
+    expect(toastMock.info.mock.calls[0][0]).toBe("Neue Einladung");
+  } finally {
+    window.removeEventListener("tls-match-call", listen);
+  }
+});

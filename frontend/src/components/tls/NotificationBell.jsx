@@ -8,6 +8,7 @@ import { refreshCrowns } from "@/components/tls/LevelAvatarFrame";
 import { notReadMessage, useNotificationFeed } from "@/hooks/useNotificationFeed";
 import { LoadNotice } from "@/components/tls/LoadState";
 import { isExternalUrl, notificationTarget, previewText } from "@/lib/notifications";
+import { MATCH_CALL_EVENT, callEventFrom } from "@/lib/matchCallAlert";
 import { NotificationGroupedList } from "@/components/tls/NotificationGroupedList";
 
 const TABS = [
@@ -106,7 +107,10 @@ export function NotificationBell() {
     setShake(true);
     clearTimeout(shakeTimer.current);
     shakeTimer.current = setTimeout(() => setShake(false), 1900);
-    freshRows.slice(0, 4).forEach((item) => {
+    // Aufruf „Du bist dran“ (#1164): groß über der Seite statt als kleine Einblendung (components/tls/MatchCallAlert).
+    const call = callEventFrom(freshRows);
+    if (call) window.dispatchEvent(new CustomEvent(MATCH_CALL_EVENT, { detail: call }));
+    freshRows.filter((item) => item.id !== call?.show?.id).slice(0, 4).forEach((item) => {
       const target = notificationTarget(item);
       toast.info(item.title || "Benachrichtigung", {
         description: previewText(item.body) || "Neue Benachrichtigung.",

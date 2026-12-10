@@ -12,6 +12,8 @@ export const CALENDAR_OVERLAY = "calendar-hint";
 export const PUSH_OVERLAY = "web-push";
 export const CROWN_OVERLAY = "crown";
 export const BALLOT_OVERLAY = "ballot";
+// Aufruf „Du bist dran“ (#1164): zeitkritisch wie die Abstimmung - er wartet auf niemanden, die anderen warten auf ihn.
+export const CALL_OVERLAY = "match-call";
 
 const holders = new Set();
 const listeners = new Set();
