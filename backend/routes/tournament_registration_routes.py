@@ -1015,6 +1015,19 @@ async def _award_registration_badges(user_id: str, tid: str) -> None:
         logger.warning("[achievements] Anmeldung zu %s nicht ausgewertet", _log_safe(tid), exc_info=True)
 
 
+def _staff_add_collects_onsite(tournament: dict, payload: dict, user: dict | None, team: dict | None) -> bool:
+    """Soll ein von der Leitung eingetragener Nachzügler das Startgeld vor Ort zahlen (#2903)? Nur mit Konto (die Kasse braucht
+    eine zahlende Person für den Beleg) und nur, wenn das Turnier Startgeld vor Ort kennt. Ohne Wahl bleibt es wie bisher frei."""
+    if not payload.get("collect_fee_onsite"):
+        return False
+    offer = tournament.get("billing") or {}
+    if not tournament_fees.charges(tournament, offer) or tournament_onsite_fees.payment_mode(offer) == "invoice":
+        raise HTTPException(status_code=400, detail="Dieses Turnier kassiert das Startgeld nicht vor Ort.")
+    if not user or team:
+        raise HTTPException(status_code=400, detail="Startgeld vor Ort geht nur für eine Person mit Konto – ein manueller Gast bleibt ohne Startgeld.")
+    return True
+
+
 @router.post("/{tid}/registrations")
 async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
                                     me: dict = Depends(get_current_user),
@@ -1075,6 +1088,7 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
     )
     if not display_name:
         raise HTTPException(status_code=400, detail="Bitte ein Konto wählen oder einen Anzeigenamen eintragen.")
+    collect_onsite = _staff_add_collects_onsite(tournament, payload, user, team)
     old_reg_id = payload.get("replace_registration_id")
     old = None
     replace_targets: list[dict] | None = None
@@ -1105,6 +1119,7 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
         "registration_type": "team" if team else "solo",
         "registered_by": me.get("id"),
         "source": "staff_add",
+        **({"fee_payment": "onsite"} if collect_onsite and tournament_onsite_fees.payment_mode(tournament.get("billing")) == "choice" else {}),
         "is_guest": not bool(user or team),
         "created_by": me.get("id"),
         "created_at": now_utc().isoformat(),
@@ -1130,6 +1145,9 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
         # Die ersetzte Person ist „nicht erschienen“ - ihr Startgeld-Auftrag schließt wie im Weg über den Status (#2368).
         await tournament_fees.close_price(db, old, "Anmeldung: no_show")
         replacement = await _replace_registration_in_open_matches(db, tid, old_reg_id, reg, me.get("id"), replace_targets)
+    if collect_onsite and reg["status"] in tournament_fees.BILLABLE_STATUSES:
+        # Nachzügler (#2903): Preis einfrieren wie bei der Selbstanmeldung - offen vor Ort, in der Kasse, ohne Rechnung vorab.
+        await tournament_fees.freeze_price(db, reg, tournament, payer=user)
     auto_bracket_update = None
     placement = None
     if reg["status"] in {"approved", "checked_in"}:

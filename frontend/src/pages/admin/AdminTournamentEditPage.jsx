@@ -18,6 +18,7 @@ import { REGISTRATION_STATUS_FILTER_OPTIONS, formatRegistrationStatus, formatTou
 import { LineupMark, useTeamLineups } from "@/components/tls/tournament/LineupMark";
 import { FeedbackReport } from "@/pages/admin/feedback/FeedbackReport";
 import { ParticipantAddForm } from "./tournament/ParticipantAddForm";
+import { collectsOnsite } from "@/lib/onsiteFees";
 import { TournamentStaffPanel } from "./tournament/StaffPanel";
 import { TournamentStagesPanel } from "./tournament/StagesPanel";
 import { matchRights } from "@/lib/tournamentRights";
@@ -71,6 +72,7 @@ export default function AdminTournamentEditPage() {
     status: "approved",
     seed: "",
     replace_registration_id: "",
+    collect_fee_onsite: true,
   });
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -293,6 +295,8 @@ export default function AdminTournamentEditPage() {
         status: participantForm.status || "approved",
         seed: participantForm.seed === "" ? null : Number(participantForm.seed),
         replace_registration_id: participantForm.replace_registration_id || null,
+        // Startgeld vor Ort (#2903): nur für eine Person mit Konto in einem Turnier, das vor Ort kassiert.
+        collect_fee_onsite: Boolean(participantPerson?.id && !participantForm.team_id && collectsOnsite(t) && participantForm.collect_fee_onsite !== false),
       };
       const { data } = await api.post(`/tournaments/${id}/registrations`, payload);
       // Turnier nur mit Event-Anmeldung (#875): eingetragen trotz fehlender Event-Anmeldung - sagen, nicht verhindern.
@@ -313,7 +317,7 @@ export default function AdminTournamentEditPage() {
           ? `Teilnehmer hinzugefügt. Vorschau mit ${autoBracketUpdate.participant_count} Teilnehmern neu gemischt.`
           : "Teilnehmer hinzugefügt.");
       }
-      setParticipantForm({ user_id: "", team_id: "", display_name: "", ingame_name: "", discord: "", status: "approved", seed: "", replace_registration_id: "" });
+      setParticipantForm({ user_id: "", team_id: "", display_name: "", ingame_name: "", discord: "", status: "approved", seed: "", replace_registration_id: "", collect_fee_onsite: true });
       setParticipantPerson(null);
       load();
     } catch (err) {
