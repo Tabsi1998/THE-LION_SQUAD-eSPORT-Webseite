@@ -69,6 +69,7 @@ from services.match_v2_results import (
     resolve_walkovers, run_ready_draws,
 )
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
+from services.round_labels import rounds_by_section, section_kind, side_round_label
 from services.station_runtime import release_station_for_match
 from services.tournament_permissions import STRUCTURE_STAFF_ROLES
 from services.user_notifications import create_user_notification
@@ -1272,6 +1273,7 @@ def rebuild_heats(matches: list[dict], *, cap: int, quota: int, min_players: int
               draws=draws)
         if all(_fingerprint(match) == snapshot[match["id"]] for match in matches):
             break
+    _name_rounds(ops, matches)
     for op in ops:
         op["text"] = describe_op(op)
     changed = [match["id"] for match in matches if _fingerprint(match) != before[match["id"]]]
@@ -1288,9 +1290,34 @@ def _join(keys: list[str]) -> str:
     return ", ".join(keys[:-1]) + " und " + keys[-1]
 
 
+# Nicht Teil des Plans, nur seine Beschriftung: ein schon abgelehnter Vorschlag bleibt derselbe (``plan_hash``).
+LABEL_KEYS = frozenset({"text", "round_label", "side"})
+# Winner vor Loser, dann das Finale - wie ``roundsText`` im Web (frontend/src/lib/bracketNames.js).
+SIDE_ORDER = {"main": 0, "loser": 1}
+
+
+def _name_rounds(ops: list[dict], matches: list[dict]) -> None:
+    """Je Umbau der Rundenname wie im Baum und am TV (#2875): „Winner Runde 1“, „Loser Runde 1“, „Finale“ - statt
+    „Runde 1“ für beide Baumteile. Dazu der Baumteil für die Reihenfolge der Anzeige."""
+    rounds = rounds_by_section(matches)
+    by_key = {match.get("match_key"): match for match in matches if match.get("match_key")}
+    for op in ops:
+        heat = next((by_key[key] for key in [*(op.get("heats") or []), op.get("final")] if key in by_key), None)
+        if heat is None:
+            continue
+        op["round_label"] = side_round_label(heat, matches, rounds=rounds, kind="heats")
+        op["side"] = section_kind(heat.get("section"))
+
+
+def display_order(ops: list[dict]) -> list[dict]:
+    """Die Umbauten, wie die Turnierleitung sie liest (#2875): erst das Winner Bracket, dann das Loser Bracket, dann der
+    Rest, je nach Runde. Die Reihenfolge des Planers (und damit ``plan_hash``) bleibt."""
+    return sorted(ops, key=lambda op: (SIDE_ORDER.get(op.get("side") or "main", 2), int(op.get("round") or 0)))
+
+
 def describe_op(op: dict) -> str:
     """Ein Satz je Umbau für die Hinweisleiste und das Protokoll."""
-    where = op.get("round_name") or f"Runde {op.get('round')}"
+    where = op.get("round_label") or op.get("round_name") or f"Runde {op.get('round')}"
     kind = op.get("kind")
     if kind == "merged":
         sizes = " + ".join(str(size) for size in op.get("sizes_before") or [])
@@ -1315,7 +1342,7 @@ def describe_op(op: dict) -> str:
 
 
 def plan_hash(ops: list[dict]) -> str:
-    rows = [{key: value for key, value in op.items() if key != "text"} for op in ops]
+    rows = [{key: value for key, value in op.items() if key not in LABEL_KEYS} for op in ops]
     return hashlib.sha256(json.dumps(rows, sort_keys=True, default=str, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
@@ -1428,8 +1455,8 @@ async def _store_plan(db, tournament: dict, stage: dict, ops: list[dict], *, act
         "id": str(uuid.uuid4()),
         "hash": digest,
         "stage_id": stage.get("id"),
-        "ops": ops,
-        "summary": describe_plan(ops),
+        "ops": display_order(ops),
+        "summary": describe_plan(display_order(ops)),
         "created_at": now_utc().isoformat(),
         "trigger": trigger,
     }

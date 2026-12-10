@@ -237,7 +237,9 @@ Zu den Besonderheiten:
   zusammengelegt (2 + 2 wird ein Lauf mit 4), ausgeglichen oder das Turnier wird abgekürzt (der Lauf mit allen Verbliebenen
   ist das Finale). Unter **Bearbeiten → Spieloptionen → Läufe umbauen** wählst du **Vorschlag** (Standard: der Vorschlag
   steht als Leiste oben in der Turnierverwaltung, du bestätigst oder lehnst ab) oder **Automatisch**. Auffüllen und
-  Freilose laufen immer von selbst; laufende und aufgerufene Läufe werden nie umgebaut.
+  Freilose laufen immer von selbst; laufende und aufgerufene Läufe werden nie umgebaut. Der Vorschlag nennt die Runden
+  wie der Baum („Winner Runde 1: Läufe E und F …“, „Loser Runde 1: Läufe LA und LB …“), erst das Winner, dann das Loser
+  Bracket.
   Ein zusammengelegter Lauf steht im Baum als „Lauf B · zusammengelegt in A“ und zählt nirgends als Spiel: Die
   Ablauf-Leiste zeigt etwa „Läufe 9 Spiele“ und „Ergebnisse 9/9“, auch wenn der Baum 14 Läufe hatte; im Reiter
   **Spiele** stehen die entfallenen als „Entfällt“ daneben. Kommt auf Plätze eines Laufs niemand mehr (weil ihre Quelle

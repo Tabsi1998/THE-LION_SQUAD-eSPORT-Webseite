@@ -387,3 +387,55 @@ def test_a_called_target_is_never_touched_and_the_overflow_is_a_conflict():
     fifth = final["slots"][4]
     assert fifth["status"] == "bye" and fifth["source_result"]["reason"] == "source_unfulfillable"
     assert rebuild(matches, stage)["ops"] == []
+
+
+# Der Vor-Ort-Cup aus dem Generaltest (#2875): 32 Plätze, Läufe zu viert, Winner und Loser Bracket, Finale zu viert.
+CUP_WITH_LOSERS = """[WB]
+A=[1,16,17,32]
+B=[2,15,18,31]
+C=[3,14,19,30]
+D=[4,13,20,29]
+E=[5,12,21,28]
+F=[6,11,22,27]
+G=[7,10,23,26]
+H=[8,9,24,25]
+I=[W:A:1,W:A:2,W:B:1,W:B:2]
+J=[W:C:1,W:C:2,W:D:1,W:D:2]
+K=[W:E:1,W:E:2,W:F:1,W:F:2]
+L=[W:G:1,W:G:2,W:H:1,W:H:2]
+M=[W:I:1,W:I:2,W:J:1,W:J:2]
+N=[W:K:1,W:K:2,W:L:1,W:L:2]
+
+[LB]
+LA=[L:A:1,L:A:2,L:B:1,L:B:2]
+LB=[L:C:1,L:C:2,L:D:1,L:D:2]
+LC=[L:E:1,L:E:2,L:F:1,L:F:2]
+LD=[L:G:1,L:G:2,L:H:1,L:H:2]
+LE=[W:LA:1,W:LA:2,W:LB:1,W:LB:2]
+LF=[W:LC:1,W:LC:2,W:LD:1,W:LD:2]
+
+[FINAL]
+Z=[W:M:1,W:N:1,W:LE:1,W:LF:1]
+"""
+
+
+@pytest.mark.parametrize("count", [20, 12])
+def test_the_plan_names_winner_and_loser_rounds_like_the_tree(count):
+    """#2875 (Generaltest Weberei Lions Cup): „Läufe umbauen“ nennt die Runden wie Baum und TV - „Winner Runde 1“,
+    „Loser Runde 1“ - statt beide „Runde …“, und listet das Winner Bracket vor dem Loser Bracket, je nach Runde."""
+    from services.heat_rebuild import display_order, plan_hash
+
+    matches, stage = build(count, CUP_WITH_LOSERS)
+    ops = rebuild(matches, stage)["ops"]
+    loser = [op for op in ops if any(str(key).startswith("L") and len(str(key)) == 2 for key in op.get("heats") or [])]
+    assert loser, [op["text"] for op in ops]
+    assert all(op["text"].startswith("Loser Runde ") for op in loser), [op["text"] for op in loser]
+    assert not any(op["text"].startswith("Runde ") for op in ops), [op["text"] for op in ops]
+    assert any(op["text"].startswith("Winner Runde ") for op in ops), [op["text"] for op in ops]
+
+    shown = [op["text"] for op in display_order(ops)]
+    sides = ["loser" if text.startswith("Loser") else "winner" for text in shown]
+    assert sides == sorted(sides, key=lambda side: side == "loser"), shown
+    # Der Name zählt nicht zum Plan: ein schon abgelehnter Vorschlag kommt deswegen nicht wieder.
+    assert plan_hash(ops) == plan_hash([{key: value for key, value in op.items() if key not in {"round_label", "side"}}
+                                        for op in ops])
