@@ -128,7 +128,8 @@ Medaillen gemeinsam; sie bleibt offen, bis man klickt. **Einzeln ansehen** spiel
 **Zeremonien**, ein, ob sie mit Klang und voller Bewegung gefeiert wird oder dezent – dann blendet alles nur ruhig ein (siehe
 [Mails und Benachrichtigungen](mails.md)). Jede Zeremonie kommt **einmal je Konto**, nicht einmal je Gerät: Wer sie in der App, am
 PC oder im Handy-Browser schließt (Fertig, Überspringen, Tipp daneben, Escape, Zurück-Taste oder sie läuft zu Ende), bekommt sie auf
-den anderen Geräten nicht mehr. Dazu kommt eine Meldung im Thema **Erfolge** (In-App, Push, Discord; **nie** per Mail).
+den anderen Geräten nicht mehr. Im Adminbereich, auf Anzeige-Seiten und auf Arbeitsseiten (Turnier- und Event-Leitung, Dienst
+am Event) wartet jede Zeremonie – auch ein Level-Aufstieg – und kommt erst auf der nächsten anderen Seite. Dazu kommt eine Meldung im Thema **Erfolge** (In-App, Push, Discord; **nie** per Mail).
 Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg lässt sich teilen: Er hat eine eigene Seite
 (`/achievements/a/<id>`).
 
