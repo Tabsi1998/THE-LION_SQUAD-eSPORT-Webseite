@@ -14,6 +14,8 @@ export const CROWN_OVERLAY = "crown";
 export const BALLOT_OVERLAY = "ballot";
 // Aufruf „Du bist dran“ (#1164): zeitkritisch wie die Abstimmung - er wartet auf niemanden, die anderen warten auf ihn.
 export const CALL_OVERLAY = "match-call";
+/** Das Fenster-Ereignis, mit dem die Glocke der Aufruf-Karte einen Aufruf meldet (lib/matchCallAlert). */
+export const MATCH_CALL_EVENT = "tls-match-call";
 
 const holders = new Set();
 const listeners = new Set();

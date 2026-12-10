@@ -24,8 +24,13 @@ const NOW = Date.parse("2027-01-31T12:00:00Z");
 const CARD = { id: "n1", matchId: "m1", station: "PC 3", body: "Cup: Anna gegen Ben – bitte bis 13:02 an PC 3 antreten.", url: "/matches/m1",
   calledAt: NOW, dueAt: NOW + 2 * 60 * 1000, withdrawn: false };
 
-function send(detail) {
-  act(() => { window.dispatchEvent(new CustomEvent("tls-match-call", { detail })); });
+async function send(detail) {
+  await act(async () => { window.dispatchEvent(new CustomEvent("tls-match-call", { detail })); });
+}
+
+/** Die Karte lädt nach (#936) - warten, bis sie da ist. */
+async function shown() {
+  return vi.waitFor(() => screen.getByTestId("match-call-alert"));
 }
 
 async function setup() {
@@ -51,7 +56,8 @@ afterEach(() => {
 test("der Aufruf steht groß da, zählt herunter und hält den Bildschirm an", async () => {
   await setup();
   expect(screen.queryByTestId("match-call-alert")).toBeNull();
-  send({ show: CARD, close: [] });
+  await send({ show: CARD, close: [] });
+  await shown();
   expect(screen.getByTestId("match-call-alert-station").textContent).toBe("Du bist dran: PC 3");
   expect(screen.getByTestId("match-call-alert-clock").textContent).toBe("2:00");
   expect(screen.getByTestId("match-call-alert-open").getAttribute("href")).toBe("/matches/m1");
@@ -68,7 +74,8 @@ test("der Aufruf steht groß da, zählt herunter und hält den Bildschirm an", a
 
 test("„Verstanden“ schließt, gibt den Bildschirm frei und meldet sich ab", async () => {
   await setup();
-  send({ show: CARD, close: [] });
+  await send({ show: CARD, close: [] });
+  await shown();
   fireEvent.click(screen.getByTestId("match-call-alert-close"));
   expect(screen.queryByTestId("match-call-alert")).toBeNull();
   expect(awake.stopped).toBe(1);
@@ -77,30 +84,34 @@ test("„Verstanden“ schließt, gibt den Bildschirm frei und meldet sich ab", 
 
 test("zurückgenommen oder gestartet: die Karte dieses Spiels geht zu, die eines anderen bleibt", async () => {
   await setup();
-  send({ show: CARD, close: [] });
-  send({ show: null, close: ["anderes-spiel"] });
+  await send({ show: CARD, close: [] });
+  await shown();
+  await send({ show: null, close: ["anderes-spiel"] });
   expect(screen.getByTestId("match-call-alert")).toBeTruthy();
-  send({ show: null, close: ["m1"] });
+  await send({ show: null, close: ["m1"] });
   expect(screen.queryByTestId("match-call-alert")).toBeNull();
 });
 
 test("ohne Ton oder vor dem ersten Klick auf die Seite: kein Gong", async () => {
   auth.user = { id: "u-1", ceremony_sound: false };
   await setup();
-  send({ show: CARD, close: [] });
+  await send({ show: CARD, close: [] });
+  await shown();
   await act(async () => { await Promise.resolve(); });
   expect(gong.played).toBe(0);
   cleanup();
   auth.user = { id: "u-1", ceremony_sound: true };
   gong.activated = false;
   await setup();
-  send({ show: { ...CARD, id: "n2" }, close: [] });
+  await send({ show: { ...CARD, id: "n2" }, close: [] });
+  await shown();
   await act(async () => { await Promise.resolve(); });
   expect(gong.played).toBe(0);
 });
 
 test("ohne Frist: „Jetzt“ statt einer Zahl", async () => {
   await setup();
-  send({ show: { ...CARD, dueAt: null }, close: [] });
+  await send({ show: { ...CARD, dueAt: null }, close: [] });
+  await shown();
   expect(screen.getByTestId("match-call-alert-countdown").textContent).toContain("Jetzt");
 });

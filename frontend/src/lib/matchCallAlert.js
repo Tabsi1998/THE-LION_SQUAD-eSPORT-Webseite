@@ -5,8 +5,7 @@
 
 import { asInstant } from "./vienna";
 
-/** Das Fenster-Ereignis, mit dem die Glocke der Karte einen Aufruf meldet. */
-export const MATCH_CALL_EVENT = "tls-match-call";
+export { MATCH_CALL_EVENT } from "./overlayGate";
 
 // So lange nach der Frist kommt ein Aufruf noch groß - danach steht er nur noch in der Glocke.
 export const CALL_LATE_MS = 5 * 60 * 1000;
