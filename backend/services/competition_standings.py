@@ -231,11 +231,23 @@ def stage_standings(matches: list[dict], registrations: list[dict]) -> list[dict
     )
     # Nicht erschienen im entscheidenden Lauf (#2891): nie aufs Podest. Wer anwesend war, rückt nach; die Person steht
     # gleich dahinter. Rückt niemand nach, bleibt der Platz auf dem Podest frei - sie steht trotzdem erst auf Platz 4.
+    # Verschoben wird nur nach unten: wer ohnehin hinter dem Podest steht (etwa im Loser Final gefehlt und damit nicht
+    # im Grand Final), behält seinen Platz und rückt nie vor jemanden, der weiter gekommen ist.
     absent &= set(rank_map)
     if absent:
-        present = [row for row in rows if row["registration_id"] not in absent]
-        missing = [row for row in rows if row["registration_id"] in absent]
-        rows = present[:PODIUM_PLACES] + missing + present[PODIUM_PLACES:]
+        podium_end, seen = len(rows), 0
+        for index, row in enumerate(rows):
+            if row["registration_id"] not in absent:
+                seen += 1
+                if seen == PODIUM_PLACES:
+                    podium_end = index + 1
+                    break
+        head = rows[:podium_end]
+        rows = (
+            [row for row in head if row["registration_id"] not in absent]
+            + [row for row in head if row["registration_id"] in absent]
+            + rows[podium_end:]
+        )
     for index, row in enumerate(rows, start=1):
         row["rank"] = max(index, PODIUM_PLACES + 1) if row["registration_id"] in absent else index
         if row["registration_id"] in absent:
