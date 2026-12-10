@@ -47,26 +47,39 @@ function stale(card, now) {
 /**
  * Was die frischen Meldungen für die Karte bedeuten: `show` ist der neueste offene Aufruf (oder null), `close` die Spiele,
  * deren Karte zugehen soll (Aufruf zurückgenommen, Spiel gestartet). Null, wenn nichts davon dabei ist.
+ *
+ * Eine Rücknahme gilt nur für den Aufruf, den sie nennt (`called_at`), und ältere: War das Handy gesperrt oder offline,
+ * kommen Rücknahme und neuer Aufruf desselben Spiels im selben Abruf - der neue Aufruf muss dann trotzdem groß kommen.
  */
 export function callEventFrom(rows, now = Date.now()) {
-  const close = new Set();
+  // Spiel -> bis zu welchem Aufruf (Zeitpunkt) die Karte zugeht. Ohne Zeitpunkt: alle Aufrufe dieses Spiels.
+  const closedUpTo = new Map();
+  const closeUpTo = (matchId, upTo) => {
+    const until = upTo ?? Number.POSITIVE_INFINITY;
+    closedUpTo.set(matchId, Math.max(closedUpTo.get(matchId) ?? Number.NEGATIVE_INFINITY, until));
+  };
   const open = [];
   for (const item of rows || []) {
     if (item?.kind === "match_station" && item.meta?.match_id) {
-      close.add(item.meta.match_id);
+      // Das Spiel hat angefangen: jeder Aufruf davor ist erledigt.
+      closeUpTo(item.meta.match_id, instant(item.created_at));
       continue;
     }
     const card = callFromNotification(item);
     if (!card) continue;
-    if (card.withdrawn) close.add(card.matchId);
+    if (card.withdrawn) closeUpTo(card.matchId, instant(item.meta?.called_at) ?? instant(item.created_at));
     else open.push({ card, created: String(item.created_at || "") });
   }
+  const closed = ({ card }) => {
+    if (!closedUpTo.has(card.matchId)) return false;
+    return card.calledAt === null || card.calledAt <= closedUpTo.get(card.matchId);
+  };
   const candidates = open
-    .filter(({ card }) => !close.has(card.matchId) && !stale(card, now))
+    .filter((entry) => !closed(entry) && !stale(entry.card, now))
     .sort((a, b) => b.created.localeCompare(a.created));
   const show = candidates[0]?.card || null;
-  if (!show && !close.size) return null;
-  return { show, close: [...close] };
+  if (!show && !closedUpTo.size) return null;
+  return { show, close: [...closedUpTo.keys()] };
 }
 
 /** Wie viel vom Ring noch übrig ist: 1 direkt nach dem Aufruf, 0 bei „Jetzt geht es los“. */

@@ -58,6 +58,34 @@ test("zurückgenommen oder gestartet: kein Aufruf, die offene Karte dieses Spiel
   expect(callEventFrom([call(), withdrawn], NOW).show).toBeNull();
 });
 
+test("Rücknahme und neuer Aufruf desselben Spiels im selben Abruf: der neue Aufruf kommt groß", () => {
+  // Handy war gesperrt: Aufruf um 12:00, zurückgenommen, neu um 12:01 an PC 5 - alles kommt erst jetzt.
+  const first = call({ id: "a", created_at: "2027-01-31T12:00:00+00:00" });
+  const withdrawn = call(
+    { id: "w", title: "Aufruf zurückgenommen", created_at: "2027-01-31T12:00:30+00:00" },
+    { withdrawn: true, called_at: "2027-01-31T12:00:00+00:00", report_by: undefined, station_text: undefined },
+  );
+  const again = call(
+    { id: "b", title: "Du bist dran: PC 5", created_at: "2027-01-31T12:01:00+00:00" },
+    { called_at: "2027-01-31T12:01:00+00:00", report_by: "2027-01-31T12:03:00+00:00", station_text: "PC 5" },
+  );
+  for (const rows of [[first, withdrawn, again], [again, withdrawn, first]]) {
+    const event = callEventFrom(rows, NOW + 60 * 1000);
+    expect(event.show.id).toBe("b");
+    expect(event.show.station).toBe("PC 5");
+  }
+});
+
+test("Rücknahme ohne Zeitpunkt (ältere Meldung): nur Aufrufe bis zur Rücknahme gehen zu", () => {
+  const withdrawn = call(
+    { id: "w", title: "Aufruf zurückgenommen", created_at: "2027-01-31T12:00:30+00:00" },
+    { withdrawn: true, called_at: undefined },
+  );
+  expect(callEventFrom([call(), withdrawn], NOW).show).toBeNull();
+  const again = call({ id: "b", created_at: "2027-01-31T12:01:00+00:00" }, { called_at: "2027-01-31T12:01:00+00:00" });
+  expect(callEventFrom([withdrawn, again], NOW).show.id).toBe("b");
+});
+
 test("alte Aufrufe (Frist lange vorbei) kommen nicht mehr groß", () => {
   const late = NOW + 8 * 60 * 1000;
   expect(callEventFrom([call()], late)).toBeNull();

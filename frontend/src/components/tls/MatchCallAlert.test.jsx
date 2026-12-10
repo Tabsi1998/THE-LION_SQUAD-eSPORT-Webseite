@@ -11,10 +11,10 @@ const awake = vi.hoisted(() => ({ started: 0, stopped: 0 }));
 vi.mock("@/lib/wakeLock", () => ({
   keepScreenAwake: () => { awake.started += 1; return () => { awake.stopped += 1; }; },
 }));
-const gong = vi.hoisted(() => ({ played: 0, activated: true }));
+const gong = vi.hoisted(() => ({ played: 0, activated: true, created: 0 }));
 vi.mock("@/lib/tvGong", () => ({
   pageActivated: () => gong.activated,
-  createGong: () => ({ supported: true, unlock: () => Promise.resolve(true), play: () => { gong.played += 1; return true; } }),
+  createGong: () => { gong.created += 1; return { supported: true, unlock: () => Promise.resolve(true), play: () => { gong.played += 1; return true; } }; },
 }));
 
 const { MatchCallAlert } = await import("./MatchCallAlert");
@@ -61,10 +61,11 @@ test("der Aufruf steht groß da, zählt herunter und hält den Bildschirm an", a
   expect(screen.getByTestId("match-call-alert-station").textContent).toBe("Du bist dran: PC 3");
   expect(screen.getByTestId("match-call-alert-clock").textContent).toBe("2:00");
   expect(screen.getByTestId("match-call-alert-open").getAttribute("href")).toBe("/matches/m1");
-  expect(awake.started).toBe(1);
+  // Wach-Sperre, Anmeldung und Gong laufen in Effekten nach dem Zeichnen - erst abwarten, dann prüfen (unter Last
+  // war die Karte schon da, die Effekte aber noch nicht gelaufen).
+  await vi.waitFor(() => expect(awake.started).toBe(1));
   expect(overlayHeld(CALL_OVERLAY)).toBe(true);
-  await act(async () => { await Promise.resolve(); });
-  expect(gong.played).toBe(1);
+  await vi.waitFor(() => expect(gong.played).toBe(1));
 
   act(() => { vi.advanceTimersByTime(61 * 1000); });
   expect(screen.getByTestId("match-call-alert-clock").textContent).toBe("0:59");
@@ -76,6 +77,7 @@ test("„Verstanden“ schließt, gibt den Bildschirm frei und meldet sich ab", 
   await setup();
   await send({ show: CARD, close: [] });
   await shown();
+  await vi.waitFor(() => expect(awake.started).toBe(1));
   fireEvent.click(screen.getByTestId("match-call-alert-close"));
   expect(screen.queryByTestId("match-call-alert")).toBeNull();
   expect(awake.stopped).toBe(1);
@@ -114,4 +116,37 @@ test("ohne Frist: „Jetzt“ statt einer Zahl", async () => {
   await send({ show: { ...CARD, dueAt: null }, close: [] });
   await shown();
   expect(screen.getByTestId("match-call-alert-countdown").textContent).toContain("Jetzt");
+});
+
+test("im Querformat am Handy scrollt die Fläche, damit Station und Knöpfe erreichbar bleiben", async () => {
+  await setup();
+  await send({ show: CARD, close: [] });
+  await shown();
+  const overlay = screen.getByTestId("match-call-alert");
+  expect(overlay.className).toContain("overflow-y-auto");
+  expect(overlay.className).not.toContain("items-center");
+  expect(screen.getByTestId("match-call-alert-scroll").className).toContain("min-h-full");
+});
+
+test("„PC 3“ bricht nicht um, lange Stationsnamen dürfen umbrechen", async () => {
+  await setup();
+  await send({ show: CARD, close: [] });
+  await shown();
+  expect(screen.getByText("PC 3").className).toContain("whitespace-nowrap");
+  await send({ show: { ...CARD, id: "n9", station: "Konsole hinten links beim Fenster" }, close: [] });
+  await vi.waitFor(() => expect(screen.getByTestId("match-call-alert-station").textContent).toContain("Fenster"));
+  expect(screen.getByTestId("match-call-alert-station").querySelector(".whitespace-nowrap")).toBeNull();
+});
+
+test("viele Aufrufe nacheinander teilen sich einen Ton-Baukasten", async () => {
+  await setup();
+  for (const id of ["t1", "t2", "t3"]) {
+    await send({ show: { ...CARD, id }, close: [] });
+    await shown();
+    await vi.waitFor(() => expect(screen.getByTestId("match-call-alert")).toBeTruthy());
+  }
+  fireEvent.click(screen.getByTestId("match-call-alert-close"));
+  await send({ show: { ...CARD, id: "t4" }, close: [] });
+  await shown();
+  expect(gong.created).toBe(1);
 });
