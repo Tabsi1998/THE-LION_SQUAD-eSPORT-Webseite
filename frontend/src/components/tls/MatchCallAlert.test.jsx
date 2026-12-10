@@ -18,6 +18,7 @@ vi.mock("@/lib/tvGong", () => ({
 }));
 
 const { MatchCallAlert } = await import("./MatchCallAlert");
+await import("./MatchCallAlertCard");
 const { resetOverlays, overlayHeld, CALL_OVERLAY } = await import("@/lib/overlayGate");
 
 const NOW = Date.parse("2027-01-31T12:00:00Z");
