@@ -1433,6 +1433,8 @@ class RegistrationAdminCreate(BaseModel):
     status: Literal["pending", "approved", "waitlist", "checked_in"] = "approved"
     seed: Optional[int] = None
     replace_registration_id: Optional[str] = None
+    # Über die Höchstzahl hinaus eintragen (#2904) - nur nach der Rückfrage in der Verwaltung.
+    allow_overbooking: bool = False
 
 
 TournamentStaffRole = Literal["organizer", "referee", "scorekeeper", "station_manager", "stream_operator"]

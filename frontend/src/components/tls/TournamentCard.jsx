@@ -9,6 +9,7 @@ import { When } from "@/components/tls/When";
 import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
 import { platformLine, platformsOf } from "@/lib/platforms";
 import { titleParts } from "@/lib/tournamentTitle";
+import { shownSeats } from "@/lib/seats";
 
 // Nach dem Ende sagt die Plakette oben, wie es ausging - „Anmeldung geschlossen“ wäre dort nur Lärm (#833).
 const FINISHED = new Set(["completed", "results_published", "archived", "cancelled"]);
@@ -117,7 +118,7 @@ export function TournamentCard({ tournament, index = 0 }) {
           )}
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5" />
-            {t.participant_count || 0}/{t.max_participants}
+            {shownSeats(t.participant_count, t.max_participants)}/{t.max_participants}
           </span>
           {t.prize_pool && (
             <span className="inline-flex items-center gap-1 text-honor">

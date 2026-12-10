@@ -373,6 +373,8 @@ neuer Rechnung. Alles Weitere steht in [Abrechnung](../ABRECHNUNG.md).
   beim Event angemeldet ist, obwohl das Turnier es verlangt – eintragen geht trotzdem. Ohne eingetragenen Namen steht
   eine Person mit ihrem **Benutzernamen** in der Teilnehmerliste, nie mit dem Anzeigenamen (#2700); das gilt auch, wenn sie
   sich selbst anmeldet (Website, App, Event „Mitspielen“, Discord). Wer einen anderen Namen einträgt, macht ihn öffentlich.
+  Ist das Turnier **voll**, fragt die Seite nach („Turnier ist voll“): **Trotzdem eintragen** überbucht bewusst, sonst
+  den Status **Warteliste** wählen (#2904). Öffentlich steht auch dann nie mehr als die Höchstzahl („32/32“).
 - Suche („Name, Discord, E-Mail oder Team suchen“) und Filter nach Status, mit Zähler und den Zahlen je Status.
 - Je Zeile: die **Status-Auswahl** (nur für die Turnierleitung): Ausstehend, Bestätigt, Abgelehnt, Warteliste,
   Eingecheckt, Nicht erschienen. Beim Ablehnen fragt die Seite nach einem freiwilligen Grund; die Person bekommt eine

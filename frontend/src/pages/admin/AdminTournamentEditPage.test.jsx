@@ -477,6 +477,40 @@ test("Teilnehmer über die Personensuche: die Anmeldung geht mit der Kennung des
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t-1/registrations", expect.objectContaining({ user_id: "u-9" })));
 });
 
+test("Überbuchen nur nach Rückfrage (#2904): voll → Hinweis, „Trotzdem eintragen“ schickt allow_overbooking", async () => {
+  const user = userEvent.setup();
+  apiMock.get.mockImplementation((url) => Promise.resolve(routeFor(String(url))));
+  const full = { response: { status: 409, data: { detail: { code: "tournament_full", taken: 32, limit: 32, message: "Das Turnier ist voll (32 von 32 Plätzen). Trotzdem eintragen - oder auf die Warteliste setzen?" } } } };
+  apiMock.post.mockReset();
+  apiMock.post.mockRejectedValueOnce(full).mockResolvedValueOnce({ data: { registration: { id: "r-33" } } });
+  renderPage();
+  await screen.findByRole("heading", { name: "Winter Cup 2026" });
+  await user.type(screen.getByTestId("participant-add-display"), "Gast 33");
+  await user.click(screen.getByTestId("participant-add-submit"));
+  const dialog = await screen.findByTestId("confirm-dialog");
+  expect(dialog).toHaveTextContent("32 von 32 Plätzen");
+  expect(apiMock.post).toHaveBeenCalledTimes(1);
+  expect(apiMock.post.mock.calls[0][1]).not.toHaveProperty("allow_overbooking");
+  await user.click(screen.getByTestId("confirm-dialog-confirm"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls[1]).toEqual(["/tournaments/t-1/registrations", expect.objectContaining({ display_name: "Gast 33", allow_overbooking: true })]);
+});
+
+test("Überbuchen abgebrochen (#2904): kein zweiter Versuch", async () => {
+  const user = userEvent.setup();
+  apiMock.get.mockImplementation((url) => Promise.resolve(routeFor(String(url))));
+  apiMock.post.mockReset();
+  apiMock.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: { code: "tournament_full", taken: 2, limit: 2, message: "Das Turnier ist voll (2 von 2 Plätzen)." } } } });
+  renderPage();
+  await screen.findByRole("heading", { name: "Winter Cup 2026" });
+  await user.type(screen.getByTestId("participant-add-display"), "Gast 3");
+  await user.click(screen.getByTestId("participant-add-submit"));
+  await screen.findByTestId("confirm-dialog");
+  await user.click(screen.getByTestId("confirm-dialog-cancel"));
+  await waitFor(() => expect(screen.queryByTestId("confirm-dialog")).toBeNull());
+  expect(apiMock.post).toHaveBeenCalledTimes(1);
+});
+
 // Knöpfe nach den Rechten je Turnier (#1353): eine Stream-Betreuung sieht keine Check-in-, Entfernen- oder Aufbau-Knöpfe
 // und keinen Reiter „Team“; eine Redaktion (kein Recht in diesem Turnier) gar keine Werkzeuge.
 const NO_RIGHTS = {

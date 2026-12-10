@@ -67,6 +67,7 @@ import { platformsOf } from "@/lib/platforms";
 import { titleParts } from "@/lib/tournamentTitle";
 import { pageTitleClass } from "@/lib/longTitle";
 import { usernameChoicePath } from "@/lib/username";
+import { shownSeats } from "@/lib/seats";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -478,7 +479,7 @@ function TournamentDetailView() {
           <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
             {/* Datum ganz (#1220): „Sa 23. Mai · 21:00“, ohne Abschneiden. */}
             <InfoTile icon={Calendar} label="Start" value={<When value={t.start_date} fallback="—" />} testId="tournament-start-tile" />
-            <InfoTile icon={Users} label={isTeamTournament ? "Teams" : "Teilnehmer"} value={`${t.participant_count}/${t.max_participants}`} />
+            <InfoTile icon={Users} label={isTeamTournament ? "Teams" : "Teilnehmer"} value={`${shownSeats(t.participant_count, t.max_participants)}/${t.max_participants}`} />
             {/* Plattformen (#2679): mehrere kurz („PC · PS5 · Xbox Series“), darunter das Schild „Crossplay“. */}
             <InfoTile icon={Gamepad2} label="Plattform" testId="tournament-platform-tile" value={(
               <>

@@ -3,6 +3,7 @@
 // sich testen lässt.
 import { COUNTDOWN_DAYS_DEFAULT, whenText } from "./countdownRule";
 import { asInstant } from "./vienna";
+import { shownSeats } from "./seats";
 
 /** Welche Einträge sich zwischen zwei Ständen geändert haben - nach einer Signatur je Eintrag. */
 export function changedKeys(previous, next, keyOf, signatureOf) {
@@ -46,7 +47,7 @@ export function liveCountLine(item) {
   if (!counts) return "";
   const parts = [];
   if (counts.registered !== undefined && counts.registered !== null) {
-    parts.push(counts.capacity ? `${counts.registered} von ${counts.capacity} angemeldet` : `${counts.registered} angemeldet`);
+    parts.push(counts.capacity ? `${shownSeats(counts.registered, counts.capacity)} von ${counts.capacity} angemeldet` : `${counts.registered} angemeldet`);
   } else if (counts.participants) {
     parts.push(`${counts.participants} Fahrer`);
   }

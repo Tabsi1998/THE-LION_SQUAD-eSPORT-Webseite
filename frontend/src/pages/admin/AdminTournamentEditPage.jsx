@@ -294,7 +294,17 @@ export default function AdminTournamentEditPage() {
         seed: participantForm.seed === "" ? null : Number(participantForm.seed),
         replace_registration_id: participantForm.replace_registration_id || null,
       };
-      const { data } = await api.post(`/tournaments/${id}/registrations`, payload);
+      let data;
+      try {
+        ({ data } = await api.post(`/tournaments/${id}/registrations`, payload));
+      } catch (err) {
+        // Voll (#2904): Überbuchen nur nach Rückfrage - sonst bleibt es bei der Höchstzahl.
+        const full = guardDetail(err, "tournament_full");
+        if (!full) throw err;
+        const ok = await confirm({ title: "Turnier ist voll", description: full.message, confirmLabel: "Trotzdem eintragen" });
+        if (!ok) return;
+        ({ data } = await api.post(`/tournaments/${id}/registrations`, { ...payload, allow_overbooking: true }));
+      }
       // Turnier nur mit Event-Anmeldung (#875): eingetragen trotz fehlender Event-Anmeldung - sagen, nicht verhindern.
       if (data?.event_gate_warning) toast.warning(data.event_gate_warning);
       showPlacement(data?.placement);
