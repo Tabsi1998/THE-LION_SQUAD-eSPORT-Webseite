@@ -31,6 +31,7 @@ from services import season_close
 from services.log_safe import log_safe
 from services.own_teams import own_teams
 from services.series_identity import normalize_name
+from services.visibility import filter_visible
 from services.team_league_backup import KIND, backup_team_league
 
 logger = logging.getLogger("tls.team_league_convert")
@@ -40,13 +41,7 @@ FINISHED = ("completed", "cancelled")
 REFERENCE_STATUS = {"planned": "planned", "active": "active"}
 
 
-async def _freeze(db, doc: dict, existing: dict | None = None) -> None:
-    from routes.news_routes import _freeze_reference_members
-
-    await _freeze_reference_members(db, doc, existing)
-
-
-async def _bare_reference(db, series: dict, lineage: dict, hidden: bool) -> str:
+async def _bare_reference(db, series: dict, lineage: dict, hidden: bool, freeze) -> str:
     """Eine neue Referenz ohne Platz: die eigenen Teams der Saison, Status wie die Saison. Mit Herkunft wie beim
     Saisonabschluss (``season_close_origin``), damit ein späterer Abschluss diese Einträge fortschreibt statt sie zu
     verdoppeln."""
@@ -59,14 +54,14 @@ async def _bare_reference(db, series: dict, lineage: dict, hidden: bool) -> str:
     entries, origin = season_close.new_entries(proposed)
     doc = ReferenceCreate(**fields, status=REFERENCE_STATUS.get(series.get("status"), "completed"),
                           series_id=series["id"], entries=entries, is_active=not hidden).model_dump()
-    await _freeze(db, doc)
+    await freeze(db, doc)
     now = now_utc().isoformat()
     doc.update({"id": new_id(), "created_at": now, "updated_at": now, "season_close_origin": origin})
     await db.references.insert_one(doc)
     return doc["id"]
 
 
-async def _reference_for(db, series: dict, lineage: dict, hidden: bool) -> tuple[str, str]:
+async def _reference_for(db, series: dict, lineage: dict, hidden: bool, freeze) -> tuple[str, str]:
     """Die Referenz der Saison und wie sie entstand: ``kept``, ``closed`` (Abschluss), ``linked`` oder ``created``.
     ``hidden``: Spur oder Saison waren schon archiviert - eine neue Referenz entsteht ausgeblendet (``is_active``)."""
     current, rows = await season_close.candidates(db, series)
@@ -74,16 +69,16 @@ async def _reference_for(db, series: dict, lineage: dict, hidden: bool) -> tuple
         return current["id"], "kept"
     target = rows[0]["id"] if rows else None
     if not hidden and series.get("status") in FINISHED and await season_close.proposed_entries(db, series, lineage):
-        result = await season_close.close(db, series, lineage, target, SYSTEM, _freeze)
+        result = await season_close.close(db, series, lineage, target, SYSTEM, freeze)
         return result["reference_id"], "closed"
     if target:
         return target, "linked"
-    return await _bare_reference(db, series, lineage, hidden), "created"
+    return await _bare_reference(db, series, lineage, hidden, freeze), "created"
 
 
-async def _convert(db, series: dict, lineage: dict, was_archived: bool) -> str:
+async def _convert(db, series: dict, lineage: dict, was_archived: bool, freeze) -> str:
     hidden = was_archived or series.get("status") == "archived"
-    reference_id, how = await _reference_for(db, series, lineage, hidden)
+    reference_id, how = await _reference_for(db, series, lineage, hidden, freeze)
     now = now_utc().isoformat()
     await db.reference_series.update_one({"id": series["id"]}, {"$set": {
         "reference_id": reference_id, "converted_reference_id": reference_id, "converted_at": now}})
@@ -97,10 +92,11 @@ async def _convert(db, series: dict, lineage: dict, was_archived: bool) -> str:
     return how
 
 
-async def convert_team_leagues(db) -> dict:
+async def convert_team_leagues(db, freeze) -> dict:
     """Startmigration 27: sichern, je Saison eine Referenz, Saisons merken sie sich, Spuren archiviert. Scheitert eine
     Saison, bleiben die übrigen umgewandelt, ihre Spur bleibt offen, und ``failed`` nennt die Zahl - der nächste Lauf
-    holt sie nach."""
+    holt sie nach. ``freeze`` normalisiert die Einträge wie das Referenz-Formular
+    (``news_routes._freeze_reference_members``, von der Migration übergeben - ein Dienst importiert keine Route)."""
     backup = await backup_team_league(db, reason="migration_2025_teil2")
     counts = {"kept": 0, "closed": 0, "linked": 0, "created": 0, "skipped": 0, "failed": 0}
     lineages = await db.reference_lineages.find({"kind": KIND}, {"_id": 0}).to_list(None)
@@ -113,7 +109,7 @@ async def convert_team_leagues(db) -> dict:
                 counts["skipped"] += 1
                 continue
             try:
-                counts[await _convert(db, series, lineage, was_archived)] += 1
+                counts[await _convert(db, series, lineage, was_archived, freeze)] += 1
             except Exception:
                 logger.exception("Team-Liga-Saison ließ sich nicht umwandeln: %s", log_safe(series["id"], 80))
                 failed += 1
@@ -130,7 +126,5 @@ async def moved_reference(db, user: dict | None, series: dict | None) -> str | N
     reference_id = (series or {}).get("converted_reference_id")
     if not reference_id:
         return None
-    from routes.news_routes import _filter_visible
-
     ref = await db.references.find_one({"id": reference_id, "is_active": {"$ne": False}}, {"_id": 0})
-    return reference_id if ref and await _filter_visible([ref], user) else None
+    return reference_id if ref and await filter_visible([ref], user) else None

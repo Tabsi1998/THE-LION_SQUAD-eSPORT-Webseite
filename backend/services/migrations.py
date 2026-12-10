@@ -762,8 +762,9 @@ async def migrate_team_league_to_references(db) -> str:
     """Team-Liga umwandeln (#2025, Teil 2): noch einmal sichern, je Saison genau eine Referenz, die Saison merkt sie
     sich und leitet dorthin weiter, die Spur wird archiviert (services/team_league_convert.py). Löscht nichts; ein
     zweiter Lauf überspringt umgewandelte Saisons."""
+    from routes.news_routes import _freeze_reference_members
     from services.team_league_convert import convert_team_leagues
-    result = await convert_team_leagues(db)
+    result = await convert_team_leagues(db, _freeze_reference_members)
     if result["failed"]:
         raise MigrationIncomplete(f"{result['failed']} team-league seasons could not be converted")
     return (f"{result['lineages']} team-league lineages: {result['kept']} kept, {result['closed']} closed, "
