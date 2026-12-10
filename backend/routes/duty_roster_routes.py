@@ -23,6 +23,11 @@ Schichten (#2718):
 - ``/api/admin/duty-shift-sets`` - Schicht-Sätze als Vorlage (lesen, speichern, löschen).
 - ``GET``/``PUT /api/events/{event}/dienst/schicht-wuensche`` - die eingeladene Person sieht und gibt ihre Wünsche ab (sonst 404).
 
+Stufe 4, Teil 1:
+
+- ``POST /api/admin/events/{event}/duty/done`` - nach Beginn eines Dienstes „geleistet“ (mit Minuten) bzw. „nicht erschienen“
+  erfassen oder zurücksetzen; mehrere auf einmal, alles oder nichts. Keine neue Fassung, keine Nachricht.
+
 Logik in ``services/duty_roster.py`` (Zeiten ``duty_time.py``, Prüfungen ``duty_checks.py``), Wünsche ``duty_requests.py``,
 Pausen-Vorschlag ``duty_breaks.py``, Vorlagen ``duty_templates.py``, Schichten ``duty_shift_defs.py`` und ``duty_shift_sets.py``,
 Schicht-Wünsche ``duty_shift_wishes.py``.
@@ -36,7 +41,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_current_user, get_optional_user, require_area
 from database import get_db
-from services import duty_requests, duty_roster, duty_shift_defs, duty_shift_sets, duty_shift_wishes, duty_templates
+from services import duty_done, duty_requests, duty_roster, duty_shift_defs, duty_shift_sets, duty_shift_wishes, duty_templates
 from services.rate_limit import enforce_rate_limit
 from services.slug_utils import find_by_slug_or_history
 
@@ -134,6 +139,18 @@ class BulkRow(BaseModel):
     shift_id: Optional[str] = Field(default=None, max_length=64)
     start: Optional[str] = Field(default=None, max_length=5)
     end: Optional[str] = Field(default=None, max_length=5)
+
+
+class DoneRow(BaseModel):
+    """Ein Dienst nach dem Beginn (Stufe 4): ``state`` ``done``/``no_show`` - ``null`` setzt zurück. ``minutes`` nur bei „geleistet“,
+    ohne Angabe gilt die Dauer ohne Pausen."""
+    shift_id: str = Field(min_length=1, max_length=64)
+    state: Optional[Literal["done", "no_show"]] = None
+    minutes: Optional[int] = Field(default=None, ge=1, le=duty_done.MINUTES_MAX)
+
+
+class DoneIn(BaseModel):
+    rows: List[DoneRow] = Field(min_length=1, max_length=duty_done.MARK_MAX)
 
 
 class BulkIn(BaseModel):
@@ -390,6 +407,18 @@ async def roster_breaks_apply(event_id: str, body: BreaksIn, me: dict = Depends(
 async def roster_print(event_id: str, phone: bool = False, me: dict = Depends(require_roster_lead())):
     """Druck je Bereich bzw. Tag - Namen ja, Telefon nur mit ``phone``. Der Druck prüft das Recht hier selbst, nicht die Seite."""
     return await duty_roster.print_view(get_db(), await _event(event_id), phone=phone)
+
+
+@admin_router.post("/{event_id}/duty/done")
+async def roster_done(event_id: str, body: DoneIn, me: dict = Depends(require_roster_lead())):
+    """Geleistet bzw. nicht erschienen (Stufe 4) - Antwort: der ganze Stand und ``marked`` (wie viele Dienste)."""
+    db = get_db()
+    event = await _event(event_id)
+    try:
+        marked = await duty_roster.mark_done(db, event, [row.model_dump() for row in body.rows], me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "marked": marked}
 
 
 # ---------------------------------------------------------------- Schichten (#2718)

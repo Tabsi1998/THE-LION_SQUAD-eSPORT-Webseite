@@ -256,7 +256,8 @@ PERSONAL: dict[str, Entry] = {
     # eines Bereichs: Kennung und freiwilliges Telefon fallen heraus, der Bereich bleibt Vereinsinhalt.
     "duty_shifts": Entry(OVERWRITTEN, ("duty_shifts",), "nie veröffentlichte Blöcke gelöscht; ein veröffentlichter Dienst bleibt ohne "
                          "Kennung als frei gewordene Lücke mit Hinweis für die Leitung stehen, bis sie die Änderungen veröffentlicht "
-                         "(dann gelöscht); die Kennung fällt auch aus jedem veröffentlichten Abbild"),
+                         "(dann gelöscht); die Kennung fällt auch aus jedem veröffentlichten Abbild; „geleistet“ und Minuten "
+                         "(Stufe 4) bleiben ohne Kennung am Block, auch nach dem nächsten Veröffentlichen; Pausen darin fallen weg"),
     "duty_rosters": Entry(OVERWRITTEN, ("duty_contacts",), "Plan des Vereins je Event (Bereiche, Aufgaben, Vorgaben); als "
                           "Ansprechperson fallen Kennung und Telefon aus jedem Bereich, auch aus dem veröffentlichten Abbild"),
     # Änderungswünsche (#2635, Stufe 2): Art, Wunsch, Grund und Antwort der Leitung; beim Tausch die Kennung der anderen Person.

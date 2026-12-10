@@ -12,6 +12,8 @@ Mit **Schichten** (#2718) plant die Leitung Früh, Spät oder Nacht: Im **Schich
 (Bereich × Schicht) und teilt mehrere Personen in einem Schritt ein. Wer nur eine Schicht hat, hat den **halben Tag frei**.
 Vorher kann sie **Schicht-Wünsche abfragen** – Helfer sagen je Tag, was ihnen passt.
 
+Nach dem Beginn eines Dienstes hält die Leitung unter **Geleistet** fest, wer da war und wie lange (Stufe 4, Teil 1).
+
 ## Überblick
 
 | Was | Wo | Wer |
@@ -22,6 +24,7 @@ Vorher kann sie **Schicht-Wünsche abfragen** – Helfer sagen je Tag, was ihnen
 | Änderungswünsche | am Plan: Reiter **Wünsche** (die Zahl nennt die offenen); im Überblick „2 Wünsche offen“ | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Druck | am Plan: **Drucken** (`/print/events/<event>?teile=dienstplan`) | ebenso |
 | Schichten und Schicht-Wünsche | am Plan: Reiter **Schichten**; im Reiter „Plan“ der Umschalter **Schichten · Uhrzeit** | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
+| Geleistet und Stunden | am Plan: Reiter **Geleistet** (die Zahl nennt die begonnenen, noch nicht erfassten Dienste) | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Eigene Schicht-Wünsche | `/events/<event>/dienst/wuensche`, verlinkt aus „Mein Dienst“ und der Dienst-Übersicht; Nachricht und Mail nennen `/dienst/<event>/wuensche` | nur Gefragte |
 
 Eingeteilt werden kann **jedes Konto** – Mitglieder und Community. Wer kein Konto hat, kann in Stufe 1 nicht eingeteilt
@@ -301,6 +304,29 @@ ihren Zeiten, per Glocke, Push und Mail, je Absage einmal. Wird ein abgesagtes E
 hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** mit der Zahl der Benachrichtigten und oben
 **„Absage zurückgenommen – Dienstplan prüfen“** mit dem Knopf „Geprüft“ – bis „Geprüft“ oder zum nächsten Veröffentlichen.
 
+## Geleistet
+
+Nach dem Event – oder schon währenddessen – hält die Leitung fest, was wirklich war. Der Reiter **Geleistet** zeigt alle
+Dienste, die schon begonnen haben, je Tag. Pausen erscheinen hier nicht.
+
+- **Geleistet** erfasst den Dienst mit der geplanten Zeit **ohne die eigenen Pausen darin**. Ist jemand später gekommen
+  oder länger geblieben, ändert **Zeit ändern** die Minuten (1 bis 1440).
+- **Nicht erschienen** zählt null Minuten.
+- **Alle offenen als geleistet** erfasst alle begonnenen, noch offenen Dienste in einem Schritt, jeweils mit der geplanten
+  Zeit. Einzelne Zeiten lassen sich danach ändern.
+- **Zurücksetzen** macht den Dienst wieder offen.
+- Oben stehen die **Stunden je Person** und wie viele Dienste noch offen sind.
+
+Das ist kein Umplanen: Niemand bekommt eine Nachricht, und „Änderungen veröffentlichen“ bleibt, wie es ist. Erfassen geht
+erst, wenn der Plan veröffentlicht ist und der Dienst begonnen hat. Ein erfasster Dienst lässt sich nicht mehr
+verschieben, umteilen oder entfernen. Dafür zuerst zurücksetzen. Ändern sich danach die Zeiten einer Schicht oder eines
+Bereichs, ziehen nur die noch offenen Dienste mit. Erfasste Dienste bleiben, wie sie waren – so lassen sich bei
+mehrtägigen Events die späteren Tage weiter planen.
+
+Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen stehen. Ihre Stunden zählen weiter,
+unter „Gelöschtes Konto“. Solche Dienste sind nur noch lesbar: Zurücksetzen oder Ändern geht nicht mehr, Entfernen schon –
+dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, lässt es sich nicht löschen, nur archivieren.
+
 ## „Mein Dienst“ für Helfer
 
 - Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`). In der App öffnen Glocke und
@@ -333,6 +359,10 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
 | „Mit den neuen Zeiten hätte eine Person zwei Dienste gleichzeitig“ | Die neuen Schicht-Zeiten überschneiden einen anderen Dienst | Erst einen der beiden Dienste ändern |
 | Einteilen im Schicht-Raster: „Es wurde niemand eingeteilt“ | Eine gewählte Person hat zur selben Zeit schon Dienst | Diese Person aus der Auswahl nehmen, dann noch einmal |
 | Helfer sieht „Keine Abfrage gefunden“ | Die Person wurde nicht gefragt | „Schicht-Wünsche abfragen“ mit ihr (einzelne Person) |
+| „Dieser Dienst ist schon als geleistet bzw. nicht erschienen erfasst …“ | Der Dienst ist unter „Geleistet“ erfasst | Dort zurücksetzen, dann ändern |
+| „Dieser Dienst gehört zu einem gelöschten Konto und ist nur noch lesbar …“ | Das Konto der Person ist gelöscht | Nichts zu tun – entfernen geht, dann fallen die Stunden weg |
+| „Für dieses Event sind geleistete Dienste erfasst …“ beim Löschen des Events | Unter „Geleistet“ sind Stunden erfasst | Event archivieren statt löschen |
+| „Erfassen geht nur bei Diensten, die schon begonnen haben …“ | Der Dienst liegt noch in der Zukunft | Ab dem Beginn erfassen |
 | „Die Frist für die Schicht-Wünsche ist vorbei“ | Frist abgelaufen oder Abfrage beendet | Noch einmal abfragen oder direkt mit der Person reden |
 
 ## Häufige Fragen
@@ -345,5 +375,6 @@ veröffentlichen“ drückt – dann genau eine Nachricht je betroffener Person.
 **Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
 offener Wunsch ist dann erledigt.
 
-**Was kommt noch?** „Geleistet“ mit Übergabe ins Vereinsmodul und die TV-Ansicht „Wer ist wo“ (Stufe 4). „Mein Dienst“ gibt es
+**Was kommt noch?** Die Übergabe der geleisteten Dienste ins Vereinsmodul, „Geleistet“ für Ansprechpersonen in ihrem
+Bereich, die TV-Ansicht „Wer ist wo“ und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
 auch in der App.
