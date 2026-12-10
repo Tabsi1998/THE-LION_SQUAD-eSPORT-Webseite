@@ -37,11 +37,55 @@ export function startFeeSummary(offer: TournamentOffer | null | undefined, teamM
   return parts.join(" · ");
 }
 
+// Startgeld vor Ort (#2869, App #2881): dieselben Wörter wie im Web (frontend/src/lib/onsiteFees.js).
+export type PaymentMode = "invoice" | "onsite" | "choice";
+const PAYMENT_MODES: readonly PaymentMode[] = ["invoice", "onsite", "choice"];
+const METHOD_LABELS: Record<string, string> = { cash: "bar", card: "mit Karte" };
+
+export function paymentMode(offer: TournamentOffer | null | undefined): PaymentMode {
+  const mode = offer?.payment_mode;
+  return mode && PAYMENT_MODES.includes(mode) ? mode : "invoice";
+}
+
+/** Zahlt diese Anmeldung vor Ort? Bei „wählbar“ entscheidet die Wahl im Blatt. */
+function paysOnsite(offer: TournamentOffer | null | undefined, onsite: boolean): boolean {
+  const mode = paymentMode(offer);
+  return mode === "onsite" || (mode === "choice" && onsite);
+}
+
+/** Was im Anmelde-Blatt zur Zahlweise steht - leer bei Rechnung vorab (dort gilt der bekannte Haken). */
+export function onsiteNotice(offer: TournamentOffer | null | undefined): string {
+  const mode = paymentMode(offer);
+  if (mode === "onsite") return "Bezahlt wird vor Ort beim Check-in – bar oder mit Karte. Vorab kommt keine Rechnung.";
+  if (mode === "choice") return "Du kannst vor Ort beim Check-in zahlen (bar oder Karte) oder vorab eine Rechnung bekommen.";
+  return "";
+}
+
+/** Der Text am Haken „Kosten übernehmen“ je nach Zahlweise. */
+export function costsLabel(offer: TournamentOffer | null | undefined, { team = false, onsite = false } = {}): string {
+  if (paysOnsite(offer, onsite)) return team ? "Ich übernehme das Startgeld für das Team und zahle es vor Ort" : "Ich zahle das Startgeld vor Ort";
+  return team ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)" : "Ich übernehme das Startgeld (Rechnung an mich)";
+}
+
+/** Der kleine Satz unter dem Haken: wann bezahlt wird und wo der Beleg liegt. */
+export function costsHint(offer: TournamentOffer | null | undefined, { onsite = false } = {}): string {
+  return paysOnsite(offer, onsite)
+    ? "Bezahlt wird beim Check-in; den Beleg bekommst du danach in dein Konto unter „Meine Rechnungen“."
+    : "Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.";
+}
+
 /** Der Satz zur eigenen Anmeldung: eingefrorener Betrag und wo die Rechnung liegt. */
 export function ownPriceLine(price: TournamentPrice | null | undefined): string {
   if (!price) return "";
   const amount = formatCents(price.total_cents, price.currency || "EUR");
   if (price.billing_status === "cancelled") return `Dein Startgeld: ${amount} · storniert`;
+  if (price.pay_onsite) {
+    if (price.billing_status === "paid") {
+      const method = METHOD_LABELS[price.onsite_method || ""];
+      return `Dein Startgeld: ${amount} · vor Ort ${method ? `${method} ` : ""}bezahlt – danke! Den Beleg findest du unter „Meine Rechnungen“`;
+    }
+    return `Dein Startgeld: ${amount} · zahlst du vor Ort beim Check-in – bar oder mit Karte`;
+  }
   if (price.billing_status === "paid") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref || ""} bezahlt – danke!`.replace("  ", " ");
   // Rechnungen liegen für alle unter „Meine Rechnungen“ (#1139) - „Meine Mitgliedschaft“ gibt es nur für Vereinsmitglieder.
   if (price.invoice_ref && price.invoice_status !== "draft") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref} offen – unter „Meine Rechnungen“`;
