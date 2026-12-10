@@ -9,7 +9,7 @@ ihn - die gewählte Seite verliert dieses eine Spiel kampflos, über den Forfeit
 Lauf mit mehr als zwei Spielern (#1823) wird nur die gewählte Person markiert; der Lauf bleibt offen
 (``services.match_forfeit``) und der Vorschlag gilt weiter für alle, die noch nicht markiert sind - je Person.
 """
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -122,7 +122,8 @@ class OnsitePayment(BaseModel):
 class CashClosing(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    # Der Wiener Kalendertag, der abgeschlossen wird.
+    day: date
     counted_cash_cents: int | None = Field(default=None, ge=0, le=100_000_000)
     note: str = Field(default="", max_length=300)
 
@@ -183,7 +184,7 @@ async def tournament_lead_cash_close(tid: str, body: CashClosing, me: dict = Dep
                                      _mutation_tid: str = Depends(_serialized_tournament_write)):
     """Kassenabschluss eines Tages - einmal; danach lässt sich an diesem Tag nichts mehr zurücknehmen."""
     tournament = await _cash_tournament(tid, me)
-    return await tournament_onsite_fees.close_day(get_db(), tournament, me, day=body.day, counted_cash_cents=body.counted_cash_cents,
+    return await tournament_onsite_fees.close_day(get_db(), tournament, me, day=body.day.isoformat(), counted_cash_cents=body.counted_cash_cents,
                                                   note=body.note)
 
 
