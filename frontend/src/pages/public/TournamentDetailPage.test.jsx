@@ -289,6 +289,14 @@ test("?anmelden=1 ohne Formular: der Anmelde-Knopf bekommt den Fokus, angemeldet
   expect(apiMock.post).not.toHaveBeenCalled();
 });
 
+test("Startgeld vor Ort: die Turnierseite verspricht keine Rechnung (#2902)", async () => {
+  mockApi({ ...base, offer: { ...OFFER, payment_mode: "onsite" } });
+  renderPage();
+  const note = await screen.findByTestId("tournament-offer-payment");
+  expect(note).toHaveTextContent("Bezahlt wird beim Check-in vor Ort – bar oder mit Karte.");
+  expect(note).not.toHaveTextContent("Die Rechnung geht an dich");
+});
+
 test("mit Startgeld steht der Betrag vorne, und angemeldet wird erst mit dem Haken", async () => {
   const user = userEvent.setup();
   mockApi({ ...base, offer: OFFER });

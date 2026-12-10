@@ -82,6 +82,9 @@ test("paymentLine nennt Betrag und Zahlungsstand", () => {
   expect(paymentLine({ total_cents: 1000, currency: "EUR", billing_status: "pending", invoice_ref: "RE-7", invoice_status: "validated" })).toBe("10,00 € · Rechnung RE-7 offen – unter „Meine Rechnungen“");
   expect(paymentLine({ total_cents: 1000, currency: "EUR", billing_status: "paid", invoice_ref: "RE-7" })).toBe("10,00 € · Rechnung RE-7 bezahlt – danke!");
   expect(paymentLine({ total_cents: 1000, currency: "EUR", billing_status: "cancelled" })).toBe("10,00 € · storniert");
+  // Vor Ort (#2902): keine Rechnung - offen beim Check-in, bezahlt mit Zahlart.
+  expect(paymentLine({ total_cents: 1500, currency: "EUR", billing_status: "onsite", pay_onsite: true })).toBe("15,00 € · zahlst du beim Check-in vor Ort – bar oder mit Karte");
+  expect(paymentLine({ total_cents: 1500, currency: "EUR", billing_status: "paid", pay_onsite: true, onsite_method: "card" })).toBe("15,00 € · vor Ort bezahlt (Karte) – danke!");
 });
 
 test("tournamentTabs tragen den Zugangscode weiter und zählen Teilnehmer", () => {

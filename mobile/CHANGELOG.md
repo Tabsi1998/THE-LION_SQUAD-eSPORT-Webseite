@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Turniere mit Startgeld vor Ort: Turnierseite, eigener Stand und Anmeldeblatt sagen „Bezahlt wird beim Check-in vor Ort – bar oder mit Karte“ statt „Die Rechnung geht an dich“; bezahlt steht „vor Ort bezahlt (bar)“ bzw. „(Karte)“. (#2902)
 - Mobile: Turnier-Anmeldung: Ist das Startgeld „wählbar“ (Rechnung oder vor Ort), sagt das Anmeldeblatt „Zahlweise im Web wählen“ – in der App gilt bis auf Weiteres die Rechnung. (#2869)
 - Mobile: Serien: Eine Team-Liga-Saison steht jetzt als Referenz auf der Website – ihre alte Saison- bzw. Rundenseite sagt „Jetzt als Referenz“ und öffnet sie mit „Referenz ansehen“. (#2025)
 - Mobile: Serien: Spieltage, Gegner, Heim/Auswärts, Maps samt Veto, Kader und „Tabelle laut Veranstalter“ der Team-Liga sind aus der App genommen; Map-Pools von Saisons und Turnieren bleiben. (#2025)

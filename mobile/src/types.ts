@@ -51,6 +51,9 @@ export type TournamentPrice = {
   invoice_status?: string | null;
   payment_state?: string | null;
   payer_user_id?: string | null;
+  // Vor Ort (#2869, #2902): offen heißt „beim Check-in bar oder mit Karte“, bezahlt nennt die Zahlart.
+  pay_onsite?: boolean;
+  onsite_method?: "cash" | "card" | null;
   // Die Positionen des eingefrorenen Preises - die gewählten Zusätze rechnen beim Ändern der Anmeldung mit (#2113).
   positions?: Array<{ key: string; optional?: boolean }>;
 };

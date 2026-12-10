@@ -42,8 +42,26 @@ export function ownPriceLine(price: TournamentPrice | null | undefined): string 
   if (!price) return "";
   const amount = formatCents(price.total_cents, price.currency || "EUR");
   if (price.billing_status === "cancelled") return `Dein Startgeld: ${amount} · storniert`;
+  // Vor Ort (#2902): keine Rechnung vorab - offen heißt „beim Check-in“, bezahlt nennt die Zahlart.
+  if (price.billing_status === "onsite") return `Dein Startgeld: ${amount} · zahlst du beim Check-in vor Ort – bar oder mit Karte`;
+  if (price.billing_status === "paid" && price.onsite_method) return `Dein Startgeld: ${amount} · vor Ort bezahlt (${price.onsite_method === "card" ? "Karte" : "bar"}) – danke!`;
   if (price.billing_status === "paid") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref || ""} bezahlt – danke!`.replace("  ", " ");
   // Rechnungen liegen für alle unter „Meine Rechnungen“ (#1139) - „Meine Mitgliedschaft“ gibt es nur für Vereinsmitglieder.
   if (price.invoice_ref && price.invoice_status !== "draft") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref} offen – unter „Meine Rechnungen“`;
   return `Dein Startgeld: ${amount} · die Rechnung kommt in dein Konto unter „Meine Rechnungen“`;
+}
+
+/** Der Satz unter dem Startgeld (#2902): wer zahlt und wie - je Zahlweise; bei „wählbar“ nach der eigenen Wahl (``payOnsite``). */
+export function offerPaymentNote(offer: TournamentOffer | null | undefined, team = false, payOnsite?: boolean): string {
+  const mode = offer?.payment_mode || "invoice";
+  if (mode === "onsite" || (mode === "choice" && payOnsite === true)) {
+    return team
+      ? "Die Teamleitung zahlt das Startgeld für das Team beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung."
+      : "Bezahlt wird beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung.";
+  }
+  if (mode === "choice" && payOnsite === undefined) {
+    // Die Wahl gibt es bisher nur im Web (#2881) - die App meldet mit Rechnung an.
+    return "Beim Check-in vor Ort zahlen (bar oder Karte) oder vorab eine Rechnung – wählen lässt sich das bei der Anmeldung im Web.";
+  }
+  return `${team ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst mit der verbindlichen Teilnahme.`;
 }

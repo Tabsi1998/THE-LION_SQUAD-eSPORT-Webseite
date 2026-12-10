@@ -239,8 +239,18 @@ export function RegistrationSheet({ busy, error, fields, teams, tournament, user
                 >
                   <View style={[styles.checkbox, acceptCosts && styles.checkboxActive]} />
                   <View style={styles.flex}>
-                    <Body>{isTeamTournament ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)." : "Ich übernehme das Startgeld (Rechnung an mich)."}</Body>
-                    <Muted>Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.</Muted>
+                    {/* Vor Ort (#2902): keine Rechnung vorab - bezahlt wird beim Check-in. „Wählbar“ meldet die App mit Rechnung an (#2881). */}
+                    {offer.payment_mode === "onsite" ? (
+                      <>
+                        <Body>{isTeamTournament ? "Ich übernehme das Startgeld für das Team und zahle es vor Ort." : "Ich zahle das Startgeld vor Ort."}</Body>
+                        <Muted testID="register-sheet-payment-onsite">Bezahlt wird beim Check-in, bar oder mit Karte; den Beleg bekommst du danach in dein Konto unter „Meine Rechnungen“.</Muted>
+                      </>
+                    ) : (
+                      <>
+                        <Body>{isTeamTournament ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)." : "Ich übernehme das Startgeld (Rechnung an mich)."}</Body>
+                        <Muted>Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.</Muted>
+                      </>
+                    )}
                   </View>
                 </Pressable>
                 {offer.payment_mode === "choice" ? (
