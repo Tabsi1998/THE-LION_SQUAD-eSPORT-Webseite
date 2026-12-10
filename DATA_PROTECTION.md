@@ -111,7 +111,8 @@
   die Website nach Dolibarr: Beitrittsantrag (Schalter), Einwilligungen, Änderungswünsche zu den
   eigenen Kontaktdaten, Austritt, das eigene Website-Profil, auf Wunsch geprüfte Plattform-Konten (Name und Kennung,
   nie Kennwörter oder Tokens), Zu- und Absagen, Anträge und Stimmen zur Versammlung, Helferdienste und die Wunschnummer.
-  Ohne Zutun der Person schreibt sie Teilnahmen an Vereinsevents und Turnieren (Schalter), den Einlass durch den
+  Ohne Zutun der Person schreibt sie Teilnahmen an Vereinsevents und Turnieren sowie geleistete Dienste aus dem Dienstplan
+  mit Stunden (Schalter), den Einlass durch den
   Vorstand sowie Geschäftspartner und Rechnungen zu Anmeldungen mit Preis (Name, E-Mail, Vorgang). Welche Antwort
   jemand bei einer Abstimmung gibt, speichert die Website nicht. Die vollständige Liste mit Auslöser, führender Quelle
   und Fehlerverhalten steht in [docs/DOLIBARR.md](docs/DOLIBARR.md), Abschnitt „Datenfluss“.

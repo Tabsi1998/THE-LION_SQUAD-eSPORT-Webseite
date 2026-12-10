@@ -323,3 +323,25 @@ def test_break_minutes_counts_only_own_overlap():
              "end_at": "2026-05-01T13:30:00+00:00"}]
     assert duty_done.break_minutes(duty, rows) == 45
     assert duty_done.planned_minutes(duty, rows) == 195
+
+
+@pytest.mark.asyncio
+async def test_my_duty_shows_own_done_state_only(flow):
+    lead = await person(flow, "Leitung", areas=["club"])
+    anna, ben = await person(flow, "Anna Beispiel"), await person(flow, "Ben Muster")
+    event = await make_event(flow, days_ahead=-1)
+    view = await plan(flow, event, lead, [anna, ben])
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty_of(view, anna)["id"], "state": "done", "minutes": 195},
+                                                                  {"shift_id": duty_of(view, ben)["id"], "state": "no_show"}]}))
+    flow.act_as(anna)
+    mine = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
+    own = next(row for row in mine["mine"] if row["kind"] == "duty")
+    assert (own["done_state"], own["done_minutes"]) == ("done", 195)
+    pause = next(row for row in mine["mine"] if row["kind"] == "break")
+    assert "done_state" not in pause
+    # Im ganzen Plan steht bei niemandem, ob er geleistet hat.
+    blocks = [block for day in mine["plan"] for area in day["areas"] for block in area["blocks"]]
+    assert blocks and all("done_state" not in block and "done_minutes" not in block for block in blocks)
+    flow.act_as(ben)
+    theirs = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
+    assert next(row for row in theirs["mine"] if row["kind"] == "duty")["done_state"] == "no_show"

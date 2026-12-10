@@ -2,7 +2,14 @@
 
 Besuchte Vereinsevents (Check-in) und gespielte Turniere stehen beim Mitglied in Dolibarr - für Ehrungen, den
 Jahresbericht und „aktive Mitglieder“. Die Website meldet sie mit ``POST /vereine/members/{id}/participations``.
-Bestätigte Helferdienste trägt das Vereinsmodul selbst ein (Quelle „shift“); die meldet die Website nicht noch einmal.
+Bestätigte Helferdienste aus dem Dolibarr-Helferaufruf trägt das Vereinsmodul selbst ein (Quelle „shift“); die meldet die Website
+nicht noch einmal.
+
+Dienstplan (#2635, Stufe 4): Geleistete Dienste aus dem Dienstplan der Website gehen als Art ``shift`` mit Stunden in die Akte -
+eine Meldung je Mitglied, Event und Tag (``ds.{event}.{tag}.{mitglied}``), Stunden als Summe aller dort als geleistet erfassten
+Dienste. Erst nach dem Tag (Wiener Tag des Dienstes, ``event_day``), damit die Leitung am Abend noch nachtragen kann. Ändern sich die
+Minuten, ersetzt die Website ihre Meldung; ist an dem Tag nichts mehr als geleistet erfasst (zurückgesetzt oder „nicht erschienen“),
+nimmt sie sie zurück. Wird das Konto gelöscht, bleibt die Meldung in der Akte.
 
 - Nur Konten mit bestätigter Zuordnung oder Bindung, also mit bekannter Mitgliedsnummer. Gäste und Konten ohne
   Zuordnung bleiben außen vor.
@@ -46,7 +53,7 @@ FIELD_TEXTS = {
     "hours": "Dolibarr nimmt die Stunden nicht an.",
     "external_id": "Dolibarr nimmt die Kennung der Meldung nicht an.",
 }
-KIND_LABELS = {"event": "Vereinsevent", "competition": "Turnier"}
+KIND_LABELS = {"event": "Vereinsevent", "competition": "Turnier", "shift": "Helferdienst"}
 
 
 class _Stop(Exception):
@@ -78,13 +85,17 @@ def external_id(prefix: str, source_id: str, member_id: int) -> str:
     return f"{prefix}.{hashlib.sha256(str(source_id).encode('utf-8')).hexdigest()[:24]}.{int(member_id)}"
 
 
-def _entry(kind: str, prefix: str, source: dict, member_id: int, user_id: str, title: str, day: str) -> dict:
-    return {"external_id": external_id(prefix, source["id"], member_id), "member_id": int(member_id), "user_id": user_id,
-            "kind": kind, "title": (str(title or "").strip() or KIND_LABELS[kind])[:255], "day": day, "source": source}
+def _entry(kind: str, prefix: str, source: dict, member_id: int, user_id: str, title: str, day: str, *, source_key: str | None = None,
+           hours: float | None = None) -> dict:
+    entry = {"external_id": external_id(prefix, source_key or source["id"], member_id), "member_id": int(member_id), "user_id": user_id,
+             "kind": kind, "title": (str(title or "").strip() or KIND_LABELS[kind])[:255], "day": day, "source": source}
+    if hours is not None:
+        entry["hours"] = hours
+    return entry
 
 
 def _same(row: dict, entry: dict) -> bool:
-    return all(row.get(key) == entry.get(key) for key in ("kind", "title", "day", "member_id"))
+    return all(row.get(key) == entry.get(key) for key in ("kind", "title", "day", "member_id", "hours"))
 
 
 async def load_state(db) -> dict:
@@ -164,18 +175,47 @@ async def _tournament_entries(db, members: dict[str, int], start: str, today: st
     return entries
 
 
+def hours_of(minutes: int) -> float:
+    """Minuten als Stunden mit höchstens zwei Nachkommastellen - so nimmt das Vereinsmodul sie an."""
+    return round(max(0, int(minutes or 0)) / 60, 2)
+
+
+async def _duty_entries(db, members: dict[str, int], start: str, today: str) -> dict[str, dict]:
+    """Geleistete Dienste aus dem Dienstplan (#2635, Stufe 4): je Mitglied, Event und Tag eine Meldung mit der Summe der Stunden -
+    nur Tage vor heute."""
+    sums: dict[tuple[str, str, str], int] = {}
+    query = {"done_state": "done", "kind": {"$in": ["duty", None]}, "removed": {"$ne": True}, "user_id": {"$in": list(members)},
+             "event_day": {"$gte": start, "$lt": today}}
+    async for row in db.duty_shifts.find(query, {"_id": 0, "event_id": 1, "user_id": 1, "event_day": 1, "done_minutes": 1}):
+        key = (row["event_id"], row["event_day"], row["user_id"])
+        sums[key] = sums.get(key, 0) + int(row.get("done_minutes") or 0)
+    if not sums:
+        return {}
+    names = {doc["id"]: doc.get("name") async for doc in db.events.find({"id": {"$in": list({key[0] for key in sums})}},
+                                                                        {"_id": 0, "id": 1, "name": 1})}
+    entries: dict[str, dict] = {}
+    for (event_id, day, user_id), minutes in sums.items():
+        if event_id not in names or minutes <= 0:
+            continue
+        entry = _entry("shift", "ds", {"type": "duty", "id": event_id, "day": day}, members[user_id], user_id,
+                       f"Helferdienst · {names[event_id] or 'Event'}", day, source_key=f"{event_id}.{day}", hours=hours_of(minutes))
+        entries[entry["external_id"]] = entry
+    return entries
+
+
 async def entries_between(db, settings: dict, start: str, today: str) -> dict[str, dict]:
     """Was in diesem Zeitraum in die Akten gehört - je Kennung ein Eintrag."""
     members = await members_by_user(db, settings)
     if not members:
         return {}
-    return {**await _event_entries(db, members, start, today), **await _tournament_entries(db, members, start, today)}
+    return {**await _event_entries(db, members, start, today), **await _tournament_entries(db, members, start, today),
+            **await _duty_entries(db, members, start, today)}
 
 
 async def _withdrawn(db, rows: list[dict]) -> set[str]:
     """Welche gemeldeten Teilnahmen die Website ausdrücklich widerruft. Fehlt die Quelle, bleibt die Meldung."""
     gone: set[str] = set()
-    by_type: dict[str, list[dict]] = {"event": [], "tournament": []}
+    by_type: dict[str, list[dict]] = {"event": [], "tournament": [], "duty": []}
     for row in rows:
         source = row.get("source") or {}
         if source.get("type") in by_type:
@@ -200,6 +240,15 @@ async def _withdrawn(db, rows: list[dict]) -> set[str]:
             reg = regs.get(row["source"].get("registration_id"))
             if (tournament and tournament.get("status") not in DONE_TOURNAMENTS) or (reg and reg.get("status") not in PLAYED):
                 gone.add(row["external_id"])
+    for row in by_type["duty"]:
+        # Zurück nur, wenn die Dienste der Person an dem Tag noch da sind, aber keiner mehr als geleistet gilt. Ohne Dienste (Konto
+        # gelöscht, Event gelöscht) bleibt die Meldung.
+        query = {"event_id": row["source"]["id"], "event_day": row["source"].get("day"), "user_id": row.get("user_id"),
+                 "kind": {"$in": ["duty", None]}, "removed": {"$ne": True}}
+        if not row.get("user_id") or not await db.duty_shifts.find_one(query, {"_id": 1}):
+            continue
+        if not await db.duty_shifts.find_one({**query, "done_state": "done", "done_minutes": {"$gt": 0}}, {"_id": 1}):
+            gone.add(row["external_id"])
     return gone
 
 
@@ -211,6 +260,8 @@ def _stop_for(exc: DolibarrError) -> _Stop:
 
 async def _report(client: DolibarrClient, entry: dict) -> None:
     payload = {key: entry[key] for key in ("kind", "title", "day", "external_id")}
+    if entry.get("hours") is not None:
+        payload["hours"] = entry["hours"]
     try:
         await client.report_participation(entry["member_id"], payload)
     except DolibarrError as exc:
