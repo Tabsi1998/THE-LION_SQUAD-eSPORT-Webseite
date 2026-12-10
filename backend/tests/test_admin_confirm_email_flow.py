@@ -8,7 +8,10 @@ import pytest_asyncio
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+from dolibarr_fake import member  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
+from routes import auth_routes  # noqa: E402
+from test_dolibarr_flow import connect, fake, membership_of, person  # noqa: E402,F401 - ``fake`` ist die Fixture
 
 REASON = {"reason": "Vor Ort ausgewiesen"}
 
@@ -95,9 +98,71 @@ async def test_admin_accounts_only_by_superadmin_and_banned_not_at_all(flow):
 
 
 @pytest.mark.asyncio
-async def test_no_automatic_dolibarr_link_for_hand_confirmed_accounts(flow):
-    from services.dolibarr_sync import try_auto_link
+async def test_deactivated_accounts_are_not_confirmed_at_all(flow):
+    club_admin = await flow.add_user(role="club_admin", name="verwaltung")
+    boss = await flow.add_staff()
+    gone = await _open_account(flow, name="stillgelegt", is_active=False)
 
-    settings = {"mode": "live", "auto_link_verified_email": True}
-    user = {"id": "u1", "email": "vorstand@example.com", "email_verified": True, "email_verified_manually": True}
-    assert await try_auto_link(flow.db, settings, user) is None
+    for actor in (club_admin, boss):
+        flow.act_as(actor)
+        assert (await flow.post(f"/api/users/{gone['id']}/confirm-email", json=REASON)).status_code == 409
+    stored = await _stored(flow, gone)
+    assert stored["email_verified"] is False and "email_verified_manually" not in stored
+    assert await flow.db.audit_logs.count_documents({"target_id": gone["id"]}) == 0
+
+
+@pytest.mark.asyncio
+async def test_no_automatic_dolibarr_link_for_hand_confirmed_accounts(flow, fake):  # noqa: F811
+    await connect(flow, auto_link_verified_email=True)
+    fake.add(member(18), email="vorstand@example.test")
+    fake.add(member(12), email="kontrolle@example.test")
+    target = await person(flow, "vorstand", email_verified=False)
+    control = await person(flow, "kontrolle")
+    flow.act_as(await flow.add_user(role="club_admin", name="verwaltung"))
+    assert (await flow.post(f"/api/users/{target['id']}/confirm-email", json=REASON)).status_code == 200
+
+    flow.act_as(await _stored(flow, target))
+    mine = (await flow.get("/api/membership/me")).json()
+    assert mine["is_active_member"] is False and mine["dolibarr"]["link"] is None
+    assert await flow.db.dolibarr_links.count_documents({"user_id": target["id"]}) == 0
+    assert await membership_of(flow, target) is None
+
+    # Kontrollkonto: Mit derselben Anbindung wird per Mail bestätigt sehr wohl zugeordnet.
+    flow.act_as(control)
+    linked = (await flow.get("/api/membership/me")).json()
+    assert linked["is_active_member"] is True and linked["dolibarr"]["link"]["status"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_google_link_lifts_the_hand_confirmation(flow, fake, monkeypatch):  # noqa: F811
+    await connect(flow, auto_link_verified_email=True)
+    fake.add(member(18), email="vorstand@example.test")
+    target = await person(flow, "vorstand", email_verified_manually=True)
+    await flow.db.settings.update_one({"id": "auth"}, {"$set": {
+        "id": "auth", "google_linking_enabled": True, "google_client_id": "1-test.apps.googleusercontent.com"}}, upsert=True)
+    monkeypatch.setattr(auth_routes, "verify_google_credential",
+                        lambda credential, client_id: {"id": "g-1", "email": target["email"]})
+    flow.act_as(target)
+
+    res = await flow.post("/api/auth/google/link", json={"credential": "erfunden"})
+    assert res.status_code == 200, res.text
+    stored = await _stored(flow, target)
+    assert stored["google_linked"] is True and "email_verified_manually" not in stored
+    flow.act_as(stored)
+    assert (await flow.get("/api/membership/me")).json()["is_active_member"] is True
+
+
+@pytest.mark.asyncio
+async def test_migration_preview_marks_hand_confirmed_accounts_as_unverified(flow, fake):  # noqa: F811
+    await connect(flow, mode="preview")
+    fake.add(member(18), email="vorstand@example.test")
+    fake.add(member(12), email="kontrolle@example.test")
+    await person(flow, "vorstand", email_verified_manually=True)
+    await person(flow, "kontrolle")
+    flow.act_as(await flow.add_user(role="club_admin", name="verwaltung"))
+
+    res = await flow.get("/api/admin/dolibarr/preview")
+    assert res.status_code == 200, res.text
+    rows = {row["username"]: row for row in res.json()["rows"]}
+    assert rows["vorstand"]["state"] == "match_unverified_email" and rows["vorstand"]["member_id"] == 18
+    assert rows["kontrolle"]["state"] == "match"
