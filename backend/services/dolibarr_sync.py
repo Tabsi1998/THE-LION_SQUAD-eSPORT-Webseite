@@ -697,7 +697,8 @@ async def try_auto_link(db, settings: dict, user: dict) -> dict | None:
     """Nur wenn der Betreiber es eingeschaltet hat: bestätigte E-Mail, genau ein Treffer, niemand sonst zugeordnet."""
     if settings["mode"] == "off" or not settings.get("auto_link_verified_email"):
         return None
-    if user.get("email_verified") is not True or not user.get("email"):
+    # Von Hand bestätigt (#2880): das Postfach ist nicht bewiesen - zugeordnet wird dann nur von Hand.
+    if user.get("email_verified") is not True or user.get("email_verified_manually") or not user.get("email"):
         return None
     existing = await db.dolibarr_links.find_one({"user_id": user["id"], "instance": instance_key(settings)}, {"_id": 0})
     if existing:
@@ -752,7 +753,7 @@ async def migration_preview(db=None, *, max_users: int = 500) -> dict:
     links = {l["user_id"]: l async for l in db.dolibarr_links.find({"instance": instance_key(settings)}, {"_id": 0})}
     users = await db.users.find(
         {"is_active": True, "email": {"$nin": [None, ""]}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "email": 1, "email_verified": 1},
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "email": 1, "email_verified": 1, "email_verified_manually": 1},
     ).sort("username", 1).to_list(max_users)
 
     rows = []
@@ -770,7 +771,7 @@ async def migration_preview(db=None, *, max_users: int = 500) -> dict:
         # Auch ein Konto mit unbestätigter E-Mail wird gesucht: Hier bestätigt ein Mensch aus der
         # Vereinsverwaltung, und der darf den Treffer sehen. Von selbst zugeordnet wird so ein
         # Konto nie (try_auto_link verlangt die bestätigte E-Mail).
-        verified_email = user.get("email_verified") is True
+        verified_email = user.get("email_verified") is True and not user.get("email_verified_manually")
         try:
             summary = await client.lookup_by_email(user["email"])
         except DolibarrError as exc:

@@ -1041,7 +1041,8 @@ async def google_link(body: GoogleCredentialBody, request: Request, user: dict =
         "email_verified": True,
         "updated_at": now_utc().isoformat(),
     }
-    await db.users.update_one({"id": user["id"]}, {"$set": updates})
+    # Google belegt das Postfach - eine Bestätigung von Hand (#2880) ist damit überholt.
+    await db.users.update_one({"id": user["id"]}, {"$set": updates, "$unset": {"email_verified_manually": ""}})
     return {"ok": True, "google_email": google_email}
 
 

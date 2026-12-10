@@ -19,7 +19,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Alle Benutzer (#1357): die Liste ist nur zum Lesen - Name, Konto-Art, Rolle als Wort, Bereiche als Schilder, gesperrt
 // ja/nein. „Bearbeiten“ öffnet ein Seitenblatt: Rolle und Freigaben ändert nur der Superadmin, erst mit „Speichern“ und
-// einer Rückfrage mit Satz; gesperrt wird dort mit dem Grund-Fenster, die Person bekommt den Grund per Mail. Zum
+// einer Rückfrage mit Satz; eine unbestätigte E-Mail lässt sich dort mit Grund von Hand bestätigen (#2880); gesperrt wird dort mit dem Grund-Fenster, die Person bekommt den Grund per Mail. Zum
 // Mitgliedsantrag eingeladen wird auf „Bewerbungen“ - hier steht nur der Stand. Quelle der Wahrheit: docs/ROLLEN.md.
 const ROLE_OPTIONS = ["player", "moderator", "tournament_admin", "club_admin", "superadmin"];
 export const ROLE_INFO = {
@@ -57,6 +57,7 @@ function accountKind(user) {
 
 function statusText(user) {
   if (user.is_banned) return "gesperrt";
+  if (user.email_verified === false) return "E-Mail unbestätigt";
   if (user.password_setup_required) return "Zugangs-Mail offen";
   return "";
 }
@@ -222,6 +223,9 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const change = rightsChange({ name, fromRole: target.role || "player", toRole: role, fromGrants: target.areas || [], toGrants: grants });
   const ban = banState({ target, me, isSuperAdmin });
+  // E-Mail von Hand bestätigen (#2880): Vereinsverwaltung, nie das eigene Konto; Konten mit Adminbereich nur der Superadmin.
+  const canConfirmEmail = canClub && target.email_verified === false && !target.is_banned && target.is_active !== false
+    && target.id !== me?.id && (!target.ban_protected || isSuperAdmin);
   const invitation = invitationText(target.membership_invitation, day);
 
   const toggleGrant = (area) => setGrants((current) => (current.includes(area) ? current.filter((a) => a !== area) : [...current, area]));
@@ -310,6 +314,10 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
             {target.created_at && <><dt className="text-white/45">Angelegt</dt><dd>{day(target.created_at)}</dd></>}
             <dt className="text-white/45">Stand</dt><dd>{target.is_banned ? "gesperrt" : target.password_setup_required ? "Zugangs-Mail offen – Passwort noch nicht gesetzt" : "aktiv"}</dd>
           </dl>
+          {target.email_verified_manually && (
+            <p className="tls-type-small text-white/60" data-testid="user-sheet-email-manual">E-Mail von Hand bestätigt{target.email_verified_at ? ` am ${day(target.email_verified_at)}` : ""}. Wer und warum, steht im Protokoll.</p>
+          )}
+          {canConfirmEmail && <ConfirmEmailSection target={target} name={name} onChanged={onChanged} />}
           {invitation ? (
             <p className="tls-type-small text-white/60" data-testid="user-sheet-invitation">{invitation} <Link to="/admin/membership-applications" className="text-brand hover:underline">Bewerbungen</Link></p>
           ) : !target.is_club_member ? (
@@ -395,6 +403,54 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
       </AdminSheet>
       {banOpen && <BanDialog target={target} onCancel={() => setBanOpen(false)} onBanned={async () => { setBanOpen(false); await onChanged(); }} />}
     </>
+  );
+}
+
+// E-Mail von Hand bestätigen (#2880): wenn die Bestätigungsmail nicht ankommt. Immer mit Grund fürs Protokoll.
+function ConfirmEmailSection({ target, name, onChanged }) {
+  const confirm = useConfirm();
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const trimmed = reason.trim();
+  const ready = trimmed.length >= BAN_REASON_MIN;
+
+  const submit = async () => {
+    if (!ready || saving) return;
+    if (!await confirm({
+      title: `E-Mail von ${name} als bestätigt markieren?`,
+      description: `${name} kann sich danach mit ${target.email} anmelden. Mach das nur, wenn du sicher bist, dass die Adresse dieser Person gehört.`,
+      confirmLabel: "Als bestätigt markieren",
+      tone: "danger",
+    })) return;
+    setSaving(true);
+    try {
+      await api.post(`/users/${target.id}/confirm-email`, { reason: trimmed });
+      toast.success(`Die E-Mail-Adresse von ${name} ist bestätigt.`);
+      await onChanged();
+    } catch (error) {
+      toast.error(formatRequestError(error, "Die E-Mail-Adresse konnte nicht bestätigt werden."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 border border-warn/40 rounded-sm p-3" data-testid="user-sheet-confirm-email">
+      <p className="tls-type-small text-white/60">Die E-Mail-Adresse ist noch nicht bestätigt. Kommt die Bestätigungsmail nicht an, kannst du das hier übernehmen.</p>
+      <label htmlFor="confirm-email-reason" className="block tls-type-label text-white/60">Grund (Pflicht)</label>
+      <textarea
+        id="confirm-email-reason"
+        value={reason}
+        onChange={(event) => setReason(event.target.value)}
+        maxLength={500}
+        placeholder={`Warum, und wie wurde die Person erkannt? Mindestens ${BAN_REASON_MIN} Zeichen.`}
+        data-testid="user-sheet-confirm-email-reason"
+        className="input min-h-20 resize-y"
+      />
+      <button type="button" onClick={submit} disabled={!ready || saving} data-testid="user-sheet-confirm-email-submit" className="tls-btn tls-btn--secondary px-4 py-2 rounded-sm tls-type-label disabled:opacity-40">
+        {saving ? "Speichere …" : "E-Mail als bestätigt markieren"}
+      </button>
+    </div>
   );
 }
 
