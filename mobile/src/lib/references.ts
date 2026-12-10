@@ -80,7 +80,7 @@ function unitWords(appearances: Appearances | null | undefined): [string, string
   return Array.isArray(words) && words.length === 2 && words.every((word) => typeof word === "string" && word) ? [String(words[0]), String(words[1])] : null;
 }
 
-/** Einsätze als Text wie im Web (lib/teamLeagueEntry.js): „5 von 7 Spielen“, „1 von 1 Spiel“ - ohne Angabe leer. Mit
+/** Einsätze als Text wie im Web (lib/memberReferences.js): „5 von 7 Spielen“, „1 von 1 Spiel“ - ohne Angabe leer. Mit
  * Art-Profil (#2024) in dessen Wörtern: „5 von 9 Turniertagen“. */
 export function appearancesText(appearances: Appearances | null | undefined): string {
   const of = Number(appearances?.of) || 0;
@@ -131,9 +131,7 @@ export type NextRound = {
   /** Der nächste Lauf der Runde (#1930) und alle Läufe der Runde (nur bei mehreren). */
   session?: string | null;
   sessions?: Array<{ session?: string | null; club_day?: string | null; time?: string | null; state?: string | null; next?: boolean | null }> | null;
-  /** Team-Liga (#1931): Gegner, Heim/Auswärts und ein Spieltag über mehrere Tage. */
-  opponent?: string | null;
-  at_home?: boolean | null;
+  /** Bis wann ein Termin läuft - nur noch bei alten Terminen gespeichert (Team-Liga, #1931, ausgebaut mit #2025). */
   club_day_end?: string | null;
 };
 
@@ -575,27 +573,17 @@ function shortDay(day: string | null | undefined): string {
   return noon ? `${dayLabel(noon, { weekday: "short" }).replace(/\.$/, "")} ${dayLabel(noon, { day: "2-digit", month: "2-digit" })}` : "";
 }
 
-/** Gegner eines Spieltags (#1931): „vs X“ daheim, „@ X“ auswärts, sonst „gegen X“. */
-export function opponentText(next: Pick<NextRound, "opponent" | "at_home"> | null | undefined): string {
-  const name = String(next?.opponent || "").trim();
-  if (!name) return "";
-  if (next?.at_home === true) return `vs ${name}`;
-  if (next?.at_home === false) return `@ ${name}`;
-  return `gegen ${name}`;
-}
-
 /** Der nächste Termin wie im Web: heute „R3 · Sprint · 19:50“, sonst „Do 22.10. · 20:00 · R3 · Qualifying“ (Wiener
- * Tag), mit Gegner; ein Spieltag über mehrere Tage „Mi 21.10.–So 25.10.“ ohne Uhrzeit. Ohne Datum (#2015, #2024)
+ * Tag); ein Termin über mehrere Tage „Mi 21.10.–So 25.10.“ ohne Uhrzeit. Ohne Datum (#2015, #2024)
  * „T5 · Termin folgt“ mit gemerkter Uhrzeit, ohne kommenden Termin „Noch kein Termin“. */
 export function nextValue(next: NextRound | null | undefined): string {
   if (!next) return NO_ROUND;
   const label = [next.code || next.title || "", next.session || ""].filter(Boolean).join(" · ");
-  const opponent = opponentText(next);
-  if (next.state === "today") return [label, next.time, opponent].filter(Boolean).join(" · ");
-  if (!next.club_day) return [label, OPEN_ROUND, next.time, opponent].filter(Boolean).join(" · ");
+  if (next.state === "today") return [label, next.time].filter(Boolean).join(" · ");
+  if (!next.club_day) return [label, OPEN_ROUND, next.time].filter(Boolean).join(" · ");
   const window = Boolean(next.club_day_end && next.club_day_end !== next.club_day);
   const day = window ? `${shortDay(next.club_day)}–${shortDay(next.club_day_end)}` : shortDay(next.club_day);
-  return [day, window ? "" : next.time, label, opponent].filter(Boolean).join(" · ");
+  return [day, window ? "" : next.time, label].filter(Boolean).join(" · ");
 }
 
 const PLACE_TITLES: Record<string, string> = { racing: "Bester Fahrer", team_league: "Tabelle", series: "Gesamtwertung" };

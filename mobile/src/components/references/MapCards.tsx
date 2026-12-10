@@ -5,7 +5,7 @@ import { FadeIn, staggerDelay } from "../FadeIn";
 import { MediaImage } from "../MediaImage";
 import { Body, Muted } from "../Text";
 import { ink } from "./parts";
-import type { PoolGroup } from "../../lib/teamLeague";
+import type { PoolGroup } from "../../lib/mapPools";
 import { surfaces } from "../../theme";
 
 // Maps mit Bild (#1616, #1974), wie im Web (components/tls/maps/MapPoolView.jsx, maps.css): ein Bild im Seitenverhältnis

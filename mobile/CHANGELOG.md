@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Mobile: Serien: Eine Team-Liga-Saison steht jetzt als Referenz auf der Website – ihre alte Saison- bzw. Rundenseite sagt „Jetzt als Referenz“ und öffnet sie mit „Referenz ansehen“. (#2025)
+- Mobile: Serien: Spieltage, Gegner, Heim/Auswärts, Maps samt Veto, Kader und „Tabelle laut Veranstalter“ der Team-Liga sind aus der App genommen; Map-Pools von Saisons und Turnieren bleiben. (#2025)
 - Mobile: Einstellungen: neues Thema „Shop-Bestellungen“ (Push, Nur App oder Aus) für den Stand eigener Bestellungen und die Zahlungserinnerung; in der Glocke heißen diese Meldungen „Shop“ bzw. „Zahlung“. (#1722)
 - Mobile: Liga-Spiel: die gespielten Maps mit Bild, Modus, Sieger, Punkten und den Aufstellungen beider Seiten stehen jetzt an der Matchseite; „Wiederholt“, „Zugesprochen“ und nicht gespielte Maps wie im Web. (#2590)
 - Mobile: Liga-Spiel: Captain und Vertreter tragen die fehlende Aufstellung je Map bzw. die Teilnehmerliste bis zur Frist in der App nach; danach steht der Weg über die Leitung mit „@leitung im Matchchat“. (#2590)

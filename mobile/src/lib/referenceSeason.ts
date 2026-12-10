@@ -23,7 +23,7 @@ import { HIDDEN_NAME, dayLabel, formatNumber, nameOf, number, roundLabel } from 
 import type { DataSource } from "./seriesDataSource";
 import { OPEN_ROUND, kindShows, kindWord, type KindProfile } from "./seriesKinds";
 import type { SeasonPartners } from "./seriesPartners";
-import type { MapPool, TeamLeaguePart } from "./teamLeague";
+import type { MapPool } from "./mapPools";
 import {
   adjustmentDetail,
   adjustmentTeamText,
@@ -39,7 +39,7 @@ import {
 } from "./seriesSpecialRules";
 
 // Saison einer Serie in der App (#1945, nur lesen): was der Screen aus /api/reference-series/public/<spur>/<saison>
-// liest - dieselben Regeln wie die Serienseite im Web (frontend/src/lib/racingLeague.js, teamLeague.js,
+// liest - dieselben Regeln wie die Serienseite im Web (frontend/src/lib/racingLeague.js,
 // referenceCalendar.js, referenceSeriesTable.js). Der Server rechnet und speichert alles; hier wird nur beschriftet.
 // Fremde Namen stehen nur in Tabellen. Außerhalb der Tabellen nennt die App nur öffentliche Vereinsfahrer
 // (`racing.club_drivers` vom Server). Fehlt ein Teil (alter Server), bleibt der Abschnitt leer - nie ein Absturz.
@@ -51,12 +51,10 @@ import {
 // (#1961) - Turniertage und Boni; Partner (#1934) - „Veranstaltet von“.
 
 export type SeasonRound = WeekendRound & {
-  opponent?: string | null;
   original_club_day?: string | null;
   /** Land des Termins (ISO 3166-1 alpha-2) - kommt mit #1925; ältere Server schicken es nicht. */
   country_code?: string | null;
-  /** Team-Liga (#1931): Heimspiel, und bis wann ein Spieltag läuft. */
-  at_home?: boolean | null;
+  /** Bis wann ein Termin läuft - nur noch bei alten Terminen gespeichert (Team-Liga, #1931, ausgebaut mit #2025). */
   club_day_end?: string | null;
   /** Termin ohne Wertung (#1960). */
   no_score_reason?: string | null;
@@ -115,8 +113,6 @@ export type SeasonPage = {
   progress?: { total?: number | null; scored?: number | null; cancelled?: number | null } | null;
   rounds?: SeasonRound[] | null;
   standings?: { rows?: StandingRow[] | null } | null;
-  /** Team-Liga (#1931, #1616): Spieltage mit Spielen, Maps und Veto, Tabelle, Kader, Statistik je Map. */
-  team_league?: TeamLeaguePart;
   /** Map-Pool der Saison (#1616). */
   map_pool?: MapPool;
   /** Original-Bilder des Veranstalters je Termin (#1933): Kennung des Termins → öffentliche Bilder. */
@@ -160,24 +156,13 @@ export function seasonWebPath(lineage: string, season: string): string {
   return `/references/series/${encodeURIComponent(lineage)}/${encodeURIComponent(season)}`;
 }
 
-export type SeasonTabKey = "calendar" | "table" | "drivers" | "statistics" | "matchdays" | "squad" | "maps" | "days";
+export type SeasonTabKey = "calendar" | "table" | "drivers" | "statistics" | "days";
 
-/** Reiter je Art: Rennliga Kalender, Tabelle, Fahrer, Statistik (#1950); Team-Liga Spieltage, Tabelle; Turnierserie
- * Termine, Tabelle. */
+/** Reiter je Art: Rennliga Kalender, Tabelle, Fahrer, Statistik (#1950); Turnierserie Termine, Tabelle. Eine
+ * Team-Liga-Saison gibt es nicht mehr - der Server leitet sie zur Referenz (#2025). */
 export function seasonTabs(page: SeasonPage | null | undefined): Array<{ key: SeasonTabKey; label: string }> {
   const kind = seasonKind(page);
   if (kind === "racing") return [{ key: "calendar", label: "Kalender" }, { key: "table", label: "Tabelle" }, { key: "drivers", label: "Fahrer" }, { key: "statistics", label: "Statistik" }];
-  if (kind === "team_league") {
-    // Kader und Maps (#1931, #1616) nur, wenn der Server sie schickt.
-    const squad = (page?.team_league?.lineup?.players || []).length > 0;
-    const maps = (page?.team_league?.map_stats || []).length > 0 || (page?.map_pool?.modes || []).some((group) => (group?.maps || []).length);
-    return [
-      { key: "matchdays", label: "Spieltage" },
-      { key: "table", label: "Tabelle" },
-      ...(squad ? [{ key: "squad" as const, label: "Kader" }] : []),
-      ...(maps ? [{ key: "maps" as const, label: "Maps" }] : []),
-    ];
-  }
   // Turniertage (#1961) nur mit Tagesdaten vom Server.
   return [{ key: "calendar", label: "Termine" }, { key: "table", label: "Tabelle" }, ...(dayRounds(page).length ? [{ key: "days" as const, label: "Turniertage" }] : [])];
 }
@@ -328,7 +313,7 @@ export function roundRows(page: SeasonPage | null | undefined): RoundRow[] {
       key: lead.id,
       code: roundLabel(lead),
       // Ohne Titel und Ort steht der Landesname da - wie VenueWithFlag im Web.
-      place: [named, lead.opponent ? `gegen ${lead.opponent}` : ""].filter(Boolean).join(" · "),
+      place: named || "",
       country,
       countryName: countryName(country),
       state: PUBLIC_STATE_LABELS[state] || "",
@@ -501,41 +486,23 @@ export function driverCards(page: SeasonPage | null | undefined): DriverCard[] {
   });
 }
 
-// ---------------------------------------------------------------- Team-Liga
-
-/** Spieltage ohne abgesagte, davon gespielt (Spieltag-Karten und Tabelle: lib/teamLeague.ts). */
-export function matchdayProgress(page: SeasonPage | null | undefined) {
-  const list = page?.team_league?.matchdays || [];
-  const live = list.filter((day) => day?.round?.state !== "cancelled");
-  return { total: live.length, played: live.filter((day) => day?.match || (day?.matches || []).length).length };
-}
-
 // ---------------------------------------------------------------- Kopf
 
-/** Kennzahlen im Kopf ohne Nullen: Fortschritt, bester Vereinsfahrer und bestes Vereinsteam bzw. Platz und Punkte. */
+/** Kennzahlen im Kopf ohne Nullen: Fortschritt, bester Vereinsfahrer und bestes Vereinsteam. */
 export function seasonFigures(page: SeasonPage | null | undefined): Array<{ key: string; value: string; label: string }> {
   const kind = seasonKind(page);
   const figures: Array<{ key: string; value: string; label: string } | null> = [];
-  if (kind === "team_league") {
-    const progress = matchdayProgress(page);
-    const rows = page?.team_league?.table?.rows || [];
-    const own = rows.find((row) => row.own);
-    figures.push(progress.total ? { key: "progress", value: `${progress.played}/${progress.total}`, label: "Spieltage" } : null);
-    figures.push(own?.rank ? { key: "rank", value: `${own.rank}.`, label: `von ${rows.length} Teams` } : null);
-    figures.push(number(own?.points) > 0 ? { key: "points", value: formatNumber(own?.points), label: "Punkte" } : null);
-  } else {
-    const total = number(page?.progress?.total);
-    const scored = Math.min(number(page?.progress?.scored), total);
-    // Turnierserie mit Art-Profil (#2024): „Turniertage“; die Rennliga zählt Runden (mit allen Läufen), wie bisher.
-    const unit = kind === "racing" ? "Runden" : kindWord(page?.profile, "round_many", "Turniere");
-    figures.push(total > 0 ? { key: "progress", value: `${scored}/${total}`, label: unit } : null);
-    const ranks = (page?.standings?.rows || []).filter((row) => row.club_member && row.rank).map((row) => Number(row.rank));
-    figures.push(ranks.length ? { key: "driver", value: `P${Math.min(...ranks)}`, label: kind === "racing" ? "Bester Fahrer" : "Bester im Verein" } : null);
-    if (kind === "racing") {
-      const club = new Set(page?.racing?.club_teams || []);
-      const teams = (page?.racing?.teams?.rows || []).filter((row) => club.has(String(row.team)) && row.rank).map((row) => Number(row.rank));
-      figures.push(teams.length ? { key: "team", value: `P${Math.min(...teams)}`, label: "Bestes Team" } : null);
-    }
+  const total = number(page?.progress?.total);
+  const scored = Math.min(number(page?.progress?.scored), total);
+  // Turnierserie mit Art-Profil (#2024): „Turniertage“; die Rennliga zählt Runden (mit allen Läufen), wie bisher.
+  const unit = kind === "racing" ? "Runden" : kindWord(page?.profile, "round_many", "Turniere");
+  figures.push(total > 0 ? { key: "progress", value: `${scored}/${total}`, label: unit } : null);
+  const ranks = (page?.standings?.rows || []).filter((row) => row.club_member && row.rank).map((row) => Number(row.rank));
+  figures.push(ranks.length ? { key: "driver", value: `P${Math.min(...ranks)}`, label: kind === "racing" ? "Bester Fahrer" : "Bester im Verein" } : null);
+  if (kind === "racing") {
+    const club = new Set(page?.racing?.club_teams || []);
+    const teams = (page?.racing?.teams?.rows || []).filter((row) => club.has(String(row.team)) && row.rank).map((row) => Number(row.rank));
+    figures.push(teams.length ? { key: "team", value: `P${Math.min(...teams)}`, label: "Bestes Team" } : null);
   }
   return figures.filter((figure): figure is { key: string; value: string; label: string } => Boolean(figure));
 }
