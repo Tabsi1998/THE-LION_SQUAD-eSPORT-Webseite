@@ -117,6 +117,18 @@ describe("Anmeldestatus", () => {
     expect(getRegistrationState({ status: "completed" }).canRegister).toBe(false);
   });
 
+  test("im Check-in nur mit Vor-Ort-Zugang offen, auch nach der Frist (#2871)", () => {
+    const checkIn = { status: "check_in", registration_open_from: past, registration_open_until: past };
+    expect(getRegistrationState(checkIn).canRegister).toBe(false);
+    const onsite = getRegistrationState({ ...checkIn, onsite_registration: true });
+    expect(onsite.canRegister).toBe(true);
+    expect(onsite.state).toBe("open");
+    expect(onsite.label).toBe("Anmeldung vor Ort offen");
+    // Das Feld öffnet nur den Check-in - nicht ein deaktiviertes Turnier und nicht nach dem Start.
+    expect(getRegistrationState({ ...checkIn, onsite_registration: true, registration_enabled: false }).canRegister).toBe(false);
+    expect(getRegistrationState({ status: "live", onsite_registration: true }).canRegister).toBe(false);
+  });
+
   test("das Substantiv der Beschriftung ist anpassbar", () => {
     expect(getRegistrationState({ status: "live" }, "Einreichung").label).toContain("Einreichung");
   });

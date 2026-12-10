@@ -414,6 +414,9 @@ async def get_tournament(slug_or_id: str, include_draft: bool = False, access: s
     await attach_has_bracket_tree(db, [t])
     # Wie lang die Warteliste ist (#1941): das Bestätigungs-Blatt nennt bei vollem Cup den Platz - nur die Zahl.
     t["waitlist_count"] = await db.tournament_registrations.count_documents({"tournament_id": t["id"], "status": "waitlist"})
+    # Anmeldung im Check-in nur mit Vor-Ort-Zugang (#2871) - schlanke und volle Seite zeigen „Mitspielen“ wie der Server.
+    if t.get("status") in onsite_access.LATE_REGISTRATION_STATUSES:
+        t["onsite_registration"] = onsite_only or await onsite_access.registration_open_on_site(db, request, t)
     if onsite_only:
         _expose_offer(t, False)
         league_table.strip_lead_fields(t)

@@ -34,6 +34,10 @@ MAX_PASSES = 5
 ONSITE_EVENT_MODES = frozenset({"local", "hybrid"})
 # Ab Öffnung der Anmeldung bis Turnierende - davor und danach gilt wieder die normale Sichtbarkeit.
 OPEN_STATUSES = frozenset({"registration_open", "registration_closed", "check_in", "live", "paused"})
+# Am Turniertag kommen die Gäste, wenn der Cup schon auf Check-in steht (#2871): mit eingelöstem Zugang ist die
+# Anmeldung dann noch offen. „Anmeldung geschlossen“ setzt die Leitung bewusst, nach dem Start rückt nach, wen sie
+# eincheckt (#2872).
+LATE_REGISTRATION_STATUSES = frozenset({"check_in"})
 # Ohne Turnierende: ein Tag ab Start.
 FALLBACK_LENGTH = timedelta(hours=24)
 
@@ -219,6 +223,13 @@ async def has_pass(db, request, tournament: dict | None) -> bool:
     return any(hmac.compare_digest(fp, current) for fp, _ in wanted)
 
 
+async def registration_open_on_site(db, request, tournament: dict | None) -> bool:
+    """Ist die Anmeldung nur dank des Vor-Ort-Zugangs offen (#2871)? Im Check-in mit gültiger Freigabe."""
+    if not tournament or tournament.get("status") not in LATE_REGISTRATION_STATUSES:
+        return False
+    return await has_pass(db, request, tournament)
+
+
 def set_pass_cookie(response, value: str, max_age: int) -> None:
     from auth import _secure_cookies
 
@@ -234,7 +245,7 @@ SLIM_FIELDS = (
     "id", "slug", "title", "status", "public_phase", "start_date", "end_date", "banner_url", "team_mode", "team_size",
     "max_participants", "participant_count", "waitlist_count", "registration_enabled", "registration_open_from", "registration_open_until",
     "check_in_from", "check_in_until", "is_invite_only", "event_mode", "location", "platform", "format", "format_label",
-    "offer",
+    "offer", "onsite_registration",
 )
 SLIM_GAME_FIELDS = (
     "id", "name", "display_name", "slug", "short_name", "cover_url", "logo_url", "player_id_fields",

@@ -204,10 +204,63 @@ async def test_a_full_cup_says_how_long_the_waitlist_is(flow):
 
 @pytest.mark.asyncio
 async def test_closed_registration_stays_closed_with_access(flow):
+    """„Anmeldung geschlossen“ hat die Leitung bewusst gesetzt - der QR-Code öffnet sie nicht wieder."""
+    tournament = await members_tournament(flow, status="registration_closed")
+    token = await onsite_token(flow, tournament)
+    await guest(flow)
+    assert (await redeem(flow, token)).status_code == 200
+    assert (await flow.get(f"/api/tournaments/{tournament['slug']}")).json().get("onsite_registration") is not True
+    response = await flow.post(f"/api/tournaments/{tournament['id']}/register", json=registration_body())
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_access_still_registers_during_check_in(flow):
+    """#2871 (Generaltest Weberei Lions Cup): Am Turniertag steht der Cup auf Check-in, wenn die Gäste ankommen. Wer
+    den QR-Code eingelöst hat, meldet sich auch dann noch an - die Frist der Online-Anmeldung ist da schon vorbei."""
+    tournament = await members_tournament(
+        flow, status="check_in", registration_open_from=_iso(-48), registration_open_until=_iso(-24),
+        check_in_from=_iso(-1), max_participants=32,
+    )
+    token = await onsite_token(flow, tournament)
+    user = await guest(flow)
+    assert (await redeem(flow, token)).status_code == 200
+
+    slim = (await flow.get(f"/api/tournaments/{tournament['slug']}")).json()
+    assert slim["onsite_view"] is True and slim["onsite_registration"] is True
+    response = await flow.post(f"/api/tournaments/{tournament['id']}/register", json=registration_body())
+    assert response.status_code == 200, response.text
+    stored = await flow.db.tournament_registrations.find_one({"tournament_id": tournament["id"], "user_id": user["id"]})
+    assert stored["registered_via"] == "onsite" and stored["status"] == "approved"
+
+
+@pytest.mark.asyncio
+async def test_check_in_stays_closed_without_access_also_on_the_full_page(flow):
+    """Ohne Vor-Ort-Zugang bleibt die Anmeldung im Check-in zu - auch bei einem öffentlichen Cup mit voller Seite;
+    mit Zugang sagt die volle Seite, dass sie offen ist."""
+    tournament = await members_tournament(flow, visibility="public", status="check_in", check_in_from=_iso(-1))
+    token = await onsite_token(flow, tournament)
+    await guest(flow)
+    full = (await flow.get(f"/api/tournaments/{tournament['slug']}")).json()
+    assert full.get("onsite_view") is not True and full.get("onsite_registration") is not True
+    response = await flow.post(f"/api/tournaments/{tournament['id']}/register", json=registration_body())
+    assert response.status_code == 400
+
+    assert (await redeem(flow, token)).status_code == 200
+    full = (await flow.get(f"/api/tournaments/{tournament['slug']}")).json()
+    assert full.get("onsite_view") is not True and full["onsite_registration"] is True
+    response = await flow.post(f"/api/tournaments/{tournament['id']}/register", json=registration_body())
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_access_does_not_register_once_the_tournament_runs(flow):
+    """Nach dem Start rückt nach, wen die Leitung eincheckt (Nachrücken, #2872) - selbst anmelden geht dann nicht."""
     tournament = await members_tournament(flow, status="check_in")
     token = await onsite_token(flow, tournament)
     await guest(flow)
     assert (await redeem(flow, token)).status_code == 200
+    await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"status": "live"}})
     response = await flow.post(f"/api/tournaments/{tournament['id']}/register", json=registration_body())
     assert response.status_code == 400
 

@@ -264,9 +264,15 @@ async def _validate_registration_actor(db, tournament: dict, body: RegistrationC
     return team
 
 
-def _registration_error(t: dict) -> str | None:
+def _registration_error(t: dict, *, on_site: bool = False) -> str | None:
+    """Warum sich gerade niemand selbst anmelden kann - ``None``, wenn es geht.
+
+    ``on_site``: mit eingelöstem Vor-Ort-Zugang ist die Anmeldung auch im Check-in offen (#2871), die Frist der
+    Online-Anmeldung ist dann schon vorbei."""
     if t.get("registration_enabled") is False or t.get("is_invite_only"):
         return "Anmeldung für dieses Turnier ist deaktiviert"
+    if on_site and t.get("status") in onsite_access.LATE_REGISTRATION_STATUSES:
+        return None
     if t.get("status") != "registration_open":
         return "Anmeldung für dieses Turnier geschlossen"
     now = datetime.now(timezone.utc)
@@ -835,7 +841,7 @@ async def self_register(db, t: dict, body: RegistrationCreate, me: dict, registe
         raise HTTPException(status_code=400, detail=registration_refused(t))
     if not body.accept_rules or not body.accept_privacy:
         raise HTTPException(status_code=400, detail="Regeln und Datenschutz müssen akzeptiert werden.")
-    registration_error = _registration_error(t)
+    registration_error = _registration_error(t, on_site=via == "onsite")
     if registration_error and not register_access:
         raise HTTPException(status_code=400, detail=registration_error)
     if t.get("block_club_member_registration") and await _is_active_club_member(db, me):
@@ -852,7 +858,7 @@ async def self_register(db, t: dict, body: RegistrationCreate, me: dict, registe
                     raise HTTPException(status_code=404, detail="Turnier nicht gefunden")
                 if _is_tournament_locked(current):
                     raise HTTPException(status_code=423, detail=TOURNAMENT_MUTATION_LOCKED_DETAIL)
-                current_error = _registration_error(current)
+                current_error = _registration_error(current, on_site=via == "onsite")
                 if current_error and not register_access:
                     raise HTTPException(status_code=400, detail=current_error)
                 reg = await _create_self_registration(db, tid, current, body, me, register_access, via=via)

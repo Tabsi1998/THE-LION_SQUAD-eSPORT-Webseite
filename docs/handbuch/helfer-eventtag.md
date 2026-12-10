@@ -72,7 +72,8 @@ Stationen mit denselben Knöpfen. Nur die Stationen gibt es im Reiter **Statione
 ## 4. Einlass: Vor-Ort-QR und Check-in
 
 1. Wer vor Ort mitspielen will, scannt den **QR-Code am Aushang** (oder am TV).
-2. Am Handy **Mitspielen** → anmelden → **Verbindlich anmelden**.
+2. Am Handy **Mitspielen** → anmelden → **Verbindlich anmelden**. Das geht auch noch, wenn der Check-in schon läuft;
+   erst nach dem Start nicht mehr – dann zur Turnierleitung.
 3. **Einchecken** macht die Turnierleitung am Handy: Turnierseite → **Turnierleitung** → Reiter **Check-in** → **Da**
    (Suche oben, Zähler „13 von 16 da“). Wer nicht kommt: **Nicht erschienen**; ein Fehltipp: **Rückgängig**.
 
