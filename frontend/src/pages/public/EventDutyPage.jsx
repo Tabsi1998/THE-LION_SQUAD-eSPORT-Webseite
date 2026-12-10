@@ -18,6 +18,7 @@ import { StaggerIn } from "@/components/tls/motion/StaggerIn";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { api, formatRequestError } from "@/lib/api";
 import { formatRange, formatWhen } from "@/lib/datetime";
+import { DONE_CHIP } from "@/lib/dutyDone";
 import { REQUEST_CHIP, areaColor, dayLabel, durationText, rangeText, requestFor, requestable, swapOptions } from "@/lib/dutyRoster";
 import { DutyRequestSheet } from "@/pages/public/duty/DutyRequestSheet";
 
@@ -307,6 +308,13 @@ function DutyCard({ block, area = {}, glow = false, cancelled = false, event = {
         </p>
         <p className={`tls-type-small ${cancelled ? "font-semibold text-warn" : "text-white/55"}`}>{cancelled ? "Entfällt" : durationText(block.minutes)}</p>
       </div>
+      {/* Stufe 4: was die Leitung nach dem Dienst erfasst hat - nur am eigenen Dienst. */}
+      {DONE_CHIP[block.done_state] ? (
+        <div className="mt-2">
+          <StatusChip kind={DONE_CHIP[block.done_state].kind} testId={`event-duty-done-${block.id}`}
+            label={block.done_state === "done" ? `${DONE_CHIP.done.label} · ${durationText(block.done_minutes)}` : DONE_CHIP[block.done_state].label} />
+        </div>
+      ) : null}
       <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white">
         {pauseOnly ? <Coffee className="h-4 w-4 text-white/60" aria-hidden="true" /> : (
           <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: area.color }} aria-hidden="true" />

@@ -1438,7 +1438,12 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
         raise DutyError(404, NOT_FOUND)
     rows = await db.duty_shifts.find({"roster_id": roster["id"], "published": {"$ne": None}}, {"_id": 0}).to_list(SHIFT_MAX + 50)
     # Ohne Kennung (Konto gelöscht, Review #2635) steht ein Block nicht mehr im Plan der Helfer.
-    published = [{**row["published"], "id": row["id"], "seen_at": row.get("seen_at"), "published_at": row.get("published_at")}
+    published = [{**row["published"], "id": row["id"], "seen_at": row.get("seen_at"), "published_at": row.get("published_at"),
+                  # Stufe 4: Geleistet bzw. nicht erschienen - nur am eigenen Block ausgegeben (``mine``), nie im ganzen Plan. Und nur,
+                  # solange der Block auch jetzt noch dieser Person gehört: umgeteilt, aber nicht veröffentlicht, ist es der Stand
+                  # eines anderen (QA #2850).
+                  **({"done_state": row.get("done_state"), "done_minutes": row.get("done_minutes")}
+                     if row.get("user_id") == row["published"].get("user_id") and not row.get("removed") else {})}
                  for row in rows if row.get("published") and row["published"].get("user_id")]
     mine = [row for row in published if row.get("user_id") == user["id"]]
     if not mine:
@@ -1510,7 +1515,9 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
                   "days": days},
         "published_at": roster.get("published_at"),
         "first_seen": bool(unseen),
-        "mine": [block(row) for row in sorted(mine, key=lambda row: row.get("start_at") or "")],
+        "mine": [{**block(row), **({"done_state": row["done_state"], "done_minutes": row.get("done_minutes") or 0}
+                                   if row.get("done_state") in duty_done.STATES and row.get("kind", "duty") == "duty" else {})}
+                 for row in sorted(mine, key=lambda row: row.get("start_at") or "")],
         "areas": [{**area_view(area), "wishable": area["id"] in current_area_ids} for area in areas.values()],
         "plan": plan,
         "day_free": free_days,

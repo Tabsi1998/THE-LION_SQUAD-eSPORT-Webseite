@@ -66,7 +66,7 @@ Auftrag). Nichts davon läuft im Modus „Aus“ oder „Vorschau“.
 | Zu- und Absage, Anträge, Stimmen | `PUT …/meetings/{id}/response`, `POST …/motions`, `POST …/ballots/{id}/votes` | Person, Stimme nach Rückfrage | Dolibarr (Stimmrecht, Ergebnis) | Die Website behauptet nie, es sei abgestimmt, wenn sie es nicht weiß | nein; eine Stimme hat eine feste Kennung, ein zweites Senden ist dieselbe Stimme |
 | Einlass bei der Generalversammlung | `PUT`/`DELETE /vereine/meetings/{id}/attendance/{mitglied}` | Vorstand scannt die Karte bzw. nimmt zurück | Dolibarr (prüft die Vorstandsfunktion) | Fehlermeldung am Eingang | nein |
 | Helferdienste | `PUT`/`DELETE /vereine/me/events/{id}/shifts/{dienst}` | Person fragt einen Dienst an bzw. zieht zurück | Dolibarr; erst ein bestätigter Dienst zählt | Fehlermeldung | nein |
-| Teilnahmen (Schalter „Teilnahmen melden“) | `POST`/`DELETE /vereine/members/{id}/participations` | Check-in, Turnierabschluss, Widerruf | Website für die Teilnahme | wird beim nächsten Lauf gemeldet | Job alle 10 Minuten über die letzten 30 Tage, Kennung `ev.…`/`tn.…` |
+| Teilnahmen (Schalter „Teilnahmen melden“) | `POST`/`DELETE /vereine/members/{id}/participations` | Check-in, Turnierabschluss, geleisteter Dienst im Dienstplan (Art `shift` mit Stunden), Widerruf | Website für die Teilnahme | wird beim nächsten Lauf gemeldet | Job alle 10 Minuten über die letzten 30 Tage, Kennung `ev.…`/`tn.…` |
 | Wunschnummer | `PUT /members/{id}` (ergänzendes Attribut) | Mitglied wählt eine Nummer; Austritt und Kontolöschung leeren sie | Website (das Mitglied hat sie gewählt) | Nummer bleibt auf der Website gesichert | Job `jersey_numbers` alle 10 Minuten |
 | Geschäftspartner | `POST /thirdparties` | Rechnungsauftrag ohne passenden Partner; Finanzverwaltung legt bewusst einen neuen an | Dolibarr | Auftrag wartet; bei gleicher E-Mail entscheidet die Finanzverwaltung | mit dem Rechnungs-Job |
 | Rechnungen und Gutschriften (Schalter „Schreiben erlaubt“) | `POST /invoices`, `…/validate`, `PUT /documents/builddoc` | Anmeldung mit Preis bei Event oder Turnier; Gutschrift nur als Entwurf | Dolibarr für den Beleg, Website für die Buchung | Auftrag bleibt offen; fehlt nur das PDF, bleibt der Beleg gültig | Rechnungs-Job alle 2 Minuten, Abgleich alle 10 Minuten, prüft vorher `ref_ext` |
@@ -474,8 +474,9 @@ wird das Profil weiterhin nur mit der Einwilligung zur Nennung; der Kasten sagt,
 
 Wer bei einem Vereinsevent eingecheckt wurde oder ein Turnier gespielt hat, steht damit beim Mitglied
 in Dolibarr (Mitgliedskarte → Teilnahmen) – für Ehrungen, den Jahresbericht und „aktive Mitglieder“.
-Helferdienste trägt das Vereinsmodul selbst ein, sobald der Vorstand sie bestätigt hat; die meldet die
-Website nicht noch einmal.
+Helferdienste aus dem Dolibarr-Helferaufruf trägt das Vereinsmodul selbst ein, sobald der Vorstand sie
+bestätigt hat; die meldet die Website nicht noch einmal. Dienste aus dem **Dienstplan der Website** (#2635)
+meldet dagegen die Website, sobald sie dort als geleistet erfasst sind (siehe unten).
 
 **Das Mitglied sieht sie selbst (#906):** Unter den Ehrungen steht „Meine Teilnahmen“ – alles, was die Akte
 als Teilnahme führt, neueste zuerst und je Jahr gruppiert, mit der Herkunft in Worten („vom Verein
@@ -488,8 +489,8 @@ selbst, aufs öffentliche Profil kommt davon nichts.
 
 1. In Dolibarr dem API-Benutzer der Website das Recht **„Teilnahmen von Mitgliedern erfassen und
    lesen“** geben (Benutzer → Rechte → Vereine).
-2. Im Wörterbuch *Vereine: Arten von Teilnahmen* müssen `event` (Vereinsevent) und `competition`
-   (Wettbewerb) eingeschaltet sein – so sind sie vorbelegt.
+2. Im Wörterbuch *Vereine: Arten von Teilnahmen* müssen `event` (Vereinsevent), `competition`
+   (Wettbewerb) und `shift` (Helferdienst) eingeschaltet sein – so sind sie vorbelegt.
 3. Auf der Website unter *Dolibarr → Funktionen* den Schalter **„Teilnahmen in die Mitgliederakte“**
    einschalten.
 
@@ -499,6 +500,11 @@ selbst, aufs öffentliche Profil kommt davon nichts.
   dem Tag des Events.
 - Ein **Turnier**, sobald es abgeschlossen ist – egal ob von Hand oder automatisch zum Ende. Bei
   Teamturnieren zählt, wer zum Turniertag im Team war; wer erst danach dazukam, nicht.
+- Ein **Helferdienst aus dem Dienstplan** (#2635), sobald die Leitung ihn unter *Dienstplan → Geleistet*
+  erfasst hat – als Art `shift` mit Stunden, eine Meldung je Mitglied, Event und Tag (Summe der Minuten,
+  auf zwei Nachkommastellen). Gemeldet wird erst nach dem Tag, damit am Abend noch nachgetragen werden
+  kann. „Nicht erschienen“ zählt nicht. Diese Meldungen zählen auch für die Erfolge „Helfer“ und
+  „Helferstunden“.
 - Nur für Konten mit **bestätigter Zuordnung** zu einem Mitglied. Gäste und Konten ohne Zuordnung
   bleiben außen vor.
 
@@ -509,8 +515,9 @@ nachtragen“** in derselben Zeile – in Portionen, der Rest folgt mit den näc
 **Doppelt gibt es nicht:** Jede Meldung hat eine feste Kennung je Event oder Turnier und Mitglied;
 dieselbe Meldung noch einmal ist in Dolibarr derselbe Eintrag. Wird ein Event umbenannt, ersetzt die
 Website ihre Meldung. Wird ein Check-in aufgehoben, eine Anmeldung abgelehnt oder ein Turnier wieder
-geöffnet, nimmt sie die Meldung zurück. Ein gelöschtes Event oder ein Teamwechsel nimmt dagegen nichts
-aus der Akte. Was der Vorstand in Dolibarr selbst einträgt, fasst die Website nie an.
+geöffnet, nimmt sie die Meldung zurück. Beim Helferdienst ersetzen geänderte Minuten die Meldung; ist
+an dem Tag nichts mehr als geleistet erfasst (zurückgesetzt oder „nicht erschienen“), geht sie zurück.
+Ein gelöschtes Event, ein gelöschtes Konto oder ein Teamwechsel nimmt dagegen nichts aus der Akte. Was der Vorstand in Dolibarr selbst einträgt, fasst die Website nie an.
 
 **Wenn etwas nicht klappt**, steht es in der Zeile unter *Funktionen*: Fehlt das Recht, hört der
 Abgleich auf und nennt es. Lehnt Dolibarr eine einzelne Meldung ab (etwa weil die Art im Wörterbuch

@@ -323,3 +323,44 @@ def test_break_minutes_counts_only_own_overlap():
              "end_at": "2026-05-01T13:30:00+00:00"}]
     assert duty_done.break_minutes(duty, rows) == 45
     assert duty_done.planned_minutes(duty, rows) == 195
+
+
+@pytest.mark.asyncio
+async def test_my_duty_shows_own_done_state_only(flow):
+    lead = await person(flow, "Leitung", areas=["club"])
+    anna, ben = await person(flow, "Anna Beispiel"), await person(flow, "Ben Muster")
+    event = await make_event(flow, days_ahead=-1)
+    view = await plan(flow, event, lead, [anna, ben])
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty_of(view, anna)["id"], "state": "done", "minutes": 195},
+                                                                  {"shift_id": duty_of(view, ben)["id"], "state": "no_show"}]}))
+    flow.act_as(anna)
+    mine = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
+    own = next(row for row in mine["mine"] if row["kind"] == "duty")
+    assert (own["done_state"], own["done_minutes"]) == ("done", 195)
+    pause = next(row for row in mine["mine"] if row["kind"] == "break")
+    assert "done_state" not in pause
+    # Im ganzen Plan steht bei niemandem, ob er geleistet hat.
+    blocks = [block for day in mine["plan"] for area in day["areas"] for block in area["blocks"]]
+    assert blocks and all("done_state" not in block and "done_minutes" not in block for block in blocks)
+    flow.act_as(ben)
+    theirs = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
+    assert next(row for row in theirs["mine"] if row["kind"] == "duty")["done_state"] == "no_show"
+
+
+@pytest.mark.asyncio
+async def test_my_duty_hides_the_state_after_reassignment(flow):
+    """QA #2850: Annas Dienst zurückgesetzt, auf Ben umgeteilt (noch nicht veröffentlicht) und für Ben erfasst - Anna sieht an ihrem
+    alten Block nicht Bens Stand."""
+    lead = await person(flow, "Leitung", areas=["club"])
+    anna, ben = await person(flow, "Anna Beispiel"), await person(flow, "Ben Muster")
+    event = await make_event(flow, days_ahead=-1)
+    view = await plan(flow, event, lead, [anna])
+    duty = duty_of(view, anna)
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], "state": "done"}]}))
+    view = await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], "state": None}]}))
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{duty['id']}", json={"version": view["roster"]["version"], "user_id": ben["id"]}))
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], "state": "done", "minutes": 240}]}))
+    flow.act_as(anna)
+    mine = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
+    old = next(row for row in mine["mine"] if row["id"] == duty["id"])
+    assert "done_state" not in old and "done_minutes" not in old

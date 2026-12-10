@@ -12,7 +12,8 @@ keine Änderung am Plan: Die Fassung (``version``) bleibt, niemand wird benachri
 erfasster Dienst lässt sich nicht mehr verschieben, umteilen oder entfernen (``locked_reason``) - erst zurücksetzen. Neue Schicht-
 oder Bereichszeiten ziehen ihn nicht mit. Nach einer Kontolöschung bleibt er ohne Kennung stehen und zählt unter „Gelöschtes Konto“.
 
-Die Übergabe ins Vereinsmodul (Teilnahme ``shift`` mit Stunden) folgt in einem eigenen Teil; sie liest genau diese Felder.
+Die Übergabe ins Vereinsmodul (Teilnahme ``shift`` mit Stunden, Teil 2) liest genau diese Felder:
+``services/dolibarr_participations.py`` (``_duty_entries``). „Mein Dienst“ zeigt den Stand am eigenen Block.
 """
 from __future__ import annotations
 

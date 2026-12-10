@@ -90,3 +90,20 @@ test("abgesagt: deutlich oben, die Dienste als entfallen markiert", async () => 
   expect(card).toHaveAttribute("data-cancelled", "true");
   expect(card).toHaveTextContent("Entfällt");
 });
+
+test("Stufe 4: nach dem Dienst steht am eigenen Dienst, was die Leitung erfasst hat", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, mine: [{ ...VIEW.mine[0], done_state: "done", done_minutes: 210 }, VIEW.mine[1]] } });
+  renderPage();
+  expect(await screen.findByTestId("event-duty-done-s-1")).toHaveTextContent("Geleistet · 3 Std. 30 Min.");
+});
+
+test("Stufe 4: „nicht erschienen“ und ohne Stand kein Chip", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, mine: [{ ...VIEW.mine[0], done_state: "no_show", done_minutes: 0 }, VIEW.mine[1]] } });
+  const { unmount } = renderPage();
+  expect(await screen.findByTestId("event-duty-done-s-1")).toHaveTextContent("Nicht erschienen");
+  unmount();
+  apiMock.get.mockResolvedValue({ data: VIEW });
+  renderPage();
+  await screen.findByTestId("event-duty-block-s-1");
+  expect(screen.queryByTestId("event-duty-done-s-1")).toBeNull();
+});

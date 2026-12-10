@@ -323,6 +323,17 @@ verschieben, umteilen oder entfernen. Dafür zuerst zurücksetzen. Ändern sich 
 Bereichs, ziehen nur die noch offenen Dienste mit. Erfasste Dienste bleiben, wie sie waren – so lassen sich bei
 mehrtägigen Events die späteren Tage weiter planen.
 
+**Ins Vereinsmodul:** Ist der Schalter „Teilnahmen in die Mitgliederakte“ an (Dolibarr → Funktionen),
+gehen geleistete Dienste von Mitgliedern als **Helferdienst mit Stunden** in ihre Akte – je Event und Tag
+eine Meldung, erst am Tag danach. Sie zählen für Ehrenamt, Jahresbericht und die Erfolge „Helfer“ und
+„Helferstunden“. Ändert die Leitung danach die Zeit, setzt zurück, teilt um oder entfernt den Dienst, zieht die Akte
+mit – der Abgleich schaut dafür 30 Tage zurück (frühestens ab dem Einschalten des Schalters). Ältere Korrekturen und spät
+Erfasstes holt der Knopf „Letzte 12 Monate nachtragen“ unter Dolibarr → Funktionen. Mehr dazu in
+[DOLIBARR.md](../DOLIBARR.md#teilnahmen-in-der-mitgliederakte-vereine-ab-180-847).
+
+**In „Mein Dienst“** sieht jede Person an ihren eigenen Diensten „Geleistet · 4 Std.“ bzw. „Nicht
+erschienen“ – im ganzen Plan steht das bei niemandem.
+
 Wird das Konto einer Person gelöscht, bleiben ihre erfassten Dienste ohne Namen stehen. Ihre Stunden zählen weiter,
 unter „Gelöschtes Konto“. Solche Dienste sind nur noch lesbar: Zurücksetzen oder Ändern geht nicht mehr, Entfernen schon –
 dann fallen ihre Stunden weg. Sind für ein Event geleistete Dienste erfasst, lässt es sich nicht löschen, nur archivieren.
@@ -375,6 +386,5 @@ veröffentlichen“ drückt – dann genau eine Nachricht je betroffener Person.
 **Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
 offener Wunsch ist dann erledigt.
 
-**Was kommt noch?** Die Übergabe der geleisteten Dienste ins Vereinsmodul, „Geleistet“ für Ansprechpersonen in ihrem
-Bereich, die TV-Ansicht „Wer ist wo“ und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
+**Was kommt noch?** „Geleistet“ für Ansprechpersonen in ihrem Bereich, „Geleistet“ in der App, die TV-Ansicht „Wer ist wo“ und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
 auch in der App.
