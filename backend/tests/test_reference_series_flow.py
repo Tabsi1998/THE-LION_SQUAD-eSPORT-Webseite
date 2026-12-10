@@ -47,31 +47,27 @@ async def _series(flow, lineage_id: str, **fields) -> dict:
 
 
 # ---------------------------------------------------------------- Anlegen
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
-async def test_the_board_creates_all_three_kinds_with_rules_copied_from_a_template(flow):
+async def test_the_board_creates_both_kinds_with_rules_copied_from_a_template(flow):
     await _board(flow)
     schemes = (await flow.get(f"{ADMIN}/points-schemes")).json()["schemes"]
     by_id = {scheme["id"]: scheme for scheme in schemes}
-    assert {"organizer", "formula_1", "team_league_3_1_0"} <= set(by_id)
+    assert {"organizer", "formula_1", "tft"} <= set(by_id)
+    # Die Team-Liga ist ausgebaut (#2025): ihre Vorlage kommt nicht mehr dazu.
+    assert "team_league_3_1_0" not in by_id
     # Vollständig, damit das Formular keine eigenen Standards kennen muss.
     assert by_id["organizer"]["rules"]["tiebreakers"] == ["countback", "latest_result"]
-    assert by_id["team_league_3_1_0"]["rules"]["count_mode"] == "all"
 
     racing = await _lineage(flow)
     tour = await _lineage(flow, title="Probe Monatscup", kind="series", label="4vs4")
-    league = await _lineage(flow, title="Probe Team-Liga", kind="team_league", label="5vs5")
-    assert (racing["slug"], tour["slug"], league["slug"]) == ("probe-racing-f1", "probe-monatscup", "probe-team-liga")
+    assert (racing["slug"], tour["slug"]) == ("probe-racing-f1", "probe-monatscup")
 
     f1 = await _series(flow, racing["id"], tier="Division 1", points_scheme_id="formula_1", default_weekday=2,
                        default_time="20:30")
     cup = await _series(flow, tour["id"], points_scheme_id="organizer")
-    table = await _series(flow, league["id"], season="Saison 3", points_scheme_id="team_league_3_1_0",
-                          team_name="Löwen Probe")
-    assert (f1["season_slug"], cup["season_slug"], table["season_slug"]) == ("2026-division-1", "2026", "saison-3")
+    assert (f1["season_slug"], cup["season_slug"]) == ("2026-division-1", "2026")
     assert f1["rules"]["points_by_place"] == [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] and f1["rules_version"] == 1
     assert cup["rules"]["points_mode"] == "organizer"
-    assert table["rules"]["match_points"] == {"win": 3, "draw": 1, "loss": 0}
     # Standard: Einträge eines Captains sind Entwürfe, der Vorstand gibt frei (Entscheidung 7).
     assert (f1["status"], f1["publish_mode"], f1["visibility"]) == ("planned", "review", "public")
     assert (f1["default_weekday"], f1["default_time"]) == (2, "20:30")
@@ -84,7 +80,7 @@ async def test_the_board_creates_all_three_kinds_with_rules_copied_from_a_templa
 
     overview = (await flow.get(ADMIN)).json()
     assert [(item["title"], [series["season_slug"] for series in item["series"]]) for item in overview["lineages"]] == [
-        ("Probe Monatscup", ["2026"]), ("Probe Racing F1", ["2026-division-1"]), ("Probe Team-Liga", ["saison-3"])]
+        ("Probe Monatscup", ["2026"]), ("Probe Racing F1", ["2026-division-1"])]
     assert overview["default_rules"]["count_mode"] == "all" and overview["default_rules"]["dnf_points"] == 0
     assert overview["points_schemes"][0]["rules"]["bonuses"]["fastest_lap"] == {"points": 0, "max_place": None}
 
@@ -246,7 +242,7 @@ async def test_the_migration_adds_only_missing_templates_and_never_results(flow)
     schemes = (await db.settings.find_one({"id": "points_schemes"}))["schemes"]
     assert [scheme["id"] for scheme in schemes].count("formula_1") == 1
     assert next(scheme for scheme in schemes if scheme["id"] == "formula_1")["name"] == "Eigene Fassung"
-    assert {"organizer", "team_league_3_1_0"} <= {scheme["id"] for scheme in schemes}
+    assert {"organizer", "tft"} <= {scheme["id"] for scheme in schemes}
     for name in ("reference_series", "reference_rounds", "reference_round_results", "reference_standings"):
         assert await getattr(db, name).count_documents({}) == 0, name
     assert (6, "reference_points_schemes") in [(version, name) for version, name, _ in migrations.MIGRATIONS]

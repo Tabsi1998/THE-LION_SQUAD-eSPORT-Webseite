@@ -186,22 +186,6 @@ def test_team_scoring_off_produces_no_team_standing():
     assert {snap["scope"] for snap in snapshots} == {"drivers"}
 
 
-# ---------------------------------------------------------------- Team-Liga
-def test_team_league_table_uses_win_draw_loss_points_and_the_official_table():
-    rounds = [_round("s1", 1), _round("s2", 2)]
-    sheets = {
-        "s1": {"matches": [{"home": "Löwen", "away": "Adler", "home_score": 13, "away_score": 9}]},
-        "s2": {"matches": [{"home": "Bären", "away": "Löwen", "home_score": 6, "away_score": 6}],
-               "official_table": [{"team": "Löwen", "points": 5}, {"team": "Bären", "points": 4}, {"team": "Adler", "points": 0}]},
-    }
-    snapshots = compute_standings(rules=_rules(match_points={"win": 3, "draw": 1, "loss": 0}), rounds=rounds, sheets=sheets,
-                                  participants=[], own_teams=["Löwen"])
-    assert _table(_scope(snapshots, "table", "s1"), "team", "rank", "points") == [("Löwen", 1, 3), ("Adler", 2, 0)]
-    # Nach Spieltag 2 gilt die Tabelle des Veranstalters; abgeglichen wird das eigene Team (4 gerechnet, 5 offiziell).
-    assert _table(_scope(snapshots, "table", "s2"), "team", "rank", "points", "computed_points", "deviation") == [
-        ("Löwen", 1, 5, 4, 1), ("Bären", 2, 4, 1, None), ("Adler", 3, 0, 0, None)]
-
-
 # ---------------------------------------------------------------- Regeländerung
 SEASON_ROUNDS = [_round("r1", 1), _round("r2", 2), _round("r3", 3), _round("r4", 4, status="postponed")]
 SEASON_SHEETS = {

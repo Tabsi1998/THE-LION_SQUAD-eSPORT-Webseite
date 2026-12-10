@@ -1719,7 +1719,7 @@ async def preview_png(db, product: dict, *, placement: str, color: str, sample: 
                 try:
                     put_text(await text_png(item, gamertag_rules, preview=True), item.box)
                 except ShopError:
-                    pass
+                    pass  # nur Vorschau: ohne den festen Text weiterzeichnen
                 continue
             left, top, box_w, box_h = scaled_box(item.box)
             try:

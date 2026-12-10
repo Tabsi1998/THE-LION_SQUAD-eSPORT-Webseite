@@ -286,7 +286,7 @@ async def get_series(series_id: str, access: SeriesAccess = Depends(require_seri
 
 
 @router.patch("/admin/series/{series_id}")
-@reference_series.series_locked
+@reference_series.series_locked(frozen_ok=True)  # Stammdaten - auch eine alte Team-Liga-Saison (#2025)
 async def update_series(series_id: str, body: ReferenceSeriesUpdate, me: dict = Depends(require_area("content"))):
     db = get_db()
     existing = await _series(db, series_id)
@@ -446,7 +446,7 @@ async def _log_cancellation(db, me: dict, series_id: str, existing: dict, saved:
 
 
 @router.post("/admin/series/{series_id}/archive")
-@reference_series.series_locked
+@reference_series.series_locked(frozen_ok=True)  # Stammdaten - auch eine alte Team-Liga-Saison (#2025)
 async def archive_series(series_id: str, me: dict = Depends(require_area("content"))):
     db = get_db()
     existing = await _series(db, series_id)
@@ -458,7 +458,7 @@ async def archive_series(series_id: str, me: dict = Depends(require_area("conten
 
 
 @router.post("/admin/series/{series_id}/restore")
-@reference_series.series_locked
+@reference_series.series_locked(frozen_ok=True)  # Stammdaten - auch eine alte Team-Liga-Saison (#2025)
 async def restore_series(series_id: str, me: dict = Depends(require_area("content"))):
     db = get_db()
     existing = await _series(db, series_id)

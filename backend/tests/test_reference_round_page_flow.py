@@ -176,18 +176,17 @@ async def test_a_race_without_times_shows_only_place_team_and_points(flow):
     assert page["summary"]["pole"] is None and page["summary"]["fastest_lap"] is None
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_unknown_rounds_and_other_kinds_are_not_found(flow):
     lineage, series, _ = await _season(flow)
-    team_league = (await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Liga", "kind": "team_league"})).json()
-    other = (await flow.post(f"{ADMIN}/series", json={"lineage_id": team_league["id"], "season": "2026"})).json()
+    tournament = (await flow.post(f"{ADMIN}/lineages", json={"title": "Probe Cup", "kind": "series"})).json()
+    other = (await flow.post(f"{ADMIN}/series", json={"lineage_id": tournament["id"], "season": "2026"})).json()
     flow.act_as(None)
     base = f"{PUBLIC}/{lineage['slug']}/{series['season_slug']}"
     assert (await flow.get(f"{base}/rounds/9")).status_code == 404
     assert (await flow.get(f"{base}/rounds/0")).status_code == 404
-    assert (await flow.get(f"{PUBLIC}/{team_league['slug']}/{other['season_slug']}/rounds/1")).status_code == 404
-    assert (await flow.get(f"{PUBLIC}/{team_league['slug']}/{other['season_slug']}/statistics")).status_code == 404
+    assert (await flow.get(f"{PUBLIC}/{tournament['slug']}/{other['season_slug']}/rounds/1")).status_code == 404
+    assert (await flow.get(f"{PUBLIC}/{tournament['slug']}/{other['season_slug']}/statistics")).status_code == 404
 
 
 @pytest.mark.asyncio

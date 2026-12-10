@@ -265,14 +265,13 @@ async def test_a_game_without_modes_has_one_pool_without_mode(flow):
 
 async def setup_season(flow, game):
     await migrations.migrate_points_scheme_templates(flow.db)
-    lineage = (await flow.post(f"{SERIES}/lineages", json={"title": "Probe Liga", "kind": "team_league",
+    lineage = (await flow.post(f"{SERIES}/lineages", json={"title": "Probe Liga", "kind": "racing",
                                                            "game_id": game["id"]})).json()
     previous = (await flow.post(f"{SERIES}/series", json={"lineage_id": lineage["id"], "season": "2025"})).json()
     season = (await flow.post(f"{SERIES}/series", json={"lineage_id": lineage["id"], "season": "2026"})).json()
     return lineage, previous, season
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_season_picks_its_pool_and_the_series_page_shows_it(flow):
     _admin, game, maps = await setup_library(flow)
@@ -302,7 +301,6 @@ async def test_a_season_picks_its_pool_and_the_series_page_shows_it(flow):
     assert lookup[maps["Hafenkante"]["id"]]["name"] == "Hafenkante"
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_captain_reads_the_season_pool_but_only_the_board_changes_it(flow):
     from datetime import date, timedelta
@@ -328,12 +326,11 @@ async def test_a_captain_reads_the_season_pool_but_only_the_board_changes_it(flo
     assert (saved.status_code, cleared.status_code) == (403, 403)
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_lineage_without_game_keeps_free_text_and_has_no_pool(flow):
     _admin, game, maps = await setup_library(flow)
     await migrations.migrate_points_scheme_templates(flow.db)
-    lineage = (await flow.post(f"{SERIES}/lineages", json={"title": "Freie Liga", "kind": "team_league"})).json()
+    lineage = (await flow.post(f"{SERIES}/lineages", json={"title": "Freie Liga", "kind": "racing"})).json()
     season = (await flow.post(f"{SERIES}/series", json={"lineage_id": lineage["id"], "season": "2026"})).json()
     editor = (await flow.get(f"/api/map-pools/reference-series/{season['id']}")).json()
     assert (editor["game"], editor["library"], editor["pool"]) == (None, [], None)
@@ -350,7 +347,6 @@ async def unique_versions(flow):
     await flow.db.map_pools.create_index([("scope", 1), ("scope_id", 1), ("version", -1)], unique=True)
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_two_parallel_saves_of_the_same_version_give_one_success_and_one_conflict(flow, monkeypatch):
     import asyncio
@@ -396,7 +392,6 @@ async def test_two_parallel_tournament_saves_never_give_500(flow, monkeypatch):
     assert await flow.db.map_pools.count_documents({"scope_id": tournament["id"]}) == 1
 
 
-@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
 @pytest.mark.asyncio
 async def test_a_save_after_a_parallel_change_does_not_overwrite_it(flow, monkeypatch):
     """Ohne erwartete Version: zwei gleichzeitige Speicherungen bekommen nie dieselbe Nummer - die zweite ist 409."""

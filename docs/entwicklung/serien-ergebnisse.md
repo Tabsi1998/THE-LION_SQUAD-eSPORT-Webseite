@@ -28,8 +28,8 @@ Alias, keine Vereinsmitgliedschaft. Diese Felder bekommt nur der Vorstand: `part
 Eine Zeile nennt den Teilnehmer über `participant_id`, `name` (wie beim Veranstalter) oder `start_number`; dazu
 `place`, `team` (Team in diesem Rennen), `points` mit `points_source` (`scheme`, `organizer`, `manual`), `marks`
 (`dnf`, `dns`, `dsq`, `fastest_lap`, `pole`), `penalty_points` und optional `official_total` (offizieller Gesamtstand
-nach der Runde). Team-Liga: `matches` mit `home`, `away`, Ergebnis, `maps` und `lineup` (Teilnehmer wie oben), dazu
-`official_table` (Tabelle laut Veranstalter nach dem Spieltag) und `official_team_totals`.
+nach der Runde), dazu `official_team_totals`. Die Felder der Team-Liga (`matches`, `official_table`) nimmt der Server seit
+#2025 (Teil 3) nicht mehr an; gespeicherte Blätter alter Team-Ligen behalten sie.
 
 **Rennergebnis (#1927)** – alles optional, genau die Felder der Texterkennung (#1756): je Zeile `start_number`, `grid`
 (Startplatz), `time` (Rennzeit) und `gap` (Abstand, Text wie „+5.204“ oder „+1 Runde“) sowie `dnf: true` (wird zur
@@ -60,10 +60,10 @@ Runden, Fahrer des Tages, Ausfälle, Ø Start, Ø Ziel und gutgemachte Plätze (
 
 **Team-Liga (#1931)** – wird ausgebaut (#2025). Teil 1: keine neue Team-Liga mehr - weder als Spur, als Wechsel der
 Art, als Saison einer bestehenden Team-Liga noch über die Bündelung (422, `series_kinds.check_new_kind`); bestehende
-bleiben lesbar und bearbeitbar. Vor jedem weiteren Schritt liegt alles unverändert in `team_league_backups`
+blieben bis Teil 3 lesbar und bearbeitbar. Vor jedem weiteren Schritt liegt alles unverändert in `team_league_backups`
 (Startmigration 26, `services/team_league_backup.py`: Spuren, Saisons, Termine, Blätter samt Revisionen, Originale,
 Teilnehmer, Stände, Saison-Team, zugehörige Referenzen und Bündelungen; Protokoll `team_league.backup`). Tests, die
-Team-Ligen anlegen, nehmen die Sperre mit dem Marker `team_league_creatable` heraus; alle anderen laufen mit ihr.
+eine alte Team-Liga brauchen, legen sie direkt in der Datenbank an (seit Teil 3 gibt es keinen Marker mehr).
 Gesichert werden Dokumente samt Map-Pools der Saisons, keine Dateien: wer später Originale entfernt, behält ihre Logos
 und Ergebnis-Bilder.
 Teil 2: Startmigration 27 (`services/team_league_convert.py`) sichert noch einmal (jetzt auch die Namens-Zuordnungen
@@ -90,39 +90,37 @@ Restore der Datenbank-Sicherung von `update.sh` (`PRE_UPDATE_BACKUP=true`, [BACK
 Einsätze im Mitgliederprofil zählen auch nach der Umwandlung (die Spur ist archiviert, aber `converted_at` gesetzt);
 war die Spur schon vorher von Hand archiviert (`converted_from_archived`), bleiben sie verborgen.
 
-Bisher - alles optional, gespeichert nur, was angegeben ist:
-- `matches` hält das eigene Spiel und die übrigen Spiele des Spieltags; welches das eigene ist, sagen die eigenen Teams.
-  Die Warnung `own_team_missing` kommt nur, wenn in keinem Spiel ein eigenes Team spielt; die Tabelle rechnet aus allen
-  Spielen.
-- Je Spiel `day`/`time` (Wiener Tag und Uhrzeit, gespeichert als `club_day`, `time`, `starts_at`; Fehler `match_time`,
-  wenn es die Uhrzeit nicht gibt).
-- `maps` in der Reihenfolge des Vetos: `name`, optional `map_id` (spätere Map-Bibliothek, #1616), `role` (`banned`,
-  `picked`, `decider`, `played` – ohne Rolle gespielt), `by` (`own`/`opponent`, nur bei Bann und Wahl), bei gespielten
-  Maps `home_score`/`away_score` und optional `lineup`. Gespielt ist eine Map mit Ergebnis: `played` (oder ohne Rolle)
-  braucht beide Stände, Wahl und Decider beide oder keinen (ein Decider bei 2:0 bleibt leer), eine Aufstellung je Map
-  nur mit Ergebnis – sonst Fehler `map_score_missing` bzw. `map_lineup_unplayed` mit `match`, `map` (Index) und
-  `map_field`. Nichts wird still 0:0. Die Aufstellung des Spiels ist die Vereinigung mit denen der Maps (das Formular
-  nimmt eine im Spiel abgewählte Person auch aus allen Maps); `maps_differ` zählt nur Maps mit Ergebnis.
-- Mehrere eigene Teams am selben Spieltag: jedes Spiel eines eigenen Teams zählt (Karte, Bilanz, Form, Einsätze);
-  `matchdays[].matches` listet sie, `match` bleibt das erste.
-- Mit `official_table` gilt sie für Teams und Plätze: Teams aus den Spielen in anderer Schreibweise zählen für ihre
-  Zeile (wörtlich, gleiche Normalform oder – eindeutig – dieselben ganzen Wörter plus Zusätze wie „e.V.“, „eSports“,
-  „Gaming“ oder ein Kürzel in Klammern, in beide Richtungen; „Team A“ ist nicht „Team Alpha“, `services/team_names.py`),
-  ohne passende Zeile bekommen sie keine eigene (Warnung `table_team_unknown`); offizielle Plätze werden nie neu
-  gerechnet, Teams ohne Platz stehen dahinter nach Punkten.
-- GET liefert dazu `series.own_team_list` (eigene Teams samt Schreibweisen) und `series.map_names` (schon verwendete
-  Map-Namen der Saison, häufigste zuerst). Der Kader eines eigenen Teams sind die Teilnehmer mit diesem `default_team`
-  (`participants/batch` mit `team`).
-- Die Serienseite liefert `team_league.record` (Bilanz je eigenem Team), je Spieltag `others` und in `lineup.players`
-  `of`, `bench_round_ids`, `in_roster` und `team`; das Mitgliederprofil je verknüpfter Referenz `appearances`
-  (`{played, of, unit, team}`, `services/series_appearances.py`).
-- Je eigenem Spiel `veto`: das ganze Veto in seiner Reihenfolge (`name`, `role`, `played`, `by?`, `map_id?`, `picked?`,
-  bei gespielten Maps dazu `score_for`, `score_against`, `outcome`). Eine Wahl bzw. ein Decider ohne Ergebnis steht dort
-  mit `played: false` – die Web-Karte zeigt sie abgeschwächt mit „nicht gespielt“. `maps` bleibt bei den gespielten
-  Maps (so liest es die App), `bans` bei den gesperrten.
+Teil 3 (Backend ausgebaut): Spiele, Maps samt Veto und Map-Auswahl, Aufstellung, „Tabelle laut Veranstalter“, Gegner,
+Heim/Auswärts und Spieltag-Zeitraum im Kalender, der Block `team_league` der Serienseite (Tabelle, Spielplan, Bilanz,
+Kader, Liga-Weg) und die Rechnung der Tabelle (`table`) sind weg - samt `team_league_page/maps/sheet/calendar.py`,
+`team_names.py` und der Vorlage `team_league_3_1_0` (eine schon gespeicherte Vorlage bleibt in den Einstellungen).
+Ein Zeitraum in der Terminliste („13.–15.06.“) wird zu seinem ersten Tag; ein gespeichertes `club_day_end` alter
+Termine gilt weiter („heute“ bis zum letzten Tag, auch in „Läuft gerade“).
+**Eingefroren:** Eine Saison, deren Spur noch die Art `team_league` hat oder die umgewandelt ist
+(`reference_series.is_frozen_team_league`), ändert niemand mehr: `series_write` bzw. `series_locked` antworten mit 409
+(`detail.message`, `detail.moved_to` = die Referenz), ebenso Original-Bilder (`refuse_frozen`). Erlaubt bleiben
+Stammdaten, Archivieren, Abschluss, Sichtbarkeit, Bündeln und Nachträge aus Zuordnungen (`frozen_ok=True`).
+Ältere Formulare und die heutige App schicken die Felder noch mit; der Server übergeht sie still. Daten bleiben:
+`reference_series.recompute_standings` rechnet eine Saison mit gespeicherter Tabelle oder `converted_reference_id` nicht
+mehr neu (`is_frozen_team_league`), damit ihr Endstand stehen bleibt. Weiter gelesen werden gespeicherte Blätter nur, wo
+es Daten schützt oder Zahlen erhält: Einsätze im Mitgliederprofil (`series_appearances`), Teilnehmer in alten
+Aufstellungen werden nicht als unbenutzt entfernt (`series_participants`), Map-Bilder alter Blätter zählen als verwendet
+(`game_usage`), Saisonabschluss und Umwandlung lesen Tabelle und Aufstellungen (`season_close`, Migration 27). Sicherung,
+Umwandlung, Weiterleitung und das Profil `team_league` (nur Name und Begriffe der archivierten Spuren) bleiben.
+
+Teil 4 (Web ausgebaut): Die Serienseite zeigt keinen Team-Liga-Block mehr (`components/tls/series/TeamLeague.jsx` ist
+weg, ihre Adressen leiten seit Teil 2 weiter). Im Ergebnisblatt fehlen Spiele, Maps, Aufstellung und „Tabelle laut
+Veranstalter“ (`TeamLeagueEntry.jsx`, `lib/teamLeagueEntry.js`, `lib/teamLeagueMaps.js`, `lib/matchdayPaste.js`), im
+Termin und in der Terminliste Gegner, Heim/Auswärts und Spieltag-Ende; `formToPayload` und `roundPayload` schicken diese
+Felder nicht mehr. Der Kader (`SeriesRosterSection`) ist weg, die Regel-Felder einer Team-Liga zeigen nur einen Hinweis.
+Die Verwaltungsseite einer eingefrorenen Saison (`isFrozenTeamLeague` in `lib/referenceSeries.js`, wie der Server)
+zeigt einen Hinweis mit dem Weg zur Referenz statt Kalender, Teilnehmern, Ergebnissen, Saisontabelle und Anpassungen;
+Stammdaten, Abschluss, Archiv, Captains und Map-Pool (mit Spiel der Spur) bleiben. „Team-Liga“ bleibt als Name der
+Art für archivierte Spuren (`KIND_LABELS`, `RETIRED_KINDS`). `parseTablePaste` in `lib/resultPaste.js` und
+`scoring_rules.league_table` im Server sind ungenutzt und gehen beim Aufräumen in Teil 6.
 
 **Eigene Teams (#1926):** Die Serie hat `own_teams` (`[{name, aliases}]`, `team_name` = das erste). Ein Team aus der
-Liste, aus `matches` oder der Tabelle zählt als eigenes, wenn Name oder Alias ohne Groß/klein, Leer- und Satzzeichen
+Liste oder aus den Zeilen zählt als eigenes, wenn Name oder Alias ohne Groß/klein, Leer- und Satzzeichen
 passt; die Stände führen es unter seinem Namen.
 
 - **Punkte:** In einer Serie mit Punkteschlüssel zählt der Schlüssel. Nur `points_source: "manual"` (Haken „Punkte
@@ -241,8 +239,7 @@ Mehrere Runden an einem Termin (etwa TFT-Lobbys R1–R5), gerechnet in `services
   (`tags_conflict`) - nie von selbst zugeordnet, auch nicht in der Bild-Erkennung. Ein bestätigter Alias für „Name“ ordnet
   „Name#TAG“ von selbst zu, einer für „Name#AAA“ nie „Name#BBB“ (verglichen mit dem gespeicherten `name` des Alias).
   Eine Startnummer mit Leerzeichen davor („Max Muster #123“) bleibt Teil des Namens. Mit `hide_name_tags` zeigen
-  Serienseite, Kader der Team-Liga, Rundenseite und Statistik (#1950) die Namen ohne Tag; das Mitgliederprofil zeigt nur
-  Profilnamen. Team-Namen (`team_names`, #1931) nutzen nur `normalize_name` und bleiben unberührt.
+  Serienseite, Rundenseite und Statistik (#1950) die Namen ohne Tag; das Mitgliederprofil zeigt nur Profilnamen.
 
 ## Sonderregeln einer Rennliga (#1960)
 
@@ -634,7 +631,7 @@ gilt hier nicht. Web: `SeasonTableSection.jsx`, `OfficialTeamTotals.jsx` (`image
 Jede Spur-Art hat ein Profil an einer Stelle: `backend/services/series_kinds.py` (`PROFILES`). Web, Verwaltung und
 Server lesen es statt eigener Weichen je Art.
 
-- **Teile:** `fields` (Ort `venue`, Land `country`, Läufe `session`, Gegner `opponent`, Rennergebnis `race_details`,
+- **Teile:** `fields` (Ort `venue`, Land `country`, Läufe `session`, Rennergebnis `race_details`,
   schnellste Runde und Fahrer des Tages `race_extras`, F1-Boni `race_bonuses`, `team_scoring`, `start_number`,
   Turniertag `day_rounds`, `double_up`, Namen ohne Tag `name_tags`, Marken `marks`, `result_needs_day`,
   `original_kinds`), `vocab` (Termin `round_one`/`round_many`/`round_dative`, `progress_verb`, `next_round`,
@@ -647,7 +644,7 @@ Server lesen es statt eigener Weichen je Art.
   `unit`, `default_rules` und alle bisherigen Felder bleiben für die heutige App.
 - **Rückfall im Web:** `frontend/src/lib/seriesKinds.js` (`kindWord`, `kindShows`, `kindList`) - fehlt das Profil
   (ältere Antwort), gibt jede Stelle ihren bisherigen Wert mit.
-- **Turnierserie (TFT):** kein Ort, kein Land, kein Lauf, kein Gegner. Der Server nimmt sie beim Anlegen und Ändern
+- **Turnierserie (TFT):** kein Ort, kein Land, kein Lauf. Der Server nimmt sie beim Anlegen und Ändern
   eines Termins nicht an (still übergangen, damit ältere Formulare keinen Fehler sehen), die Terminliste liest sie
   nicht, und öffentlich (Serienseite, Kalender, „Läuft gerade“) gehen sie leer hinaus (`reference_round_routes.public_round`).
   Eine Zeile ohne Datum ist ein offener Termin (Rennliga: nächster Wochentag). Neue Saison ohne Vorlage: TFT-Regeln
@@ -667,7 +664,7 @@ Server lesen es statt eigener Weichen je Art.
 ### So kommt ein neues Spiel dazu
 
 1. **Passt es zu einer Art?** Rennen mit Plätzen und Zeiten → `racing`; Turniertage mit Runden und Lobbys → `series`.
-   Die Team-Liga (`team_league`) wird ausgebaut (#2025): neu anlegen geht nicht mehr (`series_kinds.RETIRED_KINDS`) -
+   Die Team-Liga (`team_league`) ist ausgebaut (#2025): neu anlegen geht nicht mehr (`series_kinds.RETIRED_KINDS`) -
    Team-Ligen wie CoD kommen als Referenz mit Platz bzw. Ergebnis. Dann reicht im Admin eine neue Spur dieser Art, dazu eine
    Punkteschema-Vorlage in den Einstellungen (`settings.points_schemes`, Feld `kinds`), falls die Standardregeln nicht
    passen. Programmiert wird nichts.

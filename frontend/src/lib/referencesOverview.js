@@ -2,7 +2,6 @@ import { bestPlacement, entriesOf, entryPeople, gameKey, gameTitle, hasMember, m
 import { formatRange, formatWhen } from "@/lib/datetime";
 import { dayNoon, viennaDay } from "@/lib/vienna";
 import { seasonNote, tierRank } from "@/lib/seriesTiers";
-import { opponentText } from "@/lib/referenceCalendar";
 import { NO_ROUND, OPEN_ROUND, kindWord } from "@/lib/seriesKinds";
 
 // Referenzen-Übersicht (#1878): die Logik hinter Ehrentafel, Vitrine, Liga-Weg und Chronik - ohne Oberfläche, damit
@@ -258,19 +257,17 @@ function shortDay(day) {
 
 /**
  * Der nächste Termin: heute „R7 · 20:30“, sonst „Do 22.10. · 20:00 · ST4“ (Wiener Tag) - mit Lauf (#1930) „R3 ·
- * Qualifying · 20:00“. Team-Liga (#1931): dazu der Gegner („vs“/„@“), ein Spieltag mit Zeitraum zeigt beide Tage
- * statt der Uhrzeit.
+ * Qualifying · 20:00“. Ein alter Termin mit Zeitraum (Team-Liga, #1931) zeigt beide Tage statt der Uhrzeit.
  */
 export function nextValue(next) {
   if (!next) return NO_ROUND;
   const label = [next.code || next.title || "", next.session || ""].filter(Boolean).join(" · ");
-  const opponent = opponentText(next);
-  if (next.state === "today") return [label, next.time, opponent].filter(Boolean).join(" · ");
+  if (next.state === "today") return [label, next.time].filter(Boolean).join(" · ");
   // Ohne Datum (#2015, #2024): „T5 · Termin folgt“ statt nur des Kürzels - mit gemerkter Uhrzeit dahinter.
-  if (!next.club_day) return [label, OPEN_ROUND, next.time, opponent].filter(Boolean).join(" · ");
+  if (!next.club_day) return [label, OPEN_ROUND, next.time].filter(Boolean).join(" · ");
   const window = next.club_day_end && next.club_day_end !== next.club_day;
   const day = window ? formatRange(next.club_day, next.club_day_end) : shortDay(next.club_day);
-  return [day, window ? "" : next.time, label, opponent].filter(Boolean).join(" · ");
+  return [day, window ? "" : next.time, label].filter(Boolean).join(" · ");
 }
 
 const PLACE_TITLES = { racing: "Bester Fahrer", team_league: "Tabelle", series: "Gesamtwertung" };

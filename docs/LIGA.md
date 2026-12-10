@@ -1702,7 +1702,7 @@ und Ändern. Gleiche Namen aus Altbestand bleiben speicherbar, solange keine neu
   die Dauerplanung: `match_duration.game_mode` nimmt wie bisher den gewählten Modus, sonst den ersten, ohne Blick auf den Zustand.
 - **Meldeformular:** Es zeigt die Modi des geltenden oder festgehaltenen Pools. Ein inaktiver Modus darin bleibt meldbar, bis ein
   neuer Pool ohne ihn gespeichert ist. So bricht eine laufende Season nicht ab.
-- Die Referenz-Ligen (`team_league_maps.py`) lesen die Modi unverändert.
+- Die Team-Liga der Referenzen ist ausgebaut (#2025); ihre gespeicherten Blätter zählen bei `game_usage` weiter als Verwendung.
 
 **Entfernen:** Nur ein unbenutzter Modus lässt sich entfernen, auch direkt über die API (`PATCH`/`PUT /api/games/{id}`, auch
 `match_modes: null`). Verwendet heißt (`game_usage.mode_usage`): steht in einer Version eines Map-Pools des Spiels (jede Version,
@@ -2341,7 +2341,7 @@ Jedes Paket prüft das per Regressionstest:
 - Unveränderliche `map_pools`, `effective_pool`, `map_pools.allowed`.
 - Vertrag von `games[]`, Konsens `same_outcome`, App-Bestätigung ohne Maps.
 - Dauerplanung an `games.match_modes[]` (`minutes`, `per_game`).
-- Getrennte Referenz-Ligen (`team_league_maps.py`, `reference_round_results`).
+- Gespeicherte Blätter der ausgebauten Team-Liga (`reference_round_results`, #2025).
 - Turnierkern und andere Formate, `league_scope.py`, `staffel_guard.py`.
 
 ### Abgeschlossen heißt

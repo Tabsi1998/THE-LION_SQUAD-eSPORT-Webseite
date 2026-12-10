@@ -1,6 +1,7 @@
-"""Einsätze je Person (#1931): „5 von 7 Spielen“ - für den Kader der Serienseite und das Mitgliederprofil.
+"""Einsätze je Person (#1931): „5 von 7 Spielen“ - für das Mitgliederprofil.
 
-- **Team-Liga:** Ein Einsatz ist ein eigenes Spiel mit Aufstellung, in der die Person steht (bei Aufstellung je Map
+- **Team-Liga** (ausgebaut, #2025): nur noch gelesen, damit die Einsätze alter Team-Liga-Saisons im Mitgliederprofil
+  bleiben (Teil 2). Ein Einsatz ist ein eigenes Spiel mit Aufstellung, in der die Person steht (bei Aufstellung je Map
   steht sie schon in der des Spiels). „Von“ zählt die eigenen Spiele mit Aufstellung des Teams, in dessen Kader die
   Person steht (``default_team`` ist ein eigenes Team, #1926) oder für das sie gespielt hat. Ein Spiel ohne Aufstellung
   zählt nicht mit - da weiß niemand, wer gespielt hat. Wer im Kader steht und an einem Spieltag mit Aufstellung fehlt,
@@ -16,10 +17,27 @@ from __future__ import annotations
 from services import series_kinds
 from services.own_teams import Matcher, own_teams
 from services.series_standings import ordered_rounds
-from services.team_league_sheet import own_matches
 from services.visibility import user_can_see
 
 UNITS = {"team_league": "matches", "racing": "races"}
+
+
+def own_matches(sheet: dict, teams) -> list[dict]:
+    """Alle Spiele eigener Teams in einem gespeicherten Blatt einer alten Team-Liga, in der Reihenfolge des Blatts.
+    Ohne eigene Teams gilt das erste Spiel mit dem Heimteam als eigenes. ``_own`` nennt das eigene Team."""
+    own = Matcher(teams if isinstance(teams, (list, tuple)) else [teams])
+    matches = sheet.get("matches") or []
+    others = [str(match.get(side) or "").strip() for match in matches for side in ("home", "away")]
+    found = []
+    for match in matches:
+        home, away = str(match.get("home") or "").strip(), str(match.get("away") or "").strip()
+        if not own:
+            return [{**match, "_own": home}]
+        if own.is_own(home, others):
+            found.append({**match, "_own": own.canonical(home, others)})
+        elif own.is_own(away, others):
+            found.append({**match, "_own": own.canonical(away, others)})
+    return found
 
 
 def roster_team(person: dict, matcher: Matcher) -> str | None:

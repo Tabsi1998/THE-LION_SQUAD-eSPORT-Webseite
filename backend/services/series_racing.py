@@ -4,8 +4,8 @@ Gerechnet wird nichts - alles kommt aus dem gespeicherten Stand der letzten gewe
 (``reference_standings``, ``services/series_standings.py``):
 
 - **Saisons der Spur** für den Umschalter (F1 aktuell, F2, Vorsaison): sichtbar und nicht archiviert, neueste Saison
-  zuerst, darin nach Stufe. Die Sichtbarkeit jeder Saison gilt wie für ihre Seite; geladen wird gesammelt über die
-  Saisonliste der Team-Liga (``team_league_page.visible_seasons``: eine Abfrage, eine Prüfung je Sichtbarkeitsstufe).
+  zuerst, darin nach Stufe. Die Sichtbarkeit jeder Saison gilt wie für ihre Seite; geladen wird gesammelt
+  (``visible_seasons``: eine Abfrage, eine Prüfung je Sichtbarkeitsstufe).
 - **Teamwertung** (``scope = teams``), wenn die Regeln sie einschalten: je Team Rang, Punkte, offizieller Wert mit
   Abweichung, je Rennen die gezählten Fahrer und über die Saison alle Fahrer des Teams nach Punkten. Dazu der Beitrag
   je Fahrer (``driver_points``): seine Punkte in den Rennen, in denen er fürs Team gezählt hat - so, wie der Rechenkern
@@ -20,7 +20,7 @@ Gerechnet wird nichts - alles kommt aus dem gespeicherten Stand der letzten gewe
   abgesagt ist, die Plätze der Fahrer aus der Fahrerwertung - nur Kennungen, wie die Tabelle sie hat. Daraus zählt die
   Seite Poles und das Quali-Duell.
 - **Fahrer-Detail** (``club_drivers``): nur öffentlich sichtbare Vereinsmitglieder - Mitglied, Profil aktiv, Name nicht
-  ausgeblendet; dieselbe Regel wie der Profil-Link der Tabelle und der Team-Liga. Die Seite zeigt ein Detail und
+  ausgeblendet; dieselbe Regel wie der Profil-Link der Tabelle. Die Seite zeigt ein Detail und
   Vereinsnamen außerhalb der Tabellen nur für diese Kennungen.
 """
 from __future__ import annotations
@@ -28,7 +28,25 @@ from __future__ import annotations
 from services.own_teams import Matcher, own_teams
 from services.race_weekend import is_main_qualifying, pole_holder
 from services.scoring_rules import normalize_rules
-from services.team_league_page import PATH_FIELDS as SEASON_FIELDS, visible_seasons
+from services.visibility import user_can_see
+
+SEASON_FIELDS = ("season", "tier", "title", "season_slug", "status", "season_result")  # Vermerk der Saison (#1898)
+
+
+async def visible_seasons(db, user, lineage_id: str) -> list[dict]:
+    """Sichtbare, nicht archivierte Saisons einer Spur - eine Abfrage, eine Prüfung je Sichtbarkeitsstufe."""
+    found = await db.reference_series.find(
+        {"lineage_id": lineage_id, "status": {"$ne": "archived"}},
+        {"_id": 0, "id": 1, "visibility": 1, "team_name": 1, "own_teams": 1,
+         **{key: 1 for key in SEASON_FIELDS}}).to_list(None)
+    allowed: dict = {}  # je Sichtbarkeitsstufe einmal prüfen, nicht je Saison
+    for item in found:
+        level = item.get("visibility")
+        if level not in allowed:
+            allowed[level] = await user_can_see(user, level)
+    seen = [item for item in found if allowed[item.get("visibility")]]
+    return sorted(seen, key=lambda item: (str(item.get("season") or ""), str(item.get("tier") or ""), item["id"]))
+
 
 TEAM_ROW_FIELDS = ("rank", "tiebreak", "points", "computed_points", "official_points", "deviation",
                    "adjustment_points", "driver_adjustment_points")

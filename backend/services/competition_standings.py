@@ -35,12 +35,18 @@ def _sole_winner(match: dict) -> str | None:
 
     The graph engine expresses a draw as two participants sharing rank 1, so
     picking the first winner it finds would silently turn every draw into a win.
+
+    Ergebnisse direkt aus ``matches_v2`` (Einzug aus der Gruppe, #1778) tragen nur ``rank``, kein ``outcome``. Dann
+    gilt der alleinige Platz 1, wie in ``services.match_winner``; wer nicht erschienen ist (``forfeit``) oder nicht ins
+    Ziel kam, gewinnt nie (#2844: sonst war jedes Spiel dort ein Unentschieden, auch ein kampflos gewertetes).
     """
-    winners = [
-        result.get("registration_id")
-        for result in match.get("results") or []
-        if result.get("outcome") == "winner"
-    ]
+    results = [result for result in match.get("results") or [] if isinstance(result, dict)]
+    if not any(result.get("outcome") for result in results):
+        firsts = [result for result in results if _safe_int(result.get("rank"), 0) == 1]
+        if len(firsts) == 1 and not firsts[0].get("forfeit") and not firsts[0].get("dnf"):
+            return firsts[0].get("registration_id")
+        return None
+    winners = [result.get("registration_id") for result in results if result.get("outcome") == "winner"]
     return winners[0] if len(winners) == 1 else None
 
 

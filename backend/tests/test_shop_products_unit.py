@@ -837,7 +837,6 @@ async def test_an_unknown_stock_blocks_the_variant_and_the_order_needs_in_stock(
     """Befund 2: „Lager unbekannt“ ist nicht lieferbar - fail-closed, auch in der Bestellung."""
     product = await configured(db, provider)
     await publish_unchecked(db, product["id"])
-    medium = await variant_for(db, product["id"], BLACK_M)
     fake.stock[BLACK_M] = "out of stock"
     await shop_catalog_sync.sync_product(db, product["id"], provider=provider, **BY)
     del fake.stock[BLACK_M]  # Printful meldet für diese Variante nichts mehr
