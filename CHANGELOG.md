@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.127.0 (10.12.2026)
+
+### Neu
+
+* **events:** Dienstplan – Ansprechpersonen erfassen „Geleistet“ für ihren Bereich ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 3) (#2854)
+* **events:** Dienstplan – geleistete Dienste ins Vereinsmodul, „Geleistet“ in „Mein Dienst“ ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 2) (#2850)
+* **events:** Dienstplan – geleistete Dienste und Stunden erfassen ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 1) (#2843)
+* **events:** Dienstplan – TV „Wer ist gerade wo“ ([#2635](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2635), Stufe 4, Teil 5) (#2860)
+* Getränke-Strichliste als Barverkauf in Dolibarr buchen (#2841)
+* Shop – Benachrichtigungen für Käufer und Finanzen, Zahlungserinnerung nach 10 und 17 Tagen (#2837)
+* Shop – Bestellübersicht für Finanzen mit Filtern, Aktionen und CSV (#2836)
+* Team-Liga ausbauen, Teil 1 – vorher sichern, keine neue Team-Liga mehr (#2846)
+* Team-Liga ausbauen, Teil 2 – Saisons werden Referenzen, alte Adressen leiten weiter (#2851)
+* Team-Liga ausbauen, Teil 3 – Backend ohne Spiele, Maps, Aufstellung und Tabelle (#2859)
+* Team-Liga ausbauen, Teil 4 – Web ohne Spiele, Maps, Aufstellung und Tabelle (#2861)
+* **turniere:** Gruppenphase zieht automatisch in die K.-o.-Phase ein (Teil 1) (#2842)
+
+### Fehlerbehebungen
+
+* Gruppen auslosen mit nur einer Gruppe endet nicht mehr in einem Serverfehler (#2863)
+* Gruppentabelle zählt kampflose Wertung als Sieg statt Unentschieden (#2862)
+* Vereinsname in Backend-Texten nie mehr in der Kurzform ([#2773](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2773), Teil 2) (#2864)
+* **web:** Druckansicht – Listen zeigen lange Namen ganz statt mit „…“ (#2852)
+* **web:** Druckansicht – Turnierbaum zeigt lange Namen ganz statt mit „…“ (#2853)
+* **web:** Fast-Lap-Verwaltung zeigt lange Namen ganz statt mit „…“ (#2858)
+* **web:** TV-Tabelle und Aufruf-Tafel zeigen lange Namen ganz statt mit „…“ (#2847)
+
 ## 1.126.0 (09.12.2026)
 
 ### Neu
