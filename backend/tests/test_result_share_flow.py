@@ -400,5 +400,5 @@ def test_the_image_names_the_club_once(fmt, monkeypatch):
         "domain": "lionsquad.at",
     }
     result_share.render(payload, fmt)
-    assert CLUB_NAME.upper() in drawn
+    assert CLUB_NAME in drawn
     assert not any("ESPORTS · ESPORTS" in text or text.endswith("· ESPORTS") for text in drawn), drawn

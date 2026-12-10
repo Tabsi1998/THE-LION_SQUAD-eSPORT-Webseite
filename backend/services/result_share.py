@@ -238,7 +238,7 @@ def render(payload: dict, fmt: str = "story") -> bytes:
 
     if fmt == "story":
         left, right = 96, width - 96
-        draw.text((left, 150), str(payload['club_name']).upper(), font=share_image.font(34), fill=accent)
+        draw.text((left, 150), str(payload['club_name']), font=share_image.font(34), fill=accent)
         big = f"{rank}." if rank else "Dabei"
         big_font = share_image.fit(draw, big, 380 if rank else 200, right - left, min_size=120)
         draw.text((left - 10, 230), big, font=big_font, fill=rank_color)
@@ -289,7 +289,7 @@ def render(payload: dict, fmt: str = "story") -> bytes:
         return share_image.png(image)
 
     # Breit: links der Platz, rechts Turnier, Datum, Person und Weg.
-    draw.text((70, 64), str(payload['club_name']).upper(), font=share_image.font(24), fill=accent)
+    draw.text((70, 64), str(payload['club_name']), font=share_image.font(24), fill=accent)
     big = f"{rank}." if rank else "–"
     big_font = share_image.fit(draw, big, 260, 330, min_size=120)
     draw.text((60, 120), big, font=big_font, fill=rank_color)

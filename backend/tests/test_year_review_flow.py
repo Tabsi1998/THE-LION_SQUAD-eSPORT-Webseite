@@ -258,5 +258,5 @@ def test_card_names_the_club_once(monkeypatch):
         "achievements": {"count": 0, "points": 0, "top": []}, "season": None,
     }
     year_review.render(review)
-    assert CLUB_NAME.upper() in drawn
+    assert CLUB_NAME in drawn
     assert not any(text.endswith("· ESPORTS") for text in drawn), drawn
