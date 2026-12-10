@@ -88,3 +88,16 @@ def test_a_walkover_duel_final_stays_as_it_was():
     duel = _heat("final", 2, ["r1"], absent=("r2",))
 
     assert decided_places([_heat("h1", 1, ["r1", "r3"]), _heat("h2", 1, ["r2", "r4"]), duel]) == {"r1": 1, "r2": 2}
+
+
+def test_absent_in_a_final_heat_marked_as_grand_final():
+    """Freier Baum mit ``[FINAL]`` (zählt als Grand Final): dieselbe Regel."""
+    matches = [
+        _heat("h1", 1, ["r2", "r1", "r3"]),
+        _heat("h2", 1, ["r4", "r5", "r6"]),
+        _heat("final", 2, ["r1", "r4"], absent=("r2",), section="FINAL"),
+    ]
+
+    rows = stage_standings(matches, REGS)
+
+    assert [(row["registration_id"], row["rank"]) for row in rows][:4] == [("r1", 1), ("r4", 2), ("r5", 3), ("r2", 4)]
