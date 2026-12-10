@@ -638,7 +638,8 @@ Fehlt jemand im **Finallauf** (oder im Lauf um Platz 3), kommt er im Endstand **
 bekommen ihre Plätze aus dem Lauf, Platz 3 geht an die oder den Besten dahinter, und die Person steht gleich hinter dem
 Podest. Rückt niemand nach, bleibt der Platz auf dem Podest frei („–“), die Person steht trotzdem erst auf Platz 4 –
 ohne Pokal. In der Rangliste steht unter **Erreicht** „Finale · nicht erschienen“. Ein kampflos gewertetes Duell bleibt
-eine gewöhnliche Wertung.
+eine gewöhnliche Wertung. Im Doppel-K.-o. zählt nur, wo jemand zuletzt fehlte: Wer im Finale der Siegerrunde nicht da
+war, danach aber das Loser Final oder das Grand Final gefahren ist, bekommt seinen Platz daraus ganz normal.
 
 ### 3.8 Stationen
 

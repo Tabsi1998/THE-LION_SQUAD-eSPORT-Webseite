@@ -108,15 +108,24 @@ def _decided(matches: list[dict]) -> tuple[dict[str, int], set[str]]:
         final_round = [row for row in rows if _safe_int(row.get("round")) == top_round]
         return final_round[0] if len(final_round) == 1 else None
 
+    def heat_no_shows(match: dict | None) -> set[str]:
+        # Nur im Lauf mit mehr als zwei Spielern - ein kampfloses Duell bleibt eine gewöhnliche Wertung.
+        return no_show_ids(match) if match and len(participant_ids(match)) > 2 else set()
+
+    # Wer in einem entscheidenden Lauf fehlte, danach aber in einem späteren angetreten ist, gilt nicht als abwesend
+    # (Befund zu #2891: im Doppel-K.-o. im Finale der Siegerrunde gefehlt, dann Loser Final und Grand Final gewonnen).
+    # Reihenfolge im Baum: Finale der Siegerrunde und Spiel um Platz 3, dann Loser Final, zuletzt Grand Final.
     absent: set[str] = set()
-    for kind in ("grand_final", "main", "loser", "bronze"):
+    for kind in ("main", "bronze", "loser", "grand_final"):
         match = last_of(kind)
-        if match and len(participant_ids(match)) > 2:
-            absent |= no_show_ids(match)
+        if match:
+            absent -= participant_ids(match) - no_show_ids(match)
+            absent |= heat_no_shows(match)
 
     def ranked(match: dict | None) -> list[str]:
+        missing = heat_no_shows(match)
         rows = sorted((row for row in (match or {}).get("results") or []
-                       if row.get("registration_id") and row["registration_id"] not in absent),
+                       if row.get("registration_id") and row["registration_id"] not in missing),
                       key=lambda row: _safe_int(row.get("rank"), 999))
         return [row["registration_id"] for row in rows]
 

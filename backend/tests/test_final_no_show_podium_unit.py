@@ -103,3 +103,42 @@ def test_absent_in_a_final_heat_marked_as_grand_final():
     rows = stage_standings(matches, REGS)
 
     assert [(row["registration_id"], row["rank"]) for row in rows][:4] == [("r1", 1), ("r4", 2), ("r5", 3), ("r2", 4)]
+
+
+def _double_elim(*, grand_final=True, gf_absent=()):
+    """Doppel-K.-o. mit Läufen zu dritt: r2 fehlt im Finale der Siegerrunde, gewinnt dann das Loser Final."""
+    matches = [
+        _heat("h1", 1, ["r1", "r2", "r3"]),
+        _heat("h2", 1, ["r4", "r5", "r6"]),
+        _heat("wb-final", 2, ["r1", "r4"], absent=("r2",)),
+        _heat("lb-final", 3, ["r2", "r5", "r3"], section="LB"),
+    ]
+    if grand_final:
+        ranks = [reg for reg in ("r2", "r1", "r4") if reg not in gf_absent]
+        matches.append(_heat("gf", 4, ranks, absent=gf_absent, section="GF"))
+    return matches
+
+
+def test_absent_in_the_winners_final_but_winning_the_grand_final_is_first():
+    """Befund zu #2891: wer danach noch in einem entscheidenden Lauf angetreten ist, gilt nicht als abwesend."""
+    rows = stage_standings(_double_elim(), REGS)
+
+    assert [(row["registration_id"], row["rank"]) for row in rows][:3] == [("r2", 1), ("r1", 2), ("r4", 3)]
+    assert not any(row.get("no_show_final") for row in rows)
+
+
+def test_absent_in_the_winners_final_without_grand_final_keeps_the_loser_final_place():
+    rows = stage_standings(_double_elim(grand_final=False), REGS)
+
+    assert [(row["registration_id"], row["rank"]) for row in rows][:3] == [("r1", 1), ("r2", 2), ("r5", 3)]
+    assert not any(row.get("no_show_final") for row in rows)
+
+
+def test_absent_in_the_grand_final_still_leaves_the_podium():
+    """Fehlt jemand erst im letzten entscheidenden Lauf, rückt er trotzdem vom Podest."""
+    rows = stage_standings(_double_elim(gf_absent=("r2",)), REGS)
+
+    order = [(row["registration_id"], row["rank"]) for row in rows]
+    assert order[:2] == [("r1", 1), ("r4", 2)]
+    assert ("r2", 4) in order
+    assert next(row for row in rows if row["registration_id"] == "r2")["no_show_final"] is True
