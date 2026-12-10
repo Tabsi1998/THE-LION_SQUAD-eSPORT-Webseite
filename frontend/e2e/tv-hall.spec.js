@@ -78,7 +78,7 @@ function measure(page) {
       if (box.scrollHeight > box.clientHeight + 1) overflow.push(box.getAttribute("data-testid") || box.className);
     }
     const outside = [];
-    for (const element of root.querySelectorAll(".tv-call, .tv-hall-station, .tv-nownext__card, .tv-plan__block, .tv-check, .tv-stat")) {
+    for (const element of root.querySelectorAll(".tv-call, .tv-call-row, .tv-hall-station, .tv-nownext__card, .tv-plan__block, .tv-check, .tv-stat")) {
       const r = element.getBoundingClientRect();
       if (r.right > window.innerWidth + 2 || r.bottom > window.innerHeight + 2) outside.push(element.textContent.slice(0, 40));
     }
@@ -348,6 +348,34 @@ test.describe("TV III: Ablauf im Raum (Meilenstein 60)", () => {
       }
     });
   }
+
+  // #2849: Fünf Aufrufe mit je rund 70 Zeichen Stationsname aus mehreren Wörtern - die Liste passt auf die Tafel.
+  test("#2849: fünf lange Stationsnamen aus mehreren Wörtern - die Liste läuft nicht aus der Tafel, bei 1280 und 1920", async ({ page }) => {
+    test.setTimeout(45_000);
+    const names = [
+      "Rennsimulator am großen Fenster neben der Bühne im ersten Stock links",
+      "Konsolenecke beim Eingang hinter dem Getränkestand an der Wand rechts",
+      "Lenkradstation Nord im kleinen Saal neben dem Notausgang ganz hinten",
+      "Fahrsimulator Cockpit zwei in der Halle bei den Sitzsäcken am Fenster",
+      "Zweiter Bildschirm am langen Tisch gegenüber der Anmeldung im Foyer",
+    ];
+    for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+      await page.setViewportSize(size);
+      const bracket = busyCup({ calls: 0, live: false });
+      const keys = ["D", "E", "F", "G", "H"];
+      keys.forEach((key, index) => H.call(bracket, key, { station: names[index], calledAt: ago(0.5) }));
+      await mockHallApi(page, { bracket, stations: H.stationsOf([bracket], { names }) });
+      await openBracket(page, "playlist=calls");
+      await expect(page.getByTestId("tv-call-board")).toHaveAttribute("data-count", "5");
+      for (const [index, key] of keys.entries()) await expect(page.getByTestId(`tv-call-station-m-${key}`)).toHaveText(names[index]);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tv-calls-list-lang-${size.width}.png` });
+      const measured = await measure(page);
+      expect(measured.overflow, `${size.width}: läuft über`).toEqual([]);
+      expect(measured.outside, `${size.width}: außerhalb des Bilds`).toEqual([]);
+      expect(measured.cut).toEqual([]);
+      expect(measured.small).toEqual([]);
+    }
+  });
 
   test("#1122: die Aufruf-Tafel eines Events - alle Turniere, mit Turnier, ohne Anmeldung", async ({ page }) => {
     test.setTimeout(45_000);

@@ -8,15 +8,22 @@ const NOW = Date.parse("2026-10-10T14:32:00+02:00");
 const at = (minutes) => new Date(NOW + minutes * 60000).toISOString();
 
 test("#1822/#2719: der Stationsname bleibt ganz - die Schrift richtet sich nach dem längsten Wort, nie „…“", () => {
-  expect(stationFit("Switch 1")).toEqual({ text: "Switch 1", chars: 6, long: false });
-  expect(stationFit("PC 3")).toEqual({ text: "PC 3", chars: 4, long: false });
-  expect(stationFit("  Rennsitz   links ")).toEqual({ text: "Rennsitz links", chars: 8, long: false });
-  expect(stationFit("Konsolenecke")).toEqual({ text: "Konsolenecke", chars: STATION_WORD_MAX, long: false });
+  expect(stationFit("Switch 1")).toEqual({ text: "Switch 1", chars: 6, long: false, wide: false });
+  expect(stationFit("PC 3")).toEqual({ text: "PC 3", chars: 4, long: false, wide: false });
+  expect(stationFit("  Rennsitz   links ")).toEqual({ text: "Rennsitz links", chars: 8, long: false, wide: false });
+  expect(stationFit("Konsolenecke")).toEqual({ text: "Konsolenecke", chars: STATION_WORD_MAX, long: false, wide: false });
   // Ein langes Wort bleibt ganz und ist „lang“: tv.css lässt es kleiner werden und erst zuletzt umbrechen.
-  expect(stationFit("Rennsimulatorplatz 3")).toEqual({ text: "Rennsimulatorplatz 3", chars: 18, long: true });
+  expect(stationFit("Rennsimulatorplatz 3")).toEqual({ text: "Rennsimulatorplatz 3", chars: 18, long: true, wide: true });
   expect(stationFit("Fahrsimulator-Cockpit")).toMatchObject({ chars: 21, long: true });
-  expect(stationFit("")).toEqual({ text: "", chars: 4, long: false });
-  expect(stationFit(null)).toEqual({ text: "", chars: 4, long: false });
+  expect(stationFit("")).toEqual({ text: "", chars: 4, long: false, wide: false });
+  expect(stationFit(null)).toEqual({ text: "", chars: 4, long: false, wide: false });
+  // #2849: Ein Name aus kurzen Wörtern ist für die Liste lang, sobald er breit wird - gezählt in Großbuchstaben, wie die
+  // Tafel ihn zeigt; W und M zählen mehr als I und L.
+  expect(stationFit("Konsolenecke beim Eingang hinter dem Tresen")).toMatchObject({ long: false, wide: true });
+  expect(stationFit("Lenkrad Nord links")).toMatchObject({ long: false, wide: false });
+  expect(stationFit("Rennsitz links neben der Bühne")).toMatchObject({ long: false, wide: true });
+  expect(stationFit("Wmw Mwm Wmw Mwm Wmw Mwm")).toMatchObject({ wide: true });
+  expect(stationFit("Ili Lil Ili Lil Ili Lil")).toMatchObject({ wide: false });
 });
 
 test("ohne geplante Zeit läuft der Countdown die „Zeit zum Antreten“ ab dem Aufruf", () => {

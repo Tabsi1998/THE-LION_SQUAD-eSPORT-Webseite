@@ -120,7 +120,7 @@ export function targetChipUnits(row, { columnU, scale }) {
   const badge = row?.move !== "out" && row?.target_badge?.level ? scale.info * TARGET_BADGE_EM + box.targetGap : 0;
   const natural = [...target].length * scale.info * 0.5 + arrow + badge + box.targetPadX * 2 + box.line * 2;
   const width = Math.min(natural, max);
-  const lines = wrapLines(target, charsPerLine(Math.max(4, width - arrow - badge - box.targetPadX * 2 - box.line * 2), scale.info));
+  const lines = wrapLines(target, charsPerLine(Math.max(4, width - arrow - badge - box.targetPadX * 2 - box.line * 2), scale.info), { flat: true });
   const text = lines * scale.info * box.targetLine;
   const art = badge ? scale.info * TARGET_BADGE_HEIGHT_EM : 0;
   return { natural, max, width, height: Math.max(text, art) + box.targetPadY * 2 + box.line * 2 };
@@ -134,7 +134,7 @@ export function finaleRowUnits(row, { columnU, unitU, scale }) {
   const { width: targetU, height: targetHeight } = targetChipUnits(row, { columnU, scale });
   const nameU = Math.max(8, inner - unitU * box.sign - box.gap * (target ? 2 : 1) - targetU);
   const font = nameFit(row?.name) ? scale.nameMin : scale.name;
-  const nameLines = wrapLines(row?.name || "Team", charsPerLine(nameU, font * NAME_WIDTH));
+  const nameLines = wrapLines(row?.name || "Team", charsPerLine(nameU, font * NAME_WIDTH), { flat: true });
   const meta = rowMeta(row) ? scale.meta * TV_LINE.meta : 0;
   const content = Math.max(nameLines * font * box.nameLine + meta, targetHeight, unitU * box.sign);
   return +Math.max(unitU, content + unitU * box.padY * 2 + box.line * 2).toFixed(2);

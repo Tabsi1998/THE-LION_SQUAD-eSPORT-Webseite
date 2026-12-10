@@ -66,3 +66,13 @@ test("ein langer Name kommt eine Stufe kleiner und macht die Zeile so hoch, wie 
   // Viele Gruppen: die Zeilen stehen schon in der kleineren Stufe - kein data-fit.
   expect(tvNameRows(["Donaudampfschifffahrtsgesellschaft"], 13.2, scale, { compact: true }).small).toEqual([false]);
 });
+
+test("#2849: Namen in Großbuchstaben oder aus lauter W/M machen die Zeilen höher als derselbe Name klein geschrieben", () => {
+  const scale = TV_SCALES.normal;
+  const mixed = tvNameRows(["Steinbock Gaming Collective Österreich"], 28.6, scale);
+  const caps = tvNameRows(["STEINBOCK GAMING COLLECTIVE ÖSTERREICH"], 28.6, scale);
+  expect(caps.rowU).toBeGreaterThan(mixed.rowU);
+  const wide = tvNameRows(["MWMWMWMWMWMWMWMWMWMWMWMW WMWMW"], 28.6, scale);
+  const narrow = tvNameRows(["mwmwmwmwmwmwmwmwmwmwmwmw wmwmw"], 28.6, scale);
+  expect(wide.rowU).toBeGreaterThan(narrow.rowU);
+});

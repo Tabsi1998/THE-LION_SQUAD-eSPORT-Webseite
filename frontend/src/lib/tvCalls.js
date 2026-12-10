@@ -6,6 +6,7 @@
 import { isMatchDone } from "@/lib/slotSource";
 import { isLiveMatch, stationName } from "@/lib/tvLive";
 import { asInstant } from "@/lib/vienna";
+import { textChars } from "@/lib/tvType";
 
 const MINUTE = 60000;
 const OPEN = new Set(["pending", "preview", "ready", "scheduled"]);
@@ -92,10 +93,19 @@ export function newCalls(previousIds, calls = []) {
 // dem längsten Wort (tv.css, `--tv-station-chars`) und wird bis zu einer Untergrenze kleiner. Ein Wort mit mehr als
 // STATION_WORD_MAX Zeichen ist „lang“: Passt es auch in der kleinsten Schrift nicht, darf es umbrechen - nie „…“ (#2719).
 export const STATION_WORD_MAX = 12;
+// Ab dieser Breite ist auch ein Name aus kurzen Wörtern „lang“ für die Liste der Aufruf-Tafel (#2849): Er kommt dort eine
+// Stufe kleiner, damit fünf und mehr Aufrufe mit langen Namen auf die Tafel passen. Gezählt in Großbuchstaben, wie die Tafel
+// ihn zeigt (textChars, Zeichen zu CHAR_EM) - etwa 25 Zeichen, also zwei Zeilen in der Spalte.
+export const STATION_TEXT_MAX = 36;
 
-/** `{ text, chars, long }`: der ganze Name, die Zeichen des längsten Worts (mindestens 4) und ob es lang ist. */
+/**
+ * `{ text, chars, long, wide }`: der ganze Name, die Zeichen des längsten Worts (mindestens 4), ob das Wort lang ist und
+ * ob der ganze Name lang ist (`wide`, nach Breite in Großbuchstaben gezählt).
+ */
 export function stationFit(name) {
   const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  const text = words.join(" ");
   const chars = Math.max(4, ...words.map((word) => [...word].length));
-  return { text: words.join(" "), chars, long: chars > STATION_WORD_MAX };
+  const long = chars > STATION_WORD_MAX;
+  return { text, chars, long, wide: long || textChars(text.toUpperCase()) > STATION_TEXT_MAX };
 }
