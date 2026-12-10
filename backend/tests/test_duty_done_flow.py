@@ -110,7 +110,7 @@ async def test_mark_done_and_no_show_with_planned_minutes_and_summary(flow):
     # Protokoll nur mit Kennungen.
     logs = await flow.db.audit_logs.find({"action": "duty.shift.done"}, {"_id": 0}).to_list(10)
     assert len(logs) == 3
-    assert all(set(log["data"]) == {"shift_ids", "states"} for log in logs)
+    assert all(set(log["data"]) == {"shift_ids", "states", "as_contact"} and log["data"]["as_contact"] is False for log in logs)
 
 
 @pytest.mark.asyncio

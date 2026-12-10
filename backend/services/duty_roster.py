@@ -998,14 +998,66 @@ def _guard_done(blocks: list[dict]) -> None:
         raise DutyError(409, reason)
 
 
-async def mark_done(db, event: dict, rows: list[dict], me: dict) -> int:
+def contact_area_ids(roster: dict | None, user: dict | None) -> set[str]:
+    """Die Bereiche, in denen die Person jetzt Ansprechperson ist (Stufe 4, Teil 3) - nur bei einem veröffentlichten Plan."""
+    if not roster or not user or not user.get("id") or roster.get("published_version") is None:
+        return set()
+    return {area["id"] for area in roster.get("areas") or [] if area.get("contact_user_id") == user["id"]}
+
+
+async def contact_view(db, event: dict, user: dict | None, now: datetime | None = None) -> dict:
+    """„Geleistet“ für die Ansprechperson (Stufe 4, Teil 3): nur ihre Bereiche, dieselbe Form wie die Seite der Leitung (Teilmenge),
+    damit das Web denselben Baustein nutzt. Ohne Bereich 404 wie ohne Plan. Kein Telefon, keine Hinweise, keine Wünsche."""
+    roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    areas = contact_area_ids(roster, user)
+    if not areas:
+        raise DutyError(404, NOT_FOUND)
+    current = now or now_utc()
+    shifts = [shift for shift in await load_shifts(db, roster) if not shift.get("removed")]
+    # Die eigenen Dienste stehen in „Mein Dienst“ - erfassen kann sie nur die Leitung, hier fehlen sie ganz.
+    mine = [shift for shift in shifts if shift.get("area_id") in areas and shift.get("kind", "duty") == "duty"
+            and shift.get("user_id") != user["id"]]
+    people = await _people(db, {shift.get("user_id") for shift in mine})
+    names = {uid: person["name"] for uid, person in people.items()}
+    rows = []
+    for shift in mine:
+        rows.append({key: shift.get(key) for key in ("id", "area_id", "kind", "event_day", "start_at", "end_at")}
+                    | {"name": (names.get(shift.get("user_id")) or "Unbekannt") if shift.get("user_id") else duty_done.GONE_NAME,
+                       "minutes": duty_time.minutes(shift.get("start_at"), shift.get("end_at")),
+                       **duty_done.shift_fields(shift, shifts, roster, current)})
+    days = plan_days(event, roster)
+    return {
+        "event": {"id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "days": days},
+        "roster": {"published_version": roster.get("published_version"),
+                   "areas": [{"id": area["id"], "name": area.get("name") or "Bereich", "color": area.get("color")}
+                             for area in roster.get("areas") or [] if area["id"] in areas]},
+        "shifts": sorted(rows, key=lambda row: (row.get("start_at") or "", row["name"].casefold())),
+        "done": duty_done.summary(mine, roster, names, current),
+    }
+
+
+async def mark_done(db, event: dict, rows: list[dict], me: dict, *, as_contact: bool = False) -> int:
     """„Geleistet“ bzw. „nicht erschienen“ erfassen oder zurücksetzen (Stufe 4, ``services/duty_done.py``) - alles oder nichts.
-    Keine neue Fassung des Plans und keine Nachricht: Es ist kein Umplanen, nur das Festhalten danach."""
+    Keine neue Fassung des Plans und keine Nachricht: Es ist kein Umplanen, nur das Festhalten danach.
+
+    ``as_contact`` (Stufe 4, Teil 3): Die Ansprechperson darf nur Dienste in ihren eigenen Bereichen erfassen - nie die eigenen
+    (die erfasst die Leitung). Alles andere sieht sie nicht: ein fremder Dienst heißt 404 wie ein unbekannter."""
     async with _Locked(db, event):
         roster = await load_roster(db, event)
         if not roster.get("id"):
             raise DutyError(409, "Erfassen geht erst, wenn der Plan veröffentlicht ist.")
         shifts = await load_shifts(db, roster)
+        if as_contact:
+            areas = contact_area_ids(roster, me)
+            if not areas or roster.get("published_version") is None:
+                raise DutyError(404, NOT_FOUND)
+            by_id = {shift["id"]: shift for shift in shifts}
+            for row in rows or []:
+                shift = by_id.get(row.get("shift_id"))
+                if not shift or shift.get("area_id") not in areas:
+                    raise DutyError(404, "Diesen Dienst gibt es in deinem Bereich nicht (mehr). Bitte neu laden.")
+                if shift.get("user_id") == me["id"]:
+                    raise DutyError(403, "Deine eigenen Dienste erfasst die Leitung.")
         try:
             planned = duty_done.resolve(rows, shifts, roster)
         except duty_done.DoneError as exc:
@@ -1019,7 +1071,7 @@ async def mark_done(db, event: dict, rows: list[dict], me: dict) -> int:
             values = {"done_state": state, "done_minutes": minutes,
                       **({"done_at": now, "done_by": me["id"]} if state else {"done_at": None, "done_by": None})}
             await db.duty_shifts.update_many({"id": {"$in": ids}, "roster_id": roster["id"]}, {"$set": values})
-    await _audit(db, "duty.shift.done", me, event, {"shift_ids": [shift_id for shift_id, _ in planned],
+    await _audit(db, "duty.shift.done", me, event, {"shift_ids": [shift_id for shift_id, _ in planned], "as_contact": as_contact,
                                                      "states": sorted({values.get("done_state") or "open" for _, values in planned})})
     return len(planned)
 
@@ -1521,6 +1573,9 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
         "areas": [{**area_view(area), "wishable": area["id"] in current_area_ids} for area in areas.values()],
         "plan": plan,
         "day_free": free_days,
+        # Stufe 4, Teil 3: Ansprechperson eines Bereichs - „Geleistet“ unter ``…/dienst/geleistet``.
+        "contact_done_url": (f"/events/{event.get('slug') or event['id']}/dienst/geleistet"
+                             if contact_area_ids(roster, user) else None),
     }
 
 

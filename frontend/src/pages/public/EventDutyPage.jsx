@@ -6,7 +6,7 @@
 // der Leitung; Tausch-Anfragen an die Person stehen ganz oben zum Zusagen oder Ablehnen.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeftRight, ArrowRight, Coffee, ListChecks, MapPin, MessageSquarePlus, Phone, Sun, UserRound } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ClipboardCheck, Coffee, ListChecks, MapPin, MessageSquarePlus, Phone, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
@@ -211,6 +211,16 @@ export default function EventDutyPage() {
               ))}
             </ul>
           </section>
+        ) : null}
+
+        {/* Ansprechperson eines Bereichs (#2635, Stufe 4, Teil 3): dort „geleistet“ für die anderen festhalten. */}
+        {data.contact_done_url ? (
+          <Link to={data.contact_done_url} data-testid="event-duty-contact-done"
+            className="tls-btn tls-btn--secondary mb-8 flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-4 py-3 text-left normal-case tracking-normal">
+            <span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+              <span className="tls-wrap">Du bist Ansprechperson – geleistete Dienste in deinem Bereich festhalten</span></span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
         ) : null}
 
         <section aria-labelledby="duty-mine-heading" className="mb-12">
