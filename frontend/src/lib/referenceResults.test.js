@@ -1,4 +1,4 @@
-import { autoPlaces, countFieldErrors, emptyMap, emptyMatch, emptyRow, fieldErrors, formToPayload, pastedToRows, problemsByRow, scoredText, sheetToForm } from "@/lib/referenceResults";
+import { autoPlaces, countFieldErrors, emptyRow, fieldErrors, formToPayload, pastedToRows, problemsByRow, scoredText, sheetToForm } from "@/lib/referenceResults";
 import { parseResultPaste } from "@/lib/resultPaste";
 
 // Ergebnisse eintragen (#1744): Formular ↔ Vertrag des Servers. Nur erfundene Namen.
@@ -11,7 +11,7 @@ const PEOPLE = [
 test("Platz aus der Reihenfolge, Nichtstart ohne Platz, leere Zeilen fallen weg", () => {
   const rows = [emptyRow({ name: "Alpha" }), emptyRow(), emptyRow({ name: "Gamma", marks: ["dns"] }), emptyRow({ name: "Delta" })];
   expect(Object.values(autoPlaces(rows))).toEqual([1, null, 3]);
-  const { payload, rowKeys } = formToPayload({ rows, matches: [], table: [], note: "" }, { points_mode: "scheme" });
+  const { payload, rowKeys } = formToPayload({ rows, note: "" }, { points_mode: "scheme" });
   expect(payload.rows.map((row) => [row.name, row.place])).toEqual([["Alpha", 1], ["Gamma", null], ["Delta", 3]]);
   expect(rowKeys).toEqual([rows[0].key, rows[2].key, rows[3].key]);
   expect(payload.note).toBeNull();
@@ -23,35 +23,33 @@ test("Punkte: leer nach Schlüssel, eingetragen laut Veranstalter, „überschre
     emptyRow({ name: "Beta", points: "12,5", override: true, penalty_points: "5", start_number: "7" }),
     emptyRow({ name: "Gamma" }),
   ];
-  const scheme = formToPayload({ rows, matches: [], table: [], note: "" }, { points_mode: "scheme" }).payload.rows;
+  const scheme = formToPayload({ rows, note: "" }, { points_mode: "scheme" }).payload.rows;
   expect(scheme[0]).toMatchObject({ participant_id: "p1", place: 2, points: 18, points_source: "organizer" });
   expect(scheme[0].name).toBeUndefined();
   expect(scheme[1]).toMatchObject({ name: "Beta", start_number: "7", points: 12.5, points_source: "manual", penalty_points: 5 });
   expect(scheme[2]).toMatchObject({ points: null, points_source: "scheme" });
-  const organizer = formToPayload({ rows, matches: [], table: [], note: "" }, { points_mode: "organizer" }).payload.rows;
+  const organizer = formToPayload({ rows, note: "" }, { points_mode: "organizer" }).payload.rows;
   expect(organizer.map((row) => row.points_source)).toEqual(["organizer", "manual", "scheme"]);
 });
 
 test("gespeichertes Blatt zurück ins Formular – Namen aus den Teilnehmern, offizieller Gesamtstand", () => {
   const form = sheetToForm({
     rows: [{ participant_id: "p2", place: 1, team: "Test GP", points: 25, points_source: "manual", marks: ["pole"], penalty_points: 0 }],
-    official_totals: { p2: 50 }, matches: [], official_table: [], note: "vorläufig",
+    official_totals: { p2: 50 }, note: "vorläufig",
   }, PEOPLE);
   expect(form.rows[0]).toMatchObject({ participant_id: "p2", name: "Beta", place: "1", points: "25", override: true, marks: ["pole"], official_total: "50" });
   expect(form.note).toBe("vorläufig");
   expect(sheetToForm(null, PEOPLE).rows).toHaveLength(1);
-  const league = sheetToForm(null, PEOPLE, { kind: "team_league", teamName: "Probe Lions", opponent: "Test Eagles" });
-  expect(league.rows).toEqual([]);
-  expect(league.matches[0]).toMatchObject({ home: "Probe Lions", away: "Test Eagles" });
 });
 
-test("Team-Liga: Spiel mit Maps und Aufstellung, Tabelle ohne leere Werte", () => {
-  const form = sheetToForm(null, PEOPLE, { kind: "team_league", teamName: "Probe Lions", opponent: "Test Eagles" });
-  form.matches[0] = { ...form.matches[0], home_score: "2", away_score: "1", maps: [{ key: "m", name: "Probe Map", home_score: "13", away_score: "9" }, { key: "x", name: "", home_score: "", away_score: "" }], lineup: [{ participant_id: "p1", name: "Alpha" }, { participant_id: "", name: "Neu" }] };
-  form.table = [{ rank: 1, team: "Probe Lions", played: 3, won: 2, drawn: null, lost: 1, score_for: null, score_against: null, score_diff: null, points: 6 }];
+test("Team-Liga ausgebaut (#2025): Spiele und Tabelle laut Veranstalter gehen nicht mehr mit", () => {
+  const form = sheetToForm({ rows: [{ participant_id: "p1", place: 1, marks: [], points_source: "scheme" }],
+    matches: [{ home: "Probe Lions", away: "Test Eagles", home_score: 2, away_score: 1 }], official_table: [{ team: "Probe Lions", rank: 1 }] }, PEOPLE);
+  expect(form).not.toHaveProperty("matches");
+  expect(form).not.toHaveProperty("table");
   const { payload } = formToPayload(form, {});
-  expect(payload.matches).toEqual([{ home: "Probe Lions", away: "Test Eagles", home_score: 2, away_score: 1, maps: [{ name: "Probe Map", home_score: 13, away_score: 9 }], lineup: [{ participant_id: "p1" }, { name: "Neu" }] }]);
-  expect(payload.official_table).toEqual([{ team: "Probe Lions", rank: 1, played: 3, won: 2, lost: 1, points: 6 }]);
+  expect(payload).not.toHaveProperty("matches");
+  expect(payload).not.toHaveProperty("official_table");
 });
 
 test("eingefügte Liste: bekannte Namen gleich mit Kennung", () => {
@@ -96,10 +94,8 @@ function storedFrom(payload) {
   });
   return {
     rows,
-    matches: payload.matches.map((match) => ({ ...match, lineup: match.lineup.map((ref) => ref.participant_id) })),
     official_totals: totals,
     official_team_totals: payload.official_team_totals,
-    official_table: payload.official_table,
     note: payload.note,
   };
 }
@@ -113,10 +109,8 @@ test("Öffnen und Speichern ohne Änderung ergibt dasselbe Blatt – jedes Feld 
       { participant_id: "p4", place: null, team: null, points: null, points_source: "organizer", marks: ["dns"], penalty_points: 0, note: null },
       { participant_id: "p5", place: 3, team: null, points: null, points_source: "scheme", marks: [], penalty_points: 0, note: null },
     ],
-    matches: [{ home: "Probe Lions", away: "Test Eagles", home_score: 2, away_score: 1, maps: [{ name: "Probe Map", home_score: 13, away_score: 9 }], lineup: ["p1", "p2"] }],
     official_totals: { p1: 51, p2: 30.5 },
     official_team_totals: { "Probe Racing": 77, "Test GP": 40 },
-    official_table: [{ team: "Probe Lions", rank: 1, played: 3, won: 2, drawn: 0, lost: 1, score_for: 5, score_against: 3, score_diff: 2, points: 6 }],
     note: "vorläufig",
   };
   const people = [...PEOPLE, { id: "p3", name: "Gamma" }, { id: "p4", name: "Delta" }, { id: "p5", name: "Epsilon" }];
@@ -126,24 +120,19 @@ test("Öffnen und Speichern ohne Änderung ergibt dasselbe Blatt – jedes Feld 
   }
 });
 
-test("ungültige Zahlen werden nie still umgedeutet: Feldfehler je Zeile, Spiel und Map", () => {
+test("ungültige Zahlen werden nie still umgedeutet: Feldfehler je Zeile", () => {
   const rows = [
     emptyRow({ name: "Alpha", place: "1,5", points: "12,5" }),
     emptyRow({ name: "Beta", place: "0", points: "zwölf", penalty_points: "-1", official_total: "1.2.3" }),
     emptyRow({ name: "Gamma", place: "3.", points: "-2", penalty_points: "2,5", official_total: "40" }),
   ];
-  const match = { ...emptyMatch({ home: "Probe Lions", away: "Test Eagles" }), home_score: "2", away_score: "",
-    maps: [{ ...emptyMap(), name: "Probe Map", home_score: "13", away_score: "x" }, { ...emptyMap(), name: "", home_score: "5", away_score: "" }] };
-  const errors = fieldErrors({ rows, matches: [match], table: [], note: "" });
+  const errors = fieldErrors({ rows, note: "" });
   expect(errors[rows[0].key]).toEqual({ place: "Platz als ganze Zahl von 1 bis 1000." });
   expect(Object.keys(errors[rows[1].key])).toEqual(["place", "points", "penalty_points", "official_total"]);
   expect(errors[rows[2].key]).toBeUndefined();
-  expect(errors[match.key]).toEqual({ away_score: "Ergebnis fehlt." });
-  expect(errors[match.maps[0].key]).toEqual({ away_score: "Stand als Zahl ab 0." });
-  expect(errors[match.maps[1].key]).toEqual({ name: "Name der Map fehlt." });
-  expect(countFieldErrors(errors)).toBe(8);
+  expect(countFieldErrors(errors)).toBe(5);
   // Gültig: Dezimalkomma bei Punkten, Platz mit Punkt dahinter.
-  const { payload } = formToPayload({ rows: [rows[2]], matches: [], table: [], note: "" });
+  const { payload } = formToPayload({ rows: [rows[2]], note: "" });
   expect(payload.rows[0]).toMatchObject({ place: 3, points: -2, penalty_points: 2.5, official_total: 40 });
 });
 
@@ -173,7 +162,7 @@ test("Rennergebnis: Startnummer, Startplatz, Zeit, Abstand, schnellste Runde und
 
 test("Rennergebnis: eine Rundenzeit ohne Fahrer ist ein Feldfehler - außer genau eine Zeile ist markiert", () => {
   const rows = [emptyRow({ name: "Alpha", participant_id: "p1" }), emptyRow({ name: "Beta", participant_id: "p2" })];
-  const form = { rows, matches: [], table: [], note: "", fastestLap: { name: "", time: "1:31.4" }, driverOfTheDay: "" };
+  const form = { rows, note: "", fastestLap: { name: "", time: "1:31.4" }, driverOfTheDay: "" };
   expect(fieldErrors(form).race).toEqual({ fastest_lap: "Zur Rundenzeit fehlt der Fahrer – Namen eintragen oder genau eine Zeile als „Schnellste Runde“ markieren." });
   const marked = { ...form, rows: [{ ...rows[0], marks: ["fastest_lap"] }, rows[1]] };
   expect(fieldErrors(marked).race).toBeUndefined();
@@ -183,12 +172,12 @@ test("Rennergebnis: eine Rundenzeit ohne Fahrer ist ein Feldfehler - außer gena
 
 test("Rennergebnis: neue Namen gehen als Name, ohne Angaben fehlen die Felder, ein falscher Startplatz ist ein Feldfehler", () => {
   const rows = [emptyRow({ name: "Neu Nora", grid: "x" }), emptyRow({ name: "Alpha", participant_id: "p1" })];
-  const form = { rows, matches: [], table: [], note: "", fastestLap: { name: " neu nora ", time: " 1:31.4 " }, driverOfTheDay: "Gar Keiner" };
+  const form = { rows, note: "", fastestLap: { name: " neu nora ", time: " 1:31.4 " }, driverOfTheDay: "Gar Keiner" };
   expect(fieldErrors(form)[rows[0].key]).toEqual({ grid: "Startplatz als ganze Zahl von 1 bis 1000." });
   const { payload } = formToPayload(form);
   expect(payload.fastest_lap).toEqual({ name: "Neu Nora", time: "1:31.4" });
   expect(payload.driver_of_the_day).toEqual({ name: "Gar Keiner" });
-  const plain = formToPayload({ rows: [emptyRow({ name: "Alpha" })], matches: [], table: [], note: "" }).payload;
+  const plain = formToPayload({ rows: [emptyRow({ name: "Alpha" })], note: "" }).payload;
   expect(plain).not.toHaveProperty("fastest_lap");
   expect(plain).not.toHaveProperty("driver_of_the_day");
   expect(Object.keys(plain.rows[0])).not.toContain("grid");
@@ -207,7 +196,7 @@ test("Zeiten (#1981): mit Punkt oder Komma eingegeben, gespeichert mit Punkt; al
     emptyRow({ name: "Beta", participant_id: "p2", time: "1:20.407", gap: "+0,046" }),
     emptyRow({ name: "Gamma", time: "--:--.---", gap: "+--:--,---" }),
   ];
-  const { payload } = formToPayload({ rows, matches: [], table: [], note: "", fastestLap: { name: "Alpha", time: "1:19,999" }, driverOfTheDay: "" });
+  const { payload } = formToPayload({ rows, note: "", fastestLap: { name: "Alpha", time: "1:19,999" }, driverOfTheDay: "" });
   expect(payload.rows.map((row) => [row.time, row.gap])).toEqual([["1:20.361", undefined], ["1:20.407", "+0.046"], [undefined, undefined]]);
   expect(payload.fastest_lap.time).toBe("1:19.999");
   const old = sheetToForm({ rows: [{ participant_id: "p1", place: 1, marks: [], points_source: "scheme", time: "1:20,361", gap: "+0.046" }] }, PEOPLE);

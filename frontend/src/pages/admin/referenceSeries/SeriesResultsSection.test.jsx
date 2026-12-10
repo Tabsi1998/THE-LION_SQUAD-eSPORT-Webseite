@@ -385,33 +385,19 @@ test("Verwerfen mit veraltetem Stand: 409 zeigt den Hinweis zum Neuladen", async
   expect(apiMock.post).toHaveBeenCalledWith("/reference-series/admin/series/serie-1/rounds/r1/results/discard", { expected_version: 5 });
 });
 
-test("Team-Liga: Spiel mit Gegner, Maps und Aufstellung, Tabelle laut Veranstalter einfügen", async () => {
-  setup({ data: resultData({ series: { id: "serie-1", kind: "team_league", team_name: "Probe Lions", rules: { points_mode: "scheme" } }, round: { id: "r1", code: "R1", opponent: "Test Eagles" } }) });
+test("Team-Liga ausgebaut (#2025): ein altes Blatt mit Spielen und Tabelle zeigt nur die Ergebnisliste und schickt sie nicht mit", async () => {
+  const sheet = { status: "published", version: 5, rows: [{ participant_id: "p1", place: 1, points_source: "scheme", marks: [] }],
+    matches: [{ home: "Probe Lions", away: "Test Eagles", home_score: 2, away_score: 1, maps: [], lineup: [] }],
+    official_table: [{ team: "Probe Lions", rank: 1, points: 9 }], official_totals: {}, pending_draft: null };
+  setup({ data: resultData({ sheet }) });
   await openRound();
-  expect(screen.queryByTestId("result-rows-section")).toBeNull();
-  expect(screen.getByTestId("result-match-home")).toHaveValue("Probe Lions");
-  expect(screen.getByTestId("result-match-away")).toHaveValue("Test Eagles");
-  fireEvent.change(screen.getByTestId("result-match-home-score"), { target: { value: "2" } });
-  fireEvent.change(screen.getByTestId("result-match-away-score"), { target: { value: "1" } });
-  fireEvent.click(screen.getByTestId("result-map-add"));
-  fireEvent.change(screen.getByTestId("result-map-name"), { target: { value: "Probe Map" } });
-  fireEvent.change(screen.getByTestId("result-map-home"), { target: { value: "13" } });
-  fireEvent.change(screen.getByTestId("result-map-away"), { target: { value: "7" } });
-  fireEvent.change(screen.getByTestId("result-lineup-input"), { target: { value: "Alpha" } });
-  fireEvent.click(screen.getByTestId("result-lineup-add"));
-  fireEvent.change(screen.getByTestId("result-lineup-input"), { target: { value: "Ersatz Neu" } });
-  fireEvent.keyDown(screen.getByTestId("result-lineup-input"), { key: "Enter" });
-  expect(screen.getByTestId("result-lineup")).toHaveTextContent("Alpha");
-  fireEvent.change(screen.getByTestId("result-table-paste-text"), { target: { value: "Pl\tTeam\tSp\tPkt\n1\tProbe Lions\t3\t9\n2\tTest Eagles\t3\t6" } });
-  fireEvent.click(screen.getByTestId("result-table-paste-apply"));
-  expect(screen.getAllByTestId("result-table-row")).toHaveLength(2);
-
+  expect(screen.queryByTestId("result-matches")).toBeNull();
+  expect(screen.queryByTestId("result-table")).toBeNull();
   fireEvent.click(screen.getByTestId("result-submit"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
   const body = apiMock.post.mock.calls[0][1];
-  expect(body.rows).toEqual([]);
-  expect(body.matches).toEqual([{ home: "Probe Lions", away: "Test Eagles", home_score: 2, away_score: 1, maps: [{ name: "Probe Map", home_score: 13, away_score: 7 }], lineup: [{ participant_id: "p1" }, { name: "Ersatz Neu" }] }]);
-  expect(body.official_table).toEqual([{ team: "Probe Lions", rank: 1, played: 3, points: 9 }, { team: "Test Eagles", rank: 2, played: 3, points: 6 }]);
+  expect(body).not.toHaveProperty("matches");
+  expect(body).not.toHaveProperty("official_table");
 });
 
 test("422 beim Übernehmen: Fehler des Servers an den Zeilen statt Speichern", async () => {
@@ -486,13 +472,3 @@ test("ungültiger Platz oder ungültige Punkte: orange markiert, weder Vorschau 
   expect(apiMock.post.mock.calls[0][1].rows[0]).toMatchObject({ place: 1, points: 25.5 });
 });
 
-test("Team-Liga: fehlender Spielstand hält das Prüfen auf", async () => {
-  setup({ data: resultData({ series: { id: "serie-1", kind: "team_league", team_name: "Probe Lions", rules: { points_mode: "scheme" } }, round: { id: "r1", code: "R1", opponent: "Test Eagles" } }) });
-  await openRound();
-  fireEvent.change(screen.getByTestId("result-match-home-score"), { target: { value: "2" } });
-  expect(screen.getByTestId("result-match-invalid")).toHaveTextContent("Ergebnis fehlt.");
-  fireEvent.click(screen.getByTestId("result-submit"));
-  expect(apiMock.post).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByTestId("result-match-away-score"), { target: { value: "-1" } });
-  expect(screen.getByTestId("result-match-invalid")).toHaveTextContent("Ergebnis als Zahl ab 0.");
-});

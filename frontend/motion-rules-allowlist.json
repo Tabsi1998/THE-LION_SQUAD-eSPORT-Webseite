@@ -231,16 +231,6 @@
         "grund": "Bestand vor dem Prüftor (#1660): feste Dauer aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-motion-* bzw. duration-fast/mid/slow steht aus."
       }
     },
-    "src/components/tls/series/teamLeague.css": {
-      "token-duration": {
-        "anzahl": 5,
-        "grund": "Bestand vor dem Prüftor (#1660): feste Dauer aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-motion-* bzw. duration-fast/mid/slow steht aus."
-      },
-      "token-easing": {
-        "anzahl": 2,
-        "grund": "Bestand vor dem Prüftor (#1660): feste Kurve aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-ease bzw. ease-tls steht aus."
-      }
-    },
     "src/components/tls/tournament/RegistrationSheet.jsx": {
       "token-duration": {
         "anzahl": 1,

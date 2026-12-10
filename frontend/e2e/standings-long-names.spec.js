@@ -2,8 +2,8 @@ const { test, expect } = require("@playwright/test");
 const path = require("node:path");
 const fixture = require("./fixtures/tableScheduleGenerated.json");
 
-// Lange Teamnamen in allen Tabellen mit der Rangliste (#2498): Turnier-Rangliste, Ligaseite (Staffel) und Serienseite
-// einer Team-Liga. Bei 320, 390 und 1440 px bricht ein Name nur an Leerzeichen, Bindestrich, Punkt oder Unterstrich um -
+// Lange Teamnamen in allen Tabellen mit der Rangliste (#2498): Turnier-Rangliste und Ligaseite (Staffel);
+// die Serienseite der Team-Liga ist ausgebaut (#2025). Bei 320, 390 und 1440 px bricht ein Name nur an Leerzeichen, Bindestrich, Punkt oder Unterstrich um -
 // mitten im Wort nur, wenn das Wort allein breiter ist als die Spalte; nichts ist abgeschnitten, die Seite schiebt nicht
 // seitlich, und Name und Punkte stehen ohne Wischen nebeneinander. Mit SHOTS_2498=<Ordner> entstehen Bilder für Fabian.
 // Nur erfundene Namen.
@@ -85,33 +85,6 @@ async function leaguePage(page) {
   return page.getByTestId("league-staffel-A").locator(".tls-standings");
 }
 
-// Serienseite einer Team-Liga (wie ReferenceSeriesTeamLeague.test.jsx).
-const ROUNDS = [
-  { id: "r1", position: 1, code: "ST1", club_day: "2026-11-02", time: "20:00", state: "scored", kind: "regular", counts: true, opponent: NAMES[1] },
-  { id: "r2", position: 2, code: "ST2", club_day: "2026-11-09", time: "20:00", state: "scored", kind: "regular", counts: true, opponent: NAMES[0] },
-];
-const SERIES = {
-  lineage: { title: "Probe Liga", slug: "probe-liga", kind: "team_league", label: "4vs4", organizer: "Probe Verband", game_name: "Probespiel" },
-  series: { season: "2026", tier: "Division 1", title: null, season_slug: "2026-division-1", status: "active" },
-  rules: {}, today: "2026-11-20", progress: { total: 2, scored: 2, cancelled: 0, remaining: 0, next: null }, rounds: ROUNDS,
-  standings: null, final: null,
-  team_league: {
-    team_name: NAMES[2],
-    rules: { match_points: { win: 2, draw: 1, loss: 0 }, table_tiebreakers: ["score_diff", "wins"] },
-    table: { round_id: "r2", rows: NAMES.map((name, index) => ({ key: name, team: name, rank: index + 1, previous_rank: null, played: 2,
-      won: index < 3 ? 2 : 0, drawn: 0, lost: index < 3 ? 0 : 2, score_for: 6, score_against: 2, score_diff: 4 - index, points: index < 3 ? 4 : 0,
-      own: index === 2, form: ["W", "L"] })) },
-    rank_history: [], matchdays: [], lineup: { round_ids: [], players: [] }, path: [],
-  },
-};
-
-async function seriesPage(page) {
-  await baseRoutes(page);
-  await page.route("**/api/reference-series/public/probe-liga/2026-division-1", json(SERIES));
-  await page.goto("/references/series/probe-liga/2026-division-1");
-  return page.getByTestId("team-league-table-wrap").locator(".tls-standings");
-}
-
 // Bricht der Name mitten in einem Wort um, das allein in die Spalte passte? Gibt solche Wörter zurück.
 function badBreaks(name) {
   const chars = [];
@@ -154,7 +127,6 @@ function badBreaks(name) {
 const PAGES = [
   { key: "turnier-rangliste", open: tournamentPage },
   { key: "liga-staffel", open: leaguePage },
-  { key: "serie-teamliga", open: seriesPage },
 ];
 
 for (const { key, open } of PAGES) {

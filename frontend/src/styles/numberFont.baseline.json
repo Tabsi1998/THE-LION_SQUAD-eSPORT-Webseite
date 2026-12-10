@@ -35,7 +35,6 @@
   "components/tls/series/RacingGarage.jsx": 1,
   "components/tls/series/SeriesParts.jsx": 2,
   "components/tls/series/SeriesStandings.jsx": 4,
-  "components/tls/series/TeamLeague.jsx": 7,
   "components/tls/series/TournamentDays.jsx": 5,
   "components/tls/tournament/CheckinBoard.jsx": 1,
   "components/tls/tournament/MatchCallBox.jsx": 1,

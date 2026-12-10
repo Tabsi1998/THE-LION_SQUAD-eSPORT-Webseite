@@ -5,9 +5,9 @@ const { ENABLED, STATE_FILE, state, signIn, watch } = require("./abnahmeSession"
 
 // Abnahme gegen den echten Server (docs/entwicklung/abnahme-lokal.md): „Heute im Einsatz“ und „Läuft gerade“ auf der
 // Referenzen-Übersicht (#1748). Der Vorstand legt über die echten Routen eine Turnierserie (ein gewerteter Termin, einer
-// heute, einer in einer Woche) und eine Team-Liga (nächster Termin später) an, beide laufend. Ohne Anmeldung zeigt die
+// heute, einer in einer Woche) an, laufend (die Team-Liga ist ausgebaut, #2025). Ohne Anmeldung zeigt die
 // Übersicht dann „Läuft gerade“ (seit #1878 eine Kartenreihe): zuerst die Turnierserie mit dem Chip „Heute“
-// (Fortschritt, nächster Termin, Platz des Vereins, Link), dann die Liga - ohne fremde Namen, bei 1440 und 360 px ohne
+// (Fortschritt, nächster Termin, Platz des Vereins, Link) - ohne fremde Namen, bei 1440 und 360 px ohne
 // Überlauf, bei „Bewegung reduzieren“ ohne Puls. `ABNAHME_SHOTS` legt Bilder ab (optional). Nur erfundene Namen. Läuft nur mit ABNAHME=1.
 
 const SERIES = "/api/reference-series/admin";
@@ -48,7 +48,6 @@ test.describe("Abnahme #1748: Referenzen - Heute im Einsatz und Läuft gerade", 
     const memberName = `Probe Fahrer ${stamp}`;
     const foreign = [`Fremd Eins ${stamp}`, `Fremd Zwei ${stamp}`];
     const cupTitle = `Probe Monatscup der Lions Esports Akademie ${stamp}`; // lang: muss umbrechen
-    const ownTeam = `Lions Esports Akademie ${stamp}`;
     const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const wideContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const phoneContext = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
@@ -78,13 +77,6 @@ test.describe("Abnahme #1748: Referenzen - Heute im Einsatz und Läuft gerade", 
         status: "published", expected_version: version,
       }));
 
-      const league = await ok(await send(admin, "POST", `${SERIES}/lineages`, { title: `Probe Liga ${stamp}`, kind: "team_league", label: "4vs4" }));
-      const leagueSeason = await ok(await send(admin, "POST", `${SERIES}/series`, {
-        lineage_id: league.id, season: "2026", tier: "Division 1", status: "active", team_name: ownTeam,
-        rules: { points_mode: "organizer", match_points: { win: 2, draw: 1, loss: 0 }, table_tiebreakers: ["score_diff", "wins"] },
-      }));
-      await ok(await send(admin, "POST", `${SERIES}/series/${leagueSeason.id}/rounds`, { code: "ST1", day: viennaDayOffset(5), opponent: "Fremd Füchse" }));
-
       for (const [context, name] of [[wideContext, "breit"], [phoneContext, "handy"]]) {
         const page = await context.newPage();
         await signIn(page, "anon");
@@ -99,9 +91,6 @@ test.describe("Abnahme #1748: Referenzen - Heute im Einsatz und Läuft gerade", 
         await expect(card.getByTestId("running-place")).toContainText("2.");
         await expect(card.getByTestId("running-place")).toContainText("von 3");
         await expect(card.getByTestId("running-today-badge")).toBeVisible();
-        const leagueCard = page.getByTestId("references-running-list").getByTestId(`running-card-${league.slug}-${leagueSeason.season_slug}`);
-        await expect(leagueCard).toContainText("0 von 1 Spieltag gespielt");
-        await expect(leagueCard.getByTestId("running-place")).toContainText("Noch offen");
         // Fremde Namen kommen nirgends vor.
         const text = await running.innerText();
         for (const person of foreign) expect(text).not.toContain(person);

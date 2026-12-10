@@ -39,7 +39,7 @@ test("die gelesenen Zeilen werden Zeilen des Blatts – mit Kennung, Marken, Aus
   expect(rows.map((row) => row.ocr?.uncertain || [])).toEqual([[], ["start_number", "time"], ["name"]]);
   expect(openImageRows(rows)).toBe(2);
   // Im Body an den Server: Ausfall ohne Platz, Kennungen, Rennfelder; keine Felder aus dem Bild, die das Blatt nicht kennt.
-  const { payload } = formToPayload({ rows, matches: [], table: [], teamTotals: {}, note: "", ...imageFormFields(RESULT) });
+  const { payload } = formToPayload({ rows, teamTotals: {}, note: "", ...imageFormFields(RESULT) });
   expect(payload.rows.map((row) => [row.participant_id || row.name, row.place, row.marks])).toEqual([
     ["p1", 1, []], ["p2", 2, []], ["Dora Neu", null, ["dnf"]],
   ]);
@@ -58,7 +58,7 @@ test("Hinweis „wie in Saison …“ steht an der gelben Zeile; geändert geht 
   ] };
   const rows = imageToRows(result, PARTICIPANTS);
   expect(uncertainText(rows[0])).toBe("Name (gelesen „Emil Ek“, wie in Saison 1/2025)");
-  const form = (list) => ({ rows: list, matches: [], table: [], teamTotals: {}, note: "" });
+  const form = (list) => ({ rows: list, teamTotals: {}, note: "" });
   // Unverändert übernommen: nichts zu lernen.
   const plain = formToPayload(form(rows)).payload;
   expect(plain.rows.some((row) => "read_name" in row || "read_team" in row)).toBe(false);
@@ -112,7 +112,7 @@ test("unsichere schnellste Runde oder Fahrer des Tages sind gelbe Felder des Ren
 test("Punkte aus dem Bild gehen als Punkte laut Veranstalter mit; die Art der Sitzung steht im Kopf", () => {
   const rows = imageToRows({ ...RESULT, rows: [{ ...RESULT.rows[0], points: 25, color: "#e62832" }] }, PARTICIPANTS);
   expect([rows[0].points, rows[0].color]).toEqual(["25", "#e62832"]);
-  const { payload } = formToPayload({ rows, matches: [], table: [], teamTotals: {}, note: "" });
+  const { payload } = formToPayload({ rows, teamTotals: {}, note: "" });
   expect([payload.rows[0].points, payload.rows[0].points_source]).toEqual([25, "organizer"]);
   expect(imageHeader({ rows: [], track: { name: "Probering", uncertain: [] }, session: { name: "Qualifying", kind: "qualifying" } })).toEqual([
     { key: "track", label: "Strecke", value: "Probering", uncertain: false },
