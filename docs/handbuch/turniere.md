@@ -416,6 +416,10 @@ neuer Rechnung. Alles Weitere steht in [Abrechnung](../ABRECHNUNG.md).
 - Gültig ist der Zugang ab **Anmeldung öffnet** bzw. **Check-in ab** (das Frühere) bis zum Turnierende, nur solange
   das Turnier zwischen **Anmeldung offen** und **Pausiert** steht. Davor und danach gilt wieder die normale
   Sichtbarkeit – auch für einen weitergeleiteten Link.
+- Mit dem QR-Code geht die Anmeldung auch dann noch, wenn das Turnier schon auf **Check-in** steht – am Turniertag
+  kommen die Gäste genau dann (#2871). Die Seite zeigt dann „Anmeldung vor Ort offen“. Ohne QR-Code ist die Anmeldung
+  ab dem Check-in zu, mit **Anmeldung geschlossen** auch mit QR-Code. Nach dem Start meldet sich niemand mehr selbst an:
+  Die Seite sagt „Frag bei der Turnierleitung vor Ort nach“.
 - **Aushang drucken** öffnet ein A4-Blatt mit Turnier, Termin, Spiel und großem QR-Code. Der TV zeigt im
   Anmelde-Bildschirm denselben QR-Code, solange der Zugang gilt.
 - **Neuer Code** macht den alten QR-Code und alle damit schon geöffneten Zugänge sofort ungültig – etwa, wenn ein Foto

@@ -219,6 +219,11 @@ export function getRegistrationState(item, noun = "Anmeldung", now = Date.now())
     const suffix = openFromMs ? ` ab ${formatDateTime(item.registration_open_from)}` : "";
     return { state: "scheduled", canRegister: false, label: `${noun} öffnet${suffix}` };
   }
+  // Vor-Ort-Zugang am Turniertag (#2871): Mit eingelöstem QR-Code ist die Anmeldung im Check-in noch offen - das sagt
+  // der Server (`onsite_registration`), die Frist der Online-Anmeldung zählt dann nicht mehr.
+  if (item.status === "check_in" && item.onsite_registration === true) {
+    return { state: "open", canRegister: true, label: `${noun} vor Ort offen` };
+  }
   if (item.status !== "registration_open") {
     return { state: "closed", canRegister: false, label: `${noun} geschlossen` };
   }
