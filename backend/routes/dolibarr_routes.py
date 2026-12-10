@@ -176,10 +176,11 @@ async def _features(db, settings: dict) -> list[dict]:
                    f"{directory_entries} Einträge aus Dolibarr" + (f", davon {directory_without_account} ohne Konto" if directory_without_account else "")) if live and directory_code else ("erst im Modus Live" if directory_code else "aus (keine Einwilligung gewählt)"),
          "hint": "Wer in Dolibarr dieser Einwilligung zugestimmt hat, bekommt sein Vereinsprofil von selbst; Gamertag, Kurztext, Spiele und Foto kommen von der Mitgliedskarte (Reiter Verein), wenn sie dort gepflegt sind. Widerruf nimmt den Eintrag offline.",
          "switch": {"on": live and bool(directory_code), "kind": "select"}, "where": features_tab, "where_label": "Dolibarr → Funktionen"},
-        {"key": "participations", "label": "Teilnahmen in die Mitgliederakte (Check-ins und Turniere)",
+        {"key": "participations", "label": "Teilnahmen in die Mitgliederakte (Check-ins, Turniere und Helferdienste)",
          "enabled": live and participations_on and participations_module and not participations_last.get("error"), "state": participations_state,
          "hint": "Besuchte Vereinsevents (Check-in) und gespielte Turniere stehen beim Mitglied in Dolibarr – nur für Konten mit bestätigter Zuordnung, "
-                 "nie für Gäste. Helferdienste trägt das Vereinsmodul selbst ein. Braucht Vereine 1.8.0 und in Dolibarr das Recht "
+                 "nie für Gäste. Dazu geleistete Dienste aus dem Dienstplan der Website mit Stunden; Helferdienste aus dem "
+                 "Dolibarr-Helferaufruf trägt das Vereinsmodul selbst ein. Braucht Vereine 1.8.0 und in Dolibarr das Recht "
                  f"„{dolibarr_participations.RIGHT_LABEL}“.",
          "switch": {"on": participations_on}, "where": features_tab, "where_label": "Dolibarr → Funktionen", "participations": participations},
         {"key": "invoices", "label": "Rechnungen und Geschäftspartner in Dolibarr anlegen", "enabled": bool(settings.get("write_enabled")), "state": "an" if settings.get("write_enabled") else "aus",

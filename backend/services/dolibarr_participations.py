@@ -241,13 +241,16 @@ async def _withdrawn(db, rows: list[dict]) -> set[str]:
             if (tournament and tournament.get("status") not in DONE_TOURNAMENTS) or (reg and reg.get("status") not in PLAYED):
                 gone.add(row["external_id"])
     for row in by_type["duty"]:
-        # Zurück nur, wenn die Dienste der Person an dem Tag noch da sind, aber keiner mehr als geleistet gilt. Ohne Dienste (Konto
-        # gelöscht, Event gelöscht) bleibt die Meldung.
-        query = {"event_id": row["source"]["id"], "event_day": row["source"].get("day"), "user_id": row.get("user_id"),
-                 "kind": {"$in": ["duty", None]}, "removed": {"$ne": True}}
-        if not row.get("user_id") or not await db.duty_shifts.find_one(query, {"_id": 1}):
+        # Zurück, wenn Konto und Event noch bestehen, aber an dem Tag kein Dienst der Person mehr als geleistet gilt - zurückgesetzt,
+        # „nicht erschienen“, umgeteilt oder entfernt (QA #2850). Ist das Konto gelöscht oder das Event weg, bleibt die Meldung.
+        if not row.get("user_id") or not await db.events.find_one({"id": row["source"]["id"]}, {"_id": 1}):
             continue
-        if not await db.duty_shifts.find_one({**query, "done_state": "done", "done_minutes": {"$gt": 0}}, {"_id": 1}):
+        account = await db.users.find_one({"id": row["user_id"]}, {"_id": 0, "id": 1, "anonymized_at": 1, "deleted_at": 1})
+        if account is None or account.get("anonymized_at") or account.get("deleted_at"):
+            continue
+        done = {"event_id": row["source"]["id"], "event_day": row["source"].get("day"), "user_id": row["user_id"],
+                "kind": {"$in": ["duty", None]}, "removed": {"$ne": True}, "done_state": "done", "done_minutes": {"$gt": 0}}
+        if not await db.duty_shifts.find_one(done, {"_id": 1}):
             gone.add(row["external_id"])
     return gone
 

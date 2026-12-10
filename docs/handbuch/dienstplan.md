@@ -326,7 +326,9 @@ mehrtägigen Events die späteren Tage weiter planen.
 **Ins Vereinsmodul:** Ist der Schalter „Teilnahmen in die Mitgliederakte“ an (Dolibarr → Funktionen),
 gehen geleistete Dienste von Mitgliedern als **Helferdienst mit Stunden** in ihre Akte – je Event und Tag
 eine Meldung, erst am Tag danach. Sie zählen für Ehrenamt, Jahresbericht und die Erfolge „Helfer“ und
-„Helferstunden“. Ändert die Leitung danach die Zeit oder setzt zurück, zieht die Akte mit. Mehr dazu in
+„Helferstunden“. Ändert die Leitung danach die Zeit, setzt zurück, teilt um oder entfernt den Dienst, zieht die Akte
+mit – der Abgleich schaut dafür 30 Tage zurück (frühestens ab dem Einschalten des Schalters). Ältere Korrekturen und spät
+Erfasstes holt der Knopf „Letzte 12 Monate nachtragen“ unter Dolibarr → Funktionen. Mehr dazu in
 [DOLIBARR.md](../DOLIBARR.md#teilnahmen-in-der-mitgliederakte-vereine-ab-180-847).
 
 **In „Mein Dienst“** sieht jede Person an ihren eigenen Diensten „Geleistet · 4 Std.“ bzw. „Nicht

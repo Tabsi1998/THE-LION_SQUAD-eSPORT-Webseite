@@ -1439,8 +1439,11 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
     rows = await db.duty_shifts.find({"roster_id": roster["id"], "published": {"$ne": None}}, {"_id": 0}).to_list(SHIFT_MAX + 50)
     # Ohne Kennung (Konto gelöscht, Review #2635) steht ein Block nicht mehr im Plan der Helfer.
     published = [{**row["published"], "id": row["id"], "seen_at": row.get("seen_at"), "published_at": row.get("published_at"),
-                  # Stufe 4: Geleistet bzw. nicht erschienen - nur am eigenen Block ausgegeben (``mine``), nie im ganzen Plan.
-                  "done_state": row.get("done_state"), "done_minutes": row.get("done_minutes")}
+                  # Stufe 4: Geleistet bzw. nicht erschienen - nur am eigenen Block ausgegeben (``mine``), nie im ganzen Plan. Und nur,
+                  # solange der Block auch jetzt noch dieser Person gehört: umgeteilt, aber nicht veröffentlicht, ist es der Stand
+                  # eines anderen (QA #2850).
+                  **({"done_state": row.get("done_state"), "done_minutes": row.get("done_minutes")}
+                     if row.get("user_id") == row["published"].get("user_id") and not row.get("removed") else {})}
                  for row in rows if row.get("published") and row["published"].get("user_id")]
     mine = [row for row in published if row.get("user_id") == user["id"]]
     if not mine:

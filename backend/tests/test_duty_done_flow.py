@@ -345,3 +345,22 @@ async def test_my_duty_shows_own_done_state_only(flow):
     flow.act_as(ben)
     theirs = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
     assert next(row for row in theirs["mine"] if row["kind"] == "duty")["done_state"] == "no_show"
+
+
+@pytest.mark.asyncio
+async def test_my_duty_hides_the_state_after_reassignment(flow):
+    """QA #2850: Annas Dienst zurückgesetzt, auf Ben umgeteilt (noch nicht veröffentlicht) und für Ben erfasst - Anna sieht an ihrem
+    alten Block nicht Bens Stand."""
+    lead = await person(flow, "Leitung", areas=["club"])
+    anna, ben = await person(flow, "Anna Beispiel"), await person(flow, "Ben Muster")
+    event = await make_event(flow, days_ahead=-1)
+    view = await plan(flow, event, lead, [anna])
+    duty = duty_of(view, anna)
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], "state": "done"}]}))
+    view = await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], "state": None}]}))
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{duty['id']}", json={"version": view["roster"]["version"], "user_id": ben["id"]}))
+    await ok(await flow.post(f"{base(event)}/done", json={"rows": [{"shift_id": duty["id"], "state": "done", "minutes": 240}]}))
+    flow.act_as(anna)
+    mine = await ok(await flow.get(f"/api/events/{event['id']}/dienst"))
+    old = next(row for row in mine["mine"] if row["id"] == duty["id"])
+    assert "done_state" not in old and "done_minutes" not in old

@@ -146,6 +146,8 @@ async def test_deleted_account_keeps_the_entry_in_the_file(flow, fake):
     await dolibarr_participations.run(flow.db, today=TODAY)
     await duty_roster.scrub_person(flow.db, people["paula"]["id"])
     await flow.db.dolibarr_links.delete_many({"user_id": people["paula"]["id"]})
+    # Wie die Kontolöschung (``account_erasure``): das Konto bleibt anonymisiert stehen.
+    await flow.db.users.update_one({"id": people["paula"]["id"]}, {"$set": {"anonymized_at": "2026-09-25T10:00:00+00:00"}})
     result = await dolibarr_participations.run(flow.db, today=TODAY)
     assert result["retracted"] == 0
     assert set(filed(fake, 12)) == {"ds.ev-messe.2026-09-23.12", "ds.ev-messe.2026-09-24.12"}
@@ -156,3 +158,43 @@ async def test_hours_are_rounded_to_two_places():
     assert dolibarr_participations.hours_of(50) == 0.83
     assert dolibarr_participations.hours_of(0) == 0.0
     assert dolibarr_participations.hours_of(1440) == 24.0
+
+
+@pytest.mark.asyncio
+async def test_reassigned_duty_moves_the_entry_to_the_new_person(flow, fake):
+    """QA #2850: Paula erfasst und gemeldet, dann zurückgesetzt und auf Carl umgeteilt und für ihn erfasst - ohne Abgleich
+    dazwischen. Paulas Meldung geht zurück, Carls kommt."""
+    people = await scene(flow, fake)
+    await dolibarr_participations.run(flow.db, today=TODAY)
+    ids = people["ids"]
+    await flow.db.duty_shifts.update_one({"id": ids["p24"]}, {"$set": {"user_id": people["carl"]["id"], "done_state": "done",
+                                                                       "done_minutes": 150}})
+    result = await dolibarr_participations.run(flow.db, today=TODAY)
+    assert (result["sent"], result["retracted"]) == (1, 1), result
+    assert "ds.ev-messe.2026-09-24.12" not in filed(fake, 12)
+    assert filed(fake, 13)["ds.ev-messe.2026-09-24.13"]["hours"] == 2.5
+
+
+@pytest.mark.asyncio
+async def test_removed_duty_withdraws_the_entry(flow, fake):
+    """QA #2850: zurückgesetzt und entfernt (gelöscht oder als entfernt markiert) - die Meldung geht zurück."""
+    people = await scene(flow, fake)
+    await dolibarr_participations.run(flow.db, today=TODAY)
+    ids = people["ids"]
+    await flow.db.duty_shifts.delete_one({"id": ids["p24"]})
+    await flow.db.duty_shifts.update_many({"id": {"$in": [ids["p23a"], ids["p23b"]]}}, {"$set": {"removed": True}})
+    result = await dolibarr_participations.run(flow.db, today=TODAY)
+    assert result["retracted"] == 2, result
+    assert not filed(fake, 12)
+
+
+@pytest.mark.asyncio
+async def test_deleted_event_keeps_the_entry(flow, fake):
+    people = await scene(flow, fake)
+    await dolibarr_participations.run(flow.db, today=TODAY)
+    await flow.db.events.delete_one({"id": "ev-messe"})
+    await flow.db.duty_shifts.delete_many({"event_id": "ev-messe"})
+    result = await dolibarr_participations.run(flow.db, today=TODAY)
+    assert result["retracted"] == 0
+    assert len(filed(fake, 12)) == 2
+    assert people
