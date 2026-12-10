@@ -65,17 +65,23 @@ for (const [label, viewport] of [["1920", { width: 1920, height: 1080 }], ["1280
   for (const size of ["", "&text_size=large"]) {
     for (const [kind, data] of CASES) {
       test(`${kind} ${label}${size ? " groß" : ""}: lange Namen ganz, nichts außerhalb des Bilds - auf jeder Seite`, async ({ page }) => {
-        test.setTimeout(90_000);
+        test.setTimeout(120_000);
         await page.setViewportSize(viewport);
         await page.clock.install({ time: new Date("2026-11-15T20:00:00+01:00") });
         await mockTvApi(page, { bracket: data });
+        // Die Test-Uhr steht: Folien wechseln nur, wenn der Test sie vorspult - auf einem langsamen Rechner geht so keine
+        // Seite verloren. Eine Seite steht etwa 12 Sekunden, der Test sieht jede Sekunde nach.
+        await page.clock.pauseAt(new Date("2026-11-15T20:00:01+01:00"));
         await page.goto(`${TV}${size}`);
-        await expect(page.getByTestId("bracket-tv")).toHaveAttribute("data-slide", "table", { timeout: 8000 });
+        const tv = page.getByTestId("bracket-tv");
+        for (let step = 0; step < 80 && (await tv.getAttribute("data-slide", { timeout: 100 }).catch(() => null)) !== "table"; step += 1) {
+          await page.clock.runFor(250);
+          await page.waitForTimeout(100);
+        }
+        await expect(tv).toHaveAttribute("data-slide", "table");
         const seen = new Map();
         let total = 1;
-        // Jeder Durchgang der Wiedergabeliste zeigt die nächste Seite; so lange nachsehen, bis jede einmal da war.
-        // Jeder Durchgang der Wiedergabeliste (Spielplan, Tabelle) zeigt die nächste Seite - mit der Test-Uhr vorgespult.
-        for (let step = 0; step < 80 && seen.size < total; step += 1) {
+        for (let step = 0; step < 240 && seen.size < total; step += 1) {
           const result = await inspect(page);
           const [current, count] = (result.page || "1/1").split("/").map(Number);
           if (!result.missing) total = count;
@@ -84,7 +90,7 @@ for (const [label, viewport] of [["1920", { width: 1920, height: 1080 }], ["1280
             if (SHOTS) await page.screenshot({ path: `${SHOTS}/tv-standings-${kind}-${label}${size ? "-gross" : ""}-${current}.png` });
           }
           await page.clock.runFor(1000);
-          await page.waitForTimeout(60);
+          await page.waitForTimeout(100);
         }
         expect(seen.size).toBe(total);
         for (const [current, result] of seen) {
