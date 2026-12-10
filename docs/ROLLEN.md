@@ -13,7 +13,7 @@ Rechte hängen an Bereichen, nicht an einer Rangfolge. Eine Person kann mehrere 
 | Turnierleitung | `tournaments` | Turniere, Events, Stationen, Fast Lap, Saisons, Spiele, Gewinne, Strafen, Zugangslinks, PDF-Exporte. Keine Liga: In einer Staffel gibt der Bereich nur noch, was jede Person lesen darf (#2203) |
 | Ligen | `leagues` | Alle Ligen, Seasons, Staffeln, Kader, Spiele und Ergebnisse der Liga, Vergabe der Zuständigen (#2203, [Rechte-Matrix](LIGA.md)) |
 | Redaktion | `content` | News, Galerie, Medien, Sponsoren, Partner, Referenzen, Serien (externe Wettbewerbe), Navigation, Sticker, Erfolge (Achievements), Seiten-Banner, Newsletter, Twitch-Streams |
-| Vereinsverwaltung | `club` | Mitglieder und öffentliche Profile (mit CSV-Export), Anträge, Dokumente (auch gesperrte Downloads), Vorteile, Vorstand, Stammdaten und Kontakt der Vereinsdaten, Kontakt-Inbox, Benutzerliste (lesen, Rechte-Verlauf, bannen mit Grund – Konten mit Adminbereich oder Admin-Rolle bannt nur der Superadmin, Superadmin-Konten niemand), Discord-Zähler |
+| Vereinsverwaltung | `club` | Mitglieder und öffentliche Profile (mit CSV-Export), Anträge, Dokumente (auch gesperrte Downloads), Vorteile, Vorstand, Stammdaten und Kontakt der Vereinsdaten, Kontakt-Inbox, Benutzerliste (lesen, Rechte-Verlauf, E-Mail von Hand bestätigen, bannen mit Grund – Konten mit Adminbereich oder Admin-Rolle bannt nur der Superadmin, Superadmin-Konten niemand), Discord-Zähler |
 | Finanzen | `finance` | Kosten und Abrechnung an Events (später Turnieren), Finanzübersicht mit Rechnungsaufträgen, Freigaben (#322, docs/ABRECHNUNG.md), Rechnungsangaben: Zahlungsziel, Zahlungsart, Bankkonto, Sprache der PDFs, „Steuersätze geprüft“, „gleich freigeben“ (#1358), „Zahlungs-QR-Code bei Rechnungen“ (#1244), Vereinsshop: Produkte, Preise, Varianten, Bestellungen (#1704, docs/SHOP.md), Sponsoren lesen und Sponsoring-Bericht mit Verlängerungsangebot (#2723; Sponsoren pflegen bleibt bei Redaktion) – die übrige Dolibarr-Technik bleibt bei System |
 | System | `system` | Einstellungen (Mail, Branding, Discord, Auth), Game-Server, Betrieb, Logs, Audit, App-Logs, Push-Tests, App-Versionen, E-Mail-Vorlagen, Wartungsläufe für Uploads |
 | Moderation | `moderation` | Moderationsseite: Meldungen, Wortfilter, Bildprüfung, Verwarnungen und Chat-Sperren (bei Konten mit Adminbereich nur der Superadmin, siehe unten); Direktnachrichten an jede Person. Keine Turnierrechte – wer zusätzlich als Helfer eingetragen ist, hat dort genau die Rechte des Einsatzes |
@@ -145,6 +145,11 @@ Die Liste ist nur zum Lesen: Name, Konto-Art, Rolle als Wort, Bereiche als Schil
   nach Eintippen des Namens).
 - **Club-Admin und Vereinsverwaltung:** sehen Rolle und Bereiche als Text, ohne Auswahl, und sperren Spieler-Konten mit
   Grund. Die Person bekommt den Grund per Mail („Konto gesperrt“); er steht auch im Protokoll.
+- **E-Mail von Hand bestätigen** (Vereinsverwaltung, `POST /api/users/{id}/confirm-email`, #2880): wenn die
+  Bestätigungsmail nicht ankommt. Nur bei unbestätigten, aktiven Konten, nie beim eigenen, immer mit Grund (mindestens
+  fünf Zeichen); Konten mit Adminbereich oder Admin-Rolle bestätigt nur der Superadmin. Im Protokoll steht
+  `user.email_confirmed_by_hand` mit Person, Zeit und Grund. Weil der Zugriff aufs Postfach damit nicht bewiesen ist,
+  ordnet die Website ein solches Konto **nie von selbst** einem Dolibarr-Mitglied zu – das geht nur von Hand.
 - Zum Mitgliedsantrag eingeladen wird auf „Bewerbungen“ (#1356); das Blatt zeigt nur den Stand („eingeladen am …“).
 - **Rechte-Verlauf** (Vereinsverwaltung, `GET /api/users/{id}/rights-history`, #2125): Rollen, Freigaben und Vorstandsposten dieser Person, nur mit Art, Werten, Zeit und Name der handelnden Person; kein Griff ins ganze Protokoll.
 - Wer Rolle, Freigabe oder Posten bekommt oder verliert, bekommt eine Meldung, die sich nicht abbestellen lässt (Art `rights_change`), bei neuem Adminbereich mit dem Hinweis auf die Zwei-Faktor-Anmeldung.

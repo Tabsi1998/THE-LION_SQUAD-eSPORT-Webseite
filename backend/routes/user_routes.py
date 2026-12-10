@@ -1270,6 +1270,44 @@ async def unban_user(user_id: str, body: BanBody | None = None, me: dict = Depen
     return {"ok": True}
 
 
+@router.post("/{user_id}/confirm-email")
+async def confirm_email_by_hand(user_id: str, body: BanBody | None = None, me: dict = Depends(require_area("club"))):
+    """E-Mail von Hand bestätigen (#2880), wenn die Bestätigungsmail nicht ankommt. Nie das eigene Konto, immer mit Grund;
+    Konten mit Adminbereich nur durch den Superadmin. Der Zugriff aufs Postfach ist damit nicht bewiesen - das Kennzeichen
+    ``email_verified_manually`` hält solche Konten aus der automatischen Dolibarr-Zuordnung heraus."""
+    from services.permissions import ban_protected
+
+    if user_id == me["id"]:
+        raise HTTPException(status_code=403, detail="Die eigene E-Mail-Adresse bestätigt eine andere Person.")
+    db = get_db()
+    target = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "role": 1, "areas": 1, "email": 1,
+                                                       "email_verified": 1, "is_active": 1, "is_banned": 1})
+    if not target:
+        raise HTTPException(status_code=404, detail="Nutzer nicht gefunden")
+    if me.get("role") != "superadmin" and await ban_protected(target, db):
+        raise HTTPException(status_code=403, detail="Bei Konten mit Adminbereich oder Admin-Rolle bestätigt nur der Superadmin die E-Mail-Adresse.")
+    reason = ((body.reason if body else None) or "").strip()
+    if len(reason) < BAN_REASON_MIN_LENGTH:
+        raise HTTPException(status_code=422, detail=f"Bitte einen Grund angeben (mindestens {BAN_REASON_MIN_LENGTH} Zeichen).")
+    if target.get("is_banned") or target.get("is_active") is False:
+        raise HTTPException(status_code=409, detail="Das Konto ist gesperrt oder deaktiviert.")
+    if target.get("email_verified") is not False:
+        return {"ok": True, "already": True}
+    now = now_utc()
+    result = await db.users.update_one(
+        {"id": user_id, "email": target.get("email"), "email_verified": False},
+        {"$set": {"email_verified": True, "email_verified_manually": True, "email_verified_at": now, "updated_at": now.isoformat()},
+         "$unset": {"signup_next": ""}},
+    )
+    if not result.modified_count:
+        return {"ok": True, "already": True}
+    # Offene Links aus den Mails sind damit erledigt.
+    await db.email_verification_tokens.update_many({"user_id": user_id, "used": False}, {"$set": {"used": True, "used_at": now}})
+    await db.audit_logs.insert_one({"id": new_id(), "action": "user.email_confirmed_by_hand", "target_id": user_id,
+                                     "actor_id": me["id"], "data": {"reason": reason}, "created_at": now.isoformat()})
+    return {"ok": True}
+
+
 @router.put("/{user_id}/role")
 @router.post("/{user_id}/role")
 async def set_role(user_id: str, body: RoleUpdate, me: dict = Depends(require_super())):

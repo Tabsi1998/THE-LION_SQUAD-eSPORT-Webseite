@@ -215,3 +215,32 @@ test("ohne Vereinsverwaltung, beim eigenen Konto und bei Superadmin-Konten gibt 
   sheet = await openSheet(user, "helferin");
   expect(within(sheet).queryByTestId("user-sheet-profile-reset")).toBeNull();
 });
+describe("E-Mail von Hand bestätigen (#2880)", () => {
+  const OPEN = { id: "u-7", username: "neu", display_name: "Nina Neu", email: "n@example.test", role: "player", areas: [], ban_protected: false, email_verified: false };
+  const LEAD = { ...OPEN, id: "u-8", username: "leitung", display_name: "Lea Leitung", ban_protected: true };
+
+  beforeEach(() => {
+    authState.isSuperAdmin = false;
+    authState.can = (area) => area === "club";
+    apiMock.get.mockResolvedValue({ data: [...USERS, OPEN, LEAD] });
+  });
+
+  it("schickt den Grund erst nach der Rückfrage", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await openSheet(user, "neu");
+    const button = screen.getByTestId("user-sheet-confirm-email-submit");
+    expect(button).toBeDisabled();
+    await user.type(screen.getByTestId("user-sheet-confirm-email-reason"), "Vor Ort ausgewiesen");
+    await user.click(button);
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/users/u-7/confirm-email", { reason: "Vor Ort ausgewiesen" }));
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["spieler", "leitung"])("zeigt den Knopf nicht bei %s", async (username) => {
+    const user = userEvent.setup();
+    renderPage();
+    await openSheet(user, username);
+    expect(screen.queryByTestId("user-sheet-confirm-email")).not.toBeInTheDocument();
+  });
+});
