@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.128.0 (10.12.2026)
+
+### Neu
+
+* Startgeld vor Ort – bar oder Karte beim Check-in mit Beleg statt Rechnung vorab (#2882)
+* **turniertag:** Aufruf „Du bist dran“ groß über der offenen Website (#2876)
+* Vereinsverwaltung kann E-Mail-Adressen von Hand bestätigen (#2883)
+
+### Fehlerbehebungen
+
+* **turniere:** Ergebnisbild ohne doppeltes ESPORTS, Umbau-Vorschlag nennt Loser-Runden (#2887)
+* **turniere:** Finallauf zu viert vergibt Platz 3 und 4 selbst (#2877)
+* **turniere:** Rangliste und Auszeichnung nur für, wer gespielt hat (#2884)
+* **turniere:** Verspätete rücken auf freie Plätze in Läufen nach (#2879)
+* **turniere:** Vor-Ort-QR meldet auch im Check-in noch an (#2878)
+* **tv:** QR-Code im Check-in führt zum Vor-Ort-Zugang (#2895)
+* **web:** Serien, Konto-Kasten und SEO-Vorschau zeigen lange Namen ganz statt mit „…“ (#2866)
+* **web:** TV-Tabelle und Aufruf-Tafel schätzen breite Zeichen genauer (#2867)
+
+### Dokumentation
+
+* Team-Liga ausbauen, Teil 6 – Handbuch, Neuigkeiten und ungenutzte Reste (#2865)
+
 ## 1.127.0 (10.12.2026)
 
 ### Neu
