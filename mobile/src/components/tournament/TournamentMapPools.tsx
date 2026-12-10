@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { api } from "../../lib/api";
 import { idSegment } from "../../lib/apiIds";
-import { tournamentPoolSections } from "../../lib/teamLeague";
+import { tournamentPoolSections } from "../../lib/mapPools";
 import { Card } from "../Card";
 import { MapPoolView } from "../references/MapCards";
 

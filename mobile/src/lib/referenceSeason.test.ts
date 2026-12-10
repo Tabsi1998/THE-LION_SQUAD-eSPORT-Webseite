@@ -18,7 +18,7 @@ import {
 } from "./referenceSeason";
 
 // Saison einer Serie in der App (#1945, nur lesen) - dieselben Regeln wie die Serienseite im Web
-// (frontend/src/lib/racingLeague.js, teamLeague.js, referenceCalendar.js, referenceSeriesTable.js). Alles kommt
+// (frontend/src/lib/racingLeague.js, referenceCalendar.js, referenceSeriesTable.js). Alles kommt
 // gespeichert vom Server; fremde Namen stehen nur in Tabellen, außerhalb nur öffentliche Vereinsfahrer. Erfundene Namen.
 
 const res = (round_id: string, place: number | null, points: number, marks: string[] = []) => ({ round_id, place, points, marks, counted: true, dropped: false });
@@ -57,7 +57,9 @@ test("Kopf und Reiter je Art: Rennliga mit Kalender, Tabelle und Fahrern", () =>
   expect(seasonTitle(RACING)).toBe("Probe Racing League 2026 · Liga 1");
   expect(seasonTitle({ ...RACING, series: { ...RACING.series, title: "PRL 35 · Season 2026" } })).toBe("PRL 35 · Season 2026");
   expect(seasonTabs(RACING).map((tab) => tab.label)).toEqual(["Kalender", "Tabelle", "Fahrer", "Statistik"]);
-  expect(seasonTabs({ ...RACING, racing: null, lineage: { kind: "team_league" }, team_league: { matchdays: [] } }).map((tab) => tab.label)).toEqual(["Spieltage", "Tabelle"]);
+  // Team-Liga ausgebaut (#2025): eine alte Saison dieser Art bekommt keine Spieltage, Kader oder Maps mehr.
+  const oldLeague = { lineage: { kind: "team_league" }, team_league: { matchdays: [{ round: { id: "a" } }] } } as unknown as SeasonPage;
+  expect(seasonTabs(oldLeague).map((tab) => tab.label)).toEqual(["Termine", "Tabelle"]);
   expect(seasonTabs({ lineage: { kind: "series" } }).map((tab) => tab.label)).toEqual(["Termine", "Tabelle"]);
   expect(seasonWebPath("prl", "2026")).toBe("/references/series/prl/2026");
 });
@@ -70,18 +72,15 @@ test("Kennzahlen ohne Nullen: Runden, bester Vereinsfahrer und bestes Vereinstea
   ]);
   // Ohne Stand und ohne Vereinsfahrer: nur, was da ist.
   expect(seasonFigures({ ...RACING, progress: { total: 0, scored: 0 }, standings: null, racing: { club_teams: [] } })).toEqual([]);
-  const league: SeasonPage = {
+  // Team-Liga ausgebaut (#2025): Spieltage und Tabelle der Team-Liga zählen nicht mehr mit.
+  const league = {
     lineage: { kind: "team_league" },
     team_league: {
-      matchdays: [{ round: { id: "a", state: "scored" }, match: { outcome: "win", score_for: 3, score_against: 1, points: 3 } }, { round: { id: "b", state: "planned" }, match: null }],
-      table: { rows: [{ key: "Fremd", team: "Fremd", rank: 1, points: 6, played: 2, own: false }, { key: "Lions", team: "Lions", rank: 2, points: 3, played: 1, own: true }] },
+      matchdays: [{ round: { id: "a", state: "scored" }, match: { outcome: "win", points: 3 } }],
+      table: { rows: [{ key: "Lions", team: "Lions", rank: 2, points: 3, played: 1, own: true }] },
     },
-  };
-  expect(seasonFigures(league)).toEqual([
-    { key: "progress", value: "1/2", label: "Spieltage" },
-    { key: "rank", value: "2.", label: "von 2 Teams" },
-    { key: "points", value: "3", label: "Punkte" },
-  ]);
+  } as unknown as SeasonPage;
+  expect(seasonFigures(league)).toEqual([]);
 });
 
 test("Kalender: Kürzel, Ort, Land, Stand, Tag - heute als „Heute“; ohne Land kein Platzhalter", () => {

@@ -1,9 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ReferenceSeasonScreen } from "./ReferenceSeasonScreen";
 
-// Original-Bilder des Veranstalters (#1933) auf der Saison: im Kalender je Runde (alle Läufe, mit Lauf beschriftet) und
-// an der Spieltag-Karte der Team-Liga. Ein älterer Server schickt `originals` nicht - dann gibt es keinen Knopf.
+// Original-Bilder des Veranstalters (#1933) auf der Saison: im Kalender je Runde (alle Läufe, mit Lauf beschriftet). Die
+// Spieltag-Karte der Team-Liga ist mit #2025 ausgebaut. Ein älterer Server schickt `originals` nicht - dann gibt es keinen Knopf.
 // Erfundene Namen.
 
 const mockGet = jest.fn();
@@ -50,30 +50,6 @@ test("Kalender: „Original ansehen“ je Runde mit allen Läufen, beschriftet m
   expect(screen.getByTestId("original-viewer-label")).toHaveTextContent("Sprint · Rennen");
   await fireEvent.press(screen.getByTestId("original-viewer-next"));
   expect(screen.getByTestId("original-viewer-label")).toHaveTextContent("Rennen · Scoreboard · Map 1");
-});
-
-test("Team-Liga: „Original ansehen“ an der Spieltag-Karte mit Gegner als Überschrift", async () => {
-  mockGet.mockResolvedValue({ data: {
-    lineage: { title: "Probe Liga", slug: "pl", kind: "team_league" },
-    series: { season: "S3", season_slug: "s3" },
-    rounds: [],
-    originals: { a: [pic("o9", "scoreboard", { map: 2 })] },
-    team_league: {
-      matchdays: [
-        { round: { id: "a", code: "ST1", club_day: "2026-10-01", state: "scored" }, match: { opponent: "Fremd Adler", home: true, outcome: "win", score_for: 3, score_against: 1, maps: [] } },
-        { round: { id: "b", code: "ST2", club_day: "2026-10-08", state: "planned", opponent: "Fremd Bären" }, match: null },
-      ],
-      table: { rows: [] },
-    },
-  } });
-  await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("pl", "s3")} />);
-  await waitFor(() => expect(screen.getByTestId("season-matchday-a")).toBeTruthy());
-  const button = within(screen.getByTestId("season-matchday-a")).getByTestId("season-matchday-originals-a");
-  expect(button.props.accessibilityLabel).toBe("Original ansehen");
-  expect(screen.queryByTestId("season-matchday-originals-b")).toBeNull();
-  await fireEvent.press(button);
-  expect(screen.getByText("ST1 · gegen Fremd Adler")).toBeTruthy();
-  expect(screen.getByTestId("original-viewer-label")).toHaveTextContent("Scoreboard · Map 2");
 });
 
 test("älterer Server ohne `originals`: kein Knopf, kein Absturz", async () => {

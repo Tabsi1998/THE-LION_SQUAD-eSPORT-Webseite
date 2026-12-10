@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ReferenceSeasonScreen } from "./ReferenceSeasonScreen";
 
 // Saison einer Serie in der App (#1945, freigegebener Entwurf „AppSaison“, nur lesen): Rennliga mit Kalender, Tabelle und
-// Fahrern, Team-Liga mit Spieltagen und Tabelle. Land als Text, solange die App keine Flaggen hat (#1925). Was fehlt,
+// Fahrern, Turnierserie mit Terminen und Tabelle. Land als Text, solange die App keine Flaggen hat (#1925). Was fehlt,
 // öffnet „Im Web öffnen“. Ein alter Server oder eine unbekannte Saison: Hinweis statt Absturz. Erfundene Namen.
 
 const mockGet = jest.fn();
@@ -39,7 +39,6 @@ const RACING = {
     drivers: { mira: { team: "TLS-DarkFriday" }, kai: { team: "TLS-Lions" } },
     teams: { rows: [{ team: "Team Nord", rank: 1, points: 400 }, { team: "TLS-Lions", rank: 2, points: 390 }] },
   },
-  team_league: null,
 };
 
 // Flaggen (#1925) lädt die App von der Website - hier eine kleine Probe-Flagge.
@@ -85,7 +84,6 @@ test("Turnierserie mit Art-Profil (#2024): Turniertage, kein Ort und keine Flagg
     ],
     standings: { rows: [] },
     racing: null,
-    team_league: null,
     profile: { kind: "series", fields: { venue: false, country: false }, vocab: { round_one: "Turniertag", round_many: "Turniertage", open_round: "Termin folgt" } },
   } });
   await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("tft", "2026")} />);
@@ -127,28 +125,26 @@ test("Fahrer: nur öffentliche Vereinsfahrer mit Platz, Team und Saison", async 
   expect(screen.queryByTestId("season-driver-ext1")).toBeNull();
 });
 
-test("Team-Liga: Spieltage mit Ergebnis aus eigener Sicht und Tabelle", async () => {
+test("Team-Liga ausgebaut (#2025): schickt ein älterer Server noch Spieltage, zeigt die App sie nicht", async () => {
   mockGet.mockResolvedValue({ data: {
     lineage: { title: "Probe Liga", slug: "pl", kind: "team_league", game_name: "Black Ops 7" },
     series: { season: "S3", tier: "Newcomer I", season_slug: "s3" },
     rounds: [],
+    standings: { rows: [] },
     team_league: {
-      matchdays: [
-        { round: { id: "a", code: "ST1", club_day: "2026-10-01", time: "20:00", state: "scored" }, match: { opponent: "Fremd Adler", home: true, outcome: "win", score_for: 3, score_against: 1, points: 3, maps: [] } },
-        { round: { id: "b", code: "ST2", club_day: "2026-10-08", time: "20:00", state: "planned", opponent: "Fremd Bären" }, match: null },
-      ],
-      table: { rows: [{ key: "Fremd Adler", team: "Fremd Adler", rank: 1, points: 6, played: 2, own: false }, { key: "Lions Probe", team: "Lions Probe", rank: 2, points: 3, played: 1, own: true }] },
+      matchdays: [{ round: { id: "a", code: "ST1", club_day: "2026-10-01", state: "scored" }, match: { opponent: "Fremd Adler", home: true, outcome: "win", score_for: 3, score_against: 1, points: 3 } }],
+      table: { rows: [{ key: "Lions Probe", team: "Lions Probe", rank: 2, points: 3, played: 1, own: true }] },
     },
   } });
   await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("pl", "s3")} />);
   await waitFor(() => expect(screen.getByText("Probe Liga S3 · Newcomer I")).toBeTruthy());
+  // Die Art bleibt als Name einer archivierten Spur.
   expect(screen.getByText("Team-Liga · Black Ops 7")).toBeTruthy();
-  const first = screen.getByTestId("season-matchday-a");
-  expect(within(first).getByText("gegen Fremd Adler · Heim")).toBeTruthy();
-  expect(within(first).getByText("3:1")).toBeTruthy();
-  expect(within(screen.getByTestId("season-matchday-b")).getByText("Geplant")).toBeTruthy();
-  await fireEvent.press(screen.getByRole("tab", { name: "Tabelle" }));
-  expect(screen.getByTestId("season-league-Lions Probe").props.accessibilityLabel).toContain("unser Team");
+  expect(screen.queryByRole("tab", { name: "Spieltage" })).toBeNull();
+  expect(screen.getByRole("tab", { name: "Termine" })).toBeTruthy();
+  expect(screen.queryByTestId("season-matchday-a")).toBeNull();
+  expect(screen.queryByText(/Fremd Adler/)).toBeNull();
+  expect(screen.queryByTestId("season-figures")).toBeNull();
 });
 
 // ---------------------------------------------------------------- #1974: Runde mit Läufen, Sonderregeln, Statistik
@@ -241,49 +237,6 @@ test("Statistik auf einem älteren Server: Hinweis statt Absturz", async () => {
   await waitFor(() => expect(screen.getByText("Die Statistik lässt sich gerade nicht laden.")).toBeTruthy());
 });
 
-test("Team-Liga (#1931, #1616): Veto-Karten mit Bild, weitere Spiele, Kader mit Einsätzen, Maps mit Statistik und Pool", async () => {
-  const IMG = "/api/static/uploads/hafenkante.webp";
-  mockGet.mockResolvedValue({ data: {
-    lineage: { title: "Probe Liga", slug: "pl", kind: "team_league", game_name: "Black Ops 7" },
-    series: { season: "S3", season_slug: "s3" },
-    rounds: [{ id: "a", code: "ST1" }],
-    team_league: {
-      own_teams: ["Lions Probe"],
-      matchdays: [{
-        round: { id: "a", code: "ST1", club_day: "2026-10-01", time: "20:00", state: "scored" },
-        match: { opponent: "Fremd Adler", home: false, outcome: "win", score_for: 2, score_against: 1, points: 3, veto: [
-          { name: "Nebelwerk", role: "banned", by: "opponent", played: false, image_url: IMG },
-          { name: "Hafenkante", role: "picked", by: "own", picked: "own", played: true, score_for: 6, score_against: 3, outcome: "win", image_url: IMG },
-          { name: "Glutsenke", role: "decider", picked: "decider", played: false },
-        ] },
-        others: [{ home: "Fremd Bären", away: "Fremd Wölfe", home_score: 2, away_score: 0 }],
-      }],
-      table: { rows: [{ key: "Lions Probe", team: "Lions Probe", rank: 1, points: 3, played: 1, own: true }] },
-      lineup: { round_ids: ["a"], players: [{ key: "p1", name: "Mira Stahl", club_member: true, guest: false, round_ids: ["a"], appearances: 1, of: 1, all_seasons: 9 }] },
-      map_stats: [{ name: "Hafenkante", image_url: IMG, map_id: "hafen", played: 1, won: 1, picked_own: 1 }],
-    },
-    map_pool: { modes: [{ mode: null, label: "Alle Maps", maps: [{ map_id: "hafen", name: "Hafenkante", image_url: IMG }] }] },
-  } });
-  await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("pl", "s3")} />);
-  await waitFor(() => expect(screen.getByTestId("season-matchday-a")).toBeTruthy());
-  const day = screen.getByTestId("season-matchday-a");
-  expect(within(day).getByText("gegen Fremd Adler · Auswärts")).toBeTruthy();
-  expect(within(day).getByLabelText("Sieg 2:1, 3 Punkte")).toBeTruthy();
-  const veto = within(day).getByTestId("season-veto");
-  expect(within(veto).getByLabelText("Bann · Gegner, Nebelwerk")).toBeTruthy();
-  expect(within(veto).getByLabelText("Unsere Wahl, Hafenkante, 6:3, gewonnen")).toBeTruthy();
-  expect(within(veto).getByLabelText("Decider, Glutsenke, nicht gespielt")).toBeTruthy();
-  expect(within(day).queryByText("Fremd Wölfe")).toBeNull();
-  await fireEvent.press(within(day).getByTestId("season-matchday-others-a"));
-  expect(within(day).getByLabelText("Fremd Bären 2:0 Fremd Wölfe")).toBeTruthy();
-
-  await fireEvent.press(screen.getByRole("tab", { name: "Kader" }));
-  expect(screen.getByTestId("season-squad-p1").props.accessibilityLabel).toBe("Mira Stahl, Verein, Einsätze 1 von 1, 9 über alle Saisons");
-  await fireEvent.press(screen.getByRole("tab", { name: "Maps" }));
-  expect(screen.getByTestId("season-map-stat-hafen").props.accessibilityLabel).toBe("Hafenkante, Gespielt 1, Siege 1, Unsere Wahl 1");
-  expect(within(screen.getByTestId("season-map-pool")).getByLabelText("Hafenkante")).toBeTruthy();
-});
-
 test("Turnierserie (#1961): Reiter Turniertage mit R1…Rn, GES P, Double Up, Lobbys; Boni unter den Punkten", async () => {
   mockGet.mockResolvedValue({ data: {
     lineage: { title: "Probe Masters", slug: "pm", kind: "series", game_name: "Probespiel" },
@@ -332,6 +285,19 @@ test("„Im Web öffnen“ führt zur Serienseite im Web", async () => {
   await waitFor(() => expect(screen.getByTestId("season-open-web")).toBeTruthy());
   await fireEvent.press(screen.getByTestId("season-open-web"));
   expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/references\/series\/prl\/2026$/));
+  open.mockRestore();
+});
+
+test("Team-Liga als Referenz (#2025): 410 sagt es und öffnet die Referenz auf der Website", async () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockRejectedValue(Object.assign(new Error("410"), { isAxiosError: true, response: { status: 410, data: { detail: { message: "Diese Saison steht jetzt als Referenz.", moved_to: "/references/ref-s3", reference_id: "ref-s3" } } } }));
+  await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("probe-liga", "season-3")} />);
+  await waitFor(() => expect(screen.getByText("Jetzt als Referenz")).toBeTruthy());
+  expect(screen.getByText("Diese Saison steht jetzt als Referenz.")).toBeTruthy();
+  expect(screen.queryByTestId("season-open-web")).toBeNull();
+  expect(screen.queryByTestId("season-error-retry")).toBeNull();
+  await fireEvent.press(screen.getByTestId("season-moved"));
+  expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/references\/ref-s3$/));
   open.mockRestore();
 });
 

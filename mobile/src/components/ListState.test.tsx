@@ -157,3 +157,16 @@ test("Platzhalter: mit „Bewegung reduzieren“ still", async () => {
   await waitFor(() => expect(screen.getByTestId("skeleton-card").props["data-still"]).toBe("1"));
   spy.mockRestore();
 });
+
+test("410 mit neuer Adresse (#2025): Text aus dem Objekt, nur eine Referenz der eigenen Website als Ziel", () => {
+  const moved = (detail: unknown) => {
+    const error = new AxiosError("weg", "ERR_BAD_RESPONSE");
+    error.response = { status: 410, data: { detail }, statusText: "", headers: {}, config: { headers: new AxiosHeaders() } };
+    return loadProblem(error);
+  };
+  expect(moved({ message: "Diese Saison steht jetzt als Referenz.", moved_to: "/references/ref-1" })).toEqual({
+    kind: "notFound", gone: true, message: "Diese Saison steht jetzt als Referenz.", movedTo: "/references/ref-1" });
+  expect(moved({ moved_to: "https://fremd.example/references/ref-1" }).movedTo).toBeUndefined();
+  expect(moved({ moved_to: "/references/ref-1/../admin" }).movedTo).toBeUndefined();
+  expect(moved("Zurückgezogen.").movedTo).toBeUndefined();
+});

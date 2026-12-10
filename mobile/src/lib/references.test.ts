@@ -23,6 +23,7 @@ import {
   timelineGroups,
   yearOf,
   type ClubReference,
+  type NextRound,
   type ReferenceEntry,
 } from "./references";
 
@@ -289,11 +290,13 @@ test("Karte „Läuft gerade“: Art und Spiel, Saison, Termin, Fortschritt und 
   expect(league).toMatchObject({ sessions: [], host: null });
 });
 
-test("Nächster Lauf (#1930): Lauf am Termin, Chips der Läufe; Gegner mit Heim/Auswärts; Spieltag über mehrere Tage", () => {
+test("Nächster Lauf (#1930): Lauf am Termin, Chips der Läufe; ein Termin über mehrere Tage; kein Gegner mehr (#2025)", () => {
   expect(nextValue({ state: "planned", code: "R3", session: "Qualifying", time: "19:30", club_day: "2026-10-22" })).toBe("Do 22.10. · 19:30 · R3 · Qualifying");
   expect(nextValue({ state: "today", code: "R3", session: "Sprint", time: "19:50" })).toBe("R3 · Sprint · 19:50");
-  expect(nextValue({ state: "planned", code: "ST7", opponent: "Fremd Adler", at_home: false, club_day: "2026-10-21", club_day_end: "2026-10-25", time: "20:00" })).toBe("Mi 21.10.–So 25.10. · ST7 · @ Fremd Adler");
-  expect(nextValue({ state: "today", code: "ST7", opponent: "Fremd Adler", at_home: true })).toBe("ST7 · vs Fremd Adler");
+  expect(nextValue({ state: "planned", code: "ST7", club_day: "2026-10-21", club_day_end: "2026-10-25", time: "20:00" })).toBe("Mi 21.10.–So 25.10. · ST7");
+  // Ein älterer Server schickt noch Gegner und Heim/Auswärts - die App zeigt sie nicht mehr.
+  const old = { state: "today", code: "ST7", opponent: "Fremd Adler", at_home: true } as NextRound;
+  expect(nextValue(old)).toBe("ST7");
   const view = runningView({
     lineage: { title: "Probe Racing League", slug: "prl", kind: "racing" },
     series: { season_slug: "2026" },

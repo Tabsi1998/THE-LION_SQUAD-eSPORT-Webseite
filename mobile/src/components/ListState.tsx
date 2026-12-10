@@ -71,7 +71,15 @@ export type LoadProblem = {
   message: string;
   /** Der Server hat 410 gesagt (#2164): das gab es, ist aber zurückgezogen - `message` ist sein Hinweistext. */
   gone?: boolean;
+  /** 410 mit neuer Adresse (#2025): eine Team-Liga-Saison steht jetzt als Referenz - nur `/references/<id>`. */
+  movedTo?: string;
 };
+
+/** Die neue Adresse aus `detail.moved_to` - nur eine Referenz der eigenen Website, nie eine fremde Adresse. */
+function movedTarget(detail: unknown): string | undefined {
+  const target = detail && typeof detail === "object" ? (detail as { moved_to?: unknown }).moved_to : undefined;
+  return typeof target === "string" && /^\/references\/[A-Za-z0-9_-]+$/.test(target) ? target : undefined;
+}
 
 /** Wenn der Server bei 410 keinen Text mitschickt: ruhig, ohne Fehler. */
 const GONE_TITLE = "Zurückgezogen";
@@ -84,11 +92,16 @@ export function loadProblem(error: unknown): LoadProblem {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     const detail = error.response?.data?.detail;
-    const message = typeof detail === "string" ? detail : "";
+    // Text oder (seit #2025) ein Objekt mit `message`.
+    const raw = typeof detail === "string" ? detail : detail && typeof detail === "object" ? (detail as { message?: unknown }).message : "";
+    const message = typeof raw === "string" ? raw : "";
     if (!error.response) return { kind: "offline", message };
     if (status === 404) return { kind: "notFound", message };
     // Zurückgezogen (#2164): wie „nicht gefunden“ ohne Nochmal versuchen, aber mit dem Hinweis des Servers.
-    if (status === 410) return { kind: "notFound", message: message.trim(), gone: true };
+    if (status === 410) {
+      const movedTo = movedTarget(detail);
+      return { kind: "notFound", message: message.trim(), gone: true, ...(movedTo ? { movedTo } : {}) };
+    }
     if (status === 401 || status === 403) return { kind: "denied", message };
     return { kind: "error", message };
   }
