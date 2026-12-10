@@ -335,6 +335,19 @@ test("„Im Web öffnen“ führt zur Serienseite im Web", async () => {
   open.mockRestore();
 });
 
+test("Team-Liga als Referenz (#2025): 410 sagt es und öffnet die Referenz auf der Website", async () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockRejectedValue(Object.assign(new Error("410"), { isAxiosError: true, response: { status: 410, data: { detail: { message: "Diese Saison steht jetzt als Referenz.", moved_to: "/references/ref-s3", reference_id: "ref-s3" } } } }));
+  await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("probe-liga", "season-3")} />);
+  await waitFor(() => expect(screen.getByText("Jetzt als Referenz")).toBeTruthy());
+  expect(screen.getByText("Diese Saison steht jetzt als Referenz.")).toBeTruthy();
+  expect(screen.queryByTestId("season-open-web")).toBeNull();
+  expect(screen.queryByTestId("season-error-retry")).toBeNull();
+  await fireEvent.press(screen.getByTestId("season-moved"));
+  expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/references\/ref-s3$/));
+  open.mockRestore();
+});
+
 test("unbekannte Saison oder alter Server: Hinweis mit Weg ins Web, kein Absturz", async () => {
   mockGet.mockRejectedValue(Object.assign(new Error("404"), { isAxiosError: true, response: { status: 404, data: {} } }));
   await render(<ReferenceSeasonScreen navigation={navigation} route={routeFor("prl", "weg")} />);

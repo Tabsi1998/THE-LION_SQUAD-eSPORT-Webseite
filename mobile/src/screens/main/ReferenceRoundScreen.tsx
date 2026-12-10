@@ -40,6 +40,7 @@ import {
 } from "../../lib/referenceRound";
 import { nameOf } from "../../lib/seriesFormat";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
+import { openWebsite } from "../../lib/openLink";
 import type { MoreStackParamList } from "../../navigation/types";
 import { colors, roles, surfaces } from "../../theme";
 
@@ -121,10 +122,14 @@ export function ReferenceRoundScreen({ navigation, route }: Props) {
           title="Runde nicht gefunden"
           detail="Diese Runde gibt es nicht (mehr), sie ist nicht öffentlich oder die Website ist noch nicht so weit."
           problem={problem}
+          // Team-Liga als Referenz (#2025): die Referenz gibt es nur auf der Website.
+          goneTitle={problem?.movedTo ? "Jetzt als Referenz" : undefined}
+          goneDetail={problem?.movedTo ? "Diese Runde steht jetzt als Referenz auf der Website." : undefined}
+          action={problem?.movedTo ? { label: "Referenz ansehen", onPress: () => openWebsite(problem.movedTo as string), testID: "round-moved" } : null}
           onRetry={lineage && season && number ? () => { setLoading(true); void load(); } : null}
           testID="round-error"
         />
-        {webButton}
+        {problem?.movedTo ? null : webButton}
       </Screen>
     );
   }

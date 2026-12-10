@@ -31,6 +31,7 @@ import {
   type SeasonTabKey,
 } from "../../lib/referenceSeason";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
+import { openWebsite } from "../../lib/openLink";
 import type { MoreStackParamList } from "../../navigation/types";
 import { colors } from "../../theme";
 
@@ -102,10 +103,14 @@ export function ReferenceSeasonScreen({ navigation, route }: Props) {
           title="Saison nicht gefunden"
           detail="Diese Saison gibt es nicht (mehr) oder sie ist nicht öffentlich."
           problem={problem}
+          // Team-Liga als Referenz (#2025): die Referenz gibt es nur auf der Website.
+          goneTitle={problem?.movedTo ? "Jetzt als Referenz" : undefined}
+          goneDetail={problem?.movedTo ? "Diese Saison steht jetzt als Referenz auf der Website." : undefined}
+          action={problem?.movedTo ? { label: "Referenz ansehen", onPress: () => openWebsite(problem.movedTo as string), testID: "season-moved" } : null}
           onRetry={lineage && season ? () => { setLoading(true); void load(); } : null}
           testID="season-error"
         />
-        {webButton}
+        {problem?.movedTo ? null : webButton}
       </Screen>
     );
   }

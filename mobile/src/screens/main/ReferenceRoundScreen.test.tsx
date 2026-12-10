@@ -142,6 +142,17 @@ test("Saison abgebrochen (#1960): Hinweis über der Zusammenfassung", async () =
   expect(screen.getByText("Saison abgebrochen am 20.11.2026 – Neustart mit anderem Auto. Die gefahrenen Ergebnisse bleiben stehen – ohne Meister.")).toBeTruthy();
 });
 
+test("Team-Liga als Referenz (#2025): auch die Rundenseite führt zur Referenz auf der Website", async () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockRejectedValue(Object.assign(new Error("410"), { isAxiosError: true, response: { status: 410, data: { detail: { message: "Diese Saison steht jetzt als Referenz.", moved_to: "/references/ref-s3", reference_id: "ref-s3" } } } }));
+  await render(<ReferenceRoundScreen navigation={navigation as never} route={routeFor({ lineage: "probe-liga", season: "season-3", round: 1 })} />);
+  await waitFor(() => expect(screen.getByText("Jetzt als Referenz")).toBeTruthy());
+  expect(screen.queryByTestId("round-open-web")).toBeNull();
+  await fireEvent.press(screen.getByTestId("round-moved"));
+  expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/references\/ref-s3$/));
+  open.mockRestore();
+});
+
 test("alter Server ohne Rundenseite oder ohne Felder: Hinweis bzw. leerer Lauf, kein Absturz", async () => {
   mockGet.mockRejectedValue(Object.assign(new Error("404"), { isAxiosError: true, response: { status: 404, data: {} } }));
   const first = await render(<ReferenceRoundScreen navigation={navigation as never} route={routeFor({ lineage: "prl", season: "2026", round: 3 })} />);
