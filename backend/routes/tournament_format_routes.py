@@ -171,6 +171,11 @@ async def _groups_generate_graph(db, tournament: dict, group_count: int, actor_i
         raise HTTPException(status_code=400, detail="Die Gruppenphase erzeugt keine Spiele.")
 
     groups = groups_from_generated_matches(matches)
+    # Ohne Gruppe nichts löschen (#2845): vorher endete das leere Speichern in einem Serverfehler - nach dem Löschen
+    # der alten Gruppen und Spiele.
+    if not groups:
+        raise HTTPException(status_code=400, detail="Die Auslosung ergibt keine Gruppe. Prüfe Anzahl der Gruppen und "
+                                                    "Teilnehmer.")
     group_id_by_section = {group["section"]: group["id"] for group in groups}
     for match in matches:
         group_id = group_id_by_section.get(match.get("section") or "")
@@ -213,6 +218,20 @@ async def _groups_generate_graph(db, tournament: dict, group_count: int, actor_i
     }
 
 
+def _requested_group_count(body: dict | None, tournament: dict) -> int:
+    """Gewünschte Anzahl der Gruppen; ohne Angabe die Vorgabe aus der Feldgröße.
+
+    Eine ungültige Zahl ist eine klare 400 (#2845) - vorher ein Serverfehler (Text, ``null``) oder still zwei Gruppen
+    (``0``)."""
+    raw = (body or {}).get("group_count", _default_group_count(tournament))
+    if isinstance(raw, bool) or not isinstance(raw, (int, str)) or not str(raw).strip().isdigit():
+        raise HTTPException(status_code=400, detail="Anzahl der Gruppen muss eine ganze Zahl ab 1 sein.")
+    count = int(str(raw).strip())
+    if not 1 <= count <= GROUP_LIMIT:
+        raise HTTPException(status_code=400, detail=f"Anzahl der Gruppen muss zwischen 1 und {GROUP_LIMIT} liegen.")
+    return count
+
+
 @router.post("/{tid}/groups/generate")
 async def groups_generate(tid: str, body: dict | None = None, force: bool = False,
                           me: dict = Depends(require_lead_of("season")),
@@ -227,7 +246,7 @@ async def groups_generate(tid: str, body: dict | None = None, force: bool = Fals
     finished = tournament_guard.finished_problem(t)
     if finished:
         raise HTTPException(status_code=409, detail=finished)
-    group_count = int((body or {}).get("group_count", _default_group_count(t)))
+    group_count = _requested_group_count(body, t)
     return await _groups_generate_graph(db, t, group_count, me.get("id"), force=force)
 
 

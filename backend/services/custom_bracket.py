@@ -522,7 +522,7 @@ def group_section(number: int) -> str:
     return f"group_{group_label(number)}"
 
 
-def _auto_groups_schema(slot_count: int, group_count: int) -> str:
+def _auto_groups_schema(slot_count: int, group_count: int, single_as_group: bool = False) -> str:
     """Build a group stage: each group its own section, round robin inside.
 
     Group play is fully known in advance - who meets whom does not depend on
@@ -531,12 +531,14 @@ def _auto_groups_schema(slot_count: int, group_count: int) -> str:
     Heimrecht (#1559): Die Kreismethode stellt den ersten Setzplatz einer Gruppe in jedem Spiel nach vorn. Darum werden
     die Seiten je Gruppe fair verteilt (``balanced_home``, wie in der Liga mit einfacher Runde) - Paarungen und Spieltage
     bleiben, jeder hat höchstens ein Heimspiel mehr oder weniger als Auswärtsspiele.
+
+    Eine Gruppe (#2845): Im Format „Jeder gegen jeden“ ist eine einzige Gruppe ein Round Robin ohne Gruppennamen - sonst
+    stünde über jedem Spielplan ein „Gruppe A“, das sich von keiner Gruppe B unterscheidet. Im Format „Gruppenphase“
+    (``single_as_group``) bleibt sie „Gruppe A“: Gruppenliste, Tabelle und K.-o.-Phase suchen nach ``group_A``; ohne den
+    Abschnitt entstand beim Auslosen keine Gruppe und das Speichern endete in einem Serverfehler.
     """
     groups = distribute_into_groups(slot_count, group_count)
-    # Eine einzige Gruppe ist keine Gruppenphase, sondern ein Round Robin. Sie
-    # bekommt deshalb keinen Gruppennamen - sonst stünde über jedem Spielplan
-    # ein "Gruppe A", das sich von keiner Gruppe B unterscheidet.
-    single = len(groups) == 1
+    single = len(groups) == 1 and not single_as_group
     lines: list[str] = []
     key_index = 0
     for number, seeds in enumerate(groups, start=1):
@@ -757,7 +759,8 @@ def _resolve_schema(tournament: dict, stage: dict, registrations: list[dict], pr
         )
     if (stage.get("stage_type") or "") == "round_robin_groups":
         size = int(tournament.get("max_participants") or 2) if preview else max(2, len(registrations))
-        return _auto_groups_schema(size, int(settings.get("group_count") or 2))
+        return _auto_groups_schema(size, int(settings.get("group_count") or 2),
+                                   single_as_group=(tournament.get("format") or "") == "groups")
     if (stage.get("stage_type") or "") == "league":
         size = int(tournament.get("max_participants") or 2) if preview else max(2, len(registrations))
         legs = league_legs(tournament, stage)
