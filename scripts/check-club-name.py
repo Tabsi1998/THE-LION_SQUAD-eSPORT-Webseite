@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Vereinsname überall exakt (#2773): mit Zusatz steht er in Backend, Web und App (ohne Tests) nur als
 „THE LION SQUAD - eSPORTS“ – normaler Bindestrich, „eSPORTS“ mit kleinem „e“. „THE LION SQUAD eSports“,
-„– eSports“ oder „ESPORTS“ fallen auf. Erlaubte Ausnahmen tragen in der Zeile ``vereinsname: ok``.
+„– eSports“, „ESPORTS“ oder ein doppelter Zusatz („THE LION SQUAD - eSPORTS - eSPORTS“) fallen auf. Erlaubte Ausnahmen tragen in der Zeile ``vereinsname: ok``.
 
 Läuft in der CI bei jeder Änderung (Job „Bereiche und Geheimnis-Scan“) und lokal in der Gruppe ``repository`` –
 so prüft auch ein PR, der nur ``frontend/src`` oder ``mobile/src`` ändert, die Schreibweise, ohne die
@@ -24,8 +24,9 @@ SOURCES = [
 ]
 SINGLE_FILES = ["frontend/index.html", "mobile/App.tsx", "mobile/app.json"]
 TEST_FILE = re.compile(r"(^|/)(tests?|__tests__|e2e)/|\.test\.[jt]sx?$|\.spec\.[jt]sx?$")
-# Der Name mit irgendeinem Zusatz „eSports“ - Groß-/Kleinschreibung und Trennzeichen egal.
-WITH_SUFFIX = re.compile(r"THE LION SQUAD[\s\-–—·]*e-?sports?\b", re.IGNORECASE)
+# Der Name mit einem oder mehreren Zusätzen „eSports“ - Groß-/Kleinschreibung und Trennzeichen egal. Ein doppelter
+# Zusatz (etwa nach einem Ersetzen über schon richtige Stellen) ist so ebenfalls nicht exakt.
+WITH_SUFFIX = re.compile(r"THE LION SQUAD(?:[\s\-–—·]*e-?sports?\b)+", re.IGNORECASE)
 OK_MARK = "vereinsname: ok"
 
 

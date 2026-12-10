@@ -48,9 +48,14 @@ def test_the_spelling_check_finds_every_wrong_variant():
         "d = 'THE LION SQUAD e-Sport'",
         "e = 'THE LION SQUAD eSports'  # vereinsname: ok",
         "f = 'THE LION SQUAD'",
+        f"g = '{CLUB_NAME} - eSPORTS'",
+        f"h = '{CLUB_NAME} eSports-Turniere'",
+        f"i = '{CLUB_NAME}: eSports-Turniere'",
     ])
     assert check.wrong_spellings(text) == [(2, "THE LION SQUAD eSports"), (3, "THE LION SQUAD – eSports"),
-                                           (4, "THE LION SQUAD - ESPORTS"), (5, "THE LION SQUAD e-Sport")]
+                                           (4, "THE LION SQUAD - ESPORTS"), (5, "THE LION SQUAD e-Sport"),
+                                           (8, "THE LION SQUAD - eSPORTS - eSPORTS"),
+                                           (9, "THE LION SQUAD - eSPORTS eSports")]
 
 
 def test_the_spelling_check_skips_tests_and_sees_web_and_app(tmp_path):
