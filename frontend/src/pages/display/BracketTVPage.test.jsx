@@ -214,6 +214,27 @@ test("#1827: ist das Turnier voll, zeigt der TV im Check-in-Zeitraum den Check-i
   expect(screen.getByTestId("tv-checkin-count")).toHaveTextContent("1von 2 da");
 });
 
+test("#2892: im Check-in führt der QR zum Vor-Ort-Zugang, solange er gilt", async () => {
+  const registrations = [{ id: "r1", display_name: "NeonFalke", status: "checked_in" }];
+  serveAll({ bracket: { ...BRACKET, registrations, onsite_path: "/vor-ort#token-1", tournament: { ...BRACKET.tournament, status: "check_in", check_in_until: inMinutes(13) } } });
+  renderTv("/display/bracket/t1?key=k");
+  expect(await screen.findByTestId("tv-checkin-screen")).toBeInTheDocument();
+  const codes = screen.getAllByTestId("branded-qr-code").map((element) => element.getAttribute("data-value"));
+  expect(codes).toEqual([`${window.location.origin}/vor-ort#token-1`]);
+  expect(screen.getByTestId("tv-footer")).toHaveTextContent("Vor Ort dabei?");
+  expect(screen.getByTestId("tv-footer")).toHaveTextContent("QR scannen und vor Ort anmelden");
+});
+
+test("#2892: im Check-in ohne Vor-Ort-Zugang bleibt der QR bei der Turnierseite", async () => {
+  serveAll({ bracket: { ...BRACKET, onsite_path: null, tournament: { ...BRACKET.tournament, status: "check_in", check_in_until: inMinutes(13) } } });
+  renderTv("/display/bracket/t1?key=k");
+  expect(await screen.findByTestId("tv-checkin-screen")).toBeInTheDocument();
+  const codes = screen.getAllByTestId("branded-qr-code").map((element) => element.getAttribute("data-value"));
+  expect(codes.join(" ")).not.toContain("vor-ort");
+  expect(codes[0]).toContain(`${window.location.origin}/tournaments/cup`);
+  expect(screen.getByTestId("tv-footer")).toHaveTextContent("Jetzt mitfiebern");
+});
+
 test("#1121/#1122: ein Link mit nur einer Folie - die Aufruf-Tafel, ohne Balken", async () => {
   const bracket = JSON.parse(JSON.stringify(BRACKET));
   Object.assign(bracket.matches_v2[0], { called_at: NOW_ISO(), station_id: "st-pc-3", station_name: "PC 3" });

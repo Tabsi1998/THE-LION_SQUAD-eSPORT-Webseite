@@ -164,6 +164,8 @@ Turnier, wechselt er durch die **Wiedergabeliste**:
   Plätzen – auch wenn der Check-in-Zeitraum schon begonnen hat. Den Check-in zeigt der TV, sobald ihr ihn startet
   (Status „Check-in“), die Anmeldung zu ist oder alle Plätze vergeben sind. Ob die Anmeldung offen ist, entscheidet
   dieselbe Regel wie auf der Turnierseite.
+- **QR-Code im Check-in:** Gilt der Vor-Ort-Zugang, führt der QR-Code unten auch im Check-in dorthin („Vor Ort dabei?“) –
+  Gäste brauchen dafür nicht den Aushang. Ohne Vor-Ort-Zugang zeigt er die Turnierseite.
 - Ist das Turnier entschieden, bleibt die Siegerkarte stehen.
 - **Saisonabschluss einer Liga-Staffel mit Belohnungen:** Statt der Siegerkarte kommt das **Podest** – Platz 2, Meister,
   Platz 3 mit Team, darüber Liga, Liga N und Season. Je Platz steht die Hauptbelohnung groß (Medaille vor Emblem, Banner und

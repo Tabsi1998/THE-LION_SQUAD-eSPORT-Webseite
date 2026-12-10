@@ -490,7 +490,13 @@ function BracketTv() {
 
   const publicUrl = t ? `${window.location.origin}/tournaments/${t.slug || t.id}/${words.path}` : window.location.origin;
   // Vor-Ort-Zugang (#1592): solange er gilt, trägt der QR-Code ihn - auch Nicht-Mitglieder kommen so zur Anmeldung.
-  const registerUrl = data?.onsite_path ? `${window.location.origin}${data.onsite_path}` : t ? `${window.location.origin}/tournaments/${t.slug || t.id}` : window.location.origin;
+  const onsiteUrl = data?.onsite_path ? `${window.location.origin}${data.onsite_path}` : null;
+  const registerUrl = onsiteUrl || (t ? `${window.location.origin}/tournaments/${t.slug || t.id}` : window.location.origin);
+  // Im Check-in (#2892) kommen die Gäste an: gilt der Vor-Ort-Zugang, trägt der QR ihn statt der Turnierseite - so
+  // braucht niemand den Aushang. Ohne Vor-Ort-Zugang bleibt es bei der Turnierseite.
+  const footerQr = screen === "registration" ? { value: registerUrl, kicker: "Jetzt anmelden", text: "QR scannen und anmelden" }
+    : screen === "checkin" && onsiteUrl ? { value: onsiteUrl, kicker: "Vor Ort dabei?", text: "QR scannen und vor Ort anmelden" }
+      : { value: publicUrl, kicker: "Jetzt mitfiebern", text: words.qr };
   const parked = Boolean(champion) && championState.parked && championState.key === championKey(champion);
   const presented = plan.presented && screen === "playlist" ? presentedBy(t, matches, sponsors) : null;
   const sponsorShown = lowMoment?.moment.type === "sponsor"
@@ -607,7 +613,7 @@ function BracketTv() {
         </div>
       </main>
 
-      <TvFooter qrValue={screen === "registration" ? registerUrl : publicUrl} kicker={screen === "registration" ? "Jetzt anmelden" : "Jetzt mitfiebern"} text={screen === "registration" ? "QR scannen und anmelden" : words.qr}>
+      <TvFooter qrValue={footerQr.value} kicker={footerQr.kicker} text={footerQr.text}>
         {screen === "playlist" && hasMatches && !parked && !finale ? <TvNextUp matches={matches} stations={stations} nameOf={nameOf} forecast={forecast} queue={liveQueue} /> : null}
       </TvFooter>
       {needsClick ? <div className="tv-hint tv-t-meta" role="status" data-testid="tv-sound-hint">Für Ton einmal klicken</div> : null}
