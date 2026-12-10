@@ -1,4 +1,4 @@
-import { cleanText, lapSeconds, parseMark, parseNumber, parsePlace, parseResultPaste, parseTablePaste } from "@/lib/resultPaste";
+import { cleanText, lapSeconds, parseMark, parseNumber, parsePlace, parseResultPaste } from "@/lib/resultPaste";
 
 // Ergebnisliste einfügen (#1744): der einzige Text-Parser für Ergebnisse externer Serien. Nur erfundene Namen.
 
@@ -234,27 +234,9 @@ test("sehr lange Eingabe bleibt schnell (kein langsamer regulärer Ausdruck)", (
   const started = performance.now();
   parseResultPaste(hostile);
   parseResultPaste(Array.from({ length: 500 }, (_, index) => `${index + 1}\tFahrer ${index}\tTeam\t${index}`).join("\n"));
-  parseTablePaste(hostile);
   expect(performance.now() - started).toBeLessThan(1000);
   const huge = parseResultPaste("a".repeat(250_000));
   expect(huge.errors[0].message).toContain("zu lang");
-});
-
-test("Tabelle laut Veranstalter: Zeilen, Kopfzeile, Maps-Stand und kaputte Zeilen", () => {
-  const lines = parseTablePaste("1. Probe Lions 10 7 1 2 22\n2. Test Eagles 10 6 0 4 18\n3. Muster Clan 10 25");
-  expect(lines.errors).toEqual([]);
-  expect(pick(lines.rows, "rank", "team", "played", "won", "drawn", "lost", "points")).toEqual([
-    { rank: 1, team: "Probe Lions", played: 10, won: 7, drawn: 1, lost: 2, points: 22 },
-    { rank: 2, team: "Test Eagles", played: 10, won: 6, drawn: 0, lost: 4, points: 18 },
-    { rank: 3, team: "Muster Clan", played: 10, won: null, drawn: null, lost: null, points: 25 },
-  ]);
-  const header = parseTablePaste("Pl\tTeam\tSp\tS\tN\tMaps\tPkt\n1\tProbe Lions\t8\t6\t2\t14:5\t18\nx\t\t\t\t\t\t");
-  expect(header.header).toBe(true);
-  expect(pick(header.rows, "rank", "team", "played", "won", "lost", "score_for", "score_against", "points")).toEqual([
-    { rank: 1, team: "Probe Lions", played: 8, won: 6, lost: 2, score_for: 14, score_against: 5, points: 18 },
-  ]);
-  expect(header.errors).toEqual([{ line: 3, text: "x", message: "Kein Team erkannt." }]);
-  expect(parseTablePaste("1\n2").errors[0].message).toContain("Format nicht erkannt");
 });
 
 test("Unicode: jede Art Leerraum zählt gleich, unsichtbare Zeichen fallen weg, Namen in NFC", () => {

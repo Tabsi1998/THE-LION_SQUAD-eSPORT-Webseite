@@ -465,54 +465,9 @@ def counted_results(results: list[dict], rules: dict, total_rounds: int) -> tupl
     return by_seq(ordered[:keep]), by_seq(ordered[keep:])
 
 
-# ---------------------------------------------------------------- Team-Liga
+# ---------------------------------------------------------------- Map-Punkte (Liga, #2312)
+# Die Funktionen ``league_table`` und ``match_points`` rechneten nur die Tabelle der Team-Liga externer Serien - mit
+# ihr ausgebaut (#2025, Teil 6). Das Regelfeld ``match_points`` gilt für die Liga weiter (``competition_standings``).
 def maps_mode(rules: dict | None) -> bool:
     """Punkte nach gewonnenen Maps (#2312, ``match_points_mode: maps``)?"""
     return (rules or {}).get("match_points_mode") == "maps"
-
-
-def match_points(score_for, score_against, rules: dict) -> tuple[str, float]:
-    """Ausgang und Punkte eines Spiels aus eigener Sicht: ``("win" | "draw" | "loss", Punkte)``. Mit Map-Punkten (#2312)
-    sind die Punkte die eigenen gewonnenen Maps."""
-    outcome = "win" if score_for > score_against else "loss" if score_for < score_against else "draw"
-    return outcome, (score_for if maps_mode(rules) else rules["match_points"][outcome])
-
-
-def _score(value) -> float:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return 0
-    return int(number) if number.is_integer() else number
-
-
-def league_table(matches: list[dict], rules: dict) -> list[dict]:
-    """Tabelle aus Spielen ``{"home", "away", "home_score", "away_score"}`` - Punkte nach ``match_points``, Vorrang nach
-    ``table_tiebreakers``, sonst geteilter Platz. Reihenfolge gleichrangiger Teams: nach Namen."""
-    stats: dict[str, dict] = {}
-
-    def row(team: str) -> dict:
-        return stats.setdefault(team, {"team": team, "played": 0, "won": 0, "drawn": 0, "lost": 0,
-                                       "score_for": 0, "score_against": 0, "points": 0})
-
-    for match in matches:
-        home, away = str(match.get("home") or "").strip(), str(match.get("away") or "").strip()
-        if not home or not away:
-            continue
-        home_score, away_score = _score(match.get("home_score")), _score(match.get("away_score"))
-        for team, own, other in ((home, home_score, away_score), (away, away_score, home_score)):
-            outcome, points = match_points(own, other, rules)
-            entry = row(team)
-            entry["played"] += 1
-            entry[{"win": "won", "draw": "drawn", "loss": "lost"}[outcome]] += 1
-            entry["score_for"] += own
-            entry["score_against"] += other
-            entry["points"] += points
-    rows = sorted(stats.values(), key=lambda item: item["team"].casefold())
-    for entry in rows:
-        entry["score_diff"] = entry["score_for"] - entry["score_against"]
-    criteria = rules["table_tiebreakers"]
-    field = {"score_diff": "score_diff", "score_for": "score_for", "wins": "won"}
-    # Direkter Vergleich und Entscheid der Leitung gibt es nur in der Liga-Staffel (E.1) - hier zählen sie nicht.
-    rank_with_ties(rows, lambda item: (item["points"], *(item[field[name]] for name in criteria if name in field)))
-    return rows

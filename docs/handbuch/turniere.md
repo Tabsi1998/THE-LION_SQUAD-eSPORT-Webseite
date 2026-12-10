@@ -1107,8 +1107,8 @@ wischt man seitlich.
 
 - **Name** und **Slug** (eindeutig im Spiel; bleibt beim Umbenennen gleich), **Bild** im Format 16 : 9 über
   **Hochladen** oder **Medien wählen** (nur eigene Uploads), **Notiz** und **Externe Kennung** (freiwillig).
-- **Weitere Schreibweisen**, mit Komma getrennt – etwa wie ein Veranstalter die Map nennt. Darüber ordnet das
-  Ergebnisblatt einer Team-Liga einen getippten oder eingefügten Namen der Map zu (siehe [Inhalte, Serien](inhalte.md)).
+- **Weitere Schreibweisen**, mit Komma getrennt – etwa wie ein Veranstalter die Map nennt. Jede Schreibweise
+  gehört nur zu einer Map dieses Spiels.
 - **Freigegeben in:** die Modi für die neue Map. Danach ändert ihr sie in der Tabelle; das Blatt **Bearbeiten** (Stift)
   hat keine Modi mehr.
 - In der Zeile ändern die Pfeile die **Reihenfolge**, das Pause-Symbol **deaktiviert** (und aktiviert wieder), das

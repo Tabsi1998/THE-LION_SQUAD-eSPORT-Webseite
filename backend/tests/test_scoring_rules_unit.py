@@ -1,12 +1,10 @@
-"""Rechenregeln externer Serien (#1741): Punkte je Platz, Boni, Ausfall, beste N / Streichergebnisse, Sieg/Remis/
-Niederlage und der Wettbewerbsrang mit geteilten Plätzen. Ohne Datenbank, nur feste Tabellen mit erfundenen Werten."""
+"""Rechenregeln externer Serien (#1741): Punkte je Platz, Boni, Ausfall, beste N / Streichergebnisse und
+der Wettbewerbsrang mit geteilten Plätzen. Ohne Datenbank, nur feste Tabellen mit erfundenen Werten."""
 import pytest
 
 from services import competition_standings
 from services.scoring_rules import (
     counted_results,
-    league_table,
-    match_points,
     normalize_rules,
     place_points,
     rank_with_ties,
@@ -143,24 +141,3 @@ def test_drop_n_counts_the_best_of_all_rounds_minus_n():
 def test_equal_results_drop_the_later_round():
     equal = [{"round_id": "r1", "seq": 1, "points": 10}, {"round_id": "r2", "seq": 2, "points": 10}]
     assert counted_results(equal, rules(count_mode="best_n", count_n=1), total_rounds=2) == (["r1"], ["r2"])
-
-
-# ---------------------------------------------------------------- Sieg, Unentschieden, Niederlage
-def test_match_points_follow_the_configured_values():
-    custom = rules(match_points={"win": 2, "draw": 1, "loss": 0})
-    assert [match_points(a, b, custom) for a, b in ((3, 1), (2, 2), (0, 4))] == [("win", 2), ("draw", 1), ("loss", 0)]
-    assert match_points(1, 0, rules()) == ("win", 3)
-
-
-def test_league_table_counts_results_and_breaks_ties_by_the_list():
-    matches = [
-        {"home": "Adler", "away": "Bären", "home_score": 13, "away_score": 7},
-        {"home": "Bären", "away": "Cobras", "home_score": 13, "away_score": 11},
-        {"home": "Cobras", "away": "Adler", "home_score": 13, "away_score": 12},
-    ]
-    table = league_table(matches, rules(table_tiebreakers=["score_diff"]))
-    # Je ein Sieg, alle 3 Punkte: Adler 25:20, Cobras 24:25, Bären 20:24.
-    assert [(row["team"], row["rank"], row["points"], row["won"], row["lost"], row["score_diff"]) for row in table] == [
-        ("Adler", 1, 3, 1, 1, 5), ("Cobras", 2, 3, 1, 1, -1), ("Bären", 3, 3, 1, 1, -4)]
-    shared = league_table(matches, rules(table_tiebreakers=[]))
-    assert [row["rank"] for row in shared] == [1, 1, 1]

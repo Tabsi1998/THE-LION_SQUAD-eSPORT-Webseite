@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { pickSeparatorChar } from "@/lib/pasteSeparator";
-import { parseResultPaste, parseSeasonTablePaste, parseTablePaste } from "@/lib/resultPaste";
+import { parseResultPaste, parseSeasonTablePaste } from "@/lib/resultPaste";
 
 const lines = (text) => text.split("\n").filter(Boolean).map((line) => ({ text: line }));
 
@@ -24,13 +24,6 @@ describe("pickSeparatorChar (#2024)", () => {
 });
 
 describe("Einfügen mit „|“ im Teamnamen (#2024)", () => {
-  it("Tabelle laut Veranstalter mit „;“ bleibt in Spalten", () => {
-    const result = parseTablePaste("1;Noctara Vipers (NoC);7;6;0;1;178:102;18\n8;ABS|x (ABS|);7;0;0;7;91:189;0");
-    expect(result.errors).toEqual([]);
-    expect(result.rows.map((row) => [row.rank, row.team, row.won, row.points])).toEqual([
-      [1, "Noctara Vipers (NoC)", 6, 18], [8, "ABS|x (ABS|)", 0, 0]]);
-  });
-
   it("Ergebnisliste mit „;“ behält das „|“ im Namen", () => {
     const result = parseResultPaste("1;Max|Racing;25\n2;Anna;18\n3;Ben;15");
     expect(result.rows.map((row) => row.name)).toEqual(["Max|Racing", "Anna", "Ben"]);

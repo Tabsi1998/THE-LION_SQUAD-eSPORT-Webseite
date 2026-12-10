@@ -196,7 +196,8 @@ Das ist schon gegeben:
 - Co-Team-Prüfung gegen die Hauptreihe (T3).
 - Zonen und Folge-Season bleiben in ihrer Liga (F.2).
 - Gesamtwertung (F.5) hängt an der Liga.
-- Die Referenz-Ligen (`series_kinds`, `team_league_*`) sind ein eigenes System und werden nicht berührt.
+- Die externen Serien der Referenzen (`series_kinds`) sind ein eigenes System und werden nicht berührt. Ihre Team-Liga ist
+  ausgebaut (#2025): alte Saisons stehen als Referenz.
 
 Einzige Lücke: T1. Wer heute für einen neuen Titel eine neue Liga anlegt, trennt die Historie.
 

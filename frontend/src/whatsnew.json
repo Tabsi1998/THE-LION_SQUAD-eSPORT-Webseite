@@ -1,6 +1,11 @@
 {
   "items": [
     {
+      "date": "2026-12-10",
+      "text": "Alte Team-Liga-Saisons stehen jetzt als Referenz, ihre alten Seiten führen direkt dorthin.",
+      "link": "/references"
+    },
+    {
       "date": "2026-10-20",
       "text": "Fast Laps, Turniere und Events, die von Hand auf „live“ gestellt sind, zeigen öffentlich „Läuft“ statt „Angekündigt“.",
       "link": "/fastlap"
@@ -13,10 +18,6 @@
     {
       "date": "2026-10-20",
       "text": "Die Rennliga-Seite zeigt die Fahrerwertung als Rennraster, einen Rennkalender, die Teamwertung und die Vereins-Garage."
-    },
-    {
-      "date": "2026-10-20",
-      "text": "Neu bei den Referenzen: eine Seite für die Team-Liga mit Tabelle, Spielplan, Aufstellung und Liga-Weg."
     },
     {
       "date": "2026-10-20",

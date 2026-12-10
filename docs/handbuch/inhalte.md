@@ -501,7 +501,7 @@ Werten über null:
   hervorgehoben), **Saison ansehen** (nur mit Saison), **Details** (die Seite der Referenz mit Bericht, Partnern und Ort)
   und **Beim Veranstalter** (Turnierseite, sonst Ergebnis oder Bracket). Offen steht immer nur eine Zeile. Ist die
   Referenz mit einer Saison verknüpft, steht bei der Aufstellung, wie oft die Person dabei war – etwa
-  **Aufstellung · 5 von 7 Spielen** (Team-Liga, aus Aufstellung und Kader) bzw. **Einsätze · 3 von 5 Rennen**
+  **Aufstellung · 5 von 7 Spielen** (alte Team-Liga-Saison, aus Aufstellung und Kader) bzw. **Einsätze · 3 von 5 Rennen**
   (Rennliga).
 
 **Alle Referenzen** öffnet die Chronik oben mit „Nur …“.
@@ -533,7 +533,7 @@ der aufgeklappten Zeile dorthin. Ihre Detailseite zeigt **aus Saison …** mit L
 ### 3.9 Serien
 
 **Admin → Verein → Serien** (`/admin/reference-series`). Für externe Wettbewerbe, die über eine ganze Saison laufen:
-monatliche **Turnierserien**, **Rennligen** mit Fahrer- und Teamwertung und **Team-Ligen**. Der Aufbau hat zwei Stufen:
+monatliche **Turnierserien** und **Rennligen** mit Fahrer- und Teamwertung. Der Aufbau hat zwei Stufen:
 
 - Eine **Spur** ist die Klammer, etwa „Lion Racing F1“: Titel, Art, Bezeichnung (F1, 4vs4 …), Veranstalter, Spiel und
   Sichtbarkeit, bei Rennligen dazu die **Vorlage für Ergebnis-Bilder** (siehe „Bild auslesen“ unten). **Neue Spur**
@@ -550,6 +550,22 @@ monatliche **Turnierserien**, **Rennligen** mit Fahrer- und Teamwertung und **Te
   („Rotr Racng“ → Rotor Racing, siehe „Bild auslesen“). Das **×** entfernt eine, gespeichert wird mit dem Formular.
 
 <img src="../assets/serien/serien-eigene-teams.png" alt="Saison bearbeiten: Liste Eigene Teams mit drei Teams und ihren Schreibweisen" width="420">
+
+**Team-Liga – ausgebaut (#2025):** Die Art **Team-Liga** (etwa CoD bei der DeSBL) gibt es nicht mehr. Eine Teilnahme
+an einer Team-Liga tragt ihr als **Referenz** ein ([3.8](#38-referenzen)) – mit Platz bzw. Ergebnis, Team und
+Aufstellung. Neu anlegen geht nicht mehr: weder als Spur noch als neue Saison einer alten Team-Liga noch über
+**Bündeln**; im Feld **Art** steht sie nur noch bei Spuren, die schon eine sind.
+
+- **Alte Saisons sind Referenzen:** Das Update hat jede Team-Liga-Saison in genau eine Referenz umgewandelt. Eine schon
+  vorhandene Referenz der Saison bleibt, wie sie ist. Eine abgeschlossene Saison mit Tabelle bekommt den Platz wie beim
+  **Saison abschließen**. Eine laufende Saison wurde eine laufende Referenz ohne Platz – das Ergebnis tragt ihr dort
+  nach. Was vorher archiviert oder verborgen war, bleibt es; eine Referenz ist nie offener als ihre Saison.
+- **Alte Spuren** sind archiviert, ihre Saisons eingefroren: die Verwaltung zeigt dort nur einen Hinweis und den Weg zur
+  Referenz, gerechnet wird nichts mehr. Einsätze im Mitgliederprofil („Aufstellung · 5 von 7 Spielen“) bleiben.
+- **Alte Adressen** der Saison- und Rundenseite (`/references/series/…`) führen zur Referenz – auf der Website und in
+  der App („Jetzt als Referenz“, **Referenz ansehen**). Wer die Referenz nicht sehen darf, bekommt „nicht gefunden“.
+- **Gesichert** ist alles vorher (`team_league_backups`), gelöscht wurde nichts. Den Rückweg beschreibt
+  [Serien und Ergebnisse](../entwicklung/serien-ergebnisse.md#team-liga-rückweg).
 
 **Partner an Spur und Saison:** Im Blatt der Spur steht unter **Partner** je aktivem Partner ein Haken; ein gewählter
 Partner bekommt eine Rolle – **Veranstalter** oder **Mitwirkender** (Vorgabe). Wird ein Partner Veranstalter und ist das
@@ -608,8 +624,7 @@ solange eine Spur oder Saison es trägt – auch eine archivierte.
 Pole (bis Platz X), Punkte bei Ausfall, Nichtstart und Disqualifikation, **alle Runden**, **beste N** oder **N
 Streichergebnisse** (es zählen die besten „Runden im Kalender minus N“), Aktivitätspunkte ab Runde X, die Finalgrenze,
 der Vorrang bei Gleichstand (der Reihe nach, sonst teilen sich beide den Platz) und die Teamwertung (wie viele Fahrer je
-Rennen zählen, ob Gäste zählen). Eine Team-Liga hat stattdessen Punkte für Sieg, Unentschieden und Niederlage. In
-einer Saison mit Läufen ist jede Runde eine Einheit: Streichergebnisse, „beste N“, Aktivitätspunkte und „gefahrene
+Rennen zählen, ob Gäste zählen). In einer Saison mit Läufen ist jede Runde eine Einheit: Streichergebnisse, „beste N“, Aktivitätspunkte und „gefahrene
 Runden“ zählen Runden, gestrichen wird immer eine ganze Runde (die Summe ihrer Läufe), nie ein einzelner Lauf. Eine
 Turnierserie kann dazu **Turniertage** mit mehreren Runden je Termin führen, eigene **Sonderboni** und den Vorrang
 **„Mehr Plätze unter den besten N“** – siehe „Turniertage“ unten.
@@ -624,7 +639,7 @@ Meister oder leer). Steht dort etwas, gilt es – auch wenn die Stufen keine Zah
 Auf- und Abstieg aus den Stufen abgeleitet. Die **Reihenfolge der Stufen** (höchste zuerst) steht an der Spur: Vorgabe
 ist die Zahl im Namen („Liga 1“ vor „Liga 2“); mit den Pfeilen legt ihr eine eigene Reihenfolge fest, etwa für
 „Gold“ und „Silber“, **Vorgabe aus den Namen** nimmt sie zurück. Der Vermerk steht klein im Liga-Weg – unter
-**Serien & Ligen** auf der Übersicht und auf der Seite der Team-Liga gleich (Aufstieg grün, Meister gold, Abstieg und
+**Serien & Ligen** auf der Übersicht (Aufstieg grün, Meister gold, Abstieg und
 Klassenerhalt grau); die Ehrentafel zählt die Aufstiege mit, die Vitrine wählt mit der Reihenfolge der Spur.
 
 <table>
@@ -636,23 +651,19 @@ Klassenerhalt grau); die Ehrentafel zählt die Aufstiege mit, die Vitrine wählt
 
 <img src="../assets/serien/serien-liga-weg-vermerk.png" alt="Serien und Ligen: Liga-Weg Bronze, Silber, Gold mit dem Vermerk Aufstieg ohne Zahl im Stufennamen" width="560">
 
-<img src="../assets/serien/serien-team-liga-weg-vermerk.png" alt="Liga-Weg auf der Seite der Team-Liga mit denselben Vermerken" width="480">
-
 **Archivieren statt Löschen:** Spur und Saison lassen sich nur archivieren; **Archivierte zeigen** blendet sie ein,
 **Zurückholen** macht es rückgängig. Ein Klick auf die Saison öffnet ihre Seite mit Regeln, Version und Kalender.
 Teilnehmer, Ergebnisse und Captains stehen weiter unten. Die bestehenden
 Referenzen bleiben, wie sie sind.
 
-**Saison abschließen.** Auf der Seite der Saison (nur Vorstand, auch nachträglich für eine schon beendete Saison, etwa eine
-abgeschlossene Team-Liga) öffnet **Saison abschließen** den Vorschlag mit dem Endstand aus der letzten gewerteten Runde:
+**Saison abschließen.** Auf der Seite der Saison (nur Vorstand, auch nachträglich für eine schon beendete
+Saison) öffnet **Saison abschließen** den Vorschlag mit dem Endstand aus der letzten gewerteten Runde:
 
-- **Team:** je eigenem Team der Platz aus der Tabelle – die des Veranstalters, sobald sie eingefügt ist, sonst der eigene
-  Stand – bzw. aus der Teamwertung, „von N Teams“. Dazu die Vereinsspieler aus den Aufstellungen bzw. die Fahrer des Teams.
+- **Team:** je eigenem Team der Platz aus der Teamwertung, „von N Teams“. Dazu die Fahrer des Teams.
 - **Einzelwertungen:** je Vereinsmitglied der Platz in der Fahrer- bzw. Gesamtwertung, etwa „Platz 3 von 12 ·
   Fahrerwertung“. Steht die Person im veröffentlichten Finale, gilt der Platz im Finale.
 - Gäste und ausgeblendete Namen stehen nicht darin. Fehlen noch Ergebnisse, sagt ein Hinweis, wie viele Termine offen sind.
-- Ohne Endstand – etwa eine Team-Liga, deren Tabelle noch nicht eingefügt ist – bleibt der Knopf gesperrt, der Hinweis
-  sagt, was fehlt.
+- Ohne Endstand bleibt der Knopf gesperrt, der Hinweis sagt, was fehlt.
 
 **Referenz anlegen** legt die Referenz an, die Saison gilt dann als abgeschlossen. Gehört schon eine Referenz zur Saison
 („Gehört zur Saison“, 3.8), ist sie vorgewählt und wird **aktualisiert** statt doppelt angelegt; hat die Saison ihre
@@ -719,10 +730,7 @@ Feld **Liga**. Eine Gruppe erscheint ab zwei Referenzen oder wenn es die Spur sc
   am Termin nach (Bearbeiten); die Uhrzeit bleibt bis dahin gemerkt, und der Termin rückt dann vor die noch offenen.
   **Vorschau** zeigt, was daraus wird; hat eine Zeile einen Fehler, steht
   er mit Zeilennummer da, und übernommen wird erst eine fehlerfreie Liste. Aus dem Ort kommt die **Flagge**, etwa
-  `R1 · 18.06.2026 · Aserbaidschan`. **Team-Liga:** `vs Team` heißt Heimspiel, `@ Team` auswärts, `gegen Team` lässt
-  die Seite offen; `13.05.–17.05.` (auch `13.–17.05.`) ist ein Spieltag mit Zeitraum – etwa
-  `ST2 · 13.05.–17.05. · @ Team X`. Die Vorschau zeigt Gegner und Zeitraum. Mit Zeitraum ist der Spieltag bis zu seinem
-  letzten Tag „Heute“, „Ergebnis fehlt“ kommt erst danach.
+  `R1 · 18.06.2026 · Aserbaidschan`.
 - **Flagge:** Jeder Termin bekommt sein Land automatisch aus Strecke oder Ort, sonst aus dem Titel – deutsche und
   englische Ländernamen, bekannte Strecken und Städte (Monza, Spa, Suzuka, Interlagos, COTA, Baku, Yas Marina …) und
   Zusätze wie „USA (Miami)“. Ohne Treffer bleibt der Termin ohne Flagge. Im Termin wählt ihr unter **Land (Flagge)**
@@ -730,9 +738,8 @@ Feld **Liga**. Eine Gruppe erscheint ab zwei Referenzen oder wenn es die Spur sc
   der Strecke** nimmt sie zurück. Die Flagge steht im Kalender, im Rennraster, im Fahrer-Detail, im Ergebnisblatt und
   bei „Läuft gerade“ und „Heute im Einsatz“.
 - **Termin:** einzeln anlegen; Tag und Uhrzeit sind mit dem nächsten Standard-Wochentag und der Standard-Uhrzeit
-  vorbefüllt. Art **Finale**, **Zählt zur Wertung** (aus: steht im Kalender, geht aber nicht in die Tabelle) und bei
-  einer Team-Liga der Gegner, **Heim oder auswärts** und **Spieltag bis** (letzter Tag, an dem gespielt werden kann).
-  Verschieben macht daraus einen festen Tag. Die Notiz sieht nur die Verwaltung.
+  vorbefüllt. Art **Finale** und **Zählt zur Wertung** (aus: steht im Kalender, geht aber nicht in die Tabelle). Die
+  Notiz sieht nur die Verwaltung.
 - **Verschieben** (Kalender-Symbol): neuer Tag und Uhrzeit. Der ursprüngliche Tag bleibt beim Termin stehen, auch wenn
   ihr noch einmal verschiebt.
 - **Absagen** (Verbotszeichen): ein abgesagter Termin fehlt nie und zählt nicht zur Rundenzahl der Wertung;
@@ -806,9 +813,6 @@ Ablauf je Runde hat – eine alte Saison mit zweimal „R1“ behält zwei Runde
 <tr>
 <td><img src="../assets/serien/serien-kalender-flaggen.png" alt="Kalender einer Rennliga mit 24 Rennen, jedes mit der Flagge seines Landes" width="420"></td>
 <td><img src="../assets/serien/serien-termin-land.png" alt="Termin bearbeiten am Handy: Land automatisch aus der Strecke, erkannt Australien" width="200"></td>
-</tr>
-<tr>
-<td colspan="2"><img src="../assets/serien/serien-kalender-teamliga.png" alt="Terminliste einer Team-Liga: Vorschau mit Gegner (vs heim, @ auswärts) und Spieltag-Zeitraum" width="560"></td>
 </tr>
 </table>
 
@@ -931,7 +935,7 @@ immer als **Entwurf**. Veröffentlicht wird wie gewohnt vom Vorstand. Nur in ein
 
 **Saisontabelle einlesen (vergangene Runden nachtragen):** Legt ihr eine laufende Saison erst später an, müsst ihr
 nicht jede vergangene Runde einzeln eintragen. Die Gesamttabelle des Veranstalters reicht – je Runde entsteht ein
-**Entwurf**, veröffentlicht wird nichts. Nur für den Vorstand, in Rennligen und Turnierserien (nicht in der Team-Liga).
+**Entwurf**, veröffentlicht wird nichts. Nur für den Vorstand, in Rennligen und Turnierserien.
 Zuerst den **Kalender** der Saison anlegen (etwa mit **Termine einfügen**), damit es die Runden schon gibt.
 
 - **Einfügen** (Seite der Saison, Abschnitt **Saisontabelle einlesen**, **Tabelle einfügen**): die Tabelle aus der
@@ -1018,57 +1022,13 @@ das Bild wird nicht gespeichert.
 
 <img src="../assets/serien/serien-saisontabelle-bild-team.png" alt="Team-Tabelle erkannt: Teamwertung laut Veranstalter nach Runde 3, zwei orange markierte Zeilen, Vergleich laut Bild und eigene Rechnung" width="560">
 
-**Seite Team-Liga:** Bei einer Spur vom Typ Team-Liga zeigt dieselbe Adresse statt der Gesamtwertung die Liga aus
-Sicht der eigenen Teams (Liste **Eigene Teams** der Saison; spielen mehrere, steht im Spielplan, welches gespielt
-hat). Oben die **Spieltage** (ein Feld je Spieltag – Sieg cyan, Niederlage grau) und der nächste Spieltag mit Gegner
-(„vs“ heim, „@“ auswärts). Darunter die **Bilanz** je eigenem Team: Siege, Unentschieden und Niederlagen mit einem
-Balken nach Anteil, **Maps** (Ergebnis der Spiele) und **Runden** (Summe der Map-Ergebnisse, nur aus Spielen mit Maps)
-jeweils mit Differenz. Die **Tabelle** ist die Tabelle laut Veranstalter vom letzten eingetragenen Spieltag, sonst aus
-allen eingetragenen Spielen gerechnet; Punkte für Sieg, Unentschieden und Niederlage und der Vorrang bei Gleichstand
-stehen darüber und kommen aus den Regeln der Saison. Die Tabelle laut Veranstalter bestimmt Teams und Plätze: ein
-Team, das in den Spielen anders geschrieben ist („Gegner e.V.“ statt „Gegner“), zählt für seine Zeile, und ihre Plätze
-werden nie neu gerechnet. Das eigene Team ist als „Verein“ markiert, mit Form (die letzten
-fünf eigenen Spiele) und darunter dem **Platzierungsverlauf** nach jedem Spieltag. Der **Spielplan** zeigt jeden
-Spieltag als Karte: Tag und Uhrzeit des Spiels (bei einem Zeitraum beide Tage), Gegner mit Heim oder Auswärts, das
-Ergebnis (Rand und Kürzel S/U/N in Sieg- bzw. Niederlagen-Farbe), das ganze Veto in seiner Reihenfolge – die Maps mit
-**Unsere Wahl**, **Wahl Gegner** oder **Decider** (eine Wahl bzw. der Decider ohne Ergebnis, etwa beim 2:0,
-abgeschwächt mit „nicht gespielt“), darunter die gebannten Maps – und zugeklappt die **weiteren Spiele** des Spieltags.
-Kommen die Maps aus der Map-Bibliothek, steht das Veto als **Karten mit Bild** da: oben die Rolle (**Bann · wir**,
-**Bann · Gegner**, **Unsere Wahl**, **Wahl Gegner**, **Decider**), unten Name und Ergebnis; gebannte Maps grau, die
-gewonnene Map mit blauem Rand. Spielen zwei eigene Teams am selben Spieltag, stehen beide Spiele auf der Karte. Unter
-dem Spielplan zeigt **Maps** je Map aus den eigenen Spielen der Saison, wie oft sie gespielt, gewonnen, verloren,
-gewählt (von uns, vom Gegner, als Decider) und gebannt wurde – meistgespielte zuerst, je Map nur die Zahlen, die
-vorkommen (Bilder unten mit Testdaten). Der **Kader** zeigt alle
-Spieler der eigenen Teams, auch wer noch nicht gespielt hat: je Spieltag ein Haken (gespielt) oder **E** (Ersatz – im
-Kader, aber nicht aufgestellt), unter **Einsätze** etwa „2 von 5“ (von den Spielen des Teams mit Aufstellung).
-Vereinsmitglieder verlinken auf ihr Profil und haben unter **Gesamt** ihre Einsätze über alle Saisons der Spur; Gäste
-stehen getrennt und zählen nicht in die Vereinsstatistik, mehrere eigene Teams stehen je Team. Der **Liga-Weg** listet
-alle Saisons der Spur mit Stufe, Platz von N und Punkten – Platz 1 bis 3 in den Farben der Pokale, die aktuelle Saison
-markiert, die anderen verlinkt. Eingetragen wird alles im Blatt **Ergebnis eintragen** des Spieltags (siehe unten),
-der Kader im Abschnitt **Kader** der Saison.
-
-<table>
-<tr>
-<td><img src="../assets/serien/serien-seite-teamliga-breit.png" alt="Seite einer Team-Liga mit Spieltagen, Bilanz, Tabelle, Spieltagen als Karten mit dem ganzen Veto (nicht gespielter Decider abgeschwächt) und Bann, Kader mit Einsätzen und Liga-Weg" width="560"></td>
-<td><img src="../assets/serien/serien-seite-teamliga-handy.png" alt="Dieselbe Seite am Handy mit 390 px, die weiteren Spiele des ersten Spieltags aufgeklappt" width="220"></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td><img src="../assets/serien/serien-teamliga-veto-karten.png" alt="Spielplan der Team-Liga: das Veto als Karten mit Bild – Bann grau, Unsere Wahl, Wahl Gegner, Decider, die gewonnenen Maps mit blauem Rand" width="480"></td>
-<td><img src="../assets/serien/serien-teamliga-map-statistik.png" alt="Abschnitt Maps: je Map Bild und Zahlen – gespielt, Siege, Niederlagen, Wahl und Bann" width="400"></td>
-</tr>
-</table>
-
-**Map-Pool der Saison:** Hat die Spur ein **Spiel** (bei einer Team-Liga steht der Abschnitt auch ohne, mit Hinweis),
+**Map-Pool der Saison:** Hat die Spur ein **Spiel**,
 wählt der Vorstand auf der Seite der Saison im Abschnitt **Map-Pool der Saison** die Maps der Saison – je Modus aus der
 Map-Bibliothek des Spiels (**Admin → eSports → Spiele → Zahnrad → Maps**, siehe [Turniere 3.14](turniere.md#314-maps-und-map-pools)).
 Anhaken, mit den Pfeilen sortieren, **Vorgabe des Spiels** lädt den Standard-Pool des Spiels (ohne ihn alle freigegebenen
 Maps), **Übernehmen von … Pool der Saison 2025** startet mit dem Pool einer anderen Saison der Spur. **Speichern** legt eine neue Version an: Spätere
 Änderungen an der Bibliothek (Name, Bild, archiviert) ändern den gespeicherten Pool und alte Ergebnisse nicht. Die
-Serienseite zeigt den Pool unten als Karten mit Bild. Ohne Spiel oder ohne Pool bleibt bei den Maps der Freitext wie
-bisher.
+Serienseite zeigt den Pool unten als Karten mit Bild.
 
 <table>
 <tr>
@@ -1272,7 +1232,7 @@ einstellbar, nichts ist für eine Liga fest eingebaut:
 
 **Original ansehen:** Hat ein Termin öffentliche Original-Bilder des Veranstalters (Ergebnisblatt → **Original-Bilder**),
 steht ein kleiner Knopf **Original ansehen** (mit Anzahl) im Rennkalender je Runde (alle Läufe zusammen, der Lauf steht
-vor der Art), im Kalender einer Turnierserie, in der Spieltag-Karte einer Team-Liga und auf der Ergebnisseite der Runde
+vor der Art), im Kalender einer Turnierserie und auf der Ergebnisseite der Runde
 je Reiter. Er öffnet das **Vollbild**: wischen, die Pfeiltasten oder die Pfeile blättern, die Leiste unten zeigt alle
 Bilder, **Escape** oder **×** schließt. Ist eine Quelle eingetragen, führt **Quelle beim Veranstalter** dorthin.
 Öffentlich sind nur Bilder, die auf „Öffentlich“ stehen und freigegeben sind – und erst, wenn das Ergebnis des Termins
@@ -1305,10 +1265,8 @@ Gezählt werden die gewerteten Läufe (Rennen und Sprint), die Pole je Runde ein
 
 **Läuft gerade:** Sobald eine Saison den Status **Läuft** hat (und sichtbar, nicht archiviert ist), erscheint sie oben
 auf der Seite **Erfolge & Referenzen** (`/references`), noch vor der Vitrine. Jede Karte zeigt den Fortschritt in
-Segmenten („6 von 10 Rennen gewertet“, „3 von 7 Spieltagen gespielt“, „2 von 5 Turniertagen gewertet“), den **nächsten
-Termin** mit Flagge und unseren Platz als große Zahl – bei der Team-Liga den besten Platz eines eigenen Teams in der
-Tabelle, sonst den
-besten Platz eines Vereinsmitglieds („Noch offen“ bis zur ersten Wertung). Ein Klick führt zur Seite der Saison. Steht
+Segmenten („6 von 10 Rennen gewertet“, „2 von 5 Turniertagen gewertet“), den **nächsten
+Termin** mit Flagge und unseren Platz als große Zahl – den besten Platz eines Vereinsmitglieds („Noch offen“ bis zur ersten Wertung). Ein Klick führt zur Seite der Saison. Steht
 **heute** (Wiener Tag) ein Termin an, kommt die Saison zuerst und trägt den goldenen Chip **Heute** mit einem leisen Puls
 (bei „Bewegung reduzieren“ ohne Puls). Am Handy wischt man waagrecht von Karte zu Karte. Fremde Namen erscheinen dort
 nie. Läuft nichts, fehlt der Bereich ganz. Zum Ändern genügt der Status der Saison.
@@ -1388,15 +1346,6 @@ für ein Vereinsteam, ist aber kein Mitglied, **Extern** sind alle anderen. Übe
 
 Jede Änderung steht im Protokoll. Bearbeiten und zuordnen darf nur der Vorstand, ein Captain nicht.
 
-**Kader (Team-Liga):** Bei einer Team-Liga steht unter den Teilnehmern der Abschnitt **Kader** – je eigenem Team der
-Saison die Spieler, mit Mitglied, Gast, Extern oder offen. **Kader einfügen** nimmt einen Namen je Zeile, gern die Liste
-„Seasonteam-Mitglieder“ von der Match-Seite (Kopfzeile und Häkchen-Spalte stören nicht): neue Namen kommen gleich in
-den Kader, vorhandene werden dem Team zugeordnet. Das Kreuz nimmt jemanden heraus – der Teilnehmer bleibt, nur sein
-Team ist leer. Im Ergebnis wird die Aufstellung aus diesem Kader angekreuzt; wer im Kader steht und nicht aufgestellt
-ist, gilt an dem Spieltag als Ersatz. Daraus kommen die Einsätze auf der Seite der Saison und im Mitgliederprofil.
-
-<img src="../assets/serien/serien-teamliga-kader.png" alt="Abschnitt Kader einer Team-Liga mit zehn Spielern und dem Knopf Kader einfügen" width="560">
-
 <img src="../assets/serien/serien-teilnehmer-auswahl.png" alt="Teilnehmer mit Filter Gäste, 17 von 20 ausgewählt, darüber Als Gast und Als Extern" width="560">
 
 <table>
@@ -1471,37 +1420,6 @@ einem gewerteten Termin **Ergebnis ändern**. Das öffnet das Blatt des Termins.
   ohne Punkte (etwa das Qualifying) übernimmt keine Punkte aus dem Bild. Wie das Bild
   aufgebaut ist, sagt die **Vorlage für Ergebnis-Bilder** an der Spur (eine Saison kann abweichen): Standard für
   Rennligen ist „Rennliga-Ergebnis (dunkel)“, **Aus** schaltet das Auslesen ab.
-- **Team-Liga:** statt der Liste der **Spieltag**. Am schnellsten geht es über **Spieltag einfügen**: die
-  Begegnungsliste des Veranstalters kopieren (etwa „Spieltage → Alle“ im Browser markieren – Termin, Heim, Auswärts,
-  Ergebnis) und einfügen. Logo- und Link-Spalten („Zum Matchup“) stören nicht, `17.06.2026 20:30 Uhr` ist ein Termin;
-  stehen mehrere Spieltage untereinander („Begegnungen des 2. Spieltags“, „Zeitraum: …“), nimmt das Blatt den zum
-  Termin passenden oder fragt nach. Das **eigene Spiel** wird an den eigenen Teams (samt Schreibweisen) erkannt und
-  ausgefüllt – Heim/Auswärts, Ergebnis, Tag und Uhrzeit; spielen zwei eigene Teams am selben Spieltag, werden beide
-  erkannt („Eigene Spiele erkannt“). Die **übrigen Spiele** mit Ergebnis kommen dazu, wenn
-  **Übrige Spiele mitspeichern** an ist (sie stehen dann beim Spieltag und zählen in die eigene Tabelle). Noch offene
-  Spiele (`-:-`) werden nicht übernommen.
-  Im eigenen Spiel stehen die **Maps in der Reihenfolge des Vetos**: je Map der Name (mit Vorschlägen aus den schon
-  verwendeten Maps der Saison) und die Rolle – **Gespielt**, **Unsere Wahl**, **Wahl Gegner**, **Decider**, **Unser Bann**
-  oder **Bann Gegner**; gesperrte Maps haben kein Ergebnis. Hat die Spur ein Spiel mit Maps, steht darüber der
-  **Map-Pool der Saison** (sonst die Maps des Spiels) je Modus mit Bild: in der Reihenfolge des Vetos antippen, jede
-  Map kommt in die nächste freie Zeile. Ein getippter oder eingefügter Name wird der Map zugeordnet, wenn er ihrem
-  Namen, ihrem Slug oder einer ihrer **weiteren Schreibweisen** entspricht (Groß/klein, Leer- und Bindestriche egal) –
-  dann steht ihr Bild davor, und beim Verlassen des Felds ihr Name. Ein **unbekannter Name** ist orange markiert („Nicht im
-  Map-Pool“) und bleibt als Freitext; fehlt die Map, in der Bibliothek anlegen oder die Schreibweise dort eintragen.
-  Beim Speichern merkt sich das Spiel Name und Bild der Map: spätere Änderungen in der Bibliothek ändern alte Spiele
-  nicht, auch eine archivierte Map bleibt bei ihnen sichtbar. Eine Map aus einem anderen Spiel lehnt die Prüfung ab.
-  <img src="../assets/serien/serien-ergebnis-map-pool.png" alt="Ergebnisblatt der Team-Liga: Map-Pool der Saison je Modus mit Bild über den Maps, drei Maps aus dem Pool mit Bild, eine unbekannte Map markiert markiert" width="460"> Eine **gespielte** Map braucht beide Stände; **Wahl** und
-  **Decider** dürfen leer bleiben, wenn sie nicht gespielt wurden (etwa der Decider bei 2:0) – sie zählen dann nicht.
-  Ein leerer Stand wird nie zu 0:0. Die **Aufstellung** ist eine Ankreuzliste aus dem **Kader**
-  des Teams; mit **je Map** bekommt jede gespielte Map ihre eigene (wer eine Map gespielt hat, hat das Spiel gespielt).
-  Darum gilt: in einer Map angekreuzt heißt auch im Spiel angekreuzt, und wer im Spiel abgewählt wird, fällt auch aus
-  allen Maps.
-  **Aufstellung einfügen** nimmt die Liste von der Match-Seite („Seasonteam-Mitglieder | Warorga“): ein Häkchen,
-  `x` oder `ja` kreuzt an. Wird das Häkchen beim Kopieren zum Bild und fehlt, stehen die Namen zum Ankreuzen da.
-  Weitere Namen gehen über **Weiterer Name**. Darunter die **Tabelle laut Veranstalter**: einfügen, etwa
-  `1. Team 10 7 1 2 22` oder mit Kopfzeile (Platz, Team, Spiele, Siege, Unentschieden, Niederlagen, Ergebnis, Punkte –
-  auch mit leerer Logo-Spalte). Sie bestimmt Teams und Plätze; passt ein Team aus den Spielen zu keiner ihrer Zeilen,
-  weist die Prüfung darauf hin – dann die Schreibweise angleichen.
 - **Original-Bilder:** Unten im Blatt belegen Screenshots oder Fotos des Veranstalters das Ergebnis. **Bild
   hinzufügen** (am Handy Kamera oder Galerie, mehrere auf einmal), ein Bild in den Kasten **ziehen** oder mit **Strg+V**
   einfügen, solange der Kasten den Fokus hat (ohne Bild auslesen nimmt der Kasten Strg+V im ganzen Blatt). Je Bild:
@@ -1552,9 +1470,6 @@ Vorschau neu prüfen.
 <tr>
 <td><img src="../assets/serien/serien-ergebnis-rennergebnis.png" alt="Ergebnisblatt am Handy: eingefügte Liste mit Startnummer, Startplatz, Zeit und Abstand" width="200"></td>
 <td><img src="../assets/serien/serien-ergebnis-schnellste-runde.png" alt="Felder Schnellste Runde mit Rundenzeit und Fahrer des Tages unter der Liste" width="420"></td>
-</tr>
-<tr>
-<td colspan="2"><img src="../assets/serien/serien-teamliga-spieltag.png" alt="Team-Liga: Spieltag eingefügt – eigenes Spiel erkannt, Maps im Veto mit Bann, Wahl und Decider, Aufstellung aus dem Kader angekreuzt, übrige Spiele darunter" width="560"></td>
 </tr>
 </table>
 
@@ -1617,7 +1532,7 @@ Reihenfolge; ein Menü mit Unterpunkten klappt ihr auf und ordnet die Unterpunkt
 | Captain-Änderung ist nicht öffentlich | Das Ergebnis war veröffentlicht – die Änderung ist ein Entwurf daneben | Vorstand: im Blatt **Freigeben** |
 | Rennliga ohne Vereins-Garage | Kein Teilnehmer ist als Mitglied zugeordnet, und die Saison hat kein eigenes Team | **Unbekannte Namen** → **Bestätigen**, oder das eigene Team der Saison eintragen |
 | Rennliga ohne Teamwertung | Teamwertung in den Regeln der Saison aus | Saison bearbeiten → Teamwertung einschalten |
-| Kein Knopf **Bild auslesen** | Für die Art gibt es keine Vorlage (Team-Liga, Turnierserie) oder sie steht auf **Aus** | Spur oder Saison bearbeiten → **Vorlage für Ergebnis-Bilder** |
+| Kein Knopf **Bild auslesen** | Für die Art gibt es keine Vorlage (Turnierserie) oder sie steht auf **Aus** | Spur oder Saison bearbeiten → **Vorlage für Ergebnis-Bilder** |
 | „Texterkennung gerade nicht verfügbar“ | Dem Server fehlt Tesseract (altes Image) | Server mit `update.sh` aktualisieren; bis dahin **Liste einfügen** |
 | Viele Zeilen orange | Bild unscharf, klein oder abfotografiert | Screenshot statt Foto, ganzes Ergebnis ohne Zoom; sonst orange Felder nach dem Bild korrigieren |
 | „Das Bild sieht nicht nach einem Rennergebnis aus“ | Eingefügt wurde die Saisontabelle oder der Kalender (keine Zeiten) | Das Ergebnis dieses Termins einfügen |

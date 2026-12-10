@@ -113,7 +113,7 @@ function MapSheet({ game, item, onClose, onSaved }) {
           placeholder={isNew ? "leer: aus dem Namen" : ""} hint="Eindeutig in diesem Spiel; bleibt beim Umbenennen gleich." testId="game-map-slug" />
       </FormGrid>
       <TextField label="Weitere Schreibweisen" value={form.aliases} onChange={(value) => set("aliases", value)} placeholder="z. B. Harbour Edge, Hafen"
-        hint="Mit Komma getrennt, etwa wie der Veranstalter die Map nennt – das Ergebnisblatt der Team-Liga erkennt sie daran." testId="game-map-aliases" />
+        hint="Mit Komma getrennt, etwa wie ein Veranstalter die Map nennt – jede Schreibweise gehört nur zu einer Map dieses Spiels." testId="game-map-aliases" />
       <ImageUpload value={form.image_url} onChange={(value) => set("image_url", value || "")} label="Bild (16 : 9)" testId="game-map-image" variant="wide" allowLibrary />
       {isNew ? (
         <fieldset className="space-y-2">
