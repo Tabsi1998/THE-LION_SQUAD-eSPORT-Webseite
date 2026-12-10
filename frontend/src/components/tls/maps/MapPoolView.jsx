@@ -1,5 +1,5 @@
-// Map-Pool öffentlich (#1616): je Modus die Maps als Karten mit Bild - auf der Turnierseite, der Serienseite und
-// später im Ergebnisblatt der Team-Liga und im Veto (#1618). Liest nur den Snapshot des Servers (Name und Bild von
+// Map-Pool öffentlich (#1616): je Modus die Maps als Karten mit Bild - auf der Turnierseite und der Serienseite (die
+// Team-Liga mit Ergebnisblatt und Veto ist ausgebaut, #2025). Liest nur den Snapshot des Servers (Name und Bild von
 // damals), rechnet nichts. Bewegung in maps.css: gestaffeltes Erscheinen, dezentes Anheben bei Maus und Antippen.
 import { Map as MapIcon } from "lucide-react";
 import { LazyImg } from "@/components/tls/LazyImg";

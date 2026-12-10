@@ -23,7 +23,6 @@ export const MAX_PASTE_ROWS = 500;
 export const MAX_PASTE_CHARS = 200_000;
 const MAX_NAME = 120;
 const NO_NAME = "Kein Name erkannt.";
-const NO_TEAM = "Kein Team erkannt.";
 
 const SEPARATOR_FORMATS = { "\t": "tab", "|": "pipe", ";": "semicolon" };
 
@@ -84,18 +83,6 @@ const RACE_LINES = [
   ["schnellste runde", "fastest_lap"], ["fastest lap", "fastest_lap"],
   ["fahrer des tages", "driver_of_the_day"], ["driver of the day", "driver_of_the_day"], ["dotd", "driver_of_the_day"],
 ];
-
-const TABLE_HEADERS = {
-  rank: ["platz", "pl", "pos", "position", "rang", "rank", "#"],
-  team: ["team", "mannschaft", "verein", "name", "clan"],
-  played: ["sp", "spiele", "gp", "played", "mp"],
-  won: ["s", "siege", "w", "won", "wins"],
-  drawn: ["u", "unentschieden", "d", "draws", "drawn", "remis"],
-  lost: ["n", "niederlagen", "l", "losses", "lost"],
-  score: ["tore", "maps", "score", "ergebnis", "runden"],
-  score_diff: ["diff", "differenz", "+/-", "td", "md"],
-  points: ["pkt", "punkte", "pts", "points"],
-};
 
 // Jede Art Leerraum zählt gleich: Leerzeichen, Tab, geschütztes und schmales geschütztes Leerzeichen (U+00A0, U+202F),
 // Ziffern- und Viertelgeviert-Leerzeichen, Zeilentrenner. Unsichtbare Zeichen ohne Breite (U+200B, U+2060, BOM) fallen
@@ -525,130 +512,6 @@ export function parseResultPaste(text, { maxRows = MAX_PASTE_ROWS, bonuses = [] 
   if (fastest) out.fastest_lap = fastest;
   if (race.driver_of_the_day) out.driver_of_the_day = race.driver_of_the_day;
   return out;
-}
-
-// ---------------------------------------------------------------- Tabelle laut Veranstalter (Team-Liga)
-function splitScore(text) {
-  const at = text.indexOf(":");
-  if (at <= 0) return null;
-  const left = parseNumber(text.slice(0, at));
-  const right = parseNumber(text.slice(at + 1));
-  return left === null || right === null || left < 0 || right < 0 ? null : [left, right];
-}
-
-const COUNT_FIELDS = {
-  5: ["played", "won", "drawn", "lost", "points"],
-  4: ["played", "won", "lost", "points"],
-  3: ["played", "won", "points"],
-  2: ["played", "points"],
-  1: ["points"],
-};
-
-function assignCounts(row, numbers) {
-  if (numbers.length >= 6) {
-    // Sp S U N … Pkt: die Mitte (etwa die Differenz) zählt als Differenz, wenn es genau eine ist.
-    const [played, won, drawn, lost] = numbers;
-    Object.assign(row, { played, won, drawn, lost, points: numbers[numbers.length - 1] });
-    if (numbers.length === 6) row.score_diff = numbers[4];
-    return;
-  }
-  (COUNT_FIELDS[numbers.length] || []).forEach((field, index) => { row[field] = numbers[index]; });
-}
-
-function emptyTableRow() {
-  return { rank: null, team: "", played: null, won: null, drawn: null, lost: null, score_for: null, score_against: null, score_diff: null, points: null };
-}
-
-function tableFromTokens(parts, firstIsRank) {
-  const row = emptyTableRow();
-  const numbers = [];
-  const words = [];
-  parts.forEach((part, index) => {
-    if (!part) return;
-    if (index === 0 && firstIsRank && parsePlace(part) !== null) {
-      row.rank = parsePlace(part);
-      return;
-    }
-    const score = splitScore(part);
-    if (score) {
-      [row.score_for, row.score_against] = score;
-      return;
-    }
-    const number = parseNumber(part);
-    if (number !== null && words.length) numbers.push(number);
-    else if (number === null) {
-      if (numbers.length) return;
-      words.push(part);
-    }
-  });
-  row.team = words.join(" ");
-  assignCounts(row, numbers);
-  return row;
-}
-
-function tableHeaderRow(cells, keys) {
-  const row = emptyTableRow();
-  keys.forEach((key, index) => {
-    const cell = cells[index] || "";
-    if (!key || !cell) return;
-    if (key === "rank") row.rank = parsePlace(cell);
-    else if (key === "team") row.team = cell;
-    else if (key === "score") {
-      const score = splitScore(cell);
-      if (score) [row.score_for, row.score_against] = score;
-    } else row[key] = parseNumber(cell);
-  });
-  return row;
-}
-
-/** Mehr Zellen als die Kopfzeile (#1931: eine Logo-Spalte, die im Kopf mit dem Team zusammengefasst ist): leere Zellen
- * fallen von links weg, bis es passt. */
-function alignCells(cells, length) {
-  const out = [...cells];
-  while (out.length > length) {
-    const empty = out.findIndex((cell) => !cell);
-    if (empty < 0) break;
-    out.splice(empty, 1);
-  }
-  return out;
-}
-
-/**
- * Tabelle laut Veranstalter (Team-Liga) aus der Zwischenablage: „1. Team 10 7 1 2 22“, „1 | Team | 10 | 22“ oder
- * eine Tabelle mit Kopfzeile („Pl | Team | Sp | S | U | N | Maps | Pkt“). Liefert `{format, header, rows, errors}`.
- */
-export function parseTablePaste(text, { maxRows = 100 } = {}) {
-  const errors = [];
-  const lines = readLines(text, maxRows, errors);
-  const separator = pickSeparator(lines);
-  const rows = [];
-  let keys = null;
-  lines.forEach((line, position) => {
-    let row;
-    if (separator.char) {
-      const cells = splitCells(line.text, separator);
-      if (isRuler(cells)) return;
-      if (position === 0 || (position === 1 && !rows.length && !keys)) {
-        const header = readHeader(cells, TABLE_HEADERS, "team");
-        if (header) {
-          keys = header;
-          return;
-        }
-      }
-      row = keys ? tableHeaderRow(alignCells(cells, keys.length), keys) : tableFromTokens(cells, true);
-    } else {
-      row = tableFromTokens(cleanText(line.text).split(" "), true);
-    }
-    if (!row.team || parseNumber(row.team) !== null) {
-      errors.push({ line: line.number, text: short(cleanText(line.text)), message: NO_TEAM });
-      return;
-    }
-    rows.push({ line: line.number, ...row, team: row.team.slice(0, MAX_NAME) });
-  });
-  if (!rows.length && lines.length && errors.every((error) => error.message === NO_TEAM)) {
-    errors.unshift({ line: null, text: "", message: "Format nicht erkannt. Je Zeile ein Team, etwa „1. Team 10 7 1 2 22“ oder eine Tabelle mit Tab, „|“ oder „;“." });
-  }
-  return { format: lines.length ? separator.format : null, header: Boolean(keys), rows, errors };
 }
 
 // ---------------------------------------------------------------- Saisontabelle (#1928)

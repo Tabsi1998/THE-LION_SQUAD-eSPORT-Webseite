@@ -75,6 +75,15 @@ merkt sich die Referenz (`converted_reference_id`), die Spur wird archiviert, ge
 mit 410 und `detail.moved_to` (`reference_round_routes.SeriesMoved`); das Web leitet weiter (`movedTarget`), nur wer
 die Referenz sehen darf, sonst 404.
 
+#### Team-Liga: was bleibt (Teil 6)
+
+Der Ausbau ist mit Teil 6 abgeschlossen; ungenutzt entfernt sind `scoring_rules.league_table`/`match_points` und
+`parseTablePaste` (Web). Bewusst **bleiben**: das Profil `team_league` in `series_kinds` (archivierte Spuren tragen die
+Art, neu anlegen sperrt `RETIRED_KINDS`), die Team-Liga-Zweige in `season_close` (Migration 27 schließt auf einem Server,
+der von einem älteren Stand aktualisiert, damit noch ab) und in `series_appearances` (Einsätze im Mitgliederprofil),
+`team_league_backup`/`team_league_convert` samt Migration 26 und 27 sowie `ReferenceSeriesKind = "team_league"` im
+Modell. Erst wenn kein Server mehr vor Migration 27 steht, können sie weg.
+
 #### Team-Liga: Rückweg
 
 Die Sicherung überschreibt nie (`team_league_backup.backup_team_league`): `doc` ist der erste Stand (Teil 1),

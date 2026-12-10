@@ -16,8 +16,6 @@ from services.scoring_rules import (  # noqa: E402
     MAPS_TABLE_TIEBREAKERS,
     division_rules,
     league_default_rules,
-    league_table,
-    match_points,
     normalize_rules,
 )
 
@@ -70,14 +68,6 @@ def test_mode_defaults_to_result_and_is_validated():
     with pytest.raises(ValueError, match="match_points_mode"):
         normalize_rules({"match_points_mode": "sets"})
     assert MAPS_TABLE_TIEBREAKERS == ("wins", "head_to_head", "score_diff", "lead_decision")
-
-
-def test_match_points_counts_maps():
-    rules = normalize_rules({"match_points_mode": "maps", "match_points": {"win": 3, "draw": 1, "loss": 0}})
-    assert match_points(3, 2, rules) == ("win", 3)
-    assert match_points(2, 3, rules) == ("loss", 2)
-    assert match_points(2, 2, rules) == ("draw", 2)
-    assert match_points(2, 3, normalize_rules({})) == ("loss", 0), "Sieg/Remis/Niederlage wie bisher"
 
 
 # ---------------------------------------------------------------- Punkte je Spiel
@@ -245,11 +235,3 @@ def test_other_tournaments_unchanged():
     """Ohne ``scoring_rules`` (Turniere, Gruppen) rechnet die Tabelle wie bisher 3/1/0."""
     rows = by_id(round_robin_standings([duel("a", "b", 3, 2)], regs("a", "b"), None))
     assert (rows["a"]["points"], rows["b"]["points"]) == (3, 0)
-
-
-def test_reference_team_league_table():
-    games = [{"home": "A", "away": "B", "home_score": 3, "away_score": 2}]
-    rows = {row["team"]: row for row in league_table(games, normalize_rules({}))}
-    assert (rows["A"]["points"], rows["B"]["points"]) == (3, 0)
-    rows = {row["team"]: row for row in league_table(games, normalize_rules({"match_points_mode": "maps"}))}
-    assert (rows["A"]["points"], rows["B"]["points"]) == (3, 2)
