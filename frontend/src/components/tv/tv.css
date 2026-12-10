@@ -1371,10 +1371,12 @@
 .tv-call__kicker { color: var(--tv-gold); font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; }
 /* Der Stationsname nie mitten im Wort getrennt (#1822): die Schrift richtet sich nach dem längsten Wort
    (`--tv-station-chars`, lib/tvCalls stationFit) - so groß wie bisher, wenn es passt, sonst kleiner bis zur Untergrenze.
-   `--tv-station-room`: wie viele Zeichen-Einheiten die Spalte etwa fasst. Höchstens zwei Zeilen, dann „…“. */
+   `--tv-station-room`: wie viele Zeichen-Einheiten die Spalte etwa fasst. Nie „…“ (#2719): Ein langes Wort (data-fit
+   „long“, mehr als 12 Zeichen) darf noch kleiner werden und bricht erst um, wenn es auch dann nicht passt. */
 .tv-call__station {
   --tv-station-room: 58;
-  font-size: clamp(calc(var(--tv-u) * 5), calc(var(--tv-u) * var(--tv-station-room) / var(--tv-station-chars, 5)), calc(var(--tv-u) * 12.5));
+  --tv-station-min: 5;
+  font-size: clamp(calc(var(--tv-u) * var(--tv-station-min)), calc(var(--tv-u) * var(--tv-station-room) / var(--tv-station-chars, 5)), calc(var(--tv-u) * 12.5));
   line-height: 1;
   font-weight: 900;
   text-transform: uppercase;
@@ -1382,16 +1384,14 @@
   word-break: keep-all;
   hyphens: none;
   max-width: 100%;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
 }
+.tv-call__station[data-fit="long"] { --tv-station-min: 3.6; overflow-wrap: anywhere; }
 .tv-call--few .tv-call__station {
   --tv-station-room: 36;
-  font-size: clamp(calc(var(--tv-u) * 3.5), calc(var(--tv-u) * var(--tv-station-room) / var(--tv-station-chars, 5)), calc(var(--tv-u) * 7.5));
+  --tv-station-min: 3.5;
+  font-size: clamp(calc(var(--tv-u) * var(--tv-station-min)), calc(var(--tv-u) * var(--tv-station-room) / var(--tv-station-chars, 5)), calc(var(--tv-u) * 7.5));
 }
+.tv-call--few .tv-call__station[data-fit="long"] { --tv-station-min: 2.6; }
 .tv-call__what { color: var(--tv-muted); }
 .tv-call__go {
   margin-top: calc(var(--tv-u) * 1.2);
@@ -1414,6 +1414,8 @@
 .tv-call--few .tv-call__face { width: calc(var(--tv-u) * 5.2); height: calc(var(--tv-u) * 5.2); font-size: var(--tv-fs-info); }
 .tv-call__count { display: grid; justify-items: center; gap: calc(var(--tv-u) * 1.2); }
 .tv-call--few .tv-call__count { position: absolute; top: calc(var(--tv-u) * 2.2); right: calc(var(--tv-u) * 2.4); }
+/* Der Ring steht oben rechts über der Karte - Station und Text daneben halten ihm Platz frei (#2719, lange Stationsnamen). */
+.tv-call--few .tv-call__left { padding-right: calc(var(--tv-u) * 15); }
 .tv-call__ring { position: relative; width: calc(var(--tv-u) * 25); height: calc(var(--tv-u) * 25); }
 .tv-call--few .tv-call__ring { width: calc(var(--tv-u) * 13); height: calc(var(--tv-u) * 13); }
 .tv-call__count--small .tv-call__ring { width: calc(var(--tv-u) * 7.4); height: calc(var(--tv-u) * 7.4); }
@@ -1449,6 +1451,8 @@
 }
 .tv-screen[data-tv-contrast="1"] .tv-call-row { border-color: var(--tv-gold); }
 .tv-call-row__station { font-size: calc(var(--tv-fs-head) * 1.35); line-height: 1.05; font-weight: 900; text-transform: uppercase; color: var(--tv-gold); overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+/* Langer Stationsname in der Liste (#2719): eine Stufe kleiner, höchstens ein Drittel der Zeile, notfalls umbrochen. */
+.tv-call-row__station[data-fit="long"] { font-size: var(--tv-fs-head); max-width: calc(var(--tv-u) * 36); overflow-wrap: anywhere; }
 .tv-call-row__body { display: grid; gap: calc(var(--tv-u) * 0.3); min-width: 0; }
 .tv-call-next {
   flex-shrink: 0;
@@ -1652,12 +1656,13 @@ td.tv-standings__rank { font-weight: 800; color: var(--tv-muted); }
 .tv-standings__row[data-zone] .tv-standings__rank { box-shadow: inset calc(var(--tv-u) * 0.6) 0 0 var(--tls-zone-color); }
 /* Symbol zur Zone (#1648): klein vor dem Platz, Farbe vom Strich. */
 .tv-standings__zone { display: inline-block; width: calc(var(--tv-u) * 1.4); height: calc(var(--tv-u) * 1.4); margin-right: calc(var(--tv-u) * 0.4); vertical-align: middle; color: var(--tls-zone-color); }
-/* Ein Name, eine Zeile: sonst schiebt ein langer Name die Zeilen aus der Tabelle (64 Spieler in acht Gruppen). */
-.tv-standings__name { text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
-/* Gekürzt wird nur der Name samt seinen Zusätzen - „· Gast“ (#1665) steht dahinter und bleibt immer sichtbar. */
-.tv-standings__namerow { display: flex; min-width: 0; max-width: 100%; }
-.tv-standings__nametext { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tv-standings__guest { flex: none; white-space: pre; }
+/* Namen ganz statt „…“ (#2719): ein langer Name eine Stufe kleiner (data-fit), sonst bricht er um. Die Zeilen der Folie
+   sind so hoch, dass der längste hineinpasst (TvStandings, lib/tvTable tvNameRows) - sonst blättert die Folie. */
+.tv-standings__name { text-align: left; font-weight: 600; line-height: var(--tv-lh-name); }
+.tv-standings__name[data-fit="small"] { font-size: var(--tv-fs-name-min); }
+/* „· Gast“ (#1665) fließt hinter dem Namen mit (so rechnet auch tvNameRows) und bricht nie in sich um. */
+.tv-standings__namerow { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.tv-standings__guest { white-space: nowrap; }
 /* Liga-Staffel (E.1, #1625): am Tabellenende „ausgetreten“ bzw. „disqualifiziert“ - leiser als der Name. */
 .tv-standings__exit { color: var(--tv-muted); font-weight: 500; }
 .tv-standings--groups[data-compact="1"] .tv-standings__row { font-size: var(--tv-fs-name-min); }

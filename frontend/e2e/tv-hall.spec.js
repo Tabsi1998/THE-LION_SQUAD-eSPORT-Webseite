@@ -309,6 +309,46 @@ test.describe("TV III: Ablauf im Raum (Meilenstein 60)", () => {
     await expect.poll(() => page.evaluate(() => window.__tvSound.tones)).toBeGreaterThan(0);
   });
 
+  // #2719: Der Stationsname wird nie mit „…“ gekürzt - ein langes Wort kommt kleiner und bricht erst ganz zuletzt um.
+  for (const [count, layout] of [[1, "one"], [3, "few"], [5, "list"]]) {
+    test(`#2719: lange Stationsnamen ganz - ${count} Aufruf${count > 1 ? "e" : ""} (${layout}) bei 1280 und 1920`, async ({ page }) => {
+      test.setTimeout(45_000);
+      const names = ["Rennsimulatorplatz 3", "Fahrsimulator-Cockpit links", "PC 4", "Lenkradstation Nord", "Konsolenecke"];
+      for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+        await page.setViewportSize(size);
+        const bracket = busyCup({ calls: 0, live: false });
+        const keys = ["D", "E", "F", "G", "H"].slice(0, count);
+        keys.forEach((key, index) => H.call(bracket, key, { station: names[index], calledAt: ago(0.5) }));
+        await mockHallApi(page, { bracket, stations: H.stationsOf([bracket], { names: names.slice(0, count) }) });
+        await openBracket(page, "playlist=calls");
+        await expect(page.getByTestId("tv-call-board")).toHaveAttribute("data-count", String(count));
+        for (const [index, key] of keys.entries()) {
+          await expect(page.getByTestId(`tv-call-station-m-${key}`)).toHaveText(names[index]);
+        }
+        const stations = await page.evaluate(() => [...document.querySelectorAll("[data-testid^='tv-call-station-']")].map((element) => ({
+          text: element.textContent,
+          overflow: element.scrollWidth > element.clientWidth + 1,
+          cut: getComputedStyle(element).webkitLineClamp !== "none" || getComputedStyle(element).textOverflow === "ellipsis",
+          // Der Name liegt nicht unter dem Countdown-Ring seiner Karte.
+          underRing: (() => {
+            const ring = element.closest(".tv-call")?.querySelector(".tv-call__ring");
+            if (!ring || !element.closest(".tv-call--few")) return false;
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const a = range.getBoundingClientRect();
+            const b = ring.getBoundingClientRect();
+            return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          })(),
+        })));
+        expect(stations.filter((station) => station.overflow || station.cut || station.underRing || station.text.includes("…"))).toEqual([]);
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tv-calls-${layout}-${size.width}.png` });
+        const measured = await measure(page);
+        expect(measured.overflow).toEqual([]);
+        expect(measured.outside).toEqual([]);
+      }
+    });
+  }
+
   test("#1122: die Aufruf-Tafel eines Events - alle Turniere, mit Turnier, ohne Anmeldung", async ({ page }) => {
     test.setTimeout(45_000);
     await page.setViewportSize({ width: 1920, height: 1080 });

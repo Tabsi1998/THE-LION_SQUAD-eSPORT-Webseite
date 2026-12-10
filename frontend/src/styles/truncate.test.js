@@ -230,9 +230,10 @@ test("Gegenprobe (Review S6): text-ellipsis, beliebige Werte, Inline-Stile und K
   expect(names).toEqual(["x-name", "y-cell", "z-text"]);
   const classes = classPattern(names);
   expect(countCuts('<span className="x-name">{a}</span> <b className={`y-cell ${x}`}>{b}</b> <i className="x-name-long y-row">', { classes })).toBe(2);
-  // Die bekannten Kürz-Klassen der Seite werden erkannt (TV und Druck); was Stufe 2 umbrechen lässt, zählt nicht mehr.
-  expect(CUT_CLASS_NAMES).toEqual(expect.arrayContaining(["tv-standings__name", "tls-print-ellipsis"]));
-  for (const name of ["tls-head-name", "tls-standing-name", "tls-sched-name", "tls-podium__name", "tls-veto-card__name", "tls-league-strip__label"]) {
+  // Die bekannten Kürz-Klassen der Seite werden erkannt (Druck); was Stufe 2 und 3 umbrechen lassen, zählt nicht mehr.
+  expect(CUT_CLASS_NAMES).toEqual(expect.arrayContaining(["tls-print-ellipsis"]));
+  for (const name of ["tls-head-name", "tls-standing-name", "tls-sched-name", "tls-podium__name", "tls-veto-card__name", "tls-league-strip__label",
+    "tv-standings__name", "tv-standings__nametext", "tv-call__station"]) {
     expect(CUT_CLASS_NAMES).not.toContain(name);
   }
 });

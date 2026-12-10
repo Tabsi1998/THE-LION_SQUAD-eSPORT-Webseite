@@ -89,12 +89,13 @@ export function newCalls(previousIds, calls = []) {
 }
 
 // Der Stationsname groß auf der Aufruf-Tafel: nie mitten im Wort getrennt („SWITC / H 1“). Die Schrift richtet sich nach
-// dem längsten Wort (tv.css, `--tv-station-chars`); ein Wort mit mehr als STATION_WORD_MAX Zeichen wird mit „…“ gekürzt.
+// dem längsten Wort (tv.css, `--tv-station-chars`) und wird bis zu einer Untergrenze kleiner. Ein Wort mit mehr als
+// STATION_WORD_MAX Zeichen ist „lang“: Passt es auch in der kleinsten Schrift nicht, darf es umbrechen - nie „…“ (#2719).
 export const STATION_WORD_MAX = 12;
 
-/** `{ text, chars }`: der Name, zu lange Wörter gekürzt, und die Zeichen des längsten Worts (mindestens 4). */
+/** `{ text, chars, long }`: der ganze Name, die Zeichen des längsten Worts (mindestens 4) und ob es lang ist. */
 export function stationFit(name) {
-  const words = String(name || "").trim().split(/\s+/).filter(Boolean)
-    .map((word) => (word.length > STATION_WORD_MAX ? `${word.slice(0, STATION_WORD_MAX - 1)}…` : word));
-  return { text: words.join(" "), chars: Math.max(4, ...words.map((word) => word.length)) };
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  const chars = Math.max(4, ...words.map((word) => [...word].length));
+  return { text: words.join(" "), chars, long: chars > STATION_WORD_MAX };
 }

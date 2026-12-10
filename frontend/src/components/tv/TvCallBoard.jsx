@@ -62,7 +62,7 @@ function CallCard({ call, matches, nameOf, avatarOf, tournamentOf, layout }) {
     <article className={`tv-call tv-call--${layout}`} data-done={done ? "1" : undefined} data-testid={`tv-call-${call.matchId}`}>
       <div className="tv-call__left">
         <div className="tv-call__kicker tv-t-info">Als Nächstes an</div>
-        <div className="tv-call__station font-heading" style={{ "--tv-station-chars": station.chars }} data-testid={`tv-call-station-${call.matchId}`}>{station.text}</div>
+        <div className="tv-call__station font-heading" style={{ "--tv-station-chars": station.chars }} data-fit={station.long ? "long" : undefined} data-testid={`tv-call-station-${call.matchId}`}>{station.text}</div>
         <div className="tv-call__what tv-t-info">{whatOf(call, tournamentOf)}</div>
         <div className="tv-call__go tv-t-info">{done ? "Jetzt geht es los" : "Bitte jetzt zur Station"}</div>
       </div>
@@ -81,9 +81,10 @@ function CallCard({ call, matches, nameOf, avatarOf, tournamentOf, layout }) {
 
 function CallRow({ call, matches, nameOf, tournamentOf }) {
   const players = playersOf(call.match, matches, nameOf).map((player) => player.name);
+  const station = stationFit(call.station);
   return (
     <div className="tv-call-row" data-testid={`tv-call-${call.matchId}`}>
-      <div className="tv-call-row__station font-heading">{stationFit(call.station).text}</div>
+      <div className="tv-call-row__station font-heading" data-fit={station.long ? "long" : undefined} data-testid={`tv-call-station-${call.matchId}`}>{station.text}</div>
       <div className="tv-call-row__body">
         <div className="tv-t-meta tv-muted">{whatOf(call, tournamentOf)}</div>
         <div className="tv-t-name" data-tv-name="1">{players.join(" · ")}</div>

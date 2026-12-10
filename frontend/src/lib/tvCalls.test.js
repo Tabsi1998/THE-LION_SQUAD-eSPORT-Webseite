@@ -7,15 +7,16 @@ import { STATION_WORD_MAX, callsOf, countdown, newCalls, nextPlanned, ringShare,
 const NOW = Date.parse("2026-10-10T14:32:00+02:00");
 const at = (minutes) => new Date(NOW + minutes * 60000).toISOString();
 
-test("#1822: der Stationsname bleibt ganz - die Schrift richtet sich nach dem längsten Wort, sehr lange Wörter mit „…“", () => {
-  expect(stationFit("Switch 1")).toEqual({ text: "Switch 1", chars: 6 });
-  expect(stationFit("PC 3")).toEqual({ text: "PC 3", chars: 4 });
-  expect(stationFit("  Rennsitz   links ")).toEqual({ text: "Rennsitz links", chars: 8 });
-  const long = stationFit("Rennsimulatorplatz 3");
-  expect(long.text).toBe("Rennsimulat… 3");
-  expect(long.chars).toBe(STATION_WORD_MAX);
-  expect(stationFit("")).toEqual({ text: "", chars: 4 });
-  expect(stationFit(null)).toEqual({ text: "", chars: 4 });
+test("#1822/#2719: der Stationsname bleibt ganz - die Schrift richtet sich nach dem längsten Wort, nie „…“", () => {
+  expect(stationFit("Switch 1")).toEqual({ text: "Switch 1", chars: 6, long: false });
+  expect(stationFit("PC 3")).toEqual({ text: "PC 3", chars: 4, long: false });
+  expect(stationFit("  Rennsitz   links ")).toEqual({ text: "Rennsitz links", chars: 8, long: false });
+  expect(stationFit("Konsolenecke")).toEqual({ text: "Konsolenecke", chars: STATION_WORD_MAX, long: false });
+  // Ein langes Wort bleibt ganz und ist „lang“: tv.css lässt es kleiner werden und erst zuletzt umbrechen.
+  expect(stationFit("Rennsimulatorplatz 3")).toEqual({ text: "Rennsimulatorplatz 3", chars: 18, long: true });
+  expect(stationFit("Fahrsimulator-Cockpit")).toMatchObject({ chars: 21, long: true });
+  expect(stationFit("")).toEqual({ text: "", chars: 4, long: false });
+  expect(stationFit(null)).toEqual({ text: "", chars: 4, long: false });
 });
 
 test("ohne geplante Zeit läuft der Countdown die „Zeit zum Antreten“ ab dem Aufruf", () => {

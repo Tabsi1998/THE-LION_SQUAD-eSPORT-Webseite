@@ -99,8 +99,8 @@ test("Schweizer System (#1559): Median-Buchholz als Spalte, „weiter“ und „
   expect(screen.getByTestId("tv-swiss-status-r4")).toHaveTextContent("Gleichstand");
 });
 
-// Gastteam (#1665): Am TV steht „Gast“ hinter dem Namen und bleibt sichtbar - gekürzt („…“) wird nur der Name selbst.
-test("ein langer Name wird gekürzt, „· Gast“ bleibt außerhalb der Kürzung stehen", async () => {
+// Gastteam (#1665): Am TV steht „Gast“ hinter dem Namen und bleibt sichtbar. Der Name wird nie gekürzt (#2719).
+test("ein langer Name steht ganz, „· Gast“ bleibt dahinter stehen", async () => {
   const long = "Höhere Technische Bundeslehranstalt Probeberg · Klasse 4B mit sehr langem Namen";
   render(
     <MemoryRouter initialEntries={["/display/bracket/t1"]}>
@@ -114,5 +114,35 @@ test("ein langer Name wird gekürzt, „· Gast“ bleibt außerhalb der Kürzun
   expect(name).not.toBeNull();
   expect(name).toHaveTextContent(long);
   expect(name.contains(guest)).toBe(false);
+});
+
+// Nichts abschneiden (#2719): Lange Namen brechen um - die Zeilen werden dafür höher, und passt es dann nicht mehr auf ein
+// Bild, blättert die Folie, statt Zeilen aus der Tabelle zu schieben.
+test("lange Namen in acht Gruppen: höhere Zeilen, die Folie blättert statt abzuschneiden", async () => {
+  const long = groups.map((entry, group) => ({
+    ...entry,
+    standings: entry.standings.map((row, index) => (index === 0 ? { ...row, display_name: `Donaudampfschifffahrtsgesellschaft Gruppe ${group + 1}` } : row)),
+  }));
+  render(
+    <MemoryRouter initialEntries={["/display/bracket/t1"]}>
+      <TvScreen><TvStandingsSlide standings={long} turn={0} /></TvScreen>
+    </MemoryRouter>,
+  );
+  const slide = await screen.findByTestId("tv-standings-slide");
+  expect(slide).toHaveAttribute("data-page");
+  const rowU = Number(slide.style.getPropertyValue("--tv-row-h").match(/\* ([\d.]+)\)/)[1]);
+  expect(rowU).toBeGreaterThan(4);
+  expect(slide.querySelector(".tv-standings__nametext")).toHaveTextContent("Donaudampfschifffahrtsgesellschaft Gruppe 1");
+});
+
+test("kurze Namen: die Zeilen bleiben, wie sie waren - kein Blättern, keine kleinere Schrift", async () => {
+  render(
+    <MemoryRouter initialEntries={["/display/bracket/t1"]}>
+      <TvScreen><TvStandingsSlide standings={groups[0].standings} turn={0} /></TvScreen>
+    </MemoryRouter>,
+  );
+  const slide = await screen.findByTestId("tv-standings-slide");
+  expect(slide).not.toHaveAttribute("data-page");
+  expect(slide.querySelectorAll("td.tv-standings__name[data-fit]")).toHaveLength(0);
 });
 
