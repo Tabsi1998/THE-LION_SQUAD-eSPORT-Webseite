@@ -167,8 +167,10 @@ async def cancel_orders_for(db, *, kind: str, registration_id: str, reason: str)
     """Buchung storniert: Aufträge ohne Beleg zu. Ein angelegter Beleg bleibt - er wird zum Prüffall,
     die Buchung ist am Auftrag als weg vermerkt (#321).
 
-    Vor Ort bezahlt (#2869): das Geld liegt schon in der Kasse - der Auftrag bleibt und wird zum bezahlten Beleg; erstattet
-    wird wie sonst über die Finanzübersicht."""
+    Vor Ort bezahlt (#2869): das Geld liegt schon in der Kasse - der Auftrag bleibt und wird zum bezahlten Beleg, die Buchung
+    ist aber als storniert vermerkt wie bei einem Beleg. Sobald der Beleg in Dolibarr liegt, öffnet der Rechnungs-Job den Fall
+    „Storniert, Beleg existiert“ (``dolibarr_billing.process_order``); erstattet wird über die Finanzübersicht. Kommt die Person
+    zurück, übernimmt die Anmeldung die Zahlung (``tournament_onsite_fees.returning_payment``)."""
     from services import billing_cases
 
     now = now_utc().isoformat()
@@ -178,6 +180,16 @@ async def cancel_orders_for(db, *, kind: str, registration_id: str, reason: str)
     )
     count = int(result.modified_count)
     credit_draft: bool | None = None
+    async for order in db.billing_orders.find({"kind": kind, "registration_id": registration_id, "onsite": {"$exists": True},
+                                               "status": {"$in": list(OPEN_STATUSES)}, "booking_state": {"$ne": "cancelled"}}, {"_id": 0}):
+        if credit_draft is None:
+            switch = await db.settings.find_one({"id": "dolibarr"}, {"_id": 0, "credit_note_draft_on_cancel": 1}) or {}
+            credit_draft = bool(switch.get("credit_note_draft_on_cancel"))
+        await db.billing_orders.update_one({"id": order["id"], "status": {"$in": list(OPEN_STATUSES)}}, {"$set": {
+            "booking_state": "cancelled", "booking_cancelled_at": now, "cancel_reason": reason, "paid_cents_at_cancel": int(order.get("total_cents") or 0),
+            "updated_at": now, **({"credit_note_due_at": now} if credit_draft else {}),
+        }, "$push": {"booking_events": {"state": "cancelled", "at": now, "reason": reason}}})
+        count += 1
     async for order in db.billing_orders.find({"kind": kind, "registration_id": registration_id, "status": "invoiced", "booking_state": {"$ne": "cancelled"}}, {"_id": 0}):
         if credit_draft is None:
             # Gutschrift-Entwurf bei Abmeldung (#843): nur vormerken - Dolibarr fragt der Abgleich, nicht die Abmeldung.

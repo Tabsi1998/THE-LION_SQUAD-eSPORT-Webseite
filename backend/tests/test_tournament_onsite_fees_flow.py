@@ -246,3 +246,100 @@ async def test_only_checkin_staff_handles_the_cash(flow):
     assert (await flow.get(f"/api/tournaments/{t['id']}/lead/cash")).status_code == 403
     closing = await flow.post(f"/api/tournaments/{t['id']}/lead/cash-closing", json={"day": tournament_onsite_fees.club_day()})
     assert closing.status_code == 403
+
+
+# ---------------------------------------------------------------- Befunde der QA (TAB-477)
+
+async def withdraw(flow, user, tid, rid):
+    flow.act_as(user)
+    response = await flow.client.delete(f"/api/tournaments/{tid}/registrations/{rid}")
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("job_first", [False, True])
+async def test_reregistration_takes_over_the_cash_already_taken(flow, fake, job_first):
+    """B1: bezahlt, abgemeldet, wieder angemeldet - die Zahlung gilt weiter, es wird nicht ein zweites Mal kassiert."""
+    await connect(flow)
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, "onsite")
+    gast = await person(flow, "gast")
+    reg = await register(flow, gast, t["id"])
+    response = await pay(flow, kassier, t["id"], reg["id"])
+    assert response.status_code == 200, response.text
+    if job_first:
+        await billing_orders.classify_due()
+    await withdraw(flow, gast, t["id"], reg["id"])
+    again = await register(flow, gast, t["id"])
+    assert again["id"] == reg["id"], "dieselbe Anmeldung kommt zurück"
+    stored = await flow.db.tournament_registrations.find_one({"id": again["id"]}, {"_id": 0})
+    assert stored["billing_status"] == "paid" and stored["onsite_payment"]["method"] == "cash"
+    second = await pay(flow, kassier, t["id"], again["id"])
+    assert second.status_code == 409
+    await billing_orders.classify_due()
+    orders = await flow.db.billing_orders.find({"kind": "tournament", "status": {"$ne": "cancelled"}}, {"_id": 0}).to_list(10)
+    assert len(orders) == 1 and orders[0].get("booking_state") != "cancelled"
+    assert len(fake.core_invoices) == 1 and len(fake.core_invoices[orders[0]["invoice_id"]]["payments"]) == 1
+    flow.act_as(kassier)
+    cash = (await flow.get(f"/api/tournaments/{t['id']}/lead/cash")).json()
+    assert cash["days"][0]["cash_cents"] == 1500 and cash["open"] == []
+    # Lag der Beleg schon vor der Abmeldung da, schließt der Abgleich den Storno-Fall (Rückkehr nach Storno, #2250).
+    await billing_orders.sync_due(full=True)
+    open_cases = await flow.db.billing_cases.find({"status": "open", "kind": "cancelled_after_invoice"}, {"_id": 0}).to_list(5)
+    assert open_cases == [], "zurück und bezahlt - nichts zu erstatten"
+
+
+@pytest.mark.asyncio
+async def test_withdrawal_after_cash_opens_the_refund_case_once_the_receipt_exists(flow, fake):
+    """B3: abgemeldet, bevor der Beleg in Dolibarr liegt - der Beleg entsteht, die Finanzverwaltung bekommt den Fall."""
+    await connect(flow)
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, "onsite")
+    gast = await person(flow, "gast")
+    reg = await register(flow, gast, t["id"])
+    response = await pay(flow, kassier, t["id"], reg["id"])
+    assert response.status_code == 200, response.text
+    await withdraw(flow, gast, t["id"], reg["id"])
+    order = await flow.db.billing_orders.find_one({"registration_id": reg["id"]}, {"_id": 0})
+    assert order["status"] == "pending" and order["booking_state"] == "cancelled" and order["paid_cents_at_cancel"] == 1500
+    await billing_orders.classify_due()
+    await billing_orders.sync_due(full=True)
+    order = await flow.db.billing_orders.find_one({"registration_id": reg["id"]}, {"_id": 0})
+    assert order["status"] == "invoiced" and int(fake.core_invoices[order["invoice_id"]]["paye"]) == 1
+    cases = await flow.db.billing_cases.find({"order_id": order["id"], "status": "open"}, {"_id": 0}).to_list(5)
+    assert [case["kind"] for case in cases] == ["cancelled_after_invoice"]
+    assert not await flow.db.notifications.find_one({"user_id": gast["id"], "kind": "invoice_ready"}), "keine „Rechnung ist da“ nach Abmeldung"
+
+
+@pytest.mark.asyncio
+async def test_undo_waits_while_the_job_books(flow, fake, monkeypatch):
+    """B2: solange der Rechnungs-Job am Auftrag bucht, lässt er sich nicht zurücknehmen - und ein zurückgenommener wird nie gebucht."""
+    await connect(flow)
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, "onsite")
+    regs = [await register(flow, await person(flow, name), t["id"]) for name in ("ada", "bob")]
+    for reg in regs:
+        response = await pay(flow, kassier, t["id"], reg["id"])
+        assert response.status_code == 200, response.text
+    original = dolibarr_client.DolibarrClient.create_invoice
+    seen = []
+
+    async def undo_meanwhile(self, payload):
+        flow.act_as(kassier)
+        seen.append((await flow.client.delete(f"/api/tournaments/{t['id']}/lead/cash/{regs[0]['id']}")).status_code)
+        return await original(self, payload)
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "create_invoice", undo_meanwhile)
+    # Nur der erste Auftrag läuft durch den Job; den zweiten nimmt die Leitung vorher zurück.
+    flow.act_as(kassier)
+    undone = await flow.client.delete(f"/api/tournaments/{t['id']}/lead/cash/{regs[1]['id']}")
+    assert undone.status_code == 200, undone.text
+    await billing_orders.classify_due()
+    assert seen == [409], "während des Buchens: zurücknehmen geht nicht"
+    first = await flow.db.billing_orders.find_one({"registration_id": regs[0]["id"]}, {"_id": 0})
+    assert first["status"] == "invoiced" and "onsite_claim_at" not in first
+    stored = await flow.db.tournament_registrations.find_one({"id": regs[0]["id"]}, {"_id": 0})
+    assert stored["billing_status"] == "paid" and stored["onsite_payment"]["method"] == "cash"
+    second = await flow.db.billing_orders.find_one({"registration_id": regs[1]["id"]}, {"_id": 0})
+    assert second["status"] == "cancelled" and "invoice_id" not in second
+    assert len(fake.core_invoices) == 1

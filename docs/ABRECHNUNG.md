@@ -144,12 +144,18 @@ Vorgabe), **Vor Ort (bar oder Karte)** oder **Beides wählbar** (die Person wäh
   In Dolibarr müssen die Zahlungsarten „LIQ“ und „CB“ aktiv sein.
 - **Genau einmal:** Jeder Versuch liest zuerst, was in Dolibarr schon da ist (Beleg über die externe Referenz, Freigabe,
   Zahlungen). Liegt schon eine (Teil-)Zahlung am Beleg, bucht die Website nichts dazu.
-- **Zurücknehmen** (falsch getippt) geht, solange der Beleg noch nicht in Dolibarr liegt und die Kasse des Tages nicht
-  abgeschlossen ist – danach nur über die Finanzübersicht (Gutschrift, Erstattung).
-- **Abmeldung nach dem Kassieren:** Das Geld ist in der Kasse – der Auftrag bleibt und wird zum bezahlten Beleg; erstattet
-  wird wie sonst über die Finanzübersicht. Noch nicht bezahlt: die Anmeldung schließt das Startgeld wie bisher.
-- **Kassenabschluss:** je Turnier und Tag einmal, mit Summen bar und Karte, dem gezählten Bargeld und dem Unterschied. Er
-  steht im Protokoll; danach wird an diesem Tag weder kassiert noch zurückgenommen.
+- **Zurücknehmen** (falsch getippt) geht, solange der Beleg noch nicht in Dolibarr liegt, der Rechnungs-Job nicht gerade
+  daran bucht und die Kasse des Tages nicht abgeschlossen ist – danach nur über die Finanzübersicht (Gutschrift, Erstattung).
+- **Abmeldung nach dem Kassieren** (auch Ablehnung oder „nicht erschienen“): Das Geld ist in der Kasse – der Auftrag bleibt
+  und wird zum bezahlten Beleg, die Buchung ist als storniert vermerkt. Sobald der Beleg in Dolibarr liegt, steht der Prüffall
+  „Storniert, Beleg existiert“ in der Finanzübersicht – dort wird erstattet (mit Schalter auch Gutschrift-Entwurf). „Deine
+  Rechnung ist da“ geht dann nicht hinaus. Noch nicht bezahlt: die Abmeldung schließt das Startgeld wie bisher.
+- **Wieder angemeldet nach dem Kassieren:** Dieselbe Person mit demselben Team bekommt dieselbe Anmeldung zurück – mit
+  „bezahlt“ und Zahlart. Es wird nicht ein zweites Mal kassiert, es entsteht kein zweiter Beleg. Lag der Beleg schon in
+  Dolibarr, gilt der Weg „Wieder angemeldet, Beleg gilt weiter“ (Prüffälle oben).
+- **Kassenabschluss:** je Turnier und Tag einmal, nach einer Rückfrage, mit Summen bar und Karte, dem gezählten Bargeld und
+  dem Unterschied. Er steht im Protokoll; danach wird an diesem Tag weder kassiert noch zurückgenommen. Ein vergessener Tag
+  lässt sich später nachholen (Auswahl „Tag“ in der Kasse).
 - Ob für eure Barumsätze eine Registrierkasse nötig ist, klärt der Vorstand mit der Steuerberatung – die Website ersetzt
   keine Registrierkasse.
 

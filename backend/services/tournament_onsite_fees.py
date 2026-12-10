@@ -28,6 +28,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services import billing_orders
+from services.billing_amounts import onsite_claim_free
 from services.dolibarr_policy import CLUB_TZ
 
 PAYMENT_MODES = ("invoice", "onsite", "choice")
@@ -139,17 +140,70 @@ async def undo_payment(db, tournament: dict, registration: dict, me: dict) -> di
     if await _closed(db, tournament["id"], paid.get("day") or ""):
         raise HTTPException(status_code=409, detail="Die Kasse für diesen Tag ist abgeschlossen – Korrektur über die Finanzverwaltung.")
     now = now_utc().isoformat()
-    result = await db.billing_orders.update_one(
-        {"kind": "tournament", "registration_id": registration["id"], "onsite": {"$exists": True}, "status": {"$in": list(UNDO_STATUSES)},
-         "invoice_id": {"$exists": False}},
-        {"$set": {"status": "cancelled", "cancel_reason": "Zahlung vor Ort zurückgenommen", "updated_at": now}})
+    # Nur ohne Beleg und nur, solange der Rechnungs-Job nicht gerade daran bucht (QA B2): sonst stünde „zurückgenommen“ da,
+    # und der Job legte den Beleg trotzdem an.
+    order_filter = {"kind": "tournament", "registration_id": registration["id"], "onsite": {"$exists": True}, "status": {"$in": list(UNDO_STATUSES)},
+                    "invoice_id": {"$exists": False}}
+    result = await db.billing_orders.update_one({**order_filter, **onsite_claim_free()},
+                                                {"$set": {"status": "cancelled", "cancel_reason": "Zahlung vor Ort zurückgenommen", "updated_at": now}})
     if result.modified_count != 1:
+        if await db.billing_orders.find_one(order_filter, {"_id": 0, "id": 1}):
+            raise HTTPException(status_code=409, detail="Der Beleg wird gerade in Dolibarr angelegt – bitte in einer Minute neu laden. "
+                                                        "Liegt er dann vor, geht Zurücknehmen nur noch über die Finanzverwaltung (Gutschrift).")
         raise HTTPException(status_code=409, detail="Der Beleg liegt schon in Dolibarr – zurücknehmen geht nur noch über die Finanzverwaltung (Gutschrift).")
     await db.tournament_registrations.update_one({"id": registration["id"]}, {
         "$set": {"billing_status": ONSITE_OPEN, "payment_state": None, "updated_at": now}, "$unset": {"onsite_payment": ""}})
     await db.audit_logs.insert_one({"id": new_id(), "action": "tournament.onsite_fee.undo", "actor_id": me["id"], "target_id": tournament["id"],
                                     "data": {"registration_id": registration["id"], "method": paid.get("method")}, "created_at": now})
     return {"registration_id": registration["id"], "undone": True}
+
+
+def _same_payer(order: dict, payer_id: str, registration: dict) -> bool:
+    source = (order.get("snapshot") or {}).get("source") or {}
+    return order.get("user_id") == payer_id and (source.get("team_id") or None) == (registration.get("team_id") or None)
+
+
+async def returning_payment(db, registration: dict, payer: dict) -> dict | None:
+    """Vor Ort bezahlt, abgemeldet (oder abgelehnt, nicht erschienen) und wieder da (QA B1): die Zahlung liegt schon in der Kasse.
+    Die Anmeldung übernimmt sie - Preis, „bezahlt“ und Zahlart -, statt ein zweites Mal kassiert zu werden. Der Auftrag gilt wieder
+    als gebucht; liegt sein Beleg schon in Dolibarr, läuft das wie jede Rückkehr nach Storno (``billing_orders.rebook_after_invoice``,
+    Prüffall „Wieder angemeldet, Beleg gilt weiter“). Nur dieselbe zahlende Person mit demselben Team; gibt den Preis zurück."""
+    order = await db.billing_orders.find_one(
+        {"kind": "tournament", "registration_id": registration["id"], "onsite": {"$exists": True}, "booking_state": "cancelled",
+         "status": {"$nin": ["cancelled", "failed"]}}, {"_id": 0}, sort=[("created_at", -1)])
+    if not order or not _same_payer(order, payer["id"], registration):
+        return None
+    now = now_utc().isoformat()
+    if order.get("status") == "invoiced":
+        if not await billing_orders.rebook_after_invoice(db, order, reason=billing_orders.REBOOKED_SELF,
+                                                         new_total_cents=int(order.get("total_cents") or 0)):
+            return None
+        fields = billing_orders.rebooked_fields(order)
+    else:
+        restored = await db.billing_orders.update_one(
+            {"id": order["id"], "booking_state": "cancelled", "status": {"$nin": ["cancelled", "failed", "invoiced"]}},
+            {"$set": {"updated_at": now}, "$unset": {"booking_state": "", "paid_cents_at_cancel": "", "credit_note_due_at": ""},
+             "$push": {"booking_events": {"state": "restored", "at": now, "reason": "Nach Abmeldung wieder angemeldet - vor Ort schon bezahlt"}}})
+        if restored.modified_count != 1:
+            return None
+        fields = {"price_snapshot": order["snapshot"], "billing_status": "paid", "payment_state": "paid"}
+    onsite = order.get("onsite") or {}
+    fields["onsite_payment"] = {"method": onsite.get("method"), "paid_at": onsite.get("paid_at"), "day": onsite.get("day"), "order_id": order["id"]}
+    await db.tournament_registrations.update_one({"id": registration["id"]}, {"$set": {**fields, "updated_at": now}})
+    registration.update(fields)
+    return registration.get("price_snapshot")
+
+
+async def returning_registration_id(db, tournament: dict, *, payer_id: str, team_id: str | None) -> str | None:
+    """Die Kennung einer gelöschten Anmeldung, zu der vor Ort schon kassiert wurde (QA B1) - damit die neue Anmeldung dieselbe ist
+    und ``returning_payment`` die Zahlung findet. Lebt die Anmeldung noch, ist es keine Rückkehr über diesen Weg."""
+    order = await db.billing_orders.find_one(
+        {"kind": "tournament", "source_id": tournament["id"], "user_id": payer_id, "snapshot.source.team_id": team_id,
+         "onsite": {"$exists": True}, "booking_state": "cancelled", "status": {"$nin": ["cancelled", "failed"]}},
+        {"_id": 0, "registration_id": 1}, sort=[("created_at", -1)])
+    if not order or await db.tournament_registrations.find_one({"id": order["registration_id"]}, {"_id": 0, "id": 1}):
+        return None
+    return order["registration_id"]
 
 
 def _receipt_state(order: dict) -> str:

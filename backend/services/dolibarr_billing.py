@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 
 from models import new_id, now_utc
 from services import money
-from services.billing_amounts import invoice_fields, own_registration, paid_cents
+from services.billing_amounts import invoice_fields, onsite_claim_free, own_registration, paid_cents
 from services.billing_facts import booking_facts, source_label
 from services.discord_plain_text import _without_tags
 from services.dolibarr_client import DolibarrClient, DolibarrError, instance_key, write_capable
@@ -714,7 +714,24 @@ async def _notice(db, order_id: str, previous_status: str | None, state: dict) -
 
 
 async def process_order(db, settings: dict, client: DolibarrClient, order: dict) -> str:
-    """Einen Auftrag bis zum Beleg bringen. Gibt den neuen Status zurück."""
+    """Einen Auftrag bis zum Beleg bringen. Gibt den neuen Status zurück.
+
+    Vor Ort (#2869): erst den Auftrag beanspruchen - solange der Job daran arbeitet, lässt er sich nicht zurücknehmen
+    (``tournament_onsite_fees.undo_payment``), und ein schon zurückgenommener wird nicht mehr gebucht."""
+    if not order.get("onsite"):
+        return await _process_order(db, settings, client, order)
+    claim = now_utc().isoformat()
+    claimed = await db.billing_orders.update_one({"id": order["id"], "status": {"$ne": "cancelled"}, **onsite_claim_free()},
+                                                 {"$set": {"onsite_claim_at": claim}})
+    if claimed.modified_count != 1:
+        return "pending"
+    try:
+        return await _process_order(db, settings, client, order)
+    finally:
+        await db.billing_orders.update_one({"id": order["id"], "onsite_claim_at": claim}, {"$unset": {"onsite_claim_at": ""}})
+
+
+async def _process_order(db, settings: dict, client: DolibarrClient, order: dict) -> str:
     try:
         state = await create_invoice_for(db, settings, client, order)
     except Waiting as waiting:
@@ -728,6 +745,17 @@ async def process_order(db, settings: dict, client: DolibarrClient, order: dict)
         logger.warning("[billing] Auftrag %s: %s (%s)", order["id"], exc.kind, attempts)
         return status
     await _mark_invoiced(db, order, state)
+    if order.get("onsite"):
+        # Vor Ort bezahlt und vor dem Beleg abgemeldet (#2869): jetzt gibt es den Beleg - die Finanzverwaltung bekommt den Fall
+        # zum Erstatten, wie bei einer Abmeldung nach der Rechnung (``billing_orders.cancel_orders_for``).
+        fresh = await db.billing_orders.find_one({"id": order["id"]}, {"_id": 0}) or order
+        if fresh.get("booking_state") == "cancelled":
+            from services import billing_cases
+
+            await billing_cases.open_case(db, fresh, "cancelled_after_invoice", {
+                "reason": fresh.get("cancel_reason") or "", "invoice_ref": fresh.get("invoice_ref") or "", "paid_cents": paid_cents(fresh),
+                "invoice_status": fresh.get("invoice_status")})
+            return "invoiced"
     # Vor Ort (#2869): die Quittung per Mail nur, wenn die Person sie wollte.
     if (order.get("onsite") or {}).get("send_receipt") is not False:
         await _notice(db, order["id"], None, state)

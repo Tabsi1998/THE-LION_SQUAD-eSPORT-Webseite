@@ -6,6 +6,10 @@ Import-Zyklus, #1408).
 """
 from __future__ import annotations
 
+from datetime import timedelta
+
+from models import now_utc
+
 
 def paid_cents(order: dict, payments: list[dict] | None = None) -> int:
     """Was laut Dolibarr an Geld gekommen ist: die Summe der gebuchten Zahlungen. Eine Gutschrift
@@ -55,3 +59,13 @@ def refunded_cents(order: dict) -> int:
 def credited_cents(order: dict) -> int:
     """Was gutgeschrieben ist: ein Entwurf gleicht noch nichts aus - derselbe Maßstab wie beim Zahlungsstand (``dolibarr_billing``)."""
     return sum(int(row.get("total_cents") or 0) for row in order.get("credit_notes") or [] if row.get("status") != "draft")
+
+
+ONSITE_CLAIM_MINUTES = 10
+
+
+def onsite_claim_free() -> dict:
+    """Vor Ort (#2869): kein Lauf des Rechnungs-Jobs arbeitet gerade an diesem Auftrag - oder sein Anspruch ist verfallen
+    (Abbruch mitten im Lauf). Der Job beansprucht den Auftrag vor dem Buchen, Zurücknehmen geht nur ohne Anspruch."""
+    stale = (now_utc() - timedelta(minutes=ONSITE_CLAIM_MINUTES)).isoformat()
+    return {"$or": [{"onsite_claim_at": {"$exists": False}}, {"onsite_claim_at": {"$lt": stale}}]}

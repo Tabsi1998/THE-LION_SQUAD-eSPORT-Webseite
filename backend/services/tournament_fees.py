@@ -117,6 +117,10 @@ async def freeze_price(db, registration: dict, tournament: dict, *, payer: dict,
     offer = tournament.get("billing") or {}
     if not charges(tournament, offer) or registration.get("status") not in BILLABLE_STATUSES:
         return None
+    # Vor Ort schon bezahlt und zurück (#2869, QA B1): die Zahlung gilt weiter - nie ein zweites Mal kassieren.
+    kept = await tournament_onsite_fees.returning_payment(db, registration, payer)
+    if kept:
+        return kept
     # Entscheidend ist der Auftrag, nicht der Stand der Anmeldung: Der Abgleich setzt eine beendete Anmeldung wieder auf den
     # Stand ihres Belegs (``billing_status`` „invoiced“), die Buchung am Auftrag bleibt storniert.
     returning = await billing_orders.booking_cancelled_with_invoice(db, kind="tournament", registration=registration)
@@ -167,6 +171,9 @@ async def returning_registration_id(db, tournament: dict, *, payer_id: str, team
     Dieselbe Anmeldung heißt: dasselbe Turnier, dieselbe zahlende Person und dasselbe Team (Solo: keins). Meldet ein anderes
     Mitglied das Team neu an, übernimmt es die Kosten selbst: eigener Auftrag, die alte Rechnung bleibt beim alten Auftrag
     (Gutschrift über den Storno). Lebt die Anmeldung zum Auftrag noch, ist es keine Rückkehr über diesen Weg."""
+    onsite_id = await tournament_onsite_fees.returning_registration_id(db, tournament, payer_id=payer_id, team_id=team_id)
+    if onsite_id:
+        return onsite_id
     order = await db.billing_orders.find_one(
         {"kind": "tournament", "source_id": tournament["id"], "user_id": payer_id, "snapshot.source.team_id": team_id,
          "status": "invoiced", "booking_state": "cancelled", **billing_orders.INVOICE_STILL_VALID},

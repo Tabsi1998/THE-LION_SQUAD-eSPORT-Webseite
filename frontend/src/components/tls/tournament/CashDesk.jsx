@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Printer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
@@ -18,6 +19,9 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
+  // Kassenabschluss (QA): erst fragen, dann abschließen; auch ein vergessener Tag lässt sich nachholen.
+  const [confirming, setConfirming] = useState(false);
+  const [closeDay, setCloseDay] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -39,6 +43,10 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
   const todayPaid = (cash.paid || []).filter((row) => row.day === today);
   const closing = (cash.closings || []).find((row) => row.day === today);
   const countedCents = counted.trim() ? centsFromInput(counted) : null;
+  // Offene Tage: vergangene mit Zahlungen ohne Abschluss, dazu heute.
+  const openDays = [...(cash.days || []).filter((row) => !row.closed && row.day < today).map((row) => row.day), ...(closing ? [] : [today])];
+  const chosenDay = openDays.includes(closeDay) ? closeDay : openDays[0] || "";
+  const chosenTotals = dayTotals(cash, chosenDay);
 
   const undo = async (row) => {
     setBusy(true);
@@ -62,7 +70,7 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
     setBusy(true);
     try {
       const { data } = await api.post(`/tournaments/${encodeURIComponent(tournamentId)}/lead/cash-closing`, {
-        day: today, counted_cash_cents: countedCents, note,
+        day: chosenDay, counted_cash_cents: countedCents, note,
       });
       toast.success(`Kasse abgeschlossen. ${differenceText(data.difference_cents)}`.trim());
       setCounted("");
@@ -72,6 +80,7 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
       toast.error(formatApiError(err.response?.data?.detail) || "Der Abschluss hat nicht geklappt.");
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
   };
 
@@ -121,6 +130,13 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
         </ul>
       ) : null}
 
+      {receipt ? createPortal(
+        // Nur für den Druck (QA): ein eigenes Blatt direkt unter <body> - die Seite selbst fällt beim Drucken ganz weg, keine Leerseiten.
+        <div className="tls-receipt-print" aria-hidden="true">
+          {receiptLines(receipt, { tournamentTitle: title }).map((line, index) => <p key={index}>{line}</p>)}
+        </div>,
+        document.body,
+      ) : null}
       {receipt ? (
         <div className="tls-receipt mt-3 rounded-sm border border-white/15 bg-white/5 p-3" role="region" aria-label="Quittung" data-testid="cash-desk-receipt">
           {receiptLines(receipt, { tournamentTitle: title }).map((line, index) => (
@@ -137,30 +153,54 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
 
       <div className="mt-4 border-t border-white/10 pt-3" data-testid="cash-desk-closing">
         {closing ? (
-          <p className="tls-type-small text-ok" data-testid="cash-desk-closed">
+          <p className="mb-2 tls-type-small text-ok" data-testid="cash-desk-closed">
             Abgeschlossen um {formatClock(closing.closed_at)} von {closing.closed_by_name}: bar {formatCents(closing.cash_cents)}, Karte {formatCents(closing.card_cents)}
             {closing.counted_cash_cents != null ? ` · gezählt ${formatCents(closing.counted_cash_cents)} – ${differenceText(closing.difference_cents)}` : ""}
           </p>
-        ) : (
+        ) : null}
+        {chosenDay ? (
           <>
-            <h3 className="tls-type-label text-white/80">Kassenabschluss für heute</h3>
+            <h3 className="tls-type-label text-white/80">Kassenabschluss</h3>
+            {openDays.length > 1 ? (
+              <label className="mt-2 block tls-type-small text-white/70">
+                Tag
+                <select value={chosenDay} onChange={(event) => { setCloseDay(event.target.value); setConfirming(false); }} className="mt-1 min-h-[44px] w-full rounded-sm border border-white/10 bg-surface-0 px-3 text-base text-white" data-testid="cash-desk-day">
+                  {openDays.map((day) => <option key={day} value={day}>{dayLabel(day)}{day === today ? " (heute)" : " – noch offen"}</option>)}
+                </select>
+              </label>
+            ) : null}
+            <p className="mt-1 tls-type-small text-white/55">{dayLabel(chosenDay)}: bar {formatCents(chosenTotals.cash_cents)}, Karte {formatCents(chosenTotals.card_cents)}</p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className="block tls-type-small text-white/70">
                 Gezähltes Bargeld (€)
-                <input type="text" inputMode="decimal" value={counted} onChange={(event) => setCounted(event.target.value)} placeholder={formatCents(totals.cash_cents).replace(" €", "")} className="mt-1 min-h-[44px] w-full rounded-sm border border-white/10 bg-surface-0 px-3 text-base text-white" data-testid="cash-desk-counted" />
+                <input type="text" inputMode="decimal" value={counted} onChange={(event) => setCounted(event.target.value)} placeholder={formatCents(chosenTotals.cash_cents).replace(" €", "")} className="mt-1 min-h-[44px] w-full rounded-sm border border-white/10 bg-surface-0 px-3 text-base text-white" data-testid="cash-desk-counted" />
               </label>
               <label className="block tls-type-small text-white/70">
                 Notiz (freiwillig)
                 <input type="text" maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} className="mt-1 min-h-[44px] w-full rounded-sm border border-white/10 bg-surface-0 px-3 text-base text-white" data-testid="cash-desk-note" />
               </label>
             </div>
-            {countedCents != null ? <p className="mt-1 tls-type-small text-white/60" data-testid="cash-desk-difference">{differenceText(countedCents - totals.cash_cents)}</p> : null}
-            <div className="mt-2 flex justify-end">
-              <button type="button" disabled={busy} onClick={close} className="tls-btn tls-btn--secondary tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid="cash-desk-close">Kasse abschließen</button>
-            </div>
-            <p className="mt-2 tls-type-small text-quiet">Nach dem Abschluss lässt sich heute nichts mehr kassieren oder zurücknehmen. Die Belege kommen aus Dolibarr – je Person eine bezahlte Rechnung.</p>
+            {countedCents != null ? <p className="mt-1 tls-type-small text-white/60" data-testid="cash-desk-difference">{differenceText(countedCents - chosenTotals.cash_cents)}</p> : null}
+            {confirming ? (
+              <div role="alertdialog" aria-labelledby="cash-desk-confirm-text" className="mt-2 rounded-sm border border-warn/40 bg-warn/[0.07] p-3" data-testid="cash-desk-confirm">
+                <p id="cash-desk-confirm-text" className="tls-type-small text-white/85">
+                  Kasse für {dayLabel(chosenDay)} abschließen? Danach lässt sich an diesem Tag weder kassieren noch zurücknehmen – das geht nicht rückgängig.
+                  {chosenTotals.count === 0 ? " An diesem Tag ist noch nichts kassiert." : ""}
+                  {countedCents == null ? " Kein gezählter Bargeldbetrag eingetragen." : ""}
+                </p>
+                <div className="mt-2 flex flex-wrap justify-end gap-2">
+                  <button type="button" onClick={() => setConfirming(false)} className="tls-btn tls-btn--quiet tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid="cash-desk-confirm-cancel">Abbrechen</button>
+                  <button type="button" disabled={busy} onClick={close} className="tls-btn tls-btn--danger tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid="cash-desk-confirm-close">Ja, abschließen</button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 flex justify-end">
+                <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="tls-btn tls-btn--secondary tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid="cash-desk-close">Kasse abschließen</button>
+              </div>
+            )}
+            <p className="mt-2 tls-type-small text-quiet">Nach dem Abschluss lässt sich an diesem Tag nichts mehr kassieren oder zurücknehmen. Die Belege kommen aus Dolibarr – je Person eine bezahlte Rechnung.</p>
           </>
-        )}
+        ) : null}
       </div>
     </section>
   );

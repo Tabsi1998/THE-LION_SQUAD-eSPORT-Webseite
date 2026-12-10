@@ -245,6 +245,10 @@ test("vor Ort kassieren: Bar in der Zeile, Kasse mit Summen, Abschluss mit gezä
   fireEvent.change(screen.getByTestId("cash-desk-counted"), { target: { value: "0" } });
   expect(screen.getByTestId("cash-desk-difference")).toHaveTextContent("Kasse stimmt");
   fireEvent.click(screen.getByTestId("cash-desk-close"));
+  // Erst die Rückfrage - ein Tipp allein schließt nichts ab.
+  expect(apiMock.post).not.toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", expect.anything());
+  expect(screen.getByTestId("cash-desk-confirm")).toHaveTextContent("geht nicht rückgängig");
+  fireEvent.click(screen.getByTestId("cash-desk-confirm-close"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", { day: "2027-01-31", counted_cash_cents: 0, note: "" }));
 });
 
@@ -253,4 +257,16 @@ test("ohne Startgeld vor Ort keine Kasse", async () => {
   await screen.findByTestId("lead-checkin-list");
   expect(screen.queryByTestId("cash-desk")).not.toBeInTheDocument();
   expect(screen.queryByTestId("lead-checkin-send-receipt")).not.toBeInTheDocument();
+});
+
+test("ein vergessener Tag lässt sich nachholen - Auswahl der offenen Tage", async () => {
+  const cash = { ...CASH, days: [{ day: "2027-01-30", cash_cents: 3000, card_cents: 0, total_cents: 3000, count: 2, closed: false }, ...CASH.days] };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/lead/cash") ? cash : ONSITE_BOARD }));
+  apiMock.post.mockResolvedValue({ data: { difference_cents: null } });
+  render(<CheckinBoard slug="lions-cup" tournamentId="t3" />);
+  await screen.findByTestId("cash-desk-day");
+  expect(screen.getByTestId("cash-desk-closing")).toHaveTextContent("bar 30,00 €");
+  fireEvent.click(screen.getByTestId("cash-desk-close"));
+  fireEvent.click(screen.getByTestId("cash-desk-confirm-close"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", { day: "2027-01-30", counted_cash_cents: null, note: "" }));
 });
