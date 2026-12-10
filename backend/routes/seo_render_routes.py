@@ -888,9 +888,11 @@ async def reference_meta(db, rid: str, base: dict, origin: str) -> dict:
 
 async def reference_series_meta(db, lineage_slug: str, season_slug: str, base: dict, origin: str) -> dict:
     """Serienseite (#1745): Titel und Veranstalter, nie Namen aus der Tabelle; nicht indexiert (Entscheidung 2)."""
-    from routes.reference_round_routes import visible_series
+    from routes.reference_round_routes import SeriesMoved, visible_series
     try:
         lineage, series = await visible_series(db, None, lineage_slug, season_slug)
+    except SeriesMoved as moved:  # #2025: eine umgewandelte Team-Liga-Saison zeigt ihre Referenz
+        return await reference_meta(db, moved.reference_id, base, origin)
     except HTTPException:
         raise HTTPException(404, "SEO-Vorschau nicht gefunden.") from None
     season = " · ".join(str(part) for part in (series.get("season"), series.get("tier")) if part)
@@ -927,11 +929,13 @@ async def reference_round_meta(db, lineage_slug: str, season_slug: str, number: 
     """Runde einer Rennliga (#1950): Kürzel, Ort und Läufe für die Teilen-Karte - nie Namen; nicht indexiert wie die
     Serienseite. Als Teilen-Bild gilt (wie bei der Serienseite) das Logo der Saison bzw. Spur (#2014), ohne Logo das
     Bild der Seite."""
-    from routes.reference_round_routes import _calendar, visible_series
+    from routes.reference_round_routes import SeriesMoved, _calendar, visible_series
     from services.round_page import group_rounds
     try:
         lineage, series = await visible_series(db, None, lineage_slug, season_slug)
         wanted = int(number)
+    except SeriesMoved as moved:  # #2025: eine umgewandelte Team-Liga-Saison zeigt ihre Referenz
+        return await reference_meta(db, moved.reference_id, base, origin)
     except (HTTPException, ValueError):
         raise HTTPException(404, "SEO-Vorschau nicht gefunden.") from None
     rounds = group_rounds((await _calendar(db, series["id"]))["rounds"]).get(wanted)

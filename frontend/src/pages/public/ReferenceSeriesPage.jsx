@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "@/lib/api";
+import { movedTarget } from "@/lib/referenceSeries";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { SkeletonLines } from "@/components/tls/Skeleton";
@@ -105,9 +106,11 @@ export default function ReferenceSeriesPage() {
       setLoadedFor(`${lineageSlug}/${seasonSlug}`);
       setMissing(false);
     } catch (err) {
-      if (err.response?.status === 404) setMissing(true);
+      const moved = movedTarget(err);  // #2025: umgewandelte Team-Liga-Saison → ihre Referenz
+      if (moved) navigate(moved, { replace: true });
+      else if (err.response?.status === 404) setMissing(true);
     }
-  }, [lineageSlug, seasonSlug]);
+  }, [lineageSlug, seasonSlug, navigate]);
 
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["reference-series"]);

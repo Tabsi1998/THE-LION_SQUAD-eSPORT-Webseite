@@ -212,4 +212,4 @@ async def test_a_participant_linked_after_the_backup_is_hidden_in_the_backup_too
 
 
 def test_the_backup_is_registered_as_migration_26():
-    assert migrations.MIGRATIONS[-1][:2] == (26, "team_league_backup_2025")
+    assert (26, "team_league_backup_2025") in [entry[:2] for entry in migrations.MIGRATIONS]

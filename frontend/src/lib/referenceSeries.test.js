@@ -1,4 +1,4 @@
-import { formToRules, kindOptionsFor, parsePointsList, rulesToForm, seriesAddress, seriesPayload, seriesToForm, visibleLineages } from "@/lib/referenceSeries";
+import { formToRules, kindOptionsFor, movedTarget, parsePointsList, rulesToForm, seriesAddress, seriesPayload, seriesToForm, visibleLineages } from "@/lib/referenceSeries";
 
 // Serien (#1741): die Regeln einer Serie kommen vollständig vom Server (Vorlage oder Standard) und gehen vollständig
 // zurück - das Formular rechnet nichts selbst, es wandelt nur zwischen Feldern und Werten.
@@ -108,4 +108,13 @@ test("kindOptionsFor: die Team-Liga nur für eine Spur, die schon eine ist (#202
   expect(kindOptionsFor().map(([value]) => value)).toEqual(["series", "racing"]);
   expect(kindOptionsFor("racing").map(([value]) => value)).toEqual(["series", "racing"]);
   expect(kindOptionsFor("team_league").map(([value]) => value)).toEqual(["series", "racing", "team_league"]);
+});
+
+test("movedTarget: nur eine 410 mit einer Adresse unter /references/ führt weiter (#2025)", () => {
+  const err = (status, movedTo) => ({ response: { status, data: { detail: { moved_to: movedTo } } } });
+  expect(movedTarget(err(410, "/references/ref-1"))).toBe("/references/ref-1");
+  expect(movedTarget(err(404, "/references/ref-1"))).toBeNull();
+  expect(movedTarget(err(410, "https://fremd.example/references/ref-1"))).toBeNull();
+  expect(movedTarget(err(410, "/references/ref-1/../admin"))).toBeNull();
+  expect(movedTarget({})).toBeNull();
 });

@@ -183,6 +183,19 @@ test("eine Runde, die es nicht gibt, ist 404", async () => {
   expect(await screen.findByTestId("not-found")).toBeInTheDocument();
 });
 
+test("Team-Liga zur Referenz geworden (#2025): auch die Rundenseite führt zur Referenz", async () => {
+  apiMock.get.mockRejectedValue({ response: { status: 410, data: { detail: { moved_to: "/references/ref-s3", reference_id: "ref-s3" } } } });
+  render(
+    <MemoryRouter initialEntries={["/references/series/probe-liga/season-3/runde/1"]}>
+      <Routes>
+        <Route path="/references/series/:lineageSlug/:seasonSlug/runde/:roundNumber" element={<ReferenceRoundPage />} />
+        <Route path="/references/:id" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(await screen.findByTestId("where")).toHaveTextContent("/references/ref-s3");
+});
+
 test("ein Lauf ohne Ergebnis sagt, wann es kommt", async () => {
   const planned = { ...RACE, state: "planned", has_result: false, rows: [], columns: [], club_day: "2026-10-22", time: "20:30" };
   renderAt("/references/series/probe-rennliga/2026/runde/1", { ...PAGE, sessions: [QUALI, planned], summary: {} });

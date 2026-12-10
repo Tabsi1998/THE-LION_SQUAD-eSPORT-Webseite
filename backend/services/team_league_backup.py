@@ -10,6 +10,7 @@ Obmann 07.12.2026). Bevor irgendetwas umgewandelt oder entfernt wird, liegt jede
 - die Referenzen, die zu einer dieser Saisons gehören (``series_id``) oder ihre Saison-Referenz sind (``reference_id``),
 - die Bündelungen, die eine dieser Spuren angelegt oder befüllt haben,
 - die Map-Pools dieser Saisons in allen Fassungen (``map_pools``, ``scope = reference_series``).
+- die Namens-Zuordnungen (``reference_aliases``), auf die ein Teilnehmer dieser Saisons zeigt (Teil 2).
 
 Gesichert werden Dokumente, keine Dateien: Logos und Ergebnis-Bilder bleiben, wo sie sind. Ein späterer Teil, der
 Originale entfernt, muss darum ihre Dateien behalten (die Prüfung der Mediathek sieht nur die lebenden Sammlungen).
@@ -60,6 +61,13 @@ async def _documents(db) -> list[tuple[str, dict, str | None, str | None]]:
         out.append(("references", row, lineage_of.get(sid), sid))
     async for row in db.reference_bundles.find({"lineage_id": {"$in": lineage_ids}}):
         out.append(("reference_bundles", row, row.get("lineage_id"), None))
+    # Namens-Zuordnungen (#2025, Teil 2), auf die Teilnehmer der Saisons zeigen (``alias_id``) - gelten über alle
+    # Serien hinweg, werden hier nur kopiert.
+    alias_ids = sorted({row.get("alias_id") for name, row, _l, _s in out
+                        if name == "reference_participants" and row.get("alias_id")})
+    if alias_ids:
+        async for row in db.reference_aliases.find({"id": {"$in": alias_ids}}):
+            out.append(("reference_aliases", row, None, None))
     # Map-Pools der Saisons (alle Fassungen): gespeicherte Ergebnisse zeigen über ihre Fassung darauf.
     if series_ids:
         async for row in db.map_pools.find({"scope": "reference_series", "scope_id": {"$in": series_ids}}):
@@ -109,3 +117,7 @@ async def scrub_profiles(db, profile_ids: list[str], participant_ids: list[str] 
                                                           {"source_id": {"$in": participant_ids or []}}]},
         {"$set": {"doc.profile_id": None, "doc.link": "external", "doc.is_club_member": False,
                   "doc.name_hidden": True, "doc.read_aliases": []}})
+    # Gesicherte Namens-Zuordnungen auf das Profil gehen wie das Original (``reference_aliases``).
+    if profile_ids:
+        await db.team_league_backups.delete_many({"collection": "reference_aliases",
+                                                  "doc.profile_id": {"$in": profile_ids}})

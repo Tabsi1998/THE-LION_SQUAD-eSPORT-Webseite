@@ -6,6 +6,13 @@ export const KIND_OPTIONS = [["series", "Turnierserie"], ["racing", "Rennliga"],
 // #2025: Die Team-Liga gibt es nicht mehr neu (Server: series_kinds.RETIRED_KINDS) - CoD kommt als Referenz.
 export const RETIRED_KINDS = ["team_league"];
 
+// #2025, Teil 2: Eine Team-Liga-Saison ist eine Referenz geworden - der Server antwortet auf ihre alte Adresse mit 410
+// und der Adresse der Referenz. Nur eine Adresse unter /references/ zählt, nie eine fremde.
+export function movedTarget(err) {
+  const target = err?.response?.status === 410 ? err.response.data?.detail?.moved_to : null;
+  return typeof target === "string" && /^\/references\/[A-Za-z0-9_-]+$/.test(target) ? target : null;
+}
+
 // Wählbare Arten einer Spur: ausgebaute nur, wenn die Spur schon diese Art hat (sonst verschwände ihr Wert aus der Liste).
 export function kindOptionsFor(current) {
   return KIND_OPTIONS.filter(([value]) => !RETIRED_KINDS.includes(value) || value === current);

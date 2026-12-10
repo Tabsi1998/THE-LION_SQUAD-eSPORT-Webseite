@@ -66,6 +66,14 @@ Teilnehmer, Stände, Saison-Team, zugehörige Referenzen und Bündelungen; Proto
 Team-Ligen anlegen, nehmen die Sperre mit dem Marker `team_league_creatable` heraus; alle anderen laufen mit ihr.
 Gesichert werden Dokumente samt Map-Pools der Saisons, keine Dateien: wer später Originale entfernt, behält ihre Logos
 und Ergebnis-Bilder.
+Teil 2: Startmigration 27 (`services/team_league_convert.py`) sichert noch einmal (jetzt auch die Namens-Zuordnungen
+der Teilnehmer) und macht aus jeder Team-Liga-Saison genau eine Referenz: eine vorhandene Saison-Referenz bleibt, eine
+abgeschlossene bzw. abgebrochene Saison mit Tabelle wird wie beim Saisonabschluss geschlossen, eine Referenz der Saison
+wird übernommen, sonst entsteht eine neue (laufende bzw. geplante Saison: Status wie die Saison, ohne Platz). Die Saison
+merkt sich die Referenz (`converted_reference_id`), die Spur wird archiviert, gelöscht wird nichts (Protokoll
+`team_league.converted`). Alte Adressen - Serienseite, alte Slugs, Rundenseite, Kalender, Teilen-Vorschau - antworten
+mit 410 und `detail.moved_to` (`reference_round_routes.SeriesMoved`); das Web leitet weiter (`movedTarget`), nur wer
+die Referenz sehen darf, sonst 404.
 Bisher - alles optional, gespeichert nur, was angegeben ist:
 - `matches` hält das eigene Spiel und die übrigen Spiele des Spieltags; welches das eigene ist, sagen die eigenen Teams.
   Die Warnung `own_team_missing` kommt nur, wenn in keinem Spiel ein eigenes Team spielt; die Tabelle rechnet aus allen
