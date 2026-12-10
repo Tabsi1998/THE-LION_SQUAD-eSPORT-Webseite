@@ -37,31 +37,80 @@ export function startFeeSummary(offer: TournamentOffer | null | undefined, teamM
   return parts.join(" · ");
 }
 
+// Startgeld vor Ort (#2869, App #2881): dieselben Wörter wie im Web (frontend/src/lib/onsiteFees.js).
+export type PaymentMode = "invoice" | "onsite" | "choice";
+const PAYMENT_MODES: readonly PaymentMode[] = ["invoice", "onsite", "choice"];
+const METHOD_LABELS: Record<string, string> = { cash: "bar", card: "mit Karte" };
+
+export function paymentMode(offer: TournamentOffer | null | undefined): PaymentMode {
+  const mode = offer?.payment_mode;
+  return mode && PAYMENT_MODES.includes(mode) ? mode : "invoice";
+}
+
+/** Zahlt diese Anmeldung vor Ort? Bei „wählbar“ entscheidet die Wahl im Blatt. */
+function paysOnsite(offer: TournamentOffer | null | undefined, onsite: boolean): boolean {
+  const mode = paymentMode(offer);
+  return mode === "onsite" || (mode === "choice" && onsite);
+}
+
+/** Was im Anmelde-Blatt zur Zahlweise steht - leer bei Rechnung vorab (dort gilt der bekannte Haken). */
+export function onsiteNotice(offer: TournamentOffer | null | undefined): string {
+  const mode = paymentMode(offer);
+  if (mode === "onsite") return "Bezahlt wird vor Ort beim Check-in – bar oder mit Karte. Vorab kommt keine Rechnung.";
+  if (mode === "choice") return "Du kannst vor Ort beim Check-in zahlen (bar oder Karte) oder vorab eine Rechnung bekommen.";
+  return "";
+}
+
+/** Der Text am Haken „Kosten übernehmen“ je nach Zahlweise. */
+export function costsLabel(offer: TournamentOffer | null | undefined, { team = false, onsite = false } = {}): string {
+  if (paysOnsite(offer, onsite)) return team ? "Ich übernehme das Startgeld für das Team und zahle es vor Ort" : "Ich zahle das Startgeld vor Ort";
+  return team ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)" : "Ich übernehme das Startgeld (Rechnung an mich)";
+}
+
+/** Der kleine Satz unter dem Haken: wann bezahlt wird und wo der Beleg liegt. */
+export function costsHint(offer: TournamentOffer | null | undefined, { onsite = false } = {}): string {
+  return paysOnsite(offer, onsite)
+    ? "Bezahlt wird beim Check-in; den Beleg bekommst du danach in dein Konto unter „Meine Rechnungen“."
+    : "Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.";
+}
+
 /** Der Satz zur eigenen Anmeldung: eingefrorener Betrag und wo die Rechnung liegt. */
 export function ownPriceLine(price: TournamentPrice | null | undefined): string {
   if (!price) return "";
   const amount = formatCents(price.total_cents, price.currency || "EUR");
   if (price.billing_status === "cancelled") return `Dein Startgeld: ${amount} · storniert`;
-  // Vor Ort (#2902): keine Rechnung vorab - offen heißt „beim Check-in“, bezahlt nennt die Zahlart.
-  if (price.billing_status === "onsite") return `Dein Startgeld: ${amount} · zahlst du beim Check-in vor Ort – bar oder mit Karte`;
-  if (price.billing_status === "paid" && price.onsite_method) return `Dein Startgeld: ${amount} · vor Ort bezahlt (${price.onsite_method === "card" ? "Karte" : "bar"}) – danke!`;
+  if (price.pay_onsite) {
+    if (price.billing_status === "paid") {
+      const method = METHOD_LABELS[price.onsite_method || ""];
+      return `Dein Startgeld: ${amount} · vor Ort ${method ? `${method} ` : ""}bezahlt – danke! Den Beleg findest du unter „Meine Rechnungen“`;
+    }
+    return `Dein Startgeld: ${amount} · zahlst du vor Ort beim Check-in – bar oder mit Karte`;
+  }
   if (price.billing_status === "paid") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref || ""} bezahlt – danke!`.replace("  ", " ");
   // Rechnungen liegen für alle unter „Meine Rechnungen“ (#1139) - „Meine Mitgliedschaft“ gibt es nur für Vereinsmitglieder.
   if (price.invoice_ref && price.invoice_status !== "draft") return `Dein Startgeld: ${amount} · Rechnung ${price.invoice_ref} offen – unter „Meine Rechnungen“`;
   return `Dein Startgeld: ${amount} · die Rechnung kommt in dein Konto unter „Meine Rechnungen“`;
 }
 
+/** Die eigene Wahl bei „wählbar“ (#2902) wie im Web (``ownPayOnsite``): erst der Preis, sonst ``fee_payment`` der Anmeldung
+ * (Warteliste, ausstehend - noch ohne Preis); ``undefined`` heißt „noch nicht gewählt“. */
+export function ownPayOnsite(registration: { price?: TournamentPrice | null; fee_payment?: string | null } | null | undefined): boolean | undefined {
+  if (registration?.price) return Boolean(registration.price.pay_onsite);
+  if (registration?.fee_payment) return registration.fee_payment === "onsite";
+  return undefined;
+}
+
 /** Der Satz unter dem Startgeld (#2902): wer zahlt und wie - je Zahlweise; bei „wählbar“ nach der eigenen Wahl (``payOnsite``). */
 export function offerPaymentNote(offer: TournamentOffer | null | undefined, team = false, payOnsite?: boolean): string {
-  const mode = offer?.payment_mode || "invoice";
+  const mode = paymentMode(offer);
   if (mode === "onsite" || (mode === "choice" && payOnsite === true)) {
     return team
       ? "Die Teamleitung zahlt das Startgeld für das Team beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung."
       : "Bezahlt wird beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung.";
   }
   if (mode === "choice" && payOnsite === undefined) {
-    // Die Wahl gibt es bisher nur im Web (#2881) - die App meldet mit Rechnung an.
-    return "Beim Check-in vor Ort zahlen (bar oder Karte) oder vorab eine Rechnung – wählen lässt sich das bei der Anmeldung im Web.";
+    // Gewählt wird im Anmeldeblatt der App wie im Web (#2881); dieselben Wörter wie frontend/src/lib/onsiteFees.js.
+    return `${team ? "Die Teamleitung wählt" : "Du wählst"} bei der Anmeldung: beim Check-in vor Ort zahlen (bar oder Karte) oder vorab eine Rechnung.`;
   }
-  return `${team ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst mit der verbindlichen Teilnahme.`;
+  return `${team ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst, wenn die Teilnahme bestätigt ist.`;
 }

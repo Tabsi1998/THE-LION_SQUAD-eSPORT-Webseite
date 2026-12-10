@@ -38,7 +38,7 @@ export type AuthResponse = {
 export type TournamentOffer = {
   enabled: boolean;
   currency?: string;
-  // Zahlweise des Startgelds (#2869): Rechnung vorab, vor Ort oder wählbar - die Wahl gibt es bisher nur im Web (#2881).
+  // Zahlweise des Startgelds (#2869, App #2881): Rechnung vorab, vor Ort oder wählbar.
   payment_mode?: "invoice" | "onsite" | "choice";
   positions: Array<{ key: string; label: string; description?: string | null; amount_cents: number; basis: string; optional?: boolean }>;
 };
@@ -51,9 +51,9 @@ export type TournamentPrice = {
   invoice_status?: string | null;
   payment_state?: string | null;
   payer_user_id?: string | null;
-  // Vor Ort (#2869, #2902): offen heißt „beim Check-in bar oder mit Karte“, bezahlt nennt die Zahlart.
+  // Vor Ort (#2869): offen heißt „bar oder Karte beim Check-in“; bezahlt nennt die Zahlart (cash/card).
   pay_onsite?: boolean;
-  onsite_method?: "cash" | "card" | null;
+  onsite_method?: string | null;
   // Die Positionen des eingefrorenen Preises - die gewählten Zusätze rechnen beim Ändern der Anmeldung mit (#2113).
   positions?: Array<{ key: string; optional?: boolean }>;
 };
@@ -200,7 +200,7 @@ export type Tournament = {
   prize_pool?: string | null;
   prize_places?: Array<{ group?: string | null; place?: number | string; label?: string; value?: string }> | null;
   prizes?: string[];
-  my_registration?: { id?: string; status?: string; display_name?: string | null; ingame_name?: string | null; team_id?: string | null; user_id?: string | null } | null;
+  my_registration?: { id?: string; status?: string; display_name?: string | null; ingame_name?: string | null; team_id?: string | null; user_id?: string | null; price?: TournamentPrice | null; fee_payment?: string | null } | null;
   // Event-Seite als Startpunkt (#1183): der eigene Stand (auch mit dem Team) und der Tag des Events.
   my_status?: { state?: string; label: string; team_name?: string | null } | null;
   event_day?: { index: number; count: number; label?: string; date?: string } | null;

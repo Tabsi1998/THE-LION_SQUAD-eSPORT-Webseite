@@ -99,6 +99,30 @@
         { "id": "LE", "stage_id": "s", "section": " Loser ", "round": 4, "round_name": "Runde 4", "expected": "Loser Runde 3" },
         { "id": "GF", "stage_id": "s", "section": "GF", "round": 5, "round_name": "Grand Final", "expected": "Grand Final" }
       ]
+    },
+    {
+      "name": "Läufe mit Loser Bracket und eigenem Finallauf (#2886): die letzte Winner-Runde heißt „Winner Final“, nicht „Finale“",
+      "format": "ffa_custom_bracket",
+      "stages": [{ "id": "s", "stage_type": "ffa_custom_bracket" }],
+      "matches": [
+        { "id": "A", "stage_id": "s", "section": "WB", "round": 1, "round_name": "Runde 1", "match_type": "ffa", "expected": "Runde 1" },
+        { "id": "E", "stage_id": "s", "section": "WB", "round": 2, "round_name": "Runde 2", "match_type": "ffa", "expected": "Runde 2" },
+        { "id": "M", "stage_id": "s", "section": "WB", "round": 3, "round_name": "Runde 3", "match_type": "ffa", "expected": "Winner Final" },
+        { "id": "N", "stage_id": "s", "section": "WB", "round": 3, "round_name": "Runde 3", "match_type": "ffa", "expected": "Winner Final" },
+        { "id": "LA", "stage_id": "s", "section": "LB", "round": 2, "round_name": "Runde 2", "match_type": "ffa", "expected": "Loser Runde 1" },
+        { "id": "LB", "stage_id": "s", "section": "LB", "round": 3, "round_name": "Runde 3", "match_type": "ffa", "expected": "Loser Runde 2" },
+        { "id": "FINAL", "stage_id": "s", "section": "FINAL", "round": 4, "round_name": "Runde 4", "match_type": "ffa", "expected": "Grand Final" }
+      ]
+    },
+    {
+      "name": "Läufe ohne Loser Bracket, aber mit eigenem Finallauf (#2886): die letzte Runde davor bleibt „Runde N“",
+      "format": "ffa_custom_bracket",
+      "stages": [{ "id": "s", "stage_type": "ffa_custom_bracket" }],
+      "matches": [
+        { "id": "A", "stage_id": "s", "section": "WB", "round": 1, "round_name": "Runde 1", "match_type": "ffa", "expected": "Runde 1" },
+        { "id": "B", "stage_id": "s", "section": "WB", "round": 2, "round_name": "Runde 2", "match_type": "ffa", "expected": "Runde 2" },
+        { "id": "FINAL", "stage_id": "s", "section": "FINAL", "round": 3, "round_name": "Runde 3", "match_type": "ffa", "expected": "Grand Final" }
+      ]
     }
   ]
 }
