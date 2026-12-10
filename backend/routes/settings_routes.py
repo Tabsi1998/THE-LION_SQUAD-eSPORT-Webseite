@@ -2601,7 +2601,7 @@ async def discord_test(target: str = Query(default="community", pattern="^(commu
         "members": ("Diese Nachricht bestätigt, dass der Bot im Mitgliederkanal schreiben darf. Hierher kommen News und Events nur für Mitglieder – "
                     "der Kanal sollte nur für die Rolle „Mitglied“ sichtbar sein."),
     }
-    title = "THE LION SQUAD · Testnachricht" if target == "community" else f"{TARGET_LABELS[target]} · Testnachricht"
+    title = "THE LION SQUAD - eSPORTS · Testnachricht" if target == "community" else f"{TARGET_LABELS[target]} · Testnachricht"
     return await send_to(target, title, texts.get(target, "Diese Nachricht bestätigt, dass der Bot in diesem Kanal schreiben darf."), event_key="test")
 
 

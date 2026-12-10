@@ -97,7 +97,7 @@ def test_advent_schnee_weihnachten_und_dreikoenig():
     dec24 = keys(seasons.active(at(2026, 12, 24, 18), {}))
     assert dec24["christmas"]["phase"] == "gruss" and dec24["advent"]["data"]["candles"] == 4
     assert dec24["advent_calendar"]["data"]["today_door"] == 24
-    assert dec24["christmas"]["texts"]["greeting"] == "Frohe Weihnachten wünscht THE LION SQUAD"
+    assert dec24["christmas"]["texts"]["greeting"] == "Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS"
     dec27 = keys(seasons.active(at(2026, 12, 27, 12), {}))
     assert "advent" not in dec27 and "christmas" not in dec27 and dec27["snow"]["data"]["snowcap_stage"] == 3
     jan6 = keys(seasons.active(at(2027, 1, 6, 12), {}))
@@ -174,7 +174,7 @@ def test_ostern_2028_bis_2030_palmsonntag_bis_ostermontag_karfreitag_still():
     # Vereinsgeburtstag nur mit Gründungsdatum; der Text nennt die Jahre.
     assert "club_birthday" not in keys(seasons.active(at(2027, 5, 12, 10), {}, None))
     birthday = keys(seasons.active(at(2027, 5, 12, 10), {}, "2019-05-12"))["club_birthday"]
-    assert birthday["data"]["years"] == 8 and birthday["texts"]["greeting"] == "8 Jahre THE LION SQUAD – danke, dass ihr dabei seid"
+    assert birthday["data"]["years"] == 8 and birthday["texts"]["greeting"] == "8 Jahre THE LION SQUAD - eSPORTS – danke, dass ihr dabei seid"
     assert seasons.windows_for("club_birthday", 2027, date(2024, 2, 29))[0]["start"].date() == date(2027, 2, 28)
 
 
@@ -292,7 +292,7 @@ async def test_admin_schaltet_und_protokolliert(flow):
     flow.act_as(admin)
     # Leerer Text fällt auf die Vorgabe zurück; unbekannte Saison und unbekannter Text werden abgewiesen.
     res = await flow.put("/api/settings/seasons", json={"seasons": {"halloween": {"texts": {"greeting": ""}}}})
-    assert next(s for s in res.json()["seasons"] if s["key"] == "halloween")["texts"]["greeting"] == "Happy Halloween von THE LION SQUAD"
+    assert next(s for s in res.json()["seasons"] if s["key"] == "halloween")["texts"]["greeting"] == "Happy Halloween von THE LION SQUAD - eSPORTS"
     assert (await flow.put("/api/settings/seasons", json={"seasons": {"sommer": {"enabled": True}}})).status_code == 400
     assert (await flow.put("/api/settings/seasons", json={"seasons": {"snow": {"texts": {"greeting": "x"}}}})).status_code == 400
     assert (await flow.put("/api/settings/seasons", json={"seasons": {"snow": {"until": "morgen"}}})).status_code == 400

@@ -1,4 +1,4 @@
-"""PDF export service using reportlab. Brand-consistent THE LION SQUAD PDFs."""
+"""PDF export service using reportlab. Brand-consistent THE LION SQUAD - eSPORTS PDFs."""
 from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX
 import io
@@ -1135,7 +1135,7 @@ def pdf_station_signs(
         station_name = _normalize_pdf_text(station.get("name") or station.get("label") or station.get("id") or "Station")
         device = _normalize_pdf_text(station.get("device_type") or "")
         notes = _normalize_pdf_text(station.get("notes") or "")
-        tournament_title = _normalize_pdf_text(tournament.get("title") or "THE LION SQUAD Event")
+        tournament_title = _normalize_pdf_text(tournament.get("title") or "THE LION SQUAD - eSPORTS Event")
 
         c.setFillColor(CYAN_INK)
         c.setFont("Helvetica-Bold", 13 if orientation == "landscape" else 11)
@@ -1270,7 +1270,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     canvas.rotate(90)
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("Helvetica-Bold", 6.5)
-    canvas.drawCentredString(0, 0, "THE LION SQUAD CERTIFICATE")
+    canvas.drawCentredString(0, 0, "THE LION SQUAD - eSPORTS · CERTIFICATE")
     canvas.restoreState()
 
     # Der Kopf wird gestapelt statt an festen Grundlinien gesetzt. Die

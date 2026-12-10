@@ -377,7 +377,7 @@ GOALS_MAX = 10
 ABOUT_DEFAULTS = {
     "hero_eyebrow": "Über uns",
     "hero_title": "",
-    "hero_text": "THE LION SQUAD ist ein offiziell eingetragener österreichischer eSports-Verein mit einem klaren Ziel: **eSports und Gaming fördern** — und zeigen, was Gaming wirklich bedeutet.",
+    "hero_text": "THE LION SQUAD - eSPORTS ist ein offiziell eingetragener österreichischer eSports-Verein mit einem klaren Ziel: **eSports und Gaming fördern** — und zeigen, was Gaming wirklich bedeutet.",
     "values_title": "Mehr als nur Zocken",
     "values_text": "Bei uns geht es nicht nur ums Zocken, sondern um **Gemeinschaft, Spaß und Zusammenhalt**. Egal ob Anfänger oder Pro — niemand bleibt allein oder wird im Stich gelassen.\n\n"
                    "Wir halten zusammen, stehen füreinander ein und leben eine starke, offene Community. Diese Energie, diesen Spaß und diesen Teamgeist tragen wir nach außen — in unsere Events, Turniere und alles, was wir gemeinsam aufbauen.",

@@ -98,7 +98,7 @@ def require_jwt_secret() -> str:
 
 async def main():
     banner()
-    print(f"{BOLD}Willkommen beim THE LION SQUAD Setup-Assistenten.{RESET}")
+    print(f"{BOLD}Willkommen beim Setup-Assistenten von THE LION SQUAD - eSPORTS.{RESET}")
     print(f"{DIM}Dieser Assistent führt dich durch die Erstkonfiguration.{RESET}\n")
 
     mongo_url = os.environ.get("MONGO_URL", "")
