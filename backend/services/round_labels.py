@@ -3,7 +3,8 @@
 Der Turnierbaum nennt seine Runden „Runde 1“, „Runde 2“ … (so baut ``custom_bracket`` sie). Wer auf der Team-Seite
 oder im Profil seinen Weg liest, will wissen, wie weit er kam: die letzte Runde im Hauptbaum ist das Finale, davor
 Halbfinale, Viertelfinale und Achtelfinale. Beim Doppel-K.-o. bleiben Winner und Loser Bracket englisch (wie überall
-auf der Seite), das letzte Spiel ist das Grand Final. Eigene Namen aus dem Baum-Text („Spiel um Platz 3“, „Finale
+auf der Seite), das letzte Spiel ist das Grand Final. Hat ein Läufe-Baum einen eigenen Finallauf, heißt die letzte
+Winner-Runde „Winner Final“ (#2886). Eigene Namen aus dem Baum-Text („Spiel um Platz 3“, „Finale
 Nord“) bleiben, wie sie sind.
 
 Die Nummer, die man liest, zählt je Phase und Baumteil fortlaufend ab 1 (#1792) - wie der Web-Baum
@@ -115,6 +116,10 @@ def round_label(match: dict, *, rounds: dict[tuple, list[int]] | None = None, ki
     if order and shown:
         from_end = len(order) - shown
         if kind == "heats":
+            # Mit eigenem Finallauf ([FINAL], #2886) ist die letzte Runde davor nicht das Finale: mit Loser Bracket heißt
+            # sie wie bei Duellen „Winner Final“, ohne bleibt sie „Runde N“ - sonst stehen zwei „Finale“ im Baum.
+            if from_end == 0 and (rounds or {}).get((match.get("stage_id"), "grand_final")):
+                return "Winner Final" if (rounds or {}).get((match.get("stage_id"), "loser")) else f"Runde {shown}"
             return "Finale" if from_end == 0 else f"Runde {shown}"
         if from_end in KO_FROM_END:
             return KO_FROM_END[from_end]
