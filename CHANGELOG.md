@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.128.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.127.0...v1.128.0) (2026-12-10)
+
+
+### Neu
+
+* Startgeld vor Ort – bar oder Karte beim Check-in mit Beleg statt Rechnung vorab ([#2882](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2882)) ([d7c3520](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d7c3520394d9f9862084021bb68923bab9ad7dd3))
+* **turniertag:** Aufruf „Du bist dran“ groß über der offenen Website ([#2876](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2876)) ([1d847a6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1d847a6117325996f9d6ca5d726581d4c6640f49))
+* Vereinsverwaltung kann E-Mail-Adressen von Hand bestätigen ([#2883](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2883)) ([7ae181c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7ae181cb83287771e01c9927d9647c62060f6fcb))
+
+
+### Fehlerbehebungen
+
+* **turniere:** Ergebnisbild ohne doppeltes ESPORTS, Umbau-Vorschlag nennt Loser-Runden ([#2887](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2887)) ([e09cac6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e09cac650e045355710004a81bee5ed10021b707))
+* **turniere:** Finallauf zu viert vergibt Platz 3 und 4 selbst ([#2877](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2877)) ([a7d08cd](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a7d08cda28100c566f7db54bb7cf5c6e9c0e739f))
+* **turniere:** Rangliste und Auszeichnung nur für, wer gespielt hat ([#2884](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2884)) ([78c2322](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/78c2322f48246e92ffeb733b4d3cd5d059d44576))
+* **turniere:** Verspätete rücken auf freie Plätze in Läufen nach ([#2879](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2879)) ([df38285](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/df3828540f52525bb9c27f9051f81abbfb78578e))
+* **turniere:** Vor-Ort-QR meldet auch im Check-in noch an ([#2878](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2878)) ([2d473a9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2d473a9d5ba4a802d5f18b9fa711ddb0dc1063c2))
+* **tv:** QR-Code im Check-in führt zum Vor-Ort-Zugang ([#2895](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2895)) ([aa2d622](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/aa2d622a3ae26306b12965c4f357cc2984b0b772))
+* **web:** Serien, Konto-Kasten und SEO-Vorschau zeigen lange Namen ganz statt mit „…“ ([#2866](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2866)) ([f7a73ef](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7a73eff137ff98727ae82f8d60601d312ed97c6))
+* **web:** TV-Tabelle und Aufruf-Tafel schätzen breite Zeichen genauer ([#2867](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2867)) ([b7b1d1b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b7b1d1bc3fdd3ef9117ab5d7cc0a28b3f191fded))
+
+
+### Dokumentation
+
+* Team-Liga ausbauen, Teil 6 – Handbuch, Neuigkeiten und ungenutzte Reste ([#2865](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2865)) ([94e3008](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/94e30083c2ff9ce7dff1595ffa3984ebaad1412f))
+
 ## 1.127.0 (10.12.2026)
 
 ### Neu
