@@ -262,7 +262,7 @@ async def lifespan(app: FastAPI):
     # Kaputte Bildfassungen aus früheren abgebrochenen Schreibvorgängen: nginx würde sie als leeres Bild ausliefern. Läuft im
     # Hintergrund, damit ein großer Upload-Ordner den Start nicht aufhält.
     _start_variant_sweep()
-    logger.info("[THE LION SQUAD] Initializing indexes...")
+    logger.info("[THE LION SQUAD - eSPORTS] Initializing indexes...")
     await init_indexes()
     # Migrationen (#1006): genau ein Start migriert, jeder andere wartet hier, bis der Stand komplett ist - vorher
     # bedient der Prozess nichts. Zeitlimits und Ablauf: docs/BETRIEB.md, Abschnitt Migrationen beim Start.
@@ -278,9 +278,9 @@ async def lifespan(app: FastAPI):
     # Auto-Checks je Zustand (#2080): einmaliger Nachtrag aus den gespeicherten Läufen, mit Merker.
     from services.ops_checks import safe_backfill_check_episodes
     await safe_backfill_check_episodes(get_db())
-    logger.info("[THE LION SQUAD] Seeding badge catalog...")
+    logger.info("[THE LION SQUAD - eSPORTS] Seeding badge catalog...")
     await seed_badges()
-    logger.info("[THE LION SQUAD] Seeding CMS pages + email templates...")
+    logger.info("[THE LION SQUAD - eSPORTS] Seeding CMS pages + email templates...")
     await seed_email_templates()
     await seed_default_nav()
     # Phase 8: start background scheduler (mail queue + reminders + prize expiry)
@@ -298,7 +298,7 @@ async def lifespan(app: FastAPI):
             await discord_bot.start_if_enabled()
         except Exception as exc:
             logger.warning(f"[discord-bot] failed to start: {exc}")
-    logger.info("[THE LION SQUAD] Startup complete.")
+    logger.info("[THE LION SQUAD - eSPORTS] Startup complete.")
     yield
     try:
         from services.discord_bot import bot as discord_bot

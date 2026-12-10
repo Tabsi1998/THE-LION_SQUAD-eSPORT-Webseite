@@ -297,7 +297,8 @@ def _vevent(item: dict, *, origin: str, now: datetime, alarm_minutes: int | None
 
 
 def _calendar(lines: list[str], *, name: str | None = None) -> str:
-    head = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//THE LION SQUAD//Website//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
+    head = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//THE LION SQUAD//Website//DE",  # vereinsname: ok – feste Kennung des Kalenders
+            "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
     if name:
         head.append(f"X-WR-CALNAME:{_ics_text(name)}")
     head.append("X-WR-TIMEZONE:Europe/Vienna")
@@ -305,7 +306,7 @@ def _calendar(lines: list[str], *, name: str | None = None) -> str:
     return "\r\n".join(folded) + "\r\n"
 
 
-def ics_feed(items: list[dict], *, origin: str, now: datetime | None = None, name: str = "THE LION SQUAD Termine") -> str:
+def ics_feed(items: list[dict], *, origin: str, now: datetime | None = None, name: str = "THE LION SQUAD - eSPORTS: Termine") -> str:
     """Ein Abo-Feed: der öffentliche (`collect(db, None)`) oder der persönliche (#1189, nur eigene Termine) - ohne `mine`."""
     now = now or datetime.now(timezone.utc)
     lines: list[str] = []

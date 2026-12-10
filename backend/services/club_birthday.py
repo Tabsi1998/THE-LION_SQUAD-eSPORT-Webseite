@@ -1,6 +1,6 @@
 """Der Vereinsgeburtstag (Jahreszeiten III S13 #644, B3 #751).
 
-Am Gründungstag (``founding.py``: Dolibarr oder Verein → Über uns) feiern Web und App „X Jahre THE LION SQUAD“. Für
+Am Gründungstag (``founding.py``: Dolibarr oder Verein → Über uns) feiern Web und App „X Jahre THE LION SQUAD - eSPORTS“. Für
 Vereinsmitglieder liegt ein Jahres-Sticker aus „Zum Vereinsgeburtstag“ bereit - einer je Person und Jahr, abzuholen im
 Gruß (``season_stickers``). Ab 10:00 grüßt der Bot einmal im Jahr im Community-Kanal, wenn das Ereignis
 „Vereinsgeburtstag“ unter Verbindungen → Discord eingeschaltet ist (Vorgabe aus) - nur am echten Gründungstag, nicht

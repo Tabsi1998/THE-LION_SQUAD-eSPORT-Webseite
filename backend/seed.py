@@ -370,10 +370,10 @@ async def seed_demo_data(demo_password: str):
 
     # News
     await db.news_posts.insert_many([
-        {"id": new_id(), "slug": "welcome-tls-arena", "title": "Willkommen bei THE LION SQUAD",
+        {"id": new_id(), "slug": "welcome-tls-arena", "title": "Willkommen bei THE LION SQUAD - eSPORTS",
          "summary": "Die offizielle Vereinsplattform ist live.",
          "excerpt": "Das neue Home der THE LION SQUAD - eSPORTS Turniere ist da.",
-         "content": "THE LION SQUAD ist unsere neue zentrale Plattform für alle Turniere, Fast Lap Challenges, Ligen und Events. Registriert euch, erstellt Teams und sichert euch eure Plätze für das Winter Clash 2026!",
+         "content": "THE LION SQUAD - eSPORTS ist unsere neue zentrale Plattform für alle Turniere, Fast Lap Challenges, Ligen und Events. Registriert euch, erstellt Teams und sichert euch eure Plätze für das Winter Clash 2026!",
          "banner_url": None, "published": True,
          "created_at": now_utc().isoformat(), "updated_at": now_utc().isoformat()},
         {"id": new_id(), "slug": "winter-clash-2026", "title": "Winter Clash 2026 - Anmeldung offen",
@@ -401,7 +401,7 @@ async def seed_demo_data(demo_password: str):
     await db.seasons.insert_one({
         "id": season_id, "slug": "season-2026",
         "name": "TLS Jahreswertung 2026",
-        "description": "Die große THE LION SQUAD Meisterschaft: alle Turniere und Fast-Lap-Rennen der Saison zählen für den Champion-Titel.",
+        "description": "Die große Meisterschaft von THE LION SQUAD - eSPORTS: alle Turniere und Fast-Lap-Rennen der Saison zählen für den Champion-Titel.",
         "kind": "season", "status": "active",
         "tournament_ids": [mk_tid, smash_tid],
         "f1_challenge_ids": [f1_cid],

@@ -208,7 +208,7 @@ def tpl_password_reset(reset_url: str) -> tuple[str, str]:
 @mail_template
 def tpl_user_invite(display_name: str, invite_url: str, invited_by: str = "") -> tuple[str, str]:
     byline = f"<p>Die Einladung wurde von <strong>{invited_by}</strong> erstellt.</p>" if invited_by else ""
-    return "Einladung zu THE LION SQUAD", _wrap(
+    return "Einladung zu THE LION SQUAD - eSPORTS", _wrap(
         "Account aktivieren",
         f"<p>Hallo {display_name or 'Lion'},</p>"
         "<p>für dich wurde ein Account auf der Website von <strong>THE LION SQUAD - eSPORTS</strong> angelegt.</p>"
@@ -225,7 +225,7 @@ def tpl_account_banned(display_name: str, reason: str, appeal_url: str = "") -> 
     reason_html = (reason or "").replace("\n", "<br>")
     contact = (f'<p>Wenn du das für einen Irrtum hältst, schreib dem Verein über das <a href="{appeal_url}">Kontaktformular</a>.</p>'
                if appeal_url else "<p>Wenn du das für einen Irrtum hältst, melde dich beim Verein.</p>")
-    return "Dein Konto bei THE LION SQUAD ist gesperrt", _wrap(
+    return "Dein Konto bei THE LION SQUAD - eSPORTS ist gesperrt", _wrap(
         "Konto gesperrt",
         f"<p>Hallo {display_name or 'Löwe'},</p>"
         "<p>dein Konto auf der Website von <strong>THE LION SQUAD - eSPORTS</strong> wurde gesperrt. Anmelden ist damit nicht mehr möglich.</p>"
@@ -610,7 +610,7 @@ def tpl_achievement_recap(display_name: str, week: str, xp_week: str, level: str
     items = [line.strip() for line in str(unlocked or "").splitlines() if line.strip()]
     body = (
         f"<p>Hallo {display_name or 'Löwe'},</p>"
-        f"<p>deine Woche bei THE LION SQUAD ({week}):</p>"
+        f"<p>deine Woche bei THE LION SQUAD - eSPORTS ({week}):</p>"
         f'<p style="font-size:20px;margin:16px 0"><strong>+{xp_week} XP</strong> · Level {level}'
         + (f" – {level_title}" if level_title else "") + "</p>"
     )
@@ -753,7 +753,7 @@ def _wrap(title: str, body_html: str, cta_label: Optional[str] = None, cta_url: 
         )
     return f"""<!DOCTYPE html>
 <html><body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#17202a">
-<div style="display:none;max-height:0;overflow:hidden;color:transparent">Automatische Nachricht von THE LION SQUAD.</div>
+<div style="display:none;max-height:0;overflow:hidden;color:transparent">Automatische Nachricht von THE LION SQUAD - eSPORTS.</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;padding:32px 0">
 <tr><td align="center">
   <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #d8dee6;border-radius:6px">
@@ -775,7 +775,7 @@ def _wrap(title: str, body_html: str, cta_label: Optional[str] = None, cta_url: 
 
 @mail_template
 def tpl_test(branding: str = CLUB_NAME) -> tuple[str, str]:
-    return "Testmail von THE LION SQUAD", _wrap(
+    return "Testmail von THE LION SQUAD - eSPORTS", _wrap(
         "E-Mail-Test",
         "<p>Diese Nachricht wurde über die Website von THE LION SQUAD - eSPORTS versendet.</p>"
         "<p>Sie dient nur zur Prüfung der SMTP-Konfiguration.</p>",

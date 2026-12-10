@@ -239,7 +239,7 @@ async def personal_feed(token: str, request: Request):
         raise HTTPException(404, NOT_FOUND, headers={"Cache-Control": PRIVATE_CACHE})
     items = await personal_calendar.personal_items(db, owner)
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "domain": 1}) or {}
-    text = calendar_items.ics_feed(items, origin=public_origin(request, branding), name="THE LION SQUAD – meine Termine")
+    text = calendar_items.ics_feed(items, origin=public_origin(request, branding), name="THE LION SQUAD - eSPORTS: meine Termine")
     return Response(
         content=text,
         media_type="text/calendar; charset=utf-8",
