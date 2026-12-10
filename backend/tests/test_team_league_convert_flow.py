@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from routes import seo_render_routes  # noqa: E402
-from services import account_erasure, migrations  # noqa: E402
+from services import account_erasure, migrations, season_close  # noqa: E402
 from services.team_league_backup import BACKUP_COLLECTION  # noqa: E402
 
 PUBLIC = "/api/reference-series/public"
@@ -176,6 +176,80 @@ async def test_the_conversion_backs_up_first_including_the_name_aliases(flow):
     await account_erasure._series_links(db, ["profil-1"], "2026-12-10T10:00:00+00:00")
     assert await db[BACKUP_COLLECTION].count_documents({"collection": "reference_aliases"}) == 0
     assert await db.reference_aliases.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_season_without_a_table_gets_a_reference_that_says_so(flow):
+    db = flow.db
+    await _league(db)
+    await _season(db, "s5", status="cancelled")
+    assert "1 created" in await _migrate(db)
+    ref = await db.references.find_one({"series_id": "s5"}, {"_id": 0})
+    entry = ref["entries"][0]
+    assert (ref["status"], entry["team_name"], entry["placement"], entry["placement_label"]) == (
+        "completed", OWN, None, season_close.CANCELLED_LABEL)
+    # Herkunft wie beim Saisonabschluss: ein späterer Abschluss schreibt diesen Eintrag fort.
+    assert ref["season_close_origin"][entry["id"]]["created"] is True
+
+
+@pytest.mark.asyncio
+async def test_what_was_hidden_stays_hidden(flow):
+    db = flow.db
+    await _league(db)
+    await _season(db, "s6", status="archived", table=TABLE)
+    await _league(db, "versteckt", is_archived=True, archived_at="2026-01-01T00:00:00+00:00")
+    await _season(db, "s7", lineage_id="versteckt", table=TABLE)
+
+    assert "2 created" in await _migrate(db)
+
+    for sid, path in (("s6", "liga-slug/season-s6"), ("s7", "versteckt-slug/season-s7")):
+        ref = await db.references.find_one({"series_id": sid}, {"_id": 0})
+        assert ref["is_active"] is False and ref["entries"][0]["placement"] is None
+        assert (await flow.get(f"{PUBLIC}/{path}")).status_code == 404
+    hidden = await db.reference_lineages.find_one({"id": "versteckt"})
+    assert hidden["archived_at"] == "2026-01-01T00:00:00+00:00"
+
+
+@pytest.mark.asyncio
+async def test_a_taken_over_reference_is_never_more_open_than_its_season(flow):
+    db = flow.db
+    await _league(db)
+    await _ref(db, "alt-offen", placement=3)
+    await _season(db, "s8", table=TABLE, visibility="members", reference_id="alt-offen")
+
+    assert "1 kept" in await _migrate(db)
+
+    assert (await db.references.find_one({"id": "alt-offen"}))["visibility"] == "members"
+    assert (await flow.get(f"{PUBLIC}/liga-slug/season-s8")).status_code == 404
+    log = await db.audit_logs.find_one({"action": "team_league.converted"}, {"_id": 0})
+    assert log["data"]["tightened"] == ["alt-offen"]
+
+
+@pytest.mark.asyncio
+async def test_a_failing_season_leaves_the_rest_converted_and_runs_again_on_the_next_start(flow, monkeypatch):
+    db = flow.db
+    await _league(db)
+    await _season(db, "s3", table=TABLE)
+    await _season(db, "s9", table=TABLE)
+    real_close = season_close.close
+
+    async def broken(db_, series, *args, **kwargs):
+        if series["id"] == "s9":
+            raise RuntimeError("Probe-Fehler")
+        return await real_close(db_, series, *args, **kwargs)
+
+    monkeypatch.setattr(season_close, "close", broken)
+    with pytest.raises(migrations.MigrationIncomplete):
+        await _migrate(db)
+    assert (await db.reference_series.find_one({"id": "s3"})).get("converted_reference_id")
+    assert not (await db.reference_series.find_one({"id": "s9"})).get("converted_reference_id")
+    assert (await db.reference_lineages.find_one({"id": "liga"}))["is_archived"] is False
+
+    monkeypatch.setattr(season_close, "close", real_close)
+    result = await _migrate(db)
+    assert "1 closed" in result and "1 skipped" in result
+    assert (await db.reference_lineages.find_one({"id": "liga"}))["is_archived"] is True
+    assert await db.references.count_documents({}) == 2
 
 
 # ---------------------------------------------------------------- weiterleiten

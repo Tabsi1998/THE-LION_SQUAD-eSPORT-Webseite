@@ -764,6 +764,8 @@ async def migrate_team_league_to_references(db) -> str:
     zweiter Lauf überspringt umgewandelte Saisons."""
     from services.team_league_convert import convert_team_leagues
     result = await convert_team_leagues(db)
+    if result["failed"]:
+        raise MigrationIncomplete(f"{result['failed']} team-league seasons could not be converted")
     return (f"{result['lineages']} team-league lineages: {result['kept']} kept, {result['closed']} closed, "
             f"{result['linked']} linked, {result['created']} created, {result['skipped']} skipped; "
             f"{result['backup']} documents backed up")

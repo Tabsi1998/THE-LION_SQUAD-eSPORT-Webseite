@@ -11,7 +11,9 @@ sichern und alte Links weiterleiten. Startmigration 27 (``convert_team_leagues``
    - Sonst entsteht eine neue: abgeschlossen bzw. abgebrochen mit Tabelle wie beim Saisonabschluss, sonst mit den
      eigenen Teams ohne Platz - eine laufende oder geplante Saison behält ihren Status, das Ergebnis trägt der Vorstand
      später in der Referenz ein.
-   Die Referenz ist nie offener als Saison und Spur (``season_close.proposed_reference``).
+   Die Referenz ist nie offener als Saison und Spur (``season_close.proposed_reference``, für übernommene
+   ``tighten_references``). War die Spur schon von Hand archiviert oder die Saison archiviert, entsteht eine neue
+   Referenz ausgeblendet (``is_active``) und die Adresse bleibt 404 - was verborgen war, bleibt verborgen.
 3. **Weiterleiten** - die Saison merkt sich ihre Referenz (``converted_reference_id``), die Spur wird archiviert. Die
    alten Adressen der Saison (auch alte Slugs und Rundenseiten) leiten auf die Referenz weiter
    (``reference_round_routes.visible_series``).
@@ -22,11 +24,16 @@ Lauf überspringt umgewandelte Saisons.
 """
 from __future__ import annotations
 
+import logging
+
 from models import ReferenceCreate, new_id, now_utc
 from services import season_close
+from services.log_safe import log_safe
 from services.own_teams import own_teams
+from services.series_identity import normalize_name
 from services.team_league_backup import KIND, backup_team_league
 
+logger = logging.getLogger("tls.team_league_convert")
 SYSTEM = {"id": "system:team_league_2025"}
 # Status einer Saison, die ihr Ergebnis schon hat - nur dann kommt der Platz aus der Tabelle.
 FINISHED = ("completed", "cancelled")
@@ -39,60 +46,82 @@ async def _freeze(db, doc: dict, existing: dict | None = None) -> None:
     await _freeze_reference_members(db, doc, existing)
 
 
-async def _bare_reference(db, series: dict, lineage: dict) -> str:
-    """Eine neue Referenz ohne Platz: die eigenen Teams der Saison, Status wie die Saison."""
+async def _bare_reference(db, series: dict, lineage: dict, hidden: bool) -> str:
+    """Eine neue Referenz ohne Platz: die eigenen Teams der Saison, Status wie die Saison. Mit Herkunft wie beim
+    Saisonabschluss (``season_close_origin``), damit ein späterer Abschluss diese Einträge fortschreibt statt sie zu
+    verdoppeln."""
     fields = await season_close.proposed_reference(db, series, lineage)
     cancelled = series.get("status") in season_close.NO_PLACEMENT_STATUSES
-    entries = [{"kind": "team", "team_name": team["name"], "member_profile_ids": [], "placement": None,
-                "placement_label": season_close.CANCELLED_LABEL if cancelled else None}
-               for team in own_teams(series)]
+    label = season_close.CANCELLED_LABEL if cancelled else None
+    proposed = [season_close._entry("team", key=f"team:{normalize_name(team['name'])}", team_name=team["name"],
+                                    label=label, source="table")
+                for team in own_teams(series)]
+    entries, origin = season_close.new_entries(proposed)
     doc = ReferenceCreate(**fields, status=REFERENCE_STATUS.get(series.get("status"), "completed"),
-                          series_id=series["id"], entries=entries).model_dump()
+                          series_id=series["id"], entries=entries, is_active=not hidden).model_dump()
     await _freeze(db, doc)
     now = now_utc().isoformat()
-    doc.update({"id": new_id(), "created_at": now, "updated_at": now})
+    doc.update({"id": new_id(), "created_at": now, "updated_at": now, "season_close_origin": origin})
     await db.references.insert_one(doc)
     return doc["id"]
 
 
-async def _reference_for(db, series: dict, lineage: dict) -> tuple[str, str]:
-    """Die Referenz der Saison und wie sie entstand: ``kept``, ``closed`` (Abschluss), ``linked`` oder ``created``."""
+async def _reference_for(db, series: dict, lineage: dict, hidden: bool) -> tuple[str, str]:
+    """Die Referenz der Saison und wie sie entstand: ``kept``, ``closed`` (Abschluss), ``linked`` oder ``created``.
+    ``hidden``: Spur oder Saison waren schon archiviert - eine neue Referenz entsteht ausgeblendet (``is_active``)."""
     current, rows = await season_close.candidates(db, series)
     if current:
         return current["id"], "kept"
     target = rows[0]["id"] if rows else None
-    if series.get("status") in FINISHED and await season_close.proposed_entries(db, series, lineage):
+    if not hidden and series.get("status") in FINISHED and await season_close.proposed_entries(db, series, lineage):
         result = await season_close.close(db, series, lineage, target, SYSTEM, _freeze)
         return result["reference_id"], "closed"
     if target:
         return target, "linked"
-    return await _bare_reference(db, series, lineage), "created"
+    return await _bare_reference(db, series, lineage, hidden), "created"
+
+
+async def _convert(db, series: dict, lineage: dict, was_archived: bool) -> str:
+    hidden = was_archived or series.get("status") == "archived"
+    reference_id, how = await _reference_for(db, series, lineage, hidden)
+    now = now_utc().isoformat()
+    await db.reference_series.update_one({"id": series["id"]}, {"$set": {
+        "reference_id": reference_id, "converted_reference_id": reference_id, "converted_at": now}})
+    # Nie offener als Saison und Spur (#1970) - auch eine übernommene ältere Referenz.
+    _, tightened = await season_close.tighten_references(db, series["id"])
+    await db.audit_logs.insert_one({
+        "id": new_id(), "action": "team_league.converted", "actor_id": SYSTEM["id"], "target_id": series["id"],
+        "created_at": now,
+        "data": {"lineage_id": lineage["id"], "reference_id": reference_id, "how": how, "hidden": hidden,
+                 "status": series.get("status"), "tightened": tightened}})
+    return how
 
 
 async def convert_team_leagues(db) -> dict:
-    """Startmigration 27: sichern, je Saison eine Referenz, Saisons merken sie sich, Spuren archiviert."""
+    """Startmigration 27: sichern, je Saison eine Referenz, Saisons merken sie sich, Spuren archiviert. Scheitert eine
+    Saison, bleiben die übrigen umgewandelt, ihre Spur bleibt offen, und ``failed`` nennt die Zahl - der nächste Lauf
+    holt sie nach."""
     backup = await backup_team_league(db, reason="migration_2025_teil2")
-    counts = {"kept": 0, "closed": 0, "linked": 0, "created": 0, "skipped": 0}
+    counts = {"kept": 0, "closed": 0, "linked": 0, "created": 0, "skipped": 0, "failed": 0}
     lineages = await db.reference_lineages.find({"kind": KIND}, {"_id": 0}).to_list(None)
     for lineage in lineages:
+        # Von Hand archiviert, bevor es die Umwandlung gab: neue Referenzen bleiben ausgeblendet.
+        was_archived = bool(lineage.get("is_archived")) and not lineage.get("converted_at")
+        failed = 0
         async for series in db.reference_series.find({"lineage_id": lineage["id"]}, {"_id": 0}):
             if series.get("converted_reference_id"):
                 counts["skipped"] += 1
                 continue
-            reference_id, how = await _reference_for(db, series, lineage)
-            now = now_utc().isoformat()
-            await db.reference_series.update_one({"id": series["id"]}, {"$set": {
-                "reference_id": reference_id, "converted_reference_id": reference_id, "converted_at": now}})
-            await db.audit_logs.insert_one({
-                "id": new_id(), "action": "team_league.converted", "actor_id": SYSTEM["id"],
-                "target_id": series["id"], "created_at": now,
-                "data": {"lineage_id": lineage["id"], "reference_id": reference_id, "how": how,
-                         "status": series.get("status")}})
-            counts[how] += 1
-        if not lineage.get("is_archived"):
+            try:
+                counts[await _convert(db, series, lineage, was_archived)] += 1
+            except Exception:
+                logger.exception("Team-Liga-Saison ließ sich nicht umwandeln: %s", log_safe(series["id"], 80))
+                failed += 1
+        counts["failed"] += failed
+        if not failed and not lineage.get("converted_at"):
             now = now_utc().isoformat()
             await db.reference_lineages.update_one({"id": lineage["id"]}, {"$set": {
-                "is_archived": True, "archived_at": now, "converted_at": now}})
+                "is_archived": True, "archived_at": lineage.get("archived_at") or now, "converted_at": now}})
     return {"backup": backup["documents"], "lineages": len(lineages), **counts}
 
 

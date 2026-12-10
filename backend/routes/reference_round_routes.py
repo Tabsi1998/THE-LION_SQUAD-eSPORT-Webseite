@@ -757,13 +757,15 @@ class SeriesMoved(HTTPException):
 
 
 async def _moved(db, user: dict | None, lineage: dict | None, season_slug: str) -> None:
-    """Alte Adresse einer umgewandelten Team-Liga-Saison (#2025): weiter zur Referenz, wenn ``user`` sie sehen darf -
-    auch bei archivierter Spur und alten Slugs. Sonst bleibt es beim 404."""
-    if not lineage:
+    """Alte Adresse einer umgewandelten Team-Liga-Saison (#2025): weiter zur Referenz, wenn ``user`` Spur, Saison und
+    Referenz sehen darf - auch bei archivierter Spur und alten Slugs. Sonst bleibt es beim 404."""
+    if not lineage or not await user_can_see(user, lineage.get("visibility")):
         return
     series = await db.reference_series.find_one(
         {"lineage_id": lineage["id"], "$or": [{"season_slug": season_slug}, {"season_slug_history": season_slug}],
-         "converted_reference_id": {"$nin": [None, ""]}}, {"_id": 0, "converted_reference_id": 1})
+         "converted_reference_id": {"$nin": [None, ""]}}, {"_id": 0, "converted_reference_id": 1, "visibility": 1})
+    if not series or not await user_can_see(user, series.get("visibility")):
+        return
     reference_id = await team_league_convert.moved_reference(db, user, series)
     if reference_id:
         raise SeriesMoved(reference_id)
