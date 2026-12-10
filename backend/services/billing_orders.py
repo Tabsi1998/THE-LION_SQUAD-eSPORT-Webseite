@@ -48,6 +48,9 @@ logger = logging.getLogger("tls.billing")
 # Woher Aufträge kommen: Events, Turnier-Startgelder und Shop-Bestellungen (#1717).
 KINDS = ("event", "tournament", "shop")
 OPEN_STATUSES = ("pending", "waiting_write_access", "waiting_link", "waiting_review", "ready")
+# Vor Ort bezahlt (#2869): Ein Auftrag mit Kassenvermerk trägt das Geld in jedem Zustand außer diesen beiden - storniert heißt
+# zurückgenommen, „Rechnung angelegt“ läuft über den Beleg. Auch „gescheitert“ und „angehalten“ zählen (TAB-490).
+ONSITE_SETTLED = ["cancelled", "invoiced"]
 # Die Belegfelder einer Anmeldung, wenn ihr alter Beleg nicht mehr gilt und ein neuer Auftrag kommt (#2184).
 INVOICE_LINK_CLEARED = {"invoice_id": None, "invoice_ref": None, "invoice_status": None, "payment_state": None}
 # Ein Beleg, der in Dolibarr noch gilt (#2184): nicht voll gutgeschrieben und nicht aufgegeben.
@@ -180,12 +183,14 @@ async def cancel_orders_for(db, *, kind: str, registration_id: str, reason: str)
     )
     count = int(result.modified_count)
     credit_draft: bool | None = None
+    # Kassiert ist kassiert (TAB-490): auch ein gescheiterter oder angehaltener Auftrag trägt das Geld - nur „storniert“ (zurückgenommen)
+    # und „Rechnung angelegt“ (folgt unten) nicht.
     async for order in db.billing_orders.find({"kind": kind, "registration_id": registration_id, "onsite": {"$exists": True},
-                                               "status": {"$in": list(OPEN_STATUSES)}, "booking_state": {"$ne": "cancelled"}}, {"_id": 0}):
+                                               "status": {"$nin": ONSITE_SETTLED}, "booking_state": {"$ne": "cancelled"}}, {"_id": 0}):
         if credit_draft is None:
             switch = await db.settings.find_one({"id": "dolibarr"}, {"_id": 0, "credit_note_draft_on_cancel": 1}) or {}
             credit_draft = bool(switch.get("credit_note_draft_on_cancel"))
-        await db.billing_orders.update_one({"id": order["id"], "status": {"$in": list(OPEN_STATUSES)}}, {"$set": {
+        await db.billing_orders.update_one({"id": order["id"], "status": {"$nin": ONSITE_SETTLED}}, {"$set": {
             "booking_state": "cancelled", "booking_cancelled_at": now, "cancel_reason": reason, "paid_cents_at_cancel": int(order.get("total_cents") or 0),
             "updated_at": now, **({"credit_note_due_at": now} if credit_draft else {}),
         }, "$push": {"booking_events": {"state": "cancelled", "at": now, "reason": reason}}})

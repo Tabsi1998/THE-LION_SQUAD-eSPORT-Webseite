@@ -153,6 +153,9 @@ Vorgabe), **Vor Ort (bar oder Karte)** oder **Beides wählbar** (die Person wäh
 - **Wieder angemeldet nach dem Kassieren:** Dieselbe Person mit demselben Team bekommt dieselbe Anmeldung zurück – mit
   „bezahlt“ und Zahlart. Es wird nicht ein zweites Mal kassiert, es entsteht kein zweiter Beleg. Lag der Beleg schon in
   Dolibarr, gilt der Weg „Wieder angemeldet, Beleg gilt weiter“ (Prüffälle oben).
+- **Auftrag hängt fest** („gescheitert“ nach fünf Fehlversuchen ohne Dolibarr, oder „wartet auf Freigabe“): Kassiert ist
+  kassiert – Abmeldung, Rückkehr und Zurücknehmen laufen wie oben. Nach „Erneut versuchen“ entsteht der Beleg; bei einer
+  Abmeldung kommt dann der Erstattungsfall.
 - **Kassenabschluss:** je Turnier und Tag einmal, nach einer Rückfrage, mit Summen bar und Karte, dem gezählten Bargeld und
   dem Unterschied. Abschließen darf nur die Turnierleitung des Turniers (Rolle „Organisation“) oder die
   Vereinsverwaltung – kassieren und zurücknehmen dürfen alle Check-in-Rollen; wer kassiert hat, steht am Eintrag. Er steht im Protokoll; danach wird an diesem Tag weder kassiert noch zurückgenommen. Ein vergessener Tag

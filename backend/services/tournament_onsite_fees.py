@@ -34,8 +34,9 @@ from services.dolibarr_policy import CLUB_TZ
 PAYMENT_MODES = ("invoice", "onsite", "choice")
 METHODS = {"cash": "bar", "card": "Karte"}
 ONSITE_OPEN = "onsite"
-# Bis zum Beleg in Dolibarr lässt sich eine Zahlung zurücknehmen - danach nur über die Finanzverwaltung (Gutschrift).
-UNDO_STATUSES = tuple(billing_orders.OPEN_STATUSES)
+# Bis zum Beleg in Dolibarr lässt sich eine Zahlung zurücknehmen - danach nur über die Finanzverwaltung (Gutschrift). Auch ein
+# gescheiterter oder angehaltener Auftrag hat keinen Beleg (TAB-490); ob doch einer da ist, sagt ``invoice_id``.
+UNDO_STATUSES = (*billing_orders.OPEN_STATUSES, "held", "failed")
 MAX_NOTE = 300
 
 
@@ -170,7 +171,7 @@ async def returning_payment(db, registration: dict, payer: dict) -> dict | None:
     Prüffall „Wieder angemeldet, Beleg gilt weiter“). Nur dieselbe zahlende Person mit demselben Team; gibt den Preis zurück."""
     order = await db.billing_orders.find_one(
         {"kind": "tournament", "registration_id": registration["id"], "onsite": {"$exists": True}, "booking_state": "cancelled",
-         "status": {"$nin": ["cancelled", "failed"]}}, {"_id": 0}, sort=[("created_at", -1)])
+         "status": {"$ne": "cancelled"}}, {"_id": 0}, sort=[("created_at", -1)])
     if not order or not _same_payer(order, payer["id"], registration):
         return None
     now = now_utc().isoformat()
@@ -181,7 +182,7 @@ async def returning_payment(db, registration: dict, payer: dict) -> dict | None:
         fields = billing_orders.rebooked_fields(order)
     else:
         restored = await db.billing_orders.update_one(
-            {"id": order["id"], "booking_state": "cancelled", "status": {"$nin": ["cancelled", "failed", "invoiced"]}},
+            {"id": order["id"], "booking_state": "cancelled", "status": {"$nin": billing_orders.ONSITE_SETTLED}},
             {"$set": {"updated_at": now}, "$unset": {"booking_state": "", "paid_cents_at_cancel": "", "credit_note_due_at": ""},
              "$push": {"booking_events": {"state": "restored", "at": now, "reason": "Nach Abmeldung wieder angemeldet - vor Ort schon bezahlt"}}})
         if restored.modified_count != 1:
@@ -199,7 +200,7 @@ async def returning_registration_id(db, tournament: dict, *, payer_id: str, team
     und ``returning_payment`` die Zahlung findet. Lebt die Anmeldung noch, ist es keine Rückkehr über diesen Weg."""
     order = await db.billing_orders.find_one(
         {"kind": "tournament", "source_id": tournament["id"], "user_id": payer_id, "snapshot.source.team_id": team_id,
-         "onsite": {"$exists": True}, "booking_state": "cancelled", "status": {"$nin": ["cancelled", "failed"]}},
+         "onsite": {"$exists": True}, "booking_state": "cancelled", "status": {"$ne": "cancelled"}},
         {"_id": 0, "registration_id": 1}, sort=[("created_at", -1)])
     if not order or await db.tournament_registrations.find_one({"id": order["registration_id"]}, {"_id": 0, "id": 1}):
         return None

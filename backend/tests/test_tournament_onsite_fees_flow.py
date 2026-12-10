@@ -371,3 +371,78 @@ async def test_undo_waits_while_the_job_books(flow, fake, monkeypatch):
     second = await flow.db.billing_orders.find_one({"registration_id": regs[1]["id"]}, {"_id": 0})
     assert second["status"] == "cancelled" and "invoice_id" not in second
     assert len(fake.core_invoices) == 1
+
+
+# ---------------------------------------------------------------- Auftrag hängt fest (TAB-490): gescheitert oder angehalten
+
+# Ein kassierter Auftrag zählt in jedem Zustand außer „storniert“ - auch wenn der Job aufgegeben hat (5 Fehlversuche ohne
+# Dolibarr) oder der Auftrag angehalten ist. Der Zustand wird hier direkt gesetzt, wie ihn der Job hinterlässt.
+STUCK = ("failed", "held")
+
+
+async def paid_and_stuck(flow, status):
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, "onsite")
+    gast = await person(flow, "gast")
+    reg = await register(flow, gast, t["id"])
+    response = await pay(flow, kassier, t["id"], reg["id"])
+    assert response.status_code == 200, response.text
+    await flow.db.billing_orders.update_one({"registration_id": reg["id"]}, {"$set": {"status": status, "attempts": 5, "note": "Dolibarr: weg"}})
+    return kassier, t, gast, reg
+
+
+async def resume(flow, order_id):
+    """„Erneut versuchen“ bzw. Freigabe - der Auftrag läuft wieder durch den Job."""
+    await flow.db.billing_orders.update_one({"id": order_id}, {"$set": {"status": "pending", "attempts": 0, "note": ""}})
+    await billing_orders.classify_due()
+    return await flow.db.billing_orders.find_one({"id": order_id}, {"_id": 0})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", STUCK)
+async def test_reregistration_takes_over_the_cash_while_the_order_is_stuck(flow, fake, status):
+    await connect(flow)
+    kassier, t, gast, reg = await paid_and_stuck(flow, status)
+    await withdraw(flow, gast, t["id"], reg["id"])
+    order = await flow.db.billing_orders.find_one({"registration_id": reg["id"]}, {"_id": 0})
+    assert order["status"] == status and order["booking_state"] == "cancelled"
+    again = await register(flow, gast, t["id"])
+    assert again["id"] == reg["id"], "dieselbe Anmeldung kommt zurück"
+    stored = await flow.db.tournament_registrations.find_one({"id": again["id"]}, {"_id": 0})
+    assert stored["billing_status"] == "paid" and stored["onsite_payment"]["method"] == "cash"
+    second = await pay(flow, kassier, t["id"], again["id"])
+    assert second.status_code == 409, "nicht ein zweites Mal kassieren"
+    order = await resume(flow, order["id"])
+    assert order["status"] == "invoiced" and order.get("booking_state") != "cancelled"
+    assert await flow.db.billing_orders.count_documents({"kind": "tournament", "status": {"$ne": "cancelled"}}) == 1
+    assert len(fake.core_invoices) == 1
+    assert not await flow.db.billing_cases.find_one({"status": "open", "kind": "cancelled_after_invoice"}), "zurück und bezahlt"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", STUCK)
+async def test_withdrawal_while_the_order_is_stuck_still_opens_the_refund_case(flow, fake, status):
+    await connect(flow)
+    _, t, gast, reg = await paid_and_stuck(flow, status)
+    await withdraw(flow, gast, t["id"], reg["id"])
+    order = await flow.db.billing_orders.find_one({"registration_id": reg["id"]}, {"_id": 0})
+    assert order["status"] == status and order["booking_state"] == "cancelled" and order["paid_cents_at_cancel"] == 1500
+    order = await resume(flow, order["id"])
+    assert order["status"] == "invoiced"
+    cases = await flow.db.billing_cases.find({"order_id": order["id"], "status": "open"}, {"_id": 0}).to_list(5)
+    assert [case["kind"] for case in cases] == ["cancelled_after_invoice"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", STUCK)
+async def test_undo_works_while_the_order_is_stuck_without_receipt(flow, status):
+    kassier, t, _, reg = await paid_and_stuck(flow, status)
+    flow.act_as(kassier)
+    cash = (await flow.get(f"/api/tournaments/{t['id']}/lead/cash")).json()
+    assert [row["can_undo"] for row in cash["paid"]] == [True]
+    undone = await flow.client.delete(f"/api/tournaments/{t['id']}/lead/cash/{reg['id']}")
+    assert undone.status_code == 200, undone.text
+    order = await flow.db.billing_orders.find_one({"registration_id": reg["id"]}, {"_id": 0})
+    assert order["status"] == "cancelled"
+    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0})
+    assert stored["billing_status"] == "onsite" and "onsite_payment" not in stored
