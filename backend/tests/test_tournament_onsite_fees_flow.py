@@ -248,6 +248,34 @@ async def test_only_checkin_staff_handles_the_cash(flow):
     assert closing.status_code == 403
 
 
+@pytest.mark.asyncio
+async def test_cash_closing_only_for_organizer_or_club(flow):
+    """Entscheidung zur QA (TAB-477): kassieren und zurücknehmen dürfen alle Check-in-Rollen, den Kassenabschluss nur die
+    Turnierleitung des Turniers (organizer) oder die Vereinsverwaltung."""
+    from models import new_id
+
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, "onsite")
+    schiri, orga = await person(flow, "schiri"), await person(flow, "orga")
+    for helper, role in ((schiri, "referee"), (orga, "organizer")):
+        await flow.db.tournament_staff_assignments.insert_one({"id": new_id(), "tournament_id": t["id"], "user_id": helper["id"],
+                                                               "role": role, "scope": "tournament", "is_active": True})
+    reg = await register(flow, await person(flow, "gast"), t["id"])
+    response = await pay(flow, schiri, t["id"], reg["id"])
+    assert response.status_code == 200, response.text
+    view = (await flow.get(f"/api/tournaments/{t['id']}/lead/cash")).json()
+    assert view["can_close"] is False
+    day = tournament_onsite_fees.club_day()
+    denied = await flow.post(f"/api/tournaments/{t['id']}/lead/cash-closing", json={"day": day})
+    assert denied.status_code == 403 and "Kassenabschluss" in denied.json()["detail"]
+
+    flow.act_as(orga)
+    assert (await flow.get(f"/api/tournaments/{t['id']}/lead/cash")).json()["can_close"] is True
+    closing = await flow.post(f"/api/tournaments/{t['id']}/lead/cash-closing", json={"day": day})
+    assert closing.status_code == 200, closing.text
+    assert closing.json()["closed_by"] == orga["id"]
+
+
 # ---------------------------------------------------------------- Befunde der QA (TAB-477)
 
 async def withdraw(flow, user, tid, rid):

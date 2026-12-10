@@ -154,7 +154,8 @@ Vorgabe), **Vor Ort (bar oder Karte)** oder **Beides wählbar** (die Person wäh
   „bezahlt“ und Zahlart. Es wird nicht ein zweites Mal kassiert, es entsteht kein zweiter Beleg. Lag der Beleg schon in
   Dolibarr, gilt der Weg „Wieder angemeldet, Beleg gilt weiter“ (Prüffälle oben).
 - **Kassenabschluss:** je Turnier und Tag einmal, nach einer Rückfrage, mit Summen bar und Karte, dem gezählten Bargeld und
-  dem Unterschied. Er steht im Protokoll; danach wird an diesem Tag weder kassiert noch zurückgenommen. Ein vergessener Tag
+  dem Unterschied. Abschließen darf nur die Turnierleitung des Turniers (Rolle „Organisation“) oder die
+  Vereinsverwaltung – kassieren und zurücknehmen dürfen alle Check-in-Rollen; wer kassiert hat, steht am Eintrag. Er steht im Protokoll; danach wird an diesem Tag weder kassiert noch zurückgenommen. Ein vergessener Tag
   lässt sich später nachholen (Auswahl „Tag“ in der Kasse).
 - Ob für eure Barumsätze eine Registrierkasse nötig ist, klärt der Vorstand mit der Steuerberatung – die Website ersetzt
   keine Registrierkasse.

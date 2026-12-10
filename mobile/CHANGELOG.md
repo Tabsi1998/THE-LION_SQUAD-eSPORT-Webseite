@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Turnier-Anmeldung: Ist das Startgeld „wählbar“ (Rechnung oder vor Ort), sagt das Anmeldeblatt „Zahlweise im Web wählen“ – in der App gilt bis auf Weiteres die Rechnung. (#2869)
 - Mobile: Serien: Eine Team-Liga-Saison steht jetzt als Referenz auf der Website – ihre alte Saison- bzw. Rundenseite sagt „Jetzt als Referenz“ und öffnet sie mit „Referenz ansehen“. (#2025)
 - Mobile: Serien: Spieltage, Gegner, Heim/Auswärts, Maps samt Veto, Kader und „Tabelle laut Veranstalter“ der Team-Liga sind aus der App genommen; Map-Pools von Saisons und Turnieren bleiben. (#2025)
 - Mobile: Einstellungen: neues Thema „Shop-Bestellungen“ (Push, Nur App oder Aus) für den Stand eigener Bestellungen und die Zahlungserinnerung; in der Glocke heißen diese Meldungen „Shop“ bzw. „Zahlung“. (#1722)

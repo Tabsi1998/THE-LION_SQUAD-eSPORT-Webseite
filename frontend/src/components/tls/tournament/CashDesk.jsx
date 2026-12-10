@@ -158,7 +158,10 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
             {closing.counted_cash_cents != null ? ` · gezählt ${formatCents(closing.counted_cash_cents)} – ${differenceText(closing.difference_cents)}` : ""}
           </p>
         ) : null}
-        {chosenDay ? (
+        {chosenDay && cash.can_close === false ? (
+          <p className="tls-type-small text-quiet" data-testid="cash-desk-close-hint">Den Kassenabschluss macht die Turnierleitung dieses Turniers oder die Vereinsverwaltung.</p>
+        ) : null}
+        {chosenDay && cash.can_close !== false ? (
           <>
             <h3 className="tls-type-label text-white/80">Kassenabschluss</h3>
             {openDays.length > 1 ? (

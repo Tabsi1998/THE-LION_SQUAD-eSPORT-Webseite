@@ -270,3 +270,12 @@ test("ein vergessener Tag lässt sich nachholen - Auswahl der offenen Tage", asy
   fireEvent.click(screen.getByTestId("cash-desk-confirm-close"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t3/lead/cash-closing", { day: "2027-01-30", counted_cash_cents: null, note: "" }));
 });
+
+test("Kassenabschluss nur für die Turnierleitung - Helfer sehen statt des Knopfs, wer abschließt", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/lead/cash") ? { ...CASH, can_close: false } : ONSITE_BOARD }));
+  render(<CheckinBoard slug="lions-cup" tournamentId="t3" />);
+  await screen.findByTestId("cash-desk");
+  expect(screen.queryByTestId("cash-desk-close")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("cash-desk-counted")).not.toBeInTheDocument();
+  expect(screen.getByTestId("cash-desk-close-hint")).toHaveTextContent("Turnierleitung");
+});

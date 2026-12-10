@@ -466,9 +466,11 @@ oder **Stationsleitung** in diesem Turnier; im Status **Check-in offen** öffnet
   Uhrzeit, wer kassiert hat, Stand des Belegs) und wie viel noch offen ist. Je Zahlung **Quittung** – sie lässt sich am Handy
   oder PC drucken (nur die Quittung, Bon-Breite) – und **Zurücknehmen**, falls falsch getippt: Das geht, solange der Beleg
   noch nicht in Dolibarr liegt und der Tag nicht abgeschlossen ist. **Kasse abschließen** fragt einmal nach und hält dann die
-  Summen und das gezählte Bargeld fest („Kasse stimmt“ oder „0,50 € fehlen“); danach wird an diesem Tag nicht mehr kassiert.
+  Summen und das gezählte Bargeld fest („Kasse stimmt“ oder „0,50 € fehlen“); danach wird an diesem Tag nicht mehr kassiert. Den
+  Abschluss macht die Turnierleitung des Turniers (Rolle „Organisation“) oder die Vereinsverwaltung – die übrigen Check-in-Helfer
+  kassieren und nehmen zurück, sehen aber keinen Abschluss-Knopf.
   Ein vergessener Tag lässt sich später nachholen (Auswahl **Tag**). Meldet sich jemand nach dem Kassieren ab und wieder an,
-  steht er wieder als **Bezahlt** da – nicht noch einmal kassieren.
+  steht die Anmeldung wieder als **Bezahlt** da – nicht noch einmal kassieren.
 
   <img src="../assets/turniere/checkin-leitung-handy.png" alt="Turnierleitung am Handy, Reiter Check-in: oben 3 von 6 da mit grünem Balken, darunter Suche, Filter Fehlen noch, Da, Alle und die Zeilen mit grünem Häkchen, Knopf Da, Rückgängig, Nicht erschienen und dem Etikett Startgeld offen" width="300">
 

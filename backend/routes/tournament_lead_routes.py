@@ -31,7 +31,7 @@ from services.match_planning import ensure_tournament_accepts_results
 from services.match_v2_results import MatchV2ResultError
 from services.result_hold import ensure_no_hold
 from services.v2_match_flows import no_show_keeps_heat_open
-from services.permissions import area_refusal
+from services.permissions import area_refusal, can_use_area
 from services.tournament_checkin_board import checkin_board
 from services.tournament_rules import self_checkin_allowed, tournament_event_mode
 from services.tournament_permissions import (
@@ -142,6 +142,14 @@ async def _cash_tournament(tid: str, me: dict) -> dict:
     return tournament
 
 
+async def _may_close_cash(me: dict, tournament_id: str) -> bool:
+    """Kassenabschluss (Entscheidung zur QA, TAB-477): nur die Turnierleitung dieses Turniers (organizer, globale Turnierleitung)
+    oder die Vereins- bzw. Finanzverwaltung - kassieren und zurücknehmen dürfen alle Check-in-Rollen."""
+    if await has_tournament_staff_permission(me, tournament_id, {"organizer"}, capability="matches"):
+        return True
+    return await can_use_area(me, "club", "finance")
+
+
 async def _cash_registration(db, tournament: dict, rid: str) -> dict:
     registration = await db.tournament_registrations.find_one({"id": rid, "tournament_id": tournament["id"]}, {"_id": 0})
     if not registration:
@@ -155,6 +163,7 @@ async def tournament_lead_cash(tid: str, response: Response, day: str | None = N
     response.headers["Cache-Control"] = "private, no-store"
     tournament = await _cash_tournament(tid, me)
     view = await tournament_onsite_fees.cash_view(get_db(), tournament, day=day)
+    view["can_close"] = await _may_close_cash(me, tournament["id"])
     return {**view, "tournament": {"id": tournament["id"], "slug": tournament.get("slug"), "title": tournament.get("title")}}
 
 
@@ -184,6 +193,8 @@ async def tournament_lead_cash_close(tid: str, body: CashClosing, me: dict = Dep
                                      _mutation_tid: str = Depends(_serialized_tournament_write)):
     """Kassenabschluss eines Tages - einmal; danach lässt sich an diesem Tag nichts mehr zurücknehmen."""
     tournament = await _cash_tournament(tid, me)
+    if not await _may_close_cash(me, tournament["id"]):
+        raise HTTPException(status_code=403, detail="Den Kassenabschluss macht die Turnierleitung dieses Turniers oder die Vereinsverwaltung.")
     return await tournament_onsite_fees.close_day(get_db(), tournament, me, day=body.day.isoformat(), counted_cash_cents=body.counted_cash_cents,
                                                   note=body.note)
 
