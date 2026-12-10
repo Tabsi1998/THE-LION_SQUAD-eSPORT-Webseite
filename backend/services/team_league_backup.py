@@ -10,12 +10,14 @@ Obmann 07.12.2026). Bevor irgendetwas umgewandelt oder entfernt wird, liegt jede
 - die Referenzen, die zu einer dieser Saisons gehören (``series_id``) oder ihre Saison-Referenz sind (``reference_id``),
 - die Bündelungen, die eine dieser Spuren angelegt oder befüllt haben,
 - die Map-Pools dieser Saisons in allen Fassungen (``map_pools``, ``scope = reference_series``).
+- die Namens-Zuordnungen (``reference_aliases``), auf die ein Teilnehmer dieser Saisons zeigt (Teil 2).
 
 Gesichert werden Dokumente, keine Dateien: Logos und Ergebnis-Bilder bleiben, wo sie sind. Ein späterer Teil, der
 Originale entfernt, muss darum ihre Dateien behalten (die Prüfung der Mediathek sieht nur die lebenden Sammlungen).
 
-Je Quelldokument gibt es genau einen Eintrag (Schlüssel: Sammlung + Kennung). Ein weiterer Lauf - etwa unmittelbar vor
-der Umwandlung in einem späteren Teil - schreibt den neuesten Stand darüber, ``first_backed_up_at`` bleibt. Nichts an
+Je Quelldokument gibt es genau einen Eintrag (Schlüssel: Sammlung + Kennung). Nichts darin wird je überschrieben
+(``backup_team_league``): ``doc`` ist der erste Stand, ``before_conversion`` der Stand direkt vor der Umwandlung
+(Teil 2), ``restore_point`` liefert den Rückweg. Nichts an
 den Quelldaten wird verändert oder gelöscht. Jeder Lauf steht mit seinen Zahlen im Adminprotokoll.
 
 Datenschutz (``services/personal_data.py``): Die Kopien von Saison-Team und Teilnehmern folgen bei einer Kontolöschung
@@ -60,6 +62,13 @@ async def _documents(db) -> list[tuple[str, dict, str | None, str | None]]:
         out.append(("references", row, lineage_of.get(sid), sid))
     async for row in db.reference_bundles.find({"lineage_id": {"$in": lineage_ids}}):
         out.append(("reference_bundles", row, row.get("lineage_id"), None))
+    # Namens-Zuordnungen (#2025, Teil 2), auf die Teilnehmer der Saisons zeigen (``alias_id``) - gelten über alle
+    # Serien hinweg, werden hier nur kopiert.
+    alias_ids = sorted({row.get("alias_id") for name, row, _l, _s in out
+                        if name == "reference_participants" and row.get("alias_id")})
+    if alias_ids:
+        async for row in db.reference_aliases.find({"id": {"$in": alias_ids}}):
+            out.append(("reference_aliases", row, None, None))
     # Map-Pools der Saisons (alle Fassungen): gespeicherte Ergebnisse zeigen über ihre Fassung darauf.
     if series_ids:
         async for row in db.map_pools.find({"scope": "reference_series", "scope_id": {"$in": series_ids}}):
@@ -67,8 +76,13 @@ async def _documents(db) -> list[tuple[str, dict, str | None, str | None]]:
     return out
 
 
-async def backup_team_league(db, reason: str, actor_id: str | None = None) -> dict:
-    """Sichert alle Team-Liga-Daten nach ``team_league_backups`` und liefert die Zahlen je Sammlung."""
+async def backup_team_league(db, reason: str, actor_id: str | None = None, *, before_conversion: bool = False) -> dict:
+    """Sichert alle Team-Liga-Daten nach ``team_league_backups`` und liefert die Zahlen je Sammlung.
+
+    **Nie überschreiben** (QA TAB-310): ``doc`` ist der Stand beim ersten Sichern und bleibt es. Mit
+    ``before_conversion`` (Teil 2, unmittelbar vor der Umwandlung) kommt einmalig ``before_conversion`` dazu - der
+    Rückweg. Ein späterer Lauf, etwa nach einem Teilfehler, ändert beides nicht mehr; er legt nur Einträge für
+    Dokumente an, die noch fehlen, und vermerkt ``last_seen_at``."""
     now = now_utc().isoformat()
     counts: dict[str, int] = {}
     # Je Quelldokument genau ein Eintrag - auch wenn zwei Läufe gleichzeitig sichern.
@@ -76,14 +90,17 @@ async def backup_team_league(db, reason: str, actor_id: str | None = None) -> di
     documents = await _documents(db)
     for collection, doc, lineage_id, series_id in documents:
         source = {key: value for key, value in doc.items() if key != "_id"}
-        source_id = _key(doc)
+        key = {"collection": collection, "source_id": _key(doc)}
         await db.team_league_backups.update_one(
-            {"collection": collection, "source_id": source_id},
-            {"$set": {"doc": source, "lineage_id": lineage_id, "series_id": series_id, "backed_up_at": now,
-                      "reason": reason},
-             "$setOnInsert": {"id": new_id(), "collection": collection, "source_id": source_id,
-                              "first_backed_up_at": now}},
+            key,
+            {"$set": {"last_seen_at": now},
+             "$setOnInsert": {"id": new_id(), **key, "doc": source, "lineage_id": lineage_id, "series_id": series_id,
+                              "reason": reason, "backed_up_at": now, "first_backed_up_at": now}},
             upsert=True)
+        if before_conversion:
+            await db.team_league_backups.update_one(
+                {**key, "before_conversion": {"$exists": False}},
+                {"$set": {"before_conversion": source, "before_conversion_at": now}})
         counts[collection] = counts.get(collection, 0) + 1
     summary = {"reason": reason, "documents": len(documents), "collections": counts,
                "lineages": counts.get("reference_lineages", 0), "seasons": counts.get("reference_series", 0)}
@@ -92,9 +109,19 @@ async def backup_team_league(db, reason: str, actor_id: str | None = None) -> di
     return summary
 
 
+def restore_point(entry: dict) -> dict | None:
+    """Der Stand eines gesicherten Dokuments vor der Umwandlung: ``before_conversion``, sonst ``doc``. ``None`` für
+    eine Referenz, die erst die Umwandlung angelegt hat (``team_league_converted_from``) - beim Rückweg zu löschen."""
+    state = entry.get("before_conversion") or entry.get("doc")
+    if entry.get("collection") == "references" and (state or {}).get("team_league_converted_from"):
+        return None
+    return state
+
+
 async def scrub_staff(db, user_id: str) -> None:
     """Kontolöschung: gesicherte Captain-Einträge der Person gehen wie das Original (``reference_series_staff``)."""
-    await db.team_league_backups.delete_many({"collection": "reference_series_staff", "doc.user_id": user_id})
+    await db.team_league_backups.delete_many({"collection": "reference_series_staff", "$or": [
+        {"doc.user_id": user_id}, {"before_conversion.user_id": user_id}]})
 
 
 async def scrub_profiles(db, profile_ids: list[str], participant_ids: list[str] | None = None) -> None:
@@ -104,8 +131,14 @@ async def scrub_profiles(db, profile_ids: list[str], participant_ids: list[str] 
     wurde."""
     if not profile_ids and not participant_ids:
         return
-    await db.team_league_backups.update_many(
-        {"collection": "reference_participants", "$or": [{"doc.profile_id": {"$in": profile_ids or []}},
-                                                          {"source_id": {"$in": participant_ids or []}}]},
-        {"$set": {"doc.profile_id": None, "doc.link": "external", "doc.is_club_member": False,
-                  "doc.name_hidden": True, "doc.read_aliases": []}})
+    hidden = {"profile_id": None, "link": "external", "is_club_member": False, "name_hidden": True, "read_aliases": []}
+    for field in ("doc", "before_conversion"):  # jede gesicherte Fassung
+        await db.team_league_backups.update_many(
+            {"collection": "reference_participants", field: {"$exists": True},
+             "$or": [{f"{field}.profile_id": {"$in": profile_ids or []}},
+                     {"source_id": {"$in": participant_ids or []}}]},
+            {"$set": {f"{field}.{key}": value for key, value in hidden.items()}})
+    # Gesicherte Namens-Zuordnungen auf das Profil gehen wie das Original (``reference_aliases``).
+    if profile_ids:
+        await db.team_league_backups.delete_many({"collection": "reference_aliases", "$or": [
+            {"doc.profile_id": {"$in": profile_ids}}, {"before_conversion.profile_id": {"$in": profile_ids}}]})

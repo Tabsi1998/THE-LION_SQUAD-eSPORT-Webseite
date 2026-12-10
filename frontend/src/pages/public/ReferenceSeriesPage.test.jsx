@@ -208,6 +208,20 @@ test("eine alte Adresse führt zur aktuellen", async () => {
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/references/series/probe-cup/2026-division-1"));
 });
 
+test("Team-Liga zur Referenz geworden (#2025): die alte Adresse führt zur Referenz", async () => {
+  apiMock.get.mockRejectedValue({ response: { status: 410, data: { detail: { moved_to: "/references/ref-s3", reference_id: "ref-s3" } } } });
+  render(
+    <MemoryRouter initialEntries={["/references/series/probe-liga/season-3"]}>
+      <Routes>
+        <Route path="/references/series/:lineageSlug/:seasonSlug" element={<ReferenceSeriesPage />} />
+        <Route path="/references/:id" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(await screen.findByTestId("where")).toHaveTextContent("/references/ref-s3");
+  expect(screen.queryByTestId("not-found")).toBeNull();
+});
+
 test("unbekannt oder nicht sichtbar: 404", async () => {
   apiMock.get.mockRejectedValue({ response: { status: 404 } });
   renderAt("/references/series/gibt-es/nicht");

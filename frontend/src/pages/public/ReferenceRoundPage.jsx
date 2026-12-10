@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
+import { movedTarget } from "@/lib/referenceSeries";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { SkeletonLines } from "@/components/tls/Skeleton";
@@ -38,9 +39,11 @@ export default function ReferenceRoundPage() {
       setLoadedFor(address);
       setMissing(false);
     } catch (err) {
-      if (err.response?.status === 404 || err.response?.status === 422) setMissing(true);
+      const moved = movedTarget(err);  // #2025: umgewandelte Team-Liga-Saison → ihre Referenz
+      if (moved) navigate(moved, { replace: true });
+      else if (err.response?.status === 404 || err.response?.status === 422) setMissing(true);
     }
-  }, [lineageSlug, seasonSlug, roundNumber, address]);
+  }, [lineageSlug, seasonSlug, roundNumber, address, navigate]);
 
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["reference-series"]);

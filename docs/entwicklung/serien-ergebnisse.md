@@ -66,6 +66,30 @@ Teilnehmer, Stände, Saison-Team, zugehörige Referenzen und Bündelungen; Proto
 Team-Ligen anlegen, nehmen die Sperre mit dem Marker `team_league_creatable` heraus; alle anderen laufen mit ihr.
 Gesichert werden Dokumente samt Map-Pools der Saisons, keine Dateien: wer später Originale entfernt, behält ihre Logos
 und Ergebnis-Bilder.
+Teil 2: Startmigration 27 (`services/team_league_convert.py`) sichert noch einmal (jetzt auch die Namens-Zuordnungen
+der Teilnehmer) und macht aus jeder Team-Liga-Saison genau eine Referenz: eine vorhandene Saison-Referenz bleibt, eine
+abgeschlossene bzw. abgebrochene Saison mit Tabelle wird wie beim Saisonabschluss geschlossen, eine Referenz der Saison
+wird übernommen, sonst entsteht eine neue (laufende bzw. geplante Saison: Status wie die Saison, ohne Platz). Die Saison
+merkt sich die Referenz (`converted_reference_id`), die Spur wird archiviert, gelöscht wird nichts (Protokoll
+`team_league.converted`). Alte Adressen - Serienseite, alte Slugs, Rundenseite, Kalender, Teilen-Vorschau - antworten
+mit 410 und `detail.moved_to` (`reference_round_routes.SeriesMoved`); das Web leitet weiter (`movedTarget`), nur wer
+die Referenz sehen darf, sonst 404.
+
+#### Team-Liga: Rückweg
+
+Die Sicherung überschreibt nie (`team_league_backup.backup_team_league`): `doc` ist der erste Stand (Teil 1),
+`before_conversion` der Stand unmittelbar vor der Umwandlung, einmal gesetzt - auch ein zweiter Lauf nach einem
+Teilfehler ändert ihn nicht. Eine Saison gilt erst als umgewandelt, wenn ihre Referenz verknüpft, verschärft und
+protokolliert ist (`converted_reference_id` als Letztes). Rückweg je Eintrag: `team_league_backup.restore_point(entry)`
+- der Stand vor der Umwandlung, `None` für eine Referenz, die erst die Umwandlung angelegt hat
+(`team_league_converted_from` an der Referenz; diese löschen). Dienst stoppen, je Eintrag in `team_league_backups` das
+Dokument der Sammlung `collection` mit der Kennung `source_id` durch `restore_point` ersetzen, Referenzen mit
+`team_league_converted_from` löschen. Nur zusammen mit dem Code-Rollback auf einen Stand vor Migration 27 - erst dann
+den Eintrag `27` aus `schema_migrations` nehmen, sonst wandelt der nächste Start sofort wieder um. Ohne Eile oder bei Zweifel: den
+Restore der Datenbank-Sicherung von `update.sh` (`PRE_UPDATE_BACKUP=true`, [BACKUP_RESTORE.md](../../BACKUP_RESTORE.md)).
+Einsätze im Mitgliederprofil zählen auch nach der Umwandlung (die Spur ist archiviert, aber `converted_at` gesetzt);
+war die Spur schon vorher von Hand archiviert (`converted_from_archived`), bleiben sie verborgen.
+
 Bisher - alles optional, gespeichert nur, was angegeben ist:
 - `matches` hält das eigene Spiel und die übrigen Spiele des Spieltags; welches das eigene ist, sagen die eigenen Teams.
   Die Warnung `own_team_missing` kommt nur, wenn in keinem Spiel ein eigenes Team spielt; die Tabelle rechnet aus allen

@@ -218,6 +218,29 @@ async def test_the_member_profile_shows_the_appearances_of_a_linked_season(flow)
     assert reference["appearances"] == {"played": played["Spieler A"], "of": 7, "unit": "matches", "team": OWN}
 
 
+@pytest.mark.team_league_creatable  # #2025: legt eine Team-Liga über die Routen an
+@pytest.mark.asyncio
+async def test_the_appearances_stay_after_the_season_became_a_reference(flow):
+    """#2025, Teil 2 (QA TAB-310): nach der Umwandlung ist die Spur archiviert - die Einsätze im Profil bleiben."""
+    admin, _, series = await _setup(flow)
+    _, _, played = await _enter_season(flow, series)
+    await flow.db.references.insert_one({
+        "id": "ref-saison", "title": "Probe Liga Season 3", "series_id": series["id"], "visibility": "public",
+        "is_active": True, "member_profile_ids": ["profil-a"], "date": "2026-07-01",
+        "entries": [{"kind": "team", "team_name": OWN, "member_profile_ids": ["profil-a"], "placement": 3}]})
+    flow.act_as(None)
+    before = next(item for item in (await flow.get("/api/membership/profiles/spieler-a")).json()["references"]
+                  if item["id"] == "ref-saison")
+
+    await migrations.migrate_team_league_to_references(flow.db)
+
+    assert (await flow.db.reference_lineages.find_one({"id": series["lineage_id"]}))["is_archived"] is True
+    after = next(item for item in (await flow.get("/api/membership/profiles/spieler-a")).json()["references"]
+                 if item["id"] == "ref-saison")
+    assert after["appearances"] == before["appearances"] == {
+        "played": played["Spieler A"], "of": 7, "unit": "matches", "team": OWN}
+
+
 @pytest.mark.asyncio
 async def test_the_member_profile_counts_races_of_a_racing_season(flow):
     await migrations.migrate_points_scheme_templates(flow.db)

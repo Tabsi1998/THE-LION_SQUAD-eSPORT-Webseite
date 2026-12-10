@@ -144,7 +144,7 @@ async def test_the_migration_backs_up_every_team_league_document_and_changes_not
 
 
 @pytest.mark.asyncio
-async def test_a_second_run_keeps_one_entry_per_document_with_the_newest_state(flow):
+async def test_a_second_run_never_overwrites_the_first_backup(flow):
     db = flow.db
     await _old_league(db)
     await backup_team_league(db, reason="erster")
@@ -157,8 +157,10 @@ async def test_a_second_run_keeps_one_entry_per_document_with_the_newest_state(f
     assert summary["lineages"] == 2 and summary["documents"] == 28
     assert await db[BACKUP_COLLECTION].count_documents({}) == 28
     again = await db[BACKUP_COLLECTION].find_one({"source_id": "alte-saison"}, {"_id": 0})
-    assert again["doc"]["status"] == "archived" and again["reason"] == "zweiter"
+    # QA TAB-310: der erste Stand bleibt - ein späterer Lauf vermerkt nur, dass er das Dokument gesehen hat.
+    assert again["doc"] == first["doc"] and again["doc"]["status"] == "completed" and again["reason"] == "erster"
     assert (again["id"], again["first_backed_up_at"]) == (first["id"], first["first_backed_up_at"])
+    assert again["last_seen_at"]
 
 
 @pytest.mark.asyncio
@@ -212,4 +214,4 @@ async def test_a_participant_linked_after_the_backup_is_hidden_in_the_backup_too
 
 
 def test_the_backup_is_registered_as_migration_26():
-    assert migrations.MIGRATIONS[-1][:2] == (26, "team_league_backup_2025")
+    assert (26, "team_league_backup_2025") in [entry[:2] for entry in migrations.MIGRATIONS]

@@ -35,7 +35,8 @@ from pymongo import ReturnDocument
 from auth import get_optional_user, require_area
 from database import get_db
 from models import ReferenceRoundCreate, ReferenceRoundUpdate, _clock, new_id, now_utc
-from services import race_weekend, race_weekend_paste, reference_running_cache, reference_series, series_kinds
+from services import (race_weekend, race_weekend_paste, reference_running_cache, reference_series, series_kinds,
+                      team_league_convert)
 from services.dolibarr_policy import club_today
 from services.round_countries import detect_country
 from services.series_standings import ordered_rounds
@@ -746,11 +747,37 @@ async def fill_planned_rounds(series_id: str, body: Optional[RoundFillBody] = No
 
 
 # ---------------------------------------------------------------- Öffentlich
+class SeriesMoved(HTTPException):
+    """Die Saison ist eine Referenz geworden (Team-Liga, #2025): 410 mit ``moved_to`` - die Seite leitet weiter."""
+
+    def __init__(self, reference_id: str):
+        super().__init__(410, {"message": "Diese Saison steht jetzt als Referenz.",
+                               "moved_to": f"/references/{reference_id}", "reference_id": reference_id})
+        self.reference_id = reference_id
+
+
+async def _moved(db, user: dict | None, lineage: dict | None, season_slug: str) -> None:
+    """Alte Adresse einer umgewandelten Team-Liga-Saison (#2025): weiter zur Referenz, wenn ``user`` Spur, Saison und
+    Referenz sehen darf - auch bei archivierter Spur und alten Slugs. Sonst bleibt es beim 404."""
+    if not lineage or not await user_can_see(user, lineage.get("visibility")):
+        return
+    series = await db.reference_series.find_one(
+        {"lineage_id": lineage["id"], "$or": [{"season_slug": season_slug}, {"season_slug_history": season_slug}],
+         "converted_reference_id": {"$nin": [None, ""]}}, {"_id": 0, "converted_reference_id": 1, "visibility": 1})
+    if not series or not await user_can_see(user, series.get("visibility")):
+        return
+    reference_id = await team_league_convert.moved_reference(db, user, series)
+    if reference_id:
+        raise SeriesMoved(reference_id)
+
+
 async def visible_series(db, user: dict | None, lineage_slug: str, season_slug: str) -> tuple[dict, dict]:
     """Spur und Serie zu einer öffentlichen Adresse (auch alte Adressen) - 404, wenn eine von beiden archiviert oder für
-    ``user`` nicht sichtbar ist. Die Sichtbarkeit der Serie gilt auch für Termine und Tabellen."""
+    ``user`` nicht sichtbar ist. Die Sichtbarkeit der Serie gilt auch für Termine und Tabellen. Eine zur Referenz
+    umgewandelte Team-Liga-Saison antwortet mit 410 und ihrer Referenz (``SeriesMoved``, #2025)."""
     lineage = await db.reference_lineages.find_one(
         {"$or": [{"slug": lineage_slug}, {"slug_history": lineage_slug}]}, {"_id": 0})
+    await _moved(db, user, lineage, season_slug)
     if not lineage or lineage.get("is_archived") or not await user_can_see(user, lineage.get("visibility")):
         raise HTTPException(404, "Serie nicht gefunden.")
     series = await db.reference_series.find_one(
