@@ -660,9 +660,35 @@ export function dayPlanPages(event, { orientation = PRINT_DEFAULTS.listOrientati
  */
 export const DUTYPLAN = { tableHead: 8, line: 4.2, pad: 3, minRow: 8, sectionPad: 4, minSection: 9, charMm: 1.95, timeCol: 32, pauseCol: 38, noteCol: 30 };
 
+// Breite eines Zeichens in „Durchschnittszeichen“ (#2719): breite Buchstaben und Zeichen (M, W, @ …) etwa anderthalb,
+// chinesische, japanische und koreanische Schrift, Vollbreite und Emoji etwa zwei - sonst fehlten unten Zeilen im Ausdruck.
+const WIDE_LATIN = /[MWmw@%ÆŒæœ]/u;
+const FULL_WIDTH = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1FAFF}]/u;
+
+function charUnits(char) {
+  if (FULL_WIDTH.test(char)) return 2;
+  return WIDE_LATIN.test(char) ? 1.5 : 1;
+}
+
+/** Zeilen eines Textes in einer Spalte: nach Wörtern umbrochen wie im Browser, ein zu langes Wort bricht mitten drin. */
 function lineCount(text, widthMm) {
   const perLine = Math.max(6, Math.floor((widthMm - 3) / DUTYPLAN.charMm));
-  return Math.max(1, String(text || "").split("\n").reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / perLine)), 0));
+  const linesOf = (part) => {
+    let lines = 1;
+    let used = 0;
+    for (const word of part.split(/\s+/).filter(Boolean)) {
+      const width = Array.from(word).reduce((sum, char) => sum + charUnits(char), 0);
+      if (used && used + 1 + width <= perLine) {
+        used += 1 + width;
+        continue;
+      }
+      if (used) lines += 1;
+      lines += Math.ceil(width / perLine) - 1;
+      used = width % perLine || perLine;
+    }
+    return lines;
+  };
+  return Math.max(1, String(text || "").split("\n").reduce((sum, part) => sum + linesOf(part), 0));
 }
 
 /** Breite der Namensspalte - der Rest neben Zeit, Pause und Notiz. */

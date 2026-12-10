@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { displayRoundLabels, roundName } from "@/lib/bracketNames";
 import {
   CHECKIN, DAYPLAN, PRINT_DEFAULTS, STANDINGS, bracketBlocks, bracketPages, cardHeight, checkinPages, columnHeight, dayPlanPages, eventCheckinSections, listCapacity,
-  TITLE_MAX, paginate, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
+  TITLE_MAX, dutyRowHeight, paginate, standingsRowHeight, parseParts, partLabel, printParts, scheduleRowHeight, standingsPages, standingsSections, tableMode, schedulePages, sheetBody, splitBands, stampText, titleTier, tournamentCheckinSections, treeColumnCapacity, treeColumns,
 } from "@/lib/printView";
 import { runAtTestClock } from "@/testClock";
 
@@ -402,6 +402,16 @@ describe("Listen mit langen Namen (#2719)", () => {
     expect(rows[1].height).toBe(CHECKIN.row);
     expect(rows[0].height).toBeGreaterThan(CHECKIN.row);
     for (const page of pages) expect(usedOf(page, CHECKIN.tableHead, CHECKIN.sectionHead)).toBeLessThanOrEqual(listCapacity("portrait"));
+  });
+
+  test("breite Zeichen zählen mehr: lauter „M“ und CJK brauchen mehr Zeilen als gleich viele schmale Buchstaben", () => {
+    const row = (name) => ({ name });
+    expect(standingsRowHeight(row("M".repeat(80)), 6)).toBeGreaterThan(standingsRowHeight(row("a".repeat(80)), 6));
+    expect(standingsRowHeight(row("東".repeat(60)), 6)).toBeGreaterThan(standingsRowHeight(row("a".repeat(60)), 6));
+    // Umbruch nach Wörtern: ein Wort, das nicht mehr passt, beginnt eine neue Zeile.
+    expect(standingsRowHeight(row("Team"), 6)).toBe(STANDINGS.row);
+    // Der Dienstplan rechnet mit derselben Zählung - auch dort wird die Zeile mit breiten Namen höher.
+    expect(dutyRowHeight({ name: "W".repeat(70), pause: "", time: "10:00" })).toBeGreaterThan(dutyRowHeight({ name: "i".repeat(70), pause: "", time: "10:00" }));
   });
 
   test("Tagesplan: langer Programmpunkt bricht um", () => {
