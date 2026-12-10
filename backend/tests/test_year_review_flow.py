@@ -235,3 +235,28 @@ def test_card_stays_whole_with_little_or_long_data():
     }
     assert png_size(year_review.render(review)) == (1080, 1920)
     assert year_review.summary_rows(review) == [("Events besucht", "2")]
+
+
+def test_card_names_the_club_once(monkeypatch):
+    """#2874: wie das Ergebnisbild nennt die Karte nur den Vereinsname - er endet seit #2773 selbst auf „eSPORTS“."""
+    from PIL import ImageDraw
+
+    from services.club_name import CLUB_NAME
+
+    drawn: list[str] = []
+    original = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        drawn.append(str(text))
+        return original(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    review = {
+        "year": 2026, "user": {"username": "x", "display_name": "QA Gast"}, "club_name": CLUB_NAME, "domain": "verein.example",
+        "tournaments": {"count": 0, "wins": 0, "podiums": 0, "games": 0, "games_won": 0, "best": None, "more_than_of_ten": None},
+        "favorite_game": None, "events": {"count": 2, "items": []}, "fastlap": {"count": 0, "best": None},
+        "achievements": {"count": 0, "points": 0, "top": []}, "season": None,
+    }
+    year_review.render(review)
+    assert CLUB_NAME in drawn
+    assert not any(text.endswith("· ESPORTS") for text in drawn), drawn

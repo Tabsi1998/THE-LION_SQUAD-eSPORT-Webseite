@@ -375,3 +375,30 @@ def test_a_contested_step_keeps_its_place_or_the_hint_says_it_wide():
     # Ohne Verfahren wie bisher: die ersten, die passen.
     plain = result_share.wide_chips([{**entry, "warn": False} for entry in entries[:8]], measure, 0, 630, 0, 52)
     assert [item["index"] for item in plain] == list(range(6))
+
+
+@pytest.mark.parametrize("fmt", ["story", "wide"])
+def test_the_image_names_the_club_once(fmt, monkeypatch):
+    """#2874 (Generaltest Weberei Lions Cup): oben steht nur der Vereinsname - seit #2773 endet er selbst auf „eSPORTS“,
+    das angehängte „· ESPORTS“ machte daraus „THE LION SQUAD - ESPORTS · ESPORTS“."""
+    from PIL import ImageDraw
+
+    from services.club_name import CLUB_NAME
+
+    drawn: list[str] = []
+    original = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        drawn.append(str(text))
+        return original(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    payload = {
+        "tournament": {"id": "t", "slug": "t", "title": "Weberei Lions Cup"}, "event_name": None, "date": "31.01.2027",
+        "user": {"username": "qa", "display_name": "QA Gast"}, "team_name": None, "rank": 3, "participant_count": 29,
+        "participant_word": "Spieler", "kind": "heats", "steps": [], "chips": [], "club_name": CLUB_NAME,
+        "domain": "lionsquad.at",
+    }
+    result_share.render(payload, fmt)
+    assert CLUB_NAME in drawn
+    assert not any("ESPORTS · ESPORTS" in text or text.endswith("· ESPORTS") for text in drawn), drawn

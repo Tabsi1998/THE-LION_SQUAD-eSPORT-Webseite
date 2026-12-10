@@ -358,7 +358,7 @@ def render(review: dict) -> bytes:
     share_image.frame(draw, size, accent)
     width, height = size
     left, right = 96, width - 96
-    draw.text((left, 150), f"{review['club_name']} · ESPORTS".upper(), font=share_image.font(34), fill=cyan)
+    draw.text((left, 150), str(review['club_name']), font=share_image.font(34), fill=cyan)
     draw.text((left, 210), f"Mein {review['year']}", font=share_image.font(96), fill=(255, 255, 255, 255))
     name_font = share_image.fit(draw, review["user"]["display_name"], 44, right - left, min_size=28)
     draw.text((left, 330), share_image.ellipsis(draw, review["user"]["display_name"], name_font, right - left), font=name_font, fill=(255, 255, 255, 170))
