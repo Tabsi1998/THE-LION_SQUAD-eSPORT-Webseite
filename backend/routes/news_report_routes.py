@@ -119,9 +119,12 @@ async def create_report_draft(body: ReportRequest, me: dict = Depends(require_ar
     actor = me.get("display_name") or me.get("username")
 
     if existing:
-        if existing.get("report_fingerprint") == generated["report_fingerprint"]:
+        # Die Quelle kann inzwischen strenger sichtbar sein (z. B. auf „Mitglieder“ gestellt) - der Entwurf folgt, nie
+        # wird er offener als zuvor.
+        visibility = news_report_sources.stricter(existing.get("visibility"), facts.get("visibility"))
+        if existing.get("report_fingerprint") == generated["report_fingerprint"] and existing.get("visibility") == visibility:
             return _answer(existing, "unchanged")
-        update = {**generated, "updated_at": now, "updated_by": me["id"], "updated_by_name": actor}
+        update = {**generated, "visibility": visibility, "updated_at": now, "updated_by": me["id"], "updated_by_name": actor}
         result = await db.news_posts.update_one(
             # Nur, wenn er in der Zwischenzeit niemand bearbeitet oder veröffentlicht hat.
             {"id": existing["id"], "report_fingerprint": existing.get("report_fingerprint"), "published": {"$ne": True}},
@@ -138,7 +141,7 @@ async def create_report_draft(body: ReportRequest, me: dict = Depends(require_ar
         "slug": await unique_slug(db.news_posts, generated["title"], fallback="news"),
         "video_url": None,
         "category": "recap",
-        "visibility": facts.get("visibility") or "public",
+        "visibility": news_report_sources.stricter(facts.get("visibility")),
         "channels": list(news_channels.DEFAULT_CHANNELS),
         # Nur ein Entwurf - veröffentlicht wird im Editor.
         "published": False,

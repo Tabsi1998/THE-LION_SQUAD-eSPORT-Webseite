@@ -260,3 +260,101 @@ async def test_two_clicks_at_once_still_give_one_draft(flow):
     assert first.status_code == 200 and second.status_code == 200, (first.text, second.text)
     assert first.json()["news_id"] == second.json()["news_id"]
     assert await flow.db.news_posts.count_documents({"report_source": "tournament:t-cup"}) == 1
+
+
+# ---------------------------------------------------------------- Befunde aus der Prüfung (TAB-537)
+
+@pytest.mark.asyncio
+async def test_the_public_news_answer_hides_the_report_fields(flow):
+    """Woher der Entwurf stammt und was die Redaktion dazu gewählt hat, steht nur in der Datenbank - nie in der
+    öffentlichen Antwort (Einzel und Liste)."""
+    await _tournament(flow)
+    await _editor(flow)
+    news_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+    report_fields = {"report_source": "tournament:t-cup", "report_fingerprint": "abc", "report_awards": [{"title": "Gestrichen"}],
+                     "report_images": {"podium": "/api/uploads/geheim.webp"}, "report_originals": [{"url": "/api/uploads/x.webp"}]}
+    await flow.db.news_posts.update_one({"id": news_id}, {"$set": {
+        **report_fields, "published": True, "published_at": "2026-12-01T10:00:00+00:00"}})
+    post = await flow.db.news_posts.find_one({"id": news_id}, {"_id": 0})
+
+    flow.act_as(None)
+    single = await flow.get(f"/api/news/{post['slug']}")
+    assert single.status_code == 200, single.text
+    listed = (await flow.get("/api/news")).json()
+    listed = listed["items"] if isinstance(listed, dict) else listed
+    row = next(item for item in listed if item["id"] == news_id)
+    for answer in (single.json(), row):
+        assert not set(report_fields) & set(answer), sorted(set(report_fields) & set(answer))
+
+
+@pytest.mark.asyncio
+async def test_a_refreshed_draft_follows_a_stricter_source(flow):
+    await _tournament(flow)
+    await _editor(flow)
+    news_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+    assert (await flow.db.news_posts.find_one({"id": news_id}))["visibility"] == "public"
+
+    # Nur die Sichtbarkeit ändert sich - der Text bleibt gleich, trotzdem folgt der Entwurf.
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"visibility": "members"}})
+    refreshed = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert refreshed["state"] == "updated"
+    assert (await flow.db.news_posts.find_one({"id": news_id}))["visibility"] == "members"
+
+    # Wird die Quelle wieder offen, bleibt der Entwurf so streng, wie er ist - öffnen tut ihn nur die Redaktion.
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"visibility": "public"}})
+    assert (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["state"] == "unchanged"
+    assert (await flow.db.news_posts.find_one({"id": news_id}))["visibility"] == "members"
+
+
+@pytest.mark.asyncio
+async def test_a_hidden_tournament_gives_an_internal_draft(flow):
+    await _tournament(flow)
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"is_public": False}})
+    await _editor(flow)
+    answer = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    assert (await flow.db.news_posts.find_one({"id": answer["news_id"]}))["visibility"] == "internal"
+
+
+@pytest.mark.asyncio
+async def test_a_name_with_an_at_sign_mentions_nobody(flow):
+    """Ein Anmeldename wie „@konto“ markiert nicht das Konto „konto“ - weder beim Anlegen noch beim Speichern im Editor."""
+    from services.news_publish import mentioned_user_ids_from_content
+
+    await _tournament(flow)
+    bystander = await flow.add_user(role="player", name="probe_fremd")
+    await flow.db.tournament_registrations.update_one({"id": "r-noah"}, {"$set": {"display_name": "@probe_fremd /u/probe_fremd"}})
+    await _editor(flow)
+    news_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+    post = await flow.db.news_posts.find_one({"id": news_id}, {"_id": 0})
+    assert "probe_fremd" in post["content"], "der Name steht weiter lesbar da"
+    assert bystander["id"] not in (post.get("mentioned_user_ids") or [])
+    assert await mentioned_user_ids_from_content(post["content"], []) == []
+
+
+@pytest.mark.asyncio
+async def test_no_previous_season_from_a_stricter_or_archived_season(flow):
+    """Der Platz der Vorsaison steht nur im Entwurf, wenn sie mindestens so offen ist wie die jetzige."""
+    from services import news_report_sources
+
+    await flow.db.reference_series.insert_many([
+        {"id": "s-2025", "lineage_id": "l-cup", "season": "2025", "season_slug": "2025", "status": "completed", "visibility": "public"},
+        {"id": "s-2024", "lineage_id": "l-cup", "season": "2024", "season_slug": "2024", "status": "completed", "visibility": "public"},
+    ])
+    await flow.db.reference_participants.insert_many([
+        {"id": f"p-{sid}", "series_id": sid, "link": "member", "profile_id": "profil-alpha"} for sid in ("s-2025", "s-2024")])
+    await flow.db.reference_standings.insert_many([
+        {"series_id": "s-2025", "scope": "drivers", "round_seq": 3, "rows": [{"participant_id": "p-s-2025", "rank": 4}]},
+        {"series_id": "s-2024", "scope": "drivers", "round_seq": 3, "rows": [{"participant_id": "p-s-2024", "rank": 9}]},
+    ])
+    current = {"id": "s-2026", "lineage_id": "l-cup", "season": "2026", "visibility": "public"}
+
+    async def ranks():
+        found = await news_report_sources._previous_ranks(flow.db, current)
+        return found[0] if isinstance(found, tuple) else found
+
+    assert await ranks() == {"profil-alpha": 4}
+    await flow.db.reference_series.update_one({"id": "s-2025"}, {"$set": {"visibility": "internal"}})
+    assert await ranks() == {}, "interne Vorsaison - und nicht stattdessen 2024"
+    assert await news_report_sources._previous_ranks(flow.db, {**current, "visibility": "internal"}) not in ({}, ({}, None))
+    await flow.db.reference_series.update_one({"id": "s-2025"}, {"$set": {"visibility": "public", "status": "archived"}})
+    assert await ranks() == {}, "archivierte Vorsaison"

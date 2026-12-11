@@ -20,7 +20,7 @@ Die Daten (``facts``):
 
 Namen kommen als Text in Markdown. Zeichen, die dort Fett, Code, Link oder eine Tabellenspalte auslösen würden,
 werden durch gleich aussehende ersetzt (``plain_name``) - ein Gamertag wie „*Lion*“ bleibt so lesbar und wird nie
-fett oder zur Spalte.
+fett oder zur Spalte, „@name“ nie zur Erwähnung eines fremden Kontos.
 """
 from __future__ import annotations
 
@@ -43,6 +43,10 @@ UNIT_WORDS = {
 # ersetzt durch Zeichen, die gleich aussehen. Der Unterstrich bleibt: markdownLite kennt ihn nicht als Auszeichnung.
 _MARKDOWN_LOOKALIKES = str.maketrans({
     "*": "∗", "`": "ˋ", "~": "∼", "+": "＋", "|": "¦", "[": "⟦", "]": "⟧", "\\": "∖", "#": "＃",
+    # Erwähnungen: „@name“ und „/u/name“ im Text markieren beim Speichern und Veröffentlichen ein Konto (MENTION_RE,
+    # PROFILE_LINK_RE). Ein Anmelde- oder Teamname wie „@probe“ darf kein unbeteiligtes Konto treffen - verlinkt wird
+    # nur über ein echtes Profil (``href``).
+    "@": "＠", "/": "∕",
 })
 NEUTRAL = "Spieler"
 # Bezugszeitpunkt für ``format_range``: ein Jahr, das nie das laufende ist - so steht das Jahr immer dabei. Ein Bericht

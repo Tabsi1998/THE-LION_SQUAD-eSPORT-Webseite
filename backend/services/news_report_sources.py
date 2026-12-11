@@ -164,7 +164,9 @@ async def tournament_facts(db, tournament_id: str) -> dict:
                     for row in ranked if row["member"]],
         "link": f"/tournaments/{tournament.get('slug') or tournament_id}",
         "banner_url": tournament.get("banner_url") or event.get("banner_url"),
-        "visibility": stricter(tournament.get("visibility"), event.get("visibility") if event else None),
+        # ``is_public: false`` blendet das Turnier aus Listen und Seite aus - dann bleibt auch der Entwurf intern.
+        "visibility": stricter(tournament.get("visibility"), event.get("visibility") if event else None,
+                               "internal" if tournament.get("is_public") is False else None),
         "links": {"linked_tournament_ids": [tournament_id], "linked_event_ids": [event["id"]] if event.get("id") else []},
     }
 
@@ -255,16 +257,24 @@ def _person(row: dict) -> str:
 
 
 async def _previous_ranks(db, series: dict) -> dict[str, int]:
-    """Platz je Vereinsprofil in der Saison davor (gleiche Spur, gleiche Stufe, abgeschlossen) - für „Verbesserung“."""
+    """Platz je Vereinsprofil in der Saison davor (gleiche Spur, gleiche Stufe, abgeschlossen) - für „Verbesserung“.
+
+    Nur, wenn diese Saison mindestens so offen ist wie die jetzige: Eine archivierte oder strenger sichtbare Vorsaison
+    ergibt keinen Vergleich - ihr Platz stünde sonst im (öffentlichen) Entwurf. Dann wird auch keine ältere Saison
+    herangezogen, sonst hieße eine falsche Saison „Vorsaison“."""
     candidates = await db.reference_series.find(
-        {"lineage_id": series.get("lineage_id"), "status": "completed", "id": {"$ne": series["id"]}},
-        {"_id": 0, "id": 1, "season": 1, "tier": 1}).to_list(None)
+        {"lineage_id": series.get("lineage_id"), "status": {"$in": ["completed", "archived"]},
+         "id": {"$ne": series["id"]}},
+        {"_id": 0, "id": 1, "season": 1, "tier": 1, "status": 1, "visibility": 1}).to_list(None)
     season = str(series.get("season") or "").casefold()
     earlier = [item for item in candidates
                if str(item.get("tier") or "") == str(series.get("tier") or "") and str(item.get("season") or "").casefold() < season]
     if not earlier:
         return {}
     previous = max(earlier, key=lambda item: str(item.get("season") or "").casefold())
+    own = stricter(series.get("visibility"))
+    if previous.get("status") != "completed" or stricter(previous.get("visibility"), own) != own:
+        return {}
     profiles = {item["id"]: item["profile_id"] async for item in db.reference_participants.find(
         {"series_id": previous["id"], "link": "member", "profile_id": {"$nin": [None, ""]}},
         {"_id": 0, "id": 1, "profile_id": 1})}
