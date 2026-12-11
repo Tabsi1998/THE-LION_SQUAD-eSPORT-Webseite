@@ -6,6 +6,8 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { BracketTree } from "@/components/tls/BracketTree";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
+import { PrintPdfPanel, TOURNAMENT_PRINTS } from "@/components/tls/PrintPdfPanel";
+import { FormSection } from "@/components/tls/AdminForm";
 import { OnsiteAccessPanel, OnsiteMark } from "./tournament/OnsiteAccessPanel";
 import { TournamentFlowStepper } from "@/components/tls/TournamentFlowStepper";
 import { toast } from "sonner";
@@ -594,6 +596,15 @@ export default function AdminTournamentEditPage() {
       {/* Online-Turniere haben keine Vor-Ort-Anmeldung (#2111, TA4): der QR-Code gilt für die Halle. */}
       {isTournamentLead && ONSITE_EVENT_MODES.has(t.event_mode) && <div className="mb-5"><OnsiteAccessPanel tournamentId={t.id} /></div>}
       {isTournamentLead && <div className="mb-5"><AccessLinksPanel targetType="tournament" targetId={t.id} allowRegister collapsible /></div>}
+      {/* Druck-PDFs (#2781): Plakat und Stations-Aufsteller druckfertig für die Druckerei. */}
+      {isTournamentLead && (
+        <div className="mb-5">
+          <FormSection title="Druck-PDFs" testId="tournament-section-print" collapsible
+            hint="Plakat A3/A2 und je Station ein Aufsteller A4 quer – mit QR-Code zur Turnierseite.">
+            <PrintPdfPanel kind="tournament" id={t.id} items={TOURNAMENT_PRINTS} testId="tournament-print" />
+          </FormSection>
+        </div>
+      )}
 
       <TournamentFlowStepper
         tournament={t}
