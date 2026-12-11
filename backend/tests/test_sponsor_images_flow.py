@@ -171,3 +171,27 @@ def test_pick_follows_the_background():
     assert sponsor_images.pick(only_dark, "logo", "light") == ("/uploads/eigen.png", "upload"), "hell: lieber das Upload als ein weißes Logo"
     assert sponsor_images.pick({"dolibarr_images": {"logo": {"dark": {"url": "/d.png"}}}}, "logo", "light") == ("/d.png", "dolibarr-dark")
     assert sponsor_images.pick({}, "banner") == (None, "")
+
+
+def test_a_banner_that_is_the_logo_is_no_banner():
+    """TAB-548: In Dolibarr liegt oft dieselbe Datei als Logo und als Banner - die Karte zeigte das Logo dann doppelt."""
+    same = {"dolibarr_images": {"logo": {"dark": {"url": "/l-dark.png", "sha256": "aaa"}},
+                                "banner": {"dark": {"url": "/b-dark.png", "sha256": "aaa"}}}}
+    shown = sponsor_images.apply(same)
+    assert shown["logo_url"] == "/l-dark.png" and "banner_url" not in shown
+    assert sponsor_images.admin_summary(same)["banner"] == {"variants": ["dark"], "shown": None}
+
+    # Auch die andere Fassung des Logos ist kein eigenes Banner.
+    other_variant = {"dolibarr_images": {"logo": {"dark": {"url": "/l-dark.png", "sha256": "aaa"}, "light": {"url": "/l-light.png", "sha256": "bbb"}},
+                                         "banner": {"dark": {"url": "/b-dark.png", "sha256": "bbb"}}}}
+    assert "banner_url" not in sponsor_images.apply(other_variant)
+
+    # Hochgeladen: dieselbe Adresse für Logo und Banner.
+    assert "banner_url" not in sponsor_images.apply({"logo_url": "/uploads/x.png", "banner_url": "/uploads/x.png"})
+
+    # Ein eigenes Banner bleibt.
+    own = {"dolibarr_images": {"logo": {"dark": {"url": "/l-dark.png", "sha256": "aaa"}},
+                               "banner": {"dark": {"url": "/b-dark.png", "sha256": "ccc"}}}}
+    assert sponsor_images.apply(own)["banner_url"] == "/b-dark.png"
+    assert sponsor_images.admin_summary(own)["banner"] == {"variants": ["dark"], "shown": "dolibarr-dark"}
+    assert sponsor_images.apply({"logo_url": "/uploads/x.png", "banner_url": "/uploads/y.png"})["banner_url"] == "/uploads/y.png"

@@ -56,6 +56,25 @@ test("Banner aus dem Vereinsmodul oben in der Karte, das Logo darunter - nur wo 
   expect(screen.queryByTestId("sponsor-banner-b")).toBeNull();
 });
 
+test("das Logo erscheint je Karte nur einmal: ohne Banner, mit eigenem Banner, Banner gleich Logo (TAB-548)", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/sponsors") return { data: [
+      { ...ACTIVE[0], banner_url: "/uploads/a-banner.jpg" },
+      ACTIVE[1],
+      { id: "c", name: "Gamma", tier: "gold", logo_url: "/uploads/c.png", banner_url: "/uploads/c.png" },
+    ] };
+    return { data: [] };
+  });
+  render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
+  const own = await screen.findByTestId("sponsor-a");
+  expect(own.querySelectorAll("img")).toHaveLength(2);
+  expect(own.querySelectorAll(`img[alt="Alpha Energy"]`)).toHaveLength(1);
+  expect(screen.getByTestId("sponsor-b").querySelectorAll("img")).toHaveLength(1);
+  const same = screen.getByTestId("sponsor-c");
+  expect(same.querySelectorAll("img")).toHaveLength(1);
+  expect(screen.queryByTestId("sponsor-banner-c")).toBeNull();
+});
+
 // Sponsor werden (#1254): mit gepflegten Inhalten Zahlen, Leistungen je Stufe und „Unterlagen anfordern“; ohne bleibt
 // die kleine Karte, die aufs Kontaktformular führt.
 const OFFER = {

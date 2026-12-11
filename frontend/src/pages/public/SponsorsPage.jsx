@@ -39,6 +39,9 @@ const tierLogo = {
 // Mit Banner rückt das Logo darunter kleiner zusammen.
 const tierBanner = { main: "max-h-64", platinum: "max-h-48", gold: "max-h-36", silver: "max-h-28", bronze: "max-h-24" };
 const tierLogoWithBanner = { main: "h-24 md:h-28", platinum: "h-20", gold: "h-16", silver: "h-14", bronze: "h-12" };
+// Nur ein eigenes Banner (TAB-548): ist es dieselbe Datei wie das Logo, stünde das Logo zweimal in der Karte. Gleiche
+// Dateien aus Dolibarr filtert schon der Server (``sponsor_images.pick_banner``), hier bleibt der Fall gleicher Adressen.
+const ownBanner = (s) => (s.banner_url && s.banner_url !== s.logo_url ? s.banner_url : null);
 
 export default function SponsorsPage() {
   useDocumentTitle("Sponsoren", "Sponsoren, Hauptsponsoren und Unterstützer von THE LION SQUAD - eSPORTS, Turnieren, Events und Vereinsarbeit in Tirol.");
@@ -112,12 +115,12 @@ export default function SponsorsPage() {
                     data-testid={`sponsor-${s.id}`}
                     className={`tls-card tls-card--gold tls-reveal-item border border-white/10 rounded-sm bg-[#101010] group flex flex-col items-center justify-center gap-2 ${tierCard[t] || tierCard.bronze}`}
                   >
-                    {s.banner_url ? (
+                    {ownBanner(s) ? (
                       <div className="w-full flex items-center justify-center overflow-hidden rounded-sm" data-testid={`sponsor-banner-${s.id}`}>
-                        <img src={resolveMediaUrl(s.banner_url)} alt="" loading="lazy" className={`block w-full h-auto object-contain ${tierBanner[t] || tierBanner.bronze}`} />
+                        <img src={resolveMediaUrl(ownBanner(s))} alt="" loading="lazy" className={`block w-full h-auto object-contain ${tierBanner[t] || tierBanner.bronze}`} />
                       </div>
                     ) : null}
-                    <div className={`${(s.banner_url ? tierLogoWithBanner : tierLogo)[t] || tierLogo.bronze} w-full flex items-center justify-center overflow-hidden`}>
+                    <div className={`${(ownBanner(s) ? tierLogoWithBanner : tierLogo)[t] || tierLogo.bronze} w-full flex items-center justify-center overflow-hidden`}>
                       {s.logo_url ? (
                         <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-w-full max-h-full w-auto h-auto" />
                       ) : (
