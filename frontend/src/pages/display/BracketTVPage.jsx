@@ -17,7 +17,7 @@ import { TvNoticeBand } from "@/components/tv/TvNotice";
 import { TvNextUp } from "@/components/tv/TvNextUp";
 import { TvStandingsSlide } from "@/components/tv/TvStandings";
 import { TvFinaleMovers } from "@/components/tv/TvFinaleMovers";
-import { useLowMomentTimer, useMinuteTick, useTvSound, useTvSponsors } from "@/components/tv/tvHooks";
+import { useLowMomentTimer, useMinuteTick, useTvAirtime, useTvSound, useTvSponsors } from "@/components/tv/tvHooks";
 import { lastStageId } from "@/lib/bracketPodium";
 import { bracketChanges, bracketSnapshot, isLiveMatch } from "@/lib/tvLive";
 import { slotDraw } from "@/lib/bracketGraph";
@@ -34,6 +34,7 @@ import { forecastBoard, nextUp } from "@/lib/tvForecast";
 import { statsTiles } from "@/lib/tvStats";
 import { hasQueue } from "@/lib/tvQueue";
 import { presentedBy, sponsorFor, sponsorPlan } from "@/lib/tvSponsors";
+import { shownSponsors } from "@/lib/tvAirtime";
 import { tvScreenFor } from "@/lib/tvScreens";
 import { formatClock } from "@/lib/datetime";
 
@@ -477,6 +478,16 @@ function BracketTv() {
     if (fresh.length && settings.call_sound && gong && screen === "playlist") gong.play();
   }, [data, calls, settings.call_sound, gong, screen]);
 
+  const presented = plan.presented && screen === "playlist" ? presentedBy(t, matches, sponsors) : null;
+  const sponsorShown = lowMoment?.moment.type === "sponsor"
+    ? sponsorFor(sponsors, lowMoment.moment.sponsorIndex || 0)
+    : onlyLow && active === "sponsor" && plan.moment ? sponsorFor(sponsors, playing.turn) : null;
+  // Bildzeit (#1955): was davon wirklich im Bild steht - der Sponsor-Moment nur als Folie, „präsentiert von“ im Kopf.
+  useTvAirtime({
+    tournamentId: keyRefused ? null : t?.id || null,
+    shown: shownSponsors([{ sponsor: active === "sponsor" ? sponsorShown : null, kind: "moment" }, { sponsor: t ? presented?.sponsor : null, kind: "presented" }]),
+  });
+
   if (keyRefused) {
     return (
       <div className="tv-page" data-testid="tv-key-refused">
@@ -498,10 +509,6 @@ function BracketTv() {
     : screen === "checkin" && onsiteUrl ? { value: onsiteUrl, kicker: "Vor Ort dabei?", text: "QR scannen und vor Ort anmelden" }
       : { value: publicUrl, kicker: "Jetzt mitfiebern", text: words.qr };
   const parked = Boolean(champion) && championState.parked && championState.key === championKey(champion);
-  const presented = plan.presented && screen === "playlist" ? presentedBy(t, matches, sponsors) : null;
-  const sponsorShown = lowMoment?.moment.type === "sponsor"
-    ? sponsorFor(sponsors, lowMoment.moment.sponsorIndex || 0)
-    : onlyLow && active === "sponsor" && plan.moment ? sponsorFor(sponsors, playing.turn) : null;
   // Ein Bildschirm nur für Sponsor und Zahlen, aber gerade nichts davon: ein ruhiger Satz statt einer leeren Fläche.
   // Liga-Wörter bei einer Staffel (Paket D, #2262): „Staffel entschieden“, „Zahlen zur Staffel“ - der Server sagt, was es ist.
   const kindWords = data?.staffel ? { decided: "Staffel entschieden", stats: "Zahlen zur Staffel" } : { decided: "Turnier entschieden", stats: "Zahlen zum Turnier" };

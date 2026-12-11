@@ -320,6 +320,8 @@ CLUB_CONTENT = frozenset({
     "sponsor_reports", "sponsor_report_items",
     # Reichweite der Sponsoren (#1955): nur Tageszähler je Sponsor, Tag, Art und Quelle - keine IP, keine Kennung, kein Cookie.
     "sponsor_reach_daily",
+    # Bildzeit am TV (#1955): Sekunden je Sponsor, Tag, Turnier/Event und Art - kein Gerät, keine IP, kein Cookie.
+    "sponsor_airtime_daily",
     # Bestand der Strichliste (#2655): je Lagerbuchung Strich-Kennung, Getränk, Produkt, Lager, Stand - kein Name, kein Konto.
     "event_tally_stock_moves",
     # Externe Serien (#1741): Spur, Serie, Termine, Ergebnisblätter samt Revisionen (nur die Kennung, wer geändert hat)

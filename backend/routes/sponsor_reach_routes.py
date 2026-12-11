@@ -1,18 +1,50 @@
-"""Klick auf ein Sponsor-Logo (#1955): zählen und sofort weiterleiten.
+"""Reichweite der Sponsoren (#1955): Klicks auf Logos und Bildzeit am TV - nur Summen, keine IP, kein Cookie.
 
-``GET /api/sponsors/{id}/besuch?quelle=home`` erhöht den Tageszähler des Sponsors (nur Summen, keine IP, kein Cookie,
-siehe ``services/sponsor_reach.py``) und leitet mit 302 auf die beim Sponsor hinterlegte Adresse weiter. Ziel ist nur
-diese Adresse - die Route ist kein offener Redirect. Ohne gültige Adresse gibt es 404.
+``GET /api/sponsors/{id}/besuch?quelle=home`` erhöht den Tageszähler des Sponsors (``services/sponsor_reach.py``) und
+leitet mit 302 auf die beim Sponsor hinterlegte Adresse weiter. Ziel ist nur diese Adresse - die Route ist kein offener
+Redirect. Ohne gültige Adresse gibt es 404.
+
+``POST /api/sponsors/bildzeit`` nimmt den Takt der TV-Seiten an: welche Sponsoren wie viele Sekunden im Bild waren, für
+ein Turnier oder ein Event (``services/sponsor_airtime.py``). Was nicht glaubhaft ist, wird still verworfen (204) - der
+TV soll nie wegen der Messung stocken.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from datetime import date
+from typing import Literal, Optional
+
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 
 from database import get_db
-from services import sponsor_reach
+from services import sponsor_airtime, sponsor_reach
+from services.dolibarr_policy import club_today
 
 router = APIRouter(prefix="/api/sponsors", tags=["sponsors"])
+
+
+class AirtimeItem(BaseModel):
+    sponsor_id: str = Field(..., min_length=1, max_length=80)
+    kind: Literal["moment", "presented"]
+    seconds: int = Field(..., ge=1, le=3600)
+
+
+class AirtimeBeat(BaseModel):
+    tournament_id: Optional[str] = Field(None, max_length=80)
+    event_id: Optional[str] = Field(None, max_length=80)
+    items: list[AirtimeItem] = Field(default_factory=list, max_length=sponsor_airtime.ITEMS_MAX)
+
+
+@router.post("/bildzeit", status_code=204)
+async def airtime_beat(body: AirtimeBeat, request: Request):
+    db = get_db()
+    if body.items and not sponsor_reach.is_bot(request.headers.get("user-agent")):
+        scope = await sponsor_airtime.scope_for(db, tournament_id=body.tournament_id, event_id=body.event_id,
+                                                today=date.fromisoformat(club_today()))
+        if scope:
+            await sponsor_airtime.record(db, scope, [item.model_dump() for item in body.items])
+    return Response(status_code=204)
 
 
 @router.get("/{sid}/besuch")

@@ -10,7 +10,8 @@ runAtTestClock();
 // Meilenstein 59 ist es der echte Baum mit Linien; die Karte nennt oben die geplante Zeit („geplant ca. 14:20“).
 
 const apiMock = { get: vi.fn() };
-vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value }));
+const keepaliveRequest = vi.fn(async () => null);
+vi.mock("@/lib/api", () => ({ api: apiMock, keepaliveRequest, resolveMediaUrl: (value) => value }));
 vi.mock("@/components/tls/BrandedQRCode", () => ({ BrandedQRCode: ({ value }) => <span data-testid="branded-qr-code" data-value={value} /> }));
 vi.mock("@/components/tls/Logo", () => ({ MascotBadge: () => <span data-testid="mascot" /> }));
 
@@ -315,6 +316,17 @@ test("#1125: ein Link nur mit Sponsor - die Sponsoren stehen dauerhaft und wechs
     });
     expect(screen.getByTestId("tv-sponsor-moment")).toHaveAttribute("data-sponsor", "sp2");
     expect(screen.queryByTestId("tv-slide-bar")).not.toBeInTheDocument();
+    // Bildzeit (#1955): nach 30 Sekunden meldet der TV nur Sekunden je Sponsor - beide waren im Bild.
+    keepaliveRequest.mockClear();
+    await act(async () => {
+      vi.advanceTimersByTime(24000);
+    });
+    expect(keepaliveRequest).toHaveBeenCalledTimes(1);
+    const [method, path, body] = keepaliveRequest.mock.calls[0];
+    expect([method, path]).toEqual(["POST", "/sponsors/bildzeit"]);
+    expect(Object.keys(body).sort()).toEqual(["items", "tournament_id"]);
+    expect(body.items.map((item) => [item.sponsor_id, item.kind])).toEqual(expect.arrayContaining([["sp1", "moment"], ["sp2", "moment"]]));
+    expect(body.items.reduce((sum, item) => sum + item.seconds, 0)).toBeGreaterThanOrEqual(28);
   } finally {
     vi.useRealTimers();
   }
