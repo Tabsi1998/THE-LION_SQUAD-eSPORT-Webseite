@@ -1,23 +1,21 @@
 # Changelog
 
-## [1.129.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.128.1...v1.129.0) (2026-12-11)
-
+## 1.129.0 (11.12.2026)
 
 ### Neu
 
-* **sponsoren:** Fußzeile und Startseiten-Band zeigen Logos nach Stufe groß ([#2935](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2935)) ([c2c71e6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c2c71e60bc079d349c5771221abf59aa85746524))
-
+* **sponsoren:** Fußzeile und Startseiten-Band zeigen Logos nach Stufe groß (#2935)
 
 ### Fehlerbehebungen
 
-* **erfolge:** Level-Feier wartet in Turnier- und Event-Leitung ([#2918](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2918)) ([9f020ea](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9f020ea1a93c32383f5f7dc66e3be872fa23d183))
-* Ergebnis-PDF und Urkunden ohne englische Reste ([#2912](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2912)) ([a3d463a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a3d463a28287e8ce647d3991c47b157ef18fe504))
-* Ergebnis-Teilbild auch bei Namen außerhalb von Latin-1 ([#2914](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2914)) ([4b83a19](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4b83a194491af5ef5eb4a41c207c559fc38c58dc))
-* Passwort-Hinweis mit Umlauten, kein Verwaltungs-Satz auf der Turnierseite ([#2913](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2913)) ([8e28ca7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8e28ca7f6ca6a6a45c120cbdaabfb29ebf9e8e67))
-* **sponsoren:** E-Mail-Block beachtet Stufe und Vertragslaufzeit ([#2932](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2932)) ([a74f837](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a74f8379fb35ef68cf562230dce1ddcdd6272bff))
-* **sponsoren:** Fußband der Turnier-PDFs und Urkunden abgesichert, Laufzeit nach Wiener Tag ([#2933](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2933)) ([de27563](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/de27563cd0bbaad292379cce8f690159b7f924b3))
-* **turniere:** Loser-Bracket-Hinweis nennt nur die Runden, die dorthin führen ([#2917](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2917)) ([139b78e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/139b78e5df12142e3d4cda395c7220fd6c7393de))
-* zwei Web-Dateien von CRLF auf LF umstellen ([#2911](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2911)) ([61e3349](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/61e3349956a854e0dfd660175a78ee0458c8964d))
+* **erfolge:** Level-Feier wartet in Turnier- und Event-Leitung (#2918)
+* Ergebnis-PDF und Urkunden ohne englische Reste (#2912)
+* Ergebnis-Teilbild auch bei Namen außerhalb von Latin-1 (#2914)
+* Passwort-Hinweis mit Umlauten, kein Verwaltungs-Satz auf der Turnierseite (#2913)
+* **sponsoren:** E-Mail-Block beachtet Stufe und Vertragslaufzeit (#2932)
+* **sponsoren:** Fußband der Turnier-PDFs und Urkunden abgesichert, Laufzeit nach Wiener Tag (#2933)
+* **turniere:** Loser-Bracket-Hinweis nennt nur die Runden, die dorthin führen (#2917)
+* zwei Web-Dateien von CRLF auf LF umstellen (#2911)
 
 ## 1.128.1 (10.12.2026)
 
