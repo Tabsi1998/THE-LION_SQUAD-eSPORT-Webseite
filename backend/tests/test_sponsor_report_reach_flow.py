@@ -58,13 +58,13 @@ async def test_report_shows_clicks_and_airtime_in_plain_sentences(flow):
         "Im gleichen Zeitraum des Vorjahres: 20 Klicks.",
     ]
     assert reach["airtime"] == [
-        "Dein Logo war bei 2 Turnieren und 1 Event zusammengerechnet 1 h 30 min auf unseren Bildschirmen (TV und Beamer) zu sehen, "
+        "Dein Logo war bei 2 Turnieren und 1 Event zusammengerechnet 1 Std. 30 Min. auf unseren Bildschirmen (TV und Beamer) zu sehen, "
         "gemessen seit 02.05.2026. Laufen mehrere Bildschirme gleichzeitig, zählt jeder mit.",
     ]
     assert reach["airtime_rows"] == [
-        {"day": "02.05.2026", "name": "Mario Kart Cup", "event": "", "time": "45 min"},
-        {"day": "01.07.2026", "name": "Sommer-Cup", "event": "Sommerfest", "time": "30 min"},
-        {"day": "01.07.2026", "name": "Sommerfest", "event": "", "time": "15 min"},
+        {"day": "02.05.2026", "name": "Mario Kart Cup", "event": "", "time": "45 Min."},
+        {"day": "01.07.2026", "name": "Sommer-Cup", "event": "Sommerfest", "time": "30 Min."},
+        {"day": "01.07.2026", "name": "Sommerfest", "event": "", "time": "15 Min."},
     ]
     assert reach["notes"] == []
     # Die Verwaltung bekommt die Rohwerte für die Haken (Schritt 4).
@@ -84,7 +84,7 @@ async def test_left_out_lines_stay_out_of_preview_and_pdf(flow):
     assert preview.status_code == 200, preview.text
     reach = preview.json()["document"]["proof"]["reach"]
     assert reach["clicks"] == ["42 Klicks auf deine Website über dein Logo bei uns.", "Davon 30 auf der Startseite und 12 in der Fußzeile."]
-    assert reach["airtime"][0].startswith("Dein Logo war bei 1 Turnier und 1 Event zusammengerechnet 45 min")
+    assert reach["airtime"][0].startswith("Dein Logo war bei 1 Turnier und 1 Event zusammengerechnet 45 Min.")
     assert [row["name"] for row in reach["airtime_rows"]] == ["Sommer-Cup", "Sommerfest"]
 
     res = await flow.post("/api/sponsoring/reports/s-gold/pdf", json={**draft, "excluded": ["reach:airtime"]})

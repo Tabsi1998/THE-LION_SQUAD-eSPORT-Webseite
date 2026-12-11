@@ -1,5 +1,5 @@
 """Reichweite im Sponsoring-Bericht (#1955, TAB-527): Klicks auf das Logo und Bildzeit am TV - in Sätzen, die ein Sponsor
-ohne Erklärung versteht („47 Klicks auf deine Website“, „bei 3 Turnieren zusammengerechnet 2 h 15 min auf unseren
+ohne Erklärung versteht („47 Klicks auf deine Website“, „bei 3 Turnieren zusammengerechnet 2 Std. 15 Min. auf unseren
 Bildschirmen“).
 
 Ehrlich statt geschätzt:
