@@ -397,7 +397,10 @@ async def placements(db, sponsor: dict, now: date) -> list[dict]:
     if flags["show_on_footer"] and on_screen:
         lines.append({"key": "web:footer", "group": "web", "text": "Logo in der Fußzeile jeder Seite der Website"})
     if _mail_flag(sponsor):
-        rank = await _rank(db, sponsor, {"is_active": {"$ne": False}}, lambda row: (row.get("order_index") or 0, row.get("name") or ""), _mail_flag)
+        # Wie ``email_service._email_sponsor_block``: laufende Verträge nach Stufe, Reihenfolge und Name (#2929). Der Sponsor
+        # selbst zählt auch nach seinem Ende mit - der Bericht schaut auf seine Laufzeit zurück.
+        rank = await _rank(db, sponsor, {"is_active": {"$ne": False}}, sponsor_utils.tier_sort_key,
+                           lambda row: _mail_flag(row) and (row.get("id") == sponsor.get("id") or _contract_running(row, now)))
         if rank is not None and rank < MAIL_SLOTS:
             lines.append({"key": "web:emails", "group": "web", "text": "Logo in den E-Mails des Vereins (Block „Unterstützt von“)"})
     if flags["show_on_pdf"]:
