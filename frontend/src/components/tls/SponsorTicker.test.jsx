@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 // Banner aus dem Vereinsmodul; das Laufband im Footer bleibt ohne.
 
 const apiMock = { get: vi.fn() };
-vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value || "" }));
+vi.mock("@/lib/api", () => ({ API: "/api", api: apiMock, resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/components/tls/SmartLogo", () => ({ SmartLogo: ({ alt }) => <img alt={alt} /> }));
 
@@ -21,7 +21,8 @@ test("Spotlight: der Banner des Hauptsponsors steht über dem Laufband, mit Link
   render(<SponsorTicker placement="home" spotlight />);
   const block = await screen.findByTestId("sponsor-main-banner");
   expect(block).toHaveTextContent("Hauptsponsor");
-  expect(block.querySelector("a")).toHaveAttribute("href", "https://alpha.test");
+  // Klicks zählen (#1955): der Link geht über die zählende Weiterleitung, die Stelle heißt „banner“.
+  expect(block.querySelector("a")).toHaveAttribute("href", "/api/sponsors/m/besuch?quelle=banner");
   expect(block.querySelector("img")).toHaveAttribute("src", MAIN.banner_url);
   expect(apiMock.get).toHaveBeenCalledWith("/sponsors?placement=home");
   // Darunter das Band mit der Überschrift „Sponsoren“ (#968) - beide Logos, nahtlos ab zwei.

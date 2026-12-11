@@ -1,12 +1,13 @@
 // Kleine Helfer der TV-Seiten (Meilenstein 60): die TV-Sponsoren, eine Uhr im Minutentakt, Ton nach dem ersten Klick,
 // Sponsor-Momente im Takt (Event- und Fast-Lap-TV) und das Ende der leisen Momente (Sponsor, Zahlen).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { api } from "@/lib/api";
+import { api, keepaliveRequest } from "@/lib/api";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { createGong, pageActivated } from "@/lib/tvGong";
 import { isDue } from "@/lib/tvPlaylist";
 import { MOMENT_MS, YIELDING_MOMENTS } from "@/lib/tvMoments";
 import { tvSponsors } from "@/lib/tvSponsors";
+import { AIRTIME_BEAT_MS, createAirtimeMeter } from "@/lib/tvAirtime";
 
 /** Die Sponsoren mit „TV / Anzeige“ - dieselbe Liste wie das Laufband, neu geladen, wenn sich Sponsoren ändern. */
 export function useTvSponsors() {
@@ -124,4 +125,48 @@ export function useSponsorMoments(queue, { enabled, everyMinutes, ms, sponsors }
     const timer = window.setInterval(check, 1000);
     return () => window.clearInterval(timer);
   }, [enabled, everyMinutes, ms, count, queue]);
+}
+
+function pageVisible() {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
+/**
+ * Bildzeit am TV (#1955, TAB-527): misst, welche Sponsoren wie lange im Bild sind (`shown` aus `shownSponsors`), und
+ * meldet alle 30 Sekunden nur die Sekunden - für ein Turnier (das Event nimmt der Server aus dem Turnier) oder ein Event.
+ * Keine Kennung, kein Cookie; ein Fehler bei der Meldung stört den TV nicht.
+ */
+export function useTvAirtime({ tournamentId = null, eventId = null, shown = [] }) {
+  const key = (shown || []).map((item) => `${item.sponsorId}::${item.kind}`).join("|");
+  const state = useRef(null);
+  useEffect(() => {
+    if (!tournamentId && !eventId) return undefined;
+    const meter = createAirtimeMeter(Date.now());
+    state.current = { meter, list: [] };
+    const send = () => {
+      const items = meter.drain(Date.now(), pageVisible());
+      if (!items.length) return;
+      const scope = tournamentId ? { tournament_id: tournamentId } : { event_id: eventId };
+      // Bewusst still: eine verlorene Meldung kostet nur Sekunden Bildzeit - der TV läuft weiter, ohne Fehlerhinweis.
+      keepaliveRequest("POST", "/sponsors/bildzeit", { ...scope, items }).catch(() => {});
+    };
+    const onVisibility = () => meter.show(state.current?.list || [], Date.now(), pageVisible());
+    document.addEventListener("visibilitychange", onVisibility);
+    const timer = window.setInterval(send, AIRTIME_BEAT_MS);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      send();
+      state.current = null;
+    };
+  }, [tournamentId, eventId]);
+  useEffect(() => {
+    if (!state.current) return;
+    const list = key ? key.split("|").map((entry) => {
+      const [sponsorId, kind] = entry.split("::");
+      return { sponsorId, kind };
+    }) : [];
+    state.current.list = list;
+    state.current.meter.show(list, Date.now(), pageVisible());
+  }, [key, tournamentId, eventId]);
 }

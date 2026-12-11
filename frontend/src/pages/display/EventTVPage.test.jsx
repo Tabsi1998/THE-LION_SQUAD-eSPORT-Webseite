@@ -8,8 +8,9 @@ import { hallEvent } from "../../../e2e/fixtures/tvHall.mjs";
 // Abfragen, die absehbar 401/403 liefern.
 
 const apiMock = { get: vi.fn() };
+const keepaliveRequest = vi.fn(async () => null);
 const auth = { current: null };
-vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value }));
+vi.mock("@/lib/api", () => ({ api: apiMock, keepaliveRequest, resolveMediaUrl: (value) => value }));
 vi.mock("@/components/tls/BrandedQRCode", () => ({ BrandedQRCode: ({ value }) => <span data-testid="branded-qr-code" data-value={value} /> }));
 vi.mock("@/components/tls/Logo", () => ({ MascotBadge: () => <span data-testid="mascot" /> }));
 vi.mock("@/context/AuthContext", async (importOriginal) => ({ ...(await importOriginal()), useOptionalAuth: () => auth.current }));
@@ -166,6 +167,47 @@ test("die Hallen-Tafel: Tagesplan, alle Stationen mit Stand, reserviert zählt a
   expect(screen.getByTestId("tv-now")).toHaveTextContent("Jetzt läuft");
   expect(screen.getByTestId("tv-next")).toHaveTextContent("Abend-Turnier");
   expect(screen.getByTestId("event-tv")).not.toHaveTextContent("verknuepft");
+});
+
+test("#1955: Bildzeit am Event-TV - der Sponsor-Moment wird mit der Event-Kennung gemeldet, nur in Sekunden", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(NOW);
+  keepaliveRequest.mockClear();
+  try {
+    const hall = hallEvent({ now: Date.now(), stations: 6 });
+    serve(hall);
+    const fallback = apiMock.get.getMockImplementation();
+    apiMock.get.mockImplementation(async (url, config) => {
+      if (url === "/sponsors?placement=tv") return { data: [{ id: "sp1", name: "Pixelwerk", logo_url: "/a.png", tier: "gold" }] };
+      return fallback(url, config);
+    });
+    renderAt("/display/event/event-1");
+    await screen.findByTestId("tv-day-plan");
+    // Der erste Sponsor-Moment kommt nach dem ersten Takt (Standard: alle 3 Minuten) und steht 6 Sekunden.
+    await act(async () => {
+      vi.advanceTimersByTime(3 * 60 * 1000 + 1500);
+    });
+    expect(await screen.findByTestId("tv-sponsor-moment")).toHaveAttribute("data-sponsor", "sp1");
+    // Erst den Moment enden lassen (der TV zeichnet neu), dann bis über den 30-s-Takt hinaus.
+    await act(async () => {
+      vi.advanceTimersByTime(7000);
+    });
+    expect(screen.queryByTestId("tv-sponsor-moment")).not.toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(30000);
+    });
+    const beats = keepaliveRequest.mock.calls.filter(([, path]) => path === "/sponsors/bildzeit");
+    expect(beats.length).toBeGreaterThanOrEqual(1);
+    expect(beats.every(([method, , body]) => method === "POST" && Object.keys(body).sort().join() === "event_id,items")).toBe(true);
+    expect(beats.every(([, , body]) => body.event_id === hall.event.id)).toBe(true);
+    const items = beats.flatMap(([, , body]) => body.items);
+    expect(items.every((item) => item.sponsor_id === "sp1" && item.kind === "moment")).toBe(true);
+    const seconds = items.reduce((sum, item) => sum + item.seconds, 0);
+    expect(seconds).toBeGreaterThanOrEqual(5);
+    expect(seconds).toBeLessThanOrEqual(8);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("mehrtägiges Event: „Tag 2 von 3“ oben", async () => {

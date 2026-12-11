@@ -52,6 +52,13 @@ async def test_without_services_the_privacy_page_says_so_and_the_imprint_shows_t
     age = block(privacy, "privacy-age")["text"]
     assert "ab 14 Jahren" in age and "Art. 8 DSGVO" in age and "ab 18 Jahren" in age and "Geburtsdatum" in age
     assert "keinen Statistik- oder Tracking-Dienst" in block(privacy, "privacy-analytics")["text"]
+    # Klicks auf Sponsor-Logos (#1955): nur Tagessummen, ohne IP, Cookie und Kennung, DNT/GPC zählt nicht.
+    sponsor_clicks = block(privacy, "privacy-sponsor-clicks")["text"]
+    assert "In beiden Zählungen speichern wir keine IP-Adresse, kein Cookie und keine Kennung." in sponsor_clicks
+    assert "wie oft ein Sponsor-Logo ins Bild kam" in sponsor_clicks
+    # Ehrlich (TAB-532): der Abruf läuft über unseren Server - kein Versprechen, es gäbe gar keine Rückschlüsse.
+    assert "technischen Server-Protokollen" in sponsor_clicks and "Rückschlüsse" not in sponsor_clicks
+    assert "Global Privacy Control" in sponsor_clicks and "Art. 6 Abs. 1 lit. f" in sponsor_clicks
     assert "kein E-Mail-Versand" in block(privacy, "privacy-email")["text"]
     assert "Crashlytics" in block(privacy, "privacy-app")["text"]
     # Zähler hinter den Erfolgen (#678): was gezählt wird, dass es nicht öffentlich ist und mit dem Konto verschwindet.

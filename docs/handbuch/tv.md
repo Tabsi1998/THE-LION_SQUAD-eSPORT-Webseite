@@ -253,6 +253,13 @@ darunter der Kasten **Runde präsentiert von**. Je Runde einen Sponsor wählen (
 Zur Auswahl stehen nur Sponsoren mit dem Haken **TV / Anzeige**. Der Kasten erscheint erst, wenn das Turnier einen
 Turnierbaum hat.
 
+**Bildzeit für den Sponsoring-Bericht** (#1955): Turnier-TV und Event-TV melden alle 30 Sekunden, welcher Sponsor wie
+lange im Bild war – als Sponsor-Moment oder „Runde präsentiert von“. Gespeichert wird nur die Summe in Sekunden je
+Sponsor, Tag, Turnier bzw. Event; das Event eines Turniers kommt aus dem Turnier. Gezählt wird nur, solange die TV-Seite
+sichtbar ist, und nur für Turniere und Events rund um den heutigen Tag. Ob der Beamer eingeschaltet war, weiß die
+Website nicht. Laufen zwei Bildschirme, zählen beide („zusammengerechnet über alle Bildschirme“). Das Laufband unten
+zählt bewusst nicht: Dort wechseln die Logos zu schnell für eine ehrliche Zahl. Die Fast-Lap-TV-Seite zählt ebenfalls noch nicht.
+
 ### 3.7 Zahlen zwischendurch und Ton
 
 - **Zahlen zwischendurch** (An/Aus) und **Zahlen höchstens alle** … Min. (Standard 10): Spiele gespielt, meiste Siege,
