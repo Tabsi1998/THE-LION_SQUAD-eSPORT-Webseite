@@ -66,7 +66,7 @@ async def test_totals_sum_per_source_within_the_period():
 async def test_count_rejects_unknown_kind():
     db = AsyncMongoMockClient()["reach"]
     with pytest.raises(ValueError):
-        await sponsor_reach.count(db, "s1", "view", "home")
+        await sponsor_reach.count(db, "s1", "laufband", "home")
 
 
 # Zugriffsprotokoll (TAB-532): Der Klick läuft über unseren Server. Damit dort keine Zeile mit IP, Zeit, Sponsor und Quelle

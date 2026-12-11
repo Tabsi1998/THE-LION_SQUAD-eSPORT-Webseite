@@ -67,7 +67,8 @@ async def test_report_shows_clicks_and_airtime_in_plain_sentences(flow):
         {"day": "01.07.2026", "name": "Sommer-Cup", "event": "Sommerfest", "time": "30 Min."},
         {"day": "01.07.2026", "name": "Sommerfest", "event": "", "time": "15 Min."},
     ]
-    assert reach["notes"] == []
+    # Sichtbarkeit misst in dieser Testwelt noch nicht: ein Satz statt einer Null.
+    assert reach["notes"] == ["Wie oft dein Logo auf unseren Seiten zu sehen war, zählen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl."]
     # Die Verwaltung bekommt die Rohwerte für die Haken (Schritt 4).
     raw = view.json()["proof"]["reach"]
     assert raw["clicks"]["total"] == 42 and raw["airtime"]["seconds"] == 5400
@@ -118,6 +119,7 @@ async def test_without_measurement_the_report_says_so_instead_of_zero(flow):
     assert reach["clicks"] == [] and reach["airtime"] == [] and reach["airtime_rows"] == []
     assert reach["notes"] == [
         "Klicks auf dein Logo zählen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl.",
+        "Wie oft dein Logo auf unseren Seiten zu sehen war, zählen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl.",
         "Wie lange dein Logo auf TV und Beamer zu sehen war, messen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl.",
     ]
     res = await flow.post("/api/sponsoring/reports/s-gold/pdf", json=(await flow.get("/api/sponsoring/reports/s-gold")).json()["draft"])
@@ -134,7 +136,8 @@ async def test_sponsor_without_website_or_tv_gets_only_the_fitting_sentence(flow
     reach = (await flow.get("/api/sponsoring/reports/s-bronze")).json()["document"]["proof"]["reach"]
     # Bronze: keine Website, kein TV - kein Klick-Satz mit 0, keine Bildzeit, nur der Hinweis zur Website.
     assert reach["clicks"] == [] and reach["airtime"] == []
-    assert reach["notes"] == ["Klicks: Für dich ist bei uns keine Website hinterlegt – darum gibt es keine Klicks zu zählen."]
+    assert reach["notes"] == ["Klicks: Für dich ist bei uns keine Website hinterlegt – darum gibt es keine Klicks zu zählen.",
+                              "Wie oft dein Logo auf unseren Seiten zu sehen war, zählen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl."]
 
 
 def base(**over):
@@ -147,7 +150,7 @@ def base(**over):
 
 def test_zero_is_never_written_out():
     out = sponsor_report_reach.lines(base())
-    assert out == {"clicks": [], "airtime": [], "airtime_rows": [], "notes": []}
+    assert out == {"clicks": [], "views": [], "airtime": [], "airtime_rows": [], "notes": []}
 
 
 def test_one_click_and_a_single_source():
@@ -175,11 +178,35 @@ async def test_admin_list_shows_the_last_thirty_days_per_sponsor(flow):
         {"sponsor_id": "s-gold", "day": today.isoformat(), "kind": "click", "source": "home", "count": 5},
         {"sponsor_id": "s-gold", "day": (today - timedelta(days=29)).isoformat(), "kind": "click", "source": "footer", "count": 2},
         {"sponsor_id": "s-gold", "day": (today - timedelta(days=30)).isoformat(), "kind": "click", "source": "home", "count": 100},
+        {"sponsor_id": "s-gold", "day": today.isoformat(), "kind": "view", "source": "sponsors-page", "count": 3},
     ])
     await flow.db.sponsor_airtime_daily.insert_one({"sponsor_id": "s-gold", "day": today.isoformat(), "tournament_id": "t1", "event_id": None,
                                                     "kind": "moment", "seconds": 600})
     res = await flow.get("/api/sponsors/admin")
     assert res.status_code == 200, res.text
     by_id = {row["id"]: row for row in res.json()}
-    assert by_id["s-gold"]["reach_30d"] == {"clicks": 7, "seconds": 600}
-    assert by_id["s-bronze"]["reach_30d"] == {"clicks": 0, "seconds": 0}
+    assert by_id["s-gold"]["reach_30d"] == {"clicks": 7, "views": 3, "seconds": 600}
+    assert by_id["s-bronze"]["reach_30d"] == {"clicks": 0, "views": 0, "seconds": 0}
+
+
+@pytest.mark.asyncio
+async def test_views_are_their_own_plain_sentence(flow):
+    await seed(flow)
+    await seed_reach(flow)
+    await flow.db.sponsor_reach_daily.insert_many([
+        {"sponsor_id": "s-gold", "day": "2026-06-01", "kind": "view", "source": "sponsors-page", "count": 100},
+        {"sponsor_id": "s-gold", "day": "2026-07-01", "kind": "view", "source": "event", "count": 20},
+    ])
+    await editor(flow)
+    view = (await flow.get("/api/sponsoring/reports/s-gold")).json()
+    reach = view["document"]["proof"]["reach"]
+    assert reach["views"] == [
+        "Dein Logo war 120-mal auf unseren Seiten im Bild (gezählt seit 01.06.2026) – gezählt nur, wenn es wirklich zu sehen war.",
+        "Davon 100 auf der Sponsorenseite und 20 auf Event-Seiten.",
+    ]
+    # Klicks messen seit 2024 - ihr Satz bleibt, die Sichtbarkeit ändert ihn nicht.
+    assert reach["clicks"][0] == "42 Klicks auf deine Website über dein Logo bei uns."
+    draft = {**view["draft"], "excluded": ["reach:views"]}
+    res = await flow.post("/api/sponsoring/reports/s-gold/pdf", json=draft)
+    assert res.status_code == 200, res.text
+    assert "auf unseren Seiten im Bild" not in pdf_text(res.content)

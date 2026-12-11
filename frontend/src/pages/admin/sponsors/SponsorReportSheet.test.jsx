@@ -222,6 +222,7 @@ test("Laden scheitert: Hinweis und erneut laden", async () => {
 const REACH = {
   start: "2026-01-01", until: "2026-09-25", has_link: true, on_tv: true,
   clicks: { total: 42, by_source: { home: 30, footer: 12 }, measured_since: "2024-12-01" },
+  views: { total: 120, by_source: { "sponsors-page": 100, event: 20 }, measured_since: "2026-06-01" },
   airtime: {
     seconds: 5400, measured_since: "2026-05-02",
     rows: [
@@ -247,6 +248,9 @@ test("Reichweite: Klicks und Bildzeit je Turnier/Event sehen und per Haken aus d
   // Unter einer Minute steht nichts - wie im PDF.
   expect(reach).not.toHaveTextContent("Kurz");
   expect(reach).toHaveTextContent("Vorjahresvergleich: 20 Klicks");
+  expect(reach).toHaveTextContent("Logo 120-mal im Bild (Sponsorenseite, Event-Seiten)");
+  expect(reach).toHaveTextContent("Sponsorenseite 100 · Event-Seiten 20");
+  fireEvent.click(within(reach).getByTestId("sponsor-report-keep-reach:views"));
 
   fireEvent.click(within(reach).getByTestId("sponsor-report-keep-airtime:t:t1"));
   expect(reach).toHaveTextContent("Bildzeit am TV: 45 Min.");
@@ -257,7 +261,7 @@ test("Reichweite: Klicks und Bildzeit je Turnier/Event sehen und per Haken aus d
   apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
   fireEvent.click(screen.getByTestId("sponsor-report-download"));
   await waitFor(() => expect(downloadMock).toHaveBeenCalled());
-  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["airtime:t:t1", "reach:airtime", "reach:previous"]);
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["reach:views", "airtime:t:t1", "reach:airtime", "reach:previous"]);
 });
 
 test("Reichweite: der Haken „Klicks“ nimmt die Klicks aus dem PDF - und wieder gesetzt sind sie zurück", async () => {

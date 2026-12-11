@@ -163,13 +163,15 @@ export function clickSourcesText(bySource = {}) {
     .join(" · ");
 }
 
-/** Die Zeile auf der Sponsor-Karte (#1955): „12 Klicks · 1 Std. 30 Min. Bildzeit am TV“ - Nullen bleiben weg. */
+/** Die Zeile auf der Sponsor-Karte (#1955): „12 Klicks · 80-mal im Bild · 1 Std. 30 Min. Bildzeit am TV“ - Nullen bleiben weg. */
 export function reachSummary(reach = {}) {
   const clicks = Number(reach?.clicks) || 0;
+  const views = Number(reach?.views) || 0;
   const seconds = Number(reach?.seconds) || 0;
   const parts = [
     clicks ? `${clicks} ${clicks === 1 ? "Klick" : "Klicks"}` : "",
+    views ? `${views}-mal im Bild` : "",
     seconds >= 60 ? `${durationText(seconds)} Bildzeit am TV` : "",
   ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "noch keine Klicks und keine Bildzeit";
+  return parts.length ? parts.join(" · ") : "noch keine Klicks, keine Sichtbarkeit und keine Bildzeit";
 }

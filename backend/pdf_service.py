@@ -2213,10 +2213,10 @@ def _report_reach(reach: dict, styles: dict, width: float) -> list:
     """Reichweite in Zahlen (#1955): Klicks und Bildzeit in Sätzen, dazu die Bildzeit je Turnier bzw. Event als Tabelle und
     was (noch) nicht messbar ist."""
     story: list = []
-    if not any(reach.get(key) for key in ("clicks", "airtime", "notes")):
+    if not any(reach.get(key) for key in ("clicks", "views", "airtime", "notes")):
         return story
     story.extend(_report_heading("Reichweite in Zahlen", styles))
-    for line in [*(reach.get("clicks") or []), *(reach.get("airtime") or [])]:
+    for line in [*(reach.get("clicks") or []), *(reach.get("views") or []), *(reach.get("airtime") or [])]:
         story.append(Paragraph(_report_text(line), styles["bullet"], bulletText="•"))
     if reach.get("airtime_rows"):
         story.append(Spacer(1, 3))

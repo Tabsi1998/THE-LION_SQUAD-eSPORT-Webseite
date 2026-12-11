@@ -17,7 +17,10 @@ from urllib.parse import urlsplit
 from services.dolibarr_policy import club_today
 
 COLLECTION = "sponsor_reach_daily"
-KINDS = ("click",)
+KINDS = ("click", "view")
+# Sichtbarkeit (#1955, TAB-527): nur Stellen, an denen das Logo fest steht - das Laufband wechselt zu schnell für eine ehrliche Zahl.
+VIEW_SOURCES = ("sponsors-page", "former", "event")
+VIEW_IDS_MAX = 60
 SOURCES = ("home", "footer", "tv", "sponsors-page", "former", "event", "banner")
 OTHER_SOURCE = "other"
 SOURCE_LABELS = {
@@ -74,6 +77,20 @@ async def count(db, sponsor_id: str, kind: str, source: str) -> None:
         raise ValueError(f"unbekannte Art: {kind}")
     key = {"sponsor_id": sponsor_id, "day": club_today(), "kind": kind, "source": clean_source(source)}
     await db[COLLECTION].update_one(key, {"$inc": {"count": 1}}, upsert=True)
+
+
+async def count_views(db, sponsor_ids: list[str], source: str) -> int:
+    """Sichtbarkeit: je Sponsor, dessen Logo auf der Seite wirklich ins Bild kam, einen Tageszähler um eins erhöhen.
+    Nur bekannte, nicht archivierte Sponsoren und nur Stellen aus ``VIEW_SOURCES``. Gibt die Zahl der gezählten zurück."""
+    if source not in VIEW_SOURCES:
+        return 0
+    wanted = sorted({str(sid) for sid in sponsor_ids if sid})[:VIEW_IDS_MAX]
+    if not wanted:
+        return 0
+    rows = await db.sponsors.find({"id": {"$in": wanted}, "is_active": {"$ne": False}}, {"_id": 0, "id": 1}).to_list(len(wanted))
+    for row in rows:
+        await count(db, row["id"], "view", source)
+    return len(rows)
 
 
 async def totals(db, sponsor_id: str, *, start: str | None = None, end: str | None = None, kind: str = "click") -> dict:

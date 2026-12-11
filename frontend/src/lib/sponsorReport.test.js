@@ -78,7 +78,7 @@ test("Reichweite (#1955): Bildzeit wie im PDF, Klicks nach Stelle mit den meiste
 });
 
 test("Sponsor-Karte (#1955): Klicks und Bildzeit der letzten 30 Tage, ohne Nullen", () => {
-  expect(reachSummary({ clicks: 12, seconds: 5400 })).toBe("12 Klicks · 1 Std. 30 Min. Bildzeit am TV");
+  expect(reachSummary({ clicks: 12, views: 80, seconds: 5400 })).toBe("12 Klicks · 80-mal im Bild · 1 Std. 30 Min. Bildzeit am TV");
   expect(reachSummary({ clicks: 1, seconds: 30 })).toBe("1 Klick");
-  expect(reachSummary({ clicks: 0, seconds: 0 })).toBe("noch keine Klicks und keine Bildzeit");
+  expect(reachSummary({ clicks: 0, views: 0, seconds: 0 })).toBe("noch keine Klicks, keine Sichtbarkeit und keine Bildzeit");
 });

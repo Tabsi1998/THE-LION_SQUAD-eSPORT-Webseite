@@ -311,9 +311,11 @@ def privacy_page(legal: dict, facts: dict) -> dict:
                 # Reichweite der Sponsoren (#1955): nur Summen, keine Kennung - vor dem Livegang prüft der Vorstand den Satz.
                 # Ehrlich bleiben (TAB-532): ohne IP ist nur die Zählung - der Abruf selbst läuft über unseren Server.
                 p("Klicks auf das Logo eines Sponsors laufen über eine kurze Weiterleitung unserer Website. Dabei zählen wir nur, wie oft je Tag "
-                  "und Stelle (etwa Startseite oder Fußzeile) auf welchen Sponsor geklickt wurde. In der Klickzählung speichern wir keine "
+                  "und Stelle (etwa Startseite oder Fußzeile) auf welchen Sponsor geklickt wurde. Ebenso zählen wir auf der Sponsorenseite "
+                  "und auf Event-Seiten nur als Summe, wie oft ein Sponsor-Logo ins Bild kam. In beiden Zählungen speichern wir keine "
                   "IP-Adresse, kein Cookie und keine Kennung. Wie bei jedem Aufruf kann der Abruf in den technischen Server-Protokollen "
-                  "erscheinen. Mit „Do Not Track“ oder „Global Privacy Control“ im Browser zählt der Klick nicht. Zweck ist der Leistungsnachweis gegenüber unseren Sponsoren (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).",
+                  "erscheinen. Mit „Do Not Track“ oder „Global Privacy Control“ im Browser zählen wir nicht. Zweck ist der Leistungsnachweis "
+                  "gegenüber unseren Sponsoren (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).",
                   "privacy-sponsor-clicks")),
         section("recipients", "Empfänger und Auftragsverarbeiter",
                 p("Daten erhalten nur die Stellen, die für den Betrieb nötig sind – und nur im nötigen Umfang. Stand heute:"),

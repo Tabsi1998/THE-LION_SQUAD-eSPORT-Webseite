@@ -2,6 +2,9 @@
 ohne Erklärung versteht („47 Klicks auf deine Website“, „bei 3 Turnieren zusammengerechnet 2 Std. 15 Min. auf unseren
 Bildschirmen“).
 
+Sichtbarkeit (``views``) zählt nur Logos, die fest auf einer Seite stehen (Sponsorenseite, Event-Seiten) und wirklich ins Bild
+kamen - das Laufband nicht, dort wechseln die Logos zu schnell für eine ehrliche Zahl je Sponsor.
+
 Ehrlich statt geschätzt:
 - Eine Zahl erscheint nur, wenn sie größer als null ist - keine leeren „0“-Zeilen.
 - Gemessen wird erst seit dem ersten gespeicherten Zähler (``measured_since``). Liegt der Zeitraum ganz davor, steht ein
@@ -9,7 +12,7 @@ Ehrlich statt geschätzt:
 - Der Vorjahresvergleich kommt nur, wenn derselbe Zeitraum ein Jahr früher vollständig gemessen war.
 - Bildzeit zählt alle Bildschirme zusammen - der Satz sagt das.
 
-``collect`` liest die Datenbank, ``lines`` macht daraus fertige Texte. Abwählbar (``excluded``) sind ``reach:clicks``,
+``collect`` liest die Datenbank, ``lines`` macht daraus fertige Texte. Abwählbar (``excluded``) sind ``reach:clicks``, ``reach:views``,
 ``reach:airtime``, ``reach:previous`` und jede Zeile der Bildzeit-Tabelle (``airtime:t:<id>`` bzw. ``airtime:e:<id>``).
 """
 from __future__ import annotations
@@ -41,23 +44,25 @@ def _number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-async def _measured_since(db) -> tuple[str | None, str | None]:
-    """Seit wann gemessen wird: der früheste Zähler über alle Sponsoren - für Klicks und für Bildzeit."""
-    first_click = await db.sponsor_reach_daily.find_one({}, {"_id": 0, "day": 1}, sort=[("day", 1)])
+async def _measured_since(db) -> tuple[str | None, str | None, str | None]:
+    """Seit wann gemessen wird: der früheste Zähler über alle Sponsoren - für Klicks, Sichtbarkeit und Bildzeit."""
+    first_click = await db.sponsor_reach_daily.find_one({"kind": "click"}, {"_id": 0, "day": 1}, sort=[("day", 1)])
+    first_view = await db.sponsor_reach_daily.find_one({"kind": "view"}, {"_id": 0, "day": 1}, sort=[("day", 1)])
     first_airtime = await db.sponsor_airtime_daily.find_one({}, {"_id": 0, "day": 1}, sort=[("day", 1)])
-    return (first_click or {}).get("day"), (first_airtime or {}).get("day")
+    return (first_click or {}).get("day"), (first_view or {}).get("day"), (first_airtime or {}).get("day")
 
 
-async def _period_totals(db, sponsor_id: str, start: str, end: str) -> tuple[dict, dict]:
+async def _period_totals(db, sponsor_id: str, start: str, end: str) -> tuple[dict, dict, dict]:
     return (await sponsor_reach.totals(db, sponsor_id, start=start, end=end),
+            await sponsor_reach.totals(db, sponsor_id, start=start, end=end, kind="view"),
             await sponsor_airtime.totals(db, sponsor_id, start=start, end=end))
 
 
 async def collect(db, sponsor: dict, start: date, until: date) -> dict:
     """Klicks und Bildzeit im Zeitraum (bis heute), mit Namen der Turniere und Events und - falls gemessen - dem Vorjahr."""
     sid = str(sponsor.get("id") or "")
-    clicks_since, airtime_since = await _measured_since(db)
-    clicks, airtime = await _period_totals(db, sid, start.isoformat(), until.isoformat()) if sid else ({}, {})
+    clicks_since, views_since, airtime_since = await _measured_since(db)
+    clicks, views, airtime = await _period_totals(db, sid, start.isoformat(), until.isoformat()) if sid else ({}, {}, {})
 
     rows = []
     tournament_ids = list((airtime.get("by_tournament") or {}).keys())
@@ -89,10 +94,12 @@ async def collect(db, sponsor: dict, start: date, until: date) -> dict:
     previous = None
     prev_start, prev_until = _year_before(start), _year_before(until)
     clicks_prev_ok = bool(clicks_since and clicks_since <= prev_start.isoformat())
+    views_prev_ok = bool(views_since and views_since <= prev_start.isoformat())
     airtime_prev_ok = bool(airtime_since and airtime_since <= prev_start.isoformat())
-    if sid and (clicks_prev_ok or airtime_prev_ok):
-        prev_clicks, prev_airtime = await _period_totals(db, sid, prev_start.isoformat(), prev_until.isoformat())
+    if sid and (clicks_prev_ok or views_prev_ok or airtime_prev_ok):
+        prev_clicks, prev_views, prev_airtime = await _period_totals(db, sid, prev_start.isoformat(), prev_until.isoformat())
         previous = {"clicks": prev_clicks.get("total") if clicks_prev_ok else None,
+                    "views": prev_views.get("total") if views_prev_ok else None,
                     "seconds": prev_airtime.get("seconds") if airtime_prev_ok else None}
 
     return {
@@ -100,6 +107,7 @@ async def collect(db, sponsor: dict, start: date, until: date) -> dict:
         "has_link": bool(sponsor_reach.safe_target(sponsor.get("link"))),
         "on_tv": sponsor_utils.shows(sponsor, "show_on_tv"),
         "clicks": {"total": int(clicks.get("total") or 0), "by_source": clicks.get("by_source") or {}, "measured_since": clicks_since},
+        "views": {"total": int(views.get("total") or 0), "by_source": views.get("by_source") or {}, "measured_since": views_since},
         "airtime": {"seconds": int(airtime.get("seconds") or 0), "rows": rows, "measured_since": airtime_since},
         "previous": previous,
     }
@@ -128,9 +136,9 @@ def _clicks_word(count: int) -> str:
 
 
 def lines(data: dict | None, excluded: set[str] | frozenset = frozenset()) -> dict:
-    """Fertige Texte für Vorschau und PDF: ``clicks`` und ``airtime`` (Sätze), ``airtime_rows`` (Tabelle), ``notes`` (was
+    """Fertige Texte für Vorschau und PDF: ``clicks``, ``views`` und ``airtime`` (Sätze), ``airtime_rows`` (Tabelle), ``notes`` (was
     noch nicht messbar ist). Leere Listen heißen: nichts zu sagen."""
-    out = {"clicks": [], "airtime": [], "airtime_rows": [], "notes": []}
+    out = {"clicks": [], "views": [], "airtime": [], "airtime_rows": [], "notes": []}
     if not data:
         return out
     start, until = data["start"], data["until"]
@@ -151,6 +159,23 @@ def lines(data: dict | None, excluded: set[str] | frozenset = frozenset()) -> di
                 out["clicks"].append(detail[0].upper() + detail[1:] + ".")
             if previous.get("clicks") and "reach:previous" not in excluded:
                 out["clicks"].append(f"Im gleichen Zeitraum des Vorjahres: {_number(previous['clicks'])} {_clicks_word(previous['clicks'])}.")
+
+    views = data.get("views") or {}
+    if "reach:views" not in excluded and views:
+        state = _since_state(views.get("measured_since"), start, until)
+        total = int(views.get("total") or 0)
+        if state == "none":
+            out["notes"].append("Wie oft dein Logo auf unseren Seiten zu sehen war, zählen wir erst seit Kurzem – für diesen Zeitraum gibt es "
+                                "noch keine Zahl.")
+        elif total > 0:
+            since = f" (gezählt seit {_day_text(views['measured_since'])})" if state == "partial" else ""
+            times = "1-mal" if total == 1 else f"{_number(total)}-mal"
+            out["views"].append(f"Dein Logo war {times} auf unseren Seiten im Bild{since} – gezählt nur, wenn es wirklich zu sehen war.")
+            detail = _sources_text(views.get("by_source") or {})
+            if detail:
+                out["views"].append(detail[0].upper() + detail[1:] + ".")
+            if previous.get("views") and "reach:previous" not in excluded:
+                out["views"].append(f"Im gleichen Zeitraum des Vorjahres: {_number(previous['views'])}-mal.")
 
     airtime = data["airtime"]
     if "reach:airtime" not in excluded:
@@ -181,15 +206,16 @@ RECENT_DAYS = 30
 
 
 async def recent_by_sponsor(db, today: date) -> dict[str, dict]:
-    """Für die Sponsoren-Karten der Verwaltung: Klicks und Bildzeit der letzten 30 Tage je Sponsor, in einem Abruf je Sammlung."""
+    """Für die Sponsoren-Karten der Verwaltung: Klicks, Sichtbarkeit und Bildzeit der letzten 30 Tage je Sponsor, in einem Abruf je
+    Sammlung."""
     from datetime import timedelta
 
     start = (today - timedelta(days=RECENT_DAYS - 1)).isoformat()
     out: dict[str, dict] = {}
-    async for row in db.sponsor_reach_daily.find({"day": {"$gte": start}, "kind": "click"}, {"_id": 0, "sponsor_id": 1, "count": 1}):
-        entry = out.setdefault(row["sponsor_id"], {"clicks": 0, "seconds": 0})
-        entry["clicks"] += int(row.get("count") or 0)
+    async for row in db.sponsor_reach_daily.find({"day": {"$gte": start}}, {"_id": 0, "sponsor_id": 1, "kind": 1, "count": 1}):
+        entry = out.setdefault(row["sponsor_id"], {"clicks": 0, "views": 0, "seconds": 0})
+        entry["views" if row.get("kind") == "view" else "clicks"] += int(row.get("count") or 0)
     async for row in db.sponsor_airtime_daily.find({"day": {"$gte": start}}, {"_id": 0, "sponsor_id": 1, "seconds": 1}):
-        entry = out.setdefault(row["sponsor_id"], {"clicks": 0, "seconds": 0})
+        entry = out.setdefault(row["sponsor_id"], {"clicks": 0, "views": 0, "seconds": 0})
         entry["seconds"] += int(row.get("seconds") or 0)
     return out

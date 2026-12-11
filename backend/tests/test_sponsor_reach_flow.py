@@ -102,3 +102,32 @@ async def test_deleting_a_sponsor_removes_its_counters(flow):
     res = await flow.delete(f"/api/sponsors/{sponsor['id']}")
     assert res.status_code == 200, res.text
     assert await rows(flow, sponsor["id"]) == []
+
+
+# ---------------------------------------------------------------- Sichtbarkeit (TAB-527)
+@pytest.mark.asyncio
+async def test_views_count_once_per_report_for_known_sponsors_and_fixed_places(flow):
+    sponsor = await add_sponsor(flow)
+    other = await add_sponsor(flow, name="Zweite Probefirma")
+    body = {"quelle": "sponsors-page", "sponsor_ids": [sponsor["id"], other["id"], sponsor["id"], "gibt-es-nicht"]}
+    res = await flow.post("/api/sponsors/sichtbar", json=body, headers=BROWSER)
+    assert res.status_code == 204
+    assert "set-cookie" not in res.headers
+    await flow.post("/api/sponsors/sichtbar", json={"quelle": "event", "sponsor_ids": [sponsor["id"]]}, headers=BROWSER)
+    stored = await flow.db.sponsor_reach_daily.find({"kind": "view"}, {"_id": 0}).to_list(10)
+    assert sorted((row["sponsor_id"] == sponsor["id"], row["source"], row["count"]) for row in stored) == [
+        (False, "sponsors-page", 1), (True, "event", 1), (True, "sponsors-page", 1)]
+    assert all(set(row) == {"sponsor_id", "day", "kind", "source", "count"} for row in stored)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("quelle, headers", [
+    ("home", BROWSER),                               # Laufband: keine ehrliche Zahl je Sponsor
+    ("sponsors-page", {"User-Agent": "Googlebot/2.1"}),
+    ("sponsors-page", {**BROWSER, "Sec-GPC": "1"}),
+], ids=["laufband", "bot", "gpc"])
+async def test_views_from_the_ticker_bots_or_opt_out_do_not_count(flow, quelle, headers):
+    sponsor = await add_sponsor(flow)
+    res = await flow.post("/api/sponsors/sichtbar", json={"quelle": quelle, "sponsor_ids": [sponsor["id"]]}, headers=headers)
+    assert res.status_code == 204
+    assert await flow.db.sponsor_reach_daily.count_documents({"kind": "view"}) == 0

@@ -36,6 +36,20 @@ class AirtimeBeat(BaseModel):
     items: list[AirtimeItem] = Field(default_factory=list, max_length=sponsor_airtime.ITEMS_MAX)
 
 
+class ViewBeat(BaseModel):
+    quelle: str = Field(..., max_length=40)
+    sponsor_ids: list[str] = Field(default_factory=list, max_length=sponsor_reach.VIEW_IDS_MAX)
+
+
+@router.post("/sichtbar", status_code=204)
+async def views_beat(body: ViewBeat, request: Request):
+    """Sichtbarkeit (#1955): welche Logos auf der Sponsorenseite bzw. einer Event-Seite wirklich ins Bild kamen - einmal je
+    Seitenaufruf, nur Summen. Bots und DNT/GPC zählen nicht; Unpassendes wird still verworfen."""
+    if body.sponsor_ids and sponsor_reach.should_count(request.headers):
+        await sponsor_reach.count_views(get_db(), body.sponsor_ids, body.quelle)
+    return Response(status_code=204)
+
+
 @router.post("/bildzeit", status_code=204)
 async def airtime_beat(body: AirtimeBeat, request: Request):
     db = get_db()

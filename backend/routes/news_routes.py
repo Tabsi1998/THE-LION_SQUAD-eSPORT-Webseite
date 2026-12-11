@@ -1108,7 +1108,7 @@ async def admin_list_sponsors(me: dict = Depends(require_area("content", "financ
     for s in sp:
         _sponsor_defaults(s)
         drop_legacy_logo_fields(s)
-        s["reach_30d"] = recent.get(s.get("id"), {"clicks": 0, "seconds": 0})
+        s["reach_30d"] = recent.get(s.get("id"), {"clicks": 0, "views": 0, "seconds": 0})
         # Bilder aus Dolibarr (#880): welche Fassungen da sind und was die Website zeigt - der Upload bleibt der Rückfall.
         s["dolibarr_image_summary"] = sponsor_images.admin_summary(s)
     sp.sort(key=lambda s: (_TIER_ORDER.get(s["tier"], 99), s.get("order_index") or 0, s.get("name") or ""))

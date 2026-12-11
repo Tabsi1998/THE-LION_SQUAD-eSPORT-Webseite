@@ -406,6 +406,7 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
 function ReachSection({ reach, notes = [], excluded, keep }) {
   if (!reach) return null;
   const clicks = reach.clicks || {};
+  const views = reach.views || {};
   const airtime = reach.airtime || {};
   const previous = reach.previous || {};
   const rows = (airtime.rows || []).filter((row) => row.seconds >= 60);
@@ -413,15 +414,20 @@ function ReachSection({ reach, notes = [], excluded, keep }) {
   const shownSeconds = rows.filter((row) => !excluded.has(row.key)).reduce((sum, row) => sum + row.seconds, 0);
   const previousParts = [
     previous.clicks ? `${previous.clicks} ${previous.clicks === 1 ? "Klick" : "Klicks"}` : "",
+    previous.views ? `${previous.views}-mal im Bild` : "",
     previous.seconds ? `${durationText(previous.seconds)} Bildzeit` : "",
   ].filter(Boolean);
-  const nothing = !(clicks.total > 0) && !rows.length && !(notes || []).length;
+  const nothing = !(clicks.total > 0) && !(views.total > 0) && !rows.length && !(notes || []).length;
   return (
-    <FormSection title="Reichweite in Zahlen" hint="Nur Summen, ohne Personenbezug. Bildzeit zählt alle Bildschirme zusammen.">
+    <FormSection title="Reichweite in Zahlen" hint="Nur Summen, ohne Personenbezug. „Im Bild“ heißt: mindestens halb sichtbar, einmal je Seitenaufruf; das Laufband zählt nicht. Bildzeit zählt alle Bildschirme zusammen.">
       <div data-testid="sponsor-report-reach" className="space-y-2">
         {clicks.total > 0 && (
           <CheckField label={`${clicks.total} ${clicks.total === 1 ? "Klick" : "Klicks"} auf die Website über das Logo`} hint={clickSourcesText(clicks.by_source)}
             checked={!excluded.has("reach:clicks")} onChange={(on) => keep("reach:clicks", on)} testId="sponsor-report-keep-reach:clicks" />
+        )}
+        {views.total > 0 && (
+          <CheckField label={`Logo ${views.total}-mal im Bild (Sponsorenseite, Event-Seiten)`} hint={clickSourcesText(views.by_source)}
+            checked={!excluded.has("reach:views")} onChange={(on) => keep("reach:views", on)} testId="sponsor-report-keep-reach:views" />
         )}
         {rows.length > 0 && (
           <>
@@ -441,7 +447,7 @@ function ReachSection({ reach, notes = [], excluded, keep }) {
             checked={!excluded.has("reach:previous")} onChange={(on) => keep("reach:previous", on)} testId="sponsor-report-keep-reach:previous" />
         )}
         {(notes || []).map((note) => <Empty key={note}>{note}</Empty>)}
-        {nothing && <Empty>Im Zeitraum gibt es noch keine Klicks und keine Bildzeit.</Empty>}
+        {nothing && <Empty>Im Zeitraum gibt es noch keine Klicks, keine Sichtbarkeit und keine Bildzeit.</Empty>}
       </div>
     </FormSection>
   );
