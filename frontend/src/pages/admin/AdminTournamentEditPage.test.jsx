@@ -269,7 +269,8 @@ test("die Downloads liegen vollständig in ihrer eigenen Gruppe", async () => {
 
   const downloads = screen.getByTestId("admin-tr-downloads");
   expect(downloads).not.toHaveAttribute("open");
-  for (const key of ["participants", "checkin", "registration-qr", "matches", "match-plan"]) {
+  // Druck-PDFs (#2781) gehören dazu - ein eigener Block im Kopf schob die Reiter am Telefon nach unten.
+  for (const key of ["participants", "checkin", "registration-qr", "matches", "match-plan", "print-poster-a3", "print-poster-a2", "print-stations"]) {
     expect(downloads).toContainElement(screen.getByTestId(`admin-tr-download-${key}`));
   }
 });
