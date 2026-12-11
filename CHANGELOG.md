@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.128.1 (10.12.2026)
+
+### Fehlerbehebungen
+
+* Ergebnis-Bild – Qualifying mit Komma-Zeiten nicht mehr als „keine Zeiten“ abgelehnt (#2888)
+* **turniere:** Läufe-Baum mit Finallauf nennt die letzte Winner-Runde „Winner Final“ (#2901)
+* **turniere:** Nachzügler der Turnierleitung zahlen Startgeld vor Ort (#2915)
+* **turniere:** Startgeld vor Ort verspricht keine Rechnung mehr (#2916)
+* **turniere:** Wer im Finallauf nicht erschienen ist, kommt nicht aufs Podest (#2894)
+
 ## 1.128.0 (10.12.2026)
 
 ### Neu
