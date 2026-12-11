@@ -260,6 +260,29 @@ test("Reichweite: Klicks und Bildzeit je Turnier/Event sehen und per Haken aus d
   expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["airtime:t:t1", "reach:airtime", "reach:previous"]);
 });
 
+test("Reichweite: der Haken „Klicks“ nimmt die Klicks aus dem PDF - und wieder gesetzt sind sie zurück", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, proof: { ...VIEW.proof, reach: REACH } } });
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-leistungen"));
+  const reach = screen.getByTestId("sponsor-report-reach");
+  const clicks = within(reach).getByTestId("sponsor-report-keep-reach:clicks");
+  expect(clicks).toBeChecked();
+  fireEvent.click(clicks);
+  expect(clicks).not.toBeChecked();
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1));
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["reach:clicks"]);
+
+  fireEvent.click(clicks);
+  expect(clicks).toBeChecked();
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual([]);
+});
+
 test("Reichweite: ohne Messung der Satz des Servers statt einer Null", async () => {
   const empty = { ...REACH, clicks: { total: 0, by_source: {}, measured_since: null }, airtime: { seconds: 0, rows: [], measured_since: null }, previous: null };
   const notes = ["Klicks auf dein Logo zählen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl."];
