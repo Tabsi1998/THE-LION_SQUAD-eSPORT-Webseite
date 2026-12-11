@@ -307,6 +307,25 @@ So gehst du ein größeres Update an:
    [Geräteabnahme](../../mobile/RELEASE_SMOKE_TEST.md), bevor eine App-Version veröffentlicht wird.
 4. PR mit `chore:` (oder `feat!:`, wenn sich für Nutzer etwas sichtbar ändert), CI grün, mergen.
 
+## Doku-Screenshots neu aufnehmen
+
+[`scripts/render_doc_images.py`](../../scripts/render_doc_images.py) lässt alle Specs mit Bildausgabe laufen und
+ersetzt in `docs/assets` und `docs/handbuch/bilder` die vorhandenen Bilder mit gleichem Namen (#2733). Die rohen
+Aufnahmen gehören in einen Ordner außerhalb des Repos:
+
+```bash
+python scripts/render_doc_images.py aufnehmen --ziel /tmp/doku-bilder            # nachgestellte API
+ABNAHME_SHOTS=/tmp/doku-bilder/abnahme bash scripts/run_abnahme_all.sh up         # eigener Abnahme-Stand
+ABNAHME_SHOTS=/tmp/doku-bilder/abnahme bash scripts/run_abnahme_all.sh run
+python scripts/render_doc_images.py uebernehmen --ziel /tmp/doku-bilder
+```
+
+Jeden Treffer vor dem Commit ansehen: Nicht jede Aufnahme zeigt denselben Ausschnitt und Zustand wie das alte
+Bild. `--nur-liste <datei>` beschränkt das Ersetzen auf die angeführten Pfade. Mit `--budget <sekunden>` läuft
+`aufnehmen` in Teilen und macht beim nächsten Aufruf weiter. Hilfe-Bilder: [FAQ-Doku](hilfe-bilder.md).
+Bilder, für die es noch keine wiederholbare Aufnahme gibt, stehen in
+`backend/tests/contracts/bilder_altes_blau.txt`.
+
 ## README-Bilder
 
 Die Bilder in [`docs/assets/readme/`](../assets/readme) zeigen nur Testdaten aus dem
