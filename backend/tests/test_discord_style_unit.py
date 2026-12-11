@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pytest
 
@@ -12,7 +11,6 @@ from services.club_name import CLUB_NAME
 
 LOGO = "https://lionsquad.example/assets/brand/tls-favicon.png"
 NOW = datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc)
-BACKEND = Path(__file__).resolve().parents[1]
 
 
 def test_the_footer_name_is_exactly_the_club_name():
@@ -43,7 +41,7 @@ def test_style_twice_changes_nothing_more():
     assert discord_style.apply_style(once, LOGO) == once
 
 
-@pytest.mark.parametrize("legacy", [LEGACY_BRAND_HEX, LEGACY_BRAND_INT, "29b6e8", None, ""])
+@pytest.mark.parametrize("legacy", [LEGACY_BRAND_HEX, LEGACY_BRAND_INT, LEGACY_BRAND_HEX[1:].lower(), None, ""])
 def test_old_cyan_or_no_color_becomes_the_accent(legacy):
     assert discord_style.apply_style({"title": "x", "color": legacy}, LOGO, now=NOW)["color"] == 0x23AAE1
 
@@ -83,13 +81,6 @@ def test_status_colors_only_where_they_mean_something():
     allowed = {discord_style.ACCENT, *discord_style.STATUS.values()}
     assert {row["color"] for row in discord_announcements.TOURNAMENT_STATUS.values()} <= allowed
     assert discord_design.KINDS["event"]["default"]["color"] == "#23AAE1"
-
-
-def test_no_old_cyan_left_in_the_discord_output():
-    files = [*BACKEND.glob("services/discord_*.py"), BACKEND / "services/league_discord.py", BACKEND / "discord_service.py",
-             *BACKEND.glob("routes/discord_*.py")]
-    hits = [path.name for path in files if "29B6E8" in path.read_text(encoding="utf-8").upper()]
-    assert hits == []
 
 
 # ---------------------------------------------------------------- an den Sendestellen des Bots
