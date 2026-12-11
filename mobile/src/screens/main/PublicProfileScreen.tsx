@@ -41,6 +41,7 @@ import { LeagueOverallStanding } from "../../components/league/LeagueOverallStan
 import { LeagueSeasonHistory } from "../../components/league/LeagueSeasonHistory";
 import { LeagueCurrentCard } from "../../components/league/LeagueCurrentCard";
 import type { LeagueCurrentRow } from "../../lib/leagueCurrent";
+import { LeagueSeasonLine } from "../../components/league/LeagueSeasonLine";
 import { LeagueMomentHint } from "../../components/league/LeagueMomentHint";
 import type { LeagueMoment } from "../../lib/leagueMoments";
 import { RewardChip } from "../../components/league/RewardArt";
@@ -530,6 +531,8 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
 
             {/* Aktuelle Ligen (#2590): laufende Staffeln vor der Historie, wie im Web. */}
             {hiddenForOthers ? null : <LeagueCurrentCard rows={shown.league_current} nameOf={(row) => row.display_name || row.squad_name} testID="profile-league-current" />}
+            {/* Saisonverlauf als Linie (#2590, Web #1630): Platz je Season auf der Leiter aus Liga N und Platz. */}
+            {hiddenForOthers ? null : <LeagueSeasonLine rows={shown.league_history} testID="profile-season-line" />}
 
             {/* Season-Historie (#2173, F.2): je abgeschlossener Liga-Staffel Platz, Meister, Auf- oder Abstieg. */}
             {hiddenForOthers ? null : <LeagueSeasonHistory rows={shown.league_history} showTeam testID="profile-league-history" />}

@@ -435,3 +435,13 @@ test("fremdes Profil: „Aktuelle Ligen“ mit Liga N, Platz und Name der Person
   expect(screen.getByTestId("profile-league-current-kr1-name")).toHaveTextContent("KiwiKomet");
   expect(screen.getByTestId("profile-league-current-kr1-place")).toHaveTextContent("Platz 3 von 8");
 });
+
+// Saisonverlauf (#2590, Web #1630): eine Linie für die Person aus `league_history` - unter zwei Seasons nichts.
+test("fremdes Profil: Saisonverlauf als Linie aus der Season-Historie", async () => {
+  const history = (number: number, level: number, rank: number) => ({ season_id: `s${number}`, season_name: `Season ${number}`, league_name: "CoD-Liga",
+    closed_at: `2026-0${number}-01`, rank, of: 8, badge: { level }, display_name: "Lions A" });
+  mockPublic.kiwiExtra = { league_history: [history(1, 2, 1), history(2, 1, 4)] };
+  await render(<PublicProfileScreen navigation={navigation} route={{ key: "p", name: "PublicProfile", params: { username: "kiwikomet" } } as never} />);
+  await waitFor(() => expect(screen.getByTestId("profile-season-line")).toBeTruthy());
+  expect(screen.getByTestId("profile-season-line-chart").props.accessibilityLabel).toBe("Saisonverlauf: Season 1: Liga 2, Platz 1 von 8; Season 2: Liga 1, Platz 4 von 8");
+});
