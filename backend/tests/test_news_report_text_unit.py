@@ -59,6 +59,19 @@ def test_members_are_bold_in_the_table_and_praised_in_their_own_block():
     assert any(word in members for word in ("Glückwunsch", "Gratulation"))
 
 
+
+def test_a_linked_member_is_bold_inside_the_link_never_around_it():
+    """Sternchen um einen Link zeigt die Website in einer Tabellenzelle als Zeichen an (TAB-537) - fett steht in der
+    Beschriftung. Der Darstellungstest dazu: ``frontend/src/lib/markdownLite.test.js``."""
+    table = {"title": "Endstand", "columns": ["Platz", "Name"], "more": 0, "rows": [
+        {"cells": ["1.", {"text": "Lena", "href": "/members/lena"}, ""], "member": True},
+        {"cells": ["2.", {"text": "Noah", "href": None}, "5"], "member": False}]}
+    body = text.render(_facts(table=table))["content"]
+    assert "| **1.** | [**Lena**](/members/lena) | – |" in body
+    assert "| 2. | Noah | 5 |" in body
+    assert "**[" not in body and ")**" not in body
+
+
 def test_the_club_name_comes_from_the_branding():
     body = text.render(_facts(club_name="Löwen Testverein"))["content"]
     assert "Von Löwen Testverein waren dabei:" in body or "So lief es für unsere Mitglieder:" in body
@@ -131,3 +144,49 @@ def test_kinds_use_their_own_words():
     assert series["excerpt"].startswith("Die Serie „Mario Kart Cup“ ist abgeschlossen.")
     assert "## Das Podest der Teams" in series["content"]
     assert "- **1. Platz:** Lions Racing (mit Vereinsmitgliedern)" in series["content"]
+
+
+def test_profile_links_only_to_own_member_pages():
+    assert text.linked_name("Lena", "/members/lena") == "[Lena](/members/lena)"
+    for bad in ("https://evil.example/members/x", "/members/a b", "/members/a)b", "//evil.example", None, ""):
+        assert text.linked_name("Lena", bad) == "Lena", bad
+    assert text.linked_name("*Lena*", "/members/lena") == "[∗Lena∗](/members/lena)"
+
+
+def test_racing_member_stats_spotlight_and_awards():
+    eins = {"name": "Lena", "href": "/members/lena", "rank": 3, "of": 37, "points": 397, "podiums": 2, "wins": 0,
+            "rounds_played": 22, "rounds_total": 23, "rounds_word": "Rennen", "retirements": 0, "team_name": "Probe Team",
+            "previous_rank": 16, "previous_season": "2025 / 2", "feats": []}
+    zwei = {"name": "Tom", "rank": 14, "of": 37, "points": 144, "rounds_played": 21, "rounds_total": 23,
+            "rounds_word": "Rennen", "retirements": 6, "feats": []}
+    facts = _facts(kind="series", count_unit="drivers", members=[eins, zwei], spotlight=eins,
+                   club_teams=[{"name": "Probe Team", "rank": 3, "of": 12, "points": 625}],
+                   awards=[{"title": "Driver of the Season", "name": "Lena", "href": "/members/lena"}, {"title": "Ehrenrunde", "name": ""}])
+    body = text.render(facts)["content"]
+    assert "[Lena](/members/lena)" in body.split("## ")[0], "das beste Mitglied steht im Einstieg"
+    spot = body.split("## Im Blick: Lena")[1].split("## ")[0]
+    assert "- **Rennen:** 22 von 23" in spot and "- **Ausfälle:** keine" in spot
+    assert "- **Vorsaison:** Platz 16 in 2025 / 2 (+13 Plätze)" in spot
+    assert "Gegenüber der Saison 2025 / 2 (Platz 16) ist das 13 Plätze besser." in spot
+    assert "Ohne einen einzigen Ausfall." in spot
+    assert "- **Driver of the Season:** [Lena](/members/lena)" in body and "- **Ehrenrunde:**" in body
+    members = body.split("## Unsere Spieler")[1].split("## ")[0]
+    assert "- Tom – Platz 14 von 37 · 144 Punkte · 21 von 23 Rennen · 6 Ausfälle. Danke an Tom fürs Mitmachen!" in members
+    assert "Unser Team in der Teamwertung:" in members and "- **Probe Team** – Platz 3 von 12, 625 Punkte" in members
+
+
+def test_all_races_without_a_retirement_is_said_once():
+    member = {"name": "Lena", "rank": 5, "of": 20, "rounds_played": 10, "rounds_total": 10, "rounds_word": "Rennen", "retirements": 0}
+    sentence = text._praise(_facts(kind="series"), member)
+    assert sentence.endswith("Bei allen 10 Rennen am Start - und ohne einen einzigen Ausfall.")
+
+
+def test_members_far_down_the_table_stay_in_it():
+    from services.news_report_sources import TABLE_LIMIT, _table
+
+    rows = [{"cells": [f"{n}.", f"P{n}"], "member": n == 30} for n in range(1, 38)]
+    table = _table("Gesamtwertung", ["Platz", "Name"], rows, keep_members=True)
+    assert len(table["rows"]) == TABLE_LIMIT + 1 and table["rows"][-1]["cells"][1] == "P30"
+    assert table["more"] == 37 - TABLE_LIMIT - 1
+    body = text._table_block(table, "Verein")
+    assert "Ausgelassen: 20 Plätze ohne Vereinsmitglied" in "\n".join(body)

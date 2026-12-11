@@ -14,6 +14,15 @@ Die Daten (``facts``):
 - ``table`` und ``team_table``: ``{title, columns, rows, more}`` - ``rows``: ``{cells, member}``, Zellen als Text;
   Zeilen von Vereinsmitgliedern stehen fett
 - ``club_name``: der Vereinsname aus dem Branding
+- ``spotlight``: das Mitglied mit dem besten Ergebnis, wenn es vorne mitfährt - es steht schon im Einstieg und bekommt
+  einen eigenen Absatz (#1668, Schritt 1)
+- ``club_teams``: ``[{name, rank, of, points}]`` - Vereinsteams in der Teamwertung
+- ``awards``: ``[{title, name, href}]`` - von Hand ergänzte Auszeichnungen („Driver of the Season“)
+
+Mitglieder (``members``, ``podium``, Tabellenzellen) tragen ``href``, wenn sie ein öffentliches Vereinsprofil haben - dann
+steht ihr Name als Link darauf (nur Adressen unter ``/members/``). Mitglieder bei Serien zusätzlich: ``points``,
+``podiums``, ``wins``, ``rounds_played``/``rounds_total`` mit ``rounds_word``, ``retirements`` (nur Rennserien),
+``team_name``, ``previous_season``.
 - ``highlights``: ``[{label, text}]``
 - ``members``: ``[{name, rank, of, team, previous_rank, feats}]`` - nur Vereinsmitglieder, nur öffentliche Namen
 - ``link`` und ``link_label``: Adresse der Seite (beginnt mit „/“)
@@ -53,6 +62,20 @@ NEUTRAL = "Spieler"
 # Bezugszeitpunkt für ``format_range``: ein Jahr, das nie das laufende ist - so steht das Jahr immer dabei. Ein Bericht
 # wird oft erst Tage später gelesen, auch über den Jahreswechsel.
 WITH_YEAR = datetime(1900, 1, 1, tzinfo=timezone.utc)
+
+
+def linked_name(value, href=None, *, bold: bool = False) -> str:
+    """Ein Name, mit Link auf das Vereinsprofil, wenn es eines gibt - nur eigene Adressen unter ``/members/``.
+
+    ``bold``: fett - beim Link in der Beschriftung (``[**Name**](…)``). Sternchen um den Link zeigt markdownLite in einer
+    Tabellenzelle als Zeichen an (#1668, TAB-537)."""
+    name = plain_name(value)
+    if bold:
+        name = f"**{name}**"
+    href = str(href or "")
+    if href.startswith("/members/") and all(char not in href for char in " ()[]<>\"\'"):
+        return f"[{name}]({href})"
+    return name
 
 
 def plain_name(value) -> str:
@@ -138,7 +161,7 @@ def _podium_block(rows: list[dict], heading: str) -> list[str]:
         return []
     lines = [f"## {heading}", ""]
     for row in rows:
-        text = f"**{row.get('rank')}. Platz:** {plain_name(row.get('name'))}"
+        text = f"**{row.get('rank')}. Platz:** {linked_name(row.get('name'), row.get('href'))}"
         if row.get("detail"):
             text += f" – {plain_name(row['detail'])}"
         if row.get("member"):
@@ -165,11 +188,29 @@ def _intro(facts: dict) -> str:
             f"Ganz vorne steht am Ende {who}.",
             f"Gewonnen hat {who}.",
         ], "winner")
+    spotlight = facts.get("spotlight")
+    if spotlight:
+        opening += " " + _spotlight_sentence(facts, spotlight)
     return opening
 
 
-def _praise(facts: dict, member: dict) -> str:
-    """Ein Satz Lob je Vereinsspieler - nach Platz, dazu Verbesserung und Bestleistungen. Sachlich, nicht überschwänglich."""
+def _spotlight_sentence(facts: dict, member: dict) -> str:
+    """Der Satz im Einstieg über das beste Mitglied - so steht das Vereinsergebnis nicht erst ganz unten."""
+    club = facts.get("club_name") or CLUB_NAME
+    name = linked_name(member.get("name"), member.get("href"))
+    rank, of = member.get("rank"), member.get("of")
+    if rank == 1:
+        return f"Ein besonderer Erfolg für {club}: Der Sieg geht an unser Mitglied {name}."
+    if rank in (2, 3):
+        return _pick(facts, [f"Aus Sicht von {club} besonders erfreulich: {name} fährt auf Platz {rank} und damit aufs Podest.",
+                             f"Für {club} steht {name} als {rank}. auf dem Podest."], "spotlight")
+    return _pick(facts, [f"Bestes Ergebnis für {club}: Platz {rank} von {of} durch {name}.",
+                         f"Für {club} ganz vorne dabei: {name} auf Platz {rank} von {of}."], "spotlight")
+
+
+def _praise(facts: dict, member: dict, *, place: bool = True) -> str:
+    """Ein Satz Lob je Vereinsspieler - nach Platz, dazu Verbesserung und Bestleistungen. Sachlich, nicht überschwänglich.
+    ``place=False``: der Platz steht schon in der Zeile davor (Kennzahlen) - der Satz wiederholt ihn nicht."""
     name = plain_name(member.get("name"))
     rank, of = member.get("rank"), member.get("of")
     salt = f"praise:{member.get('name')}"
@@ -178,6 +219,9 @@ def _praise(facts: dict, member: dict) -> str:
     elif rank in (2, 3):
         sentence = _pick(facts, [f"{name} steht als {rank}. auf dem Podest. Starke Leistung!",
                                  f"Mit Platz {rank} schafft es {name} aufs Podest - gut gemacht!"], salt)
+    elif rank and of and not place:
+        sentence = (_pick(facts, [f"Ein starkes Ergebnis für {name}.", f"{name} ist ganz vorne mit dabei."], salt)
+                    if rank <= max(3, of // 3) else f"Danke an {name} fürs Mitmachen!")
     elif rank and of and rank <= max(3, of // 3):
         sentence = _pick(facts, [f"{name} landet auf Platz {rank} von {of} - ein starkes Ergebnis.",
                                  f"Platz {rank} von {of} für {name}: ganz vorne mit dabei."], salt)
@@ -190,7 +234,15 @@ def _praise(facts: dict, member: dict) -> str:
     previous = member.get("previous_rank")
     if rank and previous and previous > rank:
         gain = previous - rank
-        sentence += f" Gegenüber der letzten Saison (Platz {previous}) ist das {'ein Platz' if gain == 1 else f'{gain} Plätze'} besser."
+        season = f"der Saison {plain_name(member['previous_season'])}" if member.get("previous_season") else "der letzten Saison"
+        sentence += f" Gegenüber {season} (Platz {previous}) ist das {'ein Platz' if gain == 1 else f'{gain} Plätze'} besser."
+    played, total = member.get("rounds_played"), member.get("rounds_total")
+    word = member.get("rounds_word") or "Rennen"
+    if played and total and played >= total and total >= 3:
+        sentence += f" Bei allen {total} {word} am Start"
+        sentence += " - und ohne einen einzigen Ausfall." if member.get("retirements") == 0 else "."
+    elif member.get("retirements") == 0 and played and played >= 3:
+        sentence += " Ohne einen einzigen Ausfall."
     feats = [plain_name(item) for item in member.get("feats") or [] if item]
     if feats:
         sentence += f" Außerdem: {_names(feats)}."
@@ -209,7 +261,79 @@ def _members_block(facts: dict) -> list[str]:
     ], "members"))
     lines.append("")
     for member in members:
-        lines.append(f"- {_praise(facts, member)}")
+        stats = _stat_line(member)
+        lines.append(f"- {linked_name(member.get('name'), member.get('href'))}{f' – {stats}' if stats else ''}. {_praise(facts, member, place=not stats)}")
+    teams = facts.get("club_teams") or []
+    if teams:
+        lines.append("")
+        lines.append("Unsere Teams in der Teamwertung:" if len(teams) > 1 else "Unser Team in der Teamwertung:")
+        lines.append("")
+        for team in teams:
+            text = f"**{plain_name(team.get('name'))}** – Platz {team.get('rank')}"
+            if team.get("of"):
+                text += f" von {team['of']}"
+            if team.get("points") is not None:
+                text += f", {_count_text(team['points'], 'Punkt', 'Punkte')}"
+            lines.append(f"- {text}")
+    return lines
+
+
+def _count_text(value, one: str, many: str) -> str:
+    return f"{value} {one if value == 1 else many}"
+
+
+def _stat_line(member: dict) -> str:
+    """Die Zahlen eines Mitglieds in einer Zeile - was fehlt, entfällt."""
+    parts = []
+    if member.get("rank") and member.get("of"):
+        parts.append(f"Platz {member['rank']} von {member['of']}")
+    if member.get("points") is not None:
+        parts.append(_count_text(member["points"], "Punkt", "Punkte"))
+    if member.get("rounds_played") and member.get("rounds_total"):
+        parts.append(f"{member['rounds_played']} von {member['rounds_total']} {member.get('rounds_word') or 'Rennen'}")
+    if member.get("retirements") is not None and member.get("rounds_played"):
+        parts.append("keine Ausfälle" if member["retirements"] == 0 else _count_text(member["retirements"], "Ausfall", "Ausfälle"))
+    return " · ".join(parts)
+
+
+def _spotlight_block(facts: dict) -> list[str]:
+    """Eigener Absatz für das beste Mitglied: der Satz Lob und die Zahlen als Liste."""
+    member = facts.get("spotlight")
+    if not member:
+        return []
+    lines = [f"## Im Blick: {plain_name(member.get('name'))}", "", _praise(facts, member), ""]
+    facts_list = [("Platz", f"{member['rank']} von {member['of']}" if member.get("rank") and member.get("of") else None),
+                  ("Punkte", str(member["points"]) if member.get("points") is not None else None),
+                  ("Siege", str(member["wins"]) if member.get("wins") else None),
+                  ("Podien", str(member["podiums"]) if member.get("podiums") else None)]
+    if member.get("rounds_played") and member.get("rounds_total"):
+        facts_list.append((member.get("rounds_word") or "Rennen", f"{member['rounds_played']} von {member['rounds_total']}"))
+    if member.get("retirements") is not None and member.get("rounds_played"):
+        facts_list.append(("Ausfälle", "keine" if member["retirements"] == 0 else str(member["retirements"])))
+    if member.get("team_name"):
+        facts_list.append(("Team", plain_name(member["team_name"])))
+    previous = member.get("previous_rank")
+    if previous and member.get("rank") and member.get("previous_season"):
+        diff = previous - member["rank"]
+        sign = f"+{diff}" if diff > 0 else str(diff)
+        facts_list.append(("Vorsaison", f"Platz {previous} in {plain_name(member['previous_season'])} "
+                                        f"({sign} {'Platz' if abs(diff) == 1 else 'Plätze'})" if diff else
+                                        f"Platz {previous} in {plain_name(member['previous_season'])}"))
+    lines += [f"- **{label}:** {value}" for label, value in facts_list if value]
+    if member.get("href"):
+        lines += ["", f"Zum Profil: {linked_name(member.get('name'), member['href'])}"]
+    return lines
+
+
+def _awards_block(facts: dict) -> list[str]:
+    """Von Hand ergänzte Auszeichnungen - ein Titel, ein Name, je Zeile."""
+    awards = [item for item in facts.get("awards") or [] if str(item.get("title") or "").strip()]
+    if not awards:
+        return []
+    lines = ["## Auszeichnungen", ""]
+    for item in awards:
+        name = str(item.get("name") or "").strip()
+        lines.append(f"- **{plain_name(item['title'])}:**" + (f" {linked_name(name, item.get('href'))}" if name else ""))
     return lines
 
 
@@ -223,6 +347,17 @@ def _highlights_block(facts: dict) -> list[str]:
     return lines
 
 
+def _cell(cell, bold: bool = False) -> str:
+    """Eine Tabellenzelle: Text oder ``{text, href}`` (Name mit Profil-Link); leer als Strich. ``bold``: Zeile eines
+    Vereinsmitglieds - fett steht beim Link in der Beschriftung, nie um den Link."""
+    if isinstance(cell, dict):
+        text = cell.get("text")
+        return linked_name(text, cell.get("href"), bold=bold) if str(text or "").strip() else "–"
+    if not str(cell or "").strip():
+        return "–"
+    return f"**{plain_name(cell)}**" if bold else plain_name(cell)
+
+
 def _table_block(table: dict | None, club: str) -> list[str]:
     if not table or not table.get("rows"):
         return []
@@ -231,9 +366,7 @@ def _table_block(table: dict | None, club: str) -> list[str]:
     lines.append("| " + " | ".join(columns) + " |")
     lines.append("| " + " | ".join("---" for _ in columns) + " |")
     for row in table["rows"]:
-        cells = [plain_name(cell) if str(cell or "").strip() else "–" for cell in row["cells"]]
-        if row.get("member"):
-            cells = [f"**{cell}**" for cell in cells]
+        cells = [_cell(cell, bool(row.get("member"))) for cell in row["cells"]]
         lines.append("| " + " | ".join(cells) + " |")
     if any(row.get("member") for row in table["rows"]):
         lines.append("")
@@ -241,7 +374,9 @@ def _table_block(table: dict | None, club: str) -> list[str]:
     if table.get("more"):
         more = int(table["more"])
         lines.append("")
-        lines.append(f"Dazu {more} {'weiterer Platz' if more == 1 else 'weitere Plätze'} - die ganze Tabelle steht auf der Seite.")
+        lines.append(f"Dazu {more} {'weiterer Platz' if more == 1 else 'weitere Plätze'} - die ganze Tabelle steht auf der Seite."
+                     if not table.get("gap") else
+                     f"Ausgelassen: {more} {'Platz' if more == 1 else 'Plätze'} ohne Vereinsmitglied - die ganze Tabelle steht auf der Seite.")
     return lines
 
 
@@ -252,7 +387,9 @@ def content(facts: dict) -> str:
         _facts_block(facts),
         _podium_block(facts.get("podium") or [], "Das Podest"),
         _podium_block(facts.get("team_podium") or [], "Das Podest der Teams"),
+        _spotlight_block(facts),
         _highlights_block(facts),
+        _awards_block(facts),
         _members_block(facts),
         _table_block(facts.get("table"), facts.get("club_name") or CLUB_NAME),
         _table_block(facts.get("team_table"), facts.get("club_name") or CLUB_NAME),

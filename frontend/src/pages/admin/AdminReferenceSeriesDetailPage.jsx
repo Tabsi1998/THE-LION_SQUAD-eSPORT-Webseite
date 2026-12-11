@@ -154,7 +154,7 @@ export default function AdminReferenceSeriesDetailPage() {
                 </button>
               )}
               {/* News-Entwurf aus der abgeschlossenen Saison (#1668). */}
-              <NewsDraftButton kind="series" allowed={board} id={series.id} finished={series.status === "completed"} />
+              <NewsDraftButton kind="series" allowed={board} withAwards id={series.id} finished={series.status === "completed"} />
               <button type="button" onClick={() => setEditing(true)} data-testid="series-detail-edit" className="tls-btn tls-btn--secondary px-4 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
                 <Pencil className="w-3.5 h-3.5" /> Bearbeiten
               </button>

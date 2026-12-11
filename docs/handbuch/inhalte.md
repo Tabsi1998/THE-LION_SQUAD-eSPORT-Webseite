@@ -218,6 +218,15 @@ ohne KI, aus festen Textbausteinen:
 - **Endstand** bzw. **Gesamtwertung** (die ersten 16, der Rest steht auf der Seite) und der **Link** zur Turnier-, Fast-Lap-
   bzw. Serienseite. Das **Titelbild** kommt vom Turnier bzw. der Fast Lap, sonst vom Event; bei der Serie das Logo.
 
+**Bei Serien** (vor allem Rennserien) stehen die Vereinsfahrer vorne: Das beste Mitglied wird – wenn es unter den
+ersten zehn oder im ersten Drittel landet – schon im Einstieg genannt und bekommt einen eigenen Absatz **„Im Blick“** mit
+Platz, Punkten, Siegen, Podien, gefahrenen Rennen von gesamt, Ausfällen, Team und dem Vergleich zur Vorsaison derselben
+Serie („Platz 16 in 2025 / 2 (+13 Plätze)“). In „Unsere Spieler“ steht jedes Mitglied mit diesen Zahlen in einer Zeile,
+darunter die Vereinsteams in der Teamwertung. Namen mit Vereinsprofil sind auf das Profil verlinkt (Podest, Absätze,
+Tabelle); Mitglieder weiter hinten bleiben in der Tabelle, ausgelassen werden nur Plätze ohne Mitglied. Vor dem Erstellen
+fragt ein Dialog nach **eigenen Auszeichnungen** (z. B. „Driver of the Season“ – Titel und Name, freie Zeilen); sie stehen
+unter „Auszeichnungen“ und bleiben am Entwurf gemerkt.
+
 Es entsteht **immer nur ein Entwurf** (Kategorie „Rückblick“, gleiche Sichtbarkeit wie die Quelle, nie offener). Ihr prüft
 ihn im Editor und veröffentlicht ihn selbst – vorher geht nichts hinaus (kein Newsletter, kein Discord, kein Push).
 **Ein zweiter Klick** öffnet denselben Entwurf: Habt ihr ihn noch nicht angefasst, kommen die neuesten Daten hinein;

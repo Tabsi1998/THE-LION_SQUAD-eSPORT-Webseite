@@ -238,7 +238,7 @@ async def test_a_completed_series_draft_shows_only_public_names(flow):
     body = post["content"]
     assert "Probe Monatscup 2026" in post["title"] or "Probe Monatscup 2026" in body
     assert "Versteckt Gamma" not in body and "Versteckt Gamma" not in post["title"], "ausgeblendete Namen nie"
-    assert "- **1. Platz:** Probe Alpha – 18 Punkte (Vereinsmitglied)" in body
+    assert "- **1. Platz:** [Probe Alpha](/members/probe-alpha) – 18 Punkte (Vereinsmitglied)" in body, "Profil verlinkt"
     assert "- **Wo:** veranstaltet von Probe Liga" in body
     assert "- **Wann:** So 1. – So 8. November 2026" in body
     members = body.split("## Unsere Spieler")[1].split("## ")[0]
@@ -260,6 +260,65 @@ async def test_two_clicks_at_once_still_give_one_draft(flow):
     assert first.status_code == 200 and second.status_code == 200, (first.text, second.text)
     assert first.json()["news_id"] == second.json()["news_id"]
     assert await flow.db.news_posts.count_documents({"report_source": "tournament:t-cup"}) == 1
+
+
+async def _racing(flow):
+    """Rennserie mit drei Vereinsfahrern und Vereinsteams (Setup aus dem Seitentest), dazu die Vorsaison 2025."""
+    from test_reference_series_racing_page_flow import _series as add_series, _setup as racing_setup
+
+    admin, lineage, series, rounds = await racing_setup(flow)
+    await flow.db.reference_rounds.update_one({"id": rounds["R3"]}, {"$set": {"status": "cancelled"}})
+    await flow.db.reference_series.update_one({"id": series["id"]}, {"$set": {"status": "completed"}})
+    before = await add_series(flow, lineage["id"], "2025", tier="F1", status="completed")
+    await flow.db.reference_participants.insert_one({"series_id": before["id"], "id": "alt-lion1", "name": "Probe Lion Eins",
+                                                     "link": "member", "profile_id": "profil-lion1", "is_club_member": True})
+    await flow.db.reference_standings.insert_one({"series_id": before["id"], "scope": "drivers", "round_seq": 9,
+                                                  "rows": [{"participant_id": "alt-lion1", "rank": 6}]})
+    return admin, lineage, series
+
+
+@pytest.mark.asyncio
+async def test_racing_draft_puts_our_drivers_first(flow):
+    """Fabians Muster (#1668, Schritt 1): Vereinsfahrer oben gelobt, verlinkt, mit Rennen, Ausfällen, Team und Vorsaison."""
+    _, lineage, series = await _racing(flow)
+    answer = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    body = post["content"]
+    intro = body.split("## ")[0]
+    assert "[Probe Lion Eins](/members/probe-lion-1)" in intro, "das beste Mitglied steht schon im Einstieg"
+    assert "Platz 2" in intro or "als 2. auf dem Podest" in intro
+    spot = body.split("## Im Blick: Probe Lion Eins")[1].split("## ")[0]
+    for line in ("- **Platz:** 2 von 7", "- **Rennen:** 2 von 2", "- **Ausfälle:** keine", "- **Team:** Probe Löwen",
+                 "- **Vorsaison:** Platz 6 in 2025 F1 (+4 Plätze)"):
+        assert line in spot, line
+    assert "Gegenüber der Saison 2025 F1 (Platz 6) ist das 4 Plätze besser." in spot
+    members = body.split("## Unsere Spieler")[1].split("## Gesamtwertung")[0]
+    assert "[Probe Lion Zwei](/members/probe-lion-2) – Platz 6 von 7 · 12 Punkte · 1 von 2 Rennen · 1 Ausfall." in members
+    assert "- **Probe Löwen** – Platz 2 von 4, 55 Punkte" in members, "Vereinsteams in der Teamwertung"
+    assert "| **2.** | [**Probe Lion Eins**](/members/probe-lion-1) | **43** | **1** |" in body
+    assert "Fremd Versteckt" not in body and "[Fremd Eins]" not in body, "Fremde ohne Link, ausgeblendete gar nicht"
+
+
+@pytest.mark.asyncio
+async def test_own_awards_are_kept_with_the_draft(flow):
+    _, lineage, series = await _racing(flow)
+    awards = [{"title": "Driver of the Season", "name": "Probe Lion Eins"}, {"title": "Comeback des Jahres", "name": "Jemand Fremdes"},
+              {"title": "   ", "name": "leer"}]
+    first = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"], "awards": awards})).json()
+    assert first["awards"] == awards[:2], "leere Titel fallen weg"
+    body = (await flow.db.news_posts.find_one({"id": first["news_id"]}))["content"]
+    assert "- **Driver of the Season:** [Probe Lion Eins](/members/probe-lion-1)" in body, "Name mit Profil wird verlinkt"
+    assert "- **Comeback des Jahres:** Jemand Fremdes" in body
+    # Ohne Angabe bleiben die gemerkten Auszeichnungen; der Stand nennt sie für den Dialog.
+    again = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    assert again["state"] == "unchanged" and again["awards"] == awards[:2]
+    assert (await flow.get(f"{DRAFTS}/series/{series['id']}")).json()["awards"] == awards[:2]
+    # Eine leere Liste nimmt sie heraus.
+    cleared = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"], "awards": []})).json()
+    assert cleared["state"] == "updated" and cleared["awards"] == []
+    assert "## Auszeichnungen" not in (await flow.db.news_posts.find_one({"id": first["news_id"]}))["content"]
+    too_many = await flow.post(DRAFTS, json={"kind": "series", "id": series["id"], "awards": [{"title": "x"}] * 11})
+    assert too_many.status_code == 422
 
 
 # ---------------------------------------------------------------- Befunde aus der Prüfung (TAB-537)
