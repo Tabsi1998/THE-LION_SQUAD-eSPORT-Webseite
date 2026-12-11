@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import logging
 
+from services import pricing
 from services.event_notifications import kept_invoice_line
 from services.match_audience import player_user_ids, responsible_user_ids, users_for
 from services.notification_preferences import send_user_template
 from services.tournament_fees import BILLABLE_STATUSES
+from services.tournament_onsite_fees import ONSITE_OPEN
 from services.tournament_rules import self_checkin_allowed
 from services.user_notifications import build_public_url, create_user_notification
 
@@ -47,6 +49,15 @@ def _checkin_line(tournament: dict) -> str:
     return f"Check-in vor Ort bei der Turnierleitung ab {start}."
 
 
+def _onsite_line(registration: dict) -> str:
+    """Startgeld vor Ort (#2902): offen heißt „beim Check-in bar oder mit Karte“ - sonst klingt es nach Rechnung oder gratis."""
+    snapshot = registration.get("price_snapshot") or {}
+    if registration.get("billing_status") != ONSITE_OPEN or not snapshot.get("total_cents"):
+        return ""
+    amount = pricing.format_cents(int(snapshot["total_cents"]), snapshot.get("currency") or "EUR")
+    return f"Das Startgeld ({amount}) zahlst du beim Check-in vor Ort – bar oder mit Karte; den Beleg bekommst du danach."
+
+
 def registration_message(tournament: dict, status: str, previous: str | None = None, reason: str | None = None,
                          registration: dict | None = None) -> dict | None:
     """Titel, Text und Mail-Vorlage für einen Stand der Anmeldung - oder nichts, wenn es dazu keine Nachricht gibt.
@@ -58,10 +69,11 @@ def registration_message(tournament: dict, status: str, previous: str | None = N
         promoted = previous == "waitlist"
         detail = "Ein Platz ist frei geworden – du bist von der Warteliste nachgerückt." if promoted else ""
         kept = kept_invoice_line(registration or {}, BILLABLE_STATUSES)
+        onsite = _onsite_line(registration or {})
         checkin = _checkin_line(tournament) if status == "approved" else ""
-        body = " ".join(part for part in (detail or "Deine Anmeldung ist bestätigt.", kept, checkin) if part)
+        body = " ".join(part for part in (detail or "Deine Anmeldung ist bestätigt.", kept, onsite, checkin) if part)
         return {"title": f"{'Nachgerückt' if promoted else 'Du bist dabei'}: {title}", "body": body,
-                "template": "registration_approved", "detail": " ".join(part for part in (detail, kept, checkin) if part)}
+                "template": "registration_approved", "detail": " ".join(part for part in (detail, kept, onsite, checkin) if part)}
     if status == "waitlist":
         detail = ("Das Turnier ist voll – du stehst auf der Warteliste. Wird ein Platz frei, holt dich die "
                   "Turnierleitung nach; dann bekommst du Bescheid.")

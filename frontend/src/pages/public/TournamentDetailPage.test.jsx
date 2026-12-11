@@ -289,6 +289,14 @@ test("?anmelden=1 ohne Formular: der Anmelde-Knopf bekommt den Fokus, angemeldet
   expect(apiMock.post).not.toHaveBeenCalled();
 });
 
+test("Startgeld vor Ort: die Turnierseite verspricht keine Rechnung (#2902)", async () => {
+  mockApi({ ...base, offer: { ...OFFER, payment_mode: "onsite" } });
+  renderPage();
+  const note = await screen.findByTestId("tournament-offer-payment");
+  expect(note).toHaveTextContent("Bezahlt wird beim Check-in vor Ort – bar oder mit Karte.");
+  expect(note).not.toHaveTextContent("Die Rechnung geht an dich");
+});
+
 test("mit Startgeld steht der Betrag vorne, und angemeldet wird erst mit dem Haken", async () => {
   const user = userEvent.setup();
   mockApi({ ...base, offer: OFFER });
@@ -849,4 +857,12 @@ test("Browser hat Benachrichtigungen abgelehnt: leise „Aufrufe sind aus – ei
     if (saved.serviceWorker) Object.defineProperty(window.navigator, "serviceWorker", saved.serviceWorker);
     else delete window.navigator.serviceWorker;
   }
+});
+
+test("Anmeldung geschlossen ohne Zeitfenster (#2908): kein Verwaltungs-Hinweis für Besucher", async () => {
+  mockApi({ ...base, status: "live", public_phase: { state: "live", label: "Live" } });
+  renderPage();
+  const state = await screen.findByTestId("tournament-registration-state");
+  expect(state).toHaveTextContent("Anmeldung geschlossen");
+  expect(state).not.toHaveTextContent("vom Admin");
 });

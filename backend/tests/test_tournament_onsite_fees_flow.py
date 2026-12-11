@@ -446,3 +446,47 @@ async def test_undo_works_while_the_order_is_stuck_without_receipt(flow, status)
     assert order["status"] == "cancelled"
     stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0})
     assert stored["billing_status"] == "onsite" and "onsite_payment" not in stored
+
+
+async def staff_add(flow, lead, tid, **body):
+    flow.act_as(lead)
+    return await flow.post(f"/api/tournaments/{tid}/registrations", json=body)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["onsite", "choice"])
+async def test_staff_added_latecomer_pays_at_the_cash_desk(flow, mode):
+    """#2903: Nachzügler, die die Turnierleitung einträgt, führen das Startgeld offen vor Ort - in der Kasse und kassierbar."""
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, mode)
+    nina = await person(flow, "nina")
+    added = await staff_add(flow, kassier, t["id"], user_id=nina["id"], status="checked_in", collect_fee_onsite=True)
+    assert added.status_code == 200, added.text
+    reg = added.json()["registration"]
+    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0})
+    assert stored["billing_status"] == "onsite" and stored["price_snapshot"]["total_cents"] == 1500
+    assert stored["price_snapshot"]["recipient"]["user_id"] == nina["id"]
+    assert await flow.db.billing_orders.count_documents({}) == 0, "vor Ort: keine Rechnung beim Eintragen"
+    cash = (await flow.get(f"/api/tournaments/{t['id']}/lead/cash")).json()
+    assert [row["registration_id"] for row in cash["open"]] == [reg["id"]]
+    paid = await pay(flow, kassier, t["id"], reg["id"])
+    assert paid.status_code == 200, paid.text
+
+
+@pytest.mark.asyncio
+async def test_staff_added_without_fee_stays_free_and_guests_cannot_collect(flow):
+    kassier = await person(flow, "kassier", role="club_admin")
+    t = await tournament(flow, kassier, "onsite")
+    olaf = await person(flow, "olaf")
+    added = await staff_add(flow, kassier, t["id"], user_id=olaf["id"], status="checked_in")
+    assert added.status_code == 200, added.text
+    stored = await flow.db.tournament_registrations.find_one({"id": added.json()["registration"]["id"]}, {"_id": 0})
+    assert not stored.get("price_snapshot") and not stored.get("billing_status"), "ohne Wahl: wie bisher ohne Startgeld"
+
+    guest = await staff_add(flow, kassier, t["id"], display_name="Gast Eins", status="checked_in", collect_fee_onsite=True)
+    assert guest.status_code == 400 and "Konto" in guest.json()["detail"]
+
+    invoice = await tournament(flow, kassier, "invoice")
+    refused = await staff_add(flow, kassier, invoice["id"], user_id=olaf["id"], status="checked_in", collect_fee_onsite=True)
+    assert refused.status_code == 400 and "vor Ort" in refused.json()["detail"]
+    assert not await flow.db.tournament_registrations.find_one({"tournament_id": invoice["id"]})

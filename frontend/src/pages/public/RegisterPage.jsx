@@ -209,7 +209,7 @@ export default function RegisterPage() {
               required
               minLength={MIN_PASSWORD_LENGTH}
               autoComplete="new-password"
-              description={`${PASSWORD_RULE_HINT} Gross-/Kleinbuchstaben, Zahlen und Sonderzeichen erhoehen die Sicherheit.`}
+              description={`${PASSWORD_RULE_HINT} Groß-/Kleinbuchstaben, Zahlen und Sonderzeichen erhöhen die Sicherheit.`}
               error={fieldErrors.password}
               testId="register-password"
             />

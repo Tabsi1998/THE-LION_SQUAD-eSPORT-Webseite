@@ -1435,6 +1435,8 @@ class RegistrationAdminCreate(BaseModel):
     replace_registration_id: Optional[str] = None
     # Über die Höchstzahl hinaus eintragen (#2904) - nur nach der Rückfrage in der Verwaltung.
     allow_overbooking: bool = False
+    # Startgeld vor Ort (#2903): Nachzügler mit Konto zahlen beim Check-in - nur bei Zahlweise „vor Ort“ oder „wählbar“.
+    collect_fee_onsite: bool = False
 
 
 TournamentStaffRole = Literal["organizer", "referee", "scorekeeper", "station_manager", "stream_operator"]

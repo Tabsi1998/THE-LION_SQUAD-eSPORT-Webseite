@@ -126,3 +126,8 @@ test("Passwortvertrag (#1033): dieselbe Regel wie der Server, vor dem Absenden g
   expect(await screen.findByText(/höchstens 72 Byte\. Umlaute zählen doppelt/)).toBeInTheDocument();
   expect(authState.register).not.toHaveBeenCalled();
 });
+
+test("Passwort-Hinweis mit Umlauten (#2908)", () => {
+  renderAt("/register");
+  expect(document.body).toHaveTextContent("Groß-/Kleinbuchstaben, Zahlen und Sonderzeichen erhöhen die Sicherheit.");
+});

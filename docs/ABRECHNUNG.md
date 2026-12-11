@@ -127,7 +127,8 @@ der Leitung eingetragen), entsteht dabei keine Rechnung.
 Vorgabe), **Vor Ort (bar oder Karte)** oder **Beides wählbar** (die Person wählt beim Anmelden). Wer vor Ort zahlt:
 
 - Bei der verbindlichen Anmeldung wird der Preis eingefroren wie sonst, aber es entsteht **kein Auftrag und keine
-  Rechnung**. Die Anmeldung steht auf „zahlt vor Ort“.
+  Rechnung**. Die Anmeldung steht auf „zahlt vor Ort“. Turnierseite, „Dein Stand“ (Web und App) und die Bestätigung
+  „Du bist dabei“ sagen dann „beim Check-in vor Ort – bar oder mit Karte“ statt „Die Rechnung geht an dich“ (#2902).
 - Beim Check-in tippt die Turnierleitung **Bar bezahlt** oder **Karte bezahlt** (Handbuch Turniere, Reiter „Check-in“).
   Erst daraus entsteht der Rechnungsauftrag. Der Rechnungs-Job legt in Dolibarr eine **Rechnung an die zahlende Person** an
   (Mitglieder: ihr Geschäftspartner; Nicht-Mitglieder aus der QR-Anmeldung: ein eigener Kunde, gleiche E-Mail → „Zuordnung

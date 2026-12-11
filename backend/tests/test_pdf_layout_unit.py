@@ -9,6 +9,8 @@ Diese Tests pruefen die Rechnung statt das Bild: Bloecke kennen ihre Ober- und
 Unterkante, und ein Stapel daraus darf sich nicht selbst ueberlappen - egal wie
 lang ein Name oder ein Turniertitel ist.
 """
+import re
+
 import pytest
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
@@ -324,7 +326,7 @@ def test_the_qr_badge_is_never_empty():
 
 
 def test_auf_dem_papier_steht_die_zeit_in_wien_nicht_die_des_servers():
-    """Der Server läuft in UTC; „Generated …“ und das Datum der Urkunde zeigen die Zeit am Ort des Vereins."""
+    """Der Server läuft in UTC; „Erstellt am …“ und das Datum der Urkunde zeigen die Zeit am Ort des Vereins."""
     from datetime import datetime, timedelta, timezone
 
     now = pdf_service.club_now()
@@ -333,3 +335,30 @@ def test_auf_dem_papier_steht_die_zeit_in_wien_nicht_die_des_servers():
     assert abs(now - datetime.now(timezone.utc)) < timedelta(seconds=5)
     summer = datetime(2026, 7, 14, 22, 30, tzinfo=timezone.utc).astimezone(pdf_service.CLUB_TZ)
     assert summer.strftime("%d.%m.%Y %H:%M") == "15.07.2026 00:30"
+
+
+def test_die_ausdrucke_tragen_keine_englischen_reste():
+    """#2907: Fußzeile, Seitenzahl, Urkunden-Rand und Sponsorenzeile sind deutsch."""
+    sponsors = [{"name": "OmniFM"}]
+    documents = [
+        pdf_service.pdf_participants(TURNIER, [{"id": "r1", "display_name": "buma_70", "status": "registered"}], sponsors),
+        pdf_service.pdf_certificates([{"source": TURNIER, "row": {"display_name": "buma_70", "rank": 1},
+                                       "category": "Gesamtwertung", "metrics": []}], sponsors),
+        pdf_service.pdf_station_signs(TURNIER, [{"name": "Station A"}], sponsors),
+        pdf_service.pdf_qr_sign("Winter Cup", "https://lionsquad.example/t/cup", pdf_sponsors=sponsors),
+    ]
+    texts = []
+    for data in documents:
+        document = pymupdf.open(stream=data, filetype="pdf")
+        try:
+            texts.append(" ".join(page.get_text() for page in document))
+        finally:
+            document.close()
+
+    for text in texts:
+        assert re.search(r"Erstellt am \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}", text)
+        assert "PRÄSENTIERT VON UNSEREN PARTNERN" in text
+        for rest in ("Generated", "Page ", "CERTIFICATE", "PRESENTED"):
+            assert rest not in text
+    assert "Seite 1" in texts[0]
+    assert "URKUNDE" in texts[1]

@@ -33,6 +33,7 @@ import { seoTextPreview } from "@/lib/textPreview";
 import { formatTeamMode, formatTournamentDisplay, hasBracketTree, runningMainView } from "@/lib/tournamentLabels";
 import { gameLabel } from "@/lib/gameLabels";
 import { formatCents, startFeeSummary } from "@/lib/pricing";
+import { offerPaymentNote, ownPayOnsite } from "@/lib/onsiteFees";
 import { TournamentTabs } from "@/components/tls/tournament/TournamentTabs";
 import { useLeagueTrail } from "@/hooks/useLeagueTrail";
 import { tournamentCrumbs } from "@/lib/leagueTrail";
@@ -500,7 +501,6 @@ function TournamentDetailView() {
           }`} data-testid="tournament-registration-state">
             <div className="tls-type-label">{registration.label}</div>
             {nextStep && <div className="mt-1 text-white/55">{stepCountdown(nextStep, Date.now(), countdownDays)} – alle Termine unten in der Zeitleiste.</div>}
-            {!nextStep && !t.registration_open_from && !t.registration_open_until && <div className="mt-1 text-white/55">Status wird vom Admin gesteuert.</div>}
             {clubMemberBlocked && <div className="mt-1 text-honor/75">Dieses Turnier ist für externe Teilnehmer vorgesehen. Vereinsmitglieder können sich hier nicht selbst anmelden.</div>}
             {eventGate && !myReg && (
               <div className="mt-1 text-brand/90" data-testid="tournament-event-gate">
@@ -523,7 +523,7 @@ function TournamentDetailView() {
                   <li key={position.key}>{position.label}: {formatCents(position.amount_cents, t.offer.currency)} {position.basis === "per_person" ? "je Spieler" : position.basis === "per_team" ? "je Team" : ""}</li>
                 ))}
               </ul>
-              <div className="mt-1 tls-type-small text-white/45">{isTeamTournament ? "Die Teamleitung übernimmt das Startgeld für das Team und bekommt die Rechnung." : "Die Rechnung geht an dich."} Bezahlt wird erst, wenn die Teilnahme bestätigt ist.</div>
+              <div className="mt-1 tls-type-small text-white/45" data-testid="tournament-offer-payment">{offerPaymentNote(t.offer, { team: isTeamTournament, payOnsite: ownPayOnsite(myReg) })}</div>
             </div>
           )}
 

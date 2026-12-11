@@ -4,6 +4,7 @@ import io
 import json
 import pathlib
 import sys
+from urllib.parse import quote, unquote
 
 import pytest
 import pytest_asyncio
@@ -402,3 +403,21 @@ def test_the_image_names_the_club_once(fmt, monkeypatch):
     result_share.render(payload, fmt)
     assert CLUB_NAME in drawn
     assert not any("ESPORTS · ESPORTS" in text or text.endswith("· ESPORTS") for text in drawn), drawn
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("username", ["omega-Ω-fahrer", 'mit"zeichen'])
+async def test_a_name_outside_latin1_still_gets_both_images(flow, username):
+    """#2909: Alt- und importierte Namen sprengten die Kopfzeile `Content-Disposition` (500)."""
+    me = await public_user(flow, "altname")
+    await flow.db.users.update_one({"id": me["id"]}, {"$set": {"username": username}})
+    cup = await finished_cup(flow)
+    mine = await flow.register(cup, {**me, "username": username})
+    await flow.db.tournament_registrations.update_one({"id": mine["id"]}, {"$set": {"final_position": 1}})
+
+    for fmt in ("story", "wide"):
+        response = await flow.get(f"/api/share/result/{cup['slug']}/{quote(username)}/{fmt}.png")
+        assert response.status_code == 200
+        disposition = response.headers["content-disposition"]
+        assert disposition.count('"') == 2
+        assert unquote(disposition.split("filename*=UTF-8''")[1]) == f"ergebnis-{cup['slug']}-{username}-{fmt}.png"

@@ -35,6 +35,11 @@ def club_now() -> datetime:
     return datetime.now(CLUB_TZ)
 
 
+def _created_line() -> str:
+    """Fußzeile der Ausdrucke: wann die Datei entstanden ist, in Vereinszeit."""
+    return "THE LION SQUAD - eSPORTS - Erstellt am " + club_now().strftime("%d.%m.%Y, %H:%M")
+
+
 # Bildschirmfarben der Plattform. Sie bleiben als schmale Linien und Akzente,
 # tragen aber keinen Text auf hellem Grund.
 CYAN = colors.HexColor(BRAND_HEX)
@@ -176,8 +181,8 @@ def _page_bg(canvas, doc):
     # Footer
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("Helvetica", 7)
-    canvas.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
-    canvas.drawRightString(doc.pagesize[0] - 2 * cm, 0.72 * cm, f"Page {doc.page}")
+    canvas.drawString(2 * cm, 0.72 * cm, _created_line())
+    canvas.drawRightString(doc.pagesize[0] - 2 * cm, 0.72 * cm, f"Seite {doc.page}")
     canvas.restoreState()
 
 
@@ -443,7 +448,7 @@ def _draw_sponsor_footer(canvas, doc, sponsors: list | None):
     canvas.line(2 * cm, band_top, page_w - 2 * cm, band_top)
     canvas.setFillColor(CYAN_INK)
     canvas.setFont("Helvetica-Bold", 6)
-    canvas.drawCentredString(page_w / 2, 2.46 * cm, "PRESENTED BY OUR PARTNERS")
+    canvas.drawCentredString(page_w / 2, 2.46 * cm, "PRÄSENTIERT VON UNSEREN PARTNERN")
     gap = 4 * mm
     available_w = page_w - 4 * cm
     slot_w = min(4.8 * cm, (available_w - gap * (len(sponsors) - 1)) / max(1, len(sponsors)))
@@ -1191,7 +1196,7 @@ def pdf_station_signs(
         _draw_sponsor_footer(c, doc, sponsors)
         c.setFillColor(INK_FAINT)
         c.setFont("Helvetica", 7)
-        c.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+        c.drawString(2 * cm, 0.72 * cm, _created_line())
         c.drawRightString(page_w - 2 * cm, 0.72 * cm, f"Station {page}/{len(rows)}")
         c.showPage()
 
@@ -1270,7 +1275,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     canvas.rotate(90)
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("Helvetica-Bold", 6.5)
-    canvas.drawCentredString(0, 0, "THE LION SQUAD - eSPORTS · CERTIFICATE")
+    canvas.drawCentredString(0, 0, "THE LION SQUAD - eSPORTS · URKUNDE")
     canvas.restoreState()
 
     # Der Kopf wird gestapelt statt an festen Grundlinien gesetzt. Die
@@ -1369,7 +1374,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     _draw_sponsor_footer(canvas, doc, sponsors or [])
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("Helvetica", 7)
-    canvas.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+    canvas.drawString(2 * cm, 0.72 * cm, _created_line())
     canvas.drawRightString(page_w - 2 * cm, 0.72 * cm, "Urkunde")
 
 
@@ -1544,7 +1549,7 @@ def pdf_qr_sign(
     _draw_sponsor_footer(c, doc, pdf_sponsors or [])
     c.setFillColor(INK_FAINT)
     c.setFont("Helvetica", 7)
-    c.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+    c.drawString(2 * cm, 0.72 * cm, _created_line())
     c.drawRightString(page_w - 2 * cm, 0.72 * cm, "QR-Schild")
     c.showPage()
     c.save()

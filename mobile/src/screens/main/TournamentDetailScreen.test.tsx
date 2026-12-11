@@ -365,15 +365,55 @@ describe("Bestätigungs-Blatt", () => {
     await fireEvent.press(screen.getByTestId("tournament-accept-costs"));
     await fireEvent.press(screen.getByTestId("tournament-register-submit"));
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
-    expect(screen.queryByTestId("register-sheet-payment-choice")).toBeNull();
   });
 
-  // Startgeld „wählbar“ (#2869): die App kennt die Wahl noch nicht (#2881) - sie sagt, wo es geht, statt still die Rechnung zu nehmen.
-  test("bei wählbarer Zahlweise steht der Hinweis, sie im Web zu wählen", async () => {
-    const offer = { enabled: true, currency: "EUR", payment_mode: "choice" as const,
-                    positions: [{ key: "fee", label: "Startgeld", amount_cents: 500, basis: "per_registration", optional: false }] };
-    await openSheet({ ...SOLO, offer });
-    expect(screen.getByTestId("register-sheet-payment-choice")).toHaveTextContent(/Zahlweise im Web wählen/);
+  // Startgeld vor Ort (#2869, App #2881): Hinweis und Haken folgen der Zahlweise, bei „wählbar“ entscheidet die Wahl im Blatt.
+  const feeOffer = (payment_mode: "invoice" | "onsite" | "choice") => ({ enabled: true, currency: "EUR", payment_mode,
+    positions: [{ key: "fee", label: "Startgeld", amount_cents: 500, basis: "per_registration", optional: false }] });
+  const sentBody = () => mockPost.mock.calls.find(([path]) => path === "/tournaments/t1/register")?.[1] as Record<string, unknown>;
+
+  test("Rechnung vorab: kein Hinweis, keine Wahl, kein pay_onsite", async () => {
+    await openSheet({ ...SOLO, offer: feeOffer("invoice") });
+    expect(screen.queryByTestId("tournament-onsite-notice")).toBeNull();
+    expect(screen.queryByTestId("tournament-pay-choice")).toBeNull();
+    expect(screen.getByTestId("tournament-accept-costs")).toHaveTextContent(/Rechnung an mich/);
+    await fireEvent.press(screen.getByTestId("tournament-accept-costs"));
+    await fireEvent.press(screen.getByTestId("tournament-register-submit"));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(sentBody()).not.toHaveProperty("pay_onsite");
+  });
+
+  test("vor Ort: Hinweis auf den Check-in statt „Rechnung an mich“", async () => {
+    await openSheet({ ...SOLO, offer: feeOffer("onsite") });
+    expect(screen.getByTestId("tournament-onsite-notice")).toHaveTextContent(/beim Check-in – bar oder mit Karte/);
+    expect(screen.queryByTestId("tournament-pay-choice")).toBeNull();
+    expect(screen.getByTestId("tournament-accept-costs")).toHaveTextContent(/Ich zahle das Startgeld vor Ort/);
+    expect(screen.getByTestId("tournament-accept-costs")).not.toHaveTextContent(/Rechnung an mich/);
+    await fireEvent.press(screen.getByTestId("tournament-accept-costs"));
+    await fireEvent.press(screen.getByTestId("tournament-register-submit"));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(sentBody()).not.toHaveProperty("pay_onsite");
+  });
+
+  test("wählbar: vor Ort ist vorgewählt und geht als pay_onsite mit", async () => {
+    await openSheet({ ...SOLO, offer: feeOffer("choice") });
+    expect(screen.getByTestId("tournament-pay-onsite")).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
+    expect(screen.getByTestId("tournament-accept-costs")).toHaveTextContent(/vor Ort/);
+    await fireEvent.press(screen.getByTestId("tournament-accept-costs"));
+    await fireEvent.press(screen.getByTestId("tournament-register-submit"));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toEqual(expect.objectContaining({ pay_onsite: true, accept_costs: true }));
+  });
+
+  test("wählbar: „Rechnung vorab“ schickt pay_onsite false", async () => {
+    await openSheet({ ...SOLO, offer: feeOffer("choice") });
+    await fireEvent.press(screen.getByTestId("tournament-pay-invoice"));
+    expect(screen.getByTestId("tournament-pay-invoice")).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
+    expect(screen.getByTestId("tournament-accept-costs")).toHaveTextContent(/Rechnung an mich/);
+    await fireEvent.press(screen.getByTestId("tournament-accept-costs"));
+    await fireEvent.press(screen.getByTestId("tournament-register-submit"));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toEqual(expect.objectContaining({ pay_onsite: false }));
   });
 });
 
