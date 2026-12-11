@@ -391,7 +391,9 @@ es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am R
   Event (das Event eines Turniers steht dahinter). In leichten Sätzen, etwa „42 Klicks auf deine Website über dein Logo bei uns“.
   Eine Zahl erscheint nur, wenn sie größer als null ist; ist für den Zeitraum noch nichts gemessen (die Messung läuft erst seit
   #1955), steht ein klarer Satz statt einer Null. Der **Vorjahresvergleich** erscheint nur, wenn derselbe Zeitraum ein Jahr
-  früher vollständig gemessen war.
+  früher vollständig gemessen war. Im Reiter **Leistungen** steht der Block mit einem Haken für Klicks, Bildzeit, jede Zeile der
+  Bildzeit und den Vorjahresvergleich – was keinen Haken hat, fehlt im PDF. Auf jeder Sponsor-Karte stehen zusätzlich Klicks
+  und Bildzeit der **letzten 30 Tage**.
 - **Leistungen:** was die Website im Zeitraum bis heute weiß, nach den heutigen Haken des Sponsors – Sponsorenseite und LionsAPP,
   Startseite, Fußzeile, E-Mails (nur die ersten drei Sponsoren mit Logo), **Event-Seiten mit Logo** (gezählt wird die Seite des
   Events auf der Website, mit derselben Regel wie dort – was vor Ort hing, ist eine eigene Ergänzung), **Turniere**, deren PDFs das Logo tragen (nur, wenn der Sponsor unter den ersten sechs im Fuß

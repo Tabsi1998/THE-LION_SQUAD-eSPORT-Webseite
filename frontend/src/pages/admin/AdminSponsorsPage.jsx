@@ -13,6 +13,7 @@ import { ImageUpload } from "@/components/tls/ImageUpload";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { SponsoringOfferPanel } from "@/pages/admin/sponsors/SponsoringOfferPanel";
 import { SponsorReportSheet } from "@/pages/admin/sponsors/SponsorReportSheet";
+import { reachSummary } from "@/lib/sponsorReport";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, FileText, Plus, Trash2, Pencil } from "lucide-react";
@@ -192,6 +193,11 @@ export default function AdminSponsorsPage() {
               </div>
             )}
             {s.description && <p className="mt-3 tls-type-body text-white/60 line-clamp-2">{s.description}</p>}
+            {s.reach_30d && (
+              <p className="mt-3 tls-type-small text-white/55" data-testid={`sponsor-reach-${s.id}`}>
+                Letzte 30 Tage: {reachSummary(s.reach_30d)}
+              </p>
+            )}
             {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-brand hover:underline truncate" title={s.link}>{s.link}</a>}
             <div className="mt-auto pt-4">
               <button type="button" onClick={() => setReporting(s)} data-testid={`sponsor-report-${s.id}`} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/80 hover:text-white hover:border-brand/60 tls-type-label rounded-sm transition">

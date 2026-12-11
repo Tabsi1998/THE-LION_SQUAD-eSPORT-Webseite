@@ -139,3 +139,39 @@ export function reportFilename(headers, fallback = "Sponsoring.pdf") {
   const match = /filename="([^"]+)"/.exec(headers?.["content-disposition"] || "");
   return match ? match[1] : fallback;
 }
+
+// Reichweite (#1955): Bildzeit leicht lesbar - wie `sponsor_airtime.duration_text` im Backend.
+export function durationText(seconds) {
+  const total = Math.max(0, Number(seconds) || 0);
+  const minutes = Math.floor(total / 60);
+  if (minutes <= 0) return total > 0 ? "unter 1 min" : "0 min";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+const SOURCE_LABELS = {
+  home: "Startseite", footer: "Fußzeile", "sponsors-page": "Sponsorenseite", former: "Sponsorenseite (ehemalig)", event: "Event-Seiten",
+  banner: "Hauptsponsor-Banner", tv: "TV-Ansicht", other: "Sonstige",
+};
+
+/** Klicks nach Stelle für die Verwaltung: „Startseite 30 · Fußzeile 12“, die meisten zuerst. */
+export function clickSourcesText(bySource = {}) {
+  return Object.entries(bySource || {})
+    .filter(([, count]) => Number(count) > 0)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .map(([key, count]) => `${SOURCE_LABELS[key] || SOURCE_LABELS.other} ${count}`)
+    .join(" · ");
+}
+
+/** Die Zeile auf der Sponsor-Karte (#1955): „12 Klicks · 1 h 30 min Bildzeit am TV“ - Nullen bleiben weg. */
+export function reachSummary(reach = {}) {
+  const clicks = Number(reach?.clicks) || 0;
+  const seconds = Number(reach?.seconds) || 0;
+  const parts = [
+    clicks ? `${clicks} ${clicks === 1 ? "Klick" : "Klicks"}` : "",
+    seconds >= 60 ? `${durationText(seconds)} Bildzeit am TV` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "noch keine Klicks und keine Bildzeit";
+}

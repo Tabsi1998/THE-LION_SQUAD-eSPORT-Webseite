@@ -175,3 +175,21 @@ def lines(data: dict | None, excluded: set[str] | frozenset = frozenset()) -> di
             out["airtime_rows"] = [{"day": _day_text(row["day"]), "name": row["name"], "event": row["event"],
                                     "time": sponsor_airtime.duration_text(row["seconds"])} for row in rows if row["seconds"] >= 60]
     return out
+
+
+RECENT_DAYS = 30
+
+
+async def recent_by_sponsor(db, today: date) -> dict[str, dict]:
+    """Für die Sponsoren-Karten der Verwaltung: Klicks und Bildzeit der letzten 30 Tage je Sponsor, in einem Abruf je Sammlung."""
+    from datetime import timedelta
+
+    start = (today - timedelta(days=RECENT_DAYS - 1)).isoformat()
+    out: dict[str, dict] = {}
+    async for row in db.sponsor_reach_daily.find({"day": {"$gte": start}, "kind": "click"}, {"_id": 0, "sponsor_id": 1, "count": 1}):
+        entry = out.setdefault(row["sponsor_id"], {"clicks": 0, "seconds": 0})
+        entry["clicks"] += int(row.get("count") or 0)
+    async for row in db.sponsor_airtime_daily.find({"day": {"$gte": start}}, {"_id": 0, "sponsor_id": 1, "seconds": 1}):
+        entry = out.setdefault(row["sponsor_id"], {"clicks": 0, "seconds": 0})
+        entry["seconds"] += int(row.get("seconds") or 0)
+    return out

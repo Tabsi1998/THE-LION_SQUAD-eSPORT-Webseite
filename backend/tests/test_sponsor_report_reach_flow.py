@@ -4,7 +4,7 @@ Gleiche Testwelt wie ``test_sponsor_report_flow`` (heute = 25.09.2026, Gold-Spon
 import pathlib
 import sys
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -13,6 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from services import sponsor_report, sponsor_report_reach  # noqa: E402
+from services.dolibarr_policy import club_today  # noqa: E402
 from test_sponsor_report_flow import editor, pdf_text, seed  # noqa: E402 - dieselbe Testwelt
 
 
@@ -163,3 +164,22 @@ def test_airtime_under_a_minute_is_left_out():
 def test_former_and_sponsors_page_are_merged_in_the_sources():
     out = sponsor_report_reach.lines(base(clicks={"total": 9, "by_source": {"sponsors-page": 4, "former": 1, "event": 4}, "measured_since": "2025-01-01"}))
     assert out["clicks"][1] == "Davon 5 auf der Sponsorenseite und 4 auf Event-Seiten."
+
+
+@pytest.mark.asyncio
+async def test_admin_list_shows_the_last_thirty_days_per_sponsor(flow):
+    await seed(flow)
+    await editor(flow)
+    today = date.fromisoformat(club_today())
+    await flow.db.sponsor_reach_daily.insert_many([
+        {"sponsor_id": "s-gold", "day": today.isoformat(), "kind": "click", "source": "home", "count": 5},
+        {"sponsor_id": "s-gold", "day": (today - timedelta(days=29)).isoformat(), "kind": "click", "source": "footer", "count": 2},
+        {"sponsor_id": "s-gold", "day": (today - timedelta(days=30)).isoformat(), "kind": "click", "source": "home", "count": 100},
+    ])
+    await flow.db.sponsor_airtime_daily.insert_one({"sponsor_id": "s-gold", "day": today.isoformat(), "tournament_id": "t1", "event_id": None,
+                                                    "kind": "moment", "seconds": 600})
+    res = await flow.get("/api/sponsors/admin")
+    assert res.status_code == 200, res.text
+    by_id = {row["id"]: row for row in res.json()}
+    assert by_id["s-gold"]["reach_30d"] == {"clicks": 7, "seconds": 600}
+    assert by_id["s-bronze"]["reach_30d"] == {"clicks": 0, "seconds": 0}
