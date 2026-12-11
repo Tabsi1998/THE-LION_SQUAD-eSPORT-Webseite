@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { API, api, resolveMediaUrl } from "@/lib/api";
+import { sponsorHref } from "@/lib/sponsorLink";
 import { problemKind } from "@/lib/loadProblem";
 import { PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -105,7 +106,7 @@ export default function SponsorsPage() {
                 {grouped[t].map((s) => (
                   <a
                     key={s.id}
-                    href={s.link || undefined}
+                    href={sponsorHref(s, "sponsors-page")}
                     target={s.link ? "_blank" : undefined}
                     rel="noreferrer"
                     aria-label={s.name}
@@ -143,7 +144,7 @@ export default function SponsorsPage() {
             <p className="mt-2 tls-type-body text-white/55 max-w-2xl">Sie haben den Verein ein Stück des Weges begleitet – ohne sie stünden wir nicht da, wo wir heute sind.</p>
             <Reveal className="tls-reveal-grid tls-dim-siblings mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
               {former.map((s) => (
-                <a key={s.id} href={s.link || undefined} target={s.link ? "_blank" : undefined} rel="noreferrer" aria-label={s.name} data-testid={`sponsor-former-${s.id}`}
+                <a key={s.id} href={sponsorHref(s, "former")} target={s.link ? "_blank" : undefined} rel="noreferrer" aria-label={s.name} data-testid={`sponsor-former-${s.id}`}
                   className="tls-card tls-card--gold tls-reveal-item border border-white/10 rounded-sm bg-[#0C0C0C] p-3 flex flex-col items-center gap-2">
                   <div className="h-16 w-full flex items-center justify-center overflow-hidden grayscale">
                     <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-w-full max-h-full w-auto h-auto" />

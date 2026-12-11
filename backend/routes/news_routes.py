@@ -1165,6 +1165,7 @@ async def delete_sponsor(sid: str, me: dict = Depends(require_area("content"))):
     # Sponsoring-Bericht (#2723): Entwurf und eigene Ergänzungen gehören zum Sponsor und gehen mit.
     await db.sponsor_reports.delete_many({"sponsor_id": sid})
     await db.sponsor_report_items.delete_many({"sponsor_id": sid})
+    await db.sponsor_reach_daily.delete_many({"sponsor_id": sid})   # Klickzähler (#1955)
     await _log_content(db, me, "sponsor.delete", sid, current)
     return {"ok": True}
 

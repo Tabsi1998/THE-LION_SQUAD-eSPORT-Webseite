@@ -171,6 +171,7 @@ from routes.spam_guard_routes import router as spam_guard_router
 from routes.sponsoring_routes import router as sponsoring_router
 from routes.sponsor_report_routes import router as sponsor_report_router
 from routes.news_report_routes import router as news_report_router
+from routes.sponsor_reach_routes import router as sponsor_reach_router
 from routes.search_routes import router as search_router
 from routes.settings_routes import settings_router
 from routes.season_routes import season_router
@@ -610,6 +611,7 @@ app.include_router(board_router)
 app.include_router(sponsoring_router)
 app.include_router(sponsor_report_router)
 app.include_router(news_report_router)
+app.include_router(sponsor_reach_router)  # Klicks auf Sponsor-Logos zählen (#1955)
 app.include_router(search_router)
 app.include_router(penalty_router)
 app.include_router(penalty_admin_router)

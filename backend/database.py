@@ -338,6 +338,8 @@ async def init_indexes():
     await db.sponsor_reports.create_index("sponsor_id", unique=True)
     await db.sponsor_report_items.create_index("id", unique=True)
     await db.sponsor_report_items.create_index([("sponsor_id", 1), ("day", 1)])
+    # Reichweite (#1955): ein Tageszähler je Sponsor, Tag, Art und Quelle.
+    await db.sponsor_reach_daily.create_index([("sponsor_id", 1), ("day", 1), ("kind", 1), ("source", 1)], unique=True)
     await db.partners.create_index("id", unique=True)
     await db.references.create_index("id", unique=True)
     await db.references.create_index("game_id")

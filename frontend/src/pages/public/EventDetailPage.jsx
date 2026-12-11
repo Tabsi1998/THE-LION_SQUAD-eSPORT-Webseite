@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { sponsorHref } from "@/lib/sponsorLink";
 import { usernameChoicePath } from "@/lib/username";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PrintLink } from "@/components/tls/print/PrintLink";
@@ -659,7 +660,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
               <SectionTitle>Unterstützt von</SectionTitle>
               <div className="flex flex-wrap items-center gap-8 border-y border-white/10 py-6 min-w-0">
                 {eventSponsors.map((s) => (
-                  <a key={sponsorKey(s)} href={s.link || "#"} target={s.link ? "_blank" : undefined} rel="noreferrer" aria-label={s.name} className="group inline-flex items-center justify-center min-w-32">
+                  <a key={sponsorKey(s)} href={sponsorHref(s, "event") || "#"} target={s.link ? "_blank" : undefined} rel="noreferrer" aria-label={s.name} className="group inline-flex items-center justify-center min-w-32">
                     <img src={resolveMediaUrl(s.logo_url)} alt="" className="max-h-14 max-w-44 object-contain opacity-80 group-hover:opacity-100 transition" />
                   </a>
                 ))}
