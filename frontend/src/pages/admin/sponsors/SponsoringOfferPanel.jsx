@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Plus, Trash2, Upload } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
+import { PACKAGE_TIERS, packageBenefits } from "@/lib/sponsoringPackages";
 
 // Sponsor werden (#1254) pflegen: Einleitung, Zahlen (selbst eingetragen oder von der Website gezählt), welche Stufen die
 // Tabelle zeigt, was jede Stufe bekommt, und die Mappe als PDF. Leer gelassen bleibt auf der Sponsoren-Seite die kleine
@@ -15,7 +16,7 @@ export function offerToForm(data) {
     intro: data?.intro || "",
     numbers: (data?.numbers || []).map((row) => ({ value: row.value || "", label: row.label || "" })),
     auto_numbers: [...(data?.auto_numbers || [])],
-    tiers: [...(data?.tiers || ["gold", "silver", "bronze"])],
+    tiers: [...(data?.tiers || PACKAGE_TIERS)],
     benefits: (data?.benefits || []).map((row) => ({ label: row.label || "", group: row.group || "", tiers: [...(row.tiers || [])] })),
   };
 }
@@ -157,6 +158,13 @@ export function SponsoringOfferPanel() {
             </div>
           ))}
           <button type="button" onClick={() => set("benefits", [...form.benefits, { label: "", group: form.benefits.at(-1)?.group || "", tiers: [...form.tiers] }])} data-testid="sponsoring-benefit-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-brand"><Plus className="w-3.5 h-3.5" /> Leistung</button>
+          {/* Sponsoring-Pakete (#2930): nur in eine leere Liste - gepflegte Leistungen werden nie überschrieben. */}
+          {form.benefits.length === 0 && (
+            <div className="mt-2">
+              <button type="button" onClick={() => setForm((current) => ({ ...current, tiers: tiers.filter((tier) => PACKAGE_TIERS.includes(tier) || current.tiers.includes(tier)), benefits: packageBenefits() }))} data-testid="sponsoring-benefits-packages" className="inline-flex items-center gap-1 tls-type-label text-brand"><Plus className="w-3.5 h-3.5" /> Leistungen aus den Sponsoring-Paketen einsetzen</button>
+              <p className="tls-type-small text-white/45 mt-1">Bronze, Silber, Gold und Platin wie in der Paketbeschreibung – danach prüfen und speichern.</p>
+            </div>
+          )}
         </div>
 
         <div>

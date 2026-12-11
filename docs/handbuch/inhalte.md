@@ -340,7 +340,10 @@ oder von der Website gezählt, zum Beispiel „Besuche im Monat“), **Stufen in
 je Stufe, bis zu 40, je mit einem **Bereich** wie „Website“ oder „Social Media“) und eine **Mappe als PDF** zum Hochladen.
 Dieselben Leistungen stehen im **Sponsoring-Bericht** (unten); dort gliedert der Bereich sie, und eine Stufe, die alle
 Leistungen der Stufe darunter hat, zeigt „beinhaltet alle Leistungen aus …“ und nur, was dazukommt. Eine Leistung gilt nur für
-Stufen, die in der Tabelle angehakt sind – für einen Bericht über Platin muss Platin dort also an sein. Interessierte sehen auf der Sponsoren-Seite die Tabelle, **Unterlagen anfordern** (führt ins Kontaktformular, Betreff vorbelegt; die Nachricht landet in der Kontakt-Inbox, siehe
+Stufen, die in der Tabelle angehakt sind – für einen Bericht über Platin muss Platin dort also an sein (ohne Pflege sind
+Platin, Gold, Silber und Bronze an). Ist die Liste leer, setzt **Leistungen aus den Sponsoring-Paketen einsetzen** die
+Leistungen der vier Pakete wie in der Paketbeschreibung ein (Stand 12/2026, `frontend/src/lib/sponsoringPackages.js`);
+danach prüfen und **Speichern**. Gepflegte Leistungen überschreibt der Knopf nie. Interessierte sehen auf der Sponsoren-Seite die Tabelle, **Unterlagen anfordern** (führt ins Kontaktformular, Betreff vorbelegt; die Nachricht landet in der Kontakt-Inbox, siehe
 [Verein und Mitglieder](verein.md)). Bleibt der Kasten leer, steht dort nur die kleine Karte „Sponsor werden“ zum Kontaktformular.
 
 **Bericht & Verlängerung** (Knopf auf jeder Sponsor-Karte, #2723): ein PDF je Sponsor mit Leistungsnachweis und
