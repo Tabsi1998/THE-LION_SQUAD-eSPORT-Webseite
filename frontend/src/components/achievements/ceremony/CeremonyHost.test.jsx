@@ -9,7 +9,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/hooks/useLiveChanges", () => ({ useReducedMotion: () => false }));
 vi.mock("./sounds", async (importOriginal) => ({ ...(await importOriginal()), playCeremonySound: vi.fn(() => true) }));
 
-const { CeremonyHost } = await import("./CeremonyHost");
+const { CeremonyHost, isQuietPath } = await import("./CeremonyHost");
 const { createCeremonyQueue } = await import("./queue");
 
 const tier = (code) => ({ code, name: code, material: "gold", rank: 5, category: "match", points: 10 });
@@ -87,6 +87,27 @@ describe("CeremonyHost", () => {
     authState.user = { id: "u1", ceremony_mode: "subtle" };
     renderHost(queue, "/profile");
     expect(screen.getByTestId("achievement-unlock-overlay")).toHaveAttribute("data-reduced", "true");
+  });
+
+  it("hält den Level-Aufstieg in der Turnierleitung zurück und zeigt ihn auf der nächsten Seite (#2905)", () => {
+    authState.user = { id: "u1", ceremony_mode: "full" };
+    const queue = createCeremonyQueue({ now: () => 1 });
+    queue.enqueue({ id: "lvl", tiers: [], levelUp: { level: 6, previous: 5, title: "", titleChanged: false, prestige: 0, prestigeGained: false } });
+    const { unmount } = renderHost(queue, "/tournaments/winter-cup/leitung");
+    expect(screen.queryByTestId("achievement-unlock-overlay")).toBeNull();
+    unmount();
+    expect(queue.getCurrent()?.id).toBe("lvl");
+    renderHost(queue, "/tournaments/winter-cup");
+    expect(screen.getByTestId("achievement-unlock-overlay")).toBeInTheDocument();
+  });
+
+  it("kennt die Arbeitsseiten außerhalb von /admin (#2905)", () => {
+    for (const path of ["/tournaments/winter-cup/leitung", "/events/lan-2026/leitung", "/events/lan-2026/leitung/", "/events/lan-2026/dienst", "/events/lan-2026/dienst/geleistet", "/admin/tournaments"]) {
+      expect(isQuietPath(path)).toBe(true);
+    }
+    for (const path of ["/", "/tournaments/winter-cup", "/tournaments/leitung", "/tournaments/winter-cup/bracket", "/events/lan-2026", "/events/leitungsteam"]) {
+      expect(isQuietPath(path)).toBe(false);
+    }
   });
 
   it("wartet, solange der Rundgang läuft (#2690), und kommt danach", async () => {
