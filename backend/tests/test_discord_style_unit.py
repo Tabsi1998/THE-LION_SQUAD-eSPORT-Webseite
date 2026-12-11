@@ -1,0 +1,175 @@
+"""Vereinsstil der Discord-Nachrichten an einer Stelle (#2785): Akzent, Löwe, Fußzeile, Zeitstempel, Statusfarben."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from services import discord_announcements, discord_design, discord_style
+from services.brand_colors import BRAND_INT, LEGACY_BRAND_HEX, LEGACY_BRAND_INT
+from services.club_name import CLUB_NAME
+
+LOGO = "https://lionsquad.example/assets/brand/tls-favicon.png"
+NOW = datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc)
+BACKEND = Path(__file__).resolve().parents[1]
+
+
+def test_the_footer_name_is_exactly_the_club_name():
+    assert discord_style.FOOTER_TEXT == "THE LION SQUAD - eSPORTS" == CLUB_NAME
+    assert discord_style.ACCENT == BRAND_INT == 0x23AAE1 == 2337505
+
+
+def test_a_bare_embed_gets_accent_lion_footer_and_timestamp():
+    styled = discord_style.apply_style({"title": "Hallo"}, LOGO, now=NOW)
+    assert styled["color"] == 0x23AAE1
+    assert styled["footer"] == {"text": CLUB_NAME, "icon_url": LOGO}
+    assert styled["thumbnail"] == {"url": LOGO}
+    assert styled["timestamp"] == NOW.isoformat()
+
+
+def test_own_choices_stay_and_the_club_name_goes_in_front_of_a_footer():
+    embed = {"title": "Live", "color": 0x9146FF, "thumbnail": {"url": "https://x.example/a.png"},
+             "footer": {"text": "Twitch · live seit 19:15 Uhr", "icon_url": "https://x.example/f.png"}, "timestamp": "2026-12-01T10:00:00+00:00"}
+    styled = discord_style.apply_style(embed, LOGO, now=NOW)
+    assert styled["color"] == 0x9146FF and styled["thumbnail"] == {"url": "https://x.example/a.png"}
+    assert styled["footer"] == {"text": f"{CLUB_NAME} · Twitch · live seit 19:15 Uhr", "icon_url": "https://x.example/f.png"}
+    assert styled["timestamp"] == "2026-12-01T10:00:00+00:00"
+    assert embed["footer"]["text"] == "Twitch · live seit 19:15 Uhr", "das Original bleibt unverändert"
+
+
+def test_style_twice_changes_nothing_more():
+    once = discord_style.apply_style({"title": "x", "footer": {"text": "Stand: heute"}}, LOGO, now=NOW)
+    assert discord_style.apply_style(once, LOGO) == once
+
+
+@pytest.mark.parametrize("legacy", [LEGACY_BRAND_HEX, LEGACY_BRAND_INT, "29b6e8", None, ""])
+def test_old_cyan_or_no_color_becomes_the_accent(legacy):
+    assert discord_style.apply_style({"title": "x", "color": legacy}, LOGO, now=NOW)["color"] == 0x23AAE1
+
+
+def test_without_a_public_address_there_is_no_lion_but_still_the_footer():
+    assert discord_style.logo_url("") is None and discord_style.logo_url("lionsquad.at") is None
+    assert discord_style.logo_url("https://lionsquad.example/") == LOGO
+    styled = discord_style.apply_style({"title": "x"}, None, now=NOW)
+    assert "thumbnail" not in styled and styled["footer"] == {"text": CLUB_NAME}
+
+
+def test_a_long_footer_stays_inside_discords_limit():
+    styled = discord_style.apply_style({"footer": {"text": "x" * 2100}}, LOGO, now=NOW)
+    assert len(styled["footer"]["text"]) == 2048 and styled["footer"]["text"].startswith(CLUB_NAME)
+
+
+def test_non_embeds_pass_through():
+    assert discord_style.apply_style(None, LOGO) is None
+
+
+@pytest.mark.parametrize("kind", sorted(discord_design.KINDS))
+def test_every_design_kind_renders_in_club_style(kind):
+    """Jede Vorlage der Verwaltung: nach dem Stil Pflichtfelder da, Fußzeile mit Vereinsnamen, kein altes Cyan."""
+    values, rows = discord_design.sample(kind, "https://lionsquad.example")
+    rendered = discord_design.render(kind, discord_design.default_template(kind), values, rows)
+    styled = discord_style.apply_style(rendered["embed"], LOGO, now=NOW)
+    assert styled.get("title"), kind
+    assert styled["footer"]["text"].startswith(CLUB_NAME) or CLUB_NAME in styled["footer"]["text"]
+    assert styled["footer"]["icon_url"] and styled["thumbnail"]["url"] and styled["timestamp"]
+    color = styled["color"]
+    assert isinstance(color, int) and 0 <= color <= 0xFFFFFF and color != LEGACY_BRAND_INT
+    assert discord_design.embed_length(styled) <= discord_design.LIMITS["total"]
+
+
+def test_status_colors_only_where_they_mean_something():
+    assert discord_announcements.EVENT_COLOR == discord_announcements.NEWS_COLOR == discord_style.ACCENT
+    allowed = {discord_style.ACCENT, *discord_style.STATUS.values()}
+    assert {row["color"] for row in discord_announcements.TOURNAMENT_STATUS.values()} <= allowed
+    assert discord_design.KINDS["event"]["default"]["color"] == "#23AAE1"
+
+
+def test_no_old_cyan_left_in_the_discord_output():
+    files = [*BACKEND.glob("services/discord_*.py"), BACKEND / "services/league_discord.py", BACKEND / "discord_service.py",
+             *BACKEND.glob("routes/discord_*.py")]
+    hits = [path.name for path in files if "29B6E8" in path.read_text(encoding="utf-8").upper()]
+    assert hits == []
+
+
+# ---------------------------------------------------------------- an den Sendestellen des Bots
+
+class FakeMessage:
+    id = 4242
+
+
+class FakeChannel:
+    id = 77
+    name = "ankuendigungen"
+
+    def __init__(self):
+        self.sent: list[dict] = []
+        self.message = FakeEditable()
+
+    async def send(self, content=None, embed=None, **kwargs):
+        self.sent.append(embed.to_dict())
+        return FakeMessage()
+
+    async def fetch_message(self, message_id):
+        return self.message
+
+
+class FakeEditable:
+    id = 4242
+
+    def __init__(self):
+        self.edited: list[dict] = []
+
+    async def edit(self, embed=None, **kwargs):
+        self.edited.append(embed.to_dict())
+
+
+class FakeUser:
+    def __init__(self):
+        self.sent: list[dict] = []
+
+    async def send(self, embed=None, **kwargs):
+        self.sent.append(embed.to_dict())
+        return FakeMessage()
+
+
+class FakeClient:
+    def __init__(self, channel, user):
+        self.channel, self.user = channel, user
+
+    def get_channel(self, channel_id):
+        return self.channel
+
+    def get_user(self, user_id):
+        return self.user
+
+
+@pytest.mark.asyncio
+async def test_channel_edit_and_dm_all_leave_in_club_style(monkeypatch):
+    pytest.importorskip("discord")
+    from services import discord_runtime
+
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://lionsquad.example")
+    channel, user = FakeChannel(), FakeUser()
+    runner = discord_runtime.BotRunner()
+    runner._client, runner.connected = FakeClient(channel, user), True
+    embed = {"title": "Sommer-Cup", "description": "Anmeldung offen", "footer": {"text": "Stand: 18:00 Uhr"}}
+
+    assert (await runner.send_embed("77", embed))["ok"] is True
+    assert (await runner.edit_embed("77", "4242", embed))["ok"] is True
+    assert (await runner.send_dm("99", embed))["ok"] is True
+    for out in (channel.sent[0], channel.message.edited[0], user.sent[0]):
+        assert out["color"] == 0x23AAE1
+        assert out["footer"]["text"] == f"{CLUB_NAME} · Stand: 18:00 Uhr" and out["footer"]["icon_url"] == LOGO
+        assert out["thumbnail"]["url"] == LOGO and out["timestamp"]
+
+
+@pytest.mark.asyncio
+async def test_command_answers_are_in_club_style(monkeypatch):
+    pytest.importorskip("discord")
+    from services import discord_runtime
+
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://lionsquad.example")
+    kwargs = await discord_runtime.answer_kwargs({"embed": {"title": "Rangliste", "description": "1. Paula"}})
+    out = kwargs["embed"].to_dict()
+    assert out["color"] == 0x23AAE1 and out["footer"]["text"] == CLUB_NAME and out["thumbnail"]["url"] == LOGO

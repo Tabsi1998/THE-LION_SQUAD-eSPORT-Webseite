@@ -248,7 +248,7 @@ KINDS.update({
             "audience": AUDIENCE,
         },
         "default": {
-            "color": "#00FF88",
+            "color": BRAND_HEX,
             "author": {"name": "{club} · Event", "url": "{site}/events", "icon_url": "{logo}"},
             "title": "📅 {name}",
             "url": "{link}",
@@ -301,7 +301,7 @@ KINDS.update({
     },
 })
 FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": BRAND_INT, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
-                   "news": BRAND_INT, "event": 0x00FF88, "tournament": BRAND_INT, "tournament_thread": BRAND_INT}
+                   "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT}
 
 
 # ---------------------------------------------------------------- Platzhalter

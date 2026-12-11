@@ -15,6 +15,7 @@ hält jeden Versuch fest, mit Kanal und Nachrichten-ID, damit spätere Pakete Na
 bearbeiten können.
 """
 from services.brand_colors import BRAND_INT
+from services.discord_style import STATUS
 import logging
 
 from database import get_db
@@ -332,7 +333,7 @@ async def send_discord(title: str, description: str = "", *,
 
 
 async def send_ops_discord(title: str, description: str = "", *,
-                           color: int = 0xFF3B30, url: str = None,
+                           color: int = STATUS["error"], url: str = None,
                            fields: list = None, event_key: str = "ops") -> dict:
     """Ein Embed nur in den Betriebskanal - nie in die Community (#265)."""
     return await send_to("ops", title, description, color=color, url=url, fields=fields, event_key=event_key)

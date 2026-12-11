@@ -67,6 +67,7 @@ from services.discord_runtime import (  # noqa: F401 - die alten Namen bleiben h
     bot,
 )
 from services.private_fields import private_projection
+from services.discord_style import house_style
 
 # Bewusster Wiederexport (#1420): diese Namen holen andere Module und Tests weiterhin von hier.
 __all__ = [
@@ -408,7 +409,7 @@ def wire(runner, client, tree, view: dict, db) -> None:
             return text
 
         extra = {"view": confirm_view(send_now)} if draft["sendable"] else {}
-        await interaction.followup.send(content=draft["content"], embed=discord.Embed.from_dict(draft["embed"]), ephemeral=True, **extra)
+        await interaction.followup.send(content=draft["content"], embed=discord.Embed.from_dict(await house_style(draft["embed"])), ephemeral=True, **extra)
 
 
 discord_runtime.register_wiring(wire)

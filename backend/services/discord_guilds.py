@@ -25,6 +25,7 @@ er sofort (``note_membership``) - daraus zählt der Erfolg „Überall dabei“ 
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
+from services.discord_style import ACCENT
 from models import new_id, now_utc
 from services.discord_guild_store import COLLECTION, GAME_FIELDS, _usable, guild_for_game
 
@@ -542,7 +543,7 @@ async def greet_linked(db, user_id: str, discord_id: str) -> dict:
         return {"ok": False, "reason": "nothing_to_suggest"}
     lines = [f"• **{server['name']}** – für {', '.join(server['games'][:3])}" for server in servers]
     embed = await build_embed("Passend zu deinen Spielen", "Dein Discord-Konto ist verknüpft. Diese Server des Vereins passen zu deinen Spielen:\n"
-                              + "\n".join(lines), color=0x5865F2, url="/members/area")
+                              + "\n".join(lines), color=ACCENT, url="/members/area")
     log = {"id": new_id(), "channel": "discord", "target": DM_TARGET, "user_id": user_id, "event_key": "discord.servers_for_games",
            "title": embed["title"], "status": "skipped", "error": None, "reason": None, "created_at": now_utc().isoformat()}
     settings = await db.settings.find_one({"id": "discord"}, {"_id": 0, "bot_enabled": 1, "bot_token": 1}) or {}

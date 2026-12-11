@@ -20,6 +20,7 @@ bleiben ohne Vorlage (nur Titel und Link - kein Text im fremden Dienst).
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
+from services.discord_style import ACCENT, STATUS, house_style
 import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -42,7 +43,7 @@ VIENNA = ZoneInfo("Europe/Vienna")
 MAX_AGE_HOURS = 24
 EVENT_PUBLIC_STATUSES = ("scheduled", "registration_open")
 NEWS_COLOR = BRAND_INT
-EVENT_COLOR = 0x00FF88
+EVENT_COLOR = ACCENT   # ein Event ist kein Stand - Akzent wie News (#2785)
 
 
 def _parse(value) -> datetime | None:
@@ -259,7 +260,7 @@ async def preview(kind: str, item: dict) -> dict:
         reason = "no_channel"
     embed = message.get("embed") or await build_embed(message["title"], message["description"], color=message["color"], url=message["url"],
                                                       fields=message["fields"], image_url=message["image_url"])
-    out = {"embed": embed, "content": message.get("content"), "buttons": await resolve_buttons(message["buttons"]), "would_send": reason is None, "reason": reason, "target": resolved["target"]}
+    out = {"embed": await house_style(embed), "content": message.get("content"), "buttons": await resolve_buttons(message["buttons"]), "would_send": reason is None, "reason": reason, "target": resolved["target"]}
     if kind == "event":
         # Discord-Termin (#570): so erscheint der Termin - oder warum nicht.
         from database import get_db
@@ -309,11 +310,11 @@ async def announce_due(limit: int = 50) -> dict:
 # ---------------------------------------------------------------- Turniere und Fast Lap (eine Quelle, #583)
 
 TOURNAMENT_STATUS = {
-    "registration_open": {"label": "Anmeldung offen", "color": 0x00FF88},
-    "check_in": {"label": "Check-in offen", "color": 0x00FF88},
-    "live": {"label": "Jetzt live", "color": BRAND_INT},
-    "completed": {"label": "Beendet", "color": 0xFFD700},
-    "results_published": {"label": "Ergebnisse veröffentlicht", "color": 0xFFD700},
+    "registration_open": {"label": "Anmeldung offen", "color": STATUS["success"]},
+    "check_in": {"label": "Check-in offen", "color": STATUS["success"]},
+    "live": {"label": "Jetzt live", "color": ACCENT},
+    "completed": {"label": "Beendet", "color": STATUS["gold"]},
+    "results_published": {"label": "Ergebnisse veröffentlicht", "color": STATUS["gold"]},
 }
 
 
