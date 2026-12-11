@@ -20,8 +20,11 @@ const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 // Stand kurz auf. Liga-Staffeln (#2173, docs/LIGA.md F.1/F.2): Zonen für Auf- und Abstieg als farbige Kante je Zeile mit Legende
 // darunter (nur die vorkommenden, Wort statt nur Farbe), über der Tabelle „Endstand · abgeschlossen am …“, sobald sie eingefroren ist.
 // Nachmeldung (#2422): „Nachgemeldet ab Woche X“ klein unter dem Namen - erklärt die kleinere Spielzahl, wie im Web.
+// Schweizer System (#1559, #2590): „Weiter“, „Ausgeschieden“ oder „Gleichstand an der Grenze“ nach der Abschlussregel klein
+// unter dem Namen (Wort, nicht nur Farbe), und die Spalte „MBH“, wenn das Median-Buchholz zählt.
 
-const COLUMN_HINTS: Record<string, string> = { Sp: "Spiele", S: "Siege", U: "Unentschieden", N: "Niederlagen", Diff: "Differenz", BH: "Buchholz", Pkt: "Punkte" };
+const SWISS_COLORS = { advance: roles.ok, tiebreak: roles.warn, exit: roles.muted } as const;
+const COLUMN_HINTS: Record<string, string> = { Sp: "Spiele", S: "Siege", U: "Unentschieden", N: "Niederlagen", Diff: "Differenz", BH: "Buchholz", MBH: "Median-Buchholz", Pkt: "Punkte" };
 
 // Pfeile und Bewegung (#1179, wie StandingsTable.jsx im Web): neben dem Platz ▲2 (Cyan) oder ▼1 (grau) seit dem vorigen
 // Spieltag, bis zum nächsten Ergebnis. Kommt beim Live-Nachladen ein neuer Stand, leuchtet jede geänderte Zeile sechs
@@ -89,7 +92,7 @@ export function StandingsTables({ tables, empty, finalNote = "", mineLabel = "Du
               style={[styles.row, row.zone ? { borderLeftColor: ZONE_COLORS[row.zone], borderLeftWidth: 3 } : null, changed && reduce ? styles.changedStill : null]}
               testID={`standings-row-${table.title || "all"}-${row.rank}`}
               accessible
-              accessibilityLabel={`Platz ${row.rank}${moveLabel(row.move) ? ` (${moveLabel(row.move)})` : ""}: ${row.name}${row.mine ? ` (${youSpeech(mineLabel)})` : ""}${row.out ? `, ${row.out}` : ""}${row.zone ? `, ${ZONE_LABELS[row.zone]}` : ""}${row.late ? `, ${row.late}` : ""}. ${table.columns.map((column, index) => `${COLUMN_HINTS[column]} ${row.cells[index]}`).join(", ")}`}
+              accessibilityLabel={`Platz ${row.rank}${moveLabel(row.move) ? ` (${moveLabel(row.move)})` : ""}: ${row.name}${row.mine ? ` (${youSpeech(mineLabel)})` : ""}${row.out ? `, ${row.out}` : ""}${row.swiss ? `, ${row.swiss.text}` : ""}${row.zone ? `, ${ZONE_LABELS[row.zone]}` : ""}${row.late ? `, ${row.late}` : ""}. ${table.columns.map((column, index) => `${COLUMN_HINTS[column]} ${row.cells[index]}`).join(", ")}`}
             >
               {changed ? <Glow active trigger={changes.stamp} tone="brand" peak={0.28} radius={0} testID={`standings-changed-${row.id}`} /> : null}
               <View style={[styles.rankBox, moves && styles.rankWide]}>
@@ -100,6 +103,7 @@ export function StandingsTables({ tables, empty, finalNote = "", mineLabel = "Du
                 <Text style={[styles.nameText, row.mine && styles.mineText, row.out && styles.out]} numberOfLines={2} maxFontSizeMultiplier={1.4}>{row.name}</Text>
                 {row.mine ? <YouTag label={mineLabel} testID={`standings-you-${row.id}`} /> : null}
                 {row.out ? <Text style={styles.outTag}>{row.out}</Text> : null}
+                {row.swiss ? <Text style={[styles.swissTag, { color: SWISS_COLORS[row.swiss.tone] }]} testID={`standings-swiss-${row.id}`} maxFontSizeMultiplier={1.4}>{row.swiss.text}</Text> : null}
                 {row.late ? <Text style={styles.lateTag} testID={`standings-late-${row.id}`} maxFontSizeMultiplier={1.4}>{row.late}</Text> : null}
               </View>
               {row.cells.map((cell, index) => (table.columns[index] === "Pkt" ? (
@@ -199,6 +203,7 @@ const styles = StyleSheet.create({
   out: { color: roles.quiet, textDecorationLine: "line-through" },
   outTag: { color: roles.warn, fontSize: 10, fontWeight: "900" },
   lateTag: { color: roles.brand, fontSize: 10, fontWeight: "800" },
+  swissTag: { fontSize: 10, fontWeight: "800" },
   cell: { color: roles.muted, fontSize: 12, fontVariant: ["tabular-nums"], textAlign: "right", width: 30 },
   points: { color: colors.white, fontWeight: "900", width: 34 },
   pointsBox: { width: 34 },

@@ -131,7 +131,10 @@ const OUT_LABELS: Record<string, string> = { withdrawn: "Ausgetreten", disqualif
 // ab Woche X“ - erklärt die kleinere Spielzahl; leer ohne Nachmeldung (und bei Servern ohne das Feld).
 // `move` (#1179): der Weg seit dem vorigen Spieltag aus `previous_rank` (null ohne vorigen Spieltag); `sig`: was an der Zeile
 // zählt - ändert es sich beim Nachladen, leuchtet sie (lib/standingsMotion).
-export type TableRow = { id: string; rank: number; name: string; cells: string[]; mine: boolean; out: string; zone: string | null; late: string; move: RankMove | null; sig: string };
+// `swiss` (#1559, #2590): die Marke nach der Abschlussregel aus `swiss_status` - Wort und Ton wie in der Website
+// (lib/tournamentTableSettings.js), null ohne Marke, außerhalb von Swiss und bei unbekannten Werten.
+export type SwissMark = { tone: "advance" | "tiebreak" | "exit"; text: string };
+export type TableRow = { id: string; rank: number; name: string; cells: string[]; mine: boolean; out: string; zone: string | null; late: string; move: RankMove | null; sig: string; swiss: SwissMark | null };
 export type StandingsTable = { key: string; title: string; columns: string[]; rows: TableRow[] };
 
 const num = (value: unknown) => {
@@ -141,19 +144,28 @@ const num = (value: unknown) => {
 };
 const signed = (value: number) => (value > 0 ? `+${num(value)}` : num(value));
 
+const SWISS_MARKS: Record<string, SwissMark> = {
+  advanced: { tone: "advance", text: "Weiter" },
+  tied: { tone: "tiebreak", text: "Gleichstand an der Grenze" },
+  eliminated: { tone: "exit", text: "Ausgeschieden" },
+};
+
 /**
  * Gruppen, Liga und Swiss als Tabelle (#1563): Gruppen kommen als `[{group, standings}]`, sonst eine Liste. Spalten:
- * Spiele, Siege, Unentschieden, Niederlagen, Tordifferenz (Swiss: Buchholz), Punkte.
+ * Spiele, Siege, Unentschieden, Niederlagen, Tordifferenz (Swiss: Buchholz), Punkte. Zählt im Swiss das Median-Buchholz
+ * (`median_buchholz` in den Zeilen, #1559), steht es statt des einfachen - am Handy wie in der Website nur eine Spalte.
  */
 export function standingsTables(standings: any[] | null | undefined, format: string | null | undefined, mine: string | null | undefined, statusById: Map<string, string> = new Map()): StandingsTable[] {
   const list = Array.isArray(standings) ? standings : [];
   if (!list.length) return [];
   const swiss = format === "swiss";
-  const columns = swiss ? ["Sp", "S", "U", "N", "BH", "Pkt"] : ["Sp", "S", "U", "N", "Diff", "Pkt"];
+  const rowsOf = (entry: any) => (entry && typeof entry === "object" && Array.isArray(entry.standings) ? entry.standings : [entry]);
+  const median = swiss && list.some((entry) => rowsOf(entry).some((row: any) => row && typeof row === "object" && "median_buchholz" in row));
+  const columns = swiss ? ["Sp", "S", "U", "N", median ? "MBH" : "BH", "Pkt"] : ["Sp", "S", "U", "N", "Diff", "Pkt"];
   const rowOf = (row: any, index: number): TableRow => {
     const id = String(row?.registration_id || row?.id || index);
     const rank = Number(row?.rank) > 0 ? Number(row.rank) : index + 1;
-    const extra = swiss ? num(row?.buchholz) : signed((Number(row?.score_for) || 0) - (Number(row?.score_against) || 0));
+    const extra = swiss ? num(median ? row?.median_buchholz : row?.buchholz) : signed((Number(row?.score_for) || 0) - (Number(row?.score_against) || 0));
     return {
       id,
       rank,
@@ -165,6 +177,7 @@ export function standingsTables(standings: any[] | null | undefined, format: str
       late: lateEntryText(row),
       move: rankMove(row, rank),
       sig: standingSignature(row),
+      swiss: swiss ? SWISS_MARKS[String(row?.swiss_status || "")] || null : null,
     };
   };
   const grouped = list.every((entry) => entry && typeof entry === "object" && Array.isArray(entry.standings));
