@@ -72,13 +72,13 @@ test("Auswahl, Zeitraum, nächsthöhere Stufe, „beinhaltet“, Dateiname", () 
 });
 
 test("Reichweite (#1955): Bildzeit wie im PDF, Klicks nach Stelle mit den meisten zuerst", () => {
-  expect([0, 20, 60, 779, 3600, 8100].map(durationText)).toEqual(["0 min", "unter 1 min", "1 min", "12 min", "1 h", "2 h 15 min"]);
+  expect([0, 20, 60, 779, 3600, 8100].map(durationText)).toEqual(["0 Min.", "unter 1 Min.", "1 Min.", "12 Min.", "1 Std.", "2 Std. 15 Min."]);
   expect(clickSourcesText({ footer: 12, home: 30, irgendwo: 2, event: 0 })).toBe("Startseite 30 · Fußzeile 12 · Sonstige 2");
   expect(clickSourcesText({})).toBe("");
 });
 
 test("Sponsor-Karte (#1955): Klicks und Bildzeit der letzten 30 Tage, ohne Nullen", () => {
-  expect(reachSummary({ clicks: 12, seconds: 5400 })).toBe("12 Klicks · 1 h 30 min Bildzeit am TV");
+  expect(reachSummary({ clicks: 12, seconds: 5400 })).toBe("12 Klicks · 1 Std. 30 Min. Bildzeit am TV");
   expect(reachSummary({ clicks: 1, seconds: 30 })).toBe("1 Klick");
   expect(reachSummary({ clicks: 0, seconds: 0 })).toBe("noch keine Klicks und keine Bildzeit");
 });

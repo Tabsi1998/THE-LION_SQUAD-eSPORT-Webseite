@@ -242,14 +242,14 @@ test("Reichweite: Klicks und Bildzeit je Turnier/Event sehen und per Haken aus d
   const reach = screen.getByTestId("sponsor-report-reach");
   expect(reach).toHaveTextContent("42 Klicks auf die Website über das Logo");
   expect(reach).toHaveTextContent("Startseite 30 · Fußzeile 12");
-  expect(reach).toHaveTextContent("Bildzeit am TV: 1 h 30 min");
-  expect(reach).toHaveTextContent("Sommer-Cup · Sommerfest: 30 min");
+  expect(reach).toHaveTextContent("Bildzeit am TV: 1 Std. 30 Min.");
+  expect(reach).toHaveTextContent("Sommer-Cup · Sommerfest: 30 Min.");
   // Unter einer Minute steht nichts - wie im PDF.
   expect(reach).not.toHaveTextContent("Kurz");
   expect(reach).toHaveTextContent("Vorjahresvergleich: 20 Klicks");
 
   fireEvent.click(within(reach).getByTestId("sponsor-report-keep-airtime:t:t1"));
-  expect(reach).toHaveTextContent("Bildzeit am TV: 45 min");
+  expect(reach).toHaveTextContent("Bildzeit am TV: 45 Min.");
   fireEvent.click(within(reach).getByTestId("sponsor-report-keep-reach:airtime"));
   expect(within(reach).getByTestId("sponsor-report-keep-airtime:t:t5")).toBeDisabled();
   fireEvent.click(within(reach).getByTestId("sponsor-report-keep-reach:previous"));

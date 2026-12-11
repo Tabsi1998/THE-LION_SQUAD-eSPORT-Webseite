@@ -1,3 +1,4 @@
+import { formatDuration } from "@/lib/datetime";
 // Sponsoring-Bericht je Sponsor (#2723): Entwurf ↔ Formular, Beträge, Auswahl, die nächsthöhere Stufe. Dieselben Regeln wie
 // `backend/services/sponsor_report.py` - der Server rechnet das PDF, hier steht nur, was die Verwaltung beim Tippen braucht.
 
@@ -140,15 +141,12 @@ export function reportFilename(headers, fallback = "Sponsoring.pdf") {
   return match ? match[1] : fallback;
 }
 
-// Reichweite (#1955): Bildzeit leicht lesbar - wie `sponsor_airtime.duration_text` im Backend.
+// Reichweite (#1955): Bildzeit in der Dauer-Form der Website (`formatDuration`, #1304) - „1 Std. 30 Min.“, wie im PDF.
+// Unter einer Minute steht im Bericht nichts; hier heißt es dann „unter 1 Min.“.
 export function durationText(seconds) {
   const total = Math.max(0, Number(seconds) || 0);
-  const minutes = Math.floor(total / 60);
-  if (minutes <= 0) return total > 0 ? "unter 1 min" : "0 min";
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return `${rest} min`;
-  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+  if (total < 60) return total > 0 ? "unter 1 Min." : "0 Min.";
+  return formatDuration(Math.floor(total / 60) * 60000);
 }
 
 const SOURCE_LABELS = {
@@ -165,7 +163,7 @@ export function clickSourcesText(bySource = {}) {
     .join(" · ");
 }
 
-/** Die Zeile auf der Sponsor-Karte (#1955): „12 Klicks · 1 h 30 min Bildzeit am TV“ - Nullen bleiben weg. */
+/** Die Zeile auf der Sponsor-Karte (#1955): „12 Klicks · 1 Std. 30 Min. Bildzeit am TV“ - Nullen bleiben weg. */
 export function reachSummary(reach = {}) {
   const clicks = Number(reach?.clicks) || 0;
   const seconds = Number(reach?.seconds) || 0;
