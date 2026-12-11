@@ -39,6 +39,8 @@ import { useMemberPlacements } from "../../lib/memberPlacements";
 import { Button } from "../../components/Button";
 import { LeagueOverallStanding } from "../../components/league/LeagueOverallStanding";
 import { LeagueSeasonHistory } from "../../components/league/LeagueSeasonHistory";
+import { LeagueCurrentCard } from "../../components/league/LeagueCurrentCard";
+import type { LeagueCurrentRow } from "../../lib/leagueCurrent";
 import { LeagueMomentHint } from "../../components/league/LeagueMomentHint";
 import type { LeagueMoment } from "../../lib/leagueMoments";
 import { RewardChip } from "../../components/league/RewardArt";
@@ -64,6 +66,8 @@ export type PublicProfilePayload = {
   // Liga (#2173, docs/LIGA.md F.2/F.4): der Titel neben dem Namen und die Seasons der Person.
   featured_title?: RewardAward | null;
   league_history?: LeagueHistoryRow[];
+  // Aktuelle Ligen (#2590, Web #1630): je Co-Team in einer laufenden Staffel Platz, Zone und nächstes Spiel - ältere Server ohne das Feld.
+  league_current?: LeagueCurrentRow[];
   // Saisonende (#2584, F.8): je Co-Team der jüngste bestätigte Ausgang - nach der Regel des Profils, ältere Server liefern es nicht.
   league_moments?: LeagueMoment[];
   // Trophäen (#2425, Nr. 34c): bis zu drei Embleme neben dem Namen - nur Öffentliches, nie Ruhendes. Ältere Server liefern das Feld nicht.
@@ -523,6 +527,9 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
               <Heading>Spielerprofil</Heading>
               {shown.bio ? <Body>{shown.bio}</Body> : <Muted>Keine Bio freigegeben.</Muted>}
             </Card>
+
+            {/* Aktuelle Ligen (#2590): laufende Staffeln vor der Historie, wie im Web. */}
+            {hiddenForOthers ? null : <LeagueCurrentCard rows={shown.league_current} nameOf={(row) => row.display_name || row.squad_name} testID="profile-league-current" />}
 
             {/* Season-Historie (#2173, F.2): je abgeschlossener Liga-Staffel Platz, Meister, Auf- oder Abstieg. */}
             {hiddenForOthers ? null : <LeagueSeasonHistory rows={shown.league_history} showTeam testID="profile-league-history" />}

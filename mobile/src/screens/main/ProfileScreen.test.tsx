@@ -424,3 +424,14 @@ test("fremdes Profil: bevorzugte Rolle im Gaming Setup, keine Konto-Rolle als Sc
   expect(screen.getByText("Support")).toBeTruthy();
   expect(screen.queryByText("Moderator")).toBeNull();
 });
+
+// Aktuelle Ligen (#2590, Web #1630): laufende Staffeln im Profil aus `league_current` - ältere Server ohne das Feld zeigen nichts.
+test("fremdes Profil: „Aktuelle Ligen“ mit Liga N, Platz und Name der Person", async () => {
+  mockPublic.kiwiExtra = { league_current: [{ registration_id: "kr1", squad_name: "Lions Blau", display_name: "KiwiKomet", league: { name: "CoD-Liga" },
+    season: { name: "Season 2" }, division_label: "Liga 1", staffel: "A", badge: { level: 1 }, link: "/liga/cod/season-2#staffel-a", rank: 3, of: 8 }] };
+  await render(<PublicProfileScreen navigation={navigation} route={{ key: "p", name: "PublicProfile", params: { username: "kiwikomet" } } as never} />);
+  await waitFor(() => expect(screen.getByTestId("profile-league-current")).toBeTruthy());
+  expect(screen.getByText("Aktuelle Ligen")).toBeTruthy();
+  expect(screen.getByTestId("profile-league-current-kr1-name")).toHaveTextContent("KiwiKomet");
+  expect(screen.getByTestId("profile-league-current-kr1-place")).toHaveTextContent("Platz 3 von 8");
+});
