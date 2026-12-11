@@ -434,6 +434,8 @@ function TournamentDetailView() {
   // Ein Endplatz erst nach dem Ende (#2121) - solange es läuft, ist ein Zwischenstand kein Endplatz.
   const finalRank = new Map(finished ? standings.filter((row) => row && !Array.isArray(row.standings) && row.registration_id && Number(row.rank) > 0).map((row) => [row.registration_id, Number(row.rank)]) : []);
   const sortedRegs = sortParticipants(regs, finalRank);
+  // Überbucht (#2904): Reiter und Überschrift nennen nie mehr als die Höchstzahl.
+  const shownRegCount = shownSeats(regs.length, t.max_participants);
   const heading = titleParts(t, { gameShown: Boolean(t.game) });
   const calendarItem = {
     id: t.id, slug: t.slug, kind: "tournament", title: t.title, start: t.start_date, end: t.end_date,
@@ -544,7 +546,7 @@ function TournamentDetailView() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <TournamentTabs tournament={t} accessToken={accessToken} participantCount={regs.length} />
+        <TournamentTabs tournament={t} accessToken={accessToken} participantCount={shownRegCount} />
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8 min-w-0">
@@ -606,7 +608,7 @@ function TournamentDetailView() {
           {t.show_chat && <TournamentChat key={t.id} tournament={t} user={user} />}
           <section id="teilnehmer" data-testid="tournament-participants">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="tls-type-section">Teilnehmer ({regs.length})</h2>
+              <h2 className="tls-type-section">Teilnehmer ({shownRegCount})</h2>
               {/* Druckansicht (#1283): Check-in-Liste mit Kästchen - nur mit Check-in-Recht (der Server prüft es selbst). */}
               {t.can_check_in ? <PrintLink slug={t.slug || t.id} parts="liste" from="teilnehmer" accessToken={accessToken} testId="participants-print-link" /> : null}
             </div>

@@ -76,3 +76,54 @@ async def test_mit_freiem_platz_keine_rueckfrage(flow):
     await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"max_participants": 3}})
     response = await add(flow, tournament, "Dritter")
     assert response.status_code == 200, response.text
+
+
+# Zweiter Weg (#2904, Abnahme): der Statuswechsel Warteliste → Bestätigt überbuchte ohne Rückfrage.
+async def waiting(flow, tournament: dict) -> dict:
+    response = await add(flow, tournament, "Wartend", status="waitlist")
+    assert response.status_code == 200, response.text
+    return response.json()["registration"]
+
+
+async def set_status(flow, tournament: dict, reg: dict, status: str, **extra):
+    return await flow.patch(f"/api/tournaments/{tournament['id']}/registrations/{reg['id']}", json={"status": status, **extra})
+
+
+@pytest.mark.asyncio
+async def test_status_warteliste_zu_bestaetigt_voll_fragt_nach(flow):
+    tournament, _ = await full_tournament(flow)
+    reg = await waiting(flow, tournament)
+    response = await set_status(flow, tournament, reg, "approved")
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"]["code"] == "tournament_full"
+    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0, "status": 1})
+    assert stored["status"] == "waitlist"
+    assert await active_count(flow, tournament) == 2
+
+
+@pytest.mark.asyncio
+async def test_status_warteliste_zu_bestaetigt_bewusst(flow):
+    tournament, _ = await full_tournament(flow)
+    reg = await waiting(flow, tournament)
+    response = await set_status(flow, tournament, reg, "approved", allow_overbooking=True)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "approved"
+    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0})
+    assert "allow_overbooking" not in stored
+    assert await active_count(flow, tournament) == 3
+
+
+@pytest.mark.asyncio
+async def test_status_innerhalb_der_aktiven_braucht_keinen_platz(flow):
+    tournament, registrations = await full_tournament(flow)
+    response = await set_status(flow, tournament, registrations[0], "checked_in")
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_status_mit_freiem_platz_keine_rueckfrage(flow):
+    tournament, _ = await full_tournament(flow)
+    reg = await waiting(flow, tournament)
+    await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"max_participants": 3}})
+    response = await set_status(flow, tournament, reg, "approved")
+    assert response.status_code == 200, response.text

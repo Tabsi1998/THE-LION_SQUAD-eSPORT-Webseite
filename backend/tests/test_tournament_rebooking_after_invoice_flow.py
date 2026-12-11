@@ -96,7 +96,10 @@ async def unregister(flow, cup, who, registration):
 
 async def set_status(flow, lead, cup, registration, status):
     flow.act_as(lead)
-    response = await flow.put(f"/api/tournaments/{cup['id']}/registrations/{registration['id']}", json={"status": status})
+    # Die Turniere hier sind oft auf einen Platz beschränkt, damit es eine Warteliste gibt - die Leitung bestätigt bewusst
+    # darüber hinaus (#2904); um die Höchstzahl geht es in test_registration_overbooking_flow.
+    response = await flow.put(f"/api/tournaments/{cup['id']}/registrations/{registration['id']}",
+                              json={"status": status, "allow_overbooking": True})
     assert response.status_code == 200, response.text
     return response.json()
 

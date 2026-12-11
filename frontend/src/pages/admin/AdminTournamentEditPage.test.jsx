@@ -511,6 +511,43 @@ test("Überbuchen abgebrochen (#2904): kein zweiter Versuch", async () => {
   expect(apiMock.post).toHaveBeenCalledTimes(1);
 });
 
+// Zweiter Weg (#2904, Abnahme): Warteliste → Bestätigt in einem vollen Turnier fragt genauso nach.
+function serveWaitlist() {
+  apiMock.get.mockImplementation((url) => {
+    const path = String(url);
+    if (path.includes("/registrations")) return Promise.resolve({ data: [{ id: "r-3", status: "waitlist", display_name: "Erika Warte" }] });
+    return Promise.resolve(routeFor(path));
+  });
+  apiMock.patch.mockReset();
+  apiMock.patch.mockRejectedValueOnce({ response: { status: 409, data: { detail: { code: "tournament_full", taken: 2, limit: 2, message: "Das Turnier ist voll (2 von 2 Plätzen)." } } } })
+    .mockResolvedValueOnce({ data: { id: "r-3", status: "approved" } });
+  return renderPage();
+}
+
+test("Überbuchen über den Status (#2904): voll → Rückfrage, „Trotzdem eintragen“ schickt allow_overbooking", async () => {
+  const user = userEvent.setup();
+  serveWaitlist();
+  await screen.findAllByText("Erika Warte");
+  await user.selectOptions(screen.getByTestId("admin-reg-status-r-3"), "approved");
+  expect(await screen.findByTestId("confirm-dialog")).toHaveTextContent("2 von 2 Plätzen");
+  expect(apiMock.patch).toHaveBeenCalledTimes(1);
+  expect(apiMock.patch.mock.calls[0][1]).toEqual({ status: "approved" });
+  await user.click(screen.getByTestId("confirm-dialog-confirm"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(2));
+  expect(apiMock.patch.mock.calls[1]).toEqual(["/tournaments/t-1/registrations/r-3", { status: "approved", allow_overbooking: true }]);
+});
+
+test("Überbuchen über den Status abgebrochen (#2904): kein zweiter Versuch", async () => {
+  const user = userEvent.setup();
+  serveWaitlist();
+  await screen.findAllByText("Erika Warte");
+  await user.selectOptions(screen.getByTestId("admin-reg-status-r-3"), "approved");
+  await screen.findByTestId("confirm-dialog");
+  await user.click(screen.getByTestId("confirm-dialog-cancel"));
+  await waitFor(() => expect(screen.queryByTestId("confirm-dialog")).toBeNull());
+  expect(apiMock.patch).toHaveBeenCalledTimes(1);
+});
+
 // Knöpfe nach den Rechten je Turnier (#1353): eine Stream-Betreuung sieht keine Check-in-, Entfernen- oder Aufbau-Knöpfe
 // und keinen Reiter „Team“; eine Redaktion (kein Recht in diesem Turnier) gar keine Werkzeuge.
 const NO_RIGHTS = {

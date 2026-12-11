@@ -1232,6 +1232,8 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
         )
     # Der Grund einer Absage geht nur in die Nachricht an die Person (#1133), nicht an die Anmeldung.
     status_reason = updates.pop("status_reason", None)
+    # Überbuchen (#2904) ist eine Entscheidung dieser Anfrage, kein Feld der Anmeldung.
+    allow_overbooking = bool(updates.pop("allow_overbooking", False))
     reg = await db.tournament_registrations.find_one({"id": reg_id, "tournament_id": tid}, {"_id": 0})
     if not reg:
         raise HTTPException(status_code=404, detail="Anmeldung nicht gefunden")
@@ -1269,6 +1271,9 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
     if updates.get("status") and updates["status"] != previous_status:
         # Zurück aus „Nicht erschienen“ nur auf einen freien Platz (#1161) - wie im Check-in-Weg.
         await _require_free_place_on_return(db, tournament_doc, reg, updates["status"])
+        if previous_status not in ACTIVE_REGISTRATION_STATUSES and not allow_overbooking:
+            # Warteliste, Abgelehnt … → Bestätigt (#2904) belegt einen Platz - ist das Turnier voll, nur nach Rückfrage.
+            await _require_free_place_for_staff_add(db, tournament_doc, updates["status"])
     if updates.get("status") and updates["status"] != previous_status:
         # Co-Team einer Liga (#1649): der Season-Schlüssel folgt dem Status - vor dem Schreiben, damit ein Co-Team, das
         # inzwischen in einer anderen Staffel spielt, hier nicht wieder aktiv wird.

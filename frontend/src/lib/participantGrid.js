@@ -2,6 +2,7 @@
 // im Check-in und trägt nur ein kleines Häkchen am Bild; ein Schild bekommt nur, wer abweicht („Fehlt noch“,
 // „Warteliste“, „Nicht erschienen“ …). Die Wörter der Schilder kommen aus lib/statusKinds.js.
 import { seatsOf } from "@/lib/eventSeats";
+import { shownSeats } from "@/lib/seats";
 
 /** Anmeldungen, die einen Platz belegen. */
 const SEATED = new Set(["approved", "registered", "checked_in"]);
@@ -61,8 +62,10 @@ export function participantSummary(registrations, tournament) {
   const phase = participantPhase(tournament);
   if (phase === "after" || !(registrations || []).length) return null;
   if (phase === "checkin") {
-    const present = countOf(registrations, new Set(["checked_in"]));
-    const missing = countOf(registrations, AWAITING);
+    // Überbucht (#2904): öffentlich nie mehr als die Höchstzahl - die Fehlenden füllen nur bis dahin auf.
+    const limit = Number(tournament?.max_participants) || 0;
+    const present = shownSeats(countOf(registrations, new Set(["checked_in"])), limit);
+    const missing = limit ? Math.min(countOf(registrations, AWAITING), Math.max(0, limit - present)) : countOf(registrations, AWAITING);
     const total = present + missing;
     return {
       phase,
@@ -74,8 +77,8 @@ export function participantSummary(registrations, tournament) {
       share: total ? present / total : 0,
     };
   }
-  const seated = countOf(registrations, SEATED);
   const max = Number(tournament?.max_participants) || 0;
+  const seated = shownSeats(countOf(registrations, SEATED), max);
   const free = max ? Math.max(0, max - seated) : null;
   return {
     phase,

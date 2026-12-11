@@ -220,7 +220,18 @@ export default function AdminTournamentEditPage() {
       reason = String(answer).trim() || null;
     }
     try {
-      const { data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, reason ? { status, status_reason: reason } : { status });
+      const body = reason ? { status, status_reason: reason } : { status };
+      let data;
+      try {
+        ({ data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, body));
+      } catch (err) {
+        // Voll (#2904): Warteliste → Bestätigt überbucht nur nach Rückfrage - wie „Teilnehmer hinzufügen“.
+        const full = guardDetail(err, "tournament_full");
+        if (!full) throw err;
+        const ok = await confirm({ title: "Turnier ist voll", description: full.message, confirmLabel: "Trotzdem eintragen" });
+        if (!ok) return;
+        ({ data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, { ...body, allow_overbooking: true }));
+      }
       showPlacement(data?.placement);
       load();
     } catch (e) {
