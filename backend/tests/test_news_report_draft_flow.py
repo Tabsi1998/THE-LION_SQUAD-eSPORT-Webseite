@@ -15,15 +15,18 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from flow_harness import make_flow  # noqa: E402
 from models import new_id  # noqa: E402
 from routes import reference_round_routes  # noqa: E402
-from services import migrations, reference_series  # noqa: E402
+from services import migrations, news_report_images, reference_series  # noqa: E402
 
 DRAFTS = "/api/admin/news-drafts"
 
 
 @pytest_asyncio.fixture
-async def flow(monkeypatch):
+async def flow(monkeypatch, tmp_path):
     instance, shutdown = make_flow()
     monkeypatch.setattr(reference_round_routes, "club_today", lambda: "2026-12-10")
+    # Grafiken und Bilder des Veranstalters (Schritt 2) landen als Uploads in einem Wegwerf-Ordner.
+    monkeypatch.setattr(news_report_images, "PUBLIC_UPLOAD_DIR", tmp_path / "public")
+    instance.uploads = tmp_path / "public"
     try:
         yield instance
     finally:
@@ -292,7 +295,7 @@ async def test_racing_draft_puts_our_drivers_first(flow):
                  "- **Vorsaison:** Platz 6 in 2025 F1 (+4 Plätze)"):
         assert line in spot, line
     assert "Gegenüber der Saison 2025 F1 (Platz 6) ist das 4 Plätze besser." in spot
-    members = body.split("## Unsere Spieler")[1].split("## Gesamtwertung")[0]
+    members = body.split("## Unsere Spieler")[1].split("## Fahrerwertung")[0]
     assert "[Probe Lion Zwei](/members/probe-lion-2) – Platz 6 von 7 · 12 Punkte · 1 von 2 Rennen · 1 Ausfall." in members
     assert "- **Probe Löwen** – Platz 2 von 4, 55 Punkte" in members, "Vereinsteams in der Teamwertung"
     assert "| **2.** | [**Probe Lion Eins**](/members/probe-lion-1) | **43** | **1** |" in body
@@ -319,6 +322,158 @@ async def test_own_awards_are_kept_with_the_draft(flow):
     assert "## Auszeichnungen" not in (await flow.db.news_posts.find_one({"id": first["news_id"]}))["content"]
     too_many = await flow.post(DRAFTS, json={"kind": "series", "id": series["id"], "awards": [{"title": "x"}] * 11})
     assert too_many.status_code == 422
+
+
+def _uploads(flow) -> list[str]:
+    return sorted(path.name for path in flow.uploads.glob("*.png")) if flow.uploads.exists() else []
+
+
+@pytest.mark.asyncio
+async def test_graphics_are_drawn_stored_and_reused(flow):
+    """Schritt 2: Podest, „Im Blick“ und Tabelle als Grafiken im Entwurf; das Podest ist das Titelbild der Serie. Ein
+    zweiter Klick mit denselben Daten legt keine neuen Dateien an."""
+    _, lineage, series = await _racing(flow)
+    answer = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    images = post["report_images"]
+    assert set(images) == {"podium", "member", "table"}
+    body = post["content"]
+    for key, alt in (("podium", "Podest: Probe Racing 2026 F1"), ("member", "Im Blick: Probe Lion Eins"), ("table", "Fahrerwertung")):
+        assert f"![{alt}]({images[key]['url']})" in body, key
+    assert body.index(images["podium"]["url"]) < body.index("- **1. Platz:**"), "die Grafik steht am Anfang ihres Abschnitts"
+    assert post["banner_url"] == images["podium"]["url"], "Serie: das Podest ist das Titelbild"
+    files = _uploads(flow)
+    assert len(files) == 3 and all((flow.uploads / name).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" for name in files)
+    assert await flow.db.media_uploads.count_documents({"media_scope": "admin"}) == 3
+
+    again = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    assert again["state"] == "unchanged" and _uploads(flow) == files, "gleiche Bilder - keine neuen Dateien"
+
+
+@pytest.mark.asyncio
+async def test_a_tournament_keeps_its_event_banner_and_gets_a_podium_graphic(flow):
+    await _tournament(flow)
+    await _editor(flow)
+    post_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+    post = await flow.db.news_posts.find_one({"id": post_id}, {"_id": 0})
+    assert post["banner_url"] == "/api/uploads/probe-lan.webp", "eigenes Titelbild geht vor"
+    assert f"({post['report_images']['podium']['url']})" in post["content"]
+    assert "member" in post["report_images"], "Probe Lena (Platz 1, Mitglied) bekommt die Karte"
+
+
+@pytest.mark.asyncio
+async def test_without_writable_storage_the_draft_comes_without_graphics(flow, monkeypatch):
+    async def broken(*args, **kwargs):
+        raise OSError("schreibgeschützt")
+
+    monkeypatch.setattr(news_report_images, "store_png", broken)
+    await _tournament(flow)
+    await _editor(flow)
+    response = await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})
+    assert response.status_code == 200 and response.json()["state"] == "created"
+    post = await flow.db.news_posts.find_one({"id": response.json()["news_id"]}, {"_id": 0})
+    assert "![" not in post["content"] and post["report_images"] == {}
+
+
+async def _original(flow, series_id: str, round_id: str, image_id: str, kind: str = "race") -> None:
+    from PIL import Image
+
+    from services import reference_originals
+
+    folder = reference_originals.ORIGINAL_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (64, 40), (20, 120, 200)).save(folder / f"{image_id}.webp", format="WEBP")
+    await flow.db.reference_round_originals.insert_one({
+        "id": image_id, "series_id": series_id, "round_id": round_id, "kind": kind, "public": True, "state": "released",
+        "storage_key": f"{image_id}.webp", "mime": "image/webp", "width": 64, "height": 40, "position": 1})
+
+
+@pytest.mark.asyncio
+async def test_organizer_images_are_offered_only_when_public_and_copied_as_uploads(flow, monkeypatch, tmp_path):
+    from services import reference_originals
+
+    monkeypatch.setattr(reference_originals, "ORIGINAL_DIR", tmp_path / "originals")
+    _, lineage, series = await _racing(flow)
+    rounds = {item["code"]: item["id"] async for item in flow.db.reference_rounds.find({"series_id": series["id"]}, {"_id": 0})}
+    await _original(flow, series["id"], rounds["R1"], "orig-r1")
+    url = f"{DRAFTS}/series/{series['id']}/originals"
+    # Im Blatt von R1 steht ein ausgeblendeter Name - das Bild könnte ihn zeigen und wird nicht angeboten.
+    assert (await flow.get(url)).json() == {"items": []}
+    await flow.db.reference_participants.update_one({"id": "p-hidden"}, {"$set": {"name_hidden": False}})
+    items = (await flow.get(url)).json()["items"]
+    assert [(item["id"], item["caption"]) for item in items] == [("orig-r1", "R1 – Rennen")]
+
+    answer = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"], "originals": ["orig-r1", "gibt-es-nicht"]})).json()
+    assert answer["originals"] == ["orig-r1"], "nur, was öffentlich angeboten wird"
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    copied = post["report_originals"][0]["url"]
+    assert copied.startswith("/api/static/uploads/") and "reference-series" not in copied
+    assert f"![R1 – Rennen]({copied})" in post["content"].split("## Bilder des Veranstalters")[1]
+    # Ohne Angabe bleibt die Auswahl - und die Kopie wird nicht noch einmal abgelegt.
+    before = await flow.db.media_uploads.count_documents({})
+    again = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    assert again["state"] == "unchanged" and again["originals"] == ["orig-r1"]
+    assert await flow.db.media_uploads.count_documents({}) == before
+
+    player = await flow.add_user(role="player", name="Probe Gast")
+    flow.act_as(player)
+    assert (await flow.get(url)).status_code == 403
+
+
+
+@pytest.mark.asyncio
+async def test_knockout_tournament_names_mode_path_final_and_links_public_members(flow):
+    """Schritt 3: Modus in der Kurzinfo, Weg aufs Podest, Endspiel mit Ergebnis - und ein Mitglied mit öffentlichem
+    Profil ist auf ``/u/<name>`` verlinkt und als Erwähnung am Entwurf (so zeigt der Editor den Link)."""
+    lena = await _tournament(flow)
+    await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"privacy_public_profile": True, "username": "probe_lena"}})
+    await flow.db.matches_v2.update_many({}, {"$set": {"source": {"engine": "stage"}}})
+    await _editor(flow)
+    answer = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()
+    post = await flow.db.news_posts.find_one({"id": answer["news_id"]}, {"_id": 0})
+    body = post["content"]
+    assert "- **Modus:** K.-o.-System" in body
+    assert "- **Finale:** Probe Lena – Probe Noah 3:1" in body
+    assert "[Probe Lena](/u/probe_lena)" in body
+    assert post["mentioned_user_ids"] == [lena["id"]], "der Profil-Link gilt als Erwähnung"
+    assert "[Probe Noah]" not in body, "Nicht-Mitglieder ohne Link"
+
+
+@pytest.mark.asyncio
+async def test_member_without_public_profile_is_not_linked(flow):
+    """Ein einfacher Benutzername (ohne Leerzeichen) wäre verlinkbar - es fehlt nur das öffentliche Profil (TAB-537)."""
+    lena = await _tournament(flow)
+    await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"username": "probe_lena", "privacy_public_profile": False}})
+    await _editor(flow)
+    post_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+    post = await flow.db.news_posts.find_one({"id": post_id}, {"_id": 0})
+    assert "](/u/" not in post["content"] and post["mentioned_user_ids"] == []
+
+
+@pytest.mark.asyncio
+async def test_swiss_tournament_shows_the_record_of_our_players(flow):
+    await _tournament(flow)
+    await flow.db.tournaments.update_one({"id": "t-cup"}, {"$set": {"format": "swiss"}})
+    await _editor(flow)
+    post_id = (await flow.post(DRAFTS, json={"kind": "tournament", "id": "t-cup"})).json()["news_id"]
+    body = (await flow.db.news_posts.find_one({"id": post_id}))["content"]
+    assert "- **Modus:** Schweizer System" in body
+    assert "Finale:" not in body, "kein Endspiel ohne Turnierbaum"
+    assert "Sieg" in body.split("## Unsere Spieler")[1] and "Niederlage" in body.split("## Unsere Spieler")[1]
+
+
+@pytest.mark.asyncio
+async def test_tft_series_uses_its_own_words(flow):
+    """Turnierserie (TFT): Turniertage statt Rennen, Spieler statt Fahrer, Tagessiege, bester Turniertag."""
+    _, lineage, series = await _series(flow)
+    await flow.db.reference_series.update_one({"id": series["id"]}, {"$set": {"status": "completed"}})
+    await flow.db.reference_standings.update_many({"series_id": series["id"]}, {"$set": {"rows.0.results.0.day_points": 38}})
+    answer = (await flow.post(DRAFTS, json={"kind": "series", "id": series["id"]})).json()
+    body = (await flow.db.news_posts.find_one({"id": answer["news_id"]}))["content"]
+    assert "## Gesamtwertung" in body and "| Platz | Spieler | Punkte | Tagessiege |" in body
+    assert "- **Meiste Tagessiege:**" in body
+    assert "- **Bester Turniertag:**" in body and "38 Punkte (Q1)" in body
+    assert "Turniertage" in body and "Rennen" not in body and "Ausfäll" not in body
 
 
 # ---------------------------------------------------------------- Befunde aus der Prüfung (TAB-537)
