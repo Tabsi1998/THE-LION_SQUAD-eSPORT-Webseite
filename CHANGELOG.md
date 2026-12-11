@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.129.0 (11.12.2026)
+
+### Neu
+
+* **sponsoren:** Fußzeile und Startseiten-Band zeigen Logos nach Stufe groß (#2935)
+
+### Fehlerbehebungen
+
+* **erfolge:** Level-Feier wartet in Turnier- und Event-Leitung (#2918)
+* Ergebnis-PDF und Urkunden ohne englische Reste (#2912)
+* Ergebnis-Teilbild auch bei Namen außerhalb von Latin-1 (#2914)
+* Passwort-Hinweis mit Umlauten, kein Verwaltungs-Satz auf der Turnierseite (#2913)
+* **sponsoren:** E-Mail-Block beachtet Stufe und Vertragslaufzeit (#2932)
+* **sponsoren:** Fußband der Turnier-PDFs und Urkunden abgesichert, Laufzeit nach Wiener Tag (#2933)
+* **turniere:** Loser-Bracket-Hinweis nennt nur die Runden, die dorthin führen (#2917)
+* zwei Web-Dateien von CRLF auf LF umstellen (#2911)
+
 ## 1.128.1 (10.12.2026)
 
 ### Fehlerbehebungen
