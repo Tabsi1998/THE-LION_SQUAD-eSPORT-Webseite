@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // Sponsorenseite (#405): „Seit … dabei“ bei den großen Stufen, ehemalige Unterstützer mit ihren
 // Jahren unten - und ohne Ehemalige gibt es den Abschnitt nicht.
 
 const apiMock = { get: vi.fn() };
-vi.mock("@/lib/api", () => ({ API: "https://api.test/api", api: apiMock, resolveMediaUrl: (value) => value || "" }));
+const keepaliveRequest = vi.fn(async () => null);
+vi.mock("@/lib/api", () => ({ API: "https://api.test/api", api: apiMock, keepaliveRequest, resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/components/tls/SmartLogo", () => ({ SmartLogo: ({ alt }) => <img alt={alt} /> }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
@@ -68,6 +69,44 @@ test("Klicks zählen (#1955): Logos mit Link gehen über die Zähl-Weiterleitung
   expect(alpha).toHaveAttribute("target", "_blank");
   expect(screen.getByTestId("sponsor-b")).not.toHaveAttribute("href");
   expect(await screen.findByTestId("sponsor-former-d")).toHaveAttribute("href", "https://api.test/api/sponsors/d/besuch?quelle=former");
+});
+
+test("Sichtbarkeit (#1955): ein Logo zählt erst halb im Bild, je Stelle eigene Quelle, gemeldet nur die Kennungen", async () => {
+  const observers = [];
+  class FakeObserver {
+    constructor(callback) { this.callback = callback; this.nodes = new Set(); observers.push(this); }
+    observe(node) { this.nodes.add(node); }
+    unobserve(node) { this.nodes.delete(node); }
+    disconnect() { this.nodes.clear(); }
+  }
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  keepaliveRequest.mockClear();
+  try {
+    mockApi([{ id: "d", name: "Delta Bank", logo_url: "/uploads/d.png", until_year: 2025 }]);
+    const view = render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
+    const alpha = await screen.findByTestId("sponsor-a");
+    const delta = await screen.findByTestId("sponsor-former-d");
+    // Aktive und ehemalige Sponsoren haben je einen eigenen Beobachter - die Quelle steht so richtig im Bericht.
+    const watching = (node) => observers.find((observer) => observer.nodes.has(node));
+    expect(watching(alpha)).toBeTruthy();
+    expect(watching(delta)).toBeTruthy();
+    expect(watching(alpha)).not.toBe(watching(delta));
+    const show = (node, ratio) => act(async () => {
+      watching(node).callback([{ target: node, isIntersecting: ratio > 0, intersectionRatio: ratio }]);
+    });
+    await show(screen.getByTestId("sponsor-b"), 0.3); // nur angeschnitten: zählt nicht
+    await show(alpha, 0.8);
+    await show(delta, 1);
+    await waitFor(() => expect(keepaliveRequest).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    const calls = keepaliveRequest.mock.calls.map(([method, path, body]) => [method, path, body]);
+    expect(calls).toEqual(expect.arrayContaining([
+      ["POST", "/sponsors/sichtbar", { quelle: "sponsors-page", sponsor_ids: ["a"] }],
+      ["POST", "/sponsors/sichtbar", { quelle: "former", sponsor_ids: ["d"] }],
+    ]));
+    view.unmount();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 // Sponsor werden (#1254): mit gepflegten Inhalten Zahlen, Leistungen je Stufe und „Unterlagen anfordern“; ohne bleibt
