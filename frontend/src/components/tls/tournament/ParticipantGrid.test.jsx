@@ -175,6 +175,13 @@ test("Zählung und Wörter: Einzahl, Mehrzahl, voll, ohne Platzgrenze", () => {
   expect(participantSummaryText(one)).toBe("1 angemeldet, 1 Platz frei");
   const open = participantSummary([player("a", "approved")], { status: "registration_open" });
   expect(participantSummaryText(open)).toBe("1 angemeldet");
+  // Überbucht (#2904): öffentlich nie mehr als die Höchstzahl - auch nicht im Check-in.
+  const over = [player("a", "approved"), player("b", "approved"), player("c", "checked_in")];
+  expect(participantSummaryText(participantSummary(over, { status: "registration_closed", max_participants: 2 }))).toBe("2 angemeldet, voll");
+  const overCheckin = participantSummary([player("a", "checked_in"), player("b", "checked_in"), player("c", "checked_in")], { ...CHECK_IN, max_participants: 2 });
+  expect(participantSummaryText(overCheckin)).toBe("2 eingecheckt, alle da");
+  const overMissing = participantSummary([player("a", "checked_in"), player("b", "approved"), player("c", "approved")], { ...CHECK_IN, max_participants: 2 });
+  expect(participantSummaryText(overMissing)).toBe("1 eingecheckt, 1 fehlt noch");
   expect(open.share).toBeNull();
   expect(participantSummary([], CHECK_IN)).toBeNull();
   expect(participantDeviation(player("a", "approved"), "before")).toBeNull();

@@ -483,6 +483,28 @@ async def _require_free_place_on_return(db, tournament: dict, reg: dict, new_sta
     raise HTTPException(status_code=409, detail=f"{lead} – kein freier Platz mehr. In der Verwaltung entscheiden.")
 
 
+async def _require_free_place_for_staff_add(db, tournament: dict, status: str) -> None:
+    """Überbuchen nur mit Rückfrage (#2904): Ist das Turnier voll, lehnt der Server einen weiteren aktiven Platz mit
+    ``tournament_full`` ab - die Verwaltung fragt nach und schickt ``allow_overbooking``. Warteliste und Ersatz für
+    „Nicht erschienen“ (tauscht nur) brauchen keinen Platz; ohne Höchstzahl gibt es keine Grenze."""
+    if status not in ACTIVE_REGISTRATION_STATUSES:
+        return
+    try:
+        limit = int(tournament.get("max_participants") or 0)
+    except (TypeError, ValueError):
+        limit = 0
+    if limit <= 0:
+        return
+    taken = await db.tournament_registrations.count_documents(
+        {"tournament_id": tournament["id"], "status": {"$in": ACTIVE_REGISTRATION_STATUSES}})
+    if taken < limit:
+        return
+    raise HTTPException(status_code=409, detail={
+        "code": "tournament_full", "taken": taken, "limit": limit,
+        "message": f"Das Turnier ist voll ({taken} von {limit} Plätzen). Trotzdem eintragen - oder auf die Warteliste setzen?",
+    })
+
+
 async def _open_place(db, tid: str, matches: list[dict]) -> dict | None:
     """Der Platz, den ein Nachrücker im festen Baum bekäme (#1551) - nur nachsehen, nichts schreiben. Zuerst der einer
     Person „Nicht erschienen“ (mit dem niedrigsten Setzplatz), sonst ein leerer Platz neben einem Freilos, sonst ein
@@ -1100,6 +1122,8 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
         replace_targets = await _replacement_targets_or_409(db, tid, old_reg_id)
     # Ein Ersatz darf den Setzplatz der Anmeldung übernehmen, die er ersetzt.
     await _require_free_seed(db, tid, payload.get("seed"), old_reg_id)
+    if not old_reg_id and not payload.get("allow_overbooking"):
+        await _require_free_place_for_staff_add(db, tournament, payload.get("status") or "approved")
 
     reg = {
         "id": new_id(),
@@ -1208,6 +1232,8 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
         )
     # Der Grund einer Absage geht nur in die Nachricht an die Person (#1133), nicht an die Anmeldung.
     status_reason = updates.pop("status_reason", None)
+    # Überbuchen (#2904) ist eine Entscheidung dieser Anfrage, kein Feld der Anmeldung.
+    allow_overbooking = bool(updates.pop("allow_overbooking", False))
     reg = await db.tournament_registrations.find_one({"id": reg_id, "tournament_id": tid}, {"_id": 0})
     if not reg:
         raise HTTPException(status_code=404, detail="Anmeldung nicht gefunden")
@@ -1245,6 +1271,9 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
     if updates.get("status") and updates["status"] != previous_status:
         # Zurück aus „Nicht erschienen“ nur auf einen freien Platz (#1161) - wie im Check-in-Weg.
         await _require_free_place_on_return(db, tournament_doc, reg, updates["status"])
+        if previous_status not in ACTIVE_REGISTRATION_STATUSES and not allow_overbooking:
+            # Warteliste, Abgelehnt … → Bestätigt (#2904) belegt einen Platz - ist das Turnier voll, nur nach Rückfrage.
+            await _require_free_place_for_staff_add(db, tournament_doc, updates["status"])
     if updates.get("status") and updates["status"] != previous_status:
         # Co-Team einer Liga (#1649): der Season-Schlüssel folgt dem Status - vor dem Schreiben, damit ein Co-Team, das
         # inzwischen in einer anderen Staffel spielt, hier nicht wieder aktiv wird.

@@ -68,6 +68,7 @@ import { platformsOf } from "@/lib/platforms";
 import { titleParts } from "@/lib/tournamentTitle";
 import { pageTitleClass } from "@/lib/longTitle";
 import { usernameChoicePath } from "@/lib/username";
+import { shownSeats } from "@/lib/seats";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -433,6 +434,8 @@ function TournamentDetailView() {
   // Ein Endplatz erst nach dem Ende (#2121) - solange es läuft, ist ein Zwischenstand kein Endplatz.
   const finalRank = new Map(finished ? standings.filter((row) => row && !Array.isArray(row.standings) && row.registration_id && Number(row.rank) > 0).map((row) => [row.registration_id, Number(row.rank)]) : []);
   const sortedRegs = sortParticipants(regs, finalRank);
+  // Überbucht (#2904): Reiter und Überschrift nennen nie mehr als die Höchstzahl.
+  const shownRegCount = shownSeats(regs.length, t.max_participants);
   const heading = titleParts(t, { gameShown: Boolean(t.game) });
   const calendarItem = {
     id: t.id, slug: t.slug, kind: "tournament", title: t.title, start: t.start_date, end: t.end_date,
@@ -479,7 +482,7 @@ function TournamentDetailView() {
           <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
             {/* Datum ganz (#1220): „Sa 23. Mai · 21:00“, ohne Abschneiden. */}
             <InfoTile icon={Calendar} label="Start" value={<When value={t.start_date} fallback="—" />} testId="tournament-start-tile" />
-            <InfoTile icon={Users} label={isTeamTournament ? "Teams" : "Teilnehmer"} value={`${t.participant_count}/${t.max_participants}`} />
+            <InfoTile icon={Users} label={isTeamTournament ? "Teams" : "Teilnehmer"} value={`${shownSeats(t.participant_count, t.max_participants)}/${t.max_participants}`} />
             {/* Plattformen (#2679): mehrere kurz („PC · PS5 · Xbox Series“), darunter das Schild „Crossplay“. */}
             <InfoTile icon={Gamepad2} label="Plattform" testId="tournament-platform-tile" value={(
               <>
@@ -543,7 +546,7 @@ function TournamentDetailView() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <TournamentTabs tournament={t} accessToken={accessToken} participantCount={regs.length} />
+        <TournamentTabs tournament={t} accessToken={accessToken} participantCount={shownRegCount} />
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8 min-w-0">
@@ -605,7 +608,7 @@ function TournamentDetailView() {
           {t.show_chat && <TournamentChat key={t.id} tournament={t} user={user} />}
           <section id="teilnehmer" data-testid="tournament-participants">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="tls-type-section">Teilnehmer ({regs.length})</h2>
+              <h2 className="tls-type-section">Teilnehmer ({shownRegCount})</h2>
               {/* Druckansicht (#1283): Check-in-Liste mit Kästchen - nur mit Check-in-Recht (der Server prüft es selbst). */}
               {t.can_check_in ? <PrintLink slug={t.slug || t.id} parts="liste" from="teilnehmer" accessToken={accessToken} testId="participants-print-link" /> : null}
             </div>

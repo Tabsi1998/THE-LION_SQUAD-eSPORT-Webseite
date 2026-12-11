@@ -1419,6 +1419,8 @@ class RegistrationUpdate(BaseModel):
     ingame_name: Optional[str] = None
     # Grund einer Absage (#1133): steht nur in der Nachricht an die Person, nicht an der Anmeldung.
     status_reason: Optional[str] = Field(default=None, max_length=300)
+    # Über die Höchstzahl hinaus bestätigen (#2904), etwa von der Warteliste - nur nach der Rückfrage in der Verwaltung.
+    allow_overbooking: bool = False
 
 
 class RegistrationAdminCreate(BaseModel):
@@ -1433,6 +1435,8 @@ class RegistrationAdminCreate(BaseModel):
     status: Literal["pending", "approved", "waitlist", "checked_in"] = "approved"
     seed: Optional[int] = None
     replace_registration_id: Optional[str] = None
+    # Über die Höchstzahl hinaus eintragen (#2904) - nur nach der Rückfrage in der Verwaltung.
+    allow_overbooking: bool = False
     # Startgeld vor Ort (#2903): Nachzügler mit Konto zahlen beim Check-in - nur bei Zahlweise „vor Ort“ oder „wählbar“.
     collect_fee_onsite: bool = False
 

@@ -224,7 +224,18 @@ export default function AdminTournamentEditPage() {
       reason = String(answer).trim() || null;
     }
     try {
-      const { data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, reason ? { status, status_reason: reason } : { status });
+      const body = reason ? { status, status_reason: reason } : { status };
+      let data;
+      try {
+        ({ data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, body));
+      } catch (err) {
+        // Voll (#2904): Warteliste → Bestätigt überbucht nur nach Rückfrage - wie „Teilnehmer hinzufügen“.
+        const full = guardDetail(err, "tournament_full");
+        if (!full) throw err;
+        const ok = await confirm({ title: "Turnier ist voll", description: full.message, confirmLabel: "Trotzdem eintragen" });
+        if (!ok) return;
+        ({ data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, { ...body, allow_overbooking: true }));
+      }
       showPlacement(data?.placement);
       load();
     } catch (e) {
@@ -302,7 +313,17 @@ export default function AdminTournamentEditPage() {
         // Startgeld vor Ort (#2903): nur für eine Person mit Konto in einem Turnier, das vor Ort kassiert.
         collect_fee_onsite: Boolean(participantPerson?.id && !participantForm.team_id && collectsOnsite(t) && participantForm.collect_fee_onsite !== false),
       };
-      const { data } = await api.post(`/tournaments/${id}/registrations`, payload);
+      let data;
+      try {
+        ({ data } = await api.post(`/tournaments/${id}/registrations`, payload));
+      } catch (err) {
+        // Voll (#2904): Überbuchen nur nach Rückfrage - sonst bleibt es bei der Höchstzahl.
+        const full = guardDetail(err, "tournament_full");
+        if (!full) throw err;
+        const ok = await confirm({ title: "Turnier ist voll", description: full.message, confirmLabel: "Trotzdem eintragen" });
+        if (!ok) return;
+        ({ data } = await api.post(`/tournaments/${id}/registrations`, { ...payload, allow_overbooking: true }));
+      }
       // Turnier nur mit Event-Anmeldung (#875): eingetragen trotz fehlender Event-Anmeldung - sagen, nicht verhindern.
       if (data?.event_gate_warning) toast.warning(data.event_gate_warning);
       showPlacement(data?.placement);

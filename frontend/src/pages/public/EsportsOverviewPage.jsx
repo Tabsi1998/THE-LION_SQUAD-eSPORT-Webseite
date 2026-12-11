@@ -16,6 +16,7 @@ import { compareByNearestDate, sortByNearestDate } from "@/lib/contentSort";
 import { ArrowRight, CalendarDays, Flag, Medal, Radio, Shield, Trophy, Users } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { When } from "@/components/tls/When";
+import { shownSeats } from "@/lib/seats";
 
 const ACTIVE_PHASES = new Set(["registration", "check_in", "live", "upcoming"]);
 const ACTIVE_STATUSES = new Set(["scheduled", "registration_open", "registration_closed", "check_in", "live"]);
@@ -287,7 +288,7 @@ function ActivityMeta({ item, compact = false }) {
         </>
       ) : (
         <>
-          <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-brand" />{item.participant_count || 0}/{item.max_participants || "-"}</span>
+          <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-brand" />{shownSeats(item.participant_count, item.max_participants)}/{item.max_participants || "-"}</span>
           {item.prize_pool && <span className="inline-flex items-center gap-1.5 text-honor"><Trophy className="h-3.5 w-3.5" />Preise</span>}
         </>
       )}
