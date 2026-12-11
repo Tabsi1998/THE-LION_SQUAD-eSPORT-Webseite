@@ -57,10 +57,12 @@ async def _club_name(db) -> str:
 async def render(db, text: str, name: str = "") -> dict:
     """Embed und Knöpfe für Discord - Vorschau, Test und Versand gehen alle hier durch."""
     from discord_service import build_embed, resolve_buttons
+    from services.discord_style import house_style
 
     message = welcome_message(text, name=name, club=await _club_name(db))
     embed = await build_embed(message["title"], message["description"], color=message["color"], url=message["url"])
-    return {"embed": embed, "buttons": await resolve_buttons(message["buttons"])}
+    # Vorschau zeigt den Vereinsstil wie in Discord (#2785); beim Senden ändert das zweite Anwenden nichts mehr.
+    return {"embed": await house_style(embed), "buttons": await resolve_buttons(message["buttons"])}
 
 
 async def greet(db, discord_user_id, name: str = "", *, is_bot: bool = False) -> dict:

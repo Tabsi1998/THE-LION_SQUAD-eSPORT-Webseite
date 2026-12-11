@@ -440,6 +440,13 @@ Turnier-Thread und auf Spielservern; „erneut senden“ schickt dieselbe Fassun
 dazu Autorzeile, Fußzeile mit Logo und Uhrzeit; Felder ohne Wert (etwa „Plätze“ ohne Anmeldung) fallen weg.
 Interne Meldungen an den Vorstand haben keine Vorlage: dort steht nie Text, nur Titel und Link.
 
+**Vereinsstil (gilt für jede Nachricht des Bots).** Egal ob Meldung, Thread, Bracket, Direktnachricht, Willkommen oder
+Antwort auf einen Befehl – der Bot ergänzt beim Senden, was fehlt: die Vereinsfarbe #23AAE1, den Löwen als Bild rechts,
+die Fußzeile „THE LION SQUAD - eSPORTS“ mit dem Löwen als Symbol (steht schon ein Text da, kommt der Name davor) und
+die Uhrzeit. Was ihr in einer Vorlage selbst setzt (eigene Farbe, eigenes Bild rechts), bleibt. Andere Farben gibt es
+nur, wo sie etwas sagen: Lila für live, Grau für vorbei, Grün für „Anmeldung offen“, Gold für Ergebnisse, Rot für
+Fehler. Die Vorschau zeigt den Stil schon mit.
+
 - **Formular** (Farbe, Text über dem Kasten, Autorzeile mit Bild, Titel mit Link, Text, Felder, Bild rechts,
   großes Bild, Fußzeile mit Symbol, Uhrzeit) oder **JSON** im Discord-Format.
 - **Platzhalter** wie `{streamer}`, `{title}`, `{viewers}` anklicken – sie landen im zuletzt gewählten Feld.

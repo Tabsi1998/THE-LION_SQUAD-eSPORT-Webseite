@@ -226,7 +226,7 @@ async def test_an_answer_becomes_a_reply_only_for_the_asking_person(flow):
     raw = {"title": "🏆 Rangliste", "description": "1. Paula", "color": 1, "url": "https://lionsquad.at/seasons/2027", "fields": [], "footer": "Stand: jetzt"}
     kwargs = await discord_bot.answer_kwargs(discord_commands.answer("Hallo", embed=raw, buttons=[{"label": "Rangliste ansehen", "url": "/seasons/2027"}]))
     assert kwargs["ephemeral"] is True and kwargs["content"] == "Hallo"
-    assert kwargs["embed"].title == "🏆 Rangliste" and kwargs["embed"].footer.text == "Stand: jetzt"
+    assert kwargs["embed"].title == "🏆 Rangliste" and kwargs["embed"].footer.text == "THE LION SQUAD - eSPORTS · Stand: jetzt", "Vereinsstil (#2785): Name vor der Fußzeile"
     [button] = kwargs["view"].children
     assert button.url.startswith("http") and button.url.endswith("/seasons/2027")
     assert await discord_bot.answer_kwargs(discord_commands.answer("Nur Text")) == {"ephemeral": True, "content": "Nur Text"}
