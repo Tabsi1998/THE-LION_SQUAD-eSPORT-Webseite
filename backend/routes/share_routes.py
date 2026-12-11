@@ -10,7 +10,9 @@ Die beiden Bilder dürfen fünf Minuten zwischengespeichert werden und werden be
 """
 from __future__ import annotations
 
+import re
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -24,6 +26,12 @@ from services.share_image_cache import draw_in_thread, share_images
 router = APIRouter(prefix="/api/share", tags=["share"])
 
 NOT_PUBLIC = "Dieses Ergebnis ist nicht öffentlich."
+
+
+def _inline_disposition(name: str) -> str:
+    """Kopfzeilen vertragen nur Latin-1; Alt- und importierte Namen können mehr enthalten (#2909)."""
+    plain = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
+    return f"inline; filename=\"{plain}\"; filename*=UTF-8''{quote(name, safe='')}"
 
 
 @router.get("/result/{tournament}/{username}")
@@ -44,7 +52,7 @@ async def shared_result_image(tournament: str, username: str, fmt: Literal["stor
     key = ("result", payload["tournament"]["id"], payload["user"]["username"], fmt)
     # Zeichnen im Thread, höchstens zwei zugleich (#2773) - der Event-Loop bleibt frei.
     png = await draw_in_thread(share_images, key, payload, lambda: result_share.render(payload, fmt))
-    return Response(content=png, media_type="image/png", headers={"Content-Disposition": f'inline; filename="{name}"'})
+    return Response(content=png, media_type="image/png", headers={"Content-Disposition": _inline_disposition(name)})
 
 
 @router.get("/result-options/{tournament}")
