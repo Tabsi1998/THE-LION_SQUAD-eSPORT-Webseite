@@ -20,8 +20,9 @@ _PROGRAM_LINE = re.compile(
 
 
 def _day(day: date, *, year: bool = True) -> str:
-    text = f"{WEEKDAYS[day.weekday()]} {day.day:02d}.{day.month:02d}."
-    return f"{text}{day.year}" if year else text
+    """„So 31.01.2027“ bzw. „So 31.01.“ - die Zahlen aus der amtlichen Hilfe, davor der Wochentag."""
+    official = date_text.format_official_date(day.isoformat())  # „31.01.2027“
+    return f"{WEEKDAYS[day.weekday()]} {official if year else official[:6]}"
 
 
 def date_line(start, end=None) -> str:
