@@ -418,3 +418,20 @@ test("Saisonende an der Teamseite: Mitglieder sehen „Moment ansehen“, Besuch
   await waitFor(() => expect(screen.getByTestId("team-league-moments")).toBeTruthy());
   expect(screen.queryByTestId("team-league-moments-lm1-replay")).toBeNull();
 });
+
+// Liga an der Teamseite (#2590, Web TeamLeague): die Co-Teams in laufenden Staffeln aus `league` der Übersicht - für alle sichtbar.
+test("Teamseite: „Liga“ zeigt die laufenden Staffeln der Co-Teams aus der Übersicht", async () => {
+  const league = [{ registration_id: "lr1", squad_name: "Lions Rot", league: { name: "CoD-Liga" }, season: { name: "Season 2" }, division_label: "Liga 2",
+    staffel: "B", badge: { level: 2 }, link: "/liga/cod/season-2#staffel-b", rank: 1, of: 6, zone: "promotion", zone_label: "Aufstieg", next_match: null }];
+  mockAuth.user = { id: "u-gast", username: "gast" };
+  serve(TEAM, { "/teams/t1/overview": { ...OVERVIEW, league } });
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-league")).toBeTruthy());
+  expect(screen.getByTestId("team-league-lr1-label")).toHaveTextContent("Liga 2 · Staffel B");
+  expect(screen.getByTestId("team-league-lr1-place")).toHaveTextContent("Platz 1 von 6");
+  // Ältere Server ohne das Feld: kein leerer Block.
+  serve(TEAM);
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-upcoming")).toBeTruthy());
+  expect(screen.queryByTestId("team-league")).toBeNull();
+});
