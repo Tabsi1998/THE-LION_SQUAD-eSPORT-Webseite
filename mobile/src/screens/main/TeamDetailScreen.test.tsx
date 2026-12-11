@@ -435,3 +435,14 @@ test("Teamseite: „Liga“ zeigt die laufenden Staffeln der Co-Teams aus der Ü
   await waitFor(() => expect(screen.getByTestId("team-upcoming")).toBeTruthy());
   expect(screen.queryByTestId("team-league")).toBeNull();
 });
+
+// Saisonverlauf (#2590, Web #1630): je Co-Team eine Linie aus der Season-Historie - wer gerade spielt (`league` der Übersicht), zuerst.
+test("Teamseite: Saisonverlauf je Co-Team, das gerade spielende zuerst", async () => {
+  const history = (name: string, number: number, level: number, rank: number) => ({ season_id: `s${number}`, season_name: `Season ${number}`,
+    league_name: "CoD-Liga", closed_at: `2026-0${number}-01`, rank, of: 6, badge: { level }, display_name: name });
+  serve({ ...TEAM, league_history: [history("Lions A", 1, 1, 1), history("Lions A", 2, 1, 1), history("Lions B", 1, 3, 2), history("Lions B", 2, 3, 2)] },
+    { "/teams/t1/overview": { ...OVERVIEW, league: [{ registration_id: "x", display_name: "Lions B" }] } });
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-season-line")).toBeTruthy());
+  expect(screen.getByTestId("team-season-line-legend")).toHaveTextContent("Lions BLions A");
+});

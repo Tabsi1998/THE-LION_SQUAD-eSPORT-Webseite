@@ -10,6 +10,8 @@ export type LeagueCurrentRow = {
   registration_id: string;
   squad_name?: string | null;
   display_name?: string | null;
+  /** Das Co-Team - der Saisonverlauf an der Teamseite stellt Co-Teams, die gerade spielen, zuerst. */
+  squad_id?: string | null;
   league?: { name?: string | null; slug?: string | null } | null;
   season?: { name?: string | null; slug?: string | null } | null;
   division_label?: string | null;

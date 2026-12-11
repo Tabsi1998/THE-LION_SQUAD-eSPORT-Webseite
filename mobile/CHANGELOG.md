@@ -4,6 +4,7 @@
 
 - Mobile: Profil: „Aktuelle Ligen“ zeigt je laufender Liga-Staffel das Wappen der Liga N, Staffel, Platz von N, Zone und das nächste Spiel – wie im Web; Antippen öffnet die Liga. (#2590)
 - Mobile: Teamseite: „Liga“ zeigt die Co-Teams in laufenden Staffeln mit Liga N, Platz, Zone und nächstem Spiel, beste Liga oben. (#2590)
+- Mobile: Profil und Teamseite: „Saisonverlauf“ zeigt die abgeschlossenen Liga-Seasons als Linie aus Liga N und Platz – an der Teamseite je Co-Team eine, wer gerade spielt zuerst; ein Rückzug steht grau auf der Achse. Wie im Web. (#2590)
 - Mobile: Turnier-Anmeldung: Startgeld vor Ort wie im Web – bei „vor Ort“ sagt das Anmeldeblatt „Bezahlt wird beim Check-in – bar oder mit Karte“ statt „Rechnung an mich“; bei „wählbar“ wählst du „Vor Ort zahlen“ oder „Rechnung vorab“. (#2881)
 - Mobile: Turnierseite: „Dein Startgeld“ sagt bei Zahlung vor Ort „zahlst du vor Ort beim Check-in“ bzw. „vor Ort bar/mit Karte bezahlt“. (#2881)
 - Mobile: Turnierseite: Der Satz unter dem Startgeld richtet sich nach der Zahlweise – bei „vor Ort“ steht „Bezahlt wird beim Check-in vor Ort – bar oder mit Karte. Vorab kommt keine Rechnung.“ statt „Die Rechnung geht an dich“; bei „wählbar“ nach deiner Wahl. (#2902)
