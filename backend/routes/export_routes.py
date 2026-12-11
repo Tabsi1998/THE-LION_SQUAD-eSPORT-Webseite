@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from typing import Optional, Literal
-from datetime import datetime, timezone
+from services.dolibarr_policy import club_today
 import io
 
 from database import get_db
@@ -66,7 +66,8 @@ def _sponsor_active_for_pdf(sponsor: dict) -> bool:
     # Ohne gesetzten Haken gilt die Vorgabe der Stufe - wie auf Website und TV (#2723, ``sponsor_utils``).
     if sponsor.get("is_active") is False or not sponsor_utils.shows(sponsor, "show_on_pdf"):
         return False
-    today = datetime.now(timezone.utc).date().isoformat()
+    # Vertragstage sind Wiener Tage (#2931) - wie auf der Website und in den Mails.
+    today = club_today()
     start = _sponsor_date(sponsor.get("contract_start"))
     end = _sponsor_date(sponsor.get("contract_end"))
     return not ((start and start > today) or (end and end < today))
