@@ -4,6 +4,8 @@ import { API, api, formatRequestError, resolveMediaUrl } from "@/lib/api";
 import { formatLapTime, parseLapTime, plausibilityText, showLapTime } from "@/lib/laptime";
 import { safeHttpUrl } from "@/lib/safeLink";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { NewsDraftButton } from "@/components/tls/NewsDraftButton";
+import { canUseArea } from "@/lib/permissions";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
@@ -37,7 +39,7 @@ function trackLimits(track) {
 
 export default function AdminF1EditPage() {
   // Globale Aktionen nur für die Turnierleitung mit Zwei-Faktor (#1028), Helfer sehen die ihres Einsatzes.
-  const { isTournamentLead } = useAuth();
+  const { isTournamentLead, user } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   // Aus der Strafenliste (#2130): ?track= öffnet die Strecke, auf der die Zeit steht.
@@ -359,6 +361,8 @@ export default function AdminF1EditPage() {
             <Tv className="w-4 h-4" /> TV-Ansicht
           </Link>
           <Link target="_blank" to={`/fastlap/${challenge.slug || challenge.id}`} className="px-4 py-2 border border-white/20 text-white rounded-sm tls-type-label hover:border-brand/60">Öffentliche Seite</Link>
+          {/* News-Entwurf aus den Zeiten (#1668) - nur Redaktion, erst wenn die Fast Lap vorbei ist. */}
+          <NewsDraftButton kind="fastlap" allowed={canUseArea(user, "content")} id={challenge.id} finished={["completed", "results_published", "archived"].includes(challenge.status) || challenge.public_phase?.state === "completed"} />
           {/* Der Export gehört der Turnierleitung (#2130) - ein Helfer bekäme nur eine rohe 403. */}
           {isTournamentLead && <a href={`${API}/f1/challenges/${challenge.id}/export.csv`} data-testid="f1-export-csv" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm hover:border-brand/40" target="_blank" rel="noreferrer">CSV</a>}
           <a href={`${API}/exports/f1/${challenge.id}/leaderboard.pdf${activeTrack ? `?track_id=${activeTrack}` : ""}`} className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm hover:border-brand/40" target="_blank" rel="noreferrer">PDF</a>

@@ -331,6 +331,8 @@ async def init_indexes():
     await db.news_posts.create_index("id", unique=True)
     await db.news_posts.create_index("slug", unique=True)
     await db.news_posts.create_index("slug_history")
+    # News-Entwurf auf Knopfdruck (#1668): höchstens ein Entwurf je Turnier, Fast Lap oder Serie.
+    await db.news_posts.create_index("report_source", unique=True, sparse=True)
     await db.sponsors.create_index("id", unique=True)
     # Sponsoring-Bericht (#2723): ein Entwurf je Sponsor, eigene Ergänzungen je Sponsor nach Tag.
     await db.sponsor_reports.create_index("sponsor_id", unique=True)
