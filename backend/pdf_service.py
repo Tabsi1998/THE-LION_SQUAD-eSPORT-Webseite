@@ -2209,8 +2209,28 @@ def _report_heading(text: str, styles: dict, level: str = "h2") -> list:
     return [CondPageBreak((3.2 if level == "h1" else 2.6) * cm), Paragraph(text, styles[level])]
 
 
-def _report_proof(proof: dict, styles: dict, width: float) -> list:
+def _report_reach(reach: dict, styles: dict, width: float) -> list:
+    """Reichweite in Zahlen (#1955): Klicks und Bildzeit in Sätzen, dazu die Bildzeit je Turnier bzw. Event als Tabelle und
+    was (noch) nicht messbar ist."""
     story: list = []
+    if not any(reach.get(key) for key in ("clicks", "airtime", "notes")):
+        return story
+    story.extend(_report_heading("Reichweite in Zahlen", styles))
+    for line in [*(reach.get("clicks") or []), *(reach.get("airtime") or [])]:
+        story.append(Paragraph(_report_text(line), styles["bullet"], bulletText="•"))
+    if reach.get("airtime_rows"):
+        story.append(Spacer(1, 3))
+        rows = [[escape(row["day"]), _report_text(row["name"]) + (f" · {_report_text(row['event'])}" if row.get("event") else ""),
+                 escape(row["time"])] for row in reach["airtime_rows"]]
+        story.append(_report_table(["Datum", "Turnier bzw. Event", "Auf dem Bildschirm"], rows,
+                                   [2.8 * cm, width - 6.6 * cm, 3.8 * cm], styles))
+    for line in reach.get("notes") or []:
+        story.append(Paragraph(_report_text(line), styles["meta"]))
+    return story
+
+
+def _report_proof(proof: dict, styles: dict, width: float) -> list:
+    story: list = _report_reach(proof.get("reach") or {}, styles, width)
     if proof.get("web"):
         story.extend(_report_heading("Website, App und E-Mails", styles))
         story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof["web"])
