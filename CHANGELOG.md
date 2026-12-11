@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.130.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.129.0...v1.130.0) (2026-12-11)
+
+
+### Neu
+
+* Druck-PDFs aus Events – Flyer, Plakat und Stations-Aufsteller druckfertig ([#2941](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2941)) ([9dcff62](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9dcff627bb8e5e355015be8dedcd66e5c156351c))
+* News-Entwurf auf Knopfdruck aus Turnier, Fast Lap und Serie ([#2889](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2889)) ([11116db](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/11116db11f2b187b729fa5801ba894777c8782c5))
+* News-Entwurf hebt Vereinsfahrer in Rennserien hervor (Schritt 1) ([#2890](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2890)) ([86233d2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/86233d23da5d37c4e7dce52ca0b241a04984457f))
+* News-Entwurf mit Grafiken, Bildern des Veranstalters und Sprache je Art (Schritte 2 und 3) ([#2900](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2900)) ([df56240](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/df56240ccb33c52a29f715ffd3f67289fb439b62))
+* **sponsoren:** Platin im Angebot, Leistungen der Sponsoring-Pakete per Knopf einsetzen ([#2936](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2936)) ([eeca470](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/eeca4704aa837464cb6a9fc9e4a3997e5bc63ec3))
+
+
+### Fehlerbehebungen
+
+* **turniere:** Überbuchen nur nach Rückfrage, öffentlich nie mehr als die Höchstzahl ([#2919](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2919)) ([eb56631](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/eb56631af966fc5847d8726f97105c0cbc4ad983))
+
 ## 1.129.0 (11.12.2026)
 
 ### Neu
