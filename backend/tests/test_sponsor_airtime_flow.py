@@ -154,7 +154,7 @@ async def test_deleting_a_sponsor_removes_its_airtime(flow):
     assert await stored(flow) == []
 
 
-@pytest.mark.parametrize("seconds, text", [(0, "0 min"), (20, "unter 1 min"), (60, "1 min"), (12 * 60 + 59, "12 min"),
-                                           (3600, "1 h"), (2 * 3600 + 15 * 60, "2 h 15 min")])
+@pytest.mark.parametrize("seconds, text", [(0, "0 Min."), (20, "unter 1 Min."), (60, "1 Min."), (12 * 60 + 59, "12 Min."),
+                                           (3600, "1 Std."), (2 * 3600 + 15 * 60, "2 Std. 15 Min.")])
 def test_duration_text(seconds, text):
     assert sponsor_airtime.duration_text(seconds) == text

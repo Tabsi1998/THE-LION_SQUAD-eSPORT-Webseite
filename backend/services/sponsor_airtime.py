@@ -113,11 +113,13 @@ async def totals(db, sponsor_id: str, *, start: str | None = None, end: str | No
 
 
 def duration_text(seconds: int) -> str:
-    """Leicht lesbar für Sponsoren: „2 h 15 min“, „12 min“, „unter 1 min“."""
-    minutes = max(0, int(seconds)) // 60
+    """Leicht lesbar für Sponsoren, in der Form der Website (``formatDuration``, #1304): „2 Std. 15 Min.“, „12 Min.“,
+    „unter 1 Min.“ - höchstens zwei Einheiten, nie „2 h“."""
+    total = max(0, int(seconds))
+    minutes = total // 60
     if minutes <= 0:
-        return "unter 1 min" if seconds > 0 else "0 min"
+        return "unter 1 Min." if total > 0 else "0 Min."
     hours, rest = divmod(minutes, 60)
     if not hours:
-        return f"{rest} min"
-    return f"{hours} h {rest} min" if rest else f"{hours} h"
+        return f"{rest} Min."
+    return f"{hours} Std. {rest} Min." if rest else f"{hours} Std."
