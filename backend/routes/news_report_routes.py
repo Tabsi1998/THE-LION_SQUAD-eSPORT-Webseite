@@ -2,7 +2,9 @@
 
 - ``GET /api/admin/news-drafts/{kind}/{id}``: gibt es schon einen Entwurf? ``state``: ``none``, ``draft`` (unverändert
   aus den Daten), ``edited`` (von Hand bearbeitet) oder ``published`` (veröffentlicht bzw. schon draußen gewesen).
-- ``POST /api/admin/news-drafts`` mit ``{kind, id}``: legt den Entwurf an oder frischt ihn aus den Daten auf.
+- ``POST /api/admin/news-drafts`` mit ``{kind, id, awards?}``: legt den Entwurf an oder frischt ihn aus den Daten auf.
+  ``awards``: eigene Auszeichnungen (Titel und Name, freie Zeilen) - sie stehen im Abschnitt „Auszeichnungen“ und bleiben
+  am Entwurf gemerkt (``report_awards``); ein Name, der in der Serie ein Vereinsprofil hat, wird verlinkt.
 
 Regeln:
 
@@ -39,9 +41,17 @@ ReportKind = Literal["tournament", "fastlap", "series"]
 GENERATED_FIELDS = ("title", "excerpt", "content", "banner_url")
 
 
+class ReportAward(BaseModel):
+    """Eine von Hand ergänzte Auszeichnung (#1668), etwa „Driver of the Season“ - Titel und (optional) Name."""
+    title: str = Field(min_length=1, max_length=80)
+    name: str = Field(default="", max_length=80)
+
+
 class ReportRequest(BaseModel):
     kind: ReportKind
     id: str = Field(min_length=1, max_length=80)
+    # ``None``: die gemerkten Auszeichnungen des Entwurfs bleiben; eine Liste (auch leer) ersetzt sie.
+    awards: list[ReportAward] | None = Field(default=None, max_length=10)
 
 
 def source_key(kind: str, source_id: str) -> str:
@@ -49,6 +59,7 @@ def source_key(kind: str, source_id: str) -> str:
 
 
 def fingerprint(doc: dict) -> str:
+    # ``report_awards`` zählt nicht: die Auszeichnungen stehen ohnehin im Text (``content``).
     raw = "\x1f".join(str(doc.get(field) or "") for field in GENERATED_FIELDS)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -93,14 +104,23 @@ def _generated(facts: dict) -> dict:
 
 
 def _answer(post: dict, state: str) -> dict:
-    return {"news_id": post["id"], "slug": post.get("slug"), "state": state}
+    return {"news_id": post["id"], "slug": post.get("slug"), "state": state, "awards": post.get("report_awards") or []}
+
+
+def _clean_awards(awards) -> list[dict]:
+    out = []
+    for item in awards or []:
+        title = " ".join(str(item.get("title") or "").split())
+        if title:
+            out.append({"title": title, "name": " ".join(str(item.get("name") or "").split())})
+    return out
 
 
 @router.get("/{kind}/{source_id}")
 async def report_draft_state(kind: ReportKind, source_id: str, me: dict = Depends(require_area("content"))):
     post = await get_db().news_posts.find_one({"report_source": source_key(kind, source_id)}, {"_id": 0})
     if not post:
-        return {"news_id": None, "slug": None, "state": "none"}
+        return {"news_id": None, "slug": None, "state": "none", "awards": []}
     return _answer(post, state_of(post))
 
 
@@ -114,7 +134,12 @@ async def create_report_draft(body: ReportRequest, me: dict = Depends(require_ar
         return _answer(existing, state)
 
     facts = await _facts(db, body.kind, body.id, me)
+    awards = _clean_awards([item.model_dump() for item in body.awards] if body.awards is not None
+                           else (existing or {}).get("report_awards"))
+    names = facts.get("names") or {}
+    facts["awards"] = [{**item, "href": names.get(item["name"])} for item in awards]
     generated = _generated(facts)
+    generated["report_awards"] = awards
     now = now_utc().isoformat()
     actor = me.get("display_name") or me.get("username")
 

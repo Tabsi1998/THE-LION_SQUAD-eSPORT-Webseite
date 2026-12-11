@@ -55,3 +55,31 @@ test("eine Ablehnung des Servers steht als Meldung da, ohne Sprung", async () =>
   await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Den News-Entwurf gibt es, sobald das Turnier beendet ist."));
   expect(navigateMock).not.toHaveBeenCalled();
 });
+
+test("Serie: eigene Auszeichnungen im Dialog - die gemerkten stehen schon drin, leere Zeilen fallen weg", async () => {
+  apiMock.get.mockResolvedValue({ data: { state: "draft", news_id: "n-2", awards: [{ title: "Driver of the Season", name: "Lena" }] } });
+  apiMock.post.mockResolvedValue({ data: { news_id: "n-2", state: "updated" } });
+  render(<NewsDraftButton kind="series" id="s-1" finished allowed withAwards />);
+  await waitFor(() => expect(screen.getByTestId("news-draft-button").textContent).toBe("News-Entwurf öffnen"));
+  fireEvent.click(screen.getByTestId("news-draft-button"));
+  expect(screen.getByTestId("news-draft-award-title-0").value).toBe("Driver of the Season");
+  fireEvent.click(screen.getByTestId("news-draft-award-add"));
+  fireEvent.change(screen.getByTestId("news-draft-award-title-1"), { target: { value: " Rookie " } });
+  fireEvent.click(screen.getByTestId("news-draft-award-add"));
+  fireEvent.click(screen.getByTestId("news-draft-confirm"));
+  await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/admin/news/n-2"));
+  expect(apiMock.post).toHaveBeenCalledWith("/admin/news-drafts", {
+    kind: "series", id: "s-1", awards: [{ title: "Driver of the Season", name: "Lena" }, { title: "Rookie", name: "" }],
+  });
+});
+
+test("Serie mit bearbeitetem Entwurf: kein Dialog, nur öffnen", async () => {
+  apiMock.get.mockResolvedValue({ data: { state: "edited", news_id: "n-3", awards: [] } });
+  apiMock.post.mockResolvedValue({ data: { news_id: "n-3", state: "edited" } });
+  render(<NewsDraftButton kind="series" id="s-1" finished allowed withAwards />);
+  await waitFor(() => expect(screen.getByTestId("news-draft-button").textContent).toBe("News-Entwurf öffnen"));
+  fireEvent.click(screen.getByTestId("news-draft-button"));
+  expect(screen.queryByTestId("news-draft-dialog")).toBeNull();
+  await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/admin/news/n-3"));
+  expect(apiMock.post).toHaveBeenCalledWith("/admin/news-drafts", { kind: "series", id: "s-1" });
+});

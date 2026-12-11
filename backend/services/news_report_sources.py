@@ -26,6 +26,9 @@ from services.member_announcements import member_user_ids
 from services.profile_avatars import hidden_names, listed_accounts
 
 TABLE_LIMIT = 16
+# Im Blick (#1668): das beste Mitglied bekommt den eigenen Absatz, wenn es unter den ersten zehn oder im ersten Drittel ist.
+SPOTLIGHT_TOP = 10
+RETIREMENT_MARKS = {"dnf", "dns", "dsq"}
 VISIBILITY_ORDER = ("public", "community", "members", "internal")
 
 
@@ -44,8 +47,14 @@ def stricter(*levels) -> str:
     return max(known, key=VISIBILITY_ORDER.index) if known else "public"
 
 
-def _table(title: str, columns: list[str], rows: list[dict]) -> dict:
-    return {"title": title, "columns": columns, "rows": rows[:TABLE_LIMIT], "more": max(0, len(rows) - TABLE_LIMIT)}
+def _table(title: str, columns: list[str], rows: list[dict], *, keep_members: bool = False) -> dict:
+    """Die ersten ``TABLE_LIMIT`` Zeilen. ``keep_members``: Zeilen mit Vereinsmitgliedern weiter hinten bleiben drin
+    (#1668, Schritt 1) - ausgelassen werden dann nur Plätze ohne Mitglied (``gap``)."""
+    shown = rows[:TABLE_LIMIT]
+    if keep_members:
+        shown += [row for row in rows[TABLE_LIMIT:] if row.get("member")]
+    return {"title": title, "columns": columns, "rows": shown, "more": len(rows) - len(shown),
+            "gap": keep_members and len(shown) > TABLE_LIMIT}
 
 
 def _count(value) -> int:
@@ -256,8 +265,9 @@ def _person(row: dict) -> str:
     return row.get("name") if row.get("name") and not row.get("name_hidden") else event_recap.NEUTRAL_NAME
 
 
-async def _previous_ranks(db, series: dict) -> dict[str, int]:
-    """Platz je Vereinsprofil in der Saison davor (gleiche Spur, gleiche Stufe, abgeschlossen) - für „Verbesserung“.
+async def _previous_ranks(db, series: dict) -> tuple[dict[str, int], str | None]:
+    """Platz je Vereinsprofil in der Saison davor (gleiche Spur, gleiche Stufe, abgeschlossen) - für „Verbesserung“ -
+    und der Name dieser Saison („2025 / 2“).
 
     Nur, wenn diese Saison mindestens so offen ist wie die jetzige: Eine archivierte oder strenger sichtbare Vorsaison
     ergibt keinen Vergleich - ihr Platz stünde sonst im (öffentlichen) Entwurf. Dann wird auch keine ältere Saison
@@ -270,18 +280,25 @@ async def _previous_ranks(db, series: dict) -> dict[str, int]:
     earlier = [item for item in candidates
                if str(item.get("tier") or "") == str(series.get("tier") or "") and str(item.get("season") or "").casefold() < season]
     if not earlier:
-        return {}
+        return {}, None
     previous = max(earlier, key=lambda item: str(item.get("season") or "").casefold())
     own = stricter(series.get("visibility"))
     if previous.get("status") != "completed" or stricter(previous.get("visibility"), own) != own:
-        return {}
+        return {}, None
     profiles = {item["id"]: item["profile_id"] async for item in db.reference_participants.find(
         {"series_id": previous["id"], "link": "member", "profile_id": {"$nin": [None, ""]}},
         {"_id": 0, "id": 1, "profile_id": 1})}
     latest = await db.reference_standings.find_one(
         {"series_id": previous["id"], "scope": "drivers"}, {"_id": 0, "rows": 1}, sort=[("round_seq", -1)]) or {}
-    return {profiles[row["participant_id"]]: row["rank"] for row in latest.get("rows") or []
-            if row.get("participant_id") in profiles and row.get("rank")}
+    ranks = {profiles[row["participant_id"]]: row["rank"] for row in latest.get("rows") or []
+             if row.get("participant_id") in profiles and row.get("rank")}
+    label = " ".join(str(part) for part in (previous.get("season"), previous.get("tier")) if part) or None
+    return ranks, label
+
+
+def _href(row: dict) -> str | None:
+    """Link auf das Vereinsprofil - nur für Mitglieder mit öffentlichem Profil (wie die Serienseite)."""
+    return f"/members/{row['profile_slug']}" if row.get("club_member") and row.get("profile_slug") else None
 
 
 async def series_facts(db, series_id: str, load_page) -> dict:
@@ -303,10 +320,10 @@ async def series_facts(db, series_id: str, load_page) -> dict:
 
     if final_rows:
         podium_rows = [{"rank": row["place"], "name": _person(row), "member": bool(row.get("club_member")),
-                        "detail": "im Finale"} for row in final_rows[:3]]
+                        "href": _href(row), "detail": "im Finale"} for row in final_rows[:3]]
     else:
         podium_rows = [{"rank": row.get("rank"), "name": _person(row), "member": bool(row.get("club_member")),
-                        "detail": _plural(_count(row.get("points")), "Punkt", "Punkte") if row.get("points") is not None else None}
+                        "href": _href(row), "detail": _plural(_count(row.get("points")), "Punkt", "Punkte") if row.get("points") is not None else None}
                        for row in rows[:3] if row.get("rank")]
 
     names = {row.get("key"): _person(row) for row in rows}
@@ -336,7 +353,7 @@ async def series_facts(db, series_id: str, load_page) -> dict:
             highlights.append({"label": label, "text": text})
 
     columns = ["Platz", "Fahrer" if kind == "racing" else "Name", "Punkte"] + (["Siege"] if any(wins.values()) else [])
-    table_rows = [{"cells": [f"{row.get('rank')}." if row.get("rank") else "", _person(row),
+    table_rows = [{"cells": [f"{row.get('rank')}." if row.get("rank") else "", {"text": _person(row), "href": _href(row)},
                              str(row.get("points")) if row.get("points") is not None else ""]
                    + ([str(wins.get(row.get("key")) or 0)] if any(wins.values()) else []),
                    "member": bool(row.get("club_member"))} for row in rows]
@@ -349,11 +366,15 @@ async def series_facts(db, series_id: str, load_page) -> dict:
     team_table = _table("Teamwertung", ["Platz", "Team", "Punkte"], [
         {"cells": [f"{row.get('rank')}." if row.get("rank") else "", row.get("team") or "",
                    str(row.get("points")) if row.get("points") is not None else ""],
-         "member": row.get("team") in club_teams} for row in teams]) if teams else None
+         "member": row.get("team") in club_teams} for row in teams], keep_members=True) if teams else None
+    club_team_rows = [{"name": row.get("team"), "rank": row.get("rank"), "of": len(teams), "points": row.get("points")}
+                      for row in teams if row.get("team") in club_teams and row.get("rank")]
 
     profile_of = {item["id"]: item.get("profile_id") async for item in db.reference_participants.find(
         {"series_id": series_id, "link": "member"}, {"_id": 0, "id": 1, "profile_id": 1})}
-    previous = await _previous_ranks(db, series) if any(row.get("club_member") for row in rows) else {}
+    previous, previous_season = await _previous_ranks(db, series) if any(row.get("club_member") for row in rows) else ({}, None)
+    rounds_total = _count((page.get("progress") or {}).get("scored")) or None
+    drivers = racing.get("drivers") or {}
     final_place = {row.get("key"): row.get("place") for row in final_rows}
     members = []
     for row in rows:
@@ -369,10 +390,21 @@ async def series_facts(db, series_id: str, load_page) -> dict:
             feats.append("die schnellste Runde" if fastest[key] == 1 else f"{fastest[key]}-mal die schnellste Runde")
         if day.get(key):
             feats.append("die Wahl zum Fahrer des Tages" if day[key] == 1 else f"{day[key]}-mal Fahrer des Tages")
-        members.append({"name": _person(row), "rank": final_place.get(key) or row.get("rank"),
-                        "of": len(final_rows) if key in final_place else len(rows), "team": False,
-                        "previous_rank": None if key in final_place else previous.get(profile_of.get(key)),
-                        "feats": feats})
+        results = row.get("results") or []
+        members.append({
+            "name": _person(row), "href": _href(row), "rank": final_place.get(key) or row.get("rank"),
+            "of": len(final_rows) if key in final_place else len(rows), "team": False,
+            "previous_rank": None if key in final_place else previous.get(profile_of.get(key)),
+            "previous_season": previous_season, "feats": feats,
+            "points": row.get("points"), "wins": wins.get(key) or 0, "podiums": _count(row.get("podiums")),
+            "rounds_played": _count(row.get("rounds_played")) or len(results) or None,
+            "rounds_total": rounds_total, "rounds_word": "Rennen" if kind == "racing" else "Termine",
+            # Ausfälle nur bei Rennserien: nicht beendet, nicht gestartet, disqualifiziert.
+            "retirements": sum(1 for item in results if RETIREMENT_MARKS & set(item.get("marks") or [])) if kind == "racing" else None,
+            "team_name": (drivers.get(key) or {}).get("team"),
+        })
+    leader = min((item for item in members if item.get("rank")), key=lambda item: item["rank"], default=None)
+    spotlight = leader if leader and leader["rank"] <= max(SPOTLIGHT_TOP, (leader.get("of") or 0) // 3) else None
 
     days = [item.get("club_day") for item in page.get("rounds") or [] if item.get("club_day") and item.get("state") != "cancelled"]
     head = page.get("series") or {}
@@ -385,8 +417,9 @@ async def series_facts(db, series_id: str, load_page) -> dict:
         "where": f"veranstaltet von {lineage['organizer']}" if lineage.get("organizer") else None,
         "count": len(rows), "count_unit": "drivers" if kind == "racing" else "people",
         "podium": podium_rows, "team_podium": team_podium,
-        "table": _table("Gesamtwertung", columns, table_rows), "team_table": team_table,
-        "highlights": highlights, "members": members,
+        "table": _table("Gesamtwertung", columns, table_rows, keep_members=True), "team_table": team_table,
+        "highlights": highlights, "members": members, "spotlight": spotlight, "club_teams": club_team_rows,
+        "names": {_person(row): _href(row) for row in rows if _href(row)},
         "link": f"/references/series/{lineage['slug']}/{series['season_slug']}",
         "banner_url": head.get("logo_url"),
         "visibility": stricter(lineage.get("visibility"), series.get("visibility")),
