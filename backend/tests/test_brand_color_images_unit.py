@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import pathlib
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageColor
+
+from services.brand_colors import BRAND_RGB, LEGACY_BRAND_HEX
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OLD = (41, 182, 232)
-NEW = (35, 170, 225)
+OLD = ImageColor.getrgb(LEGACY_BRAND_HEX)
 FOLDERS = ("docs", "frontend/src/hilfe/bilder")
 OPEN_LIST = pathlib.Path(__file__).parent / "contracts" / "bilder_altes_blau.txt"
 
@@ -30,7 +31,7 @@ def _shows_old_colour(path: pathlib.Path) -> bool:
         image = source.convert("RGB")
     old = _pixels_near(image, OLD)
     # Einzelne Pixel entstehen an Kanten und in Verläufen von selbst.
-    return old >= 40 and old > _pixels_near(image, NEW)
+    return old >= 40 and old > _pixels_near(image, BRAND_RGB)
 
 
 def test_only_listed_images_still_show_the_old_blue():
