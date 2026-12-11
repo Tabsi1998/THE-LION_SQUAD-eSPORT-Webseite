@@ -43,11 +43,12 @@ UNIT_WORDS = {
 # ersetzt durch Zeichen, die gleich aussehen. Der Unterstrich bleibt: markdownLite kennt ihn nicht als Auszeichnung.
 _MARKDOWN_LOOKALIKES = str.maketrans({
     "*": "∗", "`": "ˋ", "~": "∼", "+": "＋", "|": "¦", "[": "⟦", "]": "⟧", "\\": "∖", "#": "＃",
-    # Erwähnungen: „@name“ und „/u/name“ im Text markieren beim Speichern und Veröffentlichen ein Konto (MENTION_RE,
-    # PROFILE_LINK_RE). Ein Anmelde- oder Teamname wie „@probe“ darf kein unbeteiligtes Konto treffen - verlinkt wird
-    # nur über ein echtes Profil (``href``).
-    "@": "＠", "/": "∕",
+    # Erwähnungen: „@name“ im Text markiert beim Speichern und Veröffentlichen ein Konto (MENTION_RE). Ein Anmelde- oder
+    # Teamname wie „@probe“ darf kein unbeteiligtes Konto treffen - verlinkt wird nur über ein echtes Profil (``href``).
+    "@": "＠",
 })
+# Dasselbe für „/u/name“ (PROFILE_LINK_RE) - nur diese Folge, ein Schrägstrich wie in „2025 / 2“ bleibt.
+_PROFILE_PATH = ("/u/", "∕u∕")
 NEUTRAL = "Spieler"
 # Bezugszeitpunkt für ``format_range``: ein Jahr, das nie das laufende ist - so steht das Jahr immer dabei. Ein Bericht
 # wird oft erst Tage später gelesen, auch über den Jahreswechsel.
@@ -57,7 +58,7 @@ WITH_YEAR = datetime(1900, 1, 1, tzinfo=timezone.utc)
 def plain_name(value) -> str:
     """Ein Name als reiner Text im Markdown - eine Zeile, ohne Auszeichnung."""
     text = " ".join(str(value or "").split())
-    return text.translate(_MARKDOWN_LOOKALIKES) or NEUTRAL
+    return text.translate(_MARKDOWN_LOOKALIKES).replace(*_PROFILE_PATH) or NEUTRAL
 
 
 def _pick(facts: dict, options: list[str], salt: str) -> str:
