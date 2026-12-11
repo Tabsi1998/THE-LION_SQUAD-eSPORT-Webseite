@@ -177,6 +177,7 @@ from routes.season_routes import season_router
 from routes.widget_routes import widget_router
 from routes.dsgvo_routes import dsgvo_router
 from routes.export_routes import pdf_router
+from routes.print_routes import print_router
 from routes.audit_routes import audit_router
 from services.image_variants import resolve_variant as resolve_image_variant
 from services import maintenance, ops_monitor, share_image_cache, svg_logo
@@ -569,6 +570,7 @@ app.include_router(season_router)
 app.include_router(widget_router)
 app.include_router(dsgvo_router)
 app.include_router(pdf_router)
+app.include_router(print_router)
 app.include_router(audit_router)
 app.include_router(upload_router)
 app.include_router(chat_attachment_router)

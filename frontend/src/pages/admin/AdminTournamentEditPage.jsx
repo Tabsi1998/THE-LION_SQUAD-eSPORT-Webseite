@@ -8,6 +8,8 @@ import { canUseArea } from "@/lib/permissions";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { BracketTree } from "@/components/tls/BracketTree";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
+import { PrintPdfPanel, TOURNAMENT_PRINTS, printBase } from "@/components/tls/PrintPdfPanel";
+import { FormSection } from "@/components/tls/AdminForm";
 import { OnsiteAccessPanel, OnsiteMark } from "./tournament/OnsiteAccessPanel";
 import { TournamentFlowStepper } from "@/components/tls/TournamentFlowStepper";
 import { toast } from "sonner";
@@ -505,6 +507,8 @@ export default function AdminTournamentEditPage() {
     { key: "registration-qr", href: `${API}/exports/tournaments/${t.id}/registration-qr.pdf`, label: "PDF Anmeldung QR", highlight: true },
     { key: "matches", href: `${API}/exports/tournaments/${t.id}/matches.pdf`, label: "PDF Spiele" },
     t.can_use_staff_tools && { key: "match-plan", href: `${API}/tournaments/${t.id}/match-plan.csv`, label: "CSV Matchplan" },
+    // Druck-PDFs (#2781): druckfertig für die Druckerei; „Druck prüfen“ steht am Ende der Seite.
+    ...(isTournamentLead ? TOURNAMENT_PRINTS.map((item) => ({ key: `print-${item.key}`, href: `${API}${printBase("tournament", t.id)}/${item.path}`, label: `Druck ${item.label}` })) : []),
   ].filter(Boolean);
 
   return (
@@ -838,6 +842,15 @@ export default function AdminTournamentEditPage() {
             </div>
           ))}
           {groups.length === 0 && <div className="col-span-full text-center py-10 text-white/40">Noch keine Gruppen. Oben "Gruppen generieren" klicken.</div>}
+        </div>
+      )}
+      {/* Druck-PDFs (#2781): unten, damit die Reiter oben bleiben; die Dateien liegen auch unter „Downloads“. */}
+      {isTournamentLead && (
+        <div className="mt-8">
+          <FormSection title="Druck-PDFs" testId="tournament-section-print" collapsible
+            hint="Plakat A3/A2 und je Station ein Aufsteller A4 quer – mit QR-Code zur Turnierseite.">
+            <PrintPdfPanel kind="tournament" id={t.id} items={TOURNAMENT_PRINTS} testId="tournament-print" />
+          </FormSection>
         </div>
       )}
     </AdminLayout>
