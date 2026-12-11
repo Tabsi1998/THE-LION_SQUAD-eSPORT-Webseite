@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import date
 
 from services import sponsor_airtime, sponsor_reach, sponsor_utils
-from services.date_text import vienna_day
+from services.date_text import format_official_date, vienna_day
 
 SOURCE_WORDS = {
     "home": "auf der Startseite", "footer": "in der Fußzeile", "sponsors-page": "auf der Sponsorenseite", "former": "auf der Sponsorenseite",
@@ -33,10 +33,8 @@ def _year_before(day: date) -> date:
 
 
 def _day_text(value: str | None) -> str:
-    if not value:
-        return ""
-    year, month, day = value.split("-")
-    return f"{day}.{month}.{year}"
+    """Amtlich „23.05.2026“ wie der übrige Bericht (PDF) - über die Hilfe, nie selbst gebaut."""
+    return format_official_date(value) if value else ""
 
 
 def _number(value: int) -> str:
