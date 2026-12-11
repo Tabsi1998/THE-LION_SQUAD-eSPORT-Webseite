@@ -158,6 +158,10 @@ async def tournament_facts(db, tournament_id: str) -> dict:
     if table.get("played"):
         highlights.append({"label": "Gespielte Partien", "text": str(table["played"])})
 
+    members = [{"name": row["name"], "rank": row["rank"], "of": len(ranked), "team": row["team"],
+                "wins": row["wins"], "points": row["points"] if row["points"] not in (None, "") else None,
+                "feats": [_plural(row["wins"], "Sieg", "Siege")] if row["wins"] and row["rank"] > 1 else []}
+               for row in ranked if row["member"]]
     event = await _event(db, tournament.get("event_id"))
     return {
         "kind": "tournament", "source_id": tournament_id, "name": tournament.get("title") or "Turnier",
@@ -168,9 +172,8 @@ async def tournament_facts(db, tournament_id: str) -> dict:
         "count": sum(1 for reg in regs.values() if reg.get("status") in event_recap.PARTICIPANT_STATUSES) or len(ranked),
         "count_unit": "teams" if team else "people",
         "podium": podium, "table": _table("Endstand", columns, rows), "highlights": highlights,
-        "members": [{"name": row["name"], "rank": row["rank"], "of": len(ranked), "team": row["team"],
-                     "feats": [_plural(row["wins"], "Sieg", "Siege")] if row["wins"] and row["rank"] > 1 else []}
-                    for row in ranked if row["member"]],
+        "members": members,
+        "spotlight": pick_spotlight(members),
         "link": f"/tournaments/{tournament.get('slug') or tournament_id}",
         "banner_url": tournament.get("banner_url") or event.get("banner_url"),
         # ``is_public: false`` blendet das Turnier aus Listen und Seite aus - dann bleibt auch der Entwurf intern.
@@ -251,7 +254,7 @@ async def fastlap_facts(db, challenge_id: str, now: datetime | None = None) -> d
         "count": len(ids), "count_unit": "drivers",
         "podium": podium,
         "table": _table("Endstand" if single else "Gesamtwertung", columns, rows),
-        "highlights": highlights, "members": member_rows,
+        "highlights": highlights, "members": member_rows, "spotlight": pick_spotlight(member_rows),
         "link": f"/fastlap/{challenge.get('slug') or challenge_id}",
         "banner_url": challenge.get("banner_url") or event.get("banner_url"),
         "visibility": stricter(challenge.get("visibility"), event.get("visibility") if event else None),
@@ -294,6 +297,12 @@ async def _previous_ranks(db, series: dict) -> tuple[dict[str, int], str | None]
              if row.get("participant_id") in profiles and row.get("rank")}
     label = " ".join(str(part) for part in (previous.get("season"), previous.get("tier")) if part) or None
     return ranks, label
+
+
+def pick_spotlight(members: list[dict]) -> dict | None:
+    """Das beste Mitglied, wenn es vorne mitspielt (unter den ersten zehn oder im ersten Drittel) - sonst niemand."""
+    leader = min((item for item in members if item.get("rank")), key=lambda item: item["rank"], default=None)
+    return leader if leader and leader["rank"] <= max(SPOTLIGHT_TOP, (leader.get("of") or 0) // 3) else None
 
 
 def _href(row: dict) -> str | None:
@@ -403,8 +412,7 @@ async def series_facts(db, series_id: str, load_page) -> dict:
             "retirements": sum(1 for item in results if RETIREMENT_MARKS & set(item.get("marks") or [])) if kind == "racing" else None,
             "team_name": (drivers.get(key) or {}).get("team"),
         })
-    leader = min((item for item in members if item.get("rank")), key=lambda item: item["rank"], default=None)
-    spotlight = leader if leader and leader["rank"] <= max(SPOTLIGHT_TOP, (leader.get("of") or 0) // 3) else None
+    spotlight = pick_spotlight(members)
 
     days = [item.get("club_day") for item in page.get("rounds") or [] if item.get("club_day") and item.get("state") != "cancelled"]
     head = page.get("series") or {}
@@ -425,3 +433,34 @@ async def series_facts(db, series_id: str, load_page) -> dict:
         "visibility": stricter(lineage.get("visibility"), series.get("visibility")),
         "links": {},
     }
+
+
+# ---------------------------------------------------------------- Bilder des Veranstalters (Schritt 2)
+
+ORIGINAL_KINDS = {"qualifying": "Qualifying", "sprint": "Sprint", "race": "Rennen", "scoreboard": "Scoreboard",
+                  "table": "Tabelle", "other": "Bild"}
+
+
+async def series_originals(db, series_id: str) -> list[dict]:
+    """Die öffentlichen Bilder des Veranstalters einer Saison - dieselbe Regel wie die Serienseite
+    (``reference_originals.public_map``: freigegeben, Ergebnis veröffentlicht, kein ausgeblendeter Name darin), in der
+    Reihenfolge der Termine. Je Bild Kennung, öffentliche Adresse (für die Vorschau) und eine Bildunterschrift."""
+    from services import reference_originals
+
+    series = await db.reference_series.find_one({"id": series_id}, {"_id": 0})
+    if not series:
+        raise ReportUnavailable(404, "Serie nicht gefunden.")
+    lineage = await db.reference_lineages.find_one({"id": series.get("lineage_id")}, {"_id": 0, "slug": 1}) or {}
+    if not lineage.get("slug"):
+        return []
+    rounds = await db.reference_rounds.find({"series_id": series_id}, {"_id": 0}).to_list(None)
+    rounds.sort(key=lambda item: (str(item.get("club_day") or ""), item.get("position") or item.get("order") or 0, str(item["id"])))
+    mapping = await reference_originals.public_map(db, series, rounds, lineage["slug"])
+    out = []
+    for item in rounds:
+        label = " ".join(str(part) for part in (item.get("code"), item.get("title")) if part) or "Termin"
+        for view in mapping.get(item["id"]) or []:
+            kind = ORIGINAL_KINDS.get(view.get("kind") or "", "Bild")
+            out.append({"id": view["id"], "url": view["url"], "kind": view.get("kind"), "caption": f"{label} – {kind}",
+                        "width": view.get("width"), "height": view.get("height")})
+    return out

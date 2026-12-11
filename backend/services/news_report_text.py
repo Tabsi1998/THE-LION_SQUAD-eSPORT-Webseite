@@ -18,6 +18,9 @@ Die Daten (``facts``):
   einen eigenen Absatz (#1668, Schritt 1)
 - ``club_teams``: ``[{name, rank, of, points}]`` - Vereinsteams in der Teamwertung
 - ``awards``: ``[{title, name, href}]`` - von Hand ergänzte Auszeichnungen („Driver of the Season“)
+- ``images``: ``{podium, member, table}`` → Adresse der Grafik (``services/news_report_images.py``, Schritt 2) - sie
+  steht am Anfang ihres Abschnitts
+- ``originals``: ``[{url, caption}]`` - ausgewählte Bilder des Veranstalters (als eigene Uploads), eigener Abschnitt
 
 Mitglieder (``members``, ``podium``, Tabellenzellen) tragen ``href``, wenn sie ein öffentliches Vereinsprofil haben - dann
 steht ihr Name als Link darauf (nur Adressen unter ``/members/``). Mitglieder bei Serien zusätzlich: ``points``,
@@ -156,10 +159,18 @@ def _facts_block(facts: dict) -> list[str]:
     return lines
 
 
-def _podium_block(rows: list[dict], heading: str) -> list[str]:
+def _image(url, alt: str) -> list[str]:
+    """Eine Grafik als eigener Absatz - nur eigene Adressen (Uploads), nie fremde."""
+    url = str(url or "")
+    if not url.startswith("/api/static/uploads/") or any(char in url for char in " ()[]<>\"'"):
+        return []
+    return [f"![{plain_name(alt)}]({url})", ""]
+
+
+def _podium_block(rows: list[dict], heading: str, image=None, alt: str = "") -> list[str]:
     if not rows:
         return []
-    lines = [f"## {heading}", ""]
+    lines = [f"## {heading}", "", *_image(image, alt)]
     for row in rows:
         text = f"**{row.get('rank')}. Platz:** {linked_name(row.get('name'), row.get('href'))}"
         if row.get("detail"):
@@ -301,7 +312,8 @@ def _spotlight_block(facts: dict) -> list[str]:
     member = facts.get("spotlight")
     if not member:
         return []
-    lines = [f"## Im Blick: {plain_name(member.get('name'))}", "", _praise(facts, member), ""]
+    lines = [f"## Im Blick: {plain_name(member.get('name'))}", "",
+             *_image((facts.get("images") or {}).get("member"), f"Im Blick: {member.get('name')}"), _praise(facts, member), ""]
     facts_list = [("Platz", f"{member['rank']} von {member['of']}" if member.get("rank") and member.get("of") else None),
                   ("Punkte", str(member["points"]) if member.get("points") is not None else None),
                   ("Siege", str(member["wins"]) if member.get("wins") else None),
@@ -358,11 +370,11 @@ def _cell(cell, bold: bool = False) -> str:
     return f"**{plain_name(cell)}**" if bold else plain_name(cell)
 
 
-def _table_block(table: dict | None, club: str) -> list[str]:
+def _table_block(table: dict | None, club: str, image=None) -> list[str]:
     if not table or not table.get("rows"):
         return []
     columns = [plain_name(column) for column in table.get("columns") or []]
-    lines = [f"## {plain_name(table.get('title') or 'Endstand')}", ""]
+    lines = [f"## {plain_name(table.get('title') or 'Endstand')}", "", *_image(image, table.get("title") or "Endstand")]
     lines.append("| " + " | ".join(columns) + " |")
     lines.append("| " + " | ".join("---" for _ in columns) + " |")
     for row in table["rows"]:
@@ -380,19 +392,34 @@ def _table_block(table: dict | None, club: str) -> list[str]:
     return lines
 
 
+def _originals_block(facts: dict) -> list[str]:
+    """Ausgewählte Bilder des Veranstalters (Schritt 2) - je Bild die Grafik und darunter, woher sie stammt."""
+    rows = [item for item in facts.get("originals") or [] if _image(item.get("url"), "")]
+    if not rows:
+        return []
+    lines = ["## Bilder des Veranstalters", ""]
+    for item in rows:
+        lines += _image(item["url"], item.get("caption") or "Bild des Veranstalters")
+        if item.get("caption"):
+            lines += [f"*{plain_name(item['caption'])}*", ""]
+    return lines[:-1]
+
+
 def content(facts: dict) -> str:
     words = KIND_WORDS[facts["kind"]]
+    images = facts.get("images") or {}
     blocks = [
         [_intro(facts)],
         _facts_block(facts),
-        _podium_block(facts.get("podium") or [], "Das Podest"),
+        _podium_block(facts.get("podium") or [], "Das Podest", images.get("podium"), f"Podest: {facts.get('name')}"),
         _podium_block(facts.get("team_podium") or [], "Das Podest der Teams"),
         _spotlight_block(facts),
         _highlights_block(facts),
         _awards_block(facts),
         _members_block(facts),
-        _table_block(facts.get("table"), facts.get("club_name") or CLUB_NAME),
+        _table_block(facts.get("table"), facts.get("club_name") or CLUB_NAME, images.get("table")),
         _table_block(facts.get("team_table"), facts.get("club_name") or CLUB_NAME),
+        _originals_block(facts),
     ]
     if facts.get("link"):
         blocks.append([f"Alle Ergebnisse gibt es auf der [{words['page']}]({facts['link']})."])

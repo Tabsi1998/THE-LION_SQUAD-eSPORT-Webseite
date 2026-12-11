@@ -2,9 +2,12 @@
 
 - ``GET /api/admin/news-drafts/{kind}/{id}``: gibt es schon einen Entwurf? ``state``: ``none``, ``draft`` (unverändert
   aus den Daten), ``edited`` (von Hand bearbeitet) oder ``published`` (veröffentlicht bzw. schon draußen gewesen).
-- ``POST /api/admin/news-drafts`` mit ``{kind, id, awards?}``: legt den Entwurf an oder frischt ihn aus den Daten auf.
+- ``GET /api/admin/news-drafts/series/{id}/originals``: die öffentlichen Bilder des Veranstalters zum Auswählen.
+- ``POST /api/admin/news-drafts`` mit ``{kind, id, awards?, originals?}``: legt den Entwurf an oder frischt ihn aus den Daten auf.
   ``awards``: eigene Auszeichnungen (Titel und Name, freie Zeilen) - sie stehen im Abschnitt „Auszeichnungen“ und bleiben
   am Entwurf gemerkt (``report_awards``); ein Name, der in der Serie ein Vereinsprofil hat, wird verlinkt.
+  Dazu (Schritt 2) die Grafiken Podest, „Im Blick“ und Tabelle (``services/news_report_images.py``, als Uploads) und die
+  ausgewählten Bilder des Veranstalters (``originals``, als eigene Uploads kopiert).
 
 Regeln:
 
@@ -19,6 +22,7 @@ Regeln:
 from __future__ import annotations
 
 import hashlib
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,9 +34,12 @@ from database import get_db
 from models import new_id, now_utc
 from routes.news_routes import _audit_news, _ever_public
 from routes.reference_series_public_routes import public_series
-from services import news_channels, news_report_sources, news_report_text
+from services import news_channels, news_report_images, news_report_sources, news_report_text
 from services.club_name import CLUB_NAME
+from services.log_safe import log_safe
 from services.slug_utils import unique_slug
+
+logger = logging.getLogger("tls.news.report")
 
 router = APIRouter(prefix="/api/admin/news-drafts", tags=["news"])
 
@@ -52,6 +59,9 @@ class ReportRequest(BaseModel):
     id: str = Field(min_length=1, max_length=80)
     # ``None``: die gemerkten Auszeichnungen des Entwurfs bleiben; eine Liste (auch leer) ersetzt sie.
     awards: list[ReportAward] | None = Field(default=None, max_length=10)
+    # Bilder des Veranstalters (Schritt 2, nur Serie): Kennungen aus ``GET …/series/{id}/originals``. ``None``: die
+    # gemerkte Auswahl bleibt; eine Liste (auch leer) ersetzt sie.
+    originals: list[str] | None = Field(default=None, max_length=12)
 
 
 def source_key(kind: str, source_id: str) -> str:
@@ -104,7 +114,47 @@ def _generated(facts: dict) -> dict:
 
 
 def _answer(post: dict, state: str) -> dict:
-    return {"news_id": post["id"], "slug": post.get("slug"), "state": state, "awards": post.get("report_awards") or []}
+    return {"news_id": post["id"], "slug": post.get("slug"), "state": state, "awards": post.get("report_awards") or [],
+            "originals": [item["id"] for item in post.get("report_originals") or []]}
+
+
+async def _with_graphics(db, facts: dict, existing: dict | None, me: dict) -> dict:
+    """Schritt 2: Podest, Karte des besten Mitglieds und Tabelle zeichnen und ablegen - ein unverändertes Bild behält
+    seine Adresse (``report_images``). Ohne eigenes Titelbild (Serie: nur Logo) wird das Podest zum Titelbild."""
+    try:
+        drawings = await news_report_images.draw_all(facts)
+        stored = await news_report_images.store_all(db, drawings, (existing or {}).get("report_images"), owner=me,
+                                                    slug=f"{facts['kind']}-{str(facts['source_id'])[:8]}")
+    except (HTTPException, OSError) as exc:
+        # Ohne Grafiken ist der Entwurf trotzdem brauchbar - der Text kommt, die Bilder fehlen (Speicher nicht beschreibbar).
+        logger.warning("[news-report] graphics skipped for %s: %s", log_safe(facts.get("source_id")), exc)
+        facts["images"] = {}
+        return (existing or {}).get("report_images") or {}
+    facts["images"] = {key: item["url"] for key, item in stored.items()}
+    if stored.get("podium") and (facts["kind"] == "series" or not facts.get("banner_url")):
+        facts["banner_url"] = stored["podium"]["url"]
+    return stored
+
+
+async def _with_originals(db, facts: dict, wanted, existing: dict | None, me: dict) -> list[dict]:
+    """Die ausgewählten Bilder des Veranstalters als eigene Uploads - nur, was die Serienseite öffentlich zeigt; schon
+    übernommene behalten ihre Adresse (``report_originals``)."""
+    known = {item["id"]: item for item in (existing or {}).get("report_originals") or []}
+    ids = list(dict.fromkeys(wanted if wanted is not None else known))
+    if facts["kind"] != "series" or not ids:
+        facts["originals"] = []
+        return []
+    public = {item["id"]: item for item in await news_report_sources.series_originals(db, facts["source_id"])}
+    out = []
+    for image_id in ids:
+        if image_id not in public:
+            continue
+        url = (known.get(image_id) or {}).get("url") or await news_report_images.copy_original(
+            db, facts["source_id"], image_id, owner=me)
+        if url:
+            out.append({"id": image_id, "url": url, "caption": public[image_id]["caption"]})
+    facts["originals"] = out
+    return out
 
 
 def _clean_awards(awards) -> list[dict]:
@@ -120,8 +170,17 @@ def _clean_awards(awards) -> list[dict]:
 async def report_draft_state(kind: ReportKind, source_id: str, me: dict = Depends(require_area("content"))):
     post = await get_db().news_posts.find_one({"report_source": source_key(kind, source_id)}, {"_id": 0})
     if not post:
-        return {"news_id": None, "slug": None, "state": "none", "awards": []}
+        return {"news_id": None, "slug": None, "state": "none", "awards": [], "originals": []}
     return _answer(post, state_of(post))
+
+
+@router.get("/series/{series_id}/originals")
+async def report_series_originals(series_id: str, me: dict = Depends(require_area("content"))):
+    """Bilder des Veranstalters zum Auswählen (Schritt 2): nur die, die die Serienseite öffentlich zeigt."""
+    try:
+        return {"items": await news_report_sources.series_originals(get_db(), series_id)}
+    except news_report_sources.ReportUnavailable as exc:
+        raise HTTPException(exc.status, exc.message) from None
 
 
 @router.post("")
@@ -138,8 +197,10 @@ async def create_report_draft(body: ReportRequest, me: dict = Depends(require_ar
                            else (existing or {}).get("report_awards"))
     names = facts.get("names") or {}
     facts["awards"] = [{**item, "href": names.get(item["name"])} for item in awards]
+    images = await _with_graphics(db, facts, existing, me)
+    originals = await _with_originals(db, facts, body.originals, existing, me)
     generated = _generated(facts)
-    generated["report_awards"] = awards
+    generated.update({"report_awards": awards, "report_images": images, "report_originals": originals})
     now = now_utc().isoformat()
     actor = me.get("display_name") or me.get("username")
 

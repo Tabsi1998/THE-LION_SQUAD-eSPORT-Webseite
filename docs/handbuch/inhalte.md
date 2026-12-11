@@ -227,6 +227,14 @@ Tabelle); Mitglieder weiter hinten bleiben in der Tabelle, ausgelassen werden nu
 fragt ein Dialog nach **eigenen Auszeichnungen** (z. B. „Driver of the Season“ – Titel und Name, freie Zeilen); sie stehen
 unter „Auszeichnungen“ und bleiben am Entwurf gemerkt.
 
+**Grafiken:** Der Entwurf bekommt von selbst bis zu drei Bilder im Stil der Teilen-Bilder – das **Podest**, die Karte
+**„Im Blick“** des besten Mitglieds und die **Tabelle** (die ersten zwölf und jedes Mitglied weiter hinten). Mitglieder
+tragen darin ein goldenes Schild „VEREIN“. Die Bilder liegen in der Medienverwaltung; bei einer Serie ist das Podest das
+Titelbild, bei Turnier und Fast Lap bleibt das eigene Titelbild (bzw. das des Events). Ändern sich die Daten nicht, legt
+ein zweiter Klick keine neuen Bilder an. Im Dialog der Serie lassen sich außerdem **Bilder des Veranstalters**
+auswählen – nur die, die die Serienseite öffentlich zeigt (freigegeben, Ergebnis veröffentlicht, kein ausgeblendeter
+Name darin). Sie werden als eigene Bilder übernommen und stehen unter „Bilder des Veranstalters“ mit Termin und Art.
+
 Es entsteht **immer nur ein Entwurf** (Kategorie „Rückblick“, gleiche Sichtbarkeit wie die Quelle, nie offener). Ihr prüft
 ihn im Editor und veröffentlicht ihn selbst – vorher geht nichts hinaus (kein Newsletter, kein Discord, kein Push).
 **Ein zweiter Klick** öffnet denselben Entwurf: Habt ihr ihn noch nicht angefasst, kommen die neuesten Daten hinein;
