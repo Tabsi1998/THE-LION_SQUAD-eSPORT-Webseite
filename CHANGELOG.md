@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.130.0 (11.12.2026)
+
+### Neu
+
+* Druck-PDFs aus Events – Flyer, Plakat und Stations-Aufsteller druckfertig (#2941)
+* News-Entwurf auf Knopfdruck aus Turnier, Fast Lap und Serie (#2889)
+* News-Entwurf hebt Vereinsfahrer in Rennserien hervor (Schritt 1) (#2890)
+* News-Entwurf mit Grafiken, Bildern des Veranstalters und Sprache je Art (Schritte 2 und 3) (#2900)
+* **sponsoren:** Platin im Angebot, Leistungen der Sponsoring-Pakete per Knopf einsetzen (#2936)
+
+### Fehlerbehebungen
+
+* **turniere:** Überbuchen nur nach Rückfrage, öffentlich nie mehr als die Höchstzahl (#2919)
+
 ## 1.129.0 (11.12.2026)
 
 ### Neu
