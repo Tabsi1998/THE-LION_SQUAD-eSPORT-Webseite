@@ -305,6 +305,8 @@ test("#1121: bleibt es bei derselben Folie, wird sie nicht neu eingeblendet - nu
 
 test("#1125: ein Link nur mit Sponsor - die Sponsoren stehen dauerhaft und wechseln sich ab, ohne Balken", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  // Vor dem Rendern leeren: fiele der 30-s-Takt erst nach einem späteren Leeren, ginge seine Meldung verloren.
+  keepaliveRequest.mockClear();
   try {
     const sponsors = [{ id: "sp1", name: "Pixelwerk", logo_url: "/a.png" }, { id: "sp2", name: "Muster Energie", logo_url: "/b.png" }];
     serveAll({ bracket: BRACKET, sponsors });
@@ -317,7 +319,6 @@ test("#1125: ein Link nur mit Sponsor - die Sponsoren stehen dauerhaft und wechs
     expect(screen.getByTestId("tv-sponsor-moment")).toHaveAttribute("data-sponsor", "sp2");
     expect(screen.queryByTestId("tv-slide-bar")).not.toBeInTheDocument();
     // Bildzeit (#1955): nach 30 Sekunden meldet der TV nur Sekunden je Sponsor - beide waren im Bild.
-    keepaliveRequest.mockClear();
     await act(async () => {
       vi.advanceTimersByTime(24000);
     });
