@@ -95,6 +95,21 @@ async def test_left_out_lines_stay_out_of_preview_and_pdf(flow):
 
 
 @pytest.mark.asyncio
+async def test_left_out_clicks_stay_out_of_the_pdf(flow):
+    # Ohne Haken bei „Klicks“ fehlen im PDF alle Klick-Sätze - auch das Vorjahr und der Klick-Hinweis „erst seit Kurzem“ -,
+    # die Bildzeit bleibt stehen.
+    await seed(flow)
+    await seed_reach(flow)
+    await editor(flow)
+    draft = (await flow.get("/api/sponsoring/reports/s-gold")).json()["draft"]
+    res = await flow.post("/api/sponsoring/reports/s-gold/pdf", json={**draft, "excluded": ["reach:clicks"]})
+    assert res.status_code == 200, res.text
+    text = pdf_text(res.content)
+    assert "Klicks" not in text and "Klicks auf dein Logo zählen wir" not in text
+    assert "Reichweite in Zahlen" in text and "Bildschirmen" in text
+
+
+@pytest.mark.asyncio
 async def test_without_measurement_the_report_says_so_instead_of_zero(flow):
     await seed(flow)
     await editor(flow)
