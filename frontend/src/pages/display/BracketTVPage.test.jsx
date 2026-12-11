@@ -313,6 +313,9 @@ test("#1125: ein Link nur mit Sponsor - die Sponsoren stehen dauerhaft und wechs
     renderTv("/display/bracket/t1?key=k&playlist=sponsor-6");
     expect(await screen.findByTestId("tv-sponsor-moment")).toHaveAttribute("data-sponsor", "sp1");
     expect(screen.getByTestId("bracket-tv")).toHaveAttribute("data-slide", "sponsor");
+    // Der Sponsor steht schon vor dem Turnier im Bild, die Bildzeit beginnt erst mit dem Turnier: erst darauf warten,
+    // sonst startet der 30-s-Takt unter Last erst während des Weiterstellens und fällt nicht mehr in den Test.
+    expect(await screen.findByText("Lions Herbst-Cup")).toBeInTheDocument();
     await act(async () => {
       vi.advanceTimersByTime(6100);
     });
