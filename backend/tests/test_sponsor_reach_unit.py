@@ -67,3 +67,57 @@ async def test_count_rejects_unknown_kind():
     db = AsyncMongoMockClient()["reach"]
     with pytest.raises(ValueError):
         await sponsor_reach.count(db, "s1", "view", "home")
+
+
+# Zugriffsprotokoll (TAB-532): Der Klick läuft über unseren Server. Damit dort keine Zeile mit IP, Zeit, Sponsor und Quelle
+# entsteht, schreiben weder Uvicorn noch nginx die Weiterleitung ins Zugriffsprotokoll.
+def _access_record(path: str):
+    import logging
+
+    return logging.LogRecord("uvicorn.access", logging.INFO, __file__, 1, '%s - "%s %s HTTP/%s" %d',
+                             ("203.0.113.7:51000", "GET", path, "1.1", 302), None)
+
+
+@pytest.mark.parametrize("path", ["/api/sponsors/s1/besuch?quelle=home", "/api/sponsors/s1/besuch", "/api/sponsors/s1/besuch/",
+                                  "/API/Sponsors/s1/Besuch?quelle=footer"])
+def test_uvicorn_writes_no_access_line_for_a_sponsor_visit(path):
+    from services import log_safe
+
+    assert log_safe.UnloggedPathFilter().filter(_access_record(path)) is False
+
+
+@pytest.mark.parametrize("path", ["/api/sponsors", "/api/sponsors/s1", "/api/sponsors/s1/besuchen", "/api/admin/sponsors/s1/besuch-report"])
+def test_other_requests_stay_in_the_access_log(path):
+    from services import log_safe
+
+    assert log_safe.UnloggedPathFilter().filter(_access_record(path)) is True
+
+
+def test_the_server_registers_the_filter_on_the_access_log():
+    import logging
+
+    from services import log_safe
+
+    from flow_harness import load_application
+
+    # Beim Laden der Anwendung wird der Filter am Logger „uvicorn.access“ angemeldet.
+    load_application()
+    assert any(isinstance(item, log_safe.UnloggedPathFilter) for item in logging.getLogger("uvicorn.access").filters)
+
+
+def test_nginx_writes_no_access_line_for_a_sponsor_visit():
+    import re
+
+    nginx = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / "nginx.conf").read_text(encoding="utf-8")
+    start = nginx.index("map $request_uri $tls_loggable_request")
+    block = nginx[start:nginx.index("\n}", start)]
+    rules = re.findall(r'^\s*"(~\*?)(.+)"\s+0;\s*$', block, re.MULTILINE)
+    flags = {pattern: (re.IGNORECASE if tilde == "~*" else 0) for tilde, pattern in rules}
+
+    def skipped(uri: str) -> bool:
+        return any(re.search(pattern, uri, flag) for pattern, flag in flags.items())
+
+    assert skipped("/api/sponsors/s1/besuch?quelle=home") and skipped("/api/sponsors/s1/besuch")
+    assert skipped("/api/sponsors/s1/besuch/") and skipped("/api/sponsors/S-1/Besuch?quelle=footer")
+    assert not skipped("/api/sponsors") and not skipped("/api/sponsors/s1") and not skipped("/sponsors")
+    assert not skipped("/api/sponsors/s1/besuchen")

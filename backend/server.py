@@ -198,7 +198,7 @@ from runtime_config import (
     trusted_http_hosts,
     validate_runtime_environment,
 )
-from services.log_safe import SecretPathFilter
+from services.log_safe import SecretPathFilter, UnloggedPathFilter
 from services import shop_designs
 from services import shop_gamertag
 from services.body_limits import BodySizeLimit
@@ -210,6 +210,8 @@ logging.basicConfig(level=logging.INFO,
 logger = logging.getLogger("tls-arena")
 # Der persönliche Kalender-Link (#1189) trägt sein Token im Pfad - im Zugriffsprotokoll steht es nur gekürzt.
 logging.getLogger("uvicorn.access").addFilter(SecretPathFilter())
+# Klicks auf Sponsor-Logos (#1955) erscheinen dort gar nicht - zur Zählung speichern wir keine IP-Adresse (TAB-532).
+logging.getLogger("uvicorn.access").addFilter(UnloggedPathFilter())
 
 app_env = resolve_app_environment()
 is_production = app_env == "production"

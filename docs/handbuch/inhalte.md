@@ -362,7 +362,7 @@ stehen unter **Partner** (3.7). Je Sponsor ein Blatt (**Sponsor bearbeiten**):
 - Auf der Kommandozentrale erinnert „Sponsoring läuft aus“ 30 Tage vorher.
 - **Klicks zählen** (#1955): Ein Klick auf ein Sponsor-Logo (Startseite, Fußzeile, Sponsorenseite, Event-Seite, TV) läuft über
   eine kurze Weiterleitung der Website (`/api/sponsors/<id>/besuch`), die nur einen Tageszähler je Sponsor und Stelle erhöht – keine
-  IP, kein Cookie, keine Kennung. Bots und Browser mit „Do Not Track“ bzw. „Global Privacy Control“ zählen nicht. Ohne Link beim
+  IP, kein Cookie, keine Kennung. Auch nginx und der Server schreiben diese Weiterleitung nicht ins Zugriffsprotokoll. Bots und Browser mit „Do Not Track“ bzw. „Global Privacy Control“ zählen nicht. Ohne Link beim
   Sponsor gibt es keinen Klick. Die Zahlen erscheinen in einem nächsten Schritt beim Sponsor und im Sponsoring-Bericht.
 
 **Sponsor werden** (Kasten **Sponsor werden** unten auf derselben Seite): Einleitung, **Zahlen – nur echte** (selbst eingetragen
