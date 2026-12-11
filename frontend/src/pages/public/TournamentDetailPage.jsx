@@ -500,7 +500,6 @@ function TournamentDetailView() {
           }`} data-testid="tournament-registration-state">
             <div className="tls-type-label">{registration.label}</div>
             {nextStep && <div className="mt-1 text-white/55">{stepCountdown(nextStep, Date.now(), countdownDays)} – alle Termine unten in der Zeitleiste.</div>}
-            {!nextStep && !t.registration_open_from && !t.registration_open_until && <div className="mt-1 text-white/55">Status wird vom Admin gesteuert.</div>}
             {clubMemberBlocked && <div className="mt-1 text-honor/75">Dieses Turnier ist für externe Teilnehmer vorgesehen. Vereinsmitglieder können sich hier nicht selbst anmelden.</div>}
             {eventGate && !myReg && (
               <div className="mt-1 text-brand/90" data-testid="tournament-event-gate">
