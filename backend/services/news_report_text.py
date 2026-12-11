@@ -18,6 +18,9 @@ Die Daten (``facts``):
   einen eigenen Absatz (#1668, Schritt 1)
 - ``club_teams``: ``[{name, rank, of, points}]`` - Vereinsteams in der Teamwertung
 - ``awards``: ``[{title, name, href}]`` - von Hand ergänzte Auszeichnungen („Driver of the Season“)
+- ``images``: ``{podium, member, table}`` → Adresse der Grafik (``services/news_report_images.py``, Schritt 2) - sie
+  steht am Anfang ihres Abschnitts
+- ``originals``: ``[{url, caption}]`` - ausgewählte Bilder des Veranstalters (als eigene Uploads), eigener Abschnitt
 
 Mitglieder (``members``, ``podium``, Tabellenzellen) tragen ``href``, wenn sie ein öffentliches Vereinsprofil haben - dann
 steht ihr Name als Link darauf (nur Adressen unter ``/members/``). Mitglieder bei Serien zusätzlich: ``points``,
@@ -65,7 +68,8 @@ WITH_YEAR = datetime(1900, 1, 1, tzinfo=timezone.utc)
 
 
 def linked_name(value, href=None, *, bold: bool = False) -> str:
-    """Ein Name, mit Link auf das Vereinsprofil, wenn es eines gibt - nur eigene Adressen unter ``/members/``.
+    """Ein Name, mit Link auf das Profil, wenn es eines gibt - nur eigene Adressen: Vereinsprofil (``/members/``) oder
+    öffentliches Konto (``/u/``, im Editor zugleich eine Erwähnung).
 
     ``bold``: fett - beim Link in der Beschriftung (``[**Name**](…)``). Sternchen um den Link zeigt markdownLite in einer
     Tabellenzelle als Zeichen an (#1668, TAB-537)."""
@@ -73,7 +77,7 @@ def linked_name(value, href=None, *, bold: bool = False) -> str:
     if bold:
         name = f"**{name}**"
     href = str(href or "")
-    if href.startswith("/members/") and all(char not in href for char in " ()[]<>\"\'"):
+    if href.startswith(("/members/", "/u/")) and all(char not in href for char in " ()[]<>\"\'"):
         return f"[{name}]({href})"
     return name
 
@@ -148,6 +152,8 @@ def _facts_block(facts: dict) -> list[str]:
     when = format_range(facts.get("start"), facts.get("end"), now=WITH_YEAR)
     if when:
         lines.append(f"- **Wann:** {when}")
+    if facts.get("mode"):
+        lines.append(f"- **Modus:** {plain_name(facts['mode'])}")
     if facts.get("where"):
         lines.append(f"- **Wo:** {plain_name(facts['where'])}")
     if facts.get("count"):
@@ -156,10 +162,18 @@ def _facts_block(facts: dict) -> list[str]:
     return lines
 
 
-def _podium_block(rows: list[dict], heading: str) -> list[str]:
+def _image(url, alt: str) -> list[str]:
+    """Eine Grafik als eigener Absatz - nur eigene Adressen (Uploads), nie fremde."""
+    url = str(url or "")
+    if not url.startswith("/api/static/uploads/") or any(char in url for char in " ()[]<>\"'"):
+        return []
+    return [f"![{plain_name(alt)}]({url})", ""]
+
+
+def _podium_block(rows: list[dict], heading: str, image=None, alt: str = "") -> list[str]:
     if not rows:
         return []
-    lines = [f"## {heading}", ""]
+    lines = [f"## {heading}", "", *_image(image, alt)]
     for row in rows:
         text = f"**{row.get('rank')}. Platz:** {linked_name(row.get('name'), row.get('href'))}"
         if row.get("detail"):
@@ -202,7 +216,8 @@ def _spotlight_sentence(facts: dict, member: dict) -> str:
     if rank == 1:
         return f"Ein besonderer Erfolg für {club}: Der Sieg geht an unser Mitglied {name}."
     if rank in (2, 3):
-        return _pick(facts, [f"Aus Sicht von {club} besonders erfreulich: {name} fährt auf Platz {rank} und damit aufs Podest.",
+        verb = "fährt" if facts.get("count_unit") == "drivers" else "landet"
+        return _pick(facts, [f"Aus Sicht von {club} besonders erfreulich: {name} {verb} auf Platz {rank} und damit aufs Podest.",
                              f"Für {club} steht {name} als {rank}. auf dem Podest."], "spotlight")
     return _pick(facts, [f"Bestes Ergebnis für {club}: Platz {rank} von {of} durch {name}.",
                          f"Für {club} ganz vorne dabei: {name} auf Platz {rank} von {of}."], "spotlight")
@@ -282,6 +297,12 @@ def _count_text(value, one: str, many: str) -> str:
     return f"{value} {one if value == 1 else many}"
 
 
+def _record(member: dict) -> str:
+    """Bilanz aus Spielen (Swiss, Liga, Jeder gegen jeden): „3 Siege, 1 Niederlage“."""
+    return (f"{_count_text(member.get('wins') or 0, 'Sieg', 'Siege')}, "
+            f"{_count_text(member.get('losses') or 0, 'Niederlage', 'Niederlagen')}")
+
+
 def _stat_line(member: dict) -> str:
     """Die Zahlen eines Mitglieds in einer Zeile - was fehlt, entfällt."""
     parts = []
@@ -289,6 +310,8 @@ def _stat_line(member: dict) -> str:
         parts.append(f"Platz {member['rank']} von {member['of']}")
     if member.get("points") is not None:
         parts.append(_count_text(member["points"], "Punkt", "Punkte"))
+    if member.get("losses") is not None:
+        parts.append(_record(member))
     if member.get("rounds_played") and member.get("rounds_total"):
         parts.append(f"{member['rounds_played']} von {member['rounds_total']} {member.get('rounds_word') or 'Rennen'}")
     if member.get("retirements") is not None and member.get("rounds_played"):
@@ -301,10 +324,12 @@ def _spotlight_block(facts: dict) -> list[str]:
     member = facts.get("spotlight")
     if not member:
         return []
-    lines = [f"## Im Blick: {plain_name(member.get('name'))}", "", _praise(facts, member), ""]
+    lines = [f"## Im Blick: {plain_name(member.get('name'))}", "",
+             *_image((facts.get("images") or {}).get("member"), f"Im Blick: {member.get('name')}"), _praise(facts, member), ""]
     facts_list = [("Platz", f"{member['rank']} von {member['of']}" if member.get("rank") and member.get("of") else None),
                   ("Punkte", str(member["points"]) if member.get("points") is not None else None),
-                  ("Siege", str(member["wins"]) if member.get("wins") else None),
+                  ("Bilanz", _record(member) if member.get("losses") is not None else None),
+                  ("Siege", str(member["wins"]) if member.get("wins") and member.get("losses") is None else None),
                   ("Podien", str(member["podiums"]) if member.get("podiums") else None)]
     if member.get("rounds_played") and member.get("rounds_total"):
         facts_list.append((member.get("rounds_word") or "Rennen", f"{member['rounds_played']} von {member['rounds_total']}"))
@@ -358,11 +383,11 @@ def _cell(cell, bold: bool = False) -> str:
     return f"**{plain_name(cell)}**" if bold else plain_name(cell)
 
 
-def _table_block(table: dict | None, club: str) -> list[str]:
+def _table_block(table: dict | None, club: str, image=None) -> list[str]:
     if not table or not table.get("rows"):
         return []
     columns = [plain_name(column) for column in table.get("columns") or []]
-    lines = [f"## {plain_name(table.get('title') or 'Endstand')}", ""]
+    lines = [f"## {plain_name(table.get('title') or 'Endstand')}", "", *_image(image, table.get("title") or "Endstand")]
     lines.append("| " + " | ".join(columns) + " |")
     lines.append("| " + " | ".join("---" for _ in columns) + " |")
     for row in table["rows"]:
@@ -380,19 +405,34 @@ def _table_block(table: dict | None, club: str) -> list[str]:
     return lines
 
 
+def _originals_block(facts: dict) -> list[str]:
+    """Ausgewählte Bilder des Veranstalters (Schritt 2) - je Bild die Grafik und darunter, woher sie stammt."""
+    rows = [item for item in facts.get("originals") or [] if _image(item.get("url"), "")]
+    if not rows:
+        return []
+    lines = ["## Bilder des Veranstalters", ""]
+    for item in rows:
+        lines += _image(item["url"], item.get("caption") or "Bild des Veranstalters")
+        if item.get("caption"):
+            lines += [f"*{plain_name(item['caption'])}*", ""]
+    return lines[:-1]
+
+
 def content(facts: dict) -> str:
     words = KIND_WORDS[facts["kind"]]
+    images = facts.get("images") or {}
     blocks = [
         [_intro(facts)],
         _facts_block(facts),
-        _podium_block(facts.get("podium") or [], "Das Podest"),
+        _podium_block(facts.get("podium") or [], "Das Podest", images.get("podium"), f"Podest: {facts.get('name')}"),
         _podium_block(facts.get("team_podium") or [], "Das Podest der Teams"),
         _spotlight_block(facts),
         _highlights_block(facts),
         _awards_block(facts),
         _members_block(facts),
-        _table_block(facts.get("table"), facts.get("club_name") or CLUB_NAME),
+        _table_block(facts.get("table"), facts.get("club_name") or CLUB_NAME, images.get("table")),
         _table_block(facts.get("team_table"), facts.get("club_name") or CLUB_NAME),
+        _originals_block(facts),
     ]
     if facts.get("link"):
         blocks.append([f"Alle Ergebnisse gibt es auf der [{words['page']}]({facts['link']})."])

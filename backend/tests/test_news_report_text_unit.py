@@ -190,3 +190,14 @@ def test_members_far_down_the_table_stay_in_it():
     assert table["more"] == 37 - TABLE_LIMIT - 1
     body = text._table_block(table, "Verein")
     assert "Ausgelassen: 20 Plätze ohne Vereinsmitglied" in "\n".join(body)
+
+
+def test_account_profiles_link_too_and_mode_and_record_are_shown():
+    assert text.linked_name("Lena", "/u/lena") == "[Lena](/u/lena)"
+    assert text.linked_name("Lena", "/user/lena") == "Lena"
+    member = {"name": "Lena", "href": "/u/lena", "rank": 2, "of": 16, "wins": 3, "losses": 1}
+    body = text.render(_facts(mode="Schweizer System", members=[member], spotlight=member))["content"]
+    assert "- **Modus:** Schweizer System" in body
+    assert "[Lena](/u/lena) – Platz 2 von 16 · 3 Siege, 1 Niederlage." in body
+    assert "- **Bilanz:** 3 Siege, 1 Niederlage" in body and "- **Siege:**" not in body
+    assert "landet auf Platz 2" in body or "als 2. auf dem Podest" in body, "kein „fährt“ bei Spielen"
