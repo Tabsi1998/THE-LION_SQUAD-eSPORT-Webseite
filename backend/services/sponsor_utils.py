@@ -38,6 +38,13 @@ def tier_sort_key(sponsor: dict) -> tuple:
     return TIER_ORDER.get(normalize_tier(sponsor.get("tier")), 99), sponsor.get("order_index") or 0, sponsor.get("name") or ""
 
 
+def contract_running(sponsor: dict, today: str) -> bool:
+    """Läuft der Vertrag am Tag ``today`` (ISO, Wiener Tag)? Ohne Beginn oder Ende gilt die Seite als offen."""
+    start = str(sponsor.get("contract_start") or "").strip()[:10]
+    end = str(sponsor.get("contract_end") or "").strip()[:10]
+    return not ((start and start > today) or (end and end < today))
+
+
 def sponsor_public_key(sponsor: dict) -> str:
     logo = str(sponsor_images.pick(sponsor, "logo")[0] or "").strip().lower()
     if logo:
