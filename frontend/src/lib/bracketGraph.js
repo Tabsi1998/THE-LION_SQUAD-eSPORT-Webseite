@@ -234,6 +234,13 @@ export function orderEdges(rounds = []) {
   return edges;
 }
 
+/** Die Spiele, aus denen Verlierer ins Loser Bracket wechseln (#2906): L-Linien und L-Quellen der Sammelschienen. */
+export function loserSources(edges = [], rails = []) {
+  const ids = new Set((edges || []).filter((edge) => edge.flow === "L" && !edge.void).map((edge) => edge.from));
+  for (const rail of rails || []) for (const source of rail.sources || []) if (source.flow === "L") ids.add(source.id);
+  return ids;
+}
+
 /** Wohin ein Lauf führt (#1178): die Spiele der Weiterkommer und der anderen (Loser Bracket), dazu die Zahl. */
 export function heatExits(match, edges = [], matches = [], rails = drawRails(matches)) {
   const byId = new Map((matches || []).map((row) => [row.id, row]));

@@ -9,7 +9,7 @@ import { formatClock } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { finderFor, initials } from "@/lib/slotSource";
 import { buildPodiumMap, finalMatchOf, isBronzeMatch, lastStageId, normalizeSection } from "@/lib/bracketPodium";
-import { bracketEdges, drawRails, isCancelled, isDone, isLive, orderEdges, pathFor, sectionGroup } from "@/lib/bracketGraph";
+import { bracketEdges, drawRails, isCancelled, isDone, isLive, loserSources, orderEdges, pathFor, sectionGroup } from "@/lib/bracketGraph";
 import { motionTransition } from "@/lib/motion";
 import { stageLines } from "@/lib/bracketLines";
 import { TV_LINE, TV_STAGE_UNIT_PX, treeBlockUnits, treeBox, treeScale } from "@/lib/tvType";
@@ -137,7 +137,7 @@ export function BracketTree({ data, compact = false, viewMode = "standard", onMa
   const graph = useMemo(() => {
     const decisive = new Set(matches_v2.filter((match) => isBronzeMatch(match) || sectionGroup(match.section) === "final").map((match) => match.id));
     if (finalMatch) decisive.add(finalMatch.id);
-    return { edges, byId: new Map(matches_v2.map((match) => [match.id, match])), decisive, matches: matches_v2, finalId: finalMatch?.id || null };
+    return { edges, byId: new Map(matches_v2.map((match) => [match.id, match])), decisive, matches: matches_v2, finalId: finalMatch?.id || null, loserFrom: loserSources(edges, drawRails(matches_v2)) };
   }, [edges, matches_v2, finalMatch]);
   const path = usePath(matches_v2, edges);
   const motionValue = useBracketMotion(isTv ? null : matches_v2, { quiet: quietUpdate });
@@ -310,11 +310,15 @@ function withoutDroppedRounds(sections) {
   return out;
 }
 
-/** Der Fluss zwischen den Blöcken (#399): wer verliert, wechselt in die Verliererrunde. */
-function sectionFlowHint(section, hasLoser, hasReset = false) {
+/**
+ * Der Fluss zwischen den Blöcken (#399): wer verliert, wechselt in die Verliererrunde. Führen im eigenen Schema nur
+ * einzelne Runden des Winner Bracket ins Loser Bracket (#2906), nennt der Satz diese Runden. `rounds` = Spiele je Runde
+ * des Abschnitts, `loserFrom` = Spiele mit Weg ins Loser Bracket (loserSources); ohne Wege der allgemeine Satz.
+ */
+export function sectionFlowHint(section, hasLoser, hasReset = false, rounds = null, loserFrom = null) {
   const key = normalizeSection(section);
   if (!hasLoser) return "";
-  if (["wb", "winner", "main"].includes(key)) return "Wer hier verliert, spielt im Loser Bracket weiter.";
+  if (["wb", "winner", "main"].includes(key)) return winnerFlowHint(rounds, loserFrom);
   if (sectionGroup(section) === "loser") return "Wer hier verliert, scheidet aus; der Sieger trifft im Grand Final auf den Sieger des Winner Bracket.";
   if (["gf", "grand_final"].includes(key)) {
     return hasReset
@@ -322,6 +326,17 @@ function sectionFlowHint(section, hasLoser, hasReset = false) {
       : "Sieger der Siegerrunde gegen Sieger der Verliererrunde.";
   }
   return "";
+}
+
+function winnerFlowHint(rounds, loserFrom) {
+  const all = rounds ? roundNumbers(rounds) : [];
+  const feeding = all.filter((rn) => (rounds[rn] || []).some((match) => loserFrom?.has(match.id)));
+  if (!loserFrom?.size || feeding.length === all.length) return "Wer hier verliert, spielt im Loser Bracket weiter.";
+  if (!feeding.length) return "Wer hier verliert, scheidet aus.";
+  const names = feeding.map((rn) => `Runde ${rn}`);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} oder ${names[names.length - 1]}` : names[0];
+  const prefix = feeding.every((rn, index) => rn === all[index]);
+  return `Wer in ${list} verliert, spielt im Loser Bracket weiter; ${prefix ? "danach" : "in den anderen Runden"} scheidet aus, wer verliert.`;
 }
 
 /** Gibt es in dieser Phase ein Reset-Spiel (#1549)? */
@@ -383,6 +398,7 @@ function TableHint({ title, tournamentPath }) {
 
 function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tournamentPath }) {
   const byStage = useMemo(() => groupMatches(matches), [matches]);
+  const { loserFrom } = useContext(GraphContext);
   const stagesForView = stages.length ? stages : [{ id: "__default", name: "Turnierbaum", number: 1 }];
   return stagesForView.map((stage) => {
     const sections = withoutDroppedRounds(byStage[stage.id] || {});
@@ -414,7 +430,7 @@ function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tour
         {treeNames.length ? (steps ? (
           <div className="space-y-8">
             {treeNames.map((name) => (
-              <SectionSteps key={name} section={name} rounds={sections[name]} regMap={regMap} podiumMap={podiumMap} flowHint={sectionFlowHint(name, hasLoser, hasReset)} />
+              <SectionSteps key={name} section={name} rounds={sections[name]} regMap={regMap} podiumMap={podiumMap} flowHint={sectionFlowHint(name, hasLoser, hasReset, sections[name], loserFrom)} />
             ))}
             {champion ? <ChampionCard match={champion} regMap={regMap} /> : null}
           </div>
@@ -524,7 +540,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
   const canvasRef = useRef(null);
   const contentRef = useRef(null);
   const [geom, setGeom] = useState({ lines: [], w: 0, h: 0, key: "" });
-  const { edges, byId } = useContext(GraphContext);
+  const { edges, byId, loserFrom } = useContext(GraphContext);
   const byIdMatch = useCallback((id) => byId.get(id), [byId]);
   const championId = champion && isDone(champion)
     ? (champion.winner_id || (champion.results || []).find((row) => Number(row.rank) === 1)?.registration_id || null)
@@ -663,7 +679,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
 
   const block = (name, { stacked = false, trophy = false } = {}) => (
     <section key={name} className="space-y-3" data-testid={`bracket-section-${normalizeSection(name)}`}>
-      <SectionTitle section={name} flowHint={sectionFlowHint(name, hasLoser, hasReset)} sticky={left.includes(name)} fit />
+      <SectionTitle section={name} flowHint={sectionFlowHint(name, hasLoser, hasReset, sections[name], loserFrom)} sticky={left.includes(name)} fit />
       <div className={stacked ? "flex flex-col gap-6" : "flex items-stretch"} style={stacked ? undefined : { gap: COLUMN_GAP }}>
         {roundNumbers(sections[name]).map((rn, index, all) => (
           <div key={rn} className="flex shrink-0 flex-col" style={{ width: CARD_WIDTH }}>
@@ -789,7 +805,7 @@ function TvStageTree({ stages, matches, regMap, podiumMap, compact, onMatchClick
 function TvStageCanvas({ stage, multi, blocks, sections, regMap, podiumMap, compact, onMatchClick }) {
   const ref = useRef(null);
   const [geom, setGeom] = useState({ lines: [], w: 0, h: 0, key: "" });
-  const { edges, byId } = useContext(GraphContext);
+  const { edges, byId, loserFrom } = useContext(GraphContext);
   const byIdMatch = useCallback((id) => byId.get(id), [byId]);
   const tvLayoutValue = useContext(TvLayoutContext);
   const gap = treeBox(tvLayoutValue.textSize || "normal").colGap * TV_STAGE_UNIT_PX;
@@ -928,7 +944,7 @@ function TvStageCanvas({ stage, multi, blocks, sections, regMap, podiumMap, comp
       {arrangeTvBlocks(blocks, tvLayoutValue).map((row) => (
         <div key={row.map((block) => block.name).join("+")} className="tv-tree__row">
           {row.map((block) => (
-            <TvSection key={`${stage.id}-${block.name}`} section={block.name} rounds={block.rounds} regMap={regMap} podiumMap={podiumMap} compact={compact} onMatchClick={onMatchClick} flowHint={sectionFlowHint(block.name, hasLoser, hasReset)} />
+            <TvSection key={`${stage.id}-${block.name}`} section={block.name} rounds={block.rounds} regMap={regMap} podiumMap={podiumMap} compact={compact} onMatchClick={onMatchClick} flowHint={sectionFlowHint(block.name, hasLoser, hasReset, block.rounds, loserFrom)} />
           ))}
         </div>
       ))}
