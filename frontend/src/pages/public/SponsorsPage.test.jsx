@@ -56,6 +56,20 @@ test("Banner aus dem Vereinsmodul oben in der Karte, das Logo darunter - nur wo 
   expect(screen.queryByTestId("sponsor-banner-b")).toBeNull();
 });
 
+test("Klicks zählen (#1955): Logos mit Link gehen über die Zähl-Weiterleitung, je Stelle eigene Quelle - ohne Link kein Ziel", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/sponsors") return { data: [{ ...ACTIVE[0], link: "https://alpha.example" }, ACTIVE[1]] };
+    if (url === "/sponsors/former") return { data: [{ id: "d", name: "Delta Bank", logo_url: "/uploads/d.png", link: "https://delta.example", until_year: 2025 }] };
+    return { data: [] };
+  });
+  render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
+  const alpha = await screen.findByTestId("sponsor-a");
+  expect(alpha).toHaveAttribute("href", "https://api.test/api/sponsors/a/besuch?quelle=sponsors-page");
+  expect(alpha).toHaveAttribute("target", "_blank");
+  expect(screen.getByTestId("sponsor-b")).not.toHaveAttribute("href");
+  expect(await screen.findByTestId("sponsor-former-d")).toHaveAttribute("href", "https://api.test/api/sponsors/d/besuch?quelle=former");
+});
+
 // Sponsor werden (#1254): mit gepflegten Inhalten Zahlen, Leistungen je Stufe und „Unterlagen anfordern“; ohne bleibt
 // die kleine Karte, die aufs Kontaktformular führt.
 const OFFER = {
