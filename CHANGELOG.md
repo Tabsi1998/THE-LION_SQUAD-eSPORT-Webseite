@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.132.0 (12.12.2026)
+
+### Neu
+
+* App für iOS vorbereiten – Universal Links, Datenschutz-Manifest, EAS-Profile (#2950)
+
+### Fehlerbehebungen
+
+* **sponsoren:** Logo erscheint in der Sponsoren-Karte nur noch einmal (#2943)
+* Vereins-Einwilligungen in Mein Bereich für jedes Konto (#2949)
+
 ## 1.131.0 (12.12.2026)
 
 ### Neu
