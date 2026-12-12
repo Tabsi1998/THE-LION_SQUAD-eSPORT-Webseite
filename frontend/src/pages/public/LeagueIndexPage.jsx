@@ -26,7 +26,7 @@ function seasonLine(season) {
 
 export default function LeagueIndexPage() {
   const [leagues, setLeagues] = useState(null);
-  useDocumentTitle("Liga", "Die Ligen von THE LION SQUAD: Seasons, Staffeln, Tabellen und Spielpläne.");
+  useDocumentTitle("Liga", "Die Ligen von THE LION SQUAD - eSPORTS: Seasons, Staffeln, Tabellen und Spielpläne.");
   const load = useCallback(async () => {
     try {
       const { data } = await api.get("/leagues");

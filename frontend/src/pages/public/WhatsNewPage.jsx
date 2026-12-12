@@ -15,7 +15,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 export default function WhatsNewPage({ data = whatsNew }) {
   const items = useMemo(() => whatsNewItems(data), [data]);
-  useDocumentTitle("Neu auf der Website", "Die letzten Neuerungen auf der Website von THE LION SQUAD - je ein Satz.");
+  useDocumentTitle("Neu auf der Website", "Die letzten Neuerungen auf der Website von THE LION SQUAD - eSPORTS, je in einem Satz.");
 
   useEffect(() => {
     markWhatsNewSeen(items);

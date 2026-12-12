@@ -54,7 +54,7 @@ function ProductCard({ product, memberPrice }) {
 
 export default function ShopPage() {
   const [state, setState] = useState({ loading: true, data: null, problem: "" });
-  useDocumentTitle("Vereinsshop", "Merchandise von THE LION SQUAD - gedruckt auf Bestellung.", { robots: "noindex, follow" });
+  useDocumentTitle("Vereinsshop", "Merchandise von THE LION SQUAD - eSPORTS, gedruckt auf Bestellung.", { robots: "noindex, follow" });
 
   const load = useCallback(() => {
     let live = true;

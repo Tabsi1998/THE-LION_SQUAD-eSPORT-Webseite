@@ -17,7 +17,7 @@ export function HonorHeader({ stats, links }) {
           <div className="tls-type-label text-honor">Verein · Erfolgswand</div>
           <h1 className="m-0 tls-type-title leading-[0.95] break-words [text-wrap:balance]"><ShortCaps>Erfolge &amp; Referenzen</ShortCaps></h1>
           <p className="m-0 max-w-[52ch] text-muted-text tls-type-body">
-            Wo THE LION SQUAD im Namen des Vereins angetreten ist – in Turnieren, Rennligen und Team-Ligen. Mit allem, was dabei herausgekommen ist.
+            Wo THE LION SQUAD - eSPORTS im Namen des Vereins angetreten ist – in Turnieren, Rennligen und Team-Ligen. Mit allem, was dabei herausgekommen ist.
           </p>
         </div>
         <HonorBoard stats={stats} />

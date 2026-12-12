@@ -80,7 +80,7 @@ export function TeamInviteSheet({ team, onClose, onCodeRenewed }) {
     if (!link?.url) return;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${team.name} – Einladung`, text: `Komm in unser Team ${team.name} bei THE LION SQUAD:`, url: link.url });
+        await navigator.share({ title: `${team.name} – Einladung`, text: `Komm in unser Team ${team.name} bei THE LION SQUAD - eSPORTS:`, url: link.url });
         return;
       } catch (err) {
         if (err?.name === "AbortError") return;

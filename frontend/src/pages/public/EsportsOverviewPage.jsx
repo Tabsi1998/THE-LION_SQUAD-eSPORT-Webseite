@@ -24,7 +24,7 @@ const ACTIVE_STATUSES = new Set(["scheduled", "registration_open", "registration
 export default function EsportsOverviewPage() {
   useDocumentTitle(
     "eSports",
-    "Alle eSports-Aktivitäten von THE LION SQUAD: Turniere, Liga, Fast-Lap-Challenges, Jahreswertung, Live-Brackets und Leaderboards."
+    "Alle eSports-Aktivitäten von THE LION SQUAD - eSPORTS: Turniere, Liga, Fast-Lap-Challenges, Jahreswertung, Live-Brackets und Leaderboards."
   );
 
   const [tournaments, setTournaments] = useState([]);
@@ -86,7 +86,7 @@ export default function EsportsOverviewPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/55 via-[#0A0A0A]/80 to-[#0A0A0A]" />
         <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[minmax(0,1fr)_360px] md:py-20 lg:px-8">
           <div className="max-w-3xl self-end">
-            <span className="tls-type-label text-brand">THE LION SQUAD</span>
+            <span className="tls-type-label text-brand">THE LION SQUAD - eSPORTS</span>
             <h1 className="mt-3 tls-type-title leading-none"><ShortCaps>eSports</ShortCaps></h1>
             <p className="mt-5 max-w-2xl tls-type-body leading-relaxed text-white/70">
               {league ? "Turniere, Liga, Fast-Lap-Challenges und Jahreswertung an einem Ort." : "Turniere, Fast-Lap-Challenges und Jahreswertung an einem Ort."} Alles, was aktiv ist oder als Nächstes kommt, findest du hier.

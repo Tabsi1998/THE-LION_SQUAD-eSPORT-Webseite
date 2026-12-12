@@ -25,7 +25,7 @@ export default function JoinMembershipPage() {
   const [page, setPage] = useState(null);
   useDocumentTitle(
     "Mitglied werden",
-    "Mitglied werden bei THE LION SQUAD: eSports Verein, Gaming Community, Mitgliederbereich, Events, Turniere und Vorteile in Tirol."
+    "Mitglied werden bei THE LION SQUAD - eSPORTS: eSports Verein, Gaming Community, Mitgliederbereich, Events, Turniere und Vorteile in Tirol."
   );
   useEffect(() => {
     api.get("/membership/fees").then(({ data }) => setFees(data || { available: false })).catch(() => setFees({ available: false }));
@@ -47,7 +47,7 @@ export default function JoinMembershipPage() {
             <span className="tls-type-label text-brand">Mitglied werden</span>
             <h1 className="mt-3 tls-type-hero leading-[1.05]">Werde Teil<br />des Rudels</h1>
             <p className="mt-6 text-white/70 max-w-xl tls-type-body">
-              THE LION SQUAD ist ein offiziell eingetragener österreichischer eSports-Verein. Eine Community, die zusammenhält — online wie offline. Werde offizielles Vereinsmitglied und sei Teil von etwas Größerem.
+              THE LION SQUAD - eSPORTS ist ein offiziell eingetragener österreichischer eSports-Verein. Eine Community, die zusammenhält — online wie offline. Werde offizielles Vereinsmitglied und sei Teil von etwas Größerem.
             </p>
           </div>
           <div className="md:row-span-2 md:col-start-2 md:row-start-1 w-full max-w-[420px] mx-auto py-2 md:py-8" data-testid="join-card">

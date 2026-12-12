@@ -354,7 +354,7 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
             </div>
           </div>
           {preview?.embed ? (
-            <DiscordMessagePreview embed={preview.embed} content={preview.content || ""} botName="THE LION SQUAD"
+            <DiscordMessagePreview embed={preview.embed} content={preview.content || ""} botName="THE LION SQUAD - eSPORTS"
               buttons={isStream && preview.embed?.url ? [{ label: "Zuschauen", url: preview.embed.url }] : []} testId="discord-design-message" />
           ) : (
             <div className="border border-dashed border-white/15 rounded-sm p-6 text-center tls-type-small text-quiet">Noch keine Vorschau.</div>

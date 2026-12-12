@@ -304,7 +304,7 @@ function FastLapTv() {
   return (
     <div className="tv-page" data-testid="fastlap-tv">
       <TvHeader
-        kicker="THE LION SQUAD · FAST LAP"
+        kicker="THE LION SQUAD - eSPORTS · FAST LAP"
         title={challenge.title}
         aside={(
           <div className="flex items-center gap-[calc(var(--tv-u)*1.6)] max-w-[45vw] min-w-0">

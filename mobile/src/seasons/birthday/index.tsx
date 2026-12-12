@@ -274,7 +274,7 @@ export function BirthdayGreeting({ season, screen }: { season: ActiveSeason; scr
   const allowed = screenClass(screen) !== "quiet" && !covered;
   const years = yearsOf(season);
   const plan = useMemo(() => cakePlan(years, yearOf(season)), [years, season]);
-  const greeting = season.texts?.greeting || (years ? `${years} Jahre THE LION SQUAD – danke, dass ihr dabei seid` : "Der Verein hat Geburtstag – danke, dass ihr dabei seid");
+  const greeting = season.texts?.greeting || (years ? `${years} Jahre THE LION SQUAD - eSPORTS – danke, dass ihr dabei seid` : "Der Verein hat Geburtstag – danke, dass ihr dabei seid");
   useEffect(() => {
     if (!allowed) return undefined;
     let cancelled = false;

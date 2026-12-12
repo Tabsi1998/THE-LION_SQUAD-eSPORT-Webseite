@@ -28,7 +28,7 @@ export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrL
       >
         <header className="tls-print-head" style={{ height: mm(SHEET.header), flex: "none" }}>
           <div style={{ minWidth: 0 }}>
-            <div className="tls-print-kicker">THE LION SQUAD · {kicker}</div>
+            <div className="tls-print-kicker">THE LION SQUAD - eSPORTS · {kicker}</div>
             <h1 className={`tls-print-title ${TITLE_CLASS[titleTier(title, orientation)]}`} data-title-tier={titleTier(title, orientation)}>{title}</h1>
           </div>
           <div className="tls-print-meta">

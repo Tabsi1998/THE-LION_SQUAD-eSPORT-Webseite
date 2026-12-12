@@ -23,7 +23,7 @@ export default function SetupWizardPage() {
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState(null);
   const [data, setData] = useState({
-    club_name: "THE LION SQUAD",
+    club_name: "THE LION SQUAD - eSPORTS",
     tagline: "eSports Verein",
     site_title: "THE LION SQUAD - eSPORTS",
     site_description: "",
@@ -46,7 +46,7 @@ export default function SetupWizardPage() {
     smtp_security: "starttls",
     smtp_tls_verify: true,
     smtp_envelope_from: "",
-    sender_name: "THE LION SQUAD",
+    sender_name: "THE LION SQUAD - eSPORTS",
     sender_email: "noreply@lionsquad.at",
     reply_to_email: "office@lionsquad.at",
     message_id_domain: "lionsquad.at",

@@ -281,7 +281,7 @@ export default function LoginPage() {
         </Link>
         <div className="flex justify-center mb-8"><Logo size="xl" /></div>
         <h1 className="tls-type-title text-center"><ShortCaps>Anmelden</ShortCaps></h1>
-        <p className="tls-type-small text-white/60 text-center mt-1">{mfaTicket ? "Gib den Code aus deiner Authenticator-App ein." : "Willkommen bei THE LION SQUAD."}</p>
+        <p className="tls-type-small text-white/60 text-center mt-1">{mfaTicket ? "Gib den Code aus deiner Authenticator-App ein." : "Willkommen bei THE LION SQUAD - eSPORTS."}</p>
         {!mfaTicket && purpose && <p className="mt-4 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-small text-white/85 text-center" data-testid="login-purpose">{purpose}</p>}
 
         {mfaTicket ? (

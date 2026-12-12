@@ -101,7 +101,7 @@ function TournamentDetailView() {
   const [registerModal, setRegisterModal] = useState(false);
   const [loadedFor, setLoadedFor] = useState("");
   const confirm = useConfirm();
-  const seoDescription = seoTextPreview(t?.description || t?.rules, "eSports Turnier von THE LION SQUAD mit Anmeldung, Check-in, Bracket und Rangliste.");
+  const seoDescription = seoTextPreview(t?.description || t?.rules, "eSports Turnier von THE LION SQUAD - eSPORTS mit Anmeldung, Check-in, Bracket und Rangliste.");
   useDocumentTitle(t?.title || "Turnier", seoDescription, {
     image: t?.banner_url,
     canonical: t?.slug ? `${window.location.origin}/tournaments/${t.slug}` : undefined,

@@ -30,7 +30,7 @@ const STATES = {
 };
 
 export default function StatusPage() {
-  useDocumentTitle("Status", "Ob die Website von THE LION SQUAD gerade läuft.", { robots: "noindex, follow" });
+  useDocumentTitle("Status", "Ob die Website von THE LION SQUAD - eSPORTS gerade läuft.", { robots: "noindex, follow" });
   const [status, setStatus] = useState(null);
 
   useEffect(() => {

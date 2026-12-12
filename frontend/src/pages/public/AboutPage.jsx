@@ -28,7 +28,7 @@ import { ArrowRight, Mountain, Landmark, Medal, CalendarDays, Cake, Target } fro
 export default function AboutPage() {
   useDocumentTitle(
     "eSports Verein in Tirol",
-    "THE LION SQUAD ist ein österreichischer eSports und Gaming Verein aus Tirol mit Community, Events, Turnieren und echtem Zusammenhalt."
+    "THE LION SQUAD - eSPORTS ist ein österreichischer eSports und Gaming Verein aus Tirol mit Community, Events, Turnieren und echtem Zusammenhalt."
   );
   const location = useLocation();
   const [about, setAbout] = useState(null);

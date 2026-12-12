@@ -377,7 +377,7 @@ export function EasterGreeting({ season, screen }: { season: ActiveSeason; scree
   useEffect(() => subscribeQuiet((quiet) => setCovered(quiet.overlays.length > 0)), []);
   const due = greetingDay(season) && !isQuiet(season);
   const allowed = due && screenClass(screen) !== "quiet" && !covered;
-  const greeting = season.texts?.greeting || "Frohe Ostern wünscht THE LION SQUAD";
+  const greeting = season.texts?.greeting || "Frohe Ostern wünscht THE LION SQUAD - eSPORTS";
   useEffect(() => {
     if (!allowed) return undefined;
     let cancelled = false;

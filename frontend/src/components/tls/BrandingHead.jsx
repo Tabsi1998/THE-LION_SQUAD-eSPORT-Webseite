@@ -119,7 +119,7 @@ function imageMimeType(value) {
 function applyBranding(data) {
   if (!data) return;
 
-  const name = data.club_name || "THE LION SQUAD";
+  const name = data.club_name || "THE LION SQUAD - eSPORTS";
   const siteTitle = data.site_title || DEFAULT_TITLE;
   const description = data.site_description || "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
   const themeColor = data.primary_color || "#23AAE1";

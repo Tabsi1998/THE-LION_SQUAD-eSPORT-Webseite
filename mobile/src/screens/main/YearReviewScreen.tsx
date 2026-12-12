@@ -54,7 +54,7 @@ function PageBody({ page, review, token }: { page: YearReviewPage; review: YearR
     case "intro":
       return (
         <View style={styles.page}>
-          <Eyebrow>{`Dein Jahr bei ${review.club_name || "THE LION SQUAD"}`}</Eyebrow>
+          <Eyebrow>{`Dein Jahr bei ${review.club_name || "THE LION SQUAD - eSPORTS"}`}</Eyebrow>
           <Big tone="gold">{String(review.year)}</Big>
           <Body style={styles.text}>Turniere, Siege, Events und Bestzeiten – tipp dich durch dein Jahr. Rechts tippen für weiter.</Body>
         </View>

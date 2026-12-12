@@ -210,7 +210,7 @@ export function Toast({ season }) {
   // Das Jahr sagt der Server (die Probe-Show der Vorschau läuft mitten im Jahr), sonst der Beginn der Show.
   const year = season.data?.new_year || newYearOf(season.data?.show_start);
   const still = season.effective === "subtle";
-  const greeting = season.texts?.greeting || "Frohes neues Jahr wünscht THE LION SQUAD";
+  const greeting = season.texts?.greeting || "Frohes neues Jahr wünscht THE LION SQUAD - eSPORTS";
   const [toast, setToast] = useState(false);
   const after = state.stage === "done" && ["show", "fade", "greeting"].includes(season.phase);
   // Wer um Mitternacht den großen Gruß gesehen hat, bekommt danach nicht noch die Karte (sie käme mit der nächsten

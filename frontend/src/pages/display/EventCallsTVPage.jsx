@@ -61,7 +61,7 @@ function EventCallsTv() {
   return (
     <div className="tv-page" data-testid="event-calls-tv">
       <TvHeader
-        kicker="THE LION SQUAD · AUFRUFE"
+        kicker="THE LION SQUAD - eSPORTS · AUFRUFE"
         live={calls.length > 0}
         title="Aufrufe"
         subtitle={[event.name, ...[...titles].slice(0, 3)].filter(Boolean).join(" · ")}

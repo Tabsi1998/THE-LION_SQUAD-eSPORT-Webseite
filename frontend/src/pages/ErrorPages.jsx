@@ -46,7 +46,7 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
       document.head.appendChild(robots);
     }
     robots.setAttribute("content", "noindex, nofollow");
-    document.title = `${def.code} – ${def.title} | THE LION SQUAD`;
+    document.title = `${def.code} – ${def.title} | THE LION SQUAD - eSPORTS`;
 
     return () => {
       document.title = previousTitle;

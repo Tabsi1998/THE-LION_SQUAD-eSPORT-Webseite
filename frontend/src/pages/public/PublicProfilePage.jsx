@@ -629,7 +629,7 @@ export default function PublicProfilePage() {
             </div>
             <div className="tls-tilt__mid pointer-events-auto flex-1 min-w-0 md:pb-1">
               <div className="flex flex-wrap items-center gap-2 tls-type-label text-brand">
-                <span>THE LION SQUAD · Spieler</span>
+                <span>THE LION SQUAD - eSPORTS · Spieler</span>
                 {isPrivate && <span className="inline-flex items-center gap-1 text-white/40"><Lock className="w-3 h-3" /> Privat</span>}
               </div>
               {/* Langer Name (#1218): höchstens zwei Zeilen, eine Stufe kleiner, erst dann „…“. */}

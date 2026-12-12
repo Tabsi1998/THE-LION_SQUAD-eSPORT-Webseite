@@ -5,11 +5,11 @@ import { dayNoon, viennaDate, viennaDay } from "./vienna";
 
 // Teilen (#1154): Event, Turnier, Fast Lap, News, Team und Album teilen die Adresse der Website - wer die App hat,
 // landet im richtigen Screen (rootNavigation.targetFromUrl), alle anderen auf der Website. Dazu ein kurzer Satz wie
-// „Herbst-LAN 2026 · 14.–16. November · THE LION SQUAD“ - dieselbe Rechnung wie im Web (frontend/src/lib/sharePage.js).
+// „Herbst-LAN 2026 · 14.–16. November · THE LION SQUAD - eSPORTS“ - dieselbe Rechnung wie im Web (frontend/src/lib/sharePage.js).
 // Interne Events und Mitglieder-Alben lassen sich teilen, öffnen sich aber nur für Mitglieder (das prüft der Server).
 
 export type ShareKind = "event" | "tournament" | "fastlap" | "news" | "team" | "album";
-export const CLUB_NAME = "THE LION SQUAD";
+export const CLUB_NAME = "THE LION SQUAD - eSPORTS";
 
 /** Der Pfad je Seitenart auf der Website - dieselben Adressen, die die App wieder öffnet. */
 export const SHARE_PATHS: Record<ShareKind, string> = { event: "events", tournament: "tournaments", fastlap: "fastlap", news: "news", team: "teams", album: "galerie" };
@@ -38,7 +38,7 @@ export function shareDateLabel(start?: string | null, end?: string | null, now: 
   return `${startDate}. ${month(first)}${startYearPart} – ${endDate}. ${month(last)}${year}`;
 }
 
-/** „Titel · Zusatz · Datum · THE LION SQUAD“ - leere Teile fallen weg. */
+/** „Titel · Zusatz · Datum · THE LION SQUAD - eSPORTS“ - leere Teile fallen weg. */
 export function shareText({ title, detail, start, end, now }: { title: string; detail?: string | null; start?: string | null; end?: string | null; now?: Date }): string {
   return [title, detail, shareDateLabel(start, end, now), CLUB_NAME].map((part) => String(part || "").trim()).filter(Boolean).join(" · ");
 }

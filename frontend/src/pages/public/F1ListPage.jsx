@@ -18,7 +18,7 @@ import { sortByNearestDate } from "@/lib/contentSort";
 export default function F1ListPage() {
   useDocumentTitle(
     "F1 Fast Lap Challenges",
-    "F1 und Racing Fast-Lap-Challenges von THE LION SQUAD mit Live-Ranglisten, Strecken, Zeiten und Gesamtwertung."
+    "F1 und Racing Fast-Lap-Challenges von THE LION SQUAD - eSPORTS mit Live-Ranglisten, Strecken, Zeiten und Gesamtwertung."
   );
 
   const [list, setList] = useState([]);

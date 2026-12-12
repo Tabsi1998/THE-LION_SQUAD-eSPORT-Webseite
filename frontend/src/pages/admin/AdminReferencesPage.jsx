@@ -77,7 +77,7 @@ export function emptyEntry(kind = "team") {
     id: "",
     key: `new-${entryCounter}`,
     kind,
-    team_name: kind === "team" ? "THE LION SQUAD" : "",
+    team_name: kind === "team" ? "THE LION SQUAD" : "", // vereinsname: ok – Teamname
     member_profile_ids: [],
     lineup_text: "",
     lineup_members: [],
@@ -942,7 +942,7 @@ function QuickEntry({ entry, index, profiles, suggestions, onChange, onRemove, w
   const setKind = (kind) => onChange((current) => ({
     ...current,
     kind,
-    team_name: kind === "team" ? (current.team_name || "THE LION SQUAD") : "",
+    team_name: kind === "team" ? (current.team_name || "THE LION SQUAD") : "", // vereinsname: ok – Teamname
     member_profile_ids: kind === "solo" ? (current.member_profile_ids || []).slice(0, 1) : current.member_profile_ids,
   }));
   return (

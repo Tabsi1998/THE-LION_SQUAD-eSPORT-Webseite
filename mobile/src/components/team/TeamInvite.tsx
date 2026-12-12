@@ -38,7 +38,7 @@ export function TeamInviteCard({ teamId, teamName, joinCode }: { teamId: string;
   const share = useCallback(async () => {
     if (!link?.url) return;
     try {
-      await Share.share({ message: `Komm in unser Team ${teamName} bei THE LION SQUAD: ${link.url}`, url: link.url, title: `${teamName} – Einladung` });
+      await Share.share({ message: `Komm in unser Team ${teamName} bei THE LION SQUAD - eSPORTS: ${link.url}`, url: link.url, title: `${teamName} – Einladung` });
     } catch {
       // Abbrechen ist kein Fehler.
     }

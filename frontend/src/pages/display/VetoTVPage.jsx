@@ -107,7 +107,7 @@ function VetoTv() {
   return (
     <div className="tv-page" data-testid="veto-tv" data-status={block?.status || "none"}>
       <TvHeader
-        kicker="THE LION SQUAD · MAP-VETO"
+        kicker="THE LION SQUAD - eSPORTS · MAP-VETO"
         live={block?.status === "running"}
         title={title}
         subtitle={[head?.tournament_title, head?.matchday_label].filter(Boolean).join(" · ") || null}

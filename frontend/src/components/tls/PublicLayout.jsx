@@ -104,7 +104,7 @@ export function PublicLayout({ children }) {
   const unreadChats = useUnreadChats(user?.id);
   const closeMobile = () => setMobileOpen(false);
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
-  const clubName = branding?.club_name || "THE LION SQUAD";
+  const clubName = branding?.club_name || "THE LION SQUAD - eSPORTS";
   const tagline = branding?.tagline || "eSports";
   const footerContact = contactLines(branding);
   const footerCta = footerButtons(branding);
