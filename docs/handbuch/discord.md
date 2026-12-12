@@ -452,6 +452,10 @@ Fehler. Die Vorschau zeigt den Stil schon mit.
 sich nicht speichern – was nicht passt, steht unter der Vorschau. Die Willkommensnachricht hat dazu den Knopf
 „Alle Links“ zur Link-Sammlung (linktr.ee/TheLionSquadeSports).
 
+**Bilder je Nachrichtenart.** In jeder Vorlage unter „Gestaltung“ ist das große Bild einstellbar – dort kommt der
+passende Kanal-Banner der Markenlinie hinein. Die Willkommensnachricht hat dafür im Reiter „Willkommen“ das Feld
+„Bild unter der Nachricht“ (volle https-Adresse oder ein Pfad der Website) – etwa der Willkommen-Hintergrund.
+
 - **Formular** (Farbe, Text über dem Kasten, Autorzeile mit Bild, Titel mit Link, Text, Felder, Bild rechts,
   großes Bild, Fußzeile mit Symbol, Uhrzeit) oder **JSON** im Discord-Format.
 - **Platzhalter** wie `{streamer}`, `{title}`, `{viewers}` anklicken – sie landen im zuletzt gewählten Feld.
