@@ -46,10 +46,9 @@ export function KontoSeite() {
   return <ProfilePage group="konto" />;
 }
 
-/** Datenschutz → Einwilligungen: die Bedingungen der Website für alle, die des Vereins für Mitglieder mit Vereinsakte. */
-function Einwilligungen() {
+/** Datenschutz → Einwilligungen: die Bedingungen der Website und die des Vereins - beide für jedes Konto (#2579). */
+export function Einwilligungen() {
   const { user } = useAuth();
-  const { mitglied } = useOutletContext() || {};
   const since = user?.consent_updated_at ? formatWhen(user.consent_updated_at, { time: false, relative: false }) : "";
   return (
     <>
@@ -65,8 +64,10 @@ function Einwilligungen() {
         </div>
         <p className="mt-3 tls-type-small text-white/45">Newsletter und Mails stellst du unter <Link to={`${BEREICH}/benachrichtigungen`} className="text-brand hover:underline">Benachrichtigungen</Link> ein.</p>
       </div>
-      {/* Die Einwilligungen aus der Mitgliederverwaltung (#329) - nur mit bestätigter Zuordnung, sonst zeigt die Karte nichts. */}
-      {mitglied ? <Inhalt><ConsentsCard /></Inhalt> : null}
+      {/* Die Einwilligungen aus der Mitgliederverwaltung (#329) für jedes Konto, nicht nur für Mitglieder (#2579, wie die App):
+          nach dem Austritt bleiben sie sichtbar und widerrufbar. Ob es sie gibt, sagt der Server - ohne Vereinsakte
+          (not_linked/not_connected) zeigt die Karte nichts, bei fehlender Fähigkeit oder Störung den Grund. */}
+      <Inhalt><ConsentsCard /></Inhalt>
     </>
   );
 }

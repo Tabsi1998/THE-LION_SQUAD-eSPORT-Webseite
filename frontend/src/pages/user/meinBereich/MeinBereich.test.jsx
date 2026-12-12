@@ -24,10 +24,11 @@ vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) =
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/usePublicSiteSettings", () => ({ usePublicSiteSettings: () => ({ settings: {}, loading: false }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
 
 const { default: MeinBereichLayout } = await import("./MeinBereichLayout");
 const { default: UebersichtSeite } = await import("./UebersichtSeite");
-const { RechnungenSeite, MitgliedschaftSeite } = await import("./GruppenSeiten");
+const { RechnungenSeite, MitgliedschaftSeite, Einwilligungen } = await import("./GruppenSeiten");
 const { MeinBereichUmleitung } = await import("./Umleitung");
 const { BereichSeite } = await import("./BereichSeite");
 const { gemeinsamVergessen } = await import("@/lib/gemeinsamLaden");
@@ -46,6 +47,7 @@ function renderAt(entry) {
           <Route index element={<UebersichtSeite />} />
           <Route path="rechnungen" element={<RechnungenSeite />} />
           <Route path="mitgliedschaft" element={<MitgliedschaftSeite />} />
+          <Route path="einwilligungen" element={<Einwilligungen />} />
           <Route path="*" element={<Wo />} />
         </Route>
         {["/profile", "/members/area", "/members/membership", "/members/meetings", "/account/invoices", "/account/documents", "/my/prizes", "/my/penalties", "/privacy-account"].map((path) => (
@@ -243,4 +245,39 @@ test("Verein: Mitgliedschaft und Übersicht des Vereins kommen einmal", async ()
   await new Promise((resolve) => { setTimeout(resolve, 300); });
   expect(apiMock.get.mock.calls.filter(([url]) => url === "/membership/me")).toHaveLength(1);
   expect(apiMock.get.mock.calls.filter(([url]) => url === "/membership/area-summary")).toHaveLength(1);
+});
+
+// Vereins-Einwilligungen (#2579): für jedes Konto wie in der App - ob es sie gibt, sagt der Server, nicht die Mitgliedschaft.
+const ZWECK = { code: "fotos", label: "Fotos auf der Website", state: "given", current_version: 2, given_version: 2, can_give: false, can_withdraw: true, text_changed: false };
+
+test.each([
+  ["Mitglied", true],
+  ["nach dem Austritt", false],
+])("Einwilligungen des Vereins: %s sichtbar und widerrufbar", async (_fall, mitglied) => {
+  authState.user = { ...authState.user, is_club_member: mitglied };
+  serve({ "/membership/me/consents": { available: true, consents: [ZWECK] } });
+  renderAt("/mein-bereich/einwilligungen");
+  expect(await screen.findByTestId("consent-withdraw-fotos")).toHaveTextContent("Widerrufen");
+  expect(screen.getByTestId("consents-site")).toBeInTheDocument();
+  expect(apiMock.get).toHaveBeenCalledWith("/membership/me/consents");
+});
+
+test.each(["not_linked", "not_connected"])("Einwilligungen ohne Vereinsakte (%s): keine Karte, kein Hinweis", async (reason) => {
+  serve({ "/membership/me/consents": { available: false, reason } });
+  renderAt("/mein-bereich/einwilligungen");
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/membership/me/consents"));
+  expect(screen.getByTestId("consents-site")).toBeInTheDocument();
+  expect(screen.queryByTestId("membership-consents-card")).toBeNull();
+  expect(screen.queryByTestId("consents-error")).toBeNull();
+});
+
+test.each([
+  ["no_capability", "Fähigkeit „Einwilligungen“"],
+  ["timeout", "antwortet gerade nicht"],
+])("Einwilligungen bei %s: die Karte sagt den Grund", async (reason, text) => {
+  serve({ "/membership/me/consents": { available: false, reason, text: `Grund: ${text}.` } });
+  renderAt("/mein-bereich/einwilligungen");
+  const fehler = await screen.findByTestId("consents-error");
+  expect(fehler).toHaveTextContent(text);
+  expect(screen.getByTestId("consents-retry")).toBeInTheDocument();
 });

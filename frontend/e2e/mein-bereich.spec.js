@@ -239,6 +239,31 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       }
     });
 
+    // #2579: Die Vereins-Einwilligungen stehen unter Datenschutz für jedes Konto - nach dem Austritt sichtbar und
+    // widerrufbar; ohne Vereinsakte zeigt die Karte nichts. Ob es sie gibt, sagt der Server.
+    test("Datenschutz → Einwilligungen: nach dem Austritt widerrufbar, ohne Vereinsakte keine Karte", async ({ page }) => {
+      const ausgetreten = { ...member, is_club_member: false };
+      await mockServer(page, { user: ausgetreten });
+      const zweck = { code: "fotos", label: "Fotos auf der Website", state: "given", current_version: 2, given_version: 2, can_give: false, can_withdraw: true, text_changed: false };
+      const antwort = { body: { available: true, consents: [zweck] } };
+      await page.route("**/api/membership/me/consents", (route) => route.fulfill(json(antwort.body)));
+      await page.goto("/mein-bereich");
+      await dismissCookies(page);
+      if (form === "pc") await page.getByTestId("mein-bereich-nav-datenschutz").click();
+      else await page.getByTestId("mein-bereich-liste-datenschutz").click();
+      await page.getByTestId("profile-tab-einwilligungen").click();
+      await expect(page.getByTestId("consents-site")).toBeVisible();
+      await expect(page.getByTestId("membership-consents-card")).toBeVisible();
+      await expect(page.getByTestId("consent-withdraw-fotos")).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+
+      antwort.body = { available: false, reason: "not_linked" };
+      await page.reload();
+      await expect(page.getByTestId("consents-site")).toBeVisible();
+      await expect(page.getByTestId("membership-consents-card")).toHaveCount(0);
+    });
+
     test("Gruppenwechsel: der Fokus landet auf der Überschrift der neuen Gruppe", async ({ page }) => {
       await mockServer(page);
       await page.goto("/mein-bereich");
