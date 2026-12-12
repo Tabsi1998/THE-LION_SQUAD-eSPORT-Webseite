@@ -16,17 +16,20 @@ from services.brand_colors import BRAND_INT
 import hashlib
 
 from models import now_utc
+from services.discord_style import LINKTREE_URL
 
 COLLECTION = "discord_welcomes"
 MAX_TEXT = 1500
 DEFAULT_TEXT = (
     "Hallo {name}, schön, dass du da bist! 🦁\n\n"
-    "Wir sind {verein} – ein eSports-Verein mit Turnieren, Events und einer Community, die gemeinsam zockt. "
-    "Alle Termine, Turniere und Ergebnisse stehen auf unserer Website.\n\n"
+    "Wir sind {verein} – ein eSports-Verein mit Turnieren, Events und der Fast Lap Challenge. "
+    "Komm in die Community: Alle Termine, Turniere und Ergebnisse stehen auf unserer Website, alle Links findest du "
+    "gesammelt unter „Alle Links“.\n\n"
     "Tipp: Verknüpfe dein Discord-Konto mit der Website (Profil → Socials). Dann bekommst du deine Vereinsrollen, "
     "deine Nachrichten zählen für Erfolge, und auf Wunsch kommen Benachrichtigungen als Direktnachricht."
 )
-BUTTONS = [{"label": "Auf der Website anmelden", "url": "/register"}, {"label": "Konto verknüpfen", "url": "/profile?tab=socials"}]
+BUTTONS = [{"label": "Auf der Website anmelden", "url": "/register"}, {"label": "Konto verknüpfen", "url": "/profile?tab=socials"},
+           {"label": "Alle Links", "url": LINKTREE_URL}]
 # Ein Ergebnis, nach dem dieselbe Person nie wieder eine Willkommensnachricht bekommt.
 FINAL_OUTCOMES = ("pending", "sent", "dm_closed")
 OUTCOME_LABELS = {"sent": "gesendet", "dm_closed": "Direktnachrichten zu", "error": "Fehler"}
@@ -57,10 +60,12 @@ async def _club_name(db) -> str:
 async def render(db, text: str, name: str = "") -> dict:
     """Embed und Knöpfe für Discord - Vorschau, Test und Versand gehen alle hier durch."""
     from discord_service import build_embed, resolve_buttons
+    from services.discord_style import house_style
 
     message = welcome_message(text, name=name, club=await _club_name(db))
     embed = await build_embed(message["title"], message["description"], color=message["color"], url=message["url"])
-    return {"embed": embed, "buttons": await resolve_buttons(message["buttons"])}
+    # Vorschau zeigt den Vereinsstil wie in Discord (#2785); beim Senden ändert das zweite Anwenden nichts mehr.
+    return {"embed": await house_style(embed), "buttons": await resolve_buttons(message["buttons"])}
 
 
 async def greet(db, discord_user_id, name: str = "", *, is_bot: bool = False) -> dict:

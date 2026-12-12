@@ -24,6 +24,7 @@ from services.log_safe import log_safe
 from services.secret_store import decrypt_secret
 from services.private_fields import private_projection
 from services.date_text import as_utc
+from services.discord_style import house_style
 
 logger = logging.getLogger("tls.discord.bot")
 
@@ -127,9 +128,9 @@ async def answer_kwargs(answer: dict) -> dict:
         kwargs["content"] = str(answer["content"])[:2000]
     raw = answer.get("embed")
     if raw:
-        kwargs["embed"] = discord.Embed.from_dict(await build_embed(
+        kwargs["embed"] = discord.Embed.from_dict(await house_style(await build_embed(
             raw["title"], raw.get("description") or "", color=raw.get("color") or BRAND_INT, url=raw.get("url"),
-            fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer")))
+            fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer"))))
     view = link_view(await resolve_buttons(answer.get("buttons")))
     if view is not None:
         kwargs["view"] = view
@@ -755,7 +756,7 @@ class BotRunner:
         try:
             await self._reopen(channel)
             extra = {"files": attachments(files)} if files else {}
-            message = await channel.send(content=content or None, embed=discord.Embed.from_dict(embed), view=link_view(buttons),
+            message = await channel.send(content=content or None, embed=discord.Embed.from_dict(await house_style(embed)), view=link_view(buttons),
                                          allowed_mentions=allowed_mentions(mention_role_ids), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}
@@ -815,7 +816,7 @@ class BotRunner:
             # Ein Thread im Archiv (#2494): kurz öffnen, bearbeiten, gleich wieder archivieren (``finally`` unten).
             reopened = await self._reopen(channel)
             message = await channel.fetch_message(int(message_id))
-            changes = {"embed": discord.Embed.from_dict(embed)}
+            changes = {"embed": discord.Embed.from_dict(await house_style(embed))}
             if buttons is not None:
                 changes["view"] = link_view(buttons)
             if content is not None:
@@ -1021,7 +1022,7 @@ class BotRunner:
                 import io
 
                 extra["file"] = discord.File(io.BytesIO(image), filename=DM_IMAGE_NAME)
-            message = await user.send(embed=discord.Embed.from_dict(embed), view=link_view(buttons), **extra)
+            message = await user.send(embed=discord.Embed.from_dict(await house_style(embed)), view=link_view(buttons), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}
         except discord.HTTPException as exc:

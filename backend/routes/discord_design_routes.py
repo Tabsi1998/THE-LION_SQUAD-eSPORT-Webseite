@@ -11,6 +11,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from auth import require_club_admin
 from database import get_db
 from services import discord_design, discord_streams
+from services.discord_style import apply_style, logo_url
 
 router = APIRouter(prefix="/api/settings/discord", tags=["discord-design"])
 
@@ -19,6 +20,11 @@ def _origin() -> str:
     from services.platform_links import frontend_url
 
     return (frontend_url() or "https://lionsquad.at").rstrip("/")
+
+
+def _styled(rendered: dict) -> dict:
+    """Die Vorschau so, wie Discord sie zeigt: mit dem Vereinsstil, den der Bot beim Senden dazugibt (#2785)."""
+    return {**rendered, "embed": apply_style(rendered.get("embed"), logo_url(_origin()))}
 
 
 def _kind(kind: str) -> str:
@@ -35,7 +41,7 @@ async def _kind_view(db, kind: str, templates: dict, changed: dict) -> dict:
     values, rows = discord_design.sample(kind, origin)
     return {"key": kind, "label": spec["label"], "group": spec["group"], "hint": spec["hint"], "list": bool(spec.get("list")),
             "placeholders": discord_design.placeholder_list(kind, origin), "template": template, "default": discord_design.default_template(kind),
-            "customized": isinstance(custom, dict), "changed": changed.get(kind), "preview": discord_design.render(kind, template, values, rows)}
+            "customized": isinstance(custom, dict), "changed": changed.get(kind), "preview": _styled(discord_design.render(kind, template, values, rows))}
 
 
 async def _design_state(db) -> tuple[dict, dict]:
@@ -153,7 +159,7 @@ async def preview_design(kind: str, body: dict = Body(...), me: dict = Depends(r
     else:
         values, rows = discord_design.sample(kind, _origin())
         note, data = None, "sample"
-    rendered = discord_design.render(kind, template, values, rows)
+    rendered = _styled(discord_design.render(kind, template, values, rows))
     return {**rendered, "errors": errors, "data": data, "note": note, "length": discord_design.embed_length(rendered["embed"])}
 
 

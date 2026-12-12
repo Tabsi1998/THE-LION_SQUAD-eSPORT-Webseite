@@ -330,6 +330,15 @@ hält sie für „erneut senden“ fest). Dieselben Funktionen bauen die Vorscha
 „Meldungen“ und die Vorschau mit echten Daten (`_message_values`). Interne Meldungen an den Vorstand bleiben ohne
 Vorlage. Querverweise am Hauptserver (#627) sind absichtlich nicht gestaltbar - sie tragen nie den Inhalt.
 
+**Vereinsstil an einer Stelle (#2785):** `services/discord_style.py` hält Akzent (`ACCENT` = #23AAE1), Fußzeile
+(`FOOTER_TEXT` = Vereinsname), Löwe (`LOGO_PATH`) und die Statusfarben (`STATUS`: live, ended, success, error, gold).
+`house_style` läuft an jeder Sendestelle des Bots (`BotRunner.send_embed`, `edit_embed`, `send_dm`, `answer_kwargs`,
+die Vorschau von `/verteilen`) und in den Vorschauen der Verwaltung (Gestaltung, Meldungen, Willkommen). Es ergänzt
+nur, was fehlt, und ist idempotent; der Test `tests/test_discord_style_unit.py` prüft jede Vorlage und die Sendestellen.
+Neue Nachrichtenarten brauchen deshalb keine eigene Fußzeile oder Farbe - nur eine Statusfarbe, wenn sie etwas bedeutet.
+Die Text-Regeln der Markenlinie stehen ebenfalls dort (`wording_problems`, `FAST_LAP`, `INVITE`, `LINKTREE_URL`);
+`discord_design.validate` lehnt Vorlagen mit einem Verstoß ab (Platzhalter zählen nicht mit).
+
 **Stream-Meldungen je Stream** (Reiter „Einbettungen & Termine“ → „Stream-Meldungen“): Sobald jemand aus dem Verein
 live geht – dieselbe Regel wie die Startseite (aktive Mitgliedschaft, Mitgliederprofil) –, postet der Bot eine Meldung
 in den gewählten Kanal, auf Wunsch mit Erwähnung **einer** Rolle (nur beim ersten Posten, `allowed_mentions` nur diese

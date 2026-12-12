@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 
 from models import now_utc
 from services import discord_design
+from services.discord_style import FAST_LAP
 from services.discord_embed_queue import KINDS, _dirty, pending, request_refresh  # noqa: F401 - umgezogen (#1420)
 from services.log_safe import log_safe
 from services.usernames import profile_path
@@ -110,7 +111,7 @@ def events_context(items: list[dict], origin: str) -> tuple[dict, list[dict]]:
         state = (item.get("phase") or {}).get("label") if isinstance(item.get("phase"), dict) else ""
         rows.append({"icon": {"event": "📅", "tournament": "🏆", "fastlap": "🏁"}.get(kind, "📅"), "date": vienna_day(item.get("start")),
                      "name": item.get("title") or "", "link": f"{origin}{item.get('path') or ''}",
-                     "kind": {"event": "Event", "tournament": "Turnier", "fastlap": "Fast Lap"}.get(kind, "Termin"), "state": state or ""})
+                     "kind": {"event": "Event", "tournament": "Turnier", "fastlap": FAST_LAP}.get(kind, "Termin"), "state": state or ""})
     return {}, rows
 
 
