@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import json
 import os
 import pathlib
 import re
@@ -25,6 +26,8 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# Doku-Bilder, deren Dateiname in docs/ nicht dem der Aufnahme entspricht: Bild -> „<Spec-Ordner>/<Datei>“.
+MAPPING = ROOT / "scripts" / "render_doc_images_zuordnung.json"
 FRONTEND = ROOT / "frontend"
 E2E = FRONTEND / "e2e"
 DOCS = (ROOT / "docs" / "assets", ROOT / "docs" / "handbuch" / "bilder")
@@ -138,8 +141,17 @@ def adopt(args: argparse.Namespace) -> int:
     for name, found in shots.items():
         short.setdefault(short_name(name), []).extend(found)
     sources = {p.stem.split(".")[0]: p.read_text("utf-8") for p in E2E.rglob("*.spec.js")}
+    mapping = json.loads(MAPPING.read_text("utf-8"))
     missing = []
     for image in wanted:
+        fixed = target / mapping[image.relative_to(ROOT).as_posix()] if image.relative_to(ROOT).as_posix() in mapping else None
+        if fixed is not None and not fixed.exists():
+            # Die Aufnahmen liegen je nach Lauf unter „mock/“ oder „abn/“.
+            fixed = next(iter(target.glob(f"*/{mapping[image.relative_to(ROOT).as_posix()]}")), None)
+        if fixed is not None:
+            shutil.copyfile(fixed, image)
+            print(f"{image.relative_to(ROOT).as_posix()} <- {fixed.parent.name} (Zuordnung)")
+            continue
         width, height = size(image)
         # Umbenannte Treffer nur bei gleicher Breite - sonst ist es eine andere Aufnahme.
         options = shots.get(image.name) or [s for s in short.get(short_name(image.name), []) if size(s)[0] == width]
