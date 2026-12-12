@@ -57,6 +57,25 @@ test("Banner aus dem Vereinsmodul oben in der Karte, das Logo darunter - nur wo 
   expect(screen.queryByTestId("sponsor-banner-b")).toBeNull();
 });
 
+test("das Logo erscheint je Karte nur einmal: ohne Banner, mit eigenem Banner, Banner gleich Logo (TAB-548)", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/sponsors") return { data: [
+      { ...ACTIVE[0], banner_url: "/uploads/a-banner.jpg" },
+      ACTIVE[1],
+      { id: "c", name: "Gamma", tier: "gold", logo_url: "/uploads/c.png", banner_url: "/uploads/c.png" },
+    ] };
+    return { data: [] };
+  });
+  render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
+  const own = await screen.findByTestId("sponsor-a");
+  expect(own.querySelectorAll("img")).toHaveLength(2);
+  expect(own.querySelectorAll(`img[alt="Alpha Energy"]`)).toHaveLength(1);
+  expect(screen.getByTestId("sponsor-b").querySelectorAll("img")).toHaveLength(1);
+  const same = screen.getByTestId("sponsor-c");
+  expect(same.querySelectorAll("img")).toHaveLength(1);
+  expect(screen.queryByTestId("sponsor-banner-c")).toBeNull();
+});
+
 test("Klicks zählen (#1955): Logos mit Link gehen über die Zähl-Weiterleitung, je Stelle eigene Quelle - ohne Link kein Ziel", async () => {
   apiMock.get.mockImplementation(async (url) => {
     if (url === "/sponsors") return { data: [{ ...ACTIVE[0], link: "https://alpha.example" }, ACTIVE[1]] };
