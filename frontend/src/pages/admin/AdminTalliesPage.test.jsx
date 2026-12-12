@@ -7,10 +7,19 @@ const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock }));
 vi.mock("@/components/tls/AdminLayout", () => ({ AdminLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/pages/admin/event/EventTallyPanel", () => ({ EventTallyPanel: ({ eventId }) => <div data-testid="panel">{eventId}</div> }));
+vi.mock("@/pages/admin/event/TallyStats", () => ({
+  TallyStats: ({ eventId }) => <div data-testid="stats">{eventId}</div>,
+  TallyCompare: () => <div data-testid="compare" />,
+}));
+const authState = { user: null };
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 
 const { default: AdminTalliesPage } = await import("./AdminTalliesPage");
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  authState.user = null;
+});
 
 function show(path) {
   return render(
@@ -51,4 +60,30 @@ test("Lagerbuchungen (#2655): offene und fehlgeschlagene stehen in der Zeile - o
   show("/admin/strichlisten");
   expect(await screen.findByTestId("tallies-stock-e1")).toHaveTextContent("Lager: 2 offen · 1 fehlgeschlagen");
   expect(screen.queryByTestId("tallies-stock-e2")).toBeNull();
+});
+
+// Statistik (#2633): nur Finanzen - die Turnierleitung sieht weder den Vergleich noch die Auswertung je Event.
+const kassier = { role: "player", granted_areas: ["finance"], mfa_enabled: true, auth_mfa_verified: true };
+const leitung = { role: "tournament_admin", mfa_enabled: true, auth_mfa_verified: true };
+
+test("Statistik: der Vergleich steht nur da, wenn der Server es erlaubt", async () => {
+  apiMock.get.mockResolvedValue({ data: { can_see_stats: true, events: [{ id: "e1", name: "Silvesterparty", closed: false, total_cents: 0, open_cents: 0, marks: 0 }] } });
+  const first = show("/admin/strichlisten");
+  expect(await screen.findByTestId("compare")).toBeInTheDocument();
+  first.unmount();
+  apiMock.get.mockResolvedValue({ data: { can_see_stats: false, events: [{ id: "e1", name: "Silvesterparty", closed: false, total_cents: 0, open_cents: 0, marks: 0 }] } });
+  show("/admin/strichlisten");
+  expect(await screen.findByTestId("tallies-list")).toBeInTheDocument();
+  expect(screen.queryByTestId("compare")).toBeNull();
+});
+
+test("Statistik je Event: Finanzen ja, Turnierleitung nein", () => {
+  authState.user = kassier;
+  const first = show("/admin/strichlisten/e1");
+  expect(screen.getByTestId("stats")).toHaveTextContent("e1");
+  first.unmount();
+  authState.user = leitung;
+  show("/admin/strichlisten/e1");
+  expect(screen.getByTestId("panel")).toBeInTheDocument();
+  expect(screen.queryByTestId("stats")).toBeNull();
 });

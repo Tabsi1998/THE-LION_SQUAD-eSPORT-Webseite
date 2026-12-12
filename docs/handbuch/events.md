@@ -721,6 +721,7 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - **Turnierleitung:** alles – einschalten, Getränke, Terminals, Korrekturen, abschließen.
 - **Finanzen (Kassier):** unter **Admin → Finanzen → Strichlisten** (`/admin/strichlisten`) alle Events mit Strichliste und ihre
   Summen; je Event ansehen, **bezahlt** abhaken und CSV. Getränke, Terminals und Korrekturen bleiben bei der Turnierleitung.
+  Nur Finanzen sieht die **Statistik** (unten).
 
 **Getränke:**
 
@@ -879,6 +880,22 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Nach der Buchung** noch abgehakt oder zurückgenommen: Die Verwaltung zeigt den Unterschied, nachgetragen wird in Dolibarr von Hand.
 - **Rechte in Dolibarr** für den Website-Benutzer: Rechnungen erstellen und freigeben, Zahlungen erfassen, Bankkonten einsehen,
   Geschäftspartner anlegen. Dazu ein Kassakonto und die Zahlungsart **Bar**.
+
+**Statistik für die Kasse** (#2633, Entscheidung vom 30.11.): **nur Finanzen** (Vorstand bzw. Kassier). Die Turnierleitung sieht
+sie nicht, Mitglieder sehen am Handy weiter nur ihre eigene Summe. Eine öffentliche Rangliste gibt es nicht.
+
+- **Je Event:** unter **Admin → Finanzen → Strichlisten** → Event, unter der Strichliste **Statistik für die Kasse**. Oben Striche,
+  Gäste mit Strichen, Summe und die Stunde mit den meisten Strichen. Darunter:
+  - **Verbrauch je Getränk** – meistgetrunken zuerst, Grundlage für den Einkauf,
+  - **Verlauf über den Abend** – Striche je Stunde in Wiener Zeit, Stunden ohne Strich mit 0 (über mehrere Tage mit Datum),
+  - **Je Person und Getränk** – wer wie viel wovon, nach Namen.
+- **Vergleich zwischen Events:** auf der Übersicht **Strichlisten** unten – je Event Gäste mit Strichen, Striche, Striche je Gast,
+  Summe und die meistgetrunkenen Getränke. Getränke gleichen Namens zählen über die Events zusammen.
+- **Zurückgenommene Striche** zählen nicht. Sie stehen nur als Anzahl da und bleiben im Protokoll (**CSV alle Striche**).
+- **Geschwärzte Namen** (Kontolöschung, Frist bei Begleitungen und Gästen an der Tür) bleiben geschwärzt und stehen kursiv am Ende
+  der Tabelle. Ihre Zahlen zählen weiter mit.
+- **CSV:** **CSV je Person** (je Getränk eine Spalte), **CSV je Stunde**, **CSV Verbrauch** und auf der Übersicht **CSV Vergleich**.
+  Nur Namen, keine Mail-Adresse und keine Konto-Kennung. Jeder Abruf steht im Protokoll.
 
 **CSV:** **CSV je Person** liefert Name, Striche, Summe, bezahlt, offen und wer wann abgehakt hat. **CSV alle Striche** liefert jeden
 Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
