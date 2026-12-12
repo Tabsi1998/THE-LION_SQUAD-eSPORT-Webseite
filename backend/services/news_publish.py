@@ -25,6 +25,10 @@ INTERNAL_NEWS_FIELDS = frozenset({
     "news_mention_notified_user_ids", "news_mentions_processed_at",
     "discord_checked_at", "discord_outcome", "members_notified_at", "members_notified_count",
     "app_push_notified_at", "app_push_count", "app_push_skipped_reason",
+    # News-Entwurf auf Knopfdruck (#1668): woher er stammt, sein Abdruck und was die Redaktion dazu gewählt hat
+    # (Auszeichnungen, Grafiken, Bilder des Veranstalters). Was sie aus dem Text gestrichen hat, bleibt so auch
+    # über die API verborgen.
+    "report_source", "report_fingerprint", "report_awards", "report_images", "report_originals",
 })
 
 

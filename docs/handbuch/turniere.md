@@ -373,6 +373,10 @@ neuer Rechnung. Alles Weitere steht in [Abrechnung](../ABRECHNUNG.md).
   beim Event angemeldet ist, obwohl das Turnier es verlangt – eintragen geht trotzdem. Ohne eingetragenen Namen steht
   eine Person mit ihrem **Benutzernamen** in der Teilnehmerliste, nie mit dem Anzeigenamen (#2700); das gilt auch, wenn sie
   sich selbst anmeldet (Website, App, Event „Mitspielen“, Discord). Wer einen anderen Namen einträgt, macht ihn öffentlich.
+  Ist das Turnier **voll**, fragt die Seite nach („Turnier ist voll“): **Trotzdem eintragen** überbucht bewusst, sonst
+  den Status **Warteliste** wählen (#2904). Dieselbe Rückfrage kommt, wenn du in einem vollen Turnier jemanden von
+  **Warteliste** oder **Abgelehnt** auf **Bestätigt** (oder **Ausstehend**) stellst. Öffentlich steht auch dann nie mehr
+  als die Höchstzahl – oben „32/32“, in der Liste „Teilnehmer (32)“ und „32 angemeldet · voll“.
 - Suche („Name, Discord, E-Mail oder Team suchen“) und Filter nach Status, mit Zähler und den Zahlen je Status.
 - Je Zeile: die **Status-Auswahl** (nur für die Turnierleitung): Ausstehend, Bestätigt, Abgelehnt, Warteliste,
   Eingecheckt, Nicht erschienen. Beim Ablehnen fragt die Seite nach einem freiwilligen Grund; die Person bekommt eine
@@ -679,6 +683,12 @@ zum Vorbereiten da: anlegen, bearbeiten, planen, Aushang. Am Turniertag bedient 
   Kennt das Spiel **Geräte für Stationen** (3.12), nimmt der Planer nur Stationen mit passendem Gerätetyp; die Dauer je
   Spiel kommt aus der einen Dauer-Regel (3.12).
 - **PDF Hochformat / Querformat** liefert einen Aushang der Stationen.
+- **Druck-PDFs** (#2781, im Turnier unter dem Abschnitt **Druck-PDFs**): **Plakat A3/A2** des Turniers und
+  **Stations-Aufsteller A4 quer** – je Station eine Seite als Sammel-PDF, sortiert wie gezählt (Station 2 vor Station 10):
+  Stationsname groß, Spiel der Station (sonst das des Turniers), der Hinweis der Station, QR-Code zur Turnierseite und
+  der erste Sponsor des Events. Ohne Stationen kommt ein leeres Schild zum Beschriften. Druckfertig mit 3 mm Beschnitt,
+  CMYK und eingebetteten Schriften; **Druck prüfen** meldet zu kleine Bilder. Mehr dazu im
+  [Events-Handbuch](events.md) (3.17).
 - An jeder Station steht ihr Zustand (frei, belegt, reserviert, defekt) und das Spiel, das sie hält; dort gibt es auch
   **Ergebnis eintragen**. **Defekt** / **Bereit** an der Station gehört zur Planung (nur Turnierleitung) und steht nur
   an Stationen ohne Spiel. Hält eine Station ein Spiel, führt der Hinweis „Station hält ein Spiel“ in die

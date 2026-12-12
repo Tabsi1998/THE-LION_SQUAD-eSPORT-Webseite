@@ -418,3 +418,31 @@ test("Saisonende an der Teamseite: Mitglieder sehen „Moment ansehen“, Besuch
   await waitFor(() => expect(screen.getByTestId("team-league-moments")).toBeTruthy());
   expect(screen.queryByTestId("team-league-moments-lm1-replay")).toBeNull();
 });
+
+// Liga an der Teamseite (#2590, Web TeamLeague): die Co-Teams in laufenden Staffeln aus `league` der Übersicht - für alle sichtbar.
+test("Teamseite: „Liga“ zeigt die laufenden Staffeln der Co-Teams aus der Übersicht", async () => {
+  const league = [{ registration_id: "lr1", squad_name: "Lions Rot", league: { name: "CoD-Liga" }, season: { name: "Season 2" }, division_label: "Liga 2",
+    staffel: "B", badge: { level: 2 }, link: "/liga/cod/season-2#staffel-b", rank: 1, of: 6, zone: "promotion", zone_label: "Aufstieg", next_match: null }];
+  mockAuth.user = { id: "u-gast", username: "gast" };
+  serve(TEAM, { "/teams/t1/overview": { ...OVERVIEW, league } });
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-league")).toBeTruthy());
+  expect(screen.getByTestId("team-league-lr1-label")).toHaveTextContent("Liga 2 · Staffel B");
+  expect(screen.getByTestId("team-league-lr1-place")).toHaveTextContent("Platz 1 von 6");
+  // Ältere Server ohne das Feld: kein leerer Block.
+  serve(TEAM);
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-upcoming")).toBeTruthy());
+  expect(screen.queryByTestId("team-league")).toBeNull();
+});
+
+// Saisonverlauf (#2590, Web #1630): je Co-Team eine Linie aus der Season-Historie - wer gerade spielt (`league` der Übersicht), zuerst.
+test("Teamseite: Saisonverlauf je Co-Team, das gerade spielende zuerst", async () => {
+  const history = (name: string, number: number, level: number, rank: number) => ({ season_id: `s${number}`, season_name: `Season ${number}`,
+    league_name: "CoD-Liga", closed_at: `2026-0${number}-01`, rank, of: 6, badge: { level }, display_name: name });
+  serve({ ...TEAM, league_history: [history("Lions A", 1, 1, 1), history("Lions A", 2, 1, 1), history("Lions B", 1, 3, 2), history("Lions B", 2, 3, 2)] },
+    { "/teams/t1/overview": { ...OVERVIEW, league: [{ registration_id: "x", display_name: "Lions B" }] } });
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-season-line")).toBeTruthy());
+  expect(screen.getByTestId("team-season-line-legend")).toHaveTextContent("Lions BLions A");
+});

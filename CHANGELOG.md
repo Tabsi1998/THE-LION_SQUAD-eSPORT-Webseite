@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.131.0 (12.12.2026)
+
+### Neu
+
+* **sponsoren:** Reichweite messen – Klicks, Sichtbarkeit und TV-Bildzeit im Sponsoring-Bericht (#2946)
+
+## 1.130.0 (11.12.2026)
+
+### Neu
+
+* Druck-PDFs aus Events – Flyer, Plakat und Stations-Aufsteller druckfertig (#2941)
+* News-Entwurf auf Knopfdruck aus Turnier, Fast Lap und Serie (#2889)
+* News-Entwurf hebt Vereinsfahrer in Rennserien hervor (Schritt 1) (#2890)
+* News-Entwurf mit Grafiken, Bildern des Veranstalters und Sprache je Art (Schritte 2 und 3) (#2900)
+* **sponsoren:** Platin im Angebot, Leistungen der Sponsoring-Pakete per Knopf einsetzen (#2936)
+
+### Fehlerbehebungen
+
+* **turniere:** Überbuchen nur nach Rückfrage, öffentlich nie mehr als die Höchstzahl (#2919)
+
+## 1.129.0 (11.12.2026)
+
+### Neu
+
+* **sponsoren:** Fußzeile und Startseiten-Band zeigen Logos nach Stufe groß (#2935)
+
+### Fehlerbehebungen
+
+* **erfolge:** Level-Feier wartet in Turnier- und Event-Leitung (#2918)
+* Ergebnis-PDF und Urkunden ohne englische Reste (#2912)
+* Ergebnis-Teilbild auch bei Namen außerhalb von Latin-1 (#2914)
+* Passwort-Hinweis mit Umlauten, kein Verwaltungs-Satz auf der Turnierseite (#2913)
+* **sponsoren:** E-Mail-Block beachtet Stufe und Vertragslaufzeit (#2932)
+* **sponsoren:** Fußband der Turnier-PDFs und Urkunden abgesichert, Laufzeit nach Wiener Tag (#2933)
+* **turniere:** Loser-Bracket-Hinweis nennt nur die Runden, die dorthin führen (#2917)
+* zwei Web-Dateien von CRLF auf LF umstellen (#2911)
+
 ## 1.128.1 (10.12.2026)
 
 ### Fehlerbehebungen

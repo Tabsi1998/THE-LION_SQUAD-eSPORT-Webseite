@@ -3,9 +3,13 @@ import { useParams, Link, Navigate, useSearchParams } from "react-router-dom";
 import { API, api, formatRequestError } from "@/lib/api";
 import { placementMessage } from "@/lib/tournamentFillIn";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { NewsDraftButton } from "@/components/tls/NewsDraftButton";
+import { canUseArea } from "@/lib/permissions";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { BracketTree } from "@/components/tls/BracketTree";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
+import { PrintPdfPanel, TOURNAMENT_PRINTS, printBase } from "@/components/tls/PrintPdfPanel";
+import { FormSection } from "@/components/tls/AdminForm";
 import { OnsiteAccessPanel, OnsiteMark } from "./tournament/OnsiteAccessPanel";
 import { TournamentFlowStepper } from "@/components/tls/TournamentFlowStepper";
 import { toast } from "sonner";
@@ -39,7 +43,7 @@ export default function AdminTournamentEditPage() {
   // Globale Aktionen nur für die Turnierleitung mit Zwei-Faktor (#1028), Helfer sehen die ihres Einsatzes.
   // Turnierleitung über alle Turniere (mit Zwei-Faktor) für Einstellungen, Team, Sperren und Zugangslinks; alles
   // andere nach den Rechten, die der Server je Turnier schickt (#1353) - nicht nach „irgendein Adminbereich“.
-  const { isTournamentLead: tournamentLead } = useAuth();
+  const { isTournamentLead: tournamentLead, user } = useAuth();
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [t, setT] = useState(null);
@@ -220,7 +224,18 @@ export default function AdminTournamentEditPage() {
       reason = String(answer).trim() || null;
     }
     try {
-      const { data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, reason ? { status, status_reason: reason } : { status });
+      const body = reason ? { status, status_reason: reason } : { status };
+      let data;
+      try {
+        ({ data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, body));
+      } catch (err) {
+        // Voll (#2904): Warteliste → Bestätigt überbucht nur nach Rückfrage - wie „Teilnehmer hinzufügen“.
+        const full = guardDetail(err, "tournament_full");
+        if (!full) throw err;
+        const ok = await confirm({ title: "Turnier ist voll", description: full.message, confirmLabel: "Trotzdem eintragen" });
+        if (!ok) return;
+        ({ data } = await api.patch(`/tournaments/${id}/registrations/${rid}`, { ...body, allow_overbooking: true }));
+      }
       showPlacement(data?.placement);
       load();
     } catch (e) {
@@ -298,7 +313,17 @@ export default function AdminTournamentEditPage() {
         // Startgeld vor Ort (#2903): nur für eine Person mit Konto in einem Turnier, das vor Ort kassiert.
         collect_fee_onsite: Boolean(participantPerson?.id && !participantForm.team_id && collectsOnsite(t) && participantForm.collect_fee_onsite !== false),
       };
-      const { data } = await api.post(`/tournaments/${id}/registrations`, payload);
+      let data;
+      try {
+        ({ data } = await api.post(`/tournaments/${id}/registrations`, payload));
+      } catch (err) {
+        // Voll (#2904): Überbuchen nur nach Rückfrage - sonst bleibt es bei der Höchstzahl.
+        const full = guardDetail(err, "tournament_full");
+        if (!full) throw err;
+        const ok = await confirm({ title: "Turnier ist voll", description: full.message, confirmLabel: "Trotzdem eintragen" });
+        if (!ok) return;
+        ({ data } = await api.post(`/tournaments/${id}/registrations`, { ...payload, allow_overbooking: true }));
+      }
       // Turnier nur mit Event-Anmeldung (#875): eingetragen trotz fehlender Event-Anmeldung - sagen, nicht verhindern.
       if (data?.event_gate_warning) toast.warning(data.event_gate_warning);
       showPlacement(data?.placement);
@@ -503,6 +528,8 @@ export default function AdminTournamentEditPage() {
     { key: "registration-qr", href: `${API}/exports/tournaments/${t.id}/registration-qr.pdf`, label: "PDF Anmeldung QR", highlight: true },
     { key: "matches", href: `${API}/exports/tournaments/${t.id}/matches.pdf`, label: "PDF Spiele" },
     t.can_use_staff_tools && { key: "match-plan", href: `${API}/tournaments/${t.id}/match-plan.csv`, label: "CSV Matchplan" },
+    // Druck-PDFs (#2781): druckfertig für die Druckerei; „Druck prüfen“ steht am Ende der Seite.
+    ...(isTournamentLead ? TOURNAMENT_PRINTS.map((item) => ({ key: `print-${item.key}`, href: `${API}${printBase("tournament", t.id)}/${item.path}`, label: `Druck ${item.label}` })) : []),
   ].filter(Boolean);
 
   return (
@@ -519,6 +546,8 @@ export default function AdminTournamentEditPage() {
               <Link to={`/tournaments/${t.slug || t.id}`} target="_blank" className="text-brand tls-type-label hover:text-white inline-flex items-center gap-1"><Eye className="w-3 h-3" /> Öffentliche Seite</Link>
               {/* TV & Beamer (#1110): der Link für den Hallen-Bildschirm, Turnier schon gewählt. */}
               <Link to={`/admin/tv?view=bracket&target=${encodeURIComponent(t.id)}`} data-testid="tournament-tv-link" className="text-brand tls-type-label hover:text-white inline-flex items-center gap-1"><Tv className="w-3 h-3" /> TV-Link</Link>
+              {/* News-Entwurf aus den Ergebnissen (#1668) - nur Redaktion, erst nach dem Turnier. */}
+              <NewsDraftButton kind="tournament" allowed={canUseArea(user, "content")} id={t.id} finished={["completed", "results_published", "archived"].includes(t.status)} />
             </div>
           </div>
           {/* Hier steht nur, was das Turnier weiterschiebt: der nächste Schritt,
@@ -834,6 +863,15 @@ export default function AdminTournamentEditPage() {
             </div>
           ))}
           {groups.length === 0 && <div className="col-span-full text-center py-10 text-white/40">Noch keine Gruppen. Oben "Gruppen generieren" klicken.</div>}
+        </div>
+      )}
+      {/* Druck-PDFs (#2781): unten, damit die Reiter oben bleiben; die Dateien liegen auch unter „Downloads“. */}
+      {isTournamentLead && (
+        <div className="mt-8">
+          <FormSection title="Druck-PDFs" testId="tournament-section-print" collapsible
+            hint="Plakat A3/A2 und je Station ein Aufsteller A4 quer – mit QR-Code zur Turnierseite.">
+            <PrintPdfPanel kind="tournament" id={t.id} items={TOURNAMENT_PRINTS} testId="tournament-print" />
+          </FormSection>
         </div>
       )}
     </AdminLayout>

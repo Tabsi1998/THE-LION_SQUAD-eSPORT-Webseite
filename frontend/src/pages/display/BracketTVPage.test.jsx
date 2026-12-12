@@ -10,7 +10,8 @@ runAtTestClock();
 // Meilenstein 59 ist es der echte Baum mit Linien; die Karte nennt oben die geplante Zeit („geplant ca. 14:20“).
 
 const apiMock = { get: vi.fn() };
-vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value }));
+const keepaliveRequest = vi.fn(async () => null);
+vi.mock("@/lib/api", () => ({ api: apiMock, keepaliveRequest, resolveMediaUrl: (value) => value }));
 vi.mock("@/components/tls/BrandedQRCode", () => ({ BrandedQRCode: ({ value }) => <span data-testid="branded-qr-code" data-value={value} /> }));
 vi.mock("@/components/tls/Logo", () => ({ MascotBadge: () => <span data-testid="mascot" /> }));
 
@@ -304,17 +305,33 @@ test("#1121: bleibt es bei derselben Folie, wird sie nicht neu eingeblendet - nu
 
 test("#1125: ein Link nur mit Sponsor - die Sponsoren stehen dauerhaft und wechseln sich ab, ohne Balken", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  // Vor dem Rendern leeren: fiele der 30-s-Takt erst nach einem späteren Leeren, ginge seine Meldung verloren.
+  keepaliveRequest.mockClear();
   try {
     const sponsors = [{ id: "sp1", name: "Pixelwerk", logo_url: "/a.png" }, { id: "sp2", name: "Muster Energie", logo_url: "/b.png" }];
     serveAll({ bracket: BRACKET, sponsors });
     renderTv("/display/bracket/t1?key=k&playlist=sponsor-6");
     expect(await screen.findByTestId("tv-sponsor-moment")).toHaveAttribute("data-sponsor", "sp1");
     expect(screen.getByTestId("bracket-tv")).toHaveAttribute("data-slide", "sponsor");
+    // Der Sponsor steht schon vor dem Turnier im Bild, die Bildzeit beginnt erst mit dem Turnier: erst darauf warten,
+    // sonst startet der 30-s-Takt unter Last erst während des Weiterstellens und fällt nicht mehr in den Test.
+    expect(await screen.findByText("Lions Herbst-Cup")).toBeInTheDocument();
     await act(async () => {
       vi.advanceTimersByTime(6100);
     });
     expect(screen.getByTestId("tv-sponsor-moment")).toHaveAttribute("data-sponsor", "sp2");
     expect(screen.queryByTestId("tv-slide-bar")).not.toBeInTheDocument();
+    // Bildzeit (#1955): nach 30 Sekunden meldet der TV nur Sekunden je Sponsor - beide waren im Bild.
+    await act(async () => {
+      vi.advanceTimersByTime(24000);
+    });
+    // Unter Last kann der Takt zweimal fallen - gezählt wird über alle Meldungen.
+    const beats = keepaliveRequest.mock.calls.filter(([, path]) => path === "/sponsors/bildzeit");
+    expect(beats.length).toBeGreaterThanOrEqual(1);
+    expect(beats.every(([method, , body]) => method === "POST" && Object.keys(body).sort().join() === "items,tournament_id")).toBe(true);
+    const items = beats.flatMap(([, , body]) => body.items);
+    expect(items.map((item) => [item.sponsor_id, item.kind])).toEqual(expect.arrayContaining([["sp1", "moment"], ["sp2", "moment"]]));
+    expect(items.reduce((sum, item) => sum + item.seconds, 0)).toBeGreaterThanOrEqual(28);
   } finally {
     vi.useRealTimers();
   }

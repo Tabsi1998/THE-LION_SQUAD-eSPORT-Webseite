@@ -3,7 +3,7 @@ import re
 from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from fastapi.responses import RedirectResponse
 from typing import Optional
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from database import get_db
 from auth import get_optional_user, require_area
 from services import game_usage, news_channels
@@ -13,7 +13,7 @@ from services.content_embed_service import resolve_content_embeds
 from services.news_cards import attach_result_winners, event_signups, tournament_signups
 from services.news_categories import NEWS_CATEGORIES, category_label
 from services.sponsor_utils import dedupe_public_sponsors, drop_legacy_logo_fields, public_sponsor_view
-from services import partner_pages, sponsor_images, sponsor_utils
+from services import partner_pages, sponsor_images, sponsor_report_reach, sponsor_utils
 from services.notification_preferences import NEWSLETTER_SKIP_REASONS, enqueue_newsletter_for_item
 from services.news_publish import PIN_DEFAULT_DAYS, parse_pin_day, pin_active, pin_end, public_news, publish_day
 from services.user_notifications import create_user_notification
@@ -1103,9 +1103,12 @@ async def admin_list_sponsors(me: dict = Depends(require_area("content", "financ
     # Lesen auch für Finanzen (#2723): die Kassa öffnet von hier den Sponsoring-Bericht. Ändern bleibt bei Inhalte.
     db = get_db()
     sp = await db.sponsors.find({}, {"_id": 0}).to_list(500)
+    # Reichweite (#1955): Klicks und Bildzeit der letzten 30 Tage auf jeder Karte - nur Summen.
+    recent = await sponsor_report_reach.recent_by_sponsor(db, date.fromisoformat(dolibarr_policy.club_today()))
     for s in sp:
         _sponsor_defaults(s)
         drop_legacy_logo_fields(s)
+        s["reach_30d"] = recent.get(s.get("id"), {"clicks": 0, "views": 0, "seconds": 0})
         # Bilder aus Dolibarr (#880): welche Fassungen da sind und was die Website zeigt - der Upload bleibt der Rückfall.
         s["dolibarr_image_summary"] = sponsor_images.admin_summary(s)
     sp.sort(key=lambda s: (_TIER_ORDER.get(s["tier"], 99), s.get("order_index") or 0, s.get("name") or ""))
@@ -1165,6 +1168,8 @@ async def delete_sponsor(sid: str, me: dict = Depends(require_area("content"))):
     # Sponsoring-Bericht (#2723): Entwurf und eigene Ergänzungen gehören zum Sponsor und gehen mit.
     await db.sponsor_reports.delete_many({"sponsor_id": sid})
     await db.sponsor_report_items.delete_many({"sponsor_id": sid})
+    await db.sponsor_reach_daily.delete_many({"sponsor_id": sid})   # Klickzähler (#1955)
+    await db.sponsor_airtime_daily.delete_many({"sponsor_id": sid})   # Bildzeit am TV (#1955)
     await _log_content(db, me, "sponsor.delete", sid, current)
     return {"ok": True}
 

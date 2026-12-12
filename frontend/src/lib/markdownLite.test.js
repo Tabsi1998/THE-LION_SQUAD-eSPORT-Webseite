@@ -95,3 +95,24 @@ test("ein Bild allein im Absatz bekommt die Klasse für den Block, ein Bild im S
   expect(renderMarkdownLite("![Böse](javascript:alert(1))")).not.toContain("prose-cms-image");
   expect(renderMarkdownLite("[Zur Seite](/a)")).not.toContain("prose-cms-image");
 });
+
+describe("markdownLite: News-Entwurf, Vereinsspieler in der Tabelle (#1668, TAB-537)", () => {
+  it("zeigt die fette Link-Beschriftung ohne sichtbare Sternchen", () => {
+    const markdown = [
+      "| Platz | Name | Punkte |",
+      "| --- | --- | --- |",
+      "| **2.** | [**Probe Lion Eins**](/members/probe-lion-1) | **43** |",
+      "| 3. | Fremd Eins | 40 |",
+    ].join("\n");
+    const html = renderMarkdownLite(markdown);
+    expect(html).toContain('<a href="/members/probe-lion-1" target="_blank" rel="noopener noreferrer"><strong>Probe Lion Eins</strong></a>');
+    expect(html).toContain("<td><strong>43</strong></td>");
+    expect(html).not.toContain("**");
+  });
+
+  it("ein Name mit gleich aussehendem @ wird keine Erwähnung", () => {
+    const html = renderMarkdownLite("| Name |\n| --- |\n| ＠probe_fremd |");
+    expect(html).not.toContain("mention-link");
+    expect(html).toContain("＠probe_fremd");
+  });
+});

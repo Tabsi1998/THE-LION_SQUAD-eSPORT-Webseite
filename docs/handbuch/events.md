@@ -955,6 +955,30 @@ Turnier, und wer Turnier-Helfer ist, steht dadurch in keinem Dienstplan.
   Seite des Plans. Wird das Event verschoben, steht dort **Verschoben – Dienstplan prüfen**. Alles Weitere steht im Kapitel
   [Dienstplan für Helfer](dienstplan.md).
 
+### 3.17 Druck-PDFs: Flyer und Plakat
+
+Im Event unter **Druck-PDFs** (#2781) entstehen druckfertige Dateien für die Druckerei – keine Vorlage mehr von Hand.
+
+- **Flyer A6** und **Flyer A5**, doppelseitig. Vorn: Titelbild, Name, Datum, Uhrzeit, Ort und der erste Absatz der
+  Beschreibung als Kernbotschaft. Hinten: das Programm (die Turniere des Events mit Startzeit und Spiel, ohne Turniere
+  die Zeilen aus **Programm / Tagesablauf**), der QR-Code zur Event-Seite, die Kanäle aus dem Footer und die Sponsoren.
+- **Plakat A3** und **Plakat A2**: Bild, Spiel, Name, Datum, Beginn, Ort, Plätze und der QR-Code zur Anmeldung.
+- **Woher die Daten kommen:** alles aus den gespeicherten Angaben – erst **Speichern**, dann herunterladen. Das Bild ist
+  das Kopfbild (Fokuspunkt gilt); ein Kopfbild im Stil „Logo“ füllt keine Fläche, dann steht der dunkle Vereinsgrund da.
+- **Sponsoren:** nur freigegebene – aktiv, Vertrag läuft, „auf PDFs“ an. Mit eigener Auswahl am Event nur diese, sonst
+  die dem Event zugeordneten. Reihenfolge nach Stufe, die Partner des Events dahinter. Ist „Sponsoren zeigen“ aus oder
+  das Event nicht vom Verein, entfällt das Band.
+- **Druck prüfen** baut alle Fassungen und meldet, was im Druck schwach wird: ein Bild unter 150 dpi im jeweiligen
+  Format (Ziel 300 dpi), ein zu kleiner QR-Code, kein Foto, keine Sponsoren, kein Datum.
+- **Technik:** Endformat plus 3 mm Beschnitt rundum (TrimBox und BleedBox stehen im PDF), Text mindestens 5 mm (Flyer)
+  bzw. 10 mm (Plakat) vom Rand, Farben in CMYK (Türkis C73 M13 Y0 K0), Gesamtfarbauftrag unter 300 %, Schriften Asap
+  und Rajdhani eingebettet, QR-Code als Vektor in reinem Schwarz. Bei der Druckerei das Endformat bestellen, nicht das
+  Format mit Beschnitt.
+- **Noch nicht dabei:** PDF/X-4 mit Farbprofil (ISO Coated v2 300 %), eine Bildvorschau vor dem Download und eigene
+  Texte, Bilder oder Sponsoren nur für den Druck. Bis dahin prüft die Druckerei-Vorschau beim Hochladen.
+
+Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe [Turniere](turniere.md) (3.8).
+
 ---
 
 ## 4. Wenn etwas nicht klappt

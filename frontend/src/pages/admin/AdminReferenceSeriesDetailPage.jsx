@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, formatApiError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { NewsDraftButton } from "@/components/tls/NewsDraftButton";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { COUNT_MODE_OPTIONS, KIND_OPTIONS, STATUS_LABELS, TIEBREAKER_OPTIONS, isFrozenTeamLeague } from "@/lib/referenceSeries";
@@ -152,6 +153,8 @@ export default function AdminReferenceSeriesDetailPage() {
                   <Flag className="w-3.5 h-3.5" /> Saison abschließen
                 </button>
               )}
+              {/* News-Entwurf aus der abgeschlossenen Saison (#1668). */}
+              <NewsDraftButton kind="series" allowed={board} withAwards id={series.id} finished={series.status === "completed"} />
               <button type="button" onClick={() => setEditing(true)} data-testid="series-detail-edit" className="tls-btn tls-btn--secondary px-4 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
                 <Pencil className="w-3.5 h-3.5" /> Bearbeiten
               </button>

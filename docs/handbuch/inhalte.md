@@ -202,6 +202,56 @@ App) – oder lasst einen Beitrag aus der App heraus.
   **Anmelden** – das führt direkt zur Anmeldung auf der Turnier- bzw. Event-Seite. Ist die Anmeldung zu, steht dort der Stand
   (ausgebucht, öffnet am …, läuft, Ergebnisse). Schreibt den wichtigsten Satz also in den ersten Absatz.
 
+#### News-Entwurf aus Ergebnissen (Turnier, Fast Lap, Serie)
+
+Nach einem **beendeten Turnier**, einer **vorbeigegangenen Fast Lap** und einer **abgeschlossenen Serien-Saison** steht oben
+in der Verwaltung der Knopf **„News-Entwurf erstellen“** – nur für die Redaktion. Er schreibt einen Bericht aus den Daten,
+ohne KI, aus festen Textbausteinen:
+
+- **Titel** und **Kurzbeschreibung** mit dem Sieger, dazu ein kurzer Einstieg.
+- **Kurz zusammengefasst:** was, wann, wo, wie viele dabei waren, Stand „abgeschlossen“.
+- **Das Podest** (Plätze 1–3; bei Rennserien mit Teamwertung auch das Podest der Teams).
+- **Besonderheiten:** meiste Siege, gespielte Partien, Bestzeiten je Strecke, Pole-Positions, schnellste Runden, Fahrer des
+  Tages – je nachdem, was die Daten hergeben.
+- **Unsere Spieler:** jedes Vereinsmitglied mit einem Satz Lob – nach Platz, mit Verbesserung gegenüber der Saison davor
+  (Serie) und eigenen Bestleistungen. Im Podest steht „(Vereinsmitglied)“, in der Tabelle sind ihre Zeilen fett.
+- **Endstand** bzw. **Gesamtwertung** (die ersten 16, der Rest steht auf der Seite) und der **Link** zur Turnier-, Fast-Lap-
+  bzw. Serienseite. Das **Titelbild** kommt vom Turnier bzw. der Fast Lap, sonst vom Event; bei der Serie das Logo.
+
+**Bei Serien** (vor allem Rennserien) stehen die Vereinsfahrer vorne: Das beste Mitglied wird – wenn es unter den
+ersten zehn oder im ersten Drittel landet – schon im Einstieg genannt und bekommt einen eigenen Absatz **„Im Blick“** mit
+Platz, Punkten, Siegen, Podien, gefahrenen Rennen von gesamt, Ausfällen, Team und dem Vergleich zur Vorsaison derselben
+Serie („Platz 16 in 2025 / 2 (+13 Plätze)“). In „Unsere Spieler“ steht jedes Mitglied mit diesen Zahlen in einer Zeile,
+darunter die Vereinsteams in der Teamwertung. Namen mit Vereinsprofil sind auf das Profil verlinkt (Podest, Absätze,
+Tabelle); Mitglieder weiter hinten bleiben in der Tabelle, ausgelassen werden nur Plätze ohne Mitglied. Vor dem Erstellen
+fragt ein Dialog nach **eigenen Auszeichnungen** (z. B. „Driver of the Season“ – Titel und Name, freie Zeilen); sie stehen
+unter „Auszeichnungen“ und bleiben am Entwurf gemerkt.
+
+**Je nach Art:** Turniere nennen den **Modus** (K.-o., Doppel-K.-o., Gruppen, Schweizer System, Liga …), im Baum den
+Weg aufs Podest („Finale gewonnen“) und das **Finale** mit Ergebnis; bei Schweizer System, Liga und „Jeder gegen jeden“
+steht je Mitglied die **Bilanz** (Siege und Niederlagen). Serien sprechen die Sprache ihrer Art: Rennserien „Rennen“ und
+„Fahrerwertung“, Turnierserien (etwa TFT) „Turniertage“, „Tagessiege“ und den **besten Turniertag**. Fehlt eine Angabe,
+entfällt ihr Baustein. Mitglieder mit öffentlichem Profil sind bei Turnier und Fast Lap auf ihr Profil verlinkt; das
+gilt wie eine @-Erwähnung – beim Veröffentlichen bekommen sie die übliche Erwähnungs-Meldung.
+
+**Grafiken:** Der Entwurf bekommt von selbst bis zu drei Bilder im Stil der Teilen-Bilder – das **Podest**, die Karte
+**„Im Blick“** des besten Mitglieds und die **Tabelle** (die ersten zwölf und jedes Mitglied weiter hinten). Mitglieder
+tragen darin ein goldenes Schild „VEREIN“. Die Bilder liegen in der Medienverwaltung; bei einer Serie ist das Podest das
+Titelbild, bei Turnier und Fast Lap bleibt das eigene Titelbild (bzw. das des Events). Ändern sich die Daten nicht, legt
+ein zweiter Klick keine neuen Bilder an. Im Dialog der Serie lassen sich außerdem **Bilder des Veranstalters**
+auswählen – nur die, die die Serienseite öffentlich zeigt (freigegeben, Ergebnis veröffentlicht, kein ausgeblendeter
+Name darin). Sie werden als eigene Bilder übernommen und stehen unter „Bilder des Veranstalters“ mit Termin und Art.
+
+Es entsteht **immer nur ein Entwurf** (Kategorie „Rückblick“, gleiche Sichtbarkeit wie die Quelle, nie offener). Ihr prüft
+ihn im Editor und veröffentlicht ihn selbst – vorher geht nichts hinaus (kein Newsletter, kein Discord, kein Push).
+**Ein zweiter Klick** öffnet denselben Entwurf: Habt ihr ihn noch nicht angefasst, kommen die neuesten Daten hinein;
+habt ihr ihn bearbeitet oder schon veröffentlicht, bleibt er, wie er ist. Wer einen frischen Bericht will, löscht den
+Entwurf und klickt erneut.
+
+**Welche Namen drinstehen:** nur, was die öffentlichen Seiten auch zeigen. Bei der Fast Lap steht, wer kein öffentliches
+Profil hat, so da wie auf der Bestenliste, bei der Serie fehlen ausgeblendete Namen ganz, gesperrte oder gelöschte Konten
+heißen „Spieler“. Bei Team-Turnieren steht das Team, nicht die einzelnen Spieler.
+
 <table><tr>
 <td><img src="../assets/news/news-aufmacher.png" alt="News-Seite: angepinnter Beitrag als breiter Aufmacher, darüber die Filterzeile" width="560"></td>
 <td><img src="../assets/news/news-anmeldekarte-handy.png" alt="Anmelde-Karten im Beitrag am Handy: Turnier mit freien Plätzen und Anmelden, Event ausgebucht" width="220"></td>
@@ -334,13 +384,25 @@ stehen unter **Partner** (3.7). Je Sponsor ein Blatt (**Sponsor bearbeiten**):
 - Die Bild-Wartung (**Bilder prüfen**, **Adressen reparieren**, **Fehlende leeren**, **Externe Bilder lokal speichern**) gilt für alle
   Bilder der Website und steht unter **Admin → System → Status**.
 - Auf der Kommandozentrale erinnert „Sponsoring läuft aus“ 30 Tage vorher.
+- **Klicks zählen** (#1955): Ein Klick auf ein Sponsor-Logo (Startseite, Fußzeile, Sponsorenseite, Event-Seite, TV) läuft über
+  eine kurze Weiterleitung der Website (`/api/sponsors/<id>/besuch`), die nur einen Tageszähler je Sponsor und Stelle erhöht – keine
+  IP, kein Cookie, keine Kennung. Auch nginx und der Server schreiben diese Weiterleitung nicht ins Zugriffsprotokoll. Bots und
+  Browser mit „Do Not Track“ bzw. „Global Privacy Control“ zählen nicht. Ohne Link beim Sponsor gibt es keinen Klick. Die Zahlen
+  stehen im Sponsoring-Bericht unter **Reichweite in Zahlen** (siehe unten).
+- **Sichtbarkeit zählen** (#1955): Auf der Sponsorenseite und auf Event-Seiten zählt ein Logo einmal je Seitenaufruf, wenn es
+  mindestens zur Hälfte im Bild ist – nur als Tagessumme je Sponsor und Stelle, ohne IP und Cookie; Bots und „Do Not Track“ bzw.
+  „Global Privacy Control“ zählen nicht. Das Laufband (Startseite, Fußzeile) zählt bewusst nicht: Dort wechseln die Logos zu
+  schnell für eine ehrliche Zahl je Sponsor.
 
 **Sponsor werden** (Kasten **Sponsor werden** unten auf derselben Seite): Einleitung, **Zahlen – nur echte** (selbst eingetragen
 oder von der Website gezählt, zum Beispiel „Besuche im Monat“), **Stufen in der Tabelle**, **Was jede Stufe bekommt** (Leistungen
 je Stufe, bis zu 40, je mit einem **Bereich** wie „Website“ oder „Social Media“) und eine **Mappe als PDF** zum Hochladen.
 Dieselben Leistungen stehen im **Sponsoring-Bericht** (unten); dort gliedert der Bereich sie, und eine Stufe, die alle
 Leistungen der Stufe darunter hat, zeigt „beinhaltet alle Leistungen aus …“ und nur, was dazukommt. Eine Leistung gilt nur für
-Stufen, die in der Tabelle angehakt sind – für einen Bericht über Platin muss Platin dort also an sein. Interessierte sehen auf der Sponsoren-Seite die Tabelle, **Unterlagen anfordern** (führt ins Kontaktformular, Betreff vorbelegt; die Nachricht landet in der Kontakt-Inbox, siehe
+Stufen, die in der Tabelle angehakt sind – für einen Bericht über Platin muss Platin dort also an sein (ohne Pflege sind
+Platin, Gold, Silber und Bronze an). Ist die Liste leer, setzt **Leistungen aus den Sponsoring-Paketen einsetzen** die
+Leistungen der vier Pakete wie in der Paketbeschreibung ein (Stand 12/2026, `frontend/src/lib/sponsoringPackages.js`);
+danach prüfen und **Speichern**. Gepflegte Leistungen überschreibt der Knopf nie. Interessierte sehen auf der Sponsoren-Seite die Tabelle, **Unterlagen anfordern** (führt ins Kontaktformular, Betreff vorbelegt; die Nachricht landet in der Kontakt-Inbox, siehe
 [Verein und Mitglieder](verein.md)). Bleibt der Kasten leer, steht dort nur die kleine Karte „Sponsor werden“ zum Kontaktformular.
 
 **Bericht & Verlängerung** (Knopf auf jeder Sponsor-Karte, #2723): ein PDF je Sponsor mit Leistungsnachweis und
@@ -352,6 +414,14 @@ es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am R
   wird nie vor dem Sponsor selbst, auch wenn du früher wählst), der **Betrag** – der Preis der
   Dolibarr-Leistung der Stufe (`SPO-GOLD` …) oder ein eigener – und die Vereinsdaten (Name, Anschrift, ZVR, Kontakt) aus Dolibarr
   bzw. aus **Verein → Vereinsdaten**.
+- **Reichweite in Zahlen** (#1955, im PDF ganz oben im Leistungsnachweis): **Klicks** auf die Website des Sponsors über sein Logo
+  (mit Aufteilung nach Stelle), wie oft das Logo **im Bild** war (Sponsorenseite, Event-Seiten) und die **Bildzeit am TV** – zusammengerechnet über alle Bildschirme, als Tabelle je Turnier bzw.
+  Event (das Event eines Turniers steht dahinter). In leichten Sätzen, etwa „42 Klicks auf deine Website über dein Logo bei uns“.
+  Eine Zahl erscheint nur, wenn sie größer als null ist; ist für den Zeitraum noch nichts gemessen (die Messung läuft erst seit
+  #1955), steht ein klarer Satz statt einer Null. Der **Vorjahresvergleich** erscheint nur, wenn derselbe Zeitraum ein Jahr
+  früher vollständig gemessen war. Im Reiter **Leistungen** steht der Block mit einem Haken für Klicks, Bildzeit, jede Zeile der
+  Bildzeit und den Vorjahresvergleich – was keinen Haken hat, fehlt im PDF. Auf jeder Sponsor-Karte stehen zusätzlich Klicks
+  und Bildzeit der **letzten 30 Tage**.
 - **Leistungen:** was die Website im Zeitraum bis heute weiß, nach den heutigen Haken des Sponsors – Sponsorenseite und LionsAPP,
   Startseite, Fußzeile, E-Mails (nur die ersten drei Sponsoren mit Logo), **Event-Seiten mit Logo** (gezählt wird die Seite des
   Events auf der Website, mit derselben Regel wie dort – was vor Ort hing, ist eine eigene Ergänzung), **Turniere**, deren PDFs das Logo tragen (nur, wenn der Sponsor unter den ersten sechs im Fuß

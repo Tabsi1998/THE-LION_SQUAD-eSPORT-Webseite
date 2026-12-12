@@ -1,0 +1,352 @@
+"""Druck-PDFs aus Events (#2781): Maße mit Beschnitt, nur CMYK, eingebettete Schriften, QR, Warnungen, Texte.
+
+Geprüft wird die erzeugte Datei selbst (PyMuPDF liest sie wie ein Prüfprogramm der Druckerei), nicht nur, dass ein
+PDF herauskommt.
+"""
+
+from __future__ import annotations
+
+import io
+import pathlib
+import re
+import sys
+from datetime import datetime, timezone
+
+import pymupdf
+import pytest
+from PIL import Image
+from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas as pdf_canvas
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+from services import print_kit as kit  # noqa: E402
+from services import print_layouts, print_sources  # noqa: E402
+from services.club_name import CLUB_NAME  # noqa: E402
+
+URL = "https://lionsquad.at/events/weberei-lions-cup-1"
+
+
+def photo(width=2400, height=1600) -> Image.Image:
+    image = Image.new("RGB", (width, height), (30, 110, 160))
+    for x in range(0, width, 120):
+        image.paste((220, 80, 40), (x, 0, x + 60, height))
+    return image
+
+
+def data(**overrides) -> dict:
+    base = {
+        "title": "Weberei Lions Cup #1",
+        "kicker": "Mario Kart 8 Deluxe",
+        "label": "Turnier",
+        "date_line": "So 31.01.2027",
+        "time_line": "ab 13:30",
+        "place_line": "Kulturweberei, Telfs",
+        "message": "Ein Nachmittag voller Rennen – anmelden, mitfahren, gewinnen.",
+        "program": [("13:00", "Check-in"), ("13:30", "Start"), ("16:00", "Finale")],
+        "url": URL,
+        "url_label": print_sources.url_label(URL),
+        "socials": ["Instagram", "Discord"],
+        "sponsors": [
+            {"name": "Sponsor Eins", "path": None},
+            {"name": "Partner Zwei", "path": None},
+        ],
+        "photo": photo(),
+        "facts": [
+            ("So 31.01.", "Datum"),
+            ("13:30", "Start"),
+            ("Telfs", "Ort"),
+            ("32", "Plätze"),
+        ],
+    }
+    base.update(overrides)
+    return base
+
+
+def pages(pdf: bytes) -> pymupdf.Document:
+    return pymupdf.open(stream=pdf, filetype="pdf")
+
+
+def size_mm(rect) -> tuple[float, float]:
+    return round(rect.width / mm, 1), round(rect.height / mm, 1)
+
+
+@pytest.mark.parametrize(
+    "build, fmt, trim, count",
+    [
+        (print_layouts.event_flyer, "a6", (105, 148), 2),
+        (print_layouts.event_flyer, "a5", (148, 210), 2),
+        (print_layouts.poster, "a3", (297, 420), 1),
+        (print_layouts.poster, "a2", (420, 594), 1),
+    ],
+)
+def test_format_mit_beschnitt_und_druckboxen(build, fmt, trim, count):
+    pdf, _ = build(data(), fmt)
+    doc = pages(pdf)
+    assert doc.page_count == count
+    for page in doc.pages():
+        assert size_mm(page.mediabox) == (trim[0] + 6, trim[1] + 6)
+        assert size_mm(page.bleedbox) == (trim[0] + 6, trim[1] + 6)
+        assert size_mm(page.trimbox) == trim
+        # Die TrimBox sitzt 3 mm innen.
+        assert round(page.trimbox.x0 / mm, 1) == 3.0
+
+
+def test_aufsteller_eine_seite_je_station_a4_quer():
+    stations = [
+        {"name": "1"},
+        {"name": "2", "notes": "Controller bitte zurücklegen"},
+        {"name": "PC-12"},
+    ]
+    pdf, _ = print_layouts.station_stands(data(), stations)
+    doc = pages(pdf)
+    assert doc.page_count == 3
+    assert {size_mm(page.trimbox) for page in doc.pages()} == {(297.0, 210.0)}
+    text = doc[1].get_text()
+    assert "Controller bitte zurücklegen" in text and "STATION" in text.replace(" ", "")
+
+
+def test_aufsteller_ohne_stationen_ist_ein_leeres_schild():
+    pdf, _ = print_layouts.station_stands(data(), [])
+    assert pages(pdf).page_count == 1
+
+
+def _all_pdfs():
+    yield print_layouts.event_flyer(data(), "a6")[0]
+    yield print_layouts.poster(data(photo=None), "a3")[0]
+    yield print_layouts.station_stands(data(), [{"name": "1"}])[0]
+
+
+@pytest.mark.parametrize("pdf", list(_all_pdfs()))
+def test_nur_cmyk_und_eingebettete_schriften(pdf):
+    doc = pages(pdf)
+    for page in doc.pages():
+        fonts = page.get_fonts(full=True)
+        assert fonts, "keine Schrift gefunden"
+        for font in fonts:
+            # (xref, ext, type, basefont, ...): eingebettet heißt, die Datei steckt drin (ext nicht „n/a“).
+            assert font[1] != "n/a", f"Schrift nicht eingebettet: {font[3]}"
+            assert "Asap" in font[3] or "Rajdhani" in font[3]
+        content = page.read_contents().decode("latin-1")
+        assert not re.search(r"(^|\s)(rg|RG)(\s|$)", content), "RGB-Farbe im Inhalt"
+        for image in page.get_images(full=True):
+            xref, smask = image[0], image[1]
+            assert doc.xref_get_key(xref, "ColorSpace") == ("name", "/DeviceCMYK")
+            if smask:
+                assert doc.xref_get_key(smask, "ColorSpace") == ("name", "/DeviceGray")
+
+
+def test_farben_unter_dem_gesamtfarbauftrag():
+    for color in (
+        kit.INK,
+        kit.INK_LIGHT,
+        kit.BLUE,
+        kit.BLUE_DEEP,
+        kit.TEXT_SOFT,
+        kit.TEXT_MUTED,
+        kit.LINE,
+        kit.QR_BLACK,
+    ):
+        assert kit.color_tac(color) <= kit.MAX_TAC
+    assert (kit.BLUE.cyan, kit.BLUE.magenta, kit.BLUE.yellow, kit.BLUE.black) == (
+        0.73,
+        0.13,
+        0,
+        0,
+    )
+    # Jeder Bildpunkt eines Fotos bleibt unter 300 %, auch reines Schwarz und satte Farben.
+    probe = Image.new("RGB", (6, 1))
+    for index, rgb in enumerate(
+        [
+            (0, 0, 0),
+            (255, 0, 0),
+            (0, 0, 255),
+            (20, 20, 20),
+            (35, 170, 225),
+            (255, 255, 255),
+        ]
+    ):
+        probe.putpixel((index, 0), rgb)
+    for pixel in kit.to_cmyk(probe).get_flattened_data():
+        assert sum(pixel) <= kit.MAX_TAC * 255
+
+
+def test_foto_laeuft_ohne_kante_in_den_grund():
+    # Der Anthrazit-Grund und ein anthrazitfarbener Bildpunkt ergeben dieselben CMYK-Werte.
+    pixel = kit.to_cmyk(Image.new("RGB", (1, 1), kit.INK_RGB)).getpixel((0, 0))
+    expected = tuple(
+        round(value * 255)
+        for value in (kit.INK.cyan, kit.INK.magenta, kit.INK.yellow, kit.INK.black)
+    )
+    assert all(abs(a - b) <= 1 for a, b in zip(pixel, expected))
+
+
+def test_kleines_bild_warnt_mit_dpi():
+    _, warnings = print_layouts.poster(data(photo=photo(600, 400)), "a2")
+    assert any("dpi" in warning and "A2" in warning for warning in warnings)
+    _, warnings = print_layouts.event_flyer(data(photo=photo(2400, 1600)), "a6")
+    assert warnings == []
+
+
+def test_ohne_foto_und_ohne_sponsoren_entsteht_trotzdem_ein_blatt():
+    pdf, warnings = print_layouts.poster(
+        data(photo=None, sponsors=[], facts=[], kicker="", message=""), "a3"
+    )
+    assert pages(pdf).page_count == 1
+    assert warnings == []
+
+
+def test_qr_raster_entspricht_der_kodierung_des_links():
+    """Der gezeichnete QR ist genau die Kodierung des Links: jedes Modul an seinem Platz (Schwarz/Weiß abgetastet)."""
+    buffer = io.BytesIO()
+    size = 60.0
+    c = pdf_canvas.Canvas(buffer, pagesize=(size * mm, size * mm))
+    c.scale(mm, mm)
+    kit.draw_qr(c, URL, 0, 0, size)
+    c.save()
+    page = pages(buffer.getvalue())[0]
+    zoom = 8
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csGRAY)
+    matrix = kit.qr_matrix(URL)
+    count = len(matrix)
+    quiet = size * 0.09
+    module = (size - 2 * quiet) / count
+    px_per_mm = pix.width / size
+    for row in range(count):
+        for col in range(count):
+            x = int((quiet + (col + 0.5) * module) * px_per_mm)
+            y = int((quiet + (row + 0.5) * module) * px_per_mm)
+            dark = pix.pixel(x, y)[0] < 128
+            assert dark == matrix[row][col], (row, col)
+
+
+def test_qr_zu_klein_warnt():
+    sheet = kit.Sheet("a6", "a6")
+    kit.check_qr_size(sheet, URL + "?" + "x" * 400, 20)
+    assert sheet.warnings and "QR-Code" in sheet.warnings[0]
+    sheet = kit.Sheet("a6", "a6")
+    kit.check_qr_size(sheet, URL, 30)
+    assert sheet.warnings == []
+
+
+def test_lange_namen_werden_gekuerzt_statt_ueber_den_rand():
+    long_title = "Ein sehr langer Turniername " * 12
+    pdf, _ = print_layouts.poster(data(title=long_title, kicker="Ü" * 80), "a3")
+    page = pages(pdf)[0]
+    trim = page.trimbox
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            x0, _, x1, _ = line["bbox"]
+            assert x0 >= trim.x0 - 0.5 and x1 <= trim.x1 + 0.5, line["spans"][0]["text"]
+
+
+def test_vereinsname_bleibt_exakt_in_versalien():
+    assert kit.caps(f"Cup von {CLUB_NAME}") == f"CUP VON {CLUB_NAME}"
+
+
+def test_markdown_weg_inhalt_bleibt():
+    assert (
+        kit.clean_text("## **Weberei** Lions Cup #1 – [Infos](https://x.at)")
+        == "Weberei Lions Cup #1 – Infos"
+    )
+    assert kit.clean_text("Team_A ist dabei") == "Team_A ist dabei"
+    assert kit.clean_text("Wort " * 100, 30).endswith("…")
+
+
+# ---------- Daten ----------
+
+
+def test_datum_und_zeit_in_wiener_zeit():
+    start = datetime(2027, 1, 31, 12, 30, tzinfo=timezone.utc)  # 13:30 in Wien
+    assert print_sources.date_line(start) == "So 31.01.2027"
+    assert print_sources.time_line(start) == "ab 13:30"
+    assert (
+        print_sources.time_line(
+            start, datetime(2027, 1, 31, 12, 0, tzinfo=timezone.utc)
+        )
+        == "Einlass 13:00 · Beginn 13:30"
+    )
+    assert (
+        print_sources.date_line(start, datetime(2027, 2, 1, 15, 0, tzinfo=timezone.utc))
+        == "So 31.01. – Mo 01.02.2027"
+    )
+    assert (
+        print_sources.date_line(
+            datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc),
+            datetime(2027, 1, 1, 12, 0, tzinfo=timezone.utc),
+        )
+        == "Do 31.12.2026 – Fr 01.01.2027"
+    )
+    # Ein reiner Tag bekommt keine erfundene Uhrzeit.
+    assert print_sources.time_line("2027-01-31") == ""
+    assert print_sources.short_date(start) == "So 31.01."
+
+
+def test_programm_aus_freitext():
+    text = "## Ablauf\n- 13:00 Check-in\n13.30 – Start der Gruppen\n\n16:00-17:00 Finale\nSiegerehrung danach"
+    assert print_sources.program_from_text(text) == [
+        ("", "Ablauf"),
+        ("13:00", "Check-in"),
+        ("13:30", "Start der Gruppen"),
+        ("16:00", "Finale"),
+        ("", "Siegerehrung danach"),
+    ]
+
+
+def test_programm_aus_turnieren_mit_spiel():
+    tournaments = [
+        {
+            "title": "Mario Kart Cup",
+            "game_id": "mk",
+            "start_date": "2027-01-31T12:30:00+00:00",
+        },
+        {
+            "title": "FIFA Abend",
+            "game_id": "fc",
+            "start_date": "2027-01-31T17:00:00+00:00",
+        },
+    ]
+    rows = print_sources.program_from_tournaments(
+        tournaments, {"mk": "Mario Kart 8 Deluxe", "fc": "EA Sports FC 26"}
+    )
+    assert rows == [
+        ("13:30", "Mario Kart Cup · Mario Kart 8 Deluxe"),
+        ("18:00", "FIFA Abend · EA Sports FC 26"),
+    ]
+
+
+def test_ort_kanaele_link_und_reihenfolge():
+    assert (
+        print_sources.place_line({"location": "Kulturweberei", "city": "Telfs"})
+        == "Kulturweberei, Telfs"
+    )
+    assert print_sources.place_line({"location": "Telfs", "city": "Telfs"}) == "Telfs"
+    assert print_sources.place_line({"is_online": True}) == "Online"
+    assert (
+        print_sources.url_label("https://lionsquad.at/events/x/")
+        == "lionsquad.at/events/x"
+    )
+    links = [
+        {"label": "Instagram", "url": "https://i"},
+        {"label": "TikTok", "url": "https://t", "enabled": False},
+        {"label": "Discord", "url": ""},
+    ]
+    assert print_sources.social_labels(links) == ["Instagram"]
+    names = ["Station 10", "Station 2", "Station 1"]
+    assert sorted(names, key=print_sources.natural_key) == [
+        "Station 1",
+        "Station 2",
+        "Station 10",
+    ]
+    assert (
+        print_sources.first_paragraph("\n\n**Willkommen** beim Cup!\n\nZweiter Absatz")
+        == "Willkommen beim Cup!"
+    )
+
+
+def test_kein_kurzwort_allein_in_der_letzten_zeile():
+    width = kit.text_width("Weberei Lions Cup", kit.FONT_BOLD, kit.pt(86)) + 1
+    lines, size = kit.fit_lines(
+        "Weberei Lions Cup #1", kit.FONT_BOLD, kit.pt(86), kit.pt(40), width, 3
+    )
+    assert lines == ["Weberei Lions Cup #1"] and size < kit.pt(86)
