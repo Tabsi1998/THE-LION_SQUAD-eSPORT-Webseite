@@ -448,18 +448,16 @@ def poster(data: dict, fmt: str = "a3") -> tuple[bytes, list[str]]:
         - 4
     )
     if data.get("message"):
-        ty = (
-            kit.draw_lines(
-                c,
-                kit.wrap(data["message"], kit.FONT_TEXT, kit.pt(16), text_w, 3),
-                text_x,
-                ty,
-                kit.FONT_TEXT,
-                16,
-                kit.TEXT_SOFT,
-                leading=1.25,
-            )
-            - 4
+        # Der Link unten steht fest an der Unterkante des QR-Codes - der Text braucht keine Fortsetzung.
+        kit.draw_lines(
+            c,
+            kit.wrap(data["message"], kit.FONT_TEXT, kit.pt(16), text_w, 3),
+            text_x,
+            ty,
+            kit.FONT_TEXT,
+            16,
+            kit.TEXT_SOFT,
+            leading=1.25,
         )
     kit.draw_lines(
         c,

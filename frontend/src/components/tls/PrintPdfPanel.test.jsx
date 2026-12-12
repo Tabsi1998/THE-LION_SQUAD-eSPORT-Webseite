@@ -10,9 +10,9 @@ const { EVENT_PRINTS, PrintPdfPanel, TOURNAMENT_PRINTS, printBase } = await impo
 beforeEach(() => vi.clearAllMocks());
 
 test("Links führen zu den Druck-PDFs des Events", () => {
-  render(<PrintPdfPanel kind="event" id="e 1" items={EVENT_PRINTS} />);
-  expect(screen.getByTestId("print-pdfs-flyer-a6")).toHaveAttribute("href", "https://lionsquad.test/api/exports/events/e%201/print/flyer.pdf?format=a6");
-  expect(screen.getByTestId("print-pdfs-poster-a2")).toHaveAttribute("href", "https://lionsquad.test/api/exports/events/e%201/print/poster.pdf?format=a2");
+  render(<PrintPdfPanel kind="event" id="e/1" items={EVENT_PRINTS} />);
+  expect(screen.getByTestId("print-pdfs-flyer-a6")).toHaveAttribute("href", "https://lionsquad.test/api/exports/events/e%2F1/print/flyer.pdf?format=a6");
+  expect(screen.getByTestId("print-pdfs-poster-a2")).toHaveAttribute("href", "https://lionsquad.test/api/exports/events/e%2F1/print/poster.pdf?format=a2");
   expect(screen.getByTestId("print-pdfs-flyer-a5")).toHaveClass("tls-btn", "tls-btn--secondary");
 });
 
