@@ -39,6 +39,10 @@ def check(base):
     links_headers, links = fetch(base, "/.well-known/assetlinks.json")
     if "json" not in links_headers.get("Content-Type", "") or "at.lionsquad.app" not in links:
         raise ValueError("assetlinks.json for the app is missing or not served as JSON")
+    # Dasselbe für iOS (#2647): Universal Links und Passkeys gehen nur, wenn diese Datei ohne Endung als JSON kommt.
+    apple_headers, apple = fetch(base, "/.well-known/apple-app-site-association")
+    if "json" not in apple_headers.get("Content-Type", "") or "at.lionsquad.app" not in apple:
+        raise ValueError("apple-app-site-association for the app is missing or not served as JSON")
     root_assets = None
     for path in ("/", "/login", "/verify-email", "/dashboard"):
         headers, html = fetch(base, path)

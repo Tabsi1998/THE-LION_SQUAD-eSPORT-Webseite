@@ -9,7 +9,7 @@ checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 
 
-@pytest.mark.parametrize("problem", [None, "immutable_worker", "different_worker", "cached_html", "old_route", "missing_asset", "mjs_octet_stream", "chunk_not_immutable", "assetlinks_html"])
+@pytest.mark.parametrize("problem", [None, "immutable_worker", "different_worker", "cached_html", "old_route", "missing_asset", "mjs_octet_stream", "chunk_not_immutable", "assetlinks_html", "apple_association_html"])
 def test_release_check_detects_real_update_failure_modes(monkeypatch, problem):
     version = "a" * 20
 
@@ -24,6 +24,11 @@ def test_release_check_detects_real_update_failure_modes(monkeypatch, problem):
             if problem != "assetlinks_html":
                 headers["Content-Type"] = "application/json"
                 body = json.dumps([{"target": {"namespace": "android_app", "package_name": "at.lionsquad.app"}}])
+        elif path == "/.well-known/apple-app-site-association":
+            # Universal Links unter iOS (#2647): ohne Endung, trotzdem JSON.
+            if problem != "apple_association_html":
+                headers["Content-Type"] = "application/json"
+                body = json.dumps({"applinks": {"details": [{"appIDs": ["ABCDE12345.at.lionsquad.app"]}]}})
         elif path == "/service-worker.js":
             headers["Content-Type"] = "application/javascript"
             body = f'const version="{version}";'
