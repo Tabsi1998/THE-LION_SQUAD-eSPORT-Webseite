@@ -2231,10 +2231,10 @@ async def update_discord(body: DiscordSettings, me: dict = Depends(require_club_
             if key != "enabled" or not isinstance(value, bool):
                 raise HTTPException(400, f"Unbekannte Einstellung für die Anmeldung über Discord: {key}")
             updates["registration.enabled"] = value
-    # Willkommensnachricht (#574): Schalter und Text - mehr nicht.
+    # Willkommensnachricht (#574): Schalter, Text und seit #2785 ein Bild darunter.
     incoming_welcome = updates.pop("welcome", None)
     if incoming_welcome is not None:
-        from services.discord_welcome import MAX_TEXT
+        from services.discord_welcome import MAX_TEXT, clean_image
         for key, value in incoming_welcome.items():
             if key == "enabled" and isinstance(value, bool):
                 updates["welcome.enabled"] = value
@@ -2243,6 +2243,11 @@ async def update_discord(body: DiscordSettings, me: dict = Depends(require_club_
                 if len(text) > MAX_TEXT:
                     raise HTTPException(400, f"Die Willkommensnachricht ist zu lang – höchstens {MAX_TEXT} Zeichen.")
                 updates["welcome.text"] = text
+            elif key == "image" and isinstance(value, str):
+                image = clean_image(value)
+                if value.strip() and not image:
+                    raise HTTPException(400, "Das Bild braucht eine volle Adresse mit https:// oder einen Pfad der Website wie /api/static/….")
+                updates["welcome.image"] = image
             else:
                 raise HTTPException(400, f"Unbekannte Einstellung für die Willkommensnachricht: {key}")
     # Live-Einbettungen (#569): Schalter und Kanal je Art; ein neuer Kanal heißt eine neue Nachricht.
@@ -2543,17 +2548,18 @@ async def discord_preview(body: dict, me: dict = Depends(require_area("content",
 async def discord_welcome_preview(body: dict, me: dict = Depends(require_club_admin())):
     """Die Willkommensnachricht (#574) mit dem Text aus dem Formular - so kommt sie an."""
     from services.discord_welcome import MAX_TEXT, render, welcome_settings
-    text = str((body or {}).get("text") or "").strip()[:MAX_TEXT]
-    if not text:
-        text = welcome_settings(await get_db().settings.find_one({"id": "discord"}, {"_id": 0, "welcome": 1}))["text"]
-    return await render(get_db(), text, "Paula")
+    cfg = welcome_settings(await get_db().settings.find_one({"id": "discord"}, {"_id": 0, "welcome": 1}))
+    text = str((body or {}).get("text") or "").strip()[:MAX_TEXT] or cfg["text"]
+    image = (body or {}).get("image")
+    return await render(get_db(), text, "Paula", cfg["image"] if not isinstance(image, str) else image)
 
 
 @settings_router.post("/discord/welcome/test")
 async def discord_welcome_test(body: dict, me: dict = Depends(require_club_admin())):
     """„An mich senden“ (#574): als Direktnachricht an das eigene verknüpfte Konto - zählt nicht."""
     from services.discord_welcome import MAX_TEXT, send_test
-    return await send_test(get_db(), me, str((body or {}).get("text") or "")[:MAX_TEXT])
+    image = (body or {}).get("image")
+    return await send_test(get_db(), me, str((body or {}).get("text") or "")[:MAX_TEXT], image if isinstance(image, str) else None)
 
 
 @settings_router.post("/discord/resend/{log_id}")

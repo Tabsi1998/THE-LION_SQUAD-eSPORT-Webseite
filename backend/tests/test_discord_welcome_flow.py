@@ -132,3 +132,25 @@ async def test_send_to_me_needs_a_linked_account_and_does_not_count(flow, dms):
     dms.answers["next"] = {"ok": False, "reason": "forbidden"}
     closed = (await flow.post("/api/settings/discord/welcome/test", json={})).json()
     assert closed["reason"] == "dm_forbidden" and "Direktnachrichten" in closed["error"]
+
+
+@pytest.mark.asyncio
+async def test_a_background_image_goes_under_the_welcome(flow, dms, monkeypatch):
+    """#2785: der Willkommen-Hintergrund der Markenlinie als großes Bild - einstellbar, in Vorschau und Versand gleich."""
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://lionsquad.example")
+    await admin(flow)
+    image = "https://lionsquad.example/api/static/uploads/willkommen.png"
+    assert (await flow.put("/api/settings/discord", json={"welcome": {"enabled": True, "image": image}})).status_code == 200
+    welcome = (await flow.get("/api/settings/discord")).json()["welcome"]
+    assert welcome["image"] == image and welcome["preview"]["embed"]["image"]["url"] == image
+
+    for bad in ("http://lionsquad.example/x.png", "//evil.example/x.png", "javascript:alert(1)"):
+        assert (await flow.put("/api/settings/discord", json={"welcome": {"image": bad}})).status_code == 400, bad
+    draft = (await flow.post("/api/settings/discord/welcome/preview", json={"image": "/api/static/uploads/neu.png"})).json()
+    assert draft["embed"]["image"]["url"] == "https://lionsquad.example/api/static/uploads/neu.png", "Entwurf, noch nicht gespeichert"
+
+    assert (await discord_welcome.greet(flow.db, NEWCOMER, "Leon"))["ok"] is True
+    assert dms[0]["embed"]["image"]["url"] == image
+
+    assert (await flow.put("/api/settings/discord", json={"welcome": {"image": ""}})).status_code == 200
+    assert "image" not in (await flow.get("/api/settings/discord")).json()["welcome"]["preview"]["embed"], "leer heißt: kein Bild"
