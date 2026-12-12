@@ -32,7 +32,7 @@ test("Pfad, Dateiname, Link und Text wie im Web", () => {
   expect(rewardShareLink(AWARD)).toBe("https://verein.example/tournaments/cod-liga-season-1");
   expect(rewardShareLink({ ...AWARD, url: "/liga/cod/gesamt" })).toBe("https://verein.example/liga/cod/gesamt");
   expect(rewardShareLink({ id: "x" })).toBe("https://verein.example");
-  expect(rewardShareText(AWARD)).toBe("Meister Ölberg · Season 1 · Liga 1 · THE LION SQUAD");
+  expect(rewardShareText(AWARD)).toBe("Meister Ölberg · Season 1 · Liga 1 · THE LION SQUAD - eSPORTS");
 });
 
 test("Gesamtwertung ohne öffentliche Seite lässt sich nicht teilen", () => {
@@ -59,7 +59,7 @@ test("ohne Teilen-Menü für Dateien teilt es den Link mit Text", async () => {
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   expect(await shareRewardImage(AWARD)).toBe("shared");
   expect(mockFs.downloadAsync).not.toHaveBeenCalled();
-  expect((share.mock.calls[0][0] as { message: string }).message).toBe("Meister Ölberg · Season 1 · Liga 1 · THE LION SQUAD https://verein.example/tournaments/cod-liga-season-1");
+  expect((share.mock.calls[0][0] as { message: string }).message).toBe("Meister Ölberg · Season 1 · Liga 1 · THE LION SQUAD - eSPORTS https://verein.example/tournaments/cod-liga-season-1");
   share.mockRejectedValueOnce(new Error("nein"));
   expect(await shareRewardLink(AWARD)).toBe("failed");
   share.mockRestore();

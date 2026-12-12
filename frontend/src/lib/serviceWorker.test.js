@@ -146,10 +146,10 @@ describe("Browser-Benachrichtigungen im Service Worker (#1163)", () => {
 
   test("ohne lesbaren Inhalt kommt eine schlichte Meldung, ohne Knopf-Unterstützung keine Knöpfe", async () => {
     const empty = await pushWorker().push(undefined);
-    expect(empty.title).toBe("THE LION SQUAD");
+    expect(empty.title).toBe("THE LION SQUAD - eSPORTS");
     expect(empty.options.data.url).toBe("/notifications");
     const broken = await pushWorker().push("{kaputt");
-    expect(broken.title).toBe("THE LION SQUAD");
+    expect(broken.title).toBe("THE LION SQUAD - eSPORTS");
     const noButtons = await pushWorker({ maxActions: 0 }).push({ title: "x", url: "/a", actions: [{ action: "a", title: "A", url: "/a" }] });
     expect(noButtons.options.actions).toBeUndefined();
   });

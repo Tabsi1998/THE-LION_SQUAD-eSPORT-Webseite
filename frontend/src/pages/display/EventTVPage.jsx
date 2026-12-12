@@ -115,7 +115,7 @@ function EventTv() {
   return (
     <div className="tv-page" data-testid="event-tv">
       <TvHeader
-        kicker="THE LION SQUAD · EVENT LIVE"
+        kicker="THE LION SQUAD - eSPORTS · EVENT LIVE"
         title={event.name}
         hero={heroImage}
         subtitle={(plan || place) ? (

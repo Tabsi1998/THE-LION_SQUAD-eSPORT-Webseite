@@ -321,7 +321,7 @@ export function NewYearGreeting({ season, screen }: { season: ActiveSeason; scre
   const state = countdownState(now, showStart);
   const year = data.new_year || newYearOf(data.show_start);
   const still = season.effective === "subtle" || reducedMotion;
-  const greeting = season.texts?.greeting || "Frohes neues Jahr wünscht THE LION SQUAD";
+  const greeting = season.texts?.greeting || "Frohes neues Jahr wünscht THE LION SQUAD - eSPORTS";
   const beat = useRef(new RNAnimated.Value(0)).current;
   const [toast, setToast] = useState(false);
   const [covered, setCovered] = useState(() => anyOverlayOpen());

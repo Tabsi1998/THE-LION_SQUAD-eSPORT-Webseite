@@ -60,7 +60,7 @@ export function skyLayers({ season, budget = 0, reducedMotion = false }) {
 /** Der Gruß am Ostersonntag und -montag, einmal je Tag: eine Karte unten mit dem Text aus dem Admin. */
 export function Toast({ season }) {
   const [open, setOpen] = useState(false);
-  const greeting = season.texts?.greeting || "Frohe Ostern wünscht THE LION SQUAD";
+  const greeting = season.texts?.greeting || "Frohe Ostern wünscht THE LION SQUAD - eSPORTS";
   const due = greetingDay(season) && !isQuiet(season);
   useEffect(() => {
     if (!due || typeof window === "undefined" || toastShownToday(GREETING_KEY)) return undefined;

@@ -567,7 +567,7 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
           </FormGrid>
         )}
         <FormGrid cols={3}>
-          <TextField label="Veranstalter" value={form.organizer_name} onChange={(v) => set("organizer_name", v)} placeholder="THE LION SQUAD oder extern" />
+          <TextField label="Veranstalter" value={form.organizer_name} onChange={(v) => set("organizer_name", v)} placeholder="THE LION SQUAD - eSPORTS oder extern" />
           <TextField label="Veranstalter-Link" value={form.organizer_url} onChange={(v) => set("organizer_url", v)} placeholder="https://…" />
           <TextField label="Kontakt" value={form.contact} onChange={(v) => set("contact", v)} placeholder="Name oder E-Mail" />
         </FormGrid>

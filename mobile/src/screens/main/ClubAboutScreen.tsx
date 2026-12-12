@@ -59,7 +59,7 @@ export function ClubAboutScreen({ navigation }: Props) {
   useEffect(() => { load(); }, [load]);
 
   const texts = about?.texts || {};
-  const name = String(texts.hero_title || about?.organization?.name || clubName || "THE LION SQUAD").replace(/\s+/g, " ").trim();
+  const name = String(texts.hero_title || about?.organization?.name || clubName || "THE LION SQUAD - eSPORTS").replace(/\s+/g, " ").trim();
   const intro = firstParagraph(texts.hero_text);
   const values = firstParagraph(texts.values_text, 420);
   const pillars = pillarList(about);

@@ -45,7 +45,7 @@ function Chip({ testId, active, tone = "brand", onClick, children }) {
 export default function TournamentsPage() {
   useDocumentTitle(
     "eSports Turniere",
-    "Aktuelle eSports Turniere von THE LION SQUAD: Anmeldung, Check-in, Brackets, Spielpläne und Ranglisten für Gaming Events in Tirol."
+    "Aktuelle eSports Turniere von THE LION SQUAD - eSPORTS: Anmeldung, Check-in, Brackets, Spielpläne und Ranglisten für Gaming Events in Tirol."
   );
 
   const [searchParams, setSearchParams] = useSearchParams();

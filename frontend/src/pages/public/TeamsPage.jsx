@@ -79,7 +79,7 @@ const TEAM_LIST_LIMIT = 90;
 function TeamList() {
   useDocumentTitle(
     "Teams & Clans",
-    "Teams, Co-Teams und Clans der THE LION SQUAD Gaming Community: Profile, Mitglieder, Beitrittscodes und eSports Organisation."
+    "Teams, Co-Teams und Clans der Gaming Community von THE LION SQUAD - eSPORTS: Profile, Mitglieder, Beitrittscodes und eSports Organisation."
   );
 
   const { user } = useAuth();
@@ -211,7 +211,7 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
 function TeamDetail({ id }) {
   useDocumentTitle(
     "Teamprofil",
-    "Teamprofil der THE LION SQUAD Gaming Community mit Mitgliedern, Co-Teams und eSports Infos.",
+    "Teamprofil aus der Gaming Community von THE LION SQUAD - eSPORTS mit Mitgliedern, Co-Teams und eSports Infos.",
     { canonical: `${window.location.origin}/teams/${id}` }
   );
 

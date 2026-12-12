@@ -10,7 +10,7 @@ export function achievementShareUrl(awardId: string): string {
   return `${WEB_BASE_URL}/achievements/a/${encodeURIComponent(awardId)}`;
 }
 
-export function achievementShareText({ name, materialName, clubName = "THE LION SQUAD" }: { name: string; materialName?: string | null; clubName?: string }): string {
+export function achievementShareText({ name, materialName, clubName = "THE LION SQUAD - eSPORTS" }: { name: string; materialName?: string | null; clubName?: string }): string {
   const material = materialName ? ` (${materialName})` : "";
   return `Ich habe „${name}“${material} bei ${clubName} freigeschaltet.`;
 }

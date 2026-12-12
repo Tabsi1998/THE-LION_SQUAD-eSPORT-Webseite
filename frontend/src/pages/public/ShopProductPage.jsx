@@ -82,7 +82,7 @@ export default function ShopProductPage() {
   const data = state.data;
   const product = data?.product;
   const variants = useMemo(() => data?.variants || [], [data]);
-  useDocumentTitle(product ? `${product.title} – Vereinsshop` : "Vereinsshop", product?.description?.slice(0, 160) || "Merchandise von THE LION SQUAD.", { robots: "noindex, follow" });
+  useDocumentTitle(product ? `${product.title} – Vereinsshop` : "Vereinsshop", product?.description?.slice(0, 160) || "Merchandise von THE LION SQUAD - eSPORTS.", { robots: "noindex, follow" });
 
   const colors = useMemo(() => colorsOf(variants).map((entry) => ({ ...entry, value: entry.color })), [variants]);
   const sizes = useMemo(() => sizesOf(variants, choice.color).map((entry) => ({ ...entry, value: entry.size })), [variants, choice.color]);

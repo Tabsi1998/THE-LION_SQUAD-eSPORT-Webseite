@@ -200,7 +200,7 @@ test("Teilen öffnet das Teilen-Menü mit dem Text des Webs - private Erfolge la
   await fireEvent.press(screen.getByTestId("achievement-share-matches_played_1"));
   expect(shareSpy).toHaveBeenCalledTimes(1);
   const [content] = shareSpy.mock.calls[0] as [{ message: string; url: string }];
-  expect(content.message).toContain("Ich habe „Spielmacher I“ (Holz) bei THE LION SQUAD freigeschaltet.");
+  expect(content.message).toContain("Ich habe „Spielmacher I“ (Holz) bei THE LION SQUAD - eSPORTS freigeschaltet.");
   expect(content.url).toMatch(/\/achievements\/a\/aw1$/);
   await view.unmount();
 

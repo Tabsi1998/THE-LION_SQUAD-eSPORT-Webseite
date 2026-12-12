@@ -57,7 +57,7 @@ test("je Bereich eigene Seiten mit Namen - auch ohne Event-Seite; Telefon erst m
   renderAt("/print/events/winterfest?teile=dienstplan");
   const sheets = await screen.findAllByTestId("print-sheet-dienstplan");
   expect(sheets).toHaveLength(2);
-  expect(sheets[0]).toHaveTextContent("THE LION SQUAD · Dienstplan · Einlass");
+  expect(sheets[0]).toHaveTextContent("THE LION SQUAD - eSPORTS · Dienstplan · Einlass");
   expect(sheets[0]).toHaveTextContent("Winterfest");
   expect(sheets[0]).toHaveTextContent("Haupteingang · Ansprechperson Lena Leitung");
   expect(sheets[0]).toHaveTextContent("Anna Helferin");

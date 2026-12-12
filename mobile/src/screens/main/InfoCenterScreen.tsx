@@ -49,7 +49,7 @@ const SECTION_INTRO: Record<SectionKey, string> = {
   partners: "Vereine und Projekte, mit denen wir zusammenarbeiten.",
   events: "Kommende Termine des Vereins.",
   benefits: "Was dir die Mitgliedschaft bringt.",
-  references: "Externe Turniere und Ligen, bei denen THE LION SQUAD angetreten ist.",
+  references: "Externe Turniere und Ligen, bei denen THE LION SQUAD - eSPORTS angetreten ist.",
   profiles: "Öffentliche Spielerprofile der Community.",
 };
 
@@ -256,7 +256,7 @@ function Partners({ items, onOpenSeason }: { items: any[]; onOpenSeason: (target
                   <Heading>{partner.name || partner.display_name || partner.username}</Heading>
                   <Badge label={partner.kind || partner.internal_role || "Partner"} />
                 </View>
-                <Muted>{partner.description || `${partner.country || "Community"} · ${(partner.favorite_games || []).join(", ") || "THE LION SQUAD"}`}</Muted>
+                <Muted>{partner.description || `${partner.country || "Community"} · ${(partner.favorite_games || []).join(", ") || "THE LION SQUAD - eSPORTS"}`}</Muted>
                 {Array.isArray(partner.channels) && partner.channels.length ? (
                   <View style={styles.channelRow}>
                     {(partner.channels as PartnerChannel[]).map((channel, index) => (

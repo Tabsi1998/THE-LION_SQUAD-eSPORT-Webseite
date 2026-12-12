@@ -38,7 +38,7 @@ export function rewardShareLink(award?: Partial<ShareableAward> | null): string 
 }
 
 export function rewardShareText(award?: Partial<ShareableAward> | null): string {
-  return [award?.reward?.name, award?.reward?.art?.season, award?.reward?.art?.division, "THE LION SQUAD"].filter(Boolean).join(" · ");
+  return [award?.reward?.name, award?.reward?.art?.season, award?.reward?.art?.division, "THE LION SQUAD - eSPORTS"].filter(Boolean).join(" · ");
 }
 
 /** Link mit Text ins Teilen-Menü. Abbrechen ist kein Fehler. */

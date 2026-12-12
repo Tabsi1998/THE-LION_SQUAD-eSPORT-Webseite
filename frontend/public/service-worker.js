@@ -158,7 +158,7 @@ function readPush(event) {
     .slice(0, 2)
     .map((item) => ({ action: item.action.slice(0, 40), title: item.title.slice(0, 40), url: samePath(item.url) }));
   return {
-    title: pushText(data.title, 120) || "THE LION SQUAD",
+    title: pushText(data.title, 120) || "THE LION SQUAD - eSPORTS",
     options: {
       body: pushText(data.body, 180),
       icon: PUSH_ICON,

@@ -27,7 +27,7 @@ beforeEach(() => {
 
 test("ohne Provider die eingebauten Werte", async () => {
   await render(<Probe />);
-  expect(screen.getByTestId("probe")).toHaveTextContent("THE LION SQUAD||eingebaut");
+  expect(screen.getByTestId("probe")).toHaveTextContent("THE LION SQUAD - eSPORTS||eingebaut");
   expect(mockGet).not.toHaveBeenCalled();
 });
 
@@ -57,5 +57,5 @@ test("ohne Netz bleiben die eingebauten Werte stehen", async () => {
     </BrandingProvider>,
   );
   await waitFor(() => expect(mockGet).toHaveBeenCalled());
-  expect(screen.getByTestId("probe")).toHaveTextContent("THE LION SQUAD||eingebaut");
+  expect(screen.getByTestId("probe")).toHaveTextContent("THE LION SQUAD - eSPORTS||eingebaut");
 });

@@ -54,9 +54,9 @@ export function SeasonHighlightCard({ profile, level, stats, awards, crown, seas
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `tls-highlight-${profile.username || "spieler"}.png`, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: `${profile.display_name || profile.username} · THE LION SQUAD` });
+        await navigator.share({ files: [file], title: `${profile.display_name || profile.username} · THE LION SQUAD - eSPORTS` });
       } else if (navigator.share) {
-        await navigator.share({ title: `${profile.display_name || profile.username} · THE LION SQUAD`, url: window.location.href });
+        await navigator.share({ title: `${profile.display_name || profile.username} · THE LION SQUAD - eSPORTS`, url: window.location.href });
       } else {
         await navigator.clipboard.writeText(window.location.href);
         toast.success("Profil-Link kopiert — Karte wurde zusätzlich heruntergeladen.");

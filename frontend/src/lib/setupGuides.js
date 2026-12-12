@@ -60,7 +60,7 @@ export const SETUP_GUIDES = {
     summary: "Eine Twitch-App (Helix) erkennt, wer gerade live ist, und lässt Mitglieder ihr Twitch-Konto verknüpfen. Das Twitch-Konto, das die App anlegt, braucht Zwei-Faktor.",
     steps: [
       { text: "Twitch Developer Console öffnen (mit dem Vereinskonto anmelden) → „Register Your Application“.", link: { href: "https://dev.twitch.tv/console/apps", label: "Twitch Developer Console" } },
-      { text: "Name z. B. „THE LION SQUAD Website“. Bei „OAuth Redirect URLs“ genau diese Adresse eintragen (ohne Schrägstrich am Ende):", copy: "{origin}/api/platform-links/twitch/callback" },
+      { text: "Name z. B. „THE LION SQUAD - eSPORTS“. Bei „OAuth Redirect URLs“ genau diese Adresse eintragen (ohne Schrägstrich am Ende):", copy: "{origin}/api/platform-links/twitch/callback" },
       { text: "Category „Website Integration“, Client Type „Confidential“ → „Create“." },
       { text: "Bei der App auf „Manage“: die Client ID kopieren → hier „Twitch Client ID“. „New Secret“ klicken, kopieren → hier „Twitch Client Secret“. Speichern." },
       { text: "„TLS Twitch Channel“ = der Kanalname des Vereins (nur der Name, keine Adresse) – so erscheint der Vereinsstream auf der Startseite." },
@@ -75,7 +75,7 @@ export const SETUP_GUIDES = {
     where: { to: "/admin/settings/google", label: "Verbindungen → Google" },
     summary: "Anmeldung mit dem Google-Konto über ein Google-Cloud-Projekt des Vereins. Es braucht nur eine Web-Client-ID, kein Secret.",
     steps: [
-      { text: "Google Cloud Console → Projekt anlegen oder wählen (z. B. „THE LION SQUAD Website“).", link: { href: "https://console.cloud.google.com/apis/credentials", label: "Google Cloud Console – Anmeldedaten" } },
+      { text: "Google Cloud Console → Projekt anlegen oder wählen (z. B. „THE LION SQUAD - eSPORTS“).", link: { href: "https://console.cloud.google.com/apis/credentials", label: "Google Cloud Console – Anmeldedaten" } },
       { text: "„OAuth-Zustimmungsbildschirm“: Nutzertyp „Extern“, App-Name, Support-E-Mail, Logo optional, Bereiche „email“ und „profile“ – dann „Veröffentlichen“ (sonst können sich nur Testnutzer anmelden)." },
       { text: "„Anmeldedaten erstellen“ → „OAuth-Client-ID“ → Anwendungstyp „Webanwendung“." },
       { text: "Bei „Autorisierte JavaScript-Quellen“ die Adresse der Website eintragen:", copy: "{origin}" },
@@ -415,7 +415,7 @@ export const SETUP_GUIDES = {
     summary: "Eine App-Registrierung bei Microsoft (Azure). Mitglieder melden sich mit dem Microsoft-Konto an; die Website holt daraus den Gamertag.",
     steps: [
       { text: "Azure-Portal → „App-Registrierungen“ → „Neue Registrierung“.", link: { href: "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade", label: "Azure – App-Registrierungen" } },
-      { text: "Name z. B. „THE LION SQUAD Website“; unterstützte Kontotypen „Nur persönliche Microsoft-Konten“; Umleitungs-URI (Web):", copy: "{origin}/api/platform-links/xbox/callback" },
+      { text: "Name z. B. „THE LION SQUAD - eSPORTS“; unterstützte Kontotypen „Nur persönliche Microsoft-Konten“; Umleitungs-URI (Web):", copy: "{origin}/api/platform-links/xbox/callback" },
       { text: "Übersicht: „Anwendungs-ID (Client)“ kopieren → hier „Anwendungs-ID“. „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“ → den Wert (nicht die ID) kopieren → hier „Geheimer Clientschlüssel“. Speichern, „prüfen“." },
     ],
     notes: ["Die Website fragt „XboxLive.signin“ ab und liest nur XUID und Gamertag.", "Microsoft-Konten ohne Xbox-Profil brechen mit einem Hinweis ab."],

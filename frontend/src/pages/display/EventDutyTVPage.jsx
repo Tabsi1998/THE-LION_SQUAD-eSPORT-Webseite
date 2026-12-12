@@ -190,7 +190,7 @@ function EventDutyTv() {
       : <TvPill tone="muted">{nextStart ? `Dienst ab ${nextStart}` : "Niemand im Dienst"}</TvPill>;
   return (
     <div className="tv-page" data-testid="event-duty-tv">
-      <TvHeader kicker="THE LION SQUAD · DIENSTPLAN" live={onDuty > 0} title="Wer ist gerade wo" subtitle={board.event?.name} aside={pill} />
+      <TvHeader kicker="THE LION SQUAD - eSPORTS · DIENSTPLAN" live={onDuty > 0} title="Wer ist gerade wo" subtitle={board.event?.name} aside={pill} />
       <DisplayStatusBanner error={loadError} lastUpdated={lastUpdated} label="Dienstplan" onRetry={load} />
       <main className="tv-main" data-testid="tv-main">
         {board.cancelled ? (

@@ -42,7 +42,7 @@ export function RewardShareButton({ award, nav = typeof navigator !== "undefined
   }, [mobile, image, award]);
   if (!canShareReward(award)) return null;
   const url = rewardShareLink(award);
-  const text = [award?.reward?.name, award?.reward?.art?.season, award?.reward?.art?.division, "THE LION SQUAD"].filter(Boolean).join(" · ");
+  const text = [award?.reward?.name, award?.reward?.art?.season, award?.reward?.art?.division, "THE LION SQUAD - eSPORTS"].filter(Boolean).join(" · ");
   const button = "tls-btn inline-flex min-h-[44px] items-center justify-center gap-2 px-3 py-2 tls-type-label rounded-sm";
   if (mobile) {
     const share = async () => {

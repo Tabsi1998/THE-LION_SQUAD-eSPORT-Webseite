@@ -76,7 +76,7 @@ test("403, 404 and 500 views explain recovery and stay out of search indexes", a
     // Nur die Kachel der Fehlerseite - der Footer hat seit #403 ebenfalls einen Link „Turniere“.
     await expect(page.locator("#main-content").getByRole("link", { name: "Turniere" })).toHaveAttribute("href", "/tournaments");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
-    await expect(page).toHaveTitle(new RegExp(`^${entry.code} .+THE LION SQUAD$`));
+    await expect(page).toHaveTitle(new RegExp(`^${entry.code} .+THE LION SQUAD - eSPORTS$`));
   }
 
   await page.goto("/403");

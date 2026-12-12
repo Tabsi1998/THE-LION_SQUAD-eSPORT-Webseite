@@ -12,7 +12,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 // hierfür (backend/services/mail_digest_link.py) und ändert nur den Rhythmus der Mails.
 
 export default function DigestInstantPage() {
-  useDocumentTitle("Zurück auf Einzelmails", "Mails von THE LION SQUAD wieder einzeln bekommen.", { robots: "noindex, nofollow" });
+  useDocumentTitle("Zurück auf Einzelmails", "Mails von THE LION SQUAD - eSPORTS wieder einzeln bekommen.", { robots: "noindex, nofollow" });
   const [params, setParams] = useSearchParams();
   // Den Schlüssel einmal lesen und dann aus der Adresse nehmen (Verlauf, Lesezeichen, Weitergeben); er geht im Body hinaus.
   const [token] = useState(() => params.get("token") || "");

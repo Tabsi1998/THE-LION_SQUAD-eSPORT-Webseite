@@ -28,7 +28,7 @@ export function icsFor(item, now = new Date()) {
   const window = calendarWindow(item);
   if (!window) return "";
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//THE LION SQUAD//Website//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//THE LION SQUAD//Website//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", // vereinsname: ok – feste Kennung des Kalenders
     "BEGIN:VEVENT",
     `UID:${item.kind || "event"}-${item.id}@lionsquad.at`,
     `DTSTAMP:${stamp(now)}`,

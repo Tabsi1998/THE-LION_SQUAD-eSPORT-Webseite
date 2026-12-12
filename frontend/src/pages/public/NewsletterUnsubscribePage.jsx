@@ -11,7 +11,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 // Knopf - Linkvorschauen und Virenscanner öffnen den Link, ohne etwas auszulösen. Kein Login nötig.
 
 export default function NewsletterUnsubscribePage() {
-  useDocumentTitle("Newsletter abbestellen", "Newsletter von THE LION SQUAD abbestellen.", { robots: "noindex, nofollow" });
+  useDocumentTitle("Newsletter abbestellen", "Newsletter von THE LION SQUAD - eSPORTS abbestellen.", { robots: "noindex, nofollow" });
   const [params, setParams] = useSearchParams();
   // Den Schlüssel einmal lesen und dann aus der Adresse nehmen (Verlauf, Lesezeichen, Weitergeben); er geht im Body hinaus.
   const [token] = useState(() => params.get("token") || "");

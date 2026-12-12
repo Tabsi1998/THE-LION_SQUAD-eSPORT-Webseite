@@ -33,7 +33,7 @@ export default function TournamentStandingsPage() {
   const [t, setT] = useState(null);
   const trail = useLeagueTrail(t);
   const [rows, setRows] = useState([]);
-  const seoDescription = seoTextPreview(t?.description, "Rangliste und Ergebnisse des eSports Turniers von THE LION SQUAD.");
+  const seoDescription = seoTextPreview(t?.description, "Rangliste und Ergebnisse des eSports Turniers von THE LION SQUAD - eSPORTS.");
   useDocumentTitle(`${t?.title || "Turnier"} Rangliste`, seoDescription, {
     image: t?.banner_url,
     canonical: t?.slug ? `${window.location.origin}/tournaments/${t.slug}/standings` : undefined,
