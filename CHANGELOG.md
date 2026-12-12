@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.131.0 (12.12.2026)
+
+### Neu
+
+* **sponsoren:** Reichweite messen – Klicks, Sichtbarkeit und TV-Bildzeit im Sponsoring-Bericht (#2946)
+
 ## 1.130.0 (11.12.2026)
 
 ### Neu
