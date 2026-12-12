@@ -164,3 +164,42 @@ async def test_command_answers_are_in_club_style(monkeypatch):
     kwargs = await discord_runtime.answer_kwargs({"embed": {"title": "Rangliste", "description": "1. Paula"}})
     out = kwargs["embed"].to_dict()
     assert out["color"] == 0x23AAE1 and out["footer"]["text"] == CLUB_NAME and out["thumbnail"]["url"] == LOGO
+
+
+# ---------------------------------------------------------------- Text-Regeln (#2785)
+
+@pytest.mark.parametrize("text", ["Werde Teil unseres Rudels!", "Ein Verein mit Jugendlichen", "Komm zur Fast Lap am Samstag", "FAST LAP heute"])
+def test_wording_rules_catch_what_the_brand_line_forbids(text):
+    assert discord_style.wording_problems(text)
+
+
+@pytest.mark.parametrize("text", ["Komm in die Community!", "Fast Lap Challenge am Samstag", "3 Fast Laps gefahren", ""])
+def test_wording_rules_let_good_text_pass(text):
+    assert discord_style.wording_problems(text) == []
+
+
+@pytest.mark.parametrize("kind", sorted(discord_design.KINDS))
+def test_every_default_template_keeps_the_wording_rules(kind):
+    assert discord_design.validate(kind, discord_design.default_template(kind)) == []
+
+
+def test_a_template_breaking_a_wording_rule_cannot_be_saved():
+    template = {**discord_design.default_template("news"), "description": "Werde Teil des Rudels – {text}"}
+    errors = discord_design.validate("news", template)
+    assert any("Rudel" in error and "Text" in error for error in errors)
+    fine = {**discord_design.default_template("news"), "description": "Komm in die Community – {text}"}
+    assert discord_design.validate("news", fine) == []
+
+
+def test_welcome_follows_the_wording_rules_and_links_the_linktree():
+    from services import discord_welcome
+
+    assert discord_style.wording_problems(discord_welcome.DEFAULT_TEXT) == []
+    assert discord_style.INVITE in discord_welcome.DEFAULT_TEXT and discord_style.FAST_LAP in discord_welcome.DEFAULT_TEXT
+    assert {"label": "Alle Links", "url": "https://linktr.ee/TheLionSquadeSports"} in discord_welcome.BUTTONS
+
+
+def test_the_bot_calls_it_fast_lap_challenge():
+    from services import discord_targets
+
+    assert discord_targets.EVENTS["f1.new_leader"]["label"].startswith(discord_style.FAST_LAP)

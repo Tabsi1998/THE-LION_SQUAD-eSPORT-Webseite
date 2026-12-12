@@ -6,7 +6,7 @@ import { DiscordMessagePreview } from "@/components/tls/DiscordMessagePreview";
 import { formatWhen } from "@/lib/datetime";
 
 // Willkommensnachricht (#574): wer neu auf den Discord-Server kommt, bekommt vom Bot eine Direktnachricht -
-// einmal je Person, mit „Auf der Website anmelden“ und „Konto verknüpfen“. Standard aus, bis der Text geprüft
+// einmal je Person, mit „Auf der Website anmelden“, „Konto verknüpfen“ und „Alle Links“ (Linktree, #2785). Standard aus, bis der Text geprüft
 // ist. Die Vorschau baut der Server mit derselben Funktion wie den Versand.
 
 const PREVIEW_DELAY_MS = 400;
@@ -93,8 +93,8 @@ export function DiscordWelcomePanel() {
       <div>
         <div className="font-bold uppercase inline-flex items-center gap-2"><UserPlus className="w-4 h-4 text-[#5865F2]" /> Willkommensnachricht</div>
         <p className="mt-1 tls-type-small text-white/50">
-          Wer neu auf den Discord-Server kommt, bekommt vom Bot eine Direktnachricht – einmal je Person, mit den Knöpfen „Auf der Website anmelden“
-          und „Konto verknüpfen“. <code>{"{name}"}</code> wird der Name im Discord, <code>{"{verein}"}</code> der Vereinsname. Lässt jemand keine
+          Wer neu auf den Discord-Server kommt, bekommt vom Bot eine Direktnachricht – einmal je Person, mit den Knöpfen „Auf der Website anmelden“,
+          „Konto verknüpfen“ und „Alle Links“. <code>{"{name}"}</code> wird der Name im Discord, <code>{"{verein}"}</code> der Vereinsname. Lässt jemand keine
           Direktnachrichten zu, passiert nichts – das zählt nur unten mit.
         </p>
       </div>

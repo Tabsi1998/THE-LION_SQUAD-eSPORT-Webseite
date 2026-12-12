@@ -336,6 +336,8 @@ Vorlage. Querverweise am Hauptserver (#627) sind absichtlich nicht gestaltbar - 
 die Vorschau von `/verteilen`) und in den Vorschauen der Verwaltung (Gestaltung, Meldungen, Willkommen). Es ergänzt
 nur, was fehlt, und ist idempotent; der Test `tests/test_discord_style_unit.py` prüft jede Vorlage und die Sendestellen.
 Neue Nachrichtenarten brauchen deshalb keine eigene Fußzeile oder Farbe - nur eine Statusfarbe, wenn sie etwas bedeutet.
+Die Text-Regeln der Markenlinie stehen ebenfalls dort (`wording_problems`, `FAST_LAP`, `INVITE`, `LINKTREE_URL`);
+`discord_design.validate` lehnt Vorlagen mit einem Verstoß ab (Platzhalter zählen nicht mit).
 
 **Stream-Meldungen je Stream** (Reiter „Einbettungen & Termine“ → „Stream-Meldungen“): Sobald jemand aus dem Verein
 live geht – dieselbe Regel wie die Startseite (aktive Mitgliedschaft, Mitgliederprofil) –, postet der Bot eine Meldung

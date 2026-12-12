@@ -32,7 +32,7 @@ EVENTS = {
     "tournament.completed": {"target": "events", "label": "Turnier: beendet", "default": True, "game": True},
     "tournament.results_published": {"target": "events", "label": "Turnier: Ergebnisse veröffentlicht", "default": True, "game": True},
     "tournament.stream_live": {"target": "events", "label": "Turnier: Teilnehmer streamt", "default": True, "game": True},
-    "f1.new_leader": {"target": "events", "label": "Fast Lap: neue Bestzeit", "default": True, "game": True},
+    "f1.new_leader": {"target": "events", "label": "Fast Lap Challenge: neue Bestzeit", "default": True, "game": True},
     "membership.application": {"target": "board", "label": "Neuer Mitgliedsantrag", "default": False},
     "contact.request": {"target": "board", "label": "Neue Kontaktanfrage", "default": False},
     # Wunschnummer (#2034): ein Mitglied möchte eine andere Nummer - ohne Namen, ohne Nummer.
