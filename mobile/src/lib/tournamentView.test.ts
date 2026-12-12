@@ -101,6 +101,31 @@ describe("Tabellen", () => {
     expect(swiss[0].rows[0].cells).toEqual(["2", "2", "0", "0", "1", "2"]);
   });
 
+  test("Swiss mit Median-Buchholz (#1559, #2590): am Handy steht nur er - wie die Website, das einfache fällt weg", () => {
+    const rows = [
+      { registration_id: "a", display_name: "Alpha", rank: 1, played: 3, won: 3, lost: 0, drawn: 0, points: 9, buchholz: 7, median_buchholz: 3.5 },
+      { registration_id: "b", display_name: "Bravo", rank: 2, played: 3, won: 2, lost: 1, drawn: 0, points: 6, buchholz: 8, median_buchholz: 0 },
+    ];
+    const [table] = standingsTables(rows, "swiss", null);
+    expect(table.columns).toEqual(["Sp", "S", "U", "N", "MBH", "Pkt"]);
+    expect(table.rows.map((row) => row.cells[4])).toEqual(["3,5", "0"]);
+    // Ohne das Feld (älterer Server oder nicht gewählt): wie bisher das einfache Buchholz.
+    const [plain] = standingsTables(rows.map(({ median_buchholz: _m, ...row }) => row), "swiss", null);
+    expect(plain.columns).toEqual(["Sp", "S", "U", "N", "BH", "Pkt"]);
+    expect(plain.rows[0].cells[4]).toBe("7");
+  });
+
+  test("Swiss-Marken nach der Abschlussregel (#1559, #2590): weiter, ausgeschieden, Gleichstand an der Grenze", () => {
+    const rows = ["advanced", "tied", "eliminated", undefined, "unbekannt"].map((swiss_status, index) => ({
+      registration_id: `r${index}`, display_name: `T${index}`, rank: index + 1, played: 3, points: 3, buchholz: 1, swiss_status,
+    }));
+    const [table] = standingsTables(rows, "swiss", null);
+    expect(table.rows.map((row) => row.swiss?.text ?? null)).toEqual(["Weiter", "Gleichstand an der Grenze", "Ausgeschieden", null, null]);
+    expect(table.rows.map((row) => row.swiss?.tone ?? null)).toEqual(["advance", "tiebreak", "exit", null, null]);
+    // Außerhalb von Swiss gibt es keine Marke, auch wenn das Feld daherkommt.
+    expect(standingsTables(rows, "round_robin", null)[0].rows[0].swiss).toBeNull();
+  });
+
   test("leere Antwort und Ausgeschiedene", () => {
     expect(standingsTables([], "groups", null)).toEqual([]);
     expect(standingsTables(null, "swiss", null)).toEqual([]);
