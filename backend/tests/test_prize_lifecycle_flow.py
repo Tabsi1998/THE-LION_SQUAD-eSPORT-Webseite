@@ -140,7 +140,7 @@ async def test_the_deadline_starts_with_ready_and_open_prizes_never_expire(flow,
     assert deadline > (now_utc() + timedelta(days=89)).isoformat()
     assert mails == [(anna["id"], "prize_ready")]
     bell = await flow.db.notifications.find_one({"user_id": anna["id"], "kind": "prize_status"}, {"_id": 0})
-    assert bell["title"] == "Gewinn abholbereit" and bell["url"] == "/me/prizes"
+    assert bell["title"] == "Gewinn abholbereit" and bell["url"] == "/mein-bereich/rechnungen?tab=gewinne"
 
     await flow.db.prize_pickups.update_one({"id": old_open["id"]}, {"$set": {"pickup_deadline": past}})
     assert await prize_service.expire_overdue() == 1

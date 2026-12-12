@@ -261,7 +261,7 @@ async def _award(db, raffle: dict, user: dict, draw_id: str) -> str:
         await create_user_notification(
             user["id"], "Du hast gewonnen!",
             f"{raffle.get('title')}, {raffle.get('source_label')}: {raffle.get('prize_label')}. Du findest den Gewinn unter „Meine Gewinne“ – wir melden uns, sobald er abholbereit ist.",
-            url="/me/prizes", kind="prize_pending",
+            url="/mein-bereich/rechnungen?tab=gewinne", kind="prize_pending",
             meta={"source_type": "season", "raffle_id": raffle["id"], "pickup_id": pickup["id"], "dedupe_key": f"raffle:{raffle['id']}:{user['id']}"},
         )
     except Exception:  # noqa: BLE001 - der Gewinn steht; die Nachricht ist das Zweite

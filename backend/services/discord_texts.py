@@ -5,7 +5,7 @@ Ein Blatt ohne eigene Importe aus ``services`` - die Befehle (``discord_commands
 """
 from __future__ import annotations
 
-LINK_PATH = "/profile?tab=socials"
+LINK_PATH = "/mein-bereich/profil?tab=socials"
 NOT_LINKED = "Dein Discord-Konto ist nicht mit der Website verknüpft – mit `/verknuepfen` steht, wie es geht."
 
 

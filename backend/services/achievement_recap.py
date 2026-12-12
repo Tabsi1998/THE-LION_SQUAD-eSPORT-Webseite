@@ -110,7 +110,7 @@ async def queue_weekly_recaps(now: datetime | None = None) -> dict:
             display_name=user.get("display_name") or user.get("username") or "Löwe",
             week=recap["week"], xp_week=str(recap["xp_week"]), level=str(recap["level"]), level_title=recap["title"],
             unlocked="\n".join(recap["unlocked"]), next_up=recap["next_up"], bonus_hint=bonus_hint(recap["member"]),
-            url=f"{base}/profile?tab=achievements", preferences_url=f"{base}/profile?tab=notifications",
+            url=f"{base}/profile?tab=achievements", preferences_url=f"{base}/mein-bereich/benachrichtigungen",
             dedupe_key=f"{TEMPLATE}:{key}:{user_id}",
             mail_meta={"kind": TEMPLATE, "user_id": user_id, "week": key},
         )

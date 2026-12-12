@@ -1049,7 +1049,7 @@ async def declare_my_exit(body: SimpleExitBody, request: Request, me: dict = Dep
                                                 html="<p>{{member}} hat den Austritt aus dem Verein erklärt. Beende die Mitgliedschaft unter Admin → Mitglieder, wenn es so weit ist.</p>", exclude=me["id"])
     except Exception:  # noqa: BLE001 - die Erklärung ist gespeichert und steht in der Mitgliederliste
         logger.warning("[membership] Mail an den Vorstand zum Austritt fehlgeschlagen", exc_info=True)
-    await membership_notices.tell_person(me["id"], "Dein Austritt ist eingegangen", "Der Vorstand beendet deine Mitgliedschaft und meldet sich, wenn Fragen offen sind.", "/members/membership")
+    await membership_notices.tell_person(me["id"], "Dein Austritt ist eingegangen", "Der Vorstand beendet deine Mitgliedschaft und meldet sich, wenn Fragen offen sind.", "/mein-bereich/mitgliedschaft")
     return {"exit_request": request_doc}
 
 

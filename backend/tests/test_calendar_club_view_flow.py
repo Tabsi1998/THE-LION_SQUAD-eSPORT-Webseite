@@ -82,9 +82,9 @@ async def test_member_board_and_others_in_the_calendar(flow, fake):
     assert sorted(club_ids(payload)) == ["meeting-7", "shift-5-52"], "eigene Versammlung und eigene Schicht, nicht die freie, nicht die des Vorstands"
     by_id = {item["id"]: item for item in payload["items"]}
     meeting, shift = by_id["meeting-7"], by_id["shift-5-52"]
-    assert meeting["club_kind"] == "meeting" and meeting["path"] == "/members/meetings?meeting=7"
+    assert meeting["club_kind"] == "meeting" and meeting["path"] == "/mein-bereich/verein/versammlungen?meeting=7"
     assert meeting["start"].startswith("2026-10-24T16:00:00"), "18 Uhr Wiener Zeit"
-    assert shift["club_kind"] == "shift" and shift["path"] == "/members/helfen?event=5" and shift["mine"] is True
+    assert shift["club_kind"] == "shift" and shift["path"] == "/mein-bereich/verein/helfen?event=5" and shift["mine"] is True
     assert shift["start"].startswith("2026-10-10T20:00:00") and shift["end"].startswith("2026-10-10T23:00:00"), "über Mitternacht"
     starts = [item["start"] for item in payload["items"]]
     assert starts == sorted(starts), "Vereinstermine stehen nach Beginn zwischen den anderen"

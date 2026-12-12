@@ -68,8 +68,8 @@ test.describe("Handy (390 px)", () => {
     await expect(nav).toBeVisible();
     // Die Zahl der ungelesenen Chats kommt kurz nach dem Aufbau.
     await expect.poll(() => nav.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
-      .toEqual(["Start", "Events", "Community, 3 ungelesene Chats", "Verein", "Profil"]);
-    // „Profil“ führt seit #2059 nach Mein Bereich.
+      .toEqual(["Start", "Events", "Community, 3 ungelesene Chats", "Verein", "Mein Bereich"]);
+    // „Mein Bereich“ (bis #2580 „Profil“) führt seit #2059 nach /mein-bereich.
     const cases = [["events", /\/events$/], ["community", /\/community$/], ["verein", /\/verein$/], ["profile", /\/mein-bereich$/], ["home", /\/dashboard$/]];
     for (const [key, url] of cases) {
       await page.getByTestId(`bottom-nav-${key}`).click();
@@ -77,6 +77,27 @@ test.describe("Handy (390 px)", () => {
       await expect(page.getByTestId(`bottom-nav-${key}`)).toHaveAttribute("aria-current", "page");
     }
   });
+
+  // #2580: „Mein Bereich“ bricht in zwei Zeilen um - keine Beschriftung ragt aus ihrem Eintrag oder über den Rand, auch
+  // nicht bei 320 px; die Symbole stehen auf einer Höhe.
+  for (const width of [320, 390]) {
+    test(`die Beschriftungen passen in ihre Einträge (${width} px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await mockServer(page);
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("bottom-nav-profile")).toHaveText("Mein Bereich");
+      const boxes = await page.getByTestId("bottom-nav").getByRole("link").evaluateAll((links) => links.map((link) => {
+        const label = link.querySelector(".tls-type-label").getBoundingClientRect();
+        const box = link.getBoundingClientRect();
+        const icon = link.querySelector("svg").parentElement.getBoundingClientRect(); // der Rahmen - das aktive Symbol ist vergrößert
+        return { inside: label.left >= box.left - 0.5 && label.right <= box.right + 0.5, iconTop: Math.round(icon.top) };
+      }));
+      expect(boxes.map((item) => item.inside)).toEqual([true, true, true, true, true]);
+      expect(new Set(boxes.map((item) => item.iconTop)).size).toBe(1);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
 
   test("ein Tipp auf den aktiven Eintrag bringt nach oben", async ({ page }) => {
     await mockServer(page);

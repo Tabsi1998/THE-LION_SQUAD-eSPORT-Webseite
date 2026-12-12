@@ -48,7 +48,7 @@ async def test_a_new_player_without_id_and_the_captain_are_told(flow):
 
     player = await notes(flow, w, "Ida")
     assert [row["meta"]["reason"] for row in player] == ["league_id_missing"]
-    assert player[0]["url"] == "/profile?tab=gaming" and "Activision-ID" in player[0]["body"]
+    assert player[0]["url"] == "/mein-bereich/profil?tab=gaming" and "Activision-ID" in player[0]["body"]
     captain = await notes(flow, w, "Kapitaen")
     assert [row["meta"]["reason"] for row in captain] == ["league_id_missing_team"]
     assert "Ida" in captain[0]["body"]

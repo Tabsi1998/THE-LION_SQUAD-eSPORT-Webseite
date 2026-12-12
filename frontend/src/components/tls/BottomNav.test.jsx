@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-// Die Handy-Leiste (#1143, #1144): dieselben fünf Einträge wie die App - Home · Events · Community · Verein · Profil.
+// Die Handy-Leiste (#1143, #1144): dieselben fünf Einträge wie die App - Home · Events · Community · Verein · Mein Bereich (#2580, vorher „Profil“).
 // Der aktive Eintrag leuchtet auf allen seinen Seiten; ein Tipp darauf bringt auf der Übersicht ganz nach oben.
 
 const authState = { user: null };
@@ -24,15 +24,15 @@ beforeEach(() => {
   unread.value = 0;
 });
 
-test("Gast: fünf Einträge, Profil führt zur Anmeldung", () => {
+test("Gast: fünf Einträge, Mein Bereich führt zur Anmeldung", () => {
   renderAt("/");
   const links = ["home", "events", "community", "verein", "profile"].map((key) => screen.getByTestId(`bottom-nav-${key}`));
-  expect(links.map((link) => link.textContent)).toEqual(["Start", "Events", "Community", "Verein", "Profil"]);
+  expect(links.map((link) => link.textContent)).toEqual(["Start", "Events", "Community", "Verein", "Mein Bereich"]);
   expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/events", "/community", "/verein", "/login"]);
   expect(screen.getByTestId("bottom-nav-home")).toHaveAttribute("aria-current", "page");
 });
 
-test("angemeldet: Home ist das Dashboard, Profil führt nach Mein Bereich, an Community die Zahl der ungelesenen Chats", () => {
+test("angemeldet: Home ist das Dashboard, Mein Bereich führt nach /mein-bereich, an Community die Zahl der ungelesenen Chats", () => {
   authState.user = { id: "u-1", username: "neonfalke" };
   unread.value = 3;
   renderAt("/dashboard");

@@ -89,7 +89,7 @@ async def test_board_calls_members_once_a_day_and_the_topic_can_be_switched_off(
     assert sent.status_code == 200 and sent.json()["recipients"] == 2, "Paula und die Leise - nicht der Vorstand selbst, nie Gäste"
     notes = await flow.db.notifications.find({"kind": "helper_call"}, {"_id": 0}).to_list(10)
     assert [n["user_id"] for n in notes] == [paula["id"]], "wer das Thema ausschaltet, bekommt nichts"
-    assert notes[0]["title"] == "Helfer gesucht: Herbst-LAN" and notes[0]["url"] == "/members/helfen?event=5"
+    assert notes[0]["title"] == "Helfer gesucht: Herbst-LAN" and notes[0]["url"] == "/mein-bereich/verein/helfen?event=5"
     assert guest["id"] not in {n["user_id"] for n in notes}
 
     again = await flow.post("/api/membership/helper-calls/5")

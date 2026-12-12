@@ -629,7 +629,7 @@ async def _tell_player_id_missing(ctx: RosterContext, tournament: dict, user_id:
         "Spiel-ID für die Liga fehlt",
         f"{tournament.get('title') or 'Liga'}: Trag deine {labels(ctx.fields)} im Profil ein – ohne sie kannst du in der "
         "Liga nicht aufgestellt werden.",
-        url="/profile?tab=gaming",
+        url="/mein-bereich/profil?tab=gaming",
         kind="tournament_registration",
         meta={"tournament_id": tournament.get("id"), "reason": "league_id_missing",
               "dedupe_key": f"league-id-missing:{ctx.season_id}:{user_id}"},
@@ -652,7 +652,7 @@ async def _tell_id_problem(db, tournament: dict, registration: dict, row: dict) 
     name = registration.get("display_name") or tournament.get("title") or "Liga"
     url = f"/tournaments/{tournament.get('slug') or tournament.get('id')}"
     meta = {"tournament_id": tournament.get("id"), "reason": "league_id_problem"}
-    await create_user_notification(row["id"], "Spiel-ID prüfen", f"{tournament.get('title') or 'Liga'}: {row['reason']}", url="/profile?tab=gaming",
+    await create_user_notification(row["id"], "Spiel-ID prüfen", f"{tournament.get('title') or 'Liga'}: {row['reason']}", url="/mein-bereich/profil?tab=gaming",
                                    kind="tournament_registration", meta={**meta, "dedupe_key": f"league-id-problem:{tournament.get('id')}:{row['id']}"})
     for user_id in await _reachable_responsibles(db, registration):
         await create_user_notification(user_id, "Spiel-ID im Co-Team prüfen", f"{name}: {row['name']} – {row['reason']}", url=url,

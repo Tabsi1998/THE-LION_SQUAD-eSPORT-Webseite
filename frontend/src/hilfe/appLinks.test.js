@@ -1,9 +1,43 @@
 import FRAGEN from "./fragen.json";
+import { THEMEN } from "./index";
+import { legacyTarget } from "@/lib/meinBereichAlt";
 
-// Die Fragen gehen als Kopie in die App (mobile/scripts/sync-faq.js). Die App öffnet Links über targetFromUrl und kennt
-// /mein-bereich noch nicht - bis das App-Paket von #2059 kommt, nennen die Fragen die alten Adressen, die die Website
-// ohnehin nach Mein Bereich weiterleitet (Entscheidung 26.11., wie bei Mails und Push).
-test("FAQ-Fragen verlinken vorerst keine /mein-bereich-Adresse", () => {
-  const neue = FRAGEN.filter((frage) => String(frage.link?.to || "").startsWith("/mein-bereich")).map((frage) => frage.id);
-  expect(neue).toEqual([]);
+// Die Fragen und Anleitungen gehen als Kopie in die App (mobile/scripts/sync-faq.js). Seit der LionsAPP 1.7.15 kennt die
+// App /mein-bereich (#2578), darum nennen die Links die neuen Adressen statt der alten (#2580). Die alten leiten im Web
+// zwar weiter, die App würde damit aber einen Umweg gehen.
+
+function linksIn(value, found = []) {
+  if (Array.isArray(value)) value.forEach((item) => linksIn(item, found));
+  else if (value && typeof value === "object") {
+    if (typeof value.link?.to === "string") found.push(value.link.to);
+    Object.values(value).forEach((item) => linksIn(item, found));
+  }
+  return found;
+}
+
+function alteAdressen(links) {
+  return links.filter((to) => {
+    const url = new URL(to, "https://lionsquad.test");
+    return legacyTarget({ pathname: url.pathname, search: url.search, hash: url.hash }) !== null;
+  });
+}
+
+test("FAQ-Fragen verlinken Mein Bereich über /mein-bereich, nicht über die alten Adressen", () => {
+  const links = linksIn(FRAGEN);
+  expect(links.length).toBeGreaterThan(0);
+  expect(alteAdressen(links)).toEqual([]);
+  expect(links).toEqual(expect.arrayContaining(["/mein-bereich/rechnungen", "/mein-bereich/datenschutz"]));
+});
+
+test("die Anleitungen ebenso", () => {
+  const links = linksIn(THEMEN);
+  expect(links.length).toBeGreaterThan(0);
+  expect(alteAdressen(links)).toEqual([]);
+  expect(links).toContain("/mein-bereich/benachrichtigungen");
+});
+
+test("der Wächter erkennt eine alte Adresse", () => {
+  expect(alteAdressen(["/account/invoices", "/profile?tab=privacy", "/members/helfen", "/faq", "/mein-bereich/konto"])).toEqual([
+    "/account/invoices", "/profile?tab=privacy", "/members/helfen",
+  ]);
 });

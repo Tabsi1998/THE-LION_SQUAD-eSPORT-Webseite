@@ -20,7 +20,7 @@ async def queue_decision_mail(user: dict | None, *, approved: bool, note: str = 
     if user and user.get("id"):
         lead = "Deine Bewerbung wurde angenommen. Willkommen im Verein!" if approved else "Deine Bewerbung wurde abgelehnt."
         await tell_person(user["id"], "Mitgliedsbewerbung angenommen" if approved else "Mitgliedsbewerbung abgelehnt", f"{lead} {note}".strip(),
-                          "/members/membership" if approved else "/membership/apply",
+                          "/mein-bereich/mitgliedschaft" if approved else "/membership/apply",
                           dedupe_key=f"membership-decision:{application_id}" if application_id else None,
                           push_body=f"{lead} {first_sentence(note)}".strip())
     if not user or not user.get("email"):

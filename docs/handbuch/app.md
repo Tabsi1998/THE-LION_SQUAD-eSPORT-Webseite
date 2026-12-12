@@ -79,7 +79,7 @@ Das macht ihr nur, wenn ihr Updates steuern wollt (3.2). Ohne Eingriff bekommen 
 
 ### 3.1 Was es in der App gibt – und was nicht
 
-Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Profil**. Oben in jeder Übersicht stehen Suche und Glocke; die Einstellungen öffnest du über das **Zahnrad im Profil**.
+Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Mein Bereich**. Oben in jeder Übersicht stehen Suche und Glocke; die Einstellungen stehen in **Mein Bereich** in denselben Gruppen wie im Web.
 
 | In der App | Wo |
 | --- | --- |

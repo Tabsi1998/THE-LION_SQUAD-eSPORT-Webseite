@@ -102,7 +102,7 @@
           "hinweis": "Neue Konten starten mit Alles. Ohne Haken beim Newsletter liegen News & Events nur still in der Glocke.",
           "bild": true,
           "clip": true,
-          "link": { "to": "/profile?tab=notifications", "label": "Benachrichtigungen öffnen" }
+          "link": { "to": "/mein-bereich/benachrichtigungen", "label": "Benachrichtigungen öffnen" }
         },
         {
           "id": "themen",

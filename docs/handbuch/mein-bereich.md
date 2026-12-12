@@ -25,7 +25,13 @@ Gruppe öffnet sich als eigene Seite mit dem Knopf **Mein Bereich** zurück.
 
 - **Benutzermenü** (Name oben rechts): Dashboard, dann **Mein Bereich** und jede Gruppe direkt. Der eigene Name ganz
   oben im Menü öffnet das öffentliche Profil („So sehen andere mich“).
-- **Untere Leiste am Handy**: **Profil** führt nach Mein Bereich.
+- **Untere Leiste am Handy**: **Mein Bereich** (bis Dezember 2026 „Profil“, jetzt wie in der App). Gäste kommen darüber
+  zur Anmeldung.
+- **Links aus Mails, Push-Meldungen, der Glocke und der FAQ** zeigen auf die Adressen unter `/mein-bereich/…` (#2580).
+  Die alten Adressen (`/profile?tab=…`, `/members/…`, `/my/…`, `/me/prizes`, `/account/…`) leiten weiterhin weiter, damit
+  ältere Mails funktionieren. Ein Wächter (`backend/tests/test_mein_bereich_links_unit.py`) verhindert neue Links auf
+  alte Adressen, und `mobile/src/navigation/backendLinks.test.ts` prüft, dass die App jeden Link an die richtige
+  Stelle bringt. Profil und Konto & Sicherheit öffnen am Handy bewusst die Website, keine App-Links.
 - **Dashboard**: Knopf **Mein Bereich** oben und die Liste der Gruppen unten.
 - Die Seite **Verein** (`/verein`): für Mitglieder ein Knopf nach Mein Bereich → Verein. Im Hauptmenü Verein und in der
   Fußzeile steht Mein Bereich nicht (Fabian 27.11.) – dafür gibt es das Benutzermenü.

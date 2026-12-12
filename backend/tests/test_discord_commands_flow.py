@@ -206,7 +206,7 @@ async def test_ranking_and_streams_answer_like_the_pinned_embeds(flow):
 async def test_member_and_link_answers_need_a_linked_account_and_never_name_fees(flow):
     assert (await discord_commands.answer_mitglied(flow.db, DISCORD_ID, "https://lionsquad.at"))["content"] == discord_commands.NOT_LINKED
     unlinked = await discord_commands.answer_verknuepfen(flow.db, DISCORD_ID, "https://lionsquad.at")
-    assert "Profil → Socials" in unlinked["content"] and unlinked["buttons"] == [{"label": "Konto verknüpfen", "url": "/profile?tab=socials"}]
+    assert "Profil → Socials" in unlinked["content"] and unlinked["buttons"] == [{"label": "Konto verknüpfen", "url": "/mein-bereich/profil?tab=socials"}]
 
     paula = await linked(flow)
     assert "kein Vereinsmitglied" in (await discord_commands.answer_mitglied(flow.db, DISCORD_ID, "https://lionsquad.at"))["content"]

@@ -67,7 +67,7 @@ DM_SAMPLES = (
     ("notify.tournament_checkin", "Turnier: Check-in", {"kind": "tournament_checkin", "title": "Check-in für den Sommer-Cup ist offen",
                                                          "body": "Bis 17:45 Uhr einchecken, sonst rückt der Ersatz nach.", "url": "/tournaments/sommer-cup"}),
     ("notify.prize_pending", "Gewinn bereit", {"kind": "prize_pending", "title": "Dein Gewinn liegt bereit",
-                                                "body": "Sommer-Cup · 2. Platz – Abholung beim nächsten Vereinsabend.", "url": "/profile?tab=prizes"}),
+                                                "body": "Sommer-Cup · 2. Platz – Abholung beim nächsten Vereinsabend.", "url": "/mein-bereich/rechnungen?tab=gewinne"}),
     ("notify.achievement", "Erfolg-Gratulation", {"kind": "achievement", "title": "Erfolg freigeschaltet", "body": "Erste Bestzeit",
                                                    "url": "/profile?tab=achievements",
                                                    "meta": {"awards": [{"name": "Erste Bestzeit", "group": "Fast Lap", "points": 25}], "points": 25, "level": 2}}),

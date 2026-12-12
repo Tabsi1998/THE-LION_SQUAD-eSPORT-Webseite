@@ -129,4 +129,4 @@ def test_meeting_without_time_is_a_whole_day():
     assert "VALARM" not in text, "kein Wecker um 23 Uhr am Vortag"
     assert club_calendar.meeting_item({"id": 3, "day": "kaputt"}) is None
     board = club_calendar.meeting_item({"id": 4, "kind_label": "Vorstandssitzung", "title": "Oktober", "day": "2026-10-01", "time": "19:30"})
-    assert board["title"] == "Vorstandssitzung: Oktober" and board["path"] == "/members/meetings?meeting=4" and board["mine"] is False
+    assert board["title"] == "Vorstandssitzung: Oktober" and board["path"] == "/mein-bereich/verein/versammlungen?meeting=4" and board["mine"] is False

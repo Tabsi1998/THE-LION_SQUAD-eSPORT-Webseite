@@ -66,7 +66,7 @@ def test_texts_name_amount_due_date_and_paid():
     paid = invoice_notice.notice_text("Startgeld Herbst-Cup – Lions", {**state, "invoice_status": "paid"}, {})
     assert paid["body"] == "Startgeld Herbst-Cup – Lions: 1.234,50 € – schon bezahlt, danke!"
     assert invoice_notice.notice_text("Ausflug", {"remote_total_cents": None, "due_on": ""}, {"total_cents": 2000})["body"] == "Ausflug: 20,00 €."
-    assert invoice_notice.invoice_path(42) == "/profile?tab=invoices&invoice=d-42"
+    assert invoice_notice.invoice_path(42) == "/mein-bereich/rechnungen?invoice=d-42"
 
 
 @pytest.mark.asyncio
@@ -77,13 +77,13 @@ async def test_validated_invoice_notifies_once_in_app_and_by_mail_with_a_link_ne
     notice = rows[0]
     assert notice["title"] == "Deine Rechnung ist da"
     assert notice["body"].startswith("Weihnachtsfeier: 20,00 €, zahlbar bis ")
-    assert notice["url"] == f"/profile?tab=invoices&invoice=d-{order['invoice_id']}"
+    assert notice["url"] == f"/mein-bereich/rechnungen?invoice=d-{order['invoice_id']}"
     assert notice["meta"]["category"] == "billing_updates" and notice["meta"]["invoice_key"] == f"d-{order['invoice_id']}"
 
     queued = await mails(flow)
     assert len(queued) == 1 and queued[0]["to"] == "gast@example.test"
     assert queued[0]["subject"] == "Deine Rechnung zu Weihnachtsfeier ist da"
-    assert f"/profile?tab=invoices&amp;invoice=d-{order['invoice_id']}" in queued[0]["html"] or f"/profile?tab=invoices&invoice=d-{order['invoice_id']}" in queued[0]["html"]
+    assert f"/mein-bereich/rechnungen?invoice=d-{order['invoice_id']}" in queued[0]["html"]
     assert "20,00 €" in queued[0]["html"] and not queued[0].get("attachments"), "Link statt Anhang - das PDF bleibt hinter der Anmeldung"
 
     # Der Abgleich läuft weiter, die Zahlung kommt: keine zweite Meldung, keine zweite Mail.

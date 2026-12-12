@@ -1192,7 +1192,7 @@ async def admin_update_user(user_id: str, body: AdminProfileReset,
         await create_user_notification(
             user_id, title="Dein Profil wurde angepasst",
             body=f"Die Vereinsverwaltung hat zurückgesetzt: {labels}. Grund: {body.reason}",
-            url="/profile", kind="moderation", meta={"fields": fields},
+            url="/mein-bereich/profil", kind="moderation", meta={"fields": fields},
         )
     except Exception:  # noqa: BLE001 - die Meldung darf das Zurücksetzen nicht aufhalten
         logger.exception("Benachrichtigung zum Profil-Zurücksetzen fehlgeschlagen")
