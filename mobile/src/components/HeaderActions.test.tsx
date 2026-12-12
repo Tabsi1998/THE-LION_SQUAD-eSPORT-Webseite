@@ -60,6 +60,6 @@ test("News-Beitrag: Teilen schickt Titel, Verein und die Adresse des Beitrags", 
   await screen.unmount();
   await render(<>{headerRight ? headerRight() : null}</>);
   await fireEvent.press(screen.getByTestId("header-share"));
-  expect(spy).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/^Saisonfinale im Vereinsheim · THE LION SQUAD\n.*\/news\/saisonfinale$/) }));
+  expect(spy).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/^Saisonfinale im Vereinsheim · THE LION SQUAD - eSPORTS\n.*\/news\/saisonfinale$/) }));
   spy.mockRestore();
 });
