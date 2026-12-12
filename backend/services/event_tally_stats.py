@@ -26,7 +26,9 @@ from datetime import datetime, timedelta
 
 from services import event_tally
 from services.csv_safe import safe_cell
-from services.date_text import VIENNA, as_utc, format_official_date, format_official_moment
+from services.date_text import (
+    VIENNA, as_utc, format_clock, format_date, format_official_date, format_official_moment,
+)
 
 # Mehr Stunden füllt der Verlauf nicht mit Nullen auf (vier Tage) - danach nur Stunden mit Strichen.
 HOUR_FILL_MAX = 96
@@ -85,11 +87,10 @@ def _hours(marks: list[dict], drink_ids: list[str]) -> list[dict]:
     rows = []
     for start in starts:
         counts = buckets.get(start, {})
-        local = start.astimezone(VIENNA)
-        label = f"{local:%H}:00"
-        if several_days:
-            label = f"{local.day}.{local.month}. {label}"
-        rows.append({"start": start.isoformat(), "label": label, "count": sum(counts.values()),
+        # Über Mitternacht oder mehrere Tage nennt jede Stunde ihren Tag („Fr 1. Jänner“) - das Web setzt ihn als Zwischenzeile.
+        day = format_date(start, now=start, relative=False) if several_days else ""
+        rows.append({"start": start.isoformat(), "label": format_clock(start), "day": day,
+                     "count": sum(counts.values()),
                      "drinks": {drink_id: counts.get(drink_id, 0) for drink_id in drink_ids}})
     return rows
 
@@ -122,6 +123,12 @@ async def _people(db, event: dict, marks: list[dict], drink_ids: list[str]) -> l
     return rows
 
 
+def _peak_label(peak: dict | None) -> str:
+    if not peak or not peak["count"]:
+        return ""
+    return f"{peak['day']} · {peak['label']}" if peak.get("day") else peak["label"]
+
+
 async def event_stats(db, event: dict) -> dict:
     """Die Statistik eines Events für die Kasse."""
     doc = await event_tally.tally_doc(db, event["id"])
@@ -137,7 +144,7 @@ async def event_stats(db, event: dict) -> dict:
         "enabled": event_tally.is_enabled(doc), "closed": event_tally.is_closed(doc),
         "drinks": drinks, "hours": hours, "people": people,
         "totals": {"marks": len(marks), "revoked": len(rows) - len(marks), "total_cents": sum(row["total_cents"] for row in drinks),
-                   "guests": len(people), "peak_label": peak["label"] if peak and peak["count"] else "",
+                   "guests": len(people), "peak_label": _peak_label(peak),
                    "peak_count": peak["count"] if peak else 0},
     }
 

@@ -120,11 +120,15 @@ export function TallyStats({ eventId }) {
             <h4 className="tls-type-card">Verlauf über den Abend</h4>
             <p className="tls-type-small text-quiet">Striche je Stunde, Wiener Zeit.</p>
             <ul className="space-y-1" data-testid="tally-stats-hours">
-              {hours.map((hour) => (
-                <li key={hour.start} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 tls-type-small">
-                  <span className="tls-type-num text-white/85">{hour.label}</span>
-                  <Bar value={hour.count} max={maxHour} />
-                  <span className="tls-type-num text-right">{hour.count}</span>
+              {hours.map((hour, index) => (
+                <li key={hour.start} className="space-y-1">
+                  {/* Über Mitternacht: der Tag als Zwischenzeile, sobald er wechselt (Text vom Server, Wiener Tag). */}
+                  {hour.day && hour.day !== hours[index - 1]?.day ? <span className="block tls-type-label text-quiet pt-1">{hour.day}</span> : null}
+                  <span className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 tls-type-small">
+                    <span className="tls-type-num text-white/85">{hour.label}</span>
+                    <Bar value={hour.count} max={maxHour} />
+                    <span className="tls-type-num text-right">{hour.count}</span>
+                  </span>
                 </li>
               ))}
             </ul>

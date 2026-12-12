@@ -18,6 +18,8 @@ const stats = {
     { start: "2026-12-31T20:00:00+00:00", label: "21:00", count: 3, drinks: { b: 2, c: 1 } },
     { start: "2026-12-31T21:00:00+00:00", label: "22:00", count: 0, drinks: { b: 0, c: 0 } },
     { start: "2026-12-31T22:00:00+00:00", label: "23:00", count: 1, drinks: { b: 1, c: 0 } },
+    { start: "2026-12-31T23:00:00+00:00", label: "00:00", day: "Fr 1. Jänner", count: 2, drinks: { b: 2, c: 0 } },
+    { start: "2027-01-01T00:00:00+00:00", label: "01:00", day: "Fr 1. Jänner", count: 0, drinks: { b: 0, c: 0 } },
   ],
   people: [
     { key: "user:m", name: "Max", tag: "", kind: "user", kind_label: "Angemeldet", count: 1, total_cents: 350, redacted: false, drinks: { b: 1, c: 0 } },
@@ -33,7 +35,8 @@ test("zeigt Kennzahlen, Verbrauch, jede Stunde und je Person die Getränke", asy
   expect(screen.getByTestId("tally-stats-peak")).toHaveTextContent("21:00 (3)");
   expect(screen.getByTestId("tally-stats-revoked")).toHaveTextContent("1 Strich zurückgenommen");
   expect(within(screen.getByTestId("tally-stats-drinks")).getAllByRole("listitem")[0]).toHaveTextContent("Bier3 · 10,50 €");
-  expect(within(screen.getByTestId("tally-stats-hours")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["21:003", "22:000", "23:001"]);
+  expect(within(screen.getByTestId("tally-stats-hours")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(
+    ["21:003", "22:000", "23:001", "Fr 1. Jänner00:002", "01:000"]);
   const max = screen.getByTestId("tally-stats-person-user:m");
   expect(within(max).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["1", "–", "1", "3,50 €"]);
   const hidden = screen.getByTestId("tally-stats-person-door:d");

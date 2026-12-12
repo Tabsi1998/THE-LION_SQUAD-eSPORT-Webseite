@@ -19,8 +19,9 @@ const DRINKS = [
   { id: "d4", name: "Mineralwasser prickelnd", count: 6, total_cents: 900, share: 6.7 },
   { id: "d5", name: "Glühwein", count: 2, total_cents: 700, share: 2.2 },
 ];
-const HOURS = ["31.12. 20:00", "31.12. 21:00", "31.12. 22:00", "31.12. 23:00", "1.1. 00:00", "1.1. 01:00", "1.1. 02:00"]
-  .map((label, index) => ({ start: new Date(Date.UTC(2026, 11, 31, 19 + index)).toISOString(), label, count: [4, 11, 18, 22, 27, 0, 8][index],
+const HOURS = ["20:00", "21:00", "22:00", "23:00", "00:00", "01:00", "02:00"]
+  .map((label, index) => ({ start: new Date(Date.UTC(2026, 11, 31, 19 + index)).toISOString(), label, day: index < 4 ? "Do 31. Dezember" : "Fr 1. Jänner",
+    count: [4, 11, 18, 22, 27, 0, 8][index],
     drinks: { d1: 1, d2: 1, d3: 1, d4: 0, d5: 0 } }));
 const PEOPLE = [
   ["user:u1", "Anna", "", "user", { d1: 6, d2: 2, d3: 0, d4: 1, d5: 0 }],
@@ -30,7 +31,7 @@ const PEOPLE = [
 ].map(([key, name, tag, kind, drinks]) => ({ key, name, tag, kind, kind_label: { user: "Angemeldet", companion: "Begleitung", door: "An der Tür" }[kind],
   redacted: kind === "door", drinks, count: Object.values(drinks).reduce((a, b) => a + b, 0), total_cents: 1000 }));
 const STATS = { event: { id: "e-silvester", name: "Silvesterparty 2026" }, enabled: true, closed: true, drinks: DRINKS, hours: HOURS, people: PEOPLE,
-  totals: { marks: 90, revoked: 3, total_cents: 25550, guests: 4, peak_label: "1.1. 00:00", peak_count: 27 } };
+  totals: { marks: 90, revoked: 3, total_cents: 25550, guests: 4, peak_label: "Fr 1. Jänner · 00:00", peak_count: 27 } };
 const COMPARE = { drinks: DRINKS.map(({ id, name, count }) => ({ id, name, count })), events: [
   { id: "e-silvester", name: "Silvesterparty 2026", start_date: "2026-12-31T19:00:00+00:00", guests: 38, marks: 90, per_guest: 2.4, total_cents: 25550,
     drinks: { d1: 42, d2: 25, d3: 15, d4: 6, d5: 2 } },
@@ -84,9 +85,10 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 1000]]) 
       await page.goto("/admin/strichlisten/e-silvester");
       const stats = page.getByTestId("tally-stats");
       await expect(stats.getByTestId("tally-stats-total")).toContainText("255,50 €");
-      await expect(stats.getByTestId("tally-stats-peak")).toContainText("1.1. 00:00 (27)");
+      await expect(stats.getByTestId("tally-stats-peak")).toContainText("Fr 1. Jänner · 00:00 (27)");
       await expect(stats.getByTestId("tally-stats-drinks").getByRole("listitem")).toHaveCount(5);
       await expect(stats.getByTestId("tally-stats-hours").getByRole("listitem")).toHaveCount(7);
+      await expect(stats.getByTestId("tally-stats-hours").getByText("Fr 1. Jänner")).toHaveCount(1);
       await expect(stats.getByTestId("tally-stats-person-door:w1").getByRole("rowheader")).toHaveClass(/italic/);
       await noSideScroll(page);
       // Die breite Tabelle wischt in ihrer eigenen Fläche.
