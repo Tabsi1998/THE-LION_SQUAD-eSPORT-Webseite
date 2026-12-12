@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.131.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.130.0...v1.131.0) (2026-12-12)
-
+## 1.131.0 (12.12.2026)
 
 ### Neu
 
-* **sponsoren:** Reichweite messen – Klicks, Sichtbarkeit und TV-Bildzeit im Sponsoring-Bericht ([#2946](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2946)) ([601601a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/601601a67a8203b757aafb9414387be5167e7580))
+* **sponsoren:** Reichweite messen – Klicks, Sichtbarkeit und TV-Bildzeit im Sponsoring-Bericht (#2946)
 
 ## 1.130.0 (11.12.2026)
 
