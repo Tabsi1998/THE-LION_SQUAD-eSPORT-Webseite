@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.133.0 (12.12.2026)
+
+### Neu
+
+* „Mitglied werden“ nennt den einmaligen Zusatz im Eintrittsjahr (#2958)
+
 ## 1.132.0 (12.12.2026)
 
 ### Neu
