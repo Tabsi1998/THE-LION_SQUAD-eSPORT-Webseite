@@ -20,7 +20,8 @@ const FEES = {
   available: true, stale: false, as_of: "2026-10-07T08:00:00+00:00", purpose: "Der Beitrag zahlt Hallenmiete und Technik.",
   fees: [
     { id: 2, label: "Ordentliches Mitglied", description: "Mit Stimmrecht", amount: 60, currency: "EUR", period_label: "je Jahr", subscription_required: true, admission_fee: 10, prorated: true },
-    { id: 3, label: "Ermäßigt", description: "Schüler, Lehrlinge, Studierende", amount: 30, currency: "EUR", period_label: "je Jahr", subscription_required: true, admission_fee: 0, prorated: false },
+    { id: 3, label: "Ermäßigt", description: "Schüler, Lehrlinge, Studierende", amount: 30, currency: "EUR", period_label: "je Jahr", subscription_required: true, admission_fee: 0, prorated: false,
+      oneoff: { label: "Vereins-T-Shirt (einmalig)", amount: 25, prorated: false } },
   ],
 };
 const PAGE = { fee_purpose: "", benefits: [
@@ -56,6 +57,10 @@ test("Bühne mit Karte (Muster), goldener Antrag-Knopf, vier Vorteile und der Be
   expect(within(table).getAllByRole("row")).toHaveLength(3);
   expect(table).toHaveTextContent("Ordentliches Mitglied60,00 € je Jahr10,00 €Mit Stimmrecht · Eintritt unterm Jahr anteilig");
   expect(screen.getByTestId("join-fees-list")).toHaveTextContent("Ermäßigt30,00 € je Jahr");
+  // Der einmalige Zusatz im Eintrittsjahr (#2957) steht neben dem Beitrag, nicht in ihm.
+  expect(screen.getByTestId("join-fee-oneoff-3")).toHaveTextContent("einmalig 25,00 € Vereins-T-Shirt (einmalig) im Eintrittsjahr");
+  expect(screen.queryByTestId("join-fee-oneoff-2")).toBeNull();
+  expect(table).toHaveTextContent("Ermäßigt30,00 € je Jahr–Schüler, Lehrlinge, Studierende · einmalig 25,00 € Vereins-T-Shirt (einmalig) im Eintrittsjahr");
   expect(screen.getByTestId("join-fees-purpose")).toHaveTextContent("Der Beitrag zahlt Hallenmiete und Technik.");
   expect(screen.queryByTestId("join-fees-stand")).toBeNull();
   // Gold nur an Karte und Knopf: die Schrittleiste ist nicht golden.

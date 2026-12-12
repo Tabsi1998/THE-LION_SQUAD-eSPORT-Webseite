@@ -197,6 +197,13 @@ Dolibarr nicht, bleibt der letzte Stand mit Datum stehen; gibt es keinen Stand o
 dort „Die Beiträge nennen wir dir im Antrag“. Den Satz, wofür das Geld verwendet wird, und die vier
 Vorteils-Kacheln pflegt der Vorstand unter *Verwaltung → Bewerbungen → Seite „Mitglied werden“*.
 
+Ein **einmaliger Zusatz im Eintrittsjahr** (#2957, Vereine #292) – etwa „Vereins-T-Shirt (einmalig)“ 25,00 € – wird
+in Dolibarr an der Mitgliedsart gepflegt (*Einmaliger Zusatz: Bezeichnung / Betrag / anteilig wie der Beitrag*). Das
+Modul setzt ihn als eigene Zeile auf die erste Beitragsrechnung und in den Antrag, nie in den Beitrag. Die Website
+nennt ihn neben dem Beitrag („einmalig 25,00 € Vereins-T-Shirt (einmalig) im Eintrittsjahr“); ein Modul ohne den
+Zusatz schickt ihn nicht, dann bleibt die Anzeige wie bisher. Den SEPA-Block im Antrag schaltet *Einrichtung →
+Mitgliedsantrag* im Modul ein (Standard aus).
+
 ## Mitgliedskarte (App 0.7.0-beta)
 
 Aktive Mitglieder sehen unter **Meine Mitgliedschaft** (Web) und in der LionsAPP

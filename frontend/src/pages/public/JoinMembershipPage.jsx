@@ -6,7 +6,7 @@ import { MemberCardArt } from "@/components/tls/MemberCardArt";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useAuth } from "@/context/AuthContext";
 import { MEMBERSHIP_STEPS, StepBar } from "@/components/tls/StepBar";
-import { BENEFIT_ICONS, DEFAULT_JOIN_BENEFITS, feeAmount, feesStandLine, formatMoney } from "@/lib/membershipFees";
+import { BENEFIT_ICONS, DEFAULT_JOIN_BENEFITS, feeAmount, feesStandLine, formatMoney, oneoffLine } from "@/lib/membershipFees";
 import { ACCOUNT_AGE_TEXT } from "@/lib/minimumAge";
 import { Crown, Mail, Star } from "lucide-react";
 
@@ -140,6 +140,7 @@ export function FeeSection({ fees, purpose = "" }) {
                 </div>
                 {fee.description ? <div className="tls-type-small text-white/55">{fee.description}</div> : null}
                 {fee.admission_fee ? <div className="tls-type-small text-white/45">einmalig {formatMoney(fee.admission_fee, fee.currency)} Aufnahmegebühr</div> : null}
+                {oneoffLine(fee) ? <div className="tls-type-small text-white/45" data-testid={`join-fee-oneoff-${fee.id}`}>{oneoffLine(fee)}</div> : null}
                 {fee.prorated ? <div className="tls-type-small text-white/45">Eintritt unterm Jahr anteilig</div> : null}
               </li>
             ))}
@@ -159,7 +160,7 @@ export function FeeSection({ fees, purpose = "" }) {
                   <td className="px-4 py-3 font-bold">{fee.label}</td>
                   <td className="px-4 py-3 tabular-nums">{feeAmount(fee)}</td>
                   <td className="px-4 py-3 tabular-nums">{fee.admission_fee ? formatMoney(fee.admission_fee, fee.currency) : "–"}</td>
-                  <td className="px-4 py-3 text-white/60">{[fee.description, fee.prorated ? "Eintritt unterm Jahr anteilig" : ""].filter(Boolean).join(" · ") || "–"}</td>
+                  <td className="px-4 py-3 text-white/60">{[fee.description, oneoffLine(fee), fee.prorated ? "Eintritt unterm Jahr anteilig" : ""].filter(Boolean).join(" · ") || "–"}</td>
                 </tr>
               ))}
             </tbody>

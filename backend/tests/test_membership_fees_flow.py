@@ -17,7 +17,7 @@ from models import now_utc  # noqa: E402
 from services import dolibarr_client  # noqa: E402
 from services.secret_store import encrypt_secret  # noqa: E402
 
-PUBLIC_FIELDS = {"id", "label", "description", "amount", "currency", "period_label", "amount_editable", "subscription_required", "admission_fee", "prorated", "proration", "year_starts_month"}
+PUBLIC_FIELDS = {"id", "label", "description", "amount", "currency", "period_label", "amount_editable", "subscription_required", "admission_fee", "prorated", "proration", "year_starts_month", "oneoff"}
 
 
 @pytest_asyncio.fixture
