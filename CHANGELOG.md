@@ -1,17 +1,15 @@
 # Changelog
 
-## [1.132.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.131.0...v1.132.0) (2026-12-12)
-
+## 1.132.0 (12.12.2026)
 
 ### Neu
 
-* App für iOS vorbereiten – Universal Links, Datenschutz-Manifest, EAS-Profile ([#2950](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2950)) ([d5bd954](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d5bd954fa3fe42f92da18a7bd04e12f6354724bb))
-
+* App für iOS vorbereiten – Universal Links, Datenschutz-Manifest, EAS-Profile (#2950)
 
 ### Fehlerbehebungen
 
-* **sponsoren:** Logo erscheint in der Sponsoren-Karte nur noch einmal ([#2943](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2943)) ([0975b4d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0975b4d94f3626959d744b15c547648e0cdb7e56))
-* Vereins-Einwilligungen in Mein Bereich für jedes Konto ([#2949](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2949)) ([256e89b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/256e89b760b11437da5a708885812d7357fee265))
+* **sponsoren:** Logo erscheint in der Sponsoren-Karte nur noch einmal (#2943)
+* Vereins-Einwilligungen in Mein Bereich für jedes Konto (#2949)
 
 ## 1.131.0 (12.12.2026)
 
