@@ -177,6 +177,24 @@ test("statt der Verwaltung steht im Menü „2FA einrichten“ - mit dem Weg zur
   authState.user = null;
 });
 
+test("Zwei-Faktor nur empfohlen (#2954): Verwaltung offen, Hinweis statt Sperre", () => {
+  const relaxed = { ...LEAD, mfa_enabled: false, auth_mfa_verified: false, admin_mfa_enforced: false };
+  authState.user = relaxed;
+  const view = renderLayout("/admin/tournaments");
+  expect(screen.queryByTestId("admin-nav-mfa-setup")).toBeNull();
+  expect(screen.getByTestId("admin-nav-tournaments")).toBeInTheDocument();
+  const hint = screen.getByTestId("admin-nav-mfa-recommended");
+  expect(hint).toHaveTextContent("2FA empfohlen");
+  expect(hint).toHaveAttribute("href", "/mein-bereich/konto?mfa=recommended&next=%2Fadmin%2Ftournaments");
+  view.unmount();
+
+  // Mit eingerichteter Zwei-Faktor-Anmeldung kein Hinweis mehr.
+  authState.user = { ...relaxed, mfa_enabled: true, auth_mfa_verified: true };
+  renderLayout("/admin/tournaments");
+  expect(screen.queryByTestId("admin-nav-mfa-recommended")).toBeNull();
+  authState.user = null;
+});
+
 test("eine Turnierleitung ohne Zwei-Faktor mit Helfer-Einsatz sieht ihre Turnierseiten und den Hinweis", () => {
   const leadAndHelper = { ...LEAD_WITHOUT_MFA, has_staff_assignment: true };
   const targets = navGroupsFor(leadAndHelper, "").flatMap((entry) => entry.items).map((item) => item.to);

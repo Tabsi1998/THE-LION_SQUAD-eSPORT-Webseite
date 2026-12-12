@@ -83,6 +83,11 @@ export const ACCESS_SWITCHES = [
   ["registration_enabled", "Registrierung offen", "Neue Nutzer können selbst einen Community-Account erstellen."],
 ];
 
+// Zwei-Faktor im Adminbereich (#2954): ab Werk nur empfohlen. Einschalten geht nur mit eigener bestätigter 2FA.
+export const ADMIN_MFA_SWITCHES = [
+  ["enforce_admin_mfa", "Zwei-Faktor im Adminbereich verlangen", "An: Verwaltung, Rechte, Löschen und Zahlungen nur mit bestätigter Zwei-Faktor-Anmeldung. Aus: Zwei-Faktor wird nur empfohlen, alles geht auch ohne."],
+];
+
 // Grenze je Netz (#1802): prüft die Eingaben der Karte sofort. Die Schranken (limit_bounds, event_window_max_hours)
 // liefert der Server mit den Zugangs-Einstellungen – hier keine eigenen Zahlen; fehlen sie, prüft nur der Server.
 // Gibt je Feld eine Meldung zurück; leer heißt: speicherbar.

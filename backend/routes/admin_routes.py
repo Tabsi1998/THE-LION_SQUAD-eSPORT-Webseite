@@ -1246,7 +1246,9 @@ async def _release_uploader(request: Request, user: dict | None = Depends(get_op
         raise HTTPException(status_code=401, detail="Nicht angemeldet")
     if user.get("role") not in {"club_admin", "superadmin"}:
         raise HTTPException(status_code=403, detail="Nur Vereinsadmins")
-    if not user.get("mfa_enabled") or not user.get("auth_mfa_verified"):
+    from services.permissions import needs_mfa
+
+    if needs_mfa(user):
         raise HTTPException(status_code=403, detail="Für den Adminbereich ist eine bestätigte Zwei-Faktor-Anmeldung erforderlich.")
     return f"admin:{user.get('id')}"
 

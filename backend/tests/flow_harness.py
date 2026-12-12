@@ -273,12 +273,19 @@ def make_flow():
     flow = Flow(client, db, real_mongo=bool(mongo_url))
 
     async def current_user() -> dict:
+        # Wie ``get_current_user``: Zwei-Faktor Pflicht oder nur empfohlen (#2954) frisch aus der Datenbank.
+        from services.admin_mfa_policy import refresh as refresh_admin_mfa_policy
+
+        await refresh_admin_mfa_policy(db)
         if flow.user is None:
             from fastapi import HTTPException
             raise HTTPException(status_code=401, detail="Nicht angemeldet")
         return flow.user
 
     async def optional_user() -> dict | None:
+        from services.admin_mfa_policy import refresh as refresh_admin_mfa_policy
+
+        await refresh_admin_mfa_policy(db)
         return flow.user
 
     server.app.dependency_overrides[get_current_user] = current_user

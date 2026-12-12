@@ -325,4 +325,14 @@ async def ban_protected_ids(users: list[dict], db=None) -> set[str]:
 
 
 def needs_mfa(user: dict | None) -> bool:
-    return not (user and user.get("mfa_enabled") and user.get("auth_mfa_verified"))
+    """Fehlt der angemeldeten Person die bestätigte Zwei-Faktor-Anmeldung, die ein Adminbereich verlangt?
+
+    Nur, solange der Superadmin die Pflicht eingeschaltet hat (``enforce_admin_mfa``, #2954). Ab Werk ist 2FA im
+    Adminbereich nur empfohlen - dann fehlt nie etwas. Ohne Person bleibt die Antwort „ja“: daran hängt kein Zugang."""
+    if not user:
+        return True
+    from services.admin_mfa_policy import admin_mfa_enforced
+
+    if not admin_mfa_enforced():
+        return False
+    return not (user.get("mfa_enabled") and user.get("auth_mfa_verified"))

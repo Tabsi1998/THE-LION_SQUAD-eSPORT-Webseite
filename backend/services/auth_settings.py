@@ -125,6 +125,10 @@ async def load_auth_settings(db=None) -> dict:
     for key in AUTH_LIMIT_WINDOW_FIELDS:
         parsed = parse_window_time(doc.get(key))
         result[key] = parsed.isoformat() if parsed else ""
+    # Nur für die Verwaltung, nicht in ``public_auth_settings`` (#2954).
+    from services.admin_mfa_policy import FIELD as ENFORCE_ADMIN_MFA, stored_value
+
+    result[ENFORCE_ADMIN_MFA] = stored_value(doc)
     result["event_limits_active"] = event_window_active(result)
     # Schranken für die Prüfung in der Verwaltung - eine Quelle, die Karte rechnet nicht mit eigenen Zahlen.
     result["limit_bounds"] = {key: {"min": low, "max": high} for key, (_d, low, high, _l) in AUTH_LIMIT_FIELDS.items()}

@@ -77,6 +77,8 @@ export default function AdminSettingsPage() {
     google_linking_enabled: false,
     google_client_id: "",
     google_configured: false,
+    // Zwei-Faktor im Adminbereich nur empfohlen, bis der Superadmin die Pflicht einschaltet (#2954).
+    enforce_admin_mfa: false,
     // Grenzen je Netz (#1802) - Vorgaben wie im Backend, bis die Einstellungen geladen sind.
     login_ip_limit_per_minute: 30,
     register_ip_limit_per_hour: 5,

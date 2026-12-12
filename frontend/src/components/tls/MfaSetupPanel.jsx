@@ -28,6 +28,8 @@ export function MfaSetupPanel({ onChanged, highlight = false }) {
   }, []);
   useEffect(() => { load(); }, [load]);
   const required = !!status?.required_for_admin;
+  // Adminbereich, aber Zwei-Faktor nur empfohlen (#2954): eigener Satz, nichts gesperrt.
+  const recommended = !required && !!status?.recommended_for_admin;
 
   const begin = async () => {
     setBusy(true);
@@ -82,7 +84,9 @@ export function MfaSetupPanel({ onChanged, highlight = false }) {
         <p className="tls-type-small text-white/55 mt-1" data-testid="profile-mfa-intro">
           {required
             ? "Für deinen Adminbereich Pflicht. Du brauchst eine Authenticator-App (z. B. Google Authenticator, Aegis, 2FAS); die Einmalcodes bewahrst du offline auf."
-            : "Freiwillig. Beim Anmelden fragt die Seite dann zusätzlich nach einem Code aus deiner Authenticator-App. Ein Passkey schützt dein Konto genauso gut und ist bequemer."}
+            : recommended
+              ? "Für deinen Adminbereich empfohlen, aber keine Pflicht. Beim Anmelden fragt die Seite dann zusätzlich nach einem Code aus deiner Authenticator-App."
+              : "Freiwillig. Beim Anmelden fragt die Seite dann zusätzlich nach einem Code aus deiner Authenticator-App. Ein Passkey schützt dein Konto genauso gut und ist bequemer."}
         </p>
       </div>
       {loadFailed ? (

@@ -1,4 +1,4 @@
-import { adminWithoutSecondFactor, canUseArea, hasArea, hasDutyRoster, hasLeagueStaff, hasSeriesCaptain, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "@/lib/permissions";
+import { adminSecondFactorRecommended, adminWithoutSecondFactor, canUseArea, hasArea, hasDutyRoster, hasLeagueStaff, hasSeriesCaptain, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "@/lib/permissions";
 import { INTEGRATIONS, MENU_INTEGRATIONS } from "@/lib/integrations";
 import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -441,6 +441,8 @@ export function AdminLayout({ children }) {
   // Adminbereich ohne bestätigte Zwei-Faktor-Anmeldung (#1028): statt der Einträge, die der Server ablehnt, der Weg
   // zur Einrichtung - danach zurück auf diese Seite.
   const mfaHint = adminWithoutSecondFactor(user);
+  // Nur empfohlen (#2954): derselbe Weg zur Einrichtung, aber als Hinweis - die Verwaltung bleibt offen.
+  const mfaRecommended = !mfaHint && adminSecondFactorRecommended(user);
 
   const activeEntry = menuEntryForPath(location.pathname);
   const activeGroup = activeEntry ? activeEntry.label : null;
@@ -571,6 +573,20 @@ export function AdminLayout({ children }) {
               <span>
                 <span className="block">2FA einrichten</span>
                 <span className="block tls-type-small font-normal text-white/60">Die Verwaltung öffnet sich erst mit bestätigter Zwei-Faktor-Anmeldung.</span>
+              </span>
+            </Link>
+          )}
+          {mfaRecommended && (
+            <Link
+              to={mfaSetupPath(location.pathname, "recommended")}
+              onClick={() => setOpenMobile(false)}
+              data-testid="admin-nav-mfa-recommended"
+              className="mb-3 flex items-start gap-3 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2.5 tls-type-small font-semibold text-white/80 hover:bg-white/[0.06]"
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-brand" />
+              <span>
+                <span className="block">2FA empfohlen</span>
+                <span className="block tls-type-small font-normal text-white/60">Schützt dein Admin-Konto mit einem zweiten Faktor. Die Verwaltung geht auch ohne.</span>
               </span>
             </Link>
           )}

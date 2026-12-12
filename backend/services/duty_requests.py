@@ -125,9 +125,12 @@ async def _tell_lead(db, event: dict, roster: dict, row: dict) -> None:
 
     lead = await db.users.find_one({"id": lead_id, "is_active": {"$ne": False}, "is_banned": {"$ne": True}, "anonymized_at": None},
                                    private_projection())
+    from services.admin_mfa_policy import refresh as admin_mfa_enforced
     from services.permissions import user_has_area
 
-    if not lead or not lead.get("mfa_enabled") or not await user_has_area(lead, "tournaments", "club", db=db):
+    # Ohne 2FA kommt die Leitung nur dann nicht an die Wünsche, wenn die Pflicht an ist (#2954).
+    lacks_second_factor = await admin_mfa_enforced(db) and not (lead or {}).get("mfa_enabled")
+    if not lead or lacks_second_factor or not await user_has_area(lead, "tournaments", "club", db=db):
         return
     who = (await _names(db, [row["user_id"]])).get(row["user_id"]) or "Jemand"
     line = duty_roster._shift_line(row.get("block") or {}, _areas(roster))

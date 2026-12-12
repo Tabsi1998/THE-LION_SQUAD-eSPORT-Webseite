@@ -458,6 +458,10 @@ async def get_current_user(request: Request) -> dict:
     )
     user["is_tournament_staff"] = bool(is_tournament_lead(user) or user["has_staff_assignment"])
     user["auth_mfa_verified"] = bool(payload.get("mfa"))
+    # Pflicht oder nur empfohlen (#2954): frisch für ``needs_mfa`` und als Feld für Web und App.
+    from services.admin_mfa_policy import refresh as refresh_admin_mfa_policy
+
+    user["admin_mfa_enforced"] = await refresh_admin_mfa_policy(db)
     privacy_version = os.environ.get("PRIVACY_POLICY_VERSION", "2026-08-26")
     terms_version = os.environ.get("TERMS_VERSION", "2026-08-26")
     user["consent_required"] = bool(
@@ -482,7 +486,9 @@ def require_role(*allowed_roles: str):
     """Returns a FastAPI dependency that ensures user has one of the allowed roles."""
     async def dep(user: dict = Depends(get_current_user)) -> dict:
         if user.get("role") in {"tournament_admin", "club_admin", "superadmin"}:
-            if not user.get("mfa_enabled") or not user.get("auth_mfa_verified"):
+            from services.permissions import needs_mfa
+
+            if needs_mfa(user):
                 raise HTTPException(status_code=403, detail="Für den Adminbereich ist eine bestätigte Zwei-Faktor-Anmeldung erforderlich.")
         user_level = ROLE_LEVELS.get(user.get("role", "player"), 0)
         if user.get("role") in allowed_roles:
@@ -548,7 +554,9 @@ def require_club_admin():
 
 def require_super():
     async def dep(user: dict = Depends(require_role("superadmin"))) -> dict:
-        if not user.get("mfa_enabled") or not user.get("auth_mfa_verified"):
+        from services.permissions import needs_mfa
+
+        if needs_mfa(user):
             raise HTTPException(status_code=403, detail="Für diese Aktion ist eine bestätigte Zwei-Faktor-Anmeldung erforderlich.")
         return user
     return dep
