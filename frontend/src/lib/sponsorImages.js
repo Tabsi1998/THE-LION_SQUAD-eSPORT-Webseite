@@ -20,6 +20,10 @@ function variants(list) {
 export function imageSourceText(summary) {
   const parts = [];
   if (summary?.logo?.variants?.length) parts.push(`Logo aus Dolibarr (${variants(summary.logo.variants)})`);
-  if (summary?.banner?.variants?.length) parts.push(`Banner aus Dolibarr (${variants(summary.banner.variants)})`);
+  // Gleiche Datei wie das Logo (TAB-548): der Server zeigt sie nicht als Banner, sonst stünde das Logo doppelt da.
+  if (summary?.banner?.variants?.length) {
+    const unused = summary.banner.shown === null ? " – gleich dem Logo, nicht gezeigt" : "";
+    parts.push(`Banner aus Dolibarr (${variants(summary.banner.variants)})${unused}`);
+  }
   return parts.join(" · ");
 }

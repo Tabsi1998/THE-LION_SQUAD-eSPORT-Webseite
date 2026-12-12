@@ -20,6 +20,8 @@ test("Vorschaubild: ein hochgeladenes SVG geht vor Dolibarr", () => {
 
 test("Herkunft in Worten - leer, wenn Dolibarr nichts liefert", () => {
   expect(imageSourceText({ logo: { variants: ["dark", "light"] }, banner: { variants: ["dark"] } })).toBe("Logo aus Dolibarr (dunkel und hell) · Banner aus Dolibarr (dunkel)");
+  expect(imageSourceText({ logo: { variants: ["dark"], shown: "dolibarr-dark" }, banner: { variants: ["dark"], shown: null } }))
+    .toBe("Logo aus Dolibarr (dunkel) · Banner aus Dolibarr (dunkel) – gleich dem Logo, nicht gezeigt");
   expect(imageSourceText({ logo: { variants: [] }, banner: { variants: [] } })).toBe("");
   expect(imageSourceText(undefined)).toBe("");
 });
