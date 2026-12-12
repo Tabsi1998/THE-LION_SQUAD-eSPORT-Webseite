@@ -9,7 +9,7 @@ import { TvDayPlan, TvNowNext, TvStationBoard } from "@/components/tv/TvHall";
 import { TvNoticeBand } from "@/components/tv/TvNotice";
 import { TvSponsorMoment } from "@/components/tv/TvSlides";
 import { useEventHall } from "@/components/tv/useEventHall";
-import { useLowMomentTimer, useMinuteTick, useSponsorMoments, useTvSponsors } from "@/components/tv/tvHooks";
+import { useLowMomentTimer, useMinuteTick, useSponsorMoments, useTvAirtime, useTvSponsors } from "@/components/tv/tvHooks";
 import { callsOf } from "@/lib/tvCalls";
 import { dayPlan } from "@/lib/tvDayPlan";
 import { publicState } from "@/lib/publicPhase";
@@ -19,6 +19,7 @@ import { forecastText, nextUp } from "@/lib/tvForecast";
 import { createMomentQueue } from "@/lib/tvMoments";
 import { hallStations, sortStations, stationState } from "@/lib/tvStationGrid";
 import { sponsorFor, sponsorPlan } from "@/lib/tvSponsors";
+import { shownSponsors } from "@/lib/tvAirtime";
 
 // Event-TV als Hallen-Tafel (#1126): Gäste finden ohne Nachfragen, was läuft, was als Nächstes kommt und welcher Platz
 // frei ist. Links der Tagesplan mit „jetzt“-Linie (bei mehrtägigen Events „Tag 2 von 3“, #884), rechts alle Stationen -
@@ -90,6 +91,8 @@ function EventTv() {
   useSponsorMoments(queue, { enabled: sponsorsOn.moment, everyMinutes: settings.sponsor_every, ms: sponsorSeconds * 1000, sponsors });
   const low = useLowMomentTimer(queue, queue.getCurrent());
   const sponsorShown = low?.moment.type === "sponsor" ? sponsorFor(sponsors, low.moment.sponsorIndex || 0) : null;
+  // Bildzeit (#1955): der Sponsor-Moment, solange er über dem Event-TV liegt.
+  useTvAirtime({ eventId: keyRefused ? null : event?.id || null, shown: shownSponsors([{ sponsor: event ? sponsorShown : null, kind: "moment" }]) });
 
   if (keyRefused) return <TvKeyRefused />;
   if (!event) {

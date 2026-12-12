@@ -11,7 +11,8 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { formatWhen } from "@/lib/datetime";
 import { downloadBlob } from "@/lib/qrExport";
 import {
-  ITEM_TEXT_MAX, NUMBERS_MAX, TEXT_MAX, TIER_BARS, TIER_LABELS, TIER_ORDER, amountError, amountProblems, dirtyTabs, draftToForm, euroText, formToDraft,
+  ITEM_TEXT_MAX, NUMBERS_MAX, TEXT_MAX, TIER_BARS, TIER_LABELS, TIER_ORDER, amountError, amountProblems, clickSourcesText, dirtyTabs, draftToForm,
+  durationText, euroText, formToDraft,
   filterEventChoices, inPeriod, includesText, reportFilename, toggleKey, upgradeTier,
 } from "@/lib/sponsorReport";
 
@@ -328,6 +329,7 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
         <p className="tls-type-small text-white/60">
           Gezählt im Zeitraum bis {day(proof.until)}, nach den heutigen Haken des Sponsors. Was keinen Haken hat, fehlt im PDF.
         </p>
+        <ReachSection reach={proof.reach} notes={data.document?.proof?.reach?.notes} excluded={excluded} keep={keep} />
         <FormSection title="Website, App und E-Mails">
           {(proof.placements || []).filter((row) => row.group === "web").map((row) => (
             <CheckField key={row.key} label={row.text} checked={!excluded.has(row.key)} onChange={(on) => keep(row.key, on)} testId={`sponsor-report-keep-${row.key}`} />
@@ -396,6 +398,58 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
         <OfferSection {...{ data, form, set, tierRow, prices, load, offerWrong }} />
       </div>
     </>
+  );
+}
+
+// Reichweite in Zahlen (#1955): Klicks über das Logo und Bildzeit am TV, je Turnier bzw. Event - mit Haken, was ins PDF kommt.
+// Null steht nie im PDF; was noch nicht gemessen ist, sagt der Satz des Servers (`notes`).
+function ReachSection({ reach, notes = [], excluded, keep }) {
+  if (!reach) return null;
+  const clicks = reach.clicks || {};
+  const views = reach.views || {};
+  const airtime = reach.airtime || {};
+  const previous = reach.previous || {};
+  const rows = (airtime.rows || []).filter((row) => row.seconds >= 60);
+  const airtimeOff = excluded.has("reach:airtime");
+  const shownSeconds = rows.filter((row) => !excluded.has(row.key)).reduce((sum, row) => sum + row.seconds, 0);
+  const previousParts = [
+    previous.clicks ? `${previous.clicks} ${previous.clicks === 1 ? "Klick" : "Klicks"}` : "",
+    previous.views ? `${previous.views}-mal im Bild` : "",
+    previous.seconds ? `${durationText(previous.seconds)} Bildzeit` : "",
+  ].filter(Boolean);
+  const nothing = !(clicks.total > 0) && !(views.total > 0) && !rows.length && !(notes || []).length;
+  return (
+    <FormSection title="Reichweite in Zahlen" hint="Nur Summen, ohne Personenbezug. „Im Bild“ heißt: mindestens halb sichtbar, einmal je Seitenaufruf; das Laufband zählt nicht. Bildzeit zählt alle Bildschirme zusammen.">
+      <div data-testid="sponsor-report-reach" className="space-y-2">
+        {clicks.total > 0 && (
+          <CheckField label={`${clicks.total} ${clicks.total === 1 ? "Klick" : "Klicks"} auf die Website über das Logo`} hint={clickSourcesText(clicks.by_source)}
+            checked={!excluded.has("reach:clicks")} onChange={(on) => keep("reach:clicks", on)} testId="sponsor-report-keep-reach:clicks" />
+        )}
+        {views.total > 0 && (
+          <CheckField label={`Logo ${views.total}-mal im Bild (Sponsorenseite, Event-Seiten)`} hint={clickSourcesText(views.by_source)}
+            checked={!excluded.has("reach:views")} onChange={(on) => keep("reach:views", on)} testId="sponsor-report-keep-reach:views" />
+        )}
+        {rows.length > 0 && (
+          <>
+            <CheckField label={`Bildzeit am TV: ${durationText(airtimeOff ? airtime.seconds : shownSeconds)}`}
+              hint={`${rows.length} ${rows.length === 1 ? "Turnier bzw. Event" : "Turniere bzw. Events"}, Sponsor-Moment und „präsentiert von“`}
+              checked={!airtimeOff} onChange={(on) => keep("reach:airtime", on)} testId="sponsor-report-keep-reach:airtime" />
+            <div className="space-y-1 pl-6">
+              {rows.map((row) => (
+                <CheckField key={row.key} label={`${row.name}${row.event ? ` · ${row.event}` : ""}: ${durationText(row.seconds)}`} hint={day(row.day)}
+                  checked={!airtimeOff && !excluded.has(row.key)} disabled={airtimeOff} onChange={(on) => keep(row.key, on)} testId={`sponsor-report-keep-${row.key}`} />
+              ))}
+            </div>
+          </>
+        )}
+        {previousParts.length > 0 && (
+          <CheckField label={`Vorjahresvergleich: ${previousParts.join(" · ")}`} hint="Im gleichen Zeitraum ein Jahr früher."
+            checked={!excluded.has("reach:previous")} onChange={(on) => keep("reach:previous", on)} testId="sponsor-report-keep-reach:previous" />
+        )}
+        {(notes || []).map((note) => <Empty key={note}>{note}</Empty>)}
+        {nothing && <Empty>Im Zeitraum gibt es noch keine Klicks, keine Sichtbarkeit und keine Bildzeit.</Empty>}
+      </div>
+    </FormSection>
   );
 }
 

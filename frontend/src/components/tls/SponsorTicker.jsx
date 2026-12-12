@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, resolveMediaUrl } from "@/lib/api";
+import { sponsorHref } from "@/lib/sponsorLink";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { SmartLogo } from "@/components/tls/SmartLogo";
 import { BAND_HEADING_CLASS, LogoTicker, marqueeDuration, repeatForLoop } from "@/components/tls/LogoTicker";
@@ -82,7 +83,7 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
   // Hauptsponsor mit Banner aus dem Vereinsmodul (#880): auf der Startseite groß über dem Laufband.
   const mainBanner = spotlight ? sponsors.find((s) => s.tier === "main" && s.banner_url) : null;
   if (!logoSponsors.length && !mainBanner) return null;
-  const items = logoSponsors.map((s) => ({ key: sponsorKey(s), name: s.name, logo_url: s.logo_url, href: s.link || undefined, tier: s.tier }));
+  const items = logoSponsors.map((s) => ({ key: sponsorKey(s), name: s.name, logo_url: s.logo_url, href: sponsorHref(s, placement === "home" ? "home" : "footer"), tier: s.tier }));
   const boxClassFor = (item) => sponsorBoxClass(item.tier, { compact, spotlight });
   const shellClass = compact
     ? "bg-transparent"
@@ -101,7 +102,7 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
           <div className="pb-2 text-center">
             <span className="tls-type-label text-brand/70">Hauptsponsor</span>
           </div>
-          <a href={mainBanner.link || undefined} target={mainBanner.link ? "_blank" : undefined} rel="noreferrer" aria-label={mainBanner.name}
+          <a href={sponsorHref(mainBanner, "banner")} target={mainBanner.link ? "_blank" : undefined} rel="noreferrer" aria-label={mainBanner.name}
             className="block rounded-sm overflow-hidden border border-brand/20 hover:border-brand/50 transition">
             <img src={resolveMediaUrl(mainBanner.banner_url)} alt={mainBanner.name} loading="lazy" className="block w-full h-auto max-h-60 object-contain bg-[#071114]" />
           </a>
@@ -164,7 +165,7 @@ export function SponsorGrid({ max = 4, placement = "tv", marquee = false, still 
     : still ? logoSponsors.slice(pageStart, pageStart + max) : logoSponsors.slice(0, max);
   const speed = marqueeDuration(items.length, 5.5, 72);
   const renderLogo = (s, index, groupIndex = 0, duplicate = false) => (
-    <a key={`${groupIndex}-${sponsorKey(s)}-${index}`} href={s.link || undefined} target={s.link ? "_blank" : undefined} rel="noreferrer" tabIndex={duplicate ? -1 : undefined} className={`tv-sponsor ${s.tier === "main" ? "tv-sponsor--main" : ""}`} title={s.name}>
+    <a key={`${groupIndex}-${sponsorKey(s)}-${index}`} href={sponsorHref(s, "tv")} target={s.link ? "_blank" : undefined} rel="noreferrer" tabIndex={duplicate ? -1 : undefined} className={`tv-sponsor ${s.tier === "main" ? "tv-sponsor--main" : ""}`} title={s.name}>
       <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-h-full max-w-full w-auto h-auto" />
     </a>
   );

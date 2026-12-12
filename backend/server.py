@@ -171,6 +171,7 @@ from routes.spam_guard_routes import router as spam_guard_router
 from routes.sponsoring_routes import router as sponsoring_router
 from routes.sponsor_report_routes import router as sponsor_report_router
 from routes.news_report_routes import router as news_report_router
+from routes.sponsor_reach_routes import router as sponsor_reach_router
 from routes.search_routes import router as search_router
 from routes.settings_routes import settings_router
 from routes.season_routes import season_router
@@ -198,7 +199,7 @@ from runtime_config import (
     trusted_http_hosts,
     validate_runtime_environment,
 )
-from services.log_safe import SecretPathFilter
+from services.log_safe import SecretPathFilter, UnloggedPathFilter
 from services import shop_designs
 from services import shop_gamertag
 from services.body_limits import BodySizeLimit
@@ -210,6 +211,8 @@ logging.basicConfig(level=logging.INFO,
 logger = logging.getLogger("tls-arena")
 # Der persönliche Kalender-Link (#1189) trägt sein Token im Pfad - im Zugriffsprotokoll steht es nur gekürzt.
 logging.getLogger("uvicorn.access").addFilter(SecretPathFilter())
+# Klicks auf Sponsor-Logos (#1955) erscheinen dort gar nicht - zur Zählung speichern wir keine IP-Adresse (TAB-532).
+logging.getLogger("uvicorn.access").addFilter(UnloggedPathFilter())
 
 app_env = resolve_app_environment()
 is_production = app_env == "production"
@@ -612,6 +615,7 @@ app.include_router(board_router)
 app.include_router(sponsoring_router)
 app.include_router(sponsor_report_router)
 app.include_router(news_report_router)
+app.include_router(sponsor_reach_router)  # Klicks auf Sponsor-Logos zählen (#1955)
 app.include_router(search_router)
 app.include_router(penalty_router)
 app.include_router(penalty_admin_router)
