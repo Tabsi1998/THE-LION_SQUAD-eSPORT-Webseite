@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.133.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.132.0...v1.133.0) (2026-12-12)
-
+## 1.133.0 (12.12.2026)
 
 ### Neu
 
-* „Mitglied werden“ nennt den einmaligen Zusatz im Eintrittsjahr ([#2958](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2958)) ([9a32f99](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9a32f99eed9b03e5b8730f7f3b46c0c5ad74f205))
+* „Mitglied werden“ nennt den einmaligen Zusatz im Eintrittsjahr (#2958)
 
 ## 1.132.0 (12.12.2026)
 
