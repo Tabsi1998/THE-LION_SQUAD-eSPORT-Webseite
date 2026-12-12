@@ -1,0 +1,138 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "XXXXXXXXXX.at.lionsquad.app"
+        ],
+        "components": [
+          {
+            "/": "/tournaments"
+          },
+          {
+            "/": "/tournaments/*"
+          },
+          {
+            "/": "/events"
+          },
+          {
+            "/": "/events/*"
+          },
+          {
+            "/": "/matches/*"
+          },
+          {
+            "/": "/fastlap"
+          },
+          {
+            "/": "/fastlap/*"
+          },
+          {
+            "/": "/fastlaps"
+          },
+          {
+            "/": "/fastlaps/*"
+          },
+          {
+            "/": "/f1/challenges/*"
+          },
+          {
+            "/": "/teams"
+          },
+          {
+            "/": "/teams/*"
+          },
+          {
+            "/": "/news"
+          },
+          {
+            "/": "/news/*"
+          },
+          {
+            "/": "/u/*"
+          },
+          {
+            "/": "/users/*"
+          },
+          {
+            "/": "/user/*"
+          },
+          {
+            "/": "/players/*"
+          },
+          {
+            "/": "/player/*"
+          },
+          {
+            "/": "/profiles/*"
+          },
+          {
+            "/": "/profile"
+          },
+          {
+            "/": "/profile/*"
+          },
+          {
+            "/": "/mein-bereich"
+          },
+          {
+            "/": "/mein-bereich/mitgliedschaft"
+          },
+          {
+            "/": "/mein-bereich/rechnungen"
+          },
+          {
+            "/": "/mein-bereich/verein"
+          },
+          {
+            "/": "/mein-bereich/verein/*"
+          },
+          {
+            "/": "/mein-bereich/benachrichtigungen"
+          },
+          {
+            "/": "/mein-bereich/datenschutz"
+          },
+          {
+            "/": "/gallery"
+          },
+          {
+            "/": "/galerie"
+          },
+          {
+            "/": "/achievements"
+          },
+          {
+            "/": "/advent"
+          },
+          {
+            "/": "/ostern"
+          },
+          {
+            "/": "/me/prizes"
+          },
+          {
+            "/": "/account/invoices"
+          },
+          {
+            "/": "/verein"
+          },
+          {
+            "/": "/community"
+          },
+          {
+            "/": "/messages"
+          },
+          {
+            "/": "/messages/*"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "XXXXXXXXXX.at.lionsquad.app"
+    ]
+  }
+}

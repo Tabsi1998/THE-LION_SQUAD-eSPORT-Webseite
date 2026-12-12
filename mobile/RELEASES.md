@@ -181,6 +181,58 @@ Dort steht auch, welches Release „aktuell“ ist und ab welchem Build ein Upda
 Preflight bricht ab, wenn die Datei nicht zum Changelog passt – nach jedem Versionssprung also
 `npm run whatsnew` ausführen und die Datei einchecken.
 
+## iOS (App Store, ab 2027, #2647)
+
+Für iOS ist alles im Repo vorbereitet; es fehlt nur das Apple-Konto des Vereins. Gebaut wird **in der Expo-Cloud** (EAS Build), nicht lokal: ein iOS-Build braucht macOS mit Xcode, ein Mac ist nicht nötig. Jeder Cloud-Build kostet Kontingent, darum nur bauen, wenn eine Version wirklich nach TestFlight soll.
+
+### Was im Repo steht
+
+| Datei | Inhalt |
+| --- | --- |
+| `app.json` → `expo.ios` | Bundle-ID `at.lionsquad.app`, `buildNumber` (zieht mit `versionCode` mit), Universal Links und Passkeys (`associatedDomains`), Exportangabe „keine eigene Verschlüsselung“ (`ITSAppUsesNonExemptEncryption: false`), Nutzungstexte auf Deutsch, Datenschutz-Manifest (`privacyManifests`) |
+| `app.json` → Plugins | Nutzungstexte für Kamera, Fotos, Face ID, Kalender und Bewegung; `expo-build-properties` mit statischen Frameworks (nötig für Firebase unter iOS) |
+| `app.config.js` | holt `GoogleService-Info.plist` in der Expo-Cloud aus der Datei-Variable `GOOGLE_SERVICES_INFO_PLIST` |
+| `eas.json` | iOS in `preview` und `production`, `submit.production.ios` |
+| `frontend/public/.well-known/apple-app-site-association` | Universal Links (`applinks`) und Passkeys (`webcredentials`) für die Website |
+
+Icon und Splash nimmt iOS aus denselben Dateien wie Android (`assets/icon.png` ist 1024 × 1024 und deckend, so wie Apple es verlangt). Das Datenschutz-Manifest `PrivacyInfo.xcprivacy` entsteht aus `expo.ios.privacyManifests` beim Bauen; Firebase und die Expo-Module bringen ihre eigenen Manifeste mit, Xcode legt sie zusammen.
+
+Push unter iOS geht über denselben Weg wie unter Android: Die App holt ein Expo-Push-Token, der Server schickt über den Expo-Push-Dienst. Dafür braucht EAS einen APNs-Schlüssel (siehe unten), am Server ändert sich nichts.
+
+### Universal Links
+
+- Apple holt `https://lionsquad.at/.well-known/apple-app-site-association` (ohne Endung, ohne Weiterleitung, als `application/json`). Das regelt ein eigener Block in `frontend/nginx.conf`.
+- Die Pfade sind dieselben wie die App-Links unter Android (`expo.android.intentFilters`); `test_passkeys_mobile_unit.py` hält beide gleich. Neuer App-Link = in beiden Dateien eintragen.
+- Nur `lionsquad.at`, nicht `www.lionsquad.at`: www leitet mit 308 weiter, und Apple folgt keiner Weiterleitung.
+- In `appIDs` und `webcredentials.apps` steht `<Team-ID>.at.lionsquad.app`. Bis das Vereinskonto steht, ist die Team-ID ein Platzhalter (`XXXXXXXXXX`); danach in einem kleinen PR durch die echte ersetzen. Die Team-ID ist nicht geheim.
+- Nach dem Update der Website: `scripts/check-web-update.py` prüft, dass die Datei als JSON kommt. Apple liest sie über sein CDN: `https://app-site-association.cdn-apple.com/a/v1/lionsquad.at` zeigt, was iOS-Geräte sehen (kann bis zu einem Tag hinterherhinken).
+
+### Einmalig einrichten (Betreiber)
+
+1. Apple Developer Program als Organisation (Verein, D-U-N-S-Nummer), Store-Vertrag annehmen.
+2. In App Store Connect die App anlegen: Bundle-ID `at.lionsquad.app`, Name „LionsAPP“, Sprache Deutsch. Die **Apple-ID der App** (`ascAppId`, eine Zahl) und die **Team-ID** notieren.
+3. In Firebase eine iOS-App `at.lionsquad.app` im selben Projekt anlegen, `GoogleService-Info.plist` laden. Nicht ins Repo – in der Expo-Cloud als Datei-Variable `GOOGLE_SERVICES_INFO_PLIST` (Sichtbarkeit „secret“, Umgebungen preview und production) hinterlegen und lokal in `.lionsapp-release` sichern.
+4. Einmal `npx eas-cli login` und `npx eas-cli credentials --platform ios`: EAS legt Verteilungszertifikat, Provisioning-Profil und den **APNs-Schlüssel** an und speichert sie in der Expo-Cloud. Dabei mit dem Apple-Konto anmelden.
+5. Für das Hochladen ohne Apple-Passwort einen **App-Store-Connect-API-Schlüssel** (Rolle „App Manager“) anlegen und bei `eas credentials` hinterlegen. Die `.p8`-Datei kommt nie ins Repo (`.gitignore` sperrt `*.p8`).
+
+### iOS-Build und TestFlight
+
+```bash
+cd mobile
+npx eas-cli build --platform ios --profile production    # Cloud-Build, Version und buildNumber aus app.json
+npx eas-cli submit --platform ios --latest               # lädt nach App Store Connect, landet in TestFlight
+```
+
+- Version und `buildNumber` setzt wie bei Android das Release-Skript; `eas.json` hat `appVersionSource: local` und kein `autoIncrement`. Eine `buildNumber` wird nie zweimal hochgeladen.
+- `preview` baut für Testgeräte, die im Apple-Konto registriert sind (Ad-hoc); für den Vorstand ist TestFlight einfacher.
+- Erster Build: Hakt es an Firebase mit statischen Frameworks, hilft meist `"buildReactNativeFromSource": true` unter `expo-build-properties` → `ios`. Das ließ sich ohne Mac nicht vorab prüfen.
+
+### Store-Abnahme
+
+- Geräteprüfung nach [`RELEASE_SMOKE_TEST.md`](RELEASE_SMOKE_TEST.md) auf einem iPhone über TestFlight: Notch und Home-Balken, Tastatur, Kamera beim Einlass, Teilen und „Bild sichern“, Passkey-Anmeldung, Push samt Erlaubnis-Frage, ein Universal Link aus einer Benachrichtigung.
+- Angaben in App Store Connect: Datenschutz-Angaben passend zu `privacyManifests` (Name, E-Mail, Telefon, Adresse, Benutzer-ID, Geräte-ID für Push, Fotos und Videos, Nachrichten, sonstige Inhalte – alles für die App-Funktion, mit dem Konto verknüpft, kein Tracking; Absturzdaten nicht verknüpft), Datenschutz-URL `https://lionsquad.at/privacy`, Altersfreigabe, Kategorie, Beschreibung auf Deutsch, Screenshots für 6,9″ (und iPad, solange `supportsTablet` an ist).
+- Für die Prüfung durch Apple ein Testkonto ohne echte Daten angeben. „Konto löschen“ muss in der App erreichbar sein.
+
 ## Notweg über GitHub Actions
 
 Den Workflow `Mobile APK Release` von Hand starten. Er braucht die Repository-Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` und `GOOGLE_SERVICES_JSON_BASE64`. Er baut eine signierte APK als Artefakt (7 Tage aufbewahrt) und veröffentlicht nichts.

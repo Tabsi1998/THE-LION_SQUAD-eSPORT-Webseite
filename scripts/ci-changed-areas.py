@@ -78,6 +78,7 @@ BACKEND_READS = {
     "frontend/src/index.css", "frontend/playwright.config.js",
     "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
     "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py
+    "mobile/app.json",  # test_passkeys_mobile_unit.py: Universal Links unter iOS wie die App-Links unter Android
     ".env.example",  # test_runtime_security_unit.py: jede Web-Push-Einstellung erreicht das Backend
     # Nachgestellte Server-Stände im Browser-Test, gegen den Server geprüft (#2635): test_duty_checks_unit.py,
     # test_notification_levels_unit.py.
