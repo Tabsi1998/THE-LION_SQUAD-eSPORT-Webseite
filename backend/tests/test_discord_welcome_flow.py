@@ -65,7 +65,8 @@ async def test_off_by_default_with_template_preview_and_validated_text(flow, dms
     assert welcome["preview"]["embed"]["title"] == "Willkommen bei THE LION SQUAD - eSPORTS!"
     assert welcome["preview"]["embed"]["description"].startswith("Hallo Paula, schön, dass du da bist!")
     assert [(b["label"], b["url"].split("://", 1)[-1].split("/", 1)[-1]) for b in welcome["preview"]["buttons"]] == [
-        ("Auf der Website anmelden", "register"), ("Konto verknüpfen", "profile?tab=socials")]
+        ("Auf der Website anmelden", "register"), ("Konto verknüpfen", "profile?tab=socials"), ("Alle Links", "TheLionSquadeSports")]
+    assert welcome["preview"]["buttons"][2]["url"] == "https://linktr.ee/TheLionSquadeSports", "Link-Sammlung der Markenlinie (#2785)"
     assert welcome["stats"] == {"sent": 0, "dm_closed": 0, "error": 0, "last_at": None}
 
     # Nichts gesendet, solange der Schalter aus ist.
@@ -78,7 +79,7 @@ async def test_off_by_default_with_template_preview_and_validated_text(flow, dms
     assert (await flow.put("/api/settings/discord", json={"welcome": {"text": "x" * 1501}})).status_code == 400
     assert (await flow.put("/api/settings/discord", json={"welcome": {"channel": "1"}})).status_code == 400
     preview = (await flow.post("/api/settings/discord/welcome/preview", json={"text": "Hey {name} 👋"})).json()
-    assert preview["embed"]["description"] == "Hey Paula 👋" and len(preview["buttons"]) == 2
+    assert preview["embed"]["description"] == "Hey Paula 👋" and len(preview["buttons"]) == 3
 
     # Leerer Text heißt wieder Vorlage.
     await flow.put("/api/settings/discord", json={"welcome": {"text": ""}})
@@ -96,7 +97,7 @@ async def test_one_message_per_person_bots_never_and_closed_dms_stay_quiet(flow,
 
     first = await discord_welcome.greet(flow.db, NEWCOMER, "Leon")
     assert first == {"ok": True, "reason": None} and dms[0]["to"] == NEWCOMER
-    assert dms[0]["embed"]["description"].startswith("Hallo Leon,") and [b["label"] for b in dms[0]["buttons"]] == ["Auf der Website anmelden", "Konto verknüpfen"]
+    assert dms[0]["embed"]["description"].startswith("Hallo Leon,") and [b["label"] for b in dms[0]["buttons"]] == ["Auf der Website anmelden", "Konto verknüpfen", "Alle Links"]
     assert (await discord_welcome.greet(flow.db, NEWCOMER, "Leon"))["reason"] == "already_greeted" and len(dms) == 1, "einmal je Person"
     assert (await discord_welcome.greet(flow.db, "300000000000000002", "Helfer-Bot", is_bot=True))["reason"] == "bot_account" and len(dms) == 1
 

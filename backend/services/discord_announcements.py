@@ -20,7 +20,7 @@ bleiben ohne Vorlage (nur Titel und Link - kein Text im fremden Dienst).
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
-from services.discord_style import ACCENT, STATUS, house_style
+from services.discord_style import ACCENT, FAST_LAP, STATUS, house_style
 import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -385,7 +385,7 @@ def fast_lap_message(challenge: dict, *, driver: str, track: str, time_text: str
         fields.append({"name": "Vorher", "value": previous_text, "inline": True})
     return {
         "event_key": "f1.new_leader",
-        "title": f"🏁 Neue Bestzeit · {challenge.get('title') or 'Fast Lap'}",
+        "title": f"🏁 Neue Bestzeit · {challenge.get('title') or FAST_LAP}",
         "description": f"**{driver or 'Fahrer'}** führt jetzt auf **{track or '–'}**!",
         "color": 0xFFD700,
         "url": f"/fastlap/{challenge.get('slug') or challenge.get('id')}",

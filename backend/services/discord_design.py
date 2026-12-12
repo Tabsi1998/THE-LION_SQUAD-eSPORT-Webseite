@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX, BRAND_INT, is_legacy_brand
+from services.discord_style import wording_problems
 import copy
 import re
 from datetime import datetime
@@ -125,11 +126,11 @@ KINDS: dict[str, dict] = {
         "hint": "Die angeheftete Übersicht der nächsten Termine aus dem Kalender der Website.",
         "placeholders": {},
         "row_placeholders": {
-            "icon": ("📅 Event, 🏆 Turnier, 🏁 Fast Lap", "text", "🏆"),
+            "icon": ("📅 Event, 🏆 Turnier, 🏁 Fast Lap Challenge", "text", "🏆"),
             "date": ("Datum und Uhrzeit, z. B. Sa, 03.10.2026 · 18:00 Uhr", "text", "Sa, 03.10.2026 · 18:00 Uhr"),
             "name": ("Name des Termins", "text", "Sommer-Cup"),
             "link": ("Link zur Seite des Termins", "url", "{origin}/tournaments/sommer-cup"),
-            "kind": ("Event, Turnier oder Fast Lap", "text", "Turnier"),
+            "kind": ("Event, Turnier oder Fast Lap Challenge", "text", "Turnier"),
             "state": ("Stand der Anmeldung, z. B. Anmeldung offen", "text", "Anmeldung offen"),
         },
         "default": {
@@ -578,6 +579,8 @@ def validate(kind: str, template, *, origin: str = "https://example.org") -> lis
         misplaced = [name for name in names if name in row_only and not in_row]
         if misplaced:
             errors.append(f"{', '.join('{' + name + '}' for name in misplaced)} gibt es nur je Eintrag (Zeile oder Feld je Eintrag), nicht in „{_slot_label(slot)}“.")
+        for problem in wording_problems(PLACEHOLDER_RE.sub("", text)):
+            errors.append(f"{problem} („{_slot_label(slot)}“)")
         if MASS_MENTION_RE.search(text):
             errors.append(f"@everyone und @here gehen nicht („{_slot_label(slot)}“) – für eine Erwähnung die Rolle wählen und {{role}} verwenden.")
         if slot in URL_SLOTS and text.strip() and not text.strip().startswith("{") and not public_url(text.strip().replace("{site}", origin)):

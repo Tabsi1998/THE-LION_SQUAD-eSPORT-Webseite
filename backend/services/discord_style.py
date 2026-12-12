@@ -12,10 +12,15 @@ denselben Rahmen wie die Embed-Vorlagen der Markenlinie:
 Was eine Vorlage oder eine Meldung selbst setzt, bleibt (eigenes Bild rechts, eigene Farbe). Statusfarben (``STATUS``)
 nur dort, wo die Farbe etwas bedeutet: Live, beendet, Erfolg/offen, Fehler, Sieg. Alles andere trägt den Akzent.
 ``apply_style`` ist idempotent - zweimal angewendet ändert nichts mehr.
+
+Text-Regeln der Markenlinie (``wording_problems``): per Du, „Komm in die Community“, nie „Rudel“ als Einladung, nie
+„Verein mit Jugendlichen“, „Fast Lap Challenge“ statt „Fast Lap“; die Link-Sammlung ist ``LINKTREE_URL``. Die
+Vorlagen der Verwaltung lassen sich mit einem Verstoß nicht speichern.
 """
 from __future__ import annotations
 
 import copy
+import re
 
 from models import now_utc
 from services.brand_colors import BRAND_INT, is_legacy_brand
@@ -27,6 +32,17 @@ FOOTER_SEPARATOR = " · "
 LOGO_PATH = "/assets/brand/tls-favicon.png"
 FOOTER_LIMIT = 2048
 
+FAST_LAP = "Fast Lap Challenge"
+LINKTREE_URL = "https://linktr.ee/TheLionSquadeSports"
+INVITE = "Komm in die Community"
+
+# Text-Regeln: (Muster, was stattdessen). Groß/klein egal.
+WORDING_RULES = (
+    (re.compile(r"\brudel", re.IGNORECASE), "„Rudel“ nicht verwenden – lade mit „Komm in die Community“ ein."),
+    (re.compile(r"verein\s+mit\s+jugendlichen", re.IGNORECASE), "„Verein mit Jugendlichen“ nicht verwenden."),
+    (re.compile(r"\bfast\s+lap\b(?!\s+challenge)(?!s)", re.IGNORECASE), "„Fast Lap Challenge“ statt „Fast Lap“."),
+)
+
 # Statusfarben - nur, wo die Farbe etwas sagt.
 STATUS = {
     "live": 0x9146FF,      # Twitch-Lila: jemand ist gerade live
@@ -35,6 +51,12 @@ STATUS = {
     "error": 0xFF3B30,     # Rot: Fehler, Betriebsmeldung
     "gold": 0xFFD700,      # Gold: Sieg, Ergebnis, Preis
 }
+
+
+def wording_problems(text: str | None) -> list[str]:
+    """Verstöße gegen die Text-Regeln in Worten - leer heißt: passt."""
+    value = str(text or "")
+    return [message for pattern, message in WORDING_RULES if pattern.search(value)]
 
 
 def logo_url(base_url: str | None) -> str | None:
