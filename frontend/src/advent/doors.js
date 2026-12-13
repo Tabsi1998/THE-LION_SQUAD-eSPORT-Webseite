@@ -1,3 +1,4 @@
+import { formatWhen } from "@/lib/datetime";
 import { mulberry32 } from "@/seasons/rng";
 
 // Adventkalender (#641, #732): jedes Türchen ist anders - Form, Scharnier, Licht, Schmuck und die Lage des
@@ -78,16 +79,12 @@ export function hingeAt(hinge, cell, columns) {
   return hinge;
 }
 
-const MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const VIENNA_PARTS = new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit", hourCycle: "h23" });
-
-/** „5. Dezember, 6 Uhr“ - nach der Uhr in Wien, egal wo das Gerät steht. */
-export function opensLabel(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const parts = Object.fromEntries(VIENNA_PARTS.formatToParts(date).map((part) => [part.type, part.value]));
-  const minute = parts.minute === "00" ? "" : `:${parts.minute}`;
-  return `${Number(parts.day)}. ${MONTHS[Number(parts.month) - 1]}, ${Number(parts.hour)}${minute} Uhr`;
+/**
+ * Wann ein Türchen aufgeht oder eine Verlosung endet - in der einen Form der Seite (#2619): „Sa 5. Dezember · 06:00“,
+ * nach der Uhr in Wien. Ohne „heute“/„morgen“, weil es mitten im Satz steht („öffnet sich am …“).
+ */
+export function opensLabel(iso, { now = new Date() } = {}) {
+  return formatWhen(iso, { now, relative: false });
 }
 
 /** Was ein Türchen sagt, wenn man es vorliest oder darüber fährt. */

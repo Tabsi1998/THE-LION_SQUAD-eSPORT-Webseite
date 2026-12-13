@@ -92,7 +92,7 @@ SAMPLES: dict[str, str] = {
     "headline": "Bestellung eingegangen", "order_number": "LSW-1A2B3C4D5E",
     "display_name": "Paula", "name": "Paula", "applicant": "Paula Beispiel", "member": "Paula Beispiel", "invited_by": "Vorstand", "sender_name": "Max", "team_name": "Neon Kings",
     "tournament_title": "Mario Kart Winter Cup", "title": "Winter Clash 2026 – Anmeldung offen", "opponent": "Team Neon Kings", "station": "Station 3",
-    "when": "Samstag, 04.10.2026, 18:00", "until": "18:30 Uhr", "deadline": "31.10.2026", "location": "Vereinsheim Innsbruck",
+    "when": "Sa 10. Oktober · 18:00", "until": "18:30 Uhr", "deadline": "Sa 31. Oktober", "location": "Vereinsheim Innsbruck",
     "role": "Ergebnisdienst", "rights": "Darf hier: Teilnehmer, Ergebnisse und Check-in.",
     "reason": "Beispielgrund", "decision": "Das Ergebnis 2:1 bleibt bestehen.", "summary": "Neon Kings gewinnt 2:1.", "place": "1. Platz", "prize_label": "Gutschein 50 €", "member_number": "TLS-2026-0007",
     "event_name": "Herbst-LAN 2026", "message": "Der Parkplatz ist gesperrt – bitte den Hintereingang nehmen.",

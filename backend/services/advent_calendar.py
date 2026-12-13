@@ -22,6 +22,7 @@ from fastapi import HTTPException
 from models import new_id, now_utc
 from services import season_raffles as raffles
 from services import seasons
+from services.date_text import format_moment
 from services.media_formats import UPLOAD_URL_VERSION
 from services.season_collections import DOORS, OPENINGS  # noqa: F401 - umgezogen (#1420)
 
@@ -423,8 +424,9 @@ async def preview_quiz(db, year: int, day: int, answer: int, now: datetime) -> d
 
 
 def locked_message(year: int, day: int) -> str:
+    """„Dieses Türchen öffnet sich am Sa 5. Dezember · 06:00.“ - die Form der Seite (#2619), ohne Jahr: es ist der laufende Advent."""
     when = opens_at(year, day)
-    return f"Dieses Türchen öffnet sich am {when.day}. Dezember um {when.hour} Uhr."
+    return f"Dieses Türchen öffnet sich am {format_moment(when, now=when)}."
 
 
 async def _require_open_door(db, day: int, now: datetime | None) -> tuple[dict, dict[int, dict]]:

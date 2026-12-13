@@ -92,7 +92,7 @@ test("die Seite: Jahr, Kacheln, 24 Tage mit Art, Zahlen und Hinweisen", async ()
 
   const first = screen.getByTestId("advent-admin-day-1");
   expect(first).toHaveAttribute("data-filled", "1");
-  expect(first).toHaveTextContent("Di, 1. Dezember");
+  expect(first).toHaveTextContent("Di 1. Dezember");
   expect(first).toHaveTextContent("offen");
   expect(first).toHaveTextContent("TextWillkommen im Advent");
   expect(screen.getByTestId("advent-admin-stats-1")).toHaveTextContent("40 Personen mit Konto · 30 am Tag selbst, 10 nachgeholt · 95 Aufrufe insgesamt");
@@ -100,7 +100,7 @@ test("die Seite: Jahr, Kacheln, 24 Tage mit Art, Zahlen und Hinweisen", async ()
 
   const empty = screen.getByTestId("advent-admin-day-13");
   expect(empty).toHaveAttribute("data-filled", "0");
-  expect(empty).toHaveTextContent("öffnet 13. Dezember, 6 Uhr");
+  expect(empty).toHaveTextContent("öffnet So 13. Dezember · 06:00");
   expect(empty).toHaveTextContent("Noch nichts eingetragen");
   expect(within(empty).getByRole("button", { name: "Anlegen" })).toBeInTheDocument();
   expect(within(empty).queryByRole("button", { name: /leeren/ })).toBeNull();
@@ -138,7 +138,7 @@ test("anlegen: das Formular schickt, was zur Art gehört - und sagt vorher, was 
   fireEvent.click(screen.getByTestId("advent-admin-edit-13"));
   const editor = screen.getByTestId("advent-editor");
   expect(editor).toHaveAccessibleName("Türchen 13");
-  expect(editor).toHaveTextContent("Adventkalender 2026 · So, 13. Dezember");
+  expect(editor).toHaveTextContent("Adventkalender 2026 · So 13. Dezember");
   expect(within(screen.getByTestId("advent-editor-kinds")).getAllByRole("radio")).toHaveLength(10);
 
   fireEvent.click(screen.getByTestId("advent-editor-save"));
@@ -238,20 +238,20 @@ test("Verlosung: offen mit Ziehen, gezogen mit Protokoll und Nachziehen", async 
   expect(open).toHaveAttribute("data-status", "open");
   expect(screen.getByTestId("advent-raffle-status-12")).toHaveTextContent("Teilnahme läuft");
   expect(screen.getByTestId("advent-raffle-entries-12")).toHaveTextContent("37 Teilnahmen");
-  expect(open).toHaveTextContent("Teilnahme bis 13. Dezember, 20 Uhr");
+  expect(open).toHaveTextContent("Teilnahme bis So 13. Dezember · 20:00");
   expect(screen.queryByTestId("advent-raffle-protocol-12")).toBeNull();
 
   fireEvent.click(screen.getByTestId("advent-raffle-draw-12"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/seasonal/advent/admin/2026/12/draw", { close_early: true }));
   expect(confirm.mock.calls[0][0]).toMatchObject({ title: "Verlosung zu Türchen 12 ziehen?", confirmLabel: "Jetzt ziehen" });
-  expect(confirm.mock.calls[0][0].description).toBe("Unter 37 Teilnahmen werden 2 Gewinne gezogen. Wer gewinnt, bekommt sofort eine Nachricht. Die Teilnahme läuft noch bis 13. Dezember, 20 Uhr – mit der Ziehung endet sie jetzt. Die Ziehung lässt sich nicht wiederholen.");
+  expect(confirm.mock.calls[0][0].description).toBe("Unter 37 Teilnahmen werden 2 Gewinne gezogen. Wer gewinnt, bekommt sofort eine Nachricht. Die Teilnahme läuft noch bis So 13. Dezember · 20:00 – mit der Ziehung endet sie jetzt. Die Ziehung lässt sich nicht wiederholen.");
   await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Türchen 12: gezogen. Die Gewinner sind benachrichtigt."));
 
   const drawn = screen.getByTestId("advent-raffle-8");
   expect(screen.getByTestId("advent-raffle-status-8")).toHaveTextContent("Gezogen");
   expect(within(drawn).queryByTestId("advent-raffle-draw-8")).toBeNull();
   const record = screen.getByTestId("advent-raffle-record-z1");
-  expect(record).toHaveTextContent("Gezogen am 9.12.2026, 20:05 Uhr von Vorstand");
+  expect(record).toHaveTextContent("Gezogen am Mi 9. Dezember · 20:05 von Vorstand");
   expect(record).toHaveTextContent("41 Lose, 39 konnten gewinnen · Zufallsziehung, jede Person ein Los");
   expect(record).toHaveTextContent("Anna BeispielGewinn übergeben");
   expect(record).toHaveTextContent("Bernd MusterGewinn verfallen");

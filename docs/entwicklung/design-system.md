@@ -321,7 +321,7 @@ Dieselben Fälle für Web, Server und App: `docs/date-cases.json` (Sommerzeit, M
 Zeiträume über Monats- und Jahresgrenzen). Wächter: `lib/dateForms.test.js` (keine eigenen Datumsformen in `src/`,
 Ausnahmen mit Grund, die noch abweichen müssen; `Intl.DateTimeFormat` mit Tag oder Monat in jedem Gebietsschema außer
 den ISO-Schlüsseln `en-CA`/`sv-SE`) und `backend/tests/test_date_text_inventory_unit.py` (kein `%d.%m`, `%-d.%-m`,
-`%d. %B`, `{tag}.{monat}`, `"{}.{}.".format(...)` außerhalb der amtlichen Stellen). Advent-Sonderformen folgen in #2619. Tests mit Datums-Texten laufen mit fester Uhr: `runAtTestClock()` aus `src/testClock.js`, in Playwright
+`%d. %B`, `{tag}.{monat}`, `"{}.{}.".format(...)` außerhalb der amtlichen Stellen). Der Adventkalender nutzt die Form seit #2619 auch („öffnet sich am Sa 5. Dezember · 06:00“). Tests mit Datums-Texten laufen mit fester Uhr: `runAtTestClock()` aus `src/testClock.js`, in Playwright
 `page.clock.install`.
 
 ### Gespeicherte Zeitpunkte (#1568)

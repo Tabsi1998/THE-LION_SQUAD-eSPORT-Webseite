@@ -105,7 +105,7 @@ test("angemeldet öffnet: gezählt wird am Server, der Browser merkt sich nichts
 });
 
 test("öffnen scheitert: der Fehler kommt an, das Türchen bleibt zu", async () => {
-  apiMock.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Dieses Türchen öffnet sich am 13. Dezember um 6 Uhr." } } });
+  apiMock.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Dieses Türchen öffnet sich am So 13. Dezember · 06:00." } } });
   const { result } = renderHook(() => useAdventCalendar());
   await waitFor(() => expect(result.current.loading).toBe(false));
   let failure = null;
@@ -116,7 +116,7 @@ test("öffnen scheitert: der Fehler kommt an, das Türchen bleibt zu", async () 
       failure = caught;
     }
   });
-  expect(errorText(failure, "x")).toBe("Dieses Türchen öffnet sich am 13. Dezember um 6 Uhr.");
+  expect(errorText(failure, "x")).toBe("Dieses Türchen öffnet sich am So 13. Dezember · 06:00.");
   expect(errorText({}, "Ersatz")).toBe("Ersatz");
   expect(result.current.calendar.doors.find((entry) => entry.day === 13).state).toBe("locked");
 });

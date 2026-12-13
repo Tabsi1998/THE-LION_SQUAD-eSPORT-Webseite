@@ -114,7 +114,7 @@ async def test_kalender_nur_in_der_zeit_und_nur_mit_angelegten_tuerchen(flow, mo
     assert early["active"] is True and early["year"] == 2026 and early["newest_door"] is None and early["door_hour"] == 6
     assert {door["state"] for door in early["doors"]} == {"locked"}
     res = await flow.post("/api/seasonal/advent/1/open")
-    assert res.status_code == 409 and res.json()["detail"] == "Dieses Türchen öffnet sich am 1. Dezember um 6 Uhr."
+    assert res.status_code == 409 and res.json()["detail"] == "Dieses Türchen öffnet sich am Di 1. Dezember · 06:00."
 
     # Ein Jahr ohne ein einziges Türchen zeigt keinen leeren Kalender.
     set_clock(monkeypatch, vienna(2027, 12, 5, 10))
@@ -159,7 +159,7 @@ async def test_oeffnen_zaehlt_einmal_und_vorher_verraet_der_kalender_nichts(flow
     assert signal["count"] == 1 and signal["days"] == {"2026-12-02": 1}
 
     locked = await flow.post("/api/seasonal/advent/5/open")
-    assert locked.status_code == 409 and locked.json()["detail"] == "Dieses Türchen öffnet sich am 5. Dezember um 6 Uhr."
+    assert locked.status_code == 409 and locked.json()["detail"] == "Dieses Türchen öffnet sich am Sa 5. Dezember · 06:00."
     assert "Überraschungsvideo" not in locked.text
     for missing in (0, 25, 99):
         assert (await flow.post(f"/api/seasonal/advent/{missing}/open")).status_code == 404
