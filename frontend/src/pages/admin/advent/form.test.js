@@ -75,12 +75,12 @@ test("Jahr und Jahre zur Auswahl: im Jänner noch der Kalender vom Dezember davo
 });
 
 test("Tage und Zeitpunkte der Vorschau", () => {
-  expect(dayText(2026, 1)).toBe("Di, 1. Dezember");
-  expect(dayText(2026, 24)).toBe("Do, 24. Dezember");
-  expect(dayText(2027, 5)).toBe("So, 5. Dezember");
+  expect(dayText(2026, 1)).toBe("Di 1. Dezember");
+  expect(dayText(2026, 24)).toBe("Do 24. Dezember");
+  expect(dayText(2027, 5)).toBe("So 5. Dezember");
   const moments = previewMoments(2026);
   expect(moments).toHaveLength(25);
-  expect(moments[0]).toEqual({ key: "2026-12-01T09:00:00", label: "Di, 1. Dezember – Türchen 1 ist das neueste" });
+  expect(moments[0]).toEqual({ key: "2026-12-01T09:00:00", label: "Di 1. Dezember – Türchen 1 ist das neueste" });
   expect(moments[24]).toEqual({ key: "2026-12-27T09:00:00", label: "Nachholzeit – alle Türchen sind offen" });
   expect(defaultMoment(2026, new Date(2026, 11, 12, 10))).toBe("2026-12-12T09:00:00");
   expect(defaultMoment(2026, new Date(2026, 8, 30))).toBe("2026-12-24T09:00:00");
@@ -90,7 +90,11 @@ test("Tage und Zeitpunkte der Vorschau", () => {
 
 test("Texte für das Protokoll", () => {
   expect(["pending", "ready", "picked_up", "expired", "anders", undefined].map(pickupLabel)).toEqual(["vorgemerkt", "abholbereit", "übergeben", "verfallen", "offen", "offen"]);
-  expect(stampText("2026-12-09T19:05:00+00:00")).toBe("9.12.2026, 20:05 Uhr");
+  const now = new Date("2026-12-13T10:00:00Z");
+  expect(stampText("2026-12-09T19:05:00+00:00", { now })).toBe("Mi 9. Dezember · 20:05");
+  // Am selben Tag kein „heute“ - es steht im Satz „Gezogen am …“; ein Protokoll aus dem Vorjahr trägt das Jahr.
+  expect(stampText("2026-12-13T08:00:00+00:00", { now })).toBe("So 13. Dezember · 09:00");
+  expect(stampText("2025-12-24T17:00:00+00:00", { now })).toBe("Mi 24. Dezember 2025 · 18:00");
   expect(stampText("")).toBe("");
 });
 

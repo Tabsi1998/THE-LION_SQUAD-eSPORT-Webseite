@@ -2,6 +2,8 @@
 // wird und aus dem Formular das, was der Server bekommt. Der Server prüft alles noch einmal - hier geht es darum,
 // dass nur mitgeschickt wird, was zur gewählten Art gehört.
 
+import { formatWhen } from "@/lib/datetime";
+
 export const DOORS = 24;
 export const KIND_HINTS = {
   text: "Ein Gruß, ein Gedicht, ein Rezept.",
@@ -18,7 +20,6 @@ export const KIND_HINTS = {
 export const REF_KINDS = { news: "news", event: "events", member_spotlight: "members" };
 export const REF_LABELS = { news: "News-Beitrag", event: "Event", member_spotlight: "Mitglied" };
 const REF_ARTICLES = { news: "einen", event: "ein", member_spotlight: "ein" };
-const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const VIENNA_INPUT = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Vienna", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export function emptyForm() {
@@ -129,9 +130,9 @@ export function yearOptions(years, now = new Date()) {
   return [...new Set([...(years || []).map(Number).filter(Boolean), current, current + 1])].sort((a, b) => b - a);
 }
 
-/** „Di, 1. Dezember“ */
+/** „Di 1. Dezember“ - die Form der Seite (#2619), ohne Jahr: das Kalenderjahr steht schon daneben. */
 export function dayText(year, day) {
-  return `${WEEKDAYS[new Date(Date.UTC(year, 11, day)).getUTCDay()]}, ${day}. Dezember`;
+  return formatWhen(`${year}-12-${String(day).padStart(2, "0")}`, { time: false, relative: false, now: `${year}-12-15T12:00:00Z` });
 }
 
 /** Die Zeitpunkte für die Vorschau: jeder Tag um 9 Uhr und die Nachholzeit. */
@@ -154,12 +155,9 @@ export function pickupLabel(status) {
   return PICKUP[status] || "offen";
 }
 
-const STAMP = new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-
-/** „13.12.2026, 20:05 Uhr“ in Wiener Zeit. */
-export function stampText(iso) {
-  const date = new Date(iso || "");
-  return Number.isNaN(date.getTime()) ? "" : `${STAMP.format(date)} Uhr`;
+/** Wann gezogen wurde: „Mi 9. Dezember · 20:05“ in Wiener Zeit (#2619), aus einem anderen Jahr mit Jahr - ohne „heute“, es steht im Satz. */
+export function stampText(iso, { now = new Date() } = {}) {
+  return formatWhen(iso, { now, relative: false });
 }
 
 /** Der Inhalt, wie ihn das Fenster zeigt - aus dem Formular gebaut, damit die Vorschau ohne Speichern auskommt. */

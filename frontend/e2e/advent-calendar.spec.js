@@ -58,7 +58,7 @@ async function mockCalendar(page, state) {
   await page.route(/\/api\/seasonal\/advent\/\d+\/open$/, async (route) => {
     const day = Number(route.request().url().match(/advent\/(\d+)\/open/)[1]);
     state.opens.push(day);
-    if (day > 12) return json(route, { detail: `Dieses Türchen öffnet sich am ${day}. Dezember um 6 Uhr.` }, 409);
+    if (day > 12) return json(route, { detail: `Dieses Türchen öffnet sich am ${day}. Dezember · 06:00.` }, 409);
     const first = Boolean(state.user) && !state.account.includes(day);
     if (first) state.account.push(day);
     return json(route, { day, year: 2026, state: "opened", seed: seed(day), content: contentFor(day), counted: Boolean(state.user), first, opened: state.user ? state.account.length : null, total: 24, newly_awarded: 0, opened_at: "2026-12-12T09:00:00+00:00" });
@@ -101,6 +101,8 @@ test.describe("Adventkalender", () => {
   test("Gast: 24 Türchen ohne Überlauf, das heutige öffnet sich, der Browser merkt es sich", async ({ page, isMobile }, testInfo) => {
     const state = fresh();
     await mockCalendar(page, state);
+    // Feste Uhr (#2619): „öffnet sich am So 20. Dezember · 06:00“ trägt das Jahr nur außerhalb von 2026.
+    await page.clock.setFixedTime(new Date("2026-12-12T10:00:00+01:00"));
     await openPage(page);
 
     const board = page.getByTestId("advent-board");
@@ -138,7 +140,7 @@ test.describe("Adventkalender", () => {
 
     // Verschlossen: es rüttelt, die Seite sagt, wann es so weit ist - gefragt wird der Server nicht.
     await page.getByTestId("advent-door-button-20").click();
-    await expect(page.getByTestId("advent-note")).toHaveText("Türchen 20 öffnet sich am 20. Dezember, 6 Uhr.");
+    await expect(page.getByTestId("advent-note")).toHaveText("Türchen 20 öffnet sich am So 20. Dezember · 06:00.");
     expect(state.opens).toEqual([]);
 
     // Das heutige Türchen: öffnen, der Flügel schwingt auf, danach erscheint der Inhalt.
@@ -285,6 +287,25 @@ test.describe("Adventkalender", () => {
     await expect(page.getByTestId("advent-window")).toHaveCount(0);
   });
 
+  test("390 px: der Satz zum verschlossenen Türchen steht in der Form der Seite und passt aufs Handy (#2619)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const state = fresh();
+    await mockCalendar(page, state);
+    await page.clock.setFixedTime(new Date("2026-12-12T10:00:00+01:00"));
+    await openPage(page);
+    const locked = page.getByTestId("advent-door-button-20");
+    await expect(locked).toHaveAttribute("aria-label", "Türchen 20 – öffnet sich am So 20. Dezember · 06:00");
+    await locked.click();
+    const note = page.getByTestId("advent-note");
+    await expect(note).toHaveText("Türchen 20 öffnet sich am So 20. Dezember · 06:00.");
+    const box = await note.boundingBox();
+    expect(box.x, "der Hinweis beginnt im Fenster").toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, "der Hinweis endet im Fenster").toBeLessThanOrEqual(390);
+    const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
+    expect(overflow, "kein horizontales Scrollen").toBeLessThanOrEqual(2);
+    expect(state.opens).toEqual([]);
+  });
+
   test("vor dem Advent ist der Kalender zu", async ({ page }, testInfo) => {
     const state = fresh({ closed: { active: false, next_start: "2026-12-01T00:00:00+01:00" } });
     await mockCalendar(page, state);
@@ -293,7 +314,7 @@ test.describe("Adventkalender", () => {
     await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+01:00"));
     await page.goto("/advent");
     await expect(page.getByTestId("advent-closed")).toBeVisible({ timeout: 20000 });
-    await expect(page.getByTestId("advent-closed-text")).toContainText("Das erste Türchen geht am 1. Dezember, 6 Uhr auf.");
+    await expect(page.getByTestId("advent-closed-text")).toContainText("Das erste Türchen geht am Di 1. Dezember · 06:00 auf.");
     await expect(page.getByTestId("advent-board")).toHaveCount(0);
     await expect(page.getByTestId("advent-progress")).toHaveCount(0);
     const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);

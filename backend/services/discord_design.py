@@ -239,9 +239,9 @@ KINDS.update({
         "placeholders": {
             "name": ("Name des Events", "text", "LAN-Party im Vereinsheim"),
             "text": ("Kurzbeschreibung (bis 400 Zeichen)", "text", "Zwei Tage zocken, Turniere und Pizza."),
-            "when": ("Wann, z. B. 10.10.2026, 18:00 Uhr – 11.10.2026", "text", "10.10.2026, 18:00 Uhr – 11.10.2026"),
+            "when": ("Wann, z. B. Sa 10. Oktober · 18:00 – So 11. Oktober", "text", "Sa 10. Oktober · 18:00 – So 11. Oktober"),
             "where": ("Wo", "text", "Vereinsheim, Telfs"),
-            "registration_until": ("Anmeldung bis (nur mit Anmeldung)", "text", "08.10.2026, 23:59 Uhr"),
+            "registration_until": ("Anmeldung bis (nur mit Anmeldung)", "text", "Do 8. Oktober · 23:59"),
             "places": ("Plätze (nur mit Anmeldung)", "text", "24"),
             "link": ("Link zum Event", "url", "{origin}/events/lan-party"),
             "image": ("Bild des Events", "url", "{origin}/assets/brand/og-default.png"),

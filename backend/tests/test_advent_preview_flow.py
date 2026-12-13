@@ -78,7 +78,7 @@ async def test_die_vorschau_zeigt_den_kalender_im_oktober_mit_platzhaltern_und_z
     assert opened.json()["preview"] is True and opened.json()["counted"] is False and opened.json()["content"]["title"] == "Türchen 5"
     assert opened.json()["content"]["fallback"] is True
     locked = await flow.post("/api/seasonal/advent/20/open", params={"preview": token["token"]})
-    assert locked.status_code == 409 and locked.json()["detail"] == "Dieses Türchen öffnet sich am 20. Dezember um 6 Uhr."
+    assert locked.status_code == 409 and locked.json()["detail"] == "Dieses Türchen öffnet sich am So 20. Dezember · 06:00."
     assert await flow.db[advent.OPENINGS].count_documents({}) == 0 and await flow.db[advent.VIEWS].count_documents({}) == 0
 
     # Was die Seite als offen nennt, kommt mit Inhalt zurück - auch das zählt nicht.

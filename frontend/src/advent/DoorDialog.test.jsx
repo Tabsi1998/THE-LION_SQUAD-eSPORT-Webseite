@@ -167,7 +167,7 @@ test("Gewinn: Mitmachen ist ein eigener Klick, Zurückziehen auch", async () => 
   expect(prize).toHaveTextContent("TLS-HoodieGröße nach Wahl");
   expect(prize).toHaveTextContent("2 Gewinne");
   expect(screen.getByTestId("advent-prize-entries")).toHaveTextContent("37 Personen machen mit");
-  expect(prize).toHaveTextContent("Teilnahme bis 13. Dezember, 20 Uhr");
+  expect(prize).toHaveTextContent("Teilnahme bis So 13. Dezember · 20:00");
   expect(screen.queryByTestId("advent-prize-hint")).toBeNull();
   expect(screen.queryByTestId("advent-prize-withdraw")).toBeNull();
   expect(onRaffle).not.toHaveBeenCalled();
