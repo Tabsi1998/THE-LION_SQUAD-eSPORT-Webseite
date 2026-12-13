@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.133.0...v1.134.0) (2026-12-13)
+
+
+### Neu
+
+* Links aus Mail, Push und FAQ auf /mein-bereich, untere Leiste heißt „Mein Bereich“ ([#2953](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2953)) ([521c334](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/521c33467265b208bb2b85064f8c633e0f7f2031))
+
 ## 1.133.0 (12.12.2026)
 
 ### Neu
