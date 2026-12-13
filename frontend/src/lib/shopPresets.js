@@ -82,7 +82,22 @@ export function setsUsing(sets, key) {
 // Unterscheidet sich die Vorgabe von ihrer Werksvorgabe (gleiche Kennung)?
 export function differsFromDefault(preset, defaults) {
   const original = (defaults || []).find((item) => item.key === preset.key);
-  return original ? JSON.stringify(normalize(original)) !== JSON.stringify(normalize(preset)) : null;
+  return original ? !samePresets([original], [preset]) : null;
+}
+
+// Gleich, egal in welcher Reihenfolge die Felder stehen - leere Felder wie fehlende.
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stable(value[key])]));
+  return value;
+}
+
+export function samePresets(left, right) {
+  return JSON.stringify(stable((left || []).map(normalize))) === JSON.stringify(stable((right || []).map(normalize)));
+}
+
+export function sameRules(left, right) {
+  return JSON.stringify(stable(left || {})) === JSON.stringify(stable(right || {}));
 }
 
 function normalize(preset) {
@@ -91,6 +106,7 @@ function normalize(preset) {
   if (out.kind === "motif") delete out.follow;
   if (out.follow !== "below" && out.follow !== "stack") delete out.gap_cm;
   if (!out.follow) delete out.follow;
+  if (!out.hint) delete out.hint;
   return out;
 }
 

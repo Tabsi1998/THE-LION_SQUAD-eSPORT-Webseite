@@ -124,6 +124,22 @@ const JERSEY = {
       { kind: "text", preset: "jersey_back_club", text: "TESTVEREIN", text_height_cm: 3.5, min_text_height_cm: 1.75, max_width_cm: 45, font: SPORT },
     ] }],
 };
+// Seite „Vorgaben“ (#1708) und „Version vergleichen“ (#1707) - Daten wie vom Server, erfunden.
+const PRESETS_PAGE = {
+  presets: VIEW.presets, defaults: VIEW.presets, rules: { safe_margin_cm: { front: 0, back: 0, sleeve: 0, label: 0, other: 0 }, min_dpi_ratio: 0.66, warn_dpi_ratio: 1, min_width_cm: 1 },
+  sets: [], default_sets: [], updated_at: null, is_default: true,
+  labels: { families: { front: "Vorderseite", back: "Rückseite", sleeve: "Ärmel", label: "Etikett", other: "Sonstige Fläche (Tasse, Tuch …)" },
+    kinds: { motif: "Motiv", text: "Gamertag, Vereinsnummer oder fester Text" }, anchors: { top: "oben", middle: "mittig", bottom: "unten" },
+    follows: { opposite: "gespiegelt zum ersten Motiv", below: "unter dem ersten Motiv", stack: "unter der Ebene davor (Abstand in cm)" }, set_kinds: {} },
+};
+const VERSIONS = {
+  current: { version: 6, updated_at: "2026-12-13T10:00:00+00:00" },
+  groups: { areas: "Flächen", layers: "Ebenen und Motive", offer: "Angebot", prices: "Preise", status: "Stand" },
+  versions: [{ id: "v5", version: 5, replaced_at: "2026-12-13T10:00:00+00:00", cause: "layout", cause_label: "Aufbau (Schritt 3)" }],
+  against: "v5",
+  changes: [{ group: "layers", text: "„Vorderseite“, Ebene 1 (Motiv „Löwe“): Breite 8,9 cm → 9,5 cm" }, { group: "prices", text: "Schwarz / M: 15,00 € → 15,50 €" }],
+};
+
 async function mockApi(page, seen, data = VIEW) {
   await page.addInitScript(() => {
     window.localStorage.setItem("tls_cookie_consent_v1", JSON.stringify({ essential: true, external_media: false, analytics: false, meta: false, tiktok: false, saved_at: Date.now(), expires_at: 4102444800000 }));
@@ -151,6 +167,8 @@ async function mockApi(page, seen, data = VIEW) {
     if (url.pathname === "/api/auth/me") return json(FINANCE);
     if (url.pathname === "/api/settings/public") return json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" });
     if (url.pathname === "/api/admin/shop/products/p1") return json(data);
+    if (url.pathname === "/api/admin/shop/print-presets") return json(PRESETS_PAGE);
+    if (url.pathname === "/api/admin/shop/products/p1/versions") return json(VERSIONS);
     const list = /notifications|games$|nav$|site-banners|sponsors|partners/.test(url.pathname);
     return json(list ? [] : {});
   });
@@ -197,6 +215,72 @@ for (const [label, width, height] of WIDTHS) {
       const shot = testInfo.outputPath(`schritt3-${label}.png`);
       await page.getByTestId("shop-area-front").screenshot({ path: shot });
       await testInfo.attach(`schritt3-${label}.png`, { path: shot, contentType: "image/png" });
+    });
+
+    test("Größe am Griff: proportional, Maße in cm und Zoll und DPI live; Version vergleichen (#1708, #1707)", async ({ page }, testInfo) => {
+      const seen = [];
+      await page.setViewportSize({ width, height });
+      await mockApi(page, seen);
+      await page.goto("/admin/shop/products/p1");
+      await page.getByTestId("shop-step-designs").click();
+      const lion = page.getByTestId("shop-preview-front-layer-0");
+      await expect(lion).toBeVisible({ timeout: 20000 });
+      await expect(page.getByTestId("shop-layer-front-0-dims")).toHaveText("8,9 × 8,9 cm (3,5 × 3,5 Zoll)");
+      // 1000 px auf 8,9 cm sind 285 DPI.
+      await expect(page.getByTestId("shop-layer-front-0-dpi")).toHaveText("285 DPI - gut");
+      await lion.click();
+      const handle = page.getByTestId("shop-preview-front-layer-0-scale");
+      await expect(handle).toBeVisible();
+      const grip = await handle.boundingBox();
+      // Mindestens so groß, dass ein Finger ihn trifft (24 px).
+      expect(Math.min(grip.width, grip.height)).toBeGreaterThanOrEqual(23);
+      const before = await lion.boundingBox();
+      const area = await page.getByTestId("shop-preview-front-area").boundingBox();
+      // 1 cm der Fläche (30,48 cm) auf dem Bildschirm; die Mitte bleibt, also +2 cm Breite je cm Bewegung.
+      const perCm = area.width / 30.48;
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x + grip.width / 2 + perCm * 2, grip.y + grip.height / 2 + 5, { steps: 4 });
+      await expect(page.getByTestId("shop-preview-front-live")).toContainText("Zoll");
+      await page.mouse.up();
+      await expect(page.getByTestId("shop-layer-front-0-width-text")).toContainText(/12,9 cm|12,8 cm|13 cm/);
+      const after = await lion.boundingBox();
+      expect(after.width / before.width).toBeCloseTo(after.height / before.height, 1);
+      expect(after.x + after.width / 2).toBeCloseTo(before.x + before.width / 2, 0);
+      await expect(page.getByTestId("shop-layer-front-0-dpi")).toHaveAttribute("data-state", "ok");
+      // Mit der Tastatur: + und − auf der Ebene.
+      await lion.focus();
+      await page.keyboard.press("Shift++");
+      await page.keyboard.press("-");
+      const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
+      expect(overflow, "kein seitliches Scrollen der Seite").toBeLessThanOrEqual(1);
+      const shot = testInfo.outputPath(`griff-${label}.png`);
+      await page.getByTestId("shop-area-front").screenshot({ path: shot });
+      await testInfo.attach(`griff-${label}.png`, { path: shot, contentType: "image/png" });
+      // Version vergleichen unter den Schritten.
+      await page.getByTestId("shop-versions-toggle").click();
+      await expect(page.getByTestId("shop-versions-group-layers")).toContainText("Breite 8,9 cm → 9,5 cm");
+      await expect(page.getByTestId("shop-versions-group-prices")).toContainText("15,00 € → 15,50 €");
+    });
+
+    test("Seite Vorgaben: lesbar, ohne seitliches Scrollen, Fehler am Feld (#1708)", async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height });
+      await mockApi(page, []);
+      await page.goto("/admin/shop/vorgaben");
+      const card = page.getByTestId("shop-preset-chest_right");
+      await expect(card).toBeVisible({ timeout: 20000 });
+      await expect(page.getByTestId("shop-tab-vorgaben")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByTestId("shop-preset-chest_right-center")).toHaveValue("27");
+      await page.getByTestId("shop-preset-chest_right-width").fill("500");
+      await expect(card).toContainText("Standardbreite (cm): eine Zahl von 0,5 bis 400.");
+      await expect(page.getByTestId("shop-presets-submit")).toBeDisabled();
+      await page.getByTestId("shop-preset-chest_right-width").fill("9,5");
+      await expect(page.getByTestId("shop-presets-submit")).toBeEnabled();
+      const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
+      expect(overflow, "kein seitliches Scrollen der Seite").toBeLessThanOrEqual(1);
+      const shot = testInfo.outputPath(`vorgaben-${label}.png`);
+      await page.screenshot({ path: shot, fullPage: true });
+      await testInfo.attach(`vorgaben-${label}.png`, { path: shot, contentType: "image/png" });
     });
 
     test("Allover: Hintergrund unter den Ebenen, Fassung aus dem Hintergrund, Blockiermeldung springt zur Fläche (#2141)", async ({ page }, testInfo) => {
@@ -339,7 +423,7 @@ for (const [label, width, height] of WIDTHS) {
       // Die Hilfe nach Breite: am Handy ohne Alt und Pfeiltasten, am Rechner mit.
       const help = page.getByTestId("shop-preview-front-help");
       if (width < 640) {
-        await expect(help).toContainText("Ziehen rastet ein. Genau geht es mit den Zahlen", { useInnerText: true });
+        await expect(help).toContainText("Ziehen rastet ein, die Ecke eines Motivs ändert die Größe. Genau geht es mit den Zahlen", { useInnerText: true });
         await expect(help).not.toContainText("Pfeiltasten", { useInnerText: true });
       } else {
         await expect(help).toContainText("Ziehen rastet ein (Alt oder Strg = frei), Pfeiltasten 0,1 cm", { useInnerText: true });

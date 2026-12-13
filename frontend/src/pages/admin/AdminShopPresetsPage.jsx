@@ -8,7 +8,7 @@ import { formatWhen } from "@/lib/datetime";
 import { formatCm } from "@/lib/shopPlacement";
 import {
   differsFromDefault, dpiAt, draftToPreset, draftToRules, FAMILY_ORDER, MAX_PRESETS, newPresetDraft, presetToDraft, rulesToDraft, sampleBox,
-  SAMPLE_AREA_CM, setsUsing,
+  SAMPLE_AREA_CM, samePresets, sameRules, setsUsing,
 } from "@/lib/shopPresets";
 import ShopTabs from "./ShopTabs";
 
@@ -223,8 +223,8 @@ export default function AdminShopPresetsPage() {
     const problems = [];
     if (!drafts.presets.length) problems.push("Mindestens eine Vorgabe.");
     if (duplicate) problems.push(`Die Kennung „${duplicate}“ gibt es zweimal.`);
-    const changedPresets = JSON.stringify(presets.map((item) => item.preset)) !== JSON.stringify(data.presets);
-    const changedRules = JSON.stringify(rules.rules) !== JSON.stringify(data.rules);
+    const changedPresets = !samePresets(presets.map((item) => item.preset), data.presets);
+    const changedRules = !sameRules(rules.rules, data.rules);
     const ok = presets.every((item) => item.ok) && rules.ok && !problems.length;
     const lost = data.sets.filter((set) => (set.layers || []).some((layer) => layer.preset && !keys.includes(layer.preset)));
     return { presets, rules, ok, problems, changed: changedPresets || changedRules, changedPresets, changedRules, lost };

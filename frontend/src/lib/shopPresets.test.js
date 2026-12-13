@@ -41,6 +41,9 @@ test("Vorlagen, die eine Vorgabe benutzen, und Abweichung von der Werksvorgabe",
   expect(differsFromDefault(CHEST, [CHEST])).toBe(false);
   expect(differsFromDefault({ ...CHEST, top_cm: 6 }, [CHEST])).toBe(true);
   expect(differsFromDefault({ ...CHEST, key: "eigene_motiv_1" }, [CHEST])).toBeNull();
+  // Die Reihenfolge der Felder zählt nicht (Server und Entwurf ordnen anders).
+  const reordered = Object.fromEntries(Object.entries(BELOW).reverse());
+  expect(differsFromDefault(draftToPreset(presetToDraft(reordered)).preset, [BELOW])).toBe(false);
 });
 
 test("Skizze: Lage auf der Beispiel-Fläche wie der Server, in der Fläche gehalten", () => {
