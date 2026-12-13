@@ -251,7 +251,7 @@ async def test_the_word_filter_runs_before_the_preview_and_the_name_never_reache
 
 
 @pytest.mark.asyncio
-async def test_the_preview_is_rate_limited_per_account(flow, fake, monkeypatch):
+async def test_the_preview_is_rate_limited_per_account(flow, fake, monkeypatch, still_rate_limit_clock):
     from routes import shop_buyer_routes
 
     monkeypatch.setitem(shop_buyer_routes.LIMITS, "preview", (2, 60))
