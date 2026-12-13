@@ -18,6 +18,8 @@ import { CashDesk } from "@/components/tls/tournament/CashDesk";
 // Der Zähler stimmt sofort: der Tipp setzt den Stand gleich (optimistisch), der Server bestätigt - geht es schief, springt
 // die Zeile zurück und eine Meldung sagt warum. Gespeichert wird über denselben Weg wie in der App.
 // Startgeld vor Ort (#2869): wer vor Ort zahlt, hat in der Zeile „Bar“ und „Karte“; darunter steht die Kasse (`CashDesk`).
+// Voll (#2938): belegt eine Bestätigung einen Platz über der Höchstzahl (`tournament_full`), fragt die Zeile „Turnier ist
+// voll“ - erst „Trotzdem eintragen“ schickt `allow_overbooking`, wie in der Turnierverwaltung (#2904).
 
 const FILTERS = [
   ["missing", "Fehlen noch"],
@@ -36,6 +38,8 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
   const [fresh, setFresh] = useState({});
   // Rückfrage vor „Nicht erschienen“ (Review M2): rückt dann jemand von der Warteliste nach, erst bestätigen lassen.
   const [asking, setAsking] = useState("");
+  // Rückfrage „Turnier ist voll“ (#2938): Zeile, gewünschter Stand und die Meldung des Servers.
+  const [full, setFull] = useState(null);
   // Vor Ort (#2869): Beleg per Mail an die Person (Vorgabe an), Kassieren läuft, Kasse neu laden.
   const [sendReceipt, setSendReceipt] = useState(true);
   const [paying, setPaying] = useState("");
@@ -75,6 +79,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
   );
 
   const ask = (row, status) => {
+    setFull(null);
     if (status === "no_show" && board?.waitlist_moves_up) {
       setAsking(row.id);
       return;
@@ -82,14 +87,15 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
     setStatus(row, status);
   };
 
-  const setStatus = async (row, status) => {
+  const setStatus = async (row, status, extra = {}) => {
     setAsking("");
+    setFull(null);
     if (pending[row.id]) return;
     changes.current += 1;
     setPending((now) => ({ ...now, [row.id]: status }));
     if (status === "checked_in") setFresh((now) => ({ ...now, [row.id]: true }));
     try {
-      const { data } = await api.post(`/tournaments/${encodeURIComponent(tournamentId || slug)}/registrations/${row.id}/checkin`, { status });
+      const { data } = await api.post(`/tournaments/${encodeURIComponent(tournamentId || slug)}/registrations/${row.id}/checkin`, { status, ...extra });
       // Wer nachgerückt ist, nennt der Server mit Namen (#1941) - die Meldung sagt es.
       const movedUp = (data?.waitlist_moved_up || []).map((id, index) => ({ id, display_name: data?.waitlist_moved_up_names?.[index] }));
       if (status === "no_show") toast.success(checkinStatusText(status, data, movedUp));
@@ -99,6 +105,11 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
       setBoard((now) => (now ? { ...now, rows: now.rows.map((item) => (item.id === row.id ? { ...item, status: data?.status || status, checked_in: (data?.status || status) === "checked_in", checked_in_at: data?.checked_in_at || null } : item)) } : now));
     } catch (err) {
       setFresh((now) => ({ ...now, [row.id]: false }));
+      const detail = err.response?.data?.detail;
+      if (err.response?.status === 409 && detail?.code === "tournament_full" && !extra.allow_overbooking) {
+        setFull({ id: row.id, status, message: detail.message || "Das Turnier ist voll." });
+        return;
+      }
       toast.error(`${row.name}: ${formatApiError(err.response?.data?.detail) || "Das hat nicht geklappt – bitte noch einmal."}`);
     } finally {
       changes.current += 1;
@@ -173,7 +184,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
 
       <ul className="mt-3 space-y-2" data-testid="lead-checkin-list">
         {shown.map((row) => (
-          <CheckinRow key={row.id} row={row} status={shownStatus(row, pending)} saving={Boolean(pending[row.id])} fresh={Boolean(fresh[row.id])} asking={asking === row.id} adminUrl={adminUrl} onStatus={(status) => ask(row, status)} onConfirm={() => setStatus(row, "no_show")} onCancel={() => setAsking("")} paying={paying === row.id} onPay={(method) => pay(row, method)} />
+          <CheckinRow key={row.id} row={row} status={shownStatus(row, pending)} saving={Boolean(pending[row.id])} fresh={Boolean(fresh[row.id])} asking={asking === row.id} full={full?.id === row.id ? full : null} adminUrl={adminUrl} onStatus={(status) => ask(row, status)} onConfirm={() => setStatus(row, "no_show")} onCancel={() => setAsking("")} onOverbook={() => setStatus(row, full.status, { allow_overbooking: true })} onFullCancel={() => setFull(null)} paying={paying === row.id} onPay={(method) => pay(row, method)} />
         ))}
       </ul>
       {rows.length === 0 ? (
@@ -274,7 +285,7 @@ function TeamMembers({ row }) {
 }
 
 /** Die Rückfrage in der Zeile - kein Browser-Dialog. Fokus auf „Abbrechen“, Escape bricht ab. */
-function NoShowQuestion({ row, onConfirm, onCancel }) {
+function RowQuestion({ row, kind, title, text, confirmLabel, confirmTone, onConfirm, onCancel }) {
   const cancel = useRef(null);
   const close = useRef(onCancel);
   close.current = onCancel;
@@ -287,22 +298,22 @@ function NoShowQuestion({ row, onConfirm, onCancel }) {
   return (
     <div
       role="alertdialog"
-      aria-labelledby={`lead-checkin-ask-text-${row.id}`}
+      aria-labelledby={`lead-checkin-${kind}-text-${row.id}`}
       className="tls-lead-ask mt-3 rounded-sm border border-warn/40 bg-warn/[0.07] p-3"
-      data-testid={`lead-checkin-ask-${row.id}`}
+      data-testid={`lead-checkin-${kind}-${row.id}`}
     >
-      <p id={`lead-checkin-ask-text-${row.id}`} className="tls-type-body text-white/85">
-        <span className="font-bold text-white">{row.name} nicht erschienen?</span> Dann rückt jemand von der Warteliste nach – das lässt sich nicht einfach rückgängig machen.
+      <p id={`lead-checkin-${kind}-text-${row.id}`} className="tls-type-body text-white/85 [overflow-wrap:anywhere]">
+        <span className="font-bold text-white">{title}</span> {text}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <button ref={cancel} type="button" onClick={onCancel} className="tls-btn tls-btn--quiet tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid={`lead-checkin-ask-cancel-${row.id}`}>Abbrechen</button>
-        <button type="button" onClick={onConfirm} className="tls-btn tls-btn--danger tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid={`lead-checkin-ask-confirm-${row.id}`}>Ja, nicht erschienen</button>
+        <button ref={cancel} type="button" onClick={onCancel} className="tls-btn tls-btn--quiet tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label" data-testid={`lead-checkin-${kind}-cancel-${row.id}`}>Abbrechen</button>
+        <button type="button" onClick={onConfirm} className={`tls-btn ${confirmTone} tls-lead-tap min-h-[44px] rounded-sm px-4 tls-type-label`} data-testid={`lead-checkin-${kind}-confirm-${row.id}`}>{confirmLabel}</button>
       </div>
     </div>
   );
 }
 
-export function CheckinRow({ row, status, saving, fresh, asking = false, adminUrl = "", onStatus, onConfirm, onCancel, paying = false, onPay }) {
+export function CheckinRow({ row, status, saving, fresh, asking = false, full = null, adminUrl = "", onStatus, onConfirm, onCancel, onOverbook, onFullCancel, paying = false, onPay }) {
   const here = status === "checked_in";
   const gone = status === "no_show";
   const at = here && row.checked_in_at ? formatClock(row.checked_in_at) : "";
@@ -340,8 +351,13 @@ export function CheckinRow({ row, status, saving, fresh, asking = false, adminUr
           </button>
         )}
       </div>
-      {asking ? <NoShowQuestion row={row} onConfirm={onConfirm} onCancel={onCancel} /> : null}
-      {!here && !gone && !asking ? (
+      {asking ? (
+        <RowQuestion row={row} kind="ask" title={`${row.name} nicht erschienen?`} text="Dann rückt jemand von der Warteliste nach – das lässt sich nicht einfach rückgängig machen." confirmLabel="Ja, nicht erschienen" confirmTone="tls-btn--danger" onConfirm={onConfirm} onCancel={onCancel} />
+      ) : null}
+      {full ? (
+        <RowQuestion row={row} kind="full" title="Turnier ist voll." text={full.message} confirmLabel="Trotzdem eintragen" confirmTone="tls-btn--primary" onConfirm={onOverbook} onCancel={onFullCancel} />
+      ) : null}
+      {!here && !gone && !asking && !full ? (
         <div className="mt-2 flex justify-end">
           <button type="button" disabled={saving} onClick={() => onStatus("no_show")} className="tls-lead-tap inline-flex min-h-[44px] items-center gap-1.5 rounded-sm px-2 tls-type-label text-white/50 hover:text-warn" data-testid={`lead-checkin-noshow-${row.id}`} aria-label={`${row.name} nicht erschienen`}>
             <UserX className="h-4 w-4" aria-hidden="true" /> Nicht erschienen
