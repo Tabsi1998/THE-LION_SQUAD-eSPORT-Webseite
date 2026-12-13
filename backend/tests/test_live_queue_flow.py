@@ -375,3 +375,44 @@ async def test_a_ready_match_goes_to_the_free_station_not_behind_an_overrunning_
     assert by_station[stations[1]["id"]]["next"]["match_id"] == two["id"], "an die freie Station, nicht dahinter"
     assert view["matches"][two["id"]]["station_id"] == stations[1]["id"]
     assert _when(view["matches"][two["id"]]["forecast_at"]) <= now_utc() + timedelta(minutes=1)
+
+
+@pytest.mark.asyncio
+async def test_the_public_queue_is_computed_once_and_fresh_after_a_call(flow, monkeypatch):
+    """#1804: TVs und Spieler fragen im Takt - eine Rechnung gilt kurz für alle, nach einem Aufruf rechnet die nächste
+    Abfrage frisch, und die Turnierleitung sieht immer den frischen Stand."""
+    from routes import tournament_live_routes
+    from services import live_queue_cache
+
+    live_queue_cache.reset()
+    staff, tournament, stations, _players = await on_site(flow)
+    computed = []
+    real = tournament_live_routes.load_live_queue
+
+    async def counting(db, doc, *args, **kwargs):
+        computed.append(doc["id"])
+        return await real(db, doc, *args, **kwargs)
+
+    monkeypatch.setattr(tournament_live_routes, "load_live_queue", counting)
+    viewer = await flow.add_user()
+    flow.act_as(viewer)
+    first = await queue(flow, tournament)
+    second = await queue(flow, tournament)
+    assert len(computed) == 1
+    assert first == second and first["operate"] is None
+
+    flow.act_as(staff)
+    match = (await first_round(flow, tournament))[0]
+    assert (await call(flow, tournament, stations[0], match)).status_code == 200, "Aufruf"
+    computed.clear()
+    led = await queue(flow, tournament)
+    led_again = await queue(flow, tournament)
+    assert led["operate"]["all"] is True and led_again["operate"]["all"] is True
+    assert len(computed) >= 2  # die Leitung: jedes Mal frisch
+
+    flow.act_as(viewer)
+    computed.clear()
+    after = await queue(flow, tournament)
+    assert after["operate"] is None
+    called = after["matches"][match["id"]]
+    assert called["state"] != first["matches"][match["id"]]["state"]
