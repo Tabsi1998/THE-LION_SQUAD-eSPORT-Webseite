@@ -4,6 +4,7 @@
   "date": "2026-12-13",
   "items": [
     "Vereinsname überall exakt „THE LION SQUAD - eSPORTS“ – auch in Teilen-Texten (Termine, Erfolge, Belohnungen, Team-Einladung), Saison-Grüßen und als Vorgabe, wenn der Server keinen Namen liefert.",
+    "Mein Bereich: „Zwei-Faktor einrichten“ steht bei „Zu tun“ nur noch, wenn der Verein die Zwei-Faktor-Anmeldung für die Verwaltung verlangt – ab Werk ist sie nur empfohlen.",
     "Profil: „Aktuelle Ligen“ zeigt je laufender Liga-Staffel das Wappen der Liga N, Staffel, Platz von N, Zone und das nächste Spiel – wie im Web; Antippen öffnet die Liga.",
     "Teamseite: „Liga“ zeigt die Co-Teams in laufenden Staffeln mit Liga N, Platz, Zone und nächstem Spiel, beste Liga oben.",
     "Profil und Teamseite: „Saisonverlauf“ zeigt die abgeschlossenen Liga-Seasons als Linie aus Liga N und Platz – an der Teamseite je Co-Team eine, wer gerade spielt zuerst; ein Rückzug steht grau auf der Achse. Wie im Web.",
