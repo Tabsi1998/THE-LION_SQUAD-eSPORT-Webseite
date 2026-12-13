@@ -55,6 +55,8 @@ EXPECTED = {
     # Fast Lap (#1584): ein Gewinn je Platz und Person, eine Punktezeile je Saison, Strecke und Person.
     "prize_pickups": {"fastlap_place_user_unique"},
     "season_points": {"fastlap_source_user_unique", "source_id_1_source_type_1"},  # #2123: je Turnier
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): ein Eintrag je Konto und je Mitglied.
+    "club_shirts": {"club_shirt_user_unique", "club_shirt_member_unique", "id_1", "status_1_updated_at_1"},
     # Shop (#1703): Idempotenz je Bestellung und Printful-Auftrag, einmalige Ereignisse, eindeutiger Katalog.
     "shop_orders": {"idempotency_key_unique", "printful_external_id_unique", "id_1", "user_id_1", "status_1_created_at_-1"},
     "shop_order_items": {"order_position_unique", "user_id_1"},
