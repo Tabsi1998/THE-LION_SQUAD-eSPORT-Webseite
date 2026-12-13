@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.8.0 - 2026-12-13
 
 - Mobile: Vereinsname überall exakt „THE LION SQUAD - eSPORTS“ – auch in Teilen-Texten (Termine, Erfolge, Belohnungen, Team-Einladung), Saison-Grüßen und als Vorgabe, wenn der Server keinen Namen liefert. (#2773)
 - Mobile: Profil: „Aktuelle Ligen“ zeigt je laufender Liga-Staffel das Wappen der Liga N, Staffel, Platz von N, Zone und das nächste Spiel – wie im Web; Antippen öffnet die Liga. (#2590)

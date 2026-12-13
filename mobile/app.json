@@ -2,13 +2,13 @@
   "expo": {
     "name": "LionsAPP",
     "slug": "lionsapp",
-    "version": "1.7.17",
+    "version": "1.8.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "111",
+      "buildNumber": "112",
       "bundleIdentifier": "at.lionsquad.app",
       "googleServicesFile": "./GoogleService-Info.plist",
       "associatedDomains": [
@@ -140,7 +140,7 @@
     },
     "android": {
       "package": "at.lionsquad.app",
-      "versionCode": 111,
+      "versionCode": 112,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
