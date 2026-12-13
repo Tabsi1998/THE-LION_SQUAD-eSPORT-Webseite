@@ -18,6 +18,7 @@ import logging
 from database import get_db
 from models import new_id, now_utc
 from services.discord_dm_basics import DM_TARGET, discord_link_id
+from services.discord_style import brand_wording
 
 logger = logging.getLogger("tls-arena.discord.dm")
 # Moderation bleibt in App und Web - nie als Direktnachricht in einem fremden Dienst.
@@ -64,7 +65,7 @@ def achievement_content(notification: dict, name: str = "") -> dict:
     count = len(awards) or 1
     what = "Erfolg freigeschaltet" if count == 1 else f"{count} Erfolge freigeschaltet"
     title = f"🏆 Stark, {name}! {what}" if name else f"🏆 {what}"
-    lines = [f"• **{award['name']}**" + (f" ({award['group']})" if award.get("group") else "") + f" · +{int(award.get('points') or 0)} Punkte" for award in awards]
+    lines = [f"• **{award['name']}**" + (f" ({brand_wording(award['group'])})" if award.get("group") else "") + f" · +{int(award.get('points') or 0)} Punkte" for award in awards]
     if not lines:
         lines = [str(notification.get("body") or "")]
     if count > 1 and meta.get("points"):

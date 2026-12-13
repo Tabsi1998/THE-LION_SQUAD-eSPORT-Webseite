@@ -80,6 +80,40 @@ DM_SAMPLES = (
 )
 
 
+def _example_bracket() -> tuple[list[dict], list[dict], list[dict]]:
+    """Ein kleines K.-o.-Bracket mit vier Teilnehmern - Halbfinale gespielt, Finale gewertet. Nur Beispielnamen."""
+    from services.competition_snapshot import adapt_stage_matches
+
+    def match(mid, rnd, order, a, b, score):
+        slots = [{"slot": 1, "registration_id": a, "status": "filled"}, {"slot": 2, "registration_id": b, "status": "filled"}]
+        results = [{"registration_id": a, "rank": 1 if score[0] > score[1] else 2, "score": score[0]},
+                   {"registration_id": b, "rank": 1 if score[1] > score[0] else 2, "score": score[1]}]
+        return {"id": mid, "tournament_id": "beispiel", "stage_id": "s1", "stage_number": 1, "round": rnd, "order": order, "section": "wb",
+                "match_key": mid.upper(), "slots": slots, "results": results, "advancement": [], "status": "completed", "scheduled_at": None}
+
+    raw = [match("a", 1, 1, "r1", "r2", (2, 1)), match("b", 1, 2, "r3", "r4", (0, 2)), match("c", 2, 1, "r1", "r4", (3, 2))]
+    stages = [{"id": "s1", "tournament_id": "beispiel", "number": 1, "name": "Playoffs", "stage_type": "single_elimination"}]
+    registrations = [{"id": "r1", "display_name": SAMPLE_NAME}, {"id": "r2", "display_name": "Leon"}, {"id": "r3", "display_name": "Mira"},
+                     {"id": "r4", "display_name": "Kai"}]
+    return adapt_stage_matches(raw), stages, registrations
+
+
+def _example_matchday() -> dict:
+    def side(rid, name, score=None):
+        return {"registration_id": rid, "name": name, "score": score}
+
+    return {"league": "Beispiel-Liga", "season": "Season 1", "division": "Liga 1", "number": 3,
+            "matches": [{"done": True, "status": "completed", "home": side("a", "Team Nord", 2), "away": side("b", "Team Süd", 1)},
+                        {"done": True, "status": "completed", "home": side("c", "Team West", 0), "away": side("d", "Team Ost", 0)}],
+            "open": 0, "table": [{"rank": 1, "display_name": "Team Nord", "points": 9, "zone": None},
+                                 {"rank": 2, "display_name": "Team West", "points": 6, "zone": None}],
+            "table_rows": 2, "url": "/liga"}
+
+
+def _example_season_end() -> dict:
+    return {"league": "Beispiel-Liga", "season": "Season 1", "champions": [{"name": "Team Nord"}], "pages": [], "url": "/liga"}
+
+
 async def _latest_public(collection, query: dict, sort: list) -> dict | None:
     from discord_service import should_post_to_public_discord
 
@@ -98,6 +132,10 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
     from services.discord_dm import dm_buttons, dm_content
     from services.notification_preferences import NOTIFICATION_KIND_CATEGORY
     from services.ops_alerts import RED, check_red_message, error_group_message
+    from services.discord_bracket import bracket_embed
+    from services.discord_links import _public_base_url
+    from services.discord_style import house_style
+    from services.league_discord import matchday_message, season_end_message
 
     db = db if db is not None else get_db()
     cfg = await _get_discord_config()
@@ -107,7 +145,10 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
     async def add(key: str, label: str, group: str, message: dict, *, target: str, source_text: str, source: str = "example", place: str | None = None):
         # Gestaltet (#866 Teil 2): so, wie es hinausgeht - eigene Fassung oder Standard der Gestaltung.
         embed = message.get("embed") or await build_embed(message["title"], message.get("description") or "", color=message.get("color") or BRAND_INT,
-                                                          url=message.get("url"), fields=message.get("fields"), image_url=message.get("image_url"))
+                                                          url=message.get("url"), fields=message.get("fields"), image_url=message.get("image_url"),
+                                                          footer=message.get("footer"))
+        # Vereinsstil (#2785): die Vorschau zeigt, was der Bot beim Senden dazugibt - Akzent, Löwe, Fußzeile, Zeit.
+        embed = await house_style(embed)
         entry = {"key": key, "label": label, "group": group, "target": target, "source": source, "source_text": source_text,
                  "embed": embed, "buttons": await resolve_buttons(message.get("buttons")), "dm": target == "dm", "message": message}
         if place:
@@ -149,6 +190,18 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
               stream_live_message(tournament or _example_tournament(), {"display_name": SAMPLE_NAME, "title": "Finale – wir holen den Cup!", "game_name": (game or {}).get("name") or "Rocket League",
                                                                          "viewer_count": 12, "stream_url": "https://www.twitch.tv/paula", "thumbnail_url": None}),
               target="events", source_text=SOURCE_EXAMPLE, place=PLACE_IN_THREAD)
+
+    # Bracket und Liga (#2785): dieselben Funktionen wie die angehefteten Nachrichten, mit festen Beispielen.
+    origin = await _public_base_url()
+    sample_tournament = {"id": "beispiel", "slug": "sommer-cup", "title": "Sommer-Cup"}
+    matches, stages, registrations = _example_bracket()
+    await add("bracket.live", "Bracket (angeheftet, während des Turniers)", "public",
+              bracket_embed(sample_tournament, matches, stages, registrations, origin), target="events", source_text=SOURCE_EXAMPLE, place=PLACE_IN_THREAD)
+    await add("bracket.final", "Bracket: Endstand", "public",
+              bracket_embed(sample_tournament, matches, stages, registrations, origin, final=True), target="events", source_text=SOURCE_EXAMPLE,
+              place=PLACE_IN_THREAD)
+    await add("league.matchday", "Liga: Spieltag fertig", "public", matchday_message(_example_matchday()), target="events", source_text=SOURCE_EXAMPLE)
+    await add("league.season_end", "Liga: Saisonende", "public", season_end_message(_example_season_end()), target="events", source_text=SOURCE_EXAMPLE)
 
     # Vereinsgeburtstag (#644): der Gruß aus den Saison-Texten, die Jahre beim nächsten Gründungstag (sonst ein Beispiel).
     from services import club_birthday, founding, seasons

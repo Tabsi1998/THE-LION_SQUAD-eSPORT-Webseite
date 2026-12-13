@@ -154,3 +154,29 @@ async def test_sending_to_me_needs_a_linked_account_and_reports_closed_dms(flow,
     player = await flow.add_user(role="player", name="paula")
     flow.act_as(player)
     assert (await flow.get("/api/settings/discord/samples")).status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_every_sample_shows_the_club_style_and_bracket_and_league_have_one(flow, monkeypatch):
+    """#2785: Vorschau je Nachrichtenart so, wie Discord sie zeigt - Akzent/Statusfarbe, Löwe, Fußzeile mit dem
+    Vereinsnamen, Zeit; dazu Bracket (laufend und Endstand) und die beiden Liga-Meldungen."""
+    from services.brand_colors import LEGACY_BRAND_INT
+    from services.club_name import CLUB_NAME
+    from services.discord_style import wording_problems
+
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://lionsquad.example")
+    admin = await flow.add_user(role="club_admin", name="admin")
+    flow.act_as(admin)
+    entries = {entry["key"]: entry for entry in (await flow.get("/api/settings/discord/samples")).json()["entries"]}
+    assert {"bracket.live", "bracket.final", "league.matchday", "league.season_end"} <= set(entries)
+    for key, entry in entries.items():
+        embed = entry["embed"]
+        assert CLUB_NAME in embed["footer"]["text"], key
+        assert embed["footer"]["icon_url"] == embed["thumbnail"]["url"] or embed.get("thumbnail"), key
+        assert embed["timestamp"] and embed["color"] != LEGACY_BRAND_INT, key
+        assert wording_problems(" ".join(str(embed.get(part) or "") for part in ("title", "description"))) == [], key
+    assert entries["bracket.live"]["embed"]["title"] == "🏆 Sommer-Cup – Bracket"
+    assert entries["bracket.final"]["embed"]["description"].startswith("🥇 ") and entries["bracket.final"]["embed"]["footer"]["text"].startswith(
+        f"{CLUB_NAME} · Endstand: ")
+    assert entries["league.matchday"]["embed"]["title"].startswith("Spieltag 3")
+    assert entries["league.season_end"]["embed"]["title"] == "Saisonende · Season 1" and "Team Nord" in entries["league.season_end"]["embed"]["description"]

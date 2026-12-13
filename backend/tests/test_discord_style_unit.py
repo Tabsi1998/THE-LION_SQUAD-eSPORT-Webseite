@@ -203,3 +203,9 @@ def test_the_bot_calls_it_fast_lap_challenge():
     from services import discord_targets
 
     assert discord_targets.EVENTS["f1.new_leader"]["label"].startswith(discord_style.FAST_LAP)
+
+
+def test_website_values_get_the_brand_wording_for_discord():
+    assert discord_style.brand_wording("Fast Lap") == "Fast Lap Challenge"
+    assert discord_style.brand_wording("Fast Lap Challenge") == "Fast Lap Challenge"
+    assert discord_style.brand_wording("3 Fast Laps") == "3 Fast Laps" and discord_style.brand_wording(None) == ""
