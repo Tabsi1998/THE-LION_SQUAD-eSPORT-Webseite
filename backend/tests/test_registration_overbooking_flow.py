@@ -2,7 +2,8 @@
 
 Die Turnierleitung konnte über „Teilnehmer hinzufügen“ ohne Hinweis über die Höchstzahl hinaus eintragen - öffentlich stand
 dann „33 von 32 angemeldet“. Jetzt lehnt der Server einen aktiven Platz über der Höchstzahl mit ``tournament_full`` ab;
-bewusst (``allow_overbooking``) geht es weiter - auch im Check-in-Dienst (#2938) -, die Warteliste und ein Ersatz für „Nicht erschienen“ brauchen keinen Platz.
+bewusst (``allow_overbooking``) geht es weiter, die Warteliste und ein Ersatz für „Nicht erschienen“ brauchen keinen Platz.
+Dasselbe gilt im Check-in-Dienst (#2938).
 """
 import pathlib
 import sys
