@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.136.0 (13.12.2026)
+
+### Neu
+
+* Vereins-T-Shirt beim Erstbeitritt automatisch über den Shop bestellen (Backend, [#2963](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2963)) (#2979)
+* Vereins-T-Shirt im Antrag, im Mitgliederbereich und in der Shop-Verwaltung (#2963)
+
 ## 1.135.0 (13.12.2026)
 
 ### Neu
