@@ -15,9 +15,10 @@ const day = (iso) => (iso ? formatWhen(iso, { time: false }) : "");
 const OPEN_STATES = new Set(["received", "deciding"]);
 const SET_BY = { member: "selbst gewählt", board: "vom Vorstand", dolibarr: "aus Dolibarr" };
 const SYNC_TONE = { ok: "text-ok", off: "text-white/40", pending: "text-white/50" };
-const ACTIONS = {
+export const ACTIONS = {
   chosen: "gewählt", requested: "Antrag gestellt", set_by_board: "vom Vorstand gesetzt", reopened: "Neuwahl freigegeben",
   rejected: "Antrag abgelehnt", released_exit: "frei nach Austritt", adopted: "aus Dolibarr übernommen",
+  clear_skipped: "beim bisherigen Mitglied nicht gelöscht", decision_reset: "Entscheidung abgebrochen, Antrag wieder offen",
 };
 const input = "bg-[#0A0A0A] border border-white/10 focus:border-honor rounded-sm text-white tls-type-small px-3 py-2 focus:outline-none";
 const small = "tls-btn px-3 py-1.5 rounded-sm tls-type-label disabled:opacity-50";

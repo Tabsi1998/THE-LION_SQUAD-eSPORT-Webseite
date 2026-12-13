@@ -40,7 +40,7 @@ from services import shop_options, shop_print_files, shop_products
 from services import shop_print_templates
 from services.mutation_lock import MutationLockBusy, mutation_lock
 from services.printful_client import order_payload
-from services.shop_common import ShopConflict, ShopError, record_admin_action
+from services.shop_common import ShopConflict, ShopError, record_admin_action, word_for
 from services.shop_fulfillment import (
     ERROR_TEXTS, TEST_EXTERNAL_PREFIX, CatalogVariantId, DraftLine, DraftOrder, FulfillmentError, FulfillmentInvalid,
     FulfillmentOrder, FulfillmentPermanent, FulfillmentProvider, Placement, PrintfulOrderId, Recipient,
@@ -206,7 +206,7 @@ async def products(db) -> list[dict]:
         rows = await shop_print_files.layout_rows(db, product)
         out.append({
             "id": product["id"], "title": product["title"], "status": product.get("status"),
-            "status_label": shop_catalog.STATUS_LABELS.get(product.get("status"), product.get("status")),
+            "status_label": word_for(shop_catalog.STATUS_LABELS, product.get("status")),
             "printful_name": product["printful"].get("name"), "printful_product_id": product["printful"]["product_id"],
             "gamertag": _has_gamertag(rows),
             "member_number": _has_number(rows), "sample_number": sample if _has_number(rows) else None,
@@ -385,7 +385,7 @@ async def _build(db, product: dict, variant: dict, mapping: dict, recipient: dic
         estimate_error = _error_view(exc)
     warnings = []
     if product.get("status") != "active":
-        warnings.append(f"Das Produkt ist noch „{shop_catalog.STATUS_LABELS.get(product.get('status'))}“ - der "
+        warnings.append(f"Das Produkt ist noch „{word_for(shop_catalog.STATUS_LABELS, product.get('status'))}“ - der "
                         "Testentwurf geht trotzdem, bestellen können Mitglieder es noch nicht.")
     if variant.get("blocked_reason") or mapping.get("in_stock") is not True:
         warnings.append("Printful meldet die Variante nicht als lieferbar - Printful kann den Entwurf ablehnen.")
@@ -872,7 +872,7 @@ async def _back_to_sent(db, record: dict, exc: FulfillmentError | None, *, statu
 
 def view(record: dict) -> dict:
     out = {key: value for key, value in record.items() if key not in ("_id", "send_key")}
-    out["state_label"] = STATE_LABELS.get(record.get("state"), record.get("state"))
+    out["state_label"] = word_for(STATE_LABELS, record.get("state"))
     out["dashboard_url"] = dashboard_url(record.get("printful_order_id")) if record.get("state") in (
         "sent", "deleting") else None
     deviations = record.get("deviations") or []

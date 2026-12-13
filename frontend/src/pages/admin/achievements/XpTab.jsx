@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { BoardOnly, Panel, PersonPicker, Stat, XP_SOURCES, errorText, personName } from "./shared";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 /** XP (E10): Stand einer Person, Tagesdeckel je Quelle, Korrektur mit Grund, Prestige zurücksetzen. */
 export function XpTab({ board = false }) {
   const [person, setPerson] = useState(null);
@@ -81,7 +82,7 @@ export function XpTab({ board = false }) {
                   <tbody className="divide-y divide-white/5">
                     {caps.rows.map((row) => (
                       <tr key={row.source} data-testid={`xp-cap-${row.source}`}>
-                        <td className="py-2 pr-3">{XP_SOURCES[row.source] || row.source}</td>
+                        <td className="py-2 pr-3">{wordFor(XP_SOURCES, row.source)}</td>
                         <td className="py-2 pr-3 text-right tabular-nums">{row.xp}</td>
                         <td className="py-2 pr-3 w-1/3">
                           {row.cap ? (

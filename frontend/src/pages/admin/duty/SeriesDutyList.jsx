@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ListOrdered } from "lucide-react";
 import { KIND_OPTIONS, STATUS_LABELS } from "@/lib/referenceSeries";
 import { dayLabel, publishText } from "@/lib/referenceSeriesStaff";
+import { wordFor } from "@/lib/adminWords";
 
 const KIND_LABELS = Object.fromEntries(KIND_OPTIONS);
 
@@ -27,7 +28,7 @@ export function SeriesDutyList({ rows, testId = "duty-series" }) {
               <span className="shrink-0 tls-type-label text-quiet">{KIND_LABELS[row.lineage_kind] || "Serie"}</span>
             </div>
             <div className="mt-1 tls-type-small text-white/60">
-              {seasonText(row)}{row.status ? ` · ${STATUS_LABELS[row.status] || row.status}` : ""} · Captain, {publishText(row.can_publish)}
+              {seasonText(row)}{row.status ? ` · ${wordFor(STATUS_LABELS, row.status)}` : ""} · Captain, {publishText(row.can_publish)}
             </div>
           </div>
           <div className="mt-3 md:mt-0 md:shrink-0">

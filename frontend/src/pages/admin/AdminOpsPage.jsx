@@ -13,6 +13,7 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { RATING_LABELS, STATUS_LABELS, TONE_COLORS, describeRun, formatVital, ratingTone } from "@/lib/ops";
 import { formatWhen } from "@/lib/datetime";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 // Betrieb (#233, #265): Server-Fehler als Gruppen mit Zähler, die langsamsten
 // Routen, Web Vitals je Seite von echten Besuchern und die Ampel der
@@ -45,7 +46,7 @@ export function topPlace(row) {
 }
 
 function reachText(key, row) {
-  const label = REACH_LABELS[key] || key;
+  const label = wordFor(REACH_LABELS, key);
   if (row?.state === "down") return `${label}: weg seit ${formatTime(row.since)}`;
   if (row?.state === "up") return `${label}: läuft`;
   return `${label}: nicht geprüft`;
@@ -155,7 +156,7 @@ export default function AdminOpsPage() {
       const { data } = await api.post("/admin/ops/checks/run");
       setChecks((current) => ({ ...(current || {}), latest: data }));
       setSummary((current) => ({ ...(current || {}), checks: { at: data?.at, status: data?.status, counts: data?.counts || {}, failing: data?.failing || [] } }));
-      toast.success(data?.status === "ok" ? "Alle Prüfungen grün." : `Lauf fertig: ${STATUS_LABELS[data?.status] || data?.status}.`);
+      toast.success(data?.status === "ok" ? "Alle Prüfungen grün." : `Lauf fertig: ${wordFor(STATUS_LABELS, data?.status)}.`);
       load();
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
@@ -205,7 +206,7 @@ export default function AdminOpsPage() {
     { label: "Langsamste Route 24 h", value: summary?.slowest_route_24h ? `${summary.slowest_route_24h.duration_ms} ms` : "–", detail: summary?.slowest_route_24h?.route, tone: "plain" },
     {
       label: "Auto-Checks",
-      value: summary?.checks?.status ? STATUS_LABELS[summary.checks.status] || summary.checks.status : "–",
+      value: summary?.checks?.status ? wordFor(STATUS_LABELS, summary.checks.status) : "–",
       detail: summary?.checks ? `${summary.checks.counts?.crit ?? 0} rot · ${summary.checks.counts?.warn ?? 0} gelb · ${formatTime(summary.checks.at)}` : "noch kein Lauf",
       tone: summary?.checks?.status === "crit" ? "danger" : summary?.checks?.status === "warn" ? "warn" : "ok",
     },
@@ -534,7 +535,7 @@ function ChecksTab({ checks, loading, running, onRun }) {
       <div className="border border-white/10 bg-[#121212] rounded-sm divide-y divide-white/5">
         {(latest?.checks || []).map((check) => (
           <div key={check.key} className="flex items-start gap-3 p-3" data-testid={`ops-check-${check.key}`}>
-            <span className="mt-1 w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: TONE_COLORS[check.status] || TONE_COLORS.crit }} aria-label={STATUS_LABELS[check.status] || check.status} />
+            <span className="mt-1 w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: TONE_COLORS[check.status] || TONE_COLORS.crit }} aria-label={wordFor(STATUS_LABELS, check.status)} />
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-bold">{check.label}</span>

@@ -5,6 +5,7 @@ import { api, formatApiError } from "@/lib/api";
 import { channelOptionLabel } from "./DiscordTargets";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
+import { wordFor } from "@/lib/adminWords";
 
 // Live-Einbettungen (#569): je Einbettung ein Kanal und ein Schalter; der Bot postet eine Nachricht,
 // pinnt sie und bearbeitet sie danach (höchstens einmal pro Minute, ein Sammler alle zehn Minuten).
@@ -133,7 +134,7 @@ function GuildEmbeds({ guild, labels, reload }) {
       {SUB_EMBEDS.map((kind) => {
         const entry = (guild.embeds || {})[kind] || {};
         return (
-          <EmbedRow key={kind} prefix={`discord-embeds-guild-${guild.guild_id}-${kind}`} label={labels[kind] || kind} entry={entry} channels={channels}
+          <EmbedRow key={kind} prefix={`discord-embeds-guild-${guild.guild_id}-${kind}`} label={wordFor(labels, kind)} entry={entry} channels={channels}
             draft={drafts[kind]} onDraft={(value) => setDrafts((current) => ({ ...current, [kind]: value }))} busy={busy && (busy === `refresh-${kind}` ? "refresh" : busy)}
             onToggle={(checked) => save(kind, { enabled: checked }, checked ? `Einbettung auf „${guild.name}“ an – die Nachricht kommt mit dem nächsten Lauf.` : "Einbettung aus.")}
             onSave={(channelId) => save(kind, { channel_id: channelId }, "Kanal gespeichert – eine neue Nachricht kommt mit dem nächsten Lauf.")}
@@ -183,7 +184,7 @@ export function DiscordEmbedsPanel() {
 
   if (!data) return null;
   const embeds = data.embeds || {};
-  const labels = Object.fromEntries(EMBED_ORDER.map((kind) => [kind, (embeds[kind] || {}).label || kind]));
+  const labels = Object.fromEntries(EMBED_ORDER.map((kind) => [kind, (embeds[kind] || {}).label || "Unbekannt"]));
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4" data-testid="discord-embeds">
       <div>

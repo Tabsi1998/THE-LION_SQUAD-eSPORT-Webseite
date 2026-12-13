@@ -154,6 +154,12 @@ PERSONAL_FIELDS: dict[str, tuple[str, ...]] = {
 SHIPMENT_PERSONAL = ("tracking_number", "tracking_url")
 
 
+def word_for(labels: dict[str, str], value: Any, fallback: str = "unbekannt") -> str:
+    """Wort zu einem Wert aus der Datenbank (#1377): aus der Tabelle, sonst ``fallback`` - nie die Kennung selbst."""
+    word = labels.get(value) if isinstance(value, str) else None
+    return word if isinstance(word, str) and word else fallback
+
+
 def scrub_shipments(shipments: list[dict] | None) -> list[dict]:
     """Kontolöschung: Sendungsnummer und Tracking-Link weg; Versanddienst, Daten und Stand bleiben."""
     return [{key: value for key, value in row.items() if key not in SHIPMENT_PERSONAL} for row in shipments or []]

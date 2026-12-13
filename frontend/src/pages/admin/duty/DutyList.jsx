@@ -8,6 +8,7 @@ import { staffRolesSentence } from "@/lib/staffRoles";
 import { formatClock, formatWhen } from "@/lib/datetime";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 const KIND = {
   tournament: { label: "Turnier", icon: Trophy, open: "Turnierleitung öffnen" },
   fastlap: { label: "Fast Lap", icon: Flag, open: "Fast Lap öffnen" },
@@ -21,7 +22,7 @@ export function dutyWhen(row) {
 }
 
 export function dutyRoles(row) {
-  return (row.roles || []).map((role) => STAFF_ROLE_LABELS[role] || role).join(", ");
+  return (row.roles || []).map((role) => wordFor(STAFF_ROLE_LABELS, role)).join(", ");
 }
 
 export function DutyList({ rows, testId = "duty-list" }) {

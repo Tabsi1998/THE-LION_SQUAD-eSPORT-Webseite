@@ -1,7 +1,8 @@
 // Medien (#223): Vorschau-Bausteine und die Liste der Upload-Ereignisse.
 import { useEffect, useState } from "react";
 import { Image as ImageIcon, RefreshCw, Video, Activity } from "lucide-react";
-import { MEDIA_SCOPE_LABELS, UPLOAD_STATUS_LABELS, VIDEO_EXT, fmtBytes, fmtDateTime, uploadStatusClass } from "./shared";
+import { MEDIA_SCOPE_LABELS, UPLOAD_KIND_LABELS, UPLOAD_STATUS_LABELS, VIDEO_EXT, fmtBytes, fmtDateTime, uploadStatusClass } from "./shared";
+import { wordFor } from "@/lib/adminWords";
 
 export function BrokenImageState({ compact = false }) {
   return (
@@ -64,13 +65,13 @@ export function UploadEventsPanel({ events, loading, onRefresh }) {
           <div key={event.id} className="rounded-sm border border-white/10 bg-[#121212] p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-sm border px-2 py-1 tls-type-label ${uploadStatusClass(event.status)}`}>
-                {UPLOAD_STATUS_LABELS[event.status] || event.status || "?"}
+                {wordFor(UPLOAD_STATUS_LABELS, event.status)}
               </span>
               <span className="min-w-0 flex-1 break-all font-mono tls-type-small text-white/75">{event.filename || "upload"}</span>
               <span className="tls-type-label text-quiet">{fmtDateTime(event.created_at)}</span>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 tls-type-small text-white/45 sm:grid-cols-5">
-              <span>{event.kind || "unknown"} · {MEDIA_SCOPE_LABELS[event.media_scope] || event.media_scope || "Scope"}</span>
+              <span>{wordFor(UPLOAD_KIND_LABELS, event.kind)} · {wordFor(MEDIA_SCOPE_LABELS, event.media_scope)}</span>
               <span>{fmtBytes(event.size)}</span>
               <span className="truncate">{event.mime || "-"}</span>
               <span>HTTP {event.status_code || "-"}</span>

@@ -45,7 +45,8 @@ const LEGACY_CATEGORIES = { content: "creator", progression: "profile" };
 export function categoryOf(group) {
   if (group?.is_negative) return "negative";
   const raw = group?.category || "special";
-  return LEGACY_CATEGORIES[raw] || raw;
+  // Alte Kategorie-Schlüssel auf die heutigen umschreiben - das ist ein Schlüssel, kein Wort für die Anzeige.
+  return Object.prototype.hasOwnProperty.call(LEGACY_CATEGORIES, raw) ? LEGACY_CATEGORIES[raw] : raw;
 }
 export function categoryLabel(key) {
   return CATEGORIES.find((c) => c.value === key)?.label || key || "";

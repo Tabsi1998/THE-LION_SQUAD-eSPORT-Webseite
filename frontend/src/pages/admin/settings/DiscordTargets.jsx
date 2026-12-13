@@ -3,6 +3,7 @@ import { RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
+import { wordFor } from "@/lib/adminWords";
 
 // Kanal je Zweck und Schalter je Ereignis (#300, #566): der Bot schickt alles. Öffentliche Ziele
 // fallen ohne eigenen Kanal auf „Community“ zurück; Vorstand und Betrieb sind privat und fallen nie
@@ -200,7 +201,7 @@ export function DiscordTargets() {
               <label className="flex items-center gap-2 tls-type-small">
                 <input type="checkbox" checked={!!event.enabled} disabled={!!busy} onChange={(e) => toggleEvent(event.key, e.target.checked)} className="accent-brand" />
                 <span>{event.label}</span>
-                <span className="tls-type-label text-quiet">{status[event.target]?.label || event.target}</span>
+                <span className="tls-type-label text-quiet">{wordFor(status, event.target)}</span>
               </label>
               {event.routable ? (
                 <div className="pl-6 space-y-1">

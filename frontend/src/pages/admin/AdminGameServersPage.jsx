@@ -13,6 +13,7 @@ import { formatWhen } from "@/lib/datetime";
 import { gameOptionLabel, selectableGames } from "@/lib/gameLabels";
 import { AmpPanelCard } from "./gameServers/AmpPanelCard";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 const emptyForm = {
   name: "",
@@ -540,8 +541,8 @@ export default function AdminGameServersPage() {
                 <div className="tls-type-small text-brand font-bold">{server.game?.short_name || server.game?.name || server.game_name || "Server"}</div>
                 <h2 className="tls-type-section break-words leading-tight">{server.name}</h2>
                 <div className="mt-2 flex gap-1 flex-wrap">
-                  <Badge label={statusLabels[server.status] || server.status} tone={server.status === "online" ? "green" : server.status === "maintenance" ? "warn" : "muted"} />
-                  <Badge label={visibilityLabels[server.visibility] || server.visibility} tone={server.visibility === "members" ? "gold" : server.visibility === "public" ? "cyan" : "muted"} />
+                  <Badge label={wordFor(statusLabels, server.status)} tone={server.status === "online" ? "green" : server.status === "maintenance" ? "warn" : "muted"} />
+                  <Badge label={wordFor(visibilityLabels, server.visibility)} tone={server.visibility === "members" ? "gold" : server.visibility === "public" ? "cyan" : "muted"} />
                   {server.access_secret_kind && server.access_secret_kind !== "none" && <Badge label={secretLabels[server.access_secret_kind] || "Zugang"} tone="gold" />}
                   {server.status === "maintenance" && server.site_banner_enabled && <Badge label="Banner aktiv" tone="warn" />}
                   {server.is_active === false && <Badge label="Inaktiv" tone="red" />}

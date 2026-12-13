@@ -7,6 +7,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
+import { wordFor } from "@/lib/adminWords";
 
 // Ereignisse (#517 Teil 2): alle Quellen in einer Liste - Serverfehler, Auto-Checks, Alarme, App-Logs,
 // E-Mail-Versand, Mail-Warteschlange, Adminaktionen, Uploads, Dolibarr-Abgleich, Discord-Bot. Gefiltert wird
@@ -63,7 +64,7 @@ export function EventRow({ row, onResend, resending = false, onAck, acking = fal
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className={`rounded-sm border px-2 py-1 tls-type-label ${severityClass(row.severity)}`}>
-              {SEVERITY_LABELS[row.severity] || row.severity || "Log"}
+              {row.severity ? wordFor(SEVERITY_LABELS, row.severity) : "Log"}
             </span>
             <span className="rounded-sm border border-white/10 px-2 py-1 tls-type-label text-white/45">{row.source_label}</span>
             {row.status && <span className="tls-type-label text-quiet">{row.status}</span>}

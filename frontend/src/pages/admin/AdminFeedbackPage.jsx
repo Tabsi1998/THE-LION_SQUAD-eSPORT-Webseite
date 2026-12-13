@@ -7,6 +7,7 @@ import { averageLabel } from "@/lib/feedback";
 import { formatWhen } from "@/lib/datetime";
 import { FeedbackReport } from "./feedback/FeedbackReport";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 // Alle Rückmeldungen auf einen Blick (#2131): bisher nur je Turnier oder Event. Die Grenze von drei gilt auch hier -
 // darunter steht nur die Zahl. Ein Klick zeigt die Auswertung der Veranstaltung, wie auf ihrer Seite. Ohne Namen.
@@ -72,7 +73,7 @@ export default function AdminFeedbackPage() {
                     <div className="p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="font-bold break-words">{item.title}</div>
-                        <div className="tls-type-small text-white/50">{KIND_LABEL[item.kind] || item.kind}{item.day ? ` · ${formatWhen(item.day, { time: false })}` : ""}{item.declined ? ` · ${item.declined} wollten nichts sagen` : ""}</div>
+                        <div className="tls-type-small text-white/50">{wordFor(KIND_LABEL, item.kind)}{item.day ? ` · ${formatWhen(item.day, { time: false })}` : ""}{item.declined ? ` · ${item.declined} wollten nichts sagen` : ""}</div>
                       </div>
                       <div className="flex items-center gap-4 shrink-0">
                         <div className="tls-type-small text-white/70">{item.count === 1 ? "1 Antwort" : `${item.count} Antworten`}</div>

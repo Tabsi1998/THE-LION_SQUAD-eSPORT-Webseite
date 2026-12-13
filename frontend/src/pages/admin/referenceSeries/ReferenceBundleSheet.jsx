@@ -14,6 +14,7 @@ import {
 } from "@/lib/referenceBundles";
 import { AlertTriangle, Info, Pencil, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import { wordFor } from "@/lib/adminWords";
 
 // Referenzen bündeln (#1751): der Assistent schlägt aus Referenzen ohne Saison Gruppen vor (Veranstalter bzw. Partner,
 // Spiel, Modus, Bezeichnung). Je Gruppe die Vorschau - Spur vorhanden oder neu, je Referenz ihre Saison, der Liga-Weg
@@ -175,7 +176,7 @@ function GroupCard({ group, onDone }) {
               return (
                 <li key={`${hint.code}-${hint.reference_ids.join("-")}`} className={`flex items-start gap-2 tls-type-small ${warn ? "text-warn" : "text-white/65"}`} data-testid={`bundle-hint-${hint.code}`}>
                   <Icon className="w-3.5 h-3.5 mt-[3px] shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 break-words [overflow-wrap:anywhere]"><span className="font-bold">{HINT_LABELS[hint.code] || hint.code}:</span> {hint.text}</span>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]"><span className="font-bold">{wordFor(HINT_LABELS, hint.code, "Hinweis")}:</span> {hint.text}</span>
                 </li>
               );
             })}
