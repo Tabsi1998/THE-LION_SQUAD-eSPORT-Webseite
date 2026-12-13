@@ -2,7 +2,7 @@
 
 Die Turnierleitung konnte über „Teilnehmer hinzufügen“ ohne Hinweis über die Höchstzahl hinaus eintragen - öffentlich stand
 dann „33 von 32 angemeldet“. Jetzt lehnt der Server einen aktiven Platz über der Höchstzahl mit ``tournament_full`` ab;
-bewusst (``allow_overbooking``) geht es weiter, die Warteliste und ein Ersatz für „Nicht erschienen“ brauchen keinen Platz.
+bewusst (``allow_overbooking``) geht es weiter - auch im Check-in-Dienst (#2938) -, die Warteliste und ein Ersatz für „Nicht erschienen“ brauchen keinen Platz.
 """
 import pathlib
 import sys
@@ -126,4 +126,60 @@ async def test_status_mit_freiem_platz_keine_rueckfrage(flow):
     reg = await waiting(flow, tournament)
     await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"max_participants": 3}})
     response = await set_status(flow, tournament, reg, "approved")
+    assert response.status_code == 200, response.text
+
+
+# Dritter Weg (#2938): der Check-in-Dienst setzte Warteliste → Bestätigt ohne Rückfrage über die Höchstzahl.
+async def checkin(flow, tournament: dict, reg: dict, status: str, **extra):
+    return await flow.post(f"/api/tournaments/{tournament['id']}/registrations/{reg['id']}/checkin",
+                           json={"status": status, **extra})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("start", ["waitlist", "rejected"])
+async def test_check_in_dienst_voll_fragt_nach(flow, start):
+    tournament, _ = await full_tournament(flow)
+    reg = await waiting(flow, tournament)
+    if start != "waitlist":
+        await flow.db.tournament_registrations.update_one({"id": reg["id"]}, {"$set": {"status": start}})
+    response = await checkin(flow, tournament, reg, "approved")
+    assert response.status_code == 409, response.text
+    detail = response.json()["detail"]
+    assert detail["code"] == "tournament_full"
+    assert (detail["taken"], detail["limit"]) == (2, 2)
+    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0, "status": 1})
+    assert stored["status"] == start
+    assert await active_count(flow, tournament) == 2
+
+
+@pytest.mark.asyncio
+async def test_check_in_dienst_bewusst_ueberbuchen(flow):
+    tournament, _ = await full_tournament(flow)
+    reg = await waiting(flow, tournament)
+    response = await checkin(flow, tournament, reg, "approved", allow_overbooking=True)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "approved"
+    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0})
+    assert "allow_overbooking" not in stored
+    assert await active_count(flow, tournament) == 3
+
+
+@pytest.mark.asyncio
+async def test_check_in_dienst_nur_echtes_ja_ueberbucht(flow):
+    """Nur ``true`` zählt als „Trotzdem eintragen“ - ein Text wie "false" überbucht nicht."""
+    tournament, _ = await full_tournament(flow)
+    reg = await waiting(flow, tournament)
+    response = await checkin(flow, tournament, reg, "approved", allow_overbooking="false")
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"]["code"] == "tournament_full"
+
+
+@pytest.mark.asyncio
+async def test_check_in_dienst_mit_freiem_platz_und_unter_aktiven_ohne_rueckfrage(flow):
+    tournament, registrations = await full_tournament(flow)
+    response = await checkin(flow, tournament, registrations[0], "checked_in")
+    assert response.status_code == 200, response.text
+    reg = await waiting(flow, tournament)
+    await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"max_participants": 3}})
+    response = await checkin(flow, tournament, reg, "approved")
     assert response.status_code == 200, response.text

@@ -443,7 +443,8 @@ async def _require_seed_on_return(db, tournament: dict, reg: dict, new_status: s
 
 
 # Zurück aus „Nicht erschienen“ (#1161) auf bestätigt bzw. eingecheckt. „Abgelehnt“ und „Warteliste“ → bestätigt ist eine
-# Freigabe: die entscheidet die Leitung bewusst, auch über die Höchstzahl hinaus (wie bisher, #2368).
+# Freigabe: die entscheidet die Leitung bewusst, auch über die Höchstzahl hinaus (#2368) - in einem vollen Turnier erst nach
+# der Rückfrage „Turnier ist voll“ (#2904, im Check-in-Weg #2938).
 RETURNS_FROM_ENDED = {"no_show"}
 
 
@@ -1339,6 +1340,8 @@ async def staff_set_registration_checkin(tid: str, reg_id: str, body: dict,
     status = body.get("status")
     if status not in REGISTRATION_CHECKIN_STATUSES:
         raise HTTPException(status_code=400, detail="Ungültiger Check-in-Status")
+    # Überbuchen (#2938) ist eine Entscheidung dieser Anfrage nach der Rückfrage, kein Feld der Anmeldung.
+    allow_overbooking = body.get("allow_overbooking") is True
     try:
         async with mutation_lock(db, tournament_write_resource(tid)):
             reg = await db.tournament_registrations.find_one({"id": reg_id, "tournament_id": tid}, {"_id": 0})
@@ -1354,6 +1357,10 @@ async def staff_set_registration_checkin(tid: str, reg_id: str, body: dict,
                 # Erst freigeben (#1161): die Freigabe prüft Platz und Startgeld und schickt die Bestätigung.
                 raise HTTPException(status_code=409, detail=PENDING_NOT_AT_CHECKIN)
             await _require_free_place_on_return(db, tournament_doc, reg, status)
+            if reg.get("status") not in ACTIVE_REGISTRATION_STATUSES and not allow_overbooking:
+                # Warteliste, Abgelehnt … → Bestätigt (#2938) belegt einen Platz - wie im Weg über den Status (#2904) ist das
+                # in einem vollen Turnier nur nach der Rückfrage „Turnier ist voll“ möglich.
+                await _require_free_place_for_staff_add(db, tournament_doc, status)
             await _require_seed_on_return(db, tournament_doc, reg, status)
             await _sync_squad_key(db, reg, status, tournament_doc)
 
