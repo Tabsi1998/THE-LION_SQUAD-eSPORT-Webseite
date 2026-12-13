@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.135.0 (13.12.2026)
+
+### Neu
+
+* Zwei-Faktor im Adminbereich nur empfohlen – Schalter, Standard aus (#2955)
+
 ## 1.134.0 (13.12.2026)
 
 ### Neu
