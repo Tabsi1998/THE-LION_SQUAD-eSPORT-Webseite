@@ -317,12 +317,67 @@ async def save_setup(db, product: dict, update: dict, *, actor_id: str) -> dict:
         raise ShopError(f"Unbekannte Felder: {', '.join(unknown)}.")
     if "status" in update and update["status"] not in STATUSES:
         raise ShopError("Unbekannter Stand.")
+    # Die Fassung davor samt Preisen (#1707, „Version vergleichen“) - gelesen vor dem Schreiben, abgelegt erst danach:
+    # eine abgelehnte Änderung (409) hinterlässt keine Fassung.
+    before = await version_snapshot(db, product)
     result = await db.shop_products.update_one(
         {"id": product["id"], "version": product.get("version", 1)},
         {"$set": {**update, "updated_at": now_utc().isoformat(), "updated_by": actor_id}, "$inc": {"version": 1}})
     if getattr(result, "matched_count", 0) != 1:
         raise ShopConflict("Das Produkt wurde gerade geändert - bitte neu laden.")
+    await archive_version(db, before, actor_id=actor_id, cause=_cause_of(update))
     return await get_product(db, product["id"])
+
+
+# ---------------------------------------------------------------- Frühere Fassungen (#1707)
+
+# Je Produkt bleiben so viele frühere Fassungen - ältere fallen beim Ablegen weg. Bestellungen hängen nicht daran:
+# sie frieren Druckdateien und Motiv-Fassungen selbst ein (``shop_orders``).
+MAX_VERSIONS = 30
+VERSION_SETUP_FIELDS = ("status", "technique", "offer", "placements", "included_placement", "print_surface")
+
+
+async def version_snapshot(db, product: dict) -> dict:
+    """Der Aufbau eines Produkts, wie er gerade gilt: Flächen mit Ebenen, Angebot, Stand und die Preise der
+    angebotenen Varianten. Ohne Person außer der Kennung, ohne Druckdateien (die hängen an ``shop_print_files``)."""
+    variants = await variants_of(db, product["id"])
+    return {
+        "product_id": product["id"], "version": product.get("version", 1),
+        "setup": {name: product.get(name) for name in VERSION_SETUP_FIELDS}
+        | {"printful_product_id": (product.get("printful") or {}).get("product_id")},
+        "prices": [{"label": variant.get("label"), "color": variant.get("color"), "size": variant.get("size"),
+                    "price_cents": variant.get("price_cents")}
+                   for variant in variants if variant.get("active")],
+    }
+
+
+def _cause_of(update: dict) -> str:
+    if set(update) <= {"status", "review", "published_at", "archived_at"}:
+        return "status"
+    if "printful" in update:
+        return "setup"
+    if "placements" in update:
+        return "layout"
+    if "offer" in update:
+        return "offer"
+    return "setup"
+
+
+async def archive_version(db, snapshot: dict, *, actor_id: str, cause: str) -> None:
+    """Legt eine Fassung ab (die vor einer Änderung) und hält höchstens ``MAX_VERSIONS`` je Produkt."""
+    await db.shop_product_versions.insert_one({
+        "id": new_id(), **snapshot, "cause": cause, "replaced_at": now_utc().isoformat(), "replaced_by": actor_id})
+    stale = await db.shop_product_versions.find(
+        {"product_id": snapshot["product_id"]}, {"_id": 0, "id": 1}).sort("replaced_at", -1).skip(MAX_VERSIONS) \
+        .to_list(500)
+    if stale:
+        await db.shop_product_versions.delete_many({"id": {"$in": [row["id"] for row in stale]}})
+
+
+async def product_versions(db, product_id: str) -> list[dict]:
+    """Frühere Fassungen eines Produkts, die neueste zuerst."""
+    return await db.shop_product_versions.find({"product_id": product_id}, {"_id": 0}) \
+        .sort("replaced_at", -1).to_list(MAX_VERSIONS)
 
 
 PRODUCT_BUSY = "Das Produkt wird gerade geändert oder mit Printful abgeglichen - bitte gleich noch einmal."

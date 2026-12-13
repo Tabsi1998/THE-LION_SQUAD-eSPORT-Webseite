@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, StrictInt
 from auth import require_area
 from database import get_db
 from services import (shop_catalog_search, shop_catalog_sync, shop_designs, shop_gamertag, shop_pricing,
-                      shop_print_files, shop_products)
+                      shop_print_files, shop_product_versions, shop_products)
 from services import shop_print_templates as print_templates
 from services.image_upload import _read_upload_limited
 from services.rate_limit import enforce_rate_limit
@@ -221,6 +221,17 @@ def preview_limit() -> tuple[int, int]:
 
 
 PREVIEW_BUSY = "Zu viele Vorschau-Anfragen. Bitte warte noch {wait}."
+
+
+@router.get("/products/{product_id}/versions")
+async def product_versions(product_id: str, against: str | None = Query(None, max_length=64),
+                           me: dict = Depends(require_area("finance"))):
+    """Version vergleichen (#1707): frühere Fassungen des Aufbaus und was sich gegenüber der aktuellen geändert hat -
+    an Flächen, Ebenen und Motiven, Angebot, Preisen und Stand. ``against`` wählt die Fassung (Vorgabe: die letzte)."""
+    try:
+        return await shop_product_versions.versions_view(get_db(), product_id, against=against)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
 
 
 @router.post("/products/{product_id}/layout/preview")

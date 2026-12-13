@@ -954,6 +954,8 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     ("shop_mockup_jobs", [("state", 1), ("next_attempt_at", 1)]),
     ("shop_mockup_jobs", "product_id"),
     ("shop_product_images", [("product_id", 1), ("superseded_at", 1)]),
+    # Frühere Fassungen eines Produkts (#1707), die neueste zuerst.
+    ("shop_product_versions", [("product_id", 1), ("replaced_at", -1)]),
     # Erfolge (#2338): Chat-Zähler je Person und Tag, besuchte Events je Person.
     ("team_chat_messages", [("user_id", 1), ("created_at", 1)]),
     ("match_chat_messages", [("user_id", 1), ("created_at", 1)]),

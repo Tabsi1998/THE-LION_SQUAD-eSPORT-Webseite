@@ -63,6 +63,7 @@ EXPECTED = {
     "shop_order_events": {"order_event_unique", "order_id_1_at_1"},
     "shop_products": {"slug_unique", "id_1"},
     "shop_variants": {"sku_unique", "id_1", "product_id_1"},
+    "shop_product_versions": {"product_id_1_replaced_at_-1"},
     "shop_designs": {"design_version_unique", "public_id_unique"},
     "shop_design_profiles": {"design_key_unique"},
     "shop_gamertag_files": {"test_sha256_unique", "public_id_unique", "user_id_1"},
