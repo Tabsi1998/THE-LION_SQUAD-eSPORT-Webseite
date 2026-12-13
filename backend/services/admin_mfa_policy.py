@@ -6,7 +6,12 @@ empfohlen, Login und alle Adminbereiche gehen ohne. Ist er an, gilt die Pflicht 
 ``needs_mfa`` ist synchron und wird an vielen Stellen gefragt. Darum hält dieses Modul den Wert im Speicher;
 ``get_current_user`` frischt ihn vor jeder angemeldeten Anfrage auf (höchstens alle ``CACHE_SECONDS``). Ändert der
 Superadmin den Schalter, gilt er im selben Prozess sofort, in weiteren Prozessen spätestens nach ``CACHE_SECONDS``.
-Solange der Wert nie gelesen wurde, gilt die Pflicht - im Zweifel strenger, nie lockerer.
+Solange der Wert nie gelesen wurde, gilt die Pflicht - im Zweifel strenger, nie lockerer. Ebenso, wenn im Feld
+etwas anderes als true/false steht (etwa von Hand in der Datenbank gesetzt); nur ein fehlendes Feld heißt „aus“.
+
+Hintergrundjobs ohne Anfrage (Scheduler) kommen nicht an ``get_current_user`` vorbei. Wer dort ``needs_mfa`` fragt,
+ruft vorher ``await refresh(db)`` auf (so wie ``rights_notices`` und ``duty_requests``), sonst sieht er den
+zuletzt gemerkten Wert dieses Prozesses - oder, wenn nie gelesen, die Pflicht.
 """
 from __future__ import annotations
 
@@ -23,8 +28,12 @@ _override: dict = {"enforced": None}
 
 
 def stored_value(doc: dict | None) -> bool:
-    value = (doc or {}).get(FIELD)
-    return value if isinstance(value, bool) else DEFAULT_ENFORCED
+    """Fehlt das Feld, gilt die Vorgabe (aus). Steht etwas anderes als true/false darin, gilt die Pflicht."""
+    doc = doc or {}
+    if FIELD not in doc:
+        return DEFAULT_ENFORCED
+    value = doc[FIELD]
+    return value if isinstance(value, bool) else True
 
 
 async def refresh(db, *, force: bool = False) -> bool:
