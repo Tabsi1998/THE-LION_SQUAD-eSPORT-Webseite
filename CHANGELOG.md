@@ -1,12 +1,11 @@
 # Changelog
 
-## [1.136.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.135.0...v1.136.0) (2026-12-13)
-
+## 1.136.0 (13.12.2026)
 
 ### Neu
 
-* Vereins-T-Shirt beim Erstbeitritt automatisch über den Shop bestellen (Backend, [#2963](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2963)) ([#2979](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2979)) ([4cc1b98](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4cc1b98f722b1886d569d4d18c787244af71cb6c))
-* Vereins-T-Shirt im Antrag, im Mitgliederbereich und in der Shop-Verwaltung ([#2963](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2963)) ([#2980](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2980)) ([21b2599](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/21b2599d6fb516cba5832ef0cc6246588c790fc1))
+* Vereins-T-Shirt beim Erstbeitritt automatisch über den Shop bestellen (Backend, [#2963](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2963)) (#2979)
+* Vereins-T-Shirt im Antrag, im Mitgliederbereich und in der Shop-Verwaltung (#2963)
 
 ## 1.135.0 (13.12.2026)
 
