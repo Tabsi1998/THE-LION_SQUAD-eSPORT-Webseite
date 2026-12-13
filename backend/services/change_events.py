@@ -386,6 +386,9 @@ async def publish_api_change(method: str, path: str, status_code: int):
     normalized_path = _normalized_path(path)
     if normalized_path.startswith("/api/auth/refresh") or normalized_path.startswith("/api/changes/stream"):
         return
+    # Geschrieben: die gemerkte Live-Warteschlange gilt nicht mehr (#1804).
+    from services import live_queue_cache
+    live_queue_cache.invalidate()
 
     # Erst das Turnier nachschlagen, dann die Nummer vergeben - so bleiben die Nummern im Puffer aufsteigend.
     scope = await _change_scope(normalized_path)
