@@ -169,7 +169,7 @@ Platzierung).
 | **Jeder gegen jeden – einfach** | Kleines Feld, alle spielen einmal gegeneinander, die Tabelle entscheidet |
 | **Jeder gegen jeden – Hin- und Rückrunde** (früher „Liga“) | Über Wochen mit Spieltagen, jeder spielt zweimal gegen jeden. Unter dem Format steht der Weg zur Vereinsliga mit Seasons und Staffeln (**Admin → eSports → Liga**, 3.15) – die ist etwas anderes |
 | **Schweizer System** | Viele Teilnehmer, kein fester Baum; die Runden entstehen einzeln aus den Ergebnissen. Abschluss, „Nächste Runde automatisch“ und die Reihenfolge bei Punktgleichheit stellt ihr ein |
-| **Gruppenphase** | Teilnehmer in Gruppen, jeder spielt mehrere Partien, das Heimrecht ist je Gruppe fair verteilt. Die Reihenfolge bei Punktgleichheit (auch direkter Vergleich) stellt ihr ein. Eine K.-o.-Runde danach gibt es im selben Turnier noch nicht – die Besten spielen sie als eigenes Turnier |
+| **Gruppenphase** | Teilnehmer in Gruppen, jeder spielt mehrere Partien, das Heimrecht ist je Gruppe fair verteilt. Die Reihenfolge bei Punktgleichheit (auch direkter Vergleich) stellt ihr ein. Danach ziehen die Besten über Kreuz in eine K.-o.-Phase im selben Turnier ein (siehe unten, „K.-o.-Phase nach den Gruppen“) |
 | **Mehrspieler frei** | Alle gleichzeitig in einer Lobby, **ein** Spiel mit allen, gewertet nach Platzierung. Turniere im früheren „Überlebensmodus“ (verhielt sich genauso) heißen jetzt auch so |
 | **Freier Turnierbaum** und **Mehrspieler freier Turnierbaum** | Ihr schreibt den Baum selbst (Schema); im Mehrspieler-Baum gibt es Läufe über mehrere Ebenen |
 | **Zeitfahren**, **Rennserie** | Beim Anlegen **nicht mehr zur Wahl**: es entstehen keine Spiele und es gibt keine Zeiteingabe. Zeitfahren laufen über [Fast Lap](fastlap.md), Rennserien über **Serien**. Bestehende Turniere behalten ihr Format, mit diesem Hinweis darunter |
@@ -218,6 +218,16 @@ Zu den Besonderheiten:
   samt Ergebnissen. Nach dem Ende und bei gesperrtem Turnier gibt es keine neuen Gruppen. Das **Heimrecht** (wer im
   Spiel zuerst steht) ist je Gruppe fair verteilt: jeder hat höchstens ein Heimspiel mehr oder weniger als
   Auswärtsspiele – auch bei **Jeder gegen jeden – einfach**. Das gilt für neu erzeugte Spiele.
+- **K.-o.-Phase nach den Gruppen:** Im Reiter **Gruppen** steht unter den Gruppen der Kasten **K.-o.-Phase**. Ihr
+  wählt, wie viele je Gruppe einziehen, ob es ein **Spiel um Platz 3** gibt, und das **Best of je Phase und Runde**:
+  Gruppenphase, K.-o.-Phase und je Runde (Viertelfinale, Halbfinale, Finale) sowie Platz 3 – etwa Gruppe Bo1, K.-o.
+  Bo3, Finale Bo5. Leer heißt „wie die Phase“ bzw. „wie am Turnier“. Die Zeile darunter zeigt den ganzen Weg
+  („Gruppen Bo1 → Viertelfinale Bo3 → Halbfinale Bo3 → Finale Bo5“). **K.-o.-Phase aus Gruppen anlegen** baut den Baum
+  über Kreuz (A1 gegen B2, B1 gegen A2 …); fertige Gruppen ziehen sofort ein, die übrigen nach ihrem letzten Spiel.
+  Das Best of lässt sich später mit **Best of speichern** ändern: Spiele, die begonnen haben, gewertet sind oder im
+  Matchplan einzeln ein anderes Best of bekamen, behalten ihren Wert – die Meldung nennt, wie viele. **Wer zieht ein**
+  zeigt je Gruppe die Plätze, Freilose und einen offenen Gleichstand. Trennen die Tabellenregeln Punktgleiche nicht,
+  legt ihr dort die Reihenfolge mit den Pfeilen fest und schreibt eine Begründung (steht im Protokoll).
 - **Gleichstand in Gruppen und bei Jeder gegen jeden:** Unter **Bearbeiten → Struktur** steht **Bei Punktgleichheit in
   der Tabelle**. Ihr klickt die Kriterien in der gewünschten Reihenfolge an: **Direkter Vergleich**, **Differenz**,
   **Mehr erzielt**, **Mehr Siege**. Der direkte Vergleich rechnet wie in der Liga: nur die Spiele der Punktgleichen

@@ -28,6 +28,7 @@ import { TournamentStagesPanel } from "./tournament/StagesPanel";
 import { matchRights } from "@/lib/tournamentRights";
 import { PauseUntilControl, RoundSponsorsPanel } from "./tournament/TvTournamentPanel";
 import { HeatRebuildBar } from "./tournament/HeatRebuildBar";
+import { GroupKnockoutPanel } from "./tournament/GroupKnockoutPanel";
 import { ParticipantRemovalActions } from "./tournament/ParticipantRemovalActions";
 import { ActionGroup, EmptyBracketNotice, TournamentEditForm } from "./tournament/TournamentEditForm";
 import { swissStateText } from "@/lib/tournamentTableSettings";
@@ -864,6 +865,9 @@ export default function AdminTournamentEditPage() {
           ))}
           {groups.length === 0 && <div className="col-span-full text-center py-10 text-white/40">Noch keine Gruppen. Oben "Gruppen generieren" klicken.</div>}
         </div>
+      )}
+      {activeTab === "groups" && isTournamentLead && !tournamentOver && !t.locked_at && (
+        <GroupKnockoutPanel tournament={t} groups={groups} registrations={bracket?.registrations || []} runConfirmed={runConfirmed} onChanged={load} />
       )}
       {/* Druck-PDFs (#2781): unten, damit die Reiter oben bleiben; die Dateien liegen auch unter „Downloads“. */}
       {isTournamentLead && (
