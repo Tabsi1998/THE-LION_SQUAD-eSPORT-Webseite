@@ -31,6 +31,12 @@ WEBHOOK_SECRET_HEX = "6c73772d746573742d67656865696d6e69732d6e696368742d65636874
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}
 
 
+def mockup_url(task_id: int, variant_id: int, placement: str) -> str:
+    """Wo der Fake ein fertiges Mockup ablegt - auf einem Printful-Host (``shop_print_templates.IMAGE_HOSTS``); die
+    Tests liefern das Bild über ``shop_mockups.IMAGE_TRANSPORT``."""
+    return f"https://files.cdn.printful.com/mockups/{task_id}-{variant_id}-{placement}.png"
+
+
 class ContractViolation(AssertionError):
     pass
 
@@ -224,6 +230,8 @@ class FakePrintful:
         # Wie oft der Stand einer Aufgabe gelesen wird, bevor sie fertig ist (Kostenschätzung, Mockups).
         self.estimation_polls = 1
         self.mockup_polls = 1
+        # Mockup-Aufgaben, die Printful als gescheitert meldet (#1710) - mit diesem Grund.
+        self.mockup_failure: str | None = None
         # Produktoptionen, die Printful je Produkt verlangt (#2158) - die Katalogantwort sagt das nicht, Printful lehnt
         # einen Auftrag oder eine Schätzung ohne sie mit 400 ab.
         self.required_options: dict[int, set[str]] = {}
@@ -642,8 +650,11 @@ class FakePrintful:
         product_row = task["product"]
         mockups = [{"catalog_variant_id": variant_id, "mockups": [
             {"placement": place["placement"], "display_name": place["placement"].title(), "technique": place["technique"],
-             "style_id": 1, "mockup_url": f"https://files.example.test/mockups/{task_id}-{variant_id}-{place['placement']}.png"}
+             "style_id": 1, "mockup_url": mockup_url(task_id, variant_id, place["placement"])}
             for place in product_row["placements"]]} for variant_id in product_row.get("catalog_variant_ids") or []]
+        if done and self.mockup_failure:
+            return {"id": task_id, "status": "failed", "catalog_variant_mockups": [],
+                    "failure_reasons": [{"type": "generation", "detail": self.mockup_failure}], "_links": {"self": {}}}
         return {"id": task_id, "status": "completed" if done else "pending",
                 "catalog_variant_mockups": mockups if done else [], "failure_reasons": [], "_links": {"self": {}}}
 

@@ -252,7 +252,11 @@ Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingun
   Hinweise zu Lieferung, Personalisierung, Widerruf und Konto. „In den Warenkorb“ liest den eigenen Warenkorb und
   schickt ihn mit der neuen Position zurück (`PUT /api/shop/cart`) – nie einen Preis. Gäste sehen „Anmelden zum
   Bestellen“. Beide Seiten setzen `noindex, follow`.
-- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom (hängt an #1710), Größentabelle,
+- **Bilder (#1710):** Liste (`image`, das Titelbild) und Produktseite (`images`) liefern nur freigegebene, nicht ersetzte
+  Bilder mit `alt`, Farbe, Ansicht, `src` und `srcset` (WebP in 480/960/1600 px, nie größer als das Original). Die
+  Adresse `GET /api/shop/products/<slug>/images/<id>/<breite>.webp` hängt am Produkt: wer es nicht sehen darf, bekommt
+  404 – Bilder von Mitgliederprodukten also nie für Gäste. Abschnitt [Mockups](#mockups-und-produktbilder-1710).
+- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom in der Seite, Größentabelle,
   Vorschau mit dem eigenen Gamertag aus Dolibarr, Eintrag im Hauptmenü nur bei sichtbarem Shop.
 
 ### Indizes, Migration, Rückweg
@@ -404,7 +408,8 @@ jeden hier genannten Test gibt und jede Bedrohung mindestens einen nennt. Befund
 
 **Stand der Prüfung (10.12.2026):** keine offenen Befunde mit hoher Schwere. Mit der Kasse (#1714) erledigt: die Sichtbarkeit in
 `place_order` (siehe Warenkorb oben) und der Negativtest mit fremder Bestellkennung.
-Mockups für Käufer gibt es noch nicht; kommen sie (#1710), brauchen sie eine Drosselung je Käufer.
+Mockups für Käufer (#1710): Standardbilder liefert der Shop selbst aus (je Adresse gedrosselt, 600 je Minute); das
+Gamertag-Mockup in der Kasse folgt mit eigener Drosselung je Käufer.
 
 ## Einstellungen, Stufen und Notschalter (#1706)
 
@@ -813,8 +818,9 @@ Druckvorlage geladen und aktuell; Sichtbarkeit und Personalisierung passen zu de
 mit Motiv; **jede angebotene Farbe hat an jeder Fläche eine gültige Druckdatei zum aktuellen Aufbau und zur aktuellen
 Vorlage** (sonst nennt die Prüfung Fläche und Farbe, #2069); alle angebotenen Varianten lieferbar; Preis berechnet und übernommen (seit #2135 Printful brutto, ohne Schätzung der Katalog netto), ohne offene Preiswarnung und nicht
 unter dem **Mindestpreis** (Einstellung `min_price_cents`, Vorgabe 1 €, unter Shop → Einstellungen → Preise). Dazu die
-**Mockup-Prüfung**: bis #1710 „offen“. „Geprüft“ braucht alles außer den Mockups, „veröffentlicht“ alles - bis #1710
-lässt sich also nichts veröffentlichen.
+**Mockup-Prüfung** (#1710, Abschnitt [Mockups](#mockups-und-produktbilder-1710)): je angebotener Farbe ein aktuelles
+Mockup; sonst nennt sie je Farbe, was fehlt (Druckdateien, noch keins, veraltet, läuft, fehlgeschlagen). „Geprüft“
+braucht alles außer den Mockups, „veröffentlicht“ alles.
 
 **Regeln:** Den Stand ändert nur `POST …/status` (ein gewöhnliches Speichern lehnt `status` ab). Ein geprüftes Produkt
 fällt bei jeder Änderung des Aufbaus (auch der Personalisierung) zurück auf „Entwurf“; ein veröffentlichtes ändert man
@@ -878,7 +884,8 @@ Produkts.
 | `POST /api/admin/shop/products/{id}/sync` | Mit Printful abgleichen (Person im Protokoll) |
 | `POST /api/admin/shop/products/{id}/status` | Schritt 5: `reviewed`, `active` (Grund Pflicht), `draft`, `archived` |
 
-Offen für spätere Pakete: Mockups und ihre Prüfung (#1710), Fotos, Galerie und Größentabelle. Löwe und Gamertag sind
+Mockups und ihre Prüfung seit #1710 (Abschnitt unten). Offen für spätere Pakete: eigene Fotos, Galerie im Admin und
+Größentabelle. Löwe und Gamertag sind
 seit #2069 **eine** Datei je Fläche, seit #2150 auch mit der Vereinsnummer - der Testentwurf (#2062) schickt genau sie.
 
 ### Produktoptionen von Printful (#2158)
@@ -1355,6 +1362,54 @@ Kategorie samt Unterkategorien. Ein eingefügter **Dashboard-Link** (`…/dashbo
 findet das Produkt über den Namen in Kleinbuchstaben mit Bindestrichen - die API liefert keinen Slug, darum zählt nur
 ein eindeutiger Treffer. Die Nummer von Hand bleibt als Notfall. Ein Produkt je Modell: Farben und Größen kommen in
 Schritt 2.
+
+## Mockups und Produktbilder (#1710)
+
+Code: `backend/services/shop_mockups.py`, Routen `backend/routes/shop_mockup_routes.py` (Finanzen) und
+`shop_catalog_routes.py` (Käufer), Job `shop_mockups` (`services/scheduler.py`). Printful wird **nie beim Aufruf einer
+Seite** gefragt: Bilder werden einmal erzeugt, abgelegt und selbst ausgeliefert.
+
+- **Auftrag je Farbe:** eine angebotene Variante der Farbe (erste Größe mit Printful-Zuordnung), alle Flächen mit genau
+  den Dateien, die eine Bestellung schicken würde (`shop_print_files.freeze_line`) – mit Beispiel-Gamertag
+  („GAMERTAG“) und Beispielnummer, wo der Aufbau sie vorsieht. Die Beispieldateien sind nach dem Auftrag wieder weg.
+  Printful liefert je Fläche ein Bild; daraus wird die Ansicht (vorne, hinten …). Voraussetzung: gültige Druckdateien
+  der Farbe und eine öffentliche https-Adresse der Website (`PUBLIC_BACKEND_URL`), sonst scheitert der Auftrag mit
+  Grund.
+- **Warteschlange** (`shop_mockup_jobs`): „Mockups erzeugen“ (`POST /api/admin/shop/products/{id}/mockups`, Protokoll
+  `shop.product.mockups`) legt je Farbe einen Auftrag an – ohne `force` nur, wo kein aktuelles Mockup da ist. Je Produkt
+  und Farbe höchstens ein offener Auftrag (eindeutiger Index auf `active_key`); ändert sich der Aufbau, während Printful
+  arbeitet, folgt danach ein neuer.
+- **Drosselung:** Printful erlaubt laut Doku 2 bis 10 Mockup-Aufgaben je Minute (`manifest.json`, `rate_limit`). Der Job
+  (alle 20 Sekunden) schickt höchstens `SHOP_MOCKUP_TASKS_PER_MINUTE` (1 bis 10, Vorgabe 2) im gleitenden Fenster von
+  60 Sekunden. 429 hält die ganze Warteschlange bis `Retry-After` an (mindestens 60 s); 429, 5xx, Zeitüberschreitung
+  und nicht abrufbare Bilder wiederholen mit wachsender Pause (30 s, 2, 5, 15 Minuten), nach 5 Versuchen „fehlgeschlagen“.
+  400/401/403 und eine von Printful gescheiterte Aufgabe scheitern sofort mit Grund.
+- **Abholen:** Der Vertrag (v2) beschreibt für Mockups keinen Webhook – der Job fragt den Stand ab
+  (`get_mockup_task`); nach 15 Minuten ohne Ergebnis wird neu geschickt. Kommt einmal ein Webhook dazu, reicht er als
+  Auslöser für denselben Abruf.
+- **Ablage:** Bilder nur von den Printful-Hosts (`shop_print_templates.IMAGE_HOSTS`), nur PNG/JPG bis 12 MB und
+  40 Mio. Pixel, ohne Weiterleitung; neu kodiert als WebP in 480/960/1600 px unter `UPLOAD_DIR/shop-images` – nie die
+  Originaldatei, keine Metadaten. Je Bild eine Zeile in `shop_product_images` (Quelle `mockup`, Farbe, Ansicht, Alt-Text
+  aus Titel, Farbe und Ansicht, Reihenfolge, Titelbild, `published`, Fingerabdruck).
+- **Veraltet:** Der Fingerabdruck je Farbe deckt Aufbau, Vorlage, Art und die geltende Grunddatei jeder Fläche ab.
+  Ändert sich etwas, gilt das Mockup als veraltet, die Prüfung meldet die Farbe. Ein neues Bild ersetzt das alte
+  derselben Farbe und Ansicht – Reihenfolge, Titelbild, Freigabe und ein von Hand gesetzter Alt-Text gehen mit; die
+  Dateien des alten werden sofort gelöscht.
+- **Aufbewahrung:** Der tägliche Job `ops_retention` löscht abgeschlossene Aufträge und Zeilen ersetzter Bilder nach
+  30 Tagen und liegengebliebene Beispieldateien abgebrochener Aufträge. Standard-Mockups enthalten keine Personendaten.
+- **Admin:** `GET /api/admin/shop/products/{id}/mockups` (Stand je Farbe, letzte Aufträge, Bilder auch nicht
+  freigegebene), `GET …/images/{id}/{breite}.webp`. Alles nur Finanzen.
+- **Für Käufer:** siehe [Shop-Seiten](#shop-seiten-1712) – nur freigegebene Bilder, Sichtbarkeit wie das Produkt.
+- **Noch offen:** Galerie im Admin (eigene Fotos hochladen, Reihenfolge, Titelbild, Alt-Text Pflicht, Freigabe) und das
+  Gamertag-Mockup in der Kasse (#1711) – je ein eigener PR zu #1710.
+- **360°/3D:** nicht gebaut. Printful liefert je Fläche feste Ansichten, keine Bildserie. Dafür bräuchte es je Produkt
+  und Farbe eine Bildserie (etwa 24–36 Fotos im Kreis, gleiches Licht, freigestellt) oder ein lizenziertes 3D-Modell
+  (glTF) mit Textur in Druckgröße, dazu einen Betrachter mit 2D-Rückfall und „Bewegung reduzieren“. Die Druckposition
+  muss der Druckdatei entsprechen – ein rein optisches Drehen eines Mockups wäre ein Fake.
+
+Tests: `backend/tests/test_shop_mockups_unit.py` (Warteschlange, Drosselung, langsamer Anbieter, 429/5xx, gescheiterte
+Aufgabe, fremde Bildadressen, Veralten, Prüfung vor dem Veröffentlichen, Aufräumen) und
+`backend/tests/test_shop_mockups_flow.py` (Rechte, Käufer-Sichtbarkeit der Bilder).
 
 ## Gamertag-Druckdatei (#1711)
 

@@ -203,6 +203,25 @@ async def _safe_shop_catalog_sync():
         _log_task_failure("shop_catalog_sync", exc)
 
 
+async def _safe_shop_mockups():
+    """Shop (#1710): Warteschlange der Mockups - fertige Aufgaben abholen, neue gedrosselt an Printful schicken. Ohne
+    offene Aufträge oder ohne Printful-Schlüssel tut der Job nichts."""
+    try:
+        from database import get_db
+        from services import printful_client, shop_config, shop_mockups
+        db = get_db()
+        if not await shop_mockups.has_work(db):
+            return
+        key = await shop_config.printful_api_key(db)
+        if not key:
+            return
+        counts = await shop_mockups.process(db, printful_client.PrintfulClient(key))
+        if counts:
+            logger.info(f"[scheduler] shop_mockups {counts}")
+    except Exception as exc:
+        _log_task_failure("shop_mockups", exc)
+
+
 async def _safe_shop_notices():
     """Shop (#1722): neue Schritte der Bestellungen an Käufer und Finanzen melden - je Ereignis einmal."""
     try:
@@ -1070,6 +1089,9 @@ async def _safe_ops_retention():
         purged = await purge_order_files(get_db())
         if purged["orders"]:
             logger.info(f"[scheduler] shop_order_files purged={purged}")
+        # Mockups (#1710): alte Aufträge, ersetzte Bilder und liegengebliebene Beispieldateien.
+        from services.shop_mockups import purge as purge_mockups
+        await purge_mockups(get_db())
         # Reserveabgleich mit Printful (#1720): verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
         from services import printful_client, shop_config
         from services.shop_printful_webhooks import reconcile as reconcile_printful
@@ -1453,6 +1475,9 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("shop_pair_sweep", _safe_shop_pair_sweep), IntervalTrigger(minutes=15),
                   id="shop_pair_sweep", max_instances=1, coalesce=True,
                   next_run_time=datetime.now(timezone.utc) + timedelta(seconds=45))
+    # Shop (#1710): Mockup-Warteschlange alle 20 Sekunden - gedrosselt auf SHOP_MOCKUP_TASKS_PER_MINUTE Aufgaben.
+    sched.add_job(_single_replica("shop_mockups", _safe_shop_mockups, lease_seconds=300.0), IntervalTrigger(seconds=20),
+                  id="shop_mockups", max_instances=1, coalesce=True)
     # Shop (#1722): Meldungen zu Bestellungen jede Minute; Zahlungserinnerungen stündlich ab 9 Uhr (Wiener Zeit) bis 20 Uhr.
     sched.add_job(_single_replica("shop_notices", _safe_shop_notices), IntervalTrigger(seconds=60),
                   id="shop_notices", max_instances=1, coalesce=True)

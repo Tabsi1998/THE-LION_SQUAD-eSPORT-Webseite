@@ -119,6 +119,7 @@ from routes.finance_routes import router as finance_router
 from routes.shop_admin_routes import router as shop_admin_router
 from routes.shop_design_routes import router as shop_design_router
 from routes.shop_product_routes import router as shop_product_router
+from routes.shop_mockup_routes import router as shop_mockup_router
 from routes.shop_gamertag_routes import router as shop_gamertag_router
 from routes.shop_print_file_routes import router as shop_print_file_router
 from routes import shop_buyer_routes
@@ -555,6 +556,7 @@ app.include_router(finance_router)
 app.include_router(shop_admin_router)  # Shop (#1704): nur Finanzen
 app.include_router(shop_design_router)  # Designs und Druckdateien (#1708): nur Finanzen
 app.include_router(shop_product_router)  # Produktverwaltung und Katalogabgleich (#1707, #1709): nur Finanzen
+app.include_router(shop_mockup_router)  # Mockups (#1710): nur Finanzen
 app.include_router(shop_gamertag_router)  # Gamertag-Druckdatei (#1711): nur Finanzen
 app.include_router(shop_print_template_router)  # Druckvorlagen und Vorgaben (#2069): nur Finanzen
 app.include_router(shop_test_draft_router)  # Testentwurf an Printful (#2062): nur Finanzen, nie bestätigen

@@ -28,7 +28,9 @@ def test_the_shop_indexes_are_part_of_the_audit_lists_and_known_to_the_checks():
             "shop_print_templates.printful_product", "shop_print_files.public_id",
             "shop_print_files.base_version",
             # Testentwürfe an Printful (#2062)
-            "shop_test_drafts.id", "shop_test_drafts.external_id"} == unique
+            "shop_test_drafts.id", "shop_test_drafts.external_id",
+            # Mockups (#1710): je Produkt und Farbe ein offener Auftrag
+            "shop_mockup_jobs.active_key"} == unique
     assert unique <= set(unique_duplicates.known_indexes())
     # Claims und Testentwurf-Protokolle belegen, dass etwas an Printful ging: auch sie bereinigt nie das Werkzeug.
     for index in ("shop_printful_drafts.external_id", "shop_printful_confirmations.order",

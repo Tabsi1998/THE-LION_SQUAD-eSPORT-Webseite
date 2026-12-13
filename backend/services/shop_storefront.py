@@ -10,10 +10,13 @@
 - **Bestellbar** ist eine Variante, wenn sie die billigen Punkte der Vorprüfung besteht (aktiv, nicht gesperrt, bei
   Printful als lieferbar gemeldet, Pflichtoptionen gewählt, Preis nicht unter dem Mindestpreis). Den Rest (Gamertag,
   Vereinsnummer, Menge) prüft weiter der Warenkorb.
+- **Bilder** (#1710): nur freigegebene, nicht ersetzte Bilder (``shop_mockups.buyer_images``) - Titelbild zuerst, je
+  Bild ``src`` und ``srcset`` in mehreren Breiten. Die Bildadresse hängt am Produkt (``image_file``): wer das Produkt
+  nicht sehen darf, bekommt auch seine Bilder nicht (404).
 """
 from __future__ import annotations
 
-from services import shop_catalog, shop_colors, shop_config, shop_options, shop_pricing
+from services import shop_catalog, shop_colors, shop_config, shop_mockups, shop_options, shop_pricing
 from services.shop_access import _is_member
 from services.shop_checkout import SHIPPING_NOTE
 from services.shop_common import ShopError
@@ -112,12 +115,14 @@ async def catalog(db, user: dict | None) -> dict:
             continue
         variants = await _variants(db, product, kind, config)
         colors = _unique((row["color_label"], row["color_code"]) for row in variants if row["color_label"])
+        images = await shop_mockups.buyer_images(db, product)
         products.append({
             "slug": product["slug"], "title": product.get("title") or "", "teaser": _teaser(product.get("description")),
             "members_only": product.get("visibility") == "members", "personalization": _personalization(product),
             "price_from_cents": _price_from(variants), "orderable": any(row["orderable"] for row in variants),
             "colors": [{"label": label, "code": code} for label, code in colors],
             "sizes": _unique(row["size_label"] for row in variants),
+            "image": images[0] if images else None,
         })
     return {**_common(kind, user), "products": products}
 
@@ -134,4 +139,18 @@ async def product_page(db, user: dict | None, slug: str) -> dict:
         "slug": product["slug"], "title": product.get("title") or "", "description": product.get("description") or "",
         "members_only": product.get("visibility") == "members", "personalization": _personalization(product),
         "price_from_cents": _price_from(variants), "orderable": any(row["orderable"] for row in variants),
-    }, "variants": variants, "notes": dict(NOTES), "max_quantity": config["cart_max_quantity"]}
+    }, "variants": variants, "images": await shop_mockups.buyer_images(db, product), "notes": dict(NOTES),
+        "max_quantity": config["cart_max_quantity"]}
+
+
+async def image_file(db, user: dict | None, slug: str, image_id: str, name: str):
+    """Die Datei eines Produktbilds - ``LookupError``, wenn es das Produkt für diese Person nicht gibt oder das Bild
+    nicht freigegeben ist."""
+    kind = await buyer_kind(db, user)
+    product = await db.shop_products.find_one({"slug": slug}, {"_id": 0}) if slug else None
+    if not product or not _visible(product, kind):
+        raise LookupError(slug)
+    path = await shop_mockups.buyer_file(db, product, image_id, name)
+    if path is None:
+        raise LookupError(image_id)
+    return path
