@@ -1652,9 +1652,13 @@ def _hex_rgb(value: str | None) -> tuple[int, int, int]:
 
 
 async def preview_png(db, product: dict, *, placement: str, color: str, sample: bool = True,
-                      width: int = PREVIEW_WIDTH) -> bytes:
+                      width: int = PREVIEW_WIDTH, texts: dict[str, str | None] | None = None) -> bytes:
     """Die Druckdatei über dem Printful-Vorlagenbild (Sicherheitslinien) und auf der Shirtfarbe - für jede angebotene
-    Farbe. Mit ``sample`` steht im Platzhalter ein Beispielname. Nichts wird abgelegt."""
+    Farbe. Mit ``sample`` steht im Platzhalter ein Beispielname. Nichts wird abgelegt.
+
+    ``texts`` (Shop-Seiten, #1712): die echten Texte des Käufers je Ebene (``gamertag``, ``member_number``) statt der
+    Beispiele - gerendert wie die Bestelldatei. Eine Ebene ohne Text bleibt leer; passt ein Text nicht, kommt der Fehler
+    als ``ShopError`` zurück (die Vorschau verschluckt ihn dann nicht)."""
     context = await _context(db, product)
     if color not in context["colors"]:
         raise LookupError("Diese Farbe wird nicht angeboten.")
@@ -1732,7 +1736,14 @@ async def preview_png(db, product: dict, *, placement: str, color: str, sample: 
             if part.size != (box_w, box_h):
                 part = part.resize((box_w, box_h), Image.Resampling.LANCZOS)
             print_img.alpha_composite(part, (max(0, left), max(0, top)))
-    if sample and plan.texts:
+    if texts is not None:
+        for item in plan.texts:
+            shown = texts.get(item.kind)
+            if not shown:
+                continue
+            ink = item.ink or shop_gamertag.inks_for_garment(gamertag_rules, color)[0]["key"]
+            put_text(await text_png(replace(item, ink=ink), gamertag_rules, shown, preview=True), item.box)
+    elif sample and plan.texts:
         for item in plan.texts:
             # Der Beispielname wie in der Druckdatei: dieselben Regeln der Ebene (#2105, Schrift und Kontur #2142),
             # dieselbe Leinwand, dieselbe Farbe aus dem Untergrund (#2141).

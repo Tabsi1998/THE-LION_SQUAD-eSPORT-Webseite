@@ -56,6 +56,22 @@ class Noted(BaseModel):
     reason: str = Field("", max_length=500)
 
 
+class SizeChartRow(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    size: str = Field(..., max_length=40)
+    values: list[float | None] = Field(default_factory=list, max_length=shop_catalog.SIZE_CHART_MEASURES)
+
+
+class SizeChart(BaseModel):
+    """Größentabelle (#1712): Maße in cm je Größe - die genaue Prüfung macht ``shop_catalog.clean_size_chart``."""
+    model_config = {"extra": "forbid"}
+
+    measures: list[str] = Field(default_factory=list, max_length=shop_catalog.SIZE_CHART_MEASURES)
+    rows: list[SizeChartRow] = Field(default_factory=list, max_length=shop_catalog.SIZE_CHART_ROWS)
+    note: str | None = Field(None, max_length=300)
+
+
 class ProductFields(Noted):
     """Den Stand gibt es hier nicht: ihn ändert nur die Prüfung (``POST /products/{id}/status``, #1707).
     ``markup_cents: null`` heißt „der allgemeine öffentliche Aufschlag gilt“; ein Wert (auch 0) ersetzt ihn."""
@@ -67,6 +83,7 @@ class ProductFields(Noted):
     markup_cents: int | None = Field(None, ge=0, le=shop_catalog.MAX_MARKUP_CENTS)
     tax_profile: str | None = Field(None, max_length=20)
     design_key: str | None = Field(None, max_length=80)
+    size_chart: SizeChart | None = None  # Größentabelle in cm (#1712); null entfernt sie
 
 
 class ProductCreate(ProductFields):

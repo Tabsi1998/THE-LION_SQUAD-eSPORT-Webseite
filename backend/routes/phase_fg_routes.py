@@ -30,9 +30,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 from database import get_db
-from auth import get_current_user, require_area
+from auth import get_current_user, get_optional_user, require_area
 from models import new_id, now_utc
-from services import account_erasure, image_variants, media_audit, reference_originals, sponsor_images
+from services import account_erasure, image_variants, media_audit, reference_originals, shop_access, sponsor_images
 from services.media_formats import PUBLIC_IMAGE_EXTS, PUBLIC_MEDIA_EXTS, PUBLIC_ORIGINAL_EXTS, PUBLIC_VIDEO_EXTS, bare_upload_url
 
 logger = logging.getLogger(__name__)
@@ -726,6 +726,7 @@ async def _delete_checked(db, filename: str, force: bool, me: dict) -> dict:
 
 # ============= Navigation Editor =============
 NAV_DOC_ID = "main_nav"
+SHOP_NAV_KEY = "shop"
 
 DEFAULT_NAV = {
     "id": NAV_DOC_ID,
@@ -764,9 +765,12 @@ DEFAULT_NAV = {
             {"key": "achievements", "to": "/achievements", "label": "Erfolge", "visible": True},
         ]},
         {"key": "contact", "to": "/contact", "label": "Kontakt", "visible": True, "order": 6},
+        # Shop (#1712): steht nur im Menü, wenn der Shop für die Person sichtbar ist (Stufe, ``shop_access``) - der
+        # Server lässt ihn sonst weg. Im Editor aus- und umbenennbar wie jeder Eintrag.
+        {"key": SHOP_NAV_KEY, "to": "/shop", "label": "Shop", "visible": True, "order": 7},
         # FAQ (#2448, Fabian 16.11.): letzter Eintrag rechts in der Hauptleiste, am Handy im Menü. Ersetzt „Hilfe“ unter
         # „Community“ (#2295); gespeicherte Menüs bekommen den Punkt von selbst dazu.
-        {"key": "faq", "to": "/faq", "label": "FAQ", "visible": True, "order": 7},
+        {"key": "faq", "to": "/faq", "label": "FAQ", "visible": True, "order": 8},
     ],
 }
 
@@ -885,11 +889,14 @@ def _normalize_nav_doc(doc: dict) -> dict:
 
 
 @nav_router.get("")
-async def public_nav():
+async def public_nav(user: dict | None = Depends(get_optional_user)):
     db = get_db()
     doc = await db.cms_nav.find_one({"id": NAV_DOC_ID}, {"_id": 0}) or DEFAULT_NAV
     doc = _normalize_nav_doc(doc)
     items = sorted(doc.get("items", []), key=lambda x: x.get("order", 0))
+    if not await shop_access.can_view_shop(db, user):
+        # Der Shop verrät nicht, dass es ihn gibt (#1706): ohne Zugang kein Eintrag - entschieden je Anfrage.
+        items = [item for item in items if item.get("key") != SHOP_NAV_KEY]
     return {"items": _filter_visible(items)}
 
 

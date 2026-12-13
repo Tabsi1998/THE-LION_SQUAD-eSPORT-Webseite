@@ -10,12 +10,12 @@ deutsche Sätze; Anschriften stehen nie im Log.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from auth import get_current_user
 from database import get_db
-from services import shop_cart, shop_checkout
+from services import shop_cart, shop_checkout, shop_gamertag, shop_storefront
 from services.printful_client import PrintfulClient
 from services.rate_limit import enforce_rate_limit
 from services.shop_access import require_shop_viewer
@@ -26,7 +26,10 @@ router = APIRouter(prefix="/api/shop", tags=["shop"])
 
 BODY_LIMIT_BYTES = 16 * 1024
 BUSY = "Zu viele Anfragen an den Shop. Bitte warte noch {wait}."
-LIMITS = {"cart": (60, 60), "quote": (30, 60), "order": (10, 300)}  # (Anfragen, Sekunden) je Konto
+# (Anfragen, Sekunden) je Konto; die Vorschau (#1712) rendert bei jedem Tippen nach einer kurzen Pause.
+LIMITS = {"cart": (60, 60), "quote": (30, 60), "order": (10, 300), "preview": (40, 60)}
+PNG_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+               "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer"}
 
 
 def body_limits() -> dict:
@@ -75,6 +78,15 @@ class Shipping(BaseModel):
     country: str = Field("AT", max_length=2)
 
 
+class PreviewRequest(BaseModel):
+    """Vorschau der Produktseite (#1712): Fläche, Farbe und der eigene Gamertag - die Nummer liest der Server."""
+    model_config = {"extra": "forbid"}
+
+    placement: str = Field(..., min_length=1, max_length=64)
+    color: str = Field(..., min_length=1, max_length=60)
+    gamertag: str | None = Field(None, max_length=40)
+
+
 class QuoteRequest(BaseModel):
     model_config = {"extra": "forbid"}
 
@@ -100,6 +112,10 @@ def _refused(exc: Exception) -> HTTPException:
         return HTTPException(404, "Nicht gefunden.")
     if isinstance(exc, ShopConflict):
         return HTTPException(409, str(exc))
+    if isinstance(exc, PermissionError):
+        return HTTPException(403, str(exc))
+    if isinstance(exc, shop_gamertag.RenderBusy):
+        return HTTPException(429, str(exc))
     if isinstance(exc, ShopError):
         return HTTPException(400, str(exc))
     if isinstance(exc, FulfillmentTransient):
@@ -178,3 +194,17 @@ async def my_order(order_id: str, me: dict = Depends(get_current_user), _viewer=
         return await shop_checkout.own_order(get_db(), me, order_id[:64])
     except LookupError as exc:
         raise _refused(exc) from exc
+
+
+@router.post("/products/{slug}/preview")
+async def product_preview(slug: str, body: PreviewRequest, request: Request, me: dict = Depends(get_current_user),
+                          _viewer=Depends(require_shop_viewer())):
+    """Das Druckbild einer Fläche mit dem eigenen Gamertag (#1712) - als PNG, nichts wird abgelegt. Nur Mitglieder
+    (sonst 403), je Konto gedrosselt. Der Gamertag steht im Rumpf, nie in der Adresse (Zugriffslog)."""
+    await _limit(request, me, "preview")
+    try:
+        payload = await shop_storefront.preview(get_db(), me, slug[:80], placement=body.placement, color=body.color,
+                                                gamertag=body.gamertag)
+    except (ShopError, LookupError, PermissionError) as exc:
+        raise _refused(exc) from exc
+    return Response(payload, media_type="image/png", headers=PNG_HEADERS)

@@ -133,6 +133,8 @@ BUYER_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "Bestellen (#1714): Positionen nur aus dem eigenen Warenkorb, Schlüssel je Konto, Ratenlimit.",
     ("GET", "/api/shop/orders/mine/{order_id}", _BUYER_FILE):
         "Zusammenfassung der eigenen Bestellung (#1714) - fremde Bestellungen sind 404.",
+    ("POST", "/api/shop/products/{slug}/preview", _BUYER_FILE):
+        "Druckbild mit dem eigenen Gamertag (#1712) - nur Mitglieder, nichts wird abgelegt, Ratenlimit.",
 }
 
 # Shop-Seiten (#1712): Liste und Produktseite - nur lesend, am Shop-Zugang je Stufe (bei „Öffentlich“ auch Gäste), ohne

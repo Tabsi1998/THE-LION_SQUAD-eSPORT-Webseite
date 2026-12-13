@@ -27,7 +27,7 @@ die Sammlungen direkt. Jede Katalogänderung ist eine Adminaktion mit Person und
 
 | Sammlung | Inhalt | Eindeutig |
 | --- | --- | --- |
-| `shop_products` | Produkt: Slug, Titel, Beschreibung, Stand (`draft` Entwurf, `reviewed` geprüft, `active` veröffentlicht, `archived`), Sichtbarkeit (`hidden` nur intern, `members` nur Mitglieder, `public` öffentlich mit Konto), Personalisierung (`none`, `gamertag`, `member_number`, `both`; daraus `gamertag_allowed`), Grundpreis (ohne Printful, sonst leer) und eigener Aufschlag in Cent (leer = allgemeiner gilt), Steuerprofil (Referenz), ältere Einzel-Druckdatei (`design_key`), `version`; seit #1707 der Aufbau: Printful-Abzug (`printful`), Technik, Angebot (`offer`: Farben, Größen), Platzierungen (`placements`), Fläche im Grundpreis (`included_placement`), Prüfung (`review`), `published_at`, `archived_at` und der Stand des Abgleichs (`catalog_sync`); seit #2141 „Untergrund gilt als“ (`print_surface`: `garment`, `light`, `dark`) | `slug` |
+| `shop_products` | Produkt: Slug, Titel, Beschreibung, Stand (`draft` Entwurf, `reviewed` geprüft, `active` veröffentlicht, `archived`), Sichtbarkeit (`hidden` nur intern, `members` nur Mitglieder, `public` öffentlich mit Konto), Personalisierung (`none`, `gamertag`, `member_number`, `both`; daraus `gamertag_allowed`), Grundpreis (ohne Printful, sonst leer) und eigener Aufschlag in Cent (leer = allgemeiner gilt), Steuerprofil (Referenz), ältere Einzel-Druckdatei (`design_key`), `version`; seit #1707 der Aufbau: Printful-Abzug (`printful`), Technik, Angebot (`offer`: Farben, Größen), Platzierungen (`placements`), Fläche im Grundpreis (`included_placement`), Prüfung (`review`), `published_at`, `archived_at` und der Stand des Abgleichs (`catalog_sync`); seit #2141 „Untergrund gilt als“ (`print_surface`: `garment`, `light`, `dark`); seit #1712 die Größentabelle (`size_chart`: Maße, Zeilen je Größe in cm, Hinweis) | `slug` |
 | `shop_product_versions` | Frühere Fassungen des Produktaufbaus (#1707, „Version vergleichen“): je Änderung der Stand davor - `setup` (Stand, Technik, Angebot, Flächen mit Ebenen, Fläche im Grundpreis, Untergrund, Printful-Produkt), `prices` (Preise der angebotenen Varianten), `cause` (`setup`, `offer`, `layout`, `prices`, `status`), `replaced_at`, `replaced_by` (nur die Kennung); höchstens 30 je Produkt (`shop_catalog.MAX_VERSIONS`) | Index `product_id` + `replaced_at` |
 | `shop_variants` | Variante eines Produkts: SKU, Bezeichnung, Größe, Farbe (mit `color_code`), Preis (bei Printful-Produkten der übernommene Selbstkostenpreis), aktiv (= angeboten), Sperre aus dem Abgleich (`blocked_reason`, `blocked_at`), `version` | `sku` |
 | `shop_designs` | Druckdatei des Vereins je Fassung: `design_key`, `version` (zählt hoch), `file_ref`, `sha256`, Druckposition; seit #1708 dazu `public_id` (Zufallsschlüssel der öffentlichen Adresse), Pixel, DPI und Druckmaße in Zoll, mit denen sie geprüft wurde, Transparenz, Ausgangsformat und `public_disabled_at` (Aufbewahrung); seit #2069 die Fassung (`variant`: `dark` für dunkle, `light` für helle Shirts), Herkunft (`origin`: `upload` oder `auto_light`), bei SVG das bereinigte SVG (`svg_ref`, nie öffentlich), erkannte Farben (`colors`) und `view_box`, bei einer umgefärbten Fassung `derived_from` und `recolor`. Alte Fassungen bleiben | `design_key` + `version`; `public_id` |
@@ -221,14 +221,16 @@ im Abschnitt [Kasse](#kasse-1714).
 | `POST /api/shop/checkout/quote` | Betrag mit Versand für die Lieferanschrift – keine Datei |
 | `POST /api/shop/checkout/orders` | Bestellen aus dem eigenen Warenkorb |
 | `GET /api/shop/orders/mine/{order_id}` | Zusammenfassung der eigenen Bestellung – fremde sind 404 |
+| `POST /api/shop/products/{slug}/preview` | Druckbild einer Fläche mit dem eigenen Gamertag (#1712) – PNG, nur Mitglieder (sonst 403), nichts wird abgelegt |
 
 Ohne Konto 401, ohne Shop-Zugang (Stufe) 404. Schreibende Routen sind je Konto gedrosselt (`shop_buyer_routes.LIMITS`)
 und nehmen höchstens 16 KB an (`body_limits`). Regel 3 in `scripts/check-code-patterns.py` gibt jede Käufer-Route einzeln
 frei (`BUYER_SHOP_ROUTES`) und verlangt beide Wächter – `require_shop_viewer` nur aufgerufen (`Depends(require_shop_viewer())`;
 ohne Klammern wäre die Fabrik selbst die Abhängigkeit und prüfte nichts).
 
-**Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild (mit den
-Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen (#1702).
+**Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild auch in
+der Kasse (auf der Produktseite gibt es sie seit #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen
+(#1702).
 
 ### Shop-Seiten (#1712)
 
@@ -257,8 +259,29 @@ Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingun
   Bilder mit `alt`, Farbe, Ansicht, `src` und `srcset` (WebP in 480/960/1600 px, nie größer als das Original). Die
   Adresse `GET /api/shop/products/<slug>/images/<id>/<breite>.webp` hängt am Produkt: wer es nicht sehen darf, bekommt
   404 – Bilder von Mitgliederprodukten also nie für Gäste. Abschnitt [Mockups](#mockups-und-produktbilder-1710).
-- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom in der Seite, Größentabelle,
-  Vorschau mit dem eigenen Gamertag aus Dolibarr, Eintrag im Hauptmenü nur bei sichtbarem Shop.
+- **Größentabelle:** Maße in cm je Größe, im Admin gepflegt (Produkte → Schritt „Farben und Größen“ → „Größentabelle“,
+  `PATCH /api/admin/shop/products/<id>` mit `size_chart`, Prüfung `shop_catalog.clean_size_chart`: höchstens 6 Maße und
+  30 Größen, Werte über 0 bis 400 cm, eine Nachkommastelle, jede Größe und jedes Maß nur einmal). Der Printful-Vertrag
+  (Stufe 1, #1728) hat keine Größen-API, deshalb von Hand; mit echtem Konto prüfen, ob die Maße aus dem Katalog kommen
+  können. Die Tabelle ändert weder Druck noch Preis: auch veröffentlicht änderbar, ohne zurück auf „Entwurf“. Auf der
+  Seite ein aufklappbarer Abschnitt mit echter Tabelle (Kopfzeilen, gewählte Größe markiert).
+- **Gamertag-Vorgabe:** Mitglieder bekommen bei Produkten mit Gamertag den Gamertag aus ihrem Vereinsprofil
+  (`club_member_profiles` mit `dolibarr_member_id`, vom Dolibarr-Abgleich gepflegt) als `gamertag_default` - nur den
+  eigenen, als änderbaren Vorschlag im Feld.
+- **Vorschau des Druckbilds:** `preview_areas` nennt die Flächen mit Gamertag bzw. Vereinsnummer (Kennung, Name, welche
+  Texte - keine Maße). Je Fläche holt die Seite nach einer kurzen Tipp-Pause `POST /api/shop/products/<slug>/preview`
+  (Fläche, Farbe, Gamertag im Rumpf - nie in der Adresse, sonst stünde der Name im Zugriffslog). Der Server prüft den
+  Namen wie die Bestellung (`shop_gamertag.clean_text`, Wortfilter) und rendert mit `shop_print_files.preview_png(…,
+  texts=…)` genau die Ebenen der Bestelldatei; die Vereinsnummer liest er selbst (`jersey_numbers.print_number`). Passt
+  der Name nicht (zu lang, zu breit, Zeichen, Wortfilter), kommt der Grund als 400. Nur Mitglieder (sonst 403), je Konto
+  gedrosselt (`LIMITS["preview"]`), nichts wird abgelegt.
+- **Bestätigung:** Steht ein eigener Gamertag auf einer Fläche mit Gamertag, bestätigt der Käufer genau dieses Druckbild
+  (Haken), bevor „In den Warenkorb“ geht; ein anderer Name oder eine andere Farbe hebt den Haken auf, ein Fehler in der
+  Vorschau sperrt ihn. Die Kasse verlangt ihre Bestätigung weiter (`preview_confirmed`).
+- **Hauptmenü:** Der Menü-Editor hat den Eintrag „Shop“ (Schlüssel `shop`, vor der FAQ). `GET /api/nav` lässt ihn weg,
+  wenn `shop_access.can_view_shop` für die Person nein sagt - der Shop verrät nicht, dass es ihn gibt. Die Website fragt
+  das Menü nach An- und Abmelden neu.
+- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom (hängt an #1710).
 
 ### Indizes, Migration, Rückweg
 

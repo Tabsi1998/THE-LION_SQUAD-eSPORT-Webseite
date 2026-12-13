@@ -466,7 +466,8 @@ function useCmsNavItems() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-  useApiInvalidation(load, ["nav"]);
+  // Den Shop-Eintrag (#1712) gibt der Server nur, wenn die Person den Shop sehen darf - nach dem An- und Abmelden neu fragen.
+  useApiInvalidation(load, ["nav", "auth"]);
 
   return items;
 }

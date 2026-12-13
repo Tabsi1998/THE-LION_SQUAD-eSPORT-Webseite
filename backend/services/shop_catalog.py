@@ -37,6 +37,11 @@ PUBLIC_WITHOUT_PERSONALIZATION = ("Öffentliche Produkte haben keine Personalisi
 STATUS_ONLY_BY_CHECK = "Den Stand ändert nur die Prüfung (Schritt „Prüfen und veröffentlichen“)."
 MAX_PRICE_CENTS = 100_000  # 1000 Euro je Artikel - alles darüber ist ein Tippfehler
 MAX_MARKUP_CENTS = 10_000
+# Größentabelle (#1712): Maße in cm je Größe, im Admin gepflegt - der Printful-Vertrag (Stufe 1, #1728) kennt keine
+# Größen-API. Höchstens so viele Maße und Größen, Werte zwischen 0 und 400 cm mit einer Nachkommastelle.
+SIZE_CHART_MEASURES = 6
+SIZE_CHART_ROWS = 30
+SIZE_CHART_MAX_CM = 400.0
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # Seiten unter /shop/ (#1712, #1714) - ein Produkt mit diesem Slug wäre auf der Website nicht erreichbar.
 RESERVED_SLUGS = frozenset({"kasse", "bestellung"})
@@ -45,7 +50,7 @@ DESIGN_KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 PLACEMENTS = ("front", "front_left", "front_right", "back", "sleeve_left", "sleeve_right", "label")
 PRODUCT_FIELDS = ("slug", "title", "description", "visibility", "base_price_cents", "markup_cents",
-                  "personalization", "tax_profile", "design_key")
+                  "personalization", "tax_profile", "design_key", "size_chart")
 VARIANT_FIELDS = ("sku", "label", "size", "color", "price_cents", "active")
 PRICE_FIELDS = ("base_price_cents", "markup_cents", "price_cents")
 # Was der Produktaufbau (``services/shop_products.py``) schreibt - nur über ``save_setup``.
@@ -121,6 +126,8 @@ def _product_value(key: str, value: Any) -> Any:
         if value is not None and value not in TAX_PROFILES:
             raise ShopError("Unbekanntes Steuerprofil.")
         return value
+    if key == "size_chart":
+        return clean_size_chart(value)
     if key == "design_key":
         if value in (None, ""):
             return None
@@ -128,6 +135,49 @@ def _product_value(key: str, value: Any) -> Any:
             raise ShopError("Design: nur Kleinbuchstaben, Ziffern und Bindestriche.")
         return str(value)
     raise ShopError(f"Unbekanntes Feld: {key}.")
+
+
+def _cm(value: Any, where: str) -> float | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ShopError(f"Größentabelle, {where}: eine Zahl in cm angeben.")
+    if not 0 < float(value) <= SIZE_CHART_MAX_CM:
+        raise ShopError(f"Größentabelle, {where}: zwischen 0 und {int(SIZE_CHART_MAX_CM)} cm.")
+    return round(float(value), 1)
+
+
+def clean_size_chart(raw: Any) -> dict | None:
+    """Die Größentabelle (#1712): ``{"measures": [Name …], "rows": [{"size", "values": [cm|None …]}], "note"}``.
+    Leer (keine Maße oder keine Zeilen) heißt „keine Tabelle“ (``None``). Größen eindeutig, je Zeile so viele Werte wie
+    Maße - ein leerer Wert heißt „nicht angegeben“."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) - {"measures", "rows", "note"}:
+        raise ShopError("Größentabelle: nur Maße, Zeilen und Hinweis.")
+    measures, rows = raw.get("measures") or [], raw.get("rows") or []
+    if not isinstance(measures, list) or not isinstance(rows, list):
+        raise ShopError("Größentabelle: Maße und Zeilen als Liste.")
+    if len(measures) > SIZE_CHART_MEASURES or len(rows) > SIZE_CHART_ROWS:
+        raise ShopError(f"Größentabelle: höchstens {SIZE_CHART_MEASURES} Maße und {SIZE_CHART_ROWS} Größen.")
+    names = [_text(name, "Größentabelle, Maß", 40, required=True) for name in measures]
+    if len({name.casefold() for name in names}) != len(names):
+        raise ShopError("Größentabelle: jedes Maß nur einmal.")
+    cleaned, seen = [], set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) - {"size", "values"}:
+            raise ShopError("Größentabelle: je Zeile eine Größe und ihre Werte.")
+        size = _text(row.get("size"), "Größentabelle, Größe", 40, required=True)
+        if size.casefold() in seen:
+            raise ShopError(f"Größentabelle: „{size}“ steht zweimal da.")
+        seen.add(size.casefold())
+        values = row.get("values") or []
+        if not isinstance(values, list) or len(values) != len(names):
+            raise ShopError(f"Größentabelle, {size}: je Maß ein Wert.")
+        cleaned.append({"size": size, "values": [_cm(value, f"{size} / {name}") for value, name in zip(values, names)]})
+    if not names or not cleaned:
+        return None
+    return {"measures": names, "rows": cleaned, "note": _text(raw.get("note"), "Größentabelle, Hinweis", 300)}
 
 
 def _variant_value(key: str, value: Any) -> Any:
@@ -257,10 +307,11 @@ async def update_product(db, product_id: str, fields: dict, *, actor_id: str, re
 
 # ---------------------------------------------------------------- Regeln für die alten Wege (#1707)
 # PATCH Produkt/Variante, Variante anlegen, Printful-Zuordnung von Hand: dieselben Regeln wie der geführte Aufbau.
-# Veröffentlicht oder archiviert ändert man nur Titel und Beschreibung; geprüft fällt bei jeder anderen Änderung auf
+# Veröffentlicht oder archiviert ändert man nur Titel, Beschreibung und Größentabelle; geprüft fällt bei jeder anderen Änderung auf
 # „Entwurf“; Preise und Angebot eines Printful-Produkts nur über „Preise übernehmen“ bzw. „Farben und Größen“.
 
-TEXT_FIELDS = ("title", "description")
+# Felder ohne Einfluss auf Druck und Preis (#1712: auch die Größentabelle) - auch veröffentlicht änderbar.
+TEXT_FIELDS = ("title", "description", "size_chart")
 NOT_EDITABLE_ACTIVE = "Veröffentlicht: zum Ändern das Produkt erst zurückziehen (zurück auf „Entwurf“)."
 NOT_EDITABLE_ARCHIVED = "Archiviert: zum Ändern erst wieder als Entwurf öffnen."
 PRINTFUL_PRICES = "Preise eines Printful-Produkts nur über „Preise übernehmen“ (Schritt Preise)."

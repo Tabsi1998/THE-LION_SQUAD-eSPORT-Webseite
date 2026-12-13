@@ -12,6 +12,7 @@ import { defaultTechnique, techniqueHint, techniqueLabel, techniqueList } from "
 import ShopTabs from "./ShopTabs";
 import LayoutStep, { layoutKey } from "./ShopLayoutStep";
 import ProductSearch from "./ShopProductSearch";
+import SizeChartForm from "./ShopSizeChartForm";
 import ShopVersionCompare from "./ShopVersionCompare";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
@@ -730,7 +731,14 @@ function ProductEditor({ productId }) {
           <Section title="Printful-Produkt" icon={ShoppingBag} testId="shop-section-printful"><PrintfulStep view={view} busy={busy} run={run} /></Section>
         </>
       )}
-      {step === "offer" && <Section title="Farben und Größen" testId="shop-section-offer"><OfferStep key={offerKey(product)} view={view} busy={busy} run={run} /></Section>}
+      {step === "offer" && (
+        <>
+          <Section title="Farben und Größen" testId="shop-section-offer"><OfferStep key={offerKey(product)} view={view} busy={busy} run={run} /></Section>
+          <Section title="Größentabelle" testId="shop-section-size-chart">
+            <SizeChartForm key={JSON.stringify([product.size_chart || null, product.offer?.sizes || []])} view={view} busy={busy} run={run} ReasonedButton={ReasonedButton} />
+          </Section>
+        </>
+      )}
       {step === "designs" && (
         <>
           <Section title="Druckflächen" testId="shop-section-layout"><LayoutStep key={layoutKey(view)} view={view} busy={busy} run={run} ReasonedButton={ReasonedButton} ChoiceGroup={ChoiceGroup} /></Section>

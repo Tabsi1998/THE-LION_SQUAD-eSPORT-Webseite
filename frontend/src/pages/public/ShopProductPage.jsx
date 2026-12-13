@@ -3,16 +3,21 @@ import { Link, useParams } from "react-router-dom";
 import { api, formatRequestError } from "@/lib/api";
 import { formatCents } from "@/lib/billing";
 import { problemKind } from "@/lib/loadProblem";
-import { cartWithLine, chooseColor, colorsOf, initialChoice, pickVariant, sizesOf } from "@/lib/shopStorefront";
+import {
+  cartWithLine, chooseColor, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizesOf,
+} from "@/lib/shopStorefront";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicEmptyState, PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { PrintPreview, SizeChart } from "./ShopProductExtras";
 
 // Produktseite des Vereinsshops (#1712): Farbe und Größe wählen (Radiogruppen, mit Pfeiltasten bedienbar), Preis vom
 // Server - für Mitglieder als Mitgliederpreis gekennzeichnet -, Hinweise zu Lieferung, Personalisierung und Widerruf,
 // dann „In den Warenkorb“ (nur mit Konto). Der Browser schickt Variante, Menge und Gamertag; den Preis rechnet der Server.
 // Produkte, die jemand nicht sehen darf, liefert der Server gar nicht (404) - die Seite sagt dann „nicht gefunden“.
+// Rest von #1712: Größentabelle (cm), der Gamertag aus dem Vereinsprofil als änderbarer Vorschlag, die Vorschau des
+// Druckbilds je Fläche und die Bestätigung genau dieses Druckbilds vor „In den Warenkorb“.
 
 const CHIP = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/15 px-3 tls-type-small text-white has-[:checked]:border-brand has-[:checked]:text-brand has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40";
 const INPUT = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm";
@@ -64,6 +69,9 @@ export default function ShopProductPage() {
   const [gamertag, setGamertag] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState({ ok: false, error: "" });
+  const [confirmed, setConfirmed] = useState("");
+  const [previewErrors, setPreviewErrors] = useState({});
+  const onPreview = useCallback((key, error) => setPreviewErrors((prev) => (prev[key] === error ? prev : { ...prev, [key]: error })), []);
 
   const load = useCallback(() => {
     let live = true;
@@ -73,6 +81,7 @@ export default function ShopProductPage() {
         if (!live) return;
         setState({ loading: false, data, problem: "" });
         setChoice(initialChoice(data.variants));
+        setGamertag(data.gamertag_default || "");
       })
       .catch((exc) => { if (live) setState({ loading: false, data: null, problem: problemKind(exc) }); });
     return () => { live = false; };
@@ -90,10 +99,16 @@ export default function ShopProductPage() {
   const signedIn = Boolean(data?.signed_in && auth?.user);
   const withGamertag = Boolean(product?.personalization?.gamertag && data?.buyer_kind === "member");
   const max = data?.max_quantity || 20;
+  const areas = useMemo(() => (signedIn && data?.buyer_kind === "member" ? data?.preview_areas || [] : []), [signedIn, data]);
+  const mustConfirm = withGamertag && needsPrintConfirmation(areas, gamertag);
+  const confirmKey = printConfirmationKey(areas, choice.color, gamertag);
+  const isConfirmed = !mustConfirm || confirmed === confirmKey;
+  const previewBroken = mustConfirm && areas.some((area) => previewErrors[area.key]);
+  const canAdd = Boolean(variant?.orderable) && isConfirmed && !previewBroken;
 
   const addToCart = async (event) => {
     event.preventDefault();
-    if (!variant?.orderable || busy) return;
+    if (!canAdd || busy) return;
     setBusy(true);
     setResult({ ok: false, error: "" });
     try {
@@ -123,6 +138,9 @@ export default function ShopProductPage() {
               {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
               <h1 id="shop-product-title" className="tls-type-title break-words">{product.title}</h1>
               {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words">{product.description}</p> : null}
+              {areas.length && choice.color ? (
+                <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} onResult={onPreview} />
+              ) : null}
               <Notes notes={data.notes} personalized={product.personalization?.gamertag || product.personalization?.number} signedIn={signedIn} />
             </section>
             <form onSubmit={addToCart} className="min-w-0 space-y-6 rounded-sm border border-white/10 bg-[#121212] p-5" aria-label="Bestellen" data-testid="shop-order-form">
@@ -135,6 +153,7 @@ export default function ShopProductPage() {
                 onChange={(color) => setChoice((prev) => chooseColor(variants, prev, color))} />
               <Choices legend="Größe" name="size" options={sizes} value={choice.size}
                 onChange={(size) => setChoice((prev) => ({ ...prev, size }))} />
+              <SizeChart chart={data.size_chart} selected={sizes.find((entry) => entry.size === choice.size) || null} />
               {signedIn ? (
                 <>
                   <label className="block max-w-[8rem]">
@@ -147,10 +166,19 @@ export default function ShopProductPage() {
                       <span className="block tls-type-label text-white/60 mb-1">Gamertag (optional)</span>
                       <input value={gamertag} maxLength={24} onChange={(event) => setGamertag(event.target.value)} className={INPUT}
                         autoComplete="off" data-testid="shop-gamertag" aria-describedby="shop-gamertag-hint" />
-                      <span id="shop-gamertag-hint" className="mt-1 block tls-type-small text-white/60">Wird so gedruckt. Die Vorschau bestätigst du an der Kasse.</span>
+                      <span id="shop-gamertag-hint" className="mt-1 block tls-type-small text-white/60">
+                        {data.gamertag_default ? "Aus deinem Vereinsprofil - du kannst ihn ändern. " : ""}Wird genau so gedruckt, wie in der Vorschau zu sehen.
+                      </span>
                     </label>
                   ) : null}
-                  <button type="submit" disabled={!variant?.orderable || busy} data-testid="shop-add-to-cart"
+                  {mustConfirm ? (
+                    <label className="flex items-start gap-3 tls-type-small text-white/85" data-testid="shop-confirm-print">
+                      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={confirmed === confirmKey}
+                        disabled={previewBroken} onChange={(event) => setConfirmed(event.target.checked ? confirmKey : "")} />
+                      <span>Ich habe das Druckbild geprüft: „{gamertag.trim()}“ wird so gedruckt. Personalisierte Artikel sind vom Widerruf ausgenommen.</span>
+                    </label>
+                  ) : null}
+                  <button type="submit" disabled={!canAdd || busy} data-testid="shop-add-to-cart"
                     className="tls-btn tls-btn--primary w-full min-h-11 py-3 font-black uppercase tracking-wider disabled:opacity-40">
                     {busy ? "Wird gelegt …" : "In den Warenkorb"}
                   </button>
