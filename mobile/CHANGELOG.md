@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: News: Tabellen (etwa der Endstand aus dem News-Entwurf) stehen als Raster statt als Zeilen mit „|“ – am Handy waagrecht scrollbar, der Screenreader liest je Zeile „Spalte: Wert“. Fett und kursiv in einer Link-Beschriftung erscheinen wie im Web, ohne Sternchen. (#2939)
 - Mobile: Vereinsname überall exakt „THE LION SQUAD - eSPORTS“ – auch in Teilen-Texten (Termine, Erfolge, Belohnungen, Team-Einladung), Saison-Grüßen und als Vorgabe, wenn der Server keinen Namen liefert. (#2773)
 - Mobile: Profil: „Aktuelle Ligen“ zeigt je laufender Liga-Staffel das Wappen der Liga N, Staffel, Platz von N, Zone und das nächste Spiel – wie im Web; Antippen öffnet die Liga. (#2590)
 - Mobile: Teamseite: „Liga“ zeigt die Co-Teams in laufenden Staffeln mit Liga N, Platz, Zone und nächstem Spiel, beste Liga oben. (#2590)

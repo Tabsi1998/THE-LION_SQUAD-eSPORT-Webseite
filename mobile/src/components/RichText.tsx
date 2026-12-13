@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { openLink } from "../lib/openLink";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { isImageUrl, parseContentTarget, type ContentTarget } from "../lib/contentLinks";
 import { stripHeadingEmoji } from "../lib/headingEmoji";
@@ -11,7 +11,7 @@ import type { ContentEmbed } from "../types";
 import { ContentCard, type ContentCardKind } from "./ContentCard";
 import { MediaImage } from "./MediaImage";
 import { useReduceMotion } from "./motion/useReduceMotion";
-import { Body, Heading, Muted } from "./Text";
+import { Body, Heading, Muted, textStyles } from "./Text";
 
 // Lesetext (#1308) wie im Web (.prose-cms): Ein Emoji am Anfang eines Zwischentitels fällt weg (lib/headingEmoji), Listen
 // mit kurzem cyanem Strich, Zitate mit Goldstrich, Textblöcke auf dem Tablet höchstens READ_WIDTH breit (etwa 70 Zeichen
@@ -137,6 +137,9 @@ function renderBlock(block: string, index: number, compact: boolean, onOpenConte
     );
   }
 
+  const table = parseTable(block);
+  if (table) return renderTable(table, index, onOpenContent);
+
   const target = parseContentTarget(block);
   if (target) {
     const content = (
@@ -230,7 +233,7 @@ function MoreLink({ label, url, onOpenContent }: { label: string; url: string; o
       onPressIn={() => { if (!reduce) nudge.set(withTiming(1, { duration: motion.fast, easing: MORE_EASE })); }}
       onPressOut={() => { nudge.set(reduce ? 0 : withTiming(0, { duration: motion.mid, easing: MORE_EASE })); }}
       accessibilityRole="link"
-      accessibilityLabel={label}
+      accessibilityLabel={stripMarkdown(label)}
       hitSlop={8}
       style={styles.more}
       testID="rich-more-link"
@@ -270,13 +273,92 @@ function renderInline(value: string, blockIndex: number, onOpenContent?: (target
           style={styles.link}
           onPress={() => followLink(token.url, onOpenContent)}
         >
-          {token.label}
+          {renderLinkLabel(token.label, key)}
         </Text>
       );
     }
     return <Text key={key}>{token.value}</Text>;
   });
 }
+
+/** Beschriftung eines Links (#2939): Fett, kursiv und Code wie im Web, ohne sichtbare `**`; Erwähnungen und Links darin bleiben Text. */
+function renderLinkLabel(label: string, key: string) {
+  return tokenizeInline(label).map((token, index) => {
+    const style = token.type === "bold" ? styles.bold : token.type === "italic" ? styles.italic : token.type === "code" ? styles.code : undefined;
+    const value = token.type === "link" ? token.label : token.value;
+    return <Text key={`${key}-${index}`} style={style}>{value}</Text>;
+  });
+}
+
+type RichTable = { head: string[]; rows: string[][] };
+
+const TABLE_LINE = /^\|/;
+const TABLE_SEPARATOR_CELL = /^:?-{3,}:?$/;
+
+/** Eine Tabellenzeile in Zellen: Rand-Striche fallen weg, „\|“ bleibt ein Strich in der Zelle. */
+function tableCells(line: string): string[] {
+  const inner = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  return inner.split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, "|").trim());
+}
+
+/** Markdown-Tabelle (#2939): Kopfzeile, Trennzeile „| --- |“, Zeilen - wie im Web. Alles andere ist keine Tabelle. */
+function parseTable(block: string): RichTable | null {
+  const lines = block.split("\n");
+  if (lines.length < 2 || !lines.every((line) => TABLE_LINE.test(line))) return null;
+  const head = tableCells(lines[0]);
+  const separator = tableCells(lines[1]);
+  if (separator.length !== head.length || !separator.every((cell) => TABLE_SEPARATOR_CELL.test(cell))) return null;
+  const rows = lines.slice(2).map((line) => {
+    const cells = tableCells(line).slice(0, head.length);
+    while (cells.length < head.length) cells.push("");
+    return cells;
+  });
+  return { head, rows };
+}
+
+/** Spaltenbreite nach dem längsten Inhalt - so stehen die Spalten untereinander; breite Tabellen scrollen waagrecht. */
+function columnWidths(table: RichTable): number[] {
+  return table.head.map((cell, column) => {
+    const longest = Math.max(...[cell, ...table.rows.map((row) => row[column])].map((value) => spokenText(value).length));
+    return Math.min(TABLE_CELL_MAX, Math.max(TABLE_CELL_MIN, Math.round(longest * 8.5) + 24));
+  });
+}
+
+/**
+ * Tabelle (#2939): am Handy waagrecht scrollbar statt gestaucht, Schrift nicht unter 14. Der Screenreader liest je Zeile
+ * „Spalte: Wert, …“ und am Kopf „Tabelle: Spalten“.
+ */
+function renderTable(table: RichTable, index: number, onOpenContent?: (target: ContentTarget) => void) {
+  const widths = columnWidths(table);
+  const heads = table.head.map(spokenText);
+  return (
+    <ScrollView key={`${index}-table`} horizontal showsHorizontalScrollIndicator testID="rich-table-scroll" style={styles.tableScroll}>
+      <View style={styles.table} testID="rich-table">
+        <View style={[styles.tableRow, styles.tableHead]} accessible accessibilityRole="header" accessibilityLabel={`Tabelle: ${heads.join(", ")}`} testID="rich-table-head">
+          {table.head.map((cell, column) => (
+            <Text key={column} testID="rich-table-cell" style={[textStyles.body, styles.tableCell, styles.tableHeadText, { width: widths[column] }]}>{renderInline(cell, index, onOpenContent)}</Text>
+          ))}
+        </View>
+        {table.rows.map((row, rowIndex) => (
+          <View
+            key={rowIndex}
+            style={[styles.tableRow, rowIndex % 2 === 1 && styles.tableRowAlt]}
+            accessible
+            accessibilityLabel={row.map((cell, column) => `${heads[column]}: ${spokenText(cell)}`).join(", ")}
+            testID="rich-table-row"
+          >
+            {row.map((cell, column) => (
+              <Text key={column} testID="rich-table-cell" style={[textStyles.body, styles.tableCell, { width: widths[column] }]}>{renderInline(cell, index, onOpenContent)}</Text>
+            ))}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const TABLE_CELL_MIN = 56;
+const TABLE_CELL_MAX = 240;
 
 function tokenizeInline(value: string): InlineToken[] {
   const tokens: InlineToken[] = [];
@@ -342,14 +424,17 @@ function normalizeBlocks(text?: string | null) {
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((item) => item.replace(/\s+/g, " ").trim())
-    .reduce<{ blocks: string[]; quote: boolean }>((acc, line) => {
-      // Eine Leerzeile trennt; aufeinanderfolgende „>“-Zeilen bilden ein Zitat (#1308).
-      if (!line) return { ...acc, quote: false };
+    .reduce<{ blocks: string[]; quote: boolean; table: boolean }>((acc, line) => {
+      // Eine Leerzeile trennt; aufeinanderfolgende „>“-Zeilen bilden ein Zitat (#1308), „|“-Zeilen eine Tabelle (#2939).
+      if (!line) return { ...acc, quote: false, table: false };
       const quote = QUOTE_LINE.test(line);
-      if (quote && acc.quote) acc.blocks[acc.blocks.length - 1] += `\n${line}`;
+      const table = TABLE_LINE.test(line);
+      if ((quote && acc.quote) || (table && acc.table)) acc.blocks[acc.blocks.length - 1] += `\n${line}`;
       else acc.blocks.push(line);
-      return { blocks: acc.blocks, quote };
-    }, { blocks: [], quote: false }).blocks;
+      return { blocks: acc.blocks, quote, table };
+    }, { blocks: [], quote: false, table: false }).blocks
+    // Ohne Trennzeile ist es keine Tabelle: jede Zeile bleibt ihr eigener Absatz wie bisher.
+    .flatMap((block) => (TABLE_LINE.test(block) && block.includes("\n") && !parseTable(block) ? block.split("\n") : [block]));
 }
 
 function parseImageBlock(block: string) {
@@ -526,6 +611,35 @@ const styles = StyleSheet.create({
   },
   bulletText: {
     flex: 1,
+  },
+  tableScroll: {
+    flexGrow: 0,
+  },
+  table: {
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  tableRow: {
+    borderTopColor: "rgba(255,255,255,0.08)",
+    borderTopWidth: 1,
+    flexDirection: "row",
+  },
+  tableRowAlt: {
+    backgroundColor: "rgba(255,255,255,0.03)",
+  },
+  tableHead: {
+    backgroundColor: "rgba(35,170,225,0.1)",
+    borderTopWidth: 0,
+  },
+  tableCell: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  tableHeadText: {
+    color: colors.cyan,
+    fontWeight: "800",
   },
   embedHint: {
     alignItems: "center",
