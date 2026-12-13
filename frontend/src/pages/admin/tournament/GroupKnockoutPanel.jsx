@@ -34,8 +34,8 @@ function TieDecision({ tournamentId, group, tie, nameOf, onDecided }) {
     }
   };
   return (
-    <div className="mt-3 border border-amber-400/40 bg-amber-400/5 rounded-sm p-3 space-y-2" data-testid={`gko-tie-${group.group_key}`}>
-      <div className="tls-type-label text-amber-300">Gleichstand um Platz {tie.places.join(", ")}</div>
+    <div className="mt-3 border border-brand/40 bg-brand/5 rounded-sm p-3 space-y-2" data-testid={`gko-tie-${group.group_key}`}>
+      <div className="tls-type-label text-brand">Gleichstand um Platz {tie.places.join(", ")}</div>
       <p className="tls-type-small text-white/60">Die Tabellenregeln trennen sie nicht. Lege die Reihenfolge fest, Beste zuerst.</p>
       <ol className="space-y-1">
         {order.map((rid, index) => (
@@ -66,7 +66,7 @@ function Advancement({ tournamentId, rows, groups, nameOf, onDecided }) {
           <div key={row.group_key} className="border border-white/10 rounded-sm bg-[#121212] p-3 min-w-0" data-testid={`gko-group-${row.group_key}`}>
             <div className="flex items-center justify-between gap-2">
               <h4 className="tls-type-card">{group.name}</h4>
-              <span className={`tls-type-label ${row.complete ? "text-emerald-300" : "text-white/45"}`} data-testid="gko-group-state">
+              <span className={`tls-type-label ${row.complete ? "text-brand" : "text-white/45"}`} data-testid="gko-group-state">
                 {row.complete ? "Fertig" : "Läuft noch"}
               </span>
             </div>
@@ -164,7 +164,7 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
   if (!groups.length) return null;
   const placeholder = (fallback) => `wie ${fallback}`;
   return (
-    <section className="mt-6 border border-white/10 rounded-sm bg-[#0d0d0d] p-4 space-y-4 min-w-0" data-testid="gko-panel" aria-labelledby="gko-title">
+    <section className="mt-6 border border-white/10 rounded-sm bg-[#121212] p-4 space-y-4 min-w-0" data-testid="gko-panel" aria-labelledby="gko-title">
       <div>
         <div className="tls-type-label text-brand">Nach den Gruppen</div>
         <h3 id="gko-title" className="tls-type-card">K.-o.-Phase</h3>
