@@ -77,8 +77,20 @@ export function isAnyAdmin(user) {
 // wie `MFA_AREAS` und `needs_mfa` im Server. Helfer-Einsätze je Turnier brauchen sie nicht.
 export const MFA_AREAS = new Set(ADMIN_AREAS);
 
+/** Ist die Zwei-Faktor-Anmeldung im Adminbereich Pflicht (#2954)? Der Server schickt den Schalter mit
+ * (`admin_mfa_enforced`); ab Werk ist sie nur empfohlen. Fehlt das Feld (älterer Server), gilt die Pflicht. */
+export function adminSecondFactorEnforced(user) {
+  return user?.admin_mfa_enforced !== false;
+}
+
 export function needsSecondFactor(user) {
+  if (user && !adminSecondFactorEnforced(user)) return false;
   return !(user?.mfa_enabled && user?.auth_mfa_verified);
+}
+
+/** Adminbereich ohne eingerichtete Zwei-Faktor-Anmeldung, solange sie nur empfohlen ist (#2954): ein Hinweis, der nichts sperrt. */
+export function adminSecondFactorRecommended(user) {
+  return isAnyAdmin(user) && !adminSecondFactorEnforced(user) && !user?.mfa_enabled;
 }
 
 /** Darf die Person einen der Bereiche jetzt benutzen? Derselbe Vertrag wie `area_refusal`/`require_area` im Server
@@ -149,8 +161,9 @@ export function showsDutyEntry(user) {
 }
 
 /** Zwei-Faktor wohnt unter Mein Bereich → Konto & Sicherheit (#258, #2059); `mfa=required` erklärt dort, warum (#348). */
-export function mfaSetupPath(next = "") {
-  const params = new URLSearchParams({ mfa: "required" });
+export function mfaSetupPath(next = "", reason = "required") {
+  // `recommended` (#2954): Hinweis statt Pflicht, solange der Superadmin die Pflicht nicht eingeschaltet hat.
+  const params = new URLSearchParams({ mfa: reason === "recommended" ? "recommended" : "required" });
   if (next) params.set("next", next);
   return `/mein-bereich/konto?${params.toString()}`;
 }

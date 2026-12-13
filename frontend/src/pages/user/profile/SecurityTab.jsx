@@ -21,6 +21,8 @@ export function SecurityTab({ user, refresh, siteSettings }) {
   const [params] = useSearchParams();
   // Von einer Adminseite hierher geschickt, weil Zwei-Faktor fehlt (#348).
   const sentHereForMfa = params.get("mfa") === "required";
+  // Vom Hinweis im Adminbereich, solange Zwei-Faktor nur empfohlen ist (#2954).
+  const sentHereRecommended = params.get("mfa") === "recommended";
 
   const unlinkGoogle = async () => {
     if (!await confirm({
@@ -50,6 +52,16 @@ export function SecurityTab({ user, refresh, siteSettings }) {
           <div className="tls-type-small text-white/80">
             <strong>Für den Adminbereich brauchst du die Zwei-Faktor-Anmeldung.</strong> Richte sie unten ein (dauert zwei Minuten),
             melde dich danach einmal neu an – dann geht es weiter{params.get("next") ? ` zu ${params.get("next")}` : ""}.
+          </div>
+        </div>
+      )}
+
+      {sentHereRecommended && (
+        <div className="border border-white/10 bg-white/[0.03] rounded-sm p-4 flex items-start gap-3" data-testid="profile-mfa-recommended">
+          <ShieldCheck className="w-5 h-5 text-brand mt-0.5 shrink-0" />
+          <div className="tls-type-small text-white/80">
+            <strong>Zwei-Faktor wird für Admins empfohlen.</strong> Sie schützt dein Konto, falls jemand dein Passwort kennt. Die Verwaltung
+            geht auch ohne – richte sie unten ein, wann es dir passt.
           </div>
         </div>
       )}

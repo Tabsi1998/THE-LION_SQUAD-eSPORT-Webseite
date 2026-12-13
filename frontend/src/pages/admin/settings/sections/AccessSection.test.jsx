@@ -104,3 +104,11 @@ test("Event-Zeitraum: unvollständig, Ende vor Beginn oder zu lang wird sofort g
   expect(screen.getByTestId("access-event-from-error")).toHaveTextContent("Bitte auch den Beginn angeben");
   expect(save).toBeDisabled();
 });
+
+test("Zwei-Faktor im Adminbereich (#2954): eigener Schalter, ab Werk aus, mit Hinweis zur eigenen 2FA", () => {
+  const authSwitches = vi.fn(() => null);
+  render(<AccessSection authSwitches={authSwitches} authConfig={{ ...config, enforce_admin_mfa: false }} savingAuth={false} saveAuth={vi.fn()} />);
+  const keys = authSwitches.mock.calls.flatMap(([rows]) => rows.map(([key]) => key));
+  expect(keys).toEqual(["password_login_enabled", "registration_enabled", "enforce_admin_mfa"]);
+  expect(screen.getByTestId("admin-mfa-switch-note")).toHaveTextContent("eigenen bestätigten Zwei-Faktor-Anmeldung");
+});

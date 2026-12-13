@@ -18,9 +18,24 @@ Rechte hängen an Bereichen, nicht an einer Rangfolge. Eine Person kann mehrere 
 | System | `system` | Einstellungen (Mail, Branding, Discord, Auth), Game-Server, Betrieb, Logs, Audit, App-Logs, Push-Tests, App-Versionen, E-Mail-Vorlagen, Wartungsläufe für Uploads |
 | Moderation | `moderation` | Moderationsseite: Meldungen, Wortfilter, Bildprüfung, Verwarnungen und Chat-Sperren (bei Konten mit Adminbereich nur der Superadmin, siehe unten); Direktnachrichten an jede Person. Keine Turnierrechte – wer zusätzlich als Helfer eingetragen ist, hat dort genau die Rechte des Einsatzes |
 
+## Zwei-Faktor: Pflicht oder nur empfohlen (#2954)
+
+Ab Werk ist die Zwei-Faktor-Anmeldung im Adminbereich **nur empfohlen**: Login, alle Bereiche, Rechte vergeben, Löschen
+und Zahlungen gehen auch ohne. Das Adminmenü zeigt dann den Hinweis „2FA empfohlen“, der nichts sperrt. Der Superadmin
+schaltet die Pflicht unter System → Zugang ein (`enforce_admin_mfa` im Einstellungs-Dokument `auth`, nur
+`PUT /api/settings/auth` mit `require_super`). Einschalten geht nur mit eigener bestätigter Zwei-Faktor-Anmeldung, damit
+er sich nicht selbst aussperrt. Ist die Pflicht an, gilt alles, was diese Seite unten zu „Zwei-Faktor“ sagt, unverändert;
+ist sie aus, entfallen diese Bedingungen – die Bereiche selbst bleiben gleich. Wer 2FA eingerichtet hat, wird beim
+Anmelden immer nach dem Code gefragt.
+
+Technik: `services/admin_mfa_policy.py` hält den Schalter im Speicher, `get_current_user` frischt ihn vor jeder
+angemeldeten Anfrage auf (höchstens alle 10 Sekunden); `needs_mfa` fragt dort. Web und App bekommen ihn als
+`admin_mfa_enforced` am Konto, `GET /api/auth/mfa/status` sagt `required_for_admin` bzw. `recommended_for_admin`.
+Solange der Wert nie gelesen wurde, gilt die Pflicht.
+
 ## Wer hat welchen Bereich
 
-| Rolle | Bereiche | Zwei-Faktor |
+| Rolle | Bereiche | Zwei-Faktor (wenn Pflicht an) |
 | --- | --- | --- |
 | Superadmin | alle; vergibt Rollen und Freigaben | Pflicht |
 | Club-Admin | alle | Pflicht (seit #291 auch für Mitgliederdaten und Einstellungen) |

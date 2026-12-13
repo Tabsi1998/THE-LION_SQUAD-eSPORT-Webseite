@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Mobile: Vereinsname überall exakt „THE LION SQUAD - eSPORTS“ – auch in Teilen-Texten (Termine, Erfolge, Belohnungen, Team-Einladung), Saison-Grüßen und als Vorgabe, wenn der Server keinen Namen liefert. (#2773)
+- Mobile: Mein Bereich: „Zwei-Faktor einrichten“ steht bei „Zu tun“ nur noch, wenn der Verein die Zwei-Faktor-Anmeldung für die Verwaltung verlangt – ab Werk ist sie nur empfohlen. (#2954)
 - Mobile: Profil: „Aktuelle Ligen“ zeigt je laufender Liga-Staffel das Wappen der Liga N, Staffel, Platz von N, Zone und das nächste Spiel – wie im Web; Antippen öffnet die Liga. (#2590)
 - Mobile: Teamseite: „Liga“ zeigt die Co-Teams in laufenden Staffeln mit Liga N, Platz, Zone und nächstem Spiel, beste Liga oben. (#2590)
 - Mobile: Profil und Teamseite: „Saisonverlauf“ zeigt die abgeschlossenen Liga-Seasons als Linie aus Liga N und Platz – an der Teamseite je Co-Team eine, wer gerade spielt zuerst; ein Rückzug steht grau auf der Achse. Wie im Web. (#2590)

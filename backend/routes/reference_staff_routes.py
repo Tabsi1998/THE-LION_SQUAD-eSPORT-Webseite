@@ -16,6 +16,7 @@ from auth import require_area
 from database import get_db
 from models import ReferenceSeriesStaffCreate, ReferenceSeriesStaffUpdate, new_id, now_utc
 from services import reference_running_cache
+from services.admin_mfa_policy import admin_mfa_enforced
 from services.dolibarr_policy import club_today
 from services.reference_series_access import active_member_ids, captain_may_publish, staff_is_valid
 
@@ -66,6 +67,8 @@ def _row(staff: dict, series: dict, user: dict | None, today: str, is_member: bo
         "is_valid": staff_is_valid(staff, today), "publishes_directly": captain_may_publish(series, staff),
         "name": user.get("display_name") or user.get("username") or "Unbekanntes Konto",
         "avatar_url": user.get("avatar_url"), "mfa_enabled": bool(user.get("mfa_enabled")),
+        # Zwei-Faktor nur Pflicht, solange der Schalter an ist (#2954) - sonst kein Hinweis „fehlt noch“.
+        "mfa_required": admin_mfa_enforced(),
         "account_active": bool(user) and user.get("is_active") is not False and not user.get("is_banned"),
         "is_member": is_member,
         "created_at": staff.get("created_at"), "updated_at": staff.get("updated_at"),

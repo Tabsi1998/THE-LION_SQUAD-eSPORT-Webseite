@@ -98,3 +98,8 @@ test("Zwei-Faktor: nur mit einem Bereich der Verwaltung und ohne bestätigte Zwe
   expect(brauchtZweiFaktor({ areas: ["tournaments"], mfa_enabled: true, auth_mfa_verified: false })).toBe(true);
   expect(brauchtZweiFaktor({ areas: ["tournaments"], mfa_enabled: true, auth_mfa_verified: true })).toBe(false);
 });
+
+test("Zwei-Faktor nur empfohlen (#2954): ohne Pflicht kein Eintrag, mit Pflicht wie bisher", () => {
+  expect(brauchtZweiFaktor({ areas: ["club"], admin_mfa_enforced: false })).toBe(false);
+  expect(brauchtZweiFaktor({ areas: ["club"], admin_mfa_enforced: true })).toBe(true);
+});

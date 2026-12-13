@@ -411,6 +411,8 @@ class AuthSettings(BaseModel):
     google_registration_enabled: Optional[bool] = None
     google_linking_enabled: Optional[bool] = None
     google_client_id: Optional[str] = None
+    # Zwei-Faktor im Adminbereich Pflicht (an) oder nur empfohlen (aus, Vorgabe) - #2954, services/admin_mfa_policy.py.
+    enforce_admin_mfa: Optional[bool] = None
     # Grenzen je Adresse (#1802); Schranken und Bedeutung stehen in services/auth_settings.py.
     login_ip_limit_per_minute: Optional[int] = None
     register_ip_limit_per_hour: Optional[int] = None
@@ -2009,6 +2011,9 @@ async def update_auth_settings(body: AuthSettings, me: dict = Depends(require_su
                 "google_registration_enabled": False,
                 "google_linking_enabled": False,
             })
+    if updates.get("enforce_admin_mfa") is True and not (me.get("mfa_enabled") and me.get("auth_mfa_verified")):
+        # Sonst sperrt sich der Superadmin selbst aus: mit der Pflicht geht diese Seite nur noch mit 2FA (#2954).
+        raise HTTPException(400, "Die Pflicht lässt sich nur mit eingerichteter und bestätigter Zwei-Faktor-Anmeldung einschalten.")
     if not updates:
         return await load_auth_settings(db)
     current = await db.settings.find_one({"id": "auth"}, {"_id": 0}) or {}
@@ -2020,6 +2025,10 @@ async def update_auth_settings(body: AuthSettings, me: dict = Depends(require_su
         {"id": "auth"}, {"$set": updates, "$setOnInsert": {"id": "auth"}}, upsert=True,
     )
     await _audit_settings_change(db, "settings.auth.update", "auth", me["id"], changed_fields)
+    if "enforce_admin_mfa" in changed_fields:
+        from services.admin_mfa_policy import refresh as refresh_admin_mfa_policy
+
+        await refresh_admin_mfa_policy(db, force=True)
     return await load_auth_settings(db)
 
 
