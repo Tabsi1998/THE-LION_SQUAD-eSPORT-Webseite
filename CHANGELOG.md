@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.135.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.134.0...v1.135.0) (2026-12-13)
+
+
+### Neu
+
+* Zwei-Faktor im Adminbereich nur empfohlen – Schalter, Standard aus ([#2955](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2955)) ([ec6c7d4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ec6c7d41a624fbfc5f50e30b6630763ce623ca27))
+
 ## 1.134.0 (13.12.2026)
 
 ### Neu
