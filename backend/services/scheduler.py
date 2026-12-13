@@ -215,6 +215,17 @@ async def _safe_shop_notices():
         _log_task_failure("shop_notices", exc)
 
 
+async def _safe_club_shirts():
+    """Vereins-T-Shirt beim Erstbeitritt (#2963): bezahlte erste Beitragsrechnungen erkennen, genau einmal bestellen."""
+    try:
+        from services.club_shirts import sweep
+        counts = await sweep()
+        if counts.get("ordered") or counts.get("errors"):
+            logger.info(f"[scheduler] club_shirts {counts}")
+    except Exception as exc:
+        _log_task_failure("club_shirts", exc)
+
+
 async def _safe_shop_payment_reminders():
     """Shop (#1722): Zahlungserinnerung nach den eingefrorenen Tagen (10 und 17) - nie ein automatisches Storno."""
     try:
@@ -1456,6 +1467,8 @@ def start_scheduler() -> AsyncIOScheduler:
     # Shop (#1722): Meldungen zu Bestellungen jede Minute; Zahlungserinnerungen stündlich ab 9 Uhr (Wiener Zeit) bis 20 Uhr.
     sched.add_job(_single_replica("shop_notices", _safe_shop_notices), IntervalTrigger(seconds=60),
                   id="shop_notices", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("club_shirts", _safe_club_shirts, lease_seconds=300.0), IntervalTrigger(minutes=10),
+                  id="club_shirts", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("shop_payment_reminders", _safe_shop_payment_reminders, lease_seconds=300.0),
                   CronTrigger(hour="9-20", minute=40, timezone="Europe/Vienna"),
                   id="shop_payment_reminders", max_instances=1, coalesce=True)

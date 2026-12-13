@@ -66,6 +66,10 @@ NUMBER_MISSING = ("du hast noch keine Vereinsnummer. Such dir zuerst unter „Me
 # Sichtbarkeit je Art des Kaufs (#1713, #1714): Mitglieder bestellen „öffentlich“ und „nur Mitglieder“,
 # Nicht-Mitglieder nur „öffentlich“. „Nur intern“ (Gewinne, Vereinsbestellungen) geht nie über Warenkorb oder Kasse -
 # dafür gibt es später eigene Wege mit ``internal=True`` (#1724, #1726).
+# Bestellungen ohne Shop-Rechnung (#2963): bezahlt über eine andere Rechnung (Vereins-T-Shirt über den ersten
+# Mitgliedsbeitrag) oder vom Verein selbst. ``shop_billing`` rechnet sie nie ab.
+UNBILLED_SOURCES = ("club",)
+COVERED_BY_KEYS = ("kind", "invoice_ref", "invoice_id", "club_shirt_id")
 VISIBLE_FOR = {"member": ("public", "members"), "public": ("public",)}
 NOT_VISIBLE = "Position {position}: Diesen Artikel gibt es für dein Konto nicht."
 NUMBER_NO_CONSENT = ("für den Druck deiner Vereinsnummer brauchen wir deine Einwilligung - bitte den Haken bei der "
@@ -326,7 +330,8 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
                       shipping_estimate_cents: int | None, billing_address: dict, shipping_address: dict,
                       actor_id: str, payment_rules: dict | None = None,
                       provider: FulfillmentProvider | None = None, checkout: dict | None = None,
-                      internal: bool = False) -> tuple[dict, bool]:
+                      internal: bool = False, order_source: str | None = None,
+                      covered_by: dict | None = None) -> tuple[dict, bool]:
     """Eine Bestellung anlegen und alles einfrieren. Liefert (Bestellung, neu angelegt).
 
     **Bruttopreis (#2135):** mit ``provider`` schätzt Printful den ganzen Warenkorb (``shop_pricing.order_prices``:
@@ -345,7 +350,12 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
 
     **Sichtbarkeit** (#1714): jede Position muss für die Art des Kaufs sichtbar sein (``VISIBLE_FOR``) - „nur intern“
     nie. Nur ein ausdrücklich interner Weg (``internal=True``, später Vereinsbestellung und Gewinn) übergeht das.
-    ``checkout``: was die Kasse festhält (Fassung der Bedingungen, bestätigte Vorschau, Zahlungsziel) - ohne Anschrift."""
+    ``checkout``: was die Kasse festhält (Fassung der Bedingungen, bestätigte Vorschau, Zahlungsziel) - ohne Anschrift.
+
+    **Ohne Shop-Rechnung** (#2963): ``order_source`` aus ``UNBILLED_SOURCES`` (etwa ``"club"``, das Vereins-T-Shirt beim
+    Erstbeitritt) bezahlt der Verein bzw. eine andere Rechnung - ``covered_by`` nennt sie (Art, Rechnungsnummer). Die
+    Abrechnung legt für solche Bestellungen nie einen Beleg an (``shop_billing``); die Beträge bleiben als Kosten des
+    Vereins eingefroren, damit die Prüfung vor der Freigabe vergleichen kann."""
     if not user_id:
         raise ShopError("Ohne Konto keine Bestellung.")
     if not KEY.match(str(idempotency_key or "")):
@@ -361,6 +371,15 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
     shipping = shop_common.shipping_address(shipping_address)
     shop_config.check_shipping_country(shipping["country"])
     rules = _payment_rules(payment_rules)
+    if order_source is not None and order_source not in UNBILLED_SOURCES:
+        raise ShopError("Unbekannte Herkunft einer Bestellung.")
+    if (order_source is None) != (covered_by is None):
+        raise ShopError("Eine Bestellung ohne Shop-Rechnung nennt, womit sie bezahlt ist - und nur sie.")
+    if covered_by is not None:
+        if not isinstance(covered_by, dict) or set(covered_by) - set(COVERED_BY_KEYS) or not covered_by.get("kind"):
+            raise ShopError("Bezahlt über: unbekannte Angaben.")
+        assert_no_address(covered_by, where="Bezahlt über")
+        covered_by = json.loads(json.dumps(covered_by))
     if checkout is not None:
         if not isinstance(checkout, dict):
             raise ShopError("Kasse: unbekannte Angaben.")
@@ -372,7 +391,8 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
                                   "shipping": _without_stamp(shipping), "payment_rules": rules,
                                   # Nur wenn gesetzt - Schlüssel älterer Aufrufe bleiben gleich.
                                   **({"checkout": _without_stamp_deep(checkout)} if checkout is not None else {}),
-                                  **({"internal": True} if internal else {})})
+                                  **({"internal": True} if internal else {}),
+                                  **({"order_source": order_source, "covered_by": covered_by} if order_source else {})})
     existing = await _existing(db, key)
     if existing:
         return await _same_order(db, existing, request_hash)
@@ -423,6 +443,7 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
         "printful_external_id": short_external_id(), "printful_order_id": None,
         "item_count": len(items), "created_at": now, "updated_at": now,
         **({"checkout": checkout} if checkout is not None else {}),
+        **({"order_source": order_source, "covered_by": covered_by} if order_source else {}),
     }
     # Erst die Positionen (oben), dann die Bestellung: gewinnt eine gleichzeitige Anfrage das Rennen um den Schlüssel,
     # räumt diese ihre eigenen (noch zu keiner Bestellung gehörenden) Positionen und Druckdateien weg.

@@ -70,6 +70,22 @@ BUYER_TEXTS: dict[str, tuple[str, str, str | None]] = {
                      "Bestellung.", MAIL_REQUIRED),
 }
 
+# Vereins-T-Shirt beim Erstbeitritt (#2963): bezahlt über den ersten Mitgliedsbeitrag - kein Hinweis auf eine
+# Shop-Rechnung, und „bezahlt“ meldet sich nicht ein zweites Mal (``None`` = still).
+CLUB_BUYER_TEXTS: dict[str, tuple[str, str, str | None] | None] = {
+    status.PLACED: ("Dein Vereins-T-Shirt ist bestellt",
+                    "Willkommen im Verein! Dein Vereins-T-Shirt ist bestellt (Bestellung {number}). Bezahlt ist es schon "
+                    "mit deinem ersten Mitgliedsbeitrag.", MAIL_OPTIONAL),
+    status.PAID: None,
+}
+
+
+def buyer_texts(order: dict, state: str) -> tuple[str, str, str | None] | None:
+    if order.get("order_source") == "club" and state in CLUB_BUYER_TEXTS:
+        return CLUB_BUYER_TEXTS[state]
+    return BUYER_TEXTS.get(state)
+
+
 FINANCE_TEXTS: dict[str, tuple[str, str]] = {
     status.AWAITING_RELEASE: ("Shop: Bestellung wartet auf Freigabe",
                               "Die Bestellung {number} ist bezahlt und wartet auf eure Freigabe."),
@@ -141,7 +157,10 @@ async def _tell_buyer(db, order: dict, state: str, event_id: str) -> bool:
     from services.notification_preferences import send_user_template
     from services.user_notifications import build_public_url, create_user_notification
 
-    title, text, template = BUYER_TEXTS[state]
+    texts = buyer_texts(order, state)
+    if texts is None:
+        return False
+    title, text, template = texts
     user = await db.users.find_one({"id": order.get("user_id")}, USER_FIELDS)
     if not user or user.get("is_active") is False:
         return False
@@ -206,7 +225,8 @@ async def send_pending(db) -> dict:
         if target not in BUYER_TEXTS and target not in FINANCE_TEXTS:
             counts["skipped"] += 1
             continue
-        order = await db.shop_orders.find_one({"id": event["order_id"]}, {"_id": 0, "id": 1, "user_id": 1, "status": 1})
+        order = await db.shop_orders.find_one({"id": event["order_id"]}, {"_id": 0, "id": 1, "user_id": 1, "status": 1,
+                                                                       "order_source": 1})
         if not order:
             counts["skipped"] += 1
             continue

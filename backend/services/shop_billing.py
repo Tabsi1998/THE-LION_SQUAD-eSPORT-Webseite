@@ -108,6 +108,8 @@ async def ensure_order(db, order: dict) -> dict | None:
     lässt sie liegen, die Finanzverwaltung rechnet von Hand ab."""
     if int((order.get("frozen") or {}).get("total_cents") or 0) <= 0:
         return None
+    if order.get("order_source") in shop_orders.UNBILLED_SOURCES:
+        return None  # bezahlt über eine andere Rechnung (#2963, Vereins-T-Shirt) - nie ein zweiter Beleg
     items = await db.shop_order_items.find({"order_id": order["id"]}, {"_id": 0}).to_list(None)
     user = await db.users.find_one({"id": order.get("user_id")}, {"_id": 0, "display_name": 1, "username": 1, "email": 1})
     try:
@@ -127,7 +129,7 @@ async def repair_missing(db, counts: dict) -> None:
     stornierter und abgelaufener Bestellungen und trägt Nummer und Zahlungsstand an die Bestellung (``sync_orders``) -
     hier und nicht in Statusmaschine oder Abgleich, damit kein Import-Kreis entsteht."""
     query = {"status": {"$in": list(BILLABLE)}, "billing_order_id": {"$exists": False}, "billing_error": {"$exists": False},
-             "frozen.total_cents": {"$gt": 0}}
+             "frozen.total_cents": {"$gt": 0}, "order_source": {"$nin": list(shop_orders.UNBILLED_SOURCES)}}
     async for order in db.shop_orders.find(query, {"_id": 0}).sort("created_at", 1).limit(BATCH):
         counts["looked"] += 1
         try:

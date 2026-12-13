@@ -58,6 +58,8 @@ PURGED = (
     "league_rosters",
     # Seit #2204: Transfer-Anträge der Person.
     "league_transfers",
+    # Seit #2963: Vereins-T-Shirt beim Erstbeitritt (Größe, Stand) - die Bestellung bleibt wie jede Shop-Bestellung.
+    "club_shirts",
     # Seit #1646: Zustimmung zu einer Regelversion - das Co-Team wird danach neu gefragt.
     "league_rule_consents",
     # Seit #1662: gesammelte Mails und die Läufe der Sammel-Mail.

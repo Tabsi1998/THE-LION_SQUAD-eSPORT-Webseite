@@ -831,6 +831,9 @@ AUDIT_UNIQUE_INDEXES: tuple[tuple[str, Any, str, dict], ...] = (
     # Shop (#1703, docs/SHOP.md): je Idempotenzschlüssel eine Bestellung, je Bestellung ein Printful-Auftrag, jedes
     # einmalige Ereignis einmal je Bestellung, jede Position einmal; Katalog mit eindeutigen Schlüsseln. Anlegen,
     # Trockenlauf und Rückweg: services/shop_schema.py (Migration 13).
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): ein Eintrag je Konto und je Mitglied - nie ein zweites Shirt.
+    ("club_shirts", "user_id", "club_shirt_user", {}),
+    ("club_shirts", "member_key", "club_shirt_member", {"partialFilterExpression": {"member_key": {"$type": "string"}}}),
     ("shop_orders", "idempotency_key", "idempotency_key", {}),
     ("shop_orders", "printful_external_id", "printful_external_id", {}),
     ("shop_order_items", [("order_id", 1), ("position", 1)], "order_position", {}),
@@ -930,6 +933,8 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     ("discord_guild_active", "day"),
     # Shop (#1703): Kennungen statt Schlüssel - Bestellungen je Konto und nach Stand, Positionen und Ereignisse je
     # Bestellung, Varianten je Produkt.
+    ("club_shirts", "id"),
+    ("club_shirts", [("status", 1), ("updated_at", 1)]),
     ("shop_orders", "id"),
     ("shop_orders", "user_id"),
     ("shop_gamertag_files", "user_id"),  # Kontolöschung und Auskunft (#1711)

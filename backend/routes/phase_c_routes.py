@@ -16,7 +16,7 @@ from database import get_db
 from auth import get_current_user, require_area
 from models import now_utc, new_id
 from badges import compute_profile_completeness, PROFILE_FIELDS, evaluate_membership_badges, evaluate_user_progress
-from services import dolibarr_applications, membership_age, membership_fees, membership_invitations, membership_notices
+from services import club_shirts, dolibarr_applications, membership_age, membership_fees, membership_invitations, membership_notices
 from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings as load_dolibarr_settings
 from services.dolibarr_links import verified_link
 from services.log_safe import log_safe
@@ -72,6 +72,8 @@ class ApplyBody(BaseModel):
     country_code: Optional[str] = Field(default="AT", max_length=2)
     fields: dict[str, str] = Field(default_factory=dict)
     consents: list[ApplicationConsent] = Field(default_factory=list)
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): die Größe, wenn die Mitgliedsart einen einmaligen Zusatz hat.
+    shirt_size: Optional[str] = Field(default=None, max_length=12)
 
     @field_validator("motivation")
     @classmethod
@@ -199,7 +201,9 @@ async def membership_apply_form(me: dict = Depends(get_current_user)):
         bundle = await dolibarr_applications.form_bundle(client)
     except DolibarrError as exc:
         return {"coupled": True, "available": False, "error": exc.kind, "text": exc.text, "account": account}
-    return {"coupled": True, "available": True, **bundle, "account": account}
+    # Vereins-T-Shirt (#2963): die Größen, wenn die Automatik an ist - gefragt wird nur bei einer Art mit Zusatz.
+    club_shirt = await club_shirts.form_offer(db, next((fee["oneoff"] for fee in bundle["fees"] if fee.get("oneoff")), None))
+    return {"coupled": True, "available": True, **bundle, "account": account, "club_shirt": club_shirt}
 
 
 @router.post("/membership/apply")
@@ -287,6 +291,14 @@ async def _apply_via_dolibarr(db, client, body: ApplyBody, me: dict) -> dict:
     problems = dolibarr_applications.validate_submission(bundle, person, body.type_id, consents, body.fields)
     if problems:
         raise HTTPException(422, " ".join(problems))
+    oneoff = next((fee.get("oneoff") for fee in bundle["fees"] if fee["id"] == body.type_id), None)
+    shirt_offer = await club_shirts.form_offer(db, oneoff)
+    shirt_size = None
+    if shirt_offer and body.shirt_size:
+        try:
+            shirt_size = club_shirts.clean_size(body.shirt_size, shirt_offer["sizes"])
+        except club_shirts.ClubShirtError as exc:
+            raise HTTPException(422, str(exc))
     app_id = new_id()
     doc = {
         "id": app_id, "user_id": me["id"], "external_id": dolibarr_applications.external_id_for(app_id), "source": "dolibarr",
@@ -295,12 +307,18 @@ async def _apply_via_dolibarr(db, client, body: ApplyBody, me: dict) -> dict:
         "type_label": next((fee["label"] for fee in bundle["fees"] if fee["id"] == body.type_id), None),
         "person": person, "fields": {code: str(value).strip() for code, value in body.fields.items() if str(value).strip()}, "consents": consents,
         "status": "submitting", "created_at": now_utc().isoformat(), "decided_at": None, "decided_by": None, "decision_note": None, "dolibarr": {"attempts": 0},
+        **({"club_shirt": {"size": shirt_size, "oneoff": oneoff}} if shirt_offer else {}),
     }
     await db.membership_applications.insert_one(doc)
     doc.pop("_id", None)
     saved = await dolibarr_applications.submit(db, client, doc)
     if saved.get("status") == "failed":
         raise HTTPException(502, f"Die Mitgliederverwaltung hat den Antrag nicht angenommen ({saved.get('dolibarr', {}).get('error_text') or 'Fehler'}). Bitte Angaben prüfen und neu stellen.")
+    if shirt_offer:
+        try:
+            await club_shirts.note_application(db, saved, size=shirt_size, oneoff=oneoff)
+        except Exception:  # noqa: BLE001 - der Antrag gilt; das Shirt holt Finanzen notfalls von Hand nach
+            logger.warning("[membership] Vereins-T-Shirt zum Antrag nicht vermerkt", exc_info=True)
     from services.discord_announcements import notify_board
     await notify_board("membership.application", "Ein neuer Antrag ist in der Mitgliederverwaltung eingegangen.")
     return dolibarr_applications.own_view(saved)
@@ -318,6 +336,32 @@ async def _withdraw_website_application(db, app: dict, actor_id: str, action: st
     await db.audit_logs.insert_one({"id": new_id(), "action": action, "actor_id": actor_id, "target_id": app["user_id"],
                                     "data": {"application_id": app["id"], **({"note": note} if note else {})}, "created_at": now})
     return await db.membership_applications.find_one({"id": app["id"]}, {"_id": 0})
+
+
+class ShirtSize(BaseModel):
+    size: str = Field(min_length=1, max_length=12)
+
+
+@router.get("/membership/club-shirt")
+async def own_club_shirt(me: dict = Depends(get_current_user)):
+    """Das eigene Vereins-T-Shirt (#2963): Stand und Größe - ``null`` ohne Eintrag."""
+    return {"club_shirt": await club_shirts.own_view(get_db(), me["id"])}
+
+
+@router.put("/membership/club-shirt/size")
+async def set_club_shirt_size(body: ShirtSize, me: dict = Depends(get_current_user)):
+    """Größe angeben oder ändern, solange noch nicht bestellt. War die erste Beitragsrechnung schon bezahlt, wird jetzt
+    bestellt."""
+    db = get_db()
+    try:
+        await club_shirts.set_size(db, me["id"], body.size, actor_id=me["id"])
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except club_shirts.ShopConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except club_shirts.ShopError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"club_shirt": await club_shirts.own_view(db, me["id"])}
 
 
 @router.post("/membership/apply/withdraw")
