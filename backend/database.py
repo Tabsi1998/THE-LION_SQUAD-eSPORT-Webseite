@@ -871,6 +871,8 @@ AUDIT_UNIQUE_INDEXES: tuple[tuple[str, Any, str, dict], ...] = (
     # gäbe es doch eine, bleibt der Start heil und der Index steht unter Betrieb → Checks als fehlend.
     ("match_proof_photos", "id", "id", {}),
     ("shop_test_drafts", "external_id", "external_id", {}),
+    # Mockups (#1710): je Produkt und Farbe höchstens ein offener Auftrag - ``active_key`` steht nur, solange er läuft.
+    ("shop_mockup_jobs", "active_key", "active_key", {"partialFilterExpression": {"active_key": {"$type": "string"}}}),
     # Liga-Erinnerungen (#1647): je Person und Schlüssel eine Nachricht - ein doppelter Joblauf legt keine zweite an
     # (services/user_notifications.py). Nur Zeilen mit ``unique_dedupe_key`` zählen, also nur die Liga-Arten.
     ("notifications", [("user_id", 1), ("unique_dedupe_key", 1)], "user_unique_dedupe",
@@ -948,6 +950,10 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     ("shop_products", "id"),
     ("shop_variants", "id"),
     ("shop_variants", "product_id"),
+    # Mockups (#1710): die Warteschlange nach Stand und Zeit, Aufträge und Bilder je Produkt.
+    ("shop_mockup_jobs", [("state", 1), ("next_attempt_at", 1)]),
+    ("shop_mockup_jobs", "product_id"),
+    ("shop_product_images", [("product_id", 1), ("superseded_at", 1)]),
     # Erfolge (#2338): Chat-Zähler je Person und Tag, besuchte Events je Person.
     ("team_chat_messages", [("user_id", 1), ("created_at", 1)]),
     ("match_chat_messages", [("user_id", 1), ("created_at", 1)]),

@@ -49,7 +49,6 @@ TEMPLATE_MAX_AGE_DAYS = 14
 PREVIEW_BASE = "/api/admin/shop/print-templates"
 NOT_EDITABLE_ACTIVE = "Veröffentlicht: zum Ändern das Produkt erst zurückziehen (zurück auf „Entwurf“)."
 NOT_EDITABLE_ARCHIVED = "Archiviert: zum Ändern erst wieder als Entwurf öffnen."
-MOCKUP_OPEN = "Offen: die Mockup-Prüfung kommt mit #1710 - bis dahin lässt sich nichts veröffentlichen."
 
 
 def _locked(func):
@@ -679,8 +678,11 @@ async def accept_prices(db, product_id: str, *, actor_id: str, reason: Any) -> d
 # ---------------------------------------------------------------- 5. Prüfen und Stand
 
 async def mockup_check(db, product: dict) -> dict:
-    """Mockups (#1710) gibt es noch nicht - die Prüfung bleibt offen und sperrt das Veröffentlichen."""
-    return {"ok": False, "state": "open", "detail": MOCKUP_OPEN}
+    """Mockups (#1710): je angebotener Farbe ein aktuelles Mockup - sonst nennt die Prüfung, was fehlt, und sperrt
+    das Veröffentlichen (``shop_mockups.check``)."""
+    from services import shop_mockups  # hier, weil shop_mockups über shop_print_files auf dieses Modul zeigt
+
+    return await shop_mockups.check(db, product)
 
 
 def _item(key: str, label: str, ok: bool, detail: str, *, for_review: bool = True) -> dict:

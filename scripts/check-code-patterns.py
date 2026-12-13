@@ -144,6 +144,8 @@ CATALOG_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "Shop-Liste (#1712): veröffentlichte Produkte, die die Person sehen darf - Mitgliederprodukte nur für Mitglieder.",
     ("GET", "/api/shop/products/{slug}", _CATALOG_FILE):
         "Produktseite (#1712): nicht sichtbare Produkte sind 404, Preise vom Server, keine Einkaufsdaten.",
+    ("GET", "/api/shop/products/{slug}/images/{image_id}/{name}", _CATALOG_FILE):
+        "Produktbild (#1710): nur freigegebene Bilder sichtbarer Produkte - sonst 404 wie die Produktseite.",
 }
 
 

@@ -26,7 +26,8 @@ MIGRATION_NAME = "shop_data_model"
 COLLECTIONS = ("shop_products", "shop_variants", "shop_designs", "shop_design_profiles", "shop_design_colors",
                "shop_printful_variants", "shop_carts", "shop_orders", "shop_order_items", "shop_order_events",
                "shop_printful_drafts", "shop_printful_confirmations", "shop_gamertag_files",
-               "shop_print_templates", "shop_print_files", "shop_test_drafts")
+               "shop_print_templates", "shop_print_files", "shop_test_drafts", "shop_mockup_jobs",
+               "shop_product_images")
 
 
 def unique_indexes() -> list[tuple[str, Any, str, dict]]:
