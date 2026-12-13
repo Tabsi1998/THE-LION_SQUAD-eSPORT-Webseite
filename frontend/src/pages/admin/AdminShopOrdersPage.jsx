@@ -12,6 +12,7 @@ import { exportFilename, filtersFromSearch, orderParams, periodBackwards } from 
 import { viennaDay } from "@/lib/vienna";
 import ShopTabs from "./ShopTabs";
 import { ReasonedButton } from "./AdminShopPage";
+import { ClubShirtList } from "./ShopClubShirts";
 
 // Bestellübersicht des Shops (#1723) - Verwaltung → Finanzen → Shop → Bestellungen. Die Liste zeigt keine Anschriften
 // und keine Namen; die stehen nur in der Einzelansicht, und jeder Abruf dort steht im Protokoll. Stände ändert nur die
@@ -410,7 +411,7 @@ export default function AdminShopOrdersPage() {
         Alle Bestellungen des Vereinsshops. Die Liste zeigt keine Anschriften; die Einzelansicht schon – jeder Abruf dort steht im Protokoll.
       </p>
       <ShopTabs />
-      {orderId ? <OrderDetail orderId={orderId} /> : <OrderList />}
+      {orderId ? <OrderDetail orderId={orderId} /> : <><ClubShirtList /><OrderList /></>}
     </AdminLayout>
   );
 }

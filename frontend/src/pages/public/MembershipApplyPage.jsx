@@ -71,7 +71,7 @@ export default function MembershipApplyPage() {
   const [renew, setRenew] = useState(false);
   const [form, setForm] = useState({
     motivation: "", contribution_pref: "full", accept_statutes: false, accept_privacy: false, notes: "",
-    type_id: null, firstname: "", lastname: "", phone: "", birth: "", address: "", zip: "", town: "", country_code: "AT", fields: {}, consents: {},
+    type_id: null, firstname: "", lastname: "", phone: "", birth: "", address: "", zip: "", town: "", country_code: "AT", fields: {}, consents: {}, shirt_size: "",
   });
   const { submitting, submitOnce } = useSubmissionGuard();
   const [fieldErrors, setFieldErrors] = useState({});
@@ -106,12 +106,15 @@ export default function MembershipApplyPage() {
   const coupled = Boolean(setup.coupled && setup.available);
   // Mindestalter (#1698): das Geburtsdatum ist auf beiden Wegen Pflicht - der Server prüft „ab 18“ am Wiener Tag.
   const requiredPerson = new Set([...(setup.form?.required || []), "firstname", "lastname", "birth"]);
+  // Vereins-T-Shirt beim Erstbeitritt (#2963): gefragt nur, wenn die gewählte Art den einmaligen Zusatz hat.
+  const asksShirt = shirtSizesFor(setup, form.type_id).length > 0;
 
   const validate = () => {
     const errors = {};
     if (coupled) {
       for (const [key, label] of PERSON_FIELDS) if (requiredPerson.has(key) && !String(form[key] || "").trim()) errors[key] = `${label} fehlt.`;
       if (!form.type_id) errors.type_id = "Bitte eine Mitgliedsart wählen.";
+      if (asksShirt && !form.shirt_size) errors.shirt_size = "Bitte eine T-Shirt-Größe wählen.";
       for (const field of setup.form?.fields || []) if (field.required && !String(form.fields[field.code] || "").trim()) errors[`field:${field.code}`] = `${field.label} fehlt.`;
     } else if (form.motivation.trim().length < 20) {
       errors.motivation = "Bitte beschreibe deine Motivation mit mindestens 20 Zeichen.";
@@ -137,6 +140,7 @@ export default function MembershipApplyPage() {
       motivation: null, notes: form.motivation.trim() || null,
       fields: Object.fromEntries(Object.entries(form.fields).filter(([, value]) => String(value || "").trim())),
       consents: (setup.consents || []).filter((consent) => form.consents[consent.code]).map((consent) => ({ code: consent.code, version: consent.version })),
+      ...(asksShirt ? { shirt_size: form.shirt_size } : {}),
     };
   };
 
@@ -275,6 +279,16 @@ function CoupledFields({ setup, form, updateField, fieldErrors, requiredPerson }
         {fieldErrors.type_id && <div id="apply-type_id" tabIndex={-1} role="alert" className="mt-1 tls-type-small text-warn">{fieldErrors.type_id}</div>}
       </div>
 
+      {shirtSizesFor(setup, form.type_id).length > 0 && (
+        <Field id="apply-shirt_size" label="Größe deines Vereins-T-Shirts" error={fieldErrors.shirt_size}>
+          <select id="apply-shirt_size" value={form.shirt_size} onChange={(e) => updateField("shirt_size", e.target.value)} className={INPUT} data-testid="apply-shirt-size" aria-invalid={!!fieldErrors.shirt_size}>
+            <option value="">Bitte wählen</option>
+            {shirtSizesFor(setup, form.type_id).map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+          <span className="block mt-1 tls-type-small text-quiet">Das Shirt ist mit deinem ersten Beitrag bezahlt. Wir bestellen es, sobald die erste Rechnung bezahlt ist, und schicken es an die Anschrift aus deinem Antrag.</span>
+        </Field>
+      )}
+
       <div>
         <div className="tls-type-label text-honor mb-3">Deine Angaben</div>
         <div className="grid sm:grid-cols-2 gap-3">
@@ -322,6 +336,12 @@ function CoupledFields({ setup, form, updateField, fieldErrors, requiredPerson }
       )}
     </>
   );
+}
+
+// Die Größen des Vereins-T-Shirts (#2963) - nur für eine Mitgliedsart mit einmaligem Zusatz.
+export function shirtSizesFor(setup, typeId) {
+  const fee = (setup?.fees || []).find((row) => row.id === typeId);
+  return fee?.oneoff && Array.isArray(setup?.club_shirt?.sizes) ? setup.club_shirt.sizes : [];
 }
 
 function RenewButton({ onClick }) {
