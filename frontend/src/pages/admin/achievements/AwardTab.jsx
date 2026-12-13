@@ -9,6 +9,7 @@ import { ROLE_LABELS } from "@/lib/permissions";
 import { BoardOnly, EVENT_KINDS, FilePick, MaterialChip, Panel, PersonPicker, TierSelect, errorText, formatWhen, materialLabel, personName, useCatalog } from "./shared";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 /** Namen aus einer CSV- oder Textliste: je Zeile die erste Zelle; eine Kopfzeile wird übersprungen. */
 export function parseNames(text) {
   const header = new Set(["name", "username", "benutzername", "email", "e-mail", "mail", "konto"]);
@@ -347,7 +348,7 @@ function Protocol({ person, tick }) {
             {rows.map((e) => (
               <tr key={e.id} data-testid={`protocol-row-${e.kind}`}>
                 <td className="py-2 pr-3 whitespace-nowrap text-white/50">{formatWhen(e.at)}</td>
-                <td className="py-2 pr-3 whitespace-nowrap font-semibold">{EVENT_KINDS[e.kind] || e.kind}</td>
+                <td className="py-2 pr-3 whitespace-nowrap font-semibold">{wordFor(EVENT_KINDS, e.kind)}</td>
                 <td className="py-2 pr-3">{e.user_id ? personName(e) : e.kind === "bulk_award" ? `${e.data?.awarded ?? 0} Personen` : "–"}</td>
                 <td className="py-2 pr-3">{e.tier_name ? <>{e.tier_name} {e.material && <MaterialChip tier={e} className="ml-1" />}</> : "–"}</td>
                 <td className="py-2 pr-3 text-white/60">{e.actor_name || "–"}</td>

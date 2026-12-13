@@ -16,6 +16,7 @@ import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { slugFrom, toForm, toPayload } from "./seasonForm";
+import { wordFor } from "@/lib/adminWords";
 
 // „Abgeschlossen“ setzt nur der Knopf „Abschließen“ mit Vorschau und Rückfrage (#2123, ER8).
 const STATUS_OPTIONS = ["draft", "active", "archived"];
@@ -67,11 +68,11 @@ const WEIGHT_HELP = [
 ];
 
 function labelStatus(status) {
-  return STATUS_LABELS[status] || status || "Unbekannt";
+  return wordFor(STATUS_LABELS, status);
 }
 
 function labelKind(kind) {
-  return KIND_LABELS[kind] || kind || "Jahreswertung";
+  return kind ? wordFor(KIND_LABELS, kind) : "Jahreswertung";
 }
 
 function formatDate(value) {

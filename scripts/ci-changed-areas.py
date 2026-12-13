@@ -100,6 +100,8 @@ WEB_UNIT_READS = {
     "backend/routes/shop_product_routes.py", "backend/routes/shop_test_draft_routes.py",
     # achievementArt.test.jsx (#2743): die Medaillen fürs Teilen-Bild passen zu den Bausteinen im Web.
     "backend/assets/achievement_art/manifest.json",
+    # JerseyNumbersBox.test.jsx (#1377): jede Aktion, die der Server in den Trikotnummern-Verlauf schreibt, hat ein Wort.
+    "backend/services/jersey_numbers.py",
 }
 # Jest-Tests und Abgleich-Skripte der App lesen aus Web und Backend (dazu Abzeichen-Kunst, Fälle und FAQ unten):
 APP_READS = {

@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
+import { wordFor } from "@/lib/adminWords";
 
 // Datei-Nacharbeit (#1046): Dateien, deren Löschung scheiterte (Kontolöschung, Mediathek). Der Aufräum-Job
 // versucht es stündlich mit wachsendem Abstand und gibt nach der Grenze auf. Hier stehen die Einträge ohne
@@ -76,7 +77,7 @@ export function FileCleanupsPanel({ onChanged }) {
               <span className={item.status === "failed" ? "text-[#FF6B61] font-bold" : "text-[#FFD95A]"}>
                 {item.status === "failed" ? "aufgegeben" : "offen"}
               </span>
-              <span className="text-white/45 tls-type-small">{SOURCE_LABELS[item.source] || item.source}</span>
+              <span className="text-white/45 tls-type-small">{wordFor(SOURCE_LABELS, item.source)}</span>
             </div>
             <div className="tls-type-small text-white/45">
               {item.attempts} Versuche · {item.last_error || "–"} · {item.status === "failed" ? `aufgegeben ${formatTime(item.failed_at)}` : `nächster Versuch ${formatTime(item.next_attempt_at)}`}

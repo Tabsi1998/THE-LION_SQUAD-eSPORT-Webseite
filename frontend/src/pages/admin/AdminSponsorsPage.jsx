@@ -23,6 +23,7 @@ import { useOptionalAuth } from "@/context/AuthContext";
 import { canUseArea } from "@/lib/permissions";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 const TIERS = ["main", "platinum", "gold", "silver", "bronze"];
 const TIER_LABELS = { main: "Hauptsponsor", platinum: "Platin", gold: "Gold", silver: "Silber", bronze: "Bronze" };
 const TIER_COLORS = { main: "text-brand", platinum: "text-[#E5E4E2]", gold: "text-honor", silver: "text-white/80", bronze: "text-[#CD7F32]" };
@@ -154,7 +155,7 @@ export default function AdminSponsorsPage() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className={`tls-type-label ${TIER_COLORS[s.tier] || "text-white/60"}`}>{TIER_LABELS[s.tier] || s.tier || "—"}</div>
+                  <div className={`tls-type-label ${TIER_COLORS[s.tier] || "text-white/60"}`}>{s.tier ? wordFor(TIER_LABELS, s.tier) : "—"}</div>
                   <div className="tls-type-card tls-wrap">{s.name}</div>
                   <div className="flex gap-1 mt-1 flex-wrap">
                     <span className={`tls-type-label px-1.5 py-0.5 rounded-sm ${STATUS_CLASSES[effectiveSponsorStatus(s)] || STATUS_CLASSES.inactive}`}>

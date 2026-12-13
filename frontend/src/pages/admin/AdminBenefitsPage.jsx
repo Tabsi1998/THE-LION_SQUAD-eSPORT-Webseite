@@ -15,6 +15,7 @@ import { Plus, Trash2, Gift } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 const TYPE_LABELS = {
   ordinary: "Ordentlich",
   supporting: "Unterstützend",
@@ -163,7 +164,7 @@ function BenefitModal({ benefit, meta, onClose, onSaved }) {
         <div className="flex flex-wrap gap-2">
           {meta.types.map((t) => (
             <button key={t} type="button" onClick={() => toggleType(t)} className={`tls-type-small px-3 py-1.5 rounded-sm border ${form.visible_for_membership_types.includes(t) ? "border-honor bg-honor/15 text-honor" : "border-white/15 text-white/50"}`}>
-              {TYPE_LABELS[t] || t}
+              {wordFor(TYPE_LABELS, t)}
             </button>
           ))}
         </div>

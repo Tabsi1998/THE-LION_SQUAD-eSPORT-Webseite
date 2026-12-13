@@ -23,6 +23,7 @@ import { bestPlacement } from "@/components/tls/references/referenceParts";
 import { seasonOf, seasonOptions } from "@/lib/seasonClose";
 import { anyPlacement, countKey, hasMoreDetails, lastReference, likeLastTime, quickDate, quickStatus } from "@/lib/referenceQuickEntry";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 // Referenzen (#409): eine Referenz ist eine Turnierteilnahme des Vereins mit Einträgen - entweder
 // ein Team (Spieler treten gemeinsam an, eine Platzierung) oder mehrere Einzelstarter mit je
@@ -347,7 +348,7 @@ export default function AdminReferencesPage() {
                   <span className={(item.status || "completed") === "active" ? "text-ok" : (item.status || "completed") === "planned" ? "text-brand" : "text-white/45"}>{statusLabel[item.status || "completed"]}</span>
                   {item.medal && <span className="text-honor">{medalLabel[item.medal]}</span>}
                   <span>{formatDate(item.start_date)}</span>
-                  {item.visibility !== "public" && <span className="text-brand">{visibilityLabel[item.visibility] || item.visibility}</span>}
+                  {item.visibility !== "public" && <span className="text-brand">{wordFor(visibilityLabel, item.visibility)}</span>}
                   {item.is_active === false && <span className="text-quiet">Archiviert</span>}
                 </div>
                 <h2 className="mt-1 tls-type-section leading-tight">{item.display_title || item.title}</h2>

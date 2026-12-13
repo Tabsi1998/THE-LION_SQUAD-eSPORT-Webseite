@@ -16,6 +16,7 @@ import { SEQUENCE_KEYS, SEQUENCES } from "@/components/achievements/ceremony/sel
 import { MAX_LEVEL, rankInfo } from "@/lib/loewenRang";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 const previewQueue = createCeremonyQueue();
 const CATEGORY_LABELS = { match: "Spielen", tournament: "Turnier", fastlap: "Fast Lap", season: "Saison", team: "Team", community: "Community", creator: "Streaming & Creator", profile: "Profil & Konto", club: "Verein", special: "Besonders", hidden: "Geheim" };
 const SIZES = ["sm", "md", "lg", "xl", "hero"];
@@ -45,8 +46,8 @@ const PREVIEW_SCENES = { legendary: "sbee44c", hidden: "sfaa43d" };
 export function sampleCeremony({ material, category, sequence, art, level = 10, count = 3, reason = true }) {
   const rank = MATERIAL_LOOKS[material]?.rank || 5;
   const make = (i, m = material) => ({
-    code: `preview_${m}_${i}`, name: `Beispiel ${ROMAN[i] || i + 1}`, description: `So sieht ${MATERIAL_LOOKS[m].name} in „${CATEGORY_LABELS[category] || category}“ aus.`,
-    material: m, material_name: MATERIAL_LOOKS[m].name, rank: MATERIAL_LOOKS[m].rank, category: m === "hidden" ? "hidden" : category, icon: "trophy", art, group_name: CATEGORY_LABELS[category] || category, points: 10 * (MATERIAL_LOOKS[m].rank || rank), award_id: "vorschau", hidden: m === "hidden" || category === "hidden",
+    code: `preview_${m}_${i}`, name: `Beispiel ${ROMAN[i] || i + 1}`, description: `So sieht ${MATERIAL_LOOKS[m].name} in „${wordFor(CATEGORY_LABELS, category)}“ aus.`,
+    material: m, material_name: MATERIAL_LOOKS[m].name, rank: MATERIAL_LOOKS[m].rank, category: m === "hidden" ? "hidden" : category, icon: "trophy", art, group_name: wordFor(CATEGORY_LABELS, category), points: 10 * (MATERIAL_LOOKS[m].rank || rank), award_id: "vorschau", hidden: m === "hidden" || category === "hidden",
     ...(reason ? { reason_text: `Für ${[25, 100, 500][i % 3]} gespielte Matches – zuletzt beim Turnier „Winter Cup 2026“.` } : {}),
     // Stufe 3 (#2741): Legendär mit Wappen, Geheim mit Szene - über die neutrale Kennung (Ehrenlöwe, Schneeszene).
     ...(PREVIEW_SCENES[m] ? { scene_id: PREVIEW_SCENES[m], band_year: "2026", earned_at: "2027-01-01T00:00:30+01:00" } : {}),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { countWord } from "@/lib/adminWords";
+import { countWord, wordFor } from "@/lib/adminWords";
 import { api, formatApiError, formatUploadError, uploadApi } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { prepareImageForUpload } from "@/components/tls/ImageUpload";
@@ -537,7 +537,7 @@ export default function AdminMediaPage() {
                 onClick={() => setScopeFilter(scope)}
                 className={`border rounded-sm px-2.5 py-1.5 ${scopeFilter === scope ? "border-brand text-brand bg-brand/10" : "border-white/10 hover:border-white/25"}`}
               >
-                {MEDIA_SCOPE_LABELS[scope] || scope}: {count}
+                {wordFor(MEDIA_SCOPE_LABELS, scope)}: {count}
               </button>
             ))}
           </div>

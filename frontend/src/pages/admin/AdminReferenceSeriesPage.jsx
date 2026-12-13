@@ -14,6 +14,7 @@ import { SeriesLogo } from "@/components/tls/references/SeriesLogo";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, Layers, ListOrdered, Pencil, Plus } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 // Serien (#1741): externe Wettbewerbe mit Kalender und Tabelle - eine Spur (etwa eine Rennliga) als Klammer, darunter je
 // Saison und Stufe eine Serie. Gelöscht wird nichts: Spur und Saison werden archiviert und lassen sich zurückholen.
@@ -104,7 +105,7 @@ export default function AdminReferenceSeriesPage() {
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 tls-type-small text-white/45 font-bold flex-wrap">
-                  <span className="text-brand">{KIND_LABELS[lineage.kind] || lineage.kind}</span>
+                  <span className="text-brand">{wordFor(KIND_LABELS, lineage.kind)}</span>
                   {lineage.label && <span>{lineage.label}</span>}
                   {lineage.organizer && <span>{lineage.organizer}</span>}
                   {gameName(lineage.game_id) && <span>{gameName(lineage.game_id)}</span>}
@@ -138,10 +139,10 @@ export default function AdminReferenceSeriesPage() {
                     <Link to={`/admin/reference-series/${series.id}`} className="font-bold text-white hover:text-brand">{seasonLabel(series)}</Link>
                     {series.title && <span className="ml-2 tls-type-small text-white/55">{series.title}</span>}
                     <div className="mt-0.5 flex items-center gap-2 tls-type-label text-white/45 flex-wrap">
-                      <span className={STATUS_TONE[series.status] || ""}>{STATUS_LABELS[series.status] || series.status}</span>
-                      <span>{PUBLISH_LABELS[series.publish_mode] || series.publish_mode}</span>
+                      <span className={STATUS_TONE[series.status] || ""}>{wordFor(STATUS_LABELS, series.status)}</span>
+                      <span>{wordFor(PUBLISH_LABELS, series.publish_mode)}</span>
                       <span>Regeln v{series.rules_version || 1}</span>
-                      {series.visibility && series.visibility !== "public" && <span className="text-brand">{VISIBILITY_LABELS[series.visibility] || series.visibility}</span>}
+                      {series.visibility && series.visibility !== "public" && <span className="text-brand">{wordFor(VISIBILITY_LABELS, series.visibility)}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">

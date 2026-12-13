@@ -1,6 +1,7 @@
 import { formatPoints } from "@/lib/referenceResults";
 import { AlertTriangle, ArrowDown, ArrowUp, Minus, OctagonAlert, Sparkles, UserPlus } from "lucide-react";
 import { kindShows, kindWord } from "@/lib/seriesKinds";
+import { wordFor } from "@/lib/adminWords";
 
 // Vorschau eines Ergebnisblatts (#1744): was der Server beim Prüfen sagt – Fehler und Warnungen ohne Zeile, erkannte
 // Vereinsmitglieder, unbekannte Namen und der neue Zwischenstand mit Bewegung und Finalgrenze. Die Meldungen je Zeile
@@ -41,7 +42,7 @@ function StandingsScope({ scope, rows, final, profile = null }) {
   const lastInside = topN ? rows.reduce((last, row, index) => (row.rank && row.rank <= topN ? index : last), -1) : -1;
   return (
     <div data-testid={`preview-standings-${scope}`}>
-      <div className="tls-type-label text-white/45 mb-1">{(scope === "drivers" ? kindWord(profile, "person_many", "") : "") || SCOPE_LABELS[scope] || scope}</div>
+      <div className="tls-type-label text-white/45 mb-1">{(scope === "drivers" ? kindWord(profile, "person_many", "") : "") || wordFor(SCOPE_LABELS, scope)}</div>
       <div className="tls-swipe pb-0 max-h-80 overflow-y-auto border border-white/5 rounded-sm">
         <table className="w-full tls-type-small tabular-nums">
           <thead className="sticky top-0 bg-[#121212]">

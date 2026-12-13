@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { MaterialChip, Panel, errorText, personName } from "./shared";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { wordFor } from "@/lib/adminWords";
 const STATUS_LABELS = { active: "läuft", completed: "abgeschlossen", archived: "archiviert", planned: "geplant", draft: "Entwurf" };
 
 /**
@@ -86,7 +87,7 @@ export function SeasonTab() {
           <span className="tls-type-label text-white/50">Saison</span>
           <select value={seasonId} onChange={(e) => setSeasonId(e.target.value)} data-testid="season-select" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm">
             {!seasons.length && <option value="">Keine Saison angelegt</option>}
-            {seasons.map((s) => <option key={s.id} value={s.id}>{s.name} · {STATUS_LABELS[s.status] || s.status}</option>)}
+            {seasons.map((s) => <option key={s.id} value={s.id}>{s.name} · {wordFor(STATUS_LABELS, s.status)}</option>)}
           </select>
         </label>
         {preview && (

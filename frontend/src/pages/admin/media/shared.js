@@ -23,6 +23,13 @@ export const MEDIA_SCOPE_LABELS = {
   duplicate: "Duplikate",
 };
 
+// Art einer hochgeladenen Datei (#1377) - der Server schreibt „unknown“, wenn er die Art nicht erkennt.
+export const UPLOAD_KIND_LABELS = {
+  image: "Bild",
+  video: "Video",
+  file: "Datei",
+};
+
 export const UPLOAD_STATUS_LABELS = {
   success: "OK",
   failed: "Fehler",
