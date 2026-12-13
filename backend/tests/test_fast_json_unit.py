@@ -45,3 +45,9 @@ def test_unusual_values_go_through_jsonable_encoder():
 def test_nan_is_refused_like_before():
     with pytest.raises(ValueError):
         dumps({"x": math.nan})
+
+
+def test_keys_json_does_not_know_fall_back_to_the_classic_path():
+    """QA-Hinweis zu #2983: ``default`` greift nicht für Schlüssel - ein Datum als Schlüssel darf kein Fehler werden."""
+    content = {"by_day": {date(2026, 12, 13): 3}, Farbe.ROT: "x"}
+    assert dumps(content) == classic(content)

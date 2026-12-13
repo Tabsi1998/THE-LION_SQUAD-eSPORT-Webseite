@@ -21,9 +21,17 @@ def _fallback(value: Any) -> Any:
     return jsonable_encoder(value)
 
 
-def dumps(content: Any) -> bytes:
+def _dumps(content: Any, **extra) -> bytes:
     return json.dumps(content, ensure_ascii=False, allow_nan=False, indent=None, separators=(",", ":"),
-                      default=_fallback).encode("utf-8")
+                      **extra).encode("utf-8")
+
+
+def dumps(content: Any) -> bytes:
+    try:
+        return _dumps(content, default=_fallback)
+    except TypeError:
+        # Schlüssel, die ``json`` nicht kennt (Datum, Enum …), fängt ``default`` nicht ab - dann wie bisher der volle Weg.
+        return _dumps(jsonable_encoder(content))
 
 
 class FastJSONResponse(JSONResponse):
