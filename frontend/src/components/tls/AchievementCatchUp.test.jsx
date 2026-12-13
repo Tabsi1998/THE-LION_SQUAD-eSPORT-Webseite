@@ -159,3 +159,67 @@ test("ohne Anmeldung hört niemand zu; ein Fehler beim Laden bleibt still", asyn
   await settle();
   expect(ceremonies).toEqual([]);
 });
+
+// #1804: Der Katalog (/achievements/me) ist mehrere hundert KiB groß. Beim Laden fragt die Seite erst den kleinen
+// Zeremonie-Stand - ist dort nichts offen, bleibt der Katalog ungeladen.
+function serverState(state) {
+  apiMock.post = vi.fn(async () => ({ data: state }));
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/achievements/me/ceremony") return { data: state };
+    if (url === "/achievements/me") return { data: { groups: groups(tier("bats_1", "2026-10-28T10:00:00Z"), tier("bats_2", "2026-10-30T10:00:00Z")) } };
+    throw new Error(`unerwartet: ${url}`);
+  });
+}
+
+function catalogCalls() {
+  return apiMock.get.mock.calls.filter(([url]) => url === "/achievements/me").length;
+}
+
+test("nichts offen am Server: der Katalog wird beim Laden nicht geholt (#1804)", async () => {
+  authState.user = { id: "lea" };
+  serverState({ since: "2026-10-01T00:00:00Z", unseen: [], recount_seen: [], recount: null, level: null });
+  render(<AchievementCatchUp />);
+  await settle();
+  expect(apiMock.get).toHaveBeenCalledWith("/achievements/me/ceremony");
+  expect(catalogCalls()).toBe(0);
+  expect(ceremonies).toEqual([]);
+  expect(localStorage.getItem("tls_ach_seen:lea")).toBeTruthy();
+});
+
+test("eine ungesehene Stufe am Server: der Katalog kommt und die Zeremonie läuft wie bisher (#1804)", async () => {
+  authState.user = { id: "mia" };
+  serverState({ since: "2026-10-01T00:00:00Z", unseen: ["bats_2"], recount_seen: [], recount: null, level: null });
+  render(<AchievementCatchUp />);
+  await waitFor(() => expect(ceremonies).toHaveLength(1));
+  expect(catalogCalls()).toBe(1);
+  expect(ceremonies[0].codes).toEqual(["bats_2"]);
+});
+
+test("abgeschlossene Neuberechnung, noch nicht gefeiert: der Katalog kommt (#1804)", async () => {
+  authState.user = { id: "noa" };
+  serverState({ since: "2026-10-01T00:00:00Z", unseen: [], recount_seen: [], recount: { marker: "r1", finished: true }, level: null });
+  render(<AchievementCatchUp />);
+  await settle();
+  expect(catalogCalls()).toBe(1);
+});
+
+test("Neuberechnung schon gefeiert oder noch nicht fertig: kein Katalog (#1804)", async () => {
+  authState.user = { id: "ole" };
+  serverState({ since: "2026-10-01T00:00:00Z", unseen: [], recount_seen: ["r1"], recount: { marker: "r1", finished: true }, level: null });
+  const first = render(<AchievementCatchUp />);
+  await settle();
+  first.unmount();
+  authState.user = { id: "pia" };
+  serverState({ since: "2026-10-01T00:00:00Z", unseen: [], recount_seen: [], recount: { marker: "r2", finished: false }, level: null });
+  render(<AchievementCatchUp />);
+  await settle();
+  expect(catalogCalls()).toBe(0);
+});
+
+test("älterer Server ohne Stand der Neuberechnung: der Katalog kommt wie bisher (#1804)", async () => {
+  authState.user = { id: "rio" };
+  serverState({ since: "2026-10-01T00:00:00Z", unseen: [], recount_seen: [], level: null });
+  render(<AchievementCatchUp />);
+  await settle();
+  expect(catalogCalls()).toBe(1);
+});

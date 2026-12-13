@@ -127,8 +127,12 @@ async def state(db, user_id: str) -> dict:
     Altbestand melden, bevor der Server einen Beginn festlegt, und ein älterer Client legt nichts an."""
     row = await db.ceremony_seen.find_one({"user_id": user_id}, {"_id": 0})
     current = await _current_level(db, user_id)
+    from services.achievement_recount import ceremony_state as recount_state
+    # Stand der Neuberechnung (#2340) wie unter /me (#1804): Ist nichts ungesehen und die Sammel-Zeremonie schon gezeigt,
+    # braucht die Website beim Laden den ganzen Katalog (/me, mehrere hundert KiB) nicht.
+    recount = await recount_state(db)
     if row is None:
-        return {"since": None, "unseen": [], "reasons": {}, "level": current, "recount_seen": []}
+        return {"since": None, "unseen": [], "reasons": {}, "level": current, "recount_seen": [], "recount": recount}
     seen_level = level_state(row.get("level"))
     if seen_level is None or is_level_gain(current, seen_level):
         seen_level = current
@@ -143,6 +147,7 @@ async def state(db, user_id: str) -> dict:
         "level": seen_level,
         # Die neuesten Kennungen zählen - sie stehen hinten.
         "recount_seen": [str(marker) for marker in row.get("recount_seen") or []][-MAX_MARKERS:],
+        "recount": recount,
     }
 
 
