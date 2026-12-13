@@ -97,6 +97,14 @@ async def shirt(flow, user_id):
     return await flow.db.club_shirts.find_one({"user_id": user_id}, {"_id": 0})
 
 
+async def hours_later(flow, hours=club_shirts.ORDERED_RECHECK_HOURS + 1):
+    """Der letzte Abgleich liegt ``hours`` zurück - bestellte Einträge prüft der Job erst danach wieder."""
+    from datetime import timedelta
+
+    stamp = (now_utc() - timedelta(hours=hours)).isoformat()
+    await flow.db.club_shirts.update_many({}, {"$set": {"checked_at": stamp}})
+
+
 @pytest.mark.asyncio
 async def test_paid_first_fee_invoice_orders_exactly_one_shirt_without_shop_invoice(flow, fake):
     await setup(flow)
@@ -257,6 +265,7 @@ async def test_refund_before_order_stops_and_after_order_cancels_before_printful
     assert (await shirt(flow, late["user"]["id"]))["status"] == "ordered"
 
     fake.add_invoice(602, invoice(6003, kind="credit_note", status="paid", date="2026-12-05", total=-100))
+    await hours_later(flow)
     counts = await club_shirts.sweep(flow.db)
     assert counts.get("refund_cancelled") == 1
     order = (await orders_of(flow, late["user"]["id"]))[0]
@@ -271,6 +280,7 @@ async def test_leaving_after_payment_only_notes_it(flow, fake):
     first_invoice(fake)
     await club_shirts.sweep(flow.db)
     await flow.db.memberships.insert_one({"user_id": who["user"]["id"], "member_status": "former"})
+    await hours_later(flow)
     await club_shirts.sweep(flow.db)
     row = await shirt(flow, who["user"]["id"])
     assert row["status"] == "ordered" and row["attention"] == "left"
@@ -364,3 +374,55 @@ async def test_application_asks_for_the_size_and_notes_the_shirt(flow, fake, mon
     row = await shirt(flow, user["id"])
     assert row["status"] == "waiting_payment" and row["size"] == "M" and row["application_id"] == application["id"]
     assert (await flow.get("/api/membership/club-shirt")).json()["club_shirt"]["status"] == "waiting_payment"
+
+
+@pytest.mark.asyncio
+async def test_regression_queue_never_starves_behind_members_who_do_not_pay(flow, fake):
+    """QA TAB-610: mehr als ``BATCH`` Anträge ohne Zahlung dürfen ein zahlendes Mitglied nicht ewig warten lassen."""
+    await setup(flow)
+    waiting = club_shirts.BATCH + 5
+    for number in range(waiting):
+        await applicant(flow, name=f"wartet{number}", member_id=700 + number)
+        first_invoice(fake, member_id=700 + number, invoice_id=7000 + number, status="open", remaining=100)
+    payer = await applicant(flow, name="zahlt", member_id=900)
+    first_invoice(fake, member_id=900, invoice_id=9900)
+    looked = []
+    for _ in range(2):  # zwei Läufe decken BATCH + 6 Einträge ab
+        looked.append((await club_shirts.sweep(flow.db))["looked"])
+    assert looked == [club_shirts.BATCH, club_shirts.BATCH]
+    row = await shirt(flow, payer["user"]["id"])
+    assert row["status"] == "ordered", "spätestens im zweiten Lauf ist das zahlende Mitglied dran"
+    assert len(await orders_of(flow, payer["user"]["id"])) == 1
+
+
+@pytest.mark.asyncio
+async def test_ordered_shirts_are_rechecked_at_most_every_few_hours(flow, fake):
+    """QA TAB-610: eine bestellte, noch nicht freigegebene Bestellung fragt Dolibarr nicht alle 10 Minuten ab."""
+    await setup(flow)
+    await applicant(flow)
+    first_invoice(fake)
+    assert (await club_shirts.sweep(flow.db)).get("ordered") == 1
+    assert (await club_shirts.sweep(flow.db))["looked"] == 0, "gerade geprüft - kein neuer Abruf"
+    await hours_later(flow, hours=1)
+    assert (await club_shirts.sweep(flow.db))["looked"] == 0
+    await hours_later(flow)
+    assert (await club_shirts.sweep(flow.db))["looked"] == 1
+
+
+@pytest.mark.asyncio
+async def test_reason_is_required_for_order_and_stop_only(flow, fake):
+    """Grund Pflicht bei „Jetzt bestellen“ und „Stoppen“; „Wieder aufnehmen“ und „Größe ändern“ ohne Grund (Obmann
+    27.10.2026), aber immer im Protokoll."""
+    await setup(flow)
+    who = await applicant(flow, size=None)
+    finance = await flow.add_user(role="player", name="kassier")
+    row = await shirt(flow, who["user"]["id"])
+    for action in ("order", "stop"):
+        with pytest.raises(club_shirts.ShopError):
+            await club_shirts.act(flow.db, row["id"], action, actor=finance, reason="")
+    await club_shirts.act(flow.db, row["id"], "size", actor=finance, reason="", size="L")
+    await club_shirts.act(flow.db, row["id"], "stop", actor=finance, reason="Mitglied will keins")
+    await club_shirts.act(flow.db, row["id"], "resume", actor=finance, reason=None)
+    assert (await shirt(flow, who["user"]["id"]))["size"] == "L"
+    logged = await flow.db.audit_logs.find({"action": "shop.club_shirt.action"}, {"_id": 0}).to_list(10)
+    assert sorted(entry["data"]["action"] for entry in logged) == ["resume", "size", "stop"]

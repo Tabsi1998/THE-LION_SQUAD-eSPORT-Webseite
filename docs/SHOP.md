@@ -1798,7 +1798,9 @@ Shirt dann über den Shop, **genau einmal je Mitglied** und **ohne Shop-Rechnung
 - **Antrag:** Hat die gewählte Mitgliedsart einen Zusatz und ist der Schalter an, liefert `GET /api/membership/apply/form`
   `club_shirt.sizes` und der Antrag nimmt `shirt_size` an. Die Größe steht am Antrag (`club_shirt`), dazu entsteht der
   Eintrag in `club_shirts` (Stand `waiting_payment`). Geliefert wird an die Antragsanschrift.
-- **Erkennen** (Job `club_shirts`, alle 10 Minuten): die Rechnungen des Mitglieds über die bestätigte Verknüpfung.
+- **Erkennen** (Job `club_shirts`, alle 10 Minuten, je Lauf 50 Einträge reihum nach dem letzten Abgleich
+  `checked_at`): die Rechnungen des Mitglieds über die bestätigte Verknüpfung. Offene Einträge kommen jeden Lauf dran,
+  bestellte nur, solange ihre Bestellung noch nicht bei Printful liegt, und dann höchstens alle 6 Stunden.
   Ausgelöst wird nur, wenn die **früheste Beitragsrechnung** (`fee`, keine Gutschrift) am oder nach dem Antragstag
   (Wiener Tag) ausgestellt und voll bezahlt ist. Gibt es eine ältere Beitragsrechnung, ist es ein Wiedereintritt:
   dann kein Shirt.
@@ -1818,12 +1820,16 @@ Shirt dann über den Shop, **genau einmal je Mitglied** und **ohne Shop-Rechnung
     (`PUT /api/membership/club-shirt/size`), dann wird sofort bestellt.
   - **Schalter aus bei Zahlung:** Es wird nur `paid_while_off` vermerkt, mit Hinweis. Finanzen bestellen einzeln von Hand.
   - **Rückzahlung** (erste Beitragsrechnung aufgegeben oder Beitrags-Gutschrift danach): Vor der Bestellung wird
-    gestoppt. Danach wird storniert, solange nichts bei Printful liegt, sonst kommt ein Hinweis.
-  - **Austritt:** nur ein Hinweis, denn das Shirt ist bezahlt.
+    gestoppt. Nach der Bestellung wird storniert, solange nichts bei Printful liegt. Liegt die Bestellung schon bei
+    Printful, prüft der Job nicht mehr: Eine spätere Rückzahlung klären Finanzen von Hand über die Bestellübersicht.
+  - **Austritt:** nur ein Hinweis, denn das Shirt ist bezahlt. Er kommt bei bestellten Einträgen, solange die
+    Bestellung noch nicht bei Printful liegt; offene Einträge eines Ausgetretenen zahlen nicht und bleiben offen.
 - **Finanzen** (Bereich `finance`):
   - `GET /api/admin/shop/club-shirts`: Liste, Schalter, Größen
   - `PATCH …/config`
-  - `POST …/{id}/action` mit `order` (auch ohne Zahlung oder bei ausgeschaltetem Schalter), `stop`, `resume` oder `size`
+  - `POST …/{id}/action` mit `order` (auch ohne Zahlung oder bei ausgeschaltetem Schalter), `stop`, `resume` oder `size`.
+    Ein Grund ist Pflicht bei `order` und `stop`, bei `resume` und `size` optional (Regel „Grund nur bei kritischen
+    Schritten“, Entscheidung Obmann 27.10.2026).
 
   Alles geht ins Admin-Protokoll (`shop.club_shirt.*`).
 - **Datenschutz:** `club_shirts` steht in der Auskunft (`club_shirt`) und wird mit dem Konto gelöscht. Die Bestellung

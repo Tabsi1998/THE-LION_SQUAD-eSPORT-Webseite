@@ -51,6 +51,8 @@ STATUS_LABELS = {WAITING_PAYMENT: "wartet auf die erste Beitragszahlung", WAITIN
 OPEN = (WAITING_PAYMENT, WAITING_SIZE)
 CLAIM_SECONDS = 300
 BATCH = 50
+# Bestellte Einträge (Rückzahlung, Austritt) braucht es nicht alle 10 Minuten - höchstens alle 6 Stunden.
+ORDERED_RECHECK_HOURS = 6
 MAX_INVOICE_PAGES = 10
 # Solange die Bestellung noch nicht bei Printful liegt, darf eine Rückzahlung sie stornieren.
 BEFORE_PRINTFUL = (shop_order_status.PLACED, shop_order_status.AWAITING_PAYMENT, shop_order_status.PAID,
@@ -356,20 +358,25 @@ async def sweep(db=None) -> dict:
     client = DolibarrClient(settings)
     open_orders = [row["id"] for row in await db.shop_orders.find(
         {"order_source": "club", "status": {"$in": list(BEFORE_PRINTFUL)}}, {"_id": 0, "id": 1}).to_list(BATCH * 4)]
-    query = {"$or": [{"status": {"$in": list(OPEN)}}, {"status": ORDERED, "order_id": {"$in": open_orders}}]}
-    rows = await db.club_shirts.find(query, LIST_FIELDS).sort("updated_at", 1).to_list(BATCH)
+    due = (now_utc() - timedelta(hours=ORDERED_RECHECK_HOURS)).isoformat()
+    query = {"$or": [{"status": {"$in": list(OPEN)}},
+                     {"status": ORDERED, "order_id": {"$in": open_orders},
+                      "$or": [{"checked_at": None}, {"checked_at": {"$lt": due}}]}]}
+    # Nach dem letzten Abgleich, nie geprüfte zuerst: jeder Eintrag kommt reihum dran, auch wenn mehr als BATCH
+    # Mitglieder (noch) nicht zahlen - sonst verhungert die Warteschlange (QA TAB-610).
+    rows = await db.club_shirts.find(query, LIST_FIELDS).sort([("checked_at", 1), ("created_at", 1)]).to_list(BATCH)
     for row in rows:
         counts["looked"] += 1
         try:
             outcome = await evaluate(db, client, settings, row)
             counts[outcome] = counts.get(outcome, 0) + 1
         except DolibarrError as exc:
-            if exc.kind == "not_found":  # Mitglied in Dolibarr gelöscht - die anderen trotzdem abgleichen
-                counts["not_found"] = counts.get("not_found", 0) + 1
-                continue
-            counts["errors"] += 1
-            logger.warning("[club-shirt] Mitgliederverwaltung antwortet nicht (%s)", log_safe(exc.kind))
-            break  # Dolibarr antwortet nicht - der nächste Lauf versucht es wieder
+            if exc.kind != "not_found":
+                counts["errors"] += 1
+                logger.warning("[club-shirt] Mitgliederverwaltung antwortet nicht (%s)", log_safe(exc.kind))
+                break  # Dolibarr antwortet nicht - der nächste Lauf versucht es wieder, dieser Eintrag zuerst
+            # Mitglied in Dolibarr gelöscht - als geprüft vermerken und die anderen trotzdem abgleichen
+            counts["not_found"] = counts.get("not_found", 0) + 1
         except Exception:  # noqa: BLE001 - ein Eintrag hält die anderen nicht auf
             counts["errors"] += 1
             logger.warning("[club-shirt] Eintrag %s nicht abgeglichen", log_safe(row.get("id")), exc_info=True)
@@ -463,6 +470,8 @@ async def _stop(db, row: dict, *, actor_id: str, reason: str, from_status: str |
 async def act(db, shirt_id: str, action: str, *, actor: dict, reason: Any, size: Any = None) -> dict:
     """Aktionen von Finanzen, immer ins Protokoll: ``order`` (jetzt bestellen - auch ohne bezahlte Rechnung oder bei
     ausgeschaltetem Schalter), ``stop``, ``resume``, ``size``."""
+    # Pflicht-Grund nur, wo etwas Kosten auslöst oder abbricht (Bestellen, Stoppen); „Wieder aufnehmen“ und „Größe
+    # ändern“ folgen der Regel „Grund optional“ (Entscheidung Obmann 27.10.2026) - im Protokoll stehen sie trotzdem.
     text = shop_common.clean_reason(reason, required=action in ("order", "stop"))
     row = await db.club_shirts.find_one({"id": shirt_id}, LIST_FIELDS)
     if not row:
