@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/publicSettings";
 import { isGoogleMeasurementId, normalizeGoogleMeasurementId, normalizePlausibleDomain, withoutSecretParams } from "@/lib/analyticsConfig";
 import { useCookieConsent } from "@/components/tls/CookieConsent";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -116,8 +116,7 @@ export function AnalyticsHead() {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await api.get("/settings/public");
-      setSettings(data || {});
+      setSettings(await loadPublicSettings());
     } catch {
       setSettings({});
     }

@@ -25,6 +25,7 @@ import { DiscordLiveLine, useDiscordNow } from "@/components/tls/DiscordNow";
 import { GuestDecoSwitch } from "@/seasons/DecoSwitch";
 import { WhatsNewLink } from "@/components/tls/WhatsNewLink";
 import { api } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/publicSettings";
 import { devWarn } from "@/lib/devWarn";
 import { getCachedBranding, onBrandingUpdated, setCachedBranding } from "@/lib/brandingEvents";
 import { contactLines, footerButtons, footerColumns } from "@/lib/siteFooter";
@@ -64,9 +65,9 @@ export function PublicLayout({ children }) {
   const [headerCompact, setHeaderCompact] = useState(false);
   const loadBranding = useCallback(async () => {
     try {
-      const { data } = await api.get("/settings/public");
-      setCachedBranding(data || {});
-      setBranding(data || {});
+      const data = await loadPublicSettings();
+      setCachedBranding(data);
+      setBranding(data);
     } catch (error) {
       // Das Branding aus dem Zwischenspeicher bleibt stehen - ein Fehlschlag soll keine Seite stören (#937).
       devWarn("Branding nicht nachgeladen", error);

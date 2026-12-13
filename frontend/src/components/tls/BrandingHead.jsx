@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
-import { api, resolveMediaUrl } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/publicSettings";
 import { devWarn } from "@/lib/devWarn";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { onBrandingUpdated, setCachedBranding } from "@/lib/brandingEvents";
@@ -164,8 +165,8 @@ function applyBranding(data) {
 export function BrandingHead() {
   const loadBranding = useCallback(async () => {
     try {
-      const { data } = await api.get("/settings/public");
-      setCachedBranding(data || {});
+      const data = await loadPublicSettings();
+      setCachedBranding(data);
       applyBranding(data);
     } catch (error) {
       // Das Branding aus dem Zwischenspeicher bleibt stehen - ein Fehlschlag soll keine Seite stören (#937).
