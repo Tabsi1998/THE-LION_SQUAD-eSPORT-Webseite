@@ -11,6 +11,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from database import get_db
 from services.permissions import MFA_MESSAGE, is_confirmed_tournament_lead, lead_without_second_factor
 from auth import get_current_user, require_admin, get_optional_user, require_area
+from services.event_public import public_challenge
 from services.visibility import user_can_see
 from services.visibility import hide_unseen_event_links, lead_can_see
 from services.access_links import public_access_link_payload, touch_access_link, validate_access_link
@@ -640,7 +641,8 @@ async def list_challenges(
     if compact:
         visible = [_compact_challenge(c) for c in visible]
         return _page_items(visible, limit, offset, paged)
-    return visible
+    # Gäste und Mitglieder ohne Rechte an der Fast Lap (#2185): nur die erlaubten Felder; Leitung und Helfer sehen alles.
+    return [c if is_staff or c.get("id") in assigned_ids else public_challenge(c) for c in visible]
 
 
 @router.get("/challenges/{slug_or_id}")
@@ -660,6 +662,9 @@ async def get_challenge(slug_or_id: str, include_draft: bool = False, access: st
         event = await _visible_event_summary(c["event_id"], user)
         if event:
             c["event"] = event
+    if not await _has_f1_staff_permission(user, c["id"]):
+        # Gäste und Mitglieder ohne Rechte an der Fast Lap (#2185): nur die erlaubten Felder.
+        return public_challenge(c)
     return c
 
 

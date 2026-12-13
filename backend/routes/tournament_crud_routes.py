@@ -21,7 +21,7 @@ from services.access_links import (
     touch_access_link,
     validate_access_link,
 )
-from services.event_public import public_event
+from services.event_public import public_event, public_tournament
 from services.gaming_platforms import apply_platform
 from services.public_phase import derive_public_phase
 from services.league_scope import is_league_staffel, league_filter, league_label
@@ -380,7 +380,14 @@ async def list_tournaments(status: str | None = None, game_id: str | None = None
                 db, user, league, is_admin=is_admin,
                 own_ids={*participant_visible_ids, *assigned_visible_ids, *(assigned_ids if is_admin else [])})
         return page
-    return tournaments
+    # Gäste und Mitglieder ohne Rechte am Turnier (#2185): nur die erlaubten Felder. Leitung und eingesetzte Helfer sehen alles.
+    return [t if _sees_all_of(t, is_admin, staffeln, assigned_ids) else public_tournament(t) for t in tournaments]
+
+
+def _sees_all_of(t: dict, is_admin: bool, staffeln, assigned_ids) -> bool:
+    if t.get("id") in assigned_ids:
+        return True
+    return is_admin and (not is_league_staffel(t) or staffeln.covers(t))
 
 
 @router.get("/{slug_or_id}")
@@ -422,7 +429,8 @@ async def get_tournament(slug_or_id: str, include_draft: bool = False, access: s
         league_table.strip_lead_fields(t)
         return onsite_access.slim_view(t)
     # Was die Person hier darf (#1353): die Verwaltung zeigt Knöpfe nur nach diesen Feldern.
-    t.update(await tournament_rights(user, t["id"]))
+    rights = await tournament_rights(user, t["id"])
+    t.update(rights)
     if is_league_staffel(t):
         # Kopf der Staffel-Verwaltung (#2109): „Liga 1 · Staffel A – Season öffnen · Ligaseite“.
         # Der Admin-Pfad der Season nur für die Verwaltung (Turnierleitung oder Strukturrechte).
@@ -471,6 +479,10 @@ async def get_tournament(slug_or_id: str, include_draft: bool = False, access: s
     if not is_admin:
         # Das Event als Klammer nur, wenn die Person es sehen darf (#1473) - auch für Teilnehmende ohne Mitgliedschaft.
         await hide_unseen_event_links(db, user, [t])
+    if not is_admin and not any(rights.values()):
+        # Gäste und Mitglieder ohne Rechte am Turnier (#2185): nur die erlaubten Felder - Helfer mit irgendeinem Recht und die
+        # Leitung brauchen für ihre Ansichten weiter alles.
+        return public_tournament(t)
     return t
 
 
