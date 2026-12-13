@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Download, ExternalLink, FileImage, History, Package, ReceiptText, StickyNote } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, ExternalLink, FileImage, History, MessageCircleQuestion, Package, ReceiptText, StickyNote } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
@@ -31,6 +31,10 @@ const EVENT_LABELS = {
   "order.attention_resolved": "Markierung erledigt",
   "order.precheck": "Vorab-Prüfung",
   "order.shipping_fallback": "Versand mit Ersatzpauschale",
+  "order.query": "Rückfrage an den Käufer",
+  "order.attention": "Markierung",
+  "order.price_check_blocked": "Preis nicht prüfbar",
+  "order.payment_reminder": "Zahlungserinnerung",
 };
 
 function Section({ title, icon: Icon, children, testId }) {
@@ -240,6 +244,22 @@ function OrderDetail({ orderId }) {
     }
   };
 
+  // Rückfrage an den Käufer (#1722): je Anlass einmal - der Server lehnt eine zweite ab (409).
+  const ask = async (topic) => {
+    if (busy) return;
+    setBusy(`query-${topic}`);
+    try {
+      await api.post(`${BASE}/${orderId}/query`, { topic });
+      toast.success("Rückfrage geht an den Käufer.");
+      await load();
+    } catch (err) {
+      toast.error(formatRequestError(err, "Die Rückfrage wurde nicht gesendet."));
+      if (err?.response?.status === 409) await load();
+    } finally {
+      setBusy("");
+    }
+  };
+
   const saveNote = async (event) => {
     event.preventDefault();
     if (note.trim().length < 2 || busy) return;
@@ -264,7 +284,7 @@ function OrderDetail({ orderId }) {
   if (error) return <div className="mt-5 space-y-3">{back}<p role="alert" className="tls-type-small text-warn" data-testid="shop-order-error">{error}</p></div>;
   if (!data) return <div className="mt-5">{back}</div>;
 
-  const { order, items = [], events = [], actions = [], precheck } = data;
+  const { order, items = [], events = [], actions = [], precheck, query_topics: queryTopics = [] } = data;
   const frozen = order.frozen || {};
   const labels = data.status_labels || {};
 
@@ -369,6 +389,22 @@ function OrderDetail({ orderId }) {
         <p className="tls-type-small text-white/70">{precheck ? `${precheck.result_label} · ${formatWhen(precheck.at)}` : "Noch nicht geprüft."}</p>
       </Section>
 
+      {queryTopics.length > 0 && (
+        <Section title="Rückfrage an den Käufer" icon={MessageCircleQuestion} testId="shop-order-query">
+          <p className="tls-type-small text-white/55">
+            Fehlt etwas, bekommt der Käufer eine Mail und eine Meldung mit Link zur Bestellung – ohne Betrag und ohne Anschrift. Je Anlass geht das einmal.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {queryTopics.map((topic) => (
+              <button key={topic.key} type="button" onClick={() => ask(topic.key)} disabled={Boolean(topic.asked_at) || Boolean(busy)}
+                className="tls-btn tls-btn--secondary min-h-10 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid={`shop-order-query-${topic.key}`}>
+                {topic.label}{topic.asked_at ? ` · gefragt ${formatWhen(topic.asked_at)}` : ""}
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
       <Section title="Verlauf" icon={History} testId="shop-order-events">
         <ol className="space-y-1 tls-type-small">
           {events.map((event) => (
@@ -377,6 +413,8 @@ function OrderDetail({ orderId }) {
               <span>{wordFor(EVENT_LABELS, event.kind, "Ereignis")}</span>
               {event.kind === "order.status" && <span className="text-white/60">{wordFor(labels, event.data?.from)} → {wordFor(labels, event.data?.to)}{event.data?.reason ? ` – ${event.data.reason}` : ""}</span>}
               {event.kind === "order.note" && <span className="text-white/60">{event.data?.text}</span>}
+              {event.kind === "order.attention" && <span className="text-white/60">{event.data?.reason}</span>}
+              {event.kind === "order.query" && <span className="text-white/60">{wordFor(Object.fromEntries(queryTopics.map((topic) => [topic.key, topic.label])), event.data?.topic)}</span>}
             </li>
           ))}
         </ol>

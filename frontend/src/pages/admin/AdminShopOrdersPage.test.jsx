@@ -111,3 +111,29 @@ test("Unbekannte Bestellung zeigt den Fehler", async () => {
   show("/admin/shop/orders/gibts-nicht");
   expect(await screen.findByTestId("shop-order-error")).toHaveTextContent("nicht gefunden");
 });
+
+test("Rückfrage an den Käufer (#1722): je Anlass ein Knopf, schon gefragt ist gesperrt, der Verlauf nennt den Anlass", async () => {
+  const topics = [
+    { key: "address", label: "Anschrift unvollständig", asked_at: null },
+    { key: "gamertag", label: "Gamertag nicht bestätigt", asked_at: "2026-12-02T09:00:00Z" },
+  ];
+  const asked = { ...DETAIL, query_topics: topics.map((topic) => ({ ...topic, asked_at: topic.asked_at || "2026-12-03T09:00:00Z" })),
+    events: [...DETAIL.events, { id: "e2", kind: "order.query", at: "2026-12-03T09:00:00Z", data: { topic: "address" } }] };
+  apiMock.get.mockResolvedValueOnce({ data: { ...DETAIL, query_topics: topics } }).mockResolvedValue({ data: asked });
+  apiMock.post.mockResolvedValue({ data: {} });
+  show("/admin/shop/orders/o1");
+  const address = await screen.findByTestId("shop-order-query-address");
+  expect(screen.getByTestId("shop-order-query-gamertag")).toBeDisabled();
+  fireEvent.click(address);
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/shop/orders/o1/query", { topic: "address" }));
+  await waitFor(() => expect(screen.getByTestId("shop-order-query-address")).toBeDisabled());
+  expect(screen.getByTestId("shop-order-event-order.query")).toHaveTextContent("Rückfrage an den Käufer");
+  expect(screen.getByTestId("shop-order-event-order.query")).toHaveTextContent("Anschrift unvollständig");
+});
+
+test("ohne Anlässe vom Server gibt es keinen Abschnitt Rückfrage", async () => {
+  apiMock.get.mockResolvedValue({ data: DETAIL });
+  show("/admin/shop/orders/o1");
+  await screen.findByTestId("shop-order-detail");
+  expect(screen.queryByTestId("shop-order-query")).toBeNull();
+});

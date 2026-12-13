@@ -308,6 +308,7 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.order.precheck": "Vorab-Prüfung einer Bestellung ausgeführt",
     # Bestellübersicht (#1723): Einzelansicht mit Anschrift, Statuswechsel durch Finanzen, Export für den Kassier
     "shop.order.view": "Bestellung mit Anschrift angesehen",
+    "shop.order.query": "Rückfrage an den Käufer ausgelöst",
     "shop.order.status": "Stand einer Bestellung durch Finanzen geändert",
     "shop.order.export": "Bestellungen als CSV exportiert",
 }
