@@ -126,7 +126,7 @@ def test_missing_match_source_returns_none():
 
 
 def test_structure_read_observation_emits_bounded_metrics(caplog):
-    caplog.set_level("INFO", logger="tls.competition_read")
+    caplog.set_level("DEBUG", logger="tls.competition_read")
     model = asyncio.run(load_competition_read_model(FakeDb(), "t1"))
 
     metrics = observe_structure_read(model.structure_snapshot(), surface="unit")
@@ -135,6 +135,16 @@ def test_structure_read_observation_emits_bounded_metrics(caplog):
     assert metrics["source_counts"] == {"stage": 1}
     assert metrics["integrity_issue_count"] == 0
     assert "surface=unit" in caplog.text
+
+
+def test_a_clean_read_is_no_info_line(caplog):
+    """#1804: vorher eine INFO-Zeile je Lesen (Turnierbaum bei jedem Seitenaufruf) - jetzt nur noch DEBUG."""
+    caplog.set_level("INFO", logger="tls.competition_read")
+    model = asyncio.run(load_competition_read_model(FakeDb(), "t1"))
+
+    observe_structure_read(model.structure_snapshot(), surface="unit")
+
+    assert "surface=unit" not in caplog.text
 
 
 def test_registration_read_and_status_counts_cover_the_graph_store():
