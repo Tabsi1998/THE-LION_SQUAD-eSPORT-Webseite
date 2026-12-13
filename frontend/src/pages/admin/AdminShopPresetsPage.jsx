@@ -6,6 +6,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 import { api, formatRequestError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { formatCm } from "@/lib/shopPlacement";
+import { wordFor } from "@/lib/adminWords";
 import {
   differsFromDefault, dpiAt, draftToPreset, draftToRules, FAMILY_ORDER, MAX_PRESETS, newPresetDraft, presetToDraft, rulesToDraft, sampleBox,
   SAMPLE_AREA_CM, samePresets, sameRules, setsUsing,
@@ -67,7 +68,7 @@ function Sketch({ preset, testId }) {
     <div className="relative w-20 shrink-0 border border-dashed border-white/30 bg-black/30 rounded-[2px]" style={{ aspectRatio: `${SAMPLE_AREA_CM.width} / ${SAMPLE_AREA_CM.height}` }}
       aria-hidden="true" data-testid={testId}>
       {box ? (
-        <span className={`absolute border ${preset.kind === "motif" ? "border-brand bg-brand/25" : "border-dashed border-brand bg-brand/10"}`}
+        <span className={`absolute border ${preset.kind === "motif" ? "border-brand bg-brand/20" : "border-dashed border-brand bg-brand/10"}`}
           style={{ left: pct(box.left, SAMPLE_AREA_CM.width), top: pct(box.top, SAMPLE_AREA_CM.height), width: pct(box.width, SAMPLE_AREA_CM.width), height: pct(box.height, SAMPLE_AREA_CM.height) }} />
       ) : <span className="absolute inset-0 flex items-center justify-center text-center tls-type-small text-white/40 px-1">folgt dem Motiv</span>}
     </div>
@@ -105,9 +106,9 @@ function PresetCard({ draft, labels, sets, defaults, onChange, onRemove, onReset
         <legend className="tls-type-small text-white/70">Gilt für</legend>
         <div className="flex flex-wrap gap-2">
           {FAMILY_ORDER.map((name) => (
-            <label key={name} className={`min-h-9 px-3 tls-type-small border rounded-sm inline-flex items-center gap-2 cursor-pointer transition-colors duration-150 ${draft.families.includes(name) ? "border-brand bg-brand/10" : "border-white/10 hover:border-white/30"}`}>
+            <label key={name} className={`min-h-9 px-3 tls-type-small border rounded-sm inline-flex items-center gap-2 cursor-pointer transition-colors ${draft.families.includes(name) ? "border-brand bg-brand/10" : "border-white/10 hover:border-white/30"}`}>
               <input type="checkbox" checked={draft.families.includes(name)} disabled={disabled} onChange={() => toggleFamily(name)} className="w-4 h-4 accent-brand" data-testid={`${testId}-family-${name}`} />
-              {families[name] || name}
+              {wordFor(families, name, "andere Fläche")}
             </label>
           ))}
         </div>
@@ -175,9 +176,9 @@ function RulesFields({ draft, onChange, labels, errors, disabled }) {
         <legend className="tls-type-small text-white/70">Sicherheitsrand je Art der Fläche (cm) - so weit bleibt jede Ebene vom Rand</legend>
         <div className="grid gap-2 grid-cols-2 sm:grid-cols-5">
           {FAMILY_ORDER.map((name) => (
-            <Field key={name} label={families[name] || name} error={errors[`margin_${name}`]} hint={inch(draft.margins[name])}>
+            <Field key={name} label={wordFor(families, name, "andere Fläche")} error={errors[`margin_${name}`]} hint={inch(draft.margins[name])}>
               <NumberInput value={draft.margins[name]} disabled={disabled} onChange={(value) => set({ margins: { ...draft.margins, [name]: value } })}
-                testId={`shop-presets-rules-margin-${name}`} label={`Sicherheitsrand ${families[name] || name} in cm`} />
+                testId={`shop-presets-rules-margin-${name}`} label={`Sicherheitsrand ${wordFor(families, name, "andere Fläche")} in cm`} />
             </Field>
           ))}
         </div>
@@ -314,7 +315,7 @@ export default function AdminShopPresetsPage() {
           </Section>
         )}
 
-        <div className="sticky bottom-0 z-10 border border-white/10 bg-surface-1/95 backdrop-blur rounded-sm p-3 space-y-2" data-testid="shop-presets-save-bar">
+        <div className="sticky bottom-0 z-10 border border-white/10 bg-[#121212]/95 backdrop-blur rounded-sm p-3 space-y-2" data-testid="shop-presets-save-bar">
           {checked.problems.map((text) => <p key={text} className="tls-type-small text-warn" role="alert">{text}</p>)}
           {checked.lost.length > 0 && (
             <p className="tls-type-small text-warn inline-flex items-start gap-1" role="status" data-testid="shop-presets-lost-sets">

@@ -386,8 +386,8 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
         return (
           <span key={`scale-${item.index}`} role="presentation" aria-hidden="true"
             onPointerDown={(event) => onScaleDown(event, item)} onPointerMove={onScaleMove} onPointerUp={onScaleStop} onPointerCancel={onScaleStop} onLostPointerCapture={onScaleStop}
-            className="absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/2 touch-none cursor-nwse-resize flex items-center justify-center"
-            style={{ left: `${right * 100}%`, top: `${bottom * 100}%` }} data-testid={`${testId}-layer-${item.index}-scale`}>
+            className="absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/2 touch-none flex items-center justify-center"
+            style={{ left: `${right * 100}%`, top: `${bottom * 100}%`, cursor: "nwse-resize" }} data-testid={`${testId}-layer-${item.index}-scale`}>
             <span className="block w-3 h-3 rounded-[2px] border-2 border-brand bg-black shadow" />
           </span>
         );
