@@ -89,7 +89,8 @@ async def test_alt_text_release_order_cover_and_delete(flow):
     assert renamed.status_code == 200
     hidden = await flow.patch(f"{base}/{photo_id}", json={"published": False})
     assert hidden.status_code == 200
-    assert (await flow.post(f"{base}/{photo_id}/cover", json={})).status_code == 400  # nicht freigegeben
+    unpublished_cover = await flow.post(f"{base}/{photo_id}/cover", json={})
+    assert unpublished_cover.status_code == 400  # nicht freigegeben
 
     stale = await flow.put(f"{base}/order", json={"ids": [photo_id]})
     assert stale.status_code == 400
@@ -129,10 +130,13 @@ async def test_only_finance_changes_the_gallery(flow):
     base = f"/api/admin/shop/products/{item['id']}/images"
     for name in REFUSED:
         flow.act_as(who[name])
-        assert (await upload(flow, item)).status_code == 403
-        assert (await flow.patch(f"{base}/{stored['id']}", json={"published": False})).status_code == 403
-        assert (await flow.put(f"{base}/order", json={"ids": [stored["id"]]})).status_code == 403
-        assert (await flow.post(f"{base}/{stored['id']}/cover", json={})).status_code == 403
-        assert (await flow.delete(f"{base}/{stored['id']}")).status_code == 403
+        answers = [
+            await upload(flow, item),
+            await flow.patch(f"{base}/{stored['id']}", json={"published": False}),
+            await flow.put(f"{base}/order", json={"ids": [stored["id"]]}),
+            await flow.post(f"{base}/{stored['id']}/cover", json={}),
+            await flow.delete(f"{base}/{stored['id']}"),
+        ]
+        assert [answer.status_code for answer in answers] == [403] * 5
     assert await flow.db.shop_product_images.count_documents({}) == 1
     assert await flow.db.audit_logs.count_documents({"action": "shop.product.images"}) == 0
