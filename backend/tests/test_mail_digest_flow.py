@@ -139,7 +139,7 @@ async def test_one_digest_at_the_slot_and_nothing_twice(flow, monkeypatch):
     assert jobs[0]["subject"] == "Deine Sammel-Mail: 3 Neuigkeiten"
     assert all(f"Winter Cup {number}" in jobs[0]["html"] for number in (1, 2, 3))
     assert "Turnier-Updates" in jobs[0]["html"]
-    assert "/profile?tab=notifications&amp;bereich=mail" in jobs[0]["html"]
+    assert "/mein-bereich/benachrichtigungen?bereich=mail" in jobs[0]["html"]
     assert (await mail_digest.send_due(flow.db, _utc("2026-11-26T06:05:00")))["digests"] == 0
     assert len(await _jobs(flow)) == 1
 

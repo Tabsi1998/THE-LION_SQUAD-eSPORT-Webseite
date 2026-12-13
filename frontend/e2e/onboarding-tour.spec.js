@@ -119,7 +119,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await expect(page.getByTestId("onboarding-progress")).toHaveText("1 von 6");
       await expect(page.getByTestId("onboarding-next")).toBeFocused();
       await expect.poll(() => server.calls.map((call) => call.path)).toContain("/users/me/onboarding/seen");
-      // Der Bereich leuchtet auf: am Handy „Profil“ unten, am PC das Benutzermenü oben.
+      // Der Bereich leuchtet auf: am Handy „Mein Bereich“ unten, am PC das Benutzermenü oben.
       const ring = page.getByTestId("onboarding-ring");
       await expect(ring).toBeVisible();
       const target = page.getByTestId(phone ? "bottom-nav-profile" : "nav-user");

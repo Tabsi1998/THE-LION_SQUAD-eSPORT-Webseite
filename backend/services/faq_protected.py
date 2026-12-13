@@ -42,7 +42,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "verein-mitgliedschaft",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/membership", "label": "Zu Meine Mitgliedschaft"},
+        "link": {"to": "/mein-bereich/mitgliedschaft", "label": "Zu Meine Mitgliedschaft"},
     },
     {
         "id": "versammlung-zusagen",
@@ -51,7 +51,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "verein-mitgliedschaft",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/meetings", "label": "Zu den Versammlungen"},
+        "link": {"to": "/mein-bereich/verein/versammlungen", "label": "Zu den Versammlungen"},
     },
     {
         "id": "vereinsdokumente",
@@ -60,7 +60,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "verein-mitgliedschaft",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/documents", "label": "Zu den Vereinsdokumenten"},
+        "link": {"to": "/mein-bereich/verein/dokumente", "label": "Zu den Vereinsdokumenten"},
     },
     {
         "id": "mitgliedsnummer",
@@ -69,7 +69,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "verein-mitgliedschaft",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/membership", "label": "Zu Meine Mitgliedschaft"},
+        "link": {"to": "/mein-bereich/mitgliedschaft", "label": "Zu Meine Mitgliedschaft"},
     },
     {
         "id": "mitgliederverzeichnis",
@@ -78,7 +78,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "verein-mitgliedschaft",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/membership", "label": "Zu Meine Mitgliedschaft"},
+        "link": {"to": "/mein-bereich/mitgliedschaft", "label": "Zu Meine Mitgliedschaft"},
     },
     {
         "id": "austritt",
@@ -87,7 +87,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "verein-mitgliedschaft",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/membership", "label": "Zu Meine Mitgliedschaft"},
+        "link": {"to": "/mein-bereich/mitgliedschaft", "label": "Zu Meine Mitgliedschaft"},
     },
     # Helferdienste - nur für Mitglieder.
     {
@@ -98,7 +98,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
         "haeufig": True,
-        "link": {"to": "/members/helfen", "label": "Zu den Helferdiensten"},
+        "link": {"to": "/mein-bereich/verein/helfen", "label": "Zu den Helferdiensten"},
     },
     {
         "id": "helferdienst-absagen",
@@ -107,7 +107,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "helferdienste",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/helfen", "label": "Zu den Helferdiensten"},
+        "link": {"to": "/mein-bereich/verein/helfen", "label": "Zu den Helferdiensten"},
     },
     {
         "id": "helferdienst-stand",
@@ -116,7 +116,7 @@ PROTECTED_QUESTIONS: tuple[dict, ...] = (
         "bereich": "helferdienste",
         "rollen": ["mitglied"],
         "sichtbar_fuer": "mitglied",
-        "link": {"to": "/members/helfen", "label": "Zu den Helferdiensten"},
+        "link": {"to": "/mein-bereich/verein/helfen", "label": "Zu den Helferdiensten"},
     },
     {
         "id": "mein-dienst",

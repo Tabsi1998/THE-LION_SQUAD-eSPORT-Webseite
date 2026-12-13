@@ -365,7 +365,7 @@ async def send_direct_message(user_id: str, body: DirectMessageCreate, request: 
         sender_name=_label(me),
         preview=chat_message_preview(doc, 300),
         url=await build_public_url(f"/messages/{me['id']}"),
-        preferences_url=await build_public_url("/profile?tab=notifications"),
+        preferences_url=await build_public_url("/mein-bereich/benachrichtigungen"),
         dedupe_key=f"direct_message:{doc['id']}:{recipient['id']}",
         mail_meta={
             "kind": "direct_message",

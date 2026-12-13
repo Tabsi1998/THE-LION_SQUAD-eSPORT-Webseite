@@ -2,11 +2,11 @@
 
 Die Schichten stehen weiter nur im Vereinsmodul (Dolibarr, ``dolibarr_helper_shifts``) - die Website zählt nur, was
 dort frei ist, und schickt den Aufruf. Der Vorstand sieht die offenen Schichten über seinen eigenen Weg zur Akte
-(dieselbe Ansicht wie unter /members/helfen) und sendet je Veranstaltung höchstens einen Aufruf am Tag (Wiener Tag).
+(dieselbe Ansicht wie unter /mein-bereich/verein/helfen) und sendet je Veranstaltung höchstens einen Aufruf am Tag (Wiener Tag).
 
 - Empfänger: nur aktive Vereinsmitglieder (Mitgliedschaft aktiv oder Ehrenmitglied), nie Gäste oder Community.
   Wer das Thema „Helferdienste“ in den Benachrichtigungen ausschaltet, bekommt nichts (Glocke, Push, Discord).
-- „Ich helfe“: die Meldung führt zu /members/helfen mit der Veranstaltung oben; angefragt wird über den bestehenden
+- „Ich helfe“: die Meldung führt zu /mein-bereich/verein/helfen mit der Veranstaltung oben; angefragt wird über den bestehenden
   Weg, bestätigt wie bisher im Vereinsmodul.
 - Erinnerung am Vortag (täglich am Nachmittag): nur an Bestätigte - das Vereinsmodul sagt je Person, welche Dienste
   bestätigt sind. Je Person und Dienst genau einmal.
@@ -126,7 +126,7 @@ async def send_call(db, board_user: dict, event_id: int, *, today: date | None =
             uid,
             title=f"Helfer gesucht: {event['label']}",
             body=event["text"],
-            url=f"/members/helfen?event={int(event_id)}",
+            url=f"/mein-bereich/verein/helfen?event={int(event_id)}",
             kind=CALL_KIND,
             meta={"category": TOPIC, "event_id": int(event_id), "dedupe_key": f"helper_call:{int(event_id)}:{day.isoformat()}"},
         )
@@ -161,7 +161,7 @@ async def send_reminders(db, *, today: date | None = None) -> dict:
                     uid,
                     title=f"Morgen hilfst du: {shift.get('label')}",
                     body=f"{event.get('label')} · {shift_line(shift)}. Danke, dass du dabei bist!",
-                    url=f"/members/helfen?event={event['id']}",
+                    url=f"/mein-bereich/verein/helfen?event={event['id']}",
                     kind=REMINDER_KIND,
                     meta={"category": TOPIC, "event_id": event["id"], "shift_id": shift.get("id"),
                           "dedupe_key": f"helper_reminder:{event['id']}:{shift.get('id')}:{uid}"},

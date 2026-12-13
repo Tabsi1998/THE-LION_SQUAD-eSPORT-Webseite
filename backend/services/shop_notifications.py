@@ -166,7 +166,7 @@ async def _mail(send_user_template, user: dict, template: str, *, dedupe_key: st
             user, template, category=TOPIC, dedupe_key=dedupe_key,
             mail_meta={"kind": template, "user_id": user["id"], "order_id": order_id},
             display_name=user.get("display_name") or user.get("username") or "",
-            preferences_url=await build_public_url("/profile?tab=notifications"), **values)
+            preferences_url=await build_public_url("/mein-bereich/benachrichtigungen"), **values)
     except Exception as exc:  # noqa: BLE001 - die Meldung in der Glocke steht schon
         logger.warning("[shop] Mail zu Bestellung %s nicht eingereiht: %s", log_safe(order_id), log_safe(exc))
 

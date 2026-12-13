@@ -47,7 +47,7 @@ async def tell_rights_change(db, user_id: str | None, headline: str, before: set
         missing = bool(gained & MFA_AREAS) and not user.get("mfa_enabled")
         await create_user_notification(
             user_id, title="Deine Rechte im Verein haben sich geändert", body=_sentence(headline, gained, lost, missing),
-            url="/profile?tab=security" if missing else "", kind="rights_change",
+            url="/mein-bereich/konto" if missing else "", kind="rights_change",
         )
     except Exception:  # noqa: BLE001 - die Meldung darf die Änderung nicht aufhalten
         logger.exception("Meldung zur Rechteänderung fehlgeschlagen")

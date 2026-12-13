@@ -77,7 +77,7 @@ async def tell_status_change(user: dict, membership: dict, status: str, *, notif
         return SKIPPED
     template_key, title, body = notice
     # Der Mitgliederbereich steht nur Mitgliedern offen - wer nicht mehr aktiv ist, käme dort nicht weiter.
-    await tell_person(user.get("id"), title, body, "/members/membership" if status in ACTIVE_NOTICES else "")
+    await tell_person(user.get("id"), title, body, "/mein-bereich/mitgliedschaft" if status in ACTIVE_NOTICES else "")
     if not user.get("email"):
         return NO_ADDRESS
     values = {"display_name": user.get("display_name") or user.get("username")}

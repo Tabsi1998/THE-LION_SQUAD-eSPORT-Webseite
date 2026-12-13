@@ -46,7 +46,7 @@ PREVIEW_URL = "/api/moderation/media-scan/{id}/preview"
 # Platzhalter statt Bild (#415): was die Adresse eines Uploads liefert, solange er in der Quarantäne liegt.
 PLACEHOLDER_TEXT = {"review": "Bild wird geprüft", "blocked": "Bild entfernt - Moderation"}
 _placeholders: dict[str, bytes] = {}
-STANDING_URL = "/my/penalties"
+STANDING_URL = "/mein-bereich/rechnungen?tab=strafen"
 
 # Tests hängen hier einen MockTransport (Google Vision) ein und füllen `fake_results`; ohne Ergebnis
 # antwortet der Testanbieter „harmlos“. Im Testbetrieb läuft die Prüfung sofort im Upload (auto_process),

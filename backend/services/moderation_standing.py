@@ -42,7 +42,7 @@ DEFAULT_LEVELS = [
     {"strikes": 3, "action": "suspension", "chat_hours": 0},
 ]
 DEFAULT_TTL_MONTHS = 12
-STANDING_URL = "/my/penalties"
+STANDING_URL = "/mein-bereich/rechnungen?tab=strafen"
 MODERATION_ROLES = ("moderator", "tournament_admin", "club_admin", "superadmin")
 GONE_ACCOUNT = "Gelöschtes Konto"
 

@@ -39,7 +39,7 @@ def day_text(day: str) -> str:
 
 def invoice_path(invoice_id: int) -> str:
     """Der Weg zum Beleg im Konto - die Rechnungsliste öffnet ihn gleich (Web: das PDF, App: der Beleg)."""
-    return f"/profile?tab=invoices&invoice=d-{int(invoice_id)}"
+    return f"/mein-bereich/rechnungen?invoice=d-{int(invoice_id)}"
 
 
 def notice_text(source: str, state: dict, order: dict) -> dict:
@@ -110,7 +110,7 @@ async def send_due(db, order_id: str, state: dict | None = None) -> bool:
             mail_meta={"kind": KIND, "user_id": user["id"], "order_id": order_id},
             display_name=user.get("display_name") or user.get("username") or "",
             source=source, amount=text["amount"], due_on=text["due_on"], paid="ja" if text["paid"] else "",
-            url=await build_public_url(path), preferences_url=await build_public_url("/profile?tab=notifications"),
+            url=await build_public_url(path), preferences_url=await build_public_url("/mein-bereich/benachrichtigungen"),
         )
     except Exception as exc:  # die Meldung im Postfach steht schon - eine Mail, die nicht in die Warteschlange kommt, ist kein Abbruch
         logger.warning("[billing] Mail zu Beleg %s nicht eingereiht: %s", invoice_id, exc)

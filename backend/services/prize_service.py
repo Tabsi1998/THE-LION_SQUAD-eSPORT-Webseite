@@ -140,7 +140,7 @@ async def auto_create_for_tournament(tid: str) -> int:
                         recipient,
                         "Gewinn vorgemerkt",
                         f"{place_phrase(doc.get('place_label'), place)} bei {t.get('title') or 'dem Turnier'}: {prize_text}. Sobald der Gewinn abholbereit ist, bekommst du die nächste Meldung.",
-                        url="/me/prizes",
+                        url="/mein-bereich/rechnungen?tab=gewinne",
                         kind="prize_pending",
                         meta={"tournament_id": tid, "pickup_id": doc["id"], "place": place},
                     )
@@ -217,7 +217,7 @@ async def sync_league_reward_prizes(db, tournament: dict, wanted: list[dict]) ->
                     recipient, "Gewinn vorgemerkt",
                     f"{doc['place_label'] or place_phrase(None, doc['place'])} bei {tournament.get('title') or 'der Liga'}: "
                     f"{doc['prize_value'] or doc['prize_label']}. Sobald der Gewinn abholbereit ist, bekommst du die nächste Meldung.",
-                    url="/me/prizes", kind="prize_pending",
+                    url="/mein-bereich/rechnungen?tab=gewinne", kind="prize_pending",
                     meta={"tournament_id": tid, "pickup_id": doc["id"], "place": doc["place"], "dedupe_key": f"prize-pending:{doc['id']}"},
                 )
             except Exception:
@@ -338,7 +338,7 @@ async def _sync_f1_prizes(challenge_id: str, *, review_stale: bool) -> dict:
                 user_id,
                 "Fast-Lap Gewinn vorgemerkt",
                 f"{source_label}: {place_label} bei {challenge.get('title') or 'Fast Lap'} - {prize_text}. Sobald der Gewinn abholbereit ist, bekommst du die nächste Meldung.",
-                url="/me/prizes",
+                url="/mein-bereich/rechnungen?tab=gewinne",
                 kind="prize_pending",
                 meta={"source_type": "fastlap", "challenge_id": challenge_id, "pickup_id": doc["id"], "place": place, "source_key": source_key},
             )
@@ -418,7 +418,7 @@ async def _notify_prize(db, pickup: dict, *, template: str, title: str, body: st
                 meta["tournament_id"] = pickup["tournament_id"]
             if dedupe_key:
                 meta["dedupe_key"] = dedupe_key
-            await create_user_notification(recipient, title, body, url="/me/prizes", kind="prize_status", meta=meta)
+            await create_user_notification(recipient, title, body, url="/mein-bereich/rechnungen?tab=gewinne", kind="prize_status", meta=meta)
             user = await db.users.find_one(
                 {"id": recipient},
                 {"_id": 0, "id": 1, "email": 1, "display_name": 1, "username": 1, "newsletter_consent": 1,

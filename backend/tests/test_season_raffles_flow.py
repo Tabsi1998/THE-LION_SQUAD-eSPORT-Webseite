@@ -244,7 +244,7 @@ async def test_ziehung_mit_protokoll_gewinner_privat_und_nie_ein_name_nach_ausse
     # Nur wer gewonnen hat, bekommt eine Nachricht - privat.
     notes = [row async for row in flow.db.notifications.find({}, {"_id": 0})]
     assert sorted(row["user_id"] for row in notes) == sorted(winners)
-    assert all(row["title"] == "Du hast gewonnen!" and row["url"] == "/me/prizes" and row["kind"] == "prize_pending" and "TLS-Hoodie" in row["body"] for row in notes)
+    assert all(row["title"] == "Du hast gewonnen!" and row["url"] == "/mein-bereich/rechnungen?tab=gewinne" and row["kind"] == "prize_pending" and "TLS-Hoodie" in row["body"] for row in notes)
 
     loser = next(user for user in users[:3] if user["id"] not in winners)
     winner = next(user for user in users[:3] if user["id"] in winners)

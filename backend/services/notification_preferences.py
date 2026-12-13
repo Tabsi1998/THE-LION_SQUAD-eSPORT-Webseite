@@ -672,7 +672,7 @@ def _format_de_datetime(value: Any) -> str:
 async def newsletter_mail_values(kind: str, item: dict) -> tuple[str, dict]:
     """Vorlage und Werte des Newsletters zu einer News oder einem Event - für den Versand und die Vorschau (#2119 ML5)."""
     base = await _site_base_url()
-    preferences_url = f"{base}/profile?tab=notifications"
+    preferences_url = f"{base}/mein-bereich/benachrichtigungen"
     slug_or_id = item.get("slug") or item.get("id")
     if kind == "news":
         return "newsletter_news", {

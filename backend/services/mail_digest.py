@@ -50,7 +50,7 @@ SHOWN_MAX = 200
 # Was der Versand vom Konto braucht - nie die privaten Felder (services/private_fields.py).
 USER_FIELDS = {"_id": 0, "id": 1, "email": 1, "display_name": 1, "username": 1, "is_active": 1, "is_banned": 1, "mail_digest": 1,
                "newsletter_consent": 1, "notification_preferences": 1}
-SETTINGS_PATH = "/profile?tab=notifications&bereich=mail"
+SETTINGS_PATH = "/mein-bereich/benachrichtigungen?bereich=mail"
 MEMBER_STATUSES = ("active", "honorary")
 
 
@@ -249,7 +249,7 @@ async def preview(db, display_name: str) -> dict:
         {"category": "tournament_updates", "subject": "Liga 1: Neue Rundnachricht", "preview": "Spieltag 4 ist verschoben.",
          "url": f"{base}/liga"},
         {"category": "prize_updates", "subject": "Dein Gewinn ist bereit", "preview": "Gutschein 50 € – abholbar bis 31.10.2026.",
-         "url": f"{base}/my/prizes"},
+         "url": f"{base}/mein-bereich/rechnungen?tab=gewinne"},
         {"category": "community_messages", "subject": "Neue Nachricht von Max", "preview": "Bist du am Samstag dabei?",
          "url": f"{base}/messages"},
     ]

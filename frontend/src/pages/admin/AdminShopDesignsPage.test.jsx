@@ -549,7 +549,8 @@ test("Ersatzfarbe und Schwelle: Beispiele folgen der Schwelle, Speichern schickt
   await waitFor(() => expect(save).toBeEnabled(), { timeout: 5000 });
   await user.click(save);
   await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/shop/designs/motif-settings", { light_ink: "#0a2540", threshold: 0.5, reason: "Vereins-Dunkelblau" }), { timeout: 5000 });
-});
+  // Der ganze Test braucht mit Coverage in der CI über 5 s (die Vorgabe je Test) - die Fristen oben sollen greifen können.
+}, 20_000);
 
 test("die Schwellen der Paar-Prüfung stehen in Prozent und gehen als Anteil an den Server - nur geänderte", async () => {
   apiMock.put.mockResolvedValue({ data: view() });

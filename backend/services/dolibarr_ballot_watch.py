@@ -57,7 +57,7 @@ async def _notify_opened(db, user_ids: list[str], ballot_ids: set[int]) -> int:
         for ballot in view.get("ballots") or []:
             if ballot["id"] not in ballot_ids or not ballot["can_vote"]:
                 continue
-            note = await create_user_notification(user_id, "Abstimmung offen", ballot["question"], url="/members/meetings", kind="ballot_open",
+            note = await create_user_notification(user_id, "Abstimmung offen", ballot["question"], url="/mein-bereich/verein/versammlungen", kind="ballot_open",
                                                   meta={"dedupe_key": f"ballot:{ballot['id']}", "ballot_id": ballot["id"]})
             sent += 1 if note else 0
     return sent

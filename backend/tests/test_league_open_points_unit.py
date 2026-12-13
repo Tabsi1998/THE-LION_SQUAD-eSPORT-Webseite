@@ -28,8 +28,8 @@ def context(*, ages: dict[str, str], ids: dict[str, str | None]) -> le.Eligibili
 
 
 CASES = {
-    "fehlendes Geburtsdatum": ({"u4": le.AGE_NO_DATE}, {}, le.AGE_MISSING, "/profile?tab=basic"),
-    "fehlende ID": ({}, {"u4": None}, league_roster.MISSING, "/profile?tab=gaming"),
+    "fehlendes Geburtsdatum": ({"u4": le.AGE_NO_DATE}, {}, le.AGE_MISSING, "/mein-bereich/profil"),
+    "fehlende ID": ({}, {"u4": None}, league_roster.MISSING, "/mein-bereich/profil?tab=gaming"),
     "zu jung": ({"u4": le.AGE_NOT_MET_STATE}, {}, le.AGE_NOT_MET_STATE, None),
 }
 

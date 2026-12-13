@@ -837,7 +837,7 @@ async def notify(db, doc: dict, event: str, *, actor_id: str | None = None) -> i
         whom = _for_whom(doc, names)
         affected = await affected_user_ids(db, doc)
         sends: list[tuple[set[str], str, str, str]] = []
-        url = "/my/penalties"
+        url = "/mein-bereich/rechnungen?tab=strafen"
         if event == "issued":
             sends.append((affected, f"Strafe der Liga-Leitung: {label}",
                           f"Die Liga-Leitung hat gegen {whom} eine Strafe verhängt: {label}. Begründung und Einspruch findest du unter „Meine Strafen“.", url))

@@ -26,7 +26,7 @@ DEFAULT_TEXT = (
     "Tipp: Verknüpfe dein Discord-Konto mit der Website (Profil → Socials). Dann bekommst du deine Vereinsrollen, "
     "deine Nachrichten zählen für Erfolge, und auf Wunsch kommen Benachrichtigungen als Direktnachricht."
 )
-BUTTONS = [{"label": "Auf der Website anmelden", "url": "/register"}, {"label": "Konto verknüpfen", "url": "/profile?tab=socials"}]
+BUTTONS = [{"label": "Auf der Website anmelden", "url": "/register"}, {"label": "Konto verknüpfen", "url": "/mein-bereich/profil?tab=socials"}]
 # Ein Ergebnis, nach dem dieselbe Person nie wieder eine Willkommensnachricht bekommt.
 FINAL_OUTCOMES = ("pending", "sent", "dm_closed")
 OUTCOME_LABELS = {"sent": "gesendet", "dm_closed": "Direktnachrichten zu", "error": "Fehler"}

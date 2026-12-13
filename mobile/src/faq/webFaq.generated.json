@@ -447,7 +447,7 @@
       ],
       "sichtbar_fuer": "alle",
       "link": {
-        "to": "/account/invoices",
+        "to": "/mein-bereich/rechnungen",
         "label": "Zu deinen Rechnungen"
       }
     },
@@ -462,7 +462,7 @@
       ],
       "sichtbar_fuer": "alle",
       "link": {
-        "to": "/account/invoices",
+        "to": "/mein-bereich/rechnungen",
         "label": "Zu deinen Rechnungen"
       }
     },
@@ -737,7 +737,7 @@
       ],
       "sichtbar_fuer": "alle",
       "link": {
-        "to": "/profile?tab=privacy",
+        "to": "/mein-bereich/datenschutz",
         "label": "Sichtbarkeit öffnen"
       }
     },

@@ -65,7 +65,7 @@ async def test_off_by_default_with_template_preview_and_validated_text(flow, dms
     assert welcome["preview"]["embed"]["title"] == "Willkommen bei THE LION SQUAD - eSPORTS!"
     assert welcome["preview"]["embed"]["description"].startswith("Hallo Paula, schön, dass du da bist!")
     assert [(b["label"], b["url"].split("://", 1)[-1].split("/", 1)[-1]) for b in welcome["preview"]["buttons"]] == [
-        ("Auf der Website anmelden", "register"), ("Konto verknüpfen", "profile?tab=socials")]
+        ("Auf der Website anmelden", "register"), ("Konto verknüpfen", "mein-bereich/profil?tab=socials")]
     assert welcome["stats"] == {"sent": 0, "dm_closed": 0, "error": 0, "last_at": None}
 
     # Nichts gesendet, solange der Schalter aus ist.
