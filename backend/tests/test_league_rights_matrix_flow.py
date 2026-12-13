@@ -134,6 +134,8 @@ ROUTES = [
     route("POST", "/api/tournaments/{tid}/groups/generate", "season", {}),
     route("POST", "/api/tournaments/{tid}/groups/knockout", "season", {}),
     route("GET", "/api/tournaments/{tid}/groups/advancement", "season"),
+    route("GET", "/api/tournaments/{tid}/groups/best-of", "season"),
+    route("PUT", "/api/tournaments/{tid}/groups/best-of", "season", {}),
     route("POST", "/api/tournaments/{tid}/heat-rebuild/check", "season"),
     route("GET", "/api/map-pools/tournaments/{tid}/admin", "season"),
     route("PUT", "/api/map-pools/tournaments/{tid}", "season", POOL_BODY),

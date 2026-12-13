@@ -11,10 +11,10 @@ from services.custom_bracket import (
 )
 from services.competition_standings import public_group
 from services.competition_versions import persist_competition_versions
-from services import group_knockout, swiss_rounds
+from services import group_knockout, phase_best_of, swiss_rounds
 from services import tournament_guard
 from services.station_runtime import free_stations_of_deleted_matches, held_calls, tell_withdrawn_calls
-from models import REGISTRATION_LIMIT, GROUP_LIMIT, now_utc, new_id
+from models import BEST_OF_LIMIT, REGISTRATION_LIMIT, GROUP_LIMIT, now_utc, new_id
 from routes.tournament_common import (
     require_lead_of,
     _audit_tournament_action,
@@ -181,6 +181,8 @@ async def _groups_generate_graph(db, tournament: dict, group_count: int, actor_i
         group_id = group_id_by_section.get(match.get("section") or "")
         if group_id:
             match["group_id"] = group_id
+    # Best of der Gruppenphase (#1778): steht an jedem neuen Spiel.
+    phase_best_of.stamp_new(matches, stage.get("settings"))
 
     old_match_ids = await db.matches_v2.distinct("id", {"stage_id": stage["id"]})
     withdrawn = await held_calls(db, old_match_ids)
@@ -264,11 +266,31 @@ async def list_groups(tid: str, user=Depends(get_optional_user)):
 
 # ---------------------------------------------------------------- Gruppenphase → K.-o.-Phase (#1778)
 
+class RoundBestOfPayload(BaseModel):
+    round: int = Field(ge=1, le=16)
+    best_of: int | None = Field(default=None, ge=1, le=BEST_OF_LIMIT)
+
+
+class PhaseBestOfPayload(BaseModel):
+    """Best of je Phase und Runde (#1778, Teil 2). Leer heißt: wie die Phase bzw. wie am Turnier."""
+    group_best_of: int | None = Field(default=None, ge=1, le=BEST_OF_LIMIT)
+    knockout_best_of: int | None = Field(default=None, ge=1, le=BEST_OF_LIMIT)
+    best_of_rounds: list[RoundBestOfPayload] = Field(default_factory=list, max_length=16)
+    bronze_best_of: int | None = Field(default=None, ge=1, le=BEST_OF_LIMIT)
+
+
 class GroupKnockoutPayload(BaseModel):
     # Wie viele je Gruppe in den Baum einziehen.
     per_group: int = Field(default=2, ge=1, le=8)
     # Spiel um Platz 3 - leer: wie am Turnier eingestellt.
     bronze_match: bool | None = None
+    # Best of je Phase und Runde - leer: bisherige Einstellung bleibt.
+    best_of: PhaseBestOfPayload | None = None
+
+
+def _knockout_best_of(body: PhaseBestOfPayload) -> dict:
+    return {"best_of": body.knockout_best_of, "bronze_best_of": body.bronze_best_of,
+            "best_of_rounds": [row.model_dump() for row in body.best_of_rounds]}
 
 
 class GroupTieDecisionPayload(BaseModel):
@@ -312,6 +334,12 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
         raise HTTPException(status_code=400, detail="Für einen Baum braucht es mindestens zwei, die einziehen.")
     bronze = bool(t.get("bronze_match")) if body.bronze_match is None else body.bronze_match
     schema = group_knockout.knockout_schema(group_keys, body.per_group, bronze)
+    total_rounds = len(group_knockout.cross_first_round(group_keys, body.per_group)).bit_length() - 1
+    knockout_best_of = None
+    if body.best_of:
+        knockout_best_of, problem = phase_best_of.clean_settings(_knockout_best_of(body.best_of), total_rounds)
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
 
     stage = await db.tournament_stages.find_one(
         {"tournament_id": tid, "settings.source": "groups"}, {"_id": 0})
@@ -326,7 +354,7 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
                 impact,
             ))
         settings = {**(stage.get("settings") or {}), "schema": schema, "per_group": body.per_group,
-                    "bronze_match": bronze}
+                    "bronze_match": bronze, **(knockout_best_of or {})}
         await db.tournament_stages.update_one(
             {"id": stage["id"]}, {"$set": {"settings": settings, "updated_at": now_utc().isoformat()}})
         stage["settings"] = settings
@@ -341,7 +369,7 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
             "match_type": "duel",
             "settings": {"min_players": 2, "match_size": 2, "qualifiers_per_match": 1, "score_type": "points",
                          "calculation": "points", "source": "groups", "schema": schema,
-                         "per_group": body.per_group, "bronze_match": bronze},
+                         "per_group": body.per_group, "bronze_match": bronze, **(knockout_best_of or {})},
             "status": "pending",
             "created_at": now_utc().isoformat(),
             "updated_at": now_utc().isoformat(),
@@ -352,6 +380,7 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
         matches = build_matches_v2_from_schema(t, stage, [], preview=False)
     except BracketSchemaError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    phase_best_of.stamp_new(matches, stage.get("settings"))
 
     old_match_ids = await db.matches_v2.distinct("id", {"stage_id": stage["id"]})
     withdrawn = await held_calls(db, old_match_ids)
@@ -363,11 +392,14 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
     await db.matches_v2.insert_many(matches)
     await db.tournament_stages.update_one(
         {"id": stage["id"]}, {"$set": {"status": "ready", "updated_at": now_utc().isoformat()}})
+    if body.best_of and body.best_of.group_best_of != (group_stage.get("settings") or {}).get("best_of"):
+        await phase_best_of.apply(db, t, group_stage, {"best_of": body.best_of.group_best_of})
     await persist_competition_versions(db, t, "graph")
     await _audit_tournament_action(
         db, "tournament.groups.knockout", me.get("id"), tid,
         {"engine": "graph", "stage_id": stage["id"], "per_group": body.per_group, "bronze_match": bronze,
-         "group_count": len(group_keys), "match_count": len(matches), "force": force},
+         "group_count": len(group_keys), "match_count": len(matches), "force": force,
+         **({"best_of": body.best_of.model_dump()} if body.best_of else {})},
     )
     outcome = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
     return {"ok": True, "stage_id": stage["id"], "match_count": len(matches), "filled_match_ids": outcome["changed"]}
@@ -421,3 +453,64 @@ async def groups_tie_decision(tid: str, group_id: str, body: GroupTieDecisionPay
     )
     outcome = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
     return {"ok": True, "filled_match_ids": outcome["changed"]}
+
+
+async def _phase_stages(db, tid: str) -> tuple[dict | None, dict | None]:
+    group_stage = await db.tournament_stages.find_one(
+        {"tournament_id": tid, "stage_type": group_knockout.GROUP_STAGE_TYPE}, {"_id": 0})
+    knockout = await db.tournament_stages.find_one({"tournament_id": tid, "settings.source": "groups"}, {"_id": 0})
+    return group_stage, knockout
+
+
+async def _best_of_overview(db, t: dict, group_stage: dict | None, knockout: dict | None) -> dict:
+    knockout_matches = await db.matches_v2.find(
+        {"stage_id": knockout["id"]}, {"_id": 0, "round": 1, "section": 1}).to_list(5000) if knockout else []
+    return {
+        "tournament_best_of": int(t.get("best_of") or 1),
+        "group_best_of": ((group_stage or {}).get("settings") or {}).get("best_of"),
+        "knockout": {**phase_best_of.summary(knockout, knockout_matches, t),
+                     "per_group": (knockout.get("settings") or {}).get("per_group")} if knockout else None,
+    }
+
+
+@router.get("/{tid}/groups/best-of")
+async def groups_best_of(tid: str, me: dict = Depends(require_lead_of("season"))):
+    """Best of je Phase und Runde (#1778, Teil 2): Einstellung und je Runde der Wert, der gilt."""
+    db = get_db()
+    tid = await _resolve_tid(tid)
+    t = await db.tournaments.find_one({"id": tid}, {"_id": 0})
+    if not t or t.get("format") != "groups":
+        raise HTTPException(status_code=400, detail="Das gibt es nur beim Format „Gruppenphase“.")
+    group_stage, knockout = await _phase_stages(db, tid)
+    return await _best_of_overview(db, t, group_stage, knockout)
+
+
+@router.put("/{tid}/groups/best-of")
+async def groups_best_of_update(tid: str, body: PhaseBestOfPayload, me: dict = Depends(require_lead_of("season")),
+                                _mutation_tid: str = Depends(_serialized_tournament_write)):
+    """Ändert das Best of der Gruppenphase und der K.-o.-Phase (je Runde, Spiel um Platz 3). Spiele, die schon
+    begonnen haben, gewertet sind oder einzeln ein anderes Best of bekamen, behalten ihren Wert."""
+    db = get_db()
+    tid = await _resolve_tid(tid)
+    t = await _groups_tournament(db, tid)
+    group_stage, knockout = await _phase_stages(db, tid)
+    if not group_stage:
+        raise HTTPException(status_code=409, detail="Erst die Gruppen auslosen.")
+    knockout_settings = None
+    if knockout:
+        matches = await db.matches_v2.find({"stage_id": knockout["id"]}, {"_id": 0, "round": 1, "section": 1}).to_list(5000)
+        knockout_settings, problem = phase_best_of.clean_settings(_knockout_best_of(body), phase_best_of.round_count(matches))
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
+    elif body.knockout_best_of or body.best_of_rounds or body.bronze_best_of:
+        raise HTTPException(status_code=409, detail="Die K.-o.-Phase gibt es noch nicht – ihr Best of stellst du beim "
+                                                    "Anlegen ein.")
+    outcome = {"changed": 0, "kept": 0}
+    for stage, settings in ((group_stage, {"best_of": body.group_best_of}), (knockout, knockout_settings)):
+        if stage and settings is not None:
+            part = await phase_best_of.apply(db, t, stage, settings)
+            outcome = {key: outcome[key] + part[key] for key in outcome}
+    await persist_competition_versions(db, t, "graph")
+    await _audit_tournament_action(db, "tournament.groups.best_of", me.get("id"), tid,
+                                   {"engine": "graph", **body.model_dump(), **outcome})
+    return {"ok": True, **outcome, **await _best_of_overview(db, t, group_stage, knockout)}
