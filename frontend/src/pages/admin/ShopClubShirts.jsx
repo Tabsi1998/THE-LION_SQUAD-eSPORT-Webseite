@@ -3,7 +3,8 @@
  * - ``ClubShirtSettings`` (Reiter „Einstellungen“): Schalter (Standard aus, Einschalten mit Grund) und Shirt-Produkt.
  *   Einschalten bestellt nichts rückwirkend.
  * - ``ClubShirtList`` (Reiter „Bestellungen“): jeder Eintrag mit Stand, Größe und Hinweis, dazu die Aktionen
- *   „Jetzt bestellen“, „Stoppen“, „Wieder aufnehmen“ und „Größe ändern“ - immer mit Grund, alles im Protokoll.
+ *   „Jetzt bestellen“, „Stoppen“ (Grund Pflicht), „Wieder aufnehmen“ und „Größe ändern“ (Grund optional, Regel des
+ *   Obmanns 27.10.2026) - alles im Protokoll.
  * Die Liste zeigt keine Anschrift; die Bestellung selbst öffnet die Einzelansicht der Bestellübersicht.
  */
 import { useCallback, useEffect, useState } from "react";
