@@ -17,7 +17,7 @@ test("Server und Website haben dieselben Ersatzfarben und dieselbe Rechnung", ()
 });
 
 test("die Ersatzfarben tragen weiße Schrift und meiden die Farb-Rollen", () => {
-  const roles = ["#29B6E8", "#FF3B30", "#FF9F43", "#1FD08E", "#FFD700", "#9F7AEA"];
+  const roles = ["#23AAE1", "#FF3B30", "#FF9F43", "#1FD08E", "#FFD700", "#9F7AEA"];
   for (const color of FALLBACK_PALETTE) {
     expect(contrastRatio(INK_LIGHT, color)).toBeGreaterThanOrEqual(4.5);
     expect(roles).not.toContain(color);

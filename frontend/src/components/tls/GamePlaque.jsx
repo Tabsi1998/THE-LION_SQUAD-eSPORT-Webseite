@@ -41,7 +41,7 @@ export function GamePlaquePill({ game, size = 20, className = "", testId }) {
   return (
     <span data-testid={testId} className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/5 py-0.5 pl-0.5 pr-2.5 tls-type-small ${className}`}>
       <GamePlaque game={game} size={size} decorative />
-      <span className="truncate">{look.name}</span>
+      <span className="tls-wrap min-w-0">{look.name}</span>
     </span>
   );
 }

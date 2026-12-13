@@ -14,6 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from flow_harness import make_flow  # noqa: E402
 from models import GameUpdate, now_utc  # noqa: E402
 from services import game_plaque  # noqa: E402
+from services.brand_colors import BRAND_HEX  # noqa: E402
 
 # Dieselben Beispiele stehen in frontend/src/lib/gamePlaque.test.js - ändert sich die Rechnung, schlagen beide an.
 FALLBACK_SAMPLES = {
@@ -50,7 +51,7 @@ def test_fallback_is_stable_and_matches_the_website():
 
 
 def test_fallback_colors_carry_white_text_and_avoid_the_color_roles():
-    roles = {"#29B6E8", "#FF3B30", "#FF9F43", "#1FD08E", "#FFD700", "#9F7AEA"}  # #1305
+    roles = {BRAND_HEX, "#FF3B30", "#FF9F43", "#1FD08E", "#FFD700", "#9F7AEA"}  # #1305
     for color in game_plaque.FALLBACK_PALETTE:
         ratio = (1.05) / (_luminance(color) + 0.05)
         assert ratio >= 4.5, f"{color}: Weiß nur {ratio:.2f} : 1"
