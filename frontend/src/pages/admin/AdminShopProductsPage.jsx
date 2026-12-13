@@ -12,6 +12,7 @@ import { defaultTechnique, techniqueHint, techniqueLabel, techniqueList } from "
 import ShopTabs from "./ShopTabs";
 import LayoutStep, { layoutKey } from "./ShopLayoutStep";
 import ProductSearch from "./ShopProductSearch";
+import ShopVersionCompare from "./ShopVersionCompare";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Produktverwaltung (#1707) mit Katalogabgleich (#1709) - Verwaltung → Finanzen → Shop → Produkte. Geführt in fünf
@@ -737,6 +738,9 @@ function ProductEditor({ productId }) {
       )}
       {step === "prices" && <Section title="Preise" testId="shop-section-prices"><PricesStep view={view} busy={busy} run={run} /></Section>}
       {step === "publish" && <Section title="Prüfen und veröffentlichen" testId="shop-section-publish"><PublishStep view={view} busy={busy} run={run} /></Section>}
+
+      {/* Version vergleichen (#1707): neu geladen, sobald sich Aufbau oder Preise ändern. */}
+      <ShopVersionCompare productId={product.id} version={`${product.version}|${(view.variants || []).map((item) => item.price_cents ?? "").join(",")}`} />
 
       <div className="flex justify-between gap-2">
         <button type="button" disabled={current <= 0} onClick={() => setStep(STEPS[current - 1].key)} className="tls-btn tls-btn--quiet min-h-10 px-4 tls-type-label rounded-sm disabled:opacity-30" data-testid="shop-step-back">Zurück</button>

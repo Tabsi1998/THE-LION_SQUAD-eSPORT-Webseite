@@ -28,6 +28,7 @@ die Sammlungen direkt. Jede Katalogänderung ist eine Adminaktion mit Person und
 | Sammlung | Inhalt | Eindeutig |
 | --- | --- | --- |
 | `shop_products` | Produkt: Slug, Titel, Beschreibung, Stand (`draft` Entwurf, `reviewed` geprüft, `active` veröffentlicht, `archived`), Sichtbarkeit (`hidden` nur intern, `members` nur Mitglieder, `public` öffentlich mit Konto), Personalisierung (`none`, `gamertag`, `member_number`, `both`; daraus `gamertag_allowed`), Grundpreis (ohne Printful, sonst leer) und eigener Aufschlag in Cent (leer = allgemeiner gilt), Steuerprofil (Referenz), ältere Einzel-Druckdatei (`design_key`), `version`; seit #1707 der Aufbau: Printful-Abzug (`printful`), Technik, Angebot (`offer`: Farben, Größen), Platzierungen (`placements`), Fläche im Grundpreis (`included_placement`), Prüfung (`review`), `published_at`, `archived_at` und der Stand des Abgleichs (`catalog_sync`); seit #2141 „Untergrund gilt als“ (`print_surface`: `garment`, `light`, `dark`) | `slug` |
+| `shop_product_versions` | Frühere Fassungen des Produktaufbaus (#1707, „Version vergleichen“): je Änderung der Stand davor - `setup` (Stand, Technik, Angebot, Flächen mit Ebenen, Fläche im Grundpreis, Untergrund, Printful-Produkt), `prices` (Preise der angebotenen Varianten), `cause` (`setup`, `offer`, `layout`, `prices`, `status`), `replaced_at`, `replaced_by` (nur die Kennung); höchstens 30 je Produkt (`shop_catalog.MAX_VERSIONS`) | Index `product_id` + `replaced_at` |
 | `shop_variants` | Variante eines Produkts: SKU, Bezeichnung, Größe, Farbe (mit `color_code`), Preis (bei Printful-Produkten der übernommene Selbstkostenpreis), aktiv (= angeboten), Sperre aus dem Abgleich (`blocked_reason`, `blocked_at`), `version` | `sku` |
 | `shop_designs` | Druckdatei des Vereins je Fassung: `design_key`, `version` (zählt hoch), `file_ref`, `sha256`, Druckposition; seit #1708 dazu `public_id` (Zufallsschlüssel der öffentlichen Adresse), Pixel, DPI und Druckmaße in Zoll, mit denen sie geprüft wurde, Transparenz, Ausgangsformat und `public_disabled_at` (Aufbewahrung); seit #2069 die Fassung (`variant`: `dark` für dunkle, `light` für helle Shirts), Herkunft (`origin`: `upload` oder `auto_light`), bei SVG das bereinigte SVG (`svg_ref`, nie öffentlich), erkannte Farben (`colors`) und `view_box`, bei einer umgefärbten Fassung `derived_from` und `recolor`. Alte Fassungen bleiben | `design_key` + `version`; `public_id` |
 | `shop_design_profiles` | Design bzw. Motiv (#1708, #2069): Titel, Platzierung, feste **Shirtfarben** (`garment_colors`, freiwillig), Notiz, `version`; seit #2069 `light_mode` (`auto` oder `file`), `light_auto` (Stand der automatischen Fassung) und Ausnahmen je Shirtfarbe (`color_variants`) | `design_key` |
@@ -582,8 +583,9 @@ die Variante ohne Druckdatei. **Seit #2069 ist die Liste freiwillig:** die Fassu
 | `PUT /api/admin/shop/designs/motif-settings` | Ersatzfarbe `light_ink` und Helligkeits-Schwelle `threshold` (#2069), Schwellen der Paar-Prüfung (#2084) |
 | `PUT /api/admin/shop/designs/placements/{placement}` | Druckbreite, Druckbereich, Mindest-DPI in Zoll (Grund optional) |
 
-Nicht in #1708: der Editor mit Ebenen, Hilfslinien und Drag-and-drop (Teil 2), die Gamertag-Druckdatei (#1711),
-Mockups (#1710) und das Hochladen zu Printful (#1705).
+Nicht in Teil 1 von #1708: der Editor mit Ebenen, Hilfslinien und Ziehen - gebaut in Schritt 3 der Produktverwaltung
+(#2069, #2117, Größe am Griff und DPI live mit #1708 Teil 2, Abschnitt „Aufbau je Produkt“), die Gamertag-Druckdatei
+(#1711), Mockups (#1710) und das Hochladen zu Printful (#1705).
 
 ## Motive (#2069)
 
@@ -876,13 +878,23 @@ Produkts.
 | `GET /api/admin/shop/products/{id}/preview` | Vorschau einer Fläche je Farbe als PNG (#2069); je Konto gedrosselt wie die Vorschau des Aufbaus (eigener Zähler), darüber 429 (#1729) |
 | `GET /api/admin/shop/products/{id}/print-files/{file_id}` | Grunddatei ansehen (#2069) |
 | `POST /api/admin/shop/print-files/upload` | Fertige Druckdatei für Profis (#2069) |
-| `GET`/`PUT /api/admin/shop/print-presets` | Positions-Vorgaben und Regeln (#2069) |
+| `GET`/`PUT /api/admin/shop/print-presets` | Positions-Vorgaben und Regeln (#2069); Seite „Vorgaben“ (#1708) |
+| `GET /api/admin/shop/products/{id}/versions` | Version vergleichen (#1707): frühere Fassungen und die Änderungen gegenüber der aktuellen (`against` wählt die Fassung, Vorgabe die letzte) |
 | `GET /api/admin/shop/print-templates/{printful_product_id}/images/{index}` | Vorlagenbild über die Website (#2069), mit `tint=rrggbb` in der Shirtfarbe eingefärbt (#2105, nur Farbcodes aus den Printful-Daten) |
 | `GET /api/admin/shop/products/{id}/name-sample` | Beispielname einer Namensebene in echter Größe als PNG (`kind`, `color`, `text_height_cm`, `max_width_cm`, #2105) |
 | `POST /api/admin/shop/products/{id}/prices/estimate` | Schritt 4: Brutto bei Printful schätzen (#2135) - ändert keinen Preis; je Konto höchstens 10 Aufrufe je Minute, darüber 429 |
 | `POST /api/admin/shop/products/{id}/prices/accept` | Schritt 4: Printful brutto (ohne Schätzung den Katalog netto) als Mitgliederpreis übernehmen |
 | `POST /api/admin/shop/products/{id}/sync` | Mit Printful abgleichen (Person im Protokoll) |
 | `POST /api/admin/shop/products/{id}/status` | Schritt 5: `reviewed`, `active` (Grund Pflicht), `draft`, `archived` |
+
+**Version vergleichen (#1707).** Jede Änderung am Aufbau - Schritt 1 bis 3 und der Stand (`shop_catalog.save_setup`) -
+und jede übernommene Preisänderung (`accept_prices`) legt den Stand **davor** in `shop_product_versions` ab: gelesen vor
+dem Schreiben, abgelegt erst nach Erfolg (ein 409 hinterlässt nichts), ein unverändertes Speichern legt nichts ab. Unter
+den Schritten zeigt „Version vergleichen“ eine frühere Fassung gegen die aktuelle, gruppiert nach Flächen (neu,
+entfernt, Art, Fläche im Grundpreis, Untergrund), Ebenen und Motiven (Motiv, Ausnahme je Farbe, Vorgabe, Breite,
+Versatz, Textgrößen, Schrift, Farbe, Fassung), Angebot (Printful-Produkt, Technik, Farben, Größen), Preisen und Stand -
+als Sätze vom Server (`services/shop_product_versions.py`, rein: `compare`). Bestellungen hängen nicht daran: sie
+frieren Druckdateien und Motiv-Fassungen selbst ein. Tests: `backend/tests/test_shop_product_versions_unit.py`.
 
 Mockups und ihre Prüfung seit #1710 (Abschnitt unten). Offen für spätere Pakete: eigene Fotos, Galerie im Admin und
 Größentabelle. Löwe und Gamertag sind
@@ -1045,7 +1057,18 @@ hinausragt. Neue Vorlagen kommen wie neue Vorgaben auch zu einer gespeicherten L
 bewusst entfernte bleibt weg; falsche Typen in `sets` lehnt die Route mit 400 ab. Gamertag und Vereinsnummer kommen nur mit passender
 Personalisierung dazu (sonst sagt Schritt 3, was ausgelassen ist). Kommt mit einer neuen Fassung eine neue Vorgabe dazu,
 erscheint sie auch in einer schon gespeicherten Liste - außer, sie war schon bekannt und wurde bewusst entfernt
-(`known_defaults` am Dokument). Eine eigene Seite zum Bearbeiten gibt es noch nicht; geändert wird über die Route.
+(`known_defaults` am Dokument).
+
+**Seite „Vorgaben“ (#1708)** unter Verwaltung → Finanzen → Shop → Vorgaben (`/admin/shop/vorgaben`): je Vorgabe
+Bezeichnung, Hinweis, Arten der Fläche, waagrechte Mitte in %, Anker, Abstand und Standardbreite in cm (mit Zoll), bei
+Namen der Bezug (gegenüber, unter dem Motiv, unter der Ebene davor) mit Abstand; eine kleine Skizze zeigt die Lage auf
+einer Shirt-Vorderseite (12 × 16 Zoll). Neue Vorgaben bekommen eine freie Kennung (`eigene_motiv_1` …), bestehende
+behalten ihre (Produkte merken sie sich); „Auf Standard“ holt die Werksvorgabe. Entfernt man eine Vorgabe, die eine
+Vorlage mit mehreren Ebenen benutzt, sagt die Seite vor dem Speichern, welche Vorlage wegfällt. Darunter die Regeln
+(Sicherheitsrand je Fläche, Mindest-Auflösung und Warnschwelle in % der Vorlage mit dem Wert bei 150 DPI, kleinste
+Breite). Dieselben Grenzen wie der Server stehen gleich am Feld (`frontend/src/lib/shopPresets.js`); gespeichert wird
+nur, was sich geändert hat (Vorgaben bzw. Regeln), mit optionalem Grund ins Protokoll. Die Vorlagen selbst stehen dort nur
+zum Lesen - geändert werden sie weiter über die Route.
 
 **Regeln** im selben Dokument: Sicherheitsrand je Art der Fläche (cm), Auflösung eines Rastermotivs als Anteil der DPI
 der Vorlage (darunter abgelehnt: Vorgabe 0,66 - also unter 100 DPI bei 150; darunter gewarnt: Vorgabe 1,0) und die
@@ -1136,9 +1159,27 @@ rundet den Versatz jetzt auf 0,01 cm wie der Server (vorher 0,1 cm) - alte Produ
   gesammelt: ein Schritt je Raste, höchstens alle 100 ms - ein Trackpad springt nicht auf 800 %), + und − oder
   „Einpassen“, verschieben mit Umschalt + Mausrad oder Ziehen auf freier Fläche. Je stärker der Zoom, desto
   feiner das Ziehen. Unten die Zahlen der gewählten Ebene.
+- **Größe am Griff (#1708):** an der gewählten Motivebene sitzt unten rechts ein Griff (groß genug für den Finger) -
+  Ziehen skaliert proportional um die Mitte der Ebene (die Breite wächst um die doppelte waagrechte Bewegung, die
+  Höhe folgt dem Motiv), auf 0,1 cm, begrenzt auf die kleinste Breite der Regeln und die Fläche. Mit der Tastatur auf
+  der Ebene `+` und `−` (0,1 cm, mit Umschalt 1 cm). Beim Ziehen zeigt die Live-Anzeige Breite × Höhe in cm und Zoll
+  und die DPI.
+- **Maße und DPI live (#1708):** unter der Breite jeder Motivebene Breite × Höhe in cm und Zoll und die Auflösung mit
+  derselben Schwelle wie der Server (unter `min_dpi_ratio` × DPI der Vorlage „zu wenig“ samt größter scharfer Breite,
+  unter `warn_dpi_ratio` „knapp“, sonst „gut“; ein SVG ist „Vektor - scharf in jeder Größe“). Zählt die niedrigste der
+  Motive, die diese Ebene je Farbe druckt (Hauptmotiv und Ausnahmen). Prüfen und ablehnen tut weiter der Server beim
+  Erzeugen.
 - **Handy:** Ziehen per Finger geht, Hauptweg sind die Zahlen; kein seitliches Scrollen bei 390 px. Die Bedienhilfe
   nennt dort weder Alt noch Pfeiltasten.
-Die Rechnungen stehen rein in `frontend/src/lib/shopPlacement.js` (Tests in `shopPlacement.test.js`).
+Die Rechnungen stehen rein in `frontend/src/lib/shopPlacement.js` (Tests in `shopPlacement.test.js`; seit #1708 auch
+`scaledWidth`, `motifDpi`, `dpiState`, `sharpWidthCm`).
+
+**Tests aus #1708** (Ergänzung 15.10.2026) über den Weg der Produktverwaltung in
+`backend/tests/test_shop_1708_acceptance_unit.py`: verschobene Ebene (neue Datei, Motiv um genau den Versatz versetzt,
+andere Fläche unberührt), zu niedrige Auflösung (abgelehnt, keine Datei, nicht prüfbar), fehlende Farbvariante (Prüfung
+nennt Fläche und Farbe, keine Bestellung), Druckflächenverletzung (abgelehnt mit cm und Zoll, nichts gespeichert),
+weißes Logo auf Schwarz und dunkles auf Weiß, und eine alte Bestellung behält Dateien und Motiv-Fassungen nach neuem
+Motiv und neuem Aufbau. Ob Printful die Dateien als gültig annimmt, zeigt erst das echte Konto (#1700).
 
 **Fassung und Farbe bei Textebenen (#2142):** Bei Gamertag, Vereinsnummer und festem Text steuert der Untergrund nur die
 Farbe - Schritt 3 zeigt dort darum nur „Farbe: Vereinsblau (aus Hintergrund)“ bzw. „(nach der Shirtfarbe)“, die Wahl
