@@ -12,6 +12,17 @@ Regeln:
 - Höchstens 500 Zeichen inklusive Zeilenumbrüchen (Grenze von Google Play).
 - Kurz und für Mitglieder verständlich: was sie in der App merken, keine Issue-Nummern, keine Technik.
 
+## 1.8.0
+
+Neu in 1.8.0:
+• Profil und Team zeigen deine aktuellen Ligen mit Platz, Zone und nächstem Spiel
+• Saisonverlauf: deine bisherigen Liga-Seasons auf einen Blick
+• Liga-Spiel: gespielte Maps und Aufstellungen, fehlende Aufstellung in der App nachtragen
+• Turniere: Startgeld vor Ort beim Check-in zahlen
+• Neues Benachrichtigungs-Thema „Shop-Bestellungen“
+• Meine Mitgliedschaft: Antrag zurückziehen, Mitgliedsnummer zeigen oder verbergen
+• Belohnungen als Bild teilen
+
 ## 1.7.17
 
 Neu in 1.7.17:

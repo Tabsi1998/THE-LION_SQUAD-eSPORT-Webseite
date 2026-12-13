@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.8.0 - 2026-12-13
 
 - Mobile: Vereinsname überall exakt „THE LION SQUAD - eSPORTS“ – auch in Teilen-Texten (Termine, Erfolge, Belohnungen, Team-Einladung), Saison-Grüßen und als Vorgabe, wenn der Server keinen Namen liefert. (#2773)
 - Mobile: Mein Bereich: „Zwei-Faktor einrichten“ steht bei „Zu tun“ nur noch, wenn der Verein die Zwei-Faktor-Anmeldung für die Verwaltung verlangt – ab Werk ist sie nur empfohlen. (#2954)
