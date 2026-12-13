@@ -161,6 +161,8 @@ PERSONAL: dict[str, Entry] = {
     "shop_order_items": Entry(OVERWRITTEN, ("shop_order_items",), "Position einer Bestellung; Gamertag und gedruckte "
                               "Vereinsnummer werden entfernt, der Nachweis der Einwilligung bleibt ohne Nummer"),
     "shop_carts": Entry(DELETED, ("shop_cart",)),
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): Größe und Stand; die Bestellung selbst steht unter shop_orders.
+    "club_shirts": Entry(DELETED, ("club_shirt",)),
     # Gamertag-Druckdateien (#1711): das PNG einer Bestellung zeigt den Namen. Testdateien der Finanzen haben kein Konto.
     "shop_gamertag_files": Entry(OVERWRITTEN, ("shop_gamertag_files",),
                                  "Druckdatei mit dem Gamertag bzw. der Vereinsnummer einer Bestellung: Adresse "

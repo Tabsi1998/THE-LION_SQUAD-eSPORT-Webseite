@@ -353,6 +353,8 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         ("shop_orders", _rows(db.shop_orders, me, lambda row: _clean(row, "idempotency_key", "request_hash"))),
         ("shop_order_items", _rows(db.shop_order_items, me)),
         ("shop_cart", _rows(db.shop_carts, me)),
+        # Vereins-T-Shirt beim Erstbeitritt (#2963): Größe, Stand und Verlauf - ohne den Anspruch des Jobs.
+        ("club_shirt", _rows(db.club_shirts, me, lambda row: _clean(row, "claim"))),
         # Gamertag- und Nummerndateien der eigenen Bestellungen (#1711, #2150: ``kind`` „number“) - ohne
         # Zufallsschlüssel und Ablageort.
         ("shop_gamertag_files", _rows(db.shop_gamertag_files, me, _pick(

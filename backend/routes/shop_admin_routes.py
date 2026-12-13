@@ -24,8 +24,8 @@ from auth import require_area
 from database import get_db
 from models import now_utc
 from routes.finance_routes import dolibarr_invoice_url
-from services import (printful_client, shop_catalog, shop_common, shop_config, shop_order_admin, shop_order_status,
-                      shop_orders, shop_precheck, shop_products)
+from services import (club_shirts, printful_client, shop_catalog, shop_common, shop_config, shop_order_admin,
+                      shop_order_status, shop_orders, shop_precheck, shop_products)
 from services.csv_safe import safe_cell
 from services.dolibarr_client import load_settings
 from services.dolibarr_policy import CLUB_TZ
@@ -436,3 +436,42 @@ async def set_precheck_rule(rule: str, body: PrecheckRule, me: dict = Depends(re
     except ShopError as exc:
         raise _config_refused(exc) from exc
     return {"precheck_off": off, "rules": shop_precheck.RULES}
+
+
+# ---------------------------------------------------------------- Vereins-T-Shirt beim Erstbeitritt (#2963)
+
+class ClubShirtConfig(Reasoned):
+    enabled: bool | None = Field(None, strict=True)
+    product_id: str | None = Field(None, max_length=64)
+
+
+class ClubShirtAction(Reasoned):
+    action: Literal["order", "stop", "resume", "size"]
+    size: str | None = Field(None, max_length=12)
+
+
+@router.get("/club-shirts")
+async def club_shirt_list(me: dict = Depends(require_area("finance"))):
+    """Die Vereins-T-Shirts mit Stand, dazu Schalter, Produkt und Größen."""
+    return await club_shirts.admin_list(get_db())
+
+
+@router.patch("/club-shirts/config")
+async def club_shirt_config(body: ClubShirtConfig, me: dict = Depends(require_area("finance"))):
+    """Schalter (Standard aus, Einschalten mit Grund) und Shirt-Produkt. Einschalten bestellt nichts rückwirkend."""
+    try:
+        config = await club_shirts.update_config(get_db(), enabled=body.enabled, product_id=body.product_id, actor=me,
+                                                 reason=body.reason)
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    return {"config": config}
+
+
+@router.post("/club-shirts/{shirt_id}/action")
+async def club_shirt_action(shirt_id: str, body: ClubShirtAction, me: dict = Depends(require_area("finance"))):
+    """Jetzt bestellen, stoppen, wieder aufnehmen oder Größe ändern - immer ins Protokoll."""
+    try:
+        shirt = await club_shirts.act(get_db(), shirt_id, body.action, actor=me, reason=body.reason, size=body.size)
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    return {"shirt": shirt}

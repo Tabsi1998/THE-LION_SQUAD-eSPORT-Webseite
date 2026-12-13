@@ -259,6 +259,8 @@ def assert_no_address(data: Any, *, where: str) -> None:
 # Jede Aktion der Finanzen im Shop steht im Protokoll der Adminaktionen (Betrieb → Ereignisse), mit Person und Grund,
 # nie mit Anschrift (#1704). Die Namen stehen hier vorab, auch für Aktionen späterer Pakete.
 ADMIN_ACTIONS: dict[str, str] = {
+    "shop.club_shirt.config": "Vereins-T-Shirt beim Erstbeitritt: Schalter oder Produkt geändert",
+    "shop.club_shirt.action": "Vereins-T-Shirt: von Hand bestellt, gestoppt, wieder aufgenommen oder Größe geändert",
     "shop.product.create": "Produkt angelegt",
     "shop.product.update": "Produkt geändert",
     "shop.product.price": "Preis geändert",
