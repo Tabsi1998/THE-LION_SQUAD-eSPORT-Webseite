@@ -26,6 +26,7 @@ from services.private_fields import private_projection
 from services.match_pause import with_clock_pause
 from services.match_duration import load_duration_game, with_effective_durations
 from services.bracket_tree import has_bracket_tree
+from services.fast_json import FastJSONResponse
 from routes.tournament_common import (
     _collect_plan_matches,
     _get_visible_tournament,
@@ -221,7 +222,8 @@ async def get_bracket(tid: str, access: str | None = None, user=Depends(get_opti
     else:
         t = await _get_visible_tournament(tid, user)
     is_staff = await _is_tournament_staff(tid, user)
-    return await _build_bracket_payload(db, t, user, is_staff)
+    # Ohne den Umweg über jsonable_encoder (#1804) - der Baum ist groß und wird bei jedem Seitenaufruf gelesen.
+    return FastJSONResponse(await _build_bracket_payload(db, t, user, is_staff))
 
 
 @router.get("/{tid}/bracket/display")

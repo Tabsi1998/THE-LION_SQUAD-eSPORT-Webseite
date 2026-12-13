@@ -48,7 +48,9 @@ def observe_structure_read(snapshot: dict, *, surface: str) -> dict:
     """Emit one bounded shadow-read record and return its testable metrics."""
 
     metrics = structure_snapshot_metrics(snapshot)
-    log = logger.warning if metrics["integrity_issue_count"] else logger.info
+    # Ein sauberer Lesezugriff ist Alltag - nur noch im DEBUG-Protokoll (#1804: vorher eine INFO-Zeile je Lesen, unter
+    # Last tausende). Befunde zur Integrität bleiben eine Warnung.
+    log = logger.warning if metrics["integrity_issue_count"] else logger.debug
     log(
         "[competition-read] surface=%s tournament=%s schema=%s matches=%s sources=%s results=%s advancement=%s integrity_issues=%s issue_types=%s",
         surface,
