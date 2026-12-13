@@ -17,7 +17,7 @@ const CalendarPage = (await import("./CalendarPage")).default;
 // Mittag statt Mitternacht: die CI läuft in UTC (#374).
 const ITEMS = [
   { id: "e-fest", kind: "event", slug: "sommerfest", title: "Sommerfest", start: "2099-10-05T18:00:00+02:00", end: "2099-10-05T22:00:00+02:00", status: "scheduled", phase: { label: "Angekündigt", state: "scheduled" }, location: "Vereinsheim, Telfs", path: "/events/sommerfest", visibility: "public", mine: false, marker: null },
-  { id: "t-cup-anmeldeschluss", kind: "tournament", slug: "autumn-cup", title: "Anmeldeschluss: Autumn Cup", start: "2099-10-05T12:00:00+02:00", end: null, status: "registration_open", phase: null, location: "Mario Kart 8", path: "/tournaments/autumn-cup", visibility: "public", mine: true, marker: "registration_close" },
+  { id: "t-cup-anmeldeschluss", kind: "tournament", slug: "autumn-cup", title: "Anmeldeschluss: Autumn Cup", start: "2099-10-05T12:00:00+02:00", end: null, status: "registration_open", phase: null, location: "Mario Kart 8", path: "/tournaments/autumn-cup", visibility: "public", mine: true, marker: "registration_close", game: { id: "g-mk", name: "Mario Kart 8", short_name: "MK8", plaque_color: "#E60012" } },
   { id: "t-cup", kind: "tournament", slug: "autumn-cup", title: "Autumn Cup", start: "2099-10-12T19:00:00+02:00", end: null, status: "registration_open", phase: { label: "Anmeldung offen", state: "registration_open" }, location: "Mario Kart 8", path: "/tournaments/autumn-cup", visibility: "public", mine: true, marker: null },
 ];
 
@@ -71,6 +71,10 @@ test("Raster mit Punkten, Tag antippen zeigt seine Termine, Abo-Adresse und Logi
   expect(within(day).getByTestId("calendar-item-event-e-fest")).toHaveAttribute("href", "/events/sommerfest");
   expect(within(day).getByTestId("calendar-item-tournament-t-cup-anmeldeschluss")).toHaveTextContent("Anmeldeschluss");
   expect(within(day).getByTestId("calendar-item-tournament-t-cup-anmeldeschluss")).toHaveTextContent("Angemeldet");
+  // Spiel-Plakette (#1317): das Turnier zeigt sein Spiel statt des Punkts, das Event bleibt beim Punkt.
+  expect(within(day).getByTestId("calendar-plaque-tournament-t-cup-anmeldeschluss")).toHaveTextContent("MK8");
+  expect(within(day).getByTestId("calendar-plaque-tournament-t-cup-anmeldeschluss")).toHaveAttribute("data-color", "#E60012");
+  expect(within(day).queryByTestId("calendar-plaque-event-e-fest")).toBeNull();
 
   await userEvent.click(screen.getByTestId("calendar-day-2099-10-06"));
   expect(screen.getByTestId("calendar-day-empty")).toBeInTheDocument();

@@ -33,10 +33,17 @@ test("Allgemein schickt nur Name, Art, Bilder und Discord - keine IDs, keine Mod
   const body = generalPayload({ ...generalToForm(EDITION), name: "  Black Ops 7  " });
   expect(body).toEqual({
     name: "Black Ops 7", slug: "black-ops-7", kind: "edition", parent_game_id: "g1", short_name: "BO7", logo_url: "/l.png",
-    cover_url: "", discord_guild_id: "9", discord_role_name: null, supports_solo: true,
+    cover_url: "", plaque_color: null, discord_guild_id: "9", discord_role_name: null, supports_solo: true,
   });
   expect(body).not.toHaveProperty("match_modes");
   expect(body).not.toHaveProperty("player_id_fields");
+});
+
+test("Plakette (#1317): nur eine gewählte Farbe steht im Feld, leer schickt null", () => {
+  expect(generalToForm({ ...EDITION, plaque_color: "#9C4A26", plaque_color_set: false }).plaque_color).toBe("");
+  expect(generalToForm({ ...EDITION, plaque_color: "#E60012", plaque_color_set: true }).plaque_color).toBe("#E60012");
+  expect(generalPayload({ ...generalToForm(EDITION), plaque_color: " #E60012 " }).plaque_color).toBe("#E60012");
+  expect(generalPayload({ ...generalToForm(EDITION), plaque_color: "" }).plaque_color).toBeNull();
 });
 
 // Schalter „Einzelspieler erlaubt“ (#1629, Nr. 296): Vorgabe an - ein Altspiel ohne Feld gilt als erlaubt, aus bleibt aus.

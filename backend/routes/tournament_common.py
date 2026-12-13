@@ -578,6 +578,9 @@ def _normalize_team_settings(doc: dict) -> dict:
 async def _enrich_game_identity(db, game: dict | None) -> dict | None:
     if not game:
         return None
+    from services import game_plaque
+
+    game_plaque.attach(game)  # Spiel-Plakette (#1317): die Farbe aufgelöst
     parent = None
     if game.get("parent_game_id"):
         parent = await db.games.find_one({"id": game.get("parent_game_id")}, {"_id": 0})

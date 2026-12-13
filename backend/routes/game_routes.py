@@ -4,7 +4,7 @@ import contextlib
 from fastapi import APIRouter, HTTPException, Depends
 from database import get_db
 from auth import get_optional_user, require_admin
-from services import game_id_keys, game_maps, game_modes, game_usage, league_participants, league_result_rules, mode_icons
+from services import game_id_keys, game_maps, game_modes, game_plaque, game_usage, league_participants, league_result_rules, mode_icons
 from services.mutation_lock import MutationLockBusy, game_solo_resource, mutation_lock
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slugify, unique_slug
 from models import GameCreate, GameUpdate, normalize_rule, now_utc, new_id
@@ -80,6 +80,8 @@ def _enrich_games(games: list[dict]) -> list[dict]:
     by_id = {game.get("id"): game for game in games if game.get("id")}
     for game in games:
         _readable_modes(game)
+        # Spiel-Plakette (#1317): die Farbe aufgelöst, dazu ob sie gewählt ist - die Verwaltung zeigt sonst „automatisch“.
+        game_plaque.attach(game, with_flag=True)
         parent = by_id.get(game.get("parent_game_id"))
         source = _effective_identity_source(game, by_id)
         game["display_name"] = _game_display_name(game, parent)
@@ -246,7 +248,7 @@ async def create_game(body: GameCreate, me: dict = Depends(require_admin())):
     doc["updated_at"] = now_utc().isoformat()
     await db.games.insert_one(doc)
     doc.pop("_id", None)
-    return doc
+    return game_plaque.attach(dict(doc), with_flag=True)
 
 
 async def _refuse_used_removal(db, current: dict, modes: list[dict] | None) -> None:
@@ -291,7 +293,7 @@ async def update_game(game_id: str, body: GameUpdate, me: dict = Depends(require
     if not current:
         raise HTTPException(status_code=404, detail="Spiel nicht gefunden")
     nullable_fields = {"short_name", "logo_url", "cover_url", "genre", "parent_game_id", "identity_source_game_id", "discord_guild_id",
-                       "discord_role_name",
+                       "discord_role_name", "plaque_color",
                        # Spiel-Daten (#1554): leer heißt „keine Vorgabe“.
                        "match_modes", "players_per_run_local", "players_per_run_online", "station_devices", "setup_minutes",
                        "points_table", "default_best_of"}
@@ -361,7 +363,7 @@ async def update_game(game_id: str, body: GameUpdate, me: dict = Depends(require
         await db.audit_logs.insert_one({
             "id": new_id(), "action": "game.player_id_fields.remove", "target_id": game_id, "actor_id": me.get("id"),
             "data": {"keys": lost_keys}, "created_at": now_utc().isoformat()})
-    game = await db.games.find_one({"id": game_id}, {"_id": 0})
+    game = game_plaque.attach(await db.games.find_one({"id": game_id}, {"_id": 0}), with_flag=True)
     if "match_modes" not in raw:
         return game
     # Modi geändert (#2129, SP2): wer einen Modus verliert, verliert ihn auch an den Maps - gespeicherte Pools behalten

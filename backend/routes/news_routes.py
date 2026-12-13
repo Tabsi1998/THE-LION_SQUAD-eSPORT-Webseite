@@ -6,7 +6,7 @@ from typing import Optional
 from datetime import date, datetime, timedelta, timezone
 from database import get_db
 from auth import get_optional_user, require_area
-from services import game_usage, news_channels
+from services import game_plaque, game_usage, news_channels
 from services.permissions import can_use_area, is_confirmed_admin_role
 from services.visibility import user_can_see, filter_visible
 from services.content_embed_service import resolve_content_embeds
@@ -1475,7 +1475,7 @@ async def _enrich_references(items: list[dict], internal: bool = False) -> list[
     parent_ids = list({g.get("parent_game_id") for g in games.values() if g.get("parent_game_id")})
     parents = {}
     if parent_ids:
-        parents = {g["id"]: g for g in await db.games.find({"id": {"$in": parent_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "short_name": 1, "logo_url": 1, "cover_url": 1}).to_list(200)}
+        parents = {g["id"]: g for g in await db.games.find({"id": {"$in": parent_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "short_name": 1, "plaque_color": 1, "logo_url": 1, "cover_url": 1}).to_list(200)}
     lineup_profile_ids = list({
         member.get("profile_id")
         for item in items
@@ -1508,6 +1508,7 @@ async def _enrich_references(items: list[dict], internal: bool = False) -> list[
                 "display_name": display_name,
                 "slug": game.get("slug"),
                 "short_name": game.get("short_name"),
+                "plaque_color": game_plaque.color_of(game),  # Spiel-Plakette (#1317)
                 # Ausgabe ohne eigenes Logo/Cover zeigt das des Hauptspiels (#1811).
                 "logo_url": game.get("logo_url") or (parent or {}).get("logo_url"),
                 "cover_url": game.get("cover_url") or (parent or {}).get("cover_url"),

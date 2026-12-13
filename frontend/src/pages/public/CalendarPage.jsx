@@ -17,6 +17,7 @@ import { viennaDay } from "@/lib/vienna";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { phaseDayInfo } from "@/components/tls/PhaseBadge";
 import { isKnownStatus } from "@/lib/statusKinds";
+import { GamePlaque } from "@/components/tls/GamePlaque";
 
 // Kalender (#402): dieselbe Monatsansicht wie in der App (#216) - Punkte je Tag in der Farbe der
 // Art, Ecken-Klammern um Tage mit eigener Anmeldung (#1305: Cyan heißt „du“, #1316), darunter die Termine des gewählten Tags.
@@ -407,7 +408,12 @@ function ItemRow({ item, withDate = false }) {
   return (
     <Link to={item.path} data-testid={`calendar-item-${item.kind}-${item.id}`} className="relative flex items-start gap-3 border border-white/5 bg-black/15 hover:border-[#9F7AEA]/50 rounded-sm px-3 py-2 transition min-w-0">
       {you ? <span aria-hidden="true" className="tls-you pointer-events-none absolute inset-0 rounded-sm" data-testid={`calendar-you-frame-${item.kind}-${item.id}`} /> : null}
-      <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: KIND_COLORS[item.kind] }} />
+      {/* Spiel-Plakette (#1317): ein Turnier zeigt sein Spiel statt des Punkts; der Name steht im Etikett daneben. */}
+      {item.game ? (
+        <GamePlaque game={item.game} size={24} decorative testId={`calendar-plaque-${item.kind}-${item.id}`} />
+      ) : (
+        <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: KIND_COLORS[item.kind] }} />
+      )}
       <span className="min-w-0 flex-1">
         <span className="block tls-type-label text-quiet">
           {kindLabel(item)}{when ? ` · ${when}` : ""}{item.location ? ` · ${item.location}` : ""}

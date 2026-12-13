@@ -67,6 +67,8 @@ export function generalToForm(game) {
     short_name: text(game?.short_name),
     logo_url: text(game?.logo_url),
     cover_url: text(game?.cover_url),
+    // Spiel-Plakette (#1317): nur eine gewählte Farbe steht im Feld - die abgeleitete zeigt das Formular als „automatisch“.
+    plaque_color: game?.plaque_color_set === false ? "" : text(game?.plaque_color),
     discord_guild_id: text(game?.discord_guild_id),
     discord_role_name: text(game?.discord_role_name),
     // Einzelspieler erlaubt (#1629, Nr. 296): Vorgabe an - ein Altspiel ohne Feld gilt als erlaubt.
@@ -86,6 +88,7 @@ export function generalPayload(form) {
     short_name: form.short_name,
     logo_url: form.logo_url,
     cover_url: form.cover_url,
+    plaque_color: trimmedOrNull(form.plaque_color),
     discord_guild_id: form.discord_guild_id || null,
     // Spiel-Rolle im Discord (#629) je Hauptspiel; Spielversionen zählen fürs Hauptspiel.
     discord_role_name: isEdition ? null : trimmedOrNull(form.discord_role_name),

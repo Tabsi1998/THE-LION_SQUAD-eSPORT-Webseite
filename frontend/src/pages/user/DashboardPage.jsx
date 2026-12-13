@@ -22,6 +22,7 @@ import { BEREICH, gruppenFuer } from "@/lib/meinBereich";
 import { isAnyAdmin } from "@/lib/permissions";
 import { BereichListe } from "./meinBereich/BereichNav";
 import { When } from "@/components/tls/When";
+import { GamePlaque } from "@/components/tls/GamePlaque";
 import { headNameClass } from "@/lib/headName";
 
 // Das Dashboard ist die persönliche Startseite, wie die App-Startseite seit
@@ -92,6 +93,8 @@ function TimelineRow({ item, live = false }) {
         <div className="tls-type-label text-quiet">{item.kind === "event" ? "Event" : "Turnier"}</div>
         <div className="tls-type-small text-white/80 mt-0.5">{formatVienna(item.date, { withTime: false })}</div>
       </div>
+      {/* Spiel-Plakette (#1317): welches Spiel, auf einen Blick - der Name steht in der Zeile darunter. */}
+      {item.game ? <GamePlaque game={item.game} size={34} decorative testId={`dashboard-timeline-plaque-${item.id}`} /> : null}
       {/* Titel und Zeit brechen um (#1155); mit großer Schrift rutschen Status und Pfeil in die nächste Zeile. */}
       <div className="min-w-0 flex-1 basis-32">
         <div className="font-bold tls-type-small text-white break-words">{item.title}</div>
