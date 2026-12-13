@@ -6,6 +6,7 @@ import { api, formatRequestError } from "@/lib/api";
 import { formatCents, parseEuro } from "@/lib/billing";
 import { formatWhen } from "@/lib/datetime";
 import ShopTabs from "./ShopTabs";
+import { ClubShirtSettings } from "./ShopClubShirts";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Shop (#1706): Stufe, Notschalter, Preise, Printful-Zugang und Status - Verwaltung → Finanzen → Shop. Stufen statt
@@ -377,6 +378,8 @@ export default function AdminShopPage() {
             <p className="tls-type-small text-white/45" data-testid="shop-key-system-only">Den Zugang hinterlegt, wer den Bereich „System“ hat (Club-Admin, Superadmin).</p>
           )}
         </Section>
+        {/* Vereins-T-Shirt beim Erstbeitritt (#2963): Schalter und Shirt-Produkt */}
+        <ClubShirtSettings />
       </div>
     </AdminLayout>
   );

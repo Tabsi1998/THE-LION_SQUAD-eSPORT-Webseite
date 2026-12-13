@@ -181,3 +181,29 @@ test("ohne Kopplung zeigt die Auswahl dieselben Beträge wie „Mitglied werden�
   fireEvent.click(screen.getByTestId("apply-submit"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/membership/apply", expect.objectContaining({ type_id: 3, contribution_pref: "full" })));
 });
+
+test("Vereins-T-Shirt (#2963): mit Zusatz fragt der Antrag die Größe ab und schickt sie mit", async () => {
+  const oneoff = { label: "Vereins-T-Shirt (einmalig)", amount: 25, prorated: false };
+  const setup = { ...SETUP, form: { ...SETUP.form, fields: [] }, fees: [{ ...SETUP.fees[0], oneoff }, SETUP.fees[1]], club_shirt: { sizes: ["M", "L"] } };
+  mockApi({ setup });
+  apiMock.post.mockResolvedValue({ data: { id: "a2", status: "pending", coupled: true, created_at: "2026-12-13T10:00:00Z", dolibarr: {} } });
+  render(<MemoryRouter><MembershipApplyPage /></MemoryRouter>);
+  const select = await screen.findByTestId("apply-shirt-size");
+  expect([...select.options].map((option) => option.value)).toEqual(["", "M", "L"]);
+  // Eine Art ohne Zusatz fragt nicht.
+  fireEvent.click(screen.getByTestId("apply-fee-3"));
+  expect(screen.queryByTestId("apply-shirt-size")).toBeNull();
+  fireEvent.click(screen.getByTestId("apply-fee-2"));
+  for (const [id, value] of [["apply-address", "Hauptplatz 1"], ["apply-zip", "6020"], ["apply-town", "Innsbruck"], ["apply-birth", "1999-03-01"]]) {
+    fireEvent.change(screen.getByTestId(id), { target: { value } });
+  }
+  fireEvent.click(screen.getByTestId("apply-statutes"));
+  fireEvent.click(screen.getByTestId("apply-privacy"));
+  fireEvent.click(screen.getByTestId("apply-submit"));
+  expect(screen.getByText("Bitte eine T-Shirt-Größe wählen.")).toBeInTheDocument();
+  expect(apiMock.post).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByTestId("apply-shirt-size"), { target: { value: "L" } });
+  fireEvent.click(screen.getByTestId("apply-submit"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
+  expect(apiMock.post.mock.calls[0][1]).toEqual(expect.objectContaining({ type_id: 2, shirt_size: "L" }));
+});
