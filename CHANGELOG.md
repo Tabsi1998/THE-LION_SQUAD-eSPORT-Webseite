@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.134.0 (13.12.2026)
+
+### Neu
+
+* Links aus Mail, Push und FAQ auf /mein-bereich, untere Leiste heißt „Mein Bereich“ (#2953)
+
 ## 1.133.0 (12.12.2026)
 
 ### Neu
