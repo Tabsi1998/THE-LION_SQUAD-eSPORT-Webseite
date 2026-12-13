@@ -1,28 +1,25 @@
 # Changelog
 
-## [1.137.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.136.0...v1.137.0) (2026-12-13)
-
+## 1.137.0 (13.12.2026)
 
 ### Neu
 
-* Best of je Phase und Runde, K.-o.-Phase aus Gruppen in der Verwaltung (Teil 2) ([#2966](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2966)) ([2c25584](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2c255849b8ee83ce11df48e0668636fef125e052))
-* Mockups für Shop-Produkte mit Warteschlange und echter Mockup-Prüfung ([#2972](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2972)) ([505aefe](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/505aefe53cdb757b22a1fdf2519465055647a505))
-
+* Best of je Phase und Runde, K.-o.-Phase aus Gruppen in der Verwaltung (Teil 2) (#2966)
+* Mockups für Shop-Produkte mit Warteschlange und echter Mockup-Prüfung (#2972)
 
 ### Fehlerbehebungen
 
-* Adventkalender nutzt die Datumsform aus dem Design-System ([#2968](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2968)) ([801b286](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/801b286811f7917985a158ed6e0ce1b87ba7a57c))
-* Check-in-Dienst fragt bei vollem Turnier vor dem Bestätigen ([#2964](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2964)) ([d1c44c9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d1c44c9446777acd4a5389d6e10ab21fe1b010ae))
-* Keine Rohwerte mehr in den restlichen Verwaltungsseiten ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377), Teil 4) ([#2973](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2973)) ([0229e1a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0229e1a96442294408bf5c4f18a9f56bdcd89a56))
-* Öffentliche Turnier- und Fast-Lap-Antworten auf erlaubte Felder beschränken ([#2965](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2965)) ([1710620](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/171062048afe50c808d87880429faac7641abf09))
-
+* Adventkalender nutzt die Datumsform aus dem Design-System (#2968)
+* Check-in-Dienst fragt bei vollem Turnier vor dem Bestätigen (#2964)
+* Keine Rohwerte mehr in den restlichen Verwaltungsseiten ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377), Teil 4) (#2973)
+* Öffentliche Turnier- und Fast-Lap-Antworten auf erlaubte Felder beschränken (#2965)
 
 ### Schneller
 
-* Erfolge-Katalog beim Seitenstart nur laden, wenn etwas nachzuholen ist ([#2978](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2978)) ([4dabac2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4dabac2f24dcaeaee544117dea76c24f4a6d2c7d))
-* Live-Warteschlange kurz je Turnier merken statt bei jedem Abruf neu rechnen ([#2984](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2984)) ([a9afdf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a9afdf631d542a090be69920d0795cc3bd74704d))
-* Öffentliche Einstellungen nur einmal je Seitenaufruf holen ([#2974](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2974)) ([72289ae](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/72289ae7a8bb7509a40c467a4c758e9ac83af40b))
-* Turnierbaum ohne jsonable_encoder ausliefern, Lese-Protokoll nur noch DEBUG ([#2983](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2983)) ([1890e8b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1890e8bd834f973b83aed3b0aa55a437081a9f65))
+* Erfolge-Katalog beim Seitenstart nur laden, wenn etwas nachzuholen ist (#2978)
+* Live-Warteschlange kurz je Turnier merken statt bei jedem Abruf neu rechnen (#2984)
+* Öffentliche Einstellungen nur einmal je Seitenaufruf holen (#2974)
+* Turnierbaum ohne jsonable_encoder ausliefern, Lese-Protokoll nur noch DEBUG (#2983)
 
 ## 1.136.0 (13.12.2026)
 
