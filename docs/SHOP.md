@@ -1446,8 +1446,16 @@ Seite** gefragt: Bilder werden einmal erzeugt, abgelegt und selbst ausgeliefert.
 - **Admin:** `GET /api/admin/shop/products/{id}/mockups` (Stand je Farbe, letzte Aufträge, Bilder auch nicht
   freigegebene), `GET …/images/{id}/{breite}.webp`. Alles nur Finanzen.
 - **Für Käufer:** siehe [Shop-Seiten](#shop-seiten-1712) – nur freigegebene Bilder, Sichtbarkeit wie das Produkt.
-- **Noch offen:** Galerie im Admin (eigene Fotos hochladen, Reihenfolge, Titelbild, Alt-Text Pflicht, Freigabe) und das
-  Gamertag-Mockup in der Kasse (#1711) – je ein eigener PR zu #1710.
+- **Galerie** (`backend/services/shop_gallery.py`, Seite `frontend/src/pages/admin/ShopGallery.jsx` in Schritt 5
+  „Prüfen und veröffentlichen“): Stand der Mockups je Farbe mit „Fehlende Mockups erzeugen“ und „Alle neu erzeugen“,
+  dazu alle Bilder des Produkts. Eigene Fotos über `POST /api/admin/shop/product-images/upload` (PNG/JPG, höchstens
+  `SHOP_PHOTO_MAX_MB`, Vorgabe 20 MB, auch in nginx; mindestens 480 px breit; dieselbe Bildprüfung wie die Motive –
+  kein SVG, Pixelgrenze, Metadaten weg – und dieselben WebP-Breiten). **Alt-Text Pflicht** (3 bis 200 Zeichen) beim
+  Hochladen und Ändern. Farbe (eine angebotene) und Ansicht (Fläche des Produkts) frei; bei Mockups legt Printful beides
+  fest. Freigabe, Titelbild (nur freigegeben), Reihenfolge (`PUT …/images/order` mit allen Bildern), Löschen
+  (`DELETE …/images/{id}`, ein gelöschtes Mockup fehlt danach der Prüfung). Höchstens 40 Bilder je Produkt; jede
+  Änderung im Protokoll (`shop.product.images`), nacheinander je Produkt. Archivierte Produkte nicht.
+- **Noch offen:** das Gamertag-Mockup in der Kasse (#1711) – ein eigener PR zu #1710.
 - **360°/3D:** nicht gebaut. Printful liefert je Fläche feste Ansichten, keine Bildserie. Dafür bräuchte es je Produkt
   und Farbe eine Bildserie (etwa 24–36 Fotos im Kreis, gleiches Licht, freigestellt) oder ein lizenziertes 3D-Modell
   (glTF) mit Textur in Druckgröße, dazu einen Betrachter mit 2D-Rückfall und „Bewegung reduzieren“. Die Druckposition
@@ -1455,7 +1463,9 @@ Seite** gefragt: Bilder werden einmal erzeugt, abgelegt und selbst ausgeliefert.
 
 Tests: `backend/tests/test_shop_mockups_unit.py` (Warteschlange, Drosselung, langsamer Anbieter, 429/5xx, gescheiterte
 Aufgabe, fremde Bildadressen, Veralten, Prüfung vor dem Veröffentlichen, Aufräumen) und
-`backend/tests/test_shop_mockups_flow.py` (Rechte, Käufer-Sichtbarkeit der Bilder).
+`backend/tests/test_shop_mockups_flow.py` (Rechte, Käufer-Sichtbarkeit der Bilder), `backend/tests/test_shop_gallery_flow.py`
+(Alt-Text fehlt → abgelehnt, Bildprüfung, Freigabe, Reihenfolge, Titelbild, Löschen, Protokoll, Rechte) und
+`frontend/src/pages/admin/ShopGallery.test.jsx`.
 
 ## Gamertag-Druckdatei (#1711)
 

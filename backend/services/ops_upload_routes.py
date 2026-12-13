@@ -18,6 +18,7 @@ DEFAULT_UPLOAD_ROUTES = (
     "/api/admin/shop/print-files/upload",
     "/api/admin/shop/designs/upload",
     "/api/admin/shop/designs/upload-pair",
+    "/api/admin/shop/product-images/upload",
     "/api/uploads/*",
 )
 UPLOAD_METHODS = frozenset({"POST", "PUT"})

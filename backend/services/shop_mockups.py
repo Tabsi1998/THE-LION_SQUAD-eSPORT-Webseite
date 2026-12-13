@@ -409,6 +409,11 @@ def render_sizes(data: bytes) -> tuple[dict[int, bytes], int, int]:
         raise MockupImageUnavailable("Das Bild ließ sich nicht lesen.") from exc
     clean = Image.new(pixels.mode, pixels.size)
     clean.paste(pixels)
+    return render_image(clean)
+
+
+def render_image(clean: Image.Image) -> tuple[dict[int, bytes], int, int]:
+    """Ein schon geprüftes Bild (nur Pixel, RGB oder RGBA) als WebP in den Breiten aus ``WIDTHS``."""
     width, height = clean.size
     out: dict[int, bytes] = {}
     for target in sorted({min(item, width) for item in WIDTHS}):

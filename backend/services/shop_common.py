@@ -292,6 +292,7 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.product.designs": "Designs je Platzierung und Farbe zugeordnet",
     "shop.product.status": "Stand eines Produkts geändert (Prüfen, Veröffentlichen, Archivieren)",
     "shop.product.mockups": "Mockups bei Printful angefordert (#1710)",
+    "shop.product.images": "Galerie geändert: Foto, Alt-Text, Freigabe, Reihenfolge oder Titelbild (#1710)",
     "shop.catalog.sync": "Mit Printful abgeglichen (gesperrt, freigegeben, Preiswarnung)",
     # Druckvorlagen und Druckdateien (#2069)
     "shop.product.layout": "Aufbau der Druckflächen geändert (Motiv, Vorgabe-Position, Größe, Platzhalter)",
