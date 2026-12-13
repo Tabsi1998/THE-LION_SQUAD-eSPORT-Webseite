@@ -102,11 +102,13 @@ async def test_paid_first_fee_invoice_orders_exactly_one_shirt_without_shop_invo
     await setup(flow)
     who = await applicant(flow)
     first_invoice(fake, status="open", remaining=100)
-    assert (await club_shirts.sweep(flow.db)).get("open") == 1
+    counts = await club_shirts.sweep(flow.db)
+    assert counts.get("open") == 1
     assert await orders_of(flow, who["user"]["id"]) == [], "offen: noch keine Bestellung"
 
     fake.invoices[MEMBER_ID][0].update(status="paid", remaining=0)
-    assert (await club_shirts.sweep(flow.db)).get("ordered") == 1
+    counts = await club_shirts.sweep(flow.db)
+    assert counts.get("ordered") == 1
     orders = await orders_of(flow, who["user"]["id"])
     assert len(orders) == 1
     order = orders[0]
@@ -121,7 +123,8 @@ async def test_paid_first_fee_invoice_orders_exactly_one_shirt_without_shop_invo
     # Keine Doppelverrechnung: der Rechnungs-Job legt für die Vereinsbestellung keinen Beleg an.
     await billing_repair.repair_missing_orders(flow.db)
     assert await flow.db.billing_orders.count_documents({"registration_id": order["id"]}) == 0
-    assert await shop_billing.ensure_order(flow.db, order) is None
+    billed = await shop_billing.ensure_order(flow.db, order)
+    assert billed is None
 
 
 @pytest.mark.asyncio
@@ -191,7 +194,8 @@ async def test_rejoining_member_with_an_older_fee_invoice_gets_no_shirt(flow, fa
     who = await applicant(flow)
     first_invoice(fake, invoice_id=1000, date="2024-02-01")
     first_invoice(fake, invoice_id=9001, date="2026-12-02")
-    assert (await club_shirts.sweep(flow.db)).get("not_first") == 1
+    counts = await club_shirts.sweep(flow.db)
+    assert counts.get("not_first") == 1
     assert (await shirt(flow, who["user"]["id"]))["status"] == "stopped"
     assert await orders_of(flow, who["user"]["id"]) == []
 
@@ -201,12 +205,14 @@ async def test_missing_size_waits_and_orders_once_the_member_names_it(flow, fake
     await setup(flow)
     who = await applicant(flow, size=None)
     first_invoice(fake)
-    assert (await club_shirts.sweep(flow.db)).get("waiting_size") == 1
+    counts = await club_shirts.sweep(flow.db)
+    assert counts.get("waiting_size") == 1
     assert await orders_of(flow, who["user"]["id"]) == []
     flow.act_as(who["user"])
     view = (await flow.get("/api/membership/club-shirt")).json()["club_shirt"]
     assert view["status"] == "waiting_size" and view["sizes"] == ["M", "L"] and view["can_set_size"]
-    assert (await flow.put("/api/membership/club-shirt/size", json={"size": "XXL"})).status_code == 400
+    wrong = await flow.put("/api/membership/club-shirt/size", json={"size": "XXL"})
+    assert wrong.status_code == 400
     answer = await flow.put("/api/membership/club-shirt/size", json={"size": "l"})
     assert answer.status_code == 200, answer.text
     assert answer.json()["club_shirt"]["status"] == "ordered"
@@ -222,7 +228,8 @@ async def test_paid_while_switched_off_is_not_ordered_retroactively(flow, fake):
     who = await applicant(flow)
     await flow.db.settings.update_one({"id": club_shirts.SETTINGS_ID}, {"$set": {"enabled": False}})
     first_invoice(fake)
-    assert (await club_shirts.sweep(flow.db)).get("paid_while_off") == 1
+    counts = await club_shirts.sweep(flow.db)
+    assert counts.get("paid_while_off") == 1
     await flow.db.settings.update_one({"id": club_shirts.SETTINGS_ID}, {"$set": {"enabled": True}})
     await club_shirts.sweep(flow.db)
     row = await shirt(flow, who["user"]["id"])
@@ -250,7 +257,8 @@ async def test_refund_before_order_stops_and_after_order_cancels_before_printful
     assert (await shirt(flow, late["user"]["id"]))["status"] == "ordered"
 
     fake.add_invoice(602, invoice(6003, kind="credit_note", status="paid", date="2026-12-05", total=-100))
-    assert (await club_shirts.sweep(flow.db)).get("refund_cancelled") == 1
+    counts = await club_shirts.sweep(flow.db)
+    assert counts.get("refund_cancelled") == 1
     order = (await orders_of(flow, late["user"]["id"]))[0]
     assert order["status"] == "cancelled"
     assert (await shirt(flow, late["user"]["id"]))["status"] == "stopped"
@@ -277,11 +285,13 @@ async def test_switch_is_off_by_default_and_finance_only(flow, fake):
     player = await flow.add_user(role="player", name="spieler")
     flow.act_as(player)
     assert (await flow.get(BASE)).status_code == 403
-    assert (await flow.patch(f"{BASE}/config", json={"enabled": True, "reason": "los"})).status_code == 403
+    refused = await flow.patch(f"{BASE}/config", json={"enabled": True, "reason": "los"})
+    assert refused.status_code == 403
     finance = await flow.add_user(role="player", name="kassier")
     await flow.db.users.update_one({"id": finance["id"]}, {"$set": {"areas": ["finance"]}})
     flow.act_as({**finance, "areas": ["finance"]})
-    assert (await flow.patch(f"{BASE}/config", json={"enabled": True})).status_code == 400, "Einschalten nur mit Grund"
+    no_reason = await flow.patch(f"{BASE}/config", json={"enabled": True})
+    assert no_reason.status_code == 400, "Einschalten nur mit Grund"
     answer = await flow.patch(f"{BASE}/config", json={"enabled": True, "reason": "Printful-Konto steht",
                                                       "product_id": shop["product"]["id"]})
     assert answer.status_code == 200, answer.text
@@ -295,9 +305,11 @@ async def test_without_oneoff_or_switch_nothing_is_noted(flow, fake):
     await setup(flow, enabled=False)
     user = await flow.add_user(role="player", name="ohne")
     application = {"id": "antrag-ohne", "user_id": user["id"], "person": dict(PERSON), "created_at": now_utc().isoformat()}
-    assert await club_shirts.note_application(flow.db, application, size="M", oneoff=ONEOFF) is None
+    noted = await club_shirts.note_application(flow.db, application, size="M", oneoff=ONEOFF)
+    assert noted is None
     await flow.db.settings.update_one({"id": club_shirts.SETTINGS_ID}, {"$set": {"enabled": True}})
-    assert await club_shirts.note_application(flow.db, application, size="M", oneoff=None) is None
+    noted = await club_shirts.note_application(flow.db, application, size="M", oneoff=None)
+    assert noted is None
     assert await flow.db.club_shirts.count_documents({}) == 0
 
 
@@ -343,7 +355,8 @@ async def test_application_asks_for_the_size_and_notes_the_shirt(flow, fake, mon
     body = {"accept_statutes": True, "accept_privacy": True, "type_id": 2, "firstname": "Amelie", "lastname": "Beispiel",
             "address": "Hauptplatz 1", "zip": "6020", "town": "Innsbruck", "birth": "2001-04-30",
             "consents": [{"code": "fotos", "version": 2}]}
-    assert (await flow.post("/api/membership/apply", json={**body, "shirt_size": "XXL"})).status_code == 422
+    wrong = await flow.post("/api/membership/apply", json={**body, "shirt_size": "XXL"})
+    assert wrong.status_code == 422
     sent = await flow.post("/api/membership/apply", json={**body, "shirt_size": "m"})
     assert sent.status_code == 200, sent.text
     application = await flow.db.membership_applications.find_one({"user_id": user["id"]})

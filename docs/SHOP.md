@@ -1786,6 +1786,49 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
 - **Noch offen** (eigene Pakete): Rückfrage bei fehlenden Angaben, „Guthaben bei Printful knapp“, Prüffälle des Shops an
   Finanzen, Erinnerungstage im Admin einstellen (#1706).
 
+## Vereins-T-Shirt beim Erstbeitritt (#2963)
+
+Wer neu Mitglied wird, zahlt das Vereins-T-Shirt mit der ersten Beitragsrechnung. Das Vereinsmodul setzt dafür im
+Eintrittsjahr eine eigene Zeile auf die Rechnung (Vereine #292, `oneoff` an der Mitgliedsart). Die Website bestellt das
+Shirt dann über den Shop, **genau einmal je Mitglied** und **ohne Shop-Rechnung**. Code: `services/club_shirts.py`.
+
+- **Schalter:** `settings.club_shirt` mit `enabled` (Standard **aus**, Einschalten nur mit Grund) und `product_id` (das
+  Shirt-Produkt). Die Größen sind die aktiven Varianten mit Größe, je Größe die erste nach SKU. Einschalten bestellt
+  nichts rückwirkend.
+- **Antrag:** Hat die gewählte Mitgliedsart einen Zusatz und ist der Schalter an, liefert `GET /api/membership/apply/form`
+  `club_shirt.sizes` und der Antrag nimmt `shirt_size` an. Die Größe steht am Antrag (`club_shirt`), dazu entsteht der
+  Eintrag in `club_shirts` (Stand `waiting_payment`). Geliefert wird an die Antragsanschrift.
+- **Erkennen** (Job `club_shirts`, alle 10 Minuten): die Rechnungen des Mitglieds über die bestätigte Verknüpfung.
+  Ausgelöst wird nur, wenn die **früheste Beitragsrechnung** (`fee`, keine Gutschrift) am oder nach dem Antragstag
+  (Wiener Tag) ausgestellt und voll bezahlt ist. Gibt es eine ältere Beitragsrechnung, ist es ein Wiedereintritt:
+  dann kein Shirt.
+- **Bestellung:** `place_order(..., internal=True, order_source="club", covered_by={kind: "membership_fee", invoice_ref,
+  invoice_id, club_shirt_id})`, Versand 0 und fester Schlüssel `club-shirt-<eintrag>`. Danach geht sie mit Quelle
+  `system` über „wartet auf Zahlung“ nach „bezahlt“. `shop_billing` legt für `UNBILLED_SOURCES` nie einen Beleg an. Die
+  Käufer-Meldung lautet „Dein Vereins-T-Shirt ist bestellt“, ohne Hinweis auf eine Rechnung. An Printful geht sie über
+  die Freigabe bezahlter Bestellungen (#1718).
+- **Genau einmal:**
+  - eindeutige Indizes `club_shirts.user_id` und `club_shirts.member_key` (ein zweites Konto desselben Mitglieds wird
+    gestoppt)
+  - ein Anspruch (`claim`, 5 Minuten) vor dem Bestellen
+  - der feste Bestellschlüssel: Ein Abbruch zwischen Anlegen und Vermerken findet beim nächsten Lauf dieselbe
+    Bestellung.
+- **Randfälle:**
+  - **Größe fehlt:** Der Eintrag steht auf `waiting_size`. Das Mitglied trägt die Größe nach
+    (`PUT /api/membership/club-shirt/size`), dann wird sofort bestellt.
+  - **Schalter aus bei Zahlung:** Es wird nur `paid_while_off` vermerkt, mit Hinweis. Finanzen bestellen einzeln von Hand.
+  - **Rückzahlung** (erste Beitragsrechnung aufgegeben oder Beitrags-Gutschrift danach): Vor der Bestellung wird
+    gestoppt. Danach wird storniert, solange nichts bei Printful liegt, sonst kommt ein Hinweis.
+  - **Austritt:** nur ein Hinweis, denn das Shirt ist bezahlt.
+- **Finanzen** (Bereich `finance`):
+  - `GET /api/admin/shop/club-shirts`: Liste, Schalter, Größen
+  - `PATCH …/config`
+  - `POST …/{id}/action` mit `order` (auch ohne Zahlung oder bei ausgeschaltetem Schalter), `stop`, `resume` oder `size`
+
+  Alles geht ins Admin-Protokoll (`shop.club_shirt.*`).
+- **Datenschutz:** `club_shirts` steht in der Auskunft (`club_shirt`) und wird mit dem Konto gelöscht. Die Bestellung
+  bleibt wie jede Shop-Bestellung. Protokoll und Verlauf enthalten nie eine Anschrift.
+
 ## Rechtstexte (#1702, Entwurf)
 
 **Stand: Entwurf.** Die Agenten haben die Texte geschrieben; der Verein lässt sie vor dem ersten Verkauf rechtlich
