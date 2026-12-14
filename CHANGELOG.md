@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.138.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.138.0...v1.138.1) (2026-12-14)
-
+## 1.138.1 (14.12.2026)
 
 ### Fehlerbehebungen
 
-* ungültiger Wert für die 2FA-Pflicht im Adminbereich gilt als Pflicht ([#2982](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2982)) ([4e762f6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4e762f6ddd439ca05a459861d68758bc793b4f04))
+* ungültiger Wert für die 2FA-Pflicht im Adminbereich gilt als Pflicht (#2982)
 
 ## 1.138.0 (14.12.2026)
 
