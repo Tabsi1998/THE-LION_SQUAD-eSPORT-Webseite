@@ -44,7 +44,7 @@ function AltEditor({ image, busy, onSave }) {
 function ImageCard({ image, index, count, busy, act, onMove }) {
   const label = [image.source === "mockup" ? "Mockup" : "Foto", image.color_label, image.view_label].filter(Boolean).join(" · ");
   return (
-    <li className="border border-white/10 rounded-sm p-3 grid gap-3 sm:grid-cols-[160px_1fr]" data-testid={`shop-image-${image.id}`}
+    <li className="border border-white/10 rounded-sm p-3 grid gap-3 sm:grid-cols-[auto_1fr]" data-testid={`shop-image-${image.id}`}
       data-published={image.published ? "yes" : "no"}>
       <LazyImg src={image.src} srcSet={image.srcset} sizes="160px" width={160} height={Math.round(160 * (image.height || 1) / (image.width || 1))}
         alt={image.alt} className="w-40 h-auto rounded-sm bg-black/30" />
@@ -166,7 +166,7 @@ export default function ShopGallery({ productId, onChanged }) {
         <ul className="space-y-1" data-testid="shop-mockup-colors">
           {(data.colors || []).map((row) => (
             <li key={row.color} className="flex flex-wrap items-center gap-2 tls-type-small" data-testid={`shop-mockup-color-${row.color}`} data-state={row.state}>
-              <span className={`px-2 py-0.5 border rounded-sm ${STATE_TONES[row.state] || STATE_TONES.missing}`}>{STATE_LABELS[row.state] || row.state}</span>
+              <span className={`px-2 py-0.5 border rounded-sm ${STATE_TONES[row.state] || STATE_TONES.missing}`}>{STATE_LABELS[row.state] || "unbekannt"}</span>
               <span className="font-bold">{row.label}</span>
               <span className="text-white/60">{row.detail}</span>
             </li>
