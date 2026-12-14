@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.138.0 (14.12.2026)
+
+### Neu
+
+* App randlos über androidx, Material 1.14.0 ohne setStatusBarColor (Play-Hinweise) (#2997)
+* Galerie je Shop-Produkt mit eigenen Fotos und Alt-Text-Pflicht (#2975)
+* Shop meldet Rückfragen und Prüffälle, Erinnerungstage einstellbar (#2970)
+* Shop-Editor mit Größe am Griff und DPI live, Seite für Positions-Vorgaben, Version vergleichen (#2976)
+* Shop-Seiten – Größentabelle, Menüeintrag und Vorschau mit eigenem Gamertag (#2977)
+* Spiel-Plaketten – Kürzel auf der Farbe des Spiels (Web) (#2967)
+
+### Fehlerbehebungen
+
+* App-Release mit R8-Optimierung und optimiertem Resource Shrinking (Play-Hinweise) (#2998)
+
 ## 1.137.0 (13.12.2026)
 
 ### Neu
