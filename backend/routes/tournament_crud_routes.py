@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse
 from urllib.parse import quote, urlencode
 from pymongo.errors import DuplicateKeyError
 from database import get_db
-from services import league_table
+from services import game_plaque, league_table
 from services import league_permissions
 from services.permissions import is_confirmed_tournament_lead
 from auth import require_admin, get_optional_user
@@ -127,6 +127,8 @@ def _compact_tournament(t: dict) -> dict:
             "id": game.get("id"),
             "name": game.get("name"),
             "short_name": game.get("short_name"),
+            # Spiel-Plakette (#1317): Kürzel auf der Farbe des Spiels.
+            "plaque_color": game_plaque.color_of(game),
             "cover_url": game.get("cover_url"),
             "logo_url": game.get("logo_url"),
         } if game else None,
@@ -247,8 +249,11 @@ async def _games_with_tournaments(db, user, league: str, *, is_admin: bool, own_
             allowed[visibility] = bool(await check(user, visibility))
         if allowed[visibility]:
             game_ids.add(row["game_id"])
-    games = await db.games.find({"id": {"$in": sorted(game_ids)}}, {"_id": 0, "id": 1, "slug": 1, "name": 1}).to_list(200)
-    return sorted(({"id": game["id"], "slug": game.get("slug"), "name": game.get("name")} for game in games),
+    games = await db.games.find({"id": {"$in": sorted(game_ids)}},
+                                {"_id": 0, "id": 1, "slug": 1, "name": 1, "short_name": 1, "plaque_color": 1}).to_list(200)
+    # Die Chips tragen die Spiel-Plakette (#1317).
+    return sorted(({"id": game["id"], "slug": game.get("slug"), "name": game.get("name"), "short_name": game.get("short_name"),
+                    "plaque_color": game_plaque.color_of(game)} for game in games),
                   key=lambda game: str(game.get("name") or "").lower())
 
 

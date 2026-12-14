@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Reveal } from "@/components/tls/Reveal";
 import { TournamentCard } from "@/components/tls/TournamentCard";
+import { GamePlaque } from "@/components/tls/GamePlaque";
 import { PublicEmptyState } from "@/components/tls/PublicEmptyState";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
@@ -197,7 +198,11 @@ export default function TournamentsPage() {
         <div className="mt-2 mb-8 flex flex-nowrap md:flex-wrap items-center gap-2 tls-swipe md:overflow-visible md:[mask-image:none] min-w-0" role="group" aria-label="Spiel und Ort" data-testid="tournament-chips">
           {gameChips.map((game) => (
             <Chip key={game.slug} testId={`tournament-game-${game.slug}`} active={gameFilter === game.slug} onClick={() => toggleParam("game", game.slug)}>
-              {game.name || game.slug}
+              {/* Spiel-Plakette (#1317): der Name steht daneben, die Plakette ist Schmuck. */}
+              <span className="inline-flex items-center gap-1.5">
+                {game.plaque_color ? <GamePlaque game={game} size={20} decorative testId={`tournament-game-plaque-${game.slug}`} /> : null}
+                {game.name || game.slug}
+              </span>
             </Chip>
           ))}
           {gameChips.length > 0 && <span aria-hidden="true" className="shrink-0 mx-1 h-5 w-px bg-white/10" />}

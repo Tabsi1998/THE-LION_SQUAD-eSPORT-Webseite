@@ -38,6 +38,7 @@
      "id": "g-rl",
      "logo_url": "/logos/rl.webp",
      "name": "Rocket League",
+     "plaque_color": "#6E4B3A",
      "short_name": "RL",
      "slug": "rocket-league"
     },
@@ -166,6 +167,7 @@
    "id": "g-bo",
    "logo_url": null,
    "name": "Black Ops",
+   "plaque_color": "#4A5A7A",
    "short_name": null,
    "slug": "black-ops"
   },
@@ -269,6 +271,7 @@
      "id": "g-bo",
      "logo_url": null,
      "name": "Black Ops",
+     "plaque_color": "#4A5A7A",
      "short_name": null,
      "slug": "black-ops"
     },
@@ -397,6 +400,7 @@
      "id": "g-rl",
      "logo_url": "/logos/rl.webp",
      "name": "Rocket League",
+     "plaque_color": "#6E4B3A",
      "short_name": "RL",
      "slug": "rocket-league"
     },

@@ -11,6 +11,7 @@ from match_rules import RESULT_MAX_SCORE, RESULT_MAX_TIME_MS
 from services.date_text import from_input
 # Der Passwortvertrag (#1033) steht in services/password_policy.py.
 from services.password_policy import NewPassword
+from services.game_plaque import clean_color as _clean_plaque_color
 from services.usernames import username_problem
 # Zeichen des Zwischenformats der Regelwerk-Bausteine (#2218) fallen aus eingegebenem Text weg (Prüfung Codex zu #2271).
 from services.markdown_text import strip_protected
@@ -738,6 +739,13 @@ class GameCreate(GameMatchData):
     discord_guild_id: Optional[str] = None
     # Spiel-Rolle im Discord (#629) - leer: „<Kurzname>-Spieler“.
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
+    # Farbe der Spiel-Plakette (#1317) als #RRGGBB - leer: eine Ersatzfarbe aus der Spiel-ID (services/game_plaque.py).
+    plaque_color: Optional[str] = None
+
+    @field_validator("plaque_color")
+    @classmethod
+    def _plaque_color(cls, value):
+        return _clean_plaque_color(value)
 
 
 class GameUpdate(GameMatchData):
@@ -767,6 +775,12 @@ class GameUpdate(GameMatchData):
     confirm_removed_keys: Optional[List[str]] = None
     discord_guild_id: Optional[str] = None
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
+    plaque_color: Optional[str] = None
+
+    @field_validator("plaque_color")
+    @classmethod
+    def _plaque_color(cls, value):
+        return _clean_plaque_color(value)
 
 
 # ---------- Events ----------

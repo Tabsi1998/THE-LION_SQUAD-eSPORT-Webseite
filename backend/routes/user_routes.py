@@ -1,5 +1,6 @@
 """User profile + admin user management routes."""
 from services.brand_colors import brand_or_default
+from services import game_plaque
 import logging
 import os
 import secrets
@@ -858,12 +859,13 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
         t_map = {t["id"]: t for t in tournaments_raw if await sees_listed_tournament(profile_scope, t)}
         game_ids = list({t.get("game_id") for t in t_map.values() if t.get("game_id")})
         games = await db.games.find(
-            {"id": {"$in": game_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "kind": 1, "parent_game_id": 1, "short_name": 1}).to_list(200)
+            {"id": {"$in": game_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "kind": 1, "parent_game_id": 1, "short_name": 1, "plaque_color": 1}).to_list(200)
         parent_ids = list({g.get("parent_game_id") for g in games if g.get("parent_game_id")})
         parents = {}
         if parent_ids:
             parents = {g["id"]: g for g in await db.games.find({"id": {"$in": parent_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "short_name": 1}).to_list(200)}
         for g in games:
+            game_plaque.attach(g)  # Spiel-Plakette (#1317)
             parent = parents.get(g.get("parent_game_id"))
             name = (g.get("name") or "").strip()
             parent_name = ((parent or {}).get("name") or "").strip()

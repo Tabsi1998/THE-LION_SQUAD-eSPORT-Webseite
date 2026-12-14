@@ -56,6 +56,7 @@ import { LeagueMomentHint } from "@/components/tls/league/LeagueMomentHint";
 import { RewardChip } from "@/components/tls/rewards/RewardChip";
 import { EmblemRow, TrophyCabinet } from "@/components/tls/rewards/TrophyCabinet";
 import { InternalTag } from "@/components/tls/InternalTag";
+import { GamePlaquePill } from "@/components/tls/GamePlaque";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
@@ -1390,8 +1391,9 @@ function TournamentRow({ t, expanded = false }) {
         </div>
         <div className="mt-1 tls-type-card tls-wrap tls-wrap--title">{t.title}</div>
         <div className="tls-type-small text-white/50 mt-0.5 flex items-center gap-2 flex-wrap">
-          {t.game && <span>{gameLabel(t.game)}</span>}
-          {date && <span>· {formatWhen(date, { time: false })}</span>}
+          {/* Spiel-Plakette (#1317): das Spiel als Plakette mit Namen in einer Pille. */}
+          {t.game && <GamePlaquePill game={{ ...t.game, display_name: gameLabel(t.game) }} testId={`profile-tournament-game-${t.id}`} />}
+          {date && <span>{t.game ? "" : "· "}{formatWhen(date, { time: false })}</span>}
           {expanded && t.final_position && <span>· Endplatz: <span className="text-white">{t.final_position}</span></span>}
         </div>
       </div>

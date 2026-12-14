@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from database import get_db
 from auth import get_optional_user, require_area
 from models import now_utc
-from services import founding
+from services import founding, game_plaque
 from services.visibility import user_can_see
 from services.news_cards import attach_result_winners
 from services.news_channels import filter_channel
@@ -642,7 +642,7 @@ async def _about_game_discord(db, game: dict) -> dict | None:
 async def _about_games(db) -> list[dict]:
     """Was wir spielen: die Spiele aus der Verwaltung mit der Zahl öffentlicher Turniere und Referenzen.
     Editionen zählen zu ihrem Hauptspiel; Spiele ohne Turnier und ohne Referenz stehen hinten."""
-    games = await db.games.find({}, {"_id": 0, "id": 1, "name": 1, "display_name": 1, "short_name": 1, "slug": 1, "logo_url": 1, "cover_url": 1, "kind": 1, "parent_game_id": 1, "platforms": 1, "discord_guild_id": 1}).to_list(300)
+    games = await db.games.find({}, {"_id": 0, "id": 1, "name": 1, "display_name": 1, "short_name": 1, "plaque_color": 1, "slug": 1, "logo_url": 1, "cover_url": 1, "kind": 1, "parent_game_id": 1, "platforms": 1, "discord_guild_id": 1}).to_list(300)
     parent_of = {g["id"]: g.get("parent_game_id") for g in games if g.get("kind") == "edition" and g.get("parent_game_id")}
     counts: dict[str, dict[str, int]] = {}
 
@@ -663,6 +663,7 @@ async def _about_games(db) -> list[dict]:
         numbers = counts.get(game["id"], {"tournaments": 0, "references": 0})
         out.append({
             "id": game["id"], "name": game.get("display_name") or game.get("name"), "slug": game.get("slug"), "short_name": game.get("short_name"),
+            "plaque_color": game_plaque.color_of(game),
             "logo_url": game.get("logo_url"), "cover_url": game.get("cover_url"), "platforms": game.get("platforms") or [],
             "tournaments": numbers["tournaments"], "references": numbers["references"],
             "discord": await _about_game_discord(db, game),

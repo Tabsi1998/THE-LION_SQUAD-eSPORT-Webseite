@@ -96,7 +96,8 @@ async def test_paged_list_names_the_games_with_tournaments_for_the_chips(flow):
         "compact": "true", "paged": "true", "league": "exclude", "game": "mario-kart", "mode": "local"})).json()
     assert {row["id"] for row in page["items"]} == {"t-mk-local"}
     assert page["total"] == 1
-    assert page["games"] == [
+    # Die Spiel-Plakette (#1317) steht mit dran - hier zählt, welche Spiele es sind.
+    assert [{key: game[key] for key in ("id", "slug", "name")} for game in page["games"]] == [
         {"id": "g-mk", "slug": "mario-kart", "name": "Mario Kart World"},
         {"id": "g-ssb", "slug": "smash", "name": "Super Smash Bros."},
     ], "nur Spiele mit Turnieren - auch wenn gerade nach einem Spiel gefiltert ist"

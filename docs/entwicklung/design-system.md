@@ -108,6 +108,21 @@ die Klasse fehlt im CSS. Gemeinte Zwischenwerte stehen als `/[0.12]` da. Wächte
 Pole (`--tls-pole`, Pink) und schnellste Runde (`--tls-fastest`, Violett) stehen als Rollen in `styles/system.css` –
 nur für diese beiden Auszeichnungen.
 
+## Spiel-Plakette (#1317)
+
+Jedes Spiel steht als Kürzel auf seiner Farbe: `components/tls/GamePlaque.jsx` (Größen 20, 24, 34, 44 px, Ecken 6 px,
+Verlauf 135° zu einem dunkleren Ton, Outfit 800, feine helle Innenlinie). `GamePlaquePill` setzt den Namen in einer Pille
+daneben. Die Logik steht in `lib/gamePlaque.js`.
+
+- Das Kürzel ist der Kurzname des Spiels (am besten bis 4 Zeichen, länger wird kleiner); ohne Kurzname die
+  Anfangsbuchstaben des Namens. Für Vorleseprogramme der volle Name. Steht der Name schon daneben: `decorative`.
+- Die Farbe legt die Verwaltung fest (Spiel → Allgemein → Plakette, `games.plaque_color`). Leer: eine ruhige Ersatzfarbe
+  aus der Spiel-ID (`backend/services/game_plaque.py`), dieselbe Rechnung in Web und Server, `lib/gamePlaque.test.js`
+  prüft das. Die Ersatzfarben meiden die Farb-Rollen.
+- Der Server liefert `plaque_color` aufgelöst überall mit, wo ein Spiel mitkommt (Turnierliste und -seite, Kalender,
+  Profil, Dashboard, News, „Was wir spielen“).
+- Erreicht Weiß auf der Farbe keine 4,5 : 1, schreibt die Plakette dunkel – die Verwaltung sagt das beim Wählen.
+
 ## Zustands-Schilder (#1306)
 
 Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` (Rohstatus) und `PhaseBadge`

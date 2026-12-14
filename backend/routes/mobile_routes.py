@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_current_user, get_optional_user
 from database import get_db
+from services import game_plaque
 from services.permissions import is_confirmed_tournament_lead
 from models import new_id, now_utc
 from services.match_audience import acting_registration_ids
@@ -289,8 +290,9 @@ async def _compact_tournament(tournament: dict, user: dict | None, registration:
     if tournament.get("game_id"):
         game = await db.games.find_one(
             {"id": tournament.get("game_id")},
-            {"_id": 0, "id": 1, "name": 1, "display_name": 1, "logo_url": 1, "cover_url": 1},
+            {"_id": 0, "id": 1, "name": 1, "display_name": 1, "short_name": 1, "plaque_color": 1, "logo_url": 1, "cover_url": 1},
         )
+        game_plaque.attach(game)  # Spiel-Plakette (#1317)
     return {
         "id": tournament.get("id"),
         "slug": tournament.get("slug"),

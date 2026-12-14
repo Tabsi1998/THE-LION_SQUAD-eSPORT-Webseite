@@ -94,6 +94,8 @@ WEB_UNIT_READS = {
     "mobile/src/lib/teamColors.ts",
     "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
     "backend/services/public_phase.py", "backend/services/team_colors.py",
+    # gamePlaque.test.js (#1317): dieselben Ersatzfarben wie der Server.
+    "backend/services/game_plaque.py",
     # permissions.parity.test.js: Bereiche, Rollen und die Schutz-Abfragen der Shop-Routen wie im Server.
     "backend/auth.py", "backend/services/permissions.py", "backend/services/league_permissions.py",
     "backend/routes/shop_admin_routes.py", "backend/routes/shop_design_routes.py",

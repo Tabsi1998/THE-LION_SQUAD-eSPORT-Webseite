@@ -53,6 +53,8 @@ export function timelineItems(data) {
     phaseState: row.public_phase?.state || null,
     phaseLabel: row.public_phase?.label || null,
     detail: row.game?.display_name || row.game?.name || row.game_name || row.format_label || "",
+    // Spiel-Plakette (#1317): das Spiel steht als Plakette vor dem Titel.
+    game: row.game || null,
     registrationStatus: row.my_registration?.status || null,
     href: `/tournaments/${row.slug || row.id}`,
   }));

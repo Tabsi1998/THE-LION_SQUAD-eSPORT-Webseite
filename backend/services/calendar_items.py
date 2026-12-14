@@ -15,7 +15,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from services import event_days, event_facts, event_place_plans
+from services import event_days, event_facts, event_place_plans, game_plaque
 from services.league_scope import is_league_staffel
 from services.public_phase import derive_public_phase
 from services.visibility import lead_can_see
@@ -35,7 +35,7 @@ _EVENT_FIELDS = {"_id": 0, "id": 1, "slug": 1, "name": 1, "start_date": 1, "end_
                  "place_plans": 1, "active_place_plan": 1}
 _TOURNAMENT_FIELDS = {"_id": 0, "id": 1, "slug": 1, "title": 1, "start_date": 1, "end_date": 1, "status": 1,
                       "visibility": 1, "is_public": 1, "registration_open_until": 1, "game_name": 1,
-                      "league_context": 1}
+                      "game_id": 1, "league_context": 1}
 _FASTLAP_FIELDS = {"_id": 0, "id": 1, "slug": 1, "title": 1, "start_date": 1, "end_date": 1, "status": 1,
                    "visibility": 1, "event_mode": 1}
 
@@ -216,8 +216,26 @@ async def collect(db, user: dict | None, own: dict[str, dict[str, dict]] | None 
         item = fastlap_item(c, mine=c.get("id") in my_fastlaps)
         if item:
             items.append(item)
+    await _attach_games(db, items, {t.get("id"): t.get("game_id") for t in tournaments if t.get("game_id")})
     items.sort(key=lambda item: (item["start"], item["kind"], item["title"]))
     return items
+
+
+async def _attach_games(db, items: list[dict], game_of: dict) -> None:
+    """Turniere tragen ihr Spiel als Plakette (#1317): Name, Kürzel, Farbe - der Abo-Feed liest es nicht."""
+    if not game_of:
+        return
+    rows = await db.games.find({"id": {"$in": sorted(set(game_of.values()))}},
+                               {"_id": 0, "id": 1, "name": 1, "short_name": 1, "plaque_color": 1}).to_list(500)
+    games = {row["id"]: {"id": row["id"], "name": row.get("name"), "short_name": row.get("short_name"),
+                         "plaque_color": game_plaque.color_of(row)} for row in rows}
+    for item in items:
+        if item.get("kind") != "tournament":
+            continue
+        tournament_id = str(item.get("id") or "").removesuffix("-anmeldeschluss")
+        game = games.get(game_of.get(tournament_id))
+        if game:
+            item["game"] = dict(game)
 
 
 # ---------------------------------------------------------------- Abo-Feed (.ics)
