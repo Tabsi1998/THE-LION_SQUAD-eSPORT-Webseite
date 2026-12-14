@@ -215,3 +215,20 @@ def test_unread_switch_errs_on_the_strict_side():
 
     reset_for_tests(None)
     assert admin_mfa_enforced() is True
+
+
+@pytest.mark.parametrize("value", ["yes", "false", 0, 1, None, [], {}])
+def test_invalid_stored_switch_errs_on_the_strict_side(value):
+    """Steht im Feld etwas anderes als true/false (z. B. per Hand in der DB), gilt die Pflicht (#2954, QA)."""
+    from services.admin_mfa_policy import stored_value
+
+    assert stored_value({"enforce_admin_mfa": value}) is True
+
+
+def test_missing_stored_switch_keeps_the_default_off():
+    from services.admin_mfa_policy import stored_value
+
+    assert stored_value(None) is False
+    assert stored_value({}) is False
+    assert stored_value({"enforce_admin_mfa": True}) is True
+    assert stored_value({"enforce_admin_mfa": False}) is False
