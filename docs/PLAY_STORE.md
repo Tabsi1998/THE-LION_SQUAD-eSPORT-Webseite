@@ -115,7 +115,15 @@ Das Passwort nur in die Console eintragen, nie ins Repo oder in einen Chat; nach
 - **Nicht mehr unterstützte APIs für die randlose Anzeige** (`setStatusBarColor`, `setNavigationBarColor`,
   `LAYOUT_IN_DISPLAY_CUTOUT_MODE_*`): Die Aufrufe stecken in React Native (`StatusBarModule`, `WindowUtilKt`) und
   in Googles Material-Bibliothek (`BottomSheetDialog`, `EdgeToEdgeUtils`), nicht im Code der App; die App
-  läuft schon randlos (`edgeToEdgeEnabled`). Der Hinweis verschwindet mit deren Updates – nichts zu tun.
+  läuft schon randlos (`edgeToEdgeEnabled`). Stand 1.7.17 siehe unten.
+
+## Hinweise der Play Console (1.7.17)
+
+- **Randlose Anzeige evtl. nicht für alle Nutzer** und **`setStatusBarColor` aus `BottomSheetDialog`** (#2990):
+  `plugins/withEdgeToEdge.js` ruft in `MainActivity` den androidx-Aufruf `enableEdgeToEdge()` auf, den Google
+  erkennt (React Native schaltet randlos mit eigenem Code ein), und hebt Material Components auf 1.14.0 – ab da
+  ruft `BottomSheetDialog` die alte API nur noch unter Android 15 auf. Offen bleibt der Aufruf in React Natives
+  `WindowUtil`; der verschwindet mit einem späteren Update von React Native.
 
 ## Ablauf je Version
 

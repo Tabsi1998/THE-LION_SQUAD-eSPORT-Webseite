@@ -572,6 +572,7 @@
     "plugins": [
       "./plugins/withReleaseManifest.js",
       "./plugins/withReleaseOptimization.js",
+    "./plugins/withEdgeToEdge.js",
       "expo-status-bar",
       "expo-font",
       [
