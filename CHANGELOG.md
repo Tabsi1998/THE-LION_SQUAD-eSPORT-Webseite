@@ -1,21 +1,19 @@
 # Changelog
 
-## [1.138.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.137.0...v1.138.0) (2026-12-14)
-
+## 1.138.0 (14.12.2026)
 
 ### Neu
 
-* App randlos über androidx, Material 1.14.0 ohne setStatusBarColor (Play-Hinweise) ([#2997](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2997)) ([94d4480](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/94d448093144aaff356cf2169331169140034ce5))
-* Galerie je Shop-Produkt mit eigenen Fotos und Alt-Text-Pflicht ([#2975](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2975)) ([8798e8a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8798e8aa39da04001888db2d53dbc75283b203c3))
-* Shop meldet Rückfragen und Prüffälle, Erinnerungstage einstellbar ([#2970](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2970)) ([23edc19](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/23edc195b63d6b72f424b0b8291a2d7050b15481))
-* Shop-Editor mit Größe am Griff und DPI live, Seite für Positions-Vorgaben, Version vergleichen ([#2976](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2976)) ([e87543d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e87543dd5ea084637db8f6f2cf2ee0fc6ae0e085))
-* Shop-Seiten – Größentabelle, Menüeintrag und Vorschau mit eigenem Gamertag ([#2977](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2977)) ([5b9f3f3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5b9f3f3c20a5a9372f9ad352b88d6f5a50c0473a))
-* Spiel-Plaketten – Kürzel auf der Farbe des Spiels (Web) ([#2967](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2967)) ([7cb4dca](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7cb4dca6dde8f063482ef73919c0a9b5dbc19c4c))
-
+* App randlos über androidx, Material 1.14.0 ohne setStatusBarColor (Play-Hinweise) (#2997)
+* Galerie je Shop-Produkt mit eigenen Fotos und Alt-Text-Pflicht (#2975)
+* Shop meldet Rückfragen und Prüffälle, Erinnerungstage einstellbar (#2970)
+* Shop-Editor mit Größe am Griff und DPI live, Seite für Positions-Vorgaben, Version vergleichen (#2976)
+* Shop-Seiten – Größentabelle, Menüeintrag und Vorschau mit eigenem Gamertag (#2977)
+* Spiel-Plaketten – Kürzel auf der Farbe des Spiels (Web) (#2967)
 
 ### Fehlerbehebungen
 
-* App-Release mit R8-Optimierung und optimiertem Resource Shrinking (Play-Hinweise) ([#2998](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2998)) ([d1f921b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d1f921bb8986daa2d10ad9144ad6ba7106a07561))
+* App-Release mit R8-Optimierung und optimiertem Resource Shrinking (Play-Hinweise) (#2998)
 
 ## 1.137.0 (13.12.2026)
 
