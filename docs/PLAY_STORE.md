@@ -109,6 +109,10 @@ Das Passwort nur in die Console eintragen, nie ins Repo oder in einen Chat; nach
   verschleiert R8 den Release-Build (`plugins/withReleaseOptimization.js`). Die Zuordnung der gekürzten Namen
   (`mapping.txt`) legt das Release-Skript neben das Bundle und lädt sie mit `--play` zu Google, damit Abstürze
   in der Console lesbar bleiben; Crashlytics bekommt sie beim Bauen über sein Gradle-Plugin.
+  Seit #2991 (Hinweise zu 1.7.17 „Optimierung“ und „Optimiertes Resource Shrinking ist nicht aktiviert“) nimmt der
+  Release-Build `proguard-android-optimize.txt` statt `proguard-android.txt` (das R8s Optimierung abschaltet) und
+  setzt `android.r8.optimizedResourceShrinking=true`. Den Hinweis „Android-Gradle-Plug-in 9.0“ lösen erst React
+  Native und Expo: RN 0.86 / Expo SDK 57 legen AGP 8.12 fest, ein eigener Sprung ist nicht unterstützt.
 - **Einschränkungen für Größe und Ausrichtung:** Im Manifest steht keine Hochkant-Sperre mehr. Die App sperrt
   Handys zur Laufzeit hochkant (kürzere Seite unter 600 dp, `src/lib/orientation.ts`); Tablets und aufgeklappte
   Faltgeräte drehen frei – Android 16 erzwingt das auf großen Bildschirmen ohnehin.
