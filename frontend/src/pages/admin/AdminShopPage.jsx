@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { KeyRound, Lock, Power, ShoppingBag, Truck, Users } from "lucide-react";
+import { BellRing, KeyRound, Lock, Power, ShoppingBag, Truck, Users } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { api, formatRequestError } from "@/lib/api";
 import { formatCents, parseEuro } from "@/lib/billing";
 import { formatWhen } from "@/lib/datetime";
+import { parseReminderDays, reminderDaysText, sameDays } from "@/lib/shopReminders";
 import ShopTabs from "./ShopTabs";
 import { ClubShirtSettings } from "./ShopClubShirts";
 import { ShortCaps } from "@/components/tls/ShortCaps";
@@ -115,6 +116,7 @@ export default function AdminShopPage() {
   const [tolerance, setTolerance] = useState("");
   const [maxQuantity, setMaxQuantity] = useState("");
   const [expiryDays, setExpiryDays] = useState("");
+  const [reminders, setReminders] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
 
@@ -127,6 +129,7 @@ export default function AdminShopPage() {
     setTolerance(centsToInput(next.config.price_tolerance_cents ?? DEFAULT_TOLERANCE_CENTS));
     setMaxQuantity(String(next.config.cart_max_quantity ?? ""));
     setExpiryDays(String(next.config.cart_expiry_days ?? ""));
+    setReminders(reminderDaysText(next.config.payment_reminder_days));
   }, []);
 
   useEffect(() => {
@@ -180,6 +183,11 @@ export default function AdminShopPage() {
   const pricesChanged = markupCents !== config.public_markup_cents || fallbackCents !== config.fallback_shipping_cents || minPriceChanged || toleranceChanged
     || maxQuantityChanged || expiryDaysChanged;
   const stageOf = (value) => stages.find((item) => item.key === value);
+  // Zahlungserinnerungen (#1722): Tage ab Rechnung, leer = keine. Ältere Server liefern das Feld noch nicht.
+  const remindersKnown = Array.isArray(config.payment_reminder_days);
+  const reminderLimits = { max: data.limits.payment_reminders ?? 3, maxDay: data.limits.payment_reminder_day ?? 60 };
+  const reminderParse = parseReminderDays(reminders, reminderLimits);
+  const remindersChanged = remindersKnown && reminderParse.days !== null && !sameDays(reminderParse.days, config.payment_reminder_days);
 
   return (
     <AdminLayout>
@@ -311,6 +319,25 @@ export default function AdminShopPage() {
             blockedHint={!pricesValid ? "Erst gültige Beträge eintragen (0 bis 100 €)." : !cartValid ? "Erst gültige Werte für den Warenkorb eintragen." : "Es hat sich noch nichts geändert."}
             onSubmit={(reason) => run("prices", () => api.patch(BASE, { public_markup_cents: markupCents, fallback_shipping_cents: fallbackCents, ...(minPriceChanged ? { min_price_cents: minPriceCents } : {}), ...(toleranceChanged ? { price_tolerance_cents: toleranceCents } : {}), ...(maxQuantityChanged ? { cart_max_quantity: maxQuantityValue } : {}), ...(expiryDaysChanged ? { cart_expiry_days: expiryDaysValue } : {}), reason }), "Preise gespeichert.")} />
         </Section>
+
+        {remindersKnown && (
+          <Section title="Zahlungserinnerungen" icon={BellRing} testId="shop-reminders">
+            <label className="block tls-type-small max-w-md">
+              <span className="text-white/70">Erinnern nach (Tagen ab Rechnung)</span>
+              <input value={reminders} onChange={(event) => setReminders(event.target.value)} inputMode="numeric" placeholder="leer = keine Erinnerung"
+                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-reminder-days" />
+              <span className="block tls-type-small text-white/45 mt-1">
+                Bis zu {reminderLimits.max} Tage von 1 bis {reminderLimits.maxDay}, mit Komma getrennt, etwa „10, 17“. Gilt nur für neue Bestellungen – bestehende behalten ihre Tage. Gemahnt wird nie, wenn bezahlt ist oder ein Prüffall offen ist; storniert wird nie automatisch.
+              </span>
+            </label>
+            <p className="tls-type-small text-white/45">Die Rechtstexte nennen 10 und 17 Tage – wer die Tage ändert, passt sie dort mit an.</p>
+            {reminderParse.error && <p className="tls-type-small text-warn" data-testid="shop-reminders-invalid">{reminderParse.error}</p>}
+            <ReasonedButton id="shop-reminders-save" label="Erinnerungen speichern" busy={busy === "reminders"} disabled={!remindersChanged}
+              blockedHint={reminderParse.error ? "Erst gültige Tage eintragen." : "Es hat sich noch nichts geändert."}
+              onSubmit={(reason) => run("reminders", () => api.patch(BASE, { payment_reminder_days: reminderParse.days, reason }),
+                (next) => (next.config.payment_reminder_days?.length ? "Erinnerungen gespeichert." : "Keine Zahlungserinnerungen mehr für neue Bestellungen."))} />
+          </Section>
+        )}
 
         <Section title="Printful-Zugang" icon={KeyRound} testId="shop-access">
           <p className="tls-type-small text-white/65" data-testid="shop-key-state">

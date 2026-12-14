@@ -352,6 +352,7 @@ nichts.
 | `shop.gamertag.rules`, `shop.gamertag.file` | Regeln der Gamertag-Druckdatei (vorher/nachher) bzw. Testdatei mit Prüfsumme und Maßen - nie mit dem Namen (#1711) |
 | `shop.test_draft.send`, `shop.test_draft.delete`, `shop.test_draft.recheck` | Testentwurf an Printful gesendet, gelöscht bzw. nachgesehen (#2062, #2138 – beim Nachsehen auch der Aufbau der Antwort ohne Werte): `external_id`, Printful-Nummer, Produkt, Variante, Prüfsummen der Dateien, Zahl der Abweichungen - nie Anschrift oder Gamertag |
 | `shop.order.view` | Einzelansicht einer Bestellung mit Anschrift geöffnet (#1723) |
+| `shop.order.query` | Finanzen löst eine Rückfrage an den Käufer aus – mit Anlass, je Anlass einmal (#1722) |
 | `shop.order.status`, `shop.order.cancel` | Finanzen ändert den Stand bzw. storniert aus der Bestellübersicht – mit Grund und Ziel (#1723) |
 | `shop.order.export` | CSV der Bestellungen: Auswahl und Zahl der Zeilen (#1723) |
 | `shop.order.release`, `shop.order.printful_confirm` | vorgesehen für #1718, #1721 |
@@ -462,6 +463,10 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
   (`shipping_source = "fallback"`) und bekommt das Ereignis `order.shipping_fallback` (mit dem Betrag) – so sieht der
   Kassier, welche Bestellungen mit Pauschale liefen. Die Abweichung zum echten Versand fängt die Prüfung vor dem
   Auslösen (`assess`) ab.
+- **Zahlungserinnerungen** (`payment_reminder_days`, #1722): Tage ab Rechnung, Vorgabe 10 und 17, bis zu 3
+  verschiedene ganze Tage von 1 bis 60, leer heißt „keine Erinnerung“. Unsinn in der Datenbank gilt als Vorgabe. Die
+  Kasse friert die Tage beim Bestellen ein (`shop_checkout.payment_rules`) – eine Änderung wirkt nur auf neue
+  Bestellungen. Die Rechtstexte (#1702) nennen 10 und 17 Tage; wer die Tage ändert, passt sie dort mit an.
 - **Toleranz bei Preisänderung** (`price_tolerance_cents`, #2135): Vorgabe 0,50 €, 0 bis 100 €. Schätzt Printful vor
   dem Auslösen um mehr als diesen Betrag teurer, geht die Bestellung an die Leitung („Preis geändert“). 0 € heißt: jede
   Verteuerung prüft die Leitung.
@@ -475,14 +480,14 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
 | Route (alle `require_area("finance")`) | Zweck |
 | --- | --- |
 | `GET /api/admin/shop/config` | Einstellungen, Stufen mit Sperre, Rechte – ohne Schlüssel |
-| `PATCH /api/admin/shop/config` | Stufe, Notschalter, öffentlicher Aufschlag, Ersatzpauschale, Mindestpreis, Toleranz bei Preisänderung (#2135) (mit Grund) |
+| `PATCH /api/admin/shop/config` | Stufe, Notschalter, öffentlicher Aufschlag, Ersatzpauschale, Mindestpreis, Toleranz bei Preisänderung (#2135), Erinnerungstage (#1722) (mit Grund) |
 | `PUT /api/admin/shop/config/tax-clearance` | „Steuer geklärt“ setzen oder zurücknehmen (nur Superadmin, mit Grund) |
 | `PUT /api/admin/shop/config/printful-key` | Schlüssel hinterlegen (zusätzlich System, mit Grund) |
 | `POST /api/admin/shop/config/printful-key/remove` | Schlüssel entfernen (zusätzlich System, mit Grund) |
 | `POST /api/admin/shop/config/printful-test` | Verbindung testen (nur lesen) |
 
-Neue Umgebungswerte braucht es nicht: der Schlüssel liegt verschlüsselt in der Datenbank. Offen aus #1706: der
-Abschnitt „Zahlungsbedingungen für den Shop“ (Dolibarr-Zahlungsbedingungen, Erinnerungen) folgt in einem eigenen Paket.
+Neue Umgebungswerte braucht es nicht: der Schlüssel liegt verschlüsselt in der Datenbank. Offen aus #1706: die
+Dolibarr-Zahlungsbedingung für den Shop; die Erinnerungstage sind mit #1722 einstellbar.
 
 
 ## Designs und Druckdateien (#1708)
@@ -1812,7 +1817,7 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
 Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute) und `shop_payment_reminders` (stündlich
 9 bis 20 Uhr Wiener Zeit). Thema in den Einstellungen: **Shop-Bestellungen** (`shop_orders`, in jeder Stufe per Push).
 
-- **Postausgang:** Der Job liest neue Ereignisse `order.placed` und `order.status` der letzten 24 Stunden aus dem Verlauf
+- **Postausgang:** Der Job liest neue Ereignisse (`shop_notifications.EVENT_KINDS`) der letzten 24 Stunden aus dem Verlauf
   und meldet je Ereignis genau einmal (Merker `notice_at` am Ereignis, vor dem Versand gesetzt). Ein Fehler im Versand
   hält nie einen Statuswechsel auf; ältere Ereignisse bleiben still. Kommt ein Stand ein zweites Mal (zweiter „Fehler“
   nach erneuter Freigabe, zweites „Preis geändert“), gibt es wieder eine Meldung.
@@ -1826,10 +1831,29 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
   | zugestellt | Bestellung zugestellt | – |
   | storniert / abgelaufen | Bestellung storniert / abgelaufen | Pflicht |
 
+- **Rückfrage bei fehlenden Angaben** (Art `shop_order`, Pflicht-Mail): Finanzen löst sie in der Bestellansicht aus
+  (Abschnitt „Rückfrage an den Käufer“, `POST /api/admin/shop/orders/{id}/query` mit `topic`, Protokoll
+  `shop.order.query`). Anlässe mit festem Text (`shop_notifications.QUERY_TOPICS`): `address` (Anschrift
+  unvollständig), `gamertag` (Gamertag nicht bestätigt), `printful_data` (Angaben für den Druck fehlen). Je Anlass
+  höchstens einmal: Ereignis `order.query` mit Schlüssel `query:<Anlass>`, ein zweiter Versuch gibt 409. Nicht bei
+  abgeschlossenen Bestellungen und nicht nach der Kontolöschung. Die Bestellseite des Käufers zeigt die Rückfragen
+  (`queries`: Anlass, Text, Zeitpunkt – nicht, wer gefragt hat). Kein freier Text, damit nie eine Anschrift oder ein
+  Name in Push oder Mail landet.
 - **Finanzen** (Art `shop_finance`, Link `/admin/shop`; alle mit dem Bereich „Finanzen“ außer der Person, die den Schritt
   selbst gemacht hat): wartet auf Freigabe, Preis geändert, Fehler (angehalten oder abgelehnt), Retoure – ohne Mail.
+- **Prüffälle an Finanzen** (ohne Mail), jeweils ohne Doppelmeldung:
+
+  | Ereignis | Meldung | wann nicht |
+  | --- | --- | --- |
+  | `order.precheck` Fehler / Warnung | Vorab-Prüfung mit Fehler / mit Warnung | gleiches Ergebnis wie die Prüfung davor |
+  | `order.price_check_blocked` | Preis nicht prüfbar | – („Preis geändert“ kommt schon über den Stand) |
+  | `order.attention` | Prüffall (mit dem Grund der Markierung) | die Meldung setzt den Stand „Fehler“ oder „Retoure“ (`covered`) |
+
+  `order.attention` schreiben die Webhooks bei jeder Markierung (#1720), je Meldung einmal; der tägliche
+  Reserveabgleich je Stand von Printful und Version der Bestellung einmal – nicht jeden Tag neu.
 - **Zahlungserinnerung** (Art `shop_payment_reminder`, Pflicht-Mail): an den Tagen aus `frozen.payment_rules.reminder_days`
-  (heute 10 und 17), gezählt ab dem Rechnungstag: dem spätesten aus wirksamem Zahlungsziel `due_on` minus
+  (Vorgabe 10 und 17; Finanzen stellt sie unter Shop → Einstellungen → „Zahlungserinnerungen“ ein, siehe
+  [Einstellungen](#einstellungen-stufen-und-notschalter-1706)), gezählt ab dem Rechnungstag: dem spätesten aus wirksamem Zahlungsziel `due_on` minus
   `overdue_after_days`, Freigabe und Anlage des Belegs und Bestelltag. Ist das Ziel in Dolibarr kürzer (etwa ein von
   Hand freigegebener Beleg), kommt die Erinnerung so nie vor Freigabe + Stufe. Nur für Bestellungen „wartet auf Zahlung“ mit freigegebenem Beleg im Zahlungsstand offen,
   teilweise bezahlt oder überfällig. Keine Erinnerung bei offenem Prüffall oder wenn der Beleg seit mehr als 6 Stunden
@@ -1838,8 +1862,10 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
   Text den offenen Rest ohne Betrag. Storniert wird nie automatisch.
 - **Datenschutz:** Meldung, Push und Mail nennen nur die Bestellnummer `LSW-…` – nie Betrag, Anschrift oder Artikel.
   Discord ist kein Weg dafür.
-- **Noch offen** (eigene Pakete): Rückfrage bei fehlenden Angaben, „Guthaben bei Printful knapp“, Prüffälle des Shops an
-  Finanzen, Erinnerungstage im Admin einstellen (#1706).
+- **Noch offen: „Guthaben bei Printful knapp“.** Weder der Auszug der Printful-API im Vertrag
+  (`backend/tests/contracts/printful/openapi-v2-excerpt.json`) noch `printful_fake.py` kennen ein Guthaben, einen
+  Kontostand oder einen Webhook dazu. Ohne Quelle wird nichts erfunden: Ob Printful das liefert (Billing, Webhook), klärt
+  sich mit dem echten Konto in #1700.
 
 ## Vereins-T-Shirt beim Erstbeitritt (#2963)
 

@@ -53,6 +53,19 @@ export default function ShopOrderPage() {
         {!order && !problem ? <p className="mt-6 tls-type-body text-white/60">Lade die Bestellung …</p> : null}
         {order ? (
           <div className="mt-6 space-y-8">
+            {order.queries?.length ? (
+              // Rückfragen des Vereins (#1722): was noch fehlt - die Mail und die Meldung verlinken hierher.
+              <section aria-labelledby="order-query-title" className="border border-warn/40 bg-warn/10 rounded-sm p-5" data-testid="order-queries">
+                <h2 id="order-query-title" className="tls-type-heading">Rückfrage vom Verein</h2>
+                <ul className="mt-2 space-y-2">
+                  {order.queries.map((query) => (
+                    <li key={query.topic} className="tls-type-body" data-testid={`order-query-${query.topic}`}>
+                      <strong>{query.label}</strong> – {query.text}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             <section aria-labelledby="order-pay-title" className="border border-brand/25 bg-[#121212] rounded-sm p-5" data-testid="order-payment">
               <h2 id="order-pay-title" className="tls-type-heading">Jetzt überweisen</h2>
               <p className="mt-2 tls-type-body">

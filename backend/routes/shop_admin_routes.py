@@ -18,7 +18,7 @@ import io
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from auth import require_area
 from database import get_db
@@ -176,6 +176,8 @@ class ConfigUpdate(Reasoned):
     min_price_cents: int | None = Field(None, ge=1, le=shop_config.MAX_MIN_PRICE_CENTS)
     # Toleranz bei Preisänderung vor dem Auslösen (#2135), 0 bis 100 €.
     price_tolerance_cents: int | None = Field(None, ge=0, le=shop_config.MAX_PRICE_TOLERANCE_CENTS)
+    # Zahlungserinnerungen (#1722): Tage ab Rechnung, leer = keine. Die genaue Prüfung macht ``shop_config``.
+    payment_reminder_days: list[StrictInt] | None = Field(None, max_length=shop_config.MAX_REMINDERS)
 
 
 class TaxClearance(Reasoned):
@@ -362,15 +364,22 @@ async def order_detail(order_id: str, me: dict = Depends(require_area("finance")
     items = await shop_order_admin.with_file_links(
         db, await shop_orders.items_view(db, await shop_orders.items_for(db, order_id)))
     settings = await load_settings(db)
+    events = await shop_orders.events_for(db, order_id)
     return {"order": order, "items": items, **shop_order_admin.detail_extras(order),
             "precheck_rules": shop_precheck.RULES, "status_labels": shop_orders.STATUS_LABELS,
             "dolibarr_url": dolibarr_invoice_url(settings, order.get("invoice_id")),
-            "events": await shop_orders.events_for(db, order_id)}
+            "events": events, "query_topics": shop_order_admin.query_topics(events)}
 
 
 class OrderAction(Reasoned):
     target: str = Field(..., max_length=40)
     expected_version: int = Field(..., ge=0)
+
+
+class OrderQuery(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    topic: str = Field(..., max_length=40)
 
 
 class OrderNote(BaseModel):
@@ -404,6 +413,19 @@ async def order_note(order_id: str, body: OrderNote, me: dict = Depends(require_
     except (ShopError, LookupError) as exc:
         raise _refused(exc) from exc
     return {"event": event}
+
+
+@router.post("/orders/{order_id}/query")
+async def order_query(order_id: str, body: OrderQuery, me: dict = Depends(require_area("finance"))):
+    """Rückfrage an den Käufer bei fehlenden Angaben (#1722) - je Anlass einmal, Meldung mit Link zur Bestellung."""
+    db = get_db()
+    try:
+        event = await shop_order_admin.ask_buyer(db, order_id, body.topic, actor_id=me["id"])
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    await shop_common.record_admin_action(db, "shop.order.query", actor_id=me["id"], target_id=order_id, reason="",
+                                          data={"topic": body.topic})
+    return {"event": event, "query_topics": shop_order_admin.query_topics(await shop_orders.events_for(db, order_id))}
 
 
 class PrecheckRule(BaseModel):
