@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.137.0 (13.12.2026)
+
+### Neu
+
+* Best of je Phase und Runde, K.-o.-Phase aus Gruppen in der Verwaltung (Teil 2) (#2966)
+* Mockups für Shop-Produkte mit Warteschlange und echter Mockup-Prüfung (#2972)
+
+### Fehlerbehebungen
+
+* Adventkalender nutzt die Datumsform aus dem Design-System (#2968)
+* Check-in-Dienst fragt bei vollem Turnier vor dem Bestätigen (#2964)
+* Keine Rohwerte mehr in den restlichen Verwaltungsseiten ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377), Teil 4) (#2973)
+* Öffentliche Turnier- und Fast-Lap-Antworten auf erlaubte Felder beschränken (#2965)
+
+### Schneller
+
+* Erfolge-Katalog beim Seitenstart nur laden, wenn etwas nachzuholen ist (#2978)
+* Live-Warteschlange kurz je Turnier merken statt bei jedem Abruf neu rechnen (#2984)
+* Öffentliche Einstellungen nur einmal je Seitenaufruf holen (#2974)
+* Turnierbaum ohne jsonable_encoder ausliefern, Lese-Protokoll nur noch DEBUG (#2983)
+
 ## 1.136.0 (13.12.2026)
 
 ### Neu
