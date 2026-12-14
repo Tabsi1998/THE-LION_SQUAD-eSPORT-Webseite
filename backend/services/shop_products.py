@@ -657,6 +657,9 @@ async def accept_prices(db, product_id: str, *, actor_id: str, reason: Any) -> d
                             f"{euro(minimum)} - Mindestpreis senken (Shop → Einstellungen) oder die Variante nicht "
                             "anbieten.")
         costs.append(cost)
+    # Ändert sich ein Preis, bleibt die Fassung davor zum Vergleichen (#1707) - Preise sind Teil des Aufbaus.
+    before = (await shop_catalog.version_snapshot(db, product)
+              if any(variant.get("price_cents") != cost for (variant, *_rest), cost in zip(prices, costs)) else None)
     changes = []
     for (variant, mapping, _cost, source), cost in zip(prices, costs):
         # Herkunft des Preises (brutto aus der Schätzung oder Katalog netto) - für die Anzeige im Shop.
@@ -672,6 +675,8 @@ async def accept_prices(db, product_id: str, *, actor_id: str, reason: Any) -> d
     if changes:
         await record_admin_action(db, "shop.product.price", actor_id=actor_id, target_id=product_id, reason=reason,
                                   data={"kind": "variants", "changes": changes})
+    if before and changes:
+        await shop_catalog.archive_version(db, before, actor_id=actor_id, cause="prices")
     return await _product(db, product_id)
 
 

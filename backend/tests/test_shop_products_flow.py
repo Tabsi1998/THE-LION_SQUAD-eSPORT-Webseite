@@ -118,6 +118,7 @@ def new_routes(product_id: str) -> list[tuple[str, str, dict]]:
         ("post", f"{BASE}/{product_id}/print-templates/refresh", {"reason": "Test"}),
         ("get", f"{BASE}/{product_id}/preview?placement=front&color=Black", None),
         ("get", f"{BASE}/{product_id}/print-files/x", None),
+        ("get", f"{BASE}/{product_id}/versions", None),  # Version vergleichen (#1707)
         ("get", "/api/admin/shop/print-presets", None),
         ("put", "/api/admin/shop/print-presets", {"rules": {"min_width_cm": 2.0}, "reason": "Test"}),
         ("get", "/api/admin/shop/print-templates/71/images/0", None),

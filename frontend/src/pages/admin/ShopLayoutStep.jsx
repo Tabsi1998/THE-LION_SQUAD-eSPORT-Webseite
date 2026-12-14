@@ -5,8 +5,8 @@ import { api, formatRequestError, resolveMediaUrl, uploadApi } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { cmText, gapCm, gapOffsetCm, layerAbove, layersFromSet, maxWidthCm, resolveLayers, textBoundsCm } from "@/lib/shopLayout";
 import {
-  alignToLayer, areaSizeCm, BIG_STEP_CM, centerOnArea, clampOffsets, DEFAULT_GRID_CM, DRAG_START_PX, followersOf, formatCm, frameCm, GRID_CHOICES_CM, MAX_OFFSET_CM, mirrorOnArea,
-  nextZoom, offsetsForPosition, parseCm, positionCm, round2, screenToCm, SNAP_SCREEN_PX, snapDrag, snapLines, STEP_CM, wheelZoom, ZOOM_LIMITS,
+  alignToLayer, areaSizeCm, BIG_SCALE_STEP_CM, BIG_STEP_CM, centerOnArea, clampOffsets, DEFAULT_GRID_CM, dpiState, DRAG_START_PX, followersOf, formatCm, frameCm, GRID_CHOICES_CM, MAX_OFFSET_CM, mirrorOnArea,
+  motifDpi, nextZoom, offsetsForPosition, parseCm, positionCm, round2, scaledWidth, SCALE_STEP_CM, screenToCm, sharpWidthCm, SNAP_SCREEN_PX, snapDrag, snapLines, STEP_CM, wheelZoom, ZOOM_LIMITS,
 } from "@/lib/shopPlacement";
 import { techniqueLabel } from "@/lib/shopTechniques";
 
@@ -236,7 +236,7 @@ function positionText(position, measure) {
 // wurde; die Bewegung in cm ergibt sich aus der Breite der Fläche auf dem Bildschirm - beim Zoom also feiner. Einrasten
 // an Mitte, Rändern, Sicherheitsrand und anderen Ebenen (nicht an denen, die mitwandern), sonst aufs Raster; mit Alt oder Strg frei.
 function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProblem, selected, onSelect, onPlace, editable, testId, stale, backdrop, settings,
-  followers, live, onLive, className, style }) {
+  followers, live, onLive, sizeFor, className, style }) {
   const areaRef = useRef(null);
   const drag = useRef(null);
   const altGuard = useRef(null);
@@ -301,9 +301,45 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
     // Alt noch gedrückt: der Schutz bleibt bis zum Loslassen, sonst gleich weg.
     if (!event?.altKey) releaseAlt();
   };
+  // Skalieren am Griff (#1708): proportional um die Mitte der Ebene, begrenzt auf Regel und Fläche (`sizeFor`).
+  const scale = useRef(null);
+  const resize = (index, width) => {
+    const limits = sizeFor?.(index);
+    if (!limits) return;
+    onPlace(index, { width_cm: scaledWidth({ startCm: width, dxCm: 0, minCm: limits.min, maxCm: limits.max }) });
+  };
+  const onScaleDown = (event, item) => {
+    if (!editable || scale.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    scale.current = { index: item.index, pointerId: event.pointerId, x: event.clientX, width: Number(layers[item.index]?.width_cm || 0) };
+    onLive({ index: item.index, scaling: true, guides: [] });
+  };
+  const onScaleMove = (event) => {
+    const now = scale.current;
+    if (!now || event.pointerId !== now.pointerId) return;
+    event.stopPropagation();
+    const limits = sizeFor?.(now.index);
+    if (!limits) return;
+    const width = areaRef.current?.getBoundingClientRect().width || 0;
+    onPlace(now.index, { width_cm: scaledWidth({ startCm: now.width, dxCm: screenToCm(event.clientX - now.x, width, size.width), minCm: limits.min, maxCm: limits.max }) });
+  };
+  const onScaleStop = (event) => {
+    if (!scale.current || (event && event.pointerId !== scale.current.pointerId)) return;
+    event?.stopPropagation();
+    scale.current = null;
+    onLive(null);
+  };
   const onKeyDown = (event, index) => {
     const step = event.shiftKey ? BIG_STEP_CM : STEP_CM;
     const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    // + und - skalieren ein Motiv (0,1 cm, mit Umschalt 1 cm) - das Seitenverhältnis bleibt.
+    const grow = { "+": 1, "=": 1, "-": -1, "_": -1 }[event.key];
+    if (editable && grow && sizeFor?.(index)) {
+      event.preventDefault();
+      resize(index, Number(layers[index]?.width_cm || 0) + grow * (event.shiftKey ? BIG_SCALE_STEP_CM : SCALE_STEP_CM));
+      return;
+    }
     if (!editable || !moves[event.key]) return;
     event.preventDefault();
     const layer = layers[index] || {};
@@ -328,7 +364,7 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
         const isSelected = selected === item.index;
         const dragging = live?.index === item.index;
         return (
-          <button key={item.index} type="button" aria-label={`${layerLabel(item, motif)} verschieben (Pfeiltasten 0,1 cm, mit Umschalt 1 cm)`} aria-pressed={isSelected}
+          <button key={item.index} type="button" aria-label={`${layerLabel(item, motif)} verschieben (Pfeiltasten 0,1 cm, mit Umschalt 1 cm)${sizeFor?.(item.index) ? ", Größe mit + und −" : ""}`} aria-pressed={isSelected}
             onPointerDown={(event) => onPointerDown(event, item)} onKeyDown={(event) => onKeyDown(event, item.index)} onFocus={() => onSelect(item.index)}
             className={`absolute p-0 m-0 bg-transparent touch-none outline-none transition-[box-shadow,opacity] duration-150 ease-out ${stale && !dragging ? "opacity-50" : ""} ${editable ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default"} ${isSelected ? "ring-2 ring-brand" : "ring-1 ring-white/25"} ${bad ? "ring-2 ring-warn" : ""} ${dragging ? "z-10 shadow-[0_8px_22px_rgba(0,0,0,0.55)]" : ""} focus-visible:ring-2 focus-visible:ring-brand`}
             style={{ left: pct(item.box.left, area.width_px), top: pct(item.box.top, area.height_px), width: pct(item.box.width, area.width_px), height: pct(item.box.height, area.height_px) }}
@@ -342,6 +378,20 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
           </button>
         );
       })}
+      {/* Der Griff zum Skalieren an der gewählten Motivebene (#1708) - groß genug für den Finger, die Mitte bleibt. */}
+      {editable && resolved.map((item) => {
+        if (!item.box || item.index !== selected || !sizeFor?.(item.index)) return null;
+        const right = (item.box.left + item.box.width) / area.width_px;
+        const bottom = (item.box.top + item.box.height) / area.height_px;
+        return (
+          <span key={`scale-${item.index}`} role="presentation" aria-hidden="true"
+            onPointerDown={(event) => onScaleDown(event, item)} onPointerMove={onScaleMove} onPointerUp={onScaleStop} onPointerCancel={onScaleStop} onLostPointerCapture={onScaleStop}
+            className="absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/2 touch-none flex items-center justify-center"
+            style={{ left: `${right * 100}%`, top: `${bottom * 100}%`, cursor: "nwse-resize" }} data-testid={`${testId}-layer-${item.index}-scale`}>
+            <span className="block w-3 h-3 rounded-[2px] border-2 border-brand bg-black shadow" />
+          </span>
+        );
+      })}
       {/* Hilfslinien beim Ziehen: über die ganze Fläche, eingerastet an Mitte bzw. Rand durchgezogen, an Ebenen gestrichelt. */}
       {(live?.guides || []).map((guide) => (
         <span key={`${guide.axis}-${guide.at}`} aria-hidden="true" data-testid={`${testId}-guide-${guide.axis}`} data-kind={guide.kind}
@@ -353,15 +403,24 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
 }
 
 // Die Live-Anzeige beim Ziehen: wo die Oberkante und die Mitte bzw. der linke Rand gerade liegen.
-function LiveReadout({ area, resolved, live, measure, testId, className = "" }) {
+function LiveReadout({ area, resolved, live, measure, sizeFor, testId, className = "" }) {
   const item = live ? resolved.find((entry) => entry.index === live.index) : null;
   if (!item?.box) return null;
+  const limits = live.scaling ? sizeFor?.(live.index) : null;
   return (
     <span role="status" className={`pointer-events-none z-30 whitespace-nowrap rounded-sm border border-white/15 bg-black/85 px-2 py-0.5 tls-type-small font-bold tabular-nums text-white shadow-lg motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150 ${className}`}
       data-testid={`${testId}-live`}>
-      {positionText(positionCm(area, item, measure), measure)}
+      {limits ? dimsText(limits.size, limits.dpi) : positionText(positionCm(area, item, measure), measure)}
     </span>
   );
+}
+
+// Breite × Höhe in cm und Zoll, dazu die DPI eines Rastermotivs - für die Live-Anzeige beim Skalieren und die Ebene.
+function dimsText(size, dpi) {
+  if (!size) return "";
+  const inch = (cm) => formatCm(cm / 2.54);
+  const dims = `${formatCm(size.width)} × ${formatCm(size.height)} cm (${inch(size.width)} × ${inch(size.height)} Zoll)`;
+  return dpi ? `${dims} · ${Math.round(dpi)} DPI` : dims;
 }
 
 // ---------------------------------------------------------------- Vorschau mit Vorlagenbild
@@ -380,7 +439,7 @@ function LayoutPreview({ area, preview, colorCode, testId, stale = false, live, 
       <AreaCanvas {...canvas} area={area} live={live} testId={testId} stale={stale} className="absolute outline outline-1 outline-dashed outline-white/40"
         style={{ left: pct(box.left, templateW), top: pct(box.top, templateH), width: pct(box.width, templateW), height: pct(box.height, templateH) }} />
       {preview?.positioning !== "background" && imagePath && <img src={imagePath} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" />}
-      <LiveReadout area={area} resolved={canvas.resolved} live={live} measure={canvas.settings.measure} testId={testId} className="absolute left-1/2 top-1.5 -translate-x-1/2" />
+      <LiveReadout area={area} resolved={canvas.resolved} live={live} measure={canvas.settings.measure} sizeFor={canvas.sizeFor} testId={testId} className="absolute left-1/2 top-1.5 -translate-x-1/2" />
     </div>
   );
 }
@@ -589,12 +648,12 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
                 </div>
               </div>
             </div>
-            <LiveReadout area={area} resolved={canvas.resolved} live={live} measure={settings.measure} testId={testId} className="absolute left-1/2 bottom-3 -translate-x-1/2" />
+            <LiveReadout area={area} resolved={canvas.resolved} live={live} measure={settings.measure} sizeFor={canvas.sizeFor} testId={testId} className="absolute left-1/2 bottom-3 -translate-x-1/2" />
           </div>
           <div className="border-t border-white/10 px-3 py-2 space-y-2 max-h-[45vh] overflow-y-auto">
             <p id={`${testId}-help`} className="tls-type-small text-white/55" data-testid={`${testId}-help`}>
               <span className="sm:hidden">Ziehen rastet ein, + und − zoomen. Genau geht es mit den Zahlen.</span>
-              <span className="hidden sm:inline">Ziehen rastet ein (Alt oder Strg = frei), Pfeiltasten 0,1 cm, Umschalt 1 cm. Mausrad zoomt, Umschalt + Mausrad oder Ziehen auf freier Fläche verschiebt die Ansicht.</span>
+              <span className="hidden sm:inline">Ziehen rastet ein (Alt oder Strg = frei), Pfeiltasten 0,1 cm, Umschalt 1 cm. Die Ecke eines Motivs ändert die Größe (auch + und −). Mausrad zoomt, Umschalt + Mausrad oder Ziehen auf freier Fläche verschiebt die Ansicht.</span>
             </p>
             {/* Am Handy zählt die Fläche: die Einstellungen stehen dort schon unter der Vorschau. */}
             <div className="hidden sm:block"><SnapSettings settings={settings} onChange={onSettings} testId={`${testId}-settings`} /></div>
@@ -608,7 +667,27 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
 
 // ---------------------------------------------------------------- Ebenen bearbeiten
 
-function MotifLayer({ layer, area, presets, motifs, colors, colorName, minWidth, rules, aspect, editable, onChange, onRemove, testId }) {
+const DPI_TONES = { ok: "text-ok", warn: "text-warn", refused: "text-warn", vector: "text-white/55" };
+
+// Maße und Auflösung einer Motivebene live (#1708): Breite × Höhe in cm und Zoll, DPI mit derselben Schwelle wie der
+// Server - zu wenig sagt, bis zu welcher Breite das Motiv scharf bleibt.
+function MotifSize({ size, testId }) {
+  if (!size) return null;
+  const { quality, dpi, sharp } = size;
+  const text = quality.state === "vector" ? "Vektor - scharf in jeder Größe"
+    : quality.state === "refused" ? `${Math.round(dpi)} DPI - zu wenig (mindestens ${Math.round(quality.minDpi)}), höchstens ${formatCm(sharp, 1)} cm breit`
+      : quality.state === "warn" ? `${Math.round(dpi)} DPI - knapp (gut ab ${Math.round(quality.warnDpi)})` : `${Math.round(dpi)} DPI - gut`;
+  return (
+    <p className="tls-type-small tabular-nums flex flex-wrap gap-x-3" data-testid={`${testId}-size`}>
+      <span className="text-white/60" data-testid={`${testId}-dims`}>{dimsText(size.size)}</span>
+      <span className={`inline-flex items-center gap-1 ${DPI_TONES[quality.state]}`} role={quality.state === "refused" ? "alert" : undefined} data-testid={`${testId}-dpi`} data-state={quality.state}>
+        {quality.state === "refused" && <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}{text}
+      </span>
+    </p>
+  );
+}
+
+function MotifLayer({ layer, area, presets, motifs, colors, colorName, minWidth, rules, aspect, editable, size, onChange, onRemove, testId }) {
   const max = Math.max(minWidth, maxWidthCm(area, aspect || 1, rules));
   const width = Number(layer.width_cm || minWidth);
   const exceptions = Object.entries(layer.motif?.by_color || {}).filter(([, key]) => key);
@@ -650,6 +729,7 @@ function MotifLayer({ layer, area, presets, motifs, colors, colorName, minWidth,
             }}
             className={`${SELECT} mt-0 w-24 tabular-nums`} data-testid={`${testId}-width-cm`} />
         </div>
+        <MotifSize size={size} testId={testId} />
         <p className="tls-type-small text-white/45">Höchstens {cmText(max)} - die Fläche begrenzt die Größe, die Höhe folgt aus dem Motiv.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -1038,9 +1118,24 @@ function PlacementCard({ view, available, state, savedRow, used, onToggle, onCha
     return resolved.filter((item) => item.box && item.index !== index && !skip.includes(item.index))
       .map((item) => ({ item, label: layerLabel(item, item.kind === "motif" ? motifFor(layers[item.index], item.index) : null) }));
   };
+  // Größe eines Motivs (#1708): Grenzen für Griff und + / −, Maße in cm und Zoll und die DPI live - die niedrigste der
+  // Motive, die diese Ebene je Farbe drucken kann (Hauptmotiv und Ausnahmen). Prüfen tut weiter der Server.
+  const minWidth = view.limits?.min_width_cm || 1;
+  const sizeFor = (index) => {
+    const layer = layers[index];
+    if (!layer || layer.kind !== "motif") return null;
+    const motif = motifsByKey[layer.motif?.key];
+    const aspect = motif?.width_px ? motif.height_px / motif.width_px : 1;
+    const width = Number(layer.width_cm || minWidth);
+    const keys = [layer.motif?.key, ...Object.values(layer.motif?.by_color || {})].filter(Boolean);
+    const dpis = [...new Set(keys)].map((key) => motifDpi(motifsByKey[key], width)).filter((value) => value !== null);
+    const dpi = dpis.length ? Math.min(...dpis) : null;
+    return { min: minWidth, max: Math.max(minWidth, maxWidthCm(area, aspect, rules)), size: { width, height: width * aspect }, dpi,
+      quality: dpiState(dpi, area.dpi, rules), sharp: dpis.length ? Math.min(...[...new Set(keys)].map((key) => sharpWidthCm(motifsByKey[key], area.dpi, rules)).filter((value) => value !== null)) : null };
+  };
   // Die Fläche zum Ziehen - dieselbe in der kleinen Vorschau und in „Groß bearbeiten“.
   const canvas = {
-    layers: visible, resolved, motifFor, selected, onSelect: setSelected, onPlace: update, editable, backdrop, settings, followers, onLive: setLive,
+    layers: visible, resolved, motifFor, selected, onSelect: setSelected, onPlace: update, editable, backdrop, settings, followers, onLive: setLive, sizeFor,
     onSampleProblem,
     sampleFor: previewColor ? (kind, layer) => {
       // Die Farbe des Namens aus dem Plan, sobald der Untergrund entschieden ist (Hintergrund, Vorgabe, von Hand).
@@ -1095,8 +1190,8 @@ function PlacementCard({ view, available, state, savedRow, used, onToggle, onCha
               <p className="tls-type-small text-white/50 flex items-start gap-1" data-testid={`shop-preview-${available.key}-help`}>
                 <Move className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
                 {/* Am Handy gibt es weder Alt noch Pfeiltasten - dort nur, was mit dem Finger geht. */}
-                <span className="sm:hidden">Ziehen rastet ein. Genau geht es mit den Zahlen bei jeder Ebene.</span>
-                <span className="hidden sm:inline">Ziehen rastet ein (Alt oder Strg = frei), Pfeiltasten 0,1 cm, Umschalt 1 cm. Genau geht es mit den Zahlen bei jeder Ebene.</span>
+                <span className="sm:hidden">Ziehen rastet ein, die Ecke eines Motivs ändert die Größe. Genau geht es mit den Zahlen bei jeder Ebene.</span>
+                <span className="hidden sm:inline">Ziehen rastet ein (Alt oder Strg = frei), Pfeiltasten 0,1 cm, Umschalt 1 cm. Die Ecke eines Motivs ändert die Größe (auch + und −), das Seitenverhältnis bleibt. Genau geht es mit den Zahlen bei jeder Ebene.</span>
               </p>
               {resolved.some((item) => item.box) && (
                 <button type="button" onClick={() => setBig(true)} className={SMALL_BTN} data-testid={`shop-preview-${available.key}-big`}>
@@ -1124,7 +1219,7 @@ function PlacementCard({ view, available, state, savedRow, used, onToggle, onCha
                     <div className="tls-type-label text-white/60 mb-2">{kinds[layer.kind] || KIND_SHORT[layer.kind] || "Ebene"}</div>
                     {layer.kind === "motif" ? (
                       <MotifLayer layer={layer} area={area} presets={motifPresets} motifs={view.motif_options || []} colors={colors} colorName={colorName}
-                        minWidth={view.limits?.min_width_cm || 1} rules={rules} aspect={motif?.width_px ? motif.height_px / motif.width_px : 1} editable={editable}
+                        minWidth={minWidth} rules={rules} aspect={motif?.width_px ? motif.height_px / motif.width_px : 1} editable={editable} size={sizeFor(index)}
                         onChange={(patch) => update(index, patch)} onRemove={() => onChange({ ...state, layers: layers.filter((_, at) => at !== index) })}
                         testId={`shop-layer-${available.key}-${index}`} />
                     ) : (

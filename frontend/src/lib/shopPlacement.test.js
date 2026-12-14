@@ -1,7 +1,7 @@
 import { placeMotif, resolveLayers } from "./shopLayout";
 import {
   alignToLayer, centerOnArea, clampOffsets, cmToScreen, followersOf, formatCm, frameCm, mirrorOnArea, nextZoom, offsetsForPosition, parseCm,
-  positionCm, screenToCm, snapDrag, snapLines, wheelZoom,
+  motifDpi, dpiState, positionCm, scaledWidth, screenToCm, sharpWidthCm, snapDrag, snapLines, wheelZoom,
 } from "./shopPlacement";
 
 // Synthetische Fläche wie in shopLayout.test.js: 1800 × 2400 px bei 150 DPI = 30,48 × 40,64 cm.
@@ -174,4 +174,33 @@ test("Sicherheitsrand ist eine Hilfslinie", () => {
   const lines = snapLines(SHIRT, [], { marginCm: 2 });
   expect(lines.x.map((line) => line.at)).toEqual(expect.arrayContaining([2, WIDTH - 2]));
   expect(lines.y.filter((line) => line.kind === "margin")).toHaveLength(2);
+});
+
+// ---------------------------------------------------------------- Größe per Ziehen und Auflösung (#1708)
+
+test("Skalieren am Griff: um die Mitte, auf 0,1 cm, begrenzt auf Regel und Fläche", () => {
+  expect(scaledWidth({ startCm: 8.9, dxCm: 0.3, minCm: 1, maxCm: 28 })).toBe(9.5);
+  expect(scaledWidth({ startCm: 8.9, dxCm: -10, minCm: 1, maxCm: 28 })).toBe(1);
+  expect(scaledWidth({ startCm: 8.9, dxCm: 40, minCm: 1, maxCm: 28 })).toBe(28);
+  expect(scaledWidth({ startCm: 8.9, dxCm: 0.01, minCm: 1, maxCm: 28 })).toBe(8.9);
+});
+
+test("DPI live: Raster nach Pixeln und Breite, Vektor ohne Grenze", () => {
+  // 1200 px auf 8,9 cm (3,5 Zoll) sind rund 342 DPI.
+  expect(Math.round(motifDpi({ width_px: 1200 }, 8.9))).toBe(342);
+  expect(motifDpi({ width_px: 1200, is_vector: true }, 8.9)).toBeNull();
+  expect(motifDpi(null, 8.9)).toBeNull();
+  expect(dpiState(342, 150, {}).state).toBe("ok");
+  // Wie der Server: unter 150 DPI knapp, unter 2/3 davon (99 DPI) abgelehnt - einstellbar über die Regeln.
+  expect(dpiState(120, 150, {}).state).toBe("warn");
+  expect(dpiState(98, 150, {}).state).toBe("refused");
+  expect(dpiState(98, 150, { min_dpi_ratio: 0.5, warn_dpi_ratio: 1 }).state).toBe("warn");
+  expect(dpiState(null, 150, {}).state).toBe("vector");
+  expect(Math.round(dpiState(0, 150, {}).minDpi)).toBe(99);
+});
+
+test("Größte scharfe Breite eines Rastermotivs", () => {
+  // 300 px bei mindestens 99 DPI: höchstens 7,6 cm.
+  expect(sharpWidthCm({ width_px: 300 }, 150, {})).toBe(7.6);
+  expect(sharpWidthCm({ width_px: 300, is_vector: true }, 150, {})).toBeNull();
 });

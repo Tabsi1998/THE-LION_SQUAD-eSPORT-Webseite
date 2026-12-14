@@ -362,6 +362,8 @@ CLUB_CONTENT = frozenset({
     # Kennung, wer angelegt bzw. geändert hat.
     "shop_products", "shop_variants", "shop_designs", "shop_design_profiles", "shop_design_colors",
     "shop_printful_variants",
+    # Frühere Fassungen des Produktaufbaus (#1707): Flächen, Angebot, Preise - nur die Kennung, wer ersetzt hat.
+    "shop_product_versions",
     # Druckvorlagen von Printful (#2069): Maße und Vorlagenbilder je Printful-Produkt - ohne Person.
     "shop_print_templates",
     # Testentwürfe an Printful (#2062): Vereinsadresse, Druckdateien, Antwort von Printful - nur die Kennung, wer
