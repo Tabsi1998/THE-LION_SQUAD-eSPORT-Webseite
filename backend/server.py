@@ -201,7 +201,7 @@ from runtime_config import (
     validate_runtime_environment,
 )
 from services.log_safe import SecretPathFilter, UnloggedPathFilter
-from services import shop_designs
+from services import shop_designs, shop_gallery
 from services import shop_gamertag
 from services.body_limits import BodySizeLimit
 from storage import PUBLIC_UPLOAD_DIR, UPLOAD_DIR, ensure_storage_directories
@@ -358,7 +358,9 @@ app.add_middleware(BodySizeLimit, limits={"/api/admin/shop/designs/upload": shop
                                           "/api/admin/shop/print-files/upload": shop_designs.upload_body_limit,
                                           # Motiv als Paar (#2084): zwei Dateien je Anfrage, je Datei dieselbe Grenze
                                           "/api/admin/shop/designs/upload-pair": shop_designs.pair_body_limit,
-                                          "/api/admin/shop/designs/pair-check": shop_designs.pair_body_limit})
+                                          "/api/admin/shop/designs/pair-check": shop_designs.pair_body_limit,
+                                          # Fotos der Galerie (#1710)
+                                          "/api/admin/shop/product-images/upload": shop_gallery.upload_body_limit})
 # Gamertag-Druckdatei (#1711): Vorschau, Testdatei und Regeln nehmen nur kleine Anfragen an.
 app.add_middleware(BodySizeLimit, limits=shop_gamertag.body_limits())
 app.add_middleware(BodySizeLimit, limits=shop_buyer_routes.body_limits())  # Kasse (#1714): nur kleine Anfragen

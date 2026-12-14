@@ -13,6 +13,7 @@ import ShopTabs from "./ShopTabs";
 import LayoutStep, { layoutKey } from "./ShopLayoutStep";
 import ProductSearch from "./ShopProductSearch";
 import ShopVersionCompare from "./ShopVersionCompare";
+import ShopGallery from "./ShopGallery";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Produktverwaltung (#1707) mit Katalogabgleich (#1709) - Verwaltung → Finanzen → Shop → Produkte. Geführt in fünf
@@ -737,7 +738,12 @@ function ProductEditor({ productId }) {
         </>
       )}
       {step === "prices" && <Section title="Preise" testId="shop-section-prices"><PricesStep view={view} busy={busy} run={run} /></Section>}
-      {step === "publish" && <Section title="Prüfen und veröffentlichen" testId="shop-section-publish"><PublishStep view={view} busy={busy} run={run} /></Section>}
+      {step === "publish" && (
+        <>
+          <Section title="Bilder und Mockups" testId="shop-section-gallery"><ShopGallery productId={product.id} onChanged={load} /></Section>
+          <Section title="Prüfen und veröffentlichen" testId="shop-section-publish"><PublishStep view={view} busy={busy} run={run} /></Section>
+        </>
+      )}
 
       {/* Version vergleichen (#1707): neu geladen, sobald sich Aufbau oder Preise ändern. */}
       <ShopVersionCompare productId={product.id} version={`${product.version}|${(view.variants || []).map((item) => item.price_cents ?? "").join(",")}`} />
