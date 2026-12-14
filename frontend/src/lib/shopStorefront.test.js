@@ -1,4 +1,4 @@
-import { cartWithLine, chooseColor, colorsOf, initialChoice, pickVariant, sizesOf } from "./shopStorefront";
+import { blobErrorText, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
 
 const V = [
   { id: "v-1", color: "Black", color_label: "Schwarz", color_code: "#000000", size: "S", size_label: "S", orderable: false },
@@ -49,4 +49,44 @@ test("Warenkorb: dieselbe Variante mit demselben Gamertag zählt zusammen, nie �
   ]);
   expect(cartWithLine(items, { variant_id: "v-2", quantity: 9, gamertag: "Testlöwe" }, 5)[0].quantity).toBe(5);
   expect(cartWithLine(null, { variant_id: "v-3", quantity: 1 })).toEqual([{ variant_id: "v-3", quantity: 1, gamertag: null }]);
+});
+
+test("Maße in cm mit deutschem Komma, leer als Strich", () => {
+  expect([cmText(51), cmText(71.04), cmText(71.5), cmText(null), cmText("x")]).toEqual(["51", "71", "71,5", "–", "–"]);
+});
+
+test("Größentabelle: Zeilen je Größe, die gewählte Größe markiert, ohne Maße keine Tabelle", () => {
+  const chart = { measures: ["Brustweite", "Länge"], note: "Liegend gemessen.", rows: [
+    { size: "M", values: [51, 71] }, { size: "L", values: [56, null] }] };
+  expect(sizeChartView(chart, { size: "L", label: "L" })).toEqual({ measures: ["Brustweite", "Länge"], note: "Liegend gemessen.", rows: [
+    { size: "M", cells: ["51", "71"], selected: false }, { size: "L", cells: ["56", "–"], selected: true }] });
+  expect(sizeChartView(chart, { size: "2XL", label: "XXL" }).rows.some((row) => row.selected)).toBe(false);
+  expect(sizeChartView(chart, { size: "m" }).rows[0].selected).toBe(true);
+  expect(sizeChartView(null)).toBeNull();
+  expect(sizeChartView({ measures: [], rows: [{ size: "M", values: [] }] })).toBeNull();
+  expect(sizeChartView({ measures: ["Brust"], rows: [] })).toBeNull();
+});
+
+test("Bestätigen nur mit eigenem Gamertag auf einer Fläche mit Gamertag", () => {
+  const areas = [{ key: "front", gamertag: true, number: false }];
+  expect(needsPrintConfirmation(areas, "Loewe Eins")).toBe(true);
+  expect(needsPrintConfirmation(areas, "   ")).toBe(false);
+  expect(needsPrintConfirmation([{ key: "back", gamertag: false, number: true }], "Loewe Eins")).toBe(false);
+  expect(needsPrintConfirmation([], "Loewe Eins")).toBe(false);
+});
+
+test("Die Bestätigung gilt nur für genau dieses Druckbild", () => {
+  const areas = [{ key: "front" }];
+  const key = printConfirmationKey(areas, "Black", "Loewe Eins");
+  expect(printConfirmationKey(areas, "Black", " Loewe Eins ")).toBe(key);
+  expect(printConfirmationKey(areas, "White", "Loewe Eins")).not.toBe(key);
+  expect(printConfirmationKey(areas, "Black", "Loewe Zwei")).not.toBe(key);
+});
+
+test("Fehler einer Bild-Antwort: der Satz des Servers, sonst ein fester", async () => {
+  const blob = (text) => ({ text: async () => text });
+  expect(await blobErrorText({ response: { status: 400, data: blob('{"detail":"Der Name ist zu breit."}') } }, "x")).toBe("Der Name ist zu breit.");
+  expect(await blobErrorText({ response: { status: 502, data: blob("<html>") } }, "Gerade keine Vorschau.")).toBe("Gerade keine Vorschau.");
+  expect(await blobErrorText({ response: { status: 429, data: blob("") } }, "x")).toContain("kurz warten");
+  expect(await blobErrorText(new Error("Netz"), "Gerade keine Vorschau.")).toBe("Gerade keine Vorschau.");
 });

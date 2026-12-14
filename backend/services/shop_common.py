@@ -37,7 +37,9 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                       # Druckvorlagen (#2069): die alten Platzierungen nach der Umstellung, für den Rückweg
                       "placements_legacy",
                       # Allover (#2141): „Untergrund gilt als“ (wie Printful-Farbe, hell, dunkel)
-                      "print_surface"),
+                      "print_surface",
+                      # Shop-Seiten (#1712): Größentabelle in cm, im Admin gepflegt
+                      "size_chart"),
     # Frühere Fassungen des Aufbaus (#1707, „Version vergleichen“): Flächen, Angebot, Stand und Preise davor - nur die
     # Kennung, wer ersetzt hat. Höchstens ``shop_catalog.MAX_VERSIONS`` je Produkt.
     "shop_product_versions": ("id", "product_id", "version", "setup", "prices", "cause", "replaced_at",

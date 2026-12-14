@@ -13,10 +13,19 @@
 - **Bilder** (#1710): nur freigegebene, nicht ersetzte Bilder (``shop_mockups.buyer_images``) - Titelbild zuerst, je
   Bild ``src`` und ``srcset`` in mehreren Breiten. Die Bildadresse hängt am Produkt (``image_file``): wer das Produkt
   nicht sehen darf, bekommt auch seine Bilder nicht (404).
+- **Größentabelle** (Rest von #1712): Maße in cm aus dem Admin (``shop_catalog.clean_size_chart``) - der
+  Printful-Vertrag kennt keine Größen-API.
+- **Gamertag-Vorgabe:** Mitglieder sehen bei Produkten mit Gamertag den Gamertag aus ihrem Vereinsprofil (vom
+  Dolibarr-Abgleich gepflegt, ``club_member_profiles``) als änderbaren Vorschlag - nur für sie selbst.
+- **Vorschau:** ``preview`` rendert die Fläche mit dem eigenen Gamertag und der eigenen Vereinsnummer genau wie die
+  Bestelldatei (``shop_print_files.preview_png`` mit ``texts``), Wortfilter vorher. Nur für Mitglieder, nichts wird
+  abgelegt, der Name steht nie im Log.
 """
 from __future__ import annotations
 
-from services import shop_catalog, shop_colors, shop_config, shop_mockups, shop_options, shop_pricing
+from services import (shop_catalog, shop_colors, shop_config, shop_gamertag, shop_mockups, shop_options,
+                      shop_pricing, shop_print_files)
+from services import shop_print_templates as templates
 from services.shop_access import _is_member
 from services.shop_checkout import SHIPPING_NOTE
 from services.shop_common import ShopError
@@ -139,8 +148,9 @@ async def product_page(db, user: dict | None, slug: str) -> dict:
         "slug": product["slug"], "title": product.get("title") or "", "description": product.get("description") or "",
         "members_only": product.get("visibility") == "members", "personalization": _personalization(product),
         "price_from_cents": _price_from(variants), "orderable": any(row["orderable"] for row in variants),
-    }, "variants": variants, "images": await shop_mockups.buyer_images(db, product), "notes": dict(NOTES),
-        "max_quantity": config["cart_max_quantity"]}
+    }, "variants": variants, "images": await shop_mockups.buyer_images(db, product),
+        "notes": dict(NOTES), "max_quantity": config["cart_max_quantity"],
+        "size_chart": product.get("size_chart") or None, **await _personal(db, user, product, kind)}
 
 
 async def image_file(db, user: dict | None, slug: str, image_id: str, name: str):
@@ -154,3 +164,62 @@ async def image_file(db, user: dict | None, slug: str, image_id: str, name: str)
     if path is None:
         raise LookupError(image_id)
     return path
+
+
+TEXT_KINDS = ("gamertag", "member_number")
+MEMBERS_ONLY = "Die Vorschau mit Gamertag und Vereinsnummer gibt es nur für Mitglieder."
+
+
+async def profile_gamertag(db, user: dict | None) -> str | None:
+    """Der Gamertag aus dem eigenen Vereinsprofil - das Profil, das der Dolibarr-Abgleich dem Konto zugeordnet hat."""
+    if not user or not user.get("id"):
+        return None
+    profile = await db.club_member_profiles.find_one(
+        {"user_id": user["id"], "dolibarr_member_id": {"$ne": None}}, {"_id": 0, "gamertag": 1})
+    value = " ".join(str((profile or {}).get("gamertag") or "").split())
+    return value[:shop_gamertag.MAX_LENGTH_LIMIT] or None
+
+
+async def _text_areas(db, product: dict) -> list[dict]:
+    """Die Flächen mit Gamertag oder Vereinsnummer - nur Kennung, Name und welche Texte; nie Maße oder Dateien."""
+    if not product.get("printful"):
+        return []
+    rows = await shop_print_files.layout_rows(db, product)
+    areas = []
+    for row in rows:
+        kinds = {layer.get("kind") for layer in row.get("layers") or []} & set(TEXT_KINDS)
+        if kinds:
+            areas.append({"key": row["key"], "label": templates.placement_label(row["key"]),
+                          "gamertag": "gamertag" in kinds, "number": "member_number" in kinds})
+    return areas
+
+
+async def _personal(db, user: dict | None, product: dict, kind: str) -> dict:
+    if kind != MEMBER:
+        return {"gamertag_default": None, "preview_areas": []}
+    gamertag = await profile_gamertag(db, user) if shop_catalog.allows_gamertag(product) else None
+    return {"gamertag_default": gamertag, "preview_areas": await _text_areas(db, product)}
+
+
+async def preview(db, user: dict, slug: str, *, placement: str, color: str, gamertag: str | None) -> bytes:
+    """Die Fläche mit dem eigenen Gamertag (und der eigenen Vereinsnummer, wenn das Produkt sie druckt) - als PNG wie
+    in der Kasse bestätigt. ``LookupError``: Produkt, Fläche oder Farbe gibt es für diese Person nicht."""
+    if await buyer_kind(db, user) != MEMBER:
+        raise PermissionError(MEMBERS_ONLY)
+    product = await db.shop_products.find_one({"slug": slug}, {"_id": 0}) if slug else None
+    if not product or not _visible(product, MEMBER):
+        raise LookupError(slug)
+    area = next((row for row in await _text_areas(db, product) if row["key"] == placement), None)
+    if area is None:
+        raise LookupError(placement)
+    texts: dict[str, str | None] = {}
+    if area["gamertag"] and gamertag and shop_catalog.allows_gamertag(product):
+        rules = await shop_gamertag.load_rules(db)
+        text = shop_gamertag.clean_text(gamertag, rules)
+        await shop_gamertag.check_words(db, text, rules)
+        texts["gamertag"] = text
+    if area["number"]:
+        from services import jersey_numbers
+
+        texts["member_number"] = await jersey_numbers.print_number(db, user["id"])
+    return await shop_print_files.preview_png(db, product, placement=placement, color=color, texts=texts)

@@ -157,6 +157,9 @@ Diese Teile stehen absichtlich im Start (gzip, gerundet):
 - `sizes` folgt der echten Spaltenbreite (Galerie: `lib/gallerySizes.js`, nachgerechnet bei 390, 640, 768 und 1280 px).
 - Uploads bleiben PNG/JPG/WebP-kompatibel und werden client- oder serverseitig optimiert.
 - Alt-Texte sind fuer inhaltliche Bilder Pflicht; dekorative Bilder bleiben leer.
+- Shop-Produktseite (#1712): die Vorschau des Druckbilds steht in einem quadratischen Rahmen fester Größe (kein CLS),
+  das PNG kommt höchstens 900 px breit vom Server und wird erst nach einer Tipp-Pause (450 ms) neu geholt; je Konto
+  gedrosselt. Größentabelle und Vorschau liegen im nachgeladenen Teil der Shop-Seiten, nicht im Start.
 
 ## API
 
