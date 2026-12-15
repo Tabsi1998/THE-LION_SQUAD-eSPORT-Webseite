@@ -157,6 +157,8 @@ async def test_saison_vorschau_xp_deckel_und_prestige_ruecksetzung(flow):
     caps = (await flow.get(f"/api/admin/achievements/xp/caps?user_id={anna['id']}")).json()
     login = next(r for r in caps["rows"] if r["source"] == "daily_login")
     assert login["used"] == 1 and login["cap"] == 1 and login["full"] is True
+    by_source = {r["source"]: r for r in caps["rows"]}
+    assert (by_source["discord_message"]["cap"], by_source["discord_voice"]["cap"]) == (20, 24), "Discord-Deckel aus den Vorgaben (#2237)"
     assert caps["view"]["prestige"] == 2
     assert (await flow.get("/api/admin/achievements/xp/caps?user_id=niemand")).status_code == 404
 
