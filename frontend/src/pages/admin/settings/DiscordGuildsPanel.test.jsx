@@ -136,3 +136,17 @@ test("ausgeschalteter Unterserver: kein Rollenabgleich, also kein Rollen-Kasten"
   expect(await screen.findByTestId("discord-guild-1-roles")).toBeInTheDocument();
   expect(screen.queryByTestId("discord-guild-2-roles")).toBeNull();
 });
+
+// Löwenrang als Rolle (#2233): Schalter nur am Unterserver, Hinweis ohne Rollen-Icons.
+test("Löwenrang-Rollen: Schalter je Unterserver, keiner am Hauptserver", async () => {
+  const sub = { ...SUB, enabled: true, roles_sync: { at: "2026-10-05T10:00:00Z", changes: 0, rank_roles: { icons: false, missing: [] } } };
+  apiMock.get.mockResolvedValue({ data: { guilds: [MAIN, sub], connected: true } });
+  const user = userEvent.setup();
+  renderPanel();
+  const toggle = await screen.findByTestId("discord-guild-2-rank-roles");
+  expect(toggle).not.toBeChecked();
+  expect(screen.queryByTestId("discord-guild-1-rank-roles")).toBeNull();
+  expect(screen.getByTestId("discord-guild-2-rank-icons")).toHaveTextContent("Boost-Stufe 2");
+  await user.click(toggle);
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/settings/discord/guilds/2", { rank_roles: true }));
+});

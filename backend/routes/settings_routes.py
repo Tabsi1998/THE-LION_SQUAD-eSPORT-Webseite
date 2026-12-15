@@ -351,6 +351,8 @@ class DiscordSettings(BaseModel):
     bot_guild_id: Optional[str] = None
     bot_roles: Optional[dict[str, str]] = None
     bot_count_messages: Optional[bool] = None
+    # Löwenrang als Rolle (#2233): zwölf Rang-Rollen am Hauptserver, Vorgabe aus - ohne Neustart des Bots.
+    rank_roles: Optional[bool] = None
     # Live-Einbettungen (#569): je Art {enabled, channel_id}; die Nachrichten-IDs verwaltet der Server.
     embeds: Optional[dict[str, dict]] = None
     # Discord-Termine (#570): {enabled, internal}.
@@ -2130,6 +2132,12 @@ async def get_discord(me: dict = Depends(require_club_admin())):
     from services import discord_bot
     s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **discord_bot.bot.status()}
     s["bot"].pop("channels", None)  # die Kanalliste kommt über /discord/channels
+    # Löwenrang als Rolle (#2233): Schalter, Vorschau der Rollen und ob der Hauptserver Rollen-Icons kann.
+    from services import discord_rank_roles
+    main_row = await db.discord_guilds.find_one({"role": "main"}, {"_id": 0, "roles_sync.rank_roles": 1}) or {}
+    rank_state = (main_row.get("roles_sync") or {}).get("rank_roles") or {}
+    s["rank_roles"] = {"enabled": discord_rank_roles.enabled(s), "icons": rank_state.get("icons"), "missing": rank_state.get("missing") or [],
+                       "roles": discord_rank_roles.preview(rank_state.get("icons"))}
     # Live-Einbettungen (#569): je Art Schalter, Kanal, Nachricht, Stand.
     from services.discord_embeds import embeds_status
     s["embeds"] = await embeds_status(db)
@@ -2321,6 +2329,10 @@ async def update_discord(body: DiscordSettings, me: dict = Depends(require_club_
             await discord_bot.apply_settings()
         except Exception as exc:
             logging.getLogger("tls.discord.bot").warning("[discord-bot] Neustart nach Einstellung: %s", exc)
+    elif "rank_roles" in changed_fields:
+        # Löwenrang als Rolle (#2233): gleich abgleichen statt neu verbinden.
+        from services.discord_rank_refresh import refresh_soon
+        refresh_soon()
     return {"ok": True, "changed": True}
 
 

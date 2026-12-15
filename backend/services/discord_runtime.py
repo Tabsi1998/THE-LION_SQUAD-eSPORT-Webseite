@@ -1092,7 +1092,7 @@ class BotRunner:
         """Rollen abgleichen - idempotent, je Server (#629): die drei Vereinsrollen auf dem Hauptserver und jedem
         eingeschalteten Unterserver, dazu Spiel-Rollen; nur verknüpfte Konten, nur die verwalteten Rollen, höchstens
         ``SYNC_LIMIT`` Änderungen je Lauf über alle Server (der Rest kommt im nächsten)."""
-        from services import discord_roles
+        from services import discord_rank_roles, discord_roles
 
         db = get_db()
         client = self._client
@@ -1109,11 +1109,17 @@ class BotRunner:
         club = await wanted_roles_by_user(db, user_ids)
         games, parents = await discord_roles.load_games(db)
         holders = await discord_roles.game_holders(db, user_ids, games, parents)
+        # Löwenrang als Rolle (#2233): nur mit dem Schalter, am Hauptserver und auf Unterservern mit eigenem Schalter.
+        ranks = await discord_rank_roles.ranks_of(db, user_ids) if discord_rank_roles.enabled(settings) else {}
         budget = SYNC_LIMIT
         servers: dict[str, dict] = {}
         for guild_id, row in targets:
             names = discord_roles.role_names(view["roles"], games, await discord_roles.scope_games(db, row, games, parents))
-            result = await self._sync_guild_roles(guilds[guild_id], names, links, club, holders, budget, create=bool((row or {}).get("create_roles")))
+            with_ranks = discord_rank_roles.applies(settings, row)
+            if with_ranks:
+                names.update(discord_rank_roles.role_names())
+            result = await self._sync_guild_roles(guilds[guild_id], names, links, club, holders, budget, create=bool((row or {}).get("create_roles")),
+                                                  ranks=ranks if with_ranks else None)
             budget -= result["changes"]
             servers[guild_id] = result
             if row is not None:
@@ -1129,18 +1135,26 @@ class BotRunner:
         return {"ok": True, "changes": changes, "errors": errors, "missing_roles": main["missing"], "linked": len(links), "servers": servers}
 
     async def _sync_guild_roles(self, guild, names: dict, links: dict[str, str], club: dict[str, set], holders: dict[str, set], budget: int,
-                                *, create: bool = False) -> dict:
+                                *, create: bool = False, ranks: dict[str, int] | None = None) -> dict:
         """Ein Server: Rollen über den Namen finden (mit „Fehlende Rollen anlegen“ auch anlegen), dann je verknüpfter Person,
-        die dort ist, hinzufügen und entfernen. Ein fehlendes Recht zählt als Fehler und steht in Worten da."""
-        from services import discord_roles
+        die dort ist, hinzufügen und entfernen. Ein fehlendes Recht zählt als Fehler und steht in Worten da.
+
+        Mit ``ranks`` (#2233) kommen die zwölf Löwenrang-Rollen dazu: immer angelegt, mit Icon, wo der Server das kann,
+        und bei jeder Person ohne Verknüpfung wieder abgenommen."""
+        from services import discord_rank_roles, discord_roles
 
         roles = {key: next((role for role in guild.roles if role.name == name), None) for key, name in names.items()}
         held = {game_id for games in holders.values() for game_id in games}
-        needed = {key for key in names if key[0] == "club" or key[1] in held}
+        needed = {key for key in names if key[0] in ("club", "rank") or key[1] in held}
         created: list[str] = []
         error = ""
+        icons = discord_rank_roles.icons_possible(guild)
+        if ranks is not None:
+            error = await self._ensure_rank_roles(guild, roles, names, created, icons)
         if create:
             for key in sorted(needed, key=str):
+                if key[0] == "rank":
+                    continue
                 if roles.get(key) is not None:
                     continue
                 try:
@@ -1156,6 +1170,12 @@ class BotRunner:
         chunked = bool(getattr(guild, "chunked", False))
         changes = errors = 0
         limited = False
+        if ranks is not None:
+            # Rang-Rollen gehören nur dem Bot: wer nicht (mehr) verknüpft ist, gibt sie ab.
+            stray = await self._strip_unlinked_ranks(guild, roles, links, budget)
+            changes += stray["changes"]
+            errors += stray["errors"]
+            error = stray["error"] or error
         for discord_id, user_id in links.items():
             if changes >= budget:
                 limited = True
@@ -1170,6 +1190,8 @@ class BotRunner:
             if member is None:
                 continue
             wanted = {("club", key) for key in club.get(user_id, set())} | {("game", game_id) for game_id in holders.get(user_id, set())}
+            if ranks and user_id in ranks:
+                wanted.add(("rank", ranks[user_id]))
             current = {key for key in available if roles[key] in member.roles}
             add, remove = discord_roles.member_plan(current, wanted & set(names), available)
             try:
@@ -1181,8 +1203,52 @@ class BotRunner:
             except Exception as exc:  # noqa: BLE001 - eine Person ohne Erfolg hält die anderen nicht auf
                 errors += 1
                 error = f"{exc}"[:200]
-        return {"changes": changes, "errors": errors, "missing": missing, "missing_games": missing_games, "created": created, "error": error,
-                "limited": limited}
+        out = {"changes": changes, "errors": errors, "missing": missing, "missing_games": missing_games, "created": created, "error": error,
+               "limited": limited}
+        if ranks is not None:
+            out["rank_roles"] = {"icons": icons, "missing": [names[key] for key in sorted(roles, key=str) if key[0] == "rank" and roles[key] is None]}
+        return out
+
+    async def _ensure_rank_roles(self, guild, roles: dict, names: dict, created: list[str], icons: bool) -> str:
+        """Fehlende Löwenrang-Rollen anlegen (Farbe, Icon, wo möglich) und angelegten ohne Icon eines geben."""
+        from services import discord_rank_roles
+
+        for rank in discord_rank_roles.RANKS:
+            key = ("rank", rank)
+            role = roles.get(key)
+            icon = discord_rank_roles.icon_png(rank) if icons else None
+            try:
+                if role is None:
+                    extra = {"display_icon": icon} if icon else {}
+                    roles[key] = await guild.create_role(name=names[key], colour=discord_rank_roles.role_color(rank),
+                                                         reason="LION Website: Löwenrang-Rolle angelegt", **extra)
+                    created.append(names[key])
+                elif icon and getattr(role, "display_icon", None) is None:
+                    await role.edit(display_icon=icon, reason="LION Website: Löwenrang-Icon")
+            except Exception as exc:  # noqa: BLE001 - ohne „Rollen verwalten“ legt der Bot nichts an
+                return f"Rolle „{names[key]}“ nicht angelegt: {exc}"[:200]
+        return ""
+
+    async def _strip_unlinked_ranks(self, guild, roles: dict, links: dict[str, str], budget: int) -> dict:
+        """Rang-Rollen bei Personen abnehmen, die nicht verknüpft sind (getrennt, nie verknüpft, von Hand vergeben)."""
+        changes = errors = 0
+        error = ""
+        rank_roles = [role for key, role in sorted(roles.items(), key=lambda pair: str(pair[0])) if key[0] == "rank" and role is not None]
+        strays: dict[int, tuple] = {}
+        for role in rank_roles:
+            for member in getattr(role, "members", None) or []:
+                if str(member.id) not in links:
+                    strays.setdefault(member.id, (member, []))[1].append(role)
+        for member, held in strays.values():
+            if changes >= budget:
+                break
+            try:
+                await member.remove_roles(*held, reason="LION Website: Löwenrang nur für verknüpfte Konten")
+                changes += len(held)
+            except Exception as exc:  # noqa: BLE001
+                errors += 1
+                error = f"{exc}"[:200]
+        return {"changes": changes, "errors": errors, "error": error}
 
 
 bot = BotRunner()
