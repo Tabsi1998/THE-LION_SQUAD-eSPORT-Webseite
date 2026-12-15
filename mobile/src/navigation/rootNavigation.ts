@@ -275,7 +275,8 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
   if ((first === "galerie" || first === "gallery") && second) return detail("GalleryAlbum", { id: second });
   if (first === "messages" && second) return detail("DirectThread", { userId: second });
   // Mein Bereich (#2059): dieselben Adressen wie im Web, jede Gruppe mit Reitern und Ankern.
-  if (first === "mein-bereich") return meinBereichTarget(parts.slice(1), query, parsed.hash);
+  // Seit #2753 heißt Mein Bereich im Web „Einstellungen“ (/einstellungen/…) - dieselben Gruppen, Reiter und Anker.
+  if (first === "mein-bereich" || first === "einstellungen") return meinBereichTarget(parts.slice(1), query, parsed.hash);
   // Das eigene Profil (/u/me) liegt seit Mein Bereich über dem Tab (#2059) - `?tab=` öffnet einen Reiter wie im Web.
   if (first === "u" && second === "me") return ownProfileTarget(query.get("tab") || "", query.get("moment") || "");
   if (["u", "users", "user", "players", "player", "profiles"].includes(first || "") && second) return detail("PublicProfile", { username: second });

@@ -94,6 +94,27 @@
             "/": "/mein-bereich/datenschutz"
           },
           {
+            "/": "/einstellungen"
+          },
+          {
+            "/": "/einstellungen/mitgliedschaft"
+          },
+          {
+            "/": "/einstellungen/rechnungen"
+          },
+          {
+            "/": "/einstellungen/verein"
+          },
+          {
+            "/": "/einstellungen/verein/*"
+          },
+          {
+            "/": "/einstellungen/benachrichtigungen"
+          },
+          {
+            "/": "/einstellungen/datenschutz"
+          },
+          {
             "/": "/gallery"
           },
           {

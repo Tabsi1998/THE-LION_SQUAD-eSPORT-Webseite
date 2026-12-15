@@ -226,6 +226,14 @@ test("#2059: jede Adresse von Mein Bereich hat ihre Stelle in der App - Gruppen,
   }
 });
 
+// „Mein Bereich“ heißt im Web seit #2753 „Einstellungen“ (/einstellungen/…): jede Adresse führt in der App an dieselbe Stelle
+// wie /mein-bereich/… - Mails, Push und Themen der Website nennen schon die neue Adresse.
+test("#2753: /einstellungen/… öffnet dieselbe Stelle wie /mein-bereich/…", () => {
+  const neu = MEIN_BEREICH.filter(([url]) => url.includes("/mein-bereich")).map(([url, expected]) => [url.replace("/mein-bereich", "/einstellungen"), expected] as const);
+  expect(neu.length).toBeGreaterThan(30);
+  for (const [url, expected] of neu) expect([url, targetFromUrl(url)]).toEqual([url, expected]);
+});
+
 test("#2059: die alten Adressen (/profile, /members, /account, /my) führen weiter dorthin, wo Mein Bereich es zeigt", () => {
   const old: Array<[string, string]> = [
     ["/members/membership", "MyMembership"],

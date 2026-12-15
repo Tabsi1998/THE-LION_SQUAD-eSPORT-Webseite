@@ -306,6 +306,41 @@
             {
               "scheme": "https",
               "host": "lionsquad.at",
+              "path": "/einstellungen"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/mitgliedschaft"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/rechnungen"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/verein"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "pathPrefix": "/einstellungen/verein/"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/benachrichtigungen"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/datenschutz"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
               "path": "/gallery"
             },
             {
@@ -502,6 +537,41 @@
               "scheme": "https",
               "host": "www.lionsquad.at",
               "path": "/mein-bereich/datenschutz"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/mitgliedschaft"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/rechnungen"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/verein"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "pathPrefix": "/einstellungen/verein/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/benachrichtigungen"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/datenschutz"
             },
             {
               "scheme": "https",

@@ -91,5 +91,11 @@ test("app.json: Mein Bereich ist ein App-Link, Profil und Konto & Sicherheit ble
     }
     // Was die App im Browser öffnet, darf kein App-Link sein.
     for (const path of ["/mein-bereich/profil", "/mein-bereich/konto", "/privacy-account", "/my/penalties"]) expect([host, path, covers(host, path)]).toEqual([host, path, false]);
+    // Seit #2753 heißt Mein Bereich im Web „Einstellungen“ - dieselben App-Links unter /einstellungen.
+    for (const path of ["/einstellungen", "/einstellungen/mitgliedschaft", "/einstellungen/rechnungen", "/einstellungen/verein",
+      "/einstellungen/verein/versammlungen", "/einstellungen/benachrichtigungen", "/einstellungen/datenschutz"]) {
+      expect([host, path, covers(host, path)]).toEqual([host, path, true]);
+    }
+    for (const path of ["/einstellungen/profil", "/einstellungen/konto"]) expect([host, path, covers(host, path)]).toEqual([host, path, false]);
   }
 });
