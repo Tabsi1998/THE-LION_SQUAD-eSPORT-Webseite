@@ -1,15 +1,14 @@
 # Changelog
 
-## [1.142.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.141.0...v1.142.0) (2026-12-15)
-
+## 1.142.0 (15.12.2026)
 
 ### Neu
 
-* Drei Kartenarten als Bausteine und Wächter gegen Kasten im Kasten (Teil 1 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) ([#3042](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3042)) ([5d44eeb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5d44eeb5b5cd4782eb43f086d13f5b5009971ddc))
-* eine linke Kante für Kopf, Startseite und Vereinsseiten (Teil 1) ([#3047](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3047)) ([d38a158](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d38a1588b64539ad07259dce53acf41973b4c19e))
-* Events anderer Veranstalter – Eintritt, Preis und Ticket-Link statt „Eintritt frei“ ([#3049](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3049)) ([5b90a3d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5b90a3d878d1c425753e8509d72f14a85e0cc884))
-* Gamertag-Mockup in der Kasse – ohne Vorschau keine Bestellung ([#3046](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3046)) ([934d25c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/934d25c74bc5c41421805e41621c13956a4bec85))
-* Helfer-Aufruf bietet die Lücken im Dienstplan an ([#3051](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3051)) ([11b9a05](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/11b9a0507fcf5511f4af3db0e9565e5667c64f43))
+* Drei Kartenarten als Bausteine und Wächter gegen Kasten im Kasten (Teil 1 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3042)
+* eine linke Kante für Kopf, Startseite und Vereinsseiten (Teil 1) (#3047)
+* Events anderer Veranstalter – Eintritt, Preis und Ticket-Link statt „Eintritt frei“ (#3049)
+* Gamertag-Mockup in der Kasse – ohne Vorschau keine Bestellung (#3046)
+* Helfer-Aufruf bietet die Lücken im Dienstplan an (#3051)
 
 ## 1.141.0 (15.12.2026)
 
