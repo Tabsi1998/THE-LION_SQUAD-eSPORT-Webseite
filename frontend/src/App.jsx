@@ -13,6 +13,7 @@ import { BrandingHead } from "@/components/tls/BrandingHead";
 import { ApiInvalidationBridge } from "@/components/tls/ApiInvalidationBridge";
 import { ScrollManager } from "@/components/tls/ScrollManager";
 import { ViewTransitions } from "@/components/tls/ViewTransitions";
+import { AutoUpdateWatcher } from "@/components/tls/AutoUpdateWatcher";
 import { CeremonySlot } from "@/components/achievements/ceremony/CeremonySlot";
 import { RewardWatcher } from "@/components/tls/rewards/RewardWatcher";
 import { BallotSlot } from "@/components/tls/BallotSlot";
@@ -325,6 +326,8 @@ function App() {
             <AnalyticsHead />
             <ApiInvalidationBridge />
             <ScrollManager />
+            {/* Neue Website-Version (#3024): beim Seitenwechsel lädt sie, wenn nichts dagegen spricht. */}
+            <AutoUpdateWatcher />
             {/* Seitenwechsel mit der Übergangs-Funktion des Browsers (#1073) - nach ScrollManager, siehe dort. */}
             <ViewTransitions />
             {/* Still (#986): Erfolge-Nachholen und Saison-Signale arbeiten im Hintergrund und zeigen selbst nichts. */}

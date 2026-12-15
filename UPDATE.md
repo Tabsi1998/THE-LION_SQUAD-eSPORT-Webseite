@@ -139,9 +139,17 @@ Volumes löschen noch Passwörter oder den Verschlüsselungsschlüssel neu erzeu
 - HTML, `service-worker.js` und `version.json` werden mit `Cache-Control: no-store`
   ausgeliefert. Der Service Worker bekommt bei jedem veränderten Frontend-Build eine
   Versionskennung und prüft Updates auch nach Rückkehr zum Browser-Tab.
-- Die Aktualisierungsmeldung bleibt sichtbar. Erst Eingaben speichern, dann
-  **Aktualisieren** wählen. Bei fehlenden nachgeladenen Dateien bietet die Seite
-  ebenfalls einen sichtbaren Neuladeweg an.
+- Seit #3024 gibt es keinen Knopf „Aktualisieren“ mehr: Die Seite lädt die neue
+  Version selbst, in einem sicheren Moment – beim nächsten Seitenwechsel, wenn der
+  Tab 10 Sekunden im Hintergrund liegt oder nach 10 Minuten ohne Eingabe. Nie bei
+  ungespeicherten Eingaben oder Fokus in einem Feld, während einer Schreib-Anfrage
+  oder eines Uploads, ohne Netz und nie im Turnier-Cockpit, beim Einlass, an den
+  Stationen, an der Kasse oder an der Strichliste – dort erst danach
+  (`frontend/src/lib/autoUpdate.js`). Fehlende nachgeladene Dateien lösen dasselbe
+  einmalige Neuladen aus. Nur wenn das gleich danach wieder nicht greift, erscheint
+  ein leiser Hinweis ohne Schleife.
+- Fehlende Dateien unter `/assets/` (404) bekommen `no-store`, damit weder Browser
+  noch Cloudflare die Antwort „gibt es nicht“ ein Jahr lang behalten.
 - API-Antworten und Seiten mit Bestätigungs-/Reset-Tokens werden nicht vom Service
   Worker gespeichert. Offline erscheint ein Verbindungshinweis.
 - Hash-Dateien unter `/assets/` bleiben lang cachebar. Der äußere Proxy muss die
@@ -154,9 +162,16 @@ Auf `lionsquad.at` wurde am 8. September 2026 der alte Worker öffentlich mit
 In Cloudflare unter **Caching → Configuration → Purge Cache → Custom Purge** nach
 dem Deployment mindestens `https://lionsquad.at/service-worker.js` leeren; anschließend
 den Versionscheck erneut ausführen. Die Registrierung verwendet zusätzlich eine
-Buildversion im Worker-Link. Bei einem bereits offenen alten Browser-Tab einmal
-die Aktualisierung bestätigen bzw. neu laden. Wiederkehrendes Strg+F5 ist kein
-normaler Bestandteil des künftigen Update-Ablaufs.
+Buildversion im Worker-Link. Wiederkehrendes Strg+F5 ist kein normaler Bestandteil
+des Update-Ablaufs.
+
+Stand 15. Dezember 2026 (lesend geprüft): `/`, `/version.json` und
+`/service-worker.js` kommen mit `no-store` und `CF-Cache-Status: BYPASS`,
+gehashte Dateien unter `/assets/` mit `public, max-age=31536000, immutable` und
+`HIT`. Cloudflare hält sich trotz `cache_level: aggressive` an die Kopfzeilen; eine
+eigene Cache-Regel braucht es nicht. Wer trotzdem eine setzen will: „Bypass cache“
+für `/`, `/index.html`, `/version.json`, `/service-worker.js` und `/api/*`,
+„Respect origin“ für `/assets/*`.
 
 Rein lesend prüfen, optional lokale und öffentliche Version vergleichen:
 

@@ -78,6 +78,23 @@ describe("production service worker", () => {
     expect(html).toContain("Keine Verbindung");
     expect(html).not.toContain("member-card.png");
   });
+  // #3024: Startseite statt Baustein (SPA-Rückfall eines Servers) darf nie als Skript im Cache landen.
+  function assetResponse(contentType) {
+    const response = { ok: true, status: 200, type: "basic", headers: new Headers({ "Content-Type": contentType }) };
+    response.clone = () => response;
+    return response;
+  }
+  test.each([
+    ["text/javascript", true],
+    ["text/html; charset=utf-8", false],
+  ])("ein Baustein mit %s kommt in den Cache: %s", async (contentType, cached) => {
+    const runtime = worker(vi.fn(async () => assetResponse(contentType)));
+    runtime.cache.match.mockResolvedValue(undefined);
+    let response;
+    runtime.handlers.fetch({ request: { url: "https://club.example/assets/EventsPage-abc.js", method: "GET", mode: "cors", destination: "script" }, respondWith: (result) => { response = result; } });
+    await response;
+    expect(runtime.cache.put).toHaveBeenCalledTimes(cached ? 1 : 0);
+  });
   test("activation deletes only obsolete TLS cache versions", async () => {
     const runtime = worker();
     let activation;
