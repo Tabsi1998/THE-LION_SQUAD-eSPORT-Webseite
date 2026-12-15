@@ -113,7 +113,7 @@ export function ShopProductGallery({ images, color, title }) {
               className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
               <LazyImg src={image.src} srcSet={image.srcset} sizes="80px" width={72} height={72} alt=""
                 className="h-[72px] w-[72px] object-contain" />
-              <span aria-hidden="true" className="max-w-full truncate">{image.view_label || `Bild ${position + 1}`}</span>
+              <span aria-hidden="true" className="tls-wrap max-w-full text-center">{image.view_label || `Bild ${position + 1}`}</span>
             </button>
           ))}
         </div>
