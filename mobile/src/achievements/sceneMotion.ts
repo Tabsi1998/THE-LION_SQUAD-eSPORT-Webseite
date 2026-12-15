@@ -1,5 +1,5 @@
-import type { SceneMotion, SceneMove, SceneTrack, SceneValue } from "./sceneArt.generated";
-import { SCENE_STEP_MS } from "./sceneArt.generated";
+import type { PlaqueShake, SceneMotion, SceneMove, SceneTrack, SceneValue, TapMotion } from "./sceneArt.generated";
+import { SCENE_FAST_MS, SCENE_STEP_MS } from "./sceneArt.generated";
 
 // Erfolge neu, Stufe 4 Teil B (#2742): die Bewegungen der Szenen und Wappen - dieselben Stationen, Dauern und Verläufe
 // wie scenes.css im Web (sceneArt.generated.ts, aus dem Web erzeugt). Alles reine Rechnung, damit sie auf dem UI-Thread
@@ -158,4 +158,47 @@ export function sceneState(motion: SceneMotion, move: SceneMove, ms: number): Sc
     opacity: at("o", 1),
     matrix: matrixOf(origin[0], origin[1], at("tx", 0), at("ty", 0), at("r", 0), at("sx", 1), at("sy", 1)),
   };
+}
+
+// ------------------------------------------------------------------ Antippen einer Plakette (Teil B3)
+
+const LINEAR = { ease: "linear" } as unknown as SceneMotion;
+
+/**
+ * Ein Teil der Plakette `ms` nach dem Antippen (tls-tp-… in scenes.css): läuft einmal, mit Verzögerung `w` in Vielfachen
+ * von 150 ms; davor steht der erste, danach der letzte Stand („both“). `ms < 0` heißt: nicht angetippt - dann das Ruhebild
+ * (Teile, die nur beim Antippen auftauchen, sind unsichtbar).
+ */
+export function tapState(motion: TapMotion, move: SceneMove, ms: number): SceneState {
+  "worklet";
+  const origin = originOf(undefined, move);
+  if (ms < 0) return stateOf(motion.rest || {}, origin, move.vars);
+  const elapsed = ms - (move.w || 0) * SCENE_FAST_MS;
+  const p = motion.ms > 0 ? Math.max(0, Math.min(1, elapsed / motion.ms)) : 1;
+  const as = motion as unknown as SceneMotion;
+  const rest = motion.rest || {};
+  const t = motion.tracks;
+  const at = (key: "o" | "tx" | "ty" | "r" | "sx" | "sy", fallback: number): number => {
+    const track = t[key];
+    if (track) return sample(track, p, as, move.vars);
+    if (key === "o" || !motion.tf) {
+      const still = rest[key];
+      return still === undefined ? fallback : value(still, move.vars);
+    }
+    return fallback;
+  };
+  return {
+    opacity: at("o", 1),
+    matrix: matrixOf(origin[0], origin[1], at("tx", 0), at("ty", 0), at("r", 0), at("sx", 1), at("sy", 1)),
+  };
+}
+
+/** Das Wackeln der ganzen Plakette bei Fortschritt p (0–1, schon mit Verlauf): Versatz in px, Drehung, Maßstab. */
+export function shakeAt(shake: PlaqueShake, p: number): { x: number; y: number; r: number; s: number } {
+  "worklet";
+  const get = (key: "tx" | "ty" | "r" | "sx", fallback: number) => {
+    const track = shake.tracks[key];
+    return track ? sample(track, p, LINEAR) : fallback;
+  };
+  return { x: get("tx", 0), y: get("ty", 0), r: get("r", 0), s: get("sx", 1) };
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.144.0 (15.12.2026)
+
+### Neu
+
+* Bildvergleich der Hauptseiten in jedem PR (#3063)
+* Datenschutzerklärung erklärt die Rückmeldung nach Turnieren und Events (#3059)
+* Textseiten an der linken Kante (Teil 2) (#3055)
+
 ## 1.143.0 (15.12.2026)
 
 ### Neu

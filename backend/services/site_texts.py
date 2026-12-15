@@ -225,6 +225,20 @@ def privacy_page(legal: dict, facts: dict) -> dict:
         section("forms", "Kontaktformular und Mitgliedsantrag",
                 p("Angaben aus Formularen werden zur Bearbeitung der Anfrage, zur Kommunikation und zur Dokumentation verarbeitet. Bei "
                   "Mitgliedsanträgen werden die Daten zusätzlich zur Prüfung, Aufnahme und Verwaltung der Mitgliedschaft genutzt.")),
+        # Rückmeldung nach Turnier oder Event (#1196, #3057) - Wortlaut ein Vorschlag, Fabian gibt ihn vor dem Merge frei.
+        section("feedback", "Rückmeldung nach Turnieren und Events",
+                p("Nach einem Turnier oder Event fragen Website und LionsAPP alle, die dabei waren, einmal, wie es war: ein bis fünf "
+                  "Sterne, auf Wunsch Stichworte und ein kurzer Satz. Die Frage steht zwei Wochen lang bei deinen offenen Aufgaben und kommt "
+                  "einmal als Benachrichtigung zum Thema „Turnier-Updates“, die du in den Einstellungen abschalten kannst. Mitmachen ist "
+                  "freiwillig; mit „Lieber nicht“ fragen wir zu diesem Termin nicht mehr. Deine Antwort speichern wir getrennt von deiner "
+                  "Person, nur mit dem Tag und ohne Uhrzeit. Getrennt davon merken wir uns nur, dass du geantwortet oder abgelehnt hast, "
+                  "damit wir dich nicht zweimal fragen. Diesen Vermerk findest du in deinem Datenexport, und er wird gelöscht, wenn du dein "
+                  "Konto löschst. Die Turnier- und Eventleitung sieht nur eine Auswertung ohne Namen; Schnitt, Stichworte und Sätze erst ab "
+                  "drei Rückmeldungen, damit niemand erraten kann, wer was geschrieben hat. Andere Teilnehmende sehen keine Bewertungen. "
+                  "Schreib bitte keine Namen oder andere persönlichen Angaben in den Satz. Weil die Antwort nicht mit deinem Konto verbunden "
+                  "ist, können wir sie nach dem Absenden nicht mehr dir zuordnen und deshalb auch nicht einzeln löschen. Grundlage für die "
+                  "Antwort ist deine freiwillige Teilnahme (Art. 6 Abs. 1 lit. a DSGVO), für den Vermerk unser berechtigtes Interesse, dich "
+                  "nicht mehrfach zu fragen (Art. 6 Abs. 1 lit. f DSGVO).", "privacy-feedback")),
         # Spamschutz (#2067): die eigenen Stufen immer, Turnstile nur, wenn es wirklich an ist.
         section("spam-protection", "Schutz vor Spam in Formularen",
                 p("Öffentliche Formulare (Kontakt, Registrierung, „Passwort vergessen“) schützen wir auf unserem eigenen Server: mit einem "

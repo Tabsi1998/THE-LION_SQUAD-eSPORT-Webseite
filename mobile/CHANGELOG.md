@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Mobile: Info → Sponsoren: Jede Kachel zeigt genau ein Bild – mit Banner nur das Banner, sonst das Logo. Vorher stand bei Sponsoren mit Banner und Logo die Marke zweimal da, groß und klein. Wie im Web. (#3064)
+- Mobile: Erfolge: Negativ- und Fun-Plaketten sind jetzt wie im Web eine verbeulte Blechplakette mit Klebeband, Nieten und eigener kleiner Szene. Angetippt wackelt die Plakette auf ihre Art, und die Szene spielt ihren Moment. Bei „Bewegung reduzieren“ leuchtet sie nur kurz auf. (#2742)
 - Mobile: Events anderer Veranstalter zeigen beim Eintritt die Angabe des Veranstalters („ab 12 €“, „frei“ oder „noch nicht bekannt“) mit „Tickets beim Veranstalter“ und dem Knopf „Tickets kaufen“, der den Ticketshop im Browser öffnet – wie im Web. Vorher stand dort „frei“. (#1689)
 - Mobile: Einstellungen → Benachrichtigungen: Hat der Verein Browser-Benachrichtigungen eingerichtet, steht unter „Weitere Wege“ der Kanal „Browser“ – wie im Web; ohne eigenen Wert je Thema gilt dort, was für Push eingestellt ist. Den Browser meldest du auf der Website an. (#2393)
 - Mobile: Helfer-Aufruf (Vorstand): Events mit Dienstplan stehen mit dem Etikett „Dienstplan“ und ihren Lücken neben den Veranstaltungen aus dem Vereinsmodul. Rückfrage und Meldung nennen „Konten“ statt „Mitglieder“, und wer helfen kann, meldet sich bei der Leitung. Der Text des Themas „Helferdienste“ ist angepasst. Wie im Web. (#2635)

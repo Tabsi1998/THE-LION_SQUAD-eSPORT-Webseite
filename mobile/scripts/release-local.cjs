@@ -9,6 +9,8 @@
  *   npm run release:local -- --aab       zusätzlich das App Bundle (.aab) für die Play Console bauen (#219)
  *   npm run release:local -- --play      … und das Bundle danach in den offenen Test der Play Console laden (#412, #925);
  *                                        interner und geschlossener Test sind abgeschaltet, Produktion klickt der Betreiber
+ *   npm run release:local -- --no-ios    ohne iOS: sonst stößt das Veröffentlichen auch den iOS-Build in der
+ *                                        Expo-Cloud an, der danach in TestFlight landet (#3071, ios-testflight.cjs)
  *
  * Schlüssel, Passwörter und google-services.json liegen außerhalb des Repos,
  * standardmäßig in %USERPROFILE%\.lionsapp-release (Einrichtung: RELEASES.md).
@@ -29,6 +31,7 @@ const { spawnSync } = require("child_process");
 const release = require("./release-version.cjs");
 const play = require("./play-publish.cjs");
 const { loadPlayNotes } = require("./play-notes.cjs");
+const ios = require("./ios-testflight.cjs");
 
 const mobileDir = path.resolve(__dirname, "..");
 const repoDir = path.resolve(mobileDir, "..");
@@ -42,6 +45,8 @@ const playTrack = playFlag ? (playFlag.includes("=") ? playFlag.slice("--play=".
 // Die Play Console nimmt nur App Bundles; die APK bleibt für Sideload und den Vereinsserver (#219).
 const wantBundle = flags.has("--aab") || Boolean(playTrack);
 const releaseDir = process.env.LIONSAPP_RELEASE_DIR || path.join(os.homedir(), ".lionsapp-release");
+// iOS (#3071) läuft beim Veröffentlichen mit, sobald Expo-Zugang und App-Store-Connect-Schlüssel da sind.
+const wantIos = !flags.has("--no-ios");
 const BUILD_MARKER = ".lionsapp-build";
 
 class ReleaseAbort extends Error {}
@@ -351,7 +356,10 @@ function gatherChecks() {
   const gh = run("gh", ["auth", "status"], { capture: true, allowFailure: true });
   add(gh.status === 0, "GitHub CLI ist angemeldet", "gh auth login", true);
 
-  return { config, version, versionCode, tag, head, dirty, apksigner, checks };
+  // iOS blockiert nie: fehlt etwas, läuft nur Android.
+  const iosState = wantIos ? ios.iosSetup({ releaseDir, easJson: readJson("eas.json") }) : { ready: false, problems: ["--no-ios"] };
+
+  return { config, version, versionCode, tag, head, dirty, apksigner, checks, ios: iosState };
 }
 
 // --check zeigt, was fürs Veröffentlichen fehlt; nur der Probelauf sieht über
@@ -365,6 +373,11 @@ function printChecks(checks) {
     console.log(`${state} ${item.label}`);
     if (!item.ok && item.hint) console.log(`       ${item.hint}`);
   }
+}
+
+function printIos(state) {
+  if (state.ready) console.log("[ ok  ] iOS: Build in der Expo-Cloud, danach TestFlight (beim Veröffentlichen)");
+  else console.log(`[ohne ] iOS wird übersprungen: ${state.problems.join(" ")}`);
 }
 
 function step(title) {
@@ -448,6 +461,7 @@ async function main() {
   if (mode === "upload-only") return uploadOnly();
   const state = gatherChecks();
   printChecks(state.checks);
+  printIos(state.ios);
   const blocking = state.checks.filter((item) => !item.ok && !ignoredInThisMode(item));
   if (mode === "check") {
     await playCheck(state.config);
@@ -561,6 +575,7 @@ async function main() {
 
   if (mode === "dry-run") {
     if (playTrack) console.log("Play-Upload im Probelauf übersprungen - der Probelauf veröffentlicht nichts.");
+    if (state.ios.ready) console.log("iOS-Build im Probelauf übersprungen - jeder Cloud-Build kostet Kontingent.");
     printPlayNotes(playNotesPath, playNotes.text);
     console.log("\nProbelauf fertig. Nichts veröffentlicht.");
     return;
@@ -585,8 +600,25 @@ async function main() {
     step(`App Bundle in den offenen Test der Play Console laden (Track „${play.resolveTrack(playTrack)}“)`);
     await publishToPlay({ account: playAccount, aabPath, mappingPath, versionCode, playNotes: playNotes.text });
   }
+  if (state.ios.ready) startIosBuild(buildMobile, state.ios, version, versionCode);
   printPlayNotes(playNotesPath, playNotes.text);
   return uploaded;
+}
+
+/**
+ * iOS (#3071): Build in der Expo-Cloud anstoßen, mit --auto-submit landet er danach in TestFlight. Gebaut wird
+ * derselbe Commit aus dem Build-Ordner. Scheitert es (Kontingent, Apple), bleibt das Android-Release gültig.
+ */
+function startIosBuild(buildMobile, iosState, version, versionCode) {
+  step(`iOS ${version} (Build ${versionCode}) in der Expo-Cloud bauen, danach TestFlight`);
+  const result = run("npx", ios.easBuildArgs(), { cwd: buildMobile, env: iosState.env, allowFailure: true });
+  if (result.error || result.status !== 0) {
+    console.warn("\nWarnung: Der iOS-Build ließ sich nicht anstoßen. Android ist veröffentlicht; iOS von Hand nachholen, siehe RELEASES.md → iOS.");
+    process.exitCode = 1;
+    return false;
+  }
+  console.log("iOS-Build läuft in der Expo-Cloud; nach dem Build lädt EAS ihn nach TestFlight (Mail von Apple, wenn er bereit ist).");
+  return true;
 }
 
 module.exports = { publishToPlay, quote, readIfPresent, writePlayNotes };

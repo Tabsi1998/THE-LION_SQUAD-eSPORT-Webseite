@@ -183,16 +183,17 @@ Preflight bricht ab, wenn die Datei nicht zum Changelog passt – nach jedem Ver
 
 ## iOS (App Store, ab 2027, #2647)
 
-Für iOS ist alles im Repo vorbereitet; es fehlt nur das Apple-Konto des Vereins. Gebaut wird **in der Expo-Cloud** (EAS Build), nicht lokal: ein iOS-Build braucht macOS mit Xcode, ein Mac ist nicht nötig. Jeder Cloud-Build kostet Kontingent, darum nur bauen, wenn eine Version wirklich nach TestFlight soll.
+Das Apple-Konto des Vereins steht seit 15.12.2026 (Team-ID `BP4YK85533`, App in App Store Connect `6847760001`, Store-Name „LionsAPP – THE LION SQUAD“, am Gerät „LionsAPP“). Gebaut wird **in der Expo-Cloud** (EAS Build), nicht lokal: ein iOS-Build braucht macOS mit Xcode, ein Mac ist nicht nötig. Jeder Cloud-Build kostet Kontingent, darum nur bauen, wenn eine Version wirklich nach TestFlight soll.
 
 ### Was im Repo steht
 
 | Datei | Inhalt |
 | --- | --- |
 | `app.json` → `expo.ios` | Bundle-ID `at.lionsquad.app`, `buildNumber` (zieht mit `versionCode` mit), Universal Links und Passkeys (`associatedDomains`), Exportangabe „keine eigene Verschlüsselung“ (`ITSAppUsesNonExemptEncryption: false`), Nutzungstexte auf Deutsch, Datenschutz-Manifest (`privacyManifests`) |
-| `app.json` → Plugins | Nutzungstexte für Kamera, Fotos, Face ID, Kalender und Bewegung; `expo-build-properties` mit statischen Frameworks (nötig für Firebase unter iOS) |
+| `app.json` → Plugins | Nutzungstexte für Kamera, Fotos, Face ID, Kalender und Bewegung; `expo-build-properties` mit statischen Frameworks (nötig für Firebase unter iOS); `@react-native-firebase/app` mit `ios.disableSPM` – Firebase kommt über CocoaPods, denn SPM verträgt keine statischen Frameworks und `pod install` bräche ab (#3071) |
 | `app.config.js` | holt `GoogleService-Info.plist` in der Expo-Cloud aus der Datei-Variable `GOOGLE_SERVICES_INFO_PLIST` |
-| `eas.json` | iOS in `preview` und `production`, `submit.production.ios` |
+| `eas.json` | iOS in `preview` und `production`; `submit.production.ios` mit `ascAppId`, `appleTeamId`, Key- und Issuer-ID des App-Store-Connect-API-Schlüssels; der Pfad zur `.p8` kommt aus `EXPO_ASC_API_KEY_PATH` (setzt das Release-Skript) |
+| `scripts/ios-testflight.cjs` | iOS-Schritt von `npm run release:local`: stößt den Cloud-Build an, der danach von selbst nach TestFlight geht |
 | `frontend/public/.well-known/apple-app-site-association` | Universal Links (`applinks`) und Passkeys (`webcredentials`) für die Website |
 
 Icon und Splash nimmt iOS aus denselben Dateien wie Android (`assets/icon.png` ist 1024 × 1024 und deckend, so wie Apple es verlangt). Das Datenschutz-Manifest `PrivacyInfo.xcprivacy` entsteht aus `expo.ios.privacyManifests` beim Bauen; Firebase und die Expo-Module bringen ihre eigenen Manifeste mit, Xcode legt sie zusammen.
@@ -204,28 +205,38 @@ Push unter iOS geht über denselben Weg wie unter Android: Die App holt ein Expo
 - Apple holt `https://lionsquad.at/.well-known/apple-app-site-association` (ohne Endung, ohne Weiterleitung, als `application/json`). Das regelt ein eigener Block in `frontend/nginx.conf`.
 - Die Pfade sind dieselben wie die App-Links unter Android (`expo.android.intentFilters`); `test_passkeys_mobile_unit.py` hält beide gleich. Neuer App-Link = in beiden Dateien eintragen.
 - Nur `lionsquad.at`, nicht `www.lionsquad.at`: www leitet mit 308 weiter, und Apple folgt keiner Weiterleitung.
-- In `appIDs` und `webcredentials.apps` steht `<Team-ID>.at.lionsquad.app`. Bis das Vereinskonto steht, ist die Team-ID ein Platzhalter (`XXXXXXXXXX`); danach in einem kleinen PR durch die echte ersetzen. Die Team-ID ist nicht geheim.
+- In `appIDs` und `webcredentials.apps` steht `BP4YK85533.at.lionsquad.app` (Team-ID, nicht geheim; #3071). `test_passkeys_mobile_unit.py` hält sie fest.
 - Nach dem Update der Website: `scripts/check-web-update.py` prüft, dass die Datei als JSON kommt. Apple liest sie über sein CDN: `https://app-site-association.cdn-apple.com/a/v1/lionsquad.at` zeigt, was iOS-Geräte sehen (kann bis zu einem Tag hinterherhinken).
 
-### Einmalig einrichten (Betreiber)
+### Einmalig eingerichtet (Stand 15.12.2026)
 
-1. Apple Developer Program als Organisation (Verein, D-U-N-S-Nummer), Store-Vertrag annehmen.
-2. In App Store Connect die App anlegen: Bundle-ID `at.lionsquad.app`, Name „LionsAPP“, Sprache Deutsch. Die **Apple-ID der App** (`ascAppId`, eine Zahl) und die **Team-ID** notieren.
-3. In Firebase eine iOS-App `at.lionsquad.app` im selben Projekt anlegen, `GoogleService-Info.plist` laden. Nicht ins Repo – in der Expo-Cloud als Datei-Variable `GOOGLE_SERVICES_INFO_PLIST` (Sichtbarkeit „secret“, Umgebungen preview und production) hinterlegen und lokal in `.lionsapp-release` sichern.
-4. Einmal `npx eas-cli login` und `npx eas-cli credentials --platform ios`: EAS legt Verteilungszertifikat, Provisioning-Profil und den **APNs-Schlüssel** an und speichert sie in der Expo-Cloud. Dabei mit dem Apple-Konto anmelden.
-5. Für das Hochladen ohne Apple-Passwort einen **App-Store-Connect-API-Schlüssel** (Rolle „App Manager“) anlegen und bei `eas credentials` hinterlegen. Die `.p8`-Datei kommt nie ins Repo (`.gitignore` sperrt `*.p8`).
+1. Apple Developer Program als Organisation, App in App Store Connect angelegt (Betreiber).
+2. Firebase-App für iOS `at.lionsquad.app`; `GoogleService-Info.plist` liegt in `.lionsapp-release` und in der Expo-Cloud als Datei-Variable `GOOGLE_SERVICES_INFO_PLIST` (secret, preview und production).
+3. Verteilungszertifikat und Provisioning-Profil (App Store) liegen in der Expo-Cloud, angelegt mit `eas credentials:configure-build -p ios -e production` und dem App-Store-Connect-API-Schlüssel. Beide laufen am 15.12.2027 ab; EAS erneuert sie beim nächsten Build, wenn man es dann mit dem Schlüssel anstößt.
+4. App-Store-Connect-API-Schlüssel (Rolle „App Manager“): `AuthKey_<Key-ID>.p8` in `.lionsapp-release`, nie ins Repo (`.gitignore` sperrt `*.p8`). Key- und Issuer-ID stehen in `eas.json`.
+5. Expo-Zugang des Release-Rechners: `expo-token` in `.lionsapp-release` (Robot der Organisation).
+
+Was EAS mit dem API-Schlüssel **nicht** kann: einen APNs-Schlüssel für Push anlegen und einen ASC-Schlüssel in der Expo-Cloud speichern – beides verlangt die Anmeldung mit einer Apple-ID. Der ASC-Schlüssel muss dort nicht liegen (er kommt bei jedem Aufruf vom Release-Rechner). Für Push unter iOS legt der Betreiber einmal unter developer.apple.com → Keys einen Schlüssel mit „Apple Push Notifications service“ an und lädt ihn bei expo.dev → Projekt → Credentials → iOS → Push Key hoch (oder `eas credentials -p ios` → Push Notifications mit Apple-ID). Ohne ihn läuft die App, nur Push kommt unter iOS nicht an.
 
 ### iOS-Build und TestFlight
 
+Mit dem Release läuft iOS automatisch mit: `npm run release:local` stößt nach dem Android-Release den Build in der Expo-Cloud an (`eas build --no-wait --auto-submit`). Ist er fertig, lädt EAS ihn nach App Store Connect; nach Apples Verarbeitung steht er in TestFlight in der internen Gruppe „Team (Expo)“, die EAS beim ersten Upload anlegt und mit den Admins des Kontos füllt. `--check` zeigt, ob iOS mitläuft; fehlt Token, Schlüssel oder Firebase-Datei, wird iOS übersprungen, Android nie. `--dry-run` baut kein iOS (jeder Cloud-Build kostet Kontingent), `--no-ios` lässt es weg. Scheitert der Anstoß (z. B. Kontingent aufgebraucht), bleibt das Android-Release gültig.
+
+Von Hand (aus `mobile/`, Werte aus `.lionsapp-release` als Umgebung – so wie `scripts/ios-testflight.cjs` sie setzt):
+
 ```bash
-cd mobile
-npx eas-cli build --platform ios --profile production    # Cloud-Build, Version und buildNumber aus app.json
-npx eas-cli submit --platform ios --latest               # lädt nach App Store Connect, landet in TestFlight
+export EXPO_TOKEN=… EXPO_ASC_API_KEY_PATH=~/.lionsapp-release/AuthKey_<Key-ID>.p8 EXPO_ASC_KEY_ID=<Key-ID> \
+  EXPO_ASC_ISSUER_ID=<Issuer-ID> EXPO_APPLE_TEAM_ID=BP4YK85533 EXPO_APPLE_TEAM_TYPE=COMPANY_OR_ORGANIZATION \
+  GOOGLE_SERVICES_INFO_PLIST=~/.lionsapp-release/GoogleService-Info.plist
+npx eas-cli build --platform ios --profile production --non-interactive --no-wait   # Version und buildNumber aus app.json
+npx eas-cli submit --platform ios --latest --non-interactive                         # lädt nach App Store Connect → TestFlight
 ```
 
 - Version und `buildNumber` setzt wie bei Android das Release-Skript; `eas.json` hat `appVersionSource: local` und kein `autoIncrement`. Eine `buildNumber` wird nie zweimal hochgeladen.
+- `GOOGLE_SERVICES_INFO_PLIST` lokal braucht eas-cli nur, um die App-Konfiguration zu lesen; im Cloud-Build kommt die Datei aus der Datei-Variable.
+- Fehler erst lokal eingrenzen, bevor ein neuer Build Kontingent kostet: `npx expo prebuild -p ios --no-install --clean` (danach `ios/` löschen) zeigt Fehler der Config-Plugins und den erzeugten `Podfile`.
 - `preview` baut für Testgeräte, die im Apple-Konto registriert sind (Ad-hoc); für den Vorstand ist TestFlight einfacher.
-- Erster Build: Hakt es an Firebase mit statischen Frameworks, hilft meist `"buildReactNativeFromSource": true` unter `expo-build-properties` → `ios`. Das ließ sich ohne Mac nicht vorab prüfen.
+- Für alle veröffentlichen bzw. zur App-Prüfung einreichen klickt der Betreiber in App Store Connect.
 
 ### Store-Abnahme
 
