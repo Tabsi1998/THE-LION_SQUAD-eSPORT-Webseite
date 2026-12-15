@@ -8,6 +8,9 @@
  *   npm run sync:badge-art                  schreibt src/achievements/badgeArt.generated.ts
  *   node scripts/sync-badge-art.js --check  Exit 1, wenn die Datei nicht mehr zum Web passt
  *
+ * Seit Stufe 4 Teil B (#2742) schreibt es auch src/achievements/sceneArt.generated.ts (Wappen und Bewegungen der
+ * Szenen, scripts/scene-art.js).
+ *
  * Ein Jest-Test (src/achievements/badgeArt.test.ts) prüft dasselbe, damit ein neues Motiv im Web
  * nicht unbemerkt in der App fehlt.
  */
@@ -279,17 +282,21 @@ function build() {
 module.exports = { build, OUT };
 
 if (require.main === module) {
-  const next = build();
-  const current = readIfPresent(OUT);
+  // Seit Teil B (#2742) auch die Wappen und Bewegungen der Szenen (scene-art.js) - eine eigene Datei, gleich geprüft.
+  const sceneArt = require("./scene-art");
+  const outputs = [[OUT, build()], [sceneArt.OUT, sceneArt.build()]];
   if (process.argv.includes("--check")) {
-    if (current !== next) {
-      console.error("badgeArt.generated.ts passt nicht mehr zum Web – bitte `npm run sync:badge-art` ausführen.");
+    const stale = outputs.filter(([file, next]) => readIfPresent(file) !== next).map(([file]) => path.basename(file));
+    if (stale.length) {
+      console.error(`${stale.join(", ")} passt nicht mehr zum Web – bitte \`npm run sync:badge-art\` ausführen.`);
       process.exit(1);
     }
     console.log("Abzeichen-Kunst der App ist aktuell.");
   } else {
-    fs.mkdirSync(path.dirname(OUT), { recursive: true });
-    fs.writeFileSync(OUT, next, "utf8");
-    console.log(`geschrieben: ${path.relative(process.cwd(), OUT)}`);
+    for (const [file, next] of outputs) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, next, "utf8");
+      console.log(`geschrieben: ${path.relative(process.cwd(), file)}`);
+    }
   }
 }

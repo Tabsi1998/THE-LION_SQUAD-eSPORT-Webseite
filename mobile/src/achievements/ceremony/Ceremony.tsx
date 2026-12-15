@@ -364,7 +364,7 @@ export function Ceremony({ plan, onClose, reduced = false, autoClose = true, use
       <View style={styles.root} testID="ceremony-root" accessibilityViewIsModal accessibilityLabel={levelPhase || overview ? heading : `Neuer Erfolg: ${heading}`}>
         {/* Ein Tipp ins Leere schließt wie bisher - auf Text, Medaillen und Knöpfe nicht. */}
         <Pressable style={[StyleSheet.absoluteFill, styles.backdrop, legendary && styles.backdropLegend]} onPress={close} accessible={false} testID="achievement-unlock-overlay" />
-        {legendary && !reduced ? <LegendBanners key={`${stageKey}-banners`} top={TOP_INSET + 56} /> : null}
+        {legendary && !reduced ? <LegendBanners key={`${stageKey}-banners`} top={TOP_INSET + 56} sceneId={tier?.scene_id} /> : null}
         {showBadge && !overview && !reduced && (sequence === "diamond" || sequence === "category") ? <SpecialLight key={`${stageKey}-light`} sequence={sequence} accent={accent} /> : null}
         {showBadge && !overview && !reduced && item.entrance === "impact" ? <HitFlash key={`${stageKey}-flash`} material={material} color={accent} /> : null}
         {levelParticles ? <CeremonyParticles key={`${stageKey}-particles`} kind="glint" count={plan.particles} width={width} height={height} origin={{ x: width / 2, y: height * 0.34 }} /> : null}

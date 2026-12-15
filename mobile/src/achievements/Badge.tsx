@@ -6,16 +6,22 @@ import { MedalArt, type MedalMotionLevel, arcPath } from "./Medal";
 import { useMedalMotion } from "./medalMotion";
 import { Motif } from "./Motif";
 import { type SceneKind, badgeSceneFor } from "./scenes";
+// Teil B (#2742): die Wappen der legendären Erfolge melden sich beim Laden im Register an.
+import "./SceneArt";
 
 // Erfolge II (E13, #623) und „Erfolge neu, Stufe 4“ (#2742): das Abzeichen in der App - wie Badge.jsx im Web.
 // Holz bis Diamant sind Medaillen mit eigenen Details je Material (Medal.tsx), der Diamant ein Brillant ohne runden
 // Rahmen; Legendär (rot mit Löwenkopf) und Geheim (violett mit Schleier) bleiben bis Teil B das runde Emblem. Am Rand gibt
 // es keine Kerben mehr - die Stufe steht nur als Material im Namen („Gold“). Nicht erreichte Stufen: Silhouette mit
 // Fortschrittsbogen. Bewegung nur mit `animate`, nur solange die Medaille zu sehen ist (medalMotion.ts) und nie bei
-// „Bewegung reduzieren“; unter 64 px läuft nur der Glanz. Teil B hängt Szenen und Wappen je `scene` ein (scenes.ts).
+// „Bewegung reduzieren“; unter 64 px läuft nur der Glanz. Teil B hängt Szenen und Wappen je `scene` ein (scenes.ts):
+// seit B1 hat jeder legendäre Erfolg sein eigenes Wappen (SceneArt.tsx).
 
 export const BADGE_SIZES = { xs: 24, sm: 32, md: 40, lg: 56, xl: 96, hero: 160 } as const;
 export type BadgeSize = keyof typeof BADGE_SIZES | number;
+// Lichtschein und Flammen des Wappens reichen über den Rand (im Web overflow: visible): das <Svg> wird um BLEED größer
+// gezeichnet und mit negativem Rand wieder auf die Größe der Medaille gebracht - das Layout bleibt gleich.
+const BLEED = 10;
 // Motiv ohne eigenes Bild (z. B. eine im Admin angelegte Gruppe ohne Motiv): ein Pokal.
 const FALLBACK_MOTIF = "champion";
 
@@ -143,8 +149,17 @@ export const Badge = React.memo(function Badge({ material, level, art, icon, ear
   const a11y = decorative
     ? { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const }
     : { accessibilityRole: "image" as const, accessibilityLabel: label };
+  const bleed = Scene && sceneKind === "legendary" ? BLEED : 0;
+  const outer = (px * (100 + 2 * bleed)) / 100;
   const medalSvg = (
-    <Svg viewBox="0 0 100 100" width={px} height={px} {...a11y} testID={testID}>
+    <Svg
+      viewBox={bleed ? `${-bleed} ${-bleed} ${100 + 2 * bleed} ${100 + 2 * bleed}` : "0 0 100 100"}
+      width={outer}
+      height={outer}
+      style={bleed ? { margin: -(outer - px) / 2 } : undefined}
+      {...a11y}
+      testID={testID}
+    >
       {Scene && scene ? (
         <Scene uid={id} sceneId={scene} size={px} motion={motion} year={year} awardYear={awardYear} />
       ) : medal ? (
