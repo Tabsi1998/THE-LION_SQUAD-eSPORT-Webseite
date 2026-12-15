@@ -5,16 +5,18 @@ import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { DutyRequestSheet } from "../../components/DutyRequestSheet";
 import { ErrorState, PartialLoadNotice, SkeletonList } from "../../components/ListState";
 import { Glow, StaggerIn } from "../../components/motion";
 import { Screen } from "../../components/Screen";
+import { StatusBadge } from "../../components/StatusBadge";
 import { Body, Heading, Muted } from "../../components/Text";
 import { YouCorners, YouFill } from "../../components/YouFrame";
-import { api } from "../../lib/api";
+import { api, errorMessage } from "../../lib/api";
 import { InvalidIdError, idSegment } from "../../lib/apiIds";
 import {
-  areasById, areaWhere, dayLabel, dayTitles, durationText, eventRange, myDays, phoneHref, rangeText, standText,
-  type DutyArea, type DutyRow, type DutyView,
+  areasById, areaWhere, dayLabel, dayTitles, durationText, eventRange, myDays, phoneHref, rangeText, requestable, requestFor, requestPaths, requestTone,
+  standText, swapOptions, type DutyArea, type DutyBlock, type DutyIncoming, type DutyRequest, type DutyRow, type DutyView,
 } from "../../lib/dutyRoster";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { isGuestUser } from "../../live";
@@ -27,7 +29,9 @@ import { colors, radius, roles } from "../../theme";
 // Dienste je Tag: Uhrzeit, Bereich, Ort, Aufgaben, Pause, Ansprechperson - das Telefon nur im eigenen Bereich (schickt der Server
 // sonst nie). Darunter der ganze Plan: wer wann wo ist. Bei einer Absage deutlich oben, die Dienste bleiben lesbar und sind als
 // entfallen markiert. Die eigenen Karten steigen beim ersten Öffnen gestaffelt auf, neu Veröffentlichtes leuchtet einmal.
-// Änderungswünsche (Stufe 2) kommen später an die Karten (`DutyCard`, je Block mit Kennung).
+// „Änderung wünschen“ (Stufe 2 im Web, hier Stufe 3): an jeder eigenen Karte und jeder Pause darin, solange der Block nicht vorbei
+// ist - mit Stand des Wunsches, Antwort der Leitung und „Zurückziehen“. Tausch-Anfragen an die Person stehen oben mit Zusagen und
+// Ablehnen. Der Server antwortet auf jede Aktion mit „Mein Dienst“ neu; die Karte zeigt dann den neuen Stand.
 
 type Props = NativeStackScreenProps<AppStackParamList, "EventDuty">;
 
@@ -45,7 +49,39 @@ export function EventDutyScreen({ navigation, route }: Props) {
     if (!key) throw new InvalidIdError(key);
     return (await api.get<DutyView>(`/events/${idSegment(id)}/dienst`)).data;
   }, [id]);
-  const { data, loading, problem, stale, reload } = useKeyedLoad<DutyView>(loadKey, fetchDuty);
+  const { data, loading, problem, stale, reload, mutate } = useKeyedLoad<DutyView>(loadKey, fetchDuty);
+  const [asking, setAsking] = useState<DutyBlock | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // Wunsch abgeben, zurückziehen, beim Tausch zusagen oder ablehnen: die Antwort ist „Mein Dienst“ neu - ohne zweiten Abruf.
+  const send = useCallback(async (path: string, body: object, success: string): Promise<string | null> => {
+    setBusy(true);
+    try {
+      const view = (await api.post<DutyView>(`/events/${idSegment(id)}/dienst/${path}`, body)).data;
+      if (view && typeof view === "object") mutate(() => view);
+      setNote({ ok: true, text: success });
+      return null;
+    } catch (error) {
+      return errorMessage(error, "Das hat nicht geklappt.");
+    } finally {
+      setBusy(false);
+    }
+  }, [id, mutate]);
+  const submitRequest = useCallback(async (payload: Record<string, string | null>) => {
+    const error = await send(requestPaths.create, payload, payload.kind === "swap"
+      ? "Anfrage verschickt – jetzt sagt die andere Person zu oder ab." : "Wunsch abgegeben – die Leitung meldet sich.");
+    if (!error) setAsking(null);
+    return error;
+  }, [send]);
+  const withdraw = useCallback(async (request: DutyRequest) => {
+    const error = await send(requestPaths.withdraw(request.id), {}, "Wunsch zurückgezogen.");
+    if (error) setNote({ ok: false, text: error });
+  }, [send]);
+  const answer = useCallback(async (row: DutyIncoming, accept: boolean) => {
+    const error = await send(requestPaths.answer(row.id), { accept },
+      accept ? "Zugesagt – jetzt entscheidet die Leitung." : "Abgelehnt – dein Dienst bleibt.");
+    if (error) setNote({ ok: false, text: error });
+  }, [send]);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -94,6 +130,8 @@ export function EventDutyScreen({ navigation, route }: Props) {
   const plan = data.plan || [];
   const shownPlan = plan.find((row) => row.date === planDay) || plan[0] || null;
   const openEvent = event.url && eventKey ? () => navigation.navigate("EventDetail", { id: eventKey }) : null;
+  const requests = data.requests || [];
+  const incoming = data.incoming || [];
 
   return (
     <Screen padded={false}>
@@ -123,6 +161,37 @@ export function EventDutyScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
+        {note ? (
+          <Body style={note.ok ? styles.noteOk : styles.noteError} accessibilityLiveRegion="polite" testID="event-duty-note">{note.text}</Body>
+        ) : null}
+
+        {incoming.length ? (
+          <View style={styles.section} testID="event-duty-incoming">
+            <Heading accessibilityRole="header">Tausch-Anfragen</Heading>
+            {incoming.map((row) => {
+              const from = row.from_name || "Jemand";
+              return (
+                <Card key={row.id} style={[styles.card, styles.incoming]} testID={`event-duty-incoming-${row.id}`}>
+                  <View style={styles.line}>
+                    <Ionicons name="swap-horizontal-outline" size={18} color={colors.cyan} />
+                    <Body style={[styles.strong, styles.flex]}>{from} fragt nach einem Tausch</Body>
+                  </View>
+                  <Muted style={styles.label}>Du übernimmst</Muted>
+                  <Body style={styles.soft}>{row.take_line}</Body>
+                  <Muted style={styles.label}>{from} übernimmt deinen Dienst</Muted>
+                  <Body style={styles.soft}>{row.give_line}</Body>
+                  <Muted>Sagst du zu, entscheidet danach die Leitung. Bis dahin bleibt alles, wie es ist.</Muted>
+                  <View style={styles.actions}>
+                    <Button compact label="Zusagen" arrow={false} disabled={busy} onPress={() => { void answer(row, true); }} testID={`event-duty-incoming-yes-${row.id}`} />
+                    <Button compact label="Ablehnen" variant="quiet" arrow={false} disabled={busy} onPress={() => { void answer(row, false); }}
+                      testID={`event-duty-incoming-no-${row.id}`} />
+                  </View>
+                </Card>
+              );
+            })}
+          </View>
+        ) : null}
+
         <View style={styles.section}>
           <Heading accessibilityRole="header">Deine Dienste</Heading>
           {days.map((day, dayIndex) => (
@@ -131,12 +200,16 @@ export function EventDutyScreen({ navigation, route }: Props) {
               <StaggerIn style={styles.cards}>
                 {day.blocks.map((block, index) => (
                   <DutyCard key={block.id} block={block} area={block.area_id ? areas[block.area_id] : undefined} cancelled={cancelled}
-                    glow={!cancelled && Boolean(data.first_seen) && dayIndex === 0 && index === 0} />
+                    glow={!cancelled && Boolean(data.first_seen) && dayIndex === 0 && index === 0}
+                    requests={requests} busy={busy} onAsk={(target) => { setNote(null); setAsking(target); }} onWithdraw={(request) => { void withdraw(request); }} />
                 ))}
               </StaggerIn>
             </View>
           ))}
         </View>
+
+        <DutyRequestSheet block={asking} area={asking?.area_id ? areas[asking.area_id] : undefined} areas={data.areas || []} days={event.days || []}
+          swaps={asking && asking.kind !== "break" ? swapOptions(plan) : []} busy={busy} onClose={() => setAsking(null)} onSubmit={submitRequest} />
 
         {shownPlan ? (
           <View style={styles.section} testID="event-duty-plan">
@@ -187,9 +260,16 @@ export function EventDutyScreen({ navigation, route }: Props) {
   );
 }
 
-/** Ein eigener Dienst (oder eine Pause ohne Dienst). Hier kommt in Stufe 2 „Änderung wünschen“ dazu. */
-function DutyCard({ block, area, glow, cancelled }: { block: DutyRow; area?: DutyArea & { color: string }; glow: boolean; cancelled: boolean }) {
+type CardProps = {
+  block: DutyRow; area?: DutyArea & { color: string }; glow: boolean; cancelled: boolean;
+  requests: DutyRequest[]; busy: boolean; onAsk: (block: DutyBlock) => void; onWithdraw: (request: DutyRequest) => void;
+};
+
+/** Ein eigener Dienst (oder eine Pause ohne Dienst) - mit „Änderung wünschen“ und dem Stand des Wunsches. */
+function DutyCard({ block, area, glow, cancelled, requests, busy, onAsk, onWithdraw }: CardProps) {
   const pauseOnly = block.kind === "break";
+  const request = requestFor(block.id, requests);
+  const canAsk = requestable(block, { cancelled }) && !request?.open;
   const where = areaWhere(area);
   const tasks = (area?.tasks || []).filter(Boolean);
   const phone = area?.contact_phone || "";
@@ -240,15 +320,57 @@ function DutyCard({ block, area, glow, cancelled }: { block: DutyRow; area?: Dut
               ) : null}
             </View>
           ) : null}
-          {block.breaks.map((pause) => (
-            <View key={pause.id} style={styles.pause} testID={`event-duty-pause-${pause.id}`}>
-              <Ionicons name="cafe-outline" size={14} color={colors.muted} />
-              <Muted style={styles.pauseText}>Pause {rangeText(pause.start_at, pause.end_at)}</Muted>
-            </View>
-          ))}
+          {block.breaks.map((pause) => {
+            const pauseRequest = requestFor(pause.id, requests);
+            const askPause = requestable(pause, { cancelled }) && !pauseRequest?.open;
+            return (
+              <View key={pause.id} style={styles.pauseWrap}>
+                <View style={styles.line}>
+                  <View style={styles.pause} testID={`event-duty-pause-${pause.id}`}>
+                    <Ionicons name="cafe-outline" size={14} color={colors.muted} />
+                    <Muted style={styles.pauseText}>Pause {rangeText(pause.start_at, pause.end_at)}</Muted>
+                  </View>
+                  {/* Eine Pause im Dienst kann eine andere Zeit bekommen - der Wunsch geht an die Leitung. */}
+                  {askPause ? (
+                    <Button compact variant="quiet" arrow={false} label="Andere Pause" accessibilityLabel={`Andere Zeit für die Pause ${rangeText(pause.start_at, pause.end_at)} wünschen`}
+                      onPress={() => onAsk(pause)} disabled={busy} testID={`event-duty-ask-${pause.id}`} />
+                  ) : null}
+                </View>
+                {pauseRequest ? <RequestState request={pauseRequest} busy={busy} onWithdraw={onWithdraw} /> : null}
+              </View>
+            );
+          })}
         </View>
       ) : null}
+      {request ? <RequestState request={request} busy={busy} onWithdraw={onWithdraw} /> : null}
+      {canAsk ? (
+        <Button compact variant="secondary" arrow={false} icon="create-outline" label="Änderung wünschen" onPress={() => onAsk(block)} disabled={busy}
+          testID={`event-duty-ask-${block.id}`} />
+      ) : null}
     </Card>
+  );
+}
+
+/** Der Wunsch zu einem Block: Stand, was gewünscht ist, Antwort der Leitung - offen mit „Zurückziehen“. */
+function RequestState({ request, busy, onWithdraw }: { request: DutyRequest; busy: boolean; onWithdraw: (request: DutyRequest) => void }) {
+  const waiting = request.status === "partner" ? `Wartet auf die Zusage von ${request.partner_name || "der anderen Person"}.` : "";
+  return (
+    <View style={styles.request} testID={`event-duty-request-${request.id}`}>
+      <View style={styles.requestHead}>
+        <StatusBadge label={`Wunsch: ${request.status_label || "offen"}`} tone={requestTone(request.status)} />
+        {request.kind_label ? <Muted>{request.kind_label}</Muted> : null}
+      </View>
+      {request.wish_text ? <Body style={[styles.soft, styles.numericText]}>{request.wish_text}</Body> : null}
+      {waiting ? <Muted>{waiting}</Muted> : null}
+      {request.answer ? (
+        <Body style={styles.soft} testID={`event-duty-request-answer-${request.id}`}><Body style={styles.strong}>Antwort der Leitung: </Body>{request.answer}</Body>
+      ) : null}
+      {request.status === "approved" && !request.in_plan ? <Muted>Steht im Plan, sobald die Leitung die Änderungen veröffentlicht.</Muted> : null}
+      {request.open ? (
+        <Button compact variant="quiet" arrow={false} label="Zurückziehen" onPress={() => onWithdraw(request)} disabled={busy}
+          testID={`event-duty-withdraw-${request.id}`} />
+      ) : null}
+    </View>
   );
 }
 
@@ -288,6 +410,14 @@ const styles = StyleSheet.create({
     borderWidth: 1, flexDirection: "row", gap: 6, paddingHorizontal: 10, paddingVertical: 4,
   },
   pauseText: { color: "rgba(255,255,255,0.8)", fontVariant: ["tabular-nums"] },
+  pauseWrap: { gap: 6 },
+  request: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, gap: 6, padding: 12 },
+  requestHead: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  numericText: { fontVariant: ["tabular-nums"] },
+  incoming: { borderColor: "rgba(35,170,225,0.45)" },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  noteOk: { color: roles.ok, fontWeight: "700" },
+  noteError: { color: roles.warn, fontWeight: "700" },
   planDays: { gap: 8, paddingVertical: 2 },
   chip: {
     backgroundColor: "rgba(255,255,255,0.05)", borderColor: colors.border, borderRadius: 999, borderWidth: 1, justifyContent: "center",

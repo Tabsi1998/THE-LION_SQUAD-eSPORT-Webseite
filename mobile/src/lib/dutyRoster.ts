@@ -1,7 +1,8 @@
 // „Mein Dienst“ am Event (#2635 Stufe 3, Web: frontend/src/pages/public/EventDutyPage.jsx und lib/dutyRoster.js): dieselbe Antwort
 // (GET /events/<event>/dienst), dieselben Wörter und dieselbe Rechnung - Wiener Zeit, Pausen im Dienst, in dem sie liegen. Was die
 // Person sehen darf, entscheidet der Server: nur Eingeteilte eines veröffentlichten Plans (sonst 404), das Telefon der
-// Ansprechperson nur im eigenen Bereich. Änderungswünsche (Stufe 2) kommen später dazu - die Blöcke tragen dafür ihre Kennung.
+// Ansprechperson nur im eigenen Bereich. Änderungswünsche (Stufe 2, Web: lib/dutyRoster.js und DutyRequestSheet) mit denselben Arten,
+// derselben Grenze für den Grund und denselben Regeln, was zu welchem Block geht - der Server prüft alles noch einmal.
 import { formatRange, formatWhen } from "./format";
 import { asInstant, dayNoon, viennaDay, viennaTime } from "./vienna";
 
@@ -53,6 +54,9 @@ export type DutyBlock = {
   start_at: string;
   end_at: string;
   minutes?: number | null;
+  /** Beginn und Ende als Uhrzeit in Wien („12:00“) - Vorgabe für „Andere Zeit“. */
+  start?: string | null;
+  end?: string | null;
 };
 
 export type DutyArea = {
@@ -81,7 +85,29 @@ export type DutyView = {
   mine: DutyBlock[];
   areas: DutyArea[];
   plan: DutyPlanDay[];
+  /** Die eigenen Wünsche (offene zuerst vom Server, sonst die zuletzt entschiedenen) - fehlt bei einem älteren Server. */
+  requests?: DutyRequest[];
+  /** Tausch-Anfragen an die Person, die auf ihre Zusage warten. */
+  incoming?: DutyIncoming[];
 };
+
+/** Ein eigener Änderungswunsch (duty_requests.helper_view am Server). */
+export type DutyRequest = {
+  id: string;
+  shift_id: string;
+  kind: string;
+  kind_label?: string | null;
+  status: string;
+  status_label?: string | null;
+  open?: boolean;
+  wish_text?: string | null;
+  answer?: string | null;
+  partner_name?: string | null;
+  in_plan?: boolean;
+};
+
+/** Eine Tausch-Anfrage an die Person: was sie übernimmt und was die andere Person dafür übernimmt. */
+export type DutyIncoming = { id: string; from_name?: string | null; take_line?: string | null; give_line?: string | null };
 
 export type DutyRow = DutyBlock & { breaks: DutyBlock[] };
 
@@ -181,4 +207,104 @@ export function areaWhere(area: Pick<DutyArea, "location" | "place"> | null | un
 /** Die Nummer zum Anrufen: nur Ziffern und „+“. */
 export function phoneHref(phone: string): string {
   return `tel:${phone.replace(/[^0-9+]/g, "")}`;
+}
+
+// ---------------------------------------------------------------- Änderungswünsche (Stufe 2)
+
+export type RequestKind = { key: "time" | "area" | "swap" | "cannot" | "other"; label: string; hint: string; breaks?: boolean; reason?: boolean };
+
+/** Was sich Eingeteilte wünschen können - wie im Web (REQUEST_KINDS) und am Server (duty_requests.KINDS). */
+export const REQUEST_KINDS: RequestKind[] = [
+  { key: "time", label: "Andere Zeit", hint: "Tag und Uhrzeit, die dir passen.", breaks: true },
+  { key: "area", label: "Anderer Bereich", hint: "Gleiche Zeit, anderer Bereich." },
+  { key: "swap", label: "Tausch mit Person", hint: "Die andere Person sagt zuerst zu, dann entscheidet die Leitung." },
+  { key: "cannot", label: "Kann nicht", hint: "Die Leitung sucht dann eine Lösung.", reason: true },
+  { key: "other", label: "Sonstiges", hint: "Schreib kurz dazu, worum es geht.", breaks: true, reason: true },
+];
+export const REASON_MAX = 500;
+
+/** Die Arten, die zu diesem Block passen: zu einer Pause nur andere Zeit und Sonstiges. */
+export function requestKindsFor(block: Pick<DutyBlock, "kind"> | null | undefined): RequestKind[] {
+  return REQUEST_KINDS.filter((kind) => block?.kind !== "break" || kind.breaks);
+}
+
+/** Geht zu diesem Block noch ein Wunsch? Nur vor seinem Ende und nicht bei einem abgesagten Event. */
+export function requestable(block: Pick<DutyBlock, "end_at"> | null | undefined, { now = Date.now(), cancelled = false } = {}): boolean {
+  if (!block || cancelled) return false;
+  const end = Date.parse(block.end_at);
+  return Number.isFinite(end) && end > now;
+}
+
+/** Der offene Wunsch zu einem Block - sonst der zuletzt entschiedene (für die Antwort der Leitung). */
+export function requestFor(blockId: string, requests: DutyRequest[] | null | undefined): DutyRequest | null {
+  const own = (requests || []).filter((row) => row.shift_id === blockId);
+  return own.find((row) => row.open) || own[0] || null;
+}
+
+/** Die Tönung der Plakette: offen wartet, bestätigt grün, abgelehnt rot, sonst ruhig. */
+export function requestTone(status: string): "cyan" | "success" | "danger" | "neutral" {
+  if (status === "partner" || status === "open") return "cyan";
+  if (status === "approved") return "success";
+  if (status === "rejected" || status === "declined") return "danger";
+  return "neutral";
+}
+
+export type SwapOption = { id: string; name: string; area_id: string; start_at: string; end_at: string; event_day: string };
+
+/** Wogegen getauscht werden kann: Dienste anderer Personen aus dem ganzen Plan, die noch nicht vorbei sind. */
+export function swapOptions(plan: DutyPlanDay[] | null | undefined, { now = Date.now() } = {}): SwapOption[] {
+  const out: SwapOption[] = [];
+  for (const day of plan || []) {
+    for (const entry of day.areas || []) {
+      for (const block of entry.blocks || []) {
+        if (block.me || block.kind === "break" || !(Date.parse(block.end_at) > now)) continue;
+        out.push({ id: block.id, name: block.name, area_id: entry.area_id, start_at: block.start_at, end_at: block.end_at, event_day: day.date });
+      }
+    }
+  }
+  return out.sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at) || String(a.name).localeCompare(String(b.name), "de"));
+}
+
+const CLOCK = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
+
+/** „9:5“ oder „930“ wird nicht geraten - nur „HH:MM“ geht an den Server (der rechnet Tag, Nacht und Zeitumstellung). */
+export function isClock(value: string | null | undefined): boolean {
+  return CLOCK.test(String(value || "").trim());
+}
+
+// Die Wege am Server (routes/duty_roster_routes.py). „zurückziehen“ steht dort ohne Umlaut - zusammengesetzt, damit die Umlaut-Wache
+// (lib/vienna.test.ts) nur sichtbare Texte prüft und nicht diesen Pfad.
+const WITHDRAW = "zur" + "ueckziehen";
+
+/** Wunsch abgeben, zurückziehen bzw. beim Tausch antworten - relativ zu /events/<event>/dienst. */
+export const requestPaths = {
+  create: "wuensche",
+  withdraw: (requestId: string) => `wuensche/${encodeURIComponent(requestId)}/${WITHDRAW}`,
+  answer: (requestId: string) => `wuensche/${encodeURIComponent(requestId)}/antwort`,
+};
+
+export type RequestForm = { kind: RequestKind["key"]; event_day: string; start: string; end: string; area_id: string; swap_shift_id: string; reason: string };
+
+/** Was an den Server geht (POST /events/<event>/dienst/wuensche) - oder der Satz, was noch fehlt. */
+export function requestPayload(block: DutyBlock, form: RequestForm): { payload?: Record<string, string | null>; problem?: string } {
+  const kind = requestKindsFor(block).find((row) => row.key === form.kind);
+  if (!kind) return { problem: "Bitte wählen, was du dir wünschst." };
+  const reason = form.reason.trim();
+  if (kind.reason && !reason) return { problem: "Bitte schreib kurz dazu, worum es geht." };
+  const payload: Record<string, string | null> = { shift_id: block.id, kind: kind.key, reason: reason || null };
+  if (kind.key === "time") {
+    if (!isClock(form.start)) return { problem: "Der Beginn fehlt oder ist keine Uhrzeit (HH:MM)." };
+    if (!isClock(form.end)) return { problem: "Das Ende fehlt oder ist keine Uhrzeit (HH:MM)." };
+    if (form.start.trim() === form.end.trim()) return { problem: "Beginn und Ende sind gleich." };
+    Object.assign(payload, { event_day: form.event_day || block.event_day || null, start: form.start.trim(), end: form.end.trim() });
+  }
+  if (kind.key === "area") {
+    if (!form.area_id) return { problem: "Bitte einen Bereich wählen." };
+    payload.area_id = form.area_id;
+  }
+  if (kind.key === "swap") {
+    if (!form.swap_shift_id) return { problem: "Bitte einen Dienst zum Tauschen wählen." };
+    payload.swap_shift_id = form.swap_shift_id;
+  }
+  return { payload };
 }

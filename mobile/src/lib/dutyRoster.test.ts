@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { rosterLine, rosterRows, rosterTarget } from "./dutyRoster";
 import { areaColor, dayLabel, durationText, eventRange, myDays, phoneHref, rangeText, standText } from "./dutyRoster";
+import { requestFor, requestKindsFor, requestable, requestPaths, requestPayload, swapOptions } from "./dutyRoster";
 
 // „Mein Dienst“ (#2635 Stufe 3): dieselbe Rechnung und dieselben Wörter wie im Web (EventDutyPage, lib/dutyRoster.js) - Wiener Zeit.
 
@@ -93,4 +94,60 @@ test("Bereichsfarbe gespeichert oder nach Reihenfolge; Telefon nur mit Ziffern u
   expect(areaColor({ color: null }, 0)).toBe("#4FD1C5");
   expect(areaColor(null, 9)).toBe("#B794F4");
   expect(phoneHref("+43 660 / 123-4567")).toBe("tel:+436601234567");
+});
+
+// ---------------------------------------------------------------- Änderungswünsche (#2635 Stufe 3)
+
+describe("Änderungswünsche", () => {
+  const block = { id: "s-1", kind: "duty", event_day: "2026-12-12", start_at: "2026-12-12T11:00:00Z", end_at: "2026-12-12T15:00:00Z" };
+  const form = { kind: "time" as const, event_day: "2026-12-12", start: "12:00", end: "16:00", area_id: "", swap_shift_id: "", reason: "" };
+
+  test("zu einer Pause nur andere Zeit und Sonstiges", () => {
+    expect(requestKindsFor({ kind: "break" }).map((row) => row.key)).toEqual(["time", "other"]);
+    expect(requestKindsFor({ kind: "duty" }).map((row) => row.key)).toEqual(["time", "area", "swap", "cannot", "other"]);
+  });
+
+  test("nur vor dem Ende und nie bei einer Absage", () => {
+    const now = Date.parse("2026-12-12T14:00:00Z");
+    expect(requestable(block, { now })).toBe(true);
+    expect(requestable(block, { now, cancelled: true })).toBe(false);
+    expect(requestable(block, { now: Date.parse("2026-12-12T15:00:00Z") })).toBe(false);
+    expect(requestable({ end_at: "kaputt" }, { now })).toBe(false);
+  });
+
+  test("der offene Wunsch zählt vor dem zuletzt entschiedenen", () => {
+    const rows = [
+      { id: "r-2", shift_id: "s-1", kind: "time", status: "rejected" },
+      { id: "r-3", shift_id: "s-1", kind: "time", status: "open", open: true },
+    ];
+    expect(requestFor("s-1", rows)?.id).toBe("r-3");
+    expect(requestFor("s-1", rows.slice(0, 1))?.id).toBe("r-2");
+    expect(requestFor("s-9", rows)).toBeNull();
+  });
+
+  test("Tausch: nur fremde, noch nicht vorbei, keine Pausen - nach Beginn", () => {
+    const plan = [{ date: "2026-12-12", areas: [{ area_id: "a-1", blocks: [
+      { id: "x", kind: "duty", start_at: "2026-12-12T15:00:00Z", end_at: "2026-12-12T17:00:00Z", name: "Ben" },
+      { id: "mine", kind: "duty", start_at: "2026-12-12T11:00:00Z", end_at: "2026-12-12T15:00:00Z", name: "Anna", me: true },
+      { id: "pause", kind: "break", start_at: "2026-12-12T12:00:00Z", end_at: "2026-12-12T12:30:00Z", name: "Ben" },
+      { id: "old", kind: "duty", start_at: "2026-12-12T08:00:00Z", end_at: "2026-12-12T09:00:00Z", name: "Cleo" },
+      { id: "y", kind: "duty", start_at: "2026-12-12T13:00:00Z", end_at: "2026-12-12T16:00:00Z", name: "Dora" },
+    ] }] }];
+    expect(swapOptions(plan, { now: Date.parse("2026-12-12T10:00:00Z") }).map((row) => row.id)).toEqual(["y", "x"]);
+  });
+
+  test("was an den Server geht - und was vorher fehlt", () => {
+    expect(requestPayload(block, form).payload).toEqual({ shift_id: "s-1", kind: "time", reason: null, event_day: "2026-12-12", start: "12:00", end: "16:00" });
+    expect(requestPayload(block, { ...form, end: "12:00" }).problem).toBe("Beginn und Ende sind gleich.");
+    expect(requestPayload(block, { ...form, end: "24:00" }).problem).toBe("Das Ende fehlt oder ist keine Uhrzeit (HH:MM).");
+    expect(requestPayload(block, { ...form, kind: "area" }).problem).toBe("Bitte einen Bereich wählen.");
+    expect(requestPayload(block, { ...form, kind: "area", area_id: "a-2" }).payload).toEqual({ shift_id: "s-1", kind: "area", reason: null, area_id: "a-2" });
+    expect(requestPayload(block, { ...form, kind: "other", reason: "   " }).problem).toBe("Bitte schreib kurz dazu, worum es geht.");
+    expect(requestPayload({ ...block, kind: "break" }, { ...form, kind: "swap" }).problem).toBe("Bitte wählen, was du dir wünschst.");
+  });
+
+  test("die Wege am Server", () => {
+    expect(requestPaths.withdraw("r 1")).toBe("wuensche/r%201/zurueckziehen");
+    expect(requestPaths.answer("r-1")).toBe("wuensche/r-1/antwort");
+  });
 });
