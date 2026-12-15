@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.139.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.138.1...v1.139.0) (2026-12-15)
+
+
+### Neu
+
+* „Mein Bereich“ heißt „Einstellungen“ – /einstellungen ohne eigene Übersicht (Teil 2 von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) ([#3015](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3015)) ([2171eb8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2171eb86e46f3277abed864c1c22cca17c8acaed))
+* App-Schrift in festen Stufen, Zustands-Schild normal geschrieben (Teil 1) ([#3008](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3008)) ([1e13351](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1e1335184e7245958a0dfa35f41bebf1fecd8bbd))
+* automatische Website-Updates aus Release-Tags mit Rückweg und Meldung ([#3022](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3022)) ([13deb0f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/13deb0fefe3823cad9eee192ca17ef33b694a8ab))
+* Links auf /einstellungen öffnen die LionsAPP (Teil von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) ([#3017](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3017)) ([2e6d930](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2e6d930b858e31d2e0e91ba0c884b790efc60c64))
+* LionsAPP – Reiter „Check-in“ in der Turnierleitung ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 1) ([#3003](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3003)) ([daaf0b3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/daaf0b320158e1d2010d8464b806eb2299d49fe2))
+* LionsAPP – Stationen im Cockpit: Umlegen, Räumen, anderes Spiel, alle aufrufen ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 2) ([#3009](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3009)) ([39b16ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/39b16eeeca238e1f03d5f47fc8f1fad3a5b8be33))
+* Mini-Spiel „Löwen-Sprung“ auf der 404-Seite (Teil 1 von [#3018](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3018)) ([#3023](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3023)) ([a936c64](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a936c649a1254f7ae9b53f86ac1a6fb34ad1ed51))
+* Start mit Löwen-Rahmen, Level und „Zu tun“ statt doppelter Gruppenliste (Teil 1 von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) ([#3007](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3007)) ([09d617b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/09d617b4e5a6409da9e41171e296040092bbe8d5))
+
+
+### Fehlerbehebungen
+
+* Shop-Mockups zeigen vorne und hinten die richtige Ansicht ([#3014](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3014)) ([1704b1c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1704b1c081aa5aa66fd214692edbda455036e100))
+* Warenkorb-Werte in den Shop-Einstellungen speicherbar ([#3001](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3001)) ([ee95cc6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ee95cc64cf4d032dc852ada52f3188c5b7beaa79))
+
 ## 1.138.1 (14.12.2026)
 
 ### Fehlerbehebungen
