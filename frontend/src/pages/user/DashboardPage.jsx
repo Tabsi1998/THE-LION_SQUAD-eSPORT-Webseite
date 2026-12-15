@@ -21,6 +21,7 @@ import { Trophy, Crown, Gift, AlertTriangle, UserCheck, CalendarClock, CalendarD
 import { stationText } from "@/lib/tournamentLabels";
 import { FeedbackDialog } from "@/components/tls/FeedbackDialog";
 import { YearReviewBanner } from "@/components/tls/YearReviewBanner";
+import { MemberUpdateCard } from "@/components/tls/MemberUpdateCard";
 import { dashboardRegistrationKeys, dashboardTeamKeys, noteWebPushRegistrations, offerWebPush } from "@/lib/webPush";
 import { noteOwnMatches } from "@/lib/liveQueue";
 import { BEREICH } from "@/lib/meinBereich";
@@ -250,6 +251,8 @@ export default function DashboardPage() {
         </div>
 
         <AdventHint />
+        {/* Was ist neu (#3056): die neueste freigegebene Update-Notiz, einmal. */}
+        <MemberUpdateCard />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         <YearReviewBanner />
 
