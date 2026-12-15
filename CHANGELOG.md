@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.143.0 (15.12.2026)
+
+### Neu
+
+* Druck-PDFs mit Vorschau, Bildschirm-PDF, Druck-Einstellungen je Event und Sponsor je Station (#3050)
+* Startseite – „Nächste Termine“ ohne Kasten im Kasten (Teil 2 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3054)
+
 ## 1.142.0 (15.12.2026)
 
 ### Neu
