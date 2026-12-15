@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequ
 import {
   STATION_TONE_LABELS,
   brokenOtherQuestion,
+  busyText,
   calledLine,
   nextAction,
   queueWhat,
@@ -24,7 +25,8 @@ import { MatchClock } from "./MatchClock";
 
 // Eine Station als Kachel (#1556, #1162, #2393) - wie StationTile im Web: Zustand, Spiel und Namen im Klartext, darunter
 // die Knöpfe für den Turniertag: „Aufrufen“, „Starten“, „Freigeben“ (mit Rückfrage) und „Defekt“ bzw. „Bereit“ (an einer
-// Station eines anderen Turniers mit Rückfrage). Die Kachel rechnet nichts - Reihenfolge und „Als Nächstes“ kommen vom
+// Station eines anderen Turniers mit Rückfrage), „Umlegen“ auf eine freie Station, „Station räumen“, wenn sie hängt, und
+// „Anderes Spiel aufrufen“ an einer freien Station (Spiele, deren Spieler gerade anderswo sind, ausgegraut). Die Kachel rechnet nichts - Reihenfolge und „Als Nächstes“ kommen vom
 // Server. Knöpfe nur mit Recht (`canOperate`, `operate` des Servers).
 // Bewegung (nur transform/opacity): Die Kacheln kommen beim ersten Zeichnen gestaffelt; ein neuer Aufruf hebt den Block
 // „Als Nächstes“ einmal leicht an und lässt ihn kurz aufleuchten; springt ein Tipp auf „Verzug“ hierher, leuchtet die
@@ -46,6 +48,10 @@ export type StationHandlers = {
   onStart: (station: QueueStation, entry: QueueEntry) => void;
   onRelease: (station: QueueStation, entry: QueueEntry) => void;
   onBroken: (station: QueueStation, broken: boolean, extra?: { confirm_other?: boolean }) => void;
+  /** Umlegen (#1162): das laufende oder aufgerufene Spiel auf eine freie Station. */
+  onMove?: (station: QueueStation, entry: QueueEntry, target: QueueStation) => void;
+  /** Station räumen (#1162): belegt gespeichert, aber ohne offenes Spiel. */
+  onClear?: (station: QueueStation) => void;
 };
 
 /** Steigt beim ersten Zeichnen leise auf - gestaffelt nach der Stelle; danach ist Ruhe. */
@@ -75,7 +81,7 @@ function useLift(trigger: string, reduce: boolean) {
   return useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
 }
 
-export function StationTile({ station, index = 0, busy = false, canOperate = false, highlight = 0, offset = null, handlers, onLayout }: {
+export function StationTile({ station, index = 0, busy = false, canOperate = false, highlight = 0, offset = null, targets = [], callable = [], handlers, onLayout }: {
   station: QueueStation;
   index?: number;
   busy?: boolean;
@@ -84,6 +90,10 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
   highlight?: number;
   /** Abstand der Serveruhr (ms) aus der Antwort - die Uhr zählt danach. */
   offset?: number | null;
+  /** Wohin „Umlegen“ geht (moveTargets). */
+  targets?: QueueStation[];
+  /** Was „Anderes Spiel aufrufen“ anbietet (callableFor). */
+  callable?: QueueEntry[];
   handlers: StationHandlers;
   onLayout?: (event: LayoutChangeEvent) => void;
 }) {
@@ -93,12 +103,12 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
   const { running, next, after } = station;
   const broken = tone === "broken";
   const holds = stationHolds(station);
-  const [panel, setPanel] = useState<"" | "release" | "broken-other">("");
+  const [panel, setPanel] = useState<"" | "release" | "broken-other" | "move" | "pick">("");
   const arrival = useArrival(index, reduce);
   const lift = useLift(next?.state === "called" ? "called" : next ? "queued" : "", reduce);
   const where = station.station_text || station.name || "Station";
   const action = nextAction(station, canOperate);
-  const toggle = (name: "release" | "broken-other") => setPanel((current) => (current === name ? "" : name));
+  const toggle = (name: "release" | "broken-other" | "move" | "pick") => setPanel((current) => (current === name ? "" : name));
 
   return (
     <Animated.View style={[styles.tile, broken && styles.tileBroken, arrival]} onLayout={onLayout} testID={`live-station-${station.id}`} accessibilityLabel={where}>
@@ -115,7 +125,12 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
         <Text style={styles.hintBox} testID={`live-other-hint-${station.id}`}>Hier spielt gerade „{station.hold_issue?.tournament_title || "ein anderes Turnier"}“ – dessen Leitung ruft auf, startet und gibt frei.</Text>
       ) : null}
       {tone === "stuck" ? (
-        <Text style={[styles.hintBox, styles.warnBox]} testID={`live-stuck-hint-${station.id}`}>Als belegt gespeichert, aber ohne offenes Spiel – räumen geht in der Turnierleitung im Web (Reiter „Stationen“).</Text>
+        <View style={[styles.hintBox, styles.warnBox]} testID={`live-stuck-hint-${station.id}`}>
+          <Text style={styles.warnText}>Als belegt gespeichert, aber ohne offenes Spiel – „Station räumen“ macht sie wieder frei.</Text>
+          {canOperate && handlers.onClear ? (
+            <Button label="Station räumen" icon="trash-bin-outline" variant="secondary" onPress={() => handlers.onClear?.(station)} disabled={busy} busy={busy} style={styles.action} testID={`live-clear-${station.id}`} />
+          ) : null}
+        </View>
       ) : null}
       {broken && holds ? (
         <Text style={[styles.hintBox, styles.warnBox]} testID={`live-broken-hint-${station.id}`}>
@@ -154,6 +169,32 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
         <Text style={styles.empty}>{broken ? "Station ist defekt – nichts wird hierher geplant." : "Nichts mehr in der Warteschlange."}</Text>
       ) : null}
 
+      {tone === "free" && canOperate && callable.length ? (
+        <View style={styles.pick}>
+          <Button label="Anderes Spiel aufrufen" icon="list-outline" variant="quiet" onPress={() => toggle("pick")} disabled={busy} testID={`live-pick-${station.id}`} />
+          {panel === "pick" ? (
+            <View style={styles.pickList} testID={`live-pick-list-${station.id}`}>
+              {callable.map((entry) => (
+                <View key={entry.match_id} style={styles.pickItem}>
+                  <Text style={styles.what} maxFontSizeMultiplier={1.4}>{entry.match_id === next?.match_id ? "Als Nächstes · " : ""}{queueWhat(entry)}{queueWhen(entry) ? ` · ${queueWhen(entry)}` : ""}</Text>
+                  <Text style={styles.who} maxFontSizeMultiplier={1.4}>{stationWho(entry)}</Text>
+                  {entry.busy_at ? <Text style={styles.busyAt} testID={`live-pick-busy-${entry.match_id}`}>{busyText(entry.busy_at)}</Text> : null}
+                  <Button
+                    label="Hier aufrufen"
+                    variant="secondary"
+                    compact
+                    onPress={() => { setPanel(""); handlers.onCall(station, entry); }}
+                    disabled={busy || Boolean(entry.busy_at)}
+                    accessibilityLabel={`${queueWhat(entry)} an ${where} aufrufen`}
+                    testID={`live-pick-${station.id}-${entry.match_id}`}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       {after ? (
         <Text style={styles.after} maxFontSizeMultiplier={1.4} testID={`live-after-${station.id}`}>
           <Text style={styles.afterLabel}>DANACH</Text> · {queueWhat(after)} · {stationWho(after)}{queueWhen(after) ? ` · ${queueWhen(after)}` : ""}
@@ -164,6 +205,9 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
         <View style={styles.tools} testID={`live-tools-${station.id}`}>
           <View style={styles.toolRow}>
             <Button label="Freigeben" icon="lock-open-outline" variant="secondary" onPress={() => toggle("release")} disabled={busy || !holds} style={styles.tool} testID={`live-release-${station.id}`} />
+            {handlers.onMove ? (
+              <Button label="Umlegen" icon="swap-horizontal" variant="secondary" onPress={() => toggle("move")} disabled={busy || !holds} style={styles.tool} testID={`live-move-${station.id}`} />
+            ) : null}
             <Button
               label={broken ? "Bereit" : "Defekt"}
               icon={broken ? "refresh" : "construct-outline"}
@@ -185,6 +229,22 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
               testID={`live-release-confirm-${station.id}`}
               yesTestID={`live-release-yes-${station.id}`}
             />
+          ) : null}
+          {panel === "move" && holds ? (
+            <View style={styles.confirm} testID={`live-move-picker-${station.id}`}>
+              <Text style={styles.confirmText}>{running ? "Laufendes Spiel auf welche Station?" : "Aufruf an welche Station?"}</Text>
+              {targets.length ? targets.map((target) => (
+                <Button
+                  key={target.id}
+                  label={target.station_text || target.name || "Station"}
+                  variant="secondary"
+                  onPress={() => { setPanel(""); handlers.onMove?.(station, holds, target); }}
+                  disabled={busy}
+                  testID={`live-move-to-${station.id}-${target.id}`}
+                />
+              )) : <Text style={styles.quiet} testID={`live-move-none-${station.id}`}>Gerade ist keine Station frei.</Text>}
+              <Button label="Abbrechen" variant="quiet" onPress={() => setPanel("")} />
+            </View>
           ) : null}
           {panel === "broken-other" && tone === "other" ? (
             <Confirm
@@ -223,6 +283,7 @@ const styles = StyleSheet.create({
   after: { color: "rgba(255,255,255,0.5)", fontSize: 12, marginTop: 8 },
   afterLabel: { color: "rgba(255,255,255,0.4)", fontWeight: "800", letterSpacing: 1 },
   block: { marginTop: 12 },
+  busyAt: { color: roles.warn, fontSize: 12, marginTop: 2 },
   chip: { alignItems: "center", borderRadius: radius.sm, borderWidth: 1, columnGap: 6, flexDirection: "row", flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2 },
   chipText: { fontSize: 11, fontWeight: "800", letterSpacing: 1 },
   clock: { marginTop: 8 },
@@ -239,12 +300,16 @@ const styles = StyleSheet.create({
   name: { color: "#FFFFFF", flexShrink: 1, fontSize: 14, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   next: { backgroundColor: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.sm, borderWidth: 1, marginTop: 12, padding: 10 },
   nextCalled: { backgroundColor: "rgba(35,170,225,0.05)", borderColor: "rgba(35,170,225,0.4)" },
+  pick: { gap: 8, marginTop: 10 },
+  pickItem: { backgroundColor: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.sm, borderWidth: 1, gap: 4, padding: 10 },
+  pickList: { gap: 8 },
   quiet: { color: "rgba(255,255,255,0.45)", fontSize: 12, marginTop: 8 },
   tile: { backgroundColor: surfaces.s1, borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.md, borderWidth: 1, padding: 12 },
   tileBroken: { borderColor: "rgba(255,159,67,0.4)" },
-  tool: { flex: 1 },
-  toolRow: { columnGap: 8, flexDirection: "row" },
+  tool: { flexBasis: 96, flexGrow: 1 },
+  toolRow: { columnGap: 8, flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
   tools: { borderTopColor: "rgba(255,255,255,0.1)", borderTopWidth: 1, gap: 10, marginTop: 12, paddingTop: 12 },
+  warnText: { color: roles.warn, fontSize: 12 },
   warnBox: { backgroundColor: "rgba(255,159,67,0.05)", borderColor: "rgba(255,159,67,0.3)", color: roles.warn },
   what: { color: "rgba(255,255,255,0.5)", fontSize: 12 },
   who: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },

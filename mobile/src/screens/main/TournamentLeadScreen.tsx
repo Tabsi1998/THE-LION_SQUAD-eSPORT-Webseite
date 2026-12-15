@@ -21,7 +21,7 @@ import { api, errorMessage } from "../../lib/api";
 import { idSegment } from "../../lib/apiIds";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { formatWhen } from "../../lib/format";
-import { stationDoneText, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
+import { callAllText, clearedText, movedText, stationDoneText, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
 import type { ResultEntry } from "../../lib/resultEntry";
 import { COCKPIT_POLL_MS, cockpitProblems, type CockpitAttention, type Problem } from "../../lib/tournamentCockpit";
 import { defaultLeadTab, drawCountdown, leadAutoTabHolds, leadCheckinPhase, drawTargetText, leadClocked, leadFilter, leadLine, leadNames, type DrawCard, type LeadFilter, type LeadTab } from "../../lib/tournamentLead";
@@ -282,7 +282,7 @@ export function TournamentLeadScreen({ route }: Props) {
   // Aufrufen, Starten, Freigeben, Defekt (#1556, #1162): zwei Helfer zugleich - der Server nimmt genau einen, der andere
   // bekommt die Meldung (409) im Klartext und sieht danach den neuen Stand.
   const operating = useRef(false);
-  const operateStation = async (kind: "call" | "start" | "release" | "broken", station: QueueStation, body: Record<string, unknown>, said: (done: Record<string, unknown>) => string) => {
+  const operateStation = async (kind: "call" | "start" | "release" | "broken" | "move" | "clear", station: QueueStation, body: Record<string, unknown>, said: (done: Record<string, unknown>) => string) => {
     // Doppeltipp: solange ein Tipp unterwegs ist, geht kein zweiter hinaus - auch bevor der Knopf neu gezeichnet ist.
     if (operating.current) return;
     operating.current = true;
@@ -304,6 +304,33 @@ export function TournamentLeadScreen({ route }: Props) {
     onStart: (station, entry: QueueEntry) => { void operateStation("start", station, { match_id: entry.match_id }, (done) => stationDoneText("start", done, whereOf(station))); },
     onRelease: (station, entry: QueueEntry) => { void operateStation("release", station, { match_id: entry.match_id }, (done) => stationDoneText("release", done, whereOf(station))); },
     onBroken: (station, value, extra) => { void operateStation("broken", station, { broken: value, ...extra }, (done) => stationDoneText(value ? "broken" : "ready", done, whereOf(station))); },
+    // Umlegen und Räumen (#1162, #2393 Teil 2): derselbe Weg wie im Web; eine Absage (409) steht im Klartext da.
+    onMove: (station, entry: QueueEntry, target) => { void operateStation("move", station, { match_id: entry.match_id, to_station_id: target.id }, (done) => movedText(done, whereOf(station))); },
+    onClear: (station) => { void operateStation("clear", station, {}, (done) => clearedText(done, whereOf(station))); },
+  };
+  // „Alle freien Stationen aufrufen“ (#1162): nacheinander über denselben Weg wie ein einzelner Aufruf - was schon ein
+  // anderer aufgerufen hat, zählt der Server als Wiederholung; eine Absage nennt die Meldung mit Station und Grund.
+  const callAll = async (pairs: Array<[QueueStation, QueueEntry]>) => {
+    if (operating.current) return;
+    operating.current = true;
+    setBusyStation("all");
+    let called = 0;
+    const refused: string[] = [];
+    try {
+      for (const [station, entry] of pairs) {
+        try {
+          await api.post(`/tournaments/${idSegment(view?.tournament?.slug || route.params.id)}/live-queue/call`, { station_id: station.id, match_id: entry.match_id });
+          called += 1;
+        } catch (err) {
+          refused.push(`${whereOf(station)}: ${errorMessage(err, "nicht aufgerufen")}`);
+        }
+      }
+      setNotice(callAllText(called, refused));
+    } finally {
+      operating.current = false;
+      setBusyStation("");
+      await Promise.all([loadQueue(), load()]);
+    }
   };
 
   if (!view && loading) {
@@ -350,6 +377,7 @@ export function TournamentLeadScreen({ route }: Props) {
               busyStation={busyStation}
               highlight={highlight}
               handlers={stationHandlers}
+              onCallAll={(pairs) => { void callAll(pairs); }}
               onOpen={openProblem}
               onStationLayout={(id, y) => { stationY.current[id] = y; }}
             />
