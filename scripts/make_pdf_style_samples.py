@@ -18,8 +18,11 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 from PIL import Image
+from reportlab.graphics import renderPDF
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 from reportlab.lib.colors import HexColor, white
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
@@ -29,6 +32,22 @@ from reportlab.pdfgen import canvas as pdf_canvas
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "backend" / "assets" / "print"
 CLUB = "THE LION SQUAD - eSPORTS"
+
+# Vereinsdaten für die Muster. In der Website kommen sie aus den Vereinsangaben (build_public_legal_settings):
+# Vereinssitz ``registered_seat``, sonst ``city``. Bewusst kein echter Ort - die Muster zeigen nur Platzhalter.
+SAMPLE_LEGAL = {"registered_seat": "Musterstadt", "city": ""}
+
+
+def issue_place(legal: dict) -> str:
+    """Ort auf der Urkunde: Vereinssitz, sonst Ort der Vereinsadresse. Kein fester Ort im Code."""
+    return str(legal.get("registered_seat") or legal.get("city") or "").strip()
+
+
+def issue_line(legal: dict, date: str, number: str = "") -> str:
+    """„Ort, Datum · Urkunden-Nr. …“ - fehlt der Ort, steht nur das Datum; fehlt die Nummer, entfällt sie."""
+    place = issue_place(legal)
+    line = f"{place}, {date}" if place else date
+    return f"{line} · Urkunden-Nr. {number}" if number else line
 
 # --- Schriften -------------------------------------------------------------------------------------------------
 TEXT, BOLD, NUM = "TLSPdf-Asap", "TLSPdf-Asap-Bold", "TLSPdf-Rajdhani-Bold"
@@ -521,17 +540,138 @@ def certificate(c, wordmark, mascot_white, rank: int):
     seal(c, cx, sy + 2 * mm, 15 * mm, accent, ink, mascot_white, "2026")
     c.setFillColor(INK_SOFT)
     c.setFont(TEXT, 8)
-    c.drawCentredString(cx, 29 * mm, "Wien, 20.12.2026 · Urkunden-Nr. TLS-2026-0142")
+    c.drawCentredString(cx, 29 * mm, issue_line(SAMPLE_LEGAL, "20.12.2026", "TLS-2026-0142"))
     # Sponsoren (optional): eine Zeile innerhalb des Rahmens, ganz unten, klein.
     c.setFillColor(INK_FAINT)
     spaced(c, "MIT UNTERSTÜTZUNG VON  ·  SPONSOR A  ·  SPONSOR B  ·  SPONSOR C", cx, 22.5 * mm, NUM, 6.5, 1.2,
            align="center")
 
 
+# --- Schilder: Stationsschild (hoch/quer), QR-Schild -----------------------------------------------------------
+# Schilder hängen an der Wand oder stehen am Tisch und werden aus 2-5 m gelesen. Sie haben deshalb keinen Kopf
+# und Fuß wie die Listen, sondern ein eigenes Schema (Doku: „Schilder und Aushänge“).
+SIGN_MARGIN = 12 * mm
+
+
+def qr(c, url: str, x: float, y: float, size: float):
+    """QR-Code als Vektor, Ruhezone (4 Module) ist im Widget enthalten."""
+    widget = QrCodeWidget(url, barBorder=4)
+    x0, y0, x1, y1 = widget.getBounds()
+    d = Drawing(size, size, transform=[size / (x1 - x0), 0, 0, size / (y1 - y0), 0, 0])
+    d.add(widget)
+    renderPDF.draw(d, c, x, y)
+
+
+def fit_size(text: str, font: str, start: float, floor: float, width: float) -> float:
+    size = start
+    while size > floor and pdfmetrics.stringWidth(text, font, size) > width:
+        size -= 1
+    return size
+
+
+def sign_frame(c, logo, w: float, h: float, *, sponsors: list[str] | None, counter: str = ""):
+    # Kante oben 4 mm (aus der Ferne sichtbar), Wortmarke mittig, unten Sponsoren oder Vereinszeile.
+    c.setFillColor(CYAN)
+    c.rect(0, h - 4 * mm, w, 4 * mm, fill=1, stroke=0)
+    draw_image_h(c, logo, w / 2, h - 26 * mm, 14 * mm, center=True)
+    if sponsors:
+        top = SIGN_MARGIN + 18 * mm
+        c.setStrokeColor(RULE)
+        c.setLineWidth(0.6)
+        c.line(SIGN_MARGIN, top, w - SIGN_MARGIN, top)
+        c.setFillColor(INK_FAINT)
+        spaced(c, "UNTERSTÜTZT VON", w / 2, top - 5 * mm, NUM, 7.5, 1.4, align="center")
+        slots = sponsors[:4]
+        slot_w = min(45 * mm, (w - 2 * SIGN_MARGIN) / len(slots))
+        x0 = (w - slot_w * len(slots)) / 2
+        for i, name in enumerate(slots):
+            placeholder_logo(c, name, x0 + i * slot_w + 3 * mm, SIGN_MARGIN, slot_w - 6 * mm, 11 * mm)
+    else:
+        c.setFillColor(INK_FAINT)
+        spaced(c, f"{CLUB} · LIONSQUAD.AT", w / 2, SIGN_MARGIN + 2 * mm, NUM, 8, 1.4, align="center")
+    if counter:
+        c.setFillColor(INK_FAINT)
+        c.setFont(TEXT, 6.5)
+        c.drawRightString(w - SIGN_MARGIN, 6 * mm, counter)
+
+
+def station_sign(c, logo, *, landscape_mode: bool):
+    w, h = c._pagesize
+    sign_frame(c, logo, w, h, sponsors=["Sponsor A", "Sponsor B", "Sponsor C"], counter="Station 3 von 8")
+    url = "lionsquad.at/t/beispiel-cup"
+    if landscape_mode:
+        # Quer: Text links (Mitte bei 38 % der Breite), QR rechts. Ohne QR rückt der Text in die Mitte.
+        tx, text_w = w * 0.38, w * 0.62 - 2 * SIGN_MARGIN
+        mid = h / 2 + 6 * mm
+        qr_size = 62 * mm
+        qx = w - SIGN_MARGIN - qr_size - 8 * mm
+        qr(c, "https://" + url, qx, mid - qr_size / 2 - 4 * mm, qr_size)
+        c.setFillColor(INK_SOFT)
+        c.setFont(TEXT, 9)
+        c.drawCentredString(qx + qr_size / 2, mid - qr_size / 2 - 9 * mm, url)
+        c.setFillColor(CYAN_INK)
+        spaced(c, "ERGEBNIS MELDEN", qx + qr_size / 2, mid + qr_size / 2, NUM, 10, 1.6, align="center")
+    else:
+        tx, text_w = w / 2, w - 2 * SIGN_MARGIN
+        mid = h / 2 + 55 * mm
+    c.setFillColor(CYAN_INK)
+    spaced(c, "SPIELSTATION", tx, mid + 34 * mm, NUM, 18, 3, align="center")
+    name = "STATION 3"
+    size = fit_size(name, BOLD, 96 if not landscape_mode else 84, 40, text_w)
+    c.setFillColor(INK)
+    c.setFont(BOLD, size)
+    c.drawCentredString(tx, mid, name)
+    c.setStrokeColor(CYAN)
+    c.setLineWidth(1.2)
+    c.line(tx - 20 * mm, mid - 9 * mm, tx + 20 * mm, mid - 9 * mm)
+    c.setFillColor(INK_SOFT)
+    spaced(c, "KONSOLE · FUSSBALL 1 GEGEN 1", tx, mid - 22 * mm, NUM, 24, 1.5, align="center")
+    c.setFillColor(INK)
+    c.setFont(TEXT, 13)
+    for i, line in enumerate(wrap("Controller bitte nach dem Spiel zurück in die Ladeschale legen.", TEXT, 13,
+                                  min(text_w, 150 * mm))[:3]):
+        c.drawCentredString(tx, mid - 36 * mm - i * 6 * mm, line)
+    if not landscape_mode:
+        qr_size = 80 * mm
+        qy = SIGN_MARGIN + 44 * mm
+        qr(c, "https://" + url, w / 2 - qr_size / 2, qy, qr_size)
+        c.setFillColor(CYAN_INK)
+        spaced(c, "ERGEBNIS MELDEN", w / 2, qy + qr_size + 3 * mm, NUM, 10, 1.6, align="center")
+        c.setFillColor(INK_SOFT)
+        c.setFont(TEXT, 9)
+        c.drawCentredString(w / 2, qy - 4 * mm, url)
+
+
+def qr_sign(c, logo):
+    w, h = c._pagesize
+    sign_frame(c, logo, w, h, sponsors=None)
+    c.setFillColor(CYAN_INK)
+    spaced(c, "TURNIER-ANMELDUNG", w / 2, h - 46 * mm, NUM, 16, 3, align="center")
+    title = "Beispiel-Cup 2026"
+    size = fit_size(title, BOLD, 44, 24, w - 2 * SIGN_MARGIN)
+    c.setFillColor(INK)
+    c.setFont(BOLD, size)
+    c.drawCentredString(w / 2, h - 66 * mm, title)
+    c.setFillColor(INK_SOFT)
+    c.setFont(TEXT, 13)
+    c.drawCentredString(w / 2, h - 76 * mm, "Anmeldung, Check-in und Turnierinfos")
+    qr_size = 110 * mm
+    qy = h - 92 * mm - qr_size
+    c.setStrokeColor(RULE)
+    c.setLineWidth(0.6)
+    c.roundRect(w / 2 - qr_size / 2 - 6 * mm, qy - 6 * mm, qr_size + 12 * mm, qr_size + 12 * mm, 3 * mm)
+    qr(c, "https://lionsquad.at/t/beispiel-cup", w / 2 - qr_size / 2, qy, qr_size)
+    c.setFillColor(INK)
+    spaced(c, "SCANNEN UND ANMELDEN", w / 2, qy - 16 * mm, NUM, 14, 2.4, align="center")
+    c.setFillColor(INK_SOFT)
+    c.setFont(TEXT, 11)
+    c.drawCentredString(w / 2, qy - 23 * mm, "lionsquad.at/t/beispiel-cup")
+
+
 # --- Ausgabe ---------------------------------------------------------------------------------------------------
-def render(draw, path: Path, png_width: int):
+def render(draw, path: Path, png_width: int, pagesize=A4):
     buf = io.BytesIO()
-    c = pdf_canvas.Canvas(buf, pagesize=A4, pageCompression=1)
+    c = pdf_canvas.Canvas(buf, pagesize=pagesize, pageCompression=1)
     c.setTitle(path.stem)
     draw(c)
     c.showPage()
@@ -559,9 +699,13 @@ def main():
         "urkunde-platz-2": lambda c: certificate(c, wordmark, mascot_white, 2),
         "urkunde-platz-3": lambda c: certificate(c, wordmark, mascot_white, 3),
         "urkunde-teilnahme": lambda c: certificate(c, wordmark, mascot_white, 0),
+        "schild-station-hoch": lambda c: station_sign(c, wordmark, landscape_mode=False),
+        "schild-station-quer": (lambda c: station_sign(c, wordmark, landscape_mode=True), landscape(A4)),
+        "schild-qr": lambda c: qr_sign(c, wordmark),
     }
-    for name, draw in pages.items():
-        render(draw, args.out / f"{name}.png", args.width)
+    for name, entry in pages.items():
+        draw, size = entry if isinstance(entry, tuple) else (entry, A4)
+        render(draw, args.out / f"{name}.png", args.width, size)
         print(args.out / f"{name}.png")
 
 

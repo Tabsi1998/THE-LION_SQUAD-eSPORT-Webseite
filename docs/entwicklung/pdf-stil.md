@@ -28,6 +28,44 @@ Was stört:
 |---|---|---|
 | ![Tabelle](../assets/pdf-stil/muster-tabelle.png) | ![Regelwerk](../assets/pdf-stil/muster-text.png) | ![Bericht](../assets/pdf-stil/muster-bericht.png) |
 
+| Stationsschild hoch | QR-Schild |
+|---|---|
+| ![Stationsschild hoch](../assets/pdf-stil/schild-station-hoch.png) | ![QR-Schild](../assets/pdf-stil/schild-qr.png) |
+
+![Stationsschild quer](../assets/pdf-stil/schild-station-quer.png)
+
+## Welches PDF nimmt welches Muster
+
+Jedes PDF, das die Website erzeugt, gehört zu genau einem von fünf Mustern: **Tabelle**, **Textdokument**,
+**Bericht** (alle mit Kopf und Fuß), **Urkunde** oder **Schild** (je eigener Rahmen, kein Kopf/Fuß). Routen ohne
+Zusatz unter `/api/exports/…`, Funktionen in `backend/pdf_service.py`.
+
+| PDF | Route | Funktion | Muster | Sonderregel |
+|---|---|---|---|---|
+| Teilnehmerliste | `tournaments/{t}/participants.pdf` | `pdf_participants` | Tabelle, A4 hoch | – |
+| Check-in-Liste | `tournaments/{t}/checkin.pdf` | `pdf_checkin` | Tabelle, A4 hoch | Abhak-Spalte vorn: leeres Kästchen 4 mm, Rahmen 0,6 pt Tinte. Rechts eine Spalte „Notiz“ mit Schreiblinie statt Zebra. Zeilen 9 mm (zum Schreiben). Kein Sponsorenband. |
+| Spielplan / Matches | `tournaments/{t}/matches.pdf` | `pdf_matches` | Tabelle, A4 quer ab 6 Spalten | Je Runde ein Zwischenkopf (Hauch-Zeile, Rajdhani 9 pt gesperrt, Türkis-Tinte), danach Kopfzeile neu. Ergebnis mittig in Rajdhani (`3 : 1`), Sieger fett, offene Spiele `– : –` in Tinte blass. Keine Rangpunkte. |
+| Tabelle / Stand | `tournaments/{t}/standings.pdf` | `pdf_standings` | Tabelle | Zonen und Rangpunkte wie oben. |
+| Liga-Gesamtwertung | `/api/leagues/{liga}/{staffel}/overall.pdf` | `pdf_league_overall` | Tabelle | Mehrere Abschnitte: Abschnittstitel nach „Abschnitt“ (Asap Bold 13 pt), jede Tabelle mit eigener Kopfzeile. Hinweis als Hinweis-Kasten. |
+| F1 / Fast-Lap-Rangliste | `f1/{c}/leaderboard.pdf` | `pdf_f1_leaderboard` | Tabelle | Zeit `m:ss.000` in Rajdhani rechtsbündig, Abstand zur Bestzeit (`+0.412`) daneben in Tinte weich. Strecke im Kicker. |
+| F1-Championship | `f1/{c}/championship.pdf` | `pdf_standings` (mitbenutzt) | Tabelle | Spaltenköpfe passend benennen (`SIEGE`, `RENNEN`, `PUNKTE`), nicht die Turnierköpfe übernehmen. |
+| Regelwerk (Liga, Staffel) | `/api/league-rules/…/versions/{id}/pdf` | `pdf_league_rules` | Textdokument | Kein Sponsorenband. Änderungsmarken als 1,2 mm Türkis-Kante links am Absatz. |
+| Sponsorbericht | `/api/sponsoring/reports/{id}/pdf` (+ `/preview`) | `pdf_sponsor_report` | Bericht | **Kein Sponsorenband** (sonst stehen andere Sponsoren im Bericht). Logo des Empfängers rechts im Titelblock, höchstens 14 mm hoch, Originalfarben. |
+| Urkunde einzeln | `tournaments/{t}/certificates/{id}.pdf`, `f1/{c}/certificates/{id}.pdf`, `f1/{c}/championship-certificates/{id}.pdf` | `pdf_certificate` | Urkunde | – |
+| Mehrfach-Urkunden | `tournaments/{t}/certificates.pdf`, `f1/{c}/certificates.pdf`, `f1/{c}/championship-certificates.pdf` | `pdf_certificates` | Urkunde | Siehe „Mehrfach-Urkunden“ unten. |
+| Stationsschilder hoch/quer | `tournaments/{t}/stations.pdf?orientation=…` | `pdf_station_signs` | Schild | Siehe „Schilder und Aushänge“. |
+| QR-Schild | `qr/sign.pdf` | `pdf_qr_sign` | Schild (QR) | – |
+| Anmelde-QR eines Turniers | `tournaments/{t}/registration-qr.pdf` | `pdf_qr_sign` | Schild (QR) | Kicker `TURNIER-ANMELDUNG`, Titel = Turniername. |
+
+Nicht in diesem Stil (siehe „Was nicht dazugehört“): Flyer, Plakate und Stations-Aufsteller für die Druckerei
+(`/api/print/…`, `services/print_layouts.py` auf `services/print_kit.py`), die Bildschirm-Fassung davon
+(`print_render.screen_pdf`, nur gerastert), Rechnungen und Dokumente aus Dolibarr, das hochgeladene
+Sponsoring-Angebot.
+
+**Doppelt:** Stationsschilder gibt es zweimal, fürs Büro (`pdf_station_signs`, dieses Schild-Schema) und für die
+Druckerei (`print_layouts.station_stands`, Baukasten). Beide behalten; Inhalt (Name, Spiel, Hinweis, QR,
+Sponsor) und Reihenfolge sollen gleich sein, nur Grund und Farbraum unterscheiden sich.
+
 ## Grundlagen
 
 ### Seite
@@ -124,6 +162,31 @@ Linie bei 12 mm. Darunter 7 pt: links `THE LION SQUAD - eSPORTS · lionsquad.at`
 - Kennzahl-Kacheln: dünner Rahmen (Linie), 0,8 mm Türkis-Kante oben, Zahl Rajdhani 26 pt, Label darunter.
 - Balken in Türkis, Gitter in Linie, Werte über den Balken in Rajdhani.
 
+## Schilder und Aushänge
+
+Stationsschilder und QR-Schilder hängen an der Wand oder stehen am Tisch und werden aus 2–5 m gelesen. Kopf und Fuß
+der Listen (11-mm-Logo, Dokumentart, „Seite x von y“, Erstellt-Zeit) helfen dort nicht. Deshalb ein eigenes Schema,
+mit denselben Farben und Schriften:
+
+| Element | Hoch (A4) | Quer (A4) |
+|---|---|---|
+| Rand | 12 mm rundum (Bürodrucker) | gleich |
+| Kante oben | 4 mm Türkis, volle Breite | gleich |
+| Wortmarke | Papier-Fassung, 14 mm hoch, **mittig**, Oberkante 12 mm | gleich |
+| Kicker | `SPIELSTATION`, `TURNIER-ANMELDUNG`, `CHECK-IN` … Rajdhani 18 pt (QR-Schild 16 pt), +3 pt gesperrt, Türkis-Tinte | gleich, über dem Namen |
+| Hauptwort | Asap Bold, auf die Breite eingepasst: 96 pt bis 40 pt, höchstens 2 Zeilen, dann kürzen | 84 pt bis 40 pt, Textspalte = 62 % der Breite |
+| Trennstrich | 40 mm Türkis, 1,2 pt, 9 mm unter dem Hauptwort | gleich |
+| Zweitzeile | Gerät · Spiel, Rajdhani 24 pt gesperrt, Tinte weich | gleich |
+| Hinweis | Asap 13 pt, höchstens 3 Zeilen, höchstens 150 mm breit | gleich |
+| QR (optional) | unten mittig, **mind. 70 mm** (Muster 80 mm), Ruhezone 4 Module; darüber Aufruf in Rajdhani 10 pt (`ERGEBNIS MELDEN`, `SCANNEN UND ANMELDEN`), darunter die Adresse ohne `https://` in Asap 9 pt | rechts, mind. 60 mm, Text rückt nach links. Ohne QR steht der Text mittig. |
+| Unten | Sponsorenband: Linie, `UNTERSTÜTZT VON` mittig, höchstens 4 Logos, 11 mm hoch, Felder höchstens 45 mm breit. Ohne Sponsoren: `THE LION SQUAD - eSPORTS · LIONSQUAD.AT` (Rajdhani 8 pt, blass) | gleich |
+| Zähler | `Station 3 von 8` rechts unten, Asap 6,5 pt blass (zum Sortieren des Stapels). Keine Erstellt-Zeit. | gleich |
+
+QR-Schild: Titel (Asap Bold 44 pt bis 24 pt), Untertitel Asap 13 pt weich, QR 110 mm in einem Rahmen (0,6 pt Linie,
+6 mm Abstand, 3 mm Radius), darunter Aufruf Rajdhani 14 pt und Adresse Asap 11 pt.
+
+Farbe auch hier nur als Kante und Linie. QR immer Tinte auf Weiß, nie Türkis und nie mit Logo in der Mitte.
+
 ## Premium-Urkunde
 
 | Platz 1 | Platz 2 |
@@ -149,16 +212,31 @@ Ein Layout, vier Farbsätze (Rangfarben oben). Alles Vektor, kein Foto.
 | Kennzahlen | 219 mm | bis 3 Werte, Rajdhani 17 pt, Label darunter, dünne Trennstriche, **keine Kästen** |
 | Siegel | Mitte, Unterkante ≈ 33 mm von unten | ⌀ 30 mm: Zackenrand Akzent, Scheibe Rang-Tinte, Umschrift `THE LION SQUAD · eSPORTS · JJJJ`, weißes Maskottchen |
 | Unterschriften | Linie bei 46 mm von unten | links `TURNIERLEITUNG`, rechts `VORSTAND`, je 56 mm Linie, Name darunter (Asap 8,5 pt) |
-| Ort, Datum, Nr. | 29 mm von unten | `Wien, 20.12.2026 · Urkunden-Nr. TLS-2026-0142` (Asap 8 pt) |
+| Ort, Datum, Nr. | 29 mm von unten | `<Ort>, 20.12.2026 · Urkunden-Nr. TLS-2026-0142` (Asap 8 pt); Ort aus den Vereinsdaten, siehe unten. Ohne Ort nur das Datum, ohne Nummer entfällt sie. |
 | Sponsoren | 22,5 mm von unten | eine Zeile `MIT UNTERSTÜTZUNG VON · …` (Rajdhani 6,5 pt), höchstens 3 Namen; ohne Sponsoren entfällt sie |
 
 Daten, die die Urkunde braucht und heute noch nicht hat (für die Umsetzung):
 
-- Ort der Ausstellung (Vorgabe aus den Vereinseinstellungen, z. B. „Wien“).
+- Ort der Ausstellung **aus den Vereinsdaten**, nie fest im Code: `registered_seat` (Vereinssitz), sonst `city`
+  der Vereinsadresse – dieselbe Quelle wie die Website (`build_public_legal_settings` aus Branding und
+  Vereinsmodul, vgl. `home_routes.py`). Fehlt beides, steht nur das Datum. Vorlage: `issue_place()` und
+  `issue_line()` im Musterskript; die Muster zeigen den Platzhalter „Musterstadt“.
 - Namen für die beiden Unterschriftsfelder (Turnierleitung des Events, Vorstand aus den Einstellungen). Fehlt ein
   Name, bleibt die Linie zum händischen Unterschreiben leer.
 - Urkunden-Nummer: optional. Wenn es eine gibt, sollte sie über eine Seite der Website prüfbar sein – sonst weglassen.
 - Teilnahme: Gesamtzahl der Teilnehmer für „1 von 64“ (optional).
+
+### Mehrfach-Urkunden
+
+`pdf_certificates` baut alle Urkunden eines Turniers oder einer Challenge in ein PDF:
+
+- Eine Seite je Urkunde, gleiches Layout, die Rangfarbe richtet sich nach der Seite. Heute sind das die Top 4:
+  Platz 1–3 mit Gold, Silber, Bronze; Platz 4 mit dem Teilnahme-Farbsatz, aber Ziffer `4` + `PLATZ` und
+  „für den vierten Platz beim“. Weitere Teilnahme-Urkunden (falls später gewünscht) danach, nach Namen.
+- Reihenfolge nach Platz, so liegt der Stapel in Übergabe-Reihenfolge.
+- Ausstellungsdatum, Ort und Unterschriftsnamen gelten für den ganzen Satz, Urkunden-Nummern laufen durch.
+- Kein Deckblatt und keine Seitenzahl auf den Urkunden. PDF-Titel: `Urkunden – <Event>`.
+- Team-Turniere: Teamname als Name (gleiche Einpassung 34 pt bis 20 pt).
 
 ## Was nicht dazugehört
 
