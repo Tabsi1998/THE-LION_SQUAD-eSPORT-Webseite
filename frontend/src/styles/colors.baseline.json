@@ -159,12 +159,6 @@
         "neon": 1
       }
     },
-    "pages/user/DashboardPage.jsx": {
-      "grund": "Glanz hinter Vereinsmitgliedern (Ehre, Mitgliedschaft) als rgba im Verlauf.",
-      "zahlen": {
-        "gold": 1
-      }
-    },
     "pages/user/DocumentRows.jsx": {
       "grund": "Farben je Dokument-Art (Satzung, Protokoll, Leitfaden, Vorlage, Konto …) - reine Unterscheidung der Arten, kein Zustand.",
       "zahlen": {

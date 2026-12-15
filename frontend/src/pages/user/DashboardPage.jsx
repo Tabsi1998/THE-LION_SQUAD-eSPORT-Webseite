@@ -8,34 +8,40 @@ import { AdventHint } from "@/advent/AdventHint";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { ModerationStandingCard } from "@/components/tls/ModerationStandingCard";
-import { AchievementsTile } from "@/components/tls/AchievementsTile";
+import { AchievementsTile, useAchievementSummary } from "@/components/tls/AchievementsTile";
+import { AccountLevelProgress, accountLevelTier } from "@/components/tls/AccountLevel";
+import { LevelAvatarFrame, useCrownFor } from "@/components/tls/LevelAvatarFrame";
+import { LazyImg } from "@/components/tls/LazyImg";
+import { useZuTunDaten } from "@/hooks/useZuTunDaten";
 import { DashboardNotifications } from "./DashboardNotifications";
 import { dashboardActions, formatVienna, registrationLabel, seasonLine, splitHomeTimeline, timelineItems } from "@/lib/dashboard";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { Trophy, Crown, Gift, AlertTriangle, UserCheck, CalendarClock, CalendarDays, ClipboardCheck, Shield, ChevronRight, Award, Swords, ListChecks, ScrollText, Star, Users } from "lucide-react";
+import { Trophy, Crown, Gift, AlertTriangle, UserCheck, CalendarClock, CalendarDays, ClipboardCheck, Shield, ChevronRight, Award, Swords, ScrollText, Star, Users, Settings, UserCircle, ArrowRight } from "lucide-react";
 import { stationText } from "@/lib/tournamentLabels";
 import { FeedbackDialog } from "@/components/tls/FeedbackDialog";
 import { YearReviewBanner } from "@/components/tls/YearReviewBanner";
 import { dashboardRegistrationKeys, dashboardTeamKeys, noteWebPushRegistrations, offerWebPush } from "@/lib/webPush";
 import { noteOwnMatches } from "@/lib/liveQueue";
-import { BEREICH, gruppenFuer } from "@/lib/meinBereich";
+import { BEREICH } from "@/lib/meinBereich";
 import { isAnyAdmin } from "@/lib/permissions";
-import { BereichListe } from "./meinBereich/BereichNav";
 import { When } from "@/components/tls/When";
 import { GamePlaque } from "@/components/tls/GamePlaque";
 import { headNameClass } from "@/lib/headName";
 
 // Das Dashboard ist die persönliche Startseite, wie die App-Startseite seit
 // #237 (#256): Kopf, offene Aktionen, nächste Termine, Jahreswertung,
-// Benachrichtigungen. Kacheln nur für das, was sonst nirgends direkt steht.
+// Benachrichtigungen. Seit #2753 oben der Löwen-Rahmen mit Level, „Zu tun“ auch aus den Einstellungen, Kacheln nur für
+// Erfolge und Strafen - alles Weitere über „Einstellungen“ und „Mein Profil ansehen“.
 // Die Daten kommen aus /api/mobile/dashboard - derselbe Endpunkt wie in der
 // App, damit beide dieselbe Logik haben (_still_relevant, Wiener Zeit).
 
 // Ein Spiel in Klärung (#1134) bleibt sichtbar - beim Spieler als „In Klärung“, bei der Turnierleitung ganz oben.
 const OPEN_MATCH_STATUSES = new Set(["ready", "scheduled", "in_progress", "waiting_result", "disputed"]);
 
-function DashboardAvatar({ user, isClubMember }) {
+// Löwen-Rahmen (#2753): derselbe Rahmen wie im Profil - mit Level-Schild, Rang und Krone.
+function DashboardFrame({ user, level }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const crown = useCrownFor(user?.id);
   const avatarUrl = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
   const label = user?.display_name || user?.username || "Profil";
   const initials = (label || "TLS").slice(0, 2).toUpperCase();
@@ -45,18 +51,31 @@ function DashboardAvatar({ user, isClubMember }) {
   }, [avatarUrl]);
 
   return (
-    <div
-      className={`tls-type-section w-16 h-16 md:w-20 md:h-20 shrink-0 overflow-hidden border-2 ${
-        isClubMember ? "border-honor/70 shadow-[0_0_28px_rgba(255,215,0,0.14)]" : "border-brand/60 shadow-[0_0_28px_rgba(35,170,225,0.12)]"
-      } rounded-sm bg-[#0A0A0A] flex items-center justify-center ${
-        isClubMember ? "text-honor" : "text-brand"
-      }`}
-    >
+    <LevelAvatarFrame level={level?.level || 1} prestige={level?.prestige || 0} crown={crown} size="card" className="shrink-0" testId="dashboard-avatar-frame">
       {avatarUrl && !imageFailed ? (
-        <img src={avatarUrl} alt="" className="w-full h-full object-cover" onError={() => setImageFailed(true)} />
+        <LazyImg src={avatarUrl} widths={[160, 320]} sizes="150px" alt="" className="w-full h-full object-cover" onError={() => setImageFailed(true)} />
       ) : (
-        <span>{initials}</span>
+        <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-section tls-type-num text-brand">{initials}</div>
       )}
+    </LevelAvatarFrame>
+  );
+}
+
+// Level und Fortschritt unter dem Namen (#2753) - dieselben Zahlen wie in der Kachel „Deine Erfolge“.
+function DashboardLevel({ level }) {
+  if (!level) return <div className="mt-3 h-8 max-w-sm rounded-sm bg-white/5 animate-pulse motion-reduce:animate-none" data-testid="dashboard-level-loading" />;
+  const tier = accountLevelTier(level.level || 1);
+  const xp = Number(level.xp ?? level.points ?? 0);
+  const next = Number(level.next_level_xp ?? level.next_level_points ?? 0);
+  return (
+    <div className="mt-3 max-w-sm" data-testid="dashboard-level">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="tls-type-label">
+          <span className="text-white">Level {level.level || 1}</span> <span style={{ color: tier.color }}>{level.title || tier.title}</span>
+        </span>
+        {next > 0 ? <span className="tls-type-label text-quiet tabular-nums" data-testid="dashboard-level-xp">{xp.toLocaleString("de-DE")} / {next.toLocaleString("de-DE")} XP</span> : null}
+      </div>
+      <div className="mt-1.5"><AccountLevelProgress level={level.level} points={xp} nextLevelPoints={next || 100} progress={level.progress ?? 0} compact /></div>
     </div>
   );
 }
@@ -112,8 +131,25 @@ function TimelineRow({ item, live = false }) {
   );
 }
 
+// „Zu tun“ aus den Einstellungen (#2753): Rechnung, Beitrag, Einwilligung, Nummer, Abstimmung, Versammlung, Zwei-Faktor.
+function TodoRow({ item }) {
+  const warn = item.tone === "warn";
+  return (
+    <Link to={item.to} data-testid={`dashboard-todo-${item.key}`} className="flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition">
+      <span className={`w-9 h-9 rounded-sm border inline-flex items-center justify-center shrink-0 ${warn ? "border-warn/45 bg-warn/10 text-warn" : "border-brand/40 bg-brand/10 text-brand"}`}>
+        {warn ? <AlertTriangle className="w-4 h-4" aria-hidden="true" /> : <ArrowRight className="w-4 h-4" aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block font-bold tls-type-small break-words ${warn ? "text-warn" : "text-white"}`}>{item.label}</span>
+        {item.detail ? <span className="block tls-type-small text-white/50 break-words">{item.detail}</span> : null}
+      </span>
+      <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
+    </Link>
+  );
+}
+
 export default function DashboardPage() {
-  const { user, isClubMember, isModerator } = useAuth();
+  const { user, isClubMember, isModerator, adminNeedsSecondFactor } = useAuth();
   const userId = user?.id || null;
   const [dashboard, setDashboard] = useState(null);
   const [openPrizes, setOpenPrizes] = useState(0);
@@ -176,6 +212,10 @@ export default function DashboardPage() {
   const timeline = useMemo(() => splitHomeTimeline(timelineItems(dashboard)), [dashboard]);
   const actions = useMemo(() => dashboardActions(dashboard, { openPrizes }), [dashboard, openPrizes]);
   const season = dashboard?.season || null;
+  const achievements = useAchievementSummary();
+  // Gewinne stehen schon in den offenen Aktionen (dashboardActions) - in „Zu tun“ nicht noch einmal.
+  const todo = useZuTunDaten(user, Boolean(user?.is_club_member) || isAnyAdmin(user), Boolean(adminNeedsSecondFactor));
+  const todoItems = useMemo(() => todo.items.filter((item) => item.key !== "gewinn"), [todo.items]);
 
 
   const hasDates = timeline.live.length + timeline.next.length > 0;
@@ -183,10 +223,10 @@ export default function DashboardPage() {
   return (
     <PublicLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
-        <div className="flex flex-wrap items-center gap-4 mb-8" data-testid="dashboard-header">
-          <DashboardAvatar user={user} isClubMember={isClubMember} />
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 mb-8" data-testid="dashboard-header">
+          <DashboardFrame user={user} level={achievements.summary?.level || null} />
           {/* Mit großer Schrift rutscht der Name unter das Bild, statt zu einem Strich zusammengedrückt zu werden (#1155). */}
-          <div className="min-w-0 flex-1 basis-40">
+          <div className="min-w-0 flex-1 basis-56">
             {/* Der Name bricht um (#1155, wie im Profilkopf): lang eine Stufe kleiner, nie „…“ (#1314). */}
             <h1 className={`tls-type-title ${headNameClass(user?.display_name || user?.username)}`} data-testid="dashboard-name">{user?.display_name || user?.username}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -195,11 +235,17 @@ export default function DashboardPage() {
               {isClubMember && user?.membership?.member_number ? <span className="tls-type-small text-white/50 font-mono">{user.membership.member_number}</span> : null}
               {!isClubMember ? <Link to="/membership/join" data-testid="dashboard-join-cta" className="tls-type-small font-bold text-honor hover:underline">Mitglied werden</Link> : null}
             </div>
+            {achievements.failed && !achievements.summary ? null : <DashboardLevel level={achievements.summary?.level || null} />}
+            {/* Start, Profil, Einstellungen (#2753): das Profil zeigt dich, wie andere dich sehen; in den Einstellungen pflegst du deine Daten. */}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/u/me" data-testid="dashboard-profile-view" className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-sm tls-type-label">
+                <UserCircle className="w-3.5 h-3.5" aria-hidden="true" /> Mein Profil ansehen
+              </Link>
+              <Link to={BEREICH} data-testid="dashboard-einstellungen" className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-sm tls-type-label">
+                <Settings className="w-3.5 h-3.5" aria-hidden="true" /> Einstellungen
+              </Link>
+            </div>
           </div>
-          {/* „Mein Bereich“ (#2059): Profil, Mitgliedschaft, Rechnungen, Konto und Datenschutz an einem Ort - unten als Liste. */}
-          <Link to={BEREICH} data-testid="dashboard-mein-bereich" className="tls-btn tls-btn--secondary shrink-0 inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-sm tls-type-label">
-            <ListChecks className="w-3.5 h-3.5" aria-hidden="true" /> Mein Bereich
-          </Link>
         </div>
 
         <AdventHint />
@@ -234,9 +280,11 @@ export default function DashboardPage() {
           <div className="lg:col-span-2 space-y-6 min-w-0">
             {/* Nur, wenn die Moderation etwas festgehalten hat (#416) - sonst bleibt das Dashboard, wie es ist. */}
             <ModerationStandingCard compact />
-            {actions.length > 0 && (
+            {/* Zu tun (#2753): die offenen Aktionen (Check-in, Spiele, Gewinne, Rückmeldung) und darunter, was in den
+                Einstellungen offen ist - eine Liste statt zwei. */}
+            {actions.length + todoItems.length > 0 && (
               <section className="border border-brand/30 rounded-sm bg-[#121212] p-5" data-testid="dashboard-actions">
-                <h2 className="tls-type-section mb-3 flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-brand" /> Offene Aktionen</h2>
+                <h2 className="tls-type-section mb-3 flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-brand" /> Zu tun</h2>
                 <div className="border border-white/5 rounded-sm bg-[#0F0F10] overflow-hidden">
                   {actions.map((action) => {
                     const Icon = actionIcon(action.type);
@@ -263,6 +311,7 @@ export default function DashboardPage() {
                       </Link>
                     );
                   })}
+                  {todoItems.map((item) => <TodoRow key={`todo-${item.key}`} item={item} />)}
                 </div>
               </section>
             )}
@@ -329,16 +378,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Mein Bereich (#2059): jede Gruppe ein Tipp weit - von hier aus ist jede Funktion höchstens zwei Klicks entfernt. */}
-        <section className="mt-8" aria-labelledby="dashboard-mein-bereich-title" data-testid="dashboard-bereich">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 id="dashboard-mein-bereich-title" className="tls-type-section">Mein Bereich</h2>
-          </div>
-          <BereichListe gruppen={gruppenFuer({ mitglied: Boolean(user?.is_club_member) || isAnyAdmin(user) }).filter((item) => item.key !== "start")} testId="dashboard-bereich-liste" />
-        </section>
-
+        {/* Die Liste aller Gruppen (#2059) ist weg (#2753): sie steht in den Einstellungen - der Knopf oben führt hin. */}
         <div className="mt-8 grid sm:grid-cols-2 md:grid-cols-3 gap-4" data-testid="dashboard-tiles">
-          <AchievementsTile />
+          <AchievementsTile state={achievements} />
           {/* Mitgliedervorteile stehen im Mitgliederbereich (#1150) - keine zweite Kachel hier. */}
           <Link
             to={`${BEREICH}/rechnungen?tab=strafen`}

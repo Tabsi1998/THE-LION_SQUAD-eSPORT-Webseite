@@ -160,14 +160,20 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       ["Konto löschen", "datenschutz", "profile-tab-loeschung", "dsgvo-anonymize-btn"],
     ];
 
-    test("jede Funktion ab dem Start mit höchstens zwei Klicks", async ({ page }) => {
+    // Seit #2753 führt der Start mit einem Knopf „Einstellungen“ hierher - die Liste aller Gruppen steht nur noch hier.
+    test("der Start führt in die Einstellungen; dort ist jede Funktion höchstens zwei Klicks entfernt", async ({ page }) => {
       test.setTimeout(240_000);
       await mockServer(page);
+      await page.goto("/dashboard");
+      await dismissCookies(page);
+      await page.getByTestId("dashboard-einstellungen").click();
+      await expect(page.getByTestId("mein-bereich")).toHaveAttribute("data-gruppe", "start");
       for (const [name, group, tab, target] of FUNCTIONS) {
-        await page.goto("/dashboard");
+        await page.goto("/mein-bereich");
         await dismissCookies(page);
         let clicks = 0;
-        await page.getByTestId(`dashboard-bereich-liste-${group}`).click();
+        // Am PC die Seitenleiste, am Handy die Liste der Übersicht.
+        await page.locator(`[data-testid="mein-bereich-nav-${group}"]:visible, [data-testid="mein-bereich-liste-${group}"]:visible`).first().click();
         clicks += 1;
         await expect(page.getByTestId("mein-bereich")).toHaveAttribute("data-gruppe", group);
         if (tab) {

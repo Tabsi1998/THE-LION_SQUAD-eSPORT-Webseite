@@ -53,12 +53,12 @@ test("das Benutzermenü führt in die Gruppen von Mein Bereich; ein Mitglied sie
   await expect(page.getByTestId("profile-tab-basic")).toBeVisible();
 });
 
-test("ohne Mitgliedschaft gibt es kein „Verein“ im Menü, und das Dashboard verlinkt nach Mein Bereich", async ({ page, isMobile }) => {
+test("ohne Mitgliedschaft gibt es kein „Verein“ im Menü, und der Start verlinkt in die Einstellungen", async ({ page, isMobile }) => {
   await mockServer(page, { id: "user-2", username: "gast", display_name: "Gast", role: "player", is_club_member: false });
   await page.goto("/dashboard");
   await acceptCookies(page);
 
-  await expect(page.getByTestId("dashboard-mein-bereich")).toHaveAttribute("href", "/mein-bereich");
+  await expect(page.getByTestId("dashboard-einstellungen")).toHaveAttribute("href", "/mein-bereich");
   if (isMobile) {
     await page.getByTestId("nav-mobile-toggle").click();
     await expect(page.getByTestId("nav-account-verein-mobile")).toHaveCount(0);
