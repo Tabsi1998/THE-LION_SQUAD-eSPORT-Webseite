@@ -15,11 +15,12 @@ import logging
 import re
 
 from models import now_utc
-from services import dolibarr_client
+from services import dolibarr_client, shop_common
 from services.dolibarr_client import DolibarrClient, DolibarrError
 
 logger = logging.getLogger("tls.shop.dolibarr_products")
 
+ACTOR = "system:dolibarr-products"   # der Abgleich läuft im Hintergrund; Wer = diese Kennung
 PREFIX = "SHOP-"
 SHIRT_REF = "MB-TSHIRT"
 MAX_REF = 40
@@ -75,6 +76,9 @@ async def sync_product(db, client: DolibarrClient, product: dict) -> str:
         product_id, outcome = await client.create_product({"ref": ref, **payload}), "created"
     await db.shop_products.update_one({"id": product["id"]}, {"$set": {"dolibarr_sync": {
         "product_id": product_id, "ref": ref, "digest": digest, "at": now_utc().isoformat(), "error": None}}})
+    # Ins Admin-Protokoll: was, wann (``created_at``), wer (Abgleich) - nur Referenz und Nummer, nichts Geheimes.
+    await shop_common.record_admin_action(db, f"shop.dolibarr_product.{outcome}", actor_id=ACTOR, target_id=product["id"],
+                                          reason=None, data={"ref": ref, "dolibarr_product_id": product_id})
     return outcome
 
 

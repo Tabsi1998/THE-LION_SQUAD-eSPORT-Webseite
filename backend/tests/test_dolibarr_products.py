@@ -121,3 +121,66 @@ async def test_foreign_references_stay_untouched_and_shirt_is_only_found(flow, f
 def test_reference_is_clean_and_short():
     assert dolibarr_products.ref_for({"id": "x", "slug": "hoodie-ä/öl"}) == "SHOP-HOODIE-L"
     assert len(dolibarr_products.ref_for({"id": "x", "slug": "a" * 80})) <= dolibarr_products.MAX_REF
+
+
+@pytest.mark.asyncio
+async def test_every_change_lands_in_the_admin_log_without_secrets(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    await flow.db.shop_products.update_one({"id": product["id"]}, {"$set": {"title": "Logo-Shirt neu"}})
+    await dolibarr_products.sync_all(flow.db)
+    await flow.db.shop_products.update_one({"id": product["id"]}, {"$set": {"status": "archived"}})
+    await dolibarr_products.sync_all(flow.db)
+    rows = await flow.db.audit_logs.find({"action": {"$regex": "^shop.dolibarr_product"}}, {"_id": 0}).sort("created_at", 1).to_list(None)
+    assert [r["action"] for r in rows] == ["shop.dolibarr_product.created", "shop.dolibarr_product.updated",
+                                           "shop.dolibarr_product.deactivated"]
+    assert all(r["actor_id"] == dolibarr_products.ACTOR and r["target_id"] == product["id"] and r["created_at"] for r in rows)
+    assert all(set(r["data"]) == {"ref", "dolibarr_product_id", "reason"} and r["data"]["ref"] == "SHOP-LOGO-SHIRT" for r in rows)
+    assert API_KEY not in str(rows)
+
+
+@pytest.mark.asyncio
+async def test_unchanged_run_writes_no_log(flow, fake):
+    await settings(flow)
+    await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    await dolibarr_products.sync_all(flow.db)
+    assert await flow.db.audit_logs.count_documents({"action": {"$regex": "^shop.dolibarr_product"}}) == 1
+
+
+@pytest.mark.asyncio
+async def test_dolibarr_error_does_not_stop_the_shop(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    fake.fail_with = 503
+    counts = await dolibarr_products.sync_all(flow.db)   # wirft nicht
+    assert counts["errors"] == 1 and counts["created"] == 0
+    stored = await flow.db.shop_products.find_one({"id": product["id"]}, {"_id": 0})
+    assert stored["status"] == "active" and stored["dolibarr_sync"]["error"]
+    assert (await shop_catalog.get_product(flow.db, product["id"]))["status"] == "active"   # der Shop verkauft weiter
+    assert await flow.db.audit_logs.count_documents({"action": {"$regex": "^shop.dolibarr_product"}}) == 0
+    fake.fail_with = None
+    assert (await dolibarr_products.sync_all(flow.db))["created"] == 1   # der nächste Lauf holt es nach
+
+
+@pytest.mark.asyncio
+async def test_invoice_line_points_to_the_dolibarr_product(flow, fake):
+    from services import shop_billing
+
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    product_id = (await flow.db.shop_products.find_one({"id": product["id"]}))["dolibarr_sync"]["product_id"]
+    items = [{"position": 1, "product_id": product["id"], "tax_profile": "none"}]
+    order = {"frozen": {"tax_profile": "none"}}
+    rows = []
+
+    async def fake_view(db, its):
+        return its
+    from unittest import mock
+    with mock.patch.object(shop_billing.shop_orders, "items_view", fake_view), \
+            mock.patch.object(shop_billing.shop_pricing, "invoice_lines",
+                              lambda *a, **k: [{"kind": "item", "label": "Logo-Shirt", "quantity": 1, "total_cents": 2490}]):
+        rows = await shop_billing.positions(flow.db, order, items)
+    assert rows[0]["dolibarr_product_id"] == product_id
