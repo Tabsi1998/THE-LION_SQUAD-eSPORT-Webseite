@@ -9,6 +9,9 @@ import { Home, ArrowLeft, Calendar, Trophy, Newspaper, Medal, LogIn, RefreshCw, 
 import { OPEN_SEARCH_EVENT } from "@/components/tls/GlobalSearch";
 import { LionArt } from "@/components/tls/LionArt";
 import { LION_ART_SIZE } from "@/components/tls/PublicEmptyState";
+import { api } from "@/lib/api";
+import { createRoundReporter, isRoundMessage } from "@/lib/loewenSprungRounds";
+import { AWARDED_EVENT } from "@/seasons/SignalSync";
 
 // Fehlerseiten mit dem Löwen (#1325): 404 mit Lupe, 403 schlafend, 500 mit Stecker. Ein Satz für Gäste, ein Knopf, der
 // weiterhilft; die Nummer steht nur noch klein darunter.
@@ -70,6 +73,23 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
     node.addEventListener("click", noteLostLion);
     return () => node.removeEventListener("click", noteLostLion);
   }, [def.code]);
+
+  // Löwen-Sprung, Teil 2 (#3018): Angemeldete melden Rundenstart und -ende an den Server - für „Verirrt, aber flink“.
+  // Gäste spielen genauso, nur ohne Meldung.
+  const frame = useRef(null);
+  const userId = useOptionalAuth()?.user?.id || null;
+  useEffect(() => {
+    if (def.code !== "404" || !userId) return undefined;
+    const handle = createRoundReporter({
+      post: (path, body) => api.post(path, body, { skipInvalidation: true }),
+      onAwarded: (count) => window.dispatchEvent(new CustomEvent(AWARDED_EVENT, { detail: { count, source: "loewen-sprung" } })),
+    });
+    const onMessage = (event) => {
+      if (isRoundMessage(event, frame.current?.contentWindow, window.location.origin)) void handle(event.data);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [def.code, userId]);
 
   const goBack = () => {
     if (Number(window.history.state?.idx || 0) > 0) window.history.back();
@@ -145,6 +165,7 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
             <section className="mt-10" aria-labelledby="error-game-heading" data-testid="error-game">
               <h2 id="error-game-heading" className="tls-type-label text-white/70 mb-3">Kurz verschnaufen? Spring mit dem Löwen</h2>
               <iframe
+                ref={frame}
                 src={GAME_SRC}
                 title="Mini-Spiel Löwen-Sprung"
                 loading="lazy"

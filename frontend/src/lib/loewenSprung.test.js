@@ -1,7 +1,7 @@
 import { LION_PATH as ART_LION_PATH } from "@/components/tls/LionArt";
 import {
-  BEST_KEY, COIN_POINTS, GROUND_Y, LION_PATH, createGame, loadBest, lionBox, mount, obstacleGap, overlaps, pause, press,
-  release, saveBest, step,
+  BEST_KEY, COIN_POINTS, GROUND_Y, LION_PATH, MESSAGE_TYPE, createGame, loadBest, lionBox, mount, obstacleGap, overlaps,
+  pause, press, release, roundMessage, saveBest, step,
 } from "../../public/spiel/loewen-sprung.js";
 
 // Löwen-Sprung (#3018): Spiellogik ohne Bildschirm, dazu ein kurzer Blick auf den Einbau im DOM.
@@ -187,6 +187,40 @@ test("eingebaut: Ton aus, Leertaste startet, Tab-Wechsel pausiert, Aufräumen l�
   root.dispatchEvent(after);
   expect(after.defaultPrevented).toBe(false);
   root.remove();
+});
+
+// Teil 2 (#3018): Rundenstart und -ende gehen an die Seite drumherum - der Start nach einer Pause ist keine neue Runde.
+test("Start und Ende einer Runde werden gemeldet, Weiter nach der Pause nicht", () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  const report = vi.fn();
+  const handle = mount(root, { storage: null, report });
+  const stage = root.querySelector("[role='application']");
+  const space = () => stage.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+  space();
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(report).toHaveBeenLastCalledWith({ type: MESSAGE_TYPE, event: "start" });
+  stage.dispatchEvent(new window.KeyboardEvent("keydown", { key: "p", bubbles: true, cancelable: true }));
+  expect(handle.game.phase).toBe("pause");
+  root.querySelector("button").click();
+  expect(handle.game.phase).toBe("laeuft");
+  expect(report).toHaveBeenCalledTimes(1);
+  handle.destroy();
+  root.remove();
+});
+
+test("die Meldung zum Ende trägt Punkte, Münzen und Spieldauer", () => {
+  const game = createGame(640);
+  press(game);
+  expect(game.events).toContain("start");
+  run(game, 30, seeded(3));
+  expect(game.phase).toBe("vorbei");
+  expect(roundMessage("vorbei", game)).toEqual({ type: MESSAGE_TYPE, event: "ende", score: game.score, coins: game.coins, seconds: Math.round(game.time * 1000) / 1000 });
+  expect(roundMessage("sprung", game)).toBeNull();
+  game.events.length = 0;
+  press(game);
+  expect(game.events).toEqual(["start"]);
 });
 
 test("Treffer-Rechteck: berühren zählt, daneben nicht", () => {

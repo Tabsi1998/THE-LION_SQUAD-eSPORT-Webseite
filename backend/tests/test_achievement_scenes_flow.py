@@ -59,7 +59,7 @@ def test_einstufige_gruppen_heissen_wie_die_gruppe():
     groups = _groups()
     checked = 0
     for code, group in groups.items():
-        if group.get("catalog") not in {"A", "B", "C", "D", "E", "F", "G"}:
+        if group.get("catalog") not in {"A", "B", "C", "D", "E", "F", "G", "H"}:
             continue
         tiers = _tiers_of(code)
         if len(tiers) == 1:

@@ -403,6 +403,12 @@ async def _onboarding(ctx):
     return 1 if _signal_count(await ctx.signals(), "tutorial_done") else 0
 
 
+@counter("loewen_sprung_days", "signal")
+async def _loewen_sprung(ctx):
+    """Tage mit einer gewerteten Löwen-Sprung-Runde ab 500 Punkten (#3018) - das Signal setzt nur der Server."""
+    return _signal_days(await ctx.signals(), "loewen_sprung")
+
+
 @counter("advent_doors_opened", "signal")
 async def _advent(ctx):
     """Die meisten Türchen in einem Advent (#641) - aus den echten Öffnungen, nicht aus dem Signal: „Alle Türchen“

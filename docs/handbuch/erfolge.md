@@ -168,6 +168,12 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   Generalversammlung. Eine Wallet-Anbindung gibt es nicht.
 - **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
   rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
+- **Verirrt, aber flink** (Community, seit Dezember 2026, #3018): angemeldet im Mini-Spiel Löwen-Sprung auf der 404-Seite eine
+  Runde mit mindestens **500 Punkten**. Das Spiel läuft im Browser; die Seite holt zum Rundenstart ein Startzeichen vom Server
+  und schickt am Ende Punkte, Münzen und Spieldauer. Der Server prüft gegen seine eigene Uhr (nicht länger gespielt, als seit
+  dem Start vergangen ist) und gegen das Höchsttempo des Löwen (nicht mehr Weg und Münzen, als in der Zeit gehen) – mit
+  Rate-Limit. Gespeichert wird nur der Tag (Signal `loewen_sprung`, je Tag einmal), keine Punkte. Auf einer statischen
+  Ausfallseite gibt es den Erfolg nicht.
 - **Acht neue Erfolge (seit Dezember 2026):** Alle zählt der Server dort, wo es passiert – kein Browser und keine App kann
   sie melden.
   - **Rückmelder / Rückmelderin** (Community): jede abgegebene Bewertung „Wie war …?“ nach Turnier oder Event, einmal je

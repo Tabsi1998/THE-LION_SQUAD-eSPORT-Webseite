@@ -53,6 +53,8 @@ export function createGame(width = 640, best = 0) {
 /** Sprung (oder Start bzw. Neustart). Gibt zurück, ob etwas passiert ist. */
 export function press(game) {
   if (game.phase === "bereit" || game.phase === "pause") {
+    // „start“ nur für eine neue Runde, nicht nach einer Pause.
+    if (game.phase === "bereit") game.events.push("start");
     game.phase = "laeuft";
     if (game.lion.grounded) jumpNow(game);
     return true;
@@ -61,6 +63,7 @@ export function press(game) {
     const fresh = createGame(game.width, game.best);
     Object.assign(game, fresh);
     game.phase = "laeuft";
+    game.events.push("start");
     return true;
   }
   if (!game.lion.grounded) return false;
@@ -159,6 +162,28 @@ export function step(game, dt, random = Math.random) {
     game.events.push("vorbei");
   }
   return game;
+}
+
+/**
+ * Was das Spiel der Seite drumherum meldet (#3018, Teil 2): Rundenstart und Rundenende mit Punkten, Münzen und Spieldauer
+ * (Sekunden ohne Pausen). Die 404-Seite schickt das für angemeldete Mitglieder an den Server, der für den Erfolg prüft.
+ */
+export const MESSAGE_TYPE = "loewen-sprung";
+
+export function roundMessage(kind, game) {
+  if (kind === "start") return { type: MESSAGE_TYPE, event: "start" };
+  if (kind === "vorbei") return { type: MESSAGE_TYPE, event: "ende", score: game.score, coins: game.coins, seconds: Math.round(game.time * 1000) / 1000 };
+  return null;
+}
+
+/** Nur eingebettet und nur an die eigene Herkunft - eigenständig (Ausfallseite) hört niemand zu. */
+function reportToParent(win, message) {
+  try {
+    if (!message || !win.parent || win.parent === win) return;
+    win.parent.postMessage(message, win.location.origin);
+  } catch {
+    // Fremder Rahmen oder kein Zugriff: dann eben keine Meldung.
+  }
 }
 
 /** Bestwert lesen und schreiben - ohne Speicher (privates Fenster, gesperrt) bleibt es still bei 0. */
@@ -396,7 +421,8 @@ const JUMP_KEYS = new Set([" ", "Spacebar", "ArrowUp", "w", "W"]);
 
 /**
  * Hängt das Spiel an `root`. Optionen: `storage` (Standard localStorage), `keyTarget` (wo Tasten gehört werden,
- * Standard `root` - die eigenständige Seite nimmt `document`). Gibt `destroy()` zurück.
+ * Standard `root` - die eigenständige Seite nimmt `document`), `report` (bekommt Rundenstart und -ende, Standard: an die
+ * Seite drumherum, wenn eingebettet). Gibt `destroy()` zurück.
  */
 export function mount(root, options = {}) {
   const doc = root.ownerDocument;
@@ -406,6 +432,7 @@ export function mount(root, options = {}) {
     try { storage = win.localStorage; } catch { storage = null; }
   }
   const keyTarget = options.keyTarget || root;
+  const report = options.report || ((message) => reportToParent(win, message));
   const motionQuery = win.matchMedia ? win.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   root.classList.add("loewen-sprung");
@@ -472,6 +499,8 @@ export function mount(root, options = {}) {
   function flushEvents() {
     for (const kind of game.events) {
       sound.play(kind);
+      const message = roundMessage(kind, game);
+      if (message) report(message);
       if (kind === "vorbei") {
         if (game.newBest) saveBest(storage, game.best);
         live.textContent = `Vorbei: ${game.score} Punkte${game.newBest ? ", neuer Bestwert" : `, Bestwert ${game.best}`}.`;
