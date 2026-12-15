@@ -655,6 +655,26 @@ Die Checks **Freier Speicher** und **Bildvarianten** schreiben im gelben bzw. ro
   Knopf zum Nacherzeugen gibt es noch nicht. Bleibt die Zahl hoch: Checks **Upload-Volume** (beschreibbar?) und
   **Freier Speicher** ansehen, im Backend-Log nach `[media]` suchen, Überblick mit `scripts/media-report.py`.
 
+## Automatische Updates (#3021)
+
+`tls-auto-update.timer` startet jede Nacht um 04:00 Wiener Zeit `scripts/auto-update.sh`. Ablauf, Einschalten, Notbremse
+und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). Für den Betrieb:
+
+- **Nur Release-Tags** `vX.Y.Z`, die im Verlauf von `origin/main` liegen; nie rückwärts, nie Vorversionen. Steht der Server
+  auf einem Stand, der nicht vor dem Tag liegt (z. B. von Hand auf `main`), installiert die Automatik nichts und meldet es.
+- **Umschaltzeit** ist die Zeit von „Container tauschen“ bis „Frontend antwortet“; `update.sh` schreibt dafür bei
+  `UPDATE_PHASE_FILE` die Phasen `build`, `switch`, `ready` mit Uhrzeit. Die Meldung nennt sie – daran lässt sich ablesen,
+  ob sich ein Umbau auf paralleles Starten (Sekunden-Umschaltung) lohnt.
+- **Rückweg** nur, wenn die Seite nach dem Umschalten lokal nicht gesund ist. Bemängelt nur die öffentliche
+  Cache-Prüfung etwas, bleibt die neue Version und die Meldung sagt es (ein Rückweg wäre ein zweiter Ausfall).
+- **Migrationen werden nicht zurückgedreht.** `AUTO_UPDATE_ALLOW_MIGRATIONS=false` hält Releases mit geänderter
+  `backend/services/migrations.py` zurück.
+- **Meldungen** gehen an einen Discord-Webhook (Adresse nur in `/etc/tls-arena/auto-update-webhook`, nie im Repository,
+  nie in einer Ausgabe). Fehler beim Melden lassen das Update nie scheitern; das Journal enthält immer alles
+  (`journalctl -u tls-auto-update.service --since '7 days ago'`).
+- Das Skript wartet auf ein laufendes Backup (`tls-backup.service`, 03:15) und verschiebt sonst auf die nächste Nacht.
+  `Persistent=false`: ein Server, der um 04:00 aus war, holt das Update nicht mittags nach.
+
 ## Externe Überwachung
 
 Ein Uptime-Dienst prüft mindestens jede Minute `https://lionsquad.at/api/health/live`,

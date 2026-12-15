@@ -1,0 +1,13 @@
+[Unit]
+Description=Nächtliche Prüfung auf ein neues Website-Release
+
+[Timer]
+# 04:00 Wiener Zeit, nach dem Backup um 03:15 (plus bis zu 20 Minuten Verzögerung).
+# Wöchentlich statt täglich: AUTO_UPDATE_MODE=weekly in /etc/tls-arena/auto-update.conf - der Timer bleibt täglich.
+OnCalendar=*-*-* 04:00:00 Europe/Vienna
+RandomizedDelaySec=10m
+# Absichtlich NICHT nachholen: war der Server um 04:00 aus, soll das Update nicht mittags nach dem Start laufen.
+Persistent=false
+
+[Install]
+WantedBy=timers.target
