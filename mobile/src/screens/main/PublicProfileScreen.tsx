@@ -31,7 +31,7 @@ import { CountUp } from "../../components/motion";
 import { blockUser, listBlocked, unblockUser } from "../../lib/moderation";
 import type { AppStackParamList, ProfileTabKey } from "../../navigation/types";
 import { seasonScrollProps } from "../../seasons/sky/scroll";
-import { colors, radius, numeric } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 import type { LiveStream, PersonalReferenceItem } from "../../types";
 import { RecordCard } from "./profile/TournamentPath";
 import { ProfileReferences } from "./profile/ProfileReferences";
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
   clubHintText: {
     color: colors.gold,
     flexShrink: 1,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1.2,
     textTransform: "uppercase",
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   barLabel: {
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     textTransform: "uppercase",
   },

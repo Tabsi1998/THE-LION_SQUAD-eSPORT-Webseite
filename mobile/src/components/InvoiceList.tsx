@@ -6,7 +6,7 @@ import { sourceLine } from "../lib/invoices";
 import { formatMoney } from "../lib/memberArea";
 import type { Invoice } from "../lib/memberDocuments";
 import type { InvoiceTransfer as InvoiceTransferData } from "../lib/epcQr";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { TransferLines, TransferQr } from "./InvoiceTransfer";
 import { Body, Muted } from "./Text";
 
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   pressed: {

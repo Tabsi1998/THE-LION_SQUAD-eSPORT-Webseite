@@ -6,7 +6,7 @@ import { Body, Heading, Muted } from "./Text";
 import { useAuth } from "../auth/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { useLiveRefresh } from "../realtime/LiveChangesProvider";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { useModalGate } from "../lib/modalGate";
 
 // Abstimmung live (#844) in der App - wie im Web: Öffnet die Versammlungsleitung in Dolibarr eine Abstimmung, erscheint
@@ -141,10 +141,10 @@ export function BallotPopupOverlay() {
 const styles = StyleSheet.create({
   backdrop: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.7)", flex: 1, justifyContent: "center", padding: 16 },
   sheet: { backgroundColor: "#0F1012", borderColor: "rgba(35,170,225,0.4)", borderRadius: radius.md, borderWidth: 1, gap: 10, maxWidth: 520, padding: 18, width: "100%" },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
   secret: { backgroundColor: "rgba(255,215,0,0.1)", borderColor: "rgba(255,215,0,0.4)", borderRadius: radius.lg, borderWidth: 1, padding: 10 },
   right: { gap: 6 },
-  rightLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  rightLabel: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: { borderColor: "rgba(255,255,255,0.18)", borderRadius: radius.lg, borderWidth: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: 16 },
   optionSelected: { backgroundColor: "rgba(35,170,225,0.15)", borderColor: colors.cyan },

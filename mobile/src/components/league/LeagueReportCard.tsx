@@ -33,7 +33,7 @@ import {
   type ServerGame,
 } from "../../lib/leagueGames";
 import { ruleFor, ruleHint } from "../../lib/leagueResultRules";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { FormInput } from "../FormInput";
 import { MediaImage } from "../MediaImage";
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   chipText: { color: "rgba(255,255,255,0.75)", flexShrink: 1 },
   chipTextActive: { color: colors.white, fontWeight: "800" },
   error: { color: colors.live, fontWeight: "800" },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   eyebrowCyan: { color: colors.cyan, fontSize: 12, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
   game: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 10, padding: 12 },

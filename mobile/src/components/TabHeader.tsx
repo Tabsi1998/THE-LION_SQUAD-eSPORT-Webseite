@@ -7,7 +7,7 @@ import { badgeText } from "../lib/chats";
 import { isGuestUser } from "../live";
 import { openDetail } from "../navigation/rootNavigation";
 import { useOptionalNotifications } from "../notifications/NotificationContext";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 import { Body, Title } from "./Text";
 
 // Eine Kopfzeile für die fünf Tab-Übersichten (#1145): Titel links, rechts Lupe und Glocke mit Zahl - immer an derselben
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.white,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     lineHeight: 15,
   },

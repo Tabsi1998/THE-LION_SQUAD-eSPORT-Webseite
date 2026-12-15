@@ -21,7 +21,7 @@ import { api } from "../../lib/api";
 import { formatDate, formatMembershipStatus, formatMembershipType, formatRole, placeParts } from "../../lib/format";
 import { groupSponsorsByTier } from "../../lib/sponsors";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { ClubReference, LineageItem, ReferenceSummaryData, SeasonTarget, Showcase } from "../../lib/references";
 import { partnerSeries } from "../../lib/seriesPartners";
 
@@ -469,13 +469,13 @@ const styles = StyleSheet.create({
   // „Ligen und Serien mit uns“ (#1934).
   partnerSeries: { borderTopColor: colors.border, borderTopWidth: 1, gap: 6, paddingTop: 10 },
   partnerSeasonTitleRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  partnerSeriesHead: { color: colors.muted, fontSize: 11, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
+  partnerSeriesHead: { color: colors.muted, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
   partnerSeason: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 44, paddingVertical: 4 },
   partnerSeasonText: { flex: 1, minWidth: 0 },
-  partnerSeasonEyebrow: { color: colors.muted, fontSize: 11 },
+  partnerSeasonEyebrow: { color: colors.muted, fontSize: typeScale.label },
   partnerSeasonTitle: { color: colors.white, fontSize: 14, fontWeight: "700" },
   partnerSeasonMeta: { color: colors.muted, fontSize: 12 },
-  partnerRunning: { backgroundColor: "rgba(35,170,225,0.14)", borderRadius: 4, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
+  partnerRunning: { backgroundColor: "rgba(35,170,225,0.14)", borderRadius: 4, color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
   channelRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   link: {
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sponsorTierLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",

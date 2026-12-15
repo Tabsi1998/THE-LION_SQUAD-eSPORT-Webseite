@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 import { api, errorMessage } from "../../lib/api";
 import { TEAM_TAG_MAX, TEAM_TAG_MIN } from "../../lib/teamPage";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { MediaImage } from "../MediaImage";
@@ -113,11 +113,11 @@ const styles = StyleSheet.create({
   row: { borderTopColor: colors.border, borderTopWidth: 1, gap: 8, paddingTop: 10 },
   head: { alignItems: "center", flexDirection: "row", gap: 12 },
   logo: { alignItems: "center", backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, height: 40, justifyContent: "center", overflow: "hidden", width: 40 },
-  tag: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontWeight: "900" },
+  tag: { color: "rgba(255,255,255,0.6)", fontSize: typeScale.label, fontWeight: "900" },
   text: { flex: 1, minWidth: 0 },
   name: { fontWeight: "800" },
   small: { fontSize: 12 },
   field: { gap: 4 },
-  label: { fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, letterSpacing: 1.2, textTransform: "uppercase" },
   input: { backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, color: colors.white, minHeight: 44, paddingHorizontal: 12 },
 });
