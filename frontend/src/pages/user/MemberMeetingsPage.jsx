@@ -294,7 +294,7 @@ export default function MemberMeetingsPage() {
         {view && !view.available ? (
           <div className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5 tls-type-small text-white/70" data-testid="meetings-unavailable">
             {view.text || "Versammlungen sind hier noch nicht verfügbar."}
-            {view.reason === "not_bound" ? <div className="mt-3"><Link to="/mein-bereich/mitgliedschaft" className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center px-4 py-2 rounded-sm tls-type-label">Zur Mitgliedschaft</Link></div> : null}
+            {view.reason === "not_bound" ? <div className="mt-3"><Link to="/einstellungen/mitgliedschaft" className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center px-4 py-2 rounded-sm tls-type-label">Zur Mitgliedschaft</Link></div> : null}
           </div>
         ) : null}
 

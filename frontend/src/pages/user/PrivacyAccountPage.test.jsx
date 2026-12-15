@@ -101,12 +101,12 @@ test("nach dem Löschen: erst die Startseite, dann abmelden - mit Bestätigung",
     pfadBeimAbmelden = window.location.pathname;
     return true;
   });
-  window.history.replaceState({}, "", "/mein-bereich/datenschutz?tab=loeschung");
+  window.history.replaceState({}, "", "/einstellungen/datenschutz?tab=loeschung");
   render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<div data-testid="startseite" />} />
-        <Route path="/mein-bereich/datenschutz" element={<KontoLoeschen />} />
+        <Route path="/einstellungen/datenschutz" element={<KontoLoeschen />} />
       </Routes>
     </BrowserRouter>,
   );

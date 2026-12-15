@@ -49,27 +49,27 @@ test("Chats stehen nur mit Konto im Menü", () => {
 test("das Benutzermenü führt keinen zweiten Weg zu einem der Themen", () => {
   const entries = userMenuEntries({ mitglied: true }).map((entry) => entry.to);
   expect(entries).toEqual([
-    "/dashboard", "/mein-bereich", "/mein-bereich/profil", "/mein-bereich/mitgliedschaft", "/mein-bereich/rechnungen",
-    "/mein-bereich/verein", "/mein-bereich/benachrichtigungen", "/mein-bereich/konto", "/mein-bereich/datenschutz",
+    "/dashboard", "/einstellungen", "/einstellungen/profil", "/einstellungen/mitgliedschaft", "/einstellungen/rechnungen",
+    "/einstellungen/verein", "/einstellungen/benachrichtigungen", "/einstellungen/konto", "/einstellungen/datenschutz",
   ]);
-  expect(userMenuEntries({ mitglied: false }).map((entry) => entry.to)).not.toContain("/mein-bereich/verein");
+  expect(userMenuEntries({ mitglied: false }).map((entry) => entry.to)).not.toContain("/einstellungen/verein");
   for (const path of ["/messages", "/notifications", "/teams", "/membership/join", "/contact", "/profile", "/members/area"]) {
     expect(entries).not.toContain(path);
   }
 });
 
 test("die Handy-Leiste hat die fünf Einträge der App und kennt jedes Thema", () => {
-  expect(bottomNavItems(null).map((item) => item.label)).toEqual(["Start", "Events", "Community", "Verein", "Mein Bereich"]);
+  expect(bottomNavItems(null).map((item) => item.label)).toEqual(["Start", "Events", "Community", "Verein", "Einstellungen"]);
   expect(activeSection("/messages")).toBe("community");
   expect(activeSection("/achievements")).toBe("community");
   expect(activeSection("/galerie/sommer")).toBe("verein");
   expect(activeSection("/fastlap/monza")).toBe("events");
   expect(activeSection("/account/invoices")).toBe("profile");
-  expect(activeSection("/mein-bereich/verein/helfen")).toBe("profile");
+  expect(activeSection("/einstellungen/verein/helfen")).toBe("profile");
 });
 
 test("Saison-Deko: Angemeldete unter Konto & Sicherheit → Darstellung, Gäste je Gerät an einem Platz (#1239, #2059)", () => {
   const deco = WEB_TOPICS.find((entry) => entry.topic === "Saison-Deko und Einstellungen");
-  expect(deco.place).toBe("Mein Bereich → Konto & Sicherheit → Darstellung (Gäste: am Handy im Menü, am PC in der Fußzeile)");
+  expect(deco.place).toBe("Einstellungen → Konto & Sicherheit → Darstellung (Gäste: am Handy im Menü, am PC in der Fußzeile)");
   expect(deco.menu).toBeNull();
 });

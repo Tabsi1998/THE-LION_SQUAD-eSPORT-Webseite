@@ -66,7 +66,7 @@ test("das Dashboard zeigt einen kommenden Termin, keinen vergangenen, Aktionen u
   await expect(page.getByTestId("dashboard-penalties-link")).toBeVisible();
   // Start, Profil, Einstellungen (#2753): keine zweite Liste der Gruppen, dafür zwei Knöpfe.
   await expect(page.getByTestId("dashboard-bereich")).toHaveCount(0);
-  await expect(page.getByTestId("dashboard-einstellungen")).toHaveAttribute("href", "/mein-bereich");
+  await expect(page.getByTestId("dashboard-einstellungen")).toHaveAttribute("href", "/einstellungen");
   await expect(page.getByTestId("dashboard-profile-view")).toHaveAttribute("href", "/u/me");
 });
 
@@ -90,7 +90,7 @@ test("der Start zeigt Löwen-Rahmen, Level und Zu tun aus den Einstellungen", as
 
   const actions = page.getByTestId("dashboard-actions");
   await expect(actions.getByRole("heading", { name: "Zu tun" })).toBeVisible();
-  await expect(page.getByTestId("dashboard-todo-rechnung")).toHaveAttribute("href", "/mein-bereich/rechnungen");
+  await expect(page.getByTestId("dashboard-todo-rechnung")).toHaveAttribute("href", "/einstellungen/rechnungen");
   await expect(actions.getByText("Gewinn abholen", { exact: true })).toHaveCount(1);
   await expect(page.getByTestId("dashboard-todo-gewinn")).toHaveCount(0);
 });

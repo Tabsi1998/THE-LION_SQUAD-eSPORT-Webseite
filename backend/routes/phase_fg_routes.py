@@ -968,6 +968,7 @@ async def robots():
         "Disallow: /members/documents",
         "Disallow: /members/membership",
         "Disallow: /members/news",
+        "Disallow: /einstellungen",
         "Disallow: /mein-bereich",
         "Disallow: /my/",
         "Disallow: /privacy-account",

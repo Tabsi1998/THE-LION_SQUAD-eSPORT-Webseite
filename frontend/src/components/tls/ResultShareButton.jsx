@@ -36,7 +36,7 @@ export function ResultShareButton({ tournamentId, options: given = null, showPag
     return (
       <p className="tls-type-small text-white/55" data-testid={`${testId}-hint`}>
         {options.text}
-        {options.reason === "private_profile" ? <> <Link to="/mein-bereich/datenschutz" className="text-brand hover:underline">Zur Sichtbarkeit</Link></> : null}
+        {options.reason === "private_profile" ? <> <Link to="/einstellungen/datenschutz" className="text-brand hover:underline">Zur Sichtbarkeit</Link></> : null}
       </p>
     );
   }

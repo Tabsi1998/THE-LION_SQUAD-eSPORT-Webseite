@@ -20,7 +20,7 @@ function renderAt(path, element) {
         <Route path={path} element={element} />
         <Route path="/403" element={<div>verboten</div>} />
         <Route path="/login" element={<div>anmelden</div>} />
-        <Route path="/mein-bereich/konto" element={<MfaSetup />} />
+        <Route path="/einstellungen/konto" element={<MfaSetup />} />
       </Routes>
     </MemoryRouter>
   );
@@ -132,7 +132,7 @@ function renderEntrance(user) {
         <Route path="/admin/dienst" element={<ProtectedRoute requireDuty><div>mein dienst</div></ProtectedRoute>} />
         <Route path="/admin/moderation" element={<ProtectedRoute requireArea="moderation"><div>meldungen</div></ProtectedRoute>} />
         <Route path="/403" element={<NoDuty />} />
-        <Route path="/mein-bereich/konto" element={<MfaSetup />} />
+        <Route path="/einstellungen/konto" element={<MfaSetup />} />
       </Routes>
     </MemoryRouter>
   );
@@ -283,14 +283,14 @@ function LoginProbe() {
 test("ohne Anmeldung: next nimmt Pfad, Suche und Anker mit", async () => {
   authState.user = null;
   render(
-    <MemoryRouter initialEntries={["/mein-bereich/datenschutz?tab=loeschung#oben"]}>
+    <MemoryRouter initialEntries={["/einstellungen/datenschutz?tab=loeschung#oben"]}>
       <Routes>
-        <Route path="/mein-bereich/datenschutz" element={<ProtectedRoute><div>datenschutz</div></ProtectedRoute>} />
+        <Route path="/einstellungen/datenschutz" element={<ProtectedRoute><div>datenschutz</div></ProtectedRoute>} />
         <Route path="/login" element={<LoginProbe />} />
       </Routes>
     </MemoryRouter>
   );
-  expect(await screen.findByTestId("login-probe")).toHaveAttribute("data-next", "/mein-bereich/datenschutz?tab=loeschung#oben");
+  expect(await screen.findByTestId("login-probe")).toHaveAttribute("data-next", "/einstellungen/datenschutz?tab=loeschung#oben");
 });
 
 function UsernameStep() {
@@ -301,15 +301,15 @@ function UsernameStep() {
 test("Benutzername wählen (#2700): ein neues Google-Konto kommt erst zur Wahl - mit dem Ziel als next", () => {
   authState.user = { id: "u", role: "player", username_choice_required: true };
   render(
-    <MemoryRouter initialEntries={["/mein-bereich?tab=x"]}>
+    <MemoryRouter initialEntries={["/einstellungen?tab=x"]}>
       <Routes>
-        <Route path="/mein-bereich" element={<ProtectedRoute><div>bereich</div></ProtectedRoute>} />
+        <Route path="/einstellungen" element={<ProtectedRoute><div>bereich</div></ProtectedRoute>} />
         <Route path="/benutzername" element={<ProtectedRoute><UsernameStep /></ProtectedRoute>} />
       </Routes>
     </MemoryRouter>,
   );
-  expect(screen.getByTestId("username-step")).toHaveAttribute("data-search", `?next=${encodeURIComponent("/mein-bereich?tab=x")}`);
+  expect(screen.getByTestId("username-step")).toHaveAttribute("data-search", `?next=${encodeURIComponent("/einstellungen?tab=x")}`);
   authState.user = { id: "u", role: "player", username_choice_required: false, username_hint: true };
-  renderAt("/mein-bereich", <ProtectedRoute><div>bereich</div></ProtectedRoute>);
+  renderAt("/einstellungen", <ProtectedRoute><div>bereich</div></ProtectedRoute>);
   expect(screen.getByText("bereich")).toBeInTheDocument();
 });

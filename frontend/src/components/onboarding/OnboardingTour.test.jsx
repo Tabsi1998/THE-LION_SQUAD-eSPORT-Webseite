@@ -52,7 +52,7 @@ test("erscheint, merkt „gesehen“ am Server und ist ein Fenster mit Fokus auf
   expect(card).toHaveAttribute("aria-labelledby", "onboarding-title");
   expect(screen.getByTestId("onboarding-title")).toHaveTextContent("Dein Profil");
   expect(screen.getByTestId("onboarding-progress")).toHaveTextContent("1 von 6");
-  expect(screen.getByTestId("onboarding-way")).toHaveTextContent("Mein Bereich");
+  expect(screen.getByTestId("onboarding-way")).toHaveTextContent("Einstellungen");
   expect(screen.queryByTestId("onboarding-back")).toBeNull();
   expect(document.activeElement).toBe(screen.getByTestId("onboarding-next"));
   expect(overlayHeld(TOUR_OVERLAY)).toBe(true);

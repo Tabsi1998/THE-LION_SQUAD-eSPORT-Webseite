@@ -165,7 +165,7 @@ export function mfaSetupPath(next = "", reason = "required") {
   // `recommended` (#2954): Hinweis statt Pflicht, solange der Superadmin die Pflicht nicht eingeschaltet hat.
   const params = new URLSearchParams({ mfa: reason === "recommended" ? "recommended" : "required" });
   if (next) params.set("next", next);
-  return `/mein-bereich/konto?${params.toString()}`;
+  return `/einstellungen/konto?${params.toString()}`;
 }
 
 export function roleLabel(role) {

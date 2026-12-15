@@ -528,7 +528,7 @@ Benachrichtigungen ab. Es hängt nicht am Newsletter.
   Konto und unter Alle Benutzer.
 - **Aufgabe im Verein** (`internal_role`, früher „Interne Rolle“): sehen das Mitglied selbst und die Verwaltung; die
   CSV-Spalte heißt gleich.
-- **Felder und Stufen:** Die Stufen unter Mein Bereich → Datenschutz → Sichtbarkeit gelten für Kontakt, Website, Gaming-Abos und die
+- **Felder und Stufen:** Die Stufen unter Einstellungen → Datenschutz → Sichtbarkeit gelten für Kontakt, Website, Gaming-Abos und die
   bevorzugte Rolle. TikTok und die bevorzugte Rolle sind ohne gewählte Stufe privat, weil beide früher nirgends erschienen.
   Die E-Mail ist nie öffentlich und hat darum keinen Schalter.
 - **Profiltexte:** Anzeigename höchstens 50, Bio 1000, bevorzugte Rolle 40 Zeichen, ohne Leerzeichen am Rand. Geprüft wird nur,
@@ -540,21 +540,21 @@ Benachrichtigungen ab. Es hängt nicht am Newsletter.
 
 ## Benutzermenü und Konto-Seiten (#516)
 
-Das Benutzermenü im Kopf (am Handy im Hauptmenü) führt seit #2059 direkt in die Gruppen von **Mein Bereich**
+Das Benutzermenü im Kopf (am Handy im Hauptmenü) führt seit #2059 direkt in die Gruppen der **Einstellungen** (bis #2753 „Mein Bereich“)
 ([Handbuch](handbuch/mein-bereich.md)); jedes Ziel genau einmal:
 
 | Eintrag | Ziel | Wer |
 | --- | --- | --- |
 | eigener Name („So sehen andere mich“) | `/u/<name>` – das öffentliche Profil | jedes Konto |
 | Dashboard | `/dashboard` | jedes Konto |
-| Mein Bereich | `/mein-bereich` – Übersicht mit „Zu tun“ | jedes Konto |
-| Profil | `/mein-bereich/profil` | jedes Konto |
-| Mitgliedschaft | `/mein-bereich/mitgliedschaft` (ohne Mitgliedschaft der Weg zum Antrag) | jedes Konto |
-| Rechnungen & Unterlagen | `/mein-bereich/rechnungen` (Reiter Rechnungen, Unterlagen, Gewinne, Strafen) | jedes Konto |
-| Verein | `/mein-bereich/verein` (Versammlungen, Helfen, Dokumente, News, Vorteile) | Mitglieder und Verwaltung |
-| Benachrichtigungen | `/mein-bereich/benachrichtigungen` (die Liste selbst steht hinter der Glocke) | jedes Konto |
-| Konto & Sicherheit | `/mein-bereich/konto` | jedes Konto |
-| Datenschutz | `/mein-bereich/datenschutz` | jedes Konto |
+| Einstellungen | `/einstellungen` – am Handy die Liste der Gruppen, am PC gleich Profil („Zu tun“ steht im Start) | jedes Konto |
+| Profil | `/einstellungen/profil` | jedes Konto |
+| Mitgliedschaft | `/einstellungen/mitgliedschaft` (ohne Mitgliedschaft der Weg zum Antrag) | jedes Konto |
+| Rechnungen & Unterlagen | `/einstellungen/rechnungen` (Reiter Rechnungen, Unterlagen, Gewinne, Strafen) | jedes Konto |
+| Verein | `/einstellungen/verein` (Versammlungen, Helfen, Dokumente, News, Vorteile) | Mitglieder und Verwaltung |
+| Benachrichtigungen | `/einstellungen/benachrichtigungen` (die Liste selbst steht hinter der Glocke) | jedes Konto |
+| Konto & Sicherheit | `/einstellungen/konto` | jedes Konto |
+| Datenschutz | `/einstellungen/datenschutz` | jedes Konto |
 | Admin bzw. Mein Dienst | `/admin` | wer einen Verwaltungsbereich oder einen Dienst hat |
 | Abmelden | – | jedes Konto |
 

@@ -15,9 +15,12 @@ function linksIn(value, found = []) {
   return found;
 }
 
+// /mein-bereich heißt im Web seit #2753 /einstellungen und leitet weiter. Die App kennt /einstellungen noch nicht -
+// bis sie es tut, bleiben die Links der Kopie auf /mein-bereich und zählen hier nicht als alt.
 function alteAdressen(links) {
   return links.filter((to) => {
     const url = new URL(to, "https://lionsquad.test");
+    if (/^\/mein-bereich(\/|$)/.test(url.pathname)) return false;
     return legacyTarget({ pathname: url.pathname, search: url.search, hash: url.hash }) !== null;
   });
 }

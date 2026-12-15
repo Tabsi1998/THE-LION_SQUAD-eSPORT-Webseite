@@ -12,7 +12,7 @@ export function pageContentElement() {
 }
 
 // Innerhalb von „Mein Bereich“ (#2059) blendet der Rahmen selbst ein - die Seitenleiste steht still, nur der Inhalt wechselt.
-const OWN_TRANSITION = /^\/mein-bereich(?:\/|$)/;
+const OWN_TRANSITION = /^\/einstellungen(?:\/|$)/;
 
 export function PageTransition({ children }) {
   const { pathname } = useLocation();

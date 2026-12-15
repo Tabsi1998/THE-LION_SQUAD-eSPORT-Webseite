@@ -14,18 +14,18 @@ import { referenceHref } from "@/lib/seasonClose";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // /verein (#1147): das Ziel des Eintrags „Verein“ in der Handy-Leiste - derselbe Aufbau wie der Tab in der App.
-// Mitglieder sehen oben kurz ihren Bereich „Verein“ (mit dem Weg nach /mein-bereich/verein, #2059), alle anderen „Mitglied werden“ mit
+// Mitglieder sehen oben kurz ihren Bereich „Verein“ (mit dem Weg nach /einstellungen/verein, #2059), alle anderen „Mitglied werden“ mit
 // drei Gründen. Darunter für alle: neueste News, Galerie, Über uns, Referenzen, Sponsoren und Partner. Am PC bleibt das
 // Menü „Verein“ mit denselben Seiten. Rechnungen stehen unter „Rechnungen & Unterlagen“, interne Termine unter Events (#1150). Die Zahlen an den
 // Kacheln („1 offen“, „6 frei“, „2 neu“) sind dieselben wie in der Sprungleiste des Mitgliederbereichs (#1257).
 
 export const MEMBER_TILES = [
-  { key: "card", to: "/mein-bereich/mitgliedschaft#mitgliedskarte", label: "Karte", icon: QrCode },
-  { key: "membership", to: "/mein-bereich/mitgliedschaft", label: "Mitgliedschaft", icon: Crown },
-  { key: "meetings", to: "/mein-bereich/verein/versammlungen", label: "Versammlungen", icon: Vote },
-  { key: "helping", to: "/mein-bereich/verein/helfen", label: "Helfen", icon: HandHelping },
-  { key: "documents", to: "/mein-bereich/verein/dokumente", label: "Dokumente", icon: FileText },
-  { key: "benefits", to: "/mein-bereich/verein/vorteile", label: "Vorteile", icon: Gift },
+  { key: "card", to: "/einstellungen/mitgliedschaft#mitgliedskarte", label: "Karte", icon: QrCode },
+  { key: "membership", to: "/einstellungen/mitgliedschaft", label: "Mitgliedschaft", icon: Crown },
+  { key: "meetings", to: "/einstellungen/verein/versammlungen", label: "Versammlungen", icon: Vote },
+  { key: "helping", to: "/einstellungen/verein/helfen", label: "Helfen", icon: HandHelping },
+  { key: "documents", to: "/einstellungen/verein/dokumente", label: "Dokumente", icon: FileText },
+  { key: "benefits", to: "/einstellungen/verein/vorteile", label: "Vorteile", icon: Gift },
 ];
 
 export const JOIN_REASONS = [
@@ -123,7 +123,7 @@ export default function VereinPage() {
                 ))}
               </div>
             ) : null}
-            <Link to="/mein-bereich/verein" data-testid="verein-member-area-link" className="tls-btn tls-btn--secondary mt-4 inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-sm tls-type-label">Mein Bereich · Verein <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>
+            <Link to="/einstellungen/verein" data-testid="verein-member-area-link" className="tls-btn tls-btn--secondary mt-4 inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-sm tls-type-label">Einstellungen · Verein <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>
           </div>
         ) : (
           <div className="border border-brand/40 bg-brand/[0.05] rounded-sm p-5 md:p-6 max-w-3xl" data-testid="verein-join">

@@ -69,7 +69,7 @@ describe("ResultShareButton", () => {
     const { unmount } = renderButton({ nav: {} });
     const hint = await screen.findByTestId("result-share-hint");
     expect(hint).toHaveTextContent("Dein Profil ist privat. Zur Sichtbarkeit");
-    expect(screen.getByRole("link", { name: "Zur Sichtbarkeit" })).toHaveAttribute("href", "/mein-bereich/datenschutz");
+    expect(screen.getByRole("link", { name: "Zur Sichtbarkeit" })).toHaveAttribute("href", "/einstellungen/datenschutz");
     unmount();
 
     apiMock.get.mockResolvedValue({ data: { shareable: false, reason: "not_participant", text: "Du hast nicht mitgespielt." } });

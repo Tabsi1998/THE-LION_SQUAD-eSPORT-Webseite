@@ -27,7 +27,7 @@ test("still in Verwaltung, Anzeigen, Anmeldung und Einwilligung - sonst überall
   for (const path of ["/admin", "/admin/events", "/display/event/1", "/print/events/x", "/setup", "/consent", "/login", "/register", "/verify-email", "/reset-password"]) {
     expect(onboardingQuiet(path)).toBe(true);
   }
-  for (const path of ["/", "/dashboard", "/events", "/mein-bereich", "/mein-bereich/profil", "/tournaments/cup", "/administration-news"]) {
+  for (const path of ["/", "/dashboard", "/events", "/einstellungen", "/einstellungen/profil", "/tournaments/cup", "/administration-news"]) {
     expect(onboardingQuiet(path)).toBe(false);
   }
 });

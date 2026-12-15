@@ -55,7 +55,7 @@ test("ohne Bindung: der Weg über den Einladungscode", async () => {
   const empty = await screen.findByTestId("account-documents-empty");
   expect(empty).toHaveTextContent("Noch keine Unterlagen");
   expect(empty).toHaveTextContent("Einladungscode");
-  expect(screen.getByTestId("account-documents-bind")).toHaveAttribute("href", "/mein-bereich/mitgliedschaft");
+  expect(screen.getByTestId("account-documents-bind")).toHaveAttribute("href", "/einstellungen/mitgliedschaft");
 });
 
 test("verbunden, aber noch nichts abgelegt", async () => {

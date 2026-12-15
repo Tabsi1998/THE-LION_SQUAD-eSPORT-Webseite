@@ -28,12 +28,12 @@ export default function NotificationsPage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12" data-testid="notifications-page">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
-            <span className="tls-type-label text-brand">Mein Bereich</span>
+            <span className="tls-type-label text-brand">Einstellungen</span>
             <h1 className="mt-2 tls-type-title flex items-center gap-3"><Bell className="w-6 h-6 text-brand shrink-0" /> <span className="min-w-0"><ShortCaps>Benachrichti&shy;gungen</ShortCaps></span></h1>
             <p className="mt-1 tls-type-small text-white/50">{unread} ungelesen · {read} gelesen. Ein Klick öffnet das Ziel und markiert als gelesen.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/mein-bereich/benachrichtigungen" data-testid="notifications-settings-link" className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm tls-type-label">
+            <Link to="/einstellungen/benachrichtigungen" data-testid="notifications-settings-link" className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm tls-type-label">
               <Settings className="w-3.5 h-3.5" /> Einstellen
             </Link>
             {unread > 0 ? (

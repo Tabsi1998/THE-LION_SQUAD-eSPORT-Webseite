@@ -44,8 +44,8 @@ test("Bereiche außer Moderation zählen erst mit bestätigter Zwei-Faktor-Anmel
   expect(adminWithoutSecondFactor({ role: "player", areas: [], is_tournament_staff: true, mfa_enabled: false })).toBe(false);
   expect(adminWithoutSecondFactor(null)).toBe(false);
 
-  expect(mfaSetupPath("/admin/f1")).toBe("/mein-bereich/konto?mfa=required&next=%2Fadmin%2Ff1");
-  expect(mfaSetupPath()).toBe("/mein-bereich/konto?mfa=required");
+  expect(mfaSetupPath("/admin/f1")).toBe("/einstellungen/konto?mfa=required&next=%2Fadmin%2Ff1");
+  expect(mfaSetupPath()).toBe("/einstellungen/konto?mfa=required");
 });
 
 // Derselbe Vertrag wie `require_area` im Server (#1479): enthält die Liste einen Bereich mit Zwei-Faktor, braucht es
@@ -107,5 +107,5 @@ test("Zwei-Faktor nur empfohlen (#2954): der Schalter vom Server entscheidet, oh
   expect(adminSecondFactorRecommended({ ...relaxed, mfa_enabled: true })).toBe(false);
   expect(adminSecondFactorRecommended(admin)).toBe(false);
   expect(adminSecondFactorRecommended({ role: "player", admin_mfa_enforced: false })).toBe(false);
-  expect(mfaSetupPath("/admin", "recommended")).toBe("/mein-bereich/konto?mfa=recommended&next=%2Fadmin");
+  expect(mfaSetupPath("/admin", "recommended")).toBe("/einstellungen/konto?mfa=recommended&next=%2Fadmin");
 });

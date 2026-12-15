@@ -150,7 +150,7 @@ export default function MemberAreaPage() {
     }
   }, [pin]);
 
-  // Ein Link mit Anker (/mein-bereich/verein#versammlung) springt nach dem Laden dorthin.
+  // Ein Link mit Anker (/einstellungen/verein#versammlung) springt nach dem Laden dorthin.
   useEffect(() => {
     if (!loaded) return;
     const key = window.location.hash.replace(/^#/, "");

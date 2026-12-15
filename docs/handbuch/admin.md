@@ -9,7 +9,7 @@ Kapitel ist der Einstieg: Alle anderen Kapitel setzen voraus, dass ihr hier einm
 - **Mein Dienst** (`/admin/dienst`) – der Eingang für Helfer und Moderation (3.7)
 - **Admin → Mitglieder → Alle Benutzer** (`/admin/users`) – Rollen und Freigaben vergeben (nur der Superadmin ändert sie)
 - **Admin → System → Einrichtung & FAQ** (`/admin/setup`) – Antworten auf „Wo stelle ich was ein?“ (nur Bereich System)
-- **Benutzermenü → Konto & Sicherheit** (`/mein-bereich/konto`) – Zwei-Faktor-Anmeldung einrichten
+- **Benutzermenü → Konto & Sicherheit** (`/einstellungen/konto`) – Zwei-Faktor-Anmeldung einrichten
 
 ---
 
