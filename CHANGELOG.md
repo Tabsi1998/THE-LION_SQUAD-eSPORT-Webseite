@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.140.0 (15.12.2026)
+
+### Neu
+
+* App-Zahlen mit gleich breiten Ziffern, Tausendstel kleiner (Teil 4) (#3013)
+* **app:** „Mein Bereich“ heißt auch in der LionsAPP „Einstellungen“ (#3031)
+* Discord verknüpfen – Karte im Start der Website und in Mein Bereich der App (#3005)
+
 ## 1.139.1 (15.12.2026)
 
 ### Fehlerbehebungen
