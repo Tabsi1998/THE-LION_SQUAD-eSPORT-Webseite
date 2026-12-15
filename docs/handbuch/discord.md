@@ -138,6 +138,19 @@ und am Hauptserver.
 - Achtung: Eine Rolle mit dem Namen einer Spiel-Rolle gilt als verwaltet – von Hand vergebene passt der
   Bot beim nächsten Abgleich an.
 
+**Löwenrang als Rolle** (seit Dezember 2026): Reiter „Bot & Aktivität“ → **„Löwenrang als Rolle“**
+anhaken (Vorgabe aus). Dann legt der Bot am Hauptserver zwölf Rollen „Löwenrang · Jungtier“ bis
+„Löwenrang · Löwenkönig“ an und gibt jeder verknüpften Person die Rolle ihres Löwenrangs – genau eine.
+Steigt jemand auf, tauscht der Bot die Rolle gleich; wer die Verknüpfung trennt, verliert sie.
+
+- Bis Rang 5 sind die Rollen cyan, ab Rang 6 (Goldmähne) gold. Mit Boost-Stufe 2 bekommt jede Rolle den
+  Rahmen ihres Rangs als Icon; ohne diese Stufe kommen die Rollen ohne Icon (der Admin sagt es dazu).
+- Die Rollen in der Rollenliste unter die Rolle des Bots lassen – wie bei allen Rollen, die er vergibt.
+- Unterserver bekommen die Rollen nur mit dem Haken **„Löwenrang-Rollen“** beim Server (Reiter „Server“).
+- Rang-Rollen gehören dem Bot: von Hand vergebene nimmt er Personen ohne Verknüpfung wieder ab.
+- Alte Level-Rollen anderer Bots (z. B. MEE6) bleiben stehen – löscht sie von Hand, sobald die
+  Löwenrang-Rollen laufen.
+
 ### 2.4 Kanäle anlegen und zuordnen
 
 Vorschlag für den Hauptserver – Namen frei wählbar:

@@ -94,7 +94,7 @@ export function rolesSyncText(sync) {
 }
 
 /** Vereinsrollen und Spiel-Rollen je Server (#629): Stand, was fehlt, und der Schalter „Fehlende Rollen anlegen“. */
-function GuildRoles({ guild, busy, onToggle }) {
+function GuildRoles({ guild, busy, onToggle, onRanks }) {
   const sync = guild.roles_sync || {};
   return (
     <div className="space-y-1 tls-type-small" data-testid={`discord-guild-${guild.guild_id}-roles`}>
@@ -108,6 +108,13 @@ function GuildRoles({ guild, busy, onToggle }) {
             onChange={(event) => onToggle(event.target.checked)} />
           Fehlende Rollen anlegen
         </label>
+        {guild.role !== "main" && (
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={!!guild.rank_roles} disabled={busy} className="accent-[#5865F2]" data-testid={`discord-guild-${guild.guild_id}-rank-roles`}
+              onChange={(event) => onRanks(event.target.checked)} />
+            Löwenrang-Rollen
+          </label>
+        )}
       </div>
       {sync.missing?.length ? (
         <div className="text-warn" data-testid={`discord-guild-${guild.guild_id}-roles-missing`}>
@@ -118,6 +125,9 @@ function GuildRoles({ guild, busy, onToggle }) {
         <div className="text-white/45" data-testid={`discord-guild-${guild.guild_id}-roles-games`}>
           Spiel-Rollen ohne Rolle hier: {sync.missing_games.map((name) => `„${name}“`).join(", ")} – nur nötig, wenn ihr sie hier wollt.
         </div>
+      ) : null}
+      {sync.rank_roles?.icons === false ? (
+        <div className="text-white/45" data-testid={`discord-guild-${guild.guild_id}-rank-icons`}>Löwenrang-Rollen ohne Rahmen – Rollen-Icons erst ab Boost-Stufe 2.</div>
       ) : null}
       {sync.error ? <div className="text-warn" data-testid={`discord-guild-${guild.guild_id}-roles-error`}>{sync.error}</div> : null}
     </div>
@@ -297,7 +307,8 @@ export function DiscordGuildsPanel() {
                 {!guild.left_at && <GuildGames guild={guild} />}
                 {!guild.left_at && (guild.role === "main" || guild.enabled) && (
                   <GuildRoles guild={guild} busy={!!busy}
-                    onToggle={(on) => patch(guild, { create_roles: on }, on ? `„${guild.name}“: fehlende Rollen legt der Bot beim nächsten Abgleich an.` : "Der Bot legt hier keine Rollen mehr an.")} />
+                    onToggle={(on) => patch(guild, { create_roles: on }, on ? `„${guild.name}“: fehlende Rollen legt der Bot beim nächsten Abgleich an.` : "Der Bot legt hier keine Rollen mehr an.")}
+                    onRanks={(on) => patch(guild, { rank_roles: on }, on ? `„${guild.name}“: Löwenrang-Rollen kommen mit dem nächsten Abgleich (wenn „Löwenrang als Rolle“ an ist).` : "Löwenrang-Rollen hier aus.")} />
                 )}
                 {guild.role !== "main" && !guild.left_at && (
                   <GuildChannels guild={guild} busy={!!busy} onSave={(channels) => patch(guild, { channels }, "Kanäle gespeichert.")} />

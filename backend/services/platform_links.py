@@ -1425,6 +1425,10 @@ async def unlink(db, user_id: str, platform: str) -> bool:
     if platform == "discord":
         # Was der Bot für das getrennte Konto gesehen hat, zählt nicht mehr für „Überall dabei“ (#2338).
         await db.discord_memberships.delete_many({"user_id": user_id})
+        if result.deleted_count:
+            # Löwenrang-Rolle (#2233) gibt es nur für verknüpfte Konten - der Abgleich nimmt sie gleich ab.
+            from services.discord_rank_refresh import refresh_soon
+            refresh_soon()
     if result.deleted_count:
         await _request_link_evaluation(user_id, "platform_unlink")
     return result.deleted_count > 0

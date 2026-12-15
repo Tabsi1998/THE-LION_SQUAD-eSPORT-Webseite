@@ -410,6 +410,17 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   Mitgliederliste des Servers vollständig (`chunked`), fragt der Bot nie nach Leuten, die nicht dort sind.
   Stand je Server in `discord_guilds.roles_sync` (Änderungen, fehlende Vereinsrollen, Spiel-Rollen ohne
   Rolle, angelegt, Fehler).
+- **Löwenrang als Rolle (#2233):** Schalter `settings.discord.rank_roles` (Admin → Bot & Aktivität,
+  Vorgabe aus, ändern startet den Bot nicht neu). Dann gleicht `sync_roles` zwölf Rollen „Löwenrang · Jungtier“
+  … „Löwenrang · Löwenkönig“ mit ab (`services/discord_rank_roles.py`): am Hauptserver, an Unterservern nur
+  mit `discord_guilds.rank_roles`. Rang aus `user_xp.level` (`levels.rank_for_level`), genau eine Rang-Rolle je
+  verknüpfter, nicht gesperrter Person; wer eine Rang-Rolle trägt und nicht verknüpft ist, verliert sie. Fehlende
+  Rang-Rollen legt der Bot immer an – Farbe `#23AAE1` bis Rang 5, `#FFD700` ab Rang 6 (wie `loewenRang.js`),
+  Icon = Rahmen aus `backend/assets/loewen_rang` (Kopie der 160-px-WebP, als PNG gesendet), nur mit der
+  Server-Funktion `ROLE_ICONS` (Boost-Stufe 2). Einer vorhandenen Rang-Rolle ohne Icon gibt er eins.
+  `discord_rank_refresh.refresh_soon` stößt den Abgleich nach Rangwechsel, Prestige, Rücknahme und Trennen an (fünf Sekunden
+  gesammelt). Stand je Server in `roles_sync.rank_roles` (`icons`, `missing`). Andere Rollen, auch alte
+  MEE6-Level-Rollen, fasst der Bot nicht an. Das Rang-Emoji `{rang_emoji}` in Vorlagen kommt aus #2239.
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an
   jede **volle** Meldung (`game_ping` → `discord_roles.ping_role_name` → `bot.role_id` auf genau dem Server,
