@@ -1,4 +1,4 @@
-import { PERSON_GONE, attentionLine, csvFilename, firstAttention, formatCents, parseEuro, personName, shownOf, sourceName, sourcesFrom, summaryLines, syncLine } from "./billing";
+import { PERSON_GONE, attentionLine, csvFilename, firstAttention, formatCents, parseEuro, personName, shownOf, sourceLink, sourceName, sourcesFrom, summaryLines, syncLine } from "./billing";
 import { statusKind } from "./statusKinds";
 
 // Finanzübersicht (#321, #322): Beträge, Eingaben, Quellen und der Name des Exports (die Datei selbst baut der Server).
@@ -70,4 +70,13 @@ test("wo Belege hängen (#842): Export mit Blick im Namen, die Tageszentrale in 
   expect(attentionLine({ overdue: 0, pdf_missing: 0, draft_old: 0 })).toBe("alles in Ordnung");
   expect(firstAttention({ overdue: 0, pdf_missing: 2, draft_old: 1 })).toBe("pdf_missing");
   expect(firstAttention(null)).toBe("");
+});
+
+test("sourceLink: Shop-Rechnung führt zur Bestellung (#1723), Event und Turnier zur Seite, sonst kein Link", () => {
+  expect(sourceLink({ source: { kind: "shop", name: "Vereinsshop" }, registration_id: "o-1" })).toBe("/admin/shop/orders/o-1");
+  expect(sourceLink({ source: { kind: "shop", name: "Vereinsshop" } })).toBeNull();
+  expect(sourceLink({ source: { kind: "tournament", slug: "cup" } })).toBe("/tournaments/cup");
+  expect(sourceLink({ source: { kind: "event", slug: "feier" } })).toBe("/events/feier");
+  expect(sourceLink({ source: { kind: "event", slug: null } })).toBeNull();
+  expect(sourceLink(null)).toBeNull();
 });

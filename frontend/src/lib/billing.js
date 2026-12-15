@@ -14,6 +14,15 @@ export function sourceName(row) {
   return row?.source?.name || SOURCE_GONE;
 }
 
+// Wohin der Name des Angebots führt: Event- und Turnierseite, eine Shop-Rechnung zur Bestellung in der
+// Bestellübersicht (#1723) - beide nur für Finanzen. Ohne Ziel `null`.
+export function sourceLink(row) {
+  const source = row?.source || {};
+  if (source.kind === "shop") return row?.registration_id ? `/admin/shop/orders/${encodeURIComponent(row.registration_id)}` : null;
+  if (!source.slug) return null;
+  return source.kind === "tournament" ? `/tournaments/${source.slug}` : `/events/${source.slug}`;
+}
+
 // Die Person zu Auftrag oder Fall (#1377): ihr Name - fehlt er, gibt es das Konto nicht mehr. Nie die Kennung.
 export const PERSON_GONE = "Gelöschtes Konto";
 export function personName(row) {

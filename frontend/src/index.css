@@ -3503,6 +3503,21 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   transition: opacity var(--tls-motion-mid) var(--tls-ease);
 }
 
+/* Shop-Galerie (#1712): das große Bild blendet beim Wechsel (Farbe, Ansicht) kurz ein, die Lupe zoomt auf den Punkt
+   unter dem Zeiger. Mit „Bewegung reduzieren“ sind die Dauern 0.01ms - es springt. */
+.tls-shop-gallery__image {
+  animation: tls-shop-image-in var(--tls-motion-mid) var(--tls-ease) backwards;
+}
+@keyframes tls-shop-image-in {
+  from { opacity: 0; }
+}
+.tls-shop-zoom {
+  transition: transform var(--tls-motion-mid) var(--tls-ease);
+}
+.tls-shop-zoom.is-zoomed {
+  transform: scale(2.2);
+}
+
 /* Mein Kalender (#1788): der eigene Stand ist seit #1306 ein Zustands-Schild (StatusChip). Termine heben sich gestaffelt
    an, der Abo-Hinweis ebenso, beim Kopieren erscheint der Haken. Mit „Bewegung reduzieren“ steht --tls-motion-on auf 0
    und die Dauern auf fast null: nichts bewegt sich. */
