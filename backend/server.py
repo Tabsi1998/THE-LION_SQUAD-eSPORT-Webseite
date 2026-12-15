@@ -260,6 +260,33 @@ async def _stop_variant_sweep() -> None:
             logger.warning("[shutdown] Aufräumen der Bildfassungen nicht rechtzeitig beendet")
 
 
+async def _start_singletons() -> None:
+    """Was nur ein Prozess ausführen darf (#1803): Planer und Discord-Bot. Ein Fehler hält den anderen nicht auf."""
+    try:
+        from services.scheduler import start_scheduler
+        start_scheduler()
+    except Exception as exc:
+        logger.warning(f"[scheduler] failed to start: {exc}")
+    try:
+        from services.discord_bot import bot as discord_bot
+        await discord_bot.start_if_enabled()
+    except Exception as exc:
+        logger.warning(f"[discord-bot] failed to start: {exc}")
+
+
+async def _stop_singletons() -> None:
+    try:
+        from services.discord_bot import bot as discord_bot
+        await discord_bot.stop()
+    except Exception:
+        logger.warning("[shutdown] Discord-Bot nicht sauber gestoppt", exc_info=True)
+    try:
+        from services.scheduler import stop_scheduler
+        stop_scheduler()
+    except Exception:
+        logger.warning("[shutdown] Planer nicht sauber gestoppt", exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     validate_runtime_env()
@@ -289,33 +316,22 @@ async def lifespan(app: FastAPI):
     logger.info("[THE LION SQUAD - eSPORTS] Seeding CMS pages + email templates...")
     await seed_email_templates()
     await seed_default_nav()
-    # Phase 8: start background scheduler (mail queue + reminders + prize expiry)
+    # Planer (Phase 8) und Discord-Bot (#302) laufen nur im Leader-Prozess (#1803, services/leader.py): Bei mehreren
+    # Workern führt genau einer sie aus. Job-Auswahl und Versandsperre (#1609) prüft der Bot in start_if_enabled selbst.
+    election = None
     if os.environ.get("DISABLE_SCHEDULER", "").lower() != "true":
-        try:
-            from services.scheduler import start_scheduler
-            start_scheduler()
-        except Exception as exc:
-            logger.warning(f"[scheduler] failed to start: {exc}")
-    # Discord-Bot (#302): läuft im Backend, sobald Token und Schalter im Admin gesetzt sind. Job-Auswahl und
-    # Versandsperre (#1609) prüft start_if_enabled selbst.
-    if os.environ.get("DISABLE_SCHEDULER", "").lower() != "true":
-        try:
-            from services.discord_bot import bot as discord_bot
-            await discord_bot.start_if_enabled()
-        except Exception as exc:
-            logger.warning(f"[discord-bot] failed to start: {exc}")
+        from services import leader
+        election = leader.LeaderElection(get_db, _start_singletons, _stop_singletons)
+        leader.set_election(election)
+        await election.start()
     logger.info("[THE LION SQUAD - eSPORTS] Startup complete.")
     yield
-    try:
-        from services.discord_bot import bot as discord_bot
-        await discord_bot.stop()
-    except Exception:
-        logger.warning("[shutdown] Discord-Bot nicht sauber gestoppt", exc_info=True)
-    try:
-        from services.scheduler import stop_scheduler
-        stop_scheduler()
-    except Exception:
-        logger.warning("[shutdown] Planer nicht sauber gestoppt", exc_info=True)
+    if election is not None:
+        await election.stop()
+        from services import leader
+        leader.set_election(None)
+    else:
+        await _stop_singletons()
     await _stop_variant_sweep()
     await close_client()
 
@@ -847,8 +863,14 @@ async def readiness():
         checks["scheduler"] = True
     else:
         try:
+            # Nur der Leader (#1803) betreibt den Planer; die anderen Prozesse sind bereit, solange sie sich bewerben.
+            from services import leader
             from services.scheduler_state import get_scheduler_status
-            checks["scheduler"] = bool(get_scheduler_status().get("running"))
+            election = leader.status()
+            if election["election"] and not election["leader"]:
+                checks["scheduler"] = bool(election["running"])
+            else:
+                checks["scheduler"] = bool(get_scheduler_status().get("running"))
         except Exception:
             checks["scheduler"] = False
     # Bereit erst nach dem Migrationslauf dieses Prozesses (#1006); bewusst offene Migrationen (MigrationIncomplete)

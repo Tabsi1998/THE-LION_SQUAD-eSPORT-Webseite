@@ -397,7 +397,7 @@ def confirm_view(on_send, *, timeout: float = 300.0):
 
 
 class BotRunner:
-    """Eine Verbindung je Prozess. ``apply_settings`` startet neu, wenn sich etwas geändert hat."""
+    """Eine Verbindung, nur im Leader-Prozess (#1803). ``apply_settings`` startet neu, wenn sich etwas geändert hat."""
 
     def __init__(self):
         self._client = None
@@ -418,6 +418,12 @@ class BotRunner:
         # Abnahme-Stand (#1609): Versand gesperrt oder der Bot nicht in der Job-Auswahl - auch nicht nach einer Änderung
         # der Einstellungen im Admin (apply_settings) oder vom Wächter (restart_if_down).
         if not discord_bot_allowed():
+            await self.stop()
+            return False
+        # Eine Gateway-Verbindung für alle Prozesse (#1803): nur der Leader verbindet - auch nicht nach einer Änderung
+        # im Admin, die zufällig in einem anderen Worker ankommt.
+        from services.leader import may_run_singletons
+        if not may_run_singletons():
             await self.stop()
             return False
         db = get_db()

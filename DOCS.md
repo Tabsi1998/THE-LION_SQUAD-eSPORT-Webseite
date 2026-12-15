@@ -47,6 +47,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Geräte-Prüfliste](docs/entwicklung/geraete-pruefliste.md) | Was nur ein echtes Android-Handy oder iPhone zeigt |
 | [Probelauf](docs/entwicklung/probelauf.md) | Drehbuch für die Generalprobe eines Event-Abends auf dem Abnahme-Stand |
 | [Zeitreise-Probe](docs/entwicklung/zeitreise.md) | Tests mit verstellter Uhr: Regel für Termine in Testdaten, wöchentliche Frühwarnung, lokal auf Knopfdruck |
+| [Mehrere Worker](docs/entwicklung/mehrere-worker.md) | Was von einem einzigen Backend-Prozess ausgeht: Inventar, Leader-Sperre, offene Punkte (#1803) |
 | [GitHub-Automatik](docs/entwicklung/github.md) | Workflows, PR-Titel, Website-Releases, README-Bilder, Vorlagen und Einstellungen |
 | [Serien: Ergebnisse eintragen](docs/entwicklung/serien-ergebnisse.md) | API zum Eintragen: Vorschau, Übernehmen mit Version, Entwurf daneben, Freigabe |
 | [CHANGELOG](CHANGELOG.md) | Versionen der Website |
