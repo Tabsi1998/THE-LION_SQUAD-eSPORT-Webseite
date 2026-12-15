@@ -1,18 +1,16 @@
 # Changelog
 
-## [1.145.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.144.0...v1.145.0) (2026-12-15)
-
+## 1.145.0 (15.12.2026)
 
 ### Neu
 
-* Gruppe „start“ der Einstellungen heißt auch im Web „Einstellungen“ ([#3032](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3032)) ([89e1bef](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/89e1befb6d3e0597f390aed56cf413d4269c9196))
-* Verein- und eSports-Seiten an der linken Kante (Teil 3) ([#3073](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3073)) ([79b29c6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/79b29c6087d5644a440786903e0724714d699134))
-
+* Gruppe „start“ der Einstellungen heißt auch im Web „Einstellungen“ (#3032)
+* Verein- und eSports-Seiten an der linken Kante (Teil 3) (#3073)
 
 ### Fehlerbehebungen
 
-* Sponsoren-Karte zeigt genau ein Bild – Banner oder Logo ([#3065](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3065)) ([9d97498](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9d97498c0720285ad2d72143179c3fb9b3ecad01))
-* Team-ID des Vereinskontos für Universal Links und Passkeys unter iOS ([#3072](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3072)) ([2eccfcd](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2eccfcd545c468e6d8a0ef8c842f6c271ddc335c))
+* Sponsoren-Karte zeigt genau ein Bild – Banner oder Logo (#3065)
+* Team-ID des Vereinskontos für Universal Links und Passkeys unter iOS (#3072)
 
 ## 1.144.0 (15.12.2026)
 
