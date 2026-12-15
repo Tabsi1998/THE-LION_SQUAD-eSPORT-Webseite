@@ -88,3 +88,6 @@ backend/test-results/
 
 # Persönliche Anweisungen für Claude (Verweis auf das Projektwissen des Betreibers) – nie ins Repository
 CLAUDE.local.md
+
+# Bericht von backend/scripts/zeitwerte_zaehlen.py – gehört nach /tmp, nie in den Checkout (sonst bricht auto-update.sh --check ab)
+zeitwerte-bericht.json
