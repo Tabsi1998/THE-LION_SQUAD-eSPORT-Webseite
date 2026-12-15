@@ -188,7 +188,9 @@ Noch offen:
 - **Veto per kurzem Abruf:** Kein WebSocket. Viele gleichzeitige Vetos erzeugen viele kurze Anfragen; nicht unter Last geprüft.
 - **Echte Dienste:** Mail, Push und Discord laufen in der Abnahme gesperrt; der erste echte Versand passiert in Season 1 - vorher
   eine Probe mit Testkonto (Abschnitt 9, Schritt 4).
-- **Nächtliche Abnahme:** läuft seit dem Merge von #2423 jede Nacht auf `main`. Eine rote Nacht legt ein Issue an – es muss jemand lesen.
+- **Nächtliche Abnahme:** läuft seit dem Merge von #2423 jede Nacht auf `main`. Eine rote Nacht legt ein Issue an. Es liest der
+  Lead Developer (Agent) jeden Morgen und liefert einen Fix-PR oder ordnet es als Wackeltest ein (Obmann 07.12.,
+  [Abnahme, „Rote Nacht“](abnahme.md#rote-nacht-wer-liest-das-issue-1632)).
   Rot kann auch die Abnahme selbst sein: Am 26.11. hing Szenario 15 vom gelosten Spielplan ab (#2570), am selben Tag die
   Profil-Prüfung vom alten Belohnungs-Ablauf vor #1639. Neue Szenarien greifen darum nie auf feste Plätze im Spielplan zu.
 - **Backup:** Der Probelauf lief lokal; auf dem Server sind Timer, Offsite-Ziel (`BACKUP_REMOTE`) und der monatliche Restore-Drill
@@ -262,4 +264,5 @@ Versand an Teilnehmer macht der Betreiber in Season 1 - davor nur die Probe mit 
 11. [ ] **Anmeldungen** entscheiden, Co-Teams zuteilen, **Liga starten** je Staffel.
 12. [ ] **Ankündigung** auf Discord von Hand mit Link zur Ligaseite und zum Spickzettel.
 13. [ ] **Nach dem ersten Spielabend:** Leitstand und Protokoll der Season ansehen, die erste echte Erinnerung und Rundnachricht
-    kontrollieren; ein rotes Issue „Liga-Gesamtabnahme rot“ sofort lesen.
+    kontrollieren. Ein rotes Issue „Liga-Gesamtabnahme rot“ übernimmt der Lead Developer (Agent)
+    ([Abnahme, „Rote Nacht“](abnahme.md#rote-nacht-wer-liest-das-issue-1632)). Der Obmann sieht nur nach, ob es länger offen ist.
