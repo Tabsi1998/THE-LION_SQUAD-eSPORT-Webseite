@@ -27,6 +27,24 @@ test("auf der 404-Seite zählt ein Klick auf den Löwen, auf anderen Fehlerseite
   expect(noteLostLion).toHaveBeenCalledTimes(1);
 });
 
+// Löwen-Sprung (#3018): nur auf der 404-Seite das Spiel im Rahmen und ein Knopf, der die Suche öffnet.
+test("404 zeigt das Mini-Spiel und öffnet die Suche, 500 nicht", () => {
+  const opened = vi.fn();
+  window.addEventListener("tls:open-search", opened);
+  const { unmount } = render(<MemoryRouter initialEntries={["/gibt-es-nicht"]}><NotFoundPage /></MemoryRouter>);
+  const frame = screen.getByTestId("error-game-frame");
+  expect(frame).toHaveAttribute("src", "/spiel/loewen-sprung.html?eingebettet");
+  expect(frame).toHaveAttribute("title", "Mini-Spiel Löwen-Sprung");
+  expect(screen.getByTestId("error-home-btn")).toHaveTextContent("Zur Startseite");
+  fireEvent.click(screen.getByTestId("error-search-btn"));
+  expect(opened).toHaveBeenCalledTimes(1);
+  unmount();
+  render(<MemoryRouter><ServerErrorPage /></MemoryRouter>);
+  expect(screen.queryByTestId("error-game")).toBeNull();
+  expect(screen.queryByTestId("error-search-btn")).toBeNull();
+  window.removeEventListener("tls:open-search", opened);
+});
+
 test("Fehler melden nennt den Pfad ohne Kennungen", () => {
   render(<MemoryRouter initialEntries={["/karte/pruefen/abc123"]}><NotFoundPage /></MemoryRouter>);
   const href = screen.getByTestId("error-report-btn").getAttribute("href");
