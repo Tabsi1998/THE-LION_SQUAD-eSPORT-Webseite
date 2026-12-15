@@ -74,6 +74,9 @@ const PAGES = [
   { name: "impressum", path: "/imprint", first: "#main-content h1", read: true },
   { name: "nutzungsbedingungen", path: "/terms", first: "#main-content h1", read: true },
   { name: "neu", path: "/neu", first: "#main-content h1", read: true },
+  // Verein und eSports (Teil 3): Partner und Liga-Übersicht (der Antrag braucht eine Anmeldung).
+  { name: "partner", path: "/partners", first: "#main-content h1" },
+  { name: "liga", path: "/liga", first: "#main-content h1" },
 ];
 
 async function logoLeft(page) {

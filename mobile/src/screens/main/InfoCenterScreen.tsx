@@ -178,6 +178,10 @@ function sectionHasData(section: SectionKey, data: Record<string, unknown[]>): b
   return Array.isArray(data[section]) && data[section].length > 0;
 }
 
+// Nur ein eigenes Banner zählt: dieselbe Adresse wie das Logo wäre dasselbe Bild (TAB-548).
+const ownBanner = (sponsor: { banner_url?: string | null; logo_url?: string | null }) =>
+  sponsor.banner_url && sponsor.banner_url !== sponsor.logo_url ? sponsor.banner_url : null;
+
 // Stufen wie auf der Webseite: Hauptsponsor volle Breite, Bronze zu viert, Logos
 // ohne Boxen auf dem dunklen Grund (#244).
 function Sponsors({ items }: { items: any[] }) {
@@ -198,21 +202,25 @@ function Sponsors({ items }: { items: any[] }) {
                   accessibilityLabel={href ? `${sponsor.name} – Website öffnen` : sponsor.name}
                   accessibilityRole={href ? "link" : "image"}
                 >
-                  {sponsor.banner_url ? (
+                  {/* Eine Kachel, ein Bild (TAB-745, wie im Web): mit eigenem Banner nur das Banner, sonst das Logo. */}
+                  {ownBanner(sponsor) ? (
                     <View style={[styles.sponsorBanner, { height: tier.bannerHeight }]} testID={`sponsor-banner-${sponsor.id}`}>
-                      <MediaImage uri={sponsor.banner_url} resizeMode="contain" style={styles.sponsorBannerImage} />
+                      <MediaImage uri={ownBanner(sponsor)} resizeMode="contain" style={styles.sponsorBannerImage} />
                     </View>
-                  ) : null}
-                  <MediaImage
-                    uri={sponsor.logo_url}
-                    resizeMode="contain"
-                    style={[styles.sponsorLogo, { height: sponsor.banner_url ? Math.round(tier.logoHeight * 0.6) : tier.logoHeight }]}
-                    fallback={
-                      <Body style={styles.sponsorFallback} numberOfLines={2}>
-                        {sponsor.name || "?"}
-                      </Body>
-                    }
-                  />
+                  ) : (
+                    <View style={styles.sponsorLogoBox} testID={`sponsor-logo-${sponsor.id}`}>
+                      <MediaImage
+                        uri={sponsor.logo_url}
+                        resizeMode="contain"
+                        style={[styles.sponsorLogo, { height: tier.logoHeight }]}
+                        fallback={
+                          <Body style={styles.sponsorFallback} numberOfLines={2}>
+                            {sponsor.name || "?"}
+                          </Body>
+                        }
+                      />
+                    </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -611,8 +619,10 @@ const styles = StyleSheet.create({
   },
   sponsorBanner: {
     borderRadius: radius.lg,
-    marginBottom: 6,
     overflow: "hidden",
+    width: "100%",
+  },
+  sponsorLogoBox: {
     width: "100%",
   },
   sponsorBannerImage: {

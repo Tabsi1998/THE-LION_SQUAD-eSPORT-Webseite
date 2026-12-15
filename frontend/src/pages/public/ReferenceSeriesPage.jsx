@@ -131,42 +131,44 @@ export default function ReferenceSeriesPage() {
   const logo = seriesLogo(data?.lineage, data?.series);
   return (
     <PublicLayout>
-      <article className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12" data-testid="series-page">
-        <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Referenzen", to: "/references" }, { label: title || "Serie" }]} className="mb-6" />
-        {!data ? <SkeletonLines lines={5} /> : (
-          <>
-            {/* #2014: Logo der Saison bzw. Spur im Kopf - wie hochgeladen; ohne Logo wie bisher nur der Text. */}
-            <div className={logo ? "flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6" : ""}>
-              <SeriesLogo src={logo} size="lg" testId="series-page-logo" />
-              <div className="min-w-0">
-                <p className="tls-type-label text-brand">{eyebrow || "Serie"}</p>
-                <h1 className="tls-type-title mt-2">{title}</h1>
+      <div className="tls-container tls-section">
+        <article className="max-w-5xl" data-testid="series-page">
+          <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Referenzen", to: "/references" }, { label: title || "Serie" }]} className="mb-6" />
+          {!data ? <SkeletonLines lines={5} /> : (
+            <>
+              {/* #2014: Logo der Saison bzw. Spur im Kopf - wie hochgeladen; ohne Logo wie bisher nur der Text. */}
+              <div className={logo ? "flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6" : ""}>
+                <SeriesLogo src={logo} size="lg" testId="series-page-logo" />
+                <div className="min-w-0">
+                  <p className="tls-type-label text-brand">{eyebrow || "Serie"}</p>
+                  <h1 className="tls-type-title mt-2">{title}</h1>
+                </div>
               </div>
-            </div>
-            <SeriesPartners partners={data.partners} />
-            {/* Saison abgebrochen (#1960): Hinweis mit Grund und Nachfolger - die gefahrenen Ergebnisse bleiben. */}
-            <SeasonNotice series={data.series} successor={data.successor} />
-            <SeriesDataSource source={data.data_source} />
-            {data.racing && <RacingLeague data={data} />}
-            {!data.racing && (<>
-            <SeriesProgress progress={data.progress} rounds={rounds} profile={data.profile} />
-            <section className="mt-10" aria-labelledby="series-page-table">
-              <h2 id="series-page-table" className="tls-type-section">Gesamtwertung</h2>
-              <SeriesRules rules={data.rules} />
-              <RuleChanges changes={data.rule_changes} />
-              <SeriesStandings standings={data.standings} rounds={rounds} rules={data.rules} extraColumn={bonusColumn(data.rules)} profile={data.profile} />
+              <SeriesPartners partners={data.partners} />
+              {/* Saison abgebrochen (#1960): Hinweis mit Grund und Nachfolger - die gefahrenen Ergebnisse bleiben. */}
+              <SeasonNotice series={data.series} successor={data.successor} />
+              <SeriesDataSource source={data.data_source} />
+              {data.racing && <RacingLeague data={data} />}
+              {!data.racing && (<>
+              <SeriesProgress progress={data.progress} rounds={rounds} profile={data.profile} />
+              <section className="mt-10" aria-labelledby="series-page-table">
+                <h2 id="series-page-table" className="tls-type-section">Gesamtwertung</h2>
+                <SeriesRules rules={data.rules} />
+                <RuleChanges changes={data.rule_changes} />
+                <SeriesStandings standings={data.standings} rounds={rounds} rules={data.rules} extraColumn={bonusColumn(data.rules)} profile={data.profile} />
 
-              <FinalCalculator standings={data.standings} rules={data.rules} progress={data.progress} />
-            </section>
-            <TournamentDays standings={data.standings} rounds={rounds} rules={data.rules} />
-            <SeriesFinal final={data.final} />
-            <Calendar rounds={rounds} originals={data.originals} profile={data.profile} />
-            </>)}
-            {/* Map-Pool der Saison (#1616) als Snapshot - bei jeder Art, ohne Pool erscheint nichts. */}
-            <MapPoolView pool={data.map_pool} hint="Die Maps dieser Saison, je Modus." headingId="series-page-maps" />
-          </>
-        )}
-      </article>
+                <FinalCalculator standings={data.standings} rules={data.rules} progress={data.progress} />
+              </section>
+              <TournamentDays standings={data.standings} rounds={rounds} rules={data.rules} />
+              <SeriesFinal final={data.final} />
+              <Calendar rounds={rounds} originals={data.originals} profile={data.profile} />
+              </>)}
+              {/* Map-Pool der Saison (#1616) als Snapshot - bei jeder Art, ohne Pool erscheint nichts. */}
+              <MapPoolView pool={data.map_pool} hint="Die Maps dieser Saison, je Modus." headingId="series-page-maps" />
+            </>
+          )}
+        </article>
+      </div>
     </PublicLayout>
   );
 }

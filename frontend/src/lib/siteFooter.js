@@ -44,23 +44,33 @@ export function footerColumns(settings = {}, { isMember = false } = {}) {
 }
 
 /**
+ * Öffentliche TestFlight-Beta der LionsAPP für das iPhone (#3080). Solange kein App-Store-Link gepflegt ist, zeigt die
+ * Website diesen Link - ein Link aus den Einstellungen (App Store oder ein anderer TestFlight-Link) geht vor.
+ */
+export const TESTFLIGHT_BETA_URL = "https://testflight.apple.com/join/UwbTQPe5";
+
+/**
  * Knopfleiste (#425): Discord als offizieller Knopf, die LionsAPP als eigene Store-Knöpfe (#1084) für Google Play und
- * den App Store - je erst, wenn der Link gepflegt ist (nur mit Link zum öffentlichen Eintrag); vorher ein stiller Chip
- * „bald …“, für beide zusammen einer.
+ * den App Store - Google Play erst, wenn der Link gepflegt ist (nur mit Link zum öffentlichen Eintrag), vorher ein stiller
+ * Chip „bald …“. Für das iPhone gibt es ohne App-Store-Link die TestFlight-Beta (#3080).
  */
 export function footerButtons(settings = {}) {
   const discord = String(settings?.discord_invite_url || "").trim();
   const play = String(settings?.play_store_url || "").trim();
   const apple = String(settings?.app_store_url || "").trim();
   const playStoreUrl = /^https?:\/\/play\.google\.com\//i.test(play) ? play : null;
-  const appStoreUrl = /^https?:\/\/apps\.apple\.com\//i.test(apple) ? apple : null;
+  const appStore = /^https?:\/\/apps\.apple\.com\//i.test(apple);
+  const testflight = /^https:\/\/testflight\.apple\.com\/join\//i.test(apple);
+  const appStoreUrl = appStore || testflight ? apple : TESTFLIGHT_BETA_URL;
+  const beta = !appStore;
   return {
     discord: /^https?:\/\//i.test(discord) ? discord : null,
     playStoreUrl,
     appStoreUrl,
+    // Beschriftung des Apple-Knopfs: im App Store oder als Beta über TestFlight (#3080).
+    appStoreSmall: beta ? "iPhone-Beta über" : "Laden im",
+    appStoreBig: beta ? "TestFlight" : "App Store",
     playSoonLabel: "LionsAPP – bald bei Google Play",
-    appSoonLabel: "LionsAPP – bald im App Store",
-    bothSoonLabel: "LionsAPP – bald bei Google Play und im App Store",
   };
 }
 

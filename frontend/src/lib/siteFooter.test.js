@@ -1,4 +1,4 @@
-import { contactLines, footerButtons, footerColumns } from "./siteFooter";
+import { TESTFLIGHT_BETA_URL, contactLines, footerButtons, footerColumns } from "./siteFooter";
 
 // Footer (#403): Spalten aus festen Wegen plus Discord, wenn ein Link gepflegt ist; der
 // Kontaktblock zeigt nur, was da ist.
@@ -23,8 +23,8 @@ test("Kontaktblock aus den öffentlichen Vereinsdaten - leer bleibt leer", () =>
 
 test("Knopfleiste (#425): Discord nur mit Link, der Play-Badge erst mit Play-Store-Link", () => {
   expect(footerButtons({})).toEqual({
-    discord: null, playStoreUrl: null, appStoreUrl: null,
-    playSoonLabel: "LionsAPP – bald bei Google Play", appSoonLabel: "LionsAPP – bald im App Store", bothSoonLabel: "LionsAPP – bald bei Google Play und im App Store",
+    discord: null, playStoreUrl: null, appStoreUrl: TESTFLIGHT_BETA_URL, appStoreSmall: "iPhone-Beta über", appStoreBig: "TestFlight",
+    playSoonLabel: "LionsAPP – bald bei Google Play",
   });
   const both = footerButtons({ discord_invite_url: "https://discord.com/invite/lions", play_store_url: "https://play.google.com/store/apps/details?id=at.lionsquad.app" });
   expect(both.discord).toBe("https://discord.com/invite/lions");
@@ -33,10 +33,19 @@ test("Knopfleiste (#425): Discord nur mit Link, der Play-Badge erst mit Play-Sto
   expect(footerButtons({ play_store_url: "https://example.test/app" }).playStoreUrl).toBeNull();
 });
 
-test("App Store (#1084): Knopf erst mit Link zu apps.apple.com, sonst „bald im App Store“", () => {
-  expect(footerButtons({ app_store_url: "https://apps.apple.com/at/app/lionsapp/id123" }).appStoreUrl).toBe("https://apps.apple.com/at/app/lionsapp/id123");
+test("App Store (#1084): Knopf mit Link zu apps.apple.com, ohne gültigen Link die TestFlight-Beta (#3080)", () => {
+  const store = footerButtons({ app_store_url: "https://apps.apple.com/at/app/lionsapp/id123" });
+  expect(store.appStoreUrl).toBe("https://apps.apple.com/at/app/lionsapp/id123");
+  expect([store.appStoreSmall, store.appStoreBig]).toEqual(["Laden im", "App Store"]);
   expect(footerButtons({ app_store_url: " https://apps.apple.com/at/app/x/id1 " }).appStoreUrl).toBe("https://apps.apple.com/at/app/x/id1");
-  expect(footerButtons({ app_store_url: "javascript:alert(1)" }).appStoreUrl).toBeNull();
-  expect(footerButtons({ app_store_url: "https://play.google.com/store/apps/details?id=x" }).appStoreUrl).toBeNull();
-  expect(footerButtons({ app_store_url: "https://example.test/ios" }).appStoreUrl).toBeNull();
+  for (const bad of ["javascript:alert(1)", "https://play.google.com/store/apps/details?id=x", "https://example.test/ios", "http://testflight.apple.com/join/x"]) {
+    expect(footerButtons({ app_store_url: bad }).appStoreUrl).toBe(TESTFLIGHT_BETA_URL);
+  }
+  expect(TESTFLIGHT_BETA_URL).toMatch(/^https:\/\/testflight\.apple\.com\/join\/\w+$/);
+});
+
+test("TestFlight (#3080): ein eigener TestFlight-Link geht vor und heißt Beta", () => {
+  const beta = footerButtons({ app_store_url: "https://testflight.apple.com/join/Abc123" });
+  expect(beta.appStoreUrl).toBe("https://testflight.apple.com/join/Abc123");
+  expect([beta.appStoreSmall, beta.appStoreBig]).toEqual(["iPhone-Beta über", "TestFlight"]);
 });

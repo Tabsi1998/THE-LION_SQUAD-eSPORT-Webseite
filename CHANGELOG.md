@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.145.0 (15.12.2026)
+
+### Neu
+
+* Gruppe „start“ der Einstellungen heißt auch im Web „Einstellungen“ (#3032)
+* Verein- und eSports-Seiten an der linken Kante (Teil 3) (#3073)
+
+### Fehlerbehebungen
+
+* Sponsoren-Karte zeigt genau ein Bild – Banner oder Logo (#3065)
+* Team-ID des Vereinskontos für Universal Links und Passkeys unter iOS (#3072)
+
 ## 1.144.0 (15.12.2026)
 
 ### Neu

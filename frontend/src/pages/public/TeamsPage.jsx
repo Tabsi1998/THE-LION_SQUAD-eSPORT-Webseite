@@ -263,8 +263,10 @@ function TeamDetail({ id }) {
     // Ein privates Team zeigt sich nur mit gültigem Link - dann gleich mit „Beitreten“.
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-          <TeamJoinCard teamId={id} token={inviteToken} user={user} onJoined={joinedByLink} />
+        <div className="tls-container tls-section">
+          <div className="tls-read">
+            <TeamJoinCard teamId={id} token={inviteToken} user={user} onJoined={joinedByLink} />
+          </div>
         </div>
       </PublicLayout>
     );
@@ -286,8 +288,10 @@ function TeamDetail({ id }) {
   if (!team && teamLoad.status === "error") {
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-          <LoadState load={teamLoad} errorTitle="Team konnte nicht geladen werden" />
+        <div className="tls-container tls-section">
+          <div className="tls-read">
+            <LoadState load={teamLoad} errorTitle="Team konnte nicht geladen werden" />
+          </div>
         </div>
       </PublicLayout>
     );

@@ -78,9 +78,11 @@ export default function TournamentStandingsPage() {
   if (!t) {
     return (
       <PublicLayout>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-          <SkeletonDetailHeader label="Lade Rangliste" />
-          <SkeletonTable rows={8} columns={5} label="Lade Rangliste" />
+        <div className="tls-container tls-section">
+          <div className="max-w-4xl space-y-8">
+            <SkeletonDetailHeader label="Lade Rangliste" />
+            <SkeletonTable rows={8} columns={5} label="Lade Rangliste" />
+          </div>
         </div>
       </PublicLayout>
     );
@@ -88,64 +90,66 @@ export default function TournamentStandingsPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Eine Brotkrumen-Kette (#2124): kein zusätzliches „← Turnier“ - die Reiter darunter führen weiter. */}
-        <Breadcrumbs items={tournamentCrumbs(t, trail, { tournamentUrl, current: { label: "Rangliste" } })} className="mb-3" />
-        <TournamentTabs tournament={t} accessToken={accessToken} className="mt-3 mb-4" />
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <h1 className="tls-type-title"><ShortCaps>Rangliste</ShortCaps></h1>
-          <div className="flex flex-wrap gap-2">
-            <PrintLink slug={t.slug || t.id} parts="tabelle" from="rangliste" accessToken={accessToken} testId="standings-print-link" className="!text-xs !py-2" />
-            {PUBLIC_RESULT_STATUSES.has(t.status) && (
-              <>
-                <a href={resultPdfUrl} target="_blank" rel="noreferrer" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
-                  <FileDown className="w-3.5 h-3.5" /> Ergebnis-PDF
-                </a>
-                {hasCertificates && (
-                  <a href={certificatePdfUrl} target="_blank" rel="noreferrer" data-testid="standings-certificates" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
-                    <Award className="w-3.5 h-3.5" /> Urkunden
+      <div className="tls-container tls-section">
+        <div className="max-w-4xl">
+          {/* Eine Brotkrumen-Kette (#2124): kein zusätzliches „← Turnier“ - die Reiter darunter führen weiter. */}
+          <Breadcrumbs items={tournamentCrumbs(t, trail, { tournamentUrl, current: { label: "Rangliste" } })} className="mb-3" />
+          <TournamentTabs tournament={t} accessToken={accessToken} className="mt-3 mb-4" />
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <h1 className="tls-type-title"><ShortCaps>Rangliste</ShortCaps></h1>
+            <div className="flex flex-wrap gap-2">
+              <PrintLink slug={t.slug || t.id} parts="tabelle" from="rangliste" accessToken={accessToken} testId="standings-print-link" className="!text-xs !py-2" />
+              {PUBLIC_RESULT_STATUSES.has(t.status) && (
+                <>
+                  <a href={resultPdfUrl} target="_blank" rel="noreferrer" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
+                    <FileDown className="w-3.5 h-3.5" /> Ergebnis-PDF
                   </a>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-        {sections.length > 2 && (
-          <nav className="mt-6 flex flex-wrap gap-2" aria-label="Gruppen" data-testid="standings-group-nav">
-            {sections.map((section) => (
-              <a key={section.key} href={`#gruppe-${section.key}`} className={`tls-type-label tls-btn ${section.mine ? "tls-btn--secondary" : "tls-btn--quiet"} px-3 py-1.5 rounded-sm`}>
-                {section.label}
-              </a>
-            ))}
-          </nav>
-        )}
-        <div className="mt-8 space-y-10">
-          {sections.map((section) => (
-            <section key={section.key} id={section.label ? `gruppe-${section.key}` : undefined} aria-labelledby={section.label ? `gruppe-${section.key}-titel` : undefined} className="scroll-mt-24">
-              {section.label && (
-                <h2 id={`gruppe-${section.key}-titel`} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-section">
-                  {section.label}
-                  {section.mine && <span className="tls-standing-me tls-type-small">Deine Gruppe</span>}
-                </h2>
+                  {hasCertificates && (
+                    <a href={certificatePdfUrl} target="_blank" rel="noreferrer" data-testid="standings-certificates" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
+                      <Award className="w-3.5 h-3.5" /> Urkunden
+                    </a>
+                  )}
+                </>
               )}
-              <StandingsTable
-                rows={section.rows}
-                kind={tableKind(section.rows, { heats })}
-                nameLabel={nameHead(t)}
-                changed={changed}
-                registerRow={registerRow}
-                label={section.label ? `Tabelle ${section.label}` : "Rangliste"}
-                certificateHref={PUBLIC_RESULT_STATUSES.has(t.status) && hasCertificates ? certificateHref : null}
-                tiebreakLabels={tiebreakLabels}
-              />
-            </section>
-          ))}
-        </div>
-        {ruleLines.length > 0 && (
-          <div className="mt-4 space-y-1 tls-type-small text-white/55" data-testid="standings-rules">
-            {ruleLines.map((line) => <p key={line.key} data-rule={line.key}>{line.text}</p>)}
+            </div>
           </div>
-        )}
+          {sections.length > 2 && (
+            <nav className="mt-6 flex flex-wrap gap-2" aria-label="Gruppen" data-testid="standings-group-nav">
+              {sections.map((section) => (
+                <a key={section.key} href={`#gruppe-${section.key}`} className={`tls-type-label tls-btn ${section.mine ? "tls-btn--secondary" : "tls-btn--quiet"} px-3 py-1.5 rounded-sm`}>
+                  {section.label}
+                </a>
+              ))}
+            </nav>
+          )}
+          <div className="mt-8 space-y-10">
+            {sections.map((section) => (
+              <section key={section.key} id={section.label ? `gruppe-${section.key}` : undefined} aria-labelledby={section.label ? `gruppe-${section.key}-titel` : undefined} className="scroll-mt-24">
+                {section.label && (
+                  <h2 id={`gruppe-${section.key}-titel`} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-section">
+                    {section.label}
+                    {section.mine && <span className="tls-standing-me tls-type-small">Deine Gruppe</span>}
+                  </h2>
+                )}
+                <StandingsTable
+                  rows={section.rows}
+                  kind={tableKind(section.rows, { heats })}
+                  nameLabel={nameHead(t)}
+                  changed={changed}
+                  registerRow={registerRow}
+                  label={section.label ? `Tabelle ${section.label}` : "Rangliste"}
+                  certificateHref={PUBLIC_RESULT_STATUSES.has(t.status) && hasCertificates ? certificateHref : null}
+                  tiebreakLabels={tiebreakLabels}
+                />
+              </section>
+            ))}
+          </div>
+          {ruleLines.length > 0 && (
+            <div className="mt-4 space-y-1 tls-type-small text-white/55" data-testid="standings-rules">
+              {ruleLines.map((line) => <p key={line.key} data-rule={line.key}>{line.text}</p>)}
+            </div>
+          )}
+        </div>
       </div>
     </PublicLayout>
   );
