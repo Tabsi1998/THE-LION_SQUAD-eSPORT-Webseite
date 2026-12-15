@@ -53,6 +53,8 @@ export function PublicAchievementsTab({ data, displayName }: { data: PublicAchie
   const groups = useMemo(() => earnedOnlyGroups(data.groups || []), [data.groups]);
   const bars = useMemo(() => categoryProgress(data.groups || []).filter((row) => row.earned > 0), [data.groups]);
   const hiddenFound = Number(data.hidden?.earned || 0);
+  // Wie im Web (#2741): fremde Profile zeigen nur „x von y geheimen gefunden“ - nie welche.
+  const hiddenTotal = Number(data.hidden?.total || 0);
   const shownCount = useProgressiveCount(groups.length, "public", 10, 6);
 
   if (data.achievements_hidden) {
@@ -64,7 +66,7 @@ export function PublicAchievementsTab({ data, displayName }: { data: PublicAchie
   }
   return (
     <View style={styles.root}>
-      {bars.length || hiddenFound > 0 ? (
+      {bars.length || hiddenTotal > 0 ? (
         <View style={styles.bars} testID="profile-category-bars">
           {bars.map((row) => (
             <View key={row.key} style={styles.bar} testID={`profile-category-bar-${row.key}`}>
@@ -78,10 +80,10 @@ export function PublicAchievementsTab({ data, displayName }: { data: PublicAchie
               </View>
             </View>
           ))}
-          {hiddenFound > 0 ? (
+          {hiddenTotal > 0 ? (
             <View style={styles.hiddenFound} testID="profile-hidden-found">
               <Ionicons name="help-circle-outline" size={15} color="#c084fc" />
-              <Text style={styles.hiddenText}>{hiddenFound === 1 ? "Ein geheimer Erfolg gefunden" : `${hiddenFound} geheime Erfolge gefunden`}</Text>
+              <Text style={styles.hiddenText}>{`${hiddenFound} von ${hiddenTotal} geheimen gefunden`}</Text>
             </View>
           ) : null}
         </View>

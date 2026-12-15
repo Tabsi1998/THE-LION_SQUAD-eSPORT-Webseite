@@ -48,7 +48,7 @@ test("öffentlich: Kategorien mit Erreichtem, gefundene Geheime und nur erreicht
   await render(<PublicAchievementsTab data={{ groups: GROUPS, hidden: { total: 13, earned: 2 } }} displayName="Ben" />);
   expect(screen.getByTestId("profile-category-bar-match")).toHaveTextContent("1 von 2", { exact: false });
   expect(screen.queryByTestId("profile-category-bar-fastlap")).toBeNull();
-  expect(screen.getByTestId("profile-hidden-found")).toHaveTextContent("2 geheime Erfolge gefunden", { exact: false });
+  expect(screen.getByTestId("profile-hidden-found")).toHaveTextContent("2 von 13 geheimen gefunden", { exact: false });
   expect(await screen.findByTestId("achievement-group-matches_played")).toBeTruthy();
   // Fremdes Profil: Stand der Stufen, keine Fortschrittszahlen zur nächsten.
   expect(screen.getByText("1 von 2 Stufen")).toBeTruthy();

@@ -2,14 +2,15 @@ import React, { useEffect, useId } from "react";
 import Animated, { useAnimatedProps, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, Polygon, Polyline, RadialGradient, Rect, Stop, TSpan, Text } from "react-native-svg";
 import type { MedalMotionLevel } from "./Medal";
-import { CRESTS, SCENE_MOTIONS, SCENE_PARTS, SCENE_UID, type SceneMove, type SceneNode } from "./sceneArt.generated";
+import { CRESTS, SCENE_MOTIONS, SCENE_PARTS, SCENE_UID, SEAL, SECRETS, type SceneMove, type SceneNode } from "./sceneArt.generated";
 import { restState, sceneState } from "./sceneMotion";
 import { type BadgeSceneProps, registerBadgeScene } from "./scenes";
 
 // Erfolge neu, Stufe 4 Teil B (#2742): zeichnet Szenen und Wappen aus den Daten des Webs (sceneArt.generated.ts) mit
 // react-native-svg - dieselben Ebenen wie SceneArt.jsx. Bewegte Teile („move“) laufen über eine Uhr je Medaille auf dem
 // UI-Thread (useFrameCallback) und nur, solange Badge.tsx Bewegung erlaubt: „full“ alles, „sheen“ (unter 64 px) nur der
-// Glanz, „none“ das Ruhebild wie im Web ohne .tls-badge--animate. Teil B1: die Wappen der legendären Erfolge.
+// Glanz, „none“ das Ruhebild wie im Web ohne .tls-badge--animate. Teil B1: die Wappen der legendären Erfolge, Teil B2: die
+// Szenen der geheimen Erfolge und das Siegel der noch nicht gefundenen.
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 
@@ -141,6 +142,35 @@ export function LegendCrest({ uid, sceneId, motion, year, awardYear }: BadgeScen
   return <G testID={`crest-${sceneId}`}>{renderNodes(crest.medal, ctx, "c")}</G>;
 }
 
+/** Gibt es zu dieser Kennung eine geheime Szene? */
+export function hasSecretScene(sceneId?: string | null): boolean {
+  return Boolean(sceneId && SECRETS[String(sceneId)]);
+}
+
+/** Alle Kennungen der geheimen Szenen - nur für Tests (die Kennungen verraten nichts). */
+export function secretSceneIds(): string[] {
+  return Object.keys(SECRETS);
+}
+
+/** Geheim, gefunden: Runenring, dunkles Glas mit der eigenen Szene, Glanz und zwei Sterne - wie SecretMedal im Web. */
+export function SecretScene({ uid, sceneId, motion }: BadgeSceneProps) {
+  const secret = SECRETS[sceneId];
+  const clock = useSceneClock(motion !== "none");
+  if (!secret) return null;
+  const ctx: Ctx = { uid, clock, level: motion, slots: {}, text: {} };
+  return <G testID={`secret-scene-${sceneId}`}>{renderNodes(secret.medal, ctx, "s")}</G>;
+}
+
+/**
+ * Geheim, noch nicht gefunden: das violette Wachssiegel mit Fragezeichen - ohne jeden Hinweis auf den Erfolg (SealMedal im
+ * Web). Es ruht; nur angetippt kreisen ein paar Sekunden die Runen und das Fragezeichen pulsiert (Badge `awake`).
+ */
+export function SealArt({ uid, motion }: { uid: string; motion: MedalMotionLevel }) {
+  const clock = useSceneClock(motion !== "none");
+  const ctx: Ctx = { uid, clock, level: motion, slots: {}, text: {} };
+  return <G testID="badge-seal">{renderNodes(SEAL, ctx, "w")}</G>;
+}
+
 /** Nur das Wappen (ohne Rahmen) - für das Tuch der Banner in der Verleihung, wie CrestEmblem im Web. Still. */
 export function CrestEmblem({ sceneId, size = 36 }: { sceneId?: string | null; size?: number }) {
   const uid = `crest${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -155,5 +185,6 @@ export function CrestEmblem({ sceneId, size = 36 }: { sceneId?: string | null; s
   );
 }
 
-// Jedes Wappen meldet sich im Register an (scenes.ts) - Badge.tsx findet es über die neutrale Kennung.
+// Jedes Wappen und jede geheime Szene meldet sich im Register an (scenes.ts) - Badge.tsx findet es über die neutrale Kennung.
 for (const id of Object.keys(CRESTS)) registerBadgeScene("legendary", id, LegendCrest);
+for (const id of Object.keys(SECRETS)) registerBadgeScene("secret", id, SecretScene);

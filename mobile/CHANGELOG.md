@@ -13,6 +13,7 @@
 - Mobile: Turnier-Cockpit → Stationen: „Anderes Spiel aufrufen“ an einer freien Station – Spiele, deren Spieler gerade anderswo spielen oder aufgerufen sind, stehen mit „spielt gerade an …“ ausgegraut am Ende. (#2393)
 - Mobile: Turnier-Cockpit: „Alle freien Stationen aufrufen (N)“ mit Rückfrage; lehnt der Server eine Station ab, nennt die Meldung Station und Grund im Klartext. (#2393)
 - Mobile: Erfolge: Jeder legendäre Erfolg trägt jetzt sein eigenes Wappen wie im Web, mit Lichtring, Flammen, Kranz, Edelstein und Band (je nach Erfolg mit Jahreszahl). Es bewegt sich nur, solange man es sieht, und bei „Bewegung reduzieren“ gar nicht. Bei der Verleihung hängt das Wappen auf beiden Bannern. (#2742)
+- Mobile: Erfolge: Gefundene geheime Erfolge zeigen ihre eigene Szene wie im Web. Noch nicht gefundene stehen in der Karte „Geheim“ als violettes Siegel mit „???“, Tipp und wie viele ihn schon gefunden haben; angetippt kreisen ein paar Sekunden die Runen. Fremde Profile zeigen nur „x von y geheimen gefunden“. (#2742)
 
 ## 1.8.0 - 2026-12-13
 
