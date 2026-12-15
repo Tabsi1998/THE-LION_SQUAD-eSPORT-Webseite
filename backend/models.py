@@ -738,6 +738,8 @@ class GameCreate(GameMatchData):
     discord_guild_id: Optional[str] = None
     # Spiel-Rolle im Discord (#629) - leer: „<Kurzname>-Spieler“.
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
+    # Server-Emoji des Spiels für {spiel_emoji} (#2239) - leer: „game_<kurzname>“.
+    discord_emoji_name: Optional[str] = Field(default=None, pattern=r"^([A-Za-z0-9_]{2,32})?$")
 
 
 class GameUpdate(GameMatchData):
@@ -767,6 +769,7 @@ class GameUpdate(GameMatchData):
     confirm_removed_keys: Optional[List[str]] = None
     discord_guild_id: Optional[str] = None
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
+    discord_emoji_name: Optional[str] = Field(default=None, pattern=r"^([A-Za-z0-9_]{2,32})?$")
 
 
 # ---------- Events ----------
