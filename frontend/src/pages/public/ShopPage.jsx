@@ -48,7 +48,7 @@ function ProductCard({ product, memberPrice, eager }) {
           {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
           {product.personalization?.gamertag ? <span className="tls-type-label text-white/60">Mit Gamertag</span> : null}
         </div>
-        <h2 className="tls-type-heading text-white break-words">{product.title}</h2>
+        <h2 className="tls-type-heading text-white break-words [hyphens:auto]">{product.title}</h2>
         {product.teaser ? <p className="tls-type-small text-white/65 break-words">{product.teaser}</p> : null}
         <ColorDots colors={product.colors} />
         <p className="mt-auto tls-type-body text-white" data-testid={`shop-price-${product.slug}`}>

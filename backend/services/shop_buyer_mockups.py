@@ -144,7 +144,7 @@ async def status(db, user: dict, items: list[dict]) -> dict:
     for row in _lines(items):
         target = await _target(db, row)
         base = {"position": row["position"], "product_title": target["title"],
-                "variant_label": row.get("variant_label")}
+                "variant_label": row.get("variant_display") or row.get("variant_label")}
         if target.get("problem"):
             out.append({**base, "state": "unavailable", "detail": target["problem"], "images": []})
             continue

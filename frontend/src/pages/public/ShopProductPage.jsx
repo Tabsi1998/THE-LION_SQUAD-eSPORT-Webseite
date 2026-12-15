@@ -4,8 +4,9 @@ import { api, formatRequestError } from "@/lib/api";
 import { formatCents } from "@/lib/billing";
 import { problemKind } from "@/lib/loadProblem";
 import {
-  cartWithLine, chooseColor, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizesOf,
+  cartWithLine, chooseColor, colorsOf, hasLongWord, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizesOf,
 } from "@/lib/shopStorefront";
+import { publishCart } from "@/lib/shopCart";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicEmptyState, PublicErrorState } from "@/components/tls/PublicEmptyState";
@@ -116,7 +117,9 @@ export default function ShopProductPage() {
     try {
       const { data: cart } = await api.get("/shop/cart");
       const items = cartWithLine(cart?.items, { variant_id: variant.id, quantity, gamertag: withGamertag ? gamertag : "" }, max);
-      await api.put("/shop/cart", { items });
+      const { data: saved } = await api.put("/shop/cart", { items });
+      // Zähler oben rechts zählt sofort mit, die Seitenleiste zeigt, was jetzt im Warenkorb liegt (#3100).
+      publishCart(saved, { open: true });
       setResult({ ok: true, error: "" });
     } catch (exc) {
       setResult({ ok: false, error: formatRequestError(exc, "Das hat nicht geklappt. Bitte noch einmal versuchen.") });
@@ -140,7 +143,7 @@ export default function ShopProductPage() {
               <section aria-labelledby="shop-product-title" className="min-w-0 space-y-4">
                 <ShopProductGallery images={data.images} color={choice.color} title={product.title} />
                 {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
-                <h1 id="shop-product-title" className="tls-type-title break-words">{product.title}</h1>
+                <h1 id="shop-product-title" className={`tls-type-title break-words [hyphens:auto] ${hasLongWord(product.title) ? "tls-title--long" : ""}`}>{product.title}</h1>
                 {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words">{product.description}</p> : null}
                 {areas.length && choice.color ? (
                   <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} onResult={onPreview} />

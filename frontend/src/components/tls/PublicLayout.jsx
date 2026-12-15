@@ -34,6 +34,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { Menu, X, LogOut, Shield, ShieldCheck, Megaphone, ArrowUp, Smartphone, ClipboardList, UserRound, Eye } from "lucide-react";
 import { isAnyAdmin, mfaSetupPath, showsDutyEntry } from "@/lib/permissions";
 import { UserMenu } from "@/components/tls/UserMenu";
+import { ShopCartButton } from "@/components/tls/ShopCart";
 import { Suspense, useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { OfflineBar } from "@/components/tls/OfflineBar";
 import { RouteProgress } from "@/components/tls/RouteProgress";
@@ -139,6 +140,8 @@ export function PublicLayout({ children }) {
           <MainNav isClubMember={isClubMember} signedIn={Boolean(user)} badges={{ community: unreadChats }} />
           <div className="flex items-center gap-2">
             <GlobalSearch />
+            {/* Warenkorb (#3100): im Shop immer, sonst nur mit Inhalt - nur mit Konto. */}
+            <ShopCartButton signedIn={Boolean(user)} />
             {user ? (
               <>
                 {/* Lädt die Glocke nicht, bleibt still ihr Platz frei - die Kopfzeile kippt nicht (#936). */}

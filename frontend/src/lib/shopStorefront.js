@@ -106,3 +106,9 @@ export async function blobErrorText(error, fallback) {
   if (error?.response?.status === 429) return "Zu viele Vorschauen hintereinander. Bitte kurz warten.";
   return fallback;
 }
+
+/** Ein Produkttitel mit einem langen Wort („Vereinsmitgliedershirt“, #3100) kommt eine Schriftstufe kleiner, damit das
+ * Wort nicht mitten drin umbricht. Ab 14 Buchstaben in einem Wort. */
+export function hasLongWord(title, limit = 14) {
+  return String(title || "").split(/[\s/-]+/).some((word) => word.length >= limit);
+}
