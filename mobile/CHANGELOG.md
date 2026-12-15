@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Links auf die neuen Website-Adressen `/einstellungen/…` (so heißt „Mein Bereich“ im Web jetzt) öffnen in der App dieselbe Stelle wie `/mein-bereich/…` – aus Mails, Push, Themen und als App-Link; Profil und Konto & Sicherheit bleiben wie bisher im Browser. (#2753)
 - Mobile: Turnierleitung: neuer Reiter „Check-in“ (nur mit Check-in-Recht) – „13 von 16 da“ mit Balken, Suche (ß wie ss, Akzente egal), Filter „Fehlen noch“, „Da“ und „Alle“; je Zeile „Da“, „Rückgängig“ und „Nicht erschienen“, Teams mit Aufstellung. Der Zähler stimmt sofort beim Tippen, bei einem Fehler springt die Zeile zurück. Wie im Web. (#2393)
 - Mobile: Turnierleitung → Check-in: Rückfrage vor „Nicht erschienen“, wenn dann jemand von der Warteliste nachrückt – die Meldung nennt die Nachrücker mit Namen; „Turnier ist voll“ fragt nach, bevor überbucht wird. (#2393)
 - Mobile: Turnierleitung → Check-in: Eine ausstehende Anmeldung zeigt „Erst freigeben“ und öffnet dafür die Turnierverwaltung im Web; Startgeld offen bzw. vor Ort steht als Etikett, kassiert wird im Web. (#2393)
