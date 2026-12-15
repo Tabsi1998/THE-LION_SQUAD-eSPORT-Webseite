@@ -382,6 +382,14 @@ async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict =
         _raise(exc)
 
 
+@admin_router.post("/{event_id}/tally/guests/{guest_key}/payments/{payment_id}/revoke")
+async def admin_revoke_payment(event_id: str, guest_key: str, payment_id: str, body: RevokeIn, me: dict = Depends(require_cashier())):
+    try:
+        return await event_tally.revoke_payment(get_db(), await _event(event_id), me, guest_key, payment_id, body.reason)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
 class SaleIn(BaseModel):
     account_id: StrictInt = Field(ge=1, le=10**9)
     # Der Betrag, den die Kasse gesehen hat - hat er sich geändert, wird nichts gebucht.

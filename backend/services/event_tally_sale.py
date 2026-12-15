@@ -49,8 +49,8 @@ async def bookable(db, event_id: str) -> dict:
         {"event_id": event_id, "revoked_at": None},
         {"_id": 0, "guest_key": 1, "drink_id": 1, "drink_name": 1, "price_cents": 1},
     ).to_list(200000)
-    payments = {row["guest_key"]: int(row.get("paid_cents") or 0) for row in await db.event_tally_payments.find(
-        {"event_id": event_id}, {"_id": 0, "guest_key": 1, "paid_cents": 1}).to_list(50000)}
+    # Aus den Zahlungszeilen (Teil 3): stornierte Zahlungen zählen nicht.
+    payments = (await event_tally.paid_by_guest(db, [event_id])).get(event_id, {})
     totals: dict[str, int] = {}
     for mark in marks:
         totals[mark["guest_key"]] = totals.get(mark["guest_key"], 0) + int(mark.get("price_cents") or 0)

@@ -55,7 +55,8 @@ async def test_cashier_sees_people_hours_and_drinks_without_revoked_marks(flow, 
     _leitung, event, people, kassier, bier, cola = await stats_setup(flow, clock)
     data = await stats(flow, kassier, event)
 
-    assert data["totals"] == {"marks": 4, "revoked": 1, "total_cents": 1250, "guests": 2, "peak_label": "21:00", "peak_count": 3}
+    assert data["totals"] == {"marks": 4, "revoked": 1, "total_cents": 1250, "guests": 2, "peak_label": "21:00", "peak_count": 3,
+                              "paid_cents": 0, "payments": 0, "payments_revoked": 0, "split_payers": 0}
     assert [(row["name"], row["count"], row["total_cents"], row["share"]) for row in data["drinks"]] == [
         ("Bier", 3, 1050, 75.0), ("Cola", 1, 200, 25.0)], "meistgetrunken zuerst, die zurückgenommene Cola zählt nicht"
 
@@ -101,8 +102,8 @@ async def test_csv_exports_have_no_mail_or_account_ids_and_are_logged(flow, cloc
     base = f"/api/admin/events/{event['id']}/tally/stats/export"
 
     lines = csv_lines(await flow.get(base))
-    assert lines[0] == "Name;Art;Bier;Cola;Striche;Summe €"
-    assert lines[1:] == ["max;Angemeldet;1;0;1;3,50", "paula;Angemeldet;2;1;3;9,00"]
+    assert lines[0] == "Name;Art;Bier;Cola;Striche;Summe €;Bezahlt €;Zahlungen"
+    assert lines[1:] == ["max;Angemeldet;1;0;1;3,50;0,00;0", "paula;Angemeldet;2;1;3;9,00;0,00;0"]
 
     hours = csv_lines(await flow.get(base, params={"view": "hours"}))
     assert hours == ["Stunde ab;Bier;Cola;Striche", "31.12.2026 21:00;2;1;3", "31.12.2026 22:00;0;0;0", "31.12.2026 23:00;1;0;1"]

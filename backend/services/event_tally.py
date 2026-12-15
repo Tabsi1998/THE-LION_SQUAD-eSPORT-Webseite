@@ -46,6 +46,12 @@ Anzeige-Schlüssel der TV-Tafeln, gespeichert nur als Hash. Er liest im Zeitfens
 und setzt Striche, sonst nichts: keine Summen anderer, keine Event-Seite, keine Verwaltung. Nur direkt nach dem Setzen
 nennt er die Summe des Gasts, für den gerade getippt wurde.
 
+**Zahlungen sind Zeilen** (#2633, Stufe 2, Teil 3): je Gast eine Zeile in ``event_tally_payments`` mit der Liste
+``entries`` - jede Zahlung mit Betrag, Zeit und wer abgehakt hat. Bezahlt ist die Summe der nicht stornierten Zahlungen;
+``paid_cents``, ``paid_at`` und ``paid_by`` stehen daneben als Abbild (letzte Zahlung). Abhaken bucht den Rest bis zum
+Betrag, den die Kasse gesehen hat; „Haken weg“ storniert nur die **letzte** Zahlung - frühere Teilzahlungen bleiben.
+Storniert wird nie gelöscht (``revoked_*``). Ein Stand von vor Teil 3 (nur die Summe) gilt als eine Zahlung.
+
 **Datenschutz**: Striche und Zahlungsstand gehören zur Person - Auskunft unter ``event_tally_marks`` und
 ``event_tally_payments``. Bei der Kontolöschung bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird
 überschrieben - wie bei den Anmeldungen. Aufbewahrt wird wie die Anmeldungen: mit dem Event.
@@ -252,6 +258,39 @@ def _drink(doc: dict, drink_id: str, *, allow_inactive: bool = False) -> dict:
     if not drink or (not allow_inactive and not drink.get("active", True)):
         raise TallyError(409, "Dieses Getränk steht nicht (mehr) auf der Liste – bitte neu laden.")
     return drink
+
+
+def payment_entries(payment: dict | None) -> list[dict]:
+    """Die Zahlungen eines Gasts, älteste zuerst (Teil 3). Ein Stand von vor Teil 3 kennt nur die Summe - er gilt als eine
+    Zahlung mit fester Kennung, damit die Kasse auch sie stornieren kann."""
+    payment = payment or {}
+    if "entries" in payment:
+        return [dict(entry) for entry in payment.get("entries") or []]
+    cents = int(payment.get("paid_cents") or 0)
+    if cents <= 0:
+        return []
+    return [{"id": f"alt-{payment.get('id') or payment.get('guest_key') or ''}", "cents": cents,
+             "paid_at": payment.get("paid_at") or payment.get("updated_at"), "paid_by": payment.get("paid_by"),
+             "revoked_at": None, "revoked_by": None, "revoke_reason": ""}]
+
+
+def _active_entries(entries: list[dict]) -> list[dict]:
+    return [entry for entry in entries if not entry.get("revoked_at")]
+
+
+def paid_sum(payment: dict | None) -> int:
+    """Bezahlt ist, was in nicht stornierten Zahlungen steht."""
+    return sum(int(entry.get("cents") or 0) for entry in _active_entries(payment_entries(payment)))
+
+
+async def paid_by_guest(db, event_ids: list[str]) -> dict[str, dict[str, int]]:
+    """Je Event und Gast die Summe der Zahlungen - für Übersicht, Statistik und Barverkauf in Dolibarr."""
+    out: dict[str, dict[str, int]] = {}
+    async for row in db.event_tally_payments.find({"event_id": {"$in": list(event_ids)}},
+                                                  {"_id": 0, "id": 1, "event_id": 1, "guest_key": 1, "paid_cents": 1,
+                                                   "paid_at": 1, "paid_by": 1, "updated_at": 1, "entries": 1}):
+        out.setdefault(row["event_id"], {})[row["guest_key"]] = paid_sum(row)
+    return out
 
 
 def pay_state(total_cents: int, paid_cents: int) -> dict:
@@ -483,7 +522,11 @@ async def _payments(db, event_id: str, keys: list[str] | None = None) -> dict[st
     query: dict = {"event_id": event_id}
     if keys is not None:
         query["guest_key"] = {"$in": keys}
-    return {row["guest_key"]: row async for row in db.event_tally_payments.find(query, {"_id": 0})}
+    rows = {row["guest_key"]: row async for row in db.event_tally_payments.find(query, {"_id": 0})}
+    for row in rows.values():
+        # Die Summe kommt aus den Zahlungen (Teil 3) - nie aus einem alten Abbild.
+        row["paid_cents"] = paid_sum(row)
+    return rows
 
 
 async def _guest_total(db, event_id: str, key: str) -> int:
@@ -640,6 +683,7 @@ async def _admin_data(db, event: dict) -> dict:
             "revoked_count": revoked.get(key, {}).get("count", 0),
             **pay_state(total.get("total_cents", 0), payment.get("paid_cents") or 0),
             "paid_at": payment.get("paid_at"), "paid_by_name": people.get(payment.get("paid_by") or "", ""),
+            "payment_count": len(_active_entries(payment_entries(payment))),
         })
     rows.sort(key=lambda row: (_normalized(row["name"]), row["tag"], row["key"]))
     counts: dict[str, int] = {}
@@ -674,7 +718,7 @@ async def tally_overview(db) -> list[dict]:
         {"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "start_date": 1, "status": 1}).to_list(len(ids))}
     marks = await db.event_tally_marks.find({"event_id": {"$in": ids}, "revoked_at": None},
                                             {"_id": 0, "event_id": 1, "guest_key": 1, "price_cents": 1}).to_list(200000)
-    payments = await db.event_tally_payments.find({"event_id": {"$in": ids}}, {"_id": 0, "event_id": 1, "guest_key": 1, "paid_cents": 1}).to_list(50000)
+    payments = await paid_by_guest(db, ids)
     stock = await event_tally_stock.overview_counts(db, ids)
     out = []
     for doc in docs:
@@ -683,7 +727,7 @@ async def tally_overview(db) -> list[dict]:
             continue
         own = [mark for mark in marks if mark["event_id"] == event["id"]]
         sums = _totals(own)
-        paid = {row["guest_key"]: int(row.get("paid_cents") or 0) for row in payments if row["event_id"] == event["id"]}
+        paid = payments.get(event["id"], {})
         total = sum(entry["total_cents"] for entry in sums.values())
         collected = sum(min(paid.get(key, 0), entry["total_cents"]) for key, entry in sums.items())
         out.append({**event, "closed": bool(doc.get("closed_at")), "total_cents": total, "paid_cents": collected,
@@ -711,11 +755,19 @@ async def admin_guest_marks(db, event: dict, key: str) -> dict:
         })
     active = [row for row in rows if not row.get("revoked_at")]
     payment = (await _payments(db, event["id"], [key])).get(key) or {}
+    entries = payment_entries(payment)
+    payers = await _names(db, [entry.get("paid_by") for entry in entries] + [entry.get("revoked_by") for entry in entries])
+    payments = [{
+        "id": entry["id"], "cents": int(entry.get("cents") or 0), "paid_at": entry.get("paid_at"),
+        "paid_by_name": payers.get(entry.get("paid_by") or "", ""), "revoked_at": entry.get("revoked_at"),
+        "revoked_by_name": payers.get(entry.get("revoked_by") or "", ""), "revoke_reason": entry.get("revoke_reason") or "",
+        "can_revoke": not entry.get("revoked_at"),
+    } for entry in reversed(entries)]
     name = next((row.get("guest_name") for row in reversed(rows) if row.get("guest_name")), "") or payment.get("guest_name") or ""
     if not name:
         guest = _guest_for_key(await _registration_for_key(db, event, key), key)
         name = (guest or {}).get("name") or "Teilnehmer"
-    return {"key": key, "name": name, "closed": is_closed(doc), "marks": marks, "count": len(active),
+    return {"key": key, "name": name, "closed": is_closed(doc), "marks": marks, "payments": payments, "count": len(active),
             "revoked_count": len(rows) - len(active),
             **pay_state(sum(int(row.get("price_cents") or 0) for row in active), payment.get("paid_cents") or 0)}
 
@@ -899,40 +951,99 @@ async def admin_revoke_mark(db, event: dict, me: dict, mark_id: str, reason: str
 
 # ---------------------------------------------------------------- Bezahlt
 
-async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_cents: int | None = None) -> dict:
-    """„bezahlt“ abhaken: festgehalten wird der Betrag, den die Verwaltung gesehen und kassiert hat (``amount_cents``).
-    Kommt danach ein Strich dazu, ist der Gast wieder offen - mit dem Rest. Abhaken zurücknehmen setzt auf 0.
-    Nur für Gäste, die es bei diesem Event gibt (Anmeldung oder Striche)."""
+async def _paid_guest(db, event: dict, key: str) -> tuple[str, str, dict | None]:
+    """Nur Gäste, die es bei diesem Event gibt (Anmeldung oder Striche)."""
     kind, ref = split_key(key)
     # Schlüssel und Anmeldung müssen zusammenpassen wie in ``_guest`` (Nachprüfung B): „user:walkin:…“ ist kein Gast, eine
     # Begleitung einer fremden Anmeldung auch nicht.
     guest = _guest_for_key(await _registration_for_key(db, event, key), key)
     if not guest and not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
         raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
-    total = await _guest_total(db, event["id"], key)
-    now = now_utc().isoformat()
-    existing = (await _payments(db, event["id"], [key])).get(key) or {}
-    if paid:
-        cents = total if amount_cents is None else int(amount_cents)
-        if cents <= 0:
-            raise TallyError(400, "Ohne Striche gibt es nichts zu bezahlen.")
-        if cents > PRICE_MAX_CENTS * MARKS_PER_GUEST:
-            raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
-        fields = {"paid_cents": cents, "paid_at": now, "paid_by": me["id"]}
-    else:
-        fields = {"paid_cents": 0, "paid_at": None, "paid_by": None, "unpaid_at": now, "unpaid_by": me["id"]}
+    return kind, ref, guest
+
+
+async def _save_payments(db, event: dict, key: str, kind: str, ref: str, guest: dict | None, existing: dict,
+                         entries: list[dict], now: str) -> None:
+    """Die Zahlungen eines Gasts in einem Schreibvorgang - mit der Summe und der letzten Zahlung als Abbild."""
+    active = _active_entries(entries)
+    last = active[-1] if active else {}
     name = (guest or {}).get("name") or ""
     user_id = ref if kind == GUEST_USER else (guest or {}).get("user_id") if kind == GUEST_COMPANION else None
+    fields = {"entries": entries, "paid_cents": sum(int(entry.get("cents") or 0) for entry in active),
+              "paid_at": last.get("paid_at"), "paid_by": last.get("paid_by"), "guest_kind": kind,
+              "user_id": user_id or existing.get("user_id"),
+              "registration_id": (guest or {}).get("registration_id") or existing.get("registration_id"), "updated_at": now}
+    if not existing.get("anonymized_at"):
+        # Ein geschwärzter Name bleibt geschwärzt.
+        fields["guest_name"] = name or existing.get("guest_name") or ""
     await db.event_tally_payments.update_one(
         {"event_id": event["id"], "guest_key": key},
-        {"$set": {**fields, "guest_kind": kind, "user_id": user_id or existing.get("user_id"),
-                  "registration_id": (guest or {}).get("registration_id") or existing.get("registration_id"),
-                  "guest_name": name or existing.get("guest_name") or "", "updated_at": now},
-         "$setOnInsert": {"id": new_id(), "created_at": now}},
+        {"$set": fields, "$setOnInsert": {"id": existing.get("id") or new_id(), "created_at": now}},
         upsert=True,
     )
-    await _audit(db, "event.tally.paid" if paid else "event.tally.unpaid", me["id"], event,
-                 {"guest_key": key, "cents": fields["paid_cents"], "total_cents": total})
+
+
+async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_cents: int | None = None) -> dict:
+    """„bezahlt“ abhaken (Teil 3): eine neue Zahlung über den Rest bis zu dem Betrag, den die Kasse gesehen und kassiert hat
+    (``amount_cents``, sonst die aktuelle Summe). Ist das schon bezahlt (Doppeltipp, zweite Kasse), kommt keine Zahlung dazu.
+    Kommt danach ein Strich dazu, ist der Gast wieder offen - mit dem Rest. „Haken weg“ storniert nur die letzte Zahlung."""
+    kind, ref, guest = await _paid_guest(db, event, key)
+    audit = None
+    try:
+        async with _lock(db, event["id"]):
+            total = await _guest_total(db, event["id"], key)
+            existing = await db.event_tally_payments.find_one({"event_id": event["id"], "guest_key": key}, {"_id": 0}) or {}
+            entries = payment_entries(existing)
+            already = sum(int(entry.get("cents") or 0) for entry in _active_entries(entries))
+            now = now_utc().isoformat()
+            if paid:
+                target = total if amount_cents is None else int(amount_cents)
+                if target <= 0:
+                    raise TallyError(400, "Ohne Striche gibt es nichts zu bezahlen.")
+                if target > PRICE_MAX_CENTS * MARKS_PER_GUEST:
+                    raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
+                if target > already:
+                    entry = {"id": new_id(), "cents": target - already, "paid_at": now, "paid_by": me["id"],
+                             "revoked_at": None, "revoked_by": None, "revoke_reason": ""}
+                    entries.append(entry)
+                    audit = ("event.tally.paid", {"guest_key": key, "payment_id": entry["id"], "cents": entry["cents"],
+                                                  "paid_cents": target, "total_cents": total})
+            else:
+                last = next((entry for entry in reversed(entries) if not entry.get("revoked_at")), None)
+                if last:
+                    last.update({"revoked_at": now, "revoked_by": me["id"], "revoke_reason": ""})
+                    audit = ("event.tally.unpaid", {"guest_key": key, "payment_id": last["id"], "cents": int(last.get("cents") or 0),
+                                                    "paid_cents": already - int(last.get("cents") or 0), "total_cents": total})
+            if audit:
+                await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
+    except MutationLockBusy as exc:
+        raise TallyError(409, BUSY_TEXT) from exc
+    if audit:
+        await _audit(db, audit[0], me["id"], event, audit[1])
+    return await admin_guest_marks(db, event, key)
+
+
+async def revoke_payment(db, event: dict, me: dict, key: str, payment_id: str, reason: str = "") -> dict:
+    """Eine bestimmte Zahlung stornieren (Teil 3) - etwa eine falsch abgehakte Teilzahlung. Sie bleibt mit Zeit, Person und
+    Grund in der Liste stehen."""
+    kind, ref, guest = await _paid_guest(db, event, key)
+    note = _reason(reason, required=False)
+    try:
+        async with _lock(db, event["id"]):
+            existing = await db.event_tally_payments.find_one({"event_id": event["id"], "guest_key": key}, {"_id": 0}) or {}
+            entries = payment_entries(existing)
+            entry = next((row for row in entries if row.get("id") == payment_id), None)
+            if not entry:
+                raise TallyError(404, "Diese Zahlung gibt es nicht.")
+            if entry.get("revoked_at"):
+                raise TallyError(409, "Diese Zahlung ist schon storniert.")
+            now = now_utc().isoformat()
+            entry.update({"revoked_at": now, "revoked_by": me["id"], "revoke_reason": note})
+            await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
+    except MutationLockBusy as exc:
+        raise TallyError(409, BUSY_TEXT) from exc
+    await _audit(db, "event.tally.payment_revoke", me["id"], event,
+                 {"guest_key": key, "payment_id": payment_id, "cents": int(entry.get("cents") or 0), "reason": note})
     return await admin_guest_marks(db, event, key)
 
 
@@ -1412,6 +1523,8 @@ async def revoke_terminal_link(db, event: dict, me: dict, link_id: str) -> dict:
 
 CSV_PEOPLE = ("Name", "Art", "Angemeldet", "Striche", "Summe €", "Bezahlt €", "Offen €", "Stand", "Abgehakt am", "Abgehakt von")
 CSV_MARKS = ("Name", "Getränk", "Preis €", "Gesetzt am", "Weg", "Gerät", "Zurückgenommen am", "Grund")
+CSV_PAYMENTS = ("Name", "Betrag €", "Bezahlt am", "Abgehakt von", "Storniert am", "Storniert von", "Grund")
+CSV_VIEWS = ("people", "marks", "payments")
 
 
 def _euro(cents) -> str:
@@ -1433,9 +1546,10 @@ def _csv_name(row: dict) -> str:
 
 
 async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
-    """Die Strichliste als CSV: je Person Summe und Stand (``people``) oder jeder Strich mit Protokoll (``marks``).
+    """Die Strichliste als CSV: je Person Summe und Stand (``people``), jeder Strich mit Protokoll (``marks``) oder jede
+    Zahlung samt Storno (``payments``, Teil 3).
     Keine Mail-Adresse, keine Konto-Kennung; eine Zelle wird nie zur Formel. Jeder Abruf steht im Protokoll."""
-    if view not in ("people", "marks"):
+    if view not in CSV_VIEWS:
         raise TallyError(400, "Unbekannte Ansicht.")
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
@@ -1449,6 +1563,24 @@ async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
                 row.get("paid_by_name") or "",
             )])
         count = len(data["guests"])
+    elif view == "payments":
+        data = await _admin_data(db, event)
+        names = {row["key"]: _csv_name(row) for row in data["guests"]}
+        payments = await _payments(db, event["id"])
+        rows = []
+        for key, payment in payments.items():
+            # Geschwärzt bleibt geschwärzt - dann gilt der überschriebene Name an der Zahlung.
+            name = payment.get("guest_name") if payment.get("anonymized_at") else names.get(key) or payment.get("guest_name")
+            rows += [(name or "Teilnehmer", entry) for entry in payment_entries(payment)]
+        rows.sort(key=lambda row: str(row[1].get("paid_at") or ""))
+        people = await _names(db, [entry.get("paid_by") for _name, entry in rows] + [entry.get("revoked_by") for _name, entry in rows])
+        writer.writerow(CSV_PAYMENTS)
+        for name, entry in rows:
+            writer.writerow([safe_cell(value) for value in (
+                name, _euro(entry.get("cents")), _csv_moment(entry.get("paid_at")), people.get(entry.get("paid_by") or "", ""),
+                _csv_moment(entry.get("revoked_at")), people.get(entry.get("revoked_by") or "", ""), entry.get("revoke_reason") or "",
+            )])
+        count = len(rows)
     else:
         rows = await _marks(db, event["id"], active_only=False)
         writer.writerow(CSV_MARKS)
@@ -1516,4 +1648,7 @@ EXPORT_PAYMENT_FIELDS = ("event_id", "guest_key", "paid_cents", "paid_at", "upda
 
 
 def export_payment(row: dict) -> dict:
-    return {key: row.get(key) for key in EXPORT_PAYMENT_FIELDS}
+    """Auskunft: Summe und jede eigene Zahlung (Betrag, Zeit, Storno) - ohne Kennungen der Kasse."""
+    return {**{key: row.get(key) for key in EXPORT_PAYMENT_FIELDS}, "paid_cents": paid_sum(row),
+            "payments": [{"cents": int(entry.get("cents") or 0), "paid_at": entry.get("paid_at"), "revoked_at": entry.get("revoked_at")}
+                         for entry in payment_entries(row)]}
