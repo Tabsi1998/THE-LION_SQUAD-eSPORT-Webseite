@@ -2,6 +2,7 @@ import axios from "axios";
 import { emitApiInvalidation } from "./apiInvalidation";
 import { noteFresh, noteRequestFailed } from "./network";
 import { isWritePauseError, noteWritePause, retryAfterSeconds } from "./writePause";
+import { holdUpdate } from "./autoUpdate";
 import { formatMonth, formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { CHANNEL_HEADER } from "./newsChannels";
@@ -144,6 +145,9 @@ function attachRequestInterceptors(client) {
     }
     if (UNSAFE_METHODS.has(method)) {
       applyCsrfHeader(config);
+      // Speichern, Check-in, Bezahlen, Upload (#3024): solange die Anfrage läuft, lädt keine neue Website-Version.
+      config._tlsReleaseUpdate?.();
+      config._tlsReleaseUpdate = holdUpdate();
     }
     return config;
   });
@@ -154,6 +158,7 @@ let refreshPromise = null;
 function attachResponseInterceptors(client) {
   client.interceptors.response.use(
     (response) => {
+      response.config?._tlsReleaseUpdate?.();
       // Eine echte Antwort: das Netz ist da (#1152, Offline-Leiste).
       noteFresh();
       const method = (response.config?.method || "get").toUpperCase();
@@ -168,6 +173,7 @@ function attachResponseInterceptors(client) {
       return response;
     },
     async (error) => {
+      error.config?._tlsReleaseUpdate?.();
       // Kein Netz: der Abruf kam ohne Antwort zurück (abgebrochene Abrufe zählen nicht) - die Leiste kommt nur, wenn auch
       // der Browser offline meldet. Ein einzelner geblockter Abruf (Werbeblocker, Firmen-Filter) ist kein „Offline“.
       if (!error.response && error.code !== "ERR_CANCELED" && !axios.isCancel(error)) noteRequestFailed();

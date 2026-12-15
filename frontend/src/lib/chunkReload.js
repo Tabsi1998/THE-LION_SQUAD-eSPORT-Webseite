@@ -3,8 +3,8 @@ import { lazy } from "react";
 // Veralteter Baustein nach einem Deploy (#2080): Ein Tab, der vor dem Update offen war, kennt noch die alten
 // Dateinamen (etwa ReferenceRoundPage-abc123.js); die gibt es nach dem Deploy nicht mehr. Statt Fehlerseite und
 // Fehler-Log lädt die Seite dann einmal neu und holt den neuen Stand. Der Merker mit Zeitstempel in sessionStorage
-// verhindert eine Schleife: Schlägt es gleich nach dem Neuladen wieder fehl, bleibt es bei der Fehlerseite bzw. dem
-// Hinweis „Neu laden“. Ein späteres Update (nach RELOAD_WINDOW_MS) darf wieder einmal neu laden.
+// verhindert eine Schleife: Schlägt es gleich nach dem Neuladen wieder fehl, bleibt es bei der Fehlerseite bzw. einem
+// leisen Hinweis. Ein späteres Update (nach RELOAD_WINDOW_MS) darf wieder einmal neu laden.
 // Zusammenspiel: `vite:preloadError` (index.jsx) und der Wrapper um die Lazy-Seiten (App.jsx) fragen beide hier -
 // wer zuerst kommt, lädt neu, der andere wartet mit; geladen wird je Seitenleben höchstens einmal.
 
@@ -83,8 +83,8 @@ const Nothing = () => null;
 /** Ein dynamischer Import für Hintergrund-Bausteine (#936): Lädt die Datei nicht (veraltet nach einem Deploy, Netz
  *  weg), steht an ihrer Stelle `fallback` (sonst nichts) - die Seite lädt nicht neu und zeigt keine Fehlerkarte.
  *  Ganz still ist es nicht immer: Scheitert dabei das Vorladen einer Abhängigkeit, meldet Vite `vite:preloadError`,
- *  und index.jsx zeigt den Hinweis „Eine neue Website-Version ist verfügbar …“ mit „Neu laden“ - die Person
- *  entscheidet. Andere Fehler (ein Absturz im Baustein) gehen unverändert an die Fehlergrenze weiter. */
+ *  und index.jsx lädt die Seite im nächsten sicheren Moment einmal neu (lib/autoUpdate.js, #3024) - nie mitten in
+ *  ungespeicherten Eingaben. Andere Fehler (ein Absturz im Baustein) gehen unverändert an die Fehlergrenze weiter. */
 export function importOptional(factory, fallback = Nothing) {
   return factory().catch((error) => {
     if (isChunkLoadError(error)) return { default: fallback };
