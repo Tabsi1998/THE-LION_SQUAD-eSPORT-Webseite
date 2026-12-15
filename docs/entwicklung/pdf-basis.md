@@ -1,4 +1,4 @@
-# PDF-Stil
+# PDF-Basis
 
 Alle PDFs, die die Website selbst baut, laufen über einen gemeinsamen Stil: `backend/services/pdf_style.py` (#3089).
 Dort stehen Farben, Schriften, Ränder, der Seitenrahmen (Grund, Akzentlinie, Fuß), die Absatz- und Tabellenstile und
@@ -49,3 +49,19 @@ python scripts/pdf_previews.py /tmp/pdf-vorschau --only urkunde qr-schild
 
 Ein neues PDF: Baustein bauen, mit `pdf_style.new_document` bzw. `pdf_style.new_canvas` anfangen, Farben und Schriften
 aus `pdf_style` nehmen und einen Eintrag in `pdf_catalog.builders()` ergänzen.
+
+## Die Designvorgabe übernehmen
+
+Die Vorgabe aus #3089 (Designer-PR „PDF-Stilvorgabe und Premium-Urkunde“) lässt sich größtenteils über Werte in `pdf_style.py` übernehmen:
+
+| Vorgabe | Stelle in `pdf_style.py` |
+| --- | --- |
+| Asap/Rajdhani statt Helvetica | `FONT`, `FONT_BOLD` auf `PRINT_FONT`, `PRINT_FONT_BOLD` stellen – `register_fonts()` läuft schon vor jedem Dokument |
+| Ränder 18 mm | `MARGIN` |
+| Kante oben 2 mm | `ACCENT_BAR` |
+| Farben (Tinte, Linie, Hauch, Türkis-Tinte) | Abschnitt **Farben** – die Werte stimmen schon überein |
+| Tabellen ohne senkrechte Linien, Zebra, Kopflinie in Tinte | `table_style()`, `text_table_style()` |
+| Fuß mit Linie und drei Feldern | `draw_footer()` |
+
+Mit Aufbau verbunden und darum nicht nur Werte: der neue Kopf (Dokumentart rechts), der Titelblock, das Sponsorenband und die
+Premium-Urkunde. Diese Teile kommen in eigenen PRs, wenn die Vorgabe abgenommen ist.

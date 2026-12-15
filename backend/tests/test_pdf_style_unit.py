@@ -32,12 +32,15 @@ from services import pdf_style  # noqa: E402
 pymupdf = pytest.importorskip("pymupdf", reason="pymupdf liest die erzeugten PDFs")
 
 SCREEN_FONTS = {
-    pdf_style.FONT,
-    pdf_style.FONT_BOLD,
-    pdf_style.FONT_ITALIC,
-    pdf_style.FONT_MONO,
+    pdf_style.embedded_name(font)
+    for font in (
+        pdf_style.FONT,
+        pdf_style.FONT_BOLD,
+        pdf_style.FONT_ITALIC,
+        pdf_style.FONT_MONO,
+    )
 }
-PRINT_FONTS = {pathlib.Path(name).stem for name in pdf_style.PRINT_FONT_FILES.values()}
+PRINT_FONTS = {pdf_style.embedded_name(font) for font in pdf_style.PRINT_FONT_FILES}
 BUILDERS = pdf_catalog.builders()
 
 
@@ -103,6 +106,8 @@ FORBIDDEN = {
         r"[\"'](Helvetica|Courier|Times|TLSPrint-)[\w-]*[\"']"
     ),
     "eigenes Dokument": re.compile(r"\b(SimpleDocTemplate|BaseDocTemplate|Canvas)\("),
+    # Ohne Schrift im Tabellenstil setzt reportlab in jeder Zelle Helvetica.
+    "eigener Tabellenstil": re.compile(r"\bTableStyle\("),
 }
 
 
@@ -174,6 +179,7 @@ def test_the_guard_would_catch_an_own_style():
         "doc = SimpleDocTemplate(buf, pagesize=A4)",
         "c = pdf_canvas.Canvas(buf)",
         "BLUE = CMYKColor(0.73, 0.13, 0, 0)",
+        "table.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP')]))",
     ]
     for sample in samples:
         assert any(pattern.search(sample) for pattern in FORBIDDEN.values()), sample

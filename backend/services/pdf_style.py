@@ -12,6 +12,7 @@ Nicht hier: Rechnungen, Belege und Statuten - die baut Dolibarr; die Website rei
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from typing import Iterable
 from zoneinfo import ZoneInfo
 
@@ -19,7 +20,9 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, StyleSheet1, getSampleStyleSheet
 from reportlab.lib.units import cm
+from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.platypus import Flowable, SimpleDocTemplate, TableStyle
 
@@ -101,20 +104,22 @@ PRINT_PAPER_TEXT_RGB = (70, 80, 92)
 PRINT_ACCENT_CMYK = (0.73, 0.13, 0.0, 0.0)
 
 # ---------------------------------------------------------------- Schriften
-# Bildschirm-PDFs: die eingebauten PDF-Schriften (keine Einbettung, kleine Dateien).
-FONT = "Helvetica"
-FONT_BOLD = "Helvetica-Bold"
-FONT_ITALIC = "Helvetica-Oblique"
-FONT_MONO = "Courier"
-# Druck-PDFs: Asap und Rajdhani (SIL OFL, ``backend/assets/print``), eingebettet von ``print_kit.register_fonts``.
+# Eingebettete Schriften: Asap und Rajdhani (SIL OFL, ``backend/assets/print``), angemeldet von ``register_fonts``.
 PRINT_FONT = "TLSPrint-Asap"
 PRINT_FONT_BOLD = "TLSPrint-Asap-Bold"
 PRINT_FONT_NUM = "TLSPrint-Rajdhani-Bold"
+FONT_DIR = Path(__file__).resolve().parents[1] / "assets" / "print"
 PRINT_FONT_FILES = {
     PRINT_FONT: "Asap-Regular.ttf",
     PRINT_FONT_BOLD: "Asap-Bold.ttf",
     PRINT_FONT_NUM: "Rajdhani-Bold.ttf",
 }
+# Bildschirm-PDFs: die eingebauten PDF-Schriften (keine Einbettung, kleine Dateien). Für Asap: ``FONT = PRINT_FONT``,
+# ``FONT_BOLD = PRINT_FONT_BOLD``.
+FONT = "Helvetica"
+FONT_BOLD = "Helvetica-Bold"
+FONT_ITALIC = "Helvetica-Oblique"
+FONT_MONO = "Courier"
 
 # ---------------------------------------------------------------- Maße
 MARGIN = 2 * cm  # links und rechts, dort beginnen Kopf, Fuß und Text
@@ -137,6 +142,30 @@ def created_line() -> str:
 
 
 # ---------------------------------------------------------------- Dokumente
+def register_fonts() -> None:
+    """Die eingebetteten Schriften (Asap, Rajdhani; SIL OFL, ``backend/assets/print``) einmal anmelden. Läuft vor jedem
+    Dokument - stellt ``FONT``/``FONT_BOLD`` auf ``PRINT_FONT``/``PRINT_FONT_BOLD``, und auch die Bildschirm-PDFs
+    nehmen Asap."""
+    registered = set(pdfmetrics.getRegisteredFontNames())
+    for name, filename in PRINT_FONT_FILES.items():
+        if name not in registered:
+            pdfmetrics.registerFont(TTFont(name, str(FONT_DIR / filename)))
+    # Familie für <b>/<i> im Absatz-Markup - ohne sie fiele fetter Text in Asap auf Helvetica zurück. Asap liegt ohne
+    # Kursiv bei: kursiv bleibt aufrecht.
+    pdfmetrics.registerFontFamily(
+        PRINT_FONT,
+        normal=PRINT_FONT,
+        bold=PRINT_FONT_BOLD,
+        italic=PRINT_FONT,
+        boldItalic=PRINT_FONT_BOLD,
+    )
+
+
+def embedded_name(font: str) -> str:
+    """Unter welchem Namen eine Schrift im PDF steht (eingebettete heißen nach der Datei, ohne Teilmengen-Präfix)."""
+    return Path(PRINT_FONT_FILES[font]).stem if font in PRINT_FONT_FILES else font
+
+
 def new_document(
     buffer,
     title: str,
@@ -147,12 +176,14 @@ def new_document(
     bottom: float = BOTTOM_MARGIN,
 ) -> SimpleDocTemplate:
     """Ein Fließtext-PDF (Listen, Regelwerk, Bericht) mit den Rändern des Stils und der Kennung."""
+    register_fonts()
     return SimpleDocTemplate(
         buffer,
         pagesize=pagesize,
         title=title,
         author=author or CLUB_NAME,
         creator=STYLE_MARK,
+        initialFontName=FONT,
         leftMargin=MARGIN,
         rightMargin=MARGIN,
         topMargin=top,
@@ -162,6 +193,8 @@ def new_document(
 
 def new_canvas(buffer, pagesize, title: str = "", **options) -> pdf_canvas.Canvas:
     """Ein frei gezeichnetes PDF (Urkunde, Schild, Druck) mit der Kennung."""
+    register_fonts()
+    options.setdefault("initialFontName", FONT)
     canvas = pdf_canvas.Canvas(buffer, pagesize=pagesize, pageCompression=1, **options)
     canvas.setCreator(STYLE_MARK)
     canvas.setAuthor(CLUB_NAME)
@@ -237,6 +270,7 @@ def paragraph_styles() -> StyleSheet1:
         ParagraphStyle(
             name="TLSTitle",
             fontName=FONT_BOLD,
+            bulletFontName=FONT,
             fontSize=20,
             textColor=INK,
             leading=24,
@@ -247,6 +281,7 @@ def paragraph_styles() -> StyleSheet1:
         ParagraphStyle(
             name="TLSSubtitle",
             fontName=FONT_BOLD,
+            bulletFontName=FONT,
             fontSize=8.5,
             textColor=CYAN_INK,
             leading=12,
@@ -258,6 +293,7 @@ def paragraph_styles() -> StyleSheet1:
         ParagraphStyle(
             name="TLSSection",
             fontName=FONT_BOLD,
+            bulletFontName=FONT,
             fontSize=12,
             textColor=CYAN_INK,
             leading=16,
@@ -267,12 +303,22 @@ def paragraph_styles() -> StyleSheet1:
     )
     sheet.add(
         ParagraphStyle(
-            name="TLSBody", fontName=FONT, fontSize=9, textColor=INK, leading=12
+            name="TLSBody",
+            fontName=FONT,
+            bulletFontName=FONT,
+            fontSize=9,
+            textColor=INK,
+            leading=12,
         )
     )
     sheet.add(
         ParagraphStyle(
-            name="TLSFoot", fontName=FONT, fontSize=7, textColor=INK_SOFT, leading=9
+            name="TLSFoot",
+            fontName=FONT,
+            bulletFontName=FONT,
+            fontSize=7,
+            textColor=INK_SOFT,
+            leading=9,
         )
     )
     return sheet
@@ -308,6 +354,7 @@ def text_table_style(*extra) -> TableStyle:
     """Tabelle mit Absätzen in den Zellen (Regelwerk, Bericht): Kopf getönt, Zeilen nur mit feiner Linie getrennt."""
     return TableStyle(
         [
+            ("FONTNAME", (0, 0), (-1, -1), FONT),
             ("BACKGROUND", (0, 0), (-1, 0), TINT),
             ("LINEBELOW", (0, 0), (-1, 0), 0.8, CYAN_INK),
             ("LINEBELOW", (0, 1), (-1, -1), 0.25, RULE),
@@ -395,3 +442,9 @@ class CheckBox(Flowable):
                     (size * 0.42, size * 0.24, size * 0.82, size * 0.8),
                 ]
             )
+
+
+def layout_table_style(*commands) -> TableStyle:
+    """Tabelle nur zum Anordnen (Kästen, Kacheln, Kopf mit Logo). Nennt die Schrift des Stils - sonst setzt reportlab
+    in jeder Zelle seine eigene (Helvetica)."""
+    return TableStyle([("FONTNAME", (0, 0), (-1, -1), FONT), *commands])

@@ -24,7 +24,6 @@ from reportlab.lib.colors import CMYKColor
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as pdf_canvas
 from services import pdf_style
 from services.club_name import CLUB_NAME
@@ -94,12 +93,7 @@ FONT_BOLD = pdf_style.PRINT_FONT_BOLD
 FONT_NUM = pdf_style.PRINT_FONT_NUM
 
 
-def register_fonts() -> None:
-    """Asap und Rajdhani (SIL OFL, liegen in ``assets/print``) einmal anmelden; reportlab bettet Teilmengen ein."""
-    registered = set(pdfmetrics.getRegisteredFontNames())
-    for name, filename in pdf_style.PRINT_FONT_FILES.items():
-        if name not in registered:
-            pdfmetrics.registerFont(TTFont(name, str(ASSETS / filename)))
+register_fonts = pdf_style.register_fonts
 
 
 def color_tac(color: CMYKColor) -> float:

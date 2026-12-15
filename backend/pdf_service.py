@@ -19,7 +19,7 @@ from reportlab.lib.units import cm, mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import (
-    CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, Paragraph, Spacer, Table, TableStyle,
+    CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, Paragraph, Spacer, Table,
 )
 from PIL import Image
 
@@ -804,7 +804,7 @@ def pdf_standings(tournament: dict, rows: list, pdf_sponsors: list | None = None
         marks = [("LINEBEFORE", (0, index), (0, index), 4, _ZONE_COLORS[zone])
                  for index, zone in enumerate(table.get("zones") or [], start=1) if zone]
         if marks:
-            t.setStyle(TableStyle(marks))
+            t.setStyle(marks)
         if table["title"]:
             # Die Gruppenüberschrift bleibt bei ihrer Tabelle - nie allein unten auf einer Seite.
             story.append(KeepTogether([Paragraph(escape(_normalize_pdf_text(table["title"])), styles["TLSSection"]), t]))
@@ -1986,7 +1986,7 @@ def _report_package(package: dict, styles: dict, width: float) -> list:
     ]
     commands += [("TOPPADDING", (0, index), (-1, index), gap) for index, (_content, gap) in enumerate(rows, start=1)]
     table = Table(data, colWidths=[width], repeatRows=1)
-    table.setStyle(TableStyle(commands))
+    table.setStyle(pdf_style.layout_table_style(*commands))
     # Balken und die ersten Zeilen beginnen gemeinsam - nie ein Balken allein unten auf der Seite.
     return [CondPageBreak(4.5 * cm), table]
 
@@ -2005,7 +2005,7 @@ def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:
         cells = [[Paragraph(_report_text(row.get("value")), value_style), Paragraph(_report_text(row.get("label")), styles["num_label"])]
                  for row in chunk]
         table = Table([cells], colWidths=[tile] * len(chunk))
-        table.setStyle(TableStyle([
+        table.setStyle(pdf_style.layout_table_style(*[
             ("BACKGROUND", (0, 0), (-1, -1), TINT), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LINEAFTER", (0, 0), (-2, -1), 5, PAPER),
             ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
@@ -2107,7 +2107,7 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
     logo = _fit_image(_local_upload_path(sponsor.get("logo_url")), 4.2 * cm, 2.2 * cm)
     if logo:
         top = Table([[logo, heading]], colWidths=[4.8 * cm, width - 4.8 * cm])
-        top.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+        top.setStyle(pdf_style.layout_table_style(*[("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
         story.append(top)
     else:
         story.extend(heading)
@@ -2119,7 +2119,7 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
                  for row in document.get("facts") or []]
     facts = Table(fact_rows, colWidths=[2.9 * cm, 9.6 * cm - 2.9 * cm - 20]) if fact_rows else Spacer(1, 1)
     if fact_rows:
-        facts.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        facts.setStyle(pdf_style.layout_table_style(*[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                    ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
     club = document.get("club") or {}
     club_lines = [f"<b>{_report_text(club.get('name'))}</b>" if club.get("name") else "", *[_report_text(line) for line in club.get("address") or []],
@@ -2127,7 +2127,7 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
                   _report_text(club.get("web"))]
     club_cell = [Paragraph("VEREIN", styles["box_label"]), Paragraph("<br/>".join(line for line in club_lines if line) or "–", styles["club"])]
     boxes = Table([[[Paragraph("ECKDATEN", styles["box_label"]), facts], "", club_cell]], colWidths=[9.6 * cm, 0.4 * cm, width - 10.0 * cm])
-    boxes.setStyle(TableStyle([
+    boxes.setStyle(pdf_style.layout_table_style(*[
         ("BACKGROUND", (0, 0), (0, 0), TINT), ("BACKGROUND", (2, 0), (2, 0), TINT), ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
         ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
