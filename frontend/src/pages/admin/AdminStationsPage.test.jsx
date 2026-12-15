@@ -148,6 +148,7 @@ test("Station bearbeiten: Angaben vorbelegt, Spiel aus der Liste, gespeichert wi
   const user = userEvent.setup();
   apiMock.get.mockImplementation((url) => {
     if (String(url) === "/games") return Promise.resolve({ data: [{ id: "g-1", name: "Mario Kart" }] });
+    if (String(url) === "/exports/print/sponsors") return Promise.resolve({ data: [{ id: "sp-1", name: "Sponsor Eins" }] });
     if (String(url).includes("/stations")) return Promise.resolve({ data: [{ id: "st-1", name: "Tisch 1", device_type: "switch2", status: "free", notes: "Alt", game_id: null, current_match_id: null }] });
     return Promise.resolve(routeFor(String(url)));
   });
@@ -166,9 +167,12 @@ test("Station bearbeiten: Angaben vorbelegt, Spiel aus der Liste, gespeichert wi
   await user.selectOptions(screen.getByTestId("station-edit-device"), "pc");
   await user.selectOptions(screen.getByTestId("station-edit-game"), "g-1");
   await user.clear(screen.getByTestId("station-edit-notes"));
+  // Sponsor der Station für den Aufsteller (#2781): nur freigegebene stehen zur Wahl.
+  await screen.findByRole("option", { name: "Sponsor Eins" });
+  await user.selectOptions(screen.getByTestId("station-edit-sponsor"), "sp-1");
   await user.click(screen.getByTestId("station-edit-save"));
 
-  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/stations/st-1", { name: "Tisch 7", device_type: "pc", game_id: "g-1", notes: null }));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/stations/st-1", { name: "Tisch 7", device_type: "pc", game_id: "g-1", notes: null, sponsor_id: "sp-1" }));
   await waitFor(() => expect(screen.queryByTestId("station-edit-sheet")).toBeNull());
 });
 

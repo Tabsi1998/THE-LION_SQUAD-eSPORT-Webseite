@@ -4,6 +4,7 @@ Rechte, Daten aus dem Event, Sponsoren, Prüfung."""
 
 from __future__ import annotations
 
+import io
 import pathlib
 import sys
 
@@ -208,3 +209,208 @@ async def test_nur_mit_recht(flow, uploads):
     assert (
         await flow.get(f"/api/exports/events/{event['id']}/print/flyer.pdf?format=a4")
     ).status_code == 422
+
+
+# ---------- Teil 2: Druck-Einstellungen, Vorschau, Bildschirm-PDF, Sponsor je Station ----------
+
+
+@pytest.mark.asyncio
+async def test_druck_einstellungen_je_event(flow, uploads):
+    Image.new("RGB", (3600, 2400), (200, 60, 40)).save(uploads / "druck.jpg")
+    event_sponsor = await add_sponsor(flow, "Event-Sponsor")
+    print_sponsor = await add_sponsor(flow, "Nur-Druck-Sponsor")
+    hidden = await add_sponsor(flow, "Nicht freigegeben", show_on_pdf=False)
+    event = await add_event(flow, sponsor_ids=[event_sponsor["id"]])
+    flow.act_as(await flow.add_staff())
+    base = f"/api/exports/events/{event['id']}/print"
+
+    view = (await flow.get(f"{base}/settings")).json()
+    assert (
+        view["settings"]["sponsor_mode"] == "event"
+        and view["settings"]["title"] is None
+    )
+    assert view["defaults"]["title"] == "Weberei Lions Cup #1"
+    assert view["defaults"]["sponsors"] == ["Event-Sponsor"]
+    assert {row["name"] for row in view["sponsors"]} == {
+        "Event-Sponsor",
+        "Nur-Druck-Sponsor",
+    }
+
+    saved = await flow.put(
+        f"{base}/settings",
+        json={
+            "photo_url": "/api/static/uploads/druck.jpg",
+            "title": "Lions Cup im Winter",
+            "message": "Nur auf dem Druck.",
+            "cta": "Gleich anmelden",
+            "sponsor_mode": "custom",
+            "sponsor_ids": [
+                print_sponsor["id"],
+                hidden["id"],
+                "gibt-es-nicht",
+                print_sponsor["id"],
+            ],
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["settings"]["sponsor_ids"] == [
+        print_sponsor["id"],
+        hidden["id"],
+    ]
+    stored = await flow.db.events.find_one({"id": event["id"]})
+    assert stored["print_settings"]["title"] == "Lions Cup im Winter"
+
+    flyer = text_of(await flow.get(f"{base}/flyer.pdf?format=a6"))
+    assert (
+        "Lions Cup im Winter" in flyer
+        and "Nur auf dem Druck." in flyer
+        and "Gleich anmelden" in flyer
+    )
+    assert "Nur-Druck-Sponsor" in flyer
+    assert "Event-Sponsor" not in flyer and "Nicht freigegeben" not in flyer
+    check = (await flow.get(f"{base}/check")).json()
+    assert check["sponsors"] == ["Nur-Druck-Sponsor"] and check["qr_ok"] is True
+    assert not any("Foto" in hint for hint in check["hints"])
+
+    # Keine Sponsoren nur für den Druck.
+    await flow.put(f"{base}/settings", json={"sponsor_mode": "none"})
+    check = (await flow.get(f"{base}/check")).json()
+    assert check["sponsors"] == []
+
+    # Das Druckbild muss ein hochgeladenes Bild sein; unbekannte Felder gibt es nicht.
+    bad = await flow.put(
+        f"{base}/settings", json={"photo_url": "https://example.org/bild.jpg"}
+    )
+    assert bad.status_code == 422
+    unknown = await flow.put(f"{base}/settings", json={"farbe": "rot"})
+    assert unknown.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_vorschau_und_bildschirm_pdf(flow, uploads):
+    event = await add_event(flow)
+    tournament = await flow.create_tournament(title="Turnier", event_id=event["id"])
+    for name in ("Station 1", "Station 2"):
+        await flow.db.stations.insert_one(
+            {
+                "id": new_id(),
+                "name": name,
+                "tournament_id": tournament["id"],
+                "device_type": "switch",
+            }
+        )
+    flow.act_as(await flow.add_staff())
+    base = f"/api/exports/events/{event['id']}/print"
+
+    png = await flow.get(f"{base}/flyer.png?format=a5&page=2")
+    assert png.status_code == 200 and png.headers["content-type"] == "image/png"
+    image = Image.open(io.BytesIO(png.content))
+    assert image.height / image.width == pytest.approx(210 / 148, abs=0.01)
+    missing = await flow.get(f"{base}/flyer.png?page=3")
+    poster = await flow.get(f"{base}/poster.png?format=a2")
+    assert missing.status_code == 404 and poster.status_code == 200
+
+    screen = await flow.get(f"{base}/flyer.pdf?format=a6&screen=true")
+    assert (
+        "flyer_a6_weberei-cup_bildschirm.pdf" in screen.headers["content-disposition"]
+    )
+    doc = pymupdf.open(stream=screen.content, filetype="pdf")
+    assert doc.page_count == 2 and round(doc[0].rect.width / 72 * 25.4) == 105
+
+    tbase = f"/api/exports/tournaments/{tournament['id']}/print"
+    codes = [
+        (await flow.get(f"{tbase}/{path}")).status_code
+        for path in ("stations.png?page=2", "stations.png?page=3", "poster.png")
+    ]
+    assert codes == [200, 404, 200]
+    screen = await flow.get(f"{tbase}/stations.pdf?screen=true")
+    doc = pymupdf.open(stream=screen.content, filetype="pdf")
+    assert doc.page_count == 2
+
+
+@pytest.mark.asyncio
+async def test_sponsor_je_station(flow, uploads):
+    event_sponsor = await add_sponsor(flow, "Event-Sponsor")
+    station_sponsor = await add_sponsor(flow, "Stations-Sponsor", tier="bronze")
+    paused = await add_sponsor(flow, "Pausiert", is_active=False)
+    event = await add_event(flow, sponsor_ids=[event_sponsor["id"]])
+    tournament = await flow.create_tournament(title="Turnier", event_id=event["id"])
+    staff = await flow.add_staff()
+    flow.act_as(staff)
+    created = await flow.post(
+        "/api/stations",
+        json={
+            "name": "Station 1",
+            "device_type": "switch",
+            "tournament_id": tournament["id"],
+            "sponsor_id": station_sponsor["id"],
+        },
+    )
+    assert created.status_code == 200, created.text
+    second = await flow.post(
+        "/api/stations",
+        json={
+            "name": "Station 2",
+            "device_type": "switch",
+            "tournament_id": tournament["id"],
+        },
+    )
+    third = await flow.post(
+        "/api/stations",
+        json={
+            "name": "Station 3",
+            "device_type": "switch",
+            "tournament_id": tournament["id"],
+            "sponsor_id": paused["id"],
+        },
+    )
+    assert second.json()["sponsor_id"] is None and third.status_code == 200
+    unknown = await flow.patch(
+        f"/api/stations/{second.json()['id']}", json={"sponsor_id": "gibt-es-nicht"}
+    )
+    assert unknown.status_code == 404
+
+    response = await flow.get(
+        f"/api/exports/tournaments/{tournament['id']}/print/stations.pdf"
+    )
+    doc = pymupdf.open(stream=response.content, filetype="pdf")
+    pages = [" ".join(page.get_text().split()) for page in doc.pages()]
+    assert "Stations-Sponsor" in pages[0] and "Event-Sponsor" not in pages[0]
+    assert "Event-Sponsor" in pages[1]
+    # Ein nicht freigegebener Sponsor kommt nicht aufs Blatt - dann gilt der des Events.
+    assert "Pausiert" not in pages[2] and "Event-Sponsor" in pages[2]
+
+    cleared = await flow.patch(
+        f"/api/stations/{created.json()['id']}", json={"sponsor_id": None}
+    )
+    assert cleared.status_code == 200 and cleared.json()["sponsor_id"] is None
+    check = (
+        await flow.get(f"/api/exports/tournaments/{tournament['id']}/print/check")
+    ).json()
+    assert (
+        check["stations"] == 3
+        and check["station_sponsors"] == 0
+        and check["qr_ok"] is True
+    )
+
+    flow.act_as(await flow.add_user())
+    denied = [
+        (await flow.get("/api/exports/print/sponsors")).status_code,
+        (
+            await flow.get(f"/api/exports/events/{event['id']}/print/settings")
+        ).status_code,
+        (
+            await flow.put(f"/api/exports/events/{event['id']}/print/settings", json={})
+        ).status_code,
+        (
+            await flow.get(
+                f"/api/exports/tournaments/{tournament['id']}/print/stations.png"
+            )
+        ).status_code,
+    ]
+    assert denied == [403, 403, 403, 403]
+    flow.act_as(staff)
+    names = [
+        row["name"] for row in (await flow.get("/api/exports/print/sponsors")).json()
+    ]
+    assert names == ["Event-Sponsor", "Stations-Sponsor"]

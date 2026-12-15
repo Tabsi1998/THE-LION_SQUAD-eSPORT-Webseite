@@ -37,7 +37,7 @@ import { EventCancelSheet } from "@/pages/admin/event/EventCancelSheet";
 import { EventMinimumSection } from "@/pages/admin/event/EventMinimumSection";
 import { EventParentSection } from "@/pages/admin/event/EventParentSection";
 import { EventDutySection } from "@/pages/admin/event/EventDutySection";
-import { EVENT_PRINTS, PrintPdfPanel } from "@/components/tls/PrintPdfPanel";
+import { EventPrintTools } from "@/components/tls/PrintSettingsPanel";
 import { toast } from "sonner";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
@@ -670,11 +670,11 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
         </FormSection>
       ) : null}
 
-      {/* Druck-PDFs (#2781): Flyer und Plakat druckfertig aus den gespeicherten Angaben. */}
+      {/* Druck-PDFs (#2781): Flyer und Plakat druckfertig; Bild, Texte und Sponsoren je Event nur für den Druck einstellbar. */}
       {!isNew && event?.id ? (
         <FormSection title="Druck-PDFs" accent={ACCENT} testId="event-section-print" collapsible
-          hint="Flyer A6/A5 und Plakat A3/A2 für die Druckerei – mit Bild, Programm, QR-Code zur Anmeldung und Sponsoren.">
-          <PrintPdfPanel kind="event" id={event.id} items={EVENT_PRINTS} testId="event-print" />
+          hint="Flyer A6/A5 und Plakat A3/A2 für die Druckerei – mit Bild, Programm, QR-Code zur Anmeldung und Sponsoren, dazu Vorschau und Bildschirm-PDF.">
+          <EventPrintTools eventId={event.id} testId="event-print" />
         </FormSection>
       ) : null}
 

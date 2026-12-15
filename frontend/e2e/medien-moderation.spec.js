@@ -184,7 +184,7 @@ for (const [label, width, height] of WIDTHS) {
       await shot(page, "station", width);
       expect(await overflow(page)).toBeLessThanOrEqual(2);
       await page.getByTestId("station-edit-save").click();
-      await expect.poll(() => calls.find((call) => call.path === "/api/stations/st-1")?.body).toEqual({ name: "Tisch 7", device_type: "pc", game_id: "g-1", notes: "Alt" });
+      await expect.poll(() => calls.find((call) => call.path === "/api/stations/st-1")?.body).toEqual({ name: "Tisch 7", device_type: "pc", game_id: "g-1", notes: "Alt", sponsor_id: null });
     });
   });
 }

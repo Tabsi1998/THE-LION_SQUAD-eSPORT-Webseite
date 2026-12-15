@@ -7,8 +7,8 @@ QR-Code ist ein Vektor in reinem Schwarz auf Weiß. Der Gesamtfarbauftrag bleibt
 Der Baukasten zeichnet nur - welche Daten auf das Blatt kommen, bestimmt ``services/print_sources``. Bilder, die im
 Druck zu grob werden, landen in ``warnings`` statt still verpixelt auf dem Plakat.
 
-Noch nicht hier (eigener Teil): PDF/X-4 mit Output-Intent (ISO Coated v2 300 %), PNG-Vorschau im Admin,
-QR-Prüfung durch Dekodieren, Einstellungen je Event.
+PNG-Vorschau, Bildschirm-PDF und die QR-Prüfung durch Dekodieren stehen in ``services/print_render``. Noch offen:
+PDF/X-4 mit Output-Intent (ISO Coated v2 300 %) - dafür fehlt das Farbprofil.
 """
 
 from __future__ import annotations
