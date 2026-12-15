@@ -5,6 +5,10 @@
  * (--no-wait) und meldet ihn mit --auto-submit gleich für TestFlight an: Ist der Build fertig, lädt EAS ihn nach
  * App Store Connect. Für alle veröffentlichen bleibt beim Betreiber.
  *
+ * Öffentliche Beta (#3079): eas.json weist jeden Build der externen TestFlight-Gruppe „Öffentliche Beta“ zu (öffentlicher
+ * Link für alle). Externe Gruppen verlangen einen Hinweis „Was testen“ - dafür geht der Versionshinweis aus
+ * PLAY_NOTES.md mit.
+ *
  * Alles Geheime liegt im Release-Ordner (.lionsapp-release) und geht nur als Umgebungsvariable an eas-cli:
  *   expo-token                    Zugang zur Expo-Organisation (oder EXPO_TOKEN)
  *   AuthKey_<Key-ID>.p8           App-Store-Connect-API-Schlüssel; Key-, Issuer- und Team-ID stehen in eas.json
@@ -64,9 +68,15 @@ function iosSetup({ releaseDir, easJson, env = process.env }) {
   };
 }
 
-/** Der Aufruf für npx: Build anstoßen, nicht warten, danach automatisch nach TestFlight. */
-function easBuildArgs() {
-  return ["--yes", EAS_CLI, "build", "--platform", "ios", "--profile", PROFILE, "--non-interactive", "--no-wait", "--auto-submit"];
+/**
+ * Der Aufruf für npx: Build anstoßen, nicht warten, danach automatisch nach TestFlight. `whatToTest` ist der Text für
+ * „Was testen“ in TestFlight (#3079); ohne Text fehlt der Schalter.
+ */
+function easBuildArgs(whatToTest = "") {
+  const args = ["--yes", EAS_CLI, "build", "--platform", "ios", "--profile", PROFILE, "--non-interactive", "--no-wait", "--auto-submit"];
+  const text = String(whatToTest || "").trim();
+  if (text) args.push("--what-to-test", text);
+  return args;
 }
 
 module.exports = { EAS_CLI, PROFILE, easBuildArgs, iosSetup };

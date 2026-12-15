@@ -94,4 +94,13 @@ test("der Build wird nur angestoßen, nicht abgewartet, und geht danach von selb
   for (const flag of ["--non-interactive", "--no-wait", "--auto-submit"]) assert.ok(args.includes(flag), flag);
   assert.deepEqual(args.slice(args.indexOf("--platform"), args.indexOf("--platform") + 2), ["--platform", "ios"]);
   assert.deepEqual(args.slice(args.indexOf("--profile"), args.indexOf("--profile") + 2), ["--profile", "production"]);
+  assert.ok(!args.includes("--what-to-test"), "ohne Text kein leerer Hinweis");
+});
+
+test("öffentliche Beta (#3079): jeder Build geht in die externe Gruppe, mit dem Versionshinweis als „Was testen“", () => {
+  assert.deepEqual(easJson.submit.production.ios.groups, ["Öffentliche Beta"]);
+  const notes = "Neu in 1.8.1:\n• Etwas Neues";
+  const args = easBuildArgs(`  ${notes}\n`);
+  assert.deepEqual(args.slice(-2), ["--what-to-test", notes]);
+  assert.ok(!easBuildArgs("   ").includes("--what-to-test"));
 });
