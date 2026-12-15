@@ -61,6 +61,25 @@ async def test_gleiche_installation_mit_neuem_token_ergibt_einen_eintrag(flow):
 
 
 @pytest.mark.asyncio
+async def test_aufruf_ton_haengt_am_geraet_und_bleibt_beim_neuen_token(flow):
+    """Aufruf-Ton (#1164): „Eigener Gong“ oder „Normaler Ton“ je Gerät - der Kanal liegt ja am Gerät."""
+    user = await flow.add_user(name="leise")
+    flow.act_as(user)
+    first = await _register(flow, "ExponentPushToken[ton-installation-01]", installation_id=INSTALLATION, channels=2, call_sound="plain")
+    assert first.status_code == 200, first.text
+    await _register(flow, "ExponentPushToken[ton-installation-02]", installation_id=INSTALLATION)
+    rows = await flow.db.mobile_push_tokens.find({"user_id": user["id"]}, {"_id": 0}).to_list(10)
+    assert [(row["token"], row["call_sound"]) for row in rows] == [("ExponentPushToken[ton-installation-02]", "plain")]
+
+    await _register(flow, "ExponentPushToken[ton-installation-02]", installation_id=INSTALLATION, call_sound="gong")
+    row = await flow.db.mobile_push_tokens.find_one({"user_id": user["id"]}, {"_id": 0})
+    assert row["call_sound"] == "gong"
+
+    wrong = await _register(flow, "ExponentPushToken[ton-installation-02]", call_sound="laut")
+    assert wrong.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_andere_installation_desselben_kontos_bleibt_stehen(flow):
     user = await flow.add_user(name="zwei-handys")
     flow.act_as(user)
