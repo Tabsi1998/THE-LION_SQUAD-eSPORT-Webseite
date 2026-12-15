@@ -20,12 +20,13 @@ captureOnsiteToken();
 // Erster Start der installierten Website (#1324): der Löwe steht, bevor React die erste Seite zeigt.
 if (shouldShowStartSplash()) mountStartSplash();
 const root = ReactDOM.createRoot(document.getElementById("root"));
-// Neue Website-Version ohne Klick (#3024): die Seite lädt sich in einem sicheren Moment selbst neu (lib/autoUpdate.js).
-// Nur wenn das nicht hilft (gleich danach wieder „neu“, alter Stand im Zwischenspeicher), kommt einmal ein leiser Hinweis.
+// Neue Website-Version ohne Klick (#3024): die Seite lädt sich in einem sicheren Moment selbst neu (lib/autoUpdate.js) -
+// ein reiner Versionswechsel zeigt keine Meldung. Nur wenn das Neuladen eben schon einmal nicht geholfen hat, fehlen
+// Bausteine wirklich (meist die Verbindung): dann einmal ein ruhiger Hinweis, ohne Knopf und ohne Schleife.
 const stuckHint = () => {
-  toast("Die neue Website-Version hat sich noch nicht geladen.", {
+  toast("Ein Teil der Seite ließ sich nicht laden.", {
     id: "tls-site-update",
-    description: "Schließe den Tab später einmal und öffne die Seite neu.",
+    description: "Prüfe die Verbindung und öffne die Seite später noch einmal.",
   });
 };
 autoUpdate.start({ onStuck: stuckHint });
