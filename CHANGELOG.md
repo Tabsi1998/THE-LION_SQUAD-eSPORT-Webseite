@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.146.0 (15.12.2026)
+
+### Neu
+
+* Cloudflare-Ausfallseite „Wir sind gleich zurück“ als Worker (Gratis-Paket) (#3020)
+* Dashboard ohne Kasten im Kasten (Teil 3 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3075)
+* Galerie im Shop und Mockup in der Bestellübersicht (#3067)
+* iPhone-Beta über TestFlight neben Google Play (#3081)
+
 ## 1.145.0 (15.12.2026)
 
 ### Neu
