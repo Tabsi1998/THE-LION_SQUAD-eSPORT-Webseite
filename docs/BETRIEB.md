@@ -15,6 +15,7 @@ Was die Website über sich selbst festhält, wo es steht und wann sie sich melde
 | System → Betrieb & Logs → **Ereignisse** | Alle Quellen in einer Liste: Serverfehler, Auto-Checks, Alarme, App-Logs, E-Mail-Versand, Mail-Warteschlange, Adminaktionen, Uploads, Dolibarr-Abgleich, Discord-Bot – Filter nach Quelle, Schwere, Zeitraum, Text; „Als CSV“; „Nur offene“ und „Quittierte zeigen“ (#2447). Auto-Checks stehen je **Zustand** darin, nicht je Lauf: ein Eintrag je Wechsel von Ampel oder betroffenen Prüfungen, mit „seit … · 92× geprüft · zuletzt …“ (#2080). Beim ersten Start nach diesem Update trägt der Server die gespeicherten Läufe der letzten 7 Tage einmal nach (Merker `settings/ops_check_episodes_backfill`, zugleich Sperre: bleibt er nach einem Abbruch länger als 10 Minuten auf „running“, übernimmt ihn der nächste Start; Rückweg: `ops_check_episodes` leeren und den Merker löschen) | `GET /api/admin/ops/events` |
 | System → Betrieb & Logs → **App-Logs** | Fehler und Meldungen der LionsAPP (Gerät, Version, Stufe) mit Status und Notiz. Fehler der Website gehen seit #1657 an den Fehler-Sammler (Reiter **Fehler**, nur mit eingeschaltetem Sammler); ältere Website-Einträge stehen hier, bis sie ablaufen | `mobile_client_logs`, 90 Tage |
 | E-Mail → Mail-Warteschlange | Wartende und fehlgeschlagene Sendungen, neu einreihen | `mail_jobs` |
+| Übersicht → **Statistik** | Eigene Zahlen, Sponsoren-Reichweite, Uptime Kuma und Search Console an einem Ort, nur Summen, mit Zeitraum und CSV – siehe [Statistik-Übersicht](#statistik-übersicht-3090) | `stats_daily`, `stats_source_status` |
 
 Die früheren Seiten Logs, Audit Logs, App-Logs und Versandlogs leiten auf die passenden Reiter um
 (`/admin/logs` → Ereignisse, `/admin/audit` → Ereignisse mit Quelle Adminaktionen, `/admin/mobile-logs`
@@ -702,6 +703,42 @@ und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). F�
   (`journalctl -u tls-auto-update.service --since '7 days ago'`).
 - Das Skript wartet auf ein laufendes Backup (`tls-backup.service`, 03:15) und verschiebt sonst auf die nächste Nacht.
   `Persistent=false`: ein Server, der um 04:00 aus war, holt das Update nicht mittags nach.
+
+## Statistik-Übersicht (#3090)
+
+Übersicht → **Statistik** (Vereinsverwaltung oder System) zeigt die Kennzahlen des Vereins an einem Ort. Teil 1 hat vier
+Quellen. Jede Quelle trägt einen Stand: **Verbunden**, **Fehler** (mit kurzem Grund, gesammelte Tage bleiben) oder
+**Nicht eingerichtet**. Gespeichert und gezeigt werden nur Summen.
+
+| Quelle | Woher | Einrichten |
+|---|---|---|
+| Eigene Zahlen | Mitglieder (aktiv und Ehren), neue Konten, Turniere ohne Liga-Staffeln mit Anmeldungen, App-Geräte mit Push | nichts, rechnet bei jedem Aufruf |
+| Sponsoren | Tageszähler der Logo-Anzeigen und -Klicks (`sponsor_reach_daily`, #1955) | nichts |
+| Uptime Kuma | öffentliches JSON einer Statusseite (`/api/status-page/<slug>` und `/api/status-page/heartbeat/<slug>`), ohne Anmeldung | `STATS_UPTIME_KUMA_URL`, `STATS_UPTIME_KUMA_SLUG` |
+| Google Search Console | Search Console API, nur Bereich `webmasters.readonly` | `STATS_SEARCH_CONSOLE_SITE`, `STATS_SEARCH_CONSOLE_CREDENTIALS` |
+
+Der Job `club_stats` holt Uptime Kuma und Search Console jeden Morgen um 6:05 Uhr (Wien) und legt Tageswerte in
+`stats_daily` ab; „Jetzt abrufen“ auf der Seite geht sofort (höchstens sechsmal je Stunde und Person). Search Console
+meldet mit zwei bis drei Tagen Verzug, darum holt jeder Lauf die letzten zehn Tage neu. Die Verfügbarkeit ist der Schnitt
+der täglichen 24-Stunden-Werte von Uptime Kuma – sie entsteht ab dem Tag der Einrichtung, rückwirkend gibt es nichts.
+
+**Uptime Kuma:** In Uptime Kuma eine Statusseite mit den gewünschten Monitoren anlegen. Die Basisadresse
+(`https://status.example.org`) und den Slug der Statusseite in die `.env` eintragen. Die Seite ist ohnehin öffentlich.
+
+**Search Console:**
+
+1. In der Google Cloud Console ein Projekt wählen, die „Google Search Console API“ aktivieren und ein Dienstkonto
+   anlegen. Dazu einen JSON-Schlüssel erzeugen. Das Dienstkonto braucht keine Rolle im Cloud-Projekt.
+2. In der Search Console unter Einstellungen → Nutzer und Berechtigungen die Mailadresse des Dienstkontos mit der
+   Berechtigung **Eingeschränkt** (nur lesen) hinzufügen.
+3. In der `.env` die Property eintragen: `sc-domain:lionsquad.at` für eine Domain-Property oder die URL mit
+   Schrägstrich am Ende für eine URL-Property. Den Schlüssel einzeilig als base64 eintragen:
+   `STATS_SEARCH_CONSOLE_CREDENTIALS=$(base64 -w0 schluessel.json)`. Die Datei danach vom Server löschen.
+4. `docker compose up -d backend` und auf der Seite „Jetzt abrufen“.
+
+Der Schlüssel steht nur in der Server-Umgebung, nie in der Datenbank, im Code oder im Protokoll. Fehlermeldungen der
+Dienste übernimmt die Seite nicht, sie zeigt nur feste Gründe („Kein Zugriff (HTTP 403) – Recht des Dienstkontos
+prüfen“).
 
 ## Externe Überwachung
 

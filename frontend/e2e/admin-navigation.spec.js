@@ -110,8 +110,9 @@ test.describe("Adminmenü", () => {
     // 84 ohne „Mitgliederprofile“ - jetzt der Reiter „Öffentliche Profile“ unter Mitglieder (#1365),
     // 85 mit „Shop“ unter Finanzen (#1706), 86 mit „Spamschutz“ unter den Einstellungen (#2067),
     // 89 mit „Rückmeldungen“ unter eSports (#2131), 90 mit „Sammel-Mail“ unter E-Mail (#1662),
-    // 91 mit „Strichlisten“ unter Finanzen (#2616), 92 mit „Dienstpläne“ unter eSports (#2635).
-    expect((await navMetrics(page)).entries).toBe(92);
+    // 91 mit „Strichlisten“ unter Finanzen (#2616), 92 mit „Dienstpläne“ unter eSports (#2635),
+    // 93 mit „Statistik“ unter Übersicht (#3090).
+    expect((await navMetrics(page)).entries).toBe(93);
   });
 
   test("eine Gruppe lässt sich zuklappen und bleibt es nach dem Neuladen", async ({ page }) => {
