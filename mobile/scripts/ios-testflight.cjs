@@ -69,12 +69,23 @@ function iosSetup({ releaseDir, easJson, env = process.env }) {
 }
 
 /**
+ * „Was testen“ als eine Zeile: Unter Windows läuft der Aufruf über cmd.exe, das den Befehl an einem Zeilenumbruch
+ * abschneidet und an doppelten Anführungszeichen die Quotierung verliert. Darum Zeilen mit Leerzeichen verbinden und
+ * "…" durch deutsche Anführungszeichen ersetzen.
+ */
+function oneLine(text) {
+  const lines = String(text || "").split(/\r?\n|\r/).map((line) => line.trim()).filter(Boolean);
+  let open = true;
+  return lines.join(" ").replace(/"/g, () => ((open = !open) ? "“" : "„"));
+}
+
+/**
  * Der Aufruf für npx: Build anstoßen, nicht warten, danach automatisch nach TestFlight. `whatToTest` ist der Text für
  * „Was testen“ in TestFlight (#3079); ohne Text fehlt der Schalter.
  */
 function easBuildArgs(whatToTest = "") {
   const args = ["--yes", EAS_CLI, "build", "--platform", "ios", "--profile", PROFILE, "--non-interactive", "--no-wait", "--auto-submit"];
-  const text = String(whatToTest || "").trim();
+  const text = oneLine(whatToTest);
   if (text) args.push("--what-to-test", text);
   return args;
 }

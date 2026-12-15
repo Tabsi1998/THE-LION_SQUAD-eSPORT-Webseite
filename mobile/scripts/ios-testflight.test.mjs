@@ -101,6 +101,12 @@ test("öffentliche Beta (#3079): jeder Build geht in die externe Gruppe, mit dem
   assert.deepEqual(easJson.submit.production.ios.groups, ["Öffentliche Beta"]);
   const notes = "Neu in 1.8.1:\n• Etwas Neues";
   const args = easBuildArgs(`  ${notes}\n`);
-  assert.deepEqual(args.slice(-2), ["--what-to-test", notes]);
+  assert.deepEqual(args.slice(-2), ["--what-to-test", "Neu in 1.8.1: • Etwas Neues"]);
   assert.ok(!easBuildArgs("   ").includes("--what-to-test"));
+});
+
+test("„Was testen“ ist eine Zeile ohne doppelte Anführungszeichen - cmd.exe bricht sonst den Befehl ab (Windows)", () => {
+  const text = easBuildArgs('Neu in 1.8.1:\r\n• Liga "Pro" ansehen\n\n• Fehler behoben  \n').at(-1);
+  assert.equal(text, "Neu in 1.8.1: • Liga „Pro“ ansehen • Fehler behoben");
+  assert.doesNotMatch(text, /[\r\n"]/);
 });
