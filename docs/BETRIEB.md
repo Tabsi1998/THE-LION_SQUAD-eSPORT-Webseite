@@ -708,7 +708,10 @@ und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). F�
 Ein Uptime-Dienst prüft mindestens jede Minute `https://lionsquad.at/api/health/live`,
 `/api/health/ready` und `/health` und meldet sich nach zwei bis drei Fehlern in Folge.
 
-**Vorschlag (#1657, noch nicht eingerichtet):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
+**Umsetzung (#3058, vorbereitet, noch nicht eingeschaltet):** Uptime Kuma auf eigenem Rechner mit Meldung per Discord, Prüfpunkte
+und Ablauf in [UPTIME_KUMA](UPTIME_KUMA.md). Die folgende Abwägung bleibt als Alternative:
+
+**Vorschlag (#1657):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
 Prüfung im 5-Minuten-Takt) oder Better Stack Uptime (Gratisstufe mit 3-Minuten-Takt) – Takt und Grenzen der Gratisstufen vor
 dem Einrichten beim Anbieter nachsehen, sie ändern sich. Zwei HTTP-Prüfungen: `https://lionsquad.at/health` (Website über
 Cloudflare und Proxy) und `https://lionsquad.at/api/health/ready` (API und Datenbank); Meldung nach zwei Fehlversuchen per
