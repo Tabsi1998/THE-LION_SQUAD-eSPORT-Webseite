@@ -157,3 +157,16 @@ def natural_key(name) -> tuple:
         int(part) if part.isdigit() else part.casefold()
         for part in re.split(r"(\d+)", str(name or ""))
     )
+
+
+TEXT_LIMITS = {"title": 120, "kicker": 60, "message": 220, "cta": 40}
+
+
+def text_overrides(settings: dict) -> dict:
+    """Eigene Drucktexte aus den Druck-Einstellungen; leere Felder fehlen, dann gilt der Text aus dem Event."""
+    out = {}
+    for key, limit in TEXT_LIMITS.items():
+        value = clean_text(settings.get(key), limit)
+        if value:
+            out[key] = value
+    return out

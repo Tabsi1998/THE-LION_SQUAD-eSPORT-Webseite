@@ -697,9 +697,11 @@ zum Vorbereiten da: anlegen, bearbeiten, planen, Aushang. Am Turniertag bedient 
 - **Druck-PDFs** (#2781, im Turnier unter dem Abschnitt **Druck-PDFs**): **Plakat A3/A2** des Turniers und
   **Stations-Aufsteller A4 quer** – je Station eine Seite als Sammel-PDF, sortiert wie gezählt (Station 2 vor Station 10):
   Stationsname groß, Spiel der Station (sonst das des Turniers), der Hinweis der Station, QR-Code zur Turnierseite und
-  der erste Sponsor des Events. Ohne Stationen kommt ein leeres Schild zum Beschriften. Druckfertig mit 3 mm Beschnitt,
-  CMYK und eingebetteten Schriften; **Druck prüfen** meldet zu kleine Bilder. Mehr dazu im
-  [Events-Handbuch](events.md) (3.17).
+  der **Sponsor der Station** (unter **Stationen** → **Bearbeiten** → **Sponsor auf dem Aufsteller**, nur freigegebene),
+  ohne eigenen der erste Sponsor des Events. Ohne Stationen kommt ein leeres Schild zum Beschriften. Druckfertig mit
+  3 mm Beschnitt, CMYK und eingebetteten Schriften; **Druck prüfen** meldet zu kleine Bilder und QR-Codes, die sich
+  nicht lesen lassen. **Vorschau** (eine Seite je Station zum Blättern) und **Bildschirm-PDF** wie beim Event. Mehr
+  dazu im [Events-Handbuch](events.md) (3.17).
 - An jeder Station steht ihr Zustand (frei, belegt, reserviert, defekt) und das Spiel, das sie hält; dort gibt es auch
   **Ergebnis eintragen**. **Defekt** / **Bereit** an der Station gehört zur Planung (nur Turnierleitung) und steht nur
   an Stationen ohne Spiel. Hält eine Station ein Spiel, führt der Hinweis „Station hält ein Spiel“ in die

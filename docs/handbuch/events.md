@@ -980,19 +980,33 @@ Im Event unter **Druck-PDFs** (#2781) entstehen druckfertige Dateien für die Dr
   Beschreibung als Kernbotschaft. Hinten: das Programm (die Turniere des Events mit Startzeit und Spiel, ohne Turniere
   die Zeilen aus **Programm / Tagesablauf**), der QR-Code zur Event-Seite, die Kanäle aus dem Footer und die Sponsoren.
 - **Plakat A3** und **Plakat A2**: Bild, Spiel, Name, Datum, Beginn, Ort, Plätze und der QR-Code zur Anmeldung.
-- **Woher die Daten kommen:** alles aus den gespeicherten Angaben – erst **Speichern**, dann herunterladen. Das Bild ist
+- **Woher die Daten kommen:** aus den gespeicherten Angaben – erst **Speichern**, dann herunterladen. Das Bild ist
   das Kopfbild (Fokuspunkt gilt); ein Kopfbild im Stil „Logo“ füllt keine Fläche, dann steht der dunkle Vereinsgrund da.
-- **Sponsoren:** nur freigegebene – aktiv, Vertrag läuft, „auf PDFs“ an. Mit eigener Auswahl am Event nur diese, sonst
-  die dem Event zugeordneten. Reihenfolge nach Stufe, die Partner des Events dahinter. Ist „Sponsoren zeigen“ aus oder
-  das Event nicht vom Verein, entfällt das Band.
+- **Druck-Einstellungen** (oben im Abschnitt, eigener Knopf **Druck-Einstellungen speichern**): ein eigenes **Bild für
+  den Druck** mit Bildausschnitt, eigener **Titel**, **Zeile über dem Titel**, **Kernbotschaft** (höchstens 220 Zeichen)
+  und **Aufruf beim QR-Code**. Leere Felder übernehmen die Event-Angaben, die grau im Feld stehen. Gilt nur für Flyer
+  und Plakat, die Event-Seite bleibt, wie sie ist. Das Druckbild nutzen auch die Plakate und Aufsteller der Turniere
+  des Events, wenn ein Turnier kein eigenes Bild hat.
+- **Sponsoren:** nur freigegebene – aktiv, Vertrag läuft, „auf PDFs“ an. In den Druck-Einstellungen wählbar:
+  - **Wie beim Event:** mit eigener Auswahl am Event nur diese, sonst die dem Event zugeordneten. Ist „Sponsoren
+    zeigen“ aus oder das Event nicht vom Verein, entfällt das Band.
+  - **Eigene Auswahl nur für den Druck:** genau die angehakten (weiterhin nur freigegebene).
+  - **Keine Sponsoren auf dem Druck.**
+
+  Reihenfolge immer nach Stufe, die Partner des Events dahinter. Die Auswahl gilt auch für die Turniere des Events.
+- **Vorschau:** Fassung wählen, dann steht die Seite als Bild im Endformat da (beim Flyer Vorder- und Rückseite zum
+  Blättern). Nach dem Speichern der Druck-Einstellungen lädt sie neu.
+- **Bildschirm-PDF (Mail, Social):** dieselbe Fassung in RGB, ohne Beschnitt und klein genug zum Anhängen. Nicht für
+  die Druckerei.
 - **Druck prüfen** baut alle Fassungen und meldet, was im Druck schwach wird: ein Bild unter 150 dpi im jeweiligen
-  Format (Ziel 300 dpi), ein zu kleiner QR-Code, kein Foto, keine Sponsoren, kein Datum.
+  Format (Ziel 300 dpi), ein zu kleiner QR-Code, kein Foto, keine Sponsoren, kein Datum. Dazu liest die Prüfung jeden
+  QR-Code aus dem fertigen Blatt zurück; lässt er sich nicht lesen oder führt er woanders hin, steht das als Warnung da.
 - **Technik:** Endformat plus 3 mm Beschnitt rundum (TrimBox und BleedBox stehen im PDF), Text mindestens 5 mm (Flyer)
   bzw. 10 mm (Plakat) vom Rand, Farben in CMYK (Türkis C73 M13 Y0 K0), Gesamtfarbauftrag unter 300 %, Schriften Asap
   und Rajdhani eingebettet, QR-Code als Vektor in reinem Schwarz. Bei der Druckerei das Endformat bestellen, nicht das
   Format mit Beschnitt.
-- **Noch nicht dabei:** PDF/X-4 mit Farbprofil (ISO Coated v2 300 %), eine Bildvorschau vor dem Download und eigene
-  Texte, Bilder oder Sponsoren nur für den Druck. Bis dahin prüft die Druckerei-Vorschau beim Hochladen.
+- **Noch nicht dabei:** PDF/X-4 mit Farbprofil (ISO Coated v2 300 %). Bis dahin prüft die Druckerei-Vorschau beim
+  Hochladen.
 
 Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe [Turniere](turniere.md) (3.8).
 

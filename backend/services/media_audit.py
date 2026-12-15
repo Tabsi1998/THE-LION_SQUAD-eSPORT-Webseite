@@ -106,6 +106,8 @@ USAGE_TARGETS: list[tuple[str, list[str]]] = [
       for collection in ("sponsors", "partners")),
     # Bilder der Getränke an der Strichliste (#2634, ``services.event_tally_images``): aus Dolibarr übernommen oder hochgeladen.
     ("event_tallies", ["drinks.image_url"]),
+    # Eigenes Bild für die Druck-PDFs eines Events (#2781).
+    ("events", ["print_settings.photo_url"]),
 ]
 
 USAGE_TEXT_TARGETS: list[tuple[str, list[str]]] = [
@@ -159,6 +161,7 @@ PLACE_LABELS = {
     ("settings", "avatar_url"): "Discord · Bild des Bots",
     ("settings", "club_photo.url"): "Über uns · Vereinsfoto",
     ("settings", "timeline.image_url"): "Über uns · Bild in der Chronik",
+    ("events", "print_settings.photo_url"): "Event · Bild für die Druck-PDFs",
 }
 # Verwaltung und Protokolle: Ein Eintrag hier sagt nur, dass es die Datei gibt oder gab - gezeigt wird sie dadurch nicht.
 NOT_A_USAGE = {"media_uploads", "media_scans", "upload_events", "audit_logs", "pending_file_cleanups"}

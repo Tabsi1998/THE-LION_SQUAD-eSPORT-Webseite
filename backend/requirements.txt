@@ -21,6 +21,9 @@ pillow-heif==1.9.0
 pydantic==2.14.4
 PyJWT==2.15.1
 pymongo==4.20.3
+# Vorschau und Bildschirm-Fassung der Druck-PDFs (#2781): PDFium rastert das Druck-PDF (Apache-2.0/BSD-3, ohne
+# Systembibliothek). Bewusst nicht PyMuPDF - AGPL passt nicht zur Lizenz des Repos.
+pypdfium2==5.15.2
 python-dotenv==1.2.4
 python-multipart==0.0.34
 # Zweiter Leser für Ergebnis-Bilder (#2018): RapidOCR (Apache-2.0) über onnxruntime, das Modell PP-OCRv6 small

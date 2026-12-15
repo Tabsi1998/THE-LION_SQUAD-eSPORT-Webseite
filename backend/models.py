@@ -1930,6 +1930,7 @@ class StationCreate(BaseModel):
     event_id: Optional[str] = None
     game_id: Optional[str] = None
     notes: Optional[str] = None
+    sponsor_id: Optional[str] = None  # Sponsor der Station auf dem Aufsteller (#2781)
 
 
 class StationUpdate(BaseModel):
@@ -1942,6 +1943,7 @@ class StationUpdate(BaseModel):
     current_match_id: Optional[str] = None
     current_match_type: Optional[Literal["matches", "matches_v2"]] = None
     notes: Optional[str] = None
+    sponsor_id: Optional[str] = None
 
 
 # ---------- News & Sponsors ----------
