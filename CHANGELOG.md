@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.138.1 (14.12.2026)
+
+### Fehlerbehebungen
+
+* ungültiger Wert für die 2FA-Pflicht im Adminbereich gilt als Pflicht (#2982)
+
 ## 1.138.0 (14.12.2026)
 
 ### Neu
