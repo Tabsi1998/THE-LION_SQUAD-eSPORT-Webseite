@@ -196,6 +196,7 @@ class FakeDolibarr:
         self.member_extrafields: set[str] = set()
         self.member_puts: list[tuple[int, dict]] = []
         self.products: dict[int, dict] = {}
+        self.product_writes: list[tuple] = []
         # Produkt-Kategorien (#2616, „Getränke“) und jede Abfrage der Produktliste - für Seiten und Filter im Test.
         self.product_categories: dict[int, set[int]] = {}
         self.product_requests: list[dict] = []
@@ -1108,6 +1109,27 @@ class FakeDolibarr:
                 page, limit = int(params.get("page", 0)), int(params.get("limit", 100))
                 rows = rows[page * limit:(page + 1) * limit]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
+        match = re.fullmatch(r"/products/ref/([^/]+)", path)
+        if match and method == "GET":
+            row = next((r for r in self.products.values() if r.get("ref") == match.group(1)), None)
+            return httpx.Response(200, json=row) if row else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
+        if path == "/products" and method == "POST":
+            assert request.headers.get("DOLAPIKEY") == self.write_key, "Schreiben nur mit dem Schreib-Schlüssel"
+            assert body.get("ref") and body.get("label"), "Produkt ohne Referenz oder Bezeichnung"
+            assert not any(r.get("ref") == body["ref"] for r in self.products.values()), "Referenz gibt es schon"
+            self.next_id += 1
+            self.products[self.next_id] = {"id": self.next_id, "fk_product_type": int(body.get("type") or 0), **body}
+            self.product_writes.append(("POST", self.next_id, dict(body)))
+            return httpx.Response(200, json=self.next_id)
+        match = re.fullmatch(r"/products/(\d+)", path)
+        if match and method == "PUT":
+            assert request.headers.get("DOLAPIKEY") == self.write_key, "Schreiben nur mit dem Schreib-Schlüssel"
+            row = self.products.get(int(match.group(1)))
+            if not row:
+                return httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
+            row.update(body)
+            self.product_writes.append(("PUT", int(match.group(1)), dict(body)))
+            return httpx.Response(200, json=row)
         match = re.fullmatch(r"/products/(\d+)", path)
         if match and method == "GET":
             row = self.products.get(int(match.group(1)))

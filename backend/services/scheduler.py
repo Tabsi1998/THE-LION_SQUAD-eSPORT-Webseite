@@ -443,6 +443,17 @@ async def _safe_matchday_schedule():
         _log_task_failure("matchday_schedule", exc)
 
 
+async def _safe_dolibarr_products():
+    try:
+        from database import get_db
+        from services import dolibarr_products
+        res = await dolibarr_products.sync_all(get_db())
+        if res.get("created") or res.get("updated") or res.get("deactivated") or res.get("errors"):
+            logger.info(f"[scheduler] dolibarr_products {res}")
+    except Exception as exc:
+        _log_task_failure("dolibarr_products", exc)
+
+
 async def _safe_billing_orders():
     try:
         # Erst fehlende Aufträge zu eingefrorenen Preisen nachholen (#1042), dann einsortieren.
@@ -1527,6 +1538,9 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("event_photo_notices", _safe_event_photo_notices), IntervalTrigger(seconds=60), id="event_photo_notices",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("billing_orders", _safe_billing_orders), IntervalTrigger(seconds=120), id="billing_orders",
+                  max_instances=1, coalesce=True)
+    # Shop-Produkte als Dolibarr-Produkte SHOP-… anlegen und aktuell halten (#3035); schreibt nur mit dem Schalter.
+    sched.add_job(_single_replica("dolibarr_products", _safe_dolibarr_products), IntervalTrigger(minutes=10), id="dolibarr_products",
                   max_instances=1, coalesce=True)
     # Liga-Modus des Spielplaners (#235, #1552): geltende Spieltag-Termine online in Wiener Zeit schreiben,
     # abgelaufene Antwortfristen an die Turnierleitung melden. Vor Ort plant der Planer über „Planen“.
