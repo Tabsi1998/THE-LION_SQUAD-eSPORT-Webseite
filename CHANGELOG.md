@@ -1,18 +1,17 @@
 # Changelog
 
-## [1.141.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.140.0...v1.141.0) (2026-12-15)
-
+## 1.141.0 (15.12.2026)
 
 ### Neu
 
-* App-Beschriftungen in Start, Turnieren, Events, News und Fast Lap nie unter 12 (Teil 2) ([#3016](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3016)) ([824bd2e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/824bd2efe98ae1943506071cc162e50c16746475))
-* Leader-Sperre – Planer und Discord-Bot nur in einem Backend-Prozess (Teil 1 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) ([#3041](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3041)) ([af21f4b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/af21f4bf3fb68f2b68a8f710e02a000974a9ddb6))
-* LionsAPP – Kanal „Browser“ in den Benachrichtigungen ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 3) ([#3052](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3052)) ([6bb3856](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6bb3856a61ecb734473819eba3902abe00a2fd7a))
-* Löwen-Sprung Teil 2 – Erfolg „Verirrt, aber flink“ mit Prüfung am Server ([#3029](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3029)) ([955d1eb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/955d1eb519a048f776d2f56ac350081cfd12e880))
-* Rote Nacht der Liga-Abnahme – Befund im Issue, Zuständigkeit dokumentiert ([#3039](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3039)) ([8b8a5df](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8b8a5df3fd3c5e4e9ce91aad80146802e049f397))
-* Shop-Produkte als Dolibarr-Produkte SHOP-… anlegen und aktuell halten ([#3037](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3037)) ([73fa79a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/73fa79aa8b32cf41b26cb6618723eaae96278cb2))
-* strukturierte Daten für Events und Turniere – Absage, Wiener Zeit, Anmeldung ([#3040](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3040)) ([bd16245](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/bd16245c2ac14d15a51fb8ed07d329b911a6ca02))
-* Website lädt nach einem Update selbst die neue Version ([#3028](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3028)) ([e76a0c2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e76a0c2d0a69f7ef990e451f3b890fd2bdcbe8cc))
+* App-Beschriftungen in Start, Turnieren, Events, News und Fast Lap nie unter 12 (Teil 2) (#3016)
+* Leader-Sperre – Planer und Discord-Bot nur in einem Backend-Prozess (Teil 1 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) (#3041)
+* LionsAPP – Kanal „Browser“ in den Benachrichtigungen ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 3) (#3052)
+* Löwen-Sprung Teil 2 – Erfolg „Verirrt, aber flink“ mit Prüfung am Server (#3029)
+* Rote Nacht der Liga-Abnahme – Befund im Issue, Zuständigkeit dokumentiert (#3039)
+* Shop-Produkte als Dolibarr-Produkte SHOP-… anlegen und aktuell halten (#3037)
+* strukturierte Daten für Events und Turniere – Absage, Wiener Zeit, Anmeldung (#3040)
+* Website lädt nach einem Update selbst die neue Version (#3028)
 
 ## 1.140.0 (15.12.2026)
 
