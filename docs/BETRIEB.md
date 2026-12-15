@@ -552,6 +552,12 @@ curl -fsS https://lionsquad.at/robots.txt
 curl -I -A "Googlebot" "https://lionsquad.at/u/beispiel"
 ```
 
+Öffentliche Events und Turniere tragen strukturierte Daten nach schema.org (`Event` bzw. `SportsEvent`, #1688):
+Zeiten mit Wiener Zone, `EventCancelled` bei Absage, die Anmeldung als `Offer`, solange sie offen ist oder noch
+öffnet. Nicht öffentliche Einträge bekommen keine. Prüfen lässt sich das mit dem
+[Test für Rich-Suchergebnisse](https://search.google.com/test/rich-results) (öffentliche Adresse, nur lesend)
+oder lokal mit `curl -A "Googlebot" http://127.0.0.1:3000/events/<slug>`.
+
 Danach in der Google Search Console die betroffenen Adressen prüfen („Fehlerbehebung validieren“).
 Sichtbare Suchergebnisse ziehen oft erst nach Tagen nach.
 
