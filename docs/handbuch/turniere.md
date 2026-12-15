@@ -152,9 +152,9 @@ Adresse. Bei Events und News ist es genauso ([Events 3.1](events.md#31-event-anl
 Anzeige-Einstellungen und die **Phasen** mit ihren Einstellungen. Nie übernommen werden Teilnehmer, Anmeldungen, Spiele,
 Ergebnisse, Zugangs-Links und das **Startgeld** – das stellst du im Entwurf neu ein. Das Turnier entsteht **immer als Entwurf**.
 
-In der Turnierliste hat jede Zeile zwei Knöpfe dafür: **Als Vorlage kopieren** (öffnet dieselbe Seite mit dem Turnier als
-Quelle, der Titel ist vorbelegt) und **Als Vorlage speichern** (fragt einen Namen; die Vorlage steht danach unter „Eigene
-Vorlagen“). Eigene Vorlagen lassen sich dort **umbenennen** und **entfernen** – daraus entstandene Turniere bleiben. Liga-Staffeln
+In der Turnierliste hat jede Zeile den Knopf **Als Vorlage**: Er öffnet dieselbe Seite mit dem Turnier als Quelle (der
+Titel ist vorbelegt). Dort legst du gleich eine Kopie an oder speicherst das Turnier mit **Als Vorlage speichern** unter einem
+Namen; die Vorlage steht danach unter „Eigene Vorlagen“. Eigene Vorlagen lassen sich dort **umbenennen** und **entfernen** – daraus entstandene Turniere bleiben. Liga-Staffeln
 werden nicht kopiert: Die nächste Season eröffnest du in der Liga ([3.15](#315-liga-anlegen)).
 
 ### 2.2 Anmeldung öffnen

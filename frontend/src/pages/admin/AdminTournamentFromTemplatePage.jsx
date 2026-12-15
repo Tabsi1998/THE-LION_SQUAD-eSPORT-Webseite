@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { BookmarkPlus, Copy, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminFormPage, FormActions, FormGrid, FormSection } from "@/components/tls/AdminForm";
@@ -20,7 +20,7 @@ const errorText = (error, fallback) => formatApiError(error?.response?.data?.det
 // als Entwurf anlegen. `?copy=<Turnier>` kopiert ein bestehendes Turnier („Als Vorlage kopieren“ in der Liste).
 export default function AdminTournamentFromTemplatePage() {
   const nav = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const copyId = params.get("copy") || "";
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -28,6 +28,7 @@ export default function AdminTournamentFromTemplatePage() {
   const [copySource, setCopySource] = useState(null);
   const [games, setGames] = useState([]);
   const [events, setEvents] = useState([]);
+  const [tournaments, setTournaments] = useState([]);
   const [chosenId, setChosenId] = useState("");
   const [answers, setAnswers] = useState(EMPTY_ANSWERS);
   const [preview, setPreview] = useState(null);
@@ -43,10 +44,16 @@ export default function AdminTournamentFromTemplatePage() {
     load();
     api.get("/games").then(({ data }) => setGames(Array.isArray(data) ? data : [])).catch(() => setGames([]));
     api.get("/events?include_drafts=true").then(({ data }) => setEvents(Array.isArray(data) ? data : [])).catch(() => setEvents([]));
+    // Bestehendes Turnier als Quelle (#1658) - dieselbe Liste wie die Turnierverwaltung, ohne Liga-Staffeln.
+    api.get("/tournaments?include_drafts=true&managed=true&league=exclude&limit=500")
+      .then(({ data }) => setTournaments(Array.isArray(data) ? data : [])).catch(() => setTournaments([]));
   }, [load]);
 
   useEffect(() => {
-    if (!copyId) return;
+    if (!copyId) {
+      setCopySource(null);
+      return;
+    }
     api.get(`/tournaments/${encodeURIComponent(copyId)}?include_draft=true`).then(({ data }) => {
       const source = { kind: "tournament", id: data.id, name: `Kopie von „${data.title}“`, settings: data, stages: [], timing: {}, needs_game: false };
       setCopySource(source);
@@ -118,6 +125,27 @@ export default function AdminTournamentFromTemplatePage() {
     }
   };
 
+  // Das kopierte Turnier für später unter einem Namen speichern - danach steht es unter „Eigene Vorlagen“.
+  const saveCopy = async (template) => {
+    const name = await prompt({
+      title: "Als Vorlage speichern",
+      description: "Format, Regeln, Preise, Planung und Phasen werden gespeichert – ohne Titel, Datum, Ort, Teilnehmer und Startgeld.",
+      label: "Name der Vorlage", defaultValue: template.settings?.title || "", required: true, multiline: false, confirmLabel: "Speichern",
+      submit: async (value) => {
+        try {
+          await api.post("/tournament-templates", { tournament_id: template.id, name: value.trim() });
+          return "";
+        } catch (error) {
+          return errorText(error, "Die Vorlage konnte nicht gespeichert werden.");
+        }
+      },
+    });
+    if (name) {
+      toast.success("Vorlage gespeichert.");
+      load();
+    }
+  };
+
   const rename = async (template) => {
     const name = await prompt({
       title: "Vorlage umbenennen", label: "Name", defaultValue: template.name, required: true, multiline: false, confirmLabel: "Umbenennen",
@@ -166,11 +194,16 @@ export default function AdminTournamentFromTemplatePage() {
         ) : null}
       >
         <FormSection title="1. Vorlage wählen" testId="template-pick">
+          <div className="mb-5 max-w-md">
+            <SelectField label="Bestehendes Turnier kopieren" value={copyId} testId="template-copy-select"
+              onChange={(id) => setParams(id ? { copy: id } : {}, { replace: true })}
+              options={[["", "— Turnier wählen —"], ...tournaments.map((t) => [t.id, t.title])]} />
+          </div>
           {copySource ? (
-            <TemplateGroup title="Kopieren" templates={[copySource]} chosenId={chosenId} onChoose={choose} />
+            <TemplateGroup title="Kopieren" templates={[copySource]} chosenId={chosenId} onChoose={choose} onSave={saveCopy} />
           ) : null}
           <TemplateGroup title="Eigene Vorlagen" templates={lists.saved} chosenId={chosenId} onChoose={choose} onRename={rename} onRemove={remove}
-            empty="Noch keine eigenen Vorlagen – in der Turnierliste speichert „Als Vorlage speichern“ ein Turnier als Vorlage." />
+            empty="Noch keine eigenen Vorlagen – in der Turnierliste führt „Als Vorlage“ zu einem Turnier, dort speichert „Als Vorlage speichern“ es unter einem Namen." />
           <TemplateGroup title="Fertige Vorlagen" templates={lists.builtin} chosenId={chosenId} onChoose={choose} />
         </FormSection>
         {chosen ? (
@@ -197,7 +230,7 @@ export default function AdminTournamentFromTemplatePage() {
   );
 }
 
-function TemplateGroup({ title, templates, chosenId, onChoose, onRename, onRemove, empty }) {
+function TemplateGroup({ title, templates, chosenId, onChoose, onRename, onRemove, onSave, empty }) {
   return (
     <div className="mb-5 last:mb-0">
       <h3 className="tls-type-label text-white/55 mb-2">{title}</h3>
@@ -207,7 +240,7 @@ function TemplateGroup({ title, templates, chosenId, onChoose, onRename, onRemov
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {templates.map((template) => (
             <TemplateCard key={templateId(template)} template={template} chosen={chosenId === templateId(template)}
-              onChoose={onChoose} onRename={onRename} onRemove={onRemove} />
+              onChoose={onChoose} onRename={onRename} onRemove={onRemove} onSave={onSave} />
           ))}
         </ul>
       )}
@@ -217,7 +250,7 @@ function TemplateGroup({ title, templates, chosenId, onChoose, onRename, onRemov
 
 // Karte (#1658): ruhig - die Karten heben sich beim Zeigen sanft an (`tls-card`, nur transform, mit „Bewegung reduzieren“
 // still). Die gewählte trägt den blauen Rand.
-function TemplateCard({ template, chosen, onChoose, onRename, onRemove }) {
+function TemplateCard({ template, chosen, onChoose, onRename, onRemove, onSave }) {
   const id = templateId(template);
   return (
     <li className={`tls-card relative flex flex-col rounded-sm border bg-[#121212] p-4 ${chosen ? "border-brand" : "border-white/10 hover:border-brand/40"}`}
@@ -233,6 +266,14 @@ function TemplateCard({ template, chosen, onChoose, onRename, onRemove }) {
         ) : null}
         <span className="mt-2 block tls-type-label text-white/45">{templateFacts(template).join(" · ")}</span>
       </button>
+      {onSave ? (
+        <div className="mt-2 -mb-2 flex justify-end border-t border-white/5 pt-2">
+          <button type="button" onClick={() => onSave(template)} data-testid="template-save-copy"
+            className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 py-2 tls-type-label">
+            <BookmarkPlus className="h-4 w-4" aria-hidden="true" /> Als Vorlage speichern
+          </button>
+        </div>
+      ) : null}
       {onRename || onRemove ? (
         <div className="mt-2 -mb-2 -mr-2 flex justify-end gap-1 border-t border-white/5 pt-1">
           <button type="button" onClick={() => onRename(template)} aria-label={`Umbenennen: ${template.name}`} title="Umbenennen"

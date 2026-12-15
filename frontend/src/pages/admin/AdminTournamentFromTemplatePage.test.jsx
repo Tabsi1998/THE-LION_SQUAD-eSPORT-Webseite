@@ -35,6 +35,7 @@ function setup({ url = "/admin/tournaments/from-template", saved = [SAVED] } = {
     if (path === "/games") return { data: [{ id: "g1", name: "Rocket League" }, { id: "g2", name: "Mario Kart 8 Deluxe" }] };
     if (path.startsWith("/events")) return { data: [{ id: "e1", name: "Vereins-LAN" }] };
     if (path.startsWith("/tournaments/t9")) return { data: { id: "t9", title: "Herbst-Cup", format: "double_elim" } };
+    if (path.startsWith("/tournaments?")) return { data: [{ id: "t9", title: "Herbst-Cup" }] };
     throw new Error(`unerwartet: ${path}`);
   });
   return render(
@@ -118,9 +119,24 @@ test("?copy= wählt das Turnier als Quelle und übernimmt den Titel zum Ändern"
   setup({ url: "/admin/tournaments/from-template?copy=t9" });
   expect(await screen.findByTestId("template-choose-tournament:t9")).toHaveAttribute("aria-pressed", "true");
   await waitFor(() => expect(screen.getByTestId("template-title")).toHaveValue("Herbst-Cup"));
+  // Für später unter einem Namen speichern.
+  apiMock.post.mockResolvedValueOnce({ data: {} });
+  fireEvent.click(screen.getByTestId("template-save-copy"));
+  const options = promptMock.mock.calls[0][0];
+  expect(options.defaultValue).toBe("Herbst-Cup");
+  expect(await options.submit(" Herbst-Standard ")).toBe("");
+  expect(apiMock.post).toHaveBeenCalledWith("/tournament-templates", { tournament_id: "t9", name: "Herbst-Standard" });
   fireEvent.change(screen.getByTestId("template-event"), { target: { value: "e1" } });
   fireEvent.click(screen.getByTestId("template-create"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournament-templates/preview", {
     source: { kind: "tournament", key: "t9" }, answers: { title: "Herbst-Cup", event_id: "e1" },
   }));
+});
+
+test("ein bestehendes Turnier lässt sich auch auf der Seite als Quelle wählen (Tablet ohne Knopf in der Liste)", async () => {
+  setup();
+  const select = await screen.findByTestId("template-copy-select");
+  await waitFor(() => expect(select).toHaveTextContent("Herbst-Cup"));
+  fireEvent.change(select, { target: { value: "t9" } });
+  expect(await screen.findByTestId("template-choose-tournament:t9")).toHaveAttribute("aria-pressed", "true");
 });

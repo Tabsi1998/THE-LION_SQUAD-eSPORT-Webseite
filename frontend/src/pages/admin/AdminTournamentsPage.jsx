@@ -5,13 +5,13 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminDenied } from "@/components/tls/AdminDenied";
 import { deniedText } from "@/lib/loadProblem";
 import { StatusBadge } from "@/components/tls/StatusBadge";
-import { Plus, Trash2, Play, Pause, Search, Users, Download, Copy, BookmarkPlus, LayoutTemplate } from "lucide-react";
+import { Plus, Trash2, Play, Pause, Search, Users, Download, Copy, LayoutTemplate } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { hasArea, hasLeagueStaff } from "@/lib/permissions";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useNarrowScreen } from "@/hooks/useNarrowScreen";
-import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
+import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { formatTournamentDisplay, formatTournamentFormat } from "@/lib/tournamentLabels";
 import { TOURNAMENT_STATUS_OPTIONS } from "./tournament/shared";
 import { effectiveRuleModes } from "@/lib/tournamentRulePresets";
@@ -67,7 +67,6 @@ function TournamentList() {
   const [query, setQuery] = useState(searchParams.get("q") || "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "");
   const confirm = useConfirm();
-  const prompt = usePrompt();
   const [denied, setDenied] = useState("");
   const load = useCallback(async () => {
     // Verwaltungsliste (#1028): die Turnierleitung bekommt alle Turniere, Helfer nur die ihres Einsatzes. Ohne Staffeln
@@ -133,23 +132,6 @@ function TournamentList() {
     } catch (e) {
       toast.error(formatRequestError(e, "Turnier konnte nicht gelöscht werden."));
     }
-  };
-  // Als Vorlage speichern (#1658): unter einem Namen, danach steht sie unter „Aus Vorlage“ zur Wahl.
-  const saveTemplate = async (tournament) => {
-    await prompt({
-      title: "Als Vorlage speichern",
-      description: "Format, Regeln, Preise, Planung und Phasen werden gespeichert – ohne Titel, Datum, Ort, Teilnehmer und Startgeld.",
-      label: "Name der Vorlage", defaultValue: tournament.title, required: true, multiline: false, confirmLabel: "Speichern",
-      submit: async (value) => {
-        try {
-          await api.post("/tournament-templates", { tournament_id: tournament.id, name: value.trim() });
-          toast.success("Vorlage gespeichert.");
-          return "";
-        } catch (e) {
-          return formatRequestError(e, "Die Vorlage konnte nicht gespeichert werden.");
-        }
-      },
-    });
   };
   const statusCounts = useMemo(() => list.reduce((acc, tournament) => {
     const key = tournament.status || "unknown";
@@ -274,7 +256,7 @@ function TournamentList() {
                 <RulePills tournament={t} compact />
               </div>
               <div className="mt-2 -mb-2 -mr-2 flex items-center justify-end gap-1 border-t border-white/5 pt-1">
-                <RowActions tournament={t} isTournamentLead={isTournamentLead} onStatus={setStatus} onDelete={del} onSaveTemplate={saveTemplate} />
+                <RowActions tournament={t} isTournamentLead={isTournamentLead} onStatus={setStatus} onDelete={del} />
               </div>
             </li>
           ))}
@@ -318,7 +300,7 @@ function TournamentList() {
                 <td className="px-3 py-3 text-right">{t.participant_count}/{t.max_participants}</td>
                 <td className="px-3 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <RowActions tournament={t} isTournamentLead={isTournamentLead} onStatus={setStatus} onDelete={del} onSaveTemplate={saveTemplate} />
+                    <RowActions tournament={t} isTournamentLead={isTournamentLead} onStatus={setStatus} onDelete={del} inTable />
                   </div>
                 </td>
               </tr>
@@ -358,24 +340,19 @@ function StatusCell({ tournament: t, leads, endedClassName }) {
 const ACTION_CLASS = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition-colors";
 const ACTION_ICON = "h-4 w-4 shrink-0";
 
-function RowActions({ tournament: t, isTournamentLead, onStatus, onDelete, onSaveTemplate }) {
+function RowActions({ tournament: t, isTournamentLead, onStatus, onDelete, inTable = false }) {
   return (
     <>
       <Link to={`/admin/tournaments/${t.id}?tab=participants`} title="Teilnehmer" aria-label={`Teilnehmer: ${t.title}`} className={`${ACTION_CLASS} hover:text-brand`}>
         <Users className={ACTION_ICON} aria-hidden="true" />
       </Link>
-      {/* Als Vorlage (#1658): gleich kopieren (Entwurf, fragt Titel und Datum) oder für später unter einem Namen speichern. */}
+      {/* Als Vorlage (#1658): die Vorlagen-Seite kopiert das Turnier als Entwurf oder speichert es als Vorlage. In der Tabelle
+          erst ab 1280 px - darunter hat die Spalte „Aktion“ keinen Platz; dort wählt „Aus Vorlage“ das Turnier aus. */}
       {isTournamentLead ? (
-        <Link to={`/admin/tournaments/from-template?copy=${encodeURIComponent(t.id)}`} title="Als Vorlage kopieren" aria-label={`Als Vorlage kopieren: ${t.title}`}
-          data-testid={`admin-tr-copy-${t.slug}`} className={`${ACTION_CLASS} hover:text-brand`}>
+        <Link to={`/admin/tournaments/from-template?copy=${encodeURIComponent(t.id)}`} title="Als Vorlage" aria-label={`Als Vorlage: ${t.title}`}
+          data-testid={`admin-tr-copy-${t.slug}`} className={`${ACTION_CLASS} hover:text-brand ${inTable ? "hidden xl:inline-flex" : ""}`}>
           <Copy className={ACTION_ICON} aria-hidden="true" />
         </Link>
-      ) : null}
-      {isTournamentLead ? (
-        <button type="button" onClick={() => onSaveTemplate(t)} title="Als Vorlage speichern" aria-label={`Als Vorlage speichern: ${t.title}`}
-          data-testid={`admin-tr-save-template-${t.slug}`} className={`${ACTION_CLASS} hover:text-brand`}>
-          <BookmarkPlus className={ACTION_ICON} aria-hidden="true" />
-        </button>
       ) : null}
       {isTournamentLead && t.status === "draft" ? (
         <button type="button" onClick={() => onStatus(t.id, "registration_open")} title="Anmeldung öffnen" aria-label={`Anmeldung öffnen: ${t.title}`} className={`${ACTION_CLASS} hover:text-ok`}>
