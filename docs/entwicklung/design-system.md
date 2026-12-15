@@ -112,16 +112,18 @@ nur für diese beiden Auszeichnungen.
 
 Höchstens eine Ebene Rahmen. Innen trennen Linien (`divide-y divide-white/10`, `border-t border-white/10`) oder Abstand –
 kein Rahmen im Rahmen, kein umrandetes Schild in einer umrandeten Zeile. Drei Arten, Bausteine in
-`components/tls/Karten.jsx`, Aussehen in `styles/system.css` (Kartenarten):
+`components/tls/Karten.jsx`:
 
 | Art | Baustein | Klassen | Wofür |
 | --- | --- | --- | --- |
-| Fläche | `Surface` | `tls-surface` | Listen und Inhalte: ohne Rahmen, Fläche 2, hebt sich nicht |
+| Fläche | `Surface` | `tls-surface` + `bg-surface-2` (`SURFACE_CLASSES`) | Listen und Inhalte: ohne Rahmen, hebt sich nicht |
 | Rahmen | `FrameCard` | `tls-card` + 1 px Rahmen (`FRAME_CLASSES`) | alles zum Anklicken: hebt sich unter der Maus (#1071) |
-| Bühne | `stage` an beiden | `tls-surface--stage`, `tls-card--stage` | das Wichtigste: Verlauf ins Vereinsblau, höchstens eine je Seite |
+| Bühne | `stage` an beiden | `tls-surface--stage` bzw. `tls-card--stage` + Verlauf (`STAGE_CLASSES`) | das Wichtigste: Verlauf aus dem Vereinsblau, höchstens eine je Seite |
 
 - Die Fläche trägt nie `tls-card`: Karten-Deko der Saisons hängt nur an Karten, die sich heben
   (`seasons/cardLift.js`, `LIFTING_CLASS`). Der Anker `data-season-anchor="card"` darf an Flächen bleiben.
+- Das Aussehen kommt nur aus Tailwind-Klassen, die es im Start-CSS schon gibt – das Start-CSS liegt an seiner Grenze
+  (`frontend/PERFORMANCE_BUDGETS.md`). `tls-surface` und die `--stage`-Klassen sind Kennzeichen ohne eigene Regeln.
 - Farben nur über die Flächen-Stufen (`--tls-surface-*`, `bg-surface-1`) – so stellt die Markenlinie (#2784) sie an einer
   Stelle um.
 - Wächter: `e2e/kasten-im-kasten.spec.js` zählt auf Startseite, Turnier, Dashboard, Mitgliederbereich, Event und Profil
