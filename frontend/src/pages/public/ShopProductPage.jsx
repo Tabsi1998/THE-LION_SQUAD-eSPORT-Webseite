@@ -11,13 +11,15 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicEmptyState, PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { PrintPreview, SizeChart } from "./ShopProductExtras";
+import { ShopProductGallery } from "./ShopProductGallery";
 
 // Produktseite des Vereinsshops (#1712): Farbe und Größe wählen (Radiogruppen, mit Pfeiltasten bedienbar), Preis vom
 // Server - für Mitglieder als Mitgliederpreis gekennzeichnet -, Hinweise zu Lieferung, Personalisierung und Widerruf,
 // dann „In den Warenkorb“ (nur mit Konto). Der Browser schickt Variante, Menge und Gamertag; den Preis rechnet der Server.
 // Produkte, die jemand nicht sehen darf, liefert der Server gar nicht (404) - die Seite sagt dann „nicht gefunden“.
 // Rest von #1712: Größentabelle (cm), der Gamertag aus dem Vereinsprofil als änderbarer Vorschlag, die Vorschau des
-// Druckbilds je Fläche und die Bestätigung genau dieses Druckbilds vor „In den Warenkorb“.
+// Druckbilds je Fläche und die Bestätigung genau dieses Druckbilds vor „In den Warenkorb“. Dazu die Galerie aus den
+// freigegebenen Fotos und Mockups (#1710): die Farbwahl wechselt die Bilder, Vorder- und Rückseite, Großansicht mit Lupe.
 
 const CHIP = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/15 px-3 tls-type-small text-white has-[:checked]:border-brand has-[:checked]:text-brand has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40";
 const INPUT = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm";
@@ -135,6 +137,7 @@ export default function ShopProductPage() {
         {product ? (
           <div className="mt-6 grid gap-10 lg:grid-cols-2">
             <section aria-labelledby="shop-product-title" className="min-w-0 space-y-4">
+              <ShopProductGallery images={data.images} color={choice.color} title={product.title} />
               {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
               <h1 id="shop-product-title" className="tls-type-title break-words">{product.title}</h1>
               {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words">{product.description}</p> : null}

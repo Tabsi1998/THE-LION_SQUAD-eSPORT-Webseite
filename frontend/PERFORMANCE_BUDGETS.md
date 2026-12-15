@@ -160,6 +160,9 @@ Diese Teile stehen absichtlich im Start (gzip, gerundet):
 - Shop-Produktseite (#1712): die Vorschau des Druckbilds steht in einem quadratischen Rahmen fester Größe (kein CLS),
   das PNG kommt höchstens 900 px breit vom Server und wird erst nach einer Tipp-Pause (450 ms) neu geholt; je Konto
   gedrosselt. Größentabelle und Vorschau liegen im nachgeladenen Teil der Shop-Seiten, nicht im Start.
+- Shop-Galerie (#1712): das große Bild steht in einem quadratischen Rahmen (kein CLS) und lädt sofort, die
+  Vorschaubilder (80 px) und die Großansicht (`sizes="92vw"`, höchstens die 1600er) erst bei Bedarf; der Server bietet
+  WebP in 480/960/1600 px an. In der Liste lädt das Titelbild der ersten drei Produkte sofort, der Rest beim Scrollen.
 
 ## API
 

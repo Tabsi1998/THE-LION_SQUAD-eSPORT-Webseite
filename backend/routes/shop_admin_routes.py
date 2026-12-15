@@ -18,14 +18,15 @@ import io
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from auth import require_area
 from database import get_db
 from models import now_utc
 from routes.finance_routes import dolibarr_invoice_url
-from services import (club_shirts, printful_client, shop_catalog, shop_common, shop_config, shop_order_admin,
-                      shop_order_status, shop_orders, shop_precheck, shop_products)
+from services import (club_shirts, printful_client, shop_buyer_mockups, shop_catalog, shop_common, shop_config,
+                      shop_order_admin, shop_order_status, shop_orders, shop_precheck, shop_products)
 from services.csv_safe import safe_cell
 from services.dolibarr_client import load_settings
 from services.dolibarr_policy import CLUB_TZ
@@ -33,6 +34,9 @@ from services.permissions import can_use_area, is_superadmin
 from services.shop_common import ShopConflict, ShopError
 
 router = APIRouter(prefix="/api/admin/shop", tags=["shop"])
+# Mockups mit Gamertag sind Personendaten: nie zwischenspeichern, nie als etwas anderes deuten.
+MOCKUP_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+                  "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer"}
 
 
 class Reasoned(BaseModel):
@@ -381,14 +385,24 @@ async def order_detail(order_id: str, me: dict = Depends(require_area("finance")
     for hidden in ("request_hash", "idempotency_key"):
         order.pop(hidden, None)
     await shop_common.record_admin_action(db, "shop.order.view", actor_id=me["id"], target_id=order_id, reason="")
-    items = await shop_order_admin.with_file_links(
-        db, await shop_orders.items_view(db, await shop_orders.items_for(db, order_id)))
+    items = await shop_order_admin.with_mockups(db, order_id, await shop_order_admin.with_file_links(
+        db, await shop_orders.items_view(db, await shop_orders.items_for(db, order_id))))
     settings = await load_settings(db)
     events = await shop_orders.events_for(db, order_id)
     return {"order": order, "items": items, **shop_order_admin.detail_extras(order),
             "precheck_rules": shop_precheck.RULES, "status_labels": shop_orders.STATUS_LABELS,
             "dolibarr_url": dolibarr_invoice_url(settings, order.get("invoice_id")),
             "events": events, "query_topics": shop_order_admin.query_topics(events)}
+
+
+@router.get("/orders/{order_id}/mockups/{mockup_id}/{view}/{name}")
+async def order_mockup_file(order_id: str, mockup_id: str, view: str, name: str,
+                            _me: dict = Depends(require_area("finance"))):
+    """Das Gamertag-Mockup einer Position (#1723) - nur, wenn es zu dieser Bestellung gehört; nie zwischengespeichert."""
+    path = await shop_buyer_mockups.order_file(get_db(), order_id[:64], mockup_id[:64], view[:40], name[:16])
+    if path is None:
+        raise HTTPException(404, "Bild nicht gefunden.")
+    return FileResponse(path, media_type="image/webp", headers=MOCKUP_HEADERS)
 
 
 class OrderAction(Reasoned):

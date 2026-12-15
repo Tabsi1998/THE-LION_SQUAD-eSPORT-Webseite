@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, Download, ExternalLink, FileImage, History, MessageCircleQuestion, Package, ReceiptText, StickyNote } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { LazyImg } from "@/components/tls/LazyImg";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
 import { wordFor } from "@/lib/adminWords";
@@ -209,6 +210,40 @@ function Address({ title, address }) {
   );
 }
 
+// Das Bild zur Position (#1723): mit Gamertag das Mockup, das der Käufer vor dem Bestellen bestätigt hat; sonst die
+// Bilder des Produkts in der Farbe - die zeigen den Stand von heute, nicht den beim Bestellen.
+const MOCKUP_NOTE = {
+  gamertag: "Mockup mit Gamertag – so hat es der Käufer vor dem Bestellen bestätigt.",
+  standard: "Produktbild in dieser Farbe (aktueller Stand, nicht der beim Bestellen).",
+};
+
+function ItemMockup({ item }) {
+  const mockup = item.mockup;
+  if (!mockup) return null;
+  return (
+    <div className="mt-2" data-testid={`shop-order-mockup-${item.position}`}>
+      {mockup.views.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {mockup.views.map((view) => (
+            <li key={view.id || view.view}>
+              <a href={resolveMediaUrl(view.src)} target="_blank" rel="noreferrer" className="block rounded-sm border border-white/10 bg-[#0d0d0d] hover:border-white/30">
+                <LazyImg src={view.src} srcSet={view.srcset} sizes="128px" width={128} height={128}
+                  alt={`${item.product_title}, ${view.view_label || "Ansicht"}${mockup.kind === "gamertag" ? ", mit Gamertag" : ""}`}
+                  className="h-32 w-32 object-contain" />
+                <span className="block px-1 pb-1 text-center tls-type-small text-white/55">{view.view_label || "Ansicht"}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="mt-1 tls-type-small text-white/55">
+        {mockup.views.length ? MOCKUP_NOTE[mockup.kind] : "Kein Bild vorhanden."}
+        {mockup.gamertag_missing ? " Das Mockup mit Gamertag ist nicht mehr da (Aufbewahrung abgelaufen) – maßgeblich ist die Druckdatei." : ""}
+      </p>
+    </div>
+  );
+}
+
 function OrderDetail({ orderId }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -353,6 +388,7 @@ function OrderDetail({ orderId }) {
               {item.gamertag ? ` · Gamertag „${item.gamertag}“` : ""}{item.print_number ? ` · Nummer ${item.print_number}` : ""}
               {item.printful?.variant_id ? ` · Printful-Variante ${item.printful.variant_id}` : ""}
             </div>
+            <ItemMockup item={item} />
             {(item.print_files || []).length > 0 && (
               <ul className="mt-1 flex flex-wrap gap-3">
                 {item.print_files.map((file) => (
