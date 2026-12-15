@@ -50,8 +50,22 @@ export function watchVersion(onChange, { read = fetchVersion } = {}) {
   return compare;
 }
 
+/** Im Entwicklungsserver gibt es weder Service Worker noch `version.json`. Mit dem Schalter „tls_version_watch“ in
+ *  localStorage prüft die Seite trotzdem `version.json` - so stellt der Browser-Test e2e/auto-update.spec.js einen
+ *  Versionswechsel nach (#3024). Ohne Schalter bleibt der Entwicklungsserver ohne diese Abrufe. */
+function devVersionWatch() {
+  try {
+    return window.localStorage.getItem("tls_version_watch") === "true";
+  } catch {
+    return false;
+  }
+}
+
 export function register(config) {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD) {
+    if (devVersionWatch()) window.addEventListener("load", () => watchVersion(() => config?.onUpdate?.(null)));
+    return;
+  }
   if (!("serviceWorker" in navigator)) {
     window.addEventListener("load", () => watchVersion(() => config?.onUpdate?.(null)));
     return;
