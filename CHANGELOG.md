@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.143.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.142.0...v1.143.0) (2026-12-15)
+
+
+### Neu
+
+* Druck-PDFs mit Vorschau, Bildschirm-PDF, Druck-Einstellungen je Event und Sponsor je Station ([#3050](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3050)) ([1a806d6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1a806d6853c71f0490ca1032f651a8ac2a58c2b4))
+* Startseite – „Nächste Termine“ ohne Kasten im Kasten (Teil 2 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) ([#3054](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3054)) ([348cd30](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/348cd30812a081c820bbb4e745e5e4310fedc44c))
+
 ## 1.142.0 (15.12.2026)
 
 ### Neu
