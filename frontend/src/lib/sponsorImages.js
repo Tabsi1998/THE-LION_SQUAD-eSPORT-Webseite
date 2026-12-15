@@ -27,3 +27,9 @@ export function imageSourceText(summary) {
   }
   return parts.join(" · ");
 }
+
+// Banner und Logo beide da (TAB-745): eine Sponsoren-Karte zeigt nur ein Bild - mit Banner nur das Banner. Die
+// Verwaltung sagt das dazu, sonst sucht man das Logo auf der Website vergeblich.
+export function bannerReplacesLogo(entry) {
+  return Boolean(entry?.dolibarr_image_summary?.banner?.shown && shownLogo(entry));
+}

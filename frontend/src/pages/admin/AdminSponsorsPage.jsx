@@ -8,7 +8,7 @@ import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { CheckField, SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
 import { GermanDateField } from "@/components/tls/GermanDateField";
 import { DOLIBARR_DELETE_HINT, DolibarrSourceBlock, dolibarrKeepsEntry, dolibarrLocked, useDolibarrSource } from "@/components/tls/DolibarrSourceBlock";
-import { imageSourceText, shownLogo } from "@/lib/sponsorImages";
+import { bannerReplacesLogo, imageSourceText, shownLogo } from "@/lib/sponsorImages";
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { SponsoringOfferPanel } from "@/pages/admin/sponsors/SponsoringOfferPanel";
@@ -170,6 +170,7 @@ export default function AdminSponsorsPage() {
                     {s.show_on_stream && <span className="tls-type-label px-1.5 py-0.5 border border-[#9F7AEA]/40 text-[#BFA6FF] rounded-sm" data-testid={`sponsor-stream-${s.id}`}>Stream</span>}
                     {s.source === "dolibarr" && <span className="tls-type-label px-1.5 py-0.5 bg-brand/15 text-brand rounded-sm" data-testid={`sponsor-dolibarr-${s.id}`}>Dolibarr</span>}
                     {imageSourceText(s.dolibarr_image_summary) && <span className="tls-type-label px-1.5 py-0.5 bg-brand/10 text-[#84DEFC] rounded-sm" title={imageSourceText(s.dolibarr_image_summary)} data-testid={`sponsor-images-${s.id}`}>Bilder: Dolibarr</span>}
+                    {bannerReplacesLogo(s) && <span className="tls-type-label px-1.5 py-0.5 border border-white/20 text-white/70 rounded-sm" title="Banner und Logo sind beide gesetzt - die Karte zeigt nur das Banner." data-testid={`sponsor-banner-only-${s.id}`}>Banner statt Logo</span>}
                   </div>
                 </div>
               </div>
@@ -309,6 +310,12 @@ function SponsorForm({ sponsor, events = [], locked = new Set(), onClose, onSave
           <p className="tls-type-small text-white/60 border border-white/10 rounded-sm px-3 py-2" data-testid="sponsor-images-hint">
             {imageSourceText(sponsor.dolibarr_image_summary)}. Die Website und die App zeigen die Fassung für dunklen Hintergrund, Mails und PDFs die helle;
             das Logo hier springt nur ein, wo Dolibarr keines liefert.
+          </p>
+        )}
+        {bannerReplacesLogo(sponsor) && (
+          <p className="tls-type-small text-white/70 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2" data-testid="sponsor-banner-only-hint">
+            Banner und Logo sind beide gesetzt. Die Sponsoren-Karte zeigt nur ein Bild: das Banner. Soll dort das Logo stehen, das Banner in
+            Dolibarr entfernen.
           </p>
         )}
         <FormGrid>

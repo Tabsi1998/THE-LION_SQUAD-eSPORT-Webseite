@@ -1,4 +1,4 @@
-import { imageSourceText, shownLogo } from "./sponsorImages";
+import { bannerReplacesLogo, imageSourceText, shownLogo } from "./sponsorImages";
 
 // Bilder aus dem Vereinsmodul (#880): die Verwaltung zeigt, was die Website zeigt.
 
@@ -24,4 +24,13 @@ test("Herkunft in Worten - leer, wenn Dolibarr nichts liefert", () => {
     .toBe("Logo aus Dolibarr (dunkel) · Banner aus Dolibarr (dunkel) – gleich dem Logo, nicht gezeigt");
   expect(imageSourceText({ logo: { variants: [] }, banner: { variants: [] } })).toBe("");
   expect(imageSourceText(undefined)).toBe("");
+});
+
+test("Banner statt Logo: nur wenn ein Banner gezeigt wird und es auch ein Logo gibt (TAB-745)", () => {
+  const banner = { variants: ["dark"], shown: "dolibarr-dark" };
+  expect(bannerReplacesLogo({ logo_url: "/u.png", dolibarr_image_summary: { logo: { variants: [] }, banner } })).toBe(true);
+  expect(bannerReplacesLogo({ dolibarr_images: { logo: { dark: { url: "/d.png" } } }, dolibarr_image_summary: { banner } })).toBe(true);
+  expect(bannerReplacesLogo({ logo_url: "/u.png", dolibarr_image_summary: { banner: { variants: ["dark"], shown: null } } })).toBe(false);
+  expect(bannerReplacesLogo({ dolibarr_image_summary: { banner } })).toBe(false);
+  expect(bannerReplacesLogo({ logo_url: "/u.png" })).toBe(false);
 });
