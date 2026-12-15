@@ -16,6 +16,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [UPDATE](UPDATE.md) | Update, MongoDB-Abbruch, Login-Wiederherstellung und Cache |
 | [CONFIGURATION](CONFIGURATION.md) | Eigene Anbieter, Mail, Google, Passkeys und Vereinsdaten |
 | [BETRIEB](docs/BETRIEB.md) | Logs, Alarme, Live-Updates, Uploads, Suchmaschinen, Überwachung, Störfälle |
+| [UPTIME_KUMA](docs/UPTIME_KUMA.md) | Erreichbarkeits-Wächter von außen: Prüfpunkte, Meldeweg, lokaler Test |
 | [BACKUP_RESTORE](BACKUP_RESTORE.md) | Sicherungen und Wiederherstellung |
 
 ## Themen
