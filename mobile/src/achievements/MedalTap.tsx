@@ -8,6 +8,7 @@ import { PlaqueTapContext } from "./plaqueTap";
 import { PLAQUE_SHAKES, type PlaqueShake } from "./sceneArt.generated";
 import { shakeAt } from "./sceneMotion";
 import { hasPlaque, plaqueShake, plaqueTapEnd } from "./SceneArt";
+import { sceneBurstOf, scenePlan } from "./sceneBurst";
 import { type TapAward, canPlayTap, playTapHaptic, tapLabel, tapMaterial, tapPlan, tryTapScenes } from "./tap";
 
 // Erfolge neu, Stufe 4 (#2742): Antipp-Fläche um eine Medaille, wie MedalTap im Web (#2768). Wer eine erreichte Medaille
@@ -16,11 +17,25 @@ import { type TapAward, canPlayTap, playTapHaptic, tapLabel, tapMaterial, tapPla
 // „Bewegung reduzieren“: nur ein kurzes Aufleuchten (Deckkraft), keine Teilchen. Doppeltippen startet keine zweite
 // Animation, solange die erste läuft. Offene Stufen bleiben still.
 // Teil B3: eine Blechplakette (Negativ und Fun) wackelt als Ganzes auf ihre Art (PLAQUE_SHAKES), und die Teile ihrer Szene
-// spielen ihren Moment (plaqueTap.ts) - wie im Web, ohne die Bewegung des Materials.
+// spielen ihren Moment (plaqueTap.ts) - wie im Web, ohne die Bewegung des Materials. Teil B3b: Geheim, Legendär und
+// Plaketten mit eigener Szene heben sich und lassen ihre eigenen Bilder und Teilchen fliegen (sceneBurst.tsx).
 
 const EASE = Easing.bezier(0.23, 1, 0.32, 1);
 // Das Wackeln der Plakette läuft im Web mit MOTION.ease über die ganze Dauer (Web Animations), die Stationen dazwischen gerade.
 const SHAKE_EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
+
+/**
+ * Die eigene Szene, die beim Antippen dieser Vergabe herausfliegt (Teil B3b, tapScene im Web): Geheim und Legendär nur auf
+ * ihrem eigenen Material, eine Plakette bei jedem Material. Sonst null - dann spielt die Animation des Materials.
+ */
+export function tapSceneOf(award: TapAward | null | undefined, material: string): string | null {
+  const sceneId = (award as { scene_id?: string | null } | null | undefined)?.scene_id;
+  const burst = sceneBurstOf(sceneId);
+  if (!burst) return null;
+  if (burst.kind === "negative") return plaqueOf(award);
+  const own = material === "hidden" ? "secret" : material === "legendary" ? "legendary" : null;
+  return burst.kind === own ? String(sceneId) : null;
+}
 
 /** Die Plakette, die diese Vergabe zeigt - nur Negativ und Fun mit eigener Szene. */
 export function plaqueOf(award?: TapAward | null): string | null {
@@ -96,21 +111,6 @@ export function useMedalTap(award: TapAward | null | undefined) {
       glow.set(withSequence(withTiming(0.45, { duration: MICRO.glow * 0.3 }), withTiming(0, { duration: MICRO.glow * 0.7 })));
       return true;
     }
-    const plaque = plaqueOf(award);
-    if (plaque) {
-      const name = plaqueShake(plaque) || "wobble";
-      const wobble = PLAQUE_SHAKES[name] || PLAQUE_SHAKES.wobble;
-      const end = Math.max(wobble.ms, plaqueTapEnd(plaque));
-      busyUntil.current = now + end;
-      playTapHaptic(material);
-      shake.set(wobble);
-      shakeT.set(0);
-      shakeT.set(withSequence(withTiming(1, { duration: wobble.ms, easing: SHAKE_EASE }), withTiming(0, { duration: 0 })));
-      tapped.set(0);
-      tapped.set(withSequence(withTiming(end, { duration: end, easing: Easing.linear }), withTiming(-1, { duration: 0 })));
-      return true;
-    }
-    const plan = tapPlan(material);
     const node = ref.current;
     // Wo die Medaille im Fenster steht - antwortet das Gerät nicht (Ansicht gerade weg), spielt die Bewegung nach kurzer
     // Zeit trotzdem, nur ohne Teilchen.
@@ -125,6 +125,56 @@ export function useMedalTap(award: TapAward | null | undefined) {
       if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, top, width, height) => once(width ? { x: x + width / 2, y: top + height / 2, size: width } : null));
       else once(null);
     };
+    const startScene = (sceneId: string, origin: { x: number; y: number } | null, tapEnd = 0): number => {
+      const burst = sceneBurstOf(sceneId);
+      if (!burst) return 0;
+      const plan = scenePlan(burst, tapEnd);
+      if (origin) {
+        const count = plan.parts.reduce((sum, part) => sum + part.count, 0);
+        burstStore.start({ x: origin.x, y: origin.y, kind: plan.parts[0]?.kind || "glint", count, reach: plan.reach, lifetime: plan.lifetime, parts: plan.parts, fx: plan.fx, scale: plan.scale });
+      }
+      return plan.lifetime;
+    };
+    const plaque = plaqueOf(award);
+    if (plaque) {
+      const name = plaqueShake(plaque) || "wobble";
+      const wobble = PLAQUE_SHAKES[name] || PLAQUE_SHAKES.wobble;
+      const end = Math.max(wobble.ms, plaqueTapEnd(plaque));
+      const burst = sceneBurstOf(plaque);
+      // Wie im Web: ein zweites Antippen startet nichts, solange die Ebene der Szene lebt.
+      busyUntil.current = now + Math.max(end, burst ? scenePlan(burst, end).lifetime : 0);
+      playTapHaptic(material);
+      shake.set(wobble);
+      shakeT.set(0);
+      shakeT.set(withSequence(withTiming(1, { duration: wobble.ms, easing: SHAKE_EASE }), withTiming(0, { duration: 0 })));
+      tapped.set(0);
+      tapped.set(withSequence(withTiming(end, { duration: end, easing: Easing.linear }), withTiming(-1, { duration: 0 })));
+      // Bilder und Teilchen der Plakette, sobald ihre Lage im Fenster bekannt ist.
+      measure((origin) => {
+        startScene(plaque, origin, end);
+      });
+      return true;
+    }
+    const own = tapSceneOf(award, material);
+    if (own) {
+      // Geheim und Legendär mit eigener Szene: die Medaille hebt sich (LIFT im Web, Legendär länger), die Szene fliegt heraus.
+      const length = 420 * (material === "legendary" ? 2 : 1.7);
+      const burst = sceneBurstOf(own);
+      busyUntil.current = now + Math.max(length, burst ? scenePlan(burst).lifetime : 0);
+      measure((origin) => {
+        playTapHaptic(material);
+        const values = { y, s, r, ry };
+        (Object.keys(values) as Key[]).forEach((key) => {
+          const { from, steps } = track(MOVES.lift, key, length);
+          if (!steps.length) return;
+          values[key].set(from);
+          values[key].set(withSequence(...steps.map((step) => withTiming(step.to, { duration: step.ms, easing: EASE })), withTiming(REST[key], { duration: 0 })));
+        });
+        startScene(own, origin);
+      });
+      return true;
+    }
+    const plan = tapPlan(material);
     busyUntil.current = now + plan.lifetime;
     measure((origin) => {
       playTapHaptic(material);
