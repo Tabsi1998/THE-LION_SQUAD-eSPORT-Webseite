@@ -1,6 +1,7 @@
 """Mockups (#1710) gegen den Vertrags-Fake von Printful: Warteschlange mit Drosselung, langsamer Anbieter, 429 und 5xx,
 gescheiterte Aufgaben, lokale Ablage als WebP, Veralten nach geändertem Aufbau und die Mockup-Prüfung vor dem
 Veröffentlichen. Kein echter Aufruf, erfundene Testdaten, synthetische Bilder."""
+import hashlib
 import pathlib
 import sys
 from datetime import timedelta
@@ -13,10 +14,13 @@ from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from models import now_utc  # noqa: E402
+import printful_fake  # noqa: E402
 from printful_fake import API_KEY  # noqa: E402
 from services import shop_mockups, shop_products  # noqa: E402
 from services.printful_client import PrintfulClient  # noqa: E402
 from services.shop_common import ShopError  # noqa: E402
+from services.shop_fulfillment import (  # noqa: E402
+    CatalogVariantId, MockupImage, MockupStyle, MockupTask, Placement)
 import test_shop_products_unit as products  # noqa: E402
 from test_shop_products_unit import BACK, BY, GAMERTAG, LION, check_item, configured  # noqa: E402
 
@@ -97,6 +101,77 @@ async def test_mockups_are_requested_per_color_stored_locally_and_pass_the_check
     assert [row["result"] for row in again["colors"]] == ["current", "current"]
 
 
+def style_of(fake, product_id: int, placement: str) -> int:
+    (row,) = [row for row in fake.print_areas[product_id] if row["placement"] == placement]
+    return row["mockup_styles"][0]["id"]
+
+
+@pytest.mark.asyncio
+async def test_front_and_back_get_their_own_view_not_the_same_picture(db, provider, fake, monkeypatch):
+    """#3010: Printful liefert ein Bild je Stil (Ansicht) und Platzierung - gleiches Bild, gleiche Adresse. Vorne
+    muss das Bild des Vorderansicht-Stils sein, hinten das des Rückansicht-Stils, nie zweimal dasselbe."""
+    def picture(url: str) -> bytes:
+        shade = int(hashlib.sha256(url.encode()).hexdigest()[:2], 16)
+        img = Image.new("RGB", (600, 600), (shade, 255 - shade, 90))
+        out = BytesIO()
+        img.save(out, format="PNG")
+        return out.getvalue()
+
+    monkeypatch.setattr(shop_mockups, "IMAGE_TRANSPORT", httpx.MockTransport(
+        lambda request: httpx.Response(200, content=picture(str(request.url)), headers={"content-type": "image/png"})))
+    product = await ready(db, provider)
+    await shop_mockups.enqueue(db, product["id"], **BY)
+    await run(db, provider, ticks=2)
+    printful_id = int(product["printful"]["product_id"])
+    front, back = style_of(fake, printful_id, "front"), style_of(fake, printful_id, "back")
+    sent = fake.calls_to("createMockupGeneratorTasks")
+    assert len(sent) == 2
+    for call in sent:
+        (item,) = call["body"]["products"]
+        assert sorted(item["mockup_style_ids"]) == sorted([front, back])
+    jobs = {job["color"]: job for job in await db.shop_mockup_jobs.find({}, {"_id": 0}).to_list(None)}
+    rows = await db.shop_product_images.find({"product_id": product["id"]}, {"_id": 0}).to_list(None)
+    assert sorted((row["color"], row["view"]) for row in rows) == [
+        ("Black", "back"), ("Black", "front"), ("White", "back"), ("White", "front")]
+    for row in rows:
+        job = jobs[row["color"]]
+        style = front if row["view"] == "front" else back
+        url = printful_fake.mockup_url(job["task_id"], job["printful_variant_id"], style)
+        assert row["sha256"] == hashlib.sha256(picture(url)).hexdigest(), (row["color"], row["view"])
+        assert row["alt"].endswith("Ansicht " + shop_mockups.view_label(row["view"]))
+    for color in ("Black", "White"):
+        assert len({row["sha256"] for row in rows if row["color"] == color}) == 2
+
+
+def test_each_area_gets_the_style_that_shows_it():
+    """#3010: Die Rückseite bekommt den „Back“-Stil, auch wenn ein anderer zuerst steht; Stile anderer Technik oder
+    Variante zählen nicht; zwei Flächen nie derselbe Stil, solange es einen anderen gibt."""
+    styles = (MockupStyle(1, "back", "dtg", "Front", "Men's"), MockupStyle(2, "back", "dtg", "Back", "Men's"),
+              MockupStyle(3, "front", "dtg", "Front", "Men's"), MockupStyle(4, "front", "embroidery", "Front", "Flat"),
+              MockupStyle(5, "sleeve_left", "dtg", "Left", "Flat", variant_ids=(99,)))
+    url = "https://lsw.example.test/druck/a.png"
+    places = [Placement(name, "dtg", url) for name in ("front", "back", "sleeve_left")]
+    assert shop_mockups.pick_styles(styles, places, 4012) == {"front": 3, "back": 2}
+    assert shop_mockups.pick_styles(styles, places, 99) == {"front": 3, "back": 2, "sleeve_left": 5}
+    same = (MockupStyle(7, "front", "dtg", "Ghost", "Flat"), MockupStyle(8, "front", "dtg", "Ghost", "Flat"))
+    assert shop_mockups.pick_styles(same, [places[0]], 1) == {"front": 7}
+
+
+def test_the_same_picture_never_lands_under_two_views():
+    """#3010: Ohne Stile (alter Auftrag) nach Platzierung - ein Bild unter mehreren Platzierungen ist mehrdeutig und
+    zählt nicht. Mit Stilen nach Stil; dieselbe Adresse nie unter zwei Ansichten."""
+    variant = CatalogVariantId(4012)
+    shared = "https://files.cdn.printful.com/mockups/1-4012-back.png"
+    task = MockupTask(id=1, status="completed", failures=(), mockups=(
+        MockupImage(variant, "front", shared, 2), MockupImage(variant, "back", shared, 2),
+        MockupImage(variant, "front", "https://files.cdn.printful.com/mockups/1-4012-front.png", 3)))
+    assert shop_mockups.choose_images(task, 4012, {}) == {
+        "front": "https://files.cdn.printful.com/mockups/1-4012-front.png"}
+    assert shop_mockups.choose_images(task, 4012, {"front": 3, "back": 2}) == {
+        "front": "https://files.cdn.printful.com/mockups/1-4012-front.png", "back": shared}
+    assert shop_mockups.choose_images(task, 4013, {"front": 3}) == {}
+
+
 @pytest.mark.asyncio
 async def test_a_slow_provider_keeps_the_job_waiting_and_the_check_pending(db, provider, fake):
     fake.mockup_polls = 4
@@ -170,7 +245,7 @@ async def test_a_task_printful_reports_as_failed_fails_the_job(db, provider, fak
 @pytest.mark.asyncio
 async def test_images_only_from_printful_hosts(db, provider, fake, monkeypatch, images):
     monkeypatch.setattr("printful_fake.mockup_url",
-                        lambda task, variant, place: f"https://evil.example.test/{task}.png")
+                        lambda task, variant, style: f"https://evil.example.test/{task}.png")
     product = await ready(db, provider)
     await shop_mockups.enqueue(db, product["id"], colors=["Black"], **BY)
     await run(db, provider, ticks=2)

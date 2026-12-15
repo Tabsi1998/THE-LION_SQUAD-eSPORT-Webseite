@@ -31,10 +31,14 @@ WEBHOOK_SECRET_HEX = "6c73772d746573742d67656865696d6e69732d6e696368742d65636874
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}
 
 
-def mockup_url(task_id: int, variant_id: int, placement: str) -> str:
+def mockup_url(task_id: int, variant_id: int, style_id: int) -> str:
     """Wo der Fake ein fertiges Mockup ablegt - auf einem Printful-Host (``shop_print_templates.IMAGE_HOSTS``); die
-    Tests liefern das Bild über ``shop_mockups.IMAGE_TRANSPORT``."""
-    return f"https://files.cdn.printful.com/mockups/{task_id}-{variant_id}-{placement}.png"
+    Tests liefern das Bild über ``shop_mockups.IMAGE_TRANSPORT``. Wie bei Printful hängt das Bild an Variante und
+    **Stil** (der Ansicht), nicht an der Platzierung: gleiches Bild, gleiche Adresse (#3010)."""
+    return f"https://files.cdn.printful.com/mockups/{task_id}-{variant_id}-{style_id}.png"
+
+
+VIEW_NAMES = {"front": "Front", "back": "Back", "sleeve_left": "Left", "sleeve_right": "Right"}
 
 
 class ContractViolation(AssertionError):
@@ -308,7 +312,8 @@ class FakePrintful:
         rows.append({"placement": placement, "display_name": display_name or placement.replace("_", " ").title(),
                      "technique": technique, "print_area_width": width_in, "print_area_height": height_in,
                      "print_area_type": "simple", "dpi": dpi,
-                     "mockup_styles": [{"id": 16000 + len(rows), "category_name": "Flat", "view_name": "Front",
+                     "mockup_styles": [{"id": 16000 + len(rows), "category_name": "Flat",
+                                        "view_name": VIEW_NAMES.get(placement, placement.replace("_", " ").title()),
                                         "restricted_to_variants": list(variants) if variants else None}]})
         if template:
             ids = list(variants) if variants else [variant_id for variant_id, row in self.variants.items()
@@ -644,14 +649,25 @@ class FakePrintful:
         file_id = int(args[0]) if args[0].isdigit() else 0
         return (200, {"data": self._file_view(file_id)}) if file_id in self.files else (404, "File not found")
 
+    def _styles_of(self, product_id: int) -> list[dict]:
+        return [style for row in self.print_areas.get(product_id) or [] for style in row["mockup_styles"]]
+
     def _mockup_view(self, task_id: int) -> dict:
+        """Wie Printful (#3010): ein Bild je Kombination aus Variante, Stil und Platzierung - ohne
+        ``mockup_style_ids`` mit allen Stilen des Produkts. Der Stil bestimmt die Ansicht; zeigt er eine Platzierung
+        nicht, ist es dasselbe Bild wie bei seiner eigenen - dieselbe Adresse."""
         task = self.mockups[task_id]
         done = task["polls"] >= self.mockup_polls
         product_row = task["product"]
+        styles = self._styles_of(product_row["catalog_product_id"])
+        wanted = product_row.get("mockup_style_ids")
+        if wanted:
+            styles = [style for style in styles if style["id"] in wanted]
         mockups = [{"catalog_variant_id": variant_id, "mockups": [
             {"placement": place["placement"], "display_name": place["placement"].title(), "technique": place["technique"],
-             "style_id": 1, "mockup_url": mockup_url(task_id, variant_id, place["placement"])}
-            for place in product_row["placements"]]} for variant_id in product_row.get("catalog_variant_ids") or []]
+             "style_id": style["id"], "mockup_url": mockup_url(task_id, variant_id, style["id"])}
+            for style in styles for place in product_row["placements"]]}
+            for variant_id in product_row.get("catalog_variant_ids") or []]
         if done and self.mockup_failure:
             return {"id": task_id, "status": "failed", "catalog_variant_mockups": [],
                     "failure_reasons": [{"type": "generation", "detail": self.mockup_failure}], "_links": {"self": {}}}
