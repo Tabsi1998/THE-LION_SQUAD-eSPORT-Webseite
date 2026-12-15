@@ -14,13 +14,15 @@
         "buildType": "apk"
       },
       "ios": {
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "image": "macos-tahoe-26.6-xcode-27.2"
       }
     },
     "production": {
       "autoIncrement": false,
       "ios": {
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "image": "macos-tahoe-26.6-xcode-27.2"
       }
     }
   },
