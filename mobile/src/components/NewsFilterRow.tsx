@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { MOTION, motionEasing } from "../lib/motion";
 import type { NewsCategoryCount } from "../lib/newsFilter";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 import { useReduceMotion } from "./FadeIn";
 import { Muted } from "./Text";
 
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   pillActive: { backgroundColor: colors.cyan },
   pillText: { color: "rgba(255,255,255,0.68)", fontSize: 12, fontWeight: "800" },
   pillTextActive: { color: "#04141B" },
-  count: { color: "rgba(255,255,255,0.45)", fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "700" },
+  count: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontVariant: ["tabular-nums"], fontWeight: "700" },
   countActive: { color: "rgba(4,20,27,0.66)" },
   searchButton: {
     alignItems: "center",

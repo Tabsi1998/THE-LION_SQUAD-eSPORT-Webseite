@@ -6,7 +6,7 @@ import { companionRows, companionRowsError, companionsChanged, companionsPayload
 import { formatCents, quoteTotal } from "../lib/eventPrice";
 import { skippedChanged, skippedPayload } from "../lib/eventSites";
 import type { ClubEvent, EventRegistration } from "../types";
-import { colors, radius, roles } from "../theme";
+import { colors, radius, roles, typeScale } from "../theme";
 import { Button } from "./Button";
 import { EventCompanionsField } from "./EventCompanionsField";
 import { EventSiteChoice } from "./EventSiteChoice";
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   closed: { gap: 6 },
   start: { alignSelf: "flex-start" },
   form: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 12, padding: 12 },
-  label: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   quote: { alignItems: "baseline", borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, padding: 10 },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "900" },

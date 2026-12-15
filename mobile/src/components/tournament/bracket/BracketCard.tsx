@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { HEAD_H, LINE_H, META_H, nameLines, SINGLE_H, type CardModel, type CardRow } from "../../../lib/bracketCards";
 import type { CardLift, RowMotion } from "../../../lib/bracketMotion";
-import { colors, radius, roles, surfaces } from "../../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../../theme";
 import { LiveClock } from "./LiveClock";
 import { YouCorners, YouFill, YouTag } from "../../YouFrame";
 import { youSpeech } from "../../../lib/youLabel";
@@ -238,14 +238,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 10,
   },
-  key: { color: roles.muted, flexShrink: 1, fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
-  status: { color: roles.quiet, flexShrink: 1, fontSize: 11, fontWeight: "700" },
+  key: { color: roles.muted, flexShrink: 1, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.6 },
+  status: { color: roles.quiet, flexShrink: 1, fontSize: typeScale.label, fontWeight: "700" },
   walkover: { color: roles.warn },
   statusReady: { color: roles.honor },
   liveHead: { alignItems: "center", flexDirection: "row", flexShrink: 1 },
   liveDot: { backgroundColor: roles.live, borderRadius: 3, height: 6, marginRight: 5, width: 6 },
-  liveText: { color: roles.live, fontSize: 11, fontWeight: "900" },
-  meta: { color: roles.muted, fontSize: 11, height: META_H, lineHeight: META_H, paddingHorizontal: 10 },
+  liveText: { color: roles.live, fontSize: typeScale.label, fontWeight: "900" },
+  meta: { color: roles.muted, fontSize: typeScale.label, height: META_H, lineHeight: META_H, paddingHorizontal: 10 },
   row: { borderBottomColor: "rgba(255,255,255,0.05)", borderBottomWidth: 1, justifyContent: "center", paddingHorizontal: 10 },
   rowInner: { alignItems: "center", flexDirection: "row", gap: 6 },
   name: { color: "rgba(255,255,255,0.85)", flex: 1, fontSize: 13, fontWeight: "700" },
@@ -256,16 +256,16 @@ const styles = StyleSheet.create({
   nameEmpty: { color: "rgba(255,255,255,0.25)" },
   nameOut: { color: roles.quiet, textDecorationLine: "line-through" },
   nameSelected: { color: roles.honor },
-  tag: { borderColor: "rgba(255,159,67,0.5)", borderRadius: radius.sm, borderWidth: 1, color: roles.warn, fontSize: 9, fontWeight: "900", paddingHorizontal: 4, paddingVertical: 1 },
+  tag: { borderColor: "rgba(255,159,67,0.5)", borderRadius: radius.sm, borderWidth: 1, color: roles.warn, fontSize: typeScale.label, fontWeight: "900", paddingHorizontal: 4, paddingVertical: 1 },
   result: { color: roles.quiet, fontSize: 14, fontVariant: ["tabular-nums"], fontWeight: "900", minWidth: 22, textAlign: "right" },
   resultWinner: { color: roles.brand },
   resultQualified: { color: roles.brand },
   cut: { borderTopColor: "rgba(35,170,225,0.45)", borderTopWidth: 1, height: LINE_H, justifyContent: "center", paddingHorizontal: 10 },
-  cutText: { color: roles.brand, fontSize: 11, fontWeight: "800" },
-  lineText: { color: roles.muted, fontSize: 11, height: LINE_H, lineHeight: LINE_H, paddingHorizontal: 10 },
+  cutText: { color: roles.brand, fontSize: typeScale.label, fontWeight: "800" },
+  lineText: { color: roles.muted, fontSize: typeScale.label, height: LINE_H, lineHeight: LINE_H, paddingHorizontal: 10 },
   quietLine: { color: roles.quiet, fontStyle: "italic" },
   single: { alignItems: "center", flexDirection: "row", gap: 8, height: SINGLE_H, paddingHorizontal: 10 },
-  singleTag: { color: roles.quiet, fontSize: 10, fontWeight: "900", letterSpacing: 0.8, textTransform: "uppercase" },
+  singleTag: { color: roles.quiet, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.8, textTransform: "uppercase" },
   singleText: { color: roles.quiet, flex: 1, fontSize: 12, fontWeight: "700" },
   byeName: { color: "rgba(255,255,255,0.85)" },
   trophy: {

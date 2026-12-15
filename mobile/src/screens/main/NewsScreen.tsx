@@ -18,7 +18,7 @@ import { applyScope, internalLabel, type ScopeFilter } from "../../lib/memberAre
 import { withoutRepeatedBanners } from "../../lib/newsCards";
 import { newsCategoryCounts, newsCategoryKey } from "../../lib/newsFilter";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { NewsPost } from "../../types";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "NewsList">;
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 7,
     paddingVertical: 3,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 7,
     paddingVertical: 3,

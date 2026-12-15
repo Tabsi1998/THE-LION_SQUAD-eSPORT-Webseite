@@ -4,7 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle 
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { clockLabel, matchClock, serverNow, type ClockTone, type MatchClockInfo } from "../../lib/matchClock";
 import { useSeason } from "../../seasons/SeasonProvider";
-import { colors, motion, roles } from "../../theme";
+import { colors, motion, roles, typeScale } from "../../theme";
 import { glowSequence, useReduceMotion } from "../motion";
 
 // Spielzeit-Uhr in der App (#1167, #2393): „12:34 / 30 Min.“ mit Balken - dieselbe Rechnung wie im Web (lib/matchClock)
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   flareWarn: { backgroundColor: "rgba(255,159,67,0.55)" },
   layer: { left: 0, position: "absolute", top: 0 },
   limit: { color: "rgba(255,255,255,0.55)", fontSize: 12 },
-  limitSmall: { fontSize: 11 },
+  limitSmall: { fontSize: typeScale.label },
   overMinutes: { color: roles.warn, fontSize: 12, fontWeight: "800", marginLeft: "auto" },
   paused: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "800", letterSpacing: 1 },
   row: { alignItems: "baseline", columnGap: 8, flexDirection: "row", flexWrap: "wrap" },

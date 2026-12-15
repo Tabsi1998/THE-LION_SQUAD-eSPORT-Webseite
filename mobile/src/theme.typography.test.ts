@@ -5,7 +5,7 @@ import { typeScale } from "./theme";
 // Schrift-Stufen (#2597, App-Teil von #1302–#1304): fünf feste Größen, nichts unter 12 Punkten, Großbuchstaben nur für
 // kurze Kürzel. Die Altlasten werden in Teilen abgebaut; die Zahlen unten dürfen nur sinken - wer eine Stelle umzieht,
 // setzt die Zahl herunter.
-const SMALL_FONT_SIZES_MAX = 297;
+const SMALL_FONT_SIZES_MAX = 228;
 const UPPERCASE_MAX = 245;
 
 function sources(dir: string, out: string[] = []): string[] {

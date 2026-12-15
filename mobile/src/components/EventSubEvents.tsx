@@ -3,7 +3,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { formatWhen } from "../lib/format";
 import { parentParams, subEventLabel, subEventPlace, subEventRows, subEventSpoken, type ParentEvent, type SubEvent } from "../lib/eventParent";
-import { colors, kindColors, radius, roles } from "../theme";
+import { colors, kindColors, radius, roles, typeScale } from "../theme";
 import { Card } from "./Card";
 import { Press, StaggerIn } from "./motion";
 import { Body, Heading, Muted } from "./Text";
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: 4, minWidth: 0 },
   labelRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  label: { color: roles.honor, fontSize: 11, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
+  label: { color: roles.honor, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
   name: { fontSize: 16, fontWeight: "900", lineHeight: 21 },
   meta: { columnGap: 16, flexDirection: "row", flexWrap: "wrap", rowGap: 4 },
   metaItem: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: "100%", minWidth: 0 },

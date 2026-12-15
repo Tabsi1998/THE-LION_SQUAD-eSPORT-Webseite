@@ -5,7 +5,7 @@ import { PRESS_SCALE } from "../lib/motion";
 import { formatDate } from "../lib/format";
 import { viennaDate, viennaTime } from "../lib/vienna";
 import { internalLabel } from "../lib/memberArea";
-import { colors, kindColors, radius } from "../theme";
+import { colors, kindColors, radius, typeScale } from "../theme";
 import { Body, Muted } from "./Text";
 import { MediaImage } from "./MediaImage";
 import { StatusBadge, statusText } from "./StatusBadge";
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   kind: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.gold,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     lineHeight: 14,
     marginLeft: 4,

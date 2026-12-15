@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { api } from "../lib/api";
 import { numberTiles, ownResultLine, podiumDetail, podiumOrder, type EventRecapData, type PodiumEntry, type RecapItem } from "../lib/eventRecap";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { Card } from "./Card";
 import { Body, Heading, Muted } from "./Text";
 
@@ -137,12 +137,12 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: { minWidth: 90, flexGrow: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: "rgba(255,255,255,0.05)" },
   tileValue: { fontSize: 24, fontWeight: "800", color: colors.white },
-  tileLabel: { fontSize: 11, textTransform: "uppercase", letterSpacing: 1 },
+  tileLabel: { fontSize: typeScale.label, textTransform: "uppercase", letterSpacing: 1 },
   item: { gap: 8, padding: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.cardAlt },
   podium: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   step: { flex: 1, alignItems: "center" },
   stepName: { textAlign: "center", fontSize: 13 },
-  stepDetail: { textAlign: "center", fontSize: 11 },
+  stepDetail: { textAlign: "center", fontSize: typeScale.label },
   stepBar: { alignSelf: "stretch", marginTop: 6, borderWidth: 1, borderBottomWidth: 0, borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm, alignItems: "center", paddingTop: 2 },
   stepRank: { fontWeight: "800", fontSize: 16 },
   report: { flexDirection: "row", gap: 10, alignItems: "flex-start", padding: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },

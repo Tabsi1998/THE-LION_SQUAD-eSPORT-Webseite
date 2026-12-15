@@ -8,7 +8,7 @@ import {
 } from "../lib/eventParticipants";
 import { companionNamesText } from "../lib/eventCompanions";
 import { upperDe } from "../lib/format";
-import { colors, micro, motion, radius, roles, surfaces } from "../theme";
+import { colors, micro, motion, radius, roles, surfaces, typeScale } from "../theme";
 import type { EventRegistration } from "../types";
 import { Button } from "./Button";
 import { MediaImage } from "./MediaImage";
@@ -374,5 +374,5 @@ const styles = StyleSheet.create({
   meta: { color: "rgba(255,255,255,0.5)", fontSize: 12, marginTop: 2, textAlign: "center" },
   you: { marginTop: 6 },
   missing: { backgroundColor: "rgba(255,159,67,0.14)", borderRadius: 3, marginTop: 8, paddingHorizontal: 6, paddingVertical: 1 },
-  missingText: { color: roles.warn, fontSize: 11, fontWeight: "800", letterSpacing: 0.6 },
+  missingText: { color: roles.warn, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 0.6 },
 });

@@ -29,7 +29,7 @@ import type { TournamentStackParamList } from "../../navigation/types";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import { serverNow } from "../../lib/matchClock";
 import { serverOffset } from "../../seasons/newYear/countdown";
-import { colors, roles } from "../../theme";
+import { colors, roles, typeScale } from "../../theme";
 
 // Turnierleitung am Handy (#1156): dieselbe Ansicht wie /tournaments/<slug>/leitung auf der Website. Erster Reiter
 // „Braucht Aufmerksamkeit“ (#1160): was hängt, mit dem passenden Knopf (Eintragen, Ansehen, Umlegen) - Erledigtes
@@ -566,6 +566,6 @@ const styles = StyleSheet.create({
   stale: { color: roles.warn, fontWeight: "800" },
   station: { alignItems: "center", borderColor: colors.border, borderRadius: 7, borderWidth: 1, height: 48, justifyContent: "center", paddingHorizontal: 4, width: 58 },
   stationOn: { borderColor: "rgba(35,170,225,0.45)" },
-  stationText: { fontSize: 11, fontWeight: "900", textAlign: "center" },
+  stationText: { fontSize: typeScale.label, fontWeight: "900", textAlign: "center" },
   strong: { fontWeight: "900" },
 });

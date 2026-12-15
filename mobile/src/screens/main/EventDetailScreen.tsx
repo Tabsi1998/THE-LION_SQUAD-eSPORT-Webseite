@@ -55,7 +55,7 @@ import { offersPlayAlong } from "../../lib/playAlong";
 import { isGuestUser } from "../../live";
 import { openSignIn } from "../../navigation/rootNavigation";
 import type { TournamentStackParamList } from "../../navigation/types";
-import { colors, kindColors, radius, roles } from "../../theme";
+import { colors, kindColors, radius, roles, typeScale } from "../../theme";
 import type { ClubEvent, EventRegistration, F1Challenge, NewsPost, Tournament } from "../../types";
 import { useShareHeader } from "../../components/HeaderActions";
 import { sharePage } from "../../lib/share";
@@ -944,7 +944,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   factLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
   },
   rowDay: {
     color: EVENT_VIOLET,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     textTransform: "uppercase",
   },
@@ -1031,7 +1031,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
   },
   placeIndex: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
@@ -1128,7 +1128,7 @@ const styles = StyleSheet.create({
   },
   cancelledLabel: {
     color: roles.quiet,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -1189,7 +1189,7 @@ const styles = StyleSheet.create({
   },
   feeLabel: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",
