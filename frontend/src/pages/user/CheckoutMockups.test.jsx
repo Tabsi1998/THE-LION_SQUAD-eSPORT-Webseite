@@ -44,7 +44,7 @@ test("fordert beim Öffnen an, fragt nach und meldet erst mit fertigem Bild „b
   expect(screen.getByTestId("checkout-mockup-1")).toHaveAttribute("data-state", "done");
   expect(ready).toHaveBeenLastCalledWith(true);
   const picture = screen.getByAltText(image.alt);
-  expect(picture).toHaveAttribute("width", "240");
+  expect(picture).toHaveAttribute("width", "160");
   expect(picture).toHaveAttribute("srcset", image.srcset);
   // Fertig: es wird nicht weiter gefragt.
   await act(async () => { await vi.advanceTimersByTimeAsync(POLL_MS * 3); });

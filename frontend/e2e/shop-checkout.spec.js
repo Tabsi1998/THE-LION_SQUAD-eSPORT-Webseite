@@ -140,7 +140,7 @@ for (const [label, width, height] of WIDTHS) {
 
     await expect(page.getByTestId("checkout-preview")).toContainText("Testlöwe");
     await expect(page.getByTestId("checkout-mockup-1")).toHaveAttribute("data-state", "done");
-    await expect(page.getByAltText("Löwen-Shirt mit deinem Gamertag, Ansicht Vorne")).toHaveAttribute("width", "240");
+    await expect(page.getByAltText("Löwen-Shirt mit deinem Gamertag, Ansicht Vorne")).toHaveAttribute("width", "160");
     await page.getByTestId("checkout-submit").click();
     await expect(page.getByTestId("checkout-error")).toContainText("gedruckten Text");
     await page.getByTestId("checkout-preview-ok").check();

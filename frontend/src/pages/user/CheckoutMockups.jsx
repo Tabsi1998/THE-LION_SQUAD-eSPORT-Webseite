@@ -64,8 +64,8 @@ export default function CheckoutMockups({ onReadyChange }) {
             {item.images?.length ? (
               <div className="flex flex-wrap gap-3">
                 {item.images.map((image) => (
-                  <LazyImg key={image.view} src={image.src} srcSet={image.srcset} sizes="(min-width: 640px) 240px, 45vw" width={240}
-                    height={Math.round(240 * (image.height || 1) / (image.width || 1))} alt={image.alt} className="w-60 max-w-[45vw] h-auto rounded-sm bg-black/30" />
+                  <LazyImg key={image.view} src={image.src} srcSet={image.srcset} sizes="160px" width={160}
+                    height={Math.round(160 * (image.height || 1) / (image.width || 1))} alt={image.alt} className="w-40 h-auto rounded-sm bg-black/30" />
                 ))}
               </div>
             ) : null}
