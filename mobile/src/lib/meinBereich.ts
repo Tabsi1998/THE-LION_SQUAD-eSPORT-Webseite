@@ -14,9 +14,9 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 export type Gruppe = { key: GruppeKey; label: string; icon: IconName; text: string; memberOnly?: boolean };
 
-/** Die acht Gruppen in der Reihenfolge des Webs - „Übersicht“ ist der Tab selbst. */
+/** Die acht Gruppen in der Reihenfolge des Webs - „start“ ist der Tab selbst und heißt wie er „Einstellungen“ (#2753). */
 export const GRUPPEN: Gruppe[] = [
-  { key: "start", label: "Übersicht", icon: "checkmark-done-outline", text: "Was gerade zu tun ist." },
+  { key: "start", label: "Einstellungen", icon: "checkmark-done-outline", text: "Was gerade zu tun ist." },
   { key: "profil", label: "Profil", icon: "person-circle-outline", text: "Gamertag, Bild, Banner, Spiel-IDs und Socials." },
   { key: "mitgliedschaft", label: "Mitgliedschaft", icon: "card-outline", text: "Status, Ausweis, Beitrag, Wunschnummer, Anschrift und Austritt." },
   { key: "rechnungen", label: "Rechnungen & Unterlagen", icon: "receipt-outline", text: "Rechnungen, Unterlagen, Gewinne und Strafen." },

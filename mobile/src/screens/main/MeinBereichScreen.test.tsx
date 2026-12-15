@@ -74,7 +74,7 @@ beforeEach(() => {
 
 test("Mitglied: wer ich bin, „Zu tun“ nur mit Pflichtigem, fünf Wege und alle acht Gruppen mit den Namen des Webs", async () => {
   await renderBereich();
-  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Mein Bereich");
+  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Einstellungen");
   expect(screen.getByTestId("mein-bereich-name")).toHaveTextContent("NeonFalke");
   expect(screen.getByTestId("mein-bereich-member")).toBeTruthy();
   await waitFor(() => expect(screen.getByTestId("mein-bereich-todo-rechnung")).toBeTruthy());
@@ -250,7 +250,7 @@ test("Suche ohne Sprung: ein Treffer, der beim Weitertippen bleibt, bleibt diese
 test("Gast: der Weg zum Konto, darunter nur Darstellung und Über die App - keine einzige Anfrage", async () => {
   mockUser.value = null;
   await renderBereich();
-  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Mein Bereich");
+  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Einstellungen");
   expect(screen.getByTestId("profile-guest")).toBeTruthy();
   expect(screen.getByTestId("settings-group-appearance")).toBeTruthy();
   expect(screen.getByTestId("settings-group-about")).toBeTruthy();

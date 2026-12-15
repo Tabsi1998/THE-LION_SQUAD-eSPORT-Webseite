@@ -66,10 +66,10 @@ beforeEach(() => {
   mockUnread.value = 3;
 });
 
-test("fünf Tabs in dieser Reihenfolge: Home · Events · Community · Verein · Mein Bereich - die Zahl an Community zählt ungelesene Chats", async () => {
+test("fünf Tabs in dieser Reihenfolge: Home · Events · Community · Verein · Einstellungen - die Zahl an Community zählt ungelesene Chats", async () => {
   await renderApp();
   // Die Namen stehen in Großbuchstaben im Text selbst (#1296: so misst Android richtig, kein „COMMUNI…“).
-  const labels = ["HOME", "EVENTS", "COMMUNITY", "VEREIN", "MEIN BEREICH"];
+  const labels = ["HOME", "EVENTS", "COMMUNITY", "VEREIN", "EINSTELLUNGEN"];
   for (const label of labels) expect(screen.getByText(label)).toBeTruthy();
   for (const id of ["tab-home", "tab-events", "tab-community", "tab-verein", "tab-profile"]) expect(screen.getByTestId(id)).toBeTruthy();
   expect(screen.queryByText("Mehr")).toBeNull();
@@ -82,7 +82,7 @@ test("als Gast dieselben fünf Tabs - ohne Zahl", async () => {
   mockAuth.user = null;
   mockUnread.value = 0;
   await renderApp();
-  for (const label of ["HOME", "EVENTS", "COMMUNITY", "VEREIN", "MEIN BEREICH"]) expect(screen.getByText(label)).toBeTruthy();
+  for (const label of ["HOME", "EVENTS", "COMMUNITY", "VEREIN", "EINSTELLUNGEN"]) expect(screen.getByText(label)).toBeTruthy();
   expect(screen.queryByText("3")).toBeNull();
 });
 
@@ -141,8 +141,8 @@ test("Benachrichtigung bei offenem Tab Events: öffnet über Events; zweimal auf
 
 test("#994, #2059: in Mein Bereich öffnen Freundesprofile im Tab; „Erfolg freigeschaltet“ legt das eigene Profil über den Tab", async () => {
   await renderApp();
-  // Der fünfte Tab heißt jetzt „Mein Bereich“ (#2059) - seine Kennung bleibt.
-  expect(screen.getByTestId("tab-profile")).toHaveTextContent("MEIN BEREICH");
+  // Der fünfte Tab heißt seit #2753 „Einstellungen“ (vorher „Mein Bereich“, #2059) - seine Kennung bleibt.
+  expect(screen.getByTestId("tab-profile")).toHaveTextContent("EINSTELLUNGEN");
   await fireEvent.press(screen.getByTestId("tab-profile"));
   await settle();
   expect(current()).toBe("MeinBereich");

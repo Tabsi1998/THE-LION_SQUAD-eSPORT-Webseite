@@ -424,7 +424,7 @@ export function TeamDetailScreen({ navigation, route }: Props) {
 
         {needsSecondFactor && team ? (
           <Card style={styles.card} testID="team-mfa-hint">
-            <Muted>Teams verwalten geht für Admins erst mit bestätigter Zwei-Faktor-Anmeldung. Einrichten kannst du sie auf der Website unter Mein Bereich → Konto & Sicherheit.</Muted>
+            <Muted>Teams verwalten geht für Admins erst mit bestätigter Zwei-Faktor-Anmeldung. Einrichten kannst du sie auf der Website unter Einstellungen → Konto & Sicherheit.</Muted>
             <Button
               compact
               variant="secondary"
@@ -844,7 +844,7 @@ function normalizeLink(url?: string | null) {
   return /^https?:\/\//i.test(value) ? value : `https://${value}`;
 }
 
-/** Zwei-Faktor wohnt auf der Website unter Mein Bereich → Konto & Sicherheit (wie `mfaSetupPath` im Web); danach zurück zum Team. */
+/** Zwei-Faktor wohnt auf der Website unter Einstellungen → Konto & Sicherheit (wie `mfaSetupPath` im Web); danach zurück zum Team. */
 export function mfaSetupUrl(teamId: string) {
   // Mein Bereich (#2059): /mein-bereich/konto ist kein App-Link - die Adresse öffnet die Website, nicht wieder die App.
   return `${WEB_BASE_URL}/mein-bereich/konto?mfa=required&next=${encodeURIComponent(`/teams/${teamId}`)}`;

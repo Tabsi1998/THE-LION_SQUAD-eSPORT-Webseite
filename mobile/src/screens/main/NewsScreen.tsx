@@ -31,7 +31,7 @@ export function NewsScreen({ navigation, route }: Props) {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  // Aus Mein Bereich → Verein → Interne News (#2059) gleich auf „Verein“.
+  // Aus Einstellungen → Verein → Interne News (#2059) gleich auf „Verein“.
   const [scope, setScope] = useState<ScopeFilter>(route?.params?.scope === "club" ? "club" : "all");
   // Die Beiträge blenden gestaffelt ein (#1085): der große oben zuerst, dann die Liste - jeder nur beim ersten
   // Erscheinen, nicht wieder beim Ziehen, Suchen oder Filtern.

@@ -237,7 +237,7 @@ test("Konto & Sicherheit: Kalender-Abo öffnet die eigene Seite, Passwort die We
   const { Linking } = jest.requireActual<typeof import("react-native")>("react-native");
   const opened = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
   await renderSettings();
-  // Passwort, Zwei-Faktor und Google ändert die Website - an der Stelle von Mein Bereich → Konto & Sicherheit.
+  // Passwort, Zwei-Faktor und Google ändert die Website - an der Stelle von Einstellungen → Konto & Sicherheit.
   await fireEvent.press(screen.getByTestId("settings-password-web"));
   await waitFor(() => expect(opened).toHaveBeenCalled());
   expect(String(opened.mock.calls[0][0])).toMatch(/\/mein-bereich\/konto#passwort$/);

@@ -63,9 +63,9 @@ const ADDRESSES: Array<[string, unknown]> = [
   ["/verein", tab("VereinTab", "VereinHub")],
   ["/members/area", tab("VereinTab", "VereinHub")],
   ["/mitgliederbereich", tab("VereinTab", "VereinHub")],
-  // Interne News (#2059): im Web Mein Bereich → Verein → News - in der App die News, gleich auf „Verein“ gestellt.
+  // Interne News (#2059): im Web Einstellungen → Verein → News - in der App die News, gleich auf „Verein“ gestellt.
   ["/members/news", detail("NewsList", { scope: "club" })],
-  // Mein Bereich (#2059): /profile ist im Web Mein Bereich → Profil; das eigene Profil liegt über dem Tab.
+  // Mein Bereich (#2059): /profile ist im Web Einstellungen → Profil; das eigene Profil liegt über dem Tab.
   ["/profile", detail("MeinBereichGruppe", { gruppe: "profil" })],
   ["/u/me", detail("OwnProfile")],
   ["/u/me?tab=achievements", detail("OwnProfile", { tab: "achievements" })],
