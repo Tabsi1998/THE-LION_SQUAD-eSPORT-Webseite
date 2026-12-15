@@ -60,7 +60,7 @@ export const MAIN_TABS: Array<{ name: MainTabName; title: string; icon: keyof ty
   { name: "EventsTab", title: "Events", icon: "calendar-outline" },
   { name: "CommunityTab", title: "Community", icon: "chatbubbles-outline" },
   { name: "VereinTab", title: "Verein", icon: "shield-checkmark-outline" },
-  { name: "ProfileTab", title: "Mein Bereich", icon: "person-circle-outline" },
+  { name: "ProfileTab", title: "Einstellungen", icon: "person-circle-outline" },
 ];
 
 export function AppNavigator() {
@@ -181,7 +181,7 @@ function MainTabs() {
         }}
       />
       <Tabs.Screen name="VereinTab" component={VereinStackScreen} options={{ title: "Verein", tabBarButtonTestID: "tab-verein" }} />
-      <Tabs.Screen name="ProfileTab" component={ProfileStackScreen} options={{ title: "Mein Bereich", tabBarButtonTestID: "tab-profile" }} />
+      <Tabs.Screen name="ProfileTab" component={ProfileStackScreen} options={{ title: "Einstellungen", tabBarButtonTestID: "tab-profile" }} />
     </Tabs.Navigator>
   );
 }
@@ -262,7 +262,7 @@ export const DETAIL_OPTIONS: Record<DetailScreenName, NativeStackNavigationOptio
   YearReview: { title: "Dein Jahr", ...gold },
   // Mein Bereich (#2059): das eigene Profil und je Gruppe eine Seite mit ihrem Namen wie im Web.
   OwnProfile: { title: "Mein Profil" },
-  MeinBereichGruppe: ({ route }) => ({ title: meinBereichGruppe(route.params?.gruppe)?.label || "Mein Bereich" }),
+  MeinBereichGruppe: ({ route }) => ({ title: meinBereichGruppe(route.params?.gruppe)?.label || "Einstellungen" }),
   ProfileEdit: { title: "Profil bearbeiten" },
   CalendarSubscription: { title: "Mein Kalender-Abo" },
   Faq: { title: "FAQ" },

@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { MyMembershipScreen } from "./MyMembershipScreen";
 
 // Meine Mitgliedschaft (#339): Stand aus der Mitgliederverwaltung, Zuordnung anfragen. Die Belege
-// selbst liegen seit #320 unter „Meine Rechnungen“ (seit #2059 in Mein Bereich → Rechnungen & Unterlagen) - hier der Stand
-// und ein Knopf dorthin. Die Einwilligungen stehen an einem Ort: Mein Bereich → Datenschutz.
+// selbst liegen seit #320 unter „Meine Rechnungen“ (seit #2059 in Einstellungen → Rechnungen & Unterlagen) - hier der Stand
+// und ein Knopf dorthin. Die Einwilligungen stehen an einem Ort: Einstellungen → Datenschutz.
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
@@ -67,7 +67,7 @@ test("Beitrag, Nummer, Funktion und der Stand der Belege; die Rechnungen selbst 
   expect(screen.getByText(/1 offen/)).toBeTruthy();
   expect(screen.queryByText("Rechnung RE-2026/0007")).toBeNull();
   // Jedes Thema an genau einem Ort (#1150): die Rechnungen stehen in Mein Bereich - der Knopf führt über die Adresse dorthin.
-  expect(screen.getByTestId("membership-invoices-hint")).toHaveTextContent(/Mein Bereich unter „Rechnungen & Unterlagen“/);
+  expect(screen.getByTestId("membership-invoices-hint")).toHaveTextContent(/in den Einstellungen unter „Rechnungen & Unterlagen“/);
   await fireEvent.press(screen.getByTestId("membership-invoices-link"));
   expect(mockNavigateToUrl).toHaveBeenLastCalledWith("/mein-bereich/rechnungen");
 

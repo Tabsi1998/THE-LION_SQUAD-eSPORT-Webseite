@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
 
-// Wächter „keine Wege, die es nicht mehr gibt“ (#2059): seit Mein Bereich gibt es kein Zahnrad und keine Seite
-// „Einstellungen“ mehr. Was die App sagt, nennt die Gruppen von Mein Bereich (Datenschutz, Benachrichtigungen, Konto &
+// Wächter „keine Wege, die es nicht mehr gibt“ (#2059, #2753): seit #2753 heißt Mein Bereich wie im Web „Einstellungen“ -
+// ohne Zahnrad. Was die App sagt, nennt die Gruppen der Einstellungen (Datenschutz, Benachrichtigungen, Konto &
 // Sicherheit …). Kommentare zählen nicht, nur was im Quelltext steht - Texte, Hinweise, Fehlermeldungen.
 
 const SRC = path.resolve(__dirname, "..");
@@ -24,20 +24,18 @@ export function ohneKommentare(text: string): string {
 
 // Was es nicht mehr gibt - mit dem Weg, der jetzt gilt.
 const ALT: Array<[RegExp, string]> = [
-  [/Einstellungen\s*→/, "Mein Bereich → <Gruppe>"],
-  [/Zahnrad/, "Mein Bereich"],
-  [/in den Einstellungen (unter|„|bei)/, "unter Mein Bereich → <Gruppe>"],
-  [/unter „Einstellungen“/, "unter Mein Bereich → <Gruppe>"],
-  [/im Profil unter (?!„Nur für dich“)/, "unter Mein Bereich → <Gruppe>"],
-  [/(?<!Bereich → )Profil\s*→/, "Mein Bereich → Profil → …"],
-  [/Profil-Tab|im Tab Profil/, "Tab Mein Bereich"],
+  [/Mein Bereich/, "Einstellungen → <Gruppe>"],
+  [/Zahnrad/, "Einstellungen"],
+  [/im Profil unter (?!„Nur für dich“)/, "unter Einstellungen → <Gruppe>"],
+  [/(?<!Einstellungen → )Profil\s*→/, "Einstellungen → Profil → …"],
+  [/Profil-Tab|im Tab Profil/, "Tab Einstellungen"],
 ];
 
 test("ohneKommentare lässt Adressen und Texte stehen", () => {
   expect(ohneKommentare("const a = \"https://x\"; // weg\n/* auch weg */ b")).toBe("const a = \"https://x\"; \n               b");
 });
 
-test("die App nennt keine Wege, die es seit Mein Bereich nicht mehr gibt", () => {
+test("die App nennt keine Wege, die es nicht mehr gibt - auch nicht „Mein Bereich“", () => {
   const funde: string[] = [];
   for (const file of quellen(".")) {
     const lines = ohneKommentare(fs.readFileSync(path.join(SRC, file), "utf8")).split("\n");

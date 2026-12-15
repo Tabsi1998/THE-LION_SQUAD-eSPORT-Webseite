@@ -117,7 +117,7 @@ test("Kopfzeile je Tab: Titel, Lupe und Glocke mit Zahl - Gäste nur die Lupe", 
 const PAGES = [
   { kind: "page", title: "Kontakt", url: "/contact", subtitle: "Schreib dem Verein" },
   { kind: "page", title: "Über uns", url: "/about", subtitle: "Verein und Vorstand" },
-  { kind: "faq", title: "Wo finde ich die Statuten?", url: "/faq#frage-vereinsdokumente", subtitle: "Unter Mein Bereich → Verein." },
+  { kind: "faq", title: "Wo finde ich die Statuten?", url: "/faq#frage-vereinsdokumente", subtitle: "Unter Einstellungen → Verein." },
   { kind: "news", title: "Kontaktabend", url: "/news/kontaktabend" },
 ];
 

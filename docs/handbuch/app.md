@@ -79,7 +79,7 @@ Das macht ihr nur, wenn ihr Updates steuern wollt (3.2). Ohne Eingriff bekommen 
 
 ### 3.1 Was es in der App gibt – und was nicht
 
-Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Mein Bereich**. Oben in jeder Übersicht stehen Suche und Glocke; die Einstellungen stehen in **Mein Bereich** in denselben Gruppen wie im Web.
+Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Einstellungen** (bis #2753 „Mein Bereich“). Oben in jeder Übersicht stehen Suche und Glocke; die Einstellungen stehen in denselben Gruppen wie im Web.
 
 | In der App | Wo |
 | --- | --- |
@@ -131,7 +131,7 @@ Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Mein Bereic
 - **In der Turnierleitung:** Freigeben ausstehender Anmeldungen und Kassieren vor Ort (Bar, Karte, Kassenabschluss) sowie beim
   Hinweis „Turnier gleich pausieren“ – dafür die Turnierleitung im Web öffnen.
 - Lange Seiten wie Mitgliederverzeichnis, Server, Rechtliches und Kontaktformular bleiben auf der Website.
-- **Der Rundgang für neue Konten** (#2690, [Mein Bereich](mein-bereich.md#rundgang)) – die App bekommt ihn in einem eigenen
+- **Der Rundgang für neue Konten** (#2690, [Einstellungen](mein-bereich.md#rundgang)) – die App bekommt ihn in einem eigenen
   Paket. Bis dahin zählt der Erfolg „Rundgang“ nur über die Website.
 
 Alles andere gibt es in beiden. Die Rechte sind dieselben wie im Web: Was dein Konto nicht darf, sieht es auch in der App nicht.

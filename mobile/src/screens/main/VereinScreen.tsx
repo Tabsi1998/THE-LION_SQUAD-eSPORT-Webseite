@@ -323,7 +323,7 @@ export function VereinScreen({ navigation }: Props) {
                 </View>
               </Pressable>
             ))}
-            {steam.me && steam.me.linked && !steam.me.opted_in ? <Muted>Auch dabei sein: auf lionsquad.at unter Mein Bereich → Profil → Socials „Meinen Steam-Status im Mitgliederbereich zeigen“ einschalten.</Muted> : null}
+            {steam.me && steam.me.linked && !steam.me.opted_in ? <Muted>Auch dabei sein: auf lionsquad.at unter Einstellungen → Profil → Socials „Meinen Steam-Status im Mitgliederbereich zeigen“ einschalten.</Muted> : null}
           </Section>
         ) : null}
 
@@ -365,7 +365,7 @@ export function VereinScreen({ navigation }: Props) {
                 ) : null}
               </View>
             ))}
-            {discordServers?.linked === false ? <Muted testID="member-area-discord-link-hint">Discord auf lionsquad.at unter Mein Bereich → Profil → Socials verknüpfen, dann steht hier, wo du schon dabei bist.</Muted> : null}
+            {discordServers?.linked === false ? <Muted testID="member-area-discord-link-hint">Discord auf lionsquad.at unter Einstellungen → Profil → Socials verknüpfen, dann steht hier, wo du schon dabei bist.</Muted> : null}
           </Section>
         ) : null}
 

@@ -247,12 +247,12 @@ export function ProfileEditScreen() {
           <Field label="Hauptplattform" value={form.main_platform} onChangeText={(v) => setField(setForm, "main_platform", v)} />
           <Field label="Bevorzugte Rolle" value={form.preferred_role} onChangeText={(v) => setField(setForm, "preferred_role", v)} />
           {/* Ohne gewählte Stufe privat (#2126, #2173 Teil 2): der Server zeigt die Rolle anderen erst mit Stufe. */}
-          <Muted testID="profile-edit-role-hint">Andere sehen deine Rolle erst, wenn du ihr auf der Website eine Stufe gibst: Mein Bereich → Datenschutz → Sichtbarkeit der Felder.</Muted>
+          <Muted testID="profile-edit-role-hint">Andere sehen deine Rolle erst, wenn du ihr auf der Website eine Stufe gibst: Einstellungen → Datenschutz → Sichtbarkeit der Felder.</Muted>
           <InputDeviceChoice value={form.input_devices || []} legacy={legacyInputDeviceText(user as Record<string, any> | null)} onChange={(next) => setField(setForm, "input_devices", next)} />
         </Card>
         <Card style={profileStyles.card}>
           <Heading>Konten</Heading>
-          <Muted>Verknüpfen läuft im Browser: die Plattform bestätigt dein Konto, der Name kommt von dort. Wer welches Konto sieht, regelst du unter Mein Bereich → Datenschutz.</Muted>
+          <Muted>Verknüpfen läuft im Browser: die Plattform bestätigt dein Konto, der Name kommt von dort. Wer welches Konto sieht, regelst du unter Einstellungen → Datenschutz.</Muted>
           <PlatformLinkRows links={links} available={linkAvailable} disabled={linkDisabled} onLink={startPlatformLink} onUnlink={unlinkPlatform} />
           {/* Spiel-Rollen im Discord (#629): wie im Web nur mit verknüpftem Discord; der Schalter speichert sofort. */}
           {linkedPlatforms.has("discord") ? (

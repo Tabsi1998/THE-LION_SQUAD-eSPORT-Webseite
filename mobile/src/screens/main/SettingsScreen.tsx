@@ -304,7 +304,7 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
             {visibleChannels.map((item) => (
               <Toggle key={item.key} label={item.label} detail={item.detail} value={channelEnabled(item.key)} onValueChange={(v) => changePreference(item.key, v)} />
             ))}
-            {discordDm && !discordDm.linked ? <Muted testID="settings-discord-dm-unlinked">Discord als Kanal: erst auf der Website unter Mein Bereich → Profil → Socials „Mit Discord verknüpfen“ – dann kommen Benachrichtigungen auf Wunsch als Direktnachricht vom Vereins-Bot.</Muted> : null}
+            {discordDm && !discordDm.linked ? <Muted testID="settings-discord-dm-unlinked">Discord als Kanal: erst auf der Website unter Einstellungen → Profil → Socials „Mit Discord verknüpfen“ – dann kommen Benachrichtigungen auf Wunsch als Direktnachricht vom Vereins-Bot.</Muted> : null}
             {discordDm?.linked && discordDm.hint ? <Muted style={profileStyles.warningText}>{discordDm.hint}</Muted> : null}
             <Pressable onPress={() => setShowTopics((value) => !value)} accessibilityRole="button" accessibilityState={{ expanded: showTopics }} style={styles.expand} testID="settings-topics-toggle">
               <Body style={styles.expandText}>{showTopics ? "Themen ausblenden" : "Jede Benachrichtigung pro Kanal"}</Body>
