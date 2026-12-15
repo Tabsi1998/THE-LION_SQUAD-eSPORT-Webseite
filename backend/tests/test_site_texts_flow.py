@@ -146,6 +146,20 @@ async def test_privacy_names_who_sees_club_internal_results(flow):
     assert text.index("im Profilbereich einschränken. ") + len("im Profilbereich einschränken. ") == text.index(approved)
 
 
+@pytest.mark.asyncio
+async def test_privacy_explains_the_feedback_after_tournaments_and_events(flow):
+    """#3057: die Rückmeldung nach Turnier oder Event (#1196) steht in der Erklärung - freiwillig, getrennt von der Person,
+    Auswertung erst ab drei Antworten, und ehrlich, was nach dem Absenden nicht mehr geht."""
+    await flow.db.settings.replace_one({"id": "branding"}, BRANDING, upsert=True)
+    privacy = (await flow.get("/api/settings/public/legal/privacy")).json()
+    text = block(privacy, "privacy-feedback")["text"]
+    assert "freiwillig" in text and "„Lieber nicht“" in text
+    assert "getrennt" in text and "ohne Uhrzeit" in text
+    assert "ab drei Rückmeldungen" in text
+    assert "Art. 6 Abs. 1 lit. a DSGVO" in text and "Art. 6 Abs. 1 lit. f DSGVO" in text
+    assert "nicht mehr dir zuordnen" in text
+
+
 def test_inline_markup_allows_bold_and_safe_links_only():
     assert site_texts.inline_html("**fett** & [Kontakt](/contact) [Mail](mailto:a@b.c) [Web](https://x.y/) [böse](javascript:alert(1)) <b>") == (
         '<strong>fett</strong> &amp; <a href="/contact">Kontakt</a> <a href="mailto:a@b.c">Mail</a> <a href="https://x.y/">Web</a> '
