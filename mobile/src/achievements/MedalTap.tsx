@@ -1,9 +1,13 @@
 import React, { useCallback, useRef } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { MICRO } from "../lib/motion";
 import { burstStore } from "./MedalBurstLayer";
 import { useMedalReducedMotion } from "./medalMotion";
+import { PlaqueTapContext } from "./plaqueTap";
+import { PLAQUE_SHAKES, type PlaqueShake } from "./sceneArt.generated";
+import { shakeAt } from "./sceneMotion";
+import { hasPlaque, plaqueShake, plaqueTapEnd } from "./SceneArt";
 import { type TapAward, canPlayTap, playTapHaptic, tapLabel, tapMaterial, tapPlan, tryTapScenes } from "./tap";
 
 // Erfolge neu, Stufe 4 (#2742): Antipp-Fläche um eine Medaille, wie MedalTap im Web (#2768). Wer eine erreichte Medaille
@@ -11,8 +15,19 @@ import { type TapAward, canPlayTap, playTapHaptic, tapLabel, tapMaterial, tapPla
 // Teilchen fliegen in der Ebene über allem (MedalBurstLayer), dazu ein Stoß. Alles auf dem UI-Thread, nur transform.
 // „Bewegung reduzieren“: nur ein kurzes Aufleuchten (Deckkraft), keine Teilchen. Doppeltippen startet keine zweite
 // Animation, solange die erste läuft. Offene Stufen bleiben still.
+// Teil B3: eine Blechplakette (Negativ und Fun) wackelt als Ganzes auf ihre Art (PLAQUE_SHAKES), und die Teile ihrer Szene
+// spielen ihren Moment (plaqueTap.ts) - wie im Web, ohne die Bewegung des Materials.
 
 const EASE = Easing.bezier(0.23, 1, 0.32, 1);
+// Das Wackeln der Plakette läuft im Web mit MOTION.ease über die ganze Dauer (Web Animations), die Stationen dazwischen gerade.
+const SHAKE_EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
+
+/** Die Plakette, die diese Vergabe zeigt - nur Negativ und Fun mit eigener Szene. */
+export function plaqueOf(award?: TapAward | null): string | null {
+  const sceneId = (award as { scene_id?: string | null } | null | undefined)?.scene_id;
+  if (!(award?.negative || award?.is_negative) || !hasPlaque(sceneId)) return null;
+  return String(sceneId);
+}
 /** So lange wartet das Antippen höchstens auf die Lage der Medaille im Fenster. */
 export const MEASURE_WAIT_MS = 120;
 
@@ -47,11 +62,26 @@ export function useMedalTap(award: TapAward | null | undefined) {
   const r = useSharedValue(0);
   const ry = useSharedValue(0);
   const glow = useSharedValue(0);
+  // Plakette (Teil B3): Fortschritt des Wackelns (0–1), welches Wackeln, und die Zeit seit dem Antippen (-1: ruht).
+  const shakeT = useSharedValue(0);
+  const shake = useSharedValue<PlaqueShake | null>(null);
+  const tapped = useSharedValue(-1);
   const busyUntil = useRef(0);
 
-  const style = useAnimatedStyle(() => ({
-    transform: [{ perspective: 400 }, { translateY: y.get() }, { scale: s.get() }, { rotate: `${r.get()}deg` }, { rotateY: `${ry.get()}deg` }],
-  }));
+  const style = useAnimatedStyle(() => {
+    const current = shake.get();
+    const wobble = current ? shakeAt(current, shakeT.get()) : { x: 0, y: 0, r: 0, s: 1 };
+    return {
+      transform: [
+        { perspective: 400 },
+        { translateX: wobble.x },
+        { translateY: y.get() + wobble.y },
+        { scale: s.get() * wobble.s },
+        { rotate: `${r.get() + wobble.r}deg` },
+        { rotateY: `${ry.get()}deg` },
+      ],
+    };
+  });
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.get() }));
 
   const play = useCallback(() => {
@@ -64,6 +94,20 @@ export function useMedalTap(award: TapAward | null | undefined) {
       playTapHaptic(material);
       busyUntil.current = now + MICRO.glow;
       glow.set(withSequence(withTiming(0.45, { duration: MICRO.glow * 0.3 }), withTiming(0, { duration: MICRO.glow * 0.7 })));
+      return true;
+    }
+    const plaque = plaqueOf(award);
+    if (plaque) {
+      const name = plaqueShake(plaque) || "wobble";
+      const wobble = PLAQUE_SHAKES[name] || PLAQUE_SHAKES.wobble;
+      const end = Math.max(wobble.ms, plaqueTapEnd(plaque));
+      busyUntil.current = now + end;
+      playTapHaptic(material);
+      shake.set(wobble);
+      shakeT.set(0);
+      shakeT.set(withSequence(withTiming(1, { duration: wobble.ms, easing: SHAKE_EASE }), withTiming(0, { duration: 0 })));
+      tapped.set(0);
+      tapped.set(withSequence(withTiming(end, { duration: end, easing: Easing.linear }), withTiming(-1, { duration: 0 })));
       return true;
     }
     const plan = tapPlan(material);
@@ -101,16 +145,16 @@ export function useMedalTap(award: TapAward | null | undefined) {
       if (origin) burstStore.start({ x: origin.x, y: origin.y, kind: plan.kind, count: plan.count, reach: plan.reach, lifetime: plan.lifetime });
     });
     return true;
-  }, [award, reduced, y, s, r, ry, glow]);
+  }, [award, reduced, y, s, r, ry, glow, shake, shakeT, tapped]);
 
-  return { ref, style, glowStyle, play };
+  return { ref, style, glowStyle, play, tapped };
 }
 
 /** Die Medaille mit Bewegung und Aufleuchten - ohne eigenes Antippen (das übernimmt der Aufrufer, z. B. der Pfad). */
 export function MedalMotionFrame({ tap, children, round = true }: { tap: ReturnType<typeof useMedalTap>; children: React.ReactNode; round?: boolean }) {
   return (
     <Animated.View ref={tap.ref} style={tap.style} collapsable={false}>
-      {children}
+      <PlaqueTapContext.Provider value={tap.tapped as SharedValue<number>}>{children}</PlaqueTapContext.Provider>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glow, round && styles.round, tap.glowStyle]} />
     </Animated.View>
   );

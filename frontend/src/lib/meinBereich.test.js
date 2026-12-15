@@ -7,7 +7,7 @@ import { legacyTarget } from "./meinBereichAlt";
 
 test("die acht Gruppen stehen in der Reihenfolge des Issues, Verein nur für Mitglieder", () => {
   expect(GRUPPEN.map((item) => item.label)).toEqual([
-    "Übersicht", "Profil", "Mitgliedschaft", "Rechnungen & Unterlagen", "Verein", "Benachrichtigungen", "Konto & Sicherheit", "Datenschutz",
+    "Einstellungen", "Profil", "Mitgliedschaft", "Rechnungen & Unterlagen", "Verein", "Benachrichtigungen", "Konto & Sicherheit", "Datenschutz",
   ]);
   expect(gruppenFuer({ mitglied: false }).map((item) => item.key)).not.toContain("verein");
   expect(gruppenFuer({ mitglied: true }).map((item) => item.key)).toContain("verein");

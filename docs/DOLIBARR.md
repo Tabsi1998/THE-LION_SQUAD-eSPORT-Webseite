@@ -694,9 +694,12 @@ Was die Website zeigt:
 | Mails, PDFs | hell | Dolibarr hell → Upload → Dolibarr dunkel |
 
 Ein Logo für dunklen Grund ist oft weiß – auf einer Mail oder einem PDF wäre es unsichtbar, darum dort
-die helle Fassung. **Banner** erscheinen auf der Sponsorenseite oben in der Karte, für den
+die helle Fassung. **Banner** erscheinen auf der Sponsorenseite in der Karte, für den
 **Hauptsponsor** groß auf der Startseite und in der App unter *Info → Sponsoren* – im eigenen
-Seitenverhältnis, nichts wird abgeschnitten.
+Seitenverhältnis, nichts wird abgeschnitten. Eine Karte zeigt **genau ein Bild**: mit Banner nur das
+Banner, sonst das Logo – auch wenn Banner und Logo zwei verschiedene Dateien sind (TAB-745). Ist das
+Banner dieselbe Datei wie das Logo, gilt es als nicht da (TAB-548). Sind beide gesetzt, steht im Admin
+„Banner statt Logo“.
 
 - **Wann:** beim stündlichen Abgleich und auf Knopfdruck („Jetzt nachlesen“). Geladen wird nur, was
   eine neue Prüfsumme hat; ein in Dolibarr entferntes Bild verschwindet auch auf der Website.

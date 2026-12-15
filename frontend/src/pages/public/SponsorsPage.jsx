@@ -38,11 +38,10 @@ const tierLogo = {
   bronze: "h-24",
 };
 // Banner aus dem Vereinsmodul (#880): im eigenen Seitenverhältnis, nur in der Höhe begrenzt - nichts wird abgeschnitten.
-// Mit Banner rückt das Logo darunter kleiner zusammen.
 const tierBanner = { main: "max-h-64", platinum: "max-h-48", gold: "max-h-36", silver: "max-h-28", bronze: "max-h-24" };
-const tierLogoWithBanner = { main: "h-24 md:h-28", platinum: "h-20", gold: "h-16", silver: "h-14", bronze: "h-12" };
-// Nur ein eigenes Banner (TAB-548): ist es dieselbe Datei wie das Logo, stünde das Logo zweimal in der Karte. Gleiche
-// Dateien aus Dolibarr filtert schon der Server (``sponsor_images.pick_banner``), hier bleibt der Fall gleicher Adressen.
+// Eine Karte, ein Bild (TAB-745): ist ein Banner da, steht nur das Banner in der Karte, sonst nur das Logo. Banner und
+// Logo sind fast immer dieselbe Marke - auch als zwei verschiedene Dateien stünde sie sonst zweimal da. Gleiche Adressen
+// zählen nicht als Banner (TAB-548); gleiche Dateien aus Dolibarr filtert schon der Server (``sponsor_images.pick_banner``).
 const ownBanner = (s) => (s.banner_url && s.banner_url !== s.logo_url ? s.banner_url : null);
 
 export default function SponsorsPage() {
@@ -123,16 +122,13 @@ export default function SponsorsPage() {
                   >
                     {ownBanner(s) ? (
                       <div className="w-full flex items-center justify-center overflow-hidden rounded-sm" data-testid={`sponsor-banner-${s.id}`}>
-                        <img src={resolveMediaUrl(ownBanner(s))} alt="" loading="lazy" className={`block w-full h-auto object-contain ${tierBanner[t] || tierBanner.bronze}`} />
+                        <img src={resolveMediaUrl(ownBanner(s))} alt={s.name} loading="lazy" className={`block w-full h-auto object-contain ${tierBanner[t] || tierBanner.bronze}`} />
                       </div>
-                    ) : null}
-                    <div className={`${(ownBanner(s) ? tierLogoWithBanner : tierLogo)[t] || tierLogo.bronze} w-full flex items-center justify-center overflow-hidden`}>
-                      {s.logo_url ? (
+                    ) : (
+                      <div className={`${tierLogo[t] || tierLogo.bronze} w-full flex items-center justify-center overflow-hidden`}>
                         <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-w-full max-h-full w-auto h-auto" />
-                      ) : (
-                        <span className="sr-only">{s.name}</span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                     {s.since_year && ["main", "platinum", "gold"].includes(t) && (
                       <span className="tls-type-label text-quiet" data-testid={`sponsor-since-${s.id}`}>Seit {s.since_year} dabei</span>
                     )}
