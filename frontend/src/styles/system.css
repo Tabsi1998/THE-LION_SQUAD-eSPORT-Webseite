@@ -256,6 +256,27 @@ table tr.tls-you > :last-child { background-position: top right, top right, bott
   :where(.text-center) > :where(p).tls-type-body, :where(p).tls-type-body:where(.text-center) { margin-inline: auto; }
 }
 
+/* Kartenarten (#1310): höchstens eine Ebene Rahmen. Drei Arten, Bausteine in components/tls/Karten.jsx:
+   Fläche  .tls-surface                 ohne Rahmen, eine Stufe heller als der Grund, hebt sich nicht - Listen, Inhalte
+   Rahmen  .tls-card                    1 px Rahmen, hebt sich unter der Maus (#1071, index.css) - alles zum Anklicken
+   Bühne   .tls-surface--stage bzw.     Verlauf aus dem Grund ins Vereinsblau, höchstens eine je Bildschirm
+           .tls-card--stage
+   Innen trennen Linien (`divide-y divide-white/10`, `border-t border-white/10`) oder Abstand - kein Rahmen im Rahmen.
+   Die Fläche trägt bewusst nicht `tls-card`: Karten-Deko der Saisons hängt nur an Karten, die sich heben
+   (seasons/cardLift.js, LIFTING_CLASS). Farben nur über die Flächen-Stufen, damit die Markenlinie (#2784) sie an einer
+   Stelle umstellt. In der Komponenten-Ebene: eine Tailwind-Klasse an der Stelle (`p-6`, `rounded-md`) gewinnt. */
+@layer components {
+  .tls-surface {
+    border-radius: 0.125rem;
+    background-color: var(--tls-surface-2);
+  }
+  .tls-surface--stage, .tls-card--stage {
+    background-image:
+      radial-gradient(120% 140% at 100% 0%, rgb(var(--tls-brand-rgb) / 0.16), transparent 60%),
+      linear-gradient(160deg, var(--tls-surface-2), var(--tls-surface-1));
+  }
+}
+
 /* Zustands-Schilder (#1306, Fabians Variante C - gefüllt fürs Wichtige): ein Baustein für jeden Zustand
    (components/tls/StatusChip.jsx). Zehn Arten mit fester Bedeutung, jede mit Symbol und Wort, normal geschrieben, Outfit
    600 in 12,5 px (groß: 14 px), Symbol 13 px. Nur „Anmeldung offen“ und „Check-in offen“ sind gefüllt (Grün, dunkle

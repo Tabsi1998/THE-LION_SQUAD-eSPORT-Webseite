@@ -43,6 +43,16 @@ test("nur Karten, die sich heben, groß genug; mit Kartenschlüssel", () => {
   expect(cards[0].card).toMatch(/^card:\d+$/);
 });
 
+test("eine Fläche neben einer Karte trägt keine Karten-Deko - sie hebt sich nicht (#1310)", () => {
+  document.body.innerHTML = `
+    <div id="flaeche" class="tls-surface" data-season-anchor="card">Fläche mit Anker</div>
+    <a id="karte" class="tls-card" data-season-anchor="card">Karte</a>`;
+  box(document.getElementById("flaeche"), { left: 0, right: 400, top: 100, bottom: 400 });
+  box(document.getElementById("karte"), { left: 420, right: 820, top: 100, bottom: 400 });
+  const cards = liftingCards(document, { innerHeight: 900, innerWidth: 1440, scrollX: 0, scrollY: 0 });
+  expect(cards.map((card) => card.element.id)).toEqual(["karte"]);
+});
+
 test("ein Kasten ist frei, wenn darunter keine Schrift, kein Bild, keine Bedienung und keine andere Karte liegt", () => {
   document.body.innerHTML = `<section id="s"><a id="own" class="tls-card" data-season-anchor="card"><p id="text">Text</p></a><a id="other" class="tls-card" data-season-anchor="card"></a><img id="img" alt=""></section>`;
   const own = document.getElementById("own");
