@@ -653,7 +653,14 @@
           "backgroundColor": "#0A0A0A"
         }
       ],
-      "@react-native-firebase/app",
+      [
+        "@react-native-firebase/app",
+        {
+          "ios": {
+            "disableSPM": true
+          }
+        }
+      ],
       "@react-native-firebase/crashlytics",
       "expo-secure-store",
       [
