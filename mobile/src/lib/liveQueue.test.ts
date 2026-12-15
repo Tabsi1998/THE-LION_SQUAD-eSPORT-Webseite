@@ -1,5 +1,12 @@
 import {
   brokenOtherQuestion,
+  busyText,
+  callAllTargets,
+  callAllText,
+  callableFor,
+  clearedText,
+  moveTargets,
+  movedText,
   calledLine,
   canOperateStation,
   delayText,
@@ -82,4 +89,44 @@ test("Rückfragen und Rückmeldungen wie im Web", () => {
   expect(stationDoneText("release", { state: "called" }, "PC 1")).toContain("Aufruf ist zurückgenommen");
   expect(stationDoneText("broken", { holds: { other_tournament: "Mario Kart Cup" } }, "PC 1")).toBe("PC 1 ist als defekt gemeldet. Dort spielt gerade „Mario Kart Cup“ – dessen Leitung hat Bescheid bekommen.");
   expect(stationDoneText("ready", { idempotent_replay: true }, "PC 1")).toBe("PC 1 war schon bereit.");
+});
+
+// Teil 2 von #2393 (#1162): Umlegen, Räumen, anderes Spiel und alle aufrufen - dieselben Regeln wie im Web.
+test("Umlegen nur auf freie Stationen ohne Aufruf, mit Recht", () => {
+  const from = { id: "a", status: "busy", running: { match_id: "m1" } };
+  const free = { id: "b", status: "free" };
+  const called = { id: "c", status: "free", next: { match_id: "m2", state: "called" } };
+  const broken = { id: "d", status: "broken" };
+  const foreign = { id: "e", status: "free" };
+  expect(moveTargets([from, free, called, broken, foreign], from, (station) => station.id !== "e").map((station) => station.id)).toEqual(["b"]);
+  expect(movedText({ state: "running", to: "PC 4" }, "PC 1")).toBe("Von PC 1 an PC 4 umgelegt – die Uhr läuft weiter.");
+  expect(movedText({ state: "called", to: "PC 4" }, "PC 1")).toBe("An PC 4 neu aufgerufen – die Spieler bekommen Bescheid.");
+  expect(movedText({ idempotent_replay: true, to: "PC 4" }, "PC 1")).toBe("Schon an PC 4.");
+  expect(clearedText({}, "PC 2")).toBe("PC 2 ist geräumt und wieder frei.");
+  expect(clearedText({ idempotent_replay: true }, "PC 2")).toBe("PC 2 war schon frei.");
+});
+
+test("anderes Spiel: eigenes „Als Nächstes“ oben, Spieler anderswo am Ende, nur bereit und wartend", () => {
+  const matches = {
+    m1: { match_id: "m1", state: "queued", ready: true, forecast_at: "2026-12-15T10:30:00Z" },
+    m2: { match_id: "m2", state: "queued", ready: true, forecast_at: "2026-12-15T10:00:00Z", busy_at: { state: "running", station_text: "PC 3" } },
+    m3: { match_id: "m3", state: "queued", ready: true, forecast_at: "2026-12-15T10:10:00Z" },
+    m4: { match_id: "m4", state: "called", ready: true },
+    m5: { match_id: "m5", state: "queued", ready: false },
+  };
+  expect(callableFor({ id: "s", next: { match_id: "m1" } }, matches).map((entry) => entry.match_id)).toEqual(["m1", "m3", "m2"]);
+  expect(busyText({ state: "running", station_text: "PC 3" })).toBe("spielt gerade an PC 3");
+  expect(busyText({ state: "called" })).toBe("Spieler gerade an einer anderen Station aufgerufen");
+});
+
+test("alle aufrufen: nur freie Stationen mit bereitem Spiel; Meldung mit Absagen", () => {
+  const stations = [
+    { id: "a", status: "free", next: { match_id: "m1", state: "queued", ready: true } },
+    { id: "b", status: "free", next: { match_id: "m2", state: "queued", ready: false } },
+    { id: "c", status: "busy", running: { match_id: "m3" }, next: { match_id: "m4", state: "queued", ready: true } },
+    { id: "d", status: "free", next: { match_id: "m5", state: "called", ready: true } },
+  ];
+  expect(callAllTargets(stations).map((station) => station.id)).toEqual(["a"]);
+  expect(callAllText(2, ["PC 3: Spieler spielen gerade an PC 1"])).toBe("2 Stationen aufgerufen – die Spieler bekommen Bescheid. PC 3: Spieler spielen gerade an PC 1");
+  expect(callAllText(1, [])).toBe("1 Station aufgerufen – die Spieler bekommen Bescheid.");
 });
