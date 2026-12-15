@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { DiscordWidgetStatus } from "./DiscordWidgetStatus";
 import { formatWhen } from "@/lib/datetime";
+import { DiscordRankRoles } from "./DiscordRankRoles";
 
 // Discord-Bot (#302): Token, Schalter, Server-ID und Rollennamen - alles hier, nichts in der .env.
 // Der Token verlässt den Server nie; „gespeichert“ ist alles, was die Seite davon sieht.
@@ -16,6 +17,7 @@ const ROLE_FIELDS = [
 
 export function DiscordBotPanel({ canSystem = false }) {
   const [data, setData] = useState(null);
+  const [rankRoles, setRankRoles] = useState(null);
   const [draft, setDraft] = useState({ bot_token: "", bot_guild_id: "", bot_roles: {}, bot_count_messages: true });
   const [busy, setBusy] = useState("");
 
@@ -24,6 +26,7 @@ export function DiscordBotPanel({ canSystem = false }) {
       const result = await api.get("/settings/discord");
       const bot = result.data?.bot || {};
       setData(bot);
+      setRankRoles(result.data?.rank_roles || null);
       setDraft({ bot_token: "", bot_guild_id: bot.guild_id || "", bot_roles: { ...(bot.roles || {}) }, bot_count_messages: bot.count_messages !== false });
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
@@ -51,6 +54,8 @@ export function DiscordBotPanel({ canSystem = false }) {
     bot_roles: draft.bot_roles,
     bot_count_messages: draft.bot_count_messages,
   }), "Bot-Einstellungen gespeichert.");
+  const toggleRanks = (enabled) => run("ranks", () => api.put("/settings/discord", { rank_roles: enabled }),
+    enabled ? "Löwenrang-Rollen an – der Bot gleicht gleich ab." : "Löwenrang-Rollen aus – der Bot fasst sie nicht mehr an.");
   const toggle = (enabled) => run("toggle", () => api.put("/settings/discord", { bot_enabled: enabled }), enabled ? "Bot verbindet sich." : "Bot angehalten.");
 
   if (!data) return null;
@@ -107,6 +112,7 @@ export function DiscordBotPanel({ canSystem = false }) {
         <input type="checkbox" checked={draft.bot_count_messages} onChange={(e) => setDraft((d) => ({ ...d, bot_count_messages: e.target.checked }))} className="accent-brand" data-testid="discord-bot-count" />
         Nachrichten verknüpfter Konten zählen (nur die Zahl – für die Erfolge „Discord-Aktiv“)
       </label>
+      <DiscordRankRoles state={rankRoles} busy={!!busy} onToggle={toggleRanks} />
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={save} disabled={!!busy} data-testid="discord-bot-save" className="px-5 py-2 bg-[#5865F2] text-white tls-type-label rounded-sm disabled:opacity-50">{busy === "save" ? "Speichere..." : "Speichern"}</button>
         <label className="inline-flex items-center gap-2 tls-type-small">
