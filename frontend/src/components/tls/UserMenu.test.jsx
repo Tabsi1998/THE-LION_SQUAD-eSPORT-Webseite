@@ -48,9 +48,9 @@ test("Name, Dashboard und die Gruppen von „Mein Bereich“ - kein zweiter Weg 
   ]);
   expect(screen.getByTestId("nav-profile")).toHaveAttribute("href", "/u/lionfan");
   expect(screen.getByTestId("nav-profile")).toHaveTextContent("So sehen andere mich");
-  expect(screen.getByTestId("nav-account-start")).toHaveAttribute("href", "/mein-bereich");
+  expect(screen.getByTestId("nav-account-start")).toHaveAttribute("href", "/einstellungen");
   expect(screen.getByTestId("nav-account-konto")).toHaveTextContent("Konto & Sicherheit");
-  expect(screen.getByTestId("nav-account-datenschutz")).toHaveAttribute("href", "/mein-bereich/datenschutz");
+  expect(screen.getByTestId("nav-account-datenschutz")).toHaveAttribute("href", "/einstellungen/datenschutz");
   for (const href of ["/messages", "/notifications", "/profile", "/account/invoices", "/membership/join", "/my/prizes", "/teams", "/members/area"]) {
     expect(document.querySelector(`[data-testid="nav-user-menu"] a[href="${href}"]`)).toBeNull();
   }
@@ -67,7 +67,7 @@ test("Mitglieder sehen „Verein“ in „Mein Bereich“, Admins den Adminberei
 
   await user.click(screen.getByTestId("nav-user"));
   expect(screen.queryByTestId("nav-member-area")).toBeNull();
-  expect(screen.getByTestId("nav-account-verein")).toHaveAttribute("href", "/mein-bereich/verein");
+  expect(screen.getByTestId("nav-account-verein")).toHaveAttribute("href", "/einstellungen/verein");
   expect(screen.getByTestId("nav-admin")).toHaveAttribute("href", "/admin");
   // Blau und Grau ohne das weisse `text-white/80` daneben (#431) - sonst bleibt alles weiss. Abmelden ist ruhig
   // (Farb-Rollen #1305: Rot nur für „läuft gerade“ und Löschen).
@@ -97,7 +97,7 @@ test("ein Admin ohne Zwei-Faktor (#1028) sieht statt „Admin“ den Hinweis „
   expect(screen.queryByTestId("nav-admin")).toBeNull();
   const hint = screen.getByTestId("nav-mfa-setup");
   expect(hint).toHaveTextContent("2FA einrichten");
-  expect(hint).toHaveAttribute("href", "/mein-bereich/konto?mfa=required&next=%2Fadmin");
+  expect(hint).toHaveAttribute("href", "/einstellungen/konto?mfa=required&next=%2Fadmin");
 });
 
 test("offen bleibt offen, wenn während des Ladens der Kopf der Seite den des Seitenwechsels ablöst (#1324)", async () => {

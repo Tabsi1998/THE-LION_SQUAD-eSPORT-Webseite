@@ -40,7 +40,7 @@ test("verbunden: nur Vereinsdokumente, Unterlagen aus der Akte mit Herkunft, kei
   expect(screen.queryByTestId("docs-identity-hint")).not.toBeInTheDocument();
   expect(apiMock.get).toHaveBeenCalledWith("/documents", { params: { scope: "club" } });
   // Die eigenen Schreiben stehen im Profil - ein Satz führt dorthin.
-  expect(screen.getByTestId("docs-own-hint").querySelector("a")).toHaveAttribute("href", "/mein-bereich/rechnungen?tab=unterlagen");
+  expect(screen.getByTestId("docs-own-hint").querySelector("a")).toHaveAttribute("href", "/einstellungen/rechnungen?tab=unterlagen");
 });
 
 test("ohne Bindung: der Hinweis führt zum Einladungscode", async () => {
@@ -48,7 +48,7 @@ test("ohne Bindung: der Hinweis führt zum Einladungscode", async () => {
   render(<MemoryRouter><MemberDocumentsPage /></MemoryRouter>);
   const hint = await screen.findByTestId("docs-identity-hint");
   expect(hint).toHaveTextContent("Einladungscode unter Mitgliedschaft");
-  expect(hint.querySelector("a")).toHaveAttribute("href", "/mein-bereich/mitgliedschaft");
+  expect(hint.querySelector("a")).toHaveAttribute("href", "/einstellungen/mitgliedschaft");
 });
 
 test("ohne Live-Anbindung kein Hinweis; ein Filter fragt weiter nur die Vereinsdokumente", async () => {

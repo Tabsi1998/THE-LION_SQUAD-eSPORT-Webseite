@@ -35,7 +35,7 @@ export function BereichSeitenleiste({ gruppen, aktiv, offen = {} }) {
   }, [aktiv, gruppen.length]);
 
   return (
-    <nav aria-label="Mein Bereich" data-testid="mein-bereich-nav">
+    <nav aria-label="Einstellungen" data-testid="mein-bereich-nav">
       <div ref={listRef} className="tls-mb-nav">
         <span
           aria-hidden="true"

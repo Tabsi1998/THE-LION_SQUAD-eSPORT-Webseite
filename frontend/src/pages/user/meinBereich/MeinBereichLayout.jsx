@@ -15,7 +15,7 @@ import { BereichSeitenleiste } from "./BereichNav";
 import "./meinBereich.css";
 
 // „Mein Bereich“ (#2059): ein Rahmen für alle acht Gruppen. Am PC links die Seitenleiste (steht still, nur der Inhalt
-// wechselt), am Handy ist /mein-bereich die Liste und jede Gruppe eine eigene kurze Seite mit „Zurück“. „Zu tun“ lädt
+// wechselt), am Handy ist /einstellungen die Liste und jede Gruppe eine eigene kurze Seite mit „Zurück“. „Zu tun“ lädt
 // einmal hier - die Übersicht zeigt die Knöpfe, die Seitenleiste die Zahl an der Gruppe.
 
 /** Wie ProtectedRoute requireMember: Mitglieder und die Verwaltung sehen „Verein“. */
@@ -87,13 +87,14 @@ export default function MeinBereichLayout() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:items-start" data-testid="mein-bereich" data-gruppe={aktiv || ""}>
         <aside className="hidden lg:block lg:sticky lg:top-24 space-y-5" data-testid="mein-bereich-aside">
           <Link to={BEREICH} data-route-plain="" className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-            <span className="sr-only">Mein Bereich: </span>
+            <span className="sr-only">Einstellungen: </span>
             <Identitaet user={user} />
           </Link>
-          <BereichSeitenleiste gruppen={gruppen} aktiv={aktiv} offen={offen} />
+          {/* Die Seitenleiste zeigt nur die Gruppen - eine eigene Übersicht gibt es seit #2753 nicht mehr. */}
+          <BereichSeitenleiste gruppen={gruppen.filter((item) => item.key !== "start")} aktiv={aktiv} offen={offen} />
         </aside>
         <div className="min-w-0" data-testid="mein-bereich-inhalt">
-          <Suspense fallback={<div className="py-4"><SkeletonDetailHeader label="Lade Mein Bereich" /></div>}>
+          <Suspense fallback={<div className="py-4"><SkeletonDetailHeader label="Lade Einstellungen" /></div>}>
             <div key={pathname} className="tls-mb-panel">
               <Outlet context={context} />
             </div>

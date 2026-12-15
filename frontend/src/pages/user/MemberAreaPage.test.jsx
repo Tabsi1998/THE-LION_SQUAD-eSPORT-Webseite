@@ -94,8 +94,8 @@ test("Sprungleiste: Zahl nur, wo etwas offen ist; vorhandene Abschnitte als Spru
   // Versammlung und Dokumente stehen auf der Seite: Sprung; Helfen und News nicht (nichts geladen): ihre Seiten.
   await waitFor(() => expect(within(bar).getByTestId("member-area-jump-dokumente")).toHaveAttribute("href", "#dokumente"));
   expect(within(bar).getByTestId("member-area-jump-versammlung")).toHaveAttribute("href", "#versammlung");
-  expect(within(bar).getByTestId("member-area-jump-helfen")).toHaveAttribute("href", "/mein-bereich/verein/helfen");
-  expect(within(bar).getByTestId("member-area-jump-news")).toHaveAttribute("href", "/mein-bereich/verein/news");
+  expect(within(bar).getByTestId("member-area-jump-helfen")).toHaveAttribute("href", "/einstellungen/verein/helfen");
+  expect(within(bar).getByTestId("member-area-jump-news")).toHaveAttribute("href", "/einstellungen/verein/news");
 
   // Ein Tipp: der Eintrag wird aktiv (goldener Strich), der Abschnitt bekommt den Fokus.
   fireEvent.click(within(bar).getByTestId("member-area-jump-versammlung"));

@@ -43,14 +43,14 @@ function renderAt(entry) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
-        <Route path="/mein-bereich" element={<MeinBereichLayout />}>
+        <Route path="/einstellungen" element={<MeinBereichLayout />}>
           <Route index element={<UebersichtSeite />} />
           <Route path="rechnungen" element={<RechnungenSeite />} />
           <Route path="mitgliedschaft" element={<MitgliedschaftSeite />} />
           <Route path="einwilligungen" element={<Einwilligungen />} />
           <Route path="*" element={<Wo />} />
         </Route>
-        {["/profile", "/members/area", "/members/membership", "/members/meetings", "/account/invoices", "/account/documents", "/my/prizes", "/my/penalties", "/privacy-account"].map((path) => (
+        {["/mein-bereich", "/mein-bereich/*", "/profile", "/members/area", "/members/membership", "/members/meetings", "/account/invoices", "/account/documents", "/my/prizes", "/my/penalties", "/privacy-account"].map((path) => (
           <Route key={path} path={path} element={<MeinBereichUmleitung />} />
         ))}
         <Route path="*" element={<Wo />} />
@@ -77,54 +77,62 @@ beforeEach(() => {
   serve();
 });
 
-test("Seitenleiste: acht Gruppen für Mitglieder, ohne Verein für alle anderen; die aktive ist die aktuelle Seite", async () => {
-  renderAt("/mein-bereich");
+test("Seitenleiste: nur die Gruppen, ohne Verein für Nicht-Mitglieder; die aktive ist die aktuelle Seite (#2753)", async () => {
+  renderAt("/einstellungen/rechnungen");
   const nav = await screen.findByTestId("mein-bereich-nav");
   expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Übersicht", "Profil", "Mitgliedschaft", "Rechnungen & Unterlagen", "Benachrichtigungen", "Konto & Sicherheit", "Datenschutz",
+    "Profil", "Mitgliedschaft", "Rechnungen & Unterlagen", "Benachrichtigungen", "Konto & Sicherheit", "Datenschutz",
   ]);
-  expect(within(nav).getByTestId("mein-bereich-nav-start")).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mein Bereich");
+  expect(within(nav).getByTestId("mein-bereich-nav-rechnungen")).toHaveAttribute("aria-current", "page");
+  expect(within(nav).queryByTestId("mein-bereich-nav-start")).toBeNull();
 });
 
 test("Mitglieder sehen Verein; ohne Mitgliedschaft zeigt die Gruppe den Weg hinein", async () => {
   authState.user = { ...authState.user, is_club_member: true };
-  const view = renderAt("/mein-bereich");
-  expect(await screen.findByTestId("mein-bereich-nav-verein")).toHaveAttribute("href", "/mein-bereich/verein");
+  const view = renderAt("/einstellungen");
+  expect(await screen.findByTestId("mein-bereich-nav-verein")).toHaveAttribute("href", "/einstellungen/verein");
   view.unmount();
 
   authState.user = { ...authState.user, is_club_member: false };
-  renderAt("/mein-bereich/mitgliedschaft");
+  renderAt("/einstellungen/mitgliedschaft");
   expect(await screen.findByTestId("membership-join-cta")).toHaveAttribute("href", "/membership/join");
   expect(screen.getByTestId("mein-bereich-nav-mitgliedschaft")).toHaveAttribute("aria-current", "page");
 });
 
-test("Zu tun: offene Rechnung und Nummer wählen als große Knöpfe, die Zahl steht an der Gruppe", async () => {
+// Einstellungen (#2753): keine eigene Übersicht mehr - am Handy die Liste der Gruppen, offene Dinge als Zahl an der
+// Gruppe; „Zu tun“ selbst steht im Start.
+test("Einstellungen am Handy: Liste der Gruppen mit der Zahl an der Gruppe, keine eigene Zu-tun-Liste", async () => {
   authState.user = { ...authState.user, is_club_member: true };
   serve({
     "/account/invoices": { currency: "EUR", summary: { count: 2, open_count: 1, open_total: 25, overdue_count: 0 }, invoices: [] },
     "/membership/me/jersey-number": { available: true, can_choose: true, number: null },
   });
-  renderAt("/mein-bereich");
-  const rechnung = await screen.findByTestId("mein-bereich-todo-rechnung");
-  expect(rechnung).toHaveAttribute("href", "/mein-bereich/rechnungen");
-  expect(rechnung).toHaveTextContent("Offene Rechnung bezahlen");
-  expect(screen.getByTestId("mein-bereich-todo-nummer")).toHaveAttribute("href", "/mein-bereich/mitgliedschaft#nummer");
-  expect(screen.getByTestId("mein-bereich-nav-rechnungen")).toHaveAttribute("aria-label", "Rechnungen & Unterlagen, 1 offen");
-  expect(apiMock.get).toHaveBeenCalledWith("/membership/me/jersey-number");
+  renderAt("/einstellungen");
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Einstellungen");
+  const liste = screen.getByTestId("mein-bereich-liste");
+  expect(within(liste).queryByTestId("mein-bereich-liste-start")).toBeNull();
+  await waitFor(() => expect(screen.getByTestId("mein-bereich-liste-rechnungen")).toHaveAttribute("aria-label", "Rechnungen & Unterlagen, 1 offen"));
+  expect(screen.getByTestId("mein-bereich-liste-rechnungen")).toHaveAttribute("href", "/einstellungen/rechnungen");
+  expect(screen.getByTestId("einstellungen-zum-start")).toHaveAttribute("href", "/dashboard");
+  expect(screen.queryByTestId("mein-bereich-todo")).toBeNull();
+  expect(screen.queryByTestId("mein-bereich-schnell")).toBeNull();
 });
 
-test("Zu tun leer: ein Satz statt einer leeren Liste; ohne Mitgliedschaft keine Abfragen des Vereins", async () => {
-  renderAt("/mein-bereich");
-  expect(await screen.findByTestId("mein-bereich-todo-empty")).toHaveTextContent("Alles erledigt");
-  expect(apiMock.get).not.toHaveBeenCalledWith("/membership/me");
-  expect(screen.getByTestId("mein-bereich-schnell-loeschung")).toHaveAttribute("href", "/mein-bereich/datenschutz?tab=loeschung");
-  expect(screen.queryByTestId("mein-bereich-schnell-nummer")).toBeNull();
+test("Einstellungen am PC: /einstellungen öffnet gleich Profil; ohne Mitgliedschaft keine Abfragen des Vereins", async () => {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query === "(min-width: 1024px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  try {
+    renderAt("/einstellungen");
+    await waitFor(() => expect(screen.getAllByTestId("wo").at(-1)).toHaveAttribute("data-path", "/einstellungen/profil"));
+    expect(apiMock.get).not.toHaveBeenCalledWith("/membership/me");
+  } finally {
+    window.matchMedia = original;
+  }
 });
 
 test("Rechnungen & Unterlagen: vier Reiter, der Reiter steht in der Adresse", async () => {
   const user = userEvent.setup();
-  renderAt("/mein-bereich/rechnungen");
+  renderAt("/einstellungen/rechnungen");
   const reiter = await screen.findByTestId("mein-bereich-reiter");
   expect(within(reiter).getAllByRole("button").map((button) => button.textContent.trim())).toEqual(["Rechnungen", "Unterlagen", "Gewinne", "Strafen"]);
   expect(screen.getByTestId("mein-bereich-tab-rechnungen")).toHaveAttribute("aria-current", "page");
@@ -134,14 +142,17 @@ test("Rechnungen & Unterlagen: vier Reiter, der Reiter steht in der Adresse", as
 });
 
 test.each([
-  ["/profile?tab=security&mfa=required", "/mein-bereich/konto", "?mfa=required", ""],
-  ["/members/area#versammlung", "/mein-bereich/verein", "", "#versammlung"],
-  ["/members/membership#mitgliedskarte", "/mein-bereich/mitgliedschaft", "", "#mitgliedskarte"],
-  ["/members/meetings?meeting=4", "/mein-bereich/verein/versammlungen", "?meeting=4", ""],
-  ["/account/invoices?invoice=d-12", "/mein-bereich/rechnungen", "?invoice=d-12", ""],
-  ["/my/penalties", "/mein-bereich/rechnungen", "?tab=strafen", ""],
-  ["/privacy-account", "/mein-bereich/datenschutz", "?tab=daten", ""],
+  ["/profile?tab=security&mfa=required", "/einstellungen/konto", "?mfa=required", ""],
+  ["/members/area#versammlung", "/einstellungen/verein", "", "#versammlung"],
+  ["/members/membership#mitgliedskarte", "/einstellungen/mitgliedschaft", "", "#mitgliedskarte"],
+  ["/members/meetings?meeting=4", "/einstellungen/verein/versammlungen", "?meeting=4", ""],
+  ["/account/invoices?invoice=d-12", "/einstellungen/rechnungen", "?invoice=d-12", ""],
+  ["/my/penalties", "/einstellungen/rechnungen", "?tab=strafen", ""],
+  ["/privacy-account", "/einstellungen/datenschutz", "?tab=daten", ""],
   ["/profile?tab=inbox&to=u-9", "/messages/u-9", "", ""],
+  // „Mein Bereich“ → „Einstellungen“ (#2753)
+  ["/mein-bereich/rechnungen?tab=gewinne", "/einstellungen/rechnungen", "?tab=gewinne", ""],
+  ["/mein-bereich/mitgliedschaft#nummer", "/einstellungen/mitgliedschaft", "", "#nummer"],
 ])("alte Adresse %s → %s%s%s", async (from, path, search, hash) => {
   renderAt(from);
   await waitFor(() => expect(screen.getAllByTestId("wo").at(-1)).toHaveAttribute("data-path", path));
@@ -159,9 +170,9 @@ function Gruppe({ title, children }) {
 test("Wechsel in der Seitenleiste: der Fokus landet auf der Überschrift der neuen Gruppe", async () => {
   const user = userEvent.setup();
   render(
-    <MemoryRouter initialEntries={["/mein-bereich/profil"]}>
+    <MemoryRouter initialEntries={["/einstellungen/profil"]}>
       <Routes>
-        <Route path="/mein-bereich" element={<MeinBereichLayout />}>
+        <Route path="/einstellungen" element={<MeinBereichLayout />}>
           <Route path="profil" element={<Gruppe title="Profil" />} />
           <Route path="konto" element={<Gruppe title="Konto & Sicherheit" />} />
         </Route>
@@ -176,7 +187,7 @@ test("Wechsel in der Seitenleiste: der Fokus landet auf der Überschrift der neu
 
 test("ein Reiterwechsel ist kein Gruppenwechsel: der Fokus bleibt auf dem Reiter", async () => {
   const user = userEvent.setup();
-  renderAt("/mein-bereich/rechnungen");
+  renderAt("/einstellungen/rechnungen");
   const strafen = await screen.findByTestId("mein-bereich-tab-strafen");
   await user.click(strafen);
   await waitFor(() => expect(screen.getByTestId("mein-bereich-tab-strafen")).toHaveAttribute("aria-current", "page"));
@@ -195,24 +206,21 @@ function SpaeteKarte() {
   return <Gruppe title="Mitgliedschaft">{da ? <div id="nummer" data-testid="spaete-karte">Meine Nummer</div> : <p>lädt</p>}</Gruppe>;
 }
 
-test("Wunschnummer aus „Häufig gebraucht“: der Sprung wartet, bis die Karte da ist", async () => {
-  const user = userEvent.setup();
+test("Link auf die Wunschnummer (#nummer): der Sprung wartet, bis die Karte da ist", async () => {
   authState.user = { ...authState.user, is_club_member: true };
   const scrolled = [];
   const original = window.Element.prototype.scrollIntoView;
   window.Element.prototype.scrollIntoView = function scrollIntoView() { scrolled.push(this.id || this.tagName); };
   try {
     render(
-      <MemoryRouter initialEntries={["/mein-bereich"]}>
+      <MemoryRouter initialEntries={["/einstellungen/mitgliedschaft#nummer"]}>
         <Routes>
-          <Route path="/mein-bereich" element={<MeinBereichLayout />}>
-            <Route index element={<UebersichtSeite />} />
+          <Route path="/einstellungen" element={<MeinBereichLayout />}>
             <Route path="mitgliedschaft" element={<SpaeteKarte />} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
-    await user.click(await screen.findByTestId("mein-bereich-schnell-nummer"));
     expect(await screen.findByTestId("spaete-karte")).toBeInTheDocument();
     await waitFor(() => expect(scrolled).toContain("nummer"));
   } finally {
@@ -222,7 +230,7 @@ test("Wunschnummer aus „Häufig gebraucht“: der Sprung wartet, bis die Karte
 
 // Ein Abruf statt zwei (Prüfung #2059): Rahmen („Zu tun“) und Seite fragen beim Öffnen dasselbe.
 test("Rechnungen & Unterlagen: die Rechnungen kommen einmal, nicht für Rahmen und Seite je einmal", async () => {
-  renderAt("/mein-bereich/rechnungen");
+  renderAt("/einstellungen/rechnungen");
   expect(await screen.findByTestId("my-invoices")).toBeInTheDocument();
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/prizes/me/open-count"));
   await new Promise((resolve) => { setTimeout(resolve, 300); });
@@ -233,9 +241,9 @@ test("Verein: Mitgliedschaft und Übersicht des Vereins kommen einmal", async ()
   authState.user = { ...authState.user, is_club_member: true };
   const { VereinSeite } = await import("./GruppenSeiten");
   render(
-    <MemoryRouter initialEntries={["/mein-bereich/verein"]}>
+    <MemoryRouter initialEntries={["/einstellungen/verein"]}>
       <Routes>
-        <Route path="/mein-bereich" element={<MeinBereichLayout />}>
+        <Route path="/einstellungen" element={<MeinBereichLayout />}>
           <Route path="verein" element={<VereinSeite />} />
         </Route>
       </Routes>
@@ -256,7 +264,7 @@ test.each([
 ])("Einwilligungen des Vereins: %s sichtbar und widerrufbar", async (_fall, mitglied) => {
   authState.user = { ...authState.user, is_club_member: mitglied };
   serve({ "/membership/me/consents": { available: true, consents: [ZWECK] } });
-  renderAt("/mein-bereich/einwilligungen");
+  renderAt("/einstellungen/einwilligungen");
   expect(await screen.findByTestId("consent-withdraw-fotos")).toHaveTextContent("Widerrufen");
   expect(screen.getByTestId("consents-site")).toBeInTheDocument();
   expect(apiMock.get).toHaveBeenCalledWith("/membership/me/consents");
@@ -264,7 +272,7 @@ test.each([
 
 test.each(["not_linked", "not_connected"])("Einwilligungen ohne Vereinsakte (%s): keine Karte, kein Hinweis", async (reason) => {
   serve({ "/membership/me/consents": { available: false, reason } });
-  renderAt("/mein-bereich/einwilligungen");
+  renderAt("/einstellungen/einwilligungen");
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/membership/me/consents"));
   expect(screen.getByTestId("consents-site")).toBeInTheDocument();
   expect(screen.queryByTestId("membership-consents-card")).toBeNull();
@@ -276,7 +284,7 @@ test.each([
   ["timeout", "antwortet gerade nicht"],
 ])("Einwilligungen bei %s: die Karte sagt den Grund", async (reason, text) => {
   serve({ "/membership/me/consents": { available: false, reason, text: `Grund: ${text}.` } });
-  renderAt("/mein-bereich/einwilligungen");
+  renderAt("/einstellungen/einwilligungen");
   const fehler = await screen.findByTestId("consents-error");
   expect(fehler).toHaveTextContent(text);
   expect(screen.getByTestId("consents-retry")).toBeInTheDocument();

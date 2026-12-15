@@ -465,6 +465,9 @@ function App() {
             <Route path="datenschutz" element={<DatenschutzSeite />} />
             <Route path="*" element={<Navigate to={BEREICH} replace />} />
           </Route>
+          {/* „Mein Bereich“ heißt seit #2753 „Einstellungen“ - die alte Adresse leitet samt Gruppe, Suche und Anker weiter. */}
+          <Route path="/mein-bereich" element={<MeinBereichUmleitung />} />
+          <Route path="/mein-bereich/*" element={<MeinBereichUmleitung />} />
           <Route path="/profile" element={<MeinBereichUmleitung />} />
           <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
           <Route path="/messages/:userId" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />

@@ -45,7 +45,7 @@ test("jede Adresse der Sprungleiste hat eine Route", async () => {
   // Seit #2059 unter „Mein Bereich“: Gruppen als Kinder-Routen, die Seiten des Vereins als verein/<seite>.
   const { VEREIN_SEITEN } = await import("@/lib/meinBereich");
   expect(app).toContain("{VEREIN_SEITEN.map((seite) => (");
-  const children = new Set([...routes, ...VEREIN_SEITEN.map((seite) => `verein/${seite.k}`)].map((route) => `/mein-bereich/${route}`));
+  const children = new Set([...routes, ...VEREIN_SEITEN.map((seite) => `verein/${seite.k}`)].map((route) => `/einstellungen/${route}`));
   for (const jump of AREA_JUMPS) {
     const target = jump.to.split("#")[0];
     expect(children.has(target) || routes.includes(target), `${jump.label} → ${jump.to}`).toBe(true);

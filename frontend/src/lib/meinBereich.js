@@ -1,16 +1,20 @@
-import { Bell, Crown, KeyRound, ListChecks, Lock, Receipt, Shield, UserCircle } from "lucide-react";
+import { Bell, Crown, KeyRound, Lock, Receipt, Settings, Shield, UserCircle } from "lucide-react";
 
 // „Mein Bereich“ (#2059): alles, was mich betrifft, an einem Ort - Profil, Mitgliedschaft, Rechnungen, Verein, Konto und
 // Datenschutz. Dieselben acht Gruppen in derselben Reihenfolge wie in der App (#1677). Am PC eine Seitenleiste, am Handy
-// eine Liste; jede Gruppe ist eine eigene kurze Seite unter /mein-bereich/<gruppe>. Die alten Adressen (/profile?tab=…,
+// eine Liste; jede Gruppe ist eine eigene kurze Seite unter /einstellungen/<gruppe>. Die alten Adressen (/profile?tab=…,
 // /members/*, /account/*, /my/*, /privacy-account) leiten hierher weiter (lib/meinBereichAlt.js, legacyTarget) - Mails,
 // Benachrichtigungen und die App öffnen sie weiter. Diese Datei steht im Start-JS (Menü), deshalb nur das Nötigste - Texte, Reiter und Schnellwege stehen in
 // lib/meinBereichSeiten.js.
 
-export const BEREICH = "/mein-bereich";
+// Seit #2753 heißt „Mein Bereich“ „Einstellungen“ und dient nur zum Pflegen der Daten; was offen ist, zeigt der Start.
+// /mein-bereich/… leitet weiter (meinBereichAlt.js) - Mails, Meldungen, Hilfe und die App zeigen noch dorthin.
+export const BEREICH = "/einstellungen";
 
 export const GRUPPEN = [
-  { key: "start", path: BEREICH, label: "Übersicht", icon: ListChecks },
+  // „start“ ist die Liste am Handy - Seitenleiste und Liste zeigen sie nicht, das Menü nennt sie „Einstellungen“. Der Name
+  // bleibt „Übersicht“, bis die App mitzieht (Wächter mobile/src/lib/meinBereich.test.ts, #2753 Teil 3).
+  { key: "start", path: BEREICH, label: "Übersicht", icon: Settings },
   { key: "profil", path: `${BEREICH}/profil`, label: "Profil", icon: UserCircle },
   { key: "mitgliedschaft", path: `${BEREICH}/mitgliedschaft`, label: "Mitgliedschaft", icon: Crown },
   { key: "rechnungen", path: `${BEREICH}/rechnungen`, label: "Rechnungen & Unterlagen", icon: Receipt },

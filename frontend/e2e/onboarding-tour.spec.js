@@ -241,7 +241,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
 
     test("wiederholen aus den Grunddaten", async ({ page }) => {
       await mockServer(page, newAccount({ onboarding_seen_at: "2026-12-01T10:00:00Z", onboarding_completed_at: "2026-12-01T10:02:00Z" }));
-      await page.goto("/mein-bereich/profil");
+      await page.goto("/einstellungen/profil");
       const repeat = page.getByTestId("profile-tour-start");
       await expect(repeat).toBeVisible();
       await expect(page.getByTestId("onboarding-card")).toHaveCount(0);
@@ -256,12 +256,12 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await expect(repeat).toBeFocused();
     });
 
-    test("älteres Konto: nicht aufgedrängt, nur der Hinweis in Mein Bereich", async ({ page }) => {
+    test("älteres Konto: nicht aufgedrängt, nur der Hinweis in Einstellungen → Profil (#2753)", async ({ page }) => {
       const server = await mockServer(page, olderAccount());
       await page.goto("/dashboard");
       await page.waitForTimeout(1500);
       await expect(page.getByTestId("onboarding-card")).toHaveCount(0);
-      await page.goto("/mein-bereich");
+      await page.goto("/einstellungen/profil");
       const hint = page.getByTestId("onboarding-hint");
       await expect(hint).toBeVisible();
       await expect(hint).toContainText("Kurzer Rundgang?");

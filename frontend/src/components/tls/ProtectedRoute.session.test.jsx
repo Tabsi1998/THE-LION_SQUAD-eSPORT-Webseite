@@ -27,8 +27,8 @@ function renderApp(start) {
         <Routes>
           <Route path="/" element={<div data-testid="start" />} />
           <Route path="/login" element={<div data-testid="login" />} />
-          <Route path="/mein-bereich/datenschutz" element={<ProtectedRoute><div data-testid="privat" /></ProtectedRoute>} />
-          <Route path="/mein-bereich/rechnungen" element={<ProtectedRoute><div data-testid="rechnungen" /></ProtectedRoute>} />
+          <Route path="/einstellungen/datenschutz" element={<ProtectedRoute><div data-testid="privat" /></ProtectedRoute>} />
+          <Route path="/einstellungen/rechnungen" element={<ProtectedRoute><div data-testid="rechnungen" /></ProtectedRoute>} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
@@ -47,17 +47,17 @@ beforeEach(() => {
 
 test("Seite mit Konto offen, Sitzung läuft ab (refresh -> 401) -> Anmeldung mit Rückweg", async () => {
   apiMock.get.mockResolvedValue(ME);
-  renderApp("/mein-bereich/datenschutz");
+  renderApp("/einstellungen/datenschutz");
   await screen.findByTestId("privat", {}, WAIT);
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
   await act(async () => { await auth.refresh(); });
   await screen.findByTestId("login", {}, WAIT);
-  expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/datenschutz")}`);
+  expect(path()).toBe(`/login?next=${encodeURIComponent("/einstellungen/datenschutz")}`);
 });
 
 test("abmelden, neu anmelden, geschützte Seite, Sitzung läuft ab -> Anmeldung mit Rückweg (Merker zurückgesetzt)", async () => {
   apiMock.get.mockResolvedValue(ME);
-  renderApp("/mein-bereich/datenschutz");
+  renderApp("/einstellungen/datenschutz");
   await screen.findByTestId("privat", {}, WAIT);
   apiMock.post.mockResolvedValue({ data: { ok: true } });
   await act(async () => { if (await auth.logout()) navigate("/"); });
@@ -66,17 +66,17 @@ test("abmelden, neu anmelden, geschützte Seite, Sitzung läuft ab -> Anmeldung 
   apiMock.post.mockResolvedValue({ data: { id: "u-k", username: "kiesel" } });
   await act(async () => { await auth.login("a@b.c", "x"); });
   await waitFor(() => expect(auth.signOutTo).toBeNull(), WAIT);
-  await act(async () => { navigate("/mein-bereich/rechnungen"); });
+  await act(async () => { navigate("/einstellungen/rechnungen"); });
   await screen.findByTestId("rechnungen", {}, WAIT);
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
   await act(async () => { await auth.refresh(); });
   await screen.findByTestId("login", {}, WAIT);
-  expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/rechnungen")}`);
+  expect(path()).toBe(`/login?next=${encodeURIComponent("/einstellungen/rechnungen")}`);
 });
 
 test("Abmelden scheitert am Netz (ohne afterDelete) -> Seite bleibt, kein Merker", async () => {
   apiMock.get.mockResolvedValue(ME);
-  renderApp("/mein-bereich/datenschutz");
+  renderApp("/einstellungen/datenschutz");
   await screen.findByTestId("privat", {}, WAIT);
   apiMock.post.mockRejectedValue(new Error("Network Error"));
   let ok;

@@ -245,7 +245,7 @@ test("Vereinsakte (#324): mit dem Einladungscode wird das Konto gebunden, danach
   await user.click(screen.getByTestId("membership-identity-claim"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/membership/me/identity", { code: "LION-1234" }));
   expect(await screen.findByTestId("membership-identity-bound")).toHaveTextContent("Dokumente");
-  expect(screen.getByTestId("membership-identity-documents")).toHaveAttribute("href", "/mein-bereich/verein/dokumente");
+  expect(screen.getByTestId("membership-identity-documents")).toHaveAttribute("href", "/einstellungen/verein/dokumente");
   expect(toastMock.success).toHaveBeenCalled();
 });
 
@@ -419,8 +419,8 @@ test("Mitgliedschaft (#2059): ohne Einwilligungen auf der Seite, dafür der Weg 
   const { container } = renderPage();
   expect(await screen.findByTestId("membership-fee-card")).toHaveAttribute("id", "beitrag");
   expect(screen.queryByTestId("membership-consents-card")).toBeNull();
-  expect(screen.getByTestId("membership-consents-link")).toHaveAttribute("href", "/mein-bereich/datenschutz?tab=einwilligungen");
-  expect(screen.getByTestId("membership-invoices-link")).toHaveAttribute("href", "/mein-bereich/rechnungen");
+  expect(screen.getByTestId("membership-consents-link")).toHaveAttribute("href", "/einstellungen/datenschutz?tab=einwilligungen");
+  expect(screen.getByTestId("membership-invoices-link")).toHaveAttribute("href", "/einstellungen/rechnungen");
   expect(container.querySelector("#nummer")).not.toBeNull();
   expect(apiMock.get).not.toHaveBeenCalledWith("/membership/me/consents");
 });

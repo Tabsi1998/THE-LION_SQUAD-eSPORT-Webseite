@@ -50,7 +50,7 @@ async function konto(page, cam, state) {
   };
   // Mein Bereich (#2059): das Profil ist eine Gruppe mit Reitern; der Weg dorthin am PC über den Namen oben rechts,
   // am Handy über das Menü. Die Kopfzeile ist hier selbst zu sehen (keepBars).
-  await page.goto("/mein-bereich/profil");
+  await page.goto("/einstellungen/profil");
   await expect(page.getByTestId("mein-bereich-reiter")).toBeVisible();
   await noSideScroll(page);
   if (cam.form === "pc") {
@@ -73,7 +73,7 @@ async function konto(page, cam, state) {
 
   // Benachrichtigungen (#1204, #1206, #1662): Stufe, ein Thema selbst, Ruhezeit, E-Mail mit Sammel-Mail - in Reitern.
   state.routes["/users/me/notification-preferences"] = D.NOTIFICATION_SETTINGS;
-  await page.goto("/mein-bereich/benachrichtigungen");
+  await page.goto("/einstellungen/benachrichtigungen");
   await expect(page.getByTestId("notification-levels")).toBeVisible();
   await cam.clip("stufe", page.getByTestId("notification-level-important"), (act) => act.click(page.getByTestId("notification-level-important")),
     { area: page.getByTestId("notification-levels") });
@@ -517,7 +517,7 @@ async function gewinne(page, cam, state) {
     "/users/me/level": { level: 9, title: "Jäger", prestige: 0 },
     "/achievements/award/a2": B.SHARE_AWARD,
   };
-  await page.goto("/mein-bereich/rechnungen?tab=gewinne");
+  await page.goto("/einstellungen/rechnungen?tab=gewinne");
   await expect(page.getByTestId("my-prize-p-ready")).toBeVisible();
   await noSideScroll(page);
   await cam.shot("meine-gewinne", page.getByTestId("my-prize-p-ready"));
@@ -555,7 +555,7 @@ async function datenschutz(page, cam, state) {
   state.user = { ...B.NEON };
   state.routes = { "/dsgvo/anonymize-me/check": () => check, "/moderation/blocks": [] };
   // Mein Bereich → Datenschutz (#2059): „Daten herunterladen“ und „Konto löschen“ sind je ein Reiter.
-  await page.goto("/mein-bereich/datenschutz?tab=daten");
+  await page.goto("/einstellungen/datenschutz?tab=daten");
   await expect(page.getByTestId("dsgvo-export-btn")).toBeVisible();
   await noSideScroll(page);
   await cam.shot("daten-herunterladen", page.getByTestId("dsgvo-export-btn"));

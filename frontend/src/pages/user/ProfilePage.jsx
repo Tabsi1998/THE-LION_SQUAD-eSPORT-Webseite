@@ -26,6 +26,8 @@ import { channelTopicValue } from "@/lib/notificationLevels";
 import { lazyPage } from "@/lib/chunkReload";
 import { BereichSeite } from "./meinBereich/BereichSeite";
 import { gruppe } from "@/lib/meinBereich";
+import { OnboardingHint } from "@/components/onboarding/OnboardingHint";
+import { UsernameHint } from "@/components/tls/UsernameHint";
 
 // Benachrichtigungen (#1204) kommen erst beim Öffnen des Reiters - Stufen, Themen und Ruhezeit laden nicht mit jeder Einstellung.
 // Über lazyPage wie überall: Nach einem Deploy fehlt der alte Teil, dann lädt die Seite einmal neu statt leer zu bleiben.
@@ -331,6 +333,9 @@ export default function ProfilePage({ group = null, extraTabs = [] }) {
       reiter={<ProfileNav tabs={groupTabs} tab={tab} onSelect={setTab} label={title} />}
       testId={`mein-bereich-${group || "einstellungen"}`}
     >
+      {/* „Benutzername wählen?“ (#2700) und „Kurzer Rundgang?“ (#2690) standen in der Übersicht - seit #2753 hier,
+          wo man den Namen pflegt und den Rundgang wieder startet. Beide nur für ältere Konten, einmal, schließbar. */}
+      {group === "profil" && !extra ? <div className="mb-5 empty:hidden"><UsernameHint /><OnboardingHint /></div> : null}
       {extra ? (
         <div className="space-y-5 min-w-0" data-testid={`settings-extra-${extra.k}`}>{extra.render()}</div>
       ) : (

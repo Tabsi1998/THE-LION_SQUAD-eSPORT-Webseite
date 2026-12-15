@@ -32,9 +32,9 @@ function renderApp(start, konto = null) {
         <Routes>
           <Route path="/" element={<div data-testid="start" />} />
           <Route path="/login" element={<div data-testid="login" />} />
-          <Route path="/mein-bereich/datenschutz" element={<ProtectedRoute><div data-testid="privat" /></ProtectedRoute>} />
-          <Route path="/mein-bereich/rechnungen" element={<ProtectedRoute><div data-testid="rechnungen" /></ProtectedRoute>} />
-          {konto && <Route path="/mein-bereich/konto" element={<ProtectedRoute>{konto}</ProtectedRoute>} />}
+          <Route path="/einstellungen/datenschutz" element={<ProtectedRoute><div data-testid="privat" /></ProtectedRoute>} />
+          <Route path="/einstellungen/rechnungen" element={<ProtectedRoute><div data-testid="rechnungen" /></ProtectedRoute>} />
+          {konto && <Route path="/einstellungen/konto" element={<ProtectedRoute>{konto}</ProtectedRoute>} />}
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 test("„Konto löschen“: erst der Weg zur Startseite, dann abmelden - es bleibt bei der Startseite", async () => {
-  await signedInOn("/mein-bereich/datenschutz");
+  await signedInOn("/einstellungen/datenschutz");
   apiMock.post.mockRejectedValue(new Error("Network Error"));
   // Wie PrivacyAccountPage: Weg zur Startseite (Übergang), gleich danach das Abmelden, das am Netz scheitert.
   await act(async () => {
@@ -72,7 +72,7 @@ test("„Konto löschen“: erst der Weg zur Startseite, dann abmelden - es blei
 });
 
 test("Abmelden über das Menü: erst abmelden, dann der Weg - die offene geschützte Seite führt zur Startseite", async () => {
-  await signedInOn("/mein-bereich/rechnungen");
+  await signedInOn("/einstellungen/rechnungen");
   apiMock.post.mockResolvedValue({ data: { ok: true } });
   await act(async () => {
     if (await auth.logout()) navigate("/");
@@ -82,7 +82,7 @@ test("Abmelden über das Menü: erst abmelden, dann der Weg - die offene geschü
 });
 
 test("neues Passwort: das Abmelden führt zur Anmeldung", async () => {
-  await signedInOn("/mein-bereich/datenschutz");
+  await signedInOn("/einstellungen/datenschutz");
   apiMock.post.mockResolvedValue({ data: { ok: true } });
   await act(async () => {
     await auth.logout({ to: "/login" });
@@ -93,7 +93,7 @@ test("neues Passwort: das Abmelden führt zur Anmeldung", async () => {
 });
 
 test("abgemeldet eine geschützte Seite öffnen führt wie immer zur Anmeldung mit Rückweg", async () => {
-  await signedInOn("/mein-bereich/datenschutz");
+  await signedInOn("/einstellungen/datenschutz");
   apiMock.post.mockResolvedValue({ data: { ok: true } });
   await act(async () => {
     await auth.logout();
@@ -103,10 +103,10 @@ test("abgemeldet eine geschützte Seite öffnen führt wie immer zur Anmeldung m
   // Später, weiter abgemeldet: eine andere geschützte Seite - die kennt das Abmelden nicht und will die Anmeldung.
   // Der Weg ist in React Router ein Übergang - abwarten, sonst hängt er unter Last.
   await act(async () => {
-    navigate("/mein-bereich/rechnungen");
+    navigate("/einstellungen/rechnungen");
   });
   await screen.findByTestId("login", {}, WAIT);
-  expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/rechnungen")}`);
+  expect(path()).toBe(`/login?next=${encodeURIComponent("/einstellungen/rechnungen")}`);
 });
 
 // Unter Last (der wackelnde CI-Test): Die Seite mit Konto braucht länger als ein Zeitfenster von React (5 ms), die
@@ -128,7 +128,7 @@ function KontoLoeschenGleichNachDemZeichnen() {
 test("Abmelden, bevor die Effekte nach dem Zeichnen gelaufen sind - es bleibt beim Ziel des Abmeldens", async () => {
   apiMock.get.mockResolvedValue({ data: { id: "u-k", username: "kiesel" }, headers: {} });
   apiMock.post.mockRejectedValue(new Error("Network Error"));
-  renderApp("/mein-bereich/konto", <KontoLoeschenGleichNachDemZeichnen />);
+  renderApp("/einstellungen/konto", <KontoLoeschenGleichNachDemZeichnen />);
   await waitFor(() => expect(screen.queryByTestId("start") || screen.queryByTestId("login")).not.toBeNull(), WAIT);
   expect(path()).toBe("/");
   expect(auth.user).toBeNull();
@@ -137,7 +137,7 @@ test("Abmelden, bevor die Effekte nach dem Zeichnen gelaufen sind - es bleibt be
 
 test("abgelaufene Sitzung ohne Abmelden: die geschützte Seite will die Anmeldung mit Rückweg", async () => {
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
-  renderApp("/mein-bereich/datenschutz");
+  renderApp("/einstellungen/datenschutz");
   await screen.findByTestId("login", {}, WAIT);
-  await waitFor(() => expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/datenschutz")}`), WAIT);
+  await waitFor(() => expect(path()).toBe(`/login?next=${encodeURIComponent("/einstellungen/datenschutz")}`), WAIT);
 });

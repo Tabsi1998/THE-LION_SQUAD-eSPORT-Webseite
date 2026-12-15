@@ -43,7 +43,7 @@ export function ProtectedRoute({ children, requireArea = null, requireAdmin = fa
   // dorthin ist ein Übergang und kommt erst nach dem leeren Konto an - ohne das leitete diese Seite vorher zur Anmeldung.
   // Wer später abgemeldet eine geschützte Seite öffnet, kommt wie immer zur Anmeldung.
   if (!user && signOutTo && shownWithUser.current) return <Navigate to={signOutTo} replace />;
-  // Das ganze Ziel mit Reiter und Anker (#2059): /mein-bereich/rechnungen?tab=gewinne kommt nach dem Login wieder dort an.
+  // Das ganze Ziel mit Reiter und Anker (#2059): /einstellungen/rechnungen?tab=gewinne kommt nach dem Login wieder dort an.
   // safeNextPath (lib/returnPath.js) lässt beim Login nur Pfade dieser Website durch.
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(`${loc.pathname}${loc.search}${loc.hash}`)}`} replace />;
   if (user.consent_required && loc.pathname !== "/consent") {

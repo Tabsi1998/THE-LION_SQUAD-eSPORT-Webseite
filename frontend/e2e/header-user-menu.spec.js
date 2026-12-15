@@ -30,8 +30,8 @@ test("das Benutzermenü führt in die Gruppen von Mein Bereich; ein Mitglied sie
   if (isMobile) {
     await page.getByTestId("nav-mobile-toggle").click();
     await expect(page.getByTestId("nav-profile-mobile")).toHaveAttribute("href", "/u/tabsi98");
-    await expect(page.getByTestId("nav-account-profil-mobile")).toHaveAttribute("href", "/mein-bereich/profil");
-    await expect(page.getByTestId("nav-account-verein-mobile")).toHaveAttribute("href", "/mein-bereich/verein");
+    await expect(page.getByTestId("nav-account-profil-mobile")).toHaveAttribute("href", "/einstellungen/profil");
+    await expect(page.getByTestId("nav-account-verein-mobile")).toHaveAttribute("href", "/einstellungen/verein");
     await expect(page.getByTestId("nav-member-area-mobile")).toHaveCount(0);
     await page.getByTestId("nav-account-profil-mobile").click();
   } else {
@@ -40,16 +40,16 @@ test("das Benutzermenü führt in die Gruppen von Mein Bereich; ein Mitglied sie
     // Chats stehen unter Community, nicht als eigener Knopf im Kopf (#1148).
     await expect(page.getByTestId("nav-messages")).toHaveCount(0);
     await page.getByTestId("nav-user").click();
-    await expect(page.getByTestId("nav-account-verein")).toHaveAttribute("href", "/mein-bereich/verein");
+    await expect(page.getByTestId("nav-account-verein")).toHaveAttribute("href", "/einstellungen/verein");
     await expect(page.getByTestId("nav-profile")).toHaveAttribute("href", "/u/tabsi98");
-    await expect(page.getByTestId("nav-account-rechnungen")).toHaveAttribute("href", "/mein-bereich/rechnungen");
+    await expect(page.getByTestId("nav-account-rechnungen")).toHaveAttribute("href", "/einstellungen/rechnungen");
     for (const gone of ["nav-member-area", "nav-account-settings", "nav-messages-menu", "nav-public-profile", "nav-account-penalties", "nav-account-join"]) {
       await expect(page.getByTestId(gone)).toHaveCount(0);
     }
     await expect(page.getByTestId("nav-logout")).toBeVisible();
     await page.getByTestId("nav-account-profil").click();
   }
-  await expect(page).toHaveURL(/\/mein-bereich\/profil$/);
+  await expect(page).toHaveURL(/\/einstellungen\/profil$/);
   await expect(page.getByTestId("profile-tab-basic")).toBeVisible();
 });
 
@@ -58,7 +58,7 @@ test("ohne Mitgliedschaft gibt es kein „Verein“ im Menü, und der Start verl
   await page.goto("/dashboard");
   await acceptCookies(page);
 
-  await expect(page.getByTestId("dashboard-einstellungen")).toHaveAttribute("href", "/mein-bereich");
+  await expect(page.getByTestId("dashboard-einstellungen")).toHaveAttribute("href", "/einstellungen");
   if (isMobile) {
     await page.getByTestId("nav-mobile-toggle").click();
     await expect(page.getByTestId("nav-account-verein-mobile")).toHaveCount(0);

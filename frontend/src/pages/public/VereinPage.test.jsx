@@ -52,8 +52,8 @@ test("Mitglied: oben der Mitgliederbereich mit sechs Kacheln, internen News und 
   const area = await screen.findByTestId("verein-member-area");
   await waitFor(() => expect(within(area).getByTestId("verein-member-since")).toHaveTextContent("Seit 2023"));
   expect(within(area).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(expect.arrayContaining([
-    "/mein-bereich/mitgliedschaft#mitgliedskarte", "/mein-bereich/mitgliedschaft", "/mein-bereich/verein/versammlungen", "/mein-bereich/verein/helfen",
-    "/mein-bereich/verein/dokumente", "/mein-bereich/verein/vorteile", "/mein-bereich/verein",
+    "/einstellungen/mitgliedschaft#mitgliedskarte", "/einstellungen/mitgliedschaft", "/einstellungen/verein/versammlungen", "/einstellungen/verein/helfen",
+    "/einstellungen/verein/dokumente", "/einstellungen/verein/vorteile", "/einstellungen/verein",
   ]));
   expect(within(screen.getByTestId("verein-internal-news")).getByText("Neue Vereinsfarben")).toBeInTheDocument();
   // Dieselben Zahlen wie in der Sprungleiste des Mitgliederbereichs (#1257): ohne Offenes keine Zahl.

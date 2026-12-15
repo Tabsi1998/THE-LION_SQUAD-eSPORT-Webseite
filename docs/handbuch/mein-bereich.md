@@ -1,49 +1,58 @@
-# Mein Bereich
+# Einstellungen (früher „Mein Bereich“)
 
-Alles, was eine Person selbst betrifft – Profil, Mitgliedschaft, Rechnungen, Verein, Benachrichtigungen, Konto und
-Datenschutz – liegt an **einem Ort**: **Mein Bereich** unter `/mein-bereich` (#2059). Vorher gab es vier Namen für fast
-dasselbe („Mein Profil“, „Einstellungen“, „Mitgliederbereich“, „Meine Mitgliedschaft“); die alten Adressen leiten
-weiter, auch aus Mails, Benachrichtigungen und der App.
+Alles, was eine Person selbst pflegt – Profil, Mitgliedschaft, Rechnungen, Verein, Benachrichtigungen, Konto und
+Datenschutz – liegt an **einem Ort**: **Einstellungen** unter `/einstellungen` (#2059, seit #2753 unter diesem Namen).
+Vorher gab es vier Namen für fast dasselbe („Mein Profil“, „Einstellungen“, „Mitgliederbereich“, „Meine
+Mitgliedschaft“), danach hieß der Ort „Mein Bereich“ unter `/mein-bereich`. Die alten Adressen leiten weiter, auch aus
+Mails, Benachrichtigungen und der App.
+
+Die klare Linie (Fabian, 01.12.2026): Der **Start** (`/dashboard`) zeigt, was gerade los ist, auch „Zu tun“. Das
+**Profil** (`/u/<name>`) zeigt dich so, wie andere dich sehen. Die **Einstellungen** dienen nur zum Pflegen deiner
+Daten und haben keine eigene Übersicht.
 
 ## Überblick
 
 | Gruppe | Adresse | Was dort steht |
 | --- | --- | --- |
-| Übersicht | `/mein-bereich` | **Zu tun** als große Knöpfe, **Häufig gebraucht**, am Handy die Liste aller Gruppen; für ältere Konten einmal der Hinweis **Kurzer Rundgang?** ([Rundgang](#rundgang)) |
-| Profil | `/mein-bereich/profil` | Reiter Grunddaten (Anzeigename, Bild, Banner, Bio, **Rundgang wiederholen**), Gaming & Spiel-IDs, Socials; Knopf **So sehen andere mich** |
-| Mitgliedschaft | `/mein-bereich/mitgliedschaft` | Status, Ausweis, Beitrag, Wunschnummer, **Meine Daten** (Anschrift und Telefon ändern), Austritt; ohne Mitgliedschaft der Weg zum Antrag |
-| Rechnungen & Unterlagen | `/mein-bereich/rechnungen` | Reiter Rechnungen, Unterlagen, Gewinne, Strafen |
-| Verein | `/mein-bereich/verein` | Nur für Mitglieder: nächste Versammlung, Helferdienste, interne News, Dokumente, Vorteile; Unterseiten `…/verein/versammlungen`, `helfen`, `dokumente`, `news`, `vorteile` |
-| Benachrichtigungen | `/mein-bereich/benachrichtigungen` | Was wie kommt (Glocke, Push, Mail, Discord), Newsletter, Ruhezeit – siehe [Mails und Benachrichtigungen](mails.md) |
-| Konto & Sicherheit | `/mein-bereich/konto` | Reiter Sicherheit (Passwort, Passkeys, Zwei-Faktor, Google, Geräte), Darstellung, Kalender-Abo, App & Rechtliches; Knopf **Abmelden** |
-| Datenschutz | `/mein-bereich/datenschutz` | Reiter Sichtbarkeit (mit blockierten Konten), Einwilligungen, **Daten herunterladen**, **Konto löschen** |
+| Einstellungen | `/einstellungen` | Am Handy die Liste aller Gruppen, die Zahl an einer Gruppe heißt „dort ist etwas offen“; am PC öffnet die Adresse gleich **Profil** |
+| Profil | `/einstellungen/profil` | Für ältere Konten einmal die Hinweise **Benutzername wählen?** und **Kurzer Rundgang?** ([Rundgang](#rundgang)); Reiter Grunddaten (Anzeigename, Bild, Banner, Bio, **Rundgang wiederholen**), Gaming & Spiel-IDs, Socials; Knopf **So sehen andere mich** |
+| Mitgliedschaft | `/einstellungen/mitgliedschaft` | Status, Ausweis, Beitrag, Wunschnummer, **Meine Daten** (Anschrift und Telefon ändern), Austritt; ohne Mitgliedschaft der Weg zum Antrag |
+| Rechnungen & Unterlagen | `/einstellungen/rechnungen` | Reiter Rechnungen, Unterlagen, Gewinne, Strafen |
+| Verein | `/einstellungen/verein` | Nur für Mitglieder: nächste Versammlung, Helferdienste, interne News, Dokumente, Vorteile; Unterseiten `…/verein/versammlungen`, `helfen`, `dokumente`, `news`, `vorteile` |
+| Benachrichtigungen | `/einstellungen/benachrichtigungen` | Was wie kommt (Glocke, Push, Mail, Discord), Newsletter, Ruhezeit – siehe [Mails und Benachrichtigungen](mails.md) |
+| Konto & Sicherheit | `/einstellungen/konto` | Reiter Sicherheit (Passwort, Passkeys, Zwei-Faktor, Google, Geräte), Darstellung, Kalender-Abo, App & Rechtliches; Knopf **Abmelden** |
+| Datenschutz | `/einstellungen/datenschutz` | Reiter Sichtbarkeit (mit blockierten Konten), Einwilligungen, **Daten herunterladen**, **Konto löschen** |
 
-Am PC steht links die Seitenleiste mit den Gruppen, rechts der Inhalt. Am Handy ist `/mein-bereich` die Liste; jede
-Gruppe öffnet sich als eigene Seite mit dem Knopf **Mein Bereich** zurück.
+Am PC steht links die Seitenleiste mit den Gruppen, rechts der Inhalt. Am Handy ist `/einstellungen` die Liste; jede
+Gruppe öffnet sich als eigene Seite mit dem Knopf **Einstellungen** zurück.
 
 ## So kommt man hin
 
-- **Benutzermenü** (Name oben rechts): Dashboard, dann **Mein Bereich** und jede Gruppe direkt. Der eigene Name ganz
+- **Benutzermenü** (Name oben rechts): Dashboard, dann **Einstellungen** und jede Gruppe direkt. Der eigene Name ganz
   oben im Menü öffnet das öffentliche Profil („So sehen andere mich“).
-- **Untere Leiste am Handy**: **Mein Bereich** (bis Dezember 2026 „Profil“, jetzt wie in der App). Gäste kommen darüber
+- **Untere Leiste am Handy**: **Einstellungen** (bis Dezember 2026 „Profil“, dann „Mein Bereich“). Gäste kommen darüber
   zur Anmeldung.
-- **Links aus Mails, Push-Meldungen, der Glocke und der FAQ** zeigen auf die Adressen unter `/mein-bereich/…` (#2580).
+- **Links aus Mails, Push-Meldungen, der Glocke und der FAQ** zeigen noch auf die Adressen unter `/mein-bereich/…` (#2580), die im Web auf `/einstellungen/…` weiterleiten (#2753) – die App
+  kennt `/einstellungen` noch nicht. Umgestellt wird zusammen mit der App.
   Die alten Adressen (`/profile?tab=…`, `/members/…`, `/my/…`, `/me/prizes`, `/account/…`) leiten weiterhin weiter, damit
   ältere Mails funktionieren. Ein Wächter (`backend/tests/test_mein_bereich_links_unit.py`) verhindert neue Links auf
   alte Adressen, und `mobile/src/navigation/backendLinks.test.ts` prüft, dass die App jeden Link an die richtige
   Stelle bringt. Profil und Konto & Sicherheit öffnen am Handy bewusst die Website, keine App-Links.
 - **Dashboard (Start)**: Knopf **Einstellungen** oben neben **Mein Profil ansehen** (#2753). Die Liste der Gruppen
   steht seitdem nur noch hier; was in „Zu tun“ offen ist, zeigt der Start in seiner Liste **Zu tun**.
-- Die Seite **Verein** (`/verein`): für Mitglieder ein Knopf nach Mein Bereich → Verein. Im Hauptmenü Verein und in der
-  Fußzeile steht Mein Bereich nicht (Fabian 27.11.) – dafür gibt es das Benutzermenü.
+- Die Seite **Verein** (`/verein`): für Mitglieder ein Knopf nach Einstellungen → Verein. Im Hauptmenü Verein und in der
+  Fußzeile stehen die Einstellungen nicht (Fabian 27.11.) – dafür gibt es das Benutzermenü.
 
-Ab Mein Bereich ist jede Funktion mit höchstens zwei Klicks erreichbar: die Gruppe, dann – wo nötig – der Reiter; vom
+Ab den Einstellungen ist jede Funktion mit höchstens zwei Klicks erreichbar: die Gruppe, dann – wo nötig – der Reiter; vom
 Start aus kommt der Knopf **Einstellungen** davor. Jede Gruppe ist von jeder Seite aus mit zwei Klicks erreichbar (Benutzermenü bzw.
 untere Leiste). Der Test dafür steht in `frontend/e2e/mein-bereich.spec.js`.
 
 ## Die Funktionen einzeln
 
-### Übersicht: Zu tun
+### Zu tun (im Start)
+
+Seit #2753 steht „Zu tun“ im Start (`/dashboard`), zusammen mit den offenen Aktionen; die Einstellungen haben keine
+eigene Liste mehr.
 
 „Zu tun“ kommt aus Daten, die es schon gibt – nichts Neues am Server:
 
@@ -57,7 +66,7 @@ untere Leiste). Der Test dafür steht in `frontend/e2e/mein-bereich.spec.js`.
 | Gewinn abholen | ein Gewinn ist offen oder bereit | Rechnungen & Unterlagen → Gewinne |
 | Zwei-Faktor einrichten | eine Verwaltungsrolle ohne Zwei-Faktor | Konto & Sicherheit |
 
-Die Zahl steht zusätzlich an der Gruppe in der Seitenleiste („1 offen“). Ist nichts offen, steht „Alles erledigt“.
+Die Zahl steht zusätzlich an der Gruppe in der Seitenleiste und in der Liste am Handy („1 offen“).
 
 ### Rechnungen: bezahlen oder überweisen
 
@@ -91,7 +100,7 @@ anbietet – stehen in Suche, Chatliste, Chat, Freundesliste, Blockliste und off
 Bild. Schreibst du einer Person mit privatem Profil oder bietest ihr eine Freundschaft an, siehst du von ihr nur den
 Benutzernamen, bis sie antwortet bzw. annimmt.
 
-In der **App** steht derselbe Schalter unter **Mein Bereich → Datenschutz → Öffentliches Profil**, dort mit der kurzen
+In der **App** steht derselbe Schalter unter **Einstellungen → Datenschutz → Öffentliches Profil**, dort mit der kurzen
 Beschreibung „Profil ist in der Community-Suche sichtbar.“ – der Satz oben steht in der App noch nicht.
 
 ### Benutzername wählen
@@ -121,7 +130,7 @@ Google-Anmeldung und zeigt den Hinweis nicht; gewählt wird auf der Website.
 
 ### Benutzername ändern
 
-**Mein Bereich → Profil → Grunddaten → Benutzername → Ändern** (Entscheidung Fabian, #2700): Ein Fenster fragt nach dem
+**Einstellungen → Profil → Grunddaten → Benutzername → Ändern** (Entscheidung Fabian, #2700): Ein Fenster fragt nach dem
 neuen Namen und sagt, was passiert. Es gelten dieselben Regeln wie beim Wählen (Regel, vergeben, reserviert, Wortfilter).
 
 | Was | Wie |
@@ -140,7 +149,7 @@ wählen**. Die **App** hat das Ändern nicht; es geht auf der Website.
 ### Rundgang
 
 Eine kurze Führung in sechs Schritten (#2690): **Profil** (Bild und Name), **Events**, **Turniere**, **Erfolge**, die
-**LionsAPP** und **Benachrichtigungen**. Je Schritt ein Satz, der Weg dorthin („So kommst du hin: Mein Bereich › Profil
+**LionsAPP** und **Benachrichtigungen**. Je Schritt ein Satz, der Weg dorthin („So kommst du hin: Einstellungen › Profil
 › Grunddaten“) und – wo es den Bereich auf dem Bildschirm gibt – ein Ring um ihn: am PC in der Kopfzeile, am Handy in der
 Leiste unten bzw. am Menü. Die Karte steht am PC neben dem Bereich, am Handy über der unteren Leiste; sie verdeckt weder
 die Leiste noch die Kopfzeile. Oben steht der Fortschritt („2 von 6“).
@@ -148,8 +157,8 @@ die Leiste noch die Kopfzeile. Oben steht der Fortschritt („2 von 6“).
 | Wer | Was passiert |
 | --- | --- |
 | Neues Konto (angelegt seit dem Rundgang: Registrierung im Web, mit Google, in der App, Einladung der Verwaltung) | Der Rundgang kommt **einmal von selbst** nach der ersten Anmeldung im Web – nicht in der Verwaltung, auf Anmelde- oder Einwilligungsseiten. Der Server merkt sich am Konto, dass er erschienen ist; auf einem anderen Gerät kommt er nicht wieder. |
-| Älteres Konto | Er wird **nicht aufgedrängt**. In Mein Bereich → Übersicht steht einmal der Hinweis **Kurzer Rundgang?** mit **Rundgang starten**; das Kreuz schließt ihn für immer. |
-| Alle | **Mein Bereich → Profil → Grunddaten → Rundgang wiederholen** startet ihn jederzeit. |
+| Älteres Konto | Er wird **nicht aufgedrängt**. In Einstellungen → Übersicht steht einmal der Hinweis **Kurzer Rundgang?** mit **Rundgang starten**; das Kreuz schließt ihn für immer. |
+| Alle | **Einstellungen → Profil → Grunddaten → Rundgang wiederholen** startet ihn jederzeit. |
 
 Bedienen: **Weiter**, **Zurück**, **Überspringen**; mit der Tastatur auch die Pfeiltasten, **Escape** überspringt. Der
 Fokus bleibt im Rundgang, der Rest der Seite ist solange gesperrt. Mit „Bewegung reduzieren“ gleitet nichts.
@@ -185,26 +194,27 @@ Alte Adressen leiten weiter; Suche (`?invoice=`, `?meeting=`, `?event=`, `?link=
 
 | Alte Adresse | Neu |
 | --- | --- |
-| `/profile`, `/profile?tab=basic` | `/mein-bereich/profil` |
-| `/profile?tab=gaming`, `?tab=socials` | `/mein-bereich/profil?tab=gaming` bzw. `?tab=socials` |
-| `/profile?tab=notifications` | `/mein-bereich/benachrichtigungen` |
-| `/profile?tab=security`, `?tab=sessions` | `/mein-bereich/konto` |
-| `/profile?tab=appearance`, `?tab=calendar`, `?tab=about` | `/mein-bereich/konto?tab=…` |
-| `/profile?tab=privacy` | `/mein-bereich/datenschutz` |
-| `/profile?tab=invoices`, `/account/invoices` | `/mein-bereich/rechnungen` |
-| `/account/documents` | `/mein-bereich/rechnungen?tab=unterlagen` |
-| `/my/prizes` | `/mein-bereich/rechnungen?tab=gewinne` |
-| `/my/penalties` | `/mein-bereich/rechnungen?tab=strafen` |
-| `/privacy-account` | `/mein-bereich/datenschutz?tab=daten` |
-| `/members/area`, `/mitgliederbereich`, `/member-area` | `/mein-bereich/verein` |
-| `/members/membership` | `/mein-bereich/mitgliedschaft` |
-| `/members/meetings`, `/members/helfen`, `/members/documents`, `/members/news`, `/members/benefits` | `/mein-bereich/verein/versammlungen`, `…/helfen`, `…/dokumente`, `…/news`, `…/vorteile` |
+| `/mein-bereich/<rest>` (#2753) | `/einstellungen/<rest>`, Suche und Anker bleiben |
+| `/profile`, `/profile?tab=basic` | `/einstellungen/profil` |
+| `/profile?tab=gaming`, `?tab=socials` | `/einstellungen/profil?tab=gaming` bzw. `?tab=socials` |
+| `/profile?tab=notifications` | `/einstellungen/benachrichtigungen` |
+| `/profile?tab=security`, `?tab=sessions` | `/einstellungen/konto` |
+| `/profile?tab=appearance`, `?tab=calendar`, `?tab=about` | `/einstellungen/konto?tab=…` |
+| `/profile?tab=privacy` | `/einstellungen/datenschutz` |
+| `/profile?tab=invoices`, `/account/invoices` | `/einstellungen/rechnungen` |
+| `/account/documents` | `/einstellungen/rechnungen?tab=unterlagen` |
+| `/my/prizes` | `/einstellungen/rechnungen?tab=gewinne` |
+| `/my/penalties` | `/einstellungen/rechnungen?tab=strafen` |
+| `/privacy-account` | `/einstellungen/datenschutz?tab=daten` |
+| `/members/area`, `/mitgliederbereich`, `/member-area` | `/einstellungen/verein` |
+| `/members/membership` | `/einstellungen/mitgliedschaft` |
+| `/members/meetings`, `/members/helfen`, `/members/documents`, `/members/news`, `/members/benefits` | `/einstellungen/verein/versammlungen`, `…/helfen`, `…/dokumente`, `…/news`, `…/vorteile` |
 | `/profile?tab=teams`, `friends`, `achievements`, `honours`, `inbox` | unverändert: Teams, Spieler, eigenes Profil, Chats |
 
 Das öffentliche Profil bleibt öffentlich unter `/u/<name>` (`/u/me` führt zum eigenen).
 
 **Mails und Benachrichtigungen** nennen bewusst noch die alten Adressen: Die App öffnet Links wie `/profile?tab=…` und
-`/members/membership` direkt im passenden Bildschirm, `/mein-bereich` kennt sie noch nicht. Im Browser leiten die
+`/members/membership` direkt im passenden Bildschirm, `/mein-bereich` kennt sie seit 1.7.15 (#2578), `/einstellungen` noch nicht. Im Browser leiten die
 alten Adressen weiter. Umgestellt wird zusammen mit der App (Mein Bereich in der LionsAPP).
 
 ## Wenn etwas nicht klappt
