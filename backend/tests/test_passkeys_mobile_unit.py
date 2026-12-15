@@ -281,7 +281,6 @@ def test_apple_app_site_association_matches_the_android_app_links():
     passt zur Bundle-ID, und nginx liefert sie als JSON ohne Endung aus."""
     import json
     import pathlib
-    import re
 
     root = pathlib.Path(__file__).resolve().parents[2]
     aasa = json.loads((root / "frontend" / "public" / ".well-known" / "apple-app-site-association").read_text(encoding="utf-8"))
@@ -292,8 +291,9 @@ def test_apple_app_site_association_matches_the_android_app_links():
     (details,) = aasa["applinks"]["details"]
     app_ids = details["appIDs"]
     assert app_ids == aasa["webcredentials"]["apps"]
-    # Team-ID (zehn Zeichen) und Bundle-ID - bis das Vereinskonto steht, ein Platzhalter im selben Format.
-    assert all(re.fullmatch(r"[A-Z0-9]{10}\." + re.escape(bundle), app_id) for app_id in app_ids)
+    # Team-ID des Vereinskontos (zehn Zeichen, nicht geheim) und Bundle-ID (#3071). Ein Platzhalter hieße: iOS öffnet
+    # keine Links in der App und gibt keine Passkeys her.
+    assert app_ids == ["BP4YK85533." + bundle]
 
     android = {entry.get("path") or entry["pathPrefix"] + "*" for entry in expo["android"]["intentFilters"][0]["data"]}
     ios = [component["/"] for component in details["components"]]
