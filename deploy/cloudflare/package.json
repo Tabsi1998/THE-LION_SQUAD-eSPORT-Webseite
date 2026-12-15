@@ -1,0 +1,13 @@
+{
+  "name": "tls-ausfallseite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}

@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import worker, { istAusfall } from "../src/worker.js";
+
+const HTML = { accept: "text/html,application/xhtml+xml" };
+const env = { ORIGIN_TIMEOUT_MS: "50" };
+
+function anfrage(pfad, init = {}) {
+  return new Request(`https://lionsquad.at${pfad}`, init);
+}
+
+describe("Ausfallseite", () => {
+  let fetchMock;
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reicht normale Antworten unverändert durch", async () => {
+    fetchMock.mockResolvedValue(new Response("ok", { status: 200 }));
+    const r = await worker.fetch(anfrage("/", { headers: HTML }), env);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe("ok");
+  });
+
+  it("reicht 404 und 500 der Website durch", async () => {
+    for (const status of [404, 500]) {
+      fetchMock.mockResolvedValue(new Response("x", { status }));
+      const r = await worker.fetch(anfrage("/news", { headers: HTML }), env);
+      expect(r.status).toBe(status);
+    }
+  });
+
+  it.each([502, 503, 504, 520, 522, 524, 527, 530])("zeigt bei Status %i die Ausfallseite", async (status) => {
+    fetchMock.mockResolvedValue(new Response("kaputt", { status }));
+    const r = await worker.fetch(anfrage("/", { headers: HTML }), env);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("content-type")).toContain("text/html");
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(await r.text()).toContain("Wir sind gleich zurück");
+  });
+
+  it("zeigt die Ausfallseite, wenn der Origin einen Fehler wirft", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Netz weg"));
+    const r = await worker.fetch(anfrage("/", { headers: HTML }), env);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("x-tls-ausfallseite")).toBe("1");
+  });
+
+  it("gibt dem Origin ein Zeitlimit mit", async () => {
+    fetchMock.mockImplementation((req, init) => {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+    });
+    const r = await worker.fetch(anfrage("/", { headers: HTML }), env);
+    expect(r.status).toBe(503);
+    expect(await r.text()).toContain("Wir sind gleich zurück");
+  });
+
+  it("liefert Nicht-HTML-Aufrufen (Bilder, Skripte) nur Text statt HTML", async () => {
+    fetchMock.mockResolvedValue(new Response("x", { status: 502 }));
+    const r = await worker.fetch(anfrage("/assets/app.js", { headers: { accept: "*/*" } }), env);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("content-type")).toContain("text/plain");
+    expect(await r.text()).not.toContain("<html");
+  });
+
+  it("HEAD bekommt die Ausfallseite ohne Inhalt", async () => {
+    fetchMock.mockResolvedValue(new Response("x", { status: 503 }));
+    const r = await worker.fetch(anfrage("/", { method: "HEAD", headers: HTML }), env);
+    expect(r.status).toBe(503);
+    expect(await r.text()).toBe("");
+  });
+
+  it("lässt /api/* unverändert – auch bei 502 und 503, nie HTML", async () => {
+    for (const status of [502, 503, 504]) {
+      const json = new Response('{"detail":"Wartung"}', { status, headers: { "content-type": "application/json" } });
+      fetchMock.mockResolvedValue(json);
+      const r = await worker.fetch(anfrage("/api/news", { headers: HTML }), env);
+      expect(r.status).toBe(status);
+      expect(await r.text()).toBe('{"detail":"Wartung"}');
+    }
+  });
+
+  it("gibt bei /api/* ohne Antwort einen JSON-Fehler", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Netz weg"));
+    const r = await worker.fetch(anfrage("/api/health/live", { headers: HTML }), env);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("content-type")).toBe("application/json");
+    expect((await r.json()).detail).toContain("nicht erreichbar");
+  });
+
+  it("macht aus /apiary keine API-Ausnahme", async () => {
+    fetchMock.mockResolvedValue(new Response("x", { status: 502 }));
+    const r = await worker.fetch(anfrage("/apiary", { headers: HTML }), env);
+    expect(r.headers.get("content-type")).toContain("text/html");
+  });
+
+  it("reicht Schreibzugriffe außerhalb der API unverändert durch", async () => {
+    fetchMock.mockResolvedValue(new Response("x", { status: 502 }));
+    const r = await worker.fetch(anfrage("/formular", { method: "POST", headers: HTML, body: "a=1" }), env);
+    expect(r.status).toBe(502);
+  });
+
+  it("kennt die Ausfall-Statuscodes", () => {
+    expect(istAusfall(500)).toBe(false);
+    expect(istAusfall(429)).toBe(false);
+    expect(istAusfall(521)).toBe(true);
+  });
+});

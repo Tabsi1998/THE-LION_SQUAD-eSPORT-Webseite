@@ -675,6 +675,46 @@ und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). F�
 - Das Skript wartet auf ein laufendes Backup (`tls-backup.service`, 03:15) und verschiebt sonst auf die nächste Nacht.
   `Persistent=false`: ein Server, der um 04:00 aus war, holt das Update nicht mittags nach.
 
+## Ausfallseite bei Cloudflare (#3019)
+
+Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden – etwa bei Wartung oder
+Update), zeigt Cloudflare die Seite „Wir sind gleich zurück“ statt der grauen Cloudflare-Fehlerseite. Dafür läuft ein
+Cloudflare-Worker (Gratis-Paket, keine Kosten) vor `lionsquad.at/*`. Code: [`deploy/cloudflare/`](../deploy/cloudflare/).
+
+- Normale Aufrufe laufen unverändert durch. Nur lesende Seitenaufrufe (GET/HEAD) bekommen im Fehlerfall die Seite
+  (Status 503, `Cache-Control: no-store`, `Retry-After: 60`) – nichts davon landet im Cache.
+- `/api/*` bleibt unberührt: die API-Antwort des Servers (auch 503 „gleich wieder da“) kommt unverändert zurück; kommt gar
+  nichts, gibt es JSON, nie HTML. Bilder und Skripte bekommen im Fehlerfall nur Text.
+- Die Seite ist im Worker eingebettet und ruft nichts von außen ab. Das Spiel „Löwen-Sprung“ wird in
+  `deploy/cloudflare/src/ausfallseite.js` an der markierten Stelle eingesetzt (bis dahin steht dort ein Platzhalter).
+- Test (aus `deploy/cloudflare/`): `npm ci && npm test`.
+
+**Ausrollen – nur nach Freigabe des Betreibers.** Das Live-Schalten ändert die Produktion und passiert nie automatisch.
+
+1. **Token anlegen** (Cloudflare-Konto des Vereins): Profil → *API-Tokens* → *Token erstellen* → *Eigenes Token*.
+   Rechte: *Konto → Workers-Skripte → Bearbeiten* und *Zone → Workers-Routen → Bearbeiten*. Kontoressourcen: nur das
+   Vereinskonto; Zonenressourcen: *Bestimmte Zone → lionsquad.at*. Laufzeit auf wenige Wochen setzen. Der Token wird nur
+   einmal angezeigt.
+2. **Token auf den Server**: in eine Datei legen, die nur der Betreiber lesen kann – nie in den Chat, ins Repository
+   oder in eine Befehlszeile:
+   ```bash
+   install -m 600 /dev/null ~/.cloudflare-worker-token
+   nano ~/.cloudflare-worker-token        # nur den Token einfügen, speichern
+   ```
+3. **Ausrollen** (aus `deploy/cloudflare/`):
+   ```bash
+   npm ci && npm test
+   CLOUDFLARE_API_TOKEN="$(cat ~/.cloudflare-worker-token)" npx wrangler deploy
+   ```
+   Die Route `lionsquad.at/*` steht in `wrangler.toml`; der Upload-Host ohne Cloudflare bleibt außen vor.
+4. **Prüfen**: `curl -sI https://lionsquad.at/` zeigt weiter 200. Zum Probieren den Frontend-Container kurz anhalten
+   (`docker compose stop tls-frontend`): die Startseite zeigt die Ausfallseite (Kopfzeile `x-tls-ausfallseite: 1`),
+   `/api/health/live` gibt weiter eine API-Antwort. Danach `docker compose start tls-frontend`.
+5. **Zurücknehmen**: `CLOUDFLARE_API_TOKEN=… npx wrangler delete` oder im Cloudflare-Dashboard unter *Workers &
+   Pages → tls-ausfallseite → Einstellungen → Löschen*. Danach den Token widerrufen, wenn er nicht mehr gebraucht wird.
+
+Grenze: Der Worker greift nur, solange der Verkehr über die orange Wolke von Cloudflare läuft.
+
 ## Externe Überwachung
 
 Ein Uptime-Dienst prüft mindestens jede Minute `https://lionsquad.at/api/health/live`,
