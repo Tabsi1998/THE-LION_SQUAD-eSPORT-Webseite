@@ -1,8 +1,13 @@
 # LionsAPP – Store-Einträge (App Store und Google Play)
 
-Alles für den **Produktions-Eintrag** der LionsAPP in beiden Stores an einer Stelle: Texte, Screenshots,
+Alles für den **Produktions-Eintrag** der LionsAPP in beiden Stores an einer Stelle, **einheitlich** (gleiche
+Texte, gleiche Screenshots, gleicher Name „LionsAPP – THE LION SQUAD“) mit Texten, Screenshots,
 Datenschutz- und Altersangaben. Hier wird nur vorbereitet – **eingereicht wird nichts aus dem Repo**. Hochladen
 übernimmt der Plattform-Entwickler über die Store-APIs; das Einreichen zur Prüfung gibt der Betreiber frei.
+
+- **Google Play:** Die App ist dort **schon öffentlich in Produktion** (Stand 15.12.2026). Der bestehende
+  Store-Eintrag wird **überarbeitet** (Texte und Screenshots ersetzen), nicht neu angelegt.
+- **Apple App Store:** Der Eintrag wird **neu aufgebaut** (App in App Store Connect existiert, bisher nur TestFlight).
 
 Grundlagen und Verlauf für Google Play: [`docs/PLAY_STORE.md`](../../docs/PLAY_STORE.md);
 iOS-Build und TestFlight: [`mobile/RELEASES.md`](../RELEASES.md) („iOS“).
@@ -47,5 +52,7 @@ Unterschieden (Schrift, Tastatur, Teilen-Dialog) die betroffenen Bilder vom Ger�
 
 - [x] Texte, Screenshots, Datenschutz- und Altersangaben vorbereitet (TAB-816)
 - [ ] Datenschutz-Angaben mit dem Plattform-Entwickler abgeglichen (offene Punkte in `datenschutz.md`)
-- [ ] Plattform-Entwickler lädt Texte und Bilder über App Store Connect API und Play Developer API hoch
-- [ ] Betreiber gibt die Einreichung zur Prüfung frei (Apple: Version zur Prüfung; Google: Produktion aus dem offenen Test)
+- [ ] Plattform-Entwickler lädt Texte und Bilder hoch: Apple neu über die App Store Connect API; Google ersetzt den
+      bestehenden Eintrag über die Play Developer API (Edit mit Texten und Bildern, alte Screenshots vorher löschen)
+- [ ] Betreiber gibt die Einreichung zur Prüfung frei (Apple: Version zur Prüfung; Google: Änderung am Store-Eintrag
+      zur Prüfung senden)

@@ -5,7 +5,8 @@ da ist, was der Betreiber in der Play Console klickt, und die Texte, Tabellen un
 Einfügen. Vorschläge lassen sich hier ändern; die Play Console zeigt nur, was dort eingetragen ist.
 
 **Für die Produktion (beide Stores) gilt seit #3097 [`mobile/store/`](../mobile/store/README.md):** Texte je Feld,
-Screenshots in allen Größen, Datenschutz- und Altersangaben. Die Tabellen unten bleiben als Verlauf; wo sie
+Screenshots in allen Größen, Datenschutz- und Altersangaben. Die App ist bei Google schon öffentlich in Produktion;
+der bestehende Eintrag wird damit überarbeitet, nicht neu angelegt. Die Tabellen unten bleiben als Verlauf; wo sie
 abweichen, gilt `mobile/store/`.
 
 ## Was schon da ist
