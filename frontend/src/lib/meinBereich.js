@@ -12,9 +12,9 @@ import { Bell, Crown, KeyRound, Lock, Receipt, Settings, Shield, UserCircle } fr
 export const BEREICH = "/einstellungen";
 
 export const GRUPPEN = [
-  // „start“ ist die Liste am Handy - Seitenleiste und Liste zeigen sie nicht, das Menü nennt sie „Einstellungen“. Der Name
-  // bleibt „Übersicht“, bis die App mitzieht (Wächter mobile/src/lib/meinBereich.test.ts, #2753 Teil 3).
-  { key: "start", path: BEREICH, label: "Übersicht", icon: Settings },
+  // „start“ ist die Liste am Handy - Seitenleiste und Liste zeigen sie nicht. Sie heißt wie das Menü und der Tab der App
+  // „Einstellungen“ (#3030, Wächter mobile/src/lib/meinBereich.test.ts).
+  { key: "start", path: BEREICH, label: "Einstellungen", icon: Settings },
   { key: "profil", path: `${BEREICH}/profil`, label: "Profil", icon: UserCircle },
   { key: "mitgliedschaft", path: `${BEREICH}/mitgliedschaft`, label: "Mitgliedschaft", icon: Crown },
   { key: "rechnungen", path: `${BEREICH}/rechnungen`, label: "Rechnungen & Unterlagen", icon: Receipt },
