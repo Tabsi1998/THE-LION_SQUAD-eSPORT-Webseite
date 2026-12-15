@@ -34,6 +34,7 @@ test("zeigt Kennzahlen, Verbrauch, jede Stunde und je Person die Getränke", asy
   expect(apiMock.get).toHaveBeenCalledWith("/admin/events/e1/tally/stats");
   expect(screen.getByTestId("tally-stats-peak")).toHaveTextContent("21:00 (3)");
   expect(screen.getByTestId("tally-stats-revoked")).toHaveTextContent("1 Strich zurückgenommen");
+  expect(screen.queryByTestId("tally-stats-payments")).toBeNull();
   expect(within(screen.getByTestId("tally-stats-drinks")).getAllByRole("listitem")[0]).toHaveTextContent("Bier3 · 10,50 €");
   expect(within(screen.getByTestId("tally-stats-hours")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(
     ["21:003", "22:000", "23:001", "Fr 1. Jänner00:002", "01:000"]);
@@ -78,4 +79,10 @@ test("Vergleich ohne Events zeigt nichts", async () => {
   const { container } = await render(<TallyCompare />);
   await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
   expect(container).toBeEmptyDOMElement();
+});
+
+test("Zahlungen (#2633, Teil 3): bezahlt, Anzahl, in mehreren Teilen und Stornos", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...stats, totals: { ...stats.totals, paid_cents: 900, payments: 3, payments_revoked: 1, split_payers: 1 } } });
+  await render(<TallyStats eventId="e1" />);
+  expect(await screen.findByTestId("tally-stats-payments")).toHaveTextContent("Bezahlt 9,00 € in 3 Zahlungen · 1 Person in mehreren Teilen · 1 storniert");
 });

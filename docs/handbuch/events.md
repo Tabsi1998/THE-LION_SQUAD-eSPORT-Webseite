@@ -849,9 +849,13 @@ Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Stri
 **Summen je Person:** Oben stehen Gesamt, bezahlt und offen, darunter je Person die Striche, die Summe und **Offen**, **Bezahlt** oder
 **Keine Striche**.
 
-- **bezahlt** abhaken hält den Betrag fest, den ihr gerade seht, mit wer und wann. Das geht nur für Personen dieses Events.
-- Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest.
-- Haken weg setzt sie zurück auf offen.
+- **bezahlt** abhaken bucht eine **Zahlung** über das, was gerade offen ist, mit wer und wann. Das geht nur für Personen dieses
+  Events. Zweimal abhaken (zwei Kassen, Doppeltipp) bucht nicht doppelt.
+- Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest. Das nächste Abhaken bucht nur den Rest als
+  weitere Zahlung (**bezahlt 9,00 € in 2 Zahlungen**).
+- **Haken weg** storniert nur die **letzte** Zahlung. Frühere Teilzahlungen bleiben bezahlt.
+- Unter **Striche** stehen bei der Person alle **Zahlungen**, neueste zuerst: Betrag, wann, wer. **Stornieren** nimmt eine bestimmte
+  Zahlung zurück, ein Grund ist freiwillig. Stornierte Zahlungen bleiben durchgestrichen stehen, mit wer, wann und Grund.
 - Wer abgesagt hat, aber Striche hat, steht weiter in der Liste (**nicht mehr angemeldet**).
 - Zurückgenommene Striche stehen je Person als Zahl daneben (**2 zurückgenommen**).
 
@@ -869,7 +873,7 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Wer:** nur die Kasse (Bereich Finanzen), unten in der Strichliste unter **Barverkauf in Dolibarr**.
 - **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
 - **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
-  einer Zeile **Teilzahlungen Getränke**. Offene Beträge kommen nicht auf den Beleg.
+  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg.
 - **Buchen:** Kassakonto wählen (nur Konten der Art **Kasse**) → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
   **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
   Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
@@ -892,17 +896,20 @@ sie nicht, Mitglieder sehen am Handy weiter nur ihre eigene Summe. Eine öffentl
 - **Vergleich zwischen Events:** auf der Übersicht **Strichlisten** unten – je Event Gäste mit Strichen, Striche, Striche je Gast,
   Summe und die meistgetrunkenen Getränke. Getränke gleichen Namens zählen über die Events zusammen.
 - **Zurückgenommene Striche** zählen nicht. Sie stehen nur als Anzahl da und bleiben im Protokoll (**CSV alle Striche**).
+- **Zahlungen:** bezahlt gesamt, wie viele Zahlungen, wie viele Personen in mehreren Teilen bezahlt haben und wie viele storniert
+  sind. **CSV je Person** nennt dazu je Person bezahlt und die Zahl der Zahlungen.
 - **Geschwärzte Namen** (Kontolöschung, Frist bei Begleitungen und Gästen an der Tür) bleiben geschwärzt und stehen kursiv am Ende
   der Tabelle. Ihre Zahlen zählen weiter mit.
 - **CSV:** **CSV je Person** (je Getränk eine Spalte), **CSV je Stunde**, **CSV Verbrauch** und auf der Übersicht **CSV Vergleich**.
   Nur Namen, keine Mail-Adresse und keine Konto-Kennung. Jeder Abruf steht im Protokoll.
 
 **CSV:** **CSV je Person** liefert Name, Striche, Summe, bezahlt, offen und wer wann abgehakt hat. **CSV alle Striche** liefert jeden
-Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
+Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. **CSV alle Zahlungen** liefert jede Zahlung mit Betrag, wann, wer abgehakt hat
+und, falls storniert, wann, von wem und warum. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
 Mail-Adressen stehen nicht drin. Jeder Abruf steht im Protokoll.
 
-**Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche und den
-Stand **bezahlt**. Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
+**Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche, den
+Stand **bezahlt** und jede eigene Zahlung (Betrag, wann, storniert). Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
 den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Der Barverkauf in Dolibarr enthält keine Namen. Ein Event mit
 Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
 
@@ -1179,4 +1186,4 @@ wählt die Turnierleitung.
 **Was ist noch nicht da?**
 Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen, Strichliste, die Pläne je Standort, den Ablauf
 und „Wo bist du dabei?“ hat die App ab LionsAPP 1.7.16 wie das Web; ältere App-Versionen melden zu allen Standorten an.
-Statistik und Belegfrist der Strichliste folgen mit den weiteren Teilen von Stufe 2 (#2633).
+Die Belegfrist der Strichliste folgt mit dem letzten Teil von Stufe 2 (#2633).

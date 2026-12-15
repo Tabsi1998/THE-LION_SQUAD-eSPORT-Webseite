@@ -284,3 +284,34 @@ test("Bestand (#2655): die Seite lädt im Takt nach, solange sie sichtbar ist, u
     vi.restoreAllMocks();
   }
 });
+test("Zahlungen (#2633, Teil 3): jede Zahlung eine Zeile, Storno mit Grund, stornierte bleiben stehen", async () => {
+  const payments = [
+    { id: "p2", cents: 200, paid_at: "2026-12-31T21:00:00Z", paid_by_name: "Kassier", revoked_at: null, revoked_by_name: "", revoke_reason: "", can_revoke: true },
+    { id: "p1", cents: 700, paid_at: "2026-12-31T20:30:00Z", paid_by_name: "Kassier", revoked_at: "2026-12-31T20:40:00Z", revoked_by_name: "Kassier", revoke_reason: "doppelt", can_revoke: false },
+  ];
+  const guest = { ...VIEW.guests[0], count: 3, total_cents: 900, paid_cents: 200, balance_cents: 700, payment_count: 1, paid_by_name: "Kassier", paid_at: "2026-12-31T21:00:00Z" };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks")
+    ? { key: "user:u1", name: "Paula", marks: [], payments }
+    : url.endsWith("/products") ? { available: true, products: [] } : { ...VIEW, guests: [{ ...guest, payment_count: 2, paid_cents: 900, balance_cents: 0, pay_status: "paid" }] } }));
+  apiMock.post.mockResolvedValue({ data: { key: "user:u1", name: "Paula", marks: [], payments: payments.map((row) => ({ ...row, revoked_at: row.revoked_at || "2026-12-31T21:10:00Z", can_revoke: false })) } });
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-guest-user:u1")).toHaveTextContent("bezahlt 9,00 € in 2 Zahlungen (zuletzt Kassier");
+  fireEvent.click(screen.getByTestId("tally-admin-open-user:u1"));
+  const list = await screen.findByTestId("tally-admin-payments-user:u1");
+  expect(list).toHaveTextContent("2,00 € bezahlt");
+  expect(screen.getByTestId("tally-admin-payment-p1")).toHaveTextContent("Grund: doppelt");
+  expect(screen.queryByTestId("tally-admin-payment-revoke-p1")).toBeNull();
+  fireEvent.click(screen.getByTestId("tally-admin-payment-revoke-p2"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/guests/user%3Au1/payments/p2/revoke", { reason: "Grund" }));
+  await waitFor(() => expect(screen.queryByTestId("tally-admin-payment-revoke-p2")).toBeNull());
+});
+
+test("CSV alle Zahlungen (#2633, Teil 3)", async () => {
+  respond();
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/export") ? new Blob(["x"]) : url.endsWith("/products") ? { available: true, products: [] } : VIEW }));
+  URL.createObjectURL = vi.fn(() => "blob:x");
+  URL.revokeObjectURL = vi.fn();
+  render(<EventTallyPanel eventId="e1" />);
+  fireEvent.click(await screen.findByTestId("tally-admin-export-payments"));
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/events/e1/tally/export", { params: { view: "payments" }, responseType: "blob" }));
+});

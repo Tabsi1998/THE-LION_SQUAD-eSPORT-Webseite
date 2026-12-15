@@ -95,6 +95,14 @@ export function TallyStats({ eventId }) {
             <Figure label="Summe" value={euro(totals.total_cents)} testId="tally-stats-total" />
             <Figure label="Meiste Striche" value={totals.peak_label ? `${totals.peak_label} (${totals.peak_count})` : "–"} testId="tally-stats-peak" />
           </div>
+          {totals.payments || totals.payments_revoked ? (
+            // Zahlungen als eigene Zeilen (#2633, Teil 3): wie oft kassiert, wer in mehreren Teilen bezahlt hat, Stornos.
+            <p className="tls-type-small text-white/85" data-testid="tally-stats-payments">
+              Bezahlt <span className="tls-type-num">{euro(totals.paid_cents)}</span> in {totals.payments} {totals.payments === 1 ? "Zahlung" : "Zahlungen"}
+              {totals.split_payers ? ` · ${totals.split_payers} ${totals.split_payers === 1 ? "Person" : "Personen"} in mehreren Teilen` : ""}
+              {totals.payments_revoked ? ` · ${totals.payments_revoked} storniert` : ""}
+            </p>
+          ) : null}
           {totals.revoked ? (
             <p className="tls-type-small text-quiet" data-testid="tally-stats-revoked">
               {totals.revoked} {totals.revoked === 1 ? "Strich zurückgenommen" : "Striche zurückgenommen"} – nicht mitgezählt.

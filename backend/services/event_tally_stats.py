@@ -16,7 +16,8 @@ zurückgenommenen bleiben im Protokoll (``event_tally_marks``, CSV „Striche“
 Frist bei Begleitungen und Tür-Gästen - ``anonymized_at``), bleibt die Person auch hier geschwärzt: es gilt der
 überschriebene Name am Strich, nie der aus einer Anmeldung. Die CSV nennt keine Mail-Adresse und keine Konto-Kennung.
 
-Neue Daten braucht es nicht - jeder Strich ist schon eine Zeile mit Getränk, Preis, Zeitpunkt und Zurücknehmen.
+Neue Daten braucht es nicht - jeder Strich ist schon eine Zeile mit Getränk, Preis, Zeitpunkt und Zurücknehmen. Seit Teil 3
+ist auch jede Zahlung eine Zeile: je Person bezahlt und Anzahl der Zahlungen, gesamt Zahlungen, Teilzahler und Stornos.
 """
 from __future__ import annotations
 
@@ -95,7 +96,21 @@ def _hours(marks: list[dict], drink_ids: list[str]) -> list[dict]:
     return rows
 
 
-async def _people(db, event: dict, marks: list[dict], drink_ids: list[str]) -> list[dict]:
+async def _payments(db, event_id: str) -> dict[str, list[dict]]:
+    """Je Gast seine Zahlungen (Teil 3), auch die stornierten."""
+    return {row["guest_key"]: event_tally.payment_entries(row)
+            async for row in db.event_tally_payments.find({"event_id": event_id}, {"_id": 0})}
+
+
+def _active(entries: list[dict]) -> list[dict]:
+    return [entry for entry in entries if not entry.get("revoked_at")]
+
+
+def _cents(entries: list[dict]) -> int:
+    return sum(int(entry.get("cents") or 0) for entry in _active(entries))
+
+
+async def _people(db, event: dict, marks: list[dict], drink_ids: list[str], payments: dict[str, list[dict]]) -> list[dict]:
     """Je Person die Striche je Getränk und die Summe - nach Namen. Geschwärzte bleiben geschwärzt."""
     registered = {guest["key"]: guest for guest in await event_tally.guests(db, event)}
     grouped: dict[str, list[dict]] = {}
@@ -118,6 +133,7 @@ async def _people(db, event: dict, marks: list[dict], drink_ids: list[str]) -> l
         rows.append({"key": key, "name": name, "tag": tag, "redacted": hidden is not None, "kind": kind,
                      "kind_label": event_tally.GUEST_KIND_LABELS.get(kind, ""), "count": len(own),
                      "total_cents": sum(int(mark.get("price_cents") or 0) for mark in own),
+                     "paid_cents": _cents(payments.get(key, [])), "payments": len(_active(payments.get(key, []))),
                      "drinks": {drink_id: counts.get(drink_id, 0) for drink_id in drink_ids}})
     rows.sort(key=lambda row: (row["redacted"], event_tally._normalized(row["name"]), row["tag"], row["key"]))
     return rows
@@ -137,7 +153,9 @@ async def event_stats(db, event: dict) -> dict:
     drinks = _drinks(marks, doc)
     drink_ids = [drink["id"] for drink in drinks]
     hours = _hours(marks, drink_ids)
-    people = await _people(db, event, marks, drink_ids)
+    payments = await _payments(db, event["id"])
+    people = await _people(db, event, marks, drink_ids, payments)
+    entries = [entry for own in payments.values() for entry in own]
     peak = max(hours, key=lambda row: row["count"]) if hours else None
     return {
         "event": {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or "", "start_date": event.get("start_date")},
@@ -145,7 +163,10 @@ async def event_stats(db, event: dict) -> dict:
         "drinks": drinks, "hours": hours, "people": people,
         "totals": {"marks": len(marks), "revoked": len(rows) - len(marks), "total_cents": sum(row["total_cents"] for row in drinks),
                    "guests": len(people), "peak_label": _peak_label(peak),
-                   "peak_count": peak["count"] if peak else 0},
+                   "peak_count": peak["count"] if peak else 0,
+                   # Zahlungszeilen (Teil 3): wer in mehreren Teilen bezahlt hat; Stornos nur als Anzahl.
+                   "paid_cents": _cents(entries), "payments": len(_active(entries)), "payments_revoked": len(entries) - len(_active(entries)),
+                   "split_payers": len([own for own in payments.values() if len(_active(own)) > 1])},
     }
 
 
@@ -215,11 +236,11 @@ async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
     drinks = stats["drinks"]
     buffer, writer = _writer()
     if view == "people":
-        _row(writer, ["Name", "Art", *[drink["name"] for drink in drinks], "Striche", "Summe €"])
+        _row(writer, ["Name", "Art", *[drink["name"] for drink in drinks], "Striche", "Summe €", "Bezahlt €", "Zahlungen"])
         for row in stats["people"]:
             name = f"{row['name']} ({row['tag']})" if row["tag"] else row["name"]
             _row(writer, [name, row["kind_label"], *[row["drinks"].get(drink["id"], 0) for drink in drinks], row["count"],
-                          event_tally._euro(row["total_cents"])])
+                          event_tally._euro(row["total_cents"]), event_tally._euro(row["paid_cents"]), row["payments"]])
         count = len(stats["people"])
     elif view == "hours":
         _row(writer, ["Stunde ab", *[drink["name"] for drink in drinks], "Striche"])
