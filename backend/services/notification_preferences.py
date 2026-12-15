@@ -81,7 +81,7 @@ OPTIONAL_EMAIL_PREFERENCES = {
     # bekommen das; eine Mail dafür gibt es nicht.
     "helper_shifts": {
         "label": "Helferdienste",
-        "description": "Nur für Vereinsmitglieder: Aufrufe für offene Helferschichten und die Erinnerung am Vortag.",
+        "description": "Aufrufe, wenn bei Events noch Helfer fehlen (Dienstplan für alle, Helferschichten nur für Mitglieder), und die Erinnerung am Vortag.",
         "default": True,
         "channels": ["in_app", "push", "browser", "discord"],
     },

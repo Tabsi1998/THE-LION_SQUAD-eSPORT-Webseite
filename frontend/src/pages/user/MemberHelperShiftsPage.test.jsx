@@ -14,7 +14,8 @@ let confirmAnswer = true;
 vi.mock("@/lib/api", () => ({ api: apiMock, formatApiError: (detail) => (typeof detail === "string" ? detail : "") }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
-vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => confirmAnswer }));
+const confirmCalls = [];
+vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async (options) => { confirmCalls.push(options); return confirmAnswer; } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Helfer-Aufruf (#1197): den Knopf sieht nur der Vorstand (Bereich „Verein“) - wie jeder Adminbereich nur mit
 // bestätigter Zwei-Faktor-Anmeldung (#1479).
@@ -136,4 +137,23 @@ test("In den Kalender (#1272): Knopf an der eigenen Schicht, nach „Ich helfe�
   await user.click(screen.getByTestId("shift-51-calendar-ask-no"));
   expect(screen.queryByTestId("shift-51-calendar-ask")).toBeNull();
   expect(screen.getByTestId("shift-51-calendar-button")).toBeInTheDocument();
+});
+
+test("Helfer-Aufruf aus dem Dienstplan (#2635): Etikett „Dienstplan“, die Rückfrage nennt alle Konten und die Leitung", async () => {
+  const user = userEvent.setup();
+  authState.areas = ["club"];
+  confirmCalls.length = 0;
+  const CALLS = { available: true, events: [{ id: "ev-plan", source: "plan", url: "/events/fruehlingsfest", label: "Frühlingsfest", open_shifts: [{ id: "a:1" }],
+    open_places: 2, text: "Es fehlen noch 2 Helfer: Sa 10–14 Uhr Einlass, Sa 12–13 Uhr Kassa.", called_today: false, can_call: true,
+    last_call_at: null }] };
+  apiMock.get.mockImplementation(async (url) => (url === "/membership/helper-calls" ? { data: structuredClone(CALLS) } : { data: VIEW }));
+  apiMock.post = vi.fn().mockResolvedValue({ data: { ok: true, recipients: 40 } });
+  render(<MemoryRouter><MemberHelperShiftsPage /></MemoryRouter>);
+  expect(await screen.findByTestId("helper-call-plan-ev-plan")).toHaveTextContent("Dienstplan");
+  expect(screen.getByTestId("helper-call-text-ev-plan")).toHaveTextContent("Es fehlen noch 2 Helfer: Sa 10–14 Uhr Einlass");
+  await user.click(screen.getByTestId("helper-call-send-ev-plan"));
+  expect(confirmCalls[0].description).toMatch(/^Alle Konten, die das Event sehen, bekommen/);
+  expect(confirmCalls[0].description).toContain("meldet sich bei der Leitung");
+  expect(apiMock.post).toHaveBeenCalledWith("/membership/helper-calls/ev-plan");
+  authState.areas = [];
 });

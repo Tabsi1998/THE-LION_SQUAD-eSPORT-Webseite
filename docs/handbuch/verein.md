@@ -199,7 +199,8 @@ Alles kommt aus der Vereinsakte in Dolibarr; die Website zeigt und reicht durch,
 Einstellungen → Verein → **Helfen** (`/einstellungen/verein/helfen`): Veranstaltungen mit Schichten aus der Vereinsakte. **Ich helfe** fragt an,
 **Anfrage zurückziehen** nimmt sie zurück. „Angefragt“ heißt: Der Vorstand bestätigt; gezählt wird, was als geleistet
 bestätigt ist. Absagen nach der Bestätigung gehen an den Vorstand. Die eigene Schicht lässt sich in den Kalender eintragen.
-Schichten und Plätze legt der Verein in Dolibarr an. Ein Helfer-Aufruf führt direkt zur Veranstaltung.
+Schichten und Plätze legt der Verein in Dolibarr an. Ein Helfer-Aufruf führt direkt zur Veranstaltung. Events mit Dienstplan
+stehen im Helfer-Aufruf mit ihren Lücken daneben ([Dienstplan](dienstplan.md#helfer-aufruf-aus-den-lücken)).
 
 ### 3.9 Mitgliedskarte
 
