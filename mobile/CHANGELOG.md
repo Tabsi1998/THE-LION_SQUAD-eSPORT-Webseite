@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Einstellungen → Benachrichtigungen: Hat der Verein Browser-Benachrichtigungen eingerichtet, steht unter „Weitere Wege“ der Kanal „Browser“ – wie im Web; ohne eigenen Wert je Thema gilt dort, was für Push eingestellt ist. Den Browser meldest du auf der Website an. (#2393)
 - Mobile: „Mein Bereich“ heißt jetzt auch in der App „Einstellungen“ – wie im Web: der fünfte Tab, sein Titel und alle Hinweise („unter Einstellungen → Datenschutz“). Gruppen, Suche und „Zu tun“ bleiben gleich. (#3030)
 - Mobile: Links auf die neuen Website-Adressen `/einstellungen/…` (so heißt „Mein Bereich“ im Web jetzt) öffnen in der App dieselbe Stelle wie `/mein-bereich/…` – aus Mails, Push, Themen und als App-Link; Profil und Konto & Sicherheit bleiben wie bisher im Browser. (#2753)
 - Mobile: Zahlen mit gleich breiten Ziffern wie im Web – Punkte im Season-Pass und bei Erfolgen, Spielstände, Check-in-Zähler und Uhrzeiten (Chats, Abläufe, „Jetzt live“) springen nicht mehr, wenn sich eine Ziffer ändert. (#2597)
