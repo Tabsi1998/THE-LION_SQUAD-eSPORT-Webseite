@@ -60,6 +60,7 @@ import { GamePlaquePill } from "@/components/tls/GamePlaque";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { Surface } from "@/components/tls/Karten";
 // Öffentliches Profil, Umbau 24.09.: Banner als echtes Banner mit überlappendem Avatar, eine Zeile
 // mit Level, Rolle und verknüpften Konten, eine Zahlenleiste und dieselben Reiter wie in der App (#1149): Übersicht,
 // Erfolge, Auszeichnungen, Referenzen mit Turnieren und Fast Laps, Teams, für Mitglieder Ehrungen. Das eigene Profil
@@ -1228,7 +1229,7 @@ function AboutCard({ profile, joinedDate }) {
   ].filter((row) => row.value);
   if (!rows.length) return null;
   return (
-    <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="public-profile-info">
+    <Surface as="section" className="p-4" data-testid="public-profile-info">
       <h2 className="tls-type-section flex items-center gap-2">
         <Info className="w-4 h-4 text-brand shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Über {profile.display_name || profile.username}</span>
       </h2>
@@ -1245,7 +1246,7 @@ function AboutCard({ profile, joinedDate }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Surface>
   );
 }
 
