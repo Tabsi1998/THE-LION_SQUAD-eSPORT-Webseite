@@ -95,3 +95,23 @@ test("kaputtes JSON blockiert das Speichern und steht als Fehler da; Listen zeig
   await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/settings/discord/design/ranking"));
   expect(toastMock.success).toHaveBeenCalledWith("Standard wiederhergestellt.");
 });
+
+test("mit mehreren Servern wählt man den Server der Vorschau; fehlende Emojis stehen darunter (#2239)", async () => {
+  apiMock.get.mockResolvedValue({ data: { kinds: [STREAM, RANKING], groups: ["Streams", "Angeheftete Einbettungen"], limits: { total: 6000 },
+    guilds: [{ id: "501", name: "Hauptserver", main: true }, { id: "502", name: "Unterserver", main: false }], guild_id: "501" } });
+  apiMock.post.mockImplementation(async (url, body) => ({ data: { content: null, embed: { title: "Finale" }, errors: [], data: "sample", length: 6,
+    missing_emojis: body.guild_id === "502" ? ["turnier"] : [] } }));
+  render(<DiscordDesignPanel />);
+  const choice = await screen.findByTestId("discord-design-guild");
+  expect(choice).toHaveValue("501");
+  expect(screen.queryByTestId("discord-design-missing-emojis")).toBeNull();
+  fireEvent.change(choice, { target: { value: "502" } });
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/design/stream_live/preview", expect.objectContaining({ guild_id: "502" })));
+  expect(await screen.findByTestId("discord-design-missing-emojis")).toHaveTextContent(":turnier:");
+});
+
+test("mit nur einem Server gibt es keine Serverwahl", async () => {
+  render(<DiscordDesignPanel />);
+  await screen.findByTestId("discord-design-field-title");
+  expect(screen.queryByTestId("discord-design-guild")).toBeNull();
+});

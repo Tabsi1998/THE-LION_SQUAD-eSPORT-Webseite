@@ -20,6 +20,7 @@ bleiben ohne Vorlage (nur Titel und Link - kein Text im fremden Dienst).
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
+from services import discord_emojis
 from services.discord_style import ACCENT, FAST_LAP, STATUS, house_style
 import logging
 from datetime import datetime, timedelta
@@ -171,7 +172,8 @@ async def tournament_values(tournament: dict, status: str, game: dict | None = N
             "participants": f"max. {tournament['max_participants']}" if tournament.get("max_participants") else "",
             "link": await _public(f"/tournaments/{tournament.get('slug') or tournament.get('id')}"),
             "banner": await _public(tournament.get("banner_url"), image=True), "game_logo": await _public((game or {}).get("logo_url"), image=True),
-            "line": thread_line(tournament, status)}
+            "line": thread_line(tournament, status), "spiel_emoji": discord_emojis.game_emoji(game),
+            "status_emoji": discord_emojis.token(STATUS_EMOJIS.get(status))}
 
 
 async def _design(db, kind: str, message: dict, values: dict) -> dict:
@@ -309,6 +311,8 @@ async def announce_due(limit: int = 50) -> dict:
 
 # ---------------------------------------------------------------- Turniere und Fast Lap (eine Quelle, #583)
 
+# Server-Emoji zum Stand (#2239) - am Hauptserver seit 02.11.2026; fehlt es auf einem Server, bleibt die Stelle leer.
+STATUS_EMOJIS = {"registration_open": "anmeldung_offen", "live": "live_pulse_blau"}
 TOURNAMENT_STATUS = {
     "registration_open": {"label": "Anmeldung offen", "color": STATUS["success"]},
     "check_in": {"label": "Check-in offen", "color": STATUS["success"]},

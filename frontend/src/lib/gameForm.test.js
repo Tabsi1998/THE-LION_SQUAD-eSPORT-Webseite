@@ -33,7 +33,7 @@ test("Allgemein schickt nur Name, Art, Bilder und Discord - keine IDs, keine Mod
   const body = generalPayload({ ...generalToForm(EDITION), name: "  Black Ops 7  " });
   expect(body).toEqual({
     name: "Black Ops 7", slug: "black-ops-7", kind: "edition", parent_game_id: "g1", short_name: "BO7", logo_url: "/l.png",
-    cover_url: "", plaque_color: null, discord_guild_id: "9", discord_role_name: null, supports_solo: true,
+    cover_url: "", plaque_color: null, discord_guild_id: "9", discord_role_name: null, discord_emoji_name: null, supports_solo: true,
   });
   expect(body).not.toHaveProperty("match_modes");
   expect(body).not.toHaveProperty("player_id_fields");

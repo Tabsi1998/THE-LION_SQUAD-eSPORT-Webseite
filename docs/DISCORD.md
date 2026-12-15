@@ -339,6 +339,19 @@ Neue Nachrichtenarten brauchen deshalb keine eigene Fußzeile oder Farbe - nur e
 Die Text-Regeln der Markenlinie stehen ebenfalls dort (`wording_problems`, `FAST_LAP`, `INVITE`, `LINKTREE_URL`);
 `discord_design.validate` lehnt Vorlagen mit einem Verstoß ab (Platzhalter zählen nicht mit).
 
+**Server-Emojis per Name (#2239):** `services/discord_emojis.py`. Vorlagen und Meldungen schreiben `{emoji:name}`;
+`discord_design.render` lässt den Platzhalter stehen, erst `discord_runtime.dressed` (vor `house_style`, an denselben
+Sendestellen) setzt ihn mit der Emoji-Liste des Zielservers ein – `<:name:id>`, animiert `<a:name:id>`. Fehlt das
+Emoji, fällt die Stelle samt einem Leerzeichen weg (nie `<:name:0>`); ein danach leeres Feld oder leerer Text fällt
+ganz weg. Direktnachrichten nehmen die Emojis des Hauptservers. Die Liste je Server ist zehn Minuten gecacht
+(`REFRESH_SECONDS`, aus `guild.emojis`) und liegt als `discord_guilds.emoji_list` am Verzeichnis, damit die Vorschau
+sie auch ohne Bot kennt (`BotRunner.server_emojis`). Dazu `{rang_emoji}` (Rangliste, Erfolg der Woche: Löwenrang der
+Person, `rang_01_jungtier` … `rang_12_loewenkoenig`; in der Rangliste nur mit gezeigtem Profil), `{spiel_emoji}`
+(Turniere: `discord_emoji_name` am Spiel, sonst `game_<kurzname>`) und `{status_emoji}` (Turniere: `anmeldung_offen`
+bei „Anmeldung offen“, `live_pulse_blau` bei „Jetzt live“). Werte aus der Website setzen kein Emoji ein
+(`neutralize`). In Autorzeile und Fußzeile zeigt Discord keine Server-Emojis – `validate` lehnt sie dort ab. Die
+Vorschau der Gestaltung hat eine Serverwahl (`guild_id`) und meldet fehlende Emojis (`missing_emojis`).
+
 **Stream-Meldungen je Stream** (Reiter „Einbettungen & Termine“ → „Stream-Meldungen“): Sobald jemand aus dem Verein
 live geht – dieselbe Regel wie die Startseite (aktive Mitgliedschaft, Mitgliederprofil) –, postet der Bot eine Meldung
 in den gewählten Kanal, auf Wunsch mit Erwähnung **einer** Rolle (nur beim ersten Posten, `allowed_mentions` nur diese

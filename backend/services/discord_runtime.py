@@ -24,6 +24,7 @@ from services.log_safe import log_safe
 from services.secret_store import decrypt_secret
 from services.private_fields import private_projection
 from services.date_text import as_utc
+from services import discord_emojis
 from services.discord_style import house_style
 
 logger = logging.getLogger("tls.discord.bot")
@@ -116,21 +117,38 @@ def link_view(buttons: list[dict] | None):
     return view
 
 
-async def answer_kwargs(answer: dict) -> dict:
+async def _remember_emojis(guild_id: str, rows: list[dict]) -> None:
+    """Die zuletzt gelesene Emoji-Liste am Server-Verzeichnis (#2239) - die Vorschau kennt sie auch ohne Bot."""
+    await get_db().discord_guilds.update_one({"guild_id": guild_id}, {"$set": {"emoji_list": rows, "emojis_at": now_utc().isoformat()}})
+
+
+async def dressed(content: str | None, embed: dict | None, guild) -> tuple[str | None, dict | None]:
+    """So verlässt jede Nachricht den Bot: Server-Emojis des Zielservers eingesetzt (#2239), dann der Vereinsstil (#2785)."""
+    try:
+        emojis = await discord_emojis.guild_emojis(guild, on_change=_remember_emojis)
+    except Exception as exc:  # noqa: BLE001 - ohne Liste fallen die Platzhalter weg, gesendet wird trotzdem
+        logger.info("[discord] Emoji-Liste nicht lesbar: %s", type(exc).__name__)
+        emojis = {}
+    content, embed = discord_emojis.resolve_message(content, embed, emojis)
+    return content, await house_style(embed)
+
+
+async def answer_kwargs(answer: dict, guild=None) -> dict:
     """Eine Antwort aus discord_commands (#573) als Discord-Nachricht: Text, Embed wie bei Meldungen, Link-Knöpfe -
-    immer nur für die fragende Person."""
+    immer nur für die fragende Person; Server-Emojis aus ``guild`` (#2239)."""
     import discord
 
     from services.discord_links import build_embed, resolve_buttons
 
     kwargs: dict = {"ephemeral": True}
-    if answer.get("content"):
-        kwargs["content"] = str(answer["content"])[:2000]
     raw = answer.get("embed")
-    if raw:
-        kwargs["embed"] = discord.Embed.from_dict(await house_style(await build_embed(
-            raw["title"], raw.get("description") or "", color=raw.get("color") or BRAND_INT, url=raw.get("url"),
-            fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer"))))
+    embed = await build_embed(raw["title"], raw.get("description") or "", color=raw.get("color") or BRAND_INT, url=raw.get("url"),
+                              fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer")) if raw else None
+    content, embed = await dressed(str(answer["content"]) if answer.get("content") else None, embed, guild)
+    if content:
+        kwargs["content"] = content[:2000]
+    if embed:
+        kwargs["embed"] = discord.Embed.from_dict(embed)
     view = link_view(await resolve_buttons(answer.get("buttons")))
     if view is not None:
         kwargs["view"] = view
@@ -511,7 +529,7 @@ class BotRunner:
         """Erst „denkt nach“ (nur für die fragende Person), dann die Antwort - ein Fehler wird ein freundlicher Satz."""
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
-            kwargs = await answer_kwargs(await produce())
+            kwargs = await answer_kwargs(await produce(), getattr(interaction, "guild", None))
         except Exception as exc:  # noqa: BLE001 - eine Frage im Discord darf nie im Leeren enden
             logger.warning("[discord-bot] Befehl: %s", type(exc).__name__)
             kwargs = {"content": "Das hat gerade nicht geklappt – versuch es gleich noch einmal.", "ephemeral": True}
@@ -714,6 +732,29 @@ class BotRunner:
             return client.get_guild(int(wanted)) if wanted.isdigit() else None
         return client.get_guild(int(wanted)) if wanted.isdigit() else (client.guilds[0] if client.guilds else None)
 
+    async def server_emojis(self, guild_id: str | None = None) -> dict[str, str]:
+        """Die Emojis eines Servers (ohne ``guild_id``: der Hauptserver) für Vorschauen (#2239) - live vom Bot, sonst
+        die zuletzt gelesene Liste am Server-Verzeichnis."""
+        db = get_db()
+        guild = self._guild_of(None) if not guild_id else (self._guild(guild_id=str(guild_id)) if self._client is not None else None)
+        if guild is not None and self.connected:
+            try:
+                return await discord_emojis.guild_emojis(guild, on_change=_remember_emojis)
+            except Exception:  # noqa: BLE001 - dann die gespeicherte Liste
+                pass
+        main = await db.discord_guilds.find_one({"role": "main"}, {"_id": 0, "guild_id": 1}) if not guild_id else None
+        wanted = str(guild_id or (main or {}).get("guild_id") or "")
+        row = await db.discord_guilds.find_one({"guild_id": wanted}, {"_id": 0, "emoji_list": 1}) if wanted else None
+        return discord_emojis.mapping((row or {}).get("emoji_list") or [])
+
+    def _guild_of(self, channel):
+        """Der Server, in dem ``channel`` liegt (#2239) - ohne Kanal (Direktnachricht) der Hauptserver. Findet sich
+        keiner, geht die Nachricht ohne Server-Emojis hinaus."""
+        try:
+            return getattr(channel, "guild", None) or self._guild()
+        except Exception:  # noqa: BLE001 - die Emojis dürfen das Senden nie aufhalten
+            return None
+
     async def _cache_channels(self, guild) -> list[dict]:
         rows = sorted_channels([channel_row(channel, channel.permissions_for(guild.me)) for channel in guild.text_channels])
         await record_state(get_db(), channels=rows, channels_at=now_utc().isoformat())
@@ -767,7 +808,8 @@ class BotRunner:
         try:
             await self._reopen(channel)
             extra = {"files": attachments(files)} if files else {}
-            message = await channel.send(content=content or None, embed=discord.Embed.from_dict(await house_style(embed)), view=link_view(buttons),
+            content, embed = await dressed(content, embed, self._guild_of(channel))
+            message = await channel.send(content=content or None, embed=discord.Embed.from_dict(embed), view=link_view(buttons),
                                          allowed_mentions=allowed_mentions(mention_role_ids), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}
@@ -827,11 +869,12 @@ class BotRunner:
             # Ein Thread im Archiv (#2494): kurz öffnen, bearbeiten, gleich wieder archivieren (``finally`` unten).
             reopened = await self._reopen(channel)
             message = await channel.fetch_message(int(message_id))
-            changes = {"embed": discord.Embed.from_dict(await house_style(embed))}
+            content_out, embed = await dressed(content, embed, self._guild_of(channel))
+            changes = {"embed": discord.Embed.from_dict(embed)}
             if buttons is not None:
                 changes["view"] = link_view(buttons)
             if content is not None:
-                changes["content"] = content or None
+                changes["content"] = content_out or None
                 changes["allowed_mentions"] = allowed_mentions(None)
             if files is not None:
                 changes["attachments"] = attachments(files)
@@ -1033,7 +1076,9 @@ class BotRunner:
                 import io
 
                 extra["file"] = discord.File(io.BytesIO(image), filename=DM_IMAGE_NAME)
-            message = await user.send(embed=discord.Embed.from_dict(await house_style(embed)), view=link_view(buttons), **extra)
+            # Direktnachrichten mit den Emojis des Hauptservers - der Bot darf sie überall zeigen.
+            _, embed = await dressed(None, embed, self._guild_of(None))
+            message = await user.send(embed=discord.Embed.from_dict(embed), view=link_view(buttons), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}
         except discord.HTTPException as exc:

@@ -452,6 +452,20 @@ Fehler. Die Vorschau zeigt den Stil schon mit.
 sich nicht speichern – was nicht passt, steht unter der Vorschau. Die Willkommensnachricht hat dazu den Knopf
 „Alle Links“ zur Link-Sammlung (linktr.ee/TheLionSquadeSports).
 
+**Server-Emojis.** In jede Vorlage lassen sich die Emojis eurer Server per Namen setzen: `{emoji:turnier}`,
+`{emoji:event}`, `{emoji:anmeldung_offen}` … Der Bot setzt beim Senden das Emoji des Servers ein, auf dem die Meldung
+erscheint. Hat ein Server das Emoji nicht, bleibt die Stelle einfach leer. Dazu gibt es:
+
+- `{rang_emoji}` – das Löwenrang-Emoji der Person (Rangliste, Erfolg der Woche). Die Emojis heißen
+  `rang_01_jungtier` bis `rang_12_loewenkoenig`.
+- `{spiel_emoji}` – das Emoji des Spiels (Turniere). Es heißt `game_<kurzname>`, z. B. `game_rl`; einen anderen Namen
+  tragt ihr am Spiel unter „Discord-Emoji“ ein.
+- `{status_emoji}` – bei „Anmeldung offen“ `anmeldung_offen`, bei „Jetzt live“ `live_pulse_blau`, sonst leer.
+
+Die Standardvorlagen nutzen sie schon (Turnier, Event, Rangliste, Erfolg der Woche). In Autorzeile und Fußzeile zeigt
+Discord keine Server-Emojis, dort lässt sich keins speichern. Habt ihr mehrere Server, wählt ihr über der Vorschau den
+Server; darunter steht, welche Emojis dort fehlen.
+
 **Bilder je Nachrichtenart.** In jeder Vorlage unter „Gestaltung“ ist das große Bild einstellbar – dort kommt der
 passende Kanal-Banner der Markenlinie hinein. Die Willkommensnachricht hat dafür im Reiter „Willkommen“ das Feld
 „Bild unter der Nachricht“ (volle https-Adresse oder ein Pfad der Website) – etwa der Willkommen-Hintergrund.

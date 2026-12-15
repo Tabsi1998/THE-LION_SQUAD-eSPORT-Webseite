@@ -6,11 +6,11 @@ nur, was die Prüfung besteht; „Standard wiederherstellen“; Vorschau und Tes
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from auth import require_club_admin
 from database import get_db
-from services import discord_design, discord_streams
+from services import discord_design, discord_emojis, discord_streams
 from services.discord_style import apply_style, logo_url
 
 router = APIRouter(prefix="/api/settings/discord", tags=["discord-design"])
@@ -22,9 +22,41 @@ def _origin() -> str:
     return (frontend_url() or "https://lionsquad.at").rstrip("/")
 
 
-def _styled(rendered: dict) -> dict:
-    """Die Vorschau so, wie Discord sie zeigt: mit dem Vereinsstil, den der Bot beim Senden dazugibt (#2785)."""
-    return {**rendered, "embed": apply_style(rendered.get("embed"), logo_url(_origin()))}
+def _styled(rendered: dict, emojis: dict[str, str] | None = None) -> dict:
+    """Die Vorschau so, wie Discord sie zeigt: mit den Server-Emojis des gewählten Servers (#2239) und dem Vereinsstil,
+    den der Bot beim Senden dazugibt (#2785). ``missing_emojis``: Namen, die der Server nicht hat - sie bleiben leer."""
+    wanted = set(discord_emojis.names_in(rendered.get("content")))
+    for text in _embed_texts(rendered.get("embed")):
+        wanted.update(discord_emojis.names_in(text))
+    content, embed = discord_emojis.resolve_message(rendered.get("content"), rendered.get("embed"), emojis)
+    return {**rendered, "content": content, "embed": apply_style(embed, logo_url(_origin())),
+            "missing_emojis": sorted(name for name in wanted if name not in (emojis or {}))}
+
+
+def _embed_texts(embed: dict | None) -> list[str]:
+    embed = embed if isinstance(embed, dict) else {}
+    texts = [embed.get("title"), embed.get("description"), (embed.get("author") or {}).get("name"), (embed.get("footer") or {}).get("text")]
+    for field in embed.get("fields") or []:
+        texts += [field.get("name"), field.get("value")]
+    return [str(text) for text in texts if text]
+
+
+async def _guild_choice(db, guild_id: str | None) -> tuple[str, dict[str, str]]:
+    """Der Server der Vorschau: der gewählte aus dem Verzeichnis, sonst der Hauptserver - samt seinen Emojis."""
+    from services.discord_guilds import main_guild_id
+
+    wanted = str(guild_id or "").strip()
+    known = {str(row.get("guild_id")) for row in await db.discord_guilds.find({}, {"_id": 0, "guild_id": 1}).to_list(100)}
+    chosen = wanted if wanted in known else await main_guild_id(db)
+    from services.discord_runtime import bot
+
+    return chosen, await bot.server_emojis(chosen or None)
+
+
+async def _guild_list(db) -> list[dict]:
+    rows = await db.discord_guilds.find({}, {"_id": 0, "guild_id": 1, "name": 1, "role": 1}).to_list(100)
+    return [{"id": str(row["guild_id"]), "name": row.get("name") or str(row["guild_id"]), "main": row.get("role") == "main"}
+            for row in rows if row.get("guild_id")]
 
 
 def _kind(kind: str) -> str:
@@ -33,7 +65,7 @@ def _kind(kind: str) -> str:
     return kind
 
 
-async def _kind_view(db, kind: str, templates: dict, changed: dict) -> dict:
+async def _kind_view(db, kind: str, templates: dict, changed: dict, emojis: dict[str, str] | None = None) -> dict:
     spec = discord_design.KINDS[kind]
     origin = _origin()
     custom = templates.get(kind)
@@ -41,7 +73,7 @@ async def _kind_view(db, kind: str, templates: dict, changed: dict) -> dict:
     values, rows = discord_design.sample(kind, origin)
     return {"key": kind, "label": spec["label"], "group": spec["group"], "hint": spec["hint"], "list": bool(spec.get("list")),
             "placeholders": discord_design.placeholder_list(kind, origin), "template": template, "default": discord_design.default_template(kind),
-            "customized": isinstance(custom, dict), "changed": changed.get(kind), "preview": _styled(discord_design.render(kind, template, values, rows))}
+            "customized": isinstance(custom, dict), "changed": changed.get(kind), "preview": _styled(discord_design.render(kind, template, values, rows), emojis)}
 
 
 async def _design_state(db) -> tuple[dict, dict]:
@@ -52,12 +84,13 @@ async def _design_state(db) -> tuple[dict, dict]:
 
 
 @router.get("/design")
-async def list_designs(me: dict = Depends(require_club_admin())):
+async def list_designs(guild_id: str | None = Query(default=None), me: dict = Depends(require_club_admin())):
     db = get_db()
     templates, changed = await _design_state(db)
-    kinds = [await _kind_view(db, kind, templates, changed) for kind in discord_design.KINDS]
+    chosen, emojis = await _guild_choice(db, guild_id)
+    kinds = [await _kind_view(db, kind, templates, changed, emojis) for kind in discord_design.KINDS]
     groups = list(dict.fromkeys(spec["group"] for spec in discord_design.KINDS.values()))
-    return {"kinds": kinds, "groups": groups, "limits": discord_design.LIMITS}
+    return {"kinds": kinds, "groups": groups, "limits": discord_design.LIMITS, "guilds": await _guild_list(db), "guild_id": chosen}
 
 
 @router.put("/design/{kind}")
@@ -74,7 +107,7 @@ async def save_design(kind: str, body: dict = Body(...), me: dict = Depends(requ
     await _audit_settings_change(db, "settings.discord.design", discord_design.SETTINGS_ID, me["id"], [kind])
     _refresh_after_change(kind)
     templates, changed = await _design_state(db)
-    return await _kind_view(db, kind, templates, changed)
+    return await _kind_view(db, kind, templates, changed, (await _guild_choice(db, body.get("guild_id")))[1])
 
 
 @router.delete("/design/{kind}")
@@ -87,7 +120,7 @@ async def reset_design(kind: str, me: dict = Depends(require_club_admin())):
     await _audit_settings_change(db, "settings.discord.design.reset", discord_design.SETTINGS_ID, me["id"], [kind])
     _refresh_after_change(kind)
     templates, changed = await _design_state(db)
-    return await _kind_view(db, kind, templates, changed)
+    return await _kind_view(db, kind, templates, changed, (await _guild_choice(db, None))[1])
 
 
 def _refresh_after_change(kind: str) -> None:
@@ -138,7 +171,7 @@ async def _message_values(db, kind: str) -> dict | None:
                                                    {"_id": 0}, sort=[("created_at", -1)])
         if not tournament:
             return None
-        game = await db.games.find_one({"id": tournament.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1}) if tournament.get("game_id") else None
+        game = await db.games.find_one({"id": tournament.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1, "short_name": 1, "display_name": 1, "discord_emoji_name": 1}) if tournament.get("game_id") else None
         status = tournament.get("status") if tournament.get("status") in announce.TOURNAMENT_STATUS else ("check_in" if kind == "tournament_thread" else "registration_open")
         return await announce.tournament_values(tournament, status, game)
     return None
@@ -159,7 +192,8 @@ async def preview_design(kind: str, body: dict = Body(...), me: dict = Depends(r
     else:
         values, rows = discord_design.sample(kind, _origin())
         note, data = None, "sample"
-    rendered = _styled(discord_design.render(kind, template, values, rows))
+    _, emojis = await _guild_choice(db, body.get("guild_id"))
+    rendered = _styled(discord_design.render(kind, template, values, rows), emojis)
     return {**rendered, "errors": errors, "data": data, "note": note, "length": discord_design.embed_length(rendered["embed"])}
 
 

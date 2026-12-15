@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX, BRAND_INT, is_legacy_brand
+from services import discord_emojis
 from services.discord_style import wording_problems
 import copy
 import re
@@ -155,6 +156,7 @@ KINDS: dict[str, dict] = {
             "rank": ("Platz", "text", "1"),
             "name": ("Name", "text", "Paula"),
             "points": ("Punkte", "text", "120,5"),
+            "rang_emoji": ("Emoji des Löwenrangs der Person – leer ohne öffentliches Profil oder ohne das Emoji am Server", "raw", "{emoji:rang_06_goldmaehne}"),
         },
         "default": {
             "color": "#FFD700",
@@ -162,7 +164,7 @@ KINDS: dict[str, dict] = {
             "url": "{season_url}",
             "description": "{rows}",
             "rows": "lines",
-            "row": "{medal} **{name}** — {points} Punkte",
+            "row": "{medal} {rang_emoji} **{name}** — {points} Punkte",
             "empty": "Noch keine Punkte vergeben.",
             "max_rows": 10,
             "thumbnail": {"url": "{logo}"},
@@ -178,6 +180,7 @@ KINDS: dict[str, dict] = {
             "achievement": ("Name des Erfolgs", "text", "Eiserner Löwe"),
             "description": ("Beschreibung des Erfolgs", "text", "365 Tage in Folge angemeldet."),
             "person": ("Wer ihn freigeschaltet hat", "text", "Paula"),
+            "rang_emoji": ("Emoji des Löwenrangs der Person – leer ohne das Emoji am Server", "raw", "{emoji:rang_06_goldmaehne}"),
             "material": ("Material, z. B. Gold", "text", "Diamant"),
             "rarity": ("Seltenheit, z. B. 0,4 % – nur diese Person", "text", "0,4 % – nur diese Person"),
             "group": ("Gruppe des Erfolgs", "text", "Treue"),
@@ -193,7 +196,7 @@ KINDS: dict[str, dict] = {
             "title": "{achievement}",
             "url": "{link}",
             "description": "{description}",
-            "fields": [{"name": "Freigeschaltet von", "value": "{person}", "inline": True},
+            "fields": [{"name": "Freigeschaltet von", "value": "{rang_emoji} {person}", "inline": True},
                        {"name": "Material", "value": "{material}", "inline": True},
                        {"name": "Seltenheit", "value": "{rarity}", "inline": True}],
             "thumbnail": {"url": "{avatar}"},
@@ -209,6 +212,8 @@ TOURNAMENT = {
     "status": ("Stand, z. B. Anmeldung offen", "text", "Anmeldung offen"),
     "status_color": ("Farbe des Stands", "color", "#00FF88"),
     "link": ("Link zum Turnier", "url", "{origin}/tournaments/sommer-cup"),
+    "spiel_emoji": ("Emoji des Spiels (am Spiel eingetragen, sonst game_<kurzname>) – leer ohne das Emoji am Server", "raw", "{emoji:game_rl}"),
+    "status_emoji": ("Emoji zum Stand: Anmeldung offen, live – sonst leer", "raw", "{emoji:anmeldung_offen}"),
 }
 KINDS.update({
     "news": {
@@ -253,7 +258,7 @@ KINDS.update({
             "author": {"name": "{club} · Event", "url": "{site}/events", "icon_url": "{logo}"},
             "title": "📅 {name}",
             "url": "{link}",
-            "description": "{text}",
+            "description": "[[{emoji:event} {text}]]",
             "fields": [{"name": "Wann", "value": "{when}", "inline": True}, {"name": "Wo", "value": "{where}", "inline": True},
                        {"name": "Anmeldung bis", "value": "{registration_until}", "inline": True}, {"name": "Plätze", "value": "{places}", "inline": True}],
             "image": {"url": "{image}"},
@@ -278,8 +283,8 @@ KINDS.update({
             "author": {"name": "{club} · Turnier", "url": "{site}/tournaments", "icon_url": "{logo}"},
             "title": "🏆 {title} · {status}",
             "url": "{link}",
-            "description": "{text}",
-            "fields": [{"name": "Spiel", "value": "{game}", "inline": True}, {"name": "Format", "value": "{format}", "inline": True},
+            "description": "{status_emoji} [[{emoji:turnier} {text}]]",
+            "fields": [{"name": "Spiel", "value": "{spiel_emoji} {game}", "inline": True}, {"name": "Format", "value": "{format}", "inline": True},
                        {"name": "Teilnehmer", "value": "{participants}", "inline": True}],
             "thumbnail": {"url": "{game_logo}"},
             "image": {"url": "{banner}"},
@@ -295,7 +300,7 @@ KINDS.update({
             "color": "{status_color}",
             "title": "🏆 {title} · {status}",
             "url": "{link}",
-            "description": "{line}",
+            "description": "{status_emoji} {line}",
             "footer": {"text": "{club}", "icon_url": "{logo}"},
             "timestamp": True,
         },
@@ -324,8 +329,11 @@ def placeholder_rows(kind: str) -> set[str]:
 def placeholder_list(kind: str, origin: str) -> list[dict]:
     """Für den Editor: Name, Erklärung, Beispiel - und ob er nur je Eintrag gilt."""
     rows = placeholder_rows(kind)
-    return [{"name": name, "text": text, "kind": kind_, "sample": sample.replace("{origin}", origin), "row": name in rows}
-            for name, (text, kind_, sample) in placeholders(kind).items()]
+    out = [{"name": name, "text": text, "kind": kind_, "sample": sample.replace("{origin}", origin), "row": name in rows}
+           for name, (text, kind_, sample) in placeholders(kind).items()]
+    out.append({"name": "emoji:name", "text": "Server-Emoji per Name, z. B. {emoji:turnier} – je Server eingesetzt, fehlt es dort, bleibt die Stelle leer. "
+                                              "Nicht in Autorzeile und Fußzeile.", "kind": "emoji", "sample": "{emoji:turnier}", "row": False})
+    return out
 
 
 def escape_markdown(value: str) -> str:
@@ -361,7 +369,11 @@ def fill(text, values: dict, kinds: dict, *, escape: bool) -> str:
         if value is None:
             return ""
         value = str(value)
-        return escape_markdown(value) if escape and kinds.get(name, "text") == "text" else value
+        if kinds.get(name, "text") != "text":
+            return value
+        # Ein Wert aus der Website setzt kein Server-Emoji ein (#2239) - nur die Vorlage selbst.
+        value = discord_emojis.neutralize(value)
+        return escape_markdown(value) if escape else value
     return PLACEHOLDER_RE.sub(replace, _optional_parts(str(text or ""), optional))
 
 
@@ -579,7 +591,12 @@ def validate(kind: str, template, *, origin: str = "https://example.org") -> lis
         misplaced = [name for name in names if name in row_only and not in_row]
         if misplaced:
             errors.append(f"{', '.join('{' + name + '}' for name in misplaced)} gibt es nur je Eintrag (Zeile oder Feld je Eintrag), nicht in „{_slot_label(slot)}“.")
-        for problem in wording_problems(PLACEHOLDER_RE.sub("", text)):
+        for name in discord_emojis.names_in(text):
+            if not discord_emojis.valid_name(name):
+                errors.append(f"„{{emoji:{name}}}“ in „{_slot_label(slot)}“: ein Emoji-Name hat 2 bis 32 Zeichen, nur Buchstaben, Ziffern und _.")
+        if slot in discord_emojis.PLAIN_SLOTS and (discord_emojis.names_in(text) or "{rang_emoji}" in text or "{spiel_emoji}" in text or "{status_emoji}" in text):
+            errors.append(f"In „{_slot_label(slot)}“ zeigt Discord keine Server-Emojis – nimm Titel, Text oder ein Feld.")
+        for problem in wording_problems(discord_emojis.TOKEN_RE.sub("", PLACEHOLDER_RE.sub("", text))):
             errors.append(f"{problem} („{_slot_label(slot)}“)")
         if MASS_MENTION_RE.search(text):
             errors.append(f"@everyone und @here gehen nicht („{_slot_label(slot)}“) – für eine Erwähnung die Rolle wählen und {{role}} verwenden.")

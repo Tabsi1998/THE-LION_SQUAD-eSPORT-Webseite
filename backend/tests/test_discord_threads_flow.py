@@ -13,7 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from models import now_utc  # noqa: E402
-from services import discord_bot, discord_bracket, discord_threads, tournament_streams  # noqa: E402
+from services import discord_bot, discord_bracket, discord_emojis, discord_threads, tournament_streams  # noqa: E402
 
 EVENTS = "100000000000000003"
 OTHER = "100000000000000009"
@@ -129,7 +129,10 @@ async def test_one_thread_per_tournament_from_every_status_source_with_the_final
     assert response.status_code == 200, response.text
     assert discord.titles(EVENTS) == ["🏆 Sommer-Cup · Anmeldung offen"]
     opener = discord.messages[EVENTS][0]["embed"]
-    assert [field["value"] for field in opener["fields"]][:2] == ["Rocket League", "Single Elim"] and opener["description"] == "Das Vereinsturnier der Saison."
+    # Server-Emojis (#2239) setzt erst der Bot je Zielserver ein - ohne die Emojis sieht die Meldung aus wie vorher.
+    assert opener["description"] == "{emoji:anmeldung_offen} {emoji:turnier} Das Vereinsturnier der Saison."
+    _, sent = discord_emojis.resolve_message(None, opener, {})
+    assert [field["value"] for field in sent["fields"]][:2] == ["Rocket League", "Single Elim"] and sent["description"] == "Das Vereinsturnier der Saison."
     state = await thread_state(flow)
     thread = state["thread_id"]
     assert state["channel_id"] == EVENTS and state["message_id"] == "m1" and thread == "th-m1"

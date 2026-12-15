@@ -741,6 +741,8 @@ class GameCreate(GameMatchData):
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
     # Farbe der Spiel-Plakette (#1317) als #RRGGBB - leer: eine Ersatzfarbe aus der Spiel-ID (services/game_plaque.py).
     plaque_color: Optional[str] = None
+    # Server-Emoji des Spiels für {spiel_emoji} (#2239) - leer: „game_<kurzname>“.
+    discord_emoji_name: Optional[str] = Field(default=None, pattern=r"^([A-Za-z0-9_]{2,32})?$")
 
     @field_validator("plaque_color")
     @classmethod
@@ -776,6 +778,7 @@ class GameUpdate(GameMatchData):
     discord_guild_id: Optional[str] = None
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
     plaque_color: Optional[str] = None
+    discord_emoji_name: Optional[str] = Field(default=None, pattern=r"^([A-Za-z0-9_]{2,32})?$")
 
     @field_validator("plaque_color")
     @classmethod
