@@ -107,6 +107,27 @@ test("Sponsor aus Dolibarr: Dolibarr-Felder gesperrt, Website-Felder frei; Hande
   expect(screen.getByTestId("sponsor-name")).not.toBeDisabled();
 });
 
+// TAB-745: Banner und Logo als verschiedene Dateien - die Karte zeigt nur das Banner, die Verwaltung sagt es dazu.
+test("Banner und Logo beide gesetzt: Hinweis in der Liste und im Formular, sonst keiner", async () => {
+  const both = { ...SPONSORS[0], id: "s3", name: "Bank", tier: "bronze",
+    dolibarr_images: { logo: { dark: { url: "/api/static/uploads/dolibarr-partner-9-logo-dark-111.png", sha256: "111" } },
+      banner: { dark: { url: "/api/static/uploads/dolibarr-partner-9-banner-dark-222.png", sha256: "222" } } },
+    dolibarr_image_summary: { logo: { variants: ["dark"], shown: "dolibarr-dark" }, banner: { variants: ["dark"], shown: "dolibarr-dark" } } };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/admin/dolibarr/sponsors") return { data: SOURCE_ON };
+    if (url === "/sponsors/admin") return { data: [...SPONSORS, both] };
+    return { data: [] };
+  });
+  render(<MemoryRouter><AdminSponsorsPage /></MemoryRouter>);
+  expect(await screen.findByTestId("sponsor-banner-only-s3")).toHaveTextContent("Banner statt Logo");
+  expect(screen.queryByTestId("sponsor-banner-only-s1")).toBeNull();
+  fireEvent.click(screen.getByTestId("sponsor-card-s3").querySelector("button"));
+  expect(screen.getByTestId("sponsor-banner-only-hint")).toHaveTextContent("zeigt nur ein Bild: das Banner");
+  fireEvent.click(screen.getByTestId("sponsor-sheet-cancel"));
+  fireEvent.click(screen.getByTestId("sponsor-card-s1").querySelector("button"));
+  expect(screen.queryByTestId("sponsor-banner-only-hint")).toBeNull();
+});
+
 test("Anbindung aus: kein Abgleich, Löschen ist frei (#2130)", async () => {
   mockApi({ ...SOURCE_ON, connected: false });
   render(<MemoryRouter><AdminSponsorsPage /></MemoryRouter>);

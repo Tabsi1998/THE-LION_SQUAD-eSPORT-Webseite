@@ -45,7 +45,7 @@ test("ohne Ehemalige kein Abschnitt", async () => {
   expect(screen.queryByTestId("sponsors-former")).toBeNull();
 });
 
-test("Banner aus dem Vereinsmodul oben in der Karte, das Logo darunter - nur wo es einen gibt (#880)", async () => {
+test("Banner aus dem Vereinsmodul statt des Logos in der Karte - nur wo es einen gibt (#880, TAB-745)", async () => {
   apiMock.get.mockImplementation(async (url) => {
     if (url === "/sponsors") return { data: [{ ...ACTIVE[0], banner_url: "/api/static/uploads/dolibarr-partner-7-banner-dark-abc.jpg" }, ACTIVE[1]] };
     return { data: [] };
@@ -53,24 +53,37 @@ test("Banner aus dem Vereinsmodul oben in der Karte, das Logo darunter - nur wo 
   render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
   const banner = await screen.findByTestId("sponsor-banner-a");
   expect(banner.querySelector("img")).toHaveAttribute("src", "/api/static/uploads/dolibarr-partner-7-banner-dark-abc.jpg");
+  expect(banner.querySelector("img")).toHaveAttribute("alt", "Alpha Energy");
   expect(screen.getByTestId("sponsor-a")).toContainElement(banner);
   expect(screen.queryByTestId("sponsor-banner-b")).toBeNull();
 });
 
-test("das Logo erscheint je Karte nur einmal: ohne Banner, mit eigenem Banner, Banner gleich Logo (TAB-548)", async () => {
+test("je Karte genau ein Bild in jeder Stufe: ohne Banner, Banner und Logo als verschiedene Dateien, Banner gleich Logo (TAB-548, TAB-745)", async () => {
   apiMock.get.mockImplementation(async (url) => {
     if (url === "/sponsors") return { data: [
       { ...ACTIVE[0], banner_url: "/uploads/a-banner.jpg" },
       ACTIVE[1],
       { id: "c", name: "Gamma", tier: "gold", logo_url: "/uploads/c.png", banner_url: "/uploads/c.png" },
+      // Wie die Bronze-Karte vom 15.12.: Banner und Logo sind zwei Dateien mit derselben Marke.
+      { id: "r", name: "Raiffeisen", tier: "bronze", logo_url: "/api/static/uploads/dolibarr-partner-9-logo-dark-111.png",
+        banner_url: "/api/static/uploads/dolibarr-partner-9-banner-dark-222.png" },
+      ...["main", "platinum", "silver"].map((tier) => ({ id: `t-${tier}`, name: `Stufe ${tier}`, tier, logo_url: `/uploads/${tier}.png`, banner_url: `/uploads/${tier}-banner.png` })),
     ] };
     return { data: [] };
   });
   render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
   const own = await screen.findByTestId("sponsor-a");
-  expect(own.querySelectorAll("img")).toHaveLength(2);
-  expect(own.querySelectorAll(`img[alt="Alpha Energy"]`)).toHaveLength(1);
-  expect(screen.getByTestId("sponsor-b").querySelectorAll("img")).toHaveLength(1);
+  expect(own.querySelectorAll("img")).toHaveLength(1);
+  expect(own.querySelector("img")).toHaveAttribute("src", "/uploads/a-banner.jpg");
+  const bronze = screen.getByTestId("sponsor-r");
+  expect(bronze.querySelectorAll("img")).toHaveLength(1);
+  expect(bronze.querySelector("img")).toHaveAttribute("src", "/api/static/uploads/dolibarr-partner-9-banner-dark-222.png");
+  for (const tier of ["main", "platinum", "silver"]) {
+    expect(screen.getByTestId(`sponsor-t-${tier}`).querySelectorAll("img")).toHaveLength(1);
+  }
+  const plain = screen.getByTestId("sponsor-b").querySelectorAll("img");
+  expect(plain).toHaveLength(1);
+  expect(plain[0]).toHaveAttribute("alt", "Beta");
   const same = screen.getByTestId("sponsor-c");
   expect(same.querySelectorAll("img")).toHaveLength(1);
   expect(screen.queryByTestId("sponsor-banner-c")).toBeNull();
