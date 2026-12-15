@@ -23,7 +23,7 @@ iOS-Build und TestFlight: [`mobile/RELEASES.md`](../RELEASES.md) („iOS“).
 | `screenshots/apple/iphone-6.5/` | 1284 × 2778 |
 | `screenshots/apple/ipad-13/` | 2064 × 2752 – Pflicht, weil `ios.supportsTablet` an ist |
 | `screenshots/google/phone/` | 1080 × 1920 |
-| [`datenschutz.md`](datenschutz.md) | Apple „App-Datenschutz“ und Google „Datensicherheit“, mit offenen Punkten zum Abgleich |
+| [`datenschutz.md`](datenschutz.md) | Apple „App-Datenschutz“ und Google „Datensicherheit“, abgeglichen mit Manifest und Firebase-SDKs |
 | [`altersfreigabe.md`](altersfreigabe.md) | Apple-Altersfreigabe und IARC-Fragebogen |
 
 Sprachen: `de-DE` (Hauptsprache), `en-US` (optional; die App selbst ist deutsch, das steht im Text).

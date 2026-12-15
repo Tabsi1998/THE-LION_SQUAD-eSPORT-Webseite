@@ -5,15 +5,16 @@ Grundlage: `expo.ios.privacyManifests` in `mobile/app.json` (daraus entsteht `Pr
 Berechtigungen der Plugins und der Abschnitt „LionsAPP“ der Datenschutzerklärung `https://lionsquad.at/privacy`.
 **Die Angaben im Store müssen zum Datenschutz-Manifest passen** – ändert sich eins, das andere mitziehen.
 
-Stand 15.12.2026, App 1.8.0. Abgleich mit dem Plattform-Entwickler: offen (siehe „Zum Abgleich“ unten).
+Stand 16.12.2026, App 1.8.0. Abgleich mit dem Plattform-Entwickler: erledigt (siehe „Abgleich“ unten).
 
 ## Grundsätze (gelten für beide Stores)
 
 - **Kein Tracking:** keine Werbung, keine Werbe-ID, kein Datenaustausch mit Datenhändlern (`NSPrivacyTracking: false`).
 - **Alles nur für App-Funktionen:** Konto, Turniere, Chat, Mitgliederbereich, Benachrichtigungen, Stabilität.
-  Keine Analyse, keine Personalisierung, kein Marketing.
+  Keine Auswertung des Nutzungsverhaltens, keine Personalisierung, kein Marketing. Einzige „Analyse“: Diagnosedaten
+  der Firebase-SDKs zur Stabilität, ohne Nutzerbezug (siehe Abgleich Punkt 2).
 - **Übertragung verschlüsselt** (HTTPS, `NSAllowsArbitraryLoads: false`).
-- **Löschen:** in der App unter Profil → „Konto löschen“; Datenexport auf der Website unter Einstellungen → Datenschutz.
+- **Löschen:** in der App unter Mein Bereich → Datenschutz → „Konto löschen“, auf der Website unter Mein Bereich → Datenschutz; Datenexport auf der Website unter Einstellungen → Datenschutz.
 - **Bleibt auf dem Gerät:** Fingerabdruck und Face ID (App-Sperre, Passkey), Kalender (die App schreibt nur
   beim Antippen „In meinen Kalender“, liest nie), Kamera (liest nur den QR-Code der Mitgliedskarte am Einlass,
   speichert kein Bild), Bewegungssensor (Deko der Jahreszeiten).
@@ -33,15 +34,15 @@ Frage „Erfassen Sie oder Drittanbieter Daten von dieser App?“ → **Ja**.
 | Benutzerinhalte | E-Mails oder Textnachrichten | ja | nein | App-Funktionalität (Team-, Turnier-, Direkt-Chat) |
 | Benutzerinhalte | Fotos oder Videos | ja | nein | App-Funktionalität (nur selbst hochgeladene) |
 | Benutzerinhalte | Andere Benutzerinhalte | ja | nein | App-Funktionalität (Profil, Anmeldungen, Abstimmungen) |
-| Sonstige Daten | Sonstige Datentypen (Geburtsdatum) | ja | nein | App-Funktionalität – **erst nach Abgleich Punkt 1** |
 | Kennungen | Benutzer-ID | ja | nein | App-Funktionalität |
 | Kennungen | Geräte-ID | ja | nein | App-Funktionalität (Push-Token) |
 | Diagnose | Absturzdaten | **nein** | nein | App-Funktionalität (Firebase Crashlytics, ohne Nutzerkennung) |
+| Diagnose | Andere Diagnosedaten | **nein** | nein | Analyse (kommt aus den Firebase-SDKs, siehe Abgleich Punkt 2) |
 
 **Nicht erfasst:** Gesundheit und Fitness, Finanzinfos (Beitragsstand und Belege kommen vom Server, die App
 erfasst keine Zahlungsdaten), Standort, sensible Daten, Kontakte, Browserverlauf, Suchverlauf,
-**Nutzungsdaten** (keine Produktinteraktion, keine Werbedaten), Kaufverlauf, andere Diagnosedaten
-(siehe Fehlerprotokoll oben), Umgebungsscan, Körper, Sonstige.
+**Nutzungsdaten** (keine Produktinteraktion, keine Werbedaten), Kaufverlauf, Leistungsdaten, Umgebungsscan,
+Körper, Sonstige Daten (auch kein Geburtsdatum, siehe Abgleich Punkt 1).
 
 Datenschutzerklärung-URL: `https://lionsquad.at/privacy`.
 
@@ -49,8 +50,8 @@ Datenschutzerklärung-URL: `https://lionsquad.at/privacy`.
 
 - Erfasst oder teilt die App Nutzerdaten? **Ja**
 - Werden alle Daten bei der Übertragung verschlüsselt? **Ja**
-- Können Nutzer das Löschen ihrer Daten beantragen? **Ja** (in der App; Web-Link zur Löschung:
-  `https://lionsquad.at/einstellungen/konto`)
+- Können Nutzer das Löschen ihrer Daten beantragen? **Ja** (in der App und auf der Website; Web-Link zur Löschung:
+  `https://lionsquad.at/faq/datenschutz-und-konto`)
 
 | Datentyp (Google) | Erfasst | Geteilt | Optional | Zweck |
 | --- | --- | --- | --- | --- |
@@ -59,34 +60,46 @@ Datenschutzerklärung-URL: `https://lionsquad.at/privacy`.
 | Persönliche Infos → Nutzer-IDs | ja | nein | nein | App-Funktionen, Kontoverwaltung |
 | Persönliche Infos → Telefonnummer | ja | nein | ja | App-Funktionen (Vereinsakte) |
 | Persönliche Infos → Adresse | ja | nein | ja | App-Funktionen (Vereinsakte) |
-| Persönliche Infos → Sonstige Infos (Geburtsdatum) | ja | nein | ja | App-Funktionen (Vereinsakte, Altersgrenze „Freunde beim Event“) |
 | Nachrichten → Andere In-App-Nachrichten | ja | nein | ja | App-Funktionen |
 | Fotos und Videos → Fotos, Videos | ja | nein | ja | App-Funktionen (nur selbst hochgeladene) |
 | App-Aktivitäten → Andere nutzergenerierte Inhalte | ja | nein | ja | App-Funktionen |
 | App-Infos und -Leistung → Absturzprotokolle | ja | nein | nein | Analyse der Stabilität (Crashlytics) |
-| Geräte- oder andere IDs | ja | nein | nein | App-Funktionen (Push-Token über Firebase Cloud Messaging) |
+| App-Infos und -Leistung → Diagnose | ja | nein | nein | Analyse der Stabilität (Geräte- und Sitzungsdaten von Crashlytics) |
+| Geräte- oder andere IDs | ja | nein | nein | App-Funktionen (Push-Token über Firebase Cloud Messaging), Analyse (Installations-ID von Crashlytics) |
 
 „Geteilt: nein“, weil Google (Firebase Cloud Messaging, Crashlytics) als Dienstleister im Auftrag des Vereins
 arbeitet – das zählt laut Google nicht als Teilen.
 
 **Nicht erfasst:** Standort, Finanzinfos, Gesundheit und Fitness, E-Mails, SMS, Audio, Dateien und Dokumente
 (Belege und Dokumente lädt die App nur vom Server herunter), Kalender (nur schreibend, siehe oben), Kontakte,
-Web-Browsing, App-Interaktionen, Suchverlauf, installierte Apps, Diagnose außer Absturzprotokollen.
+Web-Browsing, App-Interaktionen, Suchverlauf, installierte Apps, sonstige App-Leistungsdaten,
+Persönliche Infos → Sonstige Infos (auch kein Geburtsdatum, siehe Abgleich Punkt 1).
 
 Die Tabelle in [`docs/PLAY_STORE.md`](../../docs/PLAY_STORE.md) („Datensicherheit“) nennt Telefonnummer und
 Adresse noch nicht; diese Datei ist der neuere Stand.
 
-## Zum Abgleich mit dem Plattform-Entwickler
+## Abgleich mit dem Plattform-Entwickler (16.12.2026)
 
 1. **Telefonnummer und Anschrift:** stehen im Datenschutz-Manifest; Mitglieder ändern sie im Mitgliederbereich
-   (`MyMembershipScreen`, Felder der Vereinsakte) – geprüft, bleiben drin.
-   **Geburtsdatum:** zeigt der Mitgliederbereich ebenfalls (ändern nur durch den Vorstand) und es steuert
-   „Freunde beim Event“ (unter 14 aus). Im Manifest fehlt es. Vorschlag: bei Google als „Persönliche Infos →
-   Sonstige Infos“ angeben (Zeile oben), bei Apple als „Sonstige Daten“ – dann auch
-   `NSPrivacyCollectedDataTypeOtherDataTypes` ins Manifest. Entscheidung Plattform-Entwickler.
-2. **Firebase-SDKs:** Bringen Crashlytics oder Messaging zusätzliche Datentypen mit (z. B. „Leistungsdaten“,
-   Installations-ID)? Abgleich mit dem zusammengeführten `PrivacyInfo.xcprivacy` aus dem ersten EAS-Build.
-3. **Absturzdaten „nicht verknüpft“:** `crashReports.ts` setzt keine Benutzer-ID (geprüft 15.12.) – muss so bleiben.
-4. **Web-Link zur Kontolöschung** (`/einstellungen/konto`) für Google: Google verlangt eine Seite, die auch ohne
-   App erreichbar ist. Ohne Anmeldung leitet die Seite zum Login – bitte prüfen, ob das reicht, sonst eine
-   Hilfeseite unter `/faq/…` verlinken.
+   (`MyMembershipScreen`, Felder der Vereinsakte) – bleiben drin.
+   **Geburtsdatum: nicht angeben.** Die App schickt es nie an den Server: Der Mitgliederbereich und das öffentliche
+   Profil zeigen es nur an (ändern nur der Vorstand bzw. die Website), „Freunde beim Event“ rechnet damit nur auf dem
+   Gerät. Beide Stores zählen nur Daten, die die App vom Gerät überträgt. Manifest bleibt ohne
+   `NSPrivacyCollectedDataTypeOtherDataTypes`. Kommt ein Eingabefeld für das Geburtsdatum in die App, muss es in
+   Manifest und beide Stores.
+2. **Firebase-SDKs:** Die App nutzt nur `@react-native-firebase/app` und `crashlytics`; Push läuft auf iOS über
+   APNs (kein Firebase Messaging im iOS-Build). Die Manifeste der mitgelieferten SDKs (firebase-ios-sdk,
+   GoogleDataTransport, Stand `main`) melden:
+   - Crashlytics: Absturzdaten, nicht verknüpft, App-Funktionalität – steht schon im App-Manifest.
+   - Firebase Installations und GoogleDataTransport: **Andere Diagnosedaten**, nicht verknüpft, kein Tracking,
+     Zweck Analyse – deshalb die neue Zeile bei Apple. Ins App-Manifest muss sie nicht, Xcode führt die
+     SDK-Manifeste beim Build zusammen.
+   - Bei Google (Firebase-Seite „Play data disclosure“): Crashlytics und Firebase Sessions erfassen Geräte- und
+     Sitzungsdaten sowie eine Installations-ID – deshalb „Diagnose“ und der Zusatz bei „Geräte- oder andere IDs“.
+   Nach dem ersten EAS-Build für den App Store den Datenschutzbericht in Xcode („Generate Privacy Report“) gegen
+   diese Liste halten; weicht er ab, gilt der Bericht.
+3. **Absturzdaten „nicht verknüpft“:** `crashReports.ts` setzt keine Benutzer-ID (geprüft 16.12.) – muss so bleiben.
+   Wer später `setUserId` oder Attribute mit Nutzerbezug ergänzt, muss die Zeile auf „verknüpft“ ändern.
+4. **Web-Link zur Kontolöschung:** `/einstellungen/konto` leitet ohne Anmeldung zum Login – das reicht Google
+   nicht. Stattdessen die öffentliche Hilfeseite `https://lionsquad.at/faq/datenschutz-und-konto` verlinken: ohne
+   Anmeldung erreichbar, nennt die Schritte zum Löschen und was danach bleibt (Ergebnisse ohne Namen).
