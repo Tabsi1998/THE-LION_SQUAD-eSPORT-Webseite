@@ -1,14 +1,13 @@
 # Changelog
 
-## [1.146.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.145.0...v1.146.0) (2026-12-15)
-
+## 1.146.0 (15.12.2026)
 
 ### Neu
 
-* Cloudflare-Ausfallseite „Wir sind gleich zurück“ als Worker (Gratis-Paket) ([#3020](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3020)) ([5ac177a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5ac177a6a7e12bd9d0d3d8c35fc1d155c4afb8ee))
-* Dashboard ohne Kasten im Kasten (Teil 3 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) ([#3075](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3075)) ([8ef9a61](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8ef9a61f071bd44de065ef0db519768cbfe5d535))
-* Galerie im Shop und Mockup in der Bestellübersicht ([#3067](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3067)) ([0d12e68](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0d12e6867a39c453ef06f9e8a04a21b17e991e42))
-* iPhone-Beta über TestFlight neben Google Play ([#3081](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3081)) ([d449004](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d4490046f751347ca3d8d69f71022f31f750e066))
+* Cloudflare-Ausfallseite „Wir sind gleich zurück“ als Worker (Gratis-Paket) (#3020)
+* Dashboard ohne Kasten im Kasten (Teil 3 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3075)
+* Galerie im Shop und Mockup in der Bestellübersicht (#3067)
+* iPhone-Beta über TestFlight neben Google Play (#3081)
 
 ## 1.145.0 (15.12.2026)
 
