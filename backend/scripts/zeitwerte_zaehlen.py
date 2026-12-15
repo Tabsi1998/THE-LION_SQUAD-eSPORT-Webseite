@@ -8,7 +8,7 @@ der JSON-Bericht auf stdout. Beispiele nennen nur Dokument-``id``s, nie Namen od
 
 Am Server, im Backend-Container:
     docker compose exec backend python scripts/zeitwerte_zaehlen.py
-    docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+    docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwerte-bericht.json
 
 Umgebung: dieselben MONGO_URL und DB_NAME wie das Backend.
 """

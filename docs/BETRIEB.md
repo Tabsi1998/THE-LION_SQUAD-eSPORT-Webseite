@@ -594,7 +594,7 @@ Backend-Image, die Skripte im Repo-Ordner `scripts/` nicht). Aufruf immer aus de
 docker compose exec backend python3 scripts/media-report.py
 docker compose exec backend python3 scripts/uploads-inventory.py > /tmp/upload-inventar.md
 docker compose exec backend python scripts/unique_index_duplicates.py
-docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwerte-bericht.json
 ```
 
 Alle vier lesen nur (Dubletten-Skript: ohne `--anwenden`). Das Zeitwerte-Skript zählt Altwerte ohne Zone (#1568,

@@ -349,7 +349,7 @@ Skript **liest nur** – kein Schreibzugriff, keine Migration, kein Index. Beisp
 
 ```bash
 docker compose exec backend python scripts/zeitwerte_zaehlen.py
-docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwerte-bericht.json
 ```
 
 Die Tabelle je Sammlung.Feld (mit Zone, ohne Zone, reiner Tag, BSON-Datum, leer, unlesbar) steht auf stderr, der
