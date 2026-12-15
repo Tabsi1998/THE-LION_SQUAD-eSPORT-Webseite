@@ -2,8 +2,8 @@
   "comment": "Festgehaltener API-Vertrag der Dolibarr-Module, gegen den die Website-Tests pruefen (#330). Die Module pruefen ihre echten Antworten in Dolibarr 22, 23 und 24 selbst gegen dieselbe Datei.",
   "vereine": {
     "repository": "Tabsi1998/dolibarr-vereine",
-    "module_version": "1.9.0",
-    "commit": "0d5fe4d",
+    "module_version": "1.10.1",
+    "commit": "41d66d7",
     "api_version": 2,
     "openapi": "vereine-openapi.json",
     "used_paths": [

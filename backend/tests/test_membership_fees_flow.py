@@ -117,3 +117,17 @@ async def test_application_without_coupling_shows_and_keeps_the_same_amounts(flo
     assert sent.status_code == 200, sent.text
     stored = await flow.db.membership_applications.find_one({"user_id": player["id"]})
     assert stored["type_id"] == 3 and stored["type_label"] == "Jugend" and stored["status"] == "pending"
+
+
+@pytest.mark.asyncio
+async def test_oneoff_as_module_1_10_sends_it_passes_the_contract_and_only_public_fields_reach_the_page(flow, fake):
+    """Vereine 1.10 schickt den einmaligen Zusatz samt Produkt der Rechnungszeile; der Vertrag nimmt ihn an, die Seite
+    bekommt nur Bezeichnung, Betrag und „anteilig“ - das Produkt bleibt intern."""
+    await connect(flow)
+    fake.membership_fees[0]["oneoff"] = {
+        "label": "Vereins-T-Shirt (einmalig)", "amount": 25.0, "prorated": False,
+        "product": {"ref": "SHIRT", "label": "Vereins-T-Shirt", "own": True},
+    }
+    fees = (await flow.get("/api/membership/fees")).json()["fees"]
+    assert fees[0]["oneoff"] == {"label": "Vereins-T-Shirt (einmalig)", "amount": 25.0, "prorated": False}
+    assert fees[1]["oneoff"] is None, "ohne Zusatz bleibt alles wie bisher"
