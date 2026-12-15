@@ -179,78 +179,80 @@ export default function MembershipApplyPage() {
 
   return (
     <PublicLayout>
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <span className="tls-type-label text-honor">Mitgliedschaft</span>
-        <h1 className="tls-type-title mt-2"><ShortCaps>Mitglied werden</ShortCaps></h1>
-        {/* Schritt-Anzeige (#1081): Konto ist da, jetzt der Antrag - danach Prüfung und Mitglied. */}
-        <StepBar steps={MEMBERSHIP_STEPS} current={membershipStep(status, renew)} className="tls-steps--gold mt-5 max-w-xl" testId="apply-steps" />
-        <p className="mt-3 text-white/60 max-w-2xl">Werde offiziell Teil von THE LION SQUAD - eSPORTS. Stimmrecht bei Generalversammlungen, Member-Bereiche, Vereinslogo auf deinem Trikot. Ein Antrag pro Konto.</p>
+      <div className="tls-container tls-section">
+        <section className="max-w-3xl">
+          <span className="tls-type-label text-honor">Mitgliedschaft</span>
+          <h1 className="tls-type-title mt-2"><ShortCaps>Mitglied werden</ShortCaps></h1>
+          {/* Schritt-Anzeige (#1081): Konto ist da, jetzt der Antrag - danach Prüfung und Mitglied. */}
+          <StepBar steps={MEMBERSHIP_STEPS} current={membershipStep(status, renew)} className="tls-steps--gold mt-5 max-w-xl" testId="apply-steps" />
+          <p className="mt-3 text-white/60 max-w-2xl">Werde offiziell Teil von THE LION SQUAD - eSPORTS. Stimmrecht bei Generalversammlungen, Member-Bereiche, Vereinslogo auf deinem Trikot. Ein Antrag pro Konto.</p>
 
-        {loading ? (
-          <SkeletonLines lines={4} className="mt-8" label="Lade Antrag" />
-        ) : setup.coupled && setup.available === false ? (
-          <StatusCard testId="apply-unavailable" icon={AlertTriangle} color={ROLE_COLORS.warn} title="Gerade nicht möglich" body="Die Mitgliederverwaltung ist im Moment nicht erreichbar. Bitte in ein paar Minuten noch einmal versuchen – nichts ist verloren." />
-        ) : !showForm && status === "submitting" ? (
-          <StatusCard testId="apply-submitting" icon={Send} color="#23AAE1" title="Antrag wird übermittelt" body="Dein Antrag ist gespeichert und geht gerade an die Mitgliederverwaltung. Klappt das nicht sofort, versuchen wir es automatisch weiter – du musst nichts tun." action={<button type="button" onClick={withdraw} data-testid="apply-withdraw" className="tls-type-label text-white/50 hover:text-live inline-flex items-center gap-1"><Undo2 className="w-3.5 h-3.5" /> Zurückziehen</button>} />
-        ) : !showForm && status === "pending" ? (
-          <StatusCard testId="apply-pending" icon={existing.dolibarr?.application_status === "in_review" ? Clock : Mail} color="#23AAE1"
-            title={existing.dolibarr?.application_status === "in_review" ? "Antrag in Prüfung" : existing.coupled ? "Antrag eingegangen" : "Bewerbung eingegangen"}
-            body={`Eingereicht am ${formatWhen(existing.created_at, { time: false, relative: false })}. ${existing.coupled ? "Der Verein prüft den Antrag in der Mitgliederverwaltung; du erhältst eine E-Mail, sobald entschieden ist." : "Du erhältst eine E-Mail sobald entschieden wurde."}`}
-            action={<button type="button" onClick={withdraw} data-testid="apply-withdraw" className="tls-type-label text-white/50 hover:text-live inline-flex items-center gap-1"><Undo2 className="w-3.5 h-3.5" /> Antrag zurückziehen</button>} />
-        ) : !showForm && status === "approved" ? (
-          <StatusCard testId="apply-approved" icon={Crown} color={ROLE_COLORS.honor} title="Du bist Mitglied 🦁" body="Willkommen im Rudel! Schau in den Mitgliederbereich für Benefits und Dokumente." />
-        ) : !showForm && status === "rejected" ? (
-          <StatusCard testId="apply-rejected" icon={FileText} color={ROLE_COLORS.quiet} title={existing.coupled ? "Antrag abgelehnt" : "Bewerbung abgelehnt"} body={existing.decision_note || "Du kannst zu einem späteren Zeitpunkt erneut versuchen."} action={<RenewButton onClick={() => setRenew(true)} />} />
-        ) : !showForm && status === "failed" ? (
-          <StatusCard testId="apply-failed" icon={AlertTriangle} color={ROLE_COLORS.warn} title="Antrag nicht angenommen" body={`Die Mitgliederverwaltung hat den Antrag nicht angenommen${existing.dolibarr?.error_text ? ` (${existing.dolibarr.error_text})` : ""}. Bitte die Angaben prüfen und den Antrag neu stellen.`} action={<RenewButton onClick={() => setRenew(true)} />} />
-        ) : !showForm && status === "withdrawn" ? (
-          <StatusCard testId="apply-withdrawn" icon={Undo2} color={ROLE_COLORS.quiet} title="Antrag zurückgezogen" body="Du hast deinen Antrag zurückgezogen. Wenn du magst, stell jederzeit einen neuen." action={<RenewButton onClick={() => setRenew(true)} />} />
-        ) : (
-          <form onSubmit={submit} className="mt-8 space-y-5 border border-white/10 bg-[#121212] rounded-sm p-6" data-testid="apply-form" noValidate>
-            {coupled ? (
-              <CoupledFields setup={setup} form={form} updateField={updateField} fieldErrors={fieldErrors} requiredPerson={requiredPerson} />
-            ) : (
-              <>
-                {(setup.fees || []).length ? (
-                  <Field id="apply-fee-select" label="Mitgliedsart und Beitrag">
-                    <select id="apply-fee-select" className={INPUT} value={form.type_id || ""} onChange={(e) => updateField("type_id", e.target.value ? Number(e.target.value) : null)} data-testid="apply-fee-select">
-                      {setup.fees.map((fee) => <option key={fee.id} value={fee.id}>{fee.label} – {feeLine(fee)}</option>)}
-                    </select>
+          {loading ? (
+            <SkeletonLines lines={4} className="mt-8" label="Lade Antrag" />
+          ) : setup.coupled && setup.available === false ? (
+            <StatusCard testId="apply-unavailable" icon={AlertTriangle} color={ROLE_COLORS.warn} title="Gerade nicht möglich" body="Die Mitgliederverwaltung ist im Moment nicht erreichbar. Bitte in ein paar Minuten noch einmal versuchen – nichts ist verloren." />
+          ) : !showForm && status === "submitting" ? (
+            <StatusCard testId="apply-submitting" icon={Send} color="#23AAE1" title="Antrag wird übermittelt" body="Dein Antrag ist gespeichert und geht gerade an die Mitgliederverwaltung. Klappt das nicht sofort, versuchen wir es automatisch weiter – du musst nichts tun." action={<button type="button" onClick={withdraw} data-testid="apply-withdraw" className="tls-type-label text-white/50 hover:text-live inline-flex items-center gap-1"><Undo2 className="w-3.5 h-3.5" /> Zurückziehen</button>} />
+          ) : !showForm && status === "pending" ? (
+            <StatusCard testId="apply-pending" icon={existing.dolibarr?.application_status === "in_review" ? Clock : Mail} color="#23AAE1"
+              title={existing.dolibarr?.application_status === "in_review" ? "Antrag in Prüfung" : existing.coupled ? "Antrag eingegangen" : "Bewerbung eingegangen"}
+              body={`Eingereicht am ${formatWhen(existing.created_at, { time: false, relative: false })}. ${existing.coupled ? "Der Verein prüft den Antrag in der Mitgliederverwaltung; du erhältst eine E-Mail, sobald entschieden ist." : "Du erhältst eine E-Mail sobald entschieden wurde."}`}
+              action={<button type="button" onClick={withdraw} data-testid="apply-withdraw" className="tls-type-label text-white/50 hover:text-live inline-flex items-center gap-1"><Undo2 className="w-3.5 h-3.5" /> Antrag zurückziehen</button>} />
+          ) : !showForm && status === "approved" ? (
+            <StatusCard testId="apply-approved" icon={Crown} color={ROLE_COLORS.honor} title="Du bist Mitglied 🦁" body="Willkommen im Rudel! Schau in den Mitgliederbereich für Benefits und Dokumente." />
+          ) : !showForm && status === "rejected" ? (
+            <StatusCard testId="apply-rejected" icon={FileText} color={ROLE_COLORS.quiet} title={existing.coupled ? "Antrag abgelehnt" : "Bewerbung abgelehnt"} body={existing.decision_note || "Du kannst zu einem späteren Zeitpunkt erneut versuchen."} action={<RenewButton onClick={() => setRenew(true)} />} />
+          ) : !showForm && status === "failed" ? (
+            <StatusCard testId="apply-failed" icon={AlertTriangle} color={ROLE_COLORS.warn} title="Antrag nicht angenommen" body={`Die Mitgliederverwaltung hat den Antrag nicht angenommen${existing.dolibarr?.error_text ? ` (${existing.dolibarr.error_text})` : ""}. Bitte die Angaben prüfen und den Antrag neu stellen.`} action={<RenewButton onClick={() => setRenew(true)} />} />
+          ) : !showForm && status === "withdrawn" ? (
+            <StatusCard testId="apply-withdrawn" icon={Undo2} color={ROLE_COLORS.quiet} title="Antrag zurückgezogen" body="Du hast deinen Antrag zurückgezogen. Wenn du magst, stell jederzeit einen neuen." action={<RenewButton onClick={() => setRenew(true)} />} />
+          ) : (
+            <form onSubmit={submit} className="mt-8 space-y-5 border border-white/10 bg-[#121212] rounded-sm p-6" data-testid="apply-form" noValidate>
+              {coupled ? (
+                <CoupledFields setup={setup} form={form} updateField={updateField} fieldErrors={fieldErrors} requiredPerson={requiredPerson} />
+              ) : (
+                <>
+                  {(setup.fees || []).length ? (
+                    <Field id="apply-fee-select" label="Mitgliedsart und Beitrag">
+                      <select id="apply-fee-select" className={INPUT} value={form.type_id || ""} onChange={(e) => updateField("type_id", e.target.value ? Number(e.target.value) : null)} data-testid="apply-fee-select">
+                        {setup.fees.map((fee) => <option key={fee.id} value={fee.id}>{fee.label} – {feeLine(fee)}</option>)}
+                      </select>
+                    </Field>
+                  ) : (
+                    <Field id="apply-contribution" label="Beitragsart">
+                      <select id="apply-contribution" className={INPUT} value={form.contribution_pref} onChange={(e) => updateField("contribution_pref", e.target.value)} data-testid="apply-contribution">
+                        {(setup.contribution_options || CONTRIB_OPTIONS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    </Field>
+                  )}
+                  <Field id="apply-motivation" label={`Motivation (${form.motivation.length}/2000)`} error={fieldErrors.motivation}>
+                    <textarea id="apply-motivation" required minLength={20} maxLength={2000} rows={6} value={form.motivation} onChange={(e) => updateField("motivation", e.target.value)} placeholder="Warum möchtest du Mitglied werden? Welche Spiele/Plattformen? Wie viel Zeit kannst du einbringen?" className={INPUT} data-testid="apply-motivation" aria-invalid={!!fieldErrors.motivation} aria-describedby={fieldErrors.motivation ? "apply-motivation-error" : undefined} />
                   </Field>
-                ) : (
-                  <Field id="apply-contribution" label="Beitragsart">
-                    <select id="apply-contribution" className={INPUT} value={form.contribution_pref} onChange={(e) => updateField("contribution_pref", e.target.value)} data-testid="apply-contribution">
-                      {(setup.contribution_options || CONTRIB_OPTIONS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
+                  <GermanDateField id="apply-birth" label="Geburtsdatum" value={form.birth} onChange={(v) => updateField("birth", v)} testId="apply-birth" error={fieldErrors.birth} description={MEMBERSHIP_AGE_TEXT} />
+                  <Field id="apply-notes" label="Anmerkungen (optional)">
+                    <textarea id="apply-notes" rows={2} maxLength={2000} value={form.notes} onChange={(e) => updateField("notes", e.target.value)} className={INPUT} />
                   </Field>
-                )}
-                <Field id="apply-motivation" label={`Motivation (${form.motivation.length}/2000)`} error={fieldErrors.motivation}>
-                  <textarea id="apply-motivation" required minLength={20} maxLength={2000} rows={6} value={form.motivation} onChange={(e) => updateField("motivation", e.target.value)} placeholder="Warum möchtest du Mitglied werden? Welche Spiele/Plattformen? Wie viel Zeit kannst du einbringen?" className={INPUT} data-testid="apply-motivation" aria-invalid={!!fieldErrors.motivation} aria-describedby={fieldErrors.motivation ? "apply-motivation-error" : undefined} />
-                </Field>
-                <GermanDateField id="apply-birth" label="Geburtsdatum" value={form.birth} onChange={(v) => updateField("birth", v)} testId="apply-birth" error={fieldErrors.birth} description={MEMBERSHIP_AGE_TEXT} />
-                <Field id="apply-notes" label="Anmerkungen (optional)">
-                  <textarea id="apply-notes" rows={2} maxLength={2000} value={form.notes} onChange={(e) => updateField("notes", e.target.value)} className={INPUT} />
-                </Field>
-              </>
-            )}
-            <div className="space-y-2 pt-2 border-t border-white/5">
-              <label className="flex items-start gap-2 cursor-pointer">
-                <input id="apply-statutes" type="checkbox" required checked={form.accept_statutes} onChange={(e) => updateField("accept_statutes", e.target.checked)} data-testid="apply-statutes" aria-invalid={!!fieldErrors.accept_statutes} aria-describedby={fieldErrors.accept_statutes ? "apply-statutes-error" : undefined} className="mt-1 accent-honor" />
-                <span className="tls-type-small text-white/70">Ich habe die <a href={statutesHref(statutes)} target="_blank" rel="noreferrer" data-testid="apply-statutes-link" className="text-brand underline">Vereinsstatuten</a> gelesen und akzeptiere sie.{fieldErrors.accept_statutes && <span id="apply-statutes-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_statutes}</span>}</span>
-              </label>
-              <label className="flex items-start gap-2 cursor-pointer">
-                <input id="apply-privacy" type="checkbox" required checked={form.accept_privacy} onChange={(e) => updateField("accept_privacy", e.target.checked)} data-testid="apply-privacy" aria-invalid={!!fieldErrors.accept_privacy} aria-describedby={fieldErrors.accept_privacy ? "apply-privacy-error" : undefined} className="mt-1 accent-honor" />
-                <span className="tls-type-small text-white/70">Ich akzeptiere die <a href="/privacy" className="text-brand underline">Datenschutzerklärung</a>.{fieldErrors.accept_privacy && <span id="apply-privacy-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_privacy}</span>}</span>
-              </label>
-            </div>
-            {submitError && <AuthFormAlert id="apply-submit-error">{submitError}</AuthFormAlert>}
-            <button type="submit" disabled={submitting} data-testid="apply-submit" className="tls-btn tls-btn--primary w-full px-6 py-3 font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-50">
-              <Crown className="w-4 h-4" /> {submitting ? "Sende …" : coupled ? "Antrag einreichen" : "Bewerbung einreichen"}
-            </button>
-            {coupled && <p className="tls-type-small text-quiet">Der Antrag geht direkt in die Mitgliederverwaltung des Vereins. Aufgenommen wird dort; du siehst hier den Stand und bekommst eine E-Mail.</p>}
-          </form>
-        )}
-      </section>
+                </>
+              )}
+              <div className="space-y-2 pt-2 border-t border-white/5">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input id="apply-statutes" type="checkbox" required checked={form.accept_statutes} onChange={(e) => updateField("accept_statutes", e.target.checked)} data-testid="apply-statutes" aria-invalid={!!fieldErrors.accept_statutes} aria-describedby={fieldErrors.accept_statutes ? "apply-statutes-error" : undefined} className="mt-1 accent-honor" />
+                  <span className="tls-type-small text-white/70">Ich habe die <a href={statutesHref(statutes)} target="_blank" rel="noreferrer" data-testid="apply-statutes-link" className="text-brand underline">Vereinsstatuten</a> gelesen und akzeptiere sie.{fieldErrors.accept_statutes && <span id="apply-statutes-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_statutes}</span>}</span>
+                </label>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input id="apply-privacy" type="checkbox" required checked={form.accept_privacy} onChange={(e) => updateField("accept_privacy", e.target.checked)} data-testid="apply-privacy" aria-invalid={!!fieldErrors.accept_privacy} aria-describedby={fieldErrors.accept_privacy ? "apply-privacy-error" : undefined} className="mt-1 accent-honor" />
+                  <span className="tls-type-small text-white/70">Ich akzeptiere die <a href="/privacy" className="text-brand underline">Datenschutzerklärung</a>.{fieldErrors.accept_privacy && <span id="apply-privacy-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_privacy}</span>}</span>
+                </label>
+              </div>
+              {submitError && <AuthFormAlert id="apply-submit-error">{submitError}</AuthFormAlert>}
+              <button type="submit" disabled={submitting} data-testid="apply-submit" className="tls-btn tls-btn--primary w-full px-6 py-3 font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-50">
+                <Crown className="w-4 h-4" /> {submitting ? "Sende …" : coupled ? "Antrag einreichen" : "Bewerbung einreichen"}
+              </button>
+              {coupled && <p className="tls-type-small text-quiet">Der Antrag geht direkt in die Mitgliederverwaltung des Vereins. Aufgenommen wird dort; du siehst hier den Stand und bekommst eine E-Mail.</p>}
+            </form>
+          )}
+        </section>
+      </div>
     </PublicLayout>
   );
 }

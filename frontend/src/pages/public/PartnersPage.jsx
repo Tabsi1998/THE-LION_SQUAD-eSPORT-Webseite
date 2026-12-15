@@ -30,7 +30,7 @@ export default function PartnersPage() {
 
   return (
     <PublicLayout>
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section className="tls-container tls-section">
         <span className="tls-type-label text-brand">COMMUNITY</span>
         <h1 className="mt-3 tls-type-title"><ShortCaps>Partner</ShortCaps></h1>
         <p className="mt-4 text-white/70 max-w-2xl">

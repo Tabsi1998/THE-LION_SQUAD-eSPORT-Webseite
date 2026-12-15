@@ -93,7 +93,7 @@ export default function CurrentSeasonRedirect() {
   return (
     <PublicLayout>
       <section className="border-b border-white/10 bg-grid-dense">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="tls-container tls-section">
           <span className="tls-type-label text-brand">TLS Jahreswertung</span>
           <h1 className="mt-2 tls-type-title leading-tight" data-testid="season-current-title">{latest ? finalTitle(latest) : "Jahreswertung"}</h1>
           {next?.start_date && (
@@ -104,7 +104,7 @@ export default function CurrentSeasonRedirect() {
           )}
         </div>
       </section>
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+      <section className="tls-container tls-section space-y-10">
         {/* Noch keine Wertung (#1325): der schlafende Löwe statt einer leeren Fläche. */}
         {!latest && !next && (
           <PublicEmptyState title="Die Saison startet bald" description="Sobald das erste Turnier gespielt ist, steht hier die Rangliste." primaryAction={{ to: "/tournaments", label: "Turniere ansehen" }} />
