@@ -91,3 +91,22 @@ def test_settings_secrets_are_blanked_nested():
 def test_staging_compose_sets_the_lock():
     text = (ROOT / "docker-compose.staging.yml").read_text(encoding="utf-8")
     assert 'STAGING_MODE: "true"' in text and 'DISABLE_SCHEDULER: "${DISABLE_SCHEDULER:-true}"' in text
+
+
+def test_every_personal_collection_is_wiped_or_replaced():
+    from services.personal_data import PERSONAL
+
+    covered = set(anon.WIPED_COLLECTIONS) | set(anon.REPLACED_NOT_WIPED)
+    assert set(PERSONAL) <= covered, f"nicht anonymisiert: {sorted(set(PERSONAL) - covered)}"
+    assert len(anon.WIPED_COLLECTIONS) >= 100
+
+
+def test_settings_secrets_in_lists_and_pass_keys_are_blanked():
+    doc = {"id": "email", "smtp_pass": "x", "dpop_key": "pem", "list": [{"api_key": "k", "host": "h"}]}
+    assert anon.blanked_settings(doc) == {"id": "email", "smtp_pass": "", "dpop_key": "", "list": [{"api_key": "", "host": "h"}]}
+
+
+def test_dolibarr_is_forced_off_and_game_server_secret_blanked():
+    cleaned = anon.blanked_settings({"id": "dolibarr", "mode": "live", "write_enabled": True, "base_url": "u"})
+    assert cleaned["mode"] == "off" and cleaned["write_enabled"] is False
+    assert "access_secret" in anon.BLANKED_FIELDS["game_servers"]

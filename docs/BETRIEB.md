@@ -793,7 +793,18 @@ docker exec -e STAGING_TEST_PASSWORD='<mindestens 12 Zeichen, nur für Staging>'
 Das Werkzeug läuft nur mit `STAGING_MODE=true` und einem Datenbanknamen mit „staging“. Es ersetzt Namen,
 E-Mail-Adressen und Kennungen (`test7@staging.invalid`), setzt für alle Konten das Testpasswort, löscht Sitzungen,
 Tokens, Push-Adressen, Nachrichten, Versandprotokolle und Verknüpfungen und leert alle Schlüssel in den Einstellungen.
-Hochgeladene Dateien (Bilder, Dokumente) kopiert man nicht mit.
+Welche Sammlungen geleert werden, leitet das Werkzeug aus `services/personal_data.py` (`PERSONAL`) ab; ein Test
+verlangt, dass keine fehlt. Zusätzlich:
+
+- Schlüsselfelder (`*pass*`, `*key*`, `*token*`, `dpop_*` …) werden auch in Listen geleert; `game_servers.access_secret` ebenso.
+- Dolibarr steht danach auf `mode=off`, `write_enabled=false`; der Shop ist ausgeschaltet. Zahlungen und Kasse sind
+  bewusst **nicht** gesperrt (Vorgabe aus #1684) und müssen in der Abnahme ausdrücklich bestätigt werden.
+- Kontaktangaben des Vereins (Impressum, `contact_email`) bleiben stehen – bewusste Entscheidung, es sind Vereinsdaten.
+- Hochgeladene Dateien (Avatare, Druckdateien) liegen im Dateisystem und werden **nicht** angefasst: nie mit
+  kopieren, Upload-Volume des Staging leer lassen.
+- Rückbau: `scripts/staging-down.sh` stoppt nur und behält die Datenvolumes. Zum endgültigen Löschen der Datenkopie
+  `docker compose -p tls-staging -f docker-compose.yml -f docker-compose.staging.yml down -v` (löscht Datenbank und Uploads
+  von Staging, nie die der Produktion).
 
 **Stichprobe (Abnahme):**
 
@@ -801,6 +812,8 @@ Hochgeladene Dateien (Bilder, Dokumente) kopiert man nicht mit.
 curl -s http://127.0.0.1:18001/robots.txt                  # User-agent: * / Disallow: /
 docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
   tls_arena_staging --eval 'db.users.countDocuments({email: {$not: /@staging\.invalid$/}})'   # erwartet 0
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval '["shop_orders","memberships","billing_customers","tournament_registrations","audit_logs"].map(c => c + ": " + db[c].countDocuments({}))'   # erwartet überall 0
 ```
 
 Außerdem im Adminbereich eine Test-Mail auslösen: sie darf nicht ankommen, das Versandprotokoll zeigt „gesperrt“.

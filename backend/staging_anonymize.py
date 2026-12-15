@@ -7,7 +7,8 @@ Aufruf im Staging-Backend, nachdem eine Sicherung der Produktion dort eingespiel
 
 Das Werkzeug läuft nur mit ``STAGING_MODE=true`` und einem Datenbanknamen, der „staging“ enthält - nie gegen die
 Produktion. Es ersetzt Namen, E-Mail-Adressen und Kennungen durch Platzhalter, löscht Sitzungen, Tokens, Push-Adressen,
-Nachrichten, Versandprotokolle und Verknüpfungen und leert alle Schlüssel in den Einstellungen. Alle Konten bekommen
+Nachrichten, Versandprotokolle und Verknüpfungen und leert alle Schlüssel in den Einstellungen. Welche Sammlungen
+geleert werden, steht nicht hier, sondern kommt aus ``services/personal_data.PERSONAL``. Alle Konten bekommen
 dasselbe Testpasswort aus ``STAGING_TEST_PASSWORD``.
 """
 from __future__ import annotations
@@ -17,15 +18,22 @@ import os
 import re
 import sys
 
-# Sammlungen mit Personenbezug, die in Staging nichts zu suchen haben (Abgleich mit services/personal_data.py).
-WIPED_COLLECTIONS = (
-    "refresh_tokens", "auth_sessions", "email_verification_tokens", "password_reset_tokens", "mfa_login_challenges",
-    "passkeys", "passkey_challenges", "member_card_tokens", "calendar_feed_tokens", "access_links", "login_attempts",
-    "user_socials", "platform_links", "platform_link_flows", "platform_link_sessions", "mobile_push_tokens",
-    "web_push_subscriptions", "mobile_client_logs", "notifications", "mail_digest_items", "mail_digest_runs",
-    "friendships", "user_blocks", "direct_messages", "team_chat_messages", "match_chat_messages",
-    "tournament_chat_messages", "chat_attachments", "contact_messages", "email_logs", "mail_jobs",
-)
+# Sammlungen mit Personenbezug, die in Staging nichts zu suchen haben: alle aus ``personal_data.PERSONAL`` (#1029). Die
+# Liste wird abgeleitet, damit eine neue Sammlung nicht vergessen werden kann. ``users`` wird nicht gelöscht, sondern
+# Konto für Konto ersetzt (Testkonten zum Anmelden).
+from services.personal_data import PERSONAL  # noqa: E402
+
+REPLACED_NOT_WIPED = frozenset({"users"})
+WIPED_COLLECTIONS = tuple(name for name in PERSONAL if name not in REPLACED_NOT_WIPED)
+
+# Außerhalb von ``settings`` liegende Geheimnisse: Sammlung -> Felder, die geleert werden (Vereinsinhalt bleibt).
+BLANKED_FIELDS = {"game_servers": ("access_secret",)}
+
+# Einstellungen, die in Staging hart aus sind (zweite Sicherung neben den leeren Schlüsseln): Dokument-``id`` -> Werte.
+FORCED_SETTINGS = {
+    "dolibarr": {"mode": "off", "write_enabled": False, "applications_enabled": False},
+    "shop": {"enabled": False},
+}
 
 # Felder eines Kontos, die auf einen Menschen zeigen. Alles andere (Rolle, Stufe, Spielstand) bleibt für Tests.
 PERSONAL_FIELDS = (
@@ -34,7 +42,7 @@ PERSONAL_FIELDS = (
     "xbox_id", "riot_id", "nintendo_fc", "ea_id", "battlenet_id", "phone", "address", "street", "zip", "postal_code",
     "google_sub", "google_email", "totp_secret", "mfa_secret", "recovery_codes", "dolibarr_id", "dolibarr_member_id",
 )
-SECRET_KEY = re.compile(r"(secret|token|api_?key|password|passwd|webhook|smtp_user|private|vapid|client_id|bot)", re.I)
+SECRET_KEY = re.compile(r"(secret|token|api_?key|pass|passwd|webhook|smtp_user|private|vapid|client_id|bot|dpop|_key$)", re.I)
 MIN_PASSWORD = 12
 
 
@@ -56,18 +64,24 @@ def anonymized_user_update(user: dict, number: int, password_fields: dict) -> di
     return {"$set": update, **({"$unset": unset} if unset else {})}
 
 
+def _blank(value, secret_key: bool = False):
+    if isinstance(value, dict):
+        return {key: _blank(item, bool(SECRET_KEY.search(key))) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_blank(item, secret_key) for item in value]
+    if secret_key and isinstance(value, str) and value:
+        return ""
+    return value
+
+
 def blanked_settings(doc: dict) -> dict:
-    """Alle Werte der Einstellungen, die wie ein Schlüssel heißen, auf leer - verschachtelt."""
-    cleaned = {}
-    for key, value in doc.items():
-        if key == "_id":
-            continue
-        if isinstance(value, dict):
-            cleaned[key] = blanked_settings(value)
-        elif isinstance(value, str) and value and SECRET_KEY.search(key):
-            cleaned[key] = ""
-        else:
-            cleaned[key] = value
+    """Alle Werte der Einstellungen, die wie ein Schlüssel heißen, auf leer - verschachtelt, auch in Listen.
+
+    Dolibarr und Shop werden zusätzlich ausgeschaltet (``FORCED_SETTINGS``), sonst blieben sie nur ohne Schlüssel
+    „scharf“.
+    """
+    cleaned = {key: _blank(value, bool(SECRET_KEY.search(key))) for key, value in doc.items() if key != "_id"}
+    cleaned.update({key: value for key, value in FORCED_SETTINGS.get(doc.get("id"), {}).items() if key in cleaned or doc.get("id") == "dolibarr"})
     return cleaned
 
 
@@ -102,6 +116,8 @@ async def run() -> dict:
         counts["settings"] += 1
     for name in WIPED_COLLECTIONS:
         counts["wiped"] += (await db[name].delete_many({})).deleted_count
+    for name, fields in BLANKED_FIELDS.items():
+        await db[name].update_many({}, {"$set": {field: "" for field in fields}})
     return counts
 
 
