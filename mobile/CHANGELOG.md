@@ -4,7 +4,7 @@
 
 - Mobile: Links auf die neuen Website-Adressen `/einstellungen/…` (so heißt „Mein Bereich“ im Web jetzt) öffnen in der App dieselbe Stelle wie `/mein-bereich/…` – aus Mails, Push, Themen und als App-Link; Profil und Konto & Sicherheit bleiben wie bisher im Browser. (#2753)
 - Mobile: Zahlen mit gleich breiten Ziffern wie im Web – Punkte im Season-Pass und bei Erfolgen, Spielstände, Check-in-Zähler und Uhrzeiten (Chats, Abläufe, „Jetzt live“) springen nicht mehr, wenn sich eine Ziffer ändert. (#2597)
-- Mobile: Rundenzeiten zeigen die Tausendstel eine Stufe kleiner („1:24,587“) – Fast Lap, Profil und Jahresrückblick, wie im Web. (#2597)
+- Mobile: Rundenzeiten zeigen die Tausendstel eine Stufe kleiner („1:24,587“) – Fast Lap, Profil und Jahresrückblick, wie im Web. Die große Bestzeit der Fast Lap schnitt das Komma ab („1:24.587“). (#2597)
 - Mobile: Turnierleitung: neuer Reiter „Check-in“ (nur mit Check-in-Recht) – „13 von 16 da“ mit Balken, Suche (ß wie ss, Akzente egal), Filter „Fehlen noch“, „Da“ und „Alle“; je Zeile „Da“, „Rückgängig“ und „Nicht erschienen“, Teams mit Aufstellung. Der Zähler stimmt sofort beim Tippen, bei einem Fehler springt die Zeile zurück. Wie im Web. (#2393)
 - Mobile: Turnierleitung → Check-in: Rückfrage vor „Nicht erschienen“, wenn dann jemand von der Warteliste nachrückt – die Meldung nennt die Nachrücker mit Namen; „Turnier ist voll“ fragt nach, bevor überbucht wird. (#2393)
 - Mobile: Turnierleitung → Check-in: Eine ausstehende Anmeldung zeigt „Erst freigeben“ und öffnet dafür die Turnierverwaltung im Web; Startgeld offen bzw. vor Ort steht als Etikett, kassiert wird im Web. (#2393)

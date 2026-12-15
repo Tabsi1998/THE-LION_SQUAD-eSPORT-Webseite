@@ -731,6 +731,8 @@ const styles = StyleSheet.create({
     ...numeric,
     color: colors.gold,
     fontSize: 30,
+    // Eigene Zeilenhöhe (#2597): mit der des Fließtexts (22) schnitt die Zeile das Komma ab - „1:24.587“ statt „1:24,587“.
+    lineHeight: 36,
     fontWeight: "900",
   },
   entry: {
