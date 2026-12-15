@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Erfolge: Antippen eines gefundenen geheimen Erfolgs, eines legendären Wappens oder einer Plakette lässt wie im Web die eigenen kleinen Bilder der Szene herausfliegen (Herz, Kompass, Sprechblase …) – mit Teilchen in den Farben der Szene, bei Legendär doppelt so groß und weit. Bei „Bewegung reduzieren“ gibt es nur das kurze Aufleuchten. (#2742)
 - Mobile: Nichts mehr unter 12 Punkten – auch in Profil, Verein, Liga, Erfolgen, Referenzen, Saison-Deko und der Tab-Leiste. Nur Grafiken, die mit ihrer Kachel mitwachsen (Mitgliedskarte, Adventtürchen, Länderflagge), haben eigene Größen. (#2597)
 - Mobile: Titel mit Namen oder ganzen Sätzen stehen normal geschrieben statt in Großbuchstaben – Saison- und Rundentitel der Referenzen, Serien in „Erfolge & Referenzen“, Liga-Momente, Meldungsarten. Kurze Überschriften bleiben groß. (#2597)
 - Mobile: Info → Sponsoren: Jede Kachel zeigt genau ein Bild – mit Banner nur das Banner, sonst das Logo. Vorher stand bei Sponsoren mit Banner und Logo die Marke zweimal da, groß und klein. Wie im Web. (#3064)
