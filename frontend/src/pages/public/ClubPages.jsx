@@ -76,7 +76,7 @@ export function BoardPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="tls-container tls-section">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Verein", to: "/about" }, { label: "Vorstand" }]} className="mb-6" />
         <span className="tls-type-label text-brand">Organisation</span>
         <h1 className="mt-2 tls-type-title"><ShortCaps>Vorstand</ShortCaps></h1>

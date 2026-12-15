@@ -126,7 +126,7 @@ export function PublicLayout({ children }) {
       <header className="tls-header sticky top-0 z-50" data-compact={headerCompact && !mobileOpen ? "1" : "0"} data-testid="site-header" data-chat-chrome="">
         <div className="relative">
         <div aria-hidden="true" className="tls-header__bg absolute inset-0 backdrop-blur-xl bg-[#0A0A0A]/80 border-b border-white/10" data-testid="site-header-bg" />
-        <div className="tls-header__row relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-5 min-[1440px]:px-8 h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 min-[1440px]:gap-4" data-testid="site-header-row">
+        <div className="tls-header__row tls-container relative h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 min-[1440px]:gap-4" data-testid="site-header-row">
           {/* Kompakte Kopfzeile (#1234): zwischen 1024 und 1439 px steht das ganze Menü in der Zeile - dort nur der Löwenkopf
               statt des Schriftzugs, Login als Personen-Symbol, „Beitreten“ statt „Mitglied werden“ und engere Menüpunkte
               (MainNav). Der Logo-Rahmen schrumpft nie; darunter und ab 1440 px bleibt alles wie bisher. Alles hängt an EINER Grenze:
@@ -286,7 +286,7 @@ export function PublicLayout({ children }) {
           {/* Satz und Knöpfe (#1219): bis 1023 px untereinander - oben der Satz in voller Breite, darunter die Knöpfe,
               die bei Platzmangel umbrechen. Ab 1024 px nebeneinander; der Satz behält mindestens 18rem, die Knopfleiste
               bricht um, statt den Satz zu einer Wortsäule zu drücken. */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+          <div className="tls-container py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
             <div className="min-w-0 lg:flex-1 lg:min-w-[18rem]" data-testid="footer-cta-text">
               <div className="tls-type-label text-brand">Dabei sein</div>
               <div className="mt-1 tls-type-small text-white/65">Auf Discord ist das Rudel jeden Tag da — mit der LionsAPP hast du Termine, Turniere und Chat am Handy.</div>
@@ -323,7 +323,7 @@ export function PublicLayout({ children }) {
             </div>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="tls-container py-12">
           {/* Sponsoren, darunter eine Stufe kleiner die Partner - jedes Band mit kleiner Überschrift wie die Spalten
               darunter, dazwischen klarer Abstand. Über den Sponsoren ist so viel Luft wie unter den Partnern (48 px).
               Ohne Sponsoren und ohne Partner fällt der Block samt Linie weg. */}
@@ -373,7 +373,7 @@ export function PublicLayout({ children }) {
         </div>
         {/* Reihe 2 — Bottom Bar; der Strich darüber ist die Kante, auf der die Saison-Deko steht (#662) */}
         <div className="border-t border-white/5" data-season-line="footer">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-3 tls-type-small text-quiet min-w-0">
+          <div className="tls-container py-5 flex flex-col md:flex-row items-center justify-between gap-3 tls-type-small text-quiet min-w-0">
             <span>
               © {new Date().getFullYear()} {clubName} — {tagline}. Alle Rechte vorbehalten.
               {/* Version der Website (aus package.json, pflegt release-please); heller wie „Status“ für den Kontrast. */}

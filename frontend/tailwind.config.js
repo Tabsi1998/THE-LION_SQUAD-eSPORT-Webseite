@@ -20,6 +20,8 @@ module.exports = {
         'safe-bottom': 'env(safe-area-inset-bottom)',
         'safe-left': 'env(safe-area-inset-left)',
         'safe-right': 'env(safe-area-inset-right)',
+        // Abstands-Reihe (#1309): 8 · 16 · 24 · 32 · 48 · 72 px - 72 px (zwischen Abschnitten am PC) fehlte.
+        '18': '4.5rem',
       },
       // Zusätzliche Padding-Utilities für BottomNav-Abstand
       padding: {

@@ -437,3 +437,29 @@ table tr.tls-you > :last-child { background-position: top right, top right, bott
 @media (forced-colors: active) {
   .tls-status-chip { border-color: CanvasText; }
 }
+
+/* Seitenrahmen (#1309): alle Seiten beginnen an derselben linken Kante wie das Logo. `--tls-edge` ist der Rand der
+   Kopfzeile und des Inhalts - 16 px am Handy, 24 px ab 640 px, 20 px in der kompakten Kopfzeile (1024-1439 px, dort
+   braucht das ganze Menü den Platz, #1234) und 32 px ab 1440 px.
+   - `tls-container`: der Seiten-Container, bis 1792 px breit (max-w-7xl, #426) und mittig.
+   - `tls-read`: Lesebreite 720 px für Textseiten - IM Container und links, nie mittig (nicht auf dasselbe Element).
+   - `tls-section`: Abstand zwischen Abschnitten, 48 px am Handy, 72 px ab 1024 px.
+   Abstände sonst nur aus der Reihe 8 · 16 · 24 · 32 · 48 · 72 px (Tailwind 2 · 4 · 6 · 8 · 12 · 18).
+   Wächter: styles/layout.test.js (keine neuen mittigen Schmal-Kästen), e2e/linke-kante.spec.js (gemessen). */
+:root { --tls-edge: 16px; }
+@media (min-width: 640px) { :root { --tls-edge: 24px; } }
+@media (min-width: 1024px) { :root { --tls-edge: 20px; } }
+@media (min-width: 1440px) { :root { --tls-edge: 32px; } }
+
+@layer components {
+  .tls-container {
+    max-width: theme("maxWidth.7xl");
+    margin-inline: auto;
+    padding-inline: var(--tls-edge);
+  }
+  .tls-read { max-width: 720px; }
+  .tls-section { padding-block: theme("spacing.12"); }
+  @media (min-width: 1024px) {
+    .tls-section { padding-block: theme("spacing.18"); }
+  }
+}

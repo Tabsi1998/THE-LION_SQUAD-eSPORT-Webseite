@@ -221,6 +221,28 @@ rechnet jede Art und Spielart auf Grund und Fläche 1 bis 3 und auf einem weiße
 Playwright: `e2e/zustands-schilder.spec.js` (alle zehn Arten auf Startseite, Dashboard, den Stationen der Turnierleitung
 und der öffentlichen Turnierseite).
 
+## Seitenrahmen und Abstände (#1309)
+
+Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeile und Inhalt nehmen `tls-container`
+(`frontend/src/styles/system.css`): bis 1792 px breit (#426), mittig, Rand `--tls-edge` – 16 px am Handy, 24 px ab
+640 px, 20 px in der kompakten Kopfzeile (1024–1439 px) und 32 px ab 1440 px.
+
+- **Textseiten** werden schmaler, aber nicht eingerückt: im `tls-container` ein Kasten `tls-read` (720 px, links).
+  Kein `max-w-3xl … max-w-6xl` mit `mx-auto` mehr auf öffentlichen Seiten und im Mitgliederbereich – ein schmaler
+  Kasten ohne `mx-auto` (links an der Kante) ist erlaubt.
+- **Abstände** nur aus der Reihe 8 · 16 · 24 · 32 · 48 · 72 px (Tailwind `2 · 4 · 6 · 8 · 12 · 18`). Zwischen
+  Abschnitten `tls-section`: 48 px am Handy, 72 px ab 1024 px. Innen: Symbol zu Text 8, in der Karte 16, Karte zu
+  Karte 24, Titel zu Inhalt 32.
+- **Kein Springen** beim Seitenwechsel: alle Seiten teilen Kante und Rand. `scrollbar-gutter: stable` ist bewusst
+  nicht gesetzt – mit offenem Dialog bliebe rechts ein 15 px breiter Streifen ohne Abdunkelung.
+- Die Verwaltung hat ihr eigenes Gerüst (`AdminLayout.jsx`) und bleibt.
+
+Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
+aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
+höchstens 1 px daneben; Abschnittsabstand bei 390 und 1440 px; mit `SHOT_DIR=…` Bilder je Seite).
+Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mitglied werden“; die übrigen Seitengruppen
+folgen in eigenen PRs.
+
 ## Lesetext (#1308)
 
 Alles, was man liest, steht im selben Stil: `.prose-cms` in `frontend/src/index.css`. Im Einsatz in News-Artikeln

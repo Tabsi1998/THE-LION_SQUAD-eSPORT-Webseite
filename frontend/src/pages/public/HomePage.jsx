@@ -113,7 +113,7 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(35,170,225,0.12),transparent)]" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/40 via-[#0A0A0A]/70 to-[#0A0A0A]" />
         </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+        <div className="relative tls-container py-20 md:py-28">
           <div className="grid lg:grid-cols-12 gap-8 items-center min-w-0">
             <div className="lg:col-span-7 min-w-0 tls-hero-enter">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand/10 border border-brand/30 rounded-sm mb-6" data-testid="hero-tag">
@@ -153,18 +153,18 @@ export default function HomePage() {
       <SponsorTicker placement="home" spotlight />
 
       {home.status === "error" && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="tls-container py-12">
           <LoadState load={home} errorTitle="Die Startseite konnte nicht geladen werden" />
         </div>
       )}
       {home.stale && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="tls-container pt-6">
           <LoadStaleNotice load={home} />
         </div>
       )}
       {home.status === "loading" && (
         <section className="border-b border-white/10 bg-[#080808]/35">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 space-y-8">
+          <div className="tls-container py-10 md:py-12 space-y-8">
             <SkeletonDetailHeader label="Lade Startseite" />
             <SkeletonCards count={3} label="Lade Termine" />
           </div>
@@ -173,7 +173,7 @@ export default function HomePage() {
 
       {state && (primaryNews || timeline.length > 0) && (
         <Reveal as="section" className="border-b border-white/10 bg-[#080808]/35" data-testid="home-current">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 min-w-0">
+          <div className="tls-container py-10 md:py-12 min-w-0">
             {/* Derselbe Aufmacher wie auf der News-Seite (#1342): die angepinnte News, sonst die neueste. */}
             {primaryNews && <NewsLead news={primaryNews} testId={`home-featured-news-${primaryNews.slug}`} />}
             <div className={`${primaryNews ? "mt-8 md:mt-10 border-t border-white/10 pt-8 md:pt-10" : ""}`}>
@@ -185,7 +185,7 @@ export default function HomePage() {
 
       {/* If nothing current is published, show a quiet fallback. */}
       {isEmptyHome && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <section className="tls-container tls-section">
           <div className="border border-dashed border-white/15 rounded-sm p-12 text-center">
             <Trophy className="w-10 h-10 mx-auto text-white/20 mb-4" />
             <h2 className="tls-type-section">Aktuell ruht das Rudel</h2>
@@ -202,7 +202,7 @@ export default function HomePage() {
       <Suspense fallback={null}><SeasonPassWidget /></Suspense>
 
       {newsItems.length > 0 && (
-        <Reveal as="section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16" data-testid="home-news">
+        <Reveal as="section" className="tls-container tls-section" data-testid="home-news">
           <SectionHeader icon={Newspaper} accent="#23AAE1" title="Aktuelle News" actionLabel="Alle News" actionTo="/news" />
           {/* Drei Spalten (#832): die große Karte links über zwei Zeilen, die kleinen rechts übereinander - ohne Lücke. */}
           <div className="grid lg:grid-cols-3 gap-5 mt-8" data-testid="home-news-grid">
@@ -217,7 +217,7 @@ export default function HomePage() {
       {board.length > 0 && (
         <Reveal as="section" className="border-t border-white/10 bg-[#080808]/35">
           {/* Unten knapper (#832): die Fußzeile bringt ihren eigenen Abstand mit. */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-6 min-w-0">
+          <div className="tls-container pt-12 md:pt-16 pb-6 min-w-0">
             <BoardTeaser contacts={board} />
           </div>
         </Reveal>
@@ -363,7 +363,7 @@ function ClubNumbers({ numbers, shown }) {
   if (!items.length) return null;
   return (
     <section className="border-b border-white/10 bg-[#080808]/35" data-testid="home-numbers">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="tls-container py-6 grid grid-cols-2 md:grid-cols-4 gap-4">
         {items.map(({ key, label, value }) => <NumberTile key={key} id={key} label={label} value={value} />)}
       </div>
     </section>
@@ -496,7 +496,7 @@ function LiveBanner({ state }) {
   if (!all.length) return null;
   return (
     <div className="relative bg-gradient-to-r from-live via-live/80 to-live border-b border-live/40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-4 flex-wrap">
+      <div className="tls-container py-3 flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-[#0A0A0A]">
           <Radio className="w-4 h-4 animate-pulse" />
           <span className="tls-type-label">LIVE JETZT</span>

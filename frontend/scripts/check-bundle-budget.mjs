@@ -99,6 +99,7 @@ export function startupVideoProblems(manifest, indexHtml = "", entryKey = "index
 // Je Eintrag ein Selektor, der in keiner Start-CSS-Datei vorkommen darf.
 export const PAGE_ONLY_CSS = [
   { pattern: /\.mp(?:-[\w-]+)?(?=[\s{,:.[>+~)])/, label: "Matchplan und Spielwochen der Verwaltung (pages/admin/tournament/matchplan/matchplan.css)" },
+  { pattern: /\.tls-timeline(?:__[\w-]+)?(?=[\s{,:.[>+~)])/, label: "Zeitstrahl auf „Über uns“ (pages/public/about.css, #1309)" },
 ];
 
 /** Start-CSS-Dateien ([{ file, text }]), in denen Seiten-CSS aus PAGE_ONLY_CSS steht. */

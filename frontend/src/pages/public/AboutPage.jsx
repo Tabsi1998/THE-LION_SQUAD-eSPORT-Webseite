@@ -17,6 +17,7 @@ import { SkeletonDetailHeader } from "@/components/tls/Skeleton";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSeason } from "@/seasons/SeasonContext";
 import { ArrowRight, Mountain, Landmark, Medal, CalendarDays, Cake, Target } from "lucide-react";
+import "./about.css";
 
 // Über den Verein (#406, #1253): keine Seite aus festem Text. Gründung, Zweck und gemeinnützig kommen aus Dolibarr (über
 // den Schalter der Vereinsdaten) oder aus den Handfeldern, die Zahlen werden gezählt, die Spiele kommen aus der Verwaltung,
@@ -62,7 +63,7 @@ export default function AboutPage() {
   }, [about, location.hash]);
 
   if (!about) {
-    return <PublicLayout><div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20"><SkeletonDetailHeader label="Lade Verein" /></div></PublicLayout>;
+    return <PublicLayout><div className="tls-container tls-section"><SkeletonDetailHeader label="Lade Verein" /></div></PublicLayout>;
   }
   const texts = about.texts || {};
   const organization = about.organization || {};
@@ -78,7 +79,7 @@ export default function AboutPage() {
       {/* Kopf: eigener Titel und das Vereinsfoto */}
       <section className="relative overflow-hidden border-b border-white/10" data-testid="about-hero">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(35,170,225,0.18),transparent_55%)]" />
-        <div className={`relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20 grid gap-8 items-center ${photo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+        <div className={`relative tls-container tls-section grid gap-8 items-center ${photo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
           <div className="min-w-0">
             <span className="tls-type-label text-brand">{texts.hero_eyebrow || "Über uns"}</span>
             <h1 className="mt-3 tls-type-title leading-[0.95] whitespace-pre-line break-words" data-testid="about-title">{heroTitle(texts, organization)}</h1>
@@ -100,7 +101,7 @@ export default function AboutPage() {
           {photo ? (
             <figure className="relative overflow-hidden rounded-sm border border-white/10 aspect-[4/3] bg-[#0F1418]" data-testid="about-photo">
               {/* Das Vereinsfoto steht oben - es lädt sofort, in der Breite der halben Seite (am Handy der ganzen). */}
-              <LazyImg src={photo.url} alt="" priority sizes="(min-width: 1152px) 528px, (min-width: 1024px) 46vw, 100vw" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${photo.focus_x ?? 50}% ${photo.focus_y ?? 50}%` }} />
+              <LazyImg src={photo.url} alt="" priority sizes="(min-width: 1792px) 848px, (min-width: 1024px) calc(50vw - 48px), 100vw" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${photo.focus_x ?? 50}% ${photo.focus_y ?? 50}%` }} />
             </figure>
           ) : null}
         </div>
@@ -115,7 +116,7 @@ export default function AboutPage() {
       {/* Werte & Ziele (früher eine eigene Seite) */}
       {(values.length > 0 || goals.length > 0 || texts.values_title) && (
         <section id="werte" className="scroll-mt-24 border-t border-white/10" data-testid="about-values">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="tls-container tls-section">
             <span className="tls-type-label text-brand">Werte &amp; Ziele</span>
             {texts.values_title ? <h2 className="mt-3 tls-type-section">{texts.values_title}</h2> : null}
             <Paragraphs text={texts.values_text} className="mt-5 tls-type-body text-white/80" />
@@ -146,7 +147,7 @@ export default function AboutPage() {
 
       {/* Was wir spielen: das Spiele-Regal */}
       <section className="border-t border-white/10 bg-[#0F0F0F]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="tls-container tls-section">
           <span className="tls-type-label text-brand">WAS WIR SPIELEN</span>
           <h2 className="mt-3 tls-type-section">{texts.games_title}</h2>
           <Paragraphs text={texts.games_text} className="mt-4 tls-type-body text-white/80" />
@@ -160,7 +161,7 @@ export default function AboutPage() {
 
       {/* Ansprechpartner */}
       {board.length > 0 && (
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16" data-testid="about-board">
+        <section className="tls-container tls-section" data-testid="about-board">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div>
               <span className="tls-type-label text-brand">ANSPRECHPARTNER</span>
@@ -181,7 +182,7 @@ export default function AboutPage() {
       )}
 
       {/* Offline */}
-      <section className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 ${board.length > 0 ? "border-t border-white/10" : ""}`}>
+      <section className={`tls-container tls-section ${board.length > 0 ? "border-t border-white/10" : ""}`}>
         <div className="grid md:grid-cols-3 gap-5">
           <div className="md:col-span-2">
             <span className="tls-type-label text-brand">AUCH OFFLINE</span>
@@ -207,7 +208,7 @@ export default function AboutPage() {
             <Reveal className="tls-reveal-grid mt-5 grid grid-cols-2 md:grid-cols-3 gap-3">
               {offlineEvents.map((event) => (
                 <Link key={event.id} to={`/events/${event.slug || event.id}`} data-testid={`about-offline-event-${event.id}`} className="tls-card tls-reveal-item group relative overflow-hidden rounded-sm border border-white/10 bg-[#111] aspect-[16/10]">
-                  <LazyImg src={event.banner_url} alt="" sizes="(min-width: 1152px) 355px, (min-width: 768px) 33vw, 50vw" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-[1.02] transition duration-500" />
+                  <LazyImg src={event.banner_url} alt="" sizes="(min-width: 1792px) 565px, (min-width: 768px) 33vw, 50vw" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-[1.02] transition duration-500" />
                   <span className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
                     <span className="block tls-type-label text-brand">{formatDate(event.start_date)}</span>
                     <span className="block tls-type-small font-black leading-tight break-words">{event.name}</span>
@@ -221,10 +222,10 @@ export default function AboutPage() {
 
       {/* CTA */}
       <section className="border-t border-white/10 bg-gradient-to-b from-[#0F0F0F] to-black">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+        <div className="tls-container tls-section">
           <h2 className="tls-type-section">{texts.cta_title}</h2>
-          <Paragraphs text={texts.cta_text} className="mt-4 text-white/70 max-w-2xl mx-auto" />
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Paragraphs text={texts.cta_text} className="mt-4 text-white/70 max-w-2xl" />
+          <div className="mt-8 flex flex-wrap gap-4">
             <Link to="/register" data-testid="about-cta-register" className="tls-btn tls-btn--primary px-7 py-3.5 font-bold uppercase tracking-wider rounded-sm">
               Konto erstellen
             </Link>
@@ -278,7 +279,7 @@ export function Timeline({ entries }) {
   if (!list.length) return null;
   return (
     <section className="border-t border-white/10" data-testid="about-timeline">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="tls-container tls-section">
         <span className="tls-type-label text-brand">Unsere Geschichte</span>
         <h2 className="mt-3 tls-type-section">So sind wir gewachsen</h2>
         <ol className="tls-timeline mt-10">
@@ -286,7 +287,7 @@ export function Timeline({ entries }) {
             <li key={`${entry.year}-${index}`} className="tls-timeline__item" data-side={index % 2 ? "right" : "left"} data-testid={`about-timeline-${index}`}>
               <span className="tls-timeline__dot" aria-hidden="true" />
               <div className="tls-timeline__card border border-white/10 rounded-sm bg-[#121212] overflow-hidden">
-                {entry.image_url ? <LazyImg src={entry.image_url} alt="" sizes="(min-width: 1024px) 516px, calc(100vw - 64px)" className="w-full h-36 sm:h-44 object-cover" /> : null}
+                {entry.image_url ? <LazyImg src={entry.image_url} alt="" sizes="(min-width: 1792px) 836px, (min-width: 1024px) calc(50vw - 48px), calc(100vw - 64px)" className="w-full h-36 sm:h-44 object-cover" /> : null}
                 <div className="p-4">
                   <span className="inline-flex rounded-sm bg-brand/15 px-2 py-0.5 tls-type-small tls-type-num text-brand">{entry.year}</span>
                   <div className="mt-2 tls-type-card leading-tight break-words">{entry.title}</div>
@@ -307,7 +308,7 @@ function ClubNumbers({ numbers, shown, trophies }) {
   if (!items.length && !trophies.length) return null;
   return (
     <section className="border-b border-white/10 bg-[#080808]/35" data-testid="about-numbers">
-      <div className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-8 items-end ${trophies.length ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]" : ""}`}>
+      <div className={`tls-container py-8 grid gap-8 items-end ${trophies.length ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]" : ""}`}>
         {items.length > 0 && (
           <div>
             <div className="tls-type-label flex items-center gap-2 text-white/60"><Medal className="w-3.5 h-3.5" /> Der Verein in Zahlen</div>
