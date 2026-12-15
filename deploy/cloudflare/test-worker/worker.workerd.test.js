@@ -35,14 +35,57 @@ describe("Worker in workerd", () => {
     expect(gesehen.headers.get("authorization")).toBe("Bearer x");
   });
 
-  it("reicht Upgrade: websocket unverändert durch (101 samt Socket)", async () => {
-    let gesehen;
-    origin((req) => {
-      gesehen = req;
-      return new Response("ws", { status: 200 });
+  // Die Website nutzt keinen Websocket, sondern einen Änderungsstrom per SSE (/api/changes/stream); der Upgrade-Pfad
+  // bleibt trotzdem gesichert – auf /api und außerhalb davon (der Pfad läuft sonst durch fetchBisKopf).
+  for (const pfad of ["/api/ws", "/live/ws"]) {
+    it(`reicht einen echten Websocket-Upgrade auf ${pfad} als 101 mit Socket durch`, async () => {
+      let gesehen;
+      origin((req) => {
+        gesehen = req;
+        const { 0: client, 1: server } = new WebSocketPair();
+        server.accept();
+        server.addEventListener("message", (e) => server.send(`echo:${e.data}`));
+        return new Response(null, { status: 101, webSocket: client });
+      });
+      const r = await SELF.fetch(`https://lionsquad.at${pfad}`, { headers: { upgrade: "websocket" } });
+      expect(gesehen.headers.get("upgrade")).toBe("websocket");
+      expect(r.status).toBe(101);
+      expect(r.webSocket).toBeTruthy();
+      const ws = r.webSocket;
+      ws.accept();
+      const antwort = new Promise((ok) => ws.addEventListener("message", (e) => ok(e.data)));
+      ws.send("hallo");
+      expect(await antwort).toBe("echo:hallo");
+      ws.close();
     });
-    await SELF.fetch("https://lionsquad.at/api/ws", { headers: { upgrade: "websocket" } });
-    expect(gesehen.headers.get("upgrade")).toBe("websocket");
+  }
+
+  it("zeigt bei einem Upgrade nie die Ausfallseite und läuft nicht ins Zeitlimit", async () => {
+    origin(async () => {
+      await new Promise((ok) => setTimeout(ok, 100));
+      const { 0: client, 1: server } = new WebSocketPair();
+      server.accept();
+      return new Response(null, { status: 101, webSocket: client });
+    });
+    const r = await SELF.fetch("https://lionsquad.at/live/ws", { headers: { upgrade: "websocket", accept: "text/html" } });
+    expect(r.status).toBe(101);
+    expect(r.headers.get("x-tls-ausfallseite")).toBeNull();
+    r.webSocket.accept();
+    r.webSocket.close();
+  });
+
+  it("streamt SSE (/api/changes/stream) über die Kopfzeit hinaus", async () => {
+    origin(() => {
+      const { readable, writable } = new TransformStream();
+      const w = writable.getWriter();
+      const enc = new TextEncoder();
+      w.write(enc.encode("data: eins\n\n"));
+      setTimeout(() => { w.write(enc.encode("data: zwei\n\n")); w.close(); }, 50);
+      return new Response(readable, { status: 200, headers: { "content-type": "text/event-stream" } });
+    });
+    const r = await SELF.fetch("https://lionsquad.at/api/changes/stream", { headers: { accept: "text/event-stream" } });
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe("data: eins\n\ndata: zwei\n\n");
   });
 
   it("zeigt die Ausfallseite bei 521 und bleibt bei /api/* JSON", async () => {
