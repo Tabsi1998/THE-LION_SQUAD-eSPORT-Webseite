@@ -364,7 +364,8 @@ zeigt sie „Alles läuft“.
 **Mini-Spiel „Löwen-Sprung“** (#3018): liegt eigenständig in `frontend/public/spiel/` (`loewen-sprung.html` und
 `loewen-sprung.js`, ohne Abhängigkeiten) und steht auf der 404-Seite im Rahmen (`?eingebettet`). Für eine statische
 Ausfallseite (etwa bei Cloudflare) beide Dateien nebeneinander ablegen; die Seite braucht keinen Server und keine API.
-Punkte und Bestwert liegen nur im Browser (`localStorage`). nginx liefert `/spiel/` mit einer Stunde Cache statt
+Punkte und Bestwert liegen nur im Browser (`localStorage`). Nur auf der 404-Seite und nur für Angemeldete meldet die Seite
+Rundenstart und -ende an `/api/spiel/loewen-sprung/…` – für den Erfolg „Verirrt, aber flink“ (Handbuch Erfolge). nginx liefert `/spiel/` mit einer Stunde Cache statt
 „immutable“, weil die Dateinamen keinen Hash tragen.
 
 **Grenze – wichtig:** Diese Prüfung läuft **auf demselben Server**. Fällt der ganze Server, Docker, der Backend-Prozess, das

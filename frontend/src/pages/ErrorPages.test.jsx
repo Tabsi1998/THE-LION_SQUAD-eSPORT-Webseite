@@ -8,10 +8,13 @@ const authState = { current: null };
 vi.mock("@/context/AuthContext", () => ({ useOptionalAuth: () => authState.current }));
 const noteLostLion = vi.fn();
 vi.mock("@/seasons/secretFinds", () => ({ noteLostLion: (...args) => noteLostLion(...args) }));
+const apiPost = vi.fn();
+vi.mock("@/lib/api", () => ({ api: { post: (...args) => apiPost(...args) } }));
 
 beforeEach(() => {
   authState.current = null;
   noteLostLion.mockClear();
+  apiPost.mockReset();
 });
 
 const { ForbiddenPage, NotFoundPage, ServerErrorPage } = await import("./ErrorPages");
@@ -43,6 +46,35 @@ test("404 zeigt das Mini-Spiel und öffnet die Suche, 500 nicht", () => {
   expect(screen.queryByTestId("error-game")).toBeNull();
   expect(screen.queryByTestId("error-search-btn")).toBeNull();
   window.removeEventListener("tls:open-search", opened);
+});
+
+// Löwen-Sprung, Teil 2 (#3018): Angemeldete melden Runden aus dem Spielrahmen an den Server, Gäste nicht; Nachrichten
+// von anderswo zählen nie.
+test("404: Runden aus dem Spielrahmen gehen für Angemeldete an den Server und werden gefeiert", async () => {
+  authState.current = { user: { id: "u-1" } };
+  apiPost.mockImplementation(async (path) => (path.endsWith("/start") ? { data: { token: "1.abc", threshold: 500 } } : { data: { counted: true, newly_awarded: 1 } }));
+  const awarded = vi.fn();
+  window.addEventListener("tls:achievements-awarded", awarded);
+  render(<MemoryRouter initialEntries={["/gibt-es-nicht"]}><NotFoundPage /></MemoryRouter>);
+  const source = screen.getByTestId("error-game-frame").contentWindow;
+  const send = (data, from = source) => window.dispatchEvent(new window.MessageEvent("message", { data, source: from, origin: window.location.origin }));
+  send({ type: "loewen-sprung", event: "start" }, window);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(apiPost).not.toHaveBeenCalled();
+  send({ type: "loewen-sprung", event: "start" });
+  send({ type: "loewen-sprung", event: "ende", score: 640, coins: 2, seconds: 45.5 });
+  await vi.waitFor(() => expect(awarded).toHaveBeenCalledTimes(1));
+  expect(apiPost).toHaveBeenNthCalledWith(1, "/spiel/loewen-sprung/start", {}, { skipInvalidation: true });
+  expect(apiPost).toHaveBeenNthCalledWith(2, "/spiel/loewen-sprung/ende", { token: "1.abc", score: 640, coins: 2, seconds: 45.5 }, { skipInvalidation: true });
+  window.removeEventListener("tls:achievements-awarded", awarded);
+});
+
+test("404 als Gast: das Spiel läuft, gemeldet wird nichts", async () => {
+  render(<MemoryRouter initialEntries={["/gibt-es-nicht"]}><NotFoundPage /></MemoryRouter>);
+  const source = screen.getByTestId("error-game-frame").contentWindow;
+  window.dispatchEvent(new window.MessageEvent("message", { data: { type: "loewen-sprung", event: "start" }, source, origin: window.location.origin }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(apiPost).not.toHaveBeenCalled();
 });
 
 test("Fehler melden nennt den Pfad ohne Kennungen", () => {

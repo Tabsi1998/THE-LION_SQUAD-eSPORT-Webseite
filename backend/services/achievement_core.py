@@ -93,6 +93,9 @@ SIGNAL_RULES: dict[str, dict] = {
     # Jahr ergibt sich aus dem Tag (Oktober bis Dezember: dieses Jahr, Jänner bis März: das vorige).
     "year_review_opened": {"per_day": 1, "server": True, "day_only": True},
     "advent_door": {"per_day": 24, "season": "advent_calendar", "server": True},
+    # Löwen-Sprung (#3018): setzt nur der Server, wenn eine Runde auf der 404-Seite plausibel ist und genug Punkte hat
+    # (services/loewen_sprung.py) - je Tag einmal.
+    "loewen_sprung": {"per_day": 1, "server": True},
     "easter_egg": {"per_day": 50, "season": "easter_hunt"},
 }
 

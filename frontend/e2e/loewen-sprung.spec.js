@@ -81,3 +81,41 @@ test("404-Seite: Spiel im Rahmen, Startseite und Suche daneben", async ({ page }
   await page.getByTestId("error-search-btn").click();
   await expect(page.getByTestId("global-search-input")).toBeVisible();
 });
+
+// Teil 2 (#3018): Angemeldet holt der Rundenstart im Rahmen ein Startzeichen; eine kurze Runde (unter 500) schickt nichts
+// weiter, eine Runde ab 500 geht mit dem Startzeichen an den Server. Die Meldung aus dem Rahmen ist echt (postMessage).
+test("404-Seite angemeldet: Rundenstart holt ein Startzeichen, erst ab 500 Punkten geht die Runde an den Server", async ({ page }) => {
+  await mockServer(page);
+  const calls = [];
+  await page.route("**/api/**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^\/api/, "");
+    if (path === "/auth/me") return route.fulfill(json({ id: "u-sprung", username: "sprung", display_name: "Sprung", role: "player" }));
+    if (path === "/spiel/loewen-sprung/start") {
+      calls.push({ path });
+      return route.fulfill(json({ token: "1.abc", threshold: 500 }));
+    }
+    if (path === "/spiel/loewen-sprung/ende") {
+      calls.push({ path, body: route.request().postDataJSON() });
+      return route.fulfill(json({ counted: true, threshold: 500, newly_awarded: 0 }));
+    }
+    return route.fallback();
+  });
+  await page.goto("/gibt-es-nicht");
+  const frameElement = page.getByTestId("error-game-frame");
+  await frameElement.scrollIntoViewIfNeeded();
+  const game = page.frameLocator("[data-testid='error-game-frame']");
+  await game.getByRole("application").click();
+  await expect.poll(() => calls.filter((call) => call.path.endsWith("/start")).length).toBe(1);
+  // Ohne Springen läuft der Löwe ins erste Hindernis - weit unter 500 Punkten.
+  await expect(game.locator(".loewen-sprung__live")).toContainText("Punkte", { timeout: 15_000 });
+  await page.waitForTimeout(300);
+  expect(calls.filter((call) => call.path.endsWith("/ende"))).toEqual([]);
+
+  // Nächste Runde, deren Ende 640 Punkte meldet.
+  await game.getByRole("application").click();
+  await expect.poll(() => calls.filter((call) => call.path.endsWith("/start")).length).toBe(2);
+  const frame = page.frames().find((item) => item.url().includes("/spiel/loewen-sprung.html"));
+  await frame.evaluate(() => window.parent.postMessage({ type: "loewen-sprung", event: "ende", score: 640, coins: 2, seconds: 45.5 }, window.location.origin));
+  await expect.poll(() => calls.filter((call) => call.path.endsWith("/ende")).length).toBe(1);
+  expect(calls.find((call) => call.path.endsWith("/ende")).body).toEqual({ token: "1.abc", score: 640, coins: 2, seconds: 45.5 });
+});
