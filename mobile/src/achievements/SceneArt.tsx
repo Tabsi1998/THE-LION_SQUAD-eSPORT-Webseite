@@ -2,15 +2,17 @@ import React, { useEffect, useId } from "react";
 import Animated, { useAnimatedProps, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, Polygon, Polyline, RadialGradient, Rect, Stop, TSpan, Text } from "react-native-svg";
 import type { MedalMotionLevel } from "./Medal";
-import { CRESTS, SCENE_MOTIONS, SCENE_PARTS, SCENE_UID, SEAL, SECRETS, type SceneMove, type SceneNode } from "./sceneArt.generated";
-import { restState, sceneState } from "./sceneMotion";
+import { usePlaqueTap } from "./plaqueTap";
+import { CRESTS, PLAQUES, SCENE_FAST_MS, SCENE_MOTIONS, SCENE_PARTS, SCENE_UID, SEAL, SECRETS, TAP_MOTIONS, type SceneMove, type SceneNode } from "./sceneArt.generated";
+import { restState, sceneState, tapState } from "./sceneMotion";
 import { type BadgeSceneProps, registerBadgeScene } from "./scenes";
 
 // Erfolge neu, Stufe 4 Teil B (#2742): zeichnet Szenen und Wappen aus den Daten des Webs (sceneArt.generated.ts) mit
 // react-native-svg - dieselben Ebenen wie SceneArt.jsx. Bewegte Teile („move“) laufen über eine Uhr je Medaille auf dem
 // UI-Thread (useFrameCallback) und nur, solange Badge.tsx Bewegung erlaubt: „full“ alles, „sheen“ (unter 64 px) nur der
 // Glanz, „none“ das Ruhebild wie im Web ohne .tls-badge--animate. Teil B1: die Wappen der legendären Erfolge, Teil B2: die
-// Szenen der geheimen Erfolge und das Siegel der noch nicht gefundenen.
+// Szenen der geheimen Erfolge und das Siegel der noch nicht gefundenen, Teil B3: die Blechplaketten (Negativ und Fun), deren
+// Teile beim Antippen ihren Moment spielen („tap“, Zeit aus plaqueTap.ts).
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 
@@ -39,6 +41,8 @@ type Ctx = {
   level: MedalMotionLevel;
   slots: Record<string, SceneNode[]>;
   text: Record<string, string>;
+  /** Zeit seit dem Antippen einer Plakette in ms (-1: nicht angetippt) - nur innerhalb von MedalTap. */
+  tap?: SharedValue<number> | null;
 };
 
 function fill(value: unknown, ctx: Ctx): unknown {
@@ -71,6 +75,16 @@ function MovingG({ move, clock, children }: { move: SceneMove; clock: SharedValu
   return <AnimatedG animatedProps={animated}>{children}</AnimatedG>;
 }
 
+/** Ein Teil der Plakette, das beim Antippen seinen Moment spielt (tls-tp-… im Web). */
+function TappedG({ move, tap, children }: { move: SceneMove; tap: SharedValue<number>; children: React.ReactNode }) {
+  const motion = TAP_MOTIONS[move.kind];
+  const animated = useAnimatedProps(() => {
+    const state = tapState(motion, move, tap.get());
+    return { opacity: state.opacity, matrix: state.matrix };
+  });
+  return <AnimatedG animatedProps={animated}>{children}</AnimatedG>;
+}
+
 function renderNodes(nodes: SceneNode[] | undefined, ctx: Ctx, path: string): React.ReactNode[] {
   if (!nodes) return [];
   return nodes.map((node, i) => renderNode(node, ctx, `${path}.${i}`));
@@ -88,7 +102,9 @@ function renderNode(node: SceneNode, ctx: Ctx, key: string): React.ReactNode {
     if (tag === "move" && motion && moves(ctx.level, move.kind)) {
       return <MovingG key={key} move={move} clock={ctx.clock}>{inner}</MovingG>;
     }
-    const rest = restState(tag === "move" ? motion : undefined, move);
+    const tapMotion = tag === "tap" ? TAP_MOTIONS[move.kind] : undefined;
+    if (tapMotion && ctx.tap) return <TappedG key={key} move={move} tap={ctx.tap}>{inner}</TappedG>;
+    const rest = tapMotion ? tapState(tapMotion, move, -1) : restState(tag === "move" ? motion : undefined, move);
     return <G key={key} opacity={rest.opacity} matrix={rest.matrix}>{inner}</G>;
   }
   const Element = ELEMENTS[tag];
@@ -171,6 +187,65 @@ export function SealArt({ uid, motion }: { uid: string; motion: MedalMotionLevel
   return <G testID="badge-seal">{renderNodes(SEAL, ctx, "w")}</G>;
 }
 
+/** Gibt es zu dieser Kennung eine Blechplakette (Negativ und Fun)? */
+export function hasPlaque(sceneId?: string | null): boolean {
+  return Boolean(sceneId && PLAQUES[String(sceneId)]);
+}
+
+/** Alle Kennungen der Plaketten. */
+export function plaqueIds(): string[] {
+  return Object.keys(PLAQUES);
+}
+
+/** Wie die Plakette beim Antippen wackelt (SHAKE_FRAMES im Web). */
+export function plaqueShake(sceneId?: string | null): string | null {
+  return sceneId ? PLAQUES[String(sceneId)]?.shake || null : null;
+}
+
+const tapEnds = new Map<string, number>();
+
+// Der längste Moment beim Antippen (im Web TAP_MOMENT_SLOW = 4 × 420 ms, dort gegen scenes.css geprüft).
+const TAP_MOMENT_MS = Math.max(...Object.values(TAP_MOTIONS).map((motion) => motion.ms));
+
+/**
+ * Wann der letzte Moment in der Plakette fertig ist (ms): der längste Moment plus die größte Verzögerung eines Teils - wie
+ * tapMomentEnd im Web, sonst verschwinden Teile mitten im Auftritt.
+ */
+export function plaqueTapEnd(sceneId: string): number {
+  const cached = tapEnds.get(sceneId);
+  if (cached !== undefined) return cached;
+  let delay = 0;
+  const walk = (nodes: SceneNode[] | undefined) => {
+    for (const node of nodes || []) {
+      if (typeof node === "string") continue;
+      if (node[0] === "@") {
+        walk([SCENE_PARTS[node[1] as number]]);
+        continue;
+      }
+      const [tag, attrs, children] = node as [string, Record<string, any>, SceneNode[] | undefined];
+      if (tag === "tap") delay = Math.max(delay, Number(attrs.w) || 0);
+      walk(children);
+    }
+  };
+  walk(PLAQUES[sceneId]?.medal);
+  const end = TAP_MOMENT_MS + delay * SCENE_FAST_MS;
+  tapEnds.set(sceneId, end);
+  return end;
+}
+
+/**
+ * Negativ und Fun: die verbeulte Blechplakette mit Klebeband, Nieten und der eigenen Szene im dunklen Feld - wie PlaqueMedal
+ * im Web. In Ruhe bewegt sich die Szene wie die anderen; angetippt (innerhalb von MedalTap) spielen ihre Teile den Moment.
+ */
+export function PlaqueScene({ uid, sceneId, motion }: BadgeSceneProps) {
+  const plaque = PLAQUES[sceneId];
+  const clock = useSceneClock(motion !== "none");
+  const tap = usePlaqueTap();
+  if (!plaque) return null;
+  const ctx: Ctx = { uid, clock, level: motion, slots: {}, text: {}, tap };
+  return <G testID={`plaque-${sceneId}`}>{renderNodes(plaque.medal, ctx, "p")}</G>;
+}
+
 /** Nur das Wappen (ohne Rahmen) - für das Tuch der Banner in der Verleihung, wie CrestEmblem im Web. Still. */
 export function CrestEmblem({ sceneId, size = 36 }: { sceneId?: string | null; size?: number }) {
   const uid = `crest${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -185,6 +260,7 @@ export function CrestEmblem({ sceneId, size = 36 }: { sceneId?: string | null; s
   );
 }
 
-// Jedes Wappen und jede geheime Szene meldet sich im Register an (scenes.ts) - Badge.tsx findet es über die neutrale Kennung.
+// Jedes Wappen, jede geheime Szene und jede Plakette meldet sich im Register an (scenes.ts) - Badge.tsx findet es über die neutrale Kennung.
 for (const id of Object.keys(CRESTS)) registerBadgeScene("legendary", id, LegendCrest);
 for (const id of Object.keys(SECRETS)) registerBadgeScene("secret", id, SecretScene);
+for (const id of Object.keys(PLAQUES)) registerBadgeScene("negative", id, PlaqueScene);
