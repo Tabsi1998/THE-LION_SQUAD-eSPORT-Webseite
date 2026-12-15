@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.139.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.139.0...v1.139.1) (2026-12-15)
-
+## 1.139.1 (15.12.2026)
 
 ### Fehlerbehebungen
 
-* Zeitwerte-Bericht nach /tmp statt in den Checkout ([#3027](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3027)) ([11b1576](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/11b1576a4e136d04975a9dc63f1be6e4d8b556b5))
+* Zeitwerte-Bericht nach /tmp statt in den Checkout (#3027)
 
 ## 1.139.0 (15.12.2026)
 
