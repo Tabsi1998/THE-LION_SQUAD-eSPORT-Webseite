@@ -14,6 +14,7 @@ export function DiscordLinkHint() {
 
   useEffect(() => {
     let alive = true;
+    // Bewusst still: eine Werbekarte - scheitert die Abfrage, fehlt sie einfach; Mein Bereich geht ohne sie.
     api.get("/me/discord-link-hint")
       .then(({ data }) => { if (alive) setShow(Boolean(data?.show)); })
       .catch(() => {});
