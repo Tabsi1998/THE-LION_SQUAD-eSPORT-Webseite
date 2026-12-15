@@ -319,8 +319,10 @@ function TournamentDetailView() {
   if (leftKey && leftKey === loadKey) {
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14" data-testid="tournament-unavailable">
-          <TournamentUnavailable kind="left" user={user} />
+        <div className="tls-container tls-section">
+          <div className="tls-read" data-testid="tournament-unavailable">
+            <TournamentUnavailable kind="left" user={user} />
+          </div>
         </div>
       </PublicLayout>
     );
@@ -332,8 +334,10 @@ function TournamentDetailView() {
     const loginHref = `/login?next=${encodeURIComponent(`/tournaments/${slug}${accessToken ? `?access=${accessToken}` : ""}`)}`;
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14" data-testid="tournament-unavailable">
-          <TournamentUnavailable kind={problem} user={user} loginHref={loginHref} onRetry={retry} />
+        <div className="tls-container tls-section">
+          <div className="tls-read" data-testid="tournament-unavailable">
+            <TournamentUnavailable kind={problem} user={user} loginHref={loginHref} onRetry={retry} />
+          </div>
         </div>
       </PublicLayout>
     );

@@ -107,7 +107,7 @@ export default function SeasonPage() {
       <div className="relative border-b border-white/10 bg-grid-dense overflow-hidden">
         {s.banner_url && <img src={resolveMediaUrl(s.banner_url)} className="absolute inset-0 w-full h-full object-cover opacity-20" alt=""/>}
         <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/70 to-[#0A0A0A]"/>
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="relative tls-container tls-section">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 items-end">
             <div>
               <span className="tls-type-label text-brand">{s.kind === "circuit" ? "Lions Circuit" : "TLS Jahreswertung"}</span>
@@ -127,7 +127,7 @@ export default function SeasonPage() {
           </div>
         </div>
       </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="tls-container tls-section">
         <section className="mb-8">
           <div className="flex items-end justify-between gap-3 flex-wrap mb-4">
             <div>

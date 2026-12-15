@@ -242,8 +242,9 @@ aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhal
 höchstens 1 px daneben; Abschnittsabstand bei 390 und 1440 px; mit `SHOT_DIR=…` Bilder je Seite).
 Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mitglied werden“ (Teil 1) sowie die
 Textseiten (Teil 2): Datenschutz, Impressum, Nutzungsbedingungen und „Neu“ in `tls-read`; FAQ, Hilfe-Thema und Kontakt
-behalten ihre Breite (`max-w-4xl`, Raster, Bilder, Formular), stehen aber links an der Kante. Die übrigen
-Seitengruppen folgen in eigenen PRs.
+behalten ihre Breite (`max-w-4xl`, Raster, Bilder, Formular), stehen aber links an der Kante. Teil 3: Partner, Saison,
+aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Serien links mit eigener Breite; leere
+Zustände von Teams und Turnier in `tls-read`. Die übrigen Seitengruppen folgen in eigenen PRs.
 
 ## Lesetext (#1308)
 
