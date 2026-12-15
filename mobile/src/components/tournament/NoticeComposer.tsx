@@ -18,7 +18,7 @@ import {
   type LeadNoticeItem,
 } from "../../lib/tournamentNotices";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 
 // Reiter „Hinweis“ der Turnierleitung in der App (#1166, #2393) - wie im Web (components/tls/tournament/NoticeComposer.jsx):
@@ -238,7 +238,7 @@ export function NoticeComposer({ tournament, stationName = "", onMessage }: {
 }
 
 const styles = StyleSheet.create({
-  counter: { color: "rgba(255,255,255,0.4)", fontSize: 11, fontVariant: ["tabular-nums"], textAlign: "right" },
+  counter: { color: "rgba(255,255,255,0.4)", fontSize: typeScale.label, fontVariant: ["tabular-nums"], textAlign: "right" },
   counterNear: { color: roles.honor },
   disabled: { opacity: 0.4 },
   empty: { backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, color: "rgba(255,255,255,0.5)", padding: 18, textAlign: "center" },
@@ -248,20 +248,20 @@ const styles = StyleSheet.create({
   gap: { marginTop: 8 },
   hint: { color: "rgba(255,255,255,0.5)", fontSize: 12, lineHeight: 17 },
   input: { backgroundColor: colors.black, borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, borderWidth: 1, color: colors.white, fontSize: 16, minHeight: 72, paddingHorizontal: 12, paddingVertical: 10, textAlignVertical: "top" },
-  label: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
+  label: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.5 },
   logActive: { backgroundColor: "rgba(255,215,0,0.04)", borderColor: "rgba(255,215,0,0.4)" },
   logItem: { backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, gap: 3, padding: 12 },
   logText: { color: colors.white, fontSize: 14, fontWeight: "800" },
   logTools: { columnGap: 8, flexDirection: "row", marginTop: 8 },
-  meta: { color: "rgba(255,255,255,0.5)", fontSize: 11 },
+  meta: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label },
   metaActive: { color: roles.honor },
-  metaState: { color: "rgba(255,255,255,0.35)", fontSize: 11, fontWeight: "800" },
-  metaStrong: { color: "rgba(255,255,255,0.6)", fontSize: 11 },
+  metaState: { color: "rgba(255,255,255,0.35)", fontSize: typeScale.label, fontWeight: "800" },
+  metaStrong: { color: "rgba(255,255,255,0.6)", fontSize: typeScale.label },
   pressed: { opacity: 0.8 },
   segment: { backgroundColor: "rgba(255,255,255,0.05)", borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, flexDirection: "row", gap: 4, padding: 4 },
   segmentActive: { backgroundColor: roles.brand },
   segmentItem: { alignItems: "center", borderRadius: radius.sm, flex: 1, justifyContent: "center", minHeight: 48, paddingHorizontal: 4 },
-  segmentText: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "800", textAlign: "center" },
+  segmentText: { color: "rgba(255,255,255,0.6)", fontSize: typeScale.label, fontVariant: ["tabular-nums"], fontWeight: "800", textAlign: "center" },
   segmentTextActive: { color: "#04141B" },
   stack: { gap: 10 },
   switchRow: { alignItems: "center", columnGap: 10, flexDirection: "row", marginTop: 8, minHeight: 48 },

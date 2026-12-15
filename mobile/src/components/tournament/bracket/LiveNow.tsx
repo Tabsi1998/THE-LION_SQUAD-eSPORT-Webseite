@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import type { BracketMatch } from "../../../lib/bracketGraph";
-import { colors, radius, roles, surfaces, numeric } from "../../../theme";
+import { colors, radius, roles, surfaces, numeric, typeScale } from "../../../theme";
 import { LiveClock, clockDuration } from "./LiveClock";
 import { breatheStyle } from "./motion";
 
@@ -52,9 +52,9 @@ const styles = StyleSheet.create({
   row: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6 },
   pressed: { backgroundColor: "rgba(255,255,255,0.05)" },
   station: { alignItems: "center", borderColor: "rgba(255,59,48,0.45)", borderRadius: radius.lg, borderWidth: 1, justifyContent: "center", minHeight: 36, paddingHorizontal: 4, width: 64 },
-  stationText: { color: colors.white, fontSize: 11, fontWeight: "900", textAlign: "center" },
+  stationText: { color: colors.white, fontSize: typeScale.label, fontWeight: "900", textAlign: "center" },
   main: { flex: 1, gap: 1, minWidth: 0 },
   names: { color: colors.white, fontSize: 13, fontWeight: "800" },
-  round: { color: roles.muted, fontSize: 11 },
+  round: { color: roles.muted, fontSize: typeScale.label },
   clock: { ...numeric, color: roles.live, fontSize: 15, fontWeight: "900" },
 });

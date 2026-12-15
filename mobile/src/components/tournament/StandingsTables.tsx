@@ -8,7 +8,7 @@ import type { StandingsTable } from "../../lib/tournamentView";
 import { CountUp, Glow, useReduceMotion } from "../motion";
 import { YouFrame, YouTag } from "../YouFrame";
 import { youSpeech } from "../../lib/youLabel";
-import { colors, motion, radius, roles, surfaces, numeric } from "../../theme";
+import { colors, motion, radius, roles, surfaces, numeric, typeScale } from "../../theme";
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
@@ -184,13 +184,13 @@ const styles = StyleSheet.create({
   title: { color: colors.white, fontSize: 15, fontWeight: "900", paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6 },
   row: { alignItems: "center", borderTopColor: "rgba(255,255,255,0.06)", borderTopWidth: 1, flexDirection: "row", minHeight: 40, paddingHorizontal: 8, paddingVertical: 4 },
   headRow: { minHeight: 30 },
-  headText: { color: roles.quiet, fontSize: 11, fontWeight: "900" },
+  headText: { color: roles.quiet, fontSize: typeScale.label, fontWeight: "900" },
   rank: { color: roles.muted, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "900", width: 24 },
   rankBox: { alignItems: "center", flexDirection: "row", gap: 3, width: 24 },
   rankWide: { width: 46 },
   rankText: { color: roles.muted, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "900", minWidth: 16 },
   move: { flexDirection: "row" },
-  moveText: { fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "900" },
+  moveText: { fontSize: typeScale.label, fontVariant: ["tabular-nums"], fontWeight: "900" },
   moveUp: { color: roles.brand },
   moveDown: { color: roles.quiet },
   changedStill: { backgroundColor: "rgba(35,170,225,0.18)" },
@@ -201,9 +201,9 @@ const styles = StyleSheet.create({
   nameText: { color: colors.white, flexShrink: 1, fontSize: 13, fontWeight: "800" },
   mineText: { color: roles.brand },
   out: { color: roles.quiet, textDecorationLine: "line-through" },
-  outTag: { color: roles.warn, fontSize: 10, fontWeight: "900" },
-  lateTag: { color: roles.brand, fontSize: 10, fontWeight: "800" },
-  swissTag: { fontSize: 10, fontWeight: "800" },
+  outTag: { color: roles.warn, fontSize: typeScale.label, fontWeight: "900" },
+  lateTag: { color: roles.brand, fontSize: typeScale.label, fontWeight: "800" },
+  swissTag: { fontSize: typeScale.label, fontWeight: "800" },
   cell: { color: roles.muted, fontSize: 12, fontVariant: ["tabular-nums"], textAlign: "right", width: 30 },
   points: { ...numeric, color: colors.white, fontWeight: "900", width: 34 },
   pointsBox: { width: 34 },
@@ -212,5 +212,5 @@ const styles = StyleSheet.create({
   legend: { borderTopColor: "rgba(255,255,255,0.06)", borderTopWidth: 1, flexDirection: "row", flexWrap: "wrap", gap: 12, paddingHorizontal: 10, paddingVertical: 8 },
   legendItem: { alignItems: "center", flexDirection: "row", gap: 6 },
   legendSwatch: { borderRadius: 1, height: 10, width: 4 },
-  legendText: { color: roles.muted, fontSize: 11 },
+  legendText: { color: roles.muted, fontSize: typeScale.label },
 });

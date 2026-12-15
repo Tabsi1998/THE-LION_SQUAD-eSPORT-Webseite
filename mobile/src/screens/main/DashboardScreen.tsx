@@ -32,7 +32,7 @@ import { FeedbackSheet } from "../../components/FeedbackSheet";
 import { YearReviewCard } from "../../components/YearReviewCard";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { AppStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { ClubEvent, DashboardAction, LiveStream, Match, MobileDashboardData, NewsPost, Tournament } from "../../types";
 import { Button } from "../../components/Button";
 import { noteOwnMatches } from "../../seasons/matchPause";
@@ -771,13 +771,13 @@ const styles = StyleSheet.create({
   },
   matchAction: {
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
   matchActionUrgent: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   badgeGoldText: {
@@ -871,7 +871,7 @@ const styles = StyleSheet.create({
   },
   liveLabel: {
     color: colors.live,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
 });

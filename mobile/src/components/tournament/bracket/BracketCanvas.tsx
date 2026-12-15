@@ -11,7 +11,7 @@ import { displayRoundLabels } from "../../../lib/bracketNames";
 import { finderFor } from "../../../lib/slotSource";
 import { matchStatusText, roundLabels, stageKind } from "../../../lib/tournamentView";
 import { viennaTime } from "../../../lib/vienna";
-import { colors, radius, roles, surfaces } from "../../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../../theme";
 import { Button } from "../../Button";
 import { BracketCard, TrophyCard } from "./BracketCard";
 import { YOU_CORNER } from "../../YouFrame";
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   pathSwatch: { backgroundColor: roles.honor, height: 2, width: 16 },
   pathText: { color: colors.white, flexShrink: 1, fontSize: 13, fontWeight: "800" },
   pathClear: { color: roles.brand, fontSize: 12, fontWeight: "900", paddingVertical: 8, textDecorationLine: "underline" },
-  band: { color: roles.honor, fontSize: 11, fontWeight: "900", left: 0, letterSpacing: 1, position: "absolute", textTransform: "uppercase" },
+  band: { color: roles.honor, fontSize: typeScale.label, fontWeight: "900", left: 0, letterSpacing: 1, position: "absolute", textTransform: "uppercase" },
   // Feste Höhe über den Karten (bracketLayout.HEADER_H): zwei Zeilen haben Platz, sonst wird die Schrift kleiner.
-  header: { color: roles.muted, fontSize: 11, fontWeight: "900", height: HEADER_H - 2, letterSpacing: 0.4, lineHeight: 13, position: "absolute" },
+  header: { color: roles.muted, fontSize: typeScale.label, fontWeight: "900", height: HEADER_H - 2, letterSpacing: 0.4, lineHeight: 16, position: "absolute" },
 });

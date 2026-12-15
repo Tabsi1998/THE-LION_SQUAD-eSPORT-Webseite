@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 import { isCancelled, isDone, isLive, type BracketMatch } from "../../lib/bracketGraph";
 import { plannedText } from "../../lib/slotSource";
 import { hasPlayer, matchStatusText, roundLabels, scheduleSections } from "../../lib/tournamentView";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 import { useReduceMotion } from "../FadeIn";
 import { SegmentedTabs } from "../SegmentedTabs";
 import { YouCorners, YouFill, YouTag } from "../YouFrame";
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   rowQuiet: { backgroundColor: "transparent", borderStyle: "dashed", opacity: 0.75 },
   pressed: { opacity: 0.72 },
   key: { width: 52 },
-  keyText: { color: roles.muted, fontSize: 11, fontWeight: "900" },
+  keyText: { color: roles.muted, fontSize: typeScale.label, fontWeight: "900" },
   main: { flex: 1, gap: 2, minWidth: 0 },
   names: { color: colors.white, fontSize: 14, fontWeight: "800" },
   namesDone: { color: "rgba(255,255,255,0.75)" },

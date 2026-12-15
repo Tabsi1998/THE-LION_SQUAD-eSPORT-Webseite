@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequ
 import { api } from "../../lib/api";
 import { activeNotices, nextExpiry, noticeClock, remainingShare, remainingText, type NoticeItem } from "../../lib/tournamentNotices";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
-import { micro, motion, radius, roles } from "../../theme";
+import { micro, motion, radius, roles, typeScale } from "../../theme";
 import { Glow, useReduceMotion } from "../motion";
 import { useLeaving } from "../motion/useLeaving";
 
@@ -141,11 +141,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  eyebrow: { color: roles.honor, fontSize: 10, fontWeight: "800", letterSpacing: 2 },
+  eyebrow: { color: roles.honor, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2 },
   flex: { flex: 1, minWidth: 0 },
   icon: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.4)", borderColor: "rgba(255,215,0,0.45)", borderRadius: radius.sm, borderWidth: 1, height: 36, justifyContent: "center", marginTop: 2, width: 36 },
   left: { backgroundColor: "rgba(255,215,0,0.65)", bottom: 0, height: 2, left: 0, position: "absolute", right: 0, transformOrigin: "left center" },
-  meta: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontVariant: ["tabular-nums"], marginTop: 4 },
+  meta: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontVariant: ["tabular-nums"], marginTop: 4 },
   stack: { gap: 8 },
   text: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", lineHeight: 22, marginTop: 2 },
   where: { color: "rgba(255,255,255,0.45)", letterSpacing: 1 },

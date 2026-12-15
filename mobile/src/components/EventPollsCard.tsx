@@ -8,7 +8,7 @@ import {
   cancelledOptionText, chosenOf, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
   sameChoices, sharePercent, toggleChoice, type EventPoll, type PollResult,
 } from "../lib/eventPolls";
-import { colors, micro, motion, radius, roles } from "../theme";
+import { colors, micro, motion, radius, roles, typeScale } from "../theme";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Glow, Press, StaggerIn, selectFeedback, useReduceMotion } from "./motion";
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2, minWidth: 0 },
   question: { fontSize: 16, fontWeight: "900" },
   quiet: { color: roles.quiet },
-  label: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   ownRow: { alignItems: "center", flexDirection: "row", gap: 8, paddingVertical: 2 },
   choose: { gap: 8 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -3,7 +3,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { activeSites, offersSiteChoice, siteLabel, siteTimeLine, toggleSite } from "../lib/eventSites";
 import type { EventLocation } from "../types";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { Press, selectFeedback } from "./motion";
 import { Body, Muted } from "./Text";
 
@@ -66,7 +66,7 @@ export function EventSiteChoice({ sites, skipped = [], onChange, disabled = fals
 
 const styles = StyleSheet.create({
   box: { borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 6, padding: 12 },
-  legend: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  legend: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   row: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44 },
   rowLast: { opacity: 0.7 },
   checkbox: { alignItems: "center", backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, height: 22, justifyContent: "center", width: 22 },

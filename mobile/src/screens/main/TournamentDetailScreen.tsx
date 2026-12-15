@@ -45,7 +45,7 @@ import { PushOffHint } from "../../components/PushOffHint";
 import { openSignIn } from "../../navigation/rootNavigation";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { TournamentStackParamList } from "../../navigation/types";
-import { colors, radius, numeric } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 import type { Team, Tournament, User } from "../../types";
 import { useShareHeader } from "../../components/HeaderActions";
 import { sharePage } from "../../lib/share";
@@ -1057,7 +1057,7 @@ const styles = StyleSheet.create({
   },
   winnerLabel: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
@@ -1236,7 +1236,7 @@ const styles = StyleSheet.create({
     width: 240,
   },
   roundTitle: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
@@ -1261,12 +1261,12 @@ const styles = StyleSheet.create({
   },
   matchKey: {
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
   status: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   matchRow: {
@@ -1335,7 +1335,7 @@ const styles = StyleSheet.create({
   },
   feeLabel: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",

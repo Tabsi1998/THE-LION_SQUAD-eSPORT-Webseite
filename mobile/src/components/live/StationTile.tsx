@@ -18,7 +18,7 @@ import {
   type QueueStation,
   type StationTone,
 } from "../../lib/liveQueue";
-import { micro, motion, radius, roles, surfaces } from "../../theme";
+import { micro, motion, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Glow, useReduceMotion } from "../motion";
 import { MatchClock } from "./MatchClock";
@@ -285,13 +285,13 @@ const styles = StyleSheet.create({
   block: { marginTop: 12 },
   busyAt: { color: roles.warn, fontSize: 12, marginTop: 2 },
   chip: { alignItems: "center", borderRadius: radius.sm, borderWidth: 1, columnGap: 6, flexDirection: "row", flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2 },
-  chipText: { fontSize: 11, fontWeight: "800", letterSpacing: 1 },
+  chipText: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1 },
   clock: { marginTop: 8 },
   confirm: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.sm, borderWidth: 1, gap: 8, marginTop: 10, padding: 10 },
   confirmText: { color: "rgba(255,255,255,0.75)", fontSize: 13, lineHeight: 18 },
   dot: { backgroundColor: roles.live, borderRadius: 4, height: 7, width: 7 },
   empty: { color: "rgba(255,255,255,0.45)", fontSize: 14, marginTop: 12 },
-  eyebrow: { color: "rgba(255,255,255,0.45)", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
+  eyebrow: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.5 },
   header: { alignItems: "center", columnGap: 8, flexDirection: "row", justifyContent: "space-between" },
   hintBox: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, borderWidth: 1, color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 8, paddingHorizontal: 10, paddingVertical: 8 },
   line: { color: "rgba(255,255,255,0.6)", flexShrink: 1, fontSize: 12 },

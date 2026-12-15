@@ -10,7 +10,7 @@ import { formatWhen } from "../../lib/format";
 import { checkInWindow, NO_RULES_TEXT, placeLine, rulesSummary, rulesText, waitlistLead } from "../../lib/registrationSheet";
 import { basisLabel, costsHint, costsLabel, formatCents, onsiteNotice, paymentMode, quoteTotal, startFeeSummary } from "../../lib/startFee";
 import { useSeasonOverlay } from "../../seasons/anchors";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { Team, Tournament, User } from "../../types";
 
 // Bestätigungs-Blatt der Turnier-Anmeldung (#1904, App-Teil von #1261) - wie im Web (RegistrationSheet.jsx): jede
@@ -304,13 +304,13 @@ const styles = StyleSheet.create({
   },
   grip: { alignSelf: "center", backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 2, height: 4, marginTop: 8, width: 40 },
   head: { borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingBottom: 14, paddingHorizontal: 18, paddingTop: 10 },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "900", letterSpacing: 2 },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 2 },
   close: { alignItems: "center", height: 48, justifyContent: "center", marginRight: -10, marginTop: -6, width: 48 },
   content: { gap: 16, padding: 18 },
   summary: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 12, padding: 14 },
   fact: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
   factIcon: { marginTop: 2 },
-  factLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
+  factLabel: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
   rules: { gap: 4 },
   rulesToggle: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 4, minHeight: 32 },
   rulesToggleText: { color: colors.cyan, fontSize: 12, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 11,
   },
-  feeLabel: { color: colors.gold, fontSize: 11, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
+  feeLabel: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
   feeTotalRow: { alignItems: "baseline", flexDirection: "row", gap: 10, justifyContent: "space-between" },
   checkRow: { alignItems: "flex-start", flexDirection: "row", gap: 10, minHeight: 48, paddingVertical: 6 },
   checkbox: { borderColor: colors.border, borderRadius: radius.lg, borderWidth: 2, height: 18, marginTop: 2, width: 18 },

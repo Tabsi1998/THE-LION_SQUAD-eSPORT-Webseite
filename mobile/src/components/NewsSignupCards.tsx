@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { Body, Muted } from "./Text";
 import { formatDateTime } from "../lib/format";
 import { SIGNUP_STATE, seatsLine, signupAction, signupItems, stateLine, type SignupItem } from "../lib/newsCards";
-import { colors, kindColors, radius, surfaces } from "../theme";
+import { colors, kindColors, radius, surfaces, typeScale } from "../theme";
 import type { NewsPost } from "../types";
 
 // News führen direkt zur Anmeldung (#1912, App-Teil von #1266) - wie NewsSignupCard.jsx im Web: unter dem ersten
@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: "900", lineHeight: 21 },
   meta: { color: "rgba(255,255,255,0.65)", fontSize: 13 },
   seats: { alignItems: "center", flexDirection: "row", gap: 5 },
-  state: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8, marginTop: 2, textTransform: "uppercase" },
+  state: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 0.8, marginTop: 2, textTransform: "uppercase" },
 });

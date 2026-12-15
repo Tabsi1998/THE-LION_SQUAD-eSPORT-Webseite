@@ -33,7 +33,7 @@ import { finishedMatchText, formatMatchKind, isMatchFinished, matchHeadline, slo
 import { viennaWall, wallToIso } from "../../lib/dateChoice";
 import { DateTimeChooser } from "../../components/DateTimeChooser";
 import type { TournamentStackParamList } from "../../navigation/types";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import type { ChatMessage, Tournament } from "../../types";
 import { AttachButton, AttachmentDraftsRow, MessageAttachments, useChatAttachmentDrafts } from "../../components/ChatAttachments";
 import { MessageSticker, StickerButton, StickerPicker } from "../../components/ChatStickers";
@@ -1216,7 +1216,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(240,180,41,0.42)",
   },
   toggleChipText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   toggleChipTextActive: {

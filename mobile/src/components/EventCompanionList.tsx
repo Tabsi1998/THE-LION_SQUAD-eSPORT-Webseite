@@ -7,7 +7,7 @@ import { idSegment } from "../lib/apiIds";
 import { companionStateText } from "../lib/eventCompanions";
 import { WEB_BASE_URL } from "../lib/siteUrls";
 import type { EventCompanion, EventRegistration } from "../types";
-import { colors, radius, roles } from "../theme";
+import { colors, radius, roles, typeScale } from "../theme";
 import { Button } from "./Button";
 import { Glow } from "./motion";
 import { Body, Muted } from "./Text";
@@ -173,7 +173,7 @@ export function EventCompanionList({ eventId, own, onChanged }: { eventId: strin
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   title: { alignItems: "center", flexDirection: "row", gap: 6 },
-  label: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   row: { borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 8, padding: 12 },
   head: { alignItems: "baseline", flexDirection: "row", flexWrap: "wrap", gap: 8 },
   name: { fontWeight: "900" },
