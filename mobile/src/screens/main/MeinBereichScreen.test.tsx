@@ -98,6 +98,19 @@ test("Mitglied: wer ich bin, „Zu tun“ nur mit Pflichtigem, fünf Wege und al
   expect(screen.getByTestId("mein-bereich-liste-rechnungen")).toHaveTextContent(/3 offen/);
 });
 
+test("„Discord verknüpfen“ steht oben, solange der Server es meldet (#2240)", async () => {
+  answers({ "/me/discord-link-hint": { show: true } });
+  await renderBereich();
+  expect(await screen.findByTestId("discord-link-hint")).toBeTruthy();
+});
+
+test("ohne Meldung keine Discord-Karte (#2240)", async () => {
+  answers({ "/me/discord-link-hint": { show: false } });
+  await renderBereich();
+  await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/me/discord-link-hint"));
+  expect(screen.queryByTestId("discord-link-hint")).toBeNull();
+});
+
 test("ein Tipp führt hin: Zu tun, Kachel, Gruppe und der Kopf mit dem eigenen Profil", async () => {
   await renderBereich();
   await waitFor(() => expect(screen.getByTestId("mein-bereich-todo-nummer")).toBeTruthy());

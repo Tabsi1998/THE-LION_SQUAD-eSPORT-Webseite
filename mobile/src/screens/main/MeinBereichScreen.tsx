@@ -5,6 +5,7 @@ import { AccessibilityInfo, Platform, Pressable, RefreshControl, ScrollView, Sty
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
+import { DiscordLinkHint } from "../../components/DiscordLinkHint";
 import { DutyRosterList, useDutyRosters } from "../../components/DutyRosterList";
 import { MediaImage } from "../../components/MediaImage";
 import { Glow, Press, StaggerIn, useReduceMotion } from "../../components/motion";
@@ -181,6 +182,8 @@ function EigenerBereich() {
           <Treffer key="treffer" items={treffer} anfrage={suche} onOpen={(item) => open(einstellungZiel(item))} />
         ) : (
           <View style={styles.sections} testID="mein-bereich-start">
+            {/* „Discord verknüpfen“ (#2240): nur solange kein Discord verknüpft ist - für 30 Tage ausblendbar. */}
+            <DiscordLinkHint />
             <View style={styles.section} testID="mein-bereich-todo">
               <Muted style={styles.sectionTitle} accessibilityRole="header">Zu tun</Muted>
               {!todo.loaded ? (
