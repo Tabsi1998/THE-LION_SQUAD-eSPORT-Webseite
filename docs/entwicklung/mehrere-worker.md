@@ -15,7 +15,7 @@ Stand: Dezember 2026. Zeilen aus `backend/`.
 
 | Was | Wo | Mit mehreren Prozessen |
 | --- | --- | --- |
-| Planer (APScheduler, rund 75 Jobs) | `services/scheduler.py` `start_scheduler` | Nur im Leader. Zusätzlich sperrt jeder Takt für sich (`_single_replica`, Sperre `scheduler:<job>`), auch über Container hinweg. Ohne eigene Sperre: `discord_bot_watch` (nur im Leader) und `ops_reachability` (prüft bei Datenbank-Ausfall ohne Sperre, Meldungen laufen über die Alarm-Sperre) |
+| Planer (APScheduler, rund 75 Jobs) | `services/scheduler.py` `start_scheduler` | Nur im Leader. Zusätzlich sperrt jeder Takt für sich (`_single_replica`, Sperre `scheduler:<job>`), auch über Container hinweg. Ohne eigene Sperre: `discord_bot_watch` und `discord_voice_xp` (nur im Leader, wo der Bot läuft) und `ops_reachability` (prüft bei Datenbank-Ausfall ohne Sperre, Meldungen laufen über die Alarm-Sperre) |
 | Discord-Bot (Gateway) | `services/discord_runtime.py` `BotRunner` | Nur im Leader (`start_if_enabled` fragt `leader.may_run_singletons()`). Vorher je Prozess eine Verbindung: Nachrichten, XP und Beitritte zählten doppelt, Begrüßungen konnten doppelt gehen |
 | Migrationen | `services/migrations.py` | Eigene Sperre (`schema_migration_lock`): einer migriert, die anderen warten |
 | Indizes, Abzeichen, Mailvorlagen, Navigation beim Start | `server.py` `lifespan` | Laufen in jedem Prozess. Upserts – bis auf `seed_default_nav` (liest, dann einfügen): zwei gleichzeitige Starts könnten doppelt anlegen |
