@@ -402,6 +402,55 @@ def _event_places(event: dict, fallback_name: str):
     return places[0] if len(places) == 1 else places
 
 
+# Strukturierte Daten für Termine (#1688): Status, Zeiten in Wiener Zeit, Anmeldung - derselbe Stand wie auf der Seite.
+SCHEMA_EVENT_STATUS = {"cancelled": "https://schema.org/EventCancelled"}
+SCHEMA_ATTENDANCE = {
+    "local": "https://schema.org/OfflineEventAttendanceMode",
+    "online": "https://schema.org/OnlineEventAttendanceMode",
+    "hybrid": "https://schema.org/MixedEventAttendanceMode",
+}
+
+
+def schema_event_status(item: dict) -> str:
+    """Abgesagt heißt in schema.org ``EventCancelled``; alles andere, was öffentlich ist, ist angesetzt."""
+    return SCHEMA_EVENT_STATUS.get(item.get("status"), "https://schema.org/EventScheduled")
+
+
+def schema_moment(value) -> str | None:
+    """Ein Zeitpunkt nach ISO 8601 mit Wiener Zone („2026-05-23T18:00:00+02:00“), ein reiner Tag bleibt der Tag.
+    Gespeichertes ohne Zone gilt als Wiener Uhr (``date_text.as_vienna``) - Suchmaschinen sollen die Uhrzeit nicht raten."""
+    from services.date_text import as_vienna, is_pure_day
+
+    if is_pure_day(value):
+        return str(value).strip()[:10]
+    local = as_vienna(value)
+    return local.replace(microsecond=0).isoformat() if local else None
+
+
+def schema_offer(item: dict, kind: str, url: str) -> dict | None:
+    """Die Anmeldung als ``Offer`` - nur solange sie offen ist oder noch öffnet (``public_phase``), nie bei Absage."""
+    from services.public_phase import derive_public_phase
+
+    state = derive_public_phase(item, kind).get("state")
+    if state not in ("registration_open", "registration_pending"):
+        return None
+    opens = item.get("registration_opens_at") if kind == "event" else item.get("registration_open_from")
+    offer = {
+        "@type": "Offer",
+        "url": url,
+        "availability": "https://schema.org/InStock" if state == "registration_open" else "https://schema.org/PreOrder",
+    }
+    valid_from = schema_moment(opens)
+    if valid_from:
+        offer["validFrom"] = valid_from
+    return offer
+
+
+def compact_json_ld(data: dict) -> dict:
+    """Leere Angaben weglassen - ``"endDate": null`` ist für den Prüfer von Google ein Fehler, kein fehlender Wert."""
+    return {key: value for key, value in data.items() if value not in (None, "", [])}
+
+
 async def event_meta(db, slug: str, base: dict, origin: str) -> dict:
     event, _ = await find_by_slug_or_history(db.events, slug, {"_id": 0})
     if not event or event.get("status") == "draft":
@@ -425,23 +474,27 @@ async def event_meta(db, slug: str, base: dict, origin: str) -> dict:
         "image": image,
         "url": canonical,
         "canonical": canonical,
-        "type": "event",
+        "type": "website",  # og:type kennt kein „event“ (#1688), der Termin steht im JSON-LD
     }
-    meta["json_ld"] = {
+    registration_url = event.get("registration_url")
+    if not (isinstance(registration_url, str) and registration_url.startswith(("https://", "http://"))):
+        registration_url = canonical
+    meta["json_ld"] = compact_json_ld({
         "@context": "https://schema.org",
         "@type": "Event",
         "name": event.get("name"),
         "description": description,
         "image": [image],
-        "startDate": event.get("start_date"),
-        "endDate": event.get("end_date"),
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/MixedEventAttendanceMode" if event.get("is_hybrid") else ("https://schema.org/OnlineEventAttendanceMode" if event.get("is_online") else "https://schema.org/OfflineEventAttendanceMode"),
+        "startDate": schema_moment(event.get("start_date")),
+        "endDate": schema_moment(event.get("end_date")),
+        "eventStatus": schema_event_status(event),
+        "eventAttendanceMode": SCHEMA_ATTENDANCE["hybrid" if event.get("is_hybrid") else ("online" if event.get("is_online") else "local")],
         # Mehrere Standorte (#203): schema.org erlaubt eine Liste von Orten.
         "location": _event_places(event, place),
         "organizer": {"@type": "Organization", "name": event.get("organizer_name") or base["site_name"], "url": event.get("organizer_url") or origin},
+        "offers": schema_offer(event, "event", registration_url),
         "url": meta["canonical"],
-    }
+    })
     return add_breadcrumbs(meta, origin, [("Events", "/events")], event.get("name"))
 
 
@@ -476,19 +529,27 @@ async def tournament_meta(db, slug: str, suffix: str, base: dict, origin: str) -
         "canonical": canonical,
         "type": "website",
     }
-    meta["json_ld"] = {
+    page_url = f"{origin}/tournaments/{current_slug}"
+    mode = tournament.get("event_mode") if tournament.get("event_mode") in SCHEMA_ATTENDANCE else "online"
+    venue = {"@type": "Place", "name": tournament.get("location") or base["site_name"],
+             "address": tournament.get("location") or base["site_name"]}
+    online = {"@type": "VirtualLocation", "url": page_url}
+    meta["json_ld"] = compact_json_ld({
         "@context": "https://schema.org",
         "@type": "SportsEvent",
         "name": title,
         "description": description,
         "image": [image],
-        "startDate": tournament.get("start_date"),
-        "endDate": tournament.get("end_date"),
+        "startDate": schema_moment(tournament.get("start_date")),
+        "endDate": schema_moment(tournament.get("end_date")),
+        "eventStatus": schema_event_status(tournament),
+        "eventAttendanceMode": SCHEMA_ATTENDANCE[mode],
         "sport": tournament_game_label(tournament) or "eSports",
-        "location": {"@type": "Place", "name": tournament.get("location") or "Online / Event"},
+        "location": {"local": venue, "online": online, "hybrid": [venue, online]}[mode],
         "organizer": {"@type": "Organization", "name": base["site_name"], "url": origin},
+        "offers": schema_offer(tournament, "tournament", page_url),
         "url": meta["canonical"],
-    }
+    })
     parents = [("Turniere", "/tournaments")]
     if suffix_label:
         parents.append((title, f"/tournaments/{current_slug}"))
