@@ -1,0 +1,16 @@
+[Unit]
+Description=THE LION SQUAD automatisches Website-Update (nur Release-Tags)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Pfad des Checkouts auf dem Server; liegt er woanders, vor dem Einspielen anpassen (UPDATE.md).
+WorkingDirectory=/root/THE-LION_SQUAD-eSPORT-Webseite
+ExecStart=/usr/bin/bash scripts/auto-update.sh
+User=root
+UMask=0077
+Nice=10
+# Backup, Bauen und eine lange Migration (BACKEND_READY_TIMEOUT) passen hinein; hängt etwas, beendet systemd den Lauf.
+TimeoutStartSec=3h
