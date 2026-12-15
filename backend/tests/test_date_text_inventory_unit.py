@@ -17,6 +17,7 @@ BACKEND = pathlib.Path(__file__).resolve().parents[1]
 OFFICIAL = {
     "services/date_text.py": "die Hilfe selbst (format_official_date)",
     "pdf_service.py": "Urkunden und PDF-Listen - amtliches Datum",
+    "services/pdf_style.py": "Fuß aller PDFs („Erstellt am …“) - amtliches Datum, zog aus pdf_service.py um",
     "services/billing_facts.py": "Rechnungen - amtliches Datum",
     "routes/finance_routes.py": "Rechnungsliste als CSV für den Kassier - amtliches Datum",
     "routes/admin_routes.py": "Texte, die auch in der CSV-Ausfuhr stehen",
