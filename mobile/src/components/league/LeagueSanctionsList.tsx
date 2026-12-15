@@ -5,7 +5,7 @@ import { useSingleFlight } from "../../lib/useSingleFlight";
 import { remainingText } from "../../lib/leagueProcedures";
 import { navigateToUrl } from "../../navigation/rootNavigation";
 import { viennaDateTime } from "../../lib/vienna";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Body, Muted } from "../Text";
 
@@ -138,17 +138,17 @@ export function LeagueSanctionsList({ enabled = true, reloadKey = 0 }: { enabled
 
 const styles = StyleSheet.create({
   badge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
+  badgeText: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase" },
   box: { borderColor: "rgba(255,215,0,0.3)", borderRadius: radius.lg, borderWidth: 1, gap: 6, padding: 10 },
   card: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 6, padding: 12 },
   cyan: { color: colors.cyan, fontWeight: "800" },
   error: { color: "#FF6B60", fontWeight: "800" },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
   input: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, color: colors.white, minHeight: 96, paddingHorizontal: 12, paddingTop: 10, textAlignVertical: "top" },
   link: { justifyContent: "center", minHeight: 44 },
   rowBetween: { alignItems: "flex-start", flexDirection: "row", gap: 8, justifyContent: "space-between" },
   stack: { gap: 8, marginTop: 8 },
   strong: { color: colors.white, fontWeight: "800" },
-  title: { color: "#FF6B60", fontWeight: "900", textTransform: "uppercase" },
+  title: { color: "#FF6B60", fontWeight: "900" },
 });

@@ -11,7 +11,7 @@ import {
   normalizeClockInput, quietHoursProblem, quietSummary, shiftClock, topicModes, type DigestInfo, type DigestRhythm, type NotificationServerInfo,
   type NotificationTopic, type Prefs, type QuietHours, type TopicMode,
 } from "../../../lib/notificationLevels";
-import { colors, radius } from "../../../theme";
+import { colors, radius, typeScale } from "../../../theme";
 import { MatrixToggle, notificationPreferenceKey, profileStyles, shownNotificationChannels, Toggle } from "./parts";
 
 // Benachrichtigungen in Stufen, Themen und Ruhezeit (#2444) - Aufbau und Wörter wie der Reiter im Web (NotificationsTab, #1204/#1206):
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     color: "rgba(255,255,255,0.85)",
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1.2,
     textTransform: "uppercase",
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   levelHint: {
-    fontSize: 11,
+    fontSize: typeScale.label,
   },
   levelDescription: {
     fontSize: 12,
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   overline: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1.4,
     textTransform: "uppercase",

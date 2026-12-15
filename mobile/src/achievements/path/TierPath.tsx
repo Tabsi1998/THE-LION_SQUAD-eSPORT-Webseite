@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { AchievementGroup, AchievementTier } from "../../lib/achievements";
 import { formatWhen } from "../../lib/format";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import { Badge } from "../Badge";
 import { medalTextColor, stageLabel } from "../badgeArt";
 import { MedalMotionFrame, useMedalTap } from "../MedalTap";
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   done: { color: "rgba(255,255,255,0.7)", fontSize: 13 },
   next: { gap: 6 },
   nextLine: { color: "rgba(255,255,255,0.8)", fontSize: 13, lineHeight: 18 },
-  nextMeta: { color: colors.muted, fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  nextMeta: { color: colors.muted, fontSize: typeScale.label, fontWeight: "700", fontVariant: ["tabular-nums"] },
   strong: { color: colors.white, fontWeight: "900" },
   meter: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   meterFill: { height: 6, borderRadius: 3, backgroundColor: colors.cyan },
@@ -267,30 +267,30 @@ const styles = StyleSheet.create({
   lineFill: { position: "absolute", left: 0, top: 0, height: 4 },
   node: { width: NODE_W, alignItems: "center", gap: 2, paddingBottom: 4, borderRadius: radius.sm },
   nodeSelected: { backgroundColor: "rgba(255,255,255,0.04)" },
-  nodeLabel: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 4, maxWidth: NODE_W - 6 },
+  nodeLabel: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 4, maxWidth: NODE_W - 6 },
   nodeAt: { color: colors.white, fontSize: 12, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  nodeDate: { color: "rgba(255,255,255,0.6)", fontSize: 10, fontVariant: ["tabular-nums"] },
+  nodeDate: { color: "rgba(255,255,255,0.6)", fontSize: typeScale.label, fontVariant: ["tabular-nums"] },
   nodeOpen: { color: "rgba(255,255,255,0.35)" },
   detail: { borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", borderLeftWidth: 3, borderRadius: radius.md, padding: 10, gap: 4, backgroundColor: "rgba(255,255,255,0.02)" },
   detailHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2 },
-  detailLabel: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
+  detailLabel: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
   detailName: { color: colors.white, fontSize: 15, fontWeight: "800", flexShrink: 1 },
   detailText: { color: "rgba(255,255,255,0.65)", fontSize: 12, lineHeight: 17 },
   detailSide: { flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 2, marginTop: 2 },
-  chip: { color: colors.gold, fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8, borderWidth: 1, borderColor: "rgba(255,215,0,0.35)", borderRadius: radius.sm, paddingHorizontal: 5, paddingVertical: 1 },
+  chip: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8, borderWidth: 1, borderColor: "rgba(255,215,0,0.35)", borderRadius: radius.sm, paddingHorizontal: 5, paddingVertical: 1 },
   chipQuiet: { color: colors.muted, borderColor: "rgba(255,255,255,0.1)" },
   points: { color: colors.white, fontSize: 12, fontWeight: "900", fontVariant: ["tabular-nums"] },
-  quiet: { color: colors.muted, fontSize: 11, fontVariant: ["tabular-nums"] },
+  quiet: { color: colors.muted, fontSize: typeScale.label, fontVariant: ["tabular-nums"] },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   action: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 5, minHeight: 32 },
   actionOn: { borderColor: "rgba(255,215,0,0.6)", backgroundColor: "rgba(255,215,0,0.1)" },
   actionOff: { opacity: 0.35 },
-  actionText: { color: colors.muted, fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
+  actionText: { color: colors.muted, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
   history: { gap: 4 },
-  historyHead: { color: colors.muted, fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },
+  historyHead: { color: colors.muted, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },
   historyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  historyLabel: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8, minWidth: 54 },
+  historyLabel: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8, minWidth: 54 },
   historyDay: { color: "rgba(255,255,255,0.75)", fontSize: 12, flex: 1, minWidth: 0 },
-  historyPoints: { color: colors.muted, fontSize: 11, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  historyPoints: { color: colors.muted, fontSize: typeScale.label, fontWeight: "800", fontVariant: ["tabular-nums"] },
 });

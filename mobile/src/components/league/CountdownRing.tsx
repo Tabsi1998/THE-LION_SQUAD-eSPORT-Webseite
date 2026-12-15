@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
-import { motion } from "../../theme";
+import { motion, typeScale } from "../../theme";
 import { roles } from "../../theme";
 import { useReduceMotion } from "../motion";
 
@@ -68,7 +68,7 @@ export function CountdownRing({ share, text, label, urgent = false, tone = roles
 const styles = StyleSheet.create({
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
   text: { alignItems: "flex-end" },
-  label: { color: roles.quiet, fontSize: 10, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
+  label: { color: roles.quiet, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
   time: { color: "#FFFFFF", fontSize: 28, fontVariant: ["tabular-nums"], fontWeight: "900" },
   urgent: { color: roles.live },
 });

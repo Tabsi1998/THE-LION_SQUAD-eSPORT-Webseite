@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { api, errorMessage } from "../lib/api";
 import { idSegment, isValidId } from "../lib/apiIds";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 
 // GG (#616, in der App E13 #623): nach einem Match lobt eine Seite die andere - einmal je Match, nur Beteiligte, nur
 // nach dem Ende. Zählt für „Fair Play“ (bekommen) und „Guter Verlierer“ (gegeben); wer wem, sieht niemand. Wie im Web.
@@ -74,5 +74,5 @@ const styles = StyleSheet.create({
   button: { borderColor: "rgba(0,255,136,0.45)" },
   given: { borderColor: "rgba(0,255,136,0.3)", backgroundColor: "rgba(0,255,136,0.1)" },
   pressed: { opacity: 0.6 },
-  text: { color: colors.success, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  text: { color: colors.success, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
 });

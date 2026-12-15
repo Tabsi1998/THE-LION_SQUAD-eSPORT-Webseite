@@ -23,7 +23,7 @@ import {
 } from "../../lib/references";
 import { hostBadge } from "../../lib/seriesPartners";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
-import { colors, roles, surfaces } from "../../theme";
+import { colors, roles, surfaces, typeScale } from "../../theme";
 import { PartnerHostBadge, SessionChips } from "./seriesParts";
 import { FadeIn, staggerDelay } from "../FadeIn";
 import { CountUp, Glow } from "../motion";
@@ -292,13 +292,13 @@ const styles = StyleSheet.create({
   wrap: { gap: 22 },
   head: { gap: 14 },
   titleBlock: { gap: 6 },
-  eyebrow: { color: roles.honor, fontSize: 11, fontWeight: "800", letterSpacing: 2.6, textTransform: "uppercase" },
+  eyebrow: { color: roles.honor, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2.6, textTransform: "uppercase" },
   title: { color: ink.text, fontSize: 28, fontWeight: "900", lineHeight: 30, textTransform: "uppercase" },
   honor: { backgroundColor: surfaces.s1, borderColor: ink.cardLine, borderRadius: 12, borderWidth: 1, flexDirection: "row", paddingVertical: 16 },
   medal: { flex: 1, gap: 4, paddingHorizontal: 12 },
   medalDivider: { borderLeftColor: ink.line, borderLeftWidth: 1 },
   medalCount: { fontSize: 38, fontVariant: ["tabular-nums"], fontWeight: "800", lineHeight: 42 },
-  medalLabel: { color: ink.second, fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  medalLabel: { color: ink.second, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
   facts: { color: ink.quiet, fontSize: 13 },
   section: { gap: 10 },
   card: { backgroundColor: surfaces.s1, borderColor: ink.cardLine, borderRadius: 12, borderWidth: 1, gap: 10, padding: 14 },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: ink.text, fontSize: 16, fontWeight: "700", lineHeight: 20 },
   host: { marginTop: 6 },
   todayChip: { alignItems: "center", backgroundColor: roles.honor, borderRadius: 4, flexDirection: "row", gap: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  todayText: { color: "#06121A", fontSize: 11, fontWeight: "800", letterSpacing: 1.1, textTransform: "uppercase" },
+  todayText: { color: "#06121A", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.1, textTransform: "uppercase" },
   nextRow: { flexDirection: "row", gap: 8, justifyContent: "space-between" },
   nextText: { alignItems: "center", flexDirection: "row", gap: 6 },
   next: { color: ink.second, fontSize: 13 },
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   showcase: { gap: 12, padding: 18 },
   showcaseTop: { alignItems: "center", flexDirection: "row", gap: 14 },
   showcaseEyebrow: { color: roles.honor, fontSize: 12, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
-  showcaseTitle: { color: ink.text, fontSize: 17, fontWeight: "900", lineHeight: 21, textTransform: "uppercase" },
+  showcaseTitle: { color: ink.text, fontSize: 17, fontWeight: "900", lineHeight: 21 },
   showcaseDetail: { color: ink.second, fontSize: 13 },
   lineageTop: { flexDirection: "row", gap: 8, justifyContent: "space-between" },
   lineageTitle: { color: ink.text, fontWeight: "700" },

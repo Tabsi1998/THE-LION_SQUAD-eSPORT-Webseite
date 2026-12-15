@@ -6,7 +6,7 @@ import { MediaImage } from "../MediaImage";
 import { Body, Muted } from "../Text";
 import { ink } from "./parts";
 import type { PoolGroup } from "../../lib/mapPools";
-import { surfaces } from "../../theme";
+import { surfaces, typeScale } from "../../theme";
 
 // Maps mit Bild (#1616, #1974), wie im Web (components/tls/maps/MapPoolView.jsx, maps.css): ein Bild im Seitenverhältnis
 // 16:9 mit dem Namen unten auf einer dunklen Kante; ohne Bild ein ruhiges Feld mit Karten-Symbol. Der Map-Pool je Modus
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   shade: { backgroundColor: "rgba(0,0,0,0.55)", bottom: 0, left: 0, paddingHorizontal: 8, paddingVertical: 4, position: "absolute", right: 0 },
   name: { color: "#FFFFFF", fontSize: 12, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
   pool: { gap: 10 },
-  title: { color: ink.quiet, fontSize: 11, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
+  title: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   hint: { color: ink.muted, fontSize: 13 },
   group: { gap: 8 },
   groupHead: { alignItems: "baseline", flexDirection: "row", gap: 8 },

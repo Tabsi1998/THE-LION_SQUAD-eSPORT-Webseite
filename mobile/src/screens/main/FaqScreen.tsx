@@ -13,7 +13,7 @@ import {
 import { useFaqZugang } from "../../faq/useFaqZugang";
 import { navigateToUrl, targetFromUrl } from "../../navigation/rootNavigation";
 import type { AppStackParamList } from "../../navigation/types";
-import { colors, motion, radius, surfaces } from "../../theme";
+import { colors, motion, radius, surfaces, typeScale } from "../../theme";
 
 // FAQ in der App (#2449, Aufbau wie /faq im Web #2448): oben die Suche über Fragen und Schritte, darunter „Häufige
 // Fragen“ zum Aufklappen, dann alle Bereiche mit Rollen-Filter. Vorne der App-eigene Bereich „LionsAPP“. Mitglieder- und
@@ -465,7 +465,7 @@ export function FaqScreen({ route }: Props = {}) {
 const styles = StyleSheet.create({
   content: { gap: 18, padding: 18, paddingBottom: 36 },
   hero: { gap: 6 },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "900", letterSpacing: 2.4 },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 2.4 },
   suche: {
     alignItems: "center", backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1,
     flexDirection: "row", gap: 8, minHeight: 48, paddingLeft: 12,
@@ -487,14 +487,14 @@ const styles = StyleSheet.create({
   antwortFuss: { alignItems: "center", columnGap: 16, flexDirection: "row", flexWrap: "wrap" },
   linkKnopf: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 48 },
   linkText: { color: colors.cyan, fontWeight: "800" },
-  bereichMarke: { fontSize: 11, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
+  bereichMarke: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
   treffer: { alignItems: "flex-start", borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: "row", gap: 12, minHeight: 56, paddingVertical: 12 },
   trefferMeta: { alignItems: "center", columnGap: 8, flexDirection: "row", flexWrap: "wrap", rowGap: 4 },
   trefferBereich: {
     backgroundColor: "rgba(35,170,225,0.08)", borderColor: "rgba(35,170,225,0.3)", borderRadius: radius.sm, borderWidth: 1, color: colors.cyan,
-    fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase",
+    fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase",
   },
-  trefferArt: { fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase" },
+  trefferArt: { fontSize: typeScale.label, letterSpacing: 1.2, textTransform: "uppercase" },
   trefferTitel: { fontWeight: "800", marginTop: 4 },
   chips: { gap: 8, paddingVertical: 2 },
   chip: {
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   bereichTitel: { fontWeight: "900", textTransform: "uppercase" },
   leerText: { color: colors.muted },
   bald: {
-    borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, borderWidth: 1, fontSize: 10, fontWeight: "900", letterSpacing: 1.2,
+    borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, borderWidth: 1, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.2,
     paddingHorizontal: 6, paddingVertical: 3, textTransform: "uppercase",
   },
   zaehler: { fontSize: 12 },
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     alignItems: "center", backgroundColor: surfaces.base, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1,
     flexDirection: "row", gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8,
   },
-  anleitungArt: { color: colors.cyan, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, textTransform: "uppercase" },
+  anleitungArt: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.2, textTransform: "uppercase" },
   anleitungTitel: { fontWeight: "800" },
   anleitungZahl: { fontSize: 12 },
   kontakt: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 48 },

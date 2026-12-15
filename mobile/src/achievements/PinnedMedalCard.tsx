@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from "react-native-svg";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 import { Badge } from "./Badge";
 import { MATERIAL_LOOKS, MEDAL_TONES } from "./badgeArt.generated";
 import { medalTextColor, stageLabel, stageMaterial } from "./badgeArt";
@@ -182,11 +182,11 @@ const styles = StyleSheet.create({
   inner: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingLeft: 8, paddingRight: 12, borderWidth: 1, borderRadius: 4, overflow: "hidden" },
   legendInner: { borderWidth: 0, borderRadius: 3, paddingVertical: 12, paddingLeft: 6, paddingRight: 10, gap: 10 },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  stage: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },
+  stage: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },
   name: { color: colors.white, fontSize: 14, fontWeight: "700" },
   legendName: { fontSize: 16, fontWeight: "700" },
   flameBox: { width: "100%" },
   twin: { position: "absolute", left: 0, top: 0, opacity: 0 },
-  date: { color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "700", letterSpacing: 0.8, fontVariant: ["tabular-nums"] },
+  date: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontWeight: "700", letterSpacing: 0.8, fontVariant: ["tabular-nums"] },
   ember: { position: "absolute", bottom: -4, width: 3, height: 3, borderRadius: 1.5, shadowOpacity: 1, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } },
 });

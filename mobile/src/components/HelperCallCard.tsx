@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { api, errorMessage } from "../lib/api";
 import { viennaDateTime } from "../lib/vienna";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { Card } from "./Card";
 import { Body, Muted } from "./Text";
 import { Button } from "./Button";
@@ -106,10 +106,10 @@ const styles = StyleSheet.create({
   plan: { color: colors.gold, fontWeight: "800" },
   card: { borderColor: "rgba(255,215,0,0.4)", gap: 8 },
   head: { alignItems: "center", flexDirection: "row", gap: 6 },
-  eyebrow: { color: colors.gold, fontSize: 10, fontWeight: "900", letterSpacing: 1.5 },
+  eyebrow: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.5 },
   row: { alignItems: "center", borderColor: "rgba(255,255,255,0.12)", borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, padding: 10 },
   flex: { flex: 1, gap: 2 },
   strong: { fontWeight: "800" },
-  small: { fontSize: 11 },
+  small: { fontSize: typeScale.label },
   message: { color: colors.success, fontWeight: "800" },
 });

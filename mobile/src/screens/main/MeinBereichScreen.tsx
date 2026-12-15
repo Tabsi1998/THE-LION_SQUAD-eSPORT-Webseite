@@ -22,7 +22,7 @@ import { isGuestUser } from "../../live";
 import { navigateToUrl, openSignIn } from "../../navigation/rootNavigation";
 import type { LooseNavigation } from "../../navigation/types";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
-import { colors, motion, radius } from "../../theme";
+import { colors, motion, radius, typeScale } from "../../theme";
 import { GuestSettings } from "./SettingsScreen";
 
 // Mein Bereich (#2059, #1677): der Tab, früher „Profil“. Alles, was mich betrifft, an einem Ort - wie /mein-bereich im Web:
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   },
   countText: {
     color: colors.black,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   hits: {

@@ -42,7 +42,7 @@ import { nameOf } from "../../lib/seriesFormat";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { openWebsite } from "../../lib/openLink";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, roles, surfaces } from "../../theme";
+import { colors, roles, surfaces, typeScale } from "../../theme";
 
 // Ergebnis einer Runde in der App (#1950, #1974) nach der Handy-Ansicht des Webs (/references/series/<spur>/<saison>/
 // runde/<nr>, freigegebener Entwurf „RundeHandy“): Kopf mit Flagge, Runde und Tag, Pfeile zur vorigen und nächsten Runde;
@@ -332,8 +332,8 @@ const styles = StyleSheet.create({
   head: { borderBottomColor: ink.line, borderBottomWidth: 1, paddingBottom: 14, paddingHorizontal: 16, paddingTop: 18 },
   headRow: { alignItems: "center", flexDirection: "row", gap: 12 },
   flex: { flex: 1, minWidth: 0 },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
-  title: { color: ink.text, fontSize: 22, fontWeight: "900", lineHeight: 26, marginTop: 2, textTransform: "uppercase" },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontVariant: ["tabular-nums"], fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
+  title: { color: ink.text, fontSize: 22, fontWeight: "900", lineHeight: 26, marginTop: 2 },
   subline: { color: ink.second, fontSize: 13, fontVariant: ["tabular-nums"], marginTop: 2 },
   nav: { flexDirection: "row", gap: 6 },
   navButton: { alignItems: "center", backgroundColor: surfaces.s2, borderColor: "rgba(255,255,255,0.12)", borderRadius: 8, borderWidth: 1, height: 44, justifyContent: "center", width: 44 },
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   notice: { marginHorizontal: 16, marginTop: 14 },
   facts: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
   fact: { backgroundColor: surfaces.s1, borderColor: ink.cardLine, borderRadius: 10, borderWidth: 1, gap: 4, minWidth: 150, paddingHorizontal: 12, paddingVertical: 10 },
-  factLabel: { fontSize: 10, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
+  factLabel: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
   factValue: { color: ink.text, fontSize: 15, fontWeight: "800", lineHeight: 19, maxWidth: 220 },
   factSub: { alignItems: "center", flexDirection: "row", flexWrap: "wrap" },
   factSubText: { color: ink.second, fontSize: 12, fontVariant: ["tabular-nums"] },
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   tabOn: { borderBottomColor: colors.cyan },
   tabText: { color: "rgba(255,255,255,0.58)", fontSize: 14, fontWeight: "700" },
   tabTextOn: { color: ink.text },
-  tabTime: { color: ink.quiet, fontSize: 11, fontVariant: ["tabular-nums"] },
+  tabTime: { color: ink.quiet, fontSize: typeScale.label, fontVariant: ["tabular-nums"] },
   body: { paddingHorizontal: 16, paddingTop: 12 },
   rules: { gap: 4, paddingBottom: 10 },
   ruleText: { color: ink.second, fontSize: 13 },
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
   pos: { alignItems: "center", borderRadius: 6, height: 30, justifyContent: "center", width: 30 },
   posText: { color: ink.text, fontSize: 15, fontVariant: ["tabular-nums"], fontWeight: "800" },
   posTextMedal: { color: "#0A0A0A" },
-  posTextOut: { color: ink.quiet, fontSize: 11 },
+  posTextOut: { color: ink.quiet, fontSize: typeScale.label },
   number: { color: ink.muted, fontSize: 17, fontVariant: ["tabular-nums"], fontWeight: "800", minWidth: 22, textAlign: "center" },
   nameLine: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
   name: { color: ink.text, flexShrink: 1, fontSize: 15, fontWeight: "700" },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   nameHidden: { color: "rgba(255,255,255,0.45)", fontStyle: "italic", fontWeight: "500" },
   team: { color: ink.muted, fontSize: 12, marginTop: 1 },
   badge: { borderRadius: 3, borderWidth: 1, overflow: "hidden", paddingHorizontal: 5, paddingVertical: 1 },
-  badgeText: { fontSize: 10, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
+  badgeText: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
   right: { alignItems: "flex-end", minWidth: 72 },
   main: { color: ink.text, fontSize: 15, fontVariant: ["tabular-nums"], fontWeight: "800", textAlign: "right" },
   mainOut: { color: ink.muted, fontSize: 13 },
