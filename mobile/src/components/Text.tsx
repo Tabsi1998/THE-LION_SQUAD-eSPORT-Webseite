@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text as RNText, type TextProps } from "react-native";
 import { mergeRefs, useRoomProbe } from "../seasons/useRoom";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 
 // Schrift der App. Solange eine Saison Deko an Karten hängt, meldet sich jede Zeile für die Platzprüfung (#1295) -
 // Netze, Fledermäuse, Ketten und Wimpel liegen dann nie über Überschriften, Augenbrauen oder Text.
@@ -39,30 +39,42 @@ export function Muted(props: Props) {
   return <ProbedText {...props} base={textStyles.muted} />;
 }
 
+/** Kurze Schilder, Kürzel und Spaltenköpfe (#2597) - die kleinste Stufe, 12 Punkte. */
+export function Label(props: Props) {
+  return <ProbedText {...props} base={textStyles.label} />;
+}
+
 /** Die Grundschriften, etwa für Bausteine mit eigenem Text (Hochzählen, #1969). */
 export const textStyles = StyleSheet.create({
   title: {
     color: colors.white,
-    fontSize: 30,
+    fontSize: typeScale.title,
     fontWeight: "800",
     letterSpacing: 0,
   },
   heading: {
     color: colors.white,
-    fontSize: 20,
+    fontSize: typeScale.heading,
     fontWeight: "800",
     letterSpacing: 0,
   },
   body: {
     color: colors.white,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: typeScale.body,
+    lineHeight: 24,
     letterSpacing: 0,
   },
   muted: {
     color: colors.muted,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: typeScale.muted,
+    lineHeight: 20,
+    letterSpacing: 0,
+  },
+  label: {
+    color: colors.muted,
+    fontSize: typeScale.label,
+    lineHeight: 16,
+    fontWeight: "700",
     letterSpacing: 0,
   },
 });
