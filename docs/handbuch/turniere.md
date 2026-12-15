@@ -138,6 +138,25 @@ Discord, Newsletter und Kalender funktionieren also weiter. Eine eigene Adresse 
 änderst; ist sie schon belegt, kommt eine Zahl dazu (`-2`). Bekommt später ein anderes Turnier den alten Titel, gehört ihm die alte
 Adresse. Bei Events und News ist es genauso ([Events 3.1](events.md#31-event-anlegen-und-veröffentlichen)).
 
+**Aus Vorlage (#1658):** Wiederkehrendes legst du schneller über **Admin → eSports → Turniere → Aus Vorlage** an:
+
+1. **Vorlage wählen** – fertig dabei sind **K.-o. vor Ort** (Einzelausscheidung mit Spiel um Platz 3, die Turnierleitung
+   trägt ein), **Mario-Kart-Serie** (Vorläufe zu viert, die besten zwei kommen weiter, je Lauf vier Rennen) und
+   **Liga-Spieltag** (jeder gegen jeden über Wochen, Termine machen die Teilnehmer aus). Darüber stehen die eigenen Vorlagen.
+2. **Was sich ändert** – nur **Titel**, **Beginn**, **Anmeldeschluss**, **Ort** und wahlweise das **Event**; bei einer fertigen
+   Vorlage dazu das **Spiel** (für die Mario-Kart-Serie ist ein Spiel mit „Mario Kart“ im Namen vorgewählt). Check-in und Ende
+   rechnet die Vorlage vom Beginn aus; ein leerer Anmeldeschluss kommt aus der Vorlage, ein leerer Ort und Beginn im Event vom Event.
+3. **Vorschau zeigen** – rechts (am Handy darunter) stehen alle Einstellungen und Phasen. Erst dann **Als Entwurf anlegen**.
+
+Übernommen werden Format, Teilnahme, Regeln, Preise, Planung (Austragung, Ergebnis, Termine, Fristen), Discord- und
+Anzeige-Einstellungen und die **Phasen** mit ihren Einstellungen. Nie übernommen werden Teilnehmer, Anmeldungen, Spiele,
+Ergebnisse, Zugangs-Links und das **Startgeld** – das stellst du im Entwurf neu ein. Das Turnier entsteht **immer als Entwurf**.
+
+In der Turnierliste hat jede Zeile zwei Knöpfe dafür: **Als Vorlage kopieren** (öffnet dieselbe Seite mit dem Turnier als
+Quelle, der Titel ist vorbelegt) und **Als Vorlage speichern** (fragt einen Namen; die Vorlage steht danach unter „Eigene
+Vorlagen“). Eigene Vorlagen lassen sich dort **umbenennen** und **entfernen** – daraus entstandene Turniere bleiben. Liga-Staffeln
+werden nicht kopiert: Die nächste Season eröffnest du in der Liga ([3.15](#315-liga-anlegen)).
+
 ### 2.2 Anmeldung öffnen
 
 1. Im Turnier oben im **Status**-Feld **Anmeldung offen** wählen. In der Liste geht es für Entwürfe auch mit dem

@@ -11,7 +11,8 @@ vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (_error, fallbac
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/components/tls/AdminLayout", () => ({ AdminLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
-vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
+const promptMock = vi.fn(async () => null);
+vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true, usePrompt: () => promptMock }));
 
 const { default: AdminTournamentsPage } = await import("./AdminTournamentsPage");
 
@@ -221,4 +222,23 @@ test.each([
     authState.isTournamentLead = before.lead;
     authState.user = before.user;
   }
+});
+
+// Turnier aus Vorlage (#1658): „Aus Vorlage“ im Kopf, je Zeile „Als Vorlage kopieren“ und „Als Vorlage speichern“.
+test("die Turnierleitung kopiert ein Turnier als Vorlage oder speichert es unter einem Namen", async () => {
+  apiMock.get.mockResolvedValue({ data: [OWN] });
+  apiMock.post.mockResolvedValue({ data: {} });
+  authState.isTournamentLead = true;
+  render(<MemoryRouter><AdminTournamentsPage /></MemoryRouter>);
+  await screen.findByText("Eigenes Turnier");
+  expect(screen.getByTestId("admin-tournament-from-template")).toHaveAttribute("href", "/admin/tournaments/from-template");
+  expect(screen.getByTestId("admin-tr-copy-eigenes")).toHaveAttribute("href", "/admin/tournaments/from-template?copy=t-own");
+
+  fireEvent.click(screen.getByTestId("admin-tr-save-template-eigenes"));
+  expect(promptMock).toHaveBeenCalledTimes(1);
+  const options = promptMock.mock.calls[0][0];
+  expect(options.defaultValue).toBe("Eigenes Turnier");
+  const problem = await options.submit("  Mittwochs-Cup ");
+  expect(problem).toBe("");
+  expect(apiMock.post).toHaveBeenCalledWith("/tournament-templates", { tournament_id: "t-own", name: "Mittwochs-Cup" });
 });

@@ -317,6 +317,9 @@ CLUB_CONTENT = frozenset({
     # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
     # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_area_templates",
+    # Turnier-Vorlagen (#1658): Name und Einstellungen eines Turniers ohne Teilnehmer, Spiele und Startgeld - nur die Kennung, wer
+    # angelegt bzw. geändert hat.
+    "tournament_templates",
     # Schicht-Sätze als Vorlage (#2718): Name und Schichten (Name, Beginn, Ende) - nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_shift_templates",
     # Sponsoring-Bericht (#2723): je Sponsor ein Entwurf (Zeitraum, Auswahl, Beträge, persönlicher Text) und eigene Ergänzungen

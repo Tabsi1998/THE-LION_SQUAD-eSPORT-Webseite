@@ -193,6 +193,7 @@ const AdminDashboardPage = lazyPage(() => import("@/pages/admin/AdminDashboardPa
 const AdminDutyPage = lazyPage(() => import("@/pages/admin/AdminDutyPage"));
 const AdminTournamentsPage = lazyPage(() => import("@/pages/admin/AdminTournamentsPage"));
 const AdminTournamentNewPage = lazyPage(() => import("@/pages/admin/AdminTournamentNewPage"));
+const AdminTournamentFromTemplatePage = lazyPage(() => import("@/pages/admin/AdminTournamentFromTemplatePage"));
 const AdminTournamentGuidePage = lazyPage(() => import("@/pages/admin/AdminTournamentGuidePage"));
 const AdminTvPage = lazyPage(() => import("@/pages/admin/AdminTvPage"));
 const AdminTournamentEditPage = lazyPage(() => import("@/pages/admin/AdminTournamentEditPage"));
@@ -507,6 +508,7 @@ function App() {
               Liga (so bleibt das Start-Bündel, wie es ist). Die Einzelseite leitet alte Links einer Staffel auf die Staffel-Seite. */}
           <Route path="/admin/tournaments" element={<ProtectedRoute requireTournamentStaff allowLeagueStaff><AdminTournamentsPage /></ProtectedRoute>} />
           <Route path="/admin/tournaments/new" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentNewPage /></ProtectedRoute>} />
+          <Route path="/admin/tournaments/from-template" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentFromTemplatePage /></ProtectedRoute>} />
           <Route path="/admin/tournament-guide" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentGuidePage /></ProtectedRoute>} />
           <Route path="/admin/tv" element={<ProtectedRoute requireArea="tournaments"><AdminTvPage /></ProtectedRoute>} />
           {/* Aushang zum Vor-Ort-Zugang (#1592): eigenes Blatt ohne Admin-Rahmen, zum Drucken. */}
