@@ -37,6 +37,7 @@ import { childSummary, nestUnderEvents } from "@/lib/eventGroups";
 import { LoadState, LoadStaleNotice } from "@/components/tls/LoadState";
 import { useLoad } from "@/hooks/useLoad";
 import { When } from "@/components/tls/When";
+import { Surface } from "@/components/tls/Karten";
 
 // Live-Streams, Clips und Jahreswertung (#2650): Sie holen ihre Daten selbst und stehen erst da, wenn es welche gibt - bis
 // dahin ist an ihrer Stelle nichts. Darum laden sie mit der Startseite nach statt im Start; lädt einer nicht, fehlt nur er.
@@ -428,7 +429,8 @@ function NextUp({ items }) {
     </div>
   );
   return (
-    <div className="tls-reveal-item border border-white/10 rounded-sm bg-[#111] p-5 min-w-0" style={{ "--tls-i": 1 }} data-testid="home-next-up">
+    // Kein Kasten im Kasten (#1310): eine Fläche ohne Rahmen, die Termine trennen Linien.
+    <Surface className="tls-reveal-item p-5 min-w-0" style={{ "--tls-i": 1 }} data-testid="home-next-up">
       <div className="flex items-center justify-between gap-3 min-w-0">
         <div className="tls-type-label text-brand">Nächste Termine</div>
         <div className="shrink-0 flex items-center gap-3">
@@ -442,7 +444,7 @@ function NextUp({ items }) {
           <span key={countdown} className="tls-tick tls-type-section tls-type-num text-white" data-testid="home-countdown-value">{countdown}</span>
         </div>
       )}
-      <div className="mt-4 space-y-3">
+      <div className="mt-3 divide-y divide-white/10">
         {items.map((item) => {
           const key = timelineKey(item);
           const isChanged = changed.has(key);
@@ -456,7 +458,7 @@ function NextUp({ items }) {
               to={item.url}
               data-testid={`home-next-${item.kind}-${item.slug || item.id}`}
               data-changed={isChanged ? "true" : undefined}
-              className={`flex flex-col sm:flex-row sm:items-center gap-3 border border-white/10 hover:border-brand/50 hover:bg-white/[0.03] focus-visible:border-brand/50 rounded-sm p-3 bg-black/20 transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
+              className={`-mx-2 flex flex-col sm:flex-row sm:items-center gap-3 rounded-sm px-2 py-3 hover:bg-white/[0.04] focus-visible:bg-white/[0.04] transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
             >
               <div className="flex items-center gap-3 min-w-0 w-full">
                 <KindIcon kind={item.kind} accent={item.accent_color} />
@@ -482,7 +484,7 @@ function NextUp({ items }) {
           );
         })}
       </div>
-    </div>
+    </Surface>
   );
 }
 
