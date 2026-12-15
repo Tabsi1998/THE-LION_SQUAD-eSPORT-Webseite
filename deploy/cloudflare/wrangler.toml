@@ -1,0 +1,13 @@
+# Cloudflare-Worker „Ausfallseite“ (Gratis-Paket). Anleitung: docs/BETRIEB.md, Abschnitt „Ausfallseite bei Cloudflare“.
+name = "tls-ausfallseite"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Route vor der Website. Bewusst nur lionsquad.at – nicht den Upload-Host (graue Wolke, läuft ohne Cloudflare).
+routes = [
+  { pattern = "lionsquad.at/*", zone_name = "lionsquad.at" },
+]
+
+[vars]
+ORIGIN_TIMEOUT_MS = "10000"

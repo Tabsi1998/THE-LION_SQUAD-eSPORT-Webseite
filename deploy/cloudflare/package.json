@@ -1,0 +1,14 @@
+{
+  "name": "tls-ausfallseite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run && vitest run -c vitest.workers.config.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}
