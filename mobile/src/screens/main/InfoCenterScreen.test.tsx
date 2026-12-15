@@ -46,7 +46,8 @@ beforeEach(() => {
     }
     if (path === "/sponsors") {
       return Promise.resolve({ data: [
-        { id: "s1", name: "Raiffeisen", tier: "main", logo_url: null, banner_url: "https://lionsquad.at/api/static/uploads/dolibarr-partner-7-banner-dark-abc.jpg" },
+        // Banner und Logo als verschiedene Dateien (TAB-745): die Kachel zeigt nur das Banner.
+        { id: "s1", name: "Raiffeisen", tier: "main", logo_url: "https://lionsquad.at/api/static/uploads/dolibarr-partner-7-logo-dark-111.png", banner_url: "https://lionsquad.at/api/static/uploads/dolibarr-partner-7-banner-dark-abc.jpg" },
         { id: "s2", name: "Föger", tier: "bronze", logo_url: null },
         { id: "s3", name: "Omni FM", tier: "gold", logo_url: null },
       ] });
@@ -130,9 +131,11 @@ test("aus Mehr geöffnet ist der Bereich eine eigene Seite: Titel gesetzt, keine
   expect(screen.getByText("Gold")).toBeTruthy();
   expect(screen.getByText("Bronze")).toBeTruthy();
   expect(screen.queryByText("Silber")).toBeNull();
-  // Banner aus dem Vereinsmodul (#880) nur, wo es einen gibt.
+  // Banner aus dem Vereinsmodul (#880) nur, wo es einen gibt - und dann statt des Logos, nie beides (TAB-745).
   expect(screen.getByTestId("sponsor-banner-s1")).toBeTruthy();
+  expect(screen.queryByTestId("sponsor-logo-s1")).toBeNull();
   expect(screen.queryByTestId("sponsor-banner-s2")).toBeNull();
+  expect(screen.getByTestId("sponsor-logo-s2")).toBeTruthy();
 });
 
 test("Erfolge nur, wenn es welche gibt", () => {
