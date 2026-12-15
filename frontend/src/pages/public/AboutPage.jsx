@@ -17,6 +17,7 @@ import { SkeletonDetailHeader } from "@/components/tls/Skeleton";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSeason } from "@/seasons/SeasonContext";
 import { ArrowRight, Mountain, Landmark, Medal, CalendarDays, Cake, Target } from "lucide-react";
+import "./about.css";
 
 // Über den Verein (#406, #1253): keine Seite aus festem Text. Gründung, Zweck und gemeinnützig kommen aus Dolibarr (über
 // den Schalter der Vereinsdaten) oder aus den Handfeldern, die Zahlen werden gezählt, die Spiele kommen aus der Verwaltung,

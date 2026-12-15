@@ -66,3 +66,15 @@ test("Seitenrahmen und Abstands-Reihe stehen im System", () => {
   // Kopfzeile und Inhalt teilen sich die Kante.
   expect(readFileSync(path.join(root, "components/tls/PublicLayout.jsx"), "utf8")).toContain("tls-header__row tls-container");
 });
+
+test("der Zeitstrahl liegt im Seiten-CSS von „Über uns“, nicht im Start (Platz für den Seitenrahmen, #2511)", () => {
+  const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const rel of ["index.css", "styles/system.css", "fonts.css", "App.css"]) {
+    expect(strip(readFileSync(path.join(root, rel), "utf8")), rel).not.toContain(".tls-timeline");
+  }
+  expect(readFileSync(path.join(root, "pages/public/about.css"), "utf8")).toContain(".tls-timeline__item");
+  for (const file of sourceFiles(root)) {
+    const text = readFileSync(file, "utf8");
+    if (text.includes("tls-timeline") && !/^import "\.\/about\.css";$/m.test(text)) throw new Error(`${rel(file)} zeichnet den Zeitstrahl ohne import "./about.css"`);
+  }
+});
