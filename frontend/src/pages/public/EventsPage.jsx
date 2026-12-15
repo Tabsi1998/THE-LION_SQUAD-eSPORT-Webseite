@@ -288,7 +288,7 @@ function EventCard({ card, meta }) {
         {/* Eintritt beim fremden Veranstalter (#1689): „ab 12 €“ bzw. „frei“; solange unbekannt, steht nichts. */}
         {entry && (
           <div className="mt-1 flex min-w-0 items-start gap-1.5 tls-type-small text-white/60" data-testid={`event-card-entry-${e.slug}`}>
-            <Ticket className="mt-0.5 w-3 h-3 shrink-0" aria-hidden="true" /> <span className="tls-wrap line-clamp-1">Eintritt {entry}</span>
+            <Ticket className="mt-0.5 w-3 h-3 shrink-0" aria-hidden="true" /> <span className="tls-wrap">Eintritt {entry}</span>
           </div>
         )}
         {/* Dieselben Wörter wie die Kopfzeile der Event-Seite (#2676): Plätze samt Begleitung „belegt“, Personen als Anmeldungen. */}
