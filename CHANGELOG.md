@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.139.0 (15.12.2026)
+
+### Neu
+
+* „Mein Bereich“ heißt „Einstellungen“ – /einstellungen ohne eigene Übersicht (Teil 2 von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) (#3015)
+* App-Schrift in festen Stufen, Zustands-Schild normal geschrieben (Teil 1) (#3008)
+* automatische Website-Updates aus Release-Tags mit Rückweg und Meldung (#3022)
+* Links auf /einstellungen öffnen die LionsAPP (Teil von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) (#3017)
+* LionsAPP – Reiter „Check-in“ in der Turnierleitung ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 1) (#3003)
+* LionsAPP – Stationen im Cockpit: Umlegen, Räumen, anderes Spiel, alle aufrufen ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 2) (#3009)
+* Mini-Spiel „Löwen-Sprung“ auf der 404-Seite (Teil 1 von [#3018](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3018)) (#3023)
+* Start mit Löwen-Rahmen, Level und „Zu tun“ statt doppelter Gruppenliste (Teil 1 von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) (#3007)
+
+### Fehlerbehebungen
+
+* Shop-Mockups zeigen vorne und hinten die richtige Ansicht (#3014)
+* Warenkorb-Werte in den Shop-Einstellungen speicherbar (#3001)
+
 ## 1.138.1 (14.12.2026)
 
 ### Fehlerbehebungen
