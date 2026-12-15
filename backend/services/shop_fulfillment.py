@@ -421,10 +421,23 @@ class PrintFile:
 
 
 @dataclass(frozen=True, slots=True)
+class MockupStyle:
+    """Ein Mockup-Stil einer Platzierung (``mockup-styles``, #3010): die Ansicht, aus der Printful das Bild macht
+    (``view_name`` „Front“, „Back“ …). ``variant_ids`` ist ``None``, wenn der Stil für alle Varianten gilt."""
+    id: int
+    placement: str
+    technique: str
+    view_name: str
+    category_name: str
+    variant_ids: tuple[int, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class MockupImage:
     variant_id: CatalogVariantId
     placement: str
     url: str
+    style_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -542,7 +555,10 @@ class FulfillmentProvider(Protocol):
 
     async def get_file(self, file_id: int) -> PrintFile: ...
 
+    async def mockup_styles(self, product_id: CatalogProductId) -> tuple[MockupStyle, ...]: ...
+
     async def create_mockup_task(self, product_id: CatalogProductId, variant_ids: tuple[CatalogVariantId, ...],
-                                 placements: tuple[Placement, ...]) -> MockupTask: ...
+                                 placements: tuple[Placement, ...], *,
+                                 style_ids: tuple[int, ...] = ()) -> MockupTask: ...
 
     async def get_mockup_task(self, task_id: int) -> MockupTask: ...

@@ -1444,6 +1444,12 @@ Seite** gefragt: Bilder werden einmal erzeugt, abgelegt und selbst ausgeliefert.
   Printful liefert je Fläche ein Bild; daraus wird die Ansicht (vorne, hinten …). Voraussetzung: gültige Druckdateien
   der Farbe und eine öffentliche https-Adresse der Website (`PUBLIC_BACKEND_URL`), sonst scheitert der Auftrag mit
   Grund.
+- **Ansicht je Fläche (#3010):** Printful erzeugt ein Bild je Variante, **Mockup-Stil** und Platzierung; zeigt ein Stil
+  eine Fläche nicht (Rückansicht für „vorne“), kommt dasselbe Bild unter mehreren Platzierungen. Der Auftrag nennt daher
+  je Fläche einen Stil aus `mockup-styles` (`pick_styles`: Ansicht wie die Fläche, etwa „Back“ für `back`) als
+  `mockup_style_ids`; die Antwort wird über `style_id` zugeordnet (`choose_images`), dasselbe Bild liegt nie unter zwei
+  Ansichten. Ohne Stile (Abruf gescheitert) wählt Printful selbst, mehrdeutige Bilder fallen dann weg. Seit dieser
+  Änderung (Fingerabdruck-Version 2) gelten ältere Mockups als veraltet – „Fehlende Mockups erzeugen“ macht sie neu.
 - **Warteschlange** (`shop_mockup_jobs`): „Mockups erzeugen“ (`POST /api/admin/shop/products/{id}/mockups`, Protokoll
   `shop.product.mockups`) legt je Farbe einen Auftrag an – ohne `force` nur, wo kein aktuelles Mockup da ist. Je Produkt
   und Farbe höchstens ein offener Auftrag (eindeutiger Index auf `active_key`); ändert sich der Aufbau, während Printful

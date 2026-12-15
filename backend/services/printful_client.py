@@ -46,6 +46,7 @@ from services.shop_fulfillment import (
     CatalogCategory, CatalogEntry, CatalogProduct, CatalogProductId, CatalogVariant, CatalogVariantId, Costs, DeliveryEstimate, DraftLine,
     DraftOrder,
     FulfillmentError, FulfillmentInvalid, FulfillmentOrder, FulfillmentPermanent, FulfillmentTransient, MockupImage,
+    MockupStyle,
     MockupTask, MockupTemplate, OPTION_NAME_RE, OrderItem, PLACEMENT_RE, PlacedFile, Placement, PrintArea, PrintFile,
     PrintfulOrderId, ProductOption, ProductPlacementInfo, Rows, TECHNIQUE_RE, check_external_id, check_https_url,
     is_test_external_id, require)
@@ -1198,15 +1199,44 @@ class PrintfulClient:
                 continue
             for image in row.get("mockups") or []:
                 if isinstance(image, dict) and str(image.get("mockup_url") or "").startswith("https://"):
+                    style = image.get("style_id")
                     images.append(MockupImage(variant_id=CatalogVariantId(row["catalog_variant_id"]),
-                                              placement=str(image.get("placement")), url=str(image["mockup_url"])))
+                                              placement=str(image.get("placement")), url=str(image["mockup_url"]),
+                                              style_id=style if type(style) is int else None))
         failures = tuple(str(_dig(item, "detail") or item) for item in data.get("failure_reasons") or [])
         return MockupTask(id=data["id"], status=str(data.get("status") or ""), mockups=tuple(images), failures=failures)
 
+    async def mockup_styles(self, product_id: CatalogProductId) -> tuple[MockupStyle, ...]:
+        """Die Mockup-Stile je Platzierung und Technik (``GET /v2/catalog-products/{id}/mockup-styles``, #3010) - für
+        die Wahl der Ansicht je Fläche. Unlesbare Zeilen und Stile fallen still weg; gibt es keinen, nimmt Printful
+        seine eigene Wahl."""
+        require(product_id, CatalogProductId, "product_id")
+        rows = await self._pages(f"/v2/catalog-products/{product_id.value}/mockup-styles",
+                                 operation="retrieveMockupStylesByProductId")
+        out = []
+        for row in rows:
+            placement, technique = row.get("placement"), row.get("technique")
+            if not (isinstance(placement, str) and PLACEMENT_RE.fullmatch(placement) and isinstance(technique, str)
+                    and TECHNIQUE_RE.fullmatch(technique)) or not isinstance(row.get("mockup_styles"), list):
+                continue
+            for item in row["mockup_styles"]:
+                if not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] < 1:
+                    continue
+                restricted = item.get("restricted_to_variants")
+                variant_ids = tuple(value for value in restricted if type(value) is int) \
+                    if isinstance(restricted, list) and restricted else None
+                out.append(MockupStyle(id=item["id"], placement=placement, technique=technique,
+                                       view_name=str(item.get("view_name") or "")[:80],
+                                       category_name=str(item.get("category_name") or "")[:80],
+                                       variant_ids=variant_ids or None))
+        return tuple(out)
+
     async def create_mockup_task(self, product_id: CatalogProductId, variant_ids: tuple[CatalogVariantId, ...],
-                                 placements: tuple[Placement, ...], *, format: str = "png") -> MockupTask:
+                                 placements: tuple[Placement, ...], *, style_ids: tuple[int, ...] = (),
+                                 format: str = "png") -> MockupTask:
         """Mockups für ein Produkt und seine Varianten anfordern. Kostet nichts; nicht wiederholt (Printful erlaubt
-        nur wenige Aufgaben je Minute). Abholen über ``get_mockup_task``."""
+        nur wenige Aufgaben je Minute). Abholen über ``get_mockup_task``. ``style_ids`` legt die Ansichten fest
+        (#3010) - ohne sie wählt Printful selbst, und gleiche Bilder kommen unter mehreren Platzierungen zurück."""
         require(product_id, CatalogProductId, "product_id")
         if not isinstance(variant_ids, tuple) or not variant_ids or not isinstance(placements, tuple) or not placements:
             raise ValueError("Varianten und Druckflächen als Tupel")
@@ -1216,10 +1246,14 @@ class PrintfulClient:
             require(place, Placement, "placements")
         if format not in ("png", "jpg"):
             raise ValueError("Format png oder jpg")
-        payload = {"format": format, "products": [{
-            "source": "catalog", "catalog_product_id": product_id.value,
-            "catalog_variant_ids": [variant_id.value for variant_id in variant_ids],
-            "placements": [_placement_payload(place) for place in placements]}]}
+        if not isinstance(style_ids, tuple) or not all(type(item) is int and item > 0 for item in style_ids):
+            raise ValueError("Stile als Tupel ganzer Zahlen")
+        product = {"source": "catalog", "catalog_product_id": product_id.value,
+                   "catalog_variant_ids": [variant_id.value for variant_id in variant_ids],
+                   "placements": [_placement_payload(place) for place in placements]}
+        if style_ids:
+            product["mockup_style_ids"] = list(dict.fromkeys(style_ids))
+        payload = {"format": format, "products": [product]}
         rows = _data(await self._request("POST", "/v2/mockup-tasks", operation="createMockupGeneratorTasks",
                                          payload=payload), list)
         if not rows or not isinstance(rows[0], dict):

@@ -7,6 +7,10 @@ Printful **nie beim Aufruf einer Seite**, sondern legt die Bilder einmal ab und 
   Bestellung schicken würde (``shop_print_files.freeze_line``) - mit Beispiel-Gamertag und Beispielnummer, wo der Aufbau
   sie vorsieht. Printful liefert je Fläche ein Bild; daraus werden die Ansichten (vorne, hinten …). Die Beispieldateien
   sind nach dem Auftrag wieder weg.
+- **Ansicht je Fläche (#3010):** Printful macht ein Bild je Variante, **Stil** und Platzierung; zeigt ein Stil eine
+  Fläche nicht, kommt dasselbe Bild unter mehreren Platzierungen. Der Auftrag nennt daher je Fläche einen passenden Stil
+  (``pick_styles``: Ansicht wie die Fläche, „Back“ für hinten), die Antwort wird über den Stil zugeordnet - und nie
+  liegt dasselbe Bild unter zwei Ansichten.
 - **Warteschlange** (``shop_mockup_jobs``): „Mockups erzeugen“ legt je Farbe einen Auftrag an, der Job ``shop_mockups``
   schickt sie nacheinander. Printful erlaubt nur wenige Mockup-Aufgaben je Minute (laut Doku 2 bis 10); der Shop schickt
   höchstens ``SHOP_MOCKUP_TASKS_PER_MINUTE`` (Vorgabe 2) im gleitenden Fenster. 429 (mit ``Retry-After``) hält die ganze
@@ -52,14 +56,17 @@ from services.date_text import as_utc
 from services.log_safe import log_safe, mask_addresses
 from services.shop_common import ShopError, clean_reason, record_admin_action
 from services.shop_fulfillment import (
-    CatalogProductId, CatalogVariantId, FulfillmentError, FulfillmentProvider, FulfillmentTransient, Placement)
+    CatalogProductId, CatalogVariantId, FulfillmentError, FulfillmentProvider, FulfillmentTransient, MockupStyle,
+    Placement)
 
 logger = logging.getLogger("tls-arena.shop-mockups")
 
 JOBS = "shop_mockup_jobs"
 IMAGES = "shop_product_images"
 THROTTLE_ID = "shop_mockup_queue"  # Zeile in ``settings``: Sendezeiten im Fenster und Pause nach 429
-MOCKUP_VERSION = 1  # ändert sich, wenn der Auftrag an Printful anders gebaut wird - dann gelten Bilder als veraltet
+# Ändert sich, wenn der Auftrag an Printful anders gebaut wird - dann gelten Bilder als veraltet.
+# 2: Stil je Fläche (#3010).
+MOCKUP_VERSION = 2
 WIDTHS = (480, 960, 1600)
 WEBP_QUALITY = 82
 MAX_ATTEMPTS = 5
@@ -166,6 +173,53 @@ async def targets(db, product: dict) -> dict[str, dict]:
         raw = json.dumps([MOCKUP_VERSION, sorted(parts)], sort_keys=True)
         out[color] = {"fingerprint": hashlib.sha256(raw.encode()).hexdigest()[:32], "problem": None}
     return out
+
+
+# ================================================================ Ansicht je Fläche (#3010)
+
+def _words(text: str) -> set[str]:
+    return {word for word in re.split(r"[^a-z0-9]+", str(text or "").lower()) if word}
+
+
+def pick_styles(styles: tuple[MockupStyle, ...], placements: list[Placement], variant_id: int) -> dict[str, int]:
+    """Je Fläche der Stil, dessen Ansicht sie zeigt: Stile derselben Platzierung und Technik (und Variante); die
+    Ansicht mit den meisten Wörtern der Fläche gewinnt („Back“ für ``back``, „Left“ für ``sleeve_left``), sonst der
+    erste. Zwei Flächen bekommen nie denselben Stil, solange es einen anderen gibt. Eine Fläche ohne passenden Stil
+    fehlt im Ergebnis."""
+    out: dict[str, int] = {}
+    for place in placements:
+        words = _words(place.placement)
+        candidates = [style for style in styles if style.placement == place.placement
+                      and style.technique == place.technique
+                      and (style.variant_ids is None or variant_id in style.variant_ids)]
+        candidates.sort(key=lambda style: (style.id in out.values(), -len(_words(style.view_name) & words)))
+        if candidates:
+            out[place.placement] = candidates[0].id
+    return out
+
+
+def choose_images(task, variant_id: int | None, styles: dict[str, int]) -> dict[str, str]:
+    """Je Ansicht die Bildadresse aus der Antwort. Mit Stilen nur das Bild des Stils der Fläche (am liebsten mit
+    derselben Platzierung); ohne (alter Auftrag, Printful ohne Stile) nach Platzierung, wobei ein Bild unter mehreren
+    Platzierungen nicht zählt - welche Seite es zeigt, ist dann offen. Dieselbe Adresse nie zweimal, sonst stünde
+    dasselbe Bild unter „vorne“ und „hinten“."""
+    by_style = {style_id: view for view, style_id in styles.items()}
+    images = [image for image in task.mockups if image.variant_id.value == variant_id]
+    if not styles:
+        places: dict[str, set[str]] = {}
+        for image in images:
+            places.setdefault(image.url, set()).add(image.placement)
+        images = [image for image in images if len(places[image.url]) == 1]
+    chosen: dict[str, str] = {}
+    for exact in (True, False):
+        for image in images:
+            view = by_style.get(image.style_id) if styles else image.placement
+            if view is None or view in chosen or image.url in chosen.values():
+                continue
+            if exact and image.placement != view:
+                continue
+            chosen[view] = image.url
+    return chosen
 
 
 # ================================================================ Warteschlange
@@ -320,6 +374,15 @@ async def _submit(db, job: dict, provider: FulfillmentProvider, now: datetime) -
         await _finish(db, job, "failed", error="Für diese Farbe gibt es keine Variante mit Printful-Zuordnung.")
         return "failed"
     variant, printful_variant_id = picked
+    try:
+        styles = await provider.mockup_styles(CatalogProductId(int(product["printful"]["product_id"])))
+    except FulfillmentTransient as exc:
+        return await _retry_or_fail(db, job, exc, now)
+    except FulfillmentError as exc:
+        # Ohne Stile wählt Printful selbst; die Zuordnung verhindert dann wenigstens doppelte Bilder.
+        logger.warning("[shop-mockups] no mockup styles: product=%s reason=%s", log_safe(product["id"]),
+                       _error_text(exc))
+        styles = ()
     files_order_id = f"mockup-{job['id']}-{int(job.get('attempts') or 0) + 1}"
     try:
         files, _sources = await shop_print_files.freeze_line(
@@ -336,6 +399,7 @@ async def _submit(db, job: dict, provider: FulfillmentProvider, now: datetime) -
                                         file_url=url))
         if not placements:
             raise ShopError("Dieses Produkt hat keine Druckdatei.")
+        chosen_styles = pick_styles(styles, placements, printful_variant_id)
     except (ShopError, ValueError) as exc:
         await shop_print_files.discard_order_files(db, files_order_id)
         text = str(exc) if isinstance(exc, ShopError) else NO_PUBLIC_URL
@@ -348,7 +412,8 @@ async def _submit(db, job: dict, provider: FulfillmentProvider, now: datetime) -
     try:
         await _note_sent(db, now)
         task = await provider.create_mockup_task(CatalogProductId(int(product["printful"]["product_id"])),
-                                                 (CatalogVariantId(printful_variant_id),), tuple(placements))
+                                                 (CatalogVariantId(printful_variant_id),), tuple(placements),
+                                                 style_ids=tuple(chosen_styles.values()))
     except FulfillmentTransient as exc:
         return await _retry_or_fail(db, job, exc, now)
     except FulfillmentError as exc:
@@ -357,7 +422,8 @@ async def _submit(db, job: dict, provider: FulfillmentProvider, now: datetime) -
     await db[JOBS].update_one({"id": job["id"]}, {"$set": {
         "state": "submitted", "task_id": task.id, "submitted_at": now.isoformat(), "updated_at": now.isoformat(),
         "fingerprint": target["fingerprint"], "files_order_id": files_order_id,
-        "printful_variant_id": printful_variant_id, "attempts": int(job.get("attempts") or 0) + 1}})
+        "printful_variant_id": printful_variant_id, "styles": chosen_styles,
+        "attempts": int(job.get("attempts") or 0) + 1}})
     if task.status == "completed":
         fresh = await db[JOBS].find_one({"id": job["id"]}, {"_id": 0})
         return await _collect(db, fresh, task)
@@ -472,10 +538,7 @@ async def _collect(db, job: dict, task) -> str:
     if not product:
         await _finish(db, job, "failed", error=GONE)
         return "failed"
-    chosen: dict[str, str] = {}
-    for image in task.mockups:
-        if image.variant_id.value == job.get("printful_variant_id") and image.placement not in chosen:
-            chosen[image.placement] = image.url
+    chosen = choose_images(task, job.get("printful_variant_id"), job.get("styles") or {})
     if not chosen:
         await _finish(db, job, "failed", error=NO_IMAGES)
         return "failed"
