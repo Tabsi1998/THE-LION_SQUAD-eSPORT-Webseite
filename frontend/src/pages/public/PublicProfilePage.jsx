@@ -409,17 +409,19 @@ export default function PublicProfilePage() {
   if (!profile && user && (user.username || "").toLowerCase() === String(username || "").toLowerCase()) {
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6" data-testid="profile-own-private">
-          <h1 className={`tls-type-title ${headNameClass(user.display_name || user.username)}`}>{user.display_name || user.username}</h1>
-          <div className="flex items-center justify-between gap-4 border border-white/10 bg-[#121212] rounded-sm px-4 py-3" data-testid="profile-as-others">
-            <span><span className="block font-bold tls-type-small">So sehen dich andere</span><span className="block tls-type-small text-white/50">{asOthers ? "Nur, was deine Privatsphäre allen zeigt." : "Aus: du siehst auch „Nur für dich“."}</span></span>
-            <AsOthersSwitch on={asOthers} onChange={setAsOthers} />
-          </div>
-          {asOthers ? null : <PrivateBox />}
-          <div className="border border-dashed border-white/15 rounded-sm px-6 py-10 text-center text-white/55">
-            <Lock className="w-7 h-7 mx-auto mb-3 opacity-60" />
-            <p className="font-bold text-white/80">Dein Profil ist privat</p>
-            <p className="mt-1 tls-type-body">Andere sehen dein Profil nicht. Öffentlich stellst du es unter <Link to="/einstellungen/datenschutz" className="text-brand hover:underline">Einstellungen → Datenschutz</Link>.</p>
+        <div className="tls-container tls-section">
+          <div className="tls-read space-y-6" data-testid="profile-own-private">
+            <h1 className={`tls-type-title ${headNameClass(user.display_name || user.username)}`}>{user.display_name || user.username}</h1>
+            <div className="flex items-center justify-between gap-4 border border-white/10 bg-[#121212] rounded-sm px-4 py-3" data-testid="profile-as-others">
+              <span><span className="block font-bold tls-type-small">So sehen dich andere</span><span className="block tls-type-small text-white/50">{asOthers ? "Nur, was deine Privatsphäre allen zeigt." : "Aus: du siehst auch „Nur für dich“."}</span></span>
+              <AsOthersSwitch on={asOthers} onChange={setAsOthers} />
+            </div>
+            {asOthers ? null : <PrivateBox />}
+            <div className="border border-dashed border-white/15 rounded-sm px-6 py-10 text-center text-white/55">
+              <Lock className="w-7 h-7 mx-auto mb-3 opacity-60" />
+              <p className="font-bold text-white/80">Dein Profil ist privat</p>
+              <p className="mt-1 tls-type-body">Andere sehen dein Profil nicht. Öffentlich stellst du es unter <Link to="/einstellungen/datenschutz" className="text-brand hover:underline">Einstellungen → Datenschutz</Link>.</p>
+            </div>
           </div>
         </div>
       </PublicLayout>

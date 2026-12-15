@@ -81,7 +81,7 @@ export default function ShopPage() {
   const products = state.data?.products || [];
   return (
     <PublicLayout>
-      <main className="max-w-6xl mx-auto px-4 py-12" data-testid="shop-page">
+      <main className="tls-container tls-section" data-testid="shop-page">
         <span className="tls-type-label text-brand">Vereinsshop</span>
         <h1 className="tls-type-title mt-2"><ShortCaps>Shop</ShortCaps></h1>
         <p className="mt-3 max-w-2xl tls-type-body text-white/65">

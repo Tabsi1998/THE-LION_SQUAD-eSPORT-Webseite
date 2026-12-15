@@ -89,13 +89,15 @@ export default function EventDutyWishesPage() {
   if (!view) {
     return (
       <PublicLayout>
-        <section className="mx-auto max-w-3xl px-4 py-10">
-          {failed ? (
-            <p className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3 text-white/75" role="alert" data-testid="duty-wishes-error">
-              Die Abfrage konnte gerade nicht geladen werden. Versuch es gleich noch einmal.
-            </p>
-          ) : (<><SkeletonDetailHeader label="Lade die Abfrage" /><SkeletonLines lines={6} className="mt-6" label="Lade die Abfrage" /></>)}
-        </section>
+        <div className="tls-container tls-section">
+          <section className="tls-read">
+            {failed ? (
+              <p className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3 text-white/75" role="alert" data-testid="duty-wishes-error">
+                Die Abfrage konnte gerade nicht geladen werden. Versuch es gleich noch einmal.
+              </p>
+            ) : (<><SkeletonDetailHeader label="Lade die Abfrage" /><SkeletonLines lines={6} className="mt-6" label="Lade die Abfrage" /></>)}
+          </section>
+        </div>
       </PublicLayout>
     );
   }
@@ -103,56 +105,58 @@ export default function EventDutyWishesPage() {
   const open = view.open;
   return (
     <PublicLayout>
-      <form onSubmit={save} className="mx-auto max-w-3xl px-4 pt-6 sm:px-6" data-testid="duty-wishes-page" noValidate>
-        <Breadcrumbs className="mb-4" items={[{ label: "Events", to: "/events" }, { label: view.event.name }, { label: "Schicht-Wünsche" }]} />
-        <header className="mb-8">
-          <h1 className="tls-type-title tls-wrap" data-testid="duty-wishes-title">Welche Schicht passt dir?</h1>
-          <p className="mt-2 text-lg text-white/85 tls-wrap">{view.event.name}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {open ? (
-              <StatusChip kind="waiting" label={`Bis ${wishDeadline(view.deadline_at)}`} testId="duty-wishes-deadline" />
-            ) : (
-              <StatusChip kind="done" label={view.event.cancelled ? "Event abgesagt" : "Frist vorbei"} testId="duty-wishes-deadline" />
-            )}
-            {view.assigned ? (
-              <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} className="inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
-                Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            ) : null}
-          </div>
-          <p className="mt-4 text-white/75">
-            {open ? "Tipp je Tag an, was dir passt. Die Leitung sieht deine Wünsche beim Einteilen und entscheidet – ein Wunsch ist noch keine Einteilung."
-              : "Deine Wünsche lassen sich nicht mehr ändern. Die Leitung teilt ein – du erfährst es, sobald der Dienstplan veröffentlicht ist."}
-          </p>
-          {view.varies ? <p className="mt-2 tls-type-small text-white/55">In manchen Bereichen weichen die Zeiten etwas ab.</p> : null}
-        </header>
-
-        <StaggerIn as="ul" className="space-y-4">
-          {view.days.map((day) => (
-            <li key={day.date}>
-              <DayCard day={day} value={form[day.date] || { choice: "", note: "" }} open={open} glow={savedRound} onChange={(patch) => set(day.date, patch)} />
-            </li>
-          ))}
-        </StaggerIn>
-
-        {problem ? <p className="mt-6 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-wishes-problem">{problem}</p> : null}
-
-        {open ? (
-          // Bleibt beim Scrollen unten stehen - am Handy über der Leiste der Navigation (4rem), ab Desktop am Rand.
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-6 border-t border-white/10 bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0"
-            data-testid="duty-wishes-bar">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="tls-type-small text-white/65" aria-live="polite" data-testid="duty-wishes-dirty">
-                {changes.length ? (changes.length === 1 ? "1 Tag geändert" : `${changes.length} Tage geändert`) : "Alles gespeichert"}
-              </p>
-              <button type="submit" disabled={saving || !changes.length} data-testid="duty-wishes-save"
-                className="tls-btn tls-btn--primary inline-flex min-h-11 items-center justify-center rounded-sm px-5 tls-type-label">
-                {saving ? "Speichere …" : "Wünsche speichern"}
-              </button>
+      <div className="tls-container">
+        <form onSubmit={save} className="max-w-3xl pt-6" data-testid="duty-wishes-page" noValidate>
+          <Breadcrumbs className="mb-4" items={[{ label: "Events", to: "/events" }, { label: view.event.name }, { label: "Schicht-Wünsche" }]} />
+          <header className="mb-8">
+            <h1 className="tls-type-title tls-wrap" data-testid="duty-wishes-title">Welche Schicht passt dir?</h1>
+            <p className="mt-2 text-lg text-white/85 tls-wrap">{view.event.name}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {open ? (
+                <StatusChip kind="waiting" label={`Bis ${wishDeadline(view.deadline_at)}`} testId="duty-wishes-deadline" />
+              ) : (
+                <StatusChip kind="done" label={view.event.cancelled ? "Event abgesagt" : "Frist vorbei"} testId="duty-wishes-deadline" />
+              )}
+              {view.assigned ? (
+                <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} className="inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
+                  Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : null}
             </div>
-          </div>
-        ) : null}
-      </form>
+            <p className="mt-4 text-white/75">
+              {open ? "Tipp je Tag an, was dir passt. Die Leitung sieht deine Wünsche beim Einteilen und entscheidet – ein Wunsch ist noch keine Einteilung."
+                : "Deine Wünsche lassen sich nicht mehr ändern. Die Leitung teilt ein – du erfährst es, sobald der Dienstplan veröffentlicht ist."}
+            </p>
+            {view.varies ? <p className="mt-2 tls-type-small text-white/55">In manchen Bereichen weichen die Zeiten etwas ab.</p> : null}
+          </header>
+
+          <StaggerIn as="ul" className="space-y-4">
+            {view.days.map((day) => (
+              <li key={day.date}>
+                <DayCard day={day} value={form[day.date] || { choice: "", note: "" }} open={open} glow={savedRound} onChange={(patch) => set(day.date, patch)} />
+              </li>
+            ))}
+          </StaggerIn>
+
+          {problem ? <p className="mt-6 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-wishes-problem">{problem}</p> : null}
+
+          {open ? (
+            // Bleibt beim Scrollen unten stehen - am Handy über der Leiste der Navigation (4rem), ab Desktop am Rand.
+            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-6 border-t border-white/10 bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0"
+              data-testid="duty-wishes-bar">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="tls-type-small text-white/65" aria-live="polite" data-testid="duty-wishes-dirty">
+                  {changes.length ? (changes.length === 1 ? "1 Tag geändert" : `${changes.length} Tage geändert`) : "Alles gespeichert"}
+                </p>
+                <button type="submit" disabled={saving || !changes.length} data-testid="duty-wishes-save"
+                  className="tls-btn tls-btn--primary inline-flex min-h-11 items-center justify-center rounded-sm px-5 tls-type-label">
+                  {saving ? "Speichere …" : "Wünsche speichern"}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </form>
+      </div>
     </PublicLayout>
   );
 }

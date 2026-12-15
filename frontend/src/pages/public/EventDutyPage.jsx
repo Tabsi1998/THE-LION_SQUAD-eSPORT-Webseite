@@ -130,13 +130,15 @@ export default function EventDutyPage() {
   if (!data) {
     return (
       <PublicLayout>
-        <section className="mx-auto max-w-3xl px-4 py-10">
-          {failed ? (
-            <p className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3 text-white/75" role="alert" data-testid="event-duty-error">
-              Dein Dienst konnte gerade nicht geladen werden. Versuch es gleich noch einmal.
-            </p>
-          ) : (<><SkeletonDetailHeader label="Lade deinen Dienst" /><SkeletonLines lines={6} className="mt-6" label="Lade deinen Dienst" /></>)}
-        </section>
+        <div className="tls-container tls-section">
+          <section className="tls-read">
+            {failed ? (
+              <p className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3 text-white/75" role="alert" data-testid="event-duty-error">
+                Dein Dienst konnte gerade nicht geladen werden. Versuch es gleich noch einmal.
+              </p>
+            ) : (<><SkeletonDetailHeader label="Lade deinen Dienst" /><SkeletonLines lines={6} className="mt-6" label="Lade deinen Dienst" /></>)}
+          </section>
+        </div>
       </PublicLayout>
     );
   }
@@ -147,157 +149,159 @@ export default function EventDutyPage() {
   const dayTitles = Object.fromEntries((event.days || []).filter((day) => day.title).map((day) => [day.date, day.title]));
   return (
     <PublicLayout>
-      <section className="mx-auto max-w-4xl px-4 py-6 pb-24 sm:px-6" data-testid="event-duty-page">
-        <Breadcrumbs className="mb-4" items={[{ label: "Events", to: "/events" }, ...(event.url ? [{ label: event.name, to: event.url }] : []), { label: "Mein Dienst" }]} />
-        <header className="mb-8">
-          <h1 className="tls-type-title tls-wrap" data-testid="event-duty-title">Mein Dienst</h1>
-          <p className="mt-2 text-lg text-white/85 tls-wrap">
-            {event.name}
-            {eventDays.length ? <span className="text-white/55"> · {formatRange(eventDays[0].start_at, eventDays[eventDays.length - 1].end_at || eventDays[0].start_at)}</span> : null}
-          </p>
-          <p className="mt-1 tls-type-small text-white/50" data-testid="event-duty-stand">Stand vom {formatWhen(data.published_at, { relative: false })}</p>
-          {/* Abgesagt (#2635): deutlich oben - die Dienste darunter bleiben lesbar, sind aber als entfallen markiert. */}
-          {event.cancelled ? (
-            <div className="mt-5 flex flex-wrap items-start gap-3 rounded-sm border border-warn/50 bg-warn/10 px-4 py-3" role="status" data-testid="event-duty-cancelled">
-              <StatusChip status="cancelled" label="Abgesagt" />
-              <p className="min-w-0 flex-1 text-white">
-                <span className="font-semibold">Das Event ist abgesagt – deine Dienste entfallen.</span>{" "}
-                <span className="text-white/75">Du musst nicht kommen. Darunter steht, wie der Plan war.</span>
-              </p>
-            </div>
-          ) : null}
-        </header>
-
-        {/* Schicht-Wünsche (#2718): Die Leitung fragt, welche Schicht passt - bis zur Frist änderbar. */}
-        {data.shift_wishes && !event.cancelled ? (
-          <Link to={data.shift_wishes.url} data-testid="event-duty-wishes"
-            className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-brand/40 bg-brand/[0.06] px-4 py-3 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-            <span className="min-w-0">
-              <span className="block font-semibold text-white">{data.shift_wishes.answered ? "Deine Schicht-Wünsche sind abgegeben" : "Welche Schicht passt dir?"}</span>
-              <span className="block tls-type-small text-white/70">
-                {data.shift_wishes.answered ? "Ändern geht bis " : "Die Leitung fragt – sag es bis "}{wishDeadline(data.shift_wishes.deadline_at)}.
-              </span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-brand">
-              {data.shift_wishes.answered ? "Ansehen" : "Wünsche abgeben"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </Link>
-        ) : null}
-
-        {(data.incoming || []).length ? (
-          <section aria-labelledby="duty-incoming-heading" className="mb-10" data-testid="event-duty-incoming">
-            <h2 id="duty-incoming-heading" className="tls-type-section mb-4">Tausch-Anfragen</h2>
-            <ul className="space-y-3">
-              {data.incoming.map((row) => (
-                <li key={row.id}>
-                  <Glow as="article" active className="block rounded-sm border border-brand/40 bg-brand/[0.06] p-4 sm:p-5" data-testid={`event-duty-incoming-${row.id}`}>
-                    <p className="flex items-center gap-2 font-semibold text-white">
-                      <ArrowLeftRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                      <span className="tls-wrap">{row.from_name} fragt nach einem Tausch</span>
-                    </p>
-                    <dl className="mt-3 grid gap-2 text-white/85 sm:grid-cols-2">
-                      <div className="min-w-0"><dt className="tls-type-label text-white/55">Du übernimmst</dt><dd className="tabular-nums tls-wrap">{row.take_line}</dd></div>
-                      <div className="min-w-0"><dt className="tls-type-label text-white/55">{row.from_name} übernimmt deinen Dienst</dt><dd className="tabular-nums tls-wrap">{row.give_line}</dd></div>
-                    </dl>
-                    <p className="mt-3 tls-type-small text-white/55">Sagst du zu, entscheidet danach die Leitung. Bis dahin bleibt alles, wie es ist.</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => answer(row, true)} disabled={busy} data-testid={`event-duty-incoming-yes-${row.id}`}
-                        className="tls-btn tls-btn--primary inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Zusagen</button>
-                      <button type="button" onClick={() => answer(row, false)} disabled={busy} data-testid={`event-duty-incoming-no-${row.id}`}
-                        className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Ablehnen</button>
-                    </div>
-                  </Glow>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {/* Ansprechperson eines Bereichs (#2635, Stufe 4, Teil 3): dort „geleistet“ für die anderen festhalten. */}
-        {data.contact_done_url ? (
-          <Link to={data.contact_done_url} data-testid="event-duty-contact-done"
-            className="tls-btn tls-btn--secondary mb-8 flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-4 py-3 text-left normal-case tracking-normal">
-            <span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-              <span className="tls-wrap">Du bist Ansprechperson – geleistete Dienste in deinem Bereich festhalten</span></span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-        ) : null}
-
-        <section aria-labelledby="duty-mine-heading" className="mb-12">
-          <h2 id="duty-mine-heading" className="tls-type-section mb-4">Deine Dienste</h2>
-          <div className="space-y-8">
-            {days.map((day, dayIndex) => (
-              <div key={day.date}>
-                <h3 className="tls-type-label mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-white/60">
-                  <span>{dayLabel(day.date)}{dayTitles[day.date] ? ` · ${dayTitles[day.date]}` : ""}</span>
-                  {/* „Halber Tag frei“ (#2718): nur ein Teil der Schichten - der Rest ist frei. */}
-                  {data.day_free?.[day.date] ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-ok/40 bg-ok/10 px-2 py-0.5 normal-case tracking-normal text-white" data-testid={`event-duty-free-${day.date}`}>
-                      <Sun className="h-3.5 w-3.5 text-ok" aria-hidden="true" /> Halber Tag frei · {data.day_free[day.date].text}
-                    </span>
-                  ) : null}
-                </h3>
-                <StaggerIn as="ul" className="space-y-3">
-                  {day.blocks.map((block, index) => (
-                    <li key={block.id}>
-                      <DutyCard block={block} area={areas[block.area_id]} cancelled={event.cancelled} event={event}
-                        glow={!event.cancelled && data.first_seen && dayIndex === 0 && index === 0}
-                        requests={data.requests || []} busy={busy} onAsk={setAsking} onWithdraw={withdraw} />
-                    </li>
-                  ))}
-                </StaggerIn>
-              </div>
-            ))}
-          </div>
-        </section>
-        {asking ? (
-          <DutyRequestSheet block={asking} area={areas[asking.area_id]} areas={data.areas || []} days={event.days || []} saving={busy}
-            swaps={asking.kind === "break" ? [] : swapOptions(plan)} areaNames={Object.fromEntries((data.areas || []).map((area) => [area.id, area.name]))}
-            onClose={() => setAsking(null)} onSubmit={submitRequest} />
-        ) : null}
-
-        {plan.length ? (
-          <section aria-labelledby="duty-plan-heading">
-            <h2 id="duty-plan-heading" className="tls-type-section">Ganzer Plan</h2>
-            <p className="mb-4 mt-1 tls-type-small text-white/55">Wer wann wo ist – nur für die Eingeteilten sichtbar.</p>
-            {plan.length > 1 ? (
-              <div className="tls-swipe mb-4 flex gap-2" role="group" aria-label="Tag" data-testid="event-duty-plan-days">
-                {plan.map((row) => (
-                  <button key={row.date} type="button" onClick={() => setPlanDay(row.date)} aria-pressed={row.date === shownPlan.date}
-                    className={`tls-btn ${row.date === shownPlan.date ? "tls-btn--secondary" : "tls-btn--quiet"} inline-flex min-h-11 shrink-0 items-center rounded-sm px-3 tls-type-label`}>
-                    {dayLabel(row.date)}
-                  </button>
-                ))}
+      <div className="tls-container">
+        <section className="max-w-4xl py-6 pb-24" data-testid="event-duty-page">
+          <Breadcrumbs className="mb-4" items={[{ label: "Events", to: "/events" }, ...(event.url ? [{ label: event.name, to: event.url }] : []), { label: "Mein Dienst" }]} />
+          <header className="mb-8">
+            <h1 className="tls-type-title tls-wrap" data-testid="event-duty-title">Mein Dienst</h1>
+            <p className="mt-2 text-lg text-white/85 tls-wrap">
+              {event.name}
+              {eventDays.length ? <span className="text-white/55"> · {formatRange(eventDays[0].start_at, eventDays[eventDays.length - 1].end_at || eventDays[0].start_at)}</span> : null}
+            </p>
+            <p className="mt-1 tls-type-small text-white/50" data-testid="event-duty-stand">Stand vom {formatWhen(data.published_at, { relative: false })}</p>
+            {/* Abgesagt (#2635): deutlich oben - die Dienste darunter bleiben lesbar, sind aber als entfallen markiert. */}
+            {event.cancelled ? (
+              <div className="mt-5 flex flex-wrap items-start gap-3 rounded-sm border border-warn/50 bg-warn/10 px-4 py-3" role="status" data-testid="event-duty-cancelled">
+                <StatusChip status="cancelled" label="Abgesagt" />
+                <p className="min-w-0 flex-1 text-white">
+                  <span className="font-semibold">Das Event ist abgesagt – deine Dienste entfallen.</span>{" "}
+                  <span className="text-white/75">Du musst nicht kommen. Darunter steht, wie der Plan war.</span>
+                </p>
               </div>
             ) : null}
-            <div className="grid gap-4 md:grid-cols-2" data-testid="event-duty-plan">
-              {shownPlan.areas.map((entry) => {
-                const area = areas[entry.area_id] || { name: "Bereich" };
-                return (
-                  <section key={entry.area_id} className="rounded-sm border border-white/10 bg-[#121212]" aria-labelledby={`plan-area-${entry.area_id}`}>
-                    <h3 id={`plan-area-${entry.area_id}`} className="flex items-center gap-2 border-b border-white/10 px-4 py-3 font-bold text-white">
-                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: area.color }} aria-hidden="true" />
-                      <span className="tls-wrap">{area.name}</span>
-                    </h3>
-                    <ul className="divide-y divide-white/5">
-                      {entry.blocks.map((block) => (
-                        <li key={block.id} className={`flex items-baseline gap-3 px-4 py-2.5 ${block.me ? "tls-you" : ""}`} data-me={block.me ? "true" : undefined}>
-                          <span className={`w-28 shrink-0 tls-type-small tabular-nums ${block.kind === "break" ? "text-white/50" : "text-white/80"}`}>
-                            {rangeText(block.start_at, block.end_at)}
-                          </span>
-                          <span className={`min-w-0 tls-wrap ${block.me ? "font-semibold text-brand" : block.kind === "break" ? "tls-type-small text-white/55" : "text-white"}`}>
-                            {block.kind === "break" ? `Pause · ${block.name}` : block.name}{block.me ? " (du)" : ""}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
+          </header>
+
+          {/* Schicht-Wünsche (#2718): Die Leitung fragt, welche Schicht passt - bis zur Frist änderbar. */}
+          {data.shift_wishes && !event.cancelled ? (
+            <Link to={data.shift_wishes.url} data-testid="event-duty-wishes"
+              className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-brand/40 bg-brand/[0.06] px-4 py-3 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              <span className="min-w-0">
+                <span className="block font-semibold text-white">{data.shift_wishes.answered ? "Deine Schicht-Wünsche sind abgegeben" : "Welche Schicht passt dir?"}</span>
+                <span className="block tls-type-small text-white/70">
+                  {data.shift_wishes.answered ? "Ändern geht bis " : "Die Leitung fragt – sag es bis "}{wishDeadline(data.shift_wishes.deadline_at)}.
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-brand">
+                {data.shift_wishes.answered ? "Ansehen" : "Wünsche abgeben"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </Link>
+          ) : null}
+
+          {(data.incoming || []).length ? (
+            <section aria-labelledby="duty-incoming-heading" className="mb-10" data-testid="event-duty-incoming">
+              <h2 id="duty-incoming-heading" className="tls-type-section mb-4">Tausch-Anfragen</h2>
+              <ul className="space-y-3">
+                {data.incoming.map((row) => (
+                  <li key={row.id}>
+                    <Glow as="article" active className="block rounded-sm border border-brand/40 bg-brand/[0.06] p-4 sm:p-5" data-testid={`event-duty-incoming-${row.id}`}>
+                      <p className="flex items-center gap-2 font-semibold text-white">
+                        <ArrowLeftRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                        <span className="tls-wrap">{row.from_name} fragt nach einem Tausch</span>
+                      </p>
+                      <dl className="mt-3 grid gap-2 text-white/85 sm:grid-cols-2">
+                        <div className="min-w-0"><dt className="tls-type-label text-white/55">Du übernimmst</dt><dd className="tabular-nums tls-wrap">{row.take_line}</dd></div>
+                        <div className="min-w-0"><dt className="tls-type-label text-white/55">{row.from_name} übernimmt deinen Dienst</dt><dd className="tabular-nums tls-wrap">{row.give_line}</dd></div>
+                      </dl>
+                      <p className="mt-3 tls-type-small text-white/55">Sagst du zu, entscheidet danach die Leitung. Bis dahin bleibt alles, wie es ist.</p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button type="button" onClick={() => answer(row, true)} disabled={busy} data-testid={`event-duty-incoming-yes-${row.id}`}
+                          className="tls-btn tls-btn--primary inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Zusagen</button>
+                        <button type="button" onClick={() => answer(row, false)} disabled={busy} data-testid={`event-duty-incoming-no-${row.id}`}
+                          className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Ablehnen</button>
+                      </div>
+                    </Glow>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {/* Ansprechperson eines Bereichs (#2635, Stufe 4, Teil 3): dort „geleistet“ für die anderen festhalten. */}
+          {data.contact_done_url ? (
+            <Link to={data.contact_done_url} data-testid="event-duty-contact-done"
+              className="tls-btn tls-btn--secondary mb-8 flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-4 py-3 text-left normal-case tracking-normal">
+              <span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+                <span className="tls-wrap">Du bist Ansprechperson – geleistete Dienste in deinem Bereich festhalten</span></span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+          ) : null}
+
+          <section aria-labelledby="duty-mine-heading" className="mb-12">
+            <h2 id="duty-mine-heading" className="tls-type-section mb-4">Deine Dienste</h2>
+            <div className="space-y-8">
+              {days.map((day, dayIndex) => (
+                <div key={day.date}>
+                  <h3 className="tls-type-label mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-white/60">
+                    <span>{dayLabel(day.date)}{dayTitles[day.date] ? ` · ${dayTitles[day.date]}` : ""}</span>
+                    {/* „Halber Tag frei“ (#2718): nur ein Teil der Schichten - der Rest ist frei. */}
+                    {data.day_free?.[day.date] ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-sm border border-ok/40 bg-ok/10 px-2 py-0.5 normal-case tracking-normal text-white" data-testid={`event-duty-free-${day.date}`}>
+                        <Sun className="h-3.5 w-3.5 text-ok" aria-hidden="true" /> Halber Tag frei · {data.day_free[day.date].text}
+                      </span>
+                    ) : null}
+                  </h3>
+                  <StaggerIn as="ul" className="space-y-3">
+                    {day.blocks.map((block, index) => (
+                      <li key={block.id}>
+                        <DutyCard block={block} area={areas[block.area_id]} cancelled={event.cancelled} event={event}
+                          glow={!event.cancelled && data.first_seen && dayIndex === 0 && index === 0}
+                          requests={data.requests || []} busy={busy} onAsk={setAsking} onWithdraw={withdraw} />
+                      </li>
+                    ))}
+                  </StaggerIn>
+                </div>
+              ))}
             </div>
           </section>
-        ) : null}
-      </section>
+          {asking ? (
+            <DutyRequestSheet block={asking} area={areas[asking.area_id]} areas={data.areas || []} days={event.days || []} saving={busy}
+              swaps={asking.kind === "break" ? [] : swapOptions(plan)} areaNames={Object.fromEntries((data.areas || []).map((area) => [area.id, area.name]))}
+              onClose={() => setAsking(null)} onSubmit={submitRequest} />
+          ) : null}
+
+          {plan.length ? (
+            <section aria-labelledby="duty-plan-heading">
+              <h2 id="duty-plan-heading" className="tls-type-section">Ganzer Plan</h2>
+              <p className="mb-4 mt-1 tls-type-small text-white/55">Wer wann wo ist – nur für die Eingeteilten sichtbar.</p>
+              {plan.length > 1 ? (
+                <div className="tls-swipe mb-4 flex gap-2" role="group" aria-label="Tag" data-testid="event-duty-plan-days">
+                  {plan.map((row) => (
+                    <button key={row.date} type="button" onClick={() => setPlanDay(row.date)} aria-pressed={row.date === shownPlan.date}
+                      className={`tls-btn ${row.date === shownPlan.date ? "tls-btn--secondary" : "tls-btn--quiet"} inline-flex min-h-11 shrink-0 items-center rounded-sm px-3 tls-type-label`}>
+                      {dayLabel(row.date)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="grid gap-4 md:grid-cols-2" data-testid="event-duty-plan">
+                {shownPlan.areas.map((entry) => {
+                  const area = areas[entry.area_id] || { name: "Bereich" };
+                  return (
+                    <section key={entry.area_id} className="rounded-sm border border-white/10 bg-[#121212]" aria-labelledby={`plan-area-${entry.area_id}`}>
+                      <h3 id={`plan-area-${entry.area_id}`} className="flex items-center gap-2 border-b border-white/10 px-4 py-3 font-bold text-white">
+                        <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: area.color }} aria-hidden="true" />
+                        <span className="tls-wrap">{area.name}</span>
+                      </h3>
+                      <ul className="divide-y divide-white/5">
+                        {entry.blocks.map((block) => (
+                          <li key={block.id} className={`flex items-baseline gap-3 px-4 py-2.5 ${block.me ? "tls-you" : ""}`} data-me={block.me ? "true" : undefined}>
+                            <span className={`w-28 shrink-0 tls-type-small tabular-nums ${block.kind === "break" ? "text-white/50" : "text-white/80"}`}>
+                              {rangeText(block.start_at, block.end_at)}
+                            </span>
+                            <span className={`min-w-0 tls-wrap ${block.me ? "font-semibold text-brand" : block.kind === "break" ? "tls-type-small text-white/55" : "text-white"}`}>
+                              {block.kind === "break" ? `Pause · ${block.name}` : block.name}{block.me ? " (du)" : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+        </section>
+      </div>
     </PublicLayout>
   );
 }

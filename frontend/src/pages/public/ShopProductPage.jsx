@@ -127,83 +127,85 @@ export default function ShopProductPage() {
 
   return (
     <PublicLayout>
-      <main className="max-w-5xl mx-auto px-4 py-12" data-testid="shop-product-page">
-        <Link to="/shop" className="tls-type-small text-brand underline-offset-4 hover:underline">← Zum Shop</Link>
-        {state.loading ? <p className="mt-6 tls-type-body text-white/60" role="status">Lade das Produkt …</p> : null}
-        {state.problem === "notFound" ? (
-          <PublicEmptyState className="mt-6" art="search" title="Dieses Produkt gibt es nicht" description="Vielleicht ist es ausverkauft oder nicht mehr im Shop." primaryAction={{ label: "Zum Shop", to: "/shop" }} />
-        ) : null}
-        {state.problem && state.problem !== "notFound" ? <PublicErrorState className="mt-6" kind={state.problem} onRetry={load} /> : null}
-        {product ? (
-          <div className="mt-6 grid gap-10 lg:grid-cols-2">
-            <section aria-labelledby="shop-product-title" className="min-w-0 space-y-4">
-              <ShopProductGallery images={data.images} color={choice.color} title={product.title} />
-              {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
-              <h1 id="shop-product-title" className="tls-type-title break-words">{product.title}</h1>
-              {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words">{product.description}</p> : null}
-              {areas.length && choice.color ? (
-                <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} onResult={onPreview} />
-              ) : null}
-              <Notes notes={data.notes} personalized={product.personalization?.gamertag || product.personalization?.number} signedIn={signedIn} />
-            </section>
-            <form onSubmit={addToCart} className="min-w-0 space-y-6 rounded-sm border border-white/10 bg-[#121212] p-5" aria-label="Bestellen" data-testid="shop-order-form">
-              <p className="tls-type-heading" data-testid="shop-product-price" aria-live="polite">
-                {variant?.orderable && variant.price_cents != null ? formatCents(variant.price_cents) : "Gerade nicht lieferbar"}
-                {variant?.orderable && data.price_label ? <span className="ml-2 tls-type-label text-brand" data-testid="shop-member-price">{data.price_label}</span> : null}
-              </p>
-              {variant?.price_note ? <p className="-mt-4 tls-type-small text-white/60">{variant.price_note}</p> : null}
-              <Choices legend="Farbe" name="color" options={colors} value={choice.color} swatch
-                onChange={(color) => setChoice((prev) => chooseColor(variants, prev, color))} />
-              <Choices legend="Größe" name="size" options={sizes} value={choice.size}
-                onChange={(size) => setChoice((prev) => ({ ...prev, size }))} />
-              <SizeChart chart={data.size_chart} selected={sizes.find((entry) => entry.size === choice.size) || null} />
-              {signedIn ? (
-                <>
-                  <label className="block max-w-[8rem]">
-                    <span className="block tls-type-label text-white/60 mb-1">Menge</span>
-                    <input type="number" min={1} max={max} value={quantity} className={INPUT} data-testid="shop-quantity"
-                      onChange={(event) => setQuantity(Math.max(1, Math.min(max, Number(event.target.value) || 1)))} />
-                  </label>
-                  {withGamertag ? (
-                    <label className="block">
-                      <span className="block tls-type-label text-white/60 mb-1">Gamertag (optional)</span>
-                      <input value={gamertag} maxLength={24} onChange={(event) => setGamertag(event.target.value)} className={INPUT}
-                        autoComplete="off" data-testid="shop-gamertag" aria-describedby="shop-gamertag-hint" />
-                      <span id="shop-gamertag-hint" className="mt-1 block tls-type-small text-white/60">
-                        {data.gamertag_default ? "Aus deinem Vereinsprofil - du kannst ihn ändern. " : ""}Wird genau so gedruckt, wie in der Vorschau zu sehen.
-                      </span>
-                    </label>
-                  ) : null}
-                  {mustConfirm ? (
-                    <label className="flex items-start gap-3 tls-type-small text-white/85" data-testid="shop-confirm-print">
-                      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={confirmed === confirmKey}
-                        disabled={previewBroken} onChange={(event) => setConfirmed(event.target.checked ? confirmKey : "")} />
-                      <span>Ich habe das Druckbild geprüft: „{gamertag.trim()}“ wird so gedruckt. Personalisierte Artikel sind vom Widerruf ausgenommen.</span>
-                    </label>
-                  ) : null}
-                  <button type="submit" disabled={!canAdd || busy} data-testid="shop-add-to-cart"
-                    className="tls-btn tls-btn--primary w-full min-h-11 py-3 font-black uppercase tracking-wider disabled:opacity-40">
-                    {busy ? "Wird gelegt …" : "In den Warenkorb"}
-                  </button>
-                </>
-              ) : (
-                <Link to={`/login?next=/shop/${encodeURIComponent(product.slug)}`} data-testid="shop-login"
-                  className="tls-btn tls-btn--primary flex w-full min-h-11 items-center justify-center py-3 font-black uppercase tracking-wider">
-                  Anmelden zum Bestellen
-                </Link>
-              )}
-              <div aria-live="polite">
-                {result.ok ? (
-                  <p className="tls-type-small text-ok" data-testid="shop-added">
-                    Liegt im Warenkorb. <Link to="/shop/kasse" className="text-brand underline">Zur Kasse</Link>
-                  </p>
+      <div className="tls-container tls-section">
+        <main className="max-w-5xl" data-testid="shop-product-page">
+          <Link to="/shop" className="tls-type-small text-brand underline-offset-4 hover:underline">← Zum Shop</Link>
+          {state.loading ? <p className="mt-6 tls-type-body text-white/60" role="status">Lade das Produkt …</p> : null}
+          {state.problem === "notFound" ? (
+            <PublicEmptyState className="mt-6" art="search" title="Dieses Produkt gibt es nicht" description="Vielleicht ist es ausverkauft oder nicht mehr im Shop." primaryAction={{ label: "Zum Shop", to: "/shop" }} />
+          ) : null}
+          {state.problem && state.problem !== "notFound" ? <PublicErrorState className="mt-6" kind={state.problem} onRetry={load} /> : null}
+          {product ? (
+            <div className="mt-6 grid gap-10 lg:grid-cols-2">
+              <section aria-labelledby="shop-product-title" className="min-w-0 space-y-4">
+                <ShopProductGallery images={data.images} color={choice.color} title={product.title} />
+                {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
+                <h1 id="shop-product-title" className="tls-type-title break-words">{product.title}</h1>
+                {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words">{product.description}</p> : null}
+                {areas.length && choice.color ? (
+                  <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} onResult={onPreview} />
                 ) : null}
-                {result.error ? <p role="alert" className="tls-type-small text-warn">{result.error}</p> : null}
-              </div>
-            </form>
-          </div>
-        ) : null}
-      </main>
+                <Notes notes={data.notes} personalized={product.personalization?.gamertag || product.personalization?.number} signedIn={signedIn} />
+              </section>
+              <form onSubmit={addToCart} className="min-w-0 space-y-6 rounded-sm border border-white/10 bg-[#121212] p-5" aria-label="Bestellen" data-testid="shop-order-form">
+                <p className="tls-type-heading" data-testid="shop-product-price" aria-live="polite">
+                  {variant?.orderable && variant.price_cents != null ? formatCents(variant.price_cents) : "Gerade nicht lieferbar"}
+                  {variant?.orderable && data.price_label ? <span className="ml-2 tls-type-label text-brand" data-testid="shop-member-price">{data.price_label}</span> : null}
+                </p>
+                {variant?.price_note ? <p className="-mt-4 tls-type-small text-white/60">{variant.price_note}</p> : null}
+                <Choices legend="Farbe" name="color" options={colors} value={choice.color} swatch
+                  onChange={(color) => setChoice((prev) => chooseColor(variants, prev, color))} />
+                <Choices legend="Größe" name="size" options={sizes} value={choice.size}
+                  onChange={(size) => setChoice((prev) => ({ ...prev, size }))} />
+                <SizeChart chart={data.size_chart} selected={sizes.find((entry) => entry.size === choice.size) || null} />
+                {signedIn ? (
+                  <>
+                    <label className="block max-w-[8rem]">
+                      <span className="block tls-type-label text-white/60 mb-1">Menge</span>
+                      <input type="number" min={1} max={max} value={quantity} className={INPUT} data-testid="shop-quantity"
+                        onChange={(event) => setQuantity(Math.max(1, Math.min(max, Number(event.target.value) || 1)))} />
+                    </label>
+                    {withGamertag ? (
+                      <label className="block">
+                        <span className="block tls-type-label text-white/60 mb-1">Gamertag (optional)</span>
+                        <input value={gamertag} maxLength={24} onChange={(event) => setGamertag(event.target.value)} className={INPUT}
+                          autoComplete="off" data-testid="shop-gamertag" aria-describedby="shop-gamertag-hint" />
+                        <span id="shop-gamertag-hint" className="mt-1 block tls-type-small text-white/60">
+                          {data.gamertag_default ? "Aus deinem Vereinsprofil - du kannst ihn ändern. " : ""}Wird genau so gedruckt, wie in der Vorschau zu sehen.
+                        </span>
+                      </label>
+                    ) : null}
+                    {mustConfirm ? (
+                      <label className="flex items-start gap-3 tls-type-small text-white/85" data-testid="shop-confirm-print">
+                        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={confirmed === confirmKey}
+                          disabled={previewBroken} onChange={(event) => setConfirmed(event.target.checked ? confirmKey : "")} />
+                        <span>Ich habe das Druckbild geprüft: „{gamertag.trim()}“ wird so gedruckt. Personalisierte Artikel sind vom Widerruf ausgenommen.</span>
+                      </label>
+                    ) : null}
+                    <button type="submit" disabled={!canAdd || busy} data-testid="shop-add-to-cart"
+                      className="tls-btn tls-btn--primary w-full min-h-11 py-3 font-black uppercase tracking-wider disabled:opacity-40">
+                      {busy ? "Wird gelegt …" : "In den Warenkorb"}
+                    </button>
+                  </>
+                ) : (
+                  <Link to={`/login?next=/shop/${encodeURIComponent(product.slug)}`} data-testid="shop-login"
+                    className="tls-btn tls-btn--primary flex w-full min-h-11 items-center justify-center py-3 font-black uppercase tracking-wider">
+                    Anmelden zum Bestellen
+                  </Link>
+                )}
+                <div aria-live="polite">
+                  {result.ok ? (
+                    <p className="tls-type-small text-ok" data-testid="shop-added">
+                      Liegt im Warenkorb. <Link to="/shop/kasse" className="text-brand underline">Zur Kasse</Link>
+                    </p>
+                  ) : null}
+                  {result.error ? <p role="alert" className="tls-type-small text-warn">{result.error}</p> : null}
+                </div>
+              </form>
+            </div>
+          ) : null}
+        </main>
+      </div>
     </PublicLayout>
   );
 }

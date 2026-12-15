@@ -224,7 +224,7 @@ export default function DashboardPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+      <div className="tls-container tls-section">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 mb-8" data-testid="dashboard-header">
           <DashboardFrame user={user} level={achievements.summary?.level || null} />
           {/* Mit großer Schrift rutscht der Name unter das Bild, statt zu einem Strich zusammengedrückt zu werden (#1155). */}
