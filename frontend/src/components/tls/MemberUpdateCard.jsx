@@ -16,7 +16,7 @@ export function MemberUpdateCard() {
         const latest = data?.update || null;
         if (alive && shouldShowUpdate(latest, seenUpdateId())) setUpdate(latest);
       })
-      .catch(() => {});
+      .catch(() => {}); // Bewusst still: ein Hinweis - scheitert die Abfrage, fehlt die Karte einfach; das Dashboard geht ohne sie.
     return () => { alive = false; };
   }, []);
   if (!update) return null;

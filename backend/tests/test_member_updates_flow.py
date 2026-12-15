@@ -76,21 +76,23 @@ async def test_die_neueste_freigabe_gewinnt_und_aenderung_bleibt_freigegeben(flo
     rows = (await flow.get(ADMIN)).json()["items"]
     assert {row["id"] for row in rows} == {first["id"], second["id"]}
 
-    assert (await flow.delete(f"{ADMIN}/{first['id']}")).status_code == 200
+    deleted = await flow.delete(f"{ADMIN}/{first['id']}")
+    assert deleted.status_code == 200
     assert (await flow.get("/api/member-updates/latest")).json()["update"]["id"] == second["id"]
-    assert (await flow.delete(f"{ADMIN}/{first['id']}")).status_code == 404
+    again = await flow.delete(f"{ADMIN}/{first['id']}")
+    assert again.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_eingaben_werden_geprueft(flow):
     await _editor(flow)
     too_long = "Ein Satz. " * 100
-    assert (await flow.post(ADMIN, json={"title": "", "text": TEXT})).status_code == 422
-    assert (await flow.post(ADMIN, json={"title": "Kurz", "text": "  "})).status_code == 422
-    assert (await flow.post(ADMIN, json={"title": "Kurz", "text": too_long})).status_code == 422
-    assert (await flow.post(ADMIN, json={"title": "Kurz", "text": TEXT, "version": "neu<b>"})).status_code == 422
     # Bilder nur aus dem eigenen Upload - eine fremde Adresse würde jedes Mitglied bei Dritten abrufen lassen.
-    assert (await flow.post(ADMIN, json={"title": "Kurz", "text": TEXT, "image_url": "https://example.com/a.png"})).status_code == 422
+    bad = [{"title": "", "text": TEXT}, {"title": "Kurz", "text": "  "}, {"title": "Kurz", "text": too_long},
+           {"title": "Kurz", "text": TEXT, "version": "neu<b>"}, {"title": "Kurz", "text": TEXT, "image_url": "https://example.com/a.png"}]
+    codes = [(await flow.post(ADMIN, json=body)).status_code for body in bad]
+    assert codes == [422] * len(bad)
+    assert await flow.db.member_updates.count_documents({}) == 0
     ok = await flow.post(ADMIN, json={"title": "Kurz", "text": TEXT, "image_url": "/api/static/uploads/neu_1.webp?v=2"})
     assert ok.status_code == 200, ok.text
     assert ok.json()["image_url"] == "/api/static/uploads/neu_1.webp?v=2"
@@ -103,7 +105,8 @@ async def test_nur_die_redaktion_verwaltet(flow):
     player = await flow.add_user(name="spieler")
     flow.act_as(player)
     assert (await flow.get(ADMIN)).status_code == 403
-    assert (await flow.post(ADMIN, json={"title": "Kurz", "text": TEXT})).status_code == 403
+    refused = await flow.post(ADMIN, json={"title": "Kurz", "text": TEXT})
+    assert refused.status_code == 403
     flow.act_as(None)
     assert (await flow.get(ADMIN)).status_code == 401
 

@@ -29,7 +29,7 @@ function UpdateNotes() {
         setNotes(items);
         if (items[0]) markUpdateSeen(items[0]);
       })
-      .catch(() => {});
+      .catch(() => {}); // Bewusst still: scheitert die Abfrage, steht nur die Liste darunter da - die Seite geht ohne die Notizen.
     return () => { alive = false; };
   }, []);
   if (!notes.length) return null;
