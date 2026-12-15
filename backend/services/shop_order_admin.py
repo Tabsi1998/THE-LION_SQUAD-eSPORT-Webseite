@@ -276,7 +276,8 @@ async def with_mockups(db, order_id: str, items: list[dict]) -> list[dict]:
             variant = await shop_catalog.get_variant(db, variant_id)
             colors[variant_id] = (variant or {}).get("color")
         images = await shop_mockups.color_images(db, item.get("product_id"), colors.get(variant_id))
-        mockup = {"kind": "standard", "views": images, "gamertag_missing": bool(item.get("gamertag"))} if images else None
+        missing = bool(item.get("gamertag"))
+        mockup = {"kind": "standard", "views": images, "gamertag_missing": missing} if images else None
         if mockup is None and item.get("gamertag"):
             mockup = {"kind": "none", "views": [], "gamertag_missing": True}
         out.append({**item, "mockup": mockup})
