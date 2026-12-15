@@ -14,6 +14,17 @@ export const colors = {
   success: "#1FD08E",
 };
 
+// Schrift-Stufen (#2597, App-Teil von #1302) - fünf feste Größen in Punkten, die Schriftart bleibt die des Handys (#1151).
+// Die Bausteine in components/Text.tsx nehmen nur diese Werte; nichts in der App ist kleiner als `typeScale.label`.
+//   title 30 Seitentitel · heading 20 Abschnitte · body 16 Fließtext · muted 14 Nebentext · label 12 Schilder und Kürzel
+export const typeScale = {
+  title: 30,
+  heading: 20,
+  body: 16,
+  muted: 14,
+  label: 12,
+} as const;
+
 // Ecken wie im Web (#1151): dort ist der Grundwert `--radius: 0.125rem` - 2 Punkte (frontend/src/index.css). Karten,
 // Knöpfe, Eingaben und Schilder nehmen ihn; Runde (Avatare, Zahlen-Bubbles) bleiben rund. Ein Test im Web
 // (lib/categoryColors.test.js) hält die Werte gleich.

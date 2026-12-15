@@ -6,6 +6,8 @@
 - Mobile: Turnierleitung → Check-in: Rückfrage vor „Nicht erschienen“, wenn dann jemand von der Warteliste nachrückt – die Meldung nennt die Nachrücker mit Namen; „Turnier ist voll“ fragt nach, bevor überbucht wird. (#2393)
 - Mobile: Turnierleitung → Check-in: Eine ausstehende Anmeldung zeigt „Erst freigeben“ und öffnet dafür die Turnierverwaltung im Web; Startgeld offen bzw. vor Ort steht als Etikett, kassiert wird im Web. (#2393)
 - Mobile: Turnierleitung: Im Status „Check-in“ vor Ort öffnet die Ansicht beim Check-in, solange kein Fall offen ist; ein von selbst gezeigter Reiter springt nicht weg, solange sein Grund gilt. (#2393)
+- Mobile: Schrift: feste Stufen wie im Web – Fließtext 16 statt 15, Nebentext 14 statt 13, neu die kleinste Stufe 12 für Schilder und Kürzel. (#2597)
+- Mobile: Zustands-Schilder („Anmeldung offen“, „Läuft“, „Beendet“) stehen normal geschrieben statt in Großbuchstaben und nie unter 12 Punkten; „Plan A“ bleibt „Plan A“. (#2597)
 
 ## 1.8.0 - 2026-12-13
 

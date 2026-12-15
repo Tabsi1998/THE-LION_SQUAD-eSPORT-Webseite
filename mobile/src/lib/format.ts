@@ -97,6 +97,28 @@ export function formatAgo(value?: DateInput, { now = new Date(), fallback = "" }
 }
 
 /**
+ * Eine Dauer in Worten (#1304, #2597): „154 Tage 16 Std.“, „3 Std. 12 Min.“, „45 Min.“, unter einer Minute „42 Sek.“ -
+ * höchstens zwei Einheiten, die größte zuerst, eine Einheit mit 0 fällt weg. Nie „154T 16h“. Negatives zählt als 0.
+ * `round: "up"` rundet auf ganze Minuten auf (Restzeit bis zu einem Termin). Gegenstück zu formatDuration im Web
+ * (frontend/src/lib/datetime.js), dieselben Fälle: docs/duration-cases.json.
+ */
+export function formatDuration(ms?: number | string | null, { round = "down" }: { round?: "down" | "up" } = {}): string {
+  if (ms === null || ms === undefined || ms === "") return "";
+  const value = Number(ms);
+  if (!Number.isFinite(value)) return "";
+  const safe = Math.max(0, value);
+  const total = round === "up" ? Math.ceil(safe / MINUTE_MS) * 60 : Math.floor(safe / 1000);
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const dayText = (count: number) => `${count} ${count === 1 ? "Tag" : "Tage"}`;
+  if (days) return hours ? `${dayText(days)} ${hours} Std.` : dayText(days);
+  if (hours) return minutes ? `${hours} Std. ${minutes} Min.` : `${hours} Std.`;
+  if (minutes) return `${minutes} Min.`;
+  return `${total % 60} Sek.`;
+}
+
+/**
  * In Großbuchstaben - im Text selbst, nicht über `textTransform` (#1296): Android misst die Zeile sonst mit den kleinen
  * Buchstaben und bricht die breiteren großen um, auf dem Tablet stand von „ANMELDUNG OFFEN“ nur „ANMELDUNG“. Deutsch:
  * aus „ß“ wird „SS“.
@@ -108,7 +130,8 @@ export function upperDe(value?: string | null): string {
 export function formatStatus(value?: string | null) {
   if (!value) return "Offen";
   const key = String(value).trim().toLowerCase();
-  return STATUS_LABELS[key] || humanizeStatus(key);
+  // Unbekanntes behält seine Schreibweise (#2597): „Plan A · noch offen“ wird nicht zu „Plan a · noch offen“.
+  return STATUS_LABELS[key] || humanizeStatus(String(value));
 }
 
 export function formatEventMode(value?: string | null) {

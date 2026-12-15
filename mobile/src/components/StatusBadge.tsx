@@ -3,10 +3,10 @@ import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from "reac
 import { useBranding } from "../branding/BrandingProvider";
 import { useReduceMotion } from "./FadeIn";
 import { whenPhrase, whenText, whenTickMs } from "../lib/countdownRule";
-import { formatStatus, upperDe } from "../lib/format";
+import { formatStatus } from "../lib/format";
 import { phaseTone, type PhaseTone } from "../lib/phaseTone";
 import { colors, radius, roles } from "../theme";
-import { Muted } from "./Text";
+import { Label } from "./Text";
 
 // „neutral“: die Art „soon“ des Webs (#1306) - weiße Schrift, heller Rahmen, ohne Fläche; nur mit `tone` gesetzt.
 export type StatusTone = PhaseTone | "neutral";
@@ -62,10 +62,10 @@ export function StatusBadge({
   return (
     <View style={[styles.badge, toneStyles[tone].badge, style]} accessible accessibilityLabel={text}>
       {phaseState(phase) === "live" ? <LiveDot color={toneStyles[tone].text.color} /> : null}
-      {/* Großbuchstaben im Text selbst (#1296): so misst Android die Zeile richtig - kein Abschneiden auf dem Tablet. */}
+      {/* Normal geschrieben (#2597): Großbuchstaben nur für kurze Kürzel, der Zustand ist ein Wort oder ein halber Satz. */}
       {/* Immer eine Zeile (#1797): Android rundet die gemessene Breite ab und brach „ANGEKÜNDIGT“ vor dem letzten Buchstaben
           um. Passt der Text wirklich nicht, wird die Schrift etwas kleiner statt umzubrechen. */}
-      <Muted
+      <Label
         style={[styles.text, toneStyles[tone].text]}
         textBreakStrategy="simple"
         numberOfLines={1}
@@ -73,8 +73,8 @@ export function StatusBadge({
         minimumFontScale={0.8}
         testID="status-badge-text"
       >
-        {upperDe(text)}
-      </Muted>
+        {text}
+      </Label>
     </View>
   );
 }
@@ -221,7 +221,6 @@ const styles = StyleSheet.create({
     width: 6,
   },
   text: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
   },
 });

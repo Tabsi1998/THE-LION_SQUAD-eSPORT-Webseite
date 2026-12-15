@@ -168,6 +168,9 @@ test("formatWhen: heute, morgen, Wochentag mit Monat, Jahr nur außerhalb des la
 test("Ausgeschieden (#1553): ausgetreten und disqualifiziert auf Deutsch wie im Web (tournamentLabels.js)", () => {
   expect(formatStatus("withdrawn")).toBe("Ausgetreten");
   expect(formatStatus("disqualified")).toBe("Disqualifiziert");
+  // Ein fertiger Text behält Namen und Großbuchstaben (#2597), ein Rohwert wird lesbar.
+  expect(formatStatus("Plan A · noch offen")).toBe("Plan A · noch offen");
+  expect(formatStatus("waiting_for_GP3")).toBe("Waiting for GP3");
 });
 
 // Nachzug #2173: der Teammodus heißt wie TEAM_MODE_LABELS im Web - kein „Squad“ oder „Duo“ mehr.
