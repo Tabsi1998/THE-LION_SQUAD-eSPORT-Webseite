@@ -213,6 +213,9 @@ Eine Benachrichtigung entsteht einmal und geht dann über die Kanäle, die die P
   Account- und Sicherheitsmails bleiben immer aktiv. Mit einem älteren Server zeigt die App die bisherige Ansicht (Kanäle und „Jede Benachrichtigung pro Kanal“).
 - **Android-Kanäle** (in den Handy-Einstellungen einzeln stumm schaltbar):
   - **Aufrufe & Spielstart** – wichtig, mit Gong: „Du bist dran“, „Match startet jetzt“, Erinnerung vor dem Spiel; für die Turnierleitung „Braucht Aufmerksamkeit“.
+  - **Aufrufe & Spielstart (normaler Ton)** – dieselben Meldungen mit dem Ton des Handys statt des Gongs. Die App nutzt ihn, wenn unter
+    **Einstellungen → Benachrichtigungen → Aufruf-Ton** „Normaler Ton“ gewählt ist (Standard: „Eigener Gong“). Die Wahl gilt je Handy, die App meldet sie
+    beim Anmelden des Geräts an den Server (#1164). Android ändert den Ton eines Kanals nie mehr, deshalb ein zweiter Kanal.
   - **Turniere & Events** – Check-in, Ergebnisse, Anmeldungen, Gewinne, Event-Hinweise, „Hinweis der Turnierleitung“ (ein Tipp öffnet die Turnier- bzw. Event-Seite mit dem Banner).
   - **Chats** – Direkt-, Team-, Turnier- und Match-Chat, Erwähnungen, Freundschafts- und Team-Einladungen.
   - **Verein** – Vereinsintern, News, Mitgliedschaft, Rechnungen und die Sammelmeldung nach der Ruhezeit.

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import hashlib
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -55,6 +55,8 @@ class MobilePushTokenCreate(BaseModel):
     channels: int | None = Field(default=None, ge=1, le=99)
     # App-Sperre am Gerät an (#1052): Pushes ohne Inhalt. Eine ältere App meldet nichts - dann bleibt alles, wie es war.
     private: bool | None = None
+    # Aufruf-Ton am Gerät (#1164): „gong“ (eigener Gong, Standard) oder „plain“ (normaler Ton, zweiter Aufruf-Kanal).
+    call_sound: Literal["gong", "plain"] | None = None
     # Zufällige Kennung der Installation aus dem SecureStore der App (#2467), keine Hardware-ID. Meldet dieselbe
     # Installation einen neuen Token, ersetzt er den alten Eintrag. Eine ältere App schickt keine.
     installation_id: str | None = Field(default=None, min_length=16, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
@@ -949,6 +951,7 @@ async def register_mobile_push_token(body: MobilePushTokenCreate, user: dict = D
     # Die Kanäle des Geräts (#1138): eine ältere App meldet nichts und bekommt weiter die zwei alten Kanäle.
     channel_set = {"channel_set": body.channels} if body.channels else {}
     private_content = {"private_content": body.private} if body.private is not None else {}
+    call_sound = {"call_sound": body.call_sound} if body.call_sound else {}
     installation = body.installation_id
     replaced: list[dict] = []
     if installation:
@@ -956,13 +959,15 @@ async def register_mobile_push_token(body: MobilePushTokenCreate, user: dict = D
         # „ohne Inhalt“ hängen am Gerät und gehen mit, wenn die App sie diesmal nicht meldet.
         replaced = await db.mobile_push_tokens.find(
             {"installation_id": installation, "token": {"$ne": token}},
-            {"_id": 0, "token": 1, "user_id": 1, "channel_set": 1, "private_content": 1, "updated_at": 1},
+            {"_id": 0, "token": 1, "user_id": 1, "channel_set": 1, "call_sound": 1, "private_content": 1, "updated_at": 1},
         ).sort("updated_at", -1).to_list(50)
         own = [row for row in replaced if row.get("user_id") == user["id"]] or replaced
         if own and not channel_set and own[0].get("channel_set"):
             channel_set = {"channel_set": own[0]["channel_set"]}
         if own and not private_content and own[0].get("private_content") is not None:
             private_content = {"private_content": own[0]["private_content"]}
+        if own and not call_sound and own[0].get("call_sound"):
+            call_sound = {"call_sound": own[0]["call_sound"]}
     await db.mobile_push_tokens.update_one(
         {"token": token},
         {
@@ -976,6 +981,7 @@ async def register_mobile_push_token(body: MobilePushTokenCreate, user: dict = D
                 **({"installation_id": installation} if installation else {}),
                 **channel_set,
                 **private_content,
+                **call_sound,
             },
             "$setOnInsert": {"created_at": now},
             # Wieder angemeldet: die Frist für alte Geräte (#2467) läuft nicht mehr.
