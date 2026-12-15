@@ -11,11 +11,12 @@ deutsche Sätze; Anschriften stehen nie im Log.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from auth import get_current_user
 from database import get_db
-from services import shop_cart, shop_checkout, shop_gamertag, shop_storefront
+from services import shop_buyer_mockups, shop_cart, shop_checkout, shop_gamertag, shop_storefront
 from services.printful_client import PrintfulClient
 from services.rate_limit import enforce_rate_limit
 from services.shop_access import require_shop_viewer
@@ -27,7 +28,9 @@ router = APIRouter(prefix="/api/shop", tags=["shop"])
 BODY_LIMIT_BYTES = 16 * 1024
 BUSY = "Zu viele Anfragen an den Shop. Bitte warte noch {wait}."
 # (Anfragen, Sekunden) je Konto; die Vorschau (#1712) rendert bei jedem Tippen nach einer kurzen Pause.
-LIMITS = {"cart": (60, 60), "quote": (30, 60), "order": (10, 300), "preview": (40, 60)}
+# Das Gamertag-Mockup (#1710) geht an Printful und teilt sich dort ein kleines Limit mit allen - daher knapp.
+LIMITS = {"cart": (60, 60), "quote": (30, 60), "order": (10, 300), "preview": (40, 60), "mockup": (6, 300),
+          "mockup_status": (60, 60)}
 PNG_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
                "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer"}
 
@@ -37,7 +40,8 @@ def body_limits() -> dict:
     def small() -> tuple[int, str]:
         return BODY_LIMIT_BYTES, "Anfrage zu groß (höchstens 16 KB)."
 
-    return {"/api/shop/cart": small, "/api/shop/checkout/quote": small, "/api/shop/checkout/orders": small}
+    return {"/api/shop/cart": small, "/api/shop/checkout/quote": small, "/api/shop/checkout/orders": small,
+            "/api/shop/checkout/mockups": small}
 
 
 class Line(BaseModel):
@@ -186,6 +190,39 @@ async def checkout_order(body: OrderRequest, request: Request, me: dict = Depend
     except (ShopError, LookupError, FulfillmentError) as exc:
         raise _refused(exc) from exc
     return {"order": order, "created": created}
+
+
+@router.get("/checkout/mockups")
+async def checkout_mockups(request: Request, me: dict = Depends(get_current_user), _viewer=Depends(require_shop_viewer())):
+    """Stand der Gamertag-Mockups der Kasse (#1710) - die Kasse fragt nach, bis alle fertig sind."""
+    await _limit(request, me, "mockup_status")
+    db = get_db()
+    cart = await shop_cart.view(db, me)
+    return await shop_buyer_mockups.status(db, me, cart["items"])
+
+
+@router.post("/checkout/mockups")
+async def request_checkout_mockups(request: Request, me: dict = Depends(get_current_user),
+                                   _viewer=Depends(require_shop_viewer())):
+    """Gamertag-Mockups für den eigenen Warenkorb anfordern (#1710) - je Konto gedrosselt, höchstens
+    ``OPEN_PER_BUYER`` offen. Die Positionen kommen aus dem Warenkorb, nie aus der Anfrage."""
+    await _limit(request, me, "mockup")
+    db = get_db()
+    cart = await shop_cart.view(db, me)
+    try:
+        return await shop_buyer_mockups.request(db, me, cart["items"])
+    except ShopError as exc:
+        raise HTTPException(429, str(exc)) from exc
+
+
+@router.get("/checkout/mockups/{mockup_id}/{view}/{name}")
+async def checkout_mockup_file(mockup_id: str, view: str, name: str, me: dict = Depends(get_current_user),
+                               _viewer=Depends(require_shop_viewer())):
+    """Ein Bild des eigenen Gamertag-Mockups - fremde und unbekannte sind 404, nie zwischengespeichert."""
+    path = await shop_buyer_mockups.file_for(get_db(), me, mockup_id[:64], view[:40], name[:16])
+    if path is None:
+        raise HTTPException(404, "Nicht gefunden.")
+    return FileResponse(path, media_type="image/webp", headers=PNG_HEADERS)
 
 
 @router.get("/orders/mine/{order_id}")

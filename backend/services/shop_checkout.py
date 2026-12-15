@@ -26,7 +26,8 @@ from datetime import timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from services import payment_qr, shop_cart, shop_catalog, shop_config, shop_orders, shop_print_files
+from services import (payment_qr, shop_buyer_mockups, shop_cart, shop_catalog, shop_config, shop_orders,
+                      shop_print_files)
 from services.date_text import as_utc
 from services.shop_common import ShopConflict, ShopError
 from services.shop_fulfillment import FulfillmentProvider
@@ -112,7 +113,10 @@ async def overview(db, user: dict, *, idempotency_key: str | None = None) -> dic
         placed = order["id"] if order else None
     cart = await shop_cart.view(db, user)
     preview, number = await _personalized(db, cart["items"])
+    # Positionen mit Gamertag brauchen vor dem Bestellen ein Mockup mit dem eigenen Namen (#1710, ``shop_buyer_mockups``).
+    mockup = [row["position"] for row in cart["items"] if row.get("orderable") and row.get("gamertag")]
     return {"placed_order_id": placed, "cart": cart, "preview_positions": preview, "number_positions": number,
+            "mockup_positions": mockup,
             "number_consent": shop_orders.number_consent_terms(), "terms": dict(TERMS), "countries": list(COUNTRIES),
             "payment": {"method": "transfer", "due_days": PAYMENT_DAYS, "note": SHIPPING_NOTE}}
 
@@ -183,6 +187,10 @@ async def place(db, user: dict, *, idempotency_key: str, billing_address: Any, s
     preview, _number = await _personalized(db, cart["items"])
     if preview and preview_confirmed is not True:
         raise ShopError(PREVIEW_MISSING)
+    # Ohne fertiges Mockup mit dem eigenen Gamertag wird nicht bestellt (#1710) - auch nicht, wenn keines möglich ist.
+    missing = await shop_buyer_mockups.missing_for_order(db, user, cart["items"])
+    if missing:
+        raise ShopError(missing)
     if isinstance(expected_total_cents, bool) or not isinstance(expected_total_cents, int):
         raise ShopError(TOTAL_MISSING)
     lines = _lines(cart, list(number_consent or []))
@@ -198,6 +206,8 @@ async def place(db, user: dict, *, idempotency_key: str, billing_address: Any, s
         db, user_id=user["id"], idempotency_key=idempotency_key, buyer_kind=kind, lines=lines,
         shipping_estimate_cents=None, billing_address=billing, shipping_address=shipping, actor_id=user["id"],
         payment_rules=await payment_rules(db), provider=provider, checkout=checkout)
+    if created:
+        await shop_buyer_mockups.mark_ordered(db, user["id"], cart["items"], order["id"])
     await shop_cart.clear(db, user["id"])
     return await summary(db, order), created
 

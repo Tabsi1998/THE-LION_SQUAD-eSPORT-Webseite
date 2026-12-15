@@ -133,6 +133,11 @@ BUYER_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "Bestellen (#1714): Positionen nur aus dem eigenen Warenkorb, Schlüssel je Konto, Ratenlimit.",
     ("GET", "/api/shop/orders/mine/{order_id}", _BUYER_FILE):
         "Zusammenfassung der eigenen Bestellung (#1714) - fremde Bestellungen sind 404.",
+    ("GET", "/api/shop/checkout/mockups", _BUYER_FILE): "Stand der eigenen Gamertag-Mockups der Kasse (#1710).",
+    ("POST", "/api/shop/checkout/mockups", _BUYER_FILE):
+        "Gamertag-Mockups für den eigenen Warenkorb anfordern (#1710) - je Konto gedrosselt und gedeckelt.",
+    ("GET", "/api/shop/checkout/mockups/{mockup_id}/{view}/{name}", _BUYER_FILE):
+        "Bild des eigenen Gamertag-Mockups (#1710) - fremde sind 404.",
     ("POST", "/api/shop/products/{slug}/preview", _BUYER_FILE):
         "Druckbild mit dem eigenen Gamertag (#1712) - nur Mitglieder, nichts wird abgelegt, Ratenlimit.",
 }

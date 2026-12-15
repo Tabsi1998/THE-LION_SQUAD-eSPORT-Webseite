@@ -956,6 +956,9 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     # Mockups (#1710): die Warteschlange nach Stand und Zeit, Aufträge und Bilder je Produkt.
     ("shop_mockup_jobs", [("state", 1), ("next_attempt_at", 1)]),
     ("shop_mockup_jobs", "product_id"),
+    ("shop_buyer_mockups", [("state", 1), ("next_attempt_at", 1)]),
+    ("shop_buyer_mockups", [("user_id", 1), ("key", 1), ("created_at", -1)]),
+    ("shop_buyer_mockups", "order_id"),
     ("shop_product_images", [("product_id", 1), ("superseded_at", 1)]),
     # Frühere Fassungen eines Produkts (#1707), die neueste zuerst.
     ("shop_product_versions", [("product_id", 1), ("replaced_at", -1)]),

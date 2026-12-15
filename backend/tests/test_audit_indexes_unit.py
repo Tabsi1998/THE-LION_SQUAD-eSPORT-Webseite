@@ -80,6 +80,8 @@ EXPECTED = {
     # Mockups (#1710): je Produkt und Farbe ein offener Auftrag, Warteschlange und Bilder je Produkt.
     "shop_mockup_jobs": {"active_key_unique", "state_1_next_attempt_at_1", "product_id_1"},
     "shop_product_images": {"product_id_1_superseded_at_1"},
+    # Gamertag-Mockups der Kasse (#1710): Warteschlange, je Käufer und Schlüssel, je Bestellung
+    "shop_buyer_mockups": {"state_1_next_attempt_at_1", "user_id_1_key_1_created_at_-1", "order_id_1"},
     # Erfolge (#2338): Chat-Zähler je Person und Tag, besuchte Events je Person.
     "team_chat_messages": {"user_id_1_created_at_1"},
     "match_chat_messages": {"user_id_1_created_at_1"},
