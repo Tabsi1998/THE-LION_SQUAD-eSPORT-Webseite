@@ -8,6 +8,7 @@
 - Mobile: Turnierleitung: Im Status „Check-in“ vor Ort öffnet die Ansicht beim Check-in, solange kein Fall offen ist; ein von selbst gezeigter Reiter springt nicht weg, solange sein Grund gilt. (#2393)
 - Mobile: Schrift: feste Stufen wie im Web – Fließtext 16 statt 15, Nebentext 14 statt 13, neu die kleinste Stufe 12 für Schilder und Kürzel. (#2597)
 - Mobile: Zustands-Schilder („Anmeldung offen“, „Läuft“, „Beendet“) stehen normal geschrieben statt in Großbuchstaben und nie unter 12 Punkten; „Plan A“ bleibt „Plan A“. (#2597)
+- Mobile: Erfolge: Jeder legendäre Erfolg trägt jetzt sein eigenes Wappen wie im Web, mit Lichtring, Flammen, Kranz, Edelstein und Band (je nach Erfolg mit Jahreszahl). Es bewegt sich nur, solange man es sieht, und bei „Bewegung reduzieren“ gar nicht. Bei der Verleihung hängt das Wappen auf beiden Bannern. (#2742)
 
 ## 1.8.0 - 2026-12-13
 
