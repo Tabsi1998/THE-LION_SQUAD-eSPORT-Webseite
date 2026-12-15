@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.142.0 (15.12.2026)
+
+### Neu
+
+* Drei Kartenarten als Bausteine und Wächter gegen Kasten im Kasten (Teil 1 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3042)
+* eine linke Kante für Kopf, Startseite und Vereinsseiten (Teil 1) (#3047)
+* Events anderer Veranstalter – Eintritt, Preis und Ticket-Link statt „Eintritt frei“ (#3049)
+* Gamertag-Mockup in der Kasse – ohne Vorschau keine Bestellung (#3046)
+* Helfer-Aufruf bietet die Lücken im Dienstplan an (#3051)
+
 ## 1.141.0 (15.12.2026)
 
 ### Neu
