@@ -13,7 +13,7 @@ import { markWithLogo, seriesLogo } from "@/lib/seriesLogo";
 export default function HomeTodayCards({ items }) {
   return (
     <section aria-labelledby="home-today-title" className="border-b border-white/10 bg-brand/[0.04]" data-testid="home-today">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-5 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+      <div className="tls-container py-4 md:py-5 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
         <h2 id="home-today-title" className="shrink-0 flex items-center gap-2.5 tls-type-label text-quiet">
           <span className="inline-flex items-center gap-[7px] px-2.5 py-1 rounded-full bg-brand/[0.12] border border-brand/45 text-brand tracking-[0.12em]">
             <span className="tls-run-pulse" aria-hidden="true" />

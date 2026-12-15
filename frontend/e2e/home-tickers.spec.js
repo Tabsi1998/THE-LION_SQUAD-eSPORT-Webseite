@@ -122,7 +122,7 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
         const drawn = await link.locator("canvas, img").first().boundingBox();
         expect(Math.abs(drawn.height - linkBox.height), name).toBeLessThanOrEqual(1);
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
       if (SHOTS) {
         await bands.evaluate((node) => node.scrollIntoView({ block: "center" }));
