@@ -91,6 +91,8 @@ BACKEND_READS = {
     "frontend/src/lib/dutyRoster.js",  # test_duty_checks_unit.py: jeder Hinweis des Servers hat im Web einen Namen
     # test_achievement_scenes_flow.py (#2741): jede geheime und legendäre Gruppe hat im Web eine eigene Szene.
     "frontend/src/components/achievements/scenes/sceneCodes.json",
+    # test_loewen_sprung_unit.py (#3018): die Spielwerte der Prüfung am Server sind dieselben wie im Spiel.
+    "frontend/public/spiel/loewen-sprung.js",
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
 WEB_UNIT_READS = {
