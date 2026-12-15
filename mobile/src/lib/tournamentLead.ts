@@ -27,19 +27,43 @@ export function leadLine(item: ResultEntry, formatWhen: (value: string) => strin
   return "ohne feste Zeit";
 }
 
-export type LeadTab = "cockpit" | "attention" | "results" | "notice";
+export type LeadTab = "cockpit" | "attention" | "checkin" | "results" | "notice";
 
 /**
- * Womit die Turnierleitung startet, wenn kein Reiter gewählt ist (#1653, wie defaultLeadTab im Web): ein Fall aus einem
- * Link (`fall`) öffnet „Braucht Aufmerksamkeit“. Vor Ort mit Warteschlange ist das Cockpit der Einstieg - es zeigt die
- * Fälle mit. Ohne Warteschlange wie bisher: Fälle, sonst Ergebnisse. `ready`: Ansicht und Warteschlange sind geladen -
- * bis dahin `""` (sonst springt der Reiter nach dem Laden).
+ * Womit die Turnierleitung startet, wenn kein Reiter gewählt ist (#1653, #2393 - wie defaultLeadTab im Web): ein Fall aus
+ * einem Link (`fall`) öffnet „Braucht Aufmerksamkeit“. Vor Ort mit Warteschlange ist das Cockpit der Einstieg - es zeigt
+ * die Fälle mit; nur im Check-in ohne offene Fälle beginnt die Ansicht beim Check-in (`checkinPhase`). Ohne
+ * Warteschlange: Fälle, Check-in, Ergebnisse. `ready`: Ansicht und Warteschlange sind geladen - bis dahin `""` (sonst
+ * springt der Reiter nach dem Laden).
  */
-export function defaultLeadTab({ fall = "", cases = 0, queue = false, ready = false }: { fall?: string; cases?: number; queue?: boolean; ready?: boolean } = {}): LeadTab | "" {
+export function defaultLeadTab({ fall = "", cases = 0, checkinPhase = false, queue = false, ready = false }: { fall?: string; cases?: number; checkinPhase?: boolean; queue?: boolean; ready?: boolean } = {}): LeadTab | "" {
   if (fall) return "attention";
   if (!ready) return "";
-  if (queue) return "cockpit";
-  return cases ? "attention" : "results";
+  if (queue && (cases || !checkinPhase)) return "cockpit";
+  if (cases) return "attention";
+  if (checkinPhase) return "checkin";
+  return "results";
+}
+
+/**
+ * Ob ein von selbst gezeigter Reiter stehen bleibt (#2440, wie autoTabHolds im Web): solange sein Grund gilt - Check-in
+ * im Check-in, „Braucht Aufmerksamkeit“ mit Fall oder Link, Cockpit mit Warteschlange; „Ergebnisse“ immer. So springt
+ * die Ansicht nicht weg, während jemand am Einlass abhakt und ein neuer Fall dazukommt.
+ */
+export function leadAutoTabHolds(key: LeadTab | "", { fall = "", cases = 0, checkinPhase = false, queue = false }: { fall?: string; cases?: number; checkinPhase?: boolean; queue?: boolean } = {}): boolean {
+  if (key === "results") return true;
+  if (key === "checkin") return checkinPhase;
+  if (key === "attention") return Boolean(fall) || cases > 0;
+  if (key === "cockpit") return queue;
+  return false;
+}
+
+/**
+ * Öffnet die Ansicht von selbst beim Check-in (#1161)? Nur mit Check-in-Recht, im Status „Check-in“ und wo allein die
+ * Leitung eincheckt - online und hybrid checken die Spieler selbst (wie `checkinPhase` im Web).
+ */
+export function leadCheckinPhase(tournament: { can_check_in?: boolean; status?: string; self_checkin?: boolean } | null | undefined): boolean {
+  return Boolean(tournament?.can_check_in) && tournament?.status === "check_in" && !tournament?.self_checkin;
 }
 
 /** Trägt die Zeile die Spielzeit-Uhr (#1167)? Ein laufendes Spiel mit Startzeit - nicht im Streitfall. */

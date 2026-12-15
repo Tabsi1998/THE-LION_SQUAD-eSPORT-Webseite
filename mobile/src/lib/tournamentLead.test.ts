@@ -1,6 +1,6 @@
 import { serverOffset } from "../seasons/newYear/countdown";
 import { serverNow } from "./matchClock";
-import { defaultLeadTab, drawCountdown, drawTargetText, leadClocked, leadFilter, leadLine, leadNames } from "./tournamentLead";
+import { defaultLeadTab, drawCountdown, leadAutoTabHolds, leadCheckinPhase, drawTargetText, leadClocked, leadFilter, leadLine, leadNames } from "./tournamentLead";
 import type { ResultEntry } from "./resultEntry";
 
 // Turnierleitung am Handy (#1156): dieselben Filter und Zeilen wie auf der Website.
@@ -23,6 +23,30 @@ test("Einstieg: Fall aus dem Link, sonst Cockpit vor Ort, sonst Fälle oder Erge
   expect(defaultLeadTab({ queue: true, cases: 3, ready: true })).toBe("cockpit");
   expect(defaultLeadTab({ queue: false, cases: 2, ready: true })).toBe("attention");
   expect(defaultLeadTab({ queue: false, cases: 0, ready: true })).toBe("results");
+});
+
+// Check-in (#1161, #2393): wie im Web - vor Ort im Status „Check-in“ ohne offene Fälle beginnt die Ansicht beim Check-in.
+test("Einstieg im Check-in: nur wo die Leitung allein eincheckt, Fälle gehen vor", () => {
+  expect(leadCheckinPhase({ can_check_in: true, status: "check_in", self_checkin: false })).toBe(true);
+  expect(leadCheckinPhase({ can_check_in: true, status: "check_in", self_checkin: true })).toBe(false);
+  expect(leadCheckinPhase({ can_check_in: false, status: "check_in" })).toBe(false);
+  expect(leadCheckinPhase({ can_check_in: true, status: "in_progress" })).toBe(false);
+  expect(leadCheckinPhase(null)).toBe(false);
+  expect(defaultLeadTab({ checkinPhase: true, ready: true })).toBe("checkin");
+  expect(defaultLeadTab({ checkinPhase: true, cases: 1, ready: true })).toBe("attention");
+  expect(defaultLeadTab({ checkinPhase: true, queue: true, ready: true })).toBe("checkin");
+  expect(defaultLeadTab({ checkinPhase: true, queue: true, cases: 2, ready: true })).toBe("cockpit");
+  expect(defaultLeadTab({ checkinPhase: true, fall: "ds-m1" })).toBe("attention");
+});
+
+test("ein von selbst gezeigter Reiter bleibt, solange sein Grund gilt", () => {
+  expect(leadAutoTabHolds("checkin", { checkinPhase: true, cases: 3 })).toBe(true);
+  expect(leadAutoTabHolds("checkin", { checkinPhase: false })).toBe(false);
+  expect(leadAutoTabHolds("attention", { cases: 0 })).toBe(false);
+  expect(leadAutoTabHolds("attention", { cases: 1 })).toBe(true);
+  expect(leadAutoTabHolds("cockpit", { queue: true })).toBe(true);
+  expect(leadAutoTabHolds("results")).toBe(true);
+  expect(leadAutoTabHolds("")).toBe(false);
 });
 
 test("die Uhr in der Zeile: nur laufend mit Startzeit, nie im Streitfall", () => {
