@@ -381,7 +381,7 @@ Web- und TV-Ansichten bekommen Aktualisierungen über `/api/changes/stream` (Ser
   `Last-Event-ID` unverändert weiterreichen.
 - Das Backend läuft bewusst mit **einem** Uvicorn-Worker (`backend/docker-entrypoint.py` erzwingt
   `--workers 1`): Puffer und Abonnenten liegen im Prozess. Mehrere Worker bräuchten zuerst einen
-  gemeinsamen Event-Bus.
+  gemeinsamen Event-Bus – Stand und offene Punkte: [Mehrere Worker](entwicklung/mehrere-worker.md).
 - Gäste bekommen nur geschwärzte Signale, rohe Admin-Pfade nur angemeldetes Personal. Nach einem
   Neustart fordert ein `reset`-Event einen vollständigen Neuabruf an.
 - Eine Änderung an einem öffentlichen Turnier (in einem öffentlichen Event oder ohne Event) nennt
@@ -392,6 +392,27 @@ Web- und TV-Ansichten bekommen Aktualisierungen über `/api/changes/stream` (Ser
   Turnier und Event werden je Turnier, Spiel und Station 45 Sekunden zwischengespeichert; jede
   Änderung an Event-Zuordnung (auch im Programm des Events), Sichtbarkeit oder Status leert den
   Speicher sofort.
+
+## Einzelläufer und Leader-Sperre (#1803)
+
+Planer (alle Hintergrundjobs) und Discord-Bot laufen nur in **einem** Backend-Prozess, dem Leader. Wer das ist,
+entscheidet eine Lease in der Sammlung `leader_leases` (`backend/services/leader.py`):
+
+- Beim Start bewirbt sich jeder Prozess. Ist die Sperre frei, starten Planer und Bot sofort – mit einem Worker wie
+  bisher. Die anderen Prozesse versuchen es alle 10 Sekunden wieder.
+- Der Leader erneuert die Sperre alle 10 Sekunden (Laufzeit 30 Sekunden). Kann er sie gut 20 Sekunden lang nicht
+  bestätigen (Datenbank weg), hält er Planer und Bot an und bewirbt sich danach neu – im Protokoll
+  `[leader] Leader-Sperre verloren`.
+- Beim Herunterfahren gibt der Leader die Sperre frei. Stirbt der Prozess hart (`kill -9`, Absturz), übernimmt der
+  nächste nach höchstens 30 Sekunden plus einem Versuchstakt; so lange laufen keine Hintergrundjobs.
+- `/api/health/ready` zählt den Planer nur beim Leader; ein anderer Prozess ist bereit, solange er sich bewirbt.
+  `/admin/system-status` zeigt unter `scheduler.leader`, ob der antwortende Prozess führt.
+- `DISABLE_SCHEDULER=true` schaltet Wahl, Planer und Bot ganz ab.
+- Die Sperre liegt bewusst nicht in `mutation_locks`: Die Schreibpause fürs Backup wartet, bis dort keine Sperre mehr
+  gehalten wird.
+
+Jeder Job-Takt behält zusätzlich seine eigene Sperre (`scheduler:<job>` in `mutation_locks`) – auch zwei Container
+an derselben Datenbank schicken nichts doppelt.
 
 ## Uploads und der Upload-Host ohne Cloudflare
 

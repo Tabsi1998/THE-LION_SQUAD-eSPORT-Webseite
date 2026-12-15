@@ -463,6 +463,9 @@ async def init_indexes():
     # operations when multiple API workers receive the same action at once.
     await db.mutation_locks.create_index("resource", unique=True)
     await db.mutation_locks.create_index("expires_at", expireAfterSeconds=0)
+    # Leader-Sperre (#1803, services/leader.py): wer Planer und Discord-Bot betreibt.
+    await db.leader_leases.create_index("resource", unique=True)
+    await db.leader_leases.create_index("expires_at", expireAfterSeconds=0)
     # Which competition write path actually runs.  Needed to decide - with
     # numbers instead of assumptions - when the classic store may be retired.
     await db.competition_write_usage.create_index([("created_at", -1)])

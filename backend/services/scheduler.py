@@ -529,7 +529,7 @@ async def _safe_discord_bot_roles():
 
 
 async def _safe_discord_bot_watch():
-    """Bot nach einem Abbruch neu starten (#302) - je Prozess, denn der Bot läuft in jedem. Bleibt er
+    """Bot nach einem Abbruch neu starten (#302) - im Leader-Prozess, der Bot und Planer betreibt (#1803). Bleibt er
     trotz Einschalten unten, geht ein Alarm raus (#517)."""
     try:
         from database import get_db

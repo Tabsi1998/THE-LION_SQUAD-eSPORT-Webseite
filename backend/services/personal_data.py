@@ -388,7 +388,9 @@ NO_PERSON = frozenset({
     "games", "mastodon_apps",
     # Schreibpause fürs Backup (#1009): ein Dokument mit Lease, Grund und Rechnername - keine Person.
     "ops_maintenance",
-    "meeting_admission_counts", "mutation_locks", "ops_alert_state", "ops_check_runs",
+    "meeting_admission_counts", "mutation_locks",
+    # Leader-Sperre (#1803): Sperrname, zufälliges Token, Ablauf - keine Person.
+    "leader_leases", "ops_alert_state", "ops_check_runs",
     "ops_slow_requests", "ops_vitals", "partners", "schema_migration_lock", "schema_migrations", "site_banner_stats",
     "sponsors", "sticker_builtin_packs", "user_badges", "youtube_videos",
     # Claims des Printful-Adapters (#1705) vor dem Anlegen eines Entwurfs und vor dem Bestätigen: external_id,
