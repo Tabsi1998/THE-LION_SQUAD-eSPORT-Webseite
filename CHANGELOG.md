@@ -1,13 +1,12 @@
 # Changelog
 
-## [1.140.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.139.1...v1.140.0) (2026-12-15)
-
+## 1.140.0 (15.12.2026)
 
 ### Neu
 
-* App-Zahlen mit gleich breiten Ziffern, Tausendstel kleiner (Teil 4) ([#3013](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3013)) ([72123ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/72123ee7bb71412153c7eb85a9d59f5567dd3086))
-* **app:** „Mein Bereich“ heißt auch in der LionsAPP „Einstellungen“ ([#3031](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3031)) ([4dbff54](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4dbff5447b851de96175764a8bd381d91808a71b))
-* Discord verknüpfen – Karte im Start der Website und in Mein Bereich der App ([#3005](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3005)) ([5a71001](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5a7100116b5bc7f7dabeb4dda8950b71645dbcd3))
+* App-Zahlen mit gleich breiten Ziffern, Tausendstel kleiner (Teil 4) (#3013)
+* **app:** „Mein Bereich“ heißt auch in der LionsAPP „Einstellungen“ (#3031)
+* Discord verknüpfen – Karte im Start der Website und in Mein Bereich der App (#3005)
 
 ## 1.139.1 (15.12.2026)
 
