@@ -65,6 +65,11 @@ async function fetchBisKopf(request, timeout) {
   }
 }
 
+// Websocket-Upgrade: sofort durchreichen, ohne Zeitlimit und ohne Ausfallseite (101 samt Socket bleibt erhalten).
+function istUpgrade(request) {
+  return (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
+}
+
 function istApi(url) {
   return url.pathname === "/api" || url.pathname.startsWith("/api/");
 }
@@ -73,6 +78,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const api = istApi(url);
+    if (istUpgrade(request)) return fetch(request);
     const timeout = Number(env?.ORIGIN_TIMEOUT_MS) || STANDARD_TIMEOUT_MS;
 
     // API-Aufrufe: JSON des Servers unverändert durchreichen, nie eine HTML-Seite. Kommt nichts oder

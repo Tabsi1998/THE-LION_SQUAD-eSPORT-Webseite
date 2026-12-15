@@ -138,4 +138,11 @@ describe("Ausfallseite", () => {
     expect(istAusfall(429)).toBe(false);
     expect(istAusfall(521)).toBe(true);
   });
+
+  it("reicht Websocket-Upgrades ohne Zeitlimit und ohne Ausfallseite durch", async () => {
+    fetchMock.mockImplementation(() => new Promise((ok) => setTimeout(() => ok(new Response("ws", { status: 200 })), 120)));
+    const r = await worker.fetch(anfrage("/live/ws", { headers: { ...HTML, upgrade: "websocket" } }), env);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("x-tls-ausfallseite")).toBeNull();
+  });
 });
