@@ -41,7 +41,7 @@ test("zeigt Nutzen und den Weg zur Verknüpfung", async () => {
   expect(hint).toHaveTextContent("Rang-Rolle");
   expect(hint).toHaveTextContent("Erfolge");
   expect(hint).toHaveTextContent("Anmeldung");
-  expect(screen.getByTestId("discord-link-hint-link")).toHaveAttribute("href", "/mein-bereich/profil?link=discord&tab=socials");
+  expect(screen.getByTestId("discord-link-hint-link")).toHaveAttribute("href", "/einstellungen/profil?link=discord&tab=socials");
 });
 
 test("Wegklicken merkt der Server und nimmt die Karte weg", async () => {

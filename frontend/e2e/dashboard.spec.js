@@ -95,6 +95,35 @@ test("der Start zeigt Löwen-Rahmen, Level und Zu tun aus den Einstellungen", as
   await expect(page.getByTestId("dashboard-todo-gewinn")).toHaveCount(0);
 });
 
+// „Discord verknüpfen“ (#2240): im Start über „Zu tun“, nur solange der Server es meldet; der Knopf führt zu Profil →
+// Socials mit Discord, Wegklicken merkt der Server (30 Tage) - ohne seitliches Scrollen.
+test("Discord verknüpfen steht über Zu tun, Wegklicken merkt der Server", async ({ page }) => {
+  let closed = 0;
+  await page.route("**/api/**", (route) => route.fulfill({ contentType: "application/json", body: "{}" }));
+  await page.route("**/api/sponsors**", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/auth/me", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(me) }));
+  await page.route("**/api/notifications/me", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/mobile/dashboard", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(dashboard) }));
+  await page.route("**/api/me/discord-link-hint", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ show: true }) }));
+  await page.route("**/api/me/discord-link-hint/close", (route) => { closed += 1; return route.fulfill({ contentType: "application/json", body: JSON.stringify({ show: false }) }); });
+  await page.goto("/dashboard");
+  const consent = page.getByRole("button", { name: /alle erlauben/i });
+  if (await consent.count()) await consent.click();
+
+  const hint = page.getByTestId("discord-link-hint");
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText("Rang-Rolle");
+  await expect(page.getByTestId("discord-link-hint-link")).toHaveAttribute("href", "/einstellungen/profil?link=discord&tab=socials");
+  const hintBox = await hint.boundingBox();
+  const todoBox = await page.getByTestId("dashboard-actions").boundingBox();
+  expect(hintBox.y).toBeLessThan(todoBox.y);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await page.getByTestId("discord-link-hint-close").click();
+  await expect(hint).toHaveCount(0);
+  await expect.poll(() => closed).toBe(1);
+});
+
 test("ohne Termine steht der Hinweis mit dem Weg zu den Events", async ({ page }) => {
   await page.route("**/api/**", (route) => route.fulfill({ contentType: "application/json", body: "{}" }));
   await page.route("**/api/sponsors**", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));

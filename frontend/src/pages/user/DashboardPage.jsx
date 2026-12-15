@@ -8,6 +8,7 @@ import { AdventHint } from "@/advent/AdventHint";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { ModerationStandingCard } from "@/components/tls/ModerationStandingCard";
+import { DiscordLinkHint } from "@/components/tls/DiscordLinkHint";
 import { AchievementsTile, useAchievementSummary } from "@/components/tls/AchievementsTile";
 import { AccountLevelProgress, accountLevelTier } from "@/components/tls/AccountLevel";
 import { LevelAvatarFrame, useCrownFor } from "@/components/tls/LevelAvatarFrame";
@@ -280,6 +281,8 @@ export default function DashboardPage() {
           <div className="lg:col-span-2 space-y-6 min-w-0">
             {/* Nur, wenn die Moderation etwas festgehalten hat (#416) - sonst bleibt das Dashboard, wie es ist. */}
             <ModerationStandingCard compact />
+            {/* „Discord verknüpfen“ (#2240): über „Zu tun“, nur solange kein Discord verknüpft ist - für 30 Tage ausblendbar. */}
+            <DiscordLinkHint />
             {/* Zu tun (#2753): die offenen Aktionen (Check-in, Spiele, Gewinne, Rückmeldung) und darunter, was in den
                 Einstellungen offen ist - eine Liste statt zwei. */}
             {actions.length + todoItems.length > 0 && (

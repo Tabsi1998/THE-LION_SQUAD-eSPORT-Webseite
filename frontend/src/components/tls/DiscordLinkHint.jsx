@@ -4,7 +4,7 @@ import { Link2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { reiterPfad } from "@/lib/meinBereichSeiten";
 
-// „Discord verknüpfen“ in Mein Bereich (#2240): nur solange das Konto kein Discord verknüpft hat und die Website Discord
+// „Discord verknüpfen“ im Start über „Zu tun“ (#2240): nur solange das Konto kein Discord verknüpft hat und die Website Discord
 // anbietet - das sagt der Server (`/me/discord-link-hint`). Der Knopf startet den bestehenden Weg Profil → Socials gleich mit
 // Discord. Wegklicken merkt der Server für 30 Tage, in Web und App gleich.
 export const DISCORD_LINK_PATH = reiterPfad("profil", "socials", "link=discord");
@@ -25,7 +25,6 @@ export function DiscordLinkHint() {
 
   const dismiss = async () => {
     setShow(false);
-    window.requestAnimationFrame(() => document.querySelector("[data-mein-bereich-titel]")?.focus({ preventScroll: true }));
     try {
       await api.post("/me/discord-link-hint/close");
     } catch {
@@ -34,7 +33,7 @@ export function DiscordLinkHint() {
   };
 
   return (
-    <section aria-labelledby="discord-link-hint-title" data-testid="discord-link-hint" className="relative mb-6 flex items-start gap-3 rounded-sm border border-brand/30 bg-[#121212] p-4 pr-12">
+    <section aria-labelledby="discord-link-hint-title" data-testid="discord-link-hint" className="relative flex items-start gap-3 rounded-sm border border-brand/30 bg-[#121212] p-4 pr-12">
       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-brand/35 bg-brand/[0.08] text-brand" aria-hidden="true">
         <Link2 className="h-5 w-5" />
       </span>
