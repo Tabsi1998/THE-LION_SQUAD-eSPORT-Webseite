@@ -193,6 +193,9 @@ class ConfigUpdate(Reasoned):
     min_price_cents: int | None = Field(None, ge=1, le=shop_config.MAX_MIN_PRICE_CENTS)
     # Toleranz bei Preisänderung vor dem Auslösen (#2135), 0 bis 100 €.
     price_tolerance_cents: int | None = Field(None, ge=0, le=shop_config.MAX_PRICE_TOLERANCE_CENTS)
+    # Warenkorb (#1713, #2971): höchste Menge je Position und Tage bis zum Verfall. Leer ist nicht erlaubt.
+    cart_max_quantity: StrictInt | None = Field(None, ge=1, le=shop_config.MAX_CART_QUANTITY)
+    cart_expiry_days: StrictInt | None = Field(None, ge=1, le=shop_config.MAX_CART_EXPIRY_DAYS)
     # Zahlungserinnerungen (#1722): Tage ab Rechnung, leer = keine. Die genaue Prüfung macht ``shop_config``.
     payment_reminder_days: list[StrictInt] | None = Field(None, max_length=shop_config.MAX_REMINDERS)
 
