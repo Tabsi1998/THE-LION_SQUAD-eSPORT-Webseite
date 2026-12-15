@@ -101,6 +101,8 @@ class FakeDb:
             "league_seasons",
             # Shop (#1703)
             "shop_orders", "shop_order_items", "shop_carts", "club_shirts", "shop_gamertag_files", "shop_print_files",
+            # Gamertag-Mockups der Kasse (#1710)
+            "shop_buyer_mockups",
             # Dienstplan (#2635), Stufe 2 mit den Änderungswünschen, Schicht-Wünsche (#2718)
             "duty_shifts", "duty_rosters", "duty_requests", "duty_shift_wishes",
         ):

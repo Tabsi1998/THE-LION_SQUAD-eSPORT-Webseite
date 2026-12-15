@@ -152,6 +152,7 @@ PERSONAL_FIELDS: dict[str, tuple[str, ...]] = {
     "shop_orders": ("user_id", "billing_address", "shipping_address", "shipments"),
     "shop_order_items": ("user_id", "gamertag", "print_number"),
     "shop_carts": ("user_id", "items"),
+    "shop_buyer_mockups": ("user_id", "gamertag"),  # und das Bild selbst (es zeigt den Gamertag, #1710)
     "shop_gamertag_files": ("user_id",),  # und die Datei selbst (sie zeigt den Gamertag bzw. die Nummer, #2150)
     "shop_print_files": ("user_id",),  # Bestelldateien mit Gamertag bzw. Nummer (#2069, #2150) - und die Datei selbst
 }

@@ -4,6 +4,7 @@ import { api, formatRequestError } from "@/lib/api";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { formatCents } from "@/lib/billing";
+import CheckoutMockups from "./CheckoutMockups";
 import {
   BILLING_FIELDS, EMPTY_BILLING, EMPTY_SHIPPING, SHIPPING_FIELDS, addressProblems, deliveryText, forgetOrderKey, orderBody, orderKey, pendingOrderKey, shippingFrom,
 } from "@/lib/shopCheckout";
@@ -13,6 +14,7 @@ import {
 // derselbe Bestellschlüssel bei Doppelklick und Reload verhindert eine zweite Bestellung, und nach einem Reload führt die
 // Kasse zur schon angelegten Bestellung. Den Gesamtbetrag samt Versand rechnet die Seite, sobald die Lieferanschrift
 // stimmt, und zeigt ihn direkt über „Zahlungspflichtig bestellen“ (§ 8 FAGG); der Server bestellt nur zu diesem Betrag.
+// Positionen mit Gamertag zeigen das Mockup von Printful mit dem eigenen Namen (#1710) – ohne bestellt der Server nicht.
 
 const QUOTE_DELAY_MS = 400;
 
@@ -68,6 +70,7 @@ export default function ShopCheckoutPage() {
   const [shipping, setShipping] = useState(EMPTY_SHIPPING);
   const [separate, setSeparate] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [mockupsReady, setMockupsReady] = useState(false);
   const [terms, setTerms] = useState(false);
   const [consent, setConsent] = useState(() => new Set());
   const [shown, setShown] = useState(false);
@@ -106,6 +109,7 @@ export default function ShopCheckoutPage() {
   const cart = data?.cart;
   const previewItems = (cart?.items || []).filter((row) => data?.preview_positions?.includes(row.position));
   const numberPositions = data?.number_positions || [];
+  const hasMockups = Boolean(data?.mockup_positions?.length);
 
   const hasCart = Boolean(cart?.items?.length);
   const shippingReady = hasCart && !Object.keys(addressProblems(shippingFrom(billing, shipping, separate), SHIPPING_FIELDS)).length;
@@ -139,6 +143,7 @@ export default function ShopCheckoutPage() {
       setError("Bitte die Anschrift vervollständigen.");
       return;
     }
+    if (hasMockups && !mockupsReady) { setError("Bitte warte auf die Vorschau mit deinem Gamertag."); return; }
     if (previewItems.length && !preview) { setError("Bitte den gedruckten Text bestätigen."); return; }
     if (numberPositions.some((position) => !consent.has(position))) { setError("Für den Druck der Vereinsnummer brauchen wir deine Einwilligung."); return; }
     if (!terms) { setError("Bitte die Bedingungen akzeptieren."); return; }
@@ -206,6 +211,7 @@ export default function ShopCheckoutPage() {
               <section aria-labelledby="checkout-preview-title" className="space-y-2">
                 <h2 id="checkout-preview-title" className="tls-type-heading">Vorschau prüfen</h2>
                 <p className="tls-type-small text-quiet">Personalisierte Artikel werden genau so gedruckt und lassen sich nicht umtauschen.</p>
+                {hasMockups ? <CheckoutMockups onReadyChange={setMockupsReady} /> : null}
                 <ul className="space-y-1" data-testid="checkout-preview">
                   {previewItems.map((row) => (
                     <li key={row.position} className="tls-type-body">

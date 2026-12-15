@@ -4,7 +4,8 @@ const { test, expect } = require("@playwright/test");
 // bestellen - danach die Zusammenfassung mit Überweisung und Zahlungsziel. Doppelklick und Reload erzeugen keine zweite
 // Bestellung (derselbe Schlüssel); nach einem Reload führt die Kasse zur schon angelegten Bestellung. Der Gesamtbetrag
 // samt Versand steht von selbst direkt über „Zahlungspflichtig bestellen“ (§ 8 FAGG). Ohne Shop-Zugang: „Den Shop gibt es
-// gerade nicht.“ Server nachgestellt, Namen erfunden.
+// gerade nicht.“ Positionen mit Gamertag zeigen das Mockup mit dem eigenen Namen (#1710); ohne fertiges Mockup wird nicht
+// bestellt. Server nachgestellt, Namen erfunden.
 
 const WIDTHS = [["handy", 390, 844], ["pc", 1440, 900]];
 const MEMBER = { id: "u-1", username: "testloewe", display_name: "Test Löwe", role: "player", is_club_member: true };
@@ -15,10 +16,18 @@ const CART = {
     product_title: "Löwen-Shirt", variant_label: "M, Schwarz", line_total_cents: 4980, price: { price_cents: 2490 } }],
 };
 const OVERVIEW = {
-  cart: CART, preview_positions: [1], number_positions: [], number_consent: { version: "2026-10-28", text: "Einwilligung" },
+  cart: CART, preview_positions: [1], mockup_positions: [1], number_positions: [], number_consent: { version: "2026-10-28", text: "Einwilligung" },
   terms: { version: "entwurf-1702", draft: true, title: "Verkaufsbedingungen des Vereinsshops", url: null, text: "Platzhalter für die Bedingungen." },
   countries: ["AT"], payment: { method: "transfer", due_days: 14, note: "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist." },
 };
+
+function mockups(state) {
+  const done = state === "done";
+  const images = done ? [{ view: "front", view_label: "Vorne", width: 1000, height: 1000, alt: "Löwen-Shirt mit deinem Gamertag, Ansicht Vorne",
+    src: "/api/shop/checkout/mockups/m-1/front/960.webp", srcset: "/api/shop/checkout/mockups/m-1/front/480.webp 480w" }] : [];
+  const detail = done ? null : "Für „Löwen-Shirt“ ließ sich keine Vorschau mit deinem Gamertag erzeugen - ohne Vorschau bestellt der Shop nicht.";
+  return { items: [{ position: 1, product_title: "Löwen-Shirt", variant_label: "M, Schwarz", state, detail, images }], ready: done, pending: false };
+}
 
 function summary(body) {
   return {
@@ -54,6 +63,11 @@ async function mockServer(page, state) {
       state.lookups.push(key);
       return json({ ...OVERVIEW, placed_order_id: key && state.keys.has(key) && state.last ? state.last.id : null });
     }
+    if (path === "/shop/checkout/mockups") {
+      state.mockupCalls = (state.mockupCalls || 0) + 1;
+      return json(mockups(state.mockup || "done"));
+    }
+    if (path.startsWith("/shop/checkout/mockups/")) return route.fulfill({ status: 404, body: "" });
     if (path === "/shop/checkout/quote") {
       state.quotes.push(request.postDataJSON());
       return json({ source: "printful_estimate", items_cents: 4980, shipping_cents: 590, fees_cents: 0, markup_cents: 0, total_cents: 5570, lines: [],
@@ -125,6 +139,8 @@ for (const [label, width, height] of WIDTHS) {
     expect(order.between.filter((name) => name !== "checkout-error")).toEqual([]);
 
     await expect(page.getByTestId("checkout-preview")).toContainText("Testlöwe");
+    await expect(page.getByTestId("checkout-mockup-1")).toHaveAttribute("data-state", "done");
+    await expect(page.getByAltText("Löwen-Shirt mit deinem Gamertag, Ansicht Vorne")).toHaveAttribute("width", "240");
     await page.getByTestId("checkout-submit").click();
     await expect(page.getByTestId("checkout-error")).toContainText("gedruckten Text");
     await page.getByTestId("checkout-preview-ok").check();
@@ -189,4 +205,29 @@ test("Kasse ohne Shop-Zugang: der Shop verrät nichts", async ({ page }) => {
   await page.goto("/shop/kasse");
   await expect(page.getByTestId("checkout-missing")).toHaveText("Den Shop gibt es gerade nicht.");
   await expect(page.getByTestId("checkout-submit")).toHaveCount(0);
+});
+
+test("Kasse: ohne Vorschau mit Gamertag wird nicht bestellt", async ({ page }) => {
+  const state = { quotes: [], orders: [], lookups: [], keys: new Set(), last: null, mockup: "failed" };
+  await mockServer(page, state);
+  await page.goto("/shop/kasse");
+  await expect(page.getByTestId("checkout-mockup-1")).toHaveAttribute("data-state", "failed");
+  await expect(page.getByTestId("checkout-mockup-1")).toContainText("ließ sich keine Vorschau");
+  await page.getByTestId("checkout-billing-name").fill("Testperson Eins");
+  await page.getByTestId("checkout-billing-street").fill("Probegasse 1");
+  await page.getByTestId("checkout-billing-zip").fill("1010");
+  await page.getByTestId("checkout-billing-city").fill("Wien");
+  await expect(page.getByTestId("checkout-quote-total")).toHaveText("55,70 €");
+  await page.getByTestId("checkout-preview-ok").check();
+  await page.getByTestId("checkout-terms").check();
+  await page.getByTestId("checkout-submit").click();
+  await expect(page.getByTestId("checkout-error")).toContainText("Vorschau mit deinem Gamertag");
+  expect(state.orders).toHaveLength(0);
+  // Noch einmal anfordern: jetzt klappt es, und bestellen geht.
+  state.mockup = "done";
+  await page.getByTestId("checkout-mockups-again").click();
+  await expect(page.getByTestId("checkout-mockup-1")).toHaveAttribute("data-state", "done");
+  await page.getByTestId("checkout-submit").click();
+  await expect(page.getByTestId("shop-order")).toBeVisible();
+  expect(state.orders).toHaveLength(1);
 });

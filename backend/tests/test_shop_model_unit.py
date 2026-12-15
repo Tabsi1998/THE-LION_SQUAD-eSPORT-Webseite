@@ -299,6 +299,7 @@ def test_personal_fields_are_marked_for_export_and_erasure():
         "shop_orders": ("user_id", "billing_address", "shipping_address", "shipments"),
         "shop_order_items": ("user_id", "gamertag", "print_number"),
         "shop_carts": ("user_id", "items"),
+        "shop_buyer_mockups": ("user_id", "gamertag"),
         "shop_gamertag_files": ("user_id",),
         "shop_print_files": ("user_id",),
     }

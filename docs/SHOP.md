@@ -434,7 +434,8 @@ jeden hier genannten Test gibt und jede Bedrohung mindestens einen nennt. Befund
 **Stand der Prüfung (10.12.2026):** keine offenen Befunde mit hoher Schwere. Mit der Kasse (#1714) erledigt: die Sichtbarkeit in
 `place_order` (siehe Warenkorb oben) und der Negativtest mit fremder Bestellkennung.
 Mockups für Käufer (#1710): Standardbilder liefert der Shop selbst aus (je Adresse gedrosselt, 600 je Minute); das
-Gamertag-Mockup in der Kasse folgt mit eigener Drosselung je Käufer.
+Das Gamertag-Mockup in der Kasse ist je Käufer gedrosselt (Anfragen und offene Aufträge, siehe „Mockups und
+Produktbilder“) und teilt sich das Fenster zu Printful mit den Produkt-Mockups.
 
 ## Einstellungen, Stufen und Notschalter (#1706)
 
@@ -1484,7 +1485,26 @@ Seite** gefragt: Bilder werden einmal erzeugt, abgelegt und selbst ausgeliefert.
   fest. Freigabe, Titelbild (nur freigegeben), Reihenfolge (`PUT …/images/order` mit allen Bildern), Löschen
   (`DELETE …/images/{id}`, ein gelöschtes Mockup fehlt danach der Prüfung). Höchstens 40 Bilder je Produkt; jede
   Änderung im Protokoll (`shop.product.images`), nacheinander je Produkt. Archivierte Produkte nicht.
-- **Noch offen:** das Gamertag-Mockup in der Kasse (#1711) – ein eigener PR zu #1710.
+- **Gamertag-Mockup in der Kasse** (`backend/services/shop_buyer_mockups.py`, Sammlung `shop_buyer_mockups`, Seite
+  `frontend/src/pages/user/CheckoutMockups.jsx`): je Position mit Gamertag ein Mockup von Printful mit **dem eigenen
+  Namen** in genau der Variante aus dem Warenkorb. Die Kasse fordert es beim Öffnen an (`POST
+  /api/shop/checkout/mockups`, Positionen nur aus dem eigenen Warenkorb) und fragt alle 5 Sekunden nach (`GET`), bis
+  es fertig ist; die Bilder gibt `GET /api/shop/checkout/mockups/{id}/{ansicht}/{breite}.webp` nur dem eigenen Konto
+  (`no-store`, `nosniff`).
+  - **Warteschlange:** dieselbe wie die Produkt-Mockups und dasselbe Fenster (`SHOP_MOCKUP_TASKS_PER_MINUTE`), Käufer
+    zuerst – dort wartet jemand. 429/5xx wie oben.
+  - **Drosselung je Käufer:** Anfordern höchstens 6-mal in 5 Minuten (`shop_buyer_routes.LIMITS["mockup"]`) und
+    höchstens 6 offene Aufträge je Konto (`OPEN_PER_BUYER`).
+  - **Bestellen:** `shop_checkout.place` bestellt nur, wenn jede Position mit Gamertag ein fertiges, aktuelles Mockup
+    hat (Schlüssel aus Variante, Gamertag und Fingerabdruck des Aufbaus). Sonst kommt ein Satz, was fehlt: anfordern,
+    warten, gescheitert (noch einmal anfordern) oder „keine Vorschau möglich“. Die Bestellung bleibt dann aus – niemand
+    soll etwas bezahlen, das er nicht gesehen hat.
+  - **Personendaten:** der Gamertag-Text steht nur, solange der Auftrag läuft; danach bleibt der Schlüssel. Die
+    Druckdateien des Auftrags sind danach weg. Ohne Bestellung wird das Mockup nach 2 Tagen gelöscht, ein bestelltes 90
+    Tage nach dem Abschluss der Bestellung (wie die Druckdateien, `ops_retention`). Die Kontolöschung löscht alles; die
+    Auskunft nennt Produkt, Variante, Stand und Bestellung.
+  - Positionen nur mit Vereinsnummer (ohne Gamertag) brauchen kein eigenes Mockup – die Nummer zeigt erst die
+    Druckdatei der Bestellung.
 - **360°/3D:** nicht gebaut. Printful liefert je Fläche feste Ansichten, keine Bildserie. Dafür bräuchte es je Produkt
   und Farbe eine Bildserie (etwa 24–36 Fotos im Kreis, gleiches Licht, freigestellt) oder ein lizenziertes 3D-Modell
   (glTF) mit Textur in Druckgröße, dazu einen Betrachter mit 2D-Rückfall und „Bewegung reduzieren“. Die Druckposition
@@ -1494,7 +1514,12 @@ Tests: `backend/tests/test_shop_mockups_unit.py` (Warteschlange, Drosselung, lan
 Aufgabe, fremde Bildadressen, Veralten, Prüfung vor dem Veröffentlichen, Aufräumen) und
 `backend/tests/test_shop_mockups_flow.py` (Rechte, Käufer-Sichtbarkeit der Bilder), `backend/tests/test_shop_gallery_flow.py`
 (Alt-Text fehlt → abgelehnt, Bildprüfung, Freigabe, Reihenfolge, Titelbild, Löschen, Protokoll, Rechte) und
-`frontend/src/pages/admin/ShopGallery.test.jsx`.
+`frontend/src/pages/admin/ShopGallery.test.jsx`. Gamertag-Mockup in der Kasse: `backend/tests/test_shop_buyer_mockups_unit.py`
+(eigener Name und eigene Variante, Käufer zuerst im gemeinsamen Fenster, langsamer Anbieter, Fehler sperrt die
+Bestellung, anderer Gamertag oder Aufbau → neues Mockup, Deckel je Käufer, Aufräumen und Kontolöschung),
+`backend/tests/test_shop_buyer_mockups_flow.py` (Zugang, keine Vorschau möglich → keine Bestellung, Bild nur fürs
+eigene Konto, Drosselung je Konto), `frontend/src/pages/user/CheckoutMockups.test.jsx` und
+`frontend/e2e/shop-checkout.spec.js`.
 
 ## Gamertag-Druckdatei (#1711)
 

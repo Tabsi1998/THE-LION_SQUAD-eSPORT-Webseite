@@ -204,19 +204,22 @@ async def _safe_shop_catalog_sync():
 
 
 async def _safe_shop_mockups():
-    """Shop (#1710): Warteschlange der Mockups - fertige Aufgaben abholen, neue gedrosselt an Printful schicken. Ohne
-    offene Aufträge oder ohne Printful-Schlüssel tut der Job nichts."""
+    """Shop (#1710): Warteschlange der Mockups - fertige Aufgaben abholen, neue gedrosselt an Printful schicken. Die
+    Gamertag-Mockups der Kasse zuerst (dort wartet jemand), dann die Produkt-Mockups im selben Fenster. Ohne offene
+    Aufträge oder ohne Printful-Schlüssel tut der Job nichts."""
     try:
         from database import get_db
-        from services import printful_client, shop_config, shop_mockups
+        from services import printful_client, shop_buyer_mockups, shop_config, shop_mockups
         db = get_db()
-        if not await shop_mockups.has_work(db):
+        if not (await shop_buyer_mockups.has_work(db) or await shop_mockups.has_work(db)):
             return
         key = await shop_config.printful_api_key(db)
         if not key:
             return
-        counts = await shop_mockups.process(db, printful_client.PrintfulClient(key))
-        if counts:
+        client = printful_client.PrintfulClient(key)
+        counts = {"buyers": await shop_buyer_mockups.process(db, client),
+                  "products": await shop_mockups.process(db, client)}
+        if counts["buyers"] or counts["products"]:
             logger.info(f"[scheduler] shop_mockups {counts}")
     except Exception as exc:
         _log_task_failure("shop_mockups", exc)
@@ -1103,6 +1106,9 @@ async def _safe_ops_retention():
         # Mockups (#1710): alte Aufträge, ersetzte Bilder und liegengebliebene Beispieldateien.
         from services.shop_mockups import purge as purge_mockups
         await purge_mockups(get_db())
+        # Gamertag-Mockups der Kasse (#1710): ohne Bestellung nach 2 Tagen, bestellte mit den Druckdateien.
+        from services.shop_buyer_mockups import purge as purge_buyer_mockups
+        await purge_buyer_mockups(get_db())
         # Reserveabgleich mit Printful (#1720): verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
         from services import printful_client, shop_config
         from services.shop_printful_webhooks import reconcile as reconcile_printful

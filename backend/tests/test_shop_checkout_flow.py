@@ -20,6 +20,18 @@ BILLING = {"name": "Testperson Eins", "street": "Probegasse 1", "zip": "1010", "
 SHIPPING = {"recipient": "Testperson Zwei", "street": "Musterweg 2/3", "zip": "8010", "city": "Graz", "country": "AT"}
 
 
+@pytest.fixture(autouse=True)
+def mockups_ready(monkeypatch):
+    """Die Kasse sperrt ohne Gamertag-Mockup (#1710) - das prüfen ``test_shop_buyer_mockups_*``. Hier geht es um den
+    Rest der Kasse, daher gilt jedes Mockup als fertig."""
+    from services import shop_buyer_mockups
+
+    async def nothing_missing(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(shop_buyer_mockups, "missing_for_order", nothing_missing)
+
+
 @pytest_asyncio.fixture
 async def flow():
     instance, shutdown = make_flow()
