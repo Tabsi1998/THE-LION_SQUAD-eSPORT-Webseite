@@ -677,17 +677,27 @@ und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). F�
 
 ## Ausfallseite bei Cloudflare (#3019)
 
-Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden – etwa bei Wartung oder
+Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder
 Update), zeigt Cloudflare die Seite „Wir sind gleich zurück“ statt der grauen Cloudflare-Fehlerseite. Dafür läuft ein
 Cloudflare-Worker (Gratis-Paket, keine Kosten) vor `lionsquad.at/*`. Code: [`deploy/cloudflare/`](../deploy/cloudflare/).
 
 - Normale Aufrufe laufen unverändert durch. Nur lesende Seitenaufrufe (GET/HEAD) bekommen im Fehlerfall die Seite
   (Status 503, `Cache-Control: no-store`, `Retry-After: 60`) – nichts davon landet im Cache.
-- `/api/*` bleibt unberührt: die API-Antwort des Servers (auch 503 „gleich wieder da“) kommt unverändert zurück; kommt gar
-  nichts, gibt es JSON, nie HTML. Bilder und Skripte bekommen im Fehlerfall nur Text.
+- `/api/*` bekommt nie HTML: Antworten des Servers (auch ein 503 „gleich wieder da“ als JSON) kommen unverändert zurück.
+  Kommt gar nichts oder die HTML-Fehlerseite von Cloudflare (502/503/504/52x ohne JSON), liefert der Worker JSON
+  (`503`, `{"detail": "Der Server ist gerade nicht erreichbar."}`). Bilder und Skripte bekommen im Fehlerfall nur Text.
+- Das 10-Sekunden-Limit gilt nur bis die Antwortköpfe da sind. Große Downloads, Videos und Streams laufen danach ohne
+  Limit weiter; Schreibzugriffe (POST/PUT/…, Uploads) haben kein Limit.
 - Die Seite ist im Worker eingebettet und ruft nichts von außen ab. Das Spiel „Löwen-Sprung“ wird in
   `deploy/cloudflare/src/ausfallseite.js` an der markierten Stelle eingesetzt (bis dahin steht dort ein Platzhalter).
-- Test (aus `deploy/cloudflare/`): `npm ci && npm test`.
+- Test (aus `deploy/cloudflare/`): `npm ci && npm test` – schnelle Tests mit nachgestelltem `fetch` plus Tests im echten
+  Worker-Laufzeitsystem (Miniflare, `test-worker/`) für Köpfe, `Set-Cookie` und `Upgrade: websocket`.
+
+**Warum ein Worker und nicht „Fehlerseiten“ von Cloudflare?** Die Funktion „Custom Error Pages“/Fehlerregeln steht laut
+[Cloudflare-Doku](https://developers.cloudflare.com/rules/custom-errors/) im Gratis-Paket nicht zur Verfügung (Fehlerseiten
+für 5xx erst in bezahlten Paketen). Der Worker ist im Gratis-Paket möglich, trennt `/api/*` von Seitenaufrufen und
+bindet später das Spiel ein. Gibt es die Funktion im Gratis-Paket, ist sie die einfachere Lösung (kein Code) und der
+Worker kann entfallen.
 
 **Ausrollen – nur nach Freigabe des Betreibers.** Das Live-Schalten ändert die Produktion und passiert nie automatisch.
 

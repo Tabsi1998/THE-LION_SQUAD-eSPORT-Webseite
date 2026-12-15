@@ -90,6 +90,37 @@ describe("Ausfallseite", () => {
     expect((await r.json()).detail).toContain("nicht erreichbar");
   });
 
+  it("gibt bei /api/* und 521 mit HTML-Body (Cloudflare-Fehlerseite) einen JSON-Fehler", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html>Web server is down</html>", { status: 521, headers: { "content-type": "text/html" } }),
+    );
+    const r = await worker.fetch(anfrage("/api/news", { headers: HTML }), env);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("content-type")).toBe("application/json");
+    expect(await r.text()).not.toContain("<html");
+  });
+
+  it("bricht eine lange Antwort nach dem Eintreffen der Köpfe nicht mehr ab", async () => {
+    let signal;
+    fetchMock.mockImplementation((req, init) => {
+      signal = init.signal;
+      const strom = new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode("Anfang "));
+          setTimeout(() => {
+            c.enqueue(new TextEncoder().encode("Ende"));
+            c.close();
+          }, 150);
+        },
+      });
+      return Promise.resolve(new Response(strom, { status: 200 }));
+    });
+    const r = await worker.fetch(anfrage("/video.mp4", { headers: { accept: "*/*" } }), env);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe("Anfang Ende"); // Limit im Test: 50 ms, Strom dauert 150 ms
+    expect(signal.aborted).toBe(false);
+  });
+
   it("macht aus /apiary keine API-Ausnahme", async () => {
     fetchMock.mockResolvedValue(new Response("x", { status: 502 }));
     const r = await worker.fetch(anfrage("/apiary", { headers: HTML }), env);

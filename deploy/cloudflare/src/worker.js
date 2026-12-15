@@ -44,6 +44,27 @@ function apiFehler() {
   });
 }
 
+function istJson(antwort) {
+  return (antwort.headers.get("content-type") || "").toLowerCase().includes("json");
+}
+
+// Das Zeitlimit gilt nur bis die Antwortköpfe da sind; danach darf der Inhalt beliebig lange strömen.
+async function fetchBisKopf(request, timeout) {
+  const steuerung = new AbortController();
+  let timer;
+  const zeit = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      steuerung.abort();
+      reject(new Error("Zeitlimit"));
+    }, timeout);
+  });
+  try {
+    return await Promise.race([fetch(request, { signal: steuerung.signal }), zeit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function istApi(url) {
   return url.pathname === "/api" || url.pathname.startsWith("/api/");
 }
@@ -54,13 +75,17 @@ export default {
     const api = istApi(url);
     const timeout = Number(env?.ORIGIN_TIMEOUT_MS) || STANDARD_TIMEOUT_MS;
 
-    // API-Aufrufe: unverändert durchreichen, nie eine HTML-Seite. Nur wenn gar nichts kommt, JSON-Fehler.
+    // API-Aufrufe: JSON des Servers unverändert durchreichen, nie eine HTML-Seite. Kommt nichts oder
+    // eine Cloudflare-Fehlerseite (52x als HTML), gibt es einen JSON-Fehler. Kein Zeitlimit: Uploads und Downloads.
     if (api) {
+      let antwort;
       try {
-        return await fetch(request);
+        antwort = await fetch(request);
       } catch {
         return apiFehler();
       }
+      if (istAusfall(antwort.status) && !istJson(antwort)) return apiFehler();
+      return antwort;
     }
 
     // Nur lesende Seitenaufrufe bekommen die Ausfallseite; Schreibzugriffe laufen unverändert.
@@ -70,7 +95,7 @@ export default {
 
     let antwort;
     try {
-      antwort = await fetch(request, { signal: AbortSignal.timeout(timeout) });
+      antwort = await fetchBisKopf(request, timeout);
     } catch {
       return ausfallAntwort(request);
     }
