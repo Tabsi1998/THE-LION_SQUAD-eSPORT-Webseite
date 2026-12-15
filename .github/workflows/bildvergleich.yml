@@ -1,0 +1,138 @@
+name: Bildvergleich
+
+# Bildvergleich der Hauptseiten (#3060): Start, Turnierseite, Profil und Admin-Start am PC und am Handy - erst mit der
+# Basis des PR (main) aufgenommen, dann der PR damit verglichen. Uhr, API (nachgestellt, erfundene Testdaten) und
+# Bewegung stehen fest, damit nur Änderungen am Code auffallen. Beide Stände laufen mit derselben Aufnahme aus dem PR
+# (frontend/e2e/bildvergleich/, frontend/playwright.bildvergleich.config.js).
+# Vorerst nur ein Hinweis: Abweichungen geben eine Warnung, eine Zusammenfassung und das Artefakt „bildvergleich“ mit
+# Vorher, Nachher und Unterschied - der Job bleibt grün und ist keine Pflichtprüfung. Anleitung:
+# docs/entwicklung/bildvergleich.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/bildvergleich.yml"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: bildvergleich-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vergleich:
+    name: Hauptseiten mit main vergleichen
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: PR auschecken
+        uses: actions/checkout@v7
+        with:
+          path: pr
+      - name: Basis (main) auschecken
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: yarn
+          cache-dependency-path: |
+            pr/frontend/yarn.lock
+            base/frontend/yarn.lock
+      - name: Aufnahme aus dem PR auch für main verwenden
+        run: |
+          rm -rf base/frontend/e2e/bildvergleich
+          cp -r pr/frontend/e2e/bildvergleich base/frontend/e2e/bildvergleich
+          cp pr/frontend/playwright.bildvergleich.config.js base/frontend/
+      - name: Pakete installieren
+        run: |
+          (cd base/frontend && yarn install --frozen-lockfile)
+          (cd pr/frontend && yarn install --frozen-lockfile)
+      - name: Browser installieren
+        timeout-minutes: 15
+        run: |
+          # Beide Stände, falls ein Update von Playwright dazwischen liegt - sonst ist der zweite Aufruf sofort fertig.
+          for dir in pr/frontend base/frontend; do
+            ok=0
+            for attempt in 1 2 3; do
+              if (cd "$dir" && timeout --kill-after=15 300 npx playwright install --with-deps chromium); then ok=1; break; fi
+              echo "::warning::Browser-Installation hing oder brach ab (Versuch $attempt von 3)"
+              sudo pkill -9 -f '/usr/lib/apt/methods|apt-get' || true
+              sleep 10
+            done
+            [ "$ok" = 1 ] || exit 1
+          done
+      - name: main bauen und aufnehmen
+        working-directory: base/frontend
+        env:
+          BILDVERGLEICH: "1"
+          BILDVERGLEICH_DIR: ${{ runner.temp }}/bildvergleich-main
+        run: |
+          yarn build
+          # Fehlt hier eine Seite, meldet der PR-Lauf sie später als „neu“ - kein Abbruch.
+          npx playwright test -c playwright.bildvergleich.config.js --update-snapshots=all --reporter=line || \
+            echo "::warning::Nicht jede Seite ließ sich mit main aufnehmen - siehe Log dieses Schritts."
+      - name: PR bauen
+        working-directory: pr/frontend
+        run: yarn build
+      - name: PR mit main vergleichen
+        id: compare
+        working-directory: pr/frontend
+        env:
+          BILDVERGLEICH: "1"
+          BILDVERGLEICH_DIR: ${{ runner.temp }}/bildvergleich-main
+          CI: "true"
+        run: |
+          if npx playwright test -c playwright.bildvergleich.config.js; then
+            echo "abweichung=nein" >> "$GITHUB_OUTPUT"
+          else
+            echo "abweichung=ja" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Zusammenfassung
+        if: always()
+        working-directory: pr/frontend
+        env:
+          ABWEICHUNG: ${{ steps.compare.outputs.abweichung }}
+        run: |
+          {
+            echo "## Bildvergleich der Hauptseiten"
+            echo
+            if [ "$ABWEICHUNG" = "nein" ]; then
+              echo "Keine Abweichung zu main: Start, Turnierseite, Profil und Admin-Start sehen am PC und am Handy gleich aus."
+            elif [ "$ABWEICHUNG" = "ja" ]; then
+              echo "Diese Seiten sehen anders aus als mit main. Prüfen, ob das gewollt ist - Vorher, Nachher und Unterschied"
+              echo "stehen im Artefakt **bildvergleich** (\`playwright-report/index.html\` öffnen)."
+              echo
+              echo "| Seite | Ansicht |"
+              echo "| --- | --- |"
+              find test-results -name '*-actual.png' | sort | while read -r file; do
+                folder=$(basename "$(dirname "$file")")
+                echo "| $(basename "$file" -actual.png) | ${folder##*-} |"
+              done
+              echo
+              echo "Fehlt hier eine Seite, ist ihr Test an etwas anderem gescheitert (Log des Schritts „PR mit main vergleichen“)."
+            else
+              echo "Der Vergleich lief nicht bis zum Ende - siehe Log der Schritte davor."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ABWEICHUNG" = "ja" ]; then
+            echo "::warning title=Bildvergleich::Hauptseiten sehen anders aus als mit main - Artefakt „bildvergleich“ ansehen."
+          fi
+      - name: Bilder als Artefakt
+        if: steps.compare.outputs.abweichung == 'ja'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bildvergleich
+          path: |
+            pr/frontend/playwright-report/
+            pr/frontend/test-results/
+          if-no-files-found: warn
+          retention-days: 14

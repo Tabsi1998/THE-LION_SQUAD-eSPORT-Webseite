@@ -13,6 +13,7 @@ müssen (#1734). Die Prüfregeln selbst stehen in [`CLAUDE.md`](../../CLAUDE.md)
 | [PR-Labels](../../.github/workflows/labeler.yml) | jeder PR | Labels nach Ordner: `backend`, `web`, `app`, `documentation`, `github_actions`, `operations`, `dependencies` ([Regeln](../../.github/labeler.yml)) |
 | [Dependabot Auto-Merge](../../.github/workflows/dependabot-auto-merge.yml) | PRs von Dependabot | Patch-Updates (x.y.Z) mergen sich nach grünen Pflicht-Prüfungen selbst |
 | [Website-Release](../../.github/workflows/release-please.yml) | Merge auf `main`, von Hand | pflegt den Release-PR, nach dessen Merge Tag, Release, `CHANGELOG.md` |
+| [Bildvergleich](../../.github/workflows/bildvergleich.yml) | PR mit Änderungen in `frontend/` (kein Entwurf) | vergleicht Bilder von Start, Turnier, Profil und Admin-Start mit main – nur Hinweis, keine Pflicht ([Bildvergleich](bildvergleich.md)) |
 | [README-Bilder](../../.github/workflows/readme-screenshots.yml) | am Monatsersten, von Hand | nimmt die README-Bilder im Abnahme-Stand auf und schlägt sie als PR vor |
 | [Nächtliche Abnahme](../../.github/workflows/nightly-abnahme.yml) | jede Nacht, von Hand | spielt den Event-Abend im [Abnahme-Stand](abnahme-lokal.md) durch, rot → Issue „Nächtlicher Abnahme-Test rot“ |
 | [Zeitreise-Woche](../../.github/workflows/zeitreise-woche.yml) | montags, von Hand | Backend, Web und App mit der Uhr in 1, 6 und 12 Monaten ([Zeitreise-Probe](zeitreise.md)), rot → Issue „Zeitreise: Test kippt ab …“ |
