@@ -11,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from models import now_utc  # noqa: E402
-from services import discord_announcements, discord_bot, discord_design, discord_threads  # noqa: E402
+from services import discord_announcements, discord_bot, discord_design, discord_emojis, discord_threads  # noqa: E402
 
 NEWS, EVENTS, BOARD, MEMBERS = "100000000000000002", "100000000000000004", "100000000000000003", "100000000000000007"
 TOKEN = "test" * 6 + ".fake." + "token" * 8
@@ -83,7 +83,10 @@ async def test_the_standard_looks_like_before_plus_author_footer_and_time(flow):
                   "max_participants": 16}
     opener = (await discord_announcements.designed_tournament(flow.db, tournament, "registration_open", {"name": "Rocket League"}))["embed"]
     assert opener["title"] == "🏆 Sommer-Cup · Anmeldung offen" and opener["color"] == 0x00FF88
-    assert [field["value"] for field in opener["fields"]] == ["Rocket League", "Double Elimination", "max. 16"]
+    # Server-Emojis (#2239): der Platzhalter bleibt bis zum Senden; ein Server ohne das Emoji zeigt das Feld wie vorher.
+    assert [field["value"] for field in opener["fields"]] == ["{emoji:game_rocket_league} Rocket League", "Double Elimination", "max. 16"]
+    _, sent = discord_emojis.resolve_message(None, opener, {})
+    assert [field["value"] for field in sent["fields"]] == ["Rocket League", "Double Elimination", "max. 16"]
     thread = (await discord_announcements.designed_tournament(flow.db, tournament, "live", None, in_thread=True))["embed"]
     assert thread["title"] == "🏆 Sommer-Cup · Jetzt live" and "fields" not in thread and "image" not in thread and thread["color"] == 0x23AAE1
 

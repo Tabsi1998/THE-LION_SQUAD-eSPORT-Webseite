@@ -17,6 +17,14 @@ export function roleNameDefault(form) {
   return `${(form.short_name || form.name || "Spiel").trim()}-Spieler`;
 }
 
+// Server-Emoji des Spiels (#2239): leer heißt „game_<kurzname>“ - wie der Bot den Namen bildet (services/discord_emojis.py).
+export function emojiNameDefault(form) {
+  const base = (form.short_name || form.name || "").trim().toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return base ? `game_${base}`.slice(0, 32) : "";
+}
+
 // Discord-Server je Spiel (#626): leer heißt erben - vom Hauptspiel, sonst der Hauptserver.
 export function inheritedServerText(form, games, servers) {
   const main = servers.find((server) => server.role === "main");
@@ -101,6 +109,9 @@ export function GameGeneralTab({ gameId, form, onChange, games, servers }) {
               <TextField label="Discord-Rolle" maxLength={100} value={form.discord_role_name} onChange={(value) => set("discord_role_name", value)}
                 placeholder={roleNameDefault(form)} hint={`Leer: „${roleNameDefault(form)}“. Spielversionen nutzen die Rolle des Hauptspiels.`} testId="game-edit-role" />
             )}
+            <TextField label="Discord-Emoji" maxLength={32} value={form.discord_emoji_name} onChange={(value) => set("discord_emoji_name", value)}
+              placeholder={emojiNameDefault(form)} hint={`Name des Server-Emojis für {spiel_emoji} – leer: „${emojiNameDefault(form) || "game_<kurzname>"}“. Fehlt es auf einem Server, bleibt die Stelle leer.`}
+              testId="game-edit-emoji" />
           </FormGrid>
         </FormSection>
       ) : null}

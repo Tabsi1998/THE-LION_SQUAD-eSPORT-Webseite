@@ -129,7 +129,7 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
     await add("event.announced", EVENTS["event.announced"]["label"], "public", await designed_event(db, event or _example_event()), target="events",
               source="latest" if event else "example", source_text=f"aus dem nächsten Event „{event.get('name') or event.get('title')}“" if event else SOURCE_EXAMPLE)
     tournament = await _latest_public(db.tournaments, {}, [("created_at", -1)])
-    game = await db.games.find_one({"id": tournament.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1}) if tournament and tournament.get("game_id") else None
+    game = await db.games.find_one({"id": tournament.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1, "short_name": 1, "display_name": 1, "discord_emoji_name": 1}) if tournament and tournament.get("game_id") else None
     if not game and not tournament:
         game = {"name": "Rocket League"}
     for status in TOURNAMENT_STATUS:

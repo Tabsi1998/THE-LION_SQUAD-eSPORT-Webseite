@@ -2541,7 +2541,13 @@ async def discord_preview(body: dict, me: dict = Depends(require_area("content",
     kind = body.get("kind")
     if kind not in ("news", "event") or not isinstance(body.get("item"), dict):
         raise HTTPException(400, "kind ist „news“ oder „event“, item das Formular.")
-    return await preview(kind, body["item"])
+    from services.discord_emojis import resolve_message
+    from services.discord_runtime import bot
+
+    out = await preview(kind, body["item"])
+    # Wie gesendet (#2239): mit den Emojis des Hauptservers - dorthin gehen News und Events.
+    out["content"], out["embed"] = resolve_message(out.get("content"), out.get("embed"), await bot.server_emojis())
+    return out
 
 
 @settings_router.post("/discord/welcome/preview")
