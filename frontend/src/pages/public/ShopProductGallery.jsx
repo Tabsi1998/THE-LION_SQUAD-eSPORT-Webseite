@@ -7,9 +7,12 @@ import { galleryImages, galleryKey, imageAlt, pickActive, stepIndex, viewsOf, zo
 // Galerie der Shop-Produktseite (#1712, Rest): freigegebene Fotos und Mockups aus dem Admin (#1710). Die Farbwahl
 // wechselt die Bilder, die Ansicht bleibt dabei (vorne bleibt vorne). Ein Klick vergrößert; in der Großansicht zoomt
 // ein zweiter Klick auf den Punkt unter dem Zeiger. Pfeiltasten blättern, Escape schließt. Bewegung nur über
-// --tls-motion-* (mit „Bewegung reduzieren“ springt alles).
+// --tls-motion-* (mit „Bewegung reduzieren“ springt die Lupe).
 
 const MAIN_SIZES = "(min-width: 1024px) 30rem, 92vw";
+// Die Lupe gleitet - über die festen Dauern, mit „Bewegung reduzieren“ 0.01ms. Bewusst nicht in index.css: das
+// Start-CSS hat ein festes Budget, die Galerie lädt mit den Shop-Seiten nach.
+const ZOOM_STYLE = { transition: "transform var(--tls-motion-mid) var(--tls-ease)" };
 
 function Zoom({ images, index, title, onIndex, onClose }) {
   const image = images[index];
@@ -57,7 +60,7 @@ function Zoom({ images, index, title, onIndex, onClose }) {
         <LazyImg key={image.id} src={image.src} srcSet={image.srcset} sizes="92vw" alt={imageAlt(image, title)} priority
           width={image.width || undefined} height={image.height || undefined} data-testid="shop-gallery-zoom-image"
           className={`tls-shop-zoom max-h-[86vh] max-w-[92vw] object-contain${zoom.on ? " is-zoomed" : ""}`}
-          style={{ transformOrigin: `${zoom.x}% ${zoom.y}%` }} />
+          style={{ ...ZOOM_STYLE, transformOrigin: `${zoom.x}% ${zoom.y}%`, transform: zoom.on ? "scale(2.2)" : "none" }} />
       </button>
       <p className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-black/60 px-4 py-2 tls-type-small text-white/85" aria-live="polite">
         {zoom.on ? <ZoomOut className="mr-2 inline h-4 w-4" aria-hidden="true" /> : <ZoomIn className="mr-2 inline h-4 w-4" aria-hidden="true" />}
@@ -94,7 +97,7 @@ export function ShopProductGallery({ images, color, title }) {
         className="tls-shop-gallery__main group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-sm border border-white/10 bg-[#0d0d0d]">
         <LazyImg key={active.id} src={active.src} srcSet={active.srcset} sizes={MAIN_SIZES} alt={imageAlt(active, title)} priority
           width={active.width || undefined} height={active.height || undefined} data-testid="shop-gallery-image"
-          className="tls-shop-gallery__image h-full w-full object-contain" />
+          className="h-full w-full object-contain" />
         <ZoomIn className="absolute bottom-3 right-3 h-5 w-5 text-white/70" aria-hidden="true" />
       </button>
       {otherColor ? <p className="tls-type-small text-white/60" data-testid="shop-gallery-other-color">Abbildung in anderer Farbe.</p> : null}
