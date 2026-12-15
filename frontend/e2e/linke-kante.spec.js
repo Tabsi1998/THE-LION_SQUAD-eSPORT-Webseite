@@ -66,6 +66,14 @@ const PAGES = [
   { name: "werte", path: "/about#werte", first: "[data-testid='about-values'] h2" },
   { name: "vorstand", path: "/board", first: "#main-content h1" },
   { name: "mitglied-werden", path: "/membership/join", first: "#main-content h1" },
+  // Textseiten (Teil 2): reiner Text in `tls-read` (720 px, links), Seiten mit Raster, Bild oder Formular links mit eigener Breite.
+  { name: "faq", path: "/faq", first: "#main-content h1" },
+  { name: "hilfe", path: "/faq/turniere", first: "#main-content h1" },
+  { name: "kontakt", path: "/contact", first: "#main-content h1" },
+  { name: "datenschutz", path: "/privacy", first: "#main-content h1", read: true },
+  { name: "impressum", path: "/imprint", first: "#main-content h1", read: true },
+  { name: "nutzungsbedingungen", path: "/terms", first: "#main-content h1", read: true },
+  { name: "neu", path: "/neu", first: "#main-content h1", read: true },
 ];
 
 async function logoLeft(page) {
@@ -87,6 +95,11 @@ for (const width of [768, 1440, 2560]) {
         const [logo, content] = [await logoLeft(page), (await first.boundingBox()).x];
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/${entry.name}-${width}.png`, fullPage: true });
         expect(Math.abs(content - logo), `Logo bei ${logo} px, Inhalt bei ${content} px`).toBeLessThanOrEqual(1);
+        if (entry.read) {
+          const read = await page.locator("#main-content .tls-read").first().boundingBox();
+          expect(Math.abs(read.x - logo)).toBeLessThanOrEqual(1);
+          expect(read.width).toBeLessThanOrEqual(720.5);
+        }
       });
     }
   });

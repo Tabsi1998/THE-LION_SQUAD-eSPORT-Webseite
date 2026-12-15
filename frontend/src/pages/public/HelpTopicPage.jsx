@@ -83,14 +83,16 @@ export default function HelpTopicPage() {
   if (!thema) {
     return (
       <PublicLayout>
-        <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12" data-testid="help-missing">
-          <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }]} />
-          <h1 className="tls-type-title mt-4"><ShortCaps>Anleitung nicht gefunden</ShortCaps></h1>
-          <p className="mt-3 text-white/70">Diese Anleitung gibt es nicht. Alle Fragen und Anleitungen findest du in der FAQ.</p>
-          <Link to={FAQ_PFAD} className="mt-5 inline-flex min-h-[44px] items-center gap-1 font-semibold text-brand hover:underline">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Zur FAQ
-          </Link>
-        </article>
+        <div className="tls-container tls-section">
+          <article className="tls-read" data-testid="help-missing">
+            <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }]} />
+            <h1 className="tls-type-title mt-4"><ShortCaps>Anleitung nicht gefunden</ShortCaps></h1>
+            <p className="mt-3 text-white/70">Diese Anleitung gibt es nicht. Alle Fragen und Anleitungen findest du in der FAQ.</p>
+            <Link to={FAQ_PFAD} className="mt-5 inline-flex min-h-[44px] items-center gap-1 font-semibold text-brand hover:underline">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Zur FAQ
+            </Link>
+          </article>
+        </div>
       </PublicLayout>
     );
   }
@@ -99,58 +101,60 @@ export default function HelpTopicPage() {
   const others = THEMEN.filter((item) => item.slug !== thema.slug);
   return (
     <PublicLayout>
-      <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12" data-testid="help-topic">
-        <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }, { label: thema.titel }]} />
-        <p className="mt-4 tls-type-label text-brand">{faqBereich(thema.bereich)?.titel || "Anleitung"} · {thema.zielgruppe}</p>
-        <h1 className="tls-type-title mt-2 [overflow-wrap:anywhere]">{thema.titel}</h1>
-        <p className="mt-3 text-white/70 max-w-2xl">{thema.kurz}</p>
+      <div className="tls-container tls-section">
+        <article className="max-w-4xl" data-testid="help-topic">
+          <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }, { label: thema.titel }]} />
+          <p className="mt-4 tls-type-label text-brand">{faqBereich(thema.bereich)?.titel || "Anleitung"} · {thema.zielgruppe}</p>
+          <h1 className="tls-type-title mt-2 [overflow-wrap:anywhere]">{thema.titel}</h1>
+          <p className="mt-3 text-white/70 max-w-2xl">{thema.kurz}</p>
 
-        <nav aria-label="Inhalt" className="mt-8 rounded-sm border border-white/10 bg-[#0F0F10] p-4" data-testid="help-toc">
-          <p className="tls-type-label text-white/50">Inhalt</p>
-          <ol className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {thema.abschnitte.map((abschnitt) => (
-              <li key={abschnitt.id} className="min-w-0">
-                <a href={`#${abschnitt.id}`} className="font-semibold text-white hover:text-brand">{abschnitt.titel}</a>
-                <ol className="mt-1 space-y-0.5">
-                  {abschnitt.schritte.map((schritt) => (
-                    <li key={schritt.id}>
-                      <a href={`#${schritt.id}`} className="flex min-h-[44px] items-center tls-type-small text-white/60 hover:text-brand sm:inline-block sm:min-h-0 sm:py-0.5">
-                        {steps.find((row) => row.id === schritt.id)?.nummer}. {schritt.titel}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        {thema.abschnitte.map((abschnitt) => (
-          <section key={abschnitt.id} id={abschnitt.id} aria-labelledby={`${abschnitt.id}-titel`} className="mt-12 scroll-mt-24" data-testid={`help-section-${abschnitt.id}`}>
-            <h2 id={`${abschnitt.id}-titel`} className="tls-type-section text-white">{abschnitt.titel}</h2>
-            <ol className="mt-4">
-              {abschnitt.schritte.map((schritt) => {
-                const row = steps.find((item) => item.id === schritt.id);
-                return <Step key={schritt.id} slug={thema.slug} schritt={row} active={active === schritt.id} />;
-              })}
+          <nav aria-label="Inhalt" className="mt-8 rounded-sm border border-white/10 bg-[#0F0F10] p-4" data-testid="help-toc">
+            <p className="tls-type-label text-white/50">Inhalt</p>
+            <ol className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              {thema.abschnitte.map((abschnitt) => (
+                <li key={abschnitt.id} className="min-w-0">
+                  <a href={`#${abschnitt.id}`} className="font-semibold text-white hover:text-brand">{abschnitt.titel}</a>
+                  <ol className="mt-1 space-y-0.5">
+                    {abschnitt.schritte.map((schritt) => (
+                      <li key={schritt.id}>
+                        <a href={`#${schritt.id}`} className="flex min-h-[44px] items-center tls-type-small text-white/60 hover:text-brand sm:inline-block sm:min-h-0 sm:py-0.5">
+                          {steps.find((row) => row.id === schritt.id)?.nummer}. {schritt.titel}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </li>
+              ))}
             </ol>
-          </section>
-        ))}
+          </nav>
 
-        <section className="mt-14 border-t border-white/10 pt-6" aria-labelledby="help-more">
-          <h2 id="help-more" className="tls-type-label text-white/50">Weitere Anleitungen</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {others.map((item) => (
-              <li key={item.slug}>
-                <Link to={hilfePfad(item.slug)} className="tls-btn tls-btn--quiet inline-flex min-h-[44px] items-center rounded-sm px-4 py-2 tls-type-label">{item.titel}</Link>
-              </li>
-            ))}
-          </ul>
-          <Link to={FAQ_PFAD} className="mt-4 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:underline">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Alle Fragen und Suche
-          </Link>
-        </section>
-      </article>
+          {thema.abschnitte.map((abschnitt) => (
+            <section key={abschnitt.id} id={abschnitt.id} aria-labelledby={`${abschnitt.id}-titel`} className="mt-12 scroll-mt-24" data-testid={`help-section-${abschnitt.id}`}>
+              <h2 id={`${abschnitt.id}-titel`} className="tls-type-section text-white">{abschnitt.titel}</h2>
+              <ol className="mt-4">
+                {abschnitt.schritte.map((schritt) => {
+                  const row = steps.find((item) => item.id === schritt.id);
+                  return <Step key={schritt.id} slug={thema.slug} schritt={row} active={active === schritt.id} />;
+                })}
+              </ol>
+            </section>
+          ))}
+
+          <section className="mt-14 border-t border-white/10 pt-6" aria-labelledby="help-more">
+            <h2 id="help-more" className="tls-type-label text-white/50">Weitere Anleitungen</h2>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {others.map((item) => (
+                <li key={item.slug}>
+                  <Link to={hilfePfad(item.slug)} className="tls-btn tls-btn--quiet inline-flex min-h-[44px] items-center rounded-sm px-4 py-2 tls-type-label">{item.titel}</Link>
+                </li>
+              ))}
+            </ul>
+            <Link to={FAQ_PFAD} className="mt-4 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:underline">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Alle Fragen und Suche
+            </Link>
+          </section>
+        </article>
+      </div>
     </PublicLayout>
   );
 }

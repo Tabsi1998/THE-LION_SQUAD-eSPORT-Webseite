@@ -240,8 +240,10 @@ Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeil
 Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
 aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
 höchstens 1 px daneben; Abschnittsabstand bei 390 und 1440 px; mit `SHOT_DIR=…` Bilder je Seite).
-Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mitglied werden“; die übrigen Seitengruppen
-folgen in eigenen PRs.
+Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mitglied werden“ (Teil 1) sowie die
+Textseiten (Teil 2): Datenschutz, Impressum, Nutzungsbedingungen und „Neu“ in `tls-read`; FAQ, Hilfe-Thema und Kontakt
+behalten ihre Breite (`max-w-4xl`, Raster, Bilder, Formular), stehen aber links an der Kante. Die übrigen
+Seitengruppen folgen in eigenen PRs.
 
 ## Lesetext (#1308)
 
