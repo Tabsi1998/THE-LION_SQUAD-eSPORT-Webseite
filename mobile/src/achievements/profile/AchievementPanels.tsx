@@ -12,7 +12,8 @@ import { colors, radius, numeric } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor, materialName } from "../badgeArt";
 import { PinnedMedalCard } from "../PinnedMedalCard";
-import { type AchievementLevel, type CategoryRow, MATERIAL_OPTIONS, MAX_PINS, type NextUpItem, type PinnedAward, movePin, prestigeUndoUntil } from "./model";
+import { formatPercent } from "../showcase/model";
+import { type AchievementLevel, type CategoryRow, type HiddenSummary, MATERIAL_OPTIONS, MAX_PINS, type NextUpItem, type PinnedAward, type Seal, movePin, prestigeUndoUntil } from "./model";
 import { viennaDateTime } from "../../lib/vienna";
 
 // Die Bausteine des Erfolge-Reiters im App-Profil (E13, #623) - wie im Web (#619): Kopf mit Level, Titel, Sternen und
@@ -433,27 +434,72 @@ export function MaterialFilter({ value, onChange }: { value: string; onChange: (
   );
 }
 
-/** Die „?“-Karte (#619): geheime Gruppen zeigen ihren Namen erst nach der Freischaltung - hier nur, wie viele. */
-export function HiddenSummaryCard({ hidden }: { hidden: { total?: number; earned?: number } }) {
+/** Die „?“-Karte (#619): geheime Gruppen zeigen ihren Namen erst nach der Freischaltung - hier nur, wie viele. Seit #2742
+ * Teil B2 wie im Web: je ungefundenem Geheimen ein Siegel mit „???“, Tipp und Finder-Anteil. */
+export function HiddenSummaryCard({ hidden }: { hidden: HiddenSummary }) {
   const total = Number(hidden.total || 0);
   const earned = Number(hidden.earned || 0);
   const remaining = Math.max(total - earned, 0);
+  const sealed = Array.isArray(hidden.sealed) ? hidden.sealed : [];
   return (
     <View style={styles.hiddenCard} testID="achievement-hidden-summary">
-      <View style={styles.hiddenIcon}>
-        <Ionicons name="help-circle-outline" size={24} color={LIGHT_PURPLE} />
-      </View>
-      <View style={styles.flex}>
-        <View style={styles.chipRow}>
-          <Text style={styles.name}>Geheim</Text>
-          <View style={[styles.chip, { borderColor: `${PURPLE}80` }]}>
-            <Text style={[styles.chipText, { color: LIGHT_PURPLE }]} testID="achievement-hidden-count">{earned} von {total} gefunden</Text>
-          </View>
+      <View style={styles.hiddenHead}>
+        <View style={styles.hiddenIcon}>
+          <Ionicons name="help-circle-outline" size={24} color={LIGHT_PURPLE} />
         </View>
-        <Text style={styles.muted}>
-          {remaining === 0
-            ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
-            : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+        <View style={styles.flex}>
+          <View style={styles.chipRow}>
+            <Text style={styles.name}>Geheim</Text>
+            <View style={[styles.chip, { borderColor: `${PURPLE}80` }]}>
+              <Text style={[styles.chipText, { color: LIGHT_PURPLE }]} testID="achievement-hidden-count">{earned} von {total} gefunden</Text>
+            </View>
+          </View>
+          <Text style={styles.muted}>
+            {remaining === 0
+              ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
+              : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+          </Text>
+        </View>
+      </View>
+      {sealed.length > 0 ? (
+        <View style={styles.seals} testID="achievement-seals" accessibilityLabel="Noch nicht gefundene geheime Erfolge">
+          {sealed.map((seal, index) => <SealTile key={`${index}-${seal.hint || ""}`} seal={seal} />)}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// Das Siegel ruht; angetippt kreisen ein paar Sekunden die Runen (wie SEAL_AWAKE_MS im Web).
+export const SEAL_AWAKE_MS = 4000;
+
+function SealButton() {
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!awake) return undefined;
+    const timer = setTimeout(() => setAwake(false), SEAL_AWAKE_MS);
+    return () => clearTimeout(timer);
+  }, [awake]);
+  return (
+    <Pressable onPress={() => setAwake(true)} accessibilityRole="button" accessibilityLabel="Siegel antippen" hitSlop={4} testID="achievement-seal-wake">
+      <Badge material="hidden" earned={false} size={64} awake={awake} decorative />
+    </Pressable>
+  );
+}
+
+/** Ein Siegel (#2741): „???“ statt eines Namens, darunter der Tipp und wie viele ihn schon gefunden haben. */
+function SealTile({ seal }: { seal: Seal }) {
+  const found = Number(seal.found_percent || 0);
+  return (
+    <View style={styles.seal} testID="achievement-seal">
+      <SealButton />
+      <View style={styles.flex}>
+        <Text style={styles.sealName} accessibilityLabel="Geheimer Erfolg">???</Text>
+        {seal.hint ? (
+          <Text style={styles.sealHint} accessibilityLabel={`Tipp: ${seal.hint}`} testID="achievement-seal-hint">{seal.hint}</Text>
+        ) : null}
+        <Text style={styles.muted} testID="achievement-seal-rarity">
+          {found > 0 ? `${formatPercent(found)} haben ihn gefunden` : "Noch niemand hat ihn gefunden"}
         </Text>
       </View>
     </View>
@@ -521,6 +567,11 @@ const styles = StyleSheet.create({
   materialRow: { gap: 8, paddingVertical: 2 },
   materialChip: { borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 7 },
   materialText: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8 },
-  hiddenCard: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(168,85,247,0.45)", backgroundColor: "#0F0A16", borderRadius: radius.sm, padding: 14 },
+  hiddenHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  seals: { gap: 8, marginTop: 12 },
+  seal: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderWidth: 1, borderColor: "rgba(168,85,247,0.2)", backgroundColor: "rgba(0,0,0,0.25)", borderRadius: radius.sm, padding: 10 },
+  sealName: { color: "#d9c2ff", fontSize: 15, fontWeight: "800", letterSpacing: 4 },
+  sealHint: { color: "rgba(255,255,255,0.8)", fontSize: 12, marginTop: 2 },
+  hiddenCard: { borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(168,85,247,0.45)", backgroundColor: "#0F0A16", borderRadius: radius.sm, padding: 14 },
   hiddenIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(168,85,247,0.4)", backgroundColor: "rgba(168,85,247,0.1)", borderRadius: radius.sm },
 });

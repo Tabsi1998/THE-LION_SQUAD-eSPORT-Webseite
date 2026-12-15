@@ -6,8 +6,8 @@ import { MedalArt, type MedalMotionLevel, arcPath } from "./Medal";
 import { useMedalMotion } from "./medalMotion";
 import { Motif } from "./Motif";
 import { type SceneKind, badgeSceneFor } from "./scenes";
-// Teil B (#2742): die Wappen der legendären Erfolge melden sich beim Laden im Register an.
-import "./SceneArt";
+// Teil B (#2742): Wappen und geheime Szenen melden sich beim Laden im Register an (SceneArt.tsx).
+import { SealArt } from "./SceneArt";
 
 // Erfolge II (E13, #623) und „Erfolge neu, Stufe 4“ (#2742): das Abzeichen in der App - wie Badge.jsx im Web.
 // Holz bis Diamant sind Medaillen mit eigenen Details je Material (Medal.tsx), der Diamant ein Brillant ohne runden
@@ -15,7 +15,8 @@ import "./SceneArt";
 // es keine Kerben mehr - die Stufe steht nur als Material im Namen („Gold“). Nicht erreichte Stufen: Silhouette mit
 // Fortschrittsbogen. Bewegung nur mit `animate`, nur solange die Medaille zu sehen ist (medalMotion.ts) und nie bei
 // „Bewegung reduzieren“; unter 64 px läuft nur der Glanz. Teil B hängt Szenen und Wappen je `scene` ein (scenes.ts):
-// seit B1 hat jeder legendäre Erfolg sein eigenes Wappen (SceneArt.tsx).
+// seit B1 hat jeder legendäre Erfolg sein eigenes Wappen, seit B2 jeder gefundene geheime seine Szene; ein noch nicht
+// gefundener geheimer ist ein Siegel, das sich nur angetippt (`awake`) ein paar Sekunden bewegt (SceneArt.tsx).
 
 export const BADGE_SIZES = { xs: 24, sm: 32, md: 40, lg: 56, xl: 96, hero: 160 } as const;
 export type BadgeSize = keyof typeof BADGE_SIZES | number;
@@ -118,6 +119,8 @@ export type BadgeProps = {
   featured?: boolean;
   /** Schmuck neben einem Namen (Sammel-Verleihung): kein eigenes Label für Vorleser, der Name steht daneben. */
   decorative?: boolean;
+  /** Siegel (offener geheimer Erfolg) wurde angetippt: Runen kreisen und das Fragezeichen pulsiert, solange es wach ist. */
+  awake?: boolean;
   /** Neutrale Kennung der Gruppe für eigene Szenen und Wappen (Teil B, scenes.ts) - wie sceneProps im Web. */
   scene?: string | null;
   /** Jahr der Saison für das Band eines Wappens (`band_year`). */
@@ -129,7 +132,7 @@ export type BadgeProps = {
 };
 
 // memo: in langen Listen zeichnet ein Abzeichen nur neu, wenn sich seine Angaben ändern.
-export const Badge = React.memo(function Badge({ material, level, art, icon, earned = true, percent = 0, size = "md", negative = false, animate = false, featured = false, decorative = false, scene = null, year = null, awardYear = null, title, testID }: BadgeProps) {
+export const Badge = React.memo(function Badge({ material, level, art, icon, earned = true, percent = 0, size = "md", negative = false, animate = false, featured = false, decorative = false, awake = false, scene = null, year = null, awardYear = null, title, testID }: BadgeProps) {
   const frame = useRef<View>(null);
   // IDs für Verläufe und Ausschnitt: nur Buchstaben und Ziffern (react-native-svg sucht sie per url(#…)).
   const id = `b${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -141,8 +144,11 @@ export const Badge = React.memo(function Badge({ material, level, art, icon, ear
   const medal = isMedalMaterial(look.key);
   const sceneKind: SceneKind | null = locked ? null : negative ? "negative" : look.key === "hidden" ? "secret" : look.key === "legendary" ? "legendary" : null;
   const Scene = badgeSceneFor(sceneKind, scene);
-  // Bewegung nur, solange die Medaille im Fenster steht und einer der vier Plätze frei ist (Review #2742).
-  const moving = useMedalMotion(Boolean(animate) && !locked && (medal || Boolean(Scene)), { ref: frame, featured });
+  const sealed = locked && look.key === "hidden";
+  // Bewegung nur, solange die Medaille im Fenster steht und einer der vier Plätze frei ist (Review #2742). Das Siegel
+  // bewegt sich nur angetippt - dann ohne Fenster-Messung, es liegt ja gerade unter dem Finger.
+  const wantsMotion = sealed ? Boolean(awake) : Boolean(animate) && !locked && (medal || Boolean(Scene));
+  const moving = useMedalMotion(wantsMotion, { ref: frame, featured: featured || sealed });
   const motion: MedalMotionLevel = !moving ? "none" : px < 64 ? "sheen" : "full";
   const label = title || `${look.name}${locked ? ", noch nicht erreicht" : ""}`;
 
@@ -162,6 +168,8 @@ export const Badge = React.memo(function Badge({ material, level, art, icon, ear
     >
       {Scene && scene ? (
         <Scene uid={id} sceneId={scene} size={px} motion={motion} year={year} awardYear={awardYear} />
+      ) : sealed ? (
+        <SealArt uid={id} motion={motion} />
       ) : medal ? (
         <MedalArt id={id} material={look.key} locked={locked} art={motif} progress={progress} motion={motion} small={px <= 56} />
       ) : (

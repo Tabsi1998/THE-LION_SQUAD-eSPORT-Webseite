@@ -128,11 +128,15 @@ export type NextUpItem = AchievementTier & {
   material_color?: string | null;
 };
 
+/** Ein noch nicht gefundener geheimer Erfolg (#2741): nur Tipp und Finder-Anteil vom Server - nie Name, Code oder Text. */
+export type Seal = { hint?: string | null; found_percent?: number | null };
+export type HiddenSummary = { total?: number; earned?: number; sealed?: Seal[] };
+
 export type AchievementsMe = {
   groups?: AchievementGroup[];
   awards?: Array<{ code: string; award_id?: string; points?: number; is_negative?: boolean; member_only?: boolean }>;
   next_up?: NextUpItem[];
-  hidden?: { total?: number; earned?: number } | null;
+  hidden?: HiddenSummary | null;
   pinned?: PinnedAward[];
   pinned_codes?: string[];
   privacy_achievements_public?: boolean;

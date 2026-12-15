@@ -8,7 +8,8 @@
  *     mit seiner Mitte (`box`), denn die Bewegung dreht und skaliert im Web um die eigene Mitte (transform-box: fill-box).
  *   - Die Bewegungen selbst (@keyframes, Dauer, Verlauf, Ruhebild) kommen aus scenes.css.
  *
- * Teil B1 liefert die Wappen der legendären Erfolge; Szenen der geheimen und die Blechplaketten folgen (B2, B3).
+ * Teil B1 liefert die Wappen der legendären Erfolge, B2 die Szenen der geheimen und das Siegel; die Blechplaketten folgen
+ * (B3).
  * Weichzeichner (filter) kennt die App nicht - sie werden weggelassen, wie überall in den Medaillen der App.
  */
 const fs = require("fs");
@@ -522,6 +523,30 @@ function parseCrests() {
   return crests;
 }
 
+// ------------------------------------------------------------------ Geheime Szenen und Siegel (Teil B2)
+
+/** Geheim, gefunden: Runenring, dunkles Glas mit der eigenen Szene, Glanz - SecretMedal im Web, je scene_id. */
+function parseSecrets() {
+  const codes = JSON.parse(read(path.join(SCENES, "sceneCodes.json")));
+  const art = loadModule(path.join(SCENES, "SceneArt.jsx"));
+  const ids = Object.values(codes.secret || {}).sort();
+  if (!ids.length) throw new Error("sceneCodes.json: keine geheimen Szenen gefunden");
+  const secrets = {};
+  for (const id of ids) {
+    const where = `sets/${id}.jsx`;
+    const scene = loadModule(path.join(SCENES, "sets", `${id}.jsx`)).default;
+    if (!scene || scene.kind !== "secret") throw new Error(`${where}: keine geheime Szene`);
+    secrets[id] = { medal: kids(flat([art.SecretMedal({ uid: UID, scene })]), where) };
+  }
+  return secrets;
+}
+
+/** Geheim, noch nicht gefunden: das violette Wachssiegel mit Fragezeichen - ohne jeden Hinweis auf den Erfolg. */
+function parseSeal() {
+  const art = loadModule(path.join(SCENES, "SceneArt.jsx"));
+  return kids(flat([art.SealMedal({ uid: UID })]), "SceneArt.jsx SealMedal");
+}
+
 // ------------------------------------------------------------------ Gemeinsame Teile
 
 /**
@@ -558,7 +583,16 @@ function build() {
   const easings = parseEasings();
   const motions = parseMotions(read(path.join(SCENES, "scenes.css")), easings);
   const raw = parseCrests();
-  const shared = share(Object.values(raw).flatMap((crest) => [crest.medal, crest.emblem.nodes, ...Object.values(crest.mark)]));
+  const rawSecrets = parseSecrets();
+  const rawSeal = parseSeal();
+  const shared = share([
+    ...Object.values(raw).flatMap((crest) => [crest.medal, crest.emblem.nodes, ...Object.values(crest.mark)]),
+    ...Object.values(rawSecrets).map((secret) => secret.medal),
+    rawSeal,
+  ]);
+  const secrets = {};
+  for (const [id, secret] of Object.entries(rawSecrets)) secrets[id] = { medal: shared.intern(secret.medal) };
+  const seal = shared.intern(rawSeal);
   const crests = {};
   for (const [id, crest] of Object.entries(raw)) {
     const mark = {};
@@ -568,7 +602,8 @@ function build() {
   const json = (value) => JSON.stringify(value);
   const lines = [
     "// Erzeugt von scripts/sync-badge-art.js (scene-art.js) aus frontend/src/components/achievements/scenes – nicht von Hand ändern.",
-    "// Erfolge neu, Stufe 4 Teil B (#2742): Wappen der legendären Erfolge und die Bewegungen der Szenen wie im Web.",
+    "// Erfolge neu, Stufe 4 Teil B (#2742): Wappen der legendären Erfolge, Szenen der geheimen, das Siegel und die",
+    "// Bewegungen der Szenen wie im Web.",
     "",
     "export type SceneValue = number | [\"var\", string, number, number];",
     "export type SceneFrame = { o?: SceneValue; tx?: SceneValue; ty?: SceneValue; r?: SceneValue; sx?: SceneValue; sy?: SceneValue };",
@@ -577,6 +612,7 @@ function build() {
     "export type SceneMove = { kind: string; d?: number; w?: number; origin?: number[]; box?: number[]; vars?: Record<string, number>; attrs?: Record<string, string | number> };",
     "export type SceneNode = string | [\"@\", number] | [string, Record<string, any>, SceneNode[]?];",
     "export type Crest = { medal: SceneNode[]; mark: Record<string, SceneNode[]>; emblem: { viewBox: string; nodes: SceneNode[] } };",
+    "export type Secret = { medal: SceneNode[] };",
     "",
     `export const SCENE_UID = ${json(UID)};`,
     `export const SCENE_STEP_MS = ${MS_STEP};`,
@@ -592,6 +628,12 @@ function build() {
     "export const CRESTS: Record<string, Crest> = {",
     ...Object.entries(crests).map(([key, crest]) => `  ${json(key)}: ${json(crest)},`),
     "};",
+    "",
+    "export const SECRETS: Record<string, Secret> = {",
+    ...Object.entries(secrets).map(([key, secret]) => `  ${json(key)}: ${json(secret)},`),
+    "};",
+    "",
+    `export const SEAL: SceneNode[] = ${json(seal)};`,
     "",
   ];
   return lines.join("\n");
