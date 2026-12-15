@@ -309,6 +309,8 @@ CLUB_CONTENT = frozenset({
     "tournaments",
     # Abstimmungen am Event (#2612): Frage, Antworten, Frist - die Stimmen stehen bei den Daten zur Person.
     "event_polls",
+    # Update-Notizen „Was ist neu“ (#3056): Text des Vereins, nur die Kennung, wer sie angelegt hat; „gelesen“ merkt der Browser.
+    "member_updates",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
     # Kassenabschluss beim Startgeld vor Ort (#2869): je Turnier und Tag Summen bar und Karte, gezähltes Bargeld, Notiz - nur die
