@@ -273,6 +273,9 @@ def assert_no_address(data: Any, *, where: str) -> None:
 ADMIN_ACTIONS: dict[str, str] = {
     "shop.club_shirt.config": "Vereins-T-Shirt beim Erstbeitritt: Schalter oder Produkt geändert",
     "shop.club_shirt.action": "Vereins-T-Shirt: von Hand bestellt, gestoppt, wieder aufgenommen oder Größe geändert",
+    "shop.dolibarr_product.created": "Dolibarr-Produkt SHOP-… angelegt (Abgleich)",
+    "shop.dolibarr_product.updated": "Dolibarr-Produkt SHOP-… aktualisiert (Abgleich)",
+    "shop.dolibarr_product.deactivated": "Dolibarr-Produkt SHOP-… deaktiviert (Abgleich)",
     "shop.product.create": "Produkt angelegt",
     "shop.product.update": "Produkt geändert",
     "shop.product.price": "Preis geändert",

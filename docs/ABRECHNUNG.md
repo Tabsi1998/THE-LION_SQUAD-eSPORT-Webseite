@@ -464,7 +464,10 @@ und schreiben. Der Haken „Schreibzugriff einschalten“ ist die Sicherung.
      deren Objekte erweitern“ – sonst darf er für niemanden eine Rechnung anlegen.
    - Rechnungen: einsehen, erstellen/bearbeiten – das braucht Dolibarr auch, um das PDF zu
      erzeugen. **Nicht:** Zahlungen erstellen, löschen.
-   - Produkte und Leistungen: einsehen. Mitglieder: einsehen. Bank: einsehen (für die Kontenliste
+   - Produkte und Leistungen: einsehen; **für den Shop-Abgleich (#3035) zusätzlich erstellen/ändern** (nie löschen) – die Website
+     legt je veröffentlichtem Shop-Produkt `SHOP-<KURZNAME>` an, hält Bezeichnung, Preis, Steuersatz und „verkaufbar“ aktuell und
+     deaktiviert archivierte (alle 10 Minuten, nur mit dem Schalter „Rechnungen schreiben“). Fremde Referenzen (`MB-…`, `SPO-…`,
+     `GET-…`) bleiben unberührt. Mitglieder: einsehen. Bank: einsehen (für die Kontenliste
      bei den Rechnungskonditionen – sonst Nummer eintippen).
    - Vereine (Österreich): die vier Rechte des Moduls, darunter „Mitglieder und Geschäftspartner
      verknüpfen und abgleichen“.
