@@ -64,7 +64,7 @@ export const EVENT_KINDS = {
 export const XP_SOURCES = {
   match_played: "Match gespielt", match_won: "Match gewonnen", tournament_registered: "Turnieranmeldung", checked_in: "Check-in",
   tournament_completed: "Turnier beendet", podium_1: "Platz 1", podium_2: "Platz 2", podium_3: "Platz 3", lap_valid: "Gültige Runde",
-  personal_best: "Persönliche Bestzeit", pole: "Pole", event_attended: "Event besucht", discord_message: "Discord-Nachricht",
+  personal_best: "Persönliche Bestzeit", pole: "Pole", event_attended: "Event besucht", discord_message: "Discord-Nachricht", discord_voice: "Discord-Sprachkanal",
   community_chat: "Community-Chat", team_chat: "Team-Chat", daily_login: "Täglicher Besuch", friend: "Freundschaft",
   team_joined: "Team beigetreten", season_completed: "Saison abgeschlossen", meeting: "Versammlung", helper_hour: "Helferstunde",
   vote: "Abstimmung", achievement: "Erfolg", correction: "Korrektur",

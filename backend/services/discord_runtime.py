@@ -483,6 +483,7 @@ class BotRunner:
         intents = discord.Intents.default()
         intents.members = True          # Rollenabgleich: braucht „Server Members Intent“ im Developer Portal
         intents.message_content = False  # Inhalte werden nie gelesen - gezählt wird nur, dass eine Nachricht kam
+        intents.voice_states = True     # Minuten im Sprachkanal geben XP (#2237) - kein privilegierter Intent
         client = discord.Client(intents=intents)
         tree = app_commands.CommandTree(client)
         self._client = client
@@ -561,6 +562,10 @@ class BotRunner:
         if client is None or not self.connected:
             return None
         return {str(guild.id) for guild in client.guilds}
+
+    def live_client(self):
+        """Der verbundene Client - oder None. Für den Minutentakt im Sprachkanal (#2237)."""
+        return self._client if self._client is not None and self.connected else None
 
     def system_channel_id(self, guild_id: str) -> str:
         """Der Systemkanal eines Servers (dort grüßt Discord neue Mitglieder) - für den Test auf einem Unterserver."""
