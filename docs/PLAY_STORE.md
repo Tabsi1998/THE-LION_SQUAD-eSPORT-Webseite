@@ -4,6 +4,10 @@ Alles, was für den Store-Eintrag der LionsAPP gebraucht wird, an einer Stelle (
 da ist, was der Betreiber in der Play Console klickt, und die Texte, Tabellen und Grafiken zum
 Einfügen. Vorschläge lassen sich hier ändern; die Play Console zeigt nur, was dort eingetragen ist.
 
+**Für die Produktion (beide Stores) gilt seit #3097 [`mobile/store/`](../mobile/store/README.md):** Texte je Feld,
+Screenshots in allen Größen, Datenschutz- und Altersangaben. Die Tabellen unten bleiben als Verlauf; wo sie
+abweichen, gilt `mobile/store/`.
+
 ## Was schon da ist
 
 | Baustein | Stand |
