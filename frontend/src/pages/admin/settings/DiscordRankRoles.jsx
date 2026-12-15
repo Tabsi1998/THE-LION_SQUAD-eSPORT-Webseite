@@ -29,7 +29,7 @@ export function DiscordRankRoles({ state, busy, onToggle }) {
         {roles.map((role) => (
           <li key={role.rank} className="flex items-center gap-2 tls-type-small min-w-0">
             {state.icons !== false && <img src={role.icon} alt="" width={20} height={20} loading="lazy" className="w-5 h-5 shrink-0" />}
-            <span className="font-bold truncate" style={{ color: role.color }}>{role.name}</span>
+            <span className="font-bold tls-wrap" style={{ color: role.color }}>{role.name}</span>
           </li>
         ))}
       </ul>
