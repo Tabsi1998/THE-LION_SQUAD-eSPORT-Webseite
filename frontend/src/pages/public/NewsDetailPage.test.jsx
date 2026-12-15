@@ -169,7 +169,7 @@ test("„nur App“: Hinweis auf die LionsAPP mit Store-Knopf statt „nicht gef
   setCachedBranding({});
 });
 
-test("„nur App“ ohne Store-Link: der Hinweis bleibt, statt Knopf ein ruhiger Satz", async () => {
+test("„nur App“ ohne Store-Link: der Hinweis bleibt, fürs iPhone die TestFlight-Beta (#3080)", async () => {
   apiMock.get.mockImplementation(async (url) => {
     if (url === "/news/mario-kart-abgesagt") throw Object.assign(new Error("app"), { response: { status: 404, data: { detail: { code: "app_only", message: "Diese Nachricht gibt es nur in der LionsAPP. Öffne sie in der App." } } } });
     if (url.startsWith("/news?")) return { data: LIST };
@@ -178,7 +178,8 @@ test("„nur App“ ohne Store-Link: der Hinweis bleibt, statt Knopf ein ruhiger
   renderPage();
   expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Nur in der LionsAPP");
   expect(screen.queryByTestId("news-app-only-play")).toBeNull();
-  expect(screen.getByTestId("news-app-only-soon")).toBeInTheDocument();
+  expect(screen.getByTestId("news-app-only-appstore")).toHaveAttribute("href", expect.stringMatching(/^https:\/\/testflight\.apple\.com\/join\//));
+  expect(screen.getByTestId("news-app-only-appstore")).toHaveTextContent("TestFlight");
 });
 
 test("previewText: nur App (#1532)", () => {

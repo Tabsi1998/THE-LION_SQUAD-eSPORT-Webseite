@@ -111,17 +111,19 @@ test.describe("Oberfläche, Paket 3: Knöpfe und Schritt-Anzeige", () => {
     if (SHOTS) await strip.screenshot({ path: `${SHOTS}/store-streifen-390.png` });
   });
 
-  test("Download-Knöpfe: ohne Links ein Hinweis „bald bei Google Play und im App Store“", async ({ page }) => {
+  test("Download-Knöpfe: ohne Links „bald bei Google Play“ und die iPhone-Beta über TestFlight (#3080)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockServer(page);
     await page.goto("/");
-    await expect(page.getByTestId("footer-apps-soon")).toContainText("bald bei Google Play und im App Store");
+    await expect(page.getByTestId("footer-play-soon")).toContainText("bald bei Google Play");
     await expect(page.getByTestId("footer-play-button")).toHaveCount(0);
-    await expect(page.getByTestId("footer-appstore-button")).toHaveCount(0);
-    await expect(page.getByTestId("footer-play-soon")).toHaveCount(0);
+    const apple = page.getByTestId("footer-appstore-button");
+    await expect(apple).toHaveAttribute("href", /^https:\/\/testflight\.apple\.com\/join\//);
+    await expect(apple).toContainText("iPhone-Beta über");
+    await expect(apple).toContainText("TestFlight");
   });
 
-  test("Download-Knöpfe: Google Play und App Store nebeneinander, gleiche Sprache; fehlt einer, steht dort „bald“", async ({ page }) => {
+  test("Download-Knöpfe: Google Play und App Store nebeneinander, gleiche Sprache; ohne App-Store-Link die TestFlight-Beta", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockServer(page);
     let links = { play_store_url: "https://play.google.com/store/apps/details?id=at.lionsquad.app", app_store_url: "https://apps.apple.com/at/app/lionsapp/id123456789" };
@@ -141,7 +143,7 @@ test.describe("Oberfläche, Paket 3: Knöpfe und Schritt-Anzeige", () => {
     links = { play_store_url: "https://play.google.com/store/apps/details?id=at.lionsquad.app" };
     await page.goto("/");
     await expect(page.getByTestId("footer-play-button")).toBeVisible();
-    await expect(page.getByTestId("footer-appstore-soon")).toContainText("bald im App Store");
-    await expect(page.getByTestId("footer-appstore-button")).toHaveCount(0);
+    await expect(page.getByTestId("footer-appstore-button")).toContainText("TestFlight");
+    await expect(page.locator("[data-testid$='-soon']")).toHaveCount(0);
   });
 });
