@@ -34,6 +34,7 @@ Frage „Erfassen Sie oder Drittanbieter Daten von dieser App?“ → **Ja**.
 | Benutzerinhalte | E-Mails oder Textnachrichten | ja | nein | App-Funktionalität (Team-, Turnier-, Direkt-Chat) |
 | Benutzerinhalte | Fotos oder Videos | ja | nein | App-Funktionalität (nur selbst hochgeladene) |
 | Benutzerinhalte | Andere Benutzerinhalte | ja | nein | App-Funktionalität (Profil, Anmeldungen, Abstimmungen) |
+| Sonstige Daten | Sonstige Datentypen | ja | nein | App-Funktionalität (Geburtsdatum der Vereinsakte, siehe Abgleich Punkt 1) |
 | Kennungen | Benutzer-ID | ja | nein | App-Funktionalität |
 | Kennungen | Geräte-ID | ja | nein | App-Funktionalität (Push-Token) |
 | Diagnose | Absturzdaten | **nein** | nein | App-Funktionalität (Firebase Crashlytics, ohne Nutzerkennung) |
@@ -42,7 +43,7 @@ Frage „Erfassen Sie oder Drittanbieter Daten von dieser App?“ → **Ja**.
 **Nicht erfasst:** Gesundheit und Fitness, Finanzinfos (Beitragsstand und Belege kommen vom Server, die App
 erfasst keine Zahlungsdaten), Standort, sensible Daten, Kontakte, Browserverlauf, Suchverlauf,
 **Nutzungsdaten** (keine Produktinteraktion, keine Werbedaten), Kaufverlauf, Leistungsdaten, Umgebungsscan,
-Körper, Sonstige Daten (auch kein Geburtsdatum, siehe Abgleich Punkt 1).
+Körper.
 
 Datenschutzerklärung-URL: `https://lionsquad.at/privacy`.
 
@@ -60,6 +61,7 @@ Datenschutzerklärung-URL: `https://lionsquad.at/privacy`.
 | Persönliche Infos → Nutzer-IDs | ja | nein | nein | App-Funktionen, Kontoverwaltung |
 | Persönliche Infos → Telefonnummer | ja | nein | ja | App-Funktionen (Vereinsakte) |
 | Persönliche Infos → Adresse | ja | nein | ja | App-Funktionen (Vereinsakte) |
+| Persönliche Infos → Sonstige Infos | ja | nein | ja | App-Funktionen (Geburtsdatum der Vereinsakte, siehe Abgleich Punkt 1) |
 | Nachrichten → Andere In-App-Nachrichten | ja | nein | ja | App-Funktionen |
 | Fotos und Videos → Fotos, Videos | ja | nein | ja | App-Funktionen (nur selbst hochgeladene) |
 | App-Aktivitäten → Andere nutzergenerierte Inhalte | ja | nein | ja | App-Funktionen |
@@ -72,21 +74,21 @@ arbeitet – das zählt laut Google nicht als Teilen.
 
 **Nicht erfasst:** Standort, Finanzinfos, Gesundheit und Fitness, E-Mails, SMS, Audio, Dateien und Dokumente
 (Belege und Dokumente lädt die App nur vom Server herunter), Kalender (nur schreibend, siehe oben), Kontakte,
-Web-Browsing, App-Interaktionen, Suchverlauf, installierte Apps, sonstige App-Leistungsdaten,
-Persönliche Infos → Sonstige Infos (auch kein Geburtsdatum, siehe Abgleich Punkt 1).
+Web-Browsing, App-Interaktionen, Suchverlauf, installierte Apps, sonstige App-Leistungsdaten.
 
-Die Tabelle in [`docs/PLAY_STORE.md`](../../docs/PLAY_STORE.md) („Datensicherheit“) nennt Telefonnummer und
-Adresse noch nicht; diese Datei ist der neuere Stand.
+Die Tabelle in [`docs/PLAY_STORE.md`](../../docs/PLAY_STORE.md) („Datensicherheit“) nennt seit #3109 auch Telefonnummer,
+Adresse und Geburtsdatum; bei Abweichungen gilt diese Datei.
 
 ## Abgleich mit dem Plattform-Entwickler (16.12.2026)
 
 1. **Telefonnummer und Anschrift:** stehen im Datenschutz-Manifest; Mitglieder ändern sie im Mitgliederbereich
    (`MyMembershipScreen`, Felder der Vereinsakte) – bleiben drin.
-   **Geburtsdatum: nicht angeben.** Die App schickt es nie an den Server: Der Mitgliederbereich und das öffentliche
-   Profil zeigen es nur an (ändern nur der Vorstand bzw. die Website), „Freunde beim Event“ rechnet damit nur auf dem
-   Gerät. Beide Stores zählen nur Daten, die die App vom Gerät überträgt. Manifest bleibt ohne
-   `NSPrivacyCollectedDataTypeOtherDataTypes`. Kommt ein Eingabefeld für das Geburtsdatum in die App, muss es in
-   Manifest und beide Stores.
+   **Geburtsdatum: in beiden Stores angeben** (Entscheidung 16.12.2026, #3109). Die App schickt es heute nicht an
+   den Server – Mitgliederbereich und Profil zeigen es nur an, ändern kann es nur der Vorstand bzw. die Website,
+   „Freunde beim Event“ rechnet damit auf dem Gerät. Angegeben wird es trotzdem, weil es zur Vereinsakte gehört, die
+   App es anzeigt und eine spätere Eingabe in der App dann nichts mehr übersieht: Apple „Sonstige Daten“, Google
+   „Persönliche Infos → Sonstige Infos“, im Manifest `NSPrivacyCollectedDataTypeOtherDataTypes` (verknüpft, kein
+   Tracking, App-Funktionalität). Das Manifest wirkt erst mit dem nächsten iOS-Build.
 2. **Firebase-SDKs:** Die App nutzt nur `@react-native-firebase/app` und `crashlytics`; Push läuft auf iOS über
    APNs (kein Firebase Messaging im iOS-Build). Die Manifeste der mitgelieferten SDKs (firebase-ios-sdk,
    GoogleDataTransport, Stand `main`) melden:

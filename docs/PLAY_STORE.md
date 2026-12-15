@@ -80,6 +80,7 @@ Im Emulator die Kamerataste (Screenshot) nutzen; Dateien nach `docs/store/screen
 | Datenart | Gesammelt? | Wofür | Geteilt mit Dritten? |
 | --- | --- | --- | --- |
 | Name, E-Mail, Benutzer-ID | ja | Konto und Anmeldung | nein |
+| Telefonnummer, Adresse, Geburtsdatum (Vereinsakte; Geburtsdatum unter „Persönliche Infos → Sonstige Infos“) | ja, optional | Mitgliederbereich | nein |
 | Nachrichten (Team-, Turnier-Chat, Direktnachrichten) | ja | App-Funktion | nein |
 | Fotos und Videos (nur selbst hochgeladene) | ja | Chat, Galerie | nein |
 | Geräte-Kennung für Push (Token) | ja | Benachrichtigungen | nur zur Zustellung an Google (Firebase Cloud Messaging) |
