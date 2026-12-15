@@ -1,0 +1,182 @@
+"""Ein Stil für alle PDFs (#3089): Jedes PDF der Website läuft über ``services/pdf_style`` - kein Modul bringt eigene
+Farben, Schriften oder einen eigenen Seitenrahmen mit.
+
+Geprüft wird von zwei Seiten:
+
+- **am fertigen PDF** (Katalog in ``pdf_catalog.py``): die Kennung des Stils im Feld „Creator“ und nur die Schriften
+  des Stils;
+- **im Quelltext**: außerhalb von ``pdf_style`` keine Farbwerte, keine Schriftnamen, kein eigenes ``Canvas`` oder
+  ``SimpleDocTemplate`` - und kein PDF-Baustein, der im Katalog fehlt.
+
+Rechnungen, Belege und Statuten baut Dolibarr; die Website reicht sie unverändert durch
+(``test_billing_invoice_pdf_flow``, ``test_invoices_flow``). Darum stehen sie hier nicht.
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import pathlib
+import re
+import sys
+
+import pytest
+
+BACKEND = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND))
+sys.path.insert(0, str(BACKEND / "tests"))
+
+import pdf_catalog  # noqa: E402
+from services import pdf_style  # noqa: E402
+
+pymupdf = pytest.importorskip("pymupdf", reason="pymupdf liest die erzeugten PDFs")
+
+SCREEN_FONTS = {
+    pdf_style.FONT,
+    pdf_style.FONT_BOLD,
+    pdf_style.FONT_ITALIC,
+    pdf_style.FONT_MONO,
+}
+PRINT_FONTS = {pathlib.Path(name).stem for name in pdf_style.PRINT_FONT_FILES.values()}
+BUILDERS = pdf_catalog.builders()
+
+
+@pytest.fixture(scope="module")
+def built() -> dict[str, bytes]:
+    return {name: build() for name, build in BUILDERS.items()}
+
+
+@pytest.mark.parametrize("name", sorted(BUILDERS))
+def test_every_pdf_carries_the_style_mark(built, name):
+    doc = pymupdf.open(stream=built[name], filetype="pdf")
+    assert doc.metadata.get("creator") == pdf_style.STYLE_MARK, name
+
+
+@pytest.mark.parametrize("name", sorted(BUILDERS))
+def test_every_pdf_uses_only_the_fonts_of_the_style(built, name):
+    doc = pymupdf.open(stream=built[name], filetype="pdf")
+    used = {font[3].split("+", 1)[-1] for page in doc for font in page.get_fonts()}
+    allowed = PRINT_FONTS if name.startswith("druck-") else SCREEN_FONTS
+    assert used and used <= allowed, (name, used - allowed)
+
+
+def _pdf_builders() -> set[str]:
+    """Alle öffentlichen Funktionen, die ein PDF bauen: ``pdf_service.pdf_*`` und die Layouts des Druck-Baukastens."""
+    import pdf_service
+    from services import print_layouts
+
+    names = {
+        f"pdf_service.{name}"
+        for name, item in inspect.getmembers(pdf_service, inspect.isfunction)
+        if name.startswith("pdf_")
+        and item.__module__ == "pdf_service"
+        and name not in pdf_catalog.COVERED_ELSEWHERE
+    }
+    names |= {
+        f"print_layouts.{name}"
+        for name, item in inspect.getmembers(print_layouts, inspect.isfunction)
+        if not name.startswith("_")
+        and item.__module__ == print_layouts.__name__
+        and "bytes" in str(inspect.signature(item).return_annotation)
+    }
+    return names
+
+
+def test_the_catalog_knows_every_pdf_builder():
+    """Ein neues PDF ohne Eintrag im Katalog fiele aus der Prüfung - darum fällt der Test."""
+    source = pathlib.Path(pdf_catalog.__file__).read_text(encoding="utf-8")
+    called = set(re.findall(r"\bp\.(pdf_\w+)\(", source)) | {
+        f"print_layouts.{name}" for name in re.findall(r"\bpl\.(\w+)\(", source)
+    }
+    called = {name if "." in name else f"pdf_service.{name}" for name in called}
+    missing = _pdf_builders() - called
+    assert not missing, f"Im Katalog (tests/pdf_catalog.py) fehlt: {sorted(missing)}"
+
+
+# ---------------------------------------------------------------- Quelltext
+
+FORBIDDEN = {
+    "eigene Farbe": re.compile(
+        r"HexColor\(|[\"']#[0-9A-Fa-f]{6}[\"']|CMYKColor\(\s*0?\.\d"
+    ),
+    "eigene Schrift": re.compile(
+        r"[\"'](Helvetica|Courier|Times|TLSPrint-)[\w-]*[\"']"
+    ),
+    "eigenes Dokument": re.compile(r"\b(SimpleDocTemplate|BaseDocTemplate|Canvas)\("),
+}
+
+
+def _pdf_modules() -> list[pathlib.Path]:
+    """Jedes Modul außerhalb der Tests, das reportlab nutzt - außer dem Stil selbst."""
+    out = []
+    for path in sorted(BACKEND.rglob("*.py")):
+        if (
+            "tests" in path.parts
+            or path.name == "pdf_style.py"
+            or ".venv" in path.parts
+        ):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "reportlab" in text:
+            out.append(path)
+    return out
+
+
+def _code_lines(path: pathlib.Path) -> list[tuple[int, str]]:
+    """Zeilen ohne Kommentare und Docstrings - ein Wert in einer Erklärung ist kein Stil."""
+    text = path.read_text(encoding="utf-8")
+    docstrings = set()
+    for node in ast.walk(ast.parse(text)):
+        if (
+            isinstance(
+                node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+            )
+            and node.body
+        ):
+            first = node.body[0]
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(getattr(first, "value", None), ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                docstrings.update(range(first.lineno, first.end_lineno + 1))
+    return [
+        (number, line)
+        for number, line in enumerate(text.splitlines(), 1)
+        if number not in docstrings and not line.lstrip().startswith("#")
+    ]
+
+
+def test_the_pdf_modules_are_found():
+    names = {path.name for path in _pdf_modules()}
+    assert {"pdf_service.py", "print_kit.py"} <= names
+
+
+@pytest.mark.parametrize("path", _pdf_modules(), ids=lambda path: path.name)
+def test_no_module_brings_its_own_style(path):
+    found = [
+        f"{path.name}:{number} {kind}: {line.strip()}"
+        for number, line in _code_lines(path)
+        for kind, pattern in FORBIDDEN.items()
+        if pattern.search(line)
+    ]
+    assert not found, (
+        "Farben, Schriften und Dokumente kommen aus services/pdf_style.py:\n"
+        + "\n".join(found)
+    )
+
+
+def test_the_guard_would_catch_an_own_style():
+    """Gegenprobe: die Muster schlagen bei typischen Altstilen an."""
+    samples = [
+        'c.setFillColor(colors.HexColor("#CBD5E1"))',
+        'canvas.setFont("Helvetica-Bold", 9)',
+        "doc = SimpleDocTemplate(buf, pagesize=A4)",
+        "c = pdf_canvas.Canvas(buf)",
+        "BLUE = CMYKColor(0.73, 0.13, 0, 0)",
+    ]
+    for sample in samples:
+        assert any(pattern.search(sample) for pattern in FORBIDDEN.values()), sample
+    assert not any(
+        pattern.search('data = [["#", "Spieler"]]') for pattern in FORBIDDEN.values()
+    )

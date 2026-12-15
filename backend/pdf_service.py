@@ -1,67 +1,34 @@
 """PDF export service using reportlab. Brand-consistent THE LION SQUAD - eSPORTS PDFs."""
 from services.club_name import CLUB_NAME
-from services.brand_colors import BRAND_HEX
+from services import pdf_style
+from services.pdf_style import (  # noqa: F401 - Namen für Aufrufer und Tests
+    CLUB_TZ, CYAN, CYAN_INK, FONT, FONT_BOLD, FONT_ITALIC, FONT_MONO, GOLD, GOLD_INK, INK, INK_FAINT, INK_SOFT,
+    MARK_INK, PAPER, RULE, TINT, WHITE, ACCENT_INK_HEX, GOLD_INK_HEX,
+)
 import io
 import os
 import re
 from pathlib import Path
-from datetime import datetime, timezone as dt_timezone
+from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 from xml.sax.saxutils import escape
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm, mm
 from reportlab.lib.utils import ImageReader
-from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.pdfbase.pdfmetrics import stringWidth
-from reportlab.graphics import renderPDF
-from reportlab.graphics.barcode import qr
-from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import (
-    CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, Paragraph, Spacer, Table, TableStyle,
 )
 from PIL import Image
 
 from services.svg_logo import raster_path
 from services.date_text import as_utc
 
-CLUB_TZ = ZoneInfo("Europe/Vienna")
-
-
-def club_now() -> datetime:
-    """Jetzt am Ort des Vereins - der Server läuft in UTC, auf dem Papier soll die Zeit stehen, die an der Wand hängt."""
-    return datetime.now(CLUB_TZ)
-
-
-def _created_line() -> str:
-    """Fußzeile der Ausdrucke: wann die Datei entstanden ist, in Vereinszeit."""
-    return "THE LION SQUAD - eSPORTS - Erstellt am " + club_now().strftime("%d.%m.%Y, %H:%M")
-
-
-# Bildschirmfarben der Plattform. Sie bleiben als schmale Linien und Akzente,
-# tragen aber keinen Text auf hellem Grund.
-CYAN = colors.HexColor(BRAND_HEX)
-GOLD = colors.HexColor("#D6B45F")
-BLACK = colors.HexColor("#0A0A0A")
-WHITE = colors.white
-
-# Druckfarben. Diese Dateien landen auf Papier: heller Grund, dunkle Schrift,
-# Akzente als schmale Linien statt als Flächen. Eine ganzseitig schwarze A4
-# kostet eine Menge Toner und liest sich ausgedruckt schlechter, nicht besser.
-PAPER = colors.white
-INK = colors.HexColor("#14181D")
-INK_SOFT = colors.HexColor("#5A6472")
-INK_FAINT = colors.HexColor("#8B95A3")
-RULE = colors.HexColor("#D7DDE4")
-TINT = colors.HexColor("#F3F6F9")
-# Das Cyan des Bildschirms hat auf hellem Grund zu wenig Kontrast: Text nimmt
-# die dunklere Variante, Linien weiter die helle.
-CYAN_INK = colors.HexColor("#125B7B")
-GOLD_INK = colors.HexColor("#8A6D22")
-MUTED = INK_SOFT
-DARK = TINT
+# Farben, Schriften, Maße, Kopf und Fuß: ``services/pdf_style`` (#3089). Die Namen bleiben hier erreichbar.
+club_now = pdf_style.club_now
+_created_line = pdf_style.created_line
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", "/app/backend/uploads"))
 PUBLIC_UPLOAD_DIR = UPLOAD_DIR / "public"
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -139,18 +106,7 @@ def _pdf_datetime_label(value, tz_name: str | None = None) -> str:
 
 
 def _base_styles():
-    s = getSampleStyleSheet()
-    s.add(ParagraphStyle(name="TLSTitle", fontName="Helvetica-Bold", fontSize=20,
-                          textColor=INK, leading=24, spaceAfter=8))
-    s.add(ParagraphStyle(name="TLSSubtitle", fontName="Helvetica-Bold", fontSize=8.5,
-                          textColor=CYAN_INK, leading=12, letterSpacing=1, spaceAfter=10))
-    s.add(ParagraphStyle(name="TLSSection", fontName="Helvetica-Bold", fontSize=12,
-                          textColor=CYAN_INK, leading=16, spaceBefore=12, spaceAfter=6))
-    s.add(ParagraphStyle(name="TLSBody", fontName="Helvetica", fontSize=9,
-                          textColor=INK, leading=12))
-    s.add(ParagraphStyle(name="TLSFoot", fontName="Helvetica", fontSize=7,
-                          textColor=INK_SOFT, leading=9))
-    return s
+    return pdf_style.paragraph_styles()
 
 
 def _header(story, styles, subtitle: str, title: str):
@@ -169,21 +125,19 @@ def _normalize_pdf_text(text: str | None, *, strip_trailing_separator: bool = Tr
     return value
 
 
-def _page_bg(canvas, doc):
+def _page_frame(canvas, doc, footer, right: str = "", *, sponsors: bool = True, rule: bool = False) -> None:
+    """Der Rahmen jeder Seite aus dem gemeinsamen Stil: Grund mit Akzentlinie, Kopf mit Logo, Partnerband, Fuß."""
     canvas.saveState()
-    canvas.setFillColor(PAPER)
-    canvas.rect(0, 0, doc.pagesize[0], doc.pagesize[1], fill=1, stroke=0)
-    # Schmale Akzentlinie oben statt einer schwarzen Fläche über die ganze Seite.
-    canvas.setFillColor(CYAN)
-    canvas.rect(0, doc.pagesize[1] - 3, doc.pagesize[0], 3, fill=1, stroke=0)
+    pdf_style.draw_page_ground(canvas, doc.pagesize[0], doc.pagesize[1])
     _draw_brand_header(canvas, doc, getattr(doc, "tls_pdf_branding", {}))
-    _draw_sponsor_footer(canvas, doc, getattr(doc, "tls_pdf_sponsors", []))
-    # Footer
-    canvas.setFillColor(INK_FAINT)
-    canvas.setFont("Helvetica", 7)
-    canvas.drawString(2 * cm, 0.72 * cm, _created_line())
-    canvas.drawRightString(doc.pagesize[0] - 2 * cm, 0.72 * cm, f"Seite {doc.page}")
+    if sponsors:
+        _draw_sponsor_footer(canvas, doc, getattr(doc, "tls_pdf_sponsors", []))
+    pdf_style.draw_footer(canvas, doc.pagesize[0], footer, right, rule=rule)
     canvas.restoreState()
+
+
+def _page_bg(canvas, doc):
+    _page_frame(canvas, doc, _created_line(), f"Seite {doc.page}")
 
 
 def _local_upload_path(url: str | None) -> Path | None:
@@ -270,23 +224,23 @@ def _draw_brand_header(canvas, doc, branding: dict | None):
     branding = branding or {}
     page_w, page_h = doc.pagesize
     logo_path = _light_brand_path(branding) or _brand_asset_path("/assets/brand/tls-wordmark.png")
-    x = 2 * cm
+    x = pdf_style.MARGIN
     y = page_h - 1.85 * cm
     if not (logo_path and _draw_logo(canvas, logo_path, x, y, 4.8 * cm, 1.1 * cm)):
         canvas.setFillColor(INK)
-        canvas.setFont("Helvetica-Bold", 10)
+        canvas.setFont(FONT_BOLD, 10)
         canvas.drawString(x, y + 0.42 * cm, CLUB_NAME)
         canvas.setFillColor(CYAN_INK)
-        canvas.setFont("Helvetica-Bold", 6)
+        canvas.setFont(FONT_BOLD, 6)
         canvas.drawString(x, y + 0.16 * cm, "E-SPORTS")
 
     domain = str(branding.get("domain") or "lionsquad.at").replace("https://", "").replace("http://", "").strip("/")
     canvas.setFillColor(INK_SOFT)
-    canvas.setFont("Helvetica-Bold", 6)
-    canvas.drawRightString(page_w - 2 * cm, y + 0.48 * cm, domain.upper())
+    canvas.setFont(FONT_BOLD, 6)
+    canvas.drawRightString(page_w - pdf_style.MARGIN, y + 0.48 * cm, domain.upper())
     canvas.setStrokeColor(RULE)
     canvas.setLineWidth(0.4)
-    canvas.line(2 * cm, page_h - 2.08 * cm, page_w - 2 * cm, page_h - 2.08 * cm)
+    canvas.line(pdf_style.MARGIN, page_h - 2.08 * cm, page_w - pdf_style.MARGIN, page_h - 2.08 * cm)
 
 
 def _draw_cover_image(canvas, path: Path, page_w: float, page_h: float, opacity: float = 0.13) -> bool:
@@ -445,9 +399,9 @@ def _draw_sponsor_footer(canvas, doc, sponsors: list | None):
     canvas.rect(0, 0.95 * cm, page_w, band_top - 0.95 * cm, fill=1, stroke=0)
     canvas.setStrokeColor(RULE)
     canvas.setLineWidth(0.4)
-    canvas.line(2 * cm, band_top, page_w - 2 * cm, band_top)
+    canvas.line(pdf_style.MARGIN, band_top, page_w - pdf_style.MARGIN, band_top)
     canvas.setFillColor(CYAN_INK)
-    canvas.setFont("Helvetica-Bold", 6)
+    canvas.setFont(FONT_BOLD, 6)
     canvas.drawCentredString(page_w / 2, 2.46 * cm, "PRÄSENTIERT VON UNSEREN PARTNERN")
     gap = 4 * mm
     available_w = page_w - 4 * cm
@@ -461,7 +415,7 @@ def _draw_sponsor_footer(canvas, doc, sponsors: list | None):
         drawn = bool(logo_path and _draw_logo(canvas, logo_path, x, y, slot_w, slot_h))
         if not drawn:
             canvas.setFillColor(INK)
-            canvas.setFont("Helvetica-Bold", 6.5)
+            canvas.setFont(FONT_BOLD, 6.5)
             canvas.drawCentredString(x + slot_w / 2, y + 3.5 * mm, str(sponsor.get("name") or "")[:28])
 
 
@@ -491,37 +445,16 @@ def _certificate_title(rank: int | str | None) -> str:
     }.get(value, "Teilnahmeurkunde")
 
 
-def _doc(buffer, title: str, orientation="portrait", sponsors: list | None = None, branding: dict | None = None):
+def _doc(buffer, title: str, orientation="portrait", sponsors: list | None = None, branding: dict | None = None, **margins):
     size = landscape(A4) if orientation == "landscape" else A4
-    doc = SimpleDocTemplate(buffer, pagesize=size, title=_normalize_pdf_text(title),
-                              leftMargin=2 * cm, rightMargin=2 * cm,
-                              topMargin=3.0 * cm, bottomMargin=3.35 * cm)
+    doc = pdf_style.new_document(buffer, _normalize_pdf_text(title), size, **margins)
     doc.tls_pdf_sponsors = sponsors or []
     doc.tls_pdf_branding = branding or {}
     return doc
 
 
 def _table_style():
-    return TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), TINT),
-        ("TEXTCOLOR", (0, 0), (-1, 0), CYAN_INK),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, 0), 8),
-        ("ALIGN", (0, 0), (-1, 0), "LEFT"),
-        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
-        ("FONTSIZE", (0, 1), (-1, -1), 9),
-        ("TEXTCOLOR", (0, 1), (-1, -1), INK),
-        # Zeilenwechsel als ganz helle Tönung: am Bildschirm erkennbar, im Druck
-        # sparsam. Ein Vollton je zweiter Zeile ist beides nicht.
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PAPER, TINT]),
-        ("LINEBELOW", (0, 0), (-1, 0), 1, CYAN_INK),
-        ("GRID", (0, 1), (-1, -1), 0.25, RULE),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("LEFTPADDING", (0, 0), (-1, -1), 8),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-    ])
+    return pdf_style.table_style()
 
 
 def pdf_participants(tournament: dict, registrations: list, pdf_sponsors: list | None = None, pdf_branding: dict | None = None) -> bytes:
@@ -671,7 +604,7 @@ def _pdf_multi_slot_rows(match: dict, reg_map: dict) -> list[list[str]]:
 # Name lief deshalb aus seiner Spalte in die Nachbarspalte. Das war eine der
 # gemeldeten Kollisionen - sichtbar erst bei Namen, die lang genug sind.
 def _fit_rows_to_columns(rows: list[list[str]], widths: list[float],
-                         padding: float = 16.0, font_name: str = "Helvetica",
+                         padding: float = 16.0, font_name: str = FONT,
                          font_size: int = 9) -> list[list[str]]:
     fitted = []
     for row in rows:
@@ -796,8 +729,7 @@ _SWISS_STATUS_TEXT = {"advanced": "weiter", "eliminated": "ausgeschieden", "tied
 # Nie nur über die Farbe (#1648): die beiden Relegationen heißen verschieden - der Druck hat keine Pfeil-Schrift, das Wort trägt.
 _ZONE_TEXT = {"promotion": "Aufstieg", "playoff_promotion": "Relegation um den Aufstieg",
               "playoff_relegation": "Relegation gegen den Abstieg", "relegation": "Abstieg"}
-_ZONE_COLORS = {"promotion": colors.HexColor("#1FD08E"), "playoff_promotion": colors.HexColor("#8FE8C7"),
-                "playoff_relegation": colors.HexColor("#FFCFA1"), "relegation": colors.HexColor("#FF9F43")}
+_ZONE_COLORS = pdf_style.ZONE_COLORS
 
 
 def _standing_name(row: dict) -> str:
@@ -922,7 +854,7 @@ def pdf_checkin(tournament: dict, registrations: list, pdf_sponsors: list | None
     _header(story, styles, "Check-in Liste", tournament.get("title", ""))
     data = [["#", "Spieler", "Discord", "Check-in", "Unterschrift"]]
     for i, r in enumerate(registrations, 1):
-        checked = "☑" if r.get("status") == "checked_in" else "☐"
+        checked = pdf_style.CheckBox(r.get("status") == "checked_in")
         data.append([str(i), r.get("display_name", "—"), r.get("discord") or "—", checked, "________________"])
     t = Table(data, colWidths=[1.2 * cm, 6 * cm, 4 * cm, 2 * cm, 5 * cm], repeatRows=1)
     t.setStyle(_table_style())
@@ -931,7 +863,7 @@ def pdf_checkin(tournament: dict, registrations: list, pdf_sponsors: list | None
     return buf.getvalue()
 
 
-def _fit_font_size(text: str, max_width: float, font_name: str = "Helvetica-Bold", start: int = 72, minimum: int = 28) -> int:
+def _fit_font_size(text: str, max_width: float, font_name: str = FONT_BOLD, start: int = 72, minimum: int = 28) -> int:
     value = str(text or "").strip() or "Station"
     size = start
     while size > minimum and stringWidth(value, font_name, size) > max_width:
@@ -994,7 +926,7 @@ def _fit_lines(text: str, max_width: float, font_name: str, start_size: int,
 
 
 def text_block(top: float, text: str, *, max_width: float, start_size: int, min_size: int,
-               font_name: str = "Helvetica-Bold", max_lines: int = 2,
+               font_name: str = FONT_BOLD, max_lines: int = 2,
                leading_factor: float = 1.1, gap_before: float = 0.0) -> dict:
     """Ein Textblock, gestapelt an seiner Oberkante statt an der Grundlinie.
 
@@ -1049,7 +981,7 @@ def _certificate_stack_at(page_w: float, top: float, scale: float, *, subtitle: 
         leading_factor=1.06, gap_before=0.34 * cm * scale))
     blocks.append(text_block(
         blocks[-1]["bottom"], "für die Leistung bei", max_width=page_w - 5.2 * cm,
-        font_name="Helvetica", start_size=9.5, min_size=8, max_lines=1,
+        font_name=FONT, start_size=9.5, min_size=8, max_lines=1,
         leading_factor=1.2, gap_before=0.62 * cm * scale))
     blocks.append(text_block(
         blocks[-1]["bottom"], occasion, max_width=page_w - 4.6 * cm,
@@ -1079,7 +1011,7 @@ def certificate_text_stack(page_w: float, top: float, *, subtitle: str, headline
 
 
 def _draw_centered_wrapped(canvas, text: str, center_x: float, first_baseline_y: float, max_width: float,
-                           font_name: str = "Helvetica-Bold", start_size: int = 30, min_size: int = 15,
+                           font_name: str = FONT_BOLD, start_size: int = 30, min_size: int = 15,
                            max_lines: int = 2, leading_factor: float = 1.18) -> float:
     value = str(text or "").strip()
     size = start_size
@@ -1108,7 +1040,7 @@ def pdf_station_signs(
     """One print-friendly page per station for event signage."""
     buf = io.BytesIO()
     page_size = landscape(A4) if orientation == "landscape" else A4
-    c = pdf_canvas.Canvas(buf, pagesize=page_size, pageCompression=1)
+    c = pdf_style.new_canvas(buf, page_size, _normalize_pdf_text(f"Stationen - {tournament.get('title') or ''}"))
     page_w, page_h = page_size
 
     class _Doc:
@@ -1122,11 +1054,10 @@ def pdf_station_signs(
 
     for page, station in enumerate(rows, 1):
         doc.page = page
-        c.setFillColor(PAPER)
-        c.rect(0, 0, page_w, page_h, fill=1, stroke=0)
-        c.setFillColor(CYAN)
-        c.rect(0, page_h - 4, page_w, 4, fill=1, stroke=0)
+        c.saveState()
+        pdf_style.draw_page_ground(c, page_w, page_h)
         _draw_brand_header(c, doc, branding)
+        c.restoreState()
 
         content_top = page_h - 2.90 * cm
         content_bottom = 3.35 * cm
@@ -1143,7 +1074,7 @@ def pdf_station_signs(
         tournament_title = _normalize_pdf_text(tournament.get("title") or "THE LION SQUAD - eSPORTS Event")
 
         c.setFillColor(CYAN_INK)
-        c.setFont("Helvetica-Bold", 13 if orientation == "landscape" else 11)
+        c.setFont(FONT_BOLD, 13 if orientation == "landscape" else 11)
         c.drawCentredString(page_w / 2, content_top - 1.05 * cm, "SPIELSTATION")
 
         c.setFillColor(INK)
@@ -1153,12 +1084,12 @@ def pdf_station_signs(
             start=104 if orientation == "landscape" else 82,
             minimum=40 if orientation == "landscape" else 32,
         )
-        c.setFont("Helvetica-Bold", name_font_size)
+        c.setFont(FONT_BOLD, name_font_size)
         c.drawCentredString(page_w / 2, center_y + (0.95 * cm if orientation == "landscape" else 1.90 * cm), station_name.upper())
 
         if device:
             c.setFillColor(CYAN_INK)
-            c.setFont("Helvetica-Bold", 28 if orientation == "landscape" else 23)
+            c.setFont(FONT_BOLD, 28 if orientation == "landscape" else 23)
             c.drawCentredString(page_w / 2, center_y - (0.75 * cm if orientation == "landscape" else 0.05 * cm), device.upper())
 
         c.setFillColor(INK)
@@ -1176,11 +1107,11 @@ def pdf_station_signs(
 
         if notes:
             c.setFillColor(INK_SOFT)
-            c.setFont("Helvetica", 12)
+            c.setFont(FONT, 12)
             c.drawCentredString(
                 page_w / 2,
                 center_y - (3.05 * cm if orientation == "landscape" else 2.52 * cm),
-                _truncate_to_width(notes, page_w - 5.6 * cm, "Helvetica", 12),
+                _truncate_to_width(notes, page_w - 5.6 * cm, FONT, 12),
             )
 
         c.setStrokeColor(CYAN_INK)
@@ -1190,14 +1121,11 @@ def pdf_station_signs(
         # Sass vorher genau auf der Rahmenlinie. Innerhalb des Rahmens ist Platz,
         # und unterhalb davon beginnt bereits das Sponsorenband.
         c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica-Bold", 8)
+        c.setFont(FONT_BOLD, 8)
         c.drawCentredString(page_w / 2, content_bottom + 0.62 * cm, "THE LION SQUAD - eSPORTS")
 
         _draw_sponsor_footer(c, doc, sponsors)
-        c.setFillColor(INK_FAINT)
-        c.setFont("Helvetica", 7)
-        c.drawString(2 * cm, 0.72 * cm, _created_line())
-        c.drawRightString(page_w - 2 * cm, 0.72 * cm, f"Station {page}/{len(rows)}")
+        pdf_style.draw_footer(c, page_w, _created_line(), f"Station {page}/{len(rows)}")
         c.showPage()
 
     c.save()
@@ -1242,9 +1170,9 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     if watermark_path:
         _draw_tiled_watermark(canvas, watermark_path, page_w, page_h)
     canvas.setFillColor(CYAN)
-    canvas.rect(0, page_h - 4, page_w, 4, fill=1, stroke=0)
+    canvas.rect(0, page_h - pdf_style.ACCENT_BAR, page_w, pdf_style.ACCENT_BAR, fill=1, stroke=0)
     canvas.setFillColor(GOLD)
-    canvas.rect(0, page_h - 6.2, page_w, 1.2, fill=1, stroke=0)
+    canvas.rect(0, page_h - pdf_style.ACCENT_BAR - 2.2, page_w, 1.2, fill=1, stroke=0)
 
     _draw_brand_header(canvas, doc, branding)
 
@@ -1274,7 +1202,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     canvas.translate(1.02 * cm, page_h / 2)
     canvas.rotate(90)
     canvas.setFillColor(INK_FAINT)
-    canvas.setFont("Helvetica-Bold", 6.5)
+    canvas.setFont(FONT_BOLD, 6.5)
     canvas.drawCentredString(0, 0, "THE LION SQUAD - eSPORTS · URKUNDE")
     canvas.restoreState()
 
@@ -1316,18 +1244,18 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     canvas.setLineWidth(0.6)
     canvas.circle(medal_cx, medal_cy, 1.04 * cm, stroke=1, fill=0)
     canvas.setFillColor(GOLD_INK)
-    canvas.setFont("Helvetica-Bold", 21)
+    canvas.setFont(FONT_BOLD, 21)
     canvas.drawCentredString(medal_cx, medal_cy + 0.08 * cm, _placement_label(rank).split(" ")[0])
     canvas.setFillColor(INK_SOFT)
-    canvas.setFont("Helvetica-Bold", 5.8)
+    canvas.setFont(FONT_BOLD, 5.8)
     canvas.drawCentredString(medal_cx, medal_cy - 0.48 * cm, "PLATZIERUNG")
 
     canvas.setFillColor(CYAN_INK)
-    canvas.setFont("Helvetica-Bold", 15)
+    canvas.setFont(FONT_BOLD, 15)
     canvas.drawCentredString(page_w / 2, medal_cy - 1.89 * cm, _placement_label(rank).upper())
     canvas.setFillColor(INK_SOFT)
-    canvas.setFont("Helvetica-Bold", 9)
-    canvas.drawCentredString(page_w / 2, medal_cy - 2.49 * cm, _truncate_to_width(category.upper(), page_w - 5.0 * cm, "Helvetica-Bold", 9))
+    canvas.setFont(FONT_BOLD, 9)
+    canvas.drawCentredString(page_w / 2, medal_cy - 2.49 * cm, _truncate_to_width(category.upper(), page_w - 5.0 * cm, FONT_BOLD, 9))
 
     metrics = [m for m in (certificate.get("metrics") or []) if m and (m.get("value") not in (None, ""))]
     if metrics:
@@ -1343,20 +1271,20 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
             canvas.setFillColor(TINT)
             canvas.roundRect(x, metric_y, slot_w, 1.20 * cm, 5, fill=1, stroke=1)
             canvas.setFillColor(GOLD_INK)
-            canvas.setFont("Helvetica-Bold", 5.8)
+            canvas.setFont(FONT_BOLD, 5.8)
             canvas.drawCentredString(x + slot_w / 2, metric_y + 0.78 * cm, str(metric.get("label") or "").upper()[:20])
             # "Spielberg | Red Bull Ring" wurde vorher hart auf
             # "Spielberg | Red B..." gekürzt. Erst verkleinern, dann kürzen -
             # ein Streckenname gehört ganz auf die Urkunde.
             value = _normalize_pdf_text(str(metric.get("value")))
             value_size = 11
-            while value_size > 7 and stringWidth(value, "Helvetica-Bold", value_size) > slot_w - 0.30 * cm:
+            while value_size > 7 and stringWidth(value, FONT_BOLD, value_size) > slot_w - 0.30 * cm:
                 value_size -= 0.5
             canvas.setFillColor(INK)
-            canvas.setFont("Helvetica-Bold", value_size)
+            canvas.setFont(FONT_BOLD, value_size)
             canvas.drawCentredString(
                 x + slot_w / 2, metric_y + 0.30 * cm,
-                _truncate_to_width(value, slot_w - 0.30 * cm, "Helvetica-Bold", value_size))
+                _truncate_to_width(value, slot_w - 0.30 * cm, FONT_BOLD, value_size))
 
     issued = _normalize_pdf_text(certificate.get("issued_label") or club_now().strftime("%d.%m.%Y"))
     canvas.setStrokeColor(INK_FAINT)
@@ -1364,7 +1292,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     canvas.line(3.0 * cm, 5.05 * cm, 8.05 * cm, 5.05 * cm)
     canvas.line(page_w - 8.05 * cm, 5.05 * cm, page_w - 3.0 * cm, 5.05 * cm)
     canvas.setFillColor(INK_SOFT)
-    canvas.setFont("Helvetica-Bold", 7)
+    canvas.setFont(FONT_BOLD, 7)
     canvas.drawCentredString(5.52 * cm, 4.66 * cm, f"AUSGESTELLT AM {issued}".upper())
     canvas.drawCentredString(page_w - 5.52 * cm, 4.66 * cm, "TURNIERLEITUNG")
 
@@ -1372,10 +1300,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
         _draw_logo(canvas, mascot_path, (page_w - 1.78 * cm) / 2, 4.15 * cm, 1.78 * cm, 1.78 * cm, crop_transparent=True)
 
     _draw_sponsor_footer(canvas, doc, sponsors or [])
-    canvas.setFillColor(INK_FAINT)
-    canvas.setFont("Helvetica", 7)
-    canvas.drawString(2 * cm, 0.72 * cm, _created_line())
-    canvas.drawRightString(page_w - 2 * cm, 0.72 * cm, "Urkunde")
+    pdf_style.draw_footer(canvas, page_w, _created_line(), "Urkunde")
 
 
 def pdf_certificates(
@@ -1386,7 +1311,7 @@ def pdf_certificates(
     """A4 certificate pages for tournament and Fast-Lap placements."""
     buf = io.BytesIO()
     page_size = A4
-    c = pdf_canvas.Canvas(buf, pagesize=page_size, pageCompression=1)
+    c = pdf_style.new_canvas(buf, page_size, "Urkunden")
 
     class _Doc:
         pagesize = page_size
@@ -1443,15 +1368,11 @@ def qr_badge_sources(branding: dict | None) -> tuple[Path | None, Path | None]:
 
 
 def _draw_qr_code(canvas, value: str, x: float, y: float, size: float, branding: dict | None = None) -> None:
-    widget = qr.QrCodeWidget(value, barLevel="H", barBorder=4)
-    bounds = widget.getBounds()
-    width = bounds[2] - bounds[0]
-    height = bounds[3] - bounds[1]
-    drawing = Drawing(size, size, transform=[size / width, 0, 0, size / height, 0, 0])
-    drawing.add(widget)
+    matrix = pdf_style.qr_matrix(value, "H")  # H: das Logo in der Mitte verdeckt Module
     canvas.setFillColor(PAPER)
     canvas.roundRect(x - 1.2 * mm, y - 1.2 * mm, size + 2.4 * mm, size + 2.4 * mm, 7, fill=1, stroke=0)
-    renderPDF.draw(drawing, canvas, x, y)
+    # Ruhezone 4 Module wie vorher (barBorder=4).
+    pdf_style.draw_qr_matrix(canvas, matrix, x, y, size, quiet=size * 4 / (len(matrix) + 8), color=INK)
 
     logo_path, silhouette_path = qr_badge_sources(branding)
     badge_size = size * 0.205
@@ -1484,7 +1405,7 @@ def pdf_qr_sign(
     """A4 QR sign for registration, check-in, displays, and event wayfinding."""
     buf = io.BytesIO()
     page_size = A4
-    c = pdf_canvas.Canvas(buf, pagesize=page_size, pageCompression=1)
+    c = pdf_style.new_canvas(buf, page_size, _normalize_pdf_text(title) or "QR-Schild")
     page_w, page_h = page_size
 
     class _Doc:
@@ -1494,14 +1415,13 @@ def pdf_qr_sign(
     doc = _Doc()
     branding = pdf_branding or {}
 
-    c.setFillColor(PAPER)
-    c.rect(0, 0, page_w, page_h, fill=1, stroke=0)
-    c.setFillColor(CYAN)
-    c.rect(0, page_h - 4, page_w, 4, fill=1, stroke=0)
+    c.saveState()
+    pdf_style.draw_page_ground(c, page_w, page_h)
     _draw_brand_header(c, doc, branding)
+    c.restoreState()
 
     c.setFillColor(CYAN_INK)
-    c.setFont("Helvetica-Bold", 9.5)
+    c.setFont(FONT_BOLD, 9.5)
     c.drawCentredString(page_w / 2, page_h - 4.25 * cm, _normalize_pdf_text(eyebrow or "QR CODE").upper()[:64])
 
     display_title = _normalize_pdf_text(title).upper() if title else CLUB_NAME  # Vereinsname nie upper() (#2773)
@@ -1519,7 +1439,7 @@ def pdf_qr_sign(
     )
 
     if subtitle:
-        c.setFillColor(colors.HexColor("#CBD5E1"))
+        c.setFillColor(INK_SOFT)
         _draw_centered_wrapped(
             c,
             _normalize_pdf_text(subtitle),
@@ -1538,19 +1458,16 @@ def pdf_qr_sign(
     _draw_qr_code(c, str(url or "https://lionsquad.at"), qr_x, qr_y, qr_size, branding)
 
     c.setFillColor(CYAN_INK)
-    c.setFont("Helvetica-Bold", 14.5)
+    c.setFont(FONT_BOLD, 14.5)
     c.drawCentredString(page_w / 2, 6.58 * cm, "SCANNEN UND ÖFFNEN")
 
-    c.setFillColor(colors.HexColor("#CBD5E1"))
-    c.setFont("Helvetica", 8.4)
+    c.setFillColor(INK_FAINT)
+    c.setFont(FONT, 8.4)
     url_text = str(url or "").strip()
-    c.drawCentredString(page_w / 2, 5.96 * cm, _truncate_to_width(url_text, page_w - 4.6 * cm, "Helvetica", 8.4))
+    c.drawCentredString(page_w / 2, 5.96 * cm, _truncate_to_width(url_text, page_w - 4.6 * cm, FONT, 8.4))
 
     _draw_sponsor_footer(c, doc, pdf_sponsors or [])
-    c.setFillColor(INK_FAINT)
-    c.setFont("Helvetica", 7)
-    c.drawString(2 * cm, 0.72 * cm, _created_line())
-    c.drawRightString(page_w - 2 * cm, 0.72 * cm, "QR-Schild")
+    pdf_style.draw_footer(c, page_w, _created_line(), "QR-Schild")
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -1559,7 +1476,6 @@ def pdf_qr_sign(
 # ---------------------------------------------------------------- Regelwerk der Liga (docs/LIGA.md, #1646)
 
 # Randstrich und Hinweis der geänderten Abschnitte: Der Strich trägt die Farbe, das Wort „GEÄNDERT“ sagt es auch ohne Farbe.
-MARK_INK = GOLD_INK
 _RULES_PDF_SUBSTITUTES = {"→": "->", "←": "<-", "≥": ">=", "≤": "<=", "≠": "!=", "✓": "OK", "✔": "OK", "✗": "X", "✘": "X"}
 _RULES_LINK = re.compile(r"(!?)\[([^\]\n]+)\]\(([^)\s]+)\)")
 _RULES_SAFE_LINK = re.compile(r"^(https?://|mailto:|tel:)", re.IGNORECASE)
@@ -1585,7 +1501,7 @@ def _rules_pdf_text(value, keep_block: bool = False) -> str:
 
 def _rules_inline_marks(raw: str) -> str:
     html = escape(raw)
-    html = re.sub(r"`(.+?)`", r'<font face="Courier">\1</font>', html)
+    html = re.sub(r"`(.+?)`", rf'<font face="{FONT_MONO}">\1</font>', html)
     html = re.sub(r"~~(.+?)~~", r"<strike>\1</strike>", html)
     html = re.sub(r"\+\+(.+?)\+\+", r"<u>\1</u>", html)
     html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html)
@@ -1623,7 +1539,7 @@ def _rules_inline(text: str, anchors) -> str:
         if match.group(1):
             out += f"[Bild: {escape(match.group(2))}]"
         elif _RULES_SAFE_LINK.match(target) or (target.startswith("#") and target[1:] in anchors):
-            out += f'<a href="{escape(target, {chr(34): "&quot;"})}" color="#125B7B"><u>{label}</u></a>'
+            out += f'<a href="{escape(target, {chr(34): "&quot;"})}" color="{ACCENT_INK_HEX}"><u>{label}</u></a>'
         else:
             out += label
         last = match.end()
@@ -1658,13 +1574,13 @@ def _rules_styles() -> dict:
         "body": body,
         "item": ParagraphStyle("RulesItem", parent=body, leftIndent=14, bulletIndent=2, spaceAfter=3),
         "quote": ParagraphStyle("RulesQuote", parent=body, leftIndent=12, textColor=INK_SOFT),
-        "code": ParagraphStyle("RulesCode", parent=body, fontName="Courier", fontSize=8, leading=11, backColor=TINT, borderPadding=4),
+        "code": ParagraphStyle("RulesCode", parent=body, fontName=FONT_MONO, fontSize=8, leading=11, backColor=TINT, borderPadding=4),
         "cell": ParagraphStyle("RulesCell", parent=body, fontSize=8.5, leading=11, spaceAfter=0),
         "cell_small": ParagraphStyle("RulesCellSmall", parent=body, fontSize=6, leading=8, spaceAfter=0),
         "meta": ParagraphStyle("RulesMeta", parent=body, textColor=INK_SOFT, fontSize=8.5, leading=12, spaceAfter=2),
         "h1": ParagraphStyle("RulesH1", parent=base["TLSSection"], fontSize=13, leading=17, spaceBefore=14, spaceAfter=6, keepWithNext=1),
         "h2": ParagraphStyle("RulesH2", parent=base["TLSSection"], fontSize=11, leading=15, spaceBefore=10, spaceAfter=4, keepWithNext=1),
-        "h3": ParagraphStyle("RulesH3", parent=base["TLSBody"], fontName="Helvetica-Bold", fontSize=9.5, leading=13, spaceBefore=8, spaceAfter=3, keepWithNext=1),
+        "h3": ParagraphStyle("RulesH3", parent=base["TLSBody"], fontName=FONT_BOLD, fontSize=9.5, leading=13, spaceBefore=8, spaceAfter=3, keepWithNext=1),
         "box_title": ParagraphStyle("RulesBoxTitle", parent=base["TLSSection"], fontSize=11, leading=15, spaceBefore=4, spaceAfter=3, textColor=MARK_INK),
         "toc": ParagraphStyle("RulesToc", parent=body, spaceAfter=1, fontSize=9, leading=12.5),
         "TLSTitle": base["TLSTitle"], "TLSSubtitle": base["TLSSubtitle"],
@@ -1678,12 +1594,11 @@ def _rules_table(rows: list[list[str]], styles: dict, width: float, anchors, mar
     cell = styles["cell_small"] if columns > 6 else styles["cell"]
     data = [[_rules_para(Paragraph, row[index] if index < len(row) else "", cell, anchors) for index in range(columns)] for row in rows]
     table = Table(data, colWidths=[width / columns] * columns, repeatRows=1)
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), TINT), ("GRID", (0, 0), (-1, -1), 0.25, RULE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("LEFTPADDING", (0, 0), (-1, -1), 3 if columns > 6 else 5), ("RIGHTPADDING", (0, 0), (-1, -1), 3 if columns > 6 else 5),
+    pad = 3 if columns > 6 else 5
+    table.setStyle(pdf_style.text_table_style(
+        ("LEFTPADDING", (0, 0), (-1, -1), pad), ("RIGHTPADDING", (0, 0), (-1, -1), pad),
         *([("LINEBEFORE", (0, 0), (0, -1), 2.2, MARK_INK)] if marked else []),
-    ]))
+    ))
     table.hAlign = "LEFT"
     return table
 
@@ -1745,12 +1660,10 @@ def _rules_gear_table(rows: list[list[str]], styles: dict, width: float, anchors
         first = (_rules_cell_image(found.group(1)) or "") if found else text_cell(row[0])
         data.append([first, text_cell(row[1]), text_cell(row[2])])
     table = Table(data, colWidths=[image_w, (width - image_w) * 0.34, (width - image_w) * 0.66], repeatRows=1)
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), TINT), ("GRID", (0, 0), (-1, -1), 0.25, RULE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    table.setStyle(pdf_style.text_table_style(
         ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
         *style, *([("LINEBEFORE", (0, 0), (0, -1), 2.2, MARK_INK)] if marked else []),
-    ]))
+    ))
     table.hAlign = "LEFT"
     return table
 
@@ -1844,7 +1757,7 @@ def _rules_change_box(document: dict, styles: dict, anchors) -> list:
     for row in marked:
         word = "Neu" if row["mark"] == "new" else "Geändert"
         title = escape(_rules_pdf_text(row.get("title") or "Einleitung"))
-        link = f'<a href="#{escape(row["anchor"])}" color="#125B7B"><u>{title}</u></a>' if row["anchor"] in anchors else title
+        link = f'<a href="#{escape(row["anchor"])}" color="{ACCENT_INK_HEX}"><u>{title}</u></a>' if row["anchor"] in anchors else title
         story.append(Paragraph(f"{word}: {link}", styles["toc"]))
     for row in removed:
         story.append(Paragraph(f"Entfernt: {escape(_rules_pdf_text(row.get('title') or 'Einleitung'))}", styles["toc"]))
@@ -1866,17 +1779,7 @@ def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
     width = doc.width - 12
 
     def page(canvas, template):
-        canvas.saveState()
-        canvas.setFillColor(PAPER)
-        canvas.rect(0, 0, template.pagesize[0], template.pagesize[1], fill=1, stroke=0)
-        canvas.setFillColor(CYAN)
-        canvas.rect(0, template.pagesize[1] - 3, template.pagesize[0], 3, fill=1, stroke=0)
-        _draw_brand_header(canvas, template, getattr(template, "tls_pdf_branding", {}))
-        canvas.setFillColor(INK_SOFT)
-        canvas.setFont("Helvetica", 7.5)
-        canvas.drawString(2 * cm, 0.72 * cm, _truncate_to_width(footer, template.pagesize[0] - 6 * cm, "Helvetica", 7.5))
-        canvas.drawRightString(template.pagesize[0] - 2 * cm, 0.72 * cm, f"Seite {template.page}")
-        canvas.restoreState()
+        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False)
 
     story: list = []
     _header(story, styles, f"Regelwerk · {_rules_pdf_text(document.get('context'))}", title)
@@ -1890,18 +1793,18 @@ def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
         story.append(Paragraph("Inhalt", styles["h2"]))
         for row in headed:
             indent = "&nbsp;&nbsp;&nbsp;" if int(row.get("level") or 0) > 1 else ""
-            story.append(Paragraph(f'{indent}<a href="#{escape(row["anchor"])}" color="#125B7B">{escape(_rules_pdf_text(row["title"]))}</a>', styles["toc"]))
+            story.append(Paragraph(f'{indent}<a href="#{escape(row["anchor"])}" color="{ACCENT_INK_HEX}">{escape(_rules_pdf_text(row["title"]))}</a>', styles["toc"]))
         story.append(Spacer(1, 8))
     for row in sections:
         marked = bool(row.get("mark"))
         make = _MarkedParagraph if marked else Paragraph
         if row.get("title"):
             word = {"new": "NEU", "changed": "GEÄNDERT"}.get(row.get("mark"))
-            hint = f' <font size="7" color="#8A6D22">{word} IN VERSION {document.get("version")}</font>' if word else ""
+            hint = f' <font size="7" color="{GOLD_INK_HEX}">{word} IN VERSION {document.get("version")}</font>' if word else ""
             markup = f'<a name="{escape(row["anchor"])}"/>{escape(_rules_pdf_text(row["title"]))}{hint}'
             story.append(make(markup, styles[f"h{min(max(int(row.get('level') or 1), 1), 3)}"]))
         elif marked:
-            story.append(make(f'<a name="{escape(row["anchor"])}"/><font size="7" color="#8A6D22">GEÄNDERT IN VERSION {document.get("version")}</font>', styles["meta"]))
+            story.append(make(f'<a name="{escape(row["anchor"])}"/><font size="7" color="{GOLD_INK_HEX}">GEÄNDERT IN VERSION {document.get("version")}</font>', styles["meta"]))
         story.extend(_rules_blocks(row.get("body_md") or "", styles, width, anchors, marked))
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()
@@ -1913,15 +1816,7 @@ def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
 # gerahmter Kasten mit den Leistungen und ein Preisfähnchen. Alle Texte kommen fertig aus ``services.sponsor_report.document``.
 
 # Je Stufe: Balken von - bis, Rahmen, Fähnchen, Schrift auf dem Balken, Schrift auf dem Fähnchen.
-SPONSOR_TIER_STYLES = {
-    "bronze": ("#93603A", "#D08A45", "#CD7F32", "#8C5A33", INK, WHITE),
-    "silver": ("#A9A9A9", "#E6E6E6", "#D4D4D4", "#A3A3A3", INK, INK),
-    "gold": ("#C39410", "#FFD84A", "#F2C200", "#C39410", INK, INK),
-    "platinum": ("#BCD4E2", "#EAF2F8", "#CFE0EC", "#BCD4E2", INK, INK),
-    "main": ("#125B7B", BRAND_HEX, BRAND_HEX, "#125B7B", INK, WHITE),
-}
-REPORT_BAND_H = 5.0 * cm
-REPORT_BAND_INK = colors.HexColor("#050709")
+SPONSOR_TIER_STYLES = pdf_style.TIER_COLORS
 
 
 class _TierBar(Flowable):
@@ -1945,10 +1840,10 @@ class _TierBar(Flowable):
         path = canvas.beginPath()
         path.rect(0, 0, self.width, self.height)
         canvas.clipPath(path, stroke=0, fill=0)
-        canvas.linearGradient(0, 0, self.width, 0, (colors.HexColor(start), colors.HexColor(end)), extend=False)
+        canvas.linearGradient(0, 0, self.width, 0, (start, end), extend=False)
         canvas.restoreState()
         canvas.setFillColor(text_color)
-        canvas.setFont("Helvetica-Bold", 11)
+        canvas.setFont(FONT_BOLD, 11)
         label = self.label.upper() + (" · FORTSETZUNG" if self.drawn else "")
         canvas.drawCentredString(self.width / 2, self.height / 2 - 4, label)
         self.drawn += 1
@@ -1960,7 +1855,7 @@ class _PriceFlag(Flowable):
     def __init__(self, text: str, fill, ink, height: float = 0.95 * cm):
         super().__init__()
         self.text, self.fill, self.ink, self.height = text, fill, ink, height
-        self.flag_width = stringWidth(text, "Helvetica-Bold", 12) + 1.5 * cm
+        self.flag_width = stringWidth(text, FONT_BOLD, 12) + 1.5 * cm
         self.width = 0
 
     def wrap(self, avail_width, avail_height):
@@ -1988,7 +1883,7 @@ class _PriceFlag(Flowable):
             canvas.setLineWidth(1.2)
             canvas.line(x0 + 0.05 * cm, height * level, x0 + 0.45 * cm, height * level)
         canvas.setFillColor(self.ink)
-        canvas.setFont("Helvetica-Bold", 12)
+        canvas.setFont(FONT_BOLD, 12)
         canvas.drawCentredString(x0 + 0.45 * cm + (self.flag_width - notch - 0.45 * cm) / 2, height / 2 - 4.2, self.text)
         canvas.restoreState()
 
@@ -2002,22 +1897,22 @@ def _sponsor_report_styles() -> dict:
         "meta": ParagraphStyle("SRMeta", parent=body, textColor=INK_SOFT, fontSize=8.5, leading=12),
         # Ohne keepWithNext: das hielte die Überschrift mit der ganzen folgenden Tabelle zusammen (halbe Seite Lücke). Den
         # Umbruch regelt ``_report_heading``.
-        "h1": ParagraphStyle("SRH1", parent=body, fontName="Helvetica-Bold", fontSize=15, leading=19, spaceBefore=18, spaceAfter=3),
-        "h2": ParagraphStyle("SRH2", parent=body, fontName="Helvetica-Bold", fontSize=10.5, leading=14, textColor=CYAN_INK, spaceBefore=11,
+        "h1": ParagraphStyle("SRH1", parent=body, fontName=FONT_BOLD, fontSize=15, leading=19, spaceBefore=18, spaceAfter=3),
+        "h2": ParagraphStyle("SRH2", parent=body, fontName=FONT_BOLD, fontSize=10.5, leading=14, textColor=CYAN_INK, spaceBefore=11,
                              spaceAfter=4),
         "body": ParagraphStyle("SRText", parent=body, spaceAfter=6),
-        "box_label": ParagraphStyle("SRBoxLabel", parent=body, fontName="Helvetica-Bold", fontSize=7.5, leading=10, textColor=CYAN_INK, spaceAfter=5),
+        "box_label": ParagraphStyle("SRBoxLabel", parent=body, fontName=FONT_BOLD, fontSize=7.5, leading=10, textColor=CYAN_INK, spaceAfter=5),
         "fact_label": ParagraphStyle("SRFactLabel", parent=body, fontSize=8, leading=11, textColor=INK_SOFT),
-        "fact_value": ParagraphStyle("SRFactValue", parent=body, fontName="Helvetica-Bold", fontSize=9.5, leading=12.5),
+        "fact_value": ParagraphStyle("SRFactValue", parent=body, fontName=FONT_BOLD, fontSize=9.5, leading=12.5),
         "club": ParagraphStyle("SRClub", parent=body, fontSize=8.8, leading=12.5),
         "bullet": ParagraphStyle("SRBullet", parent=body, leftIndent=14, bulletIndent=3, spaceAfter=2),
-        "group": ParagraphStyle("SRGroup", parent=body, fontName="Helvetica-Bold", leftIndent=16, bulletIndent=4, spaceBefore=4, spaceAfter=1),
+        "group": ParagraphStyle("SRGroup", parent=body, fontName=FONT_BOLD, leftIndent=16, bulletIndent=4, spaceBefore=4, spaceAfter=1),
         "sub": ParagraphStyle("SRSub", parent=body, leftIndent=32, bulletIndent=20, spaceAfter=1),
         "cell": ParagraphStyle("SRCell", parent=body, fontSize=9, leading=12),
-        "head_cell": ParagraphStyle("SRHeadCell", parent=body, fontName="Helvetica-Bold", fontSize=8, leading=10, textColor=CYAN_INK),
-        "leistungen": ParagraphStyle("SRLeistungen", parent=body, fontName="Helvetica-Bold", fontSize=12.5, leading=16, spaceAfter=1),
-        "includes": ParagraphStyle("SRIncludes", parent=body, fontName="Helvetica-Oblique", fontSize=8.8, leading=12, textColor=INK_SOFT, spaceAfter=4),
-        "num_value": ParagraphStyle("SRNumValue", parent=body, fontName="Helvetica-Bold", fontSize=20, leading=23, textColor=CYAN_INK, alignment=1),
+        "head_cell": ParagraphStyle("SRHeadCell", parent=body, fontName=FONT_BOLD, fontSize=8, leading=10, textColor=CYAN_INK),
+        "leistungen": ParagraphStyle("SRLeistungen", parent=body, fontName=FONT_BOLD, fontSize=12.5, leading=16, spaceAfter=1),
+        "includes": ParagraphStyle("SRIncludes", parent=body, fontName=FONT_ITALIC, fontSize=8.8, leading=12, textColor=INK_SOFT, spaceAfter=4),
+        "num_value": ParagraphStyle("SRNumValue", parent=body, fontName=FONT_BOLD, fontSize=20, leading=23, textColor=CYAN_INK, alignment=1),
         "num_label": ParagraphStyle("SRNumLabel", parent=body, fontSize=8.5, leading=11, textColor=INK_SOFT, alignment=1),
         "vat": ParagraphStyle("SRVat", parent=body, fontSize=7.5, leading=10, textColor=INK_SOFT, alignment=2),
     }
@@ -2048,12 +1943,7 @@ def _report_table(head: list[str], rows: list[list[str]], widths: list[float], s
     data = [[Paragraph(escape(text), styles["head_cell"]) for text in head]]
     data += [[Paragraph(cell, styles["cell"]) for cell in row] for row in rows]
     table = Table(data, colWidths=widths, repeatRows=1)
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), TINT), ("LINEBELOW", (0, 0), (-1, 0), 0.8, CYAN_INK),
-        ("LINEBELOW", (0, 1), (-1, -1), 0.25, RULE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-    ]))
+    table.setStyle(pdf_style.text_table_style())
     return table
 
 
@@ -2065,7 +1955,7 @@ def _report_package(package: dict, styles: dict, width: float) -> list:
     die Seite um, statt das PDF mit „LayoutError“ abstürzen zu lassen. Der Balken ist die Kopfzeile und steht auf der
     Folgeseite wieder oben; der Rahmen schließt sich auf jeder Seite."""
     style = SPONSOR_TIER_STYLES.get(package.get("tier")) or SPONSOR_TIER_STYLES["main"]
-    border = colors.HexColor(style[2])
+    border = style[2]
     # (Absatz, Abstand darüber). Auch eine Leistung hat etwas Luft nach oben: Bricht das Paket vor ihr um, steht sie auf der
     # Folgeseite gleich unter dem Rahmen.
     rows: list = []
@@ -2079,7 +1969,7 @@ def _report_package(package: dict, styles: dict, width: float) -> list:
             rows.extend((Paragraph(_report_text(item), styles["sub"], bulletText="–"), 3) for item in group.get("items") or [])
         else:
             rows.extend((Paragraph(_report_text(item), styles["bullet"], bulletText="•"), 3) for item in group.get("items") or [])
-    price = [_PriceFlag(_normalize_pdf_text(package.get("amount_text")), colors.HexColor(style[3]), style[5])]
+    price = [_PriceFlag(_normalize_pdf_text(package.get("amount_text")), style[3], style[5])]
     if package.get("vat"):
         price.append(Paragraph(f"inkl. {str(package['vat']).rstrip('0').rstrip('.').replace('.', ',')} % USt.", styles["vat"]))
     rows.append((price, 10 if rows else 11))
@@ -2109,7 +1999,7 @@ def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:
     for start in range(0, len(numbers), per_row):
         chunk = numbers[start:start + per_row]
         tile = width / len(chunk)
-        widest = max(stringWidth(_normalize_pdf_text(row.get("value")), "Helvetica-Bold", 1) for row in chunk) or 1
+        widest = max(stringWidth(_normalize_pdf_text(row.get("value")), FONT_BOLD, 1) for row in chunk) or 1
         size = max(11.0, min(20.0, (tile - 16) / widest))
         value_style = ParagraphStyle("SRNumValueFit", parent=styles["num_value"], fontSize=size, leading=size + 3)
         cells = [[Paragraph(_report_text(row.get("value")), value_style), Paragraph(_report_text(row.get("label")), styles["num_label"])]
@@ -2124,83 +2014,14 @@ def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:
     return out
 
 
-def _report_band(canvas, doc, branding: dict) -> None:
-    """Der dunkle Kopf der ersten Seite: Flächen in Vereinsblau, das Logo für dunklen Grund, „SPONSORING“ mit Linie."""
-    width, height = doc.pagesize
-    bottom = height - REPORT_BAND_H
-    canvas.setFillColor(REPORT_BAND_INK)
-    canvas.rect(0, bottom, width, REPORT_BAND_H, fill=1, stroke=0)
-    # Volle Farben mit Verlauf statt Deckkraft: manche Betrachter lassen Transparenz weg und zeigten dann grelle Flächen.
-    for points, start, end, gradient in (
-        (((0, height), (width * 0.34, height), (0, height - REPORT_BAND_H * 0.85)), "#155376", "#050709", ((0, height), (width * 0.2, height - REPORT_BAND_H * 0.55))),
-        (((width * 0.58, height), (width, height), (width, bottom), (width * 0.71, bottom)), "#0A2331", "#124561", ((width * 0.6, height), (width, bottom))),
-        (((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.40), (width, bottom)), "#155A7D", "#1F78A3", ((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.4))),
-    ):
-        canvas.saveState()
-        path = canvas.beginPath()
-        path.moveTo(*points[0])
-        for point in points[1:]:
-            path.lineTo(*point)
-        path.close()
-        canvas.clipPath(path, stroke=0, fill=0)
-        (x0, y0), (x1, y1) = gradient
-        canvas.linearGradient(x0, y0, x1, y1, (colors.HexColor(start), colors.HexColor(end)), extend=True)
-        canvas.restoreState()
-    logo = _brand_asset_path(branding.get("logo_dark_url")) or _brand_asset_path("/assets/brand/tls-wordmark.png")
-    if not (logo and _draw_logo(canvas, logo, 1.6 * cm, height - 3.15 * cm, 8.6 * cm, 2.5 * cm, crop_transparent=True)):
-        canvas.setFillColor(WHITE)
-        canvas.setFont("Helvetica-Bold", 18)
-        canvas.drawString(2 * cm, height - 2.1 * cm, CLUB_NAME)
-    canvas.setFillColor(WHITE)
-    canvas.setFont("Helvetica", 30)
-    canvas.drawRightString(width - 2 * cm, bottom + 1.15 * cm, "SPONSORING")
-    canvas.setLineWidth(1.6)
-    canvas.setStrokeColor(WHITE)
-    canvas.line(2 * cm, bottom + 0.75 * cm, width * 0.52, bottom + 0.75 * cm)
-    canvas.setStrokeColor(CYAN)
-    canvas.line(width * 0.52, bottom + 0.75 * cm, width - 2 * cm, bottom + 0.75 * cm)
-    canvas.setFillColor(CYAN)
-    canvas.setFont("Helvetica-Bold", 7)
-    canvas.drawString(2 * cm, bottom + 1.15 * cm, "BERICHT UND VERLÄNGERUNG")
-
-
-def _words_to_lines(text: str, font: str, size: float, width: float) -> list[str]:
-    """Ein Text in Zeilen dieser Breite - an Wortgrenzen umgebrochen, nichts gekürzt."""
-    lines, current = [], ""
-    for word in text.split(" "):
-        trial = f"{current} {word}".strip()
-        if current and stringWidth(trial, font, size) > width:
-            lines.append(current)
-            current = word
-        else:
-            current = trial
-    return lines + ([current] if current else [])
-
-
-REPORT_FOOTER_SIZE = 7.0
-REPORT_FOOTER_LEADING = 0.31 * cm
-REPORT_FOOTER_BASE = 0.62 * cm
-REPORT_BOTTOM_MARGIN = 2.35 * cm
-
-
-def _report_footer(canvas, doc, document: dict) -> None:
-    """Vereinszeile, Titel mit Sponsor und Stand, rechts „Seite N“. Ein langer Firmenname bricht auf eine zweite Zeile um -
-    nie gekürzt, nie unter der Seitenzahl."""
-    width = doc.pagesize[0]
-    number = f"Seite {doc.page}"
-    room = width - 4 * cm - stringWidth("Seite 999", "Helvetica", REPORT_FOOTER_SIZE) - 0.4 * cm
+def _report_footer_lines(document: dict) -> list[str]:
+    """Vereinszeile, darunter Titel mit Sponsor und Stand. Ein langer Firmenname bricht um - nie gekürzt."""
     sponsor = _normalize_pdf_text((document.get("sponsor") or {}).get("name"))
-    lines = [*_words_to_lines(_normalize_pdf_text((document.get("club") or {}).get("line")), "Helvetica", REPORT_FOOTER_SIZE, room),
-             *_words_to_lines(_normalize_pdf_text(f"{document.get('title')} · {sponsor} · Stand {document.get('stand')}"), "Helvetica", REPORT_FOOTER_SIZE, room)]
-    canvas.setStrokeColor(RULE)
-    canvas.setLineWidth(0.4)
-    rule = REPORT_FOOTER_BASE + len(lines) * REPORT_FOOTER_LEADING + 0.05 * cm
-    canvas.line(2 * cm, rule, width - 2 * cm, rule)
-    canvas.setFillColor(INK_SOFT)
-    canvas.setFont("Helvetica", REPORT_FOOTER_SIZE)
-    for index, line in enumerate(reversed(lines)):
-        canvas.drawString(2 * cm, REPORT_FOOTER_BASE + index * REPORT_FOOTER_LEADING, line)
-    canvas.drawRightString(width - 2 * cm, REPORT_FOOTER_BASE, number)
+    return [_normalize_pdf_text((document.get("club") or {}).get("line")),
+            _normalize_pdf_text(f"{document.get('title')} · {sponsor} · Stand {document.get('stand')}")]
+
+
+REPORT_BOTTOM_MARGIN = 2.35 * cm
 
 
 def _report_heading(text: str, styles: dict, level: str = "h2") -> list:
@@ -2266,34 +2087,18 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
     buf = io.BytesIO()
     branding = pdf_branding or {}
     sponsor = document.get("sponsor") or {}
-    doc = SimpleDocTemplate(buf, pagesize=A4, title=_normalize_pdf_text(f"{document.get('title')} - {sponsor.get('name')}"),
-                            author=_normalize_pdf_text((document.get("club") or {}).get("name")),
-                            leftMargin=2 * cm, rightMargin=2 * cm, topMargin=3.0 * cm, bottomMargin=REPORT_BOTTOM_MARGIN)
-    doc.tls_pdf_branding = branding
+    doc = _doc(buf, f"{document.get('title')} - {sponsor.get('name')}", branding=branding, bottom=REPORT_BOTTOM_MARGIN,
+               author=_normalize_pdf_text((document.get("club") or {}).get("name")))
     styles = _sponsor_report_styles()
     # Der Rahmen der Seite hat innen je 6 pt Rand - so breit wie der Text sind Tabellen und Kästen erst mit diesem Abzug
     # (wie beim Regelwerk, ``pdf_league_rules``).
     width = doc.width - 12
+    footer = _report_footer_lines(document)
 
-    def first(canvas, template):
-        canvas.saveState()
-        canvas.setFillColor(PAPER)
-        canvas.rect(0, 0, template.pagesize[0], template.pagesize[1], fill=1, stroke=0)
-        _report_band(canvas, template, branding)
-        _report_footer(canvas, template, document)
-        canvas.restoreState()
+    def page(canvas, template):
+        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False, rule=True)
 
-    def later(canvas, template):
-        canvas.saveState()
-        canvas.setFillColor(PAPER)
-        canvas.rect(0, 0, template.pagesize[0], template.pagesize[1], fill=1, stroke=0)
-        canvas.setFillColor(CYAN)
-        canvas.rect(0, template.pagesize[1] - 3, template.pagesize[0], 3, fill=1, stroke=0)
-        _draw_brand_header(canvas, template, branding)
-        _report_footer(canvas, template, document)
-        canvas.restoreState()
-
-    story: list = [Spacer(1, REPORT_BAND_H - 3.0 * cm + 0.75 * cm)]
+    story: list = []
     # Kopf: Logo des Sponsors (helle Fassung), Name, Zeitraum.
     heading = [Paragraph(_report_text(str(document.get("title") or "").upper()), styles["eyebrow"]),
                Paragraph(_report_text(sponsor.get("name")), styles["title"]),
@@ -2356,5 +2161,5 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
         story.append(CondPageBreak(5.5 * cm))
         story.append(Paragraph("Oder eine Stufe höher", styles["h2"]))
         story.extend(_report_package(offer["upgrade"], styles, width))
-    doc.build(story, onFirstPage=first, onLaterPages=later)
+    doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()

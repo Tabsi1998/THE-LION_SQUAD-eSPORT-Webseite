@@ -20,13 +20,13 @@ from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageMath, ImageOps
-from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.lib.colors import CMYKColor
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as pdf_canvas
+from services import pdf_style
 from services.club_name import CLUB_NAME
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "print"
@@ -44,7 +44,8 @@ FORMATS = {
 
 # Farben nur als CMYK (0..1). Die Grautöne entstehen mit derselben Rechnung wie die Fotos (``cmyk_values``), damit ein
 # Foto, das in Anthrazit ausläuft, ohne Kante in den Grund übergeht.
-INK_RGB = (22, 25, 29)  # Anthrazit #16191D
+# Ausgangswerte aus dem gemeinsamen Stil (``services/pdf_style``, #3089).
+INK_RGB = pdf_style.PRINT_INK_RGB
 
 
 def cmyk_values(r: int, g: int, b: int) -> tuple[float, float, float, float]:
@@ -73,34 +74,30 @@ def _cmyk(r: int, g: int, b: int) -> CMYKColor:
 
 
 INK = _cmyk(*INK_RGB)
-INK_LIGHT = _cmyk(33, 39, 47)
-BLUE = CMYKColor(0.73, 0.13, 0, 0)  # Türkis #23AAE1 nach Markenvorgabe
-BLUE_DEEP = _cmyk(16, 58, 80)
+INK_LIGHT = _cmyk(*pdf_style.PRINT_INK_LIGHT_RGB)
+BLUE = CMYKColor(*pdf_style.PRINT_ACCENT_CMYK)  # Türkis #23AAE1 nach Markenvorgabe
+BLUE_DEEP = _cmyk(*pdf_style.PRINT_ACCENT_DEEP_RGB)
 WHITE = CMYKColor(0, 0, 0, 0)
-TEXT_SOFT = _cmyk(214, 219, 224)
-TEXT_MUTED = _cmyk(140, 150, 160)
-LINE = _cmyk(62, 72, 84)
+TEXT_SOFT = _cmyk(*pdf_style.PRINT_TEXT_SOFT_RGB)
+TEXT_MUTED = _cmyk(*pdf_style.PRINT_TEXT_MUTED_RGB)
+LINE = _cmyk(*pdf_style.PRINT_LINE_RGB)
 QR_BLACK = CMYKColor(0, 0, 0, 1)
-PAPER_TEXT = _cmyk(70, 80, 92)
+PAPER_TEXT = _cmyk(*pdf_style.PRINT_PAPER_TEXT_RGB)
 
 MAX_TAC = 3.0  # Vorgabe der Druckerei (ISO Coated v2 300 %)
 # Unter dieser Auflösung (im Druck) warnt der Admin; 300 dpi ist das Ziel der Druckerei.
 DPI_WARN = 150
 DPI_TARGET = 300
 
-FONT_TEXT = "TLSPrint-Asap"
-FONT_BOLD = "TLSPrint-Asap-Bold"
-FONT_NUM = "TLSPrint-Rajdhani-Bold"
+FONT_TEXT = pdf_style.PRINT_FONT
+FONT_BOLD = pdf_style.PRINT_FONT_BOLD
+FONT_NUM = pdf_style.PRINT_FONT_NUM
 
 
 def register_fonts() -> None:
     """Asap und Rajdhani (SIL OFL, liegen in ``assets/print``) einmal anmelden; reportlab bettet Teilmengen ein."""
     registered = set(pdfmetrics.getRegisteredFontNames())
-    for name, filename in (
-        (FONT_TEXT, "Asap-Regular.ttf"),
-        (FONT_BOLD, "Asap-Bold.ttf"),
-        (FONT_NUM, "Rajdhani-Bold.ttf"),
-    ):
+    for name, filename in pdf_style.PRINT_FONT_FILES.items():
         if name not in registered:
             pdfmetrics.registerFont(TTFont(name, str(ASSETS / filename)))
 
@@ -138,18 +135,14 @@ class Sheet:
 
 def new_canvas(buffer: io.BytesIO, sheet: Sheet, title: str) -> pdf_canvas.Canvas:
     register_fonts()
-    c = pdf_canvas.Canvas(
+    return pdf_style.new_canvas(
         buffer,
-        pagesize=sheet.page_size,
-        pageCompression=1,
+        sheet.page_size,
+        title,
         enforceColorSpace="cmyk",
         initialFontName=FONT_TEXT,
         initialFontSize=10,
     )
-    c.setTitle(title)
-    c.setAuthor(CLUB_NAME)
-    c.setCreator("lionsquad.at Druck-Baukasten")
-    return c
 
 
 def begin_page(c: pdf_canvas.Canvas, sheet: Sheet) -> None:
@@ -637,30 +630,9 @@ def draw_qr(c, url: str, x: float, y: float, size: float, *, caption: str = "") 
     """QR-Code als Vektor: reines Schwarz (K100) auf weißer Fläche mit Ruhezone; ``size`` ist die weiße Fläche."""
     c.setFillColor(WHITE)
     c.roundRect(x, y, size, size, size * 0.05, stroke=0, fill=1)
-    matrix = qr_matrix(url)
-    count = len(matrix)
-    quiet = size * 0.09
-    module = (size - 2 * quiet) / count
-    c.setFillColor(QR_BLACK)
-    for row, cells in enumerate(matrix):
-        y_row = y + size - quiet - (row + 1) * module
-        col = 0
-        while col < count:
-            if not cells[col]:
-                col += 1
-                continue
-            start_col = col
-            while col < count and cells[col]:
-                col += 1
-            # Ein Streifen je Lauf; minimal überlappen, damit zwischen Modulen keine Haarlinien entstehen.
-            c.rect(
-                x + quiet + start_col * module,
-                y_row,
-                (col - start_col) * module,
-                module * 1.002,
-                stroke=0,
-                fill=1,
-            )
+    pdf_style.draw_qr_matrix(
+        c, qr_matrix(url), x, y, size, quiet=size * 0.09, color=QR_BLACK
+    )
     if caption:
         draw_lines(
             c,
@@ -677,11 +649,7 @@ def draw_qr(c, url: str, x: float, y: float, size: float, *, caption: str = "") 
 
 def qr_matrix(url: str) -> list[list[bool]]:
     """Die Module des QR-Codes (Fehlerkorrektur M), Zeile für Zeile von oben."""
-    widget = QrCodeWidget(url, barLevel="M", barBorder=0)
-    qr = widget.qr
-    qr.make()
-    count = qr.getModuleCount()
-    return [[bool(qr.isDark(row, col)) for col in range(count)] for row in range(count)]
+    return pdf_style.qr_matrix(url, "M")
 
 
 def qr_modules(url: str) -> int:
