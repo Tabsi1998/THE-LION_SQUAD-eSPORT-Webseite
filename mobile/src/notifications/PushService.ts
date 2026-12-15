@@ -21,6 +21,7 @@ import { api } from "../lib/api";
 import { sha256Hex } from "../lib/sha256";
 import type { UserNotification } from "../types";
 import { PUSH_CHANNELS, PUSH_CHANNEL_SET, RETIRED_CHANNEL_IDS } from "./channels";
+import { DEFAULT_CALL_SOUND, type CallSound } from "./callSound";
 import { getInstallationId } from "./installationId";
 import { markPushAsked } from "./pushPrompt";
 
@@ -220,8 +221,9 @@ export async function askPushPermission(): Promise<PushPermission> {
 /**
  * Registriert den Token beim Backend - nur mit Erlaubnis; gefragt wird hier nicht mehr (#1208).
  * `private` (#1052): mit App-Sperre schickt der Server nur Pushes ohne Inhalt - die Details lädt die App nach dem Entsperren.
+ * `callSound` (#1164): „gong“ oder „plain“ - danach wählt der Server den Aufruf-Kanal. Ein älterer Server ignoriert es.
  */
-export async function registerPushToken(options: { private?: boolean } = {}): Promise<PushRegistration | null> {
+export async function registerPushToken(options: { private?: boolean; callSound?: CallSound } = {}): Promise<PushRegistration | null> {
   if (!Notifications || !Device) return null;
 
   // Nur auf echten Geräten (nicht im Simulator/Emulator)
@@ -259,6 +261,7 @@ export async function registerPushToken(options: { private?: boolean } = {}): Pr
       platform: Platform.OS,
       channels: PUSH_CHANNEL_SET,
       private: Boolean(options.private),
+      call_sound: options.callSound || DEFAULT_CALL_SOUND,
       ...(installationId ? { installation_id: installationId } : {}),
     });
 

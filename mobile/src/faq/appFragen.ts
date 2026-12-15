@@ -52,7 +52,7 @@ export const APP_FRAGEN: FaqFrage[] = [
   {
     id: "app-aufruf-ton",
     frage: "Wie klingt der Aufruf zu meinem Spiel?",
-    antwort: "Der Aufruf, „Match startet jetzt“ und die Erinnerung vor dem Spiel kommen mit einem eigenen Gong und kräftiger Vibration. Ton und Lautstärke änderst du in den Handy-Einstellungen beim Kanal Aufrufe & Spielstart.",
+    antwort: "Der Aufruf, „Match startet jetzt“ und die Erinnerung vor dem Spiel kommen mit einem eigenen Gong und kräftiger Vibration, auch auf dem Sperrbildschirm. Ist die App offen oder tippst du den Aufruf an, siehst du eine große Karte mit Station und Countdown, und der Bildschirm bleibt an. Lieber den normalen Ton des Handys? Unter Einstellungen → Benachrichtigungen → Aufruf-Ton „Normaler Ton“ wählen. Die Lautstärke änderst du in den Handy-Einstellungen beim Kanal Aufrufe & Spielstart.",
     bereich: "lionsapp", rollen: ["spieler", "captain", "turnierleitung"], sichtbar_fuer: "alle", haeufig: true,
   },
   {
