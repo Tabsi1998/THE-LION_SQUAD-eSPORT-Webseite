@@ -152,6 +152,7 @@ from routes.phase_fg_routes import (
 )
 from routes.seo_render_routes import router as seo_render_router
 from routes.faq_routes import router as faq_router
+from routes.member_update_routes import admin_router as member_update_admin_router, router as member_update_router
 from routes.penalty_routes import router as penalty_router, admin_router as penalty_admin_router
 from routes.membership_routes import router as membership_router
 from routes.jersey_number_routes import router as jersey_number_router
@@ -614,6 +615,8 @@ app.include_router(media_router)
 app.include_router(admin_media_router)
 app.include_router(nav_router)
 app.include_router(faq_router)
+app.include_router(member_update_router)
+app.include_router(member_update_admin_router)
 app.include_router(admin_nav_router)
 app.include_router(seo_router)
 app.include_router(seo_meta_router)
