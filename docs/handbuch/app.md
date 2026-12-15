@@ -208,6 +208,8 @@ Eine Benachrichtigung entsteht einmal und geht dann über die Kanäle, die die P
     15 Minuten liegen. In der Ruhezeit kommt kein Push, alles wartet in der Glocke; danach kommt **eine Sammelmeldung** („In der Nacht: 4 Meldungen“), ein Tipp
     darauf öffnet die Glocke. Der Aufruf zum eigenen Spiel, „Match startet jetzt“, Check-in und Veto der Liga und „Braucht Aufmerksamkeit“ kommen trotzdem sofort.
   - **Weitere Wege** (eingeklappt): E-Mail und Discord je Thema, die Kanäle ganz aus, Wochenrückblick, Geburtstagsgruß und der Newsletter.
+    Hat der Verein Browser-Benachrichtigungen eingerichtet, steht dort auch der Kanal **Browser** zum Abschalten; den Browser
+    selbst meldest du auf der Website an (#1163).
   Account- und Sicherheitsmails bleiben immer aktiv. Mit einem älteren Server zeigt die App die bisherige Ansicht (Kanäle und „Jede Benachrichtigung pro Kanal“).
 - **Android-Kanäle** (in den Handy-Einstellungen einzeln stumm schaltbar):
   - **Aufrufe & Spielstart** – wichtig, mit Gong: „Du bist dran“, „Match startet jetzt“, Erinnerung vor dem Spiel; für die Turnierleitung „Braucht Aufmerksamkeit“.
