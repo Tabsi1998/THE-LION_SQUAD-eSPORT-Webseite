@@ -2,7 +2,10 @@
 
 ## Unveröffentlicht
 
+- Mobile: „Mein Bereich“ heißt jetzt auch in der App „Einstellungen“ – wie im Web: der fünfte Tab, sein Titel und alle Hinweise („unter Einstellungen → Datenschutz“). Gruppen, Suche und „Zu tun“ bleiben gleich. (#3030)
 - Mobile: Links auf die neuen Website-Adressen `/einstellungen/…` (so heißt „Mein Bereich“ im Web jetzt) öffnen in der App dieselbe Stelle wie `/mein-bereich/…` – aus Mails, Push, Themen und als App-Link; Profil und Konto & Sicherheit bleiben wie bisher im Browser. (#2753)
+- Mobile: Zahlen mit gleich breiten Ziffern wie im Web – Punkte im Season-Pass und bei Erfolgen, Spielstände, Check-in-Zähler und Uhrzeiten (Chats, Abläufe, „Jetzt live“) springen nicht mehr, wenn sich eine Ziffer ändert. (#2597)
+- Mobile: Rundenzeiten zeigen die Tausendstel eine Stufe kleiner („1:24,587“) – Fast Lap, Profil und Jahresrückblick, wie im Web. Die große Bestzeit der Fast Lap schnitt das Komma ab („1:24.587“). (#2597)
 - Mobile: Turnierleitung: neuer Reiter „Check-in“ (nur mit Check-in-Recht) – „13 von 16 da“ mit Balken, Suche (ß wie ss, Akzente egal), Filter „Fehlen noch“, „Da“ und „Alle“; je Zeile „Da“, „Rückgängig“ und „Nicht erschienen“, Teams mit Aufstellung. Der Zähler stimmt sofort beim Tippen, bei einem Fehler springt die Zeile zurück. Wie im Web. (#2393)
 - Mobile: Turnierleitung → Check-in: Rückfrage vor „Nicht erschienen“, wenn dann jemand von der Warteliste nachrückt – die Meldung nennt die Nachrücker mit Namen; „Turnier ist voll“ fragt nach, bevor überbucht wird. (#2393)
 - Mobile: Turnierleitung → Check-in: Eine ausstehende Anmeldung zeigt „Erst freigeben“ und öffnet dafür die Turnierverwaltung im Web; Startgeld offen bzw. vor Ort steht als Etikett, kassiert wird im Web. (#2393)
@@ -14,6 +17,7 @@
 - Mobile: Turnier-Cockpit: „Alle freien Stationen aufrufen (N)“ mit Rückfrage; lehnt der Server eine Station ab, nennt die Meldung Station und Grund im Klartext. (#2393)
 - Mobile: Erfolge: Jeder legendäre Erfolg trägt jetzt sein eigenes Wappen wie im Web, mit Lichtring, Flammen, Kranz, Edelstein und Band (je nach Erfolg mit Jahreszahl). Es bewegt sich nur, solange man es sieht, und bei „Bewegung reduzieren“ gar nicht. Bei der Verleihung hängt das Wappen auf beiden Bannern. (#2742)
 - Mobile: Erfolge: Gefundene geheime Erfolge zeigen ihre eigene Szene wie im Web. Noch nicht gefundene stehen in der Karte „Geheim“ als violettes Siegel mit „???“, Tipp und wie viele ihn schon gefunden haben; angetippt kreisen ein paar Sekunden die Runen. Fremde Profile zeigen nur „x von y geheimen gefunden“. (#2742)
+- Mobile: Mein Bereich: Ohne verknüpftes Discord steht oben die Karte „Discord verknüpfen“ – mit Rang-Rolle, Erfolgen und Anmeldung im Discord als Nutzen und einem Tipp zur Verknüpfung auf der Website. Ist Discord verknüpft, ist sie weg; „Für 30 Tage ausblenden“ gilt auch im Web. (#2240)
 
 ## 1.8.0 - 2026-12-13
 

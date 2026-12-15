@@ -28,8 +28,8 @@ import { colors, radius } from "../../theme";
 // Nummer) - und wer noch nicht zugeordnet ist, kann es anfragen. Die Belege selbst stehen unter
 // „Meine Rechnungen“ (#320), erreichbar im Profil unter „Nur für dich“ (#1149): Rechnungen gehören zum Konto, der
 // Mitgliederbereich bleibt Verein.
-// Mein Bereich (#2059): Mein Bereich → Mitgliedschaft führt hierher; `ziel` (Wunschnummer, Meine Daten, Austritt …)
-// rollt gleich zur Stelle. Die Einwilligungen stehen wie im Web unter Mein Bereich → Datenschutz → Einwilligungen.
+// Mein Bereich (#2059): Einstellungen → Mitgliedschaft führt hierher; `ziel` (Wunschnummer, Meine Daten, Austritt …)
+// rollt gleich zur Stelle. Die Einwilligungen stehen wie im Web unter Einstellungen → Datenschutz → Einwilligungen.
 
 type Props = NativeStackScreenProps<MoreStackParamList, "MyMembership">;
 
@@ -340,7 +340,7 @@ export function MyMembershipScreen({ navigation, route }: Props) {
             <Ionicons name="shield-checkmark-outline" color={colors.gold} size={20} />
             <View style={styles.linkCardText}>
               <Body style={styles.linkCardTitle}>Einwilligungen</Body>
-              <Muted>Mein Bereich → Datenschutz: Stand, Text, Zustimmen und Widerrufen.</Muted>
+              <Muted>Einstellungen → Datenschutz: Stand, Text, Zustimmen und Widerrufen.</Muted>
             </View>
             <Ionicons name="chevron-forward" color={colors.muted} size={16} />
           </Pressable>
@@ -498,7 +498,7 @@ export function MyMembershipScreen({ navigation, route }: Props) {
             </Muted>
           ) : null}
           {/* Jedes Thema an genau einem Ort (#1150): die Rechnungen stehen in Mein Bereich (#2059) - der Knopf führt dorthin. */}
-          <Muted testID="membership-invoices-hint">Beitrag, Events und Turniere – alle deine Rechnungen stehen in Mein Bereich unter „Rechnungen & Unterlagen“.</Muted>
+          <Muted testID="membership-invoices-hint">Beitrag, Events und Turniere – alle deine Rechnungen stehen in den Einstellungen unter „Rechnungen & Unterlagen“.</Muted>
           <Button label="Zu den Rechnungen" variant="secondary" onPress={() => { navigateToUrl(`${BEREICH}/rechnungen`); }} testID="membership-invoices-link" />
         </Card>
         </AnkerBereich>

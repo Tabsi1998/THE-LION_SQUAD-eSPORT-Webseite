@@ -10,7 +10,7 @@ import { MedalTap } from "../achievements/MedalTap";
 import { TierPath } from "../achievements/path/TierPath";
 import { sceneProps } from "../achievements/scenes";
 import { tapAward } from "../achievements/tap";
-import { colors, radius } from "../theme";
+import { colors, radius, numeric } from "../theme";
 import { Card } from "./Card";
 
 // Eine Erfolgsgruppe im Profil (#218, Erfolge II E13 #623): die Medaille der höchsten erreichten Stufe
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   tierRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", borderRadius: radius.md, padding: 8 },
   tierText: { flex: 1, minWidth: 0, gap: 3 },
   tierLevel: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
-  points: { color: colors.muted, fontSize: 12, fontWeight: "800" },
+  points: { ...numeric, color: colors.muted, fontSize: 12, fontWeight: "800" },
   rarity: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   action: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 5 },

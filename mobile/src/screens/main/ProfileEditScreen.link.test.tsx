@@ -29,7 +29,7 @@ jest.mock("../../seasons/SeasonStage", () => ({ SeasonBackdropSlot: () => null, 
 jest.mock("../../seasons/anchors", () => ({ SeasonPerch: () => null }));
 jest.mock("../../navigation/rootNavigation", () => ({ navigateToUrl: () => false }));
 
-test("Verknüpfen öffnet Mein Bereich → Profil → Socials auf der Website; zurück in der App lädt die Liste neu", async () => {
+test("Verknüpfen öffnet Einstellungen → Profil → Socials auf der Website; zurück in der App lädt die Liste neu", async () => {
   const handlers: Array<(state: string) => void> = [];
   const listen = jest.spyOn(AppState, "addEventListener").mockImplementation(((_type: string, handler: (state: string) => void) => {
     handlers.push(handler);

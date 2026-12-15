@@ -31,7 +31,7 @@ import { CountUp } from "../../components/motion";
 import { blockUser, listBlocked, unblockUser } from "../../lib/moderation";
 import type { AppStackParamList, ProfileTabKey } from "../../navigation/types";
 import { seasonScrollProps } from "../../seasons/sky/scroll";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric } from "../../theme";
 import type { LiveStream, PersonalReferenceItem } from "../../types";
 import { RecordCard } from "./profile/TournamentPath";
 import { ProfileReferences } from "./profile/ProfileReferences";
@@ -324,7 +324,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
       void run();
       return;
     }
-    Alert.alert("Benutzer blockieren?", "Direktnachrichten und Freundschaftsanfragen werden in beide Richtungen unterbunden. Du kannst das unter Mein Bereich → Datenschutz wieder aufheben.", [
+    Alert.alert("Benutzer blockieren?", "Direktnachrichten und Freundschaftsanfragen werden in beide Richtungen unterbunden. Du kannst das unter Einstellungen → Datenschutz wieder aufheben.", [
       { text: "Abbrechen", style: "cancel" },
       { text: "Blockieren", style: "destructive", onPress: () => { void run(); } },
     ]);
@@ -426,7 +426,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
           {header}
           {ownSwitch}
           {own ? (
-            <EmptyState icon="lock-closed-outline" title="Dein Profil ist privat" detail="Andere sehen dein Profil nicht. Öffentlich stellst du es unter Mein Bereich → Datenschutz." />
+            <EmptyState icon="lock-closed-outline" title="Dein Profil ist privat" detail="Andere sehen dein Profil nicht. Öffentlich stellst du es unter Einstellungen → Datenschutz." />
           ) : (
             <ErrorState title="Profil nicht sichtbar" detail={error || "Dieses Profil ist privat oder wurde entfernt."} problem={problem} onRetry={() => { void load(); }} />
           )}
@@ -697,7 +697,7 @@ function FastLapTab({ items, onOpen }: { items: any[]; onOpen: (item: any) => vo
                 {/* Vereinsintern (#2531, Web #2521): eine Bestzeit aus einer Challenge, die Gäste nicht sehen. */}
                 {item.internal ? <View style={styles.internalTag}><InternalTag testID={`internal-tag-fastlap-${item.challenge?.id || index}`} /></View> : null}
               </View>
-              <Body style={[styles.time, item.is_leader && styles.gold]}>{showLapTime(item.time_str) || "-"}</Body>
+              <CountUp value={showLapTime(item.time_str) || "-"} play={false} flash={false} split style={[styles.time, item.is_leader && styles.gold]} />
             </View>
           </Card>
         </Pressable>
@@ -1021,6 +1021,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   time: {
+    ...numeric,
     color: colors.cyan,
     fontSize: 20,
     fontWeight: "900",

@@ -31,3 +31,15 @@ export function formatRaceTime(value: unknown): string {
   if (!match) return text;
   return `${match[1]}${match[2]},${match[3]}`;
 }
+
+/** „1:24,587“ → ["1:24,", "587"]: die Tausendstel stehen eine Stufe kleiner (#1304, #2597) - wie `splitLapFraction` im
+ *  Web (components/tls/LapTime.jsx). Ohne Bruchteil („DNF“, „35“): null. */
+export function splitLapFraction(text: unknown): [string, string] | null {
+  const match = /^(.*\d[.,])(\d{1,3})$/.exec(String(text ?? ""));
+  return match ? [match[1], match[2]] : null;
+}
+
+/** Größe der Tausendstel zur Größe der Zeit: vier Fünftel, nie unter 12 Punkten - wie `.tls-lap__fraction` im Web. */
+export function fractionFontSize(base: number): number {
+  return Math.max(12, Math.round(base * 0.8));
+}

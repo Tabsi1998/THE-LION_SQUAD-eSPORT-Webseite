@@ -285,7 +285,7 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
   if (first === "account" && second === "invoices") return detail("MyInvoices", invoiceParams(query));
   if (first === "account" && second === "documents") return detail("MyDocuments");
   if ((first === "me" || first === "my") && second === "prizes") return detail("MyPrizes");
-  // Meine Strafen (#2059): im Web Mein Bereich → Rechnungen & Unterlagen → Strafen, in der App dieselbe Stelle.
+  // Meine Strafen (#2059): im Web Einstellungen → Rechnungen & Unterlagen → Strafen, in der App dieselbe Stelle.
   if (first === "my" && second === "penalties") return gruppeTarget("rechnungen", "strafen");
   // Helfer-Aufruf (#1197): /members/helfen?event=5 öffnet die Helferdienste mit dieser Veranstaltung oben.
   if (first === "members" && second === "helfen" && Number(query.get("event"))) return detail("MemberHelperShifts", { event: Number(query.get("event")) });
@@ -355,7 +355,7 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
     case "faq":
     case "hilfe":
       return detail("Faq", faqParams(parsed.hash, query));
-    // Datenschutz und Konto (#2059): im Web Mein Bereich → Datenschutz → Daten herunterladen.
+    // Datenschutz und Konto (#2059): im Web Einstellungen → Datenschutz → Daten herunterladen.
     case "privacy-account":
       return gruppeTarget("datenschutz", "daten");
     default:
@@ -402,7 +402,7 @@ function profileTarget(query: URLSearchParams): AppTarget {
   if (wanted === "about") return gruppeTarget("konto", "version");
   if (wanted === "calendar") return detail("CalendarSubscription");
   if (["basic", "gaming", "socials", "edit"].includes(wanted)) return detail("ProfileEdit");
-  // /profile ohne Reiter: im Web Mein Bereich → Profil, hier dieselbe Gruppe.
+  // /profile ohne Reiter: im Web Einstellungen → Profil, hier dieselbe Gruppe.
   return gruppeTarget("profil");
 }
 

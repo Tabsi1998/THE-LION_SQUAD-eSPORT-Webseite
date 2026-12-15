@@ -25,7 +25,7 @@ export const APP_FRAGEN: FaqFrage[] = [
   {
     id: "app-push-stufen",
     frage: "Wie stelle ich Push-Nachrichten in der App ein?",
-    antwort: "Öffne Mein Bereich und dann Benachrichtigungen. Wähl eine Stufe: Alles, Wichtiges oder Wenig. Darunter stellst du jedes Thema auf Push, Nur App oder Aus.",
+    antwort: "Öffne Einstellungen und dann Benachrichtigungen. Wähl eine Stufe: Alles, Wichtiges oder Wenig. Darunter stellst du jedes Thema auf Push, Nur App oder Aus.",
     bereich: "lionsapp", rollen: ALLE, sichtbar_fuer: "alle",
     link: ZU_BENACHRICHTIGUNGEN,
   },
@@ -58,14 +58,14 @@ export const APP_FRAGEN: FaqFrage[] = [
   {
     id: "app-passkey",
     frage: "Kann ich mich mit Fingerabdruck anmelden?",
-    antwort: "Ja, mit einem Passkey. Leg ihn unter Mein Bereich → Konto & Sicherheit an, dafür brauchst du einmal dein Passwort. Danach bietet die App beim Anmelden Fingerabdruck, Gesicht oder Displaysperre an.",
+    antwort: "Ja, mit einem Passkey. Leg ihn unter Einstellungen → Konto & Sicherheit an, dafür brauchst du einmal dein Passwort. Danach bietet die App beim Anmelden Fingerabdruck, Gesicht oder Displaysperre an.",
     bereich: "lionsapp", rollen: ALLE, sichtbar_fuer: "alle",
     link: ZU_SICHERHEIT,
   },
   {
     id: "app-sperre",
     frage: "Kann ich die App mit Fingerabdruck sperren?",
-    antwort: "Ja. Schalte unter Mein Bereich → Konto & Sicherheit die App-Sperre ein. Dann fragt die App beim Start und nach einer Minute im Hintergrund nach Fingerabdruck, Gesicht oder Gerätesperre. Das gilt nur auf diesem Handy.",
+    antwort: "Ja. Schalte unter Einstellungen → Konto & Sicherheit die App-Sperre ein. Dann fragt die App beim Start und nach einer Minute im Hintergrund nach Fingerabdruck, Gesicht oder Gerätesperre. Das gilt nur auf diesem Handy.",
     bereich: "lionsapp", rollen: ALLE, sichtbar_fuer: "alle",
     link: ZU_SICHERHEIT,
   },
@@ -78,7 +78,7 @@ export const APP_FRAGEN: FaqFrage[] = [
   {
     id: "app-aktualisieren",
     frage: "Wie aktualisiere ich die App?",
-    antwort: "Updates kommen über Google Play. Ist die App von dort installiert, öffnet sich bei einer neuen Version das Update-Fenster von Google Play von selbst. Sonst zeigt die App einen Hinweis mit dem Knopf Play Store öffnen. Was neu ist, steht unter Mein Bereich → Konto & Sicherheit bei Über die App unter Was ist neu.",
+    antwort: "Updates kommen über Google Play. Ist die App von dort installiert, öffnet sich bei einer neuen Version das Update-Fenster von Google Play von selbst. Sonst zeigt die App einen Hinweis mit dem Knopf Play Store öffnen. Was neu ist, steht unter Einstellungen → Konto & Sicherheit bei Über die App unter Was ist neu.",
     bereich: "lionsapp", rollen: ALLE, sichtbar_fuer: "alle", haeufig: true,
   },
 ];

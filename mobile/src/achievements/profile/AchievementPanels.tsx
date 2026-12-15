@@ -8,7 +8,7 @@ import { COUNT_UP_MS } from "../../lib/countUp";
 import { motionEasing } from "../../lib/motion";
 import { announceLevelChanged } from "../../lib/achievements";
 import { api, errorMessage } from "../../lib/api";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor, materialName } from "../badgeArt";
 import { PinnedMedalCard } from "../PinnedMedalCard";
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 3 },
   chip: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
   chipText: { fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
-  points: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
+  points: { ...numeric, color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   count: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
   howToLabel: { color: "rgba(255,255,255,0.4)", fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },

@@ -1,4 +1,4 @@
-import { formatRaceTime, isNoRaceTime } from "./raceTime";
+import { formatRaceTime, fractionFontSize, isNoRaceTime, splitLapFraction } from "./raceTime";
 
 // Rennzeiten in der App (#1981, #1974): angezeigt wie beim Veranstalter und wie im Web (frontend/src/lib/raceTime.js)
 // mit Komma vor den Nachkommastellen. Gespeichert bleibt am Server der Punkt - die App liest nur.
@@ -24,4 +24,26 @@ test("Platzhalter heißt keine Zeit; Runden, DNF und anderer Text bleiben, wie s
   expect(formatRaceTime(null)).toBe("");
   expect(formatRaceTime(undefined)).toBe("");
   expect(isNoRaceTime("1:20.361")).toBe(false);
+});
+
+describe("Tausendstel eine Stufe kleiner (#2597)", () => {
+  test("Zeit und Abstand werden vor den Nachkommastellen geteilt", () => {
+    expect(splitLapFraction("1:24,587")).toEqual(["1:24,", "587"]);
+    expect(splitLapFraction("+0,412")).toEqual(["+0,", "412"]);
+    expect(splitLapFraction("59.9")).toEqual(["59.", "9"]);
+  });
+
+  test("ohne Bruchteil bleibt der Text ganz", () => {
+    expect(splitLapFraction("DNF")).toBeNull();
+    expect(splitLapFraction("35")).toBeNull();
+    expect(splitLapFraction("")).toBeNull();
+    expect(splitLapFraction(null)).toBeNull();
+  });
+
+  test("vier Fünftel, nie unter 12", () => {
+    expect(fractionFontSize(30)).toBe(24);
+    expect(fractionFontSize(20)).toBe(16);
+    expect(fractionFontSize(14)).toBe(12);
+    expect(fractionFontSize(12)).toBe(12);
+  });
 });

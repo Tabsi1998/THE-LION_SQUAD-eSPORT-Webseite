@@ -5,6 +5,7 @@ import { AccessibilityInfo, Platform, Pressable, RefreshControl, ScrollView, Sty
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
+import { DiscordLinkHint } from "../../components/DiscordLinkHint";
 import { DutyRosterList, useDutyRosters } from "../../components/DutyRosterList";
 import { MediaImage } from "../../components/MediaImage";
 import { Glow, Press, StaggerIn, useReduceMotion } from "../../components/motion";
@@ -47,7 +48,7 @@ function GuestBereich() {
   return (
     <Screen padded={false}>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
-        <TabHeader title="Mein Bereich" testID="mein-bereich-header" />
+        <TabHeader title="Einstellungen" testID="mein-bereich-header" />
         <View style={styles.guestWrap} testID="profile-guest">
           <View style={styles.guestIcon}><Ionicons name="person-circle-outline" color={colors.cyan} size={56} /></View>
           <Title style={styles.guestTitle}>Dein Bereich</Title>
@@ -172,7 +173,7 @@ function EigenerBereich() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void refresh(); }} tintColor={colors.cyan} />}
         testID="mein-bereich"
       >
-        <TabHeader title="Mein Bereich" testID="mein-bereich-header" />
+        <TabHeader title="Einstellungen" testID="mein-bereich-header" />
         <Identitaet user={user} onPress={() => navigation?.navigate("OwnProfile")} />
 
         <Suchfeld value={suche} onChange={setSuche} />
@@ -181,6 +182,8 @@ function EigenerBereich() {
           <Treffer key="treffer" items={treffer} anfrage={suche} onOpen={(item) => open(einstellungZiel(item))} />
         ) : (
           <View style={styles.sections} testID="mein-bereich-start">
+            {/* „Discord verknüpfen“ (#2240): nur solange kein Discord verknüpft ist - für 30 Tage ausblendbar. */}
+            <DiscordLinkHint />
             <View style={styles.section} testID="mein-bereich-todo">
               <Muted style={styles.sectionTitle} accessibilityRole="header">Zu tun</Muted>
               {!todo.loaded ? (

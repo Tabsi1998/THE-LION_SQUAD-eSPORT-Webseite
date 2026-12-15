@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { FadeIn } from "../../components/FadeIn";
 import { SkeletonList } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
+import { CountUp } from "../../components/motion";
 import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
@@ -102,7 +103,7 @@ function PageBody({ page, review, token }: { page: YearReviewPage; review: YearR
       return (
         <View style={styles.page}>
           <Eyebrow tone="cyan">Fast Lap</Eyebrow>
-          <Big tone="cyan">{showLapTime(review.fastlap.best?.time)}</Big>
+          <CountUp value={showLapTime(review.fastlap.best?.time)} play={false} flash={false} split variant="title" style={[styles.big, styles.cyan]} testID="year-review-fastlap-time" />
           <Heading>Deine Bestzeit</Heading>
           <Body style={styles.text}>{fastlapText(review)}</Body>
           {review.fastlap.count > 1 ? <Muted>{`${countWord(review.fastlap.count, "Strecke", "Strecken")} gefahren`}</Muted> : null}

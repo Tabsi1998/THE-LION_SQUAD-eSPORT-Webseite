@@ -74,7 +74,7 @@ beforeEach(() => {
 
 test("Mitglied: wer ich bin, „Zu tun“ nur mit Pflichtigem, fünf Wege und alle acht Gruppen mit den Namen des Webs", async () => {
   await renderBereich();
-  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Mein Bereich");
+  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Einstellungen");
   expect(screen.getByTestId("mein-bereich-name")).toHaveTextContent("NeonFalke");
   expect(screen.getByTestId("mein-bereich-member")).toBeTruthy();
   await waitFor(() => expect(screen.getByTestId("mein-bereich-todo-rechnung")).toBeTruthy());
@@ -96,6 +96,19 @@ test("Mitglied: wer ich bin, „Zu tun“ nur mit Pflichtigem, fünf Wege und al
   // Die Zahl an der Gruppe zählt wie die Seite: Verein 3 offen, Rechnungen 1 Rechnung + 2 Gewinne.
   expect(screen.getByTestId("mein-bereich-liste-verein")).toHaveTextContent(/3 offen/);
   expect(screen.getByTestId("mein-bereich-liste-rechnungen")).toHaveTextContent(/3 offen/);
+});
+
+test("„Discord verknüpfen“ steht oben, solange der Server es meldet (#2240)", async () => {
+  answers({ "/me/discord-link-hint": { show: true } });
+  await renderBereich();
+  expect(await screen.findByTestId("discord-link-hint")).toBeTruthy();
+});
+
+test("ohne Meldung keine Discord-Karte (#2240)", async () => {
+  answers({ "/me/discord-link-hint": { show: false } });
+  await renderBereich();
+  await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/me/discord-link-hint"));
+  expect(screen.queryByTestId("discord-link-hint")).toBeNull();
 });
 
 test("ein Tipp führt hin: Zu tun, Kachel, Gruppe und der Kopf mit dem eigenen Profil", async () => {
@@ -237,7 +250,7 @@ test("Suche ohne Sprung: ein Treffer, der beim Weitertippen bleibt, bleibt diese
 test("Gast: der Weg zum Konto, darunter nur Darstellung und Über die App - keine einzige Anfrage", async () => {
   mockUser.value = null;
   await renderBereich();
-  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Mein Bereich");
+  expect(screen.getByTestId("mein-bereich-header-title")).toHaveTextContent("Einstellungen");
   expect(screen.getByTestId("profile-guest")).toBeTruthy();
   expect(screen.getByTestId("settings-group-appearance")).toBeTruthy();
   expect(screen.getByTestId("settings-group-about")).toBeTruthy();

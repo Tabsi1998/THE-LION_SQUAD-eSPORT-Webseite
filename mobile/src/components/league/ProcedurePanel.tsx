@@ -7,7 +7,7 @@ import {
   AGAINST_LABELS, KIND_HINTS, PROCEDURE_STATE_LABELS, claimedText, decisionText, incidentLabel, procedurePayload, remainingText,
   type Procedure, type ProcedureForm, type ProcedureGuide, type ProcedurePayload,
 } from "../../lib/leagueProcedures";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, numeric } from "../../theme";
 import { Button } from "../Button";
 import { ProofListCard } from "../results/ProofListCard";
 import { Body, Muted } from "../Text";
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: "rgba(35,170,225,0.15)", borderColor: "rgba(35,170,225,0.7)" },
   chipText: { color: "rgba(255,255,255,0.7)", fontWeight: "800" },
   chipTextActive: { color: colors.cyan },
-  counter: { alignSelf: "flex-end", fontSize: 11 },
+  counter: { ...numeric, alignSelf: "flex-end", fontSize: 11 },
   cyan: { color: colors.cyan, fontWeight: "800" },
   error: { color: "#FF6B60", fontWeight: "800" },
   eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },

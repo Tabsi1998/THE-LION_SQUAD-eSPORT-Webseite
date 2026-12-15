@@ -20,7 +20,7 @@ import {
 import { playMoment } from "../../lib/tournamentHaptics";
 import { viennaTime } from "../../lib/vienna";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
-import { colors, motion, radius, roles } from "../../theme";
+import { colors, motion, radius, roles, numeric } from "../../theme";
 
 // Reiter „Check-in“ der Turnierleitung (#1161, #2393): vor Ort checkt die Turnierleitung am Handy mit einem Tipp ein -
 // dieselbe Liste und derselbe Weg wie im Web (CheckinBoard.jsx). Oben „13 von 16 da“ mit Balken, darunter Suche und
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
   counter: { gap: 10 },
   counterLine: { alignItems: "baseline", flexDirection: "row", gap: 8 },
-  counterOf: { fontWeight: "800" },
+  counterOf: { ...numeric, fontWeight: "800" },
   end: { alignSelf: "flex-end" },
   flex: { flex: 1, minWidth: 0 },
   groupLabel: { fontSize: 12, fontWeight: "900", textTransform: "uppercase" },

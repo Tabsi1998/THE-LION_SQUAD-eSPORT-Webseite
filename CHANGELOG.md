@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.139.1 (15.12.2026)
+
+### Fehlerbehebungen
+
+* Zeitwerte-Bericht nach /tmp statt in den Checkout (#3027)
+
 ## 1.139.0 (15.12.2026)
 
 ### Neu
