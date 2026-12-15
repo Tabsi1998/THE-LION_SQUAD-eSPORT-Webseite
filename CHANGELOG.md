@@ -1,13 +1,12 @@
 # Changelog
 
-## [1.144.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.143.0...v1.144.0) (2026-12-15)
-
+## 1.144.0 (15.12.2026)
 
 ### Neu
 
-* Bildvergleich der Hauptseiten in jedem PR ([#3063](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3063)) ([d551c08](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d551c08b6478881f415f37057e1f247ff7ce286e))
-* Datenschutzerklärung erklärt die Rückmeldung nach Turnieren und Events ([#3059](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3059)) ([c1b6b8f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c1b6b8f6d33f35a5c157963c56953964201a5487))
-* Textseiten an der linken Kante (Teil 2) ([#3055](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3055)) ([ac2c4ba](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ac2c4ba51d0dd518b627b9c4f76cda10fe61caaf))
+* Bildvergleich der Hauptseiten in jedem PR (#3063)
+* Datenschutzerklärung erklärt die Rückmeldung nach Turnieren und Events (#3059)
+* Textseiten an der linken Kante (Teil 2) (#3055)
 
 ## 1.143.0 (15.12.2026)
 
