@@ -14,6 +14,7 @@ import type { StationHandlers } from "../../components/live/StationTile";
 import { useReduceMotion } from "../../components/motion";
 import { ResultEntrySheet, ResultUndoBar, useResultUndo } from "../../components/results/ResultEntrySheet";
 import { DisputeCard } from "../../components/results/DisputeCard";
+import { CheckinBoard } from "../../components/tournament/CheckinBoard";
 import { NoticeComposer } from "../../components/tournament/NoticeComposer";
 import { TournamentCockpit } from "../../components/tournament/TournamentCockpit";
 import { api, errorMessage } from "../../lib/api";
@@ -23,7 +24,7 @@ import { formatWhen } from "../../lib/format";
 import { stationDoneText, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
 import type { ResultEntry } from "../../lib/resultEntry";
 import { COCKPIT_POLL_MS, cockpitProblems, type CockpitAttention, type Problem } from "../../lib/tournamentCockpit";
-import { defaultLeadTab, drawCountdown, drawTargetText, leadClocked, leadFilter, leadLine, leadNames, type DrawCard, type LeadFilter, type LeadTab } from "../../lib/tournamentLead";
+import { defaultLeadTab, drawCountdown, leadAutoTabHolds, leadCheckinPhase, drawTargetText, leadClocked, leadFilter, leadLine, leadNames, type DrawCard, type LeadFilter, type LeadTab } from "../../lib/tournamentLead";
 import type { TournamentStackParamList } from "../../navigation/types";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import { serverNow } from "../../lib/matchClock";
@@ -41,6 +42,8 @@ import { colors, roles } from "../../theme";
 // „Aufrufen“, „Starten“, „Freigeben“ und „Defekt“ - dieselben Wege und Rechte wie im Web. Solange er zu sehen ist und die
 // App vorne, fragen Ansicht und Warteschlange zusätzlich alle 20 Sekunden nach.
 // Reiter „Hinweis“ (#1166, #2393, nur wer Hinweise schreiben darf): ein Satz an alle im Turnier oder Event.
+// Reiter „Check-in“ (#1161, #2393, nur mit Check-in-Recht): wer da ist, mit einem Tipp abhaken - wie im Web. Im Status
+// „Check-in“ vor Ort (die Leitung checkt allein ein) öffnet die Ansicht dort, solange kein Fall offen ist.
 
 type Props = NativeStackScreenProps<TournamentStackParamList, "TournamentLead">;
 
@@ -58,14 +61,14 @@ type LeadView = {
   /** Abstand der Serveruhr zur Geräteuhr (ms), beim Laden aus `now` gemessen - für die Restzeit der Auslosung. */
   clock_offset?: number;
   stations?: Array<{ id: string; name: string; status?: string; busy?: boolean }>;
-  tournament?: { id: string; slug?: string; title?: string; status?: string; event_id?: string | null; can_notice?: boolean };
+  tournament?: { id: string; slug?: string; title?: string; status?: string; event_id?: string | null; can_notice?: boolean; can_check_in?: boolean; self_checkin?: boolean };
   matches?: ResultEntry[];
   recent?: ResultEntry[];
   counts?: { open?: number; running?: number; missing?: number };
 };
 
 const LIVE = ["matches", "matches-v2", "tournaments", "stations"];
-const TAB_LABELS: Record<LeadTab, string> = { cockpit: "Cockpit", attention: "Braucht Aufmerksamkeit", results: "Ergebnisse", notice: "Hinweis" };
+const TAB_LABELS: Record<LeadTab, string> = { cockpit: "Cockpit", attention: "Braucht Aufmerksamkeit", checkin: "Check-in", results: "Ergebnisse", notice: "Hinweis" };
 
 export function TournamentLeadScreen({ route }: Props) {
   // Laden je Turnier (#1000): eine verspätete Antwort (auch vom Live-Nachladen) wird verworfen, ein gescheitertes
@@ -147,9 +150,17 @@ export function TournamentLeadScreen({ route }: Props) {
   const cases = attention.length + draws.length;
   const byId = Object.fromEntries(matches.map((item) => [item.id, item]));
   const canNotice = Boolean(view?.tournament?.can_notice);
-  // Ein gewählter Reiter gilt nur, wenn es ihn gibt: das Cockpit erst mit Warteschlange, „Hinweis“ nur mit Recht.
-  const chosenTab = tab === "cockpit" && !queue ? null : tab === "notice" && !canNotice ? null : tab;
-  const activeTab: LeadTab | "" = chosenTab || defaultLeadTab({ fall, cases, queue: Boolean(queue), ready: Boolean(view) && queueLoaded });
+  const canCheckIn = Boolean(view?.tournament?.can_check_in);
+  const checkinPhase = leadCheckinPhase(view?.tournament);
+  // Ein gewählter Reiter gilt nur, wenn es ihn gibt: das Cockpit erst mit Warteschlange, „Hinweis“ und „Check-in“ nur mit Recht.
+  const chosenTab = tab === "cockpit" && !queue ? null : tab === "notice" && !canNotice ? null : tab === "checkin" && !canCheckIn ? null : tab;
+  // Der von selbst gezeigte Reiter bleibt stehen, solange sein Grund gilt (wie im Web) - sonst folgt er der Vorgabe.
+  const [autoTab, setAutoTab] = useState<LeadTab | "">("");
+  const keepAuto = Boolean(autoTab) && leadAutoTabHolds(autoTab, { fall, cases, checkinPhase, queue: Boolean(queue) });
+  const activeTab: LeadTab | "" = chosenTab || (keepAuto ? autoTab : defaultLeadTab({ fall, cases, checkinPhase, queue: Boolean(queue), ready: Boolean(view) && queueLoaded }));
+  useEffect(() => {
+    if (activeTab && !chosenTab && activeTab !== autoTab) setAutoTab(activeTab);
+  }, [activeTab, chosenTab, autoTab]);
   const freeStations = (view?.stations || []).filter((station) => station.status !== "broken" && !station.busy);
   const problems = useMemo(() => cockpitProblems({ attention, draws, queue }), [attention, draws, queue]);
 
@@ -306,6 +317,7 @@ export function TournamentLeadScreen({ route }: Props) {
   const tabs: Array<{ key: LeadTab; label: string }> = [
     ...(queue ? [{ key: "cockpit" as const, label: TAB_LABELS.cockpit }] : []),
     { key: "attention", label: `${TAB_LABELS.attention} (${cases})` },
+    ...(canCheckIn ? [{ key: "checkin" as const, label: TAB_LABELS.checkin }] : []),
     { key: "results", label: TAB_LABELS.results },
     ...(canNotice ? [{ key: "notice" as const, label: TAB_LABELS.notice }] : []),
   ];
@@ -424,11 +436,14 @@ export function TournamentLeadScreen({ route }: Props) {
               ) : null}
             </View>
           ) : null}
+          {activeTab === "checkin" && canCheckIn ? (
+            <CheckinBoard slug={view.tournament?.slug || route.params.id} tournamentId={view.tournament?.id || route.params.id} enabled={isFocused} onMessage={setNotice} />
+          ) : null}
           {activeTab === "notice" && canNotice && view.tournament ? (
             <NoticeComposer tournament={view.tournament} stationName={(view.stations || [])[0]?.name || ""} onMessage={setNotice} />
           ) : null}
         </View>
-        <Muted>Hier stehen nur Spiele, für die du eingeteilt bist. Jede Eingabe steht im Protokoll.</Muted>
+        {activeTab !== "checkin" && activeTab !== "notice" ? <Muted>Hier stehen nur Spiele, für die du eingeteilt bist. Jede Eingabe steht im Protokoll.</Muted> : null}
       </ScrollView>
       <ResultEntrySheet entry={opened} onClose={() => setOpenId("")} onSaved={undo.start} />
       <ResultUndoBar undo={undo} onMessage={setNotice} />

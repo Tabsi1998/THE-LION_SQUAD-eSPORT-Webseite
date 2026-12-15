@@ -41,7 +41,7 @@ Die technische Seite (Bauen, Signieren, Hochladen in die Play Console) steht in 
 | **App-Sperre** | Fingerabdruck, Gesicht oder Gerätesperre vor dem Öffnen, nur auf diesem Gerät | App → Profil → Zahnrad → Sicherheit |
 | **Push** | Benachrichtigungen aufs Handy in fünf Kanälen | App-Einstellungen, Admin → System → Push-Tests |
 | **Mitgliederbereich** | Mitgliedskarte, Versammlungen, Helfen, Dokumente, Rechnungen | Tab „Verein“ |
-| **Turnierleitung am Handy** | Cockpit vor Ort (Probleme und Stationen), Ergebnisse eintragen, Streitfälle entscheiden, Hinweis an alle | im Turnier, „Turnierleitung“ |
+| **Turnierleitung am Handy** | Cockpit vor Ort (Probleme und Stationen), Check-in vor Ort, Ergebnisse eintragen, Streitfälle entscheiden, Hinweis an alle | im Turnier, „Turnierleitung“ |
 | **Einlass** | Vorstand scannt die Mitgliedskarte bei der Versammlung | Tab Verein → Einlass |
 
 ---
@@ -105,6 +105,7 @@ Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Mein Bereic
 | Turnierleitung: Ergebnisse eintragen, „Braucht Aufmerksamkeit“ | Turnier → Turnierleitung (für Leitung und Helfer) |
 | Turnier-Cockpit vor Ort: oben die Probleme (Einspruch, nicht erschienen, Defekt, Ergebnis fehlt, Verzug ab 5 Min., Auslosung), darunter bzw. am Tablet quer daneben die Stationen mit „Aufrufen“, „Starten“, „Freigeben“ und „Defekt“; lädt alle 20 Sekunden neu, solange es offen ist | Turnier → Turnierleitung → Cockpit (nur vor Ort mit Stationen) |
 | Spielzeit-Uhr „12:34 / 30 Min.“ mit Balken: ab 80 % orange („knapp“), ab 100 % orange gefüllt mit Warn-Symbol; ohne Dauer nur die Zeit, in der Turnierpause steht sie | Cockpit, Turnierleitung → Ergebnisse, Turnier → Baum und Spielplan |
+| Check-in vor Ort: „13 von 16 da“, Suche (ß wie ss), Filter „Fehlen noch / Da / Alle“, je Zeile „Da“, „Rückgängig“, „Nicht erschienen“ (mit Rückfrage, wenn jemand von der Warteliste nachrückt), Teams mit Aufstellung; „Erst freigeben“ öffnet die Turnierverwaltung im Web. Im Status „Check-in“ vor Ort öffnet die Ansicht hier | Turnier → Turnierleitung → Check-in (nur mit Check-in-Recht) |
 | Hinweis der Turnierleitung: Banner oben auf Turnier- und Event-Seite; die Leitung schreibt ihn im Reiter „Hinweis“ (Vorlagen, an wen, wie lange, auch am TV) | Turnier, Event; Turnier → Turnierleitung → Hinweis |
 | Saison-Deko am Turniertag: Reiter „Baum“, Matchseite (mit „Du bist dran“) und Turnierleitung samt Cockpit immer ohne Deko; ist das eigene Spiel aufgerufen oder läuft es (allein, im Team, im Durchgang), pausiert sie überall, bis das Ergebnis da ist (spätestens nach drei Stunden; Saison-Grüße warten so lange) – wie im Web ([Auftritt](auftritt.md), 3.5) | überall |
 | Mitgliedskarte (auch ohne Netz), Versammlungen und Abstimmung, Helfen, Vereinsdokumente, Vorteile, Meine Mitgliedschaft | Tab Verein |
@@ -127,7 +128,7 @@ Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Mein Bereic
   Eingriffe der Liga-Leitung (für eine Seite eintragen, Veto pausieren oder neu starten, Vorfälle entscheiden und die Serie
   feststellen, Verfahren übernehmen und entscheiden) – die App zeigt dafür einen Satz mit dem Weg ins Web
   ([Liga für Captains](liga-captains.md)).
-- **In der Turnierleitung:** Check-in vor Ort, an den Stationen „Umlegen“, „Station räumen“, „Anderes Spiel aufrufen“ und
+- **In der Turnierleitung:** Freigeben ausstehender Anmeldungen und Kassieren vor Ort (Bar, Karte, Kassenabschluss), an den Stationen „Umlegen“, „Station räumen“, „Anderes Spiel aufrufen“ und
   „Alle freien Stationen aufrufen“ sowie beim Hinweis „Turnier gleich pausieren“ – dafür die Turnierleitung im Web öffnen.
 - Lange Seiten wie Mitgliederverzeichnis, Server, Rechtliches und Kontaktformular bleiben auf der Website.
 - **Der Rundgang für neue Konten** (#2690, [Mein Bereich](mein-bereich.md#rundgang)) – die App bekommt ihn in einem eigenen
