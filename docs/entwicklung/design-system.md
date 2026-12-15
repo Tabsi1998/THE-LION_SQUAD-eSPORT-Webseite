@@ -210,7 +210,8 @@ Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeil
 - **Abstände** nur aus der Reihe 8 · 16 · 24 · 32 · 48 · 72 px (Tailwind `2 · 4 · 6 · 8 · 12 · 18`). Zwischen
   Abschnitten `tls-section`: 48 px am Handy, 72 px ab 1024 px. Innen: Symbol zu Text 8, in der Karte 16, Karte zu
   Karte 24, Titel zu Inhalt 32.
-- **Kein Springen** beim Seitenwechsel: `html { scrollbar-gutter: stable; }` hält den Platz für den Rollbalken frei.
+- **Kein Springen** beim Seitenwechsel: alle Seiten teilen Kante und Rand. `scrollbar-gutter: stable` ist bewusst
+  nicht gesetzt – mit offenem Dialog bliebe rechts ein 15 px breiter Streifen ohne Abdunkelung.
 - Die Verwaltung hat ihr eigenes Gerüst (`AdminLayout.jsx`) und bleibt.
 
 Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen

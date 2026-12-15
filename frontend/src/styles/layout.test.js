@@ -58,7 +58,7 @@ test("der Wächter erkennt beide Schreibweisen und lässt linke Kästen durch", 
 
 test("Seitenrahmen und Abstands-Reihe stehen im System", () => {
   const css = readFileSync(path.join(root, "styles/system.css"), "utf8");
-  for (const name of [".tls-container", ".tls-read", ".tls-section", "--tls-edge", "scrollbar-gutter: stable"]) {
+  for (const name of [".tls-container", ".tls-read", ".tls-section", "--tls-edge"]) {
     expect(css).toContain(name);
   }
   const config = readFileSync(path.join(process.cwd(), "tailwind.config.js"), "utf8");

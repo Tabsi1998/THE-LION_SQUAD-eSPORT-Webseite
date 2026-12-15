@@ -78,7 +78,7 @@ export default function AboutPage() {
       {/* Kopf: eigener Titel und das Vereinsfoto */}
       <section className="relative overflow-hidden border-b border-white/10" data-testid="about-hero">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(35,170,225,0.18),transparent_55%)]" />
-        <div className={`relative tls-container py-12 md:py-18 grid gap-8 items-center ${photo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+        <div className={`relative tls-container tls-section grid gap-8 items-center ${photo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
           <div className="min-w-0">
             <span className="tls-type-label text-brand">{texts.hero_eyebrow || "Über uns"}</span>
             <h1 className="mt-3 tls-type-title leading-[0.95] whitespace-pre-line break-words" data-testid="about-title">{heroTitle(texts, organization)}</h1>

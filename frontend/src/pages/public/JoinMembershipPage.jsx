@@ -37,7 +37,7 @@ export default function JoinMembershipPage() {
     <PublicLayout>
       <section className="relative overflow-hidden border-b border-white/10" data-testid="join-stage">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.06),transparent_55%)]" />
-        <div className="relative tls-container py-12 md:py-18 grid gap-8 md:grid-cols-2 md:gap-x-12 items-center">
+        <div className="relative tls-container tls-section grid gap-8 md:grid-cols-2 md:gap-x-12 items-center">
           <div className="min-w-0">
             {fromMembers && (
               <div className="mb-6 border border-brand/40 bg-brand/10 rounded-sm p-4 tls-type-small text-white/80" data-testid="join-from-members">

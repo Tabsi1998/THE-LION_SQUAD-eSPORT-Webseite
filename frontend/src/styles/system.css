@@ -451,12 +451,8 @@ table tr.tls-you > :last-child { background-position: top right, top right, bott
 @media (min-width: 1024px) { :root { --tls-edge: 20px; } }
 @media (min-width: 1440px) { :root { --tls-edge: 32px; } }
 
-/* Kein Springen beim Seitenwechsel: der Platz für den Rollbalken bleibt auch auf kurzen Seiten frei. */
-html { scrollbar-gutter: stable; }
-
 @layer components {
   .tls-container {
-    width: 100%;
     max-width: theme("maxWidth.7xl");
     margin-inline: auto;
     padding-inline: var(--tls-edge);
