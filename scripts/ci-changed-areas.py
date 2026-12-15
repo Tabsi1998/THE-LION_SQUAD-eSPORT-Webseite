@@ -41,11 +41,7 @@ BADGE_ART_FILES = {
     "frontend/src/components/achievements/ceremony/select.js",
     "frontend/src/components/achievements/tap.js",
     "frontend/src/components/achievements/stage.js",
-    # Teil B (#2742): scene-art.js übersetzt Wappen und Bewegungen der Szenen; die Verläufe stehen in index.css.
-    "frontend/src/index.css",
 }
-# Teil B (#2742): Bausteine der Szenen und Wappen (SceneArt.jsx, sets/, geometry, parts, glyphs, scenes.css …).
-BADGE_SCENES = "frontend/src/components/achievements/scenes/"
 SHARED_CASES = "frontend/src/lib/"
 WEB_FAQ = "frontend/src/hilfe/"
 # Gemeinsamer Auswerter der Paket-Audits (#1055): Website- und App-Job rufen ihn samt Selbsttest auf.
@@ -148,7 +144,7 @@ def areas_for(path: str) -> set[str]:
         hits.add("mobile")
     # Die Abzeichen-Kunst der App wird aus dem Web erzeugt (E13, #623): ändert sich dort ein Motiv oder ein
     # Material, prüft der App-Job, ob die erzeugten Daten der App noch passen.
-    if path.startswith((BADGE_ART, BADGE_SCENES)) or path in BADGE_ART_FILES:
+    if path.startswith(BADGE_ART) or path in BADGE_ART_FILES:
         hits.add("mobile")
     # Gemeinsame Daten und Testfälle in frontend/src/lib (*.cases.json, bracketSections.json, countries.json,
     # staffRoleRights.json …, etwa #1132, #1140): Web, App und Server lesen sie, eine Änderung prüft alle drei.

@@ -39,12 +39,6 @@ ALL = set(areas.AREAS)
         ("frontend/src/components/achievements/ceremony/select.js", {"frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/tap.js", {"frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/stage.js", {"frontend", "mobile", "container"}),
-        # Teil B (#2742): die App übersetzt Wappen und Bewegungen der Szenen aus dem Web (scene-art.js).
-        ("frontend/src/components/achievements/scenes/SceneArt.jsx", {"frontend", "mobile", "container"}),
-        ("frontend/src/components/achievements/scenes/scenes.css", {"frontend", "mobile", "container"}),
-        ("frontend/src/components/achievements/scenes/sets/sbee44c.jsx", {"backend", "frontend", "mobile", "container"}),
-        ("frontend/src/components/achievements/scenes/sceneCodes.json", {"backend", "frontend", "mobile", "container"}),
-        ("frontend/src/index.css", {"backend", "frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/Badge.jsx", {"frontend", "container"}),
         # Gemeinsame Daten und Testfälle von Website, App und Server (#1132, #1140, #2668) prüfen alle drei.
         ("frontend/src/lib/matchReport.cases.json", {"backend", "frontend", "mobile", "container"}),
@@ -55,6 +49,7 @@ ALL = set(areas.AREAS)
         ("frontend/src/App.jsx", {"backend", "frontend", "container"}),
         ("frontend/src/pages/public/ContactPage.jsx", {"backend", "frontend", "container"}),
         ("frontend/src/lib/meinBereich.js", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/index.css", {"backend", "frontend", "container"}),
         ("frontend/csp-connect-origins.sh", {"backend", "frontend", "container"}),
         ("frontend/public/assets/flags/at.svg", {"backend", "frontend", "container"}),
         ("frontend/public/assets/brand/logo.png", {"backend", "frontend", "container"}),
