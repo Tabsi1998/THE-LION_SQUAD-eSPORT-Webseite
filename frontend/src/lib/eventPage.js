@@ -47,6 +47,39 @@ export function routeUrl(query) {
   return clean ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(clean)}` : "";
 }
 
+/** Eintritt beim fremden Veranstalter (#1689): ohne Angabe „noch nicht bekannt“ - nie „frei“ aus Altdaten. */
+export function externalEntry(event) {
+  if (event?.owned_by_club !== false) return null;
+  const entry = event.external_entry;
+  return entry && ["free", "paid", "unknown"].includes(entry.mode) ? entry : { mode: "unknown" };
+}
+
+/**
+ * Die Zeile „Eintritt“ (#1346, #1689): eigene Events aus der Abrechnung (sonst „frei“), fremde Events mit der Angabe des
+ * Veranstalters und dem Zusatz „Tickets beim Veranstalter“; ``ticket`` ist der Link für den Knopf „Tickets kaufen“.
+ */
+export function entryFact(event) {
+  const external = externalEntry(event);
+  if (!external) {
+    const paid = Boolean(event?.offer?.enabled);
+    return { key: "entry", label: "Eintritt", title: paid ? offerSummary(event.offer, 1) : "frei", free: !paid, lines: [] };
+  }
+  if (external.mode === "unknown") return { key: "entry", label: "Eintritt", title: "noch nicht bekannt", free: false, lines: [] };
+  const free = external.mode === "free";
+  const lines = [external.note, external.ticket_url || !free ? "Tickets beim Veranstalter" : ""].filter(Boolean);
+  return {
+    key: "entry", label: "Eintritt", title: free ? "frei" : external.price || "kostenpflichtig", free, lines,
+    ticket: external.ticket_url || "", ticketLabel: free ? "Ticket holen" : "Tickets kaufen",
+  };
+}
+
+/** Schild an der Event-Karte (#1689): „ab 12 €“ bzw. „frei“ beim fremden Veranstalter; leer, solange unbekannt. */
+export function entryChip(event) {
+  const external = externalEntry(event);
+  if (!external || external.mode === "unknown") return "";
+  return external.mode === "free" ? "frei" : external.price || "kostenpflichtig";
+}
+
 function addressLine(event) {
   const cityLine = [event?.postal_code, event?.city].filter(Boolean).join(" ");
   return [event?.address, cityLine].filter(Boolean).join(", ");
@@ -59,7 +92,8 @@ function endClock(start, end) {
 
 /**
  * Was im Fakten-Kasten steht (#1346): Wann (Zeitraum, je Tag die Uhrzeit), Wo (Ort, Adresse, Route), Eintritt (aus den
- * Preisen, sonst „frei“) und Mitbringen. Ohne Angabe fällt eine Zeile weg - nie „unbekannt“.
+ * Preisen, sonst „frei“; beim fremden Veranstalter seine Angabe, #1689) und Mitbringen. Ohne Angabe fällt eine Zeile
+ * weg - nie „unbekannt“; nur der Eintritt beim fremden Veranstalter sagt ehrlich „noch nicht bekannt“.
  */
 export function eventFacts(event, { now = new Date(), over = false } = {}) {
   if (!event) return [];
@@ -102,8 +136,7 @@ export function eventFacts(event, { now = new Date(), over = false } = {}) {
       rows.push({ key: "where", label: "Wo", title: name || address, lines, route: routeUrl(query), hybrid: Boolean(event.is_hybrid) });
     }
   }
-  const paid = Boolean(event.offer?.enabled);
-  rows.push({ key: "entry", label: "Eintritt", title: paid ? offerSummary(event.offer, 1) : "frei", free: !paid, lines: [] });
+  rows.push(entryFact(event));
   // Mindestanzahl bis zu einer Frist (#2614): nur, wenn eingestellt und sichtbar geschaltet.
   const minimum = minimumFact(event, { now, over });
   if (minimum) rows.push(minimum);

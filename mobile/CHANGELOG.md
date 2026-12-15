@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Events anderer Veranstalter zeigen beim Eintritt die Angabe des Veranstalters („ab 12 €“, „frei“ oder „noch nicht bekannt“) mit „Tickets beim Veranstalter“ und dem Knopf „Tickets kaufen“, der den Ticketshop im Browser öffnet – wie im Web. Vorher stand dort „frei“. (#1689)
 - Mobile: Einstellungen → Benachrichtigungen: Hat der Verein Browser-Benachrichtigungen eingerichtet, steht unter „Weitere Wege“ der Kanal „Browser“ – wie im Web; ohne eigenen Wert je Thema gilt dort, was für Push eingestellt ist. Den Browser meldest du auf der Website an. (#2393)
 - Mobile: „Mein Bereich“ heißt jetzt auch in der App „Einstellungen“ – wie im Web: der fünfte Tab, sein Titel und alle Hinweise („unter Einstellungen → Datenschutz“). Gruppen, Suche und „Zu tun“ bleiben gleich. (#3030)
 - Mobile: Links auf die neuen Website-Adressen `/einstellungen/…` (so heißt „Mein Bereich“ im Web jetzt) öffnen in der App dieselbe Stelle wie `/mein-bereich/…` – aus Mails, Push, Themen und als App-Link; Profil und Konto & Sicherheit bleiben wie bisher im Browser. (#2753)

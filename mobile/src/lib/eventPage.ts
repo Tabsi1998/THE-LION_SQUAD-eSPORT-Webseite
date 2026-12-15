@@ -1,4 +1,4 @@
-import type { ClubEvent, F1Challenge, Tournament } from "../types";
+import type { ClubEvent, EventExternalEntry, F1Challenge, Tournament } from "../types";
 import { minimumFact } from "./eventMinimum";
 import { eventOfferSummary } from "./eventPrice";
 import { formatTournamentDisplay, formatWhen } from "./format";
@@ -40,7 +40,11 @@ export function routeUrl(query?: string | null): string {
   return clean ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(clean)}` : "";
 }
 
-export type FactRow = { key: "when" | "where" | "entry" | "minimum" | "bring"; label: string; title: string; lines: string[]; route?: string; free?: boolean; hybrid?: boolean };
+export type FactRow = {
+  key: "when" | "where" | "entry" | "minimum" | "bring"; label: string; title: string; lines: string[]; route?: string; free?: boolean; hybrid?: boolean;
+  // Tickets beim fremden Veranstalter (#1689): Link und Wort für den Knopf.
+  ticket?: string; ticketLabel?: string;
+};
 
 type FactsEvent = ClubEvent & { address?: string | null; postal_code?: string | null; map_query?: string | null; is_online?: boolean; is_hybrid?: boolean; bring_along?: string[] };
 
@@ -61,6 +65,29 @@ export function cancelledNotice(event?: Pick<ClubEvent, "status" | "cancel_reaso
   return `${why}Dieses Event findet nicht statt.`;
 }
 
+/** Eintritt beim fremden Veranstalter (#1689) - wie im Web: ohne Angabe „noch nicht bekannt“, nie „frei“ aus Altdaten. */
+export function externalEntry(event?: Pick<ClubEvent, "owned_by_club" | "external_entry"> | null): EventExternalEntry | null {
+  if (event?.owned_by_club !== false) return null;
+  const entry = event.external_entry;
+  return entry && ["free", "paid", "unknown"].includes(entry.mode) ? entry : { mode: "unknown" };
+}
+
+/** Die Zeile „Eintritt“ (#1346, #1689) - eigene Events aus der Abrechnung, fremde mit der Angabe des Veranstalters. */
+export function entryFact(event: Pick<ClubEvent, "owned_by_club" | "external_entry" | "offer">): FactRow {
+  const external = externalEntry(event);
+  if (!external) {
+    const paid = Boolean(event.offer?.enabled);
+    return { key: "entry", label: "Eintritt", title: paid ? eventOfferSummary(event.offer, 1) : "frei", free: !paid, lines: [] };
+  }
+  if (external.mode === "unknown") return { key: "entry", label: "Eintritt", title: "noch nicht bekannt", free: false, lines: [] };
+  const free = external.mode === "free";
+  const lines = [external.note || "", external.ticket_url || !free ? "Tickets beim Veranstalter" : ""].filter(Boolean);
+  return {
+    key: "entry", label: "Eintritt", title: free ? "frei" : external.price || "kostenpflichtig", free, lines,
+    ticket: external.ticket_url || "", ticketLabel: free ? "Ticket holen" : "Tickets kaufen",
+  };
+}
+
 function addressLine(event: FactsEvent): string {
   const cityLine = [event.postal_code, event.city].filter(Boolean).join(" ");
   return [event.address, cityLine].filter(Boolean).join(", ");
@@ -71,7 +98,7 @@ function endClock(start?: string | null, end?: string | null): string {
   return viennaDay(start) === viennaDay(end) ? viennaTime(end, { hour: "2-digit", minute: "2-digit" }) : formatWhen(end);
 }
 
-/** Was im Fakten-Kasten steht (#1346): Wann, Wo (mit Route), Eintritt (sonst „frei“), Mitbringen. */
+/** Was im Fakten-Kasten steht (#1346): Wann, Wo (mit Route), Eintritt (sonst „frei“; fremde Veranstalter #1689), Mitbringen. */
 export function eventFacts(event: FactsEvent | null | undefined, { now = new Date(), over = false }: { now?: Date; over?: boolean } = {}): FactRow[] {
   if (!event) return [];
   const rows: FactRow[] = [];
@@ -108,8 +135,7 @@ export function eventFacts(event: FactsEvent | null | undefined, { now = new Dat
       rows.push({ key: "where", label: "Wo", title: name || address, lines, route: routeUrl(query), hybrid: Boolean(event.is_hybrid) });
     }
   }
-  const paid = Boolean(event.offer?.enabled);
-  rows.push({ key: "entry", label: "Eintritt", title: paid ? eventOfferSummary(event.offer, 1) : "frei", free: !paid, lines: [] });
+  rows.push(entryFact(event));
   // Mindestanzahl bis zu einer Frist (#2614): nur, wenn eingestellt und sichtbar geschaltet.
   const minimum = minimumFact(event, { now, over });
   if (minimum) rows.push(minimum);

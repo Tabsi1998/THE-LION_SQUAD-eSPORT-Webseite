@@ -38,6 +38,7 @@ Mal senden nur Redaktion und System.
 | **Event anlegen** | Name, Typ, Zeiten, Ort, Bild, Beschreibung; startet als Entwurf | Events → Neues Event |
 | **Mehrere Tage** | Jeder Tag mit eigenem Beginn, Ende, Einlass, Titel und Ort | Formular, Kasten „Zeiten und Plätze“ |
 | **Mehrere Standorte** | Treffpunkt, Halle, Lokal – je mit Adresse, Zeiten und Karte | Formular, Kasten „Ort und Veranstalter“ |
+| **Eintritt beim fremden Veranstalter** | Bei Events anderer Veranstalter: Eintritt frei, kostenpflichtig (Preis als Text) oder noch nicht bekannt, Ticket-Link zum Shop des Veranstalters | Formular, Kasten „Ort und Veranstalter“ (ohne Haken „Event von uns“) |
 | **Plan A, B, C je Standort** | Ausweichorte je Standort, Abstimmung je Standort; Leitung sagt Pläne oder Standorte ab oder legt fest, die Event-Zeit rückt nach, Nachricht mit Vorschau | Formular, Kasten „Ort und Veranstalter“ |
 | **Komme nur zu …** | Bei der Anmeldung einzelne Standorte abwählen; Zählung je Standort für die Leitung | Event-Seite, Anmeldung |
 | **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
@@ -104,7 +105,8 @@ die Turniere im Programm gibt es erst, wenn das Event gespeichert ist. Beim Anle
   klickt ihr ins Bild und setzt damit den **Fokuspunkt**, der beim Zuschneiden sichtbar bleibt. Dasselbe Bild steht auf der Karte
   in der Liste.
 - **Fakten-Kasten und Highlights:** **Mitbringen** (eine Zeile je Punkt, höchstens acht) und bis zu **sechs Highlights** mit Symbol
-  und kurzem Text (höchstens 60 Zeichen). Wann, Wo und Eintritt kommen aus den Feldern des Formulars. Der Kasten steht oben
+  und kurzem Text (höchstens 60 Zeichen). Wann, Wo und Eintritt kommen aus den Feldern des Formulars (Eintritt bei fremden
+  Veranstaltern siehe 3.3). Der Kasten steht oben
   auf der Event-Seite.
 - **Typ:** Allgemein, Öffentliches Event, Vereinsabend, LAN-Party, Online Event, Messe / Expo stehen in der Auswahl; dazu gibt es
   noch Community-Abend, Grillabend, Mario Kart Event, F1 Event, Interner Termin, Sponsorenaktion und Turnier-Finals für schon
@@ -180,6 +182,19 @@ PLZ, Stadt, Land).
   Auswahl bei der Anmeldung, beim Standort die Zahl.
 - Die Event-Seite zeigt „n Standorte“ und je Standort eine Karte mit Zeiten und Landkarte.
 - Weiter: **Veranstalter**, **Veranstalter-Link**, **Kontakt** und der Haken **Karte anzeigen**.
+
+**Eintritt beim fremden Veranstalter (#1689).** Ist der Haken **Event von uns** (Kasten „Darstellung und Sponsoren“) aus, machen
+Tickets und Preise der Veranstalter. Dann stehen unter **Veranstalter** die Felder:
+
+- **Eintritt beim Veranstalter:** **noch nicht bekannt** (Vorgabe), **Eintritt frei** oder **kostenpflichtig**.
+- **Preisangabe** (nur kostenpflichtig, höchstens 80 Zeichen): kurzer Text in Euro, etwa „ab 12 €“ oder „Tageskarte 15 €, Wochenende 25 €“.
+- **Ticket-Link** (optional): der Shop des Veranstalters, nur `https://…`.
+- **Hinweis zum Eintritt** (optional, höchstens 120 Zeichen): etwa „Kinder bis 6 frei“.
+
+Der Fakten-Kasten zeigt bei **Eintritt** die Angabe mit „Tickets beim Veranstalter“ und den Knopf **Tickets kaufen** (bei freiem
+Eintritt **Ticket holen**), der den Shop in einem neuen Tab öffnet – in der App im Browser. Die Karte in der Event-Liste zeigt
+„Eintritt ab 12 €“ bzw. „Eintritt frei“, Google bekommt Preis und Ticket-Link in den strukturierten Daten. Ein fremdes Event ohne
+Angabe zeigt „noch nicht bekannt“, nie „frei“. Eigene Events nehmen den Preis weiter aus der Abrechnung (Kosten und Bezahlen).
 
 **Pläne A, B, C je Standort (#2636).** Hängt ein Standort vom Wetter ab (Schnee, Regen), bekommt er Pläne – die anderen Standorte
 bleiben fix. Beispiel Silvester: **Rodeln** mit Plan A, B und C (es wird abgestimmt), danach die **Silvesterparty im Vereinsheim** (fix).
