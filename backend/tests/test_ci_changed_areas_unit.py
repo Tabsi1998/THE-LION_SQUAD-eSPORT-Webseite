@@ -102,7 +102,7 @@ ALL = set(areas.AREAS)
         ("scripts/check-web-update.py", {"backend", "container"}),
         # Das Mongo-Image steht hier - der Job „Backend-Abläufe auf MongoDB“ liest es (#2200).
         ("docker-compose.yml", {"backend", "frontend", "container"}),
-        ("docker-compose.staging.yml", {"frontend", "container"}),
+        ("docker-compose.staging.yml", {"backend", "frontend", "container"}),
         (".env.staging.example", {"frontend", "container"}),
         ("install.sh", {"backend"}),
         (".flake8", {"backend"}),
