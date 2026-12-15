@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { siteCancelText, siteChip, siteLabel, sitePollHint, siteTimeLine, siteWhere, type SiteChip } from "../lib/eventSites";
 import type { EventLocation, EventSitePlan } from "../types";
-import { colors, kindColors, micro, motion, radius, roles } from "../theme";
+import { colors, kindColors, micro, motion, radius, roles, numeric } from "../theme";
 import { Card } from "./Card";
 import { PollItem, useEventPolls } from "./EventPollsCard";
 import { Glow, StaggerIn, staggerInDelay, useReduceMotion } from "./motion";
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   bodySpaced: { paddingBottom: 18 },
   chip: { alignSelf: "flex-start" },
   flex: { flex: 1, gap: 2, minWidth: 0 },
-  time: { color: EVENT_VIOLET, fontSize: 12, fontWeight: "800", letterSpacing: 0.5 },
+  time: { ...numeric, color: EVENT_VIOLET, fontSize: 12, fontWeight: "800", letterSpacing: 0.5 },
   timeCancelled: { color: roles.quiet, textDecorationLine: "line-through" },
   name: { fontSize: 17, fontWeight: "900" },
   nameCancelled: { color: "rgba(255,255,255,0.55)", textDecorationLine: "line-through" },

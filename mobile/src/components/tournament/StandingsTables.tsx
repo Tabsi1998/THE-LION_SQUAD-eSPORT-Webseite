@@ -8,7 +8,7 @@ import type { StandingsTable } from "../../lib/tournamentView";
 import { CountUp, Glow, useReduceMotion } from "../motion";
 import { YouFrame, YouTag } from "../YouFrame";
 import { youSpeech } from "../../lib/youLabel";
-import { colors, motion, radius, roles, surfaces } from "../../theme";
+import { colors, motion, radius, roles, surfaces, numeric } from "../../theme";
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   lateTag: { color: roles.brand, fontSize: 10, fontWeight: "800" },
   swissTag: { fontSize: 10, fontWeight: "800" },
   cell: { color: roles.muted, fontSize: 12, fontVariant: ["tabular-nums"], textAlign: "right", width: 30 },
-  points: { color: colors.white, fontWeight: "900", width: 34 },
+  points: { ...numeric, color: colors.white, fontWeight: "900", width: 34 },
   pointsBox: { width: 34 },
   final: { alignSelf: "flex-start", borderColor: "rgba(255,215,0,0.4)", borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
   finalText: { color: roles.honor, fontSize: 12, fontWeight: "900" },

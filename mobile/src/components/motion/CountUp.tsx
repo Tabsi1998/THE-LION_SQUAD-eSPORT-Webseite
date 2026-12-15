@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { Easing, cancelAnimation, makeMutable, runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { COUNT_UP_MS, countFrame, countShape, countStart, type CountValue } from "../../lib/countUp";
+import { fractionFontSize, splitLapFraction } from "../../lib/raceTime";
 import { glowTones } from "../../theme";
 import { textStyles } from "../Text";
 import { glowSequence, type GlowTone } from "./Glow";
@@ -43,6 +44,8 @@ type Props = {
   minimumFontScale?: number;
   onDone?: () => void;
   testID?: string;
+  /** Rundenzeit (#2597): die Tausendstel im fertigen Wert eine Stufe kleiner - „1:24,<klein>587</klein>“. */
+  split?: boolean;
 };
 
 function rgba(hex: string, alpha: number): string {
@@ -56,7 +59,7 @@ function rgba(hex: string, alpha: number): string {
 
 export function CountUp({
   value, grouped = false, from, playKey = "", delay = 0, play = true, flash = true, tone = "brand", variant = "body",
-  style, containerStyle, numberOfLines, adjustsFontSizeToFit, minimumFontScale, onDone, testID,
+  style, containerStyle, numberOfLines, adjustsFontSizeToFit, minimumFontScale, onDone, testID, split = false,
 }: Props) {
   const reduce = useReduceMotion();
   const shape = useMemo(() => countShape(value, grouped), [value, grouped]);
@@ -112,9 +115,11 @@ export function CountUp({
   const animatedProps = useAnimatedProps(() => ({ text: countFrame(shape, progress.value, start) }) as unknown as Partial<React.ComponentProps<typeof TextInput>>);
 
   if (!counting) {
+    const parts = split ? splitLapFraction(text) : null;
+    const baseSize = parts ? Number(StyleSheet.flatten([textStyles[variant], style])?.fontSize) || 16 : 0;
     return (
-      <Animated.Text style={[textStyles[variant], styles.text, style, flashStyle]} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale} testID={testID}>
-        {text}
+      <Animated.Text style={[textStyles[variant], styles.text, style, flashStyle]} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale} testID={testID} accessibilityLabel={parts ? text : undefined}>
+        {parts ? <>{parts[0]}<Text style={[styles.fraction, { fontSize: fractionFontSize(baseSize) }]} testID={testID ? `${testID}-fraction` : undefined}>{parts[1]}</Text></> : text}
       </Animated.Text>
     );
   }
@@ -138,4 +143,6 @@ const styles = StyleSheet.create({
   // Feste Ziffernbreite; ohne Schriftrand, damit Zählen und Endwert genau gleich hoch stehen.
   text: { fontVariant: ["tabular-nums"], includeFontPadding: false },
   input: { margin: 0, paddingBottom: 0, paddingHorizontal: 0, paddingTop: 0 },
+  // Tausendstel einer Rundenzeit wie `.tls-lap__fraction` im Web: kleiner, etwas leichter.
+  fraction: { fontWeight: "600", opacity: 0.8 },
 });

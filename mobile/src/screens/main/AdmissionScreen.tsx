@@ -28,7 +28,7 @@ import {
 import { errorMessage } from "../../lib/api";
 import type { MoreStackParamList } from "../../navigation/types";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric } from "../../theme";
 
 // Einlass bei der Generalversammlung (#845, Entscheidung B): die Kamera liest den QR-Code der Mitgliedskarte, der
 // Server (Vereinsmodul) setzt die Anwesenheit - groß steht, was passiert ist: „Anwesend: <Name>, stimmberechtigt“
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   meetingChipText: { color: colors.muted, fontSize: 13 },
   meetingChipTextActive: { color: colors.white, fontWeight: "700" },
   meetingTitle: { fontWeight: "700" },
-  counts: { marginTop: 4, fontSize: 13 },
+  counts: { ...numeric, marginTop: 4, fontSize: 13 },
   stale: { marginTop: 4, fontSize: 12 },
   result: { borderWidth: 1, borderRadius: radius.lg, padding: 18, backgroundColor: "rgba(255,255,255,0.03)", gap: 6 },
   resultHead: { flexDirection: "row", alignItems: "center", gap: 10 },

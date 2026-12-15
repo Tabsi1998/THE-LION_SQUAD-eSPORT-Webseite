@@ -5,7 +5,7 @@ import { api, errorMessage } from "../lib/api";
 import { feedbackTagPrompt, parseFeedbackTarget, STAR_LABELS, type FeedbackPrompt } from "../lib/feedback";
 import { viennaDate } from "../lib/vienna";
 import { useSeasonOverlay } from "../seasons/anchors";
-import { colors, radius } from "../theme";
+import { colors, radius, numeric } from "../theme";
 import { Button } from "./Button";
 import { Heading, Muted } from "./Text";
 
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   chipText: { fontWeight: "800" },
   chipTextOn: { color: colors.cyan },
   input: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, color: colors.white, minHeight: 72, padding: 10, textAlignVertical: "top" },
-  counter: { fontSize: 11, textAlign: "right" },
+  counter: { ...numeric, fontSize: 11, textAlign: "right" },
   error: { color: colors.live, fontWeight: "800" },
   decline: { alignItems: "center", paddingVertical: 8 },
   declineText: { color: colors.cyan, fontWeight: "900", letterSpacing: 1 },

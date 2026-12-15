@@ -9,7 +9,7 @@ import { useTabScrollToTop } from "../../../components/TabHeader";
 import { Body, Muted } from "../../../components/Text";
 import { api } from "../../../lib/api";
 import { badgeText, chatTarget, chatTime, type ChatItem } from "../../../lib/chats";
-import { colors, radius } from "../../../theme";
+import { colors, radius, numeric } from "../../../theme";
 import { Button } from "../../../components/Button";
 
 // Community → Chats (#1148): Direktnachrichten, Team-, Turnier- und Match-Chats in einer Liste, das Neueste oben, mit der
@@ -219,6 +219,7 @@ const styles = StyleSheet.create({
     minWidth: 44,
   },
   time: {
+    ...numeric,
     fontSize: 12,
   },
   timeUnread: {

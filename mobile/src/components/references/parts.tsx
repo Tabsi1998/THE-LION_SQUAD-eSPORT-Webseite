@@ -4,7 +4,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, View, type StyleProp, type
 import Svg, { Circle, Path } from "react-native-svg";
 import { MOTION, motionEasing } from "../../lib/motion";
 import type { PathTile } from "../../lib/references";
-import { colors, roles, surfaces } from "../../theme";
+import { colors, roles, surfaces, numeric } from "../../theme";
 import { useReduceMotion } from "../FadeIn";
 import { Pulse } from "../motion/Pulse";
 import { Body, Muted } from "../Text";
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   tileSeason: { color: ink.quiet, fontSize: 11, lineHeight: 15 },
   tileTier: { color: ink.text, fontSize: 14, fontWeight: "700", lineHeight: 19 },
   tileTierCompact: { fontSize: 13, lineHeight: 18 },
-  tileResult: { fontSize: 12, fontWeight: "700", lineHeight: 16 },
+  tileResult: { ...numeric, fontSize: 12, fontWeight: "700", lineHeight: 16 },
   bar: { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 99, height: 4, overflow: "hidden" },
   barFill: { backgroundColor: colors.cyan, height: "100%", transformOrigin: "left", width: "100%" },
 });

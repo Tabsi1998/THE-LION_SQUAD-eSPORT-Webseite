@@ -45,7 +45,7 @@ import { PushOffHint } from "../../components/PushOffHint";
 import { openSignIn } from "../../navigation/rootNavigation";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { TournamentStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric } from "../../theme";
 import type { Team, Tournament, User } from "../../types";
 import { useShareHeader } from "../../components/HeaderActions";
 import { sharePage } from "../../lib/share";
@@ -1290,6 +1290,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   matchScore: {
+    ...numeric,
     color: colors.gold,
     fontWeight: "900",
   },

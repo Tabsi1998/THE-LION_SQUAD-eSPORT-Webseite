@@ -15,7 +15,7 @@ import { formatCents } from "../lib/startFee";
 import { offerFriendsHint } from "../lib/friendsHint";
 import { offerCalendarHint } from "../lib/calendarHint";
 import { useSeasonOverlay } from "../seasons/anchors";
-import { colors, radius } from "../theme";
+import { colors, radius, numeric } from "../theme";
 import { Button } from "./Button";
 import { Body, Heading, Muted } from "./Text";
 import { useModalGate } from "../lib/modalGate";
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   rowChosen: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: colors.cyan },
   when: { alignItems: "center", width: 52 },
   day: { color: colors.gold, fontSize: 10, fontWeight: "900" },
-  time: { fontWeight: "800" },
+  time: { ...numeric, fontWeight: "800" },
   title: { fontWeight: "900" },
   small: { fontSize: 12 },
   state: { fontSize: 12, fontWeight: "900" },

@@ -10,7 +10,7 @@ import { isGuestUser } from "../../live";
 import { openSignIn } from "../../navigation/rootNavigation";
 import { EggArt } from "../../seasons/easter/art";
 import { fetchHuntPage, onHuntProgress, type HuntMe, type HuntPage } from "../../seasons/easterHunt/api";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric } from "../../theme";
 import { asInstant, viennaDate } from "../../lib/vienna";
 
 // Der Korb der Ostereiersuche (#647, wie /ostern im Web): Zeitraum, der eigene Korb mit den gefundenen Eiern in ihrem
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   basket: { gap: 12, borderColor: "rgba(233, 196, 106, 0.35)", backgroundColor: "#16140d" },
   basketHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   basketTitle: { color: "#fff6e0" },
-  basketCount: { color: GOLD, fontWeight: "800" },
+  basketCount: { ...numeric, color: GOLD, fontWeight: "800" },
   eggs: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   slot: { width: 32, height: 40, alignItems: "center", justifyContent: "center" },
   hole: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(233, 196, 106, 0.35)", borderRadius: 16, backgroundColor: "rgba(233, 196, 106, 0.04)" },
