@@ -51,7 +51,7 @@ import { eventIsOver, photosComingWindow } from "@/lib/afterEnd";
 import { companionsLine, ownSeatsSentence, participantLists, waitlistNotice } from "@/lib/eventSeats";
 import { eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary } from "@/lib/participantGrid";
 import { ParticipantGrid, ParticipantSummary } from "@/components/tls/tournament/ParticipantGrid";
-import { cancelledNotice, eventFacts, eventTabs, stripHeadingEmoji, visibilityChip, whatsOnRows } from "@/lib/eventPage";
+import { cancelledNotice, entryFact, eventFacts, eventTabs, stripHeadingEmoji, visibilityChip, whatsOnRows } from "@/lib/eventPage";
 import { RETURN_PARAM, offersPlayAlong, returnTournamentPath } from "@/lib/playAlong";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { hasArea } from "@/lib/permissions";
@@ -392,8 +392,17 @@ function EventFactsBox({ e, user, over, onRegister }) {
     location: [e.location, fullAddress(e)].filter(Boolean).join(", ") || null,
     detail: [eventKindLabel(e.event_type), e.place_plan?.total > 1 ? `${e.place_plan.label} aktiv` : ""].filter(Boolean).join(" · "), url: typeof window !== "undefined" && e.slug ? `${window.location.origin}/events/${e.slug}` : null,
   };
+  // Tickets beim fremden Veranstalter (#1689): der Shop öffnet in einem neuen Tab - bis das Event vorbei oder abgesagt ist.
+  const entry = entryFact(e);
+  const ticket = !over && e.status !== "cancelled" && entry.ticket ? entry : null;
   return (
     <FactsBox rows={eventFacts(e, { over })} testId="event-facts">
+      {ticket ? (
+        <a href={ticket.ticket} target="_blank" rel="noopener noreferrer" className="tls-btn tls-btn--secondary inline-flex items-center justify-center gap-2 px-4 py-2.5 tls-type-label rounded-sm" data-testid="event-facts-tickets">
+          {ticket.ticketLabel} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="sr-only">(beim Veranstalter, öffnet in neuem Tab)</span>
+        </a>
+      ) : null}
       {e.has_registration && e.registration_url && !over ? (
         <a href={e.registration_url} target="_blank" rel="noreferrer" className="tls-btn tls-btn--primary inline-flex items-center justify-center gap-2 px-4 py-2.5 tls-type-label rounded-sm" data-testid="event-facts-register">
           Anmelden <ExternalLink className="w-3.5 h-3.5" />

@@ -15,7 +15,8 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { plainTextPreview } from "@/lib/textPreview";
 import { FILTERS, LIST_MODES, LIST_MODE_STORAGE_KEY, buildCards, childSummary, isPast, listMode, playLabel } from "@/lib/eventGroups";
-import { Calendar, ChevronDown, Flag, MapPin, Trophy, Users as UsersIcon, Crown, Lock } from "lucide-react";
+import { Calendar, ChevronDown, Flag, MapPin, Ticket, Trophy, Users as UsersIcon, Crown, Lock } from "lucide-react";
+import { entryChip } from "@/lib/eventPage";
 import { formatWhen } from "@/lib/datetime";
 import { countText } from "@/lib/eventSeats";
 import { KIND_COLORS } from "@/lib/categoryColors";
@@ -244,6 +245,7 @@ function EventCard({ card, meta }) {
   const cancelled = (e.public_phase?.state || e.status) === "cancelled";
   // Externer Anmeldelink (#2127, EV11): Plätze zählt die andere Seite, hier stünde immer 0.
   const showsSeats = !cancelled && !e.registration_url;
+  const entry = cancelled ? "" : entryChip(e);
   // Die Saison-Deko an Karten (Ketten, Eier) braucht unten ein freies Band: ein Link über die ganze Karte zählt dort als
   // Bedienung. Ohne Turniere ist die Karte darum selbst der Link (wie bisher), mit Turnieren hält sie Link und Knopf.
   const shell = {
@@ -281,6 +283,12 @@ function EventCard({ card, meta }) {
         {e.location && (
           <div className="mt-1 flex min-w-0 items-start gap-1.5 tls-type-small text-white/60">
             <MapPin className="mt-0.5 w-3 h-3 shrink-0" /> <span className="tls-wrap">{e.location}</span>
+          </div>
+        )}
+        {/* Eintritt beim fremden Veranstalter (#1689): „ab 12 €“ bzw. „frei“; solange unbekannt, steht nichts. */}
+        {entry && (
+          <div className="mt-1 flex min-w-0 items-start gap-1.5 tls-type-small text-white/60" data-testid={`event-card-entry-${e.slug}`}>
+            <Ticket className="mt-0.5 w-3 h-3 shrink-0" aria-hidden="true" /> <span className="tls-wrap">Eintritt {entry}</span>
           </div>
         )}
         {/* Dieselben Wörter wie die Kopfzeile der Event-Seite (#2676): Plätze samt Begleitung „belegt“, Personen als Anmeldungen. */}

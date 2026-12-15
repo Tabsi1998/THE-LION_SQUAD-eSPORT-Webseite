@@ -883,6 +883,16 @@ class EventHighlight(BaseModel):
     text: str = Field(default="", max_length=120)
 
 
+class EventExternalEntry(BaseModel):
+    """Eintritt bei einem anderen Veranstalter (#1689): frei, kostenpflichtig oder noch nicht bekannt, dazu Preis als
+    kurzer Text, Ticket-Link (nur https) und ein Hinweis. Geprüft in services/event_entry."""
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["free", "paid", "unknown"] = "unknown"
+    price: Optional[str] = Field(default=None, max_length=200)
+    ticket_url: Optional[str] = Field(default=None, max_length=1000)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
 class EventMinimum(BaseModel):
     """Mindestanzahl bis zu einer Frist (#2614): findet nur statt, wenn bis ``deadline`` mindestens ``count`` dabei sind.
     Geprüft in services/event_minimum; nie automatisch abgesagt."""
@@ -929,6 +939,8 @@ class EventCreate(BaseModel):
     organizer_name: Optional[str] = None
     organizer_url: Optional[str] = None
     owned_by_club: bool = True
+    # Eintritt beim fremden Veranstalter (#1689); nur mit owned_by_club = false sichtbar.
+    external_entry: Optional[EventExternalEntry] = None
     show_sponsors: bool = True
     sponsor_ids: List[str] = []
     partner_ids: List[str] = []  # Partner II (#469): Partnervereine beim Event
@@ -990,6 +1002,8 @@ class EventUpdate(BaseModel):
     organizer_name: Optional[str] = None
     organizer_url: Optional[str] = None
     owned_by_club: Optional[bool] = None
+    # Eintritt beim fremden Veranstalter (#1689); null leert die Angabe („noch nicht bekannt“).
+    external_entry: Optional[EventExternalEntry] = None
     show_sponsors: Optional[bool] = None
     sponsor_ids: Optional[List[str]] = None
     partner_ids: Optional[List[str]] = None

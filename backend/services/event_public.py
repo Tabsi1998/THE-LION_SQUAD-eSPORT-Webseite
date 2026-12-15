@@ -6,7 +6,7 @@ ihren eigenen Ansichten weiter alle Felder (``keep_internal``).
 """
 from __future__ import annotations
 
-from services import pricing
+from services import event_entry, pricing
 
 INTERNAL_EVENT_FIELDS = frozenset({
     "created_by", "updated_by",
@@ -35,6 +35,13 @@ def public_event(event: dict, *, keep_internal: bool = False, finance: bool = Fa
         # Mindestanzahl nur für die Verwaltung (#2614): weder Einstellung noch Stand.
         out.pop("min_registrations", None)
         out.pop("minimum", None)
+    # Eintritt beim fremden Veranstalter (#1689): Altdaten ohne Angabe heißen „noch nicht bekannt“, eigene Events haben
+    # das Feld nicht - dort gilt die Abrechnung.
+    entry = event_entry.entry_view(out)
+    if entry:
+        out["external_entry"] = entry
+    else:
+        out.pop("external_entry", None)
     if "billing" in out:
         out.setdefault("offer", pricing.public_offer(out.get("billing")))
         if not finance:

@@ -1,4 +1,4 @@
-import { EVENT_SECTIONS, cancelledNotice, descriptionEchoesTitle, eventFacts, eventTabs, routeUrl, stripHeadingEmoji, visibilityChip, whatsOnRows } from "./eventPage";
+import { EVENT_SECTIONS, cancelledNotice, descriptionEchoesTitle, entryChip, entryFact, eventFacts, eventTabs, routeUrl, stripHeadingEmoji, visibilityChip, whatsOnRows } from "./eventPage";
 
 // Abgesagt (#2118): die Seite sagt es - und der Person, deren Anmeldung mit storniert wurde, was mit dem Beitrag ist.
 test("abgesagtes Event: Satz je nach eigener Anmeldung, sonst nichts", () => {
@@ -110,4 +110,26 @@ test("Schilder auf Deutsch", () => {
   expect(visibilityChip("public")).toBe("Öffentlich");
   expect(visibilityChip("members")).toBe("Nur Mitglieder");
   expect(visibilityChip(undefined)).toBe("Öffentlich");
+});
+
+// Events anderer Veranstalter (#1689): Eintritt aus seiner Angabe, nie „frei“ aus Altdaten; eigene Events wie bisher.
+test("Eintritt beim fremden Veranstalter: Preis mit Ticket-Link, frei, noch nicht bekannt, Altdaten", () => {
+  const paid = entryFact({ owned_by_club: false, offer, external_entry: { mode: "paid", price: "ab 12 €", ticket_url: "https://tickets.example.org", note: "Kinder bis 6 frei" } });
+  expect(paid).toMatchObject({ title: "ab 12 €", free: false, lines: ["Kinder bis 6 frei", "Tickets beim Veranstalter"], ticket: "https://tickets.example.org", ticketLabel: "Tickets kaufen" });
+  expect(entryFact({ owned_by_club: false, external_entry: { mode: "paid" } })).toMatchObject({ title: "kostenpflichtig", lines: ["Tickets beim Veranstalter"], ticket: "" });
+  expect(entryFact({ owned_by_club: false, external_entry: { mode: "free" } })).toMatchObject({ title: "frei", free: true, lines: [], ticket: "" });
+  expect(entryFact({ owned_by_club: false, external_entry: { mode: "unknown" } })).toMatchObject({ title: "noch nicht bekannt", free: false });
+  expect(entryFact({ owned_by_club: false })).toMatchObject({ title: "noch nicht bekannt", free: false });
+  expect(entryFact({ owned_by_club: true, external_entry: { mode: "paid", price: "99 €" } })).toMatchObject({ title: "frei", free: true });
+  expect(entryFact({ offer })).toMatchObject({ title: "5,00 € je Person", free: false });
+  expect(eventFacts({ owned_by_club: false }).find((row) => row.key === "entry").title).toBe("noch nicht bekannt");
+});
+
+test("Schild an der Event-Karte: Preis oder frei, nichts solange unbekannt oder bei eigenen Events", () => {
+  expect(entryChip({ owned_by_club: false, external_entry: { mode: "paid", price: "ab 12 €" } })).toBe("ab 12 €");
+  expect(entryChip({ owned_by_club: false, external_entry: { mode: "paid" } })).toBe("kostenpflichtig");
+  expect(entryChip({ owned_by_club: false, external_entry: { mode: "free" } })).toBe("frei");
+  expect(entryChip({ owned_by_club: false })).toBe("");
+  expect(entryChip({ owned_by_club: true })).toBe("");
+  expect(entryChip({})).toBe("");
 });

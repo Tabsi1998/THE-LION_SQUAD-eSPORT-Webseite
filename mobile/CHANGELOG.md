@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Events anderer Veranstalter zeigen beim Eintritt die Angabe des Veranstalters („ab 12 €“, „frei“ oder „noch nicht bekannt“) mit „Tickets beim Veranstalter“ und dem Knopf „Tickets kaufen“, der den Ticketshop im Browser öffnet – wie im Web. Vorher stand dort „frei“. (#1689)
 - Mobile: Einstellungen → Benachrichtigungen: Hat der Verein Browser-Benachrichtigungen eingerichtet, steht unter „Weitere Wege“ der Kanal „Browser“ – wie im Web; ohne eigenen Wert je Thema gilt dort, was für Push eingestellt ist. Den Browser meldest du auf der Website an. (#2393)
 - Mobile: Helfer-Aufruf (Vorstand): Events mit Dienstplan stehen mit dem Etikett „Dienstplan“ und ihren Lücken neben den Veranstaltungen aus dem Vereinsmodul. Rückfrage und Meldung nennen „Konten“ statt „Mitglieder“, und wer helfen kann, meldet sich bei der Leitung. Der Text des Themas „Helferdienste“ ist angepasst. Wie im Web. (#2635)
 - Mobile: Mein Dienst: „Änderung wünschen“ an jedem eigenen Dienst, der noch nicht vorbei ist – andere Zeit, anderer Bereich, Tausch mit einer Person, kann nicht oder Sonstiges, mit Grund für die Leitung; zu einer Pause im Dienst eine andere Zeit. An der Karte stehen Stand, Antwort der Leitung und „Zurückziehen“. Tausch-Anfragen an dich stehen oben mit „Zusagen“ und „Ablehnen“. Wie im Web. (#2635)

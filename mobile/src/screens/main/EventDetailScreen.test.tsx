@@ -623,3 +623,26 @@ test("EV15: ohne `internal_note` in der Antwort kein Notizfeld; mit leerem Feld 
   expect(screen.queryByTestId("event-internal-note-r1")).toBeNull();
   expect(screen.getByTestId("event-internal-note-r2").props.value).toBe("");
 });
+
+// Events anderer Veranstalter (#1689): Eintritt aus seiner Angabe wie im Web, „Tickets kaufen“ öffnet den Shop im Browser;
+// Altdaten ohne Angabe sagen „noch nicht bekannt“ statt „frei“.
+test("fremder Veranstalter: Preis, Zusatz und Ticket-Knopf; ohne Angabe „noch nicht bekannt“", async () => {
+  const { Linking } = jest.requireActual("react-native");
+  const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockResolvedValue({ data: { ...EVENT, offer: null, has_registration: false, owned_by_club: false,
+    external_entry: { mode: "paid", price: "ab 12 €", ticket_url: "https://tickets.example.org/messe", note: null } } });
+  const view = await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-facts")).toBeTruthy());
+  expect(within(screen.getByTestId("event-facts-entry")).getByText("ab 12 €")).toBeTruthy();
+  expect(within(screen.getByTestId("event-facts-entry")).getByText("Tickets beim Veranstalter")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("event-facts-tickets"));
+  expect(openURL).toHaveBeenCalledWith("https://tickets.example.org/messe");
+  await view.unmount();
+
+  mockGet.mockResolvedValue({ data: { ...EVENT, offer: null, has_registration: false, owned_by_club: false } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-facts")).toBeTruthy());
+  expect(within(screen.getByTestId("event-facts-entry")).getByText("noch nicht bekannt")).toBeTruthy();
+  expect(screen.queryByTestId("event-facts-tickets")).toBeNull();
+  openURL.mockRestore();
+});

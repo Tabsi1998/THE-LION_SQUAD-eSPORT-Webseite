@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from database import get_db
-from services import help_topics, site_texts
+from services import event_entry, help_topics, site_texts
 from services.gaming_platforms import platform_share_text, platforms_of
 from services.league_scope import league_label
 from services.news_channels import APP_ONLY_MESSAGE, in_channel
@@ -492,7 +492,8 @@ async def event_meta(db, slug: str, base: dict, origin: str) -> dict:
         # Mehrere Standorte (#203): schema.org erlaubt eine Liste von Orten.
         "location": _event_places(event, place),
         "organizer": {"@type": "Organization", "name": event.get("organizer_name") or base["site_name"], "url": event.get("organizer_url") or origin},
-        "offers": schema_offer(event, "event", registration_url),
+        # Fremder Veranstalter (#1689): sein Eintritt mit Preis und Ticket-Link; sonst die Anmeldung (#1688).
+        "offers": event_entry.json_ld_offer(event, canonical) or schema_offer(event, "event", registration_url),
         "url": meta["canonical"],
     })
     return add_breadcrumbs(meta, origin, [("Events", "/events")], event.get("name"))

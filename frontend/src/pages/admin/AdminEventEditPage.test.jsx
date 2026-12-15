@@ -375,3 +375,34 @@ test("Austragung: eine Auswahl, online ohne Einlass, Ort und Karte", async () =>
   expect(apiMock.patch.mock.calls[0][1]).toMatchObject({ is_online: true });
   expect(apiMock.patch.mock.calls[0][1]).not.toHaveProperty("is_hybrid");
 });
+// Events anderer Veranstalter (#1689): Eintritt, Preis, Ticket-Link und Hinweis unter „Veranstalter“ - nur bei fremden Events.
+test("Eintritt beim Veranstalter: Felder nur bei fremden Events, gehen als external_entry mit", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/events/meta") return { data: META };
+    if (url === "/admin/events/ev-1") return { data: { ...EVENTS[0], owned_by_club: false } };
+    return { data: [] };
+  });
+  apiMock.patch.mockResolvedValue({ data: { ...EVENTS[0], owned_by_club: false } });
+  renderAt("/admin/events/ev-1");
+  expect(await screen.findByTestId("event-entry-mode")).toHaveValue("unknown");
+  expect(screen.queryByTestId("event-entry-price")).toBeNull();
+  fireEvent.change(screen.getByTestId("event-entry-mode"), { target: { value: "paid" } });
+  fireEvent.change(screen.getByTestId("event-entry-price"), { target: { value: "ab 12 €" } });
+  fireEvent.change(screen.getByTestId("event-entry-ticket-url"), { target: { value: "https://tickets.example.org" } });
+  fireEvent.submit(screen.getByTestId("event-form"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
+  const [, patch] = apiMock.patch.mock.calls[0];
+  expect(patch.external_entry).toEqual({ mode: "paid", price: "ab 12 €", ticket_url: "https://tickets.example.org", note: null });
+  expect(Object.keys(patch).filter((key) => key.startsWith("entry_"))).toEqual([]);
+});
+
+test("eigenes Event: keine Eintritt-Felder des Veranstalters, Speichern schickt kein external_entry", async () => {
+  apiMock.patch.mockResolvedValue({ data: EVENTS[0] });
+  renderAt("/admin/events/ev-1");
+  expect(await screen.findByTestId("event-name")).toBeInTheDocument();
+  expect(screen.queryByTestId("event-external-entry")).toBeNull();
+  fireEvent.change(screen.getByTestId("event-name"), { target: { value: "Halloween" } });
+  fireEvent.submit(screen.getByTestId("event-form"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
+  expect(apiMock.patch.mock.calls[0][1]).not.toHaveProperty("external_entry");
+});

@@ -205,6 +205,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const faces = Boolean(event?.has_registration && !recap && !cancelled && (faceSummary || faceLists.active.length || faceLists.waitlist.length));
   const rows = useMemo(() => whatsOnRows(event), [event]);
   const facts = useMemo(() => eventFacts(event, { over }), [event, over]);
+  const ticketRow = facts.find((row) => row.key === "entry");
   // Standorte mit Plänen oder einer Absage (#2636): oben der Ablauf, unten die Karten nur der Standorte, die stattfinden.
   const schedule = showsSchedule(event?.locations);
   const places = activeSites(event?.locations);
@@ -493,6 +494,11 @@ export function EventDetailScreen({ navigation, route }: Props) {
               </View>
             </View>
           ))}
+          {/* Tickets beim fremden Veranstalter (#1689): der Shop öffnet im Browser - bis das Event vorbei oder abgesagt ist. */}
+          {!cancelled && !over && ticketRow?.ticket ? (
+            <Button label={ticketRow.ticketLabel || "Tickets kaufen"} variant="secondary" icon="open-outline" onPress={() => openLink(ticketRow.ticket)}
+              accessibilityLabel={`${ticketRow.ticketLabel || "Tickets kaufen"} beim Veranstalter, öffnet im Browser`} testID="event-facts-tickets" />
+          ) : null}
           {cancelled ? null : registered && !(recap && event.own_registration?.status === "waitlist") ? (
             <Muted style={styles.success} testID="event-facts-own">{event.own_registration?.status === "waitlist" ? "Warteliste" : recap ? "Du warst dabei" : "Du bist dabei"}</Muted>
           ) : event.has_registration && !event.registration_url && registration.canRegister && !over && !event.companion_access ? (

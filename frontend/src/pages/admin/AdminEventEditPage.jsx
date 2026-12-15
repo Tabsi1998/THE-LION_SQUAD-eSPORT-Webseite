@@ -46,6 +46,7 @@ const CREATE_STATUS_OPTIONS = [
   ["draft", "Entwurf"],
   ["scheduled", "Angekündigt"],
 ];
+const ENTRY_MODE_OPTIONS = [["unknown", "noch nicht bekannt"], ["free", "Eintritt frei"], ["paid", "kostenpflichtig"]];
 const EVENT_MODE_OPTIONS = [["local", "Vor Ort"], ["online", "Online"], ["hybrid", "Hybrid (vor Ort und online)"]];
 const STREAM_PLATFORM_OPTIONS = [["", "Plattform —"], ["twitch", "Twitch"], ["youtube", "YouTube"], ["kick", "Kick"], ["custom", "Eigenes Format"]];
 
@@ -208,6 +209,11 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
     organizer_name: source.organizer_name || (forNew ? "THE LION SQUAD - eSPORTS" : ""),
     organizer_url: source.organizer_url || "",
     owned_by_club: source.owned_by_club ?? true,
+    // Eintritt beim fremden Veranstalter (#1689): ohne Angabe „noch nicht bekannt“.
+    entry_mode: source.external_entry?.mode || "unknown",
+    entry_price: source.external_entry?.price || "",
+    entry_ticket_url: source.external_entry?.ticket_url || "",
+    entry_note: source.external_entry?.note || "",
     show_sponsors: source.show_sponsors ?? true,
     partner_ids: source.partner_ids || [],
     is_online: source.is_online ?? false,
@@ -319,6 +325,10 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
     else payload.max_companions_per_registration = 0;
     payload.bring_along = textToBring(payload.bring_along_text);
     delete payload.bring_along_text;
+    // Eintritt beim fremden Veranstalter (#1689): eine Angabe; „noch nicht bekannt“ ohne Text geht als null.
+    const entry = { mode: payload.entry_mode || "unknown", price: payload.entry_price, ticket_url: payload.entry_ticket_url, note: payload.entry_note };
+    payload.external_entry = entry.mode === "unknown" && !entry.price && !entry.ticket_url && !entry.note ? null : entry;
+    ["entry_mode", "entry_price", "entry_ticket_url", "entry_note"].forEach((key) => delete payload[key]);
     payload.banner_style = payload.banner_style || "auto";
     return payload;
   };
@@ -571,6 +581,25 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
           <TextField label="Veranstalter-Link" value={form.organizer_url} onChange={(v) => set("organizer_url", v)} placeholder="https://…" />
           <TextField label="Kontakt" value={form.contact} onChange={(v) => set("contact", v)} placeholder="Name oder E-Mail" />
         </FormGrid>
+        {/* Eintritt beim fremden Veranstalter (#1689): Tickets und Preise macht er - die Seite zeigt das ehrlich und verlinkt
+            seinen Shop. Eigene Events nehmen den Preis aus der Abrechnung. */}
+        {!form.owned_by_club ? (
+          <div className="space-y-3" data-testid="event-external-entry">
+            <FormGrid cols={3}>
+              <SelectField label="Eintritt beim Veranstalter" value={form.entry_mode} onChange={(v) => set("entry_mode", v)} options={ENTRY_MODE_OPTIONS} testId="event-entry-mode" />
+              {form.entry_mode === "paid" ? (
+                <TextField label="Preisangabe" value={form.entry_price} onChange={(v) => set("entry_price", v)} placeholder="ab 12 € oder Tageskarte 15 €, Wochenende 25 €" maxLength={80} testId="event-entry-price" />
+              ) : null}
+              {form.entry_mode !== "unknown" ? (
+                <TextField label="Ticket-Link (optional)" value={form.entry_ticket_url} onChange={(v) => set("entry_ticket_url", v)} placeholder="https://…" testId="event-entry-ticket-url" />
+              ) : null}
+            </FormGrid>
+            {form.entry_mode !== "unknown" ? (
+              <TextField label="Hinweis zum Eintritt (optional)" value={form.entry_note} onChange={(v) => set("entry_note", v)} placeholder="Kinder bis 6 frei" maxLength={120} testId="event-entry-note" />
+            ) : null}
+            <p className="tls-type-small text-quiet">Preise in Euro. Der Ticket-Link öffnet den Shop des Veranstalters in einem neuen Tab – nur https.</p>
+          </div>
+        ) : null}
         {eventMode !== "online" && <CheckField label="Karte anzeigen" checked={form.show_map} onChange={(v) => set("show_map", v)} accent={ACCENT} />}
       </FormSection>
 

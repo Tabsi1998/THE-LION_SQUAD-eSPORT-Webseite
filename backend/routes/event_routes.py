@@ -15,7 +15,7 @@ from services.competition_read import load_competition_read_model, observe_struc
 from services.competition_standings import games_won_text, place_paths, standings_for_structure
 from services.sponsor_utils import dedupe_public_sponsors
 from services.profile_avatars import visible_avatars
-from services import news_channels, partner_pages
+from services import event_entry, news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
@@ -134,6 +134,8 @@ def _compact_event(event: dict) -> dict:
         "public_phase": event.get("public_phase"),
         "event_phase": event.get("event_phase"),
         "schedule": event.get("schedule"),
+        # Event-Karte (#1689): „ab 12 €“ bzw. „frei“ beim fremden Veranstalter; ``None`` bei eigenen Events.
+        "external_entry": event_entry.entry_view(event),
     }
 
 
@@ -553,6 +555,8 @@ async def list_events(
             "banner_url": 1, "event_type": 1, "status": 1, "visibility": 1,
             "start_date": 1, "end_date": 1, "location": 1, "has_registration": 1, "registration_url": 1,
             "max_participants": 1, "days": 1,
+            # Schild an der Event-Karte (#1689): Eintritt beim fremden Veranstalter.
+            "owned_by_club": 1, "external_entry": 1,
         }
     # Die Verwaltungsliste blättert in der Datenbank (#2127, EV19): sie sieht alle Events, auch das 201. und ältere.
     managed_page = paged and include_drafts and is_admin and not compact and not upcoming
@@ -1247,7 +1251,10 @@ async def _apply_facts(target: dict, raw: dict, existing: dict | None = None) ->
             target["bring_along"] = event_facts.normalize_bring_along(raw.get("bring_along"))
         if "highlights" in raw:
             target["highlights"] = event_facts.normalize_highlights(raw.get("highlights"))
-    except event_facts.FactsError as exc:
+        # Eintritt beim fremden Veranstalter (#1689): Ticket-Link nur https.
+        if "external_entry" in raw:
+            target["external_entry"] = event_entry.normalize(raw.get("external_entry"))
+    except (event_facts.FactsError, event_entry.EntryError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     for key in ("banner_focus_x", "banner_focus_y"):
         if raw.get(key) is not None:
@@ -1370,6 +1377,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         "min_registrations",
         # Leer heißt: gehört zu keinem Event (#2663).
         "parent_event_id",
+        # Leer heißt: Eintritt beim fremden Veranstalter noch nicht bekannt (#1689).
+        "external_entry",
     }
     raw = body.model_dump(exclude_unset=True)
     # Neuer Termin oder Ort (#2118): nur eine Frage an diesen Aufruf, kein Feld des Events.
