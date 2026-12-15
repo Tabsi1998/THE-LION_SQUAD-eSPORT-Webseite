@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Mobile: Einstellungen → Benachrichtigungen: Hat der Verein Browser-Benachrichtigungen eingerichtet, steht unter „Weitere Wege“ der Kanal „Browser“ – wie im Web; ohne eigenen Wert je Thema gilt dort, was für Push eingestellt ist. Den Browser meldest du auf der Website an. (#2393)
+- Mobile: Helfer-Aufruf (Vorstand): Events mit Dienstplan stehen mit dem Etikett „Dienstplan“ und ihren Lücken neben den Veranstaltungen aus dem Vereinsmodul. Rückfrage und Meldung nennen „Konten“ statt „Mitglieder“, und wer helfen kann, meldet sich bei der Leitung. Der Text des Themas „Helferdienste“ ist angepasst. Wie im Web. (#2635)
 - Mobile: Mein Dienst: „Änderung wünschen“ an jedem eigenen Dienst, der noch nicht vorbei ist – andere Zeit, anderer Bereich, Tausch mit einer Person, kann nicht oder Sonstiges, mit Grund für die Leitung; zu einer Pause im Dienst eine andere Zeit. An der Karte stehen Stand, Antwort der Leitung und „Zurückziehen“. Tausch-Anfragen an dich stehen oben mit „Zusagen“ und „Ablehnen“. Wie im Web. (#2635)
 - Mobile: „Mein Bereich“ heißt jetzt auch in der App „Einstellungen“ – wie im Web: der fünfte Tab, sein Titel und alle Hinweise („unter Einstellungen → Datenschutz“). Gruppen, Suche und „Zu tun“ bleiben gleich. (#3030)
 - Mobile: Links auf die neuen Website-Adressen `/einstellungen/…` (so heißt „Mein Bereich“ im Web jetzt) öffnen in der App dieselbe Stelle wie `/mein-bereich/…` – aus Mails, Push, Themen und als App-Link; Profil und Konto & Sicherheit bleiben wie bisher im Browser. (#2753)
