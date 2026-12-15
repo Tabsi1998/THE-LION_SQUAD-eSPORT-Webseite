@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import type { BracketMatch } from "../../../lib/bracketGraph";
-import { colors, radius, roles, surfaces } from "../../../theme";
+import { colors, radius, roles, surfaces, numeric } from "../../../theme";
 import { LiveClock, clockDuration } from "./LiveClock";
 import { breatheStyle } from "./motion";
 
@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 1, minWidth: 0 },
   names: { color: colors.white, fontSize: 13, fontWeight: "800" },
   round: { color: roles.muted, fontSize: 11 },
-  clock: { color: roles.live, fontSize: 15, fontWeight: "900" },
+  clock: { ...numeric, color: roles.live, fontSize: 15, fontWeight: "900" },
 });

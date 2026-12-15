@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChan
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 import { callAllTargets, callableFor, canOperateStation, moveTargets, queueSummaryLine, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
 import { problemCountText, type Problem, type ProblemTone } from "../../lib/tournamentCockpit";
-import { micro, motion, radius, roles, surfaces } from "../../theme";
+import { micro, motion, radius, roles, surfaces, numeric } from "../../theme";
 import { Button } from "../Button";
 import { Glow, useReduceMotion } from "../motion";
 import { useLeaving, type Displayed } from "../motion/useLeaving";
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   chip: { fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
   cockpit: { gap: 20 },
   cockpitSide: { alignItems: "flex-start", columnGap: 20, flexDirection: "row" },
-  count: { borderRadius: radius.sm, borderWidth: 1, fontSize: 11, fontWeight: "800", letterSpacing: 1, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2 },
+  count: { ...numeric, borderRadius: radius.sm, borderWidth: 1, fontSize: 11, fontWeight: "800", letterSpacing: 1, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2 },
   countNone: { borderColor: "rgba(31,208,142,0.4)", color: roles.ok },
   countSome: { borderColor: "rgba(255,215,0,0.4)", color: roles.honor },
   countWait: { borderColor: "rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" },

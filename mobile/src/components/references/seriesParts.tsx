@@ -8,7 +8,7 @@ import { dataSourceHint, type DataSource } from "../../lib/seriesDataSource";
 import { partnerHead, partnerPath, type PartnerBadge, type SeasonPartners } from "../../lib/seriesPartners";
 import { dayLabel } from "../../lib/seriesFormat";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
-import { colors, roles, surfaces } from "../../theme";
+import { colors, roles, surfaces, numeric } from "../../theme";
 import { MediaImage } from "../MediaImage";
 import { Body, Muted } from "../Text";
 import { ink } from "./parts";
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   chipText: { color: ink.soft, fontSize: 12, fontWeight: "700" },
   chipCancelled: { color: ink.muted, textDecorationLine: "line-through" },
   chipTime: { color: ink.quiet, fontSize: 12, fontVariant: ["tabular-nums"] },
-  noScore: { color: "rgba(253,230,138,0.85)", fontSize: 12 },
+  noScore: { ...numeric, color: "rgba(253,230,138,0.85)", fontSize: 12 },
   notice: { backgroundColor: "rgba(255,159,67,0.06)", borderColor: "rgba(255,159,67,0.3)", borderRadius: 8, borderWidth: 1, gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
   noticeRow: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
   noticeText: { color: ink.second, flex: 1, fontSize: 13, lineHeight: 18 },

@@ -1,5 +1,5 @@
 import React from "react";
-import { AccessibilityInfo, Animated as RNAnimated, Text } from "react-native";
+import { AccessibilityInfo, Animated as RNAnimated, StyleSheet, Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { CountUp, Glow, Press, Pulse, StaggerIn, staggerInDelay, useReduceMotion } from ".";
@@ -90,6 +90,21 @@ describe("CountUp", () => {
     expect(timing).not.toHaveBeenCalled();
     expect(screen.getByTestId("a")).toHaveTextContent("+2 Runden");
     expect(screen.getByTestId("c")).toHaveTextContent("35");
+  });
+
+  // Rundenzeiten (#2597): die Tausendstel stehen eine Stufe kleiner, der Vorleser hört die ganze Zeit.
+  test("split: Tausendstel kleiner, nie unter 12; ohne Bruchteil bleibt der Text ganz", async () => {
+    reduceAtStart(false);
+    await render(<>
+      <CountUp value="1:24,587" play={false} split style={{ fontSize: 30 }} testID="zeit" />
+      <CountUp value="DNF" play={false} split testID="aus" />
+    </>);
+    expect(screen.getByTestId("zeit")).toHaveTextContent("1:24,587");
+    expect(screen.getByTestId("zeit").props.accessibilityLabel).toBe("1:24,587");
+    expect(screen.getByTestId("zeit-fraction")).toHaveTextContent("587");
+    expect(StyleSheet.flatten(screen.getByTestId("zeit-fraction").props.style).fontSize).toBe(24);
+    expect(screen.getByTestId("aus")).toHaveTextContent("DNF");
+    expect(screen.queryByTestId("aus-fraction")).toBeNull();
   });
 
   test("Live-Nachladen: der neue Wert zählt nicht neu, er leuchtet einmal kurz auf", async () => {

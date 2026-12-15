@@ -10,6 +10,7 @@ import type { ActiveSeason } from "../SeasonProvider";
 import { fetchBasket, fetchEggs, onHuntProgress, reportHuntActive, type EggsResponse, type Progress } from "./api";
 import { assignEggs, type PerchInfo } from "./placement";
 import { clearHunt, huntState, setHuntSpots } from "./store";
+import { numeric } from "../../theme";
 
 // Ostereiersuche in der App (#647, S15 - wie frontend/src/seasons/easterHunt): der Server gibt die Eier des Screens,
 // der gerade zu sehen ist (mit einem Schlüssel je Ei für diese Person); die Bühne verteilt sie auf die Karten des
@@ -137,6 +138,6 @@ export function HuntWidget({ season }: { season: ActiveSeason; screen: string })
 
 const styles = StyleSheet.create({
   widget: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: "rgba(233, 196, 106, 0.4)", backgroundColor: "rgba(233, 196, 106, 0.08)" },
-  widgetCount: { color: "#e9c46a", fontSize: 11, fontWeight: "800" },
+  widgetCount: { ...numeric, color: "#e9c46a", fontSize: 11, fontWeight: "800" },
 });
 

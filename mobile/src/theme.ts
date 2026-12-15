@@ -129,3 +129,8 @@ export const pulseTones = {
   live: roles.live,
   ok: roles.ok,
 };
+
+// Zahlen mit gleich breiten Ziffern (#2597, App-Teil von #1303) - wie `tls-type-num` im Web: Stände, Zeiten, Punkte,
+// Zähler und Countdowns springen nicht, wenn sich eine Ziffer ändert, und stehen in Spalten bündig. In Stilen als
+// `...numeric`; lib/numericStyles.test.ts hält die Stellen fest.
+export const numeric: { fontVariant: ["tabular-nums"] } = { fontVariant: ["tabular-nums"] };
