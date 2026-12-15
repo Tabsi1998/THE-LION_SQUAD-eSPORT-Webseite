@@ -32,12 +32,13 @@ Gruppe öffnet sich als eigene Seite mit dem Knopf **Mein Bereich** zurück.
   ältere Mails funktionieren. Ein Wächter (`backend/tests/test_mein_bereich_links_unit.py`) verhindert neue Links auf
   alte Adressen, und `mobile/src/navigation/backendLinks.test.ts` prüft, dass die App jeden Link an die richtige
   Stelle bringt. Profil und Konto & Sicherheit öffnen am Handy bewusst die Website, keine App-Links.
-- **Dashboard**: Knopf **Mein Bereich** oben und die Liste der Gruppen unten.
+- **Dashboard (Start)**: Knopf **Einstellungen** oben neben **Mein Profil ansehen** (#2753). Die Liste der Gruppen
+  steht seitdem nur noch hier; was in „Zu tun“ offen ist, zeigt der Start in seiner Liste **Zu tun**.
 - Die Seite **Verein** (`/verein`): für Mitglieder ein Knopf nach Mein Bereich → Verein. Im Hauptmenü Verein und in der
   Fußzeile steht Mein Bereich nicht (Fabian 27.11.) – dafür gibt es das Benutzermenü.
 
-Ab dem Start (Dashboard, „Start“ in der unteren Leiste) ist jede Funktion mit höchstens zwei Klicks erreichbar: die
-Gruppe, dann – wo nötig – der Reiter. Jede Gruppe ist von jeder Seite aus mit zwei Klicks erreichbar (Benutzermenü bzw.
+Ab Mein Bereich ist jede Funktion mit höchstens zwei Klicks erreichbar: die Gruppe, dann – wo nötig – der Reiter; vom
+Start aus kommt der Knopf **Einstellungen** davor. Jede Gruppe ist von jeder Seite aus mit zwei Klicks erreichbar (Benutzermenü bzw.
 untere Leiste). Der Test dafür steht in `frontend/e2e/mein-bereich.spec.js`.
 
 ## Die Funktionen einzeln

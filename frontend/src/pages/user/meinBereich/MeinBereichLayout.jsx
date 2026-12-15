@@ -1,18 +1,16 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { motionAllowed } from "@/lib/motion";
 import { bleibAmZiel, warteAufElement } from "@/lib/warteAufElement";
 import { Crown } from "lucide-react";
-import { api, resolveMediaUrl } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { SkeletonDetailHeader } from "@/components/tls/Skeleton";
-import { useApiInvalidation } from "@/hooks/useApiInvalidation";
+import { useZuTunDaten } from "@/hooks/useZuTunDaten";
 import { isAnyAdmin } from "@/lib/permissions";
 import { BEREICH, gruppeZuPfad, gruppenFuer } from "@/lib/meinBereich";
-import { zuTun, zuTunNachladen } from "@/lib/meinBereichZuTun";
-import { gemeinsamLaden } from "@/lib/gemeinsamLaden";
 import { BereichSeitenleiste } from "./BereichNav";
 import "./meinBereich.css";
 
@@ -23,47 +21,6 @@ import "./meinBereich.css";
 /** Wie ProtectedRoute requireMember: Mitglieder und die Verwaltung sehen „Verein“. */
 export function siehtVerein(user) {
   return Boolean(user?.is_club_member) || isAnyAdmin(user);
-}
-
-function useZuTunDaten(user, mitglied, secondFactor) {
-  const [state, setState] = useState({ items: [], loaded: false });
-  const userId = user?.id || "";
-  const lauf = useRef(0);
-  const load = useCallback((event) => {
-    if (!userId || !zuTunNachladen(event)) return;
-    // Rechnungen, Mitgliedschaft und Vereins-Übersicht holt die geöffnete Seite auch - eine Anfrage für beide.
-    const frisch = Boolean(event);
-    const geteilt = (path) => gemeinsamLaden(path, { frisch, konto: userId });
-    // Nur der letzte Lauf zählt - nach einem Kontowechsel kommt der vorige nicht mehr an.
-    const nr = ++lauf.current;
-    const member = (path, get = api.get) => (mitglied ? get(path) : Promise.resolve({ data: null }));
-    Promise.allSettled([
-      geteilt("/account/invoices"),
-      api.get("/prizes/me/open-count"),
-      member("/membership/me", geteilt),
-      member("/membership/me/consents"),
-      member("/membership/me/jersey-number"),
-      member("/membership/area-summary", geteilt),
-    ]).then(([invoices, prizes, membership, consents, jersey, area]) => {
-      if (nr !== lauf.current) return;
-      const value = (result) => (result.status === "fulfilled" && result.value?.data && typeof result.value.data === "object" ? result.value.data : null);
-      setState({
-        loaded: true,
-        items: zuTun({
-          invoices: value(invoices),
-          prizes: value(prizes)?.count || 0,
-          membership: value(membership),
-          consents: value(consents),
-          jersey: value(jersey),
-          area: value(area),
-          secondFactor,
-        }),
-      });
-    });
-  }, [userId, mitglied, secondFactor]);
-  useEffect(() => { load(); }, [load]);
-  useApiInvalidation(load, ["account/invoices", "membership", "prizes", "documents"]);
-  return state;
 }
 
 function Identitaet({ user }) {

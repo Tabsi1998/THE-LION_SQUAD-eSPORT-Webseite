@@ -64,7 +64,35 @@ test("das Dashboard zeigt einen kommenden Termin, keinen vergangenen, Aktionen u
   await expect(page.getByTestId("dashboard-teams-link")).toHaveCount(0);
   await expect(page.getByTestId("dashboard-achievements-link")).toHaveCount(0);
   await expect(page.getByTestId("dashboard-penalties-link")).toBeVisible();
-  await expect(page.getByTestId("dashboard-bereich-liste-datenschutz")).toBeVisible();
+  // Start, Profil, Einstellungen (#2753): keine zweite Liste der Gruppen, dafür zwei Knöpfe.
+  await expect(page.getByTestId("dashboard-bereich")).toHaveCount(0);
+  await expect(page.getByTestId("dashboard-einstellungen")).toHaveAttribute("href", "/mein-bereich");
+  await expect(page.getByTestId("dashboard-profile-view")).toHaveAttribute("href", "/u/me");
+});
+
+// #2753: oben der Löwen-Rahmen mit Level und Fortschritt; „Zu tun“ aus den Einstellungen steht im Start - der Gewinn nur einmal.
+test("der Start zeigt Löwen-Rahmen, Level und Zu tun aus den Einstellungen", async ({ page }) => {
+  await page.route("**/api/**", (route) => route.fulfill({ contentType: "application/json", body: "{}" }));
+  await page.route("**/api/sponsors**", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/auth/me", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(me) }));
+  await page.route("**/api/notifications/me", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/prizes/me/open-count", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ count: 1 }) }));
+  await page.route("**/api/account/invoices", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [], currency: "EUR", summary: { open_count: 1, overdue_count: 1, open_total: 25 } }) }));
+  await page.route("**/api/achievements/me/summary", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ count: 4, points: 120, level: { level: 12, title: "Kämpfer", progress: 40, xp: 400, next_level_xp: 1000 } }) }));
+  await page.route("**/api/mobile/dashboard", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(dashboard) }));
+  await page.goto("/dashboard");
+  const consent = page.getByRole("button", { name: /alle erlauben/i });
+  if (await consent.count()) await consent.click();
+
+  await expect(page.getByTestId("dashboard-avatar-frame")).toHaveAttribute("data-level", "12");
+  await expect(page.getByTestId("dashboard-level")).toContainText("Level 12");
+  await expect(page.getByTestId("dashboard-level-xp")).toHaveText("400 / 1.000 XP");
+
+  const actions = page.getByTestId("dashboard-actions");
+  await expect(actions.getByRole("heading", { name: "Zu tun" })).toBeVisible();
+  await expect(page.getByTestId("dashboard-todo-rechnung")).toHaveAttribute("href", "/mein-bereich/rechnungen");
+  await expect(actions.getByText("Gewinn abholen", { exact: true })).toHaveCount(1);
+  await expect(page.getByTestId("dashboard-todo-gewinn")).toHaveCount(0);
 });
 
 test("ohne Termine steht der Hinweis mit dem Weg zu den Events", async ({ page }) => {

@@ -1563,7 +1563,7 @@ Bestätigungs- und Nachtragsfristen ruhen in der Sperrzeit, das Einspruchsfenste
 - **Standardtermin in einer Sperrzeit:** Fällt der Standardtag hinein, gilt zur selben Uhrzeit der nächste freie Tag der
   Woche, sonst der letzte davor. Hat die Woche keinen freien Tag, steht im Matchplan unter **Spielwochen** ein Hinweis
   statt eines Termins – dann legt ihr ihn fest.
-- **Startseite:** Offene Vorschläge der Gegenseite stehen bei Captain und Vertreter unter **Offene Aktionen** als
+- **Startseite:** Offene Vorschläge der Gegenseite stehen bei Captain und Vertreter unter **Zu tun** (App: **Offene Aktionen**) als
   „Terminvorschlag beantworten“ – auf der Website und in der App.
 
 **Mit Terminregeln (2.7a):**
