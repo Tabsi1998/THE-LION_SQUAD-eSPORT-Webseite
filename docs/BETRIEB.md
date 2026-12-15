@@ -361,6 +361,12 @@ plus die Lease (120 s) plus zwei Takte, mindestens 15 Minuten – in der Pause s
 `/api/ops/status` hält der Server bis zu 15 Sekunden vor; ein neuer Lauf der Prüfung gilt sofort. Wurde nie geprüft (frische Installation, Job aus),
 zeigt sie „Alles läuft“.
 
+**Mini-Spiel „Löwen-Sprung“** (#3018): liegt eigenständig in `frontend/public/spiel/` (`loewen-sprung.html` und
+`loewen-sprung.js`, ohne Abhängigkeiten) und steht auf der 404-Seite im Rahmen (`?eingebettet`). Für eine statische
+Ausfallseite (etwa bei Cloudflare) beide Dateien nebeneinander ablegen; die Seite braucht keinen Server und keine API.
+Punkte und Bestwert liegen nur im Browser (`localStorage`). nginx liefert `/spiel/` mit einer Stunde Cache statt
+„immutable“, weil die Dateinamen keinen Hash tragen.
+
 **Grenze – wichtig:** Diese Prüfung läuft **auf demselben Server**. Fällt der ganze Server, Docker, der Backend-Prozess, das
 Netz oder der Proxy davor aus, prüft und meldet niemand; die Statusseite ist dann selbst nicht erreichbar. Auch ein Fehler
 zwischen Besuchern und Server (DNS, Cloudflare, Zertifikat) bleibt unbemerkt, weil die Website-Prüfung den Frontend-Container

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="dark" />
+  <title>Löwen-Sprung – THE LION SQUAD</title>
+  <!-- Löwen-Sprung (#3018): eigenständig, ohne Abhängigkeiten - läuft auf der 404-Seite (eingebettet mit ?eingebettet)
+       und genauso auf einer statischen Ausfallseite. Nur diese Datei und loewen-sprung.js werden gebraucht. -->
+  <style>
+    :root { --brand: #23AAE1; --anthrazit: #1B1D22; --text: #F2F2F2; --quiet: rgba(242, 242, 242, 0.62); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px 16px;
+      background: #0A0A0A;
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: 0.02em; }
+    p { margin: 0; color: var(--quiet); text-align: center; }
+    a { color: var(--brand); font-weight: 600; }
+    .seite { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+    .loewen-sprung { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .loewen-sprung__stage {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      border: 1px solid rgba(35, 170, 225, 0.35);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--anthrazit);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .loewen-sprung__stage:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .loewen-sprung__stage canvas { display: block; }
+    .loewen-sprung__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .loewen-sprung__btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font: 600 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .loewen-sprung__btn:hover { border-color: var(--brand); color: var(--brand); }
+    .loewen-sprung__btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .loewen-sprung__btn:disabled { opacity: 0.45; cursor: default; }
+    .loewen-sprung__live { margin: 0 0 0 auto; color: var(--quiet); font-size: 13px; text-align: right; }
+    /* Eingebettet: nur das Spiel, die Website drumherum liefert Überschrift und Wege. */
+    html.eingebettet body { min-height: 0; padding: 0; background: transparent; }
+    html.eingebettet .rahmen { display: none; }
+  </style>
+  <script type="module" src="./loewen-sprung.js"></script>
+</head>
+<body>
+  <main class="seite">
+    <h1 class="rahmen">Löwen-Sprung</h1>
+    <p class="rahmen">Spring über Kabel, Controller und Bugs und sammle Münzen. Tippen, Leertaste oder Pfeil hoch.</p>
+    <div data-loewen-sprung data-ganze-seite></div>
+    <p class="rahmen"><a href="/">Zur Startseite von THE LION SQUAD</a></p>
+  </main>
+</body>
+</html>
