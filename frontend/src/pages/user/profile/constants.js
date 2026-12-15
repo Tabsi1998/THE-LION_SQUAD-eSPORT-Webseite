@@ -11,7 +11,7 @@ export function userMenuEntries({ mitglied = false } = {}) {
     ...gruppenFuer({ mitglied }).map((item) => ({
       key: item.key,
       to: item.path,
-      label: item.label,
+      label: item.key === "start" ? "Einstellungen" : item.label,
       icon: item.icon,
       bereich: true,
     })),
