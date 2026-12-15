@@ -8,8 +8,8 @@
  *     mit seiner Mitte (`box`), denn die Bewegung dreht und skaliert im Web um die eigene Mitte (transform-box: fill-box).
  *   - Die Bewegungen selbst (@keyframes, Dauer, Verlauf, Ruhebild) kommen aus scenes.css.
  *
- * Teil B1 liefert die Wappen der legendären Erfolge, B2 die Szenen der geheimen und das Siegel; die Blechplaketten folgen
- * (B3).
+ * Teil B1 liefert die Wappen der legendären Erfolge, B2 die Szenen der geheimen und das Siegel, B3 die Blechplaketten
+ * (Negativ und Fun) samt ihrem Moment beim Antippen.
  * Weichzeichner (filter) kennt die App nicht - sie werden weggelassen, wie überall in den Medaillen der App.
  */
 const fs = require("fs");
@@ -406,9 +406,10 @@ function parseDecls(body) {
   return out;
 }
 
-function parseKeyframes(css) {
+function parseKeyframes(css, prefix = "sc") {
   const frames = {};
-  for (const m of css.matchAll(/@keyframes tls-sc-([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)) {
+  const re = new RegExp(`@keyframes tls-${prefix}-([\\w-]+)\\s*\\{((?:[^{}]|\\{[^{}]*\\})*)\\}`, "g");
+  for (const m of css.matchAll(re)) {
     const stops = [];
     for (const s of m[2].matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const values = parseDecls(s[2]);
@@ -460,6 +461,87 @@ function parseMotions(css, easings) {
   return motions;
 }
 
+/**
+ * Teil B3: was die Teile einer Blechplakette beim Antippen tun (tls-tp-… in scenes.css, nur solange sie angetippt ist).
+ * Dauer in ms (Vielfache von --tls-motion-slow), Verzögerung je Teil (`w`) in Vielfachen von --tls-motion-fast, Verlauf,
+ * Stationen und Ruhebild. Die Bewegung läuft einmal und hält Anfang und Ende („both“).
+ */
+function parseTapMotions(css, easings, steps) {
+  const frames = parseKeyframes(css, "tp");
+  const motions = {};
+  const re = /^\[data-tapped\] \.tls-tp-([\w-]+) \{ animation: tls-tp-([\w-]+) calc\(var\(--tls-motion-slow\) \* ([\d.]+)\) (.+?) calc\(var\(--tls-motion-fast\) \* var\(--tw, 0\)\) both; \}$/gm;
+  for (const m of css.matchAll(re)) {
+    const [, kind, frame, n, easing] = m;
+    if (!frames[frame]) throw new Error(`scenes.css: @keyframes tls-tp-${frame} fehlt`);
+    motions[kind] = { ms: Math.round(Number(n) * steps.slow), ease: parseEasing(easing, easings), frames: frames[frame] };
+  }
+  for (const m of css.matchAll(/^((?:\.tls-tp-[\w-]+(?:, )?)+) \{ ([^}]*) \}$/gm)) {
+    const rest = parseDecls(m[2]);
+    for (const sel of m[1].split(",")) {
+      const kind = sel.trim().replace(".tls-tp-", "");
+      if (motions[kind]) motions[kind].rest = { ...(motions[kind].rest || {}), ...rest };
+    }
+  }
+  if (!Object.keys(motions).length) throw new Error("scenes.css: keine Bewegungen beim Antippen gefunden");
+  for (const motion of Object.values(motions)) {
+    motion.tracks = tracks(motion.frames, motion.rest || {});
+    motion.tf = motion.frames.some(([, values]) => TRANSFORM_PROPS.some((key) => values[key] !== undefined));
+    delete motion.frames;
+  }
+  return motions;
+}
+
+/** Ein Literal aus dem Web-Code (Klammern gezählt) als Wert - reine Daten und Ausdrücke aus dem eigenen Repo. */
+function constLiteral(text, name, where) {
+  const match = new RegExp(`^const ${name} = `, "m").exec(text);
+  if (!match) throw new Error(`${where}: ${name} nicht gefunden`);
+  let i = match.index + match[0].length;
+  const start = i;
+  let depth = 0;
+  let quote = null;
+  for (; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === quote && text[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "{" || ch === "[" || ch === "(") depth += 1;
+    else if (ch === "}" || ch === "]" || ch === ")") {
+      depth -= 1;
+      if (depth === 0) break;
+    }
+  }
+  return Function(`"use strict"; return (${text.slice(start, i + 1)});`)();
+}
+
+/**
+ * Teil B3: wie eine Plakette beim Antippen als Ganzes wackelt (SHAKE_FRAMES in sceneBurst.js, Web Animations): Dauer in
+ * ms und die Stationen. Stationen ohne `offset` verteilen sich gleichmäßig zwischen ihren Nachbarn, wie im Browser.
+ */
+function parseShakes(steps) {
+  const text = read(path.join(SCENES, "sceneBurst.js"));
+  const frames = constLiteral(text, "SHAKE_FRAMES", "sceneBurst.js");
+  const lengths = constLiteral(text, "SHAKE_LENGTH", "sceneBurst.js");
+  const out = {};
+  for (const [name, list] of Object.entries(frames)) {
+    const at = list.map((frame, i) => (frame.offset !== undefined ? frame.offset : i === 0 ? 0 : i === list.length - 1 ? 1 : null));
+    for (let i = 1; i < at.length; i += 1) {
+      if (at[i] !== null) continue;
+      let j = i;
+      while (at[j] === null) j += 1;
+      const from = at[i - 1];
+      for (let k = i; k < j; k += 1) at[k] = from + ((at[j] - from) * (k - i + 1)) / (j - i + 1);
+    }
+    const stops = list.map((frame, i) => [at[i], frame.transform === "none" ? {} : parseTransformCss(frame.transform)]);
+    // Jede Station setzt das ganze transform - auch „none“ (alles auf null).
+    const full = stops.map(([pos, values]) => [pos, { tx: 0, ...values }]);
+    if (!lengths[name]) throw new Error(`sceneBurst.js: SHAKE_LENGTH.${name} fehlt`);
+    out[name] = { ms: Math.round(lengths[name] * steps.slow), tracks: tracks(full, {}) };
+  }
+  return out;
+}
+
 const IDENTITY_VALUES = { o: 1, tx: 0, ty: 0, r: 0, sx: 1, sy: 1 };
 const TRANSFORM_PROPS = ["tx", "ty", "r", "sx", "sy"];
 
@@ -492,6 +574,17 @@ function parseEasings() {
   const mid = /^\s+--tls-motion-mid: (\d+)ms;/m.exec(css);
   if (!mid || Number(mid[1]) !== MS_STEP) throw new Error(`index.css: --tls-motion-mid ist nicht ${MS_STEP} ms`);
   return easings;
+}
+
+/** --tls-motion-fast und --tls-motion-slow in ms (Teil B3: Antippen einer Plakette). */
+function parseSteps() {
+  const css = read(path.resolve(SCENES, "../../../index.css"));
+  const get = (name) => {
+    const hit = new RegExp(`^\\s+--tls-motion-${name}: (\\d+)ms;`, "m").exec(css);
+    if (!hit) throw new Error(`index.css: --tls-motion-${name} fehlt`);
+    return Number(hit[1]);
+  };
+  return { fast: get("fast"), slow: get("slow") };
 }
 
 // ------------------------------------------------------------------ Wappen
@@ -541,6 +634,26 @@ function parseSecrets() {
   return secrets;
 }
 
+/**
+ * Negativ und Fun (Teil B3): keine Medaille, sondern eine verbeulte Blechplakette mit eigener Szene - PlaqueMedal im Web, je
+ * scene_id der Stufe - und wie sie beim Antippen wackelt (`burst.shake`, sonst „wobble“).
+ */
+function parsePlaques(shakes) {
+  const codes = JSON.parse(read(path.join(SCENES, "sceneCodes.json")));
+  const art = loadModule(path.join(SCENES, "SceneArt.jsx"));
+  const ids = [...new Set(Object.values(codes.negative || {}))].sort();
+  if (!ids.length) throw new Error("sceneCodes.json: keine Plaketten gefunden");
+  const plaques = {};
+  for (const id of ids) {
+    const where = `sets/${id}.jsx`;
+    const scene = loadModule(path.join(SCENES, "sets", `${id}.jsx`)).default;
+    if (!scene || scene.kind !== "negative") throw new Error(`${where}: keine Plakette`);
+    const shake = scene.burst?.shake && shakes[scene.burst.shake] ? scene.burst.shake : "wobble";
+    plaques[id] = { medal: kids(flat([art.PlaqueMedal({ uid: UID, scene })]), where), shake };
+  }
+  return plaques;
+}
+
 /** Geheim, noch nicht gefunden: das violette Wachssiegel mit Fragezeichen - ohne jeden Hinweis auf den Erfolg. */
 function parseSeal() {
   const art = loadModule(path.join(SCENES, "SceneArt.jsx"));
@@ -585,11 +698,18 @@ function build() {
   const raw = parseCrests();
   const rawSecrets = parseSecrets();
   const rawSeal = parseSeal();
+  const steps = parseSteps();
+  const tapMotions = parseTapMotions(read(path.join(SCENES, "scenes.css")), easings, steps);
+  const shakes = parseShakes(steps);
+  const rawPlaques = parsePlaques(shakes);
   const shared = share([
     ...Object.values(raw).flatMap((crest) => [crest.medal, crest.emblem.nodes, ...Object.values(crest.mark)]),
     ...Object.values(rawSecrets).map((secret) => secret.medal),
     rawSeal,
+    ...Object.values(rawPlaques).map((plaque) => plaque.medal),
   ]);
+  const plaques = {};
+  for (const [id, plaque] of Object.entries(rawPlaques)) plaques[id] = { medal: shared.intern(plaque.medal), shake: plaque.shake };
   const secrets = {};
   for (const [id, secret] of Object.entries(rawSecrets)) secrets[id] = { medal: shared.intern(secret.medal) };
   const seal = shared.intern(rawSeal);
@@ -613,6 +733,9 @@ function build() {
     "export type SceneNode = string | [\"@\", number] | [string, Record<string, any>, SceneNode[]?];",
     "export type Crest = { medal: SceneNode[]; mark: Record<string, SceneNode[]>; emblem: { viewBox: string; nodes: SceneNode[] } };",
     "export type Secret = { medal: SceneNode[] };",
+    "export type Plaque = { medal: SceneNode[]; shake: string };",
+    "export type TapMotion = { ms: number; ease: SceneMotion[\"ease\"]; tracks: SceneMotion[\"tracks\"]; rest?: SceneFrame; tf: boolean };",
+    "export type PlaqueShake = { ms: number; tracks: SceneMotion[\"tracks\"] };",
     "",
     `export const SCENE_UID = ${json(UID)};`,
     `export const SCENE_STEP_MS = ${MS_STEP};`,
@@ -634,6 +757,20 @@ function build() {
     "};",
     "",
     `export const SEAL: SceneNode[] = ${json(seal)};`,
+    "",
+    `export const SCENE_FAST_MS = ${steps.fast};`,
+    "",
+    "export const TAP_MOTIONS: Record<string, TapMotion> = {",
+    ...Object.entries(tapMotions).map(([key, motion]) => `  ${json(key)}: ${json(motion)},`),
+    "};",
+    "",
+    "export const PLAQUE_SHAKES: Record<string, PlaqueShake> = {",
+    ...Object.entries(shakes).map(([key, shake]) => `  ${json(key)}: ${json(shake)},`),
+    "};",
+    "",
+    "export const PLAQUES: Record<string, Plaque> = {",
+    ...Object.entries(plaques).map(([key, plaque]) => `  ${json(key)}: ${json(plaque)},`),
+    "};",
     "",
   ];
   return lines.join("\n");
