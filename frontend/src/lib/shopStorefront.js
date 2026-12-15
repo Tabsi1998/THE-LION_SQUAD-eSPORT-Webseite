@@ -112,3 +112,61 @@ export async function blobErrorText(error, fallback) {
 export function hasLongWord(title, limit = 14) {
   return String(title || "").split(/[\s/-]+/).some((word) => word.length >= limit);
 }
+
+// ---------------------------------------------------------------- Übersicht und Galerie nach dem Entwurf (#3100)
+
+const MEMBERS_FILTER = { key: "members", label: "Nur Mitglieder" };
+
+/** Die Filter-Chips: „Alle“, je vorhandener Art einer (Reihenfolge wie im Shop), „Nur Mitglieder“ nur, wenn es
+ * Mitglieder- und andere Produkte gibt. Mit nur einer Art und ohne Mitgliederfilter: keine Chips. */
+export function filterChips(products) {
+  const kinds = [];
+  for (const row of products || []) {
+    if (row.category?.key && !kinds.some((entry) => entry.key === row.category.key)) kinds.push({ key: row.category.key, label: row.category.label });
+  }
+  const members = (products || []).some((row) => row.members_only) && (products || []).some((row) => !row.members_only);
+  const chips = [...(kinds.length > 1 ? kinds : []), ...(members ? [MEMBERS_FILTER] : [])];
+  return chips.length ? [{ key: "all", label: "Alle" }, ...chips] : [];
+}
+
+export function filterProducts(products, filter) {
+  if (!filter || filter === "all") return products || [];
+  if (filter === MEMBERS_FILTER.key) return (products || []).filter((row) => row.members_only);
+  return (products || []).filter((row) => row.category?.key === filter);
+}
+
+export const SORTS = [
+  { key: "popular", label: "Beliebt" },
+  { key: "price-asc", label: "Preis aufsteigend" },
+  { key: "price-desc", label: "Preis absteigend" },
+  { key: "name", label: "Name" },
+];
+
+/** Sortieren - „Beliebt“ ist die Reihenfolge aus der Produktverwaltung. Ohne Preis ganz hinten. */
+export function sortProducts(products, sort) {
+  const rows = [...(products || [])];
+  const price = (row) => (Number.isInteger(row.price_from_cents) ? row.price_from_cents : null);
+  if (sort === "name") return rows.sort((a, b) => String(a.title).localeCompare(String(b.title), "de"));
+  if (sort === "price-asc" || sort === "price-desc") {
+    const sign = sort === "price-asc" ? 1 : -1;
+    return rows.sort((a, b) => {
+      if (price(a) === null || price(b) === null) return (price(a) === null) - (price(b) === null);
+      return sign * (price(a) - price(b));
+    });
+  }
+  return rows;
+}
+
+/** Höchstens zwei Abzeichen: „Nur Mitglieder“ (Gold), dann „Name + Nummer“ bzw. „Mit Gamertag“ (Schwarz). */
+export function badgesOf(product) {
+  const badges = [];
+  if (product?.members_only) badges.push({ key: "members", label: "Nur Mitglieder", tone: "honor" });
+  const { gamertag, number } = product?.personalization || {};
+  if (gamertag && number) badges.push({ key: "name-number", label: "Name + Nummer", tone: "dark" });
+  else if (gamertag) badges.push({ key: "gamertag", label: "Mit Gamertag", tone: "dark" });
+  else if (number) badges.push({ key: "number", label: "Mit Nummer", tone: "dark" });
+  return badges.slice(0, 2);
+}
+
+/** Heller Studio-Grund hinter Produktbildern, damit dunkle Shirts wie Shop-Fotos wirken (Entwurf: #EDEDF0 → #D6D6DC). */
+export const STUDIO = "radial-gradient(120% 90% at 50% 35%, #EDEDF0 0%, #D6D6DC 100%)";

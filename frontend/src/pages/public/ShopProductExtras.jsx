@@ -45,20 +45,41 @@ export function SizeChart({ chart, selected }) {
   );
 }
 
+// Schnelle Vorschau (#3100): schon gezeichnete Druckbilder dieser Seite bleiben im Speicher - Farbe hin und zurück oder
+// derselbe Gamertag noch einmal zeigt sofort das Bild, ohne den Server zu fragen. Höchstens PREVIEW_KEEP Bilder.
+const PREVIEW_KEEP = 24;
+const drawn = new Map();
+
+function remember(key, blob) {
+  if (drawn.has(key)) return drawn.get(key);
+  const url = URL.createObjectURL(blob);
+  drawn.set(key, url);
+  while (drawn.size > PREVIEW_KEEP) {
+    const [oldest, oldUrl] = drawn.entries().next().value;
+    drawn.delete(oldest);
+    URL.revokeObjectURL(oldUrl);
+  }
+  return url;
+}
+
 function AreaPreview({ slug, area, color, gamertag, onResult }) {
   const [state, setState] = useState({ url: "", error: "", loading: true });
 
   useEffect(() => {
     let live = true;
-    let url = "";
+    const key = JSON.stringify([slug, area.key, color, gamertag.trim()]);
+    if (drawn.has(key)) {
+      setState({ url: drawn.get(key), error: "", loading: false });
+      onResult(area.key, "");
+      return () => { live = false; };
+    }
     setState((prev) => ({ ...prev, loading: true }));
     const timer = window.setTimeout(async () => {
       try {
         const { data } = await api.post(`/shop/products/${encodeURIComponent(slug)}/preview`,
           { placement: area.key, color, gamertag: gamertag.trim() || null }, { responseType: "blob" });
         if (!live) return;
-        url = URL.createObjectURL(data);
-        setState({ url, error: "", loading: false });
+        setState({ url: remember(key, data), error: "", loading: false });
         onResult(area.key, "");
       } catch (exc) {
         const error = await blobErrorText(exc, "Die Vorschau lässt sich gerade nicht laden.");
@@ -70,7 +91,6 @@ function AreaPreview({ slug, area, color, gamertag, onResult }) {
     return () => {
       live = false;
       window.clearTimeout(timer);
-      if (url) URL.revokeObjectURL(url);
     };
   }, [slug, area.key, color, gamertag, onResult]);
 

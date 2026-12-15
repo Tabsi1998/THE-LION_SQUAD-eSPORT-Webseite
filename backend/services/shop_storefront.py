@@ -23,6 +23,9 @@
 """
 from __future__ import annotations
 
+import time
+from collections import OrderedDict
+
 from services import (shop_catalog, shop_colors, shop_config, shop_gamertag, shop_mockups, shop_options,
                       shop_pricing, shop_print_files)
 from services import shop_print_templates as templates
@@ -113,6 +116,37 @@ def _common(kind: str, user: dict | None) -> dict:
             "price_label": MEMBER_PRICE_LABEL if kind == MEMBER else None}
 
 
+# Filter der Übersicht (#3100): die Art des Produkts aus dem Printful-Typ und -Namen, sonst aus dem Titel. Reihenfolge
+# zählt - „Trikot“ vor „Shirt“, „Hoodie“ vor „Shirt“. Was nichts trifft, ist Zubehör.
+CATEGORIES = (
+    ("trikots", "Trikots", ("jersey", "trikot", "cut-sew", "cut & sew")),
+    ("hoodies", "Hoodies", ("hoodie", "sweat", "zip", "pullover", "crewneck")),
+    ("shirts", "Shirts", ("t-shirt", "shirt", "tee", "tank", "polo", "longsleeve", "long sleeve")),
+)
+ACCESSORIES = ("accessoires", "Accessoires")
+BACK_VIEWS = ("back", "back_large")
+
+
+def category(product: dict) -> dict:
+    """Die Art für die Filter-Chips: ``{"key", "label"}``."""
+    printful = product.get("printful") or {}
+    text = " ".join(str(value or "") for value in (printful.get("type"), printful.get("name"),
+                                                   product.get("title"))).casefold()
+    for key, label, words in CATEGORIES:
+        if any(word in text for word in words):
+            return {"key": key, "label": label}
+    return {"key": ACCESSORIES[0], "label": ACCESSORIES[1]}
+
+
+def _hover_image(images: list[dict]) -> dict | None:
+    """Das zweite Bild der Karte (Maus darauf): die Rückseite in der Farbe des Titelbilds, sonst das nächste Bild."""
+    if len(images) < 2:
+        return None
+    cover = images[0]
+    back = [row for row in images[1:] if row.get("view") in BACK_VIEWS]
+    return next((row for row in back if row.get("color") == cover.get("color")), back[0] if back else images[1])
+
+
 async def catalog(db, user: dict | None) -> dict:
     """Die Liste: alle veröffentlichten Produkte, die diese Person sehen darf - mit „ab“-Preis und Farben."""
     kind = await buyer_kind(db, user)
@@ -130,7 +164,8 @@ async def catalog(db, user: dict | None) -> dict:
             "price_from_cents": _price_from(variants), "orderable": any(row["orderable"] for row in variants),
             "colors": [{"label": label, "code": code} for label, code in colors],
             "sizes": _unique(row["size_label"] for row in variants),
-            "image": images[0] if images else None,
+            "image": images[0] if images else None, "hover_image": _hover_image(images),
+            "category": category(product),
         })
     return {**_common(kind, user), "products": products}
 
@@ -147,6 +182,7 @@ async def product_page(db, user: dict | None, slug: str) -> dict:
         "slug": product["slug"], "title": product.get("title") or "", "description": product.get("description") or "",
         "members_only": product.get("visibility") == "members", "personalization": _personalization(product),
         "price_from_cents": _price_from(variants), "orderable": any(row["orderable"] for row in variants),
+        "category": category(product),
     }, "variants": variants, "images": await shop_mockups.buyer_images(db, product),
         "notes": dict(NOTES), "max_quantity": config["cart_max_quantity"],
         "size_chart": product.get("size_chart") or None, **await _personal(db, user, product, kind)}
@@ -221,4 +257,26 @@ async def preview(db, user: dict, slug: str, *, placement: str, color: str, game
         from services import jersey_numbers
 
         texts["member_number"] = await jersey_numbers.print_number(db, user["id"])
-    return await shop_print_files.preview_png(db, product, placement=placement, color=color, texts=texts)
+    key = _preview_key(product, placement, color, texts)
+    cached = _PREVIEWS.get(key)
+    if cached is not None and time.monotonic() - cached[0] < PREVIEW_TTL_S:
+        _PREVIEWS.move_to_end(key)
+        return cached[1]
+    png = await shop_print_files.preview_png(db, product, placement=placement, color=color, texts=texts)
+    _PREVIEWS[key] = (time.monotonic(), png)
+    while len(_PREVIEWS) > PREVIEW_CACHE_SIZE:
+        _PREVIEWS.popitem(last=False)
+    return png
+
+
+# Schnelle Vorschau (#3100): dasselbe Druckbild für dieselben Eingaben nicht neu zeichnen - Farbe hin und zurück,
+# derselbe Gamertag nach dem Neuladen. Schlüssel: Produkt samt Stand, Fläche, Farbe und die gedruckten Texte (also nur,
+# was im Bild steht). Im Speicher dieses Prozesses, höchstens PREVIEW_CACHE_SIZE Bilder, je PREVIEW_TTL_S Sekunden.
+PREVIEW_CACHE_SIZE = 64
+PREVIEW_TTL_S = 300
+_PREVIEWS: "OrderedDict[tuple, tuple[float, bytes]]" = OrderedDict()
+
+
+def _preview_key(product: dict, placement: str, color: str, texts: dict) -> tuple:
+    return (product.get("id"), product.get("version"), str(product.get("updated_at") or ""), placement, color,
+            tuple(sorted((key, value) for key, value in texts.items() if value)))

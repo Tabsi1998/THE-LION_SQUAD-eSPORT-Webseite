@@ -3,13 +3,14 @@ import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { galleryImages, galleryKey, imageAlt, pickActive, stepIndex, viewsOf, zoomOrigin } from "@/lib/shopGallery";
+import { STUDIO } from "@/lib/shopStorefront";
 
 // Galerie der Shop-Produktseite (#1712, Rest): freigegebene Fotos und Mockups aus dem Admin (#1710). Die Farbwahl
 // wechselt die Bilder, die Ansicht bleibt dabei (vorne bleibt vorne). Ein Klick vergrößert; in der Großansicht zoomt
 // ein zweiter Klick auf den Punkt unter dem Zeiger. Pfeiltasten blättern, Escape schließt. Bewegung nur über
 // --tls-motion-* (mit „Bewegung reduzieren“ springt die Lupe).
 
-const MAIN_SIZES = "(min-width: 1024px) 30rem, 92vw";
+const MAIN_SIZES = "(min-width: 1024px) 40rem, 92vw";
 // Die Lupe gleitet - über die festen Dauern, mit „Bewegung reduzieren“ 0.01ms. Bewusst nicht in index.css: das
 // Start-CSS hat ein festes Budget, die Galerie lädt mit den Shop-Seiten nach.
 const ZOOM_STYLE = { transition: "transform var(--tls-motion-mid) var(--tls-ease)" };
@@ -70,10 +71,27 @@ function Zoom({ images, index, title, onIndex, onClose }) {
   );
 }
 
+// Die Bilder aller Farben vorab laden (#3100), sobald der Browser Zeit hat - ein Farbwechsel tauscht dann sofort.
+function preload(images) {
+  const run = () => images.forEach((row) => {
+    if (!row.src) return;
+    const img = new Image();
+    if (row.srcset) { img.sizes = MAIN_SIZES; img.srcset = row.srcset; }
+    img.src = row.src;
+  });
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(run, { timeout: 2000 });
+    return () => window.cancelIdleCallback?.(id);
+  }
+  const timer = window.setTimeout(run, 600);
+  return () => window.clearTimeout(timer);
+}
+
 export function ShopProductGallery({ images, color, title }) {
   const [wanted, setWanted] = useState({ id: null, view: null });
   const [zoomIndex, setZoomIndex] = useState(-1);
   const thumbs = useRef(null);
+  useEffect(() => (images?.length > 1 ? preload(images) : undefined), [images]);
   const { images: shown, otherColor } = galleryImages(images, color);
   const active = pickActive(shown, wanted);
   if (!active) return null;
@@ -91,28 +109,35 @@ export function ShopProductGallery({ images, color, title }) {
   };
 
   return (
-    <div className="space-y-3" data-testid="shop-gallery">
+    // Aussehen nach dem Entwurf (#3100): Bild 4:5 auf hellem Studio-Grund, am PC die Vorschaubilder links daneben.
+    <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-start" data-testid="shop-gallery">
+      <div className="min-w-0 flex-1 space-y-3">
       <button type="button" onClick={() => setZoomIndex(index)} data-testid="shop-gallery-main"
         aria-label={`Vergrößern: ${imageAlt(active, title)}`}
-        className="tls-shop-gallery__main group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-sm border border-white/10 bg-[#0d0d0d]">
+        className="tls-shop-gallery__main group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-sm" style={{ background: STUDIO }}>
         <LazyImg key={active.id} src={active.src} srcSet={active.srcset} sizes={MAIN_SIZES} alt={imageAlt(active, title)} priority
           width={active.width || undefined} height={active.height || undefined} data-testid="shop-gallery-image"
           className="h-full w-full object-contain" />
-        <ZoomIn className="absolute bottom-3 right-3 h-5 w-5 text-white/70" aria-hidden="true" />
+        <span aria-hidden="true" className="absolute bottom-3 right-3 inline-flex h-10 items-center gap-2 rounded-full bg-[#0A0A0A]/85 pl-3 pr-4 tls-type-small font-semibold text-white">
+          <ZoomIn className="h-4 w-4" /> Zoom
+        </span>
       </button>
       {otherColor ? <p className="tls-type-small text-white/60" data-testid="shop-gallery-other-color">Abbildung in anderer Farbe.</p> : null}
       {views.length > 1 ? (
         <p className="sr-only" aria-live="polite">{[active.view_label, active.color_label].filter(Boolean).join(", ")}</p>
       ) : null}
+      </div>
       {shown.length > 1 ? (
-        <div ref={thumbs} role="group" aria-label="Ansichten" className="flex flex-wrap gap-2" data-testid="shop-gallery-thumbs">
+        <div ref={thumbs} role="group" aria-label="Ansichten" className="flex flex-wrap gap-2 lg:w-24 lg:flex-col lg:flex-nowrap" data-testid="shop-gallery-thumbs">
           {shown.map((image, position) => (
             <button key={image.id} type="button" onClick={() => choose(image)} onKeyDown={onThumbKey} aria-pressed={position === index}
               tabIndex={position === index ? 0 : -1} data-testid={`shop-gallery-thumb-${image.view || position}`}
               aria-label={[image.view_label || `Bild ${position + 1}`, image.color_label].filter(Boolean).join(", ")}
-              className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-              <LazyImg src={image.src} srcSet={image.srcset} sizes="80px" width={72} height={72} alt=""
-                className="h-[72px] w-[72px] object-contain" />
+              className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand lg:w-24">
+              <span className="block w-full overflow-hidden rounded-[2px]" style={{ background: STUDIO }}>
+                <LazyImg src={image.src} srcSet={image.srcset} sizes="96px" width={72} height={90} alt=""
+                  className="aspect-[4/5] w-full object-contain" />
+              </span>
               <span aria-hidden="true" className="tls-wrap max-w-full text-center">{image.view_label || `Bild ${position + 1}`}</span>
             </button>
           ))}

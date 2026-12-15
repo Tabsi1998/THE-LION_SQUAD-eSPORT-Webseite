@@ -175,6 +175,17 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
   in der Farbe der Position) und `size_choices` (Größen derselben Farbe mit `orderable`). Das Web zeigt oben rechts ein
   Warenkorb-Symbol mit Stückzahl (`components/tls/ShopCart.jsx`, im Shop immer, sonst nur mit Inhalt); Menge, Größe und
   Entfernen schicken die ganze Liste an `PUT /api/shop/cart` (`lib/shopCart.js`) – Preise und Summe kommen aus der Antwort.
+- **Aussehen nach dem Entwurf (#3100, Entwurf in PR #3101: `docs/entwicklung/shop-design-3100.md`):** Übersicht als
+  Raster (Handy 2, ab 1024 px 3, ab 1280 px 4 Spalten), Bild 4:5 auf hellem Studio-Grund, höchstens zwei Abzeichen
+  (`Nur Mitglieder`, `Mit Gamertag`/`Name + Nummer`), mit der Maus das zweite Bild (`hover_image`: Rückseite in der Farbe
+  des Titelbilds, sonst das nächste Bild). Filter-Chips nur aus den echten Produkten: die Art (`category`) leitet
+  `shop_storefront.category` aus Printful-Typ, Printful-Name und Titel ab (Trikots, Hoodies, Shirts, sonst Accessoires);
+  dazu „Nur Mitglieder“. „Neu“ und „Nur noch wenige“ gibt es nicht – dafür fehlen verlässliche Daten.
+  Die Galerie der Produktseite (`pages/public/ShopProductGallery.jsx`, #3067) steht im Aussehen des Entwurfs: Bild 4:5
+  auf Studio-Grund, Vorschaubilder am PC links; die Bilder aller Farben lädt der Browser vorab.
+- **Schnellere Vorschau:** `shop_storefront.preview` hält gezeichnete Druckbilder im Speicher des Prozesses
+  (höchstens 64, je 5 Minuten; Schlüssel: Produkt mit `version`/`updated_at`, Fläche, Farbe, gedruckte Texte). Der
+  Browser merkt sich je Seite bis zu 24 Bilder und fragt für dieselben Eingaben nicht noch einmal.
 
 Seit #1714 prüft die gemeinsame Vorprüfung (`shop_orders._checked_line`) die **Sichtbarkeit selbst**
 (`shop_orders.VISIBLE_FOR`) – Warenkorb, Kasse (`quote_cart`) und Bestellung (`place_order`) gleich. Nur ein ausdrücklich
