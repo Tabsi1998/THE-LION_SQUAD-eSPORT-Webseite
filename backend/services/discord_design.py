@@ -306,8 +306,32 @@ KINDS.update({
         },
     },
 })
+# Aufstiegs-Meldung (#2238): neue Löwenränge, gesammelt je zehn Minuten - ein Eintrag je Person (services/discord_rank_ups.py).
+KINDS["rank_up"] = {
+    "label": "Löwenrang: Aufstieg", "group": "Meldungen", "list": True, "max_rows": 20,
+    "hint": "Wenn jemand in einen neuen Löwenrang aufsteigt – mehrere Aufstiege innerhalb von zehn Minuten in einer Meldung, ohne Ping. Nur "
+            "öffentliche Profile, die „Aufstiege im Discord melden“ nicht abgewählt haben. Ab Rang 6 hängt der Bot den Server-Sticker „TLS Pokal“ an.",
+    "placeholders": {},
+    "row_placeholders": {
+        "name": ("Name der Person", "text", "Paula"),
+        "rang_name": ("Name des neuen Löwenrangs", "text", "Goldmähne"),
+        "rang_emoji": ("Emoji des neuen Löwenrangs – leer ohne das Emoji am Server", "raw", "{emoji:rang_06_goldmaehne}"),
+        "level": ("Erreichtes Level", "text", "25"),
+    },
+    "default": {
+        "color": "#FFD700",
+        "title": "🦁 Neuer Löwenrang",
+        "description": "{rows}",
+        "rows": "lines",
+        "row": "GG **{name}** – ab heute {rang_emoji} **{rang_name}**! (Level {level})",
+        "empty": "Gerade ist niemand aufgestiegen.",
+        "max_rows": 20,
+        "footer": {"text": "{club} · Löwenrang", "icon_url": "{logo}"},
+        "timestamp": True,
+    },
+}
 FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": BRAND_INT, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
-                   "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT}
+                   "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT, "rank_up": 0xFFD700}
 
 
 # ---------------------------------------------------------------- Platzhalter
@@ -648,6 +672,8 @@ def sample(kind: str, origin: str) -> tuple[dict, list[dict]]:
         if kind == "ranking":
             rows = [{**row, "medal": medal, "rank": str(rank), "name": name, "points": points}
                     for rank, (medal, name, points) in enumerate([("🥇", "Paula", "120,5"), ("🥈", "Leon", "80"), ("🥉", "Mira", "64")], start=1)]
+        elif kind == "rank_up":
+            rows = [row, {**row, "name": "Leon", "rang_name": "Rudel", "rang_emoji": "{emoji:rang_03_rudel}", "level": "10"}]
         elif kind == "events":
             rows = [row, {**row, "icon": "📅", "date": "Sa, 10.10.2026 · 19:00 Uhr", "name": "LAN-Party", "link": f"{origin}/events/lan-party", "kind": "Event", "state": "Plätze frei"}]
     if kind == "stream_live":

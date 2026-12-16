@@ -448,6 +448,18 @@ async def _safe_discord_embeds():
         _log_task_failure("discord_embeds", exc)
 
 
+async def _safe_discord_rank_ups():
+    """Aufstiegs-Meldung (#2238): ist der erste vorgemerkte Aufstieg zehn Minuten alt, alle in einer Meldung senden."""
+    try:
+        from database import get_db
+        from services.discord_rank_ups import flush_due
+        res = await flush_due(get_db())
+        if res.get("outcome"):
+            logger.info(f"[scheduler] discord_rank_ups {res}")
+    except Exception as exc:
+        _log_task_failure("discord_rank_ups", exc)
+
+
 async def _safe_discord_embeds_full():
     """Live-Einbettungen (#569): alle zehn Minuten jede Einbettung mit neuem „Stand“ schreiben."""
     try:
@@ -1508,6 +1520,8 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("discord_widget", _safe_discord_widget), IntervalTrigger(seconds=60), id="discord_widget",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_embeds", _safe_discord_embeds), IntervalTrigger(seconds=60), id="discord_embeds",
+                  max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("discord_rank_ups", _safe_discord_rank_ups), IntervalTrigger(seconds=60), id="discord_rank_ups",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_embeds_full", _safe_discord_embeds_full, lease_seconds=300.0), IntervalTrigger(minutes=10), id="discord_embeds_full",
                   max_instances=1, coalesce=True)

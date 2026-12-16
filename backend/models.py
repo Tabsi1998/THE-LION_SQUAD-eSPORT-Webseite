@@ -207,6 +207,8 @@ class UserUpdate(BaseModel):
     privacy_public_profile: Optional[bool] = None
     # Erfolge II (#619): „Erfolge öffentlich“ - Standard an; aus heißt: fremde sehen keine Erfolge.
     privacy_achievements_public: Optional[bool] = None
+    # Aufstiegs-Meldung (#2238): „Aufstiege im Discord melden“ - Standard an; aus heißt: der Bot nennt die Person nie.
+    privacy_rank_ups_public: Optional[bool] = None
     # Saison-Fundstücke (#678): auf dem öffentlichen Profil zeigen - Standard aus; nur Summen, nie „heute“.
     privacy_season_finds_public: Optional[bool] = None
     # Freunde beim Event (#1188): „Freunde sehen, wo ich angemeldet bin“ - Standard an, unter 14 Jahren aus.

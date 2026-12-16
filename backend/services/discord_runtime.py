@@ -775,12 +775,14 @@ class BotRunner:
             return {"ok": False, "reason": "error", "text": f"{type(exc).__name__}: {exc}"[:200], "channels": cached}
 
     async def send_embed(self, channel_id: str, embed: dict, buttons: list[dict] | None = None, *, content: str | None = None,
-                         mention_role_ids: list[str] | None = None, files: list[tuple[str, bytes]] | None = None) -> dict:
+                         mention_role_ids: list[str] | None = None, files: list[tuple[str, bytes]] | None = None,
+                         sticker_names: list[str] | None = None) -> dict:
         """Ein Embed in genau diesen Kanal (#566), auf Wunsch mit Link-Knöpfen darunter (#573). Kein Rückfall:
         ist der Bot aus oder darf er dort nicht schreiben, kommt der Grund zurück - den Text dazu kennt
         discord_service.REASON_TEXTS. ``content`` (#866) steht über dem Kasten; erwähnt wird darin höchstens
         ``mention_role_ids`` - nie @everyone, @here oder einzelne Personen. ``files`` (#575): Anhänge als (Name, Bytes),
-        im Embed über ``attachment://Name`` zu zeigen."""
+        im Embed über ``attachment://Name`` zu zeigen. ``sticker_names`` (#2238): Server-Sticker per Name, aus den Stickern
+        des Zielservers - fehlt einer dort, geht die Nachricht ohne ihn."""
         client = self._client
         if client is None or not self.connected:
             return {"ok": False, "reason": "bot_offline"}
@@ -797,7 +799,11 @@ class BotRunner:
         try:
             await self._reopen(channel)
             extra = {"files": attachments(files)} if files else {}
-            content, embed = await dressed(content, embed, self._guild_of(channel))
+            guild = self._guild_of(channel)
+            stickers = discord_emojis.guild_stickers(guild, sticker_names) if sticker_names else []
+            if stickers:
+                extra["stickers"] = stickers
+            content, embed = await dressed(content, embed, guild)
             message = await channel.send(content=content or None, embed=discord.Embed.from_dict(embed), view=link_view(buttons),
                                          allowed_mentions=allowed_mentions(mention_role_ids), **extra)
         except discord.Forbidden:

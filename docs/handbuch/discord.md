@@ -151,6 +151,19 @@ Steigt jemand auf, tauscht der Bot die Rolle gleich; wer die Verknüpfung trennt
 - Alte Level-Rollen anderer Bots (z. B. MEE6) bleiben stehen – löscht sie von Hand, sobald die
   Löwenrang-Rollen laufen.
 
+**Aufstiegs-Meldung** (seit Dezember 2026): Steigt jemand in einen neuen Löwenrang auf, gratuliert der Bot im
+Discord – „GG Paula – ab heute 🦁 Goldmähne! (Level 25)“. Einschalten unter „Meldungen“ → **„Löwenrang:
+Aufstieg“** (Vorgabe aus); der Kanal ist das Ziel **„Aufstiege“**, ohne eigenen Kanal geht es an Community.
+
+- Der Bot sammelt zehn Minuten: Mehrere Aufstiege in dieser Zeit stehen in einer Meldung. Niemand wird
+  gepingt, der Name steht nur als Text da.
+- Ab Rang 6 (Goldmähne) hängt er den Server-Sticker **„TLS Pokal“** an. Gibt es den Sticker am Server
+  nicht, kommt die Meldung ohne Sticker; fehlt das Rang-Emoji, steht der Name ohne Emoji da.
+- Genannt wird nur, wer ein öffentliches Profil hat. Unter Profil → Privatsphäre kann jede Person
+  **„Aufstiege im Discord melden“** ausschalten – dann nennt der Bot sie nie.
+- Den Text stellt ihr unter „Gestaltung“ → „Löwenrang: Aufstieg“ ein (`{name}`, `{rang_name}`,
+  `{rang_emoji}`, `{level}`). Jeder Rang wird je Person nur einmal gemeldet.
+
 ### 2.4 Kanäle anlegen und zuordnen
 
 Vorschlag für den Hauptserver – Namen frei wählbar:

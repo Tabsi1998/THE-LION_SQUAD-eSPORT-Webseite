@@ -8,11 +8,12 @@ import { formatWhen } from "@/lib/datetime";
 // fallen ohne eigenen Kanal auf „Community“ zurück; Vorstand und Betrieb sind privat und fallen nie
 // zurück - fehlt ihr Kanal, wird nichts gesendet. Bot aus = keine Meldung, kein Webhook-Rückfall.
 
-const TARGET_ORDER = ["community", "news", "events", "members", "board", "ops", "test"];
+const TARGET_ORDER = ["community", "news", "events", "rank_ups", "members", "board", "ops", "test"];
 const TARGET_HINTS = {
   community: "Standard für alles Öffentliche: Turnier-Meldungen (je Turnier ein Thread), Fast-Lap-Bestzeiten – und News und Events ohne eigenen Kanal.",
   news: "Veröffentlichte News.",
   events: "Angekündigte Events, Fast-Lap-Bestzeiten und Turnier-Meldungen: je Turnier eine Meldung im Kanal, alles Weitere im Thread darunter – Check-in, live, Bracket, Endstand.",
+  rank_ups: "Neue Löwenränge: „GG … – ab heute Goldmähne!“, mehrere Aufstiege in zehn Minuten in einer Meldung, ohne Ping. Ohne eigenen Kanal geht es an Community.",
   board: "Privat: neue Mitgliedsanträge und Kontaktanfragen – ohne Namen – und, wenn eingeschaltet, interne News und Events (nur Titel, Zeit und Ort). Ohne eigenen Kanal wird nichts gesendet.",
   ops: "Privat: rote Auto-Checks und neue Serverfehler (Betrieb & Logs → Alarme). Ohne eigenen Kanal wird nichts gesendet.",
   test: "Privat: Probe-Meldungen aus der Vorschau unten, mit Vermerk „Test“ (etwa #bot-test). Ohne eigenen Kanal wird nichts gesendet – nie in einen anderen Kanal.",

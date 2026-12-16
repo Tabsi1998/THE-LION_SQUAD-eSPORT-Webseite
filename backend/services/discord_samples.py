@@ -167,6 +167,16 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
               target="community", source="latest" if founded_on else "example",
               source_text=f"mit dem Gründungsdatum {format_moment(born)}" if founded_on else SOURCE_EXAMPLE)
 
+    # Aufstiegs-Meldung (#2238): zwei Beispiel-Aufstiege in einem Fenster, gestaltet wie gesendet.
+    from services import discord_design, discord_rank_ups
+
+    _values, rank_rows = discord_design.sample(discord_rank_ups.KIND, "")
+    rank_up = await discord_rank_ups.message(db, rank_rows)
+    await add(discord_rank_ups.EVENT_KEY, EVENTS[discord_rank_ups.EVENT_KEY]["label"], "public",
+              {"title": rank_up["embed"].get("title") or "", "description": rank_up["embed"].get("description") or "", "embed": rank_up["embed"],
+               "content": rank_up["content"], "color": rank_up["embed"].get("color"), "event_key": discord_rank_ups.EVENT_KEY},
+              target=discord_rank_ups.TARGET, source_text=SOURCE_EXAMPLE)
+
     # Nur für Mitglieder (#605): in den Mitgliederkanal - die letzte Mitglieder-News, das nächste Mitglieder-Event.
     members_post = await db.news_posts.find_one({"published": True, "visibility": "members"}, {"_id": 0}, sort=[("published_at", -1)])
     await add("news.members", EVENTS["news.members"]["label"], "members", await designed_news(db, members_post or {**_example_news(), "visibility": "members"}),

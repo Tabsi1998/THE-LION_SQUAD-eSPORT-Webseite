@@ -421,6 +421,15 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   `discord_rank_refresh.refresh_soon` stößt den Abgleich nach Rangwechsel, Prestige, Rücknahme und Trennen an (fünf Sekunden
   gesammelt). Stand je Server in `roles_sync.rank_roles` (`icons`, `missing`). Andere Rollen, auch alte
   MEE6-Level-Rollen, fasst der Bot nicht an. Das Rang-Emoji `{rang_emoji}` in Vorlagen kommt aus #2239.
+- **Aufstiegs-Meldung (#2238):** Ereignis `level.rank_up` (Vorgabe aus) ins öffentliche Ziel `rank_ups` („Aufstiege“,
+  Rückfall auf Community), ohne Spielbezug – also nur der Hauptserver. `xp._level_up` merkt einen Rangwechsel nach oben
+  in `discord_rank_ups` vor (eindeutig je `user_id:prestige:rank`, nie in der stillen Neuberechnung #2340); der Job
+  `discord_rank_ups` (jede Minute) sendet, sobald der älteste Eintrag zehn Minuten alt ist, alle offenen in einer
+  Meldung – je Person der höchste Rang. Genannt wird nur, wer `listed_accounts_query` erfüllt und
+  `users.privacy_rank_ups_public` nicht auf `false` hat (Profil → Privatsphäre); entschieden beim Senden. Vorlage
+  `rank_up` (Liste, Zeile je Person: `{name}`, `{rang_name}`, `{rang_emoji}`, `{level}`), kein Ping. Ab Rang 6
+  `sticker_names=["TLS Pokal"]`: `BotRunner.send_embed` sucht den Sticker per Name in `guild.stickers`
+  (`discord_emojis.guild_stickers`), fehlt er, geht die Nachricht ohne.
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an
   jede **volle** Meldung (`game_ping` → `discord_roles.ping_role_name` → `bot.role_id` auf genau dem Server,
