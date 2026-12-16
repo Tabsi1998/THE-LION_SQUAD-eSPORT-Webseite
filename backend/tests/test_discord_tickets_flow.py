@@ -4,7 +4,9 @@ Geprüft: ein Raum nur mit Schalter, Ziel und verknüpftem Konto; höchstens ein
 Rechte der Knöpfe (nur im eigenen Raum, Team = Rolle oder Vereinsverwaltung, die Person nur antworten und schließen);
 Antwort aus dem Admin geht in den Raum statt per Mail, ohne Raum wie bisher per Mail; Schließen mit Verlauf per
 Direktnachricht und Löschfrist; Löschen nach der Frist; Löschung der Anfrage räumt den Raum mit; /ticket aus dem Discord;
+höchstens drei offene Räume je Person über jeden Eingang (auch gleichzeitig) und /ticket je Stunde begrenzt;
 die eigene Liste zeigt keine Notiz und keine Discord-Kennungen; die Einstellungen nur mit Vereinsverwaltung."""
+import asyncio
 import pathlib
 import sys
 from datetime import timedelta
@@ -14,7 +16,7 @@ import pytest_asyncio
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from flow_harness import make_flow  # noqa: E402
+from flow_harness import InterleavedReads, make_flow  # noqa: E402
 from models import now_utc  # noqa: E402
 from services import discord_ticket_rooms, tickets  # noqa: E402
 from spam_forms import form_fields  # noqa: E402
@@ -321,6 +323,74 @@ async def test_ticket_command_from_discord(flow):
         await tickets.open_from_discord(flow.db, OWNER_DISCORD, GUILD, "general", "Hallo", "Eine Frage")
     result = await tickets.open_from_discord(flow.db, OWNER_DISCORD, GUILD, "general", "Hallo", "Eine Frage")
     assert result == tickets.TEXTS["too_many"]
+
+
+@pytest.mark.asyncio
+async def test_limit_applies_to_contact_form_and_inbox(flow):
+    """Die Grenze gilt in ``open_ticket`` - also auch für das Formular und „Raum öffnen“ in der Inbox (QA #3164)."""
+    owner = await person(flow, "Paula", discord_id=OWNER_DISCORD)
+    admin = await person(flow, "Vera", club=True)
+    await configure(flow)
+    sent = [await submit(flow, owner) for _ in range(tickets.MAX_OPEN_PER_PERSON)]
+    assert all(row["ticket"] for row in sent)
+    over = await submit(flow, owner)
+    assert over["ticket"] is None, "über der Grenze bleibt es eine Anfrage in der Inbox"
+    assert len(flow.rooms.created) == tickets.MAX_OPEN_PER_PERSON, "kein weiterer Kanal"
+    flow.act_as(admin)
+    refused = await flow.post(f"/api/tickets/contact/{over['id']}/open")
+    assert refused.status_code == 409 and refused.json()["detail"] == tickets.TEAM_TEXTS["too_many"]
+    assert len(flow.rooms.created) == tickets.MAX_OPEN_PER_PERSON
+    again = await flow.post(f"/api/tickets/contact/{sent[0]['id']}/open")
+    assert again.status_code == 200, "ein schon offener Raum zählt nicht gegen sich selbst"
+    await tickets.close_ticket(flow.db, await room_of(flow, sent[0]["id"]), "Vera")
+    opened_now = await flow.post(f"/api/tickets/contact/{over['id']}/open")
+    assert opened_now.status_code == 200 and opened_now.json()["state"] == "open", "nach dem Schließen geht der Raum auf"
+
+
+@pytest.mark.asyncio
+async def test_limit_holds_for_simultaneous_requests(flow):
+    """Zwei Anfragen gleichzeitig auf den letzten Platz: höchstens eine bekommt den Raum (vorher: beide)."""
+    owner = await person(flow, "Paula", discord_id=OWNER_DISCORD)
+    await configure(flow)
+    for _ in range(tickets.MAX_OPEN_PER_PERSON - 1):
+        await submit(flow, owner)
+    contacts = []
+    for index in range(2):
+        contact = {"id": f"race-{index}", "topic": "general", "subject": "Frage", "message": "Noch eine Frage", "user_id": owner["id"], "status": "new"}
+        await flow.db.contact_messages.insert_one(dict(contact))
+        contacts.append(contact)
+    gate = InterleavedReads(flow.db, "discord_tickets", parties=2, before=("insert_one",))
+    results = await asyncio.gather(*(tickets.open_ticket(gate, contact) for contact in contacts))
+    assert sum(bool(result["ok"]) for result in results) <= 1
+    assert {result["reason"] for result in results if not result["ok"]} == {"too_many"}
+    active = await flow.db.discord_tickets.count_documents({"user_id": owner["id"], "state": {"$in": ["opening", "open"]}})
+    assert active == tickets.MAX_OPEN_PER_PERSON and len(flow.rooms.created) == tickets.MAX_OPEN_PER_PERSON
+
+
+@pytest.mark.asyncio
+async def test_ticket_command_is_rate_limited_when_rooms_fail(flow, monkeypatch):
+    """Geht der Raum nicht auf (z. B. Recht fehlt), zählt die Grenze nicht - die Anfragen je Stunde schon, samt Vorstand."""
+    from services import discord_announcements
+
+    board: list[str] = []
+
+    async def count_board(_kind, text, *_args, **_kwargs):
+        board.append(text)
+
+    monkeypatch.setattr(discord_announcements, "notify_board", count_board)
+    owner = await person(flow, "Paula", discord_id=OWNER_DISCORD)
+    await configure(flow)
+    flow.rooms.fail_with = "forbidden"
+    answers = [await tickets.open_from_discord(flow.db, OWNER_DISCORD, GUILD, "general", "Hallo", "Eine Frage")
+               for _ in range(tickets.DISCORD_REQUESTS_PER_WINDOW + 2)]
+    assert all("ging nicht auf" in answer for answer in answers[: tickets.DISCORD_REQUESTS_PER_WINDOW])
+    assert answers[tickets.DISCORD_REQUESTS_PER_WINDOW:] == [tickets.TEXTS["too_fast"]] * 2
+    assert len(board) == tickets.DISCORD_REQUESTS_PER_WINDOW, "der Vorstand wird nicht weiter geweckt"
+    assert await flow.db.contact_messages.count_documents({"user_id": owner["id"]}) == tickets.DISCORD_REQUESTS_PER_WINDOW
+    old = (now_utc() - tickets.DISCORD_WINDOW - timedelta(minutes=1)).isoformat()
+    await flow.db.contact_messages.update_many({"user_id": owner["id"]}, {"$set": {"created_at": old}})
+    later = await tickets.open_from_discord(flow.db, OWNER_DISCORD, GUILD, "general", "Hallo", "Eine Frage")
+    assert "ging nicht auf" in later, "nach einer Stunde geht es wieder"
 
 
 @pytest.mark.asyncio

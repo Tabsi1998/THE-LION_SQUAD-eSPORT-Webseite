@@ -510,7 +510,9 @@ im Discord steht in `discord_tickets` (eine Zeile je Anfrage, eigene Löschfrist
 `backend/services/tickets.py`, discord.py-Schicht in `backend/services/discord_ticket_rooms.py`, Knöpfe
 (`tls-ticket:<reply|claim|close|reopen>:<Ticket>`), Formulare und `/ticket` in `services/discord_bot.py`,
 Routen unter `/api/tickets` (Einstellungen je Thema, öffnen/schließen/wieder öffnen aus der Inbox, `/mine` für
-die eigene Liste). Einstellungen in `settings.tickets`. Bedienung: [Handbuch 4.13](handbuch/discord.md#413-tickets-statt-mee6).
+die eigene Liste). Einstellungen in `settings.tickets`. Grenzen: `MAX_OPEN_PER_PERSON` prüft `open_ticket`
+selbst (alle Eingänge; erst Platz `opening` nehmen, dann die anderen zählen – nie mehr als die Grenze, auch
+gleichzeitig), `/ticket` zusätzlich `DISCORD_REQUESTS_PER_WINDOW` je Stunde. Bedienung: [Handbuch 4.13](handbuch/discord.md#413-tickets-statt-mee6).
 
 ## Für die Entwicklung
 

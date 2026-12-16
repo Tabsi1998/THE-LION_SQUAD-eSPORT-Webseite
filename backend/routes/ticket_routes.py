@@ -76,7 +76,7 @@ async def open_ticket_room(cid: str, me: dict = Depends(require_area("club"))):
     db = get_db()
     result = await tickets.open_ticket(db, await _contact(db, cid))
     if not result.get("ok"):
-        raise HTTPException(409, tickets.TEXTS.get(result.get("reason") or "", "Der Ticket-Raum gibt es schon oder ging nicht auf."))
+        raise HTTPException(409, tickets.team_text(result.get("reason"), "Der Ticket-Raum gibt es schon oder ging nicht auf."))
     return tickets.public_ticket(result["ticket"])
 
 

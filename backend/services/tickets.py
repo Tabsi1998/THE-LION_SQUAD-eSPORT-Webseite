@@ -10,6 +10,9 @@ per Mail beantwortet - wie bisher.
 
 **Eingänge:** das Kontaktformular (eingeloggt) und ``/ticket`` im Discord (nur verknüpft).
 
+**Spam-Schutz:** höchstens ``MAX_OPEN_PER_PERSON`` offene Räume je Person, geprüft in ``open_ticket`` - also für jeden Eingang.
+``/ticket`` zählt zusätzlich die Anfragen je Person und Stunde, auch gescheiterte (das Formular hat den Spam-Schutz).
+
 **Der Bot liest nicht mit** (Entscheidung Obmann, 07.12.2026): Antworten im Discord gehen über den Knopf „Antworten“ mit
 Formular, so landen sie in der Anfrage. Was im Admin beantwortet wird, postet der Bot in den Raum (statt einer Mail).
 Knöpfe: Antworten, Übernehmen, Schließen, Wieder öffnen. Beim Schließen bekommt die Person den Verlauf per Direktnachricht,
@@ -35,8 +38,14 @@ COLLECTION = "discord_tickets"
 SETTINGS_ID = "tickets"
 DEFAULT_DELETE_DAYS = 30
 MAX_DELETE_DAYS = 90
-# Aus dem Discord: so viele offene Tickets je Person - dann erst eines schließen.
+# So viele offene Räume je Person - für jeden Eingang (Formular, /ticket, „Raum öffnen“ in der Inbox). Wieder öffnen durch
+# das Team zählt nicht dagegen: das ist eine Entscheidung des Teams, kein neuer Raum.
 MAX_OPEN_PER_PERSON = 3
+ACTIVE_STATES = ("opening", "open")
+# /ticket je Person: so viele Anfragen in dieser Zeit - auch wenn der Raum nicht aufgeht (dann zählt die Grenze oben nicht,
+# jede Anfrage weckt aber den Vorstand). Das Formular hat dafür den Spam-Schutz (je IP und E-Mail).
+DISCORD_REQUESTS_PER_WINDOW = 5
+DISCORD_WINDOW = timedelta(hours=1)
 MODES = ("channel", "thread")
 ACTIONS = ("reply", "claim", "close", "reopen")
 CUSTOM_ID = re.compile(r"^tls-ticket:(?P<action>reply|claim|close|reopen):(?P<id>[0-9a-f-]{36})$")
@@ -59,6 +68,7 @@ TEXTS = {
     "forbidden": "Dem Bot fehlen Rechte: „Kanäle verwalten“ und „Berechtigungen verwalten“ in der Kategorie (Thread: „Private Threads erstellen“).",
     "bot_offline": "Der Bot ist nicht verbunden.",
     "too_many": f"Du hast schon {MAX_OPEN_PER_PERSON} offene Tickets – schließ erst eines, dann geht ein neues.",
+    "too_fast": "Du hast in der letzten Stunde schon einige Tickets angefragt – bitte später noch einmal.",
     "unknown_ticket": "Dieses Ticket gibt es nicht mehr.",
     "wrong_room": "Dieser Knopf gehört zu einem anderen Ticket.",
     "staff_only": "Das darf nur das Team dieses Tickets.",
@@ -68,6 +78,12 @@ TEXTS = {
     "deleted": "Der Ticket-Kanal ist schon gelöscht.",
     "empty": "Die Antwort ist leer.",
 }
+# Für Inbox und Admin: dieselben Gründe, an das Team gerichtet.
+TEAM_TEXTS = {"too_many": f"Die Person hat schon {MAX_OPEN_PER_PERSON} offene Tickets – erst eines schließen, dann geht dieser Raum auf."}
+
+
+def team_text(reason: str | None, fallback: str | None = None) -> str | None:
+    return TEAM_TEXTS.get(reason or "") or TEXTS.get(reason or "", fallback if fallback is not None else reason)
 
 
 # ---------------------------------------------------------------- Einstellungen
@@ -196,7 +212,7 @@ def public_ticket(ticket: dict | None) -> dict | None:
     if not ticket:
         return None
     return {"id": ticket["id"], "state": ticket.get("state"), "mode": ticket.get("mode"), "url": channel_url(ticket),
-            "error": TEXTS.get(ticket.get("reason") or "", ticket.get("reason")) if ticket.get("state") == "failed" else None,
+            "error": team_text(ticket.get("reason")) if ticket.get("state") == "failed" else None,
             "claimed_by_name": ticket.get("claimed_by_name") or "", "created_at": ticket.get("created_at"),
             "closed_at": ticket.get("closed_at"), "delete_after": ticket.get("delete_after"), "deleted_at": ticket.get("deleted_at")}
 
@@ -209,6 +225,7 @@ async def ensure_indexes(db) -> None:
     await db.discord_tickets.create_index("contact_id", unique=True)
     await db.discord_tickets.create_index([("state", 1), ("delete_after", 1)])
     await db.discord_tickets.create_index("channel_id")
+    await db.discord_tickets.create_index([("user_id", 1), ("state", 1)])
 
 
 async def discord_id_of(db, user_id: str | None) -> str:
@@ -258,6 +275,8 @@ async def open_ticket(db, contact: dict) -> dict:
     discord_user_id = await discord_id_of(db, contact.get("user_id"))
     if not discord_user_id:
         return {"ok": False, "reason": "not_linked"}
+    if await _active_count(db, contact["user_id"], other_than=contact["id"]) >= MAX_OPEN_PER_PERSON:
+        return {"ok": False, "reason": "too_many"}
     now = now_utc().isoformat()
     ticket = {"id": new_id(), "contact_id": contact["id"], "user_id": contact.get("user_id"), "discord_user_id": discord_user_id,
               "topic": contact.get("topic"), "guild_id": route["guild_id"], "parent_id": route["parent_id"], "role_id": route["role_id"],
@@ -276,6 +295,12 @@ async def open_ticket(db, contact: dict) -> dict:
         if claimed.modified_count != 1:
             return {"ok": False, "reason": "exists", "ticket": existing}
         ticket = {**existing, **fresh, "state": "opening"}
+    # Erst den Platz nehmen („opening“), dann alle anderen zählen: von zwei gleichzeitigen Anfragen sieht die später zählende
+    # die andere schon - über die Grenze kommt so nie jemand (im ungünstigsten Fall gehen beide nicht auf, die Anfragen bleiben
+    # in der Inbox). MongoDB kennt kein „zähle und füge ein“ in einem Schritt.
+    if await _active_count(db, ticket["user_id"], other_than=contact["id"]) >= MAX_OPEN_PER_PERSON:
+        await db.discord_tickets.update_one({"id": ticket["id"], "state": "opening"}, {"$set": {"state": "failed", "reason": "too_many"}})
+        return {"ok": False, "reason": "too_many", "ticket": {**ticket, "state": "failed", "reason": "too_many"}}
     created = await rooms.create_room(guild_id=ticket["guild_id"], parent_id=ticket["parent_id"], mode=ticket["mode"],
                                       name=room_name(ticket["id"]), discord_user_id=discord_user_id, role_id=ticket["role_id"])
     if not created.get("ok"):
@@ -286,6 +311,14 @@ async def open_ticket(db, contact: dict) -> dict:
     await db.discord_tickets.update_one({"id": ticket["id"]}, {"$set": {"state": "open", "channel_id": created["channel_id"], "opened_at": now_utc().isoformat()}})
     await _post(ticket, opening_embed(contact, ticket["id"]), buttons=room_buttons(ticket["id"], "open"), mention_role=True)
     return {"ok": True, "ticket": ticket}
+
+
+async def _active_count(db, user_id: str, *, other_than: str | None = None) -> int:
+    """Offene (und gerade aufgehende) Räume der Person - ohne den zur Anfrage ``other_than``."""
+    query: dict = {"user_id": user_id, "state": {"$in": list(ACTIVE_STATES)}}
+    if other_than:
+        query["contact_id"] = {"$ne": other_than}
+    return await db.discord_tickets.count_documents(query)
 
 
 async def open_for_contact(db, contact: dict) -> dict | None:
@@ -494,8 +527,8 @@ async def open_from_discord(db, discord_user_id, guild_id, topic: str, subject: 
     subject, message = plain(subject, 200).replace("\n", " "), plain(message)
     if len(subject) < 2 or len(message) < 5:
         return "Betreff mindestens 2, Nachricht mindestens 5 Zeichen."
-    open_count = await db.discord_tickets.count_documents({"user_id": user_id, "state": {"$in": ["opening", "open"]}})
-    if open_count >= MAX_OPEN_PER_PERSON:
+    # Vorab, damit keine Anfrage entsteht, die keinen Raum bekommt. Verbindlich prüft ``open_ticket``.
+    if await _active_count(db, user_id) >= MAX_OPEN_PER_PERSON:
         return TEXTS["too_many"]
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "display_name": 1, "username": 1, "email": 1}) or {}
     now = now_utc().isoformat()
@@ -504,6 +537,13 @@ async def open_from_discord(db, discord_user_id, guild_id, topic: str, subject: 
                "created_at": now, "status_changed_at": now, "answered_at": None, "answered_by": None, "internal_note": "", "assigned_to": None,
                "source": "discord"}
     await db.contact_messages.insert_one(dict(contact))
+    # Je Person und Stunde - gezählt wird mit der eigenen, schon gespeicherten Anfrage. Gleichzeitige Anfragen über der
+    # Grenze sehen alle den vollen Stand und fallen alle heraus; durch kommt nie mehr als erlaubt.
+    since = (now_utc() - DISCORD_WINDOW).isoformat()
+    recent = await db.contact_messages.count_documents({"user_id": user_id, "source": "discord", "created_at": {"$gte": since}})
+    if recent > DISCORD_REQUESTS_PER_WINDOW:
+        await db.contact_messages.delete_one({"id": contact["id"]})
+        return TEXTS["too_fast"]
     from services.discord_announcements import notify_board
 
     await notify_board("contact.request", f"Thema: {topic_label(topic)} (Ticket aus dem Discord)")

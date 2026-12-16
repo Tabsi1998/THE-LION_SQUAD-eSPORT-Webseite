@@ -553,8 +553,14 @@ dort und „Noch einmal öffnen“ versucht es neu. „Geschlossen“ als Status
 **Schließen:** Die Person bekommt den Verlauf per Direktnachricht, der Raum wird gesperrt (Thread) bzw.
 in `geschlossen-…` umbenannt (Kanal) und **nach 30 Tagen gelöscht** (einstellbar 1–90, täglicher Job
 `ops_retention`). Der Verlauf bleibt in der Inbox, bis deren Aufbewahrung ihn löscht. Wer eine Anfrage
-löscht, löscht beim nächsten Lauf auch den Raum. Aus dem Discord hat jede Person höchstens drei offene
-Tickets.
+löscht, löscht beim nächsten Lauf auch den Raum.
+
+**Spam-Schutz:** Jede Person hat höchstens **drei offene Tickets** – egal ob aus dem Kontaktformular, mit
+`/ticket` oder über „Raum öffnen“ in der Inbox. Eine vierte Anfrage landet in der Inbox ohne Raum;
+„Raum öffnen“ nennt dann den Grund und geht wieder, sobald eines der Tickets geschlossen ist. Mit `/ticket` sind außerdem
+höchstens **fünf Anfragen je Stunde** möglich, auch wenn der Raum gar nicht aufgeht (etwa weil dem Bot ein
+Recht fehlt) – so weckt niemand den Vorstand im Minutentakt. Wieder öffnen durch das Team zählt nicht gegen
+die Grenze.
 
 ## 5. Hauptserver und Unterserver
 
