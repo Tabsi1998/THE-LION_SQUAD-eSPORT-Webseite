@@ -8,7 +8,7 @@ import { applicationCard, simpleExitLine, type ExitRequest, type OwnApplication 
 import { openLink } from "../../lib/openLink";
 import { validWishedDay } from "../../lib/selfService";
 import { Toggle, WEB_BASE_URL } from "./profile/parts";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Eigene Mitgliedschaft ohne Dolibarr in der App (#2173 Teil 2, wie im Web aus #2125): dieselben Routen und Texte wie
 // frontend/src/pages/user/MyMembershipPage.jsx (NumberVisibilityCard, SimpleExitCard) und MembershipApplyPage.jsx.
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   label: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1,
     textTransform: "uppercase",
   },

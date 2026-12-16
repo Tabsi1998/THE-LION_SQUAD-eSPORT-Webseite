@@ -24,7 +24,7 @@ import { isGuestUser } from "../../live";
 import { navigateToUrl, openSignIn, openTab, targetFromUrl } from "../../navigation/rootNavigation";
 import { BEREICH } from "../../lib/meinBereich";
 import type { LooseNavigation, ProfileTabKey } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { PersonalReferenceData, PersonalReferenceItem, PrizePickup, Team } from "../../types";
 import { prizeCounts } from "./MyPrizesScreen";
 import { ProfileView, type PublicProfilePayload } from "./PublicProfileScreen";
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   privateTitle: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1.6,
     textTransform: "uppercase",

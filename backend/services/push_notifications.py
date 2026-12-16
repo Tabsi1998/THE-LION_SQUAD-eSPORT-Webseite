@@ -153,8 +153,18 @@ def _legacy_channel_for_kind(kind: str | None) -> str:
     return "default"
 
 
-def channel_for_device(kind: str | None, channel_set: int | None) -> str:
-    return _channel_for_kind(kind) if int(channel_set or 0) >= PUSH_CHANNEL_SET else _legacy_channel_for_kind(kind)
+# Aufruf-Ton „Normaler Ton“ (#1164): Android ändert den Ton eines Kanals nach dem Anlegen nie mehr. Wer am Gerät statt
+# des Gongs den normalen Ton wählt, bekommt die Aufrufe deshalb über einen zweiten Kanal. Die App meldet die Wahl beim
+# Registrieren des Geräts mit (``call_sound``). Eine ältere App meldet nichts und behält den Gong.
+CALL_CHANNEL = "lion_calls"
+CALL_CHANNEL_PLAIN = "lion_calls_plain"
+
+
+def channel_for_device(kind: str | None, channel_set: int | None, call_sound: str | None = None) -> str:
+    if int(channel_set or 0) < PUSH_CHANNEL_SET:
+        return _legacy_channel_for_kind(kind)
+    channel = _channel_for_kind(kind)
+    return CALL_CHANNEL_PLAIN if channel == CALL_CHANNEL and call_sound == "plain" else channel
 
 
 # App-Sperre am Gerät (#1052): der Push sagt nur, dass etwas da ist. Den Inhalt lädt die App nach dem Entsperren.
@@ -175,7 +185,7 @@ def _push_payload(notification: dict[str, Any], row: dict[str, Any]) -> dict[str
         "to": row.get("token"),
         "sound": "default",
         # Je Gerät der passende Kanal (#1138): neue App - neue Kanäle, alte App - die zwei alten.
-        "channelId": channel_for_device(kind, row.get("channel_set")),
+        "channelId": channel_for_device(kind, row.get("channel_set"), row.get("call_sound")),
         "priority": "high",
     }
     if row.get("private_content"):
@@ -307,7 +317,7 @@ async def send_mobile_push_for_notification(notification: dict[str, Any]) -> int
     db = get_db()
     tokens = await db.mobile_push_tokens.find(
         {"user_id": user_id, "enabled": {"$ne": False}},
-        {"_id": 0, "token": 1, "channel_set": 1, "private_content": 1},
+        {"_id": 0, "token": 1, "channel_set": 1, "call_sound": 1, "private_content": 1},
     ).to_list(TOKENS_PER_USER)
     valid = [row for row in tokens if _is_expo_token(row.get("token"))]
     if not valid:
@@ -336,7 +346,7 @@ async def send_mobile_push_batch(notifications: list[dict[str, Any]]) -> dict[st
     by_user: dict[str, list[dict[str, Any]]] = {}
     async for row in db.mobile_push_tokens.find(
         {"user_id": {"$in": user_ids}, "enabled": {"$ne": False}},
-        {"_id": 0, "user_id": 1, "token": 1, "channel_set": 1, "private_content": 1},
+        {"_id": 0, "user_id": 1, "token": 1, "channel_set": 1, "call_sound": 1, "private_content": 1},
     ):
         rows = by_user.setdefault(row.get("user_id"), [])
         if len(rows) < TOKENS_PER_USER and _is_expo_token(row.get("token")):

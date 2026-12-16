@@ -1,0 +1,30 @@
+# Uptime Kuma: Erreichbarkeits-Wächter für lionsquad.at, API, Discord-Bot und OmniFM (#3058).
+#
+# Läuft getrennt von der Website (eigenes Projekt, eigene Daten), am besten auf einem anderen Rechner als die
+# Website selbst - sonst fällt der Wächter mit aus. Rootless Docker genügt, kein Port nach außen: Die Oberfläche
+# hängt nur an 127.0.0.1 (Zugriff per SSH-Tunnel oder Reverse-Proxy mit Anmeldung).
+#   docker compose -f deploy/uptime-kuma/docker-compose.yml up -d
+# Einrichtung der Prüfpunkte: docs/UPTIME_KUMA.md (Skript scripts/uptime-kuma-sync.py).
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KUMA_PORT:-3001}:3001"
+    environment:
+      # Kuma 2 fragt beim ersten Start sonst im Browser nach der Datenbank; SQLite genügt für ein Dutzend Prüfpunkte.
+      UPTIME_KUMA_DB_TYPE: sqlite
+    volumes:
+      - kuma-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "extra/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  kuma-data:

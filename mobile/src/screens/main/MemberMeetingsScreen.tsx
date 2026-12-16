@@ -14,7 +14,7 @@ import { addToDeviceCalendar } from "../../lib/deviceCalendar";
 import type { CalendarItem } from "../../lib/calendar";
 import { formatDate } from "../../lib/format";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Versammlungen und Abstimmungen (#327): dieselben Daten wie auf lionsquad.at/members/meetings - alles aus
 // der Vereinsakte (Vereine 1.4). Zu-/Absage, Anträge und Stimmen gehen durch den Server an das Modul; eine
@@ -312,8 +312,8 @@ const styles = StyleSheet.create({
   open: { borderColor: "rgba(35,170,225,0.6)" },
   upcoming: { borderColor: "rgba(255,215,0,0.45)" },
   sectionTitle: { marginTop: 8 },
-  eyebrow: { fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: colors.gold },
-  label: { fontSize: 11, letterSpacing: 1, textTransform: "uppercase", marginTop: 4 },
+  eyebrow: { fontSize: typeScale.label, letterSpacing: 2, textTransform: "uppercase", color: colors.gold },
+  label: { fontSize: typeScale.label, letterSpacing: 1, textTransform: "uppercase", marginTop: 4 },
   agenda: { gap: 2 },
   link: { flexDirection: "row", alignItems: "center", gap: 6 },
   linkText: { color: colors.cyan },

@@ -20,7 +20,7 @@ import {
   type FrameVariant,
 } from "../lib/loewenRang";
 import { useOverlayOpen, useScreenFocused } from "../seasons/screenFocus";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 import { frameImage } from "./loewenRangImages";
 import { useReduceMotion } from "./motion/useReduceMotion";
 import { BURST_SECONDS, drawBurst, drawSignature, signatureVisible, type SignatureScene } from "./loewenRangSignature";
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   },
   stars: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1.5,
     lineHeight: 13,
     textShadowColor: "rgba(255,215,0,0.6)",
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.9,
   },
   tagTextSmall: {
-    fontSize: 10,
+    fontSize: typeScale.label,
     letterSpacing: 1.6,
   },
   pips: {

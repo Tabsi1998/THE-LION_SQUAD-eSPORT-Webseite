@@ -128,10 +128,10 @@ async def request(db, user: dict, items: list[dict]) -> dict:
     return await status(db, user, items)
 
 
-def _image_view(doc: dict, view: dict) -> dict:
+def _image_view(doc: dict, view: dict, base: str | None = None) -> dict:
     widths = sorted(int(width) for width in view.get("files") or {})
     default = next((width for width in widths if width >= 960), widths[-1]) if widths else None
-    url = f"/api/shop/checkout/mockups/{doc['id']}/{view['view']}"
+    url = f"{base or '/api/shop/checkout/mockups'}/{doc['id']}/{view['view']}"
     return {"view": view["view"], "view_label": shop_mockups.view_label(view["view"]),
             "width": view.get("width"), "height": view.get("height"),
             "src": f"{url}/{default}.webp" if default else None,
@@ -173,6 +173,38 @@ async def file_for(db, user: dict, mockup_id: str, view: str, name: str) -> Path
     if not match or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", str(mockup_id or "")):
         return None
     doc = await db[COLLECTION].find_one({"id": mockup_id, "user_id": user["id"], "state": "done"}, {"_id": 0})
+    for item in (doc or {}).get("views") or []:
+        if item.get("view") == view:
+            path = shop_mockups.path_of((item.get("files") or {}).get(match.group(1)))
+            return path if path is not None and path.is_file() else None
+    return None
+
+
+# ================================================================ Finanzen: Mockup zur Bestellung (#1723)
+
+async def for_order(db, order_id: str, items: list[dict]) -> dict[str, list[dict]]:
+    """Je Position mit Gamertag die Ansichten ihres Mockups - genau das Bild, das der Käufer vor dem Bestellen gesehen
+    hat (Schlüssel aus Variante, Gamertag und Aufbau). Nach der Aufbewahrung (90 Tage nach dem Abschluss) fehlt es."""
+    lines = [item for item in items if item.get("gamertag") and item.get("variant_id")]
+    if not lines:
+        return {}
+    docs = await db[COLLECTION].find({"order_id": order_id, "state": "done"}, {"_id": 0}).to_list(100)
+    base = f"/api/admin/shop/orders/{order_id}/mockups"
+    out: dict[str, list[dict]] = {}
+    for item in lines:
+        doc = next((row for row in docs if row.get("variant_id") == item["variant_id"] and row.get("key")
+                    == line_key(item["variant_id"], item["gamertag"], str(row.get("fingerprint") or ""))), None)
+        if doc and _ready(doc):
+            out[item["id"]] = [_image_view(doc, view, base) for view in doc["views"]]
+    return out
+
+
+async def order_file(db, order_id: str, mockup_id: str, view: str, name: str) -> Path | None:
+    """Die Bilddatei eines Mockups, das zu dieser Bestellung gehört - sonst ``None``."""
+    match = re.fullmatch(r"(\d{2,4})\.webp", str(name or ""))
+    if not match or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", str(mockup_id or "")):
+        return None
+    doc = await db[COLLECTION].find_one({"id": mockup_id, "order_id": order_id, "state": "done"}, {"_id": 0})
     for item in (doc or {}).get("views") or []:
         if item.get("view") == view:
             path = shop_mockups.path_of((item.get("files") or {}).get(match.group(1)))

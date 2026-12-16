@@ -74,6 +74,9 @@ BACKEND_READS_PREFIXES = (
     "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
     # test_achievement_scenes_flow.py (#2741): je Szene eine Datei unter scenes/sets, benannt nach scene_id.
     "frontend/src/components/achievements/scenes/sets/",
+    # test_uptime_kuma_config_unit.py (#3058): Prüfpunkte (monitors.json) und docker-compose.yml des Wächters. Die
+    # Compose-Datei löst sonst nur Frontend und Container aus, nicht den Backend-Test, der sie liest.
+    "deploy/uptime-kuma/",
 )
 BACKEND_READS = {
     "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten

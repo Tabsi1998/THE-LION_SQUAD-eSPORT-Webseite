@@ -254,6 +254,7 @@ const MembershipApplyPage = lazyPage(() => import("@/pages/public/MembershipAppl
 const AdminSponsorsPage = lazyPage(() => import("@/pages/admin/AdminSponsorsPage"));
 const AdminPartnersPage = lazyPage(() => import("@/pages/admin/AdminPartnersPage"));
 const AdminStickersPage = lazyPage(() => import("@/pages/admin/AdminStickersPage"));
+const AdminMemberUpdatesPage = lazyPage(() => import("@/pages/admin/AdminMemberUpdatesPage"));
 const AdminAdventPage = lazyPage(() => import("@/pages/admin/AdminAdventPage"));
 const AdminEasterHuntPage = lazyPage(() => import("@/pages/admin/AdminEasterHuntPage"));
 const EasterHuntPage = lazyPage(() => import("@/pages/public/EasterHuntPage"));
@@ -594,6 +595,7 @@ function App() {
           <Route path="/admin/achievements" element={<ProtectedRoute requireArea="content"><AdminAchievementsPage /></ProtectedRoute>} />
           <Route path="/admin/achievements/preview" element={<Navigate to="/admin/achievements?tab=preview" replace />} />
           <Route path="/admin/stickers" element={<ProtectedRoute requireArea="content"><AdminStickersPage /></ProtectedRoute>} />
+          <Route path="/admin/was-ist-neu" element={<ProtectedRoute requireArea="content"><AdminMemberUpdatesPage /></ProtectedRoute>} />
           <Route path="/admin/advent" element={<ProtectedRoute requireArea={["content", "club"]}><AdminAdventPage /></ProtectedRoute>} />
           <Route path="/admin/ostern" element={<ProtectedRoute requireArea={["content", "club"]}><AdminEasterHuntPage /></ProtectedRoute>} />
           <Route path="/admin/membership-applications" element={<ProtectedRoute requireArea="club"><AdminMembershipApplicationsPage /></ProtectedRoute>} />

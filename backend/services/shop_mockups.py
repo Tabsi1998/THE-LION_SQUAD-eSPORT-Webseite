@@ -711,6 +711,18 @@ async def buyer_images(db, product: dict) -> list[dict]:
             for row in _ordered(rows)]
 
 
+async def color_images(db, product_id: str, color: str | None) -> list[dict]:
+    """Finanzen (#1723): die aktuellen Bilder des Produkts in einer Farbe (auch nicht freigegebene) mit den Adressen
+    des Admins - für Positionen ohne eigenes Mockup. Es ist der Stand von heute, nicht der beim Bestellen."""
+    product = await shop_catalog.get_product(db, product_id) if product_id else None
+    if not product or not color:
+        return []
+    rows = await db[IMAGES].find({"product_id": product_id, "color": color, "superseded_at": None},
+                                 {"_id": 0}).to_list(100)
+    url_of = lambda item, width: f"/api/admin/shop/products/{product_id}/images/{item['id']}/{width}.webp"  # noqa: E731
+    return [_view(row, product, url_of) for row in _ordered([row for row in rows if files_exist(row)])]
+
+
 async def buyer_file(db, product: dict, image_id: str, name: str) -> Path | None:
     """Die Datei hinter der Bildadresse eines Produkts - nur freigegeben, nicht ersetzt, nur die abgelegten Breiten."""
     match = re.fullmatch(r"(\d{2,4})\.webp", str(name or ""))

@@ -244,7 +244,10 @@ Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mi
 Textseiten (Teil 2): Datenschutz, Impressum, Nutzungsbedingungen und „Neu“ in `tls-read`; FAQ, Hilfe-Thema und Kontakt
 behalten ihre Breite (`max-w-4xl`, Raster, Bilder, Formular), stehen aber links an der Kante. Teil 3: Partner, Saison,
 aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Serien links mit eigener Breite; leere
-Zustände von Teams und Turnier in `tls-read`. Die übrigen Seitengruppen folgen in eigenen PRs.
+Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
+Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
+Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
+und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
 
 ## Lesetext (#1308)
 

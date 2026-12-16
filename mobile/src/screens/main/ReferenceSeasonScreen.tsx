@@ -32,7 +32,7 @@ import {
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { openWebsite } from "../../lib/openLink";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors } from "../../theme";
+import { colors, typeScale } from "../../theme";
 
 // Saison einer Serie (#1945) nach dem freigegebenen Entwurf „AppSaison“ (21.10.2026), nur lesen: Kopf mit Art, Titel und
 // Kennzahlen (ohne Nullen), dann je Art eigene Reiter - Rennliga: Kalender, Tabelle (Fahrer/Teams), Fahrer (Vereins-
@@ -164,8 +164,8 @@ export function ReferenceSeasonScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
   head: { borderBottomColor: ink.line, borderBottomWidth: 1, gap: 10, paddingBottom: 14, paddingHorizontal: 16, paddingTop: 18 },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "800", letterSpacing: 2.4, textTransform: "uppercase" },
-  title: { color: ink.text, fontSize: 24, fontWeight: "900", lineHeight: 27, textTransform: "uppercase" },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2.4, textTransform: "uppercase" },
+  title: { color: ink.text, fontSize: 24, fontWeight: "900", lineHeight: 27 },
   figures: { flexDirection: "row", gap: 8, paddingTop: 4 },
   figure: { flex: 1, minWidth: 0 },
   figureValue: { color: ink.text, fontSize: 24, fontVariant: ["tabular-nums"], fontWeight: "800", lineHeight: 28 },

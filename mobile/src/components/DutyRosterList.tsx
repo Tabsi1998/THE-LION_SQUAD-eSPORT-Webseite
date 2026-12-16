@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { rosterLine, rosterRows, rosterTarget, type DutyRosterRow } from "../lib/dutyRoster";
 import { upperDe } from "../lib/format";
-import { colors, radius, roles } from "../theme";
+import { colors, radius, roles, typeScale } from "../theme";
 import { Press } from "./motion";
 import { Body, Muted } from "./Text";
 
@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 },
   chipBrand: { backgroundColor: "rgba(35,170,225,0.12)" },
   chipQuiet: { backgroundColor: "rgba(255,255,255,0.06)" },
-  chipText: { fontSize: 11, fontWeight: "800", letterSpacing: 0.6 },
+  chipText: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 0.6 },
 });

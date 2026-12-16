@@ -8,7 +8,7 @@ import {
   settleSentence, showsProposal, sortedIncidents, stateSentence, type Incident, type IncidentForm, type IncidentInfo, type MapStateRow,
 } from "../../lib/leagueIncidents";
 import type { LeagueBlock, LeaguePerson } from "../../lib/leagueGames";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { ProofListCard } from "../results/ProofListCard";
@@ -326,7 +326,7 @@ export function IncidentPanel({ league, matchId, busy, run, onChanged }: { leagu
 
 const styles = StyleSheet.create({
   badge: { borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
+  badgeText: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase" },
   bar: { backgroundColor: roles.honor, borderRadius: 3, height: 6 },
   barTrack: { backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 3, height: 6, overflow: "hidden" },
   box: { borderRadius: radius.lg, borderWidth: 1, gap: 8, padding: 12 },
@@ -338,8 +338,8 @@ const styles = StyleSheet.create({
   chip: { borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.lg, borderWidth: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 12, paddingVertical: 8 },
   countdown: { fontSize: 20, fontVariant: ["tabular-nums"], fontWeight: "900" },
   cyan: { color: colors.cyan, fontWeight: "800" },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
-  eyebrowCyan: { color: colors.cyan, fontSize: 11, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
+  eyebrowCyan: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
   incident: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 8, padding: 12 },
   incidentAgreed: { borderColor: "rgba(31,208,142,0.4)" },
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   stackSmall: { gap: 4 },
   strong: { fontWeight: "900" },
   strongMuted: { color: colors.white, fontWeight: "800" },
-  title: { fontWeight: "900", textTransform: "uppercase" },
+  title: { fontWeight: "900" },
   warn: { color: roles.warn, fontWeight: "800" },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
 });

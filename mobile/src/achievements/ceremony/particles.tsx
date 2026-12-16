@@ -31,8 +31,9 @@ const rnd = (rng: () => number, min: number, max: number) => min + rng() * (max 
  * (#2742): alles platzt rund aus `origin` - die Teilchen einer Medaille beim Antippen und beim Aufsetzen in der
  * Verleihung; `burst` ist die Reichweite (Legendär beim Antippen 2).
  */
-export function spawnParticles({ kind = "confetti", count = 40, width = 400, height = 800, rng = Math.random, origin = null, burst = 0 }: { kind?: string; count?: number; width?: number; height?: number; rng?: () => number; origin?: { x: number; y: number } | null; burst?: number }): Particle[] {
-  const colors = PALETTES[kind] || PALETTES.confetti;
+export function spawnParticles({ kind = "confetti", count = 40, width = 400, height = 800, rng = Math.random, origin = null, burst = 0, colors: own = null }: { kind?: string; count?: number; width?: number; height?: number; rng?: () => number; origin?: { x: number; y: number } | null; burst?: number; colors?: string[] | null }): Particle[] {
+  // Eigene Farben einer Szene (Teil B3b, `burst.colors` im Web) - sonst die Farben der Art.
+  const colors = own && own.length ? own : PALETTES[kind] || PALETTES.confetti;
   const cx = origin?.x ?? width / 2;
   const cy = origin?.y ?? height / 2;
   const falling = !burst && (kind === "confetti" || kind === "leaf");
@@ -114,8 +115,9 @@ function Sprite({ index, particles, particle }: { index: number; particles: Shar
 }
 
 /** Die Partikel-Ebene über der Bühne: einmal gespawnt, läuft bis alle verglüht sind, dann steht der Takt. */
-export function CeremonyParticles({ kind, count, width, height, origin, running = true, seed = Math.random, burst = 0, testID = "ceremony-particles" }: { kind: string; count: number; width: number; height: number; origin?: { x: number; y: number } | null; running?: boolean; seed?: () => number; burst?: number; testID?: string }) {
-  const initial = useMemo(() => spawnParticles({ kind, count, width, height, origin, rng: seed, burst }), [kind, count, width, height, origin?.x, origin?.y, burst]); // eslint-disable-line react-hooks/exhaustive-deps
+export function CeremonyParticles({ kind, count, width, height, origin, running = true, seed = Math.random, burst = 0, colors = null, testID = "ceremony-particles" }: { kind: string; count: number; width: number; height: number; origin?: { x: number; y: number } | null; running?: boolean; seed?: () => number; burst?: number; colors?: string[] | null; testID?: string }) {
+  const colorKey = colors ? colors.join(",") : "";
+  const initial = useMemo(() => spawnParticles({ kind, count, width, height, origin, rng: seed, burst, colors }), [kind, count, width, height, origin?.x, origin?.y, burst, colorKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const particles = useSharedValue<Particle[]>(initial);
   // Sind alle Teilchen verglüht, hält der Takt an (Review #2742) - sonst liefe je Bild ein leerer Schritt weiter.
   const [spent, setSpent] = useState(false);

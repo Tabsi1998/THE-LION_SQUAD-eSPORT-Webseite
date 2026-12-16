@@ -20,7 +20,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useCanonicalSlugRedirect, useSlugAlias } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { seoTextPreview } from "@/lib/textPreview";
-import { Pin, ArrowLeft, ArrowRight, Calendar, Trophy, Users, Flag, Clock, Link2, Share2, MessageCircle, Newspaper, User, Smartphone } from "lucide-react";
+import { Pin, ArrowLeft, ArrowRight, Calendar, Trophy, Users, Flag, Clock, Link2, Share2, MessageCircle, Newspaper, User } from "lucide-react";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 
@@ -118,23 +118,16 @@ function PreviewBand({ preview, postId }) {
   );
 }
 
-// „Nur App“ (#1532): statt des Beitrags ein Hinweis auf die LionsAPP - mit Store-Knopf, sobald der Link gepflegt ist
-// (Einstellungen → Marke), sonst ein ruhiger Satz wie im Footer.
+// „Nur App“ (#1532): statt des Beitrags ein Hinweis auf die LionsAPP - Google Play, sobald der Link gepflegt ist
+// (Einstellungen → Marke), fürs iPhone der App Store oder die TestFlight-Beta (#3080).
 function AppOnlyStores() {
   const [branding, setBranding] = useState(() => getCachedBranding() || {});
   useEffect(() => onBrandingUpdated((next) => setBranding(next || {})), []);
   const stores = footerButtons(branding);
-  if (!stores.playStoreUrl && !stores.appStoreUrl) {
-    return (
-      <p data-testid="news-app-only-soon" className="mt-5 inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-        <Smartphone className="w-4 h-4" aria-hidden="true" /> {stores.bothSoonLabel}
-      </p>
-    );
-  }
   return (
     <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
       {stores.playStoreUrl && <StoreButton href={stores.playStoreUrl} testId="news-app-only-play" />}
-      {stores.appStoreUrl && <StoreButton href={stores.appStoreUrl} small="Laden im" big="App Store" icon="apple" testId="news-app-only-appstore" />}
+      {stores.appStoreUrl && <StoreButton href={stores.appStoreUrl} small={stores.appStoreSmall} big={stores.appStoreBig} icon="apple" testId="news-app-only-appstore" />}
     </div>
   );
 }

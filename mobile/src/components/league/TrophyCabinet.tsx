@@ -8,7 +8,7 @@ import {
   ALL, EMBLEM_LIMIT, NO_FILTER, activeFilters, competitionLine, filterTrophies, fitsEmblem, kindLabel, shownEmblems, sortTrophies, toggleEmblem,
   trophyCount, trophyDate, trophyFacets, trophyHref, trophyKind, trophyName, type TrophyAward, type TrophyFilters,
 } from "../../lib/trophies";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 import { InternalTag } from "../InternalTag";
 import { MediaImage } from "../MediaImage";
 import { Glow, Press, StaggerIn, staggerInDelay } from "../motion";
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   filters: { gap: 8 },
   filter: { gap: 4 },
-  filterLabel: { color: roles.quiet, fontSize: 11, fontWeight: "900", letterSpacing: 1.2, textTransform: "uppercase" },
+  filterLabel: { color: roles.quiet, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.2, textTransform: "uppercase" },
   chips: { gap: 8, paddingRight: 18 },
   // Tippflächen mindestens 48 Punkte wie jeder Knopf der App (a11y/audit.ts).
   chip: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.05)", borderColor: colors.border, borderRadius: 999, borderWidth: 1, justifyContent: "center", minHeight: 48, minWidth: 48, paddingHorizontal: 14 },
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   cardLink: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 48, padding: 12 },
   art: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.35)", borderRadius: 999, borderWidth: 2, height: 52, justifyContent: "center", overflow: "hidden", width: 52 },
   text: { flex: 1, gap: 2, minWidth: 0 },
-  kind: { fontSize: 10, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
+  kind: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
   name: { fontWeight: "900" },
   meta: { fontSize: 12 },
   facts: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -325,9 +325,9 @@ const styles = StyleSheet.create({
   choice: { alignItems: "center", borderColor: "rgba(255,255,255,0.2)", borderRadius: radius.sm, borderWidth: 1, justifyContent: "center", minHeight: 48, minWidth: 48, paddingHorizontal: 12 },
   choiceOn: { borderColor: "rgba(35,170,225,0.7)" },
   choiceOff: { opacity: 0.5 },
-  choiceText: { color: roles.muted, fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
+  choiceText: { color: roles.muted, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase" },
   choiceTextOn: { color: roles.brand },
-  full: { flexBasis: "100%", fontSize: 11 },
+  full: { flexBasis: "100%", fontSize: typeScale.label },
   empty: { alignItems: "center", gap: 8, paddingVertical: 24 },
   emptyText: { textAlign: "center" },
   emblems: { alignSelf: "flex-start" },

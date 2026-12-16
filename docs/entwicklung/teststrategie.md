@@ -24,6 +24,8 @@ immer: echter Server mit Testdaten ([Abnahme lokal](abnahme-lokal.md)), **nie Pr
 - **Konto** (`konto-abnahme.spec.js`): registrieren, Adresse bestätigen, anmelden, abmelden, „Mein Bereich“ als
   Mitglied und ohne Mitgliedschaft – am PC und am Handy mit Touch.
 
+Die ganze Web-Suite lokal in Teilen unter 10 Minuten: [Web-Vollabnahme in Teilen](web-vollabnahme.md).
+
 ## Handy im Browser
 
 Eine Spec, die Handy-Verhalten meint, setzt das Gerät selbst (`test.use(devices["Pixel 5"])`): so laufen Touch,

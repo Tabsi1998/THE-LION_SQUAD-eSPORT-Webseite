@@ -12,7 +12,7 @@ import { openLink } from "../../lib/openLink";
 import { canShareReward, shareRewardImage, shareRewardLink } from "../../lib/rewardShare";
 import { playMoment } from "../../lib/tournamentHaptics";
 import { navigateToUrl, openDetail } from "../../navigation/rootNavigation";
-import { colors, motion, radius, roles, surfaces } from "../../theme";
+import { colors, motion, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { useReduceMotion } from "../motion";
 import { Muted } from "../Text";
@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: surfaces.s2, borderColor: "rgba(255,215,0,0.45)", borderRadius: radius.lg, borderWidth: 1, gap: 12, maxHeight: "90%", maxWidth: 440, padding: 18, width: "100%" },
   scroll: { flexGrow: 0, flexShrink: 1, maxHeight: 420 },
   scrollContent: { paddingBottom: 2 },
-  eyebrow: { color: roles.honor, fontSize: 11, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
-  title: { color: colors.white, fontSize: 24, fontWeight: "900", textTransform: "uppercase" },
+  eyebrow: { color: roles.honor, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
+  title: { color: colors.white, fontSize: 24, fontWeight: "900" },
   meta: { fontSize: 12 },
   share: { gap: 6 },
   // Bei großer Schrift bricht die Reihe um, statt die Beschriftung abzuschneiden.

@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import { NotificationRow } from "@/components/tls/NotificationRow";
 import { LoadNotice, LoadStaleNotice } from "@/components/tls/LoadState";
 import { useNotificationFeed } from "@/hooks/useNotificationFeed";
+import { Surface } from "@/components/tls/Karten";
 
 // Der Kasten „Benachrichtigungen“ im Dashboard (#255): die fünf neuesten Bündel, anklickbar; „Alle N anzeigen“ führt
 // auf die Benachrichtigungsseite. Seit dem Rest aus #1543 über denselben Baustein wie Glocke und Seite: ein Ladefehler
@@ -15,7 +16,7 @@ export function DashboardNotifications() {
   const shown = useMemo(() => bundles.slice(0, 5), [bundles]);
 
   return (
-    <div className="border border-white/10 rounded-sm bg-[#121212] p-5 min-w-0" data-testid="dashboard-notifications">
+    <Surface className="p-5 min-w-0" data-testid="dashboard-notifications">
       <h2 className="tls-type-section mb-4 flex items-center gap-2"><Bell className="w-4 h-4 text-brand" /> Benachrichtigungen</h2>
       {actionError ? (
         <LoadNotice testId="dashboard-notifications-action-error" className="mb-3" message={actionError.message} onRetry={actionError.retry} />
@@ -28,7 +29,7 @@ export function DashboardNotifications() {
           onRetry={feed.load}
         />
       ) : (
-        <div id="dashboard-notification-list" className="-mx-2 border border-white/5 rounded-sm bg-[#0F0F10] overflow-hidden" aria-busy={status === "loading" || undefined}>
+        <div id="dashboard-notification-list" className="-mx-3 overflow-hidden" aria-busy={status === "loading" || undefined}>
           {status === "loading" || status === "idle" ? <div className="p-3 tls-type-small text-quiet" role="status">Lade Benachrichtigungen …</div> : null}
           {status === "empty" ? <div className="p-3 tls-type-small text-quiet">Keine Benachrichtigungen.</div> : null}
           {shown.map((bundle) => (
@@ -48,6 +49,6 @@ export function DashboardNotifications() {
           {`Alle ${items.length} anzeigen`}
         </Link>
       )}
-    </div>
+    </Surface>
   );
 }

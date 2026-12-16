@@ -4,7 +4,7 @@ import { api, errorMessage } from "../../lib/api";
 import { applicationTone, applicationsForSquads, carryLine, teamStateLabel, type ApplicationTone, type TeamApplication } from "../../lib/leagueTeam";
 import { declineText, outlookBadge, outlookLine, rightLine, startRightToast, teamBadge, teamBadgeTone, type StartRightCarry, type StartRightOutlook } from "../../lib/leagueStartRights";
 import { openLink } from "../../lib/openLink";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { StaggerIn } from "../motion";
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   head: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
   title: { flexShrink: 1, fontWeight: "800" },
   link: { color: roles.brand },
-  badge: { borderRadius: radius.sm, borderWidth: 1, fontSize: 11, fontWeight: "900", overflow: "hidden", paddingHorizontal: 7, paddingVertical: 3 },
+  badge: { borderRadius: radius.sm, borderWidth: 1, fontSize: typeScale.label, fontWeight: "900", overflow: "hidden", paddingHorizontal: 7, paddingVertical: 3 },
   small: { fontSize: 13 },
   block: { gap: 6, paddingTop: 2 },
   open: { fontSize: 14, fontWeight: "700" },

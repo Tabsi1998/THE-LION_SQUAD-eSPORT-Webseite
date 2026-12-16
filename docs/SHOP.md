@@ -281,7 +281,15 @@ der Kasse (auf der Produktseite gibt es sie seit #1712), die Rechnung in Dolibar
 - **Hauptmenü:** Der Menü-Editor hat den Eintrag „Shop“ (Schlüssel `shop`, vor der FAQ). `GET /api/nav` lässt ihn weg,
   wenn `shop_access.can_view_shop` für die Person nein sagt - der Shop verrät nicht, dass es ihn gibt. Die Website fragt
   das Menü nach An- und Abmelden neu.
-- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom (hängt an #1710).
+- **Galerie** (`frontend/src/pages/public/ShopProductGallery.jsx`, Logik in `frontend/src/lib/shopGallery.js`): die
+  freigegebenen Bilder aus `images`. Je Farbe ihre Bilder und die ohne Farbe; hat eine Farbe keine eigenen und es gibt
+  keine neutralen, stehen alle mit dem Hinweis „Abbildung in anderer Farbe“. Beim Farbwechsel bleibt die Ansicht
+  (hinten bleibt hinten). Vorschaubilder je Ansicht (Pfeiltasten, Pos1/Ende); ein Klick oder Enter öffnet die
+  Großansicht (Dialog, Escape schließt, Pfeile blättern), dort zoomt ein zweiter Klick auf den Punkt unter dem Zeiger.
+  Alt-Text aus dem Admin, sonst Titel, Farbe und Ansicht. Fester quadratischer Rahmen (kein Springen), Bilder mit
+  `sizes`; Bewegung nur über `--tls-motion-*`, mit „Bewegung reduzieren“ ohne Übergang. In der Liste `/shop` das
+  Titelbild je Produkt (`image`), die ersten drei sofort, der Rest beim Scrollen.
+- **360°/3D:** nicht gebaut, siehe [Mockups](#mockups-und-produktbilder-1710) – die 2D-Galerie hat alle Funktionen.
 
 ### Indizes, Migration, Rückweg
 
@@ -403,9 +411,18 @@ verlängern; auf dem Handy scrollen die Reiter in ihrer Leiste seitlich.
   Printful besteht – danach gehört es zu Storno und Retoure (#1721). Die Auslösung bei Printful selbst kommt mit #1718.
   Eine Aktion erledigt die Markierung `attention` (Ereignis `order.attention_resolved`).
 - **Einzelansicht:** Positionen mit eingefrorenen Preisen, Gamertag und Nummer, Druckdateien (eigene Datei bzw.
-  Grunddatei, abgeschaltete Adressen leer), Vorab-Prüfung, Printful-Nummern, Sendungen, Rechnung mit Zahlungsstand und
+  Grunddatei, abgeschaltete Adressen leer), je Position ein Bild (`mockup`, `shop_order_admin.with_mockups`): mit
+  Gamertag genau das Mockup, das der Käufer in der Kasse bestätigt hat (Schlüssel aus Variante, Gamertag und Aufbau;
+  Bild über `GET /api/admin/shop/orders/{id}/mockups/{mockup}/{ansicht}/{breite}.webp`, nur Finanzen, nur über die
+  eigene Bestellung, `no-store`), sonst die aktuellen Bilder des Produkts in der Farbe der Variante (Stand von heute,
+  so beschriftet). Ist das Gamertag-Mockup nach der Aufbewahrung weg, sagt die Ansicht das; maßgeblich bleibt die
+  Druckdatei, Vorab-Prüfung, Printful-Nummern, Sendungen, Rechnung mit Zahlungsstand und
   Link nach Dolibarr, Verlauf und Notizen (`order.note`, ohne Namen und Anschrift, Mail-Adressen gekürzt; Notizen
   und Gründe bleiben als Nachweis auch nach einer Kontolöschung).
+- **Finanzübersicht (#1399):** Bei einer Shop-Rechnung führt der Name „Vereinsshop“ (offene Aufträge, Rechnungen,
+  Einzelansicht) zur Bestellung in der Bestellübersicht (`lib/billing.js` `sourceLink`, über `registration_id`).
+- **Noch offen aus #1723:** „Freigeben“ löst bei Printful aus (#1718) und die Abnahme durch die Finanzen
+  (drei Testbestellungen) – beides braucht das echte Printful-Konto.
 - **CSV:** Bestellnummer, Datum, Stand, Art des Kaufs, Quelle, Positionen, Beträge, Rechnung, Zahlungsstand, bezahlt am
   – keine Anschrift, kein Name, keine Bankdaten, keine Konto-Kennung; Formeln werden entschärft (`csv_safe`).
 
@@ -1518,7 +1535,8 @@ Aufgabe, fremde Bildadressen, Veralten, Prüfung vor dem Veröffentlichen, Aufr�
 (eigener Name und eigene Variante, Käufer zuerst im gemeinsamen Fenster, langsamer Anbieter, Fehler sperrt die
 Bestellung, anderer Gamertag oder Aufbau → neues Mockup, Deckel je Käufer, Aufräumen und Kontolöschung),
 `backend/tests/test_shop_buyer_mockups_flow.py` (Zugang, keine Vorschau möglich → keine Bestellung, Bild nur fürs
-eigene Konto, Drosselung je Konto), `frontend/src/pages/user/CheckoutMockups.test.jsx` und
+eigene Konto, Drosselung je Konto), `backend/tests/test_shop_order_mockups_flow.py` (Mockup in der Bestellübersicht:
+bestätigtes Mockup, Rückfall auf die Produktbilder, Bild nur für Finanzen und nur über die eigene Bestellung), `frontend/src/pages/user/CheckoutMockups.test.jsx` und
 `frontend/e2e/shop-checkout.spec.js`.
 
 ## Gamertag-Druckdatei (#1711)

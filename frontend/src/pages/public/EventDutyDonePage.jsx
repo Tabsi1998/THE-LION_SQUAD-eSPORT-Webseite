@@ -86,13 +86,15 @@ export default function EventDutyDonePage() {
   if (!view) {
     return (
       <PublicLayout>
-        <section className="mx-auto max-w-3xl px-4 py-10">
-          {failed ? (
-            <p className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3 text-white/75" role="alert" data-testid="duty-contact-error">
-              Die Dienste konnten gerade nicht geladen werden. Versuch es gleich noch einmal.
-            </p>
-          ) : (<><SkeletonDetailHeader label="Lade die Dienste" /><SkeletonLines lines={6} className="mt-6" label="Lade die Dienste" /></>)}
-        </section>
+        <div className="tls-container tls-section">
+          <section className="tls-read">
+            {failed ? (
+              <p className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3 text-white/75" role="alert" data-testid="duty-contact-error">
+                Die Dienste konnten gerade nicht geladen werden. Versuch es gleich noch einmal.
+              </p>
+            ) : (<><SkeletonDetailHeader label="Lade die Dienste" /><SkeletonLines lines={6} className="mt-6" label="Lade die Dienste" /></>)}
+          </section>
+        </div>
       </PublicLayout>
     );
   }
@@ -100,24 +102,26 @@ export default function EventDutyDonePage() {
   const areaNames = (view.roster.areas || []).map((area) => area.name).join(", ");
   return (
     <PublicLayout>
-      <section className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6" data-testid="duty-contact-page">
-        <Breadcrumbs className="mb-4" items={[{ label: "Events", to: "/events" }, { label: view.event.name }, { label: "Geleistet" }]} />
-        <header className="mb-8">
-          <h1 className="tls-type-title tls-wrap" data-testid="duty-contact-title">Geleistet in {areaNames}</h1>
-          <p className="mt-2 text-lg text-white/85 tls-wrap">{view.event.name}</p>
-          {/* Ohne eigenen Dienst gäbe „Mein Dienst“ nur 404 (QA TAB-314). */}
-          {view.own_duty ? (
-            <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} data-testid="duty-contact-my-duty"
-              className="mt-2 inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
-              Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          ) : null}
-          <p className="mt-3 text-white/75">
-            Als Ansprechperson hältst du nach dem Beginn fest, wer da war und wie lange. Deine eigenen Dienste erfasst die Leitung.
-          </p>
-        </header>
-        <DutyDonePanel view={view} busy={busy} onMark={markRows} onMarkAll={markAll} onEditMinutes={(shift) => setSheet(shift)} />
-      </section>
+      <div className="tls-container">
+        <section className="max-w-3xl pb-16 pt-6" data-testid="duty-contact-page">
+          <Breadcrumbs className="mb-4" items={[{ label: "Events", to: "/events" }, { label: view.event.name }, { label: "Geleistet" }]} />
+          <header className="mb-8">
+            <h1 className="tls-type-title tls-wrap" data-testid="duty-contact-title">Geleistet in {areaNames}</h1>
+            <p className="mt-2 text-lg text-white/85 tls-wrap">{view.event.name}</p>
+            {/* Ohne eigenen Dienst gäbe „Mein Dienst“ nur 404 (QA TAB-314). */}
+            {view.own_duty ? (
+              <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} data-testid="duty-contact-my-duty"
+                className="mt-2 inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
+                Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+            <p className="mt-3 text-white/75">
+              Als Ansprechperson hältst du nach dem Beginn fest, wer da war und wie lange. Deine eigenen Dienste erfasst die Leitung.
+            </p>
+          </header>
+          <DutyDonePanel view={view} busy={busy} onMark={markRows} onMarkAll={markAll} onEditMinutes={(shift) => setSheet(shift)} />
+        </section>
+      </div>
       {sheet ? (
         <DutyDoneMinutesSheet key={sheet.id} shift={sheet} saving={busy} onClose={() => setSheet(null)} onSave={(minutes) => saveMinutes(sheet, minutes)} />
       ) : null}

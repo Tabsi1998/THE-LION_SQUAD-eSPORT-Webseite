@@ -301,24 +301,11 @@ export function PublicLayout({ children }) {
                 </a>
               )}
               {footerCta.playStoreUrl && <StoreButton href={footerCta.playStoreUrl} testId="footer-play-button" />}
-              {footerCta.appStoreUrl && <StoreButton href={footerCta.appStoreUrl} small="Laden im" big="App Store" icon="apple" testId="footer-appstore-button" />}
-              {!footerCta.playStoreUrl && !footerCta.appStoreUrl ? (
-                <span data-testid="footer-apps-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-                  <Smartphone className="w-4 h-4" /> {footerCta.bothSoonLabel}
+              {footerCta.appStoreUrl && <StoreButton href={footerCta.appStoreUrl} small={footerCta.appStoreSmall} big={footerCta.appStoreBig} icon="apple" testId="footer-appstore-button" />}
+              {!footerCta.playStoreUrl && (
+                <span data-testid="footer-play-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
+                  <Smartphone className="w-4 h-4" /> {footerCta.playSoonLabel}
                 </span>
-              ) : (
-                <>
-                  {!footerCta.playStoreUrl && (
-                    <span data-testid="footer-play-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-                      <Smartphone className="w-4 h-4" /> {footerCta.playSoonLabel}
-                    </span>
-                  )}
-                  {!footerCta.appStoreUrl && (
-                    <span data-testid="footer-appstore-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-                      <Smartphone className="w-4 h-4" /> {footerCta.appSoonLabel}
-                    </span>
-                  )}
-                </>
               )}
             </div>
           </div>

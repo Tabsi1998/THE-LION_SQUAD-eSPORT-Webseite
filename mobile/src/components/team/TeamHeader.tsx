@@ -8,7 +8,7 @@ import { Body, Muted } from "../Text";
 import { faceTone, teamColorHex } from "../../lib/teamColors";
 import { initials, orderedFaces } from "../../lib/teamPage";
 import { YouCorners, YouTag } from "../YouFrame";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { Team } from "../../types";
 
 // Wappen-Kopf der Team-Seite (#1347) - derselbe Kopf wie im Web: Band in der Team-Farbe als dunkler Verlauf mit
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   avatarWrap: { height: 56, width: 56 },
   avatar: { borderColor: "rgba(255,255,255,0.15)", borderRadius: 28, borderWidth: 1, height: 56, overflow: "hidden", width: 56 },
   avatarText: { color: colors.white, fontWeight: "900" },
-  faceName: { color: colors.white, fontSize: 11, fontWeight: "800" },
-  faceRole: { fontSize: 10, fontWeight: "800" },
+  faceName: { color: colors.white, fontSize: typeScale.label, fontWeight: "800" },
+  faceRole: { fontSize: typeScale.label, fontWeight: "800" },
   faceRoleLead: { color: "rgba(255,255,255,0.8)" },
 });

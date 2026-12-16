@@ -4,7 +4,7 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { Heading, Muted } from "./Text";
 import { api } from "../lib/api";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 
 // Jahresrückblick (#1195) auf „Start“ - wie im Web auf dem Dashboard: ab Mitte Dezember „Dein Jahr 2026 ist da“, nur
 // wenn es für dich einen Rückblick gibt. Sonst steht hier nichts.
@@ -36,5 +36,5 @@ export function YearReviewCard({ onOpen }: { onOpen: () => void }) {
 const styles = StyleSheet.create({
   card: { gap: 10, borderColor: "rgba(255,215,0,0.42)", backgroundColor: "rgba(255,215,0,0.055)" },
   text: { gap: 4 },
-  eyebrow: { color: colors.gold, fontSize: 11, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
+  eyebrow: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
 });
