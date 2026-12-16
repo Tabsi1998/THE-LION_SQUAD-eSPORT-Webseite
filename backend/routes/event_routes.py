@@ -1309,6 +1309,11 @@ def _refuse_event_sponsor_choice(values: dict) -> None:
 
 @router.post("")
 async def create_event(body: EventCreate, me: dict = Depends(require_admin())):
+    return await create_event_doc(body, me)
+
+
+async def create_event_doc(body: EventCreate, me: dict) -> dict:
+    """Anlegen ohne Route - auch für „Als Vorlage kopieren“ (#1658, ``routes/item_copy_routes.py``)."""
     db = get_db()
     doc = body.model_dump()
     _refuse_event_sponsor_choice(doc)

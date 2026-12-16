@@ -152,6 +152,13 @@ Die **Liste** hat Suche, Filter für Status, Typ und Sichtbarkeit, die Zahl der 
 ist) und einen **CSV**-Export der gefilterten Zeilen. Sie lädt die neuesten 100 Events; **Weitere laden** holt die nächsten. Suche und Filter
 gelten für die geladenen.
 
+**Als Vorlage kopieren (#1658):** In der Liste kopiert der Knopf mit den zwei Blättern (am Handy „Als Vorlage kopieren“) ein
+Event als **Entwurf**. Gefragt werden nur **Name** und **Beginn** – vorgeschlagen ist derselbe Wochentag ein Jahr später. Alle
+anderen Zeiten (Ende, Einlass, Anmeldefenster, die Tage eines mehrtägigen Events) wandern um denselben Abstand mit; Orte,
+Programm, Highlights und Anzeige kommen mit. Mit **Mit seinen Turnieren und Fast Laps** (Vorgabe an) entstehen auch diese als
+Entwürfe im neuen Event, gleich verschoben – Turniere wie unter „Aus Vorlage“ ([Turniere 2.1](turniere.md#21-das-turnier-anlegen)),
+Liga-Staffeln nicht. Nie übernommen: Anmeldungen, Teilnehmer, Ergebnisse, Zugangs-Links und das **Startgeld**.
+
 ### 3.2 Mehrtägige Events
 
 Im Kasten **Zeiten und Plätze** der Schalter **Mehrere Tage mit eigenen Zeiten**. Er ersetzt die Felder Start, Ende und Einlass:
