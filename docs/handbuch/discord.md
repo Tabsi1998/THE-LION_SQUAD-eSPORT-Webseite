@@ -138,6 +138,32 @@ und am Hauptserver.
 - Achtung: Eine Rolle mit dem Namen einer Spiel-Rolle gilt als verwaltet – von Hand vergebene passt der
   Bot beim nächsten Abgleich an.
 
+**Löwenrang als Rolle** (seit Dezember 2026): Reiter „Bot & Aktivität“ → **„Löwenrang als Rolle“**
+anhaken (Vorgabe aus). Dann legt der Bot am Hauptserver zwölf Rollen „Löwenrang · Jungtier“ bis
+„Löwenrang · Löwenkönig“ an und gibt jeder verknüpften Person die Rolle ihres Löwenrangs – genau eine.
+Steigt jemand auf, tauscht der Bot die Rolle gleich; wer die Verknüpfung trennt, verliert sie.
+
+- Bis Rang 5 sind die Rollen cyan, ab Rang 6 (Goldmähne) gold. Mit Boost-Stufe 2 bekommt jede Rolle den
+  Rahmen ihres Rangs als Icon; ohne diese Stufe kommen die Rollen ohne Icon (der Admin sagt es dazu).
+- Die Rollen in der Rollenliste unter die Rolle des Bots lassen – wie bei allen Rollen, die er vergibt.
+- Unterserver bekommen die Rollen nur mit dem Haken **„Löwenrang-Rollen“** beim Server (Reiter „Server“).
+- Rang-Rollen gehören dem Bot: von Hand vergebene nimmt er Personen ohne Verknüpfung wieder ab.
+- Alte Level-Rollen anderer Bots (z. B. MEE6) bleiben stehen – löscht sie von Hand, sobald die
+  Löwenrang-Rollen laufen.
+
+**Aufstiegs-Meldung** (seit Dezember 2026): Steigt jemand in einen neuen Löwenrang auf, gratuliert der Bot im
+Discord – „GG Paula – ab heute 🦁 Goldmähne! (Level 25)“. Einschalten unter „Meldungen“ → **„Löwenrang:
+Aufstieg“** (Vorgabe aus); der Kanal ist das Ziel **„Aufstiege“**, ohne eigenen Kanal geht es an Community.
+
+- Der Bot sammelt zehn Minuten: Mehrere Aufstiege in dieser Zeit stehen in einer Meldung. Niemand wird
+  gepingt, der Name steht nur als Text da.
+- Ab Rang 6 (Goldmähne) hängt er den Server-Sticker **„TLS Pokal“** an. Gibt es den Sticker am Server
+  nicht, kommt die Meldung ohne Sticker; fehlt das Rang-Emoji, steht der Name ohne Emoji da.
+- Genannt wird nur, wer ein öffentliches Profil hat. Unter Profil → Privatsphäre kann jede Person
+  **„Aufstiege im Discord melden“** ausschalten – dann nennt der Bot sie nie.
+- Den Text stellt ihr unter „Gestaltung“ → „Löwenrang: Aufstieg“ ein (`{name}`, `{rang_name}`,
+  `{rang_emoji}`, `{level}`). Jeder Rang wird je Person nur einmal gemeldet.
+
 ### 2.4 Kanäle anlegen und zuordnen
 
 Vorschlag für den Hauptserver – Namen frei wählbar:
@@ -439,6 +465,36 @@ Die Meldungen gehen genau so hinaus, wie die Vorschau sie zeigt – im News-, Ev
 Turnier-Thread und auf Spielservern; „erneut senden“ schickt dieselbe Fassung. Der Standard sieht aus wie früher,
 dazu Autorzeile, Fußzeile mit Logo und Uhrzeit; Felder ohne Wert (etwa „Plätze“ ohne Anmeldung) fallen weg.
 Interne Meldungen an den Vorstand haben keine Vorlage: dort steht nie Text, nur Titel und Link.
+
+**Vereinsstil (gilt für jede Nachricht des Bots).** Egal ob Meldung, Thread, Bracket, Direktnachricht, Willkommen oder
+Antwort auf einen Befehl – der Bot ergänzt beim Senden, was fehlt: die Vereinsfarbe #23AAE1, den Löwen als Bild rechts,
+die Fußzeile „THE LION SQUAD - eSPORTS“ mit dem Löwen als Symbol (steht schon ein Text da, kommt der Name davor) und
+die Uhrzeit. Was ihr in einer Vorlage selbst setzt (eigene Farbe, eigenes Bild rechts), bleibt. Andere Farben gibt es
+nur, wo sie etwas sagen: Lila für live, Grau für vorbei, Grün für „Anmeldung offen“, Gold für Ergebnisse, Rot für
+Fehler. Die Vorschau zeigt den Stil schon mit.
+
+**Text-Regeln.** Der Bot spricht per Du und lädt mit „Komm in die Community“ ein. Nie „Rudel“ als Einladung, nie
+„Verein mit Jugendlichen“, immer „Fast Lap Challenge“ statt „Fast Lap“. Eine Vorlage, die dagegen verstößt, lässt
+sich nicht speichern – was nicht passt, steht unter der Vorschau. Die Willkommensnachricht hat dazu den Knopf
+„Alle Links“ zur Link-Sammlung (linktr.ee/TheLionSquadeSports).
+
+**Server-Emojis.** In jede Vorlage lassen sich die Emojis eurer Server per Namen setzen: `{emoji:turnier}`,
+`{emoji:event}`, `{emoji:anmeldung_offen}` … Der Bot setzt beim Senden das Emoji des Servers ein, auf dem die Meldung
+erscheint. Hat ein Server das Emoji nicht, bleibt die Stelle einfach leer. Dazu gibt es:
+
+- `{rang_emoji}` – das Löwenrang-Emoji der Person (Rangliste, Erfolg der Woche). Die Emojis heißen
+  `rang_01_jungtier` bis `rang_12_loewenkoenig`.
+- `{spiel_emoji}` – das Emoji des Spiels (Turniere). Es heißt `game_<kurzname>`, z. B. `game_rl`; einen anderen Namen
+  tragt ihr am Spiel unter „Discord-Emoji“ ein.
+- `{status_emoji}` – bei „Anmeldung offen“ `anmeldung_offen`, bei „Jetzt live“ `live_pulse_blau`, sonst leer.
+
+Die Standardvorlagen nutzen sie schon (Turnier, Event, Rangliste, Erfolg der Woche). In Autorzeile und Fußzeile zeigt
+Discord keine Server-Emojis, dort lässt sich keins speichern. Habt ihr mehrere Server, wählt ihr über der Vorschau den
+Server; darunter steht, welche Emojis dort fehlen.
+
+**Bilder je Nachrichtenart.** In jeder Vorlage unter „Gestaltung“ ist das große Bild einstellbar – dort kommt der
+passende Kanal-Banner der Markenlinie hinein. Die Willkommensnachricht hat dafür im Reiter „Willkommen“ das Feld
+„Bild unter der Nachricht“ (volle https-Adresse oder ein Pfad der Website) – etwa der Willkommen-Hintergrund.
 
 - **Formular** (Farbe, Text über dem Kasten, Autorzeile mit Bild, Titel mit Link, Text, Felder, Bild rechts,
   großes Bild, Fußzeile mit Symbol, Uhrzeit) oder **JSON** im Discord-Format.

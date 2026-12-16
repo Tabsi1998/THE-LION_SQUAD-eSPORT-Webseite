@@ -330,6 +330,28 @@ hält sie für „erneut senden“ fest). Dieselben Funktionen bauen die Vorscha
 „Meldungen“ und die Vorschau mit echten Daten (`_message_values`). Interne Meldungen an den Vorstand bleiben ohne
 Vorlage. Querverweise am Hauptserver (#627) sind absichtlich nicht gestaltbar - sie tragen nie den Inhalt.
 
+**Vereinsstil an einer Stelle (#2785):** `services/discord_style.py` hält Akzent (`ACCENT` = #23AAE1), Fußzeile
+(`FOOTER_TEXT` = Vereinsname), Löwe (`LOGO_PATH`) und die Statusfarben (`STATUS`: live, ended, success, error, gold).
+`house_style` läuft an jeder Sendestelle des Bots (`BotRunner.send_embed`, `edit_embed`, `send_dm`, `answer_kwargs`,
+die Vorschau von `/verteilen`) und in den Vorschauen der Verwaltung (Gestaltung, Meldungen, Willkommen). Es ergänzt
+nur, was fehlt, und ist idempotent; der Test `tests/test_discord_style_unit.py` prüft jede Vorlage und die Sendestellen.
+Neue Nachrichtenarten brauchen deshalb keine eigene Fußzeile oder Farbe - nur eine Statusfarbe, wenn sie etwas bedeutet.
+Die Text-Regeln der Markenlinie stehen ebenfalls dort (`wording_problems`, `FAST_LAP`, `INVITE`, `LINKTREE_URL`);
+`discord_design.validate` lehnt Vorlagen mit einem Verstoß ab (Platzhalter zählen nicht mit).
+
+**Server-Emojis per Name (#2239):** `services/discord_emojis.py`. Vorlagen und Meldungen schreiben `{emoji:name}`;
+`discord_design.render` lässt den Platzhalter stehen, erst `discord_runtime.dressed` (vor `house_style`, an denselben
+Sendestellen) setzt ihn mit der Emoji-Liste des Zielservers ein – `<:name:id>`, animiert `<a:name:id>`. Fehlt das
+Emoji, fällt die Stelle samt einem Leerzeichen weg (nie `<:name:0>`); ein danach leeres Feld oder leerer Text fällt
+ganz weg. Direktnachrichten nehmen die Emojis des Hauptservers. Die Liste je Server ist zehn Minuten gecacht
+(`REFRESH_SECONDS`, aus `guild.emojis`) und liegt als `discord_guilds.emoji_list` am Verzeichnis, damit die Vorschau
+sie auch ohne Bot kennt (`BotRunner.server_emojis`). Dazu `{rang_emoji}` (Rangliste, Erfolg der Woche: Löwenrang der
+Person, `rang_01_jungtier` … `rang_12_loewenkoenig`; in der Rangliste nur mit gezeigtem Profil), `{spiel_emoji}`
+(Turniere: `discord_emoji_name` am Spiel, sonst `game_<kurzname>`) und `{status_emoji}` (Turniere: `anmeldung_offen`
+bei „Anmeldung offen“, `live_pulse_blau` bei „Jetzt live“). Werte aus der Website setzen kein Emoji ein
+(`neutralize`). In Autorzeile und Fußzeile zeigt Discord keine Server-Emojis – `validate` lehnt sie dort ab. Die
+Vorschau der Gestaltung hat eine Serverwahl (`guild_id`) und meldet fehlende Emojis (`missing_emojis`).
+
 **Stream-Meldungen je Stream** (Reiter „Einbettungen & Termine“ → „Stream-Meldungen“): Sobald jemand aus dem Verein
 live geht – dieselbe Regel wie die Startseite (aktive Mitgliedschaft, Mitgliederprofil) –, postet der Bot eine Meldung
 in den gewählten Kanal, auf Wunsch mit Erwähnung **einer** Rolle (nur beim ersten Posten, `allowed_mentions` nur diese
@@ -399,6 +421,26 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   Mitgliederliste des Servers vollständig (`chunked`), fragt der Bot nie nach Leuten, die nicht dort sind.
   Stand je Server in `discord_guilds.roles_sync` (Änderungen, fehlende Vereinsrollen, Spiel-Rollen ohne
   Rolle, angelegt, Fehler).
+- **Löwenrang als Rolle (#2233):** Schalter `settings.discord.rank_roles` (Admin → Bot & Aktivität,
+  Vorgabe aus, ändern startet den Bot nicht neu). Dann gleicht `sync_roles` zwölf Rollen „Löwenrang · Jungtier“
+  … „Löwenrang · Löwenkönig“ mit ab (`services/discord_rank_roles.py`): am Hauptserver, an Unterservern nur
+  mit `discord_guilds.rank_roles`. Rang aus `user_xp.level` (`levels.rank_for_level`), genau eine Rang-Rolle je
+  verknüpfter, nicht gesperrter Person; wer eine Rang-Rolle trägt und nicht verknüpft ist, verliert sie. Fehlende
+  Rang-Rollen legt der Bot immer an – Farbe `#23AAE1` bis Rang 5, `#FFD700` ab Rang 6 (wie `loewenRang.js`),
+  Icon = Rahmen aus `backend/assets/loewen_rang` (Kopie der 160-px-WebP, als PNG gesendet), nur mit der
+  Server-Funktion `ROLE_ICONS` (Boost-Stufe 2). Einer vorhandenen Rang-Rolle ohne Icon gibt er eins.
+  `discord_rank_refresh.refresh_soon` stößt den Abgleich nach Rangwechsel, Prestige, Rücknahme und Trennen an (fünf Sekunden
+  gesammelt). Stand je Server in `roles_sync.rank_roles` (`icons`, `missing`). Andere Rollen, auch alte
+  MEE6-Level-Rollen, fasst der Bot nicht an. Das Rang-Emoji `{rang_emoji}` in Vorlagen kommt aus #2239.
+- **Aufstiegs-Meldung (#2238):** Ereignis `level.rank_up` (Vorgabe aus) ins öffentliche Ziel `rank_ups` („Aufstiege“,
+  Rückfall auf Community), ohne Spielbezug – also nur der Hauptserver. `xp._level_up` merkt einen Rangwechsel nach oben
+  in `discord_rank_ups` vor (eindeutig je `user_id:prestige:rank`, nie in der stillen Neuberechnung #2340); der Job
+  `discord_rank_ups` (jede Minute) sendet, sobald der älteste Eintrag zehn Minuten alt ist, alle offenen in einer
+  Meldung – je Person der höchste Rang. Genannt wird nur, wer `listed_accounts_query` erfüllt und
+  `users.privacy_rank_ups_public` nicht auf `false` hat (Profil → Privatsphäre); entschieden beim Senden. Vorlage
+  `rank_up` (Liste, Zeile je Person: `{name}`, `{rang_name}`, `{rang_emoji}`, `{level}`), kein Ping. Ab Rang 6
+  `sticker_names=["TLS Pokal"]`: `BotRunner.send_embed` sucht den Sticker per Name in `guild.stickers`
+  (`discord_emojis.guild_stickers`), fehlt er, geht die Nachricht ohne.
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an
   jede **volle** Meldung (`game_ping` → `discord_roles.ping_role_name` → `bot.role_id` auf genau dem Server,

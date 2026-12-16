@@ -1039,7 +1039,7 @@ async def _check_game_id_formats(db, user_id: str, game_ids: dict | None) -> Non
 # Die Felder unter Einstellungen → Privatsphäre (#2338): wer eines davon selbst speichert, hat sich um seine
 # Privatsphäre gekümmert („Datenbewusst“).
 PRIVACY_SETTING_FIELDS = frozenset({
-    "privacy_public_profile", "privacy_achievements_public", "privacy_season_finds_public",
+    "privacy_public_profile", "privacy_achievements_public", "privacy_rank_ups_public", "privacy_season_finds_public",
     "privacy_friends_see_registrations", "privacy_members_see_internal", "profile_visibility", "dm_privacy",
 })
 

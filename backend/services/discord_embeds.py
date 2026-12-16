@@ -25,7 +25,8 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from models import now_utc
-from services import discord_design
+from services import discord_design, discord_emojis
+from services.discord_style import FAST_LAP
 from services.discord_embed_queue import KINDS, _dirty, pending, request_refresh  # noqa: F401 - umgezogen (#1420)
 from services.log_safe import log_safe
 from services.usernames import profile_path
@@ -87,19 +88,26 @@ def _points(value) -> str:
         return str(value)
 
 
-def ranking_context(season: dict | None, standings: list[dict], origin: str, scope: str = "") -> tuple[dict, list[dict]]:
+def ranking_context(season: dict | None, standings: list[dict], origin: str, scope: str = "", levels: dict[str, int] | None = None) -> tuple[dict, list[dict]]:
     """Top 10 der laufenden Saison als Werte - reine Rechnung, damit der Test sie ohne Discord prüft.
-    ``scope`` (#628): die Spiele eines Unterservers - sie stehen hinter dem Saisonnamen."""
+    ``scope`` (#628): die Spiele eines Unterservers - sie stehen hinter dem Saisonnamen. ``levels`` (#2239): Level je
+    Person für ``{rang_emoji}`` - nur wer sein Profil zeigt (``username``), sonst bleibt die Stelle leer."""
     if not season:
         return {"season": "keine laufende Saison", "season_url": f"{origin}/seasons"}, []
     rows = []
     for index, row in enumerate(standings[:10], start=1):
         rows.append({"medal": {1: "🥇", 2: "🥈", 3: "🥉"}.get(index, f"{index}."), "rank": str(index),
                      "name": row.get("display_name") or row.get("username") or "—",
-                     "points": _points(row.get("points", row.get("total_points", 0)))})
+                     "points": _points(row.get("points", row.get("total_points", 0))),
+                     "rang_emoji": discord_emojis.rank_emoji((levels or {}).get(_person_id(row)))})
     slug = season.get("slug") or season.get("id")
     title = season.get("title") or season.get("name") or "Saison"
     return {"season": f"{title} · {scope}" if scope else title, "season_url": f"{origin}/seasons/{slug}"}, rows
+
+
+def _person_id(row: dict) -> str:
+    """Die Kennung einer Person der Rangliste - nur mit gezeigtem Profil (ohne steht dort eine Ersatzkennung, #2700)."""
+    return str(row.get("user_id") or row.get("id") or "") if row.get("username") else ""
 
 
 def events_context(items: list[dict], origin: str) -> tuple[dict, list[dict]]:
@@ -110,7 +118,7 @@ def events_context(items: list[dict], origin: str) -> tuple[dict, list[dict]]:
         state = (item.get("phase") or {}).get("label") if isinstance(item.get("phase"), dict) else ""
         rows.append({"icon": {"event": "📅", "tournament": "🏆", "fastlap": "🏁"}.get(kind, "📅"), "date": vienna_day(item.get("start")),
                      "name": item.get("title") or "", "link": f"{origin}{item.get('path') or ''}",
-                     "kind": {"event": "Event", "tournament": "Turnier", "fastlap": "Fast Lap"}.get(kind, "Termin"), "state": state or ""})
+                     "kind": {"event": "Event", "tournament": "Turnier", "fastlap": FAST_LAP}.get(kind, "Termin"), "state": state or ""})
     return {}, rows
 
 
@@ -128,7 +136,7 @@ def live_context(streams: list[dict], origin: str, verdicts: dict | None = None)
     return {}, rows
 
 
-def achievement_week_context(doc: dict | None, origin: str, *, share_image: bool = False) -> tuple[dict, list[dict]]:
+def achievement_week_context(doc: dict | None, origin: str, *, share_image: bool = False, level: int | None = None) -> tuple[dict, list[dict]]:
     """Der Erfolg der Woche (#622): was die Website-Kachel zeigt - die Person nur mit öffentlichem Profil (das prüft
     schon die Auswahl), sonst „diese Woche keiner“. Mit ``share_image`` (#2743) das Teilen-Bild mit der Medaille als
     großes Bild - der Aufrufer hat geprüft, dass die Vergabe öffentlich geteilt werden darf."""
@@ -146,7 +154,7 @@ def achievement_week_context(doc: dict | None, origin: str, *, share_image: bool
             "link": f"{origin}{profile_path(user['username'])}" if user.get("username") else f"{origin}/achievements",
             "avatar": user.get("avatar_url") if str(user.get("avatar_url") or "").startswith("http") else "",
             "image": f"{origin}/api/achievements/share/{award['award_id']}.png" if share_image and award.get("award_id") else "",
-            "material_color": color if len(color.lstrip("#")) == 6 else "#A66BFF"}, []
+            "material_color": color if len(color.lstrip("#")) == 6 else "#A66BFF", "rang_emoji": discord_emojis.rank_emoji(level)}, []
 
 
 def _common(origin: str, now: datetime | None) -> dict:
@@ -210,6 +218,10 @@ def _of_games(item: dict, tournaments: set[str], fastlaps: set[str]) -> bool:
     return item.get("kind") == "fastlap" and item_id in fastlaps
 
 
+async def _levels(db, standings: list[dict]) -> dict[str, int]:
+    return await discord_emojis.levels_of(db, [_person_id(row) for row in standings])
+
+
 async def context(db, kind: str, now: datetime | None = None, *, games: set[str] | None = None, scope: str = "") -> tuple[dict, list[dict]]:
     """Die Werte einer Einbettung aus den echten Daten der Website. ``games`` (#628): nur diese Spiele (Unterserver);
     ohne - am Hauptserver - alles."""
@@ -225,10 +237,12 @@ async def context(db, kind: str, now: datetime | None = None, *, games: set[str]
         # Discord ist öffentlich (#2700): immer die Fassung für Fremde - ohne gelistetes Profil der Benutzername.
         if games is None:
             rows = await aggregate_leaderboard(season_id=season["id"], limit=10)
-            return ranking_context(season, await shown_standings(db, season["id"], rows, None, public=True), origin)
+            shown = await shown_standings(db, season["id"], rows, None, public=True)
+            return ranking_context(season, shown, origin, levels=await _levels(db, shown))
         tournaments, fastlaps = await _game_sources(db, games)
         rows = await aggregate_leaderboard(season_id=season["id"], limit=10, source_ids=sorted(tournaments | fastlaps)) if tournaments or fastlaps else []
-        return ranking_context(season, await shown_standings(db, season["id"], rows, None, public=True), origin, scope)
+        shown = await shown_standings(db, season["id"], rows, None, public=True)
+        return ranking_context(season, shown, origin, scope, levels=await _levels(db, shown))
     if kind == "events":
         from services.calendar_items import collect
 
@@ -246,7 +260,9 @@ async def context(db, kind: str, now: datetime | None = None, *, games: set[str]
         award_id = ((doc or {}).get("award") or {}).get("award_id")
         # Das Teilen-Bild (#2743) nur, wenn die Vergabe gerade öffentlich geteilt werden darf - Discord holt es ohne Anmeldung.
         shared = bool(award_id) and await share_payload(db, award_id) is not None
-        return achievement_week_context(doc, origin, share_image=shared)
+        person = ((doc or {}).get("award") or {}).get("user") or {}
+        level = (await discord_emojis.levels_of(db, [person["id"]])).get(person["id"]) if person.get("id") else None
+        return achievement_week_context(doc, origin, share_image=shared, level=level)
     from services.stream_visibility import homepage_visibility
 
     streams = await db.live_streams.find({}, {"_id": 0}).sort("viewer_count", -1).to_list(50)

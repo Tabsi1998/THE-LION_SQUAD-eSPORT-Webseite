@@ -14,8 +14,8 @@ export function embedColor(color) {
 }
 
 // Discords Markdown, soweit unsere Meldungen es brauchen: Escapes, fett, unterstrichen, kursiv, durchgestrichen,
-// Code, Links mit Text, Adressen, Rollen-Erwähnungen.
-const INLINE = /\\([\\*_~`|[\]<>#@-])|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|_([^_\s][^_]*?)_|~~(.+?)~~|`([^`]+?)`|\[([^\]]+?)\]\((https?:\/\/[^)\s]+)\)|<@&(\d+)>|<(https?:\/\/[^>\s]+)>|(https?:\/\/[^\s<]+)|(@[\wÄÖÜäöüß-]+)/g;
+// Code, Links mit Text, Adressen, Rollen-Erwähnungen, Server-Emojis (#2239: <:name:id>, noch nicht eingesetzt {emoji:name}).
+const INLINE = /<(a?):(\w{2,32}):(\d{5,25})>|\{emoji:([^{}\s]*)\}|\\([\\*_~`|[\]<>#@-])|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|_([^_\s][^_]*?)_|~~(.+?)~~|`([^`]+?)`|\[([^\]]+?)\]\((https?:\/\/[^)\s]+)\)|<@&(\d+)>|<(https?:\/\/[^>\s]+)>|(https?:\/\/[^\s<]+)|(@[\wÄÖÜäöüß-]+)/g;
 
 function inline(text, keyPrefix, options) {
   const out = [];
@@ -25,8 +25,10 @@ function inline(text, keyPrefix, options) {
   for (const match of source.matchAll(INLINE)) {
     if (match.index > last) out.push(source.slice(last, match.index));
     const key = `${keyPrefix}-${index++}`;
-    const [, escaped, bold, underline, italicStar, italicUnderscore, strike, code, linkText, linkUrl, roleId, angleUrl, bareUrl, mention] = match;
-    if (escaped !== undefined) out.push(escaped);
+    const [, animated, emojiName, emojiId, pendingEmoji, escaped, bold, underline, italicStar, italicUnderscore, strike, code, linkText, linkUrl, roleId, angleUrl, bareUrl, mention] = match;
+    if (emojiId !== undefined) out.push(emojiNode(key, animated, emojiName, emojiId));
+    else if (pendingEmoji !== undefined) out.push(pendingNode(key, pendingEmoji));
+    else if (escaped !== undefined) out.push(escaped);
     else if (bold !== undefined) out.push(<strong key={key} className="font-semibold text-white">{inline(bold, key, options)}</strong>);
     else if (underline !== undefined) out.push(<u key={key}>{inline(underline, key, options)}</u>);
     else if (italicStar !== undefined || italicUnderscore !== undefined) out.push(<em key={key}>{inline(italicStar ?? italicUnderscore, key, options)}</em>);
@@ -40,6 +42,33 @@ function inline(text, keyPrefix, options) {
     } else if (mention !== undefined) {
       out.push(options.mentions ? <span key={key} className="rounded bg-[#5865F2]/30 px-0.5 font-medium text-[#C9CDFB]">{mention}</span> : mention);
     }
+    last = match.index + match[0].length;
+  }
+  if (last < source.length) out.push(source.slice(last));
+  return out;
+}
+
+const EMOJI_ONLY = /<(a?):(\w{2,32}):(\d{5,25})>|\{emoji:([^{}\s]*)\}/g;
+
+function emojiNode(key, animated, name, id) {
+  return <img key={key} src={`https://cdn.discordapp.com/emojis/${id}.${animated ? "gif" : "webp"}?size=48`} alt={`:${name}:`} title={`:${name}:`}
+    width={22} height={22} loading="lazy" className="inline-block w-[1.375em] h-[1.375em] align-[-0.3em] object-contain" data-testid="discord-emoji" />;
+}
+
+function pendingNode(key, name) {
+  return <span key={key} className="rounded bg-white/10 px-0.5 text-white/50" data-testid="discord-emoji-pending">:{name}:</span>;
+}
+
+/** Titel und Feldnamen: kein Markdown, aber Server-Emojis wie im Discord (#2239). */
+export function withEmojis(text) {
+  const source = String(text || "");
+  const out = [];
+  let last = 0;
+  let index = 0;
+  for (const match of source.matchAll(EMOJI_ONLY)) {
+    if (match.index > last) out.push(source.slice(last, match.index));
+    const key = `emoji-${index++}`;
+    out.push(match[3] !== undefined ? emojiNode(key, match[1], match[2], match[3]) : pendingNode(key, match[4]));
     last = match.index + match[0].length;
   }
   if (last < source.length) out.push(source.slice(last));
@@ -116,15 +145,15 @@ export function DiscordMessagePreview({ embed, content = "", buttons = [], botNa
                 )}
                 {embed?.title && (
                   embed.url
-                    ? <a href={embed.url} target="_blank" rel="noreferrer" className={`block font-semibold text-[#00A8FC] hover:underline break-words ${author ? "mt-1" : ""}`}>{embed.title}</a>
-                    : <div className={`font-semibold text-white break-words ${author ? "mt-1" : ""}`}>{embed.title}</div>
+                    ? <a href={embed.url} target="_blank" rel="noreferrer" className={`block font-semibold text-[#00A8FC] hover:underline break-words ${author ? "mt-1" : ""}`}>{withEmojis(embed.title)}</a>
+                    : <div className={`font-semibold text-white break-words ${author ? "mt-1" : ""}`}>{withEmojis(embed.title)}</div>
                 )}
                 {embed?.description && <div className="mt-1 tls-type-small break-words">{renderDiscordText(embed.description, { roles })}</div>}
                 {fields.length > 0 && (
                   <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {fields.map((field, index) => (
                       <div key={`${field.name}-${index}`} className={field.inline === false ? "sm:col-span-3" : ""}>
-                        <div className="tls-type-small font-semibold text-white">{field.name}</div>
+                        <div className="tls-type-small font-semibold text-white">{withEmojis(field.name)}</div>
                         <div className="tls-type-small break-words">{renderDiscordText(field.value, { roles })}</div>
                       </div>
                     ))}

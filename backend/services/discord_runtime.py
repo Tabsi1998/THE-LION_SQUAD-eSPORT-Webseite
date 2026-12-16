@@ -24,6 +24,8 @@ from services.log_safe import log_safe
 from services.secret_store import decrypt_secret
 from services.private_fields import private_projection
 from services.date_text import as_utc
+from services import discord_emojis
+from services.discord_style import house_style
 
 logger = logging.getLogger("tls.discord.bot")
 
@@ -115,21 +117,38 @@ def link_view(buttons: list[dict] | None):
     return view
 
 
-async def answer_kwargs(answer: dict) -> dict:
+async def _remember_emojis(guild_id: str, rows: list[dict]) -> None:
+    """Die zuletzt gelesene Emoji-Liste am Server-Verzeichnis (#2239) - die Vorschau kennt sie auch ohne Bot."""
+    await get_db().discord_guilds.update_one({"guild_id": guild_id}, {"$set": {"emoji_list": rows, "emojis_at": now_utc().isoformat()}})
+
+
+async def dressed(content: str | None, embed: dict | None, guild) -> tuple[str | None, dict | None]:
+    """So verlässt jede Nachricht den Bot: Server-Emojis des Zielservers eingesetzt (#2239), dann der Vereinsstil (#2785)."""
+    try:
+        emojis = await discord_emojis.guild_emojis(guild, on_change=_remember_emojis)
+    except Exception as exc:  # noqa: BLE001 - ohne Liste fallen die Platzhalter weg, gesendet wird trotzdem
+        logger.info("[discord] Emoji-Liste nicht lesbar: %s", type(exc).__name__)
+        emojis = {}
+    content, embed = discord_emojis.resolve_message(content, embed, emojis)
+    return content, await house_style(embed)
+
+
+async def answer_kwargs(answer: dict, guild=None) -> dict:
     """Eine Antwort aus discord_commands (#573) als Discord-Nachricht: Text, Embed wie bei Meldungen, Link-Knöpfe -
-    immer nur für die fragende Person."""
+    immer nur für die fragende Person; Server-Emojis aus ``guild`` (#2239)."""
     import discord
 
     from services.discord_links import build_embed, resolve_buttons
 
     kwargs: dict = {"ephemeral": True}
-    if answer.get("content"):
-        kwargs["content"] = str(answer["content"])[:2000]
     raw = answer.get("embed")
-    if raw:
-        kwargs["embed"] = discord.Embed.from_dict(await build_embed(
-            raw["title"], raw.get("description") or "", color=raw.get("color") or BRAND_INT, url=raw.get("url"),
-            fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer")))
+    embed = await build_embed(raw["title"], raw.get("description") or "", color=raw.get("color") or BRAND_INT, url=raw.get("url"),
+                              fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer")) if raw else None
+    content, embed = await dressed(str(answer["content"]) if answer.get("content") else None, embed, guild)
+    if content:
+        kwargs["content"] = content[:2000]
+    if embed:
+        kwargs["embed"] = discord.Embed.from_dict(embed)
     view = link_view(await resolve_buttons(answer.get("buttons")))
     if view is not None:
         kwargs["view"] = view
@@ -510,7 +529,7 @@ class BotRunner:
         """Erst „denkt nach“ (nur für die fragende Person), dann die Antwort - ein Fehler wird ein freundlicher Satz."""
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
-            kwargs = await answer_kwargs(await produce())
+            kwargs = await answer_kwargs(await produce(), getattr(interaction, "guild", None))
         except Exception as exc:  # noqa: BLE001 - eine Frage im Discord darf nie im Leeren enden
             logger.warning("[discord-bot] Befehl: %s", type(exc).__name__)
             kwargs = {"content": "Das hat gerade nicht geklappt – versuch es gleich noch einmal.", "ephemeral": True}
@@ -713,6 +732,29 @@ class BotRunner:
             return client.get_guild(int(wanted)) if wanted.isdigit() else None
         return client.get_guild(int(wanted)) if wanted.isdigit() else (client.guilds[0] if client.guilds else None)
 
+    async def server_emojis(self, guild_id: str | None = None) -> dict[str, str]:
+        """Die Emojis eines Servers (ohne ``guild_id``: der Hauptserver) für Vorschauen (#2239) - live vom Bot, sonst
+        die zuletzt gelesene Liste am Server-Verzeichnis."""
+        db = get_db()
+        guild = self._guild_of(None) if not guild_id else (self._guild(guild_id=str(guild_id)) if self._client is not None else None)
+        if guild is not None and self.connected:
+            try:
+                return await discord_emojis.guild_emojis(guild, on_change=_remember_emojis)
+            except Exception:  # noqa: BLE001 - dann die gespeicherte Liste
+                pass
+        main = await db.discord_guilds.find_one({"role": "main"}, {"_id": 0, "guild_id": 1}) if not guild_id else None
+        wanted = str(guild_id or (main or {}).get("guild_id") or "")
+        row = await db.discord_guilds.find_one({"guild_id": wanted}, {"_id": 0, "emoji_list": 1}) if wanted else None
+        return discord_emojis.mapping((row or {}).get("emoji_list") or [])
+
+    def _guild_of(self, channel):
+        """Der Server, in dem ``channel`` liegt (#2239) - ohne Kanal (Direktnachricht) der Hauptserver. Findet sich
+        keiner, geht die Nachricht ohne Server-Emojis hinaus."""
+        try:
+            return getattr(channel, "guild", None) or self._guild()
+        except Exception:  # noqa: BLE001 - die Emojis dürfen das Senden nie aufhalten
+            return None
+
     async def _cache_channels(self, guild) -> list[dict]:
         rows = sorted_channels([channel_row(channel, channel.permissions_for(guild.me)) for channel in guild.text_channels])
         await record_state(get_db(), channels=rows, channels_at=now_utc().isoformat())
@@ -744,12 +786,14 @@ class BotRunner:
             return {"ok": False, "reason": "error", "text": f"{type(exc).__name__}: {exc}"[:200], "channels": cached}
 
     async def send_embed(self, channel_id: str, embed: dict, buttons: list[dict] | None = None, *, content: str | None = None,
-                         mention_role_ids: list[str] | None = None, files: list[tuple[str, bytes]] | None = None) -> dict:
+                         mention_role_ids: list[str] | None = None, files: list[tuple[str, bytes]] | None = None,
+                         sticker_names: list[str] | None = None) -> dict:
         """Ein Embed in genau diesen Kanal (#566), auf Wunsch mit Link-Knöpfen darunter (#573). Kein Rückfall:
         ist der Bot aus oder darf er dort nicht schreiben, kommt der Grund zurück - den Text dazu kennt
         discord_service.REASON_TEXTS. ``content`` (#866) steht über dem Kasten; erwähnt wird darin höchstens
         ``mention_role_ids`` - nie @everyone, @here oder einzelne Personen. ``files`` (#575): Anhänge als (Name, Bytes),
-        im Embed über ``attachment://Name`` zu zeigen."""
+        im Embed über ``attachment://Name`` zu zeigen. ``sticker_names`` (#2238): Server-Sticker per Name, aus den Stickern
+        des Zielservers - fehlt einer dort, geht die Nachricht ohne ihn."""
         client = self._client
         if client is None or not self.connected:
             return {"ok": False, "reason": "bot_offline"}
@@ -766,6 +810,11 @@ class BotRunner:
         try:
             await self._reopen(channel)
             extra = {"files": attachments(files)} if files else {}
+            guild = self._guild_of(channel)
+            stickers = discord_emojis.guild_stickers(guild, sticker_names) if sticker_names else []
+            if stickers:
+                extra["stickers"] = stickers
+            content, embed = await dressed(content, embed, guild)
             message = await channel.send(content=content or None, embed=discord.Embed.from_dict(embed), view=link_view(buttons),
                                          allowed_mentions=allowed_mentions(mention_role_ids), **extra)
         except discord.Forbidden:
@@ -826,11 +875,12 @@ class BotRunner:
             # Ein Thread im Archiv (#2494): kurz öffnen, bearbeiten, gleich wieder archivieren (``finally`` unten).
             reopened = await self._reopen(channel)
             message = await channel.fetch_message(int(message_id))
+            content_out, embed = await dressed(content, embed, self._guild_of(channel))
             changes = {"embed": discord.Embed.from_dict(embed)}
             if buttons is not None:
                 changes["view"] = link_view(buttons)
             if content is not None:
-                changes["content"] = content or None
+                changes["content"] = content_out or None
                 changes["allowed_mentions"] = allowed_mentions(None)
             if files is not None:
                 changes["attachments"] = attachments(files)
@@ -1032,6 +1082,8 @@ class BotRunner:
                 import io
 
                 extra["file"] = discord.File(io.BytesIO(image), filename=DM_IMAGE_NAME)
+            # Direktnachrichten mit den Emojis des Hauptservers - der Bot darf sie überall zeigen.
+            _, embed = await dressed(None, embed, self._guild_of(None))
             message = await user.send(embed=discord.Embed.from_dict(embed), view=link_view(buttons), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}
@@ -1046,7 +1098,7 @@ class BotRunner:
         """Rollen abgleichen - idempotent, je Server (#629): die drei Vereinsrollen auf dem Hauptserver und jedem
         eingeschalteten Unterserver, dazu Spiel-Rollen; nur verknüpfte Konten, nur die verwalteten Rollen, höchstens
         ``SYNC_LIMIT`` Änderungen je Lauf über alle Server (der Rest kommt im nächsten)."""
-        from services import discord_roles
+        from services import discord_rank_roles, discord_roles
 
         db = get_db()
         client = self._client
@@ -1063,11 +1115,17 @@ class BotRunner:
         club = await wanted_roles_by_user(db, user_ids)
         games, parents = await discord_roles.load_games(db)
         holders = await discord_roles.game_holders(db, user_ids, games, parents)
+        # Löwenrang als Rolle (#2233): nur mit dem Schalter, am Hauptserver und auf Unterservern mit eigenem Schalter.
+        ranks = await discord_rank_roles.ranks_of(db, user_ids) if discord_rank_roles.enabled(settings) else {}
         budget = SYNC_LIMIT
         servers: dict[str, dict] = {}
         for guild_id, row in targets:
             names = discord_roles.role_names(view["roles"], games, await discord_roles.scope_games(db, row, games, parents))
-            result = await self._sync_guild_roles(guilds[guild_id], names, links, club, holders, budget, create=bool((row or {}).get("create_roles")))
+            with_ranks = discord_rank_roles.applies(settings, row)
+            if with_ranks:
+                names.update(discord_rank_roles.role_names())
+            result = await self._sync_guild_roles(guilds[guild_id], names, links, club, holders, budget, create=bool((row or {}).get("create_roles")),
+                                                  ranks=ranks if with_ranks else None)
             budget -= result["changes"]
             servers[guild_id] = result
             if row is not None:
@@ -1083,18 +1141,26 @@ class BotRunner:
         return {"ok": True, "changes": changes, "errors": errors, "missing_roles": main["missing"], "linked": len(links), "servers": servers}
 
     async def _sync_guild_roles(self, guild, names: dict, links: dict[str, str], club: dict[str, set], holders: dict[str, set], budget: int,
-                                *, create: bool = False) -> dict:
+                                *, create: bool = False, ranks: dict[str, int] | None = None) -> dict:
         """Ein Server: Rollen über den Namen finden (mit „Fehlende Rollen anlegen“ auch anlegen), dann je verknüpfter Person,
-        die dort ist, hinzufügen und entfernen. Ein fehlendes Recht zählt als Fehler und steht in Worten da."""
-        from services import discord_roles
+        die dort ist, hinzufügen und entfernen. Ein fehlendes Recht zählt als Fehler und steht in Worten da.
+
+        Mit ``ranks`` (#2233) kommen die zwölf Löwenrang-Rollen dazu: immer angelegt, mit Icon, wo der Server das kann,
+        und bei jeder Person ohne Verknüpfung wieder abgenommen."""
+        from services import discord_rank_roles, discord_roles
 
         roles = {key: next((role for role in guild.roles if role.name == name), None) for key, name in names.items()}
         held = {game_id for games in holders.values() for game_id in games}
-        needed = {key for key in names if key[0] == "club" or key[1] in held}
+        needed = {key for key in names if key[0] in ("club", "rank") or key[1] in held}
         created: list[str] = []
         error = ""
+        icons = discord_rank_roles.icons_possible(guild)
+        if ranks is not None:
+            error = await self._ensure_rank_roles(guild, roles, names, created, icons)
         if create:
             for key in sorted(needed, key=str):
+                if key[0] == "rank":
+                    continue
                 if roles.get(key) is not None:
                     continue
                 try:
@@ -1110,6 +1176,12 @@ class BotRunner:
         chunked = bool(getattr(guild, "chunked", False))
         changes = errors = 0
         limited = False
+        if ranks is not None:
+            # Rang-Rollen gehören nur dem Bot: wer nicht (mehr) verknüpft ist, gibt sie ab.
+            stray = await self._strip_unlinked_ranks(guild, roles, links, budget)
+            changes += stray["changes"]
+            errors += stray["errors"]
+            error = stray["error"] or error
         for discord_id, user_id in links.items():
             if changes >= budget:
                 limited = True
@@ -1124,6 +1196,8 @@ class BotRunner:
             if member is None:
                 continue
             wanted = {("club", key) for key in club.get(user_id, set())} | {("game", game_id) for game_id in holders.get(user_id, set())}
+            if ranks and user_id in ranks:
+                wanted.add(("rank", ranks[user_id]))
             current = {key for key in available if roles[key] in member.roles}
             add, remove = discord_roles.member_plan(current, wanted & set(names), available)
             try:
@@ -1135,8 +1209,52 @@ class BotRunner:
             except Exception as exc:  # noqa: BLE001 - eine Person ohne Erfolg hält die anderen nicht auf
                 errors += 1
                 error = f"{exc}"[:200]
-        return {"changes": changes, "errors": errors, "missing": missing, "missing_games": missing_games, "created": created, "error": error,
-                "limited": limited}
+        out = {"changes": changes, "errors": errors, "missing": missing, "missing_games": missing_games, "created": created, "error": error,
+               "limited": limited}
+        if ranks is not None:
+            out["rank_roles"] = {"icons": icons, "missing": [names[key] for key in sorted(roles, key=str) if key[0] == "rank" and roles[key] is None]}
+        return out
+
+    async def _ensure_rank_roles(self, guild, roles: dict, names: dict, created: list[str], icons: bool) -> str:
+        """Fehlende Löwenrang-Rollen anlegen (Farbe, Icon, wo möglich) und angelegten ohne Icon eines geben."""
+        from services import discord_rank_roles
+
+        for rank in discord_rank_roles.RANKS:
+            key = ("rank", rank)
+            role = roles.get(key)
+            icon = discord_rank_roles.icon_png(rank) if icons else None
+            try:
+                if role is None:
+                    extra = {"display_icon": icon} if icon else {}
+                    roles[key] = await guild.create_role(name=names[key], colour=discord_rank_roles.role_color(rank),
+                                                         reason="LION Website: Löwenrang-Rolle angelegt", **extra)
+                    created.append(names[key])
+                elif icon and getattr(role, "display_icon", None) is None:
+                    await role.edit(display_icon=icon, reason="LION Website: Löwenrang-Icon")
+            except Exception as exc:  # noqa: BLE001 - ohne „Rollen verwalten“ legt der Bot nichts an
+                return f"Rolle „{names[key]}“ nicht angelegt: {exc}"[:200]
+        return ""
+
+    async def _strip_unlinked_ranks(self, guild, roles: dict, links: dict[str, str], budget: int) -> dict:
+        """Rang-Rollen bei Personen abnehmen, die nicht verknüpft sind (getrennt, nie verknüpft, von Hand vergeben)."""
+        changes = errors = 0
+        error = ""
+        rank_roles = [role for key, role in sorted(roles.items(), key=lambda pair: str(pair[0])) if key[0] == "rank" and role is not None]
+        strays: dict[int, tuple] = {}
+        for role in rank_roles:
+            for member in getattr(role, "members", None) or []:
+                if str(member.id) not in links:
+                    strays.setdefault(member.id, (member, []))[1].append(role)
+        for member, held in strays.values():
+            if changes >= budget:
+                break
+            try:
+                await member.remove_roles(*held, reason="LION Website: Löwenrang nur für verknüpfte Konten")
+                changes += len(held)
+            except Exception as exc:  # noqa: BLE001
+                errors += 1
+                error = f"{exc}"[:200]
+        return {"changes": changes, "errors": errors, "error": error}
 
 
 bot = BotRunner()

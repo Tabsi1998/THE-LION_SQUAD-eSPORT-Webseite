@@ -57,14 +57,14 @@ test("Text ändern zeigt die Vorschau vom Server, Speichern und „An mich sende
   expect(screen.getByTestId("discord-welcome-save")).toBeDisabled();
   await user.clear(text);
   await user.type(text, "Servus {{name}!");
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/welcome/preview", { text: "Servus {name}!" }));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/welcome/preview", { text: "Servus {name}!", image: "" }));
   await waitFor(() => expect(screen.getByTestId("discord-welcome-message-embed")).toHaveTextContent("Servus Paula!"));
   expect(screen.getByTestId("discord-welcome-count")).toHaveTextContent("14/1500");
 
   await user.click(screen.getByTestId("discord-welcome-save"));
   await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/settings/discord", { welcome: { text: "Servus {name}!" } }));
   await user.click(screen.getByTestId("discord-welcome-test"));
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/welcome/test", { text: "Servus {name}!" }));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/welcome/test", { text: "Servus {name}!", image: "" }));
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Willkommensnachricht als Direktnachricht an dich gesendet."));
 });
 
@@ -74,4 +74,18 @@ test("ohne verknüpftes Konto sagt „An mich senden“, warum nichts ging", asy
   render(<DiscordWelcomePanel />);
   await user.click(await screen.findByTestId("discord-welcome-test"));
   await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Nicht gesendet: Dein Discord-Konto ist nicht verknüpft."));
+});
+
+// Bild unter der Nachricht (#2785): Eingabe zeigt sich in der Vorschau, Speichern schickt nur das Bild.
+test("Bild unter der Nachricht: Vorschau mit dem Entwurf, Speichern erst bei Änderung", async () => {
+  const user = userEvent.setup();
+  render(<DiscordWelcomePanel />);
+  const field = await screen.findByTestId("discord-welcome-image");
+  expect(screen.getByTestId("discord-welcome-image-save")).toBeDisabled();
+  await user.type(field, "https://lionsquad.at/willkommen.png");
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/welcome/preview",
+    { text: WELCOME.text, image: "https://lionsquad.at/willkommen.png" }));
+  await user.click(screen.getByTestId("discord-welcome-image-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/settings/discord", { welcome: { image: "https://lionsquad.at/willkommen.png" } }));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Bild gespeichert."));
 });

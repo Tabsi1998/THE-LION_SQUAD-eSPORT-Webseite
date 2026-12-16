@@ -25,6 +25,7 @@ er sofort (``note_membership``) - daraus zählt der Erfolg „Überall dabei“ 
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
+from services.discord_style import ACCENT
 from models import new_id, now_utc
 from services.discord_guild_store import COLLECTION, GAME_FIELDS, _usable, guild_for_game
 
@@ -136,7 +137,7 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     row = await db[COLLECTION].find_one({"guild_id": str(guild_id)}, {"_id": 0})
     if not row:
         raise LookupError(guild_id)
-    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles"}
+    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles"}
     if unknown:
         raise GuildError(f"Unbekannte Einstellung: {', '.join(sorted(unknown))}")
     if "channels" in patch and patch.get("role") == "main":
@@ -145,6 +146,8 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
         raise GuildError("Nur für Unterserver: Termine des Hauptservers stehen immer dort.")
     if "embeds" in patch and (patch.get("role") or row.get("role")) == "main":
         raise GuildError("Die Einbettungen des Hauptservers stehen im Reiter „Einbettungen“ oben.")
+    if "rank_roles" in patch and (patch.get("role") or row.get("role")) == "main":
+        raise GuildError("Am Hauptserver gilt der Schalter „Löwenrang als Rolle“ unter Discord-Bot.")
     updates: dict = {}
     if "role" in patch:
         if patch["role"] not in ROLES:
@@ -179,6 +182,9 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     if "create_roles" in patch:
         # Fehlende Rollen anlegen (#629) - Vorgabe aus; braucht „Rollen verwalten“.
         updates["create_roles"] = bool(patch["create_roles"])
+    if "rank_roles" in patch:
+        # Löwenrang-Rollen auch hier (#2233) - Vorgabe aus, nur Unterserver, wirkt nur mit dem Schalter am Bot.
+        updates["rank_roles"] = bool(patch["rank_roles"])
     if updates:
         updates["updated_at"] = now_utc().isoformat()
         await db[COLLECTION].update_one({"guild_id": row["guild_id"]}, {"$set": updates})
@@ -542,7 +548,7 @@ async def greet_linked(db, user_id: str, discord_id: str) -> dict:
         return {"ok": False, "reason": "nothing_to_suggest"}
     lines = [f"• **{server['name']}** – für {', '.join(server['games'][:3])}" for server in servers]
     embed = await build_embed("Passend zu deinen Spielen", "Dein Discord-Konto ist verknüpft. Diese Server des Vereins passen zu deinen Spielen:\n"
-                              + "\n".join(lines), color=0x5865F2, url="/mein-bereich/verein")
+                              + "\n".join(lines), color=ACCENT, url="/mein-bereich/verein")
     log = {"id": new_id(), "channel": "discord", "target": DM_TARGET, "user_id": user_id, "event_key": "discord.servers_for_games",
            "title": embed["title"], "status": "skipped", "error": None, "reason": None, "created_at": now_utc().isoformat()}
     settings = await db.settings.find_one({"id": "discord"}, {"_id": 0, "bot_enabled": 1, "bot_token": 1}) or {}

@@ -77,6 +77,8 @@ export function profileToForm(user) {
     privacy_public_profile: user.privacy_public_profile ?? true,
     // Erfolge II (#619): Standard an - fehlt das Feld, gilt „öffentlich“.
     privacy_achievements_public: user.privacy_achievements_public ?? true,
+    // Aufstiegs-Meldung im Discord (#2238): Standard an - fehlt das Feld, darf der Bot den neuen Löwenrang melden.
+    privacy_rank_ups_public: user.privacy_rank_ups_public ?? true,
     // Vereinsinterne Erfolge (#2516): Standard an - fehlt das Feld, sehen Mitglieder auch Internes (Gäste nie).
     privacy_members_see_internal: user.privacy_members_see_internal ?? true,
     // Saison-Fundstücke (#678): Standard aus - erst mit dem Schalter sehen andere die Summen.

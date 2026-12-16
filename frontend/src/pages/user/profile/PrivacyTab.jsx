@@ -52,6 +52,16 @@ export function PrivacyTab({ form, set, setVisibility, setVisibilityGroup, autos
         testId="profile-privacy-internal"
       />
 
+      {/* Aufstiegs-Meldung (#2238): der Bot nennt die Person im Discord, wenn sie einen neuen Löwenrang erreicht. */}
+      <SwitchRow
+        label="Aufstiege im Discord melden"
+        description="Wenn aktiv, gratuliert der Bot im Discord, sobald du einen neuen Löwenrang erreichst – mit deinem Anzeigenamen, ohne dich anzupingen. Wenn aus, nennt er dich nie."
+        hint={publicProfile ? null : "Wirkt erst, sobald das Profil öffentlich ist."}
+        checked={form.privacy_rank_ups_public !== false}
+        onCheckedChange={(checked) => set("privacy_rank_ups_public", checked)}
+        testId="profile-privacy-rank-ups"
+      />
+
       <SwitchRow
         label="Saison-Fundstücke öffentlich"
         description="Wenn aktiv, zeigt dein öffentliches Profil, was du über die Jahreszeiten gesammelt hast – nur die Summen je Saison, nie wann. Wenn aus, siehst nur du sie."

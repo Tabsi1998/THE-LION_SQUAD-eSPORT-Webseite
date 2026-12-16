@@ -6,7 +6,7 @@ import { DiscordMessagePreview } from "@/components/tls/DiscordMessagePreview";
 import { formatWhen } from "@/lib/datetime";
 
 // Willkommensnachricht (#574): wer neu auf den Discord-Server kommt, bekommt vom Bot eine Direktnachricht -
-// einmal je Person, mit „Auf der Website anmelden“ und „Konto verknüpfen“. Standard aus, bis der Text geprüft
+// einmal je Person, mit „Auf der Website anmelden“, „Konto verknüpfen“ und „Alle Links“ (Linktree, #2785). Standard aus, bis der Text geprüft
 // ist. Die Vorschau baut der Server mit derselben Funktion wie den Versand.
 
 const PREVIEW_DELAY_MS = 400;
@@ -22,6 +22,7 @@ export function statsText(stats) {
 export function DiscordWelcomePanel() {
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState("");
+  const [imageDraft, setImageDraft] = useState("");
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState("");
   const timer = useRef(null);
@@ -33,6 +34,7 @@ export function DiscordWelcomePanel() {
       setData(welcome);
       if (welcome) {
         setDraft(welcome.text || "");
+        setImageDraft(welcome.image || "");
         setPreview(welcome.preview || null);
       }
     } catch (err) {
@@ -42,17 +44,25 @@ export function DiscordWelcomePanel() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const changeText = (value) => {
-    setDraft(value);
+  const refreshPreview = (text, image) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
       try {
-        const { data: result } = await api.post("/settings/discord/welcome/preview", { text: value });
+        const { data: result } = await api.post("/settings/discord/welcome/preview", { text, image });
         setPreview(result);
       } catch {
         // Die Vorschau ist Komfort - der gespeicherte Stand bleibt sichtbar.
       }
     }, PREVIEW_DELAY_MS);
+  };
+  const changeText = (value) => {
+    setDraft(value);
+    refreshPreview(value, imageDraft);
+  };
+  // Bild unter der Nachricht (#2785): z. B. der Willkommen-Hintergrund der Markenlinie.
+  const changeImage = (value) => {
+    setImageDraft(value);
+    refreshPreview(draft, value);
   };
 
   const run = async (key, action, message) => {
@@ -75,7 +85,7 @@ export function DiscordWelcomePanel() {
     if (busy) return;
     setBusy("test");
     try {
-      const { data: result } = await api.post("/settings/discord/welcome/test", { text: draft });
+      const { data: result } = await api.post("/settings/discord/welcome/test", { text: draft, image: imageDraft });
       if (result?.ok) toast.success("Willkommensnachricht als Direktnachricht an dich gesendet.");
       else toast.error(`Nicht gesendet: ${result?.error || result?.reason || "unbekannt"}`);
     } catch (err) {
@@ -88,13 +98,14 @@ export function DiscordWelcomePanel() {
   if (!data) return null;
   const max = data.max_length || 1500;
   const changed = draft.trim() !== String(data.text || "").trim();
+  const imageChanged = imageDraft.trim() !== String(data.image || "").trim();
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4" data-testid="discord-welcome">
       <div>
         <div className="font-bold uppercase inline-flex items-center gap-2"><UserPlus className="w-4 h-4 text-[#5865F2]" /> Willkommensnachricht</div>
         <p className="mt-1 tls-type-small text-white/50">
-          Wer neu auf den Discord-Server kommt, bekommt vom Bot eine Direktnachricht – einmal je Person, mit den Knöpfen „Auf der Website anmelden“
-          und „Konto verknüpfen“. <code>{"{name}"}</code> wird der Name im Discord, <code>{"{verein}"}</code> der Vereinsname. Lässt jemand keine
+          Wer neu auf den Discord-Server kommt, bekommt vom Bot eine Direktnachricht – einmal je Person, mit den Knöpfen „Auf der Website anmelden“,
+          „Konto verknüpfen“ und „Alle Links“. <code>{"{name}"}</code> wird der Name im Discord, <code>{"{verein}"}</code> der Vereinsname. Lässt jemand keine
           Direktnachrichten zu, passiert nichts – das zählt nur unten mit.
         </p>
       </div>
@@ -119,6 +130,15 @@ export function DiscordWelcomePanel() {
             <Send className="w-3 h-3" /> An mich senden
           </button>
           <span className="tls-type-small text-quiet" data-testid="discord-welcome-count">{draft.length}/{max}</span>
+        </div>
+        <label className="block tls-type-small text-white/60" htmlFor="discord-welcome-image">Bild unter der Nachricht (optional)</label>
+        <div className="flex flex-wrap items-center gap-2">
+          <input id="discord-welcome-image" type="url" value={imageDraft} onChange={(e) => changeImage(e.target.value)} maxLength={500}
+            placeholder="https://… oder /api/static/…" data-testid="discord-welcome-image"
+            className="flex-1 min-w-[220px] bg-[#0A0A0A] border border-white/10 px-3 py-1.5 rounded-sm text-sm" />
+          <button type="button" onClick={() => save({ image: imageDraft.trim() }, imageDraft.trim() ? "Bild gespeichert." : "Bild entfernt.")}
+            disabled={!!busy || !imageChanged} data-testid="discord-welcome-image-save"
+            className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm disabled:opacity-40">Bild speichern</button>
         </div>
       </div>
       {preview?.embed && <DiscordMessagePreview embed={preview.embed} buttons={preview.buttons} testId="discord-welcome-message" />}

@@ -18,6 +18,7 @@ EXPECTED = {
     "user_signals": {"user_name_unique"},
     "news_reads": {"user_news_unique"},
     "discord_memberships": {"user_guild_unique"},
+    "discord_rank_ups": {"key_unique"},  # Aufstiegs-Meldung einmal je Person, Prestige und Rang (#2238)
     "youtube_videos": {"channel_video_unique"},
     "platform_links": {"platform_external_unique", "user_platform_unique", "user_id_1"},
     "moderation_sanctions": {"user_id_1_status_1", "erase_after_1"},

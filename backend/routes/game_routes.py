@@ -293,7 +293,7 @@ async def update_game(game_id: str, body: GameUpdate, me: dict = Depends(require
     if not current:
         raise HTTPException(status_code=404, detail="Spiel nicht gefunden")
     nullable_fields = {"short_name", "logo_url", "cover_url", "genre", "parent_game_id", "identity_source_game_id", "discord_guild_id",
-                       "discord_role_name", "plaque_color",
+                       "discord_role_name", "plaque_color", "discord_emoji_name",
                        # Spiel-Daten (#1554): leer heißt „keine Vorgabe“.
                        "match_modes", "players_per_run_local", "players_per_run_online", "station_devices", "setup_minutes",
                        "points_table", "default_best_of"}
