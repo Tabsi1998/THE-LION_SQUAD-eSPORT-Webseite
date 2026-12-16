@@ -11,6 +11,7 @@ import { TeamSchedule } from "../../components/team/TeamSchedule";
 import { TeamHeader, type TeamHeaderData } from "../../components/team/TeamHeader";
 import { TeamInviteCard, TeamJoinInvite } from "../../components/team/TeamInvite";
 import { TeamDissolve } from "../../components/team/TeamDissolve";
+import { TeamPendingInvites } from "../../components/team/TeamPendingInvites";
 import { Body, Heading, Muted } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
@@ -119,6 +120,8 @@ export function TeamDetailScreen({ navigation, route }: Props) {
   const [squadForm, setSquadForm] = useState<SquadForm | null>(null);
   const [inviteQuery, setInviteQuery] = useState("");
   const [candidates, setCandidates] = useState<Candidate[]>([]);
+  // Nach einer neuen Einladung lädt die Liste „Offene Einladungen“ neu (#2173 Teil 3).
+  const [invitesVersion, setInvitesVersion] = useState(0);
   // Reiter (#2425): aus dem Link (/teams/<id>?tab=trophaeen) oder die Übersicht.
   const [tab, setTab] = useState<TeamTab>(route.params.tab === "trophies" ? "trophies" : "overview");
   useEffect(() => {
@@ -264,6 +267,7 @@ export function TeamDetailScreen({ navigation, route }: Props) {
     showActionResult(async () => {
       await api.post(`/teams/${team.id}/invites`, { user_id: candidate.id });
       setCandidates((items) => items.map((item) => item.id === candidate.id ? { ...item, has_pending_invite: true } : item));
+      setInvitesVersion((version) => version + 1);
     }, `${candidate.display_name || candidate.username || "Nutzer"} eingeladen.`);
   }, [showActionResult, team]);
 
@@ -645,6 +649,11 @@ export function TeamDetailScreen({ navigation, route }: Props) {
                 <Button compact variant="secondary" label={candidate.has_pending_invite ? "Offen" : "Einladen"} disabled={busy || Boolean(candidate.has_pending_invite)} onPress={() => invite(candidate)} />
               </View>
             ))}
+            <TeamPendingInvites
+              teamId={team.id}
+              reloadKey={invitesVersion}
+              onWithdrawn={(userId) => setCandidates((items) => items.map((item) => item.id === userId ? { ...item, has_pending_invite: false } : item))}
+            />
           </Card>
         ) : null}
         </>
