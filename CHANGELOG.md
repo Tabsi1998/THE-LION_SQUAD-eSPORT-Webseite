@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.148.0 (16.12.2026)
+
+### Neu
+
+* **app:** Geburtsdatum im Datenschutz-Manifest und in beiden Stores angeben (#3112)
+* **discord:** Vereinsstil für jede Bot-Nachricht aus einer Stelle (#2940)
+* Fast Lap und Event als Vorlage kopieren – als Entwurf, Event wahlweise mit seinem Programm (#3117)
+* öffentliche Seite „Konto löschen“ unter /konto-loeschen – beide Wege, was gelöscht wird und was der Verein aufbewahrt
+* Reichweite des Vereins im Sponsoring-Bericht, auch nur als Auskunft (#3125)
+* Shop nach dem Entwurf – Studio-Raster, Filter, Galerie, schnellere Vorschau (#3108)
+* Staging-Server mit Versandsperre, noindex, Anonymisierung und Ablauf (#3084)
+* Statistik in der Verwaltung mit eigenen Zahlen, Sponsoren-Reichweite, Uptime Kuma und Google Search Console (#3090)
+* Turnier aus Vorlage – fertige und eigene Vorlagen, Kopie als Entwurf (#3095)
+* Warenkorb oben rechts mit Seitenleiste, Produktbilder im Shop (#3105)
+
+### Fehlerbehebungen
+
+* Auto-Update-Abbruch als Discord-Embed mit Grund und Was-tun (#3124)
+* Auto-Update-Abbruch als Discord-Embed mit Grund und Was-tun (#3124)
+* **betrieb:** Auto-Update nennt den Grund beim Abbruch; Offsite-Backup per Nextcloud/rclone (#3120)
+* Dolibarr-Alarm entprellen, Entwarnung bei Rückkehr (#3132)
+* Start-Bundle wieder unter Ziel und Grenze, Liga-Hinweis lädt nach (#3126)
+
+### Schneller
+
+* Routen-Matching überspringt Router, die den Pfad nicht treffen können (#3130)
+
+### Dokumentation
+
+* Design für das Mediadaten-Blatt (nur Auskunft) (#3129)
+* Shop-Entwurf mit Produkt-Raster, Galerie und Warenkorb-Leiste (#3101)
+
 ## 1.147.0 (16.12.2026)
 
 ### Neu
