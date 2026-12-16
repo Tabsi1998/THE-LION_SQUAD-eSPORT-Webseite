@@ -40,28 +40,36 @@ PERSONAL_FIELDS = (
     "first_name", "last_name", "nickname", "birth_date", "gender", "bio", "avatar_url", "banner_url", "website",
     "country", "state", "city", "discord_name", "discord_id", "switch_code", "steam_id", "epic_id", "psn_id",
     "xbox_id", "riot_id", "nintendo_fc", "ea_id", "battlenet_id", "phone", "address", "street", "zip", "postal_code",
-    "google_sub", "google_email", "totp_secret", "mfa_secret", "recovery_codes", "dolibarr_id", "dolibarr_member_id",
-)
+    "google_sub", "google_email", "dolibarr_id", "dolibarr_member_id",
+)  # die privaten Felder (Zwei-Faktor, Passwort-Zusatz) kommen aus services/private_fields.py
 SECRET_KEY = re.compile(r"(secret|token|api_?key|pass|passwd|webhook|smtp_user|private|vapid|client_id|bot|dpop|_key$)", re.I)
 MIN_PASSWORD = 12
 
 
-def anonymized_user_update(user: dict, number: int, password_fields: dict) -> dict:
-    """Die ``$set``/``$unset``-Änderung für ein Konto; ``number`` macht Name und Adresse eindeutig."""
-    name = f"Testkonto {number}"
+def anonymized_user_update(number: int, password_fields: dict) -> dict:
+    """Die ``$set``-Änderung für ein Konto; ``number`` macht Name und Adresse eindeutig."""
     handle = f"test{number}"
-    update = {
+    return {"$set": {
         "email": f"{handle}@staging.invalid",
         "username": handle,
         "username_lower": handle,
-        "display_name": name,
+        "display_name": f"Testkonto {number}",
         **password_fields,
         "email_verified": True,
         "newsletter_consent": False,
-    }
-    unset = {field: "" for field in PERSONAL_FIELDS if field in user}
-    unset.update({key: "" for key in user if key.endswith("_handle")})
-    return {"$set": update, **({"$unset": unset} if unset else {})}
+    }}
+
+
+def personal_fields_pipeline() -> list[dict]:
+    """Update-Pipeline für alle Konten: wirft Personenfelder, private Felder und alle ``*_handle`` weg, ohne sie zu lesen."""
+    from services.private_fields import PRIVATE_USER_FIELDS
+
+    drop = sorted(set(PERSONAL_FIELDS) | set(PRIVATE_USER_FIELDS))  # das Passwort setzt anonymized_user_update danach neu
+    keep = {"$and": [
+        {"$not": [{"$in": ["$$this.k", drop]}]},
+        {"$not": [{"$regexMatch": {"input": "$$this.k", "regex": "_handle$"}}]},
+    ]}
+    return [{"$replaceWith": {"$arrayToObject": {"$filter": {"input": {"$objectToArray": "$$ROOT"}, "cond": keep}}}}]
 
 
 def _blank(value, secret_key: bool = False):
@@ -107,9 +115,10 @@ async def run() -> dict:
     pw_fields = password_fields(password)
     counts = {"users": 0, "settings": 0, "wiped": 0}
     number = 0
-    async for user in db.users.find({}):
+    await db.users.update_many({}, personal_fields_pipeline())
+    async for user in db.users.find({}, {"_id": 1}):
         number += 1
-        await db.users.update_one({"_id": user["_id"]}, anonymized_user_update(user, number, pw_fields))
+        await db.users.update_one({"_id": user["_id"]}, anonymized_user_update(number, pw_fields))
     counts["users"] = number
     async for doc in db.settings.find({}):
         await db.settings.replace_one({"_id": doc["_id"]}, blanked_settings(doc))

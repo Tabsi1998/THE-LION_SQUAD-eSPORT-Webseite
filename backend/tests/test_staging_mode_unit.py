@@ -73,13 +73,17 @@ def test_anonymizer_refuses_outside_staging():
         anon.guard({**ok, "STAGING_TEST_PASSWORD": "kurz"})
 
 
-def test_user_update_replaces_personal_fields():
-    user = {"email": "echt@example.org", "first_name": "A", "steam_id": "1", "twitch_handle": "t", "role": "admin"}
-    update = anon.anonymized_user_update(user, 7, {"password_hash": "h"})
-    assert update["$set"]["email"] == "test7@staging.invalid"
-    assert update["$set"]["password_hash"] == "h"
-    assert set(update["$unset"]) == {"first_name", "steam_id", "twitch_handle"}
-    assert "role" not in update["$set"] and "role" not in update["$unset"]
+def test_user_update_replaces_identity_and_sets_the_password():
+    update = anon.anonymized_user_update(7, {"password_hash": "h"})["$set"]
+    assert update["email"] == "test7@staging.invalid" and update["password_hash"] == "h"
+    assert "role" not in update
+
+
+def test_personal_fields_are_dropped_by_pipeline_with_the_private_ones():
+    cond = anon.personal_fields_pipeline()[0]["$replaceWith"]["$arrayToObject"]["$filter"]["cond"]["$and"]
+    dropped = cond[0]["$not"][0]["$in"][1]
+    assert "first_name" in dropped and "steam_id" in dropped and "mfa_secret" in dropped
+    assert "_handle$" in cond[1]["$not"][0]["$regexMatch"]["regex"]
 
 
 def test_settings_secrets_are_blanked_nested():
