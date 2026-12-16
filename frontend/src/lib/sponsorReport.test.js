@@ -19,7 +19,7 @@ test("Event-Auswahl: Name und Zeitraum filtern, das gewählte Event bleibt", () 
 const DRAFT = {
   period_start: "2026-01-01", period_end: "2026-12-31", excluded: ["event:e1"], auto_numbers: ["members"], numbers: [{ value: "2.400", label: "Besuche" }],
   current_amount: null, offer_tier: "gold", offer_amount: 1000.5, offer_start: "2027-01-01", offer_end: "2027-12-31", upgrade: true, upgrade_amount: null,
-  personal_text: "Danke!",
+  personal_text: "Danke!", info_only: false,
 };
 
 test("Beträge: deutsche Schreibweisen hinein, wie im PDF heraus", () => {
@@ -45,10 +45,20 @@ test("Formular und Entwurf: hin und zurück gleich, leere Tage als null, halbe Z
   expect(changed.current_amount).toBe(1200);
 });
 
+test("Nur Auskunft (#3122): nur ein echtes true schaltet um, hin und zurück gleich", () => {
+  expect(draftToForm({ ...DRAFT, info_only: true }).info_only).toBe(true);
+  expect(formToDraft(draftToForm({ ...DRAFT, info_only: true })).info_only).toBe(true);
+  expect(draftToForm({ ...DRAFT, info_only: undefined }).info_only).toBe(false);
+  expect(formToDraft({ ...draftToForm(DRAFT), info_only: "ja" }).info_only).toBe(false);
+});
+
 test("Punkt am Reiter: nur dort, wo sich etwas geändert hat", () => {
   const form = draftToForm(DRAFT);
   expect(dirtyTabs(form, DRAFT)).toEqual({ eckdaten: false, leistungen: false, zahlen: false, angebot: false });
   expect(dirtyTabs({ ...form, excluded: [], personal_text: "Hallo" }, DRAFT)).toEqual({ eckdaten: false, leistungen: true, zahlen: false, angebot: true });
+  // Nur Auskunft (#3122) gehört zu den Eckdaten, die Haken der Vereins-Reichweite zu den Zahlen.
+  expect(dirtyTabs({ ...form, info_only: true }, DRAFT)).toEqual({ eckdaten: true, leistungen: false, zahlen: false, angebot: false });
+  expect(dirtyTabs({ ...form, excluded: ["event:e1", "club:search"] }, DRAFT)).toEqual({ eckdaten: false, leistungen: false, zahlen: true, angebot: false });
   // „1.000,50“ ist derselbe Betrag wie 1000.5 - kein Punkt.
   expect(dirtyTabs({ ...form, offer_amount: "1.000,50" }, DRAFT).angebot).toBe(false);
 });

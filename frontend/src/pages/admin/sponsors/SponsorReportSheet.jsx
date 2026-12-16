@@ -311,10 +311,13 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
             <p className="tls-type-small text-white/60" data-testid="sponsor-report-since">Gezählt wird ab {formatGermanDate(proof.since)} – davor gab es den Sponsor noch nicht.</p>
           )}
         </FormSection>
-        <FormSection title="Betrag" hint={dolibarrAmount(tier) ? `Leer lassen für den Preis der Dolibarr-Leistung ${tierRow(tier)?.ref}: ${euroText(dolibarrAmount(tier))}.` : "Dolibarr liefert für diese Stufe keinen Preis. Ohne eigenen Betrag fehlt er im PDF."}>
+        <FormSection title="Art des Berichts" hint="Nur Auskunft: das PDF zeigt Leistungsnachweis, Reichweite und Zahlen – ohne Betrag, Paket, Preis und Angebot. Etwa als Zwischenbericht mitten in der Laufzeit.">
+          <CheckField label="Nur Auskunft (ohne Beträge und Angebot)" checked={form.info_only === true} onChange={(on) => set("info_only", on)} testId="sponsor-report-info-only" />
+        </FormSection>
+        {!form.info_only && <FormSection title="Betrag" hint={dolibarrAmount(tier) ? `Leer lassen für den Preis der Dolibarr-Leistung ${tierRow(tier)?.ref}: ${euroText(dolibarrAmount(tier))}.` : "Dolibarr liefert für diese Stufe keinen Preis. Ohne eigenen Betrag fehlt er im PDF."}>
           <TextField label="Eigener Betrag in Euro" value={form.current_amount} onChange={(v) => set("current_amount", v)} placeholder={dolibarrAmount(tier) ? "" : "z. B. 1.000"} testId="sponsor-report-current-amount"
             hint={amountHint(form.current_amount, undefined, "sponsor-report-current-amount-error")} />
-        </FormSection>
+        </FormSection>}
         <FormSection title="Verein" hint={data.club?.source === "dolibarr" ? "Aus den Vereinsdaten in Dolibarr." : "Aus den Vereinsdaten der Website (Verein → Vereinsdaten)."}>
           <Facts rows={[
             ["Name", data.club?.name || "nicht eingetragen"],
@@ -366,6 +369,7 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
       </div>
 
       <div {...panel("zahlen")} className="space-y-5">
+        <ClubReachSection rows={data.club_reach} excluded={excluded} keep={keep} />
         <FormSection title="Von der Website gezählt" hint="Dieselben Zahlen wie unter „Sponsor werden“, Stand jetzt. Null erscheint nicht.">
           {Object.entries(data.numbers?.labels || {}).map(([key, label]) => {
             const value = data.numbers?.counted?.[key] || 0;
@@ -395,7 +399,9 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
       </div>
 
       <div {...panel("angebot")} className="space-y-5">
-        <OfferSection {...{ data, form, set, tierRow, prices, load, offerWrong }} />
+        {form.info_only
+          ? <Empty>Nur Auskunft: Im PDF steht kein Angebot. Umstellen unter „Eckdaten“ → „Art des Berichts“.</Empty>
+          : <OfferSection {...{ data, form, set, tierRow, prices, load, offerWrong }} />}
       </div>
     </>
   );
@@ -448,6 +454,20 @@ function ReachSection({ reach, notes = [], excluded, keep }) {
         )}
         {(notes || []).map((note) => <Empty key={note}>{note}</Empty>)}
         {nothing && <Empty>Im Zeitraum gibt es noch keine Klicks, keine Sichtbarkeit und keine Bildzeit.</Empty>}
+      </div>
+    </FormSection>
+  );
+}
+
+// Reichweite des ganzen Vereins im Zeitraum (#3122): Suche, Turniere, App - Sätze vom Server, mit Haken, was ins PDF kommt. Eine
+// Quelle ohne Zahl fehlt, statt als 0 dazustehen.
+function ClubReachSection({ rows = [], excluded, keep }) {
+  return (
+    <FormSection title="Reichweite des Vereins" hint="Aus der Statistik der Verwaltung, im Zeitraum des Berichts. Nur Summen; was keine Zahl hat, fehlt.">
+      <div data-testid="sponsor-report-club-reach" className="space-y-2">
+        {(rows || []).length ? rows.map((row) => (
+          <CheckField key={row.key} label={row.text} checked={!excluded.has(row.key)} onChange={(on) => keep(row.key, on)} testId={`sponsor-report-keep-${row.key}`} />
+        )) : <Empty>Für diesen Zeitraum gibt es noch keine Zahlen zur Reichweite des Vereins.</Empty>}
       </div>
     </FormSection>
   );

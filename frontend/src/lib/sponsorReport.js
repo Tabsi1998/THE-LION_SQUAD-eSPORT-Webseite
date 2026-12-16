@@ -63,7 +63,8 @@ export function draftToForm(draft) {
   const form = { ...draft, excluded: [...(draft?.excluded || [])], auto_numbers: [...(draft?.auto_numbers || [])],
     numbers: (draft?.numbers || []).map((row) => ({ value: row.value || "", label: row.label || "" })),
     period_start: draft?.period_start || "", period_end: draft?.period_end || "", offer_start: draft?.offer_start || "", offer_end: draft?.offer_end || "",
-    offer_tier: draft?.offer_tier || "bronze", upgrade: draft?.upgrade !== false, personal_text: draft?.personal_text || "" };
+    offer_tier: draft?.offer_tier || "bronze", upgrade: draft?.upgrade !== false, personal_text: draft?.personal_text || "",
+    info_only: draft?.info_only === true };
   for (const key of AMOUNTS) form[key] = euroInput(draft?.[key]);
   return form;
 }
@@ -77,6 +78,8 @@ export function formToDraft(form) {
     numbers: (form.numbers || []).map((row) => ({ value: String(row.value || "").trim(), label: String(row.label || "").trim() })).filter((row) => row.value && row.label),
     offer_tier: form.offer_tier || null, offer_start: form.offer_start || null, offer_end: form.offer_end || null,
     upgrade: form.upgrade !== false, personal_text: String(form.personal_text || "").trim(),
+    // Nur Auskunft (#3122): das PDF ohne Betrag, Paket und Angebot.
+    info_only: form.info_only === true,
   };
   for (const key of AMOUNTS) draft[key] = parseEuro(form[key]);
   return draft;
@@ -88,10 +91,13 @@ export function dirtyTabs(form, saved) {
   const now = formToDraft(form);
   const before = formToDraft(draftToForm(saved));
   const differs = (keys) => keys.some((key) => JSON.stringify(now[key] ?? null) !== JSON.stringify(before[key] ?? null));
+  // Die Haken der Vereins-Reichweite (`club:…`, #3122) stehen unter „Zahlen“, alle anderen unter „Leistungen“.
+  const picked = (draft, club) => (draft.excluded || []).filter((key) => key.startsWith("club:") === club).sort();
+  const excludedDiffers = (club) => JSON.stringify(picked(now, club)) !== JSON.stringify(picked(before, club));
   return {
-    eckdaten: differs(["period_start", "period_end", "current_amount"]),
-    leistungen: differs(["excluded"]),
-    zahlen: differs(["auto_numbers", "numbers"]),
+    eckdaten: differs(["period_start", "period_end", "current_amount", "info_only"]),
+    leistungen: excludedDiffers(false),
+    zahlen: differs(["auto_numbers", "numbers"]) || excludedDiffers(true),
     angebot: differs(["offer_tier", "offer_amount", "offer_start", "offer_end", "upgrade", "upgrade_amount", "personal_text"]),
   };
 }

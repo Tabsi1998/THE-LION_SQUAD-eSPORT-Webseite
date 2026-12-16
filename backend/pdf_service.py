@@ -2083,7 +2083,8 @@ def _report_proof(proof: dict, styles: dict, width: float) -> list:
 
 
 def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> bytes:
-    """Sponsoring-Bericht mit Verlängerungsangebot (#2723): Eckdaten, Leistungsnachweis, Vereinszahlen, Angebot."""
+    """Sponsoring-Bericht mit Verlängerungsangebot (#2723): Eckdaten, Leistungsnachweis, Reichweite des Vereins (#3122),
+    Vereinszahlen, Angebot. Ohne ``offer`` (nur Auskunft) endet er nach den Zahlen."""
     buf = io.BytesIO()
     branding = pdf_branding or {}
     sponsor = document.get("sponsor") or {}
@@ -2140,12 +2141,23 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
                                         else "Was die Website im Zeitraum erfasst hat."), styles["meta"]))
     story.extend(_report_proof(proof, styles, width))
 
+    if document.get("club_reach"):
+        # Reichweite des ganzen Vereins im Zeitraum (#3122) - Auskunft, kein Angebot.
+        story.extend(_report_heading("Reichweite des Vereins", styles, "h1"))
+        story.append(Paragraph(_report_text("Was der Verein im selben Zeitraum insgesamt erreicht hat."), styles["meta"]))
+        story.append(Spacer(1, 4))
+        story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in document["club_reach"])
+
     if document.get("numbers"):
         story.extend(_report_heading("Der Verein in Zahlen", styles, "h1"))
         story.append(Spacer(1, 4))
         story.extend(_report_numbers(document["numbers"], styles, width))
 
-    offer = document.get("offer") or {}
+    offer = document.get("offer")
+    if not offer:
+        # Nur Auskunft (#3122): ohne Betrag, Paket und Angebot.
+        doc.build(story, onFirstPage=page, onLaterPages=page)
+        return buf.getvalue()
     # Überschrift und persönlicher Text bleiben beisammen - die Anrede allein unten auf der Seite liest sich falsch.
     story.append(KeepTogether([
         Paragraph("Verlängerungsangebot", styles["h1"]),
