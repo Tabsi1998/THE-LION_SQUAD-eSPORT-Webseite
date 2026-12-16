@@ -334,6 +334,9 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         # Interne Notiz und wer in der Verwaltung zuständig war, bleiben draußen; die Antworten bekam die Person ohnehin (#2131).
         ("contact_messages", _rows(db.contact_messages, me, lambda row: {**_clean(row, "internal_note", "answered_by", "assigned_to"),
                                                                           "replies": [{"at": reply.get("at"), "text": reply.get("text")} for reply in row.get("replies") or []]})),
+        # Ticket-Räume im Discord (#2252): Thema, Server, Stand und Fristen - der Verlauf steht schon bei den Anfragen.
+        ("discord_tickets", _rows(db.discord_tickets, me, _pick("contact_id", "topic", "guild_id", "channel_id", "mode", "state", "created_at",
+                                                              "closed_at", "delete_after", "deleted_at"))),
         # Was die Verwaltung bei den Erfolgen für die Person vermerkt hat - ohne den Namen der Verwalterin.
         ("achievement_log", _rows(db.achievement_events, me, _pick("id", "kind", "at", "tier_code", "tier_name", "note"))),
         ("stickers", _rows(db.user_stickers, me)),

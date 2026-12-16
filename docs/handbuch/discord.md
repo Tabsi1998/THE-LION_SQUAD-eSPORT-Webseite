@@ -93,7 +93,7 @@ Eine Anwendung genügt für beides: die Anmeldung der Mitglieder („Konto verkn
    [Abschnitt 3](#3-die-rechte-des-bots--was-wofür) und die Befehle. Discord öffnet sich → Server
    auswählen → „Autorisieren“.
    *(Ohne den Knopf: Developer Portal → OAuth2 → URL Generator → Scopes `bot` und
-   `applications.commands`, dazu die zehn Rechte aus Abschnitt 3 anhaken, Link öffnen.)*
+   `applications.commands`, dazu die zwölf Rechte aus Abschnitt 3 anhaken, Link öffnen.)*
 3. Ist der Bot auf mehreren Servern, legt der Reiter „Server“ fest, welcher der **Hauptserver** ist
    ([Abschnitt 5](#5-hauptserver-und-unterserver)).
 
@@ -236,7 +236,7 @@ Rollen, die der Bot anlegt, sind es.
 
 ## 3. Die Rechte des Bots – was wofür
 
-Der Einladungslink aus dem Reiter „Server“ setzt genau diese zehn Rechte. **Administrator braucht
+Der Einladungslink aus dem Reiter „Server“ setzt genau diese zwölf Rechte. **Administrator braucht
 der Bot nicht** – und sollte es auch nicht haben.
 
 | Recht (so heißt es im Discord-Menü) | Wofür | Fehlt es … |
@@ -251,6 +251,8 @@ der Bot nicht** – und sollte es auch nicht haben.
 | Rollen verwalten | Mitglied, Vorstand, Turnierleitung | keine automatische Rollenvergabe |
 | Events verwalten | Discord-Termine | keine Discord-Termine |
 | Einladung erstellen | Einladungslink vom Bot erzeugen lassen | Einladungslink von Hand eintragen |
+| Kanäle verwalten | Ticket-Kanäle anlegen, umbenennen, nach der Frist löschen (4.13) | keine Ticket-Kanäle – die Anfrage bleibt in der Inbox |
+| Private Threads erstellen | Tickets als privater Thread (4.13) | keine Ticket-Threads |
 
 **Rechte gibt es auf zwei Ebenen:** für den ganzen Server (die Rolle des Bots) und je Kanal
 (Kanal bearbeiten → Berechtigungen). Eine Kanal-Einstellung kann ein Server-Recht wieder wegnehmen.
@@ -397,6 +399,7 @@ Bots. **Jede Antwort sieht nur, wer fragt.**
 | `/verknuepfen` | der Weg zum Verknüpfen | alle |
 | `/meine-erfolge` | eigene Erfolge | verknüpfte Konten |
 | `/mitglied` | eigener Stand im Verein (Art, seit wann – nie Beitrag oder Zahlungsdaten) | verknüpfte Konten |
+| `/ticket` | ein Ticket an das Team öffnen – Thema wählen, Formular ausfüllen (siehe 4.13) | verknüpfte Konten |
 | `/verteilen` | eine Mitteilung an mehrere Server schicken – mit Vorschau vor dem Senden (siehe 5.5) | Turnierleitung und Vorstand |
 | `/status` | Stand des Bots | Vorstand |
 
@@ -518,6 +521,40 @@ passende Kanal-Banner der Markenlinie hinein. Die Willkommensnachricht hat dafü
   brauchen eine volle Adresse mit https:// oder einen Platzhalter.
 
 ---
+
+### 4.13 Tickets (statt MEE6)
+
+Anfragen aus dem **Kontaktformular** (angemeldet) und mit **`/ticket`** im Discord bekommen einen privaten
+Raum im Discord – wenn das Konto verknüpft ist und das Thema ein Ziel hat. Ohne verknüpftes Konto bleibt
+es wie bisher eine Anfrage in der Kontakt-Inbox mit Antwort per Mail.
+
+**Einrichten:** Admin → Kontakt-Inbox → „Tickets im Discord“. Je Thema: Server, Art (privater Kanal in
+einer Kategorie oder privater Thread in einem Textkanal) und die Rolle, die das Ticket sieht. CoD-Themen
+auf den CoD-Server legen – dort braucht es keinen eigenen Ticket-Bot. Themen ohne Server bleiben reine
+Inbox-Anfragen.
+
+**Rechte:** Im Kanal sieht `@everyone` nichts; die Person und die Rolle lesen, schreiben aber nicht direkt
+– **geantwortet wird über den Knopf „Antworten“** (der Bot liest nicht mit, Entscheidung des Obmanns vom
+07.12.2026). So steht jede Antwort auch in der Inbox. Der Bot braucht in der Kategorie „Kanäle verwalten“
+und „Berechtigungen verwalten“. Im **Thread** holt die erste Nachricht die Rolle über eine Erwähnung herein
+(ihre Mitglieder müssen den Textkanal sehen); in einem Thread lässt sich das Schreiben nicht sperren – was
+dort getippt wird, liest der Bot nicht und es fehlt in der Inbox.
+
+**Knöpfe im Ticket:** Antworten (Person und Team), Übernehmen (Team – mit verknüpftem Konto in der
+Vereinsverwaltung auch „Zuständig“ in der Inbox), Schließen (Person und Team), Wieder öffnen (Team). Team
+heißt: die Rolle des Themas oder ein verknüpftes Konto mit Vereinsverwaltung. Ein Knopf gilt nur im
+eigenen Raum.
+
+**Aus der Inbox:** Antworten gehen in den Raum statt per Mail; ist der Bot nicht erreichbar, geht wie
+bisher die Mail. Der Kasten „Ticket im Discord“ zeigt den Stand, führt in den Raum, schließt und öffnet
+wieder; ist der Raum nicht aufgegangen (fehlendes Recht, Person nicht auf dem Server), steht der Grund
+dort und „Noch einmal öffnen“ versucht es neu. „Geschlossen“ als Status schließt auch den Raum.
+
+**Schließen:** Die Person bekommt den Verlauf per Direktnachricht, der Raum wird gesperrt (Thread) bzw.
+in `geschlossen-…` umbenannt (Kanal) und **nach 30 Tagen gelöscht** (einstellbar 1–90, täglicher Job
+`ops_retention`). Der Verlauf bleibt in der Inbox, bis deren Aufbewahrung ihn löscht. Wer eine Anfrage
+löscht, löscht beim nächsten Lauf auch den Raum. Aus dem Discord hat jede Person höchstens drei offene
+Tickets.
 
 ## 5. Hauptserver und Unterserver
 
@@ -701,7 +738,7 @@ Developer Portal → eure Anwendung → Bot → Username und Icon. Einen anderen
 Server: Spitzname im Server-Profil des Bots.
 
 **Muss der Bot Administrator sein?**
-Nein. Die zehn Rechte aus Abschnitt 3 genügen.
+Nein. Die zwölf Rechte aus Abschnitt 3 genügen.
 
 **Kann ich die Rollennamen ändern?**
 Ja – im Discord und gleichlautend im Reiter „Bot & Aktivität“ → Rollen.

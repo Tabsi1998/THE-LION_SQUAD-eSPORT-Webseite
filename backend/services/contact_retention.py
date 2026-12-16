@@ -29,6 +29,10 @@ async def forget_copies(db, contact_ids: list[str]) -> None:
     ids = list(contact_ids)
     await db.email_logs.delete_many({"contact_id": {"$in": ids}})
     await db.mail_jobs.delete_many({"meta.contact_id": {"$in": ids}})
+    # Der Ticket-Raum im Discord (#2252) zeigt denselben Verlauf - er geht beim nächsten Lauf mit.
+    from services import tickets
+
+    await tickets.forget(db, ids)
 
 
 async def purge_expired(db, *, done_days: int, spam_days: int, now: datetime | None = None) -> int:

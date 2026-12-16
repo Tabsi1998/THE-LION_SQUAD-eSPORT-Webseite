@@ -266,6 +266,10 @@ async def _records(db, user: dict, now: str, until: datetime) -> int:
     if own_contacts:
         # Die Meldung an den Verein trägt Name und Text - sie geht an dessen Adresse, nicht an die der Person.
         await db.mail_jobs.delete_many({"meta.contact_id": {"$in": own_contacts}})
+        # Ticket-Räume im Discord (#2252) tragen den Verlauf: sie gehen beim nächsten Lauf, die Kennungen sofort.
+        from services import tickets
+
+        await tickets.forget(db, own_contacts)
     unlinked = await db.contact_messages.count_documents({"user_id": None, "email": email}) if email else 0
     if email:
         # Was noch in der Warteschlange steht, geht nicht mehr raus; Versandtes steht überschrieben in email_logs.

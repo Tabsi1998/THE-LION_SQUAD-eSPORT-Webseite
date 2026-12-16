@@ -639,6 +639,10 @@ async def init_indexes():
     # Phase D refinements
     await db.contact_messages.create_index("id", unique=True)
     await db.contact_messages.create_index([("status", 1), ("created_at", -1)])
+    await db.contact_messages.create_index("user_id")
+    # Ticket-Räume im Discord (#2252): einer je Anfrage.
+    from services.tickets import ensure_indexes as ensure_ticket_indexes
+    await ensure_ticket_indexes(db)
     await db.board_positions.create_index("id", unique=True)
     await db.board_positions.create_index("slug", unique=True)
     await db.board_positions.create_index("slug_history")

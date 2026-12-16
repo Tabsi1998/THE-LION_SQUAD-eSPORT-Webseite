@@ -137,9 +137,14 @@ async def submit_contact(body: ContactSubmit, request: Request, me=Depends(get_c
         doc["status"] = "spam"
         doc["spam"] = verdict.record()
     await db.contact_messages.insert_one(doc)
+    ticket = None
     if not verdict.suspect:
         await _notify_contact(db, doc)
-    return {"ok": True, "id": doc["id"]}
+        # Mit verknüpftem Discord-Konto und einem Ziel für das Thema: der private Ticket-Raum (#2252).
+        from services import tickets
+
+        ticket = await tickets.open_for_contact(db, doc)
+    return {"ok": True, "id": doc["id"], "ticket": {"url": ticket["url"]} if ticket and ticket.get("url") else None}
 
 
 async def _notify_contact(db, doc: dict, *, claim_board_hint: bool = False) -> None:
@@ -236,11 +241,16 @@ async def _with_names(db, docs: list[dict]) -> list[dict]:
     # Ob die Antwort hinausging, weiß der Auftrag in der Warteschlange: „beantwortet“ allein täuscht, wenn die Mail scheitert.
     keys = {_reply_key(doc["id"], reply) for doc in docs for reply in doc.get("replies") or []}
     jobs = {row["dedupe_key"]: row.get("status") for row in await db.mail_jobs.find({"dedupe_key": {"$in": sorted(keys)}}, {"_id": 0, "dedupe_key": 1, "status": 1}).to_list(None)} if keys else {}
+    from services import tickets
+
+    rooms = await tickets.tickets_by_contact(db, [doc["id"] for doc in docs])
     for doc in docs:
+        # Der Ticket-Raum im Discord (#2252) - ohne die Discord-Kennung der Person.
+        doc["ticket"] = tickets.public_ticket(rooms.get(doc["id"]))
         doc["assigned_to_name"] = names.get(doc.get("assigned_to") or "")
         doc["answered_by_name"] = names.get(doc.get("answered_by") or "")
         for reply in doc.get("replies") or []:
-            reply["by_name"] = names.get(reply.get("by") or "")
+            reply["by_name"] = names.get(reply.get("by") or "") or reply.get("author") or ""
             # Versendete Aufträge räumt die Warteschlange nach einiger Zeit weg: dann steht hier nichts mehr.
             reply["delivery"] = REPLY_DELIVERY.get(jobs.get(_reply_key(doc["id"], reply)))
     return docs
@@ -333,6 +343,13 @@ async def patch_contact_message(cid: str, body: ContactPatch, me: dict = Depends
     if not updates:
         raise HTTPException(400, "Keine Änderungen.")
     await db.contact_messages.update_one({"id": cid}, {"$set": updates})
+    if updates.get("status") == "closed" and existing.get("status") != "closed":
+        # Geschlossen in der Inbox schließt auch den Ticket-Raum (#2252) - mit Verlauf per Direktnachricht.
+        from services import tickets
+
+        room = await db.discord_tickets.find_one({"contact_id": cid, "state": "open"}, {"_id": 0})
+        if room:
+            await tickets.close_ticket(db, room, me.get("display_name") or "Team", contact_status=False)
     if "assigned_to" in updates and updates["assigned_to"] != existing.get("assigned_to"):
         await _audit_contact(db, "contact.assign", me, cid, {"to": updates["assigned_to"]})
     return await _contact_view(db, cid)
@@ -381,10 +398,13 @@ async def reply_to_contact_message(cid: str, body: ContactReply, me: dict = Depe
         raise HTTPException(404, "Nachricht nicht gefunden.")
     if doc.get("status") == "spam":
         raise HTTPException(409, "Spam bekommt keine Antwort – erst „Kein Spam“ ordnet die Nachricht ein.")
-    if not DELIVERABLE_ADDRESS.fullmatch(str(doc.get("email") or "")):
+    from services import tickets
+
+    open_room = await db.discord_tickets.find_one({"contact_id": cid, "state": "open"}, {"_id": 0, "id": 1})
+    if not open_room and not DELIVERABLE_ADDRESS.fullmatch(str(doc.get("email") or "")):
         raise HTTPException(409, "Zu dieser Nachricht gibt es keine Adresse mehr.")
     now = now_utc().isoformat()
-    reply = {"id": new_id(), "request_id": body.request_id, "text": text, "by": me["id"], "at": now}
+    reply = {"id": new_id(), "request_id": body.request_id, "text": text, "by": me["id"], "team": True, "at": now}
     # Erst der Verlauf (bedingt, einmal je Absenden), dann die Mail mit eigenem Schlüssel: ein Neuversuch nach einem
     # Absturz dazwischen holt die Mail nach, ohne einen zweiten Eintrag oder eine zweite Mail.
     updated = await db.contact_messages.update_one(
@@ -399,7 +419,14 @@ async def reply_to_contact_message(cid: str, body: ContactReply, me: dict = Depe
         reply = earlier
     else:
         await _audit_contact(db, "contact.reply", me, cid, {"reply_id": reply["id"], "chars": len(text)})
-    await _send_reply(doc, reply)
+    # Mit offenem Ticket-Raum (#2252) geht die Antwort dorthin; nimmt Discord nichts an, geht wie bisher die Mail.
+    # Ein Neuversuch desselben Absendens postet nicht noch einmal.
+    if reply.get("posted"):
+        return await _contact_view(db, cid)
+    if await tickets.post_website_reply(db, doc, reply, me.get("display_name") or "Team"):
+        await db.contact_messages.update_one({"id": cid, "replies.id": reply["id"]}, {"$set": {"replies.$.posted": True}})
+    elif DELIVERABLE_ADDRESS.fullmatch(str(doc.get("email") or "")):
+        await _send_reply(doc, reply)
     return await _contact_view(db, cid)
 
 
@@ -438,6 +465,9 @@ async def mark_contact_not_spam(cid: str, me: dict = Depends(require_area("club"
     await db.contact_messages.update_one({"id": cid}, {"$set": {
         "status": "new", "status_changed_at": done, "spam.cleared_at": done, "spam.cleared_by": me["id"], "spam.release.state": "released",
         "spam.release.finished_at": done}})
+    from services import tickets
+
+    await tickets.open_for_contact(db, {**doc, "status": "new"})
     return await _contact_view(db, cid)
 
 
