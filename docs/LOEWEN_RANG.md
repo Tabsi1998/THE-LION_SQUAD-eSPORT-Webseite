@@ -1,8 +1,8 @@
 # Löwen-Rang
 
 Level 1–60 sind in 12 Ränge zu je fünf Level geteilt (Rang 12 = 55–60). Der Rang-Name ist zugleich der Titel:
-Abzeichen, XP-Balken, Profil, App und Mails zeigen überall denselben Namen. Nach Level 60 zählt Prestige (bis zu fünf
-Sterne am Level-Schild), der Rahmen bleibt der Löwenkönig.
+Abzeichen, XP-Balken, Profil, App und Mails zeigen überall denselben Namen. Nach Level 60 zählt Prestige (fünf
+Stufen, siehe unten), der Rahmen bleibt der Löwenkönig.
 
 | Rang | Level | Name | Rahmen |
 | --- | --- | --- | --- |
@@ -97,6 +97,34 @@ bleibt der Fotokreis ausgespart, kein Effekt liegt über dem Gesicht. Partikel s
 `geometry.json` (einmal je Sitzung geladen). Höchstens 240 Partikel, Pixeldichte höchstens 1,5, keine Klicks; die
 Schleife läuft nur, solange die Seite sichtbar und der Kopf im Bild ist. Mit „Bewegung reduzieren“ gibt es keinen
 Effekt. Farben: Schwarz, Gold, Cyan und die Materialfarben der Ränge (Stahl, Bronze, Frost hellblau, Feuer orange).
+
+## Löwen-Rang neu (#2755)
+
+Entwurf und Drehbuch: `docs/entwicklung/loewen-rang-2755.md` (Bauregeln mit Bildern, PR #3136). Im Web umgesetzt, die App folgt als eigenes Paket mit denselben Werten.
+
+- **Rangfarben** (`RANK_COLORS` in `frontend/src/lib/loewenRang.js` und `mobile/src/lib/loewenRang.ts`, als `tone` in
+  `rankInfo`, geprüft über `loewenRang.cases.json`): Schild und Rauten, Schmiede-Kante, Lichtring, Level-Puls und
+  Ring unter 40 px. Alle mit dunkler Ziffer mindestens 4,5 : 1 (Test).
+- **Ring unter 40 px:** `<LevelAvatarFrame size="ring" ringPx={32}>` zeigt keine Grafik, sondern einen geschlossenen
+  Ring in Rangfarbe (8 %, mindestens 2 px) und die Level-Zahl unten rechts. Der Ring ist kein Fortschritt.
+- **Rang-Aufstieg mit Schmieden:** `frontend/src/components/tls/LoewenSchmiede.jsx` (eigener Chunk, lädt erst beim
+  Rangwechsel in der Verleihung), Rechnung in `frontend/src/lib/loewenSchmiede.js`, Shader in `loewenSchmiedeGL.js`.
+  Dauer 1500 ms + Rang × 182 ms. Ab Rang 4 Funken, ab 7 Stoß, ab 9 Anhalten und Strahlen, Löwenkönig Buchstabe für
+  Buchstabe. Ohne WebGL der CSS-Wechsel, mit „Bewegung reduzieren“ (oder „dezent“) 400 ms Überblendung. Bewegt wird
+  nur über transform und opacity; Bilder werden vorher dekodiert, der Shader einmal unsichtbar vorgewärmt, die
+  Leinwand hat höchstens DPR 2 und gibt am Ende ihren Kontext frei.
+- **Level im Rang:** zur springenden Raute ein Puls in Rangfarbe und 6–10 Teilchen (700 ms), ruhig nur die Raute.
+- **Prestige mit Wirkung** (jede Stufe behält alles von davor, am Rahmen ab 64 px):
+
+  | Stufe | Am Rahmen | Am Namen (`PrestigeName`) |
+  | --- | --- | --- |
+  | 1 Sternenkranz | Sterne auf einem Bogen unten um den Rahmen (statt im Schild) | goldener Stern davor |
+  | 2 Nordlicht | Nordlicht-Band dahinter | – |
+  | 3 Rudelzeichen | Zeichen unten rechts (vorerst die Pfote) | Zeichen danach |
+  | 4 Auftritt | – | Hell-Gold |
+  | 5 Legende | Legenden-Aura | Legenden-Verlauf |
+
+  Bewegung nur im Profilkopf (Kranz glitzert, Nordlicht wogt, Aura dreht in 20 s), mit „Bewegung reduzieren“ still.
 
 ## Kronen der Punktewertung (#1458)
 

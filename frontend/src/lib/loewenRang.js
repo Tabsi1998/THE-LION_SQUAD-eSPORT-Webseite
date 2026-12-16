@@ -20,6 +20,14 @@ export const FRAME_WIDTHS = [160, 320, 640];
 export const FRAME_SIZES = { profile: 285, card: 150, list: 92, mini: 64 };
 export const PROFILE_SMALL = 220;
 export const TOP_OVERHANG = 0.15;
+// Rangfarbe (#2755): Kante beim Schmieden, Lichtring, Puls beim Level und der Ring unter 40 px. Aus den Materialfarben
+// der Signatur abgeleitet; mit dunkler Ziffer #0A0A0A überall mindestens 4,5 : 1 (Test). Dieselbe Tabelle in der App.
+export const RANK_COLORS = [
+  "#B9C3CF", "#8CC8E6", "#E58A4C", "#D08A4E", "#CFE8FF", ROLE_COLORS.honor,
+  "#FF9F43", "#FFB347", "#FFE9A8", "#FF6A2A", "#FFC83D", "#23AAE1",
+];
+// Unter dieser Kantenlänge (px) zeigt der Rahmen keine Grafik mehr, sondern einen Ring in Rangfarbe mit Level-Zahl.
+export const RING_LIMIT = 40;
 const CYAN = "#23AAE1";
 const GOLD = ROLE_COLORS.honor;
 
@@ -50,6 +58,7 @@ export function rankInfo(level) {
     progress: (lvl - from) / (to - from),
     max: lvl >= MAX_LEVEL,
     color: rank >= 6 ? GOLD : CYAN,
+    tone: RANK_COLORS[rank - 1],
   };
 }
 

@@ -19,11 +19,17 @@ export type RankInfo = {
   progress: number;
   max: boolean;
   color: string;
+  tone: string;
 };
 
 const RING = GEOMETRY as unknown as Record<string, Ring>;
 
 export const MAX_LEVEL = 60;
+// Rangfarbe (#2755): dieselbe Tabelle wie im Web (frontend/src/lib/loewenRang.js), geprüft über loewenRang.cases.json.
+export const RANK_COLORS = [
+  "#B9C3CF", "#8CC8E6", "#E58A4C", "#D08A4E", "#CFE8FF", "#FFD700",
+  "#FF9F43", "#FFB347", "#FFE9A8", "#FF6A2A", "#FFC83D", "#23AAE1",
+];
 export const RANK_SIZE = 5;
 export const RANK_NAMES = [
   "Jungtier", "Fährte", "Rudel", "Jäger", "Silbermähne", "Goldmähne",
@@ -70,6 +76,7 @@ export function rankInfo(level: unknown): RankInfo {
     progress: (lvl - from) / (to - from),
     max: lvl >= MAX_LEVEL,
     color: rank >= 6 ? GOLD : CYAN,
+    tone: RANK_COLORS[rank - 1],
   };
 }
 

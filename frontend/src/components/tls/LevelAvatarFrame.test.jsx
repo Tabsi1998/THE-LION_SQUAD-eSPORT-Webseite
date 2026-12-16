@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import RING from "@/lib/loewenRangRing.json";
 import { frameFit } from "@/lib/loewenRang";
 import { api } from "@/lib/api";
-import { CROWN_LABELS, LevelAvatarFrame, crownVariant, levelFrameConfig, refreshCrowns } from "./LevelAvatarFrame";
+import { CROWN_LABELS, LevelAvatarFrame, PrestigeName, crownVariant, levelFrameConfig, prestigeStage, refreshCrowns } from "./LevelAvatarFrame";
 
 // Löwen-Rang (#1454): der Rahmen des Rangs als Grafik, am gemessenen Ring ausgerichtet, Schild mit Rauten.
 
@@ -71,20 +71,65 @@ test("Schild: Level 9 hat vier gefüllte Rauten", () => {
   expect(plate.querySelectorAll(".tls-lvf-pip.is-on")).toHaveLength(4);
 });
 
-test("Schild: bei 60 MAX und Prestige-Sterne darüber", () => {
-  const plate = frame({ level: 60, prestige: 3 }).querySelector("[data-testid='level-frame-badge']");
+test("Schild: bei 60 MAX; Prestige-Sterne als Kranz um den Rahmen, nicht mehr im Schild (#2755)", () => {
+  const el = frame({ level: 60, prestige: 3 });
+  const plate = el.querySelector("[data-testid='level-frame-badge']");
   expect(plate).toHaveTextContent("MAX");
-  expect(plate.querySelector(".tls-lvf-stars")).toHaveTextContent("★★★");
-  expect(plate.querySelector(".tls-lvf-stars").getAttribute("aria-label")).toBe("Prestige 3");
+  expect(plate).not.toHaveTextContent("★");
   expect(plate.querySelectorAll(".tls-lvf-pip.is-on")).toHaveLength(5);
+  const wreath = el.querySelector("[data-testid='prestige-wreath']");
+  expect(wreath.querySelectorAll("i")).toHaveLength(3);
+  expect(wreath.getAttribute("aria-label")).toBe("Prestige 3");
 });
 
-test("Ohne Prestige keine Sterne, Prestige über 5 bleibt bei 5", () => {
-  expect(frame({ level: 12 }).querySelector(".tls-lvf-stars")).toBeNull();
+test("Ohne Prestige kein Kranz, Prestige über 5 bleibt bei 5", () => {
+  expect(frame({ level: 12 }).querySelector("[data-testid='prestige-wreath']")).toBeNull();
+  expect(frame({ level: 2, prestige: 9 }, "neun").querySelectorAll("[data-testid='prestige-wreath'] i")).toHaveLength(5);
+  expect([-1, 0, 1.7, 5, 9, "x"].map(prestigeStage)).toEqual([0, 0, 1, 5, 5, 0]);
 });
 
-test("Prestige über 5 bleibt bei fünf Sternen", () => {
-  expect(frame({ level: 2, prestige: 9 }).querySelector(".tls-lvf-stars")).toHaveTextContent(/^★★★★★$/);
+test("Prestige-Stufen (#2755): 2 Nordlicht, 3 Rudelzeichen, 5 Legenden-Aura - jede behält alles von davor", () => {
+  const one = frame({ level: 30, prestige: 1 }, "p1");
+  expect(one.querySelector("[data-testid='prestige-aurora']")).toBeNull();
+  const two = frame({ level: 30, prestige: 2 }, "p2");
+  expect(two.querySelector("[data-testid='prestige-aurora']")).not.toBeNull();
+  expect(two.querySelector("[data-testid='prestige-sigil']")).toBeNull();
+  const five = frame({ level: 60, prestige: 5 }, "p5");
+  for (const id of ["prestige-wreath", "prestige-aurora", "prestige-sigil", "prestige-legend"]) expect(five.querySelector(`[data-testid='${id}']`)).not.toBeNull();
+  expect(five.getAttribute("data-prestige")).toBe("5");
+});
+
+test("Ring unter 40 px (#2755): keine Grafik, Ring in Rangfarbe, Level-Zahl", () => {
+  const ring = frame({ level: 42, size: "ring", ringPx: 32 });
+  expect(ring.className).toContain("tls-lvr");
+  expect(ring.querySelector("img.tls-lvf-img")).toBeNull();
+  expect(ring.querySelector(".tls-lvr-lvl")).toHaveTextContent("42");
+  expect(ring.style.getPropertyValue("--lvr-rc")).toBe("#FFE9A8");
+  expect(ring.style.getPropertyValue("--lvr-s")).toBe("32px");
+  expect(ring.getAttribute("aria-label")).toBe("Level 42, Rang Schwingen");
+  expect(ring).toHaveTextContent("Foto");
+  // Nie 40 px oder mehr - ab da gehört die Grafik hin.
+  expect(frame({ level: 3, size: "ring", ringPx: 80 }, "gross").style.getPropertyValue("--lvr-s")).toBe("39px");
+  expect(frame({ level: 3, size: "ring", prestige: 2 }, "prest").getAttribute("aria-label")).toBe("Level 3, Rang Jungtier, Prestige 2");
+});
+
+test("Schild und Rauten in der Rangfarbe (#2755)", () => {
+  expect(frame({ level: 17 }).style.getPropertyValue("--lvf-rc")).toBe("#D08A4E");
+});
+
+test("Name mit Prestige (#2755): Stern ab 1, Zeichen ab 3, Hell-Gold 4, Verlauf 5", () => {
+  const { rerender } = render(<PrestigeName name="Testname" prestige={0} testId="n" />);
+  const el = () => screen.getByTestId("n");
+  expect(el().querySelector(".tls-pname__star")).toBeNull();
+  expect(el()).toHaveTextContent(/^Testname$/);
+  rerender(<PrestigeName name="Testname" prestige={1} testId="n" />);
+  expect(el().querySelector(".tls-pname__star")).not.toBeNull();
+  expect(el().querySelector(".tls-pname__sigil")).toBeNull();
+  expect(el()).toHaveTextContent("Prestige 1");
+  rerender(<PrestigeName name="Testname" prestige={3} testId="n" />);
+  expect(el().querySelector(".tls-pname__sigil")).not.toBeNull();
+  rerender(<PrestigeName name="Testname" prestige={5} testId="n" />);
+  expect(el().className).toContain("tls-pname--p5");
 });
 
 test("Listen: nur die Grafik - kein Glanz, kein Schild", () => {
@@ -125,7 +170,7 @@ test("feste Fläche: jeder Rang dieselbe Größe, das Foto passt sich an", () =>
   expect(Number(low.style.getPropertyValue("--lvf-fit"))).toBeGreaterThan(Number(high.style.getPropertyValue("--lvf-fit")));
   expect(Number(high.style.getPropertyValue("--lvf-fit"))).toBe(frameFit(RING["09"]).photo);
   expect(high.className).toContain("tls-lvf--plate");
-  expect(frame({ level: 60, prestige: 1 }, "sterne").className).toContain("tls-lvf--stars");
+  expect(frame({ level: 60, prestige: 1 }, "sterne").className).toContain("tls-lvf--p1");
 });
 
 test("Kronen (#1458): klein, ohne Dauer-Leuchten und ohne Schweben (CSS)", () => {
@@ -185,4 +230,16 @@ test("mini (Podest): klein, still, ohne Schild", () => {
   expect(mini.getAttribute("aria-label")).toBe("Level 12, Rang Rudel");
   expect(mini.querySelector(".tls-lvf-shine")).toBeNull();
   expect(mini.querySelector("[data-testid='level-frame-badge']")).toBeNull();
+});
+
+test("Level im Rang (#2755, levelBurst): Puls und 6–10 Teilchen je nach Rang; beim Rangwechsel und ruhig nicht", async () => {
+  const { ascentMoment } = await import("@/lib/loewenAufstieg");
+  const low = frame({ level: 3, size: "card", ascent: ascentMoment({ level: 3, previous: 2 }) }, "r1");
+  expect(low.querySelector("[data-testid='level-burst']").getAttribute("data-count")).toBe("6");
+  const high = frame({ level: 58, size: "card", ascent: ascentMoment({ level: 58, previous: 57 }) }, "r12");
+  expect(high.querySelectorAll("[data-testid='level-burst'] i")).toHaveLength(10);
+  const calm = frame({ level: 58, size: "card", ascent: ascentMoment({ level: 58, previous: 57 }, { reduced: true }) }, "ruhig");
+  expect(calm.querySelector("[data-testid='level-burst']")).toBeNull();
+  const rank = frame({ level: 25, size: "card", ascent: ascentMoment({ level: 25, previous: 24 }) }, "rang");
+  expect(rank.querySelector("[data-testid='level-burst']")).toBeNull();
 });

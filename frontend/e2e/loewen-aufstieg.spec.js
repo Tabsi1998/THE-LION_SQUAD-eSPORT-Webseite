@@ -1,8 +1,8 @@
 const { test, expect } = require("@playwright/test");
 
-// Löwen-Rang: Aufstiegs-Moment (#1456). Die Zeremonie-Vorschau im Admin spielt einen Level-Aufstieg ab: Rangwechsel
-// (alter Rahmen blitzt weg, neuer rastet ein, großer Moment der Signatur), Level im Rang (Raute springt auf) und
-// „weniger Bewegung“ (nur Ein- und Ausblenden, keine Leinwand). Admin-Konto und API sind Attrappen im Browser.
+// Löwen-Rang: Aufstiegs-Moment (#1456, neu #2755). Die Zeremonie-Vorschau im Admin spielt einen Level-Aufstieg ab:
+// Rangwechsel (der neue Rahmen wird geschmiedet - WebGL oder CSS-Wechsel), Level im Rang (Raute springt auf, Puls) und
+// „weniger Bewegung“ (400 ms Überblendung, keine Leinwand). Admin-Konto und API sind Attrappen im Browser.
 
 async function mockAdminSession(page) {
   await page.addInitScript(() => {
@@ -48,13 +48,14 @@ test.describe("Löwen-Rang: Aufstiegs-Moment", () => {
     await expect(ascent).toHaveAttribute("data-kind", "rank");
     await expect(ascent).toHaveAttribute("data-fx", "gold");
     await expect(ascent).toHaveAttribute("data-motion", "full");
-    await expect(page.getByTestId("loewen-ascent-old")).toHaveAttribute("data-rank", "5");
-    await expect(ascent.locator(".tls-lvf")).toHaveAttribute("data-rank", "6");
-    await expect(page.getByTestId("ceremony-sub")).toHaveText(/Neuer Rang: Goldmähne/i);
-    const canvas = page.getByTestId("loewen-signature");
-    await expect(canvas).toHaveAttribute("data-burst", "strong");
-    await expect(canvas).toHaveAttribute("data-signature", "gold");
-    await page.waitForTimeout(700);
+    const forge = page.getByTestId("loewen-forge");
+    await expect(forge).toHaveAttribute("data-from-rank", "5");
+    await expect(forge).toHaveAttribute("data-rank", "6");
+    await expect(forge).toHaveAttribute("data-renderer", /^(webgl|css)$/);
+    await expect(page.getByTestId("ceremony-live")).toHaveText(/Neuer Rang: Goldmähne/i);
+    // Nach 2592 ms steht der neue Rahmen mit Name.
+    await expect(forge).toHaveAttribute("data-done", "1", { timeout: 6000 });
+    await expect(page.getByTestId("loewen-forge-name")).toBeVisible();
     await testInfo.attach("aufstieg-rang-goldmaehne.png", { body: await page.getByTestId("ceremony-stage").screenshot(), contentType: "image/png" });
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("achievement-unlock-overlay")).toHaveCount(0);
@@ -65,6 +66,7 @@ test.describe("Löwen-Rang: Aufstiegs-Moment", () => {
     await expect(ascent.locator(".tls-lvf-pip.is-pop")).toHaveCount(1);
     await expect(page.getByTestId("loewen-ascent-old")).toHaveCount(0);
     await expect(page.getByTestId("loewen-signature")).toHaveAttribute("data-burst", "small");
+    await expect(ascent.getByTestId("level-burst")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("achievement-unlock-overlay")).toHaveCount(0);
 
@@ -74,7 +76,7 @@ test.describe("Löwen-Rang: Aufstiegs-Moment", () => {
     await playLevel(page, 55);
     await expect(ascent).toHaveAttribute("data-kind", "rank");
     await expect(ascent).toHaveAttribute("data-motion", "calm");
-    await expect(ascent.locator(".tls-lvf")).toHaveClass(/tls-lvf--ascent-calm/);
+    await expect(page.getByTestId("loewen-forge")).toHaveAttribute("data-renderer", "calm");
     await expect(ascent.locator("canvas")).toHaveCount(0);
     await expect(page.getByTestId("ceremony-particles")).toHaveCount(0);
   });

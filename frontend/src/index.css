@@ -1869,8 +1869,6 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
 /* Das Schild ragt unter der Grafik heraus (10 px überlappen): Platz für Schild und Rauten, mit Prestige für die Sterne. */
 .tls-lvf--plate { --lvf-plate: 26px; }
 .tls-lvf--card.tls-lvf--plate { --lvf-plate: 21px; }
-.tls-lvf--plate.tls-lvf--stars { --lvf-plate: 41px; }
-.tls-lvf--card.tls-lvf--plate.tls-lvf--stars { --lvf-plate: 35px; }
 .tls-lvf-photo {
   position: absolute;
   inset: 0;
@@ -1933,14 +1931,6 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
   transform: translateX(-50%);
   pointer-events: none;
 }
-.tls-lvf-stars {
-  order: -1;
-  color: #FFD700;
-  font-size: var(--tls-type-label-size);
-  line-height: 1;
-  letter-spacing: 0.1em;
-  text-shadow: 0 0 6px rgb(var(--tls-honor-rgb) / 0.6);
-}
 .tls-lvf-tag {
   padding: 2px 10px;
   border-radius: 2px;
@@ -1981,6 +1971,179 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
 .tls-lvf-sig--front { z-index: 3; }
 @media (prefers-reduced-motion: reduce) {
   .tls-lvf-sig { display: none; }
+}
+
+/* Prestige mit Wirkung (#2755): Stufe 1 Sternenkranz unten um den Rahmen, 2 Nordlicht dahinter, 3 Rudelzeichen unten
+   rechts, 5 Legenden-Aura. Alles erst ab 64 px (kleiner trägt der Name das Prestige). Bewegung nur im Profilkopf. */
+/* Feste Dauern aus dem Entwurf #2755: Level-Puls 700 ms, Kranz 3,2 s, Nordlicht 14 s, Aura eine Drehung in 20 s. */
+.tls-lvf {
+  --lvf-burst-time: 700ms;
+  --lvf-twinkle-time: 3.2s;
+  --lvf-aurora-time: 14s;
+  --lvf-legend-time: 20s;
+}
+.tls-lvf-wreath { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.tls-lvf-wreath > i {
+  --lvf-st: max(10px, calc(var(--lvf-s) * 0.11));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--lvf-st);
+  height: var(--lvf-st);
+  margin: calc(var(--lvf-st) / -2);
+  font-size: var(--lvf-st);
+  font-style: normal;
+  line-height: var(--lvf-st);
+  text-align: center;
+  color: #FFF4C2;
+  text-shadow: 0 0 1px #000, 0 0 3px #000, 0 0 3px #000, 0 0 10px rgb(var(--tls-honor-rgb) / 1);
+  transform: rotate(var(--lvf-a)) translateY(calc(var(--lvf-s) * -0.47)) rotate(calc(var(--lvf-a) * -1));
+}
+.tls-lvf-aurora {
+  position: absolute;
+  inset: -18% -40%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.9;
+  filter: blur(16px);
+  background: conic-gradient(from 200deg at 50% 60%, transparent 0 10%, rgba(31, 208, 142, 0.55) 18%, rgba(35, 170, 225, 0.7) 30%, rgba(159, 122, 234, 0.55) 42%, transparent 52% 100%);
+}
+.tls-lvf-legend {
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(3px);
+  background: conic-gradient(from 20deg, rgb(var(--tls-honor-rgb) / 0.95), rgba(35, 170, 225, 0.9), rgb(var(--tls-honor-rgb) / 0.15), rgba(35, 170, 225, 0.9), rgb(var(--tls-honor-rgb) / 0.95));
+  -webkit-mask: radial-gradient(closest-side, transparent 70%, #000 80%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 70%, #000 80%, transparent 100%);
+}
+.tls-lvf-sigil {
+  position: absolute;
+  right: 2%;
+  bottom: 4%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: max(18px, calc(var(--lvf-s) * 0.17));
+  height: max(18px, calc(var(--lvf-s) * 0.17));
+  border-radius: 28%;
+  background: linear-gradient(160deg, #2A2312, #120F07);
+  box-shadow: inset 0 0 0 1px rgb(var(--tls-honor-rgb) / 0.65), 0 2px 8px rgba(0, 0, 0, 0.6);
+  color: rgb(var(--tls-honor-rgb));
+  pointer-events: none;
+}
+.tls-lvf-sigil > svg { width: 64%; height: 64%; }
+@media (prefers-reduced-motion: no-preference) {
+  .tls-lvf--profile .tls-lvf-wreath > i { animation: tls-lvf-twinkle var(--lvf-twinkle-time) var(--tls-ease) infinite alternate; }
+  .tls-lvf--profile .tls-lvf-wreath > i:nth-child(2n) { animation-direction: alternate-reverse; }
+  .tls-lvf--profile .tls-lvf-aurora { animation: tls-lvf-aurora var(--lvf-aurora-time) var(--tls-ease) infinite alternate; }
+  .tls-lvf--profile .tls-lvf-legend { animation: tls-lvf-legend var(--lvf-legend-time) linear infinite; }
+}
+@keyframes tls-lvf-twinkle { to { opacity: 0.55; } }
+@keyframes tls-lvf-aurora { to { transform: translateX(6%) rotate(6deg); opacity: 0.7; } }
+@keyframes tls-lvf-legend { to { rotate: 360deg; } }
+
+/* Level im Rang (#2755, `levelBurst`): Puls in Rangfarbe um den Rahmen und 6–10 Teilchen, 700 ms. Nur mit Bewegung. */
+.tls-lvf-burst { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.tls-lvf-burst-pulse {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--lvf-rc), 0 0 28px 4px var(--lvf-rc);
+  opacity: 0;
+}
+.tls-lvf-burst > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lvf-rc) 40%, #fff);
+  box-shadow: 0 0 8px var(--lvf-rc);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tls-lvf-burst-pulse { animation: tls-lvf-burst-pulse var(--lvf-burst-time) var(--tls-ease) calc(var(--lvf-hold, 0ms) + var(--tls-motion-fast)) both; }
+  .tls-lvf-burst > i { animation: tls-lvf-burst-spark var(--lvf-burst-time) var(--tls-ease) calc(var(--lvf-hold, 0ms) + var(--tls-motion-fast)) both; }
+}
+@keyframes tls-lvf-burst-pulse {
+  0% { opacity: 0; transform: scale(0.9); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes tls-lvf-burst-spark {
+  0% { opacity: 0; transform: rotate(var(--lvf-ba)) translateY(calc(var(--lvf-d) * -0.45)); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--lvf-ba)) translateY(calc(var(--lvf-d) * var(--lvf-bd) * -1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tls-lvf-burst { display: none; }
+}
+
+/* Ring unter 40 px (#2755): keine Grafik, ein geschlossener Ring in Rangfarbe (8 %, mindestens 2 px) - kein Fortschritt -
+   und die Level-Zahl als Schild unten rechts (dunkle Ziffer auf Rangfarbe). */
+.tls-lvr { position: relative; display: inline-block; flex: none; width: var(--lvr-s); height: var(--lvr-s); }
+.tls-lvr-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0c1216;
+}
+.tls-lvr-photo > img { width: 100%; height: 100%; object-fit: cover; }
+.tls-lvr-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 max(2px, calc(var(--lvr-s) * 0.08)) var(--lvr-rc);
+}
+.tls-lvr-lvl {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  min-width: max(12px, calc(var(--lvr-s) * 0.55));
+  height: max(12px, calc(var(--lvr-s) * 0.55));
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--lvr-rc);
+  color: #0a0a0a;
+  font-family: "Rajdhani", "Bahnschrift", sans-serif;
+  font-size: max(10px, calc(var(--lvr-s) * 0.4));
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #0a0a0a;
+}
+
+/* Name mit Prestige (#2755, PrestigeName): Stern, Rudelzeichen, Hell-Gold (4), Legenden-Verlauf (5). Still. */
+.tls-pname { display: inline; overflow-wrap: anywhere; }
+.tls-pname__star { margin-right: 0.3rem; color: rgb(var(--tls-honor-rgb)); }
+.tls-pname__sigil {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.3rem;
+  vertical-align: middle;
+  border-radius: 0.375rem;
+  background: linear-gradient(160deg, #2A2312, #120F07);
+  box-shadow: inset 0 0 0 1px rgb(var(--tls-honor-rgb) / 0.65);
+  color: rgb(var(--tls-honor-rgb));
+}
+.tls-pname__sigil > svg { width: 0.875rem; height: 0.875rem; }
+.tls-pname--p4 .tls-pname__text { color: #FFE7A0; }
+.tls-pname--p5 .tls-pname__text {
+  background: linear-gradient(90deg, #FFE38A, #FFFFFF 45%, #9FE3FF);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Aufstiegs-Moment (#1456, LevelAvatarFrame `ascent`): erst steht der Rahmen kurz still (--lvf-hold), bis die Zeremonie-

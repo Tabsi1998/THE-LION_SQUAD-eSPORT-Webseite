@@ -302,8 +302,10 @@ describe("Ceremony: Sonderabläufe", () => {
     expect(screen.getByTestId("achievement-unlock-overlay")).toHaveAttribute("data-sequence", "levelup");
     // Löwen-Rang (#1456): Level 10 beginnt den Rang „Rudel“ - der Rahmen zeigt den Rangwechsel.
     expect(screen.getByTestId("loewen-ascent")).toHaveAttribute("data-kind", "rank");
-    expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Neuer Rang: Rudel");
-    expect(screen.getByTestId("ceremony-title-banner")).toHaveTextContent("Neuer Titel: Rudel");
+    // Rangwechsel (#2755): den Rang nennt die Schmiede-Bühne, die Zeile darüber und der Vorleser sagen beide Teile.
+    expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Level-Aufstieg");
+    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("Neuer Rang: Rudel");
+    expect(screen.queryByTestId("ceremony-title-banner")).toBeNull();
     expect(screen.queryByTestId("ceremony-prestige-stars")).toBeNull();
     expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Level 10 erreicht");
     level.unmount();
@@ -342,22 +344,27 @@ describe("Ceremony: Sonderabläufe", () => {
     expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Level-Aufstieg");
   });
 
-  it("Löwen-Rang (#1456): Rangwechsel - alter Rahmen blitzt weg; reduziert nur Ein- und Ausblenden", () => {
+  it("Löwen-Rang (#2755): Rangwechsel - der neue Rahmen wird geschmiedet; reduziert nur Überblendung", async () => {
     const { unmount } = renderPlan({ tiers: [], levelUp: { level: 25, previous: 24, title: "Goldmähne", titleChanged: true } });
     const ascent = screen.getByTestId("loewen-ascent");
     expect(ascent).toHaveAttribute("data-kind", "rank");
     expect(ascent).toHaveAttribute("data-fx", "gold");
-    expect(screen.getByTestId("loewen-ascent-old")).toHaveAttribute("data-rank", "5");
-    expect(ascent.querySelector(".tls-lvf")).toHaveAttribute("data-rank", "6");
-    expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Neuer Rang: Goldmähne");
+    // Bis die Bühne geladen ist, steht der alte Rahmen still.
+    const forge = await screen.findByTestId("loewen-forge");
+    expect(forge).toHaveAttribute("data-from-rank", "5");
+    expect(forge).toHaveAttribute("data-rank", "6");
+    expect(forge).toHaveAttribute("data-duration", "2592");
+    expect(screen.getByTestId("loewen-forge-name")).toHaveAttribute("aria-label", "Goldmähne");
+    expect(screen.getByTestId("ceremony-stage")).toHaveClass("tls-ceremony__stage--forge");
+    expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Level-Aufstieg");
     expect(screen.getByTestId("ceremony-live")).toHaveTextContent("Neuer Rang: Goldmähne");
     unmount();
     renderPlan({ tiers: [], levelUp: { level: 25, previous: 24, title: "Goldmähne", titleChanged: true } }, { reduced: true });
     const calm = screen.getByTestId("loewen-ascent");
     expect(calm).toHaveAttribute("data-motion", "calm");
-    const frame = calm.querySelector(".tls-lvf");
-    expect(frame).toHaveClass("tls-lvf--ascent-calm");
-    expect(frame.querySelectorAll(".tls-lvf-pip.is-pop")).toHaveLength(0);
+    const calmForge = await screen.findByTestId("loewen-forge");
+    expect(calmForge).toHaveAttribute("data-renderer", "calm");
+    expect(calmForge).toHaveAttribute("data-duration", "400");
     expect(calm.querySelector("canvas")).toBeNull();
     expect(screen.queryByTestId("ceremony-particles")).toBeNull();
   });

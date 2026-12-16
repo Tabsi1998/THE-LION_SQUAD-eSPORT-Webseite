@@ -114,6 +114,8 @@
 /* Bühne der Medaille. Kein overflow: hidden - die Medaille fällt von oben herein. */
 .tls-ceremony__stage { position: relative; width: 100%; height: clamp(12rem, 34vh, 17rem); display: flex; align-items: center; justify-content: center; flex: none; }
 .tls-ceremony__stage--ascent { height: 16rem; }
+/* Rangwechsel (#2755): Schmiede-Bühne mit Name und „ab Level“ darunter. */
+.tls-ceremony__stage--ascent.tls-ceremony__stage--forge { height: 23rem; }
 .tls-ceremony__stage--recount { height: auto; min-height: 12rem; }
 .tls-ceremony__entrance { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
 .tls-ceremony__shake, .tls-ceremony__still { position: relative; display: grid; place-items: center; }
@@ -332,6 +334,7 @@
   }
   .tls-ceremony__stage { height: clamp(11rem, 30vh, 14rem); }
   .tls-ceremony__stage--ascent { height: 14rem; }
+  .tls-ceremony__stage--ascent.tls-ceremony__stage--forge { height: 20rem; }
   .tls-ceremony__stage--recount { height: auto; }
   .tls-ceremony__banner { --cloth-h: 34vh; width: 56px; }
   .tls-ceremony__banner--l { left: 10px; }

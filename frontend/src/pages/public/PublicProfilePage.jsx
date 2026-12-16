@@ -21,7 +21,7 @@ import { tapMaterial } from "@/components/achievements/tap";
 import { categoryProgress } from "@/pages/user/profile/AchievementPanels";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { AccountLevelPill, AccountLevelProgress } from "@/components/tls/AccountLevel";
-import { LevelAvatarFrame, useCrownFor } from "@/components/tls/LevelAvatarFrame";
+import { LevelAvatarFrame, PrestigeName, useCrownFor } from "@/components/tls/LevelAvatarFrame";
 import { SeasonHighlightCard } from "@/components/tls/SeasonHighlightCard";
 import { AwardBanner } from "@/components/tls/AwardBanner";
 import { HonourCard, HonoursPanel } from "@/pages/user/profile/HonoursPanel";
@@ -638,7 +638,8 @@ export default function PublicProfilePage() {
               </div>
               {/* Langer Name (#1218): höchstens zwei Zeilen, eine Stufe kleiner, erst dann „…“. */}
               <h1 className={`mt-1 tls-type-title ${headNameClass(displayName)}`} title={displayName} data-testid="profile-head-name">
-                {displayName}
+                {/* Prestige am Namen (#2755): Stern, Rudelzeichen, Hell-Gold bzw. Legenden-Verlauf. */}
+                <PrestigeName name={displayName} prestige={level.prestige} />
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 tls-type-small text-white/55" data-testid="profile-identity">
                 <span>@{profile.username}</span>
