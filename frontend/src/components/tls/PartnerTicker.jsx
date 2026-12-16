@@ -47,9 +47,7 @@ export function PartnerTicker({ className = "", heading = "Partner" }) {
         items={items}
         boxClassFor={() => BOX}
         minForMarquee={3}
-        minItems={16}
         secondsPerItem={6}
-        minSeconds={72}
         gapClass="gap-4 sm:gap-6 md:gap-8"
         groupPaddingClass="pr-4 sm:pr-6 md:pr-8"
         verticalClass="py-1"

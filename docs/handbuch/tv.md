@@ -244,7 +244,7 @@ Sponsoren**). Drei Schalter in den Grundwerten, frei kombinierbar:
 | --- | --- |
 | **Sponsor-Moment** (und **höchstens alle** … Min.) | Ein Sponsor groß über die ganze Breite: „Unser Partner“ mit Logo. Die Sponsoren kommen der Reihe nach dran, nie während eines Ergebnisses. Standard: alle 3 Minuten |
 | **„Runde präsentiert von“** | Hat eine Runde einen Sponsor, steht oben „Runde 2 präsentiert von“ mit Logo – bis die Runde fertig ist |
-| **Laufband unten** | Die Sponsoren-Leiste unten rechts. Standard aus |
+| **Laufband unten** | Die Sponsoren-Leiste unten rechts. Passen alle Logos hinein, steht sie still, sonst läuft sie – jedes Logo ist höchstens einmal zu sehen. Standard aus |
 
 Sind alle drei aus, laufen am TV **keine** Sponsoren.
 
