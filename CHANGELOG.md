@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.152.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.152.0...v1.152.1) (2026-12-16)
-
+## 1.152.1 (16.12.2026)
 
 ### Fehlerbehebungen
 
-* Logo-Bänder zeigen jedes Logo höchstens einmal im Bild ([#3148](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3148)) ([1b61bef](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1b61bef6745192ad8944876a3ef34931fa56deea))
+* Logo-Bänder zeigen jedes Logo höchstens einmal im Bild (#3148)
 
 ## 1.152.0 (16.12.2026)
 
