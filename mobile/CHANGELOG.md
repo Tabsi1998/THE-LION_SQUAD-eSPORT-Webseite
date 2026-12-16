@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.9.0 - 2026-12-16
 
 - Mobile: iOS-Datenschutz-Manifest nennt jetzt auch das Geburtsdatum der Vereinsakte („Sonstige Daten“, verknüpft, kein Tracking) – passend zu den Angaben in App Store und Google Play. Wirkt ab dem nächsten iOS-Build. (#3109)
 - Mobile: Aufruf „Du bist dran: PC 3“ als große Karte: Kommt der Aufruf bei offener App oder tippst du die Benachrichtigung an, steht die Station groß da, dazu Gegner bzw. Durchgang, ein Countdown-Ring bis zum Antreten und danach „Jetzt geht es los“. Der Bildschirm bleibt an, bis du „Verstanden“ tippst, der Aufruf zurückgenommen wird oder das Spiel startet. „Zum Spiel“ öffnet das Match. Mit „Bewegung reduzieren“ steht der Ring, nur die Zahl zählt. Wie im Web. (#1164)
