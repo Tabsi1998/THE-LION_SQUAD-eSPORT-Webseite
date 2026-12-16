@@ -150,12 +150,12 @@ async def load_settings(db) -> dict:
 
 
 # ---------------------------------------------------------------- Zählen
-async def _counted_starts(db, collection: str, query: dict, fields: dict) -> list[dict]:
+async def _counted_starts(collection, query: dict, fields: dict, *, tournaments: bool = False) -> list[dict]:
     """Öffentliche Events oder Turniere, die schon begonnen haben, mit ihrem Wiener Tag."""
     moment = now_moment()
     out = []
-    async for row in db[collection].find(query, {"_id": 0, "id": 1, "start_date": 1, "created_at": 1, **fields}):
-        when = row.get("start_date") or (row.get("created_at") if collection == "tournaments" else None)
+    async for row in collection.find(query, {"_id": 0, "id": 1, "start_date": 1, "created_at": 1, **fields}):
+        when = row.get("start_date") or (row.get("created_at") if tournaments else None)
         day = vienna_day(when)
         if row.get("id") and day and started(when, moment):
             out.append({**row, "day": day})
@@ -250,8 +250,8 @@ async def _discord(db) -> int:
 async def collect(db, start: date, end: date) -> dict:
     """Alle Rohzahlen für den Zeitraum - nur Summen. Das Diagramm schaut bis zu fünf Jahre zurück."""
     chart_start = date(end.year - YEARS_MAX + 1, 1, 1)
-    events = await _counted_starts(db, "events", COUNTED_EVENTS, {})
-    tournaments = await _counted_starts(db, "tournaments", COUNTED_TOURNAMENTS, {"game_id": 1, "game_name": 1})
+    events = await _counted_starts(db.events, COUNTED_EVENTS, {})
+    tournaments = await _counted_starts(db.tournaments, COUNTED_TOURNAMENTS, {"game_id": 1, "game_name": 1}, tournaments=True)
     onsite = await _onsite_by_event(db, [row["id"] for row in events if row["day"] >= min(chart_start, start)])
     years: dict[int, dict] = {}
     for row in events + tournaments:
