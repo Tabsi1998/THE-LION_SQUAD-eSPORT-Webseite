@@ -6,6 +6,7 @@ from services.pdf_style import (  # noqa: F401 - Namen für Aufrufer und Tests
     MARK_INK, PAPER, RULE, TINT, WHITE, ACCENT_INK_HEX, GOLD_INK_HEX,
 )
 import io
+import math
 import os
 import re
 from pathlib import Path
@@ -21,7 +22,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import (
     CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, Paragraph, Spacer, Table,
 )
-from PIL import Image
+from PIL import Image, ImageChops, ImageColor
 
 from services.svg_logo import raster_path
 from services.date_text import as_utc
@@ -262,62 +263,36 @@ def _draw_cover_image(canvas, path: Path, page_w: float, page_h: float, opacity:
         return False
 
 
-def _watermark_shape(path: Path, tint=(118, 130, 143)):
-    """Die Silhouette einer Vorlage, eingefärbt und auf ihren Inhalt beschnitten.
+def _draw_watermark_logo(canvas, path: Path, center_x: float, center_y: float,
+                         max_size: float, opacity: float = 0.12,
+                         tint=(118, 130, 143)) -> bool:
+    """Zeichnet nur die Form eines Logos als flächige Tönung.
 
-    Die Farbe der Vorlage spielt keine Rolle: das Maskottchen ist reinweiß und
-    auf Papier sonst unsichtbar.
-    """
-    with Image.open(str(path)).convert("RGBA") as source:
-        alpha = source.getchannel("A")
-        bbox = alpha.getbbox()
-        if bbox:
-            alpha = alpha.crop(bbox)
-        shape = Image.new("RGBA", alpha.size, tuple(tint) + (0,))
-        shape.putalpha(alpha)
-        return ImageReader(shape)
-
-
-def _draw_tiled_watermark(canvas, path: Path, page_w: float, page_h: float, *,
-                          size: float = 3.4 * cm, gap: float = 2.4 * cm,
-                          opacity: float = 0.055, angle: float = 18.0) -> bool:
-    """Das Maskottchen als versetztes Muster über die ganze Seite.
-
-    Ein Turnierbanner taugt schlecht als Wasserzeichen: es trägt meist selbst
-    Schrift, und die liest sich quer über der Urkunde als zweiter Text. Ein
-    wiederholtes Zeichen trägt keine Bedeutung und stört deshalb nicht - es
-    bleibt Papier mit Muster.
-
-    Jede zweite Reihe ist versetzt, damit kein Gitter entsteht.
+    Das Vereinsmaskottchen ist reinweiß - gezeichnet für den dunklen Auftritt
+    am Bildschirm. Auf hellem Papier wäre es bei jeder Deckkraft unsichtbar.
+    Für ein Wasserzeichen zählt deshalb die Silhouette, nicht die Farbe der
+    Vorlage; ein echtes Spiel-Banner bringt seine eigenen Farben mit und wird
+    unverändert gezeichnet.
     """
     try:
-        reader = _watermark_shape(path)
+        with Image.open(str(path)).convert("RGBA") as source:
+            alpha = source.getchannel("A")
+            bbox = alpha.getbbox()
+            if bbox:
+                alpha = alpha.crop(bbox)
+            shape = Image.new("RGBA", alpha.size, tuple(tint) + (0,))
+            shape.putalpha(alpha)
+            reader = ImageReader(shape)
         width, height = reader.getSize()
         if not width or not height:
             return False
-        ratio = min(size / width, size / height)
-        tile_w, tile_h = width * ratio, height * ratio
-        step_x = tile_w + gap
-        step_y = tile_h + gap
-
+        ratio = min(max_size / width, max_size / height)
+        draw_w, draw_h = width * ratio, height * ratio
         canvas.saveState()
         if hasattr(canvas, "setFillAlpha"):
             canvas.setFillAlpha(opacity)
-        canvas.translate(page_w / 2, page_h / 2)
-        canvas.rotate(angle)
-        # Gedreht wird um die Seitenmitte, deshalb muss das Muster über die
-        # Diagonale hinausreichen, damit keine Ecke leer bleibt.
-        reach = (page_w + page_h) / 1.6
-        row = 0
-        y = -reach
-        while y < reach:
-            offset = (step_x / 2) if row % 2 else 0.0
-            x = -reach + offset
-            while x < reach:
-                canvas.drawImage(reader, x, y, tile_w, tile_h, mask="auto")
-                x += step_x
-            y += step_y
-            row += 1
+        canvas.drawImage(reader, center_x - draw_w / 2, center_y - draw_h / 2,
+                         draw_w, draw_h, mask="auto")
         canvas.restoreState()
         return True
     except Exception:
@@ -381,32 +356,6 @@ def _draw_sponsor_footer(canvas, doc, sponsors: list | None):
             canvas.setFillColor(INK)
             canvas.setFont(FONT_BOLD, 6.5)
             canvas.drawCentredString(x + slot_w / 2, y + 3.5 * mm, str(sponsor.get("name") or "")[:28])
-
-
-def _placement_label(rank: int | str | None) -> str:
-    try:
-        value = int(rank or 0)
-    except (TypeError, ValueError):
-        value = 0
-    return {
-        1: "1. Platz",
-        2: "2. Platz",
-        3: "3. Platz",
-        4: "4. Platz",
-    }.get(value, f"{value}. Platz" if value else "Platzierung")
-
-
-def _certificate_title(rank: int | str | None) -> str:
-    try:
-        value = int(rank or 0)
-    except (TypeError, ValueError):
-        value = 0
-    return {
-        1: "Siegerurkunde",
-        2: "Urkunde zum 2. Platz",
-        3: "Urkunde zum 3. Platz",
-        4: "Urkunde zum 4. Platz",
-    }.get(value, "Teilnahmeurkunde")
 
 
 def _doc(buffer, title: str, orientation="portrait", sponsors: list | None = None, branding: dict | None = None, **margins):
@@ -887,109 +836,24 @@ def _wrap_to_width(text: str, max_width: float, font_name: str, font_size: int, 
     return lines
 
 
-# Helvetica ragt rund 0,76 der Schriftgröße über die Grundlinie und 0,24
-# darunter. Wer Blöcke stapelt, muss damit rechnen.
-TEXT_ASCENT = 0.76
-TEXT_DESCENT = 0.24
-
-
-def _fit_lines(text: str, max_width: float, font_name: str, start_size: int,
-               min_size: int, max_lines: int) -> tuple[list[str], int]:
-    """Zeilen und Schriftgröße - dieselbe Rechnung, die auch gezeichnet wird."""
+def _draw_centered_wrapped(canvas, text: str, center_x: float, first_baseline_y: float, max_width: float,
+                           font_name: str = FONT_BOLD, start_size: int = 30, min_size: int = 15,
+                           max_lines: int = 2, leading_factor: float = 1.18) -> float:
     value = str(text or "").strip()
     size = start_size
-    lines = [value]
     while size > min_size:
         lines = _wrap_to_width(value, max_width, font_name, size, max_lines)
         if len(lines) <= max_lines and all(stringWidth(line, font_name, size) <= max_width for line in lines):
             break
         size -= 1
-    return _wrap_to_width(value, max_width, font_name, size, max_lines), size
-
-
-def text_block(top: float, text: str, *, max_width: float, start_size: int, min_size: int,
-               font_name: str = FONT_BOLD, max_lines: int = 2,
-               leading_factor: float = 1.1, gap_before: float = 0.0) -> dict:
-    """Ein Textblock, gestapelt an seiner Oberkante statt an der Grundlinie.
-
-    Genau hier steckte der Fehler auf der Urkunde: der Code rückte um einen
-    festen Abstand weiter und setzte dort die *Grundlinie* der nächsten Zeile.
-    Bei 35 pt ragt die Versalhöhe aber 0,86 cm über die Grundlinie, während der
-    Abstand 0,72 cm betrug - die Überschrift lief zwangsläufig in die Zeile
-    darüber. Ein Block kennt jetzt Oberkante, Höhe und Unterkante, und ein
-    Stapel daraus kann sich nicht mehr selbst überlappen.
-    """
-    lines, size = _fit_lines(text, max_width, font_name, start_size, min_size, max_lines)
-    block_top = top - gap_before
+    lines = _wrap_to_width(value, max_width, font_name, size, max_lines)
+    canvas.setFont(font_name, size)
+    y = first_baseline_y
     leading = size * leading_factor
-    height = size * TEXT_ASCENT + leading * (len(lines) - 1) + size * TEXT_DESCENT
-    return {
-        "lines": lines,
-        "size": size,
-        "font": font_name,
-        "leading": leading,
-        "top": block_top,
-        "first_baseline": block_top - size * TEXT_ASCENT,
-        "bottom": block_top - height,
-        "height": height,
-    }
-
-
-def _draw_text_block(canvas, block: dict, center_x: float, color) -> float:
-    canvas.setFillColor(color)
-    canvas.setFont(block["font"], block["size"])
-    y = block["first_baseline"]
-    for line in block["lines"]:
+    for line in lines:
         canvas.drawCentredString(center_x, y, line)
-        y -= block["leading"]
-    return block["bottom"]
-
-
-def _certificate_stack_at(page_w: float, top: float, scale: float, *, subtitle: str,
-                          headline: str, recipient: str, occasion: str) -> list[dict]:
-    blocks = [text_block(
-        top, subtitle.upper(), max_width=page_w - 5.2 * cm,
-        start_size=9, min_size=7, max_lines=1, leading_factor=1.2, gap_before=0)]
-    blocks.append(text_block(
-        blocks[-1]["bottom"], headline.upper(), max_width=page_w - 4.6 * cm,
-        start_size=max(19, int(34 * scale)), min_size=19, max_lines=2,
-        leading_factor=1.10, gap_before=0.42 * cm * scale))
-    blocks.append(text_block(
-        blocks[-1]["bottom"], "AUSGEZEICHNET WIRD", max_width=page_w - 5.2 * cm,
-        start_size=8.5, min_size=7, max_lines=1, leading_factor=1.2, gap_before=0.52 * cm * scale))
-    blocks.append(text_block(
-        blocks[-1]["bottom"], recipient, max_width=page_w - 4.0 * cm,
-        start_size=max(18, int(36 * scale)), min_size=18, max_lines=2,
-        leading_factor=1.06, gap_before=0.34 * cm * scale))
-    blocks.append(text_block(
-        blocks[-1]["bottom"], "für die Leistung bei", max_width=page_w - 5.2 * cm,
-        font_name=FONT, start_size=9.5, min_size=8, max_lines=1,
-        leading_factor=1.2, gap_before=0.62 * cm * scale))
-    blocks.append(text_block(
-        blocks[-1]["bottom"], occasion, max_width=page_w - 4.6 * cm,
-        start_size=max(9, int(15 * scale)), min_size=9, max_lines=3,
-        leading_factor=1.16, gap_before=0.26 * cm * scale))
-    return blocks
-
-
-def certificate_text_stack(page_w: float, top: float, *, subtitle: str, headline: str,
-                           recipient: str, occasion: str, min_bottom: float = 0.0) -> list[dict]:
-    """Der Kopf der Urkunde als Stapel: Untertitel, Titel, Hinweis, Name, Anlass.
-
-    Als eigene Funktion, weil sie ohne Zeichenfläche auskommt und damit prüfbar
-    ist. Zwei Zusagen hält sie ein, egal wie lang ein Name oder ein Turniertitel
-    ist: kein Block ragt in den darüberliegenden, und der Stapel endet oberhalb
-    von ``min_bottom`` - dort beginnt die Medaille, und dort war vorher kein
-    Anschlag.
-    """
-    scale = 1.0
-    blocks = _certificate_stack_at(page_w, top, scale, subtitle=subtitle, headline=headline,
-                                   recipient=recipient, occasion=occasion)
-    while blocks[-1]["bottom"] < min_bottom and scale > 0.55:
-        scale -= 0.05
-        blocks = _certificate_stack_at(page_w, top, scale, subtitle=subtitle, headline=headline,
-                                       recipient=recipient, occasion=occasion)
-    return blocks
+        y -= leading
+    return y
 
 
 # ---------------------------------------------------------------- Schilder und Aushänge (#3089)
@@ -1204,198 +1068,411 @@ def pdf_station_signs(
     return buf.getvalue()
 
 
-def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, sponsors: list | None) -> None:
-    page_w, page_h = doc.pagesize
-    branding = branding or {}
-    source = certificate.get("source") or {}
-    row = certificate.get("row") or {}
-    rank = row.get("rank") or certificate.get("rank")
-    title = _normalize_pdf_text(source.get("title") or CLUB_NAME)
-    recipient = _normalize_pdf_text(row.get("display_name") or certificate.get("display_name") or "Teilnehmer")
-    category = _normalize_pdf_text(certificate.get("category") or "Gesamtwertung")
-    subtitle = _normalize_pdf_text(certificate.get("subtitle") or source.get("subtitle") or "eSports")
-    # Ein eigenes Urkundenbild bleibt möglich; ohne das wird gekachelt.
-    watermark_path = (
-        _brand_asset_path(source.get("certificate_watermark_url"))
-        or _brand_asset_path((branding or {}).get("mascot_url"))
-        or _brand_asset_path((branding or {}).get("qr_logo_url"))
-        or _brand_asset_path("/assets/brand/tls-mascot.png")
+# ---------------------------------------------------------------- Urkunde (#3089)
+# Premium-Layout nach ``docs/entwicklung/pdf-stil.md`` („Premium-Urkunde“), Vorlage ``scripts/make_pdf_style_samples.py``:
+# Guilloche-Rahmen, Rosette mit Platzierung, Siegel, zwei Unterschriftsfelder, ein Farbsatz je Rang. Alles Vektor -
+# kein gekacheltes Maskottchen, kein Banner im Hintergrund. Maße in mm von oben (``top``) bzw. unten, wie in der Doku.
+CERT_TEXT, CERT_BOLD, CERT_NUM = pdf_style.PRINT_FONT, pdf_style.PRINT_FONT_BOLD, pdf_style.PRINT_FONT_NUM
+CERT_WORDMARK = pdf_style.FONT_DIR / "tls-wordmark.png"
+CERT_MASCOT = pdf_style.FONT_DIR / "tls-mascot.png"
+_CERT_ORDINALS = {2: "zweiten", 3: "dritten", 4: "vierten"}
+
+
+def issue_place(legal: dict | None) -> str:
+    """Ort auf der Urkunde: Vereinssitz, sonst Ort der Vereinsadresse - nie fest im Code. Leer, wenn beides fehlt."""
+    legal = legal or {}
+    return str(legal.get("registered_seat") or legal.get("city") or "").strip()
+
+
+def issue_line(place: str, date: str, number: str = "") -> str:
+    """„Ort, Datum · Urkunden-Nr. …“ - ohne Ort nur das Datum, ohne Nummer entfällt sie."""
+    place = _normalize_pdf_text(place)
+    line = f"{place}, {date}" if place else date
+    return f"{line} · Urkunden-Nr. {number}" if number else line
+
+
+def _cert_rank(value) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def certificate_order(certificates: list) -> list:
+    """Mehrfach-Urkunden in Übergabe-Reihenfolge: nach Platz, Teilnahme-Urkunden (ohne Platz) danach nach Namen."""
+    def key(item: dict):
+        row = item.get("row") or {}
+        rank = _cert_rank(row.get("rank") or item.get("rank"))
+        name = str(row.get("display_name") or item.get("display_name") or "").casefold()
+        return (0 if rank else 1, rank, name)
+
+    return sorted(certificates or [], key=key)
+
+
+def certificate_texts(rank: int) -> dict:
+    """Titel, Anlass-Zeile und Platzierung je Rang - eine Stelle für die Wörter auf der Urkunde."""
+    if rank == 1:
+        lead = "für den Sieg beim"
+    elif rank:
+        lead = f"für den {_CERT_ORDINALS.get(rank, f'{rank}.')} Platz beim"
+    else:
+        lead = "für die erfolgreiche Teilnahme am"
+    headline = "SIEGERURKUNDE" if rank == 1 else ("URKUNDE" if rank else "TEILNAHMEURKUNDE")
+    return {"headline": headline, "lead": lead, "palette": pdf_style.rank_palette(rank)}
+
+
+def _paper_png(path: Path) -> bytes | None:
+    """Die Wortmarke in der Papier-Fassung: Weiß wird Tinte, Türkis bleibt. Die Vereinslogos sind weiß auf transparent
+    (für den dunklen Auftritt) - unverändert verschwinden Löwe und „E-SPORTS“ auf jedem Ausdruck."""
+    try:
+        with Image.open(str(path)) as source:
+            image = source.convert("RGBA")
+    except Exception:
+        return None
+    bbox = image.getchannel("A").getbbox()
+    if bbox:
+        image = image.crop(bbox)
+    red, green, blue, alpha = image.split()
+    light = [channel.point(lambda v: 255 if v > 200 else 0) for channel in (red, green, blue)]
+    mask = ImageChops.multiply(ImageChops.multiply(light[0], light[1]), light[2])
+    ink = Image.new("RGBA", image.size, ImageColor.getrgb(pdf_style.INK_HEX) + (255,))
+    ink.putalpha(alpha)
+    out = io.BytesIO()
+    Image.composite(ink, image, mask).save(out, "PNG")
+    return out.getvalue()
+
+
+_PAPER_CACHE: dict[str, bytes | None] = {}
+
+
+def _paper_logo(path: Path) -> ImageReader | None:
+    key = str(path)
+    if key not in _PAPER_CACHE:
+        _PAPER_CACHE[key] = _paper_png(path)
+    data = _PAPER_CACHE[key]
+    return ImageReader(io.BytesIO(data)) if data else None
+
+
+def _cropped_logo(path: Path | None) -> ImageReader | None:
+    if not path:
+        return None
+    try:
+        with Image.open(str(path)) as source:
+            image = source.convert("RGBA")
+        bbox = image.getchannel("A").getbbox()
+        return ImageReader(image.crop(bbox) if bbox else image)
+    except Exception:
+        return None
+
+
+def _image_h(canvas, image: ImageReader, cx: float, y: float, height: float, max_w: float) -> None:
+    """Ein Bild mittig auf ``cx``, Unterkante ``y``, ``height`` hoch (schmaler, falls es breiter als ``max_w`` würde)."""
+    iw, ih = image.getSize()
+    if not iw or not ih:
+        return
+    w = height * iw / ih
+    if w > max_w:
+        height, w = height * max_w / w, max_w
+    canvas.drawImage(image, cx - w / 2, y, w, height, mask="auto")
+
+
+def _spaced(canvas, text: str, x: float, y: float, font: str, size: float, tracking: float, *,
+            align: str = "left") -> float:
+    """Gesperrter Text (Versalien-Labels); ``tracking`` in pt je Zeichen."""
+    width = stringWidth(text, font, size) + tracking * max(0, len(text) - 1)
+    if align == "center":
+        x -= width / 2
+    elif align == "right":
+        x -= width
+    canvas.saveState()  # sonst bleibt die Sperrung am Canvas hängen
+    t = canvas.beginText(x, y)
+    t.setFont(font, size)
+    t.setCharSpace(tracking)
+    t.textOut(text)
+    canvas.drawText(t)
+    canvas.restoreState()
+    return width
+
+
+def _fit(text: str, font: str, start: float, floor: float, width: float) -> tuple[str, float]:
+    """Erst verkleinern bis ``floor``, dann kürzen - so steht ein langer Name ganz da, solange es geht."""
+    size = start
+    while size > floor and stringWidth(text, font, size) > width:
+        size -= 0.5
+    return _truncate_to_width(text, width, font, size), size
+
+
+def _guilloche_band(canvas, page_w: float, page_h: float, inset: float, band: float, color, *,
+                    curves: int = 7, waves_per_cm: float = 0.55) -> None:
+    """Feines Linienmuster im Rahmen (wie auf Wertpapieren). Jede Seite hat eine ganze Zahl Wellen, deshalb treffen
+    sich alle Linien sauber in den Ecken."""
+    canvas.setStrokeColor(color)
+    canvas.setLineWidth(0.4)
+    mid, amp = band / 2, band / 2 * 0.92
+    sides = (
+        (inset, inset, 1, 0, 0, 1, page_w - 2 * inset),
+        (page_w - inset, inset, 0, 1, -1, 0, page_h - 2 * inset),
+        (page_w - inset, page_h - inset, -1, 0, 0, -1, page_w - 2 * inset),
+        (inset, page_h - inset, 0, -1, 1, 0, page_h - 2 * inset),
     )
-    # Beim Wasserzeichen darf es das Maskottchen sein: gezeichnet wird dort nur
-    # seine Form, die Farbe der Vorlage spielt keine Rolle.
-    mascot_path = (
-        _light_brand_path(branding)
-        or _brand_asset_path((branding or {}).get("mascot_url"))
-        or _brand_asset_path("/assets/brand/tls-mascot.png")
-    )
+    for sx, sy, dx, dy, nx, ny, length in sides:
+        waves = max(1, round(length / cm * waves_per_cm))
+        steps = int(length / (0.6 * mm))
+        for k in range(curves):
+            phase = math.pi * k / curves
+            path = canvas.beginPath()
+            for s in range(steps + 1):
+                t = s / steps
+                off = mid + amp * math.sin(2 * math.pi * waves * t + phase) * math.sin(math.pi * t) ** 0.15
+                x, y = sx + dx * length * t + nx * off, sy + dy * length * t + ny * off
+                (path.moveTo if s == 0 else path.lineTo)(x, y)
+            canvas.drawPath(path, stroke=1, fill=0)
 
-    # Heller Grund, darauf das Banner des Spiels als Wasserzeichen über die
-    # ganze Seite. Vorher lag darüber ein Schleier mit 76 % Deckkraft: das
-    # Banner war praktisch unsichtbar und die Urkunde eine schwarze Fläche.
-    canvas.setFillColor(PAPER)
-    canvas.rect(0, 0, page_w, page_h, fill=1, stroke=0)
-    # Das Maskottchen als versetztes Muster über die ganze Seite. Ein
-    # Turnierbanner als Wasserzeichen sah quer über der Urkunde nach einem
-    # zweiten Text aus - man las Fragmente wie "BEWEISE DEIN KÖNNEN" mitten
-    # durch den Namen. Ein wiederholtes Zeichen trägt keine Bedeutung und
-    # bleibt deshalb Hintergrund.
-    if watermark_path:
-        _draw_tiled_watermark(canvas, watermark_path, page_w, page_h)
-    canvas.setFillColor(CYAN)
-    canvas.rect(0, page_h - pdf_style.ACCENT_BAR, page_w, pdf_style.ACCENT_BAR, fill=1, stroke=0)
-    canvas.setFillColor(GOLD)
-    canvas.rect(0, page_h - pdf_style.ACCENT_BAR - 2.2, page_w, 1.2, fill=1, stroke=0)
 
-    _draw_brand_header(canvas, doc, branding)
+def _rosette(canvas, cx: float, cy: float, r: float, color) -> None:
+    """Spirograph-Rosette hinter der Platzierung - ein einziges Ornament, kein Muster über die Seite."""
+    canvas.setStrokeColor(color)
+    canvas.setLineWidth(0.3)
+    rr, d = r * 0.31, r * 0.62
+    path = canvas.beginPath()
+    steps = 2400
+    for s in range(steps + 1):
+        t = 2 * math.pi * 31 * s / steps
+        x = cx + (r - rr) * math.cos(t) + d * math.cos((r - rr) / rr * t)
+        y = cy + (r - rr) * math.sin(t) - d * math.sin((r - rr) / rr * t)
+        (path.moveTo if s == 0 else path.lineTo)(x, y)
+    canvas.drawPath(path, stroke=1, fill=0)
 
-    border_x = 1.25 * cm
-    border_y = 3.22 * cm
-    border_w = page_w - 2.5 * cm
-    border_h = page_h - 6.30 * cm
-    canvas.setStrokeColor(RULE)
-    canvas.setLineWidth(1.2)
-    canvas.roundRect(border_x, border_y, border_w, border_h, 8, stroke=1, fill=0)
-    canvas.setStrokeColor(GOLD_INK)
-    canvas.setLineWidth(0.9)
-    canvas.roundRect(border_x + 0.24 * cm, border_y + 0.24 * cm, border_w - 0.48 * cm, border_h - 0.48 * cm, 5, stroke=1, fill=0)
-    canvas.setStrokeColor(CYAN)
-    canvas.setLineWidth(1.0)
-    corner = 1.35 * cm
-    for x0, y0, sx, sy in (
-        (border_x + 0.52 * cm, border_y + border_h - 0.52 * cm, 1, -1),
-        (border_x + border_w - 0.52 * cm, border_y + border_h - 0.52 * cm, -1, -1),
-        (border_x + 0.52 * cm, border_y + 0.52 * cm, 1, 1),
-        (border_x + border_w - 0.52 * cm, border_y + 0.52 * cm, -1, 1),
-    ):
-        canvas.line(x0, y0, x0 + sx * corner, y0)
-        canvas.line(x0, y0, x0, y0 + sy * corner)
 
+def _diamond(canvas, x: float, y: float, size: float, color, core: float = 0.0) -> None:
     canvas.saveState()
-    canvas.translate(1.02 * cm, page_h / 2)
-    canvas.rotate(90)
-    canvas.setFillColor(INK_FAINT)
-    canvas.setFont(FONT_BOLD, 6.5)
-    canvas.drawCentredString(0, 0, "THE LION SQUAD - eSPORTS · URKUNDE")
+    canvas.translate(x, y)
+    canvas.rotate(45)
+    canvas.setFillColor(color)
+    canvas.rect(-size / 2, -size / 2, size, size, fill=1, stroke=0)
+    if core:
+        canvas.setFillColor(WHITE)
+        canvas.rect(-core / 2, -core / 2, core, core, fill=1, stroke=0)
     canvas.restoreState()
 
-    # Der Kopf wird gestapelt statt an festen Grundlinien gesetzt. Die
-    # Medaillengruppe darunter ist der Anschlag, unter den er nicht rutschen
-    # darf - und sie rückt umgekehrt nach oben nach, wenn der Kopf kurz ist,
-    # damit in der Mitte kein Loch stehen bleibt.
-    medal_floor = 11.15 * cm
-    medal_cy = medal_floor
-    stack = certificate_text_stack(
-        page_w,
-        page_h - 3.95 * cm,
-        subtitle=_normalize_pdf_text(subtitle),
-        headline=_certificate_title(rank),
-        recipient=recipient,
-        occasion=title,
-        min_bottom=medal_floor + 1.7 * cm,
-    )
-    # Nach oben nachrücken, aber nie so weit, dass die Kennzahlen darunter
-    # bedrängt werden.
-    medal_cy = min(stack[-1]["bottom"] - 1.75 * cm, 13.9 * cm)
-    medal_cy = max(medal_cy, medal_floor)
-    _draw_text_block(canvas, stack[0], page_w / 2, CYAN_INK)
-    _draw_text_block(canvas, stack[1], page_w / 2, INK)
-    _draw_text_block(canvas, stack[2], page_w / 2, GOLD_INK)
-    recipient_bottom = _draw_text_block(canvas, stack[3], page_w / 2, INK)
-    canvas.setStrokeColor(GOLD_INK)
-    canvas.setLineWidth(0.75)
-    canvas.line(4.0 * cm, recipient_bottom + 0.16 * cm, page_w - 4.0 * cm, recipient_bottom + 0.16 * cm)
-    _draw_text_block(canvas, stack[4], page_w / 2, INK_SOFT)
-    _draw_text_block(canvas, stack[5], page_w / 2, INK)
 
-    medal_cx = page_w / 2
+def _circle_text(canvas, text: str, cx: float, cy: float, r: float, font: str, size: float) -> None:
+    """Umschrift im Uhrzeigersinn über den ganzen Kreis, der Rest gleichmäßig als Sperrung verteilt."""
+    total = sum(stringWidth(ch, font, size) for ch in text)
+    gap = max(0.0, (2 * math.pi * r - total) / len(text))
+    angle = math.pi + stringWidth(text[0], font, size) / 2 / r
+    canvas.setFont(font, size)
+    for ch in text:
+        w = stringWidth(ch, font, size) + gap
+        angle -= w / 2 / r
+        canvas.saveState()
+        canvas.translate(cx + r * math.cos(angle), cy + r * math.sin(angle))
+        canvas.rotate(math.degrees(angle) - 90)
+        canvas.drawCentredString(0, 0, ch)
+        canvas.restoreState()
+        angle -= w / 2 / r
+
+
+def _seal(canvas, cx: float, cy: float, r: float, accent, ink, mascot: ImageReader | None, year: str) -> None:
+    """Siegel mit Zackenrand, Umschrift und dem weißen Maskottchen - die einzige Stelle, an der es noch steht."""
+    canvas.setFillColor(accent)
+    path = canvas.beginPath()
+    teeth = 48
+    for i in range(teeth * 2 + 1):
+        a = math.pi * i / teeth
+        rad = r if i % 2 == 0 else r * 0.94
+        (path.moveTo if i == 0 else path.lineTo)(cx + rad * math.cos(a), cy + rad * math.sin(a))
+    path.close()
+    canvas.drawPath(path, fill=1, stroke=0)
+    canvas.setFillColor(ink)
+    canvas.circle(cx, cy, r * 0.88, fill=1, stroke=0)
+    canvas.setStrokeColor(WHITE)
+    canvas.setLineWidth(0.5)
+    canvas.circle(cx, cy, r * 0.84, fill=0, stroke=1)
+    canvas.circle(cx, cy, r * 0.58, fill=0, stroke=1)
+    canvas.setFillColor(WHITE)
+    _circle_text(canvas, f"{CLUB_NAME} · {year} · ", cx, cy, r * 0.66, CERT_NUM, r * 0.16)
+    if mascot:
+        _image_h(canvas, mascot, cx, cy - r * 0.40, r * 0.80, r * 0.95)
+
+
+def _certificate_page(canvas, page_w: float, page_h: float, certificate: dict, *, wordmark, mascot,
+                      issue: str, year: str, signers: dict, sponsor_names: list[str]) -> None:
+    source = certificate.get("source") or {}
+    row = certificate.get("row") or {}
+    rank = _cert_rank(row.get("rank") or certificate.get("rank"))
+    texts = certificate_texts(rank)
+    accent, ink, light = texts["palette"]
+    cx = page_w / 2
+
+    def top(value_mm: float) -> float:
+        return page_h - value_mm * mm
+
     canvas.setFillColor(PAPER)
-    canvas.setStrokeColor(GOLD_INK)
-    canvas.setLineWidth(1.4)
-    canvas.circle(medal_cx, medal_cy, 1.26 * cm, stroke=1, fill=1)
-    canvas.setStrokeColor(CYAN_INK)
+    canvas.rect(0, 0, page_w, page_h, fill=1, stroke=0)
+
+    # Rahmen: Guilloche-Band 9-17 mm, außen 1,6 pt Akzent mit Eck-Rauten, innen 0,5 pt Rang-Tinte bei 19 mm.
+    _guilloche_band(canvas, page_w, page_h, 9 * mm, 8 * mm, light)
+    canvas.setStrokeColor(accent)
+    canvas.setLineWidth(1.6)
+    canvas.rect(9 * mm, 9 * mm, page_w - 18 * mm, page_h - 18 * mm, fill=0, stroke=1)
+    canvas.setStrokeColor(ink)
+    canvas.setLineWidth(0.5)
+    canvas.rect(19 * mm, 19 * mm, page_w - 38 * mm, page_h - 38 * mm, fill=0, stroke=1)
+    for ex, ey in ((9 * mm, 9 * mm), (page_w - 9 * mm, 9 * mm), (9 * mm, page_h - 9 * mm), (page_w - 9 * mm, page_h - 9 * mm)):
+        _diamond(canvas, ex, ey, 4.4 * mm, accent, core=2 * mm)
+
+    # Kopf: Wortmarke (Papier-Fassung), Titel, Zierlinie mit Raute.
+    if wordmark:
+        _image_h(canvas, wordmark, cx, top(44), 15 * mm, 120 * mm)
+    else:
+        canvas.setFillColor(INK)
+        canvas.setFont(CERT_BOLD, 16)
+        canvas.drawCentredString(cx, top(40), CLUB_NAME)
+    canvas.setFillColor(INK)
+    _spaced(canvas, texts["headline"], cx, top(62), CERT_NUM, 30, 5, align="center")
+    canvas.setStrokeColor(accent)
+    canvas.setLineWidth(0.8)
+    canvas.line(cx - 40 * mm, top(67), cx - 4 * mm, top(67))
+    canvas.line(cx + 4 * mm, top(67), cx + 40 * mm, top(67))
+    _diamond(canvas, cx, top(67), 2.6 * mm, accent)
+
+    # Name (Spieler oder Team): 34 pt, verkleinert bis 20 pt bei mehr als 140 mm, dann gekürzt.
+    canvas.setFillColor(INK_SOFT)
+    _spaced(canvas, "VERLIEHEN AN", cx, top(80), CERT_NUM, 9, 2.4, align="center")
+    recipient = _normalize_pdf_text(row.get("display_name") or certificate.get("display_name") or "Teilnehmer")
+    name, size = _fit(recipient, CERT_BOLD, 34, 20, 140 * mm)
+    if name != recipient:
+        name, size = _fit(recipient, CERT_BOLD, 20, 20, 160 * mm)
+    canvas.setFillColor(INK)
+    canvas.setFont(CERT_BOLD, size)
+    canvas.drawCentredString(cx, top(95), name)
+    canvas.setStrokeColor(accent)
     canvas.setLineWidth(0.6)
-    canvas.circle(medal_cx, medal_cy, 1.04 * cm, stroke=1, fill=0)
-    canvas.setFillColor(GOLD_INK)
-    canvas.setFont(FONT_BOLD, 21)
-    canvas.drawCentredString(medal_cx, medal_cy + 0.08 * cm, _placement_label(rank).split(" ")[0])
-    canvas.setFillColor(INK_SOFT)
-    canvas.setFont(FONT_BOLD, 5.8)
-    canvas.drawCentredString(medal_cx, medal_cy - 0.48 * cm, "PLATZIERUNG")
+    canvas.line(cx - 65 * mm, top(99), cx + 65 * mm, top(99))
 
-    canvas.setFillColor(CYAN_INK)
-    canvas.setFont(FONT_BOLD, 15)
-    canvas.drawCentredString(page_w / 2, medal_cy - 1.89 * cm, _placement_label(rank).upper())
-    canvas.setFillColor(INK_SOFT)
-    canvas.setFont(FONT_BOLD, 9)
-    canvas.drawCentredString(page_w / 2, medal_cy - 2.49 * cm, _truncate_to_width(category.upper(), page_w - 5.0 * cm, FONT_BOLD, 9))
+    # Platzierung: Rosette, weißer Kreis mit Doppelring, Ziffer in Rang-Tinte.
+    py = top(141)
+    _rosette(canvas, cx, py, 25 * mm, light)
+    canvas.setFillColor(WHITE)
+    canvas.circle(cx, py, 19 * mm, fill=1, stroke=0)
+    canvas.setStrokeColor(accent)
+    canvas.setLineWidth(1.2)
+    canvas.circle(cx, py, 19 * mm, fill=0, stroke=1)
+    canvas.setLineWidth(0.4)
+    canvas.circle(cx, py, 17.6 * mm, fill=0, stroke=1)
+    canvas.setFillColor(ink)
+    if rank:
+        digits = str(rank)
+        canvas.setFont(CERT_NUM, 74 if len(digits) == 1 else (60 if len(digits) == 2 else 44))
+        canvas.drawCentredString(cx, py - 9 * mm, digits)
+        _spaced(canvas, "PLATZ", cx, py - 14.5 * mm, CERT_NUM, 9, 3, align="center")
+    else:
+        total = _cert_rank(certificate.get("participant_count"))
+        _spaced(canvas, "TEILNAHME", cx, py - 1.5 * mm, CERT_NUM, 13, 1.8, align="center")
+        if total:
+            canvas.setFillColor(INK_SOFT)
+            _spaced(canvas, f"1 VON {total}", cx, py - 8 * mm, CERT_NUM, 8, 1.6, align="center")
 
-    metrics = [m for m in (certificate.get("metrics") or []) if m and (m.get("value") not in (None, ""))]
+    # Anlass: Einleitung, Event, Spiel · Wertung.
+    canvas.setFillColor(INK_SOFT)
+    canvas.setFont(CERT_TEXT, 11)
+    canvas.drawCentredString(cx, top(186), texts["lead"])
+    event = _normalize_pdf_text(source.get("title") or CLUB_NAME)
+    event_text, event_size = _fit(event, CERT_BOLD, 18, 11, 150 * mm)
+    canvas.setFillColor(INK)
+    canvas.setFont(CERT_BOLD, event_size)
+    canvas.drawCentredString(cx, top(195), event_text)
+    context = " · ".join(
+        _normalize_pdf_text(part).upper()
+        for part in (source.get("game") or source.get("subtitle") or certificate.get("subtitle"),
+                     certificate.get("category") or "Gesamtwertung")
+        if _normalize_pdf_text(part)
+    )
+    context_text, context_size = _fit(context, CERT_NUM, 9.5, 7, 150 * mm)
+    canvas.setFillColor(ink)
+    _spaced(canvas, context_text, cx, top(202), CERT_NUM, context_size, 1.6, align="center")
+
+    # Kennzahlen: bis 3, ohne Kästen, mit feinen Trennstrichen.
+    metrics = [m for m in (certificate.get("metrics") or []) if m and m.get("value") not in (None, "")][:3]
     if metrics:
-        visible_metrics = metrics[:4]
-        slot_w = min(4.15 * cm, (page_w - 4.8 * cm) / max(1, len(visible_metrics)))
-        gap = 0.22 * cm
-        total_w = slot_w * len(visible_metrics) + gap * (len(visible_metrics) - 1)
-        start_x = (page_w - total_w) / 2
-        metric_y = 7.18 * cm
-        for index, metric in enumerate(visible_metrics):
-            x = start_x + index * (slot_w + gap)
-            canvas.setStrokeColor(RULE)
-            canvas.setFillColor(TINT)
-            canvas.roundRect(x, metric_y, slot_w, 1.20 * cm, 5, fill=1, stroke=1)
-            canvas.setFillColor(GOLD_INK)
-            canvas.setFont(FONT_BOLD, 5.8)
-            canvas.drawCentredString(x + slot_w / 2, metric_y + 0.78 * cm, str(metric.get("label") or "").upper()[:20])
-            # "Spielberg | Red Bull Ring" wurde vorher hart auf
-            # "Spielberg | Red B..." gekürzt. Erst verkleinern, dann kürzen -
-            # ein Streckenname gehört ganz auf die Urkunde.
-            value = _normalize_pdf_text(str(metric.get("value")))
-            value_size = 11
-            while value_size > 7 and stringWidth(value, FONT_BOLD, value_size) > slot_w - 0.30 * cm:
-                value_size -= 0.5
+        slot = 48 * mm
+        left = cx - slot * len(metrics) / 2
+        my = top(219)
+        for index, metric in enumerate(metrics):
+            mx = left + slot * (index + 0.5)
+            value, value_size = _fit(_normalize_pdf_text(str(metric.get("value"))), CERT_NUM, 17, 10, slot - 4 * mm)
             canvas.setFillColor(INK)
-            canvas.setFont(FONT_BOLD, value_size)
-            canvas.drawCentredString(
-                x + slot_w / 2, metric_y + 0.30 * cm,
-                _truncate_to_width(value, slot_w - 0.30 * cm, FONT_BOLD, value_size))
+            canvas.setFont(CERT_NUM, value_size)
+            canvas.drawCentredString(mx, my, value)
+            label = _truncate_to_width(str(metric.get("label") or "").upper(), slot - 8 * mm, CERT_NUM, 7)
+            canvas.setFillColor(INK_FAINT)
+            _spaced(canvas, label, mx, my - 5 * mm, CERT_NUM, 7, 1.3, align="center")
+            if index:
+                canvas.setStrokeColor(RULE)
+                canvas.setLineWidth(0.5)
+                canvas.line(left + slot * index, my - 6 * mm, left + slot * index, my + 6 * mm)
 
-    issued = _normalize_pdf_text(certificate.get("issued_label") or club_now().strftime("%d.%m.%Y"))
-    canvas.setStrokeColor(INK_FAINT)
-    canvas.setLineWidth(0.6)
-    canvas.line(3.0 * cm, 5.05 * cm, 8.05 * cm, 5.05 * cm)
-    canvas.line(page_w - 8.05 * cm, 5.05 * cm, page_w - 3.0 * cm, 5.05 * cm)
+    # Unterschriften links und rechts (ohne Namen bleibt die Linie zum händischen Unterschreiben), Siegel dazwischen.
+    sy = 46 * mm
+    for sx, role, key in ((52 * mm, "TURNIERLEITUNG", "lead"), (page_w - 52 * mm, "VORSTAND", "board")):
+        canvas.setStrokeColor(INK)
+        canvas.setLineWidth(0.5)
+        canvas.line(sx - 28 * mm, sy, sx + 28 * mm, sy)
+        who = _normalize_pdf_text((signers or {}).get(key))
+        if who:
+            canvas.setFillColor(INK)
+            canvas.setFont(CERT_TEXT, 8.5)
+            canvas.drawCentredString(sx, sy - 4.5 * mm, _truncate_to_width(who, 54 * mm, CERT_TEXT, 8.5))
+        canvas.setFillColor(INK_FAINT)
+        _spaced(canvas, role, sx, sy - 8.5 * mm, CERT_NUM, 7, 1.4, align="center")
+    _seal(canvas, cx, sy + 2 * mm, 15 * mm, accent, ink, mascot, year)
+
     canvas.setFillColor(INK_SOFT)
-    canvas.setFont(FONT_BOLD, 7)
-    canvas.drawCentredString(5.52 * cm, 4.66 * cm, f"AUSGESTELLT AM {issued}".upper())
-    canvas.drawCentredString(page_w - 5.52 * cm, 4.66 * cm, "TURNIERLEITUNG")
-
-    if mascot_path:
-        _draw_logo(canvas, mascot_path, (page_w - 1.78 * cm) / 2, 4.15 * cm, 1.78 * cm, 1.78 * cm, crop_transparent=True)
-
-    _draw_sponsor_footer(canvas, doc, sponsors or [])
-    pdf_style.draw_footer(canvas, page_w, _created_line(), "Urkunde")
+    canvas.setFont(CERT_TEXT, 8)
+    canvas.drawCentredString(cx, 29 * mm, issue)
+    if sponsor_names:
+        line = _truncate_to_width("MIT UNTERSTÜTZUNG VON  ·  " + "  ·  ".join(sponsor_names), 150 * mm, CERT_NUM, 6.5)
+        canvas.setFillColor(INK_FAINT)
+        _spaced(canvas, line, cx, 22.5 * mm, CERT_NUM, 6.5, 1.2, align="center")
 
 
 def pdf_certificates(
     certificates: list,
     pdf_sponsors: list | None = None,
     pdf_branding: dict | None = None,
+    *,
+    issue_place: str = "",
+    signers: dict | None = None,
+    issued_label: str | None = None,
 ) -> bytes:
-    """A4 certificate pages for tournament and Fast-Lap placements."""
-    buf = io.BytesIO()
-    page_size = A4
-    c = pdf_style.new_canvas(buf, page_size, "Urkunden")
+    """A4-Urkunden für Turnier- und Fast-Lap-Platzierungen, eine Seite je Urkunde, nach Platz sortiert.
 
-    class _Doc:
-        pagesize = page_size
-        page = 1
-
-    doc = _Doc()
-    rows = certificates or []
+    ``issue_place`` (Vereinssitz aus den Vereinsdaten), ``signers`` (``lead``, ``board``) und das Datum gelten für den
+    ganzen Satz. Ohne Ort steht nur das Datum da.
+    """
+    rows = certificate_order(certificates)
     if not rows:
         rows = [{"source": {"title": CLUB_NAME}, "row": {"display_name": "Teilnehmer", "rank": None}}]
-    for page, certificate in enumerate(rows, 1):
-        doc.page = page
-        _certificate_page(c, doc, certificate, pdf_branding or {}, pdf_sponsors or [])
+    event = _normalize_pdf_text((rows[0].get("source") or {}).get("title") or CLUB_NAME)
+    title = f"{'Urkunden' if len(rows) > 1 else 'Urkunde'} – {event}"
+    buf = io.BytesIO()
+    page_w, page_h = A4
+    c = pdf_style.new_canvas(buf, A4, title, initialFontName=CERT_TEXT)
+
+    branding = pdf_branding or {}
+    wordmark = _paper_logo(CERT_WORDMARK)
+    mascot = _cropped_logo(_brand_asset_path(branding.get("mascot_url")) or CERT_MASCOT)
+    today = club_now()
+    issued = _normalize_pdf_text(issued_label or today.strftime("%d.%m.%Y"))
+    year = issued[-4:] if re.search(r"\d{4}$", issued) else str(today.year)
+    issue = issue_line(issue_place, issued)
+    sponsor_names = [
+        _normalize_pdf_text(s.get("name")).upper() for s in (pdf_sponsors or []) if _normalize_pdf_text(s.get("name"))
+    ][:3]
+    for certificate in rows:
+        _certificate_page(c, page_w, page_h, certificate, wordmark=wordmark, mascot=mascot, issue=issue,
+                          year=year, signers=signers or {}, sponsor_names=sponsor_names)
         c.showPage()
     c.save()
     return buf.getvalue()
@@ -1408,11 +1485,13 @@ def pdf_certificate(
     metrics: list | None = None,
     pdf_sponsors: list | None = None,
     pdf_branding: dict | None = None,
+    **issue,
 ) -> bytes:
     return pdf_certificates(
         [{"source": source, "row": row, "category": category, "metrics": metrics or []}],
         pdf_sponsors=pdf_sponsors,
         pdf_branding=pdf_branding,
+        **issue,
     )
 
 

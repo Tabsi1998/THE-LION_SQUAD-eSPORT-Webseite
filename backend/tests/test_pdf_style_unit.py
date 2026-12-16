@@ -59,8 +59,9 @@ def test_every_pdf_carries_the_style_mark(built, name):
 def test_every_pdf_uses_only_the_fonts_of_the_style(built, name):
     doc = pymupdf.open(stream=built[name], filetype="pdf")
     used = {font[3].split("+", 1)[-1] for page in doc for font in page.get_fonts()}
-    # Druck und Schilder setzen die Vereinsschriften (Asap, Rajdhani), die Listen noch die Bildschirmschriften.
-    allowed = PRINT_FONTS if name.startswith(("druck-", "schild-")) else SCREEN_FONTS
+    # Druck, Urkunde (Premium-Layout) und Schilder setzen die Vereinsschriften (Asap, Rajdhani), die Listen noch die
+    # Bildschirmschriften.
+    allowed = PRINT_FONTS if name.startswith(("druck-", "schild-", "urkunde")) else SCREEN_FONTS
     assert used and used <= allowed, (name, used - allowed)
 
 

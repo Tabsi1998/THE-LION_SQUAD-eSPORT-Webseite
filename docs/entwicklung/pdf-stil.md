@@ -1,7 +1,7 @@
 # PDF-Stil: ein Schema für alle PDFs, Premium-Urkunde (#3089)
 
 Vorgabe vom Design für jedes PDF, das die Website selbst erzeugt (`backend/pdf_service.py`). Die Musterseiten zeichnet
-`scripts/make_pdf_style_samples.py` mit genau den Werten unten. Die Umsetzung im Code folgt in einem eigenen PR.
+`scripts/make_pdf_style_samples.py` mit genau den Werten unten. Umgesetzt sind bisher die Urkunde (`pdf_certificates`, Teil 2a) und die Schilder (#3151); die übrigen Muster folgen in eigenen PRs.
 
 ```bash
 python scripts/make_pdf_style_samples.py   # schreibt die PNGs nach docs/assets/pdf-stil/
@@ -198,6 +198,12 @@ Farbe auch hier nur als Kante und Linie. QR immer Tinte auf Weiß, nie Türkis u
 
 Ein Layout, vier Farbsätze (Rangfarben oben). Alles Vektor, kein Foto.
 
+Umgesetzt (`pdf_certificates`, Testdaten; Platz 4 nimmt den Teilnahme-Farbsatz mit Ziffer):
+
+| Platz 1 | Platz 2 | Platz 3 | Platz 4 | Teilnahme |
+|---|---|---|---|---|
+| ![Umgesetzt Platz 1](../assets/pdf-stil/umgesetzt-urkunde-platz-1.png) | ![Umgesetzt Platz 2](../assets/pdf-stil/umgesetzt-urkunde-platz-2.png) | ![Umgesetzt Platz 3](../assets/pdf-stil/umgesetzt-urkunde-platz-3.png) | ![Umgesetzt Platz 4](../assets/pdf-stil/umgesetzt-urkunde-platz-4.png) | ![Umgesetzt Teilnahme](../assets/pdf-stil/umgesetzt-urkunde-teilnahme.png) |
+
 | Element | Lage (von oben, A4) | Ausführung |
 |---|---|---|
 | Rahmen außen | 9 mm vom Rand | 1,6 pt Akzent; Ecken mit Raute (Akzent, weißer Kern) |
@@ -216,16 +222,18 @@ Ein Layout, vier Farbsätze (Rangfarben oben). Alles Vektor, kein Foto.
 | Ort, Datum, Nr. | 29 mm von unten | `<Ort>, 20.12.2026 · Urkunden-Nr. TLS-2026-0142` (Asap 8 pt); Ort aus den Vereinsdaten, siehe unten. Ohne Ort nur das Datum, ohne Nummer entfällt sie. |
 | Sponsoren | 22,5 mm von unten | eine Zeile `MIT UNTERSTÜTZUNG VON · …` (Rajdhani 6,5 pt), höchstens 3 Namen; ohne Sponsoren entfällt sie |
 
-Daten, die die Urkunde braucht und heute noch nicht hat (für die Umsetzung):
+Daten der Urkunde (Stand Umsetzung, `pdf_certificates` in `backend/pdf_service.py`):
 
-- Ort der Ausstellung **aus den Vereinsdaten**, nie fest im Code: `registered_seat` (Vereinssitz), sonst `city`
-  der Vereinsadresse – dieselbe Quelle wie die Website (`build_public_legal_settings` aus Branding und
-  Vereinsmodul, vgl. `home_routes.py`). Fehlt beides, steht nur das Datum. Vorlage: `issue_place()` und
-  `issue_line()` im Musterskript; die Muster zeigen den Platzhalter „Musterstadt“.
-- Namen für die beiden Unterschriftsfelder (Turnierleitung des Events, Vorstand aus den Einstellungen). Fehlt ein
-  Name, bleibt die Linie zum händischen Unterschreiben leer.
-- Urkunden-Nummer: optional. Wenn es eine gibt, sollte sie über eine Seite der Website prüfbar sein – sonst weglassen.
-- Teilnahme: Gesamtzahl der Teilnehmer für „1 von 64“ (optional).
+- **Ort** der Ausstellung aus den Vereinsdaten, nie fest im Code: `registered_seat` (Vereinssitz), sonst `city` der
+  Vereinsadresse – dieselbe Quelle wie die Website (`build_public_legal_settings` aus Branding und Vereinsmodul,
+  `_certificate_issue` in `export_routes.py`). Fehlt beides, steht nur das Datum (`issue_place()`, `issue_line()`).
+- **Unterschriften:** unter `VORSTAND` steht die vertretungsbefugte Person aus den Vereinsdaten
+  (`representative_name`). Unter `TURNIERLEITUNG` bleibt die Linie vorerst leer zum händischen Unterschreiben – die
+  Leitung eines Events ist noch nicht als ein Name hinterlegt.
+- **Urkunden-Nummer:** entfällt, solange es keine Seite zum Prüfen gibt.
+- **Teilnahme:** „1 von N“ erscheint nur, wenn der Aufrufer `participant_count` mitgibt; heute werden nur die Top 4
+  ausgestellt.
+- **Kennzahlen:** die ersten drei; bei der Fast-Lap-Streckenwertung entfällt damit „Versuche“.
 
 ### Mehrfach-Urkunden
 

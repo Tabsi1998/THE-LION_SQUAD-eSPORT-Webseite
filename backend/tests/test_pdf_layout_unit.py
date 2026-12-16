@@ -1,121 +1,25 @@
-"""Die Urkunde hatte zwei Ueberlappungen, und beide waren rechnerisch zwingend.
+"""Lesbare Ausdrucke: Listenwerte auf Deutsch, keine Textkaesten uebereinander, die Urkunde im Premium-Layout (#3089).
 
-Der alte Code rueckte um einen festen Abstand weiter und setzte dort die
-*Grundlinie* der naechsten Zeile. Bei 35 pt ragt die Versalhoehe 0,86 cm ueber
-die Grundlinie, der Abstand betrug 0,72 cm - der Titel lief also immer in den
-Untertitel. Beim Namen dasselbe: 0,94 cm Aufstieg gegen 0,82 cm Abstand.
-
-Diese Tests pruefen die Rechnung statt das Bild: Bloecke kennen ihre Ober- und
-Unterkante, und ein Stapel daraus darf sich nicht selbst ueberlappen - egal wie
-lang ein Name oder ein Turniertitel ist.
+Die Urkunde setzt ihre Elemente an feste Lagen aus ``docs/entwicklung/pdf-stil.md``; lange Namen und Titel werden
+verkleinert und erst dann gekuerzt. Die Gegenprobe am fertigen PDF prueft, dass sich dabei nichts ueberlappt.
 """
 import re
 
 import pytest
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.units import cm
 
 import pdf_service
 from pdf_service import (
     REGISTRATION_STATUS_LABELS,
     _registration_status_label,
     _team_label,
-    certificate_text_stack,
-    text_block,
 )
 
 
 PAGE_W, PAGE_H = A4
-TOP = PAGE_H - 3.95 * cm
 
 LANGER_NAME = "Maximilian Gruber-Hinterlechner-Aschenwald"
 LANGER_TITEL = "Gamers Heaven • Rocket League • Winter Cup Championship Finale | Sonntag"
-
-
-def stack(recipient=LANGER_NAME, occasion="Winter Cup", subtitle="Rocket League 3v3",
-          headline="Siegerurkunde", min_bottom=0.0):
-    return certificate_text_stack(
-        PAGE_W, TOP, subtitle=subtitle, headline=headline,
-        recipient=recipient, occasion=occasion, min_bottom=min_bottom)
-
-
-# ---------------------------------------------------------------- Der Block
-
-def test_a_block_hangs_below_its_top_edge_not_on_it():
-    """Genau die Verwechslung, die den Fehler verursacht hat."""
-    block = text_block(700, "TEST", max_width=400, start_size=35, min_size=20)
-
-    assert block["top"] == 700
-    # Der Kern: die Grundlinie liegt um den Aufstieg unter der Oberkante. Genau
-    # diese Strecke hatte der alte Code unterschlagen.
-    assert block["first_baseline"] == pytest.approx(700 - 35 * 0.76)
-    assert block["bottom"] < block["first_baseline"], "unter der Grundlinie bleibt der Abstrich"
-    assert block["height"] == pytest.approx(35), "Aufstieg plus Abstrich einer Zeile"
-
-
-def test_a_gap_before_moves_the_whole_block_down():
-    ohne = text_block(700, "TEST", max_width=400, start_size=20, min_size=12)
-    mit = text_block(700, "TEST", max_width=400, start_size=20, min_size=12, gap_before=30)
-
-    assert mit["top"] == ohne["top"] - 30
-    assert mit["bottom"] == ohne["bottom"] - 30
-
-
-def test_a_long_text_wraps_and_grows_taller():
-    kurz = text_block(700, "Lea", max_width=200, start_size=30, min_size=18, max_lines=2)
-    lang = text_block(700, LANGER_NAME, max_width=200, start_size=30, min_size=18, max_lines=2)
-
-    assert len(lang["lines"]) >= len(kurz["lines"])
-    assert lang["bottom"] <= kurz["bottom"]
-
-
-# ---------------------------------------------------------------- Der Stapel
-
-@pytest.mark.parametrize("recipient", ["Lea", LANGER_NAME, "Anna-Sophie Mayrhofer"])
-@pytest.mark.parametrize("occasion", ["Winter Cup", LANGER_TITEL])
-@pytest.mark.parametrize("headline", ["Siegerurkunde", "Urkunde zum 2. Platz", "Teilnahmeurkunde"])
-def test_no_block_ever_runs_into_the_one_above(recipient, occasion, headline):
-    blocks = stack(recipient=recipient, occasion=occasion, headline=headline)
-
-    for upper, lower in zip(blocks, blocks[1:]):
-        assert lower["top"] <= upper["bottom"] + 0.01, (
-            f"'{' '.join(lower['lines'])[:24]}' beginnt bei {lower['top']:.1f}, "
-            f"waehrend '{' '.join(upper['lines'])[:24]}' erst bei {upper['bottom']:.1f} endet"
-        )
-
-
-def test_the_stack_stays_inside_the_page():
-    blocks = stack(recipient=LANGER_NAME, occasion=LANGER_TITEL)
-
-    assert blocks[0]["top"] <= PAGE_H
-    assert blocks[-1]["bottom"] > 0
-
-
-@pytest.mark.parametrize("recipient", ["Lea", LANGER_NAME])
-@pytest.mark.parametrize("occasion", ["Winter Cup", LANGER_TITEL])
-def test_the_stack_ends_above_the_medal(recipient, occasion):
-    """Unter dem Kopf sitzt die Medaille; dort war vorher kein Anschlag."""
-    grenze = 12.85 * cm
-
-    blocks = stack(recipient=recipient, occasion=occasion, min_bottom=grenze)
-
-    assert blocks[-1]["bottom"] >= grenze - 0.01
-
-
-def test_an_absurdly_long_name_shrinks_rather_than_overflowing():
-    blocks = stack(recipient="Wolfeschlegelsteinhausenbergerdorff Senior " * 3,
-                   occasion=LANGER_TITEL, min_bottom=12.85 * cm)
-
-    assert blocks[-1]["bottom"] >= 12.85 * cm - 0.01
-    for upper, lower in zip(blocks, blocks[1:]):
-        assert lower["top"] <= upper["bottom"] + 0.01
-
-
-def test_the_stack_keeps_its_order():
-    blocks = stack()
-    assert [b["lines"][0] for b in blocks][:1] == ["ROCKET LEAGUE 3V3"]
-    assert blocks[2]["lines"] == ["AUSGEZEICHNET WIRD"]
-    assert blocks[4]["lines"] == ["für die Leistung bei"]
 
 
 # ---------------------------------------------------------------- Listenwerte
@@ -144,18 +48,6 @@ def test_every_known_status_has_a_german_label():
     assert all(label and label[0].isupper() for label in REGISTRATION_STATUS_LABELS.values())
 
 
-def test_the_old_fixed_gaps_could_not_have_worked():
-    """Die Zahlen von damals, als Beleg dass der Fehler zwingend war.
-
-    Kein Test des heutigen Codes, sondern der Nachweis, warum ein fester
-    Abstand zwischen Grundlinien die Ueberlappung nicht vermeiden konnte.
-    """
-    from pdf_service import TEXT_ASCENT
-
-    assert 35 * TEXT_ASCENT > 0.72 * cm, "Titel 35 pt gegen 0,72 cm Abstand"
-    assert 38 * TEXT_ASCENT > 0.82 * cm, "Name 38 pt gegen 0,82 cm Abstand"
-
-
 # ---------------------------------------------------------------- Gegenprobe am Ergebnis
 
 pymupdf = pytest.importorskip("pymupdf", reason="pymupdf zeigt die Textkaesten der erzeugten Seiten")
@@ -164,7 +56,7 @@ pymupdf = pytest.importorskip("pymupdf", reason="pymupdf zeigt die Textkaesten d
 def _overlapping_spans(data: bytes) -> list[tuple[str, str]]:
     """Textkaesten, die sich auf derselben Seite deutlich ueberschneiden.
 
-    Die Rechnung oben prueft den Entwurf, dieser Test das Erzeugnis. Genau so
+    Dieser Test prueft das Erzeugnis. Genau so
     sind acht Ueberlappungen im Matchplan aufgefallen, die beim Ansehen der
     Seite niemandem auffielen: der rohe Zeitstempel lief in die Stationsspalte.
     """
@@ -176,8 +68,15 @@ def _overlapping_spans(data: bytes) -> list[tuple[str, str]]:
             for block in page.get_text("dict")["blocks"]:
                 for line in block.get("lines", []):
                     for span in line.get("spans", []):
-                        if span["text"].strip():
-                            spans.append((pymupdf.Rect(span["bbox"]), span["text"].strip()))
+                        text = span["text"].strip()
+                        if text:
+                            rect = pymupdf.Rect(span["bbox"])
+                            if text.isdigit():
+                                # Ziffern haben keine Unterlaenge; der Kasten der Schrift reicht trotzdem um den
+                                # Abstrich darunter (bei Rajdhani gut ein Drittel der Groesse). Die grosse Ziffer der
+                                # Urkunde (74 pt) ragte so rechnerisch in das „PLATZ“ darunter.
+                                rect.y1 = min(rect.y1, span["origin"][1])
+                            spans.append((rect, text))
             for index, (rect_a, text_a) in enumerate(spans):
                 for rect_b, text_b in spans[index + 1:]:
                     overlap = rect_a & rect_b
@@ -260,21 +159,8 @@ def test_a_long_metric_value_shrinks_instead_of_being_cut_off():
     assert "Red B..." not in text
 
 
-def test_the_watermark_is_tiled_and_survives_a_missing_file(tmp_path):
-    """Das Muster stammt aus der Silhouette, nicht aus der Farbe der Vorlage."""
-    import pdf_service
-    from reportlab.pdfgen import canvas as pdf_canvas
-
-    mascot = pdf_service._brand_asset_path("/assets/brand/tls-mascot.png")
-    assert mascot is not None, "das Maskottchen gehoert zum Quellstand"
-
-    page = pdf_canvas.Canvas(str(tmp_path / "probe.pdf"), pagesize=A4)
-    assert pdf_service._draw_tiled_watermark(page, mascot, PAGE_W, PAGE_H) is True
-    assert pdf_service._draw_tiled_watermark(page, tmp_path / "gibtsnicht.png", PAGE_W, PAGE_H) is False
-
-
-def test_a_certificate_no_longer_carries_the_banner_text():
-    """Quer ueber der Urkunde stand vorher die Werbeschrift des Banners."""
+def test_a_certificate_carries_no_tiled_mascot_and_no_banner():
+    """#3089: kein gekacheltes Maskottchen, kein Banner - nur Wortmarke und das Maskottchen im Siegel, je einmal."""
     import pdf_service
 
     data = pdf_service.pdf_certificates([{
@@ -286,12 +172,28 @@ def test_a_certificate_no_longer_carries_the_banner_text():
 
     document = pymupdf.open(stream=data, filetype="pdf")
     try:
-        images = document[0].get_images(full=True)
+        page = document[0]
+        placements = [rect for image in page.get_images(full=True) for rect in page.get_image_rects(image[0])]
     finally:
         document.close()
-    # Ein gekacheltes Muster verwendet dieselbe Vorlage mehrfach; ein
-    # seitenfuellendes Banner waere genau ein grosses Bild.
-    assert images, "die Urkunde traegt ein Wasserzeichen"
+    assert len(placements) == 2, placements
+    biggest = max(rect.width * rect.height for rect in placements)
+    assert biggest < 0.05 * PAGE_W * PAGE_H, "kein Bild ueber die Seite"
+
+
+def test_the_paper_wordmark_turns_white_into_ink():
+    """Die Wortmarke ist weiss auf transparent; auf Papier wird Weiss zu Tinte, Tuerkis bleibt."""
+    import io as _io
+    from PIL import Image, ImageColor
+    import pdf_service
+    from services import pdf_style
+
+    paper = Image.open(_io.BytesIO(pdf_service._paper_png(pdf_service.CERT_WORDMARK))).convert("RGBA")
+    colours = {pixel[:3] for pixel in paper.getdata() if pixel[3] == 255}
+    ink = ImageColor.getrgb(pdf_style.INK_HEX)
+    assert ink in colours
+    assert not any(min(c) > 200 for c in colours), "kein reines Weiss mehr"
+    assert any(b > 150 and r < 120 for r, _g, b in colours), "das Tuerkis bleibt"
 
 
 # ---------------------------------------------------------------- QR-Schild
@@ -355,9 +257,15 @@ def test_die_ausdrucke_tragen_keine_englischen_reste():
 
     list_texts = [text_of(data) for data in lists]
     sign_texts = [text_of(data) for data in signs]
+    # Gesperrte Versalien kommen Buchstabe für Buchstabe heraus („S I E G E R …“) - verglichen wird ohne Leerraum.
+    certificate = re.sub(r"\s+", "", list_texts.pop(1))
     for text in list_texts:
         assert re.search(r"Erstellt am \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}", text)
         assert "PRÄSENTIERT VON UNSEREN PARTNERN" in text
+    # Die Urkunde hat keinen Fuss und keine Seitenzahl (#3089), die Sponsoren stehen in einer Zeile im Rahmen.
+    assert "MITUNTERSTÜTZUNGVON" in certificate and "OMNIFM" in certificate
+    assert "Erstelltam" not in certificate and "Seite" not in certificate
+    list_texts.insert(1, certificate)
     for text in sign_texts:
         assert "UNTERSTÜTZTVON" in re.sub(r"\s", "", text)
         assert "OmniFM" in text

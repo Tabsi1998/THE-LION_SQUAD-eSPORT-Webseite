@@ -304,6 +304,16 @@ def builders() -> dict[str, Callable[[], bytes]]:
             **kw,
         ),
         "urkunde": lambda: p.pdf_certificates([CERTIFICATE], **kw),
+        # Ein Satz mit allen Farbsätzen (Gold, Silber, Bronze, Teilnahme) und Ort aus den Vereinsdaten.
+        "urkunden-satz": lambda: p.pdf_certificates(
+            [
+                {**CERTIFICATE, "row": {"display_name": f"Probe {rank}", "rank": rank}}
+                for rank in (4, 2, None, 1, 3)
+            ],
+            issue_place="Musterstadt",
+            signers={"board": "Probe Vorstand"},
+            **kw,
+        ),
         "schild-qr": lambda: p.pdf_qr_sign(
             TOURNAMENT["title"],
             "https://lionsquad.at/tournaments/probe-cup",
