@@ -55,10 +55,10 @@ dazwischen fängt gewöhnliches Wachstum ab, ohne dass jede Kleinigkeit die CI r
 Baustein unbemerkt durch. Nach jedem Abspeck-Schritt werden Ist-Wert, Ziel und Grenze hier nachgezogen (die Grenze
 etwa 2–3 % über dem neuen Ist-Wert), damit Gewonnenes nicht still wieder verloren geht.
 
-| | Ist (01.12.2026, #2650) | Ziel (Warnung) | Grenze (Fehler) |
+| | Ist (16.12.2026, #3119) | Ziel (Warnung) | Grenze (Fehler) |
 | --- | --- | --- | --- |
-| Start-JS gzip | 287.683 Bytes | 290.000 Bytes | 295.000 Bytes (seit #2650, vorher 305.000) |
-| Start-CSS gzip | 60.124 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
+| Start-JS gzip | 289.464 Bytes | 290.000 Bytes | 295.000 Bytes (seit #2650, vorher 305.000) |
+| Start-CSS gzip | 58.081 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
 
 <!-- goal:startup-js-gzip 290000 -->
 <!-- budget:startup-js-gzip 295000 -->
@@ -124,6 +124,20 @@ Seit #2511 war der Start mit neuen Funktionen (Suche nach Seiten #1237 u. a.) wi
   Daten selbst und stehen erst mit Daten da; sie laden mit der Startseite nach.
 
 Saison-Deko (Schnee, Advent), Zeremonie-Warteschlange und `ConfirmDialog` bleiben unverändert im Start.
+
+### Messung 16.12.2026 (#3119)
+
+| | vorher (main 922be2f2) | nachher |
+| --- | --- | --- |
+| Start-JS gzip (Stufe 9) | 294.519 Bytes in 48 Dateien | 289.464 Bytes in 48 Dateien |
+| Start-CSS gzip (Stufe 9) | 60.524 Bytes in 2 Dateien (über der Grenze) | 58.081 Bytes in 2 Dateien |
+
+Seit #2650 war der Start wieder über das Ziel gewachsen, mit dem Warenkorb (#3105, +240 Bytes JS, +43 Bytes CSS) lag
+das CSS über der Grenze. Der Warenkorb selbst lädt schon nach. Nachgeladen wird jetzt der Liga-Hinweis der Startseite
+(`HomeLeaguePromo`): Er steht nur, solange eine Anmeldung offen ist, und brachte Emblem (`LeagueLook`), `lib/leagueLook`,
+die ganze `lib/leagueApplications` und das Liga-CSS (`league.css`) in den Start. Die Zeile „Startplätze frei“, die
+`lib/leagueHome` für „Nächste Termine“ braucht, liegt dafür in `lib/leagueSeats.js`. Das Liga-CSS kommt seitdem mit
+jeder Seite, die `LeagueLook` lädt (Ligaseiten, Verwaltung der Liga, der Hinweis selbst).
 
 ### Bewusste Ausnahmen im Start
 

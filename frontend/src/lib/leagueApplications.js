@@ -1,6 +1,8 @@
 // Selbstanmeldung mit Co-Team (docs/LIGA.md, B.4, #2205): Texte zu dem, was der Server schickt, und das Formular der Season. Geprüft wird auf dem Server.
 import { formatWhen } from "@/lib/datetime";
 import { asInstant, fromViennaInput, viennaInputValue } from "@/lib/vienna";
+// Eigene Datei, damit die Startseite nur diesen Satz lädt und nicht die ganze Anmeldung (Start-Bundle, #3119).
+export { seatsLine } from "@/lib/leagueSeats";
 
 
 export const APPLICATION_STATES = {
@@ -119,14 +121,6 @@ export function lateCapLine(closesAt, startAt, days, extensionUntil) {
   return viaExtension
     ? `Verlängert bis ${when(effective)}. Danach schließt die Anmeldung, auch wenn das Fenster länger eingestellt ist.`
     : `Die Anmeldung schließt am ${when(effective)}, auch wenn das Fenster länger eingestellt ist.`;
-}
-
-/** Startplätze für die Ligaseite - ohne Grenze kein Satz. */
-export function seatsLine(block) {
-  if (!block?.slots) return "";
-  if (block.slots_free > 0) return `${block.slots_free} von ${block.slots} Startplätzen frei`;
-  if (!block.waitlist) return `Alle ${block.slots} Startplätze vergeben`;
-  return block.waitlist_full ? `Alle ${block.slots} Startplätze vergeben, auch die Warteliste ist voll` : `Alle ${block.slots} Startplätze vergeben, die Warteliste ist offen`;
 }
 
 /** Die Zahlen oben im Eingang. */

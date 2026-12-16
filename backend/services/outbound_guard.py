@@ -2,14 +2,19 @@
 Ergebnisse, Show-Auslosung). Was sie an Benachrichtigungen anstoßen, bleibt in der App - kein Push an Expo, keine
 Discord-Direktnachricht, kein Discord-Bot.
 
-``OUTBOUND_DISABLED=true`` sperrt das hart, egal was in der Datenbank eingestellt ist. Mit einer Job-Auswahl
+``OUTBOUND_DISABLED=true`` (und ``STAGING_MODE=true``, #1684) sperrt das hart, egal was in der Datenbank eingestellt ist. Mit einer Job-Auswahl
 (``SCHEDULER_JOBS``) startet der Discord-Bot nur, wenn ``discord_bot`` dabei ist.
 """
 import os
 
 
+def staging_mode() -> bool:
+    """Staging-Stand (#1684): Versand aus, nicht für Suchmaschinen, nur Testdaten."""
+    return os.environ.get("STAGING_MODE", "").strip().lower() == "true"
+
+
 def outbound_disabled() -> bool:
-    return os.environ.get("OUTBOUND_DISABLED", "").strip().lower() == "true"
+    return staging_mode() or os.environ.get("OUTBOUND_DISABLED", "").strip().lower() == "true"
 
 
 def scheduler_job_selection() -> set[str] | None:

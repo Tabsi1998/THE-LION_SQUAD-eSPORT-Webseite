@@ -789,6 +789,73 @@ Worker kann entfallen.
    Pages → tls-ausfallseite → Einstellungen → Löschen*. Danach den Token widerrufen, wenn er nicht mehr gebraucht wird.
 
 Grenze: Der Worker greift nur, solange der Verkehr über die orange Wolke von Cloudflare läuft.
+## Staging-Server: erst dort aktualisieren, dann live (#1684)
+
+Staging ist ein zweiter, getrennter Stack auf vorhandener Hardware (`docker-compose.staging.yml`, Projekt
+`tls-staging`, eigene Container, Volumes und Ports 13000/18001, Vorlage `.env.staging.example`). Er ist **nur intern**
+erreichbar und verschickt nichts.
+
+**Was die Sperre tut** (`STAGING_MODE=true`, in der Compose-Datei fest gesetzt):
+
+| Bereich | Wirkung |
+| --- | --- |
+| Mails | `send_mail` und die Mail-Warteschlange versenden nichts; im Versandprotokoll steht „gesperrt“ |
+| Push und Discord | wie `OUTBOUND_DISABLED=true`: kein Push, keine Discord-Nachricht, kein Bot ([#1609](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1609)) |
+| Zeitjobs | `DISABLE_SCHEDULER` steht auf `true`; nur für gezielte Tests mit Testdaten abschalten |
+| Suchmaschinen | `/robots.txt` liefert `Disallow: /` mit `X-Robots-Tag: noindex, nofollow` |
+| Schlüssel | `RESEND_API_KEY` und die Web-Push-Schlüssel sind im Container leer |
+
+Zahlungen aus dem Shop und der Kasse sind **nicht** Teil dieser Sperre; in Staging bleibt der Shop ohne
+Zahlungsanbieter eingerichtet (die Anonymisierung leert alle Schlüssel in den Einstellungen).
+
+**Einmalig einrichten (Betreiber, auf dem Staging-Rechner – nicht auf dem Produktivserver):**
+
+1. Eigenen Checkout anlegen (z. B. `/opt/tls-arena-staging`), `cp .env.staging.example .env.staging`, **eigene**
+   Geheimnisse setzen (nie die der Produktion), `FRONTEND_URL`/`CORS_ORIGINS` auf die interne Adresse
+   (z. B. `https://test.lionsquad.at`).
+2. Den Reverse-Proxy für diese Adresse nur aus dem Vereins-/VPN-Netz erreichbar machen (IP-Freigabe oder
+   Basis-Anmeldung) und dort `add_header X-Robots-Tag "noindex, nofollow" always;` setzen. Kein öffentlicher
+   DNS-Eintrag nötig; wenn doch, die Freigabe am Proxy ist die eigentliche Sperre.
+3. `bash scripts/staging-preflight.sh` (nur lesend: Speicher, Platte, Ports), dann `bash scripts/staging-up.sh`.
+
+**Testdaten statt Personendaten:** Entweder leer starten und mit `scripts/seed_abnahme.py` füllen, oder eine
+Produktionssicherung nach [BACKUP_RESTORE.md](../BACKUP_RESTORE.md) (Staging-Shell!) einspielen und **sofort**
+anonymisieren, bevor jemand Staging öffnet:
+
+```bash
+docker exec -e STAGING_TEST_PASSWORD='<mindestens 12 Zeichen, nur für Staging>' tls-staging-backend \
+  python staging_anonymize.py --yes
+```
+
+Das Werkzeug läuft nur mit `STAGING_MODE=true` und einem Datenbanknamen mit „staging“. Es ersetzt Namen,
+E-Mail-Adressen und Kennungen (`test7@staging.invalid`), setzt für alle Konten das Testpasswort, löscht Sitzungen,
+Tokens, Push-Adressen, Nachrichten, Versandprotokolle und Verknüpfungen und leert alle Schlüssel in den Einstellungen.
+Welche Sammlungen geleert werden, leitet das Werkzeug aus `services/personal_data.py` (`PERSONAL`) ab; ein Test
+verlangt, dass keine fehlt. Zusätzlich:
+
+- Schlüsselfelder (`*pass*`, `*key*`, `*token*`, `dpop_*` …) werden auch in Listen geleert; `game_servers.access_secret` ebenso.
+- Dolibarr steht danach auf `mode=off`, `write_enabled=false`; der Shop ist ausgeschaltet. Zahlungen und Kasse sind
+  bewusst **nicht** gesperrt (Vorgabe aus #1684) und müssen in der Abnahme ausdrücklich bestätigt werden.
+- Kontaktangaben des Vereins (Impressum, `contact_email`) bleiben stehen – bewusste Entscheidung, es sind Vereinsdaten.
+- Hochgeladene Dateien (Avatare, Druckdateien) liegen im Dateisystem und werden **nicht** angefasst: nie mit
+  kopieren, Upload-Volume des Staging leer lassen.
+- Rückbau: `scripts/staging-down.sh` stoppt nur und behält die Datenvolumes. Zum endgültigen Löschen der Datenkopie
+  `docker compose -p tls-staging -f docker-compose.yml -f docker-compose.staging.yml down -v` (löscht Datenbank und Uploads
+  von Staging, nie die der Produktion).
+
+**Stichprobe (Abnahme):**
+
+```bash
+curl -s http://127.0.0.1:18001/robots.txt                  # User-agent: * / Disallow: /
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval 'db.users.countDocuments({email: {$not: /@staging\.invalid$/}})'   # erwartet 0
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval '["shop_orders","memberships","billing_customers","tournament_registrations","audit_logs"].map(c => c + ": " + db[c].countDocuments({}))'   # erwartet überall 0
+```
+
+Außerdem im Adminbereich eine Test-Mail auslösen: sie darf nicht ankommen, das Versandprotokoll zeigt „gesperrt“.
+
+Ablauf einer Aktualisierung steht in [UPDATE.md](../UPDATE.md#erst-staging-dann-live-1684).
 
 ## Externe Überwachung
 

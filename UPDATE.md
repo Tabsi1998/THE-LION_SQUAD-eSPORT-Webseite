@@ -21,6 +21,10 @@ gibt (Tag `vX.Y.Z` aus dem Verlauf von `main`, nie ein beliebiger Stand, nie ein
 4. Schlägt die Prüfung nach dem Umschalten fehl: **automatisch zurück** auf den vorherigen Stand
    (`scripts/rollback-release.sh`). Vor dem Umschalten bricht der Lauf ab, ohne dass die Seite etwas merkt.
 5. Meldung per Discord (Version, Dauer, Dauer der Umschaltung, Backup-Datei, Migration ja/nein) – auch bei Fehlern.
+   Ein Abbruch vor dem Umschalten kommt als Embed in Vereinsfarbe mit **Grund** (z. B. „Offsite-Ziel fehlt“, „Passwortdatei fehlt“,
+   „Schreibpause“, „kein Speicher“; sonst die gekürzte letzte Fehlerzeile), **Was tun**, Stand vorher/Ziel, Dauer und
+   **Nächster Versuch** (Timer-Zeit; der Tag wird erst bei neuem Release-Tag oder nach `rm .deploy/failed-tag` wieder
+   probiert). Pfade und Adressen stehen nie darin (#3121).
 
 **Wie lange ist die Seite weg?** Nur beim Umschalten: vom Tausch der Container bis das Backend bereit ist (Start,
 Datenbank-Migrationen). Das Bauen und das Backup zählen nicht. Ohne Migration meist unter ein bis zwei Minuten, mit
@@ -282,6 +286,28 @@ docker compose down -v
 
 Mehr zu Proxy, Uploads und Live-Updates: [Betrieb](docs/BETRIEB.md).
 
+## Erst Staging, dann live (#1684)
+
+Jede Aktualisierung läuft zuerst auf dem Staging-Server (Einrichtung, Sperre für Mails/Push/Discord und
+Anonymisierung: [Betrieb](docs/BETRIEB.md#staging-server-erst-dort-aktualisieren-dann-live-1684)). Der
+Produktivserver wird dabei nicht angefasst.
+
+1. **Staging aktualisieren** (im Staging-Checkout): Tag einsetzen und neu bauen:
+   ```bash
+   git fetch --tags && git checkout v1.139.0        # den Tag einsetzen
+   bash scripts/staging-up.sh
+   ```
+   Soll Staging frische Daten haben: Sicherung der Produktion einspielen und **sofort** mit `staging_anonymize.py`
+   anonymisieren (siehe Betrieb).
+2. **Prüfen:** Anmelden mit einem Testkonto, die Startseite, Turniere, Mein Bereich, eine Migration im Backend-Protokoll
+   (`docker logs tls-staging-backend`), `/api/health/ready`. Stichprobe „keine Personendaten, nichts versandt“ wie im
+   Betrieb beschrieben. Bei Fehlern: Staging mit `bash scripts/staging-down.sh` stoppen, nicht live gehen, Fehler melden.
+3. **Live:** erst wenn Staging grün ist, auf dem Produktivserver wie gewohnt (`scripts/deploy-release.sh <tag>` oder die
+   Automatik). Die Automatik zieht nur Tags; wer sie vor Staging schützen will, pausiert sie bis zur Freigabe
+   (`touch /etc/tls-arena/auto-update.pause`, danach wieder löschen).
+4. **Rückweg:** Staging zurück auf den vorherigen Tag (`git checkout <alter-tag>` + `staging-up.sh`); live wie im
+   Abschnitt [Rollback](#rollback).
+
 ## Rollback
 
 Wer ein Release per Tag ausrollt, nutzt `scripts/deploy-release.sh <tag>`: Es verlangt einen sauberen
@@ -301,5 +327,4 @@ Sicherung von `update.sh`.
 
 Hat eine Migration Daten unverträglich geändert: Dienst stoppen, dann den bestätigten Restore aus
 [BACKUP_RESTORE.md](BACKUP_RESTORE.md). Ein Datenbank-Restore ist keine Antwort auf einen reinen
-Frontend-Fehler. Für einen getrennten Teststack liegen `scripts/staging-*.sh` bereit (derzeit nicht
-in Gebrauch).
+Frontend-Fehler. Den getrennten Teststack beschreibt der nächste Abschnitt.

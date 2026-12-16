@@ -94,7 +94,7 @@ export function BoardPage() {
           </div>
         ) : (
           <div className="mt-10 space-y-10" data-testid="board-grid">
-            <Reveal className="tls-reveal-grid grid grid-cols-2 sm:grid-cols-3 gap-4 lg:gap-6 justify-items-center" data-testid="board-core">
+            <Reveal className="tls-reveal-grid grid grid-cols-2 sm:grid-cols-[repeat(3,minmax(0,280px))] gap-4 lg:gap-6 justify-items-center" data-testid="board-core">
               {sections.core.map((seat) => <div key={seat.key} className="tls-reveal-item w-full flex justify-center"><Seat seat={seat} size="lg" /></div>)}
             </Reveal>
             {sections.deputies.length > 0 && (
