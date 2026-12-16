@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.152.1 (16.12.2026)
+
+### Fehlerbehebungen
+
+* Logo-Bänder zeigen jedes Logo höchstens einmal im Bild (#3148)
+
 ## 1.152.0 (16.12.2026)
 
 ### Neu
