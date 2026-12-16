@@ -6,6 +6,7 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useAuth } from "@/context/AuthContext";
 import { DiscordActivityXpPanel } from "./DiscordActivityXpPanel";
 import { DiscordBotPanel } from "./DiscordBotPanel";
+import { DiscordClubStylePanel } from "./DiscordClubStylePanel";
 import { DiscordDesignPanel } from "./DiscordDesignPanel";
 import { DiscordEmbedsPanel } from "./DiscordEmbedsPanel";
 import { DiscordForwardPanel } from "./DiscordForwardPanel";
@@ -50,6 +51,8 @@ export function DiscordSettings({ initialTab = "messages" }) {
   const { user } = useAuth();
   const [tab, setTab] = useState(DISCORD_TABS.some((entry) => entry.key === initialTab) ? initialTab : "messages");
   const [discord, setDiscord] = useState(EMPTY_DISCORD);
+  // Ein neuer Vereinsstil (#2785) lädt die Vorschauen der Gestaltung neu.
+  const [designRound, setDesignRound] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [counters, setCounters] = useState([]);
@@ -166,7 +169,10 @@ export function DiscordSettings({ initialTab = "messages" }) {
         <DiscordStreamsPanel onDesign={() => setTab("design")} />
         <DiscordScheduledPanel />
       </>}
-      {tab === "design" && <DiscordDesignPanel />}
+      {tab === "design" && <>
+        <DiscordClubStylePanel onSaved={() => setDesignRound((round) => round + 1)} />
+        <DiscordDesignPanel key={designRound} />
+      </>}
       {tab === "welcome" && <DiscordWelcomePanel />}
       {tab === "servers" && <DiscordGuildsPanel />}
       {tab === "forward" && <DiscordForwardPanel />}

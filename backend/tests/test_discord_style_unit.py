@@ -83,6 +83,56 @@ def test_status_colors_only_where_they_mean_something():
     assert discord_design.KINDS["event"]["default"]["color"] == "#23AAE1"
 
 
+# ---------------------------------------------------------------- einstellbar in der Verwaltung
+
+async def _default_style(db):
+    return dict(discord_style.DEFAULT_STYLE)
+
+
+def test_a_configured_style_replaces_accent_footer_and_image_but_not_status_colors():
+    style = discord_style.resolved_style({"accent": "#112233", "footer": f"{CLUB_NAME} · Discord", "image": "/api/static/uploads/banner.png"},
+                                         "https://lionsquad.example")
+    assert style == {"accent": 0x112233, "footer": f"{CLUB_NAME} · Discord", "image": "https://lionsquad.example/api/static/uploads/banner.png"}
+    plain = discord_style.apply_style({"title": "x", "footer": {"text": "Stand: heute"}}, LOGO, now=NOW, style=style)
+    assert plain["color"] == 0x112233 and plain["footer"]["text"] == f"{CLUB_NAME} · Discord · Stand: heute"
+    assert plain["thumbnail"]["url"] == plain["footer"]["icon_url"] == style["image"]
+    assert discord_style.apply_style({"title": "x", "color": BRAND_INT}, None, style=style)["color"] == 0x112233, "Standard-Akzent folgt der Einstellung"
+    gold = discord_style.STATUS["gold"]
+    assert discord_style.apply_style({"title": "x", "color": gold}, None, style=style)["color"] == gold, "Statusfarben bleiben"
+    assert discord_style.apply_style(plain, None, style=style) == plain, "zweimal angewendet ändert nichts"
+    assert discord_style.resolved_style(None, "https://lionsquad.example")["image"] == LOGO, "ohne eigenes Bild der Löwe"
+    assert discord_style.resolved_style({**discord_style.DEFAULT_STYLE, "image": "/x.png"}, None)["image"] is None, "ohne Adresse kein Bild"
+
+
+def test_a_footer_that_already_names_the_club_gets_the_configured_footer_once():
+    style = discord_style.resolved_style({**discord_style.DEFAULT_STYLE, "footer": f"{CLUB_NAME} · Discord"}, None)
+    out = discord_style.apply_style({"title": "x", "footer": {"text": f"{CLUB_NAME} · Stand: heute"}}, None, now=NOW, style=style)
+    assert out["footer"]["text"] == f"{CLUB_NAME} · Discord · Stand: heute"
+    assert discord_style.apply_style(out, None, style=style) == out
+
+
+@pytest.mark.parametrize("body, problem", [
+    ({"accent": "blau"}, "#RRGGBB"),
+    ({"accent": LEGACY_BRAND_HEX}, "abgelöst"),
+    ({"footer": "Die Löwen"}, "Vereinsnamen exakt"),
+    ({"footer": f"{CLUB_NAME} – das Rudel"}, "Rudel"),
+    ({"footer": CLUB_NAME + "x" * 300}, "höchstens"),
+    ({"image": "http://unsicher.example/x.png"}, "https-Adresse"),
+    ({"image": "//fremd.example/x.png"}, "https-Adresse"),
+    ({"image": "javascript:alert(1)"}, "https-Adresse"),
+])
+def test_the_style_checks_say_what_is_wrong(body, problem):
+    _, errors = discord_style.clean_style(body)
+    assert any(problem in error for error in errors), errors
+
+
+def test_empty_fields_mean_the_default_and_a_broken_stored_style_falls_back():
+    assert discord_style.clean_style({}) == (dict(discord_style.DEFAULT_STYLE), [])
+    assert discord_style.clean_style({"accent": "#abcdef"})[0]["accent"] == "#ABCDEF"
+    assert discord_style.stored_style({"style": {"accent": "kaputt"}}) == discord_style.DEFAULT_STYLE
+    assert discord_style.stored_style(None) == discord_style.DEFAULT_STYLE
+
+
 # ---------------------------------------------------------------- an den Sendestellen des Bots
 
 class FakeMessage:
@@ -141,6 +191,7 @@ async def test_channel_edit_and_dm_all_leave_in_club_style(monkeypatch):
     from services import discord_runtime
 
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://lionsquad.example")
+    monkeypatch.setattr(discord_style, "load_style", _default_style)
     channel, user = FakeChannel(), FakeUser()
     runner = discord_runtime.BotRunner()
     runner._client, runner.connected = FakeClient(channel, user), True
@@ -161,6 +212,7 @@ async def test_command_answers_are_in_club_style(monkeypatch):
     from services import discord_runtime
 
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://lionsquad.example")
+    monkeypatch.setattr(discord_style, "load_style", _default_style)
     kwargs = await discord_runtime.answer_kwargs({"embed": {"title": "Rangliste", "description": "1. Paula"}})
     out = kwargs["embed"].to_dict()
     assert out["color"] == 0x23AAE1 and out["footer"]["text"] == CLUB_NAME and out["thumbnail"]["url"] == LOGO
