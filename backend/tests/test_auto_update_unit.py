@@ -28,6 +28,7 @@ echo "deploy $1" >> "$STUB_LOG"
 git switch -q --detach "$1"
 case "${STUB_DEPLOY:-ok}" in
   fail_before) exit 1 ;;
+  fail_offsite) printf '\033[1;31m==> BACKUP_REMOTE is empty in production: nur lokal\033[0m\n'; exit 1 ;;
   fail_after) echo "switch 100" >> "$UPDATE_PHASE_FILE"; touch .stub-unhealthy; exit 1 ;;
   *) echo "switch 100" >> "$UPDATE_PHASE_FILE"; echo "ready 112" >> "$UPDATE_PHASE_FILE" ;;
 esac
@@ -257,6 +258,16 @@ def test_failure_before_the_switch_restores_the_checkout_and_tries_a_tag_only_on
     server.commit("drei", "v1.2.0")
     assert server.run().returncode == 0  # ein neuerer Tag bekommt wieder einen Versuch
     assert server.calls() == ["deploy v1.1.0", "deploy v1.2.0"]
+
+
+def test_failure_before_the_switch_names_the_reason_for_an_empty_offsite_target(server):
+    server.commit("zwei", "v1.1.0")
+    result = server.run(extra_env={"STUB_DEPLOY": "fail_offsite"})
+    assert result.returncode == 1
+    messages = server.messages()
+    assert "Grund: BACKUP_REMOTE is empty in production" in messages
+    assert "BACKUP_REMOTE_OPTIONAL=true" in messages
+    assert "\x1b" not in messages
 
 
 def test_failure_after_the_switch_rolls_back_to_the_previous_commit(server):
