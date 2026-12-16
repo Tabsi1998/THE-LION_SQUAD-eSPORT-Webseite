@@ -73,6 +73,18 @@ notify() {
   curl -fsS -m 15 -H 'Content-Type: application/json' -d "$payload" "$url" >/dev/null 2>&1 || log "Meldung per Webhook fehlgeschlagen (nicht schlimm)."
 }
 
+# Grund eines Abbruchs für die Meldung: letzte Ausgabezeile des Protokolls ohne Farbcodes, gekürzt. Ein leeres
+# BACKUP_REMOTE (Backup ohne Kopie außer Haus) bekommt zusätzlich den Weg zur Lösung.
+failure_reason() {
+  local last hint=""
+  last="$(sed 's/\x1b\[[0-9;]*m//g; s/^==> //' "$LOG_FILE" 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n1 | cut -c1-300 || true)"
+  case "$last" in
+    *BACKUP_REMOTE*) hint=" Das Backup wird absichtlich nicht ohne Kopie außer Haus gemacht, deshalb wurde NICHTS installiert. Lösung: Offsite-Ziel einrichten (BACKUP_RESTORE.md, \"Offsite-Kopie mit Nextcloud\") oder bewusst BACKUP_REMOTE_OPTIONAL=true setzen." ;;
+  esac
+  [ -n "$last" ] && printf ' Grund: %s%s' "$last" "$hint"
+  return 0
+}
+
 # Einmal je Anlass melden (sonst jede Nacht dieselbe Nachricht): Marker in .deploy/.
 notify_once() {
   local key="$1" level="$2" text="$3"
@@ -260,7 +272,7 @@ restore_checkout() {
 
 if [ -z "$switched_at" ]; then
   restore_checkout || true
-  notify error "Update auf ${target_tag} abgebrochen BEVOR umgeschaltet wurde (nach ${duration} s). Die Seite lief unverändert weiter, Stand: ${previous_label}. Kein weiterer Versuch für diesen Tag. Protokoll: ${LOG_FILE}."
+  notify error "Update auf ${target_tag} abgebrochen BEVOR umgeschaltet wurde (nach ${duration} s). Die Seite lief unverändert weiter, Stand: ${previous_label}.$(failure_reason) Kein weiterer Versuch für diesen Tag. Protokoll: ${LOG_FILE}."
   exit 1
 fi
 
