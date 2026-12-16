@@ -55,8 +55,13 @@ async def _free_username(db) -> str:
             return candidate
 
 
+# Nur was Status, Sperren und Löschen brauchen - keine privaten Felder (Passwort-Hash, Adresse).
+_STATUS_FIELDS = {"_id": 0, "id": 1, "username": 1, "created_at": 1, "is_active": 1, "review_account_expires_at": 1,
+                  "review_account_locked_reason": 1, "review_account_locked_at": 1}
+
+
 async def current(db) -> dict | None:
-    return await db.users.find_one({"review_account": True}, {"_id": 0})
+    return await db.users.find_one({"review_account": True}, _STATUS_FIELDS)
 
 
 def _parse(value) -> datetime | None:
