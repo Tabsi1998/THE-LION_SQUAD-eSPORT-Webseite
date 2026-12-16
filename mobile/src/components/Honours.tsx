@@ -4,7 +4,7 @@ import { StyleSheet, Switch, View } from "react-native";
 import { Card } from "./Card";
 import { Body, Heading, Muted } from "./Text";
 import { api, errorMessage } from "../lib/api";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 
 // Ehrungen aus der Mitgliederakte (#848) - wie im Web: alle eigenen mit dem Hinweis, welche der Verein freigibt;
 // aufs öffentliche Profil nur mit dem eigenen Schalter. HonourList zeigt dieselben Karten auf fremden Profilen.
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     width: 36,
   },
   text: { flex: 1, gap: 2 },
-  kind: { color: colors.gold, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
+  kind: { color: colors.gold, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
   title: { fontWeight: "800" },
   meta: { fontSize: 12 },
   reachOn: { color: "#00FF88", fontSize: 12 },
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   switchRow: { alignItems: "center", flexDirection: "row", gap: 12 },
   switchLabel: { fontWeight: "700" },
   error: { color: "#FF8A80" },
-  year: { fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
+  year: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
   participation: {
     borderColor: "rgba(255, 255, 255, 0.1)",
     borderRadius: radius.lg,

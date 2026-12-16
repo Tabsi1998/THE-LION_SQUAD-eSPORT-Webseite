@@ -7,7 +7,7 @@ import { API_BASE_URL } from "../../../config";
 import { formatDate, formatStatus } from "../../../lib/format";
 import { NOTIFICATION_TOPICS } from "../../../lib/notificationLevels";
 import { prizeKindLabel, prizeKindMark, prizePlaceText, prizeSourceLabel, prizeTarget } from "../../../lib/prizes";
-import { colors, radius } from "../../../theme";
+import { colors, radius, typeScale } from "../../../theme";
 import type { PrizePickup } from "../../../types";
 
 // Bausteine des Profils (#1149, #1146): früher alle in ProfileScreen.tsx. Das eigene Profil, die Einstellungen, „Profil
@@ -242,7 +242,7 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 4,
   },
   awardActionText: {
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },

@@ -48,6 +48,11 @@ function BellPlaceholder() {
   return <span className="w-10 h-10 shrink-0" aria-hidden="true" data-testid="notification-bell-placeholder" />;
 }
 const BELL_PLACEHOLDER = <BellPlaceholder />;
+// Warenkorb im Kopf (#3100): nachgeladen wie die Glocke, damit das Start-Bundle klein bleibt (#936).
+const ShopCartButton = lazyPage(
+  () => import("@/components/tls/ShopCart").then((module) => ({ default: module.ShopCartButton })),
+  { optional: true },
+);
 const NotificationBell = lazyPage(
   () => import("@/components/tls/NotificationBell").then((module) => ({ default: module.NotificationBell })),
   { optional: true, fallback: BellPlaceholder },
@@ -139,6 +144,8 @@ export function PublicLayout({ children }) {
           <MainNav isClubMember={isClubMember} signedIn={Boolean(user)} badges={{ community: unreadChats }} />
           <div className="flex items-center gap-2">
             <GlobalSearch />
+            {/* Warenkorb (#3100): im Shop immer, sonst nur mit Inhalt - nur mit Konto. */}
+            {user ? <Suspense fallback={null}><ShopCartButton signedIn /></Suspense> : null}
             {user ? (
               <>
                 {/* Lädt die Glocke nicht, bleibt still ihr Platz frei - die Kopfzeile kippt nicht (#936). */}

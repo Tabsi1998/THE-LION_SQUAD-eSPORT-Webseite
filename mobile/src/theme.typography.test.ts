@@ -3,10 +3,22 @@ import path from "path";
 import { typeScale } from "./theme";
 
 // Schrift-Stufen (#2597, App-Teil von #1302–#1304): fünf feste Größen, nichts unter 12 Punkten, Großbuchstaben nur für
-// kurze Kürzel. Die Altlasten werden in Teilen abgebaut; die Zahlen unten dürfen nur sinken - wer eine Stelle umzieht,
-// setzt die Zahl herunter.
-const SMALL_FONT_SIZES_MAX = 228;
-const UPPERCASE_MAX = 245;
+// kurze Kürzel. Unter 12 stehen nur Grafiken, deren Schrift mit der Kachel mitwächst (Mitgliedskarte, Adventtürchen,
+// Länderflagge). Die Zahl der Großschreibungen darf nur sinken - wer eine Stelle umzieht, setzt sie herunter.
+const SCALED_ART = ["components/MemberCardArt.tsx", "advent/DoorTile.tsx", "components/references/CountryFlag.tsx"];
+const UPPERCASE_MAX = 236;
+// Titel mit Namen oder Sätzen (Saison, Runde, Serie, Liga-Momente, Meldungsarten) stehen normal geschrieben.
+const NAME_TITLES: [string, string][] = [
+  ["screens/main/ReferenceSeasonScreen.tsx", "title"],
+  ["screens/main/ReferenceRoundScreen.tsx", "title"],
+  ["components/references/ClubSuccess.tsx", "showcaseTitle"],
+  ["components/league/SeasonMoment.tsx", "title"],
+  ["components/league/RewardMomentHost.tsx", "title"],
+  ["seasons/SeasonFinds.tsx", "title"],
+  ["components/league/IncidentPanel.tsx", "title"],
+  ["components/league/ProcedurePanel.tsx", "title"],
+  ["components/league/LeagueSanctionsList.tsx", "title"],
+];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -30,8 +42,19 @@ test("die Text-Bausteine nehmen nur die Stufen, keine eigenen Größen", () => {
   expect(text.match(/fontSize:\s*\d/g)).toBeNull();
 });
 
-test("freie Schriftgrößen unter 12 werden nicht mehr", () => {
-  expect(count(/fontSize:\s*(?:\d|1[01])(?:\.\d+)?(?![\d.])/g)).toBeLessThanOrEqual(SMALL_FONT_SIZES_MAX);
+test("nichts unter 12 außer mitwachsender Grafik", () => {
+  const small = texts
+    .filter(([file, text]) => !SCALED_ART.includes(file.split(path.sep).join("/")) && /fontSize:\s*(?:\d|1[01])(?:\.\d+)?(?![\d.])/.test(text))
+    .map(([file]) => file);
+  expect(small).toEqual([]);
+});
+
+test("Titel mit Namen oder Sätzen stehen nicht in Großbuchstaben", () => {
+  const upper = NAME_TITLES.filter(([file, key]) => {
+    const text = fs.readFileSync(path.join(ROOT, file), "utf8");
+    return new RegExp(`^\\s{2,4}${key}: \\{[^\\n]*uppercase`, "m").test(text);
+  }).map(([file, key]) => `${file}: ${key}`);
+  expect(upper).toEqual([]);
 });
 
 test("Großschreibung wird nicht mehr, das Zustands-Schild schreibt normal", () => {

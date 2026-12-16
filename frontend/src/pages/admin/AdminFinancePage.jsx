@@ -7,7 +7,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { SkeletonTable } from "@/components/tls/Skeleton";
 import { TableScroll } from "@/components/tls/TableScroll";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { ATTENTION_ORDER, csvFilename, formatCents, parseEuro, personName, shownOf, sourceName, sourcesFrom, summaryLines, syncLine } from "@/lib/billing";
+import { ATTENTION_ORDER, csvFilename, formatCents, parseEuro, personName, shownOf, sourceLink, sourceName, sourcesFrom, summaryLines, syncLine } from "@/lib/billing";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { statusWord } from "@/lib/statusKinds";
 import { formatWhen } from "@/lib/datetime";
@@ -34,6 +34,13 @@ function capitalize(text) {
 }
 
 // Wo Belege hängen (#842): drei Knöpfe mit Zahl - ohne Treffer „alles in Ordnung“.
+// Name des Angebots, mit Link, wo es ein Ziel gibt - bei Shop-Rechnungen die Bestellung (#1723).
+function SourceName({ row }) {
+  const to = sourceLink(row);
+  if (!to) return sourceName(row);
+  return <Link to={to} className="text-white hover:text-brand" data-testid={`finance-source-link-${row.id}`}>{sourceName(row)}</Link>;
+}
+
 function AttentionBar({ counts, labels, active, onPick }) {
   if (!counts || !labels) return null;
   const total = ATTENTION_ORDER.reduce((sum, key) => sum + Number(counts[key] || 0), 0);
@@ -362,7 +369,7 @@ export default function AdminFinancePage() {
                 {data.open.map((row) => (
                   <tr key={row.id} data-testid={`finance-order-${row.id}`}>
                     <td className="px-4 py-3">
-                      {row.source?.slug ? <Link to={row.source.kind === "tournament" ? `/tournaments/${row.source.slug}` : `/events/${row.source.slug}`} className="text-white hover:text-brand">{row.source.name}</Link> : sourceName(row)}
+                      <SourceName row={row} />
                       <div className="tls-type-small text-quiet">{formatWhen(row.created_at)}</div>
                       {Array.isArray(row.invoice_text) && (
                         <InvoiceTextEditor row={row} busy={busy} onSave={(text) => run(`text-${row.id}`, () => api.put(`/admin/finance/orders/${row.id}/text`, { extra_text: text }), "Rechnungstext gespeichert.")} />
@@ -453,7 +460,7 @@ export default function AdminFinancePage() {
                             {row.invoice_ref || "–"}
                             {row.booking_state === "cancelled" && <div className="tls-type-small text-quiet font-sans">Buchung storniert</div>}
                           </td>
-                          <td className="px-4 py-3 text-white/80">{sourceName(row)}</td>
+                          <td className="px-4 py-3 text-white/80"><SourceName row={row} /></td>
                           <td className="px-4 py-3 text-white/80">{personName(row)}</td>
                           <td className="px-4 py-3 text-right tls-type-num">{row.total}</td>
                           <td className="px-4 py-3">
@@ -581,7 +588,7 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="tls-type-label text-brand">Auftrag</div>
-          <h2 className="tls-type-section mt-1 break-words">{sourceName(order)} · {personName(order)}</h2>
+          <h2 className="tls-type-section mt-1 break-words"><SourceName row={order} /> · {personName(order)}</h2>
           <div className="tls-type-small text-white/50 mt-1">
             {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{capitalize(paymentLabels[order.payment_state] || order.status_label)}
             {registration ? ` · Anmeldung ${registration.status_label || statusWord(registration.status)}${registration.seat_count ? `, ${registration.seat_count} Personen` : ""}` : ""}

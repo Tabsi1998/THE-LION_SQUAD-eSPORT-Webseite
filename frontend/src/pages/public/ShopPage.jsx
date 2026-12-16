@@ -6,6 +6,8 @@ import { problemKind } from "@/lib/loadProblem";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicEmptyState, PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { LazyImg } from "@/components/tls/LazyImg";
+import { imageAlt } from "@/lib/shopGallery";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 // Vereinsshop (#1712): die Liste. Welche Produkte und welcher Preis, entscheidet der Server je Stufe und Mitgliedschaft
@@ -27,16 +29,26 @@ export function ColorDots({ colors, max = 8 }) {
   );
 }
 
-function ProductCard({ product, memberPrice }) {
+// Das Titelbild (#1710/#1712): ein fester quadratischer Rahmen (kein Springen beim Laden), die ersten drei sofort, der
+// Rest erst beim Scrollen.
+function ProductCard({ product, memberPrice, eager }) {
   return (
     <li className="min-w-0">
       <Link to={`/shop/${encodeURIComponent(product.slug)}`} data-testid={`shop-product-${product.slug}`}
         className="tls-card group flex h-full min-w-0 flex-col gap-3 rounded-sm border border-white/10 bg-[#111] p-5">
+        {product.image?.src ? (
+          <div className="-mx-5 -mt-5 aspect-square overflow-hidden rounded-t-sm bg-[#0d0d0d]">
+            <LazyImg src={product.image.src} srcSet={product.image.srcset} alt={imageAlt(product.image, product.title)}
+              sizes="(min-width: 1024px) 22rem, (min-width: 640px) 46vw, 92vw" priority={eager}
+              width={product.image.width || undefined} height={product.image.height || undefined}
+              className="h-full w-full object-contain" data-testid={`shop-cover-${product.slug}`} />
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           {product.members_only ? <span className="tls-type-label text-brand">Nur für Mitglieder</span> : null}
           {product.personalization?.gamertag ? <span className="tls-type-label text-white/60">Mit Gamertag</span> : null}
         </div>
-        <h2 className="tls-type-heading text-white break-words">{product.title}</h2>
+        <h2 className="tls-type-heading text-white break-words [hyphens:auto]">{product.title}</h2>
         {product.teaser ? <p className="tls-type-small text-white/65 break-words">{product.teaser}</p> : null}
         <ColorDots colors={product.colors} />
         <p className="mt-auto tls-type-body text-white" data-testid={`shop-price-${product.slug}`}>
@@ -69,7 +81,7 @@ export default function ShopPage() {
   const products = state.data?.products || [];
   return (
     <PublicLayout>
-      <main className="max-w-6xl mx-auto px-4 py-12" data-testid="shop-page">
+      <main className="tls-container tls-section" data-testid="shop-page">
         <span className="tls-type-label text-brand">Vereinsshop</span>
         <h1 className="tls-type-title mt-2"><ShortCaps>Shop</ShortCaps></h1>
         <p className="mt-3 max-w-2xl tls-type-body text-white/65">
@@ -86,7 +98,7 @@ export default function ShopPage() {
           ) : null}
           {products.length ? (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="shop-products">
-              {products.map((product) => <ProductCard key={product.slug} product={product} memberPrice={state.data.price_label} />)}
+              {products.map((product, index) => <ProductCard key={product.slug} product={product} memberPrice={state.data.price_label} eager={index < 3} />)}
             </ul>
           ) : null}
           {state.data && !state.data.signed_in && products.length ? (

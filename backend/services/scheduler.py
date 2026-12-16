@@ -571,6 +571,17 @@ async def _safe_discord_bot_watch():
         _log_task_failure("discord_bot_watch", exc)
 
 
+async def _safe_discord_voice_xp():
+    """Eine Minute Sprachkanal für verknüpfte Konten (#2237) - im Leader-Prozess, wo der Bot läuft."""
+    try:
+        from database import get_db
+        from services import discord_xp
+        from services.discord_bot import bot
+        await discord_xp.voice_tick(get_db(), bot.live_client())
+    except Exception as exc:
+        _log_task_failure("discord_voice_xp", exc)
+
+
 async def _safe_dolibarr_public():
     """Vereinsdaten und Vorstand (#326) sowie Sponsoren und Partner (#405) aus Dolibarr: stündlich
     nachlesen, alter Stand bleibt bei Fehlern."""
@@ -1574,6 +1585,7 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("discord_bot_roles", _safe_discord_bot_roles, lease_seconds=300.0), IntervalTrigger(minutes=10), id="discord_bot_roles",
                   max_instances=1, coalesce=True)
     sched.add_job(_safe_discord_bot_watch, IntervalTrigger(minutes=5), id="discord_bot_watch", max_instances=1, coalesce=True)
+    sched.add_job(_safe_discord_voice_xp, IntervalTrigger(seconds=60), id="discord_voice_xp", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_scheduled_events", _safe_discord_scheduled_events, lease_seconds=300.0), IntervalTrigger(minutes=5), id="discord_scheduled_events",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_widget", _safe_discord_widget), IntervalTrigger(seconds=60), id="discord_widget",

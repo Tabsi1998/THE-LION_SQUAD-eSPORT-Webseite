@@ -1,19 +1,4 @@
 {
-  "pages/public/AchievementSharePage.jsx": 1,
-  "pages/public/AchievementsShowcasePage.jsx": 3,
-  "pages/public/EasterHuntPage.jsx": 1,
-  "pages/public/EventDutyDonePage.jsx": 3,
-  "pages/public/EventDutyPage.jsx": 3,
-  "pages/public/EventDutyWishesPage.jsx": 3,
-  "pages/public/EventLeadPage.jsx": 2,
-  "pages/public/LeagueRulesPage.jsx": 3,
-  "pages/public/PublicProfilePage.jsx": 1,
-  "pages/public/ResultSharePage.jsx": 1,
-  "pages/public/ShopPage.jsx": 1,
-  "pages/public/ShopProductPage.jsx": 1,
-  "pages/public/TournamentLeadPage.jsx": 1,
-  "pages/user/DashboardPage.jsx": 1,
-  "pages/user/NotificationsPage.jsx": 1,
   "pages/user/ShopCheckoutPage.jsx": 1,
   "pages/user/ShopOrderPage.jsx": 1
 }

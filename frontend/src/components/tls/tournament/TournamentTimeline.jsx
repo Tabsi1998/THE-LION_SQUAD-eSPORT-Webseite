@@ -6,6 +6,7 @@ import { COUNTDOWN_DAYS_DEFAULT, whenPhrase, whenText } from "@/lib/countdownRul
 import { effectiveCheckIn } from "@/lib/checkInTimes";
 import { publicState } from "@/lib/publicPhase";
 import { asInstant } from "@/lib/vienna";
+import { Surface } from "@/components/tls/Karten";
 
 // Turnierseite (#401): die Termine genau einmal - als Zeitleiste Anmeldung → Check-in → Start → Ende,
 // mit dem nächsten Schritt hervorgehoben und einem Countdown in Worten. Vorher standen sie im grünen
@@ -97,7 +98,8 @@ export function TournamentTimeline({ tournament: t, calendarItem = null }) {
   // Hervorgehoben ist, was gerade läuft - sonst der nächste Termin.
   const highlight = steps.find((step) => step.running) || steps.find((step) => step.next) || null;
   return (
-    <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="tournament-timeline">
+    // Kein Kasten im Kasten (#1310): eine Fläche, die Termine darin ohne eigenen Rahmen; der nächste trägt eine Leiste.
+    <Surface as="section" className="p-4" data-testid="tournament-timeline">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="tls-type-label inline-flex items-center gap-2"><CalendarClock className="w-4 h-4 text-brand" /> Termine</div>
         {highlight ? <div className="tls-type-label text-brand" data-testid="tournament-timeline-next">{timelineHeadline(steps, now, days)}</div> : <div className="tls-type-small text-quiet">Alle Termine vorbei</div>}
@@ -106,7 +108,7 @@ export function TournamentTimeline({ tournament: t, calendarItem = null }) {
         {steps.map((step) => {
           const highlighted = step.key === highlight?.key;
           return (
-            <li key={step.key} data-testid={`tournament-timeline-${step.key}`} data-state={step.running ? "running" : step.past ? "past" : step.next ? "next" : "upcoming"} className={`flex items-start gap-2 rounded-sm border px-3 py-2 tls-type-small ${highlighted ? "border-brand/50 bg-brand/5" : step.past ? "border-white/5 text-quiet" : "border-white/10"}`}>
+            <li key={step.key} data-testid={`tournament-timeline-${step.key}`} data-state={step.running ? "running" : step.past ? "past" : step.next ? "next" : "upcoming"} className={`flex items-start gap-2 rounded-sm px-3 py-2 tls-type-small ${highlighted ? "border-l-2 border-brand bg-brand/5" : step.past ? "text-quiet" : ""}`}>
               <StepMark step={step} highlighted={highlighted} />
               <span>
                 <span className={`block tls-type-label ${step.running ? "text-brand" : "text-white/50"}`}>{step.label}</span>
@@ -117,7 +119,7 @@ export function TournamentTimeline({ tournament: t, calendarItem = null }) {
         })}
       </ol>
       {calendarItem ? <AddToCalendar className="mt-3" item={calendarItem} /> : null}
-    </section>
+    </Surface>
   );
 }
 

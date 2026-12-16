@@ -19,7 +19,7 @@ import {
 import { countDelay, countsUp } from "../../lib/countUp";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import type { AppStackParamList } from "../../navigation/types";
-import { colors, motion, radius, roles, surfaces } from "../../theme";
+import { colors, motion, radius, roles, surfaces, typeScale } from "../../theme";
 
 // Gesamtwertung über Seasons in der App (F.5, #2215; App: #2173, Web: pages/public/LeagueSeasonOverallPage.jsx): der Zeitraum dieser
 // Season, je Liga N eine eigene Wertung mit Co-Teams und Spielern. Eine einfache Liste statt der breiten Tabelle: Platz, Name, Summe; ein
@@ -216,7 +216,7 @@ export function LeagueOverallScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   content: { gap: 14, padding: 18, paddingBottom: 40 },
   head: { gap: 4 },
-  kicker: { color: roles.brand, fontSize: 11, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
+  kicker: { color: roles.brand, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
   level: { gap: 12 },
   levelHead: { gap: 4 },
   levelTitle: { fontSize: 24 },
@@ -236,12 +236,12 @@ const styles = StyleSheet.create({
   private: { color: roles.muted, fontStyle: "italic" },
   total: { color: colors.white, fontSize: 15, fontVariant: ["tabular-nums"], fontWeight: "900", textAlign: "right" },
   totalBox: { minWidth: 36 },
-  decision: { fontSize: 11, paddingBottom: 8, paddingHorizontal: 12 },
+  decision: { fontSize: typeScale.label, paddingBottom: 8, paddingHorizontal: 12 },
   detail: { borderTopColor: "rgba(255,255,255,0.06)", borderTopWidth: 1, gap: 6, paddingHorizontal: 12, paddingVertical: 10 },
   cell: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 32 },
   cellMain: { flex: 1, minWidth: 0 },
   cellSeason: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
-  cellNote: { color: roles.quiet, fontSize: 11 },
+  cellNote: { color: roles.quiet, fontSize: typeScale.label },
   cellPoints: { color: colors.white, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "800" },
   struck: { color: roles.quiet, textDecorationLine: "line-through" },
   legend: { gap: 4 },

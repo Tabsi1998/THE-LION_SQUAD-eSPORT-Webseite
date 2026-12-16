@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Body, Muted } from "./Text";
-import { colors, kindColors, radius } from "../theme";
+import { colors, kindColors, radius, typeScale } from "../theme";
 import { WEEKDAY_LABELS, itemsByDay, monthLabel, monthMatrix, splitSpans, weekBars, type CalendarItem, type CalendarKind } from "../lib/calendar";
 import { viennaDay } from "../lib/vienna";
 import { YouCorners, YouFill } from "./YouFrame";
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   },
   barText: {
     color: colors.black,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
   },
   row: {
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   weekday: {
     flex: 1,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "800",
     textAlign: "center",
   },

@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewProps, type ViewStyle } from "react-native";
-import { roles } from "../theme";
+import { roles, typeScale } from "../theme";
 
 /**
  * Ecken-Klammern für „das bist du“ (#1316, Web: `.tls-you` in frontend/src/styles/system.css, gemergt mit #2517): vier
@@ -78,5 +78,5 @@ const styles = StyleSheet.create({
   corners: { position: "absolute", zIndex: 1 },
   corner: { borderColor: roles.brand, position: "absolute" },
   tag: { alignSelf: "center", backgroundColor: YOU_TAG_BACKGROUND, borderRadius: 999, flexShrink: 0, paddingHorizontal: 7, paddingVertical: 1 },
-  tagText: { color: roles.brand, fontSize: 11, fontWeight: "700", letterSpacing: 0.2, lineHeight: 15 },
+  tagText: { color: roles.brand, fontSize: typeScale.label, fontWeight: "700", letterSpacing: 0.2, lineHeight: 15 },
 });

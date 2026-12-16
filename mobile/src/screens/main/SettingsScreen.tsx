@@ -24,6 +24,7 @@ import { isGuestUser } from "../../live";
 import { useAppLock } from "../../lock/AppLockProvider";
 import { DecoSetting } from "../../seasons/DecoSetting";
 import { VibrationSetting } from "../../components/VibrationSetting";
+import { CallSoundSetting } from "../../components/CallSoundSetting";
 import { colors } from "../../theme";
 import { useOptionalAppUpdate } from "../../update/AppUpdateProvider";
 import { quietHoursForm, readNotificationServer, type DigestRhythm, type NotificationServerInfo, type Prefs, type QuietHours } from "../../lib/notificationLevels";
@@ -344,6 +345,8 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
             )) : null}
           </Card>
           )}
+          {/* Aufruf-Ton (#1164): je Handy, nur unter Android (der Ton hängt am Kanal). */}
+          <CallSoundSetting />
         </Group>
         {saveState}
       </View>

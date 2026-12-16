@@ -182,7 +182,12 @@ def test_readiness_counts_a_follower_as_ready_while_it_applies(monkeypatch, no_e
     """Nur der Leader betreibt den Planer - ein Folger ist bereit, solange seine Wahl läuft."""
     import json
 
-    import server
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from flow_harness import load_application
+
+    # Über das Harness, nicht per „import server“: Sonst steht die App ohne Testhost fest, und jeder Ablauf-Test danach
+    # im selben Prozess scheitert mit „Invalid host header“ (gesehen in PR #3095, Backend-Teil 4/6, Worker gw2).
+    _, server, _, _ = load_application()
 
     class _Follower:
         is_leader = False

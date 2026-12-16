@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { epcPayload, transferLines, transferSummary, type InvoiceTransfer, type TransferLine } from "../lib/epcQr";
-import { colors, motion, radius } from "../theme";
+import { colors, motion, radius, typeScale } from "../theme";
 import { Glow, Press, tapFeedback, useReduceMotion } from "./motion";
 import { QrCode } from "./QrCode";
 import { Body, Muted } from "./Text";
@@ -145,7 +145,7 @@ function QrPanel({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   lines: { borderTopColor: colors.border, borderTopWidth: 1, gap: 2, paddingTop: 10 },
-  label: { fontSize: 11, fontWeight: "800", letterSpacing: 1, marginBottom: 2, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, marginBottom: 2, textTransform: "uppercase" },
   line: { alignItems: "center", borderRadius: radius.lg, flexDirection: "row", gap: 10, minHeight: 48, paddingVertical: 4 },
   flex: { flex: 1, gap: 1, minWidth: 0 },
   lineLabel: { fontSize: 12 },

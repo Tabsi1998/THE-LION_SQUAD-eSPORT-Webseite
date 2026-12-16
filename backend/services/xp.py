@@ -40,7 +40,9 @@ SOURCES: dict[str, tuple[int, int | None]] = {
     "personal_best": (15, None),
     "pole": (50, None),
     "event_attended": (60, None),
-    "discord_message": (1, 50),
+    # Discord (#2237): Betrag, Abstand und Tagesdeckel stellt der Admin ein - services/discord_xp.py prüft sie und gibt den Betrag mit.
+    "discord_message": (1, None),
+    "discord_voice": (1, None),
     "community_chat": (1, 30),
     "team_chat": (1, 30),
     "daily_login": (10, 1),

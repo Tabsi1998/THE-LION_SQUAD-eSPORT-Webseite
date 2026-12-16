@@ -73,66 +73,68 @@ export default function ResultSharePage() {
   const rankColor = data?.rank === 1 ? "text-honor" : data?.rank === 2 ? "text-[#D9DEE5]" : data?.rank === 3 ? "text-[#E0A06A]" : "text-white";
   return (
     <PublicLayout>
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-14">
-        {/* Dieselbe Brotkrumen-Kette wie die Turnierseiten (#2124) statt eines einzelnen „Zum Turnier“. */}
-        <Breadcrumbs items={tournamentCrumbs(data?.tournament || { title: "Turnier" }, null, {
-          tournamentUrl: `/tournaments/${encodeURIComponent(data?.tournament?.slug || slug)}`,
-          current: { label: person ? `Ergebnis von ${person}` : "Ergebnis" },
-        })} />
+      <div className="tls-container tls-section">
+        <div className="max-w-5xl">
+          {/* Dieselbe Brotkrumen-Kette wie die Turnierseiten (#2124) statt eines einzelnen „Zum Turnier“. */}
+          <Breadcrumbs items={tournamentCrumbs(data?.tournament || { title: "Turnier" }, null, {
+            tournamentUrl: `/tournaments/${encodeURIComponent(data?.tournament?.slug || slug)}`,
+            current: { label: person ? `Ergebnis von ${person}` : "Ergebnis" },
+          })} />
 
-        {state === "loading" && <div className="py-20 text-center font-display tracking-widest text-white/40" data-testid="result-share-loading">LADE ERGEBNIS …</div>}
+          {state === "loading" && <div className="py-20 text-center font-display tracking-widest text-white/40" data-testid="result-share-loading">LADE ERGEBNIS …</div>}
 
-        {(state === "private" || state === "error") && (
-          <div className="mt-6 border border-dashed border-white/15 rounded-sm px-6 py-16 text-center" data-testid="result-share-private">
-            <Lock className="w-8 h-8 mx-auto mb-3 text-white/25" />
-            <h1 className="tls-type-title text-white/80">{state === "private" ? "Dieses Ergebnis ist nicht öffentlich" : "Ergebnis gerade nicht erreichbar"}</h1>
-            <p className="mt-2 tls-type-small text-white/45 max-w-md mx-auto">
-              {state === "private"
-                ? "Entweder gibt es das Ergebnis nicht, das Turnier ist nicht öffentlich oder die Person zeigt ihr Profil nicht öffentlich."
-                : "Bitte versuch es gleich noch einmal."}
-            </p>
-            <Link to="/tournaments" className="tls-btn tls-btn--secondary mt-6 inline-flex items-center gap-2 px-4 py-2 tls-type-label rounded-sm">
-              <Trophy className="w-3.5 h-3.5" /> Zu den Turnieren
-            </Link>
-          </div>
-        )}
-
-        {state === "ready" && data && (
-          <motion.article
-            className="mt-6 grid gap-6 md:gap-10 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] items-start"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            data-testid="result-share-card"
-          >
-            <img src={story} alt={`${data.headline} – ${person}`} width={1080} height={1920}
-              className="w-full max-w-[320px] mx-auto md:mx-0 h-auto block rounded-sm border border-brand/30 bg-[#0A0A0A] shadow-[0_0_48px_rgba(35,170,225,0.12)]" data-testid="result-share-image" />
-            <div className="min-w-0">
-              <div className="tls-type-small font-bold text-brand">
-                {[data.event_name, data.date].filter(Boolean).join(" · ") || data.club_name}
-              </div>
-              <div className="mt-2 flex items-end gap-4">
-                <span className={`tls-type-hero tls-type-num leading-none ${rankColor}`} data-testid="result-share-rank">{data.rank ? `${data.rank}.` : "–"}</span>
-                {data.participant_count ? <span className="pb-1 tls-type-label text-white/45">von {data.participant_count} {data.participant_word}</span> : null}
-              </div>
-              <h1 className="mt-3 tls-type-title leading-tight break-words" data-testid="result-share-headline">{data.headline}</h1>
-              <Link to={`/u/${encodeURIComponent(data.user.username)}`} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-brand" data-testid="result-share-person">
-                <span className="w-7 h-7 rounded-sm border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/60 tls-type-small">{person.trim().charAt(0).toUpperCase()}</span>
-                <span className="font-semibold">{person}</span>
-                {data.team_name ? <span className="text-quiet tls-type-small">geteilt von {data.user.display_name}</span> : null}
+          {(state === "private" || state === "error") && (
+            <div className="mt-6 border border-dashed border-white/15 rounded-sm px-6 py-16 text-center" data-testid="result-share-private">
+              <Lock className="w-8 h-8 mx-auto mb-3 text-white/25" />
+              <h1 className="tls-type-title text-white/80">{state === "private" ? "Dieses Ergebnis ist nicht öffentlich" : "Ergebnis gerade nicht erreichbar"}</h1>
+              <p className="mt-2 tls-type-small text-white/45 max-w-md mx-auto">
+                {state === "private"
+                  ? "Entweder gibt es das Ergebnis nicht, das Turnier ist nicht öffentlich oder die Person zeigt ihr Profil nicht öffentlich."
+                  : "Bitte versuch es gleich noch einmal."}
+              </p>
+              <Link to="/tournaments" className="tls-btn tls-btn--secondary mt-6 inline-flex items-center gap-2 px-4 py-2 tls-type-label rounded-sm">
+                <Trophy className="w-3.5 h-3.5" /> Zu den Turnieren
               </Link>
-              <div className="mt-6">
-                <PathList steps={data.steps} title={data.team_name ? "Weg des Teams" : "Weg durchs Turnier"} />
-              </div>
-              <div className="mt-6 space-y-3">
-                <ResultShareButton options={{ shareable: true, path: data.path, image_paths: data.image_paths, headline: data.headline, share_text: data.share_text }} showPage={false} testId="result-share-actions" />
-                <a href={wide} download={resultFileName(data.path, "wide")} className="inline-flex items-center gap-1.5 tls-type-label text-white/55 hover:text-white" data-testid="result-share-wide">
-                  <Download className="w-3.5 h-3.5" /> Breites Bild (1200 × 630)
-                </a>
-              </div>
             </div>
-          </motion.article>
-        )}
+          )}
+
+          {state === "ready" && data && (
+            <motion.article
+              className="mt-6 grid gap-6 md:gap-10 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] items-start"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              data-testid="result-share-card"
+            >
+              <img src={story} alt={`${data.headline} – ${person}`} width={1080} height={1920}
+                className="w-full max-w-[320px] mx-auto md:mx-0 h-auto block rounded-sm border border-brand/30 bg-[#0A0A0A] shadow-[0_0_48px_rgba(35,170,225,0.12)]" data-testid="result-share-image" />
+              <div className="min-w-0">
+                <div className="tls-type-small font-bold text-brand">
+                  {[data.event_name, data.date].filter(Boolean).join(" · ") || data.club_name}
+                </div>
+                <div className="mt-2 flex items-end gap-4">
+                  <span className={`tls-type-hero tls-type-num leading-none ${rankColor}`} data-testid="result-share-rank">{data.rank ? `${data.rank}.` : "–"}</span>
+                  {data.participant_count ? <span className="pb-1 tls-type-label text-white/45">von {data.participant_count} {data.participant_word}</span> : null}
+                </div>
+                <h1 className="mt-3 tls-type-title leading-tight break-words" data-testid="result-share-headline">{data.headline}</h1>
+                <Link to={`/u/${encodeURIComponent(data.user.username)}`} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-brand" data-testid="result-share-person">
+                  <span className="w-7 h-7 rounded-sm border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/60 tls-type-small">{person.trim().charAt(0).toUpperCase()}</span>
+                  <span className="font-semibold">{person}</span>
+                  {data.team_name ? <span className="text-quiet tls-type-small">geteilt von {data.user.display_name}</span> : null}
+                </Link>
+                <div className="mt-6">
+                  <PathList steps={data.steps} title={data.team_name ? "Weg des Teams" : "Weg durchs Turnier"} />
+                </div>
+                <div className="mt-6 space-y-3">
+                  <ResultShareButton options={{ shareable: true, path: data.path, image_paths: data.image_paths, headline: data.headline, share_text: data.share_text }} showPage={false} testId="result-share-actions" />
+                  <a href={wide} download={resultFileName(data.path, "wide")} className="inline-flex items-center gap-1.5 tls-type-label text-white/55 hover:text-white" data-testid="result-share-wide">
+                    <Download className="w-3.5 h-3.5" /> Breites Bild (1200 × 630)
+                  </a>
+                </div>
+              </div>
+            </motion.article>
+          )}
+        </div>
       </div>
     </PublicLayout>
   );

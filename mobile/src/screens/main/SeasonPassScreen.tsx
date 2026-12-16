@@ -10,7 +10,7 @@ import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius, numeric } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 import { viennaDate } from "../../lib/vienna";
 import { openTab } from "../../navigation/rootNavigation";
 import { YouFrame, YouTag } from "../../components/YouFrame";
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   pointsLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
   },
   breakdown: {
     borderTopColor: colors.border,

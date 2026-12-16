@@ -6,7 +6,7 @@ import { Body, Heading, Muted } from "./Text";
 import { api, errorMessage } from "../lib/api";
 import { CONSENTS_HIDDEN, consentStateLine, missingGivenText, type ConsentRow, type ConsentsView } from "../lib/consents";
 import { formatDateTime } from "../lib/format";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 
 // Meine Einwilligungen (#1537) - wie im Web: je Zweck der Stand aus der Mitgliederverwaltung, der Text zum Aufklappen
 // (auch nach dem Zustimmen; bei einer neuen Fassung beide), Zustimmen nur mit der gelesenen Fassung, Widerrufen jederzeit -
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   asOf: {
-    fontSize: 11,
+    fontSize: typeScale.label,
   },
   problem: {
     borderColor: "rgba(255, 215, 0, 0.4)",
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   caption: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1,
     textTransform: "uppercase",
   },

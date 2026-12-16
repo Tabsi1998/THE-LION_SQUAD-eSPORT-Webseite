@@ -722,7 +722,7 @@ Der Job `club_stats` holt Uptime Kuma und Search Console jeden Morgen um 6:05 Uh
 meldet mit zwei bis drei Tagen Verzug, darum holt jeder Lauf die letzten zehn Tage neu. Die Verfügbarkeit ist der Schnitt
 der täglichen 24-Stunden-Werte von Uptime Kuma – sie entsteht ab dem Tag der Einrichtung, rückwirkend gibt es nichts.
 
-**Uptime Kuma:** In Uptime Kuma eine Statusseite mit den gewünschten Monitoren anlegen. Die Basisadresse
+**Uptime Kuma:** Die Instanz selbst beschreibt [UPTIME_KUMA](UPTIME_KUMA.md) (#3058). Dort eine Statusseite mit den gewünschten Monitoren anlegen. Die Basisadresse
 (`https://status.example.org`) und den Slug der Statusseite in die `.env` eintragen. Die Seite ist ohnehin öffentlich.
 
 **Search Console:**
@@ -740,12 +740,65 @@ Der Schlüssel steht nur in der Server-Umgebung, nie in der Datenbank, im Code o
 Dienste übernimmt die Seite nicht, sie zeigt nur feste Gründe („Kein Zugriff (HTTP 403) – Recht des Dienstkontos
 prüfen“).
 
+## Ausfallseite bei Cloudflare (#3019)
+
+Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder
+Update), zeigt Cloudflare die Seite „Wir sind gleich zurück“ statt der grauen Cloudflare-Fehlerseite. Dafür läuft ein
+Cloudflare-Worker (Gratis-Paket, keine Kosten) vor `lionsquad.at/*`. Code: [`deploy/cloudflare/`](../deploy/cloudflare/).
+
+- Normale Aufrufe laufen unverändert durch. Nur lesende Seitenaufrufe (GET/HEAD) bekommen im Fehlerfall die Seite
+  (Status 503, `Cache-Control: no-store`, `Retry-After: 60`) – nichts davon landet im Cache.
+- `/api/*` bekommt nie HTML: Antworten des Servers (auch ein 503 „gleich wieder da“ als JSON) kommen unverändert zurück.
+  Kommt gar nichts oder die HTML-Fehlerseite von Cloudflare (502/503/504/52x ohne JSON), liefert der Worker JSON
+  (`503`, `{"detail": "Der Server ist gerade nicht erreichbar."}`). Bilder und Skripte bekommen im Fehlerfall nur Text.
+- Das 10-Sekunden-Limit gilt nur bis die Antwortköpfe da sind. Große Downloads, Videos und Streams laufen danach ohne
+  Limit weiter; Schreibzugriffe (POST/PUT/…, Uploads) haben kein Limit.
+- Die Seite ist im Worker eingebettet und ruft nichts von außen ab. Das Spiel „Löwen-Sprung“ wird in
+  `deploy/cloudflare/src/ausfallseite.js` an der markierten Stelle eingesetzt (bis dahin steht dort ein Platzhalter).
+- Test (aus `deploy/cloudflare/`): `npm ci && npm test` – schnelle Tests mit nachgestelltem `fetch` plus Tests im echten
+  Worker-Laufzeitsystem (Miniflare, `test-worker/`) für Köpfe, `Set-Cookie` und `Upgrade: websocket`.
+
+**Warum ein Worker und nicht „Fehlerseiten“ von Cloudflare?** Die Funktion „Custom Error Pages“/Fehlerregeln steht laut
+[Cloudflare-Doku](https://developers.cloudflare.com/rules/custom-errors/) im Gratis-Paket nicht zur Verfügung (Fehlerseiten
+für 5xx erst in bezahlten Paketen). Der Worker ist im Gratis-Paket möglich, trennt `/api/*` von Seitenaufrufen und
+bindet später das Spiel ein. Gibt es die Funktion im Gratis-Paket, ist sie die einfachere Lösung (kein Code) und der
+Worker kann entfallen.
+
+**Ausrollen – nur nach Freigabe des Betreibers.** Das Live-Schalten ändert die Produktion und passiert nie automatisch.
+
+1. **Token anlegen** (Cloudflare-Konto des Vereins): Profil → *API-Tokens* → *Token erstellen* → *Eigenes Token*.
+   Rechte: *Konto → Workers-Skripte → Bearbeiten* und *Zone → Workers-Routen → Bearbeiten*. Kontoressourcen: nur das
+   Vereinskonto; Zonenressourcen: *Bestimmte Zone → lionsquad.at*. Laufzeit auf wenige Wochen setzen. Der Token wird nur
+   einmal angezeigt.
+2. **Token auf den Server**: in eine Datei legen, die nur der Betreiber lesen kann – nie in den Chat, ins Repository
+   oder in eine Befehlszeile:
+   ```bash
+   install -m 600 /dev/null ~/.cloudflare-worker-token
+   nano ~/.cloudflare-worker-token        # nur den Token einfügen, speichern
+   ```
+3. **Ausrollen** (aus `deploy/cloudflare/`):
+   ```bash
+   npm ci && npm test
+   CLOUDFLARE_API_TOKEN="$(cat ~/.cloudflare-worker-token)" npx wrangler deploy
+   ```
+   Die Route `lionsquad.at/*` steht in `wrangler.toml`; der Upload-Host ohne Cloudflare bleibt außen vor.
+4. **Prüfen**: `curl -sI https://lionsquad.at/` zeigt weiter 200. Zum Probieren den Frontend-Container kurz anhalten
+   (`docker compose stop tls-frontend`): die Startseite zeigt die Ausfallseite (Kopfzeile `x-tls-ausfallseite: 1`),
+   `/api/health/live` gibt weiter eine API-Antwort. Danach `docker compose start tls-frontend`.
+5. **Zurücknehmen**: `CLOUDFLARE_API_TOKEN=… npx wrangler delete` oder im Cloudflare-Dashboard unter *Workers &
+   Pages → tls-ausfallseite → Einstellungen → Löschen*. Danach den Token widerrufen, wenn er nicht mehr gebraucht wird.
+
+Grenze: Der Worker greift nur, solange der Verkehr über die orange Wolke von Cloudflare läuft.
+
 ## Externe Überwachung
 
 Ein Uptime-Dienst prüft mindestens jede Minute `https://lionsquad.at/api/health/live`,
 `/api/health/ready` und `/health` und meldet sich nach zwei bis drei Fehlern in Folge.
 
-**Vorschlag (#1657, noch nicht eingerichtet):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
+**Umsetzung (#3058, vorbereitet, noch nicht eingeschaltet):** Uptime Kuma auf eigenem Rechner mit Meldung per Discord, Prüfpunkte
+und Ablauf in [UPTIME_KUMA](UPTIME_KUMA.md). Die folgende Abwägung bleibt als Alternative:
+
+**Vorschlag (#1657):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
 Prüfung im 5-Minuten-Takt) oder Better Stack Uptime (Gratisstufe mit 3-Minuten-Takt) – Takt und Grenzen der Gratisstufen vor
 dem Einrichten beim Anbieter nachsehen, sie ändern sich. Zwei HTTP-Prüfungen: `https://lionsquad.at/health` (Website über
 Cloudflare und Proxy) und `https://lionsquad.at/api/health/ready` (API und Datenbank); Meldung nach zwei Fehlversuchen per

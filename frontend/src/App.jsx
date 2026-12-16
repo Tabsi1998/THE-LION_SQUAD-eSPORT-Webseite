@@ -193,6 +193,7 @@ const AdminDashboardPage = lazyPage(() => import("@/pages/admin/AdminDashboardPa
 const AdminDutyPage = lazyPage(() => import("@/pages/admin/AdminDutyPage"));
 const AdminTournamentsPage = lazyPage(() => import("@/pages/admin/AdminTournamentsPage"));
 const AdminTournamentNewPage = lazyPage(() => import("@/pages/admin/AdminTournamentNewPage"));
+const AdminTournamentFromTemplatePage = lazyPage(() => import("@/pages/admin/AdminTournamentFromTemplatePage"));
 const AdminTournamentGuidePage = lazyPage(() => import("@/pages/admin/AdminTournamentGuidePage"));
 const AdminTvPage = lazyPage(() => import("@/pages/admin/AdminTvPage"));
 const AdminTournamentEditPage = lazyPage(() => import("@/pages/admin/AdminTournamentEditPage"));
@@ -254,6 +255,7 @@ const MembershipApplyPage = lazyPage(() => import("@/pages/public/MembershipAppl
 const AdminSponsorsPage = lazyPage(() => import("@/pages/admin/AdminSponsorsPage"));
 const AdminPartnersPage = lazyPage(() => import("@/pages/admin/AdminPartnersPage"));
 const AdminStickersPage = lazyPage(() => import("@/pages/admin/AdminStickersPage"));
+const AdminMemberUpdatesPage = lazyPage(() => import("@/pages/admin/AdminMemberUpdatesPage"));
 const AdminAdventPage = lazyPage(() => import("@/pages/admin/AdminAdventPage"));
 const AdminEasterHuntPage = lazyPage(() => import("@/pages/admin/AdminEasterHuntPage"));
 const EasterHuntPage = lazyPage(() => import("@/pages/public/EasterHuntPage"));
@@ -508,6 +510,7 @@ function App() {
               Liga (so bleibt das Start-Bündel, wie es ist). Die Einzelseite leitet alte Links einer Staffel auf die Staffel-Seite. */}
           <Route path="/admin/tournaments" element={<ProtectedRoute requireTournamentStaff allowLeagueStaff><AdminTournamentsPage /></ProtectedRoute>} />
           <Route path="/admin/tournaments/new" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentNewPage /></ProtectedRoute>} />
+          <Route path="/admin/tournaments/from-template" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentFromTemplatePage /></ProtectedRoute>} />
           <Route path="/admin/tournament-guide" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentGuidePage /></ProtectedRoute>} />
           <Route path="/admin/tv" element={<ProtectedRoute requireArea="tournaments"><AdminTvPage /></ProtectedRoute>} />
           {/* Aushang zum Vor-Ort-Zugang (#1592): eigenes Blatt ohne Admin-Rahmen, zum Drucken. */}
@@ -595,6 +598,7 @@ function App() {
           <Route path="/admin/achievements" element={<ProtectedRoute requireArea="content"><AdminAchievementsPage /></ProtectedRoute>} />
           <Route path="/admin/achievements/preview" element={<Navigate to="/admin/achievements?tab=preview" replace />} />
           <Route path="/admin/stickers" element={<ProtectedRoute requireArea="content"><AdminStickersPage /></ProtectedRoute>} />
+          <Route path="/admin/was-ist-neu" element={<ProtectedRoute requireArea="content"><AdminMemberUpdatesPage /></ProtectedRoute>} />
           <Route path="/admin/advent" element={<ProtectedRoute requireArea={["content", "club"]}><AdminAdventPage /></ProtectedRoute>} />
           <Route path="/admin/ostern" element={<ProtectedRoute requireArea={["content", "club"]}><AdminEasterHuntPage /></ProtectedRoute>} />
           <Route path="/admin/membership-applications" element={<ProtectedRoute requireArea="club"><AdminMembershipApplicationsPage /></ProtectedRoute>} />

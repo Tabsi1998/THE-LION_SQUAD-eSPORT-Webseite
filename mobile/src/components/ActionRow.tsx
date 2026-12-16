@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { Body, Muted } from "./Text";
 
 type ActionTone = "cyan" | "danger";
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   tileText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textAlign: "center",
   },

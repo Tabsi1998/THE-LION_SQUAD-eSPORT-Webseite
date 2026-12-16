@@ -33,7 +33,8 @@
         "appleTeamId": "BP4YK85533",
         "ascApiKeyId": "P2Y5366M43",
         "ascApiKeyIssuerId": "e081a90e-f6d2-4c4a-adc6-f3f83a548a85",
-        "ascApiKeyPath": "$EXPO_ASC_API_KEY_PATH"
+        "ascApiKeyPath": "$EXPO_ASC_API_KEY_PATH",
+        "groups": ["Öffentliche Beta"]
       }
     }
   }

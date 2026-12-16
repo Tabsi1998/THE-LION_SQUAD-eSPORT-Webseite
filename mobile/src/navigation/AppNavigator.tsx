@@ -30,7 +30,7 @@ import { upperDe } from "../lib/format";
 import { isGuestUser } from "../live";
 import { useAppLock } from "../lock/AppLockProvider";
 import { SeasonStage, useSeasonTabIcon } from "../seasons/SeasonStage";
-import { colors } from "../theme";
+import { colors, typeScale } from "../theme";
 import { gruppe as meinBereichGruppe } from "../lib/meinBereich";
 import { flushPendingNotification, navigationRef } from "./rootNavigation";
 import { flushPendingLink, listenForAppLinks } from "../lib/appLinks";
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tabLabel: {
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textAlign: "center",
   },
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   tabBadge: {
     backgroundColor: colors.live,
     color: colors.white,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
 });

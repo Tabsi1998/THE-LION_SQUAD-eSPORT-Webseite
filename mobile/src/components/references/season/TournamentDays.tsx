@@ -6,7 +6,7 @@ import { FilterChip, ink, medalTone } from "../parts";
 import { roundWhen, type SeasonPage } from "../../../lib/referenceSeason";
 import { bonusRulesLabel, dayLines, dayRounds, dayRoundsLabel, dayTable, hasLobbies, isDoubleUp, lobbies, placeTone, roundsOfDay, type PlaceTone } from "../../../lib/seriesDays";
 import { formatNumber, roundLabel } from "../../../lib/seriesFormat";
-import { colors, roles } from "../../../theme";
+import { colors, roles, typeScale } from "../../../theme";
 
 // Turniertage einer Turnierserie (#1961, #1974) nach der Handy-Ansicht der Serienseite: Chips je Turniertag (der letzte
 // zuerst gewählt), darüber die Regeln (Runden je Tag, Sonderboni); je Spieler der Tagesplatz, R1…Rn in der Farbe des
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   views: { flexDirection: "row", gap: 6 },
   headLine: { alignItems: "center", flexDirection: "row", gap: 8 },
   when: { color: ink.second, fontSize: 13 },
-  doubleUp: { backgroundColor: "rgba(159,122,234,0.16)", borderRadius: 4, color: roles.event, fontSize: 11, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
+  doubleUp: { backgroundColor: "rgba(159,122,234,0.16)", borderRadius: 4, color: roles.event, fontSize: typeScale.label, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
   hint: { color: ink.quiet, fontSize: 12 },
   list: { gap: 2 },
   row: { alignItems: "flex-start", borderBottomColor: ink.rowLine, borderBottomWidth: 1, borderLeftColor: "transparent", borderLeftWidth: 3, flexDirection: "row", gap: 10, paddingHorizontal: 6, paddingVertical: 10 },
@@ -172,14 +172,14 @@ const styles = StyleSheet.create({
   name: { color: ink.text, flexShrink: 1, fontSize: 15, fontWeight: "600" },
   nameClub: { fontWeight: "800" },
   hidden: { color: ink.muted, fontStyle: "italic" },
-  club: { borderColor: "rgba(35,170,225,0.45)", borderRadius: 4, borderWidth: 1, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 5, textTransform: "uppercase" },
+  club: { borderColor: "rgba(35,170,225,0.45)", borderRadius: 4, borderWidth: 1, color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", overflow: "hidden", paddingHorizontal: 5, textTransform: "uppercase" },
   partner: { color: ink.second, fontSize: 12 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 3 },
-  badge: { backgroundColor: "rgba(255,215,0,0.12)", borderRadius: 4, color: roles.honor, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 5, paddingVertical: 1 },
+  badge: { backgroundColor: "rgba(255,215,0,0.12)", borderRadius: 4, color: roles.honor, fontSize: typeScale.label, fontWeight: "800", overflow: "hidden", paddingHorizontal: 5, paddingVertical: 1 },
   badgeLeft: { backgroundColor: "rgba(255,159,67,0.12)", color: roles.warn },
   cells: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 },
   cell: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)", borderRadius: 4, minWidth: 30, paddingHorizontal: 4, paddingVertical: 2 },
-  cellCode: { color: ink.quiet, fontSize: 9, fontWeight: "700" },
+  cellCode: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "700" },
   cellText: { color: ink.second, fontSize: 12, fontVariant: ["tabular-nums"], fontWeight: "800" },
   right: { alignItems: "flex-end", minWidth: 52 },
   total: { color: ink.text, fontSize: 18, fontVariant: ["tabular-nums"], fontWeight: "800" },
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   dropped: { textDecorationLine: "line-through" },
   lobbyWrap: { gap: 10 },
   lobby: { borderColor: ink.cardLine, borderRadius: 10, borderWidth: 1, gap: 4, padding: 10 },
-  lobbyHead: { color: ink.quiet, fontSize: 11, fontWeight: "800", letterSpacing: 1.4, paddingBottom: 2, textTransform: "uppercase" },
+  lobbyHead: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.4, paddingBottom: 2, textTransform: "uppercase" },
   lobbyRow: { alignItems: "center", flexDirection: "row", gap: 10 },
   lobbyPlace: { color: ink.muted, fontSize: 14, fontVariant: ["tabular-nums"], fontWeight: "800", width: 22 },
   lobbyName: { color: ink.text, flex: 1, fontSize: 14 },

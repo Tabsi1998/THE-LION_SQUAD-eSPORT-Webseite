@@ -539,6 +539,9 @@ async def init_indexes():
     await db.tournament_stages.create_index("id", unique=True)
     await db.tournament_stages.create_index([("tournament_id", 1), ("number", 1)])
     await db.tournament_stages.create_index("creation_key", unique=True, sparse=True)
+    # Turnier aus Vorlage (#1658): gespeicherte Vorlagen mit eindeutigem Namen.
+    await db.tournament_templates.create_index("id", unique=True)
+    await db.tournament_templates.create_index("name_key", unique=True)
     await db.matches_v2.create_index("id", unique=True)
     await db.matches_v2.create_index([("tournament_id", 1), ("stage_id", 1)])
     await db.matches_v2.create_index([("stage_id", 1), ("match_key", 1)])

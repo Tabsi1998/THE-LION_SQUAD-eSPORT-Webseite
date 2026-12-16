@@ -9,7 +9,7 @@ import { api } from "../../../lib/api";
 import { METRICS, knownMetrics, leaders, metricText, rankBy, type StatRow, type StatisticsPage } from "../../../lib/referenceRound";
 import { countDelay, countsUp } from "../../../lib/countUp";
 import { nameOf } from "../../../lib/seriesFormat";
-import { colors, surfaces } from "../../../theme";
+import { colors, surfaces, typeScale } from "../../../theme";
 
 // Statistik der Saison (#1950, #1974), wie der Reiter „Statistik“ im Web: je Fahrer und Team die Kennzahlen (Siege,
 // Podien, Poles, schnellste Runden, Fahrer des Tages, Ausfälle, Ø Start, Ø Ziel, gutgemachte Plätze) - nur die, die
@@ -119,13 +119,13 @@ const styles = StyleSheet.create({
   leaders: { gap: 10, paddingRight: 4 },
   card: { backgroundColor: surfaces.s1, borderColor: ink.cardLine, borderRadius: 10, borderWidth: 1, gap: 4, padding: 12, width: 210 },
   cardOn: { backgroundColor: "rgba(35,170,225,0.08)", borderColor: colors.cyan },
-  cardTitle: { color: colors.cyan, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginBottom: 2, textTransform: "uppercase" },
+  cardTitle: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.2, marginBottom: 2, textTransform: "uppercase" },
   leader: { alignItems: "center", flexDirection: "row", gap: 8 },
   leaderRank: { color: ink.quiet, fontSize: 12, fontVariant: ["tabular-nums"], width: 14 },
   leaderName: { color: ink.second, flex: 1, fontSize: 13 },
   leaderValue: { color: ink.text, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "800" },
   mine: { color: colors.cyan, fontWeight: "700" },
-  caption: { color: ink.quiet, fontSize: 11, fontWeight: "800", letterSpacing: 1.4, paddingBottom: 6, textTransform: "uppercase" },
+  caption: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.4, paddingBottom: 6, textTransform: "uppercase" },
   table: { gap: 2 },
   row: { alignItems: "center", borderLeftColor: "transparent", borderLeftWidth: 3, borderRadius: 6, flexDirection: "row", gap: 10, paddingHorizontal: 8, paddingVertical: 9 },
   rowMine: { backgroundColor: "rgba(35,170,225,0.08)", borderLeftColor: colors.cyan },

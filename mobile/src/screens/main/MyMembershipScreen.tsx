@@ -22,7 +22,7 @@ import { BEREICH } from "../../lib/meinBereich";
 import { navigateToUrl } from "../../navigation/rootNavigation";
 import type { MoreStackParamList } from "../../navigation/types";
 import { useAuth } from "../../auth/AuthContext";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Meine Mitgliedschaft in der App (#339): Stand aus der Mitgliederverwaltung (Beitrag, Typ,
 // Nummer) - und wer noch nicht zugeordnet ist, kann es anfragen. Die Belege selbst stehen unter
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   factLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   asOf: {
-    fontSize: 11,
+    fontSize: typeScale.label,
   },
   inlineLink: {
     alignItems: "center",
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   chips: {
