@@ -477,7 +477,7 @@ sehen Teamleitung, Co-Leitung, Captain, Vertreter und `roster`; vom Alter nur �
   Turnier-Zahlen und Termine heute der Turnierleitung, Mitgliederzahlen und Anträge der Vereinsverwaltung, Meldungen der
   Moderation, Sponsoring der Redaktion, Abrechnung und Belege den Finanzen, Betrieb, Push, App-Logs, Discord und das
   ganze Protokoll System. Die Liste „Letzte Adminaktionen“ (nur was wann) bekommen Turnierleitung, Redaktion und
-  Vereinsverwaltung, der Kassier nicht; das Wachstum (`/admin/growth-stats`) und die Statistik (`/admin/statistik`, #3090) nur Vereinsverwaltung und System. Ein Wächter-Test (`frontend/src/lib/adminRights.test.js`) meldet `isAdmin` in
+  Vereinsverwaltung, der Kassier nicht; das Wachstum (`/admin/growth-stats`) und die Statistik (`/admin/statistik`, #3090) nur Vereinsverwaltung und System; das Mediadaten-Blatt (`/admin/mediadaten`, #1956) Vereinsverwaltung und Redaktion. Ein Wächter-Test (`frontend/src/lib/adminRights.test.js`) meldet `isAdmin` in
   `pages/admin`; die Bereichslisten von Web und Server vergleicht `frontend/src/lib/permissions.parity.test.js`.
 - **Angemeldet bleiben** (Haken im Login, Standard an): 90 Tage, die mit jeder Nutzung neu
   beginnen. Ohne Haken endet die Sitzung mit dem Browser.

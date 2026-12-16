@@ -24,6 +24,8 @@ export const ADMIN_GROUPS = [
       { to: "/admin/dienst", label: "Mein Dienst", icon: ClipboardList, duty: true },
       // Statistik (#3090): eigene Zahlen, Sponsoren, Uptime Kuma, Search Console - nur Summen, für Verein oder System.
       { to: "/admin/statistik", label: "Statistik", icon: BarChart3, areas: ["club", "system"] },
+      // Mediadaten (#1956): ein Blatt mit den Zahlen des Vereins für Sponsoren-Gespräche - nur Auskunft.
+      { to: "/admin/mediadaten", label: "Mediadaten", icon: FileText, areas: ["club", "content"] },
     ],
   },
   {
@@ -172,6 +174,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/integrations": ["verbindungen", "alle verbindungen", "übersicht", "aktiv", "fehlt", "nicht lesbar", "schlüssel", "schluessel", "encryption", "settings_encryption_key", "verbindung weg"],
   "/admin": ["home", "start", "control"],
   "/admin/statistik": ["kennzahlen", "zahlen", "auswertung", "reichweite", "uptime", "kuma", "verfügbarkeit", "search console", "google suche", "suchbegriffe", "sponsoren-klicks", "anzeigen", "vorstand"],
+  "/admin/mediadaten": ["mediadaten", "media kit", "mediakit", "sponsoren", "sponsorengespräch", "reichweite", "zahlen", "pdf", "blatt"],
   "/admin/dienst": ["dienst", "einsatz", "einsätze", "helfer", "aufgaben", "meine turniere"],
   "/admin/ops": ["fehler", "tempo", "langsam", "monitoring", "betrieb", "errors", "vitals", "checks", "ampel", "alarme", "logs", "ereignisse", "audit", "audit logs", "aktionen", "adminaktionen", "app-logs", "client-logs", "abstuerze", "abstürze", "versandlogs", "mail logs", "zugestellt", "bounce", "csv", "export", "aufbewahrung", "diagnose"],
   "/admin/app-releases": ["app", "apk", "release", "version", "update", "build", "lionsapp"],

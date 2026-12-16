@@ -2175,3 +2175,322 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
         story.extend(_report_package(offer["upgrade"], styles, width))
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------- Mediadaten-Blatt (#1956)
+
+class _DryCanvas:
+    """Schluckt jeden Aufruf - so misst das Blatt seine Höhe mit denselben Funktionen, mit denen es zeichnet."""
+
+    def __getattr__(self, name):
+        return self
+
+    def __call__(self, *args, **kwargs):
+        return self
+
+
+def _md_spaced(c, text: str, x: float, y: float, font: str, size: float, tracking: float, *, align: str = "left") -> float:
+    """Gesperrter Text (Versalien-Labels), ``tracking`` in pt je Zeichen."""
+    width = stringWidth(text, font, size) + tracking * (len(text) - 1)
+    if align == "right":
+        x -= width
+    c.saveState()
+    t = c.beginText(x, y)
+    t.setFont(font, size)
+    t.setCharSpace(tracking)
+    t.textOut(text)
+    c.drawText(t)
+    c.restoreState()
+    return width
+
+
+def _md_wrap(text: str, font: str, size: float, width: float) -> list[str]:
+    lines, cur = [], ""
+    for word in str(text or "").split():
+        test = f"{cur} {word}".strip()
+        if not cur or stringWidth(test, font, size) <= width:
+            cur = test
+        else:
+            lines.append(cur)
+            cur = word
+    return lines + [cur] if cur else lines
+
+
+def _md_fit(text: str, font: str, size: float, width: float) -> str:
+    """Ein Text, der in eine Zelle muss: zu lang wird er mit „…“ gekürzt statt über den Rand zu laufen."""
+    text = _normalize_pdf_text(text)
+    if stringWidth(text, font, size) <= width:
+        return text
+    while text and stringWidth(text + "…", font, size) > width:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
+class _MediadatenSheet(Flowable):
+    """Das ganze Blatt als eine Fläche im Rahmen der Seite (Kopf und Fuß zeichnet ``_page_frame``). Passt nicht alles,
+    fallen Blöcke weg: erst Erfolge, dann das Diagramm, dann Spiele über die erste Zeile hinaus, zuletzt Reichweite-Zeilen
+    von unten. Die Seite wird nie abgeschnitten (``docs/entwicklung/mediadaten.md``)."""
+
+    BOX_H = 26 * mm  # Hinweis und Kontakt stehen fest unten
+    GAP = 6 * mm
+
+    def __init__(self, sheet: dict):
+        super().__init__()
+        self.sheet = dict(sheet)
+        self.width = self.height = 0
+        self.dropped: list[str] = []
+
+    def wrap(self, avail_width, avail_height):
+        self.width, self.height = avail_width, avail_height
+        self._fit()
+        return avail_width, avail_height
+
+    # -- Einpassen
+    def _fit(self) -> None:
+        sheet = self.sheet
+        steps = [("honours", lambda s: s.update(honours=[])), ("chart", lambda s: s.update(years=[])),
+                 ("games", lambda s: s.update(games_one_row=True))]
+        while self._layout(_DryCanvas(), sheet) < self.BOX_H + self.GAP:
+            if steps:
+                name, apply = steps.pop(0)
+                apply(sheet)
+                self.dropped.append(name)
+            elif sheet.get("games"):
+                sheet["games"] = []
+                self.dropped.append("games:all")
+            elif sheet.get("reach"):
+                sheet["reach"] = sheet["reach"][:-1]
+                self.dropped.append("reach:row")
+            else:
+                break
+
+    def draw(self):
+        self._layout(self.canv, self.sheet)
+
+    # -- Zeichnen (oder Messen): gibt die Unterkante des Inhalts zurück
+    def _layout(self, c, s: dict) -> float:
+        w = self.width
+        y = self.height - 4 * mm
+        c.setFillColor(CYAN_INK)
+        _md_spaced(c, _normalize_pdf_text(s.get("kicker")).upper(), 0, y, FONT_BOLD, 8.5, 1.4)
+        c.setFillColor(INK)
+        c.setFont(FONT_BOLD, 19)
+        c.drawString(0, y - 9 * mm, _md_fit(s.get("title"), FONT_BOLD, 19, w))
+        c.setFillColor(INK_SOFT)
+        c.setFont(FONT, 8.5)
+        c.drawString(0, y - 14.5 * mm, _md_fit(s.get("meta"), FONT, 8.5, w))
+        y -= 22 * mm
+        intro = _md_wrap(_normalize_pdf_text(s.get("intro")), FONT, 10, w)[:3]
+        for line in intro:
+            c.setFillColor(INK)
+            c.setFont(FONT, 10)
+            c.drawString(0, y, line)
+            y -= 14.5
+        if intro:
+            y -= 4 * mm
+        y = self._kpis(c, s.get("kpis") or [], y, w)
+        if s.get("reach"):
+            c.setFillColor(INK)
+            c.setFont(FONT_BOLD, 12.5)
+            c.drawString(0, y, "Reichweite")
+            c.setFillColor(INK_SOFT)
+            c.setFont(FONT, 8)
+            c.drawRightString(w, y, _normalize_pdf_text(f"Zeitraum {s.get('period')}"))
+            y = self._reach(c, s["reach"], y - 4 * mm, w)
+        bottom = self._columns(c, s, y, w)
+        if not isinstance(c, _DryCanvas):
+            self._footer_blocks(c, s, w)
+        return bottom
+
+    def _kpis(self, c, items: list[dict], y: float, w: float) -> float:
+        if not items:
+            return y
+        gap = 4 * mm
+        for start in range(0, len(items), 4):
+            row = items[start:start + 4]
+            n = max(3, len(row))
+            tile = (w - gap * (n - 1)) / n
+            for i, item in enumerate(row):
+                x = i * (tile + gap)
+                c.setStrokeColor(RULE)
+                c.setLineWidth(0.6)
+                c.rect(x, y - 25 * mm, tile, 25 * mm, fill=0, stroke=1)
+                c.setFillColor(CYAN)
+                c.rect(x, y - 0.8 * mm, tile, 0.8 * mm, fill=1, stroke=0)
+                c.setFillColor(INK)
+                c.setFont(FONT_BOLD, 22)
+                c.drawString(x + 4 * mm, y - 12 * mm, item["value"])
+                c.setFillColor(INK_SOFT)
+                _md_spaced(c, _md_fit(item["label"].upper(), FONT_BOLD, 6.8, tile - 10 * mm), x + 4 * mm, y - 17.5 * mm, FONT_BOLD, 6.8, 0.6)
+                c.setFillColor(INK_FAINT)
+                c.setFont(FONT, 6.8)
+                c.drawString(x + 4 * mm, y - 21.5 * mm, _md_fit(item["note"], FONT, 6.8, tile - 8 * mm))
+            y -= 25 * mm + gap
+        return y - 3 * mm
+
+    def _reach(self, c, rows: list[dict], y: float, w: float) -> float:
+        row_h = 6.6 * mm
+        first, second = 48 * mm, w - 48 * mm - 34 * mm
+        c.setFillColor(TINT)
+        c.rect(0, y - row_h, w, row_h, fill=1, stroke=0)
+        c.setFillColor(CYAN_INK)
+        _md_spaced(c, "KANAL", 2 * mm, y - 4.4 * mm, FONT_BOLD, 7.5, 1.0)
+        _md_spaced(c, "WAS GEZÄHLT WIRD", first + 2 * mm, y - 4.4 * mm, FONT_BOLD, 7.5, 1.0)
+        _md_spaced(c, "WERT", w - 2 * mm, y - 4.4 * mm, FONT_BOLD, 7.5, 1.0, align="right")
+        y -= row_h
+        c.setStrokeColor(INK)
+        c.setLineWidth(0.8)
+        c.line(0, y, w, y)
+        for index, row in enumerate(rows):
+            if index % 2:
+                c.setFillColor(TINT)
+                c.rect(0, y - row_h, w, row_h, fill=1, stroke=0)
+            c.setFillColor(INK)
+            c.setFont(FONT_BOLD, 9)
+            c.drawString(2 * mm, y - 4.4 * mm, _md_fit(row["channel"], FONT_BOLD, 9, first - 4 * mm))
+            c.setFillColor(INK_SOFT)
+            c.setFont(FONT, 8.5)
+            what = f"{row['what']} · {row['when']}" if row.get("when") else row["what"]
+            c.drawString(first + 2 * mm, y - 4.4 * mm, _md_fit(what, FONT, 8.5, second - 4 * mm))
+            c.setFillColor(INK)
+            c.setFont(FONT_BOLD, 9.5)
+            c.drawRightString(w - 2 * mm, y - 4.5 * mm, row["value"])
+            y -= row_h
+            c.setStrokeColor(RULE)
+            c.setLineWidth(0.4)
+            c.line(0, y, w, y)
+        return y - 8 * mm
+
+    def _columns(self, c, s: dict, y: float, w: float) -> float:
+        """Unten zwei Spalten: links das Diagramm, rechts Spiele und Erfolge. Ohne Diagramm rücken Spiele nach links."""
+        col = (w - 10 * mm) / 2
+        right = col + 10 * mm
+        blocks = [name for name, present in (("chart", s.get("years")), ("games", s.get("games")), ("honours", s.get("honours"))) if present]
+        if not blocks:
+            return y
+        place = {name: (0 if i == 0 else right) for i, name in enumerate(blocks)}
+        if len(blocks) == 3:
+            place["honours"] = right
+        bottom, right_top = y, y
+        for name in blocks:
+            x = place[name]
+            top = right_top if x == right else y
+            c.setFillColor(CYAN_INK)
+            if name == "chart":
+                _md_spaced(c, "EVENTS UND TURNIERE JE JAHR", x, top, FONT_BOLD, 7.5, 1.2)
+                end = self._bars(c, s["years"], x, top - 4 * mm, col)
+            elif name == "games":
+                _md_spaced(c, "GESPIELT WIRD", x, top, FONT_BOLD, 7.5, 1.2)
+                end = self._chips(c, s["games"], x, top - 3.5 * mm, col, one_row=bool(s.get("games_one_row")))
+            else:
+                _md_spaced(c, "ERFOLGE", x, top, FONT_BOLD, 7.5, 1.2)
+                end = top - 6 * mm
+                for line in s["honours"]:
+                    for part in _md_wrap(_normalize_pdf_text(line), FONT, 9, col):
+                        c.setFillColor(INK)
+                        c.setFont(FONT, 9)
+                        c.drawString(x, end, part)
+                        end -= 4.6 * mm
+                    end -= 1 * mm
+            if x == right:
+                right_top = end - 7 * mm
+            bottom = min(bottom, end)
+        return bottom
+
+    def _bars(self, c, years: list[dict], x: float, y: float, w: float, h: float = 28 * mm) -> float:
+        top = max(row["count"] for row in years) or 1
+        bar = w / len(years)
+        c.setStrokeColor(RULE)
+        c.setLineWidth(0.4)
+        for k in range(4):
+            c.line(x, y - h + k * h / 3, x + w, y - h + k * h / 3)
+        for i, row in enumerate(years):
+            height = (h - 6 * mm) * row["count"] / top
+            cx = x + i * bar + bar / 2
+            c.setFillColor(CYAN)
+            c.rect(cx - bar * 0.22, y - h, bar * 0.44, height, fill=1, stroke=0)
+            c.setFillColor(INK)
+            c.setFont(FONT_BOLD, 9.5)
+            c.drawCentredString(cx, y - h + height + 1.5 * mm, _md_int(row["count"]))
+            c.setFont(FONT, 8)
+            c.drawCentredString(cx, y - h - 4.5 * mm, row["label"])
+            if row.get("onsite"):
+                c.setFillColor(INK_FAINT)
+                c.setFont(FONT, 6.3)
+                c.drawCentredString(cx, y - h - 8 * mm, f"{row['onsite']} Teiln.")
+        return y - h - 8 * mm
+
+    def _chips(self, c, words: list[str], x: float, y: float, max_w: float, *, one_row: bool = False) -> float:
+        cx, size, pad, gap, h = x, 8, 2.4 * mm, 2 * mm, 5.8 * mm
+        for word in words:
+            word = _md_fit(word, FONT, size, max_w - 2 * pad)
+            w = stringWidth(word, FONT, size) + 2 * pad
+            if cx + w > x + max_w:
+                if one_row:
+                    break
+                cx, y = x, y - h - gap
+            c.setStrokeColor(RULE)
+            c.setLineWidth(0.6)
+            c.roundRect(cx, y - h, w, h, 1.5 * mm, stroke=1, fill=0)
+            c.setFillColor(INK)
+            c.setFont(FONT, size)
+            c.drawString(cx + pad, y - h + 2 * mm, word)
+            cx += w + gap
+        return y - h
+
+    def _footer_blocks(self, c, s: dict, w: float) -> None:
+        """Unten: links „So entstehen die Zahlen“, rechts der Kontakt (Funktion, nicht Name) und auf Wunsch ein QR-Code."""
+        box_w = w - 76 * mm
+        top = self.BOX_H
+        lines = _md_wrap(_normalize_pdf_text(s.get("info")), FONT, 8, box_w - 10 * mm)
+        h = 9 * mm + len(lines) * 4 * mm
+        c.setFillColor(TINT)
+        c.rect(0, top - h, box_w, h, fill=1, stroke=0)
+        c.setFillColor(CYAN)
+        c.rect(0, top - h, 1.2 * mm, h, fill=1, stroke=0)
+        c.setFillColor(CYAN_INK)
+        _md_spaced(c, "SO ENTSTEHEN DIE ZAHLEN", 5 * mm, top - 5.5 * mm, FONT_BOLD, 7.5, 1.1)
+        ty = top - 10.5 * mm
+        for line in lines:
+            c.setFillColor(INK_SOFT)
+            c.setFont(FONT, 8)
+            c.drawString(5 * mm, ty, line)
+            ty -= 4 * mm
+        contact = s.get("contact") or {}
+        x = w - 70 * mm
+        text_w = 70 * mm - (25 * mm if contact.get("qr") else 0)
+        c.setFillColor(CYAN_INK)
+        _md_spaced(c, "KONTAKT", x, top - 5.5 * mm, FONT_BOLD, 7.5, 1.1)
+        line_y = top - 11 * mm
+        for line in _md_wrap(_normalize_pdf_text(contact.get("role") or "Vorstand"), FONT_BOLD, 9.5, text_w)[:2]:
+            c.setFillColor(INK)
+            c.setFont(FONT_BOLD, 9.5)
+            c.drawString(x, line_y, _md_fit(line, FONT_BOLD, 9.5, text_w))
+            line_y -= 4.5 * mm
+        c.setFillColor(INK_SOFT)
+        c.setFont(FONT, 8.5)
+        for value in (contact.get("email"), contact.get("web")):
+            if value:
+                c.drawString(x, line_y, _md_fit(value, FONT, 8.5, text_w))
+                line_y -= 4.5 * mm
+        if contact.get("qr"):
+            pdf_style.draw_qr_matrix(c, pdf_style.qr_matrix(contact["qr"]), w - 22 * mm, top - 24 * mm, 22 * mm, quiet=1 * mm)
+
+
+def _md_int(value: int) -> str:
+    return f"{int(value):,}".replace(",", ".")
+
+
+def pdf_mediadaten(sheet: dict, pdf_branding: dict | None = None) -> bytes:
+    """Mediadaten-Blatt für Sponsoren-Gespräche (#1956): eine Seite A4 im gemeinsamen Stil, nur Auskunft - ohne Pakete, Preise
+    und Sponsorenband. ``sheet`` kommt aus ``services/mediadaten.document``."""
+    buf = io.BytesIO()
+    doc = _doc(buf, f"Mediadaten - {sheet.get('title')}", branding=pdf_branding or {}, bottom=REPORT_BOTTOM_MARGIN, top=2.6 * cm)
+    footer = [line for line in (_normalize_pdf_text(sheet.get("club_line")),
+                                _normalize_pdf_text(f"Mediadaten · Stand {sheet.get('stand')} · nur Summen, keine Personen")) if line]
+
+    def page(canvas, template):
+        _page_frame(canvas, template, footer, "Seite 1", sponsors=False, rule=True)
+
+    doc.build([_MediadatenSheet(sheet)], onFirstPage=page, onLaterPages=page)
+    return buf.getvalue()

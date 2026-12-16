@@ -2,8 +2,18 @@
 
 Vorgabe vom Design für ein Blatt mit den Zahlen des Vereins, das sich selbst aktuell hält: als Seite in der
 Verwaltung mit Vorschau und als PDF im gemeinsamen PDF-Stil ([PDF-Stil](pdf-stil.md), Muster **Bericht**). Die
-Musterseiten zeichnet `scripts/make_mediadaten_samples.py`, alle Zahlen darin sind erfunden. Die Umsetzung im Code
-folgt in einem eigenen PR.
+Musterseiten zeichnet `scripts/make_mediadaten_samples.py`, alle Zahlen darin sind erfunden.
+
+**Umsetzung:** Zahlen und Regeln in `backend/services/mediadaten.py`, das PDF in `pdf_service.pdf_mediadaten`, die API in
+`backend/routes/mediadaten_routes.py` (`/api/admin/mediadaten`, Bereich Vereinsverwaltung oder Redaktion), die Seite
+`/admin/mediadaten`. Bedienung: [Handbuch Verwaltung 3.12](../handbuch/admin.md#312-mediadaten-ein-blatt-für-gespräche-mit-neuen-sponsoren).
+Stand der Umsetzung:
+
+- Im PDF ist die Schrift die Bildschirm-Schrift des Stils (Helvetica). Rajdhani und Asap gibt es nur für Druck-PDFs.
+- **Website-Aufrufe** fehlen, bis die Statistik sie sammelt (Teil 2 von #3090). Die Zeile kommt dann in `document()` dazu.
+- **Öffentlicher Link mit Ablaufdatum** ist noch nicht gebaut (im Design optional).
+- **Teilnehmer vor Ort** zählt Check-ins bei Events samt Begleitpersonen; **Erfolge** zählen Platzierungen der öffentlichen
+  Referenzen (Ehrentafel) im Zeitraum.
 
 ```bash
 python scripts/make_mediadaten_samples.py   # schreibt die PNGs nach docs/assets/mediadaten/
