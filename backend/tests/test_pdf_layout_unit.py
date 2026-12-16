@@ -294,35 +294,30 @@ def test_a_certificate_no_longer_carries_the_banner_text():
     assert images, "die Urkunde traegt ein Wasserzeichen"
 
 
-# ---------------------------------------------------------------- QR-Mitte
+# ---------------------------------------------------------------- QR-Schild
 
-def test_the_qr_badge_prefers_an_image_made_for_a_light_background():
-    """Der Kreis in der Mitte ist weiss; ein weisses Logo zeigt dort nichts."""
-    from pdf_service import qr_badge_sources
-
-    logo, silhouette = qr_badge_sources({"qr_logo_url": "/assets/brand/tls-favicon-light.png"})
-    assert logo is not None and silhouette is None
-
-    logo, silhouette = qr_badge_sources({"favicon_light_url": "/assets/brand/tls-favicon-light.png"})
-    assert logo is not None and silhouette is None
-
-
-def test_without_a_light_variant_the_qr_badge_falls_back_to_a_silhouette():
-    """Vorher blieb der Kreis leer: die Rueckfaelle waren alle fuer Dunkel gedacht."""
-    from pdf_service import qr_badge_sources
-
-    logo, silhouette = qr_badge_sources({"mascot_url": "/assets/brand/tls-mascot.png"})
-
-    assert logo is None, "das weisse Maskottchen darf nicht unveraendert gezeichnet werden"
-    assert silhouette is not None, "als Silhouette traegt es"
+def test_the_qr_on_a_sign_stays_free_in_the_middle():
+    """Vorgabe #3089: QR immer Tinte auf Weiss, nie mit Logo in der Mitte. Einziges Bild ist die Wortmarke oben."""
+    data = pdf_service.pdf_qr_sign("Winter Cup", "https://lionsquad.example/t/cup")
+    document = pymupdf.open(stream=data, filetype="pdf")
+    try:
+        page = document[0]
+        images = [page.get_image_bbox(item) for item in page.get_images(full=True)]
+    finally:
+        document.close()
+    assert len(images) == 1
+    assert images[0].y1 < PAGE_H * 0.2, "die Wortmarke steht oben, nicht im QR"
 
 
-def test_the_qr_badge_is_never_empty():
-    from pdf_service import qr_badge_sources
+def test_a_long_title_on_a_sign_is_shortened_visibly_not_silently():
+    from pdf_service import SIGN_BOLD, _sign_fit
 
-    logo, silhouette = qr_badge_sources({})
-
-    assert (logo or silhouette) is not None
+    pdf_service.pdf_style.register_fonts()
+    lines, size = _sign_fit(LANGER_TITEL + " mit Zusatzrunde und noch mehr Text", 160 * 2.8346, SIGN_BOLD, 44, 24)
+    assert len(lines) == 2 and size == 24
+    assert lines[-1].endswith("...")
+    lines, size = _sign_fit("Probe-Cup Winter Sonntag", 160 * 2.8346, SIGN_BOLD, 44, 24)
+    assert " ".join(lines) == "Probe-Cup Winter Sonntag"
 
 
 def test_auf_dem_papier_steht_die_zeit_in_wien_nicht_die_des_servers():
@@ -338,27 +333,37 @@ def test_auf_dem_papier_steht_die_zeit_in_wien_nicht_die_des_servers():
 
 
 def test_die_ausdrucke_tragen_keine_englischen_reste():
-    """#2907: Fußzeile, Seitenzahl, Urkunden-Rand und Sponsorenzeile sind deutsch."""
+    """#2907: Fußzeile, Seitenzahl, Urkunden-Rand und Sponsorenzeile sind deutsch. Schilder (#3089) haben keinen
+    Fuß, aber ein deutsches Sponsorenband und einen deutschen Zähler."""
     sponsors = [{"name": "OmniFM"}]
-    documents = [
+    lists = [
         pdf_service.pdf_participants(TURNIER, [{"id": "r1", "display_name": "buma_70", "status": "registered"}], sponsors),
         pdf_service.pdf_certificates([{"source": TURNIER, "row": {"display_name": "buma_70", "rank": 1},
                                        "category": "Gesamtwertung", "metrics": []}], sponsors),
+    ]
+    signs = [
         pdf_service.pdf_station_signs(TURNIER, [{"name": "Station A"}], sponsors),
         pdf_service.pdf_qr_sign("Winter Cup", "https://lionsquad.example/t/cup", pdf_sponsors=sponsors),
     ]
-    texts = []
-    for data in documents:
+
+    def text_of(data):
         document = pymupdf.open(stream=data, filetype="pdf")
         try:
-            texts.append(" ".join(page.get_text() for page in document))
+            return " ".join(page.get_text() for page in document)
         finally:
             document.close()
 
-    for text in texts:
+    list_texts = [text_of(data) for data in lists]
+    sign_texts = [text_of(data) for data in signs]
+    for text in list_texts:
         assert re.search(r"Erstellt am \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}", text)
         assert "PRÄSENTIERT VON UNSEREN PARTNERN" in text
-        for rest in ("Generated", "Page ", "CERTIFICATE", "PRESENTED"):
+    for text in sign_texts:
+        assert "UNTERSTÜTZTVON" in re.sub(r"\s", "", text)
+        assert "OmniFM" in text
+    for text in list_texts + sign_texts:
+        for rest in ("Generated", "Page ", "CERTIFICATE", "PRESENTED", "SUPPORTED"):
             assert rest not in text
-    assert "Seite 1" in texts[0]
-    assert "URKUNDE" in texts[1]
+    assert "Seite 1" in list_texts[0]
+    assert "URKUNDE" in list_texts[1]
+    assert "Station 1 von 1" in sign_texts[0]

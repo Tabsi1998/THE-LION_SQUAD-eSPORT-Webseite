@@ -107,8 +107,11 @@ async def test_tournament_pdfs_and_certificates_carry_the_sponsor_band(flow):
     await seed_sponsors(flow)
     tournament = await finished_tournament(flow)
     base = f"/api/exports/tournaments/{tournament['id']}"
-    for path in ("participants.pdf", "checkin.pdf", "matches.pdf", "standings.pdf"):
+    for path in ("participants.pdf", "matches.pdf", "standings.pdf"):
         assert_band(pages(await flow.get(f"{base}/{path}")))
+    # Die Check-in-Liste liegt am Einlass und braucht den Platz für Zeilen: kein Band (#3089).
+    for text, images in pages(await flow.get(f"{base}/checkin.pdf")):
+        assert BAND not in text and images == 0
 
     certificates = pages(await flow.get(f"{base}/certificates.pdf"))
     assert len(certificates) >= 1

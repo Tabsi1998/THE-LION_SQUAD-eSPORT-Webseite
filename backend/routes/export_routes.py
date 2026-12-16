@@ -317,7 +317,8 @@ async def pdf_tournament_registration_qr(slug_or_id: str, me: dict = Depends(req
     url = _pdf_absolute_url(f"/tournaments/{public_id}", branding)
     subtitle = "Anmeldung, Check-in und Turnierinfos"
     return _pdf_response(
-        pdf_qr_sign(t.get("title") or "Turnier", url, subtitle=subtitle, eyebrow="Turnier-Anmeldung", pdf_sponsors=sponsors, pdf_branding=branding),
+        pdf_qr_sign(t.get("title") or "Turnier", url, subtitle=subtitle, eyebrow="Turnier-Anmeldung", pdf_sponsors=sponsors,
+                    pdf_branding=branding, call="Scannen und anmelden"),
         f"anmeldung_qr_{public_id}.pdf",
     )
 
@@ -351,10 +352,21 @@ async def pdf_tournament_station_signs(
     if not t:
         raise HTTPException(status_code=404)
     stations = await db.stations.find({"tournament_id": t["id"]}, {"_id": 0}).sort("name", 1).to_list(500)
+    # Zweitzeile „Gerät · Spiel“ wie beim Aufsteller für die Druckerei: Spiel der Station, sonst das des Turniers.
+    game_ids = sorted({gid for gid in [t.get("game_id"), *(s.get("game_id") for s in stations)] if gid})
+    games = {
+        row["id"]: row.get("name") or ""
+        for row in await db.games.find({"id": {"$in": game_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(len(game_ids) or 1)
+    } if game_ids else {}
+    for station in stations:
+        station["game"] = games.get(station.get("game_id") or "") or games.get(t.get("game_id") or "") or ""
     sponsors = await _pdf_sponsors(db)
     branding = await _pdf_branding(db)
+    public_id = _pdf_filename_part(t.get("slug"), t.get("id"), slug_or_id, fallback="turnier")
+    qr_url = _pdf_absolute_url(f"/tournaments/{public_id}", branding)
     return _pdf_response(
-        pdf_station_signs(t, stations, pdf_sponsors=sponsors, pdf_branding=branding, orientation=orientation),
+        pdf_station_signs(t, stations, pdf_sponsors=sponsors, pdf_branding=branding, orientation=orientation,
+                          qr_url=qr_url),
         f"stationen_{orientation}_{_pdf_filename_part(t.get('slug'), t.get('id'), slug_or_id, fallback='turnier')}.pdf",
     )
 
