@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.154.0 (16.12.2026)
+
+### Neu
+
+* Mediadaten-Blatt für Sponsoren-Gespräche als PDF aus der Statistik (#3145)
+
+### Dokumentation
+
+* Entwurf Löwen-Rang neu – Rahmen, Aufstieg mit Schmieden, Prestige (#2755)
+
 ## 1.153.0 (16.12.2026)
 
 ### Neu
