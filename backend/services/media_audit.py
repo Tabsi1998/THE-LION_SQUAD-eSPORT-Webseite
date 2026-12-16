@@ -21,7 +21,7 @@ ADMIN_OWNER_ROLES = {"admin", "moderator", "tournament_admin", "club_admin", "su
 MEDIA_SCOPES = {"user", "admin", "sponsor", "branding", "gallery"}
 
 TARGETS: list[tuple[str, list[str]]] = [
-    ("settings", ["logo_url", "logo_light_url", "logo_dark_url", "share_banner_url", "mascot_url", "qr_logo_url", "favicon_url", "favicon_light_url", "favicon_dark_url", "avatar_url"]),
+    ("settings", ["logo_url", "logo_light_url", "logo_dark_url", "share_banner_url", "mascot_url", "qr_logo_url", "favicon_url", "favicon_light_url", "favicon_dark_url", "logo_wide_url", "logo_tall_url", "avatar_url"]),
     ("users", ["avatar_url", "banner_url"]),
     ("teams", ["logo_url", "banner_url"]),
     # Aufgelöste Teams (#2128, TM8): Logo und Banner bleiben, bis die Frist zum Wiederherstellen vorbei ist.
@@ -132,7 +132,8 @@ COLLECTION_LABELS = {
     "event_tallies": "Getränke-Strichliste",
 }
 FIELD_LABELS = {
-    "logo_url": "Logo", "logo_light_url": "Logo hell", "logo_dark_url": "Logo dunkel",
+    "logo_url": "Logo", "logo_light_url": "Logo hell", "logo_dark_url": "Logo dunkel", "logo_wide_url": "Logo quer",
+    "logo_tall_url": "Logo hoch",
     "share_banner_url": "Bild beim Teilen", "mascot_url": "Maskottchen", "qr_logo_url": "Logo im QR-Code",
     "favicon_url": "Favicon", "favicon_light_url": "Favicon hell", "favicon_dark_url": "Favicon dunkel",
     "avatar_url": "Profilbild", "banner_url": "Banner", "cover_url": "Titelbild", "image_url": "Bild",
@@ -182,7 +183,7 @@ FROZEN_FIELDS = ("status", "version", "scope", "scope_id")
 
 SCOPE_TARGETS: list[tuple[str, list[str], str]] = [
     ("users", ["avatar_url", "banner_url"], "user"),
-    ("settings", ["logo_url", "logo_light_url", "logo_dark_url", "share_banner_url", "mascot_url", "qr_logo_url", "favicon_url", "favicon_light_url", "favicon_dark_url", "avatar_url"], "branding"),
+    ("settings", ["logo_url", "logo_light_url", "logo_dark_url", "share_banner_url", "mascot_url", "qr_logo_url", "favicon_url", "favicon_light_url", "favicon_dark_url", "logo_wide_url", "logo_tall_url", "avatar_url"], "branding"),
     ("sponsors", ["logo_url"], "sponsor"),
     ("gallery_albums", ["cover_url"], "gallery"),
     ("gallery_photos", ["image_url", "thumbnail_url", "video_url"], "gallery"),
