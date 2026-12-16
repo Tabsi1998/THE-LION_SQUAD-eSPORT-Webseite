@@ -2,7 +2,7 @@
 Seite, reproduzierbar aus der Fassung, Text sicher gesetzt."""
 import pytest
 
-from pdf_service import MARK_INK, pdf_league_rules, pdf_rules_inline
+from pdf_service import FONT_MONO, MARK_INK, pdf_league_rules, pdf_rules_inline
 
 pymupdf = pytest.importorskip("pymupdf", reason="pymupdf liest die erzeugten Seiten")
 
@@ -131,7 +131,7 @@ def test_a_broken_upload_stays_a_hint_and_does_not_break_the_file(tmp_path, monk
 
 def test_inline_marks_become_only_our_own_tags():
     assert pdf_rules_inline("**fett** *schräg* `code` ~~weg~~ ++unter++") == (
-        '<b>fett</b> <i>schräg</i> <font face="Courier">code</font> <strike>weg</strike> <u>unter</u>')
+        f'<b>fett</b> <i>schräg</i> <font face="{FONT_MONO}">code</font> <strike>weg</strike> <u>unter</u>')
     assert pdf_rules_inline("a <b>c</b> & d") == "a &lt;b&gt;c&lt;/b&gt; &amp; d"
     assert pdf_rules_inline("[Seite](https://example.org/a?b=1&c=2)") == (
         '<a href="https://example.org/a?b=1&amp;c=2" color="#125B7B"><u>Seite</u></a>')

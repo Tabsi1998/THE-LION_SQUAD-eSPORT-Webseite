@@ -31,16 +31,8 @@ from services import pdf_style  # noqa: E402
 
 pymupdf = pytest.importorskip("pymupdf", reason="pymupdf liest die erzeugten PDFs")
 
-SCREEN_FONTS = {
-    pdf_style.embedded_name(font)
-    for font in (
-        pdf_style.FONT,
-        pdf_style.FONT_BOLD,
-        pdf_style.FONT_ITALIC,
-        pdf_style.FONT_MONO,
-    )
-}
-PRINT_FONTS = {pdf_style.embedded_name(font) for font in pdf_style.PRINT_FONT_FILES}
+# Stil 2: jedes PDF nimmt nur die Vereinsschriften Asap und Rajdhani, eingebettet - kein Helvetica, kein Courier.
+CLUB_FONTS = {pdf_style.embedded_name(font) for font in pdf_style.PRINT_FONT_FILES}
 BUILDERS = pdf_catalog.builders()
 
 
@@ -59,10 +51,13 @@ def test_every_pdf_carries_the_style_mark(built, name):
 def test_every_pdf_uses_only_the_fonts_of_the_style(built, name):
     doc = pymupdf.open(stream=built[name], filetype="pdf")
     used = {font[3].split("+", 1)[-1] for page in doc for font in page.get_fonts()}
-    # Druck, Urkunde (Premium-Layout) und Schilder setzen die Vereinsschriften (Asap, Rajdhani), die Listen noch die
-    # Bildschirmschriften.
-    allowed = PRINT_FONTS if name.startswith(("druck-", "schild-", "urkunde")) else SCREEN_FONTS
-    assert used and used <= allowed, (name, used - allowed)
+    assert used and used <= CLUB_FONTS, (name, used - CLUB_FONTS)
+
+
+def test_the_screen_fonts_are_the_club_fonts():
+    """Kein Rückfall auf die eingebauten PDF-Schriften: Text, Fett, Kursiv und Festbreite sind Asap, Zahlen Rajdhani."""
+    for font in (pdf_style.FONT, pdf_style.FONT_BOLD, pdf_style.FONT_ITALIC, pdf_style.FONT_MONO, pdf_style.FONT_NUM):
+        assert font in pdf_style.PRINT_FONT_FILES, font
 
 
 SIGNS = sorted(name for name in BUILDERS if name.startswith("schild-"))
@@ -126,7 +121,9 @@ def test_the_paper_wordmark_turns_white_into_ink():
 def test_the_checkin_list_has_a_note_column_and_no_sponsor_band(built):
     doc = pymupdf.open(stream=built["turnier-checkin"], filetype="pdf")
     text = doc[0].get_text()
-    assert "Notiz" in text and "Unterschrift" in text
+    # Spaltenköpfe gesperrt in Versalien (wie die übrigen Listen) - ohne Leerraum verglichen.
+    flat = re.sub(r"\s", "", text)
+    assert "NOTIZ" in flat and "UNTERSCHRIFT" in flat
     assert "PRÄSENTIERT VON UNSEREN PARTNERN" not in text
     for sponsor in pdf_catalog.SPONSORS:
         assert sponsor["name"] not in text
@@ -255,3 +252,96 @@ def test_the_guard_would_catch_an_own_style():
     assert not any(
         pattern.search('data = [["#", "Spieler"]]') for pattern in FORBIDDEN.values()
     )
+
+
+# ---------------------------------------------------------------- Kopf, Fuß, Tabellen, Band (Stil 2, #3089 Teil 2b)
+
+# PDFs mit Kopf und Fuß -> Dokumentart rechts im Kopf. Der Text ist gesperrt gesetzt, darum ohne Leerzeichen verglichen.
+FRAMED = {
+    "turnier-teilnehmer": "TEILNEHMERLISTE",
+    "turnier-checkin": "CHECK-IN-LISTE",
+    "turnier-matchplan": "SPIELPLAN",
+    "turnier-tabelle": "TABELLE",
+    "liga-gesamtwertung": "GESAMTWERTUNG",
+    "fastlap-rangliste": "RANGLISTE",
+    "liga-regelwerk": "REGELWERK",
+    "sponsor-bericht": "BERICHT",
+    "sponsor-bericht-auskunft": "BERICHT",
+    "mediadaten": "MEDIADATEN",
+    "mediadaten-wenig": "MEDIADATEN",
+}
+# Regelwerk, Bericht und Mediadaten: kein fremder Sponsor im Dokument; Check-in-Liste: der Platz gehört den Zeilen
+# (#3151).
+WITHOUT_BAND = {"liga-regelwerk", "sponsor-bericht", "sponsor-bericht-auskunft", "mediadaten", "mediadaten-wenig",
+                "turnier-checkin"}
+
+
+def _pages(data: bytes) -> list[str]:
+    doc = pymupdf.open(stream=data, filetype="pdf")
+    try:
+        return [re.sub(r"\s", "", page.get_text()) for page in doc]
+    finally:
+        doc.close()
+
+
+@pytest.mark.parametrize("name", sorted(FRAMED))
+def test_every_framed_page_names_its_kind_and_counts_its_pages(built, name):
+    pages = _pages(built[name])
+    for number, text in enumerate(pages, 1):
+        assert FRAMED[name] in text, (name, number)
+        assert f"Seite{number}von{len(pages)}" in text, (name, number)
+        # Sponsorbericht und Mediadaten tragen links die Vereinszeile aus den Vereinsdaten (Anschrift, ZVR) statt der kurzen.
+        if not name.startswith(("sponsor-bericht", "mediadaten")):
+            assert "THELIONSQUAD-eSPORTS" in text, (name, number)
+
+
+@pytest.mark.parametrize("name", sorted(FRAMED))
+def test_the_band_is_where_it_belongs(built, name):
+    text = "".join(_pages(built[name]))
+    assert ("UNTERSTÜTZTVON" in text) is (name not in WITHOUT_BAND), name
+    assert "PRÄSENTIERTVON" not in text, "das alte Textband"
+
+
+def test_the_paper_logo_shows_the_lion():
+    """Die Papier-Fassung hat kein Weiß mehr - im Original ist der Löwe weiß und verschwindet auf Papier."""
+    from PIL import Image
+
+    for path in (pdf_style.PAPER_WORDMARK, pdf_style.PAPER_MASCOT):
+        with Image.open(path) as source:
+            image = source.convert("RGBA")
+        white = sum(1 for r, g, b, a in image.getdata() if a > 128 and min(r, g, b) > 200)
+        ink = sum(1 for r, g, b, a in image.getdata() if a > 128 and max(r, g, b) < 60)
+        assert white == 0 and ink > 1000, path.name
+
+
+def test_the_head_takes_the_paper_logo_first():
+    import pdf_service
+
+    branding = {"logo_url": "/assets/brand/tls-wordmark.png", "logo_light_url": "/assets/brand/tls-favicon-light.png"}
+    assert pdf_service._light_brand_path(branding) == pdf_style.PAPER_WORDMARK
+
+
+def test_tables_have_no_vertical_lines_and_rows_of_seven_and_a_half_mm():
+    table = pdf_style.list_table(
+        ["Platz", "Name", "Pkt"],
+        [["1", "A", "9"], ["2", "B", "8"], ["3", "C", "7"], ["4", "D", "6"]],
+        [40, 200, 40],
+        numbers=[2], rank=0, name=1, zones=["promotion", None, None, "relegation"],
+    )
+    commands = [command[0] for command in table._linecmds]
+    assert not {"GRID", "INNERGRID", "BOX", "OUTLINE", "LINEBEFORE", "LINEAFTER"} & set(commands), commands
+    assert set(table._rowHeights) == {pdf_style.ROW_H}
+    # Platz 1-3 mit Punkt und fettem Namen, Platz 4 ohne.
+    assert all(isinstance(row[0], pdf_style.RankCell) for row in table._cellvalues[1:])
+    fonts = [table._cellStyles[row][1].fontname for row in range(1, 5)]
+    assert fonts == [pdf_style.FONT_BOLD] * 3 + [pdf_style.FONT]
+    # Zone: farbige Linie unter der letzten Zeile der Zone, keine eingefärbte Zeile.
+    zone_lines = [cmd for cmd in table._linecmds if cmd[0] == "LINEBELOW" and cmd[4] in pdf_style.ZONE_COLORS.values()]
+    assert [(cmd[1][1], cmd[3]) for cmd in zone_lines] == [(1, 1.2), (4, 1.2)]
+
+
+def test_a_long_name_shrinks_before_it_is_cut():
+    text, size = pdf_style.fit_cell("Ein ziemlich langer Name", 100)
+    assert text == "Ein ziemlich langer Name" and pdf_style.CELL_MIN_SIZE <= size < pdf_style.CELL_SIZE
+    text, size = pdf_style.fit_cell("Ein wirklich sehr, sehr langer Name, der nie passt", 100)
+    assert text.endswith("…") and size == pdf_style.CELL_MIN_SIZE

@@ -1,7 +1,19 @@
 # PDF-Stil: ein Schema für alle PDFs, Premium-Urkunde (#3089)
 
 Vorgabe vom Design für jedes PDF, das die Website selbst erzeugt (`backend/pdf_service.py`). Die Musterseiten zeichnet
-`scripts/make_pdf_style_samples.py` mit genau den Werten unten. Umgesetzt sind bisher die Urkunde (`pdf_certificates`, Teil 2a) und die Schilder (#3151); die übrigen Muster folgen in eigenen PRs.
+`scripts/make_pdf_style_samples.py` mit genau den Werten unten.
+
+**Stand der Umsetzung** (alle Werte in `backend/services/pdf_style.py`, Kennung „PDF-Stil 2“):
+
+- Umgesetzt: Vereinsschriften in allen PDFs (kein Helvetica/Courier mehr), Kopf mit Papier-Wortmarke und Dokumentart,
+  Titelblock, Fuß mit „Seite x von y“, Tabellen (`list_table`), Sponsorenband mit Logos, Hinweis-Kasten,
+  Kennzahl-Kacheln, Türkis-Änderungskante im Regelwerk, Spielplan mit Zwischenkopf je Runde.
+- Schilder und die Check-in-Sonderregeln (Notiz-Spalte, 9-mm-Zeilen, kein Band) kamen mit #3151; die Check-in-Liste
+  trägt jetzt zusätzlich Kopf, Titelblock und gesperrte Spaltenköpfe dieses Stils. Das Mediadaten-Blatt (#3145) hat
+  Kopf und Fuß wie der Sponsorbericht, ohne Band.
+- Premium-Urkunde (`pdf_certificates`, Teil 2a) kam mit #3153.
+- `test_pdf_style_unit.py` prüft Kennung, Schriften, Dokumentart und „Seite x von y“ auf jeder Seite, wo das Band
+  hingehört, die Papier-Wortmarke und die Tabellenregeln.
 
 ```bash
 python scripts/make_pdf_style_samples.py   # schreibt die PNGs nach docs/assets/pdf-stil/

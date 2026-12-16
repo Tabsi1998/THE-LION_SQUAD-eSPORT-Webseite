@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from dolibarr_fake import API_KEY, BASE_URL, FakeDolibarr  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import dolibarr_client, sponsor_report  # noqa: E402
+from services import dolibarr_client, pdf_style, sponsor_report  # noqa: E402
 from services.secret_store import encrypt_secret  # noqa: E402
 
 TODAY = date(2026, 9, 25)
@@ -323,7 +323,8 @@ async def test_pdf_holds_the_key_facts_and_saves_the_draft(flow, fake):
     assert reply.headers["content-type"] == "application/pdf" and reply.content.startswith(b"%PDF")
     assert reply.headers["content-disposition"] == 'attachment; filename="Sponsoring-Musterbau-GmbH-2027.pdf"'
     text = pdf_text(reply.content)
-    for expected in ("SPONSORING", "Musterbau GmbH", "Zeitraum 01.01.2026 – 31.12.2026", "Stufe Gold", "Betrag 1.000 €", "Erika Beispiel",
+    # Der Kicker „SPONSORING-BERICHT“ ist gesperrt gesetzt; der Titel steht auch im Fuß.
+    for expected in ("Sponsoring-Bericht 2026", "Musterbau GmbH", "Zeitraum 01.01.2026 – 31.12.2026", "Stufe Gold", "Betrag 1.000 €", "Erika Beispiel",
                      "Testverein Löwen", "ZVR 123456789", "Leistungsnachweis", "Frühjahrs-LAN", "Sommerfest", "Mario Kart Cup",
                      "Smash Night: Runden 1 und 2", "Rollup bei der Frühjahrsmesse", "Der Verein in Zahlen", "Besuche im Monat",
                      "Verlängerungsangebot", "Nächste Laufzeit: 01.01.2027 – 31.12.2027", "danke für ein starkes Jahr!",
@@ -539,7 +540,8 @@ def test_pdf_layout_footer_widths_headings_and_numbers():
     assert "Event-Seiten mit Logo (150)" in " ".join(first.split()) and "LAN-Party Nummer 0 " in first
     tint = [drawing["rect"] for page in doc for drawing in page.get_drawings()
             if drawing.get("fill") and all(abs(a - b) < 0.01 for a, b in zip(drawing["fill"], (0.953, 0.965, 0.976)))]
-    assert tint and min(rect.x0 for rect in tint) >= 2 * 28.3465 + 6 - 0.5
+    # Kästen stehen bündig mit Kopf und Fuß am Rand (Stil 2), nie davor.
+    assert tint and min(rect.x0 for rect in tint) >= pdf_style.MARGIN - 0.5
     text = " ".join("\n".join(page.get_text() for page in doc).split())
     assert text.count("100.000.000+") == 3
 
