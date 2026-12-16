@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.148.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.148.0...v1.148.1) (2026-12-16)
+
+
+### Dokumentation
+
+* Hilfe-Bilder und Doku-Screenshots in der Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 neu aufgenommen ([#2945](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2945)) ([70178c3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/70178c347fdf74c744f4a28506ad9646d0b00a67))
+
 ## 1.148.0 (16.12.2026)
 
 ### Neu
