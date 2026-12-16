@@ -298,3 +298,51 @@ test("Reichweite: ohne Messung der Satz des Servers statt einer Null", async () 
   expect(reach).toHaveTextContent(notes[0]);
   expect(reach).not.toHaveTextContent("0 Klicks");
 });
+
+// Reichweite des Vereins (#3122): Sätze vom Server unter „Zahlen“, per Haken aus dem PDF - ohne Zahlen ein klarer Satz.
+test("Reichweite des Vereins: Zeilen sehen und per Haken aus dem PDF nehmen", async () => {
+  const clubReach = [
+    { key: "club:search", text: "Unsere Website erschien 2.400-mal in den Google-Suchergebnissen, 100 Besuche kamen von dort." },
+    { key: "club:tournaments", text: "2 Turniere des Vereins mit zusammen 30 Anmeldungen." },
+  ];
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, club_reach: clubReach } });
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-zahlen"));
+  const club = screen.getByTestId("sponsor-report-club-reach");
+  expect(club).toHaveTextContent("2.400-mal in den Google-Suchergebnissen");
+  fireEvent.click(within(club).getByTestId("sponsor-report-keep-club:search"));
+  expect(screen.getByTestId("sponsor-report-tab-dirty-zahlen")).toBeInTheDocument();
+  expect(screen.queryByTestId("sponsor-report-tab-dirty-leistungen")).toBeNull();
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalled());
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["club:search"]);
+});
+
+test("Reichweite des Vereins: ohne Zahlen ein Satz statt einer Null", async () => {
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-zahlen"));
+  expect(screen.getByTestId("sponsor-report-club-reach")).toHaveTextContent("noch keine Zahlen zur Reichweite des Vereins");
+});
+
+test("Nur Auskunft: ohne Betrag und Angebot, so geht es ans PDF", async () => {
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  const panel = screen.getByRole("tabpanel", { name: "Eckdaten" });
+  expect(within(panel).getByTestId("sponsor-report-current-amount")).toBeInTheDocument();
+  fireEvent.click(within(panel).getByTestId("sponsor-report-info-only"));
+  expect(within(panel).queryByTestId("sponsor-report-current-amount")).toBeNull();
+  expect(screen.getByTestId("sponsor-report-tab-dirty-eckdaten")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-angebot"));
+  const offer = screen.getByRole("tabpanel", { name: "Angebot" });
+  expect(offer).toHaveTextContent("Nur Auskunft: Im PDF steht kein Angebot.");
+  expect(within(offer).queryByTestId("sponsor-report-offer-tier")).toBeNull();
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalled());
+  expect(apiMock.post.mock.calls.at(-1)[1].info_only).toBe(true);
+});

@@ -430,7 +430,8 @@ Gut zu wissen:
   geöffnet“.
 - **Mitglieder neu** zählt nur einen Beginn, der auf den Tag genau bekannt ist.
 - **Search Console** hinkt zwei bis drei Tage hinterher. Die **Verfügbarkeit** gibt es ab dem Tag der Einrichtung.
-- Die Reichweite eines einzelnen Sponsors mit Bericht steht weiter unter Verein → Sponsoren.
+- Die Reichweite eines einzelnen Sponsors mit Bericht steht weiter unter Verein → Sponsoren. Suche, Turniere und App aus dieser
+  Statistik stehen dort im Sponsoring-Bericht als **Reichweite des Vereins** (#3122), nur als Auskunft.
 
 ## 4. Wenn etwas nicht klappt
 

@@ -413,7 +413,8 @@ es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am R
   **Zeitraum des Berichts** (Vorgabe: die Laufzeit; ohne Laufzeit-Beginn ab dem Tag, an dem der Sponsor angelegt wurde; gezählt
   wird nie vor dem Sponsor selbst, auch wenn du früher wählst), der **Betrag** – der Preis der
   Dolibarr-Leistung der Stufe (`SPO-GOLD` …) oder ein eigener – und die Vereinsdaten (Name, Anschrift, ZVR, Kontakt) aus Dolibarr
-  bzw. aus **Verein → Vereinsdaten**.
+  bzw. aus **Verein → Vereinsdaten**. Mit dem Haken **Nur Auskunft** (#3122) fehlen im PDF Betrag, Paket, Preise und das ganze
+  Angebot – etwa als Zwischenbericht mitten in der Laufzeit. Der Reiter **Angebot** bleibt dann leer.
 - **Reichweite in Zahlen** (#1955, im PDF ganz oben im Leistungsnachweis): **Klicks** auf die Website des Sponsors über sein Logo
   (mit Aufteilung nach Stelle), wie oft das Logo **im Bild** war (Sponsorenseite, Event-Seiten) und die **Bildzeit am TV** – zusammengerechnet über alle Bildschirme, als Tabelle je Turnier bzw.
   Event (das Event eines Turniers steht dahinter). In leichten Sätzen, etwa „42 Klicks auf deine Website über dein Logo bei uns“.
@@ -434,13 +435,20 @@ es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am R
   stehen in jedem Bericht, in dessen Zeitraum ihr Datum fällt.
 - **Zahlen:** dieselben gezählten Zahlen wie bei „Sponsor werden“ (null fällt weg) und eigene Zahlen nur für diesen Bericht,
   vorbelegt mit denen von „Sponsor werden“.
+- **Reichweite des Vereins** (#3122, im Reiter **Zahlen**, im PDF zwischen Leistungsnachweis und Vereinszahlen): was der ganze
+  Verein im Zeitraum erreicht hat, aus der [Statistik](admin.md) – wie oft die Website in den **Google-Suchergebnissen** stand
+  und wie viele Besuche von dort kamen (Search Console; beginnt die Messung im Zeitraum, steht „erfasst seit …“ dabei), die
+  **Turniere** des Vereins mit ihren Anmeldungen (öffentlich, ohne Liga-Staffeln, schon begonnen) und auf wie vielen Geräten die
+  **LionsAPP** mit Benachrichtigungen angemeldet ist (Stand des Berichts). Nur Summen, nur Auskunft. Eine Quelle ohne Zahl fehlt,
+  statt als 0 dazustehen. Website-Besuche, Follower und Installationen aus den App-Stores kommen dazu, sobald die Statistik
+  sie sammelt. Jede Zeile hat einen Haken.
 - **Angebot:** **Nächste Laufzeit** (Vorgabe: der Tag nach dem Ende bis ein Jahr später; leer = „nach Vereinbarung“), **Stufe** mit
   Preis aus Dolibarr oder eigenem Preis, die Leistungen der Stufe aus „Sponsor werden“ als Vorschau, auf Wunsch die nächsthöhere
   Stufe als **Upgrade-Vorschlag** und ein **persönlicher Text** vor dem Angebot (Leerzeile = neuer Absatz).
 
 **Entwurf speichern** hält alles je Sponsor fest; **PDF herunterladen** und **PDF ansehen** speichern den Entwurf mit, damit derselbe
 Bericht später wieder entsteht. Dateiname `Sponsoring-<Sponsor>-<Jahr>.pdf`, das Jahr ist das der nächsten Laufzeit. Das PDF
-trägt die Ansprechperson und den Betrag – es ist für den Sponsor, nicht für die Öffentlichkeit. Den Bericht macht, wer den Bereich
+trägt die Ansprechperson und (ohne „Nur Auskunft“) den Betrag – es ist für den Sponsor, nicht für die Öffentlichkeit. Den Bericht macht, wer den Bereich
 **Inhalte** oder **Finanzen** hat (je mit Zwei-Faktor). Mit Finanzen allein siehst du die Sponsoren nur lesend: Anlegen, Bearbeiten,
 „Sponsor werden“ und die Dolibarr-Anbindung bleiben bei Inhalte. Das Protokoll nennt nur, wer wann gespeichert oder ein PDF erstellt hat. Wird ein
 Sponsor gelöscht, gehen Entwurf und Ergänzungen mit. Preise und Vereinsdaten aus Dolibarr: [Dolibarr](../DOLIBARR.md).

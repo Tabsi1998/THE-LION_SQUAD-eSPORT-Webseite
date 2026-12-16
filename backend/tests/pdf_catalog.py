@@ -147,7 +147,7 @@ def _photo() -> Image.Image:
     return image
 
 
-def _sponsor_report() -> dict:
+def _sponsor_report(info_only: bool = False) -> dict:
     from services import sponsor_report
 
     today = date(2026, 9, 25)
@@ -164,6 +164,7 @@ def _sponsor_report() -> dict:
         {"numbers": [{"value": "1.200", "label": "Besucher am Probe-Turnier"}]},
         today,
     )
+    draft["info_only"] = info_only
     proof = {
         "start": "2026-01-01",
         "end": "2026-12-31",
@@ -204,6 +205,10 @@ def _sponsor_report() -> dict:
         price_state={"by_tier": {}},
         club=club,
         now=today,
+        club_reach=[
+            "Unsere Website erschien 12.400-mal in den Google-Suchergebnissen, 830 Besuche kamen von dort.",
+            "6 Turniere des Vereins mit zusammen 140 Anmeldungen.",
+        ],
     )
 
 
@@ -269,6 +274,9 @@ def builders() -> dict[str, Callable[[], bytes]]:
             **kw,
         ),
         "liga-regelwerk": lambda: p.pdf_league_rules(RULES, pdf_branding=BRANDING),
+        "sponsor-bericht-auskunft": lambda: p.pdf_sponsor_report(
+            _sponsor_report(info_only=True), pdf_branding=BRANDING
+        ),
         "sponsor-bericht": lambda: p.pdf_sponsor_report(
             _sponsor_report(), pdf_branding=BRANDING
         ),

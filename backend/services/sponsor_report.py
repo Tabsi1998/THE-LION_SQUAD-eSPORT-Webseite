@@ -200,7 +200,7 @@ def default_draft(sponsor: dict, offer: dict, now: date) -> dict:
         "numbers": [dict(row) for row in offer.get("numbers") or []][:NUMBERS_MAX],
         "current_amount": None, "offer_tier": tier_of(sponsor), "offer_amount": None,
         "offer_start": offer_start.isoformat() if offer_start else None, "offer_end": offer_end.isoformat() if offer_end else None,
-        "upgrade": True, "upgrade_amount": None, "personal_text": "",
+        "upgrade": True, "upgrade_amount": None, "personal_text": "", "info_only": False,
     }
 
 
@@ -232,6 +232,8 @@ def clean_draft(body: dict, auto_keys) -> dict:
         "upgrade": body.get("upgrade") is not False,
         "upgrade_amount": _as_amount(body.get("upgrade_amount")),
         "personal_text": str(body.get("personal_text") or "").strip()[:PERSONAL_TEXT_MAX],
+        # Nur Auskunft (#3122): ohne Betrag, Paket und Angebot - etwa als Zwischenbericht mitten in der Laufzeit.
+        "info_only": body.get("info_only") is True,
     }
 
 
@@ -569,8 +571,10 @@ def _package(tier: str | None, amount, benefits: list[dict], prices: dict) -> di
 
 
 def document(*, sponsor: dict, draft: dict, proof_data: dict, items: list[dict], counted: dict, labels: dict, benefits: list[dict],
-             price_state: dict, club: dict, now: date) -> dict:
-    """Alles, was ins PDF kommt - fertige Texte, ohne Datenbank. Abgewähltes (``excluded``) fehlt."""
+             price_state: dict, club: dict, now: date, club_reach: list[str] | None = None) -> dict:
+    """Alles, was ins PDF kommt - fertige Texte, ohne Datenbank. Abgewähltes (``excluded``) fehlt. ``club_reach`` sind die Sätze
+    zur Reichweite des Vereins (``sponsor_report_club.lines``). Mit ``info_only`` fehlen Betrag und Angebot ganz (#3122)."""
+    info_only = bool(draft.get("info_only"))
     excluded = set(draft.get("excluded") or [])
     keep = [row for row in proof_data.get("placements") or [] if row["key"] not in excluded]
     by_tier = price_state.get("by_tier") or {}
@@ -581,7 +585,7 @@ def document(*, sponsor: dict, draft: dict, proof_data: dict, items: list[dict],
     term = range_text(sponsor.get("contract_start"), sponsor.get("contract_end"))
     if term:
         facts.append({"label": "Laufzeit", "value": term})
-    if current is not None:
+    if current is not None and not info_only:
         facts.append({"label": "Betrag", "value": euro(current)})
     if contact:
         facts.append({"label": "Ansprechperson", "value": "\n".join(str(part).strip() for part in contact)})
@@ -616,8 +620,10 @@ def document(*, sponsor: dict, draft: dict, proof_data: dict, items: list[dict],
             "items": [{"day": day_text(row["day"]), "event": row.get("event_name") or "", "text": row["text"]} for row in chosen_items],
             "reach": sponsor_report_reach.lines(proof_data.get("reach"), excluded),
         },
+        "club_reach": list(club_reach or []),
         "numbers": _numbers(draft, counted, labels),
-        "offer": {
+        "info_only": info_only,
+        "offer": None if info_only else {
             "term": range_text(draft.get("offer_start"), draft.get("offer_end")),
             "personal_text": draft.get("personal_text") or "",
             "package": _package(offer_tier, offer_amount, benefits, by_tier),

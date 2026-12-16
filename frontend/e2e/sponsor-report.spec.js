@@ -44,6 +44,11 @@ const VIEW = {
     { key: "platinum", label: "Platin", amount: 1500, ref: "SPO-PLATIN", benefits: { count: 6, includes: ["Bronze", "Silber", "Gold"], groups: [group("Website", "Prominenteste Logo-Platzierung")] } },
     { key: "main", label: "Hauptsponsor", amount: null, ref: "SPO-INDIVIDUELL", benefits: { count: 0, includes: [], groups: [] } },
   ],
+  club_reach: [
+    { key: "club:search", text: "Unsere Website erschien 12.400-mal in den Google-Suchergebnissen, 830 Besuche kamen von dort." },
+    { key: "club:tournaments", text: "6 Turniere des Vereins mit zusammen 140 Anmeldungen." },
+    { key: "club:app", text: "Die LionsAPP ist auf 95 Geräten mit Benachrichtigungen angemeldet (Stand des Berichts)." },
+  ],
   club: { name: "Testverein Löwen", address: ["Teststraße 1", "6410 Testdorf"], zvr: "123456789", email: "office@verein.test", web: "lionsquad.at", source: "dolibarr" },
   event_choices: [
     { id: "e6", name: "Sommerfest mit Grillabend und Turnier für Familien", day: "2026-07-01" },
@@ -144,6 +149,10 @@ for (const [label, width, height] of WIDTHS) {
 
       await sheet.getByTestId("sponsor-report-tab-zahlen").click();
       await expect(sheet.getByRole("tabpanel", { name: "Zahlen" })).toContainText("Mitglieder: 42");
+      // Reichweite des Vereins (#3122): Sätze aus der Statistik, mit Haken.
+      await expect(sheet.getByTestId("sponsor-report-club-reach")).toContainText("12.400-mal in den Google-Suchergebnissen");
+      await expect(sheet.getByTestId("sponsor-report-keep-club:app")).toBeChecked();
+      expect(await overflow(page)).toBeLessThanOrEqual(2);
       await shot(page, `sponsor-report-${width}-3-zahlen`);
 
       await sheet.getByTestId("sponsor-report-tab-angebot").click();
