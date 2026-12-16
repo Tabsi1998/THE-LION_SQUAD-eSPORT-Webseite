@@ -106,7 +106,7 @@ die Zwei-Faktor-Anmeldung bestätigt ist (Moderation ausgenommen).
 
 | Gruppe | Einträge (Bereich) |
 | --- | --- |
-| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) |
+| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) |
 | **Verein** | Vereinsdaten (Vereinsverwaltung: Stammdaten und Kontakt; System: auch Rechtstexte) · Über uns, Sponsoren, Partner, Referenzen, Serien (Redaktion) · Vorstand, Kontakt-Inbox (Vereinsverwaltung) |
 | **Mitglieder** | Mitglieder (mit dem Reiter Öffentliche Profile), Bewerbungen, Mitgliedervorteile, Dokumente, Einlass (Versammlung), Alle Benutzer (Vereinsverwaltung) · Dolibarr (Vereinsverwaltung, System) |
 | **Finanzen** | Finanzübersicht (Finanzen) |
@@ -408,6 +408,29 @@ kommt, zählt in der Gruppe „Weitere Fehler (Obergrenze)“.
 wir sind dran“**. Sie schaltet von selbst um und nennt keine Einzelheiten; geprüft werden Website, Server und Datenbank.
 Verlinkt ist sie klein in der Fußzeile und auf den Fehlerseiten. Grenze: Die Prüfung läuft auf demselben Server – fällt der ganze Server aus,
 meldet sie nichts. Dafür braucht es eine Prüfung von außen ([Betrieb](../BETRIEB.md#externe-überwachung)).
+
+### 3.11 Statistik: die Zahlen des Vereins an einem Ort
+
+**Wo:** Admin → Übersicht → **Statistik**. Nur mit dem Bereich Vereinsverwaltung oder System.
+
+Oben stehen acht Kacheln: Mitglieder, neue Konten, Turniere, App-Nutzung, Sponsoren-Anzeigen und -Klicks, Verfügbarkeit
+und Klicks aus der Google-Suche. Darunter folgt je Quelle ein eigener Abschnitt. Alles sind Summen, ohne Namen.
+
+1. **Zeitraum** wählen: 7, 30 oder 90 Tage, dieses Jahr – oder Von und Bis selbst setzen (höchstens ein Jahr).
+2. **CSV** lädt dieselben Zahlen als Tabelle, etwa für den Vorstand oder einen Förderantrag.
+3. **Jetzt abrufen** holt Uptime Kuma und die Search Console sofort. Sonst passiert das jeden Morgen von selbst.
+
+Jede externe Quelle zeigt ihren Stand: **Verbunden**, **Fehler** (mit Grund, die alten Zahlen bleiben) oder **Nicht
+eingerichtet**. Eingerichtet wird am Server, nicht hier – die Schritte stehen in
+[Betrieb: Statistik-Übersicht](../BETRIEB.md#statistik-übersicht-3090).
+
+Gut zu wissen:
+
+- **App** zählt nur Geräte mit erlaubten Benachrichtigungen. Die App meldet sich bei jedem Öffnen, daher „im Zeitraum
+  geöffnet“.
+- **Mitglieder neu** zählt nur einen Beginn, der auf den Tag genau bekannt ist.
+- **Search Console** hinkt zwei bis drei Tage hinterher. Die **Verfügbarkeit** gibt es ab dem Tag der Einrichtung.
+- Die Reichweite eines einzelnen Sponsors mit Bericht steht weiter unter Verein → Sponsoren.
 
 ## 4. Wenn etwas nicht klappt
 

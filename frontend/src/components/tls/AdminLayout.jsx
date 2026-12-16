@@ -3,7 +3,7 @@ import { INTEGRATIONS, MENU_INTEGRATIONS } from "@/lib/integrations";
 import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/tls/Logo";
-import { LayoutDashboard, Trophy, Gamepad2, Users as UsersIcon, CalendarDays, Flag, Building2, Newspaper, LogOut, ExternalLink, Menu, X, Code2, Star, Crown, Gift, Image as ImageIcon, Award, Inbox, UserCheck, Medal, FolderOpen, FileText, AlertTriangle, Handshake, BellRing, Search, Server, QrCode, Activity, MessagesSquare, ChevronDown, Sticker, Smartphone, Link2, Wallet, BookOpen, Mail, Palette, Share2, LogIn, Sparkles, CalendarHeart, Egg, ScanLine, Tv, ShieldCheck, ClipboardList, ShoppingBag, Globe, Layers, Repeat, TrendingUp, MessageSquareText, CalendarClock } from "lucide-react";
+import { LayoutDashboard, Trophy, Gamepad2, Users as UsersIcon, CalendarDays, Flag, Building2, Newspaper, LogOut, ExternalLink, Menu, X, Code2, Star, Crown, Gift, Image as ImageIcon, Award, Inbox, UserCheck, Medal, FolderOpen, FileText, AlertTriangle, Handshake, BellRing, Search, Server, QrCode, Activity, MessagesSquare, ChevronDown, Sticker, Smartphone, Link2, Wallet, BookOpen, Mail, Palette, Share2, LogIn, Sparkles, CalendarHeart, Egg, ScanLine, Tv, ShieldCheck, ClipboardList, ShoppingBag, Globe, Layers, Repeat, TrendingUp, MessageSquareText, CalendarClock, BarChart3 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePublicSiteSettings } from "@/hooks/usePublicSiteSettings";
 import { OfflineBar } from "@/components/tls/OfflineBar";
@@ -22,6 +22,8 @@ export const ADMIN_GROUPS = [
       { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, areas: ["tournaments", "leagues", "content", "club", "finance", "system"] },
       // „Mein Dienst“ (#1352): eigene Einsätze und Aufgaben - für Helfer mit Einsatz und für die Moderation ohne Verwaltung.
       { to: "/admin/dienst", label: "Mein Dienst", icon: ClipboardList, duty: true },
+      // Statistik (#3090): eigene Zahlen, Sponsoren, Uptime Kuma, Search Console - nur Summen, für Verein oder System.
+      { to: "/admin/statistik", label: "Statistik", icon: BarChart3, areas: ["club", "system"] },
     ],
   },
   {
@@ -169,6 +171,7 @@ export const ADMIN_GROUPS = [
 const ADMIN_SEARCH_TERMS = {
   "/admin/integrations": ["verbindungen", "alle verbindungen", "übersicht", "aktiv", "fehlt", "nicht lesbar", "schlüssel", "schluessel", "encryption", "settings_encryption_key", "verbindung weg"],
   "/admin": ["home", "start", "control"],
+  "/admin/statistik": ["kennzahlen", "zahlen", "auswertung", "reichweite", "uptime", "kuma", "verfügbarkeit", "search console", "google suche", "suchbegriffe", "sponsoren-klicks", "anzeigen", "vorstand"],
   "/admin/dienst": ["dienst", "einsatz", "einsätze", "helfer", "aufgaben", "meine turniere"],
   "/admin/ops": ["fehler", "tempo", "langsam", "monitoring", "betrieb", "errors", "vitals", "checks", "ampel", "alarme", "logs", "ereignisse", "audit", "audit logs", "aktionen", "adminaktionen", "app-logs", "client-logs", "abstuerze", "abstürze", "versandlogs", "mail logs", "zugestellt", "bounce", "csv", "export", "aufbewahrung", "diagnose"],
   "/admin/app-releases": ["app", "apk", "release", "version", "update", "build", "lionsapp"],

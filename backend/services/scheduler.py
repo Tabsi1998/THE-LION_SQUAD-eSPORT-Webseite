@@ -410,6 +410,17 @@ async def _safe_spam_digest():
         _log_task_failure("spam_digest", exc)
 
 
+async def _safe_club_stats():
+    """Statistik (#3090): Uptime Kuma und Search Console einmal am Tag als Tageswerte ablegen."""
+    try:
+        from database import get_db
+        from services.club_stats_sources import collect
+        res = await collect(get_db())
+        logger.info(f"[scheduler] club_stats {res}")
+    except Exception as exc:
+        _log_task_failure("club_stats", exc)
+
+
 async def _safe_club_birthday():
     """Vereinsgeburtstag (#644): ab 10:00 am Gründungstag einmal im Jahr der Gruß auf Discord (Ereignis eingeschaltet)."""
     try:
@@ -1537,6 +1548,8 @@ def start_scheduler() -> AsyncIOScheduler:
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("spam_digest", _safe_spam_digest), CronTrigger(hour=8, minute=15, timezone="Europe/Vienna"),
                   id="spam_digest", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("club_stats", _safe_club_stats, lease_seconds=300.0), CronTrigger(hour=6, minute=5, timezone="Europe/Vienna"),
+                  id="club_stats", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("steam_presence", _safe_steam_presence), IntervalTrigger(seconds=120), id="steam_presence",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("twitch_clips", _safe_twitch_clips, lease_seconds=300.0), IntervalTrigger(hours=1), id="twitch_clips",

@@ -13,6 +13,11 @@
 - Integrationsgeheimnisse werden mit `SETTINGS_ENCRYPTION_KEY` verschlüsselt; Passwörter werden
   ausschließlich gehasht gespeichert.
 - Öffentliche Benutzerobjekte enthalten weder Passwort-/MFA-Daten noch stabile Google-Konto-IDs.
+- Statistik der Verwaltung (#3090, `backend/services/club_stats.py`): nur Summen – Mitglieder, Konten, Turniere,
+  Anmeldungen, App-Geräte, Sponsoren-Anzeigen und -Klicks. Keine Namen, keine Kennungen, keine IP-Adressen. Von Uptime
+  Kuma und der Google Search Console holt der Server nur zusammengefasste Zahlen (Verfügbarkeit je Dienst; Klicks,
+  Impressionen und die häufigsten Suchbegriffe, die Google selbst anonymisiert). An diese Dienste geht nichts über
+  Besucher oder Mitglieder; zu sehen ist die Seite nur mit Vereins- oder System-Recht.
 - Freunde beim Event, Turnier und Fast Lap (#1188): Wo jemand angemeldet ist (Event, Turniere, Fast Laps mit gültiger
   Zeit), sehen nur bestätigte Freunde – nie Fremde oder Gäste, nicht bei Blockierung, nicht bei gesperrten oder gelöschten
   Konten. Bei Teams zählt nur die gespeicherte Aufstellung bzw. wer vor dem Turnier beigetreten ist. Die Person schaltet
