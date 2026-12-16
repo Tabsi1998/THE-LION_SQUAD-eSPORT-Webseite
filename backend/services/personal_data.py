@@ -403,4 +403,8 @@ NO_PERSON = frozenset({
     # Spamschutz (#2067): Zähler je Stunde, Formular, Ergebnis und Grund - ohne Inhalt, Adresse oder IP (90 Tage) - und
     # der Hash eines benutzten Formular-Tokens mit der Zahl der Versuche (läuft mit dem Token ab).
     "spam_guard_stats", "spam_guard_tokens",
+    # Statistik der Verwaltung (#3090): Tageswerte je Quelle und Kennzahl (Verfügbarkeit je Dienst, Klicks und Impressionen
+    # aus der Search Console) und der Stand je Quelle mit den häufigsten Suchbegriffen, die Google schon anonymisiert -
+    # keine Person, keine Kennung.
+    "stats_daily", "stats_source_status",
 })
