@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Mobile: Aufruf „Du bist dran: PC 3“ als große Karte: Kommt der Aufruf bei offener App oder tippst du die Benachrichtigung an, steht die Station groß da, dazu Gegner bzw. Durchgang, ein Countdown-Ring bis zum Antreten und danach „Jetzt geht es los“. Der Bildschirm bleibt an, bis du „Verstanden“ tippst, der Aufruf zurückgenommen wird oder das Spiel startet. „Zum Spiel“ öffnet das Match. Mit „Bewegung reduzieren“ steht der Ring, nur die Zahl zählt. Wie im Web. (#1164)
+- Mobile: Einstellungen → Benachrichtigungen → Aufruf-Ton (Android): „Eigener Gong“ (Standard) oder „Normaler Ton“ des Handys für Aufruf, „Match startet jetzt“ und die Erinnerung vor dem Spiel. Dafür gibt es den zweiten Kanal „Aufrufe & Spielstart (normaler Ton)“, weil Android den Ton eines Kanals nicht mehr ändert. Die Wahl gilt je Handy. (#1164)
 - Mobile: Erfolge: Antippen eines gefundenen geheimen Erfolgs, eines legendären Wappens oder einer Plakette lässt wie im Web die eigenen kleinen Bilder der Szene herausfliegen (Herz, Kompass, Sprechblase …) – mit Teilchen in den Farben der Szene, bei Legendär doppelt so groß und weit. Bei „Bewegung reduzieren“ gibt es nur das kurze Aufleuchten. (#2742)
 - Mobile: Nichts mehr unter 12 Punkten – auch in Profil, Verein, Liga, Erfolgen, Referenzen, Saison-Deko und der Tab-Leiste. Nur Grafiken, die mit ihrer Kachel mitwachsen (Mitgliedskarte, Adventtürchen, Länderflagge), haben eigene Größen. (#2597)
 - Mobile: Titel mit Namen oder ganzen Sätzen stehen normal geschrieben statt in Großbuchstaben – Saison- und Rundentitel der Referenzen, Serien in „Erfolge & Referenzen“, Liga-Momente, Meldungsarten. Kurze Überschriften bleiben groß. (#2597)
