@@ -75,6 +75,17 @@ for (const [label, width, height] of WIDTHS) {
     expect(Math.round(first.y)).toBe(Math.round(second.y));
     await page.screenshot({ path: info.outputPath(`overview-${label}.png`) });
 
+    // Filterzeile (#3133): am Handy Sortieren unter den Chips, damit die Chips die ganze Breite haben; am PC rechts daneben.
+    const filters = await page.getByTestId("shop-filters").boundingBox();
+    const sort = await page.getByTestId("shop-sort").boundingBox();
+    if (width < 640) {
+      expect(sort.y).toBeGreaterThanOrEqual(filters.y + filters.height - 1);
+      expect(filters.width).toBeGreaterThan(width * 0.85);
+      for (const key of ["all", "shirts", "hoodies", "accessoires"]) await expect(page.getByTestId(`shop-filter-${key}`)).toBeInViewport();
+    } else {
+      expect(Math.abs((sort.y + sort.height / 2) - (filters.y + filters.height / 2))).toBeLessThan(8);
+    }
+
     await page.getByTestId("shop-filter-hoodies").click();
     await expect(cards).toHaveCount(1);
     await expect(page.getByTestId("shop-filter-hoodies")).toHaveAttribute("aria-pressed", "true");
@@ -114,4 +125,7 @@ test("Übersicht am PC: mit der Maus das zweite Bild", async ({ page }) => {
   await expect(hover).toHaveCSS("opacity", "0");
   await page.getByTestId("shop-product-vereinsshirt").hover();
   await expect(hover).toHaveCSS("opacity", "1");
+  // Unten auf dem Bild „Schnellansicht“ wie im Entwurf (#3133).
+  await expect(page.getByTestId("shop-quick-vereinsshirt")).toHaveText("Schnellansicht");
+  await expect(page.getByTestId("shop-quick-vereinsshirt")).toHaveCSS("opacity", "1");
 });

@@ -92,6 +92,12 @@ export function printConfirmationKey(areas, color, gamertag) {
   return JSON.stringify([(areas || []).map((area) => area.key), color || null, (gamertag || "").trim()]);
 }
 
+/** Schlüssel für den Vorschau-Speicher im Browser. `stamp` kommt vom Server und ändert sich mit Konto, Produktstand und
+ * gedruckter Vereinsnummer (#3133) - so kommt nach Kontowechsel oder Produktänderung kein altes Bild. */
+export function previewCacheKey({ slug, area, color, gamertag, stamp }) {
+  return JSON.stringify([stamp || null, slug, area, color || null, (gamertag || "").trim()]);
+}
+
 /** Die Fehlermeldung einer Bild-Antwort (`responseType: "blob"`): der JSON-Text `detail` des Servers, sonst `fallback`. */
 export async function blobErrorText(error, fallback) {
   const data = error?.response?.data;

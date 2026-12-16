@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingBag } from "lucide-react";
+import { Eye, ShoppingBag } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatCents } from "@/lib/billing";
 import { problemKind } from "@/lib/loadProblem";
@@ -73,8 +73,9 @@ function ProductCard({ product, memberPrice, priority }) {
               ))}
             </div>
           ) : null}
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden rounded-sm bg-black/80 py-2 text-center tls-type-label text-white opacity-0 transition-opacity duration-fast group-hover:opacity-100 lg:block">
-            Ansehen
+          <span aria-hidden="true" data-testid={`shop-quick-${product.slug}`}
+            className="pointer-events-none absolute inset-x-3 bottom-3 hidden items-center justify-center gap-2 rounded-sm bg-black/90 py-2.5 tls-type-label text-white opacity-0 transition-opacity duration-fast group-hover:opacity-100 lg:flex">
+            <Eye className="h-4 w-4" aria-hidden="true" /> Schnellansicht
           </span>
         </div>
         <div className="min-w-0 space-y-1">
@@ -155,9 +156,10 @@ export default function ShopPage() {
           ) : null}
           {products.length ? (
             <>
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
-                <div className="min-w-0 flex-1"><Chips chips={chips} value={filter} onChange={setFilter} /></div>
-                <label className="inline-flex items-center gap-2 tls-type-small text-white/60">
+              {/* Handy (#3133): die Chips haben die ganze Breite und wischen, Sortieren steht in einer eigenen Zeile. */}
+              <div className="mb-8 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="min-w-0 sm:flex-1"><Chips chips={chips} value={filter} onChange={setFilter} /></div>
+                <label className="inline-flex shrink-0 items-center gap-2 self-end tls-type-small text-white/60 sm:self-auto">
                   Sortieren:
                   <select value={sort} onChange={(event) => setSort(event.target.value)} data-testid="shop-sort"
                     className="min-h-10 rounded-sm border border-white/15 bg-[#0A0A0A] px-3 py-2 font-semibold text-white">

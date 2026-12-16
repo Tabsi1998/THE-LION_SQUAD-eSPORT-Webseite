@@ -1,4 +1,4 @@
-import { badgesOf, blobErrorText, filterChips, filterProducts, hasLongWord, sortProducts, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
+import { badgesOf, blobErrorText, filterChips, filterProducts, hasLongWord, sortProducts, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, previewCacheKey, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
 
 const V = [
   { id: "v-1", color: "Black", color_label: "Schwarz", color_code: "#000000", size: "S", size_label: "S", orderable: false },
@@ -124,4 +124,14 @@ test("höchstens zwei Abzeichen", () => {
   expect(badgesOf({ members_only: true, personalization: { gamertag: true, number: true } }).map((b) => b.label)).toEqual(["Nur Mitglieder", "Name + Nummer"]);
   expect(badgesOf({ personalization: { gamertag: true } }).map((b) => b.label)).toEqual(["Mit Gamertag"]);
   expect(badgesOf({})).toEqual([]);
+});
+
+test("Vorschau-Speicher: Schlüssel mit Stempel für Konto und Produktstand (#3133)", () => {
+  const base = { slug: "trikot", area: "front", color: "Black", gamertag: " Testloewe ", stamp: "aaaa" };
+  expect(previewCacheKey(base)).toBe(previewCacheKey({ ...base, gamertag: "Testloewe" }));
+  expect(previewCacheKey(base)).not.toBe(previewCacheKey({ ...base, stamp: "bbbb" }));
+  expect(previewCacheKey(base)).not.toBe(previewCacheKey({ ...base, color: "White" }));
+  expect(previewCacheKey(base)).not.toBe(previewCacheKey({ ...base, area: "back" }));
+  // Ohne Stempel (älterer Server) bleibt der Schlüssel gültig, aber nie gleich einem mit Stempel.
+  expect(previewCacheKey({ ...base, stamp: undefined })).not.toBe(previewCacheKey(base));
 });
