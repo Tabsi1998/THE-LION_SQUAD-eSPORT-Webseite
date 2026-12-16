@@ -7,7 +7,7 @@ import { api, resolveMediaUrl } from "@/lib/api";
 import { sponsorHref } from "@/lib/sponsorLink";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { SmartLogo } from "@/components/tls/SmartLogo";
-import { BAND_HEADING_CLASS, LogoTicker, marqueeDuration, repeatForLoop } from "@/components/tls/LogoTicker";
+import { BAND_HEADING_CLASS, LogoTicker, marqueeDuration, useBandFit } from "@/components/tls/LogoTicker";
 
 const tierBox = {
   main: "h-16 w-64 md:w-80",
@@ -119,9 +119,7 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
           items={items}
           boxClassFor={boxClassFor}
           minForMarquee={compact ? 3 : spotlight ? 2 : 3}
-          minItems={compact ? 14 : spotlight ? 8 : 10}
           secondsPerItem={compact ? 7 : spotlight ? 8 : 6}
-          minSeconds={compact ? 72 : spotlight ? 64 : 60}
           gapClass={compact ? "gap-5 sm:gap-8 md:gap-12" : spotlight ? "gap-14" : "gap-16"}
           groupPaddingClass={compact ? "pr-5 sm:pr-8 md:pr-12" : spotlight ? "pr-14" : "pr-16"}
           verticalClass={compact ? (heading ? "py-1" : "py-2") : spotlight ? "py-5 md:py-6" : "py-5"}
@@ -137,7 +135,8 @@ const STILL_PAGE_MS = 12000;
 /**
  * SponsorGrid — die Sponsorenleiste der TV-Seiten. Mehr Sponsoren als Platz: als Laufband - oder, wenn sich am TV
  * nichts bewegen soll (`still`, #1110), seitenweise ohne Gleiten alle 12 Sekunden die nächsten. Die Größen kommen
- * aus components/tv/tv.css und wachsen mit dem Bildschirm (#1111).
+ * aus components/tv/tv.css und wachsen mit dem Bildschirm (#1111). Das Laufband füllt nicht auf (TAB-745): eine Runde
+ * plus Kopie, und passt die Runde doch ins Band, stehen alle still - kein Logo zweimal im Bild.
  */
 export function SponsorGrid({ max = 4, placement = "tv", marquee = false, still = false, className = "" }) {
   const [sponsors, setSponsors] = useState([]);
@@ -157,13 +156,15 @@ export function SponsorGrid({ max = 4, placement = "tv", marquee = false, still 
     const timer = setInterval(() => setPage((current) => (current + 1) % pageCount), STILL_PAGE_MS);
     return () => clearInterval(timer);
   }, [pageCount]);
+  const wantsMarquee = marquee && !still && logoSponsors.length > max;
+  const { bandRef, rowRef, fits } = useBandFit(wantsMarquee ? logoSponsors.length : 0);
   if (!logoSponsors.length) return null;
-  const shouldMarquee = marquee && !still && logoSponsors.length > max;
+  const shouldMarquee = wantsMarquee && fits !== true;
   const pageStart = (page % pageCount) * max;
-  const items = shouldMarquee
-    ? repeatForLoop(logoSponsors, Math.max(10, max * 4))
+  const items = wantsMarquee
+    ? logoSponsors
     : still ? logoSponsors.slice(pageStart, pageStart + max) : logoSponsors.slice(0, max);
-  const speed = marqueeDuration(items.length, 5.5, 72);
+  const speed = marqueeDuration(items.length, 5.5, 20);
   const renderLogo = (s, index, groupIndex = 0, duplicate = false) => (
     <a key={`${groupIndex}-${sponsorKey(s)}-${index}`} href={sponsorHref(s, "tv")} target={s.link ? "_blank" : undefined} rel="noreferrer" tabIndex={duplicate ? -1 : undefined} className={`tv-sponsor ${s.tier === "main" ? "tv-sponsor--main" : ""}`} title={s.name}>
       <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-h-full max-w-full w-auto h-auto" />
@@ -171,18 +172,20 @@ export function SponsorGrid({ max = 4, placement = "tv", marquee = false, still 
   );
   return (
     <div
+      ref={wantsMarquee ? bandRef : undefined}
       className={`min-w-0 ${shouldMarquee ? "relative overflow-hidden" : "flex items-center justify-end"} ${className}`}
       data-testid="sponsor-grid"
       data-mode={shouldMarquee ? "marquee" : still ? "pages" : "static"}
       style={shouldMarquee ? { maskImage: "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)" } : undefined}
     >
       <div
+        ref={wantsMarquee && !shouldMarquee ? rowRef : undefined}
         className={`flex items-center ${shouldMarquee ? "w-max whitespace-nowrap" : "gap-[calc(var(--tv-u)*2.4)]"}`}
         style={shouldMarquee ? { animation: `tls-marquee ${speed}s linear infinite` } : undefined}
       >
         {shouldMarquee ? (
           <>
-            <div className="flex shrink-0 items-center gap-[calc(var(--tv-u)*2.4)] pr-[calc(var(--tv-u)*2.4)]">
+            <div ref={rowRef} className="flex shrink-0 items-center gap-[calc(var(--tv-u)*2.4)] pr-[calc(var(--tv-u)*2.4)]">
               {items.map((s, index) => renderLogo(s, index, 0))}
             </div>
             <div className="flex shrink-0 items-center gap-[calc(var(--tv-u)*2.4)] pr-[calc(var(--tv-u)*2.4)]" aria-hidden="true">

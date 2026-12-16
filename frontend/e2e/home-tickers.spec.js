@@ -133,6 +133,34 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
     });
   }
 
+  // TAB-745: das Band füllte wenige Logos auf eine Mindestzahl auf - auf breiten Bildschirmen stand dasselbe Logo zweimal
+  // nebeneinander im Bild. Jetzt ist jedes Logo in jedem Band höchstens einmal zu sehen, ob es läuft oder still steht.
+  for (const width of [390, 1440, 2560]) {
+    test(`bei ${width} px steht kein Logo zweimal gleichzeitig im Bild`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+      await mockServer(page);
+      await page.goto("/");
+      await expect(page.locator("footer").getByTestId("partner-ticker")).toBeVisible();
+      for (const step of [0, 1, 2]) {
+        if (step) await page.waitForTimeout(1500);
+        const doubled = await page.evaluate(() => [...document.querySelectorAll(".tls-logo-ticker")].flatMap((band) => {
+          const view = band.getBoundingClientRect();
+          const seen = {};
+          for (const logo of band.querySelectorAll("[title]")) {
+            const box = logo.getBoundingClientRect();
+            if (box.right > view.left + 1 && box.left < view.right - 1) seen[logo.title] = (seen[logo.title] || 0) + 1;
+          }
+          return Object.entries(seen).filter(([, count]) => count > 1).map(([title, count]) => `${band.dataset.testid}: ${title} ${count}x`);
+        }));
+        expect(doubled).toEqual([]);
+      }
+      if (width >= 1440) {
+        // Drei Sponsoren passen in die Breite: die Bänder stehen still, nichts läuft im Kreis.
+        await expect(page.locator("footer").getByTestId("sponsor-ticker-band")).toHaveAttribute("data-marquee", "0");
+      }
+    });
+  }
+
   test("fährt die Maus über ein Logo, treten die anderen im selben Band zurück", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockServer(page);
@@ -171,14 +199,15 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
   });
 
   test("mit „Bewegung reduzieren“ stehen alle Bänder still", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Schmal, damit die Bänder laufen würden - passen alle Logos in die Breite, steht ein Band ohnehin (TAB-745).
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await mockServer(page);
     await page.goto("/");
     await expect(page.getByTestId("partner-ticker")).toBeVisible();
     const states = await page.evaluate(() => [...document.querySelectorAll(".tls-logo-ticker__track")].map((track) => getComputedStyle(track).animationPlayState));
-    // Sponsoren groß, Sponsoren im Footer, Partner im Footer - alle stehen.
-    expect(states.length).toBeGreaterThanOrEqual(3);
+    // Sponsoren groß und Sponsoren im Footer laufen bei 390 px - und stehen.
+    expect(states.length).toBeGreaterThanOrEqual(2);
     expect(states.every((state) => state === "paused")).toBe(true);
   });
 });

@@ -87,3 +87,37 @@ test("Fußzeile: auch Bronze bleibt mindestens so groß wie die Partner darunter
   // Unbekannte oder alte Stufen wie Bronze.
   expect(sponsorBoxClass("supporter", { compact: true })).toBe(sponsorBoxClass("bronze", { compact: true }));
 });
+
+// TAB-745: das TV-Band füllte 5 Sponsoren auf 16 Logos auf - am Bildschirm stand dasselbe Logo mehrfach. Jetzt eine
+// Runde plus Kopie, und passt die Runde ins Band, stehen alle still und jedes Logo genau einmal da.
+const FIVE = [MAIN, GOLD, PLATIN, SILBER, BRONZE];
+
+test("TV-Band: mehr Sponsoren als Platz laufen ohne Auffüllen - jedes Logo einmal plus die Kopie", async () => {
+  apiMock.get.mockResolvedValue({ data: FIVE });
+  const { SponsorGrid } = await import("./SponsorTicker");
+  render(<SponsorGrid max={4} marquee />);
+  const grid = await screen.findByTestId("sponsor-grid");
+  expect(grid).toHaveAttribute("data-mode", "marquee");
+  expect(screen.getAllByTitle("Bronzefirma")).toHaveLength(2);
+});
+
+test("TV-Band: passt die Runde in die Leiste, steht sie still - jedes Logo genau einmal", async () => {
+  apiMock.get.mockResolvedValue({ data: FIVE });
+  const spies = [
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function clientWidth() {
+      return this.dataset?.testid === "sponsor-grid" ? 3000 : 0;
+    }),
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function offsetWidth() {
+      return this.title ? 300 : 0;
+    }),
+  ];
+  try {
+    const { SponsorGrid } = await import("./SponsorTicker");
+    render(<SponsorGrid max={4} marquee />);
+    await screen.findAllByTitle("Bronzefirma");
+    expect(screen.getByTestId("sponsor-grid")).toHaveAttribute("data-mode", "static");
+    for (const sponsor of FIVE) expect(screen.getAllByTitle(sponsor.name)).toHaveLength(1);
+  } finally {
+    spies.forEach((spy) => spy.mockRestore());
+  }
+});

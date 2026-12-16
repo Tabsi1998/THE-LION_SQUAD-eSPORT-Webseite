@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // Das gemeinsame Logo-Laufband (#968): ab `minForMarquee` Logos läuft es nahtlos (zwei Gruppen, die zweite
@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 vi.mock("@/lib/api", () => ({ resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/components/tls/SmartLogo", () => ({ SmartLogo: ({ alt, className }) => <img alt={alt} className={className} /> }));
 
-const { LogoTicker, repeatForLoop, marqueeDuration } = await import("./LogoTicker");
+const { LogoTicker, marqueeDuration } = await import("./LogoTicker");
 
 const ITEMS = [
   { key: "a", name: "Alpha", logo_url: "/uploads/a.png", href: "https://alpha.test" },
@@ -15,15 +15,16 @@ const ITEMS = [
   { key: "c", name: "Gamma", logo_url: "/uploads/c.png" },
 ];
 
-test("läuft ab drei Logos: zwei Gruppen, die zweite ohne Tab-Stopp, Tempo aus der Anzahl", () => {
-  render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} minItems={6} secondsPerItem={5} minSeconds={10} testId="band" /></MemoryRouter>);
+test("läuft ab drei Logos: zwei Gruppen mit je einer Runde, die zweite ohne Tab-Stopp, Tempo aus der Anzahl", () => {
+  render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} secondsPerItem={5} minSeconds={10} testId="band" /></MemoryRouter>);
   const band = screen.getByTestId("band");
   expect(band).toHaveAttribute("data-marquee", "1");
   const track = band.firstChild;
   expect(track).toHaveClass("tls-logo-ticker__track");
-  expect(track.style.getPropertyValue("--tls-logo-ticker-speed")).toBe("30s");
-  expect(screen.getAllByTitle("Alpha")).toHaveLength(4);
-  const [first, , , hidden] = screen.getAllByTitle("Alpha");
+  expect(track.style.getPropertyValue("--tls-logo-ticker-speed")).toBe("15s");
+  // Keine Auffüll-Runden (TAB-745): eine Runde plus die nahtlose Kopie.
+  expect(screen.getAllByTitle("Alpha")).toHaveLength(2);
+  const [first, hidden] = screen.getAllByTitle("Alpha");
   expect(first).toHaveAttribute("href", "https://alpha.test");
   expect(first).toHaveAttribute("target", "_blank");
   // Das Logo füllt den Kasten - auch eine kleine Vorlage wächst mit.
@@ -32,6 +33,72 @@ test("läuft ab drei Logos: zwei Gruppen, die zweite ohne Tab-Stopp, Tempo aus d
   expect(screen.getAllByTitle("Beta")[0]).toHaveAttribute("href", "/partners/beta");
   expect(screen.getAllByTitle("Beta")[0]).not.toHaveAttribute("target");
   expect(screen.getAllByTitle("Gamma")[0]).not.toHaveAttribute("href");
+});
+
+// TAB-745: Raiffeisen stand im Footer-Band zweimal nebeneinander - das Band füllte 5 Logos auf 15 auf. Jetzt gilt:
+// Passen alle Logos in die Breite, steht das Band still; sonst läuft es, ohne dass ein Logo zweimal im Bild ist.
+function fakeLayout({ bandWidth, logoWidth, gap }) {
+  const spies = [
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function clientWidth() {
+      if (this.dataset?.testid !== "band") return 0;
+      return typeof bandWidth === "function" ? bandWidth() : bandWidth;
+    }),
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function offsetWidth() {
+      return this.title ? logoWidth : 0;
+    }),
+  ];
+  const style = window.getComputedStyle;
+  spies.push(vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+    const result = style(element);
+    return { ...result, columnGap: `${gap}px`, getPropertyValue: (name) => result.getPropertyValue(name) };
+  }));
+  return () => spies.forEach((spy) => spy.mockRestore());
+}
+
+test("passen alle Logos in die Breite, steht das Band still und jedes Logo genau einmal da", () => {
+  const restore = fakeLayout({ bandWidth: 1920, logoWidth: 200, gap: 48 });
+  try {
+    render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
+    const band = screen.getByTestId("band");
+    expect(band).toHaveAttribute("data-marquee", "0");
+    expect(band.firstChild).toHaveClass("justify-center");
+    for (const name of ["Alpha", "Beta", "Gamma"]) expect(screen.getAllByTitle(name)).toHaveLength(1);
+  } finally {
+    restore();
+  }
+});
+
+test("ist die Runde breiter als das Band, läuft es - und eine Runde ist breiter als das Bild, nichts steht doppelt drin", () => {
+  const restore = fakeLayout({ bandWidth: 500, logoWidth: 200, gap: 48 });
+  try {
+    render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
+    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
+    expect(screen.getAllByTitle("Alpha")).toHaveLength(2);
+  } finally {
+    restore();
+  }
+});
+
+test("wird das Fenster breiter, hält das Band an", () => {
+  let observed = null;
+  const original = window.ResizeObserver;
+  window.ResizeObserver = class {
+    constructor(callback) { observed = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  let width = 500;
+  const restore = fakeLayout({ bandWidth: () => width, logoWidth: 200, gap: 48 });
+  try {
+    render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
+    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
+    width = 1920;
+    act(() => observed([]));
+    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "0");
+  } finally {
+    restore();
+    window.ResizeObserver = original;
+  }
 });
 
 test("unter der Mindestzahl stehen die Logos zentriert, nichts läuft, nichts doppelt", () => {
@@ -48,17 +115,15 @@ test("rückwärts bekommt das Band die Rückwärts-Klasse", () => {
   expect(screen.getByTestId("band").firstChild).toHaveClass("tls-logo-ticker__track--reverse");
 });
 
-test("repeatForLoop füllt bis zur Mindestzahl auf, marqueeDuration hält die Untergrenze", () => {
-  expect(repeatForLoop(ITEMS, 7)).toHaveLength(9);
-  expect(repeatForLoop([], 7)).toEqual([]);
-  expect(marqueeDuration(3, 5, 60)).toBe(60);
-  expect(marqueeDuration(20, 5, 60)).toBe(100);
+test("marqueeDuration: Sekunden je Logo mal Anzahl, nie unter der Untergrenze", () => {
+  expect(marqueeDuration(3, 5, 20)).toBe(20);
+  expect(marqueeDuration(20, 5, 20)).toBe(100);
 });
 
-// F12 (#937): drei Logos sind drei Ziele - nicht zwölf. Die Wiederholungen füllen das Band nur und sind Deko.
+// F12 (#937): drei Logos sind drei Ziele. Die nahtlose Kopie ist Deko.
 test("jedes Logo ist genau einmal per Tab erreichbar und wird genau einmal vorgelesen", () => {
-  render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} minItems={12} testId="band" /></MemoryRouter>);
-  expect(screen.getAllByTitle("Alpha")).toHaveLength(8);
+  render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
+  expect(screen.getAllByTitle("Alpha")).toHaveLength(2);
   const reachable = [...screen.getByTestId("band").querySelectorAll("a")].filter((link) => link.getAttribute("tabindex") !== "-1");
   expect(reachable.map((link) => link.title)).toEqual(["Alpha", "Beta", "Gamma"]);
   reachable.forEach((link) => expect(link).not.toHaveAttribute("aria-hidden"));

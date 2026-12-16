@@ -315,6 +315,9 @@ Die Startseite hat keinen eigenen Editor. Sie setzt sich aus Inhalten zusammen, 
 | Play-Store- und App-Store-Abzeichen | Admin → Auftritt → Branding, die beiden Links |
 | Deko, Wetter | Admin → Auftritt → Jahreszeiten |
 
+Die Logo-Bänder (Sponsoren auf der Startseite, Sponsoren und Partner im Footer) zeigen jedes Logo höchstens einmal
+gleichzeitig: Passen alle Logos in die Breite, steht das Band still und zentriert, sonst läuft es.
+
 Gibt es weder Live-Inhalte noch Termine noch News, zeigt die Startseite „Aktuell ruht das Rudel“ mit Knöpfen zu den
 News und zur Mitgliedschaft.
 
