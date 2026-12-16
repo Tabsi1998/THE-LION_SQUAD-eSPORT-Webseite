@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.153.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.152.1...v1.153.0) (2026-12-16)
+
+
+### Neu
+
+* Schilder und Aushänge nach PDF-Stilvorgabe, Check-in-Liste mit Spalte „Notiz“ ([#3151](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3151)) ([4f737c4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4f737c4904e74771e8d765595a7761da30c92e38))
+
 ## 1.152.1 (16.12.2026)
 
 ### Fehlerbehebungen
