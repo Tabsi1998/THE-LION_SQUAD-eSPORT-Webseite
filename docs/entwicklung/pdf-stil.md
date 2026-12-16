@@ -51,6 +51,7 @@ Zusatz unter `/api/exports/…`, Funktionen in `backend/pdf_service.py`.
 | F1-Championship | `f1/{c}/championship.pdf` | `pdf_standings` (mitbenutzt) | Tabelle | Spaltenköpfe passend benennen (`SIEGE`, `RENNEN`, `PUNKTE`), nicht die Turnierköpfe übernehmen. |
 | Regelwerk (Liga, Staffel) | `/api/league-rules/…/versions/{id}/pdf` | `pdf_league_rules` | Textdokument | Kein Sponsorenband. Änderungsmarken als 1,2 mm Türkis-Kante links am Absatz. |
 | Sponsorbericht | `/api/sponsoring/reports/{id}/pdf` (+ `/preview`) | `pdf_sponsor_report` | Bericht | **Kein Sponsorenband** (sonst stehen andere Sponsoren im Bericht). Logo des Empfängers rechts im Titelblock, höchstens 14 mm hoch, Originalfarben. |
+| Mediadaten-Blatt (geplant, #1956) | – | – | Bericht | **Kein Sponsorenband**, eine Seite, nur Summen. Vorgabe in [Mediadaten-Blatt](mediadaten.md). |
 | Urkunde einzeln | `tournaments/{t}/certificates/{id}.pdf`, `f1/{c}/certificates/{id}.pdf`, `f1/{c}/championship-certificates/{id}.pdf` | `pdf_certificate` | Urkunde | – |
 | Mehrfach-Urkunden | `tournaments/{t}/certificates.pdf`, `f1/{c}/certificates.pdf`, `f1/{c}/championship-certificates.pdf` | `pdf_certificates` | Urkunde | Siehe „Mehrfach-Urkunden“ unten. |
 | Stationsschilder hoch/quer | `tournaments/{t}/stations.pdf?orientation=…` | `pdf_station_signs` | Schild | Siehe „Schilder und Aushänge“. |
