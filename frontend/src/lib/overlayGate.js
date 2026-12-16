@@ -8,6 +8,8 @@ import { useSyncExternalStore } from "react";
 // Ein kleiner Speicher ohne Abhängigkeiten - React liest ihn über useSyncExternalStore.
 
 export const TOUR_OVERLAY = "tour";
+// Geführte Tour „Zeig mir wie“ (#2296): startet nur auf Klick, die anderen Hinweise warten so lange.
+export const GUIDE_OVERLAY = "guide";
 export const CALENDAR_OVERLAY = "calendar-hint";
 export const PUSH_OVERLAY = "web-push";
 export const CROWN_OVERLAY = "crown";

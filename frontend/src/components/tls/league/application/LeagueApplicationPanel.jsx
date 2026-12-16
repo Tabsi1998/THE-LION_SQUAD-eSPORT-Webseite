@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { TourButton } from "@/components/tls/TourButton";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { APPLICATION_STATES, afterStartLine, canStartApplication, canStartPersonApplication, isSoloApplication, seatsLine, teamStateLabel,
@@ -178,6 +179,7 @@ export function LeagueApplicationPanel({ leagueSlug, seasonSlug, block }) {
               <ClipboardCheck className="h-5 w-5 tls-league-accent" aria-hidden="true" /> Anmeldung
             </h2>
             <HelpLink thema="liga-captains" schritt={solo ? "als-spieler-anmelden" : "anmeldung-starten"} />
+            {!solo && canStartApplication(view) ? <TourButton id="liga-anmeldung" /> : null}
           </div>
           {solo ? <p className="mt-1 tls-type-small text-white/70" data-testid="league-application-solo">Solo-Liga: Du meldest dich selbst als Spieler an, 1 gegen 1.</p> : null}
           <p className="mt-1 tls-type-small text-white/85" data-testid="league-application-window">

@@ -8,6 +8,7 @@ import { AlarmClock, Check, ClipboardCheck, Play, ScrollText, ShieldAlert, UserR
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { TourButton } from "@/components/tls/TourButton";
 import { motionAllowed } from "@/lib/motion";
 import {
   STATE_LABELS, clock, countdownLabel, countdownTarget, otherSide, ownSide, remainingText, ringShare, rulesSentences,
@@ -302,6 +303,7 @@ export function CheckinPanel({ block, matchId, busy, run, onChanged, onAskLead, 
           <div className="flex items-center gap-1 tls-type-label text-brand">
             Check-in · Regelwerk § 8
             <HelpLink thema="liga-captains" schritt={vetoRunning ? "map-veto" : "check-in"} className="-my-2" />
+            {!vetoRunning && block.own_registration_id ? <TourButton id="check-in" className="-my-2 ml-1" /> : null}
           </div>
           {vetoRunning ? (
             <p className="mt-1 tls-type-small text-white/75 [overflow-wrap:anywhere]" data-testid="checkin-slim">

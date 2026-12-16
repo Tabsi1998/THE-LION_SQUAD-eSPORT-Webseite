@@ -5,6 +5,7 @@ import { gameOptionLabel, selectableGames } from "@/lib/gameLabels";
 import { shortageAfter, shortageWarning } from "@/lib/squadShortage";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { TourButton } from "@/components/tls/TourButton";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { toast } from "sonner";
 import { Link, useSearchParams } from "react-router-dom";
@@ -316,9 +317,10 @@ export function TeamsPanel() {
                   </div>
                   <div className="flex items-center gap-2">
                     <HelpLink thema="team-und-co-team" schritt="co-team-anlegen" />
+                    {canEditSquads ? <TourButton id="co-team" /> : null}
                     <Link to={`/teams/${activeTeam.id}`} className="px-3 py-2 border border-white/15 text-white/70 hover:text-white rounded-sm tls-type-label">Teamseite</Link>
                     {canEditSquads && (
-                      <button type="button" onClick={() => setEditing({ ...emptySquad, member_ids: activeTeam.member_ids || [] })} className="tls-btn tls-btn--primary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-1">
+                      <button type="button" onClick={() => setEditing({ ...emptySquad, member_ids: activeTeam.member_ids || [] })} data-testid="squad-create-open" className="tls-btn tls-btn--primary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-1">
                         <Plus className="w-3.5 h-3.5" /> Co-Team
                       </button>
                     )}
