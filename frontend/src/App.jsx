@@ -155,6 +155,8 @@ const PrivacyPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) 
 const ImprintPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) => ({ default: m.ImprintPage })));
 // Statusseite (#1657): zwei Zustände aus der Überwachung, nicht im Index.
 const StatusPage = lazyPage(() => import("@/pages/public/StatusPage"));
+// Konto löschen (#3110): Lösch-Adresse für die Store-Einträge, ohne Anmeldung lesbar.
+const AccountDeletionPage = lazyPage(() => import("@/pages/public/AccountDeletionPage"));
 const TermsPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) => ({ default: m.TermsPage })));
 // „Neu auf der Website“ (#1240): die letzten Neuerungen aus src/whatsnew.json.
 const WhatsNewPage = lazyPage(() => import("@/pages/public/WhatsNewPage"));
@@ -431,6 +433,7 @@ function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/imprint" element={<ImprintPage />} />
           <Route path="/status" element={<StatusPage />} />
+          <Route path="/konto-loeschen" element={<AccountDeletionPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/neu" element={<WhatsNewPage />} />
           <Route path="/faq" element={<FaqPage />} />
