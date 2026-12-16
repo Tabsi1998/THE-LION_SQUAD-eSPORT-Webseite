@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.153.0 (16.12.2026)
+
+### Neu
+
+* Schilder und Aushänge nach PDF-Stilvorgabe, Check-in-Liste mit Spalte „Notiz“ (#3151)
+
 ## 1.152.1 (16.12.2026)
 
 ### Fehlerbehebungen
