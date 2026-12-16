@@ -260,17 +260,26 @@ def builders() -> dict[str, Callable[[], bytes]]:
             ],
             **kw,
         ),
-        "stationsschilder": lambda: p.pdf_station_signs(
+        "schild-station-hoch": lambda: p.pdf_station_signs(
+            TOURNAMENT,
+            [{"name": "Station 1", "device_type": "PC", "game": "Probe-Spiel", "notes": "Discord offen"}],
+            qr_url="https://lionsquad.at/tournaments/probe-cup",
+            **kw,
+        ),
+        "schild-station-quer": lambda: p.pdf_station_signs(
             TOURNAMENT,
             [{"name": "Station 1", "device_type": "PC", "notes": "Discord offen"}],
+            orientation="landscape",
+            qr_url="https://lionsquad.at/tournaments/probe-cup",
             **kw,
         ),
         "urkunde": lambda: p.pdf_certificates([CERTIFICATE], **kw),
-        "qr-schild": lambda: p.pdf_qr_sign(
+        "schild-qr": lambda: p.pdf_qr_sign(
             TOURNAMENT["title"],
             "https://lionsquad.at/tournaments/probe-cup",
             subtitle="Anmeldung",
             eyebrow="Turnier-Anmeldung",
+            call="Scannen und anmelden",
             **kw,
         ),
         "liga-regelwerk": lambda: p.pdf_league_rules(RULES, pdf_branding=BRANDING),

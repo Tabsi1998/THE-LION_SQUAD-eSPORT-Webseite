@@ -324,42 +324,6 @@ def _draw_tiled_watermark(canvas, path: Path, page_w: float, page_h: float, *,
         return False
 
 
-def _draw_watermark_logo(canvas, path: Path, center_x: float, center_y: float,
-                         max_size: float, opacity: float = 0.12,
-                         tint=(118, 130, 143)) -> bool:
-    """Zeichnet nur die Form eines Logos als flächige Tönung.
-
-    Das Vereinsmaskottchen ist reinweiß - gezeichnet für den dunklen Auftritt
-    am Bildschirm. Auf hellem Papier wäre es bei jeder Deckkraft unsichtbar.
-    Für ein Wasserzeichen zählt deshalb die Silhouette, nicht die Farbe der
-    Vorlage; ein echtes Spiel-Banner bringt seine eigenen Farben mit und wird
-    unverändert gezeichnet.
-    """
-    try:
-        with Image.open(str(path)).convert("RGBA") as source:
-            alpha = source.getchannel("A")
-            bbox = alpha.getbbox()
-            if bbox:
-                alpha = alpha.crop(bbox)
-            shape = Image.new("RGBA", alpha.size, tuple(tint) + (0,))
-            shape.putalpha(alpha)
-            reader = ImageReader(shape)
-        width, height = reader.getSize()
-        if not width or not height:
-            return False
-        ratio = min(max_size / width, max_size / height)
-        draw_w, draw_h = width * ratio, height * ratio
-        canvas.saveState()
-        if hasattr(canvas, "setFillAlpha"):
-            canvas.setFillAlpha(opacity)
-        canvas.drawImage(reader, center_x - draw_w / 2, center_y - draw_h / 2,
-                         draw_w, draw_h, mask="auto")
-        canvas.restoreState()
-        return True
-    except Exception:
-        return False
-
-
 def _draw_alpha_rect(canvas, x: float, y: float, width: float, height: float, color, opacity: float) -> None:
     canvas.saveState()
     if hasattr(canvas, "setFillAlpha"):
@@ -847,28 +811,46 @@ def pdf_league_overall(title: str, sections: list[dict], pdf_sponsors: list | No
 
 
 def pdf_checkin(tournament: dict, registrations: list, pdf_sponsors: list | None = None, pdf_branding: dict | None = None) -> bytes:
+    """Check-in-Liste zum Abhaken am Einlass: Kästchen vorn, Zeilen hoch genug zum Schreiben, rechts Unterschrift und
+    Notiz als Schreiblinie. Ohne Sponsorenband - die Liste liegt am Tisch und braucht den Platz für Zeilen."""
     buf = io.BytesIO()
-    doc = _doc(buf, f"Check-in - {tournament.get('title','')}", sponsors=pdf_sponsors, branding=pdf_branding)
+    doc = _doc(buf, f"Check-in - {tournament.get('title','')}", sponsors=[], branding=pdf_branding,
+               bottom=pdf_style.footer_height(A4[0], _created_line()) + 0.8 * cm)
     styles = _base_styles()
     story = []
     _header(story, styles, "Check-in Liste", tournament.get("title", ""))
-    data = [["#", "Spieler", "Discord", "Check-in", "Unterschrift"]]
+    widths = [1.0 * cm, 0.9 * cm, 4.6 * cm, 3.4 * cm, 3.4 * cm, 3.7 * cm]
+    data = [["", "#", "Spieler", "Discord", "Unterschrift", "Notiz"]]
+    sizes = []
     for i, r in enumerate(registrations, 1):
-        checked = pdf_style.CheckBox(r.get("status") == "checked_in")
-        data.append([str(i), r.get("display_name", "—"), r.get("discord") or "—", checked, "________________"])
-    t = Table(data, colWidths=[1.2 * cm, 6 * cm, 4 * cm, 2 * cm, 5 * cm], repeatRows=1)
-    t.setStyle(_table_style())
+        box = pdf_style.CheckBox(r.get("status") == "checked_in", pdf_style.CHECKIN_BOX, color=INK, line=0.6)
+        row = [box, str(i)]
+        for col, value in ((2, r.get("display_name") or "—"), (3, r.get("discord") or "—")):
+            # Eine Zeile je Eintrag: lange Namen erst verkleinern (bis 8 pt), dann kürzen.
+            text, room, size = _normalize_pdf_text(value), widths[col] - 16, 9.0
+            while size > 8 and stringWidth(text, FONT, size) > room:
+                size -= 0.5
+            row.append(_truncate_to_width(text, room, FONT, size))
+            if size < 9:
+                sizes.append(("FONTSIZE", (col, i), (col, i), size))
+        data.append(row + [pdf_style.WriteLine(), pdf_style.WriteLine()])
+    t = Table(data, colWidths=widths, rowHeights=[None] + [pdf_style.CHECKIN_ROW_H] * len(registrations), repeatRows=1)
+    # Schreiblinien statt Zebra: jede Zeile weiß, keine senkrechten Linien, zwischen den Zeilen eine feine Linie.
+    base = [cmd for cmd in pdf_style.table_style().getCommands() if cmd[0] != "GRID"]
+    t.setStyle(pdf_style.layout_table_style(
+        *base,
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PAPER]),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.4, RULE),
+        ("ALIGN", (0, 1), (1, -1), "CENTER"),
+        ("VALIGN", (4, 1), (5, -1), "BOTTOM"),
+        ("BOTTOMPADDING", (4, 1), (5, -1), 7),
+        ("LEFTPADDING", (0, 0), (1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (1, -1), 4),
+        *sizes,
+    ))
     story.append(t)
     doc.build(story, onFirstPage=_page_bg, onLaterPages=_page_bg)
     return buf.getvalue()
-
-
-def _fit_font_size(text: str, max_width: float, font_name: str = FONT_BOLD, start: int = 72, minimum: int = 28) -> int:
-    value = str(text or "").strip() or "Station"
-    size = start
-    while size > minimum and stringWidth(value, font_name, size) > max_width:
-        size -= 2
-    return size
 
 
 def _truncate_to_width(text: str, max_width: float, font_name: str, font_size: int) -> str:
@@ -1010,24 +992,160 @@ def certificate_text_stack(page_w: float, top: float, *, subtitle: str, headline
     return blocks
 
 
-def _draw_centered_wrapped(canvas, text: str, center_x: float, first_baseline_y: float, max_width: float,
-                           font_name: str = FONT_BOLD, start_size: int = 30, min_size: int = 15,
-                           max_lines: int = 2, leading_factor: float = 1.18) -> float:
-    value = str(text or "").strip()
-    size = start_size
-    while size > min_size:
-        lines = _wrap_to_width(value, max_width, font_name, size, max_lines)
-        if len(lines) <= max_lines and all(stringWidth(line, font_name, size) <= max_width for line in lines):
-            break
+# ---------------------------------------------------------------- Schilder und Aushänge (#3089)
+# Stationsschild und QR-Schild hängen an der Wand oder stehen am Tisch und werden aus 2-5 m gelesen. Darum kein Kopf
+# und Fuß wie bei den Listen, sondern ein eigener Rahmen: Kante oben, Wortmarke mittig, unten Sponsoren oder die
+# Vereinszeile (docs/entwicklung/pdf-stil.md, „Schilder und Aushänge“).
+SIGN_TEXT = pdf_style.PRINT_FONT
+SIGN_BOLD = pdf_style.PRINT_FONT_BOLD
+SIGN_NUM = pdf_style.PRINT_FONT_NUM
+SIGN_ASCENT = 0.74  # Asap und Rajdhani ragen etwa so weit über die Grundlinie
+SIGN_DESCENT = 0.22
+
+
+def _url_label(url: str) -> str:
+    """Die Adresse zum Abtippen: ohne „https://“ und ohne Schrägstrich am Ende."""
+    return re.sub(r"^https?://", "", str(url or "").strip()).rstrip("/")
+
+
+def _draw_sign_frame(canvas, page_w: float, page_h: float, branding: dict | None, sponsors: list | None,
+                     counter: str = "") -> tuple[float, float]:
+    """Rahmen eines Schilds. Gibt die freie Fläche dazwischen zurück: (oben, unten)."""
+    margin = pdf_style.SIGN_MARGIN
+    canvas.setFillColor(PAPER)
+    canvas.rect(0, 0, page_w, page_h, fill=1, stroke=0)
+    canvas.setFillColor(CYAN)
+    canvas.rect(0, page_h - pdf_style.SIGN_ACCENT_BAR, page_w, pdf_style.SIGN_ACCENT_BAR, fill=1, stroke=0)
+
+    logo_h = pdf_style.SIGN_LOGO_H
+    logo_y = page_h - margin - logo_h
+    logo = pdf_style.paper_wordmark()
+    if logo is not None:
+        width, height = logo.getSize()
+        draw_w = logo_h * width / height
+        canvas.drawImage(logo, (page_w - draw_w) / 2, logo_y, draw_w, logo_h, mask="auto")
+    else:
+        path = _light_brand_path(branding)
+        if not (path and _draw_logo(canvas, path, page_w / 2 - 3 * cm, logo_y, 6 * cm, logo_h)):
+            canvas.setFillColor(INK)
+            canvas.setFont(SIGN_BOLD, 16)
+            canvas.drawCentredString(page_w / 2, logo_y + 4 * mm, CLUB_NAME)
+
+    rows = [s for s in (sponsors or []) if s.get("name") or s.get("logo_url")][: pdf_style.SIGN_SPONSOR_MAX]
+    if rows:
+        top = margin + pdf_style.SIGN_SPONSOR_BAND
+        canvas.setStrokeColor(RULE)
+        canvas.setLineWidth(0.6)
+        canvas.line(margin, top, page_w - margin, top)
+        canvas.setFillColor(INK_FAINT)
+        pdf_style.draw_spaced(canvas, "UNTERSTÜTZT VON", page_w / 2, top - 5 * mm, SIGN_NUM, 7.5, 1.4,
+                              align="center")
+        slot_w = min(pdf_style.SIGN_SPONSOR_SLOT, (page_w - 2 * margin) / len(rows))
+        start_x = (page_w - slot_w * len(rows)) / 2
+        for index, sponsor in enumerate(rows):
+            x = start_x + index * slot_w + 3 * mm
+            box_w = slot_w - 6 * mm
+            path = _local_upload_path(sponsor.get("logo_url"))
+            if not (path and _draw_logo(canvas, path, x, margin, box_w, pdf_style.SIGN_SPONSOR_H)):
+                name = _normalize_pdf_text(sponsor.get("name"))
+                canvas.setFillColor(INK_SOFT)
+                canvas.setFont(SIGN_BOLD, 9)
+                canvas.drawCentredString(x + box_w / 2, margin + pdf_style.SIGN_SPONSOR_H / 2 - 3,
+                                         _truncate_to_width(name, box_w, SIGN_BOLD, 9))
+        bottom = top + 6 * mm
+    else:
+        canvas.setFillColor(INK_FAINT)
+        pdf_style.draw_spaced(canvas, f"{pdf_style.CLUB_LINE} · LIONSQUAD.AT", page_w / 2, margin + 2 * mm,
+                              SIGN_NUM, 8, 1.4, align="center")
+        bottom = margin + 10 * mm
+    if counter:
+        canvas.setFillColor(INK_FAINT)
+        canvas.setFont(SIGN_TEXT, 6.5)
+        canvas.drawRightString(page_w - margin, pdf_style.SIGN_COUNTER_BASE, counter)
+    return logo_y - 8 * mm, bottom
+
+
+def _sign_fit(text: str, max_width: float, font: str, start: float, floor: float,
+              max_lines: int = 2) -> tuple[list[str], float]:
+    """Zeilen und Größe für ein Hauptwort: von ``start`` abwärts, bis der ganze Text in ``max_lines`` Zeilen passt;
+    passt er auch bei ``floor`` nicht, wird die letzte Zeile gekürzt (mit „...“)."""
+    words = str(text or "").split()
+    size = start
+    while True:
+        lines = _wrap_to_width(" ".join(words), max_width, font, size, max_lines)
+        complete = " ".join(lines).split() == words
+        if complete and all(stringWidth(line, font, size) <= max_width for line in lines):
+            return lines, size
+        if size <= floor:
+            if not complete and lines:
+                room = max_width - stringWidth("...", font, size)
+                lines[-1] = _truncate_to_width(lines[-1], room, font, size).removesuffix("...").rstrip() + "..."
+            return lines, size
         size -= 1
-    lines = _wrap_to_width(value, max_width, font_name, size, max_lines)
-    canvas.setFont(font_name, size)
-    y = first_baseline_y
-    leading = size * leading_factor
-    for line in lines:
-        canvas.drawCentredString(center_x, y, line)
-        y -= leading
-    return y
+
+
+def _sign_qr(canvas, url: str, x: float, y: float, size: float) -> None:
+    """QR in Tinte auf Weiß, Ruhezone 4 Module, nichts in der Mitte - so liest ihn jedes Telefon."""
+    matrix = pdf_style.qr_matrix(url, "M")
+    pdf_style.draw_qr_matrix(canvas, matrix, x, y, size, quiet=size * 4 / (len(matrix) + 8), color=INK)
+
+
+def _station_stack(station: dict, name_size: int, text_w: float) -> list[tuple]:
+    """Der Textblock eines Stationsschilds als Zeilen (Art, Text, Schrift, Größe, Abstand zur vorigen Grundlinie)."""
+    name = _normalize_pdf_text(station.get("name") or station.get("label") or station.get("id") or "Station").upper()
+    second = " · ".join(
+        part for part in (_normalize_pdf_text(station.get("device_type")), _normalize_pdf_text(station.get("game")))
+        if part
+    ).upper()
+    notes = _normalize_pdf_text(station.get("notes"))
+    lines, size = _sign_fit(name, text_w, SIGN_BOLD, name_size, 40)
+    stack = [("kicker", "SPIELSTATION", SIGN_NUM, 18, 0.0)]
+    for index, line in enumerate(lines):
+        stack.append(("name", line, SIGN_BOLD, size, 9 * mm + size * SIGN_ASCENT if index == 0 else size * 1.02))
+    stack.append(("rule", "", "", 0, 9 * mm))
+    if second:
+        second_size = 24
+        while second_size > 14 and pdf_style.spaced_width(second, SIGN_NUM, second_size, 1.5) > text_w:
+            second_size -= 1
+        stack.append(("second", second, SIGN_NUM, second_size, 13 * mm))
+    if notes:
+        note_lines = _wrap_to_width(notes, min(text_w, 150 * mm), SIGN_TEXT, 13, 3)
+        for index, line in enumerate(note_lines):
+            stack.append(("note", line, SIGN_TEXT, 13, (14 if second else 13) * mm if index == 0 else 6 * mm))
+    return stack
+
+
+def _stack_height(stack: list[tuple]) -> float:
+    first, last = stack[0], stack[-1]
+    return first[3] * SIGN_ASCENT + sum(item[4] for item in stack) + last[3] * SIGN_DESCENT
+
+
+def _draw_stack(canvas, stack: list[tuple], center_x: float, top: float) -> None:
+    y = top - stack[0][3] * SIGN_ASCENT
+    for kind, text, font, size, gap in stack:
+        y -= gap
+        if kind == "rule":
+            canvas.setStrokeColor(CYAN)
+            canvas.setLineWidth(1.2)
+            canvas.line(center_x - 20 * mm, y, center_x + 20 * mm, y)
+        elif kind == "kicker":
+            canvas.setFillColor(CYAN_INK)
+            pdf_style.draw_spaced(canvas, text, center_x, y, font, size, 3, align="center")
+        elif kind == "second":
+            canvas.setFillColor(INK_SOFT)
+            pdf_style.draw_spaced(canvas, text, center_x, y, font, size, 1.5, align="center")
+        else:
+            canvas.setFillColor(INK)
+            canvas.setFont(font, size)
+            canvas.drawCentredString(center_x, y, text)
+
+
+def _qr_call(canvas, text: str, url: str, center_x: float, qr_y: float, qr_size: float) -> None:
+    canvas.setFillColor(CYAN_INK)
+    pdf_style.draw_spaced(canvas, text.upper(), center_x, qr_y + qr_size + 3 * mm, SIGN_NUM, 10, 1.6, align="center")
+    canvas.setFillColor(INK_SOFT)
+    canvas.setFont(SIGN_TEXT, 9)
+    canvas.drawCentredString(center_x, qr_y - 4 * mm, _truncate_to_width(_url_label(url), qr_size + 2 * cm, SIGN_TEXT, 9))
 
 
 def pdf_station_signs(
@@ -1036,96 +1154,50 @@ def pdf_station_signs(
     pdf_sponsors: list | None = None,
     pdf_branding: dict | None = None,
     orientation: str = "portrait",
+    qr_url: str = "",
+    qr_call: str = "Ergebnis melden",
 ) -> bytes:
-    """One print-friendly page per station for event signage."""
+    """Je Station ein Schild (A4 hoch oder quer): Stationsname groß, Gerät · Spiel, Hinweis, optional QR."""
     buf = io.BytesIO()
-    page_size = landscape(A4) if orientation == "landscape" else A4
-    c = pdf_style.new_canvas(buf, page_size, _normalize_pdf_text(f"Stationen - {tournament.get('title') or ''}"))
+    landscape_mode = orientation == "landscape"
+    page_size = landscape(A4) if landscape_mode else A4
+    c = pdf_style.new_canvas(buf, page_size, _normalize_pdf_text(f"Stationen - {tournament.get('title') or ''}"),
+                             initialFontName=SIGN_TEXT)
     page_w, page_h = page_size
-
-    class _Doc:
-        pagesize = page_size
-        page = 1
-
-    doc = _Doc()
-    branding = pdf_branding or {}
-    sponsors = pdf_sponsors or []
+    margin = pdf_style.SIGN_MARGIN
     rows = stations or [{"name": "Station", "device_type": "", "notes": ""}]
+    url = str(qr_url or "").strip()
 
     for page, station in enumerate(rows, 1):
-        doc.page = page
-        c.saveState()
-        pdf_style.draw_page_ground(c, page_w, page_h)
-        _draw_brand_header(c, doc, branding)
-        c.restoreState()
+        area_top, area_bottom = _draw_sign_frame(c, page_w, page_h, pdf_branding, pdf_sponsors,
+                                                 f"Station {page} von {len(rows)}")
+        center_x, text_w = page_w / 2, page_w - 2 * margin
+        if url and landscape_mode:
+            # Quer: Text links (Spalte 62 % der Breite), QR rechts.
+            qr_size = 62 * mm
+            qr_x = page_w - margin - qr_size - 8 * mm
+            qr_y = (area_top + area_bottom) / 2 - qr_size / 2 - 2 * mm
+            _sign_qr(c, url, qr_x, qr_y, qr_size)
+            _qr_call(c, qr_call, url, qr_x + qr_size / 2, qr_y, qr_size)
+            text_w = page_w * 0.62 - 2 * margin
+            center_x = margin + text_w / 2 + 4 * mm
+        elif url:
+            # Hoch: QR unten mittig, der Text teilt sich die Fläche darüber.
+            qr_size = 80 * mm
+            qr_y = area_bottom + 6 * mm
+            _sign_qr(c, url, (page_w - qr_size) / 2, qr_y, qr_size)
+            _qr_call(c, qr_call, url, page_w / 2, qr_y, qr_size)
+            area_bottom = qr_y + qr_size + 12 * mm
 
-        content_top = page_h - 2.90 * cm
-        content_bottom = 3.35 * cm
-        content_h = content_top - content_bottom
-        center_y = content_bottom + content_h * (0.54 if orientation == "landscape" else 0.52)
-
-        c.setStrokeColor(RULE)
-        c.setLineWidth(1.2)
-        c.roundRect(1.65 * cm, content_bottom, page_w - 3.3 * cm, content_h, 8, stroke=1, fill=0)
-
-        station_name = _normalize_pdf_text(station.get("name") or station.get("label") or station.get("id") or "Station")
-        device = _normalize_pdf_text(station.get("device_type") or "")
-        notes = _normalize_pdf_text(station.get("notes") or "")
-        tournament_title = _normalize_pdf_text(tournament.get("title") or "THE LION SQUAD - eSPORTS Event")
-
-        c.setFillColor(CYAN_INK)
-        c.setFont(FONT_BOLD, 13 if orientation == "landscape" else 11)
-        c.drawCentredString(page_w / 2, content_top - 1.05 * cm, "SPIELSTATION")
-
-        c.setFillColor(INK)
-        name_font_size = _fit_font_size(
-            station_name.upper(),
-            page_w - 4.2 * cm,
-            start=104 if orientation == "landscape" else 82,
-            minimum=40 if orientation == "landscape" else 32,
-        )
-        c.setFont(FONT_BOLD, name_font_size)
-        c.drawCentredString(page_w / 2, center_y + (0.95 * cm if orientation == "landscape" else 1.90 * cm), station_name.upper())
-
-        if device:
-            c.setFillColor(CYAN_INK)
-            c.setFont(FONT_BOLD, 28 if orientation == "landscape" else 23)
-            c.drawCentredString(page_w / 2, center_y - (0.75 * cm if orientation == "landscape" else 0.05 * cm), device.upper())
-
-        c.setFillColor(INK)
-        _draw_centered_wrapped(
-            c,
-            tournament_title,
-            page_w / 2,
-            center_y - (1.88 * cm if orientation == "landscape" else 1.32 * cm),
-            page_w - 5.2 * cm,
-            start_size=16 if orientation == "landscape" else 15,
-            min_size=10,
-            max_lines=2,
-            leading_factor=1.16,
-        )
-
-        if notes:
-            c.setFillColor(INK_SOFT)
-            c.setFont(FONT, 12)
-            c.drawCentredString(
-                page_w / 2,
-                center_y - (3.05 * cm if orientation == "landscape" else 2.52 * cm),
-                _truncate_to_width(notes, page_w - 5.6 * cm, FONT, 12),
-            )
-
-        c.setStrokeColor(CYAN_INK)
-        c.setLineWidth(1.5)
-        c.line(3.8 * cm, content_bottom + 1.55 * cm, page_w - 3.8 * cm, content_bottom + 1.55 * cm)
-
-        # Sass vorher genau auf der Rahmenlinie. Innerhalb des Rahmens ist Platz,
-        # und unterhalb davon beginnt bereits das Sponsorenband.
-        c.setFillColor(INK_SOFT)
-        c.setFont(FONT_BOLD, 8)
-        c.drawCentredString(page_w / 2, content_bottom + 0.62 * cm, "THE LION SQUAD - eSPORTS")
-
-        _draw_sponsor_footer(c, doc, sponsors)
-        pdf_style.draw_footer(c, page_w, _created_line(), f"Station {page}/{len(rows)}")
+        # Name so groß wie möglich (96 bzw. 84 pt bis 40 pt), solange der Block in die freie Fläche passt.
+        size = 84 if landscape_mode else 96
+        stack = _station_stack(station, size, text_w)
+        while size > 40 and _stack_height(stack) > area_top - area_bottom:
+            size -= 2
+            stack = _station_stack(station, size, text_w)
+        height = _stack_height(stack)
+        top = min(area_top, (area_top + area_bottom) / 2 + height / 2)
+        _draw_stack(c, stack, center_x, top)
         c.showPage()
 
     c.save()
@@ -1344,56 +1416,6 @@ def pdf_certificate(
     )
 
 
-def qr_badge_sources(branding: dict | None) -> tuple[Path | None, Path | None]:
-    """Welches Bild in die Mitte eines QR-Codes gehört, und wie gezeichnet wird.
-
-    Der Kreis in der Mitte ist weiß. Die Rückfallkette bestand vorher nur aus
-    Bildern für dunklen Hintergrund: war ``qr_logo_url`` nicht gesetzt, blieb
-    der Kreis leer, weil ein rein weißes Maskottchen auf Weiß nichts zeigt.
-
-    Zurück kommt entweder ein Bild, das unverändert gezeichnet wird, oder eine
-    Vorlage, von der nur die Silhouette gezeichnet wird - so trägt auch ein
-    weißes Logo.
-    """
-    branding = branding or {}
-    for key in ("qr_logo_url", "favicon_light_url", "logo_light_url"):
-        path = _brand_asset_path(branding.get(key))
-        if path:
-            return path, None
-    for key in ("mascot_url", "logo_url", "logo_dark_url"):
-        path = _brand_asset_path(branding.get(key))
-        if path:
-            return None, path
-    return None, _brand_asset_path("/assets/brand/tls-mascot.png")
-
-
-def _draw_qr_code(canvas, value: str, x: float, y: float, size: float, branding: dict | None = None) -> None:
-    matrix = pdf_style.qr_matrix(value, "H")  # H: das Logo in der Mitte verdeckt Module
-    canvas.setFillColor(PAPER)
-    canvas.roundRect(x - 1.2 * mm, y - 1.2 * mm, size + 2.4 * mm, size + 2.4 * mm, 7, fill=1, stroke=0)
-    # Ruhezone 4 Module wie vorher (barBorder=4).
-    pdf_style.draw_qr_matrix(canvas, matrix, x, y, size, quiet=size * 4 / (len(matrix) + 8), color=INK)
-
-    logo_path, silhouette_path = qr_badge_sources(branding)
-    badge_size = size * 0.205
-    logo_size = badge_size * 0.76
-    center_x = x + size / 2
-    center_y = y + size / 2
-    badge_r = badge_size / 2
-    logo_x = center_x - logo_size / 2
-    logo_y = center_y - logo_size / 2
-    canvas.setFillColor(PAPER)
-    canvas.circle(center_x, center_y, badge_r, fill=1, stroke=0)
-    canvas.setStrokeColor(RULE)
-    canvas.setLineWidth(max(0.9, size * 0.006))
-    canvas.circle(center_x, center_y, badge_r, fill=0, stroke=1)
-    if logo_path:
-        _draw_logo(canvas, logo_path, logo_x, logo_y, logo_size, logo_size, crop_transparent=True)
-    elif silhouette_path:
-        _draw_watermark_logo(canvas, silhouette_path, center_x, center_y, logo_size,
-                             opacity=1.0, tint=(20, 24, 29))
-
-
 def pdf_qr_sign(
     title: str,
     url: str,
@@ -1401,73 +1423,57 @@ def pdf_qr_sign(
     eyebrow: str = "QR CODE",
     pdf_sponsors: list | None = None,
     pdf_branding: dict | None = None,
+    call: str = "Scannen und öffnen",
 ) -> bytes:
-    """A4 QR sign for registration, check-in, displays, and event wayfinding."""
+    """QR-Schild A4 (Anmeldung, Check-in, Anzeigen, Wegweiser): Kicker, Titel, großer QR im Rahmen, Aufruf, Adresse."""
     buf = io.BytesIO()
-    page_size = A4
-    c = pdf_style.new_canvas(buf, page_size, _normalize_pdf_text(title) or "QR-Schild")
-    page_w, page_h = page_size
+    page_w, page_h = A4
+    c = pdf_style.new_canvas(buf, A4, _normalize_pdf_text(title) or "QR-Schild", initialFontName=SIGN_TEXT)
+    area_top, area_bottom = _draw_sign_frame(c, page_w, page_h, pdf_branding, pdf_sponsors)
+    margin = pdf_style.SIGN_MARGIN
+    text_w = page_w - 2 * margin - 1 * cm
 
-    class _Doc:
-        pagesize = page_size
-        page = 1
-
-    doc = _Doc()
-    branding = pdf_branding or {}
-
-    c.saveState()
-    pdf_style.draw_page_ground(c, page_w, page_h)
-    _draw_brand_header(c, doc, branding)
-    c.restoreState()
-
+    kicker = _normalize_pdf_text(eyebrow or "QR CODE").upper()[:64]
     c.setFillColor(CYAN_INK)
-    c.setFont(FONT_BOLD, 9.5)
-    c.drawCentredString(page_w / 2, page_h - 4.25 * cm, _normalize_pdf_text(eyebrow or "QR CODE").upper()[:64])
+    pdf_style.draw_spaced(c, kicker, page_w / 2, area_top - 16 * SIGN_ASCENT - 6 * mm, SIGN_NUM, 16, 3,
+                          align="center")
 
-    display_title = _normalize_pdf_text(title).upper() if title else CLUB_NAME  # Vereinsname nie upper() (#2773)
+    display_title = _normalize_pdf_text(title) or CLUB_NAME  # Vereinsname nie upper() (#2773)
+    lines, size = _sign_fit(display_title, text_w, SIGN_BOLD, 44, 24)
+    y = area_top - 6 * mm - 16 * SIGN_ASCENT - 8 * mm - size * SIGN_ASCENT
     c.setFillColor(INK)
-    title_bottom = _draw_centered_wrapped(
-        c,
-        display_title,
-        page_w / 2,
-        page_h - 5.28 * cm,
-        page_w - 4.8 * cm,
-        start_size=27,
-        min_size=14,
-        max_lines=3,
-        leading_factor=1.13,
-    )
-
+    c.setFont(SIGN_BOLD, size)
+    for index, line in enumerate(lines):
+        if index:
+            y -= size * 1.08
+        c.drawCentredString(page_w / 2, y, line)
+    y -= size * SIGN_DESCENT
     if subtitle:
+        sub_lines = _wrap_to_width(_normalize_pdf_text(subtitle), text_w, SIGN_TEXT, 13, 2)
         c.setFillColor(INK_SOFT)
-        _draw_centered_wrapped(
-            c,
-            _normalize_pdf_text(subtitle),
-            page_w / 2,
-            min(title_bottom - 0.42 * cm, page_h - 7.05 * cm),
-            page_w - 4.6 * cm,
-            start_size=12.5,
-            min_size=10,
-            max_lines=2,
-            leading_factor=1.15,
-        )
+        c.setFont(SIGN_TEXT, 13)
+        for line in sub_lines:
+            y -= 7 * mm
+            c.drawCentredString(page_w / 2, y, line)
 
-    qr_size = 10.65 * cm
+    # QR 110 mm im Rahmen; bei langem Titel rückt er nach unten und wird nötigenfalls kleiner (nie unter 70 mm).
+    below = 16 * mm + 7 * mm + 4 * mm  # Aufruf und Adresse unter dem Rahmen
+    qr_size = min(110 * mm, y - 12 * mm - 6 * mm - below - area_bottom - 6 * mm)
+    qr_size = max(qr_size, 70 * mm)
+    qr_y = y - 12 * mm - 6 * mm - qr_size
     qr_x = (page_w - qr_size) / 2
-    qr_y = 7.95 * cm
-    _draw_qr_code(c, str(url or "https://lionsquad.at"), qr_x, qr_y, qr_size, branding)
+    target = str(url or "https://lionsquad.at")
+    c.setStrokeColor(RULE)
+    c.setLineWidth(0.6)
+    c.roundRect(qr_x - 6 * mm, qr_y - 6 * mm, qr_size + 12 * mm, qr_size + 12 * mm, 3 * mm, stroke=1, fill=0)
+    _sign_qr(c, target, qr_x, qr_y, qr_size)
 
-    c.setFillColor(CYAN_INK)
-    c.setFont(FONT_BOLD, 14.5)
-    c.drawCentredString(page_w / 2, 6.58 * cm, "SCANNEN UND ÖFFNEN")
-
-    c.setFillColor(INK_FAINT)
-    c.setFont(FONT, 8.4)
-    url_text = str(url or "").strip()
-    c.drawCentredString(page_w / 2, 5.96 * cm, _truncate_to_width(url_text, page_w - 4.6 * cm, FONT, 8.4))
-
-    _draw_sponsor_footer(c, doc, pdf_sponsors or [])
-    pdf_style.draw_footer(c, page_w, _created_line(), "QR-Schild")
+    c.setFillColor(INK)
+    pdf_style.draw_spaced(c, _normalize_pdf_text(call).upper(), page_w / 2, qr_y - 16 * mm, SIGN_NUM, 14, 2.4,
+                          align="center")
+    c.setFillColor(INK_SOFT)
+    c.setFont(SIGN_TEXT, 11)
+    c.drawCentredString(page_w / 2, qr_y - 23 * mm, _truncate_to_width(_url_label(target), text_w, SIGN_TEXT, 11))
     c.showPage()
     c.save()
     return buf.getvalue()

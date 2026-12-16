@@ -59,8 +59,76 @@ def test_every_pdf_carries_the_style_mark(built, name):
 def test_every_pdf_uses_only_the_fonts_of_the_style(built, name):
     doc = pymupdf.open(stream=built[name], filetype="pdf")
     used = {font[3].split("+", 1)[-1] for page in doc for font in page.get_fonts()}
-    allowed = PRINT_FONTS if name.startswith("druck-") else SCREEN_FONTS
+    # Druck und Schilder setzen die Vereinsschriften (Asap, Rajdhani), die Listen noch die Bildschirmschriften.
+    allowed = PRINT_FONTS if name.startswith(("druck-", "schild-")) else SCREEN_FONTS
     assert used and used <= allowed, (name, used - allowed)
+
+
+SIGNS = sorted(name for name in BUILDERS if name.startswith("schild-"))
+
+
+def test_the_catalog_has_the_signs():
+    assert {"schild-station-hoch", "schild-station-quer", "schild-qr"} <= set(SIGNS)
+
+
+@pytest.mark.parametrize("name", SIGNS)
+def test_a_sign_has_its_own_frame_without_list_header_and_footer(built, name):
+    """Schilder (#3089, „Schilder und Aushänge“): kein Kopf/Fuß der Listen - keine Seitenzahl, keine Erstellt-Zeit,
+    keine Domain im Kopf -, dafür Sponsorenband und Wortmarke in der Papier-Fassung."""
+    doc = pymupdf.open(stream=built[name], filetype="pdf")
+    page = doc[0]
+    text = page.get_text()
+    flat = re.sub(r"\s", "", text)  # gesperrter Text kommt mit Leerzeichen zwischen den Buchstaben heraus
+    assert "Erstellt am" not in text and "Seite " not in text, name
+    assert "lionsquad.at" not in text.split("\n")[0].lower(), name
+    assert "UNTERSTÜTZTVON" in flat, name
+    assert page.get_images(), f"{name}: die Wortmarke fehlt"
+    # Die Kante oben ist 4 mm hoch (bei den Listen 3 pt).
+    bars = [
+        d["rect"] for d in page.get_drawings()
+        if d["rect"].y0 < 1 and d["rect"].width >= page.rect.width - 1 and d["rect"].height < 50
+    ]
+    assert bars and max(bar.height for bar in bars) == pytest.approx(4 * 72 / 25.4, abs=0.2), name
+
+
+def test_a_station_sign_counts_the_stack():
+    import pdf_service
+
+    data = pdf_service.pdf_station_signs(
+        pdf_catalog.TOURNAMENT, [{"name": "Station 1"}, {"name": "Station 2"}]
+    )
+    doc = pymupdf.open(stream=data, filetype="pdf")
+    texts = [page.get_text() for page in doc]
+    assert "Station 1 von 2" in texts[0] and "Station 2 von 2" in texts[1]
+    # Ohne Sponsoren steht unten die Vereinszeile, ohne QR-Adresse kein QR-Aufruf.
+    club = re.sub(r"\s", "", f"{pdf_style.CLUB_LINE} · LIONSQUAD.AT")
+    assert all(club in re.sub(r"\s", "", text) for text in texts)
+    assert not any("ERGEBNISMELDEN" in re.sub(r"\s", "", text) for text in texts)
+
+
+def test_the_paper_wordmark_turns_white_into_ink():
+    """Die Vorlage ist weiß auf transparent - auf Papier wäre sie unsichtbar."""
+    from PIL import Image
+
+    reader = pdf_style.paper_wordmark()
+    assert reader is not None
+    image = reader._image.convert("RGBA")
+    opaque = [px for px in image.get_flattened_data() if px[3] > 200]
+    white = [px for px in opaque if min(px[:3]) > 200]
+    assert opaque and not white
+    ink = tuple(int(pdf_style.INK_HEX[i : i + 2], 16) for i in (1, 3, 5))
+    assert sum(1 for px in opaque if px[:3] == ink) > len(opaque) / 4
+    assert isinstance(image, Image.Image)
+    assert image.height <= 360, "nur so groß, wie 14 mm im Druck brauchen"
+
+
+def test_the_checkin_list_has_a_note_column_and_no_sponsor_band(built):
+    doc = pymupdf.open(stream=built["turnier-checkin"], filetype="pdf")
+    text = doc[0].get_text()
+    assert "Notiz" in text and "Unterschrift" in text
+    assert "PRÄSENTIERT VON UNSEREN PARTNERN" not in text
+    for sponsor in pdf_catalog.SPONSORS:
+        assert sponsor["name"] not in text
 
 
 def _pdf_builders() -> set[str]:

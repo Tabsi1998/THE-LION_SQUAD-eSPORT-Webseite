@@ -12,6 +12,7 @@ Nicht hier: Rechnungen, Belege und Statuten - die baut Dolibarr; die Website rei
 from __future__ import annotations
 
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
 from zoneinfo import ZoneInfo
@@ -19,7 +20,8 @@ from zoneinfo import ZoneInfo
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, StyleSheet1, getSampleStyleSheet
-from reportlab.lib.units import cm
+from reportlab.lib.units import cm, mm
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfbase.ttfonts import TTFont
@@ -129,6 +131,20 @@ ACCENT_BAR = 3  # Höhe der Akzentlinie ganz oben, pt
 FOOTER_SIZE = 7.0
 FOOTER_LEADING = 0.31 * cm
 FOOTER_BASE = 0.72 * cm  # Grundlinie der untersten Fußzeile
+
+# Schilder und Aushänge (Stationsschild, QR-Schild): eigener Rahmen ohne Kopf und Fuß, aus 2-5 m lesbar
+# (docs/entwicklung/pdf-stil.md, „Schilder und Aushänge“).
+SIGN_MARGIN = 12 * mm  # rundum, Bürodrucker
+SIGN_ACCENT_BAR = 4 * mm  # Kante oben in Vereinsblau
+SIGN_LOGO_H = 14 * mm  # Wortmarke mittig, Oberkante bei SIGN_MARGIN
+SIGN_SPONSOR_MAX = 4
+SIGN_SPONSOR_H = 11 * mm
+SIGN_SPONSOR_SLOT = 45 * mm  # höchstens so breit je Logo
+SIGN_SPONSOR_BAND = 18 * mm  # Linie über den Logos, vom unteren Rand aus
+SIGN_COUNTER_BASE = 6 * mm
+# Check-in-Liste: Zeilen hoch genug zum Schreiben, Kästchen zum Abhaken.
+CHECKIN_ROW_H = 9 * mm
+CHECKIN_BOX = 4 * mm
 
 
 def club_now() -> datetime:
@@ -369,6 +385,63 @@ def text_table_style(*extra) -> TableStyle:
 
 
 # ---------------------------------------------------------------- Bausteine
+def draw_spaced(
+    canvas,
+    text: str,
+    x: float,
+    y: float,
+    font: str,
+    size: float,
+    tracking: float,
+    *,
+    align: str = "left",
+) -> float:
+    """Gesperrter Text (Kicker, Labels in Versalien), ``tracking`` in pt je Zeichen. Gibt die Breite zurück."""
+    width = spaced_width(text, font, size, tracking)
+    if align == "center":
+        x -= width / 2
+    elif align == "right":
+        x -= width
+    canvas.saveState()  # die Sperrung bliebe sonst am Canvas hängen
+    line = canvas.beginText(x, y)
+    line.setFont(font, size)
+    line.setCharSpace(tracking)
+    line.textOut(text)
+    canvas.drawText(line)
+    canvas.restoreState()
+    return width
+
+
+def spaced_width(text: str, font: str, size: float, tracking: float) -> float:
+    """Breite eines gesperrten Textes."""
+    return stringWidth(text, font, size) + tracking * max(len(text) - 1, 0)
+
+
+PAPER_WORDMARK_SOURCE = FONT_DIR / "tls-wordmark.png"
+
+
+@lru_cache(maxsize=1)
+def paper_wordmark() -> ImageReader | None:
+    """Die Wortmarke für Papier: Die Vorlage ist weiß auf transparent (für den dunklen Auftritt) - auf Papier wird
+    Weiß zu Tinte, das Vereinsblau bleibt. Ohne diesen Schritt verschwinden Löwe und „E-SPORTS“ auf dem Ausdruck."""
+    from PIL import Image, ImageChops
+
+    try:
+        with Image.open(PAPER_WORDMARK_SOURCE) as source:
+            image = source.convert("RGBA")
+    except OSError:
+        return None
+    image = image.crop(image.getbbox())
+    # Für 14 mm Höhe reichen gut 600 dpi - das Original wäre ein Vielfaches davon im PDF.
+    image.thumbnail((image.width, 360 if image.height > 360 else image.height))
+    # Weiß = alle drei Kanäle hell; diese Bildpunkte werden Tinte, die Deckkraft bleibt.
+    light = [channel.point(lambda v: 255 if v > 200 else 0) for channel in image.split()[:3]]
+    white = ImageChops.multiply(ImageChops.multiply(light[0], light[1]), light[2])
+    ink = Image.new("RGBA", image.size, tuple(int(INK_HEX[i : i + 2], 16) for i in (1, 3, 5)) + (255,))
+    ink.putalpha(image.getchannel("A"))
+    return ImageReader(Image.composite(ink, image, white))
+
+
 def qr_matrix(value: str, level: str = "M") -> list[list[bool]]:
     """Die Module eines QR-Codes, Zeile für Zeile von oben (Fehlerkorrektur ``level``: L, M, Q oder H)."""
     from reportlab.graphics.barcode.qr import QrCodeWidget
@@ -421,17 +494,17 @@ def draw_qr_matrix(
 class CheckBox(Flowable):
     """Ein Kästchen zum Abhaken - gezeichnet statt ☐/☑: die kennt die Standardschrift nicht (beide wurden zu ■)."""
 
-    def __init__(self, checked: bool, size: float = 9):
+    def __init__(self, checked: bool, size: float = 9, *, color=INK_SOFT, line: float = 0.8):
         super().__init__()
-        self.checked, self.size = checked, size
+        self.checked, self.size, self.color, self.line = checked, size, color, line
 
     def wrap(self, avail_width, avail_height):
         return self.size, self.size
 
     def draw(self):
         c, size = self.canv, self.size
-        c.setStrokeColor(INK_SOFT)
-        c.setLineWidth(0.8)
+        c.setStrokeColor(self.color)
+        c.setLineWidth(self.line)
         c.rect(0, 0, size, size, stroke=1, fill=0)
         if self.checked:
             c.setStrokeColor(CYAN_INK)
@@ -442,6 +515,24 @@ class CheckBox(Flowable):
                     (size * 0.42, size * 0.24, size * 0.82, size * 0.8),
                 ]
             )
+
+
+class WriteLine(Flowable):
+    """Eine Schreiblinie über die Breite der Zelle - zum händischen Ausfüllen (Notiz, Unterschrift)."""
+
+    def __init__(self, height: float = 12):
+        super().__init__()
+        self.height = height
+        self.width = 0.0
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        return avail_width, self.height
+
+    def draw(self):
+        self.canv.setStrokeColor(INK_FAINT)
+        self.canv.setLineWidth(0.5)
+        self.canv.line(0, 0, self.width, 0)
 
 
 def layout_table_style(*commands) -> TableStyle:

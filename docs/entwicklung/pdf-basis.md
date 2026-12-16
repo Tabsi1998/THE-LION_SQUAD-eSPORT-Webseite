@@ -34,7 +34,7 @@ Vorschau aller PDFs mit Probedaten (keine Datenbank, keine echten Namen):
 
 ```bash
 python scripts/pdf_previews.py /tmp/pdf-vorschau            # alle, je PDF höchstens 2 Seiten als PNG
-python scripts/pdf_previews.py /tmp/pdf-vorschau --only urkunde qr-schild
+python scripts/pdf_previews.py /tmp/pdf-vorschau --only urkunde schild-qr
 ```
 
 ## Wächter
@@ -42,7 +42,9 @@ python scripts/pdf_previews.py /tmp/pdf-vorschau --only urkunde qr-schild
 `backend/tests/test_pdf_style_unit.py` prüft
 
 - an jedem PDF aus `backend/tests/pdf_catalog.py` die Kennung `STYLE_MARK` im Feld „Creator“ und dass nur die Schriften
-  des Stils vorkommen (Bildschirm: Helvetica-Familie und Courier; Druck: Asap und Rajdhani),
+  des Stils vorkommen (Bildschirm: Helvetica-Familie und Courier; Druck und Schilder `schild-…`: Asap und Rajdhani),
+- an den Schildern den eigenen Rahmen ohne Kopf und Fuß (keine Seitenzahl, keine Erstellt-Zeit, 4-mm-Kante, Wortmarke,
+  Sponsorenband) und an der Check-in-Liste die Spalte „Notiz“ ohne Sponsorenband,
 - dass jeder PDF-Baustein (`pdf_service.pdf_*`, die Layouts in `print_layouts`) im Katalog steht,
 - dass kein Modul mit reportlab außerhalb von `pdf_style.py` eigene Farbwerte, Schriftnamen, `Canvas(` oder
   `SimpleDocTemplate(` mitbringt.
@@ -62,6 +64,13 @@ Die Vorgabe aus #3089 (Designer-PR „PDF-Stilvorgabe und Premium-Urkunde“) l�
 | Farben (Tinte, Linie, Hauch, Türkis-Tinte) | Abschnitt **Farben** – die Werte stimmen schon überein |
 | Tabellen ohne senkrechte Linien, Zebra, Kopflinie in Tinte | `table_style()`, `text_table_style()` |
 | Fuß mit Linie und drei Feldern | `draw_footer()` |
+
+**Schilder und Aushänge** (Stationsschild hoch/quer, QR-Schild, Anmelde-QR) sind umgesetzt: eigener Rahmen in
+`pdf_service._draw_sign_frame` mit den Maßen `SIGN_*` aus `pdf_style.py`, Vereinsschriften, Wortmarke in der
+Papier-Fassung (`pdf_style.paper_wordmark()`, aus `assets/print/tls-wordmark.png` errechnet), QR ohne Logo in der Mitte.
+Das Stationsschild verlinkt per QR die Turnierseite („Ergebnis melden“) und nennt wie der Druck-Aufsteller
+„Gerät · Spiel“ (Spiel der Station, sonst des Turniers). Die Check-in-Liste hat vorn das Abhak-Kästchen (4 mm), rechts
+„Unterschrift“ und „Notiz“ als Schreiblinie, 9-mm-Zeilen und kein Sponsorenband.
 
 Mit Aufbau verbunden und darum nicht nur Werte: der neue Kopf (Dokumentart rechts), der Titelblock, das Sponsorenband und die
 Premium-Urkunde. Diese Teile kommen in eigenen PRs, wenn die Vorgabe abgenommen ist.
