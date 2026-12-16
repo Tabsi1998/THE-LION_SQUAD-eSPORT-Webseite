@@ -187,7 +187,7 @@ from routes.export_routes import pdf_router
 from routes.print_routes import print_router
 from routes.audit_routes import audit_router
 from services.image_variants import resolve_variant as resolve_image_variant
-from services import maintenance, ops_monitor, share_image_cache, svg_logo
+from services import maintenance, ops_monitor, route_prefilter, share_image_cache, svg_logo
 from services.change_events import (
     change_event_stream,
     publish_api_change,
@@ -349,6 +349,8 @@ app = FastAPI(
     redoc_url=None if is_production else "/redoc",
     openapi_url=None if is_production else "/openapi.json",
 )
+# Routen-Matching (#1804): Router, deren Routen den Pfad nicht treffen können, gleich überspringen - gleiches Ergebnis, weniger CPU.
+route_prefilter.install()
 
 
 def _json_safe(value):
