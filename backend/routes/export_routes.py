@@ -195,11 +195,26 @@ def _certificate_source_from_item(item: dict, subtitle: str) -> dict:
     return {
         "title": item.get("title") or item.get("name") or CLUB_NAME,
         "subtitle": subtitle,
+        "game": item.get("game_name") or "",
         "certificate_image_url": item.get("certificate_image_url"),
         "banner_url": item.get("banner_url") or item.get("share_banner_url"),
         "image_url": item.get("image_url"),
         "seo_image_url": item.get("seo_image_url") or item.get("seo_banner_url"),
     }
+
+
+async def _certificate_issue(db) -> dict:
+    """Ort und Unterschrift „Vorstand“ für die Urkunde (#3089) aus den Vereinsdaten - dieselbe Quelle wie die Website
+    (``build_public_legal_settings`` aus Branding und Vereinsmodul): Vereinssitz, sonst Ort der Vereinsadresse. Nie ein
+    fester Ort; fehlt er, steht auf der Urkunde nur das Datum."""
+    from services import club_facts
+    from services.public_site_settings import build_public_legal_settings
+    from pdf_service import issue_place
+
+    branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
+    overlay, _source = await club_facts.public_legal_source(db, branding)
+    legal = build_public_legal_settings(branding, overlay)
+    return {"issue_place": issue_place(legal), "signers": {"board": legal.get("representative_name") or ""}}
 
 
 def _top_certificate_rows(rows: list[dict], limit: int = 4) -> list[dict]:
@@ -425,7 +440,7 @@ async def pdf_tournament_certificates(
     ]
     file_id = _pdf_filename_part(t.get("slug"), t.get("id"), slug_or_id, fallback="turnier")
     return _pdf_response(
-        pdf_certificates(certificates, pdf_sponsors=sponsors, pdf_branding=branding),
+        pdf_certificates(certificates, pdf_sponsors=sponsors, pdf_branding=branding, **await _certificate_issue(db)),
         f"urkunden_{file_id}.pdf",
     )
 
@@ -462,6 +477,7 @@ async def pdf_tournament_certificate(
             metrics=_tournament_certificate_metrics(row, t),
             pdf_sponsors=sponsors,
             pdf_branding=branding,
+            **await _certificate_issue(db),
         ),
         f"urkunde_{file_id}_{player_id}.pdf",
     )
@@ -512,7 +528,7 @@ async def pdf_f1_certificates(slug_or_id: str, track_id: Optional[str] = None, a
     ]
     file_id = _pdf_filename_part(c.get("slug"), c.get("id"), slug_or_id, fallback="f1")
     return _pdf_response(
-        pdf_certificates(certificates, pdf_sponsors=sponsors, pdf_branding=branding),
+        pdf_certificates(certificates, pdf_sponsors=sponsors, pdf_branding=branding, **await _certificate_issue(db)),
         f"urkunden_f1_{file_id}.pdf",
     )
 
@@ -547,6 +563,7 @@ async def pdf_f1_certificate(slug_or_id: str, user_id: str, track_id: Optional[s
             metrics=_f1_track_certificate_metrics(row, track),
             pdf_sponsors=sponsors,
             pdf_branding=branding,
+            **await _certificate_issue(db),
         ),
         f"urkunde_f1_{file_id}_{player_id}.pdf",
     )
@@ -600,7 +617,7 @@ async def pdf_f1_championship_certificates(slug_or_id: str, access: Optional[str
     ]
     file_id = _pdf_filename_part(c.get("slug"), c.get("id"), slug_or_id, fallback="f1")
     return _pdf_response(
-        pdf_certificates(certificates, pdf_sponsors=sponsors, pdf_branding=branding),
+        pdf_certificates(certificates, pdf_sponsors=sponsors, pdf_branding=branding, **await _certificate_issue(db)),
         f"urkunden_f1_championship_{file_id}.pdf",
     )
 
@@ -633,6 +650,7 @@ async def pdf_f1_championship_certificate(slug_or_id: str, user_id: str, access:
             metrics=_f1_championship_certificate_metrics(row),
             pdf_sponsors=sponsors,
             pdf_branding=branding,
+            **await _certificate_issue(db),
         ),
         f"urkunde_f1_championship_{file_id}_{player_id}.pdf",
     )

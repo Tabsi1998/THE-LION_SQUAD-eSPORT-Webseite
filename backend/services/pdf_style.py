@@ -68,6 +68,22 @@ GOLD_INK = colors.HexColor(GOLD_INK_HEX)
 # Markierung geänderter Regel-Abschnitte.
 MARK_INK = GOLD_INK
 
+# Urkunde (#3089): ein Farbsatz je Rang - Akzent (Linien, Siegel), Tinte (Text), Hauch (Guilloche, Rosette). Platz 4
+# und Teilnahme nehmen den Teilnahme-Satz in Vereinsfarbe.
+_RANK_HEX = {
+    1: ("#B8912F", "#7A5F1C", "#E6D7AB"),  # Gold
+    2: ("#8E98A5", "#4E5864", "#D9DEE4"),  # Silber
+    3: ("#A96B3F", "#6E4222", "#E8D2C0"),  # Bronze
+    0: (ACCENT_HEX, ACCENT_INK_HEX, "#C9E8F5"),  # Teilnahme
+}
+RANK_PALETTES = {rank: tuple(colors.HexColor(value) for value in hexes) for rank, hexes in _RANK_HEX.items()}
+
+
+def rank_palette(rank: int) -> tuple:
+    """Akzent, Tinte und Hauch für einen Platz; ab Platz 4 und ohne Platz der Teilnahme-Satz."""
+    return RANK_PALETTES[rank if rank in (1, 2, 3) else 0]
+
+
 # Tabellen-Zonen (Auf-/Abstieg). Nie nur über die Farbe - der Text sagt es auch.
 ZONE_COLORS = {
     "promotion": colors.HexColor("#1FD08E"),

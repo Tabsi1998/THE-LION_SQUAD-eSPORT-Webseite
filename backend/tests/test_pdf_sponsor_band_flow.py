@@ -4,9 +4,13 @@ Die Pakete versprechen Logos auf Turniergrafiken und Urkunden. Das Band „Präs
 ein Sponsor den Haken „PDF“ trägt (oder ohne gesetzten Haken die Vorgabe seiner Stufe es vorsieht): mit Logo als Bild,
 ohne Logo mit Namen. Ohne Haken, außerhalb der Vertragslaufzeit (Wiener Tag) oder ausgeblendet kommt niemand hinein, und
 ganz ohne Sponsor bleibt das Band weg. Alle Firmen sind erfunden.
+
+Die Urkunde (Premium-Layout, #3089) trägt statt des Bands eine Zeile im Rahmen: „MIT UNTERSTÜTZUNG VON · …“ mit
+höchstens drei Namen, ohne Logos - dieselbe Auswahl der Sponsoren wie im Band.
 """
 import io
 import pathlib
+import re
 import sys
 from datetime import date, timedelta
 
@@ -115,8 +119,13 @@ async def test_tournament_pdfs_and_certificates_carry_the_sponsor_band(flow):
 
     certificates = pages(await flow.get(f"{base}/certificates.pdf"))
     assert len(certificates) >= 1
-    assert all("URKUNDE" in text for text, _images in certificates)
-    assert_band(certificates)
+    for text, _images in certificates:
+        # Gesperrte Versalien kommen Buchstabe für Buchstabe heraus - verglichen wird ohne Leerraum.
+        flat = re.sub(r"\s+", "", text).upper()
+        assert "URKUNDE" in flat
+        assert "MITUNTERSTÜTZUNGVON" in flat and "GOLDFIRMALOGO" in flat and "HAUPTSPONSORNAME" in flat
+        for absent in ("Silberfirma Ohne", "Bronzefirma Vorgabe", "Altfirma Vorbei", "Neufirma Bald", "Ausfirma Versteckt"):
+            assert re.sub(r"\s+", "", absent).upper() not in flat
 
 
 @pytest.mark.asyncio
@@ -130,6 +139,7 @@ async def test_without_any_pdf_sponsor_the_band_stays_away(flow):
     for path in ("participants.pdf", "certificates.pdf"):
         for text, images in pages(await flow.get(f"{base}/{path}")):
             assert BAND not in text and images == 0
+            assert "MITUNTERSTÜTZUNGVON" not in re.sub(r"\s+", "", text)
 
 
 @pytest.mark.asyncio
