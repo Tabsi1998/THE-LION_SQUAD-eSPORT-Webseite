@@ -95,13 +95,23 @@ Fingerabdruck und Gesicht für die App-Sperre bleiben auf dem Gerät und gehen n
 
 ## App-Zugriff: Testkonto für Googles Prüfer
 
-Google prüft die App mit einem echten Login. Dafür ein eigenes Konto anlegen (Admin → Benutzer), zum
-Beispiel `play-review` mit der Rolle Spieler, **ohne** Vorstands- oder Admin-Rechte, in einem Test-Team und
-mit Mitgliedschaft „aktiv“ in der Vereinsakte, damit der Mitgliederbereich sichtbar ist. In der Console unter
+Google (und Apple) prüfen die App mit einem echten Login. Seit #3146 legt ein Knopf das Konto an:
+**Verwaltung → System → App-Versionen → „Prüfkonto für App-Stores anlegen“** (nur Superadmin).
+
+- Es heißt „App Review“, hat die Rolle Spieler, eine aktive Mitgliedschaft (ohne Mitgliedsnummer, Typ Gast) und ein
+  privates Profil ohne Personendaten. Es sieht nur, was jedes Mitglied sieht.
+- Die Anmeldung ist eine erzeugte Adresse `app-review-…@example.com` – kein Postfach nötig. Die Bestätigung
+  übernimmt der Knopf; Mails an diese Adresse gehen gar nicht erst hinaus.
+- Anmeldung und Passwort stehen **nur dieses eine Mal** auf der Seite. Gleich in die Play Console bzw. App Store
+  Connect (App-Review-Informationen) eintragen. Später gibt es sie nicht mehr – dann löschen und neu anlegen.
+- „Sperren“ beendet auch offene Sitzungen, „Löschen“ anonymisiert das Konto. Nach 60 Tagen sperrt es sich von
+  selbst. Jeder Schritt steht im Audit (`review_account.create`, `.lock`, `.delete`).
+
+In der Console unter
 „App-Zugriff“ → „Alle oder einige Funktionen sind eingeschränkt“ → Anleitung:
 
 > Die App startet ohne Konto; Öffentliches (Turniere, Events, News) ist sofort zu sehen. Anmelden: Tab
-> „Profil“ → „Anmelden“ mit `play-review` und dem
+> „Profil“ → „Anmelden“ mit der hinterlegten Adresse und dem
 > hinterlegten Passwort. Die Einladung zum Passkey danach mit „Später“ schließen. Danach sind Turniere,
 > Events, Chat, Profil und Mitgliederbereich erreichbar. Zahlungen gibt es in der App nicht.
 

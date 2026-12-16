@@ -29,6 +29,11 @@ async def enqueue_mail(
     Mit Schlüssel atomar (#2067): ein Upsert mit ``$setOnInsert`` auf den Schlüssel, abgesichert durch den eindeutigen
     Index ``mail_jobs.dedupe_key_unique`` (``database.AUDIT_UNIQUE_INDEXES``). Verliert ein gleichzeitiger Aufruf den
     Wettlauf (``DuplicateKeyError``), zählt die Mail als schon eingereiht."""
+    from services.outbound_guard import undeliverable_address
+
+    if undeliverable_address(to):
+        # Prüfkonto für die App-Stores (#3146): kein Postfach dahinter, also nichts einreihen.
+        return {"ok": False, "reason": "undeliverable"}
     db = get_db()
     # Ein leerer Schlüssel heißt „ohne Schlüssel“ - gespeichert wird dann None, sonst fiele "" unter den eindeutigen
     # Teil-Index und die zweite solche Mail scheiterte.

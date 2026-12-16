@@ -112,6 +112,7 @@ from routes.reference_season_table_routes import router as reference_season_tabl
 from routes.mobile_routes import router as mobile_router
 from routes.web_push_routes import router as web_push_router
 from routes.admin_routes import router as admin_router
+from routes.review_account_routes import router as review_account_router
 from routes.ops_routes import router as ops_router
 from routes.dolibarr_routes import admin_router as dolibarr_admin_router, member_router as dolibarr_member_router, public_router as dolibarr_public_router
 from routes.admission_routes import router as admission_router
@@ -573,6 +574,8 @@ app.include_router(mobile_router)
 # Browser-Benachrichtigungen (#1163): Anmelden und Abmelden eines Browsers.
 app.include_router(web_push_router)
 app.include_router(admin_router)
+# Prüfkonto für die App-Stores (#3146).
+app.include_router(review_account_router)
 app.include_router(ops_router)
 app.include_router(dolibarr_admin_router)
 app.include_router(dolibarr_public_router)

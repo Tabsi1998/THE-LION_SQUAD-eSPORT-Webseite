@@ -37,7 +37,7 @@ Solange der Wert nie gelesen wurde, gilt die Pflicht.
 
 | Rolle | Bereiche | Zwei-Faktor (wenn Pflicht an) |
 | --- | --- | --- |
-| Superadmin | alle; vergibt Rollen und Freigaben | Pflicht |
+| Superadmin | alle; vergibt Rollen und Freigaben; legt das Prüfkonto für die App-Stores an, sperrt und löscht es (#3146) | Pflicht |
 | Club-Admin | alle | Pflicht (seit #291 auch für Mitgliederdaten und Einstellungen) |
 | Turnierleitung (`tournament_admin`) | Turnierleitung, Moderation. **Nicht** Ligen: den Bereich vergibt der Superadmin einzeln (#2203) | Pflicht |
 | Moderator | Moderation | nicht nötig |

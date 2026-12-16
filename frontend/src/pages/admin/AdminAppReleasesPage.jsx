@@ -7,6 +7,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { formatWhen } from "@/lib/datetime";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import AppReviewAccountPanel from "./AppReviewAccountPanel";
 
 // App-Versionen (#250): Der Server hält je Build eine APK für angemeldete
 // Nutzer. Hier liegt die Liste, das aktuelle Release, die Pflicht-Grenze
@@ -179,6 +180,8 @@ export default function AdminAppReleasesPage() {
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
       </div>
+
+      <AppReviewAccountPanel />
 
       {tokenStatus ? (
         <div

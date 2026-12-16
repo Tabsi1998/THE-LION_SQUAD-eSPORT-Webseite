@@ -58,8 +58,13 @@ async def send_mail(to: str, subject: str, html: str, template_key: str = "custo
         "error": None,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    from services.outbound_guard import outbound_disabled
+    from services.outbound_guard import outbound_disabled, undeliverable_address
 
+    if undeliverable_address(to):
+        # Prüfkonto für die App-Stores (#3146): kein Postfach dahinter.
+        log["error"] = "Kein Postfach (Prüfkonto)."
+        await db.email_logs.insert_one({**log})
+        return {"ok": False, "reason": "undeliverable"}
     if outbound_disabled():
         # Staging und Abnahme (#1684): nichts geht nach außen, egal welcher Schlüssel in der Datenbank steht.
         log["error"] = "Versand gesperrt (Staging/Abnahme)."

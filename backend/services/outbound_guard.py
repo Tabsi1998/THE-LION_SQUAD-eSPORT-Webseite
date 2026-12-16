@@ -23,6 +23,18 @@ def scheduler_job_selection() -> set[str] | None:
     return names or None
 
 
+# Prüfkonto für die App-Stores (#3146): die Anmeldekennung ist eine erzeugte Adresse ohne Postfach. Mails dorthin kämen
+# nie an und schadeten nur dem Ruf des Absenders - darum gehen sie gar nicht erst hinaus.
+REVIEW_LOGIN_PREFIX = "app-review-"
+REVIEW_LOGIN_DOMAIN = "example.com"
+
+
+def undeliverable_address(address) -> bool:
+    """Eine erzeugte Prüfkonto-Adresse - an sie geht keine Mail."""
+    value = str(address or "").strip().lower()
+    return value.startswith(REVIEW_LOGIN_PREFIX) and value.endswith("@" + REVIEW_LOGIN_DOMAIN)
+
+
 def discord_bot_allowed() -> bool:
     selection = scheduler_job_selection()
     return not outbound_disabled() and (selection is None or "discord_bot" in selection)
