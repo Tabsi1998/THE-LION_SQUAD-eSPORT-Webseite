@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.151.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.150.0...v1.151.0) (2026-12-16)
-
+## 1.151.0 (16.12.2026)
 
 ### Neu
 
-* Auslosung als Setzmuster nach der Gruppenphase ([#1778](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1778), Teil 3) ([#3139](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3139)) ([7093498](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/709349858faacb2436108e5083cd6dc11d968fab))
+* Auslosung als Setzmuster nach der Gruppenphase ([#1778](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1778), Teil 3) (#3139)
 
 ## 1.150.0 (16.12.2026)
 
