@@ -1,12 +1,11 @@
 # Changelog
 
-## [1.157.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.156.0...v1.157.0) (2026-12-16)
-
+## 1.157.0 (16.12.2026)
 
 ### Neu
 
-* **discord:** Spiel-Ränge aus den Rangfragen im Discord melden ([#3162](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3162)) ([9a6867e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9a6867e589f4cb0806a217417bda25a30bb8347f))
-* Geführte Tour „Zeig mir wie“ auf der Website ([#2296](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2296)) ([#3163](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3163)) ([9728727](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/97287275eb7d79f9dd00df01261bcd95aeb02dba))
+* **discord:** Spiel-Ränge aus den Rangfragen im Discord melden (#3162)
+* Geführte Tour „Zeig mir wie“ auf der Website (#2296)
 
 ## 1.156.0 (16.12.2026)
 
