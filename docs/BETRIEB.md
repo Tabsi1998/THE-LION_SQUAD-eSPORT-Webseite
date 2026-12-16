@@ -256,7 +256,7 @@ und/oder per **E-Mail** an die eingetragenen Empfänger geht.
 | Serverfehler (5xx) | eine neue Fehlergruppe |
 | Mail nicht zustellbar | eine Mail ist nach allen Versuchen endgültig fehlgeschlagen – nur per Discord, eine Mail darüber käme ja nicht an |
 | Hintergrundjob abgebrochen | ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) bricht mit einem Fehler ab |
-| Dolibarr-Abgleich rot | der Abgleich mit der Mitgliederverwaltung schlägt fehl (nicht erreichbar, Schlüssel, Antwort) |
+| Dolibarr-Abgleich rot | der Abgleich mit der Mitgliederverwaltung schlägt fehl. Schlüssel, Rechte oder ungültige Antwort melden sich sofort; nicht erreichbar (Netz, Zeitüberschreitung, 5xx) erst nach der eingestellten Zahl gescheiterter Abgleiche in Folge (**Dolibarr-Alarm nach gescheiterten Abgleichen in Folge**, Vorgabe 3, also rund 30 Minuten). Je Ausfall eine Meldung; beim ersten gelungenen Abgleich danach kommt „Dolibarr wieder erreichbar“ (#3123) |
 | Discord-Bot offline | der Bot ist eingeschaltet, kommt aber nicht mehr auf den Server |
 | App: kritischer Fehler | die LionsAPP meldet einen kritischen Fehler (Absturz, Login, Push) |
 | Turnierabschluss unvollständig | beim Veröffentlichen der Ergebnisse ist ein Schritt gescheitert (Jahreswertung, Auszeichnungen, Erfolge, Gewinne) – beim Turnier **Abschluss nachholen** tippen (#2460) |

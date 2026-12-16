@@ -41,7 +41,7 @@ ALERT_KINDS = {
     "error_group": {"label": "Serverfehler (5xx)", "hint": "Eine neue Gruppe unbehandelter Serverfehler oder Antworten mit Status 5xx."},
     "mail_failed": {"label": "Mail nicht zustellbar", "hint": "Eine Mail ist nach allen Versuchen endgültig fehlgeschlagen.", "email_allowed": False},
     "job_failed": {"label": "Hintergrundjob abgebrochen", "hint": "Ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) ist mit einem Fehler abgebrochen."},
-    "dolibarr_sync_failed": {"label": "Dolibarr-Abgleich rot", "hint": "Der Abgleich mit der Mitgliederverwaltung ist fehlgeschlagen (nicht erreichbar, Schlüssel, Antwort)."},
+    "dolibarr_sync_failed": {"label": "Dolibarr-Abgleich rot", "hint": "Der Abgleich mit der Mitgliederverwaltung ist fehlgeschlagen: Schlüssel oder Antwort sofort, nicht erreichbar erst nach der eingestellten Zahl von Läufen in Folge - und wenn Dolibarr wieder da ist."},
     "discord_bot_offline": {"label": "Discord-Bot offline", "hint": "Der Bot ist eingeschaltet, kommt aber nicht mehr auf den Server (Token, Intent, Netz)."},
     "client_log_critical": {"label": "App: kritischer Fehler", "hint": "Die LionsAPP hat einen kritischen Fehler gemeldet (Absturz, Login, Push)."},
     # Fehler-Sammler (#1657): Häufung einer Fehlergruppe, Tageszusammenfassung, Erreichbarkeit (Ausfall und Wiederkehr).
@@ -63,6 +63,8 @@ NUMBER_SETTINGS = {
     "daily_summary_hour": (8, 0, 23, "Die Stunde der Tageszusammenfassung liegt zwischen 0 und 23."),
     "reach_fail_threshold": (2, 1, 10, "Ein Ausfall gilt nach 1 bis 10 Fehlversuchen in Folge."),
     "reach_recover_threshold": (2, 1, 10, "Wieder erreichbar gilt nach 1 bis 10 Erfolgen in Folge."),
+    # Dolibarr-Abgleich (#3123): Netzfehler melden sich erst nach so vielen Läufen in Folge (alle 10 Minuten).
+    "dolibarr_fail_threshold": (3, 1, 10, "Der Dolibarr-Alarm kommt nach 1 bis 10 gescheiterten Abgleichen in Folge."),
     "client_group_cap": (200, 10, 5000, "Die Obergrenze neuer Fehlergruppen aus Website und App liegt zwischen 10 und 5000 je Tag."),
     "alert_hourly_cap": (10, 1, 100, "Höchstens 1 bis 100 Meldungen je Ereignisart und Stunde."),
 }

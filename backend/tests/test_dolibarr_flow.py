@@ -643,3 +643,85 @@ async def test_every_dolibarr_switch_is_set_from_the_features_endpoint(flow, fak
     assert (await flow.put("/api/admin/dolibarr/features", json={"key": "invoices", "on": False})).status_code == 403
     flow.act_as(await person(flow, "redaktion", areas=["content"]))
     assert (await flow.put("/api/admin/dolibarr/features", json={"key": "sponsors", "on": False})).status_code == 403
+
+
+# ---------------------------------------------------------------- #3123: Alarm entprellt, Entwarnung bei Rückkehr
+
+@pytest.fixture
+def alerts(monkeypatch):
+    import discord_service
+
+    calls = []
+
+    async def fake_send(title, description="", **kwargs):
+        calls.append({"title": title, "description": description})
+        return {"ok": True, "status_code": 204}
+
+    monkeypatch.setattr(discord_service, "send_ops_discord", fake_send)
+    return calls
+
+
+async def scheduled_run(flow):
+    """Wie ``_safe_dolibarr_sync``: ein Lauf, danach melden oder entwarnen."""
+    res = await dolibarr_sync.run_sync(flow.db, full=True)
+    return res, await dolibarr_sync.report_outcome(flow.db, res)
+
+
+@pytest.mark.asyncio
+async def test_unreachable_alerts_after_three_runs_once_and_gives_the_all_clear(flow, fake, alerts):
+    await connect(flow)
+    fake.fail_with = 503
+    for streak in (1, 2):
+        res, outcome = await scheduled_run(flow)
+        assert res["error"] == "unavailable" and res["fail_streak"] == streak
+        assert outcome is None and alerts == [], f"{streak}. Fehlversuch meldet nichts"
+    _, outcome = await scheduled_run(flow)
+    assert outcome == "down"
+    assert [call["title"] for call in alerts] == ["Betrieb: Dolibarr nicht erreichbar"]
+    assert "3 Abgleiche in Folge" in alerts[0]["description"] and API_KEY not in alerts[0]["description"]
+    for _ in range(3):
+        assert (await scheduled_run(flow))[1] is None
+    assert len(alerts) == 1, "pro Ausfall nur eine Meldung"
+    assert (await dolibarr_sync.sync_state(flow.db))["fail_streak"] == 6
+
+    fake.fail_with = None
+    res, outcome = await scheduled_run(flow)
+    assert res["ok"] is True and outcome == "back"
+    assert [call["title"] for call in alerts] == ["Betrieb: Dolibarr nicht erreichbar", "Betrieb: Dolibarr wieder erreichbar"]
+    state = await dolibarr_sync.sync_state(flow.db)
+    assert state["fail_streak"] == 0 and "outage_alert" not in state
+    assert (await scheduled_run(flow))[1] is None and len(alerts) == 2, "keine zweite Entwarnung"
+
+
+@pytest.mark.asyncio
+async def test_a_single_hiccup_stays_quiet_and_resets_the_streak(flow, fake, alerts):
+    await connect(flow)
+    fake.fail_with = 503
+    await scheduled_run(flow)
+    await scheduled_run(flow)
+    fake.fail_with = None
+    assert (await scheduled_run(flow))[1] is None
+    fake.fail_with = 503
+    await scheduled_run(flow)
+    assert (await dolibarr_sync.sync_state(flow.db))["fail_streak"] == 1
+    assert alerts == [], "weder Alarm noch Entwarnung, wenn nie gemeldet wurde"
+
+
+@pytest.mark.asyncio
+async def test_key_error_alerts_at_once_and_the_threshold_is_a_setting(flow, fake, alerts):
+    from services import ops_alerts
+
+    await connect(flow)
+    fake.fail_with = 401
+    res, outcome = await scheduled_run(flow)
+    assert res["error"] == "unauthorized" and outcome == "down"
+    assert [call["title"] for call in alerts] == ["Dolibarr-Abgleich rot"]
+    await scheduled_run(flow)
+    assert len(alerts) == 1, "derselbe Schlüssel-Fehler meldet sich nicht jeden Lauf"
+    fake.fail_with = None
+    await scheduled_run(flow)
+    assert alerts[-1]["title"] == "Betrieb: Dolibarr wieder erreichbar"
+
+    await ops_alerts.save_alert_settings(flow.db, {"dolibarr_fail_threshold": 1})
+    fake.fail_with = 503
+    assert (await scheduled_run(flow))[1] == "down", "Schwelle 1: gleich der erste Netzfehler"

@@ -26,6 +26,7 @@ const NUMBER_FIELDS = [
   { key: "daily_summary_hour", testId: "ops-alert-daily-hour", label: "Tageszusammenfassung um (Uhr, Wien)", min: 0, max: 23 },
   { key: "reach_fail_threshold", testId: "ops-alert-reach-fails", label: "Ausfall nach Fehlversuchen in Folge", min: 1, max: 10 },
   { key: "reach_recover_threshold", testId: "ops-alert-reach-recover", label: "Wieder da nach Erfolgen in Folge", min: 1, max: 10 },
+  { key: "dolibarr_fail_threshold", testId: "ops-alert-dolibarr-fails", label: "Dolibarr-Alarm nach gescheiterten Abgleichen in Folge", min: 1, max: 10 },
   { key: "client_group_cap", testId: "ops-alert-client-cap", label: "Neue Fehlergruppen aus Website und App je Tag (höchstens)", min: 10, max: 5000 },
   { key: "alert_hourly_cap", testId: "ops-alert-hourly-cap", label: "Meldungen je Ereignisart und Stunde (höchstens)", min: 1, max: 100 },
 ];

@@ -717,13 +717,12 @@ async def _safe_awards_backfill():
 
 async def _safe_dolibarr_sync():
     try:
-        from services.dolibarr_sync import run_sync
+        from database import get_db
+        from services.dolibarr_sync import report_outcome, run_sync
         res = await run_sync()
-        # Alarm (#517): ein roter Abgleich (nicht erreichbar, Schlüssel, Antwort) - einmal je Sperrfrist.
-        if isinstance(res, dict) and res.get("ok") is False and res.get("error"):
-            from database import get_db
-            from services.ops_alerts import notify
-            await notify(get_db(), "dolibarr_sync_failed", "Dolibarr-Abgleich rot", str(res.get("text") or res.get("error")), key="dolibarr:sync")
+        # Alarm (#517, entprellt #3123): Netzfehler erst nach mehreren Läufen in Folge, Einstellungsfehler sofort;
+        # je Ausfall eine Meldung, bei der Rückkehr die Entwarnung.
+        await report_outcome(get_db(), res)
     except Exception as exc:
         _log_task_failure("dolibarr_sync", exc)
     try:
