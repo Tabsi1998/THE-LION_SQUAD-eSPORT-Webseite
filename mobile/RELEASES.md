@@ -242,6 +242,7 @@ npx eas-cli submit --platform ios --latest --non-interactive                    
 
 - Geräteprüfung nach [`RELEASE_SMOKE_TEST.md`](RELEASE_SMOKE_TEST.md) auf einem iPhone über TestFlight: Notch und Home-Balken, Tastatur, Kamera beim Einlass, Teilen und „Bild sichern“, Passkey-Anmeldung, Push samt Erlaubnis-Frage, ein Universal Link aus einer Benachrichtigung.
 - Angaben in App Store Connect: Datenschutz-Angaben passend zu `privacyManifests` (Name, E-Mail, Telefon, Adresse, Benutzer-ID, Geräte-ID für Push, Fotos und Videos, Nachrichten, sonstige Inhalte – alles für die App-Funktion, mit dem Konto verknüpft, kein Tracking; Absturzdaten nicht verknüpft), Datenschutz-URL `https://lionsquad.at/privacy`, Altersfreigabe, Kategorie, Beschreibung auf Deutsch, Screenshots für 6,9″ (und iPad, solange `supportsTablet` an ist).
+- Store-Eintrag (Texte, Screenshots, App-Datenschutz, Altersfreigabe): [`store/`](store/README.md) (#3097).
 - Für die Prüfung durch Apple ein Testkonto ohne echte Daten angeben. „Konto löschen“ muss in der App erreichbar sein.
 
 ## Notweg über GitHub Actions

@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: iOS-Datenschutz-Manifest nennt jetzt auch das Geburtsdatum der Vereinsakte („Sonstige Daten“, verknüpft, kein Tracking) – passend zu den Angaben in App Store und Google Play. Wirkt ab dem nächsten iOS-Build. (#3109)
 - Mobile: Aufruf „Du bist dran: PC 3“ als große Karte: Kommt der Aufruf bei offener App oder tippst du die Benachrichtigung an, steht die Station groß da, dazu Gegner bzw. Durchgang, ein Countdown-Ring bis zum Antreten und danach „Jetzt geht es los“. Der Bildschirm bleibt an, bis du „Verstanden“ tippst, der Aufruf zurückgenommen wird oder das Spiel startet. „Zum Spiel“ öffnet das Match. Mit „Bewegung reduzieren“ steht der Ring, nur die Zahl zählt. Wie im Web. (#1164)
 - Mobile: Einstellungen → Benachrichtigungen → Aufruf-Ton (Android): „Eigener Gong“ (Standard) oder „Normaler Ton“ des Handys für Aufruf, „Match startet jetzt“ und die Erinnerung vor dem Spiel. Dafür gibt es den zweiten Kanal „Aufrufe & Spielstart (normaler Ton)“, weil Android den Ton eines Kanals nicht mehr ändert. Die Wahl gilt je Handy. (#1164)
 - Mobile: Erfolge: Antippen eines gefundenen geheimen Erfolgs, eines legendären Wappens oder einer Plakette lässt wie im Web die eigenen kleinen Bilder der Szene herausfliegen (Herz, Kompass, Sprechblase …) – mit Teilchen in den Farben der Szene, bei Legendär doppelt so groß und weit. Bei „Bewegung reduzieren“ gibt es nur das kurze Aufleuchten. (#2742)

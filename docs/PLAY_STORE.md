@@ -4,6 +4,11 @@ Alles, was für den Store-Eintrag der LionsAPP gebraucht wird, an einer Stelle (
 da ist, was der Betreiber in der Play Console klickt, und die Texte, Tabellen und Grafiken zum
 Einfügen. Vorschläge lassen sich hier ändern; die Play Console zeigt nur, was dort eingetragen ist.
 
+**Für die Produktion (beide Stores) gilt seit #3097 [`mobile/store/`](../mobile/store/README.md):** Texte je Feld,
+Screenshots in allen Größen, Datenschutz- und Altersangaben. Die App ist bei Google schon öffentlich in Produktion;
+der bestehende Eintrag wird damit überarbeitet, nicht neu angelegt. Die Tabellen unten bleiben als Verlauf; wo sie
+abweichen, gilt `mobile/store/`.
+
 ## Was schon da ist
 
 | Baustein | Stand |
@@ -76,6 +81,7 @@ Im Emulator die Kamerataste (Screenshot) nutzen; Dateien nach `docs/store/screen
 | Datenart | Gesammelt? | Wofür | Geteilt mit Dritten? |
 | --- | --- | --- | --- |
 | Name, E-Mail, Benutzer-ID | ja | Konto und Anmeldung | nein |
+| Telefonnummer, Adresse, Geburtsdatum (Vereinsakte; Geburtsdatum unter „Persönliche Infos → Sonstige Infos“) | ja, optional | Mitgliederbereich | nein |
 | Nachrichten (Team-, Turnier-Chat, Direktnachrichten) | ja | App-Funktion | nein |
 | Fotos und Videos (nur selbst hochgeladene) | ja | Chat, Galerie | nein |
 | Geräte-Kennung für Push (Token) | ja | Benachrichtigungen | nur zur Zustellung an Google (Firebase Cloud Messaging) |
