@@ -449,6 +449,7 @@ class OpsAlertSettingsBody(BaseModel):
     daily_summary_hour: int | None = None
     reach_fail_threshold: int | None = None
     reach_recover_threshold: int | None = None
+    dolibarr_fail_threshold: int | None = None
     client_group_cap: int | None = None
     alert_hourly_cap: int | None = None
     client_errors_enabled: bool | None = None
