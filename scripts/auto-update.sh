@@ -73,16 +73,34 @@ notify() {
   curl -fsS -m 15 -H 'Content-Type: application/json' -d "$payload" "$url" >/dev/null 2>&1 || log "Meldung per Webhook fehlgeschlagen (nicht schlimm)."
 }
 
-# Grund eines Abbruchs für die Meldung: letzte Ausgabezeile des Protokolls ohne Farbcodes, gekürzt. Ein leeres
-# BACKUP_REMOTE (Backup ohne Kopie außer Haus) bekommt zusätzlich den Weg zur Lösung.
+# Grund eines Abbruchs für die Meldung: letzte Ausgabezeile des Protokolls ohne Farbcodes, gekürzt, Geheimnisse
+# (password/token/secret/key=...) maskiert. Gilt für die Textmeldung und für das Embed.
+failure_last_line() {
+  sed 's/\x1b\[[0-9;]*m//g; s/^==> //' "$LOG_FILE" 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n1 \
+    | sed -E 's/((pass(word|wd)?|token|secret|api[_-]?key|key)[[:space:]]*[=:]?[[:space:]]*)[^[:space:]]+/\1***/Ig' \
+    | cut -c1-300 || true
+}
+
+# Ein leeres BACKUP_REMOTE (Backup ohne Kopie außer Haus) bekommt zusätzlich den Weg zur Lösung.
 failure_reason() {
   local last hint=""
-  last="$(sed 's/\x1b\[[0-9;]*m//g; s/^==> //' "$LOG_FILE" 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n1 | cut -c1-300 || true)"
+  last="$(failure_last_line)"
   case "$last" in
     *BACKUP_REMOTE*) hint=" Das Backup wird absichtlich nicht ohne Kopie außer Haus gemacht, deshalb wurde NICHTS installiert. Lösung: Offsite-Ziel einrichten (BACKUP_RESTORE.md, \"Offsite-Kopie mit Nextcloud\") oder bewusst BACKUP_REMOTE_OPTIONAL=true setzen." ;;
   esac
   [ -n "$last" ] && printf ' Grund: %s%s' "$last" "$hint"
   return 0
+}
+
+# Abbruch als Embed mit Grund, Was tun und nächstem Versuch (#3121); der Webhook-Weg ist derselbe wie bei notify.
+notify_failure_embed() {
+  local text="$1" phase="$2" url payload
+  log "[error] $text"
+  [ -r "$WEBHOOK_FILE" ] || return 0
+  url="$(head -n1 "$WEBHOOK_FILE" | tr -d '[:space:]')"
+  [ -n "$url" ] || return 0
+  payload="$(python3 scripts/auto-update-embed.py "$LOG_FILE" "$target_tag" "$previous_label" "$duration" "$MODE" "$WEEKDAY" "$phase" "$(failure_last_line)")" || { notify error "$text$(failure_reason)"; return 0; }
+  curl -fsS -m 15 -H 'Content-Type: application/json' -d "$payload" "$url" >/dev/null 2>&1 || log "Meldung per Webhook fehlgeschlagen (nicht schlimm)."
 }
 
 # Einmal je Anlass melden (sonst jede Nacht dieselbe Nachricht): Marker in .deploy/.
@@ -272,7 +290,7 @@ restore_checkout() {
 
 if [ -z "$switched_at" ]; then
   restore_checkout || true
-  notify error "Update auf ${target_tag} abgebrochen BEVOR umgeschaltet wurde (nach ${duration} s). Die Seite lief unverändert weiter, Stand: ${previous_label}.$(failure_reason) Kein weiterer Versuch für diesen Tag. Protokoll: ${LOG_FILE}."
+  notify_failure_embed "Update auf ${target_tag} abgebrochen BEVOR umgeschaltet wurde (nach ${duration} s). Die Seite lief unverändert weiter, Stand: ${previous_label}. Kein weiterer Versuch für diesen Tag. Protokoll: ${LOG_FILE}." before
   exit 1
 fi
 

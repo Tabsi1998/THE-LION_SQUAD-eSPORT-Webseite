@@ -21,6 +21,10 @@ gibt (Tag `vX.Y.Z` aus dem Verlauf von `main`, nie ein beliebiger Stand, nie ein
 4. Schlägt die Prüfung nach dem Umschalten fehl: **automatisch zurück** auf den vorherigen Stand
    (`scripts/rollback-release.sh`). Vor dem Umschalten bricht der Lauf ab, ohne dass die Seite etwas merkt.
 5. Meldung per Discord (Version, Dauer, Dauer der Umschaltung, Backup-Datei, Migration ja/nein) – auch bei Fehlern.
+   Ein Abbruch vor dem Umschalten kommt als Embed in Vereinsfarbe mit **Grund** (z. B. „Offsite-Ziel fehlt“, „Passwortdatei fehlt“,
+   „Schreibpause“, „kein Speicher“; sonst die gekürzte letzte Fehlerzeile), **Was tun**, Stand vorher/Ziel, Dauer und
+   **Nächster Versuch** (Timer-Zeit; der Tag wird erst bei neuem Release-Tag oder nach `rm .deploy/failed-tag` wieder
+   probiert). Pfade und Adressen stehen nie darin (#3121).
 
 **Wie lange ist die Seite weg?** Nur beim Umschalten: vom Tausch der Container bis das Backend bereit ist (Start,
 Datenbank-Migrationen). Das Bauen und das Backup zählen nicht. Ohne Migration meist unter ein bis zwei Minuten, mit
