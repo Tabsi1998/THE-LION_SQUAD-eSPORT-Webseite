@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.152.0 (16.12.2026)
+
+### Neu
+
+* Löwen-Rang neu – Rahmen in Rangfarbe, Aufstieg mit Schmieden, Prestige mit Wirkung (#3142)
+* Shop-Nachzug – Filterzeile am Handy, „Schnellansicht“, Vorschau-Speicher mit Stempel (#3143)
+
 ## 1.151.0 (16.12.2026)
 
 ### Neu
