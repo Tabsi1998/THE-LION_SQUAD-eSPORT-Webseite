@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.150.0 (16.12.2026)
+
+### Neu
+
+* **discord:** Vereinsstil in der Verwaltung einstellbar (#3131)
+
 ## 1.149.0 (16.12.2026)
 
 ### Neu
