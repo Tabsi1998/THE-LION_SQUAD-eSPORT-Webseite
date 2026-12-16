@@ -378,6 +378,17 @@ async def _safe_prize_expiry():
         _log_task_failure("prize_expiry", exc)
 
 
+async def _safe_review_account_expiry():
+    """Prüfkonto für die App-Stores (#3146): nach 60 Tagen sperrt es sich von selbst."""
+    try:
+        from database import get_db
+        from services.review_account import lock_expired
+        if await lock_expired(get_db()):
+            logger.info("[scheduler] review_account locked after expiry")
+    except Exception as exc:
+        _log_task_failure("review_account_expiry", exc)
+
+
 async def _safe_f1_prize_reminders():
     try:
         from services.f1_prize_reminder import schedule_f1_prize_reminders
@@ -1519,6 +1530,8 @@ def start_scheduler() -> AsyncIOScheduler:
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("prize_expiry", _safe_prize_expiry), IntervalTrigger(minutes=60), id="prize_expiry",
                   max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("review_account_expiry", _safe_review_account_expiry), IntervalTrigger(minutes=60),
+                  id="review_account_expiry", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("seasons_weather", _safe_seasons_weather), IntervalTrigger(minutes=10), id="seasons_weather",
                   max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc) + timedelta(seconds=20))
     sched.add_job(_single_replica("xp_baseline", _safe_xp_baseline), IntervalTrigger(seconds=60), id="xp_baseline",
