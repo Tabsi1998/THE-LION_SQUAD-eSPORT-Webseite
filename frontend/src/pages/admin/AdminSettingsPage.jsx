@@ -99,7 +99,7 @@ export default function AdminSettingsPage() {
   const [savingEmail, setSavingEmail] = useState(false);
   const [savingSmtp, setSavingSmtp] = useState(false);
   const [savingBrand, setSavingBrand] = useState(false);
-  const [generatingFavicon, setGeneratingFavicon] = useState(false);
+  const [derivingLogos, setDerivingLogos] = useState(false);
   const [submittingIndexNow, setSubmittingIndexNow] = useState(false);
   const [indexNowResult, setIndexNowResult] = useState(null);
   const imageUploadBusy = useImageUploadBusy();
@@ -295,9 +295,11 @@ export default function AdminSettingsPage() {
       }
       const { data } = await api.put("/settings/branding", payload);
       brandDirtyRef.current = false;
-      if (data && !data.ok) setBrand((prev) => ({ ...prev, ...data }));
+      const { brand_auto_notes: logoNotes, ...saved } = data || {};
+      if (data && !data.ok) setBrand((prev) => ({ ...prev, ...saved }));
       await refreshPublicBranding();
       toast.success("Branding gespeichert.");
+      showLogoNotes(logoNotes);
       load();
     }
     catch (e) { toast.error(formatApiError(e.response?.data?.detail)); }
@@ -372,20 +374,23 @@ export default function AdminSettingsPage() {
       toast.error(formatApiError(e.response?.data?.detail) || "Hinweisleiste konnte nicht gelöscht werden.");
     }
   };
-  // #229: Browser ohne Hell/Dunkel-Erkennung und der Home-Bildschirm nehmen nur den Standard-Favicon.
-  // Ist der die Fassung für dunkel (weiß), ist er auf hellen Tableisten unsichtbar - der Server baut
-  // eine Fassung, die überall trägt: weißes Logo auf einem Kreis in der Akzentfarbe.
-  const faviconDarkOnly = !!brand.favicon_url && [brand.favicon_dark_url, brand.mascot_url, brand.logo_dark_url].includes(brand.favicon_url);
-  const generateUniversalFavicon = async () => {
-    if (generatingFavicon) return;
-    setGeneratingFavicon(true);
+  // Logos vereinfacht (#2073): alles Automatische aus Logo und Maskottchen neu erzeugen - eigene Dateien bleiben.
+  const showLogoNotes = (notes) => {
+    if (Array.isArray(notes) && notes.length) toast.warning(notes.join(" "));
+  };
+  const deriveLogos = async () => {
+    if (derivingLogos) return;
+    setDerivingLogos(true);
     try {
-      const { data } = await api.post("/settings/branding/favicon/universal");
-      setBrand((prev) => ({ ...prev, favicon_url: data.favicon_url }));
-      originalBrandRef.current = { ...originalBrandRef.current, favicon_url: data.favicon_url };
-      toast.success("Standard-Favicon erzeugt und gespeichert.");
+      const { data } = await api.post("/settings/branding/logos/derive");
+      const { brand_auto_notes: notes, ...saved } = data || {};
+      setBrand((prev) => ({ ...prev, ...saved }));
+      originalBrandRef.current = { ...originalBrandRef.current, ...brandPayload(saved) };
+      await refreshPublicBranding();
+      toast.success("Logos, Favicons und Banner neu erzeugt.");
+      showLogoNotes(notes);
     } catch (e) { toast.error(formatApiError(e.response?.data?.detail)); }
-    finally { setGeneratingFavicon(false); }
+    finally { setDerivingLogos(false); }
   };
   const sendTest = async () => {
     if (!testEmail) return toast.error("E-Mail-Adresse eingeben");
@@ -589,7 +594,7 @@ export default function AdminSettingsPage() {
 
       {tab === "queue" && <MailQueueSection queue={queue} queueStats={queueStats} queueFilter={queueFilter} setQueueFilter={setQueueFilter} processQueueNow={processQueueNow} recoverQueue={recoverQueue} retryFailedQueue={retryFailedQueue} cleanupQueue={cleanupQueue} retryJob={retryJob} deleteJob={deleteJob} filteredQueue={filteredQueue} queueCounts={queueCounts} queueSearch={queueSearch} searchQueue={searchQueue} revealRecipient={revealRecipient} />}
 
-      {tab === "brand" && <BrandSection email={email} brand={brand} siteBanners={siteBanners} bannerForm={bannerForm} editingBannerId={editingBannerId} savingBanner={savingBanner} savingBrand={savingBrand} generatingFavicon={generatingFavicon} imageUploadBusy={imageUploadBusy} setBrandField={setBrandField} saveBrand={saveBrand} setBannerField={setBannerField} applyBannerTemplate={applyBannerTemplate} editBanner={editBanner} resetBannerForm={resetBannerForm} saveSiteBanner={saveSiteBanner} deleteSiteBanner={deleteSiteBanner} faviconDarkOnly={faviconDarkOnly} generateUniversalFavicon={generateUniversalFavicon} />}
+      {tab === "brand" && <BrandSection email={email} brand={brand} siteBanners={siteBanners} bannerForm={bannerForm} editingBannerId={editingBannerId} savingBanner={savingBanner} savingBrand={savingBrand} derivingLogos={derivingLogos} imageUploadBusy={imageUploadBusy} setBrandField={setBrandField} saveBrand={saveBrand} setBannerField={setBannerField} applyBannerTemplate={applyBannerTemplate} editBanner={editBanner} resetBannerForm={resetBannerForm} saveSiteBanner={saveSiteBanner} deleteSiteBanner={deleteSiteBanner} deriveLogos={deriveLogos} />}
 
       {tab === "socials" && <SocialsTab brand={brand} setBrandField={setBrandField} setSocialLink={setSocialLink} addSocialLink={addSocialLink} removeSocialLink={removeSocialLink} saveBrand={saveBrand} saving={imageUploadBusy || savingBrand} />}
 

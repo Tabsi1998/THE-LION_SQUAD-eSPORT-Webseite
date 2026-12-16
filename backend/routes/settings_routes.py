@@ -18,6 +18,7 @@ from services.auth_settings import (
     is_google_client_id, load_auth_settings, parse_window_time, public_auth_settings, validate_event_window, validate_limit_updates,
 )
 from services.rate_limit import enforce_rate_limit
+from services import brand_logos
 from services.secret_store import decrypt_secret, encrypt_secret, secret_is_configured
 from models import now_utc, new_id
 from email_service import send_template
@@ -88,6 +89,10 @@ class BrandingSettings(BaseModel):
     favicon_url: Optional[str] = None
     favicon_light_url: Optional[str] = None
     favicon_dark_url: Optional[str] = None
+    # Logo-Paar plus Maskottchen (#2073): optional „quer“ und „hoch“, dazu die Linienfarbe der Hell-Variante.
+    logo_wide_url: Optional[str] = None
+    logo_tall_url: Optional[str] = None
+    logo_light_ink: Optional[str] = Field(None, max_length=9)
     domain: Optional[str] = None
     timezone: Optional[str] = None
     contact_email: Optional[str] = None
@@ -873,6 +878,10 @@ async def public_settings(response: Response):
         "favicon_url": b.get("favicon_url"),
         "favicon_light_url": b.get("favicon_light_url"),
         "favicon_dark_url": b.get("favicon_dark_url"),
+        "logo_wide_url": b.get("logo_wide_url"),
+        "logo_tall_url": b.get("logo_tall_url"),
+        # PNG-Größen des Standard-Favicons (#2073): 16/32/180/192/512, 180 ist das apple-touch-icon.
+        "brand_icons": b.get("brand_icons") or {},
         "domain": domain,
         "timezone": b.get("timezone") or "Europe/Vienna",
         **legal_settings,
@@ -1887,8 +1896,52 @@ async def update_branding(body: BrandingSettings, me: dict = Depends(require_clu
     if "twitch_client_secret" in unset:
         await db.settings.delete_one({"id": "twitch_app_token"})
     await _audit_settings_change(db, "settings.branding.update", "branding", me["id"], changed_fields)
+    notes = None
+    if set(changed_fields) & brand_logos.TRIGGER_FIELDS:
+        notes = await _derive_brand_logos(db, me)
     saved = await db.settings.find_one({"id": "branding"}, {"_id": 0})
-    return _hide_branding_secrets(saved) if saved else {"ok": True}
+    if not saved:
+        return {"ok": True}
+    result = _hide_branding_secrets(saved)
+    if notes:
+        result["brand_auto_notes"] = notes
+    return result
+
+
+async def _derive_brand_logos(db, me: dict, *, force: bool = False) -> list[str]:
+    """Logo-Paar plus Maskottchen (#2073): leitet Hell-Variante, Favicons, QR-Logo und Teilen-Banner ab, legt die
+    Dateien wie Uploads ab (Medienliste) und setzt nur Felder, die automatisch sind - eigene Dateien bleiben."""
+    import asyncio
+
+    branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
+    result = await asyncio.to_thread(brand_logos.derive, branding, force=force)
+    stamp = now_utc().isoformat()
+    for item in result["files"]:
+        await db.media_uploads.insert_one({
+            "id": new_id(), "filename": item["path"].name, "url": item["url"], "size": item["size"],
+            "original_size": item["size"], "width": item["width"], "height": item["height"],
+            "original_width": item["width"], "original_height": item["height"],
+            "original_filename": item["original_filename"], "mime": item["mime"], "ext": item["ext"],
+            "media_type": "image", "owner_id": me.get("id"), "owner_role": me.get("role"), "media_scope": "branding",
+            "created_at": stamp, "updated_at": stamp,
+        })
+    updates = result["updates"]
+    if updates:
+        await db.settings.update_one({"id": "branding"}, {"$set": {**updates, "updated_at": stamp},
+                                                          "$setOnInsert": {"id": "branding"}}, upsert=True)
+        changed = [key for key in updates if key in brand_logos.AUTO_FIELDS]
+        if changed:
+            await _audit_settings_change(db, "settings.branding.derive", "branding", me["id"], changed)
+    return result["notes"]
+
+
+@settings_router.post("/branding/logos/derive")
+async def derive_brand_logos(me: dict = Depends(require_club_admin())):
+    """Alles Automatische aus Logo und Maskottchen neu erzeugen (#2073) - eigene Dateien bleiben."""
+    db = get_db()
+    notes = await _derive_brand_logos(db, me, force=True)
+    saved = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
+    return {**_hide_branding_secrets(saved), "brand_auto_notes": notes}
 
 
 # Vereinsdaten für den Vorstand (#2125, erster Teil von #1368): Stammdaten und Kontakt pflegt die Vereinsverwaltung - in denselben

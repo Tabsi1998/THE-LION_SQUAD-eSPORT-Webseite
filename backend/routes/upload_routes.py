@@ -837,8 +837,8 @@ TEAM_LOGO_ADMIN_ROLES = ("tournament_admin", "club_admin", "superadmin")
 
 @router.post("/team-logo")
 async def upload_team_logo(request: Request, team_id: str, file: UploadFile = File(...), me: dict = Depends(get_current_user)):
-    """Logo eines bestehenden Teams, auch als SVG (#1952). Nur wer das Team führt; ein neues Team bekommt sein Logo
-    zuerst als Bild über ``/image``."""
+    """Logo eines bestehenden Teams. Nur wer das Team führt; ein neues Team bekommt sein Logo zuerst als Bild über
+    ``/image``. SVG (#1952) nur für Admins und die Turnierleitung (#2073) - die Teamleitung lädt PNG, JPG oder WebP."""
     started_at = time.perf_counter()
     try:
         team = await get_db().teams.find_one({"id": team_id}, {"_id": 0, "leader_id": 1, "co_leader_ids": 1, "is_public": 1})
@@ -852,7 +852,8 @@ async def upload_team_logo(request: Request, team_id: str, file: UploadFile = Fi
                 raise HTTPException(status_code=403, detail=MFA_MESSAGE)
             raise HTTPException(status_code=403, detail="Das Logo kann nur die Leitung des Teams ändern.")
         await _enforce_upload_rate_limit(request, me, "image", "user")
-        result = await _upload_image_impl(file, me, media_scope="user", allow_svg=True, request=request)
+        staff = is_confirmed_admin_role(me, TEAM_LOGO_ADMIN_ROLES) or (public and is_confirmed_tournament_lead(me))
+        result = await _upload_image_impl(file, me, media_scope="user", allow_svg=staff, request=request)
     except HTTPException as exc:
         await _record_upload_exception(request, me, file, endpoint="/uploads/team-logo", media_scope="user", kind="image", started_at=started_at, exc=exc)
         raise

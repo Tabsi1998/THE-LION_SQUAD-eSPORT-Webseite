@@ -10,7 +10,7 @@ import { ConfirmDialogProvider } from "@/components/tls/ConfirmDialog";
 // Produktion den SMTP- oder Resend-Zugang loeschen.
 
 const apiMock = { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() };
-const toastMock = { success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn() };
+const toastMock = { success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn(), warning: vi.fn() };
 
 vi.mock("@/lib/api", () => ({
   api: apiMock,
@@ -207,13 +207,14 @@ test("eine unerwartet geformte Antwort legt nicht die ganze Seite lahm", async (
   expect(screen.getByTestId("settings-title")).toHaveTextContent("Resend");
 });
 
-test("Branding: „Aus Logo und Akzentfarbe erzeugen“ ruft den Server, übernimmt den neuen Standard-Favicon und warnt vorher, wenn der Standard nur die dunkle Fassung ist (#229)", async () => {
+test("Branding: Logos vereinfacht – eigene Datei zurück auf automatisch, „Neu erzeugen“ ruft den Server und meldet, was nicht ging (#2073)", async () => {
+  const auto = { favicon_url: "/api/static/uploads/kreis.png", logo_light_url: "/api/static/uploads/hell.svg" };
   apiMock.get.mockImplementation((url) => {
     const path = String(url);
-    if (path.startsWith("/settings/branding")) return Promise.resolve({ data: { club_name: "THE LION SQUAD", favicon_url: "/api/static/uploads/m.png", mascot_url: "/api/static/uploads/m.png" } });
+    if (path.startsWith("/settings/branding")) return Promise.resolve({ data: { club_name: "THE LION SQUAD", logo_dark_url: "/api/static/uploads/dunkel.svg", favicon_url: "/api/static/uploads/eigen.png", logo_light_url: auto.logo_light_url, brand_auto: auto } });
     return Promise.resolve(responseFor(path));
   });
-  apiMock.post.mockResolvedValue({ data: { favicon_url: "/api/static/uploads/neu.png", source: "/api/static/uploads/m.png", color: "#23AAE1" } });
+  apiMock.post.mockResolvedValue({ data: { favicon_url: "/api/static/uploads/eigen.png", brand_auto: { ...auto, favicon_url: "/api/static/uploads/neu.png" }, brand_auto_notes: ["Favicon hell: entsteht nur aus einem SVG-Maskottchen - bitte eigene Datei hochladen."] } });
   const user = userEvent.setup();
   render(
     <ConfirmDialogProvider>
@@ -223,12 +224,16 @@ test("Branding: „Aus Logo und Akzentfarbe erzeugen“ ruft den Server, überni
     </ConfirmDialogProvider>
   );
 
-  expect(await screen.findByTestId("brand-favicon-dark-only")).toHaveTextContent("Fassung für dunkel");
-  await user.click(screen.getByTestId("brand-favicon-generate"));
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/branding/favicon/universal"));
-  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Standard-Favicon erzeugt und gespeichert."));
-  // Der neue Standard ist eine eigene Datei - der Hinweis verschwindet.
-  await waitFor(() => expect(screen.queryByTestId("brand-favicon-dark-only")).not.toBeInTheDocument());
+  expect(await screen.findByTestId("brand-derived-logo_light_url-state")).toHaveTextContent("Automatisch");
+  expect(screen.getByTestId("brand-derived-favicon_url-state")).toHaveTextContent("Eigene Datei");
+  await user.click(screen.getByTestId("brand-derived-favicon_url-reset"));
+  expect(screen.getByTestId("brand-derived-favicon_url-state")).toHaveTextContent("Automatisch");
+  expect(screen.queryByTestId("brand-derived-favicon_url-reset")).not.toBeInTheDocument();
+
+  await user.click(screen.getByTestId("brand-logos-derive"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/branding/logos/derive"));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Logos, Favicons und Banner neu erzeugt."));
+  expect(toastMock.warning).toHaveBeenCalledWith(expect.stringContaining("Favicon hell"));
 });
 
 // Kanäle aus Dolibarr (#326 Teil 4): der Haken auf „Social Links“ speichert das Feld mit.

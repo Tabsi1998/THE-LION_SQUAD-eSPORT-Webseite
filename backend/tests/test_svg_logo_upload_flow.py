@@ -22,8 +22,11 @@ from flow_harness import make_flow  # noqa: E402
 from routes import phase_fg_routes, upload_routes  # noqa: E402
 from services import account_erasure, image_upload, image_variants, media_scan, svg_logo, svg_safe  # noqa: E402
 
-LOGO = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" onload="alert(1)">'
-        b'<script>alert(2)</script><rect x="100" y="50" width="200" height="100" fill="#23AAE1"/></svg>')
+LOGO = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">'
+        b'<rect x="100" y="50" width="200" height="100" fill="#23AAE1"/></svg>')
+# Streng seit #2073: ein Logo mit Skript oder Ereignis wird abgelehnt, nicht still bereinigt.
+UNSAFE_LOGO = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" onload="alert(1)">'
+               b'<script>alert(2)</script><rect x="100" y="50" width="200" height="100" fill="#23AAE1"/></svg>')
 BROWSER = {"Sec-Fetch-Mode": "cors", "Sec-Fetch-Site": "same-origin"}
 APP = {"User-Agent": "okhttp/4.12.0"}
 
@@ -105,10 +108,9 @@ async def test_svg_only_where_a_logo_belongs(flow):
     # Ein Schalter des Aufrufers öffnet nichts mehr: /uploads/image bleibt ohne SVG.
     switch = await web(flow, "post", "/api/uploads/image?allow_svg=true", files=svg_file())
     assert switch.status_code == 400 and switch.json()["detail"] == image_upload.SVG_REFUSED_MESSAGE
-    # Teamlogo: nur die Leitung des Teams.
+    # Teamlogo: nur die Leitung des Teams - und als SVG nur Admins (#2073); die Teamleitung lädt PNG, JPG oder WebP.
     team_logo = await web(flow, "post", "/api/uploads/team-logo?team_id=team-kiwi", files=svg_file())
-    assert team_logo.status_code == 200, team_logo.text
-    assert team_logo.json()["media_scope"] == "user" and team_logo.json()["url"].endswith(".svg")
+    assert team_logo.status_code == 400 and team_logo.json()["detail"] == image_upload.SVG_REFUSED_MESSAGE
     assert (await web(flow, "post", "/api/uploads/team-logo?team_id=fehlt", files=svg_file())).status_code == 404
     flow.act_as(stranger)
     foreign = await web(flow, "post", "/api/uploads/team-logo?team_id=team-kiwi", files=svg_file())
@@ -129,6 +131,8 @@ async def test_svg_only_where_a_logo_belongs(flow):
 @pytest.mark.asyncio
 async def test_refused_svg_says_why(flow):
     await admin(flow)
+    unsafe = await web(flow, "post", "/api/uploads/logo", files=svg_file(body=UNSAFE_LOGO))
+    assert unsafe.status_code == 400 and "Skript" in unsafe.json()["detail"] and "Ereignis" in unsafe.json()["detail"]
     xxe = (b'<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
            b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>&x;</text></svg>')
     response = await web(flow, "post", "/api/uploads/logo", files=svg_file(body=xxe))
@@ -149,7 +153,7 @@ async def test_svg_is_served_with_strict_headers(flow):
     assert served.status_code == 200
     assert served.headers["content-type"].startswith("image/svg+xml")
     assert served.headers["x-content-type-options"] == "nosniff"
-    assert served.headers["content-security-policy"] == "default-src 'none'; style-src 'unsafe-inline'"
+    assert served.headers["content-security-policy"] == "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     raster = await flow.get(url[:-4] + ".png")
     assert raster.status_code == 200 and raster.headers["content-type"] == "image/png"
 

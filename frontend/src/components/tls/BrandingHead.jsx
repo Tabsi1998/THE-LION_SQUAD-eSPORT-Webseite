@@ -100,7 +100,13 @@ function applyIconLinks(data) {
       sizes: "512x512",
     });
   }
-  upsertLink("apple-touch-icon", favicons.fallback, favicons.fallback ? { sizes: "512x512" } : {});
+  // Erzeugte PNG-Größen des Standard-Favicons (#2073): der Browser nimmt die passende, 180 ist das apple-touch-icon.
+  const sized = data?.brand_icons || {};
+  ["16", "32", "192"].forEach((size) => {
+    if (sized[size]) appendLink("icon", resolveMediaUrl(sized[size]), { type: "image/png", sizes: `${size}x${size}` });
+  });
+  if (sized["180"]) upsertLink("apple-touch-icon", resolveMediaUrl(sized["180"]), { sizes: "180x180" });
+  else upsertLink("apple-touch-icon", favicons.fallback, favicons.fallback ? { sizes: "512x512" } : {});
 }
 
 function removeMeta(selector) {
