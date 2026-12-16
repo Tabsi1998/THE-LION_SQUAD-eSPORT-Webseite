@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Mobile: Team → Mitglieder einladen: Unter der Suche stehen die offenen Einladungen mit „eingeladen von …“ und Datum. „Zurückziehen“ nimmt eine Einladung nach einer Rückfrage zurück, sie verschwindet bei der Person aus den Benachrichtigungen. Nur für Teamleitung und Co-Leitung, wie im Web. (#2173)
+
 ## 1.9.0 - 2026-12-16
 
 - Mobile: iOS-Datenschutz-Manifest nennt jetzt auch das Geburtsdatum der Vereinsakte („Sonstige Daten“, verknüpft, kein Tracking) – passend zu den Angaben in App Store und Google Play. Wirkt ab dem nächsten iOS-Build. (#3109)
