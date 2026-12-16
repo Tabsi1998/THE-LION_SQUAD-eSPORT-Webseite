@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.155.0 (16.12.2026)
+
+### Neu
+
+* Logos vereinfachen – ein Logo-Paar plus Maskottchen, Favicons und Banner automatisch (#3158)
+* Premium-Urkunde mit Rangfarben, Siegel und Ort aus den Vereinsdaten (#3153)
+
 ## 1.154.0 (16.12.2026)
 
 ### Neu
