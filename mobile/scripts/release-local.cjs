@@ -609,16 +609,19 @@ async function main() {
  * iOS (#3071): Build in der Expo-Cloud anstoßen, mit --auto-submit landet er danach in TestFlight. Gebaut wird
  * derselbe Commit aus dem Build-Ordner. Scheitert es (Kontingent, Apple), bleibt das Android-Release gültig.
  */
-// Der Versionshinweis für Google Play steht in TestFlight unter „Was testen“ - externe Gruppen brauchen ihn (#3079).
+// Der Versionshinweis für Google Play gehört in TestFlight unter „Was testen“ (#3079). EAS nimmt ihn nur im
+// Enterprise-Plan an (#3154), darum gibt das Skript ihn zum Einfügen in App Store Connect aus.
 function startIosBuild(buildMobile, iosState, version, versionCode, whatToTest) {
   step(`iOS ${version} (Build ${versionCode}) in der Expo-Cloud bauen, danach TestFlight`);
-  const result = run("npx", ios.easBuildArgs(whatToTest), { cwd: buildMobile, env: iosState.env, allowFailure: true });
+  const result = run("npx", ios.easBuildArgs(), { cwd: buildMobile, env: iosState.env, allowFailure: true });
   if (result.error || result.status !== 0) {
     console.warn("\nWarnung: Der iOS-Build ließ sich nicht anstoßen. Android ist veröffentlicht; iOS von Hand nachholen, siehe RELEASES.md → iOS.");
     process.exitCode = 1;
     return false;
   }
   console.log("iOS-Build läuft in der Expo-Cloud; nach dem Build lädt EAS ihn nach TestFlight, in die Gruppe „Öffentliche Beta“ (Mail von Apple, wenn er bereit ist).");
+  const line = ios.whatToTestLine(whatToTest);
+  if (line) console.log(`\n„Was testen“ für App Store Connect (TestFlight → Build ${versionCode} → Testdetails):\n${line}`);
   return true;
 }
 
