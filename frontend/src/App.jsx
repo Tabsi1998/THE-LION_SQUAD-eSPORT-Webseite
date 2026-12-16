@@ -150,6 +150,7 @@ const ForgotPasswordPage = lazyPage(() => import("@/pages/public/PasswordRecover
 const ResetPasswordPage = lazyPage(() => import("@/pages/public/PasswordRecoveryPage").then((m) => ({ default: m.ResetPasswordPage })));
 const EmailVerificationPage = lazyPage(() => import("@/pages/public/EmailVerificationPage"));
 const NewsletterUnsubscribePage = lazyPage(() => import("@/pages/public/NewsletterUnsubscribePage"));
+const ClubYearPage = lazyPage(() => import("@/pages/public/ClubYearPage"));
 const DigestInstantPage = lazyPage(() => import("@/pages/public/DigestInstantPage"));
 const PrivacyPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) => ({ default: m.PrivacyPage })));
 const ImprintPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) => ({ default: m.ImprintPage })));
@@ -302,6 +303,8 @@ const AdminPrizesPage = lazyPage(() => import("@/pages/admin/AdminPrizesPage"));
 const AdminFeedbackPage = lazyPage(() => import("@/pages/admin/AdminFeedbackPage"));
 const AdminStatsPage = lazyPage(() => import("@/pages/admin/AdminStatsPage"));
 const AdminMediadatenPage = lazyPage(() => import("@/pages/admin/AdminMediadatenPage"));
+const AdminClubYearPage = lazyPage(() => import("@/pages/admin/AdminClubYearPage"));
+const ClubYearBeamerPage = lazyPage(() => import("@/pages/display/ClubYearBeamerPage"));
 const AdminPenaltiesPage = lazyPage(() => import("@/pages/admin/AdminPenaltiesPage"));
 const AdminTeamsPage = lazyPage(() => import("@/pages/admin/AdminTeamsPage"));
 const AdminContactPage = lazyPage(() => import("@/pages/admin/AdminContactPage"));
@@ -448,6 +451,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<EmailVerificationPage />} />
           <Route path="/newsletter/abbestellen" element={<NewsletterUnsubscribePage />} />
+          <Route path="/verein/jahr/:year" element={<ClubYearPage />} />
           <Route path="/sammel-mail/einzeln" element={<DigestInstantPage />} />
 
           {/* User */}
@@ -615,6 +619,8 @@ function App() {
           <Route path="/admin/feedback" element={<ProtectedRoute requireArea="tournaments"><AdminFeedbackPage /></ProtectedRoute>} />
           <Route path="/admin/statistik" element={<ProtectedRoute requireArea={["club", "system"]}><AdminStatsPage /></ProtectedRoute>} />
           <Route path="/admin/mediadaten" element={<ProtectedRoute requireArea={["club", "content"]}><AdminMediadatenPage /></ProtectedRoute>} />
+          <Route path="/admin/vereinsjahr" element={<ProtectedRoute requireArea={["club", "content"]}><AdminClubYearPage /></ProtectedRoute>} />
+          <Route path="/admin/vereinsjahr/beamer" element={<ProtectedRoute requireArea={["club", "content"]}><ClubYearBeamerPage /></ProtectedRoute>} />
           <Route path="/admin/penalties" element={<ProtectedRoute requireArea="tournaments"><AdminPenaltiesPage /></ProtectedRoute>} />
           <Route path="/admin/teams" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminTeamsPage /></ProtectedRoute>} />
           <Route path="/admin/contact" element={<ProtectedRoute requireArea="club"><AdminContactPage /></ProtectedRoute>} />

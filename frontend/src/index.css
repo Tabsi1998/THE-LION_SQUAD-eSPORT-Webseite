@@ -2376,6 +2376,15 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
   animation: tls-route-progress calc(var(--tls-motion-slow) * 3) var(--tls-ease) infinite;
 }
 .tls-page-enter { animation: tls-page-enter 0.22s ease-out both; }
+/* Vereinsjahr (#1959): die Folien der Beamer-Ansicht blenden ruhig ein - mit „Bewegung reduzieren“ stehen sie sofort da. */
+.tls-year-slide { animation: tls-year-slide var(--tls-motion-slow) var(--tls-ease) both; }
+@keyframes tls-year-slide {
+  from { opacity: 0.001; transform: translateY(calc(8px * var(--tls-motion-on))); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tls-year-slide { animation: none; }
+}
 @keyframes tls-page-enter {
   from { opacity: 0.001; transform: translateY(4px); }
   to { opacity: 1; transform: none; }

@@ -242,6 +242,32 @@ def mediadaten_sheet(kind: str = "voll") -> dict:
     return mediadaten.document(data, mediadaten.clean_settings(settings), club, now=date(2026, 12, 16))
 
 
+def club_year_doc(kind: str = "voll") -> dict:
+    """Vereinsjahr (#1959) mit erfundenen Zahlen: ``voll`` (alle Abschnitte, lange Namen) oder ``leer``."""
+    from datetime import date
+
+    from services import club_year
+
+    data = {"year": 2026, "start": "2026-01-01", "end": "2026-12-16",
+            "members": {"active": 138, "honorary": 3, "new": 24},
+            "events": {"events": 14, "tournaments": 22, "onsite": 615, "registrations": 480,
+                       "biggest": [{"label": f"Probe-LAN mit sehr langem Namen Nummer {i}", "day": date(2026, 3, i + 1), "value": 90 - i,
+                                    "unit": "vor Ort"} for i in range(6)]},
+            "fastlap": {"laps": 812, "drivers": 96, "tracks": 3,
+                        "best": [{"label": "Probe-Ring", "value": 81234, "text": "1:21.234"},
+                                 {"label": "Musterkurs", "value": 92001, "text": "1:32.001"}]},
+            "honours": {"podiums": 12, "wins": 3, "entries": 57},
+            "gallery": {"albums": 9, "photos": 640, "highlights": [{"label": "Probe-Cup Finale", "value": 180}]},
+            "sponsors": {"views": 96300, "clicks": 410, "partners": 5, "names": ["Probe GmbH", "Muster & Co", "Beispiel AG"]},
+            "helpers": {"shifts": 120, "people": 31, "events": 8}}
+    settings = {"intro": "Ein Jahr mit vielen Turnieren.\nDanke an alle.", "hidden": [], "public": False}
+    if kind == "leer":
+        data = {**data, **{key: {k: ([] if isinstance(v, list) else 0) for k, v in data[key].items()}
+                           for key in ("members", "events", "fastlap", "honours", "gallery", "sponsors", "helpers")}}
+        settings["intro"] = ""
+    return club_year.document(data, club_year.clean_settings(settings), now=date(2026, 12, 16))
+
+
 def builders() -> dict[str, Callable[[], bytes]]:
     """Name der Vorschau -> baut das PDF. Neue PDFs gehören hier hinein; der Stil-Test vermisst sonst den Baustein."""
     import pdf_service as p
@@ -328,6 +354,8 @@ def builders() -> dict[str, Callable[[], bytes]]:
         ),
         "mediadaten": lambda: p.pdf_mediadaten(mediadaten_sheet("voll"), pdf_branding=BRANDING),
         "mediadaten-wenig": lambda: p.pdf_mediadaten(mediadaten_sheet("wenig"), pdf_branding=BRANDING),
+        "vereinsjahr": lambda: p.pdf_club_year(club_year_doc("voll"), pdf_branding=BRANDING),
+        "vereinsjahr-leer": lambda: p.pdf_club_year(club_year_doc("leer"), pdf_branding=BRANDING),
         "sponsor-bericht": lambda: p.pdf_sponsor_report(
             _sponsor_report(), pdf_branding=BRANDING
         ),
