@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.154.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.153.0...v1.154.0) (2026-12-16)
+
+
+### Neu
+
+* Mediadaten-Blatt für Sponsoren-Gespräche als PDF aus der Statistik ([#3145](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3145)) ([145b0f8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/145b0f8cb93f9478fc7d3ddb79fd0a1684d64edb))
+
+
+### Dokumentation
+
+* Entwurf Löwen-Rang neu – Rahmen, Aufstieg mit Schmieden, Prestige ([#2755](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2755)) ([#3136](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3136)) ([b1aca46](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b1aca46687f3949b25af13ac04b6b13517c1f572))
+
 ## 1.153.0 (16.12.2026)
 
 ### Neu
