@@ -77,6 +77,7 @@ from routes.event_routes import admin_router as event_admin_router, router as ev
 from routes.event_lead_routes import router as event_lead_router
 from routes.event_recap_routes import is_private_path as is_private_friends_path, router as event_recap_router
 from routes.tournament_routes import router as tournament_router
+from routes.tournament_template_routes import router as tournament_template_router
 # Hallen- und Aufruf-Tafel mit Event-Schlüssel (#1822) - nutzt den Turnierbaum aus den Turnier-Routen.
 from routes.event_display_routes import router as event_display_router
 from routes.match_routes import router as match_router
@@ -531,6 +532,7 @@ app.include_router(event_lead_router)
 app.include_router(event_display_router)
 app.include_router(event_recap_router)
 app.include_router(tournament_router)
+app.include_router(tournament_template_router)
 app.include_router(event_program_router)
 app.include_router(event_poll_router)
 app.include_router(event_poll_admin_router)
