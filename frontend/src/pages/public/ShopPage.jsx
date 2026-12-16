@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatCents } from "@/lib/billing";
 import { problemKind } from "@/lib/loadProblem";
@@ -19,7 +19,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 // nur aus den echten Produkten und Sortieren.
 
 const BADGE = {
-  honor: "bg-honor text-[#1A1400]",
+  honor: "bg-honor text-black",
   dark: "bg-[#0A0A0A] text-white",
 };
 
@@ -51,20 +51,20 @@ function ProductCard({ product, memberPrice, priority }) {
     <li className="min-w-0">
       <Link to={`/shop/${encodeURIComponent(product.slug)}`} data-testid={`shop-product-${product.slug}`}
         className="tls-card group flex h-full min-w-0 flex-col gap-3 rounded-sm outline-none">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-sm ring-1 ring-transparent transition-shadow duration-fast group-hover:ring-brand/70 group-focus-visible:ring-brand/70"
-          style={{ background: STUDIO }} data-testid={`shop-image-${product.slug}`}>
+        <div className="relative overflow-hidden rounded-sm"
+          style={{ background: STUDIO, aspectRatio: "4 / 5" }} data-testid={`shop-image-${product.slug}`}>
           {product.image?.src ? (
             <LazyImg src={product.image.src} srcSet={product.image.srcset} alt={imageAlt(product.image, product.title)} sizes={sizes}
               width={product.image.width || undefined} height={product.image.height || undefined} priority={priority}
               data-testid={`shop-cover-${product.slug}`}
-              className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-fast ${hover ? "group-hover:opacity-0" : ""}`} />
+              className="absolute inset-0 h-full w-full object-contain" />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center"><ShoppingBag aria-hidden="true" className="h-12 w-12 text-black/15" /></div>
+            <div className="absolute inset-0 flex items-center justify-center"><ShoppingBag aria-hidden="true" className="h-12 w-12 text-black opacity-20" /></div>
           )}
           {hover ? (
             <LazyImg src={hover.src} srcSet={hover.srcset} alt="" sizes={sizes} width={hover.width} height={hover.height}
               data-testid={`shop-hover-image-${product.slug}`}
-              className="absolute inset-0 h-full w-full object-contain opacity-0 transition-opacity duration-fast group-hover:opacity-100" />
+              className="absolute inset-0 h-full w-full object-contain opacity-0 transition-opacity duration-fast group-hover:opacity-100" style={{ background: STUDIO }} />
           ) : null}
           {badges.length ? (
             <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
@@ -73,13 +73,13 @@ function ProductCard({ product, memberPrice, priority }) {
               ))}
             </div>
           ) : null}
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden translate-y-2 rounded-sm bg-[#0A0A0A]/85 py-2 text-center tls-type-label text-white opacity-0 transition duration-fast group-hover:translate-y-0 group-hover:opacity-100 lg:block motion-reduce:transition-none">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden rounded-sm bg-black/80 py-2 text-center tls-type-label text-white opacity-0 transition-opacity duration-fast group-hover:opacity-100 lg:block">
             Ansehen
           </span>
         </div>
         <div className="min-w-0 space-y-1">
           {product.category?.label ? <p className="tls-type-label text-white/50">{product.category.label}</p> : null}
-          <h2 className="tls-type-card leading-snug text-white [text-wrap:balance] [hyphens:auto]">{product.title}</h2>
+          <h2 className="tls-type-card leading-snug text-white group-hover:text-brand [hyphens:auto]" style={{ textWrap: "balance" }}>{product.title}</h2>
           <div className="flex items-end justify-between gap-3">
             <p className="min-w-0 text-white" data-testid={`shop-price-${product.slug}`}>
               {product.price_from_cents != null ? (
@@ -157,16 +157,15 @@ export default function ShopPage() {
             <>
               <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
                 <div className="min-w-0 flex-1"><Chips chips={chips} value={filter} onChange={setFilter} /></div>
-                <label className="relative inline-flex items-center gap-2 tls-type-small text-white/60">
+                <label className="inline-flex items-center gap-2 tls-type-small text-white/60">
                   Sortieren:
                   <select value={sort} onChange={(event) => setSort(event.target.value)} data-testid="shop-sort"
-                    className="min-h-10 appearance-none rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-3 pr-8 font-semibold text-white">
+                    className="min-h-10 rounded-sm border border-white/15 bg-[#0A0A0A] px-3 py-2 font-semibold text-white">
                     {SORTS.map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
                   </select>
-                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 h-4 w-4 text-white/60" />
                 </label>
               </div>
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-3 lg:gap-x-6 xl:grid-cols-4" data-testid="shop-products">
+              <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="shop-products">
                 {shown.map((product, index) => (
                   <ProductCard key={product.slug} product={product} memberPrice={state.data.price_label} priority={index < 3} />
                 ))}

@@ -142,25 +142,25 @@ export default function ShopProductPage() {
         ) : null}
         {state.problem && state.problem !== "notFound" ? <PublicErrorState className="mt-6" kind={state.problem} onRetry={load} /> : null}
         {product ? (
-          <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,32.5rem)]">
-            <div className="min-w-0 space-y-6">
+          <div className="mt-6 grid gap-10 lg:grid-cols-5">
+            <div className="min-w-0 space-y-6 lg:col-span-3">
               {/* Galerie (#3067), im Aussehen nach dem Entwurf (#3100): Bilder aus der Produktverwaltung, je Farbe. */}
               <ShopProductGallery images={data.images} color={choice.color} title={product.title} />
               {areas.length && choice.color ? (
                 <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} onResult={onPreview} />
               ) : null}
             </div>
-            <section aria-labelledby="shop-product-title" className="min-w-0 space-y-6">
+            <section aria-labelledby="shop-product-title" className="min-w-0 space-y-6 lg:col-span-2">
               <div className="space-y-2">
                 <p className="tls-type-label text-white/60">
                   {[product.category?.label, product.members_only ? "Nur für Mitglieder" : null].filter(Boolean).join(" · ")}
                 </p>
-                <h1 id="shop-product-title" className={`tls-type-title break-words [hyphens:auto] [text-wrap:balance] ${hasLongWord(product.title) ? "tls-title--long" : ""}`}>{product.title}</h1>
+                <h1 id="shop-product-title" className={`tls-type-title break-words [hyphens:auto] ${hasLongWord(product.title) ? "tls-title--long" : ""}`}>{product.title}</h1>
               </div>
             <form onSubmit={addToCart} className="min-w-0 space-y-6" aria-label="Bestellen" data-testid="shop-order-form">
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="shop-product-price" aria-live="polite">
-                <span className="tls-type-num text-3xl leading-none">{variant?.orderable && variant.price_cents != null ? formatCents(variant.price_cents) : "Gerade nicht lieferbar"}</span>
-                {variant?.orderable && data.price_label ? <span className="rounded-[2px] bg-honor px-2 py-1 tls-type-label leading-none text-[#1A1400]" data-testid="shop-member-price">{data.price_label}</span> : null}
+                <span className="tls-type-num text-2xl leading-none">{variant?.orderable && variant.price_cents != null ? formatCents(variant.price_cents) : "Gerade nicht lieferbar"}</span>
+                {variant?.orderable && data.price_label ? <span className="rounded-sm bg-honor px-2 py-1 tls-type-label leading-none text-black" data-testid="shop-member-price">{data.price_label}</span> : null}
               </p>
               {variant?.price_note ? <p className="-mt-3 tls-type-small text-white/60">{variant.price_note}</p> : null}
               <Choices legend="Farbe" name="color" options={colors} value={choice.color} swatch

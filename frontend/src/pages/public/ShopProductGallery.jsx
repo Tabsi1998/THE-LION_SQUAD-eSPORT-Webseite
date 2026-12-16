@@ -110,15 +110,31 @@ export function ShopProductGallery({ images, color, title }) {
 
   return (
     // Aussehen nach dem Entwurf (#3100): Bild 4:5 auf hellem Studio-Grund, am PC die Vorschaubilder links daneben.
-    <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-start" data-testid="shop-gallery">
+    <div className="flex flex-col-reverse gap-3 lg:flex-row lg:items-start" data-testid="shop-gallery">
+      {shown.length > 1 ? (
+        <div ref={thumbs} role="group" aria-label="Ansichten" className="flex flex-wrap gap-2 lg:grid lg:grid-cols-1" data-testid="shop-gallery-thumbs">
+          {shown.map((image, position) => (
+            <button key={image.id} type="button" onClick={() => choose(image)} onKeyDown={onThumbKey} aria-pressed={position === index}
+              tabIndex={position === index ? 0 : -1} data-testid={`shop-gallery-thumb-${image.view || position}`}
+              aria-label={[image.view_label || `Bild ${position + 1}`, image.color_label].filter(Boolean).join(", ")}
+              className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              <span className="block w-full overflow-hidden rounded-sm" style={{ background: STUDIO }}>
+                <LazyImg src={image.src} srcSet={image.srcset} sizes="96px" width={72} height={90} alt=""
+                  className="w-full object-contain" style={{ aspectRatio: "4 / 5" }} />
+              </span>
+              <span aria-hidden="true" className="tls-wrap max-w-full text-center">{image.view_label || `Bild ${position + 1}`}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="min-w-0 flex-1 space-y-3">
       <button type="button" onClick={() => setZoomIndex(index)} data-testid="shop-gallery-main"
         aria-label={`Vergrößern: ${imageAlt(active, title)}`}
-        className="tls-shop-gallery__main group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-sm" style={{ background: STUDIO }}>
+        className="tls-shop-gallery__main group relative block w-full cursor-zoom-in overflow-hidden rounded-sm" style={{ background: STUDIO, aspectRatio: "4 / 5" }}>
         <LazyImg key={active.id} src={active.src} srcSet={active.srcset} sizes={MAIN_SIZES} alt={imageAlt(active, title)} priority
           width={active.width || undefined} height={active.height || undefined} data-testid="shop-gallery-image"
           className="h-full w-full object-contain" />
-        <span aria-hidden="true" className="absolute bottom-3 right-3 inline-flex h-10 items-center gap-2 rounded-full bg-[#0A0A0A]/85 pl-3 pr-4 tls-type-small font-semibold text-white">
+        <span aria-hidden="true" className="absolute bottom-3 right-3 inline-flex h-10 items-center gap-2 rounded-full bg-black/80 pl-3 pr-4 tls-type-small font-semibold text-white">
           <ZoomIn className="h-4 w-4" /> Zoom
         </span>
       </button>
@@ -127,22 +143,6 @@ export function ShopProductGallery({ images, color, title }) {
         <p className="sr-only" aria-live="polite">{[active.view_label, active.color_label].filter(Boolean).join(", ")}</p>
       ) : null}
       </div>
-      {shown.length > 1 ? (
-        <div ref={thumbs} role="group" aria-label="Ansichten" className="flex flex-wrap gap-2 lg:w-24 lg:flex-col lg:flex-nowrap" data-testid="shop-gallery-thumbs">
-          {shown.map((image, position) => (
-            <button key={image.id} type="button" onClick={() => choose(image)} onKeyDown={onThumbKey} aria-pressed={position === index}
-              tabIndex={position === index ? 0 : -1} data-testid={`shop-gallery-thumb-${image.view || position}`}
-              aria-label={[image.view_label || `Bild ${position + 1}`, image.color_label].filter(Boolean).join(", ")}
-              className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand lg:w-24">
-              <span className="block w-full overflow-hidden rounded-[2px]" style={{ background: STUDIO }}>
-                <LazyImg src={image.src} srcSet={image.srcset} sizes="96px" width={72} height={90} alt=""
-                  className="aspect-[4/5] w-full object-contain" />
-              </span>
-              <span aria-hidden="true" className="tls-wrap max-w-full text-center">{image.view_label || `Bild ${position + 1}`}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
       {zoomIndex >= 0 && shown[zoomIndex] ? (
         <Zoom images={shown} index={zoomIndex} title={title} onClose={() => setZoomIndex(-1)}
           onIndex={(next) => { setZoomIndex(next); choose(shown[next]); }} />
