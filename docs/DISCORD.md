@@ -338,6 +338,12 @@ nur, was fehlt, und ist idempotent; der Test `tests/test_discord_style_unit.py` 
 Neue Nachrichtenarten brauchen deshalb keine eigene Fußzeile oder Farbe - nur eine Statusfarbe, wenn sie etwas bedeutet.
 Die Text-Regeln der Markenlinie stehen ebenfalls dort (`wording_problems`, `FAST_LAP`, `INVITE`, `LINKTREE_URL`);
 `discord_design.validate` lehnt Vorlagen mit einem Verstoß ab (Platzhalter zählen nicht mit).
+Einstellbar ist der Stil an einer Stelle (#2785 Teil 2): `GET/PUT/DELETE /api/settings/discord/style` und
+`POST …/style/preview` (Bereich `system` wie die übrige Gestaltung) speichern Akzentfarbe, Fußzeile und Bild im Dokument `discord_design` (Feld
+`style`). `clean_style` prüft (#RRGGBB, nicht das alte Cyan, Fußzeile mit dem Vereinsnamen und ohne Verstoß gegen die
+Text-Regeln, Bild als https-Adresse oder Pfad der Website); `house_style` liest den Stil bei jeder Nachricht
+(`load_style` → `resolved_style`), ohne Datenbank gilt der Standard. Die eingestellte Akzentfarbe ersetzt den
+Standard-Akzent, Statusfarben bleiben; der bloße Vereinsname in einer Fußzeile wird zur eingestellten Fußzeile.
 
 **Server-Emojis per Name (#2239):** `services/discord_emojis.py`. Vorlagen und Meldungen schreiben `{emoji:name}`;
 `discord_design.render` lässt den Platzhalter stehen, erst `discord_runtime.dressed` (vor `house_style`, an denselben

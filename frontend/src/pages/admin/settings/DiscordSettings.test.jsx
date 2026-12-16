@@ -21,6 +21,7 @@ vi.mock("./DiscordForwardPanel", () => ({ DiscordForwardPanel: () => <div data-t
 vi.mock("./DiscordStatsPanel", () => ({ DiscordStatsPanel: () => <div data-testid="discord-stats" /> }));
 vi.mock("./DiscordStreamsPanel", () => ({ DiscordStreamsPanel: ({ onDesign }) => <button type="button" data-testid="discord-streams" onClick={onDesign}>Streams</button> }));
 vi.mock("./DiscordDesignPanel", () => ({ DiscordDesignPanel: () => <div data-testid="discord-design" /> }));
+vi.mock("./DiscordClubStylePanel", () => ({ DiscordClubStylePanel: () => <div data-testid="discord-club-style" /> }));
 
 const { DiscordSettings, discordPayload } = await import("./DiscordSettings");
 

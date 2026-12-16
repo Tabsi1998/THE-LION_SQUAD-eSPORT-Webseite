@@ -11,7 +11,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from auth import require_club_admin
 from database import get_db
 from services import discord_design, discord_emojis, discord_streams
-from services.discord_style import apply_style, logo_url
+from services import discord_style
+from services.discord_style import apply_style
 
 router = APIRouter(prefix="/api/settings/discord", tags=["discord-design"])
 
@@ -22,14 +23,14 @@ def _origin() -> str:
     return (frontend_url() or "https://lionsquad.at").rstrip("/")
 
 
-def _styled(rendered: dict, emojis: dict[str, str] | None = None) -> dict:
+def _styled(rendered: dict, emojis: dict[str, str] | None = None, style: dict | None = None) -> dict:
     """Die Vorschau so, wie Discord sie zeigt: mit den Server-Emojis des gewählten Servers (#2239) und dem Vereinsstil,
     den der Bot beim Senden dazugibt (#2785). ``missing_emojis``: Namen, die der Server nicht hat - sie bleiben leer."""
     wanted = set(discord_emojis.names_in(rendered.get("content")))
     for text in _embed_texts(rendered.get("embed")):
         wanted.update(discord_emojis.names_in(text))
     content, embed = discord_emojis.resolve_message(rendered.get("content"), rendered.get("embed"), emojis)
-    return {**rendered, "content": content, "embed": apply_style(embed, logo_url(_origin())),
+    return {**rendered, "content": content, "embed": apply_style(embed, style=style or discord_style.resolved_style(None, _origin())),
             "missing_emojis": sorted(name for name in wanted if name not in (emojis or {}))}
 
 
@@ -65,15 +66,21 @@ def _kind(kind: str) -> str:
     return kind
 
 
-async def _kind_view(db, kind: str, templates: dict, changed: dict, emojis: dict[str, str] | None = None) -> dict:
+async def _style(db, stored: dict | None = None) -> dict:
+    """Der eingestellte Vereinsstil (#2785), bereit für ``apply_style`` - die Vorschau zeigt, was der Bot sendet."""
+    return discord_style.resolved_style(stored or await discord_style.load_style(db), _origin())
+
+
+async def _kind_view(db, kind: str, templates: dict, changed: dict, emojis: dict[str, str] | None = None, style: dict | None = None) -> dict:
     spec = discord_design.KINDS[kind]
     origin = _origin()
+    style = style or await _style(db)
     custom = templates.get(kind)
     template = custom if isinstance(custom, dict) else discord_design.default_template(kind)
     values, rows = discord_design.sample(kind, origin)
     return {"key": kind, "label": spec["label"], "group": spec["group"], "hint": spec["hint"], "list": bool(spec.get("list")),
             "placeholders": discord_design.placeholder_list(kind, origin), "template": template, "default": discord_design.default_template(kind),
-            "customized": isinstance(custom, dict), "changed": changed.get(kind), "preview": _styled(discord_design.render(kind, template, values, rows), emojis)}
+            "customized": isinstance(custom, dict), "changed": changed.get(kind), "preview": _styled(discord_design.render(kind, template, values, rows), emojis, style)}
 
 
 async def _design_state(db) -> tuple[dict, dict]:
@@ -88,9 +95,67 @@ async def list_designs(guild_id: str | None = Query(default=None), me: dict = De
     db = get_db()
     templates, changed = await _design_state(db)
     chosen, emojis = await _guild_choice(db, guild_id)
-    kinds = [await _kind_view(db, kind, templates, changed, emojis) for kind in discord_design.KINDS]
+    style = await _style(db)
+    kinds = [await _kind_view(db, kind, templates, changed, emojis, style) for kind in discord_design.KINDS]
     groups = list(dict.fromkeys(spec["group"] for spec in discord_design.KINDS.values()))
-    return {"kinds": kinds, "groups": groups, "limits": discord_design.LIMITS, "guilds": await _guild_list(db), "guild_id": chosen}
+    return {"kinds": kinds, "groups": groups, "limits": discord_design.LIMITS, "guilds": await _guild_list(db), "guild_id": chosen,
+            "style": await _style_view(db)}
+
+
+async def _style_view(db) -> dict:
+    doc = await db.settings.find_one({"id": discord_style.SETTINGS_ID}, {"_id": 0, "style": 1, "style_changed": 1}) or {}
+    return {**discord_style.stored_style(doc), "default": dict(discord_style.DEFAULT_STYLE), "customized": isinstance(doc.get("style"), dict),
+            "changed": doc.get("style_changed"), "footer_max": discord_style.FOOTER_MAX}
+
+
+@router.get("/style")
+async def get_style(me: dict = Depends(require_club_admin())):
+    """Vereinsstil aller Bot-Nachrichten (#2785): Akzentfarbe, Fußzeile, Bild - an einer Stelle."""
+    return await _style_view(get_db())
+
+
+@router.put("/style")
+async def save_style(body: dict = Body(...), me: dict = Depends(require_club_admin())):
+    from routes.settings_routes import _audit_settings_change
+
+    db = get_db()
+    style, errors = discord_style.clean_style(body)
+    if errors:
+        raise HTTPException(400, errors[0])
+    await discord_style.save_style(db, style, me.get("id"))
+    await _audit_settings_change(db, "settings.discord.style", discord_style.SETTINGS_ID, me["id"], ["accent", "footer", "image"])
+    _refresh_all_embeds()
+    return await _style_view(db)
+
+
+@router.delete("/style")
+async def reset_style(me: dict = Depends(require_club_admin())):
+    from routes.settings_routes import _audit_settings_change
+
+    db = get_db()
+    await discord_style.reset_style(db)
+    await _audit_settings_change(db, "settings.discord.style.reset", discord_style.SETTINGS_ID, me["id"], ["style"])
+    _refresh_all_embeds()
+    return await _style_view(db)
+
+
+@router.post("/style/preview")
+async def preview_style(body: dict = Body(...), me: dict = Depends(require_club_admin())):
+    """Ein Beispiel im Entwurf des Stils - noch nicht gespeichert."""
+    style, errors = discord_style.clean_style(body)
+    values, rows = discord_design.sample("news", _origin())
+    template = discord_design.default_template("news")
+    rendered = _styled(discord_design.render("news", template, values, rows), None,
+                       None if errors else discord_style.resolved_style(style, _origin()))
+    return {**rendered, "errors": errors}
+
+
+def _refresh_all_embeds() -> None:
+    """Angeheftete Einbettungen zeigen den neuen Stil bei der nächsten Bearbeitung."""
+    from services.discord_embeds import KINDS as EMBED_KINDS, request_refresh
+
+    for kind in EMBED_KINDS:
+        request_refresh(kind)
 
 
 @router.put("/design/{kind}")
@@ -193,7 +258,7 @@ async def preview_design(kind: str, body: dict = Body(...), me: dict = Depends(r
         values, rows = discord_design.sample(kind, _origin())
         note, data = None, "sample"
     _, emojis = await _guild_choice(db, body.get("guild_id"))
-    rendered = _styled(discord_design.render(kind, template, values, rows), emojis)
+    rendered = _styled(discord_design.render(kind, template, values, rows), emojis, await _style(db))
     return {**rendered, "errors": errors, "data": data, "note": note, "length": discord_design.embed_length(rendered["embed"])}
 
 

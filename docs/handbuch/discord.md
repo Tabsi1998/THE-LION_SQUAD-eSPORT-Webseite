@@ -474,6 +474,13 @@ die Uhrzeit. Was ihr in einer Vorlage selbst setzt (eigene Farbe, eigenes Bild r
 nur, wo sie etwas sagen: Lila für live, Grau für vorbei, Grün für „Anmeldung offen“, Gold für Ergebnisse, Rot für
 Fehler. Die Vorschau zeigt den Stil schon mit.
 
+Einstellen lässt sich der Stil an einer Stelle: **Verwaltung → Discord → Gestaltung → „Vereinsstil aller
+Nachrichten“**. Dort wählt ihr die Akzentfarbe, die Fußzeile (sie muss den Vereinsnamen exakt enthalten, z. B.
+„THE LION SQUAD - eSPORTS · Discord“) und auf Wunsch ein eigenes Bild statt des Löwen – etwa ein Bild aus der
+Vorlagen-Bibliothek, hochgeladen auf die Website. Rechts seht ihr eine Beispiel-News; gespeichert wird nur, was die
+Prüfung besteht. Die neue Farbe ersetzt überall den Standard-Akzent, die Statusfarben bleiben. „Standard
+wiederherstellen“ setzt alles auf die Markenlinie zurück.
+
 **Text-Regeln.** Der Bot spricht per Du und lädt mit „Komm in die Community“ ein. Nie „Rudel“ als Einladung, nie
 „Verein mit Jugendlichen“, immer „Fast Lap Challenge“ statt „Fast Lap“. Eine Vorlage, die dagegen verstößt, lässt
 sich nicht speichern – was nicht passt, steht unter der Vorschau. Die Willkommensnachricht hat dazu den Knopf

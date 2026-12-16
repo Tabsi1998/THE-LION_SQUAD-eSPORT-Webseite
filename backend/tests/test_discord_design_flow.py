@@ -301,3 +301,48 @@ async def test_the_preview_shows_the_emojis_of_the_chosen_server(flow, bot):
 
     unknown = (await flow.post("/api/settings/discord/design/tournament/preview", json={"template": template, "guild_id": "999"})).json()
     assert unknown["embed"]["description"].startswith("<:turnier:111111>"), "ein unbekannter Server zeigt den Hauptserver"
+
+
+# ---------------------------------------------------------------- Vereinsstil an einer Stelle (#2785)
+
+@pytest.mark.asyncio
+async def test_the_club_style_is_set_in_one_place_and_every_message_follows(flow, bot, monkeypatch):
+    from services import discord_style
+    from services.club_name import CLUB_NAME
+
+    monkeypatch.setenv("PUBLIC_BASE_URL", ORIGIN)
+    admin = await admin_with_bot(flow)
+    start = (await flow.get("/api/settings/discord/style")).json()
+    assert start["customized"] is False and start["accent"] == "#23AAE1" and start["footer"] == CLUB_NAME and start["image"] == ""
+
+    refused = await flow.put("/api/settings/discord/style", json={"accent": "#112233", "footer": "Die Löwen"})
+    assert refused.status_code == 400 and "Vereinsnamen exakt" in refused.json()["detail"]
+    draft = (await flow.post("/api/settings/discord/style/preview", json={"accent": "#112233", "footer": f"{CLUB_NAME} · Discord"})).json()
+    assert draft["errors"] == [] and draft["embed"]["color"] == 0x112233 and draft["embed"]["footer"]["text"].startswith(f"{CLUB_NAME} · Discord")
+    assert (await flow.get("/api/settings/discord/style")).json()["customized"] is False, "die Vorschau speichert nichts"
+
+    saved = (await flow.put("/api/settings/discord/style", json={"accent": "#112233", "footer": f"{CLUB_NAME} · Discord",
+                                                                 "image": "/api/static/uploads/loewe.png"})).json()
+    assert saved["customized"] is True and saved["accent"] == "#112233" and saved["changed"]["by"] == admin["id"]
+    assert await flow.db.audit_logs.count_documents({"action": "settings.discord.style", "actor_id": admin["id"]}) == 1
+
+    listing = (await flow.get("/api/settings/discord/design")).json()
+    assert listing["style"]["accent"] == "#112233"
+    news = next(kind for kind in listing["kinds"] if kind["key"] == "news")
+    assert news["preview"]["embed"]["color"] == 0x112233, "die Vorschau der Gestaltung zeigt den eingestellten Stil"
+    assert news["preview"]["embed"]["thumbnail"]["url"] == f"{ORIGIN}/api/static/uploads/loewe.png"
+
+    sent = await discord_style.house_style({"title": "Sommer-Cup"})
+    assert sent["color"] == 0x112233 and sent["footer"]["text"] == f"{CLUB_NAME} · Discord", "was der Bot sendet, folgt der Einstellung"
+
+    reset = (await flow.delete("/api/settings/discord/style")).json()
+    assert reset["customized"] is False and reset["accent"] == "#23AAE1"
+    assert (await discord_style.house_style({"title": "x"}))["color"] == 0x23AAE1
+
+
+@pytest.mark.asyncio
+async def test_only_club_admins_change_the_club_style(flow):
+    member = await flow.add_user(role="member", name="mitglied")
+    flow.act_as(member)
+    assert (await flow.get("/api/settings/discord/style")).status_code == 403
+    assert (await flow.put("/api/settings/discord/style", json={"accent": "#112233"})).status_code == 403
