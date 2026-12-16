@@ -1,4 +1,4 @@
-import { blobErrorText, hasLongWord, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
+import { badgesOf, blobErrorText, filterChips, filterProducts, hasLongWord, sortProducts, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
 
 const V = [
   { id: "v-1", color: "Black", color_label: "Schwarz", color_code: "#000000", size: "S", size_label: "S", orderable: false },
@@ -95,4 +95,33 @@ test("lange Wörter im Titel erkennt der Shop (#3100)", () => {
   expect(hasLongWord("Vereinsmitgliedershirt")).toBe(true);
   expect(hasLongWord("Löwen-Shirt Schwarz")).toBe(false);
   expect(hasLongWord("")).toBe(false);
+});
+
+const LIST = [
+  { slug: "a", title: "Vereinsshirt", members_only: true, category: { key: "shirts", label: "Shirts" }, price_from_cents: 2490 },
+  { slug: "b", title: "Hoodie", members_only: false, category: { key: "hoodies", label: "Hoodies" }, price_from_cents: 4990 },
+  { slug: "c", title: "Kappe", members_only: false, category: { key: "accessoires", label: "Accessoires" }, price_from_cents: null },
+  { slug: "d", title: "Basic Shirt", members_only: false, category: { key: "shirts", label: "Shirts" }, price_from_cents: 1990 },
+];
+
+test("Filter-Chips nur aus echten Produkten (#3100)", () => {
+  expect(filterChips(LIST).map((chip) => chip.label)).toEqual(["Alle", "Shirts", "Hoodies", "Accessoires", "Nur Mitglieder"]);
+  expect(filterChips([LIST[1]])).toEqual([]);
+  expect(filterChips([LIST[1], { ...LIST[1], slug: "x" }])).toEqual([]);
+  expect(filterProducts(LIST, "shirts").map((row) => row.slug)).toEqual(["a", "d"]);
+  expect(filterProducts(LIST, "members").map((row) => row.slug)).toEqual(["a"]);
+  expect(filterProducts(LIST, "all")).toHaveLength(4);
+});
+
+test("Sortieren: Beliebt lässt die Reihenfolge, ohne Preis ganz hinten", () => {
+  expect(sortProducts(LIST, "popular").map((row) => row.slug)).toEqual(["a", "b", "c", "d"]);
+  expect(sortProducts(LIST, "price-asc").map((row) => row.slug)).toEqual(["d", "a", "b", "c"]);
+  expect(sortProducts(LIST, "price-desc").map((row) => row.slug)).toEqual(["b", "a", "d", "c"]);
+  expect(sortProducts(LIST, "name").map((row) => row.slug)).toEqual(["d", "b", "c", "a"]);
+});
+
+test("höchstens zwei Abzeichen", () => {
+  expect(badgesOf({ members_only: true, personalization: { gamertag: true, number: true } }).map((b) => b.label)).toEqual(["Nur Mitglieder", "Name + Nummer"]);
+  expect(badgesOf({ personalization: { gamertag: true } }).map((b) => b.label)).toEqual(["Mit Gamertag"]);
+  expect(badgesOf({})).toEqual([]);
 });
