@@ -170,6 +170,11 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
 - **Einstellbar** unter Finanzen → Shop → Preise: höchste Menge je Position (`cart_max_quantity`, 1 bis 20, Vorgabe 20 –
   je Variante über alle Positionen, `shop_orders.check_variant_totals`; gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
   verfallener Warenkorb ist leer (`expired`).
+- **Seitenleiste im Kopf (#3100):** Je Position liefert `view` zusätzlich `variant_display` (deutsch, „Schwarz / M“ –
+  der gespeicherte `variant_label` bleibt Schlüssel), `product_slug`, `color`, `size`, das Titelbild (`image`, bevorzugt
+  in der Farbe der Position) und `size_choices` (Größen derselben Farbe mit `orderable`). Das Web zeigt oben rechts ein
+  Warenkorb-Symbol mit Stückzahl (`components/tls/ShopCart.jsx`, im Shop immer, sonst nur mit Inhalt); Menge, Größe und
+  Entfernen schicken die ganze Liste an `PUT /api/shop/cart` (`lib/shopCart.js`) – Preise und Summe kommen aus der Antwort.
 
 Seit #1714 prüft die gemeinsame Vorprüfung (`shop_orders._checked_line`) die **Sichtbarkeit selbst**
 (`shop_orders.VISIBLE_FOR`) – Warenkorb, Kasse (`quote_cart`) und Bestellung (`place_order`) gleich. Nur ein ausdrücklich

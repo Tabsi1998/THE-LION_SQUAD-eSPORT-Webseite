@@ -53,7 +53,7 @@ function CartLines({ items }) {
         <li key={row.position} className="flex items-start justify-between gap-4 py-3">
           <div className="min-w-0">
             <p className="tls-type-body text-white">{row.quantity} × {row.product_title}</p>
-            <p className="tls-type-small text-quiet">{row.variant_label}{row.gamertag ? ` · Gamertag „${row.gamertag}“` : ""}</p>
+            <p className="tls-type-small text-quiet">{row.variant_display || row.variant_label}{row.gamertag ? ` · Gamertag „${row.gamertag}“` : ""}</p>
             {row.problem ? <p className="tls-type-small text-warn">{row.problem}</p> : null}
           </div>
           <span className="tls-type-body text-white/80 whitespace-nowrap">{row.line_total_cents != null ? formatCents(row.line_total_cents) : "–"}</span>
