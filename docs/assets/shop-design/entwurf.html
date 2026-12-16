@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop-Entwurf #3100 – THE LION SQUAD eSPORTS</title>
+<!-- Entwurf für #3100: statische Vorschau, kein Produktivcode. Farben und Schriften wie
+     frontend/src/styles/system.css und frontend/src/fonts.css. Ansicht wählen: entwurf.html?s=d-overview
+     (d-… Desktop 1440 px, m-… Handy 390 px; overview, hover, product, cart, checkout). Ohne ?s= alle untereinander. -->
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 700; src: url("../../../frontend/public/fonts/unbounded-latin-700-477fa230.woff2") format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 800; src: url("../../../frontend/public/fonts/unbounded-latin-800-fe6d4ea7.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-weight: 100 900; src: url("../../../frontend/public/fonts/outfit-latin-wght-6c18d579.woff2") format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-weight: 600; src: url("../../../frontend/public/fonts/rajdhani-latin-600-43f1c5b8.woff2") format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-weight: 700; src: url("../../../frontend/public/fonts/rajdhani-latin-700-941ae208.woff2") format("woff2"); }
+
+:root {
+  --brand: #23AAE1; --brand-hover: #2186B2; --brand-text: #66CDFB;
+  --live: #FF3B30; --warn: #FF9F43; --ok: #1FD08E; --honor: #FFD700;
+  --muted: #B4B4BD; --quiet: #8E8E99;
+  --s0: #0A0A0A; --s1: #121214; --s2: #18181C; --s3: #1F1F24;
+  --line: rgba(255,255,255,.1);
+  /* Produktbild: heller Studio-Grund, damit dunkle Shirts wie Shop-Fotos wirken */
+  --studio-a: #EDEDF0; --studio-b: #D6D6DC;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #050505; color: #fff; font-family: "Outfit", sans-serif; font-size: 16px; line-height: 1.5; }
+.screen { position: relative; background: var(--s0); overflow: hidden; margin: 0 auto 40px; }
+.screen.d { width: 1440px; } .screen.m { width: 390px; }
+body.single .screen { margin: 0; }
+h1, h2, h3, .head { font-family: "Unbounded", sans-serif; text-transform: uppercase; letter-spacing: -.01em; }
+.label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; color: var(--muted); }
+.num { font-family: "Rajdhani", sans-serif; font-weight: 700; }
+/* Kein Umbruch mitten im Wort (Befund #3100): Wörter bleiben ganz, Silbentrennung nur mit &shy; */
+.title { overflow-wrap: normal; word-break: normal; hyphens: manual; text-wrap: balance; }
+a { color: inherit; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 24px;
+  font: 700 15px "Outfit"; text-transform: uppercase; letter-spacing: .06em; border-radius: 2px; border: 0; cursor: pointer; }
+.btn-primary { background: var(--brand); color: #000; box-shadow: 0 0 18px rgba(35,170,225,.35); }
+.btn-secondary { background: transparent; color: var(--brand-text); border: 1px solid var(--brand); }
+.btn-ghost { background: transparent; color: #fff; border: 1px solid var(--line); }
+.badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font: 700 11px "Outfit"; letter-spacing: .1em;
+  text-transform: uppercase; border-radius: 2px; }
+.b-new { background: var(--brand); color: #000; }
+.b-member { background: var(--honor); color: #000; }
+.b-tag { background: #0A0A0A; color: #fff; }
+.b-few { background: var(--warn); color: #000; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Kopf */
+.hdr { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; height: 76px; padding: 0 48px; gap: 40px;
+  background: rgba(10,10,10,.85); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+.hdr .logo { display: flex; align-items: center; gap: 12px; }
+.hdr .logo img.mascot { height: 44px; }
+.hdr .logo img.word { height: 56px; }
+.hdr nav { display: flex; gap: 28px; font-weight: 600; font-size: 15px; color: var(--muted); }
+.hdr nav a.on { color: #fff; box-shadow: inset 0 -2px 0 var(--brand); padding-bottom: 26px; margin-bottom: -26px; }
+.hdr .tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.icon-btn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; border-radius: 2px; }
+.icon-btn.cart { border: 1px solid var(--line); }
+.count { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: var(--brand); color: #000; font: 700 13px/22px "Rajdhani"; text-align: center; box-shadow: 0 0 0 3px var(--s0); }
+.m .hdr { height: 60px; padding: 0 16px; gap: 12px; }
+.m .hdr .logo img.mascot { height: 34px; }
+.m .hdr .logo img.word { height: 40px; }
+.m .hdr nav { display: none; }
+.m .icon-btn { width: 44px; height: 44px; }
+
+/* Shop-Kopf */
+.shophero { position: relative; padding: 56px 48px 40px; border-bottom: 1px solid var(--line);
+  background: radial-gradient(900px 300px at 15% 0%, rgba(35,170,225,.22), transparent 70%), var(--s0); }
+.shophero h1 { font-size: 52px; font-weight: 800; line-height: 1; }
+.shophero p { margin-top: 14px; color: var(--muted); max-width: 620px; font-size: 18px; }
+.shophero .label { color: var(--brand-text); margin-bottom: 14px; display: block; }
+.m .shophero { padding: 28px 16px 20px; }
+.m .shophero h1 { font-size: 30px; }
+.m .shophero p { font-size: 15px; }
+
+.toolbar { display: flex; align-items: center; gap: 10px; padding: 20px 48px; }
+.chip { height: 40px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 20px;
+  font-weight: 600; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.chip.on { background: #fff; color: #000; border-color: #fff; }
+.toolbar .sort { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+.toolbar .sort b { color: #fff; font-weight: 600; }
+.m .toolbar { padding: 14px 16px; overflow: hidden; }
+.m .toolbar .sort { display: none; }
+
+/* Produkt-Raster */
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px 24px; padding: 8px 48px 72px; }
+.m .grid { grid-template-columns: 1fr 1fr; gap: 24px 12px; padding: 4px 16px 40px; }
+.card { display: block; }
+.card .ph { position: relative; aspect-ratio: 4 / 5; border-radius: 2px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 30%, var(--studio-a), var(--studio-b)); }
+.card .ph svg.prod { position: absolute; inset: 8% 8% 6%; width: 84%; height: 86%; }
+.card .badges { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.m .card .badges { top: 8px; left: 8px; }
+.card .quick { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 44px; display: flex; align-items: center; justify-content: center;
+  gap: 8px; background: rgba(10,10,10,.9); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; border-radius: 2px; }
+.card .view { position: absolute; right: 12px; top: 12px; font: 600 11px "Outfit"; letter-spacing: .12em; text-transform: uppercase; color: #3a3a40; }
+.card .meta { padding-top: 14px; }
+.card .cat { font-size: 12px; text-transform: uppercase; letter-spacing: .16em; color: var(--quiet); font-weight: 600; }
+.card h3 { font-family: "Outfit"; text-transform: none; font-size: 18px; font-weight: 700; line-height: 1.25; margin-top: 4px; letter-spacing: 0; }
+.m .card h3 { font-size: 15px; }
+.card .row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 8px; }
+.price { font: 700 22px "Rajdhani"; letter-spacing: .01em; }
+.price small { font: 500 13px "Outfit"; color: var(--muted); margin-right: 4px; }
+.m .price { font-size: 19px; }
+.member { display: block; font-size: 12px; color: var(--honor); font-weight: 600; margin-top: 2px; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.dot.on { box-shadow: 0 0 0 2px var(--s0), 0 0 0 3px #fff; }
+.m .dot { width: 12px; height: 12px; }
+.dots small { color: var(--quiet); font-size: 12px; }
+.card.hover .ph { box-shadow: 0 0 0 1px var(--brand), 0 0 24px rgba(35,170,225,.25); }
+
+/* Produktseite */
+.crumb { padding: 20px 48px 0; color: var(--quiet); font-size: 14px; }
+.crumb b { color: var(--muted); font-weight: 500; }
+.pdp { display: grid; grid-template-columns: 96px 1fr 520px; gap: 24px 32px; padding: 20px 48px 64px; align-items: start; }
+.thumbs { display: flex; flex-direction: column; gap: 12px; }
+.thumb { position: relative; aspect-ratio: 4 / 5; border-radius: 2px; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, var(--studio-a), var(--studio-b)); }
+.thumb svg { position: absolute; inset: 8%; width: 84%; height: 84%; }
+.thumb.on { box-shadow: 0 0 0 2px var(--brand); }
+.thumb span { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 2px; background: rgba(255,255,255,.9); font-size: 10px; font-weight: 700; color: #18181C; text-transform: uppercase; letter-spacing: .08em; }
+.stage { position: relative; aspect-ratio: 4 / 5; border-radius: 2px; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, var(--studio-a), var(--studio-b)); }
+.stage svg.prod { position: absolute; inset: 7%; width: 86%; height: 86%; }
+.stage .zoom { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 14px;
+  background: rgba(10,10,10,.85); border-radius: 20px; font-size: 13px; font-weight: 600; }
+.stage .arrows { position: absolute; inset: 50% 16px auto; display: flex; justify-content: space-between; transform: translateY(-50%); }
+.stage .arrows span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(10,10,10,.8); }
+.stage .pager { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; }
+.stage .pager i { width: 8px; height: 8px; border-radius: 4px; background: rgba(10,10,10,.3); }
+.stage .pager i.on { width: 24px; background: #0A0A0A; }
+.stage .badges { position: absolute; top: 16px; left: 16px; display: flex; gap: 6px; }
+.buy h1 { font-size: 34px; line-height: 1.1; font-weight: 800; margin-top: 8px; }
+.buy .pricebox { display: flex; align-items: baseline; gap: 14px; margin-top: 16px; }
+.buy .pricebox .price { font-size: 38px; }
+.buy .pricebox .old { color: var(--quiet); font: 600 20px "Rajdhani"; text-decoration: line-through; }
+.buy .tax { color: var(--quiet); font-size: 13px; }
+.opt { margin-top: 28px; }
+.opt .h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.opt .h b { font-weight: 700; font-size: 15px; }
+.opt .h b span { color: var(--muted); font-weight: 500; }
+.opt .h a { color: var(--brand-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.swatches { display: flex; gap: 12px; }
+.sw { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.sw.on { box-shadow: 0 0 0 3px var(--s0), 0 0 0 5px #fff; }
+.sizes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.size { height: 48px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 2px; font: 700 17px "Rajdhani"; }
+.size.on { background: #fff; color: #000; border-color: #fff; }
+.size.off { color: #55555c; border-style: dashed; text-decoration: line-through; }
+.field { display: flex; align-items: center; height: 52px; padding: 0 16px; background: var(--s2); border: 1px solid rgba(255,255,255,.2); border-radius: 2px; font-size: 16px; }
+.field.focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(35,170,225,.2); }
+.field .cnt { margin-left: auto; color: var(--quiet); font: 600 14px "Rajdhani"; }
+.hint { margin-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.hint .ok { color: var(--ok); }
+.qtybuy { display: flex; gap: 12px; margin-top: 28px; }
+.stepper { display: flex; align-items: center; height: 52px; border: 1px solid rgba(255,255,255,.2); border-radius: 2px; }
+.stepper span { width: 44px; text-align: center; font-size: 20px; color: var(--muted); }
+.stepper b { width: 32px; text-align: center; font: 700 20px "Rajdhani"; }
+.stepper.sm { height: 40px; } .stepper.sm span { width: 36px; font-size: 18px; } .stepper.sm b { width: 26px; font-size: 18px; }
+.qtybuy .btn { flex: 1; }
+.trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.trust div { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.35; }
+.trust div b { display: block; color: #fff; font-size: 14px; }
+.trust svg { flex: none; color: var(--brand-text); }
+.acc { margin-top: 24px; border-top: 1px solid var(--line); }
+.acc div { display: flex; justify-content: space-between; align-items: center; height: 56px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.acc div span { color: var(--muted); font-size: 22px; font-weight: 400; }
+.m .crumb { padding: 12px 16px 0; font-size: 13px; }
+.m .pdp { display: block; padding: 0 0 120px; }
+.m .stage { border-radius: 0; }
+.m .livepill { bottom: 44px; }
+.m .buy { padding: 20px 16px 0; }
+.m .buy h1 { font-size: 24px; }
+.m .buy .pricebox .price { font-size: 32px; }
+.m .sizes { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.m .size { height: 44px; font-size: 16px; }
+.m .trust { grid-template-columns: 1fr; gap: 14px; }
+.m .thumbrow { display: flex; gap: 8px; padding: 10px 16px 0; }
+.m .thumbrow .thumb { width: 60px; flex: none; }
+.stickybar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; align-items: center; padding: 12px 16px 24px;
+  background: rgba(10,10,10,.94); border-top: 1px solid var(--line); z-index: 6; }
+.stickybar .p { font: 700 22px "Rajdhani"; line-height: 1; }
+.stickybar .p small { display: block; font: 500 12px "Outfit"; color: var(--muted); }
+.stickybar .btn { flex: 1; height: 50px; }
+
+/* Gamertag-Vorschau: Text liegt clientseitig sofort auf dem Grundbild */
+.livepill { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
+  border-radius: 16px; background: rgba(10,10,10,.85); font-size: 12px; font-weight: 600; }
+.livepill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+/* Warenkorb-Seitenleiste */
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.62); z-index: 8; }
+.drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 460px; z-index: 9; display: flex; flex-direction: column;
+  background: var(--s1); border-left: 1px solid var(--line); box-shadow: -20px 0 60px rgba(0,0,0,.6); }
+.m .drawer { width: 100%; border-left: 0; }
+.drawer .top { display: flex; align-items: center; justify-content: space-between; height: 76px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+.m .drawer .top { height: 60px; padding: 0 16px; }
+.drawer .top h2 { font-size: 18px; font-weight: 800; }
+.drawer .top h2 span { font: 700 18px "Rajdhani"; color: var(--muted); margin-left: 6px; }
+.freeship { padding: 16px 24px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.m .freeship { padding: 12px 16px; }
+.freeship b { color: #fff; }
+.bar { height: 4px; background: var(--s3); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--brand); }
+.items { flex: 1; overflow: hidden; }
+.item { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.m .item { grid-template-columns: 84px 1fr; gap: 12px; padding: 16px; }
+.item .thumb { aspect-ratio: 4 / 5; }
+.item .t { display: flex; justify-content: space-between; gap: 12px; }
+.item .t b { font-weight: 700; font-size: 15px; line-height: 1.3; }
+.item .t .price { font-size: 18px; white-space: nowrap; }
+.item .v { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.item .v .gt { color: var(--brand-text); }
+.item .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.select { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border: 1px solid rgba(255,255,255,.2);
+  border-radius: 2px; font-size: 14px; font-weight: 600; background: var(--s2); }
+.select svg { width: 16px; height: 16px; color: var(--muted); }
+.remove { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 4px; height: 40px; }
+.remove.hl { color: var(--live); }
+.foot { padding: 20px 24px 24px; border-top: 1px solid var(--line); background: var(--s1); }
+.m .foot { padding: 16px 16px 24px; }
+.sum { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); margin-bottom: 6px; }
+.sum.total { color: #fff; font-weight: 700; font-size: 17px; margin-top: 10px; align-items: baseline; }
+.sum.total .price { font-size: 28px; }
+.foot .btn { width: 100%; margin-top: 16px; }
+.foot .alt { display: block; text-align: center; margin-top: 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.toast { position: absolute; top: 92px; right: 484px; z-index: 10; display: flex; gap: 10px; align-items: center; padding: 12px 16px;
+  background: var(--s3); border: 1px solid rgba(31,208,142,.4); border-radius: 2px; font-size: 14px; font-weight: 600; }
+.toast i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+/* Kasse */
+.ck-hdr { display: flex; align-items: center; height: 76px; padding: 0 48px; border-bottom: 1px solid var(--line); gap: 24px; }
+.ck-hdr .logo img.word { height: 48px; }
+.ck-hdr .logo { display: flex; align-items: center; gap: 12px; }
+.ck-hdr .secure { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+.m .ck-hdr { height: 60px; padding: 0 16px; }
+.m .ck-hdr .logo img.word { height: 36px; }
+.steps { display: flex; gap: 0; padding: 28px 48px 0; max-width: 1440px; }
+.step { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; color: var(--quiet); }
+.step i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 15px "Rajdhani"; font-style: normal;
+  border: 1px solid rgba(255,255,255,.25); }
+.step.done { color: var(--muted); } .step.done i { background: var(--s3); border-color: transparent; color: var(--ok); }
+.step.on { color: #fff; } .step.on i { background: var(--brand); color: #000; border-color: var(--brand); }
+.step + .step::before { content: ""; width: 48px; height: 1px; background: var(--line); margin: 0 14px; }
+.m .steps { padding: 16px 16px 0; }
+.m .step { font-size: 12px; gap: 6px; } .m .step + .step::before { width: 14px; margin: 0 6px; }
+.ck { display: grid; grid-template-columns: 1fr 440px; gap: 48px; padding: 28px 48px 72px; align-items: start; }
+.m .ck { display: block; padding: 16px; }
+.sec { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.sec:first-child { padding-top: 0; }
+.sec h2 { font-size: 18px; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; }
+.sec h2 a { font: 600 14px "Outfit"; text-transform: none; color: var(--brand-text); text-decoration: underline; text-underline-offset: 3px; }
+.addr { margin-top: 12px; color: var(--muted); line-height: 1.55; }
+.addr b { color: #fff; font-weight: 600; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 16px; }
+.form .full { grid-column: 1 / -1; }
+.fl label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.m .form { grid-template-columns: 1fr; }
+.radio { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid rgba(255,255,255,.18); border-radius: 2px; margin-top: 12px; }
+.radio.on { border-color: var(--brand); background: rgba(35,170,225,.06); }
+.radio .r { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); margin-top: 2px; }
+.radio.on .r { border-color: var(--brand); box-shadow: inset 0 0 0 4px var(--s0); background: var(--brand); }
+.radio b { display: block; font-weight: 700; }
+.radio small { color: var(--muted); font-size: 14px; }
+.radio .rp { margin-left: auto; font: 700 18px "Rajdhani"; }
+.check { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.check .box { flex: none; width: 22px; height: 22px; border: 2px solid var(--brand); border-radius: 2px; background: var(--brand); display: grid; place-items: center; color: #000; }
+.check .box svg { width: 14px; height: 14px; stroke-width: 3; }
+.check a { color: var(--brand-text); text-decoration: underline; text-underline-offset: 3px; }
+.summary { position: sticky; top: 24px; background: var(--s1); border: 1px solid var(--line); border-radius: 2px; }
+.summary .hd { padding: 20px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+.summary .hd h2 { font-size: 16px; font-weight: 800; }
+.summary .hd a { color: var(--brand-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.mini { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; padding: 16px 24px; align-items: center; }
+.mini .thumb { position: relative; overflow: visible; }
+.mini .thumb em { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; border-radius: 11px; background: #fff; color: #000;
+  font: 700 13px/22px "Rajdhani"; text-align: center; font-style: normal; }
+.mini b { font-weight: 700; font-size: 14px; line-height: 1.3; display: block; }
+.mini small { color: var(--muted); font-size: 13px; }
+.mini .price { font-size: 18px; }
+.summary .tot { padding: 20px 24px 24px; border-top: 1px solid var(--line); }
+.summary .btn { width: 100%; margin-top: 18px; height: 56px; }
+.summary .fine { margin-top: 12px; font-size: 12px; color: var(--quiet); text-align: center; line-height: 1.45; }
+.m .summary { position: static; margin-top: 8px; }
+.m-sumbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; margin: 16px -16px 20px;
+  background: var(--s1); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-weight: 600; font-size: 14px; color: var(--brand-text); }
+.m-sumbar .price { color: #fff; }
+
+/* Anmerkungen am Rand (nur Entwurf) */
+.note { position: absolute; z-index: 20; display: flex; gap: 8px; align-items: flex-start; max-width: 260px; padding: 8px 10px;
+  background: #FFD700; color: #000; font: 600 12px/1.35 "Outfit"; border-radius: 2px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.note b { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #000; color: #FFD700; display: grid; place-items: center; font: 700 12px "Rajdhani"; }
+body.clean .note { display: none; }
+</style>
+</head>
+<body>
+
+<template id="ico">
+  <svg data-n="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+  <svg data-n="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+  <svg data-n="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <svg data-n="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  <svg data-n="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  <svg data-n="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  <svg data-n="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+  <svg data-n="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+  <svg data-n="zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
+  <svg data-n="truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+  <svg data-n="shirt" viewBox="0 0 24 24"><path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>
+  <svg data-n="back" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 9"/><path d="M4 4v5h5"/></svg>
+  <svg data-n="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+  <svg data-n="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+  <svg data-n="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>
+  <svg data-n="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</template>
+
+<div id="root"></div>
+
+<script>
+const MASCOT = "../../../frontend/public/assets/brand/tls-mascot-400.webp";
+const WORD = "../../../frontend/public/assets/brand/tls-wordmark-400.webp";
+const ico = (n, cls = "i") => {
+  const s = document.querySelector(`#ico`).content.querySelector(`[data-n="${n}"]`).cloneNode(true);
+  s.setAttribute("class", cls); s.removeAttribute("data-n"); return s.outerHTML;
+};
+
+// Produktbilder als Platzhalter-Fotos (Studio-Grund, Schatten, Falten). Im echten Shop kommen hier die
+// Printful-Mockups bzw. vorab gerenderte Grundbilder hin (#1710).
+let uid = 0;
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = (c) => Math.max(0, Math.min(255, Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k)));
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+function garment({ kind = "tee", color = "#141416", view = "front", tag = "", nr = "", detail = false, light = false }) {
+  const id = "g" + (++uid);
+  const ink = light ? "#0A0A0A" : "#FFFFFF";
+  const shapes = {
+    tee: "M138 34 Q200 70 262 34 L352 70 L398 168 L334 196 L318 166 L318 430 Q200 444 82 430 L82 166 L66 196 L2 168 L48 70 Z",
+    hoodie: "M128 60 Q200 96 272 60 L350 92 L392 300 L390 420 L340 424 L322 210 L322 430 Q200 446 78 430 L78 210 L60 424 L10 420 L8 300 L50 92 Z",
+    jersey: "M140 30 Q200 92 260 30 L356 64 L396 150 L330 178 L318 158 L318 430 Q200 444 82 430 L82 158 L70 178 L4 150 L44 64 Z",
+  };
+  const p = shapes[kind] || shapes.tee;
+  const stripe = kind === "jersey" ? `<path d="M140 30 L176 52 L138 432 L100 430 Z" fill="#23AAE1" opacity=".9"/><path d="M260 30 L224 52 L262 432 L300 430 Z" fill="#23AAE1" opacity=".9"/>` : "";
+  const hood = kind === "hoodie"
+    ? (view === "front"
+      ? `<path d="M128 60 Q200 6 272 60 Q262 122 200 132 Q138 122 128 60 Z" fill="${shade(color, -.25)}"/><path d="M150 70 Q200 30 250 70 Q240 112 200 118 Q160 112 150 70Z" fill="${shade(color, -.55)}"/><path d="M186 120 L184 190 M214 120 L216 190" stroke="${shade(color, .45)}" stroke-width="3" stroke-linecap="round"/><path d="M126 300 L274 300 L284 380 L116 380 Z" fill="${shade(color, -.12)}"/>`
+      : `<path d="M120 62 Q200 -10 280 62 Q270 150 200 160 Q130 150 120 62 Z" fill="${shade(color, -.12)}"/>`)
+    : (view === "front"
+      ? `<path d="M138 34 Q200 70 262 34 Q250 58 200 66 Q150 58 138 34 Z" fill="${shade(color, -.45)}"/>`
+      : `<path d="M138 34 Q200 50 262 34" fill="none" stroke="${shade(color, -.35)}" stroke-width="10"/>`);
+  let print = "";
+  if (view === "front") {
+    print = `<image href="${MASCOT}" x="${kind === "hoodie" ? 140 : 148}" y="${kind === "hoodie" ? 150 : 108}" width="${kind === "hoodie" ? 120 : 104}" height="${kind === "hoodie" ? 120 : 104}" ${light ? 'style="filter:brightness(0.12)"' : ""}/>`;
+    if (kind === "jersey") print = `<image href="${MASCOT}" x="226" y="96" width="60" height="60"/><text x="200" y="250" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="22" fill="${ink}">LION SQUAD</text>`;
+  }
+  if (view === "back") {
+    const t = (tag || "").toUpperCase();
+    print = `${t ? `<text x="200" y="${nr ? 140 : 170}" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="${t.length > 9 ? 26 : 34}" fill="${ink}">${t}</text>` : ""}
+      ${nr ? `<text x="200" y="300" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="150" fill="${kind === "jersey" ? "#23AAE1" : ink}">${nr}</text>` : ""}
+      <text x="200" y="${nr ? 352 : 220}" text-anchor="middle" font-family="Outfit" font-weight="700" letter-spacing="3" font-size="14" fill="${ink}" opacity=".75">THE LION SQUAD eSPORTS</text>`;
+  }
+  const body = `<path d="${p}" fill="url(#${id}f)"/>${stripe}<path d="${p}" fill="url(#${id}s)"/>${hood}
+     <path d="M110 200 Q130 300 112 420 M290 210 Q270 320 290 424" stroke="${shade(color, -.3)}" stroke-width="2" fill="none" opacity=".5"/>${print}`;
+  const vb = detail ? "120 70 160 180" : "0 0 400 450";
+  return `<svg class="prod" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><linearGradient id="${id}f" x1="0" x2="1"><stop offset="0" stop-color="${shade(color, -.18)}"/><stop offset=".5" stop-color="${shade(color, .06)}"/><stop offset="1" stop-color="${shade(color, -.22)}"/></linearGradient>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+    <filter id="${id}d"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-opacity=".28"/></filter></defs>
+    ${detail ? "" : `<ellipse cx="200" cy="440" rx="150" ry="9" fill="#000" opacity=".12"/>`}
+    <g filter="url(#${id}d)">${body}</g></svg>`;
+}
+function capSvg(color) {
+  return `<svg class="prod" viewBox="0 0 400 450" aria-hidden="true"><ellipse cx="200" cy="350" rx="150" ry="10" fill="#000" opacity=".12"/>
+    <path d="M70 260 Q80 110 200 104 Q320 110 330 260 Z" fill="${color}"/><path d="M60 262 Q200 236 340 262 Q380 300 300 320 Q200 300 100 320 Q20 300 60 262Z" fill="${shade(color, -.3)}"/>
+    <image href="${MASCOT}" x="160" y="140" width="80" height="80"/><circle cx="200" cy="106" r="7" fill="${shade(color, -.3)}"/></svg>`;
+}
+function padSvg() {
+  return `<svg class="prod" viewBox="0 0 400 450" aria-hidden="true"><g transform="translate(200 230) rotate(-12) translate(-170 -120)">
+    <rect x="0" y="10" width="340" height="230" rx="10" fill="#000" opacity=".18"/>
+    <rect x="0" y="0" width="340" height="230" rx="10" fill="#0E0E10"/><rect x="0" y="0" width="340" height="230" rx="10" fill="url(#padg)"/>
+    <image href="${MASCOT}" x="110" y="45" width="120" height="120"/><text x="170" y="200" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="16" fill="#fff">THE LION SQUAD</text></g>
+    <defs><radialGradient id="padg" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#23AAE1" stop-opacity=".45"/><stop offset="1" stop-color="#23AAE1" stop-opacity="0"/></radialGradient></defs></svg>`;
+}
+
+const PRODUCTS = [
+  { cat: "Shirts", name: "Vereinsmitglieder&shy;shirt", price: "29,90", member: "24,90", colors: ["#141416", "#F4F4F5", "#1B3A57"], badges: [["b-member", "Nur Mitglieder"], ["b-tag", "Mit Gamertag"]], img: () => garment({}), img2: () => garment({ view: "back", tag: "Tabsi", nr: "98" }) },
+  { cat: "Trikots", name: "Pro-Trikot 2027", price: "49,90", member: "42,90", colors: ["#0E0E10", "#F4F4F5"], badges: [["b-new", "Neu"], ["b-tag", "Name + Nummer"]], img: () => garment({ kind: "jersey" }), img2: () => garment({ kind: "jersey", view: "back", tag: "Tabsi", nr: "98" }) },
+  { cat: "Hoodies", name: "Squad Hoodie", price: "54,90", member: "47,90", colors: ["#141416", "#3A3A40", "#1B3A57"], extra: 2, badges: [], img: () => garment({ kind: "hoodie" }), img2: () => garment({ kind: "hoodie", view: "back", tag: "Lion Squad" }) },
+  { cat: "Shirts", name: "Lion Classic Tee", price: "24,90", colors: ["#F4F4F5", "#141416"], badges: [["b-few", "Nur noch wenige"]], img: () => garment({ color: "#F4F4F5", light: true }), img2: () => garment({ color: "#F4F4F5", light: true, view: "back" }) },
+  { cat: "Accessoires", name: "Snapback Cap", price: "22,90", colors: ["#141416", "#1B3A57"], badges: [], img: () => capSvg("#18181C") },
+  { cat: "Accessoires", name: "Mauspad XL", price: "19,90", colors: [], badges: [["b-new", "Neu"]], img: () => padSvg() },
+  { cat: "Hoodies", name: "Zip Hoodie Navy", price: "59,90", member: "52,90", colors: ["#1B3A57", "#141416"], badges: [], img: () => garment({ kind: "hoodie", color: "#1B3A57" }) },
+  { cat: "Shirts", name: "Lion Squad Supporter&shy;shirt", price: "26,90", colors: ["#2A2A2F", "#F4F4F5", "#7A1F1F"], badges: [], img: () => garment({ color: "#2A2A2F" }) },
+];
+
+const header = (m, count = 0) => `
+  <header class="hdr">
+    ${m ? `<a class="icon-btn" aria-label="Menü">${ico("menu")}</a>` : ""}
+    <a class="logo"><img class="word" src="${WORD}" alt="THE LION SQUAD eSPORTS"></a>
+    <nav><a>Turniere</a><a>Liga</a><a>Events</a><a>Verein</a><a class="on">Shop</a></nav>
+    <div class="tools">
+      ${m ? "" : `<a class="icon-btn" aria-label="Suchen">${ico("search")}</a>`}
+      <a class="icon-btn" aria-label="Konto">${ico("user")}</a>
+      <a class="icon-btn cart" aria-label="Warenkorb, ${count} Artikel">${ico("bag")}${count ? `<span class="count">${count}</span>` : ""}</a>
+    </div>
+  </header>`;
+
+const card = (p, m, hover = false) => `
+  <a class="card ${hover ? "hover" : ""}">
+    <div class="ph">${hover && p.img2 ? p.img2() : p.img()}
+      <div class="badges">${p.badges.map(([c, t]) => `<span class="badge ${c}">${t}</span>`).join("")}</div>
+      ${hover && !m ? `<span class="view">Rückseite</span><span class="quick">${ico("eye")} Schnellansicht</span>` : ""}
+    </div>
+    <div class="meta">
+      <div class="cat">${p.cat}</div>
+      <h3 class="title">${p.name}</h3>
+      <div class="row">
+        <div><span class="price"><small>ab</small>${p.price} €</span>${p.member ? `<span class="member">Mitglieder ${p.member} €</span>` : ""}</div>
+        <div class="dots">${p.colors.slice(0, m ? 3 : 4).map((c, i) => `<span class="dot ${i === 0 ? "on" : ""}" style="background:${c}"></span>`).join("")}${p.extra ? `<small>+${p.extra}</small>` : ""}</div>
+      </div>
+    </div>
+  </a>`;
+
+const note = (n, text, style) => `<div class="note" style="${style}"><b>${n}</b><span>${text}</span></div>`;
+
+function overview(m, hoverIdx = -1) {
+  return `${header(m, 3)}
+  <section class="shophero">
+    <span class="label">Vereinsshop</span>
+    <h1>Trag den Löwen.</h1>
+    <p>Offizielle Kollektion von THE LION SQUAD eSPORTS. Jedes Stück wird für dich gedruckt, auf Wunsch mit deinem Gamertag.</p>
+  </section>
+  <div class="toolbar">
+    <span class="chip on">Alle</span><span class="chip">Shirts</span><span class="chip">Trikots</span><span class="chip">Hoodies</span><span class="chip">Accessoires</span><span class="chip">Nur Mitglieder</span>
+    <div class="sort">Sortieren: <b>Beliebt</b>${ico("down")}</div>
+  </div>
+  <div class="grid">${PRODUCTS.map((p, i) => card(p, m, i === hoverIdx)).join("")}</div>
+  ${m ? note(1, "2 Spalten, Bild 4:5, Titel bricht nur zwischen Wörtern", "top: 520px; right: 8px; max-width: 200px")
+      : note(1, "Raster 4 Spalten, Bild 4:5 auf hellem Studio-Grund", "top: 300px; left: 1060px")
+        + note(2, "Warenkorb oben rechts mit Zähler", "top: 84px; right: 40px")
+        + note(3, "Abzeichen: Neu (Cyan), Nur Mitglieder (Gold), Gamertag (Schwarz)", "top: 200px; left: 1060px")}`;
+}
+
+function product(m) {
+  const views = [
+    ["Vorne", garment({})], ["Hinten", garment({ view: "back", tag: "Tabsi", nr: "98" })],
+    ["Detail", garment({ detail: true })], ["Weiß", garment({ color: "#F4F4F5", light: true })],
+  ];
+  const thumbs = views.map(([t, s], i) => `<div class="thumb ${i === 1 ? "on" : ""}">${s}<span>${t}</span></div>`).join("");
+  const stage = `<div class="stage">${garment({ view: "back", tag: "Tabsi", nr: "98" })}
+      <div class="badges"><span class="badge b-member">Nur Mitglieder</span><span class="badge b-tag">Mit Gamertag</span></div>
+      <div class="arrows"><span>${ico("left")}</span><span>${ico("right")}</span></div>
+      ${m ? `<div class="pager"><i></i><i class="on"></i><i></i><i></i></div>` : `<span class="zoom">${ico("zoom")} Zoom</span>`}
+      <span class="livepill"><i></i>Vorschau mit deinem Gamertag</span>
+    </div>`;
+  const buy = `<div class="buy">
+      <span class="label">Shirts · Mitgliederartikel</span>
+      <h1 class="title">Vereinsmitglieder&shy;shirt</h1>
+      <div class="pricebox"><span class="price">24,90 €</span><span class="old">29,90 €</span><span class="badge b-member">Mitgliederpreis</span></div>
+      <div class="tax">inkl. MwSt., zzgl. Versand · Druck auf Bestellung, Lieferung in 5–8 Werktagen</div>
+      <div class="opt"><div class="h"><b>Farbe: <span>Schwarz</span></b></div>
+        <div class="swatches"><span class="sw on" style="background:#141416"></span><span class="sw" style="background:#F4F4F5"></span><span class="sw" style="background:#1B3A57"></span></div></div>
+      <div class="opt"><div class="h"><b>Größe: <span>M</span></b><a>Größentabelle</a></div>
+        <div class="sizes"><span class="size">XS</span><span class="size">S</span><span class="size on">M</span><span class="size">L</span><span class="size">XL</span><span class="size off">3XL</span></div></div>
+      <div class="opt"><div class="h"><b>Gamertag auf dem Rücken</b><a>Aus Profil</a></div>
+        <div class="field focus">Tabsi<span class="cnt">5 / 16</span></div>
+        <div class="hint"><span class="ok">${ico("check", "i")}</span>Passt. Die Vorschau zeigt den Namen sofort, das Druckbild rechnet im Hintergrund.</div></div>
+      ${m ? "" : `<div class="qtybuy"><div class="stepper"><span>−</span><b>1</b><span>+</span></div><a class="btn btn-primary">${ico("bag")} In den Warenkorb</a></div>`}
+      <div class="trust">
+        <div>${ico("shirt")}<span><b>Für dich gedruckt</b>Jedes Stück einzeln</span></div>
+        <div>${ico("truck")}<span><b>Versand AT &amp; DE</b>ab 4,90 €</span></div>
+        <div>${ico("back")}<span><b>Personalisiert</b>Kein Umtausch bei Gamertag</span></div>
+      </div>
+      <div class="acc"><div>Beschreibung &amp; Material<span>+</span></div><div>Größentabelle<span>+</span></div><div>Pflege<span>+</span></div></div>
+    </div>`;
+  if (m) return `${header(m, 3)}<div class="crumb">Shop › <b>Shirts</b></div><div class="pdp" style="margin-top:12px">${stage}<div class="thumbrow">${thumbs}</div>${buy}</div>
+    <div class="stickybar"><div class="p">24,90 €<small>Schwarz · M · Tabsi</small></div><a class="btn btn-primary">${ico("bag")} In den Warenkorb</a></div>
+    ${note(1, "Galerie wischen: Vorne, Hinten, Detail, andere Farbe", "top: 420px; right: 8px; max-width: 190px")}
+    ${note(2, "Kauf-Leiste bleibt unten stehen", "bottom: 100px; right: 8px; max-width: 170px")}`;
+  return `${header(m, 3)}<div class="crumb">Shop › Shirts › <b>Vereinsmitgliedershirt</b></div>
+    <div class="pdp"><div class="thumbs">${thumbs}</div>${stage}${buy}</div>
+    ${note(1, "Galerie: Vorderseite, Rückseite, Detail, Farbe. Farbwechsel tauscht alle Bilder sofort", "top: 150px; left: 170px")}
+    ${note(2, "Gamertag liegt clientseitig sofort auf dem Grundbild, kein Warten", "top: 860px; left: 300px")}
+    ${note(3, "Ausverkaufte Größe durchgestrichen, nicht versteckt", "top: 540px; right: 20px; max-width: 200px")}`;
+}
+
+function cart(m) {
+  const items = [
+    ["Vereinsmitgliedershirt", "Schwarz", "M", "Tabsi", "24,90", 1, garment({})],
+    ["Squad Hoodie", "Anthrazit", "L", "", "109,80", 2, garment({ kind: "hoodie", color: "#3A3A40" })],
+  ];
+  const drawer = `<aside class="drawer" aria-label="Warenkorb">
+      <div class="top"><h2>Warenkorb<span>(3)</span></h2><a class="icon-btn" aria-label="Schließen">${ico("x")}</a></div>
+      <div class="freeship">Versand wird hier schon mitgerechnet, keine Überraschung an der Kasse.</div>
+      <div class="items">${items.map(([n, c, s, g, p, q, img], i) => `
+        <div class="item"><div class="thumb">${img}</div><div>
+          <div class="t"><b class="title">${n}</b><span class="price">${p} €</span></div>
+          <div class="v">${c} / ${s}${g ? ` · Gamertag <span class="gt">${g}</span>` : ""}</div>
+          <div class="ctrl"><span class="select">${s}${ico("down")}</span><div class="stepper sm"><span>−</span><b>${q}</b><span>+</span></div>
+            <a class="remove ${i === 1 ? "hl" : ""}">${ico("trash")}${m ? "" : "Entfernen"}</a></div>
+        </div></div>`).join("")}</div>
+      <div class="foot">
+        <div class="sum"><span>Zwischensumme</span><span>134,70 €</span></div>
+        <div class="sum"><span>Versand (AT)</span><span>4,90 €</span></div>
+        <div class="sum total"><span>Gesamt</span><span class="price">139,60 €</span></div>
+        <a class="btn btn-primary">${ico("lock")} Zur Kasse</a>
+        <a class="alt">Weiter einkaufen</a>
+      </div>
+    </aside>`;
+  return `${overview(m).replace(/<div class="note"[\s\S]*?<\/span><\/div>/g, "")}<div class="scrim"></div>${drawer}
+    ${m ? "" : `<div class="toast"><i></i>Squad Hoodie liegt im Warenkorb</div>`}
+    ${m ? note(1, "Ganze Breite, Größe und Menge direkt ändern", "top: 520px; right: 8px; max-width: 200px")
+        : note(1, "Seitenleiste öffnet nach „In den Warenkorb“ und beim Klick aufs Symbol", "top: 200px; right: 480px")
+          + note(2, "Größe, Menge, Entfernen direkt hier, ohne neue Seite", "top: 380px; right: 480px")
+          + note(3, "Variante auf Deutsch: „Schwarz / M“", "top: 470px; right: 480px")}`;
+}
+
+function checkout(m) {
+  const mini = [
+    ["Vereinsmitgliedershirt", "Schwarz / M · Tabsi", "24,90", 1, garment({})],
+    ["Squad Hoodie", "Anthrazit / L", "109,80", 2, garment({ kind: "hoodie", color: "#3A3A40" })],
+  ].map(([n, v, p, q, img]) => `<div class="mini"><div class="thumb">${img}<em>${q}</em></div><div><b class="title">${n}</b><small>${v}</small></div><span class="price">${p} €</span></div>`).join("");
+  const summary = `<aside class="summary"><div class="hd"><h2>Deine Bestellung</h2><a>Bearbeiten</a></div>${mini}
+      <div class="tot"><div class="sum"><span>Zwischensumme</span><span>134,70 €</span></div><div class="sum"><span>Versand Österreich</span><span>4,90 €</span></div>
+      <div class="sum"><span>enthaltene MwSt. (20 %)</span><span>23,27 €</span></div>
+      <div class="sum total"><span>Gesamt</span><span class="price">139,60 €</span></div>
+      <a class="btn btn-primary">${ico("lock")} Zahlungspflichtig bestellen</a>
+      <p class="fine">Rechnung kommt per Mail. Personalisierte Artikel sind vom Widerruf ausgenommen.</p></div></aside>`;
+  return `<header class="ck-hdr"><a class="logo"><img class="word" src="${WORD}" alt="THE LION SQUAD eSPORTS"></a>
+      <span class="secure">${ico("lock")}${m ? "" : "Sichere Kasse"}</span></header>
+    <div class="steps"><span class="step done"><i>✓</i>Warenkorb</span><span class="step on"><i>2</i>Anschrift${m ? "" : " &amp; Versand"}</span><span class="step"><i>3</i>Bestätigung</span></div>
+    <div class="ck"><div>
+      ${m ? `<div class="m-sumbar"><span>Bestellung anzeigen (3) ⌄</span><span class="price num">139,60 €</span></div>` : ""}
+      <section class="sec"><h2>Rechnungsanschrift <a>Ändern</a></h2>
+        <p class="addr"><b>Max Mustermann</b><br>Musterstraße 1<br>1010 Wien, Österreich<br><span style="font-size:13px;color:var(--quiet)">aus deinem Vereinsprofil</span></p></section>
+      <section class="sec"><h2>Lieferanschrift</h2>
+        <div class="radio on"><span class="r"></span><div><b>Wie Rechnungsanschrift</b><small>Max Mustermann, 1010 Wien</small></div></div>
+        <div class="radio"><span class="r"></span><div><b>Andere Lieferanschrift</b><small>z. B. Arbeit oder Vereinslokal</small></div></div></section>
+      <section class="sec"><h2>Versand</h2>
+        <div class="radio on"><span class="r"></span><div><b>Standard</b><small>5–8 Werktage, mit Sendungsverfolgung</small></div><span class="rp">4,90 €</span></div></section>
+      <section class="sec" style="border-bottom:0"><h2>Zum Schluss</h2>
+        <label class="check"><span class="box">${ico("check")}</span><span>Ich habe die <a>Verkaufsbedingungen</a> und die <a>Datenschutzerklärung</a> gelesen.</span></label>
+        <label class="check"><span class="box">${ico("check")}</span><span>Mir ist klar: Artikel mit Gamertag werden für mich gedruckt und können nicht zurückgegeben werden.</span></label></section>
+    </div>${summary}</div>
+    ${m ? note(1, "Zusammenfassung oben zuklappbar, Knopf unten", "top: 150px; right: 8px; max-width: 170px")
+        : note(1, "Nur drei Schritte, Kopf ohne Ablenkung", "top: 24px; left: 640px")
+          + note(2, "Varianten auf Deutsch, Menge am Bild", "top: 250px; right: 480px")
+          + note(3, "Kein „ENTWURF“ mehr: echte Verkaufsbedingungen verlinkt", "top: 785px; left: 560px")}`;
+}
+
+const SCREENS = {
+  "d-overview": ["d", () => overview(false)], "d-hover": ["d", () => overview(false, 0)], "d-product": ["d", () => product(false)],
+  "d-cart": ["d", () => cart(false)], "d-checkout": ["d", () => checkout(false)],
+  "m-overview": ["m", () => overview(true)], "m-product": ["m", () => product(true)], "m-cart": ["m", () => cart(true)], "m-checkout": ["m", () => checkout(true)],
+};
+const q = new URLSearchParams(location.search);
+const pick = q.get("s");
+if (q.get("clean")) document.body.classList.add("clean");
+const root = document.getElementById("root");
+// Nur bekannte Ansichten zulassen – der URL-Wert landet nie im HTML
+const list = Object.keys(SCREENS).filter((k) => !pick || k === pick);
+if (pick && list.length === 1) document.body.classList.add("single");
+for (const k of list) {
+  const el = document.createElement("div");
+  el.className = `screen ${SCREENS[k][0]}`;
+  el.id = k;
+  el.innerHTML = SCREENS[k][1](); // feste Vorlagen ohne Nutzereingaben
+  root.appendChild(el);
+}
+// Höhe für Ansichten mit Seitenleiste: genau ein Bildschirm
+for (const k of list) if (k.endsWith("cart")) document.getElementById(k).style.height = SCREENS[k][0] === "m" ? "844px" : "900px";
+for (const k of list) if (k === "m-product") document.getElementById(k).style.minHeight = "844px";
+</script>
+</body>
+</html>

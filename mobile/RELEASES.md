@@ -266,6 +266,7 @@ GitHub sortiert Releases nach Veröffentlichungsdatum, nicht nach Version. Alte 
 
 Neueste oben.
 
+- `1.9.0`: Build 113, Aufruf als große Karte mit Countdown und Aufruf-Ton, Check-in und Stationen in der Turnierleitung, Änderungswünsche und Tausch bei Diensten, Wappen, Szenen und Plaketten bei Erfolgen, Tickets beim Veranstalter, „Einstellungen“ statt „Mein Bereich“, Schriftstufen wie im Web; iOS mit Xcode 27 (#1164, #2393, #2635, #2742, #1689, #3030, #2753, #2597, #3064, #2240, #3076, #3109)
 - `1.8.0`: Build 112, Ligen an Profil und Team mit Saisonverlauf, Maps und Aufstellungen am Liga-Spiel, Startgeld vor Ort, Thema „Shop-Bestellungen“, Mitgliedschaft wie im Web (#2590, #2881, #2902, #1722, #2173, #2025)
 - `1.7.17`: Build 111, Events: Teilnehmer mit Gesichtern und Einlass-Tisch, „Mein Dienst“ am Event und unter Mein Bereich, Thema „Dienstplan“, Zeitregel wie Web (#2676, #2635, #2684)
 - `1.7.16`: Build 110, Events in der App wie im Web: Abstimmungen, Begleitpersonen, Pläne je Standort, Strichliste mit Bestand; Zahlungsangaben mit QR, Lesetext, Suche, Vibrations-Schalter, Sieger-Moment; enthält 1.7.15 (#2612, #2614, #2615, #2636, #2616, #2655, #1244, #1308, #1237, #1168, #1179, #1180)

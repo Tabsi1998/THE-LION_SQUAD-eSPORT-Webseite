@@ -12,6 +12,18 @@ Regeln:
 - Höchstens 500 Zeichen inklusive Zeilenumbrüchen (Grenze von Google Play).
 - Kurz und für Mitglieder verständlich: was sie in der App merken, keine Issue-Nummern, keine Technik.
 
+## 1.9.0
+
+Neu in 1.9.0:
+• Aufruf zum Spiel als große Karte mit Station und Countdown
+• Eigener Gong oder normaler Ton für Aufrufe wählbar
+• Turnierleitung: Check-in vor Ort direkt in der App
+• Mein Dienst: Änderung wünschen und Dienste tauschen
+• Erfolge mit eigenen Wappen, Szenen und Plaketten
+• Event-Tickets beim Veranstalter kaufen
+• „Mein Bereich“ heißt jetzt „Einstellungen“
+• Größere, besser lesbare Schrift
+
 ## 1.8.0
 
 Neu in 1.8.0:
