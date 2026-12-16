@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.149.0 (16.12.2026)
+
+### Neu
+
+* **discord:** Vorschau im Vereinsstil auch für Bracket und Liga (#2989)
+
 ## 1.148.1 (16.12.2026)
 
 ### Dokumentation
