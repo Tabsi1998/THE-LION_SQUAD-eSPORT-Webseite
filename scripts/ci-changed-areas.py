@@ -142,7 +142,8 @@ def areas_for(path: str) -> set[str]:
 
     # docker-compose.yml nennt das Mongo-Image: ein Update muss den Job „Backend-Abläufe auf MongoDB“ auslösen (#2200).
     if (path.startswith(("backend/", "scripts/"))
-            or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml"}):
+            or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml",
+                "docker-compose.staging.yml"}):  # Staging-Sperre (#1684) wird von test_staging_mode_unit.py gelesen
         hits.add("backend")
     if (path.startswith("frontend/") or compose or env_example
             or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE

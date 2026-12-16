@@ -559,6 +559,11 @@ async def _resend_send(cfg: dict, to: str, subject: str, html: str, headers: dic
 
 
 async def _dispatch(cfg: dict, to: str, subject: str, html: str, headers: dict | None = None) -> str:
+    from services.outbound_guard import outbound_disabled
+
+    if outbound_disabled():
+        # Staging und Abnahme (#1684): letzte Sperre vor SMTP und Resend, egal was die Einstellungen sagen.
+        raise RuntimeError("Versand gesperrt (Staging/Abnahme).")
     # Mail-Programme zeigen kein SVG: jedes hochgeladene SVG-Logo geht als seine PNG-Fassung raus (#1952).
     html = raster_urls_in_text(html)
     extra = {"headers": headers} if _extra_headers(headers) else {}
