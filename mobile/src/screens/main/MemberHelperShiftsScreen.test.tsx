@@ -92,6 +92,23 @@ test("Helfer-Aufruf (#1197): der Vorstand sendet mit einem Tipp; aus der Meldung
   mockAuth.user = { id: "u-1", username: "paula", areas: [] };
 });
 
+test("Helfer-Aufruf aus dem Dienstplan (#2635): Etikett, Rückfrage an alle Konten, Kennung als Text", async () => {
+  mockAuth.user = { id: "u-board", username: "vorstand", areas: ["club"] };
+  const calls = { available: true, events: [{ id: "ev-plan", source: "plan", label: "Frühlingsfest", open_shifts: [{ id: "a:1" }], open_places: 2,
+    text: "Es fehlen noch 2 Helfer: Sa 10–14 Uhr Einlass.", called_today: false, can_call: true }] };
+  mockGet.mockImplementation(() => Promise.resolve({ data: calls }));
+  mockPost.mockResolvedValue({ data: { recipients: 40 } });
+  const confirmCall = jest.fn().mockResolvedValue(true);
+  const { HelperCallCard } = jest.requireActual("../../components/HelperCallCard");
+  await render(<HelperCallCard confirmCall={confirmCall} />);
+  await waitFor(() => expect(screen.getByTestId("helper-call-plan-ev-plan")).toHaveTextContent("Dienstplan"));
+  await fireEvent.press(screen.getByTestId("helper-call-send-ev-plan"));
+  expect(confirmCall.mock.calls[0][1]).toMatch(/^Alle Konten, die das Event sehen, bekommen/);
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/membership/helper-calls/ev-plan"));
+  await waitFor(() => expect(screen.getByText("Aufruf gesendet – an 40 Konten.")).toBeTruthy());
+  mockAuth.user = { id: "u-1", username: "paula", areas: [] };
+});
+
 test("ohne Vorstandsposten kein Aufruf-Knopf", async () => {
   mockAuth.user = { id: "u-1", username: "paula", areas: [] };
   mockGet.mockResolvedValue({ data: { available: true, events: [event], my_count: 0, open_places: 2 } });

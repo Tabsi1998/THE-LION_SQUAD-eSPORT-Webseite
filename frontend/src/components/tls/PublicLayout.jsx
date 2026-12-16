@@ -25,6 +25,7 @@ import { DiscordLiveLine, useDiscordNow } from "@/components/tls/DiscordNow";
 import { GuestDecoSwitch } from "@/seasons/DecoSwitch";
 import { WhatsNewLink } from "@/components/tls/WhatsNewLink";
 import { api } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/publicSettings";
 import { devWarn } from "@/lib/devWarn";
 import { getCachedBranding, onBrandingUpdated, setCachedBranding } from "@/lib/brandingEvents";
 import { contactLines, footerButtons, footerColumns } from "@/lib/siteFooter";
@@ -47,6 +48,11 @@ function BellPlaceholder() {
   return <span className="w-10 h-10 shrink-0" aria-hidden="true" data-testid="notification-bell-placeholder" />;
 }
 const BELL_PLACEHOLDER = <BellPlaceholder />;
+// Warenkorb im Kopf (#3100): nachgeladen wie die Glocke, damit das Start-Bundle klein bleibt (#936).
+const ShopCartButton = lazyPage(
+  () => import("@/components/tls/ShopCart").then((module) => ({ default: module.ShopCartButton })),
+  { optional: true },
+);
 const NotificationBell = lazyPage(
   () => import("@/components/tls/NotificationBell").then((module) => ({ default: module.NotificationBell })),
   { optional: true, fallback: BellPlaceholder },
@@ -64,9 +70,9 @@ export function PublicLayout({ children }) {
   const [headerCompact, setHeaderCompact] = useState(false);
   const loadBranding = useCallback(async () => {
     try {
-      const { data } = await api.get("/settings/public");
-      setCachedBranding(data || {});
-      setBranding(data || {});
+      const data = await loadPublicSettings();
+      setCachedBranding(data);
+      setBranding(data);
     } catch (error) {
       // Das Branding aus dem Zwischenspeicher bleibt stehen - ein Fehlschlag soll keine Seite stören (#937).
       devWarn("Branding nicht nachgeladen", error);
@@ -104,7 +110,7 @@ export function PublicLayout({ children }) {
   const unreadChats = useUnreadChats(user?.id);
   const closeMobile = () => setMobileOpen(false);
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
-  const clubName = branding?.club_name || "THE LION SQUAD";
+  const clubName = branding?.club_name || "THE LION SQUAD - eSPORTS";
   const tagline = branding?.tagline || "eSports";
   const footerContact = contactLines(branding);
   const footerCta = footerButtons(branding);
@@ -125,7 +131,7 @@ export function PublicLayout({ children }) {
       <header className="tls-header sticky top-0 z-50" data-compact={headerCompact && !mobileOpen ? "1" : "0"} data-testid="site-header" data-chat-chrome="">
         <div className="relative">
         <div aria-hidden="true" className="tls-header__bg absolute inset-0 backdrop-blur-xl bg-[#0A0A0A]/80 border-b border-white/10" data-testid="site-header-bg" />
-        <div className="tls-header__row relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-5 min-[1440px]:px-8 h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 min-[1440px]:gap-4" data-testid="site-header-row">
+        <div className="tls-header__row tls-container relative h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 min-[1440px]:gap-4" data-testid="site-header-row">
           {/* Kompakte Kopfzeile (#1234): zwischen 1024 und 1439 px steht das ganze Menü in der Zeile - dort nur der Löwenkopf
               statt des Schriftzugs, Login als Personen-Symbol, „Beitreten“ statt „Mitglied werden“ und engere Menüpunkte
               (MainNav). Der Logo-Rahmen schrumpft nie; darunter und ab 1440 px bleibt alles wie bisher. Alles hängt an EINER Grenze:
@@ -138,6 +144,8 @@ export function PublicLayout({ children }) {
           <MainNav isClubMember={isClubMember} signedIn={Boolean(user)} badges={{ community: unreadChats }} />
           <div className="flex items-center gap-2">
             <GlobalSearch />
+            {/* Warenkorb (#3100): im Shop immer, sonst nur mit Inhalt - nur mit Konto. */}
+            {user ? <Suspense fallback={null}><ShopCartButton signedIn /></Suspense> : null}
             {user ? (
               <>
                 {/* Lädt die Glocke nicht, bleibt still ihr Platz frei - die Kopfzeile kippt nicht (#936). */}
@@ -285,7 +293,7 @@ export function PublicLayout({ children }) {
           {/* Satz und Knöpfe (#1219): bis 1023 px untereinander - oben der Satz in voller Breite, darunter die Knöpfe,
               die bei Platzmangel umbrechen. Ab 1024 px nebeneinander; der Satz behält mindestens 18rem, die Knopfleiste
               bricht um, statt den Satz zu einer Wortsäule zu drücken. */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+          <div className="tls-container py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
             <div className="min-w-0 lg:flex-1 lg:min-w-[18rem]" data-testid="footer-cta-text">
               <div className="tls-type-label text-brand">Dabei sein</div>
               <div className="mt-1 tls-type-small text-white/65">Auf Discord ist das Rudel jeden Tag da — mit der LionsAPP hast du Termine, Turniere und Chat am Handy.</div>
@@ -300,29 +308,16 @@ export function PublicLayout({ children }) {
                 </a>
               )}
               {footerCta.playStoreUrl && <StoreButton href={footerCta.playStoreUrl} testId="footer-play-button" />}
-              {footerCta.appStoreUrl && <StoreButton href={footerCta.appStoreUrl} small="Laden im" big="App Store" icon="apple" testId="footer-appstore-button" />}
-              {!footerCta.playStoreUrl && !footerCta.appStoreUrl ? (
-                <span data-testid="footer-apps-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-                  <Smartphone className="w-4 h-4" /> {footerCta.bothSoonLabel}
+              {footerCta.appStoreUrl && <StoreButton href={footerCta.appStoreUrl} small={footerCta.appStoreSmall} big={footerCta.appStoreBig} icon="apple" testId="footer-appstore-button" />}
+              {!footerCta.playStoreUrl && (
+                <span data-testid="footer-play-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
+                  <Smartphone className="w-4 h-4" /> {footerCta.playSoonLabel}
                 </span>
-              ) : (
-                <>
-                  {!footerCta.playStoreUrl && (
-                    <span data-testid="footer-play-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-                      <Smartphone className="w-4 h-4" /> {footerCta.playSoonLabel}
-                    </span>
-                  )}
-                  {!footerCta.appStoreUrl && (
-                    <span data-testid="footer-appstore-soon" className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55">
-                      <Smartphone className="w-4 h-4" /> {footerCta.appSoonLabel}
-                    </span>
-                  )}
-                </>
               )}
             </div>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="tls-container py-12">
           {/* Sponsoren, darunter eine Stufe kleiner die Partner - jedes Band mit kleiner Überschrift wie die Spalten
               darunter, dazwischen klarer Abstand. Über den Sponsoren ist so viel Luft wie unter den Partnern (48 px).
               Ohne Sponsoren und ohne Partner fällt der Block samt Linie weg. */}
@@ -372,7 +367,7 @@ export function PublicLayout({ children }) {
         </div>
         {/* Reihe 2 — Bottom Bar; der Strich darüber ist die Kante, auf der die Saison-Deko steht (#662) */}
         <div className="border-t border-white/5" data-season-line="footer">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-3 tls-type-small text-quiet min-w-0">
+          <div className="tls-container py-5 flex flex-col md:flex-row items-center justify-between gap-3 tls-type-small text-quiet min-w-0">
             <span>
               © {new Date().getFullYear()} {clubName} — {tagline}. Alle Rechte vorbehalten.
               {/* Version der Website (aus package.json, pflegt release-please); heller wie „Status“ für den Kontrast. */}

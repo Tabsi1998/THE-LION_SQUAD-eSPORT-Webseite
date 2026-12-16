@@ -9,9 +9,10 @@ import {
   forgetMomentDone, markMomentDone, momentToken, momentVersion, momentsDoneHere, planCeremonies, subscribeMomentRequests, type CeremonyItem, type LeagueMoment,
 } from "../../lib/leagueMoments";
 import { openLink } from "../../lib/openLink";
+import { canShareReward, shareRewardImage, shareRewardLink } from "../../lib/rewardShare";
 import { playMoment } from "../../lib/tournamentHaptics";
 import { navigateToUrl, openDetail } from "../../navigation/rootNavigation";
-import { colors, motion, radius, roles, surfaces } from "../../theme";
+import { colors, motion, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { useReduceMotion } from "../motion";
 import { Muted } from "../Text";
@@ -51,8 +52,32 @@ function MomentCard({ rewards, onClose }: { rewards: RewardAward[]; onClose: () 
         <RewardMomentList rewards={rewards} />
       </ScrollView>
       <Muted style={styles.meta}>Du findest sie in deinem Profil unter „Auszeichnungen“.</Muted>
+      <ShareRow award={rewards[0]} />
       <Button label="Weiter" onPress={onClose} testID="reward-moment-close" />
     </Animated.View>
+  );
+}
+
+/** Teilen wie im Web (#2590, RewardShareButton.jsx): die erste Belohnung des Pakets als Bild (WhatsApp-Status, Story) oder als Link. */
+function ShareRow({ award }: { award?: RewardAward }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!award || !canShareReward(award)) return null;
+  const run = async (share: () => Promise<"shared" | "failed">) => {
+    setBusy(true);
+    setFailed(false);
+    const result = await share();
+    setBusy(false);
+    setFailed(result === "failed");
+  };
+  return (
+    <View style={styles.share}>
+      <View style={styles.shareRow}>
+        <Button label="Bild teilen" variant="secondary" onPress={() => run(() => shareRewardImage(award))} disabled={busy} style={styles.shareButton} testID="reward-moment-share-image" />
+        <Button label="Link teilen" variant="secondary" onPress={() => run(() => shareRewardLink(award))} disabled={busy} style={styles.shareButton} testID="reward-moment-share-link" />
+      </View>
+      {failed ? <Muted style={styles.shareError} testID="reward-moment-share-error">Teilen ging nicht – teile stattdessen den Link.</Muted> : null}
+    </View>
   );
 }
 
@@ -203,7 +228,12 @@ const styles = StyleSheet.create({
   card: { backgroundColor: surfaces.s2, borderColor: "rgba(255,215,0,0.45)", borderRadius: radius.lg, borderWidth: 1, gap: 12, maxHeight: "90%", maxWidth: 440, padding: 18, width: "100%" },
   scroll: { flexGrow: 0, flexShrink: 1, maxHeight: 420 },
   scrollContent: { paddingBottom: 2 },
-  eyebrow: { color: roles.honor, fontSize: 11, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
-  title: { color: colors.white, fontSize: 24, fontWeight: "900", textTransform: "uppercase" },
+  eyebrow: { color: roles.honor, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
+  title: { color: colors.white, fontSize: 24, fontWeight: "900" },
   meta: { fontSize: 12 },
+  share: { gap: 6 },
+  // Bei großer Schrift bricht die Reihe um, statt die Beschriftung abzuschneiden.
+  shareRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  shareButton: { flexGrow: 1, flexBasis: 140 },
+  shareError: { color: roles.warn, fontSize: 12 },
 });

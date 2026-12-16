@@ -574,7 +574,7 @@ FIXABLE_STATES = frozenset({AGE_MISSING, league_platform.MISSING, league_platfor
                             league_roster.MISSING, league_roster.FORMAT, league_roster.TAKEN})
 # Nicht „fehlende Angabe“: steht anderswo als Grund (anderes Co-Team) oder ist eine Sperre bzw. Wartezeit.
 NOT_OPEN_POINTS = frozenset({OTHER_TEAM, league_roster.BANNED, WAITING, SANCTIONED})
-BASIC_TAB, GAMING_TAB = "/profile?tab=basic", "/profile?tab=gaming"
+BASIC_TAB, GAMING_TAB = "/mein-bereich/profil", "/mein-bereich/profil?tab=gaming"
 
 
 def fix_url(state: str | None) -> str | None:

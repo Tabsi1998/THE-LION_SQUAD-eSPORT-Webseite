@@ -14,10 +14,13 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { ROLE_COLORS } from "@/lib/categoryColors";
 // Dashboard-Kachel „Deine Erfolge“ (#619): Level-Leiste, „Als Nächstes“ in einer Zeile, die letzte
 // Freischaltung - aus /achievements/me/summary, damit das Dashboard nicht den ganzen Katalog lädt.
-export function AchievementsTile({ className = "" }) {
+/** Stand der Erfolge (Level, XP, Als Nächstes, Zuletzt) aus /achievements/me/summary. Der Start (#2753) holt ihn einmal und
+ *  gibt ihn an Kopf und Kachel weiter; ohne `enabled` fragt der Baustein nicht. */
+export function useAchievementSummary({ enabled = true } = {}) {
   const [summary, setSummary] = useState(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
+    if (!enabled) return;
     try {
       const { data } = await api.get("/achievements/me/summary");
       setSummary(data && typeof data === "object" ? data : null);
@@ -25,9 +28,15 @@ export function AchievementsTile({ className = "" }) {
     } catch {
       setFailed(true);
     }
-  }, []);
+  }, [enabled]);
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["achievements", "users"]);
+  return { summary, failed };
+}
+
+export function AchievementsTile({ className = "", state = null }) {
+  const own = useAchievementSummary({ enabled: !state });
+  const { summary, failed } = state || own;
 
   const level = summary?.level || null;
   const next = summary?.next_up || null;

@@ -39,7 +39,10 @@ test("24 Türchen in der Anordnung des Servers, mit dem Bild des Jahres", () => 
 });
 
 test("Zustände: verschlossen, offen, geöffnet - und das heutige trägt sein Schild", () => {
+  // Feste Uhr (#2619): der Vorlesetext lässt das laufende Jahr weg - im Dezember 2026. Er entsteht beim Zeichnen.
+  vi.useFakeTimers({ now: new Date("2026-12-12T09:00:00Z"), toFake: ["Date"] });
   setup();
+  vi.useRealTimers();
   expect(screen.getByTestId("advent-door-20")).toHaveAttribute("data-state", "locked");
   expect(screen.getByTestId("advent-door-12")).toHaveAttribute("data-state", "available");
   expect(screen.getByTestId("advent-door-2")).toHaveAttribute("data-state", "opened");
@@ -48,7 +51,7 @@ test("Zustände: verschlossen, offen, geöffnet - und das heutige trägt sein Sc
   expect(screen.getAllByText("Heute")).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Türchen 12 öffnen – das heutige" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Türchen 11 öffnen" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Türchen 20 – öffnet sich am 20. Dezember, 6 Uhr" })).toHaveAttribute("title", "Türchen 20 – öffnet sich am 20. Dezember, 6 Uhr");
+  expect(screen.getByRole("button", { name: "Türchen 20 – öffnet sich am So 20. Dezember · 06:00" })).toHaveAttribute("title", "Türchen 20 – öffnet sich am So 20. Dezember · 06:00");
   expect(screen.getByRole("button", { name: "Türchen 2 – geöffnet: Inhalt 2" })).toBeInTheDocument();
 });
 

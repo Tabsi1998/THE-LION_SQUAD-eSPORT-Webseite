@@ -9,8 +9,13 @@ bleiben still.
 - **Käufer** (Thema „Shop-Bestellungen“): eingegangen, bezahlt, versendet, zugestellt, storniert, abgelaufen. Bestellung
   eingegangen und Storno kommen als Pflicht-Mail (``shop_order_notice``, nicht abbestellbar); bezahlt und versendet als
   abbestellbare Mail (``shop_order_update``); zugestellt nur in Glocke und Push.
+- **Rückfrage** (``order.query``, ausgelöst von Finanzen in der Bestellansicht): fehlt etwas (Anschrift, Bestätigung des
+  Gamertags, Angaben für Printful), bekommt der Käufer eine Pflicht-Mail und eine Meldung mit Link zur Bestellung. Je
+  Anlass höchstens einmal (fester Schlüssel ``query:<Anlass>`` im Verlauf).
 - **Finanzen** (alle mit dem Bereich ``finance``, nicht wer den Schritt selbst gemacht hat): wartet auf Freigabe, Preis
-  geändert, Fehler (Printful hat abgelehnt oder angehalten), Retoure - in Glocke und Push, ohne Mail.
+  geändert, Fehler (Printful hat abgelehnt oder angehalten), Retoure - in Glocke und Push, ohne Mail. Dazu die Prüffälle:
+  Vorab-Prüfung mit Warnung oder Fehler (nur wenn sich das Ergebnis geändert hat), Preis nicht prüfbar und eine
+  Markierung ``attention`` (``order.attention``), die nicht schon über den Stand „Fehler“ oder „Retoure“ gemeldet wird.
 - **Zahlungserinnerung** (``send_payment_reminders``, Entscheidung Obmann 07.12.2026: nach 10 und 17 Tagen, Storno nur
   von Hand): die Tage stehen eingefroren an der Bestellung (``frozen.payment_rules.reminder_days``). Gezählt wird ab dem
   Rechnungstag: dem spätesten aus Zahlungsziel laut Dolibarr minus ``overdue_after_days``, Freigabe und Anlage des Belegs und
@@ -70,6 +75,22 @@ BUYER_TEXTS: dict[str, tuple[str, str, str | None]] = {
                      "Bestellung.", MAIL_REQUIRED),
 }
 
+# Vereins-T-Shirt beim Erstbeitritt (#2963): bezahlt über den ersten Mitgliedsbeitrag - kein Hinweis auf eine
+# Shop-Rechnung, und „bezahlt“ meldet sich nicht ein zweites Mal (``None`` = still).
+CLUB_BUYER_TEXTS: dict[str, tuple[str, str, str | None] | None] = {
+    status.PLACED: ("Dein Vereins-T-Shirt ist bestellt",
+                    "Willkommen im Verein! Dein Vereins-T-Shirt ist bestellt (Bestellung {number}). Bezahlt ist es schon "
+                    "mit deinem ersten Mitgliedsbeitrag.", MAIL_OPTIONAL),
+    status.PAID: None,
+}
+
+
+def buyer_texts(order: dict, state: str) -> tuple[str, str, str | None] | None:
+    if order.get("order_source") == "club" and state in CLUB_BUYER_TEXTS:
+        return CLUB_BUYER_TEXTS[state]
+    return BUYER_TEXTS.get(state)
+
+
 FINANCE_TEXTS: dict[str, tuple[str, str]] = {
     status.AWAITING_RELEASE: ("Shop: Bestellung wartet auf Freigabe",
                               "Die Bestellung {number} ist bezahlt und wartet auf eure Freigabe."),
@@ -80,6 +101,36 @@ FINANCE_TEXTS: dict[str, tuple[str, str]] = {
     status.RETURNED: ("Shop: Retoure",
                       "Die Bestellung {number} kommt als Retoure zurück - bitte prüfen."),
 }
+
+# Rückfrage an den Käufer (#1722): Anlass → (Bezeichnung, Text). Feste Texte, damit nie eine Anschrift oder ein Name in
+# Push oder Mail landet.
+QUERY_TITLE = "Rückfrage zu deiner Bestellung"
+QUERY_TOPICS: dict[str, tuple[str, str]] = {
+    "address": ("Anschrift unvollständig",
+                "Für die Bestellung {number} ist die Lieferanschrift unvollständig. Bitte schau bei der Bestellung "
+                "nach und melde dich beim Verein, damit wir sie ergänzen können."),
+    "gamertag": ("Gamertag nicht bestätigt",
+                 "Für die Bestellung {number} fehlt noch die Bestätigung des Gamertags, der gedruckt wird. Bitte schau "
+                 "bei der Bestellung nach und melde dich beim Verein."),
+    "printful_data": ("Angaben für den Druck fehlen",
+                      "Für die Bestellung {number} fehlen der Druckerei noch Angaben. Bitte schau bei der Bestellung "
+                      "nach und melde dich beim Verein."),
+}
+
+# Prüffälle an Finanzen (#1722): Anlass → (Titel, Text). Nur, was der Stand nicht schon meldet.
+CASE_TEXTS: dict[str, tuple[str, str]] = {
+    "precheck_failed": ("Shop: Vorab-Prüfung mit Fehler",
+                        "Die Vorab-Prüfung der Bestellung {number} hat einen Fehler gefunden - bitte im Admin prüfen."),
+    "precheck_warning": ("Shop: Vorab-Prüfung mit Warnung",
+                         "Die Vorab-Prüfung der Bestellung {number} hat eine Warnung - bitte im Admin ansehen."),
+    "price_blocked": ("Shop: Preis nicht prüfbar",
+                      "Für die Bestellung {number} lässt sich der Preis bei Printful gerade nicht prüfen - bitte im "
+                      "Admin nachsehen."),
+    "attention": ("Shop: Prüffall",
+                  "Die Bestellung {number} braucht eure Prüfung. {reason}"),
+}
+CASE_KINDS = ("order.precheck", "order.price_check_blocked", "order.attention")
+EVENT_KINDS = ("order.placed", "order.status", "order.query", *CASE_KINDS)
 
 USER_FIELDS = {"_id": 0, "id": 1, "email": 1, "display_name": 1, "username": 1, "notification_preferences": 1,
                "newsletter_consent": 1, "is_active": 1}
@@ -138,10 +189,18 @@ async def finance_user_ids(db) -> set[str]:
 
 
 async def _tell_buyer(db, order: dict, state: str, event_id: str) -> bool:
+    texts = buyer_texts(order, state)
+    if texts is None:
+        return False
+    title, text, template = texts
+    return await _send_buyer(db, order, title, text, template, state=state, event_id=event_id)
+
+
+async def _send_buyer(db, order: dict, title: str, text: str, template: str | None, *, state: str,
+                      event_id: str) -> bool:
     from services.notification_preferences import send_user_template
     from services.user_notifications import build_public_url, create_user_notification
 
-    title, text, template = BUYER_TEXTS[state]
     user = await db.users.find_one({"id": order.get("user_id")}, USER_FIELDS)
     if not user or user.get("is_active") is False:
         return False
@@ -166,16 +225,17 @@ async def _mail(send_user_template, user: dict, template: str, *, dedupe_key: st
             user, template, category=TOPIC, dedupe_key=dedupe_key,
             mail_meta={"kind": template, "user_id": user["id"], "order_id": order_id},
             display_name=user.get("display_name") or user.get("username") or "",
-            preferences_url=await build_public_url("/profile?tab=notifications"), **values)
+            preferences_url=await build_public_url("/mein-bereich/benachrichtigungen"), **values)
     except Exception as exc:  # noqa: BLE001 - die Meldung in der Glocke steht schon
         logger.warning("[shop] Mail zu Bestellung %s nicht eingereiht: %s", log_safe(order_id), log_safe(exc))
 
 
-async def _tell_finance(db, order: dict, state: str, event_id: str, *, actor_id: str | None) -> int:
+async def _tell_finance(db, order: dict, state: str, event_id: str, *, actor_id: str | None,
+                        texts: tuple[str, str] | None = None, reason: str = "") -> int:
     from services.user_notifications import create_user_notification
 
-    title, text = FINANCE_TEXTS[state]
-    body = text.format(number=order_number(order["id"]))
+    title, text = texts or FINANCE_TEXTS[state]
+    body = text.format(number=order_number(order["id"]), reason=reason).strip()
     sent = 0
     for user_id in sorted(await finance_user_ids(db) - {actor_id}):
         if await create_user_notification(user_id, title, body, FINANCE_PATH, kind=KIND_FINANCE,
@@ -191,30 +251,78 @@ def _target(event: dict) -> str | None:
     return (event.get("data") or {}).get("to")
 
 
+def _precheck_key(event: dict) -> tuple:
+    data = event.get("data") or {}
+    return data.get("result"), tuple(data.get("failed") or []), (data.get("counts") or {}).get("warn")
+
+
+async def _case(db, event: dict) -> tuple[str, str] | None:
+    """Ein Prüffall für Finanzen: (Anlass aus ``CASE_TEXTS``, Grund) - oder ``None``, wenn nichts zu melden ist."""
+    data = event.get("data") or {}
+    kind = event.get("kind")
+    if kind == "order.price_check_blocked":
+        return "price_blocked", ""
+    if kind == "order.attention":
+        # Was den Stand auf „Fehler“ oder „Retoure“ setzt, meldet schon der Statuswechsel.
+        return None if data.get("covered") else ("attention", str(data.get("reason") or "")[:200])
+    if kind == "order.precheck" and data.get("result") in ("failed", "warning"):
+        # Eine wiederholte Prüfung mit demselben Ergebnis meldet sich nicht noch einmal.
+        earlier = await db.shop_order_events.find(
+            {"order_id": event["order_id"], "kind": "order.precheck", "at": {"$lte": event["at"]},
+             "id": {"$ne": event["id"]}}, {"_id": 0}).sort("at", -1).limit(1).to_list(1)
+        if earlier and _precheck_key(earlier[0]) == _precheck_key(event):
+            return None
+        return f"precheck_{data['result']}", ""
+    return None
+
+
+async def _notify(db, event: dict, order: dict, counts: dict) -> None:
+    kind = event.get("kind")
+    if kind == "order.query":
+        topic = (event.get("data") or {}).get("topic")
+        if topic not in QUERY_TOPICS:
+            counts["skipped"] += 1
+        elif await _send_buyer(db, order, QUERY_TITLE, QUERY_TOPICS[topic][1], MAIL_REQUIRED, state=f"query:{topic}",
+                               event_id=event["id"]):
+            counts["buyer"] += 1
+        return
+    if kind in CASE_KINDS:
+        case = await _case(db, event)
+        if not case:
+            counts["skipped"] += 1
+            return
+        key, reason = case
+        counts["finance"] += await _tell_finance(db, order, key, event["id"], actor_id=event.get("actor_id"),
+                                                 texts=CASE_TEXTS[key], reason=reason)
+        return
+    target = _target(event)
+    if target not in BUYER_TEXTS and target not in FINANCE_TEXTS:
+        counts["skipped"] += 1
+        return
+    if target in BUYER_TEXTS and await _tell_buyer(db, order, target, event["id"]):
+        counts["buyer"] += 1
+    if target in FINANCE_TEXTS:
+        counts["finance"] += await _tell_finance(db, order, target, event["id"], actor_id=event.get("actor_id"))
+
+
 async def send_pending(db) -> dict:
     """Neue Ereignisse der letzten ``WINDOW_HOURS`` Stunden melden - je Ereignis einmal."""
     counts = {"buyer": 0, "finance": 0, "skipped": 0}
     since = (now_utc() - timedelta(hours=WINDOW_HOURS)).isoformat()
-    query = {"kind": {"$in": ["order.placed", "order.status"]}, "at": {"$gte": since}, "notice_at": {"$exists": False}}
+    query = {"kind": {"$in": list(EVENT_KINDS)}, "at": {"$gte": since}, "notice_at": {"$exists": False}}
     rows = await db.shop_order_events.find(query, {"_id": 0}).sort("at", 1).to_list(BATCH)
     for event in rows:
         claimed = await db.shop_order_events.update_one({"id": event["id"], "notice_at": {"$exists": False}},
                                                         {"$set": {"notice_at": now_utc().isoformat()}})
         if claimed.modified_count != 1:
             continue
-        target = _target(event)
-        if target not in BUYER_TEXTS and target not in FINANCE_TEXTS:
-            counts["skipped"] += 1
-            continue
-        order = await db.shop_orders.find_one({"id": event["order_id"]}, {"_id": 0, "id": 1, "user_id": 1, "status": 1})
+        order = await db.shop_orders.find_one({"id": event["order_id"]}, {"_id": 0, "id": 1, "user_id": 1, "status": 1,
+                                                                       "order_source": 1})
         if not order:
             counts["skipped"] += 1
             continue
         try:
-            if target in BUYER_TEXTS and await _tell_buyer(db, order, target, event["id"]):
-                counts["buyer"] += 1
-            if target in FINANCE_TEXTS:
-                counts["finance"] += await _tell_finance(db, order, target, event["id"], actor_id=event.get("actor_id"))
+            await _notify(db, event, order, counts)
         except Exception:  # noqa: BLE001 - ein Ereignis hält die anderen nicht auf
             logger.warning("[shop] Meldung zu Bestellung %s fehlgeschlagen", log_safe(order["id"]), exc_info=True)
     return counts

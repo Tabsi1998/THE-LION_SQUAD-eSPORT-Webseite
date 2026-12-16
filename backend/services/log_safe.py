@@ -102,6 +102,20 @@ def redact_secret_paths(value: Any) -> str:
     return _TOKEN_PATHS.sub(_redact_token_query, text)
 
 
+# Pfade, die gar nicht ins Zugriffsprotokoll gehören. Klick auf ein Sponsor-Logo (#1955, TAB-532): die Datenschutzerklärung
+# verspricht, dass zur Zählung keine IP-Adresse gespeichert wird - eine Zeile mit IP, Zeit, Sponsor und Quelle wäre genau das.
+_UNLOGGED_PATHS = re.compile(r"^/api/sponsors/[^/?#\s]{1,256}/besuch/?(?:[?#]|$)", re.IGNORECASE)
+
+
+class UnloggedPathFilter(logging.Filter):
+    """Für das Zugriffsprotokoll von Uvicorn (``uvicorn.access``): lässt Zeilen zu Pfaden aus ``_UNLOGGED_PATHS`` ganz weg.
+    Uvicorn übergibt den Pfad als drittes Argument der Meldung (Adresse, Methode, Pfad, HTTP-Version, Status)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args if isinstance(record.args, tuple) else ()
+        return not any(isinstance(arg, str) and _UNLOGGED_PATHS.match(arg) for arg in args)
+
+
 class SecretPathFilter(logging.Filter):
     """Für das Zugriffsprotokoll von Uvicorn (``uvicorn.access``): kürzt geheime Pfade, bevor die Zeile geschrieben
     wird. Uvicorn übergibt den Pfad als Argument der Meldung (Adresse, Methode, Pfad, HTTP-Version, Status)."""

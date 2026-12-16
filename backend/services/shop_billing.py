@@ -52,13 +52,17 @@ def order_number(order: dict) -> str:
     return "LSW-" + str(order["id"]).replace("-", "")[:10].upper()
 
 
-def _position(key: str, label: str, quantity: int, total_cents: int, tax_profile: str | None, product_type: int) -> dict:
+def _position(key: str, label: str, quantity: int, total_cents: int, tax_profile: str | None, product_type: int,
+              dolibarr_product_id: int | None = None) -> dict:
     """Eine Zeile. Brutto in ganzen Cent; geht der Betrag nicht in der Menge auf, zählt die Zeile einmal."""
     quantity = max(1, int(quantity))
     if quantity > 1 and total_cents % quantity:
         label, quantity = f"{quantity} × {label}", 1
-    return {"key": key, "label": label, "quantity": quantity, "unit_cents": total_cents // quantity,
-            "total_cents": total_cents, "basis": "per_order", "tax_profile": tax_profile, "product_type": product_type}
+    row = {"key": key, "label": label, "quantity": quantity, "unit_cents": total_cents // quantity,
+           "total_cents": total_cents, "basis": "per_order", "tax_profile": tax_profile, "product_type": product_type}
+    if dolibarr_product_id:
+        row["dolibarr_product_id"] = dolibarr_product_id   # Zeile verweist auf das Dolibarr-Produkt SHOP-… (#3035)
+    return row
 
 
 async def positions(db, order: dict, items: list[dict]) -> list[dict]:
@@ -69,13 +73,18 @@ async def positions(db, order: dict, items: list[dict]) -> list[dict]:
     shown = await shop_orders.items_view(db, items)   # „Schwarz / M“ statt „Black / M“
     ordered = sorted(shown, key=lambda row: int(row.get("position") or 0))
     lines = shop_pricing.invoice_lines(order, ordered, show_tax=False)
+    linked = {row["id"]: int(row["dolibarr_sync"]["product_id"])
+              async for row in db.shop_products.find({"id": {"$in": [i.get("product_id") for i in ordered]}},
+                                                     {"_id": 0, "id": 1, "dolibarr_sync.product_id": 1})
+              if (row.get("dolibarr_sync") or {}).get("product_id")}
     rows, item_index = [], 0
     for line in lines:
         if line["kind"] == "item":
             item = ordered[item_index]
             item_index += 1
             rows.append(_position(f"item:{item.get('position')}", line["label"], line["quantity"], line["total_cents"],
-                                  item.get("tax_profile"), GOODS))
+                                  item.get("tax_profile"), GOODS,
+                                  linked.get(item.get("product_id"))))
         else:
             rows.append(_position(line["kind"], line["label"], 1, line["total_cents"], frozen.get("tax_profile"), SERVICE))
     return rows
@@ -108,6 +117,8 @@ async def ensure_order(db, order: dict) -> dict | None:
     lässt sie liegen, die Finanzverwaltung rechnet von Hand ab."""
     if int((order.get("frozen") or {}).get("total_cents") or 0) <= 0:
         return None
+    if order.get("order_source") in shop_orders.UNBILLED_SOURCES:
+        return None  # bezahlt über eine andere Rechnung (#2963, Vereins-T-Shirt) - nie ein zweiter Beleg
     items = await db.shop_order_items.find({"order_id": order["id"]}, {"_id": 0}).to_list(None)
     user = await db.users.find_one({"id": order.get("user_id")}, {"_id": 0, "display_name": 1, "username": 1, "email": 1})
     try:
@@ -127,7 +138,7 @@ async def repair_missing(db, counts: dict) -> None:
     stornierter und abgelaufener Bestellungen und trägt Nummer und Zahlungsstand an die Bestellung (``sync_orders``) -
     hier und nicht in Statusmaschine oder Abgleich, damit kein Import-Kreis entsteht."""
     query = {"status": {"$in": list(BILLABLE)}, "billing_order_id": {"$exists": False}, "billing_error": {"$exists": False},
-             "frozen.total_cents": {"$gt": 0}}
+             "frozen.total_cents": {"$gt": 0}, "order_source": {"$nin": list(shop_orders.UNBILLED_SOURCES)}}
     async for order in db.shop_orders.find(query, {"_id": 0}).sort("created_at", 1).limit(BATCH):
         counts["looked"] += 1
         try:

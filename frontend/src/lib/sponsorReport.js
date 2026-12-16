@@ -1,3 +1,4 @@
+import { formatDuration } from "@/lib/datetime";
 // Sponsoring-Bericht je Sponsor (#2723): Entwurf ↔ Formular, Beträge, Auswahl, die nächsthöhere Stufe. Dieselben Regeln wie
 // `backend/services/sponsor_report.py` - der Server rechnet das PDF, hier steht nur, was die Verwaltung beim Tippen braucht.
 
@@ -62,7 +63,8 @@ export function draftToForm(draft) {
   const form = { ...draft, excluded: [...(draft?.excluded || [])], auto_numbers: [...(draft?.auto_numbers || [])],
     numbers: (draft?.numbers || []).map((row) => ({ value: row.value || "", label: row.label || "" })),
     period_start: draft?.period_start || "", period_end: draft?.period_end || "", offer_start: draft?.offer_start || "", offer_end: draft?.offer_end || "",
-    offer_tier: draft?.offer_tier || "bronze", upgrade: draft?.upgrade !== false, personal_text: draft?.personal_text || "" };
+    offer_tier: draft?.offer_tier || "bronze", upgrade: draft?.upgrade !== false, personal_text: draft?.personal_text || "",
+    info_only: draft?.info_only === true };
   for (const key of AMOUNTS) form[key] = euroInput(draft?.[key]);
   return form;
 }
@@ -76,6 +78,8 @@ export function formToDraft(form) {
     numbers: (form.numbers || []).map((row) => ({ value: String(row.value || "").trim(), label: String(row.label || "").trim() })).filter((row) => row.value && row.label),
     offer_tier: form.offer_tier || null, offer_start: form.offer_start || null, offer_end: form.offer_end || null,
     upgrade: form.upgrade !== false, personal_text: String(form.personal_text || "").trim(),
+    // Nur Auskunft (#3122): das PDF ohne Betrag, Paket und Angebot.
+    info_only: form.info_only === true,
   };
   for (const key of AMOUNTS) draft[key] = parseEuro(form[key]);
   return draft;
@@ -87,10 +91,13 @@ export function dirtyTabs(form, saved) {
   const now = formToDraft(form);
   const before = formToDraft(draftToForm(saved));
   const differs = (keys) => keys.some((key) => JSON.stringify(now[key] ?? null) !== JSON.stringify(before[key] ?? null));
+  // Die Haken der Vereins-Reichweite (`club:…`, #3122) stehen unter „Zahlen“, alle anderen unter „Leistungen“.
+  const picked = (draft, club) => (draft.excluded || []).filter((key) => key.startsWith("club:") === club).sort();
+  const excludedDiffers = (club) => JSON.stringify(picked(now, club)) !== JSON.stringify(picked(before, club));
   return {
-    eckdaten: differs(["period_start", "period_end", "current_amount"]),
-    leistungen: differs(["excluded"]),
-    zahlen: differs(["auto_numbers", "numbers"]),
+    eckdaten: differs(["period_start", "period_end", "current_amount", "info_only"]),
+    leistungen: excludedDiffers(false),
+    zahlen: differs(["auto_numbers", "numbers"]) || excludedDiffers(true),
     angebot: differs(["offer_tier", "offer_amount", "offer_start", "offer_end", "upgrade", "upgrade_amount", "personal_text"]),
   };
 }
@@ -138,4 +145,39 @@ export function reportFilename(headers, fallback = "Sponsoring.pdf") {
   if (direct) return direct;
   const match = /filename="([^"]+)"/.exec(headers?.["content-disposition"] || "");
   return match ? match[1] : fallback;
+}
+
+// Reichweite (#1955): Bildzeit in der Dauer-Form der Website (`formatDuration`, #1304) - „1 Std. 30 Min.“, wie im PDF.
+// Unter einer Minute steht im Bericht nichts; hier heißt es dann „unter 1 Min.“.
+export function durationText(seconds) {
+  const total = Math.max(0, Number(seconds) || 0);
+  if (total < 60) return total > 0 ? "unter 1 Min." : "0 Min.";
+  return formatDuration(Math.floor(total / 60) * 60000);
+}
+
+const SOURCE_LABELS = {
+  home: "Startseite", footer: "Fußzeile", "sponsors-page": "Sponsorenseite", former: "Sponsorenseite (ehemalig)", event: "Event-Seiten",
+  banner: "Hauptsponsor-Banner", tv: "TV-Ansicht", other: "Sonstige",
+};
+
+/** Klicks nach Stelle für die Verwaltung: „Startseite 30 · Fußzeile 12“, die meisten zuerst. */
+export function clickSourcesText(bySource = {}) {
+  return Object.entries(bySource || {})
+    .filter(([, count]) => Number(count) > 0)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .map(([key, count]) => `${SOURCE_LABELS[key] || SOURCE_LABELS.other} ${count}`)
+    .join(" · ");
+}
+
+/** Die Zeile auf der Sponsor-Karte (#1955): „12 Klicks · 80-mal im Bild · 1 Std. 30 Min. Bildzeit am TV“ - Nullen bleiben weg. */
+export function reachSummary(reach = {}) {
+  const clicks = Number(reach?.clicks) || 0;
+  const views = Number(reach?.views) || 0;
+  const seconds = Number(reach?.seconds) || 0;
+  const parts = [
+    clicks ? `${clicks} ${clicks === 1 ? "Klick" : "Klicks"}` : "",
+    views ? `${views}-mal im Bild` : "",
+    seconds >= 60 ? `${durationText(seconds)} Bildzeit am TV` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "noch keine Klicks, keine Sichtbarkeit und keine Bildzeit";
 }

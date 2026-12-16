@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { toast } from "sonner";
+import { wordFor } from "@/lib/adminWords";
 
 const NUMBER_FIELDS = [
   ["min_seconds", "Mindestzeit bis zum Absenden (Sekunden)"],
@@ -266,7 +267,7 @@ export function SpamGuardSection() {
               className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm font-mono" />
           </label>
           <label className="block">
-            <div className="tls-type-label text-white/60 mb-1.5">Secret Key – {SECRET_STATE[secretState] || secretState}</div>
+            <div className="tls-type-label text-white/60 mb-1.5">Secret Key – {wordFor(SECRET_STATE, secretState)}</div>
             <input type="password" autoComplete="new-password" value={secret} onChange={(event) => setSecret(event.target.value)} placeholder={secretState === "ok" ? "hinterlegt – nur zum Ersetzen ausfüllen" : "Secret Key eintragen"}
               data-testid="turnstile-secret" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm font-mono" />
             {view.turnstile.secret?.detail && <p className="mt-1 tls-type-small text-warn">{view.turnstile.secret.detail}</p>}

@@ -7,7 +7,8 @@ eigener Container, nichts in der ``.env``. Eine Änderung der Einstellungen star
 
 Drei Aufgaben, jede nur für **verknüpfte Konten** (#260, ``platform_links`` mit ``discord``):
 - **Zählen:** je Nachricht eines verknüpften Nutzers ``discord_messages_count`` +1 und ein
-  Tageszähler - nie der Inhalt. Nicht verknüpfte Konten werden ignoriert, Bots auch.
+  Tageszähler - nie der Inhalt. Nicht verknüpfte Konten werden ignoriert, Bots auch. Nachrichten und Minuten im
+  Sprachkanal geben XP für den Löwenrang (#2237, ``services/discord_xp.py``).
 - **Rollen:** aktives Mitglied ↔ Rolle „Mitglied“, Vorstand (Bereich ``club``) ↔ „Vorstand“,
   Turnierleitung (Bereich ``tournaments``) ↔ „Turnierleitung“. Alle zehn Minuten und auf Knopfdruck;
   der Bot fasst nur die drei eingestellten Rollen an, nie andere.
@@ -67,6 +68,7 @@ from services.discord_runtime import (  # noqa: F401 - die alten Namen bleiben h
     bot,
 )
 from services.private_fields import private_projection
+from services.discord_runtime import dressed
 
 # Bewusster Wiederexport (#1420): diese Namen holen andere Module und Tests weiterhin von hier.
 __all__ = [
@@ -104,15 +106,19 @@ def guild_row(guild) -> dict:
             "bot_permissions": permission_snapshot(me.guild_permissions) if me is not None else {}}
 
 
-async def count_message(db, user_id: str) -> None:
+async def count_message(db, user_id: str, guild_id: str = "", channel_ids: tuple = ()) -> None:
     """Eine Nachricht zählt - Zahl, kein Inhalt (#302)."""
-    now = now_utc().isoformat()
+    moment = now_utc()
+    now = moment.isoformat()
     await db.users.update_one({"id": user_id}, {"$inc": {"discord_messages_count": 1}, "$set": {"discord_last_message_at": now}})
-    await db.discord_activity.update_one({"user_id": user_id, "day": club_day()}, {"$inc": {"count": 1}, "$setOnInsert": {"created_at": now}}, upsert=True)
-    # XP (#617): ein Punkt je Nachricht, höchstens 50 am Tag.
+    await db.discord_activity.update_one({"user_id": user_id, "day": club_day(moment)}, {"$inc": {"count": 1}, "$setOnInsert": {"created_at": now}}, upsert=True)
+    # XP (#2237): Betrag, Abstand, Tagesdeckel, Kanäle und Server ohne Wertung stellt der Admin ein.
     try:
-        from services import xp
-        await xp.grant(user_id, "discord_message", now)
+        from services import discord_xp
+        settings = await db.settings.find_one({"id": "discord"}, {"_id": 0, "activity_xp": 1}) or {}
+        cfg = discord_xp.config(settings)
+        if discord_xp.counts_here(cfg, guild_id, channel_ids):
+            await discord_xp.credit_message(db, user_id, cfg, now=moment)
     except Exception as exc:  # noqa: BLE001 - XP hält keine Zählung auf
         logger.warning("[xp] discord_message für %s nicht gutgeschrieben type=%s", user_id, type(exc).__name__)
     # Erfolge „Discord-Aktiv“ sollen nicht auf den nächtlichen Durchlauf warten (#301: Schlange, je Person einmal).
@@ -120,11 +126,20 @@ async def count_message(db, user_id: str) -> None:
     await request_evaluation([user_id], "discord_message", sources={"discord", "community"})
 
 
-async def handle_message(db, view: dict, guild_id: str, author_id: str, author_is_bot: bool) -> str | None:
+def message_channel_ids(channel) -> tuple:
+    """Kanal, bei einem Thread sein Oberkanal, und die Kategorie - als Zeichenketten, Fehlendes fällt weg (#2237)."""
+    parent = getattr(channel, "parent", None)
+    ids = (getattr(channel, "id", None), getattr(channel, "parent_id", None), getattr(channel, "category_id", None),
+           getattr(parent, "category_id", None) if parent is not None else None)
+    return tuple(dict.fromkeys(str(i) for i in ids if i))
+
+
+async def handle_message(db, view: dict, guild_id: str, author_id: str, author_is_bot: bool, channel_ids: tuple = ()) -> str | None:
     """Eine Nachricht auf einem Server des Bots (#302, #631): zählt für die Statistik dieses Servers und - bei
     verknüpftem Konto - für die Erfolge der Person. **Ein** Zähler je Person über alle Server. Gibt den Nutzer zurück,
     dem sie zählt; gelesen wird nie, was in der Nachricht steht. Für die Erfolge zählen nur eingeschaltete Server, die
-    der Bot nicht verlassen hat (#2338) - die Statistik eines Servers zählt weiter."""
+    der Bot nicht verlassen hat (#2338) - die Statistik eines Servers zählt weiter. ``channel_ids``: Kanal, Oberkanal
+    eines Threads und Kategorie - für die Kanäle ohne XP-Wertung (#2237)."""
     if not view.get("count_messages") or author_is_bot:
         return None
     user_id = counted_user(author_id, author_is_bot, await linked_discord_ids(db))
@@ -135,7 +150,7 @@ async def handle_message(db, view: dict, guild_id: str, author_id: str, author_i
         logger.warning("[discord-bot] Statistik: %s", type(exc).__name__)
     if not user_id or not await _counts_for_achievements(db, guild_id):
         return None
-    await count_message(db, user_id)
+    await count_message(db, user_id, guild_id, channel_ids)
     return user_id
 
 
@@ -243,7 +258,7 @@ def wire(runner, client, tree, view: dict, db) -> None:
         if message.guild is None:
             return
         # Auf jedem Server des Bots (#631): je Server eine Tageszahl, je Person ein Zähler über alle Server.
-        if await handle_message(db, view, str(message.guild.id), str(message.author.id), bool(message.author.bot)):
+        if await handle_message(db, view, str(message.guild.id), str(message.author.id), bool(message.author.bot), message_channel_ids(message.channel)):
             runner.last_action = f"Nachricht gezählt ({now_utc().strftime('%H:%M')} UTC)"
 
     base_url = ""
@@ -408,7 +423,8 @@ def wire(runner, client, tree, view: dict, db) -> None:
             return text
 
         extra = {"view": confirm_view(send_now)} if draft["sendable"] else {}
-        await interaction.followup.send(content=draft["content"], embed=discord.Embed.from_dict(draft["embed"]), ephemeral=True, **extra)
+        content, embed = await dressed(draft["content"], draft["embed"], getattr(interaction, "guild", None))
+        await interaction.followup.send(content=content, embed=discord.Embed.from_dict(embed), ephemeral=True, **extra)
 
 
 discord_runtime.register_wiring(wire)

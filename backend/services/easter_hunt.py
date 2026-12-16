@@ -496,7 +496,7 @@ async def _award_fastest(db, hunt: dict, prize: dict, user: dict, place: int) ->
         await create_user_notification(
             user["id"], "Du warst bei den Schnellsten!",
             f"Ostereiersuche {hunt['year']}: Platz {place} mit vollem Korb - {prize.get('label') or 'ein Preis'}. Du findest ihn unter „Meine Gewinne“.",
-            url="/me/prizes", kind="prize_pending", meta={"source_type": "season", "pickup_id": pickup["id"], "dedupe_key": f"easter:{hunt['year']}:fastest:{user['id']}"},
+            url="/mein-bereich/rechnungen?tab=gewinne", kind="prize_pending", meta={"source_type": "season", "pickup_id": pickup["id"], "dedupe_key": f"easter:{hunt['year']}:fastest:{user['id']}"},
         )
     except Exception:  # noqa: BLE001 - der Gewinn steht; die Nachricht ist das Zweite
         logger.warning("[easter] Nachricht an die Schnellsten nicht zugestellt", exc_info=True)

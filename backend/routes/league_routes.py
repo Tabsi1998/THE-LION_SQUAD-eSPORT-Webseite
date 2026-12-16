@@ -48,6 +48,7 @@ from services import league_veto
 from services import league_veto_fit
 from services import league_veto_sweep
 from services import league_zones
+from services.admin_mfa_policy import admin_mfa_enforced
 from services.league_permissions import (
     ANY,
     CAPABILITIES,
@@ -239,8 +240,9 @@ def _staff_view(row: dict, person: dict | None) -> dict:
     return {"user_id": row["user_id"], "capabilities": clean_capabilities(row.get("capabilities")),
             "display_name": (person or {}).get("display_name") or (person or {}).get("username") or "Unbekannt",
             "username": (person or {}).get("username"), "avatar_url": (person or {}).get("avatar_url"),
-            # Zuständige brauchen Zwei-Faktor: Die Verwaltung sagt, wenn sie noch fehlt.
+            # Zuständige brauchen Zwei-Faktor, solange die Pflicht an ist (#2954): Die Verwaltung sagt, wenn sie noch fehlt.
             "second_factor": bool((person or {}).get("mfa_enabled")),
+            "mfa_required": admin_mfa_enforced(),
             "updated_at": row.get("updated_at") or row.get("created_at")}
 
 

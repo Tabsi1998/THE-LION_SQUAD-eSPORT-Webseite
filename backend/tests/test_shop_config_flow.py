@@ -224,6 +224,28 @@ async def test_prices_markup_and_fallback_shipping_are_saved_with_before_and_aft
     assert cleared.json()["config"]["fallback_shipping_cents"] is None
 
 
+@pytest.mark.asyncio
+async def test_the_cart_limits_are_saved_and_out_of_range_values_are_refused(flow):
+    """#2971: Höchstmenge und Verfall des Warenkorbs lassen sich über die Route speichern, Grenzen gelten."""
+    who = await people(flow)
+    flow.act_as(who["finanzen"])
+    answer = await flow.patch(CONFIG, json={"cart_max_quantity": 5, "cart_expiry_days": 14,
+                                            "reason": "Kleinere Mengen je Position"})
+    assert answer.status_code == 200, answer.text
+    config = answer.json()["config"]
+    assert config["cart_max_quantity"] == 5 and config["cart_expiry_days"] == 14
+    stored = await flow.get(CONFIG)
+    assert stored.json()["config"]["cart_max_quantity"] == 5
+    assert stored.json()["config"]["cart_expiry_days"] == 14
+    for refused in ({"cart_max_quantity": 0}, {"cart_max_quantity": 21}, {"cart_expiry_days": 366},
+                    {"cart_expiry_days": None}, {"cart_max_quantity": "5"}):
+        answer = await flow.patch(CONFIG, json={**refused, "reason": "Probe"})
+        assert answer.status_code in (400, 422), (refused, answer.text)
+    after = await flow.get(CONFIG)
+    assert after.json()["config"]["cart_max_quantity"] == 5
+    assert after.json()["config"]["cart_expiry_days"] == 14
+
+
 # ---------------------------------------------------------------- Printful-Zugang und Notschalter
 
 @pytest.mark.asyncio

@@ -1,5 +1,227 @@
 # Changelog
 
+## 1.147.0 (16.12.2026)
+
+### Neu
+
+* „Was ist neu“ – Update-Notizen für Mitglieder, in der Verwaltung freigegeben (#3069)
+* App-Schrift nirgends unter 12, Titel mit Namen normal geschrieben (Teil 3) (#3077)
+* Dienst-, Erfolge-, Shop- und Mitgliederseiten an der linken Kante (Teil 4) (#3092)
+* Discord-Aktivität gibt XP – Nachrichten und Sprachkanal mit Tagesdeckel (#3091)
+* Erreichbarkeits-Wächter (Uptime Kuma) vorbereiten (#3061)
+* gemeinsamer Stil für alle PDFs der Website (Basis) (#3103)
+* Turnier- und Profilseite ohne Kasten im Kasten (Teil 4 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3098)
+
+### Dokumentation
+
+* PDF-Stilvorgabe und Premium-Urkunde (Entwurf mit Vorschau) (#3094)
+
+## 1.146.0 (15.12.2026)
+
+### Neu
+
+* Cloudflare-Ausfallseite „Wir sind gleich zurück“ als Worker (Gratis-Paket) (#3020)
+* Dashboard ohne Kasten im Kasten (Teil 3 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3075)
+* Galerie im Shop und Mockup in der Bestellübersicht (#3067)
+* iPhone-Beta über TestFlight neben Google Play (#3081)
+
+## 1.145.0 (15.12.2026)
+
+### Neu
+
+* Gruppe „start“ der Einstellungen heißt auch im Web „Einstellungen“ (#3032)
+* Verein- und eSports-Seiten an der linken Kante (Teil 3) (#3073)
+
+### Fehlerbehebungen
+
+* Sponsoren-Karte zeigt genau ein Bild – Banner oder Logo (#3065)
+* Team-ID des Vereinskontos für Universal Links und Passkeys unter iOS (#3072)
+
+## 1.144.0 (15.12.2026)
+
+### Neu
+
+* Bildvergleich der Hauptseiten in jedem PR (#3063)
+* Datenschutzerklärung erklärt die Rückmeldung nach Turnieren und Events (#3059)
+* Textseiten an der linken Kante (Teil 2) (#3055)
+
+## 1.143.0 (15.12.2026)
+
+### Neu
+
+* Druck-PDFs mit Vorschau, Bildschirm-PDF, Druck-Einstellungen je Event und Sponsor je Station (#3050)
+* Startseite – „Nächste Termine“ ohne Kasten im Kasten (Teil 2 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3054)
+
+## 1.142.0 (15.12.2026)
+
+### Neu
+
+* Drei Kartenarten als Bausteine und Wächter gegen Kasten im Kasten (Teil 1 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3042)
+* eine linke Kante für Kopf, Startseite und Vereinsseiten (Teil 1) (#3047)
+* Events anderer Veranstalter – Eintritt, Preis und Ticket-Link statt „Eintritt frei“ (#3049)
+* Gamertag-Mockup in der Kasse – ohne Vorschau keine Bestellung (#3046)
+* Helfer-Aufruf bietet die Lücken im Dienstplan an (#3051)
+
+## 1.141.0 (15.12.2026)
+
+### Neu
+
+* App-Beschriftungen in Start, Turnieren, Events, News und Fast Lap nie unter 12 (Teil 2) (#3016)
+* Leader-Sperre – Planer und Discord-Bot nur in einem Backend-Prozess (Teil 1 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) (#3041)
+* LionsAPP – Kanal „Browser“ in den Benachrichtigungen ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 3) (#3052)
+* Löwen-Sprung Teil 2 – Erfolg „Verirrt, aber flink“ mit Prüfung am Server (#3029)
+* Rote Nacht der Liga-Abnahme – Befund im Issue, Zuständigkeit dokumentiert (#3039)
+* Shop-Produkte als Dolibarr-Produkte SHOP-… anlegen und aktuell halten (#3037)
+* strukturierte Daten für Events und Turniere – Absage, Wiener Zeit, Anmeldung (#3040)
+* Website lädt nach einem Update selbst die neue Version (#3028)
+
+## 1.140.0 (15.12.2026)
+
+### Neu
+
+* App-Zahlen mit gleich breiten Ziffern, Tausendstel kleiner (Teil 4) (#3013)
+* **app:** „Mein Bereich“ heißt auch in der LionsAPP „Einstellungen“ (#3031)
+* Discord verknüpfen – Karte im Start der Website und in Mein Bereich der App (#3005)
+
+## 1.139.1 (15.12.2026)
+
+### Fehlerbehebungen
+
+* Zeitwerte-Bericht nach /tmp statt in den Checkout (#3027)
+
+## 1.139.0 (15.12.2026)
+
+### Neu
+
+* „Mein Bereich“ heißt „Einstellungen“ – /einstellungen ohne eigene Übersicht (Teil 2 von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) (#3015)
+* App-Schrift in festen Stufen, Zustands-Schild normal geschrieben (Teil 1) (#3008)
+* automatische Website-Updates aus Release-Tags mit Rückweg und Meldung (#3022)
+* Links auf /einstellungen öffnen die LionsAPP (Teil von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) (#3017)
+* LionsAPP – Reiter „Check-in“ in der Turnierleitung ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 1) (#3003)
+* LionsAPP – Stationen im Cockpit: Umlegen, Räumen, anderes Spiel, alle aufrufen ([#2393](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2393), Teil 2) (#3009)
+* Mini-Spiel „Löwen-Sprung“ auf der 404-Seite (Teil 1 von [#3018](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3018)) (#3023)
+* Start mit Löwen-Rahmen, Level und „Zu tun“ statt doppelter Gruppenliste (Teil 1 von [#2753](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2753)) (#3007)
+
+### Fehlerbehebungen
+
+* Shop-Mockups zeigen vorne und hinten die richtige Ansicht (#3014)
+* Warenkorb-Werte in den Shop-Einstellungen speicherbar (#3001)
+
+## 1.138.1 (14.12.2026)
+
+### Fehlerbehebungen
+
+* ungültiger Wert für die 2FA-Pflicht im Adminbereich gilt als Pflicht (#2982)
+
+## 1.138.0 (14.12.2026)
+
+### Neu
+
+* App randlos über androidx, Material 1.14.0 ohne setStatusBarColor (Play-Hinweise) (#2997)
+* Galerie je Shop-Produkt mit eigenen Fotos und Alt-Text-Pflicht (#2975)
+* Shop meldet Rückfragen und Prüffälle, Erinnerungstage einstellbar (#2970)
+* Shop-Editor mit Größe am Griff und DPI live, Seite für Positions-Vorgaben, Version vergleichen (#2976)
+* Shop-Seiten – Größentabelle, Menüeintrag und Vorschau mit eigenem Gamertag (#2977)
+* Spiel-Plaketten – Kürzel auf der Farbe des Spiels (Web) (#2967)
+
+### Fehlerbehebungen
+
+* App-Release mit R8-Optimierung und optimiertem Resource Shrinking (Play-Hinweise) (#2998)
+
+## 1.137.0 (13.12.2026)
+
+### Neu
+
+* Best of je Phase und Runde, K.-o.-Phase aus Gruppen in der Verwaltung (Teil 2) (#2966)
+* Mockups für Shop-Produkte mit Warteschlange und echter Mockup-Prüfung (#2972)
+
+### Fehlerbehebungen
+
+* Adventkalender nutzt die Datumsform aus dem Design-System (#2968)
+* Check-in-Dienst fragt bei vollem Turnier vor dem Bestätigen (#2964)
+* Keine Rohwerte mehr in den restlichen Verwaltungsseiten ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377), Teil 4) (#2973)
+* Öffentliche Turnier- und Fast-Lap-Antworten auf erlaubte Felder beschränken (#2965)
+
+### Schneller
+
+* Erfolge-Katalog beim Seitenstart nur laden, wenn etwas nachzuholen ist (#2978)
+* Live-Warteschlange kurz je Turnier merken statt bei jedem Abruf neu rechnen (#2984)
+* Öffentliche Einstellungen nur einmal je Seitenaufruf holen (#2974)
+* Turnierbaum ohne jsonable_encoder ausliefern, Lese-Protokoll nur noch DEBUG (#2983)
+
+## 1.136.0 (13.12.2026)
+
+### Neu
+
+* Vereins-T-Shirt beim Erstbeitritt automatisch über den Shop bestellen (Backend, [#2963](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2963)) (#2979)
+* Vereins-T-Shirt im Antrag, im Mitgliederbereich und in der Shop-Verwaltung (#2963)
+
+## 1.135.0 (13.12.2026)
+
+### Neu
+
+* Zwei-Faktor im Adminbereich nur empfohlen – Schalter, Standard aus (#2955)
+
+## 1.134.0 (13.12.2026)
+
+### Neu
+
+* Links aus Mail, Push und FAQ auf /mein-bereich, untere Leiste heißt „Mein Bereich“ (#2953)
+
+## 1.133.0 (12.12.2026)
+
+### Neu
+
+* „Mitglied werden“ nennt den einmaligen Zusatz im Eintrittsjahr (#2958)
+
+## 1.132.0 (12.12.2026)
+
+### Neu
+
+* App für iOS vorbereiten – Universal Links, Datenschutz-Manifest, EAS-Profile (#2950)
+
+### Fehlerbehebungen
+
+* **sponsoren:** Logo erscheint in der Sponsoren-Karte nur noch einmal (#2943)
+* Vereins-Einwilligungen in Mein Bereich für jedes Konto (#2949)
+
+## 1.131.0 (12.12.2026)
+
+### Neu
+
+* **sponsoren:** Reichweite messen – Klicks, Sichtbarkeit und TV-Bildzeit im Sponsoring-Bericht (#2946)
+
+## 1.130.0 (11.12.2026)
+
+### Neu
+
+* Druck-PDFs aus Events – Flyer, Plakat und Stations-Aufsteller druckfertig (#2941)
+* News-Entwurf auf Knopfdruck aus Turnier, Fast Lap und Serie (#2889)
+* News-Entwurf hebt Vereinsfahrer in Rennserien hervor (Schritt 1) (#2890)
+* News-Entwurf mit Grafiken, Bildern des Veranstalters und Sprache je Art (Schritte 2 und 3) (#2900)
+* **sponsoren:** Platin im Angebot, Leistungen der Sponsoring-Pakete per Knopf einsetzen (#2936)
+
+### Fehlerbehebungen
+
+* **turniere:** Überbuchen nur nach Rückfrage, öffentlich nie mehr als die Höchstzahl (#2919)
+
+## 1.129.0 (11.12.2026)
+
+### Neu
+
+* **sponsoren:** Fußzeile und Startseiten-Band zeigen Logos nach Stufe groß (#2935)
+
+### Fehlerbehebungen
+
+* **erfolge:** Level-Feier wartet in Turnier- und Event-Leitung (#2918)
+* Ergebnis-PDF und Urkunden ohne englische Reste (#2912)
+* Ergebnis-Teilbild auch bei Namen außerhalb von Latin-1 (#2914)
+* Passwort-Hinweis mit Umlauten, kein Verwaltungs-Satz auf der Turnierseite (#2913)
+* **sponsoren:** E-Mail-Block beachtet Stufe und Vertragslaufzeit (#2932)
+* **sponsoren:** Fußband der Turnier-PDFs und Urkunden abgesichert, Laufzeit nach Wiener Tag (#2933)
+* **turniere:** Loser-Bracket-Hinweis nennt nur die Runden, die dorthin führen (#2917)
+* zwei Web-Dateien von CRLF auf LF umstellen (#2911)
+
 ## 1.128.1 (10.12.2026)
 
 ### Fehlerbehebungen

@@ -124,4 +124,6 @@ async def record(db, guild_id: str, result: dict) -> None:
              "missing": list(result.get("missing") or []), "missing_games": list(result.get("missing_games") or []),
              "created": list(result.get("created") or []), "error": result.get("error") or None,
              "limited": bool(result.get("limited"))}
+    if result.get("rank_roles") is not None:
+        state["rank_roles"] = result["rank_roles"]  # Löwenrang (#2233): Icons möglich, fehlende Rang-Rollen
     await db[COLLECTION].update_one({"guild_id": str(guild_id)}, {"$set": {"roles_sync": state}})

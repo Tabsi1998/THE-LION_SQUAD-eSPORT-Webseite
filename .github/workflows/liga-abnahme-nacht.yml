@@ -5,6 +5,8 @@ name: Liga-Gesamtabnahme
 # Backend (die Zeit-Jobs stößt die Spec gezielt an). Nur Testdaten aus scripts/seed_liga_g1.py, Versandsperre an, nie Produktion.
 # Sparsam: nur nachts und von Hand, Laufzeit-Grenze, Artefakte nur bei Rot (7 Tage, ohne Traces und Zugänge).
 # Rot: Issue „Liga-Gesamtabnahme rot“ anlegen oder kommentieren; die erste grüne Nacht danach kommentiert und schließt es.
+# Das Issue liest der Lead Developer (Agent) jeden Morgen und liefert Fix-PR oder Einordnung als Wackeltest
+# (docs/liga/abnahme.md, „Rote Nacht“).
 on:
   schedule:
     # 01:30 UTC = 02:30 Wiener Winterzeit, 03:30 Sommerzeit.
@@ -35,6 +37,10 @@ jobs:
     name: Liga-Gesamtabnahme gegen echtes Backend und MongoDB
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # Für die Meldung: wo der Lauf brach und welche Tests rot sind (nur Datei und Titel, siehe run_liga_g1.sh befund).
+    outputs:
+      schritt: ${{ steps.befund.outputs.schritt }}
+      tests: ${{ steps.befund.outputs.tests }}
     services:
       mongodb:
         # Dasselbe Bild wie docker-compose.yml.
@@ -85,12 +91,40 @@ jobs:
           done
           exit 1
       - name: Backend starten
+        id: up
         run: bash scripts/run_liga_g1.sh up
       - name: Testwelt anlegen
+        id: seed
         run: bash scripts/run_liga_g1.sh seed
       - name: Abnahme im Browser
+        id: run
         timeout-minutes: 30
         run: bash scripts/run_liga_g1.sh run
+      - name: Befund für die Meldung
+        id: befund
+        if: failure()
+        env:
+          UP: ${{ steps.up.outcome }}
+          SEED: ${{ steps.seed.outcome }}
+          RUN: ${{ steps.run.outcome }}
+        run: |
+          if [ "$RUN" = "failure" ]; then schritt="Abnahme im Browser"
+          elif [ "$SEED" = "failure" ]; then schritt="Testwelt anlegen"
+          elif [ "$UP" = "failure" ]; then schritt="Backend starten"
+          else schritt="Vorbereitung (Pakete oder Browser installieren)"
+          fi
+          echo "schritt=$schritt" >> "$GITHUB_OUTPUT"
+          if [ "$RUN" = "failure" ]; then
+            tests=$(bash scripts/run_liga_g1.sh befund || echo "- Bericht nicht lesbar - Ursache im Protokoll des Laufs.")
+          else
+            tests="- Keine Specs gelaufen."
+          fi
+          printf '%s\n' "$tests"
+          {
+            echo "tests<<BEFUND_ENDE"
+            printf '%s\n' "$tests"
+            echo "BEFUND_ENDE"
+          } >> "$GITHUB_OUTPUT"
       - name: Backend-Protokoll bei Rot
         if: failure()
         run: tail -n 200 "$G1_DIR/backend.log" || true
@@ -113,7 +147,8 @@ jobs:
         run: bash scripts/run_liga_g1.sh down
 
   # Getrennter Job: nur die Meldung darf Issues schreiben, nicht der Job, der Code und Browser ausführt. Kein Inhalt aus dem
-  # Lauf im Issue - nur Ergebnis, Commit und Link zum Lauf (keine Personendaten, keine Geheimnisse).
+  # Lauf im Issue - nur Ergebnis, Commit, Link zum Lauf, der rote Schritt und die Titel der roten Tests aus dem Repo
+  # (keine Fehlermeldungen, keine Personendaten, keine Geheimnisse).
   meldung:
     name: Meldung als Issue
     needs: abnahme
@@ -128,6 +163,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RESULT: ${{ needs.abnahme.result }}
+          SCHRITT: ${{ needs.abnahme.outputs.schritt }}
+          TESTS: ${{ needs.abnahme.outputs.tests }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
           # Schließen nur nach einer vollen Abnahme auf main - ein Teil-Lauf oder ein anderer Zweig sagt nichts über main.
@@ -146,7 +183,19 @@ jobs:
             fi
             exit 0
           fi
-          body="Die Liga-Gesamtabnahme (docs/liga/abnahme.md) ist am $stamp rot (Ergebnis: $RESULT, Commit $short). Lauf und Bericht: $RUN_URL"
+          if [ -z "$SCHRITT" ]; then
+            SCHRITT="unbekannt (Job abgebrochen oder Zeitlimit von 45 Minuten)"
+            TESTS="- Kein Befund - Ursache im Protokoll des Laufs."
+          fi
+          body=$(printf '%s\n' \
+            "Die Liga-Gesamtabnahme (docs/liga/abnahme.md) ist am $stamp rot (Ergebnis: $RESULT, Commit $short). Lauf und Bericht: $RUN_URL" \
+            "" \
+            "Abgebrochen bei: $SCHRITT" \
+            "" \
+            "Betroffene Tests:" \
+            "$TESTS" \
+            "" \
+            "Zuständig: Lead Developer (Agent) - Ursache suchen, Fix-PR oder Einordnung als Wackeltest (docs/liga/abnahme.md, Abschnitt Rote Nacht).")
           if [ -n "$number" ]; then
             # Derselbe Commit wie bei der letzten Meldung: kein weiterer Kommentar, der Stand ist bekannt.
             last=$(gh api "repos/$GH_REPO/issues/$number/comments?per_page=100" --jq 'last | .body // ""' 2>/dev/null || true)

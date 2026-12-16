@@ -1,13 +1,23 @@
 import React, { useSyncExternalStore } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { CeremonyParticles } from "./ceremony/particles";
+import type { SceneFx } from "./sceneArt.generated";
+import { type BurstPart, FxImage } from "./sceneBurst";
 
 // Erfolge neu, Stufe 4 (#2742): die Ebene für die Teilchen beim Antippen - wie die Ebene unter <body> im Web, damit nichts
 // am Rand einer Karte oder eines scrollenden Pfads abgeschnitten wird. Sie liegt einmal über der ganzen App
 // (AppNavigator), fängt keine Finger und ist leer, solange niemand eine Medaille antippt. Jeder Ausbruch räumt sich
-// nach seiner Lebenszeit selbst ab.
+// nach seiner Lebenszeit selbst ab. Teil B3b: eine Szene bringt eigene Teilchen (je Art mit ihren Farben) und eigene
+// kleine Bilder mit (sceneBurst.tsx).
 
-export type Burst = { id: number; x: number; y: number; kind: string; count: number; reach: number; lifetime: number };
+export type Burst = {
+  id: number; x: number; y: number; kind: string; count: number; reach: number; lifetime: number;
+  /** Szene (Teil B3b): Teilchen je Art statt einer Art; `count` ist dann ihre Summe. */
+  parts?: BurstPart[];
+  /** Szene (Teil B3b): die eigenen Bilder und wie groß sie sind (Legendär 2). */
+  fx?: SceneFx[];
+  scale?: number;
+};
 
 let nextId = 1;
 
@@ -68,7 +78,16 @@ export function MedalBurstLayer({ store = burstStore }: { store?: BurstStore }) 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="medal-burst-layer">
       {list.map((burst) => (
-        <CeremonyParticles key={burst.id} kind={burst.kind} count={burst.count} width={width} height={height} origin={{ x: burst.x, y: burst.y }} burst={burst.reach} testID={`medal-burst-${burst.id}`} />
+        <React.Fragment key={burst.id}>
+          {burst.parts ? (
+            burst.parts.map((part, index) => (
+              <CeremonyParticles key={index} kind={part.kind} count={part.count} colors={part.colors} width={width} height={height} origin={{ x: burst.x, y: burst.y }} burst={burst.reach} testID={`medal-burst-${burst.id}-${index}`} />
+            ))
+          ) : (
+            <CeremonyParticles kind={burst.kind} count={burst.count} width={width} height={height} origin={{ x: burst.x, y: burst.y }} burst={burst.reach} testID={`medal-burst-${burst.id}`} />
+          )}
+          {(burst.fx || []).map((item, index) => <FxImage key={`fx-${index}`} item={item} x={burst.x} y={burst.y} scale={burst.scale || 1} />)}
+        </React.Fragment>
       ))}
     </View>
   );

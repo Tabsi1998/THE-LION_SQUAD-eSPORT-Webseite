@@ -12,7 +12,7 @@ const MITGLIED = { mitglied: true };
 
 test("die acht Gruppen in der Reihenfolge und mit den Namen des Webs", () => {
   expect(GRUPPEN.map((item) => [item.key, item.label])).toEqual([
-    ["start", "Übersicht"],
+    ["start", "Einstellungen"],
     ["profil", "Profil"],
     ["mitgliedschaft", "Mitgliedschaft"],
     ["rechnungen", "Rechnungen & Unterlagen"],
@@ -32,7 +32,13 @@ test("die Gruppen des Webs stehen gleich in frontend/src/lib/meinBereich.js", ()
   if (!fs.existsSync(web)) return;
   const source = fs.readFileSync(web, "utf8");
   if (!source.includes("export const GRUPPEN")) return;
-  for (const item of GRUPPEN) expect([item.key, source.includes(`key: "${item.key}"`) && source.includes(`label: "${item.label}"`)]).toEqual([item.key, true]);
+  // Je Gruppe der Name aus ihrer eigenen Zeile in GRUPPEN des Webs - nicht irgendwo in der Datei.
+  const block = source.slice(source.indexOf("export const GRUPPEN"), source.indexOf("];", source.indexOf("export const GRUPPEN")));
+  const webLabel = (key: string) => block.match(new RegExp(`key: "${key}"[^\\n]*?label: "([^"]+)"`))?.[1];
+  // Übergang #2753 Teil 3: die App heißt schon „Einstellungen“, das Web zieht mit einem eigenen PR nach. Bis dahin darf
+  // „start“ im Web noch „Übersicht“ heißen - steht dort etwas anderes, schlägt der Wächter an.
+  const erlaubt = (item: { key: string; label: string }) => (item.key === "start" ? [item.label, "Übersicht"] : [item.label]);
+  for (const item of GRUPPEN) expect([item.key, erlaubt(item).includes(webLabel(item.key) ?? "")]).toEqual([item.key, true]);
 });
 
 test("Häufig gebraucht: Wunschnummer, Anschrift, Rechnungen, Passwort, Konto löschen - die ersten zwei nur für Mitglieder", () => {

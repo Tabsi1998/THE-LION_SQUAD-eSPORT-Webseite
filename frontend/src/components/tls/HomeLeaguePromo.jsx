@@ -10,7 +10,7 @@ import { Reveal } from "@/components/tls/Reveal";
 import { LeagueEmblem } from "@/components/tls/league/public/LeagueLook";
 import { accentStyle, bannerFocus } from "@/lib/leagueLook";
 import { deadlineText, nextDeadline, openSignups, periodLine } from "@/lib/leagueHome";
-import { seatsLine } from "@/lib/leagueApplications";
+import { seatsLine } from "@/lib/leagueSeats";
 
 // setTimeout trägt höchstens rund 24,8 Tage - weiter weg rechnet die Karte nach dieser Zeit noch einmal.
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -93,7 +93,7 @@ export function HomeLeaguePromo({ leagues }) {
   const compact = rows.length > 1;
   return (
     <Reveal as="section" className="border-b border-white/10 bg-[#080808]/35" aria-label="Liga-Anmeldung offen" data-testid="home-league-promo">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 min-w-0">
+      <div className="tls-container py-8 md:py-10 min-w-0">
         <div className={`grid min-w-0 gap-4 ${compact ? "lg:grid-cols-2" : ""}`}>
           {rows.map((row, index) => <PromoCard key={row.id} row={row} index={index} compact={compact} />)}
         </div>

@@ -40,6 +40,9 @@ export function opensSearch(event) {
   return Boolean(event.ctrlKey || event.metaKey) && !event.shiftKey && String(event.key).toLowerCase() === "k";
 }
 
+/** Öffnet die Suche von außen, etwa über den Knopf auf der 404-Seite (#3018): `window.dispatchEvent(new Event(...))`. */
+export const OPEN_SEARCH_EVENT = "tls:open-search";
+
 function isMac() {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 }
@@ -249,6 +252,12 @@ export function GlobalSearch() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, ready]);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+  }, []);
 
   const close = () => setOpen(false);
   const idle = {

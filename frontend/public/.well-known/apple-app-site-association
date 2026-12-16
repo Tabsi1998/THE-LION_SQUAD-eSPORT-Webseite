@@ -1,0 +1,159 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "BP4YK85533.at.lionsquad.app"
+        ],
+        "components": [
+          {
+            "/": "/tournaments"
+          },
+          {
+            "/": "/tournaments/*"
+          },
+          {
+            "/": "/events"
+          },
+          {
+            "/": "/events/*"
+          },
+          {
+            "/": "/matches/*"
+          },
+          {
+            "/": "/fastlap"
+          },
+          {
+            "/": "/fastlap/*"
+          },
+          {
+            "/": "/fastlaps"
+          },
+          {
+            "/": "/fastlaps/*"
+          },
+          {
+            "/": "/f1/challenges/*"
+          },
+          {
+            "/": "/teams"
+          },
+          {
+            "/": "/teams/*"
+          },
+          {
+            "/": "/news"
+          },
+          {
+            "/": "/news/*"
+          },
+          {
+            "/": "/u/*"
+          },
+          {
+            "/": "/users/*"
+          },
+          {
+            "/": "/user/*"
+          },
+          {
+            "/": "/players/*"
+          },
+          {
+            "/": "/player/*"
+          },
+          {
+            "/": "/profiles/*"
+          },
+          {
+            "/": "/profile"
+          },
+          {
+            "/": "/profile/*"
+          },
+          {
+            "/": "/mein-bereich"
+          },
+          {
+            "/": "/mein-bereich/mitgliedschaft"
+          },
+          {
+            "/": "/mein-bereich/rechnungen"
+          },
+          {
+            "/": "/mein-bereich/verein"
+          },
+          {
+            "/": "/mein-bereich/verein/*"
+          },
+          {
+            "/": "/mein-bereich/benachrichtigungen"
+          },
+          {
+            "/": "/mein-bereich/datenschutz"
+          },
+          {
+            "/": "/einstellungen"
+          },
+          {
+            "/": "/einstellungen/mitgliedschaft"
+          },
+          {
+            "/": "/einstellungen/rechnungen"
+          },
+          {
+            "/": "/einstellungen/verein"
+          },
+          {
+            "/": "/einstellungen/verein/*"
+          },
+          {
+            "/": "/einstellungen/benachrichtigungen"
+          },
+          {
+            "/": "/einstellungen/datenschutz"
+          },
+          {
+            "/": "/gallery"
+          },
+          {
+            "/": "/galerie"
+          },
+          {
+            "/": "/achievements"
+          },
+          {
+            "/": "/advent"
+          },
+          {
+            "/": "/ostern"
+          },
+          {
+            "/": "/me/prizes"
+          },
+          {
+            "/": "/account/invoices"
+          },
+          {
+            "/": "/verein"
+          },
+          {
+            "/": "/community"
+          },
+          {
+            "/": "/messages"
+          },
+          {
+            "/": "/messages/*"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "BP4YK85533.at.lionsquad.app"
+    ]
+  }
+}

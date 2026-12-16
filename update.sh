@@ -12,6 +12,13 @@ info()  { printf "\033[1;36m==> %s\033[0m\n" "$*"; }
 warn()  { printf "\033[1;33m==> %s\033[0m\n" "$*"; }
 fail()  { printf "\033[1;31m==> %s\033[0m\n" "$*"; exit 1; }
 
+# Optional (scripts/auto-update.sh): Phase und Uhrzeit festhalten - "build" (Seite läuft unverändert), "switch"
+# (Container werden getauscht, Ausfall beginnt), "ready" (Frontend antwortet wieder).
+phase() {
+  if [ -n "${UPDATE_PHASE_FILE:-}" ]; then printf '%s %s\n' "$1" "$(date +%s)" >> "$UPDATE_PHASE_FILE"; fi
+  return 0
+}
+
 fetch_html() {
   curl -fsSL -H "Cache-Control: no-cache" -H "Pragma: no-cache" "$1"
 }
@@ -145,11 +152,13 @@ fi
 if [ -f docker-compose.override.yml ]; then
   info "Using this server's settings from docker-compose.override.yml"
 fi
+phase build
 info "Rebuilding containers…"
 docker compose pull mongodb 2>/dev/null || true
 docker compose build
 
 # 3. Restart with zero downtime where possible
+phase switch
 info "Restarting stack…"
 docker compose up -d --force-recreate frontend backend
 
@@ -196,6 +205,7 @@ FRONTEND_READY=false
 for _ in $(seq 1 60); do
   if curl -fsS "${FRONTEND_LOCAL_URL}/health" >/dev/null 2>&1; then
     ok "Frontend up."
+    phase ready
     FRONTEND_READY=true
     break
   fi

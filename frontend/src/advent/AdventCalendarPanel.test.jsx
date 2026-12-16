@@ -81,9 +81,9 @@ test("der Kalender ist zu: vor dem Advent, kurz davor, am Tag selbst, in der Pau
     view.unmount();
     return found;
   };
-  expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" })).toEqual(["Der Adventkalender ist zu", "Noch 62 Tage: Das erste Türchen geht am 1. Dezember, 6 Uhr auf.", "closed"]);
-  expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" }, new Date("2026-11-20T10:00:00+01:00"))).toEqual(["Bald ist es so weit", "Noch 11 Tage: Das erste Türchen geht am 1. Dezember, 6 Uhr auf.", "closed"]);
-  expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" }, new Date("2026-11-30T10:00:00+01:00"))[1]).toBe("Morgen geht das erste Türchen auf – am 1. Dezember, 6 Uhr.");
+  expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" })).toEqual(["Der Adventkalender ist zu", "Noch 62 Tage: Das erste Türchen geht am Di 1. Dezember · 06:00 auf.", "closed"]);
+  expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" }, new Date("2026-11-20T10:00:00+01:00"))).toEqual(["Bald ist es so weit", "Noch 11 Tage: Das erste Türchen geht am Di 1. Dezember · 06:00 auf.", "closed"]);
+  expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" }, new Date("2026-11-30T10:00:00+01:00"))[1]).toBe("Morgen geht das erste Türchen auf – am Di 1. Dezember · 06:00.");
   expect(text({ active: false, next_start: "2026-12-01T00:00:00+01:00" }, new Date("2026-12-01T00:30:00+01:00"))[1]).toBe("Heute um 6 Uhr geht das erste Türchen auf.");
   expect(text({ active: false, next_start: "2027-12-01T00:00:00+01:00", reason: "empty" })).toEqual(["Der Adventkalender macht Pause", "Heuer sind keine Türchen vorbereitet. Schau im nächsten Advent wieder vorbei.", "empty"]);
   expect(text({ active: false })).toEqual(["Der Adventkalender ist zu", "Bis zum nächsten Advent!", "closed"]);
@@ -171,17 +171,17 @@ test("verschlossen: die Seite sagt, wann es so weit ist - geöffnet wird nichts"
   show();
   expect(screen.getByTestId("advent-note")).toHaveTextContent("");
   fireEvent.click(screen.getByTestId("advent-door-button-20"));
-  expect(screen.getByTestId("advent-note")).toHaveTextContent("Türchen 20 öffnet sich am 20. Dezember, 6 Uhr.");
+  expect(screen.getByTestId("advent-note")).toHaveTextContent("Türchen 20 öffnet sich am So 20. Dezember · 06:00.");
   expect(screen.getByTestId("advent-note")).toHaveAttribute("aria-live", "polite");
   expect(state.open).not.toHaveBeenCalled();
 });
 
 test("öffnen scheitert: der Satz des Servers steht da, bei „zu“ oder „noch nicht“ wird neu geladen", async () => {
   const state = use();
-  state.open.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Dieses Türchen öffnet sich am 12. Dezember um 6 Uhr." } } });
+  state.open.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Dieses Türchen öffnet sich am Sa 12. Dezember · 06:00." } } });
   show();
   await act(async () => { fireEvent.click(screen.getByTestId("advent-door-button-12")); });
-  expect(screen.getByTestId("advent-note")).toHaveTextContent("Dieses Türchen öffnet sich am 12. Dezember um 6 Uhr.");
+  expect(screen.getByTestId("advent-note")).toHaveTextContent("Dieses Türchen öffnet sich am Sa 12. Dezember · 06:00.");
   expect(state.reload).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByTestId("advent-door-12")).toHaveAttribute("data-busy", "0");

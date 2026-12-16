@@ -13,6 +13,7 @@ import { BrandingHead } from "@/components/tls/BrandingHead";
 import { ApiInvalidationBridge } from "@/components/tls/ApiInvalidationBridge";
 import { ScrollManager } from "@/components/tls/ScrollManager";
 import { ViewTransitions } from "@/components/tls/ViewTransitions";
+import { AutoUpdateWatcher } from "@/components/tls/AutoUpdateWatcher";
 import { CeremonySlot } from "@/components/achievements/ceremony/CeremonySlot";
 import { RewardWatcher } from "@/components/tls/rewards/RewardWatcher";
 import { BallotSlot } from "@/components/tls/BallotSlot";
@@ -154,6 +155,8 @@ const PrivacyPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) 
 const ImprintPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) => ({ default: m.ImprintPage })));
 // Statusseite (#1657): zwei Zustände aus der Überwachung, nicht im Index.
 const StatusPage = lazyPage(() => import("@/pages/public/StatusPage"));
+// Konto löschen (#3110): Lösch-Adresse für die Store-Einträge, ohne Anmeldung lesbar.
+const AccountDeletionPage = lazyPage(() => import("@/pages/public/AccountDeletionPage"));
 const TermsPage = lazyPage(() => import("@/pages/public/LegalPages").then((m) => ({ default: m.TermsPage })));
 // „Neu auf der Website“ (#1240): die letzten Neuerungen aus src/whatsnew.json.
 const WhatsNewPage = lazyPage(() => import("@/pages/public/WhatsNewPage"));
@@ -192,6 +195,7 @@ const AdminDashboardPage = lazyPage(() => import("@/pages/admin/AdminDashboardPa
 const AdminDutyPage = lazyPage(() => import("@/pages/admin/AdminDutyPage"));
 const AdminTournamentsPage = lazyPage(() => import("@/pages/admin/AdminTournamentsPage"));
 const AdminTournamentNewPage = lazyPage(() => import("@/pages/admin/AdminTournamentNewPage"));
+const AdminTournamentFromTemplatePage = lazyPage(() => import("@/pages/admin/AdminTournamentFromTemplatePage"));
 const AdminTournamentGuidePage = lazyPage(() => import("@/pages/admin/AdminTournamentGuidePage"));
 const AdminTvPage = lazyPage(() => import("@/pages/admin/AdminTvPage"));
 const AdminTournamentEditPage = lazyPage(() => import("@/pages/admin/AdminTournamentEditPage"));
@@ -229,6 +233,7 @@ const AdminShopGamertagPage = lazyPage(() => import("@/pages/admin/AdminShopGame
 const AdminShopTestDraftPage = lazyPage(() => import("@/pages/admin/AdminShopTestDraftPage"));
 const AdminShopOrdersPage = lazyPage(() => import("@/pages/admin/AdminShopOrdersPage"));
 const AdminShopLegalPage = lazyPage(() => import("@/pages/admin/AdminShopLegalPage"));
+const AdminShopPresetsPage = lazyPage(() => import("@/pages/admin/AdminShopPresetsPage"));
 const AdminModerationPage = lazyPage(() => import("@/pages/admin/AdminModerationPage"));
 const AdminSetupPage = lazyPage(() => import("@/pages/admin/AdminSetupPage"));
 const AdminIntegrationPage = lazyPage(() => import("@/pages/admin/AdminIntegrationPage"));
@@ -252,6 +257,7 @@ const MembershipApplyPage = lazyPage(() => import("@/pages/public/MembershipAppl
 const AdminSponsorsPage = lazyPage(() => import("@/pages/admin/AdminSponsorsPage"));
 const AdminPartnersPage = lazyPage(() => import("@/pages/admin/AdminPartnersPage"));
 const AdminStickersPage = lazyPage(() => import("@/pages/admin/AdminStickersPage"));
+const AdminMemberUpdatesPage = lazyPage(() => import("@/pages/admin/AdminMemberUpdatesPage"));
 const AdminAdventPage = lazyPage(() => import("@/pages/admin/AdminAdventPage"));
 const AdminEasterHuntPage = lazyPage(() => import("@/pages/admin/AdminEasterHuntPage"));
 const EasterHuntPage = lazyPage(() => import("@/pages/public/EasterHuntPage"));
@@ -294,6 +300,7 @@ const EventTallyTerminalPage = lazyPage(() => import("@/pages/display/EventTally
 const VetoTVPage = lazyPage(() => import("@/pages/display/VetoTVPage"));
 const AdminPrizesPage = lazyPage(() => import("@/pages/admin/AdminPrizesPage"));
 const AdminFeedbackPage = lazyPage(() => import("@/pages/admin/AdminFeedbackPage"));
+const AdminStatsPage = lazyPage(() => import("@/pages/admin/AdminStatsPage"));
 const AdminPenaltiesPage = lazyPage(() => import("@/pages/admin/AdminPenaltiesPage"));
 const AdminTeamsPage = lazyPage(() => import("@/pages/admin/AdminTeamsPage"));
 const AdminContactPage = lazyPage(() => import("@/pages/admin/AdminContactPage"));
@@ -324,6 +331,8 @@ function App() {
             <AnalyticsHead />
             <ApiInvalidationBridge />
             <ScrollManager />
+            {/* Neue Website-Version (#3024): beim Seitenwechsel lädt sie, wenn nichts dagegen spricht. */}
+            <AutoUpdateWatcher />
             {/* Seitenwechsel mit der Übergangs-Funktion des Browsers (#1073) - nach ScrollManager, siehe dort. */}
             <ViewTransitions />
             {/* Still (#986): Erfolge-Nachholen und Saison-Signale arbeiten im Hintergrund und zeigen selbst nichts. */}
@@ -425,6 +434,7 @@ function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/imprint" element={<ImprintPage />} />
           <Route path="/status" element={<StatusPage />} />
+          <Route path="/konto-loeschen" element={<AccountDeletionPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/neu" element={<WhatsNewPage />} />
           <Route path="/faq" element={<FaqPage />} />
@@ -464,6 +474,9 @@ function App() {
             <Route path="datenschutz" element={<DatenschutzSeite />} />
             <Route path="*" element={<Navigate to={BEREICH} replace />} />
           </Route>
+          {/* „Mein Bereich“ heißt seit #2753 „Einstellungen“ - die alte Adresse leitet samt Gruppe, Suche und Anker weiter. */}
+          <Route path="/mein-bereich" element={<MeinBereichUmleitung />} />
+          <Route path="/mein-bereich/*" element={<MeinBereichUmleitung />} />
           <Route path="/profile" element={<MeinBereichUmleitung />} />
           <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
           <Route path="/messages/:userId" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
@@ -500,6 +513,7 @@ function App() {
               Liga (so bleibt das Start-Bündel, wie es ist). Die Einzelseite leitet alte Links einer Staffel auf die Staffel-Seite. */}
           <Route path="/admin/tournaments" element={<ProtectedRoute requireTournamentStaff allowLeagueStaff><AdminTournamentsPage /></ProtectedRoute>} />
           <Route path="/admin/tournaments/new" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentNewPage /></ProtectedRoute>} />
+          <Route path="/admin/tournaments/from-template" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentFromTemplatePage /></ProtectedRoute>} />
           <Route path="/admin/tournament-guide" element={<ProtectedRoute requireArea="tournaments"><AdminTournamentGuidePage /></ProtectedRoute>} />
           <Route path="/admin/tv" element={<ProtectedRoute requireArea="tournaments"><AdminTvPage /></ProtectedRoute>} />
           {/* Aushang zum Vor-Ort-Zugang (#1592): eigenes Blatt ohne Admin-Rahmen, zum Drucken. */}
@@ -550,6 +564,7 @@ function App() {
           <Route path="/admin/shop/orders" element={<ProtectedRoute requireArea={["finance"]}><AdminShopOrdersPage /></ProtectedRoute>} />
           <Route path="/admin/shop/orders/:orderId" element={<ProtectedRoute requireArea={["finance"]}><AdminShopOrdersPage /></ProtectedRoute>} />
           <Route path="/admin/shop/test-draft" element={<ProtectedRoute requireArea={["finance"]}><AdminShopTestDraftPage /></ProtectedRoute>} />
+          <Route path="/admin/shop/vorgaben" element={<ProtectedRoute requireArea={["finance"]}><AdminShopPresetsPage /></ProtectedRoute>} />
           <Route path="/admin/shop/rechtstexte" element={<ProtectedRoute requireArea={["finance"]}><AdminShopLegalPage /></ProtectedRoute>} />
           <Route path="/admin/audit" element={<Navigate to="/admin/ops?tab=events&source=audit" replace />} />
           <Route path="/admin/moderation" element={<ProtectedRoute requireArea="moderation"><AdminModerationPage /></ProtectedRoute>} />
@@ -586,6 +601,7 @@ function App() {
           <Route path="/admin/achievements" element={<ProtectedRoute requireArea="content"><AdminAchievementsPage /></ProtectedRoute>} />
           <Route path="/admin/achievements/preview" element={<Navigate to="/admin/achievements?tab=preview" replace />} />
           <Route path="/admin/stickers" element={<ProtectedRoute requireArea="content"><AdminStickersPage /></ProtectedRoute>} />
+          <Route path="/admin/was-ist-neu" element={<ProtectedRoute requireArea="content"><AdminMemberUpdatesPage /></ProtectedRoute>} />
           <Route path="/admin/advent" element={<ProtectedRoute requireArea={["content", "club"]}><AdminAdventPage /></ProtectedRoute>} />
           <Route path="/admin/ostern" element={<ProtectedRoute requireArea={["content", "club"]}><AdminEasterHuntPage /></ProtectedRoute>} />
           <Route path="/admin/membership-applications" element={<ProtectedRoute requireArea="club"><AdminMembershipApplicationsPage /></ProtectedRoute>} />
@@ -596,6 +612,7 @@ function App() {
           <Route path="/admin/nav" element={<ProtectedRoute requireArea="content"><AdminNavPage /></ProtectedRoute>} />
           <Route path="/admin/prizes" element={<ProtectedRoute requireArea="tournaments"><AdminPrizesPage /></ProtectedRoute>} />
           <Route path="/admin/feedback" element={<ProtectedRoute requireArea="tournaments"><AdminFeedbackPage /></ProtectedRoute>} />
+          <Route path="/admin/statistik" element={<ProtectedRoute requireArea={["club", "system"]}><AdminStatsPage /></ProtectedRoute>} />
           <Route path="/admin/penalties" element={<ProtectedRoute requireArea="tournaments"><AdminPenaltiesPage /></ProtectedRoute>} />
           <Route path="/admin/teams" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminTeamsPage /></ProtectedRoute>} />
           <Route path="/admin/contact" element={<ProtectedRoute requireArea="club"><AdminContactPage /></ProtectedRoute>} />

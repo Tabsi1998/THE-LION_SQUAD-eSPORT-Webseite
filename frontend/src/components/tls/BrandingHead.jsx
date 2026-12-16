@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
-import { api, resolveMediaUrl } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/publicSettings";
 import { devWarn } from "@/lib/devWarn";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { onBrandingUpdated, setCachedBranding } from "@/lib/brandingEvents";
@@ -119,7 +120,7 @@ function imageMimeType(value) {
 function applyBranding(data) {
   if (!data) return;
 
-  const name = data.club_name || "THE LION SQUAD";
+  const name = data.club_name || "THE LION SQUAD - eSPORTS";
   const siteTitle = data.site_title || DEFAULT_TITLE;
   const description = data.site_description || "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
   const themeColor = data.primary_color || "#23AAE1";
@@ -164,8 +165,8 @@ function applyBranding(data) {
 export function BrandingHead() {
   const loadBranding = useCallback(async () => {
     try {
-      const { data } = await api.get("/settings/public");
-      setCachedBranding(data || {});
+      const data = await loadPublicSettings();
+      setCachedBranding(data);
       applyBranding(data);
     } catch (error) {
       // Das Branding aus dem Zwischenspeicher bleibt stehen - ein Fehlschlag soll keine Seite stören (#937).

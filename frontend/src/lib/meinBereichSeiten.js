@@ -39,14 +39,3 @@ export function zweiFaktorPfad(next = "") {
   if (next) params.set("next", next);
   return `${BEREICH}/konto?${params.toString()}`;
 }
-
-// Was am häufigsten gesucht wird (Abnahme #2059): direkt von der Übersicht aus, je ein Knopf.
-export function schnellwege({ mitglied = false } = {}) {
-  return [
-    mitglied && { key: "nummer", label: "Wunschnummer", to: `${BEREICH}/mitgliedschaft#nummer` },
-    mitglied && { key: "anschrift", label: "Anschrift ändern", to: `${BEREICH}/mitgliedschaft#meine-daten` },
-    { key: "rechnungen", label: "Rechnungen", to: `${BEREICH}/rechnungen` },
-    { key: "passwort", label: "Passwort ändern", to: `${BEREICH}/konto#passwort` },
-    { key: "loeschung", label: "Konto löschen", to: `${BEREICH}/datenschutz?tab=loeschung` },
-  ].filter(Boolean);
-}

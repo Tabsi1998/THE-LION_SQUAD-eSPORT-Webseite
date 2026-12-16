@@ -46,7 +46,7 @@ test.describe("Handy (390 px)", () => {
   test("zuerst „Kopieren“, der QR-Code klappt zum Scannen mit einem zweiten Gerät auf", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await mockServer(page);
-    await page.goto("/mein-bereich/rechnungen");
+    await page.goto("/einstellungen/rechnungen");
     const copyIban = page.getByRole("button", { name: "IBAN kopieren" });
     await expect(copyIban).toBeVisible();
     await expect(page.getByTestId("invoice-qr-d-31")).toBeHidden();
@@ -74,7 +74,7 @@ test.describe("Handy (390 px)", () => {
 
   test("ohne Einstellung oder Konto: nur „Bezahlen“", async ({ page }) => {
     await mockServer(page, { ...INVOICES, payment_qr: false, invoices: INVOICES.invoices.map(({ transfer, ...row }) => row) });
-    await page.goto("/mein-bereich/rechnungen");
+    await page.goto("/einstellungen/rechnungen");
     await expect(page.getByTestId("invoice-pay-d-31")).toBeVisible();
     await expect(page.getByTestId("invoice-transfer-d-31")).toHaveCount(0);
     await expect(page.getByTestId("invoice-qr-toggle-d-31")).toHaveCount(0);
@@ -83,7 +83,7 @@ test.describe("Handy (390 px)", () => {
 
 // Tablet hochkant und quer: der Code neben der Rechnung, die IBAN in einer Zeile, die Knöpfe nicht gequetscht. Auch über
 // die alte Adresse des Profil-Reiters (`/profile?tab=invoices` leitet nach Mein Bereich → Rechnungen).
-for (const [label, width, height, start] of [["Tablet hochkant", 768, 1024, "/mein-bereich/rechnungen"], ["Tablet quer", 1024, 768, "/profile?tab=invoices"]]) {
+for (const [label, width, height, start] of [["Tablet hochkant", 768, 1024, "/einstellungen/rechnungen"], ["Tablet quer", 1024, 768, "/profile?tab=invoices"]]) {
   test.describe(`${label} (${width} px)`, () => {
     test.use({ viewport: { width, height } });
     test.beforeEach(({ isMobile }) => { test.skip(isMobile, "nur im Desktop-Projekt - die Breite wird hier selbst gesetzt"); });
@@ -91,7 +91,7 @@ for (const [label, width, height, start] of [["Tablet hochkant", 768, 1024, "/me
     test("QR-Code neben der Rechnung, IBAN in einer Zeile, Knöpfe mit Platz", async ({ page }) => {
       await mockServer(page);
       await page.goto(start);
-      await expect(page).toHaveURL(/\/mein-bereich\/rechnungen/);
+      await expect(page).toHaveURL(/\/einstellungen\/rechnungen/);
       const qr = page.getByRole("img", { name: /Zahlungs-QR-Code/ });
       await expect(qr).toBeVisible();
       await expect(page.getByTestId("invoice-qr-toggle-d-31")).toBeHidden();
@@ -123,7 +123,7 @@ test.describe("PC (1440 px)", () => {
 
   test("der QR-Code steht neben der Rechnung, ohne Aufklappen", async ({ page }) => {
     await mockServer(page);
-    await page.goto("/mein-bereich/rechnungen");
+    await page.goto("/einstellungen/rechnungen");
     const qr = page.getByRole("img", { name: /Zahlungs-QR-Code/ });
     await expect(qr).toBeVisible();
     await expect(page.getByTestId("invoice-qr-toggle-d-31")).toBeHidden();

@@ -20,7 +20,7 @@ import { openDetail } from "../../navigation/rootNavigation";
 import type { MoreStackParamList } from "../../navigation/types";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import { seasonScrollProps } from "../../seasons/sky/scroll";
-import { colors } from "../../theme";
+import { colors, typeScale } from "../../theme";
 
 // Der Schaukasten in der App (E13, #623) - wie /achievements im Web (#619): Erfolg der Woche, Zahlen, zuletzt
 // freigeschaltet, Kategorien mit dem Fortschritt der Community, Bestenliste nach Erfolgspunkten (je Kategorie und
@@ -182,16 +182,16 @@ const styles = StyleSheet.create({
   content: { padding: 18, gap: 16, paddingBottom: 32 },
   hero: { gap: 6 },
   kickerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kicker: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 3 },
+  kicker: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 3 },
   title: { color: colors.white, fontSize: 38, fontWeight: "900", textTransform: "uppercase" },
   lead: { color: "rgba(255,255,255,0.6)", fontSize: 14, lineHeight: 20 },
   summary: { gap: 4 },
   summaryText: { color: "rgba(255,255,255,0.6)", fontSize: 13 },
   gold: { color: colors.gold, fontWeight: "900" },
-  link: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  link: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   catalogHead: { gap: 10 },
   sectionTitle: { color: colors.white, fontSize: 20, fontWeight: "900", textTransform: "uppercase" },
-  count: { color: "rgba(255,255,255,0.4)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
+  count: { color: "rgba(255,255,255,0.4)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
   categoryHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8, marginTop: 4 },
   categoryHeaderText: { fontSize: 13, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.4 },
   empty: { color: colors.muted, textAlign: "center", paddingVertical: 16 },

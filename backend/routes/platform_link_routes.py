@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
@@ -18,6 +20,7 @@ from models import new_id, now_utc
 from services import platform_links
 from services.log_safe import log_safe
 from services.platform_links import PLATFORMS, LinkError
+from services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/api", tags=["platform-links"])
 
@@ -56,6 +59,45 @@ async def my_platform_links(me: dict = Depends(get_current_user)):
         "disabled": sorted(platform_links.disabled_platforms(branding)),
         "platforms": {key: {"label": spec["label"], "field": spec["field"], "delivers": spec["delivers"], "input": spec.get("input")} for key, spec in PLATFORMS.items()},
     }
+
+
+# Karte „Discord verknüpfen“ in Mein Bereich (#2240): weggeklickt bleibt sie so lange weg - in Web und App gleich.
+DISCORD_HINT_PAUSE = timedelta(days=30)
+
+
+def _hint_paused(closed_at) -> bool:
+    try:
+        closed = datetime.fromisoformat(str(closed_at))
+    except ValueError:
+        return False
+    if closed.tzinfo is None:
+        closed = closed.replace(tzinfo=timezone.utc)
+    return now_utc() - closed < DISCORD_HINT_PAUSE
+
+
+async def _discord_hint(db, user_id: str) -> dict:
+    """Ob die Karte erscheint: Discord ist eingerichtet und nicht abgeschaltet, das Konto noch nicht verknüpft und die
+    Karte nicht in den letzten 30 Tagen weggeklickt."""
+    if not platform_links.providers_configured(await _branding(db)).get("discord"):
+        return {"show": False}
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "discord_link_hint_closed_at": 1}) or {}
+    if user.get("discord_link_hint_closed_at") and _hint_paused(user["discord_link_hint_closed_at"]):
+        return {"show": False}
+    linked = await db.platform_links.find_one({"user_id": user_id, "platform": "discord"}, {"_id": 1})
+    return {"show": not linked}
+
+
+@router.get("/me/discord-link-hint")
+async def my_discord_link_hint(me: dict = Depends(get_current_user)):
+    return await _discord_hint(get_db(), me["id"])
+
+
+@router.post("/me/discord-link-hint/close")
+async def close_discord_link_hint(request: Request, me: dict = Depends(get_current_user)):
+    await enforce_rate_limit(request, "discord_link_hint", 20, 60, subject=me["id"])
+    db = get_db()
+    await db.users.update_one({"id": me["id"]}, {"$set": {"discord_link_hint_closed_at": now_utc().isoformat()}})
+    return await _discord_hint(db, me["id"])
 
 
 @router.post("/me/platform-links/{platform}/start")

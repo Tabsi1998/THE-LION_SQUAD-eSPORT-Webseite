@@ -330,6 +330,8 @@ export type Partner = {
   description: string;
 };
 
+export type EventExternalEntry = { mode: "free" | "paid" | "unknown"; price?: string | null; ticket_url?: string | null; note?: string | null };
+
 export type ClubEvent = {
   id: string;
   title: string;
@@ -361,6 +363,9 @@ export type ClubEvent = {
   own_registration?: EventRegistration | null;
   // Kosten am Event (#396) - dieselbe Form wie das Startgeld am Turnier, ohne Dolibarr-Nummern.
   offer?: TournamentOffer | null;
+  // Events anderer Veranstalter (#1689): Eintritt, Preis als Text, Ticket-Link und Hinweis - nur bei owned_by_club = false.
+  owned_by_club?: boolean;
+  external_entry?: EventExternalEntry | null;
   // Teilnehmer (#397): "staff" mit Status und Begleitpersonen, "public" nur Namen, "none" gar nicht.
   registrations?: EventRegistration[];
   participant_view?: "staff" | "public" | "none";

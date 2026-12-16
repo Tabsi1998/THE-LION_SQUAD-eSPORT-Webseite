@@ -17,6 +17,7 @@ import { anyOverlayOpen, subscribeQuiet } from "../quiet";
 import { useSeason, type ActiveSeason } from "../SeasonProvider";
 import { BootSvg, VoucherSvg } from "./BootSvg";
 import { CARD_MS, OPEN_MS, bootWidth, cardFor, type BootCard, type OpenResult } from "./boot";
+import { typeScale } from "../../theme";
 
 // Nikolaus in der App (X3 #736, S11 #642 „Stiefel im Tab Mehr“, seit #1143 im Tab „Verein“): am 6. Dezember steht der Stiefel im Tab „Verein“ auf
 // der Kante der ersten Karte, das Tab-Symbol wird zum Stiefel, und einmal am Tag sagt eine Karte „Der Nikolaus war da“
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
   cardTail: { position: "absolute", top: -7, right: 66, width: 12, height: 12, backgroundColor: "#170d0e", borderLeftWidth: 1, borderTopWidth: 1, borderColor: "rgba(255, 200, 140, 0.35)", transform: [{ rotate: "45deg" }] },
   cardSticker: { width: 64, height: 64 },
   cardTexts: { flex: 1, minWidth: 0 },
-  cardTitle: { color: "#ffc857", fontSize: 11, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
+  cardTitle: { color: "#ffc857", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   cardName: { color: "#fff4e6", fontSize: 17, fontWeight: "800", marginTop: 2 },
   cardText: { color: "rgba(255, 244, 230, 0.85)", fontSize: 14, lineHeight: 19, marginTop: 2 },
   hintWrap: { position: "absolute" },

@@ -57,8 +57,41 @@ Bei Rot:
 - Ohne Traces, Stand-Datei, Sitzungen und Uploads, denn das Repo ist öffentlich.
 - Der Job „Meldung“ legt das Issue „Liga-Gesamtabnahme rot“ an (Labels `testing`, `bug`) oder kommentiert ein offenes.
 - Die erste grüne Nacht danach kommentiert und schließt es.
-- Das Issue enthält nur Ergebnis, Commit und Link zum Lauf.
+- Das Issue enthält Ergebnis, Commit, Link zum Lauf, den Schritt, bei dem der Lauf brach, und die roten Tests als „Datei ›
+  Titel“ (höchstens 20, dazu übersprungene Tests und Fehler außerhalb der Tests). Fehlermeldungen stehen nicht im Issue, denn sie
+  können Testdaten oder Antworten des Backends enthalten. Sie stehen im Lauf und im Artefakt. Die Liste liefert
+  `scripts/run_liga_g1.sh befund` aus dem Playwright-Bericht.
+- Rot auf demselben Commit wie die letzte Meldung bringt keinen neuen Kommentar. Bleibt `main` still (wie vom 3. bis 7.12.), ist
+  das Issue also mehrere Nächte rot, ohne dass es neu aufscheint – maßgeblich ist, ob es offen ist.
 - Von Hand meldet der Lauf nur mit `melden: true`.
+
+## Rote Nacht: wer liest das Issue (#1632)
+
+Entscheidung des Obmanns vom 07.12.2026: Rote Nacht-Tests übernehmen die Agenten. Zuständig ist der **Lead Developer** (Agent).
+
+**Wiederkehrende Prüfung:** Eine Paperclip-Routine des Lead Developers läuft jeden Morgen um 07:30 Wiener Zeit, also nach dem
+Nachtlauf (01:30 UTC, höchstens 45 Minuten). Sie sucht offene Issues „Liga-Gesamtabnahme rot“ (Label `testing`) und sieht sich den
+letzten Lauf des Workflows an. Ist nichts offen und der letzte Lauf grün, endet sie ohne Kommentar.
+
+**Ablauf bei Rot:**
+1. Im Issue: Lauf, Commit, Schritt, rote Tests. Im Lauf: Protokoll des Schritts, „Backend-Protokoll bei Rot“, das Artefakt
+   `liga-abnahme` (Playwright-Bericht und Bilder, 7 Tage).
+2. Ursache einordnen:
+   - **Produktfehler:** Ein Commit auf `main` hat eine Liga-Funktion gebrochen. Fix-PR mit `Refs #<Issue>`, nie den Test
+     abschwächen.
+   - **Abnahme veraltet:** Die Funktion wurde bewusst geändert, die Spec erwartet den alten Stand (wie #2622 nach #2621). Spec
+     anpassen, Begründung im PR.
+   - **Wackeltest:** Derselbe Commit wird bei einem Lauf von Hand grün (`workflow_dispatch`, nur die rote Spec über `specs`).
+     Dann ein Kommentar im Issue „Wackeltest“ mit Spec, Titel und Vermutung und ein eigenes Issue (Label `testing`) für die
+     Stabilisierung. Ein Wackeltest wird nicht stillschweigend wiederholt, bis er grün ist.
+   - **Umgebung:** Runner, Paketquelle oder Browser-Download. Lauf wiederholen; bleibt es rot, den Workflow reparieren.
+3. Prüfen, ob es im Lauf genug Angaben gibt, um die Ursache zu finden. Fehlt etwas, den Workflow im selben PR ergänzen.
+4. Schließen: Nach dem Merge den Workflow von Hand mit `melden: true` und leerem `specs` auf `main` starten. Ein grüner Lauf
+   kommentiert und schließt das Issue. Sonst schließt es die nächste grüne Nacht.
+5. Ist nach zwei Tagen kein Fix in Sicht, den CEO im Issue nennen und die Lage beschreiben.
+
+Den Test auf dem Server (Sicherung einspielen, erster echter Versand) macht der Obmann mit DevOps vor Season 1. Er ist nicht Teil
+dieser Prüfung ([Abschlussbericht, Abschnitt 9](abschlussbericht.md#9-was-ist-vor-season-1-noch-zu-tun-checkliste-für-den-server)).
 
 ## Lokal
 

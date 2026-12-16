@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { API, api, resolveMediaUrl } from "@/lib/api";
+import { sponsorHref } from "@/lib/sponsorLink";
+import { useSponsorImpressions } from "@/lib/sponsorImpressions";
 import { problemKind } from "@/lib/loadProblem";
 import { PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -36,14 +38,19 @@ const tierLogo = {
   bronze: "h-24",
 };
 // Banner aus dem Vereinsmodul (#880): im eigenen Seitenverhältnis, nur in der Höhe begrenzt - nichts wird abgeschnitten.
-// Mit Banner rückt das Logo darunter kleiner zusammen.
 const tierBanner = { main: "max-h-64", platinum: "max-h-48", gold: "max-h-36", silver: "max-h-28", bronze: "max-h-24" };
-const tierLogoWithBanner = { main: "h-24 md:h-28", platinum: "h-20", gold: "h-16", silver: "h-14", bronze: "h-12" };
+// Eine Karte, ein Bild (TAB-745): ist ein Banner da, steht nur das Banner in der Karte, sonst nur das Logo. Banner und
+// Logo sind fast immer dieselbe Marke - auch als zwei verschiedene Dateien stünde sie sonst zweimal da. Gleiche Adressen
+// zählen nicht als Banner (TAB-548); gleiche Dateien aus Dolibarr filtert schon der Server (``sponsor_images.pick_banner``).
+const ownBanner = (s) => (s.banner_url && s.banner_url !== s.logo_url ? s.banner_url : null);
 
 export default function SponsorsPage() {
   useDocumentTitle("Sponsoren", "Sponsoren, Hauptsponsoren und Unterstützer von THE LION SQUAD - eSPORTS, Turnieren, Events und Vereinsarbeit in Tirol.");
   const [list, setList] = useState([]);
   const [former, setFormer] = useState([]);
+  // Sichtbarkeit (#1955): ein Logo zählt einmal, wenn es mindestens halb im Bild ist - nur Summen.
+  const trackCurrent = useSponsorImpressions("sponsors-page");
+  const trackFormer = useSponsorImpressions("former");
   // Sponsor werden (#1254): Zahlen, Leistungen je Stufe, „Unterlagen anfordern“ - ohne gepflegte Inhalte die kleine Karte.
   const [offer, setOffer] = useState(null);
   // Ladefehler (#2412): ohne Liste steht der Fehler mit „Nochmal versuchen“ da, nicht „noch nichts da“.
@@ -105,25 +112,23 @@ export default function SponsorsPage() {
                 {grouped[t].map((s) => (
                   <a
                     key={s.id}
-                    href={s.link || undefined}
+                    ref={trackCurrent(s.id)}
+                    href={sponsorHref(s, "sponsors-page")}
                     target={s.link ? "_blank" : undefined}
                     rel="noreferrer"
                     aria-label={s.name}
                     data-testid={`sponsor-${s.id}`}
                     className={`tls-card tls-card--gold tls-reveal-item border border-white/10 rounded-sm bg-[#101010] group flex flex-col items-center justify-center gap-2 ${tierCard[t] || tierCard.bronze}`}
                   >
-                    {s.banner_url ? (
+                    {ownBanner(s) ? (
                       <div className="w-full flex items-center justify-center overflow-hidden rounded-sm" data-testid={`sponsor-banner-${s.id}`}>
-                        <img src={resolveMediaUrl(s.banner_url)} alt="" loading="lazy" className={`block w-full h-auto object-contain ${tierBanner[t] || tierBanner.bronze}`} />
+                        <img src={resolveMediaUrl(ownBanner(s))} alt={s.name} loading="lazy" className={`block w-full h-auto object-contain ${tierBanner[t] || tierBanner.bronze}`} />
                       </div>
-                    ) : null}
-                    <div className={`${(s.banner_url ? tierLogoWithBanner : tierLogo)[t] || tierLogo.bronze} w-full flex items-center justify-center overflow-hidden`}>
-                      {s.logo_url ? (
+                    ) : (
+                      <div className={`${tierLogo[t] || tierLogo.bronze} w-full flex items-center justify-center overflow-hidden`}>
                         <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-w-full max-h-full w-auto h-auto" />
-                      ) : (
-                        <span className="sr-only">{s.name}</span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                     {s.since_year && ["main", "platinum", "gold"].includes(t) && (
                       <span className="tls-type-label text-quiet" data-testid={`sponsor-since-${s.id}`}>Seit {s.since_year} dabei</span>
                     )}
@@ -143,7 +148,7 @@ export default function SponsorsPage() {
             <p className="mt-2 tls-type-body text-white/55 max-w-2xl">Sie haben den Verein ein Stück des Weges begleitet – ohne sie stünden wir nicht da, wo wir heute sind.</p>
             <Reveal className="tls-reveal-grid tls-dim-siblings mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
               {former.map((s) => (
-                <a key={s.id} href={s.link || undefined} target={s.link ? "_blank" : undefined} rel="noreferrer" aria-label={s.name} data-testid={`sponsor-former-${s.id}`}
+                <a key={s.id} ref={trackFormer(s.id)} href={sponsorHref(s, "former")} target={s.link ? "_blank" : undefined} rel="noreferrer" aria-label={s.name} data-testid={`sponsor-former-${s.id}`}
                   className="tls-card tls-card--gold tls-reveal-item border border-white/10 rounded-sm bg-[#0C0C0C] p-3 flex flex-col items-center gap-2">
                   <div className="h-16 w-full flex items-center justify-center overflow-hidden grayscale">
                     <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-w-full max-h-full w-auto h-auto" />

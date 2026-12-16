@@ -39,7 +39,7 @@ export function SteamPresence({ data }) {
       )}
       {canJoin && (
         <div className="tls-type-small text-white/45" data-testid="steam-presence-join">
-          Auch dabei sein: <Link to="/mein-bereich/profil?tab=socials" className="text-brand hover:underline">Mein Bereich → Profil → Socials → „Meinen Steam-Status im Mitgliederbereich zeigen“</Link>.
+          Auch dabei sein: <Link to="/einstellungen/profil?tab=socials" className="text-brand hover:underline">Einstellungen → Profil → Socials → „Meinen Steam-Status im Mitgliederbereich zeigen“</Link>.
         </div>
       )}
     </div>

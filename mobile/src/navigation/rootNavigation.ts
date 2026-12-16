@@ -275,7 +275,8 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
   if ((first === "galerie" || first === "gallery") && second) return detail("GalleryAlbum", { id: second });
   if (first === "messages" && second) return detail("DirectThread", { userId: second });
   // Mein Bereich (#2059): dieselben Adressen wie im Web, jede Gruppe mit Reitern und Ankern.
-  if (first === "mein-bereich") return meinBereichTarget(parts.slice(1), query, parsed.hash);
+  // Seit #2753 heißt Mein Bereich im Web „Einstellungen“ (/einstellungen/…) - dieselben Gruppen, Reiter und Anker.
+  if (first === "mein-bereich" || first === "einstellungen") return meinBereichTarget(parts.slice(1), query, parsed.hash);
   // Das eigene Profil (/u/me) liegt seit Mein Bereich über dem Tab (#2059) - `?tab=` öffnet einen Reiter wie im Web.
   if (first === "u" && second === "me") return ownProfileTarget(query.get("tab") || "", query.get("moment") || "");
   if (["u", "users", "user", "players", "player", "profiles"].includes(first || "") && second) return detail("PublicProfile", { username: second });
@@ -284,7 +285,7 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
   if (first === "account" && second === "invoices") return detail("MyInvoices", invoiceParams(query));
   if (first === "account" && second === "documents") return detail("MyDocuments");
   if ((first === "me" || first === "my") && second === "prizes") return detail("MyPrizes");
-  // Meine Strafen (#2059): im Web Mein Bereich → Rechnungen & Unterlagen → Strafen, in der App dieselbe Stelle.
+  // Meine Strafen (#2059): im Web Einstellungen → Rechnungen & Unterlagen → Strafen, in der App dieselbe Stelle.
   if (first === "my" && second === "penalties") return gruppeTarget("rechnungen", "strafen");
   // Helfer-Aufruf (#1197): /members/helfen?event=5 öffnet die Helferdienste mit dieser Veranstaltung oben.
   if (first === "members" && second === "helfen" && Number(query.get("event"))) return detail("MemberHelperShifts", { event: Number(query.get("event")) });
@@ -354,7 +355,7 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
     case "faq":
     case "hilfe":
       return detail("Faq", faqParams(parsed.hash, query));
-    // Datenschutz und Konto (#2059): im Web Mein Bereich → Datenschutz → Daten herunterladen.
+    // Datenschutz und Konto (#2059): im Web Einstellungen → Datenschutz → Daten herunterladen.
     case "privacy-account":
       return gruppeTarget("datenschutz", "daten");
     default:
@@ -401,7 +402,7 @@ function profileTarget(query: URLSearchParams): AppTarget {
   if (wanted === "about") return gruppeTarget("konto", "version");
   if (wanted === "calendar") return detail("CalendarSubscription");
   if (["basic", "gaming", "socials", "edit"].includes(wanted)) return detail("ProfileEdit");
-  // /profile ohne Reiter: im Web Mein Bereich → Profil, hier dieselbe Gruppe.
+  // /profile ohne Reiter: im Web Einstellungen → Profil, hier dieselbe Gruppe.
   return gruppeTarget("profil");
 }
 

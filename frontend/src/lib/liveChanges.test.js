@@ -23,6 +23,8 @@ test("Startseite: Signatur und Zahlenzeile je Karte", () => {
   expect(timelineSignature(item)).toBe("registration_open|registration_open|Anmeldung offen|2026-10-01T18:00:00Z|12|16|0|");
   expect(liveCountLine(item)).toBe("12 von 16 angemeldet");
   expect(liveCountLine({ live_counts: { registered: 5, capacity: null, running_matches: 3 } })).toBe("5 angemeldet · 3 Matches laufen");
+  // Überbucht (#2904): öffentlich nie „33 von 32“.
+  expect(liveCountLine({ live_counts: { registered: 33, capacity: 32 } })).toBe("32 von 32 angemeldet");
   expect(liveCountLine({ live_counts: { registered: 2, running_matches: 1 } })).toBe("2 angemeldet · 1 Match läuft");
   expect(liveCountLine({ live_counts: { participants: 7 } })).toBe("7 Fahrer");
   expect(liveCountLine({})).toBe("");

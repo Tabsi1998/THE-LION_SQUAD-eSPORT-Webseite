@@ -136,9 +136,11 @@ CAPABILITIES: tuple[Capability, ...] = (
             "in derselben Gruppe landen."),
     _c("structure.groups_knockout", "K.-o.-Phase nach den Gruppen",
        ["POST /api/tournaments/{tid}/groups/knockout", "GET /api/tournaments/{tid}/groups/advancement",
-        "POST /api/tournaments/{tid}/groups/{group_id}/tie-decision"], [GRAPH],
+        "POST /api/tournaments/{tid}/groups/{group_id}/tie-decision", "GET /api/tournaments/{tid}/groups/best-of",
+        "PUT /api/tournaments/{tid}/groups/best-of"], [GRAPH],
        note="#1778: Der Baum nennt Gruppenplätze (G:A:1) statt Setzplätze, gesetzt über Kreuz. Fertige Gruppen "
-            "ziehen nach jedem Ergebnis ein; einen Gleichstand, den die Tabelle nicht löst, entscheidet die Leitung."),
+            "ziehen nach jedem Ergebnis ein; einen Gleichstand, den die Tabelle nicht löst, entscheidet die Leitung. "
+            "Best of je Phase und Runde (Gruppe, K.-o., Finale, Platz 3) steht an jedem Spiel."),
 
     # ---------- Struktur lesen ----------
     _c("structure.read", "Turnierbaum und Abschnitte lesen",

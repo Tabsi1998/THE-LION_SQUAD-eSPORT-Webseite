@@ -8,11 +8,12 @@ import { COUNT_UP_MS } from "../../lib/countUp";
 import { motionEasing } from "../../lib/motion";
 import { announceLevelChanged } from "../../lib/achievements";
 import { api, errorMessage } from "../../lib/api";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor, materialName } from "../badgeArt";
 import { PinnedMedalCard } from "../PinnedMedalCard";
-import { type AchievementLevel, type CategoryRow, MATERIAL_OPTIONS, MAX_PINS, type NextUpItem, type PinnedAward, movePin, prestigeUndoUntil } from "./model";
+import { formatPercent } from "../showcase/model";
+import { type AchievementLevel, type CategoryRow, type HiddenSummary, MATERIAL_OPTIONS, MAX_PINS, type NextUpItem, type PinnedAward, type Seal, movePin, prestigeUndoUntil } from "./model";
 import { viennaDateTime } from "../../lib/vienna";
 
 // Die Bausteine des Erfolge-Reiters im App-Profil (E13, #623) - wie im Web (#619): Kopf mit Level, Titel, Sternen und
@@ -433,27 +434,72 @@ export function MaterialFilter({ value, onChange }: { value: string; onChange: (
   );
 }
 
-/** Die „?“-Karte (#619): geheime Gruppen zeigen ihren Namen erst nach der Freischaltung - hier nur, wie viele. */
-export function HiddenSummaryCard({ hidden }: { hidden: { total?: number; earned?: number } }) {
+/** Die „?“-Karte (#619): geheime Gruppen zeigen ihren Namen erst nach der Freischaltung - hier nur, wie viele. Seit #2742
+ * Teil B2 wie im Web: je ungefundenem Geheimen ein Siegel mit „???“, Tipp und Finder-Anteil. */
+export function HiddenSummaryCard({ hidden }: { hidden: HiddenSummary }) {
   const total = Number(hidden.total || 0);
   const earned = Number(hidden.earned || 0);
   const remaining = Math.max(total - earned, 0);
+  const sealed = Array.isArray(hidden.sealed) ? hidden.sealed : [];
   return (
     <View style={styles.hiddenCard} testID="achievement-hidden-summary">
-      <View style={styles.hiddenIcon}>
-        <Ionicons name="help-circle-outline" size={24} color={LIGHT_PURPLE} />
-      </View>
-      <View style={styles.flex}>
-        <View style={styles.chipRow}>
-          <Text style={styles.name}>Geheim</Text>
-          <View style={[styles.chip, { borderColor: `${PURPLE}80` }]}>
-            <Text style={[styles.chipText, { color: LIGHT_PURPLE }]} testID="achievement-hidden-count">{earned} von {total} gefunden</Text>
-          </View>
+      <View style={styles.hiddenHead}>
+        <View style={styles.hiddenIcon}>
+          <Ionicons name="help-circle-outline" size={24} color={LIGHT_PURPLE} />
         </View>
-        <Text style={styles.muted}>
-          {remaining === 0
-            ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
-            : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+        <View style={styles.flex}>
+          <View style={styles.chipRow}>
+            <Text style={styles.name}>Geheim</Text>
+            <View style={[styles.chip, { borderColor: `${PURPLE}80` }]}>
+              <Text style={[styles.chipText, { color: LIGHT_PURPLE }]} testID="achievement-hidden-count">{earned} von {total} gefunden</Text>
+            </View>
+          </View>
+          <Text style={styles.muted}>
+            {remaining === 0
+              ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
+              : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+          </Text>
+        </View>
+      </View>
+      {sealed.length > 0 ? (
+        <View style={styles.seals} testID="achievement-seals" accessibilityLabel="Noch nicht gefundene geheime Erfolge">
+          {sealed.map((seal, index) => <SealTile key={`${index}-${seal.hint || ""}`} seal={seal} />)}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// Das Siegel ruht; angetippt kreisen ein paar Sekunden die Runen (wie SEAL_AWAKE_MS im Web).
+export const SEAL_AWAKE_MS = 4000;
+
+function SealButton() {
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!awake) return undefined;
+    const timer = setTimeout(() => setAwake(false), SEAL_AWAKE_MS);
+    return () => clearTimeout(timer);
+  }, [awake]);
+  return (
+    <Pressable onPress={() => setAwake(true)} accessibilityRole="button" accessibilityLabel="Siegel antippen" hitSlop={4} testID="achievement-seal-wake">
+      <Badge material="hidden" earned={false} size={64} awake={awake} decorative />
+    </Pressable>
+  );
+}
+
+/** Ein Siegel (#2741): „???“ statt eines Namens, darunter der Tipp und wie viele ihn schon gefunden haben. */
+function SealTile({ seal }: { seal: Seal }) {
+  const found = Number(seal.found_percent || 0);
+  return (
+    <View style={styles.seal} testID="achievement-seal">
+      <SealButton />
+      <View style={styles.flex}>
+        <Text style={styles.sealName} accessibilityLabel="Geheimer Erfolg">???</Text>
+        {seal.hint ? (
+          <Text style={styles.sealHint} accessibilityLabel={`Tipp: ${seal.hint}`} testID="achievement-seal-hint">{seal.hint}</Text>
+        ) : null}
+        <Text style={styles.muted} testID="achievement-seal-rarity">
+          {found > 0 ? `${formatPercent(found)} haben ihn gefunden` : "Noch niemand hat ihn gefunden"}
         </Text>
       </View>
     </View>
@@ -464,7 +510,7 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  kicker: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.6 },
+  kicker: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.6 },
   title: { color: colors.white, fontSize: 20, fontWeight: "900", textTransform: "uppercase", marginTop: 2 },
   levelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2, flexWrap: "wrap" },
   levelTitle: { color: colors.gold, fontSize: 13, fontWeight: "800", letterSpacing: 0.6 },
@@ -474,26 +520,26 @@ const styles = StyleSheet.create({
   ringText: { color: colors.white, fontSize: 12, fontWeight: "900" },
   xpBlock: { gap: 6 },
   xpLabels: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  xpTitle: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2, flexShrink: 1 },
+  xpTitle: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2, flexShrink: 1 },
   xpCountRow: { alignItems: "baseline", flexDirection: "row" },
-  xpCount: { color: colors.muted, fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  xpCount: { color: colors.muted, fontSize: typeScale.label, fontWeight: "700", fontVariant: ["tabular-nums"] },
   track: { backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   outlineButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start", borderWidth: 1, borderColor: "rgba(168,85,247,0.5)", borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 },
-  outlineButtonText: { color: colors.white, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  outlineButtonText: { color: colors.white, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   dim: { opacity: 0.4 },
   prestige: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, borderWidth: 1, borderColor: "rgba(255,215,0,0.3)", backgroundColor: "rgba(255,215,0,0.05)", borderRadius: radius.sm, padding: 12 },
   prestigeText: { color: "rgba(255,255,255,0.75)", fontSize: 12, flex: 1, minWidth: 180 },
   prestigeButton: { borderColor: "rgba(255,255,255,0.25)" },
   goldButton: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.gold, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 },
-  goldButtonText: { color: colors.black, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  goldButtonText: { color: colors.black, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   note: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10 },
   notePrivate: { borderColor: "rgba(255,215,0,0.4)", backgroundColor: "rgba(255,215,0,0.05)" },
   noteText: { color: colors.muted, fontSize: 12, flex: 1 },
-  link: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  link: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statTile: { flexGrow: 1, flexBasis: "45%", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.sm, padding: 12 },
   statHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  statLabel: { color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1, flexShrink: 1 },
+  statLabel: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1, flexShrink: 1 },
   statValue: { fontSize: 22, fontWeight: "900", marginTop: 6, fontVariant: ["tabular-nums"] },
   panelHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   panelTitle: { color: colors.white, fontSize: 16, fontWeight: "900", textTransform: "uppercase", marginTop: 2 },
@@ -501,11 +547,11 @@ const styles = StyleSheet.create({
   name: { color: colors.white, fontSize: 15, fontWeight: "800" },
   chipRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 3 },
   chip: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
-  chipText: { fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
-  points: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
+  chipText: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  points: { ...numeric, color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  count: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  howToLabel: { color: "rgba(255,255,255,0.4)", fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },
+  count: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  howToLabel: { color: "rgba(255,255,255,0.4)", fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.2 },
   howTo: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: -4 },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
   empty: { color: colors.muted, fontSize: 13, textAlign: "center", borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius.sm, padding: 16 },
@@ -520,7 +566,12 @@ const styles = StyleSheet.create({
   showcaseLabel: { color: colors.white, fontSize: 13, fontWeight: "800", textTransform: "uppercase", flexShrink: 1 },
   materialRow: { gap: 8, paddingVertical: 2 },
   materialChip: { borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 7 },
-  materialText: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8 },
-  hiddenCard: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(168,85,247,0.45)", backgroundColor: "#0F0A16", borderRadius: radius.sm, padding: 14 },
+  materialText: { color: "rgba(255,255,255,0.6)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8 },
+  hiddenHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  seals: { gap: 8, marginTop: 12 },
+  seal: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderWidth: 1, borderColor: "rgba(168,85,247,0.2)", backgroundColor: "rgba(0,0,0,0.25)", borderRadius: radius.sm, padding: 10 },
+  sealName: { color: "#d9c2ff", fontSize: 15, fontWeight: "800", letterSpacing: 4 },
+  sealHint: { color: "rgba(255,255,255,0.8)", fontSize: 12, marginTop: 2 },
+  hiddenCard: { borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(168,85,247,0.45)", backgroundColor: "#0F0A16", borderRadius: radius.sm, padding: 14 },
   hiddenIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(168,85,247,0.4)", backgroundColor: "rgba(168,85,247,0.1)", borderRadius: radius.sm },
 });

@@ -24,11 +24,12 @@ import { isGuestUser } from "../../live";
 import { useAppLock } from "../../lock/AppLockProvider";
 import { DecoSetting } from "../../seasons/DecoSetting";
 import { VibrationSetting } from "../../components/VibrationSetting";
+import { CallSoundSetting } from "../../components/CallSoundSetting";
 import { colors } from "../../theme";
 import { useOptionalAppUpdate } from "../../update/AppUpdateProvider";
 import { quietHoursForm, readNotificationServer, type DigestRhythm, type NotificationServerInfo, type Prefs, type QuietHours } from "../../lib/notificationLevels";
 import { NotificationLevels } from "./profile/NotificationLevels";
-import { dmOptions, MatrixToggle, notificationChannels, notificationLabels, notificationPreferenceKey, profileStyles, Toggle, type DiscordDmState } from "./profile/parts";
+import { dmOptions, MatrixToggle, notificationLabels, notificationPreferenceKey, profileStyles, shownNotificationChannels, Toggle, type DiscordDmState } from "./profile/parts";
 import { PushOffHint } from "../../components/PushOffHint";
 import { selectFeedback } from "../../components/motion/Press";
 
@@ -120,6 +121,8 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
   const navigation = useContext(NavigationContext);
   const appLock = useAppLock();
   const [discordDm, setDiscordDm] = useState<DiscordDmState | null>(null);
+  // Browser-Benachrichtigungen (#1163, #2393): eingerichtet auf dem Server? Dann steht „Browser“ als Kanal da - wie im Web.
+  const [browserPush, setBrowserPush] = useState(false);
   const [showTopics, setShowTopics] = useState(false);
   // Stufen, Themen und Ruhezeit (#2444): was der Server dazu sagt. `serverKind` gilt für den Server, nicht für das Konto - beim
   // Kontowechsel bleibt die Ansicht, bis die neuen Daten da sind. Ein älterer Server ohne Stufen zeigt die bisherige Ansicht.
@@ -180,6 +183,18 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
       current = false;
     };
   }, [account, notifications, queue, loadRound]);
+  useEffect(() => {
+    setBrowserPush(false);
+    if (account == null || !notifications) return undefined;
+    let current = true;
+    // Ohne Antwort (älterer Server, Netz) bleibt der Kanal verborgen - die gespeicherten Werte bleiben ohnehin.
+    api.get<{ enabled?: boolean; public_key?: string }>("/web-push/config")
+      .then(({ data }) => { if (current) setBrowserPush(Boolean(data?.enabled && data?.public_key)); })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [account, notifications, loadRound]);
 
   const change = useCallback((key: keyof SettingsForm, value: unknown) => {
     queue.edit({ [key]: value } as Partial<SettingsForm>);
@@ -200,7 +215,7 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
         : errorMessage(saver.state.error, "Einstellung konnte nicht gespeichert werden."))
       : status === "saved" ? "Gespeichert." : "";
 
-  const visibleChannels = notificationChannels.filter((channel) => channel.key !== "discord" || Boolean(discordDm?.linked));
+  const visibleChannels = shownNotificationChannels({ discordLinked: Boolean(discordDm?.linked), browserPush });
   const channelEnabled = (key: string) => {
     if (key === "discord") return Boolean(form.notification_preferences.discord);
     const pref = form.notification_preferences;
@@ -212,6 +227,8 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
     const pref = form.notification_preferences;
     const key = notificationPreferenceKey(channel, topic);
     if (Object.prototype.hasOwnProperty.call(pref, key)) return Boolean(pref[key]);
+    // Browser wie im Web (channelTopicValue): ohne eigenen Wert gilt, was für Push je Thema eingestellt ist.
+    if (channel === "browser" && Object.prototype.hasOwnProperty.call(pref, notificationPreferenceKey("push", topic))) return Boolean(pref[notificationPreferenceKey("push", topic)]);
     if (Object.prototype.hasOwnProperty.call(pref, topic)) return Boolean(pref[topic]);
     if (topic === "news_events") return Boolean(form.newsletter_consent);
     return true;
@@ -291,6 +308,7 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
                 onQuiet={(next) => change("quiet_hours", next)}
                 onDigest={(next) => change("mail_digest", next)}
                 moreOpen={ziel === "weitere-wege" || ziel === "newsletter"}
+                browserPush={browserPush}
               />
             </AnkerView>
           ) : server.status === "loading" && serverKind !== "legacy" ? (
@@ -304,7 +322,7 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
             {visibleChannels.map((item) => (
               <Toggle key={item.key} label={item.label} detail={item.detail} value={channelEnabled(item.key)} onValueChange={(v) => changePreference(item.key, v)} />
             ))}
-            {discordDm && !discordDm.linked ? <Muted testID="settings-discord-dm-unlinked">Discord als Kanal: erst auf der Website unter Mein Bereich → Profil → Socials „Mit Discord verknüpfen“ – dann kommen Benachrichtigungen auf Wunsch als Direktnachricht vom Vereins-Bot.</Muted> : null}
+            {discordDm && !discordDm.linked ? <Muted testID="settings-discord-dm-unlinked">Discord als Kanal: erst auf der Website unter Einstellungen → Profil → Socials „Mit Discord verknüpfen“ – dann kommen Benachrichtigungen auf Wunsch als Direktnachricht vom Vereins-Bot.</Muted> : null}
             {discordDm?.linked && discordDm.hint ? <Muted style={profileStyles.warningText}>{discordDm.hint}</Muted> : null}
             <Pressable onPress={() => setShowTopics((value) => !value)} accessibilityRole="button" accessibilityState={{ expanded: showTopics }} style={styles.expand} testID="settings-topics-toggle">
               <Body style={styles.expandText}>{showTopics ? "Themen ausblenden" : "Jede Benachrichtigung pro Kanal"}</Body>
@@ -327,6 +345,8 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
             )) : null}
           </Card>
           )}
+          {/* Aufruf-Ton (#1164): je Handy, nur unter Android (der Ton hängt am Kanal). */}
+          <CallSoundSetting />
         </Group>
         {saveState}
       </View>

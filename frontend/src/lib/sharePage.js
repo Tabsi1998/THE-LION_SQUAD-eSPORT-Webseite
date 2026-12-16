@@ -2,11 +2,11 @@ import { formatRange, formatWhen } from "@/lib/datetime";
 import { viennaDay } from "@/lib/vienna";
 
 // Teilen (#1154, wie mobile/src/lib/share.ts): Event, Turnier, Fast Lap, News, Team und Album teilen die Adresse der
-// Seite mit einem kurzen Satz „Herbst-LAN 2026 · 14.–16. November · THE LION SQUAD“. Am Handy öffnet das
+// Seite mit einem kurzen Satz „Herbst-LAN 2026 · 14.–16. November · THE LION SQUAD - eSPORTS“. Am Handy öffnet das
 // Teilen-Menü des Browsers, am PC kommt der Link in die Zwischenablage. Wer die App hat, landet dort im richtigen
 // Screen. Interne Events und Mitglieder-Alben lassen sich teilen, öffnen sich aber nur für Mitglieder.
 
-export const CLUB_NAME = "THE LION SQUAD";
+export const CLUB_NAME = "THE LION SQUAD - eSPORTS";
 export const SHARE_PATHS = { event: "events", tournament: "tournaments", fastlap: "fastlap", news: "news", team: "teams", album: "galerie" };
 
 export function shareUrl(kind, idOrSlug, origin = typeof window === "undefined" ? "" : window.location.origin) {

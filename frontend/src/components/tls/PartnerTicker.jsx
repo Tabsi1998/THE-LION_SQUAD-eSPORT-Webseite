@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { BAND_HEADING_CLASS, LogoTicker } from "@/components/tls/LogoTicker";
 
-// Etwa drei Viertel so hoch wie die Sponsoren-Kästen im Footer (SponsorTicker, COMPACT_BOX) und schmaler:
+// Etwa drei Viertel so hoch wie die Gold-Kästen im Footer (SponsorTicker, COMPACT_TIER_BOX) und schmaler:
 // kleinere Logos brauchen weniger Abstand, sonst wirkt die Reihe löchrig.
 const BOX = "h-8 w-24 sm:w-28 md:h-9 md:w-32";
 

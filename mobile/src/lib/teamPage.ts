@@ -1,4 +1,5 @@
 import { viennaDateTime } from "./vienna";
+import type { LeagueCurrentRow } from "./leagueCurrent";
 
 // Team-Seite (#1191): dieselben Zeilen wie im Web (frontend/src/lib/teamPage.js) - Termine, letzte Spiele und der
 // Schlüssel des Einladungs-Links.
@@ -25,7 +26,8 @@ export type TeamRecent = {
   tournament?: { id?: string; slug?: string | null; title?: string };
 };
 
-export type TeamOverview = { upcoming: TeamUpcoming[]; recent: TeamRecent[]; header?: Record<string, unknown> };
+// `league` (#2590, Web: pages/public/team/TeamLeague.jsx): die Co-Teams in laufenden Seasons - ältere Server ohne das Feld.
+export type TeamOverview = { upcoming: TeamUpcoming[]; recent: TeamRecent[]; header?: Record<string, unknown>; league?: LeagueCurrentRow[] };
 
 const OUTCOME_LABELS: Record<string, string> = { win: "Sieg", loss: "Niederlage", draw: "Unentschieden" };
 

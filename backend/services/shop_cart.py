@@ -23,7 +23,7 @@ from datetime import timedelta
 from typing import Any
 
 from models import now_utc
-from services import shop_access, shop_config, shop_pricing
+from services import shop_access, shop_colors, shop_config, shop_mockups, shop_pricing
 from services.date_text import as_utc
 from services.shop_common import ShopError
 from services.shop_orders import _checked_line, _lines, check_variant_totals
@@ -122,7 +122,8 @@ async def view(db, user: dict) -> dict:
         row.update(orderable=line_total is not None, problem=None if line_total is not None else
                    "Für diese Position gibt es gerade keinen Preis.", price=price, line_total_cents=line_total,
                    product_id=checked["product"]["id"], product_title=checked["product"].get("title"),
-                   variant_label=checked["variant"].get("label"))
+                   variant_label=checked["variant"].get("label"),
+                   **await _line_extras(db, checked["product"], checked["variant"], kind, config))
         if line_total is not None:
             total += line_total
             count += line["quantity"]
@@ -131,6 +132,22 @@ async def view(db, user: dict) -> dict:
             "items_total_cents": total, "all_orderable": all(row["orderable"] for row in lines),
             "note": shop_pricing.PRICE_NOTE, "notices": notices, "expired": False,
             "limits": _limits(config)}
+
+
+async def _line_extras(db, product: dict, variant: dict, kind: str, config: dict) -> dict:
+    """Was die Warenkorb-Seitenleiste braucht (#3100): Farbe und Größe deutsch („Schwarz / M“), Link und Titelbild des
+    Produkts und die Größen derselben Farbe zum Wechseln. Der gespeicherte ``variant_label`` bleibt Schlüssel."""
+    from services.shop_storefront import _variants  # hier, sonst Kreis: Storefront → Kasse → Warenkorb
+
+    color = variant.get("color") or None
+    sizes = [{"variant_id": row["id"], "size": row["size"], "label": row["size_label"], "orderable": row["orderable"]}
+             for row in await _variants(db, product, kind, config) if row["size"] and row["color"] == color]
+    images = await shop_mockups.buyer_images(db, product)
+    cover = next((row for row in images if color and row.get("color") == color), images[0] if images else None)
+    return {"variant_display": shop_colors.variant_label(product, variant), "product_slug": product.get("slug"),
+            "color": color, "size": variant.get("size") or None,
+            "image": {key: cover.get(key) for key in ("src", "srcset", "alt", "width", "height")} if cover else None,
+            "size_choices": sizes}
 
 
 def _limits(config: dict) -> dict:

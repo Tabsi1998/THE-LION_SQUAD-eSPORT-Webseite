@@ -206,7 +206,7 @@ async def test_ranking_and_streams_answer_like_the_pinned_embeds(flow):
 async def test_member_and_link_answers_need_a_linked_account_and_never_name_fees(flow):
     assert (await discord_commands.answer_mitglied(flow.db, DISCORD_ID, "https://lionsquad.at"))["content"] == discord_commands.NOT_LINKED
     unlinked = await discord_commands.answer_verknuepfen(flow.db, DISCORD_ID, "https://lionsquad.at")
-    assert "Profil → Socials" in unlinked["content"] and unlinked["buttons"] == [{"label": "Konto verknüpfen", "url": "/profile?tab=socials"}]
+    assert "Profil → Socials" in unlinked["content"] and unlinked["buttons"] == [{"label": "Konto verknüpfen", "url": "/mein-bereich/profil?tab=socials"}]
 
     paula = await linked(flow)
     assert "kein Vereinsmitglied" in (await discord_commands.answer_mitglied(flow.db, DISCORD_ID, "https://lionsquad.at"))["content"]
@@ -226,7 +226,7 @@ async def test_an_answer_becomes_a_reply_only_for_the_asking_person(flow):
     raw = {"title": "🏆 Rangliste", "description": "1. Paula", "color": 1, "url": "https://lionsquad.at/seasons/2027", "fields": [], "footer": "Stand: jetzt"}
     kwargs = await discord_bot.answer_kwargs(discord_commands.answer("Hallo", embed=raw, buttons=[{"label": "Rangliste ansehen", "url": "/seasons/2027"}]))
     assert kwargs["ephemeral"] is True and kwargs["content"] == "Hallo"
-    assert kwargs["embed"].title == "🏆 Rangliste" and kwargs["embed"].footer.text == "Stand: jetzt"
+    assert kwargs["embed"].title == "🏆 Rangliste" and kwargs["embed"].footer.text == "THE LION SQUAD - eSPORTS · Stand: jetzt", "Vereinsstil (#2785): Name vor der Fußzeile"
     [button] = kwargs["view"].children
     assert button.url.startswith("http") and button.url.endswith("/seasons/2027")
     assert await discord_bot.answer_kwargs(discord_commands.answer("Nur Text")) == {"ephemeral": True, "content": "Nur Text"}

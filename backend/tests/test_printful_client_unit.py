@@ -836,6 +836,24 @@ async def test_a_mockup_is_requested_and_fetched(client, fake):
     assert sent["catalog_product_id"] == 71 and sent["catalog_variant_ids"] == [4012, 4013]
 
 
+
+@pytest.mark.asyncio
+async def test_mockup_styles_are_read_and_sent_and_each_image_names_its_style(client, fake):
+    """#3010: Stile je Platzierung lesen, im Auftrag als ``mockup_style_ids`` schicken, ``style_id`` je Bild."""
+    styles = await client.mockup_styles(PRODUCT)
+    by_placement = {style.placement: style for style in styles}
+    assert by_placement["front"].view_name == "Front" and by_placement["back"].view_name == "Back"
+    assert by_placement["back"].technique == "dtg" and by_placement["back"].variant_ids is None
+    back_style = by_placement["back"].id
+    back = Placement(placement="back", technique="dtg", file_url="https://lsw.example.test/druck/schrift-v1.png")
+    task = await client.create_mockup_task(PRODUCT, (SHIRT_M,), (FRONT, back), style_ids=(back_style,))
+    done = await client.get_mockup_task(task.id)
+    sent = fake.calls_to("createMockupGeneratorTasks")[0]["body"]["products"][0]
+    assert sent["mockup_style_ids"] == [back_style]
+    assert {image.style_id for image in done.mockups} == {back_style}
+    with pytest.raises(ValueError):
+        await client.create_mockup_task(PRODUCT, (SHIRT_M,), (FRONT,), style_ids=[back_style])
+
 # ---------------------------------------------------------------- Webhook-Signatur
 
 def test_the_webhook_signature_is_checked_over_the_raw_body():

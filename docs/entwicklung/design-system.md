@@ -108,6 +108,44 @@ die Klasse fehlt im CSS. Gemeinte Zwischenwerte stehen als `/[0.12]` da. Wächte
 Pole (`--tls-pole`, Pink) und schnellste Runde (`--tls-fastest`, Violett) stehen als Rollen in `styles/system.css` –
 nur für diese beiden Auszeichnungen.
 
+## Kartenarten (#1310)
+
+Höchstens eine Ebene Rahmen. Innen trennen Linien (`divide-y divide-white/10`, `border-t border-white/10`) oder Abstand –
+kein Rahmen im Rahmen, kein umrandetes Schild in einer umrandeten Zeile. Drei Arten, Bausteine in
+`components/tls/Karten.jsx`:
+
+| Art | Baustein | Klassen | Wofür |
+| --- | --- | --- | --- |
+| Fläche | `Surface` | `tls-surface` + `bg-surface-2` (`SURFACE_CLASSES`) | Listen und Inhalte: ohne Rahmen, hebt sich nicht |
+| Rahmen | `FrameCard` | `tls-card` + 1 px Rahmen (`FRAME_CLASSES`) | alles zum Anklicken: hebt sich unter der Maus (#1071) |
+| Bühne | `stage` an beiden | `tls-surface--stage` bzw. `tls-card--stage` + Verlauf (`STAGE_CLASSES`) | das Wichtigste: Verlauf aus dem Vereinsblau, höchstens eine je Seite |
+
+- Die Fläche trägt nie `tls-card`: Karten-Deko der Saisons hängt nur an Karten, die sich heben
+  (`seasons/cardLift.js`, `LIFTING_CLASS`). Der Anker `data-season-anchor="card"` darf an Flächen bleiben.
+- Das Aussehen kommt nur aus Tailwind-Klassen, die es im Start-CSS schon gibt – das Start-CSS liegt an seiner Grenze
+  (`frontend/PERFORMANCE_BUDGETS.md`). `tls-surface` und die `--stage`-Klassen sind Kennzeichen ohne eigene Regeln.
+- Farben nur über die Flächen-Stufen (`--tls-surface-*`, `bg-surface-1`) – so stellt die Markenlinie (#2784) sie an einer
+  Stelle um.
+- Wächter: `e2e/kasten-im-kasten.spec.js` zählt auf Startseite, Turnier, Dashboard, Mitgliederbereich, Event und Profil
+  bei 390 und 1440 px jedes Element mit Rahmen in einem Element mit Rahmen (Formularfelder und `tls-btn` zählen nicht).
+  Die Zahl steht in `e2e/kasten-im-kasten.json` und darf nur sinken: Wer eine Stelle umbaut, senkt die Grundlinie im
+  selben PR. `KASTEN_ZAEHLEN=1` schreibt die Funde ins Protokoll. Dazu höchstens eine Bühne je Seite.
+
+## Spiel-Plakette (#1317)
+
+Jedes Spiel steht als Kürzel auf seiner Farbe: `components/tls/GamePlaque.jsx` (Größen 20, 24, 34, 44 px, Ecken 6 px,
+Verlauf 135° zu einem dunkleren Ton, Outfit 800, feine helle Innenlinie). `GamePlaquePill` setzt den Namen in einer Pille
+daneben. Die Logik steht in `lib/gamePlaque.js`.
+
+- Das Kürzel ist der Kurzname des Spiels (am besten bis 4 Zeichen, länger wird kleiner); ohne Kurzname die
+  Anfangsbuchstaben des Namens. Für Vorleseprogramme der volle Name. Steht der Name schon daneben: `decorative`.
+- Die Farbe legt die Verwaltung fest (Spiel → Allgemein → Plakette, `games.plaque_color`). Leer: eine ruhige Ersatzfarbe
+  aus der Spiel-ID (`backend/services/game_plaque.py`), dieselbe Rechnung in Web und Server, `lib/gamePlaque.test.js`
+  prüft das. Die Ersatzfarben meiden die Farb-Rollen.
+- Der Server liefert `plaque_color` aufgelöst überall mit, wo ein Spiel mitkommt (Turnierliste und -seite, Kalender,
+  Profil, Dashboard, News, „Was wir spielen“).
+- Erreicht Weiß auf der Farbe keine 4,5 : 1, schreibt die Plakette dunkel – die Verwaltung sagt das beim Wählen.
+
 ## Zustands-Schilder (#1306)
 
 Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` (Rohstatus) und `PhaseBadge`
@@ -182,6 +220,36 @@ PhaseBadge, Server (`models.py`, `public_phase.py`) und Aufrufern eine Art und e
 rechnet jede Art und Spielart auf Grund und Fläche 1 bis 3 und auf einem weißen Bild nach (mindestens 4,5 : 1).
 Playwright: `e2e/zustands-schilder.spec.js` (alle zehn Arten auf Startseite, Dashboard, den Stationen der Turnierleitung
 und der öffentlichen Turnierseite).
+
+## Seitenrahmen und Abstände (#1309)
+
+Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeile und Inhalt nehmen `tls-container`
+(`frontend/src/styles/system.css`): bis 1792 px breit (#426), mittig, Rand `--tls-edge` – 16 px am Handy, 24 px ab
+640 px, 20 px in der kompakten Kopfzeile (1024–1439 px) und 32 px ab 1440 px.
+
+- **Textseiten** werden schmaler, aber nicht eingerückt: im `tls-container` ein Kasten `tls-read` (720 px, links).
+  Kein `max-w-3xl … max-w-6xl` mit `mx-auto` mehr auf öffentlichen Seiten und im Mitgliederbereich – ein schmaler
+  Kasten ohne `mx-auto` (links an der Kante) ist erlaubt.
+- **Abstände** nur aus der Reihe 8 · 16 · 24 · 32 · 48 · 72 px (Tailwind `2 · 4 · 6 · 8 · 12 · 18`). Zwischen
+  Abschnitten `tls-section`: 48 px am Handy, 72 px ab 1024 px. Innen: Symbol zu Text 8, in der Karte 16, Karte zu
+  Karte 24, Titel zu Inhalt 32.
+- **Kein Springen** beim Seitenwechsel: alle Seiten teilen Kante und Rand. `scrollbar-gutter: stable` ist bewusst
+  nicht gesetzt – mit offenem Dialog bliebe rechts ein 15 px breiter Streifen ohne Abdunkelung.
+- Die Verwaltung hat ihr eigenes Gerüst (`AdminLayout.jsx`) und bleibt.
+
+Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
+aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
+höchstens 1 px daneben; erstes Vorstands-Porträt an der Kante; Abschnittsabstand bei 390 und 1440 px; mit `SHOT_DIR=…`
+Bilder je Seite). Bildvergleich: `e2e/bildvergleich/vereinsseiten.spec.js` („Über uns“ und Vorstand bei 390, 768, 1440
+und 2560 px, [Bildvergleich](bildvergleich.md)).
+Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mitglied werden“ (Teil 1) sowie die
+Textseiten (Teil 2): Datenschutz, Impressum, Nutzungsbedingungen und „Neu“ in `tls-read`; FAQ, Hilfe-Thema und Kontakt
+behalten ihre Breite (`max-w-4xl`, Raster, Bilder, Formular), stehen aber links an der Kante. Teil 3: Partner, Saison,
+aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Serien links mit eigener Breite; leere
+Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
+Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
+Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
+und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
 
 ## Lesetext (#1308)
 
@@ -321,7 +389,7 @@ Dieselben Fälle für Web, Server und App: `docs/date-cases.json` (Sommerzeit, M
 Zeiträume über Monats- und Jahresgrenzen). Wächter: `lib/dateForms.test.js` (keine eigenen Datumsformen in `src/`,
 Ausnahmen mit Grund, die noch abweichen müssen; `Intl.DateTimeFormat` mit Tag oder Monat in jedem Gebietsschema außer
 den ISO-Schlüsseln `en-CA`/`sv-SE`) und `backend/tests/test_date_text_inventory_unit.py` (kein `%d.%m`, `%-d.%-m`,
-`%d. %B`, `{tag}.{monat}`, `"{}.{}.".format(...)` außerhalb der amtlichen Stellen). Advent-Sonderformen folgen in #2619. Tests mit Datums-Texten laufen mit fester Uhr: `runAtTestClock()` aus `src/testClock.js`, in Playwright
+`%d. %B`, `{tag}.{monat}`, `"{}.{}.".format(...)` außerhalb der amtlichen Stellen). Der Adventkalender nutzt die Form seit #2619 auch („öffnet sich am Sa 5. Dezember · 06:00“). Tests mit Datums-Texten laufen mit fester Uhr: `runAtTestClock()` aus `src/testClock.js`, in Playwright
 `page.clock.install`.
 
 ### Gespeicherte Zeitpunkte (#1568)
@@ -334,7 +402,7 @@ Skript **liest nur** – kein Schreibzugriff, keine Migration, kein Index. Beisp
 
 ```bash
 docker compose exec backend python scripts/zeitwerte_zaehlen.py
-docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwerte-bericht.json
 ```
 
 Die Tabelle je Sammlung.Feld (mit Zone, ohne Zone, reiner Tag, BSON-Datum, leer, unlesbar) steht auf stderr, der

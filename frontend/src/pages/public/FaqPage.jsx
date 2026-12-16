@@ -223,86 +223,88 @@ export default function FaqPage() {
 
   return (
     <PublicLayout>
-      <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 md:py-12 lg:px-8" data-testid="faq-page">
-        <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ" }]} />
-        <p className="mt-4 tls-type-label text-brand">FAQ</p>
-        <h1 className="mt-2 tls-type-title"><ShortCaps>So geht&apos;s</ShortCaps></h1>
-        <p className="mt-3 max-w-2xl text-white/70">Kurze Antworten und Anleitungen mit Bildern. Jeder Schritt hat einen eigenen Link, den du weiterschicken kannst.</p>
+      <div className="tls-container tls-section">
+        <article className="max-w-4xl" data-testid="faq-page">
+          <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ" }]} />
+          <p className="mt-4 tls-type-label text-brand">FAQ</p>
+          <h1 className="mt-2 tls-type-title"><ShortCaps>So geht&apos;s</ShortCaps></h1>
+          <p className="mt-3 max-w-2xl text-white/70">Kurze Antworten und Anleitungen mit Bildern. Jeder Schritt hat einen eigenen Link, den du weiterschicken kannst.</p>
 
-        <div className="relative mt-8" role="search">
-          <label htmlFor="faq-search" className="mb-2 block tls-type-label text-white/55">FAQ durchsuchen</label>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45" aria-hidden="true" />
-            <input id="faq-search" type="search" value={query} onChange={(event) => setParam("q", event.target.value)} data-testid="faq-search"
-              placeholder="Frage oder Stichwort, z. B. Check-in"
-              className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-white/40 focus:border-brand focus:outline-none" />
-            {query ? (
-              <button type="button" onClick={() => setParam("q", "")} aria-label="Suche leeren" data-testid="faq-search-clear"
-                className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-white/55 hover:text-white">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : null}
+          <div className="relative mt-8" role="search">
+            <label htmlFor="faq-search" className="mb-2 block tls-type-label text-white/55">FAQ durchsuchen</label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45" aria-hidden="true" />
+              <input id="faq-search" type="search" value={query} onChange={(event) => setParam("q", event.target.value)} data-testid="faq-search"
+                placeholder="Frage oder Stichwort, z. B. Check-in"
+                className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-white/40 focus:border-brand focus:outline-none" />
+              {query ? (
+                <button type="button" onClick={() => setParam("q", "")} aria-label="Suche leeren" data-testid="faq-search-clear"
+                  className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-white/55 hover:text-white">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
 
-        {/* Vorgelesen wird nur die Zahl der Treffer - die Zeile steht immer da, damit die Ansage auch beim ersten Tippen kommt. */}
-        <p className="sr-only" aria-live="polite" data-testid="faq-results-ansage">
-          {searching ? (results.length ? mehrzahl(results.length, "Treffer", "Treffer") : "Nichts gefunden") : ""}
-        </p>
-        {searching ? (
-          <section className="mt-6" data-testid="faq-results">
-            <h2 className="tls-type-label text-white/50">
-              {results.length ? mehrzahl(results.length, "Treffer", "Treffer") : "Nichts gefunden"}
-            </h2>
-            {results.length ? (
-              <ul className="mt-3 divide-y divide-white/10 border-y border-white/10">
-                {results.map((treffer) => <Treffer key={`${treffer.art}-${treffer.id}`} treffer={treffer} />)}
+          {/* Vorgelesen wird nur die Zahl der Treffer - die Zeile steht immer da, damit die Ansage auch beim ersten Tippen kommt. */}
+          <p className="sr-only" aria-live="polite" data-testid="faq-results-ansage">
+            {searching ? (results.length ? mehrzahl(results.length, "Treffer", "Treffer") : "Nichts gefunden") : ""}
+          </p>
+          {searching ? (
+            <section className="mt-6" data-testid="faq-results">
+              <h2 className="tls-type-label text-white/50">
+                {results.length ? mehrzahl(results.length, "Treffer", "Treffer") : "Nichts gefunden"}
+              </h2>
+              {results.length ? (
+                <ul className="mt-3 divide-y divide-white/10 border-y border-white/10">
+                  {results.map((treffer) => <Treffer key={`${treffer.art}-${treffer.id}`} treffer={treffer} />)}
+                </ul>
+              ) : (
+                <p className="mt-2 text-white/65" data-testid="faq-no-results">Probier ein anderes Wort oder schau unten in die Bereiche.</p>
+              )}
+            </section>
+          ) : (
+            <section className="mt-10" aria-labelledby="faq-haeufig-titel" data-testid="faq-haeufig">
+              <h2 id="faq-haeufig-titel" className="tls-type-section text-white">Häufige Fragen</h2>
+              <ul className="mt-3 border-t border-white/10">
+                {haeufig.map((frage) => (
+                  <FrageEintrag key={frage.id} frage={frage} offen={offeneFragen.has(frage.id)} bereich={faqBereich(frage.bereich)?.titel}
+                    onToggle={() => setOffeneFragen((set) => toggleIn(set, frage.id))} />
+                ))}
               </ul>
-            ) : (
-              <p className="mt-2 text-white/65" data-testid="faq-no-results">Probier ein anderes Wort oder schau unten in die Bereiche.</p>
-            )}
-          </section>
-        ) : (
-          <section className="mt-10" aria-labelledby="faq-haeufig-titel" data-testid="faq-haeufig">
-            <h2 id="faq-haeufig-titel" className="tls-type-section text-white">Häufige Fragen</h2>
-            <ul className="mt-3 border-t border-white/10">
-              {haeufig.map((frage) => (
-                <FrageEintrag key={frage.id} frage={frage} offen={offeneFragen.has(frage.id)} bereich={faqBereich(frage.bereich)?.titel}
-                  onToggle={() => setOffeneFragen((set) => toggleIn(set, frage.id))} />
+            </section>
+          )}
+
+          <section className="mt-12" aria-labelledby="faq-bereiche-titel" data-testid="faq-bereiche">
+            <h2 id="faq-bereiche-titel" className="tls-type-section text-white">Alle Bereiche</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Für wen?" data-testid="faq-rollen">
+              <span className="mr-1 tls-type-label text-white/50" aria-hidden="true">Für</span>
+              {[{ id: "", label: "Alle" }, ...rollen].map((row) => {
+                const aktiv = rolle === row.id;
+                return (
+                  <button key={row.id || "alle"} type="button" aria-pressed={aktiv} onClick={() => setParam("rolle", row.id)} data-testid={`faq-rolle-${row.id || "alle"}`}
+                    className={`min-h-[44px] rounded-full border px-3 tls-type-label sm:px-4 transition-colors motion-reduce:transition-none ${
+                      aktiv ? "border-brand bg-brand text-black" : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"}`}>
+                    {row.label}
+                  </button>
+                );
+              })}
+            </div>
+            <ul className="mt-4 divide-y divide-white/10 rounded-sm border border-white/10 bg-[#0B0B0C]" data-testid="faq-bereich-liste">
+              {bereiche.map(({ bereich, inhalt }) => (
+                <BereichZeile key={bereich.id} bereich={bereich} inhalt={inhalt} offen={offeneBereiche.has(bereich.id)}
+                  onToggle={() => setOffeneBereiche((set) => toggleIn(set, bereich.id))}
+                  offeneFragen={offeneFragen} onFrage={(id) => setOffeneFragen((set) => toggleIn(set, id))} />
               ))}
             </ul>
+            {!bereiche.length ? <p className="mt-3 text-white/60" data-testid="faq-bereiche-leer">Für diese Auswahl gibt es noch nichts.</p> : null}
           </section>
-        )}
 
-        <section className="mt-12" aria-labelledby="faq-bereiche-titel" data-testid="faq-bereiche">
-          <h2 id="faq-bereiche-titel" className="tls-type-section text-white">Alle Bereiche</h2>
-          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Für wen?" data-testid="faq-rollen">
-            <span className="mr-1 tls-type-label text-white/50" aria-hidden="true">Für</span>
-            {[{ id: "", label: "Alle" }, ...rollen].map((row) => {
-              const aktiv = rolle === row.id;
-              return (
-                <button key={row.id || "alle"} type="button" aria-pressed={aktiv} onClick={() => setParam("rolle", row.id)} data-testid={`faq-rolle-${row.id || "alle"}`}
-                  className={`min-h-[44px] rounded-full border px-3 tls-type-label sm:px-4 transition-colors motion-reduce:transition-none ${
-                    aktiv ? "border-brand bg-brand text-black" : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"}`}>
-                  {row.label}
-                </button>
-              );
-            })}
-          </div>
-          <ul className="mt-4 divide-y divide-white/10 rounded-sm border border-white/10 bg-[#0B0B0C]" data-testid="faq-bereich-liste">
-            {bereiche.map(({ bereich, inhalt }) => (
-              <BereichZeile key={bereich.id} bereich={bereich} inhalt={inhalt} offen={offeneBereiche.has(bereich.id)}
-                onToggle={() => setOffeneBereiche((set) => toggleIn(set, bereich.id))}
-                offeneFragen={offeneFragen} onFrage={(id) => setOffeneFragen((set) => toggleIn(set, id))} />
-            ))}
-          </ul>
-          {!bereiche.length ? <p className="mt-3 text-white/60" data-testid="faq-bereiche-leer">Für diese Auswahl gibt es noch nichts.</p> : null}
-        </section>
-
-        <p className="mt-10 tls-type-small text-white/55">
-          Nicht gefunden, was du suchst? <Link to="/contact" className="text-brand underline underline-offset-2">Schreib uns</Link>.
-        </p>
-      </article>
+          <p className="mt-10 tls-type-small text-white/55">
+            Nicht gefunden, was du suchst? <Link to="/contact" className="text-brand underline underline-offset-2">Schreib uns</Link>.
+          </p>
+        </article>
+      </div>
     </PublicLayout>
   );
 }

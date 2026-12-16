@@ -416,6 +416,10 @@ async def with_areas(user: dict) -> dict:
     from services.duty_shift_wishes import has_duty_or_invite
 
     doc["has_duty_roster"] = await has_duty_or_invite(get_db(), user)
+    # Zwei-Faktor im Adminbereich Pflicht oder nur empfohlen (#2954) - auch gleich nach dem Login, ohne ``/me``.
+    from services.admin_mfa_policy import refresh as admin_mfa_enforced
+
+    doc["admin_mfa_enforced"] = await admin_mfa_enforced(get_db())
     doc.pop("_areas", None)
     return doc
 
@@ -1537,11 +1541,17 @@ async def mfa_status(user: dict = Depends(get_current_user)):
         {"id": user["id"]},
         {"_id": 0, "mfa_recovery_code_hashes": 1},
     ) or {}
+    from services.admin_mfa_policy import refresh as admin_mfa_enforced
     from services.permissions import MFA_AREAS, areas_for
+
+    has_admin_area = bool(MFA_AREAS & await areas_for(user))
+    enforced = await admin_mfa_enforced(db)
     return {
-        # Pflicht ist Zwei-Faktor für jeden Adminbereich außer Moderation - egal, ob er aus der
-        # Rolle, einer Freigabe, einem Vorstandsposten oder einer Dolibarr-Funktion kommt.
-        "required_for_admin": bool(MFA_AREAS & await areas_for(user)),
+        # Zwei-Faktor gilt für jeden Adminbereich außer Moderation - egal, ob er aus der Rolle, einer Freigabe, einem
+        # Vorstandsposten oder einer Dolibarr-Funktion kommt. Pflicht nur, solange der Schalter an ist (#2954), sonst
+        # empfohlen.
+        "required_for_admin": has_admin_area and enforced,
+        "recommended_for_admin": has_admin_area and not enforced,
         "enabled": bool(user.get("mfa_enabled")),
         "session_verified": bool(user.get("auth_mfa_verified")),
         "recovery_codes_remaining": len(secret_state.get("mfa_recovery_code_hashes") or []),

@@ -60,8 +60,14 @@ MAX_CART_QUANTITY = 20
 DEFAULT_CART_MAX_QUANTITY = 20
 DEFAULT_CART_EXPIRY_DAYS = 30
 MAX_CART_EXPIRY_DAYS = 365
+# Zahlungserinnerungen (#1722, #1706 „Zahlungsbedingungen“): nach wie vielen Tagen ab Rechnung erinnert wird. Vorgabe
+# 10 und 17 (Entscheidung Obmann 07.12.2026), leer heißt „keine Erinnerung“. Jede Bestellung friert die Tage beim
+# Bestellen ein - eine Änderung wirkt nur auf neue Bestellungen.
+DEFAULT_REMINDER_DAYS = (10, 17)
+MAX_REMINDERS = 3
+MAX_REMINDER_DAY = 60
 UPDATE_FIELDS = ("stage", "orders_to_printful", "public_markup_cents", "fallback_shipping_cents", "min_price_cents",
-                 "price_tolerance_cents", "cart_max_quantity", "cart_expiry_days")
+                 "price_tolerance_cents", "cart_max_quantity", "cart_expiry_days", "payment_reminder_days")
 
 
 class ShopForbidden(ShopError):
@@ -88,6 +94,18 @@ def _tolerance(value: Any) -> int:
     return DEFAULT_PRICE_TOLERANCE_CENTS if usable is None else usable
 
 
+def reminder_days(value: Any) -> list[int] | None:
+    """Erinnerungstage: höchstens ``MAX_REMINDERS`` verschiedene ganze Tage von 1 bis ``MAX_REMINDER_DAY``, aufsteigend.
+    ``None`` bei Unsinn."""
+    if not isinstance(value, (list, tuple)) or len(value) > MAX_REMINDERS:
+        return None
+    if any(isinstance(day, bool) or not isinstance(day, int) or not 1 <= day <= MAX_REMINDER_DAY for day in value):
+        return None
+    if len(set(value)) != len(value):
+        return None
+    return sorted(value)
+
+
 def _tax_cleared(value: Any) -> dict | None:
     if not isinstance(value, dict) or not value.get("at"):
         return None
@@ -111,6 +129,8 @@ def normalized(raw: dict | None) -> dict:
         or DEFAULT_CART_MAX_QUANTITY,
         "cart_expiry_days": _cents(raw.get("cart_expiry_days"), minimum=1, maximum=MAX_CART_EXPIRY_DAYS)
         or DEFAULT_CART_EXPIRY_DAYS,
+        "payment_reminder_days": list(DEFAULT_REMINDER_DAYS) if reminder_days(raw.get("payment_reminder_days")) is None
+        else reminder_days(raw.get("payment_reminder_days")),
         "tax_cleared": _tax_cleared(raw.get("tax_cleared")),
         # Vorab-Prüfung (#1719): vom Superadmin abgeschaltete Regeln mit Grund - sonst gilt jede Regel.
         "precheck_off": {str(key): value for key, value in (raw.get("precheck_off") or {}).items()
@@ -285,6 +305,11 @@ async def update(db, changes: dict, *, actor: dict, is_superadmin: bool, reason:
             raise ShopError(f"Höchste Menge je Position: 1 bis {MAX_CART_QUANTITY}.")
         if field == "cart_expiry_days" and _cents(value, minimum=1, maximum=MAX_CART_EXPIRY_DAYS) is None:
             raise ShopError(f"Warenkorb verfällt nach 1 bis {MAX_CART_EXPIRY_DAYS} Tagen.")
+        if field == "payment_reminder_days":
+            value = reminder_days(value)
+            if value is None:
+                raise ShopError(f"Erinnerungen: bis zu {MAX_REMINDERS} verschiedene Tage von 1 bis {MAX_REMINDER_DAY} "
+                                "- oder keine.")
         if current[field] != value:
             after[field] = value
     if not after:
@@ -455,6 +480,7 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
             "min_price_cents": config["min_price_cents"],
             "price_tolerance_cents": config["price_tolerance_cents"],
             "cart_max_quantity": config["cart_max_quantity"], "cart_expiry_days": config["cart_expiry_days"],
+            "payment_reminder_days": config["payment_reminder_days"],
             "shipping_countries": list(SHIPPING_COUNTRIES),
             "tax_cleared": ({"at": tax["at"], "by": names.get(tax.get("by"), "unbekannt"), "reason": tax.get("reason")}
                             if tax else None),
@@ -472,5 +498,6 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
                    "can_edit_access": can_edit_access},
         "limits": {"public_markup_cents": MAX_PUBLIC_MARKUP_CENTS, "fallback_shipping_cents": MAX_FALLBACK_SHIPPING_CENTS,
                    "min_price_cents": MAX_MIN_PRICE_CENTS, "price_tolerance_cents": MAX_PRICE_TOLERANCE_CENTS,
-                   "cart_max_quantity": MAX_CART_QUANTITY, "cart_expiry_days": MAX_CART_EXPIRY_DAYS},
+                   "cart_max_quantity": MAX_CART_QUANTITY, "cart_expiry_days": MAX_CART_EXPIRY_DAYS,
+                   "payment_reminders": MAX_REMINDERS, "payment_reminder_day": MAX_REMINDER_DAY},
     }

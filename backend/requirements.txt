@@ -5,8 +5,8 @@ cryptography==50.0.2
 defusedxml==0.7.1
 email-validator==2.4.0
 dnspython==2.9.2
-fastapi==0.165.1
-google-auth==2.63.3
+fastapi==0.167.0
+google-auth==2.63.5
 aiohttp==3.14.5
 discord.py==2.7.1
 httpx==0.29.0
@@ -20,13 +20,16 @@ pillow==13.0.0
 pillow-heif==1.9.0
 pydantic==2.14.4
 PyJWT==2.15.1
-pymongo==4.20.2
+pymongo==4.20.3
+# Vorschau und Bildschirm-Fassung der Druck-PDFs (#2781): PDFium rastert das Druck-PDF (Apache-2.0/BSD-3, ohne
+# Systembibliothek). Bewusst nicht PyMuPDF - AGPL passt nicht zur Lizenz des Repos.
+pypdfium2==5.15.2
 python-dotenv==1.2.4
 python-multipart==0.0.34
 # Zweiter Leser für Ergebnis-Bilder (#2018): RapidOCR (Apache-2.0) über onnxruntime, das Modell PP-OCRv6 small
 # (Apache-2.0) lädt das Dockerfile. Abhängigkeiten von RapidOCR fest: omegaconf, shapely (BSD-3-Clause), pyclipper,
 # colorlog, six, PyYAML (MIT), tqdm (MPL-2.0/MIT).
-rapidocr==3.10.0
+rapidocr==3.10.1
 omegaconf==2.4.0
 shapely==2.2.0
 pyclipper==1.4.0
@@ -37,9 +40,9 @@ tqdm==4.70.1
 rawpy==0.28.0
 reportlab==4.5.1
 requests==2.34.2
-resend==2.56.3
+resend==2.57.1
 # SVG-Logos (#1952): PNG-Fassung ohne Systembibliothek (resvg-py MIT, resvg Apache-2.0 OR MIT)
 resvg-py==0.5.0
 starlette==1.10.0
-uvicorn==0.55.0
+uvicorn==0.56.0
 webauthn==3.0.1

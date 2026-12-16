@@ -83,7 +83,7 @@ async def test_seen_is_set_read_and_idempotent(flow):
     person = await flow.add_user()
     # Nur lesen legt nichts an: ohne Meldung eines Geräts ist alles Altbestand.
     before = await state(flow, person)
-    assert before == {"since": None, "unseen": [], "reasons": {}, "level": LEVEL, "recount_seen": []}
+    assert before == {"since": None, "unseen": [], "reasons": {}, "level": LEVEL, "recount_seen": [], "recount": None}
     assert await flow.db.ceremony_seen.count_documents({}) == 0
     first = await start(flow, person)
     assert first["since"] and first["unseen"] == [] and first["level"] == LEVEL and first["recount_seen"] == []
@@ -283,3 +283,17 @@ async def test_many_old_awards_do_not_hide_a_new_one(flow):
     unseen = (await state(flow, other))["unseen"]
     assert unseen[0] == "neu_1"
     assert len(unseen) == achievement_ceremony.MAX_UNSEEN
+
+
+@pytest.mark.asyncio
+async def test_state_tells_the_recount_so_the_catalog_can_stay_unloaded(flow):
+    """#1804: Der Stand nennt die Neuberechnung wie /me - ist nichts offen, braucht die Website den Katalog nicht."""
+    from services import achievement_recount
+    person = await flow.add_user()
+    # Ohne Zeile und ohne Neuberechnung: der Stand sagt es ausdrücklich (None), statt das Feld wegzulassen.
+    before = await state(flow, person)
+    assert "recount" in before and before["recount"] is None
+    await flow.db.settings.insert_one({"id": achievement_recount.SETTING_ID, "marker": "r-1804", "finish": {"phase": "done"}})
+    started = await start(flow, person)
+    assert started["recount"] == {"marker": "r-1804", "finished": True}
+    assert (await state(flow, person))["recount"] == {"marker": "r-1804", "finished": True}

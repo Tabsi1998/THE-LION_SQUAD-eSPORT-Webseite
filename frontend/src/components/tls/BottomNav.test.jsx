@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-// Die Handy-Leiste (#1143, #1144): dieselben fünf Einträge wie die App - Home · Events · Community · Verein · Profil.
+// Die Handy-Leiste (#1143, #1144): dieselben fünf Einträge wie die App - Home · Events · Community · Verein · Mein Bereich (#2580, vorher „Profil“).
 // Der aktive Eintrag leuchtet auf allen seinen Seiten; ein Tipp darauf bringt auf der Übersicht ganz nach oben.
 
 const authState = { user: null };
@@ -24,20 +24,20 @@ beforeEach(() => {
   unread.value = 0;
 });
 
-test("Gast: fünf Einträge, Profil führt zur Anmeldung", () => {
+test("Gast: fünf Einträge, Einstellungen führt zur Anmeldung (#2753)", () => {
   renderAt("/");
   const links = ["home", "events", "community", "verein", "profile"].map((key) => screen.getByTestId(`bottom-nav-${key}`));
-  expect(links.map((link) => link.textContent)).toEqual(["Start", "Events", "Community", "Verein", "Profil"]);
+  expect(links.map((link) => link.textContent)).toEqual(["Start", "Events", "Community", "Verein", "Einstellungen"]);
   expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/events", "/community", "/verein", "/login"]);
   expect(screen.getByTestId("bottom-nav-home")).toHaveAttribute("aria-current", "page");
 });
 
-test("angemeldet: Home ist das Dashboard, Profil führt nach Mein Bereich, an Community die Zahl der ungelesenen Chats", () => {
+test("angemeldet: Home ist das Dashboard, Einstellungen führt nach /einstellungen, an Community die Zahl der ungelesenen Chats", () => {
   authState.user = { id: "u-1", username: "neonfalke" };
   unread.value = 3;
   renderAt("/dashboard");
   expect(screen.getByTestId("bottom-nav-home")).toHaveAttribute("href", "/dashboard");
-  expect(screen.getByTestId("bottom-nav-profile")).toHaveAttribute("href", "/mein-bereich");
+  expect(screen.getByTestId("bottom-nav-profile")).toHaveAttribute("href", "/einstellungen");
   expect(screen.getByTestId("bottom-nav-community-count")).toHaveTextContent("3");
   expect(screen.getByTestId("bottom-nav-community")).toHaveAttribute("aria-label", "Community, 3 ungelesene Chats");
 });
@@ -61,8 +61,8 @@ test("der aktive Eintrag je Adresse", () => {
     "/profile": "profile",
     "/account/invoices": "profile",
     "/u/me": "profile",
-    "/mein-bereich": "profile",
-    "/mein-bereich/verein/versammlungen": "profile",
+    "/einstellungen": "profile",
+    "/einstellungen/verein/versammlungen": "profile",
   };
   for (const [path, key] of Object.entries(cases)) expect([path, activeSection(path)]).toEqual([path, key]);
   // Das eigene Profil gehört zu Profil, fremde Profile zu Community.

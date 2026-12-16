@@ -21,7 +21,7 @@ import { api } from "../../lib/api";
 import { formatDate, formatMembershipStatus, formatMembershipType, formatRole, placeParts } from "../../lib/format";
 import { groupSponsorsByTier } from "../../lib/sponsors";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { ClubReference, LineageItem, ReferenceSummaryData, SeasonTarget, Showcase } from "../../lib/references";
 import { partnerSeries } from "../../lib/seriesPartners";
 
@@ -49,7 +49,7 @@ const SECTION_INTRO: Record<SectionKey, string> = {
   partners: "Vereine und Projekte, mit denen wir zusammenarbeiten.",
   events: "Kommende Termine des Vereins.",
   benefits: "Was dir die Mitgliedschaft bringt.",
-  references: "Externe Turniere und Ligen, bei denen THE LION SQUAD angetreten ist.",
+  references: "Externe Turniere und Ligen, bei denen THE LION SQUAD - eSPORTS angetreten ist.",
   profiles: "Öffentliche Spielerprofile der Community.",
 };
 
@@ -178,6 +178,10 @@ function sectionHasData(section: SectionKey, data: Record<string, unknown[]>): b
   return Array.isArray(data[section]) && data[section].length > 0;
 }
 
+// Nur ein eigenes Banner zählt: dieselbe Adresse wie das Logo wäre dasselbe Bild (TAB-548).
+const ownBanner = (sponsor: { banner_url?: string | null; logo_url?: string | null }) =>
+  sponsor.banner_url && sponsor.banner_url !== sponsor.logo_url ? sponsor.banner_url : null;
+
 // Stufen wie auf der Webseite: Hauptsponsor volle Breite, Bronze zu viert, Logos
 // ohne Boxen auf dem dunklen Grund (#244).
 function Sponsors({ items }: { items: any[] }) {
@@ -198,21 +202,25 @@ function Sponsors({ items }: { items: any[] }) {
                   accessibilityLabel={href ? `${sponsor.name} – Website öffnen` : sponsor.name}
                   accessibilityRole={href ? "link" : "image"}
                 >
-                  {sponsor.banner_url ? (
+                  {/* Eine Kachel, ein Bild (TAB-745, wie im Web): mit eigenem Banner nur das Banner, sonst das Logo. */}
+                  {ownBanner(sponsor) ? (
                     <View style={[styles.sponsorBanner, { height: tier.bannerHeight }]} testID={`sponsor-banner-${sponsor.id}`}>
-                      <MediaImage uri={sponsor.banner_url} resizeMode="contain" style={styles.sponsorBannerImage} />
+                      <MediaImage uri={ownBanner(sponsor)} resizeMode="contain" style={styles.sponsorBannerImage} />
                     </View>
-                  ) : null}
-                  <MediaImage
-                    uri={sponsor.logo_url}
-                    resizeMode="contain"
-                    style={[styles.sponsorLogo, { height: sponsor.banner_url ? Math.round(tier.logoHeight * 0.6) : tier.logoHeight }]}
-                    fallback={
-                      <Body style={styles.sponsorFallback} numberOfLines={2}>
-                        {sponsor.name || "?"}
-                      </Body>
-                    }
-                  />
+                  ) : (
+                    <View style={styles.sponsorLogoBox} testID={`sponsor-logo-${sponsor.id}`}>
+                      <MediaImage
+                        uri={sponsor.logo_url}
+                        resizeMode="contain"
+                        style={[styles.sponsorLogo, { height: tier.logoHeight }]}
+                        fallback={
+                          <Body style={styles.sponsorFallback} numberOfLines={2}>
+                            {sponsor.name || "?"}
+                          </Body>
+                        }
+                      />
+                    </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -256,7 +264,7 @@ function Partners({ items, onOpenSeason }: { items: any[]; onOpenSeason: (target
                   <Heading>{partner.name || partner.display_name || partner.username}</Heading>
                   <Badge label={partner.kind || partner.internal_role || "Partner"} />
                 </View>
-                <Muted>{partner.description || `${partner.country || "Community"} · ${(partner.favorite_games || []).join(", ") || "THE LION SQUAD"}`}</Muted>
+                <Muted>{partner.description || `${partner.country || "Community"} · ${(partner.favorite_games || []).join(", ") || "THE LION SQUAD - eSPORTS"}`}</Muted>
                 {Array.isArray(partner.channels) && partner.channels.length ? (
                   <View style={styles.channelRow}>
                     {(partner.channels as PartnerChannel[]).map((channel, index) => (
@@ -469,13 +477,13 @@ const styles = StyleSheet.create({
   // „Ligen und Serien mit uns“ (#1934).
   partnerSeries: { borderTopColor: colors.border, borderTopWidth: 1, gap: 6, paddingTop: 10 },
   partnerSeasonTitleRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  partnerSeriesHead: { color: colors.muted, fontSize: 11, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
+  partnerSeriesHead: { color: colors.muted, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
   partnerSeason: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 44, paddingVertical: 4 },
   partnerSeasonText: { flex: 1, minWidth: 0 },
-  partnerSeasonEyebrow: { color: colors.muted, fontSize: 11 },
+  partnerSeasonEyebrow: { color: colors.muted, fontSize: typeScale.label },
   partnerSeasonTitle: { color: colors.white, fontSize: 14, fontWeight: "700" },
   partnerSeasonMeta: { color: colors.muted, fontSize: 12 },
-  partnerRunning: { backgroundColor: "rgba(35,170,225,0.14)", borderRadius: 4, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
+  partnerRunning: { backgroundColor: "rgba(35,170,225,0.14)", borderRadius: 4, color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
   channelRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -511,7 +519,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
   },
   link: {
@@ -588,7 +596,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sponsorTierLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -611,8 +619,10 @@ const styles = StyleSheet.create({
   },
   sponsorBanner: {
     borderRadius: radius.lg,
-    marginBottom: 6,
     overflow: "hidden",
+    width: "100%",
+  },
+  sponsorLogoBox: {
     width: "100%",
   },
   sponsorBannerImage: {

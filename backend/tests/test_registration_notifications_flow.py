@@ -62,7 +62,9 @@ async def test_own_registration_confirms_and_staff_changes_are_announced(flow):
 
     registration = await flow.db.tournament_registrations.find_one({"user_id": second["id"]}, {"_id": 0})
     flow.act_as(staff)
-    promoted = await flow.patch(f"/api/tournaments/{tournament['id']}/registrations/{registration['id']}", json={"status": "approved"})
+    # Das Turnier ist voll - die Leitung bestätigt bewusst über die Höchstzahl (#2904).
+    promoted = await flow.patch(f"/api/tournaments/{tournament['id']}/registrations/{registration['id']}",
+                                json={"status": "approved", "allow_overbooking": True})
     assert promoted.status_code == 200, promoted.text
     second_notes = await notes(flow, second)
     latest = second_notes[-1]

@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { Platform } from "react-native";
-import { CALL_GONG_SOUND, PUSH_CHANNELS, PUSH_CHANNEL_SET, RETIRED_CHANNEL_IDS } from "./channels";
+import { CALL_CHANNEL_PLAIN, CALL_GONG_SOUND, PUSH_CHANNELS, PUSH_CHANNEL_SET, RETIRED_CHANNEL_IDS } from "./channels";
 
 // Android-Kanäle (#1138): fünf Kanäle nach der Aufteilung des Betreibers, die alten zwei werden gelöscht, „Aufrufe & Spielstart“
 // bekommt den Gong gleich beim Anlegen. Der Server schickt nur Kennungen, die die App anlegt.
@@ -25,10 +25,14 @@ test("die App legt fünf Kanäle an, der Aufruf-Kanal ist wichtig und gongt, die
     Object.defineProperty(Platform, "OS", { configurable: true, get: () => original });
   }
   const created = mockNotifications.setNotificationChannelAsync.mock.calls.map((call) => (call as unknown[])[0]);
-  expect(created).toEqual(["lion_calls", "lion_tournaments", "lion_chats", "lion_club", "lion_achievements"]);
+  expect(created).toEqual(["lion_calls", "lion_calls_plain", "lion_tournaments", "lion_chats", "lion_club", "lion_achievements"]);
   const calls = (mockNotifications.setNotificationChannelAsync.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
   expect(calls).toMatchObject({ name: "Aufrufe & Spielstart", importance: 5, sound: CALL_GONG_SOUND });
-  expect(PUSH_CHANNELS.map((channel) => channel.name)).toEqual(["Aufrufe & Spielstart", "Turniere & Events", "Chats", "Verein", "Erfolge"]);
+  // Aufruf-Ton „Normaler Ton“ (#1164): ein zweiter Aufruf-Kanal, genauso wichtig und mit derselben Vibration - nur mit
+  // dem Ton des Handys. Android ändert den Ton eines Kanals nie mehr, darum kein Umbau des ersten.
+  const plain = (mockNotifications.setNotificationChannelAsync.mock.calls[1] as unknown[])[1] as Record<string, unknown>;
+  expect(plain).toMatchObject({ name: "Aufrufe & Spielstart (normaler Ton)", importance: 5, sound: "default", vibrationPattern: calls.vibrationPattern });
+  expect(PUSH_CHANNELS.map((channel) => channel.name)).toEqual(["Aufrufe & Spielstart", "Aufrufe & Spielstart (normaler Ton)", "Turniere & Events", "Chats", "Verein", "Erfolge"]);
   expect(mockNotifications.deleteNotificationChannelAsync.mock.calls.map((call) => (call as unknown[])[0])).toEqual(RETIRED_CHANNEL_IDS);
   expect(PUSH_CHANNEL_SET).toBe(2);
 });
@@ -37,7 +41,10 @@ test("der Server kennt genau diese Kanäle", () => {
   const server = fs.readFileSync(path.join(ROOT, "backend/services/push_notifications.py"), "utf8");
   const block = server.slice(server.indexOf("PUSH_CHANNELS = {"), server.indexOf("}", server.indexOf("PUSH_CHANNELS = {")));
   const used = new Set([...block.matchAll(/:\s*"(lion_[a-z_]+)"/g)].map((match) => match[1]));
-  expect([...used].sort()).toEqual(PUSH_CHANNELS.map((channel) => channel.id).sort());
+  // Der zweite Aufruf-Kanal (#1164) hängt am Server nicht an einer Art, sondern an der Wahl des Geräts.
+  expect([...used].sort()).toEqual(PUSH_CHANNELS.map((channel) => channel.id).filter((id) => id !== CALL_CHANNEL_PLAIN).sort());
+  const plain = server.match(/^CALL_CHANNEL_PLAIN = "([a-z_]+)"/m);
+  if (plain) expect(plain[1]).toBe(CALL_CHANNEL_PLAIN);
 });
 
 test("der Gong liegt als WAV in der App und kommt über das Plugin hinein", () => {

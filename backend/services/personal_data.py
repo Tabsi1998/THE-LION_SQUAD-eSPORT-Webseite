@@ -127,6 +127,8 @@ PERSONAL: dict[str, Entry] = {
     "discord_activity": Entry(DELETED, ("discord_activity",)),
     "discord_guild_active": Entry(DELETED, ("discord_activity_servers",)),
     "discord_memberships": Entry(DELETED, ("discord_memberships",)),
+    # Aufstiegs-Meldung (#2238): vorgemerkte und gesendete Aufstiege - Kennung, Rang, Level, Zeitpunkte, ohne Text.
+    "discord_rank_ups": Entry(DELETED, note="Merker je neuem Löwenrang für die Aufstiegs-Meldung im Discord - Rang, Level und Zeitpunkt, ohne Text"),
     "live_streams": Entry(DELETED, note="Zustand nur, solange ein Stream läuft; die Sitzungen stehen unter stream_sessions"),
     "twitch_stream_sessions": Entry(DELETED, ("stream_sessions",)),
     "tournament_stream_announcements": Entry(DELETED, ("stream_announcements",)),
@@ -161,6 +163,10 @@ PERSONAL: dict[str, Entry] = {
     "shop_order_items": Entry(OVERWRITTEN, ("shop_order_items",), "Position einer Bestellung; Gamertag und gedruckte "
                               "Vereinsnummer werden entfernt, der Nachweis der Einwilligung bleibt ohne Nummer"),
     "shop_carts": Entry(DELETED, ("shop_cart",)),
+    "shop_buyer_mockups": Entry(DELETED, ("shop_buyer_mockups",), "Mockup mit dem eigenen Gamertag aus der Kasse "
+                                "(#1710): Bild und Zeile gelöscht (``shop_buyer_mockups.erase_for_user``)"),
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): Größe und Stand; die Bestellung selbst steht unter shop_orders.
+    "club_shirts": Entry(DELETED, ("club_shirt",)),
     # Gamertag-Druckdateien (#1711): das PNG einer Bestellung zeigt den Namen. Testdateien der Finanzen haben kein Konto.
     "shop_gamertag_files": Entry(OVERWRITTEN, ("shop_gamertag_files",),
                                  "Druckdatei mit dem Gamertag bzw. der Vereinsnummer einer Bestellung: Adresse "
@@ -305,6 +311,8 @@ CLUB_CONTENT = frozenset({
     "tournaments",
     # Abstimmungen am Event (#2612): Frage, Antworten, Frist - die Stimmen stehen bei den Daten zur Person.
     "event_polls",
+    # Update-Notizen „Was ist neu“ (#3056): Text des Vereins, nur die Kennung, wer sie angelegt hat; „gelesen“ merkt der Browser.
+    "member_updates",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
     # Kassenabschluss beim Startgeld vor Ort (#2869): je Turnier und Tag Summen bar und Karte, gezähltes Bargeld, Notiz - nur die
@@ -313,11 +321,18 @@ CLUB_CONTENT = frozenset({
     # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
     # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_area_templates",
+    # Turnier-Vorlagen (#1658): Name und Einstellungen eines Turniers ohne Teilnehmer, Spiele und Startgeld - nur die Kennung, wer
+    # angelegt bzw. geändert hat.
+    "tournament_templates",
     # Schicht-Sätze als Vorlage (#2718): Name und Schichten (Name, Beginn, Ende) - nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_shift_templates",
     # Sponsoring-Bericht (#2723): je Sponsor ein Entwurf (Zeitraum, Auswahl, Beträge, persönlicher Text) und eigene Ergänzungen
     # (Tag, Event, Text) - Firmendaten wie beim Sponsor selbst; an der Person hängt nur die Kennung, wer angelegt bzw. geändert hat.
     "sponsor_reports", "sponsor_report_items",
+    # Reichweite der Sponsoren (#1955): nur Tageszähler je Sponsor, Tag, Art und Quelle - keine IP, keine Kennung, kein Cookie.
+    "sponsor_reach_daily",
+    # Bildzeit am TV (#1955): Sekunden je Sponsor, Tag, Turnier/Event und Art - kein Gerät, keine IP, kein Cookie.
+    "sponsor_airtime_daily",
     # Bestand der Strichliste (#2655): je Lagerbuchung Strich-Kennung, Getränk, Produkt, Lager, Stand - kein Name, kein Konto.
     "event_tally_stock_moves",
     # Externe Serien (#1741): Spur, Serie, Termine, Ergebnisblätter samt Revisionen (nur die Kennung, wer geändert hat)
@@ -356,11 +371,16 @@ CLUB_CONTENT = frozenset({
     # Kennung, wer angelegt bzw. geändert hat.
     "shop_products", "shop_variants", "shop_designs", "shop_design_profiles", "shop_design_colors",
     "shop_printful_variants",
+    # Frühere Fassungen des Produktaufbaus (#1707): Flächen, Angebot, Preise - nur die Kennung, wer ersetzt hat.
+    "shop_product_versions",
     # Druckvorlagen von Printful (#2069): Maße und Vorlagenbilder je Printful-Produkt - ohne Person.
     "shop_print_templates",
     # Testentwürfe an Printful (#2062): Vereinsadresse, Druckdateien, Antwort von Printful - nur die Kennung, wer
     # gesendet bzw. gelöscht hat; nie ein Gamertag als Text (die Testdatei mit Namen hängt an shop_print_files).
     "shop_test_drafts",
+    # Mockups und Galerie (#1710): Aufträge je Produkt, Farbe und Ansicht und die Bilder dazu (Mockups mit dem
+    # Beispielnamen, nie einem echten Gamertag; eigene Fotos mit Alt-Text) - nur die Kennung, wer angelegt hat.
+    "shop_mockup_jobs", "shop_product_images",
     # Hinweis der Turnierleitung (#1166): Text, Ziel, Zeitraum und Zahlen - nur die Kennung, wer geschrieben bzw. entfernt
     # hat; Banner und TV zeigen nie eine Person.
     "tournament_notices",
@@ -377,7 +397,9 @@ NO_PERSON = frozenset({
     "games", "mastodon_apps",
     # Schreibpause fürs Backup (#1009): ein Dokument mit Lease, Grund und Rechnername - keine Person.
     "ops_maintenance",
-    "meeting_admission_counts", "mutation_locks", "ops_alert_state", "ops_check_runs",
+    "meeting_admission_counts", "mutation_locks",
+    # Leader-Sperre (#1803): Sperrname, zufälliges Token, Ablauf - keine Person.
+    "leader_leases", "ops_alert_state", "ops_check_runs",
     "ops_slow_requests", "ops_vitals", "partners", "schema_migration_lock", "schema_migrations", "site_banner_stats",
     "sponsors", "sticker_builtin_packs", "user_badges", "youtube_videos",
     # Claims des Printful-Adapters (#1705) vor dem Anlegen eines Entwurfs und vor dem Bestätigen: external_id,
@@ -388,4 +410,8 @@ NO_PERSON = frozenset({
     # Spamschutz (#2067): Zähler je Stunde, Formular, Ergebnis und Grund - ohne Inhalt, Adresse oder IP (90 Tage) - und
     # der Hash eines benutzten Formular-Tokens mit der Zahl der Versuche (läuft mit dem Token ab).
     "spam_guard_stats", "spam_guard_tokens",
+    # Statistik der Verwaltung (#3090): Tageswerte je Quelle und Kennzahl (Verfügbarkeit je Dienst, Klicks und Impressionen
+    # aus der Search Console) und der Stand je Quelle mit den häufigsten Suchbegriffen, die Google schon anonymisiert -
+    # keine Person, keine Kennung.
+    "stats_daily", "stats_source_status",
 })

@@ -408,6 +408,27 @@ class DolibarrClient:
             raise DolibarrError("invalid_response", 200)
         return data
 
+    async def product_by_ref(self, ref: str) -> dict | None:
+        """Ein Produkt nach Referenz (``GET /products/ref/<ref>``) - None, wenn es keines gibt (#3035). Nur lesen."""
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", str(ref or "")):
+            raise DolibarrError("bad_request", 400)
+        try:
+            data = await self._get(f"/products/ref/{ref}")
+        except DolibarrError as exc:
+            if exc.kind == "not_found":
+                return None
+            raise
+        return data if isinstance(data, dict) and "id" in data else None
+
+    async def create_product(self, payload: dict) -> int:
+        """Legt ein Produkt an (#3035) - braucht „Produkte erstellen/ändern“. Ohne Wiederholung: vorher ``product_by_ref``."""
+        return _as_id(await self._send("POST", "/products", payload))
+
+    async def update_product(self, product_id: int, payload: dict) -> dict:
+        """Ändert Felder eines Produkts (#3035). Löschen gibt es hier bewusst nicht - nur ``status`` 0 (nicht verkaufbar)."""
+        data = await self._send("PUT", f"/products/{int(product_id)}", payload)
+        return data if isinstance(data, dict) else {}
+
     async def product_documents(self, product_id: int) -> list[dict]:
         """Die „Verknüpften Dateien“ eines Produkts (#2634): ``GET /documents?modulepart=product&id=…``, nach Namen. Dolibarr
         antwortet 404, wenn es keine gibt - dann eine leere Liste. Nur lesen."""

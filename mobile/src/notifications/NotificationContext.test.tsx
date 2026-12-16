@@ -1,8 +1,9 @@
 import React from "react";
 import { AppState, Text } from "react-native";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { NotificationProvider, PUSH_RETRY_MS, useNotifications } from "./NotificationContext";
 import type { UserNotification } from "../types";
+import { setCallSound } from "./callSound";
 
 // Die Glocke der App beim Kontowechsel (#1053) und mit App-Sperre (#1052): kein Rest vom vorigen Konto, das Gerät gehört
 // dem neuen Konto, und solange gesperrt ist, zeigt die App keinen Inhalt aus Benachrichtigungen.
@@ -45,6 +46,19 @@ jest.mock("../navigation/rootNavigation", () => ({
   navigateToNotification: (...args: unknown[]) => mockNavigateToNotification(...args),
   openDetail: jest.fn(),
 }));
+// Die Aufruf-Karte selbst prüft MatchCallOverlay.test.tsx - hier nur, wann sie kommt und geht.
+jest.mock("../components/MatchCallOverlay", () => {
+  const { Pressable, Text: MockText } = jest.requireActual("react-native");
+  return {
+    MatchCallOverlay: ({ card, onOpen, onClose }: { card: { station: string }; onOpen: () => void; onClose: () => void }) => (
+      <>
+        <MockText testID="call-overlay">{card.station}</MockText>
+        <Pressable onPress={onOpen}><MockText>Zum Spiel</MockText></Pressable>
+        <Pressable onPress={onClose}><MockText>Verstanden</MockText></Pressable>
+      </>
+    ),
+  };
+});
 jest.mock("./PushService", () => ({
   configurePushNotifications: jest.fn(),
   consumeInitialPushNotification: async () => null,
@@ -197,11 +211,11 @@ describe("App-Sperre (#1052)", () => {
   test("mit Sperre meldet sich das Gerät für Pushes ohne Inhalt an, ohne Sperre normal", async () => {
     mockLock.enabled = true;
     const view = await render(tree());
-    await waitFor(() => expect(mockRegisterPushToken).toHaveBeenCalledWith({ private: true }));
+    await waitFor(() => expect(mockRegisterPushToken).toHaveBeenCalledWith({ private: true, callSound: "gong" }));
 
     mockLock.enabled = false;
     await view.rerender(tree());
-    await waitFor(() => expect(mockRegisterPushToken).toHaveBeenLastCalledWith({ private: false }));
+    await waitFor(() => expect(mockRegisterPushToken).toHaveBeenLastCalledWith({ private: false, callSound: "gong" }));
   });
 
   test("solange nicht klar ist, ob gesperrt wird, meldet sich das Gerät nicht an", async () => {
@@ -224,7 +238,7 @@ describe("App-Sperre (#1052)", () => {
       onAppState("active");
     });
     await waitFor(() => expect(mockRegisterPushToken).toHaveBeenCalledTimes(2));
-    expect(mockRegisterPushToken).toHaveBeenLastCalledWith({ private: true });
+    expect(mockRegisterPushToken).toHaveBeenLastCalledWith({ private: true, callSound: "gong" });
   });
 
   test("die Anzeige im Vordergrund folgt der Sperre - unbekannt zählt als gesperrt", async () => {
@@ -359,5 +373,72 @@ describe("Erlaubnis im richtigen Moment (#1208)", () => {
   test("schon erlaubt (bestehendes Konto): alles wie bisher", async () => {
     await render(tree());
     await waitFor(() => expect(mockRegisterPushToken).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("Aufruf-Karte (#1164)", () => {
+  function callPush(extra: Partial<UserNotification> = {}, meta: Record<string, unknown> = {}): UserNotification {
+    const now = Date.now();
+    return {
+      id: "n-call", kind: "match_call", title: "Du bist dran: PC 3", body: "Bitte an PC 3 antreten.", url: "/matches/m-1", read: false,
+      created_at: new Date(now).toISOString(),
+      meta: { match_id: "m-1", called_at: new Date(now).toISOString(), report_by: new Date(now + 120_000).toISOString(), station_text: "PC 3", ...meta },
+      ...extra,
+    };
+  }
+
+  test("ein Aufruf im Vordergrund kommt groß statt als Banner und geht mit dem Spielstart", async () => {
+    await render(tree());
+    expect(await screen.findByText("Nachricht für A")).toBeTruthy();
+    await act(async () => { mockListeners.receive?.(callPush()); });
+    expect(await screen.findByTestId("call-overlay")).toBeTruthy();
+    expect(screen.queryByTestId("notification-popup")).toBeNull();
+
+    await act(async () => {
+      mockListeners.receive?.({ id: "n-los", kind: "match_station", title: "Match startet jetzt", read: false, created_at: new Date(Date.now() + 1000).toISOString(), meta: { match_id: "m-1" } });
+    });
+    await waitFor(() => expect(screen.queryByTestId("call-overlay")).toBeNull());
+  });
+
+  test("die Rücknahme schließt die Karte", async () => {
+    await render(tree());
+    await act(async () => { mockListeners.receive?.(callPush()); });
+    expect(await screen.findByTestId("call-overlay")).toBeTruthy();
+    const calledAt = (callPush().meta as { called_at: string }).called_at;
+    await act(async () => { mockListeners.receive?.(callPush({ id: "n-zurueck", title: "Aufruf zurückgenommen" }, { withdrawn: true, called_at: calledAt })); });
+    await waitFor(() => expect(screen.queryByTestId("call-overlay")).toBeNull());
+  });
+
+  test("angetippt aus der Benachrichtigung: Karte über dem Spiel", async () => {
+    await render(tree());
+    expect(await screen.findByText("Nachricht für A")).toBeTruthy();
+    const item = callPush();
+    await act(async () => {
+      mockListeners.open?.(item);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    expect(await screen.findByTestId("call-overlay")).toBeTruthy();
+    expect(mockNavigateToNotification).toHaveBeenCalledWith(expect.objectContaining({ id: "n-call" }));
+    await fireEvent.press(screen.getByText("Verstanden"));
+    await waitFor(() => expect(screen.queryByTestId("call-overlay")).toBeNull());
+  });
+
+  test("gesperrt: keine Karte", async () => {
+    Object.assign(mockLock, { enabled: true, locked: true });
+    await render(tree());
+    await act(async () => { mockListeners.receive?.(callPush()); });
+    expect(screen.queryByTestId("call-overlay")).toBeNull();
+  });
+
+  test("der Aufruf-Ton des Geräts geht mit der Anmeldung mit - ein Wechsel meldet neu an", async () => {
+    await render(tree());
+    await waitFor(() => expect(mockRegisterPushToken).toHaveBeenCalledWith(expect.objectContaining({ callSound: "gong" })));
+    try {
+      await act(async () => { await setCallSound("plain"); });
+      await waitFor(() => expect(mockRegisterPushToken).toHaveBeenLastCalledWith(expect.objectContaining({ callSound: "plain" })));
+      expect(mockRegisterPushToken).toHaveBeenCalledTimes(2);
+    } finally {
+      await setCallSound("gong");
+    }
   });
 });

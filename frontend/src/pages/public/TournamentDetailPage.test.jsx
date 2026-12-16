@@ -845,7 +845,7 @@ test("Browser hat Benachrichtigungen abgelehnt: leise „Aufrufe sind aus – ei
     const { unmount } = renderPage();
     const hint = await screen.findByTestId("tournament-push-off");
     expect(hint).toHaveTextContent("Aufrufe sind aus – einschalten");
-    expect(hint).toHaveAttribute("href", "/mein-bereich/benachrichtigungen#dieser-browser");
+    expect(hint).toHaveAttribute("href", "/einstellungen/benachrichtigungen#dieser-browser");
     unmount();
     authUser = null;
     renderPage();
@@ -865,4 +865,18 @@ test("Anmeldung geschlossen ohne Zeitfenster (#2908): kein Verwaltungs-Hinweis f
   const state = await screen.findByTestId("tournament-registration-state");
   expect(state).toHaveTextContent("Anmeldung geschlossen");
   expect(state).not.toHaveTextContent("vom Admin");
+});
+
+// Überbucht (#2904, Abnahme): die Leitung hat bewusst zwei über die Höchstzahl eingetragen - öffentlich steht nirgends
+// mehr als die Höchstzahl, weder im Reiter noch in der Überschrift noch in der Kopfzeile der Liste.
+test("Überbucht: Reiter, Überschrift und Kopfzeile nennen nie mehr als die Höchstzahl", async () => {
+  const regs = ["a", "b", "c", "d"].map((id, index) => ({ id, status: "approved", display_name: `Spieler ${id}`, created_at: `2026-09-0${index + 1}T10:00:00+00:00` }));
+  mockApi({ ...base, ...DATES, status: "registration_closed", participant_count: 4, max_participants: 2 }, regs);
+  renderPage();
+  const section = await screen.findByTestId("tournament-participants");
+  await waitFor(() => expect(within(section).getByRole("heading", { level: 2 })).toHaveTextContent("Teilnehmer (2)"));
+  expect(screen.getByTestId("tournament-tab-participants")).toHaveTextContent("Teilnehmer (2)");
+  expect(section).not.toHaveTextContent(/\b4 angemeldet/);
+  expect(section).toHaveTextContent(/2\s*angemeldet/);
+  expect(screen.getByTestId("tournament-title").closest("main, div").textContent).not.toMatch(/4\/2/);
 });

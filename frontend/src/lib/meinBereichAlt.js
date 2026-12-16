@@ -52,6 +52,10 @@ const MEMBER_PAGES = Object.fromEntries(VEREIN_SEITEN.map((seite) => [seite.alt,
 export function legacyTarget({ pathname = "", search = "", hash = "" } = {}) {
   const path = String(pathname || "").replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(search || "");
+  // „Mein Bereich“ heißt seit #2753 „Einstellungen“: /mein-bereich/<rest> → /einstellungen/<rest>, Suche und Anker gehen
+  // mit. Mails, Meldungen, Hilfe und die App zeigen noch auf die alte Adresse.
+  const alt = path.match(/^\/mein-bereich(\/.*)?$/);
+  if (alt) return joined(`${BEREICH}${alt[1] || ""}`, params, hash);
   if (path === "/profile") return profileTarget(params, hash);
   if (path === "/privacy-account") return `${BEREICH}/datenschutz?tab=daten`;
   if (["/members/area", "/mitgliederbereich", "/member-area"].includes(path)) return joined(vereinPfad(), params, hash);

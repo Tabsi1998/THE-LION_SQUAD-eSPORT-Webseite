@@ -10,7 +10,7 @@ import { isGuestUser } from "../../live";
 import { openSignIn } from "../../navigation/rootNavigation";
 import { EggArt } from "../../seasons/easter/art";
 import { fetchHuntPage, onHuntProgress, type HuntMe, type HuntPage } from "../../seasons/easterHunt/api";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 import { asInstant, viennaDate } from "../../lib/vienna";
 
 // Der Korb der Ostereiersuche (#647, wie /ostern im Web): Zeitraum, der eigene Korb mit den gefundenen Eiern in ihrem
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   basket: { gap: 12, borderColor: "rgba(233, 196, 106, 0.35)", backgroundColor: "#16140d" },
   basketHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   basketTitle: { color: "#fff6e0" },
-  basketCount: { color: GOLD, fontWeight: "800" },
+  basketCount: { ...numeric, color: GOLD, fontWeight: "800" },
   eggs: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   slot: { width: 32, height: 40, alignItems: "center", justifyContent: "center" },
   hole: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(233, 196, 106, 0.35)", borderRadius: 16, backgroundColor: "rgba(233, 196, 106, 0.04)" },
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   cta: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 8 },
   ctaText: { color: "#000", fontWeight: "800" },
   prize: { gap: 2, paddingVertical: 4 },
-  prizeKind: { color: GOLD, fontWeight: "800", textTransform: "uppercase", fontSize: 11 },
+  prizeKind: { color: GOLD, fontWeight: "800", textTransform: "uppercase", fontSize: typeScale.label },
   prizeLabel: { fontWeight: "800" },
   fastest: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
   rank: { color: GOLD, fontWeight: "900", width: 18 },

@@ -331,11 +331,17 @@ async def init_indexes():
     await db.news_posts.create_index("id", unique=True)
     await db.news_posts.create_index("slug", unique=True)
     await db.news_posts.create_index("slug_history")
+    # News-Entwurf auf Knopfdruck (#1668): höchstens ein Entwurf je Turnier, Fast Lap oder Serie.
+    await db.news_posts.create_index("report_source", unique=True, sparse=True)
     await db.sponsors.create_index("id", unique=True)
     # Sponsoring-Bericht (#2723): ein Entwurf je Sponsor, eigene Ergänzungen je Sponsor nach Tag.
     await db.sponsor_reports.create_index("sponsor_id", unique=True)
     await db.sponsor_report_items.create_index("id", unique=True)
     await db.sponsor_report_items.create_index([("sponsor_id", 1), ("day", 1)])
+    # Reichweite (#1955): ein Tageszähler je Sponsor, Tag, Art und Quelle.
+    await db.sponsor_reach_daily.create_index([("sponsor_id", 1), ("day", 1), ("kind", 1), ("source", 1)], unique=True)
+    # Bildzeit am TV (#1955): eine Summe je Sponsor, Tag, Turnier, Event und Art.
+    await db.sponsor_airtime_daily.create_index([("sponsor_id", 1), ("day", 1), ("tournament_id", 1), ("event_id", 1), ("kind", 1)], unique=True)
     await db.partners.create_index("id", unique=True)
     await db.references.create_index("id", unique=True)
     await db.references.create_index("game_id")
@@ -457,6 +463,9 @@ async def init_indexes():
     # operations when multiple API workers receive the same action at once.
     await db.mutation_locks.create_index("resource", unique=True)
     await db.mutation_locks.create_index("expires_at", expireAfterSeconds=0)
+    # Leader-Sperre (#1803, services/leader.py): wer Planer und Discord-Bot betreibt.
+    await db.leader_leases.create_index("resource", unique=True)
+    await db.leader_leases.create_index("expires_at", expireAfterSeconds=0)
     # Which competition write path actually runs.  Needed to decide - with
     # numbers instead of assumptions - when the classic store may be retired.
     await db.competition_write_usage.create_index([("created_at", -1)])
@@ -530,6 +539,9 @@ async def init_indexes():
     await db.tournament_stages.create_index("id", unique=True)
     await db.tournament_stages.create_index([("tournament_id", 1), ("number", 1)])
     await db.tournament_stages.create_index("creation_key", unique=True, sparse=True)
+    # Turnier aus Vorlage (#1658): gespeicherte Vorlagen mit eindeutigem Namen.
+    await db.tournament_templates.create_index("id", unique=True)
+    await db.tournament_templates.create_index("name_key", unique=True)
     await db.matches_v2.create_index("id", unique=True)
     await db.matches_v2.create_index([("tournament_id", 1), ("stage_id", 1)])
     await db.matches_v2.create_index([("stage_id", 1), ("match_key", 1)])
@@ -798,6 +810,8 @@ AUDIT_UNIQUE_INDEXES: tuple[tuple[str, Any, str, dict], ...] = (
     ("discord_activity", [("user_id", 1), ("day", 1)], "user_day", {}),
     ("discord_guild_stats", [("guild_id", 1), ("day", 1)], "guild_day", {}),
     ("discord_guild_active", [("guild_id", 1), ("day", 1), ("user_id", 1)], "guild_day_user", {}),
+    # Aufstiegs-Meldung (#2238): je Person, Prestige-Stufe und Löwenrang höchstens eine Meldung.
+    ("discord_rank_ups", "key", "key", {}),
     # Je eingefrorenem Preis höchstens ein Rechnungsauftrag (#1184). Nur Aufträge mit Schlüssel zählen - ältere haben
     # keinen und können den Aufbau nie blockieren; Dubletten ließen ohnehin nur einen gewöhnlichen Index zurück.
     ("billing_orders", "booking_key", "booking_key", {"partialFilterExpression": {"booking_key": {"$exists": True}}}),
@@ -825,6 +839,9 @@ AUDIT_UNIQUE_INDEXES: tuple[tuple[str, Any, str, dict], ...] = (
     # Shop (#1703, docs/SHOP.md): je Idempotenzschlüssel eine Bestellung, je Bestellung ein Printful-Auftrag, jedes
     # einmalige Ereignis einmal je Bestellung, jede Position einmal; Katalog mit eindeutigen Schlüsseln. Anlegen,
     # Trockenlauf und Rückweg: services/shop_schema.py (Migration 13).
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): ein Eintrag je Konto und je Mitglied - nie ein zweites Shirt.
+    ("club_shirts", "user_id", "club_shirt_user", {}),
+    ("club_shirts", "member_key", "club_shirt_member", {"partialFilterExpression": {"member_key": {"$type": "string"}}}),
     ("shop_orders", "idempotency_key", "idempotency_key", {}),
     ("shop_orders", "printful_external_id", "printful_external_id", {}),
     ("shop_order_items", [("order_id", 1), ("position", 1)], "order_position", {}),
@@ -862,6 +879,8 @@ AUDIT_UNIQUE_INDEXES: tuple[tuple[str, Any, str, dict], ...] = (
     # gäbe es doch eine, bleibt der Start heil und der Index steht unter Betrieb → Checks als fehlend.
     ("match_proof_photos", "id", "id", {}),
     ("shop_test_drafts", "external_id", "external_id", {}),
+    # Mockups (#1710): je Produkt und Farbe höchstens ein offener Auftrag - ``active_key`` steht nur, solange er läuft.
+    ("shop_mockup_jobs", "active_key", "active_key", {"partialFilterExpression": {"active_key": {"$type": "string"}}}),
     # Liga-Erinnerungen (#1647): je Person und Schlüssel eine Nachricht - ein doppelter Joblauf legt keine zweite an
     # (services/user_notifications.py). Nur Zeilen mit ``unique_dedupe_key`` zählen, also nur die Liga-Arten.
     ("notifications", [("user_id", 1), ("unique_dedupe_key", 1)], "user_unique_dedupe",
@@ -924,6 +943,8 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     ("discord_guild_active", "day"),
     # Shop (#1703): Kennungen statt Schlüssel - Bestellungen je Konto und nach Stand, Positionen und Ereignisse je
     # Bestellung, Varianten je Produkt.
+    ("club_shirts", "id"),
+    ("club_shirts", [("status", 1), ("updated_at", 1)]),
     ("shop_orders", "id"),
     ("shop_orders", "user_id"),
     ("shop_gamertag_files", "user_id"),  # Kontolöschung und Auskunft (#1711)
@@ -937,6 +958,15 @@ AUDIT_INDEXES: tuple[tuple[str, Any], ...] = (
     ("shop_products", "id"),
     ("shop_variants", "id"),
     ("shop_variants", "product_id"),
+    # Mockups (#1710): die Warteschlange nach Stand und Zeit, Aufträge und Bilder je Produkt.
+    ("shop_mockup_jobs", [("state", 1), ("next_attempt_at", 1)]),
+    ("shop_mockup_jobs", "product_id"),
+    ("shop_buyer_mockups", [("state", 1), ("next_attempt_at", 1)]),
+    ("shop_buyer_mockups", [("user_id", 1), ("key", 1), ("created_at", -1)]),
+    ("shop_buyer_mockups", "order_id"),
+    ("shop_product_images", [("product_id", 1), ("superseded_at", 1)]),
+    # Frühere Fassungen eines Produkts (#1707), die neueste zuerst.
+    ("shop_product_versions", [("product_id", 1), ("replaced_at", -1)]),
     # Erfolge (#2338): Chat-Zähler je Person und Tag, besuchte Events je Person.
     ("team_chat_messages", [("user_id", 1), ("created_at", 1)]),
     ("match_chat_messages", [("user_id", 1), ("created_at", 1)]),

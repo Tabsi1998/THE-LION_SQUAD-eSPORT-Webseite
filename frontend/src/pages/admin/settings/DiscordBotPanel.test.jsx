@@ -67,3 +67,16 @@ test("online ohne Server: der Stand sagt es in Worten (#515)", async () => {
   render(<DiscordBotPanel canSystem />);
   expect(await screen.findByTestId("discord-bot-state")).toHaveTextContent("online · auf keinem Server");
 });
+
+test("Löwenrang als Rolle (#2233): Vorschau der zwölf Rollen, Hinweis ohne Rollen-Icons, Schalter schickt nur rank_roles", async () => {
+  const roles = Array.from({ length: 12 }, (_, index) => ({ rank: index + 1, name: `Löwenrang · Rang ${index + 1}`, color: index >= 5 ? "#FFD700" : "#23AAE1", icon: `/assets/loewen-rang/rang-${String(index + 1).padStart(2, "0")}-160.webp` }));
+  apiMock.get.mockResolvedValue({ data: { ...botState({ configured: true, enabled: true, connected: true }), rank_roles: { enabled: false, icons: false, missing: [], roles } } });
+  const user = userEvent.setup();
+  render(<DiscordBotPanel canSystem />);
+  const preview = await screen.findByTestId("discord-rank-roles-preview");
+  expect(preview.querySelectorAll("li")).toHaveLength(12);
+  expect(preview.querySelectorAll("img")).toHaveLength(0);
+  expect(screen.getByTestId("discord-rank-roles-icons")).toHaveTextContent("nicht möglich");
+  await user.click(screen.getByTestId("discord-rank-roles-enabled"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/settings/discord", { rank_roles: true }));
+});

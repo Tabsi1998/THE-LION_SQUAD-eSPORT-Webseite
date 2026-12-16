@@ -4,6 +4,7 @@ import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, w
 import Svg, { Defs, RadialGradient, Circle, Stop } from "react-native-svg";
 import { LionArt } from "../../components/LionArt";
 import { Badge } from "../Badge";
+import { CrestEmblem, hasCrest } from "../SceneArt";
 import { CHOREOGRAPHY, IMPACTS, MATERIAL_LOOKS } from "../badgeArt.generated";
 import type { BurstStore } from "../MedalBurstLayer";
 import { sceneProps } from "../scenes";
@@ -287,7 +288,7 @@ export function MedalEntrance(props: StageProps) {
   return <ImpactStage {...props} />;
 }
 
-function Banner({ side, height }: { side: "l" | "r"; height: number }) {
+function Banner({ side, height, sceneId }: { side: "l" | "r"; height: number; sceneId?: string | null }) {
   const look = MATERIAL_LOOKS.legendary;
   const trim = look.accent || look.light;
   const late = side === "r" ? 260 : 0;
@@ -324,9 +325,16 @@ function Banner({ side, height }: { side: "l" | "r"; height: number }) {
       <Animated.View style={[styles.mask, { height }, maskStyle]}>
         <Animated.View style={[styles.cloth, { height, backgroundColor: look.base, borderColor: trim }, clothStyle]}>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: look.dark, opacity: 0.35 }]} />
-          <Animated.View style={[styles.crest, { borderColor: trim, backgroundColor: look.dark }, crestStyle]} testID="ceremony-crest">
-            <LionArt art="plain" size={38} color={trim} />
-          </Animated.View>
+          {/* Teil B (#2742): das eigene Wappen des Erfolgs auf dem Tuch, wie im Web - ohne Wappen der Vereinslöwe. */}
+          {hasCrest(sceneId) ? (
+            <Animated.View style={[styles.crestOwn, crestStyle]} testID="ceremony-crest">
+              <CrestEmblem sceneId={sceneId} size={50} />
+            </Animated.View>
+          ) : (
+            <Animated.View style={[styles.crest, { borderColor: trim, backgroundColor: look.dark }, crestStyle]} testID="ceremony-crest">
+              <LionArt art="plain" size={38} color={trim} />
+            </Animated.View>
+          )}
         </Animated.View>
       </Animated.View>
       <Animated.View style={[styles.roll, { backgroundColor: look.light, borderColor: trim }, rollStyle]} />
@@ -337,9 +345,9 @@ function Banner({ side, height }: { side: "l" | "r"; height: number }) {
 /**
  * Legendär: zwei Banner an goldenen Stangen links und rechts unter der Kopfzeile. Die Stange kommt, das Tuch rollt nach
  * unten ab (die Rolle läuft an der Unterkante mit), dann schwingt es aus; der Vereinslöwe steht auf dem Tuch, unten glüht
- * es. Teil B setzt hier das eigene Wappen ein. Bei „Bewegung reduzieren“ gibt es keine Banner.
+ * es. Seit Teil B1 trägt das Tuch das eigene Wappen des Erfolgs (`sceneId`). Bei „Bewegung reduzieren“ gibt es keine Banner.
  */
-export function LegendBanners({ top = 68 }: { top?: number }) {
+export function LegendBanners({ top = 68, sceneId = null }: { top?: number; sceneId?: string | null }) {
   const { height } = useWindowDimensions();
   const cloth = Math.round(height * 0.34);
   const fire = useSharedValue(0.55);
@@ -351,8 +359,8 @@ export function LegendBanners({ top = 68 }: { top?: number }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="ceremony-legendary-banner">
       <View style={[StyleSheet.absoluteFill, { top }]}>
-        <Banner side="l" height={cloth} />
-        <Banner side="r" height={cloth} />
+        <Banner side="l" height={cloth} sceneId={sceneId} />
+        <Banner side="r" height={cloth} sceneId={sceneId} />
       </View>
       <Animated.View style={[styles.fire, fireStyle]}>
         <Svg width="100%" height="100%">
@@ -379,6 +387,7 @@ const styles = StyleSheet.create({
   rod: { width: 72, height: 8, borderRadius: 4, zIndex: 2 },
   mask: { width: 56, overflow: "hidden", marginTop: -2 },
   cloth: { width: 56, borderLeftWidth: 3, borderRightWidth: 3, alignItems: "center", paddingTop: 18, overflow: "hidden", borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
+  crestOwn: { width: 50, height: 50, alignItems: "center", justifyContent: "center" },
   crest: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   roll: { position: "absolute", top: 6, width: 62, height: 14, borderRadius: 7, borderLeftWidth: 3, borderRightWidth: 3 },
   fire: { position: "absolute", left: 0, right: 0, bottom: 0, height: "45%" },

@@ -167,7 +167,7 @@ test("Gewinn: Mitmachen ist ein eigener Klick, Zurückziehen auch", async () => 
   expect(prize).toHaveTextContent("TLS-HoodieGröße nach Wahl");
   expect(prize).toHaveTextContent("2 Gewinne");
   expect(screen.getByTestId("advent-prize-entries")).toHaveTextContent("37 Personen machen mit");
-  expect(prize).toHaveTextContent("Teilnahme bis 13. Dezember, 20 Uhr");
+  expect(prize).toHaveTextContent("Teilnahme bis So 13. Dezember · 20:00");
   expect(screen.queryByTestId("advent-prize-hint")).toBeNull();
   expect(screen.queryByTestId("advent-prize-withdraw")).toBeNull();
   expect(onRaffle).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ test("Gewinn: Gast, nur für Mitglieder, gezogen, gewonnen, Fehler", async () =>
   drawn.unmount();
 
   const won = show({ kind: "prize", prize: { ...PRIZE, status: "drawn", can_enter: false, won: true, hint: "Du hast gewonnen – schau unter „Meine Gewinne“." } });
-  expect(screen.getByTestId("advent-prize-mine")).toHaveAttribute("href", "/mein-bereich/rechnungen?tab=gewinne");
+  expect(screen.getByTestId("advent-prize-mine")).toHaveAttribute("href", "/einstellungen/rechnungen?tab=gewinne");
   won.unmount();
 
   const onRaffle = vi.fn().mockRejectedValue({ response: { data: { detail: "Die Teilnahme an dieser Verlosung ist vorbei." } } });
@@ -222,7 +222,7 @@ test("Meine Gewinne öffnet die Gewinne-Seite, die es in der App wirklich gibt",
     <MemoryRouter initialEntries={["/"]}>
       <Routes>
         <Route path="/" element={<DoorDialog door={door} signedIn light={null} onClose={vi.fn()} onAnswer={vi.fn()} onRaffle={vi.fn()} />} />
-        <Route path="/mein-bereich/rechnungen" element={<h1>Meine Gewinne – Seite</h1>} />
+        <Route path="/einstellungen/rechnungen" element={<h1>Meine Gewinne – Seite</h1>} />
         <Route path="*" element={<h1>Seite nicht gefunden</h1>} />
       </Routes>
     </MemoryRouter>,

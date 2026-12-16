@@ -32,6 +32,8 @@ import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { LeagueApplicationsCard } from "../../components/league/LeagueApplicationsCard";
 import { LeagueOverallStanding } from "../../components/league/LeagueOverallStanding";
 import { LeagueSeasonHistory } from "../../components/league/LeagueSeasonHistory";
+import { LeagueCurrentCard } from "../../components/league/LeagueCurrentCard";
+import { LeagueSeasonLine } from "../../components/league/LeagueSeasonLine";
 import { LeagueMomentHint } from "../../components/league/LeagueMomentHint";
 import { RankBanners } from "../../components/league/RankBanners";
 import { RewardChip } from "../../components/league/RewardArt";
@@ -64,6 +66,12 @@ const emptySquad: SquadForm = { name: "", description: "", game_id: "", status: 
 
 type TeamLevel = { level?: number; crown?: string | null };
 /** Die Reiter der Teamseite (#2425): Übersicht und Trophäen - wie im Web. */
+/** Co-Teams, die gerade in einer laufenden Staffel spielen - Kennung und Name aus `league` der Übersicht (ältere Server: keins). */
+function leaguePlaying(overview: TeamOverview | null): string[] {
+  const rows = overview?.league;
+  return Array.isArray(rows) ? rows.flatMap((row) => [row?.squad_id, row?.display_name]).filter((value): value is string => Boolean(value)) : [];
+}
+
 export type TeamTab = "overview" | "trophies";
 /** Was die Team-Seite lädt: das Team (Pflicht) und die Teile daneben; `partProblem`, wenn ein Teil nicht kam (#1000). */
 type TeamPageData = { team: Team; overview: TeamOverview | null; level: TeamLevel | null; partProblem: LoadProblem | null };
@@ -416,7 +424,7 @@ export function TeamDetailScreen({ navigation, route }: Props) {
 
         {needsSecondFactor && team ? (
           <Card style={styles.card} testID="team-mfa-hint">
-            <Muted>Teams verwalten geht für Admins erst mit bestätigter Zwei-Faktor-Anmeldung. Einrichten kannst du sie auf der Website unter Mein Bereich → Konto & Sicherheit.</Muted>
+            <Muted>Teams verwalten geht für Admins erst mit bestätigter Zwei-Faktor-Anmeldung. Einrichten kannst du sie auf der Website unter Einstellungen → Konto & Sicherheit.</Muted>
             <Button
               compact
               variant="secondary"
@@ -607,6 +615,10 @@ export function TeamDetailScreen({ navigation, route }: Props) {
         {/* Liga (#2173): Anmeldestatus der eigenen Co-Teams, die Season-Historie, der Platz in der Gesamtwertung (F.5) und die
             Rankingbanner (#2425). Die Belohnungen stehen im Reiter „Trophäen“. */}
         <LeagueApplicationsCard squadIds={squads.map((squad) => squad.id)} enabled={isMember && !isGuestUser(user)} />
+        {/* Laufende Staffeln der Co-Teams (#2590, Web TeamLeague): Liga N, Platz, Zone, nächstes Spiel - beste Liga N oben. */}
+        <LeagueCurrentCard rows={overview?.league} title="Liga" testID="team-league" />
+        {/* Saisonverlauf (#2590, Web #1630): je Co-Team eine Linie; wer gerade in einer laufenden Staffel spielt (`league` der Übersicht), zuerst. */}
+        <LeagueSeasonLine rows={team.league_history} byTeam playing={leaguePlaying(overview)} testID="team-season-line" />
         <LeagueSeasonHistory rows={team.league_history} showTeam testID="team-league-history" />
         {/* Saisonende (#2584, F.8): je Co-Team der jüngste Ausgang - „Moment ansehen“ für Mitglieder. */}
         <LeagueMomentHint rows={team.league_moments} canReplay={isMember && !isGuestUser(user)} testID="team-league-moments" />
@@ -832,7 +844,7 @@ function normalizeLink(url?: string | null) {
   return /^https?:\/\//i.test(value) ? value : `https://${value}`;
 }
 
-/** Zwei-Faktor wohnt auf der Website unter Mein Bereich → Konto & Sicherheit (wie `mfaSetupPath` im Web); danach zurück zum Team. */
+/** Zwei-Faktor wohnt auf der Website unter Einstellungen → Konto & Sicherheit (wie `mfaSetupPath` im Web); danach zurück zum Team. */
 export function mfaSetupUrl(teamId: string) {
   // Mein Bereich (#2059): /mein-bereich/konto ist kein App-Link - die Adresse öffnet die Website, nicht wieder die App.
   return `${WEB_BASE_URL}/mein-bereich/konto?mfa=required&next=${encodeURIComponent(`/teams/${teamId}`)}`;

@@ -47,7 +47,7 @@ import storage
 from models import now_utc
 from services import shop_catalog, svg_safe
 from services.image_upload import looks_like_svg
-from services.shop_common import ShopConflict, ShopError, clean_reason, record_admin_action
+from services.shop_common import ShopConflict, ShopError, clean_reason, record_admin_action, word_for
 
 logger = logging.getLogger("tls-arena.shop-designs")
 
@@ -721,7 +721,7 @@ async def admin_view(db) -> dict:
         latest = next((version for version in versions if version["variant"] != "light"), None)
         designs.append({**{key: profile.get(key) for key in ("design_key", "title", "placement", "garment_colors",
                                                              "note")},
-                        "placement_label": PLACEMENT_LABELS.get(placement, placement),
+                        "placement_label": word_for(PLACEMENT_LABELS, placement),
                         "light_mode": profile.get("light_mode") or "auto",
                         "color_variants": profile.get("color_variants") or [],
                         "latest": latest, "versions": versions})

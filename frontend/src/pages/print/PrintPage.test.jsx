@@ -117,7 +117,7 @@ test("Liga: Tabelle und Spielplan statt Baum, „baum“ in der Adresse führt z
   const rows = screen.getAllByTestId("print-standing-row");
   expect(rows.map((row) => row.textContent)).toEqual(["1Anna1100+23", "2Ben1001−20"]);
   expect(screen.getByRole("columnheader", { name: "Team" })).toBeInTheDocument();
-  expect(screen.getByTestId("print-sheet-tabelle")).toHaveTextContent("THE LION SQUAD · Tabelle");
+  expect(screen.getByTestId("print-sheet-tabelle")).toHaveTextContent("THE LION SQUAD - eSPORTS · Tabelle");
   expect(screen.getByTestId("branded-qr-code").dataset.value).toBe(`${window.location.origin}/tournaments/herbstliga/standings`);
   expect(screen.getByRole("link", { name: /Zurück/ })).toHaveAttribute("href", "/tournaments/herbstliga/standings?access=abc");
 });

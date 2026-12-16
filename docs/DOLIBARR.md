@@ -197,6 +197,13 @@ Dolibarr nicht, bleibt der letzte Stand mit Datum stehen; gibt es keinen Stand o
 dort „Die Beiträge nennen wir dir im Antrag“. Den Satz, wofür das Geld verwendet wird, und die vier
 Vorteils-Kacheln pflegt der Vorstand unter *Verwaltung → Bewerbungen → Seite „Mitglied werden“*.
 
+Ein **einmaliger Zusatz im Eintrittsjahr** (#2957, Vereine #292) – etwa „Vereins-T-Shirt (einmalig)“ 25,00 € – wird
+in Dolibarr an der Mitgliedsart gepflegt (*Einmaliger Zusatz: Bezeichnung / Betrag / anteilig wie der Beitrag*). Das
+Modul setzt ihn als eigene Zeile auf die erste Beitragsrechnung und in den Antrag, nie in den Beitrag. Die Website
+nennt ihn neben dem Beitrag („einmalig 25,00 € Vereins-T-Shirt (einmalig) im Eintrittsjahr“); ein Modul ohne den
+Zusatz schickt ihn nicht, dann bleibt die Anzeige wie bisher. Den SEPA-Block im Antrag schaltet *Einrichtung →
+Mitgliedsantrag* im Modul ein (Standard aus).
+
 ## Mitgliedskarte (App 0.7.0-beta)
 
 Aktive Mitglieder sehen unter **Meine Mitgliedschaft** (Web) und in der LionsAPP
@@ -687,9 +694,12 @@ Was die Website zeigt:
 | Mails, PDFs | hell | Dolibarr hell → Upload → Dolibarr dunkel |
 
 Ein Logo für dunklen Grund ist oft weiß – auf einer Mail oder einem PDF wäre es unsichtbar, darum dort
-die helle Fassung. **Banner** erscheinen auf der Sponsorenseite oben in der Karte, für den
+die helle Fassung. **Banner** erscheinen auf der Sponsorenseite in der Karte, für den
 **Hauptsponsor** groß auf der Startseite und in der App unter *Info → Sponsoren* – im eigenen
-Seitenverhältnis, nichts wird abgeschnitten.
+Seitenverhältnis, nichts wird abgeschnitten. Eine Karte zeigt **genau ein Bild**: mit Banner nur das
+Banner, sonst das Logo – auch wenn Banner und Logo zwei verschiedene Dateien sind (TAB-745). Ist das
+Banner dieselbe Datei wie das Logo, gilt es als nicht da (TAB-548). Sind beide gesetzt, steht im Admin
+„Banner statt Logo“.
 
 - **Wann:** beim stündlichen Abgleich und auf Knopfdruck („Jetzt nachlesen“). Geladen wird nur, was
   eine neue Prüfsumme hat; ein in Dolibarr entferntes Bild verschwindet auch auf der Website.

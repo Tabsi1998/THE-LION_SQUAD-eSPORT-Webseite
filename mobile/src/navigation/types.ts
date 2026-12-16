@@ -118,7 +118,7 @@ export type DetailParamList = {
   ClubAbout: undefined;
   // Jahresrückblick „Dein Jahr bei LION“ (#1195): ab Mitte Dezember; Vorschau für die Verwaltung.
   YearReview: { preview?: boolean } | undefined;
-  // Das eigene Profil (#1149), wie andere es sehen - seit Mein Bereich (#2059) eine Seite darüber: aus Mein Bereich → Profil,
+  // Das eigene Profil (#1149), wie andere es sehen - seit Mein Bereich (#2059) eine Seite darüber: aus Einstellungen → Profil,
   // dem Kopf der Übersicht und /u/me. `tab` öffnet gleich einen Reiter (Erfolge, Trophäen …).
   OwnProfile: { tab?: ProfileTabKey; moment?: string } | undefined;
   // Eine Gruppe von Mein Bereich (#2059, #1677): die Einstellungen wohnen hier - flach, ohne Zahnrad. `ziel` springt zu einer

@@ -11,7 +11,7 @@ export const TOUR_STEPS = [
     icon: UserRound,
     title: "Dein Profil",
     text: "Mit Bild und Namen erkennen dich andere – in Teams, Turnieren und Ranglisten.",
-    path: ["Mein Bereich", "Profil", "Grunddaten"],
+    path: ["Einstellungen", "Profil", "Grunddaten"],
     targets: ['[data-testid="nav-user"]', '[data-testid="bottom-nav-profile"]'],
   },
   {
@@ -43,7 +43,7 @@ export const TOUR_STEPS = [
     icon: Smartphone,
     title: "Die LionsAPP",
     text: "Termine, Turniere, Chats und dein Profil am Handy – mit demselben Konto wie hier.",
-    path: ["Mein Bereich", "Konto & Sicherheit", "App & Rechtliches"],
+    path: ["Einstellungen", "Konto & Sicherheit", "App & Rechtliches"],
     targets: [],
   },
   {
@@ -51,7 +51,7 @@ export const TOUR_STEPS = [
     icon: Bell,
     title: "Benachrichtigungen",
     text: "Die Glocke zeigt, was neu ist. Was wie zu dir kommt – Glocke, Push oder Mail –, stellst du selbst ein.",
-    path: ["Mein Bereich", "Benachrichtigungen"],
+    path: ["Einstellungen", "Benachrichtigungen"],
     targets: ['[data-testid="notification-bell"]'],
   },
 ];

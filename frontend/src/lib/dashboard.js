@@ -53,6 +53,8 @@ export function timelineItems(data) {
     phaseState: row.public_phase?.state || null,
     phaseLabel: row.public_phase?.label || null,
     detail: row.game?.display_name || row.game?.name || row.game_name || row.format_label || "",
+    // Spiel-Plakette (#1317): das Spiel steht als Plakette vor dem Titel.
+    game: row.game || null,
     registrationStatus: row.my_registration?.status || null,
     href: `/tournaments/${row.slug || row.id}`,
   }));
@@ -117,7 +119,7 @@ export function actionHref(action) {
     case "tournament": return target ? `/tournaments/${target}` : "/tournaments";
     case "event": return target ? `/events/${target}` : "/events";
     case "match": return target ? `/matches/${target}` : "/dashboard";
-    case "prizes": return "/mein-bereich/rechnungen?tab=gewinne";
+    case "prizes": return "/einstellungen/rechnungen?tab=gewinne";
     // Kader auffüllen (#2202): `team_id` statt `target_id` - die App kennt das Ziel noch nicht und zeigt nur die Zeile.
     case "team": return action.team_id ? `/teams/${action.team_id}` : "/teams";
     // Regeln zustimmen (#1646): `rules_url` statt `target_id` - die App zeigt nur die Zeile.
@@ -135,7 +137,7 @@ export function dashboardActions(data, { openPrizes = 0 } = {}) {
       label: openPrizes === 1 ? "Gewinn abholen" : `${openPrizes} Gewinne abholen`,
       detail: "Zeit und Ort unter Rechnungen & Unterlagen → Gewinne",
       target_type: "prizes",
-      href: "/mein-bereich/rechnungen?tab=gewinne",
+      href: "/einstellungen/rechnungen?tab=gewinne",
       priority: 9,
     });
   }

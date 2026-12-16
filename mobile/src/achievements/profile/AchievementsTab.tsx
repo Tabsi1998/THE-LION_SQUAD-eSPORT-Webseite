@@ -10,7 +10,7 @@ import { STATUS_FILTERS, type AchievementTier, type StatusFilter } from "../../l
 import { api, errorMessage } from "../../lib/api";
 import { useProgressiveCount } from "../../lib/progressive";
 import { SeasonFindsCard } from "../../seasons/SeasonFinds";
-import { colors } from "../../theme";
+import { colors, typeScale } from "../../theme";
 import { materialName } from "../badgeArt";
 import { shareAchievement } from "../share";
 import { CategoryShowcase, HiddenSummaryCard, LevelHeader, MaterialFilter, NextUpPanel, PinnedPanel, StatsRow, VisibilityNote } from "./AchievementPanels";
@@ -101,7 +101,7 @@ export function AchievementsTab({ data, onDataChange, guest = false, profileScor
   const shareIds = useMemo(() => shareIdsByCode(data), [data]);
   const onShare = useCallback((awardId: string, tier: AchievementTier) => {
     if (!isPublic) {
-      Alert.alert("Deine Erfolge sind privat", "Zum Teilen erst unter Mein Bereich → Datenschutz „Erfolge öffentlich“ einschalten.");
+      Alert.alert("Deine Erfolge sind privat", "Zum Teilen erst unter Einstellungen → Datenschutz „Erfolge öffentlich“ einschalten.");
       return;
     }
     void shareAchievement({ awardId, name: tier.name, materialName: materialName(tier) });
@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
   card: { padding: 14 },
   filters: { gap: 10 },
   filterFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  filterCount: { color: "rgba(255,255,255,0.45)", fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
-  reset: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  filterCount: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
+  reset: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   filterEmpty: { color: colors.muted, textAlign: "center", paddingVertical: 16 },
   showcaseLink: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: "rgba(35,170,225,0.3)", backgroundColor: "rgba(35,170,225,0.06)", borderRadius: 2, paddingHorizontal: 12, paddingVertical: 12 },
   showcaseText: { color: "rgba(255,255,255,0.8)", fontSize: 13, flex: 1 },

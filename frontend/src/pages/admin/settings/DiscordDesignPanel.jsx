@@ -67,6 +67,8 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
   const [jsonError, setJsonError] = useState("");
   const [preview, setPreview] = useState(null);
   const [dataMode, setDataMode] = useState("sample");
+  // Server der Vorschau (#2239): Server-Emojis ({emoji:name}) haben je Server eine eigene ID - leer heißt Hauptserver.
+  const [guildId, setGuildId] = useState("");
   const [busy, setBusy] = useState("");
   const focusRef = useRef("description");
 
@@ -95,12 +97,12 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
   useEffect(() => {
     if (!kind || !draft) return undefined;
     const id = window.setTimeout(() => {
-      api.post(`/settings/discord/design/${kind.key}/preview`, { template: draft, data: dataMode })
+      api.post(`/settings/discord/design/${kind.key}/preview`, { template: draft, data: dataMode, ...(guildId ? { guild_id: guildId } : {}) })
         .then(({ data: next }) => setPreview(next))
         .catch(toastLoadFailed("Die Vorschau konnte nicht erstellt werden."));
     }, 350);
     return () => window.clearTimeout(id);
-  }, [kind, draft, dataMode]);
+  }, [kind, draft, dataMode, guildId]);
 
   const dirty = Boolean(kind && draft && JSON.stringify(draft) !== JSON.stringify(kind.template));
   const change = (path, value) => {
@@ -354,10 +356,23 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
             </div>
           </div>
           {preview?.embed ? (
-            <DiscordMessagePreview embed={preview.embed} content={preview.content || ""} botName="THE LION SQUAD"
+            <DiscordMessagePreview embed={preview.embed} content={preview.content || ""} botName="THE LION SQUAD - eSPORTS"
               buttons={isStream && preview.embed?.url ? [{ label: "Zuschauen", url: preview.embed.url }] : []} testId="discord-design-message" />
           ) : (
             <div className="border border-dashed border-white/15 rounded-sm p-6 text-center tls-type-small text-quiet">Noch keine Vorschau.</div>
+          )}
+          {(data.guilds || []).length > 1 && (
+            <label className="block">
+              <span className={LABEL}>Server der Vorschau</span>
+              <select className={INPUT} value={guildId || data.guild_id || ""} onChange={(event) => setGuildId(event.target.value)} data-testid="discord-design-guild">
+                {data.guilds.map((guild) => <option key={guild.id} value={guild.id}>{guild.name}{guild.main ? " (Hauptserver)" : ""}</option>)}
+              </select>
+            </label>
+          )}
+          {preview?.missing_emojis?.length > 0 && (
+            <div className="tls-type-small text-white/50" data-testid="discord-design-missing-emojis">
+              Auf diesem Server fehlen {preview.missing_emojis.map((name) => `:${name}:`).join(", ")} – diese Stellen bleiben im Discord leer.
+            </div>
           )}
           {preview?.note && <div className="tls-type-small text-white/50" data-testid="discord-design-note">{preview.note}</div>}
           {typeof preview?.length === "number" && <div className="tls-type-small text-quiet" data-testid="discord-design-length">{preview.length} / {data.limits?.total || 6000} Zeichen</div>}

@@ -10,6 +10,8 @@ export type RewardAward = Award & {
   reward?: Reward | null;
   league?: { season_id?: string | null; division_label?: string | null; staffel?: string | null; title?: string | null } | null;
   updated_at?: string | null;
+  /** Öffentliche Seite der Gesamtwertung (F.5) - nur dort gesetzt, wo keine Staffel dahinter steht. */
+  url?: string | null;
 };
 
 export const METAL_COLORS: Record<string, string> = { gold: "#FFD700", silver: "#C9CED6", bronze: "#D08A4E", lion: "#23AAE1" };

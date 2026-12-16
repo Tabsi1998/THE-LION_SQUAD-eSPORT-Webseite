@@ -66,7 +66,7 @@ async def test_posts_are_logged_and_the_person_is_told(flow):
     told = await notices(flow, erika)
     assert len(told) == 1 and "Du bist jetzt Beirat/Beirätin." in told[0]["body"]
     assert "Vereinsverwaltung" in told[0]["body"] and "Zwei-Faktor" in told[0]["body"]
-    assert told[0]["url"] == "/profile?tab=security"
+    assert told[0]["url"] == "/mein-bereich/konto"
 
     # Deaktivieren nimmt die Vereinsverwaltung - steht im Protokoll, die Person erfährt es.
     assert (await flow.patch(f"/api/board/{pid}", json={"is_active": False})).status_code == 200

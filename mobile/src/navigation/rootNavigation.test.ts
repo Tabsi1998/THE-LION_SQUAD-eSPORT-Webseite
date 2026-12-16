@@ -63,9 +63,9 @@ const ADDRESSES: Array<[string, unknown]> = [
   ["/verein", tab("VereinTab", "VereinHub")],
   ["/members/area", tab("VereinTab", "VereinHub")],
   ["/mitgliederbereich", tab("VereinTab", "VereinHub")],
-  // Interne News (#2059): im Web Mein Bereich → Verein → News - in der App die News, gleich auf „Verein“ gestellt.
+  // Interne News (#2059): im Web Einstellungen → Verein → News - in der App die News, gleich auf „Verein“ gestellt.
   ["/members/news", detail("NewsList", { scope: "club" })],
-  // Mein Bereich (#2059): /profile ist im Web Mein Bereich → Profil; das eigene Profil liegt über dem Tab.
+  // Mein Bereich (#2059): /profile ist im Web Einstellungen → Profil; das eigene Profil liegt über dem Tab.
   ["/profile", detail("MeinBereichGruppe", { gruppe: "profil" })],
   ["/u/me", detail("OwnProfile")],
   ["/u/me?tab=achievements", detail("OwnProfile", { tab: "achievements" })],
@@ -224,6 +224,14 @@ test("#2059: jede Adresse von Mein Bereich hat ihre Stelle in der App - Gruppen,
   for (const [url, expected] of MEIN_BEREICH) {
     expect([url, targetFromUrl(url)]).toEqual([url, expected]);
   }
+});
+
+// „Mein Bereich“ heißt im Web seit #2753 „Einstellungen“ (/einstellungen/…): jede Adresse führt in der App an dieselbe Stelle
+// wie /mein-bereich/… - Mails, Push und Themen der Website nennen schon die neue Adresse.
+test("#2753: /einstellungen/… öffnet dieselbe Stelle wie /mein-bereich/…", () => {
+  const neu = MEIN_BEREICH.filter(([url]) => url.includes("/mein-bereich")).map(([url, expected]) => [url.replace("/mein-bereich", "/einstellungen"), expected] as const);
+  expect(neu.length).toBeGreaterThan(30);
+  for (const [url, expected] of neu) expect([url, targetFromUrl(url)]).toEqual([url, expected]);
 });
 
 test("#2059: die alten Adressen (/profile, /members, /account, /my) führen weiter dorthin, wo Mein Bereich es zeigt", () => {

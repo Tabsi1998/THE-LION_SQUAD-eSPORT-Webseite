@@ -39,11 +39,15 @@ function count(value: unknown): number {
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 // Wie needsSecondFactor im Web (frontend/src/lib/permissions.js): jeder Bereich der Verwaltung gilt erst mit bestätigter
-// Zwei-Faktor-Anmeldung.
+// Zwei-Faktor-Anmeldung - solange der Superadmin die Pflicht eingeschaltet hat (`admin_mfa_enforced`, #2954). Ab Werk ist
+// sie nur empfohlen; fehlt das Feld (älterer Server), gilt die Pflicht.
 
 /** Braucht diese Person für die Verwaltung noch die Zwei-Faktor-Anmeldung? */
-export function brauchtZweiFaktor(user: { areas?: unknown; mfa_enabled?: unknown; auth_mfa_verified?: unknown } | null | undefined): boolean {
+export function brauchtZweiFaktor(
+  user: { areas?: unknown; mfa_enabled?: unknown; auth_mfa_verified?: unknown; admin_mfa_enforced?: unknown } | null | undefined,
+): boolean {
   if (!istVerwaltung(user)) return false;
+  if (user?.admin_mfa_enforced === false) return false;
   return !(user?.mfa_enabled && user?.auth_mfa_verified);
 }
 

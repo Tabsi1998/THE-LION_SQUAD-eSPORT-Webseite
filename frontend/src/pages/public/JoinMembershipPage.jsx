@@ -6,7 +6,7 @@ import { MemberCardArt } from "@/components/tls/MemberCardArt";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useAuth } from "@/context/AuthContext";
 import { MEMBERSHIP_STEPS, StepBar } from "@/components/tls/StepBar";
-import { BENEFIT_ICONS, DEFAULT_JOIN_BENEFITS, feeAmount, feesStandLine, formatMoney } from "@/lib/membershipFees";
+import { BENEFIT_ICONS, DEFAULT_JOIN_BENEFITS, feeAmount, feesStandLine, formatMoney, oneoffLine } from "@/lib/membershipFees";
 import { ACCOUNT_AGE_TEXT } from "@/lib/minimumAge";
 import { Crown, Mail, Star } from "lucide-react";
 
@@ -25,7 +25,7 @@ export default function JoinMembershipPage() {
   const [page, setPage] = useState(null);
   useDocumentTitle(
     "Mitglied werden",
-    "Mitglied werden bei THE LION SQUAD: eSports Verein, Gaming Community, Mitgliederbereich, Events, Turniere und Vorteile in Tirol."
+    "Mitglied werden bei THE LION SQUAD - eSPORTS: eSports Verein, Gaming Community, Mitgliederbereich, Events, Turniere und Vorteile in Tirol."
   );
   useEffect(() => {
     api.get("/membership/fees").then(({ data }) => setFees(data || { available: false })).catch(() => setFees({ available: false }));
@@ -37,7 +37,7 @@ export default function JoinMembershipPage() {
     <PublicLayout>
       <section className="relative overflow-hidden border-b border-white/10" data-testid="join-stage">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.06),transparent_55%)]" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 grid gap-8 md:grid-cols-2 md:gap-x-12 items-center">
+        <div className="relative tls-container tls-section grid gap-8 md:grid-cols-2 md:gap-x-12 items-center">
           <div className="min-w-0">
             {fromMembers && (
               <div className="mb-6 border border-brand/40 bg-brand/10 rounded-sm p-4 tls-type-small text-white/80" data-testid="join-from-members">
@@ -47,7 +47,7 @@ export default function JoinMembershipPage() {
             <span className="tls-type-label text-brand">Mitglied werden</span>
             <h1 className="mt-3 tls-type-hero leading-[1.05]">Werde Teil<br />des Rudels</h1>
             <p className="mt-6 text-white/70 max-w-xl tls-type-body">
-              THE LION SQUAD ist ein offiziell eingetragener österreichischer eSports-Verein. Eine Community, die zusammenhält — online wie offline. Werde offizielles Vereinsmitglied und sei Teil von etwas Größerem.
+              THE LION SQUAD - eSPORTS ist ein offiziell eingetragener österreichischer eSports-Verein. Eine Community, die zusammenhält — online wie offline. Werde offizielles Vereinsmitglied und sei Teil von etwas Größerem.
             </p>
           </div>
           <div className="md:row-span-2 md:col-start-2 md:row-start-1 w-full max-w-[420px] mx-auto py-2 md:py-8" data-testid="join-card">
@@ -62,7 +62,7 @@ export default function JoinMembershipPage() {
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
+      <div className="tls-container tls-section space-y-12 lg:space-y-18">
         {/* Was du als Mitglied bekommst - vier Kacheln mit Symbol und je einem Satz */}
         <section data-testid="join-benefits">
           <h2 className="tls-type-section">Was du als Mitglied bekommst</h2>
@@ -140,6 +140,7 @@ export function FeeSection({ fees, purpose = "" }) {
                 </div>
                 {fee.description ? <div className="tls-type-small text-white/55">{fee.description}</div> : null}
                 {fee.admission_fee ? <div className="tls-type-small text-white/45">einmalig {formatMoney(fee.admission_fee, fee.currency)} Aufnahmegebühr</div> : null}
+                {oneoffLine(fee) ? <div className="tls-type-small text-white/45" data-testid={`join-fee-oneoff-${fee.id}`}>{oneoffLine(fee)}</div> : null}
                 {fee.prorated ? <div className="tls-type-small text-white/45">Eintritt unterm Jahr anteilig</div> : null}
               </li>
             ))}
@@ -159,7 +160,7 @@ export function FeeSection({ fees, purpose = "" }) {
                   <td className="px-4 py-3 font-bold">{fee.label}</td>
                   <td className="px-4 py-3 tabular-nums">{feeAmount(fee)}</td>
                   <td className="px-4 py-3 tabular-nums">{fee.admission_fee ? formatMoney(fee.admission_fee, fee.currency) : "–"}</td>
-                  <td className="px-4 py-3 text-white/60">{[fee.description, fee.prorated ? "Eintritt unterm Jahr anteilig" : ""].filter(Boolean).join(" · ") || "–"}</td>
+                  <td className="px-4 py-3 text-white/60">{[fee.description, oneoffLine(fee), fee.prorated ? "Eintritt unterm Jahr anteilig" : ""].filter(Boolean).join(" · ") || "–"}</td>
                 </tr>
               ))}
             </tbody>

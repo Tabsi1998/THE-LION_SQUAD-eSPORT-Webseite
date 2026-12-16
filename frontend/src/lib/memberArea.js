@@ -11,10 +11,10 @@ const MEMBER_LEVELS = new Set(["members", "internal"]);
 // des Servers (/membership/area-summary). Rechnungen und eigene Unterlagen stehen hier nicht: sie gehören zum Konto
 // (Profil → „Nur für dich“), der Mitgliederbereich bleibt Verein (#320, #1255).
 export const AREA_JUMPS = [
-  { key: "versammlung", label: "Versammlung", field: "meetings_open", unit: "offen", to: "/mein-bereich/verein/versammlungen" },
-  { key: "helfen", label: "Helfen", field: "helping_free", unit: "frei", to: "/mein-bereich/verein/helfen" },
-  { key: "news", label: "News", field: "news_new", unit: "neu", to: "/mein-bereich/verein/news" },
-  { key: "dokumente", label: "Dokumente", field: "documents_new", unit: "neu", to: "/mein-bereich/verein/dokumente" },
+  { key: "versammlung", label: "Versammlung", field: "meetings_open", unit: "offen", to: "/einstellungen/verein/versammlungen" },
+  { key: "helfen", label: "Helfen", field: "helping_free", unit: "frei", to: "/einstellungen/verein/helfen" },
+  { key: "news", label: "News", field: "news_new", unit: "neu", to: "/einstellungen/verein/news" },
+  { key: "dokumente", label: "Dokumente", field: "documents_new", unit: "neu", to: "/einstellungen/verein/dokumente" },
 ];
 
 function summaryCount(summary, field) {

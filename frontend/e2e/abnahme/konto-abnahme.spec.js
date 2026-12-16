@@ -129,24 +129,24 @@ for (const [label, device] of [["pc", DESKTOP], ["handy", PHONE]]) {
 
     test("Mein Bereich verlangt eine Anmeldung und führt danach dorthin", async ({ page }) => {
       await signIn(page, "anon");
-      await page.goto("/mein-bereich/mitgliedschaft");
+      await page.goto("/einstellungen/mitgliedschaft");
       await expect(page).toHaveURL(/\/login\?next=/);
       await fillLogin(page, state.accounts.member.email, state.accounts.member.password);
       const later = page.getByTestId("passkey-offer-later");
       await expect(later.or(page.getByTestId("my-membership")).first()).toBeVisible();
       if (await later.isVisible()) await later.click();
-      await expect(page).toHaveURL(/\/mein-bereich\/mitgliedschaft/);
+      await expect(page).toHaveURL(/\/einstellungen\/mitgliedschaft/);
     });
 
     test("Mein Bereich als Mitglied", async ({ page }) => {
       const problems = watch(page, { allow: knownVitals, allowConsole: (text) => text.includes("status of 403") });
       await signIn(page, "member");
-      await page.goto("/mein-bereich/mitgliedschaft");
+      await page.goto("/einstellungen/mitgliedschaft");
       await expect(page.getByTestId("membership-status")).toContainText("ABN-0001");
       await noSidewaysScroll(page);
       await shot(page, `${label}-4-mitgliedschaft`);
-      await page.goto("/mein-bereich/verein");
-      await expect(page).toHaveURL(/\/mein-bereich\/verein/);
+      await page.goto("/einstellungen/verein");
+      await expect(page).toHaveURL(/\/einstellungen\/verein/);
       await expect(page.getByRole("heading", { level: 1, name: "Verein" })).toBeVisible();
       // Erst wenn der Inhalt da ist (kein Ladeplatzhalter mehr), zählt die Seite als geladen.
       const panel = page.getByTestId("mein-bereich-panel");
@@ -161,7 +161,7 @@ for (const [label, device] of [["pc", DESKTOP], ["handy", PHONE]]) {
     test("Mein Bereich ohne Mitgliedschaft bietet den Antrag an", async ({ page }) => {
       const problems = watch(page, { allow: knownVitals, allowConsole: (text) => text.includes("status of 403") });
       await signIn(page, "guest");
-      await page.goto("/mein-bereich/mitgliedschaft");
+      await page.goto("/einstellungen/mitgliedschaft");
       await expect(page.getByTestId("membership-join-cta")).toBeVisible();
       await expect(page.getByTestId("membership-status")).toHaveCount(0);
       await shot(page, `${label}-6-ohne-mitgliedschaft`);

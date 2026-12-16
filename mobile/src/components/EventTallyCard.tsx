@@ -9,7 +9,7 @@ import {
   type EventTally, type TallyDrink, type TallyMark, type TapStore,
 } from "../lib/eventTally";
 import { formatWhen } from "../lib/format";
-import { colors, motion, radius, roles, surfaces } from "../theme";
+import { colors, motion, radius, roles, surfaces, typeScale } from "../theme";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { MediaImage } from "./MediaImage";
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   card: { gap: 12, marginHorizontal: 18 },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   flex: { flex: 1, gap: 2, minWidth: 0 },
-  label: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   quiet: { color: roles.quiet },
   own: { alignItems: "center", backgroundColor: surfaces.s2, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 12, padding: 14 },
   totalBox: { alignSelf: "flex-start" },

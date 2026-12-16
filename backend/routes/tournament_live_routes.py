@@ -30,6 +30,7 @@ from routes.tournament_router import router
 from services.access_links import touch_access_link, validate_access_link
 from services.change_events import reset_scope_cache
 from services.heat_rebuild import evaluate_after_write
+from services import live_queue_cache
 from services.live_queue import load_live_queue, my_entries
 from services.log_safe import log_safe
 from services.match_calls import CALL_OPEN_STATUSES, notify_call_withdrawn
@@ -105,12 +106,17 @@ async def live_queue(
     db = get_db()
     tournament_id = await _resolve_tid(tid)
     tournament = await _queue_tournament(db, tournament_id, None if key else user, access, key)
-    view, _keys = await load_live_queue(db, tournament)
+    # Gemerkt und geteilt (#1804) - TVs und Spieler fragen im Takt; die Rechte sind oben schon geprüft.
+    shared, _keys = await live_queue_cache.cached(tournament_id, lambda: load_live_queue(db, tournament))
+    view = dict(shared)
     if user and not key:
-        view["operate"] = await _operate(user, tournament_id, view["stations"])
-        if view["operate"]:
+        operate = await _operate(user, tournament_id, view["stations"])
+        if operate:
+            # Die Leitung bedient die Stationen - sie sieht immer den frischen Stand, nie einen gemerkten.
+            view, _keys = await load_live_queue(db, tournament)
             # Nur für die Leitung (#1162): was eine Station hält, das nicht in diese Warteschlange passt.
             await _attach_hold_issues(db, tournament_id, view["stations"])
+        view["operate"] = operate
     return view
 
 
@@ -119,7 +125,7 @@ async def my_live_queue(tid: str, me: dict = Depends(get_current_user)):
     db = get_db()
     tournament_id = await _resolve_tid(tid)
     tournament = await _get_visible_tournament(tournament_id, me)
-    view, keys = await load_live_queue(db, tournament)
+    view, keys = await live_queue_cache.cached(tournament_id, lambda: load_live_queue(db, tournament))
     return {
         "applies": view["applies"],
         "reason": view["reason"],

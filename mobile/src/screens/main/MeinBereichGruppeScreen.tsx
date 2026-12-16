@@ -187,7 +187,7 @@ function Strafen() {
       <Muted style={styles.sectionTitle} accessibilityRole="header">Strafen</Muted>
       <Card style={styles.list}>
         <Press
-          // Die Website leitet /my/penalties nach Mein Bereich → Strafen - die Adresse ist kein App-Link, sie bleibt im Browser.
+          // Die Website leitet /my/penalties nach Einstellungen → Strafen - die Adresse ist kein App-Link, sie bleibt im Browser.
           onPress={() => openWebsite("/my/penalties")}
           accessibilityRole="link"
           style={styles.row}

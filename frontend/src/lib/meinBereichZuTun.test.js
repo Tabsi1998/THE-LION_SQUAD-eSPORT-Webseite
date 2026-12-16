@@ -14,7 +14,7 @@ describe("Zu tun", () => {
     expect(item.label).toBe("2 offene Rechnungen bezahlen");
     expect(item.detail).toMatch(/^2 offene Belege über €\s40,00, davon 1 überfällig\.$/);
     expect(item.tone).toBe("warn");
-    expect(item.to).toBe("/mein-bereich/rechnungen");
+    expect(item.to).toBe("/einstellungen/rechnungen");
     expect(zuTun({ invoices: { summary: { open_count: 1 } } })[0]).toMatchObject({ label: "Offene Rechnung bezahlen", tone: "brand" });
   });
 
@@ -36,7 +36,7 @@ describe("Zu tun", () => {
     ] };
     const [item, ...rest] = zuTun({ consents });
     expect(rest).toEqual([]);
-    expect(item).toMatchObject({ key: "einwilligung", gruppe: "datenschutz", anzahl: 1, label: "Einwilligung geändert – bitte neu lesen", detail: "Fotos auf der Website", to: "/mein-bereich/datenschutz?tab=einwilligungen" });
+    expect(item).toMatchObject({ key: "einwilligung", gruppe: "datenschutz", anzahl: 1, label: "Einwilligung geändert – bitte neu lesen", detail: "Fotos auf der Website", to: "/einstellungen/datenschutz?tab=einwilligungen" });
     // Zwei geänderte: die Zahl steht vorn.
     const zwei = { available: true, consents: [consents.consents[0], { ...consents.consents[0], code: "chat", label: "Chat-Verlauf" }] };
     expect(zuTun({ consents: zwei })[0]).toMatchObject({ anzahl: 2, label: "2 Einwilligungen geändert – bitte neu lesen", detail: "Fotos auf der Website, Chat-Verlauf" });
@@ -46,7 +46,7 @@ describe("Zu tun", () => {
   });
 
   test("Nummer wählen nur, solange keine gewählt ist und gewählt werden darf", () => {
-    expect(zuTun({ jersey: { available: true, can_choose: true, number: null } })[0]).toMatchObject({ key: "nummer", to: "/mein-bereich/mitgliedschaft#nummer" });
+    expect(zuTun({ jersey: { available: true, can_choose: true, number: null } })[0]).toMatchObject({ key: "nummer", to: "/einstellungen/mitgliedschaft#nummer" });
     expect(zuTun({ jersey: { available: true, can_choose: true, number: 7 } })).toEqual([]);
     expect(zuTun({ jersey: { available: true, can_choose: false, number: null } })).toEqual([]);
   });
@@ -56,11 +56,11 @@ describe("Zu tun", () => {
     const items = zuTun({ area: { meetings_open: 3, ballots_open: 2 }, prizes: 1, secondFactor: true });
     expect(items.map((item) => item.key)).toEqual(["zweifaktor", "abstimmung", "versammlung", "gewinn"]);
     expect(items[1]).toMatchObject({ label: "2 Abstimmungen offen", anzahl: 2 });
-    expect(items[2]).toMatchObject({ detail: "Eine Einladung wartet auf deine Antwort.", anzahl: 1, to: "/mein-bereich/verein/versammlungen" });
+    expect(items[2]).toMatchObject({ detail: "Eine Einladung wartet auf deine Antwort.", anzahl: 1, to: "/einstellungen/verein/versammlungen" });
     // Zusammen so viele wie die Sprungleiste („Versammlung · 3 offen“).
     expect(items.filter((item) => item.gruppe === "verein").reduce((sum, item) => sum + item.anzahl, 0)).toBe(3);
-    expect(items[3]).toMatchObject({ label: "Gewinn abholen", to: "/mein-bereich/rechnungen?tab=gewinne" });
-    expect(items[0].to).toBe("/mein-bereich/konto?mfa=required");
+    expect(items[3]).toMatchObject({ label: "Gewinn abholen", to: "/einstellungen/rechnungen?tab=gewinne" });
+    expect(items[0].to).toBe("/einstellungen/konto?mfa=required");
   });
 
   test("nur eine Abstimmung offen: ein Eintrag, nicht zwei", () => {

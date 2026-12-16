@@ -9,6 +9,98 @@ cd /root/THE-LION_SQUAD-eSPORT-Webseite
 
 Das Script zieht den neuesten Code, baut Frontend/Backend neu, startet die Container und prueft Backend, Frontend und wichtige SPA-Routen.
 
+## Automatische Updates (#3021)
+
+Statt `./update.sh u` von Hand prüft ein systemd-Timer jede Nacht um 04:00 (Wiener Zeit), ob es ein **neues Release**
+gibt (Tag `vX.Y.Z` aus dem Verlauf von `main`, nie ein beliebiger Stand, nie eine Vorversion), und installiert es mit
+`scripts/auto-update.sh`:
+
+1. Vorab prüfen, während die Seite normal läuft: Checkout sauber, genug Platz, Seite gesund, kein Backup aktiv.
+2. Verschlüsseltes Backup, dann neue Images **bauen, solange die alte Version läuft**.
+3. Umschalten (Container tauschen) und prüfen: Backend bereit, Frontend, SPA-Routen, `check-web-update.py`.
+4. Schlägt die Prüfung nach dem Umschalten fehl: **automatisch zurück** auf den vorherigen Stand
+   (`scripts/rollback-release.sh`). Vor dem Umschalten bricht der Lauf ab, ohne dass die Seite etwas merkt.
+5. Meldung per Discord (Version, Dauer, Dauer der Umschaltung, Backup-Datei, Migration ja/nein) – auch bei Fehlern.
+   Ein Abbruch vor dem Umschalten kommt als Embed in Vereinsfarbe mit **Grund** (z. B. „Offsite-Ziel fehlt“, „Passwortdatei fehlt“,
+   „Schreibpause“, „kein Speicher“; sonst die gekürzte letzte Fehlerzeile), **Was tun**, Stand vorher/Ziel, Dauer und
+   **Nächster Versuch** (Timer-Zeit; der Tag wird erst bei neuem Release-Tag oder nach `rm .deploy/failed-tag` wieder
+   probiert). Pfade und Adressen stehen nie darin (#3121).
+
+**Wie lange ist die Seite weg?** Nur beim Umschalten: vom Tausch der Container bis das Backend bereit ist (Start,
+Datenbank-Migrationen). Das Bauen und das Backup zählen nicht. Ohne Migration meist unter ein bis zwei Minuten, mit
+Migration so lange wie sie dauert; die Meldung nennt die echte Zeit. Währenddessen zeigt Cloudflare die Seite „Wir sind
+gleich zurück“ ([Ausfallseite](docs/BETRIEB.md#ausfallseite-bei-cloudflare-3019)) – sofern sie dort eingerichtet ist.
+
+**Grenze:** Eine Datenbank-Migration wird beim Zurückrollen **nicht** zurückgedreht. Ist sie schuld, bleibt der Weg über
+den Restore aus dem Backup vor dem Update ([BACKUP_RESTORE.md](BACKUP_RESTORE.md)); der Name der Datei steht in der
+Meldung. Wer Migrationen lieber selbst begleitet: `AUTO_UPDATE_ALLOW_MIGRATIONS=false` (siehe unten) – solche Releases
+werden dann nur gemeldet.
+
+### Einschalten (einmalig, als root, nach Freigabe)
+
+Voraussetzung: der Checkout auf dem Server enthält `scripts/auto-update.sh` (also einmal normal updaten) und die
+Webhook-Adresse eines Discord-Kanals liegt bereit. Liegt der Checkout nicht unter `/root/THE-LION_SQUAD-eSPORT-Webseite`,
+den Pfad in `deploy/systemd/tls-auto-update.service` vor dem Kopieren anpassen.
+
+```bash
+cd /root/THE-LION_SQUAD-eSPORT-Webseite
+install -d -m 700 /etc/tls-arena
+install -m 600 deploy/systemd/auto-update.conf.example /etc/tls-arena/auto-update.conf
+install -m 600 /dev/null /etc/tls-arena/auto-update-webhook
+nano /etc/tls-arena/auto-update-webhook      # nur die Webhook-Adresse in die erste Zeile, speichern
+
+bash scripts/auto-update.sh --check          # zeigt nur, was passieren würde; ändert nichts
+cp deploy/systemd/tls-auto-update.service deploy/systemd/tls-auto-update.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now tls-auto-update.timer
+systemctl list-timers tls-auto-update.timer  # nächster Lauf: 04:00 Wiener Zeit
+```
+
+Alles Einstellbare steht in `/etc/tls-arena/auto-update.conf` (jede Zeile kommentiert): täglich oder wöchentlich
+(`AUTO_UPDATE_MODE=weekly`, `AUTO_UPDATE_WEEKDAY=sun`), Migrationen erlauben, Mindestplatz.
+
+### Notbremse
+
+```bash
+touch /etc/tls-arena/auto-update.pause        # Automatik pausiert: tut nichts, meldet das einmal
+rm /etc/tls-arena/auto-update.pause           # weiter
+systemctl disable --now tls-auto-update.timer # ganz aus (wieder an: enable --now)
+```
+
+Ein laufendes Update bricht die Pause nicht ab; währenddessen `journalctl -fu tls-auto-update.service` ansehen.
+Protokoll des letzten Laufs: `.deploy/auto-update.log` im Checkout.
+
+### Von Hand updaten
+
+Die Automatik stellt den Checkout auf den Tag (`detached HEAD`). Deshalb von Hand entweder ein bestimmtes Release
+einspielen – mit Backup, Prüfung und Rückweg wie die Automatik:
+
+```bash
+cd /root/THE-LION_SQUAD-eSPORT-Webseite
+bash scripts/deploy-release.sh v1.139.0       # den Tag einsetzen
+```
+
+oder wie früher auf `main` wechseln (dann hält die Automatik still, solange der Server vor/auf einem anderen Stand steht):
+
+```bash
+git switch main && ./update.sh u
+```
+
+### Wenn nichts mehr geht
+
+1. `docker compose ps` und `docker compose logs --tail=200 backend` ansehen (Migration läuft noch? Dann warten,
+   siehe [Migrationen beim Start](docs/BETRIEB.md#migrationen-beim-start-1006)).
+2. Zurück auf den vorherigen Stand (Code):
+   ```bash
+   target=$(cat .deploy/previous-release)
+   ROLLBACK_CONFIRM="$target" bash scripts/rollback-release.sh "$target"
+   ```
+3. Daten kaputt: Dienst stoppen, Restore nach [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
+4. Automatik währenddessen pausieren (`touch /etc/tls-arena/auto-update.pause`).
+
+Ein Release, das nach dem Umschalten zurückgerollt wurde, versucht die Automatik **nicht** noch einmal
+(`.deploy/failed-tag`); erst ein neuerer Tag bekommt wieder einen Versuch.
+
 ## Einstellungen nur für diesen Server: `docker-compose.override.yml`
 
 `docker-compose.yml` wird auf dem Server nie von Hand geändert – sonst bricht
@@ -51,9 +143,17 @@ Volumes löschen noch Passwörter oder den Verschlüsselungsschlüssel neu erzeu
 - HTML, `service-worker.js` und `version.json` werden mit `Cache-Control: no-store`
   ausgeliefert. Der Service Worker bekommt bei jedem veränderten Frontend-Build eine
   Versionskennung und prüft Updates auch nach Rückkehr zum Browser-Tab.
-- Die Aktualisierungsmeldung bleibt sichtbar. Erst Eingaben speichern, dann
-  **Aktualisieren** wählen. Bei fehlenden nachgeladenen Dateien bietet die Seite
-  ebenfalls einen sichtbaren Neuladeweg an.
+- Seit #3024 gibt es keinen Knopf „Aktualisieren“ mehr: Die Seite lädt die neue
+  Version selbst, in einem sicheren Moment – beim nächsten Seitenwechsel, wenn der
+  Tab 10 Sekunden im Hintergrund liegt oder nach 10 Minuten ohne Eingabe. Nie bei
+  ungespeicherten Eingaben oder Fokus in einem Feld, während einer Schreib-Anfrage
+  oder eines Uploads, ohne Netz und nie im Turnier-Cockpit, beim Einlass, an den
+  Stationen, an der Kasse oder an der Strichliste – dort erst danach
+  (`frontend/src/lib/autoUpdate.js`). Fehlende nachgeladene Dateien lösen dasselbe
+  einmalige Neuladen aus. Nur wenn das gleich danach wieder nicht greift, erscheint
+  ein leiser Hinweis ohne Schleife.
+- Fehlende Dateien unter `/assets/` (404) bekommen `no-store`, damit weder Browser
+  noch Cloudflare die Antwort „gibt es nicht“ ein Jahr lang behalten.
 - API-Antworten und Seiten mit Bestätigungs-/Reset-Tokens werden nicht vom Service
   Worker gespeichert. Offline erscheint ein Verbindungshinweis.
 - Hash-Dateien unter `/assets/` bleiben lang cachebar. Der äußere Proxy muss die
@@ -66,9 +166,16 @@ Auf `lionsquad.at` wurde am 8. September 2026 der alte Worker öffentlich mit
 In Cloudflare unter **Caching → Configuration → Purge Cache → Custom Purge** nach
 dem Deployment mindestens `https://lionsquad.at/service-worker.js` leeren; anschließend
 den Versionscheck erneut ausführen. Die Registrierung verwendet zusätzlich eine
-Buildversion im Worker-Link. Bei einem bereits offenen alten Browser-Tab einmal
-die Aktualisierung bestätigen bzw. neu laden. Wiederkehrendes Strg+F5 ist kein
-normaler Bestandteil des künftigen Update-Ablaufs.
+Buildversion im Worker-Link. Wiederkehrendes Strg+F5 ist kein normaler Bestandteil
+des Update-Ablaufs.
+
+Stand 15. Dezember 2026 (lesend geprüft): `/`, `/version.json` und
+`/service-worker.js` kommen mit `no-store` und `CF-Cache-Status: BYPASS`,
+gehashte Dateien unter `/assets/` mit `public, max-age=31536000, immutable` und
+`HIT`. Cloudflare hält sich trotz `cache_level: aggressive` an die Kopfzeilen; eine
+eigene Cache-Regel braucht es nicht. Wer trotzdem eine setzen will: „Bypass cache“
+für `/`, `/index.html`, `/version.json`, `/service-worker.js` und `/api/*`,
+„Respect origin“ für `/assets/*`.
 
 Rein lesend prüfen, optional lokale und öffentliche Version vergleichen:
 
@@ -179,6 +286,28 @@ docker compose down -v
 
 Mehr zu Proxy, Uploads und Live-Updates: [Betrieb](docs/BETRIEB.md).
 
+## Erst Staging, dann live (#1684)
+
+Jede Aktualisierung läuft zuerst auf dem Staging-Server (Einrichtung, Sperre für Mails/Push/Discord und
+Anonymisierung: [Betrieb](docs/BETRIEB.md#staging-server-erst-dort-aktualisieren-dann-live-1684)). Der
+Produktivserver wird dabei nicht angefasst.
+
+1. **Staging aktualisieren** (im Staging-Checkout): Tag einsetzen und neu bauen:
+   ```bash
+   git fetch --tags && git checkout v1.139.0        # den Tag einsetzen
+   bash scripts/staging-up.sh
+   ```
+   Soll Staging frische Daten haben: Sicherung der Produktion einspielen und **sofort** mit `staging_anonymize.py`
+   anonymisieren (siehe Betrieb).
+2. **Prüfen:** Anmelden mit einem Testkonto, die Startseite, Turniere, Mein Bereich, eine Migration im Backend-Protokoll
+   (`docker logs tls-staging-backend`), `/api/health/ready`. Stichprobe „keine Personendaten, nichts versandt“ wie im
+   Betrieb beschrieben. Bei Fehlern: Staging mit `bash scripts/staging-down.sh` stoppen, nicht live gehen, Fehler melden.
+3. **Live:** erst wenn Staging grün ist, auf dem Produktivserver wie gewohnt (`scripts/deploy-release.sh <tag>` oder die
+   Automatik). Die Automatik zieht nur Tags; wer sie vor Staging schützen will, pausiert sie bis zur Freigabe
+   (`touch /etc/tls-arena/auto-update.pause`, danach wieder löschen).
+4. **Rückweg:** Staging zurück auf den vorherigen Tag (`git checkout <alter-tag>` + `staging-up.sh`); live wie im
+   Abschnitt [Rollback](#rollback).
+
 ## Rollback
 
 Wer ein Release per Tag ausrollt, nutzt `scripts/deploy-release.sh <tag>`: Es verlangt einen sauberen
@@ -198,5 +327,4 @@ Sicherung von `update.sh`.
 
 Hat eine Migration Daten unverträglich geändert: Dienst stoppen, dann den bestätigten Restore aus
 [BACKUP_RESTORE.md](BACKUP_RESTORE.md). Ein Datenbank-Restore ist keine Antwort auf einen reinen
-Frontend-Fehler. Für einen getrennten Teststack liegen `scripts/staging-*.sh` bereit (derzeit nicht
-in Gebrauch).
+Frontend-Fehler. Den getrennten Teststack beschreibt der nächste Abschnitt.

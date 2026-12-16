@@ -86,7 +86,20 @@ function normalise(userId, data) {
     recountSeen: [...new Set([...(data.recount_seen || []), ...mine.recount])],
     // Wofür (#2740): Stufen-Code → Satz, nur für die eigenen ungesehenen Vergaben.
     reasons: data.reasons && typeof data.reasons === "object" ? data.reasons : {},
+    // Neuberechnung (#2340) - undefined: ältere Fassung des Servers, der Stand ist unbekannt (#1804).
+    recount: "recount" in data ? (data.recount || null) : undefined,
   };
+}
+
+/**
+ * Ist laut Server nichts nachzuholen (#1804)? Dann braucht die Website beim Laden den ganzen Katalog (/achievements/me)
+ * nicht. Unbekannter Stand der Neuberechnung (älterer Server) zählt als „vielleicht“ - dann wird wie bisher geladen.
+ */
+export function nothingToCatchUp(state, alreadyShown = new Set()) {
+  if (!state || state.recount === undefined) return false;
+  if (state.unseen.some((code) => !alreadyShown.has(code))) return false;
+  const marker = state.recount?.finished ? state.recount.marker : null;
+  return !marker || state.recountSeen.includes(marker);
 }
 
 function notSupported(error) {

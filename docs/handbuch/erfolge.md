@@ -124,7 +124,7 @@ mit eigenem Einschlag und Klang, von Holz klein bis Diamant groß; bei **Legend�
 **geheimer** Erfolg kommt aus dem Rauch. Darunter stehen Stufe, Name und eine Zeile, **wofür** es den Erfolg gab (nur für die Person
 selbst; fehlt der Satz, entfällt die Zeile). Kommen **zwei oder mehr** Erfolge auf einmal, zeigt eine **Sammel-Verleihung** alle
 Medaillen gemeinsam; sie bleibt offen, bis man klickt. **Einzeln ansehen** spielt jeden Erfolg für sich ab, mit Zähler („2 von 5“).
-**Überspringen** bzw. **Alle überspringen** geht immer. Jede Person stellt unter **Mein Bereich → Benachrichtigungen**, Kasten
+**Überspringen** bzw. **Alle überspringen** geht immer. Jede Person stellt unter **Einstellungen → Benachrichtigungen**, Kasten
 **Zeremonien**, ein, ob sie mit Klang und voller Bewegung gefeiert wird oder dezent – dann blendet alles nur ruhig ein (siehe
 [Mails und Benachrichtigungen](mails.md)). Jede Zeremonie kommt **einmal je Konto**, nicht einmal je Gerät: Wer sie in der App, am
 PC oder im Handy-Browser schließt (Fertig, Überspringen, Tipp daneben, Escape, Zurück-Taste oder sie läuft zu Ende), bekommt sie auf
@@ -147,9 +147,9 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
 - **Events:** „Eventgänger“ und „Vereinsleben“ zählen, wer unter **Anmeldungen & Einlass** eingecheckt ist (**Da**), je Event einmal;
   **abgesagte Events** zählen nicht. Vereinsintern sind Events mit der Sichtbarkeit **Mitglieder** oder **intern** und Events der Art
   **Vereinsabend** oder **intern**. Einen Kartenscan am Event-Einlass gibt es nicht.
-- **Datenbewusst:** erst, wenn die Person unter Mein Bereich → Datenschutz selbst etwas einstellt oder ihre Daten herunterlädt –
+- **Datenbewusst:** erst, wenn die Person unter Einstellungen → Datenschutz selbst etwas einstellt oder ihre Daten herunterlädt –
   die Voreinstellung bei der Registrierung zählt nicht.
-- **Auf dem Laufenden:** erst, wenn die Person ihre Benachrichtigungen unter Mein Bereich → Benachrichtigungen selbst
+- **Auf dem Laufenden:** erst, wenn die Person ihre Benachrichtigungen unter Einstellungen → Benachrichtigungen selbst
   speichert – die Voreinstellung zählt nicht. Wer den Erfolg schon hat, behält ihn.
 - **Twitch** (Streamer, Sendezeit, Clip-Macher): nur mit **per Anmeldung verknüpftem** Twitch-Kanal; ein getippter Name zeigt den
   Stream auf der Seite, zählt aber nicht. **Verifizierter Streamer** kommt von selbst, wenn Twitch so verknüpft ist und der Verein
@@ -168,6 +168,12 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   Generalversammlung. Eine Wallet-Anbindung gibt es nicht.
 - **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
   rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
+- **Verirrt, aber flink** (Community, seit Dezember 2026, #3018): angemeldet im Mini-Spiel Löwen-Sprung auf der 404-Seite eine
+  Runde mit mindestens **500 Punkten**. Das Spiel läuft im Browser; die Seite holt zum Rundenstart ein Startzeichen vom Server
+  und schickt am Ende Punkte, Münzen und Spieldauer. Der Server prüft gegen seine eigene Uhr (nicht länger gespielt, als seit
+  dem Start vergangen ist) und gegen das Höchsttempo des Löwen (nicht mehr Weg und Münzen, als in der Zeit gehen) – mit
+  Rate-Limit. Gespeichert wird nur der Tag (Signal `loewen_sprung`, je Tag einmal), keine Punkte. Auf einer statischen
+  Ausfallseite gibt es den Erfolg nicht.
 - **Acht neue Erfolge (seit Dezember 2026):** Alle zählt der Server dort, wo es passiert – kein Browser und keine App kann
   sie melden.
   - **Rückmelder / Rückmelderin** (Community): jede abgegebene Bewertung „Wie war …?“ nach Turnier oder Event, einmal je
@@ -216,7 +222,7 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   echter Aufruf mit dem Signalnamen (kein Kommentar, keine bloße Erwähnung); am Server muss die Stelle auch aufgerufen werden.
 
 **Erfolgsnamen nach der Person.** Viele Erfolge haben eine weibliche Form („Schneekönig“ / „Schneekönigin“, „Sammler“ /
-„Sammlerin“). Welche gilt, stellt jede Person unter **Mein Bereich → Profil → Grunddaten**, Feld **Erfolgsnamen**, ein:
+„Sammlerin“). Welche gilt, stellt jede Person unter **Einstellungen → Profil → Grunddaten**, Feld **Erfolgsnamen**, ein:
 **Männliche Form** (Vorgabe – die heutigen Namen) oder **Weibliche Form**. Niemand wird ungefragt umbenannt: Wer im Profil
 „weiblich“ angegeben und noch nicht gewählt hat, sieht im Reiter **Erfolge** **einmal** die Frage „Möchtest du die
 weibliche Form deiner Erfolge (z. B. Schneekönigin)?“ – **Ja, gerne** stellt die weibliche Form ein, **Nein danke** speichert
@@ -303,7 +309,7 @@ Gruppe bzw. Stufe **nicht mehr erreichbar**. Ein Neustart überschreibt eure Ein
 Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester** und **Grand-Prix-Fahrer** (das
 Format gibt es nicht mehr). **Pionier** ist erreichbar bis zur Registrierung des hundertsten Kontos. **Rundgang** ist seit
 #2690 wieder erreichbar: Er zählt, wenn jemand den Rundgang auf der Website bis zum Ende geht (siehe
-[Mein Bereich → Rundgang](mein-bereich.md#rundgang)); Überspringen zählt nicht.
+[Einstellungen → Rundgang](mein-bereich.md#rundgang)); Überspringen zählt nicht.
 
 **Katalog prüfen** läuft dieselben Regeln wie der automatische Test und listet **Fehler** und **Hinweise** mit Sprung zur Gruppe.
 Dazu gehört die weibliche Form eines Namens: Sie darf nie gleich dem Namen sein. Hat eine Gruppe eine, aber eine ihrer Stufen

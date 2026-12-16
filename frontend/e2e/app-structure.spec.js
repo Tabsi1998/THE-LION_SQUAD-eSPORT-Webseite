@@ -68,15 +68,36 @@ test.describe("Handy (390 px)", () => {
     await expect(nav).toBeVisible();
     // Die Zahl der ungelesenen Chats kommt kurz nach dem Aufbau.
     await expect.poll(() => nav.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
-      .toEqual(["Start", "Events", "Community, 3 ungelesene Chats", "Verein", "Profil"]);
-    // „Profil“ führt seit #2059 nach Mein Bereich.
-    const cases = [["events", /\/events$/], ["community", /\/community$/], ["verein", /\/verein$/], ["profile", /\/mein-bereich$/], ["home", /\/dashboard$/]];
+      .toEqual(["Start", "Events", "Community, 3 ungelesene Chats", "Verein", "Einstellungen"]);
+    // „Mein Bereich“ (bis #2580 „Profil“) führt seit #2059 nach /einstellungen.
+    const cases = [["events", /\/events$/], ["community", /\/community$/], ["verein", /\/verein$/], ["profile", /\/einstellungen$/], ["home", /\/dashboard$/]];
     for (const [key, url] of cases) {
       await page.getByTestId(`bottom-nav-${key}`).click();
       await expect(page).toHaveURL(url);
       await expect(page.getByTestId(`bottom-nav-${key}`)).toHaveAttribute("aria-current", "page");
     }
   });
+
+  // #2580: „Mein Bereich“ bricht in zwei Zeilen um - keine Beschriftung ragt aus ihrem Eintrag oder über den Rand, auch
+  // nicht bei 320 px; die Symbole stehen auf einer Höhe.
+  for (const width of [320, 390]) {
+    test(`die Beschriftungen passen in ihre Einträge (${width} px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await mockServer(page);
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("bottom-nav-profile")).toHaveText("Einstellungen");
+      const boxes = await page.getByTestId("bottom-nav").getByRole("link").evaluateAll((links) => links.map((link) => {
+        const label = link.querySelector(".tls-type-label").getBoundingClientRect();
+        const box = link.getBoundingClientRect();
+        const icon = link.querySelector("svg").parentElement.getBoundingClientRect(); // der Rahmen - das aktive Symbol ist vergrößert
+        return { inside: label.left >= box.left - 0.5 && label.right <= box.right + 0.5, iconTop: Math.round(icon.top) };
+      }));
+      expect(boxes.map((item) => item.inside)).toEqual([true, true, true, true, true]);
+      expect(new Set(boxes.map((item) => item.iconTop)).size).toBe(1);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
 
   test("ein Tipp auf den aktiven Eintrag bringt nach oben", async ({ page }) => {
     await mockServer(page);
@@ -98,7 +119,7 @@ for (const width of [390, 1440]) {
       await mockServer(page);
       await page.goto("/verein");
       await expect(page.getByTestId("verein-member-area")).toBeVisible();
-      await expect(page.getByTestId("verein-member-area-link")).toHaveAttribute("href", "/mein-bereich/verein");
+      await expect(page.getByTestId("verein-member-area-link")).toHaveAttribute("href", "/einstellungen/verein");
       await expect(page.getByTestId("verein-join")).toHaveCount(0);
       await expect(page.getByTestId("verein-news")).toContainText("Herbst-LAN");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -125,7 +146,7 @@ test("Chats: alle vier Arten in einer Liste, Direktnachricht rechts", async ({ p
   await expect(page.getByTestId("chat-item-tournament:fc26")).toHaveAttribute("href", "/tournaments/fc-26-cup#chat");
 });
 
-test("Mein Bereich → Konto & Sicherheit: als Angemeldeter die Deko unter Darstellung umstellen - im Footer kein Schalter", async ({ page }) => {
+test("Einstellungen → Konto & Sicherheit: als Angemeldeter die Deko unter Darstellung umstellen - im Footer kein Schalter", async ({ page }) => {
   const patches = [];
   await mockServer(page, { patches });
   await page.goto("/profile?tab=appearance");
@@ -134,7 +155,7 @@ test("Mein Bereich → Konto & Sicherheit: als Angemeldeter die Deko unter Darst
   await expect(page.getByTestId("settings-deco-off")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => patches.some((call) => call.path === "/users/me" && call.body?.seasonal_decorations === "off")).toBe(true);
   await expect(page.getByTestId("season-deco-switch")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/mein-bereich\/konto\?tab=appearance$/);
+  await expect(page).toHaveURL(/\/einstellungen\/konto\?tab=appearance$/);
   await expect(page.getByTestId("profile-tab-appearance")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("mein-bereich-reiter").getByRole("button")).toHaveText(["Sicherheit", "Darstellung", "Kalender-Abo", "App & Rechtliches"]);
 });
@@ -148,18 +169,18 @@ test("eigenes Profil: „Nur für dich“ und der Schalter „So sehen dich ande
   await page.getByTestId("profile-as-others-switch").click();
   await expect(page.getByTestId("profile-as-others-switch")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("profile-private-box")).toHaveCount(0);
-  await expect(page.getByTestId("profile-settings")).toHaveAttribute("href", "/mein-bereich/profil");
+  await expect(page.getByTestId("profile-settings")).toHaveAttribute("href", "/einstellungen/profil");
 });
 
 test("alte Adressen leiten an den neuen Ort weiter", async ({ page }) => {
   await mockServer(page);
   const cases = [
-    ["/profile?tab=invoices&invoice=d-501", /\/mein-bereich\/rechnungen\?invoice=d-501$/],
+    ["/profile?tab=invoices&invoice=d-501", /\/einstellungen\/rechnungen\?invoice=d-501$/],
     ["/profile?tab=teams", /\/teams$/],
     ["/profile?tab=friends", /\/players$/],
     ["/profile?tab=achievements", /\/u\/neonfalke\?tab=achievements$/],
     ["/profile?tab=inbox&to=u-schatten", /\/messages\/u-schatten$/],
-    ["/mitgliederbereich", /\/mein-bereich\/verein$/],
+    ["/mitgliederbereich", /\/einstellungen\/verein$/],
   ];
   for (const [from, to] of cases) {
     await page.goto(from);

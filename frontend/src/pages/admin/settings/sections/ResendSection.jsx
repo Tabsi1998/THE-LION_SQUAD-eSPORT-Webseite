@@ -39,7 +39,7 @@ export function ResendSection({ email, setEmail, testEmail, setTestEmail, saving
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <div className="tls-type-label text-white/60 mb-1.5">Absendername</div>
-            <input value={email.sender_name || ""} onChange={(e) => setEmail({ ...email, sender_name: e.target.value })} data-testid="email-sender-name" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" placeholder="THE LION SQUAD" />
+            <input value={email.sender_name || ""} onChange={(e) => setEmail({ ...email, sender_name: e.target.value })} data-testid="email-sender-name" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" placeholder="THE LION SQUAD - eSPORTS" />
           </div>
           <div>
             <div className="tls-type-label text-white/60 mb-1.5">Absender-E-Mail</div>

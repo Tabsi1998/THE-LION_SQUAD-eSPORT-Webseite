@@ -45,7 +45,7 @@ test("abstimmen: Antwort wählen, absenden - danach „Deine Stimme“ und „St
   await render(<EventPollsCard eventId="e1" polls={[OPEN]} signedIn onSignIn={jest.fn()} />);
   expect(screen.getByText("Abstimmen können alle, die angemeldet sind. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen.")).toBeTruthy();
   expect(screen.getByTestId("event-poll-p1-rule")).toHaveTextContent("Eine Antwort · Ergebnis sofort sichtbar");
-  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("OFFEN");
+  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("Offen");
   // Ohne Wahl kein Absenden.
   expect(screen.getByTestId("event-poll-p1-submit").props.accessibilityState).toMatchObject({ disabled: true });
   await fireEvent.press(screen.getByTestId("event-poll-p1-option-salami"));
@@ -56,7 +56,7 @@ test("abstimmen: Antwort wählen, absenden - danach „Deine Stimme“ und „St
   expect(screen.getByTestId("event-poll-p1-own")).toHaveTextContent("Deine Stimme: Salami");
   expect(screen.getByTestId("event-poll-p1-submit")).toHaveTextContent("Stimme ändern");
   expect(screen.getByText("Ändern geht bis zur Frist.")).toBeTruthy();
-  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("ABGESTIMMT");
+  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("Abgestimmt");
   // Dieselbe Wahl noch einmal: nichts zu ändern.
   expect(screen.getByTestId("event-poll-p1-submit").props.accessibilityState).toMatchObject({ disabled: true });
 });
@@ -104,7 +104,7 @@ test("Warteliste und nicht für dieses Event angemeldet: der Grund, ohne Anmelde
 test("Frist vorbei: beendet, kein Abstimmen, kein Grund - das Ergebnis", async () => {
   const closed = { ...OPEN, status: "closed", closed_at: "2026-11-28T09:00:00Z", can_vote: false, rights: [{ ...OPEN.rights[0], state: "used", choices: ["margherita"], can_use: false }] };
   await render(<EventPollsCard eventId="e1" polls={[closed]} signedIn onSignIn={jest.fn()} />);
-  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("BEENDET");
+  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("Beendet");
   expect(screen.getByTestId("event-poll-p1-deadline")).toHaveTextContent(/^Beendet seit /);
   expect(screen.queryByTestId("event-poll-p1-submit")).toBeNull();
   expect(screen.queryByTestId("event-poll-p1-reason")).toBeNull();
@@ -170,7 +170,7 @@ test("409 beim Abstimmen: der Satz bleibt, die Abstimmung lädt einmal neu und i
   await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/events/e1/polls"));
   await waitFor(() => expect(screen.queryByTestId("event-poll-p1-submit")).toBeNull());
   expect(mockGet).toHaveBeenCalledTimes(1);
-  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("BEENDET");
+  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("Beendet");
 });
 
 test("ein anderer Fehler lädt nicht neu", async () => {

@@ -73,7 +73,8 @@ async function headingOnOneLine(page) {
 
 // Aktions-Symbole (#2463): Tippfläche mindestens 44 px, Symbol in fester Größe.
 async function actionsAreTappable(row) {
-  const actions = row.locator("a[aria-label], button[aria-label]");
+  // Nur, was zu sehen ist: „Als Vorlage“ steht in der Tabelle erst ab 1280 px (#1658).
+  const actions = row.locator("a[aria-label]:visible, button[aria-label]:visible");
   expect(await actions.count()).toBeGreaterThanOrEqual(2);
   for (const action of await actions.all()) {
     const box = await action.boundingBox();

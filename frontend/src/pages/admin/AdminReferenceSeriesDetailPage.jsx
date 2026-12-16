@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, formatApiError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { NewsDraftButton } from "@/components/tls/NewsDraftButton";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { COUNT_MODE_OPTIONS, KIND_OPTIONS, STATUS_LABELS, TIEBREAKER_OPTIONS, isFrozenTeamLeague } from "@/lib/referenceSeries";
@@ -23,6 +24,7 @@ import { referenceLine, seasonName } from "@/lib/seasonClose";
 import { bonusRulesLabel, dayRoundsLabel, doubleUpLabel } from "@/lib/referenceSeriesTable";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ArrowLeft, Flag, Pencil } from "lucide-react";
+import { wordFor } from "@/lib/adminWords";
 
 // Seite einer Saison (#1741): Kopf mit Spur, Saison, Status und Regeln; Bearbeiten im Seitenblatt, Archivieren statt
 // Löschen. Kalender (#1742), Teilnehmer (#1743), Ergebnisse (#1744) und Captains (#1749) sind eigene Abschnitte, die
@@ -47,7 +49,7 @@ function countText(rules) {
 function RulesSummary({ series }) {
   const rules = series.rules || {};
   const points = rules.points_mode === "organizer" ? "Punkte laut Veranstalter" : `Punkte je Platz: ${(rules.points_by_place || []).join(", ") || "–"}`;
-  const tiebreak = (rules.tiebreakers || []).map((key) => (key === "top_n" ? `Mehr Plätze unter den besten ${rules.tiebreak_top_n || 4}` : TIEBREAK_LABELS[key] || key)).join(", ");
+  const tiebreak = (rules.tiebreakers || []).map((key) => (key === "top_n" ? `Mehr Plätze unter den besten ${rules.tiebreak_top_n || 4}` : wordFor(TIEBREAK_LABELS, key))).join(", ");
   // Turniertage (#1961): Runden je Termin und Sonderboni, wenn die Saison welche führt.
   const days = dayRoundsLabel(rules);
   const bonuses = bonusRulesLabel(rules);
@@ -135,10 +137,10 @@ export default function AdminReferenceSeriesDetailPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 tls-type-label text-brand flex-wrap" data-testid="series-detail-lineage">
                 <span>{lineage.title}</span>
-                <span className="text-white/45 tracking-widest">{KIND_LABELS[lineage.kind] || lineage.kind}</span>
+                <span className="text-white/45 tracking-widest">{wordFor(KIND_LABELS, lineage.kind)}</span>
               </div>
               <h1 className="tls-type-title mt-1">{seasonLabel(series)}</h1>
-              <div className="mt-1 tls-type-label text-white/45">{STATUS_LABELS[series.status] || series.status}</div>
+              <div className="mt-1 tls-type-label text-white/45">{wordFor(STATUS_LABELS, series.status)}</div>
               {cancelledText(series) && <p className="mt-1 tls-type-small text-quiet" data-testid="series-detail-cancelled">{cancelledText(series)}</p>}
               {board && current && (
                 <p className="mt-2 tls-type-small text-white/70" data-testid="series-detail-reference">
@@ -152,6 +154,8 @@ export default function AdminReferenceSeriesDetailPage() {
                   <Flag className="w-3.5 h-3.5" /> Saison abschließen
                 </button>
               )}
+              {/* News-Entwurf aus der abgeschlossenen Saison (#1668). */}
+              <NewsDraftButton kind="series" allowed={board} withAwards id={series.id} finished={series.status === "completed"} />
               <button type="button" onClick={() => setEditing(true)} data-testid="series-detail-edit" className="tls-btn tls-btn--secondary px-4 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
                 <Pencil className="w-3.5 h-3.5" /> Bearbeiten
               </button>

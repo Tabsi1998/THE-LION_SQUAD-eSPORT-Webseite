@@ -127,7 +127,7 @@ async def test_design_api_saves_previews_tests_and_resets(flow, bot):
     admin = await admin_with_bot(flow)
     listing = (await flow.get("/api/settings/discord/design")).json()
     assert [kind["key"] for kind in listing["kinds"]] == ["stream_live", "stream_ended", "live", "events", "ranking", "achievement_week", "news", "event",
-                                                         "tournament", "tournament_thread"]
+                                                         "tournament", "tournament_thread", "rank_up"]
     assert listing["groups"] == ["Streams", "Angeheftete Einbettungen", "Meldungen"] and listing["limits"]["total"] == 6000
     live = listing["kinds"][0]
     assert live["customized"] is False and live["preview"]["embed"]["author"]["name"] == "TheLostFriday"
@@ -272,3 +272,32 @@ async def test_switches_delete_mode_and_flood_cap(flow, bot):
     # Stream vorbei, Einstellung „löschen“: die Meldung verschwindet.
     await flow.db.live_streams.delete_one({"stream_id": "s1"})
     assert (await discord_streams.sync(flow.db))["ended"] == 1 and bot.deleted == [next(p["message_id"] for p in [await flow.db.discord_stream_posts.find_one({"stream_id": "s1"})])]
+
+
+# ---------------------------------------------------------------- Server-Emojis in der Vorschau (#2239)
+
+@pytest.mark.asyncio
+async def test_the_preview_shows_the_emojis_of_the_chosen_server(flow, bot):
+    await admin_with_bot(flow)
+    main, sub = "100000000000000501", "100000000000000502"
+    await flow.db.discord_guilds.insert_many([
+        {"guild_id": main, "name": "Hauptserver", "role": "main", "emoji_list": [{"name": "turnier", "id": "111111", "animated": False},
+                                                                                 {"name": "game_rl", "id": "333333", "animated": False}]},
+        {"guild_id": sub, "name": "Unterserver", "role": "sub", "emoji_list": [{"name": "anderes", "id": "777777", "animated": False}]},
+    ])
+    listing = (await flow.get("/api/settings/discord/design")).json()
+    assert listing["guild_id"] == main and {row["id"]: row["main"] for row in listing["guilds"]} == {main: True, sub: False}
+    template = discord_design.default_template("tournament")
+
+    on_main = (await flow.post("/api/settings/discord/design/tournament/preview", json={"template": template, "guild_id": main})).json()
+    assert on_main["embed"]["description"].startswith("<:turnier:111111>")
+    assert on_main["embed"]["fields"][0]["value"] == "<:game_rl:333333> Rocket League"
+    assert on_main["missing_emojis"] == ["anmeldung_offen"]
+
+    on_sub = (await flow.post("/api/settings/discord/design/tournament/preview", json={"template": template, "guild_id": sub})).json()
+    assert on_sub["embed"]["fields"][0]["value"] == "Rocket League"
+    assert "<:" not in str(on_sub["embed"]) and "{emoji" not in str(on_sub["embed"])
+    assert on_sub["missing_emojis"] == ["anmeldung_offen", "game_rl", "turnier"]
+
+    unknown = (await flow.post("/api/settings/discord/design/tournament/preview", json={"template": template, "guild_id": "999"})).json()
+    assert unknown["embed"]["description"].startswith("<:turnier:111111>"), "ein unbekannter Server zeigt den Hauptserver"

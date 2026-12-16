@@ -2,7 +2,7 @@
 
 Regel 1 - in Backend, Web und App (ohne Tests) steht der Name mit Zusatz nur genau so. Das prüft
 ``scripts/check-club-name.py`` bei jeder Änderung (CI-Job „Bereiche und Geheimnis-Scan“, lokal ``repository``);
-hier nur der Selbsttest des Skripts.
+hier nur der Selbsttest des Skripts. In Web und App findet das Skript auch die bloße Kurzform (Teil 3).
 Regel 2 - im Backend ist „THE LION SQUAD“ nie die Vorgabe für den Vereinsnamen: dafür gibt es
 ``services.club_name.CLUB_NAME``. Auch in Texten (Mails, SEO, Kalender, Grüße) steht nie die bloße Kurzform
 (Teil 2). Erlaubte Ausnahmen (z. B. ein Teamname oder eine feste Kennung) tragen ``# vereinsname: ok``; Docstrings
@@ -60,11 +60,27 @@ def test_the_spelling_check_finds_every_wrong_variant():
 
 def test_the_spelling_check_skips_tests_and_sees_web_and_app(tmp_path):
     for rel in ["backend/a.py", "backend/tests/test_a.py", "frontend/src/A.jsx", "frontend/src/A.test.jsx",
-                "frontend/src/e2e/x.js", "mobile/src/B.tsx", "mobile/app.json", "frontend/node_modules/x.js"]:
+                "frontend/src/e2e/x.js", "mobile/src/B.tsx", "mobile/app.json", "frontend/node_modules/x.js",
+                "frontend/public/service-worker.js"]:
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("", encoding="utf-8")
     seen = sorted(path.relative_to(tmp_path).as_posix() for path in check.files(tmp_path))
-    assert seen == ["backend/a.py", "frontend/src/A.jsx", "mobile/app.json", "mobile/src/B.tsx"]
+    assert seen == ["backend/a.py", "frontend/public/service-worker.js", "frontend/src/A.jsx", "mobile/app.json",
+                    "mobile/src/B.tsx"]
+
+
+def test_the_spelling_check_finds_the_short_name_in_web_and_app_code():
+    text = "\n".join([
+        f'const a = "{CLUB_NAME}";',
+        'const b = "Willkommen bei THE LION SQUAD.";',
+        '<span>THE LION SQUAD</span>',
+        '// Kommentar über THE LION SQUAD',
+        ' * Doku-Kommentar mit THE LION SQUAD',
+        '{/* JSX-Kommentar: THE LION SQUAD */}',
+        'const team = "THE LION SQUAD"; // vereinsname: ok – Teamname',
+        'kicker="THE LION SQUAD · LIVE"',
+    ])
+    assert check.short_names(text) == [2, 3, 8]
 
 
 def _backend_python():

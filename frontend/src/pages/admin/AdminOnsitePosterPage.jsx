@@ -68,7 +68,7 @@ export default function AdminOnsitePosterPage() {
             data-testid="onsite-poster-sheet"
           >
             <header className="flex items-baseline justify-between gap-4 border-b-2 border-[#0A0A0A] pb-3 tls-type-label">
-              <span>THE LION SQUAD</span>
+              <span>THE LION SQUAD - eSPORTS</span>
               <span className="text-[#0A0A0A]/60">Anmeldung vor Ort</span>
             </header>
 

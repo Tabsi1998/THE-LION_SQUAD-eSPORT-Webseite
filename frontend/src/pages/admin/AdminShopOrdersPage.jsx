@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Download, ExternalLink, FileImage, History, Package, ReceiptText, StickyNote } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, ExternalLink, FileImage, History, MessageCircleQuestion, Package, ReceiptText, StickyNote } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
+import { LazyImg } from "@/components/tls/LazyImg";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
 import { wordFor } from "@/lib/adminWords";
@@ -12,6 +13,7 @@ import { exportFilename, filtersFromSearch, orderParams, periodBackwards } from 
 import { viennaDay } from "@/lib/vienna";
 import ShopTabs from "./ShopTabs";
 import { ReasonedButton } from "./AdminShopPage";
+import { ClubShirtList } from "./ShopClubShirts";
 
 // Bestellübersicht des Shops (#1723) - Verwaltung → Finanzen → Shop → Bestellungen. Die Liste zeigt keine Anschriften
 // und keine Namen; die stehen nur in der Einzelansicht, und jeder Abruf dort steht im Protokoll. Stände ändert nur die
@@ -30,6 +32,10 @@ const EVENT_LABELS = {
   "order.attention_resolved": "Markierung erledigt",
   "order.precheck": "Vorab-Prüfung",
   "order.shipping_fallback": "Versand mit Ersatzpauschale",
+  "order.query": "Rückfrage an den Käufer",
+  "order.attention": "Markierung",
+  "order.price_check_blocked": "Preis nicht prüfbar",
+  "order.payment_reminder": "Zahlungserinnerung",
 };
 
 function Section({ title, icon: Icon, children, testId }) {
@@ -204,6 +210,40 @@ function Address({ title, address }) {
   );
 }
 
+// Das Bild zur Position (#1723): mit Gamertag das Mockup, das der Käufer vor dem Bestellen bestätigt hat; sonst die
+// Bilder des Produkts in der Farbe - die zeigen den Stand von heute, nicht den beim Bestellen.
+const MOCKUP_NOTE = {
+  gamertag: "Mockup mit Gamertag – so hat es der Käufer vor dem Bestellen bestätigt.",
+  standard: "Produktbild in dieser Farbe (aktueller Stand, nicht der beim Bestellen).",
+};
+
+function ItemMockup({ item }) {
+  const mockup = item.mockup;
+  if (!mockup) return null;
+  return (
+    <div className="mt-2" data-testid={`shop-order-mockup-${item.position}`}>
+      {mockup.views.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {mockup.views.map((view) => (
+            <li key={view.id || view.view}>
+              <a href={resolveMediaUrl(view.src)} target="_blank" rel="noreferrer" className="block rounded-sm border border-white/10 bg-[#0d0d0d] hover:border-white/30">
+                <LazyImg src={view.src} srcSet={view.srcset} sizes="128px" width={128} height={128}
+                  alt={`${item.product_title}, ${view.view_label || "Ansicht"}${mockup.kind === "gamertag" ? ", mit Gamertag" : ""}`}
+                  className="h-32 w-32 object-contain" />
+                <span className="block px-1 pb-1 text-center tls-type-small text-white/55">{view.view_label || "Ansicht"}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="mt-1 tls-type-small text-white/55">
+        {mockup.views.length ? MOCKUP_NOTE[mockup.kind] : "Kein Bild vorhanden."}
+        {mockup.gamertag_missing ? " Das Mockup mit Gamertag ist nicht mehr da (Aufbewahrung abgelaufen) – maßgeblich ist die Druckdatei." : ""}
+      </p>
+    </div>
+  );
+}
+
 function OrderDetail({ orderId }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -239,6 +279,22 @@ function OrderDetail({ orderId }) {
     }
   };
 
+  // Rückfrage an den Käufer (#1722): je Anlass einmal - der Server lehnt eine zweite ab (409).
+  const ask = async (topic) => {
+    if (busy) return;
+    setBusy(`query-${topic}`);
+    try {
+      await api.post(`${BASE}/${orderId}/query`, { topic });
+      toast.success("Rückfrage geht an den Käufer.");
+      await load();
+    } catch (err) {
+      toast.error(formatRequestError(err, "Die Rückfrage wurde nicht gesendet."));
+      if (err?.response?.status === 409) await load();
+    } finally {
+      setBusy("");
+    }
+  };
+
   const saveNote = async (event) => {
     event.preventDefault();
     if (note.trim().length < 2 || busy) return;
@@ -263,7 +319,7 @@ function OrderDetail({ orderId }) {
   if (error) return <div className="mt-5 space-y-3">{back}<p role="alert" className="tls-type-small text-warn" data-testid="shop-order-error">{error}</p></div>;
   if (!data) return <div className="mt-5">{back}</div>;
 
-  const { order, items = [], events = [], actions = [], precheck } = data;
+  const { order, items = [], events = [], actions = [], precheck, query_topics: queryTopics = [] } = data;
   const frozen = order.frozen || {};
   const labels = data.status_labels || {};
 
@@ -332,6 +388,7 @@ function OrderDetail({ orderId }) {
               {item.gamertag ? ` · Gamertag „${item.gamertag}“` : ""}{item.print_number ? ` · Nummer ${item.print_number}` : ""}
               {item.printful?.variant_id ? ` · Printful-Variante ${item.printful.variant_id}` : ""}
             </div>
+            <ItemMockup item={item} />
             {(item.print_files || []).length > 0 && (
               <ul className="mt-1 flex flex-wrap gap-3">
                 {item.print_files.map((file) => (
@@ -368,6 +425,22 @@ function OrderDetail({ orderId }) {
         <p className="tls-type-small text-white/70">{precheck ? `${precheck.result_label} · ${formatWhen(precheck.at)}` : "Noch nicht geprüft."}</p>
       </Section>
 
+      {queryTopics.length > 0 && (
+        <Section title="Rückfrage an den Käufer" icon={MessageCircleQuestion} testId="shop-order-query">
+          <p className="tls-type-small text-white/55">
+            Fehlt etwas, bekommt der Käufer eine Mail und eine Meldung mit Link zur Bestellung – ohne Betrag und ohne Anschrift. Je Anlass geht das einmal.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {queryTopics.map((topic) => (
+              <button key={topic.key} type="button" onClick={() => ask(topic.key)} disabled={Boolean(topic.asked_at) || Boolean(busy)}
+                className="tls-btn tls-btn--secondary min-h-10 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid={`shop-order-query-${topic.key}`}>
+                {topic.label}{topic.asked_at ? ` · gefragt ${formatWhen(topic.asked_at)}` : ""}
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
       <Section title="Verlauf" icon={History} testId="shop-order-events">
         <ol className="space-y-1 tls-type-small">
           {events.map((event) => (
@@ -376,6 +449,8 @@ function OrderDetail({ orderId }) {
               <span>{wordFor(EVENT_LABELS, event.kind, "Ereignis")}</span>
               {event.kind === "order.status" && <span className="text-white/60">{wordFor(labels, event.data?.from)} → {wordFor(labels, event.data?.to)}{event.data?.reason ? ` – ${event.data.reason}` : ""}</span>}
               {event.kind === "order.note" && <span className="text-white/60">{event.data?.text}</span>}
+              {event.kind === "order.attention" && <span className="text-white/60">{event.data?.reason}</span>}
+              {event.kind === "order.query" && <span className="text-white/60">{wordFor(Object.fromEntries(queryTopics.map((topic) => [topic.key, topic.label])), event.data?.topic)}</span>}
             </li>
           ))}
         </ol>
@@ -410,7 +485,7 @@ export default function AdminShopOrdersPage() {
         Alle Bestellungen des Vereinsshops. Die Liste zeigt keine Anschriften; die Einzelansicht schon – jeder Abruf dort steht im Protokoll.
       </p>
       <ShopTabs />
-      {orderId ? <OrderDetail orderId={orderId} /> : <OrderList />}
+      {orderId ? <OrderDetail orderId={orderId} /> : <><ClubShirtList /><OrderList /></>}
     </AdminLayout>
   );
 }

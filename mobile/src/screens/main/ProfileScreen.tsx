@@ -24,7 +24,7 @@ import { isGuestUser } from "../../live";
 import { navigateToUrl, openSignIn, openTab, targetFromUrl } from "../../navigation/rootNavigation";
 import { BEREICH } from "../../lib/meinBereich";
 import type { LooseNavigation, ProfileTabKey } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { PersonalReferenceData, PersonalReferenceItem, PrizePickup, Team } from "../../types";
 import { prizeCounts } from "./MyPrizesScreen";
 import { ProfileView, type PublicProfilePayload } from "./PublicProfileScreen";
@@ -38,7 +38,7 @@ import { requestMoment } from "../../lib/leagueMoments";
 // Erfolge, Auszeichnungen, Referenzen, Teams, für Mitglieder Ehrungen). Was nur dich angeht, steht im Kasten „Nur für
 // dich“: Rechnungen, deine Unterlagen aus der Vereinsakte (#1255), Gewinne zum Abholen, was im Profil noch fehlt. Der
 // Schalter „So sehen dich andere“ blendet ihn aus.
-// Seit Mein Bereich (#2059) eine Seite über dem Tab („Mein Profil“): aus Mein Bereich → Profil, dem Kopf der Übersicht und
+// Seit Mein Bereich (#2059) eine Seite über dem Tab („Mein Profil“): aus Einstellungen → Profil, dem Kopf der Übersicht und
 // /u/me. Die Einstellungen (früher das Zahnrad, #1146) wohnen in den Gruppen von Mein Bereich.
 
 const EMPTY_REFERENCES: PersonalReferenceData = { items: [], stats: { total: 0, tournaments: 0, fastlaps: 0, wins: 0, podiums: 0 } };
@@ -281,7 +281,7 @@ function OwnProfile() {
         profileScore={score}
         evaluating={evaluating}
         onEvaluate={evaluate}
-        // Erfolge öffentlich oder privat (#619): der Schalter in Mein Bereich → Datenschutz (#2059).
+        // Erfolge öffentlich oder privat (#619): der Schalter in Einstellungen → Datenschutz (#2059).
         onOpenPrivacy={() => { navigateToUrl(`${BEREICH}/datenschutz#erfolge-oeffentlich`); }}
         canOpenLink={(link) => link.startsWith("/profile") || Boolean(targetFromUrl(link))}
         onOpenLink={(link) => (link.startsWith("/profile") ? go("ProfileEdit") : navigateToUrl(link))}
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   privateTitle: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1.6,
     textTransform: "uppercase",

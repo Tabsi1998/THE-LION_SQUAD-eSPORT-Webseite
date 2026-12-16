@@ -81,7 +81,7 @@ OPTIONAL_EMAIL_PREFERENCES = {
     # bekommen das; eine Mail dafür gibt es nicht.
     "helper_shifts": {
         "label": "Helferdienste",
-        "description": "Nur für Vereinsmitglieder: Aufrufe für offene Helferschichten und die Erinnerung am Vortag.",
+        "description": "Aufrufe, wenn bei Events noch Helfer fehlen (Dienstplan für alle, Helferschichten nur für Mitglieder), und die Erinnerung am Vortag.",
         "default": True,
         "channels": ["in_app", "push", "browser", "discord"],
     },
@@ -672,7 +672,7 @@ def _format_de_datetime(value: Any) -> str:
 async def newsletter_mail_values(kind: str, item: dict) -> tuple[str, dict]:
     """Vorlage und Werte des Newsletters zu einer News oder einem Event - für den Versand und die Vorschau (#2119 ML5)."""
     base = await _site_base_url()
-    preferences_url = f"{base}/profile?tab=notifications"
+    preferences_url = f"{base}/mein-bereich/benachrichtigungen"
     slug_or_id = item.get("slug") or item.get("id")
     if kind == "news":
         return "newsletter_news", {

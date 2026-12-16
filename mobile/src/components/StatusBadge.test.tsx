@@ -1,8 +1,8 @@
 import React from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { StatusBadge } from "./StatusBadge";
-import { colors, roles } from "../theme";
+import { colors, roles, typeScale } from "../theme";
 
 // Zustands-Chip (#1085): wie im Web steht der Chip ruhig, bei LIVE pulsiert nur der Punkt mit einem Ring. Mit
 // "Bewegung reduzieren" bleibt der Punkt ohne Ring; andere Zustaende haben keinen Punkt.
@@ -12,8 +12,8 @@ test("live zeigt den Punkt mit Ring, andere Zustaende nicht", async () => {
   render(<StatusBadge phase={{ state: "live", label: "Laeuft" }} />);
   await waitFor(() => expect(spy).toHaveBeenCalled());
   expect(screen.getByTestId("status-live-dot")).toBeTruthy();
-  // Großbuchstaben im Text selbst (#1296), der Vorleser liest das Wort normal.
-  expect(screen.getByText("LAEUFT")).toBeTruthy();
+  // Normal geschrieben (#2597) - Großbuchstaben nur für kurze Kürzel.
+  expect(screen.getByText("Laeuft")).toBeTruthy();
   expect(screen.getByLabelText("Laeuft")).toBeTruthy();
   spy.mockRestore();
   render(<StatusBadge phase={{ state: "registration_open", label: "Anmeldung offen" }} />);
@@ -31,10 +31,18 @@ test("mit Bewegung reduzieren bleibt der Punkt, der Ring entfaellt", async () =>
 
 // Fast-Lap-Abzeichen (#1797): „ANGEKÜNDIGT“ brach in der App vor dem letzten Buchstaben um. Der Chip bleibt einzeilig,
 // zu Langes wird etwas kleiner statt umzubrechen.
+test("der Zustand steht normal geschrieben, in der kleinsten Stufe und nie darunter", async () => {
+  await render(<StatusBadge phase={{ state: "registration_open", label: "Anmeldung offen" }} />);
+  const text = screen.getByTestId("status-badge-text");
+  expect(text).toHaveTextContent("Anmeldung offen");
+  expect(StyleSheet.flatten(text.props.style).fontSize).toBe(typeScale.label);
+  expect(StyleSheet.flatten(text.props.style).textTransform).toBeUndefined();
+});
+
 test("der Chip bleibt einzeilig und wird bei Platzmangel kleiner statt umzubrechen", async () => {
   await render(<StatusBadge phase={{ state: "announced", label: "Angekündigt" }} status="upcoming" />);
   const text = screen.getByTestId("status-badge-text");
-  expect(text).toHaveTextContent("ANGEKÜNDIGT");
+  expect(text).toHaveTextContent("Angekündigt");
   expect(text.props.numberOfLines).toBe(1);
   expect(text.props.adjustsFontSizeToFit).toBe(true);
   expect(text.props.minimumFontScale).toBeGreaterThanOrEqual(0.75);
@@ -45,18 +53,18 @@ test("der Chip bleibt einzeilig und wird bei Platzmangel kleiner statt umzubrech
 test("eine Phase bestimmt Text und Tönung, der Rohstatus färbt nicht mit", async () => {
   await render(<StatusBadge phase={{ state: "announced", label: "Angekündigt" }} status="live" />);
   const text = screen.getByTestId("status-badge-text");
-  expect(text).toHaveTextContent("ANGEKÜNDIGT");
+  expect(text).toHaveTextContent("Angekündigt");
   expect(text).toHaveStyle({ color: colors.cyan });
   expect(screen.queryByTestId("status-live-dot")).toBeNull();
 });
 
 test("laufend und beendet: Text und Tönung passen zusammen", async () => {
   const live = await render(<StatusBadge phase={{ state: "live", label: "Läuft" }} status="registration_open" />);
-  expect(screen.getByTestId("status-badge-text")).toHaveTextContent("LÄUFT");
+  expect(screen.getByTestId("status-badge-text")).toHaveTextContent("Läuft");
   expect(screen.getByTestId("status-badge-text")).toHaveStyle({ color: colors.live });
   await live.unmount();
   await render(<StatusBadge phase={{ state: "completed", label: "Beendet" }} status="live" />);
-  expect(screen.getByTestId("status-badge-text")).toHaveTextContent("BEENDET");
+  expect(screen.getByTestId("status-badge-text")).toHaveTextContent("Beendet");
   expect(screen.getByTestId("status-badge-text")).toHaveStyle({ color: colors.muted });
 });
 

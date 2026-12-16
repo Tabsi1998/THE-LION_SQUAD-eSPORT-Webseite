@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Smartphone } from "lucide-react";
 import { usePublicSiteSettings } from "@/hooks/usePublicSiteSettings";
 import { footerButtons } from "@/lib/siteFooter";
 import { StoreButton } from "@/components/tls/StoreButton";
@@ -18,10 +17,7 @@ export function AboutTab() {
         <p className="tls-type-small text-white/60">Termine, Turniere, Chats und dein Profil am Handy – dasselbe Konto wie hier.</p>
         <div className="flex flex-wrap items-center gap-3" data-testid="settings-about-stores">
           {stores.playStoreUrl ? <StoreButton href={stores.playStoreUrl} testId="settings-play-button" /> : null}
-          {stores.appStoreUrl ? <StoreButton href={stores.appStoreUrl} small="Laden im" big="App Store" icon="apple" testId="settings-appstore-button" /> : null}
-          {!stores.playStoreUrl && !stores.appStoreUrl ? (
-            <span className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 tls-type-small text-white/55"><Smartphone className="w-4 h-4" /> {stores.bothSoonLabel}</span>
-          ) : null}
+          {stores.appStoreUrl ? <StoreButton href={stores.appStoreUrl} small={stores.appStoreSmall} big={stores.appStoreBig} icon="apple" testId="settings-appstore-button" /> : null}
         </div>
       </section>
       <section className="border border-white/10 rounded-sm bg-[#0A0A0A] p-5">

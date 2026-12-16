@@ -1,6 +1,6 @@
 // Einstellungen (#223): Abschnitt „Zugang (Passwort-Login, Registrierung)“ – nur Darstellung; Zustand und Handler bleiben in AdminSettingsPage.
 import { useEffect, useState } from "react";
-import { ACCESS_SWITCHES, validateAccessLimits } from "../shared";
+import { ACCESS_SWITCHES, ADMIN_MFA_SWITCHES, validateAccessLimits } from "../shared";
 import { BrandDateTimeField, BrandNumberField } from "./parts";
 
 // Grenzen je Netz (#1802): die Schranken kommen vom Server (limit_bounds in den Zugangs-Einstellungen).
@@ -95,6 +95,10 @@ export function AccessSection({ authSwitches, authConfig, savingAuth, saveAuth }
       </div>
       {authSwitches(ACCESS_SWITCHES)}
       <p className="tls-type-small text-quiet">Deaktivierte Optionen werden für Web und App serverseitig blockiert.</p>
+      {authSwitches(ADMIN_MFA_SWITCHES)}
+      <p className="tls-type-small text-quiet" data-testid="admin-mfa-switch-note">
+        Wer Zwei-Faktor eingerichtet hat, wird beim Anmelden immer nach dem Code gefragt. Einschalten lässt sich die Pflicht nur mit deiner eigenen bestätigten Zwei-Faktor-Anmeldung.
+      </p>
       {authConfig && saveAuth && <AccessLimitsCard authConfig={authConfig} savingAuth={savingAuth} saveAuth={saveAuth} />}
     </div>
   );

@@ -200,3 +200,57 @@ export function stationDoneText(kind: "call" | "start" | "release" | "broken" | 
       : answer.holds?.state === "called" ? "Der Aufruf steht noch dort – mit „Umlegen“ an einer freien Station neu aufrufen." : "";
   return [answer.idempotent_replay ? `${where} war schon als defekt gemeldet.` : `${where} ist als defekt gemeldet.`, held].filter(Boolean).join(" ");
 }
+
+// ---------------------------------------------------------------- Umlegen, Räumen, anderes Spiel, alle aufrufen (#1162, #2393 Teil 2)
+
+/** „spielt gerade an PC 2“ bzw. „Spieler gerade an PC 2 aufgerufen“ (`busy_at` vom Server). */
+export function busyText(busyAt: QueueEntry["busy_at"]): string {
+  const where = busyAt?.station_text ? `an ${busyAt.station_text}` : "an einer anderen Station";
+  return busyAt?.state === "called" ? `Spieler gerade ${where} aufgerufen` : `spielt gerade ${where}`;
+}
+
+/**
+ * „Anderes Spiel aufrufen“: alle bereiten Spiele, die noch nicht aufgerufen sind oder laufen - „Als Nächstes“ dieser
+ * Station oben, dann nach Prognose; Spiele, deren Spieler gerade anderswo spielen oder aufgerufen sind (`busy_at`),
+ * stehen am Ende und lassen sich nicht aufrufen. Wie callableFor im Web.
+ */
+export function callableFor(station: QueueStation | null | undefined, matches: LiveQueue["matches"] = {}): QueueEntry[] {
+  const own = station?.next?.match_id;
+  const first = (entry: QueueEntry) => (entry.match_id === own ? 0 : 1);
+  return Object.values(matches || {})
+    .filter((entry): entry is QueueEntry => Boolean(entry) && entry.state === "queued" && Boolean(entry.ready))
+    .sort((a, b) => first(a) - first(b) || Number(Boolean(a.busy_at)) - Number(Boolean(b.busy_at))
+      || String(a.forecast_at || "").localeCompare(String(b.forecast_at || ""))
+      || String(a.match_key || "").localeCompare(String(b.match_key || ""), "de", { numeric: true }));
+}
+
+/** Freie Stationen, deren „Als Nächstes“ bereit ist - für „Alle freien Stationen aufrufen“. */
+export function callAllTargets(stations: QueueStation[] = [], canOperate: (station: QueueStation) => boolean = () => true): QueueStation[] {
+  return stations.filter((station) => stationTone(station) === "free" && canOperate(station) && station.next?.state === "queued" && Boolean(station.next.ready));
+}
+
+/** Wohin sich ein Spiel umlegen lässt: frei, nicht defekt, kein Aufruf, und die Person darf dort bedienen. */
+export function moveTargets(stations: QueueStation[] = [], from: QueueStation | null | undefined, canOperate: (station: QueueStation) => boolean = () => true): QueueStation[] {
+  return stations.filter((station) => station.id !== from?.id && station.status === "free" && !station.running
+    && station.next?.state !== "called" && canOperate(station));
+}
+
+/** Nach „Umlegen“: ein laufendes Spiel behält die Uhr, ein Aufruf geht an der neuen Station neu hinaus. */
+export function movedText(done: { idempotent_replay?: boolean; state?: string; to?: string } | null | undefined, where: string): string {
+  const to = done?.to || "der neuen Station";
+  if (done?.idempotent_replay) return `Schon an ${to}.`;
+  return done?.state === "running" ? `Von ${where} an ${to} umgelegt – die Uhr läuft weiter.` : `An ${to} neu aufgerufen – die Spieler bekommen Bescheid.`;
+}
+
+/** Nach „Station räumen“. */
+export function clearedText(done: { idempotent_replay?: boolean } | null | undefined, where: string): string {
+  return done?.idempotent_replay ? `${where} war schon frei.` : `${where} ist geräumt und wieder frei.`;
+}
+
+/** Nach „Alle freien Stationen aufrufen“: wie viele aufgerufen sind und welche der Server abgelehnt hat (mit Grund). */
+export function callAllText(called: number, refused: string[]): string {
+  return [
+    called ? `${called === 1 ? "1 Station" : `${called} Stationen`} aufgerufen – die Spieler bekommen Bescheid.` : "",
+    refused.join(" · "),
+  ].filter(Boolean).join(" ");
+}

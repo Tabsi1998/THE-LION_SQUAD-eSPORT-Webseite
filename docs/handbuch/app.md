@@ -41,7 +41,7 @@ Die technische Seite (Bauen, Signieren, Hochladen in die Play Console) steht in 
 | **App-Sperre** | Fingerabdruck, Gesicht oder Gerätesperre vor dem Öffnen, nur auf diesem Gerät | App → Profil → Zahnrad → Sicherheit |
 | **Push** | Benachrichtigungen aufs Handy in fünf Kanälen | App-Einstellungen, Admin → System → Push-Tests |
 | **Mitgliederbereich** | Mitgliedskarte, Versammlungen, Helfen, Dokumente, Rechnungen | Tab „Verein“ |
-| **Turnierleitung am Handy** | Cockpit vor Ort (Probleme und Stationen), Ergebnisse eintragen, Streitfälle entscheiden, Hinweis an alle | im Turnier, „Turnierleitung“ |
+| **Turnierleitung am Handy** | Cockpit vor Ort (Probleme und Stationen), Check-in vor Ort, Ergebnisse eintragen, Streitfälle entscheiden, Hinweis an alle | im Turnier, „Turnierleitung“ |
 | **Einlass** | Vorstand scannt die Mitgliedskarte bei der Versammlung | Tab Verein → Einlass |
 
 ---
@@ -79,7 +79,7 @@ Das macht ihr nur, wenn ihr Updates steuern wollt (3.2). Ohne Eingriff bekommen 
 
 ### 3.1 Was es in der App gibt – und was nicht
 
-Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Profil**. Oben in jeder Übersicht stehen Suche und Glocke; die Einstellungen öffnest du über das **Zahnrad im Profil**.
+Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Einstellungen** (bis #2753 „Mein Bereich“). Oben in jeder Übersicht stehen Suche und Glocke; die Einstellungen stehen in denselben Gruppen wie im Web.
 
 | In der App | Wo |
 | --- | --- |
@@ -103,8 +103,9 @@ Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Profil**. O
 | Turnierbaum mit Weiterkommen-Modus (fester Baum, Auslosung nach der Runde, Show-Auslosung, sofort zufällig) und was gerade passiert („wartet auf Auslosung“, „Auslosung bereit · N Namen“, „das Los entscheidet“); Auslosung als Moment mit einer leichten Vibration, Namen wie im Web („Loser Runde 1“, „Grand Final“, „voraussichtlich“) | Turnier → Baum |
 | „Das bist du“ (#1316): vier cyane Ecken-Klammern mit leichter Fläche und das Etikett „Du“ (bei einer Team-Anmeldung „Dein Team“) markieren deine Zeile in Tabelle, Rangliste, Fast Lap und Jahreswertung, dein Match im Baum und im Spielplan, deine Anmeldung in der Teilnehmerliste, deine Tage im Kalender, deine Turniere beim Event und dein Gesicht auf der Team-Seite – wie im Web; Level-Rahmen und Saison-Bilder tragen die Ecken nie | Turnier → Tabelle, Baum, Matches, Spieler; Fast Lap; Jahreswertung; Kalender; Event; Team |
 | Turnierleitung: Ergebnisse eintragen, „Braucht Aufmerksamkeit“ | Turnier → Turnierleitung (für Leitung und Helfer) |
-| Turnier-Cockpit vor Ort: oben die Probleme (Einspruch, nicht erschienen, Defekt, Ergebnis fehlt, Verzug ab 5 Min., Auslosung), darunter bzw. am Tablet quer daneben die Stationen mit „Aufrufen“, „Starten“, „Freigeben“ und „Defekt“; lädt alle 20 Sekunden neu, solange es offen ist | Turnier → Turnierleitung → Cockpit (nur vor Ort mit Stationen) |
+| Turnier-Cockpit vor Ort: oben die Probleme (Einspruch, nicht erschienen, Defekt, Ergebnis fehlt, Verzug ab 5 Min., Auslosung), darunter bzw. am Tablet quer daneben die Stationen mit „Aufrufen“, „Starten“, „Freigeben“, „Umlegen“ und „Defekt“, „Station räumen“ bei einer hängenden Station, „Anderes Spiel aufrufen“ (wer gerade anderswo spielt, ist ausgegraut) und oben „Alle freien Stationen aufrufen“; lädt alle 20 Sekunden neu, solange es offen ist | Turnier → Turnierleitung → Cockpit (nur vor Ort mit Stationen) |
 | Spielzeit-Uhr „12:34 / 30 Min.“ mit Balken: ab 80 % orange („knapp“), ab 100 % orange gefüllt mit Warn-Symbol; ohne Dauer nur die Zeit, in der Turnierpause steht sie | Cockpit, Turnierleitung → Ergebnisse, Turnier → Baum und Spielplan |
+| Check-in vor Ort: „13 von 16 da“, Suche (ß wie ss), Filter „Fehlen noch / Da / Alle“, je Zeile „Da“, „Rückgängig“, „Nicht erschienen“ (mit Rückfrage, wenn jemand von der Warteliste nachrückt), Teams mit Aufstellung; „Erst freigeben“ öffnet die Turnierverwaltung im Web. Im Status „Check-in“ vor Ort öffnet die Ansicht hier | Turnier → Turnierleitung → Check-in (nur mit Check-in-Recht) |
 | Hinweis der Turnierleitung: Banner oben auf Turnier- und Event-Seite; die Leitung schreibt ihn im Reiter „Hinweis“ (Vorlagen, an wen, wie lange, auch am TV) | Turnier, Event; Turnier → Turnierleitung → Hinweis |
 | Saison-Deko am Turniertag: Reiter „Baum“, Matchseite (mit „Du bist dran“) und Turnierleitung samt Cockpit immer ohne Deko; ist das eigene Spiel aufgerufen oder läuft es (allein, im Team, im Durchgang), pausiert sie überall, bis das Ergebnis da ist (spätestens nach drei Stunden; Saison-Grüße warten so lange) – wie im Web ([Auftritt](auftritt.md), 3.5) | überall |
 | Mitgliedskarte (auch ohne Netz), Versammlungen und Abstimmung, Helfen, Vereinsdokumente, Vorteile, Meine Mitgliedschaft | Tab Verein |
@@ -127,10 +128,10 @@ Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Profil**. O
   Eingriffe der Liga-Leitung (für eine Seite eintragen, Veto pausieren oder neu starten, Vorfälle entscheiden und die Serie
   feststellen, Verfahren übernehmen und entscheiden) – die App zeigt dafür einen Satz mit dem Weg ins Web
   ([Liga für Captains](liga-captains.md)).
-- **In der Turnierleitung:** Check-in vor Ort, an den Stationen „Umlegen“, „Station räumen“, „Anderes Spiel aufrufen“ und
-  „Alle freien Stationen aufrufen“ sowie beim Hinweis „Turnier gleich pausieren“ – dafür die Turnierleitung im Web öffnen.
+- **In der Turnierleitung:** Freigeben ausstehender Anmeldungen und Kassieren vor Ort (Bar, Karte, Kassenabschluss) sowie beim
+  Hinweis „Turnier gleich pausieren“ – dafür die Turnierleitung im Web öffnen.
 - Lange Seiten wie Mitgliederverzeichnis, Server, Rechtliches und Kontaktformular bleiben auf der Website.
-- **Der Rundgang für neue Konten** (#2690, [Mein Bereich](mein-bereich.md#rundgang)) – die App bekommt ihn in einem eigenen
+- **Der Rundgang für neue Konten** (#2690, [Einstellungen](mein-bereich.md#rundgang)) – die App bekommt ihn in einem eigenen
   Paket. Bis dahin zählt der Erfolg „Rundgang“ nur über die Website.
 
 Alles andere gibt es in beiden. Die Rechte sind dieselben wie im Web: Was dein Konto nicht darf, sieht es auch in der App nicht.
@@ -207,9 +208,14 @@ Eine Benachrichtigung entsteht einmal und geht dann über die Kanäle, die die P
     15 Minuten liegen. In der Ruhezeit kommt kein Push, alles wartet in der Glocke; danach kommt **eine Sammelmeldung** („In der Nacht: 4 Meldungen“), ein Tipp
     darauf öffnet die Glocke. Der Aufruf zum eigenen Spiel, „Match startet jetzt“, Check-in und Veto der Liga und „Braucht Aufmerksamkeit“ kommen trotzdem sofort.
   - **Weitere Wege** (eingeklappt): E-Mail und Discord je Thema, die Kanäle ganz aus, Wochenrückblick, Geburtstagsgruß und der Newsletter.
+    Hat der Verein Browser-Benachrichtigungen eingerichtet, steht dort auch der Kanal **Browser** zum Abschalten; den Browser
+    selbst meldest du auf der Website an (#1163).
   Account- und Sicherheitsmails bleiben immer aktiv. Mit einem älteren Server zeigt die App die bisherige Ansicht (Kanäle und „Jede Benachrichtigung pro Kanal“).
 - **Android-Kanäle** (in den Handy-Einstellungen einzeln stumm schaltbar):
   - **Aufrufe & Spielstart** – wichtig, mit Gong: „Du bist dran“, „Match startet jetzt“, Erinnerung vor dem Spiel; für die Turnierleitung „Braucht Aufmerksamkeit“.
+  - **Aufrufe & Spielstart (normaler Ton)** – dieselben Meldungen mit dem Ton des Handys statt des Gongs. Die App nutzt ihn, wenn unter
+    **Einstellungen → Benachrichtigungen → Aufruf-Ton** „Normaler Ton“ gewählt ist (Standard: „Eigener Gong“). Die Wahl gilt je Handy, die App meldet sie
+    beim Anmelden des Geräts an den Server (#1164). Android ändert den Ton eines Kanals nie mehr, deshalb ein zweiter Kanal.
   - **Turniere & Events** – Check-in, Ergebnisse, Anmeldungen, Gewinne, Event-Hinweise, „Hinweis der Turnierleitung“ (ein Tipp öffnet die Turnier- bzw. Event-Seite mit dem Banner).
   - **Chats** – Direkt-, Team-, Turnier- und Match-Chat, Erwähnungen, Freundschafts- und Team-Einladungen.
   - **Verein** – Vereinsintern, News, Mitgliedschaft, Rechnungen und die Sammelmeldung nach der Ruhezeit.

@@ -2,16 +2,18 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
-import { canOperateStation, queueSummaryLine, type LiveQueue } from "../../lib/liveQueue";
+import { callAllTargets, callableFor, canOperateStation, moveTargets, queueSummaryLine, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
 import { problemCountText, type Problem, type ProblemTone } from "../../lib/tournamentCockpit";
-import { micro, motion, radius, roles, surfaces } from "../../theme";
+import { micro, motion, radius, roles, surfaces, numeric, typeScale } from "../../theme";
+import { Button } from "../Button";
 import { Glow, useReduceMotion } from "../motion";
 import { useLeaving, type Displayed } from "../motion/useLeaving";
 import { StationTile, type StationHandlers } from "../live/StationTile";
 
 // Turnier-Cockpit in der App (#1653, #2393): der Einstieg der Turnierleitung am Turniertag vor Ort - wie im Web oben
 // bzw. am Tablet quer links die „Probleme“ (dringendstes zuerst, ein Tipp führt zum Fall), darunter bzw. rechts die
-// Stationen mit „läuft“ (Spielzeit-Uhr) und „Als Nächstes“ - Aufrufen, Starten, Freigeben, Defekt.
+// Stationen mit „läuft“ (Spielzeit-Uhr) und „Als Nächstes“ - Aufrufen, Starten, Freigeben, Umlegen, Defekt, Räumen,
+// „Anderes Spiel aufrufen“ und oben „Alle freien Stationen aufrufen“ (mit Rückfrage und Anzahl, #1162).
 // Bewegung (nur transform und opacity): Neue Probleme blenden gestaffelt ein und heben sich einmal leicht an, ihr Rahmen
 // leuchtet kurz auf; erledigte gleiten nach rechts hinaus. Beim Nachladen bleiben die Zeilen stehen (Schlüssel je
 // Fall). Mit „Bewegung reduzieren“ springen die Zustände.
@@ -112,7 +114,7 @@ export function ProblemList({ problems, displayed, onOpen }: { problems: Problem
   );
 }
 
-export function TournamentCockpit({ problems, loaded, queue, offset = null, busyStation = "", highlight, handlers, onOpen, onStationLayout }: {
+export function TournamentCockpit({ problems, loaded, queue, offset = null, busyStation = "", highlight, handlers, onCallAll, onOpen, onStationLayout }: {
   problems: Problem[];
   loaded: boolean;
   queue: LiveQueue;
@@ -121,6 +123,8 @@ export function TournamentCockpit({ problems, loaded, queue, offset = null, busy
   /** Die Station, zu der ein Tipp auf „Verzug“ gesprungen ist, und wie oft schon. */
   highlight?: { id: string; pulse: number } | null;
   handlers: StationHandlers;
+  /** „Alle freien Stationen aufrufen“: je freie Station ihr „Als Nächstes“. */
+  onCallAll?: (pairs: Array<[QueueStation, QueueEntry]>) => void;
   onOpen: (problem: Problem) => void;
   /** Wo jede Station steht (Abstand zum oberen Rand des Cockpits) - zum Hinspringen. */
   onStationLayout?: (stationId: string, y: number) => void;
@@ -136,6 +140,9 @@ export function TournamentCockpit({ problems, loaded, queue, offset = null, busy
   const count = problems.length;
   const summary = queueSummaryLine(queue.summary);
   const stations = queue.stations || [];
+  const canOperate = (station: QueueStation) => canOperateStation(queue, station);
+  const callAll = onCallAll ? callAllTargets(stations, canOperate) : [];
+  const [askingAll, setAskingAll] = useState(false);
   const sectionY = useRef({ stations: 0, grid: 0 });
   const tileY = useRef<Record<string, number>>({});
   const report = (id: string) => {
@@ -182,6 +189,21 @@ export function TournamentCockpit({ problems, loaded, queue, offset = null, busy
           <Text style={styles.heading} accessibilityRole="header">STATIONEN</Text>
           <Text style={styles.sub}>Was läuft, was als Nächstes kommt – mit einem Tipp aufrufen und starten.</Text>
         </View>
+        {callAll.length ? (
+          <View style={styles.callAll} testID="live-call-all-box">
+            {askingAll ? (
+              <View style={styles.callAllAsk} testID="live-call-all-confirm">
+                <Text style={styles.callAllText}>{callAll.length === 1 ? "1 Station" : `${callAll.length} Stationen`} aufrufen? Die Spieler bekommen „Du bist dran“, gestartet wird nichts.</Text>
+                <View style={styles.callAllRow}>
+                  <Button label="Abbrechen" variant="quiet" onPress={() => setAskingAll(false)} style={styles.callAllButton} />
+                  <Button label="Alle aufrufen" arrow={false} onPress={() => { setAskingAll(false); onCallAll?.(callAll.map((station) => [station, station.next as QueueEntry])); }} disabled={Boolean(busyStation)} style={styles.callAllButton} testID="live-call-all-yes" />
+                </View>
+              </View>
+            ) : (
+              <Button label={`Alle freien Stationen aufrufen (${callAll.length})`} icon="notifications" variant="secondary" onPress={() => setAskingAll(true)} disabled={Boolean(busyStation)} testID="live-call-all" />
+            )}
+          </View>
+        ) : null}
         {summary ? (
           <View style={styles.summary} testID="live-summary">
             <Ionicons name="timer-outline" size={16} color={roles.brand} />
@@ -194,8 +216,10 @@ export function TournamentCockpit({ problems, loaded, queue, offset = null, busy
               <StationTile
                 station={station}
                 index={index}
-                busy={busyStation === station.id}
-                canOperate={canOperateStation(queue, station)}
+                busy={busyStation === station.id || busyStation === "all"}
+                canOperate={canOperate(station)}
+                targets={moveTargets(stations, station, canOperate)}
+                callable={callableFor(station, queue.matches)}
                 highlight={highlight?.id === station.id ? highlight.pulse : 0}
                 offset={offset}
                 handlers={handlers}
@@ -214,10 +238,15 @@ export function TournamentCockpit({ problems, loaded, queue, offset = null, busy
 }
 
 const styles = StyleSheet.create({
-  chip: { fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
+  callAll: { backgroundColor: "rgba(35,170,225,0.05)", borderColor: "rgba(35,170,225,0.3)", borderRadius: radius.sm, borderWidth: 1, padding: 10 },
+  callAllAsk: { gap: 8 },
+  callAllButton: { flex: 1 },
+  callAllRow: { columnGap: 8, flexDirection: "row" },
+  callAllText: { color: "#FFFFFF", fontSize: 13, lineHeight: 18 },
+  chip: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.5 },
   cockpit: { gap: 20 },
   cockpitSide: { alignItems: "flex-start", columnGap: 20, flexDirection: "row" },
-  count: { borderRadius: radius.sm, borderWidth: 1, fontSize: 11, fontWeight: "800", letterSpacing: 1, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2 },
+  count: { ...numeric, borderRadius: radius.sm, borderWidth: 1, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2 },
   countNone: { borderColor: "rgba(31,208,142,0.4)", color: roles.ok },
   countSome: { borderColor: "rgba(255,215,0,0.4)", color: roles.honor },
   countWait: { borderColor: "rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" },

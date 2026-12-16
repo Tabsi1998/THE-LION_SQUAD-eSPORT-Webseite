@@ -76,7 +76,7 @@ export function BoardPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="tls-container tls-section">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Verein", to: "/about" }, { label: "Vorstand" }]} className="mb-6" />
         <span className="tls-type-label text-brand">Organisation</span>
         <h1 className="mt-2 tls-type-title"><ShortCaps>Vorstand</ShortCaps></h1>
@@ -94,7 +94,7 @@ export function BoardPage() {
           </div>
         ) : (
           <div className="mt-10 space-y-10" data-testid="board-grid">
-            <Reveal className="tls-reveal-grid grid grid-cols-2 sm:grid-cols-3 gap-4 lg:gap-6 justify-items-center" data-testid="board-core">
+            <Reveal className="tls-reveal-grid grid grid-cols-2 sm:grid-cols-[repeat(3,minmax(0,280px))] gap-4 lg:gap-6 justify-items-center" data-testid="board-core">
               {sections.core.map((seat) => <div key={seat.key} className="tls-reveal-item w-full flex justify-center"><Seat seat={seat} size="lg" /></div>)}
             </Reveal>
             {sections.deputies.length > 0 && (

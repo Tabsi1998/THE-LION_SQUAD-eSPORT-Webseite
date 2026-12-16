@@ -3,6 +3,7 @@ import { Megaphone, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { DiscordMessagePreview } from "@/components/tls/DiscordMessagePreview";
+import { wordFor } from "@/lib/adminWords";
 
 // Weitergabe zwischen den Servern (#631) - der Bot kopiert nichts:
 // 1. Ankündigungen folgen: Discord spiegelt, was im Ankündigungskanal eines Unterservers veröffentlicht wird, in einen
@@ -110,7 +111,7 @@ export function FollowBox() {
               <span className="font-bold break-words">{server.name}</span>
               <span className={`px-2 py-0.5 border rounded-sm tls-type-label ${STATE_TONE[server.state] || "border-white/15 text-white/55"}`}
                 data-testid={`discord-follow-state-${server.guild_id}`}>
-                {STATE_LABEL[server.state] || server.state}
+                {wordFor(STATE_LABEL, server.state)}
               </span>
             </div>
             <p className="tls-type-small text-white/55">{server.text}</p>

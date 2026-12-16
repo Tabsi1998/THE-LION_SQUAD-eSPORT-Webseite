@@ -472,17 +472,22 @@ export default function AdminStationsPage() {
 }
 
 // Station bearbeiten (#2112): Name, Gerät, Spiel und Hinweis nach dem Anlegen ändern. Ein Gerät, das die Liste nicht kennt,
-// bleibt wählbar - sonst würde das Speichern es still überschreiben.
+// bleibt wählbar - sonst würde das Speichern es still überschreiben. Sponsor der Station (#2781): steht auf dem
+// Stations-Aufsteller; zur Auswahl nur freigegebene Sponsoren.
 function StationEditSheet({ station, onClose, onSaved }) {
-  const [form, setForm] = useState({ name: station.name || "", device_type: station.device_type || "switch", game_id: station.game_id || "", notes: station.notes || "" });
+  const [form, setForm] = useState({ name: station.name || "", device_type: station.device_type || "switch", game_id: station.game_id || "", notes: station.notes || "", sponsor_id: station.sponsor_id || "" });
   const [games, setGames] = useState([]);
+  const [sponsors, setSponsors] = useState([]);
   const [saving, setSaving] = useState(false);
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   useEffect(() => {
     let live = true;
     api.get("/games").then(({ data }) => { if (live) setGames(safeArray(data)); }).catch(toastLoadFailed("Die Spiele für die Auswahl konnten nicht geladen werden."));
+    api.get("/exports/print/sponsors").then(({ data }) => { if (live) setSponsors(safeArray(data)); }).catch(toastLoadFailed("Die Sponsoren für die Auswahl konnten nicht geladen werden."));
     return () => { live = false; };
   }, []);
+  const sponsorOptions = [["", "Wie beim Event (erster Sponsor)"], ...sponsors.map((sponsor) => [sponsor.id, sponsor.name])];
+  if (form.sponsor_id && !sponsors.some((sponsor) => sponsor.id === form.sponsor_id)) sponsorOptions.push([form.sponsor_id, "Bisheriger Sponsor (nicht freigegeben)"]);
   const devices = DEVICES.some(([key]) => key === form.device_type) ? DEVICES : [...DEVICES, [form.device_type, formatDeviceType(form.device_type)]];
   const gameOptions = [["", "Kein bestimmtes Spiel"], ...selectableGames(games, form.game_id).map((game) => [game.id, `${game.name || game.title || game.id}${isArchivedGame(game) ? " – archiviert" : ""}`])];
   if (form.game_id && !games.some((game) => game.id === form.game_id)) gameOptions.push([form.game_id, "Bisher gewähltes Spiel"]);
@@ -491,7 +496,7 @@ function StationEditSheet({ station, onClose, onSaved }) {
     if (!form.name.trim()) { toast.error("Bitte einen Namen angeben."); return; }
     setSaving(true);
     try {
-      await api.patch(`/stations/${station.id}`, { name: form.name.trim(), device_type: form.device_type, game_id: form.game_id || null, notes: form.notes.trim() || null });
+      await api.patch(`/stations/${station.id}`, { name: form.name.trim(), device_type: form.device_type, game_id: form.game_id || null, notes: form.notes.trim() || null, sponsor_id: form.sponsor_id || null });
       toast.success("Station gespeichert.");
       onSaved();
     } catch (e) {
@@ -505,6 +510,8 @@ function StationEditSheet({ station, onClose, onSaved }) {
       <SelectField label="Gerät" value={form.device_type} onChange={(value) => set("device_type", value)} options={devices} testId="station-edit-device" />
       <SelectField label="Spiel" value={form.game_id} onChange={(value) => set("game_id", value)} options={gameOptions} testId="station-edit-game" />
       <TextField label="Hinweis" value={form.notes} onChange={(value) => set("notes", value)} maxLength={500} hint="Öffentlich sichtbar, zum Beispiel „Tisch hinten links“." testId="station-edit-notes" />
+      <SelectField label="Sponsor auf dem Aufsteller" value={form.sponsor_id} onChange={(value) => set("sponsor_id", value)} options={sponsorOptions}
+        hint="Steht unten auf dem Stations-Aufsteller (Druck-PDF am Turnier)." testId="station-edit-sponsor" />
     </AdminSheet>
   );
 }

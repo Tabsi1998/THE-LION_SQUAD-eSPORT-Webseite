@@ -2587,38 +2587,6 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   color: rgba(255, 255, 255, 0.14);
 }
 
-/* Zeitstrahl auf „Über uns“ (#1253): am Handy und Tablet senkrecht mit der Linie links, ab 1024 px abwechselnd links und
-   rechts der Mittellinie. */
-.tls-timeline { position: relative; display: grid; gap: 1.25rem; padding-left: 1.75rem; }
-.tls-timeline::before {
-  content: "";
-  position: absolute;
-  left: 0.55rem;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 2px;
-  background: linear-gradient(180deg, rgb(var(--tls-brand-rgb) / 0.75), rgb(var(--tls-brand-rgb) / 0.12));
-}
-.tls-timeline__item { position: relative; }
-.tls-timeline__dot {
-  position: absolute;
-  left: -1.5rem;
-  top: 1.15rem;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 9999px;
-  background: var(--tls-cyan);
-  box-shadow: 0 0 0 4px rgb(var(--tls-brand-rgb) / 0.18);
-}
-@media (min-width: 1024px) {
-  .tls-timeline { padding-left: 0; gap: 1.5rem; }
-  .tls-timeline::before { left: 50%; margin-left: -1px; }
-  .tls-timeline__item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3.5rem; }
-  .tls-timeline__item[data-side="left"] .tls-timeline__card { grid-column: 1; }
-  .tls-timeline__item[data-side="right"] .tls-timeline__card { grid-column: 2; }
-  .tls-timeline__dot { left: calc(50% - 0.4rem); }
-}
-
 /* Vitrine (#1334): jeder Platz trägt sein Stück Regalbrett (feine Linie, leichter Schatten) - nebeneinander ein
    durchgehendes Brett je Reihe. Gold schimmert beim Drüberfahren einmal ruhig; mit „Bewegung reduzieren“ nie. */
 .tls-trophy-shelf { row-gap: 2rem; }

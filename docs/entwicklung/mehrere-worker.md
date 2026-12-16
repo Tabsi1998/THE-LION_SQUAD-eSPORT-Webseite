@@ -1,0 +1,68 @@
+# Mehrere Worker-Prozesse – Inventar (#1803)
+
+Das Backend läuft mit **einem** uvicorn-Worker (`backend/docker-entrypoint.py`: `--workers 1`). Ab etwa 80 Zuschauern
+ist damit ein Kern voll (Lasttest #1683). Dieses Inventar hält fest, was im Code von einem einzigen Prozess ausgeht und
+was davon schon erledigt ist. Es ist die Grundlage für die Teil-PRs:
+
+1. **Inventar und Leader-Sperre** – erledigt: Planer und Discord-Bot laufen nur im Leader-Prozess
+   (`backend/services/leader.py`, Betrieb: [Einzelläufer und Leader-Sperre](../BETRIEB.md#einzelläufer-und-leader-sperre-1803)).
+2. **Änderungsstrom über Prozesse hinweg** – offen (siehe unten, „Bricht“).
+3. **Worker-Schalter** (Umgebungsvariable, Vorgabe 1) – offen; erst wenn alles unter „Bricht“ erledigt ist.
+
+Stand: Dezember 2026. Zeilen aus `backend/`.
+
+## Einzelläufer
+
+| Was | Wo | Mit mehreren Prozessen |
+| --- | --- | --- |
+| Planer (APScheduler, rund 75 Jobs) | `services/scheduler.py` `start_scheduler` | Nur im Leader. Zusätzlich sperrt jeder Takt für sich (`_single_replica`, Sperre `scheduler:<job>`), auch über Container hinweg. Ohne eigene Sperre: `discord_bot_watch` und `discord_voice_xp` (nur im Leader, wo der Bot läuft) und `ops_reachability` (prüft bei Datenbank-Ausfall ohne Sperre, Meldungen laufen über die Alarm-Sperre) |
+| Discord-Bot (Gateway) | `services/discord_runtime.py` `BotRunner` | Nur im Leader (`start_if_enabled` fragt `leader.may_run_singletons()`). Vorher je Prozess eine Verbindung: Nachrichten, XP und Beitritte zählten doppelt, Begrüßungen konnten doppelt gehen |
+| Migrationen | `services/migrations.py` | Eigene Sperre (`schema_migration_lock`): einer migriert, die anderen warten |
+| Indizes, Abzeichen, Mailvorlagen, Navigation beim Start | `server.py` `lifespan` | Laufen in jedem Prozess. Upserts – bis auf `seed_default_nav` (liest, dann einfügen): zwei gleichzeitige Starts könnten doppelt anlegen |
+| Bildfassungen aufräumen | `server.py` `_start_variant_sweep` | In jedem Prozess, harmlos (löscht dieselben Dateien) |
+| Nachläufer nach Anfragen | `result_hold.schedule_publication`, `media_scan.schedule_scan`, `crown_events.schedule_crown_sync`, `ops_alerts`, `achievement_recount`, `event_tally_stock` | Sicher: Turnier-Sperre, Claim in Mongo oder Versionsvergleich |
+| Mail-Warteschlange | `services/mail_queue.py` | Sicher: Claim je Mail (`find_one_and_update`) |
+| Erfolgs-Warteschlange | `services/achievement_queue.py` | Ohne Claim je Eintrag – sicher nur, weil der Job gesperrt läuft |
+
+## Bricht (vor dem Worker-Schalter zu lösen)
+
+- **Änderungsstrom** (`services/change_events.py`: `_subscribers`, `_event_buffer`, `_version`, `_stream_epoch`):
+  Eine Änderung erreicht nur die Zuschauer am selben Prozess. `Last-Event-ID` an einem anderen Prozess führt zu
+  `reset`. Der Auto-Check `check_change_stream` sieht nur den Puffer des Prozesses, der ihn ausführt.
+- **Discord-Aufrufe aus Anfragen**: Nur der Leader hat die Verbindung, Anfragen in einem anderen Prozess bekämen
+  `bot_offline` – Direktnachrichten (`user_notifications` → `discord_dm`, `discord_guilds`, `discord_samples`), die
+  Admin-Routen in `discord_design_routes`, `discord_guild_routes`, `discord_bot_routes`, `settings_routes`,
+  `league_finale_routes`, dazu `discord_threads` und `discord_guilds.member_status`. Der Bot-Status im Admin zeigt den
+  Prozess, der antwortet; `apply_settings` in einem anderen Prozess erreicht den Leader nicht.
+- **Discord-Merklisten** (`services/discord_embed_queue.py` `_dirty`, `services/discord_bracket_state.py` `_dirty`,
+  `_revise`): gesetzt in jedem Prozess, abgearbeitet nur vom Job im Leader. Merkungen anderer Prozesse warten bis zum
+  vollen Abgleich (10 Minuten); „Bracket nochmals überarbeiten“ (#2375) ginge verloren.
+
+## Kurz veraltet (je Prozess eigener Zwischenspeicher)
+
+Jeder Prozess leert nur seinen eigenen Speicher; die anderen sehen die Änderung nach Ablauf der Frist.
+
+| Speicher | Frist | Hinweis |
+| --- | --- | --- |
+| `live_queue_cache` | 2 s | geleert von `publish_api_change` |
+| `routes/event_display_routes.py` `_cache` | 5 s | hängt an `change_events.current_version()` des Prozesses |
+| `change_events._scope_cache` | 45 s | rund 30 Aufrufer von `reset_scope_cache()` |
+| `maintenance` Schreibpause | 1 s | |
+| `admin_mfa_policy` | 10 s | **sicherheitsrelevant:** eingeschaltete Zwei-Faktor-Pflicht greift in anderen Prozessen bis zu 10 s später |
+| `league_veto_routes` Zuschauer | 2 s | |
+| `ops_alerts`/`ops_monitor` Einstellungen | 30 s | |
+| `ops_reachability`, `crown_events`, `team_levels`, `achievement_visibility`, `mobile_routes` Season, `reference_running_cache`, `league_overall`, `jersey_numbers`, `dolibarr_identity` | 15–60 s | |
+| `partner_pages`, `partner_platforms`, `payment_qr` | 2–10 min | |
+
+## Grenzen je Prozess
+
+Diese Grenzen gelten mit N Prozessen N-fach:
+
+- Printful-Budget (`printful_client._RATE_WINDOWS`: 100 Aufrufe/Minute je Prozess gegen 120 je Shop) – mit zwei
+  Prozessen drohen 429-Antworten.
+- Bild-Erkennung (`reference_result_image_routes`: ein Bild gleichzeitig, eines je Konto) – N-fach CPU und Speicher.
+- bcrypt-Pool (`auth.py`, 4 je Prozess), SVG-Raster und Bild-Bausteine (`svg_safe`, `shop_gamertag`, `shop_motifs`,
+  `share_image_cache`).
+
+Nicht betroffen: Anmelde- und Formular-Grenzen (`services/rate_limit.py`, in Mongo), Schreib-Sperren
+(`services/mutation_lock.py`), Mail-Versand, Schreibpause fürs Backup.

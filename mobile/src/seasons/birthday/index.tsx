@@ -26,6 +26,7 @@ import { BirthdayCelebration } from "./balloons";
 import { EDGE_GARLAND, edgePennants } from "./garland";
 import { GarlandBand, useGarlandFlutter } from "./garlandView";
 import { BOTTOM, CAKE_VIEW, CLUB, PLATE, TOP, cakePlan, ignitionOrder, type CakeCandle, type CakePlan, type DigitCandle } from "./cake";
+import { typeScale } from "../../theme";
 
 // Vereinsgeburtstag in der App (S13 #644, B1–B3 #749–#751), wie im Web (frontend/src/seasons/birthday): einmal am Tag
 // die Karte mit der Torte über der Tab-Leiste - Kerzen nach Jahren gehen nacheinander an, dann ein leichtes Tippen und
@@ -274,7 +275,7 @@ export function BirthdayGreeting({ season, screen }: { season: ActiveSeason; scr
   const allowed = screenClass(screen) !== "quiet" && !covered;
   const years = yearsOf(season);
   const plan = useMemo(() => cakePlan(years, yearOf(season)), [years, season]);
-  const greeting = season.texts?.greeting || (years ? `${years} Jahre THE LION SQUAD – danke, dass ihr dabei seid` : "Der Verein hat Geburtstag – danke, dass ihr dabei seid");
+  const greeting = season.texts?.greeting || (years ? `${years} Jahre THE LION SQUAD - eSPORTS – danke, dass ihr dabei seid` : "Der Verein hat Geburtstag – danke, dass ihr dabei seid");
   useEffect(() => {
     if (!allowed) return undefined;
     let cancelled = false;
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   plateImage: { width: "100%", height: "100%" },
   cardWrap: { position: "absolute" },
   card: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingLeft: 8, paddingRight: 30, borderRadius: 14, borderWidth: 1, borderColor: "rgba(255, 215, 0, 0.35)", backgroundColor: "#0e1220", shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 25, shadowOffset: { width: 0, height: 18 }, elevation: 12 },
-  eyebrow: { color: CLUB.cyan, fontSize: 10, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
+  eyebrow: { color: CLUB.cyan, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   years: { color: CLUB.gold, fontSize: 24, lineHeight: 28, fontWeight: "900", textTransform: "uppercase" },
   text: { color: "rgba(255, 246, 224, 0.86)", fontSize: 14, marginTop: 2, marginBottom: 6 },
   close: { position: "absolute", top: 6, right: 10 },

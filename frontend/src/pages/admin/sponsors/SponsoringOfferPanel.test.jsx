@@ -61,3 +61,31 @@ test("Formular-Umwandlung: unvollständige Zahlen und leere Leistungen fallen we
     intro: "", numbers: [], auto_numbers: [], tiers: ["gold"], benefits: [{ label: "A", tiers: ["gold"] }],
   });
 });
+
+// Sponsoring-Pakete (#2930): ohne gepflegte Leistungen setzt ein Knopf die Pakete ein - mit Platin; gespeichert wird erst
+// mit „Speichern“. Sind schon Leistungen da, gibt es den Knopf nicht (nichts wird überschrieben).
+test("Pakete einsetzen: leere Liste bekommt die Leistungen der vier Stufen, Speichern schickt sie", async () => {
+  const { packageBenefits } = await import("@/lib/sponsoringPackages");
+  apiMock.get.mockResolvedValue({ data: { ...ADMIN, tiers: ["gold", "silver", "bronze"], benefits: [] } });
+  apiMock.put.mockReset();
+  apiMock.put.mockResolvedValue({ data: ADMIN });
+  render(<MemoryRouter><SponsoringOfferPanel /></MemoryRouter>);
+  fireEvent.click(await screen.findByTestId("sponsoring-benefits-packages"));
+  expect(screen.getByTestId("sponsoring-tier-platinum")).toBeChecked();
+  expect(screen.getByTestId("sponsoring-benefit-label-0")).toHaveValue("Logo inkl. Verlinkung auf der Sponsoring-Seite");
+  expect(screen.queryByTestId("sponsoring-benefits-packages")).toBeNull();
+  expect(apiMock.put).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("sponsoring-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(1));
+  const payload = apiMock.put.mock.calls[0][1];
+  expect(payload.tiers).toEqual(["platinum", "gold", "silver", "bronze"]);
+  expect(payload.benefits).toEqual(packageBenefits());
+});
+
+test("mit gepflegten Leistungen kein Knopf; ohne gespeicherte Stufen gelten die vier der Pakete", async () => {
+  apiMock.get.mockResolvedValue({ data: ADMIN });
+  render(<MemoryRouter><SponsoringOfferPanel /></MemoryRouter>);
+  await screen.findByTestId("sponsoring-benefit-label-0");
+  expect(screen.queryByTestId("sponsoring-benefits-packages")).toBeNull();
+  expect(offerToForm({}).tiers).toEqual(["platinum", "gold", "silver", "bronze"]);
+});

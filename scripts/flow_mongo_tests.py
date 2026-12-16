@@ -43,8 +43,10 @@ AREA = re.compile(r"league|squad|match|map|flow_harness|result_confirm|result_au
                   # Dienstplan (#2635): ein Plan je Event unter eindeutigem Index, Stand und Sperre, gleichzeitiges Veröffentlichen.
                   r"|duty"
                   # Profilregel (#2697, #2700): wer welche Person sieht - Teamseite, Matchchat, Fast Lap.
-                  r"|profile_rule")
-USES_HARNESS = re.compile(r"\bmake_flow\b")
+                  r"|profile_rule"
+                  # Echte Prozesse gegen echtes MongoDB (#1012): Sperre, Prozessende, einmal einlösbare Codes.
+                  r"|mongo_processes")
+USES_HARNESS = re.compile(r"\bmake_flow\b|\bflow_mongo\.configured_url\b")
 
 
 def selected_files(tests: pathlib.Path = TESTS, *, everything: bool = False) -> list[str]:

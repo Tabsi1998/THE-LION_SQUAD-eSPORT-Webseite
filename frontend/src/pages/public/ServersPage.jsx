@@ -69,7 +69,7 @@ function maintenanceLabel(server, now) {
 }
 
 export default function ServersPage() {
-  useDocumentTitle("Community Server", "Öffentliche und geschützte Community-Gameserver von THE LION SQUAD für Gaming, Training und Vereinsmitglieder.");
+  useDocumentTitle("Community Server", "Öffentliche und geschützte Community-Gameserver von THE LION SQUAD - eSPORTS für Gaming, Training und Vereinsmitglieder.");
   const { user, isClubMember } = useAuth();
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({});

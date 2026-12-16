@@ -10,17 +10,32 @@ Rechte hängen an Bereichen, nicht an einer Rangfolge. Eine Person kann mehrere 
 
 | Bereich | Schlüssel | Was dazugehört |
 | --- | --- | --- |
-| Turnierleitung | `tournaments` | Turniere, Events, Stationen, Fast Lap, Saisons, Spiele, Gewinne, Strafen, Zugangslinks, PDF-Exporte. Keine Liga: In einer Staffel gibt der Bereich nur noch, was jede Person lesen darf (#2203) |
+| Turnierleitung | `tournaments` | Turniere (auch Turnier-Vorlagen, `/api/tournament-templates`, und „Als Vorlage kopieren“ für Fast Lap und Event, `/api/copies`, #1658), Events, Stationen, Fast Lap, Saisons, Spiele, Gewinne, Strafen, Zugangslinks, PDF-Exporte. Keine Liga: In einer Staffel gibt der Bereich nur noch, was jede Person lesen darf (#2203) |
 | Ligen | `leagues` | Alle Ligen, Seasons, Staffeln, Kader, Spiele und Ergebnisse der Liga, Vergabe der Zuständigen (#2203, [Rechte-Matrix](LIGA.md)) |
-| Redaktion | `content` | News, Galerie, Medien, Sponsoren, Partner, Referenzen, Serien (externe Wettbewerbe), Navigation, Sticker, Erfolge (Achievements), Seiten-Banner, Newsletter, Twitch-Streams |
+| Redaktion | `content` | News, Update-Notizen „Was ist neu“ (#3056), Galerie, Medien, Sponsoren, Partner, Referenzen, Serien (externe Wettbewerbe), Navigation, Sticker, Erfolge (Achievements), Seiten-Banner, Newsletter, Twitch-Streams |
 | Vereinsverwaltung | `club` | Mitglieder und öffentliche Profile (mit CSV-Export), Anträge, Dokumente (auch gesperrte Downloads), Vorteile, Vorstand, Stammdaten und Kontakt der Vereinsdaten, Kontakt-Inbox, Benutzerliste (lesen, Rechte-Verlauf, E-Mail von Hand bestätigen, bannen mit Grund – Konten mit Adminbereich oder Admin-Rolle bannt nur der Superadmin, Superadmin-Konten niemand), Discord-Zähler |
 | Finanzen | `finance` | Kosten und Abrechnung an Events (später Turnieren), Finanzübersicht mit Rechnungsaufträgen, Freigaben (#322, docs/ABRECHNUNG.md), Rechnungsangaben: Zahlungsziel, Zahlungsart, Bankkonto, Sprache der PDFs, „Steuersätze geprüft“, „gleich freigeben“ (#1358), „Zahlungs-QR-Code bei Rechnungen“ (#1244), Vereinsshop: Produkte, Preise, Varianten, Bestellungen (#1704, docs/SHOP.md), Sponsoren lesen und Sponsoring-Bericht mit Verlängerungsangebot (#2723; Sponsoren pflegen bleibt bei Redaktion) – die übrige Dolibarr-Technik bleibt bei System |
 | System | `system` | Einstellungen (Mail, Branding, Discord, Auth), Game-Server, Betrieb, Logs, Audit, App-Logs, Push-Tests, App-Versionen, E-Mail-Vorlagen, Wartungsläufe für Uploads |
 | Moderation | `moderation` | Moderationsseite: Meldungen, Wortfilter, Bildprüfung, Verwarnungen und Chat-Sperren (bei Konten mit Adminbereich nur der Superadmin, siehe unten); Direktnachrichten an jede Person. Keine Turnierrechte – wer zusätzlich als Helfer eingetragen ist, hat dort genau die Rechte des Einsatzes |
 
+## Zwei-Faktor: Pflicht oder nur empfohlen (#2954)
+
+Ab Werk ist die Zwei-Faktor-Anmeldung im Adminbereich **nur empfohlen**: Login, alle Bereiche, Rechte vergeben, Löschen
+und Zahlungen gehen auch ohne. Das Adminmenü zeigt dann den Hinweis „2FA empfohlen“, der nichts sperrt. Der Superadmin
+schaltet die Pflicht unter System → Zugang ein (`enforce_admin_mfa` im Einstellungs-Dokument `auth`, nur
+`PUT /api/settings/auth` mit `require_super`). Einschalten geht nur mit eigener bestätigter Zwei-Faktor-Anmeldung, damit
+er sich nicht selbst aussperrt. Ist die Pflicht an, gilt alles, was diese Seite unten zu „Zwei-Faktor“ sagt, unverändert;
+ist sie aus, entfallen diese Bedingungen – die Bereiche selbst bleiben gleich. Wer 2FA eingerichtet hat, wird beim
+Anmelden immer nach dem Code gefragt.
+
+Technik: `services/admin_mfa_policy.py` hält den Schalter im Speicher, `get_current_user` frischt ihn vor jeder
+angemeldeten Anfrage auf (höchstens alle 10 Sekunden); `needs_mfa` fragt dort. Web und App bekommen ihn als
+`admin_mfa_enforced` am Konto, `GET /api/auth/mfa/status` sagt `required_for_admin` bzw. `recommended_for_admin`.
+Solange der Wert nie gelesen wurde, gilt die Pflicht.
+
 ## Wer hat welchen Bereich
 
-| Rolle | Bereiche | Zwei-Faktor |
+| Rolle | Bereiche | Zwei-Faktor (wenn Pflicht an) |
 | --- | --- | --- |
 | Superadmin | alle; vergibt Rollen und Freigaben | Pflicht |
 | Club-Admin | alle | Pflicht (seit #291 auch für Mitgliederdaten und Einstellungen) |
@@ -462,7 +477,7 @@ sehen Teamleitung, Co-Leitung, Captain, Vertreter und `roster`; vom Alter nur �
   Turnier-Zahlen und Termine heute der Turnierleitung, Mitgliederzahlen und Anträge der Vereinsverwaltung, Meldungen der
   Moderation, Sponsoring der Redaktion, Abrechnung und Belege den Finanzen, Betrieb, Push, App-Logs, Discord und das
   ganze Protokoll System. Die Liste „Letzte Adminaktionen“ (nur was wann) bekommen Turnierleitung, Redaktion und
-  Vereinsverwaltung, der Kassier nicht; das Wachstum (`/admin/growth-stats`) nur Vereinsverwaltung und System. Ein Wächter-Test (`frontend/src/lib/adminRights.test.js`) meldet `isAdmin` in
+  Vereinsverwaltung, der Kassier nicht; das Wachstum (`/admin/growth-stats`) und die Statistik (`/admin/statistik`, #3090) nur Vereinsverwaltung und System. Ein Wächter-Test (`frontend/src/lib/adminRights.test.js`) meldet `isAdmin` in
   `pages/admin`; die Bereichslisten von Web und Server vergleicht `frontend/src/lib/permissions.parity.test.js`.
 - **Angemeldet bleiben** (Haken im Login, Standard an): 90 Tage, die mit jeder Nutzung neu
   beginnen. Ohne Haken endet die Sitzung mit dem Browser.
@@ -513,7 +528,7 @@ Benachrichtigungen ab. Es hängt nicht am Newsletter.
   Konto und unter Alle Benutzer.
 - **Aufgabe im Verein** (`internal_role`, früher „Interne Rolle“): sehen das Mitglied selbst und die Verwaltung; die
   CSV-Spalte heißt gleich.
-- **Felder und Stufen:** Die Stufen unter Mein Bereich → Datenschutz → Sichtbarkeit gelten für Kontakt, Website, Gaming-Abos und die
+- **Felder und Stufen:** Die Stufen unter Einstellungen → Datenschutz → Sichtbarkeit gelten für Kontakt, Website, Gaming-Abos und die
   bevorzugte Rolle. TikTok und die bevorzugte Rolle sind ohne gewählte Stufe privat, weil beide früher nirgends erschienen.
   Die E-Mail ist nie öffentlich und hat darum keinen Schalter.
 - **Profiltexte:** Anzeigename höchstens 50, Bio 1000, bevorzugte Rolle 40 Zeichen, ohne Leerzeichen am Rand. Geprüft wird nur,
@@ -525,21 +540,21 @@ Benachrichtigungen ab. Es hängt nicht am Newsletter.
 
 ## Benutzermenü und Konto-Seiten (#516)
 
-Das Benutzermenü im Kopf (am Handy im Hauptmenü) führt seit #2059 direkt in die Gruppen von **Mein Bereich**
+Das Benutzermenü im Kopf (am Handy im Hauptmenü) führt seit #2059 direkt in die Gruppen der **Einstellungen** (bis #2753 „Mein Bereich“)
 ([Handbuch](handbuch/mein-bereich.md)); jedes Ziel genau einmal:
 
 | Eintrag | Ziel | Wer |
 | --- | --- | --- |
 | eigener Name („So sehen andere mich“) | `/u/<name>` – das öffentliche Profil | jedes Konto |
 | Dashboard | `/dashboard` | jedes Konto |
-| Mein Bereich | `/mein-bereich` – Übersicht mit „Zu tun“ | jedes Konto |
-| Profil | `/mein-bereich/profil` | jedes Konto |
-| Mitgliedschaft | `/mein-bereich/mitgliedschaft` (ohne Mitgliedschaft der Weg zum Antrag) | jedes Konto |
-| Rechnungen & Unterlagen | `/mein-bereich/rechnungen` (Reiter Rechnungen, Unterlagen, Gewinne, Strafen) | jedes Konto |
-| Verein | `/mein-bereich/verein` (Versammlungen, Helfen, Dokumente, News, Vorteile) | Mitglieder und Verwaltung |
-| Benachrichtigungen | `/mein-bereich/benachrichtigungen` (die Liste selbst steht hinter der Glocke) | jedes Konto |
-| Konto & Sicherheit | `/mein-bereich/konto` | jedes Konto |
-| Datenschutz | `/mein-bereich/datenschutz` | jedes Konto |
+| Einstellungen | `/einstellungen` – am Handy die Liste der Gruppen, am PC gleich Profil („Zu tun“ steht im Start) | jedes Konto |
+| Profil | `/einstellungen/profil` | jedes Konto |
+| Mitgliedschaft | `/einstellungen/mitgliedschaft` (ohne Mitgliedschaft der Weg zum Antrag) | jedes Konto |
+| Rechnungen & Unterlagen | `/einstellungen/rechnungen` (Reiter Rechnungen, Unterlagen, Gewinne, Strafen) | jedes Konto |
+| Verein | `/einstellungen/verein` (Versammlungen, Helfen, Dokumente, News, Vorteile) | Mitglieder und Verwaltung |
+| Benachrichtigungen | `/einstellungen/benachrichtigungen` (die Liste selbst steht hinter der Glocke) | jedes Konto |
+| Konto & Sicherheit | `/einstellungen/konto` | jedes Konto |
+| Datenschutz | `/einstellungen/datenschutz` | jedes Konto |
 | Admin bzw. Mein Dienst | `/admin` | wer einen Verwaltungsbereich oder einen Dienst hat |
 | Abmelden | – | jedes Konto |
 
@@ -559,7 +574,7 @@ Finanzen; die Turnierleitung Turniere, Stationen, Strafen und Gewinne; der Admin
 | Mitglieder | Mitglieder (mit dem Reiter Öffentliche Profile), Bewerbungen, Mitgliedervorteile, Dokumente, Alle Benutzer (Vereinsverwaltung) · Dolibarr (Vereinsverwaltung und System) | Vereinsverwaltung |
 | Finanzen | Finanzübersicht · Shop (Reiter Einstellungen: Stufe, Notschalter, Preise, Printful-Zugang, #1706; Reiter Produkte: Aufbau, Prüfung, Abgleich mit Printful, #1707/#1709; Reiter Designs: Druckdateien, #1708) | Finanzen |
 | eSports | Liga (Bereich Ligen, Zuständige einer Liga) · Turniere (Turnierleitung, Helfer; Bereich Ligen und Zuständige mit nur ihren Staffeln, #2463) · Fast Lap, Stationen (Turnierleitung, Helfer) · Turnier-Leitfaden, Jahreswertung, Spiele, Gewinne, Strafen (Turnierleitung) · Game-Server (System) | Turnierleitung |
-| Content | Events (Turnierleitung) · News, Galerie, Medien, Navigation, Erfolge, Sticker (Redaktion) · Downloads & QR (Turnierleitung, Redaktion, Vereinsverwaltung, System) | Redaktion |
+| Content | Events (Turnierleitung) · News, Was ist neu, Galerie, Medien, Navigation, Erfolge, Sticker (Redaktion) · Downloads & QR (Turnierleitung, Redaktion, Vereinsverwaltung, System) | Redaktion |
 | Verbindungen | Alle Verbindungen (Übersicht mit Zustand: aktiv, aus, fehlt, nicht lesbar, Fehler) · je Dienst eine Seite (Google, Resend, SMTP, Discord, Twitch, Steam, …) | System |
 | E-Mail | Newsletter, Mail-Warteschlange, E-Mail-Vorlagen (Versandlogs: Betrieb & Logs → Ereignisse, Quelle E-Mail) | System |
 | Auftritt | Branding, Socials, SEO & Analytics | System |

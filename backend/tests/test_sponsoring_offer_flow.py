@@ -29,7 +29,8 @@ async def flow(tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_without_content_the_page_keeps_the_small_card(flow):
     offer = (await flow.get("/api/sponsoring/offer")).json()
-    assert offer == {"available": False, "intro": "", "numbers": [], "tiers": ["gold", "silver", "bronze"], "benefits": [], "pdf_url": ""}
+    assert offer == {"available": False, "intro": "", "numbers": [], "tiers": ["platinum", "gold", "silver", "bronze"], "benefits": [],
+                     "pdf_url": ""}, "ohne Pflege: die vier Stufen der Sponsoring-Pakete (#2930), Platin dabei"
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,4 @@
-import { adminHome, adminWithoutSecondFactor, areaList, areasOf, canUseArea, hasArea, isAnyAdmin, leadWithoutSecondFactor, mfaSetupPath, roleLabel, showsDutyEntry } from "./permissions";
+import { adminHome, adminSecondFactorEnforced, adminSecondFactorRecommended, adminWithoutSecondFactor, areaList, areasOf, canUseArea, hasArea, isAnyAdmin, leadWithoutSecondFactor, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "./permissions";
 
 test("Bereiche kommen vom Server, sonst aus der Rolle", () => {
   expect(areasOf({ role: "player", areas: ["content", "unsinn"] })).toEqual(["content"]);
@@ -44,8 +44,8 @@ test("Bereiche außer Moderation zählen erst mit bestätigter Zwei-Faktor-Anmel
   expect(adminWithoutSecondFactor({ role: "player", areas: [], is_tournament_staff: true, mfa_enabled: false })).toBe(false);
   expect(adminWithoutSecondFactor(null)).toBe(false);
 
-  expect(mfaSetupPath("/admin/f1")).toBe("/mein-bereich/konto?mfa=required&next=%2Fadmin%2Ff1");
-  expect(mfaSetupPath()).toBe("/mein-bereich/konto?mfa=required");
+  expect(mfaSetupPath("/admin/f1")).toBe("/einstellungen/konto?mfa=required&next=%2Fadmin%2Ff1");
+  expect(mfaSetupPath()).toBe("/einstellungen/konto?mfa=required");
 });
 
 // Derselbe Vertrag wie `require_area` im Server (#1479): enthält die Liste einen Bereich mit Zwei-Faktor, braucht es
@@ -89,4 +89,23 @@ test.each([
 ])("%s → %s", (_name, user, target, dutyEntry) => {
   expect(adminHome(user)).toBe(target);
   expect(showsDutyEntry(user)).toBe(dutyEntry);
+});
+
+test("Zwei-Faktor nur empfohlen (#2954): der Schalter vom Server entscheidet, ohne Feld gilt die Pflicht", () => {
+  const admin = { role: "club_admin", mfa_enabled: false };
+  const relaxed = { ...admin, admin_mfa_enforced: false };
+  expect(adminSecondFactorEnforced(admin)).toBe(true);
+  expect(adminSecondFactorEnforced(relaxed)).toBe(false);
+  expect(needsSecondFactor(admin)).toBe(true);
+  expect(needsSecondFactor(relaxed)).toBe(false);
+  expect(needsSecondFactor(null)).toBe(true);
+  expect(canUseArea(relaxed, "finance")).toBe(true);
+  expect(canUseArea({ ...relaxed, role: "player" }, "finance")).toBe(false);
+  expect(adminHome(relaxed)).toBe("dashboard");
+  expect(adminWithoutSecondFactor(relaxed)).toBe(false);
+  expect(adminSecondFactorRecommended(relaxed)).toBe(true);
+  expect(adminSecondFactorRecommended({ ...relaxed, mfa_enabled: true })).toBe(false);
+  expect(adminSecondFactorRecommended(admin)).toBe(false);
+  expect(adminSecondFactorRecommended({ role: "player", admin_mfa_enforced: false })).toBe(false);
+  expect(mfaSetupPath("/admin", "recommended")).toBe("/einstellungen/konto?mfa=recommended&next=%2Fadmin");
 });

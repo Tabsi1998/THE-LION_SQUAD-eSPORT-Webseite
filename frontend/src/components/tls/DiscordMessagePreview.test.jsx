@@ -109,3 +109,26 @@ test("Aktionsknöpfe mit Kennung (#885) stehen wie im Discord da - farbig, ohne 
   expect(action).toHaveClass("bg-[#5865F2]");
   expect(screen.getByRole("link", { name: "Event ansehen" })).toHaveAttribute("href", "https://lionsquad.at/events/lan");
 });
+
+test("Server-Emojis (#2239) erscheinen als Bild - in Text, Titel und Feldern; ein noch nicht eingesetztes als :name:", () => {
+  render(
+    <DiscordMessagePreview
+      testId="emo"
+      content="<a:anmeldung_offen:444444> Neu!"
+      embed={{
+        title: "<:turnier:111111> Sommer-Cup", description: "{emoji:fehlt} Zwei Tage zocken.",
+        fields: [{ name: "<:game_rl:333333> Spiel", value: "<:game_rl:333333> Rocket League", inline: true }],
+      }}
+    />,
+  );
+  const images = screen.getAllByTestId("discord-emoji");
+  expect(images.map((image) => image.getAttribute("src"))).toEqual([
+    "https://cdn.discordapp.com/emojis/444444.gif?size=48",
+    "https://cdn.discordapp.com/emojis/111111.webp?size=48",
+    "https://cdn.discordapp.com/emojis/333333.webp?size=48",
+    "https://cdn.discordapp.com/emojis/333333.webp?size=48",
+  ]);
+  expect(images[1]).toHaveAttribute("alt", ":turnier:");
+  expect(screen.getByTestId("discord-emoji-pending")).toHaveTextContent(":fehlt:");
+  expect(screen.getByTestId("emo")).not.toHaveTextContent("<:turnier");
+});

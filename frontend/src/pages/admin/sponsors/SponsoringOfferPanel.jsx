@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Plus, Trash2, Upload } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
+import { PACKAGE_TIERS, packageBenefits } from "@/lib/sponsoringPackages";
+import { wordFor } from "@/lib/adminWords";
 
 // Sponsor werden (#1254) pflegen: Einleitung, Zahlen (selbst eingetragen oder von der Website gezählt), welche Stufen die
 // Tabelle zeigt, was jede Stufe bekommt, und die Mappe als PDF. Leer gelassen bleibt auf der Sponsoren-Seite die kleine
@@ -15,7 +17,7 @@ export function offerToForm(data) {
     intro: data?.intro || "",
     numbers: (data?.numbers || []).map((row) => ({ value: row.value || "", label: row.label || "" })),
     auto_numbers: [...(data?.auto_numbers || [])],
-    tiers: [...(data?.tiers || ["gold", "silver", "bronze"])],
+    tiers: [...(data?.tiers || PACKAGE_TIERS)],
     benefits: (data?.benefits || []).map((row) => ({ label: row.label || "", group: row.group || "", tiers: [...(row.tiers || [])] })),
   };
 }
@@ -130,7 +132,7 @@ export function SponsoringOfferPanel() {
             {tiers.map((tier) => (
               <label key={tier} className="inline-flex items-center gap-2">
                 <input type="checkbox" checked={form.tiers.includes(tier)} onChange={() => set("tiers", toggle(form.tiers, tier))} data-testid={`sponsoring-tier-${tier}`} className="accent-brand" />
-                {TIER_LABELS[tier] || tier}
+                {wordFor(TIER_LABELS, tier)}
               </label>
             ))}
           </div>
@@ -149,14 +151,21 @@ export function SponsoringOfferPanel() {
               <div className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small">
                 {form.tiers.map((tier) => (
                   <label key={tier} className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" checked={row.tiers.includes(tier)} onChange={() => setRow("benefits", index, { tiers: toggle(row.tiers, tier) })} className="accent-brand" aria-label={`${row.label || "Leistung"}: ${TIER_LABELS[tier] || tier}`} />
-                    {TIER_LABELS[tier] || tier}
+                    <input type="checkbox" checked={row.tiers.includes(tier)} onChange={() => setRow("benefits", index, { tiers: toggle(row.tiers, tier) })} className="accent-brand" aria-label={`${row.label || "Leistung"}: ${wordFor(TIER_LABELS, tier)}`} />
+                    {wordFor(TIER_LABELS, tier)}
                   </label>
                 ))}
               </div>
             </div>
           ))}
           <button type="button" onClick={() => set("benefits", [...form.benefits, { label: "", group: form.benefits.at(-1)?.group || "", tiers: [...form.tiers] }])} data-testid="sponsoring-benefit-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-brand"><Plus className="w-3.5 h-3.5" /> Leistung</button>
+          {/* Sponsoring-Pakete (#2930): nur in eine leere Liste - gepflegte Leistungen werden nie überschrieben. */}
+          {form.benefits.length === 0 && (
+            <div className="mt-2">
+              <button type="button" onClick={() => setForm((current) => ({ ...current, tiers: tiers.filter((tier) => PACKAGE_TIERS.includes(tier) || current.tiers.includes(tier)), benefits: packageBenefits() }))} data-testid="sponsoring-benefits-packages" className="inline-flex items-center gap-1 tls-type-label text-brand"><Plus className="w-3.5 h-3.5" /> Leistungen aus den Sponsoring-Paketen einsetzen</button>
+              <p className="tls-type-small text-white/45 mt-1">Bronze, Silber, Gold und Platin wie in der Paketbeschreibung – danach prüfen und speichern.</p>
+            </div>
+          )}
         </div>
 
         <div>

@@ -235,7 +235,7 @@ async def status_changed(db, tournament: dict, prev: str | None, status: str) ->
     if status in TOURNAMENT_STATUS:
         try:
             current = {**(await db.tournaments.find_one({"id": tournament["id"]}, {"_id": 0}) or tournament), "status": status}
-            game = await db.games.find_one({"id": current.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1}) if current.get("game_id") else None
+            game = await db.games.find_one({"id": current.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1, "short_name": 1, "display_name": 1, "discord_emoji_name": 1}) if current.get("game_id") else None
             # Im Aussehen der Gestaltung (#866 Teil 2): Ankündigung und kurze Fassung im Thread.
             outcome = await deliver(db, current, await designed_tournament(db, current, status, game),
                                     in_thread=await designed_tournament(db, current, status, game, in_thread=True))

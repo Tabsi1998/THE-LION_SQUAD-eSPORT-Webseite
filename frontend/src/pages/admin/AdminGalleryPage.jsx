@@ -13,6 +13,7 @@ import { SubmissionQueue } from "./gallery/SubmissionQueue";
 import { useAuth } from "@/context/AuthContext";
 import { hasArea } from "@/lib/permissions";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { wordFor } from "@/lib/adminWords";
 
 export default function AdminGalleryPage() {
   const { user } = useAuth();
@@ -95,7 +96,7 @@ export default function AdminGalleryPage() {
                 {/* Leere Alben (#1224) sehen Besucher nicht - sie erscheinen von selbst, sobald Medien da sind. */}
                 {albumMediaCount(a) === 0 && <div className="mt-1 tls-type-label text-quiet" data-testid={`admin-album-empty-${a.id}`}>leer – für Besucher unsichtbar</div>}
                 <div className="tls-type-label text-brand/80 mt-1">
-                  {ALBUM_VISIBILITY[a.visibility] || a.visibility} · {a.published ? "Veröffentlicht" : "Entwurf"}{a.section_count ? ` · ${a.section_count} Abschnitte` : ""}{a.video_count ? ` · ${a.video_count} Videos` : ""}
+                  {wordFor(ALBUM_VISIBILITY, a.visibility)} · {a.published ? "Veröffentlicht" : "Entwurf"}{a.section_count ? ` · ${a.section_count} Abschnitte` : ""}{a.video_count ? ` · ${a.video_count} Videos` : ""}
                 </div>
                 <div className="mt-3 flex gap-2">
                   <button onClick={() => setActiveAlbum(a)} data-testid={`album-open-${a.id}`} className="flex-1 tls-type-label px-3 py-1 rounded-sm border border-brand/40 text-brand hover:bg-brand/10">Medien</button>

@@ -6,6 +6,7 @@ import { Plus, X } from "lucide-react";
 // weitere Schreibweisen; Groß/klein, Leer- und Bindestriche erkennt der Server selbst („TLS-DarkFriday“ = „TLS
 // DarkFriday“). Garage, Teamwertung, „Unser Platz“ und Liga-Weg zählen alle Teams der Liste.
 
+const FIRST_TEAM_PLACEHOLDER = "THE LION SQUAD"; // vereinsname: ok – Teamname beim Veranstalter
 const ICON_BUTTON = "p-2 rounded-sm text-white/45 hover:text-white hover:bg-white/5 transition active:scale-[0.97]";
 
 export function OwnTeamsField({ teams, onChange }) {
@@ -19,7 +20,7 @@ export function OwnTeamsField({ teams, onChange }) {
       <ol className="space-y-2" data-testid="series-own-teams">
         {teams.map((team, index) => (
           <li key={team.key} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2" data-testid="series-own-team">
-            <input aria-label={`Team ${index + 1}`} value={team.name} maxLength={120} placeholder={index === 0 ? "THE LION SQUAD" : "Weiteres Team"}
+            <input aria-label={`Team ${index + 1}`} value={team.name} maxLength={120} placeholder={index === 0 ? FIRST_TEAM_PLACEHOLDER : "Weiteres Team"}
               onChange={(event) => update(team.key, { name: event.target.value })} className={INPUT_CLASS} data-testid="series-own-team-name" />
             <input aria-label={`Schreibweisen Team ${index + 1}`} value={team.aliases} placeholder="Schreibweisen, etwa TLS"
               onChange={(event) => update(team.key, { aliases: event.target.value })} className={`${INPUT_CLASS} col-start-1 row-start-2 sm:col-start-auto sm:row-start-auto`} data-testid="series-own-team-aliases" />

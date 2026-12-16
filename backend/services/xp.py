@@ -40,7 +40,9 @@ SOURCES: dict[str, tuple[int, int | None]] = {
     "personal_best": (15, None),
     "pole": (50, None),
     "event_attended": (60, None),
-    "discord_message": (1, 50),
+    # Discord (#2237): Betrag, Abstand und Tagesdeckel stellt der Admin ein - services/discord_xp.py prüft sie und gibt den Betrag mit.
+    "discord_message": (1, None),
+    "discord_voice": (1, None),
     "community_chat": (1, 30),
     "team_chat": (1, 30),
     "daily_login": (10, 1),
@@ -155,16 +157,38 @@ _level_batch: ContextVar[dict | None] = ContextVar("xp_level_batch", default=Non
 
 
 async def _level_up(user_id: str, before: int, after: int, prestige: int) -> None:
+    # Neuer Löwenrang (#2233): die Rang-Rolle im Discord gleich nachziehen - auch bei einer stillen Neuberechnung.
+    if levels.rank_for_level(after) != levels.rank_for_level(before):
+        _discord_rank_soon()
     # Neuberechnung (#2340): ein Aufstieg aus still vergebenen Erfolgen meldet sich nicht - das Level steht trotzdem.
     from services.achievement_core import in_quiet_scope
     if in_quiet_scope():
         return
+    if levels.rank_for_level(after) > levels.rank_for_level(before):
+        await _remember_rank_up(user_id, before, after, prestige)
     batch = _level_batch.get()
     if batch is None:
         await _announce_level_up(user_id, before, after, prestige)
         return
     first = batch.get(user_id)
     batch[user_id] = (min(before, first[0]) if first else before, max(after, first[1]) if first else after, prestige)
+
+
+async def _remember_rank_up(user_id: str, before: int, after: int, prestige: int) -> None:
+    """Aufstiegs-Meldung im Discord (#2238) vormerken - der Job sammelt zehn Minuten und sendet dann."""
+    try:
+        from services.discord_rank_ups import remember
+        await remember(get_db(), user_id, before, after, prestige)
+    except Exception:  # noqa: BLE001 - ein Fehler hier darf keine Gutschrift verhindern
+        logger.warning("[xp] rank-up announcement failed", exc_info=True)
+
+
+def _discord_rank_soon() -> None:
+    try:
+        from services.discord_rank_refresh import refresh_soon
+        refresh_soon()
+    except Exception:  # noqa: BLE001 - der Abgleich alle zehn Minuten holt es nach
+        logger.debug("[xp] discord rank refresh failed", exc_info=True)
 
 
 @asynccontextmanager
@@ -338,6 +362,7 @@ async def prestige(user_id: str) -> dict:
     await db.user_xp.update_one({"user_id": user_id}, {"$set": {"prestige": stars + 1, "total": 0, "level": 1, "prestige_at": stamp, "prestige_undo": {"total": int(doc.get("total") or 0), "prestige": stars, "until": (now_utc() + timedelta(hours=PRESTIGE_UNDO_HOURS)).isoformat()}}})
     await db.audit_logs.insert_one({"id": new_id(), "action": "xp.prestige", "actor_id": user_id, "target_id": user_id, "data": {"stars": stars + 1}, "created_at": stamp})
     await _announce_prestige(user_id, stars + 1, stamp)
+    _discord_rank_soon()
     return await own_view(user_id)
 
 
@@ -363,6 +388,7 @@ async def undo_prestige(user_id: str) -> dict:
     # Was seit dem Prestige dazukam, bleibt: zurück kommt der alte Stand plus die XP der letzten Stunden.
     restored = int(undo["total"]) + int(doc.get("total") or 0)
     await db.user_xp.update_one({"user_id": user_id}, {"$set": {"prestige": int(undo["prestige"]), "total": restored, "level": levels.level_for_xp(restored, int(undo["prestige"]))}, "$unset": {"prestige_undo": "", "prestige_at": ""}})
+    _discord_rank_soon()
     return await own_view(user_id)
 
 

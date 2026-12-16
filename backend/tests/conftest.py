@@ -153,3 +153,22 @@ def still_rate_limit_clock(monkeypatch):
     ``enforce_rate_limit`` erwartet. Sonst kippt er, wenn er über einen Fensterwechsel läuft. Fenster und Grenze bleiben
     die echten; Einzelheiten in ``rate_limit_clock.py``, der Wächter ist ``test_rate_limit_clock_inventory_unit.py``."""
     return rate_limit_clock.hold_still(monkeypatch)
+
+
+@pytest.fixture(autouse=True)
+def admin_mfa_policy_for_tests(request):
+    """Zwei-Faktor im Adminbereich (#2954): ab Werk nur empfohlen, im Betrieb per Schalter ``enforce_admin_mfa``.
+
+    Die bestehenden Tests prüfen die Pflicht (Schalter an) - sie gelten unverändert weiter. Wer den Schalter selbst
+    prüft, setzt den Marker ``admin_mfa_switch``: dann zählt der gespeicherte Wert in der Datenbank, mit der Vorgabe
+    „aus“.
+    """
+    try:
+        from services import admin_mfa_policy
+    except ImportError:  # Live-Tests gegen einen laufenden Server laden die Dienste nicht
+        yield
+        return
+    real_switch = request.node.get_closest_marker("admin_mfa_switch") is not None
+    admin_mfa_policy.reset_for_tests(None if real_switch else True)
+    yield
+    admin_mfa_policy.reset_for_tests(None)

@@ -35,7 +35,7 @@ function StaffRow({ row, seriesId, onSaved, onRemove }) {
           <div className="tls-type-small text-white/55" data-testid={`series-staff-validity-${row.id}`}>
             {validityText(row)} · {publishText(row.publishes_directly)}
           </div>
-          {!row.mfa_enabled && (
+          {!row.mfa_enabled && row.mfa_required !== false && (
             <div className="tls-type-small text-warn" data-testid={`series-staff-mfa-${row.id}`}>Zwei-Faktor fehlt noch – bis dahin kommt dieser Captain nicht in die Saison.</div>
           )}
           {!row.account_active && <div className="tls-type-small text-warn">Konto ist gesperrt oder inaktiv.</div>}

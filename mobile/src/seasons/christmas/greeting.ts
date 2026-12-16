@@ -29,7 +29,7 @@ export function greetingFor(season: GreetingSeason, now: Date = new Date()): Gre
   const texts = season?.texts || {};
   if (season?.phase === "abschied") return { title: FAREWELL_LABEL, text: texts.farewell || "Danke fürs Mitfeiern – bis zum nächsten Jahr!", link: texts.farewell_link || "", day: 6 };
   const day = now.getMonth() === 11 && DAY_LABELS[now.getDate()] ? now.getDate() : 24;
-  return { title: DAY_LABELS[day], text: texts[`greeting_${day}`] || texts.greeting || "Frohe Weihnachten wünscht THE LION SQUAD", link: "", day };
+  return { title: DAY_LABELS[day], text: texts[`greeting_${day}`] || texts.greeting || "Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS", link: "", day };
 }
 
 /** Sterne der Grußkarte: je Jahr anders, innerhalb des Jahres gleich - dieselben wie im Web. */

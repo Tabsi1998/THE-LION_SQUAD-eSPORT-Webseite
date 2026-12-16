@@ -138,6 +138,25 @@ Discord, Newsletter und Kalender funktionieren also weiter. Eine eigene Adresse 
 änderst; ist sie schon belegt, kommt eine Zahl dazu (`-2`). Bekommt später ein anderes Turnier den alten Titel, gehört ihm die alte
 Adresse. Bei Events und News ist es genauso ([Events 3.1](events.md#31-event-anlegen-und-veröffentlichen)).
 
+**Aus Vorlage (#1658):** Wiederkehrendes legst du schneller über **Admin → eSports → Turniere → Aus Vorlage** an:
+
+1. **Vorlage wählen** – fertig dabei sind **K.-o. vor Ort** (Einzelausscheidung mit Spiel um Platz 3, die Turnierleitung
+   trägt ein), **Mario-Kart-Serie** (Vorläufe zu viert, die besten zwei kommen weiter, je Lauf vier Rennen) und
+   **Liga-Spieltag** (jeder gegen jeden über Wochen, Termine machen die Teilnehmer aus). Darüber stehen die eigenen Vorlagen.
+2. **Was sich ändert** – nur **Titel**, **Beginn**, **Anmeldeschluss**, **Ort** und wahlweise das **Event**; bei einer fertigen
+   Vorlage dazu das **Spiel** (für die Mario-Kart-Serie ist ein Spiel mit „Mario Kart“ im Namen vorgewählt). Check-in und Ende
+   rechnet die Vorlage vom Beginn aus; ein leerer Anmeldeschluss kommt aus der Vorlage, ein leerer Ort und Beginn im Event vom Event.
+3. **Vorschau zeigen** – rechts (am Handy darunter) stehen alle Einstellungen und Phasen. Erst dann **Als Entwurf anlegen**.
+
+Übernommen werden Format, Teilnahme, Regeln, Preise, Planung (Austragung, Ergebnis, Termine, Fristen), Discord- und
+Anzeige-Einstellungen und die **Phasen** mit ihren Einstellungen. Nie übernommen werden Teilnehmer, Anmeldungen, Spiele,
+Ergebnisse, Zugangs-Links und das **Startgeld** – das stellst du im Entwurf neu ein. Das Turnier entsteht **immer als Entwurf**.
+
+In der Turnierliste hat jede Zeile den Knopf **Als Vorlage**: Er öffnet dieselbe Seite mit dem Turnier als Quelle (der
+Titel ist vorbelegt). Dort legst du gleich eine Kopie an oder speicherst das Turnier mit **Als Vorlage speichern** unter einem
+Namen; die Vorlage steht danach unter „Eigene Vorlagen“. Eigene Vorlagen lassen sich dort **umbenennen** und **entfernen** – daraus entstandene Turniere bleiben. Liga-Staffeln
+werden nicht kopiert: Die nächste Season eröffnest du in der Liga ([3.15](#315-liga-anlegen)).
+
 ### 2.2 Anmeldung öffnen
 
 1. Im Turnier oben im **Status**-Feld **Anmeldung offen** wählen. In der Liste geht es für Entwürfe auch mit dem
@@ -169,7 +188,7 @@ Platzierung).
 | **Jeder gegen jeden – einfach** | Kleines Feld, alle spielen einmal gegeneinander, die Tabelle entscheidet |
 | **Jeder gegen jeden – Hin- und Rückrunde** (früher „Liga“) | Über Wochen mit Spieltagen, jeder spielt zweimal gegen jeden. Unter dem Format steht der Weg zur Vereinsliga mit Seasons und Staffeln (**Admin → eSports → Liga**, 3.15) – die ist etwas anderes |
 | **Schweizer System** | Viele Teilnehmer, kein fester Baum; die Runden entstehen einzeln aus den Ergebnissen. Abschluss, „Nächste Runde automatisch“ und die Reihenfolge bei Punktgleichheit stellt ihr ein |
-| **Gruppenphase** | Teilnehmer in Gruppen, jeder spielt mehrere Partien, das Heimrecht ist je Gruppe fair verteilt. Die Reihenfolge bei Punktgleichheit (auch direkter Vergleich) stellt ihr ein. Eine K.-o.-Runde danach gibt es im selben Turnier noch nicht – die Besten spielen sie als eigenes Turnier |
+| **Gruppenphase** | Teilnehmer in Gruppen, jeder spielt mehrere Partien, das Heimrecht ist je Gruppe fair verteilt. Die Reihenfolge bei Punktgleichheit (auch direkter Vergleich) stellt ihr ein. Danach ziehen die Besten über Kreuz in eine K.-o.-Phase im selben Turnier ein (siehe unten, „K.-o.-Phase nach den Gruppen“) |
 | **Mehrspieler frei** | Alle gleichzeitig in einer Lobby, **ein** Spiel mit allen, gewertet nach Platzierung. Turniere im früheren „Überlebensmodus“ (verhielt sich genauso) heißen jetzt auch so |
 | **Freier Turnierbaum** und **Mehrspieler freier Turnierbaum** | Ihr schreibt den Baum selbst (Schema); im Mehrspieler-Baum gibt es Läufe über mehrere Ebenen |
 | **Zeitfahren**, **Rennserie** | Beim Anlegen **nicht mehr zur Wahl**: es entstehen keine Spiele und es gibt keine Zeiteingabe. Zeitfahren laufen über [Fast Lap](fastlap.md), Rennserien über **Serien**. Bestehende Turniere behalten ihr Format, mit diesem Hinweis darunter |
@@ -218,6 +237,16 @@ Zu den Besonderheiten:
   samt Ergebnissen. Nach dem Ende und bei gesperrtem Turnier gibt es keine neuen Gruppen. Das **Heimrecht** (wer im
   Spiel zuerst steht) ist je Gruppe fair verteilt: jeder hat höchstens ein Heimspiel mehr oder weniger als
   Auswärtsspiele – auch bei **Jeder gegen jeden – einfach**. Das gilt für neu erzeugte Spiele.
+- **K.-o.-Phase nach den Gruppen:** Im Reiter **Gruppen** steht unter den Gruppen der Kasten **K.-o.-Phase**. Ihr
+  wählt, wie viele je Gruppe einziehen, ob es ein **Spiel um Platz 3** gibt, und das **Best of je Phase und Runde**:
+  Gruppenphase, K.-o.-Phase und je Runde (Viertelfinale, Halbfinale, Finale) sowie Platz 3 – etwa Gruppe Bo1, K.-o.
+  Bo3, Finale Bo5. Leer heißt „wie die Phase“ bzw. „wie am Turnier“. Die Zeile darunter zeigt den ganzen Weg
+  („Gruppen Bo1 → Viertelfinale Bo3 → Halbfinale Bo3 → Finale Bo5“). **K.-o.-Phase aus Gruppen anlegen** baut den Baum
+  über Kreuz (A1 gegen B2, B1 gegen A2 …); fertige Gruppen ziehen sofort ein, die übrigen nach ihrem letzten Spiel.
+  Das Best of lässt sich später mit **Best of speichern** ändern: Spiele, die begonnen haben, gewertet sind oder im
+  Matchplan einzeln ein anderes Best of bekamen, behalten ihren Wert – die Meldung nennt, wie viele. **Wer zieht ein**
+  zeigt je Gruppe die Plätze, Freilose und einen offenen Gleichstand. Trennen die Tabellenregeln Punktgleiche nicht,
+  legt ihr dort die Reihenfolge mit den Pfeilen fest und schreibt eine Begründung (steht im Protokoll).
 - **Gleichstand in Gruppen und bei Jeder gegen jeden:** Unter **Bearbeiten → Struktur** steht **Bei Punktgleichheit in
   der Tabelle**. Ihr klickt die Kriterien in der gewünschten Reihenfolge an: **Direkter Vergleich**, **Differenz**,
   **Mehr erzielt**, **Mehr Siege**. Der direkte Vergleich rechnet wie in der Liga: nur die Spiele der Punktgleichen
@@ -373,6 +402,11 @@ neuer Rechnung. Alles Weitere steht in [Abrechnung](../ABRECHNUNG.md).
   beim Event angemeldet ist, obwohl das Turnier es verlangt – eintragen geht trotzdem. Ohne eingetragenen Namen steht
   eine Person mit ihrem **Benutzernamen** in der Teilnehmerliste, nie mit dem Anzeigenamen (#2700); das gilt auch, wenn sie
   sich selbst anmeldet (Website, App, Event „Mitspielen“, Discord). Wer einen anderen Namen einträgt, macht ihn öffentlich.
+  Ist das Turnier **voll**, fragt die Seite nach („Turnier ist voll“): **Trotzdem eintragen** überbucht bewusst, sonst
+  den Status **Warteliste** wählen (#2904). Dieselbe Rückfrage kommt, wenn du in einem vollen Turnier jemanden von
+  **Warteliste** oder **Abgelehnt** auf **Bestätigt** (oder **Ausstehend**) stellst – auch im Reiter **Check-in** der
+  Turnierleitung, dort direkt in der Zeile (#2938). Öffentlich steht auch dann nie mehr
+  als die Höchstzahl – oben „32/32“, in der Liste „Teilnehmer (32)“ und „32 angemeldet · voll“.
 - Suche („Name, Discord, E-Mail oder Team suchen“) und Filter nach Status, mit Zähler und den Zahlen je Status.
 - Je Zeile: die **Status-Auswahl** (nur für die Turnierleitung): Ausstehend, Bestätigt, Abgelehnt, Warteliste,
   Eingecheckt, Nicht erschienen. Beim Ablehnen fragt die Seite nach einem freiwilligen Grund; die Person bekommt eine
@@ -679,6 +713,14 @@ zum Vorbereiten da: anlegen, bearbeiten, planen, Aushang. Am Turniertag bedient 
   Kennt das Spiel **Geräte für Stationen** (3.12), nimmt der Planer nur Stationen mit passendem Gerätetyp; die Dauer je
   Spiel kommt aus der einen Dauer-Regel (3.12).
 - **PDF Hochformat / Querformat** liefert einen Aushang der Stationen.
+- **Druck-PDFs** (#2781, im Turnier unter dem Abschnitt **Druck-PDFs**): **Plakat A3/A2** des Turniers und
+  **Stations-Aufsteller A4 quer** – je Station eine Seite als Sammel-PDF, sortiert wie gezählt (Station 2 vor Station 10):
+  Stationsname groß, Spiel der Station (sonst das des Turniers), der Hinweis der Station, QR-Code zur Turnierseite und
+  der **Sponsor der Station** (unter **Stationen** → **Bearbeiten** → **Sponsor auf dem Aufsteller**, nur freigegebene),
+  ohne eigenen der erste Sponsor des Events. Ohne Stationen kommt ein leeres Schild zum Beschriften. Druckfertig mit
+  3 mm Beschnitt, CMYK und eingebetteten Schriften; **Druck prüfen** meldet zu kleine Bilder und QR-Codes, die sich
+  nicht lesen lassen. **Vorschau** (eine Seite je Station zum Blättern) und **Bildschirm-PDF** wie beim Event. Mehr
+  dazu im [Events-Handbuch](events.md) (3.17).
 - An jeder Station steht ihr Zustand (frei, belegt, reserviert, defekt) und das Spiel, das sie hält; dort gibt es auch
   **Ergebnis eintragen**. **Defekt** / **Bereit** an der Station gehört zur Planung (nur Turnierleitung) und steht nur
   an Stationen ohne Spiel. Hält eine Station ein Spiel, führt der Hinweis „Station hält ein Spiel“ in die
@@ -1017,7 +1059,7 @@ bietet das Archiv an.
 
 | Reiter | Was dort steht |
 | --- | --- |
-| **Allgemein** | Name, Kurzname, **Art** (Einzelspiel, Hauptspiel / Serie, Spielversion), **Adresse** (eine geänderte leitet alte Links weiter), bei einer Spielversion das **Hauptspiel**, **Einzelspieler erlaubt** (Vorgabe an: nur dann gibt es für das Spiel Solo-Ligen mit 1 gegen 1, [Liga](liga.md) 2.5d; spielt schon eine Solo-Liga das Spiel – auch eine archivierte –, lässt es sich nicht ausschalten, die Seite sagt „Spiel hat Solo-Ligen: …“), Logo und Cover, **Discord-Server** und **Discord-Rolle** |
+| **Allgemein** | Name, Kurzname, **Art** (Einzelspiel, Hauptspiel / Serie, Spielversion), **Adresse** (eine geänderte leitet alte Links weiter), bei einer Spielversion das **Hauptspiel**, **Einzelspieler erlaubt** (Vorgabe an: nur dann gibt es für das Spiel Solo-Ligen mit 1 gegen 1, [Liga](liga.md) 2.5d; spielt schon eine Solo-Liga das Spiel – auch eine archivierte –, lässt es sich nicht ausschalten, die Seite sagt „Spiel hat Solo-Ligen: …“), **Plakette** (Farbe zum Kurznamen; leer: eine ruhige Farbe aus dem Spiel, Vorschau in allen Größen, Hinweis, wenn die Schrift dunkel wird – die Plakette steht in Turnierliste, Kalender, Profil und Dashboard), Logo und Cover, **Discord-Server** und **Discord-Rolle** |
 | **Spiel-IDs** | Welche Spieler-ID die Anmeldung fragt: je Feld **Bezeichnung**, **Schlüssel**, **Hinweis für Spieler**, **Format**, **Beispiel**, **Auswahl** und die Haken **Pflichtfeld**, **Je Liga-Season nur einmal** und **Plattform** (höchstens ein Feld mit Auswahl je Spiel; Liga-Seasons schlagen es vor, siehe [Liga](liga.md) 2.7c). Der **Schlüssel** entsteht bei einem neuen Feld aus der Bezeichnung und ist nach dem Speichern fest – an ihm hängen die IDs der Spieler. Jedes Feld braucht einen eigenen; ergeben zwei Bezeichnungen denselben (etwa „PSN-ID“ und „PSN ID“), sagt die Seite es vor dem Speichern. Stehen unter einem Feld schon IDs (im Profil oder in einem Liga-Kader), fragt der Papierkorb mit der Zahl der Personen nach; ohne das Feld findet die Seite diese IDs nicht mehr. Legt ihr gleich danach ein Feld mit derselben Bezeichnung an, bekommt es den alten Schlüssel zurück. Dasselbe gilt, wenn ihr bei einer Spielversion die **ID-Quelle**, das **Hauptspiel** oder das Erben ändert: Gehen dadurch gespeicherte IDs verloren, fragt die Seite mit der Zahl der Personen, bevor sie speichert. Ein Spiel, an dem noch IDs hängen (auch unter seiner ID-Quelle oder in einem Liga-Kader), lässt sich nur archivieren, nicht löschen. Bei einer Spielversion dazu **ID-Quelle** und „IDs vom Hauptspiel verwenden“ |
 | **Modi** | Die Modi mit Symbol, Dauer, Ergebnisregel und Einstellungen (unten), darunter die **Vorgaben für Turniere** |
 | **Maps** | Die Map-Bibliothek als Tabelle Map × Modus (siehe 3.14) |

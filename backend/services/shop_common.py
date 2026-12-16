@@ -37,7 +37,13 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                       # Druckvorlagen (#2069): die alten Platzierungen nach der Umstellung, für den Rückweg
                       "placements_legacy",
                       # Allover (#2141): „Untergrund gilt als“ (wie Printful-Farbe, hell, dunkel)
-                      "print_surface"),
+                      "print_surface",
+                      # Shop-Seiten (#1712): Größentabelle in cm, im Admin gepflegt
+                      "size_chart"),
+    # Frühere Fassungen des Aufbaus (#1707, „Version vergleichen“): Flächen, Angebot, Stand und Preise davor - nur die
+    # Kennung, wer ersetzt hat. Höchstens ``shop_catalog.MAX_VERSIONS`` je Produkt.
+    "shop_product_versions": ("id", "product_id", "version", "setup", "prices", "cause", "replaced_at",
+                              "replaced_by"),
     "shop_variants": ("id", "product_id", "sku", "label", "size", "color", "price_cents", "active", "version",
                       "created_at", "created_by", "updated_at", "updated_by",
                       "color_code", "blocked_reason", "blocked_at",
@@ -146,12 +152,19 @@ PERSONAL_FIELDS: dict[str, tuple[str, ...]] = {
     "shop_orders": ("user_id", "billing_address", "shipping_address", "shipments"),
     "shop_order_items": ("user_id", "gamertag", "print_number"),
     "shop_carts": ("user_id", "items"),
+    "shop_buyer_mockups": ("user_id", "gamertag"),  # und das Bild selbst (es zeigt den Gamertag, #1710)
     "shop_gamertag_files": ("user_id",),  # und die Datei selbst (sie zeigt den Gamertag bzw. die Nummer, #2150)
     "shop_print_files": ("user_id",),  # Bestelldateien mit Gamertag bzw. Nummer (#2069, #2150) - und die Datei selbst
 }
 
 # Personenbezogen an einer Printful-Sendung (#1720, ``shop_orders.shipments``): bei der Kontolöschung entfernt.
 SHIPMENT_PERSONAL = ("tracking_number", "tracking_url")
+
+
+def word_for(labels: dict[str, str], value: Any, fallback: str = "unbekannt") -> str:
+    """Wort zu einem Wert aus der Datenbank (#1377): aus der Tabelle, sonst ``fallback`` - nie die Kennung selbst."""
+    word = labels.get(value) if isinstance(value, str) else None
+    return word if isinstance(word, str) and word else fallback
 
 
 def scrub_shipments(shipments: list[dict] | None) -> list[dict]:
@@ -259,6 +272,11 @@ def assert_no_address(data: Any, *, where: str) -> None:
 # Jede Aktion der Finanzen im Shop steht im Protokoll der Adminaktionen (Betrieb → Ereignisse), mit Person und Grund,
 # nie mit Anschrift (#1704). Die Namen stehen hier vorab, auch für Aktionen späterer Pakete.
 ADMIN_ACTIONS: dict[str, str] = {
+    "shop.club_shirt.config": "Vereins-T-Shirt beim Erstbeitritt: Schalter oder Produkt geändert",
+    "shop.club_shirt.action": "Vereins-T-Shirt: von Hand bestellt, gestoppt, wieder aufgenommen oder Größe geändert",
+    "shop.dolibarr_product.created": "Dolibarr-Produkt SHOP-… angelegt (Abgleich)",
+    "shop.dolibarr_product.updated": "Dolibarr-Produkt SHOP-… aktualisiert (Abgleich)",
+    "shop.dolibarr_product.deactivated": "Dolibarr-Produkt SHOP-… deaktiviert (Abgleich)",
     "shop.product.create": "Produkt angelegt",
     "shop.product.update": "Produkt geändert",
     "shop.product.price": "Preis geändert",
@@ -279,6 +297,8 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.product.placements": "Platzierungen und Positionen geändert",
     "shop.product.designs": "Designs je Platzierung und Farbe zugeordnet",
     "shop.product.status": "Stand eines Produkts geändert (Prüfen, Veröffentlichen, Archivieren)",
+    "shop.product.mockups": "Mockups bei Printful angefordert (#1710)",
+    "shop.product.images": "Galerie geändert: Foto, Alt-Text, Freigabe, Reihenfolge oder Titelbild (#1710)",
     "shop.catalog.sync": "Mit Printful abgeglichen (gesperrt, freigegeben, Preiswarnung)",
     # Druckvorlagen und Druckdateien (#2069)
     "shop.product.layout": "Aufbau der Druckflächen geändert (Motiv, Vorgabe-Position, Größe, Platzhalter)",
@@ -299,6 +319,7 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.order.precheck": "Vorab-Prüfung einer Bestellung ausgeführt",
     # Bestellübersicht (#1723): Einzelansicht mit Anschrift, Statuswechsel durch Finanzen, Export für den Kassier
     "shop.order.view": "Bestellung mit Anschrift angesehen",
+    "shop.order.query": "Rückfrage an den Käufer ausgelöst",
     "shop.order.status": "Stand einer Bestellung durch Finanzen geändert",
     "shop.order.export": "Bestellungen als CSV exportiert",
 }
@@ -328,3 +349,7 @@ async def record_admin_action(db, action: str, *, actor_id: str, target_id: str,
              "data": {**payload, "reason": clean_reason(reason, required=False)}, "created_at": now_utc().isoformat()}
     await db.audit_logs.insert_one(dict(entry))
     return entry
+
+
+# Hinweis zum Versand (#1714) - hier im Blatt-Modul, damit Shop-Seiten und Kasse ihn ohne Import-Kreis teilen (#3100).
+SHIPPING_NOTE = "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist."

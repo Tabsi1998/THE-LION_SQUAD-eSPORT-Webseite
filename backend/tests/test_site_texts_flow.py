@@ -52,6 +52,13 @@ async def test_without_services_the_privacy_page_says_so_and_the_imprint_shows_t
     age = block(privacy, "privacy-age")["text"]
     assert "ab 14 Jahren" in age and "Art. 8 DSGVO" in age and "ab 18 Jahren" in age and "Geburtsdatum" in age
     assert "keinen Statistik- oder Tracking-Dienst" in block(privacy, "privacy-analytics")["text"]
+    # Klicks auf Sponsor-Logos (#1955): nur Tagessummen, ohne IP, Cookie und Kennung, DNT/GPC zählt nicht.
+    sponsor_clicks = block(privacy, "privacy-sponsor-clicks")["text"]
+    assert "In beiden Zählungen speichern wir keine IP-Adresse, kein Cookie und keine Kennung." in sponsor_clicks
+    assert "wie oft ein Sponsor-Logo ins Bild kam" in sponsor_clicks
+    # Ehrlich (TAB-532): der Abruf läuft über unseren Server - kein Versprechen, es gäbe gar keine Rückschlüsse.
+    assert "technischen Server-Protokollen" in sponsor_clicks and "Rückschlüsse" not in sponsor_clicks
+    assert "Global Privacy Control" in sponsor_clicks and "Art. 6 Abs. 1 lit. f" in sponsor_clicks
     assert "kein E-Mail-Versand" in block(privacy, "privacy-email")["text"]
     assert "Crashlytics" in block(privacy, "privacy-app")["text"]
     # Zähler hinter den Erfolgen (#678): was gezählt wird, dass es nicht öffentlich ist und mit dem Konto verschwindet.
@@ -137,6 +144,20 @@ async def test_privacy_names_who_sees_club_internal_results(flow):
                 "für Mitglieder ausschalten.")
     assert approved in text
     assert text.index("im Profilbereich einschränken. ") + len("im Profilbereich einschränken. ") == text.index(approved)
+
+
+@pytest.mark.asyncio
+async def test_privacy_explains_the_feedback_after_tournaments_and_events(flow):
+    """#3057: die Rückmeldung nach Turnier oder Event (#1196) steht in der Erklärung - freiwillig, getrennt von der Person,
+    Auswertung erst ab drei Antworten, und ehrlich, was nach dem Absenden nicht mehr geht."""
+    await flow.db.settings.replace_one({"id": "branding"}, BRANDING, upsert=True)
+    privacy = (await flow.get("/api/settings/public/legal/privacy")).json()
+    text = block(privacy, "privacy-feedback")["text"]
+    assert "freiwillig" in text and "„Lieber nicht“" in text
+    assert "getrennt" in text and "ohne Uhrzeit" in text
+    assert "ab drei Rückmeldungen" in text
+    assert "Art. 6 Abs. 1 lit. a DSGVO" in text and "Art. 6 Abs. 1 lit. f DSGVO" in text
+    assert "nicht mehr dir zuordnen" in text
 
 
 def test_inline_markup_allows_bold_and_safe_links_only():

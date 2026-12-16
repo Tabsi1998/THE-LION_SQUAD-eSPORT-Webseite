@@ -15,6 +15,7 @@ hält jeden Versuch fest, mit Kanal und Nachrichten-ID, damit spätere Pakete Na
 bearbeiten können.
 """
 from services.brand_colors import BRAND_INT
+from services.discord_style import STATUS
 import logging
 
 from database import get_db
@@ -189,7 +190,7 @@ async def _skip(log: dict, reason: str, error: str) -> dict:
 async def _send_embed(channel_id: str, *, title: str, description: str, color: int, url: str | None,
                       fields: list | None, image_url: str | None, log: dict, footer: str | None = None,
                       buttons: list | None = None, embed: dict | None = None, content: str | None = None,
-                      mention_role_ids: list[str] | None = None) -> dict:
+                      mention_role_ids: list[str] | None = None, sticker_names: list[str] | None = None) -> dict:
     """Ein Embed über den Bot in genau diesen Kanal; das Log landet in email_logs - mit Nachrichten-ID. ``embed``
     (#866 Teil 2): schon im Aussehen der Gestaltung gerendert - dann wird nichts mehr gebaut; ``content`` darüber."""
     from services.discord_runtime import bot
@@ -203,6 +204,9 @@ async def _send_embed(channel_id: str, *, title: str, description: str, color: i
     if mention_role_ids:
         extra["mention_role_ids"] = mention_role_ids
         log["mention_role_ids"] = mention_role_ids
+    if sticker_names:
+        extra["sticker_names"] = list(sticker_names)  # Server-Sticker per Name (#2238), am Zielserver aufgelöst
+        log["sticker_names"] = list(sticker_names)
     try:
         result = await bot.send_embed(channel_id, embed, buttons=links, **extra)  # Knöpfe als Link-Zeile darunter (#573)
     except Exception as exc:  # noqa: BLE001 - ein Discord-Fehler darf nichts abbrechen
@@ -226,7 +230,8 @@ async def send_to(target: str, title: str, description: str = "", *, color: int 
                   fields: list = None, image_url: str = None, event_key: str = "custom",
                   footer: str | None = None, test: bool = False, thread_id: str | None = None,
                   buttons: list | None = None, guild_id: str | None = None, crossref_of: str | None = None,
-                  embed: dict | None = None, content: str | None = None, mention_role_ids: list[str] | None = None) -> dict:
+                  embed: dict | None = None, content: str | None = None, mention_role_ids: list[str] | None = None,
+                  sticker_names: list[str] | None = None) -> dict:
     """An ein Ziel senden. Öffentliche Ziele fallen auf Community zurück, private nie; ohne Bot gar nichts.
     ``mention_role_ids`` (#629): die eine Rolle, die ``content`` erwähnt - in einem privaten Ziel fällt sie weg.
     ``thread_id`` (#572): in diesen Thread im Kanal des Ziels statt in den Kanal selbst.
@@ -280,13 +285,14 @@ async def send_to(target: str, title: str, description: str = "", *, color: int 
         content = "\n".join(line for line in str(content or "").split("\n") if not line.startswith("<@&")) or None
     return await _send_embed(str(thread_id or resolved["channel_id"]), title=title, description=description, color=color, url=url,
                              fields=fields, image_url=image_url, log=log, footer=footer, buttons=buttons, embed=embed, content=content,
-                             mention_role_ids=mention_role_ids)
+                             mention_role_ids=mention_role_ids, sticker_names=sticker_names)
 
 
 async def send_event(event_key: str, title: str, description: str = "", *, item: dict | None = None,
                      color: int = BRAND_INT, url: str = None, fields: list = None, image_url: str = None,
                      thread_id: str | None = None, buttons: list | None = None, guild_id: str | None = None,
-                     route: bool = True, embed: dict | None = None, content: str | None = None) -> dict:
+                     route: bool = True, embed: dict | None = None, content: str | None = None,
+                     sticker_names: list[str] | None = None) -> dict:
     """Ein benanntes Ereignis melden: Schalter, Ziel und die Grenze „privat nie öffentlich“ an einer Stelle.
     Mit Spielbezug entscheidet die Routing-Regel (#627), welcher Server die Meldung voll bekommt und ob am
     Hauptserver ein Querverweis steht. Ein ausdrücklicher Server, ein Thread oder ``route=False`` heißt: genau dorthin."""
@@ -297,6 +303,8 @@ async def send_event(event_key: str, title: str, description: str = "", *, item:
     if not event_enabled(cfg, event_key):
         return {"ok": False, "reason": "event_disabled"}
     full = {"color": color, "url": url, "fields": fields, "image_url": image_url, "event_key": event_key, "buttons": buttons, "embed": embed, "content": content}
+    if sticker_names:
+        full["sticker_names"] = sticker_names
     # Spiel-Rolle anpingen (#629): an jeder vollen Meldung, mit der Rolle des Servers, an den sie geht - der
     # Querverweis am Hauptserver pingt nie, sonst klingelte es bei derselben Person zweimal.
     if guild_id or thread_id or not route:
@@ -332,7 +340,7 @@ async def send_discord(title: str, description: str = "", *,
 
 
 async def send_ops_discord(title: str, description: str = "", *,
-                           color: int = 0xFF3B30, url: str = None,
+                           color: int = STATUS["error"], url: str = None,
                            fields: list = None, event_key: str = "ops") -> dict:
     """Ein Embed nur in den Betriebskanal - nie in die Community (#265)."""
     return await send_to("ops", title, description, color=color, url=url, fields=fields, event_key=event_key)

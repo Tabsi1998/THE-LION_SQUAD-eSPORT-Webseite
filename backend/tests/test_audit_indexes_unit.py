@@ -18,6 +18,7 @@ EXPECTED = {
     "user_signals": {"user_name_unique"},
     "news_reads": {"user_news_unique"},
     "discord_memberships": {"user_guild_unique"},
+    "discord_rank_ups": {"key_unique"},  # Aufstiegs-Meldung einmal je Person, Prestige und Rang (#2238)
     "youtube_videos": {"channel_video_unique"},
     "platform_links": {"platform_external_unique", "user_platform_unique", "user_id_1"},
     "moderation_sanctions": {"user_id_1_status_1", "erase_after_1"},
@@ -55,12 +56,15 @@ EXPECTED = {
     # Fast Lap (#1584): ein Gewinn je Platz und Person, eine Punktezeile je Saison, Strecke und Person.
     "prize_pickups": {"fastlap_place_user_unique"},
     "season_points": {"fastlap_source_user_unique", "source_id_1_source_type_1"},  # #2123: je Turnier
+    # Vereins-T-Shirt beim Erstbeitritt (#2963): ein Eintrag je Konto und je Mitglied.
+    "club_shirts": {"club_shirt_user_unique", "club_shirt_member_unique", "id_1", "status_1_updated_at_1"},
     # Shop (#1703): Idempotenz je Bestellung und Printful-Auftrag, einmalige Ereignisse, eindeutiger Katalog.
     "shop_orders": {"idempotency_key_unique", "printful_external_id_unique", "id_1", "user_id_1", "status_1_created_at_-1"},
     "shop_order_items": {"order_position_unique", "user_id_1"},
     "shop_order_events": {"order_event_unique", "order_id_1_at_1"},
     "shop_products": {"slug_unique", "id_1"},
     "shop_variants": {"sku_unique", "id_1", "product_id_1"},
+    "shop_product_versions": {"product_id_1_replaced_at_-1"},
     "shop_designs": {"design_version_unique", "public_id_unique"},
     "shop_design_profiles": {"design_key_unique"},
     "shop_gamertag_files": {"test_sha256_unique", "public_id_unique", "user_id_1"},
@@ -74,6 +78,11 @@ EXPECTED = {
     "shop_printful_confirmations": {"order_unique", "idempotency_key_unique"},
     # Testentwürfe an Printful (#2062): je Kennung und je external_id ein Protokoll.
     "shop_test_drafts": {"id_unique", "external_id_unique"},
+    # Mockups (#1710): je Produkt und Farbe ein offener Auftrag, Warteschlange und Bilder je Produkt.
+    "shop_mockup_jobs": {"active_key_unique", "state_1_next_attempt_at_1", "product_id_1"},
+    "shop_product_images": {"product_id_1_superseded_at_1"},
+    # Gamertag-Mockups der Kasse (#1710): Warteschlange, je Käufer und Schlüssel, je Bestellung
+    "shop_buyer_mockups": {"state_1_next_attempt_at_1", "user_id_1_key_1_created_at_-1", "order_id_1"},
     # Erfolge (#2338): Chat-Zähler je Person und Tag, besuchte Events je Person.
     "team_chat_messages": {"user_id_1_created_at_1"},
     "match_chat_messages": {"user_id_1_created_at_1"},

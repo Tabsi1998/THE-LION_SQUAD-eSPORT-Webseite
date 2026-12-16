@@ -37,6 +37,11 @@ PUBLIC_WITHOUT_PERSONALIZATION = ("Öffentliche Produkte haben keine Personalisi
 STATUS_ONLY_BY_CHECK = "Den Stand ändert nur die Prüfung (Schritt „Prüfen und veröffentlichen“)."
 MAX_PRICE_CENTS = 100_000  # 1000 Euro je Artikel - alles darüber ist ein Tippfehler
 MAX_MARKUP_CENTS = 10_000
+# Größentabelle (#1712): Maße in cm je Größe, im Admin gepflegt - der Printful-Vertrag (Stufe 1, #1728) kennt keine
+# Größen-API. Höchstens so viele Maße und Größen, Werte zwischen 0 und 400 cm mit einer Nachkommastelle.
+SIZE_CHART_MEASURES = 6
+SIZE_CHART_ROWS = 30
+SIZE_CHART_MAX_CM = 400.0
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # Seiten unter /shop/ (#1712, #1714) - ein Produkt mit diesem Slug wäre auf der Website nicht erreichbar.
 RESERVED_SLUGS = frozenset({"kasse", "bestellung"})
@@ -45,7 +50,7 @@ DESIGN_KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 PLACEMENTS = ("front", "front_left", "front_right", "back", "sleeve_left", "sleeve_right", "label")
 PRODUCT_FIELDS = ("slug", "title", "description", "visibility", "base_price_cents", "markup_cents",
-                  "personalization", "tax_profile", "design_key")
+                  "personalization", "tax_profile", "design_key", "size_chart")
 VARIANT_FIELDS = ("sku", "label", "size", "color", "price_cents", "active")
 PRICE_FIELDS = ("base_price_cents", "markup_cents", "price_cents")
 # Was der Produktaufbau (``services/shop_products.py``) schreibt - nur über ``save_setup``.
@@ -121,6 +126,8 @@ def _product_value(key: str, value: Any) -> Any:
         if value is not None and value not in TAX_PROFILES:
             raise ShopError("Unbekanntes Steuerprofil.")
         return value
+    if key == "size_chart":
+        return clean_size_chart(value)
     if key == "design_key":
         if value in (None, ""):
             return None
@@ -128,6 +135,49 @@ def _product_value(key: str, value: Any) -> Any:
             raise ShopError("Design: nur Kleinbuchstaben, Ziffern und Bindestriche.")
         return str(value)
     raise ShopError(f"Unbekanntes Feld: {key}.")
+
+
+def _cm(value: Any, where: str) -> float | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ShopError(f"Größentabelle, {where}: eine Zahl in cm angeben.")
+    if not 0 < float(value) <= SIZE_CHART_MAX_CM:
+        raise ShopError(f"Größentabelle, {where}: zwischen 0 und {int(SIZE_CHART_MAX_CM)} cm.")
+    return round(float(value), 1)
+
+
+def clean_size_chart(raw: Any) -> dict | None:
+    """Die Größentabelle (#1712): ``{"measures": [Name …], "rows": [{"size", "values": [cm|None …]}], "note"}``.
+    Leer (keine Maße oder keine Zeilen) heißt „keine Tabelle“ (``None``). Größen eindeutig, je Zeile so viele Werte wie
+    Maße - ein leerer Wert heißt „nicht angegeben“."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) - {"measures", "rows", "note"}:
+        raise ShopError("Größentabelle: nur Maße, Zeilen und Hinweis.")
+    measures, rows = raw.get("measures") or [], raw.get("rows") or []
+    if not isinstance(measures, list) or not isinstance(rows, list):
+        raise ShopError("Größentabelle: Maße und Zeilen als Liste.")
+    if len(measures) > SIZE_CHART_MEASURES or len(rows) > SIZE_CHART_ROWS:
+        raise ShopError(f"Größentabelle: höchstens {SIZE_CHART_MEASURES} Maße und {SIZE_CHART_ROWS} Größen.")
+    names = [_text(name, "Größentabelle, Maß", 40, required=True) for name in measures]
+    if len({name.casefold() for name in names}) != len(names):
+        raise ShopError("Größentabelle: jedes Maß nur einmal.")
+    cleaned, seen = [], set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) - {"size", "values"}:
+            raise ShopError("Größentabelle: je Zeile eine Größe und ihre Werte.")
+        size = _text(row.get("size"), "Größentabelle, Größe", 40, required=True)
+        if size.casefold() in seen:
+            raise ShopError(f"Größentabelle: „{size}“ steht zweimal da.")
+        seen.add(size.casefold())
+        values = row.get("values") or []
+        if not isinstance(values, list) or len(values) != len(names):
+            raise ShopError(f"Größentabelle, {size}: je Maß ein Wert.")
+        cleaned.append({"size": size, "values": [_cm(value, f"{size} / {name}") for value, name in zip(values, names)]})
+    if not names or not cleaned:
+        return None
+    return {"measures": names, "rows": cleaned, "note": _text(raw.get("note"), "Größentabelle, Hinweis", 300)}
 
 
 def _variant_value(key: str, value: Any) -> Any:
@@ -257,10 +307,11 @@ async def update_product(db, product_id: str, fields: dict, *, actor_id: str, re
 
 # ---------------------------------------------------------------- Regeln für die alten Wege (#1707)
 # PATCH Produkt/Variante, Variante anlegen, Printful-Zuordnung von Hand: dieselben Regeln wie der geführte Aufbau.
-# Veröffentlicht oder archiviert ändert man nur Titel und Beschreibung; geprüft fällt bei jeder anderen Änderung auf
+# Veröffentlicht oder archiviert ändert man nur Titel, Beschreibung und Größentabelle; geprüft fällt bei jeder anderen Änderung auf
 # „Entwurf“; Preise und Angebot eines Printful-Produkts nur über „Preise übernehmen“ bzw. „Farben und Größen“.
 
-TEXT_FIELDS = ("title", "description")
+# Felder ohne Einfluss auf Druck und Preis (#1712: auch die Größentabelle) - auch veröffentlicht änderbar.
+TEXT_FIELDS = ("title", "description", "size_chart")
 NOT_EDITABLE_ACTIVE = "Veröffentlicht: zum Ändern das Produkt erst zurückziehen (zurück auf „Entwurf“)."
 NOT_EDITABLE_ARCHIVED = "Archiviert: zum Ändern erst wieder als Entwurf öffnen."
 PRINTFUL_PRICES = "Preise eines Printful-Produkts nur über „Preise übernehmen“ (Schritt Preise)."
@@ -317,12 +368,67 @@ async def save_setup(db, product: dict, update: dict, *, actor_id: str) -> dict:
         raise ShopError(f"Unbekannte Felder: {', '.join(unknown)}.")
     if "status" in update and update["status"] not in STATUSES:
         raise ShopError("Unbekannter Stand.")
+    # Die Fassung davor samt Preisen (#1707, „Version vergleichen“) - gelesen vor dem Schreiben, abgelegt erst danach:
+    # eine abgelehnte Änderung (409) hinterlässt keine Fassung.
+    before = await version_snapshot(db, product)
     result = await db.shop_products.update_one(
         {"id": product["id"], "version": product.get("version", 1)},
         {"$set": {**update, "updated_at": now_utc().isoformat(), "updated_by": actor_id}, "$inc": {"version": 1}})
     if getattr(result, "matched_count", 0) != 1:
         raise ShopConflict("Das Produkt wurde gerade geändert - bitte neu laden.")
+    await archive_version(db, before, actor_id=actor_id, cause=_cause_of(update))
     return await get_product(db, product["id"])
+
+
+# ---------------------------------------------------------------- Frühere Fassungen (#1707)
+
+# Je Produkt bleiben so viele frühere Fassungen - ältere fallen beim Ablegen weg. Bestellungen hängen nicht daran:
+# sie frieren Druckdateien und Motiv-Fassungen selbst ein (``shop_orders``).
+MAX_VERSIONS = 30
+VERSION_SETUP_FIELDS = ("status", "technique", "offer", "placements", "included_placement", "print_surface")
+
+
+async def version_snapshot(db, product: dict) -> dict:
+    """Der Aufbau eines Produkts, wie er gerade gilt: Flächen mit Ebenen, Angebot, Stand und die Preise der
+    angebotenen Varianten. Ohne Person außer der Kennung, ohne Druckdateien (die hängen an ``shop_print_files``)."""
+    variants = await variants_of(db, product["id"])
+    return {
+        "product_id": product["id"], "version": product.get("version", 1),
+        "setup": {name: product.get(name) for name in VERSION_SETUP_FIELDS}
+        | {"printful_product_id": (product.get("printful") or {}).get("product_id")},
+        "prices": [{"label": variant.get("label"), "color": variant.get("color"), "size": variant.get("size"),
+                    "price_cents": variant.get("price_cents")}
+                   for variant in variants if variant.get("active")],
+    }
+
+
+def _cause_of(update: dict) -> str:
+    if set(update) <= {"status", "review", "published_at", "archived_at"}:
+        return "status"
+    if "printful" in update:
+        return "setup"
+    if "placements" in update:
+        return "layout"
+    if "offer" in update:
+        return "offer"
+    return "setup"
+
+
+async def archive_version(db, snapshot: dict, *, actor_id: str, cause: str) -> None:
+    """Legt eine Fassung ab (die vor einer Änderung) und hält höchstens ``MAX_VERSIONS`` je Produkt."""
+    await db.shop_product_versions.insert_one({
+        "id": new_id(), **snapshot, "cause": cause, "replaced_at": now_utc().isoformat(), "replaced_by": actor_id})
+    stale = await db.shop_product_versions.find(
+        {"product_id": snapshot["product_id"]}, {"_id": 0, "id": 1}).sort("replaced_at", -1).skip(MAX_VERSIONS) \
+        .to_list(500)
+    if stale:
+        await db.shop_product_versions.delete_many({"id": {"$in": [row["id"] for row in stale]}})
+
+
+async def product_versions(db, product_id: str) -> list[dict]:
+    """Frühere Fassungen eines Produkts, die neueste zuerst."""
+    return await db.shop_product_versions.find({"product_id": product_id}, {"_id": 0}) \
+        .sort("replaced_at", -1).to_list(MAX_VERSIONS)
 
 
 PRODUCT_BUSY = "Das Produkt wird gerade geändert oder mit Printful abgeglichen - bitte gleich noch einmal."

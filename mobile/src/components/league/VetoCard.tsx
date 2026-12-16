@@ -9,7 +9,7 @@ import {
   readyText, secondsLeft, stepLabel, timelineLabel, timelineRows, vetoClockOffset, vetoDeadline, vetoHeadline, vetoRingShare, vetoText,
   vetoVisible, type BoardCard, type VetoBlock, type VetoGroup,
 } from "../../lib/leagueVeto";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { MediaImage } from "../MediaImage";
 import { Glow, Press, StaggerIn } from "../motion";
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: surfaces.base, borderRadius: radius.lg, borderWidth: 1, gap: 12, padding: 14 },
   headRow: { alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between" },
   flex: { flex: 1, minWidth: 0 },
-  eyebrow: { color: roles.brand, fontSize: 11, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
+  eyebrow: { color: roles.brand, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
   headline: { color: colors.white, fontSize: 20, fontWeight: "900", marginTop: 2, textTransform: "uppercase" },
   text: { color: "rgba(255,255,255,0.8)", marginTop: 4 },
   small: { fontSize: 12 },
@@ -390,9 +390,9 @@ const styles = StyleSheet.create({
   timeline: { gap: 8, paddingVertical: 2 },
   step: { backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 2, minWidth: 96, paddingHorizontal: 9, paddingVertical: 7 },
   stepOpen: { opacity: 0.6 },
-  stepKind: { fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
+  stepKind: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase" },
   stepWho: { color: colors.white, fontSize: 12, fontWeight: "800", maxWidth: 140 },
-  stepTarget: { color: roles.quiet, fontSize: 11, maxWidth: 140 },
+  stepTarget: { color: roles.quiet, fontSize: typeScale.label, maxWidth: 140 },
   group: { backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 8, overflow: "hidden", padding: 10 },
   groupCurrent: { borderColor: "rgba(35,170,225,0.6)" },
   cards: { gap: 8 },
@@ -406,9 +406,9 @@ const styles = StyleSheet.create({
   mapName: { fontWeight: "900" },
   dim: { color: roles.quiet, textDecorationLine: "line-through" },
   mapStatus: { color: roles.muted, fontSize: 12 },
-  mapHint: { color: roles.quiet, fontSize: 11 },
+  mapHint: { color: roles.quiet, fontSize: typeScale.label },
   mapIcon: { marginRight: 4 },
-  mapBadge: { borderRadius: radius.sm, color: "#04141B", fontSize: 11, fontWeight: "900", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 3 },
+  mapBadge: { borderRadius: radius.sm, color: "#04141B", fontSize: typeScale.label, fontWeight: "900", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 3 },
   plannedRow: { alignItems: "center", backgroundColor: "rgba(31,208,142,0.05)", borderColor: "rgba(31,208,142,0.4)", borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, padding: 8 },
   // Tippfläche mindestens 48 Punkte wie jeder Knopf der App (a11y/audit.ts).
   toggle: { alignSelf: "flex-start", justifyContent: "center", minHeight: 48 },

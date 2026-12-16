@@ -94,7 +94,7 @@ test("Ablauf: je Standort Zeit, Ort und Plan - offen mit Abstimmung, abgesagter 
   await open();
   const rodeln = within(screen.getByTestId("event-site-rodeln"));
   expect(rodeln.getByText("Rodeln")).toBeTruthy();
-  expect(screen.getByTestId("event-site-rodeln-state")).toHaveTextContent("PLAN A · NOCH OFFEN");
+  expect(screen.getByTestId("event-site-rodeln-state")).toHaveTextContent("Plan A · noch offen");
   expect(screen.getByTestId("event-site-rodeln-time")).toHaveTextContent(/14:00 – 17:00/);
   expect(screen.getByTestId("event-site-rodeln-plan-plan-c-cancelled")).toHaveTextContent("abgesagt");
   expect(screen.getByTestId("event-site-rodeln-plan-plan-c-reason")).toHaveTextContent("zu wenig Schnee");
@@ -119,10 +119,10 @@ test("Ablauf: festgelegter Plan „gilt (abgestimmt)“, ein abgesagter Standort
     plans: [plan("plan-a", 0), plan("plan-b", 1, { current: true, chosen: true, own_time: true, start_date: "2099-12-31T12:00:00Z", end_date: "2099-12-31T15:00:00Z" }), RODELN.plans[2]] };
   const party = { ...PARTY, cancelled: true, cancel_reason: "Heizung ausgefallen" };
   await open({ locations: [decided, party, { ...PARTY, key: "kino", name: "Kino", label: "Kino" }], polls: [] });
-  expect(screen.getByTestId("event-site-rodeln-state")).toHaveTextContent("PLAN B GILT (ABGESTIMMT)");
+  expect(screen.getByTestId("event-site-rodeln-state")).toHaveTextContent("Plan B gilt (abgestimmt)");
   expect(screen.getByTestId("event-site-rodeln-plan-plan-b-current")).toHaveTextContent("gilt");
   expect(screen.getByTestId("event-site-rodeln-plan-plan-b-time")).toHaveTextContent(/13:00 – 16:00/);
-  expect(screen.getByTestId("event-site-party-state")).toHaveTextContent("FÄLLT AUS");
+  expect(screen.getByTestId("event-site-party-state")).toHaveTextContent("Fällt aus");
   expect(screen.getByTestId("event-site-party-reason")).toHaveTextContent("Fällt aus: Heizung ausgefallen");
   expect(screen.queryByTestId("event-site-party-plan-plan-a")).toBeNull();
   // Die Karten zeigen nur die Standorte, die stattfinden; die Fakten zählen sie nicht mit.

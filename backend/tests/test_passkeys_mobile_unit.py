@@ -275,6 +275,40 @@ def test_assetlinks_names_every_app_key():
     assert set(routes.DEFAULT_APK_KEY_HASHES.split(",")) <= fingerprints
 
 
+def test_apple_app_site_association_matches_the_android_app_links():
+    """#2647: iOS öffnet Links nur in der App (Universal Links) und gibt Passkeys nur her, wenn die Website die App in
+    apple-app-site-association nennt. Die Datei nennt dieselben Pfade wie die App-Links unter Android, die App-Kennung
+    passt zur Bundle-ID, und nginx liefert sie als JSON ohne Endung aus."""
+    import json
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    aasa = json.loads((root / "frontend" / "public" / ".well-known" / "apple-app-site-association").read_text(encoding="utf-8"))
+    expo = json.loads((root / "mobile" / "app.json").read_text(encoding="utf-8"))["expo"]
+    bundle = expo["ios"]["bundleIdentifier"]
+    assert bundle == expo["android"]["package"]
+
+    (details,) = aasa["applinks"]["details"]
+    app_ids = details["appIDs"]
+    assert app_ids == aasa["webcredentials"]["apps"]
+    # Team-ID des Vereinskontos (zehn Zeichen, nicht geheim) und Bundle-ID (#3071). Ein Platzhalter hieße: iOS öffnet
+    # keine Links in der App und gibt keine Passkeys her.
+    assert app_ids == ["BP4YK85533." + bundle]
+
+    android = {entry.get("path") or entry["pathPrefix"] + "*" for entry in expo["android"]["intentFilters"][0]["data"]}
+    ios = [component["/"] for component in details["components"]]
+    assert len(ios) == len(set(ios))
+    assert set(ios) == android
+
+    # www leitet auf lionsquad.at weiter; Apple folgt keiner Weiterleitung, darum nur die Hauptadresse.
+    assert set(expo["ios"]["associatedDomains"]) == {"applinks:lionsquad.at", "webcredentials:lionsquad.at"}
+
+    nginx = (root / "frontend" / "nginx.conf").read_text(encoding="utf-8")
+    block = nginx.split("location = /.well-known/apple-app-site-association {", 1)[1].split("}", 1)[0]
+    assert "default_type application/json;" in block
+    assert "try_files $uri =404;" in block
+
+
 def test_a_passkey_the_server_does_not_know_gets_its_own_reason_in_app_and_web(setup, monkeypatch):
     """#949: Das Handy bietet einen Passkey an, den der Server nie gespeichert hat (Anlegen scheiterte erst am Server)
     oder nicht mehr kennt (im Profil entfernt). Statt „fehlgeschlagen“ kommt der Grund mit dem Weg (Passwortmanager

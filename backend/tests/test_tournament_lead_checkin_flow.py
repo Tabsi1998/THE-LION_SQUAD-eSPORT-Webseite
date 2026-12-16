@@ -268,11 +268,14 @@ async def test_back_from_no_show_needs_a_free_place(flow):
 @pytest.mark.asyncio
 async def test_back_from_no_show_without_limit_or_with_room(flow):
     """Ohne Höchstzahl keine Grenze. „Abgelehnt“ → bestätigt ist eine Freigabe wie von der Warteliste - die entscheidet die
-    Leitung bewusst, auch wenn alles voll ist (#2368)."""
+    Leitung bewusst, auch wenn alles voll ist (#2368); seit #2904 nach der Rückfrage „Turnier ist voll“."""
     tournament, regs, _waiting = await full_with_waitlist(flow)
     base = f"/api/tournaments/{tournament['id']}/registrations"
     rejected = await flow.register(tournament, await flow.add_user(name="Rita"), status="rejected")
     response = await flow.patch(f"{base}/{rejected['id']}", json={"status": "approved"})
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"]["code"] == "tournament_full"
+    response = await flow.patch(f"{base}/{rejected['id']}", json={"status": "approved", "allow_overbooking": True})
     assert response.status_code == 200, response.text
     await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$unset": {"max_participants": ""}})
     await flow.post(f"{base}/{regs[0]['id']}/checkin", json={"status": "no_show"})

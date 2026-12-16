@@ -12,7 +12,7 @@ const { createMotionScheduler, getMotionScheduler, resetMotionScheduler } = awai
 setYearSalt("test");
 
 function xmas(overrides = {}) {
-  return { key: "christmas", phase: "gruss", effective: "normal", starts_at: "2026-12-24T00:00:00+01:00", ends_at: "2026-12-26T23:59:59+01:00", texts: { greeting: "Frohe Weihnachten wünscht THE LION SQUAD", greeting_25: "Schöne Feiertage vom Rudel!", farewell: "Danke fürs Mitfeiern", farewell_link: "/news/rueckblick" }, data: {}, ...overrides };
+  return { key: "christmas", phase: "gruss", effective: "normal", starts_at: "2026-12-24T00:00:00+01:00", ends_at: "2026-12-26T23:59:59+01:00", texts: { greeting: "Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS", greeting_25: "Schöne Feiertage vom Rudel!", farewell: "Danke fürs Mitfeiern", farewell_link: "/news/rueckblick" }, data: {}, ...overrides };
 }
 
 function box(element, rect) {
@@ -53,11 +53,11 @@ test("Klassen und Breite: Kette überall außer still und unter 768 px, Fußzeil
 });
 
 test("Text des Tages: Heiligabend, eigener Text am 25., der eine Gruß am 26., Abschied mit Link, außerhalb der Tage Heiligabend", () => {
-  expect(greetingFor(xmas(), new Date(2026, 11, 24, 18))).toEqual({ title: "Heiligabend", text: "Frohe Weihnachten wünscht THE LION SQUAD", link: "", day: 24 });
+  expect(greetingFor(xmas(), new Date(2026, 11, 24, 18))).toEqual({ title: "Heiligabend", text: "Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS", link: "", day: 24 });
   expect(greetingFor(xmas(), new Date(2026, 11, 25, 9))).toMatchObject({ title: DAY_LABELS[25], text: "Schöne Feiertage vom Rudel!", day: 25 });
-  expect(greetingFor(xmas(), new Date(2026, 11, 26, 9))).toMatchObject({ title: DAY_LABELS[26], text: "Frohe Weihnachten wünscht THE LION SQUAD", day: 26 });
+  expect(greetingFor(xmas(), new Date(2026, 11, 26, 9))).toMatchObject({ title: DAY_LABELS[26], text: "Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS", day: 26 });
   expect(greetingFor(xmas({ phase: "abschied" }), new Date(2027, 0, 6, 9))).toEqual({ title: "Heilige Drei Könige", text: "Danke fürs Mitfeiern", link: "/news/rueckblick", day: 6 });
-  expect(greetingFor(xmas({ texts: {} }), new Date(2026, 11, 20))).toMatchObject({ day: 24, text: "Frohe Weihnachten wünscht THE LION SQUAD" });
+  expect(greetingFor(xmas({ texts: {} }), new Date(2026, 11, 20))).toMatchObject({ day: 24, text: "Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS" });
   expect(greetingFor(xmas({ phase: "abschied", texts: {} }))).toMatchObject({ link: "", text: expect.stringContaining("Danke") });
 });
 
@@ -116,7 +116,7 @@ test("Gruß: 1,5 s nach dem Laden einmal je Tag, Text des Tages, Escape schließ
   expect(toast.getAttribute("role")).toBe("status");
   expect(toast.getAttribute("data-day")).toBe("24");
   expect(toast).toHaveTextContent("Heiligabend");
-  expect(toast).toHaveTextContent("Frohe Weihnachten wünscht THE LION SQUAD");
+  expect(toast).toHaveTextContent("Frohe Weihnachten wünscht THE LION SQUAD - eSPORTS");
   expect(screen.getByTestId("tls-logo").getAttribute("data-variant")).toBe("mascot");
   expect(toast.querySelectorAll(".tls-xmas-toast__light")).toHaveLength(8);
   expect(toast.querySelectorAll(".tls-xmas-toast__star")).toHaveLength(14);

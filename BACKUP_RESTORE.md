@@ -152,6 +152,32 @@ Für eine Offsite-Kopie zuerst ein rclone-Remote konfigurieren und danach zum Be
 BACKUP_REMOTE=secure-remote:tls-production bash scripts/backup.sh
 ```
 
+### Offsite-Kopie mit Nextcloud (gratis, rclone über WebDAV)
+
+Die Archive sind schon verschlüsselt (AES, `BACKUP_ENCRYPTION_PASSWORD_FILE`); die Nextcloud sieht nur
+verschlüsselte Dateien. Einmalig auf dem Server als root, mit einem **App-Passwort** der Nextcloud
+(Einstellungen > Sicherheit > „Neues App-Passwort“, nie das Login-Passwort):
+
+```bash
+read -rp 'Nextcloud-Adresse (https://cloud.example.at): ' NC_URL
+read -rp 'Nextcloud-Benutzer: ' NC_USER
+read -rsp 'App-Passwort: ' NC_PASS; echo
+command -v rclone >/dev/null || apt-get install -y rclone
+rclone config create nextcloud webdav url "${NC_URL%/}/remote.php/dav/files/${NC_USER}" vendor nextcloud user "$NC_USER" pass "$NC_PASS" --obscure --non-interactive >/dev/null
+unset NC_PASS
+rclone mkdir nextcloud:tls-backups && rclone lsd nextcloud: >/dev/null && echo "Nextcloud erreichbar"
+mkdir -p /etc/systemd/system/tls-backup.service.d /etc/systemd/system/tls-auto-update.service.d
+printf '[Service]\nEnvironment=BACKUP_REMOTE=nextcloud:tls-backups\n' | tee /etc/systemd/system/tls-backup.service.d/offsite.conf /etc/systemd/system/tls-auto-update.service.d/offsite.conf >/dev/null
+grep -l BACKUP_REMOTE_OPTIONAL /etc/systemd/system/tls-*.service.d/*.conf 2>/dev/null | grep -v offsite.conf | xargs -r rm -f
+systemctl daemon-reload && systemctl start --wait tls-backup.service && rclone ls nextcloud:tls-backups | tail -n 3
+```
+
+Der Befehl legt das rclone-Remote `nextcloud` an (Zugangsdaten nur in `/root/.config/rclone/rclone.conf`),
+setzt `BACKUP_REMOTE` für Backup und Auto-Update, probiert ein Backup und zeigt die hochgeladenen Dateien.
+Dabei werden auch die vorläufigen Drop-ins mit `BACKUP_REMOTE_OPTIONAL=true` entfernt (enthält ein Drop-in
+noch andere Einstellungen, vorher von Hand prüfen: `grep -r . /etc/systemd/system/tls-*.service.d/`).
+Alte Offsite-Kopien räumt das Skript nicht auf: bei Bedarf `rclone delete nextcloud:tls-backups --min-age 30d`.
+
 Ein Backup auf demselben Server ist kein ausreichender Schutz. Deshalb bricht das Skript
 bei `APP_ENV=production` ohne `BACKUP_REMOTE` ab, bevor es überhaupt ein Archiv schreibt.
 Wer bewusst nur lokal sichern will, muss das ausdrücklich erklären:

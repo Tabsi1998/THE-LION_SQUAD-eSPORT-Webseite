@@ -3,12 +3,14 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState, PanResponder, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/AuthContext";
+import { MatchCallOverlay } from "../components/MatchCallOverlay";
 import { Body, Muted } from "../components/Text";
 import { api } from "../lib/api";
 import { isGuestUser } from "../live";
 import { navigateToNotification, navigationRef, openDetail } from "../navigation/rootNavigation";
 import { POPUP_AUTO_HIDE_MS, mergePopup, popupBody, popupTitle, suppressedByOpenChat, type PopupState } from "../lib/popups";
 import { announceAchievementUnlocked } from "../lib/achievements";
+import { callEventFrom, type MatchCallCard, type MatchCallEvent } from "../lib/matchCallAlert";
 import { isQuietDigest } from "../lib/notificationKinds";
 import { useAppLock } from "../lock/AppLockProvider";
 
@@ -34,6 +36,7 @@ import {
   setBadgeCount,
   setForegroundPushHidden,
 } from "./PushService";
+import { useCallSound } from "./callSound";
 
 /** Ein späterer Versuch (#1053), wenn das Anmelden des Geräts nicht durchkam - etwa ohne Netz direkt nach dem Wechsel. */
 export const PUSH_RETRY_MS = 30_000;
@@ -61,6 +64,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [items, setItems] = useState<UserNotification[]>([]);
   // In-App-Banner (#251): höchstens einer, gebündelt, nach fünf Sekunden weg.
   const [popup, setPopup] = useState<PopupState | null>(null);
+  // Aufruf-Karte (#1164): „Du bist dran“ groß über der App - mit der Meldung dahinter für „Zum Spiel“.
+  const [call, setCall] = useState<{ card: MatchCallCard; item: UserNotification } | null>(null);
   const knownIds = useRef(new Set<string>());
   const primed = useRef(false);
   const initialPushHandled = useRef(false);
@@ -74,6 +79,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setShownFor(userId);
     setItems([]);
     setPopup(null);
+    setCall(null);
   }
   // App-Sperre (#1052): solange gesperrt - oder noch nicht klar ist, ob gesperrt wird - kein Banner und kein Sprung zum
   // Inhalt. Ein angetippter Push wartet in `pendingOpen` auf das Entsperren.
@@ -84,7 +90,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   // Für wen und wie das Gerät angemeldet ist (#1053, #1052): ein anderes Konto oder die App-Sperre an/aus meldet neu an -
   // mit Sperre bekommt das Gerät nur Pushes ohne Inhalt.
   const privatePush = appLock.enabled;
-  const registration = userId && appLock.ready ? `${userId}:${privatePush ? "privat" : "offen"}` : null;
+  // Der Aufruf-Ton (#1164) wählt am Server den Aufruf-Kanal - eine andere Wahl meldet das Gerät neu an. Bis der gespeicherte
+  // Stand gelesen ist, wartet die Anmeldung (sonst ginge kurz der Gong an den Server).
+  const [callSound] = useCallSound();
+  const registration = userId && appLock.ready && callSound ? `${userId}:${privatePush ? "privat" : "offen"}:${callSound}` : null;
   const registrationRef = useRef(registration);
   registrationRef.current = registration;
   const registeredAs = useRef<string | null>(null);
@@ -103,7 +112,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     const permission = await getPushPermission().catch(() => null);
     if (permission?.status === "denied" || permission?.status === "undetermined") return;
     if (registrationRef.current !== registration) return;
-    const result = await registerPushToken({ private: privatePush }).catch(() => null);
+    const result = await registerPushToken({ private: privatePush, callSound: callSound || undefined }).catch(() => null);
     if (registrationRef.current !== registration) return;
     if (!result) {
       // Nicht durchgekommen (#1053): einmal später nachholen - erst die Anmeldung für das neue Konto nimmt das Gerät
@@ -119,7 +128,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
     registeredAs.current = registration;
     privateUnconfirmed.current = privatePush && !result.privateConfirmed;
-  }, [privatePush, registration]);
+  }, [callSound, privatePush, registration]);
   ensureRef.current = ensurePushRegistered;
 
   useEffect(() => () => {
@@ -148,6 +157,19 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setForegroundPushHidden(locked);
   }, [locked]);
 
+  /** Frische Meldungen für die Aufruf-Karte: ein neuer Aufruf kommt groß, Rücknahme oder Spielstart schließen sie. */
+  const applyCallEvent = useCallback((event: MatchCallEvent | null, rows: UserNotification[]) => {
+    if (!event) return false;
+    setCall((current) => {
+      if (event.show) {
+        const item = rows.find((row) => row.id === event.show?.id);
+        if (item) return { card: event.show, item };
+      }
+      return current && event.close.includes(current.card.matchId) ? null : current;
+    });
+    return Boolean(event.show);
+  }, []);
+
   const mergeIncomingNotification = useCallback((item: UserNotification) => {
     knownIds.current.add(item.id);
     setItems((rows) => {
@@ -162,8 +184,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
     if (suppressedByOpenChat(item, navigationRef.isReady() ? navigationRef.getCurrentRoute() : null)) return;
     if (lockedRef.current) return;
+    // Der Aufruf kommt als große Karte (#1164), nicht zusätzlich als Banner.
+    if (applyCallEvent(callEventFrom([item]), [item])) return;
     setPopup((current) => mergePopup(current, item));
-  }, []);
+  }, [applyCallEvent]);
 
   const fetchItems = useCallback(async (): Promise<UserNotification[] | null> => {
     if (!userId) {
@@ -183,7 +207,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       if (primed.current && nextUnread.length && !lockedRef.current) {
         const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : null;
         if (nextUnread.some((item) => isCeremonyKind(item.kind))) announceAchievementUnlocked();
-        const fresh = nextUnread.filter((item) => !isCeremonyKind(item.kind) && !suppressedByOpenChat(item, route));
+        // Ein frischer Aufruf (#1164) - auch ohne Push, über die Live-Abfrage - kommt groß, nicht als Banner.
+        const callShown = applyCallEvent(callEventFrom(nextUnread), nextUnread);
+        const fresh = nextUnread.filter((item) => !isCeremonyKind(item.kind) && !suppressedByOpenChat(item, route) && !(callShown && item.kind === "match_call"));
         if (fresh.length) setPopup((current) => fresh.reduceRight((state, item) => mergePopup(state, item), current));
       }
       knownIds.current = new Set(rows.map((item) => item.id).filter(Boolean));
@@ -193,7 +219,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       // Keep the last known list visible when the network is temporarily unavailable.
       return null;
     }
-  }, [userId]);
+  }, [applyCallEvent, userId]);
 
   const load = useCallback(async () => {
     await fetchItems();
@@ -223,7 +249,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, [enabled, ensurePushRegistered, load]);
 
   useEffect(() => {
-    if (locked) setPopup(null);
+    if (locked) {
+      setPopup(null);
+      setCall(null);
+    }
   }, [locked]);
 
   useEffect(() => {
@@ -268,11 +297,13 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       void (async () => {
         // Ohne Inhalt (#1052): erst jetzt, entsperrt, den echten Eintrag vom Server holen.
         const target = isContentHiddenPush(item) ? (await fetchItems())?.find((row) => row.id === item.id) || item : item;
+        // Ein angetippter Aufruf (#1164): das Spiel öffnen und die Karte darüber - solange er noch gilt.
+        applyCallEvent(callEventFrom([target]), [target]);
         await openNotification(target);
         await load();
       })().catch(() => {});
     }, 250);
-  }, [fetchItems, load, openNotification]);
+  }, [applyCallEvent, fetchItems, load, openNotification]);
 
   const openPopup = useCallback((state: PopupState) => {
     setPopup(null);
@@ -325,6 +356,13 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     else if (unlocked) void load();
   }, [load, locked, openFromSystemNotification]);
 
+  const closeCall = useCallback(() => setCall(null), []);
+  const openCall = useCallback(() => {
+    const item = call?.item;
+    setCall(null);
+    if (item) void openNotification(item);
+  }, [call, openNotification]);
+
   const unread = useMemo(() => items.filter((item) => !item.read).length, [items]);
 
   // App-Badge-Zähler aktualisieren wenn sich unread ändert
@@ -374,6 +412,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           </Pressable>
         ) : null}
       </View>
+      {call && !locked ? <MatchCallOverlay key={call.card.id} card={call.card} onOpen={openCall} onClose={closeCall} /> : null}
     </NotificationContext.Provider>
   );
 }

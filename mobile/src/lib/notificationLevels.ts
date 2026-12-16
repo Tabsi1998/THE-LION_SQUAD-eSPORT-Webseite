@@ -44,7 +44,7 @@ export const NOTIFICATION_TOPICS: NotificationTopic[] = [
   { k: "community_messages", l: "Nachrichten & Erwähnungen", d: "Direktnachrichten, Team-Chat-Erwähnungen und ähnliche Community-Hinweise.", defaultOn: true },
   { k: "news_events", l: "News & Events", d: "Neue Vereinsnews, neue Events und wichtige Ankündigungen.", requiresNewsletter: true },
   { k: "club_internal", l: "Vereinsintern", d: "Interne Events und News, die nur Mitglieder sehen.", defaultOn: true },
-  { k: "helper_shifts", l: "Helferdienste", d: "Nur für Vereinsmitglieder: Aufrufe für offene Helferschichten und die Erinnerung am Vortag.", defaultOn: true, channels: ["in_app", "push", "browser", "discord"] },
+  { k: "helper_shifts", l: "Helferdienste", d: "Aufrufe, wenn bei Events noch Helfer fehlen (Dienstplan für alle, Helferschichten nur für Mitglieder), und die Erinnerung am Vortag.", defaultOn: true, channels: ["in_app", "push", "browser", "discord"] },
   // Dienstplan (#2635): für alle Konten, die bei einem Event eingeteilt sind - der veröffentlichte Plan und jede Änderung.
   { k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true },
   // Vereinsshop (#1722): Stand der eigenen Bestellung; Bestätigung, Storno und Erinnerung kommen immer per Mail.

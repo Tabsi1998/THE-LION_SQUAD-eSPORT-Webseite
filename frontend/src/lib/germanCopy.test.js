@@ -73,6 +73,15 @@ const DISALLOWED_VISIBLE_WORDS = [
   "Vereinsbehoerde",
 ];
 
+// Webadressen bleiben ohne Umlaut (sicher in Links, Mails und Store-Einträgen) - nur diese festen Pfade sind ausgenommen.
+const ALLOWED_URL_PATHS = [
+  "/konto-loeschen", // #3110: Lösch-Adresse der Store-Einträge
+];
+
+function withoutAllowedPaths(text) {
+  return ALLOWED_URL_PATHS.reduce((rest, urlPath) => rest.split(urlPath).join(" ".repeat(urlPath.length)), text);
+}
+
 function sourceFiles(root) {
   const entries = fs.readdirSync(root, { withFileTypes: true });
   return entries.flatMap((entry) => {
@@ -97,7 +106,7 @@ test("German UI copy uses umlauts instead of ae/oe/ue transliterations", () => {
   const pattern = new RegExp(`\\b(${DISALLOWED_VISIBLE_WORDS.join("|")})\\b`, "g");
 
   for (const file of sourceFiles(SOURCE_ROOT)) {
-    const text = fs.readFileSync(file, "utf8");
+    const text = withoutAllowedPaths(fs.readFileSync(file, "utf8"));
     for (const match of text.matchAll(pattern)) {
       findings.push(`${path.relative(SOURCE_ROOT, file)}:${lineForIndex(text, match.index)} -> ${match[0]}`);
     }

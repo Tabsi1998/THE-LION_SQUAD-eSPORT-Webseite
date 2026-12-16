@@ -56,9 +56,11 @@ import { LeagueMomentHint } from "@/components/tls/league/LeagueMomentHint";
 import { RewardChip } from "@/components/tls/rewards/RewardChip";
 import { EmblemRow, TrophyCabinet } from "@/components/tls/rewards/TrophyCabinet";
 import { InternalTag } from "@/components/tls/InternalTag";
+import { GamePlaquePill } from "@/components/tls/GamePlaque";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { Surface } from "@/components/tls/Karten";
 // Öffentliches Profil, Umbau 24.09.: Banner als echtes Banner mit überlappendem Avatar, eine Zeile
 // mit Level, Rolle und verknüpften Konten, eine Zahlenleiste und dieselben Reiter wie in der App (#1149): Übersicht,
 // Erfolge, Auszeichnungen, Referenzen mit Turnieren und Fast Laps, Teams, für Mitglieder Ehrungen. Das eigene Profil
@@ -408,17 +410,19 @@ export default function PublicProfilePage() {
   if (!profile && user && (user.username || "").toLowerCase() === String(username || "").toLowerCase()) {
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6" data-testid="profile-own-private">
-          <h1 className={`tls-type-title ${headNameClass(user.display_name || user.username)}`}>{user.display_name || user.username}</h1>
-          <div className="flex items-center justify-between gap-4 border border-white/10 bg-[#121212] rounded-sm px-4 py-3" data-testid="profile-as-others">
-            <span><span className="block font-bold tls-type-small">So sehen dich andere</span><span className="block tls-type-small text-white/50">{asOthers ? "Nur, was deine Privatsphäre allen zeigt." : "Aus: du siehst auch „Nur für dich“."}</span></span>
-            <AsOthersSwitch on={asOthers} onChange={setAsOthers} />
-          </div>
-          {asOthers ? null : <PrivateBox />}
-          <div className="border border-dashed border-white/15 rounded-sm px-6 py-10 text-center text-white/55">
-            <Lock className="w-7 h-7 mx-auto mb-3 opacity-60" />
-            <p className="font-bold text-white/80">Dein Profil ist privat</p>
-            <p className="mt-1 tls-type-body">Andere sehen dein Profil nicht. Öffentlich stellst du es unter <Link to="/mein-bereich/datenschutz" className="text-brand hover:underline">Mein Bereich → Datenschutz</Link>.</p>
+        <div className="tls-container tls-section">
+          <div className="tls-read space-y-6" data-testid="profile-own-private">
+            <h1 className={`tls-type-title ${headNameClass(user.display_name || user.username)}`}>{user.display_name || user.username}</h1>
+            <div className="flex items-center justify-between gap-4 border border-white/10 bg-[#121212] rounded-sm px-4 py-3" data-testid="profile-as-others">
+              <span><span className="block font-bold tls-type-small">So sehen dich andere</span><span className="block tls-type-small text-white/50">{asOthers ? "Nur, was deine Privatsphäre allen zeigt." : "Aus: du siehst auch „Nur für dich“."}</span></span>
+              <AsOthersSwitch on={asOthers} onChange={setAsOthers} />
+            </div>
+            {asOthers ? null : <PrivateBox />}
+            <div className="border border-dashed border-white/15 rounded-sm px-6 py-10 text-center text-white/55">
+              <Lock className="w-7 h-7 mx-auto mb-3 opacity-60" />
+              <p className="font-bold text-white/80">Dein Profil ist privat</p>
+              <p className="mt-1 tls-type-body">Andere sehen dein Profil nicht. Öffentlich stellst du es unter <Link to="/einstellungen/datenschutz" className="text-brand hover:underline">Einstellungen → Datenschutz</Link>.</p>
+            </div>
           </div>
         </div>
       </PublicLayout>
@@ -629,7 +633,7 @@ export default function PublicProfilePage() {
             </div>
             <div className="tls-tilt__mid pointer-events-auto flex-1 min-w-0 md:pb-1">
               <div className="flex flex-wrap items-center gap-2 tls-type-label text-brand">
-                <span>THE LION SQUAD · Spieler</span>
+                <span>THE LION SQUAD - eSPORTS · Spieler</span>
                 {isPrivate && <span className="inline-flex items-center gap-1 text-white/40"><Lock className="w-3 h-3" /> Privat</span>}
               </div>
               {/* Langer Name (#1218): höchstens zwei Zeilen, eine Stufe kleiner, erst dann „…“. */}
@@ -687,7 +691,7 @@ export default function PublicProfilePage() {
                 </>
               )}
               {isOwnProfile && (
-                <Link to="/mein-bereich/profil" data-testid="profile-settings" aria-label="Profil bearbeiten" title="Profil bearbeiten" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
+                <Link to="/einstellungen/profil" data-testid="profile-settings" aria-label="Profil bearbeiten" title="Profil bearbeiten" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
                   <Settings className="w-3.5 h-3.5" /> Einstellungen
                 </Link>
               )}
@@ -1225,7 +1229,7 @@ function AboutCard({ profile, joinedDate }) {
   ].filter((row) => row.value);
   if (!rows.length) return null;
   return (
-    <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="public-profile-info">
+    <Surface as="section" className="p-4" data-testid="public-profile-info">
       <h2 className="tls-type-section flex items-center gap-2">
         <Info className="w-4 h-4 text-brand shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Über {profile.display_name || profile.username}</span>
       </h2>
@@ -1242,7 +1246,7 @@ function AboutCard({ profile, joinedDate }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Surface>
   );
 }
 
@@ -1390,8 +1394,9 @@ function TournamentRow({ t, expanded = false }) {
         </div>
         <div className="mt-1 tls-type-card tls-wrap tls-wrap--title">{t.title}</div>
         <div className="tls-type-small text-white/50 mt-0.5 flex items-center gap-2 flex-wrap">
-          {t.game && <span>{gameLabel(t.game)}</span>}
-          {date && <span>· {formatWhen(date, { time: false })}</span>}
+          {/* Spiel-Plakette (#1317): das Spiel als Plakette mit Namen in einer Pille. */}
+          {t.game && <GamePlaquePill game={{ ...t.game, display_name: gameLabel(t.game) }} testId={`profile-tournament-game-${t.id}`} />}
+          {date && <span>{t.game ? "" : "· "}{formatWhen(date, { time: false })}</span>}
           {expanded && t.final_position && <span>· Endplatz: <span className="text-white">{t.final_position}</span></span>}
         </div>
       </div>

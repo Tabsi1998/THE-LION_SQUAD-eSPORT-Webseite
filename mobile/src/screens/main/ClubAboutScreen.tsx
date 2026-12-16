@@ -17,7 +17,7 @@ import { boardContacts, type BoardPosition } from "../../lib/memberArea";
 import { openLink } from "../../lib/openLink";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import type { AppStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 
 // Über uns, Vorstand, Werte und Kontakt in der App (#1024, Fabians Auswahl Idee 24): kurz und mit denselben Inhalten
 // wie die Website - ein paar Sätze, die Zahlen, der Vorstand mit Bild und Aufgabe, Werte und Ziele, Kontakt und
@@ -59,7 +59,7 @@ export function ClubAboutScreen({ navigation }: Props) {
   useEffect(() => { load(); }, [load]);
 
   const texts = about?.texts || {};
-  const name = String(texts.hero_title || about?.organization?.name || clubName || "THE LION SQUAD").replace(/\s+/g, " ").trim();
+  const name = String(texts.hero_title || about?.organization?.name || clubName || "THE LION SQUAD - eSPORTS").replace(/\s+/g, " ").trim();
   const intro = firstParagraph(texts.hero_text);
   const values = firstParagraph(texts.values_text, 420);
   const pillars = pillarList(about);
@@ -179,11 +179,11 @@ const styles = StyleSheet.create({
   content: { gap: 14, padding: 18, paddingBottom: 34 },
   hero: { backgroundColor: "#0d2533", borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 4, minHeight: 110, justifyContent: "flex-end", overflow: "hidden", padding: 16 },
   heroLion: { height: 170, opacity: 0.16, position: "absolute", right: -30, top: -30, width: 170 },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "900", letterSpacing: 1.5 },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.5 },
   heroTitle: { fontSize: 26 },
   numbers: { flexDirection: "row", gap: 10 },
   number: { flex: 1, gap: 2, minHeight: 78 },
-  numberValue: { color: colors.cyan, fontSize: 22, fontWeight: "900" },
+  numberValue: { ...numeric, color: colors.cyan, fontSize: 22, fontWeight: "900" },
   gold: { color: colors.gold },
   card: { gap: 10 },
   person: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 12, paddingTop: 10 },

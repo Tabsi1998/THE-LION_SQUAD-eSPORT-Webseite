@@ -9,6 +9,8 @@
   ``.../drinks/{drink}/image`` (#2634).
   Barverkauf in Dolibarr (#2633): ``.../tally/sale`` - nur Finanzen, ein Beleg je Event (``services/event_tally_sale.py``).
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
+  Statistik (#2633, Teil 2): ``.../tally/stats`` (je Person und Getränk, je Stunde, Verbrauch) und ``/api/admin/tallies/stats``
+  (Vergleich zwischen Events), je mit CSV - nur Finanzen, die Turnierleitung sieht sie nicht (``services/event_tally_stats.py``).
 - Bestand aus dem Dolibarr-Lager (#2655): ``.../tally/warehouses`` und ``.../tally/warehouse`` (Lager wählen,
   Turnierleitung), ``.../tally/stock/refresh`` und ``.../tally/stock/resend`` (Bestand neu lesen, fehlgeschlagene Buchungen
   erneut senden - auch die Kasse). Gebucht wird im Job ``event_tally_stock``, nie während eines Tipps.
@@ -26,7 +28,7 @@ from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
 from auth import get_current_user, get_optional_user, require_admin, require_area
 from database import get_db
 from routes.event_poll_routes import _event, _visible_event
-from services import event_tally, event_tally_sale
+from services import event_tally, event_tally_sale, event_tally_stats
 from services.access_links import touch_access_link, validate_access_link
 from services.permissions import area_refusal
 from services.rate_limit import enforce_rate_limit, get_client_ip
@@ -201,7 +203,45 @@ async def terminal_revoke(event_id: str, mark_id: str, request: Request, key: st
 @overview_router.get("")
 async def admin_tally_overview(me: dict = Depends(require_cashier())):
     """Die Events mit Strichliste und ihre Summen - der Einstieg für die Kasse."""
-    return {"events": await event_tally.tally_overview(get_db()), "can_manage": await _can_manage(me)}
+    return {"events": await event_tally.tally_overview(get_db()), "can_manage": await _can_manage(me),
+            "can_see_stats": await area_refusal(me, ("finance",)) is None}
+
+
+def _csv(text: str, name: str) -> Response:
+    # Mit BOM, damit eine Tabellenkalkulation die Umlaute richtig liest.
+    return Response(content="\ufeff" + text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "private, no-store"})
+
+
+def _slug(event: dict) -> str:
+    return re.sub(r"[^a-z0-9-]+", "-", str(event.get("slug") or event["id"]).lower()).strip("-") or "event"
+
+
+@overview_router.get("/stats")
+async def admin_tally_compare(me: dict = Depends(require_area("finance"))):
+    """Statistik (#2633): die Events mit Strichliste im Vergleich - nur die Kasse."""
+    return await event_tally_stats.compare(get_db())
+
+
+@overview_router.get("/stats/export")
+async def admin_tally_compare_export(me: dict = Depends(require_area("finance"))):
+    return _csv(await event_tally_stats.export_compare_csv(get_db(), me), "strichlisten-vergleich.csv")
+
+
+@admin_router.get("/{event_id}/tally/stats")
+async def admin_tally_stats(event_id: str, me: dict = Depends(require_area("finance"))):
+    """Statistik eines Events (#2633): je Person und Getränk, je Stunde, Verbrauch - nur die Kasse."""
+    return await event_tally_stats.event_stats(get_db(), await _event(event_id))
+
+
+@admin_router.get("/{event_id}/tally/stats/export")
+async def admin_tally_stats_export(event_id: str, view: str = "people", me: dict = Depends(require_area("finance"))):
+    event = await _event(event_id)
+    try:
+        text = await event_tally_stats.export_csv(get_db(), event, me, view=view)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+    return _csv(text, f"strichliste-{_slug(event)}-statistik-{view}.csv")
 
 
 @admin_router.get("/{event_id}/tally")
@@ -338,6 +378,14 @@ async def admin_revoke_mark(event_id: str, mark_id: str, body: RevokeIn, me: dic
 async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict = Depends(require_cashier())):
     try:
         return await event_tally.set_paid(get_db(), await _event(event_id), me, guest_key, paid=body.paid, amount_cents=body.amount_cents)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/guests/{guest_key}/payments/{payment_id}/revoke")
+async def admin_revoke_payment(event_id: str, guest_key: str, payment_id: str, body: RevokeIn, me: dict = Depends(require_cashier())):
+    try:
+        return await event_tally.revoke_payment(get_db(), await _event(event_id), me, guest_key, payment_id, body.reason)
     except event_tally.TallyError as exc:
         _raise(exc)
 

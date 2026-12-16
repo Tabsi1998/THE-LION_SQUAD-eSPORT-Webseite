@@ -36,7 +36,7 @@ export default function AccountDocumentsPage() {
       <section className="min-w-0">
         <p className="text-white/60 max-w-2xl">
           Bestätigungen und Schreiben aus der Vereinsakte – nur für dich. Die Vereinsdokumente für alle (Statuten, Protokolle) stehen unter{" "}
-          <Link to="/mein-bereich/verein/dokumente" className="text-brand hover:underline">Verein → Vereinsdokumente</Link>.
+          <Link to="/einstellungen/verein/dokumente" className="text-brand hover:underline">Verein → Vereinsdokumente</Link>.
         </p>
 
         {!state ? (
@@ -55,7 +55,7 @@ export default function AccountDocumentsPage() {
                 : state.text || "Bestätigungen und Schreiben vom Verein erscheinen hier, sobald der Vorstand sie in der Vereinsakte für dich ablegt."}
             </p>
             {state.reason === "not_bound" ? (
-              <Link to="/mein-bereich/mitgliedschaft" data-testid="account-documents-bind" className="tls-btn tls-btn--secondary mt-4 inline-flex px-4 py-2 rounded-sm tls-type-label">Einladungscode einlösen</Link>
+              <Link to="/einstellungen/mitgliedschaft" data-testid="account-documents-bind" className="tls-btn tls-btn--secondary mt-4 inline-flex px-4 py-2 rounded-sm tls-type-label">Einladungscode einlösen</Link>
             ) : null}
           </div>
         )}

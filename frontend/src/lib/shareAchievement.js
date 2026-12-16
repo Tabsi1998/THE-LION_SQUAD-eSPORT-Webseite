@@ -6,7 +6,7 @@ export function achievementShareUrl(awardId, origin) {
   return `${base}/achievements/a/${encodeURIComponent(awardId)}`;
 }
 
-export function achievementShareText({ name, materialName, personName, clubName = "THE LION SQUAD" }) {
+export function achievementShareText({ name, materialName, personName, clubName = "THE LION SQUAD - eSPORTS" }) {
   const who = personName ? `${personName} hat` : "Ich habe";
   const material = materialName ? ` (${materialName})` : "";
   return `${who} „${name}“${material} bei ${clubName} freigeschaltet.`;
@@ -19,7 +19,7 @@ export function achievementShareText({ name, materialName, personName, clubName 
 export async function shareAchievement({ awardId, name, materialName, personName, clubName, nav = typeof navigator !== "undefined" ? navigator : null, origin }) {
   const url = achievementShareUrl(awardId, origin);
   const text = achievementShareText({ name, materialName, personName, clubName });
-  const title = `${name} · ${clubName || "THE LION SQUAD"}`;
+  const title = `${name} · ${clubName || "THE LION SQUAD - eSPORTS"}`;
   if (nav && typeof nav.share === "function") {
     try {
       await nav.share({ title, text, url });

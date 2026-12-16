@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 test("Satz und Adresse wie in der App", () => {
-  expect(shareText({ title: "Herbst-LAN 2026", start: "2026-11-14T09:00:00+01:00", end: "2026-11-16T18:00:00+01:00", now: NOW })).toBe("Herbst-LAN 2026 · Sa 14. – Mo 16. November · THE LION SQUAD");
+  expect(shareText({ title: "Herbst-LAN 2026", start: "2026-11-14T09:00:00+01:00", end: "2026-11-16T18:00:00+01:00", now: NOW })).toBe("Herbst-LAN 2026 · Sa 14. – Mo 16. November · THE LION SQUAD - eSPORTS");
   expect(shareDateLabel("2026-10-30T09:00:00+01:00", "2026-11-02T18:00:00+01:00", NOW)).toBe("Fr 30. Oktober – Mo 2. November");
   expect(shareDateLabel("2027-05-22T16:00:00+02:00", null, NOW)).toBe("Sa 22. Mai 2027 · 16:00");
   expect(shareUrl("album", "sommerfest", "https://lionsquad.at")).toBe("https://lionsquad.at/galerie/sommerfest");
@@ -34,7 +34,7 @@ test("mit Teilen-Menü des Browsers: Titel, Satz und Adresse", async () => {
   const button = screen.getByTestId("page-share");
   expect(button).toHaveTextContent("Teilen");
   fireEvent.click(button);
-  await waitFor(() => expect(navigator.share).toHaveBeenCalledWith({ title: "Herbst-LAN 2026", text: "Herbst-LAN 2026 · THE LION SQUAD", url: `${window.location.origin}/events/herbst-lan` }));
+  await waitFor(() => expect(navigator.share).toHaveBeenCalledWith({ title: "Herbst-LAN 2026", text: "Herbst-LAN 2026 · THE LION SQUAD - eSPORTS", url: `${window.location.origin}/events/herbst-lan` }));
   expect(toastMock.success).not.toHaveBeenCalled();
 });
 

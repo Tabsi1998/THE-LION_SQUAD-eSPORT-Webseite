@@ -41,7 +41,11 @@ BADGE_ART_FILES = {
     "frontend/src/components/achievements/ceremony/select.js",
     "frontend/src/components/achievements/tap.js",
     "frontend/src/components/achievements/stage.js",
+    # Teil B (#2742): scene-art.js übersetzt Wappen und Bewegungen der Szenen; die Verläufe stehen in index.css.
+    "frontend/src/index.css",
 }
+# Teil B (#2742): Bausteine der Szenen und Wappen (SceneArt.jsx, sets/, geometry, parts, glyphs, scenes.css …).
+BADGE_SCENES = "frontend/src/components/achievements/scenes/"
 SHARED_CASES = "frontend/src/lib/"
 WEB_FAQ = "frontend/src/hilfe/"
 # Gemeinsamer Auswerter der Paket-Audits (#1055): Website- und App-Job rufen ihn samt Selbsttest auf.
@@ -70,6 +74,9 @@ BACKEND_READS_PREFIXES = (
     "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
     # test_achievement_scenes_flow.py (#2741): je Szene eine Datei unter scenes/sets, benannt nach scene_id.
     "frontend/src/components/achievements/scenes/sets/",
+    # test_uptime_kuma_config_unit.py (#3058): Prüfpunkte (monitors.json) und docker-compose.yml des Wächters. Die
+    # Compose-Datei löst sonst nur Frontend und Container aus, nicht den Backend-Test, der sie liest.
+    "deploy/uptime-kuma/",
 )
 BACKEND_READS = {
     "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
@@ -78,6 +85,7 @@ BACKEND_READS = {
     "frontend/src/index.css", "frontend/playwright.config.js",
     "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
     "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py
+    "mobile/app.json",  # test_passkeys_mobile_unit.py: Universal Links unter iOS wie die App-Links unter Android
     ".env.example",  # test_runtime_security_unit.py: jede Web-Push-Einstellung erreicht das Backend
     # Nachgestellte Server-Stände im Browser-Test, gegen den Server geprüft (#2635): test_duty_checks_unit.py,
     # test_notification_levels_unit.py.
@@ -86,6 +94,8 @@ BACKEND_READS = {
     "frontend/src/lib/dutyRoster.js",  # test_duty_checks_unit.py: jeder Hinweis des Servers hat im Web einen Namen
     # test_achievement_scenes_flow.py (#2741): jede geheime und legendäre Gruppe hat im Web eine eigene Szene.
     "frontend/src/components/achievements/scenes/sceneCodes.json",
+    # test_loewen_sprung_unit.py (#3018): die Spielwerte der Prüfung am Server sind dieselben wie im Spiel.
+    "frontend/public/spiel/loewen-sprung.js",
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
 WEB_UNIT_READS = {
@@ -93,12 +103,16 @@ WEB_UNIT_READS = {
     "mobile/src/lib/teamColors.ts",
     "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
     "backend/services/public_phase.py", "backend/services/team_colors.py",
+    # gamePlaque.test.js (#1317): dieselben Ersatzfarben wie der Server.
+    "backend/services/game_plaque.py",
     # permissions.parity.test.js: Bereiche, Rollen und die Schutz-Abfragen der Shop-Routen wie im Server.
     "backend/auth.py", "backend/services/permissions.py", "backend/services/league_permissions.py",
     "backend/routes/shop_admin_routes.py", "backend/routes/shop_design_routes.py",
     "backend/routes/shop_product_routes.py", "backend/routes/shop_test_draft_routes.py",
     # achievementArt.test.jsx (#2743): die Medaillen fürs Teilen-Bild passen zu den Bausteinen im Web.
     "backend/assets/achievement_art/manifest.json",
+    # JerseyNumbersBox.test.jsx (#1377): jede Aktion, die der Server in den Trikotnummern-Verlauf schreibt, hat ein Wort.
+    "backend/services/jersey_numbers.py",
 }
 # Jest-Tests und Abgleich-Skripte der App lesen aus Web und Backend (dazu Abzeichen-Kunst, Fälle und FAQ unten):
 APP_READS = {
@@ -128,7 +142,8 @@ def areas_for(path: str) -> set[str]:
 
     # docker-compose.yml nennt das Mongo-Image: ein Update muss den Job „Backend-Abläufe auf MongoDB“ auslösen (#2200).
     if (path.startswith(("backend/", "scripts/"))
-            or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml"}):
+            or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml",
+                "docker-compose.staging.yml"}):  # Staging-Sperre (#1684) wird von test_staging_mode_unit.py gelesen
         hits.add("backend")
     if (path.startswith("frontend/") or compose or env_example
             or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE
@@ -139,7 +154,7 @@ def areas_for(path: str) -> set[str]:
         hits.add("mobile")
     # Die Abzeichen-Kunst der App wird aus dem Web erzeugt (E13, #623): ändert sich dort ein Motiv oder ein
     # Material, prüft der App-Job, ob die erzeugten Daten der App noch passen.
-    if path.startswith(BADGE_ART) or path in BADGE_ART_FILES:
+    if path.startswith((BADGE_ART, BADGE_SCENES)) or path in BADGE_ART_FILES:
         hits.add("mobile")
     # Gemeinsame Daten und Testfälle in frontend/src/lib (*.cases.json, bracketSections.json, countries.json,
     # staffRoleRights.json …, etwa #1132, #1140): Web, App und Server lesen sie, eine Änderung prüft alle drei.

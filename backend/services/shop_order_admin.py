@@ -15,17 +15,21 @@ Baut auf der Statusmaschine (``services/shop_order_status``, #1716) auf - hier w
   Eine Aktion erledigt die Markierung ``attention``; die Markierung bleibt im Verlauf (Ereignis).
 - **Notiz:** ein Ereignis ``order.note`` im Verlauf - ohne Namen und Anschrift (Mail-Adressen werden gekürzt); sie bleibt
   auch nach einer Kontolöschung als Nachweis stehen.
+- **Rückfrage** an den Käufer (#1722): fehlt etwas (Anschrift, Bestätigung des Gamertags, Angaben für Printful), löst
+  Finanzen eine Rückfrage aus. Sie steht als Ereignis ``order.query`` im Verlauf, je Anlass höchstens einmal; die
+  Meldung an den Käufer schickt der Postausgang (``shop_notifications``). Nicht bei abgeschlossenen Bestellungen und
+  nicht nach der Kontolöschung.
 - **CSV** für den Kassier: keine Anschrift, kein Name, keine Bankdaten, keine Konto-Kennung.
 """
 from __future__ import annotations
 
 from typing import Any
 
-from services import (billing_orders, shop_billing, shop_order_status as status_machine, shop_orders, shop_precheck,
-                      shop_print_files)
+from services import (billing_orders, shop_billing, shop_buyer_mockups, shop_catalog, shop_mockups, shop_notifications,
+                      shop_order_status as status_machine, shop_orders, shop_precheck, shop_print_files)
 from services.date_text import format_official_moment
 from services.log_safe import mask_addresses
-from services.shop_common import ShopError
+from services.shop_common import ShopConflict, ShopError
 from services.shop_order_events import append_event
 
 SOURCE_LABELS = {"buyer": "Käufer", "club": "Verein", "prize": "Gewinn"}
@@ -188,6 +192,35 @@ async def add_note(db, order_id: str, text: Any, *, actor_id: str, resolve: bool
     return event
 
 
+QUERY_ASKED = "Diese Rückfrage ist schon an den Käufer gegangen."
+QUERY_CLOSED = "Die Bestellung ist abgeschlossen - eine Rückfrage geht nicht mehr."
+
+
+def query_topics(events: list[dict] | None = None) -> list[dict]:
+    """Die Anlässe einer Rückfrage mit „schon gefragt“ (Zeitpunkt) aus dem Verlauf."""
+    asked = {(row.get("data") or {}).get("topic"): row.get("at") for row in events or []
+             if row.get("kind") == "order.query"}
+    return [{"key": key, "label": label, "asked_at": asked.get(key)}
+            for key, (label, _text) in shop_notifications.QUERY_TOPICS.items()]
+
+
+async def ask_buyer(db, order_id: str, topic: Any, *, actor_id: str) -> dict:
+    """Rückfrage an den Käufer - je Anlass einmal. Schreibt nur das Ereignis; die Meldung schickt der Postausgang."""
+    topic = str(topic or "")
+    if topic not in shop_notifications.QUERY_TOPICS:
+        raise ShopError("Unbekannter Anlass für die Rückfrage.")
+    order = await shop_orders.get_order(db, order_id)
+    if not order:
+        raise LookupError("Bestellung nicht gefunden.")
+    if order.get("status") in status_machine.CLOSED or order.get("anonymized_at") or not order.get("user_id"):
+        raise ShopConflict(QUERY_CLOSED)
+    event, created = await append_event(db, order_id, "order.query", actor_id=actor_id, event_key=f"query:{topic}",
+                                        data={"topic": topic})
+    if not created:
+        raise ShopConflict(QUERY_ASKED)
+    return event
+
+
 def _euro(cents: Any) -> str:
     if cents is None:
         return ""
@@ -223,6 +256,31 @@ async def with_file_links(db, items: list[dict]) -> list[dict]:
             usable = stored and not stored.get("public_disabled_at")
             files.append({**row, "url": shop_print_files.public_path(stored) if usable else None})
         out.append({**item, "print_files": files})
+    return out
+
+
+async def with_mockups(db, order_id: str, items: list[dict]) -> list[dict]:
+    """Je Position ein Bild für die Einzelansicht (#1723): mit Gamertag das Mockup, das der Käufer vor dem Bestellen
+    bestätigt hat (``gamertag``); sonst - oder wenn es nach der Aufbewahrung weg ist - die aktuellen Bilder des Produkts
+    in der Farbe der Variante (``standard``, Stand von heute). Nichts davon: ``None``."""
+    personal = await shop_buyer_mockups.for_order(db, order_id, items)
+    colors: dict[str, str | None] = {}
+    out = []
+    for item in items:
+        views = personal.get(item.get("id"))
+        if views:
+            out.append({**item, "mockup": {"kind": "gamertag", "views": views}})
+            continue
+        variant_id = item.get("variant_id")
+        if variant_id and variant_id not in colors:
+            variant = await shop_catalog.get_variant(db, variant_id)
+            colors[variant_id] = (variant or {}).get("color")
+        images = await shop_mockups.color_images(db, item.get("product_id"), colors.get(variant_id))
+        missing = bool(item.get("gamertag"))
+        mockup = {"kind": "standard", "views": images, "gamertag_missing": missing} if images else None
+        if mockup is None and item.get("gamertag"):
+            mockup = {"kind": "none", "views": [], "gamertag_missing": True}
+        out.append({**item, "mockup": mockup})
     return out
 
 

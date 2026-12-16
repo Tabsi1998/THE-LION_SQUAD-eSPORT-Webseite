@@ -59,12 +59,12 @@ export default function MemberDocumentsPage() {
         </p>
         <p className="mt-2 tls-type-body text-white/55" data-testid="docs-own-hint">
           Deine eigenen Unterlagen aus der Vereinsakte (Bestätigungen, Schreiben) stehen unter{" "}
-          <Link to="/mein-bereich/rechnungen?tab=unterlagen" className="text-brand hover:underline">Rechnungen & Unterlagen → Unterlagen</Link>.
+          <Link to="/einstellungen/rechnungen?tab=unterlagen" className="text-brand hover:underline">Rechnungen & Unterlagen → Unterlagen</Link>.
         </p>
         {identity && identity.status !== "bound" && (
           <div className="mt-6 border border-brand/30 bg-brand/5 rounded-sm p-4 tls-type-small text-white/75" data-testid="docs-identity-hint">
             Dort erscheinen sie von selbst, sobald dein Konto deinem Mitgliedseintrag zugeordnet ist (über die bestätigte E-Mail-Adresse oder durch den Vorstand) – oder du löst einen{" "}
-            <Link to="/mein-bereich/mitgliedschaft" className="text-honor hover:underline">Einladungscode unter Mitgliedschaft</Link> ein.
+            <Link to="/einstellungen/mitgliedschaft" className="text-honor hover:underline">Einladungscode unter Mitgliedschaft</Link> ein.
           </div>
         )}
 

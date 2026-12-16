@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, resolveMediaUrl } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/publicSettings";
 import { devWarn } from "@/lib/devWarn";
 import { getCachedBranding, onBrandingUpdated, setCachedBranding } from "@/lib/brandingEvents";
 import { buildSrcSet } from "@/lib/imageVariants";
@@ -38,20 +39,13 @@ export function logoSizes(size = "md", variant = "wordmark") {
   return small === large ? px(small) : `(min-width: 768px) ${px(large)}, ${px(small)}`;
 }
 
-let brandingLoadPromise = null;
-
 export function useBrandingAssets() {
   const [branding, setBranding] = useState(getCachedBranding());
   const loadBranding = useCallback(async () => {
     try {
-      if (!brandingLoadPromise) {
-        brandingLoadPromise = api.get("/settings/public").finally(() => {
-          brandingLoadPromise = null;
-        });
-      }
-      const { data } = await brandingLoadPromise;
-      setCachedBranding(data || {});
-      setBranding(data || {});
+      const data = await loadPublicSettings();
+      setCachedBranding(data);
+      setBranding(data);
     } catch (error) {
       // Das Branding aus dem Zwischenspeicher bleibt stehen - ein Fehlschlag soll keine Seite stören (#937).
       devWarn("Branding nicht nachgeladen", error);

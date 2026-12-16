@@ -15,6 +15,7 @@ Was die Website über sich selbst festhält, wo es steht und wann sie sich melde
 | System → Betrieb & Logs → **Ereignisse** | Alle Quellen in einer Liste: Serverfehler, Auto-Checks, Alarme, App-Logs, E-Mail-Versand, Mail-Warteschlange, Adminaktionen, Uploads, Dolibarr-Abgleich, Discord-Bot – Filter nach Quelle, Schwere, Zeitraum, Text; „Als CSV“; „Nur offene“ und „Quittierte zeigen“ (#2447). Auto-Checks stehen je **Zustand** darin, nicht je Lauf: ein Eintrag je Wechsel von Ampel oder betroffenen Prüfungen, mit „seit … · 92× geprüft · zuletzt …“ (#2080). Beim ersten Start nach diesem Update trägt der Server die gespeicherten Läufe der letzten 7 Tage einmal nach (Merker `settings/ops_check_episodes_backfill`, zugleich Sperre: bleibt er nach einem Abbruch länger als 10 Minuten auf „running“, übernimmt ihn der nächste Start; Rückweg: `ops_check_episodes` leeren und den Merker löschen) | `GET /api/admin/ops/events` |
 | System → Betrieb & Logs → **App-Logs** | Fehler und Meldungen der LionsAPP (Gerät, Version, Stufe) mit Status und Notiz. Fehler der Website gehen seit #1657 an den Fehler-Sammler (Reiter **Fehler**, nur mit eingeschaltetem Sammler); ältere Website-Einträge stehen hier, bis sie ablaufen | `mobile_client_logs`, 90 Tage |
 | E-Mail → Mail-Warteschlange | Wartende und fehlgeschlagene Sendungen, neu einreihen | `mail_jobs` |
+| Übersicht → **Statistik** | Eigene Zahlen, Sponsoren-Reichweite, Uptime Kuma und Search Console an einem Ort, nur Summen, mit Zeitraum und CSV – siehe [Statistik-Übersicht](#statistik-übersicht-3090) | `stats_daily`, `stats_source_status` |
 
 Die früheren Seiten Logs, Audit Logs, App-Logs und Versandlogs leiten auf die passenden Reiter um
 (`/admin/logs` → Ereignisse, `/admin/audit` → Ereignisse mit Quelle Adminaktionen, `/admin/mobile-logs`
@@ -255,7 +256,7 @@ und/oder per **E-Mail** an die eingetragenen Empfänger geht.
 | Serverfehler (5xx) | eine neue Fehlergruppe |
 | Mail nicht zustellbar | eine Mail ist nach allen Versuchen endgültig fehlgeschlagen – nur per Discord, eine Mail darüber käme ja nicht an |
 | Hintergrundjob abgebrochen | ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) bricht mit einem Fehler ab |
-| Dolibarr-Abgleich rot | der Abgleich mit der Mitgliederverwaltung schlägt fehl (nicht erreichbar, Schlüssel, Antwort) |
+| Dolibarr-Abgleich rot | der Abgleich mit der Mitgliederverwaltung schlägt fehl. Schlüssel, Rechte oder ungültige Antwort melden sich sofort; nicht erreichbar (Netz, Zeitüberschreitung, 5xx) erst nach der eingestellten Zahl gescheiterter Abgleiche in Folge (**Dolibarr-Alarm nach gescheiterten Abgleichen in Folge**, Vorgabe 3, also rund 30 Minuten). Je Ausfall eine Meldung; beim ersten gelungenen Abgleich danach kommt „Dolibarr wieder erreichbar“ (#3123) |
 | Discord-Bot offline | der Bot ist eingeschaltet, kommt aber nicht mehr auf den Server |
 | App: kritischer Fehler | die LionsAPP meldet einen kritischen Fehler (Absturz, Login, Push) |
 | Turnierabschluss unvollständig | beim Veröffentlichen der Ergebnisse ist ein Schritt gescheitert (Jahreswertung, Auszeichnungen, Erfolge, Gewinne) – beim Turnier **Abschluss nachholen** tippen (#2460) |
@@ -361,6 +362,13 @@ plus die Lease (120 s) plus zwei Takte, mindestens 15 Minuten – in der Pause s
 `/api/ops/status` hält der Server bis zu 15 Sekunden vor; ein neuer Lauf der Prüfung gilt sofort. Wurde nie geprüft (frische Installation, Job aus),
 zeigt sie „Alles läuft“.
 
+**Mini-Spiel „Löwen-Sprung“** (#3018): liegt eigenständig in `frontend/public/spiel/` (`loewen-sprung.html` und
+`loewen-sprung.js`, ohne Abhängigkeiten) und steht auf der 404-Seite im Rahmen (`?eingebettet`). Für eine statische
+Ausfallseite (etwa bei Cloudflare) beide Dateien nebeneinander ablegen; die Seite braucht keinen Server und keine API.
+Punkte und Bestwert liegen nur im Browser (`localStorage`). Nur auf der 404-Seite und nur für Angemeldete meldet die Seite
+Rundenstart und -ende an `/api/spiel/loewen-sprung/…` – für den Erfolg „Verirrt, aber flink“ (Handbuch Erfolge). nginx liefert `/spiel/` mit einer Stunde Cache statt
+„immutable“, weil die Dateinamen keinen Hash tragen.
+
 **Grenze – wichtig:** Diese Prüfung läuft **auf demselben Server**. Fällt der ganze Server, Docker, der Backend-Prozess, das
 Netz oder der Proxy davor aus, prüft und meldet niemand; die Statusseite ist dann selbst nicht erreichbar. Auch ein Fehler
 zwischen Besuchern und Server (DNS, Cloudflare, Zertifikat) bleibt unbemerkt, weil die Website-Prüfung den Frontend-Container
@@ -374,7 +382,7 @@ Web- und TV-Ansichten bekommen Aktualisierungen über `/api/changes/stream` (Ser
   `Last-Event-ID` unverändert weiterreichen.
 - Das Backend läuft bewusst mit **einem** Uvicorn-Worker (`backend/docker-entrypoint.py` erzwingt
   `--workers 1`): Puffer und Abonnenten liegen im Prozess. Mehrere Worker bräuchten zuerst einen
-  gemeinsamen Event-Bus.
+  gemeinsamen Event-Bus – Stand und offene Punkte: [Mehrere Worker](entwicklung/mehrere-worker.md).
 - Gäste bekommen nur geschwärzte Signale, rohe Admin-Pfade nur angemeldetes Personal. Nach einem
   Neustart fordert ein `reset`-Event einen vollständigen Neuabruf an.
 - Eine Änderung an einem öffentlichen Turnier (in einem öffentlichen Event oder ohne Event) nennt
@@ -385,6 +393,27 @@ Web- und TV-Ansichten bekommen Aktualisierungen über `/api/changes/stream` (Ser
   Turnier und Event werden je Turnier, Spiel und Station 45 Sekunden zwischengespeichert; jede
   Änderung an Event-Zuordnung (auch im Programm des Events), Sichtbarkeit oder Status leert den
   Speicher sofort.
+
+## Einzelläufer und Leader-Sperre (#1803)
+
+Planer (alle Hintergrundjobs) und Discord-Bot laufen nur in **einem** Backend-Prozess, dem Leader. Wer das ist,
+entscheidet eine Lease in der Sammlung `leader_leases` (`backend/services/leader.py`):
+
+- Beim Start bewirbt sich jeder Prozess. Ist die Sperre frei, starten Planer und Bot sofort – mit einem Worker wie
+  bisher. Die anderen Prozesse versuchen es alle 10 Sekunden wieder.
+- Der Leader erneuert die Sperre alle 10 Sekunden (Laufzeit 30 Sekunden). Kann er sie gut 20 Sekunden lang nicht
+  bestätigen (Datenbank weg), hält er Planer und Bot an und bewirbt sich danach neu – im Protokoll
+  `[leader] Leader-Sperre verloren`.
+- Beim Herunterfahren gibt der Leader die Sperre frei. Stirbt der Prozess hart (`kill -9`, Absturz), übernimmt der
+  nächste nach höchstens 30 Sekunden plus einem Versuchstakt; so lange laufen keine Hintergrundjobs.
+- `/api/health/ready` zählt den Planer nur beim Leader; ein anderer Prozess ist bereit, solange er sich bewirbt.
+  `/admin/system-status` zeigt unter `scheduler.leader`, ob der antwortende Prozess führt.
+- `DISABLE_SCHEDULER=true` schaltet Wahl, Planer und Bot ganz ab.
+- Die Sperre liegt bewusst nicht in `mutation_locks`: Die Schreibpause fürs Backup wartet, bis dort keine Sperre mehr
+  gehalten wird.
+
+Jeder Job-Takt behält zusätzlich seine eigene Sperre (`scheduler:<job>` in `mutation_locks`) – auch zwei Container
+an derselben Datenbank schicken nichts doppelt.
 
 ## Uploads und der Upload-Host ohne Cloudflare
 
@@ -546,6 +575,12 @@ curl -fsS https://lionsquad.at/robots.txt
 curl -I -A "Googlebot" "https://lionsquad.at/u/beispiel"
 ```
 
+Öffentliche Events und Turniere tragen strukturierte Daten nach schema.org (`Event` bzw. `SportsEvent`, #1688):
+Zeiten mit Wiener Zone, `EventCancelled` bei Absage, die Anmeldung als `Offer`, solange sie offen ist oder noch
+öffnet. Nicht öffentliche Einträge bekommen keine. Prüfen lässt sich das mit dem
+[Test für Rich-Suchergebnisse](https://search.google.com/test/rich-results) (öffentliche Adresse, nur lesend)
+oder lokal mit `curl -A "Googlebot" http://127.0.0.1:3000/events/<slug>`.
+
 Danach in der Google Search Console die betroffenen Adressen prüfen („Fehlerbehebung validieren“).
 Sichtbare Suchergebnisse ziehen oft erst nach Tagen nach.
 
@@ -588,7 +623,7 @@ Backend-Image, die Skripte im Repo-Ordner `scripts/` nicht). Aufruf immer aus de
 docker compose exec backend python3 scripts/media-report.py
 docker compose exec backend python3 scripts/uploads-inventory.py > /tmp/upload-inventar.md
 docker compose exec backend python scripts/unique_index_duplicates.py
-docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwerte-bericht.json
 ```
 
 Alle vier lesen nur (Dubletten-Skript: ohne `--anwenden`). Das Zeitwerte-Skript zählt Altwerte ohne Zone (#1568,
@@ -649,12 +684,188 @@ Die Checks **Freier Speicher** und **Bildvarianten** schreiben im gelben bzw. ro
   Knopf zum Nacherzeugen gibt es noch nicht. Bleibt die Zahl hoch: Checks **Upload-Volume** (beschreibbar?) und
   **Freier Speicher** ansehen, im Backend-Log nach `[media]` suchen, Überblick mit `scripts/media-report.py`.
 
+## Automatische Updates (#3021)
+
+`tls-auto-update.timer` startet jede Nacht um 04:00 Wiener Zeit `scripts/auto-update.sh`. Ablauf, Einschalten, Notbremse
+und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). Für den Betrieb:
+
+- **Nur Release-Tags** `vX.Y.Z`, die im Verlauf von `origin/main` liegen; nie rückwärts, nie Vorversionen. Steht der Server
+  auf einem Stand, der nicht vor dem Tag liegt (z. B. von Hand auf `main`), installiert die Automatik nichts und meldet es.
+- **Umschaltzeit** ist die Zeit von „Container tauschen“ bis „Frontend antwortet“; `update.sh` schreibt dafür bei
+  `UPDATE_PHASE_FILE` die Phasen `build`, `switch`, `ready` mit Uhrzeit. Die Meldung nennt sie – daran lässt sich ablesen,
+  ob sich ein Umbau auf paralleles Starten (Sekunden-Umschaltung) lohnt.
+- **Rückweg** nur, wenn die Seite nach dem Umschalten lokal nicht gesund ist. Bemängelt nur die öffentliche
+  Cache-Prüfung etwas, bleibt die neue Version und die Meldung sagt es (ein Rückweg wäre ein zweiter Ausfall).
+- **Migrationen werden nicht zurückgedreht.** `AUTO_UPDATE_ALLOW_MIGRATIONS=false` hält Releases mit geänderter
+  `backend/services/migrations.py` zurück.
+- **Meldungen** gehen an einen Discord-Webhook (Adresse nur in `/etc/tls-arena/auto-update-webhook`, nie im Repository,
+  nie in einer Ausgabe). Fehler beim Melden lassen das Update nie scheitern; das Journal enthält immer alles
+  (`journalctl -u tls-auto-update.service --since '7 days ago'`).
+- Das Skript wartet auf ein laufendes Backup (`tls-backup.service`, 03:15) und verschiebt sonst auf die nächste Nacht.
+  `Persistent=false`: ein Server, der um 04:00 aus war, holt das Update nicht mittags nach.
+
+## Statistik-Übersicht (#3090)
+
+Übersicht → **Statistik** (Vereinsverwaltung oder System) zeigt die Kennzahlen des Vereins an einem Ort. Teil 1 hat vier
+Quellen. Jede Quelle trägt einen Stand: **Verbunden**, **Fehler** (mit kurzem Grund, gesammelte Tage bleiben) oder
+**Nicht eingerichtet**. Gespeichert und gezeigt werden nur Summen.
+
+| Quelle | Woher | Einrichten |
+|---|---|---|
+| Eigene Zahlen | Mitglieder (aktiv und Ehren), neue Konten, Turniere ohne Liga-Staffeln mit Anmeldungen, App-Geräte mit Push | nichts, rechnet bei jedem Aufruf |
+| Sponsoren | Tageszähler der Logo-Anzeigen und -Klicks (`sponsor_reach_daily`, #1955) | nichts |
+| Uptime Kuma | öffentliches JSON einer Statusseite (`/api/status-page/<slug>` und `/api/status-page/heartbeat/<slug>`), ohne Anmeldung | `STATS_UPTIME_KUMA_URL`, `STATS_UPTIME_KUMA_SLUG` |
+| Google Search Console | Search Console API, nur Bereich `webmasters.readonly` | `STATS_SEARCH_CONSOLE_SITE`, `STATS_SEARCH_CONSOLE_CREDENTIALS` |
+
+Der Job `club_stats` holt Uptime Kuma und Search Console jeden Morgen um 6:05 Uhr (Wien) und legt Tageswerte in
+`stats_daily` ab; „Jetzt abrufen“ auf der Seite geht sofort (höchstens sechsmal je Stunde und Person). Search Console
+meldet mit zwei bis drei Tagen Verzug, darum holt jeder Lauf die letzten zehn Tage neu. Die Verfügbarkeit ist der Schnitt
+der täglichen 24-Stunden-Werte von Uptime Kuma – sie entsteht ab dem Tag der Einrichtung, rückwirkend gibt es nichts.
+
+**Uptime Kuma:** Die Instanz selbst beschreibt [UPTIME_KUMA](UPTIME_KUMA.md) (#3058). Dort eine Statusseite mit den gewünschten Monitoren anlegen. Die Basisadresse
+(`https://status.example.org`) und den Slug der Statusseite in die `.env` eintragen. Die Seite ist ohnehin öffentlich.
+
+**Search Console:**
+
+1. In der Google Cloud Console ein Projekt wählen, die „Google Search Console API“ aktivieren und ein Dienstkonto
+   anlegen. Dazu einen JSON-Schlüssel erzeugen. Das Dienstkonto braucht keine Rolle im Cloud-Projekt.
+2. In der Search Console unter Einstellungen → Nutzer und Berechtigungen die Mailadresse des Dienstkontos mit der
+   Berechtigung **Eingeschränkt** (nur lesen) hinzufügen.
+3. In der `.env` die Property eintragen: `sc-domain:lionsquad.at` für eine Domain-Property oder die URL mit
+   Schrägstrich am Ende für eine URL-Property. Den Schlüssel einzeilig als base64 eintragen:
+   `STATS_SEARCH_CONSOLE_CREDENTIALS=$(base64 -w0 schluessel.json)`. Die Datei danach vom Server löschen.
+4. `docker compose up -d backend` und auf der Seite „Jetzt abrufen“.
+
+Der Schlüssel steht nur in der Server-Umgebung, nie in der Datenbank, im Code oder im Protokoll. Fehlermeldungen der
+Dienste übernimmt die Seite nicht, sie zeigt nur feste Gründe („Kein Zugriff (HTTP 403) – Recht des Dienstkontos
+prüfen“).
+
+## Ausfallseite bei Cloudflare (#3019)
+
+Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder
+Update), zeigt Cloudflare die Seite „Wir sind gleich zurück“ statt der grauen Cloudflare-Fehlerseite. Dafür läuft ein
+Cloudflare-Worker (Gratis-Paket, keine Kosten) vor `lionsquad.at/*`. Code: [`deploy/cloudflare/`](../deploy/cloudflare/).
+
+- Normale Aufrufe laufen unverändert durch. Nur lesende Seitenaufrufe (GET/HEAD) bekommen im Fehlerfall die Seite
+  (Status 503, `Cache-Control: no-store`, `Retry-After: 60`) – nichts davon landet im Cache.
+- `/api/*` bekommt nie HTML: Antworten des Servers (auch ein 503 „gleich wieder da“ als JSON) kommen unverändert zurück.
+  Kommt gar nichts oder die HTML-Fehlerseite von Cloudflare (502/503/504/52x ohne JSON), liefert der Worker JSON
+  (`503`, `{"detail": "Der Server ist gerade nicht erreichbar."}`). Bilder und Skripte bekommen im Fehlerfall nur Text.
+- Das 10-Sekunden-Limit gilt nur bis die Antwortköpfe da sind. Große Downloads, Videos und Streams laufen danach ohne
+  Limit weiter; Schreibzugriffe (POST/PUT/…, Uploads) haben kein Limit.
+- Die Seite ist im Worker eingebettet und ruft nichts von außen ab. Das Spiel „Löwen-Sprung“ wird in
+  `deploy/cloudflare/src/ausfallseite.js` an der markierten Stelle eingesetzt (bis dahin steht dort ein Platzhalter).
+- Test (aus `deploy/cloudflare/`): `npm ci && npm test` – schnelle Tests mit nachgestelltem `fetch` plus Tests im echten
+  Worker-Laufzeitsystem (Miniflare, `test-worker/`) für Köpfe, `Set-Cookie` und `Upgrade: websocket`.
+
+**Warum ein Worker und nicht „Fehlerseiten“ von Cloudflare?** Die Funktion „Custom Error Pages“/Fehlerregeln steht laut
+[Cloudflare-Doku](https://developers.cloudflare.com/rules/custom-errors/) im Gratis-Paket nicht zur Verfügung (Fehlerseiten
+für 5xx erst in bezahlten Paketen). Der Worker ist im Gratis-Paket möglich, trennt `/api/*` von Seitenaufrufen und
+bindet später das Spiel ein. Gibt es die Funktion im Gratis-Paket, ist sie die einfachere Lösung (kein Code) und der
+Worker kann entfallen.
+
+**Ausrollen – nur nach Freigabe des Betreibers.** Das Live-Schalten ändert die Produktion und passiert nie automatisch.
+
+1. **Token anlegen** (Cloudflare-Konto des Vereins): Profil → *API-Tokens* → *Token erstellen* → *Eigenes Token*.
+   Rechte: *Konto → Workers-Skripte → Bearbeiten* und *Zone → Workers-Routen → Bearbeiten*. Kontoressourcen: nur das
+   Vereinskonto; Zonenressourcen: *Bestimmte Zone → lionsquad.at*. Laufzeit auf wenige Wochen setzen. Der Token wird nur
+   einmal angezeigt.
+2. **Token auf den Server**: in eine Datei legen, die nur der Betreiber lesen kann – nie in den Chat, ins Repository
+   oder in eine Befehlszeile:
+   ```bash
+   install -m 600 /dev/null ~/.cloudflare-worker-token
+   nano ~/.cloudflare-worker-token        # nur den Token einfügen, speichern
+   ```
+3. **Ausrollen** (aus `deploy/cloudflare/`):
+   ```bash
+   npm ci && npm test
+   CLOUDFLARE_API_TOKEN="$(cat ~/.cloudflare-worker-token)" npx wrangler deploy
+   ```
+   Die Route `lionsquad.at/*` steht in `wrangler.toml`; der Upload-Host ohne Cloudflare bleibt außen vor.
+4. **Prüfen**: `curl -sI https://lionsquad.at/` zeigt weiter 200. Zum Probieren den Frontend-Container kurz anhalten
+   (`docker compose stop tls-frontend`): die Startseite zeigt die Ausfallseite (Kopfzeile `x-tls-ausfallseite: 1`),
+   `/api/health/live` gibt weiter eine API-Antwort. Danach `docker compose start tls-frontend`.
+5. **Zurücknehmen**: `CLOUDFLARE_API_TOKEN=… npx wrangler delete` oder im Cloudflare-Dashboard unter *Workers &
+   Pages → tls-ausfallseite → Einstellungen → Löschen*. Danach den Token widerrufen, wenn er nicht mehr gebraucht wird.
+
+Grenze: Der Worker greift nur, solange der Verkehr über die orange Wolke von Cloudflare läuft.
+## Staging-Server: erst dort aktualisieren, dann live (#1684)
+
+Staging ist ein zweiter, getrennter Stack auf vorhandener Hardware (`docker-compose.staging.yml`, Projekt
+`tls-staging`, eigene Container, Volumes und Ports 13000/18001, Vorlage `.env.staging.example`). Er ist **nur intern**
+erreichbar und verschickt nichts.
+
+**Was die Sperre tut** (`STAGING_MODE=true`, in der Compose-Datei fest gesetzt):
+
+| Bereich | Wirkung |
+| --- | --- |
+| Mails | `send_mail` und die Mail-Warteschlange versenden nichts; im Versandprotokoll steht „gesperrt“ |
+| Push und Discord | wie `OUTBOUND_DISABLED=true`: kein Push, keine Discord-Nachricht, kein Bot ([#1609](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1609)) |
+| Zeitjobs | `DISABLE_SCHEDULER` steht auf `true`; nur für gezielte Tests mit Testdaten abschalten |
+| Suchmaschinen | `/robots.txt` liefert `Disallow: /` mit `X-Robots-Tag: noindex, nofollow` |
+| Schlüssel | `RESEND_API_KEY` und die Web-Push-Schlüssel sind im Container leer |
+
+Zahlungen aus dem Shop und der Kasse sind **nicht** Teil dieser Sperre; in Staging bleibt der Shop ohne
+Zahlungsanbieter eingerichtet (die Anonymisierung leert alle Schlüssel in den Einstellungen).
+
+**Einmalig einrichten (Betreiber, auf dem Staging-Rechner – nicht auf dem Produktivserver):**
+
+1. Eigenen Checkout anlegen (z. B. `/opt/tls-arena-staging`), `cp .env.staging.example .env.staging`, **eigene**
+   Geheimnisse setzen (nie die der Produktion), `FRONTEND_URL`/`CORS_ORIGINS` auf die interne Adresse
+   (z. B. `https://test.lionsquad.at`).
+2. Den Reverse-Proxy für diese Adresse nur aus dem Vereins-/VPN-Netz erreichbar machen (IP-Freigabe oder
+   Basis-Anmeldung) und dort `add_header X-Robots-Tag "noindex, nofollow" always;` setzen. Kein öffentlicher
+   DNS-Eintrag nötig; wenn doch, die Freigabe am Proxy ist die eigentliche Sperre.
+3. `bash scripts/staging-preflight.sh` (nur lesend: Speicher, Platte, Ports), dann `bash scripts/staging-up.sh`.
+
+**Testdaten statt Personendaten:** Entweder leer starten und mit `scripts/seed_abnahme.py` füllen, oder eine
+Produktionssicherung nach [BACKUP_RESTORE.md](../BACKUP_RESTORE.md) (Staging-Shell!) einspielen und **sofort**
+anonymisieren, bevor jemand Staging öffnet:
+
+```bash
+docker exec -e STAGING_TEST_PASSWORD='<mindestens 12 Zeichen, nur für Staging>' tls-staging-backend \
+  python staging_anonymize.py --yes
+```
+
+Das Werkzeug läuft nur mit `STAGING_MODE=true` und einem Datenbanknamen mit „staging“. Es ersetzt Namen,
+E-Mail-Adressen und Kennungen (`test7@staging.invalid`), setzt für alle Konten das Testpasswort, löscht Sitzungen,
+Tokens, Push-Adressen, Nachrichten, Versandprotokolle und Verknüpfungen und leert alle Schlüssel in den Einstellungen.
+Welche Sammlungen geleert werden, leitet das Werkzeug aus `services/personal_data.py` (`PERSONAL`) ab; ein Test
+verlangt, dass keine fehlt. Zusätzlich:
+
+- Schlüsselfelder (`*pass*`, `*key*`, `*token*`, `dpop_*` …) werden auch in Listen geleert; `game_servers.access_secret` ebenso.
+- Dolibarr steht danach auf `mode=off`, `write_enabled=false`; der Shop ist ausgeschaltet. Zahlungen und Kasse sind
+  bewusst **nicht** gesperrt (Vorgabe aus #1684) und müssen in der Abnahme ausdrücklich bestätigt werden.
+- Kontaktangaben des Vereins (Impressum, `contact_email`) bleiben stehen – bewusste Entscheidung, es sind Vereinsdaten.
+- Hochgeladene Dateien (Avatare, Druckdateien) liegen im Dateisystem und werden **nicht** angefasst: nie mit
+  kopieren, Upload-Volume des Staging leer lassen.
+- Rückbau: `scripts/staging-down.sh` stoppt nur und behält die Datenvolumes. Zum endgültigen Löschen der Datenkopie
+  `docker compose -p tls-staging -f docker-compose.yml -f docker-compose.staging.yml down -v` (löscht Datenbank und Uploads
+  von Staging, nie die der Produktion).
+
+**Stichprobe (Abnahme):**
+
+```bash
+curl -s http://127.0.0.1:18001/robots.txt                  # User-agent: * / Disallow: /
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval 'db.users.countDocuments({email: {$not: /@staging\.invalid$/}})'   # erwartet 0
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval '["shop_orders","memberships","billing_customers","tournament_registrations","audit_logs"].map(c => c + ": " + db[c].countDocuments({}))'   # erwartet überall 0
+```
+
+Außerdem im Adminbereich eine Test-Mail auslösen: sie darf nicht ankommen, das Versandprotokoll zeigt „gesperrt“.
+
+Ablauf einer Aktualisierung steht in [UPDATE.md](../UPDATE.md#erst-staging-dann-live-1684).
+
 ## Externe Überwachung
 
 Ein Uptime-Dienst prüft mindestens jede Minute `https://lionsquad.at/api/health/live`,
 `/api/health/ready` und `/health` und meldet sich nach zwei bis drei Fehlern in Folge.
 
-**Vorschlag (#1657, noch nicht eingerichtet):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
+**Umsetzung (#3058, vorbereitet, noch nicht eingeschaltet):** Uptime Kuma auf eigenem Rechner mit Meldung per Discord, Prüfpunkte
+und Ablauf in [UPTIME_KUMA](UPTIME_KUMA.md). Die folgende Abwägung bleibt als Alternative:
+
+**Vorschlag (#1657):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
 Prüfung im 5-Minuten-Takt) oder Better Stack Uptime (Gratisstufe mit 3-Minuten-Takt) – Takt und Grenzen der Gratisstufen vor
 dem Einrichten beim Anbieter nachsehen, sie ändern sich. Zwei HTTP-Prüfungen: `https://lionsquad.at/health` (Website über
 Cloudflare und Proxy) und `https://lionsquad.at/api/health/ready` (API und Datenbank); Meldung nach zwei Fehlversuchen per

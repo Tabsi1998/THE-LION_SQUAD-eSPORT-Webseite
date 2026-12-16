@@ -7,7 +7,7 @@ import { API_BASE_URL } from "../../../config";
 import { formatDate, formatStatus } from "../../../lib/format";
 import { NOTIFICATION_TOPICS } from "../../../lib/notificationLevels";
 import { prizeKindLabel, prizeKindMark, prizePlaceText, prizeSourceLabel, prizeTarget } from "../../../lib/prizes";
-import { colors, radius } from "../../../theme";
+import { colors, radius, typeScale } from "../../../theme";
 import type { PrizePickup } from "../../../types";
 
 // Bausteine des Profils (#1149, #1146): früher alle in ProfileScreen.tsx. Das eigene Profil, die Einstellungen, „Profil
@@ -24,10 +24,21 @@ export const WEB_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, "");
 export const notificationChannels: Array<{ key: string; label: string; detail: string }> = [
   { key: "email", label: "E-Mail", detail: "Nur wichtige optionale Hinweise per Mail." },
   { key: "push", label: "Push", detail: "System-Benachrichtigungen am Handy." },
+  // Browser-Benachrichtigungen (#1163, #2393): wie Push, nur im Browser - nur da, wenn der Server sie eingerichtet hat
+  // (GET /web-push/config). Den Browser anmelden geht nur auf der Website; hier steht der Hauptschalter.
+  { key: "browser", label: "Browser", detail: "Meldungen im Browser – auch bei geschlossener Website. Den Browser meldest du auf lionsquad.at an." },
   { key: "in_app", label: "In-App", detail: "Hinweise in App, Web und Notification-Center." },
   // Discord als Kanal (#567): Direktnachricht vom Vereins-Bot, nur mit verknüpftem Konto - Standard aus.
   { key: "discord", label: "Discord", detail: "Direktnachricht vom Vereins-Bot – nur mit verknüpftem Discord-Konto." },
 ];
+
+/**
+ * Welche Kanäle die Einstellungen zeigen: Discord nur mit verknüpftem Konto, Browser nur, wenn der Server
+ * Browser-Benachrichtigungen eingerichtet hat - wie im Web (NotificationsTab).
+ */
+export function shownNotificationChannels({ discordLinked = false, browserPush = false }: { discordLinked?: boolean; browserPush?: boolean } = {}) {
+  return notificationChannels.filter((channel) => (channel.key !== "discord" || discordLinked) && (channel.key !== "browser" || browserPush));
+}
 
 export type DiscordDmState = { linked?: boolean; blocked_at?: string | null; hint?: string | null };
 
@@ -231,7 +242,7 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 4,
   },
   awardActionText: {
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },

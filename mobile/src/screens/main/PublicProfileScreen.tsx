@@ -31,7 +31,7 @@ import { CountUp } from "../../components/motion";
 import { blockUser, listBlocked, unblockUser } from "../../lib/moderation";
 import type { AppStackParamList, ProfileTabKey } from "../../navigation/types";
 import { seasonScrollProps } from "../../seasons/sky/scroll";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 import type { LiveStream, PersonalReferenceItem } from "../../types";
 import { RecordCard } from "./profile/TournamentPath";
 import { ProfileReferences } from "./profile/ProfileReferences";
@@ -39,6 +39,9 @@ import { useMemberPlacements } from "../../lib/memberPlacements";
 import { Button } from "../../components/Button";
 import { LeagueOverallStanding } from "../../components/league/LeagueOverallStanding";
 import { LeagueSeasonHistory } from "../../components/league/LeagueSeasonHistory";
+import { LeagueCurrentCard } from "../../components/league/LeagueCurrentCard";
+import type { LeagueCurrentRow } from "../../lib/leagueCurrent";
+import { LeagueSeasonLine } from "../../components/league/LeagueSeasonLine";
 import { LeagueMomentHint } from "../../components/league/LeagueMomentHint";
 import type { LeagueMoment } from "../../lib/leagueMoments";
 import { RewardChip } from "../../components/league/RewardArt";
@@ -64,6 +67,8 @@ export type PublicProfilePayload = {
   // Liga (#2173, docs/LIGA.md F.2/F.4): der Titel neben dem Namen und die Seasons der Person.
   featured_title?: RewardAward | null;
   league_history?: LeagueHistoryRow[];
+  // Aktuelle Ligen (#2590, Web #1630): je Co-Team in einer laufenden Staffel Platz, Zone und nächstes Spiel - ältere Server ohne das Feld.
+  league_current?: LeagueCurrentRow[];
   // Saisonende (#2584, F.8): je Co-Team der jüngste bestätigte Ausgang - nach der Regel des Profils, ältere Server liefern es nicht.
   league_moments?: LeagueMoment[];
   // Trophäen (#2425, Nr. 34c): bis zu drei Embleme neben dem Namen - nur Öffentliches, nie Ruhendes. Ältere Server liefern das Feld nicht.
@@ -319,7 +324,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
       void run();
       return;
     }
-    Alert.alert("Benutzer blockieren?", "Direktnachrichten und Freundschaftsanfragen werden in beide Richtungen unterbunden. Du kannst das unter Mein Bereich → Datenschutz wieder aufheben.", [
+    Alert.alert("Benutzer blockieren?", "Direktnachrichten und Freundschaftsanfragen werden in beide Richtungen unterbunden. Du kannst das unter Einstellungen → Datenschutz wieder aufheben.", [
       { text: "Abbrechen", style: "cancel" },
       { text: "Blockieren", style: "destructive", onPress: () => { void run(); } },
     ]);
@@ -421,7 +426,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
           {header}
           {ownSwitch}
           {own ? (
-            <EmptyState icon="lock-closed-outline" title="Dein Profil ist privat" detail="Andere sehen dein Profil nicht. Öffentlich stellst du es unter Mein Bereich → Datenschutz." />
+            <EmptyState icon="lock-closed-outline" title="Dein Profil ist privat" detail="Andere sehen dein Profil nicht. Öffentlich stellst du es unter Einstellungen → Datenschutz." />
           ) : (
             <ErrorState title="Profil nicht sichtbar" detail={error || "Dieses Profil ist privat oder wurde entfernt."} problem={problem} onRetry={() => { void load(); }} />
           )}
@@ -523,6 +528,11 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
               <Heading>Spielerprofil</Heading>
               {shown.bio ? <Body>{shown.bio}</Body> : <Muted>Keine Bio freigegeben.</Muted>}
             </Card>
+
+            {/* Aktuelle Ligen (#2590): laufende Staffeln vor der Historie, wie im Web. */}
+            {hiddenForOthers ? null : <LeagueCurrentCard rows={shown.league_current} nameOf={(row) => row.display_name || row.squad_name} testID="profile-league-current" />}
+            {/* Saisonverlauf als Linie (#2590, Web #1630): Platz je Season auf der Leiter aus Liga N und Platz. */}
+            {hiddenForOthers ? null : <LeagueSeasonLine rows={shown.league_history} testID="profile-season-line" />}
 
             {/* Season-Historie (#2173, F.2): je abgeschlossener Liga-Staffel Platz, Meister, Auf- oder Abstieg. */}
             {hiddenForOthers ? null : <LeagueSeasonHistory rows={shown.league_history} showTeam testID="profile-league-history" />}
@@ -687,7 +697,7 @@ function FastLapTab({ items, onOpen }: { items: any[]; onOpen: (item: any) => vo
                 {/* Vereinsintern (#2531, Web #2521): eine Bestzeit aus einer Challenge, die Gäste nicht sehen. */}
                 {item.internal ? <View style={styles.internalTag}><InternalTag testID={`internal-tag-fastlap-${item.challenge?.id || index}`} /></View> : null}
               </View>
-              <Body style={[styles.time, item.is_leader && styles.gold]}>{showLapTime(item.time_str) || "-"}</Body>
+              <CountUp value={showLapTime(item.time_str) || "-"} play={false} flash={false} split style={[styles.time, item.is_leader && styles.gold]} />
             </View>
           </Card>
         </Pressable>
@@ -804,7 +814,7 @@ const styles = StyleSheet.create({
   clubHintText: {
     color: colors.gold,
     flexShrink: 1,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1.2,
     textTransform: "uppercase",
@@ -884,7 +894,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   barLabel: {
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     textTransform: "uppercase",
   },
@@ -1011,6 +1021,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   time: {
+    ...numeric,
     color: colors.cyan,
     fontSize: 20,
     fontWeight: "900",

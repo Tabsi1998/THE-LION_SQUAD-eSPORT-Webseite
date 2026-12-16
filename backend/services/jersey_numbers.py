@@ -1006,7 +1006,7 @@ async def _tell_member(user_id: str, title: str, body: str) -> None:
             user_id,
             title,
             body,
-            url="/members/membership",
+            url="/mein-bereich/mitgliedschaft",
             kind="jersey_number",
             meta={"category": "membership_updates"},
         )

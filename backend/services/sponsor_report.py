@@ -23,7 +23,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from models import now_utc
-from services import sponsor_images, sponsor_utils
+from services import sponsor_images, sponsor_report_reach, sponsor_utils
 from services.date_text import as_utc, format_official_date, vienna_day
 
 REPORTS = "sponsor_reports"
@@ -200,7 +200,7 @@ def default_draft(sponsor: dict, offer: dict, now: date) -> dict:
         "numbers": [dict(row) for row in offer.get("numbers") or []][:NUMBERS_MAX],
         "current_amount": None, "offer_tier": tier_of(sponsor), "offer_amount": None,
         "offer_start": offer_start.isoformat() if offer_start else None, "offer_end": offer_end.isoformat() if offer_end else None,
-        "upgrade": True, "upgrade_amount": None, "personal_text": "",
+        "upgrade": True, "upgrade_amount": None, "personal_text": "", "info_only": False,
     }
 
 
@@ -232,6 +232,8 @@ def clean_draft(body: dict, auto_keys) -> dict:
         "upgrade": body.get("upgrade") is not False,
         "upgrade_amount": _as_amount(body.get("upgrade_amount")),
         "personal_text": str(body.get("personal_text") or "").strip()[:PERSONAL_TEXT_MAX],
+        # Nur Auskunft (#3122): ohne Betrag, Paket und Angebot - etwa als Zwischenbericht mitten in der Laufzeit.
+        "info_only": body.get("info_only") is True,
     }
 
 
@@ -397,7 +399,10 @@ async def placements(db, sponsor: dict, now: date) -> list[dict]:
     if flags["show_on_footer"] and on_screen:
         lines.append({"key": "web:footer", "group": "web", "text": "Logo in der Fußzeile jeder Seite der Website"})
     if _mail_flag(sponsor):
-        rank = await _rank(db, sponsor, {"is_active": {"$ne": False}}, lambda row: (row.get("order_index") or 0, row.get("name") or ""), _mail_flag)
+        # Wie ``email_service._email_sponsor_block``: laufende Verträge nach Stufe, Reihenfolge und Name (#2929). Der Sponsor
+        # selbst zählt auch nach seinem Ende mit - der Bericht schaut auf seine Laufzeit zurück.
+        rank = await _rank(db, sponsor, {"is_active": {"$ne": False}}, sponsor_utils.tier_sort_key,
+                           lambda row: _mail_flag(row) and (row.get("id") == sponsor.get("id") or _contract_running(row, now)))
         if rank is not None and rank < MAIL_SLOTS:
             lines.append({"key": "web:emails", "group": "web", "text": "Logo in den E-Mails des Vereins (Block „Unterstützt von“)"})
     if flags["show_on_pdf"]:
@@ -448,7 +453,7 @@ async def proof(db, sponsor: dict, start: date, end: date, now: date) -> dict:
     on_pdf = any(row["key"] == "pdf" for row in places)
     tournaments = []
     if on_pdf:
-        # Turniere zählen nur über ihre PDFs - ob die TV-Ansicht lief, weiß die Website nicht. Wie die Vereinszahlen
+        # Turniere zählen hier über ihre PDFs; die Bildzeit am TV steht seit #1955 unter „reach“. Wie die Vereinszahlen
         # (``COUNTED_TOURNAMENTS``): öffentliche Turniere ohne Liga-Staffeln, die begonnen haben.
         async for row in db.tournaments.find(COUNTED_TOURNAMENTS, {"_id": 0, "id": 1, "title": 1, "start_date": 1, "created_at": 1}):
             when = row.get("start_date") or row.get("created_at")
@@ -475,8 +480,10 @@ async def proof(db, sponsor: dict, start: date, end: date, now: date) -> dict:
                            "text": f"{title}: {word[0] if len(numbers) == 1 else word[1]} {listed} „präsentiert von“ auf TV und Beamer"})
         rounds.sort(key=lambda row: (row["day"], row["name"]))
     since = sponsor_since(sponsor)
+    # Reichweite (#1955): Klicks auf das Logo und Bildzeit am TV - nur echte, gemessene Zahlen.
+    reach = await sponsor_report_reach.collect(db, sponsor, start, until)
     return {"start": start.isoformat(), "end": end.isoformat(), "until": until.isoformat(), "since": since.isoformat() if since else None,
-            "events": events, "tournaments": tournaments, "rounds": rounds, "placements": places}
+            "events": events, "tournaments": tournaments, "rounds": rounds, "placements": places, "reach": reach}
 
 
 async def event_choices(db, limit: int = 3000) -> list[dict]:
@@ -564,8 +571,10 @@ def _package(tier: str | None, amount, benefits: list[dict], prices: dict) -> di
 
 
 def document(*, sponsor: dict, draft: dict, proof_data: dict, items: list[dict], counted: dict, labels: dict, benefits: list[dict],
-             price_state: dict, club: dict, now: date) -> dict:
-    """Alles, was ins PDF kommt - fertige Texte, ohne Datenbank. Abgewähltes (``excluded``) fehlt."""
+             price_state: dict, club: dict, now: date, club_reach: list[str] | None = None) -> dict:
+    """Alles, was ins PDF kommt - fertige Texte, ohne Datenbank. Abgewähltes (``excluded``) fehlt. ``club_reach`` sind die Sätze
+    zur Reichweite des Vereins (``sponsor_report_club.lines``). Mit ``info_only`` fehlen Betrag und Angebot ganz (#3122)."""
+    info_only = bool(draft.get("info_only"))
     excluded = set(draft.get("excluded") or [])
     keep = [row for row in proof_data.get("placements") or [] if row["key"] not in excluded]
     by_tier = price_state.get("by_tier") or {}
@@ -576,7 +585,7 @@ def document(*, sponsor: dict, draft: dict, proof_data: dict, items: list[dict],
     term = range_text(sponsor.get("contract_start"), sponsor.get("contract_end"))
     if term:
         facts.append({"label": "Laufzeit", "value": term})
-    if current is not None:
+    if current is not None and not info_only:
         facts.append({"label": "Betrag", "value": euro(current)})
     if contact:
         facts.append({"label": "Ansprechperson", "value": "\n".join(str(part).strip() for part in contact)})
@@ -609,9 +618,12 @@ def document(*, sponsor: dict, draft: dict, proof_data: dict, items: list[dict],
             "tournaments": [{"day": day_text(row["day"]), "name": row["name"]} for row in proof_data.get("tournaments") or []
                             if row["key"] not in excluded and "pdf" not in excluded],
             "items": [{"day": day_text(row["day"]), "event": row.get("event_name") or "", "text": row["text"]} for row in chosen_items],
+            "reach": sponsor_report_reach.lines(proof_data.get("reach"), excluded),
         },
+        "club_reach": list(club_reach or []),
         "numbers": _numbers(draft, counted, labels),
-        "offer": {
+        "info_only": info_only,
+        "offer": None if info_only else {
             "term": range_text(draft.get("offer_start"), draft.get("offer_end")),
             "personal_text": draft.get("personal_text") or "",
             "package": _package(offer_tier, offer_amount, benefits, by_tier),

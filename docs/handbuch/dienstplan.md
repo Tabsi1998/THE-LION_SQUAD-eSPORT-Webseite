@@ -27,6 +27,7 @@ Nach dem Beginn eines Dienstes hält die Leitung unter **Geleistet** fest, wer d
 | Geleistet im eigenen Bereich | `/events/<event>/dienst/geleistet`, verlinkt aus „Mein Dienst“ | die Ansprechperson des Bereichs |
 | Geleistet und Stunden | am Plan: Reiter **Geleistet** (die Zahl nennt die begonnenen, noch nicht erfassten Dienste) | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | TV „Wer ist gerade wo“ | am Plan: Reiter **Vorgaben** → Schalter **TV „Wer ist gerade wo“**; den Link erstellt die Turnierleitung unter TV & Beamer, Ansicht **Dienstplan** | Schalter: Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor; Link: Turnierleitung |
+| Helfer-Aufruf aus den Lücken | Einstellungen → Verein → **Helfen**, Kasten **Helfer-Aufruf · Vorstand** (Event mit Etikett „Dienstplan“) | Vereinsverwaltung, mit Zwei-Faktor |
 | Eigene Schicht-Wünsche | `/events/<event>/dienst/wuensche`, verlinkt aus „Mein Dienst“ und der Dienst-Übersicht; Nachricht und Mail nennen `/dienst/<event>/wuensche` | nur Gefragte |
 
 Eingeteilt werden kann **jedes Konto** – Mitglieder und Community. Wer kein Konto hat, kann in Stufe 1 nicht eingeteilt
@@ -374,6 +375,23 @@ Was die Tafel zeigt und was nicht:
   (eine Woche nach dem Event): „Dieser TV-Link gilt nicht mehr“. Vereinsinterne Events haben keinen TV-Link.
 - Ist das Event abgesagt, steht dort nur „Das Event ist abgesagt“.
 
+## Helfer-Aufruf aus den Lücken
+
+Fehlen im Plan noch Leute, ruft der Vorstand mit einem Knopf um Hilfe: Einstellungen → Verein → **Helfen**, Kasten
+**Helfer-Aufruf · Vorstand**. Events mit Dienstplan stehen dort mit dem Etikett **Dienstplan** neben den Veranstaltungen aus
+Dolibarr.
+
+- **Angeboten** wird jede Zeit, in der ein Bereich unter seiner **Mindestbesetzung** liegt (im Raster „Lücke“), solange sie
+  nicht vorbei ist. Freie Plätze sind die, die bis zur Mindestbesetzung fehlen. „Unter Wunsch“ zählt nicht.
+- Der **Text** nennt höchstens sechs Zeiten, etwa „Es fehlen noch 2 Helfer: Sa 10–14 Uhr Einlass, Sa 12–13 Uhr Kassa.“, den
+  Rest als „und 3 weitere“.
+- **Empfänger** sind alle aktiven Konten, die das Event sehen dürfen: bei einem öffentlichen Event alle, bei „Nur Mitglieder“
+  nur Mitglieder. Gesperrte Konten und der Vorstand selbst bekommen nichts. Wer das Thema „Helferdienste“ ausschaltet, auch nicht.
+- Die Meldung führt zur **Event-Seite** und bittet, sich bei der Leitung zu melden. Eingeteilt wird weiter nur im Plan.
+- Je Event geht **höchstens ein Aufruf am Tag** hinaus. Entwürfe, abgesagte und vorbei Events stehen nicht in der Liste.
+- Veranstaltungen aus Dolibarr laufen wie bisher (nur an Mitglieder, „Ich helfe“ unter **Helfen**). Website und Dolibarr kennen
+  keine gemeinsame Kennung. Hat ein Event beides, stehen beide Einträge da.
+
 ## „Mein Dienst“ für Helfer
 
 - Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`). In der App öffnen Glocke und
@@ -425,5 +443,4 @@ zeigt ein Bildschirm in der Halle, wer gerade wo ist – nur mit dem Anzeige-Sch
 **Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
 offener Wunsch ist dann erledigt.
 
-**Was kommt noch?** „Geleistet“ in der App und der Helfer-Aufruf aus den Lücken im Plan (Stufe 4). „Mein Dienst“ gibt es
-auch in der App.
+**Was kommt noch?** „Geleistet“ in der App. „Mein Dienst“ gibt es auch in der App.

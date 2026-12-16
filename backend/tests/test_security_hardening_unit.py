@@ -149,7 +149,19 @@ def test_internal_nginx_uses_one_nonce_based_csp_without_external_fonts():
     # 7 Blöcke plus die zwei für Uploads von der Platte und ihren Rückfall (#232), der für die Teilen-Bilder (#1412) und der
     # für den persönlichen Kalender-Link ohne Zugriffsprotokoll (#1189). Dazu die Update-Prüfung der App (#1002): ihr Block
     # lässt das „no-store“ von /api/ weg, damit sie kurz zwischenspeicherbar ist - nginx erbt add_header dann nicht, also
-    # stehen die Sicherheits-Kopfzeilen dort noch einmal.
-    assert nginx.count("add_header Content-Security-Policy $tls_content_security_policy always;") == 13
+    # stehen die Sicherheits-Kopfzeilen dort noch einmal. Ebenso im Block für das Mini-Spiel der 404-Seite (#3018).
+    assert nginx.count("add_header Content-Security-Policy $tls_content_security_policy always;") == 14
     assert 'meta name="csp-nonce" content="$request_id"' in nginx
     assert "fonts.googleapis.com" not in css
+
+
+def test_internal_nginx_caches_only_existing_hashed_assets_for_a_year():
+    # #3024: ein 404 für einen alten Baustein-Namen darf nicht ein Jahr im Browser oder bei Cloudflare hängen.
+    nginx = (Path(__file__).resolve().parents[2] / "frontend" / "nginx.conf").read_text(encoding="utf-8")
+    assert "map $status $tls_asset_cache_control {" in nginx
+    block = nginx.split("map $status $tls_asset_cache_control {", 1)[1].split("}", 1)[0]
+    assert 'default "no-store";' in block
+    assert '200 "public, max-age=31536000, immutable";' in block
+    assets = nginx.split("location ~* \\.(js|mjs|css|woff2?|ttf|eot|otf)$ {", 1)[1].split("}", 1)[0]
+    assert "add_header Cache-Control $tls_asset_cache_control always;" in assets
+    assert "immutable" not in assets

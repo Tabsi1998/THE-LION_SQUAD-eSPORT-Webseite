@@ -115,7 +115,7 @@ export function ModerationStandingCard({ compact = false }) {
         </details>
       )}
       {compact && (
-        <Link to="/mein-bereich/rechnungen?tab=strafen" data-testid="standing-more" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center px-4 py-2 rounded-sm tls-type-label">Details und Einspruch</Link>
+        <Link to="/einstellungen/rechnungen?tab=strafen" data-testid="standing-more" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center px-4 py-2 rounded-sm tls-type-label">Details und Einspruch</Link>
       )}
     </section>
   );

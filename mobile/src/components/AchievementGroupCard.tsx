@@ -10,7 +10,7 @@ import { MedalTap } from "../achievements/MedalTap";
 import { TierPath } from "../achievements/path/TierPath";
 import { sceneProps } from "../achievements/scenes";
 import { tapAward } from "../achievements/tap";
-import { colors, radius } from "../theme";
+import { colors, radius, numeric, typeScale } from "../theme";
 import { Card } from "./Card";
 
 // Eine Erfolgsgruppe im Profil (#218, Erfolge II E13 #623): die Medaille der höchsten erreichten Stufe
@@ -166,19 +166,19 @@ const styles = StyleSheet.create({
   title: { flex: 1, minWidth: 0, gap: 4 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   name: { color: colors.white, fontWeight: "800", fontSize: 15, flexShrink: 1 },
-  level: { fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
+  level: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
   muted: { color: colors.muted, fontSize: 12 },
   track: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
   tiers: { marginTop: 12, gap: 8 },
   tierRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", borderRadius: radius.md, padding: 8 },
   tierText: { flex: 1, minWidth: 0, gap: 3 },
-  tierLevel: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
-  points: { color: colors.muted, fontSize: 12, fontWeight: "800" },
-  rarity: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8 },
+  tierLevel: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
+  points: { ...numeric, color: colors.muted, fontSize: 12, fontWeight: "800" },
+  rarity: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   action: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 5 },
   actionOn: { borderColor: "rgba(255,215,0,0.6)", backgroundColor: "rgba(255,215,0,0.1)" },
   actionOff: { opacity: 0.35 },
-  actionText: { color: colors.muted, fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
+  actionText: { color: colors.muted, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 },
 });

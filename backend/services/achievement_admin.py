@@ -466,8 +466,15 @@ async def xp_caps(db, user_id: str) -> dict:
     counts: dict[str, int] = {}
     async for row in db.xp_events.find({"user_id": user_id, "day": day}, {"_id": 0, "source": 1}):
         counts[row["source"]] = counts.get(row["source"], 0) + 1
+    # Discord (#2237): Betrag und Deckel kommen aus den Vorgaben im Admin; der Deckel zählt XP, hier Gutschriften.
+    from services import discord_xp
+    discord = discord_xp.config(await db.settings.find_one({"id": "discord"}, {"_id": 0, "activity_xp": 1}))
+    overrides = {
+        "discord_message": (discord["message_xp"], discord["message_cap"] // max(1, discord["message_xp"]) if discord["message_xp"] else 0),
+        "discord_voice": (discord["voice_xp"], discord["voice_cap"] // max(1, discord["voice_xp"]) if discord["voice_xp"] else 0),
+    }
     rows = []
-    for source, (amount, cap) in xp.SOURCES.items():
+    for source, (amount, cap) in {**xp.SOURCES, **overrides}.items():
         if cap is None and counts.get(source, 0) == 0:
             continue
         rows.append({"source": source, "xp": amount, "cap": cap, "used": counts.get(source, 0), "full": cap is not None and counts.get(source, 0) >= cap})

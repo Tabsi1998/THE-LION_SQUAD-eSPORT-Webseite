@@ -96,7 +96,10 @@ async def unregister(flow, cup, who, registration):
 
 async def set_status(flow, lead, cup, registration, status):
     flow.act_as(lead)
-    response = await flow.put(f"/api/tournaments/{cup['id']}/registrations/{registration['id']}", json={"status": status})
+    # Die Turniere hier sind oft auf einen Platz beschränkt, damit es eine Warteliste gibt - die Leitung bestätigt bewusst
+    # darüber hinaus (#2904); um die Höchstzahl geht es in test_registration_overbooking_flow.
+    response = await flow.put(f"/api/tournaments/{cup['id']}/registrations/{registration['id']}",
+                              json={"status": status, "allow_overbooking": True})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -245,7 +248,9 @@ async def test_leitung_bestaetigt_wieder_ohne_storno_kein_prueffall(flow, fake):
 
 async def checkin_status(flow, lead, cup, registration, status):
     flow.act_as(lead)
-    response = await flow.post(f"/api/tournaments/{cup['id']}/registrations/{registration['id']}/checkin", json={"status": status})
+    # Wie ``set_status``: auf einen Platz beschränkt, die Leitung bestätigt bewusst darüber hinaus (#2938).
+    response = await flow.post(f"/api/tournaments/{cup['id']}/registrations/{registration['id']}/checkin",
+                               json={"status": status, "allow_overbooking": True})
     assert response.status_code == 200, response.text
     return response.json()
 

@@ -1,5 +1,6 @@
 """User profile + admin user management routes."""
 from services.brand_colors import brand_or_default
+from services import game_plaque
 import logging
 import os
 import secrets
@@ -858,12 +859,13 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
         t_map = {t["id"]: t for t in tournaments_raw if await sees_listed_tournament(profile_scope, t)}
         game_ids = list({t.get("game_id") for t in t_map.values() if t.get("game_id")})
         games = await db.games.find(
-            {"id": {"$in": game_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "kind": 1, "parent_game_id": 1, "short_name": 1}).to_list(200)
+            {"id": {"$in": game_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "kind": 1, "parent_game_id": 1, "short_name": 1, "plaque_color": 1}).to_list(200)
         parent_ids = list({g.get("parent_game_id") for g in games if g.get("parent_game_id")})
         parents = {}
         if parent_ids:
             parents = {g["id"]: g for g in await db.games.find({"id": {"$in": parent_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "short_name": 1}).to_list(200)}
         for g in games:
+            game_plaque.attach(g)  # Spiel-Plakette (#1317)
             parent = parents.get(g.get("parent_game_id"))
             name = (g.get("name") or "").strip()
             parent_name = ((parent or {}).get("name") or "").strip()
@@ -1037,7 +1039,7 @@ async def _check_game_id_formats(db, user_id: str, game_ids: dict | None) -> Non
 # Die Felder unter Einstellungen → Privatsphäre (#2338): wer eines davon selbst speichert, hat sich um seine
 # Privatsphäre gekümmert („Datenbewusst“).
 PRIVACY_SETTING_FIELDS = frozenset({
-    "privacy_public_profile", "privacy_achievements_public", "privacy_season_finds_public",
+    "privacy_public_profile", "privacy_achievements_public", "privacy_rank_ups_public", "privacy_season_finds_public",
     "privacy_friends_see_registrations", "privacy_members_see_internal", "profile_visibility", "dm_privacy",
 })
 
@@ -1192,7 +1194,7 @@ async def admin_update_user(user_id: str, body: AdminProfileReset,
         await create_user_notification(
             user_id, title="Dein Profil wurde angepasst",
             body=f"Die Vereinsverwaltung hat zurückgesetzt: {labels}. Grund: {body.reason}",
-            url="/profile", kind="moderation", meta={"fields": fields},
+            url="/mein-bereich/profil", kind="moderation", meta={"fields": fields},
         )
     except Exception:  # noqa: BLE001 - die Meldung darf das Zurücksetzen nicht aufhalten
         logger.exception("Benachrichtigung zum Profil-Zurücksetzen fehlgeschlagen")

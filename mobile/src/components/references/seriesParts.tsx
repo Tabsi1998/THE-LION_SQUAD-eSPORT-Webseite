@@ -8,7 +8,7 @@ import { dataSourceHint, type DataSource } from "../../lib/seriesDataSource";
 import { partnerHead, partnerPath, type PartnerBadge, type SeasonPartners } from "../../lib/seriesPartners";
 import { dayLabel } from "../../lib/seriesFormat";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
-import { colors, roles, surfaces } from "../../theme";
+import { colors, roles, surfaces, numeric, typeScale } from "../../theme";
 import { MediaImage } from "../MediaImage";
 import { Body, Muted } from "../Text";
 import { ink } from "./parts";
@@ -215,7 +215,7 @@ export function PartnerHostBadge({ partner }: { partner: PartnerBadge | null | u
 }
 
 const styles = StyleSheet.create({
-  state: { borderRadius: 4, fontSize: 11, fontWeight: "800", letterSpacing: 0.9, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 2, textTransform: "uppercase" },
+  state: { borderRadius: 4, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 0.9, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 2, textTransform: "uppercase" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { alignItems: "center", backgroundColor: surfaces.s2, borderColor: "rgba(255,255,255,0.1)", borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 30, paddingHorizontal: 10 },
   chipToday: { borderColor: "rgba(255,215,0,0.45)" },
@@ -223,16 +223,16 @@ const styles = StyleSheet.create({
   chipText: { color: ink.soft, fontSize: 12, fontWeight: "700" },
   chipCancelled: { color: ink.muted, textDecorationLine: "line-through" },
   chipTime: { color: ink.quiet, fontSize: 12, fontVariant: ["tabular-nums"] },
-  noScore: { color: "rgba(253,230,138,0.85)", fontSize: 12 },
+  noScore: { ...numeric, color: "rgba(253,230,138,0.85)", fontSize: 12 },
   notice: { backgroundColor: "rgba(255,159,67,0.06)", borderColor: "rgba(255,159,67,0.3)", borderRadius: 8, borderWidth: 1, gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
   noticeRow: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
   noticeText: { color: ink.second, flex: 1, fontSize: 13, lineHeight: 18 },
   successor: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, minHeight: 32 },
   successorText: { color: colors.cyan, fontSize: 13, fontWeight: "700" },
-  adjustment: { fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "800", textDecorationLine: "underline", textDecorationStyle: "dotted" },
+  adjustment: { fontSize: typeScale.label, fontVariant: ["tabular-nums"], fontWeight: "800", textDecorationLine: "underline", textDecorationStyle: "dotted" },
   partners: { gap: 6 },
   hostRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  hostLabel: { color: ink.quiet, fontSize: 11, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
+  hostLabel: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
   host: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 36 },
   hostLogo: { backgroundColor: "transparent", borderWidth: 0, height: 28, width: 72 },
   hostName: { color: ink.text, fontSize: 14, fontWeight: "700" },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   contributor: { color: ink.second, fontSize: 13 },
   badge: { alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.12)", borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 5, maxWidth: "100%", paddingHorizontal: 8, paddingVertical: 2 },
   badgeLogo: { backgroundColor: "transparent", borderWidth: 0, height: 14, width: 28 },
-  badgeName: { color: ink.soft, flexShrink: 1, fontSize: 11, fontWeight: "700" },
-  badgeTail: { color: ink.quiet, fontSize: 11 },
+  badgeName: { color: ink.soft, flexShrink: 1, fontSize: typeScale.label, fontWeight: "700" },
+  badgeTail: { color: ink.quiet, fontSize: typeScale.label },
   pressed: { opacity: 0.72 },
 });

@@ -3,16 +3,18 @@ import { RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
+import { wordFor } from "@/lib/adminWords";
 
 // Kanal je Zweck und Schalter je Ereignis (#300, #566): der Bot schickt alles. Öffentliche Ziele
 // fallen ohne eigenen Kanal auf „Community“ zurück; Vorstand und Betrieb sind privat und fallen nie
 // zurück - fehlt ihr Kanal, wird nichts gesendet. Bot aus = keine Meldung, kein Webhook-Rückfall.
 
-const TARGET_ORDER = ["community", "news", "events", "members", "board", "ops", "test"];
+const TARGET_ORDER = ["community", "news", "events", "rank_ups", "members", "board", "ops", "test"];
 const TARGET_HINTS = {
   community: "Standard für alles Öffentliche: Turnier-Meldungen (je Turnier ein Thread), Fast-Lap-Bestzeiten – und News und Events ohne eigenen Kanal.",
   news: "Veröffentlichte News.",
   events: "Angekündigte Events, Fast-Lap-Bestzeiten und Turnier-Meldungen: je Turnier eine Meldung im Kanal, alles Weitere im Thread darunter – Check-in, live, Bracket, Endstand.",
+  rank_ups: "Neue Löwenränge: „GG … – ab heute Goldmähne!“, mehrere Aufstiege in zehn Minuten in einer Meldung, ohne Ping. Ohne eigenen Kanal geht es an Community.",
   board: "Privat: neue Mitgliedsanträge und Kontaktanfragen – ohne Namen – und, wenn eingeschaltet, interne News und Events (nur Titel, Zeit und Ort). Ohne eigenen Kanal wird nichts gesendet.",
   ops: "Privat: rote Auto-Checks und neue Serverfehler (Betrieb & Logs → Alarme). Ohne eigenen Kanal wird nichts gesendet.",
   test: "Privat: Probe-Meldungen aus der Vorschau unten, mit Vermerk „Test“ (etwa #bot-test). Ohne eigenen Kanal wird nichts gesendet – nie in einen anderen Kanal.",
@@ -200,7 +202,7 @@ export function DiscordTargets() {
               <label className="flex items-center gap-2 tls-type-small">
                 <input type="checkbox" checked={!!event.enabled} disabled={!!busy} onChange={(e) => toggleEvent(event.key, e.target.checked)} className="accent-brand" />
                 <span>{event.label}</span>
-                <span className="tls-type-label text-quiet">{status[event.target]?.label || event.target}</span>
+                <span className="tls-type-label text-quiet">{wordFor(status, event.target)}</span>
               </label>
               {event.routable ? (
                 <div className="pl-6 space-y-1">

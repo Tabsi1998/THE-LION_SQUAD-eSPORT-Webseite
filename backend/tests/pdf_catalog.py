@@ -1,0 +1,300 @@
+"""Alle PDFs, die die Website selbst baut (#3089) - mit erfundenen Probedaten, ohne Datenbank.
+
+Eine Quelle für zwei Dinge:
+
+- ``test_pdf_style_unit.py`` prüft, dass jedes PDF hier über den gemeinsamen Stil (``services/pdf_style``) läuft und
+  dass kein Baustein aus ``pdf_service``/``print_layouts`` hier fehlt.
+- ``scripts/pdf_previews.py`` rastert jedes PDF zu einer PNG-Vorschau (Vorher/Nachher im PR, Vorlage für Design).
+
+Nicht hier: Rechnungen, Belege und Statuten kommen fertig aus Dolibarr und werden unverändert durchgereicht; die
+Sponsoring-Mappe ist eine hochgeladene Datei.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Callable
+
+from PIL import Image
+
+BRANDING = {
+    "domain": "lionsquad.at",
+    "logo_url": "/assets/brand/tls-wordmark.png",
+    "qr_logo_url": "/assets/brand/tls-mascot.png",
+}
+SPONSORS = [
+    {"name": "Probe-Partner Eins"},
+    {"name": "Probe-Partner Zwei"},
+    {"name": "Probe-Partner Drei"},
+]
+TOURNAMENT = {
+    "id": "t1",
+    "slug": "probe-cup",
+    "title": "Probe-Cup • Rocket League • Winter | Sonntag",
+    "format": "league",
+}
+REGISTRATIONS = [
+    {
+        "id": "r1",
+        "display_name": "Probe-Spielerin",
+        "discord": "@probe1",
+        "status": "checked_in",
+        "team": {"name": "Probe-Löwen"},
+    },
+    {
+        "id": "r2",
+        "display_name": "Probe-Spieler",
+        "discord": "@probe2",
+        "status": "registered",
+    },
+    {"id": "r3", "display_name": "Drittes Probe-Team", "status": "waitlist"},
+]
+MATCHES = [
+    {
+        "id": "m1",
+        "match_key": "WB1",
+        "round": 1,
+        "matchday_number": 1,
+        "match_type": "duel",
+        "status": "completed",
+        "scheduled_at": "2026-09-13T19:30:00+00:00",
+        "station_label": "Station 1",
+        "slots": [
+            {"position": 1, "registration_id": "r1"},
+            {"position": 2, "registration_id": "r2"},
+        ],
+        "results": [
+            {"registration_id": "r1", "rank": 1, "score": 3},
+            {"registration_id": "r2", "rank": 2, "score": 1},
+        ],
+    }
+]
+STANDINGS = [
+    {
+        "registration_id": f"r{i}",
+        "display_name": f"Probe-Team {i}",
+        "rank": i,
+        "played": 3,
+        "points": 10 - i,
+        "score_diff": 2 - i,
+        "won": 3 - i if i < 3 else 0,
+        "drawn": 0,
+        "lost": i - 1 if i < 4 else 3,
+    }
+    for i in range(1, 5)
+]
+CERTIFICATE = {
+    "source": TOURNAMENT,
+    "row": {"display_name": "Probe-Spielerin", "rank": 1},
+    "category": "Gesamtwertung",
+    "metrics": [{"label": "Spiele", "value": "6"}, {"label": "Siege", "value": "5"}],
+}
+RULES = {
+    "title": "Regelwerk Probe-Liga",
+    "context": "Probe-Liga · Season 1",
+    "version": 3,
+    "label": "Version 3",
+    "valid_from": "2030-03-05",
+    "published_at": "2030-03-01T10:00:00+00:00",
+    "change_reason": "Neuer Pool",
+    "base_label": "Version 2",
+    "removed": [],
+    "sections": [
+        {
+            "anchor": "fairplay",
+            "title": "§ 1 Fairplay",
+            "level": 1,
+            "kind": "main",
+            "body_md": "Fair spielen. **Immer.**\n\n- Pünktlich sein\n- Ergebnisse melden",
+            "mark": None,
+        },
+        {
+            "anchor": "maps",
+            "title": "§ 2 Maps",
+            "level": 1,
+            "kind": "main",
+            "mark": "changed",
+            "body_md": "| Modus | Maps |\n| --- | --- |\n| Stellung | Hafenkante, Nebelwerk |",
+        },
+    ],
+}
+PRINT_DATA = {
+    "title": "Probe-Cup #1",
+    "kicker": "Mario Kart 8 Deluxe",
+    "label": "Turnier",
+    "date_line": "So 31.01.2027",
+    "time_line": "ab 13:30",
+    "place_line": "Probe-Halle, Probedorf",
+    "message": "Ein Nachmittag voller Rennen – anmelden, mitfahren, gewinnen.",
+    "program": [("13:00", "Check-in"), ("13:30", "Start"), ("16:00", "Finale")],
+    "url": "https://lionsquad.at/tournaments/probe-cup",
+    "url_label": "lionsquad.at/tournaments/probe-cup",
+    "socials": ["Instagram", "Discord"],
+    "sponsors": [{"name": "Probe-Partner Eins", "path": None}],
+    "facts": [
+        ("So 31.01.", "Datum"),
+        ("13:30", "Start"),
+        ("Probedorf", "Ort"),
+        ("32", "Plätze"),
+    ],
+}
+
+
+def _photo() -> Image.Image:
+    image = Image.new("RGB", (2400, 1600), (40, 90, 120))
+    for x in range(0, 2400, 200):
+        image.paste((200, 160, 60), (x, 0, x + 80, 1600))
+    return image
+
+
+def _sponsor_report(info_only: bool = False) -> dict:
+    from services import sponsor_report
+
+    today = date(2026, 9, 25)
+    sponsor = {
+        "id": "s1",
+        "name": "Probe-Partner GmbH",
+        "tier": "gold",
+        "contract_start": "2026-01-01",
+        "contract_end": "2026-12-31",
+        "contact_name": "Erika Beispiel",
+    }
+    draft = sponsor_report.default_draft(
+        sponsor,
+        {"numbers": [{"value": "1.200", "label": "Besucher am Probe-Turnier"}]},
+        today,
+    )
+    draft["info_only"] = info_only
+    proof = {
+        "start": "2026-01-01",
+        "end": "2026-12-31",
+        "until": "2026-09-25",
+        "placements": [],
+        "rounds": [],
+        "tournaments": [],
+        "events": [
+            {"key": f"event:{i}", "name": f"Probe-LAN {i}", "day": "2026-03-14"}
+            for i in range(4)
+        ],
+    }
+    club = {
+        "name": "Probeverein",
+        "address": ["Probestraße 1", "1234 Probedorf"],
+        "zvr": "000000000",
+    }
+    benefits = [
+        {
+            "label": "Logo auf der Sponsoring-Seite",
+            "group": "Website",
+            "tiers": ["gold", "silver", "bronze"],
+        },
+        {
+            "label": "Logo auf Rollups",
+            "group": "Print & Merchandise",
+            "tiers": ["gold"],
+        },
+    ]
+    return sponsor_report.document(
+        sponsor=sponsor,
+        draft=draft,
+        proof_data=proof,
+        items=[],
+        counted={"members": 42},
+        labels={"members": "Mitglieder"},
+        benefits=benefits,
+        price_state={"by_tier": {}},
+        club=club,
+        now=today,
+        club_reach=[
+            "Unsere Website erschien 12.400-mal in den Google-Suchergebnissen, 830 Besuche kamen von dort.",
+            "6 Turniere des Vereins mit zusammen 140 Anmeldungen.",
+        ],
+    )
+
+
+def builders() -> dict[str, Callable[[], bytes]]:
+    """Name der Vorschau -> baut das PDF. Neue PDFs gehören hier hinein; der Stil-Test vermisst sonst den Baustein."""
+    import pdf_service as p
+    from services import print_layouts as pl
+
+    reg_map = {r["id"]: r for r in REGISTRATIONS}
+    kw = {"pdf_sponsors": SPONSORS, "pdf_branding": BRANDING}
+    return {
+        "turnier-teilnehmer": lambda: p.pdf_participants(
+            TOURNAMENT, REGISTRATIONS, **kw
+        ),
+        "turnier-checkin": lambda: p.pdf_checkin(TOURNAMENT, REGISTRATIONS, **kw),
+        "turnier-matchplan": lambda: p.pdf_matches(TOURNAMENT, MATCHES, reg_map, **kw),
+        "turnier-tabelle": lambda: p.pdf_standings(TOURNAMENT, STANDINGS, **kw),
+        "liga-gesamtwertung": lambda: p.pdf_league_overall(
+            "Probe-Liga",
+            [
+                {
+                    "title": "Teams",
+                    "headers": ["Platz", "Name", "S1", "S2", "Summe"],
+                    "rows": [
+                        [1, "Probe-Team 1", 10, 12, 22],
+                        [2, "Probe-Team 2", 8, "(3)", 8],
+                    ],
+                }
+            ],
+            **kw,
+        ),
+        "fastlap-rangliste": lambda: p.pdf_f1_leaderboard(
+            {"title": "Probe Fast Lap"},
+            {"name": "Probe-Strecke"},
+            [
+                {
+                    "rank": 1,
+                    "display_name": "Probe-Fahrerin",
+                    "time_str": "1:31.204",
+                    "attempts": 4,
+                },
+                {
+                    "rank": 2,
+                    "display_name": "Probe-Fahrer",
+                    "time_str": "1:31.877",
+                    "gap_str": "+0.673",
+                    "attempts": 6,
+                },
+            ],
+            **kw,
+        ),
+        "stationsschilder": lambda: p.pdf_station_signs(
+            TOURNAMENT,
+            [{"name": "Station 1", "device_type": "PC", "notes": "Discord offen"}],
+            **kw,
+        ),
+        "urkunde": lambda: p.pdf_certificates([CERTIFICATE], **kw),
+        "qr-schild": lambda: p.pdf_qr_sign(
+            TOURNAMENT["title"],
+            "https://lionsquad.at/tournaments/probe-cup",
+            subtitle="Anmeldung",
+            eyebrow="Turnier-Anmeldung",
+            **kw,
+        ),
+        "liga-regelwerk": lambda: p.pdf_league_rules(RULES, pdf_branding=BRANDING),
+        "sponsor-bericht-auskunft": lambda: p.pdf_sponsor_report(
+            _sponsor_report(info_only=True), pdf_branding=BRANDING
+        ),
+        "sponsor-bericht": lambda: p.pdf_sponsor_report(
+            _sponsor_report(), pdf_branding=BRANDING
+        ),
+        "druck-flyer-a6": lambda: pl.event_flyer(
+            {**PRINT_DATA, "photo": _photo()}, "a6"
+        )[0],
+        "druck-plakat-a3": lambda: pl.poster({**PRINT_DATA, "photo": _photo()}, "a3")[
+            0
+        ],
+        "druck-aufsteller": lambda: pl.station_stands(
+            {**PRINT_DATA, "photo": None},
+            [{"name": "1", "notes": "Controller zurücklegen"}],
+        )[0],
+    }
+
+
+# Bausteine, die eine Abkürzung eines anderen sind und deshalb keinen eigenen Eintrag brauchen.
+COVERED_ELSEWHERE = {
+    "pdf_certificate": "pdf_certificates",
+    "pdf_rules_inline": "kein PDF, nur Textauszeichnung",
+}

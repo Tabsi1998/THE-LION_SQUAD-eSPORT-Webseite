@@ -107,7 +107,7 @@ export function entryPeople(entry) {
 
 export function entryTitle(entry) {
   if (entry.kind === "solo") return entryPeople(entry)[0] || "Einzelstarter";
-  return entry.team_name || "THE LION SQUAD";
+  return entry.team_name || "THE LION SQUAD"; // vereinsname: ok – Teamname
 }
 
 export function gameKey(item) {

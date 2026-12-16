@@ -158,7 +158,7 @@ test("statt der Verwaltung steht im Menü „2FA einrichten“ - mit dem Weg zur
   const view = renderLayout();
   const hint = screen.getByTestId("admin-nav-mfa-setup");
   expect(hint).toHaveTextContent("2FA einrichten");
-  expect(hint).toHaveAttribute("href", "/mein-bereich/konto?mfa=required&next=%2Fadmin%2Fmoderation");
+  expect(hint).toHaveAttribute("href", "/einstellungen/konto?mfa=required&next=%2Fadmin%2Fmoderation");
   expect(screen.queryByTestId("admin-nav-tournaments")).toBeNull();
   expect(screen.getByTestId("admin-nav-moderation")).toBeInTheDocument();
   view.unmount();
@@ -174,6 +174,24 @@ test("statt der Verwaltung steht im Menü „2FA einrichten“ - mit dem Weg zur
   renderLayout("/admin/tournaments");
   expect(screen.queryByTestId("admin-nav-mfa-setup")).toBeNull();
   expect(screen.getByTestId("admin-nav-tournaments")).toBeInTheDocument();
+  authState.user = null;
+});
+
+test("Zwei-Faktor nur empfohlen (#2954): Verwaltung offen, Hinweis statt Sperre", () => {
+  const relaxed = { ...LEAD, mfa_enabled: false, auth_mfa_verified: false, admin_mfa_enforced: false };
+  authState.user = relaxed;
+  const view = renderLayout("/admin/tournaments");
+  expect(screen.queryByTestId("admin-nav-mfa-setup")).toBeNull();
+  expect(screen.getByTestId("admin-nav-tournaments")).toBeInTheDocument();
+  const hint = screen.getByTestId("admin-nav-mfa-recommended");
+  expect(hint).toHaveTextContent("2FA empfohlen");
+  expect(hint).toHaveAttribute("href", "/einstellungen/konto?mfa=recommended&next=%2Fadmin%2Ftournaments");
+  view.unmount();
+
+  // Mit eingerichteter Zwei-Faktor-Anmeldung kein Hinweis mehr.
+  authState.user = { ...relaxed, mfa_enabled: true, auth_mfa_verified: true };
+  renderLayout("/admin/tournaments");
+  expect(screen.queryByTestId("admin-nav-mfa-recommended")).toBeNull();
   authState.user = null;
 });
 

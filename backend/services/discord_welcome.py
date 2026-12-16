@@ -16,17 +16,21 @@ from services.brand_colors import BRAND_INT
 import hashlib
 
 from models import now_utc
+from services.discord_style import LINKTREE_URL
 
 COLLECTION = "discord_welcomes"
 MAX_TEXT = 1500
+MAX_IMAGE = 500
 DEFAULT_TEXT = (
     "Hallo {name}, schön, dass du da bist! 🦁\n\n"
-    "Wir sind {verein} – ein eSports-Verein mit Turnieren, Events und einer Community, die gemeinsam zockt. "
-    "Alle Termine, Turniere und Ergebnisse stehen auf unserer Website.\n\n"
+    "Wir sind {verein} – ein eSports-Verein mit Turnieren, Events und der Fast Lap Challenge. "
+    "Komm in die Community: Alle Termine, Turniere und Ergebnisse stehen auf unserer Website, alle Links findest du "
+    "gesammelt unter „Alle Links“.\n\n"
     "Tipp: Verknüpfe dein Discord-Konto mit der Website (Profil → Socials). Dann bekommst du deine Vereinsrollen, "
     "deine Nachrichten zählen für Erfolge, und auf Wunsch kommen Benachrichtigungen als Direktnachricht."
 )
-BUTTONS = [{"label": "Auf der Website anmelden", "url": "/register"}, {"label": "Konto verknüpfen", "url": "/profile?tab=socials"}]
+BUTTONS = [{"label": "Auf der Website anmelden", "url": "/register"}, {"label": "Konto verknüpfen", "url": "/mein-bereich/profil?tab=socials"},
+           {"label": "Alle Links", "url": LINKTREE_URL}]
 # Ein Ergebnis, nach dem dieselbe Person nie wieder eine Willkommensnachricht bekommt.
 FINAL_OUTCOMES = ("pending", "sent", "dm_closed")
 OUTCOME_LABELS = {"sent": "gesendet", "dm_closed": "Direktnachrichten zu", "error": "Fehler"}
@@ -35,7 +39,17 @@ OUTCOME_LABELS = {"sent": "gesendet", "dm_closed": "Direktnachrichten zu", "erro
 def welcome_settings(settings: dict | None) -> dict:
     stored = (settings or {}).get("welcome") or {}
     text = str(stored.get("text") or "").strip()
-    return {"enabled": bool(stored.get("enabled")), "text": text or DEFAULT_TEXT, "custom": bool(text)}
+    return {"enabled": bool(stored.get("enabled")), "text": text or DEFAULT_TEXT, "custom": bool(text),
+            "image": clean_image(stored.get("image"))}
+
+
+def clean_image(value) -> str:
+    """Bild unter der Nachricht (#2785, z. B. der Willkommen-Hintergrund der Markenlinie): volle https-Adresse oder ein
+    Pfad der Website (``/api/static/…``) - sonst keins."""
+    image = str(value or "").strip()
+    if len(image) > MAX_IMAGE or not (image.startswith("https://") or (image.startswith("/") and not image.startswith("//"))):
+        return ""
+    return image
 
 
 def person_key(discord_user_id) -> str:
@@ -54,13 +68,16 @@ async def _club_name(db) -> str:
     return str(branding.get("club_name") or branding.get("site_name") or CLUB_NAME)
 
 
-async def render(db, text: str, name: str = "") -> dict:
+async def render(db, text: str, name: str = "", image: str = "") -> dict:
     """Embed und Knöpfe für Discord - Vorschau, Test und Versand gehen alle hier durch."""
     from discord_service import build_embed, resolve_buttons
+    from services.discord_style import house_style
 
     message = welcome_message(text, name=name, club=await _club_name(db))
-    embed = await build_embed(message["title"], message["description"], color=message["color"], url=message["url"])
-    return {"embed": embed, "buttons": await resolve_buttons(message["buttons"])}
+    embed = await build_embed(message["title"], message["description"], color=message["color"], url=message["url"],
+                              image_url=clean_image(image) or None)
+    # Vorschau zeigt den Vereinsstil wie in Discord (#2785); beim Senden ändert das zweite Anwenden nichts mehr.
+    return {"embed": await house_style(embed), "buttons": await resolve_buttons(message["buttons"])}
 
 
 async def greet(db, discord_user_id, name: str = "", *, is_bot: bool = False) -> dict:
@@ -78,7 +95,7 @@ async def greet(db, discord_user_id, name: str = "", *, is_bot: bool = False) ->
         return {"ok": False, "reason": "already_greeted"}
     stamp = now_utc().isoformat()
     await db[COLLECTION].update_one({"key": key}, {"$set": {"outcome": "pending", "updated_at": stamp}, "$setOnInsert": {"created_at": stamp}}, upsert=True)
-    rendered = await render(db, cfg["text"], name)
+    rendered = await render(db, cfg["text"], name, cfg["image"])
     try:
         result = await bot.send_dm(str(discord_user_id), rendered["embed"], buttons=rendered["buttons"])
     except Exception as exc:  # noqa: BLE001 - ein Beitritt darf nie an Discord scheitern
@@ -94,11 +111,11 @@ async def welcome_status(db, settings: dict | None = None) -> dict:
     cfg = welcome_settings(settings)
     counts = {key: await db[COLLECTION].count_documents({"outcome": key}) for key in OUTCOME_LABELS}
     last = await db[COLLECTION].find_one({"outcome": {"$in": list(OUTCOME_LABELS)}}, {"_id": 0, "updated_at": 1}, sort=[("updated_at", -1)])
-    return {**cfg, "default_text": DEFAULT_TEXT, "max_length": MAX_TEXT, "preview": await render(db, cfg["text"], "Paula"),
+    return {**cfg, "default_text": DEFAULT_TEXT, "max_length": MAX_TEXT, "preview": await render(db, cfg["text"], "Paula", cfg["image"]),
             "stats": {**counts, "last_at": (last or {}).get("updated_at")}}
 
 
-async def send_test(db, admin: dict, text: str | None = None) -> dict:
+async def send_test(db, admin: dict, text: str | None = None, image: str | None = None) -> dict:
     """„An mich senden“: die Nachricht als Direktnachricht an das eigene verknüpfte Konto - zählt nicht, merkt nichts."""
     from discord_service import REASON_TEXTS
     from services.discord_runtime import bot
@@ -108,7 +125,8 @@ async def send_test(db, admin: dict, text: str | None = None) -> dict:
     if not discord_id:
         return {"ok": False, "reason": "not_linked", "error": REASON_TEXTS["not_linked"]}
     cfg = welcome_settings(await db.settings.find_one({"id": "discord"}, {"_id": 0, "welcome": 1}))
-    rendered = await render(db, (text or "").strip() or cfg["text"], str(admin.get("display_name") or admin.get("username") or ""))
+    rendered = await render(db, (text or "").strip() or cfg["text"], str(admin.get("display_name") or admin.get("username") or ""),
+                            cfg["image"] if image is None else image)
     try:
         result = await bot.send_dm(discord_id, rendered["embed"], buttons=rendered["buttons"])
     except Exception as exc:  # noqa: BLE001

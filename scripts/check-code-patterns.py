@@ -133,6 +133,13 @@ BUYER_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "Bestellen (#1714): Positionen nur aus dem eigenen Warenkorb, Schlüssel je Konto, Ratenlimit.",
     ("GET", "/api/shop/orders/mine/{order_id}", _BUYER_FILE):
         "Zusammenfassung der eigenen Bestellung (#1714) - fremde Bestellungen sind 404.",
+    ("GET", "/api/shop/checkout/mockups", _BUYER_FILE): "Stand der eigenen Gamertag-Mockups der Kasse (#1710).",
+    ("POST", "/api/shop/checkout/mockups", _BUYER_FILE):
+        "Gamertag-Mockups für den eigenen Warenkorb anfordern (#1710) - je Konto gedrosselt und gedeckelt.",
+    ("GET", "/api/shop/checkout/mockups/{mockup_id}/{view}/{name}", _BUYER_FILE):
+        "Bild des eigenen Gamertag-Mockups (#1710) - fremde sind 404.",
+    ("POST", "/api/shop/products/{slug}/preview", _BUYER_FILE):
+        "Druckbild mit dem eigenen Gamertag (#1712) - nur Mitglieder, nichts wird abgelegt, Ratenlimit.",
 }
 
 # Shop-Seiten (#1712): Liste und Produktseite - nur lesend, am Shop-Zugang je Stufe (bei „Öffentlich“ auch Gäste), ohne
@@ -144,6 +151,8 @@ CATALOG_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "Shop-Liste (#1712): veröffentlichte Produkte, die die Person sehen darf - Mitgliederprodukte nur für Mitglieder.",
     ("GET", "/api/shop/products/{slug}", _CATALOG_FILE):
         "Produktseite (#1712): nicht sichtbare Produkte sind 404, Preise vom Server, keine Einkaufsdaten.",
+    ("GET", "/api/shop/products/{slug}/images/{image_id}/{name}", _CATALOG_FILE):
+        "Produktbild (#1710): nur freigegebene Bilder sichtbarer Produkte - sonst 404 wie die Produktseite.",
 }
 
 

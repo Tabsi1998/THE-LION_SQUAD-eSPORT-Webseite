@@ -217,3 +217,132 @@ test("Laden scheitert: Hinweis und erneut laden", async () => {
   fireEvent.click(screen.getByText("Erneut laden"));
   expect(await screen.findByTestId("sponsor-report-status")).toBeInTheDocument();
 });
+
+// ---------------------------------------------------------------- Reichweite in Zahlen (#1955)
+const REACH = {
+  start: "2026-01-01", until: "2026-09-25", has_link: true, on_tv: true,
+  clicks: { total: 42, by_source: { home: 30, footer: 12 }, measured_since: "2024-12-01" },
+  views: { total: 120, by_source: { "sponsors-page": 100, event: 20 }, measured_since: "2026-06-01" },
+  airtime: {
+    seconds: 5400, measured_since: "2026-05-02",
+    rows: [
+      { key: "airtime:t:t1", kind: "tournament", name: "Mario Kart Cup", event: "", day: "2026-05-02", seconds: 2700 },
+      { key: "airtime:t:t5", kind: "tournament", name: "Sommer-Cup", event: "Sommerfest", day: "2026-07-01", seconds: 1800 },
+      { key: "airtime:e:e6", kind: "event", name: "Sommerfest", event: "", day: "2026-07-01", seconds: 900 },
+      { key: "airtime:t:t9", kind: "tournament", name: "Kurz", event: "", day: "2026-08-01", seconds: 30 },
+    ],
+  },
+  previous: { clicks: 20, seconds: null },
+};
+
+test("Reichweite: Klicks und Bildzeit je Turnier/Event sehen und per Haken aus dem PDF nehmen", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, proof: { ...VIEW.proof, reach: REACH } } });
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-leistungen"));
+  const reach = screen.getByTestId("sponsor-report-reach");
+  expect(reach).toHaveTextContent("42 Klicks auf die Website über das Logo");
+  expect(reach).toHaveTextContent("Startseite 30 · Fußzeile 12");
+  expect(reach).toHaveTextContent("Bildzeit am TV: 1 Std. 30 Min.");
+  expect(reach).toHaveTextContent("Sommer-Cup · Sommerfest: 30 Min.");
+  // Unter einer Minute steht nichts - wie im PDF.
+  expect(reach).not.toHaveTextContent("Kurz");
+  expect(reach).toHaveTextContent("Vorjahresvergleich: 20 Klicks");
+  expect(reach).toHaveTextContent("Logo 120-mal im Bild (Sponsorenseite, Event-Seiten)");
+  expect(reach).toHaveTextContent("Sponsorenseite 100 · Event-Seiten 20");
+  fireEvent.click(within(reach).getByTestId("sponsor-report-keep-reach:views"));
+
+  fireEvent.click(within(reach).getByTestId("sponsor-report-keep-airtime:t:t1"));
+  expect(reach).toHaveTextContent("Bildzeit am TV: 45 Min.");
+  fireEvent.click(within(reach).getByTestId("sponsor-report-keep-reach:airtime"));
+  expect(within(reach).getByTestId("sponsor-report-keep-airtime:t:t5")).toBeDisabled();
+  fireEvent.click(within(reach).getByTestId("sponsor-report-keep-reach:previous"));
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalled());
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["reach:views", "airtime:t:t1", "reach:airtime", "reach:previous"]);
+});
+
+test("Reichweite: der Haken „Klicks“ nimmt die Klicks aus dem PDF - und wieder gesetzt sind sie zurück", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, proof: { ...VIEW.proof, reach: REACH } } });
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-leistungen"));
+  const reach = screen.getByTestId("sponsor-report-reach");
+  const clicks = within(reach).getByTestId("sponsor-report-keep-reach:clicks");
+  expect(clicks).toBeChecked();
+  fireEvent.click(clicks);
+  expect(clicks).not.toBeChecked();
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1));
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["reach:clicks"]);
+
+  fireEvent.click(clicks);
+  expect(clicks).toBeChecked();
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual([]);
+});
+
+test("Reichweite: ohne Messung der Satz des Servers statt einer Null", async () => {
+  const empty = { ...REACH, clicks: { total: 0, by_source: {}, measured_since: null }, airtime: { seconds: 0, rows: [], measured_since: null }, previous: null };
+  const notes = ["Klicks auf dein Logo zählen wir erst seit Kurzem – für diesen Zeitraum gibt es noch keine Zahl."];
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, proof: { ...VIEW.proof, reach: empty }, document: { ...(VIEW.document || {}), proof: { reach: { notes } } } } });
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-leistungen"));
+  const reach = screen.getByTestId("sponsor-report-reach");
+  expect(reach).toHaveTextContent(notes[0]);
+  expect(reach).not.toHaveTextContent("0 Klicks");
+});
+
+// Reichweite des Vereins (#3122): Sätze vom Server unter „Zahlen“, per Haken aus dem PDF - ohne Zahlen ein klarer Satz.
+test("Reichweite des Vereins: Zeilen sehen und per Haken aus dem PDF nehmen", async () => {
+  const clubReach = [
+    { key: "club:search", text: "Unsere Website erschien 2.400-mal in den Google-Suchergebnissen, 100 Besuche kamen von dort." },
+    { key: "club:tournaments", text: "2 Turniere des Vereins mit zusammen 30 Anmeldungen." },
+  ];
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, club_reach: clubReach } });
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-zahlen"));
+  const club = screen.getByTestId("sponsor-report-club-reach");
+  expect(club).toHaveTextContent("2.400-mal in den Google-Suchergebnissen");
+  fireEvent.click(within(club).getByTestId("sponsor-report-keep-club:search"));
+  expect(screen.getByTestId("sponsor-report-tab-dirty-zahlen")).toBeInTheDocument();
+  expect(screen.queryByTestId("sponsor-report-tab-dirty-leistungen")).toBeNull();
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalled());
+  expect(apiMock.post.mock.calls.at(-1)[1].excluded).toEqual(["club:search"]);
+});
+
+test("Reichweite des Vereins: ohne Zahlen ein Satz statt einer Null", async () => {
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-zahlen"));
+  expect(screen.getByTestId("sponsor-report-club-reach")).toHaveTextContent("noch keine Zahlen zur Reichweite des Vereins");
+});
+
+test("Nur Auskunft: ohne Betrag und Angebot, so geht es ans PDF", async () => {
+  renderSheet();
+  await screen.findByTestId("sponsor-report-status");
+  const panel = screen.getByRole("tabpanel", { name: "Eckdaten" });
+  expect(within(panel).getByTestId("sponsor-report-current-amount")).toBeInTheDocument();
+  fireEvent.click(within(panel).getByTestId("sponsor-report-info-only"));
+  expect(within(panel).queryByTestId("sponsor-report-current-amount")).toBeNull();
+  expect(screen.getByTestId("sponsor-report-tab-dirty-eckdaten")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("sponsor-report-tab-angebot"));
+  const offer = screen.getByRole("tabpanel", { name: "Angebot" });
+  expect(offer).toHaveTextContent("Nur Auskunft: Im PDF steht kein Angebot.");
+  expect(within(offer).queryByTestId("sponsor-report-offer-tier")).toBeNull();
+
+  apiMock.post.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: "application/pdf" }), headers: {} });
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  await waitFor(() => expect(downloadMock).toHaveBeenCalled());
+  expect(apiMock.post.mock.calls.at(-1)[1].info_only).toBe(true);
+});

@@ -1,0 +1,42 @@
+name: Cloudflare-Worker
+
+# Tests der Ausfallseite (deploy/cloudflare). Läuft nur, wenn dort oder an diesem Workflow etwas geändert wird.
+on:
+  pull_request:
+    paths:
+      - "deploy/cloudflare/**"
+      - ".github/workflows/cloudflare-worker.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/cloudflare/**"
+      - ".github/workflows/cloudflare-worker.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-worker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  worker:
+    name: Worker-Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: deploy/cloudflare
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: deploy/cloudflare/package-lock.json
+      - run: npm ci
+      - name: Tests (Node und workerd)
+        run: npm test

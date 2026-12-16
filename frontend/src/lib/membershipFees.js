@@ -9,11 +9,23 @@ export function formatMoney(value, currency = "EUR") {
   return `${number} ${currency === "EUR" ? "€" : currency}`;
 }
 
+/**
+ * Der einmalige Zusatz im Eintrittsjahr (#2957, etwa ein Vereins-T-Shirt): eigene Zeile auf der ersten Rechnung, nie im
+ * Beitrag - „einmalig 25,00 € Vereins-T-Shirt im Eintrittsjahr“. Leer ohne Zusatz.
+ */
+export function oneoffLine(fee) {
+  const oneoff = fee?.subscription_required ? fee.oneoff : null;
+  if (!oneoff || !(Number(oneoff.amount) > 0)) return "";
+  const line = `einmalig ${formatMoney(oneoff.amount, fee.currency)} ${oneoff.label || "Zusatz"} im Eintrittsjahr`;
+  return oneoff.prorated ? `${line}, anteilig wie der Beitrag` : line;
+}
+
 /** „50,00 € je Jahr · einmalig 10,00 € Aufnahme · Eintritt unterm Jahr anteilig“ - oder „Ohne Beitrag“. */
 export function feeLine(fee) {
   if (!fee?.subscription_required || fee.amount === null || fee.amount === undefined) return "Ohne Beitrag";
   const parts = [`${formatMoney(fee.amount, fee.currency)} ${fee.period_label || "je Jahr"}`];
   if (fee.admission_fee) parts.push(`einmalig ${formatMoney(fee.admission_fee, fee.currency)} Aufnahme`);
+  if (oneoffLine(fee)) parts.push(oneoffLine(fee));
   if (fee.prorated) parts.push("Eintritt unterm Jahr anteilig");
   return parts.join(" · ");
 }

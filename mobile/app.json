@@ -2,26 +2,153 @@
   "expo": {
     "name": "LionsAPP",
     "slug": "lionsapp",
-    "version": "1.7.17",
+    "version": "1.9.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "111",
+      "buildNumber": "113",
       "bundleIdentifier": "at.lionsquad.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "associatedDomains": [
-        "webcredentials:lionsquad.at"
+        "webcredentials:lionsquad.at",
+        "applinks:lionsquad.at"
       ],
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false
-        }
+        },
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "de",
+        "NSPhotoLibraryAddUsageDescription": "Die LionsAPP speichert Bilder, die du über „Teilen“ sichern willst, in deinen Fotos."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1",
+              "0A2A.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1",
+              "85F4.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhoneNumber",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhysicalAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherDataTypes",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailsOrTextMessages",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCrashData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
       }
     },
     "android": {
       "package": "at.lionsquad.app",
-      "versionCode": 111,
+      "versionCode": 113,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -187,6 +314,41 @@
             {
               "scheme": "https",
               "host": "lionsquad.at",
+              "path": "/einstellungen"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/mitgliedschaft"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/rechnungen"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/verein"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "pathPrefix": "/einstellungen/verein/"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/benachrichtigungen"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
+              "path": "/einstellungen/datenschutz"
+            },
+            {
+              "scheme": "https",
+              "host": "lionsquad.at",
               "path": "/gallery"
             },
             {
@@ -387,6 +549,41 @@
             {
               "scheme": "https",
               "host": "www.lionsquad.at",
+              "path": "/einstellungen"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/mitgliedschaft"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/rechnungen"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/verein"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "pathPrefix": "/einstellungen/verein/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/benachrichtigungen"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
+              "path": "/einstellungen/datenschutz"
+            },
+            {
+              "scheme": "https",
+              "host": "www.lionsquad.at",
               "path": "/gallery"
             },
             {
@@ -453,6 +650,7 @@
     "plugins": [
       "./plugins/withReleaseManifest.js",
       "./plugins/withReleaseOptimization.js",
+    "./plugins/withEdgeToEdge.js",
       "expo-status-bar",
       "expo-font",
       [
@@ -463,7 +661,14 @@
           "backgroundColor": "#0A0A0A"
         }
       ],
-      "@react-native-firebase/app",
+      [
+        "@react-native-firebase/app",
+        {
+          "ios": {
+            "disableSPM": true
+          }
+        }
+      ],
       "@react-native-firebase/crashlytics",
       "expo-secure-store",
       [
@@ -521,6 +726,15 @@
         "expo-sensors",
         {
           "motionPermission": "Die LionsAPP lässt Deko der Jahreszeiten beim Neigen des Handys mitschwingen."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static",
+            "enableSceneSupport": true
+          }
         }
       ]
     ],

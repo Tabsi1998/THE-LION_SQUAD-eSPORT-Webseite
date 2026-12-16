@@ -630,3 +630,21 @@ test("Unter-Event: Rückverweis „Teil von“ auf das Haupt-Event", async () =>
   expect(back).toHaveTextContent("Teil von Tiroler Frühjahrsmesse");
   expect(screen.getByTestId("event-part-of-link")).toHaveAttribute("href", "/events/fruehjahrsmesse");
 });
+// Events anderer Veranstalter (#1689): Eintritt aus seiner Angabe, Knopf zum Ticketshop in neuem Tab; Altdaten „noch nicht bekannt“.
+test("fremder Veranstalter: Preis, Zusatz und „Tickets kaufen“ öffnet den Shop extern", async () => {
+  renderPage({ ...base, owned_by_club: false, organizer_name: "Messe GmbH",
+    external_entry: { mode: "paid", price: "ab 12 €", ticket_url: "https://tickets.example.org/messe", note: null } });
+  expect(await screen.findByTestId("event-facts-entry")).toHaveTextContent("ab 12 €Tickets beim Veranstalter");
+  const ticket = screen.getByTestId("event-facts-tickets");
+  expect(ticket).toHaveAttribute("href", "https://tickets.example.org/messe");
+  expect(ticket).toHaveAttribute("target", "_blank");
+  expect(ticket).toHaveAttribute("rel", "noopener noreferrer");
+  expect(ticket).toHaveTextContent("Tickets kaufen");
+});
+
+test("fremder Veranstalter ohne Angabe: „noch nicht bekannt“ statt „frei“, kein Ticket-Knopf", async () => {
+  renderPage({ ...base, owned_by_club: false });
+  expect(await screen.findByTestId("event-facts-entry")).toHaveTextContent("noch nicht bekannt");
+  expect(screen.getByTestId("event-facts-entry")).not.toHaveTextContent("frei");
+  expect(screen.queryByTestId("event-facts-tickets")).toBeNull();
+});

@@ -38,6 +38,7 @@ Mal senden nur Redaktion und System.
 | **Event anlegen** | Name, Typ, Zeiten, Ort, Bild, Beschreibung; startet als Entwurf | Events → Neues Event |
 | **Mehrere Tage** | Jeder Tag mit eigenem Beginn, Ende, Einlass, Titel und Ort | Formular, Kasten „Zeiten und Plätze“ |
 | **Mehrere Standorte** | Treffpunkt, Halle, Lokal – je mit Adresse, Zeiten und Karte | Formular, Kasten „Ort und Veranstalter“ |
+| **Eintritt beim fremden Veranstalter** | Bei Events anderer Veranstalter: Eintritt frei, kostenpflichtig (Preis als Text) oder noch nicht bekannt, Ticket-Link zum Shop des Veranstalters | Formular, Kasten „Ort und Veranstalter“ (ohne Haken „Event von uns“) |
 | **Plan A, B, C je Standort** | Ausweichorte je Standort, Abstimmung je Standort; Leitung sagt Pläne oder Standorte ab oder legt fest, die Event-Zeit rückt nach, Nachricht mit Vorschau | Formular, Kasten „Ort und Veranstalter“ |
 | **Komme nur zu …** | Bei der Anmeldung einzelne Standorte abwählen; Zählung je Standort für die Leitung | Event-Seite, Anmeldung |
 | **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
@@ -104,7 +105,8 @@ die Turniere im Programm gibt es erst, wenn das Event gespeichert ist. Beim Anle
   klickt ihr ins Bild und setzt damit den **Fokuspunkt**, der beim Zuschneiden sichtbar bleibt. Dasselbe Bild steht auf der Karte
   in der Liste.
 - **Fakten-Kasten und Highlights:** **Mitbringen** (eine Zeile je Punkt, höchstens acht) und bis zu **sechs Highlights** mit Symbol
-  und kurzem Text (höchstens 60 Zeichen). Wann, Wo und Eintritt kommen aus den Feldern des Formulars. Der Kasten steht oben
+  und kurzem Text (höchstens 60 Zeichen). Wann, Wo und Eintritt kommen aus den Feldern des Formulars (Eintritt bei fremden
+  Veranstaltern siehe 3.3). Der Kasten steht oben
   auf der Event-Seite.
 - **Typ:** Allgemein, Öffentliches Event, Vereinsabend, LAN-Party, Online Event, Messe / Expo stehen in der Auswahl; dazu gibt es
   noch Community-Abend, Grillabend, Mario Kart Event, F1 Event, Interner Termin, Sponsorenaktion und Turnier-Finals für schon
@@ -150,6 +152,13 @@ Die **Liste** hat Suche, Filter für Status, Typ und Sichtbarkeit, die Zahl der 
 ist) und einen **CSV**-Export der gefilterten Zeilen. Sie lädt die neuesten 100 Events; **Weitere laden** holt die nächsten. Suche und Filter
 gelten für die geladenen.
 
+**Als Vorlage kopieren (#1658):** In der Liste kopiert der Knopf mit den zwei Blättern (am Handy „Als Vorlage kopieren“) ein
+Event als **Entwurf**. Gefragt werden nur **Name** und **Beginn** – vorgeschlagen ist derselbe Wochentag ein Jahr später. Alle
+anderen Zeiten (Ende, Einlass, Anmeldefenster, die Tage eines mehrtägigen Events) wandern um denselben Abstand mit; Orte,
+Programm, Highlights und Anzeige kommen mit. Mit **Mit seinen Turnieren und Fast Laps** (Vorgabe an) entstehen auch diese als
+Entwürfe im neuen Event, gleich verschoben – Turniere wie unter „Aus Vorlage“ ([Turniere 2.1](turniere.md#21-das-turnier-anlegen)),
+Liga-Staffeln nicht. Nie übernommen: Anmeldungen, Teilnehmer, Ergebnisse, Zugangs-Links und das **Startgeld**.
+
 ### 3.2 Mehrtägige Events
 
 Im Kasten **Zeiten und Plätze** der Schalter **Mehrere Tage mit eigenen Zeiten**. Er ersetzt die Felder Start, Ende und Einlass:
@@ -180,6 +189,19 @@ PLZ, Stadt, Land).
   Auswahl bei der Anmeldung, beim Standort die Zahl.
 - Die Event-Seite zeigt „n Standorte“ und je Standort eine Karte mit Zeiten und Landkarte.
 - Weiter: **Veranstalter**, **Veranstalter-Link**, **Kontakt** und der Haken **Karte anzeigen**.
+
+**Eintritt beim fremden Veranstalter (#1689).** Ist der Haken **Event von uns** (Kasten „Darstellung und Sponsoren“) aus, machen
+Tickets und Preise der Veranstalter. Dann stehen unter **Veranstalter** die Felder:
+
+- **Eintritt beim Veranstalter:** **noch nicht bekannt** (Vorgabe), **Eintritt frei** oder **kostenpflichtig**.
+- **Preisangabe** (nur kostenpflichtig, höchstens 80 Zeichen): kurzer Text in Euro, etwa „ab 12 €“ oder „Tageskarte 15 €, Wochenende 25 €“.
+- **Ticket-Link** (optional): der Shop des Veranstalters, nur `https://…`.
+- **Hinweis zum Eintritt** (optional, höchstens 120 Zeichen): etwa „Kinder bis 6 frei“.
+
+Der Fakten-Kasten zeigt bei **Eintritt** die Angabe mit „Tickets beim Veranstalter“ und den Knopf **Tickets kaufen** (bei freiem
+Eintritt **Ticket holen**), der den Shop in einem neuen Tab öffnet – in der App im Browser. Die Karte in der Event-Liste zeigt
+„Eintritt ab 12 €“ bzw. „Eintritt frei“, Google bekommt Preis und Ticket-Link in den strukturierten Daten. Ein fremdes Event ohne
+Angabe zeigt „noch nicht bekannt“, nie „frei“. Eigene Events nehmen den Preis weiter aus der Abrechnung (Kosten und Bezahlen).
 
 **Pläne A, B, C je Standort (#2636).** Hängt ein Standort vom Wetter ab (Schnee, Regen), bekommt er Pläne – die anderen Standorte
 bleiben fix. Beispiel Silvester: **Rodeln** mit Plan A, B und C (es wird abgestimmt), danach die **Silvesterparty im Vereinsheim** (fix).
@@ -721,6 +743,7 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - **Turnierleitung:** alles – einschalten, Getränke, Terminals, Korrekturen, abschließen.
 - **Finanzen (Kassier):** unter **Admin → Finanzen → Strichlisten** (`/admin/strichlisten`) alle Events mit Strichliste und ihre
   Summen; je Event ansehen, **bezahlt** abhaken und CSV. Getränke, Terminals und Korrekturen bleiben bei der Turnierleitung.
+  Nur Finanzen sieht die **Statistik** (unten).
 
 **Getränke:**
 
@@ -848,9 +871,13 @@ Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Stri
 **Summen je Person:** Oben stehen Gesamt, bezahlt und offen, darunter je Person die Striche, die Summe und **Offen**, **Bezahlt** oder
 **Keine Striche**.
 
-- **bezahlt** abhaken hält den Betrag fest, den ihr gerade seht, mit wer und wann. Das geht nur für Personen dieses Events.
-- Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest.
-- Haken weg setzt sie zurück auf offen.
+- **bezahlt** abhaken bucht eine **Zahlung** über das, was gerade offen ist, mit wer und wann. Das geht nur für Personen dieses
+  Events. Zweimal abhaken (zwei Kassen, Doppeltipp) bucht nicht doppelt.
+- Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest. Das nächste Abhaken bucht nur den Rest als
+  weitere Zahlung (**bezahlt 9,00 € in 2 Zahlungen**).
+- **Haken weg** storniert nur die **letzte** Zahlung. Frühere Teilzahlungen bleiben bezahlt.
+- Unter **Striche** stehen bei der Person alle **Zahlungen**, neueste zuerst: Betrag, wann, wer. **Stornieren** nimmt eine bestimmte
+  Zahlung zurück, ein Grund ist freiwillig. Stornierte Zahlungen bleiben durchgestrichen stehen, mit wer, wann und Grund.
 - Wer abgesagt hat, aber Striche hat, steht weiter in der Liste (**nicht mehr angemeldet**).
 - Zurückgenommene Striche stehen je Person als Zahl daneben (**2 zurückgenommen**).
 
@@ -868,7 +895,7 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Wer:** nur die Kasse (Bereich Finanzen), unten in der Strichliste unter **Barverkauf in Dolibarr**.
 - **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
 - **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
-  einer Zeile **Teilzahlungen Getränke**. Offene Beträge kommen nicht auf den Beleg.
+  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg.
 - **Buchen:** Kassakonto wählen (nur Konten der Art **Kasse**) → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
   **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
   Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
@@ -880,12 +907,31 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Rechte in Dolibarr** für den Website-Benutzer: Rechnungen erstellen und freigeben, Zahlungen erfassen, Bankkonten einsehen,
   Geschäftspartner anlegen. Dazu ein Kassakonto und die Zahlungsart **Bar**.
 
+**Statistik für die Kasse** (#2633, Entscheidung vom 30.11.): **nur Finanzen** (Vorstand bzw. Kassier). Die Turnierleitung sieht
+sie nicht, Mitglieder sehen am Handy weiter nur ihre eigene Summe. Eine öffentliche Rangliste gibt es nicht.
+
+- **Je Event:** unter **Admin → Finanzen → Strichlisten** → Event, unter der Strichliste **Statistik für die Kasse**. Oben Striche,
+  Gäste mit Strichen, Summe und die Stunde mit den meisten Strichen. Darunter:
+  - **Verbrauch je Getränk** – meistgetrunken zuerst, Grundlage für den Einkauf,
+  - **Verlauf über den Abend** – Striche je Stunde in Wiener Zeit, Stunden ohne Strich mit 0 (über mehrere Tage mit Datum),
+  - **Je Person und Getränk** – wer wie viel wovon, nach Namen.
+- **Vergleich zwischen Events:** auf der Übersicht **Strichlisten** unten – je Event Gäste mit Strichen, Striche, Striche je Gast,
+  Summe und die meistgetrunkenen Getränke. Getränke gleichen Namens zählen über die Events zusammen.
+- **Zurückgenommene Striche** zählen nicht. Sie stehen nur als Anzahl da und bleiben im Protokoll (**CSV alle Striche**).
+- **Zahlungen:** bezahlt gesamt, wie viele Zahlungen, wie viele Personen in mehreren Teilen bezahlt haben und wie viele storniert
+  sind. **CSV je Person** nennt dazu je Person bezahlt und die Zahl der Zahlungen.
+- **Geschwärzte Namen** (Kontolöschung, Frist bei Begleitungen und Gästen an der Tür) bleiben geschwärzt und stehen kursiv am Ende
+  der Tabelle. Ihre Zahlen zählen weiter mit.
+- **CSV:** **CSV je Person** (je Getränk eine Spalte), **CSV je Stunde**, **CSV Verbrauch** und auf der Übersicht **CSV Vergleich**.
+  Nur Namen, keine Mail-Adresse und keine Konto-Kennung. Jeder Abruf steht im Protokoll.
+
 **CSV:** **CSV je Person** liefert Name, Striche, Summe, bezahlt, offen und wer wann abgehakt hat. **CSV alle Striche** liefert jeden
-Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
+Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. **CSV alle Zahlungen** liefert jede Zahlung mit Betrag, wann, wer abgehakt hat
+und, falls storniert, wann, von wem und warum. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
 Mail-Adressen stehen nicht drin. Jeder Abruf steht im Protokoll.
 
-**Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche und den
-Stand **bezahlt**. Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
+**Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche, den
+Stand **bezahlt** und jede eigene Zahlung (Betrag, wann, storniert). Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
 den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Der Barverkauf in Dolibarr enthält keine Namen. Ein Event mit
 Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
 
@@ -954,6 +1000,44 @@ Turnier, und wer Turnier-Helfer ist, steht dadurch in keinem Dienstplan.
 - Der Kasten **Dienstplan** im Event zeigt nur den Stand („Noch kein Plan …“ bzw. Stand, Bereiche und Personen) und den Weg zur eigenen
   Seite des Plans. Wird das Event verschoben, steht dort **Verschoben – Dienstplan prüfen**. Alles Weitere steht im Kapitel
   [Dienstplan für Helfer](dienstplan.md).
+
+### 3.17 Druck-PDFs: Flyer und Plakat
+
+Im Event unter **Druck-PDFs** (#2781) entstehen druckfertige Dateien für die Druckerei – keine Vorlage mehr von Hand.
+
+- **Flyer A6** und **Flyer A5**, doppelseitig. Vorn: Titelbild, Name, Datum, Uhrzeit, Ort und der erste Absatz der
+  Beschreibung als Kernbotschaft. Hinten: das Programm (die Turniere des Events mit Startzeit und Spiel, ohne Turniere
+  die Zeilen aus **Programm / Tagesablauf**), der QR-Code zur Event-Seite, die Kanäle aus dem Footer und die Sponsoren.
+- **Plakat A3** und **Plakat A2**: Bild, Spiel, Name, Datum, Beginn, Ort, Plätze und der QR-Code zur Anmeldung.
+- **Woher die Daten kommen:** aus den gespeicherten Angaben – erst **Speichern**, dann herunterladen. Das Bild ist
+  das Kopfbild (Fokuspunkt gilt); ein Kopfbild im Stil „Logo“ füllt keine Fläche, dann steht der dunkle Vereinsgrund da.
+- **Druck-Einstellungen** (oben im Abschnitt, eigener Knopf **Druck-Einstellungen speichern**): ein eigenes **Bild für
+  den Druck** mit Bildausschnitt, eigener **Titel**, **Zeile über dem Titel**, **Kernbotschaft** (höchstens 220 Zeichen)
+  und **Aufruf beim QR-Code**. Leere Felder übernehmen die Event-Angaben, die grau im Feld stehen. Gilt nur für Flyer
+  und Plakat, die Event-Seite bleibt, wie sie ist. Das Druckbild nutzen auch die Plakate und Aufsteller der Turniere
+  des Events, wenn ein Turnier kein eigenes Bild hat.
+- **Sponsoren:** nur freigegebene – aktiv, Vertrag läuft, „auf PDFs“ an. In den Druck-Einstellungen wählbar:
+  - **Wie beim Event:** mit eigener Auswahl am Event nur diese, sonst die dem Event zugeordneten. Ist „Sponsoren
+    zeigen“ aus oder das Event nicht vom Verein, entfällt das Band.
+  - **Eigene Auswahl nur für den Druck:** genau die angehakten (weiterhin nur freigegebene).
+  - **Keine Sponsoren auf dem Druck.**
+
+  Reihenfolge immer nach Stufe, die Partner des Events dahinter. Die Auswahl gilt auch für die Turniere des Events.
+- **Vorschau:** Fassung wählen, dann steht die Seite als Bild im Endformat da (beim Flyer Vorder- und Rückseite zum
+  Blättern). Nach dem Speichern der Druck-Einstellungen lädt sie neu.
+- **Bildschirm-PDF (Mail, Social):** dieselbe Fassung in RGB, ohne Beschnitt und klein genug zum Anhängen. Nicht für
+  die Druckerei.
+- **Druck prüfen** baut alle Fassungen und meldet, was im Druck schwach wird: ein Bild unter 150 dpi im jeweiligen
+  Format (Ziel 300 dpi), ein zu kleiner QR-Code, kein Foto, keine Sponsoren, kein Datum. Dazu liest die Prüfung jeden
+  QR-Code aus dem fertigen Blatt zurück; lässt er sich nicht lesen oder führt er woanders hin, steht das als Warnung da.
+- **Technik:** Endformat plus 3 mm Beschnitt rundum (TrimBox und BleedBox stehen im PDF), Text mindestens 5 mm (Flyer)
+  bzw. 10 mm (Plakat) vom Rand, Farben in CMYK (Türkis C73 M13 Y0 K0), Gesamtfarbauftrag unter 300 %, Schriften Asap
+  und Rajdhani eingebettet, QR-Code als Vektor in reinem Schwarz. Bei der Druckerei das Endformat bestellen, nicht das
+  Format mit Beschnitt.
+- **Noch nicht dabei:** PDF/X-4 mit Farbprofil (ISO Coated v2 300 %). Bis dahin prüft die Druckerei-Vorschau beim
+  Hochladen.
+
+Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe [Turniere](turniere.md) (3.8).
 
 ---
 
@@ -1138,4 +1222,4 @@ wählt die Turnierleitung.
 **Was ist noch nicht da?**
 Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen, Strichliste, die Pläne je Standort, den Ablauf
 und „Wo bist du dabei?“ hat die App ab LionsAPP 1.7.16 wie das Web; ältere App-Versionen melden zu allen Standorten an.
-Statistik und Belegfrist der Strichliste folgen mit den weiteren Teilen von Stufe 2 (#2633).
+Die Belegfrist der Strichliste folgt mit dem letzten Teil von Stufe 2 (#2633).

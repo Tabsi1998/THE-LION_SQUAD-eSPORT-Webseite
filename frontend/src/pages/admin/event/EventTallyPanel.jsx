@@ -231,6 +231,40 @@ function StockSection({ base, tally, busy, run }) {
   );
 }
 
+/** Zahlungen eines Gasts (#2633, Teil 3): jede Zahlung eine Zeile, neueste zuerst; Storno statt Löschen. */
+function GuestPayments({ payments, busy, onRevoke, testKey }) {
+  if (!payments.length) return null;
+  return (
+    <div className="space-y-2" data-testid={`tally-admin-payments-${testKey}`}>
+      <h5 className="tls-type-label text-white/45">Zahlungen</h5>
+      <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
+        {payments.map((payment) => (
+          <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={`tally-admin-payment-${payment.id}`}>
+            <div className="min-w-0">
+              <div className={`tls-type-small break-words ${payment.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
+                <span className="tabular-nums">{euro(payment.cents)}</span> bezahlt
+              </div>
+              <div className="tls-type-small text-quiet break-words">
+                {formatWhen(payment.paid_at)}{payment.paid_by_name ? ` · ${payment.paid_by_name}` : ""}
+              </div>
+              {payment.revoked_at ? (
+                <div className="tls-type-small text-quiet break-words">
+                  storniert {formatWhen(payment.revoked_at)}{payment.revoked_by_name ? ` · ${payment.revoked_by_name}` : ""}{payment.revoke_reason ? ` · Grund: ${payment.revoke_reason}` : ""}
+                </div>
+              ) : null}
+            </div>
+            {payment.can_revoke ? (
+              <button type="button" onClick={() => onRevoke(payment)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-payment-revoke-${payment.id}`}>
+                <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /> Stornieren
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = true }) {
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -265,6 +299,22 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
     setBusy(false);
   };
 
+  const revokePayment = async (payment) => {
+    const reason = await prompt({ title: `Zahlung über ${euro(payment.cents)} stornieren?`, description: `Bei ${guest.name}. Die Zahlung bleibt als storniert in der Liste und im Protokoll; der Betrag ist dann wieder offen.`,
+      label: "Grund (freiwillig)", placeholder: "z. B. falsch abgehakt", required: false, multiline: false, confirmLabel: "Stornieren" });
+    if (reason === false) return;
+    setBusy(true);
+    try {
+      const { data } = await api.post(`${base}/guests/${key}/payments/${encodeURIComponent(payment.id)}/revoke`, { reason: String(reason || "") });
+      setDetail(data);
+      onChanged();
+      toast.success(`Zahlung über ${euro(payment.cents)} storniert.`);
+    } catch (err) {
+      toast.error(tallyError(err, "Stornieren hat nicht geklappt."));
+    }
+    setBusy(false);
+  };
+
   const add = async () => {
     const drink = drinks.find((item) => item.id === drinkId);
     if (!drink) return;
@@ -288,6 +338,7 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
   if (!detail) return <p className="tls-type-small text-white/60 px-3 pb-3">Lade Striche …</p>;
   return (
     <div className="px-3 pb-3 space-y-3" data-testid={`tally-admin-marks-${guest.key}`}>
+      <GuestPayments payments={detail.payments || []} busy={busy} onRevoke={revokePayment} testKey={guest.key} />
       {detail.marks.length ? (
         <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
           {detail.marks.map((mark) => (
@@ -448,7 +499,8 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
     setTally((current) => ({ ...current, guests: current.guests.map((row) => (row.key === guest.key ? { ...row, pay_status: paid ? "paid" : "open" } : row)) }));
     try {
       await api.put(`${base}/guests/${encodeURIComponent(guest.key)}/paid`, paid ? { paid: true, amount_cents: guest.total_cents } : { paid: false });
-      toast.success(paid ? `${guest.name}: ${euro(guest.total_cents)} bezahlt.` : `${guest.name}: wieder offen.`);
+      // „Haken weg“ storniert nur die letzte Zahlung (#2633, Teil 3) - frühere Teilzahlungen bleiben.
+      toast.success(paid ? `${guest.name}: ${euro(guest.total_cents)} bezahlt.` : `${guest.name}: letzte Zahlung storniert.`);
     } catch (err) {
       toast.error(tallyError(err, "Das hat nicht geklappt."));
     }
@@ -480,7 +532,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `strichliste${view === "marks" ? "-striche" : ""}.csv`;
+      link.download = `strichliste${view === "marks" ? "-striche" : view === "payments" ? "-zahlungen" : ""}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -653,6 +705,9 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                 <button type="button" onClick={() => download("marks")} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label" data-testid="tally-admin-export-marks">
                   <Download className="w-3.5 h-3.5" aria-hidden="true" /> CSV alle Striche
                 </button>
+                <button type="button" onClick={() => download("payments")} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label" data-testid="tally-admin-export-payments">
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" /> CSV alle Zahlungen
+                </button>
               </div>
             </div>
             <p className="tls-type-small text-white/85" data-testid="tally-admin-totals">
@@ -674,7 +729,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                           </div>
                           <div className="tls-type-small text-quiet">
                             {guest.count} {guest.count === 1 ? "Strich" : "Striche"} · <span className="tabular-nums">{euro(guest.total_cents)}</span>
-                            {guest.paid_cents > 0 ? ` · bezahlt ${euro(guest.paid_cents)}${guest.paid_by_name ? ` (${guest.paid_by_name}, ${formatWhen(guest.paid_at)})` : ""}` : ""}
+                            {guest.paid_cents > 0 ? ` · bezahlt ${euro(guest.paid_cents)}${guest.payment_count > 1 ? ` in ${guest.payment_count} Zahlungen` : ""}${guest.paid_by_name ? ` (${guest.payment_count > 1 ? "zuletzt " : ""}${guest.paid_by_name}, ${formatWhen(guest.paid_at)})` : ""}` : ""}
                             {guest.balance_cents > 0 && guest.paid_cents > 0 ? ` · offen ${euro(guest.balance_cents)}` : ""}
                             {guest.overpaid_cents > 0 ? ` · ${euro(guest.overpaid_cents)} zu viel` : ""}
                             {guest.revoked_count > 0 ? ` · ${guest.revoked_count} zurückgenommen` : ""}

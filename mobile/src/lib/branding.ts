@@ -5,7 +5,7 @@ import { COUNTDOWN_DAYS_DEFAULT, countdownDays } from "./countdownRule";
 // im Web (Logo.jsx) zuerst die Fassung für dunklen Hintergrund. Ohne Einstellungen - offline,
 // vor dem ersten Laden - bleiben die eingebauten Bilder; das sagt `loaded`.
 
-export const DEFAULT_CLUB_NAME = "THE LION SQUAD";
+export const DEFAULT_CLUB_NAME = "THE LION SQUAD - eSPORTS";
 
 export type PublicBranding = {
   club_name?: string | null;

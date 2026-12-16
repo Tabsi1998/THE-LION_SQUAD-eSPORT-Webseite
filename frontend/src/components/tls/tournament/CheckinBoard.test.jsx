@@ -279,3 +279,45 @@ test("Kassenabschluss nur für die Turnierleitung - Helfer sehen statt des Knopf
   expect(screen.queryByTestId("cash-desk-counted")).not.toBeInTheDocument();
   expect(screen.getByTestId("cash-desk-close-hint")).toHaveTextContent("Turnierleitung");
 });
+
+// #2938: Bestätigen über den Check-in-Dienst belegt in einem vollen Turnier einen Platz über der Höchstzahl - erst fragen.
+const FULL = { response: { status: 409, data: { detail: { code: "tournament_full", taken: 4, limit: 4, message: "Das Turnier ist voll (4 von 4 Plätzen). Trotzdem eintragen - oder auf die Warteliste setzen?" } } } };
+
+test("Turnier voll: die Zeile fragt „Turnier ist voll“, erst „Trotzdem eintragen“ schickt allow_overbooking", async () => {
+  apiMock.post.mockRejectedValueOnce(FULL).mockResolvedValueOnce({ data: { id: "r4", status: "approved", placement: null } });
+  renderBoard(SOLO_BOARD);
+  fireEvent.click(await screen.findByTestId("lead-checkin-undo-r4"));
+  const question = await screen.findByTestId("lead-checkin-full-r4");
+  expect(question).toHaveAttribute("role", "alertdialog");
+  expect(question).toHaveTextContent("Turnier ist voll.");
+  expect(question).toHaveTextContent("4 von 4 Plätzen");
+  expect(apiMock.post).toHaveBeenCalledTimes(1);
+  expect(apiMock.post.mock.calls[0]).toEqual(["/tournaments/t1/registrations/r4/checkin", { status: "approved" }]);
+  expect(toast.error).not.toHaveBeenCalled();
+  expect(screen.getByTestId("lead-checkin-row-r4")).toHaveAttribute("data-status", "no_show");
+  expect(screen.getByTestId("lead-checkin-full-cancel-r4")).toHaveFocus();
+
+  fireEvent.click(screen.getByTestId("lead-checkin-full-confirm-r4"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls[1]).toEqual(["/tournaments/t1/registrations/r4/checkin", { status: "approved", allow_overbooking: true }]);
+  await waitFor(() => expect(screen.getByTestId("lead-checkin-row-r4")).toHaveAttribute("data-status", "approved"));
+  expect(screen.queryByTestId("lead-checkin-full-r4")).toBeNull();
+});
+
+test("Turnier voll: „Abbrechen“ und Escape schicken nichts weiter", async () => {
+  apiMock.post.mockRejectedValue(FULL);
+  renderBoard(SOLO_BOARD);
+  fireEvent.click(await screen.findByTestId("lead-checkin-undo-r4"));
+  await screen.findByTestId("lead-checkin-full-r4");
+  fireEvent.click(screen.getByTestId("lead-checkin-full-cancel-r4"));
+  expect(screen.queryByTestId("lead-checkin-full-r4")).toBeNull();
+
+  fireEvent.click(screen.getByTestId("lead-checkin-undo-r4"));
+  await screen.findByTestId("lead-checkin-full-r4");
+  fireEvent.keyDown(screen.getByTestId("lead-checkin-full-r4"), { key: "Escape" });
+  expect(screen.queryByTestId("lead-checkin-full-r4")).toBeNull();
+  expect(apiMock.post).toHaveBeenCalledTimes(2);
+  expect(apiMock.post.mock.calls.every(([, body]) => !("allow_overbooking" in body))).toBe(true);
+  expect(toast.error).not.toHaveBeenCalled();
+  expect(screen.getByTestId("lead-checkin-row-r4")).toHaveAttribute("data-status", "no_show");
+});

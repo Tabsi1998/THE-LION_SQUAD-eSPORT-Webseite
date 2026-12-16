@@ -353,6 +353,11 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         ("shop_orders", _rows(db.shop_orders, me, lambda row: _clean(row, "idempotency_key", "request_hash"))),
         ("shop_order_items", _rows(db.shop_order_items, me)),
         ("shop_cart", _rows(db.shop_carts, me)),
+        # Gamertag-Mockups der Kasse (#1710): Produkt, Variante, Stand und Bestellung - ohne Ablageort der Bilder.
+        ("shop_buyer_mockups", _rows(db.shop_buyer_mockups, me, _pick(
+            "id", "product_id", "variant_id", "color", "state", "created_at", "finished_at", "order_id"))),
+        # Vereins-T-Shirt beim Erstbeitritt (#2963): Größe, Stand und Verlauf - ohne den Anspruch des Jobs.
+        ("club_shirt", _rows(db.club_shirts, me, lambda row: _clean(row, "claim"))),
         # Gamertag- und Nummerndateien der eigenen Bestellungen (#1711, #2150: ``kind`` „number“) - ohne
         # Zufallsschlüssel und Ablageort.
         ("shop_gamertag_files", _rows(db.shop_gamertag_files, me, _pick(
@@ -467,6 +472,9 @@ async def _anonymize_user_data(db, user_id: str, actor_id: str, action: str) -> 
     # Druckdateien mit Gamertag (#2069): dasselbe für die zusammengesetzte Datei je Bestellposition.
     from services.shop_print_files import erase_for_user as erase_print_files
     await erase_print_files(db, user_id)
+    # Gamertag-Mockups der Kasse (#1710): das Bild zeigt den Namen - Bild und Zeile weg.
+    from services.shop_buyer_mockups import erase_for_user as erase_buyer_mockups
+    await erase_buyer_mockups(db, user_id)
     # Muss vor dem Aufräumen stehen: danach ist der Eintrag weg, auf den die Posten zeigen.
     orphaned_posts = await account_erasure.posts_on_own_entry(db, user_id)
     # Alles außerhalb des Kontos (#928): Verzeichnis, Anträge, Anmeldungen, XP, Zugänge und die eigenen Bilder.

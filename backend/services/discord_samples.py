@@ -67,7 +67,7 @@ DM_SAMPLES = (
     ("notify.tournament_checkin", "Turnier: Check-in", {"kind": "tournament_checkin", "title": "Check-in für den Sommer-Cup ist offen",
                                                          "body": "Bis 17:45 Uhr einchecken, sonst rückt der Ersatz nach.", "url": "/tournaments/sommer-cup"}),
     ("notify.prize_pending", "Gewinn bereit", {"kind": "prize_pending", "title": "Dein Gewinn liegt bereit",
-                                                "body": "Sommer-Cup · 2. Platz – Abholung beim nächsten Vereinsabend.", "url": "/profile?tab=prizes"}),
+                                                "body": "Sommer-Cup · 2. Platz – Abholung beim nächsten Vereinsabend.", "url": "/mein-bereich/rechnungen?tab=gewinne"}),
     ("notify.achievement", "Erfolg-Gratulation", {"kind": "achievement", "title": "Erfolg freigeschaltet", "body": "Erste Bestzeit",
                                                    "url": "/profile?tab=achievements",
                                                    "meta": {"awards": [{"name": "Erste Bestzeit", "group": "Fast Lap", "points": 25}], "points": 25, "level": 2}}),
@@ -129,7 +129,7 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
     await add("event.announced", EVENTS["event.announced"]["label"], "public", await designed_event(db, event or _example_event()), target="events",
               source="latest" if event else "example", source_text=f"aus dem nächsten Event „{event.get('name') or event.get('title')}“" if event else SOURCE_EXAMPLE)
     tournament = await _latest_public(db.tournaments, {}, [("created_at", -1)])
-    game = await db.games.find_one({"id": tournament.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1}) if tournament and tournament.get("game_id") else None
+    game = await db.games.find_one({"id": tournament.get("game_id")}, {"_id": 0, "name": 1, "logo_url": 1, "short_name": 1, "display_name": 1, "discord_emoji_name": 1}) if tournament and tournament.get("game_id") else None
     if not game and not tournament:
         game = {"name": "Rocket League"}
     for status in TOURNAMENT_STATUS:
@@ -166,6 +166,16 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
     await add("club.birthday", EVENTS["club.birthday"]["label"], "public", {"title": title, "description": text, "color": 0xFFD700, "event_key": "club.birthday"},
               target="community", source="latest" if founded_on else "example",
               source_text=f"mit dem Gründungsdatum {format_moment(born)}" if founded_on else SOURCE_EXAMPLE)
+
+    # Aufstiegs-Meldung (#2238): zwei Beispiel-Aufstiege in einem Fenster, gestaltet wie gesendet.
+    from services import discord_design, discord_rank_ups
+
+    _values, rank_rows = discord_design.sample(discord_rank_ups.KIND, "")
+    rank_up = await discord_rank_ups.message(db, rank_rows)
+    await add(discord_rank_ups.EVENT_KEY, EVENTS[discord_rank_ups.EVENT_KEY]["label"], "public",
+              {"title": rank_up["embed"].get("title") or "", "description": rank_up["embed"].get("description") or "", "embed": rank_up["embed"],
+               "content": rank_up["content"], "color": rank_up["embed"].get("color"), "event_key": discord_rank_ups.EVENT_KEY},
+              target=discord_rank_ups.TARGET, source_text=SOURCE_EXAMPLE)
 
     # Nur für Mitglieder (#605): in den Mitgliederkanal - die letzte Mitglieder-News, das nächste Mitglieder-Event.
     members_post = await db.news_posts.find_one({"published": True, "visibility": "members"}, {"_id": 0}, sort=[("published_at", -1)])

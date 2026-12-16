@@ -77,6 +77,8 @@ from routes.event_routes import admin_router as event_admin_router, router as ev
 from routes.event_lead_routes import router as event_lead_router
 from routes.event_recap_routes import is_private_path as is_private_friends_path, router as event_recap_router
 from routes.tournament_routes import router as tournament_router
+from routes.tournament_template_routes import router as tournament_template_router
+from routes.item_copy_routes import router as item_copy_router
 # Hallen- und Aufruf-Tafel mit Event-Schlüssel (#1822) - nutzt den Turnierbaum aus den Turnier-Routen.
 from routes.event_display_routes import router as event_display_router
 from routes.match_routes import router as match_router
@@ -119,6 +121,7 @@ from routes.finance_routes import router as finance_router
 from routes.shop_admin_routes import router as shop_admin_router
 from routes.shop_design_routes import router as shop_design_router
 from routes.shop_product_routes import router as shop_product_router
+from routes.shop_mockup_routes import router as shop_mockup_router
 from routes.shop_gamertag_routes import router as shop_gamertag_router
 from routes.shop_print_file_routes import router as shop_print_file_router
 from routes import shop_buyer_routes
@@ -151,6 +154,7 @@ from routes.phase_fg_routes import (
 )
 from routes.seo_render_routes import router as seo_render_router
 from routes.faq_routes import router as faq_router
+from routes.member_update_routes import admin_router as member_update_admin_router, router as member_update_router
 from routes.penalty_routes import router as penalty_router, admin_router as penalty_admin_router
 from routes.membership_routes import router as membership_router
 from routes.jersey_number_routes import router as jersey_number_router
@@ -162,6 +166,7 @@ from routes.advent_routes import router as advent_router
 from routes.easter_routes import router as easter_router
 from routes.achievement_signal_routes import router as achievement_signal_router
 from routes.onboarding_routes import router as onboarding_router
+from routes.loewen_sprung_routes import router as loewen_sprung_router
 from routes.username_routes import router as username_router
 from services import discord_embeds
 from routes.prize_routes import router as prize_router
@@ -170,15 +175,19 @@ from routes.contact_board_routes import contact_router, board_router
 from routes.spam_guard_routes import router as spam_guard_router
 from routes.sponsoring_routes import router as sponsoring_router
 from routes.sponsor_report_routes import router as sponsor_report_router
+from routes.news_report_routes import router as news_report_router
+from routes.sponsor_reach_routes import router as sponsor_reach_router
+from routes.club_stats_routes import router as club_stats_router
 from routes.search_routes import router as search_router
 from routes.settings_routes import settings_router
 from routes.season_routes import season_router
 from routes.widget_routes import widget_router
 from routes.dsgvo_routes import dsgvo_router
 from routes.export_routes import pdf_router
+from routes.print_routes import print_router
 from routes.audit_routes import audit_router
 from services.image_variants import resolve_variant as resolve_image_variant
-from services import maintenance, ops_monitor, share_image_cache, svg_logo
+from services import maintenance, ops_monitor, route_prefilter, share_image_cache, svg_logo
 from services.change_events import (
     change_event_stream,
     publish_api_change,
@@ -196,8 +205,8 @@ from runtime_config import (
     trusted_http_hosts,
     validate_runtime_environment,
 )
-from services.log_safe import SecretPathFilter
-from services import shop_designs
+from services.log_safe import SecretPathFilter, UnloggedPathFilter
+from services import shop_designs, shop_gallery
 from services import shop_gamertag
 from services.body_limits import BodySizeLimit
 from storage import PUBLIC_UPLOAD_DIR, UPLOAD_DIR, ensure_storage_directories
@@ -208,6 +217,8 @@ logging.basicConfig(level=logging.INFO,
 logger = logging.getLogger("tls-arena")
 # Der persönliche Kalender-Link (#1189) trägt sein Token im Pfad - im Zugriffsprotokoll steht es nur gekürzt.
 logging.getLogger("uvicorn.access").addFilter(SecretPathFilter())
+# Klicks auf Sponsor-Logos (#1955) erscheinen dort gar nicht - zur Zählung speichern wir keine IP-Adresse (TAB-532).
+logging.getLogger("uvicorn.access").addFilter(UnloggedPathFilter())
 
 app_env = resolve_app_environment()
 is_production = app_env == "production"
@@ -254,6 +265,33 @@ async def _stop_variant_sweep() -> None:
             logger.warning("[shutdown] Aufräumen der Bildfassungen nicht rechtzeitig beendet")
 
 
+async def _start_singletons() -> None:
+    """Was nur ein Prozess ausführen darf (#1803): Planer und Discord-Bot. Ein Fehler hält den anderen nicht auf."""
+    try:
+        from services.scheduler import start_scheduler
+        start_scheduler()
+    except Exception as exc:
+        logger.warning(f"[scheduler] failed to start: {exc}")
+    try:
+        from services.discord_bot import bot as discord_bot
+        await discord_bot.start_if_enabled()
+    except Exception as exc:
+        logger.warning(f"[discord-bot] failed to start: {exc}")
+
+
+async def _stop_singletons() -> None:
+    try:
+        from services.discord_bot import bot as discord_bot
+        await discord_bot.stop()
+    except Exception:
+        logger.warning("[shutdown] Discord-Bot nicht sauber gestoppt", exc_info=True)
+    try:
+        from services.scheduler import stop_scheduler
+        stop_scheduler()
+    except Exception:
+        logger.warning("[shutdown] Planer nicht sauber gestoppt", exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     validate_runtime_env()
@@ -283,33 +321,22 @@ async def lifespan(app: FastAPI):
     logger.info("[THE LION SQUAD - eSPORTS] Seeding CMS pages + email templates...")
     await seed_email_templates()
     await seed_default_nav()
-    # Phase 8: start background scheduler (mail queue + reminders + prize expiry)
+    # Planer (Phase 8) und Discord-Bot (#302) laufen nur im Leader-Prozess (#1803, services/leader.py): Bei mehreren
+    # Workern führt genau einer sie aus. Job-Auswahl und Versandsperre (#1609) prüft der Bot in start_if_enabled selbst.
+    election = None
     if os.environ.get("DISABLE_SCHEDULER", "").lower() != "true":
-        try:
-            from services.scheduler import start_scheduler
-            start_scheduler()
-        except Exception as exc:
-            logger.warning(f"[scheduler] failed to start: {exc}")
-    # Discord-Bot (#302): läuft im Backend, sobald Token und Schalter im Admin gesetzt sind. Job-Auswahl und
-    # Versandsperre (#1609) prüft start_if_enabled selbst.
-    if os.environ.get("DISABLE_SCHEDULER", "").lower() != "true":
-        try:
-            from services.discord_bot import bot as discord_bot
-            await discord_bot.start_if_enabled()
-        except Exception as exc:
-            logger.warning(f"[discord-bot] failed to start: {exc}")
+        from services import leader
+        election = leader.LeaderElection(get_db, _start_singletons, _stop_singletons)
+        leader.set_election(election)
+        await election.start()
     logger.info("[THE LION SQUAD - eSPORTS] Startup complete.")
     yield
-    try:
-        from services.discord_bot import bot as discord_bot
-        await discord_bot.stop()
-    except Exception:
-        logger.warning("[shutdown] Discord-Bot nicht sauber gestoppt", exc_info=True)
-    try:
-        from services.scheduler import stop_scheduler
-        stop_scheduler()
-    except Exception:
-        logger.warning("[shutdown] Planer nicht sauber gestoppt", exc_info=True)
+    if election is not None:
+        await election.stop()
+        from services import leader
+        leader.set_election(None)
+    else:
+        await _stop_singletons()
     await _stop_variant_sweep()
     await close_client()
 
@@ -322,6 +349,8 @@ app = FastAPI(
     redoc_url=None if is_production else "/redoc",
     openapi_url=None if is_production else "/openapi.json",
 )
+# Routen-Matching (#1804): Router, deren Routen den Pfad nicht treffen können, gleich überspringen - gleiches Ergebnis, weniger CPU.
+route_prefilter.install()
 
 
 def _json_safe(value):
@@ -352,7 +381,9 @@ app.add_middleware(BodySizeLimit, limits={"/api/admin/shop/designs/upload": shop
                                           "/api/admin/shop/print-files/upload": shop_designs.upload_body_limit,
                                           # Motiv als Paar (#2084): zwei Dateien je Anfrage, je Datei dieselbe Grenze
                                           "/api/admin/shop/designs/upload-pair": shop_designs.pair_body_limit,
-                                          "/api/admin/shop/designs/pair-check": shop_designs.pair_body_limit})
+                                          "/api/admin/shop/designs/pair-check": shop_designs.pair_body_limit,
+                                          # Fotos der Galerie (#1710)
+                                          "/api/admin/shop/product-images/upload": shop_gallery.upload_body_limit})
 # Gamertag-Druckdatei (#1711): Vorschau, Testdatei und Regeln nehmen nur kleine Anfragen an.
 app.add_middleware(BodySizeLimit, limits=shop_gamertag.body_limits())
 app.add_middleware(BodySizeLimit, limits=shop_buyer_routes.body_limits())  # Kasse (#1714): nur kleine Anfragen
@@ -428,6 +459,7 @@ app.include_router(auth_router)
 app.include_router(passkey_router)
 # Rundgang (#2690): vor den Konto-Routen, damit /api/users/me/onboarding nie an eine Kennung gerät.
 app.include_router(onboarding_router)
+app.include_router(loewen_sprung_router)
 # Benutzername wählen (#2700): ebenso vor den Konto-Routen.
 app.include_router(username_router)
 app.include_router(user_router)
@@ -504,6 +536,8 @@ app.include_router(event_lead_router)
 app.include_router(event_display_router)
 app.include_router(event_recap_router)
 app.include_router(tournament_router)
+app.include_router(tournament_template_router)
+app.include_router(item_copy_router)
 app.include_router(event_program_router)
 app.include_router(event_poll_router)
 app.include_router(event_poll_admin_router)
@@ -550,6 +584,7 @@ app.include_router(finance_router)
 app.include_router(shop_admin_router)  # Shop (#1704): nur Finanzen
 app.include_router(shop_design_router)  # Designs und Druckdateien (#1708): nur Finanzen
 app.include_router(shop_product_router)  # Produktverwaltung und Katalogabgleich (#1707, #1709): nur Finanzen
+app.include_router(shop_mockup_router)  # Mockups (#1710): nur Finanzen
 app.include_router(shop_gamertag_router)  # Gamertag-Druckdatei (#1711): nur Finanzen
 app.include_router(shop_print_template_router)  # Druckvorlagen und Vorgaben (#2069): nur Finanzen
 app.include_router(shop_test_draft_router)  # Testentwurf an Printful (#2062): nur Finanzen, nie bestätigen
@@ -568,6 +603,7 @@ app.include_router(season_router)
 app.include_router(widget_router)
 app.include_router(dsgvo_router)
 app.include_router(pdf_router)
+app.include_router(print_router)
 app.include_router(audit_router)
 app.include_router(upload_router)
 app.include_router(chat_attachment_router)
@@ -586,6 +622,8 @@ app.include_router(media_router)
 app.include_router(admin_media_router)
 app.include_router(nav_router)
 app.include_router(faq_router)
+app.include_router(member_update_router)
+app.include_router(member_update_admin_router)
 app.include_router(admin_nav_router)
 app.include_router(seo_router)
 app.include_router(seo_meta_router)
@@ -608,6 +646,9 @@ app.include_router(spam_guard_router)  # Spamschutz öffentlicher Formulare (#20
 app.include_router(board_router)
 app.include_router(sponsoring_router)
 app.include_router(sponsor_report_router)
+app.include_router(news_report_router)
+app.include_router(sponsor_reach_router)  # Klicks auf Sponsor-Logos zählen (#1955)
+app.include_router(club_stats_router)  # Statistik-Übersicht der Verwaltung (#3090)
 app.include_router(search_router)
 app.include_router(penalty_router)
 app.include_router(penalty_admin_router)
@@ -835,8 +876,14 @@ async def readiness():
         checks["scheduler"] = True
     else:
         try:
+            # Nur der Leader (#1803) betreibt den Planer; die anderen Prozesse sind bereit, solange sie sich bewerben.
+            from services import leader
             from services.scheduler_state import get_scheduler_status
-            checks["scheduler"] = bool(get_scheduler_status().get("running"))
+            election = leader.status()
+            if election["election"] and not election["leader"]:
+                checks["scheduler"] = bool(election["running"])
+            else:
+                checks["scheduler"] = bool(get_scheduler_status().get("running"))
         except Exception:
             checks["scheduler"] = False
     # Bereit erst nach dem Migrationslauf dieses Prozesses (#1006); bewusst offene Migrationen (MigrationIncomplete)

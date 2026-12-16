@@ -6,7 +6,7 @@ import { QrCode } from "../QrCode";
 import { Body, Heading, Muted } from "../Text";
 import { api, errorMessage } from "../../lib/api";
 import { idSegment, isValidId } from "../../lib/apiIds";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Einladungs-Link (#1191): Teamleitung und Co-Leitung zeigen den QR-Code oder teilen den Link; wer ihn öffnet, landet im Team und tippt
 // nur noch „Beitreten“. Neu erzeugen macht den alten Link ungültig. Der Beitrittscode bleibt als Rückfall.
@@ -38,7 +38,7 @@ export function TeamInviteCard({ teamId, teamName, joinCode }: { teamId: string;
   const share = useCallback(async () => {
     if (!link?.url) return;
     try {
-      await Share.share({ message: `Komm in unser Team ${teamName} bei THE LION SQUAD: ${link.url}`, url: link.url, title: `${teamName} – Einladung` });
+      await Share.share({ message: `Komm in unser Team ${teamName} bei THE LION SQUAD - eSPORTS: ${link.url}`, url: link.url, title: `${teamName} – Einladung` });
     } catch {
       // Abbrechen ist kein Fehler.
     }
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   qrPlaceholder: { backgroundColor: "rgba(255,255,255,0.06)", borderRadius: radius.lg, height: 112, width: 112 },
   text: { flex: 1, gap: 4 },
   bold: { fontWeight: "900" },
-  kicker: { color: colors.cyan, fontSize: 11, fontWeight: "900", letterSpacing: 1 },
+  kicker: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1 },
   error: { color: colors.live, fontWeight: "800" },
   joinCode: { borderColor: "rgba(255,215,0,0.28)", borderRadius: radius.lg, borderWidth: 1, gap: 2, padding: 10 },
   code: { color: colors.gold, fontSize: 18, fontWeight: "900" },

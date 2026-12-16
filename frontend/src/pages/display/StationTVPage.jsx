@@ -123,7 +123,7 @@ function StationTv() {
   return (
     <div className="tv-page" data-testid="station-tv">
       <TvHeader
-        kicker="THE LION SQUAD · STATION"
+        kicker="THE LION SQUAD - eSPORTS · STATION"
         live={mode === "live"}
         title={stationTitle}
         subtitle={t?.title || null}

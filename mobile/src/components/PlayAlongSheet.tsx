@@ -15,7 +15,7 @@ import { formatCents } from "../lib/startFee";
 import { offerFriendsHint } from "../lib/friendsHint";
 import { offerCalendarHint } from "../lib/calendarHint";
 import { useSeasonOverlay } from "../seasons/anchors";
-import { colors, radius } from "../theme";
+import { colors, radius, numeric, typeScale } from "../theme";
 import { Button } from "./Button";
 import { Body, Heading, Muted } from "./Text";
 import { useModalGate } from "../lib/modalGate";
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   content: { gap: 12, padding: 18, paddingBottom: 30 },
   top: { flexDirection: "row", gap: 12 },
   flex: { flex: 1, gap: 2 },
-  eyebrow: { color: colors.gold, fontSize: 11, fontWeight: "900", letterSpacing: 2 },
+  eyebrow: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 2 },
   question: { fontSize: 24 },
   close: { alignItems: "center", height: 48, justifyContent: "center", width: 48 },
   list: { gap: 8 },
@@ -268,8 +268,8 @@ const styles = StyleSheet.create({
   rowChoice: { minHeight: 56 },
   rowChosen: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: colors.cyan },
   when: { alignItems: "center", width: 52 },
-  day: { color: colors.gold, fontSize: 10, fontWeight: "900" },
-  time: { fontWeight: "800" },
+  day: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900" },
+  time: { ...numeric, fontWeight: "800" },
   title: { fontWeight: "900" },
   small: { fontSize: 12 },
   state: { fontSize: 12, fontWeight: "900" },

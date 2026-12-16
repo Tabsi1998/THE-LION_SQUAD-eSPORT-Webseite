@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { FadeIn } from "../../components/FadeIn";
 import { SkeletonList } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
+import { CountUp } from "../../components/motion";
 import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
@@ -22,7 +23,7 @@ import {
   type YearReviewPage,
 } from "../../lib/yearReview";
 import type { AppStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Jahresrückblick „Dein Jahr bei LION“ (#1195) - wie im Web: Seiten zum Durchtippen (rechts tippen weiter, links
 // zurück), nur Seiten mit Inhalt, am Ende das Bild zum Teilen. Die Seiten blenden sanft ein; mit „Bewegung
@@ -54,7 +55,7 @@ function PageBody({ page, review, token }: { page: YearReviewPage; review: YearR
     case "intro":
       return (
         <View style={styles.page}>
-          <Eyebrow>{`Dein Jahr bei ${review.club_name || "THE LION SQUAD"}`}</Eyebrow>
+          <Eyebrow>{`Dein Jahr bei ${review.club_name || "THE LION SQUAD - eSPORTS"}`}</Eyebrow>
           <Big tone="gold">{String(review.year)}</Big>
           <Body style={styles.text}>Turniere, Siege, Events und Bestzeiten – tipp dich durch dein Jahr. Rechts tippen für weiter.</Body>
         </View>
@@ -102,7 +103,7 @@ function PageBody({ page, review, token }: { page: YearReviewPage; review: YearR
       return (
         <View style={styles.page}>
           <Eyebrow tone="cyan">Fast Lap</Eyebrow>
-          <Big tone="cyan">{showLapTime(review.fastlap.best?.time)}</Big>
+          <CountUp value={showLapTime(review.fastlap.best?.time)} play={false} flash={false} split variant="title" style={[styles.big, styles.cyan]} testID="year-review-fastlap-time" />
           <Heading>Deine Bestzeit</Heading>
           <Body style={styles.text}>{fastlapText(review)}</Body>
           {review.fastlap.count > 1 ? <Muted>{`${countWord(review.fastlap.count, "Strecke", "Strecken")} gefahren`}</Muted> : null}
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   tap: { flex: 1, minHeight: 440, paddingHorizontal: 22, paddingTop: 28, paddingBottom: 16 },
   page: { gap: 12 },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
   big: { fontSize: 64, lineHeight: 70, fontWeight: "900" },
   name: { fontSize: 34, lineHeight: 40, fontWeight: "900" },
   gold: { color: colors.gold },
@@ -245,7 +246,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: "row", gap: 8 },
   tile: { flex: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: "rgba(255,255,255,0.04)", borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 10 },
   tileValue: { color: colors.cyan, fontSize: 22 },
-  tileLabel: { fontSize: 11, textTransform: "uppercase", fontWeight: "700" },
+  tileLabel: { fontSize: typeScale.label, textTransform: "uppercase", fontWeight: "700" },
   listRow: { flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 6 },
   listName: { flex: 1, fontWeight: "700" },
   dot: { width: 12, height: 12, borderRadius: 6 },

@@ -88,19 +88,38 @@ test("am Rand schlägt kein Flügel nach außen", () => {
   expect(hingeAt("top", { col: 0, row: 2 }, 6)).toBe("top");
 });
 
-test("wann ein Türchen aufgeht - nach der Uhr in Wien", () => {
-  expect(opensLabel("2026-12-05T06:00:00+01:00")).toBe("5. Dezember, 6 Uhr");
-  expect(opensLabel("2026-12-05T05:00:00Z")).toBe("5. Dezember, 6 Uhr");
-  expect(opensLabel("2026-12-13T20:30:00+01:00")).toBe("13. Dezember, 20:30 Uhr");
-  expect(opensLabel("2027-01-06T23:59:59+01:00")).toBe("6. Jänner, 23:59 Uhr");
+test("wann ein Türchen aufgeht - nach der Uhr in Wien, in der Form der Seite (#2619)", () => {
+  const now = new Date("2026-11-20T10:00:00Z");
+  expect(opensLabel("2026-12-05T06:00:00+01:00", { now })).toBe("Sa 5. Dezember · 06:00");
+  expect(opensLabel("2026-12-05T05:00:00Z", { now })).toBe("Sa 5. Dezember · 06:00");
+  expect(opensLabel("2026-12-13T20:30:00+01:00", { now })).toBe("So 13. Dezember · 20:30");
+  // Ein anderes Jahr trägt das Jahr - die Nachholzeit läuft bis in den Jänner.
+  expect(opensLabel("2027-01-06T23:59:59+01:00", { now })).toBe("Mi 6. Jänner 2027 · 23:59");
   // Sommerzeit: 22 Uhr UTC ist in Wien schon Mitternacht des nächsten Tages.
-  expect(opensLabel("2026-07-31T22:00:00Z")).toBe("1. August, 0 Uhr");
-  expect(opensLabel("irgendwann")).toBe("");
+  expect(opensLabel("2026-07-31T22:00:00Z", { now })).toBe("Sa 1. August · 00:00");
+  expect(opensLabel("irgendwann", { now })).toBe("");
+});
+
+describe("mit fester Uhr mitten im Advent", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T09:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("sagt nie „heute“ oder „morgen“ - der Text steht im Satz „öffnet sich am …“", () => {
+    expect(opensLabel("2026-12-12T21:00:00+01:00")).toBe("Sa 12. Dezember · 21:00");
+    expect(opensLabel("2026-12-13T06:00:00+01:00")).toBe("So 13. Dezember · 06:00");
+    expect(doorLabel({ day: 13, state: "locked", opens_at: "2026-12-13T06:00:00+01:00" })).toBe("Türchen 13 – öffnet sich am So 13. Dezember · 06:00");
+  });
 });
 
 test("was ein Türchen vorliest", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-12T09:00:00Z"));
   const opens_at = "2026-12-20T06:00:00+01:00";
-  expect(doorLabel({ day: 20, state: "locked", opens_at })).toBe("Türchen 20 – öffnet sich am 20. Dezember, 6 Uhr");
+  expect(doorLabel({ day: 20, state: "locked", opens_at })).toBe("Türchen 20 – öffnet sich am So 20. Dezember · 06:00");
+  vi.useRealTimers();
   expect(doorLabel({ day: 12, state: "available", opens_at })).toBe("Türchen 12 öffnen");
   expect(doorLabel({ day: 12, state: "available", opens_at }, { today: true })).toBe("Türchen 12 öffnen – das heutige");
   expect(doorLabel({ day: 2, state: "opened", opens_at, content: { title: "Kranz-Quiz" } })).toBe("Türchen 2 – geöffnet: Kranz-Quiz");

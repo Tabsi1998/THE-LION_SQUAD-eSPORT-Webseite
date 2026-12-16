@@ -5,7 +5,7 @@ import { ADVANCEMENT_MODE_LABELS, ADVANCEMENT_MODE_TEXTS, drawReadyText, type Dr
 import { matchName } from "../../../lib/bracketNames";
 import type { AdvancementMode, BracketMatch } from "../../../lib/bracketGraph";
 import type { MotionPlan } from "../../../lib/bracketMotion";
-import { radius, roles, surfaces } from "../../../theme";
+import { radius, roles, surfaces, typeScale } from "../../../theme";
 import { Flash } from "./BracketMotion";
 import { riseInStyle } from "./motion";
 
@@ -117,7 +117,7 @@ export function DrawNotice({ modes, statuses, ready, plan, matches, nameOf, redu
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   modeRow: { alignItems: "baseline", flexDirection: "row", flexWrap: "wrap", gap: 6, minHeight: 48, paddingVertical: 8 },
-  modeLabel: { color: roles.quiet, fontSize: 10, fontWeight: "900", letterSpacing: 0.8, textTransform: "uppercase" },
+  modeLabel: { color: roles.quiet, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.8, textTransform: "uppercase" },
   modeName: { color: roles.brand, flexShrink: 1, fontSize: 13, fontWeight: "900" },
   modeList: { flexBasis: "100%", gap: 2 },
   modeStage: { color: roles.muted, fontWeight: "700" },

@@ -616,11 +616,17 @@ async def run_sync(db=None, *, full: bool | None = None) -> dict:
                 if await sync_directory_entry(db, settings, client, link, summary) in DIRECTORY_CHANGES:
                     counts["directory"] += 1
     except DolibarrError as exc:
-        await _save_state(db, {"last_run_at": started, "ok": False, "last_error": {"kind": exc.kind, "status": exc.status, "text": exc.text, "at": started}})
-        return {"ok": False, "error": exc.kind, "text": exc.text, "status": exc.status}
+        # Fehlversuche in Folge (#3123): der Alarm wartet bei Netzfehlern auf mehrere davon (``report_outcome``).
+        streak = int(state.get("fail_streak") or 0) + 1
+        failed = {"last_run_at": started, "ok": False, "fail_streak": streak,
+                  "last_error": {"kind": exc.kind, "status": exc.status, "text": exc.text, "at": started}}
+        if streak == 1 or not state.get("first_fail_at"):
+            failed["first_fail_at"] = started
+        await _save_state(db, failed)
+        return {"ok": False, "error": exc.kind, "text": exc.text, "status": exc.status, "fail_streak": streak}
 
     fields = {
-        "last_run_at": started, "last_ok_at": now_utc().isoformat(), "ok": True, "last_error": None,
+        "last_run_at": started, "last_ok_at": now_utc().isoformat(), "ok": True, "last_error": None, "fail_streak": 0,
         "cursor": status.get("server_time"), "counts": counts, "was_full": bool(full), "applied_live": live,
         "module_version": status.get("module_version"), "api_version": status.get("api_version"),
         "capabilities": capabilities_for(status),
@@ -631,6 +637,85 @@ async def run_sync(db=None, *, full: bool | None = None) -> dict:
         fields["last_full_at"] = fields["last_ok_at"]
     await _save_state(db, fields)
     return {"ok": True, "full": bool(full), "live": live, **counts}
+
+
+# ---------------------------------------------------------------- Alarm (#517, entprellt #3123)
+
+# Netz, Zeitüberschreitung und 5xx (``unavailable``): oft nur ein kurzer Aussetzer - erst nach
+# ``dolibarr_fail_threshold`` Fehlversuchen in Folge melden. Alles andere (Schlüssel, Rechte, ungültige Antwort,
+# Umleitung) ist eine Einstellung, die nicht von selbst wieder gut wird - sofort melden.
+TRANSIENT_KINDS = frozenset({"unavailable", "timeout", "refused", "dns", "tls"})
+ALERT_KEY = "dolibarr:sync"
+BACK_KEY = "dolibarr:sync:back"
+
+
+async def _send_alert(db, key: str, title: str, description: str) -> bool:
+    """Senden wie die Erreichbarkeit: ohne Sperrfrist (die Entprellung entscheidet), ein gescheiterter Versand höchstens
+    einmal im Verlauf. ``True``: gesendet oder kein Weg eingerichtet - erledigt. ``False``: nächster Lauf versucht es."""
+    from services import ops_alerts
+
+    try:
+        outcome = await ops_alerts.notify(db, "dolibarr_sync_failed", title, description, key=key, force=True,
+                                          log_gate=lambda: ops_alerts.claim_failure_log(db, key))
+    except Exception:  # noqa: BLE001 - ein Alarm darf den Abgleich nicht abbrechen
+        logger.warning("[dolibarr] Alarm %s nicht gemeldet", key, exc_info=True)
+        return False
+    if not (outcome.get("sent") or outcome.get("reason") == "undeliverable"):
+        return False
+    await db.ops_alert_state.update_many({"key": {"$in": [ALERT_KEY, BACK_KEY]}}, {"$unset": {"undeliverable_logged": ""}})
+    return True
+
+
+async def report_outcome(db, res: dict | None) -> str | None:
+    """Nach einem Lauf des Schedulers: melden oder entwarnen (#3123). Pro Ausfall eine Meldung; die erste Rückkehr nach
+    einer Meldung bringt „Dolibarr wieder erreichbar“. Zurück kommt, was geschah (``down``, ``back``) oder None."""
+    from services import ops_alerts
+
+    if not isinstance(res, dict) or res.get("skipped"):
+        return None
+    state = await sync_state(db)
+    alerted = state.get("outage_alert") or None
+    if alerted and not res.get("ok") and str(state.get("last_ok_at") or "") > str(alerted.get("at") or ""):
+        # Ein Lauf von Hand ist zwischendurch gelungen: das ist ein neuer Ausfall.
+        alerted = None
+    if res.get("ok"):
+        if not alerted:
+            return None
+        back = (f"Der Abgleich läuft wieder seit {ops_alerts._vienna_time(state.get('last_ok_at'))}. "
+                f"Gestört seit {ops_alerts._vienna_time(alerted.get('since')) if alerted.get('since') else '-'}.")
+        if not await _send_alert(db, BACK_KEY, "Betrieb: Dolibarr wieder erreichbar", back):
+            return None
+        await db.settings.update_one({"id": STATE_ID}, {"$unset": {"outage_alert": ""}})
+        try:
+            await db.ops_alert_log.update_many({"key": {"$in": [ALERT_KEY, BACK_KEY]}, "resolved_at": None},
+                                               {"$set": {"resolved_at": now_utc().isoformat()}})
+        except Exception:  # noqa: BLE001
+            logger.debug("[dolibarr] Ausfall nicht als behoben markiert")
+        return "back"
+    kind = str(res.get("error") or "")
+    if not kind:
+        return None
+    streak = int(state.get("fail_streak") or 0)
+    transient = kind in TRANSIENT_KINDS
+    if transient:
+        settings = await ops_alerts.load_alert_settings(db)
+        if streak < int(settings["dolibarr_fail_threshold"]):
+            return None
+    # Schon gemeldet: still bleiben - außer es kommt ein neuer Einstellungsfehler dazu (z. B. erst weg, dann Schlüssel).
+    if alerted and (transient or alerted.get("kind") == kind):
+        return None
+    since = state.get("first_fail_at") or (state.get("last_error") or {}).get("at")
+    text = str(res.get("text") or kind)
+    if transient:
+        title = "Betrieb: Dolibarr nicht erreichbar"
+        description = (f"{text}. Gestört seit {ops_alerts._vienna_time(since) if since else '-'} "
+                       f"({streak} Abgleiche in Folge).")
+    else:
+        title, description = "Dolibarr-Abgleich rot", text
+    if not await _send_alert(db, ALERT_KEY, title, description):
+        return None
+    await _save_state(db, {"outage_alert": {"kind": kind, "at": now_utc().isoformat(), "since": since}})
+    return "down"
 
 
 # ---------------------------------------------------------------- Webhook: Anlass zum Nachlesen

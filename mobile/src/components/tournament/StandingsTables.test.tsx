@@ -95,3 +95,17 @@ test("Bewegung reduzieren: kein Aufleuchten, die geänderte Zeile ist ruhig mark
   expect(StyleSheet.flatten(screen.getByTestId("standings-row-all-1").props.style).backgroundColor).toBe("rgba(35,170,225,0.18)");
   expect(StyleSheet.flatten(screen.getByTestId("standings-row-all-2").props.style).backgroundColor).not.toBe("rgba(35,170,225,0.18)");
 });
+
+test("Swiss-Marken (#2590): Wort unter dem Namen und im Vorlesetext, Median-Buchholz mit Langform", async () => {
+  const rows = [
+    { registration_id: "a", display_name: "Alpha", rank: 1, played: 3, won: 3, points: 9, buchholz: 5, median_buchholz: 2, swiss_status: "advanced" },
+    { registration_id: "b", display_name: "Bravo", rank: 2, played: 3, won: 2, points: 6, buchholz: 6, median_buchholz: 3, swiss_status: "tied" },
+    { registration_id: "c", display_name: "Charlie", rank: 3, played: 3, won: 0, points: 0, buchholz: 4, median_buchholz: 1, swiss_status: "eliminated" },
+  ];
+  await render(<StandingsTables tables={standingsTables(rows, "swiss", null)} empty="leer" />);
+  expect(screen.getByTestId("standings-swiss-a")).toHaveTextContent("Weiter");
+  expect(screen.getByTestId("standings-swiss-b")).toHaveTextContent("Gleichstand an der Grenze");
+  expect(screen.getByTestId("standings-swiss-c")).toHaveTextContent("Ausgeschieden");
+  expect(screen.getByTestId("standings-row-all-2").props.accessibilityLabel).toMatch(/^Platz 2: Bravo, Gleichstand an der Grenze\. .*Median-Buchholz 3/);
+  expect(screen.getByText("MBH").props.accessibilityLabel).toBe("Median-Buchholz");
+});

@@ -7,7 +7,7 @@ import {
   AGAINST_LABELS, KIND_HINTS, PROCEDURE_STATE_LABELS, claimedText, decisionText, incidentLabel, procedurePayload, remainingText,
   type Procedure, type ProcedureForm, type ProcedureGuide, type ProcedurePayload,
 } from "../../lib/leagueProcedures";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, numeric, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { ProofListCard } from "../results/ProofListCard";
 import { Body, Muted } from "../Text";
@@ -285,7 +285,7 @@ export function ProcedureCard({ matchId, procedure: p, sideNames, onChanged }: {
 
 const styles = StyleSheet.create({
   badge: { borderColor: "rgba(255,255,255,0.15)", borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
+  badgeText: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase" },
   box: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 6, padding: 10 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 8, padding: 12 },
   cardOpen: { borderColor: "rgba(255,215,0,0.4)" },
@@ -294,10 +294,10 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: "rgba(35,170,225,0.15)", borderColor: "rgba(35,170,225,0.7)" },
   chipText: { color: "rgba(255,255,255,0.7)", fontWeight: "800" },
   chipTextActive: { color: colors.cyan },
-  counter: { alignSelf: "flex-end", fontSize: 11 },
+  counter: { ...numeric, alignSelf: "flex-end", fontSize: typeScale.label },
   cyan: { color: colors.cyan, fontWeight: "800" },
   error: { color: "#FF6B60", fontWeight: "800" },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   eyebrowDanger: { color: "#FF6B60", fontSize: 12, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
   input: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, color: colors.white, marginTop: 4, minHeight: 44, paddingHorizontal: 12 },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   stackSmall: { gap: 6 },
   strong: { fontWeight: "900" },
   strongMuted: { color: colors.white, fontWeight: "800" },
-  title: { fontWeight: "900", textTransform: "uppercase" },
+  title: { fontWeight: "900" },
   warn: { color: roles.warn, fontWeight: "800" },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

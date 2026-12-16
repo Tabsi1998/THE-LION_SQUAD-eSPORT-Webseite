@@ -18,14 +18,15 @@ import io
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field, field_validator
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from auth import require_area
 from database import get_db
 from models import now_utc
 from routes.finance_routes import dolibarr_invoice_url
-from services import (printful_client, shop_catalog, shop_common, shop_config, shop_order_admin, shop_order_status,
-                      shop_orders, shop_precheck, shop_products)
+from services import (club_shirts, printful_client, shop_buyer_mockups, shop_catalog, shop_common, shop_config,
+                      shop_order_admin, shop_order_status, shop_orders, shop_precheck, shop_products)
 from services.csv_safe import safe_cell
 from services.dolibarr_client import load_settings
 from services.dolibarr_policy import CLUB_TZ
@@ -33,6 +34,9 @@ from services.permissions import can_use_area, is_superadmin
 from services.shop_common import ShopConflict, ShopError
 
 router = APIRouter(prefix="/api/admin/shop", tags=["shop"])
+# Mockups mit Gamertag sind Personendaten: nie zwischenspeichern, nie als etwas anderes deuten.
+MOCKUP_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+                  "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer"}
 
 
 class Reasoned(BaseModel):
@@ -56,6 +60,22 @@ class Noted(BaseModel):
     reason: str = Field("", max_length=500)
 
 
+class SizeChartRow(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    size: str = Field(..., max_length=40)
+    values: list[float | None] = Field(default_factory=list, max_length=shop_catalog.SIZE_CHART_MEASURES)
+
+
+class SizeChart(BaseModel):
+    """Größentabelle (#1712): Maße in cm je Größe - die genaue Prüfung macht ``shop_catalog.clean_size_chart``."""
+    model_config = {"extra": "forbid"}
+
+    measures: list[str] = Field(default_factory=list, max_length=shop_catalog.SIZE_CHART_MEASURES)
+    rows: list[SizeChartRow] = Field(default_factory=list, max_length=shop_catalog.SIZE_CHART_ROWS)
+    note: str | None = Field(None, max_length=300)
+
+
 class ProductFields(Noted):
     """Den Stand gibt es hier nicht: ihn ändert nur die Prüfung (``POST /products/{id}/status``, #1707).
     ``markup_cents: null`` heißt „der allgemeine öffentliche Aufschlag gilt“; ein Wert (auch 0) ersetzt ihn."""
@@ -67,6 +87,7 @@ class ProductFields(Noted):
     markup_cents: int | None = Field(None, ge=0, le=shop_catalog.MAX_MARKUP_CENTS)
     tax_profile: str | None = Field(None, max_length=20)
     design_key: str | None = Field(None, max_length=80)
+    size_chart: SizeChart | None = None  # Größentabelle in cm (#1712); null entfernt sie
 
 
 class ProductCreate(ProductFields):
@@ -176,6 +197,11 @@ class ConfigUpdate(Reasoned):
     min_price_cents: int | None = Field(None, ge=1, le=shop_config.MAX_MIN_PRICE_CENTS)
     # Toleranz bei Preisänderung vor dem Auslösen (#2135), 0 bis 100 €.
     price_tolerance_cents: int | None = Field(None, ge=0, le=shop_config.MAX_PRICE_TOLERANCE_CENTS)
+    # Warenkorb (#1713, #2971): höchste Menge je Position und Tage bis zum Verfall. Leer ist nicht erlaubt.
+    cart_max_quantity: StrictInt | None = Field(None, ge=1, le=shop_config.MAX_CART_QUANTITY)
+    cart_expiry_days: StrictInt | None = Field(None, ge=1, le=shop_config.MAX_CART_EXPIRY_DAYS)
+    # Zahlungserinnerungen (#1722): Tage ab Rechnung, leer = keine. Die genaue Prüfung macht ``shop_config``.
+    payment_reminder_days: list[StrictInt] | None = Field(None, max_length=shop_config.MAX_REMINDERS)
 
 
 class TaxClearance(Reasoned):
@@ -359,18 +385,35 @@ async def order_detail(order_id: str, me: dict = Depends(require_area("finance")
     for hidden in ("request_hash", "idempotency_key"):
         order.pop(hidden, None)
     await shop_common.record_admin_action(db, "shop.order.view", actor_id=me["id"], target_id=order_id, reason="")
-    items = await shop_order_admin.with_file_links(
-        db, await shop_orders.items_view(db, await shop_orders.items_for(db, order_id)))
+    items = await shop_order_admin.with_mockups(db, order_id, await shop_order_admin.with_file_links(
+        db, await shop_orders.items_view(db, await shop_orders.items_for(db, order_id))))
     settings = await load_settings(db)
+    events = await shop_orders.events_for(db, order_id)
     return {"order": order, "items": items, **shop_order_admin.detail_extras(order),
             "precheck_rules": shop_precheck.RULES, "status_labels": shop_orders.STATUS_LABELS,
             "dolibarr_url": dolibarr_invoice_url(settings, order.get("invoice_id")),
-            "events": await shop_orders.events_for(db, order_id)}
+            "events": events, "query_topics": shop_order_admin.query_topics(events)}
+
+
+@router.get("/orders/{order_id}/mockups/{mockup_id}/{view}/{name}")
+async def order_mockup_file(order_id: str, mockup_id: str, view: str, name: str,
+                            _me: dict = Depends(require_area("finance"))):
+    """Das Gamertag-Mockup einer Position (#1723) - nur, wenn es zu dieser Bestellung gehört; nie zwischengespeichert."""
+    path = await shop_buyer_mockups.order_file(get_db(), order_id[:64], mockup_id[:64], view[:40], name[:16])
+    if path is None:
+        raise HTTPException(404, "Bild nicht gefunden.")
+    return FileResponse(path, media_type="image/webp", headers=MOCKUP_HEADERS)
 
 
 class OrderAction(Reasoned):
     target: str = Field(..., max_length=40)
     expected_version: int = Field(..., ge=0)
+
+
+class OrderQuery(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    topic: str = Field(..., max_length=40)
 
 
 class OrderNote(BaseModel):
@@ -406,6 +449,19 @@ async def order_note(order_id: str, body: OrderNote, me: dict = Depends(require_
     return {"event": event}
 
 
+@router.post("/orders/{order_id}/query")
+async def order_query(order_id: str, body: OrderQuery, me: dict = Depends(require_area("finance"))):
+    """Rückfrage an den Käufer bei fehlenden Angaben (#1722) - je Anlass einmal, Meldung mit Link zur Bestellung."""
+    db = get_db()
+    try:
+        event = await shop_order_admin.ask_buyer(db, order_id, body.topic, actor_id=me["id"])
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    await shop_common.record_admin_action(db, "shop.order.query", actor_id=me["id"], target_id=order_id, reason="",
+                                          data={"topic": body.topic})
+    return {"event": event, "query_topics": shop_order_admin.query_topics(await shop_orders.events_for(db, order_id))}
+
+
 class PrecheckRule(BaseModel):
     off: bool
     reason: str = Field("", max_length=500)
@@ -436,3 +492,42 @@ async def set_precheck_rule(rule: str, body: PrecheckRule, me: dict = Depends(re
     except ShopError as exc:
         raise _config_refused(exc) from exc
     return {"precheck_off": off, "rules": shop_precheck.RULES}
+
+
+# ---------------------------------------------------------------- Vereins-T-Shirt beim Erstbeitritt (#2963)
+
+class ClubShirtConfig(Reasoned):
+    enabled: bool | None = Field(None, strict=True)
+    product_id: str | None = Field(None, max_length=64)
+
+
+class ClubShirtAction(Reasoned):
+    action: Literal["order", "stop", "resume", "size"]
+    size: str | None = Field(None, max_length=12)
+
+
+@router.get("/club-shirts")
+async def club_shirt_list(me: dict = Depends(require_area("finance"))):
+    """Die Vereins-T-Shirts mit Stand, dazu Schalter, Produkt und Größen."""
+    return await club_shirts.admin_list(get_db())
+
+
+@router.patch("/club-shirts/config")
+async def club_shirt_config(body: ClubShirtConfig, me: dict = Depends(require_area("finance"))):
+    """Schalter (Standard aus, Einschalten mit Grund) und Shirt-Produkt. Einschalten bestellt nichts rückwirkend."""
+    try:
+        config = await club_shirts.update_config(get_db(), enabled=body.enabled, product_id=body.product_id, actor=me,
+                                                 reason=body.reason)
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    return {"config": config}
+
+
+@router.post("/club-shirts/{shirt_id}/action")
+async def club_shirt_action(shirt_id: str, body: ClubShirtAction, me: dict = Depends(require_area("finance"))):
+    """Jetzt bestellen, stoppen, wieder aufnehmen oder Größe ändern - immer ins Protokoll."""
+    try:
+        shirt = await club_shirts.act(get_db(), shirt_id, body.action, actor=me, reason=body.reason, size=body.size)
+    except (ShopError, LookupError) as exc:
+        raise _refused(exc) from exc
+    return {"shirt": shirt}

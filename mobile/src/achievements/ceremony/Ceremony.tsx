@@ -7,7 +7,7 @@ import { LoewenRangFrame } from "../../components/LoewenRangFrame";
 import { type AscentMoment, ascentMoment } from "../../lib/loewenAufstieg";
 import { openDetail } from "../../navigation/rootNavigation";
 import { useSeasonOverlay } from "../../seasons/anchors";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import { Badge } from "../Badge";
 import { MATERIAL_LOOKS } from "../badgeArt.generated";
 import { lookFor, medalTextColor } from "../badgeArt";
@@ -364,7 +364,7 @@ export function Ceremony({ plan, onClose, reduced = false, autoClose = true, use
       <View style={styles.root} testID="ceremony-root" accessibilityViewIsModal accessibilityLabel={levelPhase || overview ? heading : `Neuer Erfolg: ${heading}`}>
         {/* Ein Tipp ins Leere schließt wie bisher - auf Text, Medaillen und Knöpfe nicht. */}
         <Pressable style={[StyleSheet.absoluteFill, styles.backdrop, legendary && styles.backdropLegend]} onPress={close} accessible={false} testID="achievement-unlock-overlay" />
-        {legendary && !reduced ? <LegendBanners key={`${stageKey}-banners`} top={TOP_INSET + 56} /> : null}
+        {legendary && !reduced ? <LegendBanners key={`${stageKey}-banners`} top={TOP_INSET + 56} sceneId={tier?.scene_id} /> : null}
         {showBadge && !overview && !reduced && (sequence === "diamond" || sequence === "category") ? <SpecialLight key={`${stageKey}-light`} sequence={sequence} accent={accent} /> : null}
         {showBadge && !overview && !reduced && item.entrance === "impact" ? <HitFlash key={`${stageKey}-flash`} material={material} color={accent} /> : null}
         {levelParticles ? <CeremonyParticles key={`${stageKey}-particles`} kind="glint" count={plan.particles} width={width} height={height} origin={{ x: width / 2, y: height * 0.34 }} /> : null}
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
   avatar: { width: "100%", height: "100%" },
   texts: { width: "100%", alignItems: "center", gap: 6 },
   fadeUp: { width: "100%", alignItems: "center" },
-  eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 3, textTransform: "uppercase", textAlign: "center" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "800", letterSpacing: 3, textTransform: "uppercase", textAlign: "center" },
   heading: { color: colors.white, fontSize: 24, fontWeight: "900", textAlign: "center" },
   nameLine: { color: "rgba(255,255,255,0.85)", fontSize: 16, fontWeight: "800", textAlign: "center" },
   description: { color: "rgba(255,255,255,0.68)", fontSize: 13, textAlign: "center", lineHeight: 19 },
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, width: "100%" },
   item: { width: "48%", alignItems: "center", gap: 4, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", borderRadius: 5, backgroundColor: "rgba(255,255,255,0.03)" },
   itemName: { color: colors.white, fontSize: 14, fontWeight: "700", textAlign: "center" },
-  itemLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
+  itemLabel: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
   itemWhy: { color: "rgba(255,255,255,0.6)", fontSize: 12, textAlign: "center", lineHeight: 17 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16, paddingTop: 12, zIndex: 2 },
   vitrine: { position: "absolute", top: 8, bottom: 8, left: "15%", right: "15%", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", borderRadius: 6, backgroundColor: "rgba(255,255,255,0.05)" },
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   levelNumberBox: { height: 100, alignItems: "center", justifyContent: "center" },
   levelSplit: { flexDirection: "row" },
   levelNumber: { fontSize: 84, fontWeight: "900", lineHeight: 96 },
-  titleBanner: { marginTop: 6, paddingHorizontal: 14, paddingVertical: 4, borderWidth: 1, borderRadius: radius.sm, fontSize: 11, fontWeight: "900", letterSpacing: 3.5, textTransform: "uppercase" },
+  titleBanner: { marginTop: 6, paddingHorizontal: 14, paddingVertical: 4, borderWidth: 1, borderRadius: radius.sm, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 3.5, textTransform: "uppercase" },
   stars: { flexDirection: "row", gap: 4, marginTop: 8 },
   // Ein leiser Schimmer wie im Web - am Handy ohne Mischmodus etwas zurückgenommen.
   prism: { position: "absolute", top: -200, bottom: -200, left: "20%", width: 420, flexDirection: "row", opacity: 0.11 },

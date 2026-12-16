@@ -26,7 +26,8 @@ router = APIRouter(prefix="/api/sponsoring", tags=["sponsoring"])
 
 SETTINGS_ID = "sponsoring_offer"
 TIERS = ("main", "platinum", "gold", "silver", "bronze")
-DEFAULT_TIERS = ["gold", "silver", "bronze"]
+# Die vier Stufen der Sponsoring-Pakete (#2930) - Platin gehört dazu.
+DEFAULT_TIERS = ["platinum", "gold", "silver", "bronze"]
 AUTO_NUMBERS = {
     "members": "Mitglieder",
     "discord": "im Discord",

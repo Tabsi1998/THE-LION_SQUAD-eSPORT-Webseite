@@ -20,6 +20,16 @@ function variants(list) {
 export function imageSourceText(summary) {
   const parts = [];
   if (summary?.logo?.variants?.length) parts.push(`Logo aus Dolibarr (${variants(summary.logo.variants)})`);
-  if (summary?.banner?.variants?.length) parts.push(`Banner aus Dolibarr (${variants(summary.banner.variants)})`);
+  // Gleiche Datei wie das Logo (TAB-548): der Server zeigt sie nicht als Banner, sonst stünde das Logo doppelt da.
+  if (summary?.banner?.variants?.length) {
+    const unused = summary.banner.shown === null ? " – gleich dem Logo, nicht gezeigt" : "";
+    parts.push(`Banner aus Dolibarr (${variants(summary.banner.variants)})${unused}`);
+  }
   return parts.join(" · ");
+}
+
+// Banner und Logo beide da (TAB-745): eine Sponsoren-Karte zeigt nur ein Bild - mit Banner nur das Banner. Die
+// Verwaltung sagt das dazu, sonst sucht man das Logo auf der Website vergeblich.
+export function bannerReplacesLogo(entry) {
+  return Boolean(entry?.dolibarr_image_summary?.banner?.shown && shownLogo(entry));
 }

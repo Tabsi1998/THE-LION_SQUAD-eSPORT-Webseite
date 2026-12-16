@@ -8,6 +8,7 @@
 #   scripts/run_liga_g1.sh seed   Testwelt anlegen (scripts/seed_liga_g1.py), Stand-Datei schreiben
 #   scripts/run_liga_g1.sh run    Specs laufen lassen (Seed vorher nötig)
 #   scripts/run_liga_g1.sh down   Backend stoppen
+#   scripts/run_liga_g1.sh befund Rote Tests aus dem letzten Bericht (Datei › Titel), für die Meldung der roten Nacht
 #
 # Umgebung (alles optional):
 #   G1_MONGO_URL      Vorgabe mongodb://127.0.0.1:27017 (nur dieser Rechner; der Seed prüft das)
@@ -121,13 +122,45 @@ cmd_run() {
   ' "$report"
 }
 
+# Rote Tests für das Issue der roten Nacht (#1632): nur Datei und Titel aus dem Repo, keine Fehlermeldungen (die können
+# Testdaten, Adressen oder Antworten des Backends enthalten - das Issue ist öffentlich). Höchstens 20 Zeilen.
+cmd_befund() {
+  local report="$G1_DIR/results/report.json"
+  if [ ! -f "$report" ]; then
+    echo "Kein Playwright-Bericht - der Lauf brach vor oder in den Specs ab."
+    return 0
+  fi
+  # shellcheck disable=SC2016 # JavaScript in einfachen Anführungszeichen, kein Shell-Ausdruck
+  node -e '
+    const report = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    // Nur Buchstaben, Ziffern und schlichte Satzzeichen; kein @ (Erwähnung), kein Backtick, kein Markdown.
+    const clean = (text) => String(text || "").replace(/[^\p{L}\p{N} .,:;()\/›–+_=-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+    const failed = [];
+    const walk = (suite, path) => {
+      const here = suite.title && !suite.title.endsWith(".spec.js") ? [...path, suite.title] : path;
+      for (const spec of suite.specs || []) {
+        if (spec.ok === false) failed.push(`${clean(spec.file)} › ${[...here, spec.title].map(clean).join(" › ")}`);
+      }
+      for (const child of suite.suites || []) walk(child, here);
+    };
+    for (const suite of report.suites || []) walk(suite, []);
+    const stats = report.stats || {};
+    for (const line of failed.slice(0, 20)) console.log(`- ${line}`);
+    if (failed.length > 20) console.log(`- … und ${failed.length - 20} weitere`);
+    if (stats.skipped > 0) console.log(`- ${stats.skipped} Tests übersprungen (zählt als rot)`);
+    if ((report.errors || []).length > 0) console.log(`- ${report.errors.length} Fehler außerhalb der Tests (Start, Konfiguration)`);
+    if (!failed.length && !(stats.skipped > 0) && !(report.errors || []).length) console.log("- Keine roten Tests im Bericht - Ursache im Protokoll des Laufs.");
+  ' "$report"
+}
+
 case "${1:-}" in
   up) cmd_up ;;
   seed) cmd_seed ;;
   run) cmd_run ;;
   down) cmd_down ;;
+  befund) cmd_befund ;;
   *)
-    echo "Aufruf: $0 up|seed|run|down" >&2
+    echo "Aufruf: $0 up|seed|run|down|befund" >&2
     exit 2
     ;;
 esac

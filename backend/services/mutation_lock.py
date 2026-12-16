@@ -106,8 +106,10 @@ def league_resource(league_id: str) -> str:
 
 
 class _MutationLease:
-    def __init__(self, db, resource: str, wait_seconds: float, lease_seconds: float, retry_seconds: float):
+    def __init__(self, db, resource: str, wait_seconds: float, lease_seconds: float, retry_seconds: float,
+                 collection: str = "mutation_locks"):
         self._db = db
+        self._collection = collection
         self._resource = resource
         self._wait_seconds = wait_seconds
         self._lease_seconds = lease_seconds
@@ -121,6 +123,9 @@ class _MutationLease:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._deadline_handle: asyncio.TimerHandle | None = None
         self._renewal_task: asyncio.Task | None = None
+
+    def _locks(self):
+        return getattr(self._db, self._collection)
 
     async def __aenter__(self) -> str:
         resource = self._resource
@@ -136,7 +141,7 @@ class _MutationLease:
             sent_at = self._loop.time()
             now = datetime.now(timezone.utc)
             try:
-                document = await self._db.mutation_locks.find_one_and_update(
+                document = await self._locks().find_one_and_update(
                     {
                         "resource": resource,
                         "$or": [
@@ -202,7 +207,7 @@ class _MutationLease:
             sent_at = self._loop.time()
             renewed_at = datetime.now(timezone.utc)
             try:
-                result = await self._db.mutation_locks.update_one(
+                result = await self._locks().update_one(
                     {"resource": self._resource, "owner": self._owner},
                     {"$set": {"expires_at": renewed_at + timedelta(seconds=self._lease_seconds)}},
                 )
@@ -224,7 +229,7 @@ class _MutationLease:
         """Nur die eigene Sperre löschen, zeitlich begrenzt; ein Fehler wird protokolliert, nicht weitergereicht."""
         try:
             return await asyncio.wait_for(
-                self._db.mutation_locks.delete_one({"resource": self._resource, "owner": self._owner}),
+                self._locks().delete_one({"resource": self._resource, "owner": self._owner}),
                 timeout=RELEASE_TIMEOUT_SECONDS,
             )
         except Exception:
@@ -264,6 +269,7 @@ def mutation_lock(
     wait_seconds: float = 2.0,
     lease_seconds: float = 30.0,
     retry_seconds: float = 0.05,
+    collection: str = "mutation_locks",
 ) -> _MutationLease:
     """Acquire a renewable MongoDB lease for one mutation resource.
 
@@ -272,5 +278,8 @@ def mutation_lock(
     finite so a crashed worker cannot leave a permanent write lock behind; a
     holder that can no longer confirm its lease is stopped before it expires
     (see the module docstring for the multi-process contract).
+
+    ``collection``: die Leader-Sperre (#1803) liegt in einer eigenen Sammlung - sie wird dauerhaft gehalten, und die
+    Schreibpause fürs Backup wartet nur, bis ``mutation_locks`` leer ist.
     """
-    return _MutationLease(db, resource, wait_seconds, lease_seconds, retry_seconds)
+    return _MutationLease(db, resource, wait_seconds, lease_seconds, retry_seconds, collection)

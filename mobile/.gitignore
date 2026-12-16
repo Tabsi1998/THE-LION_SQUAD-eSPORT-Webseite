@@ -18,6 +18,7 @@ ios/
 builds/
 .kotlin/
 google-services.json
+GoogleService-Info.plist
 *firebase-adminsdk*.json
 *serviceAccount*.json
 *service-account*.json

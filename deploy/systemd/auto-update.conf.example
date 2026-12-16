@@ -1,0 +1,15 @@
+# /etc/tls-arena/auto-update.conf - Einstellungen der automatischen Updates (nur root lesen/schreiben: chmod 600).
+# Jede Zeile ist optional; ohne Datei gelten diese Vorgaben. Änderungen gelten beim nächsten Lauf.
+
+# nightly = jede Nacht prüfen, weekly = nur am WEEKDAY, off = nie (Timer läuft, tut aber nichts)
+AUTO_UPDATE_MODE=nightly
+# nur bei weekly: mon tue wed thu fri sat sun (oder 1..7)
+AUTO_UPDATE_WEEKDAY=sun
+# false: Releases mit Datenbank-Migration werden nicht von selbst installiert (Meldung, dann von Hand)
+AUTO_UPDATE_ALLOW_MIGRATIONS=true
+# Mindestens so viel freier Speicher in MB, sonst startet das Update nicht
+AUTO_UPDATE_MIN_FREE_MB=4096
+# Discord-Webhook: eine Datei mit nur der Adresse in der ersten Zeile (chmod 600), nie in diese Datei schreiben
+AUTO_UPDATE_WEBHOOK_FILE=/etc/tls-arena/auto-update-webhook
+# Pause: existiert diese Datei, tut die Automatik nichts (touch = Pause, rm = weiter)
+AUTO_UPDATE_PAUSE_FILE=/etc/tls-arena/auto-update.pause

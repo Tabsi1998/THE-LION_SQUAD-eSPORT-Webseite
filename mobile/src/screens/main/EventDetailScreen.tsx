@@ -55,7 +55,7 @@ import { offersPlayAlong } from "../../lib/playAlong";
 import { isGuestUser } from "../../live";
 import { openSignIn } from "../../navigation/rootNavigation";
 import type { TournamentStackParamList } from "../../navigation/types";
-import { colors, kindColors, radius, roles } from "../../theme";
+import { colors, kindColors, radius, roles, typeScale } from "../../theme";
 import type { ClubEvent, EventRegistration, F1Challenge, NewsPost, Tournament } from "../../types";
 import { useShareHeader } from "../../components/HeaderActions";
 import { sharePage } from "../../lib/share";
@@ -205,6 +205,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const faces = Boolean(event?.has_registration && !recap && !cancelled && (faceSummary || faceLists.active.length || faceLists.waitlist.length));
   const rows = useMemo(() => whatsOnRows(event), [event]);
   const facts = useMemo(() => eventFacts(event, { over }), [event, over]);
+  const ticketRow = facts.find((row) => row.key === "entry");
   // Standorte mit Plänen oder einer Absage (#2636): oben der Ablauf, unten die Karten nur der Standorte, die stattfinden.
   const schedule = showsSchedule(event?.locations);
   const places = activeSites(event?.locations);
@@ -493,6 +494,11 @@ export function EventDetailScreen({ navigation, route }: Props) {
               </View>
             </View>
           ))}
+          {/* Tickets beim fremden Veranstalter (#1689): der Shop öffnet im Browser - bis das Event vorbei oder abgesagt ist. */}
+          {!cancelled && !over && ticketRow?.ticket ? (
+            <Button label={ticketRow.ticketLabel || "Tickets kaufen"} variant="secondary" icon="open-outline" onPress={() => openLink(ticketRow.ticket)}
+              accessibilityLabel={`${ticketRow.ticketLabel || "Tickets kaufen"} beim Veranstalter, öffnet im Browser`} testID="event-facts-tickets" />
+          ) : null}
           {cancelled ? null : registered && !(recap && event.own_registration?.status === "waitlist") ? (
             <Muted style={styles.success} testID="event-facts-own">{event.own_registration?.status === "waitlist" ? "Warteliste" : recap ? "Du warst dabei" : "Du bist dabei"}</Muted>
           ) : event.has_registration && !event.registration_url && registration.canRegister && !over && !event.companion_access ? (
@@ -944,7 +950,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   factLabel: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -967,7 +973,7 @@ const styles = StyleSheet.create({
   },
   rowDay: {
     color: EVENT_VIOLET,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     textTransform: "uppercase",
   },
@@ -1031,7 +1037,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
   },
   placeIndex: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
@@ -1128,7 +1134,7 @@ const styles = StyleSheet.create({
   },
   cancelledLabel: {
     color: roles.quiet,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -1189,7 +1195,7 @@ const styles = StyleSheet.create({
   },
   feeLabel: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",

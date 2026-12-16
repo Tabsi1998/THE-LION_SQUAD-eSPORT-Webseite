@@ -11,6 +11,7 @@ import { SkeletonCards, SkeletonDetailHeader } from "@/components/tls/Skeleton";
 import { SwitchRow } from "@/pages/user/profile/SwitchRow";
 import { MemberFileAccountsCard } from "@/pages/user/MemberFileAccountsCard";
 import JerseyNumberCard from "@/pages/user/JerseyNumberCard";
+import ClubShirtCard from "@/pages/user/ClubShirtCard";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { toast } from "sonner";
 import { Crown, Calendar, Hash, FileText, Eye, EyeOff, History, Wallet, Users, ShieldCheck } from "lucide-react";
@@ -107,6 +108,8 @@ export default function MyMembershipPage() {
         )}
         {/* Meine Nummer (#2034): einmal wählen, danach nur über den Vorstand; der Server sagt, ob es sie gibt */}
         <div id="nummer" className="scroll-mt-32"><JerseyNumberCard /></div>
+        {/* Vereins-T-Shirt beim Erstbeitritt (#2963): nur mit Eintrag */}
+        <ClubShirtCard />
 
         {/* Eigene Daten und Austritt (#329 Teil 2): nur mit Bindung und Fähigkeit „eigene Daten“ */}
         {erp?.connected && <div id="meine-daten" className="scroll-mt-32"><SelfServiceCard /></div>}

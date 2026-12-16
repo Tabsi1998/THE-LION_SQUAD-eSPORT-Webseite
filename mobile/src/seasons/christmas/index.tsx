@@ -15,6 +15,7 @@ import { useCardDecoAssignments } from "../cardDeco";
 import { useCardKey } from "../useCardLift";
 import { GlowDot, LAYER_HEIGHT, LightChain, pulseCurve, useChainSwing, type ChainMode } from "./LightChain";
 import { COLORS, HEADER_BAND, chainLayout, type BulbColor } from "./lights";
+import { typeScale } from "../../theme";
 
 // Weihnachten in der App (S11, #642 - wie S8, X1, X2, X4 im Web): vom 24. bis 26. Dezember hängt die Lichterkette an
 // der Unterkante der Begrüßungskarte im Dashboard - dem Kopf der App, wo auch Kranz und Schneeflocke sitzen -, hinter
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   cardBody: { flexDirection: "row", alignItems: "center", gap: 14, paddingTop: 10, paddingRight: 42, paddingBottom: 18, paddingLeft: 18 },
   cardLogo: { width: 44, height: 44 },
   cardTexts: { flex: 1, minWidth: 0 },
-  cardTitle: { color: "#ffc857", fontSize: 11, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
+  cardTitle: { color: "#ffc857", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   cardText: { color: "#fff4e6", fontSize: 16, lineHeight: 22, marginTop: 2 },
   cardLink: { color: "#23AAE1", fontSize: 13.5, marginTop: 6, textDecorationLine: "underline" },
   cardClose: { position: "absolute", top: 4, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255, 255, 255, 0.06)", alignItems: "center", justifyContent: "center" },

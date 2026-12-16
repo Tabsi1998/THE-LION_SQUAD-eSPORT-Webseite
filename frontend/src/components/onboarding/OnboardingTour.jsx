@@ -284,7 +284,7 @@ export function OnboardingTour({ onClose, returnTo = null }) {
       setUser?.((current) => (current ? { ...current, ...onboardingFields(data) } : current));
       const count = Number(data?.newly_awarded) || 0;
       if (count > 0) window.dispatchEvent(new CustomEvent(AWARDED_EVENT, { detail: { count, source: "onboarding" } }));
-      else toast.success("Rundgang beendet.", { description: "Wiederholen kannst du ihn jederzeit unter Mein Bereich → Profil → Grunddaten." });
+      else toast.success("Rundgang beendet.", { description: "Wiederholen kannst du ihn jederzeit unter Einstellungen → Profil → Grunddaten." });
       setBusy(false);
       close();
     } catch {

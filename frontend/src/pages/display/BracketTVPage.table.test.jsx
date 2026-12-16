@@ -81,7 +81,7 @@ test("Liga beendet: der Sieger kommt aus Platz 1 der Tabelle und steht in der Ko
   renderTv("/display/bracket/t1?key=tv&playlist=tree-3");
   const tv = await screen.findByTestId("bracket-tv");
   await waitFor(() => expect(tv).toHaveAttribute("data-slide", "table"));
-  expect(tv).toHaveTextContent("THE LION SQUAD · TABELLE");
+  expect(tv).toHaveTextContent("THE LION SQUAD - eSPORTS · TABELLE");
   expect(tv).toHaveTextContent("Turnier entschieden");
   expect(screen.getByTestId("tv-champion-parked")).toHaveTextContent("Nordlicht");
   expect(screen.getByTestId("tv-standing-r1")).toHaveAttribute("data-place", "1");

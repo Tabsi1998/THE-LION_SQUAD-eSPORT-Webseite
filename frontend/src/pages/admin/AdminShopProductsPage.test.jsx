@@ -569,6 +569,69 @@ test("Position als Zahl mit Komma, − und + und Pfeiltasten; „Auf die Vorgabe
   expect(screen.getByTestId("shop-layer-front-0-offset")).toHaveTextContent("Feinjustiert: 0 / 300 cm");
 });
 
+// ---------------------------------------------------------------- Skalieren und Auflösung live (#1708)
+
+test("Größe am Griff und mit + / −: proportional, begrenzt, mit Maßen in cm und Zoll (#1708)", async () => {
+  apiMock.put.mockResolvedValue({ data: view() });
+  apiMock.post.mockResolvedValue({ data: { placements: [] } });
+  const user = userEvent.setup();
+  show("/admin/shop/products/p1");
+  await user.click(await screen.findByTestId("shop-step-designs"));
+  expect(screen.getByTestId("shop-layer-front-0-dims")).toHaveTextContent("8,9 × 8,9 cm (3,5 × 3,5 Zoll)");
+  expect(screen.queryByTestId("shop-preview-front-layer-0-scale")).not.toBeInTheDocument();
+  const lion = screen.getByTestId("shop-preview-front-layer-0");
+  lion.focus();
+  await user.keyboard("+");
+  expect(screen.getByTestId("shop-layer-front-0-width-text")).toHaveTextContent("9 cm");
+  await user.keyboard("{Shift>}+{/Shift}-");
+  expect(screen.getByTestId("shop-layer-front-0-width-text")).toHaveTextContent("9,9 cm");
+  // Der Name hat keine Größe am Griff - + und − tun dort nichts.
+  expect(screen.queryByTestId("shop-preview-front-layer-1-scale")).not.toBeInTheDocument();
+  // Ziehen am Griff: 30,48 cm Fläche auf 304,8 px - 10 px je cm. 3 px nach rechts = 0,3 cm, die Mitte bleibt: +0,6 cm.
+  const area = screen.getByTestId("shop-preview-front-area");
+  area.getBoundingClientRect = () => ({ width: 304.8, height: 406.4, left: 0, top: 0, right: 304.8, bottom: 406.4 });
+  const handle = screen.getByTestId("shop-preview-front-layer-0-scale");
+  fireEvent.pointerDown(handle, { pointerId: 7, clientX: 100, clientY: 100, button: 0, pointerType: "mouse" });
+  fireEvent.pointerMove(handle, { pointerId: 7, clientX: 103, clientY: 140 });
+  expect(screen.getByTestId("shop-preview-front-live")).toHaveTextContent("10,5 × 10,5 cm (4,13 × 4,13 Zoll) · 290 DPI");
+  // Weit über die Fläche hinaus: begrenzt auf das, was die Fläche zulässt.
+  fireEvent.pointerMove(handle, { pointerId: 7, clientX: 400, clientY: 100 });
+  fireEvent.pointerUp(handle, { pointerId: 7, clientX: 400, clientY: 100 });
+  expect(screen.getByTestId("shop-layer-front-0-width-text")).toHaveTextContent("30,4 cm");
+  expect(screen.queryByTestId("shop-preview-front-live")).not.toBeInTheDocument();
+  await user.click(screen.getByTestId("shop-layout-submit"));
+  expect(apiMock.put.mock.calls[0][1].placements[0].layers[0].width_cm).toBe(30.4);
+});
+
+test("DPI live mit der Schwelle des Servers: gut, knapp, zu wenig - Vektor ohne Grenze (#1708)", async () => {
+  const data = view();
+  data.motif_options = [{ ...data.motif_options[0], width_px: 600, height_px: 600 }, { ...data.motif_options[1], is_vector: true }, data.motif_options[2]];
+  apiMock.get.mockResolvedValue({ data });
+  const user = userEvent.setup();
+  show("/admin/shop/products/p1");
+  await user.click(await screen.findByTestId("shop-step-designs"));
+  const dpi = screen.getByTestId("shop-layer-front-0-dpi");
+  // 600 px auf 8,9 cm sind 171 DPI - über den 150 DPI der Vorlage.
+  expect(dpi).toHaveAttribute("data-state", "ok");
+  expect(dpi).toHaveTextContent("171 DPI - gut");
+  const width = screen.getByTestId("shop-layer-front-0-width-cm");
+  await user.clear(width);
+  await user.type(width, "12");
+  expect(dpi).toHaveAttribute("data-state", "warn");
+  expect(dpi).toHaveTextContent("127 DPI - knapp (gut ab 150)");
+  await user.clear(width);
+  await user.type(width, "20");
+  // Unter 2/3 der Vorlage (99 DPI) lehnt der Server ab - die Ebene sagt, bis wohin es scharf bleibt.
+  expect(dpi).toHaveAttribute("data-state", "refused");
+  expect(dpi).toHaveTextContent("76 DPI - zu wenig (mindestens 99), höchstens 15,3 cm breit");
+  // Eine Ausnahme mit einem Vektor ändert nichts am Rastermotiv: die niedrigste Auflösung zählt.
+  await user.click(screen.getByTestId("shop-layer-front-0-exceptions-toggle"));
+  await user.selectOptions(screen.getByTestId("shop-layer-front-0-exception-White"), "loewe-schwarz");
+  expect(dpi).toHaveAttribute("data-state", "refused");
+  await user.selectOptions(screen.getByTestId("shop-layer-front-0-motif"), "loewe-schwarz");
+  expect(screen.getByTestId("shop-layer-front-0-dpi")).toHaveTextContent("Vektor - scharf in jeder Größe");
+});
+
 test("Ausrichten mit einem Klick: Gamertag auf Höhe des Löwen, gegenüber, Motiv zur Gegenseite gespiegelt (#2117)", async () => {
   apiMock.post.mockResolvedValue({ data: { placements: [] } });
   const user = userEvent.setup();
@@ -1229,4 +1292,50 @@ test("ohne Vorlagenbild bleibt die Fläche wählbar, mit Hinweis; übersprungene
   expect(screen.getByTestId("shop-preview-back")).toBeInTheDocument();
   expect(screen.getByTestId("shop-preview-back-no-image")).toHaveTextContent("Kein Vorlagenbild von Printful");
   expect(screen.getByTestId("shop-area-add-motif-back")).toBeEnabled();
+});
+
+// ---------------------------------------------------------------- Version vergleichen (#1707)
+
+const VERSIONS = {
+  current: { version: 6, updated_at: "2026-12-13T10:00:00+00:00" },
+  groups: { areas: "Flächen", layers: "Ebenen und Motive", offer: "Angebot", prices: "Preise", status: "Stand" },
+  versions: [
+    { id: "v5", version: 5, replaced_at: "2026-12-13T10:00:00+00:00", cause: "layout", cause_label: "Aufbau (Schritt 3)" },
+    { id: "v4", version: 4, replaced_at: "2026-12-12T09:00:00+00:00", cause: "prices", cause_label: "Preise übernommen" },
+  ],
+  against: "v5",
+  changes: [
+    { group: "areas", text: "Fläche „Rückseite“ entfernt" },
+    { group: "layers", text: "„Vorderseite“, Ebene 1 (Motiv „Löwe weiß“): Breite 8,9 cm → 9,5 cm" },
+  ],
+};
+
+test("Version vergleichen: frühere Fassung wählen, Änderungen nach Flächen, Motiven und Preisen (#1707)", async () => {
+  apiMock.get.mockImplementation((url, config) => {
+    if (url === "/admin/shop/products/p1/versions") {
+      return Promise.resolve({ data: config?.params?.against === "v4"
+        ? { ...VERSIONS, against: "v4", changes: [...VERSIONS.changes, { group: "prices", text: "Schwarz / M: 18,50 € → 19,00 €" }] }
+        : VERSIONS });
+    }
+    return Promise.resolve({ data: view() });
+  });
+  const user = userEvent.setup();
+  show("/admin/shop/products/p1");
+  await user.click(await screen.findByTestId("shop-versions-toggle"));
+  expect(await screen.findByTestId("shop-versions-summary")).toHaveTextContent("Gegen die aktuelle Fassung 6");
+  expect(screen.getByTestId("shop-versions-summary")).toHaveTextContent("2 Änderungen");
+  expect(screen.getByTestId("shop-versions-group-areas")).toHaveTextContent("Fläche „Rückseite“ entfernt");
+  expect(screen.getByTestId("shop-versions-group-layers")).toHaveTextContent("Breite 8,9 cm → 9,5 cm");
+  expect(screen.queryByTestId("shop-versions-group-prices")).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByTestId("shop-versions-select"), "v4");
+  expect(await screen.findByTestId("shop-versions-group-prices")).toHaveTextContent("Schwarz / M: 18,50 € → 19,00 €");
+  expect(apiMock.get).toHaveBeenCalledWith("/admin/shop/products/p1/versions", { params: { against: "v4" } });
+});
+
+test("Version vergleichen ohne frühere Fassung sagt, ab wann es geht (#1707)", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/versions") ? { ...VERSIONS, versions: [], against: null, changes: [] } : view() }));
+  const user = userEvent.setup();
+  show("/admin/shop/products/p1");
+  await user.click(await screen.findByTestId("shop-versions-toggle"));
+  expect(await screen.findByTestId("shop-versions-none")).toHaveTextContent("ab der nächsten Änderung");
 });

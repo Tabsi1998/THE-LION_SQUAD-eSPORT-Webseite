@@ -8,7 +8,7 @@ import type { MemberPlacements } from "../../../lib/memberPlacements";
 import { memberPaths, profileGroups, profileHead, profileRows, type ProfileRow } from "../../../lib/profileReferences";
 import type { SeasonTarget } from "../../../lib/references";
 import { WEB_BASE_URL } from "../../../lib/siteUrls";
-import { colors, surfaces } from "../../../theme";
+import { colors, surfaces, typeScale } from "../../../theme";
 import type { PersonalReferenceItem } from "../../../types";
 import { TournamentPathPanel } from "./TournamentPath";
 
@@ -209,10 +209,10 @@ const styles = StyleSheet.create({
   medal: { flex: 1, gap: 4, paddingHorizontal: 10 },
   medalDivider: { borderLeftColor: ink.line, borderLeftWidth: 1 },
   medalCount: { fontSize: 32, fontVariant: ["tabular-nums"], fontWeight: "800", lineHeight: 36 },
-  medalLabel: { color: ink.second, fontSize: 11, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
+  medalLabel: { color: ink.second, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase" },
   best: { alignItems: "center", flexDirection: "row", gap: 14 },
   flex: { flex: 1, minWidth: 0 },
-  label: { color: ink.muted, fontSize: 11, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase" },
+  label: { color: ink.muted, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase" },
   labelPlayed: { color: ink.quiet, fontWeight: "600" },
   bestTitle: { color: ink.text, fontSize: 16, fontWeight: "700" },
   bestSub: { color: ink.quiet, fontSize: 13 },

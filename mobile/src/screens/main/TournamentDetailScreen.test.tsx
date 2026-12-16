@@ -462,7 +462,7 @@ describe("Liga-Staffel im Entwurf (Folge #2453)", () => {
     answer({ ...STAFFEL, league_season: season });
     await render(<TournamentDetailScreen navigation={navigation} route={route} />);
     await waitFor(() => expect(screen.getByText("LAN-Cup")).toBeTruthy());
-    expect(badge()).toHaveTextContent(/^ANMELDUNG OFFEN BIS \d\d\.\d\d\., \d\d:\d\d$/);
+    expect(badge()).toHaveTextContent(/^Anmeldung offen bis \d\d\.\d\d\., \d\d:\d\d$/);
     expect(screen.queryByText(/ENTWURF/)).toBeNull();
   });
 
@@ -470,7 +470,7 @@ describe("Liga-Staffel im Entwurf (Folge #2453)", () => {
     answer(STAFFEL);
     await render(<TournamentDetailScreen navigation={navigation} route={route} />);
     await waitFor(() => expect(screen.getByText("LAN-Cup")).toBeTruthy());
-    expect(badge()).toHaveTextContent("VOR DEM START");
+    expect(badge()).toHaveTextContent("Vor dem Start");
     expect(screen.queryByText(/ENTWURF/)).toBeNull();
   });
 });

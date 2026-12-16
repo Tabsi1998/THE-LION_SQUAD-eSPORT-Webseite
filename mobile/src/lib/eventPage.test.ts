@@ -1,4 +1,4 @@
-import { EVENT_SECTIONS, eventFacts, stripHeadingEmoji, visibilityChip, whatsOnRows } from "./eventPage";
+import { EVENT_SECTIONS, entryFact, eventFacts, stripHeadingEmoji, visibilityChip, whatsOnRows } from "./eventPage";
 
 // Dieselbe Rechnung wie im Web (frontend/src/lib/eventPage.test.js): Reihenfolge, Fakten, Zeilen, Zwischentitel.
 
@@ -25,4 +25,14 @@ test("Zeilen: eigener Stand mit Team, „Anmelden“ nur offen; Zwischentitel oh
   expect(rows[0]).toMatchObject({ timeLabel: "19:00", mode: "Einzel", action: "register" });
   expect(rows[1]).toMatchObject({ mode: "Team", action: null, mine: { label: "Du bist dabei", team: "Lions Rocket" } });
   expect(stripHeadingEmoji("## 🚀 Highlights\n## 2 Tage")).toBe("## Highlights\n## 2 Tage");
+});
+
+// Events anderer Veranstalter (#1689) - wie im Web.
+test("Eintritt beim fremden Veranstalter: Preis mit Link, frei, noch nicht bekannt, Altdaten, eigene Events", () => {
+  expect(entryFact({ owned_by_club: false, external_entry: { mode: "paid", price: "ab 12 €", ticket_url: "https://tickets.example.org", note: "Kinder bis 6 frei" } }))
+    .toMatchObject({ title: "ab 12 €", free: false, lines: ["Kinder bis 6 frei", "Tickets beim Veranstalter"], ticket: "https://tickets.example.org", ticketLabel: "Tickets kaufen" });
+  expect(entryFact({ owned_by_club: false, external_entry: { mode: "free" } })).toMatchObject({ title: "frei", free: true, lines: [] });
+  expect(entryFact({ owned_by_club: false, external_entry: { mode: "unknown" } })).toMatchObject({ title: "noch nicht bekannt", free: false });
+  expect(entryFact({ owned_by_club: false })).toMatchObject({ title: "noch nicht bekannt" });
+  expect(entryFact({ owned_by_club: true, external_entry: { mode: "paid", price: "99 €" } })).toMatchObject({ title: "frei", free: true });
 });

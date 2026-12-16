@@ -79,7 +79,7 @@ const TEAM_LIST_LIMIT = 90;
 function TeamList() {
   useDocumentTitle(
     "Teams & Clans",
-    "Teams, Co-Teams und Clans der THE LION SQUAD Gaming Community: Profile, Mitglieder, Beitrittscodes und eSports Organisation."
+    "Teams, Co-Teams und Clans der Gaming Community von THE LION SQUAD - eSPORTS: Profile, Mitglieder, Beitrittscodes und eSports Organisation."
   );
 
   const { user } = useAuth();
@@ -211,7 +211,7 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
 function TeamDetail({ id }) {
   useDocumentTitle(
     "Teamprofil",
-    "Teamprofil der THE LION SQUAD Gaming Community mit Mitgliedern, Co-Teams und eSports Infos.",
+    "Teamprofil aus der Gaming Community von THE LION SQUAD - eSPORTS mit Mitgliedern, Co-Teams und eSports Infos.",
     { canonical: `${window.location.origin}/teams/${id}` }
   );
 
@@ -263,8 +263,10 @@ function TeamDetail({ id }) {
     // Ein privates Team zeigt sich nur mit gültigem Link - dann gleich mit „Beitreten“.
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-          <TeamJoinCard teamId={id} token={inviteToken} user={user} onJoined={joinedByLink} />
+        <div className="tls-container tls-section">
+          <div className="tls-read">
+            <TeamJoinCard teamId={id} token={inviteToken} user={user} onJoined={joinedByLink} />
+          </div>
         </div>
       </PublicLayout>
     );
@@ -286,8 +288,10 @@ function TeamDetail({ id }) {
   if (!team && teamLoad.status === "error") {
     return (
       <PublicLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-          <LoadState load={teamLoad} errorTitle="Team konnte nicht geladen werden" />
+        <div className="tls-container tls-section">
+          <div className="tls-read">
+            <LoadState load={teamLoad} errorTitle="Team konnte nicht geladen werden" />
+          </div>
         </div>
       </PublicLayout>
     );

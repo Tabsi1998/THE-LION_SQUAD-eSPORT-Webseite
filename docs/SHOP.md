@@ -27,7 +27,8 @@ die Sammlungen direkt. Jede Katalogänderung ist eine Adminaktion mit Person und
 
 | Sammlung | Inhalt | Eindeutig |
 | --- | --- | --- |
-| `shop_products` | Produkt: Slug, Titel, Beschreibung, Stand (`draft` Entwurf, `reviewed` geprüft, `active` veröffentlicht, `archived`), Sichtbarkeit (`hidden` nur intern, `members` nur Mitglieder, `public` öffentlich mit Konto), Personalisierung (`none`, `gamertag`, `member_number`, `both`; daraus `gamertag_allowed`), Grundpreis (ohne Printful, sonst leer) und eigener Aufschlag in Cent (leer = allgemeiner gilt), Steuerprofil (Referenz), ältere Einzel-Druckdatei (`design_key`), `version`; seit #1707 der Aufbau: Printful-Abzug (`printful`), Technik, Angebot (`offer`: Farben, Größen), Platzierungen (`placements`), Fläche im Grundpreis (`included_placement`), Prüfung (`review`), `published_at`, `archived_at` und der Stand des Abgleichs (`catalog_sync`); seit #2141 „Untergrund gilt als“ (`print_surface`: `garment`, `light`, `dark`) | `slug` |
+| `shop_products` | Produkt: Slug, Titel, Beschreibung, Stand (`draft` Entwurf, `reviewed` geprüft, `active` veröffentlicht, `archived`), Sichtbarkeit (`hidden` nur intern, `members` nur Mitglieder, `public` öffentlich mit Konto), Personalisierung (`none`, `gamertag`, `member_number`, `both`; daraus `gamertag_allowed`), Grundpreis (ohne Printful, sonst leer) und eigener Aufschlag in Cent (leer = allgemeiner gilt), Steuerprofil (Referenz), ältere Einzel-Druckdatei (`design_key`), `version`; seit #1707 der Aufbau: Printful-Abzug (`printful`), Technik, Angebot (`offer`: Farben, Größen), Platzierungen (`placements`), Fläche im Grundpreis (`included_placement`), Prüfung (`review`), `published_at`, `archived_at` und der Stand des Abgleichs (`catalog_sync`); seit #2141 „Untergrund gilt als“ (`print_surface`: `garment`, `light`, `dark`); seit #1712 die Größentabelle (`size_chart`: Maße, Zeilen je Größe in cm, Hinweis) | `slug` |
+| `shop_product_versions` | Frühere Fassungen des Produktaufbaus (#1707, „Version vergleichen“): je Änderung der Stand davor - `setup` (Stand, Technik, Angebot, Flächen mit Ebenen, Fläche im Grundpreis, Untergrund, Printful-Produkt), `prices` (Preise der angebotenen Varianten), `cause` (`setup`, `offer`, `layout`, `prices`, `status`), `replaced_at`, `replaced_by` (nur die Kennung); höchstens 30 je Produkt (`shop_catalog.MAX_VERSIONS`) | Index `product_id` + `replaced_at` |
 | `shop_variants` | Variante eines Produkts: SKU, Bezeichnung, Größe, Farbe (mit `color_code`), Preis (bei Printful-Produkten der übernommene Selbstkostenpreis), aktiv (= angeboten), Sperre aus dem Abgleich (`blocked_reason`, `blocked_at`), `version` | `sku` |
 | `shop_designs` | Druckdatei des Vereins je Fassung: `design_key`, `version` (zählt hoch), `file_ref`, `sha256`, Druckposition; seit #1708 dazu `public_id` (Zufallsschlüssel der öffentlichen Adresse), Pixel, DPI und Druckmaße in Zoll, mit denen sie geprüft wurde, Transparenz, Ausgangsformat und `public_disabled_at` (Aufbewahrung); seit #2069 die Fassung (`variant`: `dark` für dunkle, `light` für helle Shirts), Herkunft (`origin`: `upload` oder `auto_light`), bei SVG das bereinigte SVG (`svg_ref`, nie öffentlich), erkannte Farben (`colors`) und `view_box`, bei einer umgefärbten Fassung `derived_from` und `recolor`. Alte Fassungen bleiben | `design_key` + `version`; `public_id` |
 | `shop_design_profiles` | Design bzw. Motiv (#1708, #2069): Titel, Platzierung, feste **Shirtfarben** (`garment_colors`, freiwillig), Notiz, `version`; seit #2069 `light_mode` (`auto` oder `file`), `light_auto` (Stand der automatischen Fassung) und Ausnahmen je Shirtfarbe (`color_variants`) | `design_key` |
@@ -169,6 +170,22 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
 - **Einstellbar** unter Finanzen → Shop → Preise: höchste Menge je Position (`cart_max_quantity`, 1 bis 20, Vorgabe 20 –
   je Variante über alle Positionen, `shop_orders.check_variant_totals`; gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
   verfallener Warenkorb ist leer (`expired`).
+- **Seitenleiste im Kopf (#3100):** Je Position liefert `view` zusätzlich `variant_display` (deutsch, „Schwarz / M“ –
+  der gespeicherte `variant_label` bleibt Schlüssel), `product_slug`, `color`, `size`, das Titelbild (`image`, bevorzugt
+  in der Farbe der Position) und `size_choices` (Größen derselben Farbe mit `orderable`). Das Web zeigt oben rechts ein
+  Warenkorb-Symbol mit Stückzahl (`components/tls/ShopCart.jsx`, im Shop immer, sonst nur mit Inhalt); Menge, Größe und
+  Entfernen schicken die ganze Liste an `PUT /api/shop/cart` (`lib/shopCart.js`) – Preise und Summe kommen aus der Antwort.
+- **Aussehen nach dem Entwurf (#3100, Entwurf in PR #3101: `docs/entwicklung/shop-design-3100.md`):** Übersicht als
+  Raster (Handy 2, ab 1024 px 3, ab 1280 px 4 Spalten), Bild 4:5 auf hellem Studio-Grund, höchstens zwei Abzeichen
+  (`Nur Mitglieder`, `Mit Gamertag`/`Name + Nummer`), mit der Maus das zweite Bild (`hover_image`: Rückseite in der Farbe
+  des Titelbilds, sonst das nächste Bild). Filter-Chips nur aus den echten Produkten: die Art (`category`) leitet
+  `shop_storefront.category` aus Printful-Typ, Printful-Name und Titel ab (Trikots, Hoodies, Shirts, sonst Accessoires);
+  dazu „Nur Mitglieder“. „Neu“ und „Nur noch wenige“ gibt es nicht – dafür fehlen verlässliche Daten.
+  Die Galerie der Produktseite (`pages/public/ShopProductGallery.jsx`, #3067) steht im Aussehen des Entwurfs: Bild 4:5
+  auf Studio-Grund, Vorschaubilder am PC links; die Bilder aller Farben lädt der Browser vorab.
+- **Schnellere Vorschau:** `shop_storefront.preview` hält gezeichnete Druckbilder im Speicher des Prozesses
+  (höchstens 64, je 5 Minuten; Schlüssel: Produkt mit `version`/`updated_at`, Fläche, Farbe, gedruckte Texte). Der
+  Browser merkt sich je Seite bis zu 24 Bilder und fragt für dieselben Eingaben nicht noch einmal.
 
 Seit #1714 prüft die gemeinsame Vorprüfung (`shop_orders._checked_line`) die **Sichtbarkeit selbst**
 (`shop_orders.VISIBLE_FOR`) – Warenkorb, Kasse (`quote_cart`) und Bestellung (`place_order`) gleich. Nur ein ausdrücklich
@@ -220,14 +237,16 @@ im Abschnitt [Kasse](#kasse-1714).
 | `POST /api/shop/checkout/quote` | Betrag mit Versand für die Lieferanschrift – keine Datei |
 | `POST /api/shop/checkout/orders` | Bestellen aus dem eigenen Warenkorb |
 | `GET /api/shop/orders/mine/{order_id}` | Zusammenfassung der eigenen Bestellung – fremde sind 404 |
+| `POST /api/shop/products/{slug}/preview` | Druckbild einer Fläche mit dem eigenen Gamertag (#1712) – PNG, nur Mitglieder (sonst 403), nichts wird abgelegt |
 
 Ohne Konto 401, ohne Shop-Zugang (Stufe) 404. Schreibende Routen sind je Konto gedrosselt (`shop_buyer_routes.LIMITS`)
 und nehmen höchstens 16 KB an (`body_limits`). Regel 3 in `scripts/check-code-patterns.py` gibt jede Käufer-Route einzeln
 frei (`BUYER_SHOP_ROUTES`) und verlangt beide Wächter – `require_shop_viewer` nur aufgerufen (`Depends(require_shop_viewer())`;
 ohne Klammern wäre die Fabrik selbst die Abhängigkeit und prüfte nichts).
 
-**Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild (mit den
-Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen (#1702).
+**Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild auch in
+der Kasse (auf der Produktseite gibt es sie seit #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen
+(#1702).
 
 ### Shop-Seiten (#1712)
 
@@ -252,8 +271,41 @@ Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingun
   Hinweise zu Lieferung, Personalisierung, Widerruf und Konto. „In den Warenkorb“ liest den eigenen Warenkorb und
   schickt ihn mit der neuen Position zurück (`PUT /api/shop/cart`) – nie einen Preis. Gäste sehen „Anmelden zum
   Bestellen“. Beide Seiten setzen `noindex, follow`.
-- **Offen (Rest von #1712):** Fotos und Mockups mit Farbwechsel, Front/Rücken und Zoom (hängt an #1710), Größentabelle,
-  Vorschau mit dem eigenen Gamertag aus Dolibarr, Eintrag im Hauptmenü nur bei sichtbarem Shop.
+- **Bilder (#1710):** Liste (`image`, das Titelbild) und Produktseite (`images`) liefern nur freigegebene, nicht ersetzte
+  Bilder mit `alt`, Farbe, Ansicht, `src` und `srcset` (WebP in 480/960/1600 px, nie größer als das Original). Die
+  Adresse `GET /api/shop/products/<slug>/images/<id>/<breite>.webp` hängt am Produkt: wer es nicht sehen darf, bekommt
+  404 – Bilder von Mitgliederprodukten also nie für Gäste. Abschnitt [Mockups](#mockups-und-produktbilder-1710).
+- **Größentabelle:** Maße in cm je Größe, im Admin gepflegt (Produkte → Schritt „Farben und Größen“ → „Größentabelle“,
+  `PATCH /api/admin/shop/products/<id>` mit `size_chart`, Prüfung `shop_catalog.clean_size_chart`: höchstens 6 Maße und
+  30 Größen, Werte über 0 bis 400 cm, eine Nachkommastelle, jede Größe und jedes Maß nur einmal). Der Printful-Vertrag
+  (Stufe 1, #1728) hat keine Größen-API, deshalb von Hand; mit echtem Konto prüfen, ob die Maße aus dem Katalog kommen
+  können. Die Tabelle ändert weder Druck noch Preis: auch veröffentlicht änderbar, ohne zurück auf „Entwurf“. Auf der
+  Seite ein aufklappbarer Abschnitt mit echter Tabelle (Kopfzeilen, gewählte Größe markiert).
+- **Gamertag-Vorgabe:** Mitglieder bekommen bei Produkten mit Gamertag den Gamertag aus ihrem Vereinsprofil
+  (`club_member_profiles` mit `dolibarr_member_id`, vom Dolibarr-Abgleich gepflegt) als `gamertag_default` - nur den
+  eigenen, als änderbaren Vorschlag im Feld.
+- **Vorschau des Druckbilds:** `preview_areas` nennt die Flächen mit Gamertag bzw. Vereinsnummer (Kennung, Name, welche
+  Texte - keine Maße). Je Fläche holt die Seite nach einer kurzen Tipp-Pause `POST /api/shop/products/<slug>/preview`
+  (Fläche, Farbe, Gamertag im Rumpf - nie in der Adresse, sonst stünde der Name im Zugriffslog). Der Server prüft den
+  Namen wie die Bestellung (`shop_gamertag.clean_text`, Wortfilter) und rendert mit `shop_print_files.preview_png(…,
+  texts=…)` genau die Ebenen der Bestelldatei; die Vereinsnummer liest er selbst (`jersey_numbers.print_number`). Passt
+  der Name nicht (zu lang, zu breit, Zeichen, Wortfilter), kommt der Grund als 400. Nur Mitglieder (sonst 403), je Konto
+  gedrosselt (`LIMITS["preview"]`), nichts wird abgelegt.
+- **Bestätigung:** Steht ein eigener Gamertag auf einer Fläche mit Gamertag, bestätigt der Käufer genau dieses Druckbild
+  (Haken), bevor „In den Warenkorb“ geht; ein anderer Name oder eine andere Farbe hebt den Haken auf, ein Fehler in der
+  Vorschau sperrt ihn. Die Kasse verlangt ihre Bestätigung weiter (`preview_confirmed`).
+- **Hauptmenü:** Der Menü-Editor hat den Eintrag „Shop“ (Schlüssel `shop`, vor der FAQ). `GET /api/nav` lässt ihn weg,
+  wenn `shop_access.can_view_shop` für die Person nein sagt - der Shop verrät nicht, dass es ihn gibt. Die Website fragt
+  das Menü nach An- und Abmelden neu.
+- **Galerie** (`frontend/src/pages/public/ShopProductGallery.jsx`, Logik in `frontend/src/lib/shopGallery.js`): die
+  freigegebenen Bilder aus `images`. Je Farbe ihre Bilder und die ohne Farbe; hat eine Farbe keine eigenen und es gibt
+  keine neutralen, stehen alle mit dem Hinweis „Abbildung in anderer Farbe“. Beim Farbwechsel bleibt die Ansicht
+  (hinten bleibt hinten). Vorschaubilder je Ansicht (Pfeiltasten, Pos1/Ende); ein Klick oder Enter öffnet die
+  Großansicht (Dialog, Escape schließt, Pfeile blättern), dort zoomt ein zweiter Klick auf den Punkt unter dem Zeiger.
+  Alt-Text aus dem Admin, sonst Titel, Farbe und Ansicht. Fester quadratischer Rahmen (kein Springen), Bilder mit
+  `sizes`; Bewegung nur über `--tls-motion-*`, mit „Bewegung reduzieren“ ohne Übergang. In der Liste `/shop` das
+  Titelbild je Produkt (`image`), die ersten drei sofort, der Rest beim Scrollen.
+- **360°/3D:** nicht gebaut, siehe [Mockups](#mockups-und-produktbilder-1710) – die 2D-Galerie hat alle Funktionen.
 
 ### Indizes, Migration, Rückweg
 
@@ -348,6 +400,7 @@ nichts.
 | `shop.gamertag.rules`, `shop.gamertag.file` | Regeln der Gamertag-Druckdatei (vorher/nachher) bzw. Testdatei mit Prüfsumme und Maßen - nie mit dem Namen (#1711) |
 | `shop.test_draft.send`, `shop.test_draft.delete`, `shop.test_draft.recheck` | Testentwurf an Printful gesendet, gelöscht bzw. nachgesehen (#2062, #2138 – beim Nachsehen auch der Aufbau der Antwort ohne Werte): `external_id`, Printful-Nummer, Produkt, Variante, Prüfsummen der Dateien, Zahl der Abweichungen - nie Anschrift oder Gamertag |
 | `shop.order.view` | Einzelansicht einer Bestellung mit Anschrift geöffnet (#1723) |
+| `shop.order.query` | Finanzen löst eine Rückfrage an den Käufer aus – mit Anlass, je Anlass einmal (#1722) |
 | `shop.order.status`, `shop.order.cancel` | Finanzen ändert den Stand bzw. storniert aus der Bestellübersicht – mit Grund und Ziel (#1723) |
 | `shop.order.export` | CSV der Bestellungen: Auswahl und Zahl der Zeilen (#1723) |
 | `shop.order.release`, `shop.order.printful_confirm` | vorgesehen für #1718, #1721 |
@@ -374,9 +427,18 @@ verlängern; auf dem Handy scrollen die Reiter in ihrer Leiste seitlich.
   Printful besteht – danach gehört es zu Storno und Retoure (#1721). Die Auslösung bei Printful selbst kommt mit #1718.
   Eine Aktion erledigt die Markierung `attention` (Ereignis `order.attention_resolved`).
 - **Einzelansicht:** Positionen mit eingefrorenen Preisen, Gamertag und Nummer, Druckdateien (eigene Datei bzw.
-  Grunddatei, abgeschaltete Adressen leer), Vorab-Prüfung, Printful-Nummern, Sendungen, Rechnung mit Zahlungsstand und
+  Grunddatei, abgeschaltete Adressen leer), je Position ein Bild (`mockup`, `shop_order_admin.with_mockups`): mit
+  Gamertag genau das Mockup, das der Käufer in der Kasse bestätigt hat (Schlüssel aus Variante, Gamertag und Aufbau;
+  Bild über `GET /api/admin/shop/orders/{id}/mockups/{mockup}/{ansicht}/{breite}.webp`, nur Finanzen, nur über die
+  eigene Bestellung, `no-store`), sonst die aktuellen Bilder des Produkts in der Farbe der Variante (Stand von heute,
+  so beschriftet). Ist das Gamertag-Mockup nach der Aufbewahrung weg, sagt die Ansicht das; maßgeblich bleibt die
+  Druckdatei, Vorab-Prüfung, Printful-Nummern, Sendungen, Rechnung mit Zahlungsstand und
   Link nach Dolibarr, Verlauf und Notizen (`order.note`, ohne Namen und Anschrift, Mail-Adressen gekürzt; Notizen
   und Gründe bleiben als Nachweis auch nach einer Kontolöschung).
+- **Finanzübersicht (#1399):** Bei einer Shop-Rechnung führt der Name „Vereinsshop“ (offene Aufträge, Rechnungen,
+  Einzelansicht) zur Bestellung in der Bestellübersicht (`lib/billing.js` `sourceLink`, über `registration_id`).
+- **Noch offen aus #1723:** „Freigeben“ löst bei Printful aus (#1718) und die Abnahme durch die Finanzen
+  (drei Testbestellungen) – beides braucht das echte Printful-Konto.
 - **CSV:** Bestellnummer, Datum, Stand, Art des Kaufs, Quelle, Positionen, Beträge, Rechnung, Zahlungsstand, bezahlt am
   – keine Anschrift, kein Name, keine Bankdaten, keine Konto-Kennung; Formeln werden entschärft (`csv_safe`).
 
@@ -404,7 +466,9 @@ jeden hier genannten Test gibt und jede Bedrohung mindestens einen nennt. Befund
 
 **Stand der Prüfung (10.12.2026):** keine offenen Befunde mit hoher Schwere. Mit der Kasse (#1714) erledigt: die Sichtbarkeit in
 `place_order` (siehe Warenkorb oben) und der Negativtest mit fremder Bestellkennung.
-Mockups für Käufer gibt es noch nicht; kommen sie (#1710), brauchen sie eine Drosselung je Käufer.
+Mockups für Käufer (#1710): Standardbilder liefert der Shop selbst aus (je Adresse gedrosselt, 600 je Minute); das
+Das Gamertag-Mockup in der Kasse ist je Käufer gedrosselt (Anfragen und offene Aufträge, siehe „Mockups und
+Produktbilder“) und teilt sich das Fenster zu Printful mit den Produkt-Mockups.
 
 ## Einstellungen, Stufen und Notschalter (#1706)
 
@@ -457,6 +521,10 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
   (`shipping_source = "fallback"`) und bekommt das Ereignis `order.shipping_fallback` (mit dem Betrag) – so sieht der
   Kassier, welche Bestellungen mit Pauschale liefen. Die Abweichung zum echten Versand fängt die Prüfung vor dem
   Auslösen (`assess`) ab.
+- **Zahlungserinnerungen** (`payment_reminder_days`, #1722): Tage ab Rechnung, Vorgabe 10 und 17, bis zu 3
+  verschiedene ganze Tage von 1 bis 60, leer heißt „keine Erinnerung“. Unsinn in der Datenbank gilt als Vorgabe. Die
+  Kasse friert die Tage beim Bestellen ein (`shop_checkout.payment_rules`) – eine Änderung wirkt nur auf neue
+  Bestellungen. Die Rechtstexte (#1702) nennen 10 und 17 Tage; wer die Tage ändert, passt sie dort mit an.
 - **Toleranz bei Preisänderung** (`price_tolerance_cents`, #2135): Vorgabe 0,50 €, 0 bis 100 €. Schätzt Printful vor
   dem Auslösen um mehr als diesen Betrag teurer, geht die Bestellung an die Leitung („Preis geändert“). 0 € heißt: jede
   Verteuerung prüft die Leitung.
@@ -470,14 +538,14 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
 | Route (alle `require_area("finance")`) | Zweck |
 | --- | --- |
 | `GET /api/admin/shop/config` | Einstellungen, Stufen mit Sperre, Rechte – ohne Schlüssel |
-| `PATCH /api/admin/shop/config` | Stufe, Notschalter, öffentlicher Aufschlag, Ersatzpauschale, Mindestpreis, Toleranz bei Preisänderung (#2135) (mit Grund) |
+| `PATCH /api/admin/shop/config` | Stufe, Notschalter, öffentlicher Aufschlag, Ersatzpauschale, Mindestpreis, Toleranz bei Preisänderung (#2135), Erinnerungstage (#1722) (mit Grund) |
 | `PUT /api/admin/shop/config/tax-clearance` | „Steuer geklärt“ setzen oder zurücknehmen (nur Superadmin, mit Grund) |
 | `PUT /api/admin/shop/config/printful-key` | Schlüssel hinterlegen (zusätzlich System, mit Grund) |
 | `POST /api/admin/shop/config/printful-key/remove` | Schlüssel entfernen (zusätzlich System, mit Grund) |
 | `POST /api/admin/shop/config/printful-test` | Verbindung testen (nur lesen) |
 
-Neue Umgebungswerte braucht es nicht: der Schlüssel liegt verschlüsselt in der Datenbank. Offen aus #1706: der
-Abschnitt „Zahlungsbedingungen für den Shop“ (Dolibarr-Zahlungsbedingungen, Erinnerungen) folgt in einem eigenen Paket.
+Neue Umgebungswerte braucht es nicht: der Schlüssel liegt verschlüsselt in der Datenbank. Offen aus #1706: die
+Dolibarr-Zahlungsbedingung für den Shop; die Erinnerungstage sind mit #1722 einstellbar.
 
 
 ## Designs und Druckdateien (#1708)
@@ -577,8 +645,9 @@ die Variante ohne Druckdatei. **Seit #2069 ist die Liste freiwillig:** die Fassu
 | `PUT /api/admin/shop/designs/motif-settings` | Ersatzfarbe `light_ink` und Helligkeits-Schwelle `threshold` (#2069), Schwellen der Paar-Prüfung (#2084) |
 | `PUT /api/admin/shop/designs/placements/{placement}` | Druckbreite, Druckbereich, Mindest-DPI in Zoll (Grund optional) |
 
-Nicht in #1708: der Editor mit Ebenen, Hilfslinien und Drag-and-drop (Teil 2), die Gamertag-Druckdatei (#1711),
-Mockups (#1710) und das Hochladen zu Printful (#1705).
+Nicht in Teil 1 von #1708: der Editor mit Ebenen, Hilfslinien und Ziehen - gebaut in Schritt 3 der Produktverwaltung
+(#2069, #2117, Größe am Griff und DPI live mit #1708 Teil 2, Abschnitt „Aufbau je Produkt“), die Gamertag-Druckdatei
+(#1711), Mockups (#1710) und das Hochladen zu Printful (#1705).
 
 ## Motive (#2069)
 
@@ -813,8 +882,9 @@ Druckvorlage geladen und aktuell; Sichtbarkeit und Personalisierung passen zu de
 mit Motiv; **jede angebotene Farbe hat an jeder Fläche eine gültige Druckdatei zum aktuellen Aufbau und zur aktuellen
 Vorlage** (sonst nennt die Prüfung Fläche und Farbe, #2069); alle angebotenen Varianten lieferbar; Preis berechnet und übernommen (seit #2135 Printful brutto, ohne Schätzung der Katalog netto), ohne offene Preiswarnung und nicht
 unter dem **Mindestpreis** (Einstellung `min_price_cents`, Vorgabe 1 €, unter Shop → Einstellungen → Preise). Dazu die
-**Mockup-Prüfung**: bis #1710 „offen“. „Geprüft“ braucht alles außer den Mockups, „veröffentlicht“ alles - bis #1710
-lässt sich also nichts veröffentlichen.
+**Mockup-Prüfung** (#1710, Abschnitt [Mockups](#mockups-und-produktbilder-1710)): je angebotener Farbe ein aktuelles
+Mockup; sonst nennt sie je Farbe, was fehlt (Druckdateien, noch keins, veraltet, läuft, fehlgeschlagen). „Geprüft“
+braucht alles außer den Mockups, „veröffentlicht“ alles.
 
 **Regeln:** Den Stand ändert nur `POST …/status` (ein gewöhnliches Speichern lehnt `status` ab). Ein geprüftes Produkt
 fällt bei jeder Änderung des Aufbaus (auch der Personalisierung) zurück auf „Entwurf“; ein veröffentlichtes ändert man
@@ -870,7 +940,8 @@ Produkts.
 | `GET /api/admin/shop/products/{id}/preview` | Vorschau einer Fläche je Farbe als PNG (#2069); je Konto gedrosselt wie die Vorschau des Aufbaus (eigener Zähler), darüber 429 (#1729) |
 | `GET /api/admin/shop/products/{id}/print-files/{file_id}` | Grunddatei ansehen (#2069) |
 | `POST /api/admin/shop/print-files/upload` | Fertige Druckdatei für Profis (#2069) |
-| `GET`/`PUT /api/admin/shop/print-presets` | Positions-Vorgaben und Regeln (#2069) |
+| `GET`/`PUT /api/admin/shop/print-presets` | Positions-Vorgaben und Regeln (#2069); Seite „Vorgaben“ (#1708) |
+| `GET /api/admin/shop/products/{id}/versions` | Version vergleichen (#1707): frühere Fassungen und die Änderungen gegenüber der aktuellen (`against` wählt die Fassung, Vorgabe die letzte) |
 | `GET /api/admin/shop/print-templates/{printful_product_id}/images/{index}` | Vorlagenbild über die Website (#2069), mit `tint=rrggbb` in der Shirtfarbe eingefärbt (#2105, nur Farbcodes aus den Printful-Daten) |
 | `GET /api/admin/shop/products/{id}/name-sample` | Beispielname einer Namensebene in echter Größe als PNG (`kind`, `color`, `text_height_cm`, `max_width_cm`, #2105) |
 | `POST /api/admin/shop/products/{id}/prices/estimate` | Schritt 4: Brutto bei Printful schätzen (#2135) - ändert keinen Preis; je Konto höchstens 10 Aufrufe je Minute, darüber 429 |
@@ -878,7 +949,17 @@ Produkts.
 | `POST /api/admin/shop/products/{id}/sync` | Mit Printful abgleichen (Person im Protokoll) |
 | `POST /api/admin/shop/products/{id}/status` | Schritt 5: `reviewed`, `active` (Grund Pflicht), `draft`, `archived` |
 
-Offen für spätere Pakete: Mockups und ihre Prüfung (#1710), Fotos, Galerie und Größentabelle. Löwe und Gamertag sind
+**Version vergleichen (#1707).** Jede Änderung am Aufbau - Schritt 1 bis 3 und der Stand (`shop_catalog.save_setup`) -
+und jede übernommene Preisänderung (`accept_prices`) legt den Stand **davor** in `shop_product_versions` ab: gelesen vor
+dem Schreiben, abgelegt erst nach Erfolg (ein 409 hinterlässt nichts), ein unverändertes Speichern legt nichts ab. Unter
+den Schritten zeigt „Version vergleichen“ eine frühere Fassung gegen die aktuelle, gruppiert nach Flächen (neu,
+entfernt, Art, Fläche im Grundpreis, Untergrund), Ebenen und Motiven (Motiv, Ausnahme je Farbe, Vorgabe, Breite,
+Versatz, Textgrößen, Schrift, Farbe, Fassung), Angebot (Printful-Produkt, Technik, Farben, Größen), Preisen und Stand -
+als Sätze vom Server (`services/shop_product_versions.py`, rein: `compare`). Bestellungen hängen nicht daran: sie
+frieren Druckdateien und Motiv-Fassungen selbst ein. Tests: `backend/tests/test_shop_product_versions_unit.py`.
+
+Mockups und ihre Prüfung seit #1710 (Abschnitt unten). Offen für spätere Pakete: eigene Fotos, Galerie im Admin und
+Größentabelle. Löwe und Gamertag sind
 seit #2069 **eine** Datei je Fläche, seit #2150 auch mit der Vereinsnummer - der Testentwurf (#2062) schickt genau sie.
 
 ### Produktoptionen von Printful (#2158)
@@ -1038,7 +1119,18 @@ hinausragt. Neue Vorlagen kommen wie neue Vorgaben auch zu einer gespeicherten L
 bewusst entfernte bleibt weg; falsche Typen in `sets` lehnt die Route mit 400 ab. Gamertag und Vereinsnummer kommen nur mit passender
 Personalisierung dazu (sonst sagt Schritt 3, was ausgelassen ist). Kommt mit einer neuen Fassung eine neue Vorgabe dazu,
 erscheint sie auch in einer schon gespeicherten Liste - außer, sie war schon bekannt und wurde bewusst entfernt
-(`known_defaults` am Dokument). Eine eigene Seite zum Bearbeiten gibt es noch nicht; geändert wird über die Route.
+(`known_defaults` am Dokument).
+
+**Seite „Vorgaben“ (#1708)** unter Verwaltung → Finanzen → Shop → Vorgaben (`/admin/shop/vorgaben`): je Vorgabe
+Bezeichnung, Hinweis, Arten der Fläche, waagrechte Mitte in %, Anker, Abstand und Standardbreite in cm (mit Zoll), bei
+Namen der Bezug (gegenüber, unter dem Motiv, unter der Ebene davor) mit Abstand; eine kleine Skizze zeigt die Lage auf
+einer Shirt-Vorderseite (12 × 16 Zoll). Neue Vorgaben bekommen eine freie Kennung (`eigene_motiv_1` …), bestehende
+behalten ihre (Produkte merken sie sich); „Auf Standard“ holt die Werksvorgabe. Entfernt man eine Vorgabe, die eine
+Vorlage mit mehreren Ebenen benutzt, sagt die Seite vor dem Speichern, welche Vorlage wegfällt. Darunter die Regeln
+(Sicherheitsrand je Fläche, Mindest-Auflösung und Warnschwelle in % der Vorlage mit dem Wert bei 150 DPI, kleinste
+Breite). Dieselben Grenzen wie der Server stehen gleich am Feld (`frontend/src/lib/shopPresets.js`); gespeichert wird
+nur, was sich geändert hat (Vorgaben bzw. Regeln), mit optionalem Grund ins Protokoll. Die Vorlagen selbst stehen dort nur
+zum Lesen - geändert werden sie weiter über die Route.
 
 **Regeln** im selben Dokument: Sicherheitsrand je Art der Fläche (cm), Auflösung eines Rastermotivs als Anteil der DPI
 der Vorlage (darunter abgelehnt: Vorgabe 0,66 - also unter 100 DPI bei 150; darunter gewarnt: Vorgabe 1,0) und die
@@ -1129,9 +1221,27 @@ rundet den Versatz jetzt auf 0,01 cm wie der Server (vorher 0,1 cm) - alte Produ
   gesammelt: ein Schritt je Raste, höchstens alle 100 ms - ein Trackpad springt nicht auf 800 %), + und − oder
   „Einpassen“, verschieben mit Umschalt + Mausrad oder Ziehen auf freier Fläche. Je stärker der Zoom, desto
   feiner das Ziehen. Unten die Zahlen der gewählten Ebene.
+- **Größe am Griff (#1708):** an der gewählten Motivebene sitzt unten rechts ein Griff (groß genug für den Finger) -
+  Ziehen skaliert proportional um die Mitte der Ebene (die Breite wächst um die doppelte waagrechte Bewegung, die
+  Höhe folgt dem Motiv), auf 0,1 cm, begrenzt auf die kleinste Breite der Regeln und die Fläche. Mit der Tastatur auf
+  der Ebene `+` und `−` (0,1 cm, mit Umschalt 1 cm). Beim Ziehen zeigt die Live-Anzeige Breite × Höhe in cm und Zoll
+  und die DPI.
+- **Maße und DPI live (#1708):** unter der Breite jeder Motivebene Breite × Höhe in cm und Zoll und die Auflösung mit
+  derselben Schwelle wie der Server (unter `min_dpi_ratio` × DPI der Vorlage „zu wenig“ samt größter scharfer Breite,
+  unter `warn_dpi_ratio` „knapp“, sonst „gut“; ein SVG ist „Vektor - scharf in jeder Größe“). Zählt die niedrigste der
+  Motive, die diese Ebene je Farbe druckt (Hauptmotiv und Ausnahmen). Prüfen und ablehnen tut weiter der Server beim
+  Erzeugen.
 - **Handy:** Ziehen per Finger geht, Hauptweg sind die Zahlen; kein seitliches Scrollen bei 390 px. Die Bedienhilfe
   nennt dort weder Alt noch Pfeiltasten.
-Die Rechnungen stehen rein in `frontend/src/lib/shopPlacement.js` (Tests in `shopPlacement.test.js`).
+Die Rechnungen stehen rein in `frontend/src/lib/shopPlacement.js` (Tests in `shopPlacement.test.js`; seit #1708 auch
+`scaledWidth`, `motifDpi`, `dpiState`, `sharpWidthCm`).
+
+**Tests aus #1708** (Ergänzung 15.10.2026) über den Weg der Produktverwaltung in
+`backend/tests/test_shop_1708_acceptance_unit.py`: verschobene Ebene (neue Datei, Motiv um genau den Versatz versetzt,
+andere Fläche unberührt), zu niedrige Auflösung (abgelehnt, keine Datei, nicht prüfbar), fehlende Farbvariante (Prüfung
+nennt Fläche und Farbe, keine Bestellung), Druckflächenverletzung (abgelehnt mit cm und Zoll, nichts gespeichert),
+weißes Logo auf Schwarz und dunkles auf Weiß, und eine alte Bestellung behält Dateien und Motiv-Fassungen nach neuem
+Motiv und neuem Aufbau. Ob Printful die Dateien als gültig annimmt, zeigt erst das echte Konto (#1700).
 
 **Fassung und Farbe bei Textebenen (#2142):** Bei Gamertag, Vereinsnummer und festem Text steuert der Untergrund nur die
 Farbe - Schritt 3 zeigt dort darum nur „Farbe: Vereinsblau (aus Hintergrund)“ bzw. „(nach der Shirtfarbe)“, die Wahl
@@ -1355,6 +1465,95 @@ Kategorie samt Unterkategorien. Ein eingefügter **Dashboard-Link** (`…/dashbo
 findet das Produkt über den Namen in Kleinbuchstaben mit Bindestrichen - die API liefert keinen Slug, darum zählt nur
 ein eindeutiger Treffer. Die Nummer von Hand bleibt als Notfall. Ein Produkt je Modell: Farben und Größen kommen in
 Schritt 2.
+
+## Mockups und Produktbilder (#1710)
+
+Code: `backend/services/shop_mockups.py`, Routen `backend/routes/shop_mockup_routes.py` (Finanzen) und
+`shop_catalog_routes.py` (Käufer), Job `shop_mockups` (`services/scheduler.py`). Printful wird **nie beim Aufruf einer
+Seite** gefragt: Bilder werden einmal erzeugt, abgelegt und selbst ausgeliefert.
+
+- **Auftrag je Farbe:** eine angebotene Variante der Farbe (erste Größe mit Printful-Zuordnung), alle Flächen mit genau
+  den Dateien, die eine Bestellung schicken würde (`shop_print_files.freeze_line`) – mit Beispiel-Gamertag
+  („GAMERTAG“) und Beispielnummer, wo der Aufbau sie vorsieht. Die Beispieldateien sind nach dem Auftrag wieder weg.
+  Printful liefert je Fläche ein Bild; daraus wird die Ansicht (vorne, hinten …). Voraussetzung: gültige Druckdateien
+  der Farbe und eine öffentliche https-Adresse der Website (`PUBLIC_BACKEND_URL`), sonst scheitert der Auftrag mit
+  Grund.
+- **Ansicht je Fläche (#3010):** Printful erzeugt ein Bild je Variante, **Mockup-Stil** und Platzierung; zeigt ein Stil
+  eine Fläche nicht (Rückansicht für „vorne“), kommt dasselbe Bild unter mehreren Platzierungen. Der Auftrag nennt daher
+  je Fläche einen Stil aus `mockup-styles` (`pick_styles`: Ansicht wie die Fläche, etwa „Back“ für `back`) als
+  `mockup_style_ids`; die Antwort wird über `style_id` zugeordnet (`choose_images`), dasselbe Bild liegt nie unter zwei
+  Ansichten. Ohne Stile (Abruf gescheitert) wählt Printful selbst, mehrdeutige Bilder fallen dann weg. Seit dieser
+  Änderung (Fingerabdruck-Version 2) gelten ältere Mockups als veraltet – „Fehlende Mockups erzeugen“ macht sie neu.
+- **Warteschlange** (`shop_mockup_jobs`): „Mockups erzeugen“ (`POST /api/admin/shop/products/{id}/mockups`, Protokoll
+  `shop.product.mockups`) legt je Farbe einen Auftrag an – ohne `force` nur, wo kein aktuelles Mockup da ist. Je Produkt
+  und Farbe höchstens ein offener Auftrag (eindeutiger Index auf `active_key`); ändert sich der Aufbau, während Printful
+  arbeitet, folgt danach ein neuer.
+- **Drosselung:** Printful erlaubt laut Doku 2 bis 10 Mockup-Aufgaben je Minute (`manifest.json`, `rate_limit`). Der Job
+  (alle 20 Sekunden) schickt höchstens `SHOP_MOCKUP_TASKS_PER_MINUTE` (1 bis 10, Vorgabe 2) im gleitenden Fenster von
+  60 Sekunden. 429 hält die ganze Warteschlange bis `Retry-After` an (mindestens 60 s); 429, 5xx, Zeitüberschreitung
+  und nicht abrufbare Bilder wiederholen mit wachsender Pause (30 s, 2, 5, 15 Minuten), nach 5 Versuchen „fehlgeschlagen“.
+  400/401/403 und eine von Printful gescheiterte Aufgabe scheitern sofort mit Grund.
+- **Abholen:** Der Vertrag (v2) beschreibt für Mockups keinen Webhook – der Job fragt den Stand ab
+  (`get_mockup_task`); nach 15 Minuten ohne Ergebnis wird neu geschickt. Kommt einmal ein Webhook dazu, reicht er als
+  Auslöser für denselben Abruf.
+- **Ablage:** Bilder nur von den Printful-Hosts (`shop_print_templates.IMAGE_HOSTS`), nur PNG/JPG bis 12 MB und
+  40 Mio. Pixel, ohne Weiterleitung; neu kodiert als WebP in 480/960/1600 px unter `UPLOAD_DIR/shop-images` – nie die
+  Originaldatei, keine Metadaten. Je Bild eine Zeile in `shop_product_images` (Quelle `mockup`, Farbe, Ansicht, Alt-Text
+  aus Titel, Farbe und Ansicht, Reihenfolge, Titelbild, `published`, Fingerabdruck).
+- **Veraltet:** Der Fingerabdruck je Farbe deckt Aufbau, Vorlage, Art und die geltende Grunddatei jeder Fläche ab.
+  Ändert sich etwas, gilt das Mockup als veraltet, die Prüfung meldet die Farbe. Ein neues Bild ersetzt das alte
+  derselben Farbe und Ansicht – Reihenfolge, Titelbild, Freigabe und ein von Hand gesetzter Alt-Text gehen mit; die
+  Dateien des alten werden sofort gelöscht.
+- **Aufbewahrung:** Der tägliche Job `ops_retention` löscht abgeschlossene Aufträge und Zeilen ersetzter Bilder nach
+  30 Tagen und liegengebliebene Beispieldateien abgebrochener Aufträge. Standard-Mockups enthalten keine Personendaten.
+- **Admin:** `GET /api/admin/shop/products/{id}/mockups` (Stand je Farbe, letzte Aufträge, Bilder auch nicht
+  freigegebene), `GET …/images/{id}/{breite}.webp`. Alles nur Finanzen.
+- **Für Käufer:** siehe [Shop-Seiten](#shop-seiten-1712) – nur freigegebene Bilder, Sichtbarkeit wie das Produkt.
+- **Galerie** (`backend/services/shop_gallery.py`, Seite `frontend/src/pages/admin/ShopGallery.jsx` in Schritt 5
+  „Prüfen und veröffentlichen“): Stand der Mockups je Farbe mit „Fehlende Mockups erzeugen“ und „Alle neu erzeugen“,
+  dazu alle Bilder des Produkts. Eigene Fotos über `POST /api/admin/shop/product-images/upload` (PNG/JPG, höchstens
+  `SHOP_PHOTO_MAX_MB`, Vorgabe 20 MB, auch in nginx; mindestens 480 px breit; dieselbe Bildprüfung wie die Motive –
+  kein SVG, Pixelgrenze, Metadaten weg – und dieselben WebP-Breiten). **Alt-Text Pflicht** (3 bis 200 Zeichen) beim
+  Hochladen und Ändern. Farbe (eine angebotene) und Ansicht (Fläche des Produkts) frei; bei Mockups legt Printful beides
+  fest. Freigabe, Titelbild (nur freigegeben), Reihenfolge (`PUT …/images/order` mit allen Bildern), Löschen
+  (`DELETE …/images/{id}`, ein gelöschtes Mockup fehlt danach der Prüfung). Höchstens 40 Bilder je Produkt; jede
+  Änderung im Protokoll (`shop.product.images`), nacheinander je Produkt. Archivierte Produkte nicht.
+- **Gamertag-Mockup in der Kasse** (`backend/services/shop_buyer_mockups.py`, Sammlung `shop_buyer_mockups`, Seite
+  `frontend/src/pages/user/CheckoutMockups.jsx`): je Position mit Gamertag ein Mockup von Printful mit **dem eigenen
+  Namen** in genau der Variante aus dem Warenkorb. Die Kasse fordert es beim Öffnen an (`POST
+  /api/shop/checkout/mockups`, Positionen nur aus dem eigenen Warenkorb) und fragt alle 5 Sekunden nach (`GET`), bis
+  es fertig ist; die Bilder gibt `GET /api/shop/checkout/mockups/{id}/{ansicht}/{breite}.webp` nur dem eigenen Konto
+  (`no-store`, `nosniff`).
+  - **Warteschlange:** dieselbe wie die Produkt-Mockups und dasselbe Fenster (`SHOP_MOCKUP_TASKS_PER_MINUTE`), Käufer
+    zuerst – dort wartet jemand. 429/5xx wie oben.
+  - **Drosselung je Käufer:** Anfordern höchstens 6-mal in 5 Minuten (`shop_buyer_routes.LIMITS["mockup"]`) und
+    höchstens 6 offene Aufträge je Konto (`OPEN_PER_BUYER`).
+  - **Bestellen:** `shop_checkout.place` bestellt nur, wenn jede Position mit Gamertag ein fertiges, aktuelles Mockup
+    hat (Schlüssel aus Variante, Gamertag und Fingerabdruck des Aufbaus). Sonst kommt ein Satz, was fehlt: anfordern,
+    warten, gescheitert (noch einmal anfordern) oder „keine Vorschau möglich“. Die Bestellung bleibt dann aus – niemand
+    soll etwas bezahlen, das er nicht gesehen hat.
+  - **Personendaten:** der Gamertag-Text steht nur, solange der Auftrag läuft; danach bleibt der Schlüssel. Die
+    Druckdateien des Auftrags sind danach weg. Ohne Bestellung wird das Mockup nach 2 Tagen gelöscht, ein bestelltes 90
+    Tage nach dem Abschluss der Bestellung (wie die Druckdateien, `ops_retention`). Die Kontolöschung löscht alles; die
+    Auskunft nennt Produkt, Variante, Stand und Bestellung.
+  - Positionen nur mit Vereinsnummer (ohne Gamertag) brauchen kein eigenes Mockup – die Nummer zeigt erst die
+    Druckdatei der Bestellung.
+- **360°/3D:** nicht gebaut. Printful liefert je Fläche feste Ansichten, keine Bildserie. Dafür bräuchte es je Produkt
+  und Farbe eine Bildserie (etwa 24–36 Fotos im Kreis, gleiches Licht, freigestellt) oder ein lizenziertes 3D-Modell
+  (glTF) mit Textur in Druckgröße, dazu einen Betrachter mit 2D-Rückfall und „Bewegung reduzieren“. Die Druckposition
+  muss der Druckdatei entsprechen – ein rein optisches Drehen eines Mockups wäre ein Fake.
+
+Tests: `backend/tests/test_shop_mockups_unit.py` (Warteschlange, Drosselung, langsamer Anbieter, 429/5xx, gescheiterte
+Aufgabe, fremde Bildadressen, Veralten, Prüfung vor dem Veröffentlichen, Aufräumen) und
+`backend/tests/test_shop_mockups_flow.py` (Rechte, Käufer-Sichtbarkeit der Bilder), `backend/tests/test_shop_gallery_flow.py`
+(Alt-Text fehlt → abgelehnt, Bildprüfung, Freigabe, Reihenfolge, Titelbild, Löschen, Protokoll, Rechte) und
+`frontend/src/pages/admin/ShopGallery.test.jsx`. Gamertag-Mockup in der Kasse: `backend/tests/test_shop_buyer_mockups_unit.py`
+(eigener Name und eigene Variante, Käufer zuerst im gemeinsamen Fenster, langsamer Anbieter, Fehler sperrt die
+Bestellung, anderer Gamertag oder Aufbau → neues Mockup, Deckel je Käufer, Aufräumen und Kontolöschung),
+`backend/tests/test_shop_buyer_mockups_flow.py` (Zugang, keine Vorschau möglich → keine Bestellung, Bild nur fürs
+eigene Konto, Drosselung je Konto), `backend/tests/test_shop_order_mockups_flow.py` (Mockup in der Bestellübersicht:
+bestätigtes Mockup, Rückfall auf die Produktbilder, Bild nur für Finanzen und nur über die eigene Bestellung), `frontend/src/pages/user/CheckoutMockups.test.jsx` und
+`frontend/e2e/shop-checkout.spec.js`.
 
 ## Gamertag-Druckdatei (#1711)
 
@@ -1757,7 +1956,7 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
 Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute) und `shop_payment_reminders` (stündlich
 9 bis 20 Uhr Wiener Zeit). Thema in den Einstellungen: **Shop-Bestellungen** (`shop_orders`, in jeder Stufe per Push).
 
-- **Postausgang:** Der Job liest neue Ereignisse `order.placed` und `order.status` der letzten 24 Stunden aus dem Verlauf
+- **Postausgang:** Der Job liest neue Ereignisse (`shop_notifications.EVENT_KINDS`) der letzten 24 Stunden aus dem Verlauf
   und meldet je Ereignis genau einmal (Merker `notice_at` am Ereignis, vor dem Versand gesetzt). Ein Fehler im Versand
   hält nie einen Statuswechsel auf; ältere Ereignisse bleiben still. Kommt ein Stand ein zweites Mal (zweiter „Fehler“
   nach erneuter Freigabe, zweites „Preis geändert“), gibt es wieder eine Meldung.
@@ -1771,10 +1970,29 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
   | zugestellt | Bestellung zugestellt | – |
   | storniert / abgelaufen | Bestellung storniert / abgelaufen | Pflicht |
 
+- **Rückfrage bei fehlenden Angaben** (Art `shop_order`, Pflicht-Mail): Finanzen löst sie in der Bestellansicht aus
+  (Abschnitt „Rückfrage an den Käufer“, `POST /api/admin/shop/orders/{id}/query` mit `topic`, Protokoll
+  `shop.order.query`). Anlässe mit festem Text (`shop_notifications.QUERY_TOPICS`): `address` (Anschrift
+  unvollständig), `gamertag` (Gamertag nicht bestätigt), `printful_data` (Angaben für den Druck fehlen). Je Anlass
+  höchstens einmal: Ereignis `order.query` mit Schlüssel `query:<Anlass>`, ein zweiter Versuch gibt 409. Nicht bei
+  abgeschlossenen Bestellungen und nicht nach der Kontolöschung. Die Bestellseite des Käufers zeigt die Rückfragen
+  (`queries`: Anlass, Text, Zeitpunkt – nicht, wer gefragt hat). Kein freier Text, damit nie eine Anschrift oder ein
+  Name in Push oder Mail landet.
 - **Finanzen** (Art `shop_finance`, Link `/admin/shop`; alle mit dem Bereich „Finanzen“ außer der Person, die den Schritt
   selbst gemacht hat): wartet auf Freigabe, Preis geändert, Fehler (angehalten oder abgelehnt), Retoure – ohne Mail.
+- **Prüffälle an Finanzen** (ohne Mail), jeweils ohne Doppelmeldung:
+
+  | Ereignis | Meldung | wann nicht |
+  | --- | --- | --- |
+  | `order.precheck` Fehler / Warnung | Vorab-Prüfung mit Fehler / mit Warnung | gleiches Ergebnis wie die Prüfung davor |
+  | `order.price_check_blocked` | Preis nicht prüfbar | – („Preis geändert“ kommt schon über den Stand) |
+  | `order.attention` | Prüffall (mit dem Grund der Markierung) | die Meldung setzt den Stand „Fehler“ oder „Retoure“ (`covered`) |
+
+  `order.attention` schreiben die Webhooks bei jeder Markierung (#1720), je Meldung einmal; der tägliche
+  Reserveabgleich je Stand von Printful und Version der Bestellung einmal – nicht jeden Tag neu.
 - **Zahlungserinnerung** (Art `shop_payment_reminder`, Pflicht-Mail): an den Tagen aus `frozen.payment_rules.reminder_days`
-  (heute 10 und 17), gezählt ab dem Rechnungstag: dem spätesten aus wirksamem Zahlungsziel `due_on` minus
+  (Vorgabe 10 und 17; Finanzen stellt sie unter Shop → Einstellungen → „Zahlungserinnerungen“ ein, siehe
+  [Einstellungen](#einstellungen-stufen-und-notschalter-1706)), gezählt ab dem Rechnungstag: dem spätesten aus wirksamem Zahlungsziel `due_on` minus
   `overdue_after_days`, Freigabe und Anlage des Belegs und Bestelltag. Ist das Ziel in Dolibarr kürzer (etwa ein von
   Hand freigegebener Beleg), kommt die Erinnerung so nie vor Freigabe + Stufe. Nur für Bestellungen „wartet auf Zahlung“ mit freigegebenem Beleg im Zahlungsstand offen,
   teilweise bezahlt oder überfällig. Keine Erinnerung bei offenem Prüffall oder wenn der Beleg seit mehr als 6 Stunden
@@ -1783,8 +2001,59 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
   Text den offenen Rest ohne Betrag. Storniert wird nie automatisch.
 - **Datenschutz:** Meldung, Push und Mail nennen nur die Bestellnummer `LSW-…` – nie Betrag, Anschrift oder Artikel.
   Discord ist kein Weg dafür.
-- **Noch offen** (eigene Pakete): Rückfrage bei fehlenden Angaben, „Guthaben bei Printful knapp“, Prüffälle des Shops an
-  Finanzen, Erinnerungstage im Admin einstellen (#1706).
+- **Noch offen: „Guthaben bei Printful knapp“.** Weder der Auszug der Printful-API im Vertrag
+  (`backend/tests/contracts/printful/openapi-v2-excerpt.json`) noch `printful_fake.py` kennen ein Guthaben, einen
+  Kontostand oder einen Webhook dazu. Ohne Quelle wird nichts erfunden: Ob Printful das liefert (Billing, Webhook), klärt
+  sich mit dem echten Konto in #1700.
+
+## Vereins-T-Shirt beim Erstbeitritt (#2963)
+
+Wer neu Mitglied wird, zahlt das Vereins-T-Shirt mit der ersten Beitragsrechnung. Das Vereinsmodul setzt dafür im
+Eintrittsjahr eine eigene Zeile auf die Rechnung (Vereine #292, `oneoff` an der Mitgliedsart). Die Website bestellt das
+Shirt dann über den Shop, **genau einmal je Mitglied** und **ohne Shop-Rechnung**. Code: `services/club_shirts.py`.
+
+- **Schalter:** `settings.club_shirt` mit `enabled` (Standard **aus**, Einschalten nur mit Grund) und `product_id` (das
+  Shirt-Produkt). Die Größen sind die aktiven Varianten mit Größe, je Größe die erste nach SKU. Einschalten bestellt
+  nichts rückwirkend.
+- **Antrag:** Hat die gewählte Mitgliedsart einen Zusatz und ist der Schalter an, liefert `GET /api/membership/apply/form`
+  `club_shirt.sizes` und der Antrag nimmt `shirt_size` an. Die Größe steht am Antrag (`club_shirt`), dazu entsteht der
+  Eintrag in `club_shirts` (Stand `waiting_payment`). Geliefert wird an die Antragsanschrift.
+- **Erkennen** (Job `club_shirts`, alle 10 Minuten, je Lauf 50 Einträge reihum nach dem letzten Abgleich
+  `checked_at`): die Rechnungen des Mitglieds über die bestätigte Verknüpfung. Offene Einträge kommen jeden Lauf dran,
+  bestellte nur, solange ihre Bestellung noch nicht bei Printful liegt, und dann höchstens alle 6 Stunden.
+  Ausgelöst wird nur, wenn die **früheste Beitragsrechnung** (`fee`, keine Gutschrift) am oder nach dem Antragstag
+  (Wiener Tag) ausgestellt und voll bezahlt ist. Gibt es eine ältere Beitragsrechnung, ist es ein Wiedereintritt:
+  dann kein Shirt.
+- **Bestellung:** `place_order(..., internal=True, order_source="club", covered_by={kind: "membership_fee", invoice_ref,
+  invoice_id, club_shirt_id})`, Versand 0 und fester Schlüssel `club-shirt-<eintrag>`. Danach geht sie mit Quelle
+  `system` über „wartet auf Zahlung“ nach „bezahlt“. `shop_billing` legt für `UNBILLED_SOURCES` nie einen Beleg an. Die
+  Käufer-Meldung lautet „Dein Vereins-T-Shirt ist bestellt“, ohne Hinweis auf eine Rechnung. An Printful geht sie über
+  die Freigabe bezahlter Bestellungen (#1718).
+- **Genau einmal:**
+  - eindeutige Indizes `club_shirts.user_id` und `club_shirts.member_key` (ein zweites Konto desselben Mitglieds wird
+    gestoppt)
+  - ein Anspruch (`claim`, 5 Minuten) vor dem Bestellen
+  - der feste Bestellschlüssel: Ein Abbruch zwischen Anlegen und Vermerken findet beim nächsten Lauf dieselbe
+    Bestellung.
+- **Randfälle:**
+  - **Größe fehlt:** Der Eintrag steht auf `waiting_size`. Das Mitglied trägt die Größe nach
+    (`PUT /api/membership/club-shirt/size`), dann wird sofort bestellt.
+  - **Schalter aus bei Zahlung:** Es wird nur `paid_while_off` vermerkt, mit Hinweis. Finanzen bestellen einzeln von Hand.
+  - **Rückzahlung** (erste Beitragsrechnung aufgegeben oder Beitrags-Gutschrift danach): Vor der Bestellung wird
+    gestoppt. Nach der Bestellung wird storniert, solange nichts bei Printful liegt. Liegt die Bestellung schon bei
+    Printful, prüft der Job nicht mehr: Eine spätere Rückzahlung klären Finanzen von Hand über die Bestellübersicht.
+  - **Austritt:** nur ein Hinweis, denn das Shirt ist bezahlt. Er kommt bei bestellten Einträgen, solange die
+    Bestellung noch nicht bei Printful liegt; offene Einträge eines Ausgetretenen zahlen nicht und bleiben offen.
+- **Finanzen** (Bereich `finance`):
+  - `GET /api/admin/shop/club-shirts`: Liste, Schalter, Größen
+  - `PATCH …/config`
+  - `POST …/{id}/action` mit `order` (auch ohne Zahlung oder bei ausgeschaltetem Schalter), `stop`, `resume` oder `size`.
+    Ein Grund ist Pflicht bei `order` und `stop`, bei `resume` und `size` optional (Regel „Grund nur bei kritischen
+    Schritten“, Entscheidung Obmann 27.10.2026).
+
+  Alles geht ins Admin-Protokoll (`shop.club_shirt.*`).
+- **Datenschutz:** `club_shirts` steht in der Auskunft (`club_shirt`) und wird mit dem Konto gelöscht. Die Bestellung
+  bleibt wie jede Shop-Bestellung. Protokoll und Verlauf enthalten nie eine Anschrift.
 
 ## Rechtstexte (#1702, Entwurf)
 

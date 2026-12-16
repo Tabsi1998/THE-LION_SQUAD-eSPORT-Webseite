@@ -18,7 +18,7 @@ import { BirthdayHats } from "./hat";
 import { StickerClaim } from "./StickerClaim";
 import "./birthday.css";
 
-// Vereinsgeburtstag (Jahreszeiten III S13 #644; B1–B3 #749–#751): am Gründungstag „X Jahre THE LION SQUAD“. Einmal am
+// Vereinsgeburtstag (Jahreszeiten III S13 #644; B1–B3 #749–#751): am Gründungstag „X Jahre THE LION SQUAD - eSPORTS“. Einmal am
 // Tag kommt die Karte mit der Torte - Kerzen nach Jahren, die eine nach der anderen angehen, vorne das Maskottchen auf
 // der Zuckerplatte; sind alle an, fliegt Konfetti in Vereinsfarben aus der Torte. Mitglieder holen sich dort ihren
 // Jahres-Sticker. Unter der Kopfzeile hängen Wimpelketten, die sich beim ersten Aufruf des Tages entfalten und danach
@@ -39,7 +39,7 @@ const CARD_CAKE_WIDTH = 208;
 const NARROW_CAKE_WIDTH = 150;
 
 /**
- * Der Text unter „8 Jahre“: der Gruß aus dem Admin - beginnt er selbst mit den Jahren („8 Jahre THE LION SQUAD –
+ * Der Text unter „8 Jahre“: der Gruß aus dem Admin - beginnt er selbst mit den Jahren („8 Jahre THE LION SQUAD - eSPORTS –
  * danke …“), steht nur der Rest da, damit nichts doppelt steht. Ein eigener Text bleibt ganz.
  */
 export function cardText(greeting, years) {
@@ -254,7 +254,7 @@ export function Toast({ season }) {
   const years = yearsOf(season);
   const plan = useMemo(() => cakePlan(years, yearOf(season)), [years, season]);
   const [cakeWidth] = useState(() => (typeof window !== "undefined" && window.innerWidth < 420 ? NARROW_CAKE_WIDTH : CARD_CAKE_WIDTH));
-  const greeting = season.texts?.greeting || (years ? `${years} Jahre THE LION SQUAD – danke, dass ihr dabei seid` : "Der Verein hat Geburtstag – danke, dass ihr dabei seid");
+  const greeting = season.texts?.greeting || (years ? `${years} Jahre THE LION SQUAD - eSPORTS – danke, dass ihr dabei seid` : "Der Verein hat Geburtstag – danke, dass ihr dabei seid");
   useEffect(() => {
     if (typeof window === "undefined" || toastShownToday(GREETING_KEY)) return undefined;
     const show = window.setTimeout(() => {

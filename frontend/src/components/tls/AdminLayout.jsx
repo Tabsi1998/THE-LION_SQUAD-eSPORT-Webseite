@@ -1,9 +1,9 @@
-import { adminWithoutSecondFactor, canUseArea, hasArea, hasDutyRoster, hasLeagueStaff, hasSeriesCaptain, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "@/lib/permissions";
+import { adminSecondFactorRecommended, adminWithoutSecondFactor, canUseArea, hasArea, hasDutyRoster, hasLeagueStaff, hasSeriesCaptain, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "@/lib/permissions";
 import { INTEGRATIONS, MENU_INTEGRATIONS } from "@/lib/integrations";
 import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/tls/Logo";
-import { LayoutDashboard, Trophy, Gamepad2, Users as UsersIcon, CalendarDays, Flag, Building2, Newspaper, LogOut, ExternalLink, Menu, X, Code2, Star, Crown, Gift, Image as ImageIcon, Award, Inbox, UserCheck, Medal, FolderOpen, FileText, AlertTriangle, Handshake, BellRing, Search, Server, QrCode, Activity, MessagesSquare, ChevronDown, Sticker, Smartphone, Link2, Wallet, BookOpen, Mail, Palette, Share2, LogIn, Sparkles, CalendarHeart, Egg, ScanLine, Tv, ShieldCheck, ClipboardList, ShoppingBag, Globe, Layers, Repeat, TrendingUp, MessageSquareText, CalendarClock } from "lucide-react";
+import { LayoutDashboard, Trophy, Gamepad2, Users as UsersIcon, CalendarDays, Flag, Building2, Newspaper, LogOut, ExternalLink, Menu, X, Code2, Star, Crown, Gift, Image as ImageIcon, Award, Inbox, UserCheck, Medal, FolderOpen, FileText, AlertTriangle, Handshake, BellRing, Search, Server, QrCode, Activity, MessagesSquare, ChevronDown, Sticker, Smartphone, Link2, Wallet, BookOpen, Mail, Palette, Share2, LogIn, Sparkles, CalendarHeart, Egg, ScanLine, Tv, ShieldCheck, ClipboardList, ShoppingBag, Globe, Layers, Repeat, TrendingUp, MessageSquareText, CalendarClock, BarChart3 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePublicSiteSettings } from "@/hooks/usePublicSiteSettings";
 import { OfflineBar } from "@/components/tls/OfflineBar";
@@ -22,6 +22,8 @@ export const ADMIN_GROUPS = [
       { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, areas: ["tournaments", "leagues", "content", "club", "finance", "system"] },
       // „Mein Dienst“ (#1352): eigene Einsätze und Aufgaben - für Helfer mit Einsatz und für die Moderation ohne Verwaltung.
       { to: "/admin/dienst", label: "Mein Dienst", icon: ClipboardList, duty: true },
+      // Statistik (#3090): eigene Zahlen, Sponsoren, Uptime Kuma, Search Console - nur Summen, für Verein oder System.
+      { to: "/admin/statistik", label: "Statistik", icon: BarChart3, areas: ["club", "system"] },
     ],
   },
   {
@@ -73,7 +75,7 @@ export const ADMIN_GROUPS = [
       // Shop (#1706): Stufe, Notschalter, Preise, Printful-Zugang - der Server prüft dasselbe (require_area("finance")).
       { to: "/admin/shop", label: "Shop", icon: ShoppingBag, areas: ["finance"] },
       // Getränke-Strichliste (#2616): die Kasse je Event - Summen, „bezahlt“, CSV. Auch für die Turnierleitung vor Ort.
-      { to: "/admin/strichlisten", label: "Strichlisten", icon: Wallet, areas: ["finance", "tournaments"], hint: "Getränke-Summen je Event, bezahlt abhaken" },
+      { to: "/admin/strichlisten", label: "Strichlisten", icon: Wallet, areas: ["finance", "tournaments"], hint: "Getränke-Summen je Event, bezahlt abhaken, Statistik für die Kasse" },
     ],
   },
   {
@@ -110,6 +112,8 @@ export const ADMIN_GROUPS = [
     label: "Content",
     items: [
       { to: "/admin/news", label: "News", icon: Newspaper, areas: ["content"] },
+      // Update-Notizen für Mitglieder (#3056): ein paar Sätze nach einem Update, erst nach Freigabe sichtbar.
+      { to: "/admin/was-ist-neu", label: "Was ist neu", icon: Sparkles, areas: ["content"], hint: "Update-Notizen für Mitglieder" },
       // Eingesandte Fotos (#1186) gibt auch der Vorstand (Vereinsverwaltung) hier frei - ein Ort für die Freigabe.
       { to: "/admin/gallery", label: "Galerie", icon: ImageIcon, areas: ["content", "club"] },
       { to: "/admin/media", label: "Medien", icon: FolderOpen, areas: ["content"] },
@@ -167,6 +171,7 @@ export const ADMIN_GROUPS = [
 const ADMIN_SEARCH_TERMS = {
   "/admin/integrations": ["verbindungen", "alle verbindungen", "übersicht", "aktiv", "fehlt", "nicht lesbar", "schlüssel", "schluessel", "encryption", "settings_encryption_key", "verbindung weg"],
   "/admin": ["home", "start", "control"],
+  "/admin/statistik": ["kennzahlen", "zahlen", "auswertung", "reichweite", "uptime", "kuma", "verfügbarkeit", "search console", "google suche", "suchbegriffe", "sponsoren-klicks", "anzeigen", "vorstand"],
   "/admin/dienst": ["dienst", "einsatz", "einsätze", "helfer", "aufgaben", "meine turniere"],
   "/admin/ops": ["fehler", "tempo", "langsam", "monitoring", "betrieb", "errors", "vitals", "checks", "ampel", "alarme", "logs", "ereignisse", "audit", "audit logs", "aktionen", "adminaktionen", "app-logs", "client-logs", "abstuerze", "abstürze", "versandlogs", "mail logs", "zugestellt", "bounce", "csv", "export", "aufbewahrung", "diagnose"],
   "/admin/app-releases": ["app", "apk", "release", "version", "update", "build", "lionsapp"],
@@ -202,6 +207,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/nav": ["menue", "navigation"],
   "/admin/achievements": ["badges", "punkte", "level", "erfolge", "xp", "massenvergabe", "saison-mvp", "zeremonie", "prestige"],
   "/admin/stickers": ["chat", "emoji", "fluent"],
+  "/admin/was-ist-neu": ["update", "neuigkeiten", "neuerungen", "release", "version", "changelog"],
   "/admin/advent": ["advent", "adventkalender", "türchen", "tuerchen", "weihnachten", "verlosung", "gewinnspiel", "ziehung", "quiz", "kalender"],
   "/admin/ostern": ["ostern", "ostereier", "eiersuche", "eier", "osterei", "verlosung", "gewinnspiel", "ziehung", "verstecke"],
   "/admin/sponsors": ["unterstuetzer", "dolibarr", "kategorie", "stufe", "laufzeit", "ehemalige"],
@@ -232,7 +238,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/dolibarr?tab=features": ["funktionen", "schalter", "aus dolibarr", "vereinsdaten aus dolibarr", "kanaele aus dolibarr", "sponsoren aus dolibarr", "beitrittsantraege", "verzeichnis", "einwilligung", "schreibzugriff"],
   "/admin/shop": ["shop", "vereinsshop", "printful", "merch", "notschalter", "aufschlag", "shirt", "design", "druckdatei", "logo", "dpi"],
   "/admin/finance": ["finanzen", "rechnungen", "belege", "zahlungen", "prueffaelle", "erstattung", "auftraege"],
-  "/admin/strichlisten": ["strichliste", "getränke", "getraenke", "kasse", "bezahlt", "bar", "silvester", "terminal"],
+  "/admin/strichlisten": ["strichliste", "getränke", "getraenke", "kasse", "bezahlt", "bar", "silvester", "terminal", "statistik", "verbrauch", "einkauf"],
   "/admin/dolibarr": ["dolibarr", "erp", "anbindung", "mitgliederverwaltung", "schreibzugriff", "konditionen", "steuersaetze", "abgleich"],
 };
 for (const integration of INTEGRATIONS) {
@@ -441,6 +447,8 @@ export function AdminLayout({ children }) {
   // Adminbereich ohne bestätigte Zwei-Faktor-Anmeldung (#1028): statt der Einträge, die der Server ablehnt, der Weg
   // zur Einrichtung - danach zurück auf diese Seite.
   const mfaHint = adminWithoutSecondFactor(user);
+  // Nur empfohlen (#2954): derselbe Weg zur Einrichtung, aber als Hinweis - die Verwaltung bleibt offen.
+  const mfaRecommended = !mfaHint && adminSecondFactorRecommended(user);
 
   const activeEntry = menuEntryForPath(location.pathname);
   const activeGroup = activeEntry ? activeEntry.label : null;
@@ -571,6 +579,20 @@ export function AdminLayout({ children }) {
               <span>
                 <span className="block">2FA einrichten</span>
                 <span className="block tls-type-small font-normal text-white/60">Die Verwaltung öffnet sich erst mit bestätigter Zwei-Faktor-Anmeldung.</span>
+              </span>
+            </Link>
+          )}
+          {mfaRecommended && (
+            <Link
+              to={mfaSetupPath(location.pathname, "recommended")}
+              onClick={() => setOpenMobile(false)}
+              data-testid="admin-nav-mfa-recommended"
+              className="mb-3 flex items-start gap-3 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2.5 tls-type-small font-semibold text-white/80 hover:bg-white/[0.06]"
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-brand" />
+              <span>
+                <span className="block">2FA empfohlen</span>
+                <span className="block tls-type-small font-normal text-white/60">Schützt dein Admin-Konto mit einem zweiten Faktor. Die Verwaltung geht auch ohne.</span>
               </span>
             </Link>
           )}

@@ -11,6 +11,7 @@ from match_rules import RESULT_MAX_SCORE, RESULT_MAX_TIME_MS
 from services.date_text import from_input
 # Der Passwortvertrag (#1033) steht in services/password_policy.py.
 from services.password_policy import NewPassword
+from services.game_plaque import clean_color as _clean_plaque_color
 from services.usernames import username_problem
 # Zeichen des Zwischenformats der Regelwerk-Bausteine (#2218) fallen aus eingegebenem Text weg (Prüfung Codex zu #2271).
 from services.markdown_text import strip_protected
@@ -207,6 +208,8 @@ class UserUpdate(BaseModel):
     privacy_public_profile: Optional[bool] = None
     # Erfolge II (#619): „Erfolge öffentlich“ - Standard an; aus heißt: fremde sehen keine Erfolge.
     privacy_achievements_public: Optional[bool] = None
+    # Aufstiegs-Meldung (#2238): „Aufstiege im Discord melden“ - Standard an; aus heißt: der Bot nennt die Person nie.
+    privacy_rank_ups_public: Optional[bool] = None
     # Saison-Fundstücke (#678): auf dem öffentlichen Profil zeigen - Standard aus; nur Summen, nie „heute“.
     privacy_season_finds_public: Optional[bool] = None
     # Freunde beim Event (#1188): „Freunde sehen, wo ich angemeldet bin“ - Standard an, unter 14 Jahren aus.
@@ -738,6 +741,15 @@ class GameCreate(GameMatchData):
     discord_guild_id: Optional[str] = None
     # Spiel-Rolle im Discord (#629) - leer: „<Kurzname>-Spieler“.
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
+    # Farbe der Spiel-Plakette (#1317) als #RRGGBB - leer: eine Ersatzfarbe aus der Spiel-ID (services/game_plaque.py).
+    plaque_color: Optional[str] = None
+    # Server-Emoji des Spiels für {spiel_emoji} (#2239) - leer: „game_<kurzname>“.
+    discord_emoji_name: Optional[str] = Field(default=None, pattern=r"^([A-Za-z0-9_]{2,32})?$")
+
+    @field_validator("plaque_color")
+    @classmethod
+    def _plaque_color(cls, value):
+        return _clean_plaque_color(value)
 
 
 class GameUpdate(GameMatchData):
@@ -767,6 +779,13 @@ class GameUpdate(GameMatchData):
     confirm_removed_keys: Optional[List[str]] = None
     discord_guild_id: Optional[str] = None
     discord_role_name: Optional[str] = Field(default=None, max_length=100)
+    plaque_color: Optional[str] = None
+    discord_emoji_name: Optional[str] = Field(default=None, pattern=r"^([A-Za-z0-9_]{2,32})?$")
+
+    @field_validator("plaque_color")
+    @classmethod
+    def _plaque_color(cls, value):
+        return _clean_plaque_color(value)
 
 
 # ---------- Events ----------
@@ -869,6 +888,16 @@ class EventHighlight(BaseModel):
     text: str = Field(default="", max_length=120)
 
 
+class EventExternalEntry(BaseModel):
+    """Eintritt bei einem anderen Veranstalter (#1689): frei, kostenpflichtig oder noch nicht bekannt, dazu Preis als
+    kurzer Text, Ticket-Link (nur https) und ein Hinweis. Geprüft in services/event_entry."""
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["free", "paid", "unknown"] = "unknown"
+    price: Optional[str] = Field(default=None, max_length=200)
+    ticket_url: Optional[str] = Field(default=None, max_length=1000)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
 class EventMinimum(BaseModel):
     """Mindestanzahl bis zu einer Frist (#2614): findet nur statt, wenn bis ``deadline`` mindestens ``count`` dabei sind.
     Geprüft in services/event_minimum; nie automatisch abgesagt."""
@@ -915,6 +944,8 @@ class EventCreate(BaseModel):
     organizer_name: Optional[str] = None
     organizer_url: Optional[str] = None
     owned_by_club: bool = True
+    # Eintritt beim fremden Veranstalter (#1689); nur mit owned_by_club = false sichtbar.
+    external_entry: Optional[EventExternalEntry] = None
     show_sponsors: bool = True
     sponsor_ids: List[str] = []
     partner_ids: List[str] = []  # Partner II (#469): Partnervereine beim Event
@@ -976,6 +1007,8 @@ class EventUpdate(BaseModel):
     organizer_name: Optional[str] = None
     organizer_url: Optional[str] = None
     owned_by_club: Optional[bool] = None
+    # Eintritt beim fremden Veranstalter (#1689); null leert die Angabe („noch nicht bekannt“).
+    external_entry: Optional[EventExternalEntry] = None
     show_sponsors: Optional[bool] = None
     sponsor_ids: Optional[List[str]] = None
     partner_ids: Optional[List[str]] = None
@@ -1419,6 +1452,8 @@ class RegistrationUpdate(BaseModel):
     ingame_name: Optional[str] = None
     # Grund einer Absage (#1133): steht nur in der Nachricht an die Person, nicht an der Anmeldung.
     status_reason: Optional[str] = Field(default=None, max_length=300)
+    # Über die Höchstzahl hinaus bestätigen (#2904), etwa von der Warteliste - nur nach der Rückfrage in der Verwaltung.
+    allow_overbooking: bool = False
 
 
 class RegistrationAdminCreate(BaseModel):
@@ -1433,6 +1468,8 @@ class RegistrationAdminCreate(BaseModel):
     status: Literal["pending", "approved", "waitlist", "checked_in"] = "approved"
     seed: Optional[int] = None
     replace_registration_id: Optional[str] = None
+    # Über die Höchstzahl hinaus eintragen (#2904) - nur nach der Rückfrage in der Verwaltung.
+    allow_overbooking: bool = False
     # Startgeld vor Ort (#2903): Nachzügler mit Konto zahlen beim Check-in - nur bei Zahlweise „vor Ort“ oder „wählbar“.
     collect_fee_onsite: bool = False
 
@@ -1912,6 +1949,7 @@ class StationCreate(BaseModel):
     event_id: Optional[str] = None
     game_id: Optional[str] = None
     notes: Optional[str] = None
+    sponsor_id: Optional[str] = None  # Sponsor der Station auf dem Aufsteller (#2781)
 
 
 class StationUpdate(BaseModel):
@@ -1924,6 +1962,7 @@ class StationUpdate(BaseModel):
     current_match_id: Optional[str] = None
     current_match_type: Optional[Literal["matches", "matches_v2"]] = None
     notes: Optional[str] = None
+    sponsor_id: Optional[str] = None
 
 
 # ---------- News & Sponsors ----------

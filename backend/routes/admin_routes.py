@@ -449,6 +449,7 @@ class OpsAlertSettingsBody(BaseModel):
     daily_summary_hour: int | None = None
     reach_fail_threshold: int | None = None
     reach_recover_threshold: int | None = None
+    dolibarr_fail_threshold: int | None = None
     client_group_cap: int | None = None
     alert_hourly_cap: int | None = None
     client_errors_enabled: bool | None = None
@@ -1095,6 +1096,17 @@ def _system_status_summary(payload: dict) -> dict:
     }
 
 
+def _leader_status() -> dict:
+    """Leader-Sperre (#1803): Führt dieser Prozess Planer und Discord-Bot aus? Bei mehreren Workern antwortet ein
+    beliebiger - steht hier „nicht Leader“, läuft der Planer in einem anderen Prozess."""
+    try:
+        from services import leader
+        return leader.status()
+    except Exception:
+        logger.warning("leader status failed", exc_info=True)
+        return {"election": False, "running": False, "leader": False}
+
+
 @router.get("/system-status")
 async def system_status(me: dict = Depends(require_any_admin())):
     db = get_db()
@@ -1167,7 +1179,7 @@ async def system_status(me: dict = Depends(require_any_admin())):
             "latest": latest_discord,
         },
         "uploads": uploads,
-        "scheduler": scheduler,
+        "scheduler": {**scheduler, "leader": _leader_status()},
         "mobile_push": mobile_push,
         "mail_queue": {**queue_counts, **{k: v for k, v in queue_stats.items() if k != "counts"}},
     }
@@ -1246,7 +1258,9 @@ async def _release_uploader(request: Request, user: dict | None = Depends(get_op
         raise HTTPException(status_code=401, detail="Nicht angemeldet")
     if user.get("role") not in {"club_admin", "superadmin"}:
         raise HTTPException(status_code=403, detail="Nur Vereinsadmins")
-    if not user.get("mfa_enabled") or not user.get("auth_mfa_verified"):
+    from services.permissions import needs_mfa
+
+    if needs_mfa(user):
         raise HTTPException(status_code=403, detail="Für den Adminbereich ist eine bestätigte Zwei-Faktor-Anmeldung erforderlich.")
     return f"admin:{user.get('id')}"
 

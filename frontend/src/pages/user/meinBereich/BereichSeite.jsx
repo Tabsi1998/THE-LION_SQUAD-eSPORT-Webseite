@@ -10,7 +10,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 // Am Handy steht oben ein Knopf zurück zur Liste der Gruppen (oder zur übergeordneten Gruppe, `back`). Den Fokus auf
 // die Überschrift nach einem Wechsel setzt der Rahmen (MeinBereichLayout) - er wartet, bis sie da ist.
 
-export function BereichZurueck({ to = BEREICH, label = "Mein Bereich", className = "", testId = "mein-bereich-back" }) {
+export function BereichZurueck({ to = BEREICH, label = "Einstellungen", className = "", testId = "mein-bereich-back" }) {
   return (
     <Link to={to} data-testid={testId} className={`tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 py-2 tls-type-label ${className}`.trim()}>
       <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {label}
@@ -78,7 +78,7 @@ export function BereichSeite({ title, intro, actions, reiter, back, tabKey = "",
   const headingRef = useRef(null);
   // Beim ersten Zeichnen blendet schon der Rahmen ein (MeinBereichLayout) - hier nur beim Wechsel des Reiters.
   const [firstTab] = useState(tabKey);
-  useDocumentTitle(`${docTitle || title} · Mein Bereich`, intro || "Mein Bereich", { robots: "noindex, nofollow" });
+  useDocumentTitle(docTitle === "Einstellungen" ? "Einstellungen" : `${docTitle || title} · Einstellungen`, intro || "Einstellungen", { robots: "noindex, nofollow" });
   return (
     <section aria-labelledby={headingId} data-testid={testId}>
       {back !== false ? <BereichZurueck {...(back || {})} className="mb-5 lg:hidden" /> : null}

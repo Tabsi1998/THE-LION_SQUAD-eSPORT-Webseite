@@ -132,7 +132,8 @@ async def test_waitlist_pays_on_approval_and_rejection_closes_the_order(flow):
     assert await flow.db.billing_orders.count_documents({"kind": "tournament"}) == 1
 
     flow.act_as(kassier)
-    approved = await flow.put(f"/api/tournaments/{t['id']}/registrations/{waiting['id']}", json={"status": "approved"})
+    # Ein Platz, damit es eine Warteliste gibt - die Leitung bestätigt bewusst darüber hinaus (#2904).
+    approved = await flow.put(f"/api/tournaments/{t['id']}/registrations/{waiting['id']}", json={"status": "approved", "allow_overbooking": True})
     assert approved.status_code == 200 and approved.json()["price_snapshot"]["total_cents"] == 1000
     assert await flow.db.billing_orders.count_documents({"kind": "tournament", "status": "pending"}) == 2
 

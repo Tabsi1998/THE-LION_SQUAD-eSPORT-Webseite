@@ -18,7 +18,7 @@ import { applyScope, internalLabel, type ScopeFilter } from "../../lib/memberAre
 import { withoutRepeatedBanners } from "../../lib/newsCards";
 import { newsCategoryCounts, newsCategoryKey } from "../../lib/newsFilter";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { NewsPost } from "../../types";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "NewsList">;
@@ -31,7 +31,7 @@ export function NewsScreen({ navigation, route }: Props) {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  // Aus Mein Bereich → Verein → Interne News (#2059) gleich auf „Verein“.
+  // Aus Einstellungen → Verein → Interne News (#2059) gleich auf „Verein“.
   const [scope, setScope] = useState<ScopeFilter>(route?.params?.scope === "club" ? "club" : "all");
   // Die Beiträge blenden gestaffelt ein (#1085): der große oben zuerst, dann die Liste - jeder nur beim ersten
   // Erscheinen, nicht wieder beim Ziehen, Suchen oder Filtern.
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 7,
     paddingVertical: 3,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 7,
     paddingVertical: 3,

@@ -8,6 +8,7 @@ import { useSeason } from "@/seasons/SeasonContext";
 import { SeasonsWeatherCard } from "./SeasonsWeatherCard";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
+import { wordFor } from "@/lib/adminWords";
 
 // Jahreszeiten (#632/#633): Halloween, Advent, Weihnachten, Silvester, Fasching, Geburtstag, Ostern - alles
 // an einem Ort. Ein Hauptschalter, je Saison Ein/Aus, automatisch nach Datum oder erzwungen (bis wann),
@@ -167,7 +168,7 @@ function SeasonCard({ season, busy, onSave, onPreview, previewRunning = false })
           <div className="space-y-2">
             {textNames.map((name) => (
               <label key={name} className="block tls-type-small space-y-1">
-                <span className="block text-white/45 tls-type-small">{TEXT_LABELS[name] || name}</span>
+                <span className="block text-white/45 tls-type-small">{wordFor(TEXT_LABELS, name, "Text")}</span>
                 <input value={draft[name] || ""} maxLength={200} placeholder={season.defaults[name]} onChange={(e) => setTexts({ ...draft, [name]: e.target.value })} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`season-${season.key}-text-${name}`} />
               </label>
             ))}

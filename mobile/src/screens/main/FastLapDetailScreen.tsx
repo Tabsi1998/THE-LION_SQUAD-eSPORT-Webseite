@@ -17,7 +17,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
 import { formatDate, formatDateTime } from "../../lib/format";
 import { getRegistrationState, hasOnlineRegistration } from "../../lib/registration";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric } from "../../theme";
 import type { F1Challenge, F1LeaderboardEntry, F1LeaderboardPayload } from "../../types";
 import { attemptsText, entryRowKeys } from "../../lib/fastLapAttempts";
 import { parseLapTime, plausibilityText, showLapTime } from "../../lib/laptime";
@@ -410,7 +410,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
             </View>
             <View style={styles.bestText}>
               <Muted>Bestzeit</Muted>
-              <CountUp value={showLapTime(best.time_str) || "-"} playKey={activeTrackId || ""} flash={false} style={styles.bestTime} testID="fastlap-best-time" />
+              <CountUp value={showLapTime(best.time_str) || "-"} playKey={activeTrackId || ""} flash={false} split style={styles.bestTime} testID="fastlap-best-time" />
               <Body style={styles.strong}>{best.display_name || best.username || "Fahrer"}</Body>
               <Muted>{attemptsText(best.attempts, leaderboard?.max_attempts)} · {showLapTime(best.gap_str) || "Führung"}</Muted>
             </View>
@@ -463,7 +463,7 @@ function EntryRow({ entry, maxAttempts, index = 0, playKey = "", reference = fal
         <Muted>{entry.is_guest ? "Gast · " : ""}{attemptsText(entry.attempts, maxAttempts)}{entry.penalty_seconds ? ` · +${entry.penalty_seconds}s Penalty` : ""}</Muted>
       </View>
       <View style={styles.timeBox}>
-        <CountUp value={showLapTime(entry.time_str) || "-"} playKey={playKey} delay={countDelay(index)} play={countsUp(index)} style={styles.time} />
+        <CountUp value={showLapTime(entry.time_str) || "-"} playKey={playKey} delay={countDelay(index)} play={countsUp(index)} split style={styles.time} />
         {entry.gap_str ? <CountUp value={showLapTime(entry.gap_str)} playKey={playKey} delay={countDelay(index)} play={countsUp(index)} variant="muted" /> : null}
       </View>
       {own ? <YouCorners /> : null}
@@ -728,8 +728,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   bestTime: {
+    ...numeric,
     color: colors.gold,
     fontSize: 30,
+    // Eigene Zeilenhöhe (#2597): mit der des Fließtexts (22) schnitt die Zeile das Komma ab - „1:24.587“ statt „1:24,587“.
+    lineHeight: 36,
     fontWeight: "900",
   },
   entry: {
@@ -772,6 +775,7 @@ const styles = StyleSheet.create({
     minWidth: 82,
   },
   time: {
+    ...numeric,
     fontWeight: "900",
   },
   strong: {

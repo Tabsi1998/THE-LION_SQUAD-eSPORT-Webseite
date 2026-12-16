@@ -256,7 +256,7 @@ export default function LeagueRulesPage() {
   if (!data) {
     return (
       <PublicLayout>
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8"><SkeletonDetailHeader label="Lade Regeln" /></div>
+        <div className="tls-container tls-section"><SkeletonDetailHeader label="Lade Regeln" /></div>
       </PublicLayout>
     );
   }
@@ -273,7 +273,7 @@ export default function LeagueRulesPage() {
 
   return (
     <PublicLayout>
-      <div className="tls-rules tls-league-look mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8" style={accentStyle(data.look?.accent_color)}>
+      <div className="tls-rules tls-league-look tls-container tls-section" style={accentStyle(data.look?.accent_color)}>
         <Breadcrumbs items={crumbs} className="mb-4" />
         {/* Navigation der Season (#2268): Übersicht · Spieltage · Teams · Regelwerk. */}
         {season ? <SeasonNav leagueSlug={league.slug} seasonSlug={season.slug} className="mb-8" /> : null}

@@ -62,6 +62,25 @@ def period_label(fee: dict) -> str:
     return single if value == 1 else f"je {value} {plural}"
 
 
+ONEOFF_DEFAULT_LABEL = "Einmaliger Zusatz"
+ONEOFF_LABEL_MAX = 120
+
+
+def public_oneoff(value) -> dict | None:
+    """Der einmalige Zusatz im Eintrittsjahr (Vereine #292, etwa ein Vereins-T-Shirt): eigene Zeile auf der ersten
+    Rechnung, nie im Beitrag. Nur mit Betrag über 0; ältere Module schicken ihn nicht - dann ``None``."""
+    if not isinstance(value, dict):
+        return None
+    try:
+        amount = round(float(value.get("amount") or 0), 2)
+    except (TypeError, ValueError):
+        return None
+    if amount <= 0:
+        return None
+    label = " ".join(_text(value.get("label")).split())[:ONEOFF_LABEL_MAX] or ONEOFF_DEFAULT_LABEL
+    return {"label": label, "amount": amount, "prorated": bool(value.get("prorated"))}
+
+
 def public_fee(fee: dict) -> dict:
     """Die Mitgliedsart, wie „Mitglied werden“ sie zeigt - nichts Internes, nichts Gerechnetes."""
     return {
@@ -70,6 +89,7 @@ def public_fee(fee: dict) -> dict:
         "amount_editable": bool(fee.get("amount_editable")), "subscription_required": bool(fee.get("subscription_required")),
         "admission_fee": fee.get("admission_fee") or 0, "prorated": bool(fee.get("prorated")), "proration": fee.get("proration") or "none",
         "year_starts_month": fee.get("year_starts_month") or 0,
+        "oneoff": public_oneoff(fee.get("oneoff")) if fee.get("subscription_required") else None,
     }
 
 

@@ -203,6 +203,28 @@ async def _safe_shop_catalog_sync():
         _log_task_failure("shop_catalog_sync", exc)
 
 
+async def _safe_shop_mockups():
+    """Shop (#1710): Warteschlange der Mockups - fertige Aufgaben abholen, neue gedrosselt an Printful schicken. Die
+    Gamertag-Mockups der Kasse zuerst (dort wartet jemand), dann die Produkt-Mockups im selben Fenster. Ohne offene
+    Aufträge oder ohne Printful-Schlüssel tut der Job nichts."""
+    try:
+        from database import get_db
+        from services import printful_client, shop_buyer_mockups, shop_config, shop_mockups
+        db = get_db()
+        if not (await shop_buyer_mockups.has_work(db) or await shop_mockups.has_work(db)):
+            return
+        key = await shop_config.printful_api_key(db)
+        if not key:
+            return
+        client = printful_client.PrintfulClient(key)
+        counts = {"buyers": await shop_buyer_mockups.process(db, client),
+                  "products": await shop_mockups.process(db, client)}
+        if counts["buyers"] or counts["products"]:
+            logger.info(f"[scheduler] shop_mockups {counts}")
+    except Exception as exc:
+        _log_task_failure("shop_mockups", exc)
+
+
 async def _safe_shop_notices():
     """Shop (#1722): neue Schritte der Bestellungen an Käufer und Finanzen melden - je Ereignis einmal."""
     try:
@@ -213,6 +235,17 @@ async def _safe_shop_notices():
             logger.info(f"[scheduler] shop_notices {counts}")
     except Exception as exc:
         _log_task_failure("shop_notices", exc)
+
+
+async def _safe_club_shirts():
+    """Vereins-T-Shirt beim Erstbeitritt (#2963): bezahlte erste Beitragsrechnungen erkennen, genau einmal bestellen."""
+    try:
+        from services.club_shirts import sweep
+        counts = await sweep()
+        if counts.get("ordered") or counts.get("errors"):
+            logger.info(f"[scheduler] club_shirts {counts}")
+    except Exception as exc:
+        _log_task_failure("club_shirts", exc)
 
 
 async def _safe_shop_payment_reminders():
@@ -377,6 +410,17 @@ async def _safe_spam_digest():
         _log_task_failure("spam_digest", exc)
 
 
+async def _safe_club_stats():
+    """Statistik (#3090): Uptime Kuma und Search Console einmal am Tag als Tageswerte ablegen."""
+    try:
+        from database import get_db
+        from services.club_stats_sources import collect
+        res = await collect(get_db())
+        logger.info(f"[scheduler] club_stats {res}")
+    except Exception as exc:
+        _log_task_failure("club_stats", exc)
+
+
 async def _safe_club_birthday():
     """Vereinsgeburtstag (#644): ab 10:00 am Gründungstag einmal im Jahr der Gruß auf Discord (Ereignis eingeschaltet)."""
     try:
@@ -413,6 +457,17 @@ async def _safe_matchday_schedule():
         _log_task_failure("matchday_schedule", exc)
 
 
+async def _safe_dolibarr_products():
+    try:
+        from database import get_db
+        from services import dolibarr_products
+        res = await dolibarr_products.sync_all(get_db())
+        if res.get("created") or res.get("updated") or res.get("deactivated") or res.get("errors"):
+            logger.info(f"[scheduler] dolibarr_products {res}")
+    except Exception as exc:
+        _log_task_failure("dolibarr_products", exc)
+
+
 async def _safe_billing_orders():
     try:
         # Erst fehlende Aufträge zu eingefrorenen Preisen nachholen (#1042), dann einsortieren.
@@ -446,6 +501,18 @@ async def _safe_discord_embeds():
             logger.info(f"[scheduler] discord_brackets {brackets}")
     except Exception as exc:
         _log_task_failure("discord_embeds", exc)
+
+
+async def _safe_discord_rank_ups():
+    """Aufstiegs-Meldung (#2238): ist der erste vorgemerkte Aufstieg zehn Minuten alt, alle in einer Meldung senden."""
+    try:
+        from database import get_db
+        from services.discord_rank_ups import flush_due
+        res = await flush_due(get_db())
+        if res.get("outcome"):
+            logger.info(f"[scheduler] discord_rank_ups {res}")
+    except Exception as exc:
+        _log_task_failure("discord_rank_ups", exc)
 
 
 async def _safe_discord_embeds_full():
@@ -499,7 +566,7 @@ async def _safe_discord_bot_roles():
 
 
 async def _safe_discord_bot_watch():
-    """Bot nach einem Abbruch neu starten (#302) - je Prozess, denn der Bot läuft in jedem. Bleibt er
+    """Bot nach einem Abbruch neu starten (#302) - im Leader-Prozess, der Bot und Planer betreibt (#1803). Bleibt er
     trotz Einschalten unten, geht ein Alarm raus (#517)."""
     try:
         from database import get_db
@@ -514,6 +581,17 @@ async def _safe_discord_bot_watch():
                          status.get("last_error") or "Der Bot läuft nicht, obwohl er eingeschaltet ist.", key="discord:bot")
     except Exception as exc:
         _log_task_failure("discord_bot_watch", exc)
+
+
+async def _safe_discord_voice_xp():
+    """Eine Minute Sprachkanal für verknüpfte Konten (#2237) - im Leader-Prozess, wo der Bot läuft."""
+    try:
+        from database import get_db
+        from services import discord_xp
+        from services.discord_bot import bot
+        await discord_xp.voice_tick(get_db(), bot.live_client())
+    except Exception as exc:
+        _log_task_failure("discord_voice_xp", exc)
 
 
 async def _safe_dolibarr_public():
@@ -639,13 +717,12 @@ async def _safe_awards_backfill():
 
 async def _safe_dolibarr_sync():
     try:
-        from services.dolibarr_sync import run_sync
+        from database import get_db
+        from services.dolibarr_sync import report_outcome, run_sync
         res = await run_sync()
-        # Alarm (#517): ein roter Abgleich (nicht erreichbar, Schlüssel, Antwort) - einmal je Sperrfrist.
-        if isinstance(res, dict) and res.get("ok") is False and res.get("error"):
-            from database import get_db
-            from services.ops_alerts import notify
-            await notify(get_db(), "dolibarr_sync_failed", "Dolibarr-Abgleich rot", str(res.get("text") or res.get("error")), key="dolibarr:sync")
+        # Alarm (#517, entprellt #3123): Netzfehler erst nach mehreren Läufen in Folge, Einstellungsfehler sofort;
+        # je Ausfall eine Meldung, bei der Rückkehr die Entwarnung.
+        await report_outcome(get_db(), res)
     except Exception as exc:
         _log_task_failure("dolibarr_sync", exc)
     try:
@@ -1070,6 +1147,12 @@ async def _safe_ops_retention():
         purged = await purge_order_files(get_db())
         if purged["orders"]:
             logger.info(f"[scheduler] shop_order_files purged={purged}")
+        # Mockups (#1710): alte Aufträge, ersetzte Bilder und liegengebliebene Beispieldateien.
+        from services.shop_mockups import purge as purge_mockups
+        await purge_mockups(get_db())
+        # Gamertag-Mockups der Kasse (#1710): ohne Bestellung nach 2 Tagen, bestellte mit den Druckdateien.
+        from services.shop_buyer_mockups import purge as purge_buyer_mockups
+        await purge_buyer_mockups(get_db())
         # Reserveabgleich mit Printful (#1720): verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
         from services import printful_client, shop_config
         from services.shop_printful_webhooks import reconcile as reconcile_printful
@@ -1453,9 +1536,14 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("shop_pair_sweep", _safe_shop_pair_sweep), IntervalTrigger(minutes=15),
                   id="shop_pair_sweep", max_instances=1, coalesce=True,
                   next_run_time=datetime.now(timezone.utc) + timedelta(seconds=45))
+    # Shop (#1710): Mockup-Warteschlange alle 20 Sekunden - gedrosselt auf SHOP_MOCKUP_TASKS_PER_MINUTE Aufgaben.
+    sched.add_job(_single_replica("shop_mockups", _safe_shop_mockups, lease_seconds=300.0), IntervalTrigger(seconds=20),
+                  id="shop_mockups", max_instances=1, coalesce=True)
     # Shop (#1722): Meldungen zu Bestellungen jede Minute; Zahlungserinnerungen stündlich ab 9 Uhr (Wiener Zeit) bis 20 Uhr.
     sched.add_job(_single_replica("shop_notices", _safe_shop_notices), IntervalTrigger(seconds=60),
                   id="shop_notices", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("club_shirts", _safe_club_shirts, lease_seconds=300.0), IntervalTrigger(minutes=10),
+                  id="club_shirts", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("shop_payment_reminders", _safe_shop_payment_reminders, lease_seconds=300.0),
                   CronTrigger(hour="9-20", minute=40, timezone="Europe/Vienna"),
                   id="shop_payment_reminders", max_instances=1, coalesce=True)
@@ -1471,6 +1559,8 @@ def start_scheduler() -> AsyncIOScheduler:
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("spam_digest", _safe_spam_digest), CronTrigger(hour=8, minute=15, timezone="Europe/Vienna"),
                   id="spam_digest", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("club_stats", _safe_club_stats, lease_seconds=300.0), CronTrigger(hour=6, minute=5, timezone="Europe/Vienna"),
+                  id="club_stats", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("steam_presence", _safe_steam_presence), IntervalTrigger(seconds=120), id="steam_presence",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("twitch_clips", _safe_twitch_clips, lease_seconds=300.0), IntervalTrigger(hours=1), id="twitch_clips",
@@ -1490,6 +1580,9 @@ def start_scheduler() -> AsyncIOScheduler:
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("billing_orders", _safe_billing_orders), IntervalTrigger(seconds=120), id="billing_orders",
                   max_instances=1, coalesce=True)
+    # Shop-Produkte als Dolibarr-Produkte SHOP-… anlegen und aktuell halten (#3035); schreibt nur mit dem Schalter.
+    sched.add_job(_single_replica("dolibarr_products", _safe_dolibarr_products), IntervalTrigger(minutes=10), id="dolibarr_products",
+                  max_instances=1, coalesce=True)
     # Liga-Modus des Spielplaners (#235, #1552): geltende Spieltag-Termine online in Wiener Zeit schreiben,
     # abgelaufene Antwortfristen an die Turnierleitung melden. Vor Ort plant der Planer über „Planen“.
     sched.add_job(_single_replica("matchday_schedule", _safe_matchday_schedule), IntervalTrigger(minutes=15), id="matchday_schedule",
@@ -1503,11 +1596,14 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("discord_bot_roles", _safe_discord_bot_roles, lease_seconds=300.0), IntervalTrigger(minutes=10), id="discord_bot_roles",
                   max_instances=1, coalesce=True)
     sched.add_job(_safe_discord_bot_watch, IntervalTrigger(minutes=5), id="discord_bot_watch", max_instances=1, coalesce=True)
+    sched.add_job(_safe_discord_voice_xp, IntervalTrigger(seconds=60), id="discord_voice_xp", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_scheduled_events", _safe_discord_scheduled_events, lease_seconds=300.0), IntervalTrigger(minutes=5), id="discord_scheduled_events",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_widget", _safe_discord_widget), IntervalTrigger(seconds=60), id="discord_widget",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_embeds", _safe_discord_embeds), IntervalTrigger(seconds=60), id="discord_embeds",
+                  max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("discord_rank_ups", _safe_discord_rank_ups), IntervalTrigger(seconds=60), id="discord_rank_ups",
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_embeds_full", _safe_discord_embeds_full, lease_seconds=300.0), IntervalTrigger(minutes=10), id="discord_embeds_full",
                   max_instances=1, coalesce=True)

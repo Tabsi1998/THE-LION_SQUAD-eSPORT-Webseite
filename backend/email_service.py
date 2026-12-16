@@ -58,6 +58,13 @@ async def send_mail(to: str, subject: str, html: str, template_key: str = "custo
         "error": None,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    from services.outbound_guard import outbound_disabled
+
+    if outbound_disabled():
+        # Staging und Abnahme (#1684): nichts geht nach außen, egal welcher Schlüssel in der Datenbank steht.
+        log["error"] = "Versand gesperrt (Staging/Abnahme)."
+        await db.email_logs.insert_one({**log})
+        return {"ok": False, "reason": "outbound_disabled"}
     if not cfg["enabled"]:
         log["error"] = "Email disabled or no API key configured."
         await db.email_logs.insert_one({**log})
@@ -117,14 +124,19 @@ async def _email_sponsor_block() -> str:
     db = get_db()
     sponsors = await db.sponsors.find(
         {"is_active": {"$ne": False}},
-        {"_id": 0, "name": 1, "logo_url": 1, "dolibarr_images": 1, "link": 1, "tier": 1, "order_index": 1, "show_in_emails": 1},
-    ).sort([("order_index", 1), ("name", 1)]).to_list(50)
+        {"_id": 0, "name": 1, "logo_url": 1, "dolibarr_images": 1, "link": 1, "tier": 1, "order_index": 1, "show_in_emails": 1,
+         "contract_start": 1, "contract_end": 1},
+    ).to_list(500)
     # Mails haben hellen Grund: die Fassung für hellen Hintergrund aus Dolibarr, sonst der Upload (#880).
     from services import sponsor_images
     sponsors = [{**s, "logo_url": sponsor_images.pick(s, "logo", "light")[0]} for s in sponsors]
     # Ohne gesetzten Haken gilt die Vorgabe der Stufe (#2723, ``sponsor_utils`` - wie Website, PDFs und Sponsoring-Bericht).
-    from services.sponsor_utils import shows
-    sponsors = [s for s in sponsors if s.get("logo_url") and shows(s, "show_in_emails")][:3]
+    # Nur laufende Verträge (Wiener Tag) und nach Stufe, Reihenfolge, Name - ein Bronze-Sponsor verdrängt keinen Platin-Sponsor (#2929).
+    from services.dolibarr_policy import club_today
+    from services.sponsor_utils import contract_running, shows, tier_sort_key
+    today = club_today()
+    sponsors = [s for s in sponsors if s.get("logo_url") and shows(s, "show_in_emails") and contract_running(s, today)]
+    sponsors = sorted(sponsors, key=tier_sort_key)[:3]
     if not sponsors:
         return ""
     base = await _site_base_url()

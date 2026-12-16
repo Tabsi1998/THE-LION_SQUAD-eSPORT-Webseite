@@ -57,7 +57,7 @@ export function MemberFileAccountsCard() {
           {(view.wishes || []).map((wish) => (
             <div key={wish.network} className="mt-3 border border-honor/40 bg-honor/5 rounded-sm px-3 py-2 tls-type-small flex flex-wrap items-center justify-between gap-2" data-testid={`membership-accounts-wish-${wish.network}`}>
               <span>Der Verein wünscht: <b>{wish.label}</b> verknüpfen.</span>
-              <Link to={`/mein-bereich/profil?tab=socials&link=${encodeURIComponent(wish.platform)}`} className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label" data-testid={`membership-accounts-link-${wish.network}`}>
+              <Link to={`/einstellungen/profil?tab=socials&link=${encodeURIComponent(wish.platform)}`} className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label" data-testid={`membership-accounts-link-${wish.network}`}>
                 Jetzt verknüpfen
               </Link>
             </div>

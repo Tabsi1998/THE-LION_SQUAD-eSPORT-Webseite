@@ -250,3 +250,34 @@ test("Webhook-Geheimnis (#1720): nur Hex-Text, wird gespeichert und nie angezeig
   expect(await screen.findByTestId("shop-webhook-state")).toHaveTextContent("Webhook-Geheimnis hinterlegt");
   expect(screen.getByTestId("shop-webhook-input")).toHaveValue("");
 });
+
+test("Zahlungserinnerungen (#1722): Tage frei einstellbar, leer heißt keine, Unsinn wird nicht gespeichert", async () => {
+  const limits = { public_markup_cents: 10000, fallback_shipping_cents: 10000, min_price_cents: 10000, payment_reminders: 3, payment_reminder_day: 60 };
+  apiMock.get.mockResolvedValue({ data: { ...view({ config: { payment_reminder_days: [10, 17] } }), limits } });
+  apiMock.patch.mockResolvedValueOnce({ data: { ...view({ config: { payment_reminder_days: [5, 21] } }), limits } })
+    .mockResolvedValueOnce({ data: { ...view({ config: { payment_reminder_days: [] } }), limits } });
+  const user = userEvent.setup();
+  render(<AdminShopPage />);
+  const days = await screen.findByTestId("shop-reminder-days");
+  expect(days).toHaveValue("10, 17");
+  await user.clear(days);
+  await user.type(days, "5, 5");
+  expect(screen.getByTestId("shop-reminders-invalid")).toHaveTextContent("nur einmal");
+  await user.click(screen.getByTestId("shop-reminders-save-submit"));
+  expect(apiMock.patch).not.toHaveBeenCalled();
+  await user.clear(days);
+  await user.type(days, "21, 5");
+  await user.click(screen.getByTestId("shop-reminders-save-submit"));
+  expect(apiMock.patch).toHaveBeenCalledWith("/admin/shop/config", { payment_reminder_days: [5, 21], reason: "" });
+  expect(await screen.findByTestId("shop-reminder-days")).toHaveValue("5, 21");
+  await user.clear(screen.getByTestId("shop-reminder-days"));
+  await user.click(screen.getByTestId("shop-reminders-save-submit"));
+  expect(apiMock.patch).toHaveBeenLastCalledWith("/admin/shop/config", { payment_reminder_days: [], reason: "" });
+  expect(toastMock.success).toHaveBeenLastCalledWith("Keine Zahlungserinnerungen mehr für neue Bestellungen.");
+});
+
+test("ohne Erinnerungstage vom Server (älterer Stand) fehlt der Abschnitt", async () => {
+  render(<AdminShopPage />);
+  await screen.findByTestId("shop-status");
+  expect(screen.queryByTestId("shop-reminders")).toBeNull();
+});

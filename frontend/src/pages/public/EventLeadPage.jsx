@@ -238,7 +238,7 @@ export default function EventLeadPage() {
 
   return (
     <PublicLayout>
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-28 print:hidden" data-testid="event-lead-page">
+      <section className="tls-container py-6 pb-28 print:hidden" data-testid="event-lead-page">
         <Breadcrumbs items={[{ label: "Events", to: "/events" }, { label: event.name || "Event", to: `/events/${event.slug || slug}` }, { label: "Anmeldungen & Einlass" }]} className="mb-4" />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">

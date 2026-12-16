@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { enqueueCeremony } from "@/components/achievements/ceremony/queue";
 import { describePackage } from "@/components/achievements/ceremony/select";
-import { achSeenKey as seenKey, ceremonyState, markSeen, recountSeenKey, serverCheck } from "@/components/achievements/ceremony/seen";
+import { achSeenKey as seenKey, ceremonyState, markSeen, nothingToCatchUp, recountSeenKey, serverCheck } from "@/components/achievements/ceremony/seen";
 
 export { recountSeenKey };
 /** Der Server hat gerade Stufen vergeben (z. B. nach einem Saison-Signal, #678) - `detail.count` sagt, wie viele. */
@@ -106,8 +106,13 @@ export function AchievementCatchUp() {
     // Läuft je Person einmal und immer zu Ende - auch wenn React den Effekt (StrictMode) zweimal aufruft.
     const catchUp = async () => {
       try {
-        const { data } = await api.get("/achievements/me");
+        // Erst der kleine Stand vom Server (#1804): Ist nichts offen, bleibt der ganze Katalog ungeladen.
         const state = await ceremonyState(userId);
+        if (nothingToCatchUp(state, shownRef.current)) {
+          remember(key);
+          return;
+        }
+        const { data } = await api.get("/achievements/me");
         if (state) {
           catchUpFromServer(data, state);
           return;

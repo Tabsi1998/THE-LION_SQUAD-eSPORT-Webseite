@@ -8,6 +8,7 @@ import { ResultEntrySheet } from "./ResultEntrySheet";
 import { VenueWithFlag } from "@/components/tls/CountryFlag";
 import { UnknownNamesSheet } from "./UnknownNamesSheet";
 import { ListOrdered, PenLine } from "lucide-react";
+import { wordFor } from "@/lib/adminWords";
 
 // Ergebnisse eintragen (#1744, Paket P5b): je Termin der Saison „Ergebnis eintragen“ – das Blatt mit der dynamischen
 // Liste, dem Einfügen aus der Zwischenablage und der Vorschau des Servers liegt in `ResultEntrySheet`. Abgesagte Termine
@@ -81,7 +82,7 @@ export function SeriesResultsSection({ series, onChanged }) {
                   {(round.title || round.venue || round.country_code) && <span className="text-white/60"> · <VenueWithFlag round={round} /></span>}
                 </div>
                 <span className={`inline-flex items-center px-2 py-0.5 border rounded-sm tls-type-label whitespace-nowrap ${STATE_TONES[round.state] || STATE_TONES.planned}`}>
-                  {STATE_LABELS[round.state] || round.state}
+                  {wordFor(STATE_LABELS, round.state)}
                 </span>
                 <button type="button" onClick={() => setOpen(round)} data-testid="results-open"
                   className={`tls-type-label tls-btn ${scored ? "tls-btn--quiet" : "tls-btn--secondary"} px-3 py-2 rounded-sm inline-flex items-center gap-1.5 ml-auto sm:ml-0`}>

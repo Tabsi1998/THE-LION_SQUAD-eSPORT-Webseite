@@ -55,3 +55,118 @@ export function cartWithLine(items, line, max = 20) {
   else rows.push({ variant_id: line.variant_id, quantity: Math.min(max, line.quantity), gamertag });
   return rows;
 }
+
+// ---------------------------------------------------------------- Rest von #1712
+
+/** Ein Maß in cm, wie es in der Größentabelle steht: deutsches Komma, ohne „,0“; leer heißt „–“. */
+export function cmText(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "–";
+  return String(Math.round(Number(value) * 10) / 10).replace(".", ",");
+}
+
+/**
+ * Die Größentabelle für die Seite (Maße aus dem Admin, in cm). Die gewählte Größe ist markiert - verglichen mit Kennung
+ * und Anzeigename der Größe, ohne Groß- und Kleinschreibung. Ohne Maße oder Zeilen: `null`.
+ */
+export function sizeChartView(chart, selected = null) {
+  if (!chart || !chart.measures?.length || !chart.rows?.length) return null;
+  const wanted = (selected ? [selected.size, selected.label] : []).filter(Boolean).map((value) => String(value).toLowerCase());
+  return {
+    measures: chart.measures,
+    note: chart.note || "",
+    rows: chart.rows.map((row) => ({
+      size: row.size,
+      cells: chart.measures.map((_, index) => cmText(row.values?.[index])),
+      selected: wanted.includes(String(row.size).toLowerCase()),
+    })),
+  };
+}
+
+/** Muss der Käufer das Druckbild bestätigen? Sobald ein eigener Gamertag auf einer Fläche mit Gamertag steht. */
+export function needsPrintConfirmation(areas, gamertag) {
+  return Boolean((gamertag || "").trim()) && (areas || []).some((area) => area.gamertag);
+}
+
+/** Was die Bestätigung trägt: Fläche, Farbe und Text. Ändert sich eins davon, gilt sie nicht mehr. */
+export function printConfirmationKey(areas, color, gamertag) {
+  return JSON.stringify([(areas || []).map((area) => area.key), color || null, (gamertag || "").trim()]);
+}
+
+/** Die Fehlermeldung einer Bild-Antwort (`responseType: "blob"`): der JSON-Text `detail` des Servers, sonst `fallback`. */
+export async function blobErrorText(error, fallback) {
+  const data = error?.response?.data;
+  if (data && typeof data.text === "function") {
+    try {
+      const detail = JSON.parse(await data.text())?.detail;
+      if (typeof detail === "string" && detail) return detail;
+    } catch {
+      // kein JSON - der feste Satz reicht
+    }
+  }
+  if (error?.response?.status === 429) return "Zu viele Vorschauen hintereinander. Bitte kurz warten.";
+  return fallback;
+}
+
+/** Ein Produkttitel mit einem langen Wort („Vereinsmitgliedershirt“, #3100) kommt eine Schriftstufe kleiner, damit das
+ * Wort nicht mitten drin umbricht. Ab 14 Buchstaben in einem Wort. */
+export function hasLongWord(title, limit = 14) {
+  return String(title || "").split(/[\s/-]+/).some((word) => word.length >= limit);
+}
+
+// ---------------------------------------------------------------- Übersicht und Galerie nach dem Entwurf (#3100)
+
+const MEMBERS_FILTER = { key: "members", label: "Nur Mitglieder" };
+
+/** Die Filter-Chips: „Alle“, je vorhandener Art einer (Reihenfolge wie im Shop), „Nur Mitglieder“ nur, wenn es
+ * Mitglieder- und andere Produkte gibt. Mit nur einer Art und ohne Mitgliederfilter: keine Chips. */
+export function filterChips(products) {
+  const kinds = [];
+  for (const row of products || []) {
+    if (row.category?.key && !kinds.some((entry) => entry.key === row.category.key)) kinds.push({ key: row.category.key, label: row.category.label });
+  }
+  const members = (products || []).some((row) => row.members_only) && (products || []).some((row) => !row.members_only);
+  const chips = [...(kinds.length > 1 ? kinds : []), ...(members ? [MEMBERS_FILTER] : [])];
+  return chips.length ? [{ key: "all", label: "Alle" }, ...chips] : [];
+}
+
+export function filterProducts(products, filter) {
+  if (!filter || filter === "all") return products || [];
+  if (filter === MEMBERS_FILTER.key) return (products || []).filter((row) => row.members_only);
+  return (products || []).filter((row) => row.category?.key === filter);
+}
+
+export const SORTS = [
+  { key: "popular", label: "Beliebt" },
+  { key: "price-asc", label: "Preis aufsteigend" },
+  { key: "price-desc", label: "Preis absteigend" },
+  { key: "name", label: "Name" },
+];
+
+/** Sortieren - „Beliebt“ ist die Reihenfolge aus der Produktverwaltung. Ohne Preis ganz hinten. */
+export function sortProducts(products, sort) {
+  const rows = [...(products || [])];
+  const price = (row) => (Number.isInteger(row.price_from_cents) ? row.price_from_cents : null);
+  if (sort === "name") return rows.sort((a, b) => String(a.title).localeCompare(String(b.title), "de"));
+  if (sort === "price-asc" || sort === "price-desc") {
+    const sign = sort === "price-asc" ? 1 : -1;
+    return rows.sort((a, b) => {
+      if (price(a) === null || price(b) === null) return (price(a) === null) - (price(b) === null);
+      return sign * (price(a) - price(b));
+    });
+  }
+  return rows;
+}
+
+/** Höchstens zwei Abzeichen: „Nur Mitglieder“ (Gold), dann „Name + Nummer“ bzw. „Mit Gamertag“ (Schwarz). */
+export function badgesOf(product) {
+  const badges = [];
+  if (product?.members_only) badges.push({ key: "members", label: "Nur Mitglieder", tone: "honor" });
+  const { gamertag, number } = product?.personalization || {};
+  if (gamertag && number) badges.push({ key: "name-number", label: "Name + Nummer", tone: "dark" });
+  else if (gamertag) badges.push({ key: "gamertag", label: "Mit Gamertag", tone: "dark" });
+  else if (number) badges.push({ key: "number", label: "Mit Nummer", tone: "dark" });
+  return badges.slice(0, 2);
+}
+
+/** Heller Studio-Grund hinter Produktbildern, damit dunkle Shirts wie Shop-Fotos wirken (Entwurf: #EDEDF0 → #D6D6DC). */
+export const STUDIO = "radial-gradient(120% 90% at 50% 35%, #EDEDF0 0%, #D6D6DC 100%)";

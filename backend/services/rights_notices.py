@@ -44,10 +44,13 @@ async def tell_rights_change(db, user_id: str | None, headline: str, before: set
         user = await db.users.find_one({"id": user_id}, USER_FIELDS)
         if not user:
             return
-        missing = bool(gained & MFA_AREAS) and not user.get("mfa_enabled")
+        from services.admin_mfa_policy import refresh as admin_mfa_enforced
+
+        # Den Hinweis auf 2FA gibt es nur, solange die Pflicht an ist (#2954) - sonst geht der Adminbereich ohne.
+        missing = bool(gained & MFA_AREAS) and not user.get("mfa_enabled") and await admin_mfa_enforced(db)
         await create_user_notification(
             user_id, title="Deine Rechte im Verein haben sich geändert", body=_sentence(headline, gained, lost, missing),
-            url="/profile?tab=security" if missing else "", kind="rights_change",
+            url="/mein-bereich/konto" if missing else "", kind="rights_change",
         )
     except Exception:  # noqa: BLE001 - die Meldung darf die Änderung nicht aufhalten
         logger.exception("Meldung zur Rechteänderung fehlgeschlagen")

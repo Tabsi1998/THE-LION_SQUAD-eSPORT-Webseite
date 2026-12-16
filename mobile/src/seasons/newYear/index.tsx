@@ -21,6 +21,7 @@ import { COLORS, EMBER, soundDelay, windDrift, type Launch } from "./fireworks";
 import { capFor, drawFire, emptyFire, fireIdle, nextLaunchAt, stepFire, type FireState } from "./sky";
 import { playFireSound, useNewYearSound } from "./sound";
 import { calmYearDots, type CalmDot } from "./yearDigits";
+import { typeScale } from "../../theme";
 
 // Silvester in der App (S11 #642; N1–N5 #739–#743), wie auf der Website (#800): ab dem 29.12. abends Raketen nach der
 // Rampe des Servers, ab 23:00 der Hinweis im Dashboard-Kopf, ab 23:59:00 der Countdown als Karte oben, um 00:00 der
@@ -321,7 +322,7 @@ export function NewYearGreeting({ season, screen }: { season: ActiveSeason; scre
   const state = countdownState(now, showStart);
   const year = data.new_year || newYearOf(data.show_start);
   const still = season.effective === "subtle" || reducedMotion;
-  const greeting = season.texts?.greeting || "Frohes neues Jahr wünscht THE LION SQUAD";
+  const greeting = season.texts?.greeting || "Frohes neues Jahr wünscht THE LION SQUAD - eSPORTS";
   const beat = useRef(new RNAnimated.Value(0)).current;
   const [toast, setToast] = useState(false);
   const [covered, setCovered] = useState(() => anyOverlayOpen());
@@ -427,13 +428,13 @@ export { ZERO_SECONDS };
 const styles = StyleSheet.create({
   widget: { alignItems: "center", gap: 3 },
   hintBox: { alignItems: "center" },
-  hintSmall: { color: "rgba(255, 200, 87, 0.8)", fontSize: 9, lineHeight: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  hintSmall: { color: "rgba(255, 200, 87, 0.8)", fontSize: typeScale.label, lineHeight: 16, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   hint: { color: "#ffc857", fontSize: 12, lineHeight: 15, fontWeight: "900", fontVariant: ["tabular-nums"] },
   sound: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.18)", backgroundColor: "rgba(255, 255, 255, 0.04)" },
   soundOn: { borderColor: "rgba(255, 200, 87, 0.6)", backgroundColor: "rgba(255, 200, 87, 0.08)" },
   countWrap: { position: "absolute", alignItems: "center" },
   countCard: { width: "100%", alignItems: "center", paddingVertical: 14, paddingHorizontal: 18, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255, 200, 87, 0.35)", backgroundColor: "#0a0c16", shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 22, shadowOffset: { width: 0, height: 14 }, elevation: 12 },
-  countLabel: { color: "#ffc857", fontSize: 11, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
+  countLabel: { color: "#ffc857", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   digits: { color: "#fff6e0", fontSize: 54, lineHeight: 60, fontWeight: "900", fontVariant: ["tabular-nums"] },
   digitsPulse: { fontSize: 66, lineHeight: 72 },
   countSound: { position: "absolute", top: 8, right: 8 },
@@ -441,6 +442,6 @@ const styles = StyleSheet.create({
   zeroText: { color: "rgba(255, 246, 224, 0.85)", fontSize: 15, marginTop: 4, textAlign: "center" },
   toastWrap: { position: "absolute" },
   toast: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: "rgba(255, 200, 87, 0.35)", backgroundColor: "#0e1220", shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 25, shadowOffset: { width: 0, height: 18 }, elevation: 12 },
-  toastTitle: { color: "#ffc857", fontSize: 11, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
+  toastTitle: { color: "#ffc857", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   toastText: { color: "#fff6e0", fontSize: 15, marginTop: 3 },
 });

@@ -101,27 +101,30 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       test.setTimeout(180_000);
       await mockServer(page);
       const cases = [
-        ["/profile", "/mein-bereich/profil"],
-        ["/profile?tab=gaming", "/mein-bereich/profil?tab=gaming"],
-        ["/profile?tab=socials&link=steam", "/mein-bereich/profil?tab=socials&link=steam"],
-        ["/profile?tab=notifications#dieser-browser", "/mein-bereich/benachrichtigungen#dieser-browser"],
-        ["/profile?tab=security&mfa=required", "/mein-bereich/konto?mfa=required"],
-        ["/profile?tab=appearance", "/mein-bereich/konto?tab=appearance"],
-        ["/profile?tab=privacy", "/mein-bereich/datenschutz"],
-        ["/profile?tab=invoices&invoice=d-31", "/mein-bereich/rechnungen?invoice=d-31"],
-        ["/privacy-account", "/mein-bereich/datenschutz?tab=daten"],
-        ["/members/area", "/mein-bereich/verein"],
-        ["/mitgliederbereich", "/mein-bereich/verein"],
-        ["/members/membership#mitgliedskarte", "/mein-bereich/mitgliedschaft#mitgliedskarte"],
-        ["/members/meetings?meeting=7", "/mein-bereich/verein/versammlungen?meeting=7"],
-        ["/members/helfen?event=5", "/mein-bereich/verein/helfen?event=5"],
-        ["/members/documents", "/mein-bereich/verein/dokumente"],
-        ["/members/news", "/mein-bereich/verein/news"],
-        ["/members/benefits", "/mein-bereich/verein/vorteile"],
-        ["/account/invoices?invoice=d-31", "/mein-bereich/rechnungen?invoice=d-31"],
-        ["/account/documents", "/mein-bereich/rechnungen?tab=unterlagen"],
-        ["/my/prizes", "/mein-bereich/rechnungen?tab=gewinne"],
-        ["/my/penalties", "/mein-bereich/rechnungen?tab=strafen"],
+        ["/profile", "/einstellungen/profil"],
+        ["/profile?tab=gaming", "/einstellungen/profil?tab=gaming"],
+        ["/profile?tab=socials&link=steam", "/einstellungen/profil?tab=socials&link=steam"],
+        ["/profile?tab=notifications#dieser-browser", "/einstellungen/benachrichtigungen#dieser-browser"],
+        ["/profile?tab=security&mfa=required", "/einstellungen/konto?mfa=required"],
+        ["/profile?tab=appearance", "/einstellungen/konto?tab=appearance"],
+        ["/profile?tab=privacy", "/einstellungen/datenschutz"],
+        ["/profile?tab=invoices&invoice=d-31", "/einstellungen/rechnungen?invoice=d-31"],
+        ["/privacy-account", "/einstellungen/datenschutz?tab=daten"],
+        ["/members/area", "/einstellungen/verein"],
+        ["/mitgliederbereich", "/einstellungen/verein"],
+        ["/members/membership#mitgliedskarte", "/einstellungen/mitgliedschaft#mitgliedskarte"],
+        ["/members/meetings?meeting=7", "/einstellungen/verein/versammlungen?meeting=7"],
+        ["/members/helfen?event=5", "/einstellungen/verein/helfen?event=5"],
+        ["/members/documents", "/einstellungen/verein/dokumente"],
+        ["/members/news", "/einstellungen/verein/news"],
+        ["/members/benefits", "/einstellungen/verein/vorteile"],
+        ["/account/invoices?invoice=d-31", "/einstellungen/rechnungen?invoice=d-31"],
+        ["/account/documents", "/einstellungen/rechnungen?tab=unterlagen"],
+        ["/my/prizes", "/einstellungen/rechnungen?tab=gewinne"],
+        ["/my/penalties", "/einstellungen/rechnungen?tab=strafen"],
+        // „Mein Bereich“ heißt seit #2753 „Einstellungen“.
+        ["/mein-bereich/rechnungen?tab=gewinne", "/einstellungen/rechnungen?tab=gewinne"],
+        ["/mein-bereich/benachrichtigungen#dieser-browser", "/einstellungen/benachrichtigungen#dieser-browser"],
       ];
       for (const [from, to] of cases) {
         await page.goto(from);
@@ -160,14 +163,21 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       ["Konto löschen", "datenschutz", "profile-tab-loeschung", "dsgvo-anonymize-btn"],
     ];
 
-    test("jede Funktion ab dem Start mit höchstens zwei Klicks", async ({ page }) => {
+    // Seit #2753 führt der Start mit einem Knopf „Einstellungen“ hierher - die Liste aller Gruppen steht nur noch hier.
+    test("der Start führt in die Einstellungen; dort ist jede Funktion höchstens zwei Klicks entfernt", async ({ page }) => {
       test.setTimeout(240_000);
       await mockServer(page);
+      await page.goto("/dashboard");
+      await dismissCookies(page);
+      await page.getByTestId("dashboard-einstellungen").click();
+      // Am PC öffnen die Einstellungen gleich „Profil“, am Handy die Liste der Gruppen.
+      await expect(page.getByTestId("mein-bereich")).toHaveAttribute("data-gruppe", form === "pc" ? "profil" : "start");
       for (const [name, group, tab, target] of FUNCTIONS) {
-        await page.goto("/dashboard");
+        await page.goto("/einstellungen");
         await dismissCookies(page);
         let clicks = 0;
-        await page.getByTestId(`dashboard-bereich-liste-${group}`).click();
+        // Am PC die Seitenleiste, am Handy die Liste der Gruppen.
+        await page.locator(`[data-testid="mein-bereich-nav-${group}"]:visible, [data-testid="mein-bereich-liste-${group}"]:visible`).first().click();
         clicks += 1;
         await expect(page.getByTestId("mein-bereich")).toHaveAttribute("data-gruppe", group);
         if (tab) {
@@ -197,21 +207,22 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       }
     });
 
-    test("Zu tun als große Knöpfe, ohne seitliches Scrollen; am Handy die Liste, am PC die Seitenleiste", async ({ page }) => {
+    // #2753: Die Einstellungen haben keine eigene Übersicht mehr - „Zu tun“ steht im Start. Am Handy ist /einstellungen
+    // die Liste der Gruppen (die Zahl sagt, wo etwas offen ist), am PC öffnet die Adresse gleich „Profil“.
+    test("Einstellungen: am Handy die Liste mit der Zahl an der Gruppe, am PC gleich Profil - ohne seitliches Scrollen", async ({ page }) => {
       await mockServer(page);
-      await page.goto("/mein-bereich");
+      await page.goto("/einstellungen");
       await dismissCookies(page);
-      await expect(page.getByTestId("mein-bereich-todo-rechnung")).toHaveAttribute("href", "/mein-bereich/rechnungen");
-      await expect(page.getByTestId("mein-bereich-todo-nummer")).toHaveAttribute("href", "/mein-bereich/mitgliedschaft#nummer");
-      const box = await page.getByTestId("mein-bereich-todo-rechnung").boundingBox();
-      expect(box.height).toBeGreaterThanOrEqual(56);
+      await expect(page.getByTestId("mein-bereich-todo")).toHaveCount(0);
       if (form === "pc") {
+        await expect.poll(() => new URL(page.url()).pathname).toBe("/einstellungen/profil");
         await expect(page.getByTestId("mein-bereich-nav")).toBeVisible();
-        await expect(page.getByTestId("mein-bereich-liste")).toBeHidden();
+        await expect(page.getByTestId("mein-bereich-nav-start")).toHaveCount(0);
         await expect(page.getByTestId("mein-bereich-nav-rechnungen")).toHaveAttribute("aria-label", "Rechnungen & Unterlagen, 1 offen");
       } else {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Einstellungen");
         await expect(page.getByTestId("mein-bereich-nav")).toBeHidden();
-        await expect(page.getByTestId("mein-bereich-liste")).toBeVisible();
+        await expect(page.getByTestId("mein-bereich-liste-rechnungen")).toHaveAttribute("aria-label", "Rechnungen & Unterlagen, 1 offen");
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(1);
@@ -219,17 +230,16 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       if (form === "handy") {
         await page.getByTestId("mein-bereich-liste-konto").click();
         await page.getByTestId("mein-bereich-back").click();
-        await expect.poll(() => new URL(page.url()).pathname).toBe("/mein-bereich");
+        await expect.poll(() => new URL(page.url()).pathname).toBe("/einstellungen");
       }
     });
 
-    test("Häufig gebraucht: Wunschnummer und Anschrift springen zur Karte, auch wenn sie erst nach dem Laden kommt", async ({ page }) => {
+    test("Links auf Wunschnummer und Anschrift springen zur Karte, auch wenn sie erst nach dem Laden kommt", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await mockServer(page);
-      for (const [weg, ziel] of [["mein-bereich-schnell-nummer", "jersey-card"], ["mein-bereich-schnell-anschrift", "membership-self-form"]]) {
-        await page.goto("/mein-bereich");
+      for (const [weg, ziel] of [["/einstellungen/mitgliedschaft#nummer", "jersey-card"], ["/mein-bereich/mitgliedschaft#meine-daten", "membership-self-form"]]) {
+        await page.goto(weg);
         await dismissCookies(page);
-        await page.getByTestId(weg).click();
         await expect(page.getByTestId(ziel)).toBeVisible();
         await expect.poll(async () => {
           const box = await page.getByTestId(ziel).boundingBox();
@@ -239,9 +249,34 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       }
     });
 
+    // #2579: Die Vereins-Einwilligungen stehen unter Datenschutz für jedes Konto - nach dem Austritt sichtbar und
+    // widerrufbar; ohne Vereinsakte zeigt die Karte nichts. Ob es sie gibt, sagt der Server.
+    test("Datenschutz → Einwilligungen: nach dem Austritt widerrufbar, ohne Vereinsakte keine Karte", async ({ page }) => {
+      const ausgetreten = { ...member, is_club_member: false };
+      await mockServer(page, { user: ausgetreten });
+      const zweck = { code: "fotos", label: "Fotos auf der Website", state: "given", current_version: 2, given_version: 2, can_give: false, can_withdraw: true, text_changed: false };
+      const antwort = { body: { available: true, consents: [zweck] } };
+      await page.route("**/api/membership/me/consents", (route) => route.fulfill(json(antwort.body)));
+      await page.goto("/einstellungen");
+      await dismissCookies(page);
+      if (form === "pc") await page.getByTestId("mein-bereich-nav-datenschutz").click();
+      else await page.getByTestId("mein-bereich-liste-datenschutz").click();
+      await page.getByTestId("profile-tab-einwilligungen").click();
+      await expect(page.getByTestId("consents-site")).toBeVisible();
+      await expect(page.getByTestId("membership-consents-card")).toBeVisible();
+      await expect(page.getByTestId("consent-withdraw-fotos")).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+
+      antwort.body = { available: false, reason: "not_linked" };
+      await page.reload();
+      await expect(page.getByTestId("consents-site")).toBeVisible();
+      await expect(page.getByTestId("membership-consents-card")).toHaveCount(0);
+    });
+
     test("Gruppenwechsel: der Fokus landet auf der Überschrift der neuen Gruppe", async ({ page }) => {
       await mockServer(page);
-      await page.goto("/mein-bereich");
+      await page.goto("/einstellungen");
       await dismissCookies(page);
       if (form === "pc") await page.getByTestId("mein-bereich-nav-konto").click();
       else await page.getByTestId("mein-bereich-liste-konto").click();
@@ -253,7 +288,7 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
     test("Tastatur: Seitenleiste und Reiter gehen ohne Maus, der Fokus landet auf der Überschrift", async ({ page }) => {
       test.skip(form === "handy", "Die Seitenleiste gibt es am PC; am Handy führen Liste und Zurück-Knopf (oben geprüft).");
       await mockServer(page);
-      await page.goto("/mein-bereich");
+      await page.goto("/einstellungen");
       await dismissCookies(page);
       const konto = page.getByTestId("mein-bereich-nav-konto");
       await konto.focus();
@@ -292,16 +327,16 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
         return undefined;
       });
       const anfrageA = page.waitForRequest("**/api/account/invoices");
-      await page.goto("/mein-bereich/rechnungen");
+      await page.goto("/einstellungen/rechnungen");
       await dismissCookies(page);
       await anfrageA;
       await abmelden(page, form);
       await expect.poll(() => sitzung.wer).toBeNull();
-      await spaGehe(page, "/login?next=%2Fmein-bereich%2Frechnungen");
+      await spaGehe(page, "/login?next=%2Feinstellungen%2Frechnungen");
       await page.getByTestId("login-email").fill("tau@example.test");
       await page.getByTestId("login-password").fill("nur-ein-test");
       await page.getByTestId("login-submit").click();
-      await expect.poll(() => new URL(page.url()).pathname).toBe("/mein-bereich/rechnungen");
+      await expect.poll(() => new URL(page.url()).pathname).toBe("/einstellungen/rechnungen");
       await expect(page.getByTestId("my-invoices")).toBeVisible();
       // Jetzt erst kommt die Antwort für A.
       gibA();
@@ -320,7 +355,7 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       await mockSitzung(page, member);
       let geloescht = false;
       await page.route("**/api/dsgvo/anonymize-me", (route) => { geloescht = true; return route.fulfill(json({ ok: true })); });
-      await page.goto("/mein-bereich/datenschutz?tab=loeschung");
+      await page.goto("/einstellungen/datenschutz?tab=loeschung");
       await dismissCookies(page);
       await page.getByTestId("dsgvo-anonymize-btn").click();
       await page.getByTestId("confirm-dialog-input").fill(" LÖSCHEN ");
@@ -338,7 +373,7 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       await mockSitzung(page, member);
       await page.route("**/api/auth/logout", (route) => route.abort("failed"));
       await page.route("**/api/dsgvo/anonymize-me", (route) => route.fulfill(json({ ok: true })));
-      await page.goto("/mein-bereich/datenschutz?tab=loeschung");
+      await page.goto("/einstellungen/datenschutz?tab=loeschung");
       await dismissCookies(page);
       await geraetBefuellen(page);
       await page.getByTestId("dsgvo-anonymize-btn").click();
@@ -359,7 +394,7 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       await mockServer(page);
       await mockSitzung(page, member);
       await page.route("**/api/auth/logout", (route) => route.abort("failed"));
-      await page.goto("/mein-bereich");
+      await page.goto("/einstellungen");
       await dismissCookies(page);
       await geraetBefuellen(page);
       await abmelden(page, form);

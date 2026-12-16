@@ -52,12 +52,45 @@ def pick(doc: dict, kind: str, surface: str = "dark") -> tuple[str | None, str]:
     return None, ""
 
 
+def _logo_files(doc: dict) -> tuple[set[str], set[str]]:
+    """Adressen und Prüfsummen aller Logo-Fassungen eines Eintrags (Upload und Dolibarr hell/dunkel)."""
+    urls = {str(doc["logo_url"])} if doc.get("logo_url") else set()
+    shas: set[str] = set()
+    images = doc.get("dolibarr_images") if isinstance(doc.get("dolibarr_images"), dict) else {}
+    for entry in (images.get("logo") or {}).values():
+        if isinstance(entry, dict):
+            if entry.get("url"):
+                urls.add(str(entry["url"]))
+            if entry.get("sha256"):
+                shas.add(str(entry["sha256"]))
+    return urls, shas
+
+
+def pick_banner(doc: dict, surface: str = "dark") -> tuple[str | None, str]:
+    """Das Banner für einen Hintergrund - aber nur ein eigenes (TAB-548).
+
+    In Dolibarr liegt oft dieselbe Datei als Logo und als Banner; die Karte zeigte das Logo dann zweimal, groß und
+    klein. Ist das Banner eine Fassung des Logos (gleiche Adresse oder gleiche Prüfsumme), gilt es als nicht da."""
+    banner, source = pick(doc, "banner", surface)
+    if not banner:
+        return None, ""
+    urls, shas = _logo_files(doc)
+    if banner in urls:
+        return None, ""
+    if source.startswith("dolibarr-"):
+        images = doc.get("dolibarr_images") if isinstance(doc.get("dolibarr_images"), dict) else {}
+        entry = (images.get("banner") or {}).get(source.removeprefix("dolibarr-")) or {}
+        if isinstance(entry, dict) and entry.get("sha256") and str(entry["sha256"]) in shas:
+            return None, ""
+    return banner, source
+
+
 def apply(doc: dict, surface: str = "dark") -> dict:
     """Ein Eintrag mit dem wirksamen Logo in ``logo_url`` und, wenn es einen gibt, dem Banner in ``banner_url`` - ohne
     die Rohdaten aus Dolibarr. Ohne Bilder aus Dolibarr bleibt die Sicht genau wie vorher."""
     view = {key: value for key, value in doc.items() if key not in ("dolibarr_images", "banner_url")}
     logo, source = pick(doc, "logo", surface)
-    banner, _ = pick(doc, "banner", surface)
+    banner, _ = pick_banner(doc, surface)
     view["logo_url"] = logo
     if banner:
         view["banner_url"] = banner
@@ -70,7 +103,8 @@ def admin_summary(doc: dict) -> dict:
     """Für die Verwaltung: welche Fassungen aus Dolibarr da sind und was die Website zeigt."""
     images = doc.get("dolibarr_images") if isinstance(doc.get("dolibarr_images"), dict) else {}
     return {
-        kind: {"variants": sorted((images.get(kind) or {}).keys()), "shown": pick(doc, kind, "dark")[1] or None}
+        kind: {"variants": sorted((images.get(kind) or {}).keys()),
+               "shown": (pick(doc, kind, "dark") if kind == "logo" else pick_banner(doc, "dark"))[1] or None}
         for kind in KINDS
     }
 

@@ -155,6 +155,16 @@ describe("Anmelden des Geräts (#1052)", () => {
   });
 });
 
+describe("Aufruf-Ton (#1164)", () => {
+  test("die Wahl des Geräts geht mit - Vorgabe ist der eigene Gong", async () => {
+    mockPost.mockResolvedValue({ data: { ok: true } });
+    await registerPushToken();
+    expect(mockPost).toHaveBeenLastCalledWith("/mobile/push-token", expect.objectContaining({ call_sound: "gong" }));
+    await registerPushToken({ callSound: "plain" });
+    expect(mockPost).toHaveBeenLastCalledWith("/mobile/push-token", expect.objectContaining({ call_sound: "plain" }));
+  });
+});
+
 describe("Installations-Kennung (#2470)", () => {
   test("jede Token-Meldung schickt dieselbe Kennung mit", async () => {
     mockPost.mockResolvedValue({ data: { ok: true } });

@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, resolveMediaUrl } from "@/lib/api";
+import { sponsorHref } from "@/lib/sponsorLink";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { SmartLogo } from "@/components/tls/SmartLogo";
 import { BAND_HEADING_CLASS, LogoTicker, marqueeDuration, repeatForLoop } from "@/components/tls/LogoTicker";
@@ -16,10 +17,30 @@ const tierBox = {
   bronze: "h-10 w-44 md:w-52",
 };
 
-// Startseite (#968): eine Stufe größer als vorher (etwa +12 %), damit die Sponsoren vor den Partnern stehen.
-const SPOTLIGHT_BOX = "h-[5.5rem] w-[20rem] sm:h-[6.75rem] sm:w-[31.5rem] md:h-[7.75rem] md:w-[38rem]";
-// Footer: eine Stufe größer als zuvor (etwa +20 %); die Partner direkt darunter bleiben kleiner (PartnerTicker).
-const COMPACT_BOX = "h-10 w-36 sm:h-11 sm:w-44 md:h-12 md:w-60";
+// Startseite (#968) und Footer: die Größe folgt der Stufe (#2928) - die Pakete versprechen Gold eine hervorgehobene und
+// Platin die prominenteste Platzierung, wie schon auf /sponsors. Hauptsponsor und Platin haben die bisherige größte Box der
+// Startseite; im Footer hat Gold die bisherige Box. Bronze im Footer bleibt mindestens so groß wie die Partner darunter
+// (PartnerTicker, BOX).
+const SPOTLIGHT_TIER_BOX = {
+  main: "h-[5.5rem] w-[20rem] sm:h-[6.75rem] sm:w-[31.5rem] md:h-[7.75rem] md:w-[38rem]",
+  platinum: "h-[5.5rem] w-[20rem] sm:h-[6.75rem] sm:w-[31.5rem] md:h-[7.75rem] md:w-[38rem]",
+  gold: "h-[4.75rem] w-[17rem] sm:h-[5.75rem] sm:w-[27rem] md:h-[6.5rem] md:w-[32rem]",
+  silver: "h-[4rem] w-[14.5rem] sm:h-[4.75rem] sm:w-[22.5rem] md:h-[5.5rem] md:w-[27rem]",
+  bronze: "h-[3.5rem] w-[12.5rem] sm:h-[4.25rem] sm:w-[19.5rem] md:h-[4.75rem] md:w-[23.5rem]",
+};
+const COMPACT_TIER_BOX = {
+  main: "h-12 w-44 sm:h-14 sm:w-52 md:h-16 md:w-72",
+  platinum: "h-12 w-44 sm:h-14 sm:w-52 md:h-16 md:w-72",
+  gold: "h-10 w-36 sm:h-11 sm:w-44 md:h-12 md:w-60",
+  silver: "h-9 w-32 sm:h-10 sm:w-40 md:h-11 md:w-52",
+  bronze: "h-8 w-28 sm:h-9 sm:w-36 md:h-10 md:w-48",
+};
+
+/** Die Box eines Sponsor-Logos im Band - nach Stufe, unbekannte und alte Stufen wie Bronze. */
+export function sponsorBoxClass(tier, { compact = false, spotlight = false } = {}) {
+  const boxes = compact ? COMPACT_TIER_BOX : spotlight ? SPOTLIGHT_TIER_BOX : tierBox;
+  return boxes[tier] || boxes.bronze;
+}
 
 function sponsorKey(sponsor) {
   const logo = String(sponsor.logo_url || "").trim().toLowerCase();
@@ -62,8 +83,8 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
   // Hauptsponsor mit Banner aus dem Vereinsmodul (#880): auf der Startseite groß über dem Laufband.
   const mainBanner = spotlight ? sponsors.find((s) => s.tier === "main" && s.banner_url) : null;
   if (!logoSponsors.length && !mainBanner) return null;
-  const items = logoSponsors.map((s) => ({ key: sponsorKey(s), name: s.name, logo_url: s.logo_url, href: s.link || undefined, tier: s.tier }));
-  const boxClassFor = (item) => (compact ? COMPACT_BOX : spotlight ? SPOTLIGHT_BOX : tierBox[item.tier] || tierBox.bronze);
+  const items = logoSponsors.map((s) => ({ key: sponsorKey(s), name: s.name, logo_url: s.logo_url, href: sponsorHref(s, placement === "home" ? "home" : "footer"), tier: s.tier }));
+  const boxClassFor = (item) => sponsorBoxClass(item.tier, { compact, spotlight });
   const shellClass = compact
     ? "bg-transparent"
     : spotlight
@@ -81,7 +102,7 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
           <div className="pb-2 text-center">
             <span className="tls-type-label text-brand/70">Hauptsponsor</span>
           </div>
-          <a href={mainBanner.link || undefined} target={mainBanner.link ? "_blank" : undefined} rel="noreferrer" aria-label={mainBanner.name}
+          <a href={sponsorHref(mainBanner, "banner")} target={mainBanner.link ? "_blank" : undefined} rel="noreferrer" aria-label={mainBanner.name}
             className="block rounded-sm overflow-hidden border border-brand/20 hover:border-brand/50 transition">
             <img src={resolveMediaUrl(mainBanner.banner_url)} alt={mainBanner.name} loading="lazy" className="block w-full h-auto max-h-60 object-contain bg-[#071114]" />
           </a>
@@ -144,7 +165,7 @@ export function SponsorGrid({ max = 4, placement = "tv", marquee = false, still 
     : still ? logoSponsors.slice(pageStart, pageStart + max) : logoSponsors.slice(0, max);
   const speed = marqueeDuration(items.length, 5.5, 72);
   const renderLogo = (s, index, groupIndex = 0, duplicate = false) => (
-    <a key={`${groupIndex}-${sponsorKey(s)}-${index}`} href={s.link || undefined} target={s.link ? "_blank" : undefined} rel="noreferrer" tabIndex={duplicate ? -1 : undefined} className={`tv-sponsor ${s.tier === "main" ? "tv-sponsor--main" : ""}`} title={s.name}>
+    <a key={`${groupIndex}-${sponsorKey(s)}-${index}`} href={sponsorHref(s, "tv")} target={s.link ? "_blank" : undefined} rel="noreferrer" tabIndex={duplicate ? -1 : undefined} className={`tv-sponsor ${s.tier === "main" ? "tv-sponsor--main" : ""}`} title={s.name}>
       <SmartLogo src={resolveMediaUrl(s.logo_url)} alt={s.name} className="max-h-full max-w-full w-auto h-auto" />
     </a>
   );

@@ -9,7 +9,7 @@ import { addRecentSearch, clearRecentSearches, loadRecentSearches } from "@/lib/
 const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value || "" }));
 
-const { GlobalSearch, isTyping, loadSearchDialog, opensSearch } = await import("./GlobalSearch");
+const { GlobalSearch, OPEN_SEARCH_EVENT, isTyping, loadSearchDialog, opensSearch } = await import("./GlobalSearch");
 const { groupResults } = await import("./GlobalSearchDialog");
 
 // Der Dialog lädt erst beim ersten Öffnen (#2650) - hier vorab, wie nach dem Zeigen auf die Lupe: Er steht sofort.
@@ -61,6 +61,14 @@ test("ein Treffer merkt sich die Suche; beim nächsten Öffnen steht sie oben", 
   expect(screen.getByTestId("global-search-recent")).toHaveTextContent("rock");
   fireEvent.click(screen.getByTestId("global-search-recent-rock"));
   expect(screen.getByTestId("global-search-input")).toHaveValue("rock");
+});
+
+// 404-Seite (#3018): ihr Knopf „Suchen“ öffnet dieselbe Suche über ein Ereignis am Fenster.
+test("das Ereignis zum Öffnen öffnet die Suche", async () => {
+  renderSearch();
+  expect(screen.queryByTestId("global-search-input")).toBeNull();
+  act(() => { window.dispatchEvent(new Event(OPEN_SEARCH_EVENT)); });
+  expect(await screen.findByTestId("global-search-input")).toBeInTheDocument();
 });
 
 test("letzte Suchen lassen sich einzeln und alle löschen", () => {

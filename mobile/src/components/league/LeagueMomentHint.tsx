@@ -3,7 +3,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { isLeagueMoment, replayMoment, type LeagueMoment } from "../../lib/leagueMoments";
 import { openLink } from "../../lib/openLink";
-import { colors, roles } from "../../theme";
+import { colors, roles, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { StaggerIn } from "../motion";
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   row: { alignItems: "flex-start", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 12, paddingTop: 10 },
   main: { flex: 1, gap: 4, minWidth: 0 },
   label: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  kind: { fontSize: 11, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
+  kind: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
   corrected: { fontSize: 12 },
   summary: { fontWeight: "700" },
   where: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },

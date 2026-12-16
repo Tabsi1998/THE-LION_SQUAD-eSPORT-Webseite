@@ -13,9 +13,9 @@ Baut auf dem Warenkorb (``shop_cart``, #1713) und der Bestellung (``shop_orders.
   steht hier ein Platzhalter mit ``draft = True``.
 - **Idempotenz:** Doppelklick und Reload schicken denselben Schlüssel - ``place_order`` liefert dann die erste
   Bestellung. Danach ist der Warenkorb leer (auch beim zweiten Aufruf).
-- **Zahlung per Überweisung**, Zahlungsziel 14 Tage, Erinnerung nach 10 und 17 Tagen, Storno nur von Hand (Entscheidung
-  des Betreibers vom 07.12.2026). Die Bankdaten liest die Zusammenfassung wie der Zahlungs-QR (#1244) aus Dolibarr -
-  sie liegen nie in der Datenbank. Der Versand beginnt erst nach Zahlungseingang.
+- **Zahlung per Überweisung**, Zahlungsziel 14 Tage, Erinnerung nach 10 und 17 Tagen (Vorgabe, in den Einstellungen
+  änderbar, #1722), Storno nur von Hand (Entscheidung des Betreibers vom 07.12.2026). Die Bankdaten liest die
+  Zusammenfassung wie der Zahlungs-QR (#1244) aus Dolibarr - sie liegen nie in der Datenbank. Der Versand beginnt erst nach Zahlungseingang.
 """
 from __future__ import annotations
 
@@ -26,15 +26,18 @@ from datetime import timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from services import payment_qr, shop_cart, shop_catalog, shop_orders, shop_print_files
+from services import (payment_qr, shop_buyer_mockups, shop_cart, shop_catalog, shop_config, shop_orders,
+                      shop_print_files)
 from services.date_text import as_utc
-from services.shop_common import ShopConflict, ShopError
+from services.shop_common import SHIPPING_NOTE, ShopConflict, ShopError
 from services.shop_fulfillment import FulfillmentProvider
 
 LOCAL_TZ = ZoneInfo("Europe/Vienna")
 COUNTRIES = ("AT",)
 PAYMENT_DAYS = 14
-PAYMENT_RULES = {"reminder_days": [10, 17], "overdue_after_days": PAYMENT_DAYS, "cancel_procedure": "manual"}
+# Die Erinnerungstage stellt Finanzen in den Shop-Einstellungen ein (``payment_reminder_days``, #1722); hier nur die Vorgabe.
+PAYMENT_RULES = {"reminder_days": list(shop_config.DEFAULT_REMINDER_DAYS), "overdue_after_days": PAYMENT_DAYS,
+                 "cancel_procedure": "manual"}
 # Platzhalter, bis die Rechtstexte aus #1702 geprüft sind - dann Fassung, Titel und Adresse hier eintragen. Eine neue
 # Fassung verlangt einen neuen Haken; alte Bestellungen behalten ihre.
 TERMS = {"version": "entwurf-1702", "draft": True, "title": "Verkaufsbedingungen des Vereinsshops",
@@ -42,7 +45,6 @@ TERMS = {"version": "entwurf-1702", "draft": True, "title": "Verkaufsbedingungen
          "text": "Die Verkaufsbedingungen, das Widerrufsrecht (bei personalisierten Artikeln ausgeschlossen) und die "
                  "Datenschutzhinweise des Shops werden gerade ausgearbeitet und vor dem ersten Verkauf geprüft. "
                  "Bis dahin gilt dieser Entwurf als Platzhalter."}
-SHIPPING_NOTE = "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist."
 EMPTY = "Dein Warenkorb ist leer."
 NOT_ALL_ORDERABLE = "Im Warenkorb ist etwas nicht mehr bestellbar - bitte den Warenkorb prüfen."
 TERMS_MISSING = "Bitte die aktuellen Bedingungen lesen und akzeptieren."
@@ -110,7 +112,10 @@ async def overview(db, user: dict, *, idempotency_key: str | None = None) -> dic
         placed = order["id"] if order else None
     cart = await shop_cart.view(db, user)
     preview, number = await _personalized(db, cart["items"])
+    # Positionen mit Gamertag brauchen vor dem Bestellen ein Mockup mit dem eigenen Namen (#1710, ``shop_buyer_mockups``).
+    mockup = [row["position"] for row in cart["items"] if row.get("orderable") and row.get("gamertag")]
     return {"placed_order_id": placed, "cart": cart, "preview_positions": preview, "number_positions": number,
+            "mockup_positions": mockup,
             "number_consent": shop_orders.number_consent_terms(), "terms": dict(TERMS), "countries": list(COUNTRIES),
             "payment": {"method": "transfer", "due_days": PAYMENT_DAYS, "note": SHIPPING_NOTE}}
 
@@ -181,6 +186,10 @@ async def place(db, user: dict, *, idempotency_key: str, billing_address: Any, s
     preview, _number = await _personalized(db, cart["items"])
     if preview and preview_confirmed is not True:
         raise ShopError(PREVIEW_MISSING)
+    # Ohne fertiges Mockup mit dem eigenen Gamertag wird nicht bestellt (#1710) - auch nicht, wenn keines möglich ist.
+    missing = await shop_buyer_mockups.missing_for_order(db, user, cart["items"])
+    if missing:
+        raise ShopError(missing)
     if isinstance(expected_total_cents, bool) or not isinstance(expected_total_cents, int):
         raise ShopError(TOTAL_MISSING)
     lines = _lines(cart, list(number_consent or []))
@@ -195,9 +204,17 @@ async def place(db, user: dict, *, idempotency_key: str, billing_address: Any, s
     order, created = await shop_orders.place_order(
         db, user_id=user["id"], idempotency_key=idempotency_key, buyer_kind=kind, lines=lines,
         shipping_estimate_cents=None, billing_address=billing, shipping_address=shipping, actor_id=user["id"],
-        payment_rules=dict(PAYMENT_RULES), provider=provider, checkout=checkout)
+        payment_rules=await payment_rules(db), provider=provider, checkout=checkout)
+    if created:
+        await shop_buyer_mockups.mark_ordered(db, user["id"], cart["items"], order["id"])
     await shop_cart.clear(db, user["id"])
     return await summary(db, order), created
+
+
+async def payment_rules(db) -> dict:
+    """Die Zahlungsregeln für eine neue Bestellung - mit den Erinnerungstagen aus den Einstellungen. Die Bestellung friert
+    sie ein; spätere Änderungen gelten nur für neue Bestellungen."""
+    return {**PAYMENT_RULES, "reminder_days": list((await shop_config.load(db))["payment_reminder_days"])}
 
 
 async def _replay(db, user: dict, order: dict) -> tuple[dict, bool]:
@@ -264,7 +281,19 @@ async def summary(db, order: dict) -> dict:
                     "note": SHIPPING_NOTE},
         "terms": {"version": (order.get("checkout") or {}).get("terms_version"),
                   "draft": (order.get("checkout") or {}).get("terms_draft")},
+        # Rückfragen des Vereins (#1722) - nur Anlass und Zeitpunkt, wer gefragt hat, bleibt intern.
+        "queries": await _queries(db, order["id"]),
     }
+
+
+async def _queries(db, order_id: str) -> list[dict]:
+    from services.shop_notifications import QUERY_TOPICS, order_number
+
+    rows = await db.shop_order_events.find({"order_id": order_id, "kind": "order.query"},
+                                           {"_id": 0, "data.topic": 1, "at": 1}).sort("at", 1).to_list(20)
+    return [{"topic": topic, "label": QUERY_TOPICS[topic][0],
+             "text": QUERY_TOPICS[topic][1].format(number=order_number(order_id)), "at": row.get("at")}
+            for row in rows if (topic := (row.get("data") or {}).get("topic")) in QUERY_TOPICS]
 
 
 def _public_address(address: dict | None) -> dict | None:

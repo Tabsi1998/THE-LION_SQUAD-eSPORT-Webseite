@@ -22,7 +22,9 @@ Stand über die Statusmaschine nach (``shop_order_status.transition``, Quelle ``
   Eine stornierte Sendung (``shipment_canceled``) bleibt mit ``canceled`` stehen, zählt dafür aber nicht mehr - die
   Ersatzsendung entscheidet.
 - **Angehalten und Fehler:** setzen den Stand „Fehler“ und die Markierung ``attention`` an der Bestellung - die
-  Bestellübersicht (#1723) zeigt sie Finanzen als Aufgabe.
+  Bestellübersicht (#1723) zeigt sie Finanzen als Aufgabe. Jede Markierung steht als Ereignis ``order.attention`` im
+  Verlauf (je Meldung einmal); ``covered`` sagt, ob der Statuswechsel sie Finanzen schon meldet („Fehler“, „Retoure“) -
+  sonst meldet sie der Postausgang als Prüffall (#1722).
 - **Sendung:** Tracking-Link, Sendungsnummer, Versanddienst und voraussichtliche Zustellung stehen an der Bestellung
   (``shipments``) - ohne Anschrift. Nach der Kontolöschung kommen Sendungsnummer und Tracking-Link nicht mehr dazu.
 - **Unbekannte oder nicht bestellbezogene Meldungen** (Katalog, Mockups) werden nur protokolliert (``ignored``).
@@ -157,9 +159,15 @@ def all_delivered(shipments: list[dict] | None) -> bool:
     return bool(rows) and all(row.get("delivered") for row in rows)
 
 
-async def _flag(db, order_id: str, reason: str, kind: str) -> None:
+# Diese Stände meldet der Postausgang (#1722) schon an Finanzen - eine Markierung dazu wäre eine Doppelmeldung.
+COVERED_TARGETS = (status_machine.FAILED, status_machine.RETURNED)
+
+
+async def _flag(db, order_id: str, reason: str, kind: str, *, key: str, covered: bool = False) -> None:
     await db.shop_orders.update_one({"id": order_id}, {"$set": {"attention": {
         "reason": reason, "source": f"printful:{kind}", "at": now_utc().isoformat()}}})
+    await append_event(db, order_id, "order.attention", actor_id=ACTOR, event_key=f"attention:{key}",
+                       data={"reason": reason, "source": f"printful:{kind}", "covered": covered})
 
 
 def _steps(current: str | None, target: str) -> list[str]:
@@ -194,7 +202,7 @@ async def _transition(db, order_id: str, target: str, *, reason: str) -> bool:
     raise AssertionError("unreachable")
 
 
-async def _move(db, order: dict, target: str | None, *, reason: str) -> str:
+async def _move(db, order: dict, target: str | None, *, reason: str, key: str) -> str:
     """Den Stand nachführen; liefert ``changed``, ``unchanged`` oder ``skipped``. ``ShopConflict`` nach mehreren
     verlorenen Wettrennen geht weiter (500, Printful wiederholt)."""
     if target is None:
@@ -211,7 +219,7 @@ async def _move(db, order: dict, target: str | None, *, reason: str) -> str:
         logger.warning("[printful-webhook] transition skipped: order=%s target=%s reason=%s", log_safe(order["id"]),
                        log_safe(target), log_safe(str(exc)))
         await _flag(db, order["id"], f"Printful meldet „{status_machine.label(target)}“, das passt nicht zum Stand "
-                                     f"„{status_machine.label(current)}“.", "state")
+                                     f"„{status_machine.label(current)}“.", "state", key=f"{key}:state")
         return "skipped"
     return "changed" if changed else "unchanged"
 
@@ -243,8 +251,9 @@ async def apply(db, payload: dict) -> dict:
         if kind == "shipment_delivered" and (not all_delivered(shipments) or printful_state == "partial"):
             target = None  # ein anderes Paket ist noch unterwegs
     if kind in ATTENTION:
-        await _flag(db, order["id"], ATTENTION[kind], kind)
-    moved = await _move(db, order, target, reason=f"Printful: {kind}")
+        await _flag(db, order["id"], ATTENTION[kind], kind, key=event_key,
+                    covered=EVENT_TARGETS.get(kind) in COVERED_TARGETS)
+    moved = await _move(db, order, target, reason=f"Printful: {kind}", key=event_key)
     _event, created = await append_event(
         db, order["id"], f"printful.{kind}", actor_id=ACTOR, event_key=event_key,
         data={"type": kind, "occurred_at": str(payload.get("occurred_at") or "")[:40],
@@ -290,7 +299,9 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> d
         target = PRINTFUL_STATES.get(remote.status)
         if target == status_machine.SHIPPED and all_delivered(order.get("shipments")):
             target = status_machine.DELIVERED  # die Zustellmeldung ging verloren, die Sendungen sagen es
-        result = await _move(db, order, target, reason=f"Reserveabgleich: Printful „{remote.status}“")
+        # Je Stand der Bestellung und Meldung von Printful einmal - nicht jeden Tag eine neue Markierung.
+        result = await _move(db, order, target, reason=f"Reserveabgleich: Printful „{remote.status}“",
+                             key=f"reconcile:{remote.status}:{status_machine.version_of(order)}")
         if result == "changed":
             counts["changed"] += 1
         elif result == "skipped":

@@ -222,3 +222,13 @@ test.each([
     authState.user = before.user;
   }
 });
+
+// Turnier aus Vorlage (#1658): „Aus Vorlage“ im Kopf, je Zeile ein Knopf „Als Vorlage“ zur Vorlagen-Seite.
+test("die Turnierleitung öffnet ein Turnier als Vorlage", async () => {
+  apiMock.get.mockResolvedValue({ data: [OWN] });
+  authState.isTournamentLead = true;
+  render(<MemoryRouter><AdminTournamentsPage /></MemoryRouter>);
+  await screen.findByText("Eigenes Turnier");
+  expect(screen.getByTestId("admin-tournament-from-template")).toHaveAttribute("href", "/admin/tournaments/from-template");
+  expect(screen.getByTestId("admin-tr-copy-eigenes")).toHaveAttribute("href", "/admin/tournaments/from-template?copy=t-own");
+});

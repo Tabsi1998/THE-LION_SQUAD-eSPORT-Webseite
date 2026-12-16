@@ -7,7 +7,7 @@ import { Body, Heading, Muted } from "../Text";
 import { api, errorMessage } from "../../lib/api";
 import { lineupLabel, presenceLine, starterLabel, type TeamDay } from "../../lib/teamDay";
 import { viennaDateTime, viennaTime } from "../../lib/vienna";
-import { colors, radius } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 
 // Team am Spieltag (#1192) - wie im Web in „Dein Stand“: Teamleitung oder Co-Leitung wählt, wer spielt (genau so viele
 // wie je Team, die übrigen sind Ersatz, wenn erlaubt), bis zum Ende des Check-ins. Am Turniertag tippt jedes Mitglied
@@ -148,14 +148,14 @@ export function TeamDayCard({ tournamentId }: { tournamentId: string }) {
 const styles = StyleSheet.create({
   card: { gap: 10 },
   top: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  count: { fontWeight: "900" },
-  countOk: { color: colors.cyan, fontWeight: "900" },
+  count: { ...numeric, fontWeight: "900" },
+  countOk: { ...numeric, color: colors.cyan, fontWeight: "900" },
   row: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 10, minHeight: 44, paddingTop: 8 },
   pressed: { opacity: 0.72 },
   box: { alignItems: "center", borderColor: "rgba(255,255,255,0.3)", borderRadius: radius.lg, borderWidth: 1.5, height: 20, justifyContent: "center", width: 20 },
   boxOn: { backgroundColor: colors.cyan, borderColor: colors.cyan },
   name: { flex: 1, fontWeight: "800" },
-  label: { fontSize: 11, fontWeight: "900" },
+  label: { fontSize: typeScale.label, fontWeight: "900" },
   labelOn: { color: colors.cyan },
   presence: { borderTopColor: colors.border, borderTopWidth: 1, gap: 8, paddingTop: 12 },
   bar: { backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 3, height: 6, overflow: "hidden" },

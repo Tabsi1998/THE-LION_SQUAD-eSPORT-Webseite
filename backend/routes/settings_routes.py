@@ -351,6 +351,8 @@ class DiscordSettings(BaseModel):
     bot_guild_id: Optional[str] = None
     bot_roles: Optional[dict[str, str]] = None
     bot_count_messages: Optional[bool] = None
+    # Löwenrang als Rolle (#2233): zwölf Rang-Rollen am Hauptserver, Vorgabe aus - ohne Neustart des Bots.
+    rank_roles: Optional[bool] = None
     # Live-Einbettungen (#569): je Art {enabled, channel_id}; die Nachrichten-IDs verwaltet der Server.
     embeds: Optional[dict[str, dict]] = None
     # Discord-Termine (#570): {enabled, internal}.
@@ -411,6 +413,8 @@ class AuthSettings(BaseModel):
     google_registration_enabled: Optional[bool] = None
     google_linking_enabled: Optional[bool] = None
     google_client_id: Optional[str] = None
+    # Zwei-Faktor im Adminbereich Pflicht (an) oder nur empfohlen (aus, Vorgabe) - #2954, services/admin_mfa_policy.py.
+    enforce_admin_mfa: Optional[bool] = None
     # Grenzen je Adresse (#1802); Schranken und Bedeutung stehen in services/auth_settings.py.
     login_ip_limit_per_minute: Optional[int] = None
     register_ip_limit_per_hour: Optional[int] = None
@@ -2009,6 +2013,9 @@ async def update_auth_settings(body: AuthSettings, me: dict = Depends(require_su
                 "google_registration_enabled": False,
                 "google_linking_enabled": False,
             })
+    if updates.get("enforce_admin_mfa") is True and not (me.get("mfa_enabled") and me.get("auth_mfa_verified")):
+        # Sonst sperrt sich der Superadmin selbst aus: mit der Pflicht geht diese Seite nur noch mit 2FA (#2954).
+        raise HTTPException(400, "Die Pflicht lässt sich nur mit eingerichteter und bestätigter Zwei-Faktor-Anmeldung einschalten.")
     if not updates:
         return await load_auth_settings(db)
     current = await db.settings.find_one({"id": "auth"}, {"_id": 0}) or {}
@@ -2020,6 +2027,10 @@ async def update_auth_settings(body: AuthSettings, me: dict = Depends(require_su
         {"id": "auth"}, {"$set": updates, "$setOnInsert": {"id": "auth"}}, upsert=True,
     )
     await _audit_settings_change(db, "settings.auth.update", "auth", me["id"], changed_fields)
+    if "enforce_admin_mfa" in changed_fields:
+        from services.admin_mfa_policy import refresh as refresh_admin_mfa_policy
+
+        await refresh_admin_mfa_policy(db, force=True)
     return await load_auth_settings(db)
 
 
@@ -2121,6 +2132,12 @@ async def get_discord(me: dict = Depends(require_club_admin())):
     from services import discord_bot
     s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **discord_bot.bot.status()}
     s["bot"].pop("channels", None)  # die Kanalliste kommt über /discord/channels
+    # Löwenrang als Rolle (#2233): Schalter, Vorschau der Rollen und ob der Hauptserver Rollen-Icons kann.
+    from services import discord_rank_roles
+    main_row = await db.discord_guilds.find_one({"role": "main"}, {"_id": 0, "roles_sync.rank_roles": 1}) or {}
+    rank_state = (main_row.get("roles_sync") or {}).get("rank_roles") or {}
+    s["rank_roles"] = {"enabled": discord_rank_roles.enabled(s), "icons": rank_state.get("icons"), "missing": rank_state.get("missing") or [],
+                       "roles": discord_rank_roles.preview(rank_state.get("icons"))}
     # Live-Einbettungen (#569): je Art Schalter, Kanal, Nachricht, Stand.
     from services.discord_embeds import embeds_status
     s["embeds"] = await embeds_status(db)
@@ -2231,10 +2248,10 @@ async def update_discord(body: DiscordSettings, me: dict = Depends(require_club_
             if key != "enabled" or not isinstance(value, bool):
                 raise HTTPException(400, f"Unbekannte Einstellung für die Anmeldung über Discord: {key}")
             updates["registration.enabled"] = value
-    # Willkommensnachricht (#574): Schalter und Text - mehr nicht.
+    # Willkommensnachricht (#574): Schalter, Text und seit #2785 ein Bild darunter.
     incoming_welcome = updates.pop("welcome", None)
     if incoming_welcome is not None:
-        from services.discord_welcome import MAX_TEXT
+        from services.discord_welcome import MAX_TEXT, clean_image
         for key, value in incoming_welcome.items():
             if key == "enabled" and isinstance(value, bool):
                 updates["welcome.enabled"] = value
@@ -2243,6 +2260,11 @@ async def update_discord(body: DiscordSettings, me: dict = Depends(require_club_
                 if len(text) > MAX_TEXT:
                     raise HTTPException(400, f"Die Willkommensnachricht ist zu lang – höchstens {MAX_TEXT} Zeichen.")
                 updates["welcome.text"] = text
+            elif key == "image" and isinstance(value, str):
+                image = clean_image(value)
+                if value.strip() and not image:
+                    raise HTTPException(400, "Das Bild braucht eine volle Adresse mit https:// oder einen Pfad der Website wie /api/static/….")
+                updates["welcome.image"] = image
             else:
                 raise HTTPException(400, f"Unbekannte Einstellung für die Willkommensnachricht: {key}")
     # Live-Einbettungen (#569): Schalter und Kanal je Art; ein neuer Kanal heißt eine neue Nachricht.
@@ -2307,6 +2329,10 @@ async def update_discord(body: DiscordSettings, me: dict = Depends(require_club_
             await discord_bot.apply_settings()
         except Exception as exc:
             logging.getLogger("tls.discord.bot").warning("[discord-bot] Neustart nach Einstellung: %s", exc)
+    elif "rank_roles" in changed_fields:
+        # Löwenrang als Rolle (#2233): gleich abgleichen statt neu verbinden.
+        from services.discord_rank_refresh import refresh_soon
+        refresh_soon()
     return {"ok": True, "changed": True}
 
 
@@ -2536,24 +2562,58 @@ async def discord_preview(body: dict, me: dict = Depends(require_area("content",
     kind = body.get("kind")
     if kind not in ("news", "event") or not isinstance(body.get("item"), dict):
         raise HTTPException(400, "kind ist „news“ oder „event“, item das Formular.")
-    return await preview(kind, body["item"])
+    from services.discord_emojis import resolve_message
+    from services.discord_runtime import bot
+
+    out = await preview(kind, body["item"])
+    # Wie gesendet (#2239): mit den Emojis des Hauptservers - dorthin gehen News und Events.
+    out["content"], out["embed"] = resolve_message(out.get("content"), out.get("embed"), await bot.server_emojis())
+    return out
 
 
 @settings_router.post("/discord/welcome/preview")
 async def discord_welcome_preview(body: dict, me: dict = Depends(require_club_admin())):
     """Die Willkommensnachricht (#574) mit dem Text aus dem Formular - so kommt sie an."""
     from services.discord_welcome import MAX_TEXT, render, welcome_settings
-    text = str((body or {}).get("text") or "").strip()[:MAX_TEXT]
-    if not text:
-        text = welcome_settings(await get_db().settings.find_one({"id": "discord"}, {"_id": 0, "welcome": 1}))["text"]
-    return await render(get_db(), text, "Paula")
+    cfg = welcome_settings(await get_db().settings.find_one({"id": "discord"}, {"_id": 0, "welcome": 1}))
+    text = str((body or {}).get("text") or "").strip()[:MAX_TEXT] or cfg["text"]
+    image = (body or {}).get("image")
+    return await render(get_db(), text, "Paula", cfg["image"] if not isinstance(image, str) else image)
 
 
 @settings_router.post("/discord/welcome/test")
 async def discord_welcome_test(body: dict, me: dict = Depends(require_club_admin())):
     """„An mich senden“ (#574): als Direktnachricht an das eigene verknüpfte Konto - zählt nicht."""
     from services.discord_welcome import MAX_TEXT, send_test
-    return await send_test(get_db(), me, str((body or {}).get("text") or "")[:MAX_TEXT])
+    image = (body or {}).get("image")
+    return await send_test(get_db(), me, str((body or {}).get("text") or "")[:MAX_TEXT], image if isinstance(image, str) else None)
+
+
+@settings_router.get("/discord/activity-xp")
+async def get_discord_activity_xp(me: dict = Depends(require_club_admin())):
+    """Aktivität gibt XP (#2237): die Vorgaben, die Vorschläge des Vereins und die Server, die dafür in Frage kommen."""
+    from services import discord_xp
+    from services.discord_guild_store import COLLECTION
+    db = get_db()
+    settings = await db.settings.find_one({"id": "discord"}, {"_id": 0, "activity_xp": 1, "bot_count_messages": 1}) or {}
+    guilds = await db[COLLECTION].find({"enabled": True, "left_at": {"$in": [None, ""]}}, {"_id": 0, "guild_id": 1, "name": 1, "role": 1}).to_list(100)
+    guilds.sort(key=lambda row: (row.get("role") != "main", str(row.get("name") or "").lower()))
+    return {**discord_xp.config(settings), "defaults": dict(discord_xp.DEFAULTS), "limits": {k: list(v) for k, v in discord_xp.LIMITS.items()},
+            "counting": settings.get("bot_count_messages") is not False, "guilds": guilds}
+
+
+@settings_router.put("/discord/activity-xp")
+async def update_discord_activity_xp(body: dict, me: dict = Depends(require_club_admin())):
+    from services import discord_xp
+    try:
+        updates = discord_xp.validate(body or {})
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+    db = get_db()
+    if updates:
+        await db.settings.update_one({"id": "discord"}, {"$set": {f"activity_xp.{k}": v for k, v in updates.items()}}, upsert=True)
+        await _audit_settings_change(db, "settings.discord.activity_xp.update", "discord", me["id"], sorted(updates))
+    return await get_discord_activity_xp(me)
 
 
 @settings_router.post("/discord/resend/{log_id}")

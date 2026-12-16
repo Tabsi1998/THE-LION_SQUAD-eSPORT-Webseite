@@ -92,7 +92,10 @@ async function staticCache(request) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok && response.type === "basic") {
+  // Nur echte Dateien (#3024): liefert ein Server für einen fehlenden Baustein die Startseite (HTML mit 200), käme sie
+  // sonst als „Skript“ in den Cache - und auch das Neuladen nach dem Update bekäme wieder HTML statt des neuen Stands.
+  const type = response.headers.get("content-type") || "";
+  if (response.ok && response.type === "basic" && !type.includes("text/html")) {
     await cache.put(request, response.clone());
     const keys = await cache.keys();
     while (keys.length > MAX_STATIC_ENTRIES) {
@@ -158,7 +161,7 @@ function readPush(event) {
     .slice(0, 2)
     .map((item) => ({ action: item.action.slice(0, 40), title: item.title.slice(0, 40), url: samePath(item.url) }));
   return {
-    title: pushText(data.title, 120) || "THE LION SQUAD",
+    title: pushText(data.title, 120) || "THE LION SQUAD - eSPORTS",
     options: {
       body: pushText(data.body, 180),
       icon: PUSH_ICON,

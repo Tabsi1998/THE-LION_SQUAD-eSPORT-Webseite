@@ -45,7 +45,7 @@ test("still in der Verwaltung und bei älteren oder schon gesehenen Konten", asy
 
 test("„Rundgang wiederholen“ startet ihn für jedes Konto, ohne Konto nicht", async () => {
   authState.user = { id: "u2", onboarding_completed_at: "2026-12-01T10:00:00+00:00" };
-  renderAt("/mein-bereich/profil");
+  renderAt("/einstellungen/profil");
   expect(screen.queryByTestId("tour-stub")).toBeNull();
   act(() => startOnboarding());
   expect(await screen.findByTestId("tour-stub")).toBeInTheDocument();

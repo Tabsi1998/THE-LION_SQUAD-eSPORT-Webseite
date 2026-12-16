@@ -1,5 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 // Nummern im Admin (#2034): Liste mit Stand in Dolibarr, Anträge entscheiden, selbst vergeben, Neuwahl, Regeln.
 
@@ -9,7 +11,7 @@ vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (e, fallback) =>
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const { JerseyNumbersBox } = await import("./JerseyNumbersBox");
+const { ACTIONS, JerseyNumbersBox } = await import("./JerseyNumbersBox");
 
 const overview = {
   settings: { min: 0, max: 99, reserved: [13], dolibarr_field: "trikotnummer" },
@@ -94,4 +96,15 @@ test("ohne Mitglieder steht ein freundlicher Satz da", async () => {
   render(<JerseyNumbersBox />);
   expect(await screen.findByTestId("jersey-empty")).toBeInTheDocument();
   expect(screen.queryByTestId("jersey-open-requests")).toBeNull();
+});
+
+// Jeder Eintrag, den der Server in den Verlauf schreibt, hat ein Wort (#1377) - sonst stünde dort „Unbekannt“.
+test("der Verlauf kennt jede Aktion, die der Server schreibt", () => {
+  const server = readFileSync(path.resolve(__dirname, "../../../../../backend/services/jersey_numbers.py"), "utf8");
+  const actions = new Set([
+    ...[...server.matchAll(/\baction="([a-z_]+)"/g)].map((m) => m[1]),
+    ...[...server.matchAll(/_log\(\s*"([a-z_]+)"/g)].map((m) => m[1]),
+  ]);
+  expect([...actions]).toEqual(expect.arrayContaining(["clear_skipped", "decision_reset", "chosen", "adopted"]));
+  expect([...actions].filter((action) => !Object.prototype.hasOwnProperty.call(ACTIONS, action))).toEqual([]);
 });

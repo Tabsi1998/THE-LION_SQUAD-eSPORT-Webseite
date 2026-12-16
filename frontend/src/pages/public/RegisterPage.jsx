@@ -171,7 +171,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-lg border border-white/10 rounded-sm bg-[#121212] p-8 md:p-10">
         <div className="flex justify-center mb-8"><Logo size="xl" /></div>
         <h1 className="tls-type-title text-center"><ShortCaps>Konto erstellen</ShortCaps></h1>
-        <p className="tls-type-small text-white/60 text-center mt-1">Werde Teil der THE LION SQUAD Community.</p>
+        <p className="tls-type-small text-white/60 text-center mt-1">Werde Teil der Community von THE LION SQUAD - eSPORTS.</p>
         {/* Mindestalter (#1698): Konto ab 14 (Art. 8 DSGVO, Österreich), Vereinsmitglied ab 18. */}
         <p className="tls-type-small text-white/50 text-center mt-2" data-testid="register-age">{ACCOUNT_AGE_TEXT}</p>
         {purpose && <p className="mt-4 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-small text-white/85 text-center" data-testid="register-purpose">{purpose}</p>}

@@ -11,8 +11,8 @@ import {
   normalizeClockInput, quietHoursProblem, quietSummary, shiftClock, topicModes, type DigestInfo, type DigestRhythm, type NotificationServerInfo,
   type NotificationTopic, type Prefs, type QuietHours, type TopicMode,
 } from "../../../lib/notificationLevels";
-import { colors, radius } from "../../../theme";
-import { MatrixToggle, notificationChannels, notificationPreferenceKey, profileStyles, Toggle } from "./parts";
+import { colors, radius, typeScale } from "../../../theme";
+import { MatrixToggle, notificationPreferenceKey, profileStyles, shownNotificationChannels, Toggle } from "./parts";
 
 // Benachrichtigungen in Stufen, Themen und Ruhezeit (#2444) - Aufbau und Wörter wie der Reiter im Web (NotificationsTab, #1204/#1206):
 // oben drei Stufen zum Antippen, darunter je Thema Push, „Nur App“ oder „Aus“. Eine Stufe setzt alle Themen; eigene Änderungen
@@ -48,9 +48,11 @@ export type NotificationLevelsProps = {
   onDigest?: (next: DigestRhythm | null) => void;
   /** „Weitere Wege“ gleich offen (Sprung zu Newsletter oder E-Mail je Thema). */
   moreOpen?: boolean;
+  /** Hat der Server Browser-Benachrichtigungen eingerichtet (#1163)? Dann steht „Browser“ als Kanal da. */
+  browserPush?: boolean;
 };
 
-export function NotificationLevels({ info, prefs, newsletter, quiet, digest, channelEnabled, topicEnabled, onPrefs, onNewsletter, onQuiet, onDigest, moreOpen = false }: NotificationLevelsProps) {
+export function NotificationLevels({ info, prefs, newsletter, quiet, digest, channelEnabled, topicEnabled, onPrefs, onNewsletter, onQuiet, onDigest, moreOpen = false, browserPush = false }: NotificationLevelsProps) {
   const topics = info.topics;
   const level = levelOf(info.levels, prefs, topics, newsletter);
   const modes = topicModes(prefs, topics, newsletter);
@@ -176,7 +178,7 @@ export function NotificationLevels({ info, prefs, newsletter, quiet, digest, cha
       ) : null}
 
       <AnkerView id="weitere-wege">
-        <MoreWays info={info} newsletter={newsletter} channelEnabled={channelEnabled} topicEnabled={topicEnabled} onPrefs={onPrefs} onNewsletter={onNewsletter} initialOpen={moreOpen} />
+        <MoreWays info={info} newsletter={newsletter} channelEnabled={channelEnabled} topicEnabled={topicEnabled} onPrefs={onPrefs} onNewsletter={onNewsletter} initialOpen={moreOpen} browserPush={browserPush} />
       </AnkerView>
     </View>
   );
@@ -416,9 +418,9 @@ function DigestCard({ info, own, emailOff, onDigest }: { info: DigestInfo; own: 
 
 // ---------------------------------------------------------------- Weitere Wege
 
-function MoreWays({ info, newsletter, channelEnabled, topicEnabled, onPrefs, onNewsletter, initialOpen = false }: {
+function MoreWays({ info, newsletter, channelEnabled, topicEnabled, onPrefs, onNewsletter, initialOpen = false, browserPush = false }: {
   info: NotificationServerInfo; newsletter: boolean; channelEnabled: (key: string) => boolean; topicEnabled: (channel: string, topic: string) => boolean;
-  onPrefs: (patch: Prefs) => void; onNewsletter: (value: boolean) => void; initialOpen?: boolean;
+  onPrefs: (patch: Prefs) => void; onNewsletter: (value: boolean) => void; initialOpen?: boolean; browserPush?: boolean;
 }) {
   const [open, setOpen] = useState(initialOpen);
   // Ein Sprung zu Newsletter oder E-Mail je Thema (Suche, Link) klappt die Wege auf.
@@ -426,7 +428,7 @@ function MoreWays({ info, newsletter, channelEnabled, topicEnabled, onPrefs, onN
     if (initialOpen) setOpen(true);
   }, [initialOpen]);
   const discord = info.discord;
-  const channels = notificationChannels.filter((channel) => channel.key !== "discord" || Boolean(discord?.linked));
+  const channels = shownNotificationChannels({ discordLinked: Boolean(discord?.linked), browserPush });
   const columns = channels.filter((channel) => MORE_COLUMNS.includes(channel.key));
   return (
     <Card style={[styles.card, styles.moreCard]}>
@@ -514,7 +516,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     color: "rgba(255,255,255,0.85)",
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1.2,
     textTransform: "uppercase",
@@ -558,7 +560,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   levelHint: {
-    fontSize: 11,
+    fontSize: typeScale.label,
   },
   levelDescription: {
     fontSize: 12,
@@ -702,7 +704,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   overline: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 1.4,
     textTransform: "uppercase",

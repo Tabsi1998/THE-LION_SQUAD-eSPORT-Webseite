@@ -232,3 +232,42 @@ export function snapDrag({ frame, dx, dy, lines, toleranceCm, gridCm = 0, measur
   if (y.guide) guides.push({ axis: "y", ...y.guide });
   return { dx: x.delta, dy: y.delta, guides };
 }
+
+// ---------------------------------------------------------------- Größe per Ziehen und Auflösung live (#1708)
+
+// Skalieren mit dem Griff an der Ecke: die Mitte der Ebene bleibt (die Vorgabe setzt die Mitte), darum wächst die
+// Breite um die doppelte waagrechte Bewegung; die Höhe folgt dem Seitenverhältnis des Motivs. Auf 0,1 cm wie das
+// Breitenfeld, begrenzt auf die kleinste Breite der Regeln und die Fläche (`maxWidthCm`).
+export const SCALE_STEP_CM = 0.1;
+export const BIG_SCALE_STEP_CM = 1;
+
+export function scaledWidth({ startCm, dxCm, minCm, maxCm }) {
+  const raw = Number(startCm || 0) + 2 * Number(dxCm || 0);
+  const low = Number.isFinite(minCm) ? minCm : 0.1;
+  const high = Number.isFinite(maxCm) && maxCm >= low ? maxCm : Infinity;
+  return Math.round(Math.max(low, Math.min(high, raw)) * 10) / 10;
+}
+
+// Wie viele DPI ein Rastermotiv bei dieser Breite hat - `null` bei Vektoren (SVG: beliebig scharf) oder ohne Pixel.
+export function motifDpi(motif, widthCm) {
+  if (!motif || motif.is_vector || !(Number(motif.width_px) > 0) || !(Number(widthCm) > 0)) return null;
+  return Number(motif.width_px) / (Number(widthCm) / 2.54);
+}
+
+// Dieselbe Schwelle wie der Server beim Erzeugen (`shop_print_files.compose`): unter `min_dpi_ratio` × DPI der Vorlage
+// abgelehnt, unter `warn_dpi_ratio` × DPI knapp. `minDpi`/`warnDpi` für die Anzeige in DPI.
+export function dpiState(dpi, areaDpi, rules = {}) {
+  const base = Number(areaDpi) > 0 ? Number(areaDpi) : 150;
+  const minDpi = base * (Number(rules.min_dpi_ratio) > 0 ? Number(rules.min_dpi_ratio) : 0.66);
+  const warnDpi = base * (Number(rules.warn_dpi_ratio) > 0 ? Number(rules.warn_dpi_ratio) : 1);
+  if (dpi === null || dpi === undefined || !Number.isFinite(dpi)) return { state: "vector", minDpi, warnDpi };
+  const state = dpi + 1e-6 < minDpi ? "refused" : dpi + 1e-6 < warnDpi ? "warn" : "ok";
+  return { state, minDpi, warnDpi };
+}
+
+// Die größte Breite, bei der ein Rastermotiv die Mindest-Auflösung noch erreicht (auf 0,1 cm abgerundet).
+export function sharpWidthCm(motif, areaDpi, rules = {}) {
+  if (!motif || motif.is_vector || !(Number(motif.width_px) > 0)) return null;
+  const { minDpi } = dpiState(0, areaDpi, rules);
+  return Math.floor((Number(motif.width_px) / minDpi) * 2.54 * 10) / 10;
+}

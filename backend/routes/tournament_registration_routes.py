@@ -443,7 +443,8 @@ async def _require_seed_on_return(db, tournament: dict, reg: dict, new_status: s
 
 
 # Zurück aus „Nicht erschienen“ (#1161) auf bestätigt bzw. eingecheckt. „Abgelehnt“ und „Warteliste“ → bestätigt ist eine
-# Freigabe: die entscheidet die Leitung bewusst, auch über die Höchstzahl hinaus (wie bisher, #2368).
+# Freigabe: die entscheidet die Leitung bewusst, auch über die Höchstzahl hinaus (#2368) - in einem vollen Turnier erst nach
+# der Rückfrage „Turnier ist voll“ (#2904, im Check-in-Weg #2938).
 RETURNS_FROM_ENDED = {"no_show"}
 
 
@@ -481,6 +482,28 @@ async def _require_free_place_on_return(db, tournament: dict, reg: dict, new_sta
     names = await registration_names(db, [moved_id]) if moved_id else []
     lead = f"Inzwischen ist {names[0]} nachgerückt" if names else "Inzwischen sind alle Plätze vergeben"
     raise HTTPException(status_code=409, detail=f"{lead} – kein freier Platz mehr. In der Verwaltung entscheiden.")
+
+
+async def _require_free_place_for_staff_add(db, tournament: dict, status: str) -> None:
+    """Überbuchen nur mit Rückfrage (#2904): Ist das Turnier voll, lehnt der Server einen weiteren aktiven Platz mit
+    ``tournament_full`` ab - die Verwaltung fragt nach und schickt ``allow_overbooking``. Warteliste und Ersatz für
+    „Nicht erschienen“ (tauscht nur) brauchen keinen Platz; ohne Höchstzahl gibt es keine Grenze."""
+    if status not in ACTIVE_REGISTRATION_STATUSES:
+        return
+    try:
+        limit = int(tournament.get("max_participants") or 0)
+    except (TypeError, ValueError):
+        limit = 0
+    if limit <= 0:
+        return
+    taken = await db.tournament_registrations.count_documents(
+        {"tournament_id": tournament["id"], "status": {"$in": ACTIVE_REGISTRATION_STATUSES}})
+    if taken < limit:
+        return
+    raise HTTPException(status_code=409, detail={
+        "code": "tournament_full", "taken": taken, "limit": limit,
+        "message": f"Das Turnier ist voll ({taken} von {limit} Plätzen). Trotzdem eintragen - oder auf die Warteliste setzen?",
+    })
 
 
 async def _open_place(db, tid: str, matches: list[dict]) -> dict | None:
@@ -1100,6 +1123,8 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
         replace_targets = await _replacement_targets_or_409(db, tid, old_reg_id)
     # Ein Ersatz darf den Setzplatz der Anmeldung übernehmen, die er ersetzt.
     await _require_free_seed(db, tid, payload.get("seed"), old_reg_id)
+    if not old_reg_id and not payload.get("allow_overbooking"):
+        await _require_free_place_for_staff_add(db, tournament, payload.get("status") or "approved")
 
     reg = {
         "id": new_id(),
@@ -1208,6 +1233,8 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
         )
     # Der Grund einer Absage geht nur in die Nachricht an die Person (#1133), nicht an die Anmeldung.
     status_reason = updates.pop("status_reason", None)
+    # Überbuchen (#2904) ist eine Entscheidung dieser Anfrage, kein Feld der Anmeldung.
+    allow_overbooking = bool(updates.pop("allow_overbooking", False))
     reg = await db.tournament_registrations.find_one({"id": reg_id, "tournament_id": tid}, {"_id": 0})
     if not reg:
         raise HTTPException(status_code=404, detail="Anmeldung nicht gefunden")
@@ -1245,6 +1272,9 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
     if updates.get("status") and updates["status"] != previous_status:
         # Zurück aus „Nicht erschienen“ nur auf einen freien Platz (#1161) - wie im Check-in-Weg.
         await _require_free_place_on_return(db, tournament_doc, reg, updates["status"])
+        if previous_status not in ACTIVE_REGISTRATION_STATUSES and not allow_overbooking:
+            # Warteliste, Abgelehnt … → Bestätigt (#2904) belegt einen Platz - ist das Turnier voll, nur nach Rückfrage.
+            await _require_free_place_for_staff_add(db, tournament_doc, updates["status"])
     if updates.get("status") and updates["status"] != previous_status:
         # Co-Team einer Liga (#1649): der Season-Schlüssel folgt dem Status - vor dem Schreiben, damit ein Co-Team, das
         # inzwischen in einer anderen Staffel spielt, hier nicht wieder aktiv wird.
@@ -1310,6 +1340,8 @@ async def staff_set_registration_checkin(tid: str, reg_id: str, body: dict,
     status = body.get("status")
     if status not in REGISTRATION_CHECKIN_STATUSES:
         raise HTTPException(status_code=400, detail="Ungültiger Check-in-Status")
+    # Überbuchen (#2938) ist eine Entscheidung dieser Anfrage nach der Rückfrage, kein Feld der Anmeldung.
+    allow_overbooking = body.get("allow_overbooking") is True
     try:
         async with mutation_lock(db, tournament_write_resource(tid)):
             reg = await db.tournament_registrations.find_one({"id": reg_id, "tournament_id": tid}, {"_id": 0})
@@ -1325,6 +1357,10 @@ async def staff_set_registration_checkin(tid: str, reg_id: str, body: dict,
                 # Erst freigeben (#1161): die Freigabe prüft Platz und Startgeld und schickt die Bestätigung.
                 raise HTTPException(status_code=409, detail=PENDING_NOT_AT_CHECKIN)
             await _require_free_place_on_return(db, tournament_doc, reg, status)
+            if reg.get("status") not in ACTIVE_REGISTRATION_STATUSES and not allow_overbooking:
+                # Warteliste, Abgelehnt … → Bestätigt (#2938) belegt einen Platz - wie im Weg über den Status (#2904) ist das
+                # in einem vollen Turnier nur nach der Rückfrage „Turnier ist voll“ möglich.
+                await _require_free_place_for_staff_add(db, tournament_doc, status)
             await _require_seed_on_return(db, tournament_doc, reg, status)
             await _sync_squad_key(db, reg, status, tournament_doc)
 

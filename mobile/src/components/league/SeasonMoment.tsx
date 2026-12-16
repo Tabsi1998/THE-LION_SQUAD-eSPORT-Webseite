@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { crestTier, type CeremonyItem, type LeagueMoment } from "../../lib/leagueMoments";
-import { colors, micro, motion, radius, roles, surfaces } from "../../theme";
+import { colors, micro, motion, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { tapFeedback, useReduceMotion } from "../motion";
 import { CREST_METALS, CrownArt, CupArt, FIELD_BOX, SHIELD, ShieldArt, crestNumberSize, type CrestMetal } from "./LeagueCrest";
@@ -325,9 +325,9 @@ const styles = StyleSheet.create({
   halo: { height: 112, left: -12, position: "absolute", top: -6, width: 112 },
   trophyBadge: { paddingBottom: 6 },
   text: { alignItems: "center", gap: 2 },
-  notice: { alignSelf: "center", borderColor: "rgba(255,255,255,0.18)", borderRadius: 999, borderWidth: 1, color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "700", letterSpacing: 1.3, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 3, textTransform: "uppercase" },
-  kicker: { fontSize: 11, fontWeight: "900", letterSpacing: 1.6, textAlign: "center", textTransform: "uppercase" },
-  title: { color: colors.white, fontSize: 24, fontWeight: "900", textAlign: "center", textTransform: "uppercase" },
+  notice: { alignSelf: "center", borderColor: "rgba(255,255,255,0.18)", borderRadius: 999, borderWidth: 1, color: "rgba(255,255,255,0.75)", fontSize: typeScale.label, fontWeight: "700", letterSpacing: 1.3, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 3, textTransform: "uppercase" },
+  kicker: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.6, textAlign: "center", textTransform: "uppercase" },
+  title: { color: colors.white, fontSize: 24, fontWeight: "900", textAlign: "center" },
   titleCalm: { fontSize: 20 },
   name: { color: colors.white, fontSize: 16, fontWeight: "800", marginTop: 4, textAlign: "center" },
   meta: { color: "rgba(255,255,255,0.6)", fontSize: 13, textAlign: "center" },

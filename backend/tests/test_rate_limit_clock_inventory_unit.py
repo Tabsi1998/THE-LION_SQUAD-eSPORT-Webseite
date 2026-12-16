@@ -25,10 +25,13 @@ NOT_THE_BRAKE = {
         "Wartezeit nach der Mail an eine Begleitperson über ihren Zeitstempel (event_companions.invite_wait), kein Zählfenster",
     "test_fetch_ocr_model_unit.py": "HTTP 429 beim Laden des Modells, ein Fehler der Gegenseite",
     "test_helper_calls_flow.py": "ein Aufruf je Veranstaltung und Tag (helper_calls.send_call, called_today)",
+    "test_helper_calls_plan_flow.py": "ein Aufruf je Event mit Dienstplan und Tag (helper_calls.send_call, called_today)",
     "test_maintenance_write_pause_flow.py": "429 ist nur eine der erlaubten Absagen beim Anmelden, keine Erwartung",
     "test_printful_client_unit.py": "die Printful-API (Fake) antwortet 429",
     "test_result_image_routes_flow.py::test_one_image_per_account_and_decoding_only_with_a_free_place":
         "ein Bild je Konto zugleich (BUSY_ACCOUNT), keine Zählung",
+    "test_shop_mockups_unit.py::test_429_pauses_the_whole_queue_until_retry_after":
+        "die Printful-API (Fake) antwortet 429, die Mockup-Warteschlange wartet Retry-After ab",
     "test_shop_motif_pair_flow.py::test_one_upload_per_motif_and_one_pair_job_per_process":
         "eine Paar-Verarbeitung je Prozess (shop_motifs.pair_semaphore)",
     "test_team_day_flow.py": "Anstupsen über die gespeicherte Zeit des letzten Anstupsens (team_day_routes)",

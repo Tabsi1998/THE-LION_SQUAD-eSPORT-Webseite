@@ -14,7 +14,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ForgotPasswordPage() {
-  useDocumentTitle("Passwort vergessen", "Passwort für dein THE LION SQUAD Konto zurücksetzen.", { robots: "noindex, follow" });
+  useDocumentTitle("Passwort vergessen", "Passwort für dein Konto bei THE LION SQUAD - eSPORTS zurücksetzen.", { robots: "noindex, follow" });
 
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -91,7 +91,7 @@ export function ForgotPasswordPage() {
 }
 
 export function ResetPasswordPage() {
-  useDocumentTitle("Passwort setzen", "Neues Passwort für dein THE LION SQUAD Konto vergeben.", { robots: "noindex, follow" });
+  useDocumentTitle("Passwort setzen", "Neues Passwort für dein Konto bei THE LION SQUAD - eSPORTS vergeben.", { robots: "noindex, follow" });
 
   const [params] = useSearchParams();
   const nav = useNavigate();

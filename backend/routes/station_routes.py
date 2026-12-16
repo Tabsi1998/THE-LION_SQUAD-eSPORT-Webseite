@@ -198,7 +198,15 @@ async def list_stations(tournament_id: str | None = None, event_id: str | None =
     return await _StationView(db, user, key).rows(stations)
 
 
-STATION_DETAIL_FIELDS = ("name", "device_type", "notes", "game_id")
+STATION_DETAIL_FIELDS = ("name", "device_type", "notes", "game_id", "sponsor_id")
+
+
+async def _known_sponsor(db, sponsor_id: str | None) -> str | None:
+    """Sponsor der Station (#2781): leer heißt keiner; einen unbekannten Sponsor gibt es nicht → 404."""
+    sponsor_id = (sponsor_id or "").strip() or None
+    if sponsor_id and not await db.sponsors.find_one({"id": sponsor_id}, {"id": 1}):
+        raise HTTPException(status_code=404, detail="Sponsor nicht gefunden")
+    return sponsor_id
 
 
 @router.post("")
@@ -212,6 +220,7 @@ async def create_station(body: StationCreate, me: dict = Depends(require_admin()
         await _ensure_tournament_unlocked(db, doc["tournament_id"])
     if await game_usage.chosen_is_archived(db, doc.get("game_id")):
         raise HTTPException(status_code=422, detail=game_usage.ARCHIVED_DETAIL)
+    doc["sponsor_id"] = await _known_sponsor(db, doc.get("sponsor_id"))
     doc["id"] = new_id()
     doc["status"] = "free"
     doc["current_match_id"] = None
@@ -228,7 +237,7 @@ async def create_station(body: StationCreate, me: dict = Depends(require_admin()
 @router.patch("/{sid}")
 async def update_station(sid: str, body: StationUpdate, me: dict = Depends(require_admin())):
     db = get_db()
-    nullable = {"tournament_id", "event_id", "game_id", "notes", "current_match_id", "current_match_type"}
+    nullable = {"tournament_id", "event_id", "game_id", "notes", "current_match_id", "current_match_type", "sponsor_id"}
     updates = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None or k in nullable}
     current = await db.stations.find_one({"id": sid}, {"_id": 0})
     if not current:
@@ -251,6 +260,8 @@ async def update_station(sid: str, body: StationUpdate, me: dict = Depends(requi
         raise HTTPException(status_code=404, detail="Spiel nicht gefunden")
     if await game_usage.chosen_is_archived(db, updates.get("game_id"), current.get("game_id")):
         raise HTTPException(status_code=422, detail=game_usage.ARCHIVED_DETAIL)
+    if "sponsor_id" in updates:
+        updates["sponsor_id"] = await _known_sponsor(db, updates["sponsor_id"])
     # Protokoll wie bei den übrigen Bearbeitungen (#2112): was an den Angaben der Station geändert wurde, nicht der Betrieb.
     edited = {field: {"from": current.get(field), "to": updates[field]} for field in STATION_DETAIL_FIELDS
               if field in updates and updates[field] != current.get(field)}

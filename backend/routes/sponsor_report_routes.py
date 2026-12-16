@@ -19,7 +19,7 @@ from auth import require_area
 from database import get_db
 from models import new_id, now_utc
 from routes import sponsoring_routes
-from services import sponsor_images, sponsor_report, sponsor_utils
+from services import sponsor_images, sponsor_report, sponsor_report_club, sponsor_utils
 from services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/api/sponsoring/reports", tags=["sponsoring"])
@@ -47,6 +47,7 @@ class DraftBody(BaseModel):
     upgrade: bool = True
     upgrade_amount: Optional[float] = Field(None, ge=0, le=sponsor_report.AMOUNT_MAX)
     personal_text: str = Field("", max_length=sponsor_report.PERSONAL_TEXT_MAX)
+    info_only: bool = False
 
 
 class ItemBody(BaseModel):
@@ -94,6 +95,8 @@ async def _view(db, sponsor: dict, draft: dict | None = None, *, force_prices: b
     counted = await sponsoring_routes.counted_numbers(db)
     price_state = await sponsor_report.prices(db, force=force_prices)
     club = await sponsor_report.club_info(db)
+    # Reichweite des Vereins (#3122) im selben Zeitraum, bis heute - wie der Leistungsnachweis.
+    club_reach = await sponsor_report_club.collect(db, start, min(end, now))
     benefits = offer.get("benefits") or []
     tiers = [{"key": tier, "label": sponsor_report.TIER_LABELS[tier], "amount": (price_state["by_tier"].get(tier) or {}).get("amount"),
               "ref": sponsor_report.TIER_PRODUCTS[tier], "benefits": sponsor_report.benefits_for(benefits, tier)}
@@ -109,9 +112,10 @@ async def _view(db, sponsor: dict, draft: dict | None = None, *, force_prices: b
         "numbers": {"counted": counted, "labels": sponsoring_routes.AUTO_NUMBERS},
         "prices": price_state, "tiers": tiers, "offer_tiers": offer.get("tiers") or [],
         "upgrade_tier": sponsor_report.upgrade_tier(draft.get("offer_tier") or sponsor_report.tier_of(sponsor), benefits, price_state["by_tier"]),
-        "club": club,
+        "club": club, "club_reach": sponsor_report_club.rows(club_reach),
         "document": sponsor_report.document(sponsor=sponsor, draft=counted_draft, proof_data=proof, items=items, counted=counted,
-                                            labels=sponsoring_routes.AUTO_NUMBERS, benefits=benefits, price_state=price_state, club=club, now=now),
+                                            labels=sponsoring_routes.AUTO_NUMBERS, benefits=benefits, price_state=price_state, club=club, now=now,
+                                            club_reach=sponsor_report_club.lines(club_reach, set(draft.get("excluded") or []))),
     }
 
 
