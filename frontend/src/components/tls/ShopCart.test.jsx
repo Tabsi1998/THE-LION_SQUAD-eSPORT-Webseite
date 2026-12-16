@@ -32,7 +32,7 @@ test("Zähler zeigt die Stückzahl, die Seitenleiste deutsche Varianten", async 
   show();
   expect(await screen.findByTestId("shop-cart-count")).toHaveTextContent("2");
   await userEvent.click(screen.getByRole("button", { name: "Warenkorb, 2 Artikel" }));
-  expect(screen.getByRole("dialog", { name: "Warenkorb" })).toBeInTheDocument();
+  expect(await screen.findByRole("dialog", { name: "Warenkorb" })).toBeInTheDocument();
   expect(screen.getByTestId("shop-cart-variant-1")).toHaveTextContent("Schwarz / M");
   expect(screen.getByTestId("shop-cart-total")).toHaveTextContent("49,80");
 });
@@ -44,7 +44,7 @@ test("Menge, Größe und entfernen schicken die ganze Liste ohne Preis an den Se
   show();
   await userEvent.click(await screen.findByTestId("shop-cart-button"));
 
-  await userEvent.click(screen.getByTestId("shop-cart-plus-1"));
+  await userEvent.click(await screen.findByTestId("shop-cart-plus-1"));
   expect(apiMock.put).toHaveBeenLastCalledWith("/shop/cart", { items: [{ variant_id: "v-m", quantity: 3, gamertag: null }] });
   await waitFor(() => expect(screen.getByTestId("shop-cart-quantity-1")).toHaveTextContent("3"));
   expect(screen.getByTestId("shop-cart-count")).toHaveTextContent("3");

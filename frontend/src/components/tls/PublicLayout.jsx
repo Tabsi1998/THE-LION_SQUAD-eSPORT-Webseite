@@ -34,7 +34,6 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { Menu, X, LogOut, Shield, ShieldCheck, Megaphone, ArrowUp, Smartphone, ClipboardList, UserRound, Eye } from "lucide-react";
 import { isAnyAdmin, mfaSetupPath, showsDutyEntry } from "@/lib/permissions";
 import { UserMenu } from "@/components/tls/UserMenu";
-import { ShopCartButton } from "@/components/tls/ShopCart";
 import { Suspense, useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { OfflineBar } from "@/components/tls/OfflineBar";
 import { RouteProgress } from "@/components/tls/RouteProgress";
@@ -49,6 +48,11 @@ function BellPlaceholder() {
   return <span className="w-10 h-10 shrink-0" aria-hidden="true" data-testid="notification-bell-placeholder" />;
 }
 const BELL_PLACEHOLDER = <BellPlaceholder />;
+// Warenkorb im Kopf (#3100): nachgeladen wie die Glocke, damit das Start-Bundle klein bleibt (#936).
+const ShopCartButton = lazyPage(
+  () => import("@/components/tls/ShopCart").then((module) => ({ default: module.ShopCartButton })),
+  { optional: true },
+);
 const NotificationBell = lazyPage(
   () => import("@/components/tls/NotificationBell").then((module) => ({ default: module.NotificationBell })),
   { optional: true, fallback: BellPlaceholder },
@@ -141,7 +145,7 @@ export function PublicLayout({ children }) {
           <div className="flex items-center gap-2">
             <GlobalSearch />
             {/* Warenkorb (#3100): im Shop immer, sonst nur mit Inhalt - nur mit Konto. */}
-            <ShopCartButton signedIn={Boolean(user)} />
+            {user ? <Suspense fallback={null}><ShopCartButton signedIn /></Suspense> : null}
             {user ? (
               <>
                 {/* Lädt die Glocke nicht, bleibt still ihr Platz frei - die Kopfzeile kippt nicht (#936). */}
