@@ -22,6 +22,7 @@ from models import TournamentCreate, new_id, now_utc
 from services import event_program, tournament_templates as templates
 from services.league_scope import is_league_staffel
 from services.slug_utils import find_by_slug_or_history
+from services.station_runtime import free_stations_of_deleted_matches
 from routes.tournament_common import _audit_tournament_action
 
 router = APIRouter(prefix="/api/tournament-templates", tags=["tournaments"])
@@ -222,6 +223,9 @@ async def _apply_stages(db, tournament: dict, wanted: list[dict], actor_id: str 
     created = await _stages_of(tid)
     if templates.same_stages(wanted, created):
         return
+    # Wie jeder Löschweg (#2386): erst die Stationen der gelöschten Spiele freigeben - bei einem frischen Turnier keine.
+    preview_ids = await db.matches_v2.distinct("id", {"tournament_id": tid})
+    await free_stations_of_deleted_matches(db, preview_ids)
     await db.matches_v2.delete_many({"tournament_id": tid})
     await db.tournament_stages.delete_many({"tournament_id": tid})
     now = now_utc().isoformat()
