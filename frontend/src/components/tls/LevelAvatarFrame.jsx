@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { api } from "@/lib/api";
 import { lazyPage } from "@/lib/chunkReload";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
-import { FRAME_SIZES, PROFILE_SMALL, frameFit, frameLayout, framePadding, frameSources, rankInfo, ringOf } from "@/lib/loewenRang";
+import { FRAME_SIZES, PROFILE_SMALL, RING_LIMIT, frameFit, frameLayout, framePadding, frameSources, rankInfo, ringOf } from "@/lib/loewenRang";
 import { ASCENT_TIMING, burstDelay } from "@/lib/loewenAufstieg";
 
 const TLS_BLUE = "#23AAE1";
@@ -108,6 +108,63 @@ export function CrownIcon({ variant: rawVariant, className = "" }) {
   );
 }
 
+/* ---- Prestige mit Wirkung (#2755): jede Stufe behält alles von davor ---- */
+export const PRESTIGE_STAGES = ["Sternenkranz", "Nordlicht", "Rudelzeichen", "Auftritt", "Legende"];
+/** Prestige als ganze Zahl 0 … 5. */
+export function prestigeStage(prestige) {
+  return Math.max(0, Math.min(MAX_PRESTIGE, Math.floor(Number(prestige) || 0)));
+}
+// Sternenkranz: Winkel der Sterne auf dem Bogen unten um den Rahmen, links und rechts vom Level-Schild.
+const STAR_ANGLES = [[205], [155, 205], [150, 210, 128], [150, 210, 128, 232], [150, 210, 128, 232, 106]];
+/** Rudelzeichen (Stufe 3): eine Pfote, bis die Auswahl im Profil kommt. */
+export function PackSigil({ className = "" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 21c-3.3 0-6-2-6-4.6 0-2.1 2.1-3.4 3.6-4.8.9-.8 1.5-1.6 2.4-1.6s1.5.8 2.4 1.6c1.5 1.4 3.6 2.7 3.6 4.8C18 19 15.3 21 12 21z" />
+      <circle cx="5" cy="9" r="2.2" />
+      <circle cx="19" cy="9" r="2.2" />
+      <circle cx="9" cy="4.6" r="2.1" />
+      <circle cx="15" cy="4.6" r="2.1" />
+    </svg>
+  );
+}
+
+/**
+ * Name mit Prestige (#2755) für Listen, Chat und Profil: Stufe 1 ein goldener Stern davor, ab 3 das Rudelzeichen
+ * danach, Stufe 4 Hell-Gold, Stufe 5 der Legenden-Verlauf. Unter 64 px trägt der Name das Prestige, nicht der Rahmen.
+ */
+export function PrestigeName({ name, prestige = 0, className = "", testId }) {
+  const stage = prestigeStage(prestige);
+  return (
+    <span className={`tls-pname tls-pname--p${stage} ${className}`.trim()} data-prestige={stage || undefined} data-testid={testId}>
+      {stage >= 1 && <span className="tls-pname__star" aria-hidden="true">★</span>}
+      <span className="tls-pname__text">{name}</span>
+      {stage >= 3 && <span className="tls-pname__sigil" title="Rudelzeichen" aria-hidden="true"><PackSigil /></span>}
+      {stage >= 1 && <span className="sr-only">, Prestige {stage}</span>}
+    </span>
+  );
+}
+
+/** Ring unter 40 px (#2755): keine Grafik, ein geschlossener Ring in Rangfarbe und die Level-Zahl unten rechts. */
+function LevelRing({ cfg, shown, ringPx, label, className, testId, children }) {
+  const side = Math.max(12, Math.min(RING_LIMIT - 1, Math.round(Number(ringPx) || 32)));
+  return (
+    <span
+      className={`tls-lvr ${className}`.trim()}
+      role="img"
+      aria-label={label}
+      style={{ "--lvr-s": `${side}px`, "--lvr-rc": cfg.tone }}
+      data-level={shown}
+      data-rank={cfg.rank}
+      data-rank-name={cfg.name}
+      data-testid={testId}
+    >
+      <span className="tls-lvr-photo">{children}</span>
+      <span className="tls-lvr-lvl" aria-hidden="true">{shown}</span>
+    </span>
+  );
+}
+
 /** Kantenlänge der Grafik in CSS-Pixeln für eine Fläche mit Kantenlänge `area`. */
 const artPx = (area, cfg) => Math.round(area * cfg.fit.photo * cfg.scale);
 const STILL = new Set(["list", "mini"]);
@@ -122,7 +179,18 @@ const STILL = new Set(["list", "mini"]);
  * rastet ein - dazu der kleine bzw. große Moment der Signatur. Mit reduzierter Bewegung nur Ein- und Ausblenden.
  * Die Kinder füllen das runde Foto.
  */
-export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, size, className = "", compact = false, showBadge = true, team = false, ascent = null, testId, children }) {
+export function LevelAvatarFrame(props) {
+  if (props.size === "ring") {
+    const cfg = levelFrameConfig(props.level);
+    const shown = Math.max(1, Math.floor(Number(props.level) || 1));
+    const stars = prestigeStage(props.prestige);
+    const label = `${props.team ? "Team-Level" : "Level"} ${shown}, Rang ${cfg.name}${stars > 0 ? `, Prestige ${stars}` : ""}`;
+    return <LevelRing cfg={cfg} shown={shown} ringPx={props.ringPx} label={label} className={props.className || ""} testId={props.testId}>{props.children}</LevelRing>;
+  }
+  return <FramedAvatar {...props} />;
+}
+
+function FramedAvatar({ level, prestige = 0, crown: rawCrown = null, size, className = "", compact = false, showBadge = true, team = false, ascent = null, testId, children }) {
   const cfg = useMemo(() => levelFrameConfig(level), [level]);
   const variant = FRAME_SIZES[size] ? size : compact ? "list" : "profile";
   const still = STILL.has(variant);
@@ -130,7 +198,7 @@ export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, 
   const sizes = variant === "profile" ? `(min-width: 640px) ${px}px, ${artPx(PROFILE_SMALL, cfg)}px` : `${px}px`;
   const sources = frameSources(cfg.key, px);
   const [loaded, setLoaded] = useState(false);
-  const stars = Math.max(0, Math.min(MAX_PRESTIGE, Math.floor(Number(prestige) || 0)));
+  const stars = prestigeStage(prestige);
   const shown = Math.max(1, Math.floor(Number(level) || 1));
   const crown = crownVariant(rawCrown);
   const plate = showBadge && !still;
@@ -153,13 +221,16 @@ export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, 
     joltTimer.current = window.setTimeout(() => setJolt(false), 400);
   }, []);
   useEffect(() => () => window.clearTimeout(joltTimer.current), []);
+  // Level im Rang (#2755, `levelBurst`): ein Puls in Rangfarbe und 6–10 Teilchen, 700 ms - nicht bei reduzierter Bewegung.
+  const levelBurst = moment?.kind === "level" && motion;
+  const burstCount = 6 + Math.floor(cfg.rank / 3);
   // In Listen gibt es kein Schild - dort trägt der Rahmen selbst Level und Rang als zugänglichen Namen.
   const label = `${team ? "Team-Level" : "Level"} ${shown}, Rang ${cfg.name}${stars > 0 ? `, Prestige ${stars}` : ""}`;
   useEffect(() => { setLoaded(false); }, [cfg.key]);
   return (
     <div
       className={[
-        "tls-lvf", `tls-lvf--${variant}`, still ? "tls-lvf--still" : "", plate ? "tls-lvf--plate" : "", plate && stars > 0 ? "tls-lvf--stars" : "", team ? "tls-lvf--team" : "",
+        "tls-lvf", `tls-lvf--${variant}`, still ? "tls-lvf--still" : "", plate ? "tls-lvf--plate" : "", stars > 0 ? `tls-lvf--p${stars}` : "", team ? "tls-lvf--team" : "",
         moment ? `tls-lvf--ascent tls-lvf--ascent-${moment.kind}` : "", moment && !motion ? "tls-lvf--ascent-calm" : "", jolt ? "tls-lvf--jolt" : "", className,
       ].filter(Boolean).join(" ")}
       role={still ? "img" : undefined}
@@ -173,7 +244,7 @@ export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, 
         "--lvf-oy": cfg.oy.toFixed(4),
         "--lvf-pt": cfg.pad[0].toFixed(4),
         "--lvf-pb": cfg.pad[2].toFixed(4),
-        "--lvf-rc": cfg.color,
+        "--lvf-rc": cfg.tone,
         "--lvf-shine": (0.35 + 0.55 * cfg.progress).toFixed(2),
         ...(moment ? { "--lvf-hold": `${ASCENT_TIMING.hold}ms` } : null),
       }}
@@ -181,9 +252,12 @@ export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, 
       data-rank={cfg.rank}
       data-rank-name={cfg.name}
       data-crown={crown || undefined}
+      data-prestige={stars || undefined}
       data-ascent={moment?.kind}
       data-testid={testId}
     >
+      {stars >= 2 && <span className="tls-lvf-aurora" data-testid="prestige-aurora" aria-hidden="true" />}
+      {stars >= 5 && <span className="tls-lvf-legend" data-testid="prestige-legend" aria-hidden="true" />}
       <div className="tls-lvf-core">
         <div className="tls-lvf-photo">{children}</div>
         {oldCfg && (
@@ -224,9 +298,16 @@ export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, 
             <CrownIcon variant={crown} />
           </span>
         )}
+        {levelBurst && (
+          <span className="tls-lvf-burst" data-testid="level-burst" data-count={burstCount} aria-hidden="true" key={moment.id}>
+            <span className="tls-lvf-burst-pulse" />
+            {Array.from({ length: burstCount }, (_, i) => (
+              <i key={i} style={{ "--lvf-ba": `${(i / burstCount) * 360 + cfg.rank * 11}deg`, "--lvf-bd": (0.62 + ((i * 13) % 17) / 100).toFixed(2) }} />
+            ))}
+          </span>
+        )}
         {plate && (
           <span className="tls-lvf-plate" data-testid="level-frame-badge">
-            {stars > 0 && <span className="tls-lvf-stars" role="img" aria-label={`Prestige ${stars}`}>{"★".repeat(stars)}</span>}
             <span className="tls-lvf-tag">{team ? `TEAM LVL ${shown}` : cfg.max ? "LVL 60 · MAX" : `LVL ${shown}`}</span>
             <span className="tls-lvf-pips" role="img" aria-label={`${cfg.name}: ${cfg.filled} von ${cfg.pips}`}>
               {Array.from({ length: cfg.pips }, (_, i) => (
@@ -236,6 +317,12 @@ export function LevelAvatarFrame({ level, prestige = 0, crown: rawCrown = null, 
           </span>
         )}
       </div>
+      {stars > 0 && (
+        <span className="tls-lvf-wreath" data-testid="prestige-wreath" role={still ? undefined : "img"} aria-label={still ? undefined : `Prestige ${stars}`} aria-hidden={still ? "true" : undefined}>
+          {STAR_ANGLES[stars - 1].map((angle) => <i key={angle} style={{ "--lvf-a": `${angle}deg` }}>★</i>)}
+        </span>
+      )}
+      {stars >= 3 && <span className="tls-lvf-sigil" data-testid="prestige-sigil" title="Rudelzeichen" aria-hidden="true"><PackSigil /></span>}
       {signature && (
         <Suspense fallback={null}>
           <LoewenRangSignature level={shown} fit={cfg.fit} scale={cfg.scale} ox={cfg.ox} oy={cfg.oy} ring={cfg.ring} burst={burst} onJolt={burst ? onJolt : null} />

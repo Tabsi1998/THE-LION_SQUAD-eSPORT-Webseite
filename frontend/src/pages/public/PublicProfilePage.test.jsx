@@ -18,7 +18,7 @@ vi.mock("@/pages/public/profile/OwnProfileParts", () => ({
 }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/components/tls/CookieConsent", () => ({ useCookieConsent: () => ({ hasConsent: () => false, consent: {}, allow: () => {} }) }));
-vi.mock("@/components/tls/LevelAvatarFrame", () => ({ LevelAvatarFrame: ({ children, testId }) => <div data-testid={testId}>{children}</div>, useCrownFor: () => null }));
+vi.mock("@/components/tls/LevelAvatarFrame", () => ({ LevelAvatarFrame: ({ children, testId }) => <div data-testid={testId}>{children}</div>, PrestigeName: ({ name }) => <>{name}</>, useCrownFor: () => null }));
 vi.mock("@/components/tls/AccountLevel", () => ({ AccountLevelPill: ({ level }) => <span>Level {level}</span>, AccountLevelProgress: () => <div data-testid="account-level-progress" /> }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));

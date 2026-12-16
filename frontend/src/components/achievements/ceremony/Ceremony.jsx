@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, animate, motion } from "framer-motion";
 import { Camera, Star, User as UserIcon, Volume2, VolumeX } from "lucide-react";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { LevelAvatarFrame } from "@/components/tls/LevelAvatarFrame";
 import { ascentMoment } from "@/lib/loewenAufstieg";
+import { lazyPage } from "@/lib/chunkReload";
 import { motionTransition } from "@/lib/motion";
 import { Badge } from "../Badge";
 import { MATERIAL_LOOKS, medalTextColor } from "../materials";
@@ -28,6 +29,8 @@ import "./ceremony.css";
 // „Dezent“ und „Bewegung reduzieren“ lassen nur ruhiges Einblenden übrig.
 
 const EASE_OUT = [0.23, 1, 0.32, 1];
+// Rang-Aufstieg mit Schmieden (#2755): Bühne, Shader und Styles kommen erst beim Rangwechsel (eigener Chunk).
+const LoewenSchmiede = lazyPage(() => import("@/components/tls/LoewenSchmiede"));
 const EASE_IN_OUT = [0.77, 0, 0.175, 1];
 
 function Particles({ kind, budget, reduced, delay = 0 }) {
@@ -163,7 +166,51 @@ function LevelExtras({ levelUp, reduced }) {
  * Moment des neuen Rangs läuft. Die Zeremonie selbst zeigt einen Aufstieg nur einmal (LevelUpCelebration merkt sich den
  * gesehenen Stand); „Bewegung reduzieren“ und „dezent“ blenden nur ein und aus.
  */
+function AscentPhoto({ user }) {
+  return user?.avatar_url ? (
+    <img src={user.avatar_url} alt="" className="w-full h-full object-cover" draggable="false" />
+  ) : (
+    <div className="w-full h-full flex items-center justify-center text-quiet"><UserIcon className="w-1/3 h-1/3" /></div>
+  );
+}
+
+/** Fläche der Schmiede-Bühne: am Handy etwas kleiner, damit Name und Knopf darunter Platz haben. */
+function forgeBox() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return 190;
+  return window.matchMedia("(min-width: 640px)").matches ? 190 : 156;
+}
+
+/**
+ * Rangwechsel (#2755): der neue Rahmen wird geschmiedet (LoewenSchmiede, eigener Chunk). Bis die Bühne geladen ist,
+ * steht der alte Rahmen still - so springt nichts, falls das Netz langsam ist.
+ */
+function ForgeStage({ moment, levelUp, user, reduced }) {
+  const [box] = useState(forgeBox);
+  return (
+    <div className="relative flex flex-col items-center justify-center h-full" data-testid="ceremony-levelup">
+      <div
+        className="relative w-full"
+        data-testid="loewen-ascent"
+        data-kind={moment.kind}
+        data-fx={moment.fx}
+        data-rank={moment.to.rank}
+        data-from-rank={moment.from.rank}
+        data-motion={moment.particles ? "full" : "calm"}
+      >
+        <Suspense fallback={<div className="flex justify-center" aria-hidden="true"><LevelAvatarFrame level={moment.previous} size="card" showBadge={false}><AscentPhoto user={user} /></LevelAvatarFrame></div>}>
+          <LoewenSchmiede from={moment.previous} to={moment.level} reduced={reduced || !moment.particles} box={box}>
+            <AscentPhoto user={user} />
+          </LoewenSchmiede>
+        </Suspense>
+      </div>
+      {/* Der Rang-Name steht schon auf der Bühne - kein zweites Banner „Neuer Titel“. */}
+      <LevelExtras levelUp={{ ...levelUp, titleChanged: false }} reduced={reduced} />
+    </div>
+  );
+}
+
 function AscentStage({ moment, levelUp, user, reduced }) {
+  if (moment.kind === "rank") return <ForgeStage moment={moment} levelUp={levelUp} user={user} reduced={reduced} />;
   return (
     <div className="relative flex flex-col items-center justify-center h-full" data-testid="ceremony-levelup">
       <div
@@ -177,11 +224,7 @@ function AscentStage({ moment, levelUp, user, reduced }) {
         aria-hidden="true"
       >
         <LevelAvatarFrame level={moment.level} size="card" ascent={moment}>
-          {user?.avatar_url ? (
-            <img src={user.avatar_url} alt="" className="w-full h-full object-cover" draggable="false" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-quiet"><UserIcon className="w-1/3 h-1/3" /></div>
-          )}
+          <AscentPhoto user={user} />
         </LevelAvatarFrame>
       </div>
       <LevelExtras levelUp={levelUp} reduced={reduced} />
@@ -344,7 +387,8 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
   let heading;
   if (levelPhase) {
     const texts = levelTexts(plan.levelUp);
-    eyebrow = isLevelOnly ? rankText || texts.sub : rankText || texts.phaseSub;
+    // Beim Rangwechsel nennt die Schmiede-Bühne den neuen Rang (#2755); die Zeile darüber bleibt beim Level.
+    eyebrow = isLevelOnly ? texts.sub : texts.phaseSub;
     heading = isLevelOnly ? texts.heading : texts.phaseHeading;
   } else if (isRecount) {
     ({ sub: eyebrow, heading } = recountTexts(plan.tiers.length));
@@ -360,7 +404,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
   const points = showBadge ? (overview || isRecount ? plan.points : Number(tier?.points || 0)) : 0;
   const dialogLabel = levelPhase || isRecount || overview ? heading : `Neuer Erfolg: ${heading}`;
   const liveText = levelPhase
-    ? `${heading}. ${eyebrow}`
+    ? `${heading}. ${eyebrow}${rankText ? `. ${rankText}` : ""}`
     : overview || isRecount
       ? `${heading}. ${plan.tiers.map((t) => `${t.name}, ${t.material_name || materialLabel(t)}, plus ${t.points} Punkte`).join(". ")}${plan.levelUp ? `. Level ${plan.levelUp.level}` : ""}${rankText ? `. ${rankText}` : ""}`
       : `${oneByOne ? `${counterText(index, total)}. ` : ""}${eyebrow}. ${heading}${reason ? `. ${reason}` : ""}${points ? `. Plus ${points} Punkte` : ""}${plan.levelUp && last ? `. Level ${plan.levelUp.level}` : ""}${rankText && last ? `. ${rankText}` : ""}`;
@@ -443,7 +487,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
             </div>
           ) : (
             <>
-              <div className={`tls-ceremony__stage ${moment && levelPhase ? "tls-ceremony__stage--ascent" : ""} ${isRecount ? "tls-ceremony__stage--recount" : ""}`} data-testid="ceremony-stage" data-phase={phase} key={stageKey}>
+              <div className={`tls-ceremony__stage ${moment && levelPhase ? `tls-ceremony__stage--ascent${moment.kind === "rank" ? " tls-ceremony__stage--forge" : ""}` : ""} ${isRecount ? "tls-ceremony__stage--recount" : ""}`} data-testid="ceremony-stage" data-phase={phase} key={stageKey}>
                 {showBadge && sequence === "category" && <span className={`tls-ceremony__vitrine ${reduced ? "" : "tls-ceremony__vitrine--in"}`} data-testid="ceremony-vitrine" aria-hidden="true" />}
                 {showBadge && isRecount ? (
                   <RecountStage plan={plan} reduced={reduced} />

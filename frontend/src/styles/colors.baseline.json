@@ -84,7 +84,7 @@
     "index.css": {
       "grund": "Level-Rahmen, Kronen-, Profil- und Ehren-Glanz (Sammel-Optik, Ehre); dazu der Knopf Gefahr (tls-btn--danger), der bis zum App-Paket gleich mit mobile/src/theme.ts bleibt. Die Zustände nehmen Rollen.",
       "zahlen": {
-        "gold": 12,
+        "gold": 11,
         "red": 17
       }
     },

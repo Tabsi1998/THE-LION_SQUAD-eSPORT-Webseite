@@ -1,0 +1,123 @@
+/* Rang-Aufstieg mit Schmieden (#2755, LoewenSchmiede.jsx). Liegt im eigenen Chunk der Bühne, nicht im Start-Bundle.
+   Alle Ebenen werden nur über transform und opacity bewegt (JS schreibt die Werte je Bild). */
+.tls-forge {
+  --forge-box: 200px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding-top: calc(var(--forge-box) * 0.12);
+  isolation: isolate;
+}
+.tls-forge__dim {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--forge-box) * 0.62);
+  width: calc(var(--forge-box) * 2.6);
+  height: calc(var(--forge-box) * 2.2);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--forge-rc), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+.tls-forge__rays {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--forge-box) * 0.62);
+  width: calc(var(--forge-box) * 3.2);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--forge-rc) 70%, #fff) 0deg 2.2deg, transparent 2.2deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 18%, transparent 70%);
+  mask: radial-gradient(closest-side, #000 18%, transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.tls-forge__cam {
+  position: relative;
+  width: var(--forge-box);
+  height: var(--forge-box);
+  will-change: transform;
+}
+.tls-forge__glow {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--forge-rc), transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.tls-forge__photo {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0c1216;
+}
+.tls-forge__photo > img { width: 100%; height: 100%; object-fit: cover; }
+.tls-forge__art, .tls-forge__gl, .tls-forge__sheen { position: absolute; pointer-events: none; }
+.tls-forge__art { will-change: transform, opacity; }
+.tls-forge__art > img { display: block; width: 100%; height: 100%; max-width: none; user-select: none; }
+.tls-forge__gl { opacity: 0; }
+.tls-forge__sheen {
+  overflow: hidden;
+  -webkit-mask: var(--forge-mask) center / contain no-repeat;
+  mask: var(--forge-mask) center / contain no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+.tls-forge__sheen > i {
+  position: absolute;
+  inset: 0 -50%;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.75) 50%, transparent 62%);
+  will-change: transform;
+}
+.tls-forge__ring, .tls-forge__shock {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.tls-forge__ring { border: 3px solid var(--forge-rc); box-shadow: 0 0 24px var(--forge-rc), inset 0 0 24px var(--forge-rc); }
+.tls-forge__shock { background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--forge-rc) 55%, #fff) 70%, transparent 78%); }
+.tls-forge__spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--forge-rc) 50%, #fff);
+  box-shadow: 0 0 10px 2px var(--forge-rc);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.tls-forge__text { position: relative; margin-top: 0.75rem; text-align: center; }
+.tls-forge__kicker, .tls-forge__meta, .tls-forge__name > span { opacity: 0; }
+.tls-forge__kicker {
+  font-size: var(--tls-type-label-size, 12px);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.6);
+}
+.tls-forge__name {
+  margin-top: 0.4rem;
+  font-family: var(--tls-font-display, "Unbounded", sans-serif);
+  font-size: clamp(1.5rem, 4.2vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--forge-rc);
+}
+.tls-forge__name > span { display: inline-block; will-change: transform, opacity; }
+.tls-forge__meta { margin-top: 0.25rem; font-size: 0.875rem; color: rgb(255 255 255 / 0.6); }
+/* Ruhig: keine Kamera, keine Funken, kein Shader - nur die Überblendung. */
+.tls-forge--calm .tls-forge__rays, .tls-forge--calm .tls-forge__glow, .tls-forge--calm .tls-forge__spark,
+.tls-forge--calm .tls-forge__ring, .tls-forge--calm .tls-forge__shock, .tls-forge--calm .tls-forge__gl,
+.tls-forge--calm .tls-forge__sheen { display: none; }
