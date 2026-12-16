@@ -150,3 +150,16 @@ test("Löwenrang-Rollen: Schalter je Unterserver, keiner am Hauptserver", async 
   await user.click(toggle);
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/settings/discord/guilds/2", { rank_roles: true }));
 });
+
+// Spiel-Ränge aus den Rangfragen (#2243): Schalter auf jedem Server, auch am Hauptserver, Vorgabe aus.
+test("Spiel-Ränge melden: Schalter am Haupt- und Unterserver, schickt nur game_rank_posts", async () => {
+  const sub = { ...SUB, enabled: true, game_rank_posts: true };
+  apiMock.get.mockResolvedValue({ data: { guilds: [MAIN, sub], connected: true } });
+  const user = userEvent.setup();
+  renderPanel();
+  const main = await screen.findByTestId("discord-guild-1-game-ranks");
+  expect(main).not.toBeChecked();
+  expect(screen.getByTestId("discord-guild-2-game-ranks")).toBeChecked();
+  await user.click(main);
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/settings/discord/guilds/1", { game_rank_posts: true }));
+});

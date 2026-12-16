@@ -94,7 +94,7 @@ export function rolesSyncText(sync) {
 }
 
 /** Vereinsrollen und Spiel-Rollen je Server (#629): Stand, was fehlt, und der Schalter „Fehlende Rollen anlegen“. */
-function GuildRoles({ guild, busy, onToggle, onRanks }) {
+function GuildRoles({ guild, busy, onToggle, onRanks, onGameRanks }) {
   const sync = guild.roles_sync || {};
   return (
     <div className="space-y-1 tls-type-small" data-testid={`discord-guild-${guild.guild_id}-roles`}>
@@ -115,6 +115,11 @@ function GuildRoles({ guild, busy, onToggle, onRanks }) {
             Löwenrang-Rollen
           </label>
         )}
+        <label className="inline-flex items-center gap-2" title="Wer unter „Kanäle & Rollen“ einen höheren Spiel-Rang wählt, bekommt eine kurze Meldung in Community – ohne Ping.">
+          <input type="checkbox" checked={!!guild.game_rank_posts} disabled={busy} className="accent-[#5865F2]" data-testid={`discord-guild-${guild.guild_id}-game-ranks`}
+            onChange={(event) => onGameRanks(event.target.checked)} />
+          Spiel-Ränge melden
+        </label>
       </div>
       {sync.missing?.length ? (
         <div className="text-warn" data-testid={`discord-guild-${guild.guild_id}-roles-missing`}>
@@ -308,7 +313,8 @@ export function DiscordGuildsPanel() {
                 {!guild.left_at && (guild.role === "main" || guild.enabled) && (
                   <GuildRoles guild={guild} busy={!!busy}
                     onToggle={(on) => patch(guild, { create_roles: on }, on ? `„${guild.name}“: fehlende Rollen legt der Bot beim nächsten Abgleich an.` : "Der Bot legt hier keine Rollen mehr an.")}
-                    onRanks={(on) => patch(guild, { rank_roles: on }, on ? `„${guild.name}“: Löwenrang-Rollen kommen mit dem nächsten Abgleich (wenn „Löwenrang als Rolle“ an ist).` : "Löwenrang-Rollen hier aus.")} />
+                    onRanks={(on) => patch(guild, { rank_roles: on }, on ? `„${guild.name}“: Löwenrang-Rollen kommen mit dem nächsten Abgleich (wenn „Löwenrang als Rolle“ an ist).` : "Löwenrang-Rollen hier aus.")}
+                    onGameRanks={(on) => patch(guild, { game_rank_posts: on }, on ? `„${guild.name}“: neue Spiel-Ränge kommen in Community.` : "Spiel-Ränge werden hier nicht mehr gemeldet.")} />
                 )}
                 {guild.role !== "main" && !guild.left_at && (
                   <GuildChannels guild={guild} busy={!!busy} onSave={(channels) => patch(guild, { channels }, "Kanäle gespeichert.")} />

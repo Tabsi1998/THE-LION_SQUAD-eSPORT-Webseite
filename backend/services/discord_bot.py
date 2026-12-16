@@ -254,6 +254,22 @@ def wire(runner, client, tree, view: dict, db) -> None:
         await note_guild_member(db, str(member.guild.id), False, bool(member.bot))
 
     @client.event
+    async def on_member_update(before, after):
+        # Spiel-Ränge aus den Rangfragen (#2243): ein höherer Rang wird eine kurze Meldung in Community dieses Servers.
+        from services import discord_game_ranks
+        try:
+            sent = await discord_game_ranks.handle(db, str(after.guild.id), str(after.id), getattr(after, "display_name", "") or "",
+                                                   [role.name for role in before.roles], [role.name for role in after.roles],
+                                                   [emoji.name for emoji in getattr(after.guild, "emojis", None) or []
+                                                    if getattr(emoji, "available", True)],
+                                                   is_bot=bool(after.bot))
+        except Exception as exc:  # noqa: BLE001 - ein Rollenwechsel darf den Bot nie aufhalten
+            logger.warning("[discord-bot] Spiel-Rang: %s", type(exc).__name__)
+            return
+        if any(row.get("ok") for row in sent):
+            runner.last_action = f"Spiel-Rang gemeldet ({now_utc().strftime('%H:%M')} UTC)"
+
+    @client.event
     async def on_message(message):
         if message.guild is None:
             return

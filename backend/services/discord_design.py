@@ -330,8 +330,28 @@ KINDS["rank_up"] = {
         "timestamp": True,
     },
 }
+# Spiel-Ränge aus den Rangfragen (#2243): wählt jemand am Server einen höheren Rang, eine kurze Meldung in Community
+# dieses Servers (services/discord_game_ranks.py).
+KINDS["game_rank"] = {
+    "label": "Spiel-Rang gewählt", "group": "Meldungen",
+    "hint": "Wenn jemand am Server unter „Kanäle & Rollen“ einen höheren Spiel-Rang wählt – im Community-Kanal dieses Servers, ohne Ping. "
+            "Je Server unter „Server“ einschaltbar. Ein tieferer Rang meldet nichts.",
+    "placeholders": {
+        "name": ("Anzeigename am Server", "text", "Paula"),
+        "spiel": ("Spiel", "text", "Valorant"),
+        "rang": ("Gewählter Rang", "text", "Radiant"),
+        "rang_emoji": ("Rang-Emoji des Servers – bei den obersten zwei Rängen das animierte, leer ohne Emoji", "raw", "{emoji:V_Rank_Radiant_anim}"),
+    },
+    "default": {
+        "color": BRAND_HEX,
+        "title": "🎮 Neuer Spiel-Rang",
+        "description": "{rang_emoji} **{name}** ist jetzt **{spiel} {rang}**!",
+        "footer": {"text": "{club} · Spiel-Ränge", "icon_url": "{logo}"},
+    },
+}
 FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": BRAND_INT, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
-                   "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT, "rank_up": 0xFFD700}
+                   "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT, "rank_up": 0xFFD700,
+                   "game_rank": BRAND_INT}
 
 
 # ---------------------------------------------------------------- Platzhalter
