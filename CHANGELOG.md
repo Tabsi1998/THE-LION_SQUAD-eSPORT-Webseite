@@ -1,12 +1,11 @@
 # Changelog
 
-## [1.152.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.151.0...v1.152.0) (2026-12-16)
-
+## 1.152.0 (16.12.2026)
 
 ### Neu
 
-* Löwen-Rang neu – Rahmen in Rangfarbe, Aufstieg mit Schmieden, Prestige mit Wirkung ([#3142](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3142)) ([3ecf275](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3ecf2754903f9b47cf3a6ebd10eb79668b8617d1))
-* Shop-Nachzug – Filterzeile am Handy, „Schnellansicht“, Vorschau-Speicher mit Stempel ([#3143](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3143)) ([32a8f46](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/32a8f4633093eacf94ab7529373469c40fafbe20))
+* Löwen-Rang neu – Rahmen in Rangfarbe, Aufstieg mit Schmieden, Prestige mit Wirkung (#3142)
+* Shop-Nachzug – Filterzeile am Handy, „Schnellansicht“, Vorschau-Speicher mit Stempel (#3143)
 
 ## 1.151.0 (16.12.2026)
 
