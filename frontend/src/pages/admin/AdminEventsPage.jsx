@@ -9,7 +9,8 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { downloadCsv, formatAdminDate, normalizeSearch } from "@/lib/adminListTools";
 import { sortByNearestDate } from "@/lib/contentSort";
 import { toast } from "sonner";
-import { Plus, Trash2, Calendar, UserCheck, Search, Download, FileText } from "lucide-react";
+import { Plus, Trash2, Calendar, UserCheck, Search, Download, FileText, Copy } from "lucide-react";
+import { CopyItemSheet } from "./CopyItemSheet";
 import { formatWhen } from "@/lib/datetime";
 import { affectedRegistrations, deleteConfirmText, eventIsOver, visibilityWord } from "@/lib/eventAdmin";
 import { ShortCaps } from "@/components/tls/ShortCaps";
@@ -34,6 +35,7 @@ export default function AdminEventsPage() {
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "");
   const [visibilityFilter, setVisibilityFilter] = useState(searchParams.get("visibility") || "");
   const confirm = useConfirm();
+  const [copying, setCopying] = useState(null);
 
   // Blättern (#2127, EV19): erst die neuesten, „Weitere laden“ holt die nächsten. Nachladen bei einer Änderung holt dieselbe
   // Menge wie vorher, damit die Liste nicht wieder zusammenschrumpft.
@@ -283,6 +285,9 @@ export default function AdminEventsPage() {
                   </button>
                 )}
                 <Link to={`/admin/events/${e.id}`} className="inline-flex tls-type-label px-3 py-2 rounded-sm border border-[#9F7AEA]/40 text-[#9F7AEA]">Bearbeiten</Link>
+                <button type="button" onClick={() => setCopying(e)} data-testid={`event-card-copy-${e.id}`} className="tls-type-label px-3 py-2 rounded-sm border border-brand/40 text-brand inline-flex items-center gap-1">
+                  <Copy className="w-3 h-3" aria-hidden="true" /> Als Vorlage kopieren
+                </button>
               </div>
             </li>
           ))}
@@ -338,6 +343,8 @@ export default function AdminEventsPage() {
                         </button>
                       )}
                       <Link to={`/admin/events/${e.id}`} data-testid={`event-edit-${e.id}`} className="inline-flex tls-type-label px-3 py-1 rounded-sm border border-[#9F7AEA]/40 text-[#9F7AEA] hover:bg-[#9F7AEA]/10">Bearbeiten</Link>
+                      {/* Als Vorlage kopieren (#1658): fragt Name und Beginn, wahlweise mit Turnieren und Fast Laps. */}
+                      <button type="button" onClick={() => setCopying(e)} title="Als Vorlage kopieren" aria-label={`Als Vorlage kopieren: ${e.name}`} data-testid={`event-copy-${e.id}`} className="tls-type-label px-3 py-1 rounded-sm border border-brand/40 text-brand hover:bg-brand/10 inline-flex items-center"><Copy className="w-3 h-3" aria-hidden="true" /></button>
                       <button onClick={() => remove(e)} data-testid={`event-delete-${e.id}`} className="tls-type-label px-3 py-1 rounded-sm border border-live/40 text-live hover:bg-live/10 inline-flex items-center"><Trash2 className="w-3 h-3" /></button>
                       </div>
                     </td>
@@ -361,6 +368,7 @@ export default function AdminEventsPage() {
         )}
         </>
       )}
+      {copying ? <CopyItemSheet kind="event" item={copying} onClose={() => setCopying(null)} /> : null}
     </AdminLayout>
   );
 }

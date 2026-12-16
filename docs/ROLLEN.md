@@ -10,7 +10,7 @@ Rechte hängen an Bereichen, nicht an einer Rangfolge. Eine Person kann mehrere 
 
 | Bereich | Schlüssel | Was dazugehört |
 | --- | --- | --- |
-| Turnierleitung | `tournaments` | Turniere (auch Turnier-Vorlagen, `/api/tournament-templates`, #1658), Events, Stationen, Fast Lap, Saisons, Spiele, Gewinne, Strafen, Zugangslinks, PDF-Exporte. Keine Liga: In einer Staffel gibt der Bereich nur noch, was jede Person lesen darf (#2203) |
+| Turnierleitung | `tournaments` | Turniere (auch Turnier-Vorlagen, `/api/tournament-templates`, und „Als Vorlage kopieren“ für Fast Lap und Event, `/api/copies`, #1658), Events, Stationen, Fast Lap, Saisons, Spiele, Gewinne, Strafen, Zugangslinks, PDF-Exporte. Keine Liga: In einer Staffel gibt der Bereich nur noch, was jede Person lesen darf (#2203) |
 | Ligen | `leagues` | Alle Ligen, Seasons, Staffeln, Kader, Spiele und Ergebnisse der Liga, Vergabe der Zuständigen (#2203, [Rechte-Matrix](LIGA.md)) |
 | Redaktion | `content` | News, Update-Notizen „Was ist neu“ (#3056), Galerie, Medien, Sponsoren, Partner, Referenzen, Serien (externe Wettbewerbe), Navigation, Sticker, Erfolge (Achievements), Seiten-Banner, Newsletter, Twitch-Streams |
 | Vereinsverwaltung | `club` | Mitglieder und öffentliche Profile (mit CSV-Export), Anträge, Dokumente (auch gesperrte Downloads), Vorteile, Vorstand, Stammdaten und Kontakt der Vereinsdaten, Kontakt-Inbox, Benutzerliste (lesen, Rechte-Verlauf, E-Mail von Hand bestätigen, bannen mit Grund – Konten mit Adminbereich oder Admin-Rolle bannt nur der Superadmin, Superadmin-Konten niemand), Discord-Zähler |

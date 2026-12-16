@@ -13,7 +13,6 @@ import { Reveal } from "@/components/tls/Reveal";
 import { MascotBadge } from "@/components/tls/Logo";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { HomeTodayStrip } from "@/components/tls/HomeTodayStrip";
-import { HomeLeaguePromo } from "@/components/tls/HomeLeaguePromo";
 import { SponsorTicker } from "@/components/tls/SponsorTicker";
 import { lazyPage } from "@/lib/chunkReload";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -43,6 +42,8 @@ import { Surface } from "@/components/tls/Karten";
 // dahin ist an ihrer Stelle nichts. Darum laden sie mit der Startseite nach statt im Start; lädt einer nicht, fehlt nur er.
 const LiveStreamSlider = lazyPage(() => import("@/components/tls/LiveStreamSlider").then((m) => ({ default: m.LiveStreamSlider })), { optional: true });
 const TwitchClips = lazyPage(() => import("@/components/tls/TwitchClips").then((m) => ({ default: m.TwitchClips })), { optional: true });
+// Liga-Hinweis (#2324) nur, wenn eine Anmeldung offen ist - lädt dann nach, samt Emblem und Anmeldetexten (Start-Bundle, #3119).
+const HomeLeaguePromo = lazyPage(() => import("@/components/tls/HomeLeaguePromo").then((m) => ({ default: m.HomeLeaguePromo })), { optional: true });
 const SeasonPassWidget = lazyPage(() => import("@/components/tls/SeasonPassWidget").then((m) => ({ default: m.SeasonPassWidget })), { optional: true });
 
 const HOME_DESCRIPTION = "THE LION SQUAD - eSPORTS ist ein Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
@@ -144,7 +145,7 @@ export default function HomePage() {
       </section>
 
       {/* Liga-Anmeldung offen (#2324): direkt unter dem Kopf, solange das Fenster offen ist - danach fehlt der Block ganz. */}
-      {state?.leagues?.length > 0 && <HomeLeaguePromo leagues={state.leagues} />}
+      {state?.leagues?.length > 0 && <Suspense fallback={null}><HomeLeaguePromo leagues={state.leagues} /></Suspense>}
 
       <ClubNumbers numbers={state?.club_numbers} shown={state?.club_numbers_shown} />
       {/* Discord (#581): online und im Voice - nur Zahlen, nur bei eingeschaltetem Server-Widget. */}

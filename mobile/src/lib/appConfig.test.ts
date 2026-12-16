@@ -29,4 +29,12 @@ test("iOS: Universal Links, Passkeys, Exportangabe und Datenschutz-Manifest steh
   expect(expo.ios.privacyManifests.NSPrivacyTracking).toBe(false);
   for (const entry of expo.ios.privacyManifests.NSPrivacyAccessedAPITypes) expect(entry.NSPrivacyAccessedAPITypeReasons.length).toBeGreaterThan(0);
   for (const entry of expo.ios.privacyManifests.NSPrivacyCollectedDataTypes) expect(entry.NSPrivacyCollectedDataTypeTracking).toBe(false);
+  // Geburtsdatum (#3109): in beiden Stores angegeben, also auch im Manifest – Apple „Sonstige Daten“, mit Identität verknüpft.
+  const other = expo.ios.privacyManifests.NSPrivacyCollectedDataTypes.find((entry: { NSPrivacyCollectedDataType: string }) => entry.NSPrivacyCollectedDataType === "NSPrivacyCollectedDataTypeOtherDataTypes");
+  expect(other).toEqual({
+    NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeOtherDataTypes",
+    NSPrivacyCollectedDataTypeLinked: true,
+    NSPrivacyCollectedDataTypeTracking: false,
+    NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+  });
 });

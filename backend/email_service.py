@@ -58,6 +58,13 @@ async def send_mail(to: str, subject: str, html: str, template_key: str = "custo
         "error": None,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    from services.outbound_guard import outbound_disabled
+
+    if outbound_disabled():
+        # Staging und Abnahme (#1684): nichts geht nach außen, egal welcher Schlüssel in der Datenbank steht.
+        log["error"] = "Versand gesperrt (Staging/Abnahme)."
+        await db.email_logs.insert_one({**log})
+        return {"ok": False, "reason": "outbound_disabled"}
     if not cfg["enabled"]:
         log["error"] = "Email disabled or no API key configured."
         await db.email_logs.insert_one({**log})
