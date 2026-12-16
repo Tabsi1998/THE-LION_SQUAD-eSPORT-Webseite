@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.150.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.149.0...v1.150.0) (2026-12-16)
+
+
+### Neu
+
+* **discord:** Vereinsstil in der Verwaltung einstellbar ([#3131](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3131)) ([6562807](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6562807b0a5274bbe63ded1fa979c1962686c5e3))
+
 ## 1.149.0 (16.12.2026)
 
 ### Neu
