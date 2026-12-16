@@ -1,12 +1,11 @@
 # Changelog
 
-## [1.155.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.154.0...v1.155.0) (2026-12-16)
-
+## 1.155.0 (16.12.2026)
 
 ### Neu
 
-* Logos vereinfachen – ein Logo-Paar plus Maskottchen, Favicons und Banner automatisch ([#3158](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3158)) ([9e2be01](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9e2be01171f2b7210c9abb4cc27cb867cd592e0f))
-* Premium-Urkunde mit Rangfarben, Siegel und Ort aus den Vereinsdaten ([#3153](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3153)) ([ee1c314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ee1c314751791311d44695df9e285eec4954133c))
+* Logos vereinfachen – ein Logo-Paar plus Maskottchen, Favicons und Banner automatisch (#3158)
+* Premium-Urkunde mit Rangfarben, Siegel und Ort aus den Vereinsdaten (#3153)
 
 ## 1.154.0 (16.12.2026)
 
