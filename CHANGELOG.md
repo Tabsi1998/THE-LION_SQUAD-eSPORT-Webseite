@@ -1,40 +1,36 @@
 # Changelog
 
-## [1.148.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.147.0...v1.148.0) (2026-12-16)
-
+## 1.148.0 (16.12.2026)
 
 ### Neu
 
-* **app:** Geburtsdatum im Datenschutz-Manifest und in beiden Stores angeben ([#3112](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3112)) ([fed5ed4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/fed5ed4515c542ddbcfb6a509da3d29fa7e0ff55))
-* **discord:** Vereinsstil für jede Bot-Nachricht aus einer Stelle ([#2940](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2940)) ([81173d6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/81173d6fd167a72c51338501359b8afa2999c141))
-* Fast Lap und Event als Vorlage kopieren – als Entwurf, Event wahlweise mit seinem Programm ([#3117](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3117)) ([922be2f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/922be2f283d359512a406152795f0dc86e2e212c))
-* öffentliche Seite „Konto löschen“ unter /konto-loeschen – beide Wege, was gelöscht wird und was der Verein aufbewahrt ([3b9acf1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3b9acf10555a3b88eb5b9b04645c2c01480cc4fb))
-* Reichweite des Vereins im Sponsoring-Bericht, auch nur als Auskunft ([#3125](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3125)) ([9c87223](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9c87223fbb6d20b585c754741463ecbcb274e69d))
-* Shop nach dem Entwurf – Studio-Raster, Filter, Galerie, schnellere Vorschau ([#3108](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3108)) ([1e0f965](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1e0f9659ec729c3c63f7dbee7f26f03e1b28bee8))
-* Staging-Server mit Versandsperre, noindex, Anonymisierung und Ablauf ([#3084](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3084)) ([4ca30a7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4ca30a72da81bdbc6963ed237a7cf8ea73afb0ed))
-* Statistik in der Verwaltung mit eigenen Zahlen, Sponsoren-Reichweite, Uptime Kuma und Google Search Console ([#3090](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3090)) ([ccb8bf1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ccb8bf1d0e1c3cd972d9de55b149af4169a4edfa))
-* Turnier aus Vorlage – fertige und eigene Vorlagen, Kopie als Entwurf ([#3095](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3095)) ([438363c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/438363c0f25de78eeb2da3f0b6ef560cc08094a7))
-* Warenkorb oben rechts mit Seitenleiste, Produktbilder im Shop ([#3105](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3105)) ([3cf2e47](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3cf2e477413fa04290f5704244a7383b91c7e98b))
-
+* **app:** Geburtsdatum im Datenschutz-Manifest und in beiden Stores angeben (#3112)
+* **discord:** Vereinsstil für jede Bot-Nachricht aus einer Stelle (#2940)
+* Fast Lap und Event als Vorlage kopieren – als Entwurf, Event wahlweise mit seinem Programm (#3117)
+* öffentliche Seite „Konto löschen“ unter /konto-loeschen – beide Wege, was gelöscht wird und was der Verein aufbewahrt
+* Reichweite des Vereins im Sponsoring-Bericht, auch nur als Auskunft (#3125)
+* Shop nach dem Entwurf – Studio-Raster, Filter, Galerie, schnellere Vorschau (#3108)
+* Staging-Server mit Versandsperre, noindex, Anonymisierung und Ablauf (#3084)
+* Statistik in der Verwaltung mit eigenen Zahlen, Sponsoren-Reichweite, Uptime Kuma und Google Search Console (#3090)
+* Turnier aus Vorlage – fertige und eigene Vorlagen, Kopie als Entwurf (#3095)
+* Warenkorb oben rechts mit Seitenleiste, Produktbilder im Shop (#3105)
 
 ### Fehlerbehebungen
 
-* Auto-Update-Abbruch als Discord-Embed mit Grund und Was-tun ([#3124](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3124)) ([1a9966e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1a9966e66387ee6605e8409abb94d191e4e30390))
-* Auto-Update-Abbruch als Discord-Embed mit Grund und Was-tun ([#3124](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3124)) ([7b3928d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7b3928ddccbced58ec49c56b1a40e9b463af469e))
-* **betrieb:** Auto-Update nennt den Grund beim Abbruch; Offsite-Backup per Nextcloud/rclone ([#3120](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3120)) ([7d96152](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7d96152ecfff8f3fe84988d0028be1f8ad317470))
-* Dolibarr-Alarm entprellen, Entwarnung bei Rückkehr ([#3132](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3132)) ([d759900](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d759900f67b1a71887e48be85a9d30541f6d1712))
-* Start-Bundle wieder unter Ziel und Grenze, Liga-Hinweis lädt nach ([#3126](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3126)) ([0bc62c9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0bc62c9348f9e0ddfd3d6b014be1beb498a87849))
-
+* Auto-Update-Abbruch als Discord-Embed mit Grund und Was-tun (#3124)
+* Auto-Update-Abbruch als Discord-Embed mit Grund und Was-tun (#3124)
+* **betrieb:** Auto-Update nennt den Grund beim Abbruch; Offsite-Backup per Nextcloud/rclone (#3120)
+* Dolibarr-Alarm entprellen, Entwarnung bei Rückkehr (#3132)
+* Start-Bundle wieder unter Ziel und Grenze, Liga-Hinweis lädt nach (#3126)
 
 ### Schneller
 
-* Routen-Matching überspringt Router, die den Pfad nicht treffen können ([#3130](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3130)) ([3c58436](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3c5843601dbfc3f33d9818dcea61f6e7418409e5))
-
+* Routen-Matching überspringt Router, die den Pfad nicht treffen können (#3130)
 
 ### Dokumentation
 
-* Design für das Mediadaten-Blatt (nur Auskunft) ([#3129](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3129)) ([fc79b0a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/fc79b0aad022b4601d80062748054b5c1960c94d))
-* Shop-Entwurf mit Produkt-Raster, Galerie und Warenkorb-Leiste ([#3101](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3101)) ([f5ed821](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f5ed8213092f77d63c421936a95e2b4aaacacfbf))
+* Design für das Mediadaten-Blatt (nur Auskunft) (#3129)
+* Shop-Entwurf mit Produkt-Raster, Galerie und Warenkorb-Leiste (#3101)
 
 ## 1.147.0 (16.12.2026)
 
