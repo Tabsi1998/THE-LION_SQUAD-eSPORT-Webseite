@@ -10,7 +10,7 @@ import { Reveal } from "@/components/tls/Reveal";
 import { LeagueEmblem } from "@/components/tls/league/public/LeagueLook";
 import { accentStyle, bannerFocus } from "@/lib/leagueLook";
 import { deadlineText, nextDeadline, openSignups, periodLine } from "@/lib/leagueHome";
-import { seatsLine } from "@/lib/leagueApplications";
+import { seatsLine } from "@/lib/leagueSeats";
 
 // setTimeout trägt höchstens rund 24,8 Tage - weiter weg rechnet die Karte nach dieser Zeit noch einmal.
 const MAX_TIMER_MS = 2 ** 31 - 1;
