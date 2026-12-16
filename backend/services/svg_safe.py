@@ -18,7 +18,7 @@ tragen. Darum gilt hier eine **Positivliste**:
 Ereignis-Attribute, ``foreignObject``, eingebettetes Pixelbild, Verweise nach außen oder ``data:``, ``@import`` oder
 ``url()`` nach außen im Stylesheet, ``xml:base``) oder Schrift als Text, wird das SVG **abgelehnt** - mit einer Meldung,
 die sagt, was gefunden wurde (feste Wörter, nie Text aus der Datei). Ein Pixelbild heißt „kein echtes Vektor-SVG“.
-``strict=False`` (nur das Branding bis #2073) entfernt dieselben Dinge still und behält den Rest.
+``strict=False`` (nur für schon bereinigte Dateien, etwa beim Umfärben) entfernt dieselben Dinge still und behält den Rest.
 
 Dazu: ``recolor`` (Farben ersetzen, etwa Weiß → Dunkel für helle Shirts), ``analyze`` (Farben, viewBox,
 Seitenverhältnis, echtes Vektor-SVG ja/nein) und ``rasterize`` (PNG in genau einer Breite oder Höhe, transparent,

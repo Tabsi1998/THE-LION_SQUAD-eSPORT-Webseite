@@ -1,6 +1,6 @@
 // Einstellungen (#223): Abschnitt „Marke und Hinweisleisten“ – nur Darstellung; Zustand und Handler bleiben in AdminSettingsPage.
 import { Link } from "react-router-dom";
-import { ImageUpload } from "@/components/tls/ImageUpload";
+import { BrandLogos } from "./BrandLogos";
 import { BrandField, BrandSelect, LegalTextArea } from "../fields";
 import { SetupGuide } from "@/components/tls/SetupGuide";
 import { AutoBannerList } from "@/components/tls/AutoBannerStats";
@@ -8,7 +8,7 @@ import { Trash2, Plus } from "lucide-react";
 import { BannerPreview, BannerScopePicker, BrandNumberField, BrandDateTimeField } from "./parts";
 import { COUNTDOWN_DAYS_DEFAULT, DATE_DAYS as COUNTDOWN_DAYS_MAX } from "@/lib/countdownRule";
 
-export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, savingBanner, savingBrand, generatingFavicon, imageUploadBusy, setBrandField, saveBrand, setBannerField, applyBannerTemplate, editBanner, resetBannerForm, saveSiteBanner, deleteSiteBanner, faviconDarkOnly, generateUniversalFavicon }) {
+export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, savingBanner, savingBrand, derivingLogos, imageUploadBusy, setBrandField, saveBrand, setBannerField, applyBannerTemplate, editBanner, resetBannerForm, saveSiteBanner, deleteSiteBanner, deriveLogos }) {
   return (
     <div className="max-w-7xl space-y-4">
       <SetupGuide guideKey="play_store" />
@@ -29,35 +29,11 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <BrandNumberField label={`Countdown ab … Tagen vorher (1–${COUNTDOWN_DAYS_MAX}, leer = ${COUNTDOWN_DAYS_DEFAULT})`} value={brand.countdown_days} min={1} max={COUNTDOWN_DAYS_MAX} placeholder={String(COUNTDOWN_DAYS_DEFAULT)} onChange={(v) => setBrandField("countdown_days", v >= 1 ? Math.min(COUNTDOWN_DAYS_MAX, Math.round(v)) : null)} testId="brand-countdown-days" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <ImageUpload value={brand.logo_url} onChange={(v) => setBrandField("logo_url", v)} label="Standard-Logo" testId="brand-logo" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.logo_dark_url} onChange={(v) => setBrandField("logo_dark_url", v)} label="Logo auf dunklem Hintergrund" testId="brand-logo-dark" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.logo_light_url} onChange={(v) => setBrandField("logo_light_url", v)} label="Logo auf hellem Hintergrund" testId="brand-logo-light" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.share_banner_url} onChange={(v) => setBrandField("share_banner_url", v)} label="Standard SEO-/Teilen-Banner" testId="brand-share-banner" variant="wide" allowLibrary />
-          <ImageUpload value={brand.mascot_url} onChange={(v) => setBrandField("mascot_url", v)} label="Maskottchen" testId="brand-mascot" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.qr_logo_url} onChange={(v) => setBrandField("qr_logo_url", v)} label="QR-Logo" testId="brand-qr-logo" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.favicon_url} onChange={(v) => setBrandField("favicon_url", v)} label="Standard-Favicon" testId="brand-favicon" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.favicon_light_url} onChange={(v) => setBrandField("favicon_light_url", v)} label="Favicon für hellen Modus" testId="brand-favicon-light" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-          <ImageUpload value={brand.favicon_dark_url} onChange={(v) => setBrandField("favicon_dark_url", v)} label="Favicon für dunklen Modus" testId="brand-favicon-dark" variant="square" endpoint="/uploads/logo?trim_empty_borders=false" allowLibrary logo />
-        </div>
+        <BrandLogos brand={brand} setBrandField={setBrandField} deriveLogos={deriveLogos} derivingLogos={derivingLogos} />
         {/* Play-Store-Link (#425): erst eintragen, wenn der Eintrag öffentlich ist - dann zeigen Footer und Startseite den offiziellen Badge. */}
         <BrandField label="Play-Store-Link (LionsAPP)" value={brand.play_store_url} onChange={(v) => setBrandField("play_store_url", v)} placeholder="https://play.google.com/store/apps/details?id=at.lionsquad.app" hint="leer lassen, bis die App öffentlich ist" testId="brand-play-store-url" />
         {/* App-Store-Link (#1084): ohne Link zeigt die Website die öffentliche TestFlight-Beta (#3080); ein TestFlight-Link hier geht auch. */}
         <BrandField label="App-Store-Link (LionsAPP, iOS)" value={brand.app_store_url} onChange={(v) => setBrandField("app_store_url", v)} placeholder="https://apps.apple.com/at/app/lionsapp/id…" hint="leer = TestFlight-Beta; App-Store- oder TestFlight-Link" testId="brand-app-store-url" />
-        <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-3 tls-type-small text-white/60 flex flex-col md:flex-row md:items-center gap-3" data-testid="brand-favicon-universal">
-          <div className="flex-1">
-            <div className="font-bold text-white/80 uppercase tracking-wider">Standard-Favicon für hell und dunkel</div>
-            <p className="mt-1">
-              Browser ohne Hell/Dunkel-Erkennung und der Home-Bildschirm nehmen den Standard-Favicon.{" "}
-              {faviconDarkOnly
-                ? <span className="text-warn" data-testid="brand-favicon-dark-only">Deiner ist die Fassung für dunkel – auf hellen Tableisten unsichtbar.</span>
-                : "Erzeugt wird das weiße Logo (Favicon dunkel, sonst Maskottchen) auf einem Kreis in der Akzentfarbe."}
-            </p>
-          </div>
-          <button type="button" onClick={generateUniversalFavicon} disabled={generatingFavicon} data-testid="brand-favicon-generate" className="px-4 py-2 border border-brand/45 text-brand rounded-sm tls-type-label disabled:opacity-50 whitespace-nowrap">
-            {generatingFavicon ? "Erzeuge..." : "Aus Logo und Akzentfarbe erzeugen"}
-          </button>
-        </div>
         <div className="border border-brand/20 bg-brand/5 rounded-sm p-3 tls-type-small text-white/60">
           Standardbilder werden verwendet, wenn eine Seite kein eigenes Bild hat. SEO nutzt Beitrags-/Event-/Turnierbild zuerst, danach den Teilen-Banner, danach Logo oder Maskottchen. QR-Codes verwenden das QR-Logo in der Mitte, mit Maskottchen als Fallback.
         </div>

@@ -488,6 +488,11 @@ async def web_manifest():
         ],
     }
     icons = []
+    # Die erzeugten PNG-Größen des Standard-Favicons (#2073) zuerst - in genau der Größe, die sie angeben.
+    sized = branding.get("brand_icons") or {}
+    for size, purpose in (("192", "any"), ("512", "any maskable")):
+        if sized.get(size):
+            icons.append({"src": sized[size], "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose})
     # App-Symbole sind Rasterbilder: ein SVG-Favicon kommt als seine PNG-Fassung (#1952).
     sources = [branding.get("favicon_light_url") or "/assets/brand/tls-favicon-light.png", branding.get("favicon_dark_url") or "/assets/brand/tls-favicon-dark.png", icon]
     for src in [raster_url(value) for value in sources]:

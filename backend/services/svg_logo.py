@@ -1,9 +1,9 @@
 """Logos als SVG (#1952): sicher bereinigt, scharf im Web, als PNG für alles, was kein SVG kann.
 
 Die Bereinigung ist der gemeinsame Baustein ``services/svg_safe.py`` (#2069, auch für die Shop-Motive): Positivliste,
-``defusedxml``, Grenzen und das Zeichnen mit ``resvg`` in einem eigenen Prozess. Das Branding nutzt ihn bis zum Umbau der
-Logo-Felder (#2073) **nachsichtig** (``strict=False``): Gefährliches fällt still weg, der Rest bleibt. Gespeichert wird
-nur die neu geschriebene Fassung, nie die hochgeladene Datei.
+``defusedxml``, Grenzen und das Zeichnen mit ``resvg`` in einem eigenen Prozess. Seit dem Umbau der Logo-Felder (#2073)
+**streng**: Gefährliches lehnt das Logo mit Meldung ab. Gespeichert wird nur die neu geschriebene Fassung, nie die
+hochgeladene Datei.
 
 Hier steht, was nur die Logos brauchen: Zuschnitt auf das Sichtbare, die Rasterfassung (PNG neben dem SVG, gleicher
 Name) für Mails, PDF, Teilen-Bilder, Discord, Favicons und die App (``raster_url``) und die Regel „SVG nur in
@@ -43,12 +43,13 @@ SVG_UPLOAD_RATE_WINDOW_SECONDS = _int_env("SVG_UPLOAD_RATE_WINDOW_SECONDS", 3600
 
 # Kopfzeilen beim Ausliefern (Backend und nginx): kein Raten des Typs, und wird die Datei direkt geöffnet, darf darin
 # nichts laden oder laufen - nur Zeichnen und Stil.
-SERVE_CSP = "default-src 'none'; style-src 'unsafe-inline'"
+SERVE_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 SERVE_HEADERS = {"Content-Security-Policy": SERVE_CSP, "X-Content-Type-Options": "nosniff"}
 
 FIELD_REFUSED = "SVG geht nur in Logo-Feldern. Für Fotos, Banner und Profilbilder bitte PNG, JPG oder WebP."
-# Das Branding bleibt bis #2073 nachsichtig: Gefährliches fällt weg, statt das Logo abzulehnen.
-STRICT = False
+# Streng seit #2073: Skript, Ereignisse, eingebettetes HTML, Verweise nach außen oder ein Pixelbild lehnen das Logo ab
+# (mit Meldung, was gefunden wurde), statt still entfernt zu werden.
+STRICT = True
 
 
 def sanitize(data: bytes) -> CleanSvg:
@@ -174,7 +175,7 @@ def client_is_app(headers) -> bool:
 # Spur und Saison einer Serie.
 LOGO_FIELDS = frozenset({
     "logo_url", "logo_dark_url", "logo_light_url", "mascot_url", "qr_logo_url",
-    "favicon_url", "favicon_light_url", "favicon_dark_url",
+    "favicon_url", "favicon_light_url", "favicon_dark_url", "logo_wide_url", "logo_tall_url",
 })
 
 

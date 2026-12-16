@@ -1,6 +1,7 @@
 """Logos als SVG (#1952): Bereinigung über eine Positivliste, Grenzen, Rasterfassung und die PNG-Adresse für Stellen
 ohne SVG. Das Testkorpus unten enthält bösartige Dateien; jede wird bereinigt oder abgelehnt. Ein harmloses Logo bleibt
-optisch gleich (Vergleich der Rasterbilder)."""
+optisch gleich (Vergleich der Rasterbilder). Seit #2073 lehnt der Logo-Upload Gefährliches ab (streng); die
+nachsichtige Bereinigung bleibt als zweite Schicht und wird hier weiter mit ``strict=False`` geprüft."""
 import io
 import json
 import pathlib
@@ -96,9 +97,21 @@ FORBIDDEN = ("script", "onload", "onclick", "onmouseover", "javascript", "boese.
              "<a ", "\\")
 
 
+def lenient_text(data: bytes) -> str:
+    return svg_safe.sanitize(data, strict=False).data.decode("utf-8")
+
+
+# Eine Rekursion über interne Verweise ist nichts Gefährliches im Sinne der strengen Prüfung - sie löst die Bereinigung.
+@pytest.mark.parametrize("name", sorted(set(CLEANED) - {"Rekursion über use"}))
+def test_malicious_svg_is_refused_by_the_logo_upload(name):
+    with pytest.raises(svg_logo.SvgRejected) as caught:
+        svg_logo.sanitize(CLEANED[name])
+    assert caught.value.code == "unsafe" and caught.value.findings
+
+
 @pytest.mark.parametrize("name", sorted(CLEANED))
 def test_malicious_svg_is_cleaned_and_keeps_only_the_harmless_drawing(name):
-    text = clean_text(CLEANED[name])
+    text = lenient_text(CLEANED[name])
     lowered = text.lower()
     for word in FORBIDDEN:
         assert word not in lowered, f"{name}: „{word}“ steht noch drin"
@@ -108,7 +121,7 @@ def test_malicious_svg_is_cleaned_and_keeps_only_the_harmless_drawing(name):
 
 
 def test_style_block_keeps_safe_rules_and_drops_everything_else():
-    text = clean_text(CLEANED["style mit @import"])
+    text = lenient_text(CLEANED["style mit @import"])
     assert ".a{fill:#23AAE1}" in text
     assert ".b{" not in text  # nichts Erlaubtes übrig
 
@@ -171,7 +184,9 @@ def test_viewbox_comes_from_width_and_height_or_the_file_is_refused():
     assert "viewBox" in rejected(svg(RECT, attrs='viewBox="0 0 0 10"'))
 
 
-def test_nothing_visible_after_cleaning_is_refused():
+def test_nothing_visible_after_cleaning_is_refused(monkeypatch):
+    assert "Skript" in rejected_drawing(svg("<script>alert(1)</script>"))
+    monkeypatch.setattr(svg_logo, "STRICT", False)
     assert "nichts Sichtbares" in rejected_drawing(svg("<script>alert(1)</script>"))
     image_only = svg('<image href="https://boese.example/logo.png" width="100" height="60"/>')
     assert "nichts Sichtbares" in rejected_drawing(image_only)

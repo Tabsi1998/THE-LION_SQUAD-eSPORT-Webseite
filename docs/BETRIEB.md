@@ -443,11 +443,13 @@ Die Grenzen liest das Web über `GET /api/uploads/limits` (#2122) – das Bildfe
 die `VITE_MAX_…`-Werte gelten nur, bis die Antwort da ist. `MEDIA_CLEANUP_MIN_AGE_HOURS` (24, mindestens 1): „Ungenutzte
 löschen“ in der Mediathek lässt jüngere Dateien in Ruhe, weil das Formular dazu vielleicht noch offen ist.
 
-**SVG-Logos (#1952):** Logo-Felder nehmen SVG an – nur über die Logo-Uploads (`/api/uploads/logo`, `/sponsor-logo`,
-`/team-logo` für die Leitung eines Teams). Das Backend bereinigt die Datei beim Hochladen (Positivliste, `defusedxml`)
+**SVG-Logos (#1952, streng seit #2073):** Logo-Felder nehmen SVG an – nur über die Logo-Uploads (`/api/uploads/logo`,
+`/sponsor-logo`, `/team-logo` nur für Admins und die Turnierleitung). Das Backend lehnt Gefährliches mit Meldung ab und
+bereinigt den Rest beim Hochladen (Positivliste, `defusedxml`)
 und zeichnet sie **einmal** zur PNG-Fassung daneben (`resvg-py`, ohne Systembibliothek) – in einem eigenen Prozess mit
 Zeit- und Speichergrenze, höchstens ein Bild zugleich. Eine SVG-Adresse lässt sich nur in Logo-Feldern speichern.
-Ausgeliefert wird das SVG mit eigener, strenger Content-Security-Policy (`frontend/nginx.conf` und Backend); die App
+Ausgeliefert wird das SVG mit eigener, strenger Content-Security-Policy samt `sandbox` (`frontend/nginx.conf` und
+Backend); die App
 (erkannt an ihrer Kennung) bekommt bei Abrufen die PNG-Fassung. Grenzen und Stellschrauben (Backend, z. B. in
 `docker-compose.override.yml`): `MAX_SVG_UPLOAD_MB` (2), `SVG_MAX_ELEMENTS` (4000), `SVG_MAX_PATH_NUMBERS` (100000),
 `SVG_RASTER_PX` (2000), `SVG_RASTER_TIMEOUT_SECONDS` (5), `SVG_RASTER_MEMORY_MB` (512), `SVG_RASTER_CONCURRENCY` (1),
@@ -457,6 +459,10 @@ Ausgeliefert wird das SVG mit eigener, strenger Content-Security-Policy (`fronte
 Bereinigung und Zeichnen sind ein gemeinsamer Baustein mit den Shop-Motiven (`backend/services/svg_safe.py`, #2069;
 Beschreibung in [SHOP.md](SHOP.md#motive-2069)). Für Druckgrößen dort zusätzlich: `SVG_PRINT_TIMEOUT_SECONDS` (30),
 `SVG_PRINT_MEMORY_MB` (1536), `SVG_MAX_RASTER_SIDE` (20000 px), `SVG_MAX_RASTER_MEGAPIXELS` (60).
+Aus Logo und Maskottchen leitet `backend/services/brand_logos.py` (#2073) beim Speichern des Brandings Hell-Variante,
+Favicons (samt PNG-Größen in `brand_icons`), QR-Logo und Teilen-Banner ab; was automatisch kam, steht in `brand_auto`,
+jeder andere Wert gilt als eigene Datei. Neu erzeugt wird nur, wenn sich die Quellen ändern
+(`POST /api/settings/branding/logos/derive` erzwingt es).
 
 Beim Lesen eines Uploads legt FastAPI die Datei zuerst in `TMPDIR` ab (#2548). Im Backend-Container ist `/tmp` ein tmpfs mit nur 128 MB; `TMPDIR` zeigt deshalb auf das eigene Volume `upload_spool` (`/app/backend/spool`). Ohne das scheitert jedes Video über rund 128 MB mit „There was an error parsing the body“. Nach dem Einspielen legt `docker compose up -d --build backend` das Volume an. Die Dateien darin löscht FastAPI nach jedem Upload selbst.
 

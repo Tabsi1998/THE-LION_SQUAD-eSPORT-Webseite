@@ -72,23 +72,46 @@ Für eine neue Website in dieser Reihenfolge:
 | **Akzentfarbe (HEX)** | siehe 3.2 |
 | **Domain**, **Zeitzone**, **Kontakt E-Mail** | Grunddaten der Website |
 | **Countdown ab … Tagen vorher** | Ab wann die Website bei Terminen zählt („in 13 Tagen“, am Vortag „morgen 14:00“, am Tag selbst „heute 14:00“ bzw. „in 45 Minuten“). Davor steht bis 60 Tage das Datum („Sa 14. November“), noch weiter weg nur der Monat („im März“). Der große Countdown auf der Startseite erscheint nur innerhalb dieser Tage. Leer = 14 Tage, erlaubt 1 bis 60 |
-| **Standard-Logo** | Das Logo, wenn nichts Spezielleres hinterlegt ist |
-| **Logo auf dunklem Hintergrund** / **auf hellem Hintergrund** | Zwei Fassungen für dunkle und helle Flächen |
-| **Standard SEO-/Teilen-Banner** | Das Bild, das beim Teilen eines Links erscheint, wenn die Seite kein eigenes Bild hat |
-| **Maskottchen** | Der Löwe als Zweitbild und Rückfall für das Logo |
-| **QR-Logo** | Das Bild in der Mitte der QR-Codes (sonst das Maskottchen) |
-| **Standard-Favicon**, **Favicon für hellen Modus**, **Favicon für dunklen Modus** | Das kleine Symbol im Browser-Tab |
+| **Logos** | siehe unten: ein Logo-Paar plus Maskottchen, der Rest entsteht von selbst |
 | **Play-Store-Link (LionsAPP)**, **App-Store-Link (LionsAPP, iOS)** | Erst eintragen, wenn die App dort öffentlich ist. Dann zeigen Fußzeile und Startseite die Abzeichen. Ohne Link steht im Fuß „bald im App Store“ |
+
+**Logos (#2073).** Im Block **Logos** ladet ihr nur hoch:
+
+| Feld | Wofür |
+| --- | --- |
+| **Logo für dunklen Hintergrund** | Das Hauptlogo mit weißen Linien, am besten als SVG |
+| **Maskottchen** | Der Löwe allein, als SVG |
+| **Logo „quer“**, **Logo „hoch“** | Optional; „quer“ nimmt das Teilen-Banner, sonst das Logo oben |
+| **Linienfarbe für hellen Hintergrund** | Ersetzt Weiß in der hellen Fassung (leer = fast Schwarz) |
+
+Beim **Speichern** erzeugt die Website im Block **Automatisch abgeleitet**, jeweils mit Vorschau auf dunklem und hellem
+Grund:
+
+| Feld | Entsteht aus |
+| --- | --- |
+| **Standard-Logo** | dem Logo für dunklen Hintergrund |
+| **Logo für hellen Hintergrund** | demselben SVG, Weiß wird zur Linienfarbe (nur aus einem SVG) |
+| **Standard-Favicon** | dem Maskottchen auf einem Kreis in der Vereinsfarbe, dazu PNG in 16, 32, 180, 192 und 512 Pixeln (180 für iPhone/iPad) |
+| **Favicon für dunklen Modus** / **für hellen Modus** | dem Maskottchen bzw. dem umgefärbten Maskottchen |
+| **QR-Logo** | wie das Standard-Favicon |
+| **Standard SEO-/Teilen-Banner** | 1200 × 630 aus dem Logo und der Vereinsfarbe |
+
+Jedes Feld lässt sich mit **Eigene Datei verwenden** überschreiben – dann steht dort **Eigene Datei**, und sie hat
+Vorrang. **Zurück auf automatisch** und Speichern holt die erzeugte Fassung zurück. Ändert ihr Logo, Maskottchen oder
+Vereinsfarbe, entstehen nur die automatischen Felder neu; **Neu erzeugen** macht das auf Knopfdruck. Mails, PDF und
+Druck, TV, App, QR-Codes und das App-Symbol der Website nehmen diese Felder. Die Symbole der LionsAPP selbst (Splash,
+App-Icon) gehören zum App-Bau und ändern sich hier nicht.
 
 **Logos am besten als SVG**, sonst als PNG mit durchsichtigem Hintergrund. Ein SVG ist in jeder Größe scharf – ihr müsst
 nicht über Pixel nachdenken. Das gilt für alle Logo-Felder: Standard-Logo, die beiden Logo-Fassungen, Maskottchen,
-QR-Logo und die Favicons, dazu Sponsoren, Partner, Spiele, das Logo je Spur und Saison und Teams. Ein Teamlogo als SVG
-lädt die Leitung des Teams beim **Bearbeiten** hoch; ein neues Team startet mit einem Bild. Fotos, Banner, Profilbilder,
+QR-Logo und die Favicons, dazu Sponsoren, Partner, Spiele, das Logo je Spur und Saison und Teams. SVG laden nur
+Admins hoch; die Leitung eines Teams lädt das Teamlogo als PNG, JPG oder WebP. Fotos, Banner, Profilbilder,
 das Kopfbild eines Events und die Galerie bleiben bei PNG, JPG und WebP – eine SVG-Adresse lässt sich dort auch nicht
 eintragen.
 
-- **Beim Hochladen** prüft die Website das SVG und speichert nur eine bereinigte Fassung: nur Formen, Pfade, Text und
-  Verläufe, nichts, was nachlädt oder ausführt. Leere Ränder schneidet sie ab. Ein SVG darf höchstens 1 MB groß sein;
+- **Beim Hochladen** prüft die Website das SVG streng und speichert nur eine bereinigte Fassung: nur Formen, Pfade und
+  Verläufe. Enthält die Datei Skripte, eingebettetes HTML, Verweise nach außen, Schrift als Text oder ein Pixelbild,
+  lehnt sie sie ab und sagt, was sie gefunden hat („kein echtes Vektor-SVG“ bei einem Pixelbild). Ein SVG darf höchstens 1 MB groß sein;
   ein sehr aufwendiges SVG lehnt sie ab („zu aufwendig zum Zeichnen“) – dann vereinfachen oder als PNG hochladen.
 - **Unter dem Feld** steht das Logo auf hellem und dunklem Grund – so seht ihr gleich, ob es auf beiden trägt.
 - **Wo kein SVG geht** (E-Mails, PDF und Druck, das Bild beim Teilen, Discord, Favicon und App), nimmt die Website
@@ -101,10 +124,6 @@ eintragen.
 Raster-Bilder (PNG, JPG, WebP) dürfen bis zur Größe unter dem Feld haben; ein Logo als PNG mindestens 512 × 512 Pixel,
 damit es auf dem Handy scharf bleibt. Ein Bild könnt ihr neu hochladen oder aus den schon hochgeladenen Medien wählen
 (Verwaltung unter **Admin → Content → Medien**).
-
-**Favicon aus dem Logo erzeugen:** Der Knopf **Aus Logo und Akzentfarbe erzeugen** macht ein Standard-Favicon: das weiße
-Logo auf einem Kreis in der Akzentfarbe. Das lohnt sich, wenn ihr nur ein Favicon für dunklen Modus habt, das auf
-hellen Tableisten unsichtbar wäre (dann warnt die Seite orange).
 
 **Hinweisleisten** (Abschnitt „Banner-Manager“): **Neuer Banner**, dann **Interner Titel**, **Text**, **Stil** (Info,
 Live, Warnung, Erfolg), **Design** (Neon, Signal, Minimal), **Animation** (Lauftext oder Statisch), **Position**
