@@ -226,7 +226,8 @@ Rollen, die der Bot anlegt, sind es.
 
 - **Reiter „Meldungen“ → „Vorschau: so sehen die Meldungen aus“** zeigt jede Meldungsart so, wie sie
   im Discord aussieht, mit dem Kanal, in den sie ginge – und schickt sie auf Wunsch in den
-  Testkanal.
+  Testkanal. Seit #2785 im Vereinsstil (Löwe, Fußzeile, Uhrzeit) und auch für das Bracket (laufend und
+  Endstand) und die Liga-Meldungen (Spieltag fertig, Saisonende).
 - **Reiter „Server“ → „Prüfen“** sagt je Server, ob der Bot da ist und welche Rechte fehlen.
 - Im Formular jeder News und jedes Events zeigt **„So sieht die Meldung aus“**, ob und wohin sie
   ginge – oder warum nicht.

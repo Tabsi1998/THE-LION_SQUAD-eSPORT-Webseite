@@ -59,6 +59,11 @@ def wording_problems(text: str | None) -> list[str]:
     return [message for pattern, message in WORDING_RULES if pattern.search(value)]
 
 
+def brand_wording(text: str | None) -> str:
+    """Werte von der Website (z. B. die Erfolgsgruppe „Fast Lap“) in der Sprache der Markenlinie für Discord."""
+    return WORDING_RULES[2][0].sub(FAST_LAP, str(text or ""))
+
+
 def logo_url(base_url: str | None) -> str | None:
     """Der Löwe unter der öffentlichen Adresse der Website - ohne Adresse kein Bild (Discord lädt nur volle Adressen)."""
     base = (base_url or "").rstrip("/")

@@ -673,7 +673,7 @@ def sample(kind: str, origin: str) -> tuple[dict, list[dict]]:
             rows = [{**row, "medal": medal, "rank": str(rank), "name": name, "points": points}
                     for rank, (medal, name, points) in enumerate([("🥇", "Paula", "120,5"), ("🥈", "Leon", "80"), ("🥉", "Mira", "64")], start=1)]
         elif kind == "rank_up":
-            rows = [row, {**row, "name": "Leon", "rang_name": "Rudel", "rang_emoji": "{emoji:rang_03_rudel}", "level": "10"}]
+            rows = [row, {**row, "name": "Leon", "rang_name": "Jäger", "rang_emoji": "{emoji:rang_04_jaeger}", "level": "15"}]
         elif kind == "events":
             rows = [row, {**row, "icon": "📅", "date": "Sa, 10.10.2026 · 19:00 Uhr", "name": "LAN-Party", "link": f"{origin}/events/lan-party", "kind": "Event", "state": "Plätze frei"}]
     if kind == "stream_live":
