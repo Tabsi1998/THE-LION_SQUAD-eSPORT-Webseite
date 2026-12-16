@@ -106,7 +106,7 @@ die Zwei-Faktor-Anmeldung bestätigt ist (Moderation ausgenommen).
 
 | Gruppe | Einträge (Bereich) |
 | --- | --- |
-| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) |
+| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) |
 | **Verein** | Vereinsdaten (Vereinsverwaltung: Stammdaten und Kontakt; System: auch Rechtstexte) · Über uns, Sponsoren, Partner, Referenzen, Serien (Redaktion) · Vorstand, Kontakt-Inbox (Vereinsverwaltung) |
 | **Mitglieder** | Mitglieder (mit dem Reiter Öffentliche Profile), Bewerbungen, Mitgliedervorteile, Dokumente, Einlass (Versammlung), Alle Benutzer (Vereinsverwaltung) · Dolibarr (Vereinsverwaltung, System) |
 | **Finanzen** | Finanzübersicht (Finanzen) |
@@ -432,6 +432,28 @@ Gut zu wissen:
 - **Search Console** hinkt zwei bis drei Tage hinterher. Die **Verfügbarkeit** gibt es ab dem Tag der Einrichtung.
 - Die Reichweite eines einzelnen Sponsors mit Bericht steht weiter unter Verein → Sponsoren. Suche, Turniere und App aus dieser
   Statistik stehen dort im Sponsoring-Bericht als **Reichweite des Vereins** (#3122), nur als Auskunft.
+
+### 3.12 Mediadaten: ein Blatt für Gespräche mit neuen Sponsoren
+
+**Wo:** Admin → Übersicht → **Mediadaten**. Mit dem Bereich Vereinsverwaltung oder Redaktion.
+
+Ein PDF auf einer Seite A4 mit den Zahlen des Vereins: Mitglieder, Discord, Events und Turniere, Teilnehmer vor Ort,
+Reichweite, Spiele und Erfolge. **Nur Auskunft** – keine Pakete, keine Preise. Die Zahlen kommen bei jedem Abruf frisch
+aus der Website, gespeichert wird nur deine Auswahl.
+
+1. **Zeitraum** wählen: dieses Jahr (Vorgabe), letztes Jahr, letzte 12 Monate oder frei (höchstens ein Jahr).
+2. **Schalter** für jeden Wert. „keine Daten“ heißt: Der Wert fehlt gerade auf dem Blatt, auch wenn er eingeschaltet ist.
+3. **Kurzbeschreibung**, **Ansprechperson** (Funktion, kein Name) und Mail eintragen. Ohne Mail nimmt das Blatt die der
+   Vereinsdaten.
+4. **Social-Kanäle** von Hand: Kanal, Follower, Datum. Einträge älter als 90 Tage erscheinen nicht.
+5. **Speichern**, dann zeigt die **Vorschau** das Blatt. **PDF laden** holt die Datei für das Gespräch.
+
+Gut zu wissen:
+
+- Große Zahlen sind **abgerundet** („über 1.000“), nie aufgerundet. Was 0 ist, erscheint nicht.
+- **Sponsorenflächen** ist die Summe über alle Sponsoren. Einzelne Sponsoren stehen nie auf dem Blatt.
+- **Website-Aufrufe** fehlen noch: Die Statistik sammelt sie erst mit Teil 2 (#3090).
+- Passt nicht alles auf die Seite, fallen zuerst die Erfolge weg, dann das Diagramm.
 
 ## 4. Wenn etwas nicht klappt
 

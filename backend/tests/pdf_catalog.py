@@ -212,6 +212,36 @@ def _sponsor_report(info_only: bool = False) -> dict:
     )
 
 
+def mediadaten_sheet(kind: str = "voll") -> dict:
+    """Mediadaten-Blatt (#1956) mit erfundenen Zahlen: ``voll``, ``wenig`` oder ``uebervoll`` (alles, lange Namen)."""
+    from datetime import date
+
+    from services import mediadaten
+
+    data = {"start": "2026-01-01", "end": "2026-12-16", "members": 138, "discord": 1284, "events": 36, "onsite": 1215,
+            "search": {"impressions": 212_400, "measured_since": "2025-06-01"}, "sponsor_views": 96_300, "tv_minutes": 18_900,
+            "app_devices": 214,
+            "years": [{"year": 2023, "count": 9, "onsite": 260}, {"year": 2024, "count": 17, "onsite": 540},
+                      {"year": 2025, "count": 28, "onsite": 910}, {"year": 2026, "count": 36, "onsite": 1215}],
+            "games": ["EA SPORTS FC 26", "Rocket League", "Mario Kart", "F1 25", "Valorant", "Tekken 8"],
+            "honours": ["12 Podestplätze bei externen Turnieren", "3 Siege", "über 50 Teilnahmen an externen Turnieren"]}
+    settings = {"intro": "Gemeinnütziger eSports-Verein mit Turnieren vor Ort und online, eigener Liga und einer offenen Community.",
+                "hidden": [], "contact_role": "Sponsoring im Vorstand", "contact_email": "sponsoring@beispiel.at",
+                "social": [{"channel": "Stream", "followers": 2310, "day": "2026-12-01"},
+                           {"channel": "Instagram", "followers": 1160, "day": "2026-12-01"}]}
+    if kind == "wenig":
+        data.update(discord=0, search=None, sponsor_views=0, tv_minutes=0, app_devices=0, honours=[],
+                    years=[{"year": 2026, "count": 6, "onsite": 118}], games=["EA SPORTS FC 26", "Mario Kart"], members=42, events=6, onsite=118)
+        settings.update(social=[], intro="")
+    elif kind == "uebervoll":
+        data["games"] = [f"Sehr langer Spielname mit Untertitel Nummer {i}" for i in range(10)]
+        settings["social"] = [{"channel": f"Kanal mit sehr langem Namen {i}", "followers": 1000 + i, "day": "2026-12-01"} for i in range(8)]
+        settings["intro"] = "Langer Text " * 40
+    club = {"name": "THE LION SQUAD - eSPORTS", "address": ["Beispielgasse 1", "1234 Musterort"], "zvr": "000000000",
+            "email": "kontakt@beispiel.at", "web": "lionsquad.at"}
+    return mediadaten.document(data, mediadaten.clean_settings(settings), club, now=date(2026, 12, 16))
+
+
 def builders() -> dict[str, Callable[[], bytes]]:
     """Name der Vorschau -> baut das PDF. Neue PDFs gehören hier hinein; der Stil-Test vermisst sonst den Baustein."""
     import pdf_service as p
@@ -286,6 +316,8 @@ def builders() -> dict[str, Callable[[], bytes]]:
         "sponsor-bericht-auskunft": lambda: p.pdf_sponsor_report(
             _sponsor_report(info_only=True), pdf_branding=BRANDING
         ),
+        "mediadaten": lambda: p.pdf_mediadaten(mediadaten_sheet("voll"), pdf_branding=BRANDING),
+        "mediadaten-wenig": lambda: p.pdf_mediadaten(mediadaten_sheet("wenig"), pdf_branding=BRANDING),
         "sponsor-bericht": lambda: p.pdf_sponsor_report(
             _sponsor_report(), pdf_branding=BRANDING
         ),
