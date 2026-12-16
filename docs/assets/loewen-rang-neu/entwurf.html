@@ -1,0 +1,538 @@
+<!doctype html>
+<!-- Entwurf #2755: Löwen-Rang neu. Nur Gestaltung, kein Produktivcode.
+     Öffnen über einen lokalen Server im Repo-Wurzelordner (WebGL braucht http, file:// fällt auf den CSS-Wechsel zurück):
+       python -m http.server 8765   →   http://localhost:8765/docs/assets/loewen-rang-neu/entwurf.html
+     Ansichten: ?s=rahmen | ?s=aufstieg&r=9 (&t=0.5 friert ein, &gl=0 ohne WebGL, &calm=1 Bewegung reduzieren)
+                ?s=level | ?s=prestige | ?s=fps (misst alle 11 Aufstiege). &clean=1 blendet die gelben Anmerkungen aus. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf #2755 – Löwen-Rang neu</title>
+<style>
+@font-face { font-family: Outfit; src: url(../../../frontend/public/fonts/outfit-latin-wght-6c18d579.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Rajdhani; src: url(../../../frontend/public/fonts/rajdhani-latin-700-941ae208.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: Unbounded; src: url(../../../frontend/public/fonts/unbounded-latin-800-fe6d4ea7.woff2) format("woff2"); font-weight: 800; }
+:root {
+  --brand: rgb(35 170 225); --honor: rgb(255 215 0); --muted: rgb(180 180 189); --quiet: rgb(142 142 153);
+  --s0: #0A0A0A; --s1: #121214; --s2: #18181C; --s3: #1F1F24;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--s0); color: #F4F4F6; font: 15px/1.5 Outfit, system-ui, sans-serif; }
+body { padding: 32px; }
+h1 { font: 800 22px/1.2 Unbounded, sans-serif; margin: 0 0 4px; letter-spacing: .01em; }
+h2 { font: 700 15px/1.2 Outfit; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 36px 0 14px; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+.note { background: #FFE45C; color: #111; font-size: 12px; line-height: 1.35; padding: 6px 9px; border-radius: 6px; max-width: 360px; margin-top: 8px; }
+.clean .note { display: none; }
+.num { font-family: Rajdhani, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { body { padding: 16px; } h1 { font-size: 18px; } }
+
+/* ---------- Löwen-Rahmen: eine Komponente ---------- */
+.lr { position: relative; width: var(--size); height: var(--size); flex: none; isolation: isolate; }
+.lr-photo { position: absolute; border-radius: 50%; overflow: hidden;
+  left: calc(var(--left) * var(--size)); top: calc(var(--top) * var(--size));
+  width: calc(var(--fit) * var(--size)); height: calc(var(--fit) * var(--size));
+  background: radial-gradient(120% 90% at 30% 20%, var(--av1, #2A3B48), var(--av2, #101418)); display: grid; place-items: center;
+  font: 800 calc(var(--fit) * var(--size) * .34)/1 Unbounded; color: rgba(255,255,255,.82); }
+.lr-art { position: absolute; pointer-events: none;
+  width: calc(var(--F) * var(--size)); height: calc(var(--F) * var(--size));
+  left: calc((var(--left) + var(--fit) / 2) * var(--size) - var(--F) * var(--size) / 2 + var(--ox) * var(--size));
+  top: calc((var(--top) + var(--fit) / 2) * var(--size) - var(--F) * var(--size) / 2 + var(--oy) * var(--size)); }
+.lr-art img { width: 100%; height: 100%; display: block; }
+.lr-plate { position: absolute; left: 50%; bottom: calc(var(--size) * -.02); transform: translateX(-50%);
+  background: #0D0D10; border: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); border-radius: 999px;
+  padding: 1px 9px 0; font: 700 calc(max(12px, var(--size) * .07))/1.4 Rajdhani; color: var(--rc); white-space: nowrap; }
+/* Unter 40 px: Ring in Rangfarbe mit Level-Zahl. Keine Grafik, keine Leiste, kein Fortschritts-Ring. */
+.lr--ring .lr-art, .lr--ring .lr-plate { display: none; }
+.lr--ring .lr-photo { left: 0; top: 0; width: 100%; height: 100%; box-shadow: inset 0 0 0 max(2px, calc(var(--size) * .08)) var(--rc); font-size: calc(var(--size) * .34); }
+.lr--ring .lr-lvl { position: absolute; right: -3px; bottom: -3px; min-width: calc(var(--size) * .55); height: calc(var(--size) * .55); min-height: 12px;
+  padding: 0 3px; border-radius: 999px; background: var(--rc); color: #0A0A0A; font: 700 max(10px, calc(var(--size) * .4))/1 Rajdhani;
+  display: grid; place-items: center; box-shadow: 0 0 0 2px var(--s0); }
+.lr:not(.lr--ring) .lr-lvl { display: none; }
+
+.row { display: flex; flex-wrap: wrap; gap: 28px 22px; align-items: flex-end; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cap { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.3; }
+.cap b { color: #F4F4F6; font-weight: 600; display: block; }
+
+/* ---------- Bühne Rang-Aufstieg ---------- */
+.stage { position: relative; width: min(100%, 980px); aspect-ratio: 16 / 10; margin: 0 auto; border-radius: 20px; overflow: hidden;
+  background: radial-gradient(70% 70% at 50% 42%, #15161A 0%, #08080A 70%); isolation: isolate; }
+@media (max-width: 600px) { .stage { aspect-ratio: 9 / 15; border-radius: 16px; } }
+.st-dim { position: absolute; inset: 0; background: radial-gradient(55% 45% at 50% 42%, var(--rc) 0%, transparent 70%); opacity: 0; }
+.st-cam { position: absolute; left: 50%; top: 42%; width: var(--box); height: var(--box); margin: calc(var(--box) / -2) 0 0 calc(var(--box) / -2); will-change: transform; }
+.st-cam .lr { position: absolute; inset: 0; }
+.st-old, .st-new { position: absolute; inset: 0; will-change: opacity, transform; }
+.st-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.st-glow { position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(closest-side, var(--rc), transparent); opacity: 0; mix-blend-mode: screen; will-change: opacity, transform; }
+.st-ring { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; margin: -50% 0 0 -50%; border-radius: 50%;
+  border: 3px solid var(--rc); box-shadow: 0 0 24px var(--rc), inset 0 0 24px var(--rc); opacity: 0; will-change: opacity, transform; }
+.st-shock { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; margin: -50% 0 0 -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--rc) 55%, white) 70%, transparent 78%); opacity: 0; }
+.st-rays { position: absolute; left: 50%; top: 42%; width: max(260%, 160vh); aspect-ratio: 1; transform: translate(-50%, -50%); opacity: 0;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 70%, white) 0deg 2.2deg, transparent 2.2deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 18%, transparent 70%); mask: radial-gradient(closest-side, #000 18%, transparent 70%); mix-blend-mode: screen; }
+.st-spark { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%;
+  background: color-mix(in srgb, var(--rc) 50%, white); box-shadow: 0 0 10px 2px var(--rc); opacity: 0; will-change: transform, opacity; }
+.st-sheen { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.75) 50%, transparent 62%) no-repeat; background-size: 100% 100%;
+  -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat; }
+.st-text { position: absolute; left: 0; right: 0; top: 71.5%; text-align: center; }
+@media (max-width: 600px) { .st-text { top: 70%; } }
+.st-kicker { font: 700 12px/1 Outfit; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); opacity: 0; }
+.st-name { font: 800 clamp(26px, 4.2vw, 44px)/1.15 Unbounded; color: var(--rc); margin-top: 10px; letter-spacing: .02em; }
+.st-name span { display: inline-block; opacity: 0; will-change: transform, opacity; }
+.st-meta { margin-top: 6px; color: var(--muted); font-size: 14px; opacity: 0; }
+.st-btn { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); opacity: 0; background: var(--brand); color: #0A0A0A; border: 0;
+  border-radius: 12px; padding: 11px 26px; font: 700 15px Outfit; }
+.st-badge { position: absolute; left: 16px; top: 14px; font: 600 12px Outfit; color: var(--muted); background: rgba(255,255,255,.06); padding: 4px 10px; border-radius: 999px; }
+.st-badge b { color: #fff; }
+
+/* Bildfolge */
+.seq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 600px) { .seq { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Prestige ---------- */
+.pgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+@media (max-width: 900px) { .pgrid { grid-template-columns: 1fr; } }
+.pcard { background: var(--s1); border-radius: 16px; padding: 18px 16px 16px; position: relative; overflow: hidden; }
+.pcard h3 { margin: 0; font: 800 14px/1.2 Unbounded; }
+.pcard .lvl { font-size: 12px; color: var(--muted); }
+.pcard ul { margin: 10px 0 0; padding-left: 16px; font-size: 13px; color: #D9D9DF; }
+.pcard li { margin: 3px 0; }
+.pcard .hero { display: grid; place-items: center; height: 190px; position: relative; isolation: isolate; }
+
+/* Stufe 1 Sternenkranz: Sterne auf einer Bahn um den Rahmen */
+.p-wreath { position: absolute; inset: -4%; pointer-events: none; }
+.p-wreath { z-index: 3; }
+.p-wreath i { position: absolute; left: 50%; top: 50%; width: var(--st); height: var(--st); margin: calc(var(--st) / -2); color: var(--honor);
+  transform: rotate(var(--a)) translateY(calc(var(--rr) * -1)) rotate(calc(var(--a) * -1)); font-style: normal; font-size: var(--st); line-height: var(--st); text-align: center;
+  color: #FFF4C2; text-shadow: 0 0 1px #000, 0 0 3px #000, 0 0 3px #000, 0 0 10px rgba(255,215,0,1); }
+/* Stufe 2 Nordlicht: Band hinter dem Kopf */
+.p-aurora { position: absolute; inset: -18% -40%; pointer-events: none; z-index: -1; filter: blur(16px); opacity: .9;
+  background: conic-gradient(from 200deg at 50% 60%, transparent 0 10%, rgba(31,208,142,.55) 18%, rgba(35,170,225,.7) 30%, rgba(159,122,234,.55) 42%, transparent 52% 100%); }
+/* Stufe 3 Rudelzeichen: eigenes Zeichen am Rahmen und neben dem Namen */
+.p-sigil { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(160deg, #2A2312, #120F07);
+  box-shadow: inset 0 0 0 1px rgba(255,215,0,.65); color: var(--honor); flex: none; }
+.p-sigil svg { width: 14px; height: 14px; }
+/* Stufe 4 Auftritt: Lichtkante beim Erscheinen */
+.p-entrance { position: relative; overflow: hidden; }
+.p-entrance { background: linear-gradient(90deg, rgba(255,231,160,.09), transparent 55%); }
+.p-entrance::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--sx, 0); width: 2px; background: linear-gradient(180deg, transparent, rgba(255,231,160,.9), transparent); box-shadow: 0 0 14px 3px rgba(255,215,0,.35); }
+/* Stufe 5 Legende */
+.p-legend-name { background: linear-gradient(90deg, #FFE38A, #FFFFFF 45%, #9FE3FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.p-legend-aura { position: absolute; inset: -16%; border-radius: 50%; pointer-events: none; z-index: -1; filter: blur(3px);
+  background: conic-gradient(from 20deg, rgba(255,215,0,.95), rgba(35,170,225,.9), rgba(255,215,0,.15), rgba(35,170,225,.9), rgba(255,215,0,.95));
+  -webkit-mask: radial-gradient(closest-side, transparent 70%, #000 80%, transparent 100%); mask: radial-gradient(closest-side, transparent 70%, #000 80%, transparent 100%); }
+.tag { display: inline-flex; align-items: center; gap: 4px; font: 700 11px/1 Outfit; letter-spacing: .08em; text-transform: uppercase; padding: 4px 7px; border-radius: 6px; background: rgba(255,215,0,.12); color: var(--honor); }
+
+/* Orte: Profil, Start, Liste, Chat */
+.places { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+@media (max-width: 900px) { .places { grid-template-columns: 1fr; } }
+.panel { background: var(--s1); border-radius: 16px; padding: 16px; position: relative; overflow: hidden; isolation: isolate; }
+.panel h4 { margin: 0 0 12px; font: 700 12px Outfit; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.prof { display: flex; gap: 22px; align-items: center; padding: 10px 6px 4px; position: relative; }
+.prof .nm { font: 800 24px/1.15 Unbounded; }
+.prof .rk { color: var(--muted); margin-top: 6px; font-size: 14px; }
+.perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.list { display: flex; flex-direction: column; }
+.li { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: 10px; }
+.li + .li { border-top: 1px solid rgba(255,255,255,.05); }
+.li .who { flex: 1; min-width: 0; }
+.li .who b { font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .who small { color: var(--muted); font-size: 12px; }
+.li .pts { font: 700 18px Rajdhani; color: #fff; }
+.li--legend { box-shadow: inset 3px 0 0 var(--honor); background: linear-gradient(90deg, rgba(255,215,0,.07), transparent 60%); }
+.chat .msg { display: flex; gap: 10px; padding: 7px 4px; align-items: flex-start; }
+.chat .msg .b { font-size: 14px; }
+.chat .msg .b b { font-weight: 600; margin-right: 6px; display: inline-flex; gap: 5px; align-items: center; }
+.chat .msg .b span { color: #D9D9DF; }
+.chat .sys { font-size: 12px; color: var(--muted); padding: 6px 4px 8px 44px; }
+.start-strip { display: flex; gap: 10px; padding-top: 14px; flex-wrap: wrap; }
+.start-strip .cell { width: 104px; }
+.start-strip .cap b { justify-content: center; flex-wrap: wrap; display: flex; gap: 3px; align-items: center; }
+
+/* Level-Effekt */
+.lb { position: relative; display: grid; place-items: center; }
+.lb-pulse { position: absolute; inset: 6%; border-radius: 50%; box-shadow: 0 0 0 3px var(--rc), 0 0 28px 4px var(--rc); }
+.lb-p { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: color-mix(in srgb, var(--rc) 40%, white); box-shadow: 0 0 8px var(--rc); }
+.pips { display: flex; gap: 4px; justify-content: center; }
+.pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--rc); border-radius: 2px; }
+.pips i.on { background: var(--rc); }
+.pips i.new { background: #fff; box-shadow: 0 0 10px var(--rc); transform: rotate(45deg) scale(1.35); }
+table { border-collapse: collapse; font-size: 13px; }
+td, th { padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+if (Q.get("clean") === "1") document.body.classList.add("clean");
+const NAMES = ["Jungtier","Fährte","Rudel","Jäger","Silbermähne","Goldmähne","Löwenhaupt","Brüller","Schwingen","Obsidian","Sonnenlöwe","Löwenkönig"];
+// Rangfarbe = Farbe der Schmiede-Kante, des Lichtrings und des kleinen Rings unter 40 px. Aus den Materialfarben der
+// Signatur (loewenSignaturEngine.js) abgeleitet, auf dunklem Grund mindestens 4,5 : 1.
+const RC = ["#B9C3CF","#8CC8E6","#E58A4C","#D08A4E","#CFE8FF","#FFD700","#FF9F43","#FFB347","#FFE9A8","#FF6A2A","#FFC83D","#23AAE1"];
+const AV = [["#3B2A1E","#140E0A"],["#1E3340","#0B1216"],["#2C2240","#100C18"],["#203A2E","#0A1410"],["#40242A","#160B0E"],["#2E3440","#0E1014"]];
+const key = (r) => String(r).padStart(2, "0");
+const rankOf = (l) => Math.min(12, Math.floor(Math.max(1, Math.min(60, l)) / 5) + 1);
+const span = (r) => [Math.max(1, (r - 1) * 5), r === 12 ? 60 : r * 5 - 1];
+const IMG = (r, w = 640) => `../../../frontend/public/assets/loewen-rang/rang-${key(r)}-${w}.webp`;
+let RING = {};
+
+// Dieselbe Rechnung wie frameFit in frontend/src/lib/loewenRang.js
+function fit(r) {
+  const g = RING[key(r)]; const s = 1 / (2 * g.r); const [L, T, R, B] = g.box;
+  const pad = [(g.cy - T) * s - .5, (R - g.cx) * s - .5, (B - g.cy) * s - .5, (g.cx - L) * s - .5].map((v) => Math.max(0, v));
+  const w = 1 + pad[1] + pad[3], h = 1 + pad[0] + pad[2];
+  const photo = Math.floor(1000 * Math.min(1 / w, 1.15 / h)) / 1000;
+  const artTop = h * photo <= 1 ? (1 - h * photo) / 2 : 1 - h * photo;
+  const P = photo / 2, F = P / g.r;
+  return { photo, left: (1 - w * photo) / 2 + pad[3] * photo, top: artTop + pad[0] * photo, F, ox: (.5 - g.cx) * F, oy: (.5 - g.cy) * F };
+}
+
+/** Der eine Löwen-Rahmen. size in px; unter 40 px wird er zum Ring mit Level-Zahl. */
+function frame(level, size, { initials = "LS", av = 0, plate = false, extra = "", front = "", artOnly = false } = {}) {
+  const r = rankOf(level), f = fit(r), ring = size < 40;
+  const w = size * f.F * (window.devicePixelRatio || 1) > 320 ? 640 : size * f.F > 80 ? 320 : 160;
+  return `<div class="lr${ring ? " lr--ring" : ""}" role="img" aria-label="Level ${level}, Rang ${NAMES[r - 1]}"
+    style="--size:${size}px;--fit:${f.photo};--left:${f.left.toFixed(4)};--top:${f.top.toFixed(4)};--F:${f.F.toFixed(4)};--ox:${f.ox.toFixed(4)};--oy:${f.oy.toFixed(4)};--rc:${RC[r - 1]};--av1:${AV[av % 6][0]};--av2:${AV[av % 6][1]}">
+    ${extra}
+    ${artOnly ? "" : `<div class="lr-photo">${ring ? "" : initials}</div>`}
+    <div class="lr-art"><img src="${IMG(r, w)}" alt="" decoding="async"></div>
+    ${front}
+    ${plate ? `<div class="lr-plate num">${level}</div>` : ""}
+    <div class="lr-lvl num">${level}</div>
+  </div>`;
+}
+const app = document.getElementById("app");
+const note = (t) => `<div class="note">${t}</div>`;
+
+/* ================= Ansicht: Rahmen ================= */
+function viewRahmen() {
+  const sizes = [[285, "Profil", "Desktop"], [220, "Profil", "Handy"], [150, "Karte", ""], [92, "Liste", "Chat, Teilnehmer"], [64, "Podest", ""], [40, "Grenze", "kleinste Grafik"], [32, "Ring", "Kopfzeile, Erwähnung"], [24, "Ring", "Chat-Leiste"], [18, "Ring", "Reaktionen"]];
+  app.innerHTML = `
+  <h1>Löwen-Rahmen: eine Komponente für alles</h1>
+  <p class="sub">Eine Komponente <code>LoewenRahmen</code> ersetzt alle Avatar-Rahmen (Profil, Start, Listen, Chat, Podest, Kopfzeile). Keine Leiste, kein Ring-Balken.</p>
+  <h2>Größen – Rang 9 Schwingen, Level 42</h2>
+  <div class="row">${sizes.map(([s, a, b], i) => `<div class="cell">${frame(42, s, { av: 1, initials: "KT", plate: s >= 150 })}<div class="cap"><b>${s} px · ${a}</b>${b}</div></div>`).join("")}</div>
+  ${note("Ab 40 px die Grafik, darunter der Ring in Rangfarbe mit Level-Zahl. Der Ring ist kein Fortschritt, er ist immer geschlossen.")}
+  <h2>Alle 12 Ränge – Karte 150 px</h2>
+  <div class="row">${NAMES.map((n, i) => { const lv = span(i + 1)[0] + 2; return `<div class="cell">${frame(lv, 150, { av: i, initials: "LS", plate: true })}<div class="cap"><b>${i + 1} · ${n}</b>Level ${span(i + 1).join("–")}</div></div>`; }).join("")}</div>
+  <h2>Alle 12 Ränge – Ring 32 px</h2>
+  <div class="row">${NAMES.map((n, i) => `<div class="cell">${frame(span(i + 1)[0] + 2, 32, { av: i })}<div class="cap">${n}</div></div>`).join("")}</div>
+  ${note("Rangfarbe des Rings = Farbe der Schmiede-Kante beim Aufstieg. Level-Zahl dunkel auf Rangfarbe (min. 4,5 : 1).")}`;
+}
+
+/* ================= Ansicht: Rang-Aufstieg ================= */
+// Dauer: 1500 ms + Rang × 182 ms. Rang 2 = 1864 ms … Rang 12 = 3684 ms.
+const duration = (r) => 1500 + r * 182;
+// Phasen als Anteil der Dauer. Ab Rang 9 kommt vor dem Höhepunkt ein Anhalten dazu (aus der Vorspannung genommen).
+const PH = { pre: [0, .36], hold: [.36, .42], peak: [.36, .62], reveal: [.62, .84], after: [.84, 1] };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const easeIn = (x) => x * x * x;
+// Feder für die Enthüllung: kurz zu groß, dann zurück.
+const spring = (x) => 1 - Math.exp(-6 * x) * Math.cos(9 * x);
+
+const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+// Schmiede-Shader: der neue Rahmen entsteht von unten nach oben. Über der Front glüht der alte Rahmen aus,
+// an der Front eine glühende Kante in Rangfarbe, darunter kühlt das neue Metall von Weißglut auf seine Farbe ab.
+const FS = `precision mediump float; varying vec2 uv;
+uniform sampler2D uOld, uNew; uniform float uP, uT; uniform vec3 uC;
+float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+void main(){
+  vec2 t = vec2(uv.x, 1. - uv.y);
+  vec4 o = texture2D(uOld, t), w = texture2D(uNew, t);
+  float y = uv.y;                                   // 0 unten … 1 oben
+  float wob = (n(vec2(uv.x * 9., uT * 1.7)) - .5) * .09 + (n(uv * 26.) - .5) * .035;
+  float front = mix(-.08, 1.08, uP) + wob;
+  float made = 1. - smoothstep(front - .012, front + .012, y);   // 1 = schon geschmiedet
+  float edge = exp(-abs(y - front) * 46.);
+  float heat = smoothstep(front - .22, front, y) * made;     // frisch geschmiedet = heiß
+  vec3 hot = mix(uC, vec3(1., .97, .9), .55);
+  vec3 nw = mix(w.rgb, hot, heat * .75);
+  float near = 1. - smoothstep(front, front + .3, y);   // alter Rahmen glüht kurz vor der Front aus
+  vec3 ol = o.rgb * (1. - .55 * near) + uC * .35 * near * o.a;
+  float a = mix(o.a * (1. - smoothstep(.9, 1., uP)), w.a, made);
+  vec3 c = mix(ol, nw, made);
+  float ea = edge * max(o.a, w.a);
+  c += uC * ea * 1.6 + vec3(1.) * ea * ea * .6;
+  gl_FragColor = vec4(c * max(a, ea), max(a, ea));
+}`;
+
+function makeGL(canvas, oldImg, newImg, color) {
+  const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = (img, unit) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+  tex(oldImg, 0); tex(newImg, 1);
+  gl.uniform1i(gl.getUniformLocation(pr, "uOld"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uNew"), 1);
+  const c = color.match(/\w\w/g).map((x) => parseInt(x, 16) / 255); gl.uniform3f(gl.getUniformLocation(pr, "uC"), c[0], c[1], c[2]);
+  const uP = gl.getUniformLocation(pr, "uP"), uT = gl.getUniformLocation(pr, "uT");
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const draw = (p, time) => { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(uP, p); gl.uniform1f(uT, time); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+  // Vorwärmen: einmal unsichtbar zeichnen, damit Shader und Texturen beim Höhepunkt schon auf der Grafikkarte liegen.
+  draw(0, 0); gl.finish();
+  const done = () => { const ext = gl.getExtension("WEBGL_lose_context"); ext && ext.loseContext(); };
+  return { draw, done };
+}
+
+async function buildStage(host, r, { gl: useGL = true, calm = false, scale = 1 } = {}) {
+  const prev = r - 1, color = RC[r - 1], level = span(r)[0];
+  const box = Math.round(Math.min(host.clientWidth * (host.clientWidth < 600 ? .64 : .5), host.clientHeight * .56, 380) * scale);
+  // Beide Rahmen auf dieselbe Fläche: das Foto bleibt gleich groß, nur die Grafik wechselt.
+  const fPrev = fit(prev), fNew = fit(r);
+  host.style.setProperty("--rc", color); host.style.setProperty("--box", box + "px");
+  host.style.setProperty("--mask", `url(${IMG(r)})`);
+  const letters = r === 12;
+  const name = NAMES[r - 1];
+  host.innerHTML = `
+    <div class="st-dim"></div>
+    <div class="st-rays"></div>
+    <div class="st-cam">
+      <div class="st-glow"></div>
+      <div class="lr" style="--size:${box}px;--fit:${fNew.photo};--left:${fNew.left};--top:${fNew.top};--av1:#3B2A1E;--av2:#140E0A"><div class="lr-photo">KT</div></div>
+      <div class="st-old">${frame(span(prev)[1], box, { artOnly: true })}</div>
+      <div class="st-new">${frame(level, box, { artOnly: true })}</div>
+      <canvas class="st-gl"></canvas>
+      <div class="st-sheen"></div>
+      <div class="st-ring"></div>
+      <div class="st-shock"></div>
+      ${Array.from({ length: 22 }, () => `<i class="st-spark"></i>`).join("")}
+    </div>
+    <div class="st-text">
+      <div class="st-kicker">Neuer Rang</div>
+      <div class="st-name">${letters ? [...name].map((ch) => `<span>${ch}</span>`).join("") : `<span>${name}</span>`}</div>
+      <div class="st-meta">Rang ${r} · ab Level <span class="num">${level}</span></div>
+    </div>
+    <button class="st-btn" tabindex="-1">Weiter</button>
+    <div class="st-badge">Rang ${prev} → <b>${r}</b> · <span class="num">${calm ? 400 : duration(r)}</span> ms${calm ? " · Bewegung reduzieren" : ""}</div>`;
+  const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
+  // Bilder vorher dekodieren, sonst ruckelt der erste Bildwechsel.
+  const imgs = await Promise.all([IMG(prev), IMG(r)].map(async (src) => { const im = new Image(); im.src = src; await im.decode(); return im; }));
+  const canvas = $(".st-gl");
+  // Der Shader zeichnet in die Fläche der neuen Grafik; die alte wird auf dieselbe Fläche umgerechnet.
+  const nb = { l: (fNew.left + fNew.photo / 2 - fNew.F / 2 + fNew.ox) * box, t: (fNew.top + fNew.photo / 2 - fNew.F / 2 + fNew.oy) * box, s: fNew.F * box };
+  Object.assign(canvas.style, { left: nb.l + "px", top: nb.t + "px", width: nb.s + "px", height: nb.s + "px", inset: "auto" });
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = canvas.height = Math.round(nb.s * dpr);
+  // Alte Grafik auf die Fläche der neuen umrechnen (andere Lochgröße und Versatz).
+  const ob = { l: (fPrev.left + fPrev.photo / 2 - fPrev.F / 2 + fPrev.ox) * box, t: (fPrev.top + fPrev.photo / 2 - fPrev.F / 2 + fPrev.oy) * box, s: fPrev.F * box };
+  const off = document.createElement("canvas"); off.width = off.height = canvas.width;
+  const k = canvas.width / nb.s; off.getContext("2d").drawImage(imgs[0], (ob.l - nb.l) * k, (ob.t - nb.t) * k, ob.s * k, ob.s * k);
+  const offN = document.createElement("canvas"); offN.width = offN.height = canvas.width; offN.getContext("2d").drawImage(imgs[1], 0, 0, canvas.width, canvas.width);
+  let G = null;
+  if (useGL && !calm) { try { G = makeGL(canvas, off, offN, color); } catch (e) { console.warn("WebGL aus:", e.message); G = null; } }
+  host.dataset.renderer = calm ? "calm" : G ? "webgl" : "css";
+  if (!G && !calm) $(".st-badge").insertAdjacentHTML("beforeend", " · ohne WebGL (CSS)");
+
+  const sparks = $$(".st-spark").map((el, i) => ({ el, a: (i / 22) * Math.PI * 2 + (i % 3) * .3, d: .9 + (i * 37 % 11) / 10, s: .6 + (i * 53 % 7) / 10 }));
+  const nameSpans = $$(".st-name span");
+  const S = { cam: $(".st-cam"), dim: $(".st-dim"), glow: $(".st-glow"), old: $(".st-old"), nw: $(".st-new"), ring: $(".st-ring"), shock: $(".st-shock"), rays: $(".st-rays"), sheen: $(".st-sheen"), kick: $(".st-kicker"), meta: $(".st-meta"), btn: $(".st-btn") };
+
+  function render(t, time = t * duration(r) / 1000) {
+    if (calm) { // Bewegung reduzieren: 400 ms Überblendung, sonst nichts.
+      const x = clamp(t); S.old.style.opacity = 1 - x; S.nw.style.opacity = x; canvas.style.opacity = 0;
+      S.kick.style.opacity = S.meta.style.opacity = x; nameSpans.forEach((s) => (s.style.opacity = x)); S.btn.style.opacity = x;
+      return;
+    }
+    // Ab Rang 9: kurzes Anhalten vor dem Höhepunkt – die Zeit steht, alles hält den Atem an.
+    const holdOn = r >= 9;
+    let tt = t;
+    if (holdOn && t > PH.hold[0]) tt = t < PH.hold[1] ? PH.hold[0] : PH.hold[0] + (t - PH.hold[1]) * (1 - PH.hold[0]) / (1 - PH.hold[1]);
+    const pre = seg(tt, PH.pre[0], PH.pre[1]);
+    const forge = seg(tt, PH.peak[0] + .02, PH.peak[1]);
+    const rev = seg(tt, PH.reveal[0], PH.reveal[1]);
+    const aft = seg(tt, PH.after[0], PH.after[1]);
+    // Vorspannung: Kamera fährt heran, Glühen steigt.
+    const zoomIn = 1 + .14 * easeOut(pre) - .14 * easeOut(seg(tt, PH.peak[1] - .04, PH.reveal[0] + .06));
+    const springS = rev > 0 ? .94 + .06 * spring(rev) + (1 - spring(rev)) * .0 : 1;
+    const shake = r >= 7 && forge > .55 && forge < .8 ? Math.sin(time * 90) * 3 * (1 - (forge - .55) / .25) : 0;
+    S.cam.style.transform = `translate3d(${shake}px, ${shake * .4}px, 0) scale(${(zoomIn * (rev > 0 ? springS : 1)).toFixed(4)})`;
+    S.dim.style.opacity = (.12 + .35 * easeIn(pre) * (1 - aft * .6)).toFixed(3);
+    S.glow.style.opacity = (easeIn(pre) * .55 * (1 - forge) + (holdOn && t > PH.hold[0] && t < PH.hold[1] ? .3 : 0)).toFixed(3);
+    S.glow.style.transform = `scale(${(.7 + .3 * pre + Math.sin(time * 14) * .02 * pre).toFixed(3)})`;
+    // Funken laufen ab Rang 4 zur Mitte zusammen.
+    sparks.forEach((p) => {
+      if (r < 4) { p.el.style.opacity = 0; return; }
+      const local = seg(pre, (p.s - .6) * .5, 1);
+      const rad = box * (.95 * p.d) * (1 - easeIn(local)) + box * .38;
+      const a = p.a + local * 1.4;
+      p.el.style.opacity = (local > 0 && forge < .1 ? Math.sin(local * Math.PI) * .95 : 0).toFixed(2);
+      p.el.style.transform = `translate3d(${(Math.cos(a) * rad).toFixed(1)}px, ${(Math.sin(a) * rad).toFixed(1)}px, 0) scale(${(.6 + local).toFixed(2)})`;
+    });
+    // Höhepunkt: Lichtring, Schmieden, ab Rang 7 Stoß, ab Rang 9 Strahlen.
+    const ringX = seg(tt, PH.peak[0], PH.peak[0] + .16);
+    S.ring.style.opacity = (ringX > 0 ? (1 - ringX) * .95 : 0).toFixed(3);
+    S.ring.style.transform = `scale(${(.55 + ringX * .95).toFixed(3)})`;
+    if (G) {
+      canvas.style.opacity = forge > 0 && rev < 1 ? 1 : 0;
+      S.old.style.opacity = forge > 0 ? 0 : 1;
+      S.nw.style.opacity = rev >= 1 || (forge >= 1 && rev > .0) ? 1 : 0;
+      if (forge > 0 && rev < 1) G.draw(easeOut(forge) * 1.0 + (rev > 0 ? 0 : 0), time);
+    } else { // CSS-Wechsel: alt blitzt weg, neu rastet ein.
+      canvas.style.opacity = 0;
+      S.old.style.opacity = (1 - seg(forge, 0, .35)).toFixed(3);
+      S.old.style.transform = `scale(${(1 + .08 * seg(forge, 0, .35)).toFixed(3)})`;
+      S.nw.style.opacity = seg(forge, .25, .7).toFixed(3);
+      S.nw.style.transform = `scale(${(1.12 - .12 * easeOut(seg(forge, .25, .9))).toFixed(3)})`;
+      S.nw.style.filter = "";
+    }
+    const shockX = seg(tt, PH.peak[1] - .05, PH.peak[1] + .1);
+    S.shock.style.opacity = r >= 7 && shockX > 0 ? ((1 - shockX) * .9).toFixed(3) : 0;
+    S.shock.style.transform = `scale(${(.8 + shockX * 1.9).toFixed(3)})`;
+    const rayX = seg(tt, PH.peak[1] - .06, 1);
+    S.rays.style.opacity = r >= 9 ? (Math.sin(clamp(rayX) * Math.PI) * .55).toFixed(3) : 0;
+    S.rays.style.transform = `translate(-50%, -50%) rotate(${(rayX * 18).toFixed(2)}deg) scale(${(.85 + rayX * .25).toFixed(3)})`;
+    // Enthüllung: Text gestaffelt, Löwenkönig Buchstabe für Buchstabe.
+    S.kick.style.opacity = easeOut(seg(rev, 0, .35)).toFixed(3);
+    nameSpans.forEach((s, i) => {
+      const n = nameSpans.length, x = letters ? seg(rev, .1 + i * (.6 / n), .1 + i * (.6 / n) + .25) : seg(rev, .12, .55);
+      s.style.opacity = easeOut(x).toFixed(3); s.style.transform = `translate3d(0, ${((1 - easeOut(x)) * 14).toFixed(1)}px, 0)`;
+    });
+    S.meta.style.opacity = easeOut(seg(rev, .45, .85)).toFixed(3);
+    // Nachklang: Glanz über den Rahmen, dann „Weiter“.
+    const sh = seg(aft, 0, .7);
+    S.sheen.style.opacity = sh > 0 && sh < 1 ? Math.sin(sh * Math.PI).toFixed(3) : 0;
+    S.sheen.style.backgroundPosition = `${(-120 + sh * 240).toFixed(1)}% 0`;
+    S.sheen.style.backgroundSize = "200% 100%";
+    S.btn.style.opacity = easeOut(seg(aft, .55, 1)).toFixed(3);
+  }
+  render(0);
+  return { render, dur: calm ? 400 : duration(r), done: () => G && G.done() };
+}
+
+async function viewAufstieg() {
+  const r = clamp(parseInt(Q.get("r") || "9", 10), 2, 12);
+  const calm = Q.get("calm") === "1", useGL = Q.get("gl") !== "0";
+  const tq = Q.get("t");
+  app.innerHTML = `<h1>Rang-Aufstieg: ${NAMES[r - 2]} → ${NAMES[r - 1]}</h1>
+    <p class="sub">Vorspannung · Höhepunkt (Schmieden) · Enthüllung · Nachklang. Dauer 1500 ms + Rang × 182 ms.</p>
+    <div class="stage" id="stage"></div>`;
+  const st = await buildStage(document.getElementById("stage"), r, { gl: useGL, calm });
+  if (tq != null) { st.render(parseFloat(tq)); document.body.dataset.ready = "1"; return; }
+  const t0 = performance.now();
+  const loop = (now) => { const t = (now - t0) / st.dur; st.render(Math.min(1, t)); if (t < 1.25) requestAnimationFrame(loop); else { st.done(); document.body.dataset.ready = "1"; } };
+  requestAnimationFrame(loop);
+}
+
+// Bildrate messen: alle 11 Aufstiege nacheinander, Bildabstände aus requestAnimationFrame.
+async function viewFps() {
+  app.innerHTML = `<h1>Bildrate – alle 11 Aufstiege</h1><div class="stage" id="stage"></div><pre id="out"></pre>`;
+  const host = document.getElementById("stage"), res = [];
+  for (let r = 2; r <= 12; r++) {
+    const st = await buildStage(host, r, { gl: Q.get("gl") !== "0" });
+    const gaps = await new Promise((ok) => { const g = []; let last = 0; const t0 = performance.now();
+      const loop = (now) => { if (last) g.push(now - last); last = now; const t = (now - t0) / st.dur; st.render(Math.min(1, t)); t < 1 ? requestAnimationFrame(loop) : ok(g); };
+      requestAnimationFrame(loop); });
+    st.done();
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length, worst = Math.max(...gaps);
+    res.push({ rank: r, renderer: host.dataset.renderer, fps: +(1000 / avg).toFixed(1), worstMs: +worst.toFixed(1), over20ms: gaps.filter((x) => x > 20).length, frames: gaps.length });
+  }
+  document.getElementById("out").textContent = JSON.stringify(res, null, 1);
+  window.__fps = res; document.body.dataset.ready = "1";
+}
+
+/* ================= Ansicht: Level im Rang ================= */
+// Kleiner Effekt je Rang (levelBurst): Puls in Rangfarbe, wenige Teilchen, die neue Raute springt auf. 700 ms.
+const BURST = ["Funkenschlag", "Pfotenabdruck", "Glutstoß", "Krallenspur", "Frosthauch", "Goldstaub", "Flammenzunge", "Schallring", "Lichtfeder", "Lavariss", "Sonnenfunke", "Blitzfunke"];
+function viewLevel() {
+  app.innerHTML = `<h1>Level-Aufstieg im Rang</h1>
+  <p class="sub">700 ms: die nächste Raute springt auf, ein Puls in Rangfarbe, 6–10 Teilchen im Stil des Rangs. Kein Rahmenwechsel.</p>
+  <div class="row">${NAMES.map((n, i) => { const r = i + 1, [a] = span(r), lv = a + 2, pips = span(r)[1] - a;
+    const parts = Array.from({ length: 6 + Math.floor(r / 3) }, (_, j) => { const ang = j / (6 + Math.floor(r / 3)) * 360 + r * 11, d = 58 + (j * 13 % 17); return `<i class="lb-p" style="transform:rotate(${ang}deg) translateY(-${d}px)"></i>`; }).join("");
+    return `<div class="cell"><div class="lb" style="--rc:${RC[i]}">${frame(lv, 120, { av: i, initials: "LS", extra: `<div class="lb-pulse"></div>${parts}` })}</div>
+      <div class="pips" style="--rc:${RC[i]}">${Array.from({ length: pips }, (_, j) => `<i class="${j < 1 ? "on" : j === 1 ? "new" : ""}"></i>`).join("")}</div>
+      <div class="cap"><b>${r} · ${n}</b>${BURST[i]} · Level <span class="num">${lv}</span></div></div>`; }).join("")}</div>
+  ${note("Bild zeigt den Höhepunkt des Effekts (ca. 250 ms). Mit „Bewegung reduzieren“ nur die Raute ohne Puls und Teilchen.")}`;
+}
+
+/* ================= Ansicht: Prestige ================= */
+const STAR = "★";
+const SIGIL = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21c-3.3 0-6-2-6-4.6 0-2.1 2.1-3.4 3.6-4.8.9-.8 1.5-1.6 2.4-1.6s1.5.8 2.4 1.6c1.5 1.4 3.6 2.7 3.6 4.8C18 19 15.3 21 12 21z"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><circle cx="9" cy="4.6" r="2.1"/><circle cx="15" cy="4.6" r="2.1"/></svg>`;
+const sigil = () => `<span class="p-sigil" title="Rudelzeichen">${SIGIL}</span>`;
+// Sternenkranz: so viele Sterne wie Prestige-Stufen, auf einem Bogen unten um den Rahmen (oben sitzen Kopf und Krone).
+// Unten in der Mitte bleibt Platz für das Level-Schild: die Sterne verteilen sich links und rechts davon.
+const STAR_ANGLES = [[205], [155, 205], [150, 210, 128], [150, 210, 128, 232], [150, 210, 128, 232, 106]];
+const wreath = (n, size) => `<div class="p-wreath" style="--rr:${size * .47}px;--st:${Math.max(10, size * .13)}px">${STAR_ANGLES[n - 1].map((a) => `<i style="--a:${a}deg">${STAR}</i>`).join("")}</div>`;
+const STAGES = [
+  ["Sternenkranz", "Prestige 1", ["Sterne laufen als Kranz über den Rahmen (statt Sterne am Schild)", "Liste und Chat: goldener Stern vor dem Namen", "+5 % XP auf Events dieser Saison"]],
+  ["Nordlicht", "Prestige 2", ["Nordlicht-Band hinter dem Profilkopf und auf der Profilkarte", "Start: eigenes Nordlicht hinter „Willkommen zurück“", "Neue Bannerfarbe frei"]],
+  ["Rudelzeichen", "Prestige 3", ["Eigenes Zeichen (Pfote, Krone, Kralle …) am Rahmen unten", "Neben dem Namen in Listen und Chat", "Darf Rudel-Abzeichen in Teams vergeben"]],
+  ["Auftritt", "Prestige 4", ["Beim Betreten von Chat und Lobby läuft eine Lichtkante über die Zeile", "Name im Chat in Hell-Gold", "Systemzeile „… ist da“ einmal je Tag"]],
+  ["Legende", "Prestige 5", ["Legenden-Aura um den Löwenkönig-Rahmen", "Start: Reihe „Legenden des Vereins“", "Listen: goldene Kante, Name im Legenden-Verlauf"]],
+];
+function decorate(p, size) {
+  let x = "";
+  if (p >= 2) x += `<div class="p-aurora"></div>`;
+  if (p >= 5) x += `<div class="p-legend-aura"></div>`;
+  return x;
+}
+// Vor der Grafik: Sternenkranz und Rudelzeichen (erst ab 64 px, darunter trägt der Name das Prestige).
+function decorFront(p, size) {
+  if (size < 64) return "";
+  let x = p >= 1 ? wreath(p, size) : "";
+  if (p >= 3) x += `<span class="p-sigil" style="position:absolute;z-index:4;right:${(size * .02).toFixed(0)}px;bottom:${(size * .04).toFixed(0)}px;transform:scale(${(size / 110).toFixed(2)});transform-origin:bottom right">${SIGIL}</span>`;
+  return x;
+}
+function nameHtml(n, p) {
+  return `${p >= 1 ? `<span style="color:var(--honor)" aria-hidden="true">${STAR.repeat(Math.min(p, 1))}</span>` : ""}<span class="${p >= 5 ? "p-legend-name" : ""}" style="${p === 4 ? "color:#FFE7A0" : ""}">${n}</span>${p >= 3 ? sigil() : ""}`;
+}
+function viewPrestige() {
+  const players = [["KingTabsi", 60, 5, 0], ["Nordwind", 60, 2, 1], ["Rudelchef", 60, 3, 2], ["Mähnchen", 60, 4, 3], ["Fährtenleser", 37, 0, 4], ["Kralle_07", 60, 1, 5]];
+  app.innerHTML = `<h1>Prestige mit Wirkung</h1>
+  <p class="sub">Nach Level 60 geht es mit Prestige weiter. Jede Stufe behält alles von davor und zeigt sich überall: Profil, Start, Listen, Chat.</p>
+  <div class="pgrid">${STAGES.map(([n, l, li], i) => `<div class="pcard"><div class="hero">${frame(60, 130, { av: i, initials: "LK", extra: decorate(i + 1, 130), front: decorFront(i + 1, 130) })}</div>
+    <h3>${n}</h3><div class="lvl">${l}</div><ul>${li.map((x) => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>
+  ${note("„Bringt etwas“: jede Stufe hat einen sichtbaren Vorteil auf allen Seiten plus einen kleinen Nutzen (XP, Bannerfarbe, Rudel-Abzeichen, Begrüßung). Der Nutzen ist ein Vorschlag – Fabian entscheidet.")}
+  <h2>Wo man es sieht</h2>
+  <div class="places">
+    <div class="panel"><h4>Profil</h4>
+      <div class="prof"><div style="position:relative">${frame(60, 220, { av: 0, initials: "KT", plate: true, extra: decorate(5, 220), front: decorFront(5, 220) })}</div>
+        <div><div class="nm"><span class="p-legend-name">KingTabsi</span></div><div class="rk">Löwenkönig · Level <span class="num">60</span> · Prestige <span class="num">5</span></div>
+        <div class="perks"><span class="tag">${STAR} Legende</span><span class="tag">${SIGIL.replace('<svg', '<svg width="12" height="12"')} Rudelzeichen</span><span class="tag">Nordlicht</span></div></div>
+      </div>
+      <div class="p-aurora" style="inset:-40% -10% 30% 30%"></div>
+    </div>
+    <div class="panel"><h4>Start · Legenden des Vereins</h4>
+      <div class="start-strip">${players.filter((p) => p[2] >= 1).map(([n, l, p, a]) => `<div class="cell"><div style="position:relative">${frame(l, 84, { av: a, initials: n.slice(0, 2).toUpperCase(), extra: decorate(p, 76), front: decorFront(p, 76) })}</div><div class="cap"><b>${nameHtml(n, p)}</b>Prestige <span class="num">${p}</span></div></div>`).join("")}</div>
+    </div>
+    <div class="panel"><h4>Liste · Rangliste</h4><div class="list">
+      ${players.map(([n, l, p, a], i) => `<div class="li${p >= 5 ? " li--legend" : ""}${p === 4 ? " p-entrance" : ""}"><span class="num" style="width:18px;color:var(--muted)">${i + 1}</span>${frame(l, 44, { av: a, initials: n.slice(0, 2).toUpperCase() })}
+        <div class="who"><b>${nameHtml(n, p)}</b><small>${NAMES[rankOf(l) - 1]}${p ? ` · Prestige ${p}` : ""}</small></div><span class="pts">${(4820 - i * 377).toLocaleString("de-AT")}</span></div>`).join("")}
+    </div></div>
+    <div class="panel chat"><h4>Chat</h4>
+      <div class="sys p-entrance"><span class="p-legend-name">KingTabsi</span> ist da</div>
+      ${[["KingTabsi", 60, 5, 0, "Heute 20 Uhr Training, wer ist dabei?"], ["Fährtenleser", 37, 0, 4, "Bin dabei 🙋"], ["Mähnchen", 60, 4, 3, "Ich bring die neue Taktik mit"], ["Nordwind", 60, 2, 1, "Gebt mir 10 Minuten"]].map(([n, l, p, a, m]) =>
+        `<div class="msg${p === 4 ? " p-entrance" : ""}">${frame(l, 32, { av: a, initials: n.slice(0, 2).toUpperCase() })}<div class="b"><b>${nameHtml(n, p)}</b><span>${m}</span></div></div>`).join("")}
+    </div>
+  </div>
+  ${note("Unter 40 px (Chat 32 px) kein Kranz und keine Aura – dort trägt der Name das Prestige (Stern, Rudelzeichen, Farbe). Effekte laufen nur im Profilkopf; Listen und Chat sind still, „Auftritt“ läuft einmal beim Erscheinen.")}`;
+}
+
+/* ================= Start ================= */
+(async () => {
+  RING = await (await fetch("../../../frontend/src/lib/loewenRangRing.json")).json();
+  // Ansicht nur aus fester Liste wählen – unbekannte Werte fallen auf „rahmen“ zurück.
+  const VIEWS = new Map([["rahmen", viewRahmen], ["aufstieg", viewAufstieg], ["level", viewLevel], ["prestige", viewPrestige], ["fps", viewFps]]);
+  const wanted = Q.get("s");
+  const s = VIEWS.has(wanted) ? wanted : "rahmen";
+  const view = VIEWS.get(s);
+  if (typeof view === "function") view();
+  if (s !== "aufstieg" && s !== "fps") { await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); document.body.dataset.ready = "1"; }
+})();
+</script>
+</body>
+</html>
