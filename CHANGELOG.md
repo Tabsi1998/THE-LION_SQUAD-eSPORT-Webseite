@@ -1,22 +1,20 @@
 # Changelog
 
-## [1.147.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.146.0...v1.147.0) (2026-12-16)
-
+## 1.147.0 (16.12.2026)
 
 ### Neu
 
-* „Was ist neu“ – Update-Notizen für Mitglieder, in der Verwaltung freigegeben ([#3069](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3069)) ([2106f05](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2106f0587056fd2c1c72c5ff5e2117890571c42c))
-* App-Schrift nirgends unter 12, Titel mit Namen normal geschrieben (Teil 3) ([#3077](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3077)) ([791251a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/791251a1b4b015d046e9bf318e58ac3442ec2faa))
-* Dienst-, Erfolge-, Shop- und Mitgliederseiten an der linken Kante (Teil 4) ([#3092](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3092)) ([8429729](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/84297293d528cc3f0102366108d7893b6c2af36b))
-* Discord-Aktivität gibt XP – Nachrichten und Sprachkanal mit Tagesdeckel ([#3091](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3091)) ([4dc66e2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4dc66e28d8f8ec784b4555697a6c62218ddd0fc7))
-* Erreichbarkeits-Wächter (Uptime Kuma) vorbereiten ([#3061](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3061)) ([346bb5e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/346bb5e66c9162174e67881059d696c043bec431))
-* gemeinsamer Stil für alle PDFs der Website (Basis) ([#3103](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3103)) ([2d20f43](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2d20f43f9dfd84d61edd5501e13ed8cc90bde3b8))
-* Turnier- und Profilseite ohne Kasten im Kasten (Teil 4 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) ([#3098](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3098)) ([401313c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/401313ce4c7607fb15335214ac69747bdf81279e))
-
+* „Was ist neu“ – Update-Notizen für Mitglieder, in der Verwaltung freigegeben (#3069)
+* App-Schrift nirgends unter 12, Titel mit Namen normal geschrieben (Teil 3) (#3077)
+* Dienst-, Erfolge-, Shop- und Mitgliederseiten an der linken Kante (Teil 4) (#3092)
+* Discord-Aktivität gibt XP – Nachrichten und Sprachkanal mit Tagesdeckel (#3091)
+* Erreichbarkeits-Wächter (Uptime Kuma) vorbereiten (#3061)
+* gemeinsamer Stil für alle PDFs der Website (Basis) (#3103)
+* Turnier- und Profilseite ohne Kasten im Kasten (Teil 4 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3098)
 
 ### Dokumentation
 
-* PDF-Stilvorgabe und Premium-Urkunde (Entwurf mit Vorschau) ([#3094](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3094)) ([742ab26](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/742ab26ab88433f531005e5a0e6aba3ee9f57c90))
+* PDF-Stilvorgabe und Premium-Urkunde (Entwurf mit Vorschau) (#3094)
 
 ## 1.146.0 (15.12.2026)
 
