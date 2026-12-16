@@ -10,7 +10,7 @@ import { isGuestUser } from "../live";
 import { askPushPermission, getPushPermission } from "../notifications/PushService";
 import { isPushAsked, onPushPrompt, shouldAskForPush, type PushPromptReason } from "../notifications/pushPrompt";
 import { useSeasonOverlay } from "../seasons/anchors";
-import { colors, motion, radius } from "../theme";
+import { colors, motion, radius, typeScale } from "../theme";
 import { Button } from "./Button";
 import { Glow, StaggerIn, useReduceMotion } from "./motion";
 import { Body, Heading, Muted } from "./Text";
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   top: { alignItems: "center", flexDirection: "row", gap: 12 },
   bell: { alignItems: "center", backgroundColor: "rgba(35,170,225,0.12)", borderRadius: radius.lg, height: 44, justifyContent: "center", width: 44 },
   flex: { flex: 1, gap: 2 },
-  eyebrow: { color: colors.gold, fontSize: 11, fontWeight: "900", letterSpacing: 2 },
+  eyebrow: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 2 },
   question: { fontSize: 22 },
   lines: { gap: 8 },
   line: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },

@@ -74,6 +74,9 @@ BACKEND_READS_PREFIXES = (
     "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
     # test_achievement_scenes_flow.py (#2741): je Szene eine Datei unter scenes/sets, benannt nach scene_id.
     "frontend/src/components/achievements/scenes/sets/",
+    # test_uptime_kuma_config_unit.py (#3058): Prüfpunkte (monitors.json) und docker-compose.yml des Wächters. Die
+    # Compose-Datei löst sonst nur Frontend und Container aus, nicht den Backend-Test, der sie liest.
+    "deploy/uptime-kuma/",
 )
 BACKEND_READS = {
     "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
@@ -139,7 +142,8 @@ def areas_for(path: str) -> set[str]:
 
     # docker-compose.yml nennt das Mongo-Image: ein Update muss den Job „Backend-Abläufe auf MongoDB“ auslösen (#2200).
     if (path.startswith(("backend/", "scripts/"))
-            or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml"}):
+            or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml",
+                "docker-compose.staging.yml"}):  # Staging-Sperre (#1684) wird von test_staging_mode_unit.py gelesen
         hits.add("backend")
     if (path.startswith("frontend/") or compose or env_example
             or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE

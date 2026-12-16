@@ -8,7 +8,7 @@ import { MediaImage } from "../../components/MediaImage";
 import { SegmentedTabs } from "../../components/SegmentedTabs";
 import { achievementIcon } from "../../lib/achievements";
 import { formatDate } from "../../lib/format";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor } from "../badgeArt";
 import { MedalTap } from "../MedalTap";
@@ -299,11 +299,11 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
-  kicker: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.8 },
+  kicker: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.8 },
   muted: { color: colors.muted, fontSize: 12 },
   strong: { color: colors.white, fontWeight: "800" },
-  link: { fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1, marginTop: 6 },
-  foot: { color: "rgba(255,255,255,0.35)", fontSize: 10, textTransform: "uppercase", letterSpacing: 1 },
+  link: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1, marginTop: 6 },
+  foot: { color: "rgba(255,255,255,0.35)", fontSize: typeScale.label, textTransform: "uppercase", letterSpacing: 1 },
   weekBody: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
   weekName: { color: colors.white, fontSize: 18, fontWeight: "900", textTransform: "uppercase" },
   weekRarity: { color: "rgba(255,255,255,0.65)", fontSize: 12, marginTop: 6 },
@@ -315,8 +315,8 @@ const styles = StyleSheet.create({
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statTile: { flexGrow: 1, flexBasis: "45%", borderWidth: 1, backgroundColor: colors.surface, borderRadius: radius.sm, padding: 12, gap: 4 },
   statValue: { color: colors.white, fontSize: 24, fontWeight: "900", fontVariant: ["tabular-nums"] },
-  statLabel: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
-  tickerLabel: { color: "rgba(255,255,255,0.35)", fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 2.2, marginBottom: 6 },
+  statLabel: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
+  tickerLabel: { color: "rgba(255,255,255,0.35)", fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 2.2, marginBottom: 6 },
   tickerRow: { gap: 8, paddingRight: 8 },
   tickerChip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: "#070707", borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 8, maxWidth: 300 },
   dot: { width: 6, height: 6, borderRadius: 3 },
@@ -324,14 +324,14 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   sectionTitle: { color: colors.white, fontSize: 20, fontWeight: "900", textTransform: "uppercase" },
-  sectionNote: { color: "rgba(255,255,255,0.4)", fontSize: 10, textTransform: "uppercase", letterSpacing: 1, marginTop: -4 },
+  sectionNote: { color: "rgba(255,255,255,0.4)", fontSize: typeScale.label, textTransform: "uppercase", letterSpacing: 1, marginTop: -4 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   categoryTile: { flexGrow: 1, flexBasis: "45%", borderWidth: 1, backgroundColor: "#0F0F10", borderRadius: radius.sm, padding: 12, gap: 5 },
   categoryLabel: { color: colors.white, fontSize: 13, fontWeight: "800", textTransform: "uppercase", flexShrink: 1 },
-  memberOnly: { color: "rgba(255,215,0,0.8)", fontSize: 9, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  memberOnly: { color: "rgba(255,215,0,0.8)", fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   categoryValue: { fontSize: 20, fontWeight: "900", fontVariant: ["tabular-nums"] },
-  categoryUnit: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: "800", textTransform: "uppercase" },
-  categoryMeta: { color: "rgba(255,255,255,0.45)", fontSize: 10, textTransform: "uppercase", letterSpacing: 0.6 },
+  categoryUnit: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontWeight: "800", textTransform: "uppercase" },
+  categoryMeta: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, textTransform: "uppercase", letterSpacing: 0.6 },
   track: { height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.06)", overflow: "hidden" },
   fill: { height: 5, borderRadius: 3 },
   controls: { gap: 8 },
@@ -343,12 +343,12 @@ const styles = StyleSheet.create({
   rankText: { fontWeight: "900", fontSize: 13 },
   podiumName: { color: colors.white, fontWeight: "900", fontSize: 13, textTransform: "uppercase", marginTop: 4 },
   podiumValue: { fontSize: 18, fontWeight: "900", fontVariant: ["tabular-nums"] },
-  podiumMeta: { color: "rgba(255,255,255,0.5)", fontSize: 9, textTransform: "uppercase", letterSpacing: 1 },
-  stars: { color: colors.gold, fontSize: 11 },
+  podiumMeta: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, textTransform: "uppercase", letterSpacing: 1 },
+  stars: { color: colors.gold, fontSize: typeScale.label },
   restList: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, overflow: "hidden" },
   restRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.05)" },
   restRank: { width: 22, textAlign: "center", color: "rgba(255,255,255,0.4)", fontWeight: "900", fontVariant: ["tabular-nums"] },
   restName: { flex: 1, minWidth: 0, color: "rgba(255,255,255,0.85)", fontWeight: "700", fontSize: 13 },
-  restMeta: { color: "rgba(255,255,255,0.4)", fontSize: 11, maxWidth: 90 },
+  restMeta: { color: "rgba(255,255,255,0.4)", fontSize: typeScale.label, maxWidth: 90 },
   restValue: { color: colors.gold, fontWeight: "900", fontVariant: ["tabular-nums"] },
 });

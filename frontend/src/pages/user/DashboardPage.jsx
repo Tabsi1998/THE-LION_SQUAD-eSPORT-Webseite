@@ -21,6 +21,7 @@ import { Trophy, Crown, Gift, AlertTriangle, UserCheck, CalendarClock, CalendarD
 import { stationText } from "@/lib/tournamentLabels";
 import { FeedbackDialog } from "@/components/tls/FeedbackDialog";
 import { YearReviewBanner } from "@/components/tls/YearReviewBanner";
+import { MemberUpdateCard } from "@/components/tls/MemberUpdateCard";
 import { dashboardRegistrationKeys, dashboardTeamKeys, noteWebPushRegistrations, offerWebPush } from "@/lib/webPush";
 import { noteOwnMatches } from "@/lib/liveQueue";
 import { BEREICH } from "@/lib/meinBereich";
@@ -224,7 +225,7 @@ export default function DashboardPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+      <div className="tls-container tls-section">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 mb-8" data-testid="dashboard-header">
           <DashboardFrame user={user} level={achievements.summary?.level || null} />
           {/* Mit großer Schrift rutscht der Name unter das Bild, statt zu einem Strich zusammengedrückt zu werden (#1155). */}
@@ -251,6 +252,8 @@ export default function DashboardPage() {
         </div>
 
         <AdventHint />
+        {/* Was ist neu (#3056): die neueste freigegebene Update-Notiz, einmal. */}
+        <MemberUpdateCard />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         <YearReviewBanner />
 

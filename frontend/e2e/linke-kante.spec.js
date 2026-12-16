@@ -122,3 +122,16 @@ for (const [width, gap] of [[390, 48], [1440, 72]]) {
     for (const pair of paddings) expect(pair).toEqual([gap, gap]);
   });
 }
+
+// Vorstand: das erste Porträt steht an der Kante, nicht mittig in einer breiten Spalte (gefunden im Bildvergleich, #1309).
+for (const width of [768, 1440, 2560]) {
+  test(`Vorstand: erstes Porträt an der Kante des Logos (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await mockServer(page);
+    await page.goto("/board");
+    const first = page.getByTestId("board-core").locator(".tls-reveal-item").first();
+    await expect(first).toBeVisible();
+    const [logo, portrait] = [await logoLeft(page), (await first.boundingBox()).x];
+    expect(Math.abs(portrait - logo), `Logo bei ${logo} px, Porträt bei ${portrait} px`).toBeLessThanOrEqual(1);
+  });
+}

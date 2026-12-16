@@ -11,7 +11,7 @@ import { api, errorMessage } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { categoryLabel, formatFileSize, openDocument, type MemberDocument, type OpenDocument } from "../../lib/memberDocuments";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Vereinsdokumente (#341): Liste vom Server (schon nach Rechten gefiltert), Öffnen lädt die
 // Datei mit Anmeldung in den privaten Cache und übergibt sie an den PDF-Betrachter des Geräts.
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   },
   docSource: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     marginTop: 2,
   },
   docTitle: {

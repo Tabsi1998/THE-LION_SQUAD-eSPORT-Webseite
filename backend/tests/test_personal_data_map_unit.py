@@ -26,6 +26,7 @@ OPS_ACKS = "die Quellen im Betrieb aus ops_acks.SPECS (Quittieren, #2447) - jede
 DYNAMIC = {
     "database.py:init_audit_indexes:getattr(db, collection)": "Indexliste in database.py; jede Sammlung steht dort als Text",
     "database.py:blocked_unique_indexes:getattr(db, collection)": "Indexliste in database.py; jede Sammlung steht dort als Text",
+    "staging_anonymize.py:run:db[name]": "WIPED_COLLECTIONS ist aus PERSONAL abgeleitet, BLANKED_FIELDS nennt game_servers",
     "reset_data.py:reset_database:db[collection]": "RESET_COLLECTIONS, nur für Entwicklung und Tests",
     "services/team_league_backup.py:_documents:db[name]": "SERIES_CHILDREN der Team-Liga-Sicherung (#2025) - jede "
                                                            "Sammlung wird auch direkt angesprochen",

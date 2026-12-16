@@ -239,12 +239,17 @@ Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeil
 
 Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
 aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
-höchstens 1 px daneben; Abschnittsabstand bei 390 und 1440 px; mit `SHOT_DIR=…` Bilder je Seite).
+höchstens 1 px daneben; erstes Vorstands-Porträt an der Kante; Abschnittsabstand bei 390 und 1440 px; mit `SHOT_DIR=…`
+Bilder je Seite). Bildvergleich: `e2e/bildvergleich/vereinsseiten.spec.js` („Über uns“ und Vorstand bei 390, 768, 1440
+und 2560 px, [Bildvergleich](bildvergleich.md)).
 Umgebaut sind Kopf, Fuß, Startseite, Über uns (mit Werten), Vorstand und „Mitglied werden“ (Teil 1) sowie die
 Textseiten (Teil 2): Datenschutz, Impressum, Nutzungsbedingungen und „Neu“ in `tls-read`; FAQ, Hilfe-Thema und Kontakt
 behalten ihre Breite (`max-w-4xl`, Raster, Bilder, Formular), stehen aber links an der Kante. Teil 3: Partner, Saison,
 aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Serien links mit eigener Breite; leere
-Zustände von Teams und Turnier in `tls-read`. Die übrigen Seitengruppen folgen in eigenen PRs.
+Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
+Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
+Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
+und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
 
 ## Lesetext (#1308)
 

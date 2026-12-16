@@ -49,6 +49,7 @@ function publishAnalyticsStatus(status) {
   const next = { ...status, updated_at: new Date().toISOString() };
   window.__tlsAnalyticsStatus = next;
   if (analyticsDebugMode()) {
+    // eslint-disable-next-line no-console -- nur mit bewusst gesetztem Schalter (tls_analytics_debug), sonst still
     console.info("[TLS analytics]", next);
   }
 }

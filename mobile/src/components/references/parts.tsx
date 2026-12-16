@@ -4,7 +4,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, View, type StyleProp, type
 import Svg, { Circle, Path } from "react-native-svg";
 import { MOTION, motionEasing } from "../../lib/motion";
 import type { PathTile } from "../../lib/references";
-import { colors, roles, surfaces, numeric } from "../../theme";
+import { colors, roles, surfaces, numeric, typeScale } from "../../theme";
 import { useReduceMotion } from "../FadeIn";
 import { Pulse } from "../motion/Pulse";
 import { Body, Muted } from "../Text";
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   ring: { alignItems: "center", borderColor: "rgba(255,255,255,0.28)", flexShrink: 0, justifyContent: "center" },
   ringText: { color: ink.text, fontVariant: ["tabular-nums"], fontWeight: "800" },
   sectionRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  sectionLabel: { color: ink.muted, fontSize: 11, fontWeight: "800", letterSpacing: 2.4, textTransform: "uppercase" },
+  sectionLabel: { color: ink.muted, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2.4, textTransform: "uppercase" },
   // 40 hoch plus je 4 Punkte hitSlop = 48; kurze Namen wie „R1“ brauchen dazu eine Mindestbreite (#2449, Feinschliff).
   chip: { alignItems: "center", borderColor: "rgba(255,255,255,0.14)", borderRadius: 999, borderWidth: 1, justifyContent: "center", minHeight: 40, minWidth: 48, paddingHorizontal: 14 },
   chipOn: { backgroundColor: "rgba(35,170,225,0.14)", borderColor: colors.cyan },
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   strip: { gap: 8, paddingBottom: 4, paddingRight: 4 },
   tile: { borderRadius: 8, borderWidth: 1, gap: 1, minWidth: 112, paddingHorizontal: 12, paddingVertical: 10 },
   tileCompact: { borderRadius: 6, minWidth: 0, paddingHorizontal: 10, paddingVertical: 6 },
-  tileSeason: { color: ink.quiet, fontSize: 11, lineHeight: 15 },
+  tileSeason: { color: ink.quiet, fontSize: typeScale.label, lineHeight: 15 },
   tileTier: { color: ink.text, fontSize: 14, fontWeight: "700", lineHeight: 19 },
   tileTierCompact: { fontSize: 13, lineHeight: 18 },
   tileResult: { ...numeric, fontSize: 12, fontWeight: "700", lineHeight: 16 },

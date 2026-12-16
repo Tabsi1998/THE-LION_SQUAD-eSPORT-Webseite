@@ -8,7 +8,7 @@ import {
 } from "../../lib/leagueCheckin";
 import { openLink } from "../../lib/openLink";
 import { playMoment } from "../../lib/tournamentHaptics";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { Glow, Press } from "../motion";
 import { Body, Muted } from "../Text";
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: "#0F1D23", borderRadius: radius.lg, borderWidth: 1, gap: 12, padding: 14 },
   headRow: { alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between" },
   flex: { flex: 1, minWidth: 0 },
-  eyebrow: { color: roles.brand, fontSize: 11, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
+  eyebrow: { color: roles.brand, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.6, textTransform: "uppercase" },
   headline: { color: colors.white, fontSize: 22, fontWeight: "900", marginTop: 2, textTransform: "uppercase" },
   text: { color: "rgba(255,255,255,0.8)", marginTop: 4 },
   small: { fontSize: 13 },
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   sideIn: { backgroundColor: "rgba(31,208,142,0.05)", borderColor: "rgba(31,208,142,0.5)" },
   sideHead: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
   sideName: { fontWeight: "900", textTransform: "uppercase" },
-  ownTag: { color: roles.brand, fontSize: 10, fontWeight: "900", letterSpacing: 1.4 },
+  ownTag: { color: roles.brand, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1.4 },
   tick: { alignItems: "center", borderColor: "rgba(255,255,255,0.15)", borderRadius: 18, borderWidth: 1, height: 36, justifyContent: "center", overflow: "hidden", width: 36 },
   tickIn: { borderColor: roles.ok },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

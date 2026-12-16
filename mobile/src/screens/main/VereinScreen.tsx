@@ -26,7 +26,7 @@ import type { AppStackParamList, LooseNavigation } from "../../navigation/types"
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import { SeasonShelfSlot } from "../../seasons/SeasonStage";
 import { seasonScrollProps } from "../../seasons/sky/scroll";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import type { NewsPost } from "../../types";
 
 // Der Tab Verein (#1147): alles vom Verein an einem Ort. Mitglieder sehen oben ihre Mitgliedskarte mit „Hallo“, „Mitglied
@@ -499,14 +499,14 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   feeText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   memberEyebrow: {
     color: colors.gold,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1.6,
     textTransform: "uppercase",
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   },
   tileNote: {
     color: colors.cyan,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 0.8,
     textTransform: "uppercase",
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
   },
   joinEyebrow: {
     color: colors.cyan,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1.6,
     textTransform: "uppercase",
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   contactRole: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1.2,
     textTransform: "uppercase",

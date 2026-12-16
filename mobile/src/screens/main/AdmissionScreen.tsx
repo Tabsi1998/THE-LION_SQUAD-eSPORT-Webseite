@@ -28,7 +28,7 @@ import {
 import { errorMessage } from "../../lib/api";
 import type { MoreStackParamList } from "../../navigation/types";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
-import { colors, radius, numeric } from "../../theme";
+import { colors, radius, numeric, typeScale } from "../../theme";
 
 // Einlass bei der Generalversammlung (#845, Entscheidung B): die Kamera liest den QR-Code der Mitgliedskarte, der
 // Server (Vereinsmodul) setzt die Anwesenheit - groß steht, was passiert ist: „Anwesend: <Name>, stimmberechtigt“
@@ -345,7 +345,7 @@ export function AdmissionScreen(_props: Props) {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 40 },
   header: { gap: 4 },
-  eyebrow: { textTransform: "uppercase", letterSpacing: 2, fontSize: 11, color: colors.cyan },
+  eyebrow: { textTransform: "uppercase", letterSpacing: 2, fontSize: typeScale.label, color: colors.cyan },
   meetingRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   meetingChip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 8 },
   meetingChipActive: { borderColor: colors.cyan, backgroundColor: "rgba(35,170,225,0.12)" },
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   rowName: { fontWeight: "700" },
   rowGone: { textDecorationLine: "line-through" },
   undoButton: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 4 },
-  undoText: { color: colors.muted, fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1 },
+  undoText: { color: colors.muted, fontSize: typeScale.label, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1 },
   undoForm: { gap: 8 },
   undoActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   cancel: { paddingVertical: 8 },

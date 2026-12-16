@@ -7,7 +7,7 @@ import { api, errorMessage } from "../../lib/api";
 import { useSingleFlight } from "../../lib/useSingleFlight";
 import { uploadPartForAsset, type PickedAsset } from "../../lib/chatAttachments";
 import { openLink } from "../../lib/openLink";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import { AuthorizedImage } from "../AuthorizedImage";
 import { Button } from "../Button";
 import { Body, Muted } from "../Text";
@@ -216,7 +216,7 @@ export function ProofListCard({ matchId, kind, refId = "", title = "Nachweise", 
 
 const styles = StyleSheet.create({
   danger: { color: "#FF6B60", fontWeight: "800" },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
   input: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, color: colors.white, minHeight: 44, paddingHorizontal: 12 },
   item: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 4, padding: 8 },

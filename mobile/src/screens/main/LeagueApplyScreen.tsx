@@ -19,7 +19,7 @@ import { teamStateLabel } from "../../lib/leagueTeam";
 import { openLink } from "../../lib/openLink";
 import { isGuestUser } from "../../live";
 import type { AppStackParamList } from "../../navigation/types";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, radius, roles, surfaces, typeScale } from "../../theme";
 
 // Mit Co-Team anmelden in der App (#2542, docs/LIGA.md „B.4 Selbstanmeldung“, Web: pages/public/LeagueApplyPage.jsx unter
 // /liga/<liga>/<season>/anmelden): vier Schritte, ohne Vorwissen bedienbar - Co-Team wählen, Prüfung im Klartext, Regeln und Datenschutz
@@ -348,10 +348,10 @@ const styles = StyleSheet.create({
   choiceOn: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.7)" },
   choiceOff: { opacity: 0.7 },
   choiceText: { flex: 1, minWidth: 0 },
-  badge: { borderColor: roles.quiet, borderRadius: radius.sm, borderWidth: 1, color: roles.quiet, fontSize: 11, fontWeight: "900", paddingHorizontal: 7, paddingVertical: 3 },
+  badge: { borderColor: roles.quiet, borderRadius: radius.sm, borderWidth: 1, color: roles.quiet, fontSize: typeScale.label, fontWeight: "900", paddingHorizontal: 7, paddingVertical: 3 },
   strong: { fontWeight: "800" },
   small: { fontSize: 12 },
-  label: { fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase" },
+  label: { fontSize: typeScale.label, letterSpacing: 1.2, textTransform: "uppercase" },
   box: { backgroundColor: surfaces.base, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, gap: 6, padding: 12 },
   warnBox: { borderColor: "rgba(255,159,67,0.4)" },
   okBox: { borderColor: "rgba(31,208,142,0.4)" },

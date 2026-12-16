@@ -66,7 +66,21 @@ def test_calls_and_chats_are_apart_and_events_are_with_tournaments():
 
 def test_the_app_creates_the_same_channels():
     text = APP_CHANNELS.read_text(encoding="utf-8")
-    assert set(re.findall(r'id: "(lion_[a-z_]+)"', text)) == set(PUSH_CHANNELS.values())
+    app = set(re.findall(r'id: "(lion_[a-z_]+)"', text))
+    # Jeder Kanal des Servers steht in der App; dazu darf die App den zweiten Aufruf-Kanal „normaler Ton“ (#1164) haben.
+    assert set(PUSH_CHANNELS.values()) <= app
+    assert app <= set(PUSH_CHANNELS.values()) | {push_notifications.CALL_CHANNEL_PLAIN}
+
+
+def test_call_sound_plain_moves_only_the_calls_channel():
+    """Aufruf-Ton „Normaler Ton“ (#1164): Android ändert den Ton eines Kanals nie mehr - deshalb ein zweiter Kanal."""
+    assert channel_for_device("match_call", 2, "plain") == "lion_calls_plain"
+    assert channel_for_device("match_station", 2, "plain") == "lion_calls_plain"
+    assert channel_for_device("match_call", 2, "gong") == "lion_calls"
+    assert channel_for_device("match_call", 2, None) == "lion_calls"
+    assert channel_for_device("match_chat_message", 2, "plain") == "lion_chats"
+    # Eine alte App kennt den zweiten Kanal nicht.
+    assert channel_for_device("match_call", None, "plain") == "tournaments"
 
 
 def test_old_apps_keep_their_two_channels():
@@ -103,6 +117,7 @@ def test_each_device_gets_its_own_channel(monkeypatch):
         find=lambda *_args, **_kwargs: _Cursor([
             {"token": "ExponentPushToken[neu]", "channel_set": 2},
             {"token": "ExponentPushToken[alt]"},
+            {"token": "ExponentPushToken[leise]", "channel_set": 2, "call_sound": "plain"},
         ]),
         update_one=AsyncMock(), update_many=AsyncMock(),
     )
@@ -111,5 +126,8 @@ def test_each_device_gets_its_own_channel(monkeypatch):
 
     count = asyncio.run(push_notifications.send_mobile_push_for_notification(
         {"id": "n1", "user_id": "u1", "kind": "match_call", "title": "Du bist dran", "body": "Station 3"}))
-    assert count == 2
-    assert {row["to"]: row["channelId"] for row in sent} == {"ExponentPushToken[neu]": "lion_calls", "ExponentPushToken[alt]": "tournaments"}
+    assert count == 3
+    assert {row["to"]: row["channelId"] for row in sent} == {
+        "ExponentPushToken[neu]": "lion_calls", "ExponentPushToken[alt]": "tournaments",
+        "ExponentPushToken[leise]": "lion_calls_plain",
+    }

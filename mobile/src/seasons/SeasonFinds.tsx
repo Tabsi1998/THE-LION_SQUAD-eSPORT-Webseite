@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Card } from "../components/Card";
 import { Muted } from "../components/Text";
 import { api } from "../lib/api";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { FindFigure, usePoke } from "./findIcons";
 import { useSeason } from "./SeasonProvider";
 import { onSignal, viennaDay } from "./signals";
@@ -227,12 +227,12 @@ const styles = StyleSheet.create({
   card: { gap: 12 },
   head: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
   headText: { flex: 1, minWidth: 0 },
-  eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "800", letterSpacing: 3, textTransform: "uppercase" },
-  title: { color: colors.white, fontSize: 17, fontWeight: "900", textTransform: "uppercase", marginTop: 4 },
+  eyebrow: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 3, textTransform: "uppercase" },
+  title: { color: colors.white, fontSize: 17, fontWeight: "900", marginTop: 4 },
   total: { alignItems: "flex-end" },
   totalNumber: { color: colors.white, fontSize: 24, fontWeight: "900", fontVariant: ["tabular-nums"] },
   totalLabel: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-  small: { color: colors.muted, fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
+  small: { color: colors.muted, fontSize: typeScale.label, letterSpacing: 1.5, textTransform: "uppercase" },
   empty: { fontSize: 13 },
   seasons: { gap: 10 },
   season: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.black, borderRadius: radius.sm, paddingVertical: 6 },
@@ -240,8 +240,8 @@ const styles = StyleSheet.create({
   seasonHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 6, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 2 },
   seasonName: { flexDirection: "row", alignItems: "center", gap: 8 },
   seasonLabel: { color: colors.white, fontSize: 13, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
-  running: { color: colors.success, backgroundColor: "rgba(0,255,136,0.15)", fontSize: 9, fontWeight: "800", letterSpacing: 1, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.sm, overflow: "hidden", textTransform: "uppercase" },
-  hint: { color: "rgba(255,255,255,0.45)", fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
+  running: { color: colors.success, backgroundColor: "rgba(0,255,136,0.15)", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.sm, overflow: "hidden", textTransform: "uppercase" },
+  hint: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, letterSpacing: 1.5, textTransform: "uppercase" },
   find: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 4 },
   count: { color: colors.white, fontSize: 20, fontWeight: "900", minWidth: 34, textAlign: "right", fontVariant: ["tabular-nums"] },
   countEmpty: { color: "rgba(255,255,255,0.3)" },
@@ -251,6 +251,6 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.06)", overflow: "hidden" },
   fill: { height: "100%", borderRadius: 2, backgroundColor: "rgba(35,170,225,0.85)" },
   fillFull: { backgroundColor: "rgba(0,255,136,0.85)" },
-  today: { color: "rgba(255,255,255,0.45)", fontSize: 10, fontVariant: ["tabular-nums"] },
-  footnote: { color: "rgba(255,255,255,0.35)", fontSize: 11 },
+  today: { color: "rgba(255,255,255,0.45)", fontSize: typeScale.label, fontVariant: ["tabular-nums"] },
+  footnote: { color: "rgba(255,255,255,0.35)", fontSize: typeScale.label },
 });

@@ -279,7 +279,9 @@ def privacy_page(legal: dict, facts: dict) -> dict:
                   "öffentlichen Angaben mit: Anzeigenamen, Teamnamen, Ergebnisse, Bilder der Beiträge. Interne Vereinsinhalte werden nur in "
                   "interne Kanäle gepostet.", "privacy-discord-channels") if discord.get("channels") else None,
                 p("Auf unseren Discord-Servern läuft der Vereins-Bot. Er zählt für Mitglieder, die ihr Discord-Konto im Profil verknüpft haben, "
-                  "die **Anzahl** ihrer Nachrichten (nie den Inhalt – der Bot hat kein Recht, Nachrichten zu lesen) und merkt sich für eine "
+                  "die **Anzahl** ihrer Nachrichten (nie den Inhalt – der Bot hat kein Recht, Nachrichten zu lesen) und die Minuten, die sie "
+                  "in Sprachkanälen verbringen (nie, was gesprochen wird); daraus werden Erfahrungspunkte für den Löwenrang, mit einem "
+                  "Tagesdeckel. Er merkt sich für eine "
                   "Statistik je Server 35 Tage lang, an welchen Tagen sie auf welchem Server geschrieben haben. Er gleicht die Rollen "
                   "„Mitglied“, „Vorstand“ und „Turnierleitung“ mit dem Vereinsstand ab und beantwortet Befehle wie „nächstes Event“. Von nicht "
                   "verknüpften Konten wird nichts gespeichert; ihre Nachrichten sowie Beitritte und Austritte zählen nur in einer Tageszahl "

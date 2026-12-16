@@ -22,7 +22,7 @@ import {
   type JerseyRange,
   type JerseyView,
 } from "../lib/jerseyNumber";
-import { colors, motion, radius, roles } from "../theme";
+import { colors, motion, radius, roles, typeScale } from "../theme";
 
 // Meine Nummer in der App (#2050, wie die Karte im Web aus #2034): einmal selbst wählen - mit Live-Prüfung und
 // Bestätigung -, danach nur über einen Antrag an den Vorstand, wie die Vereinsdaten. Nicht öffentlich: die Nummer sehen
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   label: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1,
     textTransform: "uppercase",
   },

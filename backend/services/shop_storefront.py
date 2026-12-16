@@ -27,8 +27,7 @@ from services import (shop_catalog, shop_colors, shop_config, shop_gamertag, sho
                       shop_pricing, shop_print_files)
 from services import shop_print_templates as templates
 from services.shop_access import _is_member
-from services.shop_checkout import SHIPPING_NOTE
-from services.shop_common import ShopError
+from services.shop_common import SHIPPING_NOTE, ShopError
 from services.shop_orders import VISIBLE_FOR
 
 MEMBER, PUBLIC = "member", "public"

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { radius } from "../theme";
+import { radius, typeScale } from "../theme";
 
 /**
  * „Vereinsintern“ (#2516, Web: components/tls/InternalTag.jsx): ein Turnier, eine Fast-Lap-Zeit oder eine Trophäe, die
@@ -32,5 +32,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  text: { color: TEXT, fontSize: 10, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
+  text: { color: TEXT, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
 });

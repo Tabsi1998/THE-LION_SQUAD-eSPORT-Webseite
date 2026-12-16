@@ -7,7 +7,7 @@ import { FadeIn, staggerDelay } from "../../components/FadeIn";
 import { EmptyState } from "../../components/ListState";
 import type { AchievementGroup } from "../../lib/achievements";
 import { useProgressiveCount } from "../../lib/progressive";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import { PinnedMedalCard } from "../PinnedMedalCard";
 import { earnedOnlyGroups } from "../showcase/model";
 import { type PinnedAward, categoryProgress } from "./model";
@@ -108,16 +108,16 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
-  kicker: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.6 },
+  kicker: { fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1.6 },
   title: { color: colors.white, fontSize: 16, fontWeight: "900", textTransform: "uppercase", marginTop: 2 },
-  link: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
+  link: { color: colors.cyan, fontSize: typeScale.label, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   name: { color: colors.white, fontSize: 15, fontWeight: "800" },
   muted: { color: colors.muted, fontSize: 12 },
   bars: { gap: 8 },
   bar: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   barHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   barLabel: { color: colors.white, fontSize: 13, fontWeight: "800", textTransform: "uppercase", flex: 1 },
-  barCount: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  barCount: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontWeight: "700", fontVariant: ["tabular-nums"] },
   track: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.06)", overflow: "hidden" },
   fill: { height: 4, borderRadius: 2 },
   hiddenFound: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "rgba(168,85,247,0.3)", backgroundColor: "#0F0A16", borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10 },

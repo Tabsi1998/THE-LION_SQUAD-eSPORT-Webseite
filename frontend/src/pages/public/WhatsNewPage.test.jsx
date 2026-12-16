@@ -11,6 +11,8 @@ runAtTestClock();
 
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
+const apiMock = { get: vi.fn(async () => ({ data: { items: [] } })) };
+vi.mock("@/lib/api", () => ({ api: apiMock }));
 
 const { default: WhatsNewPage } = await import("./WhatsNewPage");
 const { WhatsNewLink } = await import("@/components/tls/WhatsNewLink");
@@ -20,7 +22,10 @@ const DATA = { items: [
   { date: "2026-10-20", text: "Neueste Neuerung.", link: "/fastlap" },
 ] };
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  apiMock.get.mockClear();
+});
 
 test("/neu: neueste oben, mit Datum und Link", () => {
   render(<MemoryRouter><WhatsNewPage data={DATA} /></MemoryRouter>);
@@ -46,4 +51,19 @@ test("erster Besuch: kein Punkt", () => {
   render(<MemoryRouter><WhatsNewLink data={DATA} /></MemoryRouter>);
   expect(screen.getByTestId("footer-whatsnew")).toHaveTextContent("Neu");
   expect(screen.queryByTestId("footer-whatsnew-dot")).toBeNull();
+});
+
+test("/neu zeigt die freigegebenen Update-Notizen oben und merkt die neueste als gelesen (#3056)", async () => {
+  apiMock.get.mockResolvedValueOnce({ data: { items: [
+    { id: "n2", title: "Die Website lädt sich selbst neu", text: "Du musst nichts mehr anklicken.\n\nViel Spaß!", version: "1.140.0", published_at: "2026-10-20T08:00:00Z", image_url: null },
+    { id: "n1", title: "Ältere Notiz", text: "Das war früher neu. Schon lange her.", version: null, published_at: "2026-09-01T08:00:00Z", image_url: null },
+  ] } });
+  render(<MemoryRouter><WhatsNewPage data={DATA} /></MemoryRouter>);
+  const newest = await screen.findByTestId("member-update-n2");
+  expect(apiMock.get).toHaveBeenCalledWith("/member-updates");
+  expect(newest).toHaveTextContent("Die Website lädt sich selbst neu");
+  expect(newest).toHaveTextContent("Version 1.140.0");
+  expect(newest.querySelectorAll("p")).toHaveLength(3);
+  expect(screen.getByTestId("member-update-n1")).toBeInTheDocument();
+  expect(window.localStorage.getItem("tls-member-update-seen")).toBe("n2");
 });

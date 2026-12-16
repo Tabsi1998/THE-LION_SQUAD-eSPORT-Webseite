@@ -9,13 +9,15 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { downloadCsv, formatAdminDate, normalizeSearch } from "@/lib/adminListTools";
 import { sortByNearestDate } from "@/lib/contentSort";
 import { F1_STATUS_LABELS, statusFilterOptions } from "@/lib/fastLapStatus";
-import { Plus, Flag, Search, Download } from "lucide-react";
+import { Plus, Flag, Search, Download, Copy } from "lucide-react";
+import { CopyItemSheet } from "./CopyItemSheet";
 import { useAuth } from "@/context/AuthContext";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 export default function AdminF1Page() {
   // Globale Aktionen nur für die Turnierleitung mit Zwei-Faktor (#1028), Helfer sehen die ihres Einsatzes.
   const { isTournamentLead } = useAuth();
+  const [copying, setCopying] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [list, setList] = useState([]);
   const [query, setQuery] = useState(searchParams.get("q") || "");
@@ -133,21 +135,31 @@ export default function AdminF1Page() {
       )}
       <div className="space-y-3">
         {filteredList.map((c) => (
-          <Link key={c.id} to={`/admin/f1/${c.id}`} data-testid={`admin-f1-row-${c.slug}`} className="block border border-white/10 hover:border-brand/60 rounded-sm p-5 bg-[#121212] transition">
-            <div className="flex items-center gap-4">
-              <Flag className="w-6 h-6 text-brand" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2"><StatusBadge status={c.status} /></div>
-                <h3 className="tls-type-card">{c.title}</h3>
-                <div className="tls-type-small text-white/50">{c.track_count} Strecken · {c.participant_count} Fahrer</div>
+          <div key={c.id} className="flex items-stretch border border-white/10 hover:border-brand/60 rounded-sm bg-[#121212] transition">
+            <Link to={`/admin/f1/${c.id}`} data-testid={`admin-f1-row-${c.slug}`} className="block min-w-0 flex-1 p-5">
+              <div className="flex items-center gap-4">
+                <Flag className="w-6 h-6 shrink-0 text-brand" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2"><StatusBadge status={c.status} /></div>
+                  <h3 className="tls-type-card [overflow-wrap:anywhere]">{c.title}</h3>
+                  <div className="tls-type-small text-white/50">{c.track_count} Strecken · {c.participant_count} Fahrer</div>
+                </div>
               </div>
-            </div>
-          </Link>
+            </Link>
+            {/* Als Vorlage kopieren (#1658): neben dem Link, nicht darin - ein Knopf in einem Link ginge nicht. */}
+            {isTournamentLead ? (
+              <button type="button" onClick={() => setCopying(c)} title="Als Vorlage kopieren" aria-label={`Als Vorlage kopieren: ${c.title}`}
+                data-testid={`admin-f1-copy-${c.slug}`} className="inline-flex w-12 shrink-0 items-center justify-center border-l border-white/5 hover:text-brand">
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         ))}
         {denied && <AdminDenied text={denied} />}
         {!denied && list.length === 0 && <div className="text-center py-16 text-white/40 font-display tracking-widest">KEINE CHALLENGES</div>}
         {list.length > 0 && filteredList.length === 0 && <div className="text-center py-16 text-white/40 font-display tracking-widest">KEINE CHALLENGES FÜR DIESEN FILTER</div>}
       </div>
+      {copying ? <CopyItemSheet kind="fastlap" item={copying} onClose={() => setCopying(null)} /> : null}
     </AdminLayout>
   );
 }

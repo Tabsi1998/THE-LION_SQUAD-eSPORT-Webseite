@@ -1,7 +1,7 @@
 // Liga auf der Startseite (#2324): Seasons aus dem Startseiten-Stand (``leagues``) als Zeilen in „Nächste Termine“ und als
 // Hinweis, solange die Anmeldung offen ist. Wer was sieht und welche Plakette gilt, entscheidet der Server
 // (backend/services/league_home.py); hier steht nur, wie es auf der Seite steht.
-import { seatsLine } from "@/lib/leagueApplications";
+import { seatsLine } from "@/lib/leagueSeats";
 import { formatRange, formatWhen } from "@/lib/datetime";
 
 

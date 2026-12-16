@@ -6,7 +6,7 @@ import { Body, Heading, Muted } from "../../../components/Text";
 import { api } from "../../../lib/api";
 import { formatDate } from "../../../lib/format";
 import { shareResultImage, shareResultLink, type ResultShareOptions } from "../../../lib/resultShare";
-import { colors, radius } from "../../../theme";
+import { colors, radius, typeScale } from "../../../theme";
 import type { PersonalReferenceItem } from "../../../types";
 
 // Profil (#1193) - wie im Web: „Dein Weg“ je Turnier in den Referenzen (seit #1945 in der aufgeklappten Zeile der
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   recordRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", backgroundColor: "rgba(255,255,255,0.05)", alignItems: "center", justifyContent: "center" },
   avatarTeam: { borderRadius: radius.lg },
-  avatarText: { fontWeight: "800", fontSize: 11 },
+  avatarText: { fontWeight: "800", fontSize: typeScale.label },
   recordName: { fontWeight: "700" },
   bar: { flexDirection: "row", height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.15)", marginTop: 5 },
   barWins: { backgroundColor: "rgba(255,255,255,0.9)" },

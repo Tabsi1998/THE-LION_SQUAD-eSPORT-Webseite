@@ -200,6 +200,15 @@ Icon und Splash nimmt iOS aus denselben Dateien wie Android (`assets/icon.png` i
 
 Push unter iOS geht über denselben Weg wie unter Android: Die App holt ein Expo-Push-Token, der Server schickt über den Expo-Push-Dienst. Dafür braucht EAS einen APNs-Schlüssel (siehe unten), am Server ändert sich nichts.
 
+### Xcode-Version und Build-Image (#3076)
+
+Apple nimmt neue Uploads nur an, wenn sie mit einem aktuellen iOS-SDK gebaut sind. Ab April 2027 muss es das iOS-27-SDK (Xcode 27) sein, sonst lehnt App Store Connect den Upload ab (Hinweis ITMS-90725 in der Mail nach dem Upload).
+
+- `eas.json` legt in `preview` und `production` das Image fest: `ios.image` = `macos-tahoe-26.6-xcode-27.2`. Ohne diese Angabe nähme EAS das Image, das zum Expo-SDK gehört, und das ist für SDK 57 noch Xcode 26.6. Die verfügbaren Images stehen unter [docs.expo.dev/build-reference/infrastructure](https://docs.expo.dev/build-reference/infrastructure/).
+- Baut man mit Xcode 27, startet die App unter iOS 27 nur mit dem UIKit-Scene-Lebenszyklus. Unter SDK 57 schaltet ihn `expo-build-properties` → `ios.enableSceneSupport: true` in `app.json` ein (ab `expo` 57.0.23). Links aus Benachrichtigungen und Universal Links reicht Expos Scene-Delegate an den AppDelegate weiter.
+- **Beim Update auf Expo SDK 58:** `enableSceneSupport` entfernen (SDK 58 bringt die Scenes selbst mit) und `ios.image` auf das Image des neuen SDK setzen oder ganz weglassen.
+- **Vor jedem iOS-Release** die letzte Mail von App Store Connect lesen. Kündigt Apple ein neues Mindest-SDK an, das Image in `eas.json` rechtzeitig anheben und vorher einen Test-Build nach TestFlight schicken. Apple verlangt meist jedes Frühjahr das SDK, das im Herbst davor erschienen ist. Spätestens Mitte März sollte das neue Image eingetragen sein.
+
 ### Universal Links
 
 - Apple holt `https://lionsquad.at/.well-known/apple-app-site-association` (ohne Endung, ohne Weiterleitung, als `application/json`). Das regelt ein eigener Block in `frontend/nginx.conf`.
@@ -220,7 +229,7 @@ Was EAS mit dem API-Schlüssel **nicht** kann: einen APNs-Schlüssel für Push a
 
 ### iOS-Build und TestFlight
 
-Mit dem Release läuft iOS automatisch mit: `npm run release:local` stößt nach dem Android-Release den Build in der Expo-Cloud an (`eas build --no-wait --auto-submit`). Ist er fertig, lädt EAS ihn nach App Store Connect; nach Apples Verarbeitung steht er in TestFlight in der internen Gruppe „Team (Expo)“, die EAS beim ersten Upload anlegt und mit den Admins des Kontos füllt. `--check` zeigt, ob iOS mitläuft; fehlt Token, Schlüssel oder Firebase-Datei, wird iOS übersprungen, Android nie. `--dry-run` baut kein iOS (jeder Cloud-Build kostet Kontingent), `--no-ios` lässt es weg. Scheitert der Anstoß (z. B. Kontingent aufgebraucht), bleibt das Android-Release gültig.
+Mit dem Release läuft iOS automatisch mit: `npm run release:local` stößt nach dem Android-Release den Build in der Expo-Cloud an (`eas build --no-wait --auto-submit`). Ist er fertig, lädt EAS ihn nach App Store Connect; nach Apples Verarbeitung steht er in TestFlight in der internen Gruppe „Team (Expo)“, die EAS beim ersten Upload anlegt und mit den Admins des Kontos füllt, und in der externen Gruppe „Öffentliche Beta“ (`submit.production.ios.groups` in `eas.json`, #3079). Diese Gruppe hat einen öffentlichen Link für alle (bis 10.000 Tester), den die Website ohne App-Store-Link als „iPhone-Beta über TestFlight“ zeigt. Externe Gruppen brauchen einen Hinweis „Was testen“: das Skript gibt den Abschnitt der Version aus `PLAY_NOTES.md` als `--what-to-test` mit, in einer Zeile (die Punkte stehen hintereinander, `"` wird zu „“ – sonst bricht `cmd.exe` unter Windows den Aufruf ab). Den ersten Build einer neuen Version prüft Apple (Beta App Review, meist binnen eines Tages), weitere Builds derselben Version meist ohne Wartezeit. Beta-Testinformationen (Beschreibung, Feedback-Adresse, Datenschutz-Link) und die Angaben für die Prüfung liegen einmalig in App Store Connect unter TestFlight → Testinformationen. `--check` zeigt, ob iOS mitläuft; fehlt Token, Schlüssel oder Firebase-Datei, wird iOS übersprungen, Android nie. `--dry-run` baut kein iOS (jeder Cloud-Build kostet Kontingent), `--no-ios` lässt es weg. Scheitert der Anstoß (z. B. Kontingent aufgebraucht), bleibt das Android-Release gültig.
 
 Von Hand (aus `mobile/`, Werte aus `.lionsapp-release` als Umgebung – so wie `scripts/ios-testflight.cjs` sie setzt):
 
@@ -242,6 +251,7 @@ npx eas-cli submit --platform ios --latest --non-interactive                    
 
 - Geräteprüfung nach [`RELEASE_SMOKE_TEST.md`](RELEASE_SMOKE_TEST.md) auf einem iPhone über TestFlight: Notch und Home-Balken, Tastatur, Kamera beim Einlass, Teilen und „Bild sichern“, Passkey-Anmeldung, Push samt Erlaubnis-Frage, ein Universal Link aus einer Benachrichtigung.
 - Angaben in App Store Connect: Datenschutz-Angaben passend zu `privacyManifests` (Name, E-Mail, Telefon, Adresse, Benutzer-ID, Geräte-ID für Push, Fotos und Videos, Nachrichten, sonstige Inhalte – alles für die App-Funktion, mit dem Konto verknüpft, kein Tracking; Absturzdaten nicht verknüpft), Datenschutz-URL `https://lionsquad.at/privacy`, Altersfreigabe, Kategorie, Beschreibung auf Deutsch, Screenshots für 6,9″ (und iPad, solange `supportsTablet` an ist).
+- Store-Eintrag (Texte, Screenshots, App-Datenschutz, Altersfreigabe): [`store/`](store/README.md) (#3097).
 - Für die Prüfung durch Apple ein Testkonto ohne echte Daten angeben. „Konto löschen“ muss in der App erreichbar sein.
 
 ## Notweg über GitHub Actions

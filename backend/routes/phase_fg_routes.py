@@ -949,6 +949,12 @@ seo_router = APIRouter(tags=["seo"])
 @seo_router.get("/api/robots.txt")
 @seo_router.get("/robots.txt")
 async def robots():
+    from services.outbound_guard import staging_mode
+
+    if staging_mode():
+        # Staging (#1684): für Suchmaschinen und KI-Crawler komplett gesperrt.
+        return Response(content="User-agent: *\nDisallow: /\n", media_type="text/plain",
+                        headers={"X-Robots-Tag": "noindex, nofollow"})
     db = get_db()
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
     base = (branding.get("domain") or "").rstrip("/") or os.environ.get("PUBLIC_URL", "").rstrip("/")

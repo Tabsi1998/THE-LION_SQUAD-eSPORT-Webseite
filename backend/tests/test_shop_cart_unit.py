@@ -220,3 +220,19 @@ async def test_saving_after_a_status_change_still_tells_the_buyer(db):
     assert cart["notices"][0] == shop_cart.CHANGED_TO["member"]
     again = await shop_cart.save(db, now_member, [{"variant_id": variant["id"], "quantity": 1}])
     assert again["buyer_kind_changed"] is False and again["notices"] == []
+
+
+# ---------------------------------------------------------------- Seitenleiste (#3100)
+
+@pytest.mark.asyncio
+async def test_cart_line_has_german_variant_name_link_and_sizes_to_switch(db):
+    product, variant = await shop(db)
+    await db.shop_variants.update_one({"id": variant["id"]}, {"$set": {"color": "Black", "label": "Black / M"}})
+    cart = await shop_cart.save(db, MEMBER, [{"variant_id": variant["id"], "quantity": 1, "gamertag": None}])
+    (line,) = cart["items"]
+    assert line["variant_label"] == "Black / M"  # gespeicherter Schlüssel bleibt
+    assert line["variant_display"] == "Schwarz / M"
+    assert line["product_slug"] == "loewen-shirt" and line["image"] is None
+    assert line["color"] == "Black" and line["size"] == "M"
+    assert [row["variant_id"] for row in line["size_choices"]] == [variant["id"]]
+    assert line["size_choices"][0]["label"] == "M"
