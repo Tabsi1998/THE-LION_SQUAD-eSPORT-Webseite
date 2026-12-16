@@ -80,6 +80,7 @@ class Server:
         git(tmp, "clone", "-q", str(self.origin), str(self.dir))
         (self.dir / "scripts").mkdir()
         shutil.copy(ROOT / "scripts" / "auto-update.sh", self.dir / "scripts" / "auto-update.sh")
+        shutil.copy(ROOT / "scripts" / "auto-update-embed.py", self.dir / "scripts" / "auto-update-embed.py")
         (self.dir / "scripts" / "check-web-update.py").write_text("import sys\nsys.exit(0)\n")
         for name, body in (("deploy-release.sh", DEPLOY_STUB), ("rollback-release.sh", ROLLBACK_STUB)):
             (self.dir / "scripts" / name).write_text(body)
@@ -131,7 +132,12 @@ class Server:
         texts = []
         for line in self.webhook_log.read_text().splitlines():
             payload = line.split(" -d ", 1)[1].rsplit(" https://", 1)[0]
-            texts.append(json.loads(payload)["content"])
+            body = json.loads(payload)
+            if "embeds" in body:  # Abbrüche kommen als Embed (#3121): Titel und alle Felder
+                for embed in body["embeds"]:
+                    texts.append(embed["title"] + "\n" + "\n".join(f"{f['name']}: {f['value']}" for f in embed["fields"]))
+            else:
+                texts.append(body["content"])
         return "\n".join(texts)
 
 
@@ -252,7 +258,8 @@ def test_failure_before_the_switch_restores_the_checkout_and_tries_a_tag_only_on
     assert server.calls() == ["deploy v1.1.0"]  # kein Rollback: die Seite wurde nie angefasst
     assert server.head() == before
     assert git(server.dir, "rev-parse", "--abbrev-ref", "HEAD") == "main"
-    assert "BEVOR umgeschaltet" in server.messages()
+    message = server.messages()
+    assert "abgebrochen" in message and "Grund:" in message and "Was tun:" in message and "Nächster Versuch:" in message
     assert server.run().returncode == 0  # nicht jede Nacht derselbe Fehlversuch
     assert server.calls() == ["deploy v1.1.0"]
     server.commit("drei", "v1.2.0")
@@ -265,7 +272,7 @@ def test_failure_before_the_switch_names_the_reason_for_an_empty_offsite_target(
     result = server.run(extra_env={"STUB_DEPLOY": "fail_offsite"})
     assert result.returncode == 1
     messages = server.messages()
-    assert "Grund: BACKUP_REMOTE is empty in production" in messages
+    assert "Grund: Sicherung: Offsite-Ziel fehlt" in messages
     assert "BACKUP_REMOTE_OPTIONAL=true" in messages
     assert "\x1b" not in messages
 
@@ -313,3 +320,54 @@ def test_update_sh_reports_its_phases_for_the_automation():
         assert phase in text
     assert text.index("phase build") < text.index("docker compose build") < text.index("phase switch") < text.index(
         "up -d --force-recreate")
+
+
+def _embed(tmp_path, log_text, **kw):
+    import importlib.util
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    spec = importlib.util.spec_from_file_location("auto_update_embed", ROOT / "scripts" / "auto-update-embed.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    log = tmp_path / "log"
+    log.write_text(log_text)
+    now = datetime(2026, 12, 16, 9, 0, tzinfo=ZoneInfo("Europe/Vienna"))
+    body = mod.build([str(log), "v1.2.3", "v1.2.2", "42", kw.get("mode", "nightly"), "sun", "before"] + ([kw["last"]] if "last" in kw else []), now=now)
+    return {f["name"]: f["value"] for f in body["embeds"][0]["fields"]}, body
+
+
+@pytest.mark.parametrize("log_text,grund", [
+    ("==> BACKUP_REMOTE is empty in production: x", "Offsite-Ziel fehlt"),
+    ("==> Encrypted backups require readable BACKUP_ENCRYPTION_PASSWORD_FILE=/root/geheim.key", "Passwortdatei"),
+    ("==> Write pause could not be started (exit 1: {})", "Schreibpause"),
+    ("tar: write error: No space left on device", "Speicher"),
+])
+def test_embed_names_the_known_reasons_without_paths(tmp_path, log_text, grund):
+    fields, body = _embed(tmp_path, log_text)
+    assert grund in fields["Grund"]
+    assert fields["Was tun"]
+    assert "17.12.2026 um 04:00" in fields["Nächster Versuch"] and "(04:00)" not in fields["Nächster Versuch"]
+    assert "/root" not in json.dumps(body) and "geheim" not in json.dumps(body)
+    assert body["embeds"][0]["color"] == 0x23AAE1
+
+
+def test_embed_falls_back_to_a_shortened_last_error_line_without_paths(tmp_path):
+    last = "ERROR: kaputt bei /etc/tls/secret.key https://x.example/t " + "x" * 400
+    fields, _ = _embed(tmp_path, "ok\n" + last, last=last)
+    assert fields["Grund"].startswith("Unbekannter Fehler") and len(fields["Grund"]) < 260
+    assert "/etc" not in fields["Grund"] and "https://" not in fields["Grund"]
+
+
+def test_embed_weekly_mode_names_the_next_weekday(tmp_path):
+    fields, _ = _embed(tmp_path, "x", mode="weekly")
+    assert "20.12.2026" in fields["Nächster Versuch"]  # Sonntag
+
+
+def test_embed_fallback_masks_secrets_and_never_shows_a_raw_log_line(tmp_path):
+    line = "login failed: password hunter2 token=abc123 api_key: zzz"
+    fields, body = _embed(tmp_path, "ok\n" + line, last=line)
+    dump = json.dumps(body)
+    assert "hunter2" not in dump and "abc123" not in dump and "zzz" not in dump and "***" in fields["Grund"]
+    # ohne von der Shell gelieferte Zeile kommt nie eine rohe Logzeile ins Embed
+    fields, body = _embed(tmp_path, "ok\n" + line)
+    assert "hunter2" not in json.dumps(body)
