@@ -31,9 +31,9 @@ describe("PrivacyTab – Erfolge öffentlich", () => {
   it("zeigt den gespeicherten Wert und den Hinweis bei privatem Profil", () => {
     renderTab({ privacy_achievements_public: false, privacy_public_profile: false });
     expect(screen.getByTestId("profile-privacy-achievements")).toHaveAttribute("aria-checked", "false");
-    // Der Hinweis steht an den drei Schaltern, die am öffentlichen Profil hängen (Erfolge, vereinsinterne Erfolge #2516,
-    // Saison-Fundstücke).
-    expect(screen.getAllByText("Wirkt erst, sobald das Profil öffentlich ist.")).toHaveLength(3);
+    // Der Hinweis steht an den vier Schaltern, die am öffentlichen Profil hängen (Erfolge, vereinsinterne Erfolge #2516,
+    // Aufstiege im Discord #2238, Saison-Fundstücke).
+    expect(screen.getAllByText("Wirkt erst, sobald das Profil öffentlich ist.")).toHaveLength(4);
   });
 
   it("Vereinsinterne Erfolge zeigen (#2516): ohne Wert an, mit Erklärung, steht bei den Erfolgen", () => {
@@ -55,6 +55,22 @@ describe("PrivacyTab – Erfolge öffentlich", () => {
     expect(toggle).toHaveAttribute("aria-checked", "false");
     fireEvent.click(toggle);
     expect(set).toHaveBeenCalledWith("privacy_members_see_internal", true);
+  });
+
+  it("Aufstiege im Discord melden (#2238): ohne Wert an, steht nach den Erfolgen, Ausschalten speichert", () => {
+    const set = renderTab();
+    const toggle = screen.getByTestId("profile-privacy-rank-ups");
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Aufstiege im Discord melden")).toBeInTheDocument();
+    const switches = screen.getAllByRole("switch").map((node) => node.getAttribute("data-testid"));
+    expect(switches.indexOf("profile-privacy-rank-ups")).toBe(switches.indexOf("profile-privacy-internal") + 1);
+    fireEvent.click(toggle);
+    expect(set).toHaveBeenCalledWith("privacy_rank_ups_public", false);
+  });
+
+  it("Aufstiege im Discord melden: ein gespeichertes Aus bleibt aus", () => {
+    renderTab({ privacy_rank_ups_public: false });
+    expect(screen.getByTestId("profile-privacy-rank-ups")).toHaveAttribute("aria-checked", "false");
   });
 
   it("Saison-Fundstücke öffentlich (#678): Vorgabe aus, Umschalten speichert", () => {

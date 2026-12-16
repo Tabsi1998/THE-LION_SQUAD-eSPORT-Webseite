@@ -127,6 +127,8 @@ PERSONAL: dict[str, Entry] = {
     "discord_activity": Entry(DELETED, ("discord_activity",)),
     "discord_guild_active": Entry(DELETED, ("discord_activity_servers",)),
     "discord_memberships": Entry(DELETED, ("discord_memberships",)),
+    # Aufstiegs-Meldung (#2238): vorgemerkte und gesendete Aufstiege - Kennung, Rang, Level, Zeitpunkte, ohne Text.
+    "discord_rank_ups": Entry(DELETED, note="Merker je neuem Löwenrang für die Aufstiegs-Meldung im Discord - Rang, Level und Zeitpunkt, ohne Text"),
     "live_streams": Entry(DELETED, note="Zustand nur, solange ein Stream läuft; die Sitzungen stehen unter stream_sessions"),
     "twitch_stream_sessions": Entry(DELETED, ("stream_sessions",)),
     "tournament_stream_announcements": Entry(DELETED, ("stream_announcements",)),

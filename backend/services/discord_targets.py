@@ -5,12 +5,13 @@ Welche Kanäle es gibt, welches Ereignis wohin geht und wie ein Ziel auf einem S
 """
 from __future__ import annotations
 
-PUBLIC_TARGETS = ("community", "news", "events")
+# „Aufstiege“ (#2238): neue Löwenränge - ohne eigenen Kanal wie alles Öffentliche an „Community“.
+PUBLIC_TARGETS = ("community", "news", "events", "rank_ups")
 # „test“ (#583): der Testkanal für die Vorschau - privat, fällt nie zurück.
 PRIVATE_TARGETS = ("board", "ops", "test", "members")
 TARGETS = PUBLIC_TARGETS + PRIVATE_TARGETS
 TARGET_LABELS = {
-    "community": "Community (Standard)", "news": "News", "events": "Events und Turniere",
+    "community": "Community (Standard)", "news": "News", "events": "Events und Turniere", "rank_ups": "Aufstiege",
     "board": "Vorstand (privat)", "ops": "Betrieb (privat)", "test": "Test (privat)", "members": "Mitglieder (privat)",
 }
 # Ereignis → Ziel, Beschriftung, Standard. Neue Ereignisse sind aus, bis der Betreiber sie
@@ -39,6 +40,8 @@ EVENTS = {
     "membership.jersey_number": {"target": "board", "label": "Antrag auf eine andere Nummer", "default": False},
     # Vereinsgeburtstag (#644): einmal im Jahr ab 10:00 am Gründungstag - öffentlich, ohne Personenbezug.
     "club.birthday": {"target": "community", "label": "Vereinsgeburtstag", "default": False},
+    # Aufstiegs-Meldung (#2238): neuer Löwenrang, gesammelt je zehn Minuten - nur öffentliche Profile, die das nicht abgewählt haben.
+    "level.rank_up": {"target": "rank_ups", "label": "Löwenrang: Aufstieg", "default": False},
 }
 
 

@@ -188,6 +188,18 @@ async def guild_emojis(guild, *, clock=time.monotonic, on_change=None) -> dict[s
     return found
 
 
+def guild_stickers(guild, names) -> list:
+    """Server-Sticker per Name (#2238, etwa „TLS Pokal“) - Groß- und Kleinschreibung egal, höchstens drei (Discords
+    Grenze je Nachricht). Was der Server nicht hat, fällt weg."""
+    wanted = [str(name or "").strip().casefold() for name in (names or []) if str(name or "").strip()]
+    found = {str(getattr(sticker, "name", "") or "").strip().casefold(): sticker for sticker in list(getattr(guild, "stickers", None) or [])}
+    out = []
+    for name in wanted:
+        if name in found and found[name] not in out:
+            out.append(found[name])
+    return out[:3]
+
+
 def forget(guild_id: str | None = None) -> None:
     """Den Cache leeren - für Tests und nach einem Wechsel des Servers."""
     if guild_id is None:

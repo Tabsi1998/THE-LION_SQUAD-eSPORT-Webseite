@@ -164,12 +164,23 @@ async def _level_up(user_id: str, before: int, after: int, prestige: int) -> Non
     from services.achievement_core import in_quiet_scope
     if in_quiet_scope():
         return
+    if levels.rank_for_level(after) > levels.rank_for_level(before):
+        await _remember_rank_up(user_id, before, after, prestige)
     batch = _level_batch.get()
     if batch is None:
         await _announce_level_up(user_id, before, after, prestige)
         return
     first = batch.get(user_id)
     batch[user_id] = (min(before, first[0]) if first else before, max(after, first[1]) if first else after, prestige)
+
+
+async def _remember_rank_up(user_id: str, before: int, after: int, prestige: int) -> None:
+    """Aufstiegs-Meldung im Discord (#2238) vormerken - der Job sammelt zehn Minuten und sendet dann."""
+    try:
+        from services.discord_rank_ups import remember
+        await remember(get_db(), user_id, before, after, prestige)
+    except Exception:  # noqa: BLE001 - ein Fehler hier darf keine Gutschrift verhindern
+        logger.warning("[xp] rank-up announcement failed", exc_info=True)
 
 
 def _discord_rank_soon() -> None:
