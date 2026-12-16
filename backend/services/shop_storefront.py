@@ -23,6 +23,8 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 from collections import OrderedDict
 
@@ -229,11 +231,25 @@ async def _text_areas(db, product: dict) -> list[dict]:
     return areas
 
 
+def preview_stamp(user: dict | None, product: dict, number: str | None) -> str:
+    """Stempel für den Vorschau-Speicher im Browser (#3133): ändert sich mit Konto, Produktstand und gedruckter
+    Vereinsnummer. Nur eine gekürzte Prüfsumme - Konto und Nummer stehen nicht im Klartext darin."""
+    raw = json.dumps([(user or {}).get("id"), product.get("id"), product.get("version"),
+                      str(product.get("updated_at") or ""), number])
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
 async def _personal(db, user: dict | None, product: dict, kind: str) -> dict:
     if kind != MEMBER:
-        return {"gamertag_default": None, "preview_areas": []}
+        return {"gamertag_default": None, "preview_areas": [], "preview_stamp": None}
     gamertag = await profile_gamertag(db, user) if shop_catalog.allows_gamertag(product) else None
-    return {"gamertag_default": gamertag, "preview_areas": await _text_areas(db, product)}
+    areas = await _text_areas(db, product)
+    number = None
+    if user and user.get("id") and any(area["number"] for area in areas):
+        from services import jersey_numbers
+
+        number = await jersey_numbers.print_number(db, user["id"])
+    return {"gamertag_default": gamertag, "preview_areas": areas, "preview_stamp": preview_stamp(user, product, number)}
 
 
 async def preview(db, user: dict, slug: str, *, placement: str, color: str, gamertag: str | None) -> bytes:

@@ -147,7 +147,7 @@ export default function ShopProductPage() {
               {/* Galerie (#3067), im Aussehen nach dem Entwurf (#3100): Bilder aus der Produktverwaltung, je Farbe. */}
               <ShopProductGallery images={data.images} color={choice.color} title={product.title} />
               {areas.length && choice.color ? (
-                <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} onResult={onPreview} />
+                <PrintPreview slug={product.slug} areas={areas} color={choice.color} gamertag={withGamertag ? gamertag : ""} stamp={data.preview_stamp} onResult={onPreview} />
               ) : null}
             </div>
             <section aria-labelledby="shop-product-title" className="min-w-0 space-y-6 lg:col-span-2">

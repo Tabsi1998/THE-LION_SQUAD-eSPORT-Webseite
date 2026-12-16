@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { api } from "@/lib/api";
-import { blobErrorText, sizeChartView } from "@/lib/shopStorefront";
+import { blobErrorText, previewCacheKey, sizeChartView } from "@/lib/shopStorefront";
 
 // Rest der Shop-Seiten (#1712): Größentabelle und Vorschau des Druckbilds auf der Produktseite.
 // - Größentabelle: Maße in cm aus dem Admin, als echte Tabelle (Kopfzeilen, Beschriftung) hinter einem aufklappbaren
@@ -46,7 +46,9 @@ export function SizeChart({ chart, selected }) {
 }
 
 // Schnelle Vorschau (#3100): schon gezeichnete Druckbilder dieser Seite bleiben im Speicher - Farbe hin und zurück oder
-// derselbe Gamertag noch einmal zeigt sofort das Bild, ohne den Server zu fragen. Höchstens PREVIEW_KEEP Bilder.
+// derselbe Gamertag noch einmal zeigt sofort das Bild, ohne den Server zu fragen. Höchstens PREVIEW_KEEP Bilder. Der
+// Schlüssel trägt den Stempel des Servers (Konto, Produktstand, Vereinsnummer), sonst käme nach einem Kontowechsel oder
+// einer Produktänderung ohne Neuladen das alte Bild (#3133).
 const PREVIEW_KEEP = 24;
 const drawn = new Map();
 
@@ -62,12 +64,12 @@ function remember(key, blob) {
   return url;
 }
 
-function AreaPreview({ slug, area, color, gamertag, onResult }) {
+function AreaPreview({ slug, area, color, gamertag, stamp, onResult }) {
   const [state, setState] = useState({ url: "", error: "", loading: true });
 
   useEffect(() => {
     let live = true;
-    const key = JSON.stringify([slug, area.key, color, gamertag.trim()]);
+    const key = previewCacheKey({ slug, area: area.key, color, gamertag, stamp });
     if (drawn.has(key)) {
       setState({ url: drawn.get(key), error: "", loading: false });
       onResult(area.key, "");
@@ -92,7 +94,7 @@ function AreaPreview({ slug, area, color, gamertag, onResult }) {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [slug, area.key, color, gamertag, onResult]);
+  }, [slug, area.key, color, gamertag, stamp, onResult]);
 
   return (
     <figure className="space-y-2" data-testid={`shop-preview-${area.key}`}>
@@ -110,13 +112,13 @@ function AreaPreview({ slug, area, color, gamertag, onResult }) {
 }
 
 /** Das Druckbild je Fläche mit Gamertag bzw. Nummer. `onResult(key, fehler)` meldet je Fläche, ob es geklappt hat. */
-export function PrintPreview({ slug, areas, color, gamertag, onResult }) {
+export function PrintPreview({ slug, areas, color, gamertag, stamp, onResult }) {
   if (!areas?.length || !color) return null;
   return (
     <section aria-label="Vorschau des Druckbilds" className="space-y-3" data-testid="shop-print-preview">
       <h2 className="tls-type-label text-white/60">So wird gedruckt</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        {areas.map((area) => <AreaPreview key={area.key} slug={slug} area={area} color={color} gamertag={gamertag} onResult={onResult} />)}
+        {areas.map((area) => <AreaPreview key={area.key} slug={slug} area={area} color={color} gamertag={gamertag} stamp={stamp} onResult={onResult} />)}
       </div>
     </section>
   );

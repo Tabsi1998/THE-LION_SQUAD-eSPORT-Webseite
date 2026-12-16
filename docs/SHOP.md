@@ -185,7 +185,12 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
   auf Studio-Grund, Vorschaubilder am PC links; die Bilder aller Farben lädt der Browser vorab.
 - **Schnellere Vorschau:** `shop_storefront.preview` hält gezeichnete Druckbilder im Speicher des Prozesses
   (höchstens 64, je 5 Minuten; Schlüssel: Produkt mit `version`/`updated_at`, Fläche, Farbe, gedruckte Texte). Der
-  Browser merkt sich je Seite bis zu 24 Bilder und fragt für dieselben Eingaben nicht noch einmal.
+  Browser merkt sich je Seite bis zu 24 Bilder und fragt für dieselben Eingaben nicht noch einmal. Sein Schlüssel
+  enthält `preview_stamp` aus der Produktseite (gekürzte Prüfsumme aus Konto, `version`/`updated_at` und gedruckter
+  Vereinsnummer, `shop_storefront.preview_stamp`) – nach Kontowechsel oder Produktänderung ohne Neuladen kommt so kein
+  altes Bild.
+- **Feinschliff nach der QA:** Am Handy haben die Filter-Chips die ganze Breite (wischbar), Sortieren steht darunter in
+  einer eigenen Zeile; am PC rechts daneben. Mit der Maus zeigt die Karte unten „Schnellansicht“ wie im Entwurf.
 
 Seit #1714 prüft die gemeinsame Vorprüfung (`shop_orders._checked_line`) die **Sichtbarkeit selbst**
 (`shop_orders.VISIBLE_FOR`) – Warenkorb, Kasse (`quote_cart`) und Bestellung (`place_order`) gleich. Nur ein ausdrücklich
