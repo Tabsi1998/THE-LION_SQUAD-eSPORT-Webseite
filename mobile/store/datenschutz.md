@@ -52,7 +52,7 @@ Datenschutzerklärung-URL: `https://lionsquad.at/privacy`.
 - Erfasst oder teilt die App Nutzerdaten? **Ja**
 - Werden alle Daten bei der Übertragung verschlüsselt? **Ja**
 - Können Nutzer das Löschen ihrer Daten beantragen? **Ja** (in der App und auf der Website; Web-Link zur Löschung:
-  `https://lionsquad.at/faq/datenschutz-und-konto`)
+  `https://lionsquad.at/konto-loeschen`, #3110)
 
 | Datentyp (Google) | Erfasst | Geteilt | Optional | Zweck |
 | --- | --- | --- | --- | --- |
@@ -103,5 +103,5 @@ Adresse und Geburtsdatum; bei Abweichungen gilt diese Datei.
 3. **Absturzdaten „nicht verknüpft“:** `crashReports.ts` setzt keine Benutzer-ID (geprüft 16.12.) – muss so bleiben.
    Wer später `setUserId` oder Attribute mit Nutzerbezug ergänzt, muss die Zeile auf „verknüpft“ ändern.
 4. **Web-Link zur Kontolöschung:** `/einstellungen/konto` leitet ohne Anmeldung zum Login – das reicht Google
-   nicht. Stattdessen die öffentliche Hilfeseite `https://lionsquad.at/faq/datenschutz-und-konto` verlinken: ohne
-   Anmeldung erreichbar, nennt die Schritte zum Löschen und was danach bleibt (Ergebnisse ohne Namen).
+   nicht. Stattdessen die öffentliche Seite `https://lionsquad.at/konto-loeschen` verlinken (#3110, wie in
+   `docs/PLAY_STORE.md`): ohne Anmeldung erreichbar, nennt beide Wege zum Löschen und was danach bleibt.
