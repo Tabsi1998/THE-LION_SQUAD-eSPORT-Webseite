@@ -29,6 +29,8 @@ public_router = APIRouter(prefix="/api/vereinsjahr", tags=["vereinsjahr"])
 logger = logging.getLogger("tls.vereinsjahr")
 AREAS = ("club", "content")
 PDF_LIMIT_PER_HOUR = 60
+# Die öffentliche Seite rechnet ohne Anmeldung alle Zahlen neu - darum je Adresse gebremst.
+PUBLIC_LIMIT_PER_MINUTE = 30
 NOT_PUBLIC = "Für dieses Jahr gibt es keinen öffentlichen Rückblick."
 
 
@@ -117,8 +119,9 @@ async def club_year_preview(request: Request, jahr: Optional[str] = Query(None, 
 
 
 @public_router.get("/{jahr}")
-async def club_year_public(jahr: str):
+async def club_year_public(jahr: str, request: Request):
     """Der öffentliche Rückblick - derselbe wie im PDF, aber nur, wenn die Verwaltung das Jahr freigegeben hat."""
+    await enforce_rate_limit(request, "vereinsjahr:public", limit=PUBLIC_LIMIT_PER_MINUTE, window_seconds=60)
     db = get_db()
     try:
         year = club_year.parse_year(jahr)
