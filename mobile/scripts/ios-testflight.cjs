@@ -80,14 +80,16 @@ function oneLine(text) {
 }
 
 /**
- * Der Aufruf für npx: Build anstoßen, nicht warten, danach automatisch nach TestFlight. `whatToTest` ist der Text für
- * „Was testen“ in TestFlight (#3079); ohne Text fehlt der Schalter.
+ * „Was testen“ in einer Zeile, zum Einfügen in App Store Connect (#3079). EAS nimmt den Text nur im Enterprise-Plan
+ * an (`changelog`), sonst lehnt es das Einreichen ab (#3154) - darum gibt das Skript ihn nur aus.
  */
-function easBuildArgs(whatToTest = "") {
-  const args = ["--yes", EAS_CLI, "build", "--platform", "ios", "--profile", PROFILE, "--non-interactive", "--no-wait", "--auto-submit"];
-  const text = oneLine(whatToTest);
-  if (text) args.push("--what-to-test", text);
-  return args;
+function whatToTestLine(text) {
+  return oneLine(text);
 }
 
-module.exports = { EAS_CLI, PROFILE, easBuildArgs, iosSetup };
+/** Der Aufruf für npx: Build anstoßen, nicht warten, danach automatisch nach TestFlight. */
+function easBuildArgs() {
+  return ["--yes", EAS_CLI, "build", "--platform", "ios", "--profile", PROFILE, "--non-interactive", "--no-wait", "--auto-submit"];
+}
+
+module.exports = { EAS_CLI, PROFILE, easBuildArgs, iosSetup, whatToTestLine };
