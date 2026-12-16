@@ -1,4 +1,4 @@
-import { blobErrorText, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
+import { blobErrorText, hasLongWord, cartWithLine, chooseColor, cmText, colorsOf, initialChoice, needsPrintConfirmation, pickVariant, printConfirmationKey, sizeChartView, sizesOf } from "./shopStorefront";
 
 const V = [
   { id: "v-1", color: "Black", color_label: "Schwarz", color_code: "#000000", size: "S", size_label: "S", orderable: false },
@@ -89,4 +89,10 @@ test("Fehler einer Bild-Antwort: der Satz des Servers, sonst ein fester", async 
   expect(await blobErrorText({ response: { status: 502, data: blob("<html>") } }, "Gerade keine Vorschau.")).toBe("Gerade keine Vorschau.");
   expect(await blobErrorText({ response: { status: 429, data: blob("") } }, "x")).toContain("kurz warten");
   expect(await blobErrorText(new Error("Netz"), "Gerade keine Vorschau.")).toBe("Gerade keine Vorschau.");
+});
+
+test("lange Wörter im Titel erkennt der Shop (#3100)", () => {
+  expect(hasLongWord("Vereinsmitgliedershirt")).toBe(true);
+  expect(hasLongWord("Löwen-Shirt Schwarz")).toBe(false);
+  expect(hasLongWord("")).toBe(false);
 });

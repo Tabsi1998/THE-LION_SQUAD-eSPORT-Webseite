@@ -6,6 +6,7 @@ import { useSeasonOverlay } from "../seasons/anchors";
 import { GOLD, KIND_ICONS, SERIF } from "./DoorTile";
 import { dayLabel, opensLabel, type Door, type DoorContent, type PrizeState } from "./doors";
 import type { QuizResult } from "./useAdventCalendar";
+import { typeScale } from "../theme";
 
 // Der Inhalt eines Türchens in der App (#641, #642): derselbe Inhalt wie im Web. Videos und Clips bettet die App
 // nicht ein - sie öffnen sich bei YouTube oder Twitch, erst nach dem Tippen. Das Quiz löst nach der Antwort auf,
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingTop: 22, gap: 14 },
   close: { position: "absolute", top: 10, right: 10, width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.5)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
   eyebrow: { flexDirection: "row", alignItems: "center", gap: 7, paddingRight: 44 },
-  eyebrowText: { color: GOLD, fontSize: 11, fontWeight: "800", letterSpacing: 2 },
+  eyebrowText: { color: GOLD, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2 },
   title: { color: "#fff6e0", fontFamily: SERIF, fontSize: 26, lineHeight: 31, fontWeight: "600", paddingRight: 36 },
   body: { color: "rgba(244, 236, 220, 0.88)", fontSize: 15.5, lineHeight: 24 },
   image: { width: "100%", aspectRatio: 16 / 10, borderRadius: 8, backgroundColor: "#000" },
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(233, 196, 106, 0.3)", backgroundColor: "rgba(255,255,255,0.03)", overflow: "hidden", paddingRight: 12 },
   cardImage: { width: 92, alignSelf: "stretch", minHeight: 84 },
   cardText: { flex: 1, paddingVertical: 12, paddingLeft: 14, gap: 3 },
-  cardKicker: { color: GOLD, fontSize: 10.5, fontWeight: "800", letterSpacing: 1.6 },
+  cardKicker: { color: GOLD, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.6 },
   cardTitle: { color: "#f4ecdc", fontSize: 16, lineHeight: 21, fontWeight: "700" },
   cardMeta: { color: "rgba(244, 236, 220, 0.62)", fontSize: 13, lineHeight: 18 },
   button: { minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 8, borderWidth: 1, alignSelf: "flex-start" },

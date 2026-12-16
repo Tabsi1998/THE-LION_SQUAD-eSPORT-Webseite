@@ -12,7 +12,7 @@ import { isLocalPath } from "../../lib/siteUrls";
 import { forgetSearch, loadRecentSearches, MIN_SEARCH_LENGTH, rememberSearch, clearRecentSearches } from "../../lib/recentSearches";
 import { openTarget, targetFromUrl } from "../../navigation/rootNavigation";
 import type { AppStackParamList, LooseNavigation } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Die Lupe (#1145): dieselbe Suche wie auf der Website (`/api/search`, gleiche Anfrage, gleiche Rechte - Gäste finden
 // Öffentliches, Mitglieder zusätzlich Internes). Ab dem zweiten Buchstaben, Treffer nach Art gruppiert; ein Treffer
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   kind: {
     color: colors.white,
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     letterSpacing: 1,
     textTransform: "uppercase",

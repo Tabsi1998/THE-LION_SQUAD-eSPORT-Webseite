@@ -77,6 +77,8 @@ from routes.event_routes import admin_router as event_admin_router, router as ev
 from routes.event_lead_routes import router as event_lead_router
 from routes.event_recap_routes import is_private_path as is_private_friends_path, router as event_recap_router
 from routes.tournament_routes import router as tournament_router
+from routes.tournament_template_routes import router as tournament_template_router
+from routes.item_copy_routes import router as item_copy_router
 # Hallen- und Aufruf-Tafel mit Event-Schlüssel (#1822) - nutzt den Turnierbaum aus den Turnier-Routen.
 from routes.event_display_routes import router as event_display_router
 from routes.match_routes import router as match_router
@@ -152,6 +154,7 @@ from routes.phase_fg_routes import (
 )
 from routes.seo_render_routes import router as seo_render_router
 from routes.faq_routes import router as faq_router
+from routes.member_update_routes import admin_router as member_update_admin_router, router as member_update_router
 from routes.penalty_routes import router as penalty_router, admin_router as penalty_admin_router
 from routes.membership_routes import router as membership_router
 from routes.jersey_number_routes import router as jersey_number_router
@@ -530,6 +533,8 @@ app.include_router(event_lead_router)
 app.include_router(event_display_router)
 app.include_router(event_recap_router)
 app.include_router(tournament_router)
+app.include_router(tournament_template_router)
+app.include_router(item_copy_router)
 app.include_router(event_program_router)
 app.include_router(event_poll_router)
 app.include_router(event_poll_admin_router)
@@ -614,6 +619,8 @@ app.include_router(media_router)
 app.include_router(admin_media_router)
 app.include_router(nav_router)
 app.include_router(faq_router)
+app.include_router(member_update_router)
+app.include_router(member_update_admin_router)
 app.include_router(admin_nav_router)
 app.include_router(seo_router)
 app.include_router(seo_meta_router)

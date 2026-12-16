@@ -19,7 +19,7 @@ import {
   type ChatAttachmentDraft,
   type PickedAsset,
 } from "../lib/chatAttachments";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import type { ChatAttachment } from "../types";
 import { AuthorizedImage, type AuthorizedImageState } from "./AuthorizedImage";
 import { Muted } from "./Text";
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   tileStateText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     textAlign: "center",
   },
   viewer: {

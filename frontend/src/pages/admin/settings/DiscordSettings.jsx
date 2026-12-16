@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, formatApiError, resolveMediaUrl } from "@/lib/api";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useAuth } from "@/context/AuthContext";
+import { DiscordActivityXpPanel } from "./DiscordActivityXpPanel";
 import { DiscordBotPanel } from "./DiscordBotPanel";
 import { DiscordDesignPanel } from "./DiscordDesignPanel";
 import { DiscordEmbedsPanel } from "./DiscordEmbedsPanel";
@@ -172,6 +173,7 @@ export function DiscordSettings({ initialTab = "messages" }) {
       {tab === "stats" && <DiscordStatsPanel />}
       {tab === "bot" && <>
       <DiscordBotPanel canSystem={user?.role === "superadmin"} />
+      <DiscordActivityXpPanel />
       <DiscordRegistrationPanel />
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">

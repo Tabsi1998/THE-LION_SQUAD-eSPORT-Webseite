@@ -185,7 +185,7 @@ export default function AchievementsShowcasePage() {
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-white/10">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#0d2b38_0%,#000_65%)]" />
-        <div className="tls-scanline relative max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-7 sm:py-14 md:py-20">
+        <div className="tls-scanline relative tls-container pt-6 pb-7 sm:py-12 lg:py-18">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] gap-5 sm:gap-8 items-start">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
@@ -230,7 +230,7 @@ export default function AchievementsShowcasePage() {
 
       <UnlockTicker items={overview?.recent || []} />
 
-      <div className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-8 sm:py-10 md:py-14 space-y-8 sm:space-y-12">
+      <div className="tls-container pt-6 pb-8 sm:py-12 lg:py-18 space-y-8 sm:space-y-12">
         {/* Kategorien: zugeklappt, je eine Zeile mit Fortschritt - Aufklappen lädt die Abzeichen */}
         <section data-testid="achievements-categories" id="achievements-catalog">
           <div className="flex items-center gap-2 mb-2">
@@ -646,7 +646,7 @@ function UnlockTicker({ items }) {
   );
   return (
     <section className="border-b border-white/5 bg-[#070707] overflow-hidden" data-testid="unlock-ticker" data-marquee={marquee ? "true" : "false"}>
-      <div className="max-w-6xl mx-auto px-4 md:px-6 flex items-center">
+      <div className="tls-container flex items-center">
         <span className="shrink-0 tls-type-label text-quiet py-2.5 pr-4 border-r border-white/10">Zuletzt freigeschaltet</span>
         <div className="flex-1 overflow-hidden" style={marquee ? { maskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)" } : undefined}>
           <div className={`flex items-center py-2 ${marquee ? "tls-unlock-ticker__track" : "flex-wrap"}`} style={marquee ? { "--ticker-duration": `${duration}s` } : undefined}>

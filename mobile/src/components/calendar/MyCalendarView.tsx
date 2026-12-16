@@ -17,7 +17,7 @@ import { upperDe } from "../../lib/format";
 import { openLink } from "../../lib/openLink";
 import { useMyCalendar } from "../../lib/useMyCalendar";
 import { dayNoon, viennaDate, viennaDay } from "../../lib/vienna";
-import { colors, kindColors, radius, roles } from "../../theme";
+import { colors, kindColors, radius, roles, typeScale } from "../../theme";
 
 // „Mein Kalender“ (#1788) im Events-Tab: nur die eigenen Termine, auch ohne Abo - als „Als Nächstes“ (Heute, Diese
 // Woche, Später) oder als Monat, mit dem eigenen Stand als Plakette und einem Filter nach Art. Dieselbe Rechnung wie im
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "800",
     letterSpacing: 0.6,
   },

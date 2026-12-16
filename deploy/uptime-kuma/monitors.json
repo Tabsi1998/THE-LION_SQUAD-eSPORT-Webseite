@@ -1,0 +1,63 @@
+{
+  "_comment": "Prüfpunkte des Erreichbarkeits-Wächters (#3058). Nur öffentliche Adressen, keine Zugänge. Abgleich: scripts/uptime-kuma-sync.py. Der Name ist der Schlüssel - umbenennen legt neu an.",
+  "notification": {
+    "name": "Discord Betrieb",
+    "webhook_env": "KUMA_DISCORD_WEBHOOK_URL"
+  },
+  "monitors": [
+    {
+      "name": "Website (lionsquad.at)",
+      "type": "http",
+      "url": "https://lionsquad.at/health",
+      "interval": 60,
+      "retryInterval": 30,
+      "maxretries": 2,
+      "expiryNotification": true
+    },
+    {
+      "name": "API lebt (/api/health/live)",
+      "type": "http",
+      "url": "https://lionsquad.at/api/health/live",
+      "interval": 60,
+      "retryInterval": 30,
+      "maxretries": 2
+    },
+    {
+      "name": "API bereit: Datenbank, Speicher, Planer (/api/health/ready)",
+      "type": "http",
+      "url": "https://lionsquad.at/api/health/ready",
+      "interval": 120,
+      "retryInterval": 60,
+      "maxretries": 2
+    },
+    {
+      "name": "OmniFM erreichbar (/api/health)",
+      "type": "http",
+      "url": "https://omnifm.xyz/api/health",
+      "interval": 60,
+      "retryInterval": 30,
+      "maxretries": 2,
+      "expiryNotification": true
+    },
+    {
+      "name": "OmniFM: alle Bots bereit",
+      "type": "json-query",
+      "url": "https://omnifm.xyz/api/health",
+      "jsonPath": "bots > 0 and readyBots = bots",
+      "jsonPathOperator": "==",
+      "expectedValue": "true",
+      "interval": 120,
+      "retryInterval": 60,
+      "maxretries": 3
+    },
+    {
+      "name": "Discord-Bot Website (Herzschlag)",
+      "type": "push",
+      "interval": 900,
+      "retryInterval": 300,
+      "maxretries": 1,
+      "enabled": false,
+      "_note": "Erst einschalten, wenn der Bot den Push-Link anpingt (Folgeteil, siehe docs/UPTIME_KUMA.md)."
+    }
+  ]
+}

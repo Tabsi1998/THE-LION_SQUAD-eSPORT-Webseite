@@ -74,6 +74,11 @@ Challenge macht, darf dort **Zeiten eintragen und ändern**, aber keine Challeng
 7. Auf **Challenge erstellen** klicken. Die Challenge startet als **Entwurf**, niemand sieht sie, solange ihr sie nicht
    freigebt.
 
+**Als Vorlage kopieren (#1658):** In der Liste unter **Admin → eSports → Fast Lap** kopiert der Knopf neben einer Challenge sie
+als **Entwurf** – mit allen Einstellungen und Strecken (Bild, Zielzeit, Plausibilität), ohne Rundenzeiten, Fahrer und Startgeld.
+Gefragt werden **Titel**, **Beginn** (Vorschlag: derselbe Wochentag ein Jahr später; Ende und Anmeldefenster wandern mit) und
+wahlweise das **Event**.
+
 ### 2.2 Strecken hinzufügen
 
 Auf der Seite der Challenge (**Admin → eSports → Fast Lap → Challenge öffnen**) im Kasten **Strecken**:

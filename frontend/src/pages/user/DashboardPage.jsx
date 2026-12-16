@@ -21,6 +21,7 @@ import { Trophy, Crown, Gift, AlertTriangle, UserCheck, CalendarClock, CalendarD
 import { stationText } from "@/lib/tournamentLabels";
 import { FeedbackDialog } from "@/components/tls/FeedbackDialog";
 import { YearReviewBanner } from "@/components/tls/YearReviewBanner";
+import { MemberUpdateCard } from "@/components/tls/MemberUpdateCard";
 import { dashboardRegistrationKeys, dashboardTeamKeys, noteWebPushRegistrations, offerWebPush } from "@/lib/webPush";
 import { noteOwnMatches } from "@/lib/liveQueue";
 import { BEREICH } from "@/lib/meinBereich";
@@ -28,6 +29,7 @@ import { isAnyAdmin } from "@/lib/permissions";
 import { When } from "@/components/tls/When";
 import { GamePlaque } from "@/components/tls/GamePlaque";
 import { headNameClass } from "@/lib/headName";
+import { Surface } from "@/components/tls/Karten";
 
 // Das Dashboard ist die persönliche Startseite, wie die App-Startseite seit
 // #237 (#256): Kopf, offene Aktionen, nächste Termine, Jahreswertung,
@@ -223,7 +225,7 @@ export default function DashboardPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+      <div className="tls-container tls-section">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 mb-8" data-testid="dashboard-header">
           <DashboardFrame user={user} level={achievements.summary?.level || null} />
           {/* Mit großer Schrift rutscht der Name unter das Bild, statt zu einem Strich zusammengedrückt zu werden (#1155). */}
@@ -250,11 +252,13 @@ export default function DashboardPage() {
         </div>
 
         <AdventHint />
+        {/* Was ist neu (#3056): die neueste freigegebene Update-Notiz, einmal. */}
+        <MemberUpdateCard />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         <YearReviewBanner />
 
         {completeness && completeness.score < 100 && (
-          <div className="mb-8 border border-[#A855F7]/30 bg-gradient-to-r from-[#A855F7]/10 via-transparent to-transparent rounded-sm p-5 flex flex-wrap items-center gap-4" data-testid="profile-completeness-banner">
+          <div className="mb-8 bg-gradient-to-r from-[#A855F7]/10 via-transparent to-transparent rounded-sm p-5 flex flex-wrap items-center gap-4" data-testid="profile-completeness-banner">
             <div className="relative w-14 h-14 shrink-0">
               <svg viewBox="0 0 36 36" className="w-14 h-14 -rotate-90">
                 <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
@@ -283,12 +287,14 @@ export default function DashboardPage() {
             <ModerationStandingCard compact />
             {/* „Discord verknüpfen“ (#2240): über „Zu tun“, nur solange kein Discord verknüpft ist - für 30 Tage ausblendbar. */}
             <DiscordLinkHint />
+            {/* Kein Kasten im Kasten (#1310): Abschnitte sind Flächen ohne Rahmen, Listen darin trennen Linien; die Leiste
+                links hebt „Zu tun“ hervor. */}
             {/* Zu tun (#2753): die offenen Aktionen (Check-in, Spiele, Gewinne, Rückmeldung) und darunter, was in den
                 Einstellungen offen ist - eine Liste statt zwei. */}
             {actions.length + todoItems.length > 0 && (
-              <section className="border border-brand/30 rounded-sm bg-[#121212] p-5" data-testid="dashboard-actions">
+              <Surface as="section" className="border-l-2 border-brand/60 p-5" data-testid="dashboard-actions">
                 <h2 className="tls-type-section mb-3 flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-brand" /> Zu tun</h2>
-                <div className="border border-white/5 rounded-sm bg-[#0F0F10] overflow-hidden">
+                <div className="-mx-3 overflow-hidden">
                   {actions.map((action) => {
                     const Icon = actionIcon(action.type);
                     if (action.type === "feedback") {
@@ -316,10 +322,10 @@ export default function DashboardPage() {
                   })}
                   {todoItems.map((item) => <TodoRow key={`todo-${item.key}`} item={item} />)}
                 </div>
-              </section>
+              </Surface>
             )}
 
-            <section className="border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-timeline">
+            <Surface as="section" className="p-5" data-testid="dashboard-timeline">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
                 <h2 className="tls-type-section flex items-center gap-2"><CalendarDays className="w-4 h-4 text-brand" /> Nächste Termine</h2>
                 {hasDates ? (
@@ -330,7 +336,7 @@ export default function DashboardPage() {
                 ) : null}
               </div>
               {hasDates ? (
-                <div className="border border-white/5 rounded-sm bg-[#0F0F10] overflow-hidden">
+                <div className="-mx-3 overflow-hidden">
                   {timeline.live.map((item) => <TimelineRow key={`live-${item.kind}-${item.id}`} item={item} live />)}
                   {timeline.next.map((item) => <TimelineRow key={`${item.kind}-${item.id}`} item={item} />)}
                 </div>
@@ -340,24 +346,24 @@ export default function DashboardPage() {
                 </div>
               )}
               {timeline.moreCount > 0 ? <div className="mt-2 tls-type-small text-quiet">{timeline.moreCount} weitere unter Turniere und Events.</div> : null}
-            </section>
+            </Surface>
 
             {matches.length > 0 && (
-              <section className="border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-matches">
+              <Surface as="section" className="p-5" data-testid="dashboard-matches">
                 <h2 className="tls-type-section mb-4 flex items-center gap-2"><Trophy className="w-4 h-4 text-brand" /> Meine aktiven Matches</h2>
                 <div className="space-y-3">
                   {matches.map((m) => <DashboardMatchCard key={m.id} match={m} testId={`dashboard-match-${m.id}`} />)}
                 </div>
-              </section>
+              </Surface>
             )}
 
             {staffMatches.length > 0 && (
-              <section className="border border-brand/25 rounded-sm bg-[#121212] p-5" data-testid="dashboard-staff-matches">
+              <Surface as="section" className="border-l-2 border-brand/40 p-5" data-testid="dashboard-staff-matches">
                 <h2 className="tls-type-section mb-4 flex items-center gap-2"><Trophy className="w-4 h-4 text-brand" /> Turnierleitung · Ergebnisse</h2>
                 <div className="grid md:grid-cols-2 gap-3">
                   {staffMatches.map((match) => <DashboardMatchCard key={match.id} match={match} staff />)}
                 </div>
-              </section>
+              </Surface>
             )}
           </div>
 

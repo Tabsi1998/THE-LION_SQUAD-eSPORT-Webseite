@@ -336,6 +336,21 @@ Gepflegt wird die Liste nicht im Admin, sondern in der Datei `frontend/src/whats
 Link auf eine Seite der Website) – im Doku-Stand-PR nach einem Merge, wie die Texte der App. Was Website und App
 betrifft, steht in beiden. Ein Satz je Neuerung, ohne Ticketnummern und Planungskürzel; ein Test prüft das.
 
+**Update-Notizen für Mitglieder (#3056).** Nach einem größeren Update schreibt die Redaktion unter
+**Admin → Content → Was ist neu** ein paar Sätze in Alltagssprache: eine Überschrift, zwei bis fünf Sätze (höchstens
+700 Zeichen), optional ein Bild aus dem eigenen Upload und die Version. Der Hinweis unter dem Textfeld zählt die Sätze.
+Neue Notizen sind **Entwürfe** und für niemanden sichtbar. Erst **Freigeben** zeigt sie den Mitgliedern:
+
+- Angemeldete sehen die neueste freigegebene Notiz **einmal** als Karte auf dem Dashboard, bis sie **Gelesen** tippen.
+  Gemerkt wird das im Browser. Nach 30 Tagen erscheint die Karte nicht mehr.
+- Auf **/neu** stehen die letzten zehn freigegebenen Notizen über der Liste der Ein-Satz-Neuerungen. Wer /neu öffnet,
+  hat die neueste gesehen.
+- **Zurückziehen** macht eine Notiz wieder zum Entwurf. Eine zweite Freigabe macht sie wieder zur neuesten. Wer sie
+  schon gelesen hat, bekommt die Karte trotzdem nicht noch einmal.
+
+Lädt die Website nach einem Update die neue Version selbst (#3024), erscheint die Karte beim nächsten Öffnen des
+Dashboards. Freigeben, Ändern und Löschen stehen im Protokoll.
+
 ### 3.10 Bewegung und Wischleisten
 
 Die Website bewegt sich ruhig und überall gleich:

@@ -6,6 +6,7 @@ const BASELINE = require("./kasten-im-kasten.json");
 // steckt. Die Zahl je Seite und Breite steht in kasten-im-kasten.json und darf nur sinken (Ratsche): mehr schlägt fehl,
 // weniger auch - dann die Grundlinie im selben PR senken. Formularfelder und Knöpfe (tls-btn) zählen nicht, sie brauchen
 // ihre Kante. Dazu: höchstens eine Bühne je Seite, und eine Fläche (tls-surface) hebt sich nicht wie eine Karte.
+// KASTEN_ZAEHLEN=1 schreibt die Funde ins Protokoll, KASTEN_BILDER=<Ordner> legt Bilder ab.
 // Die API ist nachgestellt, alle Namen sind erfunden.
 
 const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -145,6 +146,8 @@ test.describe("Kein Kasten im Kasten", () => {
         await open(page, entry, width);
         const key = `${entry.name}@${width}`;
         const found = await nestedFrames(page);
+        // Vorher/Nachher für Umbau-PRs: KASTEN_BILDER=<Ordner> legt je Seite und Breite ein Bild ab (Testdaten).
+        if (process.env.KASTEN_BILDER) await page.screenshot({ path: `${process.env.KASTEN_BILDER}/${entry.name}-${width}.png`, fullPage: true });
         if (process.env.KASTEN_ZAEHLEN) console.log(`ZAHL ${key} ${found.length}\n${found.join("\n")}`);
         const allowed = BASELINE[key];
         expect(allowed, `Grundlinie für ${key} fehlt in kasten-im-kasten.json`).toBeDefined();

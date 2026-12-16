@@ -703,12 +703,132 @@ und Rückweg stehen in [`UPDATE.md`](../UPDATE.md#automatische-updates-3021). F�
 - Das Skript wartet auf ein laufendes Backup (`tls-backup.service`, 03:15) und verschiebt sonst auf die nächste Nacht.
   `Persistent=false`: ein Server, der um 04:00 aus war, holt das Update nicht mittags nach.
 
+## Ausfallseite bei Cloudflare (#3019)
+
+Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder
+Update), zeigt Cloudflare die Seite „Wir sind gleich zurück“ statt der grauen Cloudflare-Fehlerseite. Dafür läuft ein
+Cloudflare-Worker (Gratis-Paket, keine Kosten) vor `lionsquad.at/*`. Code: [`deploy/cloudflare/`](../deploy/cloudflare/).
+
+- Normale Aufrufe laufen unverändert durch. Nur lesende Seitenaufrufe (GET/HEAD) bekommen im Fehlerfall die Seite
+  (Status 503, `Cache-Control: no-store`, `Retry-After: 60`) – nichts davon landet im Cache.
+- `/api/*` bekommt nie HTML: Antworten des Servers (auch ein 503 „gleich wieder da“ als JSON) kommen unverändert zurück.
+  Kommt gar nichts oder die HTML-Fehlerseite von Cloudflare (502/503/504/52x ohne JSON), liefert der Worker JSON
+  (`503`, `{"detail": "Der Server ist gerade nicht erreichbar."}`). Bilder und Skripte bekommen im Fehlerfall nur Text.
+- Das 10-Sekunden-Limit gilt nur bis die Antwortköpfe da sind. Große Downloads, Videos und Streams laufen danach ohne
+  Limit weiter; Schreibzugriffe (POST/PUT/…, Uploads) haben kein Limit.
+- Die Seite ist im Worker eingebettet und ruft nichts von außen ab. Das Spiel „Löwen-Sprung“ wird in
+  `deploy/cloudflare/src/ausfallseite.js` an der markierten Stelle eingesetzt (bis dahin steht dort ein Platzhalter).
+- Test (aus `deploy/cloudflare/`): `npm ci && npm test` – schnelle Tests mit nachgestelltem `fetch` plus Tests im echten
+  Worker-Laufzeitsystem (Miniflare, `test-worker/`) für Köpfe, `Set-Cookie` und `Upgrade: websocket`.
+
+**Warum ein Worker und nicht „Fehlerseiten“ von Cloudflare?** Die Funktion „Custom Error Pages“/Fehlerregeln steht laut
+[Cloudflare-Doku](https://developers.cloudflare.com/rules/custom-errors/) im Gratis-Paket nicht zur Verfügung (Fehlerseiten
+für 5xx erst in bezahlten Paketen). Der Worker ist im Gratis-Paket möglich, trennt `/api/*` von Seitenaufrufen und
+bindet später das Spiel ein. Gibt es die Funktion im Gratis-Paket, ist sie die einfachere Lösung (kein Code) und der
+Worker kann entfallen.
+
+**Ausrollen – nur nach Freigabe des Betreibers.** Das Live-Schalten ändert die Produktion und passiert nie automatisch.
+
+1. **Token anlegen** (Cloudflare-Konto des Vereins): Profil → *API-Tokens* → *Token erstellen* → *Eigenes Token*.
+   Rechte: *Konto → Workers-Skripte → Bearbeiten* und *Zone → Workers-Routen → Bearbeiten*. Kontoressourcen: nur das
+   Vereinskonto; Zonenressourcen: *Bestimmte Zone → lionsquad.at*. Laufzeit auf wenige Wochen setzen. Der Token wird nur
+   einmal angezeigt.
+2. **Token auf den Server**: in eine Datei legen, die nur der Betreiber lesen kann – nie in den Chat, ins Repository
+   oder in eine Befehlszeile:
+   ```bash
+   install -m 600 /dev/null ~/.cloudflare-worker-token
+   nano ~/.cloudflare-worker-token        # nur den Token einfügen, speichern
+   ```
+3. **Ausrollen** (aus `deploy/cloudflare/`):
+   ```bash
+   npm ci && npm test
+   CLOUDFLARE_API_TOKEN="$(cat ~/.cloudflare-worker-token)" npx wrangler deploy
+   ```
+   Die Route `lionsquad.at/*` steht in `wrangler.toml`; der Upload-Host ohne Cloudflare bleibt außen vor.
+4. **Prüfen**: `curl -sI https://lionsquad.at/` zeigt weiter 200. Zum Probieren den Frontend-Container kurz anhalten
+   (`docker compose stop tls-frontend`): die Startseite zeigt die Ausfallseite (Kopfzeile `x-tls-ausfallseite: 1`),
+   `/api/health/live` gibt weiter eine API-Antwort. Danach `docker compose start tls-frontend`.
+5. **Zurücknehmen**: `CLOUDFLARE_API_TOKEN=… npx wrangler delete` oder im Cloudflare-Dashboard unter *Workers &
+   Pages → tls-ausfallseite → Einstellungen → Löschen*. Danach den Token widerrufen, wenn er nicht mehr gebraucht wird.
+
+Grenze: Der Worker greift nur, solange der Verkehr über die orange Wolke von Cloudflare läuft.
+## Staging-Server: erst dort aktualisieren, dann live (#1684)
+
+Staging ist ein zweiter, getrennter Stack auf vorhandener Hardware (`docker-compose.staging.yml`, Projekt
+`tls-staging`, eigene Container, Volumes und Ports 13000/18001, Vorlage `.env.staging.example`). Er ist **nur intern**
+erreichbar und verschickt nichts.
+
+**Was die Sperre tut** (`STAGING_MODE=true`, in der Compose-Datei fest gesetzt):
+
+| Bereich | Wirkung |
+| --- | --- |
+| Mails | `send_mail` und die Mail-Warteschlange versenden nichts; im Versandprotokoll steht „gesperrt“ |
+| Push und Discord | wie `OUTBOUND_DISABLED=true`: kein Push, keine Discord-Nachricht, kein Bot ([#1609](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1609)) |
+| Zeitjobs | `DISABLE_SCHEDULER` steht auf `true`; nur für gezielte Tests mit Testdaten abschalten |
+| Suchmaschinen | `/robots.txt` liefert `Disallow: /` mit `X-Robots-Tag: noindex, nofollow` |
+| Schlüssel | `RESEND_API_KEY` und die Web-Push-Schlüssel sind im Container leer |
+
+Zahlungen aus dem Shop und der Kasse sind **nicht** Teil dieser Sperre; in Staging bleibt der Shop ohne
+Zahlungsanbieter eingerichtet (die Anonymisierung leert alle Schlüssel in den Einstellungen).
+
+**Einmalig einrichten (Betreiber, auf dem Staging-Rechner – nicht auf dem Produktivserver):**
+
+1. Eigenen Checkout anlegen (z. B. `/opt/tls-arena-staging`), `cp .env.staging.example .env.staging`, **eigene**
+   Geheimnisse setzen (nie die der Produktion), `FRONTEND_URL`/`CORS_ORIGINS` auf die interne Adresse
+   (z. B. `https://test.lionsquad.at`).
+2. Den Reverse-Proxy für diese Adresse nur aus dem Vereins-/VPN-Netz erreichbar machen (IP-Freigabe oder
+   Basis-Anmeldung) und dort `add_header X-Robots-Tag "noindex, nofollow" always;` setzen. Kein öffentlicher
+   DNS-Eintrag nötig; wenn doch, die Freigabe am Proxy ist die eigentliche Sperre.
+3. `bash scripts/staging-preflight.sh` (nur lesend: Speicher, Platte, Ports), dann `bash scripts/staging-up.sh`.
+
+**Testdaten statt Personendaten:** Entweder leer starten und mit `scripts/seed_abnahme.py` füllen, oder eine
+Produktionssicherung nach [BACKUP_RESTORE.md](../BACKUP_RESTORE.md) (Staging-Shell!) einspielen und **sofort**
+anonymisieren, bevor jemand Staging öffnet:
+
+```bash
+docker exec -e STAGING_TEST_PASSWORD='<mindestens 12 Zeichen, nur für Staging>' tls-staging-backend \
+  python staging_anonymize.py --yes
+```
+
+Das Werkzeug läuft nur mit `STAGING_MODE=true` und einem Datenbanknamen mit „staging“. Es ersetzt Namen,
+E-Mail-Adressen und Kennungen (`test7@staging.invalid`), setzt für alle Konten das Testpasswort, löscht Sitzungen,
+Tokens, Push-Adressen, Nachrichten, Versandprotokolle und Verknüpfungen und leert alle Schlüssel in den Einstellungen.
+Welche Sammlungen geleert werden, leitet das Werkzeug aus `services/personal_data.py` (`PERSONAL`) ab; ein Test
+verlangt, dass keine fehlt. Zusätzlich:
+
+- Schlüsselfelder (`*pass*`, `*key*`, `*token*`, `dpop_*` …) werden auch in Listen geleert; `game_servers.access_secret` ebenso.
+- Dolibarr steht danach auf `mode=off`, `write_enabled=false`; der Shop ist ausgeschaltet. Zahlungen und Kasse sind
+  bewusst **nicht** gesperrt (Vorgabe aus #1684) und müssen in der Abnahme ausdrücklich bestätigt werden.
+- Kontaktangaben des Vereins (Impressum, `contact_email`) bleiben stehen – bewusste Entscheidung, es sind Vereinsdaten.
+- Hochgeladene Dateien (Avatare, Druckdateien) liegen im Dateisystem und werden **nicht** angefasst: nie mit
+  kopieren, Upload-Volume des Staging leer lassen.
+- Rückbau: `scripts/staging-down.sh` stoppt nur und behält die Datenvolumes. Zum endgültigen Löschen der Datenkopie
+  `docker compose -p tls-staging -f docker-compose.yml -f docker-compose.staging.yml down -v` (löscht Datenbank und Uploads
+  von Staging, nie die der Produktion).
+
+**Stichprobe (Abnahme):**
+
+```bash
+curl -s http://127.0.0.1:18001/robots.txt                  # User-agent: * / Disallow: /
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval 'db.users.countDocuments({email: {$not: /@staging\.invalid$/}})'   # erwartet 0
+docker exec tls-staging-mongodb mongosh --quiet -u "$MONGO_USERNAME" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+  tls_arena_staging --eval '["shop_orders","memberships","billing_customers","tournament_registrations","audit_logs"].map(c => c + ": " + db[c].countDocuments({}))'   # erwartet überall 0
+```
+
+Außerdem im Adminbereich eine Test-Mail auslösen: sie darf nicht ankommen, das Versandprotokoll zeigt „gesperrt“.
+
+Ablauf einer Aktualisierung steht in [UPDATE.md](../UPDATE.md#erst-staging-dann-live-1684).
+
 ## Externe Überwachung
 
 Ein Uptime-Dienst prüft mindestens jede Minute `https://lionsquad.at/api/health/live`,
 `/api/health/ready` und `/health` und meldet sich nach zwei bis drei Fehlern in Folge.
 
-**Vorschlag (#1657, noch nicht eingerichtet):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
+**Umsetzung (#3058, vorbereitet, noch nicht eingeschaltet):** Uptime Kuma auf eigenem Rechner mit Meldung per Discord, Prüfpunkte
+und Ablauf in [UPTIME_KUMA](UPTIME_KUMA.md). Die folgende Abwägung bleibt als Alternative:
+
+**Vorschlag (#1657):** ein kostenloser Uptime-Dienst von außen, etwa UptimeRobot (Gratisstufe mit
 Prüfung im 5-Minuten-Takt) oder Better Stack Uptime (Gratisstufe mit 3-Minuten-Takt) – Takt und Grenzen der Gratisstufen vor
 dem Einrichten beim Anbieter nachsehen, sie ändern sich. Zwei HTTP-Prüfungen: `https://lionsquad.at/health` (Website über
 Cloudflare und Proxy) und `https://lionsquad.at/api/health/ready` (API und Datenbank); Meldung nach zwei Fehlversuchen per

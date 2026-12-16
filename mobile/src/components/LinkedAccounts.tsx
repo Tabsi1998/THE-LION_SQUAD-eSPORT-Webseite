@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Card } from "./Card";
 import { Body, Heading, Muted } from "./Text";
 import { formatDate } from "../lib/format";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 
 // Verknüpfte Konten (#459, wie im Web #260): jedes per Anmeldung bestätigte Konto mit Rahmen in
 // Plattformfarbe, Anzeigename, Kennung, „seit …“ und der offiziellen Adresse - man sieht, dass es
@@ -183,12 +183,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   unlinkText: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "700",
     textTransform: "uppercase",
   },
   groupTitle: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     letterSpacing: 1.5,
     textTransform: "uppercase",
   },

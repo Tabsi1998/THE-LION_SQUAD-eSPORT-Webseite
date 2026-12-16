@@ -17,7 +17,8 @@ abweichen, gilt `mobile/store/`.
 | Bundle in den offenen Test laden | `npm run release:local -- --play`, sobald das Dienstkonto eingerichtet ist (#412, Abschnitt in `mobile/RELEASES.md`). Interner und geschlossener Test sind abgeschaltet (#925) |
 | Absturzberichte | Firebase Crashlytics, ohne Nutzerkennung (#219 Teil 2) |
 | Datenschutzerklärung | `https://lionsquad.at/privacy` hat den Abschnitt „LionsAPP“: Push, Absturzberichte, App-Sperre, Konto löschen – er entsteht aus den Einstellungen und braucht keinen Zusatztext |
-| Konto löschen in der App | Profil → „Konto löschen“ (#390); Google verlangt das bei Registrierung in der App |
+| Konto löschen in der App | Einstellungen → Datenschutz → „Konto löschen“ (#390); Google verlangt das bei Registrierung in der App |
+| Lösch-URL (Datensicherheit) | `https://lionsquad.at/konto-loeschen` – öffentlich, ohne Anmeldung: beide Wege, was gelöscht wird und was der Verein aufbewahrt (#3110) |
 | Melden und Blockieren | in jedem Chat und im Profil (#414); Google verlangt das, sobald Nutzer miteinander schreiben |
 | Update aus der App | Play-Installationen bekommen Googles Update-Dialog, Geräte ohne Google Play holen die APK vom GitHub-Release im Browser (der Banner führt dorthin bzw. in den Store; #421, #593) |
 | Grafiken | `docs/store/icon-512.png` und `docs/store/feature-graphic-1024x500.png`, erzeugt mit `python scripts/store_graphics.py` aus den Markenbildern |
@@ -88,8 +89,8 @@ Im Emulator die Kamerataste (Screenshot) nutzen; Dateien nach `docs/store/screen
 | Standort, Kontakte, Werbe-ID, Finanzdaten, Gesundheitsdaten | **nein** | – | – |
 
 Angaben dazu: Daten werden verschlüsselt übertragen (HTTPS). Nutzer können die Löschung verlangen und das
-Konto in der App selbst löschen (Profil → „Konto löschen“); den Datenexport gibt es auf der Website
-unter Profil → Datenschutz. Kalender: nur schreibend beim Antippen („In meinen Kalender“), nichts wird gelesen.
+Konto in der App selbst löschen (Einstellungen → Datenschutz → „Konto löschen“); den Datenexport gibt es auf der Website
+unter Einstellungen → Datenschutz. Web-Link zur Löschung: `https://lionsquad.at/konto-loeschen`. Kalender: nur schreibend beim Antippen („In meinen Kalender“), nichts wird gelesen.
 Fingerabdruck und Gesicht für die App-Sperre bleiben auf dem Gerät und gehen nie zum Server.
 
 ## App-Zugriff: Testkonto für Googles Prüfer

@@ -491,6 +491,57 @@ function parseTapMotions(css, easings, steps) {
   return motions;
 }
 
+/**
+ * Teil B3b: die Bewegungen der kleinen Bilder beim Antippen (.tls-scene-fx--… in scenes.css): Dauer in ms, Verlauf,
+ * Stationen und - falls gesetzt - der Drehpunkt. Verzögerung je Bild (`i`) in Vielfachen von --tls-motion-fast.
+ */
+function parseFxMotions(css, easings, steps) {
+  const frames = parseKeyframes(css, "scene");
+  const motions = {};
+  const re = /^\.tls-scene-fx--([\w-]+) \{ (?:transform-origin: ([\d.]+)% ([\d.]+)%; )?animation: tls-scene-([\w-]+) calc\(var\(--tls-motion-slow\) \* ([\d.]+)\) (.+?) calc\(var\(--tls-motion-fast\) \* var\(--i, 0\)\) both; \}$/gm;
+  for (const m of css.matchAll(re)) {
+    const [, kind, ox, oy, frame, n, easing] = m;
+    if (!frames[frame]) throw new Error(`scenes.css: @keyframes tls-scene-${frame} fehlt`);
+    const motion = { ms: Math.round(Number(n) * steps.slow), ease: parseEasing(easing, easings), tracks: tracks(frames[frame], { o: 0 }) };
+    if (ox !== undefined) motion.at = [Number(ox) / 100, Number(oy) / 100];
+    motions[kind] = motion;
+  }
+  if (!Object.keys(motions).length) throw new Error("scenes.css: keine Bilder beim Antippen gefunden");
+  return motions;
+}
+
+/**
+ * Teil B3b: was beim Antippen aus einer Szene, einem Wappen oder einer Plakette herausfliegt (`burst` in sets/*.jsx): Art
+ * und Zahl der Teilchen, Farben und die eigenen kleinen Bilder (SVG-Text, gleiche Bilder nur einmal in FX_SVGS).
+ */
+function parseBursts(fxMotions) {
+  const codes = JSON.parse(read(path.join(SCENES, "sceneCodes.json")));
+  const svgs = [];
+  const svgIndex = new Map();
+  const bursts = {};
+  for (const kind of ["secret", "legendary", "negative"]) {
+    for (const id of [...new Set(Object.values(codes[kind] || {}))].sort()) {
+      const where = `sets/${id}.jsx`;
+      const scene = loadModule(path.join(SCENES, "sets", `${id}.jsx`)).default;
+      const burst = scene.burst || {};
+      const fx = (burst.fx || []).map((item) => {
+        if (!fxMotions[item.motion]) throw new Error(`${where}: Bild-Bewegung „${item.motion}“ kennt die App nicht`);
+        const svg = String(item.svg || "");
+        if (!svgIndex.has(svg)) {
+          svgIndex.set(svg, svgs.length);
+          svgs.push(svg);
+        }
+        const out = { motion: item.motion, svg: svgIndex.get(svg), w: item.w || 40, x: item.x || 0, y: item.y || 0, i: item.i || 0, c: item.c || null };
+        if (item.dx != null) out.dx = item.dx;
+        if (item.rotate) out.rotate = item.rotate;
+        return out;
+      });
+      bursts[id] = { kind, parts: burst.parts || [], colors: burst.colors?.length ? burst.colors : ["#ffffff"], fx };
+    }
+  }
+  return { bursts, svgs };
+}
+
 /** Ein Literal aus dem Web-Code (Klammern gezählt) als Wert - reine Daten und Ausdrücke aus dem eigenen Repo. */
 function constLiteral(text, name, where) {
   const match = new RegExp(`^const ${name} = `, "m").exec(text);
@@ -702,6 +753,12 @@ function build() {
   const tapMotions = parseTapMotions(read(path.join(SCENES, "scenes.css")), easings, steps);
   const shakes = parseShakes(steps);
   const rawPlaques = parsePlaques(shakes);
+  const fxMotions = parseFxMotions(read(path.join(SCENES, "scenes.css")), easings, steps);
+  const { bursts, svgs } = parseBursts(fxMotions);
+  const burstText = read(path.join(SCENES, "sceneBurst.js"));
+  const reach = constLiteral(burstText.replace("export const REACH = Object.freeze(", "const REACH = ("), "REACH", "sceneBurst.js");
+  const more = constLiteral(burstText, "MORE", "sceneBurst.js");
+  const slowness = constLiteral(burstText, "SLOW", "sceneBurst.js");
   const shared = share([
     ...Object.values(raw).flatMap((crest) => [crest.medal, crest.emblem.nodes, ...Object.values(crest.mark)]),
     ...Object.values(rawSecrets).map((secret) => secret.medal),
@@ -767,6 +824,26 @@ function build() {
     "export const PLAQUE_SHAKES: Record<string, PlaqueShake> = {",
     ...Object.entries(shakes).map(([key, shake]) => `  ${json(key)}: ${json(shake)},`),
     "};",
+    "",
+    "// Teil B3b: was beim Antippen herausfliegt - Bewegungen der Bilder, die Bilder selbst und je Szene Teilchen und Bilder.",
+    "export type FxMotion = { ms: number; ease: SceneMotion[\"ease\"]; tracks: SceneMotion[\"tracks\"]; at?: [number, number] };",
+    "export type SceneFx = { motion: string; svg: number; w: number; x: number; y: number; i: number; c: string | null; dx?: number; rotate?: number };",
+    "export type SceneBurst = { kind: \"secret\" | \"legendary\" | \"negative\"; parts: Array<[string, number]>; colors: string[]; fx: SceneFx[] };",
+    "export const FX_MOTIONS: Record<string, FxMotion> = {",
+    ...Object.entries(fxMotions).map(([key, motion]) => `  ${json(key)}: ${json(motion)},`),
+    "};",
+    "",
+    "export const FX_SVGS: string[] = [",
+    ...svgs.map((svg) => `  ${json(svg)},`),
+    "];",
+    "",
+    "export const SCENE_BURSTS: Record<string, SceneBurst> = {",
+    ...Object.entries(bursts).map(([key, burst]) => `  ${json(key)}: ${json(burst)},`),
+    "};",
+    "",
+    `export const BURST_REACH: Record<string, number> = ${json(reach)};`,
+    `export const BURST_MORE: Record<string, number> = ${json(more)};`,
+    `export const BURST_SLOW: Record<string, number> = ${json(slowness)};`,
     "",
     "export const PLAQUES: Record<string, Plaque> = {",
     ...Object.entries(plaques).map(([key, plaque]) => `  ${json(key)}: ${json(plaque)},`),

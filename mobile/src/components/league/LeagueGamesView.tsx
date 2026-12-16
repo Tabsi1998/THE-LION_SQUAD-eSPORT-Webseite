@@ -15,7 +15,7 @@ import {
   type LeaguePerson,
 } from "../../lib/leagueGames";
 import { notPlayedText } from "../../lib/leagueResultRules";
-import { colors, radius, roles } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import { Button } from "../Button";
 import { MediaImage } from "../MediaImage";
 import { Body, Muted } from "../Text";
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   body: { gap: 8, padding: 12 },
   column: { flexDirection: "column" },
   error: { color: colors.live, fontWeight: "800" },
-  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
+  eyebrow: { fontSize: typeScale.label, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   flex: { flex: 1, gap: 6, minWidth: 0 },
   game: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, overflow: "hidden" },
   head: { justifyContent: "flex-end", minHeight: 80 },

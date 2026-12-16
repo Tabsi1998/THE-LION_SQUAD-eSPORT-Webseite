@@ -110,6 +110,8 @@ export const ADMIN_GROUPS = [
     label: "Content",
     items: [
       { to: "/admin/news", label: "News", icon: Newspaper, areas: ["content"] },
+      // Update-Notizen für Mitglieder (#3056): ein paar Sätze nach einem Update, erst nach Freigabe sichtbar.
+      { to: "/admin/was-ist-neu", label: "Was ist neu", icon: Sparkles, areas: ["content"], hint: "Update-Notizen für Mitglieder" },
       // Eingesandte Fotos (#1186) gibt auch der Vorstand (Vereinsverwaltung) hier frei - ein Ort für die Freigabe.
       { to: "/admin/gallery", label: "Galerie", icon: ImageIcon, areas: ["content", "club"] },
       { to: "/admin/media", label: "Medien", icon: FolderOpen, areas: ["content"] },
@@ -202,6 +204,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/nav": ["menue", "navigation"],
   "/admin/achievements": ["badges", "punkte", "level", "erfolge", "xp", "massenvergabe", "saison-mvp", "zeremonie", "prestige"],
   "/admin/stickers": ["chat", "emoji", "fluent"],
+  "/admin/was-ist-neu": ["update", "neuigkeiten", "neuerungen", "release", "version", "changelog"],
   "/admin/advent": ["advent", "adventkalender", "türchen", "tuerchen", "weihnachten", "verlosung", "gewinnspiel", "ziehung", "quiz", "kalender"],
   "/admin/ostern": ["ostern", "ostereier", "eiersuche", "eier", "osterei", "verlosung", "gewinnspiel", "ziehung", "verstecke"],
   "/admin/sponsors": ["unterstuetzer", "dolibarr", "kategorie", "stufe", "laufzeit", "ehemalige"],

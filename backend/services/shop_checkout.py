@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 from services import (payment_qr, shop_buyer_mockups, shop_cart, shop_catalog, shop_config, shop_orders,
                       shop_print_files)
 from services.date_text import as_utc
-from services.shop_common import ShopConflict, ShopError
+from services.shop_common import SHIPPING_NOTE, ShopConflict, ShopError
 from services.shop_fulfillment import FulfillmentProvider
 
 LOCAL_TZ = ZoneInfo("Europe/Vienna")
@@ -45,7 +45,6 @@ TERMS = {"version": "entwurf-1702", "draft": True, "title": "Verkaufsbedingungen
          "text": "Die Verkaufsbedingungen, das Widerrufsrecht (bei personalisierten Artikeln ausgeschlossen) und die "
                  "Datenschutzhinweise des Shops werden gerade ausgearbeitet und vor dem ersten Verkauf geprüft. "
                  "Bis dahin gilt dieser Entwurf als Platzhalter."}
-SHIPPING_NOTE = "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist."
 EMPTY = "Dein Warenkorb ist leer."
 NOT_ALL_ORDERABLE = "Im Warenkorb ist etwas nicht mehr bestellbar - bitte den Warenkorb prüfen."
 TERMS_MISSING = "Bitte die aktuellen Bedingungen lesen und akzeptieren."

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from "react-native-svg";
 import { useSeason, type ActiveSeason } from "../seasons/SeasonProvider";
 import { GOLD, SERIF } from "./DoorTile";
+import { typeScale } from "../theme";
 
 // Der Weg zum Adventkalender in der App (#641, #642): ein Hinweis im Dashboard und eine Zeile unter „Mehr“ - beides
 // nur, wenn für das Jahr Türchen angelegt sind (`data.ready` vom Server). Dieselben Sätze wie im Web
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
   widget: { width: 28, height: 30, alignItems: "center", justifyContent: "center" },
   hint: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: "rgba(233, 196, 106, 0.32)", backgroundColor: "rgba(233, 196, 106, 0.07)" },
   text: { flex: 1, gap: 2 },
-  kicker: { color: GOLD, fontSize: 11, fontWeight: "800", letterSpacing: 2 },
+  kicker: { color: GOLD, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2 },
   line: { color: "rgba(255,255,255,0.84)", fontSize: 14, lineHeight: 20 },
   pressed: { opacity: 0.78 },
 });

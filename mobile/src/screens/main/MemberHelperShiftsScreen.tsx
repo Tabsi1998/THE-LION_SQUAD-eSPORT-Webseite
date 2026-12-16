@@ -14,7 +14,7 @@ import { calendarAskDue, rememberCalendarAsked, shiftCalendarItem } from "../../
 import { defaultAskCalendar, type AskCalendar } from "./MemberMeetingsScreen";
 import { formatDate } from "../../lib/format";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 import { Button } from "../../components/Button";
 
 // Helferdienste (#331): dieselben Daten wie auf lionsquad.at/members/helfen - Schichten aus der Vereinsakte
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   card: { gap: 8 },
   upcoming: { borderColor: "rgba(255,215,0,0.45)" },
   wanted: { borderColor: colors.gold, borderWidth: 2 },
-  eyebrow: { fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: colors.gold },
+  eyebrow: { fontSize: typeScale.label, letterSpacing: 2, textTransform: "uppercase", color: colors.gold },
   shift: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "rgba(255,255,255,0.12)", borderRadius: radius.lg, borderWidth: 1, padding: 10 },
   flex: { flex: 1, gap: 2 },
   strong: { fontWeight: "700" },

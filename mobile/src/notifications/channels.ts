@@ -12,7 +12,9 @@
 //
 // Android ändert Ton und Wichtigkeit eines Kanals nach dem Anlegen nie mehr - deshalb neue Kennungen statt die alten
 // („default“, „tournaments“) umzubauen; die alten werden gelöscht. Wer später den Ton ändern will, braucht wieder eine
-// neue Kennung (für „normaler Ton“ beim Aufruf, #1164, ein zweiter Aufruf-Kanal).
+// neue Kennung. Für „Normaler Ton“ beim Aufruf (#1164) gibt es deshalb den zweiten Aufruf-Kanal „lion_calls_plain“:
+// gleich wichtig, gleiche Vibration, nur mit dem Ton des Handys. Welcher der beiden kommt, entscheidet der Server nach
+// der Wahl des Geräts (callSound.ts, beim Anmelden als call_sound gemeldet).
 
 export type ChannelImportance = "MAX" | "HIGH" | "DEFAULT";
 
@@ -30,6 +32,8 @@ export type PushChannel = {
 /** Welche Kanäle die App anlegt - der Server schickt an Geräte mit diesem Stand die neuen Kennungen. */
 export const PUSH_CHANNEL_SET = 2;
 export const CALL_GONG_SOUND = "lion_call_gong.wav";
+export const CALL_CHANNEL_PLAIN = "lion_calls_plain";
+const CALL_VIBRATION = [0, 400, 200, 400];
 
 export const PUSH_CHANNELS: PushChannel[] = [
   {
@@ -38,7 +42,16 @@ export const PUSH_CHANNELS: PushChannel[] = [
     description: "Du bist dran, Match startet jetzt, Erinnerung vor dem Spiel – für die Turnierleitung: braucht Aufmerksamkeit.",
     importance: "MAX",
     sound: CALL_GONG_SOUND,
-    vibrationPattern: [0, 400, 200, 400],
+    vibrationPattern: CALL_VIBRATION,
+    lightColor: "#FFD700",
+  },
+  {
+    id: CALL_CHANNEL_PLAIN,
+    name: "Aufrufe & Spielstart (normaler Ton)",
+    description: "Wie Aufrufe & Spielstart, aber mit dem normalen Ton des Handys – gewählt unter Einstellungen → Benachrichtigungen.",
+    importance: "MAX",
+    sound: "default",
+    vibrationPattern: CALL_VIBRATION,
     lightColor: "#FFD700",
   },
   {

@@ -16,7 +16,7 @@ import { announceAchievementUnlocked } from "../../lib/achievements";
 import { errorMessage } from "../../lib/api";
 import { openSignIn } from "../../navigation/rootNavigation";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Adventkalender in der App (#641, #642): derselbe Kalender wie auf der Website - dasselbe Bild, dieselben Türchen,
 // derselbe Stand. Der Server sagt, was offen ist; ein Tippen öffnet, der Flügel schwingt auf, danach erscheint der
@@ -219,12 +219,12 @@ const styles = StyleSheet.create({
   content: { gap: 16, padding: 16, paddingBottom: 40 },
   header: { gap: 6 },
   eyebrow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  eyebrowText: { color: GOLD, fontSize: 11, fontWeight: "800", letterSpacing: 3 },
+  eyebrowText: { color: GOLD, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 3 },
   title: { color: "#fff6e0", fontFamily: SERIF, fontSize: 32, lineHeight: 38, fontWeight: "600" },
   lead: { color: "rgba(255,255,255,0.66)", fontSize: 14.5, lineHeight: 21 },
   progress: { gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: "rgba(233, 196, 106, 0.25)", backgroundColor: "rgba(255,255,255,0.03)" },
   progressTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
-  progressLabel: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "800", letterSpacing: 2.2 },
+  progressLabel: { color: "rgba(255,255,255,0.5)", fontSize: typeScale.label, fontWeight: "800", letterSpacing: 2.2 },
   progressCount: { color: "#fff6e0", fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   bar: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.09)", overflow: "hidden" },
   barFill: { height: 6, borderRadius: 3, backgroundColor: GOLD },

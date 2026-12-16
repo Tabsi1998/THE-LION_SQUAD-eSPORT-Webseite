@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Card } from "../Card";
 import { Body, Heading, Muted } from "../Text";
 import { outcomeLabel, recentLine, upcomingLine, type TeamOverview, type TeamRecent } from "../../lib/teamPage";
-import { colors, radius } from "../../theme";
+import { colors, radius, typeScale } from "../../theme";
 
 // Team-Seite (#1191): „Angemeldet für“ und „Letzte Spiele“ wie im Web. Farben nach „Jede Farbe hat eine Aufgabe“:
 // Sieg hell mit Cyan, Niederlage grau - Rot heißt nur „läuft gerade“.
@@ -82,13 +82,13 @@ const styles = StyleSheet.create({
   icon: { alignItems: "center", borderRadius: radius.lg, borderWidth: 1, height: 40, justifyContent: "center", width: 40 },
   iconGold: { backgroundColor: "rgba(255,215,0,0.08)", borderColor: "rgba(255,215,0,0.3)" },
   main: { flex: 1, gap: 2 },
-  kicker: { color: colors.gold, fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  kicker: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900", letterSpacing: 1 },
   title: { fontWeight: "900" },
   dim: { color: "rgba(255,255,255,0.6)" },
   statusPill: { alignSelf: "flex-start", backgroundColor: "rgba(255,215,0,0.1)", borderColor: "rgba(255,215,0,0.4)", borderRadius: radius.lg, borderWidth: 1, marginTop: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  statusText: { color: colors.gold, fontSize: 10, fontWeight: "900" },
+  statusText: { color: colors.gold, fontSize: typeScale.label, fontWeight: "900" },
   outcomePill: { borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2 },
-  outcomeText: { color: colors.muted, fontSize: 10, fontWeight: "900" },
+  outcomeText: { color: colors.muted, fontSize: typeScale.label, fontWeight: "900" },
   winText: { color: "#75D2FC" },
   win: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.45)" },
   loss: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: colors.border },

@@ -121,65 +121,67 @@ export default function EasterHuntPage() {
   const running = page?.phase === "running";
   return (
     <PublicLayout>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6" data-testid="easter-hunt-page">
-        <header>
-          <div className="tls-type-label text-[#e9c46a]">Ostern {page?.year || ""}</div>
-          <h1 className="mt-2 tls-type-title text-[#fff6e0]" style={SERIF} data-testid="easter-title"><ShortCaps>Ostereiersuche</ShortCaps></h1>
-          <p className="mt-3 flex items-center gap-2 text-white/70" data-testid="easter-phase"><Clock3 className="w-4 h-4 text-[#e9c46a] shrink-0" />{failed ? "Die Eiersuche lässt sich gerade nicht laden." : page ? phaseText(page) : "Wird geladen …"}</p>
-        </header>
+      <div className="tls-container tls-section">
+        <div className="max-w-4xl space-y-6" data-testid="easter-hunt-page">
+          <header>
+            <div className="tls-type-label text-[#e9c46a]">Ostern {page?.year || ""}</div>
+            <h1 className="mt-2 tls-type-title text-[#fff6e0]" style={SERIF} data-testid="easter-title"><ShortCaps>Ostereiersuche</ShortCaps></h1>
+            <p className="mt-3 flex items-center gap-2 text-white/70" data-testid="easter-phase"><Clock3 className="w-4 h-4 text-[#e9c46a] shrink-0" />{failed ? "Die Eiersuche lässt sich gerade nicht laden." : page ? phaseText(page) : "Wird geladen …"}</p>
+          </header>
 
-        {page && page.phase !== "none" ? (
-          <>
-            {user && page.me?.active ? <Basket me={page.me} total={total} reduced={reduced} /> : null}
-            {user ? <Hints me={page.me} /> : null}
-            {!user && (running || page.phase === "upcoming") ? (
-              <section className="rounded-sm border border-[#e9c46a]/30 bg-[#e9c46a]/5 p-5 flex flex-wrap items-center gap-4" data-testid="easter-guest">
-                <p className="flex-1 min-w-[14rem] text-white/80">Eier siehst du auch ohne Konto – sammeln kannst du sie angemeldet. Wer alle {total} findet, ist in der Verlosung.</p>
-                <Link to="/login?next=%2Fostern" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 tls-type-label rounded-sm"><LogIn className="w-4 h-4" /> Anmelden</Link>
+          {page && page.phase !== "none" ? (
+            <>
+              {user && page.me?.active ? <Basket me={page.me} total={total} reduced={reduced} /> : null}
+              {user ? <Hints me={page.me} /> : null}
+              {!user && (running || page.phase === "upcoming") ? (
+                <section className="rounded-sm border border-[#e9c46a]/30 bg-[#e9c46a]/5 p-5 flex flex-wrap items-center gap-4" data-testid="easter-guest">
+                  <p className="flex-1 min-w-[14rem] text-white/80">Eier siehst du auch ohne Konto – sammeln kannst du sie angemeldet. Wer alle {total} findet, ist in der Verlosung.</p>
+                  <Link to="/login?next=%2Fostern" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 tls-type-label rounded-sm"><LogIn className="w-4 h-4" /> Anmelden</Link>
+                </section>
+              ) : null}
+
+              {page.prizes?.length ? (
+                <section className="rounded-sm border border-white/10 bg-[#111] p-5" data-testid="easter-prizes">
+                  <h2 className="flex items-center gap-2 tls-type-section text-white"><Gift className="w-4 h-4 text-[#e9c46a]" /> Preise</h2>
+                  <ul className="mt-3 grid sm:grid-cols-2 gap-2">
+                    {page.prizes.map((prize) => (
+                      <li key={prize.kind} className="border border-white/10 rounded-sm p-3 bg-[#0b0b0b]">
+                        <div className="tls-type-label text-[#e9c46a]">{prize.title}</div>
+                        <div className="text-white font-semibold">{prize.label}</div>
+                        {prize.value ? <div className="tls-type-small text-white/50">Wert: {prize.value}</div> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              <section className="rounded-sm border border-white/10 bg-[#111] p-5" data-testid="easter-fastest">
+                <h2 className="flex items-center gap-2 tls-type-section text-white"><Trophy className="w-4 h-4 text-honor" /> Die Schnellsten mit vollem Korb</h2>
+                {page.fastest?.length ? (
+                  <ol className="mt-3 divide-y divide-white/5">
+                    {page.fastest.map((row) => (
+                      <li key={`${row.rank}-${row.username}`} className="flex items-center gap-3 py-2" data-testid={`easter-fastest-${row.rank}`}>
+                        <span className="w-7 text-center font-bold text-white/50 tabular-nums">{row.rank}</span>
+                        {row.username ? <Link to={`/u/${encodeURIComponent(row.username)}`} className="flex-1 truncate font-semibold text-white hover:text-[#e9c46a]">{row.display_name}</Link> : <span className="flex-1 truncate font-semibold text-white">{row.display_name}</span>}
+                        <span className="tls-type-small tls-type-num text-white/60">{durationLabel(row.duration_seconds)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-2 tls-type-small text-white/55">{running ? "Noch hat niemand alle Eier – vielleicht bist du die oder der Erste." : "Diesmal hat niemand mit öffentlichem Profil alle Eier gefunden."}</p>
+                )}
+                <p className="mt-3 tls-type-small text-quiet">Hier stehen nur Personen, deren Profil und Erfolge öffentlich sind. {page.completed ? `Insgesamt ${page.completed} mit vollem Korb.` : ""}</p>
               </section>
-            ) : null}
 
-            {page.prizes?.length ? (
-              <section className="rounded-sm border border-white/10 bg-[#111] p-5" data-testid="easter-prizes">
-                <h2 className="flex items-center gap-2 tls-type-section text-white"><Gift className="w-4 h-4 text-[#e9c46a]" /> Preise</h2>
-                <ul className="mt-3 grid sm:grid-cols-2 gap-2">
-                  {page.prizes.map((prize) => (
-                    <li key={prize.kind} className="border border-white/10 rounded-sm p-3 bg-[#0b0b0b]">
-                      <div className="tls-type-label text-[#e9c46a]">{prize.title}</div>
-                      <div className="text-white font-semibold">{prize.label}</div>
-                      {prize.value ? <div className="tls-type-small text-white/50">Wert: {prize.value}</div> : null}
-                    </li>
-                  ))}
+              <section className="rounded-sm border border-white/10 bg-[#111] p-5" data-testid="easter-terms">
+                <h2 className="tls-type-section text-white">So läuft die Suche</h2>
+                <ul className="mt-3 space-y-1.5 tls-type-small text-white/70 list-disc pl-5">
+                  {(page.terms || []).map((line) => <li key={line}>{line}</li>)}
                 </ul>
               </section>
-            ) : null}
-
-            <section className="rounded-sm border border-white/10 bg-[#111] p-5" data-testid="easter-fastest">
-              <h2 className="flex items-center gap-2 tls-type-section text-white"><Trophy className="w-4 h-4 text-honor" /> Die Schnellsten mit vollem Korb</h2>
-              {page.fastest?.length ? (
-                <ol className="mt-3 divide-y divide-white/5">
-                  {page.fastest.map((row) => (
-                    <li key={`${row.rank}-${row.username}`} className="flex items-center gap-3 py-2" data-testid={`easter-fastest-${row.rank}`}>
-                      <span className="w-7 text-center font-bold text-white/50 tabular-nums">{row.rank}</span>
-                      {row.username ? <Link to={`/u/${encodeURIComponent(row.username)}`} className="flex-1 truncate font-semibold text-white hover:text-[#e9c46a]">{row.display_name}</Link> : <span className="flex-1 truncate font-semibold text-white">{row.display_name}</span>}
-                      <span className="tls-type-small tls-type-num text-white/60">{durationLabel(row.duration_seconds)}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="mt-2 tls-type-small text-white/55">{running ? "Noch hat niemand alle Eier – vielleicht bist du die oder der Erste." : "Diesmal hat niemand mit öffentlichem Profil alle Eier gefunden."}</p>
-              )}
-              <p className="mt-3 tls-type-small text-quiet">Hier stehen nur Personen, deren Profil und Erfolge öffentlich sind. {page.completed ? `Insgesamt ${page.completed} mit vollem Korb.` : ""}</p>
-            </section>
-
-            <section className="rounded-sm border border-white/10 bg-[#111] p-5" data-testid="easter-terms">
-              <h2 className="tls-type-section text-white">So läuft die Suche</h2>
-              <ul className="mt-3 space-y-1.5 tls-type-small text-white/70 list-disc pl-5">
-                {(page.terms || []).map((line) => <li key={line}>{line}</li>)}
-              </ul>
-            </section>
-          </>
-        ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
     </PublicLayout>
   );

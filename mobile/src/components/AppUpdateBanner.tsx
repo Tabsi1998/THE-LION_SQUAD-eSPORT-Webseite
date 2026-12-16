@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useState } from "react";
 import { Alert, Linking, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { PLAY_STORE_URL, PLAY_STORE_WEB_URL, channelLabel, installPrompt, releaseChannel, releaseTitle, type AppRelease, type ReleaseChannel } from "../lib/appUpdate";
 import { Body, Muted } from "./Text";
 import { Button } from "./Button";
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   badge: { alignSelf: "flex-start", borderRadius: radius.lg, borderWidth: 1, marginBottom: 4, paddingHorizontal: 6, paddingVertical: 1 },
   badgeBeta: { backgroundColor: "rgba(255,217,90,0.12)", borderColor: "rgba(255,217,90,0.6)" },
   badgeRelease: { backgroundColor: "rgba(0,255,136,0.10)", borderColor: "rgba(0,255,136,0.5)" },
-  badgeText: { fontSize: 10, fontWeight: "700", letterSpacing: 1 },
+  badgeText: { fontSize: typeScale.label, fontWeight: "700", letterSpacing: 1 },
   badgeTextBeta: { color: "#FFD95A" },
   badgeTextRelease: { color: "#00FF88" },
   banner: {

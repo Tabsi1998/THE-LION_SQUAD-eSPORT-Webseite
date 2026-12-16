@@ -5,7 +5,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminDenied } from "@/components/tls/AdminDenied";
 import { deniedText } from "@/lib/loadProblem";
 import { StatusBadge } from "@/components/tls/StatusBadge";
-import { Plus, Trash2, Play, Pause, Search, Users, Download } from "lucide-react";
+import { Plus, Trash2, Play, Pause, Search, Users, Download, Copy, LayoutTemplate } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { hasArea, hasLeagueStaff } from "@/lib/permissions";
@@ -187,9 +187,15 @@ function TournamentList() {
           <h1 className="tls-type-title [overflow-wrap:normal]"><ShortCaps>Turniere</ShortCaps></h1>
         </div>
         {isTournamentLead && (
-          <Link to="/admin/tournaments/new" data-testid="admin-new-tournament" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm hover:bg-[#2186B2] transition">
-            <Plus className="w-4 h-4" /> Neues Turnier
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Turnier aus Vorlage (#1658): fertige und eigene Vorlagen, nur Titel, Datum, Ort, Anmeldeschluss. */}
+            <Link to="/admin/tournaments/from-template" data-testid="admin-tournament-from-template" className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-sm tls-type-label">
+              <LayoutTemplate className="w-4 h-4" aria-hidden="true" /> Aus Vorlage
+            </Link>
+            <Link to="/admin/tournaments/new" data-testid="admin-new-tournament" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm hover:bg-[#2186B2] transition">
+              <Plus className="w-4 h-4" /> Neues Turnier
+            </Link>
+          </div>
         )}
       </div>
       <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_auto_auto]">
@@ -294,7 +300,7 @@ function TournamentList() {
                 <td className="px-3 py-3 text-right">{t.participant_count}/{t.max_participants}</td>
                 <td className="px-3 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <RowActions tournament={t} isTournamentLead={isTournamentLead} onStatus={setStatus} onDelete={del} />
+                    <RowActions tournament={t} isTournamentLead={isTournamentLead} onStatus={setStatus} onDelete={del} inTable />
                   </div>
                 </td>
               </tr>
@@ -334,12 +340,20 @@ function StatusCell({ tournament: t, leads, endedClassName }) {
 const ACTION_CLASS = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition-colors";
 const ACTION_ICON = "h-4 w-4 shrink-0";
 
-function RowActions({ tournament: t, isTournamentLead, onStatus, onDelete }) {
+function RowActions({ tournament: t, isTournamentLead, onStatus, onDelete, inTable = false }) {
   return (
     <>
       <Link to={`/admin/tournaments/${t.id}?tab=participants`} title="Teilnehmer" aria-label={`Teilnehmer: ${t.title}`} className={`${ACTION_CLASS} hover:text-brand`}>
         <Users className={ACTION_ICON} aria-hidden="true" />
       </Link>
+      {/* Als Vorlage (#1658): die Vorlagen-Seite kopiert das Turnier als Entwurf oder speichert es als Vorlage. In der Tabelle
+          erst ab 1280 px - darunter hat die Spalte „Aktion“ keinen Platz; dort wählt „Aus Vorlage“ das Turnier aus. */}
+      {isTournamentLead ? (
+        <Link to={`/admin/tournaments/from-template?copy=${encodeURIComponent(t.id)}`} title="Als Vorlage" aria-label={`Als Vorlage: ${t.title}`}
+          data-testid={`admin-tr-copy-${t.slug}`} className={`${ACTION_CLASS} hover:text-brand ${inTable ? "hidden xl:inline-flex" : ""}`}>
+          <Copy className={ACTION_ICON} aria-hidden="true" />
+        </Link>
+      ) : null}
       {isTournamentLead && t.status === "draft" ? (
         <button type="button" onClick={() => onStatus(t.id, "registration_open")} title="Anmeldung öffnen" aria-label={`Anmeldung öffnen: ${t.title}`} className={`${ACTION_CLASS} hover:text-ok`}>
           <Play className={ACTION_ICON} aria-hidden="true" />

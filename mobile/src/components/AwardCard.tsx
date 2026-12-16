@@ -3,7 +3,7 @@ import React from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { resolveMediaUrl } from "../lib/api";
 import { awardLines, awardTone, type Award } from "../lib/awards";
-import { colors, radius } from "../theme";
+import { colors, radius, typeScale } from "../theme";
 import { InternalTag } from "./InternalTag";
 import { Body, Muted } from "./Text";
 
@@ -94,21 +94,21 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   rank: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "900",
     textTransform: "uppercase",
   },
   chip: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    fontSize: 10,
+    fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 6,
     paddingVertical: 1,
     textTransform: "uppercase",
   },
   team: {
-    fontSize: 11,
+    fontSize: typeScale.label,
     fontWeight: "700",
   },
   title: {

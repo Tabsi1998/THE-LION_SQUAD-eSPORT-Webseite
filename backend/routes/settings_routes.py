@@ -2565,6 +2565,33 @@ async def discord_welcome_test(body: dict, me: dict = Depends(require_club_admin
     return await send_test(get_db(), me, str((body or {}).get("text") or "")[:MAX_TEXT])
 
 
+@settings_router.get("/discord/activity-xp")
+async def get_discord_activity_xp(me: dict = Depends(require_club_admin())):
+    """Aktivität gibt XP (#2237): die Vorgaben, die Vorschläge des Vereins und die Server, die dafür in Frage kommen."""
+    from services import discord_xp
+    from services.discord_guild_store import COLLECTION
+    db = get_db()
+    settings = await db.settings.find_one({"id": "discord"}, {"_id": 0, "activity_xp": 1, "bot_count_messages": 1}) or {}
+    guilds = await db[COLLECTION].find({"enabled": True, "left_at": {"$in": [None, ""]}}, {"_id": 0, "guild_id": 1, "name": 1, "role": 1}).to_list(100)
+    guilds.sort(key=lambda row: (row.get("role") != "main", str(row.get("name") or "").lower()))
+    return {**discord_xp.config(settings), "defaults": dict(discord_xp.DEFAULTS), "limits": {k: list(v) for k, v in discord_xp.LIMITS.items()},
+            "counting": settings.get("bot_count_messages") is not False, "guilds": guilds}
+
+
+@settings_router.put("/discord/activity-xp")
+async def update_discord_activity_xp(body: dict, me: dict = Depends(require_club_admin())):
+    from services import discord_xp
+    try:
+        updates = discord_xp.validate(body or {})
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+    db = get_db()
+    if updates:
+        await db.settings.update_one({"id": "discord"}, {"$set": {f"activity_xp.{k}": v for k, v in updates.items()}}, upsert=True)
+        await _audit_settings_change(db, "settings.discord.activity_xp.update", "discord", me["id"], sorted(updates))
+    return await get_discord_activity_xp(me)
+
+
 @settings_router.post("/discord/resend/{log_id}")
 async def discord_resend(log_id: str, me: dict = Depends(require_club_admin())):
     """Eine fehlgeschlagene Meldung noch einmal an dasselbe Ziel (#303)."""

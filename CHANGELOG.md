@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.147.0 (16.12.2026)
+
+### Neu
+
+* „Was ist neu“ – Update-Notizen für Mitglieder, in der Verwaltung freigegeben (#3069)
+* App-Schrift nirgends unter 12, Titel mit Namen normal geschrieben (Teil 3) (#3077)
+* Dienst-, Erfolge-, Shop- und Mitgliederseiten an der linken Kante (Teil 4) (#3092)
+* Discord-Aktivität gibt XP – Nachrichten und Sprachkanal mit Tagesdeckel (#3091)
+* Erreichbarkeits-Wächter (Uptime Kuma) vorbereiten (#3061)
+* gemeinsamer Stil für alle PDFs der Website (Basis) (#3103)
+* Turnier- und Profilseite ohne Kasten im Kasten (Teil 4 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3098)
+
+### Dokumentation
+
+* PDF-Stilvorgabe und Premium-Urkunde (Entwurf mit Vorschau) (#3094)
+
+## 1.146.0 (15.12.2026)
+
+### Neu
+
+* Cloudflare-Ausfallseite „Wir sind gleich zurück“ als Worker (Gratis-Paket) (#3020)
+* Dashboard ohne Kasten im Kasten (Teil 3 von [#1310](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1310)) (#3075)
+* Galerie im Shop und Mockup in der Bestellübersicht (#3067)
+* iPhone-Beta über TestFlight neben Google Play (#3081)
+
 ## 1.145.0 (15.12.2026)
 
 ### Neu

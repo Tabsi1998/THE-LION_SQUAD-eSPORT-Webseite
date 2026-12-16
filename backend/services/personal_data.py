@@ -309,6 +309,8 @@ CLUB_CONTENT = frozenset({
     "tournaments",
     # Abstimmungen am Event (#2612): Frage, Antworten, Frist - die Stimmen stehen bei den Daten zur Person.
     "event_polls",
+    # Update-Notizen „Was ist neu“ (#3056): Text des Vereins, nur die Kennung, wer sie angelegt hat; „gelesen“ merkt der Browser.
+    "member_updates",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
     # Kassenabschluss beim Startgeld vor Ort (#2869): je Turnier und Tag Summen bar und Karte, gezähltes Bargeld, Notiz - nur die
@@ -317,6 +319,9 @@ CLUB_CONTENT = frozenset({
     # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
     # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_area_templates",
+    # Turnier-Vorlagen (#1658): Name und Einstellungen eines Turniers ohne Teilnehmer, Spiele und Startgeld - nur die Kennung, wer
+    # angelegt bzw. geändert hat.
+    "tournament_templates",
     # Schicht-Sätze als Vorlage (#2718): Name und Schichten (Name, Beginn, Ende) - nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_shift_templates",
     # Sponsoring-Bericht (#2723): je Sponsor ein Entwurf (Zeitraum, Auswahl, Beträge, persönlicher Text) und eigene Ergänzungen

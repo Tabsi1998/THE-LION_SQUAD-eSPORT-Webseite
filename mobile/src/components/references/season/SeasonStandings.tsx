@@ -18,7 +18,7 @@ import {
 } from "../../../lib/referenceSeason";
 import { ruleChangeLines, LINEUP_TOTAL_TEXT, teamDeviationText, teamModeLabel, teamSourceLabel } from "../../../lib/seriesSpecialRules";
 import { countDelay, countsUp } from "../../../lib/countUp";
-import { colors, surfaces } from "../../../theme";
+import { colors, surfaces, typeScale } from "../../../theme";
 
 // Tabelle einer Rennliga bzw. Turnierserie (#1945, #1974): Fahrer- oder Gesamtwertung, umschaltbar auf die Wertung je
 // Lauf „Gesamt · Rennen · Sprint · Quali“ (#1930) und auf die Teams. Am Handy die ersten zehn und jedes Vereinsmitglied
@@ -188,14 +188,14 @@ const styles = StyleSheet.create({
   ruleLabel: { color: ink.quiet, fontSize: 13 },
   note: { color: ink.quiet, fontSize: 12, lineHeight: 17 },
   changes: { borderLeftColor: "rgba(35,170,225,0.5)", borderLeftWidth: 2, gap: 4, marginTop: 4, paddingLeft: 10 },
-  changesHead: { color: ink.quiet, fontSize: 11, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
+  changesHead: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase" },
   change: { gap: 1 },
   changeHead: { color: ink.text, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "700" },
   changeText: { color: ink.second, fontSize: 13 },
   toggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
   toggleText: { color: colors.cyan, fontSize: 12, textDecorationLine: "underline" },
   deviations: { gap: 2 },
-  caption: { color: ink.quiet, fontSize: 11, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
+  caption: { color: ink.quiet, fontSize: typeScale.label, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
   table: { gap: 2 },
   tableRow: { alignItems: "center", borderLeftColor: "transparent", borderLeftWidth: 3, borderRadius: 6, flexDirection: "row", gap: 10, paddingHorizontal: 8, paddingVertical: 10 },
   tableRowClub: { backgroundColor: "rgba(35,170,225,0.08)", borderLeftColor: colors.cyan },
@@ -208,8 +208,8 @@ const styles = StyleSheet.create({
   pointsBox: { alignItems: "flex-end", minWidth: 44 },
   pointsLine: { alignItems: "baseline", flexDirection: "row", gap: 6 },
   points: { color: ink.text, fontSize: 17, fontVariant: ["tabular-nums"], fontWeight: "800", textAlign: "right" },
-  bonus: { color: "#FFD700", fontSize: 11, fontVariant: ["tabular-nums"] },
-  driverMark: { fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "700", textAlign: "right" },
+  bonus: { color: "#FFD700", fontSize: typeScale.label, fontVariant: ["tabular-nums"] },
+  driverMark: { fontSize: typeScale.label, fontVariant: ["tabular-nums"], fontWeight: "700", textAlign: "right" },
   more: { alignSelf: "flex-start" },
   adjustments: { borderTopColor: ink.line, borderTopWidth: 1, gap: 4, paddingTop: 10 },
   adjustment: { flexDirection: "row", gap: 8 },

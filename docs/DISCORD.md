@@ -372,6 +372,17 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   „Discord-Aktiv“). Gezählt wird die Zahl, nie der Inhalt – der Bot hat kein Recht, Nachrichten
   zu lesen. Nicht verknüpfte Konten zählen für die Erfolge nicht; in die Statistik je Server (#631) gehen ihre
   Nachrichten nur als Tageszahl ein. Andere Bots zählen nie.
+- **Aktivität gibt XP (#2237):** Nachrichten und Minuten im Sprachkanal verknüpfter Konten bringen XP für den
+  Löwenrang. Vorgaben des Vereins: 1 XP je Nachricht, höchstens 20 am Tag, mindestens 60 Sekunden zwischen zwei
+  gezählten Nachrichten; 1 XP je 5 Minuten im Sprachkanal, höchstens 24 am Tag. Einstellbar unter Discord → Bot →
+  „Aktivität gibt XP“, dazu Kanäle oder Kategorien ohne Wertung (Bot-Kanäle, Archiv) und Server ohne XP. Der Tag ist
+  der Wiener Tag. Gespeichert werden nur Zahlen in der Tageszeile `discord_activity` (`xp_messages`, `xp_voice`,
+  `voice_minutes`, `voice_steps`, `xp_message_at`); die XP selbst stehen in `xp_events` mit der Quelle
+  `discord_message` bzw. `discord_voice`, die Gutschrift, die den Deckel füllt, trägt „Tagesdeckel erreicht“.
+  Sprachkanal: Der Planer-Takt `discord_voice_xp` liest jede Minute den Voice-Zustand des Bots (Intent
+  `voice_states`, nicht privilegiert) und schreibt allen verknüpften Personen in einem gewerteten Sprachkanal eine
+  Minute gut – auch über Mitternacht und einen Neustart des Bots hinweg. Der AFK-Kanal zählt nie. Ist „Nachrichten
+  zählen“ aus, gibt es auch keine Minuten.
 - **Rollen:** Aktives Mitglied ↔ Rolle „Mitglied“, Vorstand ↔ „Vorstand“, Turnierleitung ↔
   „Turnierleitung“. Der Abgleich läuft alle zehn Minuten und auf Knopfdruck („Rollen jetzt
   abgleichen“). Der Bot fasst **nur diese drei Rollen und die Spiel-Rollen** an – andere Rollen
