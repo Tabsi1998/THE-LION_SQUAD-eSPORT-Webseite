@@ -447,6 +447,17 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   `rank_up` (Liste, Zeile je Person: `{name}`, `{rang_name}`, `{rang_emoji}`, `{level}`), kein Ping. Ab Rang 6
   `sticker_names=["TLS Pokal"]`: `BotRunner.send_embed` sucht den Sticker per Name in `guild.stickers`
   (`discord_emojis.guild_stickers`), fehlt er, geht die Nachricht ohne.
+- **Spiel-Ränge aus den Rangfragen (#2243):** `discord_bot.on_member_update` gibt die Rollennamen vor und nach dem
+  Wechsel an `discord_game_ranks.handle`. Erkannt werden Rollen `<Kürzel>_<Rang> Rang` (`V`, `R6`, `LoL`, `TFT`, `CS2`,
+  `FN`, `AL`, `RL`; Ränge von unten nach oben in `GAMES`). Gemeldet wird nur ein neuer Rang über dem bisherigen – der
+  bisherige kommt aus demselben Wechsel oder aus einer Abwahl der letzten zehn Minuten (`Memory`, nur im Prozess,
+  nichts gespeichert); derselbe Rang je Server, Person und Spiel höchstens einmal in 24 Stunden. Ziel: `community` des
+  Servers, auf dem die Rolle kam (`send_to(..., guild_id=…)`), Schalter `discord_guilds.game_rank_posts` (Vorgabe aus,
+  Haupt- wie Unterserver, Admin → Server → „Spiel-Ränge melden“). Vorlage `game_rank` (`{name}` = Anzeigename am
+  Server als Text, `{spiel}`, `{rang}`, `{rang_emoji}`), kein Ping. Das Emoji sucht `emoji_name` in `guild.emojis`:
+  Präfix `V_Rank`, `al_rank` …, Vergleich ohne Groß-/Kleinschreibung, `_` und `-`; bei den obersten zwei Rängen zuerst
+  `…_anim`. CS2 darf „Premier“ im Emoji-Namen weglassen. Fehlt das Emoji, fällt `{rang_emoji}` weg (#2239).
+  Offen: Profil auf der Website und CoD-Server (`CoD_MP_*`, `CoD_WZ_*`).
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an
   jede **volle** Meldung (`game_ping` → `discord_roles.ping_role_name` → `bot.role_id` auf genau dem Server,

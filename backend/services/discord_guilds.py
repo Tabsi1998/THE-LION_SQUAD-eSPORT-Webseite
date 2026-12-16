@@ -137,7 +137,7 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     row = await db[COLLECTION].find_one({"guild_id": str(guild_id)}, {"_id": 0})
     if not row:
         raise LookupError(guild_id)
-    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles"}
+    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles", "game_rank_posts"}
     if unknown:
         raise GuildError(f"Unbekannte Einstellung: {', '.join(sorted(unknown))}")
     if "channels" in patch and patch.get("role") == "main":
@@ -185,6 +185,9 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     if "rank_roles" in patch:
         # Löwenrang-Rollen auch hier (#2233) - Vorgabe aus, nur Unterserver, wirkt nur mit dem Schalter am Bot.
         updates["rank_roles"] = bool(patch["rank_roles"])
+    if "game_rank_posts" in patch:
+        # Spiel-Rang-Meldung (#2243) - Vorgabe aus, auf jedem Server einzeln; geht an Community dieses Servers.
+        updates["game_rank_posts"] = bool(patch["game_rank_posts"])
     if updates:
         updates["updated_at"] = now_utc().isoformat()
         await db[COLLECTION].update_one({"guild_id": row["guild_id"]}, {"$set": updates})

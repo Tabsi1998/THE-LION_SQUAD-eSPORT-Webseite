@@ -164,6 +164,16 @@ Aufstieg“** (Vorgabe aus); der Kanal ist das Ziel **„Aufstiege“**, ohne ei
 - Den Text stellt ihr unter „Gestaltung“ → „Löwenrang: Aufstieg“ ein (`{name}`, `{rang_name}`,
   `{rang_emoji}`, `{level}`). Jeder Rang wird je Person nur einmal gemeldet.
 
+**Spiel-Ränge** (seit Dezember 2026): Wählt jemand unter „Kanäle & Rollen“ einen höheren Rang in einem Spiel
+(etwa Valorant, Rainbow Six, League of Legends, CS2 Premier), schreibt der Bot kurz in Community dieses Servers:
+„Paula ist jetzt Valorant Radiant!“ mit dem Rang-Emoji, bei den obersten zwei Rängen das animierte.
+
+- Einschalten je Server unter „Server“ → **„Spiel-Ränge melden“** (Vorgabe aus), am Haupt- wie am Unterserver.
+- Niemand wird gepingt; der Name ist der Anzeigename am Server. Ein tieferer Rang meldet nichts, und wer hin-
+  und herklickt, wird für denselben Rang höchstens einmal am Tag genannt.
+- Den Text stellt ihr unter „Gestaltung“ → „Spiel-Rang gewählt“ ein (`{name}`, `{spiel}`, `{rang}`, `{rang_emoji}`).
+- Fehlt das Rang-Emoji am Server, steht die Meldung ohne Emoji da.
+
 ### 2.4 Kanäle anlegen und zuordnen
 
 Vorschlag für den Hauptserver – Namen frei wählbar:
