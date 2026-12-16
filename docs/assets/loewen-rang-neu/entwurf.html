@@ -320,8 +320,6 @@ async function buildStage(host, r, { gl: useGL = true, calm = false, scale = 1 }
     <button class="st-btn" tabindex="-1">Weiter</button>
     <div class="st-badge">Rang ${prev} → <b>${r}</b> · <span class="num">${calm ? 400 : duration(r)}</span> ms${calm ? " · Bewegung reduzieren" : ""}</div>`;
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
-  // Ebenen positionieren: Rahmen-Grafik an die Stelle, an der sie im Rahmen sitzt (Canvas deckt die ganze Fläche ab).
-  const oldArt = $(".st-old .lr-art"), newArt = $(".st-new .lr-art");
   // Bilder vorher dekodieren, sonst ruckelt der erste Bildwechsel.
   const imgs = await Promise.all([IMG(prev), IMG(r)].map(async (src) => { const im = new Image(); im.src = src; await im.decode(); return im; }));
   const canvas = $(".st-gl");
@@ -527,8 +525,12 @@ function viewPrestige() {
 /* ================= Start ================= */
 (async () => {
   RING = await (await fetch("../../../frontend/src/lib/loewenRangRing.json")).json();
-  const s = Q.get("s") || "rahmen";
-  ({ rahmen: viewRahmen, aufstieg: viewAufstieg, level: viewLevel, prestige: viewPrestige, fps: viewFps }[s] || viewRahmen)();
+  // Ansicht nur aus fester Liste wählen – unbekannte Werte fallen auf „rahmen“ zurück.
+  const VIEWS = new Map([["rahmen", viewRahmen], ["aufstieg", viewAufstieg], ["level", viewLevel], ["prestige", viewPrestige], ["fps", viewFps]]);
+  const wanted = Q.get("s");
+  const s = VIEWS.has(wanted) ? wanted : "rahmen";
+  const view = VIEWS.get(s);
+  if (typeof view === "function") view();
   if (s !== "aufstieg" && s !== "fps") { await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); document.body.dataset.ready = "1"; }
 })();
 </script>
