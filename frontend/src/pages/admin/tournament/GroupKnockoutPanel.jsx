@@ -2,15 +2,20 @@
 // - K.-o.-Phase aus den Gruppen anlegen: Weiterkommer je Gruppe, Spiel um Platz 3, Best of je Phase und Runde.
 // - Übersicht „wer zieht ein“ je Gruppe, mit Freilosen und offenen Gleichständen.
 // - Entscheidung bei Gleichstand: Reihenfolge und Begründung (steht im Protokoll).
+// - Setzmuster (Teil 3): Kreuzsetzung oder Auslosung, sobald alle Gruppen fertig sind.
 // Der Server rechnet alles; die Seite zeigt nur und schickt die Eingaben.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
-import { CheckField, TextAreaField, TextField } from "@/components/tls/FormFields";
+import { CheckField, SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
 import { bestOfForm, bestOfPayload, formatPath, knockoutRounds, roundLabel } from "@/lib/groupKnockout";
 
 const REASON_MIN = 5;
+const SEEDINGS = [
+  ["cross", "Kreuzsetzung (A1 gegen B2 …)"],
+  ["draw", "Auslosung nach der Gruppenphase"],
+];
 
 function TieDecision({ tournamentId, group, tie, nameOf, onDecided }) {
   const [order, setOrder] = useState(tie.registration_ids);
@@ -101,6 +106,8 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
   const [form, setForm] = useState({ group: "", knockout: "", rounds: {}, bronze: "" });
   const [perGroup, setPerGroup] = useState("2");
   const [bronze, setBronze] = useState(Boolean(tournament.bronze_match));
+  const [seeding, setSeeding] = useState("cross");
+  const [draw, setDraw] = useState({ seeding: "cross", drawn: false });
   const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
@@ -112,6 +119,8 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
       setOverview(best);
       setForm(bestOfForm(best));
       setAdvancement(adv?.groups || []);
+      setDraw({ seeding: adv?.seeding || "cross", drawn: Boolean(adv?.drawn) });
+      if (adv?.seeding) setSeeding(adv.seeding);
       if (best?.knockout) {
         setBronze(Boolean(best.knockout.has_bronze));
         if (best.knockout.per_group) setPerGroup(String(best.knockout.per_group));
@@ -136,7 +145,7 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
   const after = () => { load(); onChanged?.(); };
   const create = async () => {
     setBusy("create");
-    const body = { per_group: parseInt(perGroup, 10) || 2, bronze_match: bronze, best_of: bestOfPayload(form, totalRounds) };
+    const body = { per_group: parseInt(perGroup, 10) || 2, bronze_match: bronze, seeding, best_of: bestOfPayload(form, totalRounds) };
     const data = await runConfirmed(
       async (force) => (await api.post(`/tournaments/${tid}/groups/knockout${force ? "?force=true" : ""}`, body)).data,
       { title: "K.-o.-Phase neu anlegen?", confirmLabel: "Neu anlegen", failure: "K.-o.-Phase konnte nicht angelegt werden." },
@@ -169,9 +178,13 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
         <div className="tls-type-label text-brand">Nach den Gruppen</div>
         <h3 id="gko-title" className="tls-type-card">K.-o.-Phase</h3>
         <p className="tls-type-small text-white/60 mt-1">
-          {exists
-            ? "Die Platzierten ziehen über Kreuz in den Baum ein, sobald ihre Gruppe fertig ist."
-            : "Legt den Baum aus den Gruppenplätzen an (A1 gegen B2, B1 gegen A2 …). Fertige Gruppen ziehen sofort ein, die übrigen nach ihrem letzten Spiel."}
+          {!exists
+            ? "Legt den Baum aus den Gruppenplätzen an. Über Kreuz (A1 gegen B2, B1 gegen A2 …) ziehen fertige Gruppen sofort ein; bei der Auslosung lost der Server, sobald alle Gruppen fertig sind."
+            : draw.seeding !== "draw"
+              ? "Die Platzierten ziehen über Kreuz in den Baum ein, sobald ihre Gruppe fertig ist."
+              : draw.drawn
+                ? "Ausgelost: Die Paarungen der ersten Runde stehen im Baum (Protokoll: Auslosung K.-o.-Phase)."
+                : "Auslosung: Sind alle Gruppen fertig und alle Gleichstände entschieden, lost der Server die erste Runde – Gruppensieger gegen Zweite, möglichst nicht aus derselben Gruppe."}
         </p>
       </div>
 
@@ -179,6 +192,7 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Weiterkommer je Gruppe" type="number" min="1" max="8" value={perGroup} onChange={setPerGroup} testId="gko-per-group" />
           <CheckField label="Spiel um Platz 3" checked={bronze} onChange={setBronze} testId="gko-bronze" />
+          <SelectField label="Setzmuster" value={seeding} onChange={setSeeding} options={SEEDINGS} testId="gko-seeding" />
         </div>
       )}
 

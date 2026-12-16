@@ -241,8 +241,14 @@ Zu den Besonderheiten:
   wählt, wie viele je Gruppe einziehen, ob es ein **Spiel um Platz 3** gibt, und das **Best of je Phase und Runde**:
   Gruppenphase, K.-o.-Phase und je Runde (Viertelfinale, Halbfinale, Finale) sowie Platz 3 – etwa Gruppe Bo1, K.-o.
   Bo3, Finale Bo5. Leer heißt „wie die Phase“ bzw. „wie am Turnier“. Die Zeile darunter zeigt den ganzen Weg
-  („Gruppen Bo1 → Viertelfinale Bo3 → Halbfinale Bo3 → Finale Bo5“). **K.-o.-Phase aus Gruppen anlegen** baut den Baum
-  über Kreuz (A1 gegen B2, B1 gegen A2 …); fertige Gruppen ziehen sofort ein, die übrigen nach ihrem letzten Spiel.
+  („Gruppen Bo1 → Viertelfinale Bo3 → Halbfinale Bo3 → Finale Bo5“). Das **Setzmuster** wählt ihr vor dem Anlegen:
+  - **Kreuzsetzung** (Vorgabe): **K.-o.-Phase aus Gruppen anlegen** baut den Baum über Kreuz (A1 gegen B2, B1 gegen
+    A2 …); fertige Gruppen ziehen sofort ein, die übrigen nach ihrem letzten Spiel.
+  - **Auslosung nach der Gruppenphase:** Der Baum steht sofort, die Plätze der ersten Runde zeigen bis zum Los
+    „Gruppensieger (Auslosung)“, „Gruppenzweiter (Auslosung)“. Sind alle Gruppen fertig und alle Gleichstände
+    entschieden, lost der Server einmal: Gruppensieger spielen gegen Zweite und bekommen die Freilose, zwei aus
+    derselben Gruppe treffen sich in der ersten Runde nur, wenn es nicht anders geht. Das Los steht im Protokoll. Neu
+    gelost wird nur über **K.-o.-Phase neu anlegen**.
   Das Best of lässt sich später mit **Best of speichern** ändern: Spiele, die begonnen haben, gewertet sind oder im
   Matchplan einzeln ein anderes Best of bekamen, behalten ihren Wert – die Meldung nennt, wie viele. **Wer zieht ein**
   zeigt je Gruppe die Plätze, Freilose und einen offenen Gleichstand. Trennen die Tabellenregeln Punktgleiche nicht,

@@ -1,5 +1,7 @@
 """Schweizer Runden und Gruppen erzeugen.
 """
+from typing import Literal
+
 from fastapi import HTTPException, Depends
 from pydantic import BaseModel, Field
 from database import get_db
@@ -286,6 +288,8 @@ class GroupKnockoutPayload(BaseModel):
     bronze_match: bool | None = None
     # Best of je Phase und Runde - leer: bisherige Einstellung bleibt.
     best_of: PhaseBestOfPayload | None = None
+    # Setzmuster (Teil 3): Kreuzsetzung oder Auslosung, sobald alle Gruppen fertig sind.
+    seeding: Literal["cross", "draw"] = "cross"
 
 
 def _knockout_best_of(body: PhaseBestOfPayload) -> dict:
@@ -354,7 +358,7 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
                 impact,
             ))
         settings = {**(stage.get("settings") or {}), "schema": schema, "per_group": body.per_group,
-                    "bronze_match": bronze, **(knockout_best_of or {})}
+                    "bronze_match": bronze, "seeding": body.seeding, **(knockout_best_of or {})}
         await db.tournament_stages.update_one(
             {"id": stage["id"]}, {"$set": {"settings": settings, "updated_at": now_utc().isoformat()}})
         stage["settings"] = settings
@@ -369,7 +373,8 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
             "match_type": "duel",
             "settings": {"min_players": 2, "match_size": 2, "qualifiers_per_match": 1, "score_type": "points",
                          "calculation": "points", "source": "groups", "schema": schema,
-                         "per_group": body.per_group, "bronze_match": bronze, **(knockout_best_of or {})},
+                         "per_group": body.per_group, "bronze_match": bronze, "seeding": body.seeding,
+                         **(knockout_best_of or {})},
             "status": "pending",
             "created_at": now_utc().isoformat(),
             "updated_at": now_utc().isoformat(),
@@ -381,6 +386,8 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
     except BracketSchemaError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     phase_best_of.stamp_new(matches, stage.get("settings"))
+    if body.seeding == "draw":
+        group_knockout.mark_for_draw(matches)
 
     old_match_ids = await db.matches_v2.distinct("id", {"stage_id": stage["id"]})
     withdrawn = await held_calls(db, old_match_ids)
@@ -398,6 +405,7 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
     await _audit_tournament_action(
         db, "tournament.groups.knockout", me.get("id"), tid,
         {"engine": "graph", "stage_id": stage["id"], "per_group": body.per_group, "bronze_match": bronze,
+         "seeding": body.seeding,
          "group_count": len(group_keys), "match_count": len(matches), "force": force,
          **({"best_of": body.best_of.model_dump()} if body.best_of else {})},
     )
@@ -415,8 +423,8 @@ async def groups_advancement(tid: str, me: dict = Depends(require_lead_of("seaso
         raise HTTPException(status_code=400, detail="Das gibt es nur beim Format „Gruppenphase“.")
     state = await group_knockout._load(db, tid)
     if not state:
-        return {"groups": []}
-    return {"groups": [
+        return {"groups": [], "seeding": "cross", "drawn": False}
+    return {**group_knockout.seeding_of(state), "groups": [
         {**row, "places": {str(place): rid for place, rid in row["places"].items()}}
         for row in group_knockout.advancement_overview(state, t)
     ]}

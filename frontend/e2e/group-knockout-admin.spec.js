@@ -79,10 +79,14 @@ async function mockTournament(page, state) {
       tournament_best_of: 1, group_best_of: state.knockout ? 1 : null, knockout: state.knockout ? KNOCKOUT_SUMMARY : null,
     }) });
   });
-  await page.route("**/api/tournaments/t-g/groups/advancement", (route) => json({ groups: state.knockout ? state.advancement : [] })(route));
+  await page.route("**/api/tournaments/t-g/groups/advancement", (route) => json({
+    groups: state.knockout ? state.advancement : [], seeding: state.seeding || "cross", drawn: false,
+  })(route));
   await page.route("**/api/tournaments/t-g/groups/knockout**", async (route) => {
-    state.requests.push({ method: "POST", body: route.request().postDataJSON() });
+    const body = route.request().postDataJSON();
+    state.requests.push({ method: "POST", body });
     state.knockout = true;
+    state.seeding = body.seeding;
     return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, stage_id: "s-ko", match_count: 8, filled_match_ids: [] }) });
   });
   await page.route("**/api/tournaments/t-g/groups/g-B/tie-decision", async (route) => {
@@ -122,7 +126,7 @@ test.describe("Verwaltung: K.-o.-Phase aus den Gruppen (#1778)", () => {
     await page.getByTestId("gko-create").click();
     await expect(page.getByText("K.-o.-Phase mit 8 Spielen angelegt.")).toBeVisible();
     expect(state.requests[0]).toEqual({ method: "POST", body: {
-      per_group: 2, bronze_match: true,
+      per_group: 2, bronze_match: true, seeding: "cross",
       best_of: { group_best_of: 1, knockout_best_of: 3, best_of_rounds: [{ round: 3, best_of: 5 }], bronze_best_of: null },
     } });
 
@@ -138,6 +142,17 @@ test.describe("Verwaltung: K.-o.-Phase aus den Gruppen (#1778)", () => {
     await expect(page.getByText(/1 Spiel behält seinen Wert/)).toBeVisible();
     expect(state.requests[1].method).toBe("PUT");
     expect(state.requests[1].body.best_of_rounds).toEqual([{ round: 2, best_of: 5 }, { round: 3, best_of: 5 }]);
+  });
+
+  test("Setzmuster Auslosung: geht mit an den Server, danach sagt der Kasten, wann gelost wird", async ({ page }) => {
+    const state = { knockout: false, advancement: ADVANCEMENT, requests: [] };
+    await mockTournament(page, state);
+    await page.goto("/admin/tournaments/t-g?tab=groups");
+    await page.getByTestId("gko-seeding").selectOption("draw");
+    await page.getByTestId("gko-create").click();
+    await expect(page.getByText("K.-o.-Phase mit 8 Spielen angelegt.")).toBeVisible();
+    expect(state.requests[0].body.seeding).toBe("draw");
+    await expect(page.getByTestId("gko-panel")).toContainText("Sind alle Gruppen fertig und alle Gleichstände entschieden, lost der Server");
   });
 
   test("Gleichstand: Reihenfolge festlegen nur mit Begründung", async ({ page }) => {

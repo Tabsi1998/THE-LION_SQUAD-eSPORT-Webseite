@@ -30,7 +30,7 @@ export const GUIDE_STEPS = [
     key: "groups",
     title: "Ab etwa 32 Teilnehmern: Gruppenphase statt reinem K.-o.",
     why: "Ein reiner K.-o.-Baum mit 32 Teilnehmern ist für die Hälfte nach einem Spiel vorbei. Gruppen geben jedem mehrere Partien.",
-    how: "Format „Gruppenphase“; „Gruppen generieren“ fragt nach der Zahl der Gruppen – Teilnehmer geteilt durch 4 bis 8. Das Heimrecht ist je Gruppe fair verteilt; bei Punktgleichheit entscheidet, was unter „Bei Punktgleichheit in der Tabelle“ gewählt ist (Vorgabe: direkter Vergleich). Danach legt ihr im Reiter „Gruppen“ die K.-o.-Phase an: Die Besten ziehen über Kreuz ein, das Best of stellt ihr je Phase und Runde ein (etwa Gruppe Bo1, Finale Bo5).",
+    how: "Format „Gruppenphase“; „Gruppen generieren“ fragt nach der Zahl der Gruppen – Teilnehmer geteilt durch 4 bis 8. Das Heimrecht ist je Gruppe fair verteilt; bei Punktgleichheit entscheidet, was unter „Bei Punktgleichheit in der Tabelle“ gewählt ist (Vorgabe: direkter Vergleich). Danach legt ihr im Reiter „Gruppen“ die K.-o.-Phase an: Die Besten ziehen über Kreuz ein oder werden nach der Gruppenphase ausgelost, das Best of stellt ihr je Phase und Runde ein (etwa Gruppe Bo1, Finale Bo5).",
     fields: ["Format", "Gruppen generieren", "Bei Punktgleichheit in der Tabelle"],
   },
   {
