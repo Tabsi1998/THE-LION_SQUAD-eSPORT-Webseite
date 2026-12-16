@@ -20,6 +20,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { CommendButton } from "@/components/tls/CommendButton";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { TourButton } from "@/components/tls/TourButton";
 import { formatWhen } from "@/lib/datetime";
 import { showLapTime } from "@/lib/laptime";
 import { finishedMatchText, formatMatchKind, formatMatchStatus, isByeSlot, isMatchFinished, matchHeadline, slotName, stationText } from "@/lib/tournamentLabels";
@@ -537,6 +538,7 @@ function MatchPageView() {
               <div className="flex items-center gap-2">
                 <h2 className="tls-type-section flex items-center gap-2"><Trophy className="w-5 h-5 text-brand" /> Ergebnis</h2>
                 {!over ? <HelpLink thema={data.league ? "liga-captains" : "turniere"} schritt="ergebnis-melden" /> : null}
+                {!over && user ? <TourButton id={data.league ? "ergebnis-liga" : "ergebnis-turnier"} /> : null}
               </div>
               {!over && <p className="mt-1 tls-type-small text-white/55">Der Matchstand aktualisiert sich automatisch.</p>}
             </div>

@@ -79,6 +79,32 @@ Discord und WhatsApp zeigen eine Vorschau mit Titel und Kurztext.
   Co-Team und in den Einstellungen bei **Gaming → Spiel-IDs**. Das „?“ öffnet die FAQ in einem neuen Tab, ein halb
   ausgefülltes Formular bleibt also stehen.
 
+## Geführte Tour „Zeig mir wie“
+
+An fünf Stellen steht neben dem „?“ ein Knopf **Zeig mir wie**. Er hebt auf der echten Seite Schritt für Schritt die
+richtige Stelle hervor und erklärt sie – mit denselben Texten wie die FAQ:
+
+| Tour | Wo der Knopf steht |
+| --- | --- |
+| Team erstellen | **Teams** oben neben „Team erstellen“ (angemeldet) |
+| Co-Team anlegen | **Teams → Deine Teams** beim Team, wenn du Co-Teams anlegen darfst |
+| Liga-Anmeldung | Ligaseite, Abschnitt Anmeldung, solange du mit einem Co-Team anmelden kannst |
+| Check-in | Matchseite, Check-in – nur für die beiden Seiten des Spiels |
+| Ergebnis melden | Matchseite, Ergebnis – für Liga und Turnier je mit den passenden Schritten |
+
+- **Bedienen:** Weiter und Zurück (auch mit den Pfeiltasten), beenden jederzeit mit dem X oder Escape. Die Seite bleibt
+  bedienbar – wer den hervorgehobenen Knopf gleich drückt, darf das.
+- **Handy und PC:** Am Handy steht die Karte unten über der Leiste, am PC unter oder über der Stelle.
+- **Schritte ohne Stelle:** Was erst später kommt (etwa das Fenster nach „Team erstellen“), steht als Karte ohne
+  Hervorhebung da.
+- **Schon gesehen:** Ein Punkt am Knopf zeigt eine Tour, die dieser Browser noch nicht gesehen hat. Nach dem ersten Mal
+  (fertig oder abgebrochen) ist er weg; nochmal zeigen geht jederzeit.
+- **Bewegung reduzieren:** Ist sie im Gerät eingestellt, gleitet und scrollt nichts.
+
+Für die Entwicklung: Die Touren stehen in `frontend/src/hilfe/touren.json` (Thema, Schritt-Ids aus der FAQ und je ein
+Ziel als `data-testid` auf der Seite). Ein Test prüft, dass es jeden Schritt in der FAQ und jedes Ziel im Code gibt. Die
+Tour selbst lädt erst mit dem Klick und zählt nicht zum Start der Website.
+
 ## Die Suche der Website
 
 Die Lupe oben in jeder Seite öffnet die Suche (#1145, #1237). Ab zwei Buchstaben zeigt sie Treffer in Gruppen:

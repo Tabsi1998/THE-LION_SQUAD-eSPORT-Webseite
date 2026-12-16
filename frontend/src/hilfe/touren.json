@@ -1,0 +1,57 @@
+{
+  "team-erstellen": {
+    "titel": "Team erstellen",
+    "thema": "team-und-co-team",
+    "schritte": [
+      { "schritt": "team-erstellen", "ziel": "team-create-open" },
+      { "schritt": "team-daten", "ziel": null }
+    ]
+  },
+  "co-team": {
+    "titel": "Co-Team anlegen",
+    "thema": "team-und-co-team",
+    "schritte": [
+      { "schritt": "co-team-anlegen", "ziel": "squad-create-open" },
+      { "schritt": "co-team-kader", "ziel": null },
+      { "schritt": "captain-vertreter", "ziel": null }
+    ]
+  },
+  "liga-anmeldung": {
+    "titel": "Liga-Anmeldung",
+    "thema": "liga-captains",
+    "schritte": [
+      { "schritt": "anmeldung-starten", "ziel": "league-application-start" },
+      { "schritt": "co-team-auswahl", "ziel": null },
+      { "schritt": "passt-alles", "ziel": null },
+      { "schritt": "regelwerk", "ziel": null },
+      { "schritt": "einreichen", "ziel": null },
+      { "schritt": "stand", "ziel": "league-application" }
+    ]
+  },
+  "check-in": {
+    "titel": "Check-in",
+    "thema": "liga-captains",
+    "schritte": [
+      { "schritt": "check-in", "ziel": "checkin-own" },
+      { "schritt": "map-veto", "ziel": null },
+      { "schritt": "spiel-starten", "ziel": "checkin-start" }
+    ]
+  },
+  "ergebnis-liga": {
+    "titel": "Ergebnis melden",
+    "thema": "liga-captains",
+    "schritte": [
+      { "schritt": "ergebnis-melden", "ziel": "match-report" },
+      { "schritt": "wer-hat-gespielt", "ziel": "league-participants" },
+      { "schritt": "bestaetigen", "ziel": "match-report-state" }
+    ]
+  },
+  "ergebnis-turnier": {
+    "titel": "Ergebnis melden",
+    "thema": "turniere",
+    "schritte": [
+      { "schritt": "ergebnis-melden", "ziel": "match-report" },
+      { "schritt": "ergebnis-bestaetigen", "ziel": "match-report-state" }
+    ]
+  }
+}

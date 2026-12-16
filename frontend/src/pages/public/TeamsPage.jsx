@@ -8,6 +8,7 @@ import { mfaSetupPath, needsSecondFactor } from "@/lib/permissions";
 import { useAccountGeneration } from "@/hooks/useAccountGeneration";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { TourButton } from "@/components/tls/TourButton";
 import { Reveal } from "@/components/tls/Reveal";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { ImageUpload } from "@/components/tls/ImageUpload";
@@ -109,9 +110,13 @@ function TeamList() {
             <p className="mt-3 text-white/60 max-w-xl">Erstelle dein Team, teile den Beitrittscode und verwalte Logo, Banner, Beschreibung und Discord-Link.</p>
           </div>
           {user ? (
-            <button onClick={() => setEditing(emptyTeam)} data-testid="team-create-open" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
-              <Plus className="w-3.5 h-3.5" /> Team erstellen
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Geführte Tour (#2296): zeigt den Knopf daneben und was danach kommt. */}
+              <TourButton id="team-erstellen" />
+              <button onClick={() => setEditing(emptyTeam)} data-testid="team-create-open" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
+                <Plus className="w-3.5 h-3.5" /> Team erstellen
+              </button>
+            </div>
           ) : (
             <Link to="/login?next=/teams" className="tls-btn tls-btn--secondary px-4 py-2 rounded-sm tls-type-label">Zum Erstellen anmelden</Link>
           )}
