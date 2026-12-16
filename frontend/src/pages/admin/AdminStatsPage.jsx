@@ -201,7 +201,7 @@ function mergeMonitors(uptime) {
 
 function StatTable({ caption, head, rows, testId }) {
   return (
-    <div className="border border-white/10 bg-[#121212] rounded-sm overflow-x-auto">
+    <div className="border border-white/10 bg-[#121212] rounded-sm tls-swipe pb-0">
       <table className="w-full tls-type-small" data-testid={testId}>
         <caption className="text-left tls-type-label text-white/55 px-3 pt-3 pb-1">{caption}</caption>
         <thead>
