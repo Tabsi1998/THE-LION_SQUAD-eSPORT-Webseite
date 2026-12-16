@@ -42,6 +42,9 @@
     { "name": "Gruppenzweiter (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "B", "rank": 2, "raw": "G:B:2" }, "text": "Zweiter Gruppe B" },
     { "name": "Gruppendritter (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "C", "rank": 3, "raw": "G:C:3" }, "text": "Dritter Gruppe C" },
     { "name": "Gruppenplatz 4 (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "D", "rank": 4, "raw": "G:D:4" }, "text": "Platz 4 Gruppe D" },
+    { "name": "Gruppensieger vor der Auslosung (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "A", "rank": 1, "raw": "G:A:1", "draw": { "group": "groups", "label": "Gruppenphase" } }, "text": "Gruppensieger (Auslosung)" },
+    { "name": "Gruppenzweiter vor der Auslosung (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "B", "rank": 2, "raw": "G:B:2", "draw": { "group": "groups", "label": "Gruppenphase" } }, "text": "Gruppenzweiter (Auslosung)" },
+    { "name": "Gruppenplatz 4 vor der Auslosung (#1778)", "set": "none", "stage": "s1", "source": { "type": "group", "group_key": "D", "rank": 4, "raw": "G:D:4", "draw": { "group": "groups" } }, "text": "Gruppenplatz 4 (Auslosung)" },
     { "name": "Gruppenplatz nur als Text (#1778)", "set": "none", "stage": "s1", "source": { "raw": "G:A:2" }, "text": "Zweiter Gruppe A" }
   ],
   "describeSlot": [

@@ -12,6 +12,7 @@ const RAW_RANK = /^([WLR]):([A-Za-z0-9_.-]+):([1-9][0-9]*)$/;
 const RAW_GROUP = /^G:([A-Za-z0-9]+):([1-9][0-9]*)$/;
 // Platz aus einer Gruppe (#1778): „Sieger Gruppe A“, „Zweiter Gruppe B“, „Dritter Gruppe C“, sonst „Platz 4 Gruppe D“.
 const GROUP_PLACES = ["", "Sieger", "Zweiter", "Dritter"];
+const DRAWN_PLACES = ["", "Gruppensieger", "Gruppenzweiter", "Gruppendritter"];
 const RAW_BYE = new Set(["bye", "-", "null", "none"]);
 
 /** Die Herkunft eines Platzes - auch aus älteren Daten, die nur den Text („W:A:1“) kennen. */
@@ -58,6 +59,8 @@ export function sourceLabel(source, findMatch = () => undefined) {
   if (normalized.type === "bye") return "Freilos";
   if (normalized.type === "group" && normalized.group_key) {
     const place = Number(normalized.rank || 0);
+    // Auslosung nach der Gruppenphase (#1778, Teil 3): bis zum Los steht nur der Gruppenplatz fest, nicht die Gruppe.
+    if (normalized.draw) return `${DRAWN_PLACES[place] || `Gruppenplatz ${place}`} (Auslosung)`;
     return `${GROUP_PLACES[place] || `Platz ${place}`} Gruppe ${normalized.group_key}`;
   }
   if (normalized.type !== "rank" || !normalized.match_key) return "";

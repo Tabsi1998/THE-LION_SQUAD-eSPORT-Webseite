@@ -13,6 +13,11 @@ Gruppenplätzen besteht (``G:A:1`` = Sieger Gruppe A, Quelle im Schema von ``cus
   festlegt (``decide_tie``, mit Begründung im Protokoll).
 - **Freilos:** Hat eine Gruppe weniger aktive Teilnehmer als Plätze in den Baum führen (kleine Gruppe, Austritt,
   Disqualifikation), wird der fehlende Platz ein Freilos - der Gegner kommt kampflos weiter (``resolve_walkovers``).
+- **Auslosung** (Setzmuster ``draw``, Teil 3): Der Baum steht sofort, seine Plätze in Runde 1 tragen aber
+  ``source.draw`` („Gruppensieger (Auslosung)“). Erst wenn alle Gruppen fertig und alle Gleichstände geklärt sind,
+  lost der Server einmal (``draw_first_round``, Zufall wie #1590) und schreibt die Herkunft fest; danach läuft alles
+  wie bei der Kreuzsetzung. Sieger bleiben auf Sieger-Plätzen (und bekommen die Freilose), zwei aus derselben Gruppe
+  treffen sich in Runde 1 nur, wenn es nicht anders geht.
 - Geändert wird nur, was noch nicht begonnen hat: Ein Spiel im Baum mit Ergebnis oder in einem anderen Stand als
   „offen“/„bereit“ bleibt, wie es ist.
 """
@@ -22,6 +27,7 @@ import logging
 
 from models import REGISTRATION_LIMIT, now_utc
 from services.competition_standings import STANDING_REGISTRATION_STATUSES, group_standings
+from services.advancement_draw import DRAW_RNG as _SYSTEM_RNG
 from services.custom_bracket import _auto_single_elim_schema, _next_power_of_two, _seed_positions
 from services.log_safe import log_safe
 from services.match_v2_results import _status_after_slot_fill, resolve_walkovers
@@ -37,6 +43,13 @@ OPEN_STATUSES = {"pending", "ready", "scheduled"}
 REASON_MIN, REASON_MAX = 5, 500
 # Was der Einzug an einem Spiel ändert - auch ein zurückgenommenes Freilos (Ergebnis und Abschluss).
 WRITTEN_FIELDS = ("slots", "status", "results", "result_meta", "completed_at", "completed_by")
+# Setzmuster (Teil 3): Kreuzsetzung (Vorgabe) oder Auslosung nach der Gruppenphase.
+SEEDINGS = ("cross", "draw")
+DRAW_GROUP = "groups"
+DRAW_LABEL = "Gruppenphase"
+# Zufallsquelle des Loses - dieselbe wie bei den Auslosungs-Modi (#1590); Tests setzen hier einen festen Startwert.
+DRAW_RNG = _SYSTEM_RNG
+DRAW_TRIES = 200
 
 
 class GroupKnockoutProblem(Exception):
@@ -128,6 +141,91 @@ def cross_first_round(group_keys: list[str], per_group: int) -> list[tuple[str, 
     return positions
 
 
+def _round_one_pairs(positions: list[tuple[str, int] | None]) -> int:
+    """Wie viele Spiele der ersten Runde zwei aus derselben Gruppe hätten."""
+    return sum(1 for index in range(0, len(positions) - 1, 2)
+               if positions[index] and positions[index + 1] and positions[index][0] == positions[index + 1][0])
+
+
+def draw_first_round(positions: list[tuple[str, int] | None], rng=None) -> list[tuple[str, int] | None]:
+    """Das Los für die erste Runde (Setzmuster ``draw``): Je Gruppenplatz (alle Sieger, alle Zweiten …) werden die
+    Gruppen zufällig auf die Plätze dieser Ebene verteilt - Freilose und Ebenen bleiben, wo die Kreuzsetzung sie hat.
+    Bis zu ``DRAW_TRIES`` Lose: das erste ohne Spiel innerhalb einer Gruppe in Runde 1 gilt, sonst das mit den
+    wenigsten. Nie schlechter als die Kreuzsetzung selbst."""
+    rng = rng or DRAW_RNG
+    tiers: dict[int, list[int]] = {}
+    for index, entry in enumerate(positions):
+        if entry:
+            tiers.setdefault(entry[1], []).append(index)
+    limit = _round_one_pairs(positions)
+    best: list[tuple[str, int] | None] | None = None
+    best_cost = limit + 1
+    for _try in range(DRAW_TRIES):
+        candidate = list(positions)
+        for rank, indexes in tiers.items():
+            keys = [positions[index][0] for index in indexes]
+            rng.shuffle(keys)
+            for index, key in zip(indexes, keys):
+                candidate[index] = (key, rank)
+        cost = _round_one_pairs(candidate)
+        if cost < best_cost:
+            best, best_cost = candidate, cost
+        if best_cost == 0:
+            break
+    return best if best is not None and best_cost <= limit else list(positions)
+
+
+def mark_for_draw(matches: list[dict]) -> None:
+    """Beim Bau mit Setzmuster ``draw``: Die Gruppenplätze warten auf das Los."""
+    for match in matches:
+        for slot in match.get("slots") or []:
+            source = slot.get("source") or {}
+            if source.get("type") == "group":
+                source["draw"] = {"group": DRAW_GROUP, "label": DRAW_LABEL}
+
+
+def _waiting_for_draw(slots: list[tuple[dict, dict]]) -> list[tuple[dict, dict]]:
+    return [(match, slot) for match, slot in slots if isinstance(slot["source"].get("draw"), dict)]
+
+
+def seeding_of(state: dict) -> dict:
+    """Setzmuster der K.-o.-Phase und ob schon gelost ist - für die Verwaltung."""
+    slots = _group_slots(state["knockout_matches"])
+    stage = state.get("knockout_stage") or {}
+    seeding = (stage.get("settings") or {}).get("seeding") or ("draw" if _waiting_for_draw(slots) else "cross")
+    return {"seeding": seeding, "drawn": seeding == "draw" and bool(slots) and not _waiting_for_draw(slots)}
+
+
+def _draw_ready(overview: dict[str, dict], slots: list[tuple[dict, dict]]) -> bool:
+    keys = {str(slot["source"].get("group_key")) for _match, slot in slots}
+    return all((overview.get(key) or {}).get("complete") and not (overview.get(key) or {}).get("ties") for key in keys)
+
+
+def _perform_draw(waiting: list[tuple[dict, dict]]) -> list[list[str]]:
+    """Lost die wartenden Plätze (in Baum-Reihenfolge) und schreibt die Herkunft fest. Rückgabe: die Paarungen."""
+    ordered = sorted(waiting, key=lambda item: (item[0].get("round") or 0, item[0].get("order") or 0,
+                                                (item[0].get("slots") or []).index(item[1])))
+    by_match: dict[str, list[dict]] = {}
+    for match, _slot in ordered:
+        by_match.setdefault(match["id"], list(match.get("slots") or []))
+    # Die ganze erste Runde in Baum-Reihenfolge, Freilose eingeschlossen - nur so sieht das Los die Paarungen.
+    seats: list[dict | None] = []
+    for match_id in dict.fromkeys(match["id"] for match, _slot in ordered):
+        for slot in by_match[match_id]:
+            seats.append(slot if isinstance((slot.get("source") or {}).get("draw"), dict) else None)
+    positions = [(str(slot["source"]["group_key"]), int(slot["source"]["rank"])) if slot else None for slot in seats]
+    drawn = draw_first_round(positions)
+    for slot, entry in zip(seats, drawn):
+        if not slot or not entry:
+            continue
+        slot["source"].update({"group_key": entry[0], "rank": entry[1], "raw": source_token(entry)})
+        slot["source"].pop("draw", None)
+    pairs: list[list[str]] = []
+    for match_id, slots in by_match.items():
+        pairs.append([str((slot.get("source") or {}).get("raw") or "bye") for slot in slots])
+    return pairs
+
+
 def source_token(entry: tuple[str, int] | None) -> str:
     return f"G:{entry[0]}:{entry[1]}" if entry else "bye"
 
@@ -213,6 +311,7 @@ async def _load(db, tournament_id: str) -> dict | None:
     stage_ids = {match.get("stage_id") for match in knockout}
     return {
         "group_stage": group_stage,
+        "knockout_stage": next((stage for stage in stages if stage.get("id") in stage_ids), None),
         "group_matches": group_matches,
         "knockout_stage_ids": stage_ids,
         "knockout_matches": [match for match in matches if match.get("stage_id") in stage_ids],
@@ -332,8 +431,16 @@ def _desired(info: dict, slots: list[tuple[dict, dict]], locked: set[str]) -> tu
 
 def _plan_fill(state: dict, tournament: dict, now_iso: str) -> tuple[list[str], list[str]]:
     """Setzt die Plätze in ``state['knockout_matches']`` (im Speicher). Rückgabe: geänderte Spiele und Gruppen, deren
-    gesperrte Plätze nicht mehr zur Tabelle passen."""
+    gesperrte Plätze nicht mehr zur Tabelle passen. Wartet der Baum auf das Los (Setzmuster ``draw``), wird erst gelost,
+    wenn alle Gruppen fertig und geklärt sind - vorher bleibt alles offen (``state['draw']`` nennt das Los)."""
     overview = {row["group_key"]: row for row in advancement_overview(state, tournament)}
+    waiting = _waiting_for_draw(_group_slots(state["knockout_matches"]))
+    drawn_ids: list[str] = []
+    if waiting:
+        if not _draw_ready(overview, waiting):
+            return [], []
+        state["draw"] = _perform_draw(waiting)
+        drawn_ids = list(dict.fromkeys(match["id"] for match, _slot in waiting))
     user_of = {row.get("id"): row.get("user_id") for row in state["registrations"]}
     by_id = {match["id"]: match for match in state["knockout_matches"]}
     locked = {match["id"] for match in state["knockout_matches"] if _locked(match, by_id)}
@@ -374,7 +481,7 @@ def _plan_fill(state: dict, tournament: dict, now_iso: str) -> tuple[list[str], 
             match["status"] = _open_status(match)
             match["updated_at"] = now_iso
             changed.append(match["id"])
-    return list(dict.fromkeys(changed)), conflicts
+    return list(dict.fromkeys([*drawn_ids, *changed])), conflicts
 
 
 CONFLICT_NOTICE = ("Gruppe {groups}: Die Tabelle hat sich geändert, aber im K.-o.-Baum hat schon ein Spiel mit diesen "
@@ -428,6 +535,9 @@ async def fill_from_groups(db, tournament: dict, *, actor_id: str | None) -> dic
     from services.competition_versions import persist_competition_versions
 
     await persist_competition_versions(db, tournament, "graph")
+    if state.get("draw"):
+        await _audit_tournament_action(db, "tournament.groups.knockout_draw", actor_id, tournament["id"],
+                                       {"engine": "graph", "pairs": state["draw"]})
     await _audit_tournament_action(db, "tournament.groups.advance", actor_id, tournament["id"],
                                    {"engine": "graph", "match_ids": changed, "filled_match_ids": filled})
     return {"changed": changed, "conflicts": conflicts}
