@@ -126,14 +126,17 @@ class FakeClient:
 
 
 def test_image_migration_stores_only_a_cleaned_svg(uploads):
-    evil = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" onload="alert(1)"><script>alert(2)</script>'
-            b'<rect width="40" height="40" fill="#23AAE1"/></svg>')
-    client = FakeClient(FakeResponse(evil, "image/svg+xml"))
+    clean = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#23AAE1"/></svg>'
+    client = FakeClient(FakeResponse(clean, "image/svg+xml"))
     url = asyncio.run(image_migrate._download_to_local("https://fremd.example/logo.svg", client))
     assert url and url.endswith(".svg")
-    stored = (uploads / url.rsplit("/", 1)[1]).read_text(encoding="utf-8")
-    assert "script" not in stored and "onload" not in stored
+    assert "<rect" in (uploads / url.rsplit("/", 1)[1]).read_text(encoding="utf-8")
     assert (uploads / url.rsplit("/", 1)[1].replace(".svg", ".png")).is_file()
+    # Streng seit #2073: ein fremdes SVG mit Skript oder Ereignis wird gar nicht übernommen.
+    evil = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" onload="alert(1)"><script>alert(2)</script>'
+            b'<rect width="40" height="40" fill="#23AAE1"/></svg>')
+    refused = asyncio.run(image_migrate._download_to_local("https://fremd.example/boese.svg", FakeClient(FakeResponse(evil, "image/svg+xml"))))
+    assert refused is None
     empty = FakeClient(FakeResponse(b"<svg><script>alert(1)</script></svg>", "image/svg+xml"))
     nothing = asyncio.run(image_migrate._download_to_local("https://fremd.example/x.svg", empty))
     assert nothing is None
