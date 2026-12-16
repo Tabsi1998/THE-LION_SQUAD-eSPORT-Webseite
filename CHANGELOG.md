@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.156.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.155.0...v1.156.0) (2026-12-16)
+
+
+### Neu
+
+* Prüfkonto für App-Store-Prüfer auf Knopfdruck ([#3160](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3160)) ([bca9126](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/bca91262481d82f6b5019c7bac3f9e41a39e664b))
+
 ## 1.155.0 (16.12.2026)
 
 ### Neu
