@@ -349,3 +349,7 @@ async def record_admin_action(db, action: str, *, actor_id: str, target_id: str,
              "data": {**payload, "reason": clean_reason(reason, required=False)}, "created_at": now_utc().isoformat()}
     await db.audit_logs.insert_one(dict(entry))
     return entry
+
+
+# Hinweis zum Versand (#1714) - hier im Blatt-Modul, damit Shop-Seiten und Kasse ihn ohne Import-Kreis teilen (#3100).
+SHIPPING_NOTE = "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist."
