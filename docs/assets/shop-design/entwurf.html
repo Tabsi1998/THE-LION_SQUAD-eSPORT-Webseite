@@ -560,9 +560,16 @@ const q = new URLSearchParams(location.search);
 const pick = q.get("s");
 if (q.get("clean")) document.body.classList.add("clean");
 const root = document.getElementById("root");
-const list = pick ? [pick] : Object.keys(SCREENS);
-if (pick) document.body.classList.add("single");
-root.innerHTML = list.map((k) => `<div class="screen ${SCREENS[k][0]}" id="${k}">${SCREENS[k][1]()}</div>`).join("");
+// Nur bekannte Ansichten zulassen – der URL-Wert landet nie im HTML
+const list = Object.keys(SCREENS).filter((k) => !pick || k === pick);
+if (pick && list.length === 1) document.body.classList.add("single");
+for (const k of list) {
+  const el = document.createElement("div");
+  el.className = `screen ${SCREENS[k][0]}`;
+  el.id = k;
+  el.innerHTML = SCREENS[k][1](); // feste Vorlagen ohne Nutzereingaben
+  root.appendChild(el);
+}
 // Höhe für Ansichten mit Seitenleiste: genau ein Bildschirm
 for (const k of list) if (k.endsWith("cart")) document.getElementById(k).style.height = SCREENS[k][0] === "m" ? "844px" : "900px";
 for (const k of list) if (k === "m-product") document.getElementById(k).style.minHeight = "844px";
