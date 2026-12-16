@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.149.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.148.1...v1.149.0) (2026-12-16)
+
+
+### Neu
+
+* **discord:** Vorschau im Vereinsstil auch für Bracket und Liga ([#2989](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2989)) ([fd7102c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/fd7102ccaaf09dd90d5ed4aaacf57b112b106f64))
+
 ## 1.148.1 (16.12.2026)
 
 ### Dokumentation
