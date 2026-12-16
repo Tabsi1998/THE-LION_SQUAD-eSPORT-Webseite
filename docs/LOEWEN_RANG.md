@@ -19,6 +19,9 @@ Sterne am Level-Schild), der Rahmen bleibt der Löwenkönig.
 | 11 | 50–54 | Sonnenlöwe | Sonnenmähne |
 | 12 | 55–60 | Löwenkönig | Krone, Schwingen, Cyan-Flammen |
 
+Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige mit Wirkung. Entwurf in
+[`entwicklung/loewen-rang-2755.md`](entwicklung/loewen-rang-2755.md).
+
 ## Wo es steht
 
 - Backend: `backend/services/levels.py` (`RANK_NAMES`, `rank_for_level`, `rank_view`). Der Level-Payload trägt
