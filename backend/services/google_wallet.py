@@ -29,6 +29,7 @@ import os
 import re
 import time
 from typing import Any, Awaitable, Callable
+from urllib.parse import quote
 
 import httpx
 
@@ -45,6 +46,8 @@ CLASS_SUFFIX = "mitgliedskarte"
 CARD_PATH = "/einstellungen/mitgliedschaft#mitgliedskarte"
 BACKGROUND = "#0A0A0A"
 TIMEOUT = 15.0
+
+OBJECT_ID = re.compile(r"[0-9]+\.[A-Za-z0-9_.-]+")
 
 TokenSource = Callable[[dict], Awaitable[str]]
 
@@ -100,6 +103,14 @@ def class_id(issuer: str) -> str:
 def object_id(issuer: str, user_id: str) -> str:
     # Erlaubt sind Buchstaben, Ziffern, „.“, „_“ und „-“; die Konto-ID ist eine UUID.
     return f"{issuer}.m-{re.sub(r'[^A-Za-z0-9_-]', '', str(user_id))}"
+
+
+def object_path(oid: str) -> str:
+    """Adresse eines Objekts bei Google. Die ID muss „<Aussteller>.<Name>“ sein - nur Ziffern, dann Buchstaben, Ziffern,
+    „.“, „_“ und „-“ -, sonst ``ValueError``; so kann ein gespeicherter Wert nie einen anderen Pfad treffen."""
+    if not isinstance(oid, str) or not OBJECT_ID.fullmatch(oid):
+        raise ValueError("Ungültige Objekt-ID für Google Wallet.")
+    return f"{API}/genericObject/{quote(oid, safe='')}"
 
 
 def _local(value: str) -> dict:
@@ -196,13 +207,14 @@ class _Api:
             response.raise_for_status()
 
     async def put_object(self, body: dict) -> None:
+        path = object_path(body["id"])   # erst prüfen, dann schicken
         response = await self.client.post(f"{API}/genericObject", headers=self.headers, json=body)
         if response.status_code == 409:
-            response = await self.client.put(f"{API}/genericObject/{body['id']}", headers=self.headers, json=body)
+            response = await self.client.put(path, headers=self.headers, json=body)
         response.raise_for_status()
 
     async def deactivate(self, oid: str) -> None:
-        response = await self.client.patch(f"{API}/genericObject/{oid}", headers=self.headers, json={"state": "INACTIVE"})
+        response = await self.client.patch(object_path(oid), headers=self.headers, json={"state": "INACTIVE"})
         if response.status_code != 404:   # 404: nie gespeichert oder schon weg - nichts mehr zu tun
             response.raise_for_status()
 
@@ -226,7 +238,7 @@ async def save_link(user: dict, db=None, *, client: httpx.AsyncClient | None = N
         api = _Api(http, await token_source(info))
         await api.ensure_class(issuer)
         await api.put_object(body)
-    except WalletError as exc:
+    except (WalletError, ValueError) as exc:
         logger.warning(f"[google_wallet] save: {exc}")
         return {"status": "error"}
     except httpx.HTTPError as exc:
@@ -284,6 +296,9 @@ async def sync(db=None, *, client: httpx.AsyncClient | None = None, token_source
                     result["deactivated"] += 1
             except httpx.HTTPError as exc:
                 logger.warning(f"[google_wallet] sync: {_reason(exc)}")
+                result["failed"] += 1
+            except ValueError as exc:   # kaputte gespeicherte ID: nichts schicken, Eintrag zur Prüfung behalten
+                logger.warning(f"[google_wallet] sync: {exc}")
                 result["failed"] += 1
     finally:
         if own:

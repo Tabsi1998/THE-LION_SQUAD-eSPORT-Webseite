@@ -219,3 +219,29 @@ async def test_the_route_answers_for_valid_members_only(flow, configured, monkey
     assert (await flow.post("/api/account/member-card/google-wallet")).status_code == 409
     flow.act_as(None)
     assert (await flow.post("/api/account/member-card/google-wallet")).status_code == 401
+
+
+@pytest.mark.parametrize("oid", ["", "abc.m-x", f"{ISSUER}", f"{ISSUER}.m-x/../../genericClass", f"{ISSUER}.m-x?a=b",
+                                 f"{ISSUER}.m-x#a", f"{ISSUER}.m x", "../genericClass/1.x", f"{ISSUER}.m-ä"])
+def test_only_well_formed_ids_reach_the_url(oid):
+    with pytest.raises(ValueError):
+        google_wallet.object_path(oid)
+
+
+def test_a_well_formed_id_is_the_last_path_segment():
+    oid = google_wallet.object_id(ISSUER, "0b6f-4e2a_x")
+    assert google_wallet.object_path(oid) == f"{google_wallet.API}/genericObject/{oid}"
+
+
+@pytest.mark.asyncio
+async def test_a_broken_stored_id_never_leaves_the_server(flow, configured):
+    paula = await member(flow)
+    await flow.db.google_wallet_passes.insert_one({"user_id": paula["id"], "object_id": f"{ISSUER}.x/../genericClass",
+                                                   "digest": "alt"})
+    await flow.db.users.update_one({"id": paula["id"]}, {"$set": {"is_active": False}})
+    google = FakeGoogle()
+    client = httpx.AsyncClient(transport=httpx.MockTransport(google))
+    result = await google_wallet.sync(flow.db, client=client, token_source=token_source)
+    await client.aclose()
+    assert result["failed"] == 1 and google.calls == []
+    assert await flow.db.google_wallet_passes.count_documents({}) == 1
