@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.160.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.159.0...v1.160.0) (2026-12-17)
+
+
+### Neu
+
+* Änderungsstrom über Prozesse hinweg (Teil 2 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) ([#3170](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3170)) ([510280c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/510280cde81b1541ff2f5b8b9a80b26dc5aea7f9))
+* Moderations-Protokoll je Server durch den Webseiten-Bot ([#3172](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3172)) ([b60f50e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b60f50e2b877208af8b65cfeae4ddc36c80d0121))
+
 ## 1.159.0 (17.12.2026)
 
 ### Neu
