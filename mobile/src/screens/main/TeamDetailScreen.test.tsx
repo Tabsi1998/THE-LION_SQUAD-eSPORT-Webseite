@@ -446,3 +446,28 @@ test("Teamseite: Saisonverlauf je Co-Team, das gerade spielende zuerst", async (
   await waitFor(() => expect(screen.getByTestId("team-season-line")).toBeTruthy());
   expect(screen.getByTestId("team-season-line-legend")).toHaveTextContent("Lions BLions A");
 });
+
+// Offene Anmeldungen (#2590): Die App hat keine Ligaseite - Mitglieder sehen an der Teamseite Seasons mit offenem Fenster, in die ein
+// Co-Team dieses Teams sich anmelden kann; „Mit Co-Team anmelden“ öffnet die Schritte.
+test("Teamseite: „Offene Anmeldungen“ für Mitglieder führt zu den Schritten", async () => {
+  const season = { id: "s3", title: "CoD-Liga · Season 3", apply_url: "/liga/cod/season-3/anmelden", application: { state: "open", closes_at: "2027-01-19T22:59:00Z" } };
+  const view = { application: { state: "open" }, season_problems: [], squads: [{ squad_id: "s1", team_id: "t1", can_apply: true, state: "none" }] };
+  mockAuth.user = MEMBER;
+  serve({ ...TEAM, is_member: true, member_ids: ["u-1"] }, {
+    "/teams/t1/squads": [{ id: "s1", name: "Lions Rot", member_ids: [], status: "active" }],
+    "/home": { leagues: [season] },
+    "/leagues/cod/season-3/application": view,
+  });
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-open-applications")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("team-open-applications-apply-s3"));
+  expect(navigate).toHaveBeenCalledWith("LeagueApply", { league: "cod", season: "season-3" });
+  // Besucher (nicht im Team): kein Abruf, kein Block.
+  mockGet.mockClear();
+  mockAuth.user = { id: "u-gast", username: "gast" };
+  serve(TEAM, { "/teams/t1/squads": [{ id: "s1", name: "Lions Rot", member_ids: [], status: "active" }], "/home": { leagues: [season] } });
+  await render(<TeamDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("team-upcoming")).toBeTruthy());
+  expect(mockGet).not.toHaveBeenCalledWith("/home");
+  expect(screen.queryByTestId("team-open-applications")).toBeNull();
+});
