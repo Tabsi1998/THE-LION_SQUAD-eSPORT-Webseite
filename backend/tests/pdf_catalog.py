@@ -140,6 +140,87 @@ PRINT_DATA = {
 }
 
 
+# Anlage „Erlaubte Ausrüstung“ (#2305) - Vorlage für docs/assets/liga/regelwerk-erlaubte-ausruestung-pdf.png (#2733).
+_GEAR = [
+    {"key": "waffen", "label": "Waffen", "role": "weapon", "subcategories": [
+        {"key": "sturm", "label": "Sturmgewehr", "icon_url": None},
+        {"key": "sniper", "label": "Scharfschützengewehr", "icon_url": None}]},
+    {"key": "aufsaetze", "label": "Aufsätze", "role": "attachment", "subcategories": [
+        {"key": "muendung", "label": "Mündung", "icon_url": None}, {"key": "lauf", "label": "Lauf", "icon_url": None},
+        {"key": "optik", "label": "Optik", "icon_url": None}]},
+    {"key": "perks", "label": "Perks", "role": "item", "subcategories": []},
+]
+_GEAR_MODES = [("stellung", "Stellung"), ("kapern", "Kapern"), ("suchen", "Suchen & Zerstören")]
+_GEAR_IMAGE = "/api/static/uploads/probe-waffe.png"
+
+
+def _gear_item(item_id: str, category: str, name: str, sub: str | None = None, **extra) -> dict:
+    return {"id": item_id, "category": category, "subcategory": sub, "name": name, "image_url": None, "status": "active", **extra}
+
+
+def _gear_ban(kind: str, **extra) -> dict:
+    return {"kind": kind, "item_id": None, "name": "", "modes": [], "mode_labels": [], "attachments": [], **extra}
+
+
+def rules_with_gear() -> dict:
+    """Regelwerk mit der Anlage „Erlaubte Ausrüstung“: Tabelle je Kategorie, kleines Bild je Waffe, gesperrt und nur erlaubt."""
+    from services import loadout_bans
+
+    items = [
+        _gear_item("w1", "waffen", "Blitz 9", "sturm", image_url=_GEAR_IMAGE),
+        _gear_item("w2", "waffen", "Donner 4", "sturm", image_url=_GEAR_IMAGE),
+        _gear_item("w3", "waffen", "Falke 50 Präzisionsgewehr mit langem Namen", "sniper", image_url=_GEAR_IMAGE),
+        _gear_item("w4", "waffen", "Habicht 7", "sniper"),
+        _gear_item("k1", "perks", "Leise Sohlen"), _gear_item("k2", "perks", "Kaltblut"),
+    ]
+    for slot, names in (("muendung", ["Schalldämpfer leicht", "Mündungsbremse"]),
+                        ("lauf", ["Präzisionslauf 30 Zoll", "Kurzer Lauf"]),
+                        ("optik", ["Zielfernrohr 8x", "Holo-Visier", "Rotpunkt"])):
+        items += [_gear_item(f"{slot}-{index}", "aufsaetze", name, slot, weapon_class_ids=["sturm", "sniper"])
+                  for index, name in enumerate(names)]
+    ids = {row["name"]: row["id"] for row in items}
+
+    def at(weapon: str, *names: str, modes: dict | None = None) -> dict:
+        rows = [{"item_id": ids[name], "name": name} for name in names]
+        labels = dict(_GEAR_MODES)
+        rows += [{"item_id": ids[name], "name": name, "modes": keys, "mode_labels": [labels[key] for key in keys]}
+                 for name, keys in (modes or {}).items()]
+        return _gear_ban("attachments", item_id=ids[weapon], name=weapon, attachments=rows)
+
+    doc = {"entries": [
+        at("Donner 4", "Präzisionslauf 30 Zoll", "Zielfernrohr 8x", modes={"Holo-Visier": ["kapern"]}),
+        at("Falke 50 Präzisionsgewehr mit langem Namen", "Mündungsbremse", "Kurzer Lauf", "Holo-Visier", "Rotpunkt"),
+        _gear_ban("item", item_id="k2", name="Kaltblut", mode_labels=["Suchen & Zerstören"]),
+    ]}
+    data = loadout_bans.allowed_block(_GEAR, items, doc, _GEAR_MODES)
+    return {
+        **RULES,
+        "change_reason": "Tabelle je Kategorie",
+        "base_label": None,
+        "sections": [{"anchor": "anlage-a", "title": "Anlage A: Erlaubte Ausrüstung", "level": 1, "kind": "annex", "mark": None,
+                      "body_md": loadout_bans.render_block(data, "pdf")}],
+    }
+
+
+def _rules_with_gear_pdf() -> bytes:
+    """Das Bild der Waffen liegt nur für diesen Aufruf in einem eigenen Upload-Ordner."""
+    import tempfile
+    from pathlib import Path
+
+    import pdf_service as p
+
+    with tempfile.TemporaryDirectory() as folder:
+        image = Image.new("RGB", (1600, 900), (35, 170, 225))
+        image.paste((26, 26, 30), (960, 0, 1600, 900))
+        image.save(Path(folder) / _GEAR_IMAGE.rsplit("/", 1)[-1])
+        before = p.PUBLIC_UPLOAD_DIR
+        p.PUBLIC_UPLOAD_DIR = Path(folder)
+        try:
+            return p.pdf_league_rules(rules_with_gear(), pdf_branding=BRANDING)
+        finally:
+            p.PUBLIC_UPLOAD_DIR = before
+
+
 def _photo() -> Image.Image:
     image = Image.new("RGB", (2400, 1600), (40, 90, 120))
     for x in range(0, 2400, 200):
@@ -349,6 +430,7 @@ def builders() -> dict[str, Callable[[], bytes]]:
             **kw,
         ),
         "liga-regelwerk": lambda: p.pdf_league_rules(RULES, pdf_branding=BRANDING),
+        "liga-regelwerk-ausruestung": _rules_with_gear_pdf,
         "sponsor-bericht-auskunft": lambda: p.pdf_sponsor_report(
             _sponsor_report(info_only=True), pdf_branding=BRANDING
         ),

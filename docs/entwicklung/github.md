@@ -324,6 +324,15 @@ python scripts/render_doc_images.py uebernehmen --ziel /tmp/doku-bilder
 Jeden Treffer vor dem Commit ansehen: Nicht jede Aufnahme zeigt denselben Ausschnitt und Zustand wie das alte
 Bild. `--nur-liste <datei>` beschränkt das Ersetzen auf die angeführten Pfade. Mit `--budget <sekunden>` läuft
 `aufnehmen` in Teilen und macht beim nächsten Aufruf weiter. Hilfe-Bilder: [FAQ-Doku](hilfe-bilder.md).
+
+Doku-Bilder ohne eigene Feature-Spec haben eine Szene in `frontend/e2e/doku-bilder/` (nachgestellte API, nur
+erfundene Daten). Die Tests laufen normal mit und prüfen, dass jede Szene steht; mit `DOKU_BILDER=1` schreiben sie
+das Bild direkt an seinen Platz in `docs/`:
+
+```bash
+cd frontend && DOKU_BILDER=1 npx playwright test e2e/doku-bilder --project=chromium
+```
+
 Bilder, für die es noch keine wiederholbare Aufnahme gibt, stehen in
 `backend/tests/contracts/bilder_altes_blau.txt`.
 
