@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.162.0 (17.12.2026)
+
+### Neu
+
+* Ein Wort je Sache auch in Server-Meldungen, Mails und App (#3186)
+* Turnier-Meldungen mit Platzbereich im K.-o.-Baum und Tabellenplatz nach der Gruppe (#3185)
+* Turniere: Regeln für Map-Voting und Veto ohne Datenbank (Teil 1 von [#2285](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2285)) (#3183)
+
 ## 1.161.0 (17.12.2026)
 
 ### Neu
