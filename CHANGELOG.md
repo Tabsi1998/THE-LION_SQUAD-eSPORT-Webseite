@@ -1,22 +1,19 @@
 # Changelog
 
-## [1.158.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.157.0...v1.158.0) (2026-12-17)
-
+## 1.158.0 (17.12.2026)
 
 ### Neu
 
-* Listen, Regelwerk und Bericht im PDF-Stil 2 – Vereinsschriften, Kopf, Tabellen, Sponsorenband ([#3150](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3150)) ([86e236e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/86e236ea43fc94eacf011dbc53d1bd8bcbd97d18))
-* Stations-Aufsteller im PDF-Stil der Schilder – gleicher Aufbau wie das Stationsschild, QR zur Anmeldung ([#3171](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3171)) ([b88de8a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b88de8ab287877d1b733a49bcb07d4dbafe935af))
-
+* Listen, Regelwerk und Bericht im PDF-Stil 2 – Vereinsschriften, Kopf, Tabellen, Sponsorenband (#3150)
+* Stations-Aufsteller im PDF-Stil der Schilder – gleicher Aufbau wie das Stationsschild, QR zur Anmeldung (#3171)
 
 ### Fehlerbehebungen
 
-* Warenkorb im Kopf fragt nur mit Shop-Zugang ([#3167](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3167)) ([76c2ded](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/76c2ded9b473684239b2950c5beedf4d2b54a426))
-
+* Warenkorb im Kopf fragt nur mit Shop-Zugang (#3167)
 
 ### Dokumentation
 
-* Handbuch Vereinsshop für den Vorstand ([#1732](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1732)) ([#3169](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3169)) ([ecd763d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ecd763ddabb5b553cfd061626471390b02619fb0))
+* Handbuch Vereinsshop für den Vorstand (#1732)
 
 ## 1.157.0 (16.12.2026)
 
