@@ -52,6 +52,29 @@ describe("Wortliste der Website (#1238)", () => {
     expect(WORDS.joinClub).toBe("Mitglied werden");
   });
 
+  test("dieselbe Liste wie docs/words.json, die Server und App prüfen (#2477)", () => {
+    const shared = JSON.parse(fs.readFileSync(path.resolve(SOURCE_ROOT, "../../docs/words.json"), "utf8"));
+    expect(WORDS).toEqual(shared.words);
+    expect(AVOID).toEqual(shared.avoid);
+  });
+
+  test("die Hilfe (hilfe/**/*.json, auch die Kopie in der App) nimmt dieselben Wörter (#2477)", () => {
+    const pattern = new RegExp(`\\b(${Object.keys(AVOID).join("|")})\\b`, "g");
+    const jsonFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) return jsonFiles(fullPath);
+      return entry.isFile() && entry.name.endsWith(".json") ? [fullPath] : [];
+    });
+    const findings = [];
+    for (const file of jsonFiles(path.join(SOURCE_ROOT, "hilfe"))) {
+      const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+      for (const match of text.matchAll(pattern)) {
+        findings.push(`${path.relative(SOURCE_ROOT, file)}:${lineForIndex(text, match.index)} „${match[0]}“ -> ${AVOID[match[0]]}`);
+      }
+    }
+    expect(findings).toEqual([]);
+  });
+
   test("sichtbare Texte nehmen das Wort aus der Liste, nicht die Ausweichform", () => {
     const pattern = new RegExp(`\\b(${Object.keys(AVOID).join("|")})\\b`, "g");
     const findings = [];

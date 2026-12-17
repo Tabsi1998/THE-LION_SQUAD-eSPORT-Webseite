@@ -1,6 +1,7 @@
 // Ein Wort je Sache (#1238): die Wortliste der Website. Sichtbare Texte nehmen diese Wörter, nicht die Ausweichformen
 // daneben. eSports-Begriffe wie Winner Bracket oder Check-in bleiben englisch. Die Verwaltung hat ihre eigene Liste
-// (adminWords.js); der Wächter words.test.js prüft die Website-Seiten gegen AVOID.
+// (adminWords.js); der Wächter words.test.js prüft die Website-Seiten gegen AVOID. Dieselbe Liste steht in
+// docs/words.json (#2477) - dort lesen sie die Wächter von Server und App; der Test hält beide gleich.
 
 export const WORDS = {
   signIn: "Anmelden",

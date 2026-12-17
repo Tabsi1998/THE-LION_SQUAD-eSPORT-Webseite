@@ -61,8 +61,8 @@ export function RegisterScreen({ navigation }: Props) {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Heading>Account erstellen</Heading>
-            <Body>Dein App-Account ist derselbe Account wie auf der Website.</Body>
+            <Heading>Konto erstellen</Heading>
+            <Body>Dein Konto in der App ist dasselbe wie auf der Website.</Body>
           </View>
           <Card style={styles.card}>
             <FormInput label="Benutzername" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
@@ -79,7 +79,7 @@ export function RegisterScreen({ navigation }: Props) {
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {success ? <Text style={styles.success}>{success}</Text> : null}
             <Button
-              label={submitting ? "Erstelle Account ..." : "Registrieren"}
+              label={submitting ? "Erstelle Konto ..." : "Registrieren"}
               onPress={submit}
               disabled={submitting || !acceptPrivacy || !acceptTerms}
             />

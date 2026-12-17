@@ -175,7 +175,7 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
 
     user = await db.users.find_one({"id": user_id})
     if not user:
-        raise HTTPException(404, "Account nicht gefunden")
+        raise HTTPException(404, "Konto nicht gefunden")
     user = _clean(user)
     email = user.get("email", "")
     me = {"user_id": user_id}
@@ -421,7 +421,7 @@ async def _user_data_export(db, user_id: str) -> dict:
 async def _anonymize_user_data(db, user_id: str, actor_id: str, action: str) -> None:
     user = await db.users.find_one({"id": user_id})
     if not user:
-        raise HTTPException(404, "Account nicht gefunden")
+        raise HTTPException(404, "Konto nicht gefunden")
     now = now_utc().isoformat()
     anonymous_email = f"deleted_{user_id[:12]}@deleted.invalid"
     anonymous_username = f"deleted_{user_id[:12]}"
@@ -533,7 +533,7 @@ async def admin_anonymize(user_id: str, me: dict = Depends(require_super())):
     db = get_db()
     # Das eigene Konto läuft über die Datenschutzseite - mit denselben Regeln wie dort (#2125).
     if user_id == me["id"]:
-        raise HTTPException(400, "Nutze für den eigenen Account die Datenschutzseite.")
+        raise HTTPException(400, "Nutze für dein eigenes Konto die Datenschutzseite.")
     target = await db.users.find_one({"id": user_id}, {"_id": 0, "role": 1})
     if target and target.get("role") == "superadmin":
         raise HTTPException(403, "Andere Superadmins dürfen nicht anonymisiert werden.")
