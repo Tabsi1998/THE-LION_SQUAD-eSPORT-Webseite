@@ -402,6 +402,10 @@ async def person_history(db, user_id: str) -> dict:
     reports = await db.user_reports.find({"target_user_id": user_id}, {"_id": 0, "id": 1, "category": 1, "status": 1, "details": 1, "created_at": 1, "reviewed_at": 1, "resolution_note": 1}).sort("created_at", -1).to_list(100)
     active = await active_sanction(db, user_id)
     cutoff = _cutoff(settings, now_utc())
+    # Discord (#2254): Bann, Kick, Timeout auf den Servern des Vereins - nur verknüpfte Konten, zwei Jahre.
+    from services import discord_modlog
+
+    discord = await discord_modlog.person_entries(db, user_id)
     return {
         "user": user,
         "protected": protected,
@@ -409,7 +413,7 @@ async def person_history(db, user_id: str) -> dict:
         "strikes": [_strike_view(s, for_person=False) for s in strikes],
         "sanctions": [_sanction_view(s, for_person=False) for s in sanctions],
         "active": _sanction_view(active, for_person=False) if active else None,
-        "reports": reports, "settings": settings,
+        "reports": reports, "settings": settings, "discord": discord,
     }
 
 
@@ -434,6 +438,11 @@ async def people_overview(db) -> list[dict]:
                 row["active"] = _sanction_view(sanction, for_person=False)
         if (sanction.get("appeal") or {}).get("status") == "open":
             row["open_appeal"] = True
+    # Discord-Maßnahmen (#2254): wer nur auf einem Discord-Server gebannt, gekickt oder getimeoutet wurde, steht auch hier.
+    async for entry in db.discord_moderation_log.find({}, {"_id": 0, "user_id": 1, "created_at": 1}):
+        row = people.setdefault(entry["user_id"], {"user_id": entry["user_id"], "strikes": 0, "active_strikes": 0, "last_event_at": ""})
+        row["discord"] = row.get("discord", 0) + 1
+        row["last_event_at"] = max(row["last_event_at"], entry.get("created_at") or "")
     if not people:
         return []
     found = await db.users.find({"id": {"$in": list(people)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "areas": 1, "anonymized_at": 1}).to_list(len(people))
@@ -449,7 +458,7 @@ async def people_overview(db) -> list[dict]:
     rows = []
     for user_id, row in people.items():
         user = users.get(user_id) or {"id": user_id, "username": "?", "display_name": GONE_ACCOUNT}
-        rows.append({**row, "sanctions": row.get("sanctions", 0), "active": row.get("active"), "open_appeal": bool(row.get("open_appeal")), "user": user,
+        rows.append({**row, "sanctions": row.get("sanctions", 0), "discord": row.get("discord", 0), "active": row.get("active"), "open_appeal": bool(row.get("open_appeal")), "user": user,
                      "protected": user_id in protected})
     rows.sort(key=lambda r: r["last_event_at"], reverse=True)
     return rows

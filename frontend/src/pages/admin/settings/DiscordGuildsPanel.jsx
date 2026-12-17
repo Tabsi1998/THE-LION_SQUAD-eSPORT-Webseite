@@ -60,6 +60,63 @@ function GuildChannels({ guild, onSave, busy }) {
   );
 }
 
+/** Moderations-Protokoll (#2254): Kanal je Server, jede Art einzeln an/aus. Inhalte von Nachrichten liest der Bot nie;
+ * Bann, Kick und Timeout verknüpfter Konten kommen zusätzlich in die Personen-Ansicht der Moderation. */
+export function GuildModlog({ guild, onSave, busy }) {
+  const saved = guild.modlog || { channel_id: null, events: [] };
+  const [list, setList] = useState(null);
+  const [channelId, setChannelId] = useState(saved.channel_id || "");
+  const [events, setEvents] = useState(() => Object.fromEntries((saved.events || []).map((entry) => [entry.key, entry.on])));
+  useEffect(() => {
+    let alive = true;
+    api.get(`/settings/discord/guilds/${guild.guild_id}/channels`).then(({ data }) => alive && setList(data || { channels: [] })).catch(() => alive && setList({ channels: [] }));
+    return () => { alive = false; };
+  }, [guild.guild_id]);
+  const channels = list?.channels || [];
+  const changed = channelId !== (saved.channel_id || "") || (saved.events || []).some((entry) => events[entry.key] !== entry.on);
+  const auditMissing = (guild.missing_permissions || []).some((entry) => entry.key === "view_audit_log");
+  return (
+    <div className="space-y-2" data-testid={`discord-guild-${guild.guild_id}-modlog`}>
+      <div className="tls-type-label text-white/45">Moderations-Protokoll</div>
+      <label className="tls-type-small text-white/60 space-y-1 block max-w-sm">
+        <span>Kanal</span>
+        <select value={channelId} onChange={(event) => setChannelId(event.target.value)} data-testid={`discord-guild-${guild.guild_id}-modlog-channel`}
+          className="w-full bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-sm">
+          <option value="">– aus (kein Protokoll) –</option>
+          {(channelId && !channels.some((channel) => channel.id === channelId) ? [{ id: channelId, name: `Kanal-ID ${channelId}`, can_send: true }] : [])
+            .concat(channels).map((channel) => (
+              <option key={channel.id} value={channel.id} disabled={!channel.can_send}>#{channel.name}{channel.can_send ? "" : " – Bot darf hier nicht schreiben"}</option>
+            ))}
+        </select>
+      </label>
+      {channelId ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small text-white/70">
+          {(saved.events || []).map((entry) => (
+            <label key={entry.key} className="inline-flex items-center gap-2">
+              <input type="checkbox" checked={!!events[entry.key]} disabled={busy} className="accent-[#5865F2]" data-testid={`discord-guild-${guild.guild_id}-modlog-${entry.key}`}
+                onChange={(event) => setEvents((current) => ({ ...current, [entry.key]: event.target.checked }))} />
+              {entry.label}
+            </label>
+          ))}
+        </div>
+      ) : null}
+      {auditMissing && (
+        <p className="tls-type-small text-warn" data-testid={`discord-guild-${guild.guild_id}-modlog-audit`}>
+          Ohne „Audit-Log anzeigen“ sieht der Bot weder Bann, Kick, Timeout noch Rollen, Kanäle und Einladungen.
+        </p>
+      )}
+      <p className="tls-type-small text-quiet">Bei gelöschten und bearbeiteten Nachrichten stehen nur Autor, Kanal und Zeit – nie der Inhalt. Niemand wird gepingt. Bann, Kick und Timeout verknüpfter Konten stehen zwei Jahre in der Moderation unter Personen.</p>
+      {changed && (
+        <button type="button" disabled={busy} data-testid={`discord-guild-${guild.guild_id}-modlog-save`}
+          onClick={() => onSave({ channel_id: channelId, events: Object.fromEntries((saved.events || []).map((entry) => [entry.key, !!events[entry.key]])) })}
+          className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">
+          Protokoll speichern
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Umgekehrte Sicht (#626): welche Spiele auf diesem Server zu Hause sind - zugeordnet wird im Spielformular. */
 function GuildGames({ guild }) {
   const games = Array.isArray(guild.games) ? guild.games : [];
@@ -315,6 +372,9 @@ export function DiscordGuildsPanel() {
                     onToggle={(on) => patch(guild, { create_roles: on }, on ? `„${guild.name}“: fehlende Rollen legt der Bot beim nächsten Abgleich an.` : "Der Bot legt hier keine Rollen mehr an.")}
                     onRanks={(on) => patch(guild, { rank_roles: on }, on ? `„${guild.name}“: Löwenrang-Rollen kommen mit dem nächsten Abgleich (wenn „Löwenrang als Rolle“ an ist).` : "Löwenrang-Rollen hier aus.")}
                     onGameRanks={(on) => patch(guild, { game_rank_posts: on }, on ? `„${guild.name}“: neue Spiel-Ränge kommen in Community.` : "Spiel-Ränge werden hier nicht mehr gemeldet.")} />
+                )}
+                {!guild.left_at && (guild.role === "main" || guild.enabled) && (
+                  <GuildModlog guild={guild} busy={!!busy} onSave={(modlog) => patch(guild, { modlog }, modlog.channel_id ? "Protokoll gespeichert." : "Protokoll für diesen Server aus.")} />
                 )}
                 {guild.role !== "main" && !guild.left_at && (
                   <GuildChannels guild={guild} busy={!!busy} onSave={(channels) => patch(guild, { channels }, "Kanäle gespeichert.")} />

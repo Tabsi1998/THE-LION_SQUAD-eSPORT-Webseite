@@ -182,6 +182,21 @@ async def _sync_guilds(client, view: dict) -> None:
         logger.warning("[discord-bot] Server-Verzeichnis: %s", type(exc).__name__)
 
 
+async def modlog(runner, db, guild_id, event: dict | None) -> None:
+    """Moderations-Protokoll (#2254): Ereignis in den Kanal des Servers und Maßnahmen in die Akte - stört nie den Bot."""
+    from services import discord_modlog
+
+    if not guild_id or not event:
+        return
+    try:
+        result = await discord_modlog.handle(db, str(guild_id), event, runner.send_embed)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[discord-bot] Protokoll: %s", type(exc).__name__)
+        return
+    if result.get("sent"):
+        runner.last_action = f"Protokoll: {discord_modlog.LABELS.get(event['kind'], event['kind'])} ({now_utc().strftime('%H:%M')} UTC)"
+
+
 def wire(runner, client, tree, view: dict, db) -> None:
     """Ereignisse und Slash-Befehle an einen frischen Client hängen - ``BotRunner._run`` ruft das vor dem Verbinden."""
     import discord
@@ -233,6 +248,8 @@ def wire(runner, client, tree, view: dict, db) -> None:
         except Exception as exc:  # noqa: BLE001
             logger.warning("[discord-bot] Mitgliedschaft: %s", type(exc).__name__)
         await note_guild_member(db, str(member.guild.id), True, bool(member.bot))
+        from services import discord_modlog
+        await modlog(runner, db, member.guild.id, discord_modlog.from_join(member))
         # Willkommensnachricht (#574): einmal je Person, nur wenn eingeschaltet - ohne Erlaubnis still.
         from services.discord_welcome import greet
         try:
@@ -252,6 +269,25 @@ def wire(runner, client, tree, view: dict, db) -> None:
         except Exception as exc:  # noqa: BLE001
             logger.warning("[discord-bot] Mitgliedschaft: %s", type(exc).__name__)
         await note_guild_member(db, str(member.guild.id), False, bool(member.bot))
+        from services import discord_modlog
+        await modlog(runner, db, member.guild.id, discord_modlog.from_leave(member))
+
+    # Moderations-Protokoll (#2254): wer gebannt, gekickt, getimeoutet, Rollen, Kanäle oder Einladungen geändert hat,
+    # steht im Audit-Log - der Bot braucht dafür „Audit-Log anzeigen“. Nachrichten: nur Autor, Kanal, Zeit, nie der Inhalt.
+    @client.event
+    async def on_audit_log_entry_create(entry):
+        from services import discord_modlog
+        await modlog(runner, db, getattr(getattr(entry, "guild", None), "id", None), discord_modlog.from_audit(entry))
+
+    @client.event
+    async def on_raw_message_delete(payload):
+        from services import discord_modlog
+        await modlog(runner, db, payload.guild_id, discord_modlog.from_raw_delete(payload))
+
+    @client.event
+    async def on_raw_message_edit(payload):
+        from services import discord_modlog
+        await modlog(runner, db, payload.guild_id, discord_modlog.from_raw_edit(payload))
 
     @client.event
     async def on_member_update(before, after):

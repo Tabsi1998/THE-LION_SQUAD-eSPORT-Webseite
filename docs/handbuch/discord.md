@@ -703,8 +703,11 @@ Nein. Ein Bot, beliebig viele Server – einladen über den Reiter „Server“.
 
 **Kann der Vereins-Bot andere Bots ersetzen?**
 Für Meldungen, Stream-Meldungen je Stream (wie bei Twitch-Bots), Rollen (die drei Vereinsrollen), Termine,
-Willkommensnachricht und die Befehle: ja – das Aussehen gestaltet ihr im Reiter „Gestaltung“. Musik,
-Moderation, Reaktionsrollen, Tickets kann er nicht.
+Willkommensnachricht und die Befehle: ja – das Aussehen gestaltet ihr im Reiter „Gestaltung“. Das
+Moderations-Protokoll (Audit-Log von MEE6) übernimmt er auch: im Reiter „Server“ je Server einen Kanal wählen
+und die Arten an- oder abschalten; der Bot braucht dafür das Recht „Audit-Log anzeigen“. Bann, Kick und Timeout
+verknüpfter Konten stehen zwei Jahre in der Moderation unter „Personen“. Musik, Reaktionsrollen und Tickets
+kann er nicht.
 
 **Wo ändere ich Name und Bild des Bots?**
 Developer Portal → eure Anwendung → Bot → Username und Icon. Einen anderen Namen nur auf einem

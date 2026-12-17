@@ -426,6 +426,10 @@ async def init_indexes():
     await db.mobile_client_logs.create_index([("user_id", 1), ("received_at", -1)])
     await db.mobile_client_logs.create_index([("user_id", 1), ("session_id", 1), ("fingerprint", 1), ("last_seen_at", -1)])
     await db.mobile_client_logs.create_index("expires_at", expireAfterSeconds=0)
+    # Moderations-Protokoll (#2254): Discord-Maßnahmen je Konto für die Personen-Ansicht; nach zwei Jahren löscht MongoDB sie.
+    await db.discord_moderation_log.create_index("id", unique=True)
+    await db.discord_moderation_log.create_index([("user_id", 1), ("created_at", -1)])
+    await db.discord_moderation_log.create_index("expires_at", expireAfterSeconds=0)
     await db.direct_messages.create_index("id", unique=True)
     await db.direct_messages.create_index([("sender_id", 1), ("recipient_id", 1), ("created_at", -1)])
     await db.direct_messages.create_index([("recipient_id", 1), ("read_at", 1), ("created_at", -1)])

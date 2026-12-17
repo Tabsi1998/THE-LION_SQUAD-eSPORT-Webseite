@@ -163,3 +163,27 @@ test("Spiel-Ränge melden: Schalter am Haupt- und Unterserver, schickt nur game_
   await user.click(main);
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/settings/discord/guilds/1", { game_rank_posts: true }));
 });
+
+// Moderations-Protokoll (#2254): Kanal je Server, Arten einzeln an/aus, Hinweis ohne „Audit-Log anzeigen“.
+test("Moderations-Protokoll: Kanal wählen, eine Art abschalten, speichern; ohne Audit-Recht ein Hinweis", async () => {
+  const events = [{ key: "ban", label: "Bann", on: true }, { key: "message_edit", label: "Bearbeitete Nachrichten", on: true }];
+  const sub = { ...SUB, enabled: true, missing_permissions: [{ key: "view_audit_log", label: "Audit-Log anzeigen", why: "Protokoll" }],
+    modlog: { channel_id: null, off: [], events } };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url.endsWith("/channels")) return { data: { ok: true, channels: [{ id: "200000000000000003", name: "mod-log", can_send: true }] } };
+    return { data: { guilds: [{ ...MAIN, modlog: { channel_id: null, off: [], events } }, sub], connected: true } };
+  });
+  const user = userEvent.setup();
+  renderPanel();
+  const select = await screen.findByTestId("discord-guild-2-modlog-channel");
+  expect(screen.getByTestId("discord-guild-2-modlog-audit")).toHaveTextContent("Audit-Log anzeigen");
+  expect(screen.queryByTestId("discord-guild-1-modlog-audit")).toBeNull();
+  expect(screen.queryByTestId("discord-guild-2-modlog-ban")).toBeNull();
+  await waitFor(() => expect(select.querySelectorAll("option")).toHaveLength(2));
+  await user.selectOptions(select, "200000000000000003");
+  await user.click(screen.getByTestId("discord-guild-2-modlog-message_edit"));
+  await user.click(screen.getByTestId("discord-guild-2-modlog-save"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/settings/discord/guilds/2",
+    { modlog: { channel_id: "200000000000000003", events: { ban: true, message_edit: false } } }));
+  expect(screen.getByTestId("discord-guild-2-modlog")).not.toHaveTextContent("geheim");
+});

@@ -127,6 +127,10 @@ PERSONAL: dict[str, Entry] = {
     "discord_activity": Entry(DELETED, ("discord_activity",)),
     "discord_guild_active": Entry(DELETED, ("discord_activity_servers",)),
     "discord_memberships": Entry(DELETED, ("discord_memberships",)),
+    # Moderations-Protokoll (#2254): Bann, Entbann, Kick, Timeout eines verknüpften Kontos auf einem Discord-Server.
+    "discord_moderation_log": Entry(EXPIRES, ("discord_moderation",),
+                                    "Nachweis der Discord-Moderation; zwei Jahre nach der Maßnahme gelöscht (Entscheidung vom "
+                                    "07.12.2026), auch nach der Kontolöschung - die Kennung zeigt dann auf „Gelöschter User“"),
     # Aufstiegs-Meldung (#2238): vorgemerkte und gesendete Aufstiege - Kennung, Rang, Level, Zeitpunkte, ohne Text.
     "discord_rank_ups": Entry(DELETED, note="Merker je neuem Löwenrang für die Aufstiegs-Meldung im Discord - Rang, Level und Zeitpunkt, ohne Text"),
     "live_streams": Entry(DELETED, note="Zustand nur, solange ein Stream läuft; die Sitzungen stehen unter stream_sessions"),
