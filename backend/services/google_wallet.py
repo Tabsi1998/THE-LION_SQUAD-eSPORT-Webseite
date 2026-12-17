@@ -35,6 +35,7 @@ import httpx
 
 from database import get_db
 from models import now_utc
+from services.club_name import CLUB_NAME
 from services.member_card import card_details
 
 logger = logging.getLogger(__name__)
@@ -148,8 +149,8 @@ def pass_object(issuer: str, user_id: str, card: dict) -> dict:
         "subheader": _local("Mitglied"),
         "header": _local(str(card.get("name") or "Mitglied")),
         "hexBackgroundColor": BACKGROUND,
-        "logo": _image(f"{card['base_url']}{LOGO_PATH}", "Löwe von THE LION SQUAD"),
-        "heroImage": _image(f"{card['base_url']}{HERO_PATH}", "Banner von THE LION SQUAD - eSPORTS"),
+        "logo": _image(f"{card['base_url']}{LOGO_PATH}", f"Löwe von {CLUB_NAME}"),
+        "heroImage": _image(f"{card['base_url']}{HERO_PATH}", f"Banner von {CLUB_NAME}"),
         "textModulesData": modules,
         "linksModuleData": {"uris": [{"id": "pruefcode", "uri": f"{card['base_url']}{CARD_PATH}",
                                       "description": "Prüfcode öffnen"}]},
