@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.161.0 (17.12.2026)
+
+### Neu
+
+* Gruppen-Chats am Handy als Vollbild, Nachrichten melden (#3176)
+
 ## 1.160.0 (17.12.2026)
 
 ### Neu
