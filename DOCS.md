@@ -53,6 +53,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Handbuch Verwaltung 3.13](docs/handbuch/admin.md) | Vereinsjahr: Rückblick für die Generalversammlung als PDF, Beamer-Ansicht und öffentliche Seite (#1959) |
 | [Bildvergleich](docs/entwicklung/bildvergleich.md) | Bilder der Hauptseiten in jedem PR mit main vergleichen, lokal nachstellen, Seiten ergänzen |
 | [PDF-Basis](docs/entwicklung/pdf-basis.md) | Technik hinter dem einheitlichen PDF-Stil: Bestandsaufnahme, Werte ändern, Vorschau, Wächter |
+| [Discord-Willkommensbild](docs/entwicklung/discord-willkommensbild.md) | Festes Banner für die Begrüßungskarte des Bots, Quelle, Einbinden (#2253) |
 | [Zeitreise-Probe](docs/entwicklung/zeitreise.md) | Tests mit verstellter Uhr: Regel für Termine in Testdaten, wöchentliche Frühwarnung, lokal auf Knopfdruck |
 | [Mehrere Worker](docs/entwicklung/mehrere-worker.md) | Was von einem einzigen Backend-Prozess ausgeht: Inventar, Leader-Sperre, offene Punkte (#1803) |
 | [GitHub-Automatik](docs/entwicklung/github.md) | Workflows, PR-Titel, Website-Releases, README-Bilder, Vorlagen und Einstellungen |
