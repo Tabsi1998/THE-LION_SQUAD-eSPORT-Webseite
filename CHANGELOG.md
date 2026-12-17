@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.164.0 (17.12.2026)
+
+### Neu
+
+* Mitgliedskarte in Google Wallet (#3177)
+* Willkommensbild für die Discord-Begrüßung (#3208)
+
 ## 1.163.0 (17.12.2026)
 
 ### Neu
