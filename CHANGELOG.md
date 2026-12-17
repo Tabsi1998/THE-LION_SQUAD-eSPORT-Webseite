@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.163.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.162.0...v1.163.0) (2026-12-17)
+
+
+### Neu
+
+* angeheftete Erfolge per Tastatur sortieren ([#3190](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3190)) ([6363bb2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6363bb27911f16f686f3f9256317036a1f00fc45))
+* Worker-Schalter BACKEND_WORKERS und Lasttest für mehrere Prozesse (Teil 3 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) ([#3196](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3196)) ([ebf8d12](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ebf8d12705e549a269532256ebdad3996c28a1c6))
+
+
+### Dokumentation
+
+* Doku-Screenshots ohne Aufnahme in der Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 neu aufgenommen ([#3193](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3193)) ([a7cddbb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a7cddbbbe4eae3107db98ccc23d83cd4e4185254))
+
 ## 1.162.0 (17.12.2026)
 
 ### Neu
