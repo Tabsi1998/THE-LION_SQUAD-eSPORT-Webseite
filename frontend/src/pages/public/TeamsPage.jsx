@@ -128,7 +128,7 @@ function TeamList() {
           </div>
         ) : null}
         <div className="mt-6 relative max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" aria-hidden="true" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -143,7 +143,7 @@ function TeamList() {
             load={teams}
             loading={<SkeletonCards count={6} image={false} label="Lade Teams" />}
             errorTitle="Die Teams konnten nicht geladen werden"
-            empty={<div className="text-center py-20 text-white/40 font-display tracking-widest" data-testid="teams-empty">{needle ? "KEIN TEAM GEFUNDEN" : "KEINE TEAMS"}</div>}
+            empty={<div className="text-center py-20 text-quiet font-display tracking-widest" data-testid="teams-empty">{needle ? "KEIN TEAM GEFUNDEN" : "KEINE TEAMS"}</div>}
           >
             {(list) => (
               <>
@@ -199,7 +199,7 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
             <h3 className={`tls-card__title tls-type-card ${nameWrapClass(t.name)}`}><BreakableName>{t.name}</BreakableName></h3>
             <div className="tls-type-small text-white/50 inline-flex items-center gap-1 mt-0.5">
               <Users className="w-3.5 h-3.5" /> {t.member_count ?? t.member_ids?.length ?? 0} Mitglieder
-              {levelInfo && <span className="text-white/35">· {levelInfo.points} Pkt.</span>}
+              {levelInfo && <span className="text-quiet">· {levelInfo.points} Pkt.</span>}
             </div>
           </div>
         </div>
@@ -870,7 +870,7 @@ function TeamLevelPanel({ info }) {
                     : "border-white/15 bg-black/30 text-white/45"
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${a.earned ? "text-honor" : "text-white/35"}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${a.earned ? "text-honor" : "text-quiet"}`} />
                 <div className="min-w-0">
                   <div className="tls-type-small font-bold tls-wrap">{a.name}</div>
                   <div className="tls-type-small tls-wrap opacity-70">{a.description}</div>

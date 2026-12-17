@@ -384,7 +384,7 @@ function MatchPageView() {
   };
 
   if (!data) {
-    return <PublicLayout><div className="min-h-[50vh] flex items-center justify-center text-white/40 font-display tracking-widest">MATCH NICHT GEFUNDEN</div></PublicLayout>;
+    return <PublicLayout><div className="min-h-[50vh] flex items-center justify-center text-quiet font-display tracking-widest">MATCH NICHT GEFUNDEN</div></PublicLayout>;
   }
 
   const match = data.match || {};
@@ -473,7 +473,7 @@ function MatchPageView() {
               <span className="tls-type-label text-quiet" data-testid="match-key">{formatMatchKind(match)} {match.match_key || ""}</span>
               {data.tournament && (
                 <>
-                  <span aria-hidden="true" className="text-white/25">·</span>
+                  <span aria-hidden="true" className="text-quiet">·</span>
                   <Link to={`/tournaments/${data.tournament.slug || data.tournament.id}`} className="tls-hit hover:text-brand">{data.tournament.title}</Link>
                 </>
               )}
@@ -576,7 +576,7 @@ function MatchPageView() {
             ) : (
               <>
                 <ResultSide participant={duelParticipants[0]} match={match} score={match.score_a} isWinner={match.winner_id && match.winner_id === duelParticipants[0]?.registration_id} />
-                <div className="hidden md:flex items-center justify-center tls-type-title tls-type-num text-white/35">:</div>
+                <div className="hidden md:flex items-center justify-center tls-type-title tls-type-num text-quiet">:</div>
                 <ResultSide participant={duelParticipants[1]} match={match} score={match.score_b} isWinner={match.winner_id && match.winner_id === duelParticipants[1]?.registration_id} />
               </>
             )}
@@ -861,7 +861,7 @@ function HeatSide({ participant, match, result, mode }) {
   const detail = heatResultDetail(result, mode);
   return (
     <div className={`border rounded-sm bg-[#0A0A0A] p-4 ${place === 1 ? "border-brand/70 shadow-[0_0_18px_rgba(35,170,225,0.18)]" : "border-white/10"}`} data-testid="match-heat-side" data-place={place || ""}>
-      <div className={`tls-type-title tls-type-num ${place === 1 ? "text-brand" : place ? "text-white/80" : "text-white/35"}`} data-testid="match-heat-place">{place ? `Platz ${place}` : "–"}</div>
+      <div className={`tls-type-title tls-type-num ${place === 1 ? "text-brand" : place ? "text-white/80" : "text-quiet"}`} data-testid="match-heat-place">{place ? `Platz ${place}` : "–"}</div>
       <div className={`mt-2 tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}><BreakableName>{slotName(participant?.display_name, participant, match)}</BreakableName></div>
       {participant?.team && <div className={`mt-1 tls-type-small text-brand ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
       <div className="mt-1 tls-type-small text-white/50" data-testid="match-heat-detail">{[detail, participant?.slot ? `Startplatz ${participant.slot}` : ""].filter(Boolean).join(" · ")}</div>

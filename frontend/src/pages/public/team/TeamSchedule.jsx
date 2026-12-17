@@ -43,7 +43,7 @@ export function TeamSchedule({ overview }) {
                     {row.status_label}
                   </span>
                 </div>
-                <ChevronRight className="tls-card__arrow w-4 h-4 text-white/35 shrink-0" />
+                <ChevronRight className="tls-card__arrow w-4 h-4 text-quiet shrink-0" />
               </Link>
             ))}
           </div>

@@ -347,13 +347,13 @@ export default function F1DetailPage() {
                               <a href={`${API}/exports/f1/${challenge.slug || challenge.id}/certificates/${encodeURIComponent(key)}.pdf${f1ResultQuery({ track_id: activeTrack, access: accessToken })}`} target="_blank" rel="noreferrer" data-testid={`f1-certificate-${e.rank}`} className="inline-flex items-center gap-1.5 tls-type-label text-honor hover:text-white">
                                 <Award className="w-3 h-3" /> {showResultPdf ? "PDF" : "Drucken"}
                               </a>
-                            ) : <span className="text-white/25">—</span>}
+                            ) : <span className="text-quiet">—</span>}
                           </td>
                         )}
                       </tr>
                       );
                     })}
-                    {(!board || board.entries?.length === 0) && <tr><td colSpan={showCertificates ? 6 : 5} className="text-center py-10 text-white/40">Noch keine Zeiten</td></tr>}
+                    {(!board || board.entries?.length === 0) && <tr><td colSpan={showCertificates ? 6 : 5} className="text-center py-10 text-quiet">Noch keine Zeiten</td></tr>}
                   </tbody>
                 </table>
                 </div>
@@ -399,7 +399,7 @@ export default function F1DetailPage() {
                           <a href={`${API}/exports/f1/${challenge.slug || challenge.id}/championship-certificates/${s.user_id}.pdf${f1ResultQuery({ access: accessToken })}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 tls-type-label text-honor hover:text-white">
                             <Award className="w-3 h-3" /> PDF
                           </a>
-                        ) : <span className="text-white/25">—</span>}
+                        ) : <span className="text-quiet">—</span>}
                       </td>
                     )}
                   </tr>
@@ -698,7 +698,7 @@ function InlineFastLapTimeEntry({ challenge, trackId, currentUser, onSaved }) {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className={`tls-type-num ${time.is_invalid ? "line-through text-white/40" : "text-white"}`}>{showLapTime(time.time_str)}</span>
+                <span className={`tls-type-num ${time.is_invalid ? "line-through text-quiet" : "text-white"}`}>{showLapTime(time.time_str)}</span>
                 <button
                   type="button"
                   onClick={() => deleteTime(time)}

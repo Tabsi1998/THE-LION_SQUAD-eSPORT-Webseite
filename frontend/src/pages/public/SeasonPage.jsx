@@ -187,7 +187,7 @@ export default function SeasonPage() {
                     <td className="px-4 py-3 text-right tls-type-card tls-type-num text-brand">{formatPoints(r.points)}</td>
                   </tr>
                 ))}
-                {standings.length === 0 && <tr><td colSpan="7" className="text-center py-10 text-white/40">Noch keine Ergebnisse</td></tr>}
+                {standings.length === 0 && <tr><td colSpan="7" className="text-center py-10 text-quiet">Noch keine Ergebnisse</td></tr>}
               </tbody>
             </table>
           </div>
@@ -207,7 +207,7 @@ export default function SeasonPage() {
                 </div>
               </div>
             ))}
-            {standings.length === 0 && <div className="text-center py-10 text-white/40">Noch keine Ergebnisse</div>}
+            {standings.length === 0 && <div className="text-center py-10 text-quiet">Noch keine Ergebnisse</div>}
           </div>
         </div>
         <section className="mt-8">
@@ -263,7 +263,7 @@ function PlayerIdentity({ row, mine = false }) {
   return (
     <div className="flex items-center gap-3 min-w-0">
       <div className="w-10 h-10 rounded-sm border border-white/10 bg-[#0A0A0A] overflow-hidden shrink-0 flex items-center justify-center">
-        {row.avatar_url ? <img src={resolveMediaUrl(row.avatar_url)} alt="" className="w-full h-full object-cover" /> : <Users className="w-4 h-4 text-white/25" />}
+        {row.avatar_url ? <img src={resolveMediaUrl(row.avatar_url)} alt="" className="w-full h-full object-cover" /> : <Users className="w-4 h-4 text-quiet" />}
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2 min-w-0">

@@ -405,7 +405,7 @@ export default function PublicProfilePage() {
   // Banner, Titel und Embleme wählen (#2425): eine Wahl nach der anderen - ein Doppelklick schickt nichts doppelt.
   const { submitting: choosing, submitOnce: chooseOnce } = useSubmissionGuard();
 
-  if (loading) return <PublicLayout><div className="p-20 text-center font-display tracking-widest text-white/40">LADE PROFIL …</div></PublicLayout>;
+  if (loading) return <PublicLayout><div className="p-20 text-center font-display tracking-widest text-quiet">LADE PROFIL …</div></PublicLayout>;
   // Das eigene Profil ist privat (oder „So sehen dich andere“ zeigt nichts): der Kasten bleibt, dazu der Weg zur Einstellung.
   if (!profile && user && (user.username || "").toLowerCase() === String(username || "").toLowerCase()) {
     return (
@@ -634,7 +634,7 @@ export default function PublicProfilePage() {
             <div className="tls-tilt__mid pointer-events-auto flex-1 min-w-0 md:pb-1">
               <div className="flex flex-wrap items-center gap-2 tls-type-label text-brand">
                 <span>THE LION SQUAD - eSPORTS · Spieler</span>
-                {isPrivate && <span className="inline-flex items-center gap-1 text-white/40"><Lock className="w-3 h-3" /> Privat</span>}
+                {isPrivate && <span className="inline-flex items-center gap-1 text-quiet"><Lock className="w-3 h-3" /> Privat</span>}
               </div>
               {/* Langer Name (#1218): höchstens zwei Zeilen, eine Stufe kleiner, erst dann „…“. */}
               <h1 className={`mt-1 tls-type-title ${headNameClass(displayName)}`} title={displayName} data-testid="profile-head-name">
@@ -756,7 +756,7 @@ export default function PublicProfilePage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
         {lockedTab && (
-          <div className="py-20 text-center text-white/40">
+          <div className="py-20 text-center text-quiet">
             <Lock className="w-8 h-8 mx-auto mb-3 opacity-50" />
             <p>Diese Daten hat {displayName} privat gestellt.</p>
           </div>
@@ -850,7 +850,7 @@ export default function PublicProfilePage() {
 
               {!hasOverviewContent && (
                 <div className="border border-dashed border-white/15 rounded-sm px-6 py-14 text-center" data-testid="profile-overview-empty">
-                  <Trophy className="w-8 h-8 mx-auto mb-3 text-white/25" />
+                  <Trophy className="w-8 h-8 mx-auto mb-3 text-quiet" />
                   <div className="tls-type-card text-white/70">Noch keine Erfolge</div>
                   <p className="mt-2 tls-type-small text-white/45 max-w-md mx-auto">Turniere, Fast Laps und Achievements erscheinen hier, sobald {displayName} mitspielt.</p>
                 </div>
@@ -874,7 +874,7 @@ export default function PublicProfilePage() {
           <div className="space-y-6">
             {achievementsHidden ? (
               <div className="border border-dashed border-white/15 rounded-sm px-6 py-14 text-center" data-testid="profile-achievements-private">
-                <Lock className="w-8 h-8 mx-auto mb-3 text-white/25" />
+                <Lock className="w-8 h-8 mx-auto mb-3 text-quiet" />
                 <div className="tls-type-card text-white/70">Erfolge sind privat</div>
                 <p className="mt-2 tls-type-small text-white/45 max-w-md mx-auto">{displayName} zeigt Erfolge nicht öffentlich.</p>
               </div>
@@ -1108,7 +1108,7 @@ function TwitchChannelCard({ channel, url, stats }) {
           <span className="block font-bold tls-type-small text-white tls-wrap tls-wrap--name group-hover:text-[#b88cff]">{channel}</span>
           <span className="block tls-type-small text-white/50 tls-wrap">Twitch · gerade offline{hours > 0 ? ` · ${hours} Std. in ${stats.twitch_live_sessions || 0} Streams` : ""}</span>
         </span>
-        <ExternalLink className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" />
+        <ExternalLink className="w-4 h-4 text-quiet shrink-0" aria-hidden="true" />
       </a>
     </section>
   );
@@ -1184,7 +1184,7 @@ function AccountRow({ entry }) {
         </span>
         <span className={`block tls-type-small text-white/50 ${nameWrapClass(String(entry.detail || ""))}`}>{typeof entry.detail === "string" ? <BreakableName>{entry.detail}</BreakableName> : entry.detail}</span>
       </span>
-      {entry.url ? <ExternalLink className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" /> : <Copy className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" />}
+      {entry.url ? <ExternalLink className="w-4 h-4 text-quiet shrink-0" aria-hidden="true" /> : <Copy className="w-4 h-4 text-quiet shrink-0" aria-hidden="true" />}
     </>
   );
   const className = `flex items-center gap-3 border rounded-sm px-3 py-2.5 bg-[#0A0A0A] transition text-left w-full min-w-0 ${entry.verified ? "border-[var(--social-color)]/60" : "border-white/10 hover:border-[var(--social-color)]/50"}`;
@@ -1359,7 +1359,7 @@ function ReferenceRow({ item, expanded = false }) {
           <div className="tls-type-card tls-type-num" style={{ color: rankColor }}>{rank}</div>
           <div className="tls-type-label text-quiet">Rang</div>
         </div>
-        {target && <ExternalLink className="w-4 h-4 text-white/30 shrink-0" />}
+        {target && <ExternalLink className="w-4 h-4 text-quiet shrink-0" />}
       </div>
     </div>
   );
@@ -1401,7 +1401,7 @@ function TournamentRow({ t, expanded = false }) {
           {expanded && t.final_position && <span>· Endplatz: <span className="text-white">{t.final_position}</span></span>}
         </div>
       </div>
-      <ExternalLink className="w-4 h-4 text-white/30 shrink-0" />
+      <ExternalLink className="w-4 h-4 text-quiet shrink-0" />
     </Link>
   );
 }

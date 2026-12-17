@@ -367,7 +367,7 @@ export default function AchievementsShowcasePage() {
                       viewport={{ once: true }}
                       transition={{ delay: Math.min(index * 0.04, 0.4) }}
                     >
-                      <span className="w-7 text-center tls-type-num text-white/40">{entry.rank}</span>
+                      <span className="w-7 text-center tls-type-num text-quiet">{entry.rank}</span>
                       <Avatar entry={entry} size={9} />
                       <Link
                         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
@@ -506,7 +506,7 @@ function CategoryRow({ category, own, progress = null, index = 0, negativeCount 
             {category.member_only && <span className="ml-auto shrink-0 text-honor/80">Mitglieder</span>}
           </div>
         </div>
-        <ChevronDown className={`w-4 h-4 shrink-0 text-white/40 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className={`w-4 h-4 shrink-0 text-quiet transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
         <div id={panelId} className="border-t border-white/10 p-3 md:p-4" data-testid={`category-panel-${category.key}`}>
@@ -641,7 +641,7 @@ function UnlockTicker({ items }) {
       <span className="font-semibold text-white/85">{item.user?.display_name || "Spieler"}</span>
       <span className="text-white/45">hat</span>
       <span className="font-bold" style={{ color: item.material_color || ROLE_COLORS.honor }}>{item.name}</span>
-      <span className="text-white/35">({item.material_name})</span>
+      <span className="text-quiet">({item.material_name})</span>
     </Link>
   );
   return (

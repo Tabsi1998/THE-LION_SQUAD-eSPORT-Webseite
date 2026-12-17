@@ -41,7 +41,7 @@ function Row({ to, icon: Icon, title, detail, tone = "gold", testId }) {
         <span className="block font-bold tls-type-small">{title}</span>
         <span className="block tls-type-small text-white/55 tls-wrap">{detail}</span>
       </span>
-      <ChevronRight className="w-4 h-4 text-white/35 shrink-0" />
+      <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
     </Link>
   );
 }

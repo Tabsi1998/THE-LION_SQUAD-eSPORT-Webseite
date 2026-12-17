@@ -119,7 +119,7 @@ export function AccountBox({ form, set, profile, profiles = [] }) {
             {profile?.account_unlinked_at ? " Zuletzt hat der Vorstand ein Konto gelöst – der Abgleich hängt es nicht von selbst wieder an." : ""}
           </p>
           <label className="relative block">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-quiet" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Konto suchen: Name, E-Mail oder Benutzername" data-testid="club-member-account-search"
               className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-9 pr-3 py-2 rounded-sm text-sm text-white" />
           </label>

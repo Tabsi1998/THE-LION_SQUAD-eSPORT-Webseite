@@ -186,7 +186,7 @@ function SeasonTile({ season }) {
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge status={season.status} />
-          <ArrowRight className="w-4 h-4 text-white/35 group-hover:text-brand" />
+          <ArrowRight className="w-4 h-4 text-quiet group-hover:text-brand" />
         </div>
         <h3 className="mt-3 tls-type-card group-hover:text-brand transition">{season.name}</h3>
         {(season.start_date || season.end_date) && (

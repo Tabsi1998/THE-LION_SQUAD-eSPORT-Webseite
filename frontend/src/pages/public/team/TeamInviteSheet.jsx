@@ -177,7 +177,7 @@ export function InviteMemberPanel({ team }) {
         <p className="mt-1 tls-type-small text-white/45">Benutzer suchen – die Einladung landet bei ihnen in der Glocke.</p>
       </div>
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
         <input
           value={query}
           onChange={(e) => { setQuery(e.target.value); setInviteError(""); }}

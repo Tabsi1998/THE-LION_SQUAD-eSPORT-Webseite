@@ -82,7 +82,7 @@ export default function LeagueIndexPage() {
                             {seasonLine(season)}
                           </span>
                         </span>
-                        <ChevronRight className="tls-card__arrow relative h-4 w-4 shrink-0 text-white/35" aria-hidden="true" />
+                        <ChevronRight className="tls-card__arrow relative h-4 w-4 shrink-0 text-quiet" aria-hidden="true" />
                       </Link>
                       {/* Regelwerk (#2269): leicht auffindbar, direkt aus der Liga-Übersicht. */}
                       {season.rules_url ? (

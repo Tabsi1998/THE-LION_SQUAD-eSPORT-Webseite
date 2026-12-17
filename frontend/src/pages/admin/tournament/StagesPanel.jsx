@@ -74,7 +74,7 @@ export function TournamentStagesPanel({ tournamentId, stages, matches, registrat
           />
         ))}
         {stages.length === 0 && (
-          <div className="border border-white/10 bg-[#121212] rounded-sm p-10 text-center text-white/40">
+          <div className="border border-white/10 bg-[#121212] rounded-sm p-10 text-center text-quiet">
             {NO_MATCH_FORMATS.has(tournament?.format)
               // Zeitfahren und Rennserie (#2111, TA6): hier entstehen nie Phasen.
               ? "Zeitfahren und Rennserie bekommen im Turnier keine Spiele – Zeitfahren laufen über Fast Lap, Rennserien über Serien."
@@ -340,7 +340,7 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
               onClick={() => setActiveSection("all")}
               className={`px-3 py-2 rounded-sm border tls-type-label ${activeSection === "all" ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white"}`}
             >
-              Alle <span className="ml-1 text-white/40">{sortedMatches.length}</span>
+              Alle <span className="ml-1 text-quiet">{sortedMatches.length}</span>
             </button>
             {sectionTabs.map((tab) => (
               <button
@@ -349,7 +349,7 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
                 onClick={() => setActiveSection(tab.key)}
                 className={`px-3 py-2 rounded-sm border tls-type-label ${activeSection === tab.key ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white"}`}
               >
-                {tab.label} <span className="ml-1 text-white/40">{tab.count}</span>
+                {tab.label} <span className="ml-1 text-quiet">{tab.count}</span>
               </button>
             ))}
           </div>
@@ -366,7 +366,7 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
             />
           ))}
           {visibleMatches.length === 0 && (
-            <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-8 text-center text-white/40">
+            <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-8 text-center text-quiet">
               Keine Spiele generiert.
             </div>
           )}
@@ -403,7 +403,7 @@ function MatchV2Card({ match, regById, stations = [], canRecordResults = false, 
       <div className="mt-3 grid sm:grid-cols-2 gap-2">
         {(match.slots || []).map((slot) => (
           <div key={slot.slot} className={`px-3 py-2 rounded-sm border tls-type-small ${slot.status === "filled" ? "border-brand/30 bg-brand/5" : "border-white/10 bg-[#121212]"}`}>
-            <span className="text-white/40 mr-2">#{slot.slot}</span>{slot.registration_id ? labelFor(slot.registration_id) : (slot.source?.draw ? sourceLabel(slot.source) : slot.source?.raw) || "Offen"}
+            <span className="text-quiet mr-2">#{slot.slot}</span>{slot.registration_id ? labelFor(slot.registration_id) : (slot.source?.draw ? sourceLabel(slot.source) : slot.source?.raw) || "Offen"}
           </div>
         ))}
       </div>

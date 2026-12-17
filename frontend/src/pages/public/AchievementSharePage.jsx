@@ -54,11 +54,11 @@ export default function AchievementSharePage() {
             <ArrowLeft className="w-3 h-3" /> Alle Erfolge
           </Link>
 
-          {state === "loading" && <div className="py-20 text-center font-display tracking-widest text-white/40" data-testid="share-loading">LADE ACHIEVEMENT …</div>}
+          {state === "loading" && <div className="py-20 text-center font-display tracking-widest text-quiet" data-testid="share-loading">LADE ACHIEVEMENT …</div>}
 
           {(state === "private" || state === "error") && (
             <div className="mt-6 border border-dashed border-white/15 rounded-sm px-6 py-16 text-center" data-testid="share-private">
-              <Lock className="w-8 h-8 mx-auto mb-3 text-white/25" />
+              <Lock className="w-8 h-8 mx-auto mb-3 text-quiet" />
               <h1 className="tls-type-title text-white/80">{state === "private" ? "Dieser Erfolg ist nicht öffentlich" : "Achievement gerade nicht erreichbar"}</h1>
               <p className="mt-2 tls-type-small text-white/45 max-w-md mx-auto">
                 {state === "private"
