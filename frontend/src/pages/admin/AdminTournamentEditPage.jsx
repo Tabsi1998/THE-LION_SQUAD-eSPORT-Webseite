@@ -873,7 +873,7 @@ export default function AdminTournamentEditPage() {
       {isTournamentLead && (
         <div className="mt-8">
           <FormSection title="Druck-PDFs" testId="tournament-section-print" collapsible
-            hint="Plakat A3/A2 und je Station ein Aufsteller A4 quer – mit QR-Code zur Turnierseite.">
+            hint="Plakat A3/A2 und je Station ein Aufsteller A4 quer – mit QR-Code zur Anmeldung auf der Turnierseite.">
             <PrintPdfPanel kind="tournament" id={t.id} items={TOURNAMENT_PRINTS} testId="tournament-print" stationCount={stations.length} />
           </FormSection>
         </div>

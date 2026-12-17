@@ -111,6 +111,76 @@ def test_aufsteller_ohne_stationen_ist_ein_leeres_schild():
     assert pages(pdf).page_count == 1
 
 
+def _flat(page) -> str:
+    return "".join(page.get_text().split())
+
+
+def test_aufsteller_nach_schilder_regel_inhalt_und_reihenfolge():
+    """Wie das Büro-Schild (pdf-stil.md, „Schilder und Aushänge“): Kicker, Name, Gerät · Spiel, Hinweis, QR mit
+    Aufruf und Adresse, unten Sponsor und Zähler - nur dunkel und in CMYK."""
+    stations = [
+        {
+            "name": "Station 1",
+            "device_type": "switch",
+            "game": "Mario Kart 8 Deluxe",
+            "notes": "Bitte leise",
+        },
+        {"name": "Station 2", "sponsor": {"name": "Stations-Sponsor", "path": None}},
+    ]
+    doc = pages(
+        print_layouts.station_stands(data(cta="Scannen und anmelden"), stations)[0]
+    )
+    first = _flat(doc[0])
+    order = ["SPIELSTATION", "STATION1", "SWITCH·MARIOKART8DELUXE", "Bitteleise"]
+    assert all(part in first for part in order), first
+    assert [first.index(part) for part in order] == sorted(
+        first.index(part) for part in order
+    )
+    assert (
+        "SCANNENUNDANMELDEN" in first
+        and "lionsquad.at/events/weberei-lions-cup-1" in first
+    )
+    assert "https://" not in doc[0].get_text()
+    assert "Station1von2" in first and "Station2von2" in _flat(doc[1])
+    # Ohne eigenen Sponsor gilt der erste des Events, mit eigenem nur dieser.
+    assert "UNTERSTÜTZTVON" in first and "SponsorEins" in first
+    second = _flat(doc[1])
+    assert "Stations-Sponsor" in second and "SponsorEins" not in second
+
+
+def test_aufsteller_ohne_sponsor_zeigt_die_vereinszeile():
+    doc = pages(print_layouts.station_stands(data(sponsors=[]), [{"name": "1"}])[0])
+    text = _flat(doc[0])
+    assert "UNTERSTÜTZTVON" not in text
+    assert f"{CLUB_NAME}·LIONSQUAD.AT".replace(" ", "") in text
+
+
+def _spans(page):
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            yield from line["spans"]
+
+
+def test_aufsteller_name_in_asap_bold_in_der_textspalte():
+    long_name = "Riesengroße Spielstation mit einem viel zu langen Namen für jedes Schild der Welt"
+    doc = pages(print_layouts.station_stands(data(), [{"name": long_name}])[0])
+    page = doc[0]
+    bleed = 3 * mm
+    name_spans = [span for span in _spans(page) if span["size"] >= 39]
+    assert name_spans and len(name_spans) <= 2
+    for span in name_spans:
+        assert "Asap" in span["font"] and "Bold" in span["font"]
+        # Textspalte: 62 % der Breite, der QR steht rechts daneben.
+        assert span["bbox"][2] - bleed <= 297 * mm * 0.62
+    assert name_spans[-1]["text"].endswith("…")
+
+
+def test_aufsteller_qr_mindestens_60_mm():
+    pdf, warnings = print_layouts.station_stands(data(), [{"name": "1"}])
+    assert warnings == []
+    assert print_layouts.STAND_QR_MM >= 60
+
+
 def _all_pdfs():
     yield print_layouts.event_flyer(data(), "a6")[0]
     yield print_layouts.poster(data(photo=None), "a3")[0]
