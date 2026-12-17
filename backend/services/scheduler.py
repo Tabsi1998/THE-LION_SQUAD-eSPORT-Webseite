@@ -154,6 +154,17 @@ async def _safe_achievements_reconcile():
         _log_task_failure("achievements_reconcile", exc)
 
 
+async def _safe_google_wallet_sync():
+    """Google Wallet (#2692): nachts geänderte Pässe neu schreiben, nach Austritt oder Löschung auf inaktiv setzen."""
+    try:
+        from services.google_wallet import sync
+        result = await sync()
+        if result.get("skipped") is None:
+            logger.info(f"[scheduler] google_wallet_sync {result}")
+    except Exception as exc:
+        _log_task_failure("google_wallet_sync", exc)
+
+
 async def _safe_discord_memberships():
     """Überall dabei (#2338): nachts für alle mit verknüpftem Discord abgleichen, auf welchen Servern sie sind - in
     Gruppen mit Pause; ausgewertet wird nur, wessen Stand sich geändert hat."""
@@ -1546,6 +1557,8 @@ def start_scheduler() -> AsyncIOScheduler:
                   max_instances=1, coalesce=True)
     sched.add_job(_single_replica("achievements_reconcile", _safe_achievements_reconcile), CronTrigger(hour=4, minute=10, timezone="Europe/Vienna"),
                   id="achievements_reconcile", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("google_wallet_sync", _safe_google_wallet_sync, lease_seconds=900.0), CronTrigger(hour=4, minute=40, timezone="Europe/Vienna"),
+                  id="google_wallet_sync", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("discord_memberships", _safe_discord_memberships, lease_seconds=900.0), CronTrigger(hour=3, minute=50, timezone="Europe/Vienna"),
                   id="discord_memberships", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("season_rank_snapshots", _safe_season_rank_snapshots), CronTrigger(hour=3, minute=35, timezone="Europe/Vienna"),

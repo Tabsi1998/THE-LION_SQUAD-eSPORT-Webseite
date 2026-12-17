@@ -58,33 +58,42 @@ def _type_label(membership: dict) -> str:
     return (state.get("type") or {}).get("label") or TYPE_LABELS.get(membership.get("membership_type") or "", "Mitglied")
 
 
-async def card_for(user: dict, db=None) -> dict:
-    """Die Karte des angemeldeten Mitglieds samt frischem Prüfcode - oder `status: none`."""
+async def card_details(user: dict, db=None) -> dict:
+    """Was auf der Karte steht, ohne Prüfcode - für die Karte selbst und den Pass in Google Wallet (#2692)."""
     db = db if db is not None else get_db()
     membership = await db.memberships.find_one({"user_id": user["id"]}, {"_id": 0})
     status = card_status(membership)
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1, "primary_color": 1, "logo_url": 1, "domain": 1}) or {}
     club = branding.get("club_name") or CLUB_NAME
-    if status != "valid":
-        return {"status": status, "club_name": club}
-    token = secrets.token_urlsafe(TOKEN_BYTES)
-    expires = now_utc() + timedelta(minutes=TOKEN_MINUTES)
-    await db.member_card_tokens.insert_one({"token": token, "user_id": user["id"], "created_at": now_utc(), "expires_at": expires})
     base = (branding.get("domain") or "https://lionsquad.at").rstrip("/")
     if not base.startswith("http"):
         base = f"https://{base}"
+    if status != "valid":
+        return {"status": status, "club_name": club, "base_url": base}
     return {
         "status": "valid",
         "club_name": club,
+        "base_url": base,
         "name": user.get("display_name") or user.get("username"),
         "member_number": membership.get("member_number"),
         "type_label": _type_label(membership),
         "member_since": membership.get("member_since"),
         "valid_until": _valid_until(membership),
-        "verify_url": f"{base}{VERIFY_PATH}/{token}",
-        "token_expires_at": expires.isoformat(),
         "accent_color": brand_or_default(branding.get("primary_color"), "#FFD700"),
     }
+
+
+async def card_for(user: dict, db=None) -> dict:
+    """Die Karte des angemeldeten Mitglieds samt frischem Prüfcode - oder `status: none`."""
+    db = db if db is not None else get_db()
+    card = await card_details(user, db)
+    base = card.pop("base_url")
+    if card["status"] != "valid":
+        return card
+    token = secrets.token_urlsafe(TOKEN_BYTES)
+    expires = now_utc() + timedelta(minutes=TOKEN_MINUTES)
+    await db.member_card_tokens.insert_one({"token": token, "user_id": user["id"], "created_at": now_utc(), "expires_at": expires})
+    return {**card, "verify_url": f"{base}{VERIFY_PATH}/{token}", "token_expires_at": expires.isoformat()}
 
 
 async def verify_token(token: str, db=None) -> dict:

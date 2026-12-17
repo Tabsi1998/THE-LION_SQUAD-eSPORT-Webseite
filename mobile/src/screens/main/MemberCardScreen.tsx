@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useAuth } from "../../auth/AuthContext";
 import { Card } from "../../components/Card";
 import { EmptyState, SkeletonList } from "../../components/ListState";
@@ -19,7 +19,8 @@ import { colors } from "../../theme";
 // mit der Handykamera prüft. Der Code erneuert sich vor Ablauf von selbst und sobald die App
 // aus dem Hintergrund zurückkommt. Seit #1335 sieht die Karte aus wie im Web (schwarz mit Gold, Lichtkante); der
 // Prüfcode steht groß darunter auf Weiß, damit er sich gut scannen lässt. Ohne Netz (#1256) erscheint die zuletzt
-// geladene Karte mit „Stand“ - statt des Codes „Prüfcode braucht Netz“, wie auf der Website.
+// geladene Karte mit „Stand“ - statt des Codes „Prüfcode braucht Netz“, wie auf der Website. Ist Google Wallet eingerichtet
+// (#2692), legt „Zu Google Wallet hinzufügen“ den Pass an und öffnet Googles Speichern-Seite (ohne Prüfcode im Pass).
 
 type Props = NativeStackScreenProps<MoreStackParamList, "MemberCard">;
 
@@ -30,7 +31,22 @@ export function MemberCardScreen(_: Props) {
   const [offline, setOffline] = useState<OfflineCard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [walletBusy, setWalletBusy] = useState(false);
+  const [walletError, setWalletError] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const addToGoogleWallet = useCallback(async () => {
+    setWalletBusy(true);
+    setWalletError("");
+    try {
+      const { data } = await api.post<{ save_url: string }>("/account/member-card/google-wallet");
+      await Linking.openURL(data.save_url);
+    } catch (err) {
+      setWalletError(errorMessage(err, "Google Wallet ist gerade nicht erreichbar. Bitte später noch einmal."));
+    } finally {
+      setWalletBusy(false);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setError("");
@@ -142,6 +158,13 @@ export function MemberCardScreen(_: Props) {
           <Ionicons name="refresh-outline" color={colors.gold} size={16} />
           <Body style={styles.retryText}>Code erneuern</Body>
         </Pressable>
+        {card.google_wallet ? (
+          <Pressable onPress={addToGoogleWallet} disabled={walletBusy} accessibilityRole="button" testID="member-card-google-wallet" style={({ pressed }) => [styles.retry, (pressed || walletBusy) && styles.pressed]}>
+            <Ionicons name="wallet-outline" color={colors.gold} size={16} />
+            <Body style={styles.retryText}>Zu Google Wallet hinzufügen</Body>
+          </Pressable>
+        ) : null}
+        {walletError ? <Muted style={styles.error} testID="member-card-google-wallet-error">{walletError}</Muted> : null}
       </ScrollView>
     </Screen>
   );

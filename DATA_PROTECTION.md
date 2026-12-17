@@ -18,6 +18,11 @@
   Kuma und der Google Search Console holt der Server nur zusammengefasste Zahlen (Verfügbarkeit je Dienst; Klicks,
   Impressionen und die häufigsten Suchbegriffe, die Google selbst anonymisiert). An diese Dienste geht nichts über
   Besucher oder Mitglieder; zu sehen ist die Seite nur mit Vereins- oder System-Recht.
+- Mitgliedskarte in Google Wallet (#2692, `backend/services/google_wallet.py`): nur wenn der Betreiber es einrichtet und das
+  Mitglied selbst „Zu Google Wallet hinzufügen“ tippt. Dann gehen Vereinsname, angezeigter Name, Mitgliedsnummer,
+  Mitgliedsart und „Gültig bis“ an Google – kein Foto, keine E-Mail, kein Prüfcode. Nach Austritt, Sperre oder
+  Kontolöschung setzt der nächtliche Abgleich den Pass bei Google auf inaktiv; der Verweis `google_wallet_passes` wird
+  dann gelöscht. Google ist dafür Empfänger (Drittland möglich) und gehört in die Datenschutzerklärung.
 - Freunde beim Event, Turnier und Fast Lap (#1188): Wo jemand angemeldet ist (Event, Turniere, Fast Laps mit gültiger
   Zeit), sehen nur bestätigte Freunde – nie Fremde oder Gäste, nicht bei Blockierung, nicht bei gesperrten oder gelöschten
   Konten. Bei Teams zählt nur die gespeicherte Aufstellung bzw. wer vor dem Turnier beigetreten ist. Die Person schaltet

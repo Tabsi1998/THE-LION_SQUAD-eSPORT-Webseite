@@ -1,4 +1,5 @@
 import React from "react";
+import { Linking } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { MemberCardScreen } from "./MemberCardScreen";
 import { clearOfflineCard, loadOfflineCard } from "../../lib/memberCardOffline";
@@ -7,8 +8,9 @@ import { clearOfflineCard, loadOfflineCard } from "../../lib/memberCardOffline";
 // geladene Karte mit „Stand“ und „Prüfcode braucht Netz“ - gespeichert nur für dieses Konto, ohne Prüfcode.
 
 const mockGet = jest.fn();
+const mockPost = jest.fn();
 jest.mock("../../lib/api", () => ({
-  api: { get: (...args: unknown[]) => mockGet(...args) },
+  api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args) },
   errorMessage: (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback),
 }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
@@ -82,4 +84,24 @@ test("ohne Netz und ohne gespeicherte Karte: der Hinweis wie bisher", async () =
   await render(<MemberCardScreen navigation={navigation} route={route} />);
   await waitFor(() => expect(screen.getByText("Karte nicht verfügbar")).toBeTruthy());
   expect(screen.queryByTestId("member-card-offline")).toBeNull();
+});
+
+test("Google Wallet (#2692): Knopf nur, wenn eingerichtet; er öffnet Googles Speichern-Seite", async () => {
+  await render(<MemberCardScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("member-card")).toBeTruthy());
+  expect(screen.queryByTestId("member-card-google-wallet")).toBeNull();
+
+  const openUrl = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockResolvedValue({ data: { ...card, google_wallet: true } });
+  mockPost.mockResolvedValueOnce({ data: { save_url: "https://pay.google.com/gp/v/save/jwt" } });
+  await render(<MemberCardScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("member-card-google-wallet")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("member-card-google-wallet"));
+  await waitFor(() => expect(openUrl).toHaveBeenCalledWith("https://pay.google.com/gp/v/save/jwt"));
+  expect(mockPost).toHaveBeenCalledWith("/account/member-card/google-wallet");
+
+  mockPost.mockRejectedValueOnce(new Error("Google Wallet ist gerade nicht erreichbar."));
+  await fireEvent.press(screen.getByTestId("member-card-google-wallet"));
+  await waitFor(() => expect(screen.getByTestId("member-card-google-wallet-error")).toHaveTextContent("Google Wallet ist gerade nicht erreichbar."));
+  openUrl.mockRestore();
 });

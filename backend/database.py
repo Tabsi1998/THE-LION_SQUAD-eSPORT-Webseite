@@ -680,6 +680,8 @@ async def init_indexes():
     # Prüfcodes der Mitgliedskarte (#346): fünf Minuten, dann weg.
     await db.member_card_tokens.create_index("token", unique=True)
     await db.member_card_tokens.create_index("expires_at", expireAfterSeconds=0)
+    # Mitgliedskarte in Google Wallet (#2692): je Konto höchstens ein Pass.
+    await db.google_wallet_passes.create_index("user_id", unique=True)
     # Persönlicher Kalender-Link (#1189): je Konto einer, gefunden über den Hash des Tokens.
     await db.calendar_feed_tokens.create_index("user_id", unique=True)
     await db.calendar_feed_tokens.create_index("token_hash", unique=True)

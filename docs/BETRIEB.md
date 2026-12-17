@@ -746,6 +746,31 @@ Der Schlüssel steht nur in der Server-Umgebung, nie in der Datenbank, im Code o
 Dienste übernimmt die Seite nicht, sie zeigt nur feste Gründe („Kein Zugriff (HTTP 403) – Recht des Dienstkontos
 prüfen“).
 
+## Google Wallet (#2692)
+
+Die Mitgliedskarte gibt es als Pass in Google Wallet – kostenlos über die Google Wallet API. Ohne Einrichtung fehlt nur
+der Knopf „Zu Google Wallet hinzufügen“ auf der Karte (Web: Einstellungen → Mitgliedschaft, App: Verein → Karte).
+
+Im Pass stehen Verein, Name, Nummer, Art, „Gültig bis“ und der Link „Prüfcode öffnen“ zur Karte auf der Website. Ein Foto
+und einen QR-Prüfcode hat er nicht: Der Prüfcode gilt fünf Minuten und erneuert sich, das kann ein Pass nicht.
+
+1. In der [Google Pay & Wallet Console](https://pay.google.com/business/console) ein Ausstellerkonto anlegen und die
+   **Aussteller-ID** notieren (nur Ziffern). Bis Google das Konto für alle freischaltet, können nur die dort
+   eingetragenen Testkonten Pässe speichern.
+2. In der Google Cloud Console die „Google Wallet API“ aktivieren, ein Dienstkonto anlegen und einen JSON-Schlüssel
+   erzeugen. Das Dienstkonto braucht keine Rolle im Cloud-Projekt.
+3. In der Wallet Console unter „Nutzer“ die Mailadresse des Dienstkontos als **Entwickler** eintragen.
+4. In die `.env`: `GOOGLE_WALLET_ISSUER_ID=<Aussteller-ID>` und
+   `GOOGLE_WALLET_CREDENTIALS=$(base64 -w0 schluessel.json)`. Die Datei danach vom Server löschen.
+5. `docker compose up -d backend`; auf der Karte steht jetzt der Knopf.
+
+Der Knopf legt die Klasse `<Aussteller-ID>.mitgliedskarte` (einmal) und den Pass des Mitglieds an oder schreibt ihn neu und
+öffnet Googles Speichern-Seite. Der Job `google_wallet_sync` schreibt jede Nacht um 4:40 Uhr (Wien) geänderte Pässe neu
+(z. B. „Gültig bis“) und setzt den Pass auf **inaktiv**, sobald die Karte nicht mehr gilt – Austritt, Konto gelöscht oder
+gesperrt. In `google_wallet_passes` steht je Konto nur, dass es einen Pass gibt. Fehler von Google stehen ohne Inhalt im
+Protokoll (`[google_wallet]`); der nächste Lauf versucht es wieder. Im Staging- und Abnahme-Stand (`OUTBOUND_DISABLED`)
+bleibt Google Wallet aus. Der Schlüssel steht nur in der Server-Umgebung.
+
 ## Ausfallseite bei Cloudflare (#3019)
 
 Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder

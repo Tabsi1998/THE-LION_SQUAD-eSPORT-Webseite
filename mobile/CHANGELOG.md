@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Team → Mitglieder einladen: Unter der Suche stehen die offenen Einladungen mit „eingeladen von …“ und Datum. „Zurückziehen“ nimmt eine Einladung nach einer Rückfrage zurück, sie verschwindet bei der Person aus den Benachrichtigungen. Nur für Teamleitung und Co-Leitung, wie im Web. (#2173)
 
 ## 1.9.0 - 2026-12-16
