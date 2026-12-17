@@ -383,6 +383,85 @@ def wire(runner, client, tree, view: dict, db) -> None:
         return [app_commands.Choice(name=row["name"], value=row["value"])
                 for row in await discord_registration.own_choices(db, interaction.user.id, current)]
 
+    # Tickets (#2252): Knöpfe mit Kennung tls-ticket:<Aktion>:<Ticket> - auch nach einem Neustart. Der Bot liest nicht mit:
+    # „Antworten“ öffnet ein Formular, die Antwort landet in der Anfrage auf der Website und als Nachricht im Raum.
+    from services import tickets, discord_ticket_rooms
+    from services.discord_texts import answer as text_answer
+
+    def ticket_author(interaction) -> str:
+        return str(getattr(interaction.user, "display_name", "") or getattr(interaction.user, "name", "") or "")[:80]
+
+    class TicketReplyModal(discord.ui.Modal, title="Antwort im Ticket"):
+        text = discord.ui.TextInput(label="Deine Antwort", style=discord.TextStyle.paragraph, min_length=2, max_length=tickets.TEXT_MAX)
+
+        def __init__(self, ticket_id: str):
+            super().__init__(timeout=900)
+            self.ticket_id = ticket_id
+
+        async def on_submit(self, interaction):
+            await runner._reply(interaction, lambda: _ticket_reply(interaction, self.ticket_id, str(self.text.value)))
+
+    async def _ticket_reply(interaction, ticket_id: str, text: str):
+        return text_answer(await tickets.handle_reply(db, interaction.user.id, discord_ticket_rooms.member_role_ids(interaction.user),
+                                                      interaction.channel_id, ticket_id, text, ticket_author(interaction)))
+
+    class TicketButton(discord.ui.DynamicItem[discord.ui.Button], template=tickets.CUSTOM_ID.pattern):
+        def __init__(self, button_id: str):
+            super().__init__(discord.ui.Button(label="Ticket", custom_id=button_id, style=discord.ButtonStyle.secondary))
+            self.button_id = button_id
+
+        @classmethod
+        async def from_custom_id(cls, interaction, item, match, /):
+            return cls(match.group(0))
+
+        async def callback(self, interaction):
+            role_ids = discord_ticket_rooms.member_role_ids(interaction.user)
+            match = tickets.CUSTOM_ID.match(self.button_id)
+            if match and match["action"] == "reply":
+                # Erst prüfen, dann das Formular - ein Formular muss die erste Antwort auf den Klick sein.
+                check = await tickets.check_click(db, interaction.user.id, role_ids, interaction.channel_id, self.button_id)
+                if not check["ok"]:
+                    await interaction.response.send_message(tickets.TEXTS.get(check["reason"], tickets.TEXTS["unknown_ticket"]), ephemeral=True)
+                    return
+                await interaction.response.send_modal(TicketReplyModal(match["id"]))
+                return
+
+            async def produce():
+                return text_answer(await tickets.handle_click(db, interaction.user.id, role_ids, interaction.channel_id, self.button_id,
+                                                              ticket_author(interaction)))
+            await runner._reply(interaction, produce)
+
+    client.add_dynamic_items(TicketButton)
+
+    class TicketOpenModal(discord.ui.Modal, title="Ticket öffnen"):
+        subject = discord.ui.TextInput(label="Betreff", min_length=2, max_length=200)
+        message = discord.ui.TextInput(label="Worum geht es?", style=discord.TextStyle.paragraph, min_length=5, max_length=tickets.TEXT_MAX)
+
+        def __init__(self, topic: str):
+            super().__init__(timeout=900)
+            self.topic = topic
+
+        async def on_submit(self, interaction):
+            async def produce():
+                return text_answer(await tickets.open_from_discord(db, interaction.user.id, interaction.guild_id, self.topic,
+                                                                   str(self.subject.value), str(self.message.value)))
+            await runner._reply(interaction, produce)
+
+    async def ticket_themen(interaction, current: str):
+        return [app_commands.Choice(name=row["name"], value=row["value"]) for row in await tickets.topic_choices(db, interaction.guild_id, current)]
+
+    @tree.command(name="ticket", description="Ein Ticket an das Team öffnen (nur mit verknüpftem Konto)")
+    @app_commands.describe(thema="Worum geht es?")
+    @app_commands.autocomplete(thema=ticket_themen)
+    async def ticket(interaction, thema: str):
+        if not await tickets.user_of_discord(db, interaction.user.id):
+            await interaction.response.send_message(tickets.TEXTS["not_linked"], ephemeral=True)
+            return
+        if thema not in {row["value"] for row in await tickets.topic_choices(db, interaction.guild_id)}:
+            await interaction.response.send_message(tickets.TEXTS["no_route"], ephemeral=True)
+            return
+        await interaction.response.send_modal(TicketOpenModal(thema))
+
     @tree.command(name="mitglied", description="Dein Stand im Verein (nur mit verknüpftem Konto)")
     async def mitglied(interaction):
         await runner._reply(interaction, lambda: discord_commands.answer_mitglied(db, interaction.user.id, base_url))

@@ -1128,6 +1128,14 @@ async def _safe_ops_retention():
         purged_teams = await purge_dissolved_teams(get_db())
         if purged_teams:
             logger.info(f"[scheduler] dissolved_teams purged={purged_teams}")
+        # Geschlossene Ticket-Räume im Discord (#2252): nach der Frist (Vorgabe 30 Tage) gelöscht.
+        try:
+            from services.tickets import purge_due as purge_ticket_rooms
+            rooms = await purge_ticket_rooms(get_db())
+            if rooms:
+                logger.info(f"[scheduler] ticket_rooms deleted={rooms}")
+        except Exception as exc:  # noqa: BLE001 - die übrigen Fristen laufen trotzdem
+            logger.warning(f"[scheduler] ticket_rooms: {type(exc).__name__}")
         # Statistik je Server (#631): wer wann aktiv war, bleibt nur für die 30-Tage-Zahl.
         from services.discord_stats import purge_old as purge_discord_activity
         gone = await purge_discord_activity(get_db())

@@ -44,6 +44,8 @@ export default function ContactPage() {
   const [params] = useSearchParams();
   const [topics, setTopics] = useState([]);
   const [done, setDone] = useState(false);
+  // Mit verknüpftem Discord-Konto öffnet der Bot einen privaten Ticket-Kanal (#2252) - dorthin führt der Link.
+  const [ticketUrl, setTicketUrl] = useState("");
   const { submitting, submitOnce } = useSubmissionGuard();
   // Spamschutz (#2067): Formular-Token, unsichtbares Feld, ggf. Turnstile.
   const guard = useSpamGuard("contact");
@@ -104,6 +106,8 @@ export default function ContactPage() {
     if (!attempt.started) return;
     guard.afterAttempt(attempt.error);
     if (!attempt.error) {
+      const url = attempt.value?.data?.ticket?.url || "";
+      setTicketUrl(url.startsWith("https://discord.com/channels/") ? url : "");
       setDone(true);
       guard.reset();
       toast.success("Nachricht gesendet — Bestätigungsmail folgt.");
@@ -159,6 +163,12 @@ export default function ContactPage() {
                 </div>
                 <h2 className="tls-type-section">Nachricht gesendet</h2>
                 <p className="mt-2 text-white/70">Eine Bestätigungsmail ist unterwegs. Wir melden uns so bald wie möglich.</p>
+                {ticketUrl && (
+                  <p className="mt-3 text-white/70" data-testid="contact-ticket">
+                    Dein privater Ticket-Kanal im Discord ist offen – dort antworten wir dir.{" "}
+                    <a href={ticketUrl} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline" data-testid="contact-ticket-link">Ticket im Discord öffnen</a>
+                  </p>
+                )}
                 <button type="button" onClick={() => { setDone(false); setFieldErrors({}); setSubmitError(""); setForm((current) => ({ ...current, subject: "", message: "", accept_privacy: false })); }} className="mt-5 tls-type-label text-brand hover:underline">Weitere Nachricht senden</button>
               </div>
             ) : (

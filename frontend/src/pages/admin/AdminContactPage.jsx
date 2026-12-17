@@ -9,6 +9,7 @@ import { Inbox, MailOpen, Trash2, ArrowLeft, AlertCircle, ShieldCheck, Search, S
 import { formatWhen } from "@/lib/datetime";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { wordFor } from "@/lib/adminWords";
+import { TicketBox, TicketSettings } from "./ContactTickets";
 
 const STATUS_LABEL = {
   new: { l: "Neu", c: "text-brand bg-brand/10 border-brand/30" },
@@ -87,7 +88,8 @@ function ReplyHistory({ message }) {
         {replies.map((reply) => (
           <li key={reply.id} className="border-l-2 border-ok/40 pl-3" data-testid={`contact-reply-${reply.id}`}>
             <div className="tls-type-small text-white/50">
-              Antwort von {reply.by_name || "der Verwaltung"} · {formatWhen(reply.at)}
+              {reply.team === false ? "Nachricht von " : "Antwort von "}{reply.by_name || (reply.team === false ? "der Person" : "der Verwaltung")}
+              {reply.source === "discord" ? " im Discord" : ""} · {formatWhen(reply.at)}
               {REPLY_DELIVERY[reply.delivery] && <span className={REPLY_DELIVERY[reply.delivery].tone} data-testid={`contact-reply-delivery-${reply.id}`}> · {REPLY_DELIVERY[reply.delivery].text}</span>}
             </div>
             <pre className="mt-1 whitespace-pre-wrap tls-type-body text-white/85 font-sans leading-relaxed">{reply.text}</pre>
@@ -213,7 +215,9 @@ export default function AdminContactPage() {
     if (sending || text.length < 2 || !active) return;
     const ok = await confirm({
       title: "Antwort senden?",
-      description: `Die Mail geht an ${active.email}. Der Wortlaut steht danach im Verlauf, der Status ist „Beantwortet“.`,
+      description: active.ticket?.state === "open"
+        ? "Die Antwort geht in den Ticket-Kanal im Discord (klappt das nicht, als Mail). Der Wortlaut steht danach im Verlauf, der Status ist „Beantwortet“."
+        : `Die Mail geht an ${active.email}. Der Wortlaut steht danach im Verlauf, der Status ist „Beantwortet“.`,
       confirmLabel: "Senden", tone: "info",
     });
     if (!ok) return;
@@ -242,7 +246,9 @@ export default function AdminContactPage() {
     const s = STATUS_LABEL[active.status] || STATUS_LABEL.new;
     const flagged = active.status === "spam" && active.spam?.reasons && !active.spam?.cleared_at;
     const reasonLabels = { ...REASON_FALLBACK, ...(spamStats?.labels || {}) };
-    const canReply = active.status !== "spam" && !!active.email;
+    // Mit offenem Ticket-Raum (#2252) geht die Antwort in den Discord - auch ohne Adresse.
+    const inRoom = active.ticket?.state === "open";
+    const canReply = active.status !== "spam" && (!!active.email || inRoom);
     const assigneeOptions = active.assigned_to && !assignees.some((row) => row.id === active.assigned_to)
       ? [...assignees, { id: active.assigned_to, name: active.assigned_to_name || "Nicht mehr in der Vereinsverwaltung" }] : assignees;
     return (
@@ -267,7 +273,7 @@ export default function AdminContactPage() {
             <ReplyHistory message={active} />
             {canReply ? (
               <div className="mt-5 border-t border-white/10 pt-4" data-testid="contact-reply-form">
-                <label htmlFor="contact-reply-text" className="block tls-type-label text-white/60 mb-2">Antwort an {active.email}</label>
+                <label htmlFor="contact-reply-text" className="block tls-type-label text-white/60 mb-2">{inRoom ? "Antwort in den Ticket-Kanal im Discord" : `Antwort an ${active.email}`}</label>
                 <textarea id="contact-reply-text" value={reply.text} maxLength={REPLY_MAX} rows={5} data-testid="contact-reply-text"
                   onChange={(e) => setReply({ text: e.target.value, request_id: newRequestId() })}
                   className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
@@ -293,6 +299,7 @@ export default function AdminContactPage() {
                 </button>
               </div>
             )}
+            <TicketBox message={active} onChange={(ticket, status) => { setActive((current) => ({ ...current, ticket, ...(status ? { status } : {}) })); load(); }} />
             <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
               <div className="tls-type-label text-white/60 mb-2">Status setzen</div>
               <div className="flex flex-wrap gap-2">
@@ -331,6 +338,7 @@ export default function AdminContactPage() {
       <span className="tls-type-label text-brand">Verein</span>
       <h1 className="tls-type-title mt-1 mb-4"><ShortCaps>Kontakt-Inbox</ShortCaps></h1>
       <SpamCounter stats={spamStats} />
+      <TicketSettings />
       {suspicious > 0 && view !== "spam" && (
         <button type="button" onClick={() => pick("spam")} data-testid="contact-suspicious-hint"
           className="mb-6 w-full text-left border border-warn/40 bg-warn/5 rounded-sm px-4 py-3 tls-type-small text-white/85 hover:bg-warn/10 inline-flex items-center gap-2">

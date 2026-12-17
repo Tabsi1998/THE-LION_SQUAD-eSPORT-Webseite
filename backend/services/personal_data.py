@@ -94,6 +94,9 @@ PERSONAL: dict[str, Entry] = {
                               f"nur angemeldet geschriebene, spätestens {THREE_YEARS}; ohne Konto mit derselben Adresse nicht sicher "
                               "zuzuordnen - gezählt. Unabhängig vom Konto laufen erledigte und Spam nach der Frist unter Betrieb → "
                               "Alarme ab (#2131), samt Kopien der Mails"),
+    "discord_tickets": Entry(DETACHED, ("discord_tickets",),
+                             "Ticket-Raum im Discord (#2252): Kennungen der Person sofort weg, der Raum wird beim nächsten "
+                             "Lauf gelöscht; sonst nach dem Schließen nach der Frist (Vorgabe 30 Tage)"),
     "email_logs": Entry(OVERWRITTEN, ("email_logs",)),
     "mail_jobs": Entry(DELETED, note="Warteschlange des Versands; was versandt wurde, steht unter email_logs"),
     # Erfolge, XP, Mitmachaktionen

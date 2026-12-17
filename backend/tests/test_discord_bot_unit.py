@@ -176,5 +176,5 @@ def test_the_runtime_gets_events_and_commands_from_discord_bot():
 
     names, events = asyncio.run(wire_once())
     assert names == ["abmelden", "anmelden", "bracket", "meine-erfolge", "mitglied", "naechstes-event", "rangliste", "status",
-                     "turniere", "verknuepfen", "verteilen", "wer-streamt"]
+                     "ticket", "turniere", "verknuepfen", "verteilen", "wer-streamt"]
     assert events == ["on_ready", "on_guild_join", "on_member_join", "on_member_remove", "on_message"]

@@ -514,6 +514,17 @@ Portal aus, Token falsch), steht der Grund als Klickweg unter „Letzter Fehler�
 versucht es alle fünf Minuten von selbst wieder – nichts muss dafür neu gespeichert werden. Die
 Konto-Verknüpfung läuft unabhängig vom Bot weiter.
 
+## Tickets (#2252, Teil von #2251)
+
+Tickets lösen den Ticket-Teil von MEE6 ab. Eine Anfrage (`contact_messages`) bleibt der eine Datensatz; der Raum
+im Discord steht in `discord_tickets` (eine Zeile je Anfrage, eigene Löschfrist). Logik in
+`backend/services/tickets.py`, discord.py-Schicht in `backend/services/discord_ticket_rooms.py`, Knöpfe
+(`tls-ticket:<reply|claim|close|reopen>:<Ticket>`), Formulare und `/ticket` in `services/discord_bot.py`,
+Routen unter `/api/tickets` (Einstellungen je Thema, öffnen/schließen/wieder öffnen aus der Inbox, `/mine` für
+die eigene Liste). Einstellungen in `settings.tickets`. Grenzen: `MAX_OPEN_PER_PERSON` prüft `open_ticket`
+selbst (alle Eingänge; erst Platz `opening` nehmen, dann die anderen zählen – nie mehr als die Grenze, auch
+gleichzeitig), `/ticket` zusätzlich `DISCORD_REQUESTS_PER_WINDOW` je Stunde. Bedienung: [Handbuch 4.13](handbuch/discord.md#413-tickets-statt-mee6).
+
 ## Für die Entwicklung
 
 - `backend/discord_service.py`: `TARGETS`, `EVENTS`, `REASON_TEXTS`, `resolve_target`,
