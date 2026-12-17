@@ -85,3 +85,65 @@ def test_a_heat_whose_two_qualifiers_go_to_the_same_match_is_no_grand_final():
     assert not progress.is_grand_final_with_decider(three)
     duel = {**heat, "match_type": "duel", "match_key": "GF", "results": results[:2]}
     assert progress.is_grand_final_with_decider(duel)
+
+
+# ---------------------------------------------------------------- Platz und Tabellenplatz (#2569)
+
+def _se(key, round_number, slots, to=None, status="completed"):
+    edges = [{"flow": "W", "rank": 1, "to_match_key": to}] if to else []
+    return {"id": key, "match_key": key, "stage_id": "s1", "round": round_number, "status": status,
+            "slots": [{"registration_id": rid, "status": "bye" if rid is None else "filled"} for rid in slots],
+            "advancement": edges}
+
+
+def test_place_range_in_a_bracket_of_four():
+    semi_a, semi_b, final = _se("A", 1, ["a", "b"], "C"), _se("B", 1, ["c", "d"], "C"), _se("C", 2, ["a", "c"], status="pending")
+    stage = [semi_a, semi_b, final]
+    assert progress.place_range(semi_a, stage, 4) == (3, 4, 4)
+    assert progress.place_range(semi_a, stage, 10) == (3, 4, 10), "das Feld ist das ganze Turnier"
+    assert progress.place_text((3, 4, 10)) == "Platz 3–4 von 10"
+    assert progress.place_text((3, 3, 8)) == "Platz 3 von 8"
+
+
+def test_place_range_skips_byes_and_heats():
+    stage = [_se("A", 1, ["a", None], "C"), _se("B", 1, ["b", "c"], "C"), _se("C", 2, ["a", "b"], status="pending")]
+    assert progress.place_range(stage[1], stage, 3) == (3, 3, 3), "das Freilos platziert niemanden"
+    assert progress.place_range({**stage[1], "match_type": "ffa"}, stage, 3) is None
+
+
+def test_place_range_reads_old_next_match_links():
+    semi = {"id": "A", "stage_id": None, "status": "completed", "next_match_id": "C",
+            "slots": [{"registration_id": "a"}, {"registration_id": "b"}]}
+    other = {**semi, "id": "B", "slots": [{"registration_id": "c"}, {"registration_id": "d"}]}
+    final = {"id": "C", "stage_id": None, "status": "pending", "slots": [{"registration_id": "a"}, {"registration_id": None}]}
+    assert progress.place_range(semi, [semi, other, final], 4) == (3, 4, 4)
+
+
+def test_eliminated_message_names_the_range():
+    title, body = progress.message("Cup", {"match_type": "duel", "round_name": "Viertelfinale"}, "eliminated", 2, 2,
+                                   place=(5, 8, 16))
+    assert title == "Ausgeschieden – Platz 5–8 von 16"
+    assert body == "Cup · Viertelfinale: leider raus. Danke fürs Mitspielen!"
+    assert progress.message("Cup", {"round_name": "Halbfinale"}, "lower", 2, 2, bronze=True)[0] == "Spiel um Platz 3"
+
+
+def test_group_outcomes_wait_for_an_open_tie_and_share_a_place_below_the_cut():
+    row = {"complete": True, "needed": 2, "order": [
+        {"registration_id": "a", "tied": False, "place": 1},
+        {"registration_id": "b", "tied": False, "place": 2},
+        {"registration_id": "c", "tied": False, "place": 3},
+        {"registration_id": "d", "tied": False, "place": 3},
+    ]}
+    assert progress.group_outcomes(row) == {"a": ("advanced", 1), "b": ("advanced", 2),
+                                            "c": ("eliminated", 3), "d": ("eliminated", 3)}
+    open_tie = {**row, "order": [{**entry, "tied": entry["place"] <= 2} for entry in row["order"]]}
+    assert set(progress.group_outcomes(open_tie)) == {"c", "d"}
+    assert progress.group_outcomes({**row, "complete": False}) == {}
+
+
+def test_group_message_texts():
+    assert progress.group_message("Cup", "Gruppe B", "advanced", 2) == (
+        "Tabellenplatz 2: weiter in die K.-o.-Runde", "Cup · Gruppe B: Du bist in der K.-o.-Runde.")
+    assert progress.group_message("Cup", "Gruppe B", "eliminated", 3) == (
+        "Ausgeschieden als Dritter", "Cup · Gruppe B: Tabellenplatz 3 – leider nicht weiter. Danke fürs Mitspielen!")
+    assert progress.group_message("", "Gruppe B", "eliminated", 12)[0] == "Ausgeschieden auf Tabellenplatz 12"

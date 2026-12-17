@@ -258,7 +258,7 @@ und/oder per **E-Mail** an die eingetragenen Empfänger geht.
 | Hintergrundjob abgebrochen | ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) bricht mit einem Fehler ab |
 | Dolibarr-Abgleich rot | der Abgleich mit der Mitgliederverwaltung schlägt fehl. Schlüssel, Rechte oder ungültige Antwort melden sich sofort; nicht erreichbar (Netz, Zeitüberschreitung, 5xx) erst nach der eingestellten Zahl gescheiterter Abgleiche in Folge (**Dolibarr-Alarm nach gescheiterten Abgleichen in Folge**, Vorgabe 3, also rund 30 Minuten). Je Ausfall eine Meldung; beim ersten gelungenen Abgleich danach kommt „Dolibarr wieder erreichbar“ (#3123) |
 | Discord-Bot offline | der Bot ist eingeschaltet, kommt aber nicht mehr auf den Server |
-| App: kritischer Fehler | die LionsAPP meldet einen kritischen Fehler (Absturz, Login, Push) |
+| App: kritischer Fehler | die LionsAPP meldet einen kritischen Fehler (Absturz, Anmeldung, Push) |
 | Turnierabschluss unvollständig | beim Veröffentlichen der Ergebnisse ist ein Schritt gescheitert (Jahreswertung, Auszeichnungen, Erfolge, Gewinne) – beim Turnier **Abschluss nachholen** tippen (#2460) |
 | Häufung von Fehlern | eine Fehlergruppe **des Servers** tritt im Zeitfenster öfter auf als die Schwelle (Vorgabe 20 in 10 Minuten) – genau eine Warnung je Fenster, dazu die Sperrfrist je Gruppe. Häufungen aus Website und App melden sich nie sofort, sie stehen nur in der Tageszusammenfassung (#1657) |
 | Tageszusammenfassung | einmal am Tag ab der eingestellten Stunde (Vorgabe 8 Uhr Wien): aktive und neue Fehlergruppen der letzten 24 Stunden, die häufigsten fünf, offene Gruppen, Ausfälle und die Häufungen aus Website und App. An ruhigen Tagen nichts; je Tag höchstens eine (#1657) |
@@ -380,9 +380,9 @@ Web- und TV-Ansichten bekommen Aktualisierungen über `/api/changes/stream` (Ser
 
 - Am Reverse Proxy für genau diese Route Puffer und Cache aus, lange Lese-/Sendezeiten,
   `Last-Event-ID` unverändert weiterreichen.
-- Das Backend läuft bewusst mit **einem** Uvicorn-Worker (`backend/docker-entrypoint.py` erzwingt
-  `--workers 1`): Puffer und Abonnenten liegen im Prozess. Mehrere Worker bräuchten zuerst einen
-  gemeinsamen Event-Bus – Stand und offene Punkte: [Mehrere Worker](entwicklung/mehrere-worker.md).
+- Das Backend läuft standardmäßig mit **einem** Uvicorn-Prozess; mehr sind über `BACKEND_WORKERS` möglich, siehe
+  [Mehrere Worker-Prozesse](#mehrere-worker-prozesse-1803). Alle Prozesse teilen den Änderungsstrom über
+  `change_event_log`, `Last-Event-ID` funktioniert an jedem Prozess.
 - Gäste bekommen nur geschwärzte Signale, rohe Admin-Pfade nur angemeldetes Personal. Nach einem
   Neustart fordert ein `reset`-Event einen vollständigen Neuabruf an.
 - Eine Änderung an einem öffentlichen Turnier (in einem öffentlichen Event oder ohne Event) nennt
@@ -429,6 +429,42 @@ Zuschauer sehen damit Änderungen aus jedem Prozess, und `Last-Event-ID` lässt 
 - Geht der Eintrag in die Sammlung schief (Datenbank weg), liefert der Prozess die Meldung nur an seine eigenen
   Zuschauer aus. Scheitert der Start, steht `[change-bus] Start fehlgeschlagen` im Protokoll und der Strom gilt je Prozess.
 - `/admin/system-status` zeigt unter `change_bus`, ob er läuft. `CHANGE_EVENT_BUS=0` schaltet ihn ab (Notbremse).
+
+
+## Mehrere Worker-Prozesse (#1803)
+
+`BACKEND_WORKERS` (in `.env`, Vorgabe **1**) legt fest, wie viele Uvicorn-Prozesse der Backend-Container startet
+(`backend/docker-entrypoint.py`, `--workers N`). Erlaubt sind 1 bis 8; ungültige Werte (Text, 0, negativ) fallen auf 1,
+größere auf 8 - im Protokoll steht `[entrypoint] BACKEND_WORKERS=…`. `WEB_CONCURRENCY` wird bewusst ignoriert.
+Mit `CHANGE_EVENT_BUS=0` (Notbremse, siehe oben) bleibt es bei einem Prozess, weil die Live-Meldungen sonst nicht bei allen
+Zuschauern ankämen. Ab zwei Prozessen gibt der Start dem Uvicorn-Überwacher 30 statt 5 Sekunden für die Antwort eines
+ausgelasteten Prozesses (sonst startet er ihn neu und alle seine SSE-Zuschauer reißen ab).
+
+**Umschalten ist ein Betriebsschritt, kein Standard.** Vor dem ersten Einsatz in Produktion:
+
+1. Offene Punkte aus [Mehrere Worker](entwicklung/mehrere-worker.md) („Bricht“) lesen: Discord-Aufrufe aus Anfragen
+   (Direktnachrichten, Admin-Routen des Bots) erreichen nur den Prozess mit dem Bot. Ohne Lösung bleibt es bei 1 Prozess,
+   wenn der Bot im Betrieb gebraucht wird.
+2. Backup, dann `BACKEND_WORKERS=2` in `.env`, `docker compose up -d tls-backend`.
+3. Prüfen: Protokoll zeigt zwei `Started server process`, **genau eine** Zeile `[leader] Dieser Prozess führt die
+   Einzelläufer aus`; `/api/health/ready` ist 200; `/admin/system-status` zeigt `scheduler.leader` je nach antwortendem
+   Prozess wechselnd `true`/`false`; Live-Ansicht (Turnierbaum) in zwei Browsern aktualisiert sich.
+4. Zurück: `BACKEND_WORKERS=1` und neu starten - keine Datenänderung nötig.
+
+Speicher: Jeder Prozess hält die eigenen Zwischenspeicher, Bild- und Passwort-Pools; die
+Grenzen je Prozess stehen im Inventar.
+
+**Lasttest** (lokal, gegen eine leere Test-Datenbank, nie Produktion):
+
+```bash
+python scripts/lasttest_worker.py --python backend/.venv/bin/python --mongo-url mongodb://127.0.0.1:27017 \
+  --workers 4 --viewers 150 --events 60
+```
+
+Lauf A startet die echte Startzeile mit `BACKEND_WORKERS=N` und hält 150 SSE-Zuschauer (100 Gäste, 50 mit echter Anmeldung
+als Personal): jeder muss jede der Änderungen in gleicher Reihenfolge bekommen. Lauf B startet N einzelne Prozesse an einer
+Datenbank und prüft Anmeldung an Prozess 1 / Strom an Prozess N, `Last-Event-ID` an einem anderen Prozess und genau einen
+Leader. Exit 0 = grün; Bericht und Protokolle liegen im Ausgabeordner (`--out`).
 
 ## Uploads und der Upload-Host ohne Cloudflare
 

@@ -56,6 +56,8 @@ services:
       # Signierte Webhooks des Vereinsmoduls (#1540): Schlüssel-Kennung:Geheimnis, mehrere mit Komma.
       DOLIBARR_WEBHOOK_SECRETS: "${DOLIBARR_WEBHOOK_SECRETS:-}"
       DISABLE_SCHEDULER: "${DISABLE_SCHEDULER:-false}"
+      # Anzahl uvicorn-Prozesse (#1803): 1 = wie bisher. Mehr nur nach docs/BETRIEB.md „Mehrere Worker-Prozesse“.
+      BACKEND_WORKERS: "${BACKEND_WORKERS:-1}"
       # Browser-Benachrichtigungen (#1163): leer = aus. Erzeugen und Setzen: docs/BETRIEB.md.
       WEB_PUSH_VAPID_PUBLIC_KEY: "${WEB_PUSH_VAPID_PUBLIC_KEY:-}"
       WEB_PUSH_VAPID_PRIVATE_KEY: "${WEB_PUSH_VAPID_PRIVATE_KEY:-}"

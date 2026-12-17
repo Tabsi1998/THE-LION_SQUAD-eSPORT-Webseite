@@ -974,7 +974,7 @@ async def create_schedule_proposal(match_id: str, body: MatchScheduleProposalCre
     if not _schedule_proposals_enabled(policy):
         raise HTTPException(status_code=403, detail="Terminvorschläge sind für dieses Match nicht aktiviert")
     if not await _can_act_for_match(match, me):
-        raise HTTPException(status_code=403, detail="Nur Teilnehmer, Team-Captains oder Turnierleitung dürfen Termine vorschlagen")
+        raise HTTPException(status_code=403, detail="Nur wer im Match spielt oder es leitet, darf Termine vorschlagen")
     if league_schedule.blocks_proposals(tournament, match):
         raise HTTPException(status_code=409, detail=league_schedule.FIXED_DETAIL)
     _refuse_blocked_moment(tournament, body.scheduled_at)
@@ -1034,7 +1034,7 @@ async def _schedule_write_context(db, match_id: str, me: dict) -> tuple[dict, st
     if not _schedule_proposals_enabled(_match_policy(match, tournament, stage)):
         raise HTTPException(status_code=403, detail="Terminvorschläge sind für dieses Match nicht aktiviert")
     if not await _can_act_for_match(match, me):
-        raise HTTPException(status_code=403, detail="Nur Teilnehmer, Team-Captains oder Turnierleitung dürfen Termine vorschlagen")
+        raise HTTPException(status_code=403, detail="Nur wer im Match spielt oder es leitet, darf Termine vorschlagen")
     return match, collection, tournament, await _acting_registration_for_match(match, me)
 
 
@@ -1509,7 +1509,7 @@ async def post_match_chat(match_id: str, body: MatchChatCreate, request: Request
     match, collection = await _find_match_any(match_id)
     await _ensure_match_tournament_unlocked(db, match)
     if not await _can_act_for_match(match, me) and not await _squad_player_of_match(db, match, me):
-        raise HTTPException(status_code=403, detail="Nur Teilnehmer, Team-Captains oder Turnierleitung dürfen im Matchchat schreiben")
+        raise HTTPException(status_code=403, detail="Nur wer im Match spielt oder es leitet, darf im Matchchat schreiben")
     await enforce_rate_limit(
         request,
         "matches:chat:user-match",

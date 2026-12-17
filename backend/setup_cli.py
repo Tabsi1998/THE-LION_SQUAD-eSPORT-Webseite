@@ -131,7 +131,7 @@ async def main():
     timezone_str = ask("Zeitzone", "Europe/Vienna")
     primary_color = ask("Akzentfarbe (HEX)", BRAND_HEX)
 
-    print(f"\n{BOLD}[2/6]{RESET} Superadmin Account")
+    print(f"\n{BOLD}[2/6]{RESET} Superadmin-Konto")
     admin_email = ask("Admin E-Mail", os.environ.get("ADMIN_EMAIL", "admin@lionsquad.at"))
     while True:
         admin_pw = ask_secret("Admin Passwort (min. 12 Zeichen, höchstens 72 Byte)",

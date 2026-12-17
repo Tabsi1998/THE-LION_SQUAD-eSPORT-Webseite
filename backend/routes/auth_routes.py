@@ -215,13 +215,18 @@ def _device_identity(request: Request) -> dict:
     return {"device_id": device_id or None, "device_name": device_name or None}
 
 
+# Konto deaktiviert oder gesperrt (#2477): App und Website erkennen das an diesem Kennzeichen, nicht am Text.
+ACCOUNT_INACTIVE = {"X-Auth-Error": "account_inactive"}
+ACCOUNT_BANNED = {"X-Auth-Error": "account_banned"}
+
+
 def _eligible_session_user(user: dict | None) -> dict:
     if not user:
         raise HTTPException(status_code=401, detail="Dieses Konto gibt es nicht mehr.")
     if user.get("is_active") is False:
-        raise HTTPException(status_code=403, detail="Account deaktiviert")
+        raise HTTPException(status_code=403, detail="Konto deaktiviert", headers=ACCOUNT_INACTIVE)
     if user.get("is_banned"):
-        raise HTTPException(status_code=403, detail="Account gesperrt")
+        raise HTTPException(status_code=403, detail="Konto gesperrt", headers=ACCOUNT_BANNED)
     if user.get("password_setup_required"):
         raise HTTPException(status_code=403, detail="Bitte zuerst ein Passwort erstellen")
     return user
@@ -825,9 +830,9 @@ async def login(body: UserLogin, request: Request, response: Response):
         await _record_failed(db, identifier)
         raise HTTPException(status_code=403, detail="Bitte zuerst den Einladungslink verwenden und ein Passwort erstellen.")
     if user.get("is_active") is False:
-        raise HTTPException(status_code=403, detail="Account deaktiviert")
+        raise HTTPException(status_code=403, detail="Konto deaktiviert", headers=ACCOUNT_INACTIVE)
     if user.get("is_banned"):
-        raise HTTPException(status_code=403, detail="Account gesperrt")
+        raise HTTPException(status_code=403, detail="Konto gesperrt", headers=ACCOUNT_BANNED)
     if user.get("email_verified") is False:
         raise HTTPException(
             status_code=403,
@@ -937,7 +942,7 @@ async def google_session(body: GoogleCredentialBody, request: Request, response:
     db = get_db()
     settings = await load_auth_settings(db)
     if not settings["google_login_enabled"]:
-        raise HTTPException(status_code=403, detail="Google-Login ist derzeit deaktiviert.")
+        raise HTTPException(status_code=403, detail="Anmelden mit Google ist derzeit deaktiviert.")
     data = await _resolve_google_identity(body.credential, settings["google_client_id"])
     email = (data.get("email") or "").lower().strip()
     if not email:
@@ -996,9 +1001,9 @@ async def google_session(body: GoogleCredentialBody, request: Request, response:
         user = {**user, **updates}
 
     if user.get("is_active") is False:
-        raise HTTPException(status_code=403, detail="Account deaktiviert")
+        raise HTTPException(status_code=403, detail="Konto deaktiviert", headers=ACCOUNT_INACTIVE)
     if user.get("is_banned"):
-        raise HTTPException(status_code=403, detail="Account gesperrt")
+        raise HTTPException(status_code=403, detail="Konto gesperrt", headers=ACCOUNT_BANNED)
 
     if _requires_admin_mfa(user):
         return await _create_mfa_login_challenge(db, user, request, "web", remember=body.remember)
@@ -1032,10 +1037,10 @@ async def google_link(body: GoogleCredentialBody, request: Request, user: dict =
 
     existing_by_google = await db.users.find_one({"google_id": google_id})
     if existing_by_google and existing_by_google["id"] != user["id"]:
-        raise HTTPException(status_code=409, detail="Dieses Google-Konto ist bereits mit einem anderen Account verknüpft.")
+        raise HTTPException(status_code=409, detail="Dieses Google-Konto ist bereits mit einem anderen Konto verknüpft.")
     existing_by_email = await db.users.find_one({"email": google_email})
     if existing_by_email and existing_by_email["id"] != user["id"]:
-        raise HTTPException(status_code=409, detail="Diese Google-E-Mail gehört bereits zu einem anderen Account.")
+        raise HTTPException(status_code=409, detail="Diese Google-E-Mail gehört bereits zu einem anderen Konto.")
 
     updates = {
         "google_id": google_id,
@@ -1056,11 +1061,11 @@ async def google_unlink(user: dict = Depends(get_current_user)):
     db = get_db()
     full = await db.users.find_one({"id": user["id"]})
     if not full:
-        raise HTTPException(status_code=404, detail="Account nicht gefunden")
+        raise HTTPException(status_code=404, detail="Konto nicht gefunden")
     if not full.get("password_login_available", full.get("auth_provider") != "google"):
         raise HTTPException(
             status_code=400,
-            detail="Dieser Account nutzt nur Google-Login. Setze zuerst über \"Passwort vergessen\" ein Passwort, dann kannst du Google trennen.",
+            detail="Dieses Konto meldet sich nur mit Google an. Setze zuerst über \"Passwort vergessen\" ein Passwort, dann kannst du Google trennen.",
         )
     await db.users.update_one(
         {"id": user["id"]},
@@ -1170,9 +1175,9 @@ async def mobile_login(body: UserLogin, request: Request):
         await _record_failed(db, identifier)
         raise HTTPException(status_code=403, detail="Bitte zuerst den Einladungslink verwenden und ein Passwort erstellen.")
     if user.get("is_active") is False:
-        raise HTTPException(status_code=403, detail="Account deaktiviert")
+        raise HTTPException(status_code=403, detail="Konto deaktiviert", headers=ACCOUNT_INACTIVE)
     if user.get("is_banned"):
-        raise HTTPException(status_code=403, detail="Account gesperrt")
+        raise HTTPException(status_code=403, detail="Konto gesperrt", headers=ACCOUNT_BANNED)
     if user.get("email_verified") is False:
         raise HTTPException(
             status_code=403,
@@ -1339,7 +1344,7 @@ async def logout_all_sessions(request: Request, user: dict = Depends(get_current
     db = get_db()
     current_family = await _current_session_family(db, request)
     if not current_family:
-        raise HTTPException(status_code=400, detail="Aktuelle Sitzung konnte nicht bestimmt werden. Bitte neu einloggen.")
+        raise HTTPException(status_code=400, detail="Aktuelle Sitzung konnte nicht bestimmt werden. Bitte neu anmelden.")
     rows = await db.auth_sessions.find(
         {"user_id": user["id"], "revoked": {"$ne": True}}, {"_id": 0, "family_id": 1}
     ).to_list(500)
@@ -1418,7 +1423,7 @@ async def verify_email(body: EmailVerificationBody, request: Request):
         raise HTTPException(status_code=400, detail="Bestätigungslink ist abgelaufen.")
     user = await db.users.find_one({"id": doc["user_id"]})
     if not user:
-        raise HTTPException(status_code=400, detail="Account wurde nicht gefunden.")
+        raise HTTPException(status_code=400, detail="Konto wurde nicht gefunden.")
     now = now_utc()
     await db.email_verification_tokens.update_many(
         {"user_id": user["id"], "used": False},
@@ -1652,7 +1657,7 @@ async def reset_password(body: ResetPasswordBody, request: Request):
         raise HTTPException(status_code=400, detail="Token abgelaufen")
     is_invite = doc.get("purpose") == "admin_invite"
     if is_invite and not (body.accept_privacy and body.accept_terms):
-        raise HTTPException(status_code=400, detail="Datenschutz und Nutzungsbedingungen müssen für die Account-Aktivierung akzeptiert werden.")
+        raise HTTPException(status_code=400, detail="Datenschutz und Nutzungsbedingungen müssen für die Kontoaktivierung akzeptiert werden.")
     now = now_utc()
     # Genau einmal (#1031): den Link zuerst atomar für diese Anfrage reservieren. Kommt derselbe Link zweimal
     # gleichzeitig an, gewinnt nur eine Anfrage. Verbraucht ist er erst, wenn das Passwort wirklich gesetzt ist;

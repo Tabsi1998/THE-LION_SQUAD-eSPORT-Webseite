@@ -129,3 +129,35 @@ def test_diagnostic_report_omits_identifiers_credentials_and_mail_content(monkey
     assert "private" not in json.dumps(result)
     assert result["read_only"] is True
     assert result["recent_auth_mail"][0]["error_category"] == "authentication"
+
+
+@pytest.mark.parametrize("endpoint", [routes.login, routes.mobile_login])
+@pytest.mark.parametrize(("fields", "word", "code"), [
+    ({"is_banned": True}, "Konto gesperrt", "account_banned"),
+    ({"is_active": False}, "Konto deaktiviert", "account_inactive"),
+])
+def test_blocked_account_says_konto_and_carries_a_code(monkeypatch, endpoint, fields, word, code):
+    """Ein Wort je Sache (#2477): „Konto“ statt „Account“, App und Website erkennen den Fall am Kennzeichen."""
+    user = {"id": "existing", "email_verified": True, "password_hash": "hash", "role": "player", **fields}
+    db = SimpleNamespace(users=SimpleNamespace(find_one=AsyncMock(return_value=user)))
+    monkeypatch.setattr(routes, "get_db", lambda: db)
+    monkeypatch.setattr(routes, "load_auth_settings", AsyncMock(return_value={"password_login_enabled": True}))
+    monkeypatch.setattr(routes, "_check_brute_force", AsyncMock())
+    monkeypatch.setattr(routes, "enforce_rate_limit", AsyncMock())
+    monkeypatch.setattr(routes, "_client_identifier", lambda *_: "test")
+    monkeypatch.setattr(routes, "verify_and_upgrade_password", AsyncMock(return_value=True))
+    body = SimpleNamespace(email="existing@example.test", password="test", remember=False)
+    args = (body, Mock(), Response()) if endpoint is routes.login else (body, Mock())
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(endpoint(*args))
+    assert exc.value.status_code == 403
+    assert exc.value.detail == word
+    assert exc.value.headers["X-Auth-Error"] == code
+
+
+@pytest.mark.parametrize(("fields", "code"), [({"is_banned": True}, "account_banned"), ({"is_active": False}, "account_inactive")])
+def test_session_check_of_blocked_account_carries_the_same_code(fields, code):
+    with pytest.raises(HTTPException) as exc:
+        routes._eligible_session_user({"id": "existing", **fields})
+    assert exc.value.status_code == 403
+    assert exc.value.headers["X-Auth-Error"] == code
