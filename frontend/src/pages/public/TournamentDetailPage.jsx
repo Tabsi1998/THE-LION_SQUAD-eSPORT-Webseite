@@ -108,13 +108,20 @@ function TournamentDetailView() {
   // Liga-Staffel (#2110): Brotkrumen über die Ligaseite statt „Turniere“ - dort sind Staffeln ausgefiltert.
   const trail = useLeagueTrail(t);
 
+  // Nur das zuletzt gestartete Laden schreibt (#3138): Die Seite lädt schon, solange die Anmeldung noch offen ist
+  // (`user` undefined). Kam diese Antwort erst nach der mit Konto an, verschwand „Dein Stand“ wieder.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    const stale = () => seq !== loadSeq.current;
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
     const { data } = await api.get(`/tournaments/${requestSlug}`, accessConfig);
+    if (stale()) return;
     if (data?.onsite_view) {
       // Vor-Ort-Zugang (#1592): nur die schlanke Ansicht - Teilnehmerliste, Baum und Tabelle gibt es erst nach der
       // Anmeldung. Die eigenen Teams braucht die Team-Anmeldung.
       const teamsResponse = user ? await api.get("/teams/my").catch(() => ({ data: [] })) : { data: [] };
+      if (stale()) return;
       setT(data);
       setRegs([]);
       setStandings([]);
@@ -127,14 +134,17 @@ function TournamentDetailView() {
       api.get(`/tournaments/${data.id}/registrations`, accessConfig),
       user ? api.get("/teams/my").catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
     ]);
+    if (stale()) return;
     const teams = teamsResponse.data || [];
     setRegs(r);
     setMyTeams(teams);
     if (["completed", "results_published", "archived"].includes(data.status)) {
       try {
         const { data: rows } = await api.get(`/tournaments/${data.id}/standings`, accessConfig);
+        if (stale()) return;
         setStandings(rows || []);
       } catch {
+        if (stale()) return;
         setStandings([]);
       }
     } else {
