@@ -12,6 +12,13 @@ on:
   # für jeden PR. Mit Filter wartete ein reiner Doku- oder Workflow-PR ewig darauf.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    # Reine Doku-, Workflow- oder Versions-PRs brauchen keine Code-Analyse (TAB-1026). CodeQL ist keine
+    # Pflicht-Prüfung; der Wochenlauf und der Lauf auf main fangen alles Übrige.
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "mobile/**"
+      - ".github/workflows/codeql.yml"
   push:
     branches: [main]
     paths:
@@ -39,7 +46,8 @@ concurrency:
 jobs:
   analyze:
     name: Analyze ${{ matrix.language }}
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # Release-PRs von release-please ändern nur Version und Changelog: keine Analyse nötig.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && !startsWith(github.head_ref, 'release-please--'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
