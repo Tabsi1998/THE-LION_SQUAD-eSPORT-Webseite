@@ -296,6 +296,10 @@ async def tournament_data(db, tournament: dict) -> dict:
     }
 
 
+# Aufsteller: QR-Code zur Anmeldung (Entscheidung Obmann, 07.12.2026, #2781).
+STAND_CTA = "Scannen und anmelden"
+
+
 async def station_rows(db, tournament: dict, data: dict) -> list[dict]:
     stations = await db.stations.find(
         {"tournament_id": tournament["id"]}, {"_id": 0}
@@ -311,6 +315,7 @@ async def station_rows(db, tournament: dict, data: dict) -> list[dict]:
     return [
         {
             "name": s.get("name"),
+            "device_type": s.get("device_type"),
             "notes": s.get("notes"),
             "game": games.get(s.get("game_id") or "") or data.get("kicker"),
             "sponsor": released.get(s.get("sponsor_id") or ""),
@@ -361,7 +366,7 @@ async def _tournament_build(
     tournament = await _tournament_or_404(db, reference)
     data = await tournament_data(db, tournament)
     if kind == "stations":
-        data["cta"] = "Turnierseite & Check-in"
+        data["cta"] = STAND_CTA
         pdf, _ = print_layouts.station_stands(
             data, await station_rows(db, tournament, data)
         )
@@ -570,9 +575,7 @@ async def tournament_print_check(
         items.append(
             _checked("poster", fmt, pdf, warnings, data["url"], f"Plakat {fmt.upper()}")
         )
-    pdf, warnings = print_layouts.station_stands(
-        {**data, "cta": "Turnierseite & Check-in"}, stations
-    )
+    pdf, warnings = print_layouts.station_stands({**data, "cta": STAND_CTA}, stations)
     # Alle Aufsteller tragen denselben Code - die erste Seite reicht für die Lesbarkeit.
     items.append(
         _checked(

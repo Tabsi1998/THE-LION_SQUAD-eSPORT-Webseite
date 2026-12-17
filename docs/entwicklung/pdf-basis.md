@@ -68,8 +68,9 @@ Die Vorgabe aus #3089 (Designer-PR „PDF-Stilvorgabe und Premium-Urkunde“) l�
 **Schilder und Aushänge** (Stationsschild hoch/quer, QR-Schild, Anmelde-QR) sind umgesetzt: eigener Rahmen in
 `pdf_service._draw_sign_frame` mit den Maßen `SIGN_*` aus `pdf_style.py`, Vereinsschriften, Wortmarke in der
 Papier-Fassung (`pdf_style.paper_wordmark()`, aus `assets/print/tls-wordmark.png` errechnet), QR ohne Logo in der Mitte.
-Das Stationsschild verlinkt per QR die Turnierseite („Ergebnis melden“) und nennt wie der Druck-Aufsteller
-„Gerät · Spiel“ (Spiel der Station, sonst des Turniers). Die Check-in-Liste hat vorn das Abhak-Kästchen (4 mm), rechts
+Das Stationsschild verlinkt per QR die Turnierseite („Ergebnis melden“) und nennt „Gerät · Spiel“ (Spiel der Station,
+sonst des Turniers). Der Druck-Aufsteller (`print_layouts.station_stands`) folgt seit #2781 demselben Aufbau wie das
+Schild quer, auf dunklem Grund in CMYK, mit dem Aufruf „Scannen und anmelden“. Die Check-in-Liste hat vorn das Abhak-Kästchen (4 mm), rechts
 „Unterschrift“ und „Notiz“ als Schreiblinie, 9-mm-Zeilen und kein Sponsorenband.
 
 Mit Aufbau verbunden und darum nicht nur Werte: der neue Kopf (Dokumentart rechts), der Titelblock, das Sponsorenband und die

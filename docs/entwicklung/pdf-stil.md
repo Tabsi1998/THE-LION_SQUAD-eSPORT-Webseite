@@ -64,8 +64,12 @@ Nicht in diesem Stil (siehe „Was nicht dazugehört“): Flyer, Plakate und Sta
 Sponsoring-Angebot.
 
 **Doppelt:** Stationsschilder gibt es zweimal, fürs Büro (`pdf_station_signs`, dieses Schild-Schema) und für die
-Druckerei (`print_layouts.station_stands`, Baukasten). Beide behalten; Inhalt (Name, Spiel, Hinweis, QR,
-Sponsor) und Reihenfolge sollen gleich sein, nur Grund und Farbraum unterscheiden sich.
+Druckerei (`print_layouts.station_stands`, Baukasten). Beide bleiben. Der Aufsteller übernimmt seit #2781 die
+Schilder-Regel für „Quer“: Kante oben, Wortmarke mittig (14 mm), Kicker `SPIELSTATION`, Name in Asap Bold (84 pt bis
+40 pt, höchstens 2 Zeilen), Trennstrich, „Gerät · Spiel“, Hinweis (höchstens 3 Zeilen), QR rechts (62 mm) mit Aufruf
+und Adresse, unten Sponsor oder Vereinszeile und `Station x von y`. Anders sind nur der dunkle Grund mit Lichtschein
+und Bergen, CMYK mit 3 mm Beschnitt und der Sponsor: nur der der Station, sonst der erste des Events. Der Aufruf lautet
+„Scannen und anmelden“, weil der Code auf dem Turniertag zur Anmeldung führt (Entscheidung vom 07.12.2026).
 
 ## Grundlagen
 
