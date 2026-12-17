@@ -43,7 +43,7 @@ ALERT_KINDS = {
     "job_failed": {"label": "Hintergrundjob abgebrochen", "hint": "Ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) ist mit einem Fehler abgebrochen."},
     "dolibarr_sync_failed": {"label": "Dolibarr-Abgleich rot", "hint": "Der Abgleich mit der Mitgliederverwaltung ist fehlgeschlagen: Schlüssel oder Antwort sofort, nicht erreichbar erst nach der eingestellten Zahl von Läufen in Folge - und wenn Dolibarr wieder da ist."},
     "discord_bot_offline": {"label": "Discord-Bot offline", "hint": "Der Bot ist eingeschaltet, kommt aber nicht mehr auf den Server (Token, Intent, Netz)."},
-    "client_log_critical": {"label": "App: kritischer Fehler", "hint": "Die LionsAPP hat einen kritischen Fehler gemeldet (Absturz, Login, Push)."},
+    "client_log_critical": {"label": "App: kritischer Fehler", "hint": "Die LionsAPP hat einen kritischen Fehler gemeldet (Absturz, Anmeldung, Push)."},
     # Fehler-Sammler (#1657): Häufung einer Fehlergruppe, Tageszusammenfassung, Erreichbarkeit (Ausfall und Wiederkehr).
     "error_spike": {"label": "Häufung von Fehlern", "hint": "Eine Fehlergruppe des Servers tritt im eingestellten Zeitfenster öfter auf als die Schwelle - eine Warnung je Fenster. Häufungen aus Website und App stehen nur in der Tageszusammenfassung."},
     "daily_summary": {"label": "Tageszusammenfassung", "hint": "Einmal am Tag zur eingestellten Stunde: neue und aktive Fehlergruppen der letzten 24 Stunden und Ausfälle. An ruhigen Tagen kommt nichts."},

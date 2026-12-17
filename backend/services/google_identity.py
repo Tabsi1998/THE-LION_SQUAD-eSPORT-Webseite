@@ -20,7 +20,7 @@ def verify_google_credential(credential: str, client_id: str) -> dict:
     if not token:
         raise GoogleIdentityError("Google-Credential fehlt")
     if not audience:
-        raise GoogleIdentityError("Google-Login ist nicht konfiguriert")
+        raise GoogleIdentityError("Anmelden mit Google ist nicht eingerichtet")
 
     try:
         payload = id_token.verify_oauth2_token(token, google_requests.Request(), audience)

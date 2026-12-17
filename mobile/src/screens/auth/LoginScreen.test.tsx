@@ -68,7 +68,7 @@ test("Passwort-Anmeldung geht zurück, woher man kam; ohne Passkey-Unterstützun
   await fireEvent.press(screen.getByText("Anmelden"));
   await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
   expect(mockLogin).toHaveBeenCalledWith("paula@club-mail.at", "geheim", true, false);
-  await fireEvent.press(screen.getByText("Noch keinen Account? Registrieren"));
+  await fireEvent.press(screen.getByText("Noch kein Konto? Registrieren"));
   expect(navigation.navigate).toHaveBeenCalledWith("Register");
 });
 

@@ -195,7 +195,7 @@ def mail_template(render):
 def tpl_registration(display_name: str) -> tuple[str, str]:
     return "Willkommen in der Community", _wrap(
         "Willkommen in der Community, " + (display_name or "Community-Mitglied"),
-        "<p>Dein Account auf der Website von THE LION SQUAD - eSPORTS ist bereit. Ab jetzt kannst du dich für Turniere anmelden, Teams gründen und die F1 Fast Lap Challenge mitfahren.</p>"
+        "<p>Dein Konto auf der Website von THE LION SQUAD - eSPORTS ist bereit. Ab jetzt kannst du dich für Turniere anmelden, Teams gründen und die F1 Fast Lap Challenge mitfahren.</p>"
         "<p>Die offizielle Aufnahme in den Verein ist davon getrennt und erfolgt erst nach einer freigeschalteten Mitgliedschaft.</p>"
         "<p>Viel Erfolg!</p>",
     )
@@ -207,7 +207,7 @@ def tpl_email_verification(display_name: str, verification_url: str) -> tuple[st
         "E-Mail-Adresse bestätigen",
         f"<p>Hallo {display_name or 'Lion'},</p>"
         "<p>bestätige bitte deine E-Mail-Adresse, bevor du dich anmeldest. Der Link ist 24 Stunden gültig.</p>"
-        "<p>Falls du den Account nicht erstellt hast, kannst du diese Nachricht ignorieren.</p>",
+        "<p>Falls du das Konto nicht erstellt hast, kannst du diese Nachricht ignorieren.</p>",
         "E-Mail bestätigen", verification_url,
     )
 
@@ -226,9 +226,9 @@ def tpl_password_reset(reset_url: str) -> tuple[str, str]:
 def tpl_user_invite(display_name: str, invite_url: str, invited_by: str = "") -> tuple[str, str]:
     byline = f"<p>Die Einladung wurde von <strong>{invited_by}</strong> erstellt.</p>" if invited_by else ""
     return "Einladung zu THE LION SQUAD - eSPORTS", _wrap(
-        "Account aktivieren",
+        "Konto aktivieren",
         f"<p>Hallo {display_name or 'Lion'},</p>"
-        "<p>für dich wurde ein Account auf der Website von <strong>THE LION SQUAD - eSPORTS</strong> angelegt.</p>"
+        "<p>für dich wurde ein Konto auf der Website von <strong>THE LION SQUAD - eSPORTS</strong> angelegt.</p>"
         f"{byline}"
         "<p>Klicke auf den Button, vergib dein eigenes Passwort und schließe die Einrichtung ab. Der Link ist 7 Tage gültig.</p>",
         "Passwort erstellen", invite_url,
@@ -450,7 +450,7 @@ def tpl_membership_deactivated(display_name: str) -> tuple[str, str]:
     return "Deine Mitgliedschaft wurde deaktiviert", _wrap(
         "Mitgliedschaft deaktiviert",
         f"<p>Hallo {display_name or 'Löwe'},</p>"
-        "<p>deine offizielle Vereinsmitgliedschaft wurde deaktiviert. Dein Account bleibt als Community-Account aktiv und du kannst weiterhin an öffentlichen Turnieren teilnehmen.</p>"
+        "<p>deine offizielle Vereinsmitgliedschaft wurde deaktiviert. Dein Konto bleibt als Community-Konto aktiv und du kannst weiterhin an öffentlichen Turnieren teilnehmen.</p>"
         "<p>Bei Fragen melde dich jederzeit beim Vorstand.</p>",
     )
 

@@ -96,7 +96,7 @@ export function LevelHeader({ level, earnedPercent, evaluating, onEvaluate, onLe
       <View style={styles.headRow}>
         <Ring percent={earnedPercent} />
         <View style={styles.flex}>
-          <Kicker color={PURPLE}>Account-Level & Erfolge</Kicker>
+          <Kicker color={PURPLE}>Konto-Level & Erfolge</Kicker>
           <Text style={styles.title}>Deine Erfolge</Text>
           {lvl.title ? (
             <View style={styles.levelRow}>

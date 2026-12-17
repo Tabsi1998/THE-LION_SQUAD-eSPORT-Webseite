@@ -263,7 +263,7 @@ export function LoginScreen({ navigation }: Props) {
               </>
             ) : null}
             <Pressable onPress={() => navigation.navigate("Register")} style={styles.linkWrap}>
-              <Text style={styles.link}>Noch keinen Account? Registrieren</Text>
+              <Text style={styles.link}>Noch kein Konto? Registrieren</Text>
             </Pressable>
           </Card>
         </ScrollView>

@@ -28,7 +28,7 @@ test("E-Mail noch nicht bestätigt: am Kennzeichen des Servers erkannt, sonst ni
   expect(needsEmailVerification(failure(403, "E-Mail-Adresse noch nicht bestätigt. Bitte …", { "x-auth-error": "email_verification_required" }))).toBe(true);
   // Wie im Web: auch am Anfang des Satzes, falls ein Proxy den Header schluckt.
   expect(needsEmailVerification(failure(403, "E-Mail-Adresse noch nicht bestätigt. Bitte fordere einen Link an."))).toBe(true);
-  expect(needsEmailVerification(failure(403, "Account gesperrt"))).toBe(false);
+  expect(needsEmailVerification(failure(403, "Konto gesperrt", { "x-auth-error": "account_banned" }))).toBe(false);
   expect(needsEmailVerification(failure(401, "Ungültige Zugangsdaten"))).toBe(false);
   expect(needsEmailVerification(new Error("Netz"))).toBe(false);
   expect(needsEmailVerification(null)).toBe(false);

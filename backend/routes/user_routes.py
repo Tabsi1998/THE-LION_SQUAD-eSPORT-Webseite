@@ -1409,7 +1409,7 @@ async def rights_history(user_id: str, me: dict = Depends(require_area("club")))
 async def delete_user(user_id: str, me: dict = Depends(require_super())):
     db = get_db()
     if user_id == me["id"]:
-        raise HTTPException(status_code=400, detail="Nutze für den eigenen Account die Datenschutzseite.")
+        raise HTTPException(status_code=400, detail="Nutze für dein eigenes Konto die Datenschutzseite.")
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "role": 1})
     if not user:
         raise HTTPException(status_code=404, detail="Nutzer nicht gefunden")

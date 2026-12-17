@@ -1,0 +1,22 @@
+{
+  "_info": "Ein Wort je Sache (#1238, #2477): die Wortliste für Website, Server (Meldungen, Mails) und App. frontend/src/lib/words.js hält dieselben Werte; je Seite prüft ein Wächter die sichtbaren Texte gegen „avoid“: frontend/src/lib/words.test.js, backend/tests/test_words_unit.py, mobile/src/lib/words.test.ts.",
+  "words": {
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "account": "Konto",
+    "createAccount": "Konto erstellen",
+    "register": "Registrieren",
+    "achievements": "Erfolge",
+    "joinClub": "Mitglied werden"
+  },
+  "avoid": {
+    "Login": "Anmeldung bzw. Anmelden",
+    "Einloggen": "Anmelden",
+    "einloggen": "anmelden",
+    "Account": "Konto",
+    "Accounts": "Konten",
+    "Public Event": "Öffentliches Event",
+    "Team-Captain": "Captain (Liga) bzw. Teamleitung",
+    "Team-Captains": "Captains (Liga) bzw. Teamleitungen"
+  }
+}

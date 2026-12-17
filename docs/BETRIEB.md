@@ -258,7 +258,7 @@ und/oder per **E-Mail** an die eingetragenen Empfänger geht.
 | Hintergrundjob abgebrochen | ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) bricht mit einem Fehler ab |
 | Dolibarr-Abgleich rot | der Abgleich mit der Mitgliederverwaltung schlägt fehl. Schlüssel, Rechte oder ungültige Antwort melden sich sofort; nicht erreichbar (Netz, Zeitüberschreitung, 5xx) erst nach der eingestellten Zahl gescheiterter Abgleiche in Folge (**Dolibarr-Alarm nach gescheiterten Abgleichen in Folge**, Vorgabe 3, also rund 30 Minuten). Je Ausfall eine Meldung; beim ersten gelungenen Abgleich danach kommt „Dolibarr wieder erreichbar“ (#3123) |
 | Discord-Bot offline | der Bot ist eingeschaltet, kommt aber nicht mehr auf den Server |
-| App: kritischer Fehler | die LionsAPP meldet einen kritischen Fehler (Absturz, Login, Push) |
+| App: kritischer Fehler | die LionsAPP meldet einen kritischen Fehler (Absturz, Anmeldung, Push) |
 | Turnierabschluss unvollständig | beim Veröffentlichen der Ergebnisse ist ein Schritt gescheitert (Jahreswertung, Auszeichnungen, Erfolge, Gewinne) – beim Turnier **Abschluss nachholen** tippen (#2460) |
 | Häufung von Fehlern | eine Fehlergruppe **des Servers** tritt im Zeitfenster öfter auf als die Schwelle (Vorgabe 20 in 10 Minuten) – genau eine Warnung je Fenster, dazu die Sperrfrist je Gruppe. Häufungen aus Website und App melden sich nie sofort, sie stehen nur in der Tageszusammenfassung (#1657) |
 | Tageszusammenfassung | einmal am Tag ab der eingestellten Stunde (Vorgabe 8 Uhr Wien): aktive und neue Fehlergruppen der letzten 24 Stunden, die häufigsten fünf, offene Gruppen, Ausfälle und die Häufungen aus Website und App. An ruhigen Tagen nichts; je Tag höchstens eine (#1657) |

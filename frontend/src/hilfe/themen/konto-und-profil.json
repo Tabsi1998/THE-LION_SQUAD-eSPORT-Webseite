@@ -24,7 +24,7 @@
         {
           "id": "zustimmen",
           "titel": "Zustimmen und Konto erstellen",
-          "text": "Hake Datenschutz und Nutzungsbedingungen an. Tippe dann auf Account erstellen.",
+          "text": "Hake Datenschutz und Nutzungsbedingungen an. Tippe dann auf Registrieren.",
           "hinweis": "Discord, Geburtsdatum und Geschlecht sind freiwillig. Du kannst sie auch später im Profil eintragen.",
           "bild": true,
           "clip": true
@@ -32,7 +32,7 @@
         {
           "id": "email-bestaetigen",
           "titel": "E-Mail bestätigen",
-          "text": "Du bekommst eine E-Mail mit einem Link. Öffne den Link. Danach kannst du dich einloggen.",
+          "text": "Du bekommst eine E-Mail mit einem Link. Öffne den Link. Danach kannst du dich anmelden.",
           "hinweis": "Keine E-Mail da? Schau im Spam-Ordner nach. Auf derselben Seite kannst du den Link neu anfordern.",
           "bild": true
         }
