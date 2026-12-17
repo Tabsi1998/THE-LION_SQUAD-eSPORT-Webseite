@@ -123,7 +123,7 @@ function PeopleTab({ initialPerson = null }) {
                     {row.open_appeal && <span className="tls-type-label text-warn">Einspruch</span>}
                     {row.protected && !row.open_appeal && <span className="tls-type-label text-white/45" data-testid={`people-protected-${row.user.username}`}>Admin-Konto</span>}
                   </div>
-                  <div className="tls-type-small text-white/50">{row.active_strikes} Treffer{row.active ? ` · ${row.active.label}` : ""}</div>
+                  <div className="tls-type-small text-white/50">{row.active_strikes} Treffer{row.active ? ` · ${row.active.label}` : ""}{row.discord ? ` · ${row.discord} Discord` : ""}</div>
                 </button>
               </li>
             ))}
@@ -216,6 +216,19 @@ function PeopleTab({ initialPerson = null }) {
               )}
             </div>
           </div>
+          {detail.discord?.length > 0 && (
+            <div className="border border-white/10 bg-[#121212] rounded-sm p-4" data-testid="people-discord">
+              <div className="tls-type-label text-white/60 mb-2">Discord</div>
+              <ul className="space-y-1 tls-type-small">
+                {detail.discord.map((entry) => (
+                  <li key={entry.id} data-testid={`people-discord-${entry.id}`}>
+                    <span className="text-white/45 tls-type-small">{formatMoment(entry.created_at)}</span> · {entry.label}{entry.guild_name ? ` · ${entry.guild_name}` : ""}{entry.until ? ` · bis ${formatMoment(entry.until)}` : ""}{entry.actor_name ? ` · durch ${entry.actor_name}` : ""}{entry.reason ? ` · ${entry.reason}` : ""}
+                  </li>
+                ))}
+              </ul>
+              <p className="tls-type-small text-quiet mt-2">Aus dem Moderations-Protokoll des Bots; nach zwei Jahren gelöscht.</p>
+            </div>
+          )}
           {detail.reports.length > 0 && (
             <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
               <div className="tls-type-label text-white/60 mb-2">Meldungen gegen die Person</div>

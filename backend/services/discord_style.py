@@ -153,13 +153,15 @@ async def reset_style(db) -> None:
 
 def apply_style(embed: dict | None, logo: str | None = None, *, now=None, style: dict | None = None) -> dict | None:
     """Das Embed im Vereinsstil - eine Kopie, das Original bleibt unverändert. ``style`` aus ``resolved_style``
-    (eingestellte Akzentfarbe, Fußzeile, Bild); ohne gilt der Standard mit ``logo``."""
+    (eingestellte Akzentfarbe, Fußzeile, Bild); ohne gilt der Standard mit ``logo``. ``compact`` im Embed (#2254,
+    Moderations-Protokoll): ohne Vorschaubild, damit 500 Meldungen im Monat schmal bleiben."""
     if not isinstance(embed, dict):
         return embed
     accent = style["accent"] if style else ACCENT
     footer_name = style["footer"] if style else FOOTER_TEXT
     logo = (style or {}).get("image") or logo
     out = copy.deepcopy(embed)
+    compact = bool(out.pop("compact", False))
     color = out.get("color")
     if color is None or color == "" or is_legacy_brand(color) or color == ACCENT:
         out["color"] = accent
@@ -169,7 +171,7 @@ def apply_style(embed: dict | None, logo: str | None = None, *, now=None, style:
         footer["icon_url"] = logo
     out["footer"] = footer
     thumbnail = out.get("thumbnail") if isinstance(out.get("thumbnail"), dict) else {}
-    if logo and not thumbnail.get("url"):
+    if logo and not thumbnail.get("url") and not compact:
         out["thumbnail"] = {"url": logo}
     if not out.get("timestamp"):
         out["timestamp"] = (now or now_utc()).isoformat()
