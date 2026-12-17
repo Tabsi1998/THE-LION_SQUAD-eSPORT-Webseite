@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.160.0 (17.12.2026)
+
+### Neu
+
+* Änderungsstrom über Prozesse hinweg (Teil 2 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) (#3170)
+* Moderations-Protokoll je Server durch den Webseiten-Bot (#3172)
+
 ## 1.159.0 (17.12.2026)
 
 ### Neu
