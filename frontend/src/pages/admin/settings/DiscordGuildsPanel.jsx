@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { gamePageUrl } from "@/lib/gameForm";
+import { DiscordMessagePreview } from "@/components/tls/DiscordMessagePreview";
 
 // Server-Verzeichnis (#624, Discord VI): ein Bot, mehrere Server. Der Hauptserver bekommt alle Meldungen wie bisher;
 // weitere Server (etwa je Spiel) erscheinen, sobald der Bot dort ist - ausgeschaltet, bis du sie einschaltest. Je
@@ -112,6 +113,133 @@ export function GuildModlog({ guild, onSave, busy }) {
           className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">
           Protokoll speichern
         </button>
+      )}
+    </div>
+  );
+}
+
+/** Begrüßung je Server (#2253, MEE6 ablösen Teil 2): im Kanal, als Direktnachricht oder beides, Abschied optional.
+ * Karte im Vereinsstil (Gestaltung → Begrüßung), der Text je Server hier. Vorschau mit und ohne verknüpftes Konto. */
+export function GuildGreeting({ guild, onSave, busy }) {
+  const saved = guild.greeting || {};
+  const id = guild.guild_id;
+  const [list, setList] = useState(null);
+  const [draft, setDraft] = useState(() => ({
+    channel: !!saved.channel, dm: !!saved.dm, farewell: !!saved.farewell, channel_id: saved.channel_id || "",
+    text: saved.custom_text ? saved.text : "", farewell_text: saved.custom_farewell ? saved.farewell_text : "",
+  }));
+  const [preview, setPreview] = useState(null);
+  const [working, setWorking] = useState("");
+  useEffect(() => {
+    let alive = true;
+    api.get(`/settings/discord/guilds/${id}/channels`).then(({ data }) => alive && setList(data || { channels: [] })).catch(() => alive && setList({ channels: [] }));
+    return () => { alive = false; };
+  }, [id]);
+  const channels = list?.channels || [];
+  const set = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
+  const changed = ["channel", "dm", "farewell"].some((key) => draft[key] !== !!saved[key])
+    || draft.channel_id !== (saved.channel_id || "")
+    || draft.text !== (saved.custom_text ? saved.text : "")
+    || draft.farewell_text !== (saved.custom_farewell ? saved.farewell_text : "");
+  const needsChannel = (draft.channel || draft.farewell) && !draft.channel_id;
+  const max = saved.max_length || 1000;
+  const show = async (kind, linked) => {
+    setWorking(`preview-${kind}-${linked ? "linked" : "new"}`);
+    try {
+      const { data } = await api.post(`/settings/discord/guilds/${id}/greeting/preview`,
+        { kind, linked, text: kind === "farewell" ? draft.farewell_text : draft.text });
+      setPreview({ ...data, label: kind === "farewell" ? "Abschied" : linked ? "Begrüßung – Konto verknüpft" : "Begrüßung – ohne Konto" });
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setWorking("");
+    }
+  };
+  const sendTest = async (kind) => {
+    setWorking(`test-${kind}`);
+    try {
+      const { data } = await api.post(`/settings/discord/guilds/${id}/greeting/test`,
+        { kind, text: kind === "farewell" ? draft.farewell_text : draft.text });
+      if (data?.ok) toast.success(kind === "farewell" ? "Abschied als Direktnachricht an dich gesendet." : "Begrüßung als Direktnachricht an dich gesendet.");
+      else toast.error(`Nicht gesendet: ${data?.error || data?.reason || "unbekannt"}`);
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setWorking("");
+    }
+  };
+  const off = busy || !!working;
+  return (
+    <div className="space-y-2" data-testid={`discord-guild-${id}-greeting`}>
+      <div className="tls-type-label text-white/45">Begrüßung</div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small text-white/70">
+        {[["channel", "Im Kanal"], ["dm", "Als Direktnachricht"], ["farewell", "Abschied im Kanal"]].map(([key, label]) => (
+          <label key={key} className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={draft[key]} disabled={off} className="accent-[#5865F2]" data-testid={`discord-guild-${id}-greeting-${key}`}
+              onChange={(event) => set(key, event.target.checked)} />
+            {label}
+          </label>
+        ))}
+      </div>
+      {(draft.channel || draft.farewell) && (
+        <label className="tls-type-small text-white/60 space-y-1 block max-w-sm">
+          <span>Kanal</span>
+          <select value={draft.channel_id} onChange={(event) => set("channel_id", event.target.value)} data-testid={`discord-guild-${id}-greeting-channel-id`}
+            className="w-full bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-sm">
+            <option value="">– Kanal wählen –</option>
+            {(draft.channel_id && !channels.some((channel) => channel.id === draft.channel_id) ? [{ id: draft.channel_id, name: `Kanal-ID ${draft.channel_id}`, can_send: true }] : [])
+              .concat(channels).map((channel) => (
+                <option key={channel.id} value={channel.id} disabled={!channel.can_send}>#{channel.name}{channel.can_send ? "" : " – Bot darf hier nicht schreiben"}</option>
+              ))}
+          </select>
+        </label>
+      )}
+      {(draft.channel || draft.dm) && (
+        <label className="tls-type-small text-white/60 space-y-1 block">
+          <span>Text der Begrüßung (leer = Vorlage)</span>
+          <textarea value={draft.text} onChange={(event) => set("text", event.target.value)} rows={3} maxLength={max} placeholder={saved.default_text}
+            data-testid={`discord-guild-${id}-greeting-text`} className="w-full bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-sm" />
+        </label>
+      )}
+      {draft.farewell && (
+        <label className="tls-type-small text-white/60 space-y-1 block">
+          <span>Text des Abschieds (leer = Vorlage)</span>
+          <textarea value={draft.farewell_text} onChange={(event) => set("farewell_text", event.target.value)} rows={2} maxLength={max} placeholder={saved.default_farewell}
+            data-testid={`discord-guild-${id}-greeting-farewell-text`} className="w-full bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-sm" />
+        </label>
+      )}
+      <p className="tls-type-small text-quiet">
+        Platzhalter: <code>{"{user}"}</code> (Erwähnung, pingt nicht), <code>{"{name}"}</code>, <code>{"{server}"}</code>, <code>{"{anzahl}"}</code>, <code>{"{emoji:name}"}</code>.
+        Bots werden nicht begrüßt, wer binnen zehn Minuten wiederkommt, nicht doppelt. Darunter stehen immer „Kanäle & Rollen“ und „Konto verknüpfen“ –
+        bei verknüpften Konten Löwenrang und Vereinsrolle. Das Aussehen der Karte steht unter Gestaltung → Begrüßung.
+      </p>
+      {needsChannel && <p className="tls-type-small text-warn" data-testid={`discord-guild-${id}-greeting-needs-channel`}>Für den Kanal erst einen Kanal wählen.</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {changed && (
+          <button type="button" disabled={off || needsChannel} data-testid={`discord-guild-${id}-greeting-save`}
+            onClick={() => onSave({ channel: draft.channel, dm: draft.dm, farewell: draft.farewell, channel_id: draft.channel_id, text: draft.text, farewell_text: draft.farewell_text })}
+            className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">
+            Begrüßung speichern
+          </button>
+        )}
+        <button type="button" disabled={off} onClick={() => show("welcome", false)} data-testid={`discord-guild-${id}-greeting-preview`}
+          className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm disabled:opacity-40">Vorschau</button>
+        <button type="button" disabled={off} onClick={() => show("welcome", true)} data-testid={`discord-guild-${id}-greeting-preview-linked`}
+          className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm disabled:opacity-40">Vorschau verknüpft</button>
+        {draft.farewell && (
+          <button type="button" disabled={off} onClick={() => show("farewell", false)} data-testid={`discord-guild-${id}-greeting-preview-farewell`}
+            className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm disabled:opacity-40">Vorschau Abschied</button>
+        )}
+        <button type="button" disabled={off} onClick={() => sendTest("welcome")} data-testid={`discord-guild-${id}-greeting-test`}
+          className="px-3 py-1.5 border border-[#5865F2]/60 text-[#b8c0ff] tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-40">
+          <Send className="w-3 h-3" /> An mich senden
+        </button>
+      </div>
+      {preview?.embed && (
+        <div className="space-y-1">
+          <div className="tls-type-small text-quiet">{preview.label}</div>
+          <DiscordMessagePreview embed={preview.embed} buttons={preview.buttons} testId={`discord-guild-${id}-greeting-message`} />
+        </div>
       )}
     </div>
   );
@@ -375,6 +503,10 @@ export function DiscordGuildsPanel() {
                 )}
                 {!guild.left_at && (guild.role === "main" || guild.enabled) && (
                   <GuildModlog guild={guild} busy={!!busy} onSave={(modlog) => patch(guild, { modlog }, modlog.channel_id ? "Protokoll gespeichert." : "Protokoll für diesen Server aus.")} />
+                )}
+                {!guild.left_at && (guild.role === "main" || guild.enabled) && (
+                  <GuildGreeting guild={guild} busy={!!busy} onSave={(greeting) => patch(guild, { greeting },
+                    greeting.channel || greeting.dm ? "Begrüßung gespeichert." : "Begrüßung für diesen Server aus.")} />
                 )}
                 {guild.role !== "main" && !guild.left_at && (
                   <GuildChannels guild={guild} busy={!!busy} onSave={(channels) => patch(guild, { channels }, "Kanäle gespeichert.")} />

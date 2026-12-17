@@ -43,6 +43,7 @@ es gibt keinen eigenen Container und nichts in der `.env`.
 | **Gestaltung** | Aussehen der Stream-Meldungen und Einbettungen frei gestalten – mit Live-Vorschau | Reiter „Gestaltung“ | Standard-Design |
 | **Discord-Termine** | Jedes öffentliche Event und Turnier als Discord-Event mit „Interessiert“-Knopf | Reiter „Einbettungen & Termine“ | aus |
 | **Willkommensnachricht** | Wer neu auf den Server kommt, bekommt eine Direktnachricht mit „Anmelden“ und „Konto verknüpfen“ | Reiter „Willkommen“ | aus |
+| **Begrüßung je Server** | Karte im Vereinsstil im Kanal, als Direktnachricht oder beides, optional Abschied – statt MEE6 | Reiter „Server“ → Begrüßung | aus |
 | **Rollen** | Mitglied, Vorstand, Turnierleitung werden automatisch vergeben und entzogen | Reiter „Bot & Aktivität“ | an, sobald der Bot verbunden ist |
 | **Befehle** | `/naechstes-event`, `/turniere`, `/rangliste`, `/bracket`, `/wer-streamt`, `/meine-erfolge`, `/mitglied`, `/verknuepfen`, `/status` | – | an |
 | **Aktivität zählen** | Jede Nachricht eines verknüpften Mitglieds zählt für die Erfolge „Discord-Aktiv“ – nie der Inhalt | Reiter „Bot & Aktivität“ | an |
@@ -394,6 +395,20 @@ Server er beitritt.
 - „Vorschau“ und „An mich senden“ zum Prüfen; **aus**, bis ihr den Text geprüft habt.
 - Lässt jemand keine Direktnachrichten zu, passiert nichts.
 
+**Begrüßung je Server (statt MEE6).** Im Reiter „Server“ hat jeder Server den Abschnitt „Begrüßung“:
+
+- **Im Kanal**, **Als Direktnachricht** oder beides; **Abschied im Kanal** optional. Für Kanal und Abschied einen
+  Kanal wählen.
+- Eigener Text je Server mit `{user}` (Erwähnung, pingt nicht), `{name}`, `{server}`, `{anzahl}` und
+  `{emoji:name}`. Leer heißt: der Standardtext.
+- Darunter stehen immer „Kanäle & Rollen“ und „Konto verknüpfen“. Wer schon verknüpft ist, sieht stattdessen
+  seinen Löwenrang und seine Vereinsrolle.
+- Kein Ping an @everyone, keine Begrüßung für Bots, wer binnen zehn Minuten wiederkommt, wird nicht doppelt begrüßt.
+- „Vorschau“, „Vorschau verknüpft“, „Vorschau Abschied“ und „An mich senden“ zum Prüfen. Das Aussehen der Karte
+  ändert ihr unter Gestaltung → Begrüßung.
+- Ist die Direktnachricht an einem Server an, kommt dort die Willkommensnachricht oben nicht zusätzlich.
+- Läuft sie eine Woche parallel zu MEE6 sauber, kann die Begrüßung in MEE6 aus.
+
 ### 4.7 Befehle
 
 Tippt man `/` auf dem Hauptserver oder einem eingeschalteten Spielserver, erscheinen die Befehle des
@@ -588,6 +603,7 @@ Ein Bot kann auf beliebig vielen Servern sein – **ein zweiter Bot ist nie nöt
 | Spiel-Rollen (z. B. „CoD-Spieler“) | alle Spiele | die Spiele dieses Servers (2.3) |
 | Befehle (`/turniere` …) | ja | ja, sobald eingeschaltet – mit seinen Spielen als Vorgabe (4.7) |
 | Willkommensnachricht | ja | ja (einmal je Person, egal über welchen Server) |
+| Begrüßung je Server (Kanal, DM, Abschied) | ja, sobald eingeschaltet (4.6) | ja, sobald eingeschaltet (4.6) |
 | Aktivität zählen | ja | ja |
 | Auf der Website gezeigt | im Footer und auf der Kontaktseite | bei seinen Spielen („Über uns“), auf Turnierseiten, im Mitgliederbereich |
 
