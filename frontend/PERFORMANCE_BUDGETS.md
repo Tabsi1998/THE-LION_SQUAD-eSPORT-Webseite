@@ -1,6 +1,6 @@
 # Frontend Performance Budgets
 
-Stand: 2026-11-15 (Bundle-Abschnitt, #936); übrige Abschnitte 2026-06-01
+Stand: 2026-12-17 (Bundle-Abschnitt, #2417); übrige Abschnitte 2026-06-01
 
 Diese Budgets gelten fuer die oeffentliche Website und sollen bei groesseren UI-, SEO- oder Medien-Aenderungen geprueft werden.
 
@@ -55,10 +55,10 @@ dazwischen fängt gewöhnliches Wachstum ab, ohne dass jede Kleinigkeit die CI r
 Baustein unbemerkt durch. Nach jedem Abspeck-Schritt werden Ist-Wert, Ziel und Grenze hier nachgezogen (die Grenze
 etwa 2–3 % über dem neuen Ist-Wert), damit Gewonnenes nicht still wieder verloren geht.
 
-| | Ist (16.12.2026, #3119) | Ziel (Warnung) | Grenze (Fehler) |
+| | Ist (17.12.2026, #2417) | Ziel (Warnung) | Grenze (Fehler) |
 | --- | --- | --- | --- |
-| Start-JS gzip | 289.464 Bytes | 290.000 Bytes | 295.000 Bytes (seit #2650, vorher 305.000) |
-| Start-CSS gzip | 58.081 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
+| Start-JS gzip | 274.498 Bytes | 290.000 Bytes | 295.000 Bytes (seit #2650, vorher 305.000) |
+| Start-CSS gzip | 59.145 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
 
 <!-- goal:startup-js-gzip 290000 -->
 <!-- budget:startup-js-gzip 295000 -->
@@ -139,14 +139,26 @@ die ganze `lib/leagueApplications` und das Liga-CSS (`league.css`) in den Start.
 `lib/leagueHome` für „Nächste Termine“ braucht, liegt dafür in `lib/leagueSeats.js`. Das Liga-CSS kommt seitdem mit
 jeder Seite, die `LeagueLook` lädt (Ligaseiten, Verwaltung der Liga, der Hinweis selbst).
 
+### Messung 17.12.2026 (#2417, framer-motion 15)
+
+| | vorher (main ff376cee, framer-motion 12.43) | nur Paket angehoben | nachher |
+| --- | --- | --- | --- |
+| Start-JS gzip (Stufe 9) | 290.731 Bytes in 46 Dateien | 299.260 Bytes in 46 Dateien (über der Grenze) | 274.498 Bytes in 48 Dateien |
+| alle JS-Dateien gzip | 3.307.417 Bytes | 3.324.158 Bytes | 3.327.303 Bytes |
+
+In framer-motion 15 ist der Satz `domAnimation` rund 8 KB gzip größer (Beschleunigung über WAAPI). Er lädt darum nicht
+mehr mit dem Start: `PublicLayout` gibt `LazyMotion` eine Funktion, die `lib/motionFeatures.js` per `import()` holt.
+Er lädt gleich nach dem ersten Zeichnen; wer das Handy-Menü davor öffnet, sieht es ohne Gleiten.
+
 ### Bewusste Ausnahmen im Start
 
 Diese Teile stehen absichtlich im Start (gzip, gerundet):
 
 - `react-dom`/`react` (rund 67 KB): ohne geht nichts.
-- `framer-motion` (rund 27 KB, seit #2511 nur der kleine Satz `domAnimation`): Das Handy-Menü nutzt `m` mit `LazyMotion`.
-  Ziehen und Layout-Bewegung (Projection, rund 12 KB) laden erst mit Seiten, die `motion` selbst importieren. Im Start
-  bitte kein volles `motion` - sonst kommen sie zurück.
+- `framer-motion` (rund 9 KB, seit #2417 nur `m`, `LazyMotion`, `MotionConfig` und `AnimatePresence`): Das Handy-Menü
+  nutzt `m` mit `LazyMotion`, den Satz `domAnimation` lädt es nach (`lib/motionFeatures.js`, seit #2511 war er im Start).
+  Ziehen und Layout-Bewegung (Projection) laden erst mit Seiten, die `motion` selbst importieren. Im Start bitte kein
+  volles `motion` und kein statisches `domAnimation` - sonst kommen sie zurück.
 - `axios` samt `lib/api.js` (rund 24 KB): jede Seite lädt Daten darüber.
 - `react-router` (rund 14 KB) und `sonner` (rund 9 KB, Hinweise).
 - Startseite (`HomePage` mit ihren Abschnitten) und `PublicLayout`: bleiben im Start, damit `/` ohne zusätzliche Runde

@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 // Nur `m` mit dem kleinen Satz domAnimation (#2511): Das Handy-Menü blendet und gleitet nur. Das volle `motion` zöge Ziehen
 // und Layout-Bewegung (Projection) in den Start, obwohl sie erst Seiten brauchen, die ohnehin nachgeladen werden.
-import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from "framer-motion";
+import { AnimatePresence, LazyMotion, MotionConfig, m } from "framer-motion";
 import { SOCIAL_ICONS, socialIconFor, socialInk } from "@/lib/socialIcons";
 import { motionTransition } from "@/lib/motion";
 import { takeTransitionShown, transitionPending } from "@/lib/viewTransition";
@@ -40,6 +40,9 @@ import { RouteProgress } from "@/components/tls/RouteProgress";
 import { useMobileMenu } from "@/lib/mobileMenu";
 import { lazyPage } from "@/lib/chunkReload";
 import { OptionalBoundary } from "@/components/tls/OptionalBoundary";
+
+// Features erst nach dem Start nachladen (#2417): framer-motion 15 hat domAnimation um rund 8 kB gzip vergrößert.
+const loadMotionFeatures = () => import("@/lib/motionFeatures").then((module) => module.default);
 
 // Die Glocke gibt es nur angemeldet (#936): samt Liste, Abzeichen und Kronen-Abgleich lädt sie erst dann und hält bis
 // dahin ihren Platz frei (gleich groß wie der Knopf), damit die Kopfzeile nicht springt. Derselbe Platzhalter bleibt
@@ -195,7 +198,7 @@ export function PublicLayout({ children }) {
         {/* Handy-Menü (#1072): gleitet herein und hinaus; mit „Bewegung reduzieren“ blendet es nur. Es liegt über dem
             Inhalt (absolut unter der Leiste), statt den Kopf zu vergrößern: so springt die Seite beim Öffnen nicht, und
             Saison-Deko, die an der Kopfzeile hängt, bleibt an ihrem Platz und verschwindet unter dem Menü. */}
-        <LazyMotion features={domAnimation}>
+        <LazyMotion features={loadMotionFeatures}>
         <MotionConfig reducedMotion="user">
         <AnimatePresence initial={false}>
         {mobileOpen && (
