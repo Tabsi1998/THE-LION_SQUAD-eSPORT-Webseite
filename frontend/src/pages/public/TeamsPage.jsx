@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
 import { nameWrapClass } from "@/lib/headName";
@@ -12,10 +11,8 @@ import { TourButton } from "@/components/tls/TourButton";
 import { Reveal } from "@/components/tls/Reveal";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { ImageUpload } from "@/components/tls/ImageUpload";
-import { MentionTextarea } from "@/components/tls/MentionTextarea";
-import { MentionText } from "@/components/tls/MentionText";
-import { ChatAttachButton, ChatAttachmentDrafts, ChatMessageAttachments, useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
-import { ChatMessageSticker, ChatStickerButton, ChatStickerPicker } from "@/components/tls/ChatStickers";
+import { useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
+import { GroupChat } from "@/components/tls/GroupChat";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { LevelAvatarFrame } from "@/components/tls/LevelAvatarFrame";
@@ -25,7 +22,7 @@ import { useChatRead } from "@/hooks/useChats";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { toast } from "sonner";
-import { Crown, Edit, Lock, MessageSquare, Plus, Search, Send, Shield, ShieldCheck, Star, Swords, TrendingUp, Trophy, Users, UserPlus, Zap } from "lucide-react";
+import { Crown, Edit, Lock, Plus, Search, Shield, ShieldCheck, Star, Swords, TrendingUp, Trophy, Users, UserPlus, Zap } from "lucide-react";
 import { AwardBanner } from "@/components/tls/AwardBanner";
 import { RewardChip } from "@/components/tls/rewards/RewardChip";
 import { EmblemRow, TrophyCabinet } from "@/components/tls/rewards/TrophyCabinet";
@@ -53,7 +50,6 @@ import { LeagueOverallStanding } from "@/components/tls/league/LeagueOverallStan
 import { LeagueSeasonLine } from "@/components/tls/league/LeagueSeasonLine";
 import { LeagueMomentHint } from "@/components/tls/league/LeagueMomentHint";
 import { ShortCaps } from "@/components/tls/ShortCaps";
-import { When } from "@/components/tls/When";
 import { BreakableName } from "@/components/tls/BreakableName";
 
 const TEAM_TAB_ALIASES = { awards: "trophies", trophies: "trophies", trophaeen: "trophies", overview: "overview" };
@@ -623,9 +619,7 @@ function TeamChat({ team, user }) {
   const [text, setText] = useState("");
   const { submitting: loading, submitOnce } = useSubmissionGuard();
   const [sendError, setSendError] = useState("");
-  const scrollRef = useRef(null);
   const attachments = useChatAttachmentDrafts();
-  const [stickersOpen, setStickersOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -640,11 +634,6 @@ function TeamChat({ team, user }) {
   useLiveRefresh(load, ["teams"], { fallbackMs: 8000 });
   // Gelesen (#1148): beim Öffnen und bei jeder neuen Nachricht - die Zahl unter Community → Chats geht überall weg.
   useChatRead("team", team.id, messages, Boolean(user));
-
-  useEffect(() => {
-    const box = scrollRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [messages.length]);
 
   const send = async () => {
     const message = text.trim();
@@ -668,70 +657,37 @@ function TeamChat({ team, user }) {
     const attempt = await submitOnce(async () => {
       const { data } = await api.post(`/teams/${team.id}/chat`, { sticker_id: sticker.id });
       setMessages((rows) => [...rows, data]);
-      setStickersOpen(false);
     });
     if (attempt.started && attempt.error) {
       const messageText = formatRequestError(attempt.error, "Sticker konnte nicht gesendet werden.");
       setSendError(messageText);
       toast.error(messageText);
+      return false;
     }
+    return attempt.started;
   };
 
+  // Gemeinsame Ansicht der Gruppen-Chats (#2640): am Handy als Vollbild, fremde Nachrichten lassen sich melden.
   return (
-    <section data-testid="team-chat">
-      <h2 className="tls-type-section mb-4 flex items-center gap-2">
-        <MessageSquare className="w-4 h-4 text-brand" /> Team-Chat
-      </h2>
-      <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
-        <div ref={scrollRef} className="max-h-96 overflow-y-auto p-4 space-y-3">
-          {messages.map((message) => {
-            const mine = message.user_id === user?.id;
-            return (
-              <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] border rounded-sm px-3 py-2 ${mine ? "border-brand/40 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"}`}>
-                  <div className="flex items-center gap-2 tls-type-small text-quiet">
-                    <span className={mine ? "text-brand" : "text-white/55"}>{message.author?.display_name || message.author?.username || "Benutzer"}</span>
-                    {message.created_at && <span><When value={message.created_at} /></span>}
-                  </div>
-                  {message.message && <div className="mt-1 whitespace-pre-wrap break-words tls-type-small text-white/85"><MentionText text={message.message} /></div>}
-                  <ChatMessageAttachments attachments={message.attachments} />
-                  <ChatMessageSticker sticker={message.sticker} />
-                  <ModerationStateBadge moderation={message.moderation} />
-                </div>
-              </div>
-            );
-          })}
-          {messages.length === 0 && <div className="text-center py-10 tls-type-small text-quiet">Noch keine Nachrichten im Team-Chat.</div>}
-        </div>
-        <ChatAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.remove} />
-        <ChatStickerPicker open={stickersOpen} onClose={() => setStickersOpen(false)} onPick={sendSticker} disabled={loading} />
-        <div className="border-t border-white/10 p-3 flex gap-2" onPaste={attachments.onPaste}>
-          <ChatAttachButton onFiles={attachments.addFiles} disabled={loading} testId="team-chat-attach" />
-          <ChatStickerButton open={stickersOpen} onToggle={() => setStickersOpen((value) => !value)} disabled={loading} testId="team-chat-stickers" />
-          <MentionTextarea
-            value={text}
-            onValueChange={(value) => { setText(value); setSendError(""); }}
-            scope="team"
-            scopeId={team.id}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
-            }}
-            rows={1}
-            maxLength={1500}
-            placeholder="Nachricht schreiben, mit @username erwähnen..."
-            className="flex-1 min-w-0"
-            textareaClassName="h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand"
-          />
-          <button type="button" onClick={send} disabled={loading || !attachments.canSend(text)} className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
-            <Send className="w-3.5 h-3.5" /> Senden
-          </button>
-        </div>
-        {sendError && <div className="border-t border-white/10 p-3"><AuthFormAlert id="team-chat-error">{sendError}</AuthFormAlert></div>}
-      </div>
-    </section>
+    <GroupChat
+      testId="team-chat"
+      title="Team-Chat"
+      subtitle={team.name || ""}
+      user={user}
+      messages={messages}
+      emptyText="Noch keine Nachrichten im Team-Chat."
+      text={text}
+      onTextChange={(value) => { setText(value); setSendError(""); }}
+      onSend={send}
+      onSendSticker={sendSticker}
+      attachments={attachments}
+      busy={loading}
+      sendError={sendError}
+      mentionScope="team"
+      mentionScopeId={team.id}
+      maxLength={1500}
+      placeholder="Nachricht schreiben, mit @username erwähnen..."
+    />
   );
 }
 

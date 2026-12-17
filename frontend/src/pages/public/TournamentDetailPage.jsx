@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
 import { PrintLink } from "@/components/tls/print/PrintLink";
 import { useParams, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, formatApiError, resolveMediaUrl } from "@/lib/api";
@@ -16,14 +15,12 @@ import { prefersReducedMotion } from "@/hooks/useLiveChanges";
 import { useChatRead } from "@/hooks/useChats";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { toast } from "sonner";
-import { Calendar, Users, Trophy, MapPin, Gamepad2, Radio, Zap, Flag, MessageSquare, Send, Handshake, ExternalLink } from "lucide-react";
+import { Calendar, Users, Trophy, MapPin, Gamepad2, Radio, Zap, Flag, Handshake, ExternalLink } from "lucide-react";
 import { PrizeList } from "@/components/tls/PrizeList";
 import { StreamEmbed } from "@/components/tls/StreamEmbed";
 import { TournamentLiveStreams } from "@/components/tls/tournament/TournamentLiveStreams";
-import { MentionTextarea } from "@/components/tls/MentionTextarea";
-import { MentionText } from "@/components/tls/MentionText";
-import { ChatAttachButton, ChatAttachmentDrafts, ChatMessageAttachments, useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
-import { ChatMessageSticker, ChatStickerButton, ChatStickerPicker } from "@/components/tls/ChatStickers";
+import { useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
+import { GroupChat } from "@/components/tls/GroupChat";
 import { getRegistrationState } from "@/lib/datetime";
 import { checkInState } from "@/lib/checkInTimes";
 import { tournamentIsOver } from "@/lib/afterEnd";
@@ -653,9 +650,7 @@ function TournamentChat({ tournament, user }) {
   const { submitting: loading, submitOnce } = useSubmissionGuard();
   const [blocked, setBlocked] = useState("");
   const [sendError, setSendError] = useState("");
-  const scrollRef = useRef(null);
   const attachments = useChatAttachmentDrafts();
-  const [stickersOpen, setStickersOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -673,13 +668,7 @@ function TournamentChat({ tournament, user }) {
   // Gelesen (#1148): beim Öffnen und bei jeder neuen Nachricht.
   useChatRead("tournament", tournament.id, messages, Boolean(user) && !blocked);
 
-  useEffect(() => {
-    const box = scrollRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [messages.length]);
-
-  const send = async (event) => {
-    event.preventDefault();
+  const send = async () => {
     const message = text.trim();
     if (!attachments.canSend(message)) return;
     setSendError("");
@@ -702,80 +691,44 @@ function TournamentChat({ tournament, user }) {
     const attempt = await submitOnce(async () => {
       const { data } = await api.post(`/tournaments/${tournament.id}/chat`, { sticker_id: sticker.id });
       setMessages((rows) => [...rows, data]);
-      setStickersOpen(false);
     });
     if (attempt.started && attempt.error) {
       const messageText = formatApiError(attempt.error.response?.data?.detail) || "Sticker konnte nicht gesendet werden.";
       setSendError(messageText);
       toast.error(messageText);
+      return false;
     }
+    return attempt.started;
   };
 
+  const notice = !user ? (
+    <>
+      <Link to={`/login?next=/tournaments/${tournament.slug || tournament.id}`} className="text-brand font-bold hover:text-white">Melde dich an</Link>, um den Chat als Teilnehmer zu nutzen.
+    </>
+  ) : blocked || null;
+
+  // Gemeinsame Ansicht der Gruppen-Chats (#2640): am Handy als Vollbild, fremde Nachrichten lassen sich melden.
   return (
-    <section data-testid="tournament-chat">
-      <h2 className="tls-type-section mb-3 flex items-center gap-2">
-        <MessageSquare className="w-4 h-4 text-brand" /> Turnier-Chat
-      </h2>
-      <div className="border border-white/10 rounded-sm bg-[#121212] overflow-hidden">
-        {!user ? (
-          <div className="p-5 tls-type-small text-white/55">
-            <Link to={`/login?next=/tournaments/${tournament.slug || tournament.id}`} className="text-brand font-bold hover:text-white">Melde dich an</Link>, um den Chat als Teilnehmer zu nutzen.
-          </div>
-        ) : blocked ? (
-          <div className="p-5 tls-type-small text-white/45">{blocked}</div>
-        ) : (
-          <>
-            <div ref={scrollRef} className="max-h-80 overflow-y-auto p-4 space-y-3">
-              {messages.map((message) => {
-                const mine = message.user_id === user.id;
-                return (
-                  <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[85%] border rounded-sm px-3 py-2 ${mine ? "border-brand/40 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"}`}>
-                      <div className="flex items-center gap-2 tls-type-small text-quiet">
-                        <span className={mine ? "text-brand" : "text-white/55"}>{message.author?.display_name || message.author?.username || "Benutzer"}</span>
-                        {message.created_at && <span><When value={message.created_at} /></span>}
-                      </div>
-                      {message.message && <div className="mt-1 whitespace-pre-wrap break-words tls-type-small text-white/85"><MentionText text={message.message} /></div>}
-                      <ChatMessageAttachments attachments={message.attachments} />
-                      <ChatMessageSticker sticker={message.sticker} />
-                      <ModerationStateBadge moderation={message.moderation} />
-                    </div>
-                  </div>
-                );
-              })}
-              {messages.length === 0 && <div className="text-center py-8 tls-type-small text-quiet">Noch keine Nachrichten.</div>}
-            </div>
-            <ChatAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.remove} />
-            <ChatStickerPicker open={stickersOpen} onClose={() => setStickersOpen(false)} onPick={sendSticker} disabled={loading} />
-            <form onSubmit={send} onPaste={attachments.onPaste} className="border-t border-white/10 p-3 flex gap-2">
-              <ChatAttachButton onFiles={attachments.addFiles} disabled={loading} testId="tournament-chat-attach" />
-              <ChatStickerButton open={stickersOpen} onToggle={() => setStickersOpen((value) => !value)} disabled={loading} testId="tournament-chat-stickers" />
-              <MentionTextarea
-                value={text}
-                onValueChange={(value) => { setText(value); setSendError(""); }}
-                scope="tournament"
-                scopeId={tournament.id}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    send(event);
-                  }
-                }}
-                rows={1}
-                maxLength={1000}
-                placeholder="Spielcode, Lobbycode oder Absprache schreiben..."
-                className="flex-1 min-w-0"
-                textareaClassName="h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand"
-              />
-              <button disabled={loading || !attachments.canSend(text)} className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
-                <Send className="w-3.5 h-3.5" /> Senden
-              </button>
-            </form>
-            {sendError && <div className="border-t border-white/10 p-3"><AuthFormAlert id="tournament-chat-error">{sendError}</AuthFormAlert></div>}
-          </>
-        )}
-      </div>
-    </section>
+    <GroupChat
+      testId="tournament-chat"
+      title="Turnier-Chat"
+      subtitle={tournament.title || ""}
+      user={user}
+      messages={messages}
+      notice={notice}
+      text={text}
+      onTextChange={(value) => { setText(value); setSendError(""); }}
+      onSend={send}
+      onSendSticker={sendSticker}
+      attachments={attachments}
+      busy={loading}
+      sendError={sendError}
+      mentionScope="tournament"
+      mentionScopeId={tournament.id}
+      maxLength={1000}
+      placeholder="Spielcode, Lobbycode oder Absprache schreiben..."
+      listClassName="max-h-80"
+    />
   );
 }
 

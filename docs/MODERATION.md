@@ -61,8 +61,9 @@ gegen wen, wo, die gemeldete Nachricht), die geöffnete Meldung rechts; am Handy
   „Gelöschtes Konto“, ohne Weg zur Akte.
 - **Gemeldet von**, **Wo** (Direktnachricht, Team-Chat mit Teamname, Turnier-Chat mit Turniername, Match-Chat „A gegen B“
   oder Profil) und **Wann**.
-- **Was … schreibt** – der Text der meldenden Person. Meldungen aus Team- und Turnier-Chat der App tragen die Nachricht im
-  Text; der Server liest sie heraus, sucht sie im Chat und nimmt den Anhang samt Kennung aus dem Text.
+- **Was … schreibt** – der Text der meldenden Person. Meldungen aus Team-, Turnier- und Match-Chat (App und seit #2640
+  auch Website: Fähnchen an jeder fremden Nachricht) tragen die Nachricht im Text; der Server liest sie heraus, sucht sie
+  im Chat und nimmt den Anhang samt Kennung aus dem Text.
 - **Im Chat** – die gemeldete Nachricht mit genau zwei Nachrichten davor und danach aus demselben Chat (bei
   Direktnachrichten: dasselbe Gespräch der beiden). Gelöschte Nachrichten stehen als „Nachricht gelöscht“ da.
 - **Bisher bei …** – Treffer in der Verfallszeit, Maßnahmen, frühere Meldungen und die letzten Einträge.
