@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.162.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.161.0...v1.162.0) (2026-12-17)
+
+
+### Neu
+
+* Ein Wort je Sache auch in Server-Meldungen, Mails und App ([#3186](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3186)) ([7a25ff6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7a25ff68e54f961cc53cb21e92e5e4a5a06ced3d))
+* Turnier-Meldungen mit Platzbereich im K.-o.-Baum und Tabellenplatz nach der Gruppe ([#3185](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3185)) ([1970347](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1970347bc048d840ca27839798da72562bd12ad7))
+* Turniere: Regeln für Map-Voting und Veto ohne Datenbank (Teil 1 von [#2285](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2285)) ([#3183](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3183)) ([2212610](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2212610ba3ddd836e8b02b557058544452bd0a56))
+
 ## 1.161.0 (17.12.2026)
 
 ### Neu
