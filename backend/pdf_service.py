@@ -110,10 +110,21 @@ def _base_styles():
     return pdf_style.paragraph_styles()
 
 
-def _header(story, styles, subtitle: str, title: str):
-    story.append(Paragraph(escape(_normalize_pdf_text(f"THE LION SQUAD - eSPORTS · {subtitle}")), styles["TLSSubtitle"]))
-    story.append(Paragraph(escape(_normalize_pdf_text(title)), styles["TLSTitle"]))
-    story.append(Spacer(1, 10))
+def _header(story, styles, kicker: str, title: str, meta: str = ""):
+    """Titelblock der ersten Seite (Kicker, Titel, Meta-Zeile) - die Dokumentart steht rechts im Kopf jeder Seite."""
+    story.extend(pdf_style.title_block(_normalize_pdf_text(kicker), _normalize_pdf_text(title), _normalize_pdf_text(meta)))
+
+
+def _tournament_kicker(tournament: dict) -> str:
+    """Kicker über dem Titel: Spiel und Event, soweit bekannt - sonst „Turnier“."""
+    tournament = tournament or {}
+    parts = [tournament.get(key) for key in ("event_title", "game_name", "game") if isinstance(tournament.get(key), str)]
+    return " · ".join(part.strip() for part in parts if part and part.strip()) or "Turnier"
+
+
+def _stand_meta(*parts) -> str:
+    """Meta-Zeile unter dem Titel: Angaben, dann „Stand <Tag>“ in Vereinszeit."""
+    return " · ".join([*(str(part) for part in parts if part), "Stand " + club_now().strftime("%d.%m.%Y")])
 
 
 def _normalize_pdf_text(text: str | None, *, strip_trailing_separator: bool = True) -> str:
@@ -126,19 +137,27 @@ def _normalize_pdf_text(text: str | None, *, strip_trailing_separator: bool = Tr
     return value
 
 
-def _page_frame(canvas, doc, footer, right: str = "", *, sponsors: bool = True, rule: bool = False) -> None:
-    """Der Rahmen jeder Seite aus dem gemeinsamen Stil: Grund mit Akzentlinie, Kopf mit Logo, Partnerband, Fuß."""
-    canvas.saveState()
-    pdf_style.draw_page_ground(canvas, doc.pagesize[0], doc.pagesize[1])
-    _draw_brand_header(canvas, doc, getattr(doc, "tls_pdf_branding", {}))
+def _pdf_domain(branding: dict | None) -> str:
+    return str((branding or {}).get("domain") or "lionsquad.at").replace("https://", "").replace("http://", "").strip("/")
+
+
+def _page_frame(canvas, doc, center: str = "", *, sponsors: bool = True, left: str = "") -> None:
+    """Der Rahmen jeder Seite (Tabelle, Textdokument, Bericht): Kopf mit Wortmarke und Dokumentart, Sponsorenband,
+    Fuß. Die Dokumentart steht in ``doc.tls_doc_type``; „Seite x von y“ schreibt ``pdf_style.PagedCanvas``."""
+    page_w, page_h = doc.pagesize
+    branding = getattr(doc, "tls_pdf_branding", {}) or {}
+    domain = _pdf_domain(branding)
+    pdf_style.draw_page_head(canvas, page_w, page_h, doc_type=getattr(doc, "tls_doc_type", ""), domain=domain,
+                             logo=_light_brand_path(branding))
     if sponsors:
-        _draw_sponsor_footer(canvas, doc, getattr(doc, "tls_pdf_sponsors", []))
-    pdf_style.draw_footer(canvas, doc.pagesize[0], footer, right, rule=rule)
-    canvas.restoreState()
+        band = [(str(row.get("name") or ""), _local_upload_path(row.get("logo_url")))
+                for row in getattr(doc, "tls_pdf_sponsors", []) or [] if row.get("name") or row.get("logo_url")]
+        pdf_style.draw_sponsor_band(canvas, page_w, band)
+    pdf_style.draw_page_foot(canvas, page_w, left or pdf_style.foot_left(domain), center)
 
 
 def _page_bg(canvas, doc):
-    _page_frame(canvas, doc, _created_line(), f"Seite {doc.page}")
+    _page_frame(canvas, doc, pdf_style.created_text())
 
 
 def _local_upload_path(url: str | None) -> Path | None:
@@ -205,6 +224,9 @@ def _draw_logo(canvas, path: Path, x: float, y: float, max_w: float, max_h: floa
 # auf Papier schlicht unsichtbar - genau das war beim Maskottchen der Fall.
 def _light_brand_path(branding: dict | None, *extra_urls) -> Path | None:
     branding = branding or {}
+    # Zuerst die Papier-Fassung der Wortmarke (#3089): Weiß wird Tinte, Löwe und „E-SPORTS“ bleiben sichtbar.
+    if not extra_urls and pdf_style.PAPER_WORDMARK.is_file():
+        return pdf_style.PAPER_WORDMARK
     # Bewusst ohne Maskottchen und QR-Logo: beide sind auf den dunklen Auftritt
     # gezeichnet und meist rein hell. Findet sich keine passende Fassung, malt
     # der Aufrufer lieber den Schriftzug als ein Logo, das auf Papier verschwindet.
@@ -358,56 +380,49 @@ def _draw_sponsor_footer(canvas, doc, sponsors: list | None):
             canvas.drawCentredString(x + slot_w / 2, y + 3.5 * mm, str(sponsor.get("name") or "")[:28])
 
 
-def _doc(buffer, title: str, orientation="portrait", sponsors: list | None = None, branding: dict | None = None, **margins):
+def _doc(buffer, title: str, orientation="portrait", sponsors: list | None = None, branding: dict | None = None,
+         doc_type: str = "", **margins):
+    """Ein PDF mit Kopf und Fuß. Mit Sponsoren hält der Inhalt Abstand zum Band, sonst nur zum Fuß."""
     size = landscape(A4) if orientation == "landscape" else A4
+    sponsors = [row for row in sponsors or [] if row.get("name") or row.get("logo_url")]
+    margins.setdefault("bottom", pdf_style.BOTTOM_MARGIN if sponsors else pdf_style.BOTTOM_MARGIN_PLAIN)
     doc = pdf_style.new_document(buffer, _normalize_pdf_text(title), size, **margins)
-    doc.tls_pdf_sponsors = sponsors or []
+    doc.tls_pdf_sponsors = sponsors
     doc.tls_pdf_branding = branding or {}
+    doc.tls_doc_type = doc_type
     return doc
-
-
-def _table_style():
-    return pdf_style.table_style()
 
 
 def pdf_participants(tournament: dict, registrations: list, pdf_sponsors: list | None = None, pdf_branding: dict | None = None) -> bytes:
     buf = io.BytesIO()
-    doc = _doc(buf, f"Teilnehmer - {tournament.get('title','')}", sponsors=pdf_sponsors, branding=pdf_branding)
-    styles = _base_styles()
+    doc = _doc(buf, f"Teilnehmer - {tournament.get('title','')}", sponsors=pdf_sponsors, branding=pdf_branding,
+               doc_type="Teilnehmerliste")
     story = []
-    _header(story, styles, "Teilnehmerliste", tournament.get("title", ""))
-    data = [["#", "Spieler", "Discord", "Team", "Status"]]
-    for i, r in enumerate(registrations, 1):
-        data.append([
-            str(i),
-            r.get("display_name") or r.get("ingame_name") or "—",
-            r.get("discord") or "—",
-            _team_label(r.get("team")),
-            _registration_status_label(r.get("status")),
-        ])
-    t = Table(data, colWidths=[1.2 * cm, 7 * cm, 4 * cm, 2.5 * cm, 3 * cm], repeatRows=1)
-    t.setStyle(_table_style())
-    story.append(t)
+    _header(story, None, _tournament_kicker(tournament), tournament.get("title", ""),
+            _stand_meta(f"{len(registrations)} Anmeldungen"))
+    rows = [[str(i), r.get("display_name") or r.get("ingame_name") or "—", r.get("discord") or "—",
+             _team_label(r.get("team")), _registration_status_label(r.get("status"))]
+            for i, r in enumerate(registrations, 1)]
+    widths = [12 * mm, 62 * mm, 38 * mm, 32 * mm, 30 * mm]
+    story.append(pdf_style.list_table(["#", "Spieler", "Discord", "Team", "Status"], rows, widths, numbers=[0], soft=[2]))
     doc.build(story, onFirstPage=_page_bg, onLaterPages=_page_bg)
     return buf.getvalue()
 
 
 def pdf_f1_leaderboard(challenge: dict, track: dict, entries: list, pdf_sponsors: list | None = None, pdf_branding: dict | None = None) -> bytes:
     buf = io.BytesIO()
-    doc = _doc(buf, f"F1 {challenge.get('title','')} - {track.get('name','') if track else ''}", sponsors=pdf_sponsors, branding=pdf_branding)
-    styles = _base_styles()
+    track_name = (track or {}).get("name", "")
+    doc = _doc(buf, f"F1 {challenge.get('title','')} - {track_name}", sponsors=pdf_sponsors, branding=pdf_branding,
+               doc_type="Rangliste")
     story = []
-    _header(story, styles, f"F1 Fast Lap · {track.get('name','')}", challenge.get("title", ""))
-    data = [["Rang", "Fahrer", "Beste Zeit", "Abstand", "Versuche"]]
-    for e in entries:
-        data.append([str(e.get("rank", "")),
-                     e.get("display_name", "—"),
-                     e.get("time_str", "—"),
-                     e.get("gap_str") or ("Leader" if e.get("rank") == 1 else ""),
-                     str(e.get("attempts", ""))])
-    t = Table(data, colWidths=[1.5 * cm, 7 * cm, 3.5 * cm, 3 * cm, 2.5 * cm], repeatRows=1)
-    t.setStyle(_table_style())
-    story.append(t)
+    _header(story, None, " · ".join(part for part in ("Fast Lap", track_name) if part), challenge.get("title", ""),
+            _stand_meta(f"{len(entries)} Fahrer"))
+    # Zeit rechtsbündig in Rajdhani, der Abstand zur Bestzeit gleich daneben in Tinte weich.
+    rows = [[str(e.get("rank", "")), e.get("display_name", "—"), e.get("time_str", "—"),
+             e.get("gap_str") or ("–" if e.get("rank") == 1 else ""), str(e.get("attempts", ""))] for e in entries]
+    widths = [16 * mm, 78 * mm, 30 * mm, 26 * mm, 24 * mm]
+    story.append(pdf_style.list_table(["Platz", "Fahrer", "Beste Zeit", "Abstand", "Versuche"], rows, widths,
+                                      numbers=[2, 3, 4], rank=0, name=1, soft=[3]))
     doc.build(story, onFirstPage=_page_bg, onLaterPages=_page_bg)
     return buf.getvalue()
 
@@ -544,16 +559,58 @@ def _pdf_match_table(matches: list, reg_map: dict) -> tuple[list[str], list[list
     return headers, _fit_rows_to_columns(rows, widths), widths
 
 
+def _pdf_duel_winner(match: dict) -> int | None:
+    """Wer ein beendetes Duell gewonnen hat: 0 (links), 1 (rechts) oder ``None``."""
+    if match.get("status") != "completed":
+        return None
+    slots = _pdf_match_slots(match)
+    results = {row.get("registration_id"): row for row in match.get("results") or [] if row.get("registration_id")}
+    ranks = [(results.get(slot.get("registration_id")) or {}).get("rank") for slot in slots[:2]]
+    if 1 in ranks and ranks.count(1) == 1:
+        return ranks.index(1)
+    return None
+
+
 def pdf_matches(tournament: dict, matches: list, reg_map: dict, pdf_sponsors: list | None = None, pdf_branding: dict | None = None) -> bytes:
+    """Spielplan: je Runde ein Zwischenkopf, darunter die Spiele mit eigener Kopfzeile. Ergebnis mittig in Rajdhani,
+    Sieger fett, offene Spiele „– : –“ blass."""
     buf = io.BytesIO()
-    doc = _doc(buf, f"Matchplan - {tournament.get('title','')}", "landscape", sponsors=pdf_sponsors, branding=pdf_branding)
-    styles = _base_styles()
+    doc = _doc(buf, f"Matchplan - {tournament.get('title','')}", "landscape", sponsors=pdf_sponsors, branding=pdf_branding,
+               doc_type="Spielplan")
     story = []
-    _header(story, styles, "Matchplan", tournament.get("title", ""))
+    _header(story, None, _tournament_kicker(tournament), tournament.get("title", ""), _stand_meta(f"{len(matches)} Spiele"))
     headers, rows, widths = _pdf_match_table(matches, reg_map)
-    t = Table([headers, *rows], colWidths=widths, repeatRows=1)
-    t.setStyle(_table_style())
-    story.append(t)
+    duel = "vs" in headers
+    if duel:
+        headers = [("Ergebnis" if head == "vs" else head) for head in headers]
+        winners = [_pdf_duel_winner(match) for match in matches]
+    # Runde als Zwischenkopf statt als Spalte: die Spalte fällt weg, die Namen bekommen ihre Breite.
+    rest = widths[0] / (len(widths) - 1)
+    group_widths = [width + rest for width in widths[1:]]
+    groups: list[tuple[str, list, list]] = []
+    for index, row in enumerate(rows):
+        if row[0] or not groups:
+            if not groups or groups[-1][0] != row[0]:
+                groups.append((row[0], [], []))
+        groups[-1][1].append(row[1:])
+        groups[-1][2].append(winners[index] if duel and index < len(winners) else None)
+    for label, group_rows, group_winners in groups:
+        extra = []
+        if duel:
+            for r, (row, winner) in enumerate(zip(group_rows, group_winners), start=1):
+                if winner is not None:
+                    extra.append(("FONTNAME", (winner * 2, r), (winner * 2, r), FONT_BOLD))
+                if row[1].replace("—", "").replace(":", "").strip() == "":
+                    row[1] = "– : –"
+                    extra.append(("TEXTCOLOR", (1, r), (1, r), INK_FAINT))
+        table = pdf_style.list_table(headers[1:], group_rows, group_widths, center=[1] if duel else [], extra=extra)
+        if label:
+            story.append(CondPageBreak(3 * pdf_style.ROW_H + 10 * mm))
+            story.append(pdf_style.SpacedText(label, size=9, tracking=1.6, space_after=2 * mm))
+        story.append(table)
+        story.append(Spacer(1, 6 * mm))
+    if not rows:
+        story.append(Paragraph("Noch keine Spiele angesetzt.", _base_styles()["TLSBody"]))
     doc.build(story, onFirstPage=_page_bg, onLaterPages=_page_bg)
     return buf.getvalue()
 
@@ -700,34 +757,34 @@ def pdf_standings(tournament: dict, rows: list, pdf_sponsors: list | None = None
     """Rangliste bzw. Tabelle. ``rewards`` (F.4, #2214): je Belohnung einer abgeschlossenen Liga-Staffel ``[Platz, Belohnung, Art,
     Inhaber]`` - steht als Abschnitt „Belohnungen“ unter der Tabelle."""
     buf = io.BytesIO()
-    doc = _doc(buf, f"Rangliste - {tournament.get('title','')}", sponsors=pdf_sponsors, branding=pdf_branding)
+    doc = _doc(buf, f"Rangliste - {tournament.get('title','')}", sponsors=pdf_sponsors, branding=pdf_branding,
+               doc_type="Tabelle")
     styles = _base_styles()
     story = []
-    _header(story, styles, "Rangliste", tournament.get("title", ""))
     tables = _pdf_standings_tables(tournament, rows)
-    # A4 hoch: 18 cm Platz - Rang und Zahlen schmal, der Name nimmt den Rest.
+    count = sum(len(table["rows"]) for table in tables)
+    _header(story, styles, _tournament_kicker(tournament), tournament.get("title", ""),
+            _stand_meta(f"{count} Teilnehmer" if count else ""))
+    # A4 hoch: 174 mm Platz - Rang und Zahlen schmal, der Name nimmt den Rest.
+    content = pdf_style.content_width(doc)
     for table in tables:
         numbers = len(table["headers"]) - 2
-        number_width = 1.6 * cm if numbers > 3 else 2.6 * cm
-        columns = [5 * cm if index in table["wide"] else number_width for index in range(numbers)]
-        widths = [1.5 * cm, 18 * cm - 1.5 * cm - sum(columns), *columns]
+        number_width = 15 * mm if numbers > 3 else 24 * mm
+        columns = [46 * mm if index in table["wide"] else number_width for index in range(numbers)]
+        widths = [16 * mm, content - 16 * mm - sum(columns), *columns]
         body = table["rows"] or [["", "Noch keine Ergebnisse", *[""] * numbers]]
-        t = Table([table["headers"], *_fit_rows_to_columns(body, widths)], colWidths=widths, repeatRows=1)
-        t.setStyle(_table_style())
-        marks = [("LINEBEFORE", (0, index), (0, index), 4, _ZONE_COLORS[zone])
-                 for index, zone in enumerate(table.get("zones") or [], start=1) if zone]
-        if marks:
-            t.setStyle(marks)
+        numeric = [2 + index for index in range(numbers) if index not in table["wide"]]
+        t = pdf_style.list_table(table["headers"], body, widths, numbers=numeric, rank=0, name=1,
+                                 zones=table.get("zones") if table["rows"] else None)
         if table["title"]:
             # Die Gruppenüberschrift bleibt bei ihrer Tabelle - nie allein unten auf einer Seite.
             story.append(KeepTogether([Paragraph(escape(_normalize_pdf_text(table["title"])), styles["TLSSection"]), t]))
         else:
             story.append(t)
     if rewards:
-        widths = [3 * cm, 5 * cm, 2.5 * cm, 7.5 * cm]
         body = [[_normalize_pdf_text(cell) for cell in row] for row in rewards]
-        reward_table = Table([["Platz", "Belohnung", "Art", "Bekommen"], *_fit_rows_to_columns(body, widths)], colWidths=widths, repeatRows=1)
-        reward_table.setStyle(_table_style())
+        widths = [24 * mm, 50 * mm, 25 * mm, pdf_style.content_width(doc) - 99 * mm]
+        reward_table = pdf_style.list_table(["Platz", "Belohnung", "Art", "Bekommen"], body, widths)
         story.append(KeepTogether([Paragraph("Belohnungen", styles["TLSSection"]), reward_table]))
     doc.build(story, onFirstPage=_page_bg, onLaterPages=_page_bg)
     return buf.getvalue()
@@ -738,23 +795,25 @@ def pdf_league_overall(title: str, sections: list[dict], pdf_sponsors: list | No
     """Gesamtwertung einer Liga über Seasons (F.5, #2215): je Abschnitt (Co-Teams, Spieler) Platz, Name, Punkte je Season und Summe.
     ``sections``: ``[{title, headers, rows}]``; ein Streichergebnis steht in Klammern."""
     buf = io.BytesIO()
-    doc = _doc(buf, f"Gesamtwertung - {title}", orientation="landscape", sponsors=pdf_sponsors, branding=pdf_branding)
+    doc = _doc(buf, f"Gesamtwertung - {title}", orientation="landscape", sponsors=pdf_sponsors, branding=pdf_branding,
+               doc_type="Gesamtwertung")
     styles = _base_styles()
     story = []
-    _header(story, styles, "Gesamtwertung", title)
+    _header(story, styles, "Liga", title, _stand_meta())
     if note:
-        story.append(Paragraph(escape(_normalize_pdf_text(note)), styles["TLSBody"]))
-        story.append(Spacer(1, 6))
-    # A4 quer: 25,7 cm Platz - Platz und Zahlen schmal, der Name nimmt den Rest.
+        story.extend(pdf_style.note_box("Hinweis", _normalize_pdf_text(note), pdf_style.content_width(doc)))
+        story.append(Spacer(1, 4 * mm))
+    # A4 quer: 261 mm Platz - Platz und Zahlen schmal, der Name nimmt den Rest.
+    content = pdf_style.content_width(doc)
     for section in sections:
         numbers = len(section["headers"]) - 2
-        number_width = min(2.6 * cm, (25.7 * cm - 1.5 * cm - 6 * cm) / max(numbers, 1))
-        widths = [1.5 * cm, 25.7 * cm - 1.5 * cm - number_width * numbers, *[number_width] * numbers]
+        number_width = min(26 * mm, (content - 16 * mm - 60 * mm) / max(numbers, 1))
+        widths = [16 * mm, content - 16 * mm - number_width * numbers, *[number_width] * numbers]
         body = [[_normalize_pdf_text(str(cell)) for cell in row] for row in section["rows"]] or [["", "Noch niemand in der Wertung", *[""] * numbers]]
-        table = Table([section["headers"], *_fit_rows_to_columns(body, widths)], colWidths=widths, repeatRows=1)
-        table.setStyle(_table_style())
-        story.append(Paragraph(escape(_normalize_pdf_text(section["title"])), styles["TLSSection"]))
-        story.append(table)
+        table = pdf_style.list_table(section["headers"], body, widths, numbers=range(2, 2 + numbers), rank=0, name=1)
+        heading = Paragraph(escape(_normalize_pdf_text(section["title"])), styles["TLSSection"])
+        # Abschnittstitel nie allein unten auf der Seite; eine lange Tabelle darf umbrechen.
+        story.extend([CondPageBreak(14 * mm + 4 * pdf_style.ROW_H), heading, table])
     doc.build(story, onFirstPage=_page_bg, onLaterPages=_page_bg)
     return buf.getvalue()
 
@@ -764,12 +823,14 @@ def pdf_checkin(tournament: dict, registrations: list, pdf_sponsors: list | None
     Notiz als Schreiblinie. Ohne Sponsorenband - die Liste liegt am Tisch und braucht den Platz für Zeilen."""
     buf = io.BytesIO()
     doc = _doc(buf, f"Check-in - {tournament.get('title','')}", sponsors=[], branding=pdf_branding,
-               bottom=pdf_style.footer_height(A4[0], _created_line()) + 0.8 * cm)
-    styles = _base_styles()
+               doc_type="Check-in-Liste")
     story = []
-    _header(story, styles, "Check-in Liste", tournament.get("title", ""))
+    _header(story, None, _tournament_kicker(tournament), tournament.get("title", ""),
+            _stand_meta(f"{len(registrations)} Anmeldungen"))
     widths = [1.0 * cm, 0.9 * cm, 4.6 * cm, 3.4 * cm, 3.4 * cm, 3.7 * cm]
-    data = [["", "#", "Spieler", "Discord", "Unterschrift", "Notiz"]]
+    # Spaltenköpfe gesperrt wie in ``pdf_style.list_table``; die Nummer mittig wie die Zahl darunter.
+    data = [[pdf_style.SpacedText(text, size=8.5, tracking=1.0, align="center" if text == "#" else "left")
+             for text in ("", "#", "Spieler", "Discord", "Unterschrift", "Notiz")]]
     sizes = []
     for i, r in enumerate(registrations, 1):
         box = pdf_style.CheckBox(r.get("status") == "checked_in", pdf_style.CHECKIN_BOX, color=INK, line=0.6)
@@ -783,7 +844,8 @@ def pdf_checkin(tournament: dict, registrations: list, pdf_sponsors: list | None
             if size < 9:
                 sizes.append(("FONTSIZE", (col, i), (col, i), size))
         data.append(row + [pdf_style.WriteLine(), pdf_style.WriteLine()])
-    t = Table(data, colWidths=widths, rowHeights=[None] + [pdf_style.CHECKIN_ROW_H] * len(registrations), repeatRows=1)
+    t = Table(data, colWidths=widths, rowHeights=[pdf_style.ROW_H] + [pdf_style.CHECKIN_ROW_H] * len(registrations),
+              repeatRows=1)
     # Schreiblinien statt Zebra: jede Zeile weiß, keine senkrechten Linien, zwischen den Zeilen eine feine Linie.
     base = [cmd for cmd in pdf_style.table_style().getCommands() if cmd[0] != "GRID"]
     t.setStyle(pdf_style.layout_table_style(
@@ -1646,7 +1708,7 @@ class _MarkedParagraph(Paragraph):
     def draw(self):
         self.canv.saveState()
         self.canv.setStrokeColor(MARK_INK)
-        self.canv.setLineWidth(2.2)
+        self.canv.setLineWidth(pdf_style.MARK_WIDTH)
         self.canv.line(-9, -float(self.style.spaceAfter or 0), -9, self.height)
         self.canv.restoreState()
         super().draw()
@@ -1666,7 +1728,7 @@ def _rules_styles() -> dict:
         "h1": ParagraphStyle("RulesH1", parent=base["TLSSection"], fontSize=13, leading=17, spaceBefore=14, spaceAfter=6, keepWithNext=1),
         "h2": ParagraphStyle("RulesH2", parent=base["TLSSection"], fontSize=11, leading=15, spaceBefore=10, spaceAfter=4, keepWithNext=1),
         "h3": ParagraphStyle("RulesH3", parent=base["TLSBody"], fontName=FONT_BOLD, fontSize=9.5, leading=13, spaceBefore=8, spaceAfter=3, keepWithNext=1),
-        "box_title": ParagraphStyle("RulesBoxTitle", parent=base["TLSSection"], fontSize=11, leading=15, spaceBefore=4, spaceAfter=3, textColor=MARK_INK),
+        "box_title": ParagraphStyle("RulesBoxTitle", parent=base["TLSSection"], fontSize=11, leading=15, spaceBefore=4, spaceAfter=3, textColor=CYAN_INK),
         "toc": ParagraphStyle("RulesToc", parent=body, spaceAfter=1, fontSize=9, leading=12.5),
         "TLSTitle": base["TLSTitle"], "TLSSubtitle": base["TLSSubtitle"],
     }
@@ -1682,7 +1744,7 @@ def _rules_table(rows: list[list[str]], styles: dict, width: float, anchors, mar
     pad = 3 if columns > 6 else 5
     table.setStyle(pdf_style.text_table_style(
         ("LEFTPADDING", (0, 0), (-1, -1), pad), ("RIGHTPADDING", (0, 0), (-1, -1), pad),
-        *([("LINEBEFORE", (0, 0), (0, -1), 2.2, MARK_INK)] if marked else []),
+        *([("LINEBEFORE", (0, 0), (0, -1), pdf_style.MARK_WIDTH, MARK_INK)] if marked else []),
     ))
     table.hAlign = "LEFT"
     return table
@@ -1850,25 +1912,38 @@ def _rules_change_box(document: dict, styles: dict, anchors) -> list:
     return story
 
 
+_RULES_NUMBER = re.compile(r"^(§\s*\d+[a-z]?|\d+(?:\.\d+)*\.?)\s+(.+)$")
+
+
+def _rules_heading(title: str) -> str:
+    """Abschnittstitel: die Nummer davor („§ 3“, „2.1“) in Rajdhani und Türkis-Tinte, der Name in Asap."""
+    text = _rules_pdf_text(title)
+    match = _RULES_NUMBER.match(text)
+    if not match:
+        return escape(text)
+    return (f'<font name="{pdf_style.FONT_NUM}" color="{ACCENT_INK_HEX}">{escape(match.group(1))}</font>&nbsp;&nbsp;'
+            f"{escape(match.group(2))}")
+
+
 def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
     """Eine Fassung des Regelwerks: Version und Datum auf jeder Seite, geänderte Abschnitte mit Strich und Wort. Alles kommt aus der
     Fassung; ohne Erzeugungszeit, damit dieselbe Fassung dieselbe Datei gibt."""
     buf = io.BytesIO()
     title = _rules_pdf_text(document.get("title") or "Regelwerk")
-    doc = _doc(buf, f"{title} - Version {document.get('version')}", branding=pdf_branding)
+    doc = _doc(buf, f"{title} - Version {document.get('version')}", branding=pdf_branding, doc_type="Regelwerk")
     doc.invariant = 1
     footer = _rules_footer_text(document)
     styles = _rules_styles()
     sections = document.get("sections") or []
     anchors = {row["anchor"] for row in sections}
-    width = doc.width - 12
+    width = pdf_style.content_width(doc)
 
     def page(canvas, template):
-        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False)
+        # Ohne Sponsorenband und ohne Erstellt-Zeit: dieselbe Fassung gibt dieselbe Datei.
+        _page_frame(canvas, template, footer, sponsors=False)
 
     story: list = []
-    _header(story, styles, f"Regelwerk · {_rules_pdf_text(document.get('context'))}", title)
-    story.append(Paragraph(escape(footer), styles["meta"]))
+    _header(story, styles, _rules_pdf_text(document.get("context")) or "Regelwerk", title, footer)
     if document.get("change_reason"):
         story.append(Paragraph(escape(_rules_pdf_text(f"Änderungsgrund: {document['change_reason']}")), styles["meta"]))
     story.append(Spacer(1, 10))
@@ -1885,11 +1960,11 @@ def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
         make = _MarkedParagraph if marked else Paragraph
         if row.get("title"):
             word = {"new": "NEU", "changed": "GEÄNDERT"}.get(row.get("mark"))
-            hint = f' <font size="7" color="{GOLD_INK_HEX}">{word} IN VERSION {document.get("version")}</font>' if word else ""
-            markup = f'<a name="{escape(row["anchor"])}"/>{escape(_rules_pdf_text(row["title"]))}{hint}'
+            hint = f' <font size="7" color="{ACCENT_INK_HEX}">{word} IN VERSION {document.get("version")}</font>' if word else ""
+            markup = f'<a name="{escape(row["anchor"])}"/>{_rules_heading(row["title"])}{hint}'
             story.append(make(markup, styles[f"h{min(max(int(row.get('level') or 1), 1), 3)}"]))
         elif marked:
-            story.append(make(f'<a name="{escape(row["anchor"])}"/><font size="7" color="{GOLD_INK_HEX}">GEÄNDERT IN VERSION {document.get("version")}</font>', styles["meta"]))
+            story.append(make(f'<a name="{escape(row["anchor"])}"/><font size="7" color="{ACCENT_INK_HEX}">GEÄNDERT IN VERSION {document.get("version")}</font>', styles["meta"]))
         story.extend(_rules_blocks(row.get("body_md") or "", styles, width, anchors, marked))
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()
@@ -1994,11 +2069,11 @@ def _sponsor_report_styles() -> dict:
         "group": ParagraphStyle("SRGroup", parent=body, fontName=FONT_BOLD, leftIndent=16, bulletIndent=4, spaceBefore=4, spaceAfter=1),
         "sub": ParagraphStyle("SRSub", parent=body, leftIndent=32, bulletIndent=20, spaceAfter=1),
         "cell": ParagraphStyle("SRCell", parent=body, fontSize=9, leading=12),
-        "head_cell": ParagraphStyle("SRHeadCell", parent=body, fontName=FONT_BOLD, fontSize=8, leading=10, textColor=CYAN_INK),
+        "head_cell": ParagraphStyle("SRHeadCell", parent=body, fontName=pdf_style.FONT_NUM, fontSize=8.5, leading=10, textColor=CYAN_INK),
         "leistungen": ParagraphStyle("SRLeistungen", parent=body, fontName=FONT_BOLD, fontSize=12.5, leading=16, spaceAfter=1),
         "includes": ParagraphStyle("SRIncludes", parent=body, fontName=FONT_ITALIC, fontSize=8.8, leading=12, textColor=INK_SOFT, spaceAfter=4),
-        "num_value": ParagraphStyle("SRNumValue", parent=body, fontName=FONT_BOLD, fontSize=20, leading=23, textColor=CYAN_INK, alignment=1),
-        "num_label": ParagraphStyle("SRNumLabel", parent=body, fontSize=8.5, leading=11, textColor=INK_SOFT, alignment=1),
+        "num_value": ParagraphStyle("SRNumValue", parent=body, fontName=pdf_style.FONT_NUM, fontSize=26, leading=28, textColor=INK),
+        "num_label": ParagraphStyle("SRNumLabel", parent=body, fontSize=8.5, leading=11, textColor=INK_SOFT),
         "vat": ParagraphStyle("SRVat", parent=body, fontSize=7.5, leading=10, textColor=INK_SOFT, alignment=2),
     }
 
@@ -2025,7 +2100,7 @@ def _fit_image(path: Path | None, max_w: float, max_h: float):
 
 
 def _report_table(head: list[str], rows: list[list[str]], widths: list[float], styles: dict):
-    data = [[Paragraph(escape(text), styles["head_cell"]) for text in head]]
+    data = [[Paragraph(escape(text.upper()), styles["head_cell"]) for text in head]]
     data += [[Paragraph(cell, styles["cell"]) for cell in row] for row in rows]
     table = Table(data, colWidths=widths, repeatRows=1)
     table.setStyle(pdf_style.text_table_style())
@@ -2079,22 +2154,32 @@ def _report_package(package: dict, styles: dict, width: float) -> list:
 def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:
     """Die Zahlen als Kacheln: vier je Reihe, mit langen Werten („100.000.000+“) drei - und die Schrift so klein, dass jeder
     Wert in einer Zeile bleibt, nie getrennt."""
+    # Kachel nach Vorgabe: dünner Rahmen, 0,8 mm Türkis-Kante oben, Zahl in Rajdhani, Label darunter.
     out = []
+    gap = 4 * mm
     per_row = 4 if all(len(str(row.get("value") or "")) <= 7 for row in numbers) else 3
     for start in range(0, len(numbers), per_row):
         chunk = numbers[start:start + per_row]
-        tile = width / len(chunk)
-        widest = max(stringWidth(_normalize_pdf_text(row.get("value")), FONT_BOLD, 1) for row in chunk) or 1
-        size = max(11.0, min(20.0, (tile - 16) / widest))
+        tile = (width - gap * (len(chunk) - 1)) / len(chunk)
+        widest = max(stringWidth(_normalize_pdf_text(row.get("value")), pdf_style.FONT_NUM, 1) for row in chunk) or 1
+        size = max(11.0, min(26.0, (tile - 24) / widest))
         value_style = ParagraphStyle("SRNumValueFit", parent=styles["num_value"], fontSize=size, leading=size + 3)
-        cells = [[Paragraph(_report_text(row.get("value")), value_style), Paragraph(_report_text(row.get("label")), styles["num_label"])]
-                 for row in chunk]
-        table = Table([cells], colWidths=[tile] * len(chunk))
-        table.setStyle(pdf_style.layout_table_style(*[
-            ("BACKGROUND", (0, 0), (-1, -1), TINT), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LINEAFTER", (0, 0), (-2, -1), 5, PAPER),
-            ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
-        ]))
+        cells: list = []
+        widths: list = []
+        commands: list = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 9),
+                          ("BOTTOMPADDING", (0, 0), (-1, -1), 9), ("LEFTPADDING", (0, 0), (-1, -1), 4 * mm)]
+        for index, row in enumerate(chunk):
+            if index:
+                cells.append("")
+                widths.append(gap)
+            column = len(cells)
+            cells.append([Paragraph(_report_text(row.get("value")), value_style),
+                          Paragraph(_report_text(row.get("label")), styles["num_label"])])
+            widths.append(tile)
+            commands += [("BOX", (column, 0), (column, 0), 0.6, RULE),
+                         ("LINEABOVE", (column, 0), (column, 0), 0.8 * mm, CYAN)]
+        table = Table([cells], colWidths=widths)
+        table.setStyle(pdf_style.layout_table_style(*commands))
         out.extend([table, Spacer(1, 5)])
     return out
 
@@ -2104,9 +2189,6 @@ def _report_footer_lines(document: dict) -> list[str]:
     sponsor = _normalize_pdf_text((document.get("sponsor") or {}).get("name"))
     return [_normalize_pdf_text((document.get("club") or {}).get("line")),
             _normalize_pdf_text(f"{document.get('title')} · {sponsor} · Stand {document.get('stand')}")]
-
-
-REPORT_BOTTOM_MARGIN = 2.35 * cm
 
 
 def _report_heading(text: str, styles: dict, level: str = "h2") -> list:
@@ -2173,31 +2255,33 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
     buf = io.BytesIO()
     branding = pdf_branding or {}
     sponsor = document.get("sponsor") or {}
-    doc = _doc(buf, f"{document.get('title')} - {sponsor.get('name')}", branding=branding, bottom=REPORT_BOTTOM_MARGIN,
+    doc = _doc(buf, f"{document.get('title')} - {sponsor.get('name')}", branding=branding, doc_type="Bericht",
                author=_normalize_pdf_text((document.get("club") or {}).get("name")))
     styles = _sponsor_report_styles()
     # Der Rahmen der Seite hat innen je 6 pt Rand - so breit wie der Text sind Tabellen und Kästen erst mit diesem Abzug
     # (wie beim Regelwerk, ``pdf_league_rules``).
-    width = doc.width - 12
+    width = pdf_style.content_width(doc)
     footer = _report_footer_lines(document)
 
     def page(canvas, template):
-        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False, rule=True)
+        # Kein Sponsorenband: sonst stünden andere Sponsoren im Bericht für diesen einen.
+        _page_frame(canvas, template, footer[1], sponsors=False, left=footer[0])
 
     story: list = []
-    # Kopf: Logo des Sponsors (helle Fassung), Name, Zeitraum.
-    heading = [Paragraph(_report_text(str(document.get("title") or "").upper()), styles["eyebrow"]),
-               Paragraph(_report_text(sponsor.get("name")), styles["title"]),
-               Paragraph(_report_text(f"Zeitraum {document.get('period')} · Stand {document.get('stand')}" if document.get("period")
-                                      else f"Stand {document.get('stand')}"), styles["meta"])]
-    logo = _fit_image(_local_upload_path(sponsor.get("logo_url")), 4.2 * cm, 2.2 * cm)
+    # Titelblock: Kicker (Art des Berichts), Name des Sponsors, Zeitraum. Das Logo des Empfängers steht rechts daneben,
+    # höchstens 14 mm hoch, in Originalfarben.
+    heading = pdf_style.title_block(
+        _normalize_pdf_text(document.get("title")), _normalize_pdf_text(sponsor.get("name")),
+        _normalize_pdf_text(f"Zeitraum {document.get('period')} · Stand {document.get('stand')}" if document.get("period")
+                            else f"Stand {document.get('stand')}"))
+    logo = _fit_image(_local_upload_path(sponsor.get("logo_url")), 4.2 * cm, 14 * mm)
     if logo:
-        top = Table([[logo, heading]], colWidths=[4.8 * cm, width - 4.8 * cm])
-        top.setStyle(pdf_style.layout_table_style(*[("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-        story.append(top)
+        top = Table([[heading[:-1], logo]], colWidths=[width - 4.8 * cm, 4.8 * cm])
+        top.setStyle(pdf_style.layout_table_style(*[("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+                                                    ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+        story.extend([top, heading[-1]])
     else:
         story.extend(heading)
-    story.append(Spacer(1, 12))
 
     # Eckdaten und Verein nebeneinander.
     fact_rows = [[Paragraph(_report_text(row["label"]), styles["fact_label"]),
@@ -2570,12 +2654,13 @@ def pdf_mediadaten(sheet: dict, pdf_branding: dict | None = None) -> bytes:
     """Mediadaten-Blatt für Sponsoren-Gespräche (#1956): eine Seite A4 im gemeinsamen Stil, nur Auskunft - ohne Pakete, Preise
     und Sponsorenband. ``sheet`` kommt aus ``services/mediadaten.document``."""
     buf = io.BytesIO()
-    doc = _doc(buf, f"Mediadaten - {sheet.get('title')}", branding=pdf_branding or {}, bottom=REPORT_BOTTOM_MARGIN, top=2.6 * cm)
-    footer = [line for line in (_normalize_pdf_text(sheet.get("club_line")),
-                                _normalize_pdf_text(f"Mediadaten · Stand {sheet.get('stand')} · nur Summen, keine Personen")) if line]
+    doc = _doc(buf, f"Mediadaten - {sheet.get('title')}", branding=pdf_branding or {}, doc_type="Mediadaten")
+    club_line = _normalize_pdf_text(sheet.get("club_line"))
+    stand_line = _normalize_pdf_text(f"Mediadaten · Stand {sheet.get('stand')} · nur Summen, keine Personen")
 
     def page(canvas, template):
-        _page_frame(canvas, template, footer, "Seite 1", sponsors=False, rule=True)
+        # Kopf und Fuß wie beim Sponsorbericht (PDF-Stil 2): links die Vereinszeile, Mitte der Stand, ohne Band.
+        _page_frame(canvas, template, stand_line, sponsors=False, left=club_line)
 
     doc.build([_MediadatenSheet(sheet)], onFirstPage=page, onLaterPages=page)
     return buf.getvalue()
@@ -2658,10 +2743,10 @@ def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None) -> bytes:
     anderen, leere Abschnitte fehlen schon im Dokument. ``doc_data`` kommt aus ``services/club_year.document`` - dieselben
     Abschnitte zeigen Beamer-Ansicht und öffentliche Seite."""
     buf = io.BytesIO()
-    doc = _doc(buf, doc_data.get("title") or "Vereinsjahr", branding=pdf_branding or {}, bottom=REPORT_BOTTOM_MARGIN, top=2.6 * cm)
+    doc = _doc(buf, doc_data.get("title") or "Vereinsjahr", branding=pdf_branding or {}, doc_type="Vereinsjahr")
     styles = _base_styles()
     # Der Rahmen der Seite hat links und rechts 6 pt Innenabstand - so breit wie die Kacheln, nicht wie die Seite.
-    width = doc.width - 12
+    width = pdf_style.content_width(doc)
     story = [Paragraph(escape(_normalize_pdf_text(doc_data.get("kicker")).upper()), styles["TLSSubtitle"]),
              Paragraph(escape(_normalize_pdf_text(doc_data.get("title"))), styles["TLSTitle"]),
              Paragraph(escape(_normalize_pdf_text(doc_data.get("meta"))), styles["TLSFoot"]), Spacer(1, 8)]
@@ -2677,7 +2762,8 @@ def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None) -> bytes:
     footer = _normalize_pdf_text(f"{doc_data.get('title')} · Stand {doc_data.get('stand')} · nur Summen, keine Personen")
 
     def page(canvas, template):
-        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False, rule=True)
+        # Kopf und Fuß im PDF-Stil 2 ohne Sponsorenband; „Seite x von y“ schreibt ``pdf_style.PagedCanvas``.
+        _page_frame(canvas, template, footer, sponsors=False)
 
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()

@@ -32,7 +32,7 @@ from services.brand_colors import BRAND_HEX
 from services.club_name import CLUB_NAME
 
 # Kennung im Feld „Creator“ jedes PDFs. Neue Fassung des Stils -> Zahl erhöhen.
-STYLE_MARK = "lionsquad.at PDF-Stil 1"
+STYLE_MARK = "lionsquad.at PDF-Stil 2"
 CLUB_LINE = "THE LION SQUAD - eSPORTS"
 CLUB_TZ = ZoneInfo("Europe/Vienna")
 
@@ -52,6 +52,9 @@ TINT_HEX = "#F3F6F9"
 # Das Vereinsblau hat auf hellem Grund zu wenig Kontrast: Text nimmt die dunklere Fassung, Linien die helle.
 ACCENT_INK_HEX = "#125B7B"
 GOLD_INK_HEX = "#8A6D22"
+ZEBRA_HEX = "#F8FAFB"  # jede zweite Tabellenzeile
+# Rangfarben (Punkt vor Platz 1-3 in Tabellen): Akzent, nie für Text.
+RANK_ACCENT_HEX = {1: "#B8912F", 2: "#8E98A5", 3: "#A96B3F"}
 
 CYAN = colors.HexColor(ACCENT_HEX)
 GOLD = colors.HexColor(GOLD_HEX)
@@ -65,8 +68,11 @@ RULE = colors.HexColor(RULE_HEX)
 TINT = colors.HexColor(TINT_HEX)
 CYAN_INK = colors.HexColor(ACCENT_INK_HEX)
 GOLD_INK = colors.HexColor(GOLD_INK_HEX)
-# Markierung geänderter Regel-Abschnitte.
-MARK_INK = GOLD_INK
+ZEBRA = colors.HexColor(ZEBRA_HEX)
+RANK_ACCENT = {rank: colors.HexColor(value) for rank, value in RANK_ACCENT_HEX.items()}
+# Markierung geänderter Regel-Abschnitte: Türkis-Kante links am Absatz, 1,2 mm.
+MARK_INK = CYAN
+MARK_WIDTH = 1.2 * 72 / 25.4
 
 # Urkunde (#3089): ein Farbsatz je Rang - Akzent (Linien, Siegel), Tinte (Text), Hauch (Guilloche, Rosette). Platz 4
 # und Teilnahme nehmen den Teilnahme-Satz in Vereinsfarbe.
@@ -132,17 +138,37 @@ PRINT_FONT_FILES = {
     PRINT_FONT_BOLD: "Asap-Bold.ttf",
     PRINT_FONT_NUM: "Rajdhani-Bold.ttf",
 }
-# Bildschirm-PDFs: die eingebauten PDF-Schriften (keine Einbettung, kleine Dateien). Für Asap: ``FONT = PRINT_FONT``,
-# ``FONT_BOLD = PRINT_FONT_BOLD``.
-FONT = "Helvetica"
-FONT_BOLD = "Helvetica-Bold"
-FONT_ITALIC = "Helvetica-Oblique"
-FONT_MONO = "Courier"
+# Alle PDFs nehmen die Vereinsschriften (Stil 2): Asap für Text, Rajdhani für Zahlen, Labels und Spaltenköpfe. Asap
+# liegt ohne Kursiv und ohne Festbreite bei - beides bleibt Asap, kein Helvetica und kein Courier mehr.
+FONT = PRINT_FONT
+FONT_BOLD = PRINT_FONT_BOLD
+FONT_NUM = PRINT_FONT_NUM
+FONT_ITALIC = PRINT_FONT
+FONT_MONO = PRINT_FONT
+
+# ---------------------------------------------------------------- Logo
+# Papier-Fassung der Vereinslogos: Weiß ist Tinte, Türkis bleibt (``docs/entwicklung/pdf-stil.md``, Abschnitt Logo).
+# Die weißen Originale (dunkler Auftritt) verschwinden auf Papier - Löwe und „E-SPORTS“ fehlten auf jedem Ausdruck.
+PAPER_WORDMARK = FONT_DIR / "tls-wordmark-paper.png"
+PAPER_MASCOT = FONT_DIR / "tls-mascot-paper.png"
 
 # ---------------------------------------------------------------- Maße
-MARGIN = 2 * cm  # links und rechts, dort beginnen Kopf, Fuß und Text
-TOP_MARGIN = 3.0 * cm  # unter dem Kopf mit Logo
-BOTTOM_MARGIN = 3.35 * cm  # über dem Partnerband
+MARGIN = 18 * mm  # links und rechts, dort beginnen Kopf, Fuß und Text
+HEAD_EDGE = 2 * mm  # Türkis-Kante ganz oben
+HEAD_LOGO_TOP = 10 * mm  # Oberkante der Wortmarke, von oben
+HEAD_LOGO_H = 11 * mm
+HEAD_RULE = 25 * mm  # Trennlinie unter dem Kopf, von oben
+TOP_MARGIN = 32 * mm  # Inhalt beginnt unter dem Kopf
+FOOT_RULE = 12 * mm  # Linie über dem Fuß, von unten
+FOOT_TEXT = 8 * mm  # Grundlinie des Fußes
+BAND_BOTTOM = 15 * mm  # Sponsorenband: Unterkante ...
+BAND_H = 14 * mm  # ... und Höhe, oben eine Linie
+BAND_LOGO_H = 8 * mm  # alle Sponsorlogos gleich hoch
+BAND_MAX = 6
+BOTTOM_MARGIN = BAND_BOTTOM + BAND_H + 4 * mm  # über dem Sponsorenband
+BOTTOM_MARGIN_PLAIN = FOOT_RULE + 4 * mm  # ohne Band: über dem Fuß
+ROW_H = 7.5 * mm  # Tabellenzeile
+FRAME_PAD = 6  # Innenrand des Textrahmens (reportlab), pt - ``new_document`` gleicht ihn aus
 ACCENT_BAR = 3  # Höhe der Akzentlinie ganz oben, pt
 FOOTER_SIZE = 7.0
 FOOTER_LEADING = 0.31 * cm
@@ -193,9 +219,62 @@ def register_fonts() -> None:
     )
 
 
+def spaced_width(text: str, font: str, size: float, tracking: float) -> float:
+    return stringWidth(text, font, size) + tracking * max(len(text) - 1, 0)
+
+
+def draw_spaced(canvas, text: str, x: float, y: float, font: str, size: float, tracking: float, *, align: str = "left") -> float:
+    """Gesperrter Text (Versalien-Labels, Kicker, Spaltenköpfe); ``tracking`` in pt je Zeichen."""
+    width = spaced_width(text, font, size, tracking)
+    if align == "center":
+        x -= width / 2
+    elif align == "right":
+        x -= width
+    text_object = canvas.beginText(x, y)
+    text_object.setFont(font, size)
+    text_object.setCharSpace(tracking)
+    text_object.textOut(text)
+    text_object.setCharSpace(0)  # sonst bleibt die Sperrung am Canvas hängen
+    canvas.drawText(text_object)
+    return width
+
+
 def embedded_name(font: str) -> str:
     """Unter welchem Namen eine Schrift im PDF steht (eingebettete heißen nach der Datei, ohne Teilmengen-Präfix)."""
     return Path(PRINT_FONT_FILES[font]).stem if font in PRINT_FONT_FILES else font
+
+
+class PagedCanvas(pdf_canvas.Canvas):
+    """Merkt sich jede Seite und schreibt beim Speichern „Seite x von y“ rechts in den Fuß - die Gesamtzahl steht erst
+    am Ende fest."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._held_pages: list[dict] = []
+
+    def showPage(self):
+        self._held_pages.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        total = len(self._held_pages)
+        for number, state in enumerate(self._held_pages, 1):
+            self.__dict__.update(state)
+            self.saveState()
+            self.setFillColor(INK_FAINT)
+            self.setFont(FONT, FOOTER_SIZE)
+            self.drawRightString(self._pagesize[0] - MARGIN, FOOT_TEXT, f"Seite {number} von {total}")
+            self.restoreState()
+            super().showPage()
+        super().save()
+
+
+class StyledDocument(SimpleDocTemplate):
+    """Fließtext-PDF des Stils: zählt die Seiten für „Seite x von y“ (``PagedCanvas``)."""
+
+    def build(self, flowables, onFirstPage=lambda canvas, doc: None, onLaterPages=lambda canvas, doc: None,
+              canvasmaker=PagedCanvas):
+        super().build(flowables, onFirstPage=onFirstPage, onLaterPages=onLaterPages, canvasmaker=canvasmaker)
 
 
 def new_document(
@@ -207,17 +286,19 @@ def new_document(
     top: float = TOP_MARGIN,
     bottom: float = BOTTOM_MARGIN,
 ) -> SimpleDocTemplate:
-    """Ein Fließtext-PDF (Listen, Regelwerk, Bericht) mit den Rändern des Stils und der Kennung."""
+    """Ein Fließtext-PDF (Listen, Regelwerk, Bericht) mit den Rändern des Stils und der Kennung. Der Fuß trägt
+    „Seite x von y“ von selbst."""
     register_fonts()
-    return SimpleDocTemplate(
+    return StyledDocument(
         buffer,
         pagesize=pagesize,
         title=title,
         author=author or CLUB_NAME,
         creator=STYLE_MARK,
         initialFontName=FONT,
-        leftMargin=MARGIN,
-        rightMargin=MARGIN,
+        # Der Textrahmen hat innen 6 pt Rand: so beginnt der Inhalt genau bei ``MARGIN``, bündig mit Kopf und Fuß.
+        leftMargin=MARGIN - FRAME_PAD,
+        rightMargin=MARGIN - FRAME_PAD,
         topMargin=top,
         bottomMargin=bottom,
     )
@@ -294,6 +375,200 @@ def footer_height(page_w: float, *texts: str) -> float:
     return FOOTER_BASE + count * FOOTER_LEADING
 
 
+# ---------------------------------------------------------------- Kopf, Fuß, Sponsorenband (Tabelle, Text, Bericht)
+def _image_reader(path):
+    """Ein Bild ohne transparenten Rand (sonst steht das Logo kleiner und versetzt) - ``None``, wenn es nicht lesbar ist."""
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+
+    try:
+        with Image.open(str(path)) as source:
+            image = source.convert("RGBA")
+        box = image.getchannel("A").getbbox()
+        return ImageReader(image.crop(box) if box else image)
+    except Exception:
+        return None
+
+
+def draw_image_fit(canvas, path, x: float, y: float, max_w: float, max_h: float, *, align: str = "left") -> float:
+    """Ein Bild auf Höhe ``max_h`` (schmaler, wenn es sonst breiter als ``max_w`` würde), unten bei ``y``, mittig in
+    der Höhe. Gibt die gezeichnete Breite zurück, 0 wenn nichts gezeichnet wurde."""
+    image = _image_reader(path) if path else None
+    if image is None:
+        return 0.0
+    width, height = image.getSize()
+    if not width or not height:
+        return 0.0
+    scale = min(max_h / height, max_w / width)
+    draw_w, draw_h = width * scale, height * scale
+    left = {"left": x, "center": x + (max_w - draw_w) / 2, "right": x + max_w - draw_w}[align]
+    canvas.drawImage(image, left, y + (max_h - draw_h) / 2, draw_w, draw_h, mask="auto")
+    return draw_w
+
+
+def draw_page_head(canvas, page_w: float, page_h: float, *, doc_type: str, domain: str = "lionsquad.at", logo=None) -> None:
+    """Der Kopf jeder Seite: Türkis-Kante, Wortmarke (Papier-Fassung) links, Dokumentart und Adresse rechts, Linie."""
+    canvas.saveState()
+    canvas.setFillColor(CYAN)
+    canvas.rect(0, page_h - HEAD_EDGE, page_w, HEAD_EDGE, fill=1, stroke=0)
+    logo_y = page_h - HEAD_LOGO_TOP - HEAD_LOGO_H
+    paths = [path for path in (logo, PAPER_WORDMARK) if path]
+    if not any(draw_image_fit(canvas, path, MARGIN, logo_y, 70 * mm, HEAD_LOGO_H) for path in paths):
+        canvas.setFillColor(INK)
+        canvas.setFont(FONT_BOLD, 13)
+        canvas.drawString(MARGIN, logo_y + 4 * mm, CLUB_NAME)
+    canvas.setFillColor(CYAN_INK)
+    draw_spaced(canvas, str(doc_type or "").upper(), page_w - MARGIN, page_h - 13.5 * mm, FONT_NUM, 9, 1.6, align="right")
+    canvas.setFillColor(INK_SOFT)
+    canvas.setFont(FONT, 7.5)
+    canvas.drawRightString(page_w - MARGIN, page_h - 18.5 * mm, domain)
+    canvas.setStrokeColor(RULE)
+    canvas.setLineWidth(0.6)
+    canvas.line(MARGIN, page_h - HEAD_RULE, page_w - MARGIN, page_h - HEAD_RULE)
+    canvas.restoreState()
+
+
+def foot_left(domain: str = "lionsquad.at") -> str:
+    return f"{CLUB_LINE} · {domain}"
+
+
+def created_text() -> str:
+    """Mitte des Fußes: wann die Datei entstanden ist, in Vereinszeit."""
+    return "Erstellt am " + club_now().strftime("%d.%m.%Y, %H:%M")
+
+
+def draw_page_foot(canvas, page_w: float, left: str, center: str = "") -> None:
+    """Der Fuß jeder Seite: Linie, links der Verein, in der Mitte ``center`` (Erstellt-Zeit oder Stand), rechts schreibt
+    ``PagedCanvas`` „Seite x von y“. Passt die Mitte nicht zwischen links und rechts, wird sie kleiner und bricht
+    notfalls in eine zweite Zeile darunter um - gekürzt wird nichts."""
+    canvas.saveState()
+    canvas.setStrokeColor(RULE)
+    canvas.setLineWidth(0.6)
+    canvas.line(MARGIN, FOOT_RULE, page_w - MARGIN, FOOT_RULE)
+    canvas.setFillColor(INK_FAINT)
+    canvas.setFont(FONT, FOOTER_SIZE)
+    canvas.drawString(MARGIN, FOOT_TEXT, left)
+    if center:
+        side = max(stringWidth(left, FONT, FOOTER_SIZE), stringWidth("Seite 999 von 999", FONT, FOOTER_SIZE))
+        room = page_w - 2 * MARGIN - 2 * side - 8 * mm
+        size = FOOTER_SIZE
+        while size > 6 and stringWidth(center, FONT, size) > room:
+            size -= 0.5
+        if stringWidth(center, FONT, size) <= room:
+            canvas.setFont(FONT, size)
+            canvas.drawCentredString(page_w / 2, FOOT_TEXT, center)
+        else:
+            canvas.setFont(FONT, 6)
+            lines, current = [], ""
+            for word in center.split(" "):
+                trial = f"{current} {word}".strip()
+                if current and stringWidth(trial, FONT, 6) > page_w - 2 * MARGIN:
+                    lines.append(current)
+                    current = word
+                else:
+                    current = trial
+            for index, line in enumerate([*lines, current][:2]):
+                canvas.drawCentredString(page_w / 2, FOOT_TEXT - (index + 1) * 2.6 * mm, line)
+    canvas.restoreState()
+
+
+def draw_sponsor_band(canvas, page_w: float, sponsors: list[tuple[str, object]]) -> None:
+    """Sponsorenband über dem Fuß: Linie, links „UNTERSTÜTZT VON“, höchstens sechs Logos in gleich breiten Feldern, alle
+    gleich hoch, Originalfarben. ``sponsors``: ``(Name, Pfad zum Logo oder None)``; ohne lesbares Logo steht der Name."""
+    sponsors = [(name, path) for name, path in sponsors if name or path][:BAND_MAX]
+    if not sponsors:
+        return
+    canvas.saveState()
+    top = BAND_BOTTOM + BAND_H
+    canvas.setStrokeColor(RULE)
+    canvas.setLineWidth(0.6)
+    canvas.line(MARGIN, top, page_w - MARGIN, top)
+    canvas.setFillColor(INK_FAINT)
+    draw_spaced(canvas, SPONSOR_BAND_LABEL, MARGIN, top - 3.5 * mm, FONT_NUM, 6.5, 1.3)
+    start = MARGIN + 32 * mm
+    slot_w = (page_w - MARGIN - start) / len(sponsors)
+    logo_y = BAND_BOTTOM + 3 * mm
+    for index, (name, path) in enumerate(sponsors):
+        x = start + index * slot_w + 3 * mm
+        width = slot_w - 6 * mm
+        if draw_image_fit(canvas, path, x, logo_y, width, BAND_LOGO_H, align="center"):
+            continue
+        text = str(name or "")
+        size = 8.0
+        while size > 6 and stringWidth(text, FONT_BOLD, size) > width:
+            size -= 0.5
+        while text and stringWidth(text, FONT_BOLD, size) > width:
+            text = text[:-2] + "…"
+        canvas.setFillColor(INK)
+        canvas.setFont(FONT_BOLD, size)
+        canvas.drawCentredString(x + width / 2, logo_y + BAND_LOGO_H / 2 - size * 0.35, text)
+    canvas.restoreState()
+
+
+SPONSOR_BAND_LABEL = "UNTERSTÜTZT VON"
+
+
+class SpacedText(Flowable):
+    """Gesperrte Zeile als Baustein (Kicker im Titelblock, Spaltenkopf, Zwischenkopf): nimmt die ganze Breite, steht
+    links, mittig oder rechts darin."""
+
+    def __init__(self, text: str, *, font: str = None, size: float = 9, tracking: float = 1.6, color=None,
+                 align: str = "left", space_after: float = 0):
+        super().__init__()
+        self.text = str(text or "").upper()
+        self.font, self.size, self.tracking = font or FONT_NUM, size, tracking
+        self.color, self.align, self.space_after = color or CYAN_INK, align, space_after
+        self.avail = 0.0
+
+    def wrap(self, avail_width, avail_height):
+        self.avail = avail_width
+        return avail_width, self.size * 1.2 + self.space_after
+
+    def draw(self):
+        x = {"left": 0, "center": self.avail / 2, "right": self.avail}[self.align]
+        self.canv.setFillColor(self.color)
+        draw_spaced(self.canv, self.text, x, self.space_after + self.size * 0.25, self.font, self.size, self.tracking,
+                    align=self.align)
+
+
+def content_width(doc) -> float:
+    """Breite des Inhalts: von Rand zu Rand, ohne den Innenrand des Rahmens."""
+    return doc.width - 2 * FRAME_PAD
+
+
+def note_box(label: str, text: str, width: float) -> list:
+    """Hinweis-Kasten: Hauch-Fläche, 1,2 mm Türkis-Kante links, Label in Rajdhani, Text Asap 9,5 pt."""
+    from reportlab.platypus import Paragraph, Table
+    from xml.sax.saxutils import escape
+
+    style = ParagraphStyle("TLSNote", parent=paragraph_styles()["TLSBody"], fontSize=9.5, leading=13)
+    box = Table([[[SpacedText(label, size=8.5, tracking=1.4, space_after=1.5 * mm), Paragraph(escape(text), style)]]],
+                colWidths=[width])
+    box.setStyle(layout_table_style(
+        ("BACKGROUND", (0, 0), (-1, -1), TINT), ("LINEBEFORE", (0, 0), (0, -1), 1.2 * mm, CYAN),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6 * mm), ("RIGHTPADDING", (0, 0), (-1, -1), 4 * mm),
+        ("TOPPADDING", (0, 0), (-1, -1), 3 * mm), ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * mm),
+    ))
+    box.hAlign = "LEFT"
+    return [box]
+
+
+def title_block(kicker: str, title: str, meta: str = "") -> list:
+    """Titelblock der ersten Seite: Kicker (Event · Spiel), Titel, Meta-Zeile (Stand, Anzahl), dann Abstand zum Inhalt."""
+    from reportlab.platypus import Paragraph, Spacer
+    from xml.sax.saxutils import escape
+
+    styles = paragraph_styles()
+    out: list = []
+    if kicker:
+        out += [SpacedText(kicker), Spacer(1, 2 * mm)]
+    out.append(Paragraph(escape(str(title or "")), styles["TLSTitle"]))
+    if meta:
+        out.append(Paragraph(escape(str(meta)), styles["TLSMeta"]))
+    out.append(Spacer(1, 7 * mm))
+    return out
+
+
 # ---------------------------------------------------------------- Absätze und Tabellen
 def paragraph_styles() -> StyleSheet1:
     """Die Absatzstile: Titel, Dachzeile, Abschnitt, Text, Fuß. Abgeleitete Stile nehmen einen davon als ``parent``."""
@@ -306,18 +581,27 @@ def paragraph_styles() -> StyleSheet1:
             fontSize=20,
             textColor=INK,
             leading=24,
-            spaceAfter=8,
+            spaceAfter=2,
+        )
+    )
+    sheet.add(
+        ParagraphStyle(
+            name="TLSMeta",
+            fontName=FONT,
+            bulletFontName=FONT,
+            fontSize=9,
+            textColor=INK_SOFT,
+            leading=12,
         )
     )
     sheet.add(
         ParagraphStyle(
             name="TLSSubtitle",
-            fontName=FONT_BOLD,
+            fontName=FONT_NUM,
             bulletFontName=FONT,
-            fontSize=8.5,
+            fontSize=9,
             textColor=CYAN_INK,
             leading=12,
-            letterSpacing=1,
             spaceAfter=10,
         )
     )
@@ -326,9 +610,9 @@ def paragraph_styles() -> StyleSheet1:
             name="TLSSection",
             fontName=FONT_BOLD,
             bulletFontName=FONT,
-            fontSize=12,
-            textColor=CYAN_INK,
-            leading=16,
+            fontSize=13,
+            textColor=INK,
+            leading=17,
             spaceBefore=12,
             spaceAfter=6,
         )
@@ -338,9 +622,9 @@ def paragraph_styles() -> StyleSheet1:
             name="TLSBody",
             fontName=FONT,
             bulletFontName=FONT,
-            fontSize=9,
+            fontSize=10,
             textColor=INK,
-            leading=12,
+            leading=14.5,
         )
     )
     sheet.add(
@@ -356,30 +640,124 @@ def paragraph_styles() -> StyleSheet1:
     return sheet
 
 
+CELL_SIZE = 9.5
+CELL_MIN_SIZE = 8.0
+NUM_SIZE = 10.5
+CELL_PAD = 2 * mm
+
+
 def table_style(*extra) -> TableStyle:
-    """Tabelle mit Kopfzeile: helle Tönung, Linie in Vereinsblau, feines Gitter, Zeilen im Wechsel ganz hell."""
+    """Tabelle nach Vorgabe: Kopf auf Hauch mit einer kräftigen Linie darunter, Zeilen 7,5 mm mit Zebra und nur
+    waagrechten Linien - keine senkrechten. Zahlen setzt ``list_table`` rechtsbündig in Rajdhani."""
     return TableStyle(
         [
             ("BACKGROUND", (0, 0), (-1, 0), TINT),
-            ("TEXTCOLOR", (0, 0), (-1, 0), CYAN_INK),
-            ("FONTNAME", (0, 0), (-1, 0), FONT_BOLD),
-            ("FONTSIZE", (0, 0), (-1, 0), 8),
-            ("ALIGN", (0, 0), (-1, 0), "LEFT"),
-            ("FONTNAME", (0, 1), (-1, -1), FONT),
-            ("FONTSIZE", (0, 1), (-1, -1), 9),
+            ("FONTNAME", (0, 0), (-1, -1), FONT),
+            ("FONTSIZE", (0, 1), (-1, -1), CELL_SIZE),
             ("TEXTCOLOR", (0, 1), (-1, -1), INK),
-            # Zeilenwechsel als ganz helle Tönung: am Bildschirm erkennbar, im Druck sparsam.
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PAPER, TINT]),
-            ("LINEBELOW", (0, 0), (-1, 0), 1, CYAN_INK),
-            ("GRID", (0, 1), (-1, -1), 0.25, RULE),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PAPER, ZEBRA]),
+            ("LINEBELOW", (0, 1), (-1, -1), 0.4, RULE),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ("LEFTPADDING", (0, 0), (-1, -1), CELL_PAD),
+            ("RIGHTPADDING", (0, 0), (-1, -1), CELL_PAD),
             *extra,
         ]
     )
+
+
+class RankCell(Flowable):
+    """Platz in der Tabelle: Zahl rechtsbündig in Rajdhani, bei Platz 1-3 davor ein Punkt in der Rangfarbe."""
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.text = str(text or "")
+        self.avail = 0.0
+
+    def wrap(self, avail_width, avail_height):
+        self.avail = avail_width
+        return avail_width, NUM_SIZE
+
+    def draw(self):
+        rank = int(self.text) if self.text.isdigit() else 0
+        if rank in RANK_ACCENT:
+            self.canv.setFillColor(RANK_ACCENT[rank])
+            self.canv.circle(1.1 * mm, NUM_SIZE * 0.36, 1.1 * mm, fill=1, stroke=0)
+        self.canv.setFillColor(INK)
+        self.canv.setFont(FONT_NUM, NUM_SIZE)
+        self.canv.drawRightString(self.avail, NUM_SIZE * 0.08, self.text)
+
+
+def fit_cell(text: str, width: float, font: str = FONT) -> tuple[str, float]:
+    """Langer Text in einer Spalte: erst verkleinern (bis 8 pt), dann kürzen - nie in die Nachbarspalte."""
+    text = str(text or "")
+    size = CELL_SIZE
+    while size > CELL_MIN_SIZE and stringWidth(text, font, size) > width:
+        size -= 0.5
+    if stringWidth(text, font, size) > width:
+        while len(text) > 1 and stringWidth(text + "…", font, size) > width:
+            text = text[:-1]
+        text = text.rstrip() + "…"
+    return text, size
+
+
+def list_table(headers: list[str], rows: list[list], widths: list[float], *, numbers=(), rank: int | None = None,
+               name: int | None = None, soft=(), center=(), zones: list | None = None, row_height: float = ROW_H,
+               extra=()):
+    """Eine Tabelle nach Vorgabe (Teilnehmer, Spielplan, Tabelle, Gesamtwertung, Fast Lap).
+
+    ``numbers``: Spalten mit Zahlen (rechtsbündig, Rajdhani); ``rank``: Spalte mit dem Platz (Punkt bei 1-3, dazu der
+    Name in ``name`` fett); ``soft``: Spalten in Tinte weich; ``center``: mittig (Ergebnis); ``zones``: je Zeile eine
+    Zone aus ``ZONE_COLORS`` oder ``None`` - unter der letzten Zeile einer Zone eine farbige Linie. Zellen dürfen auch
+    Bausteine sein (Kästchen)."""
+    from reportlab.platypus import Table
+
+    numbers, soft, center = set(numbers), set(soft), set(center)
+    right = numbers | ({rank} if rank is not None else set())
+    head = [SpacedText(text, size=8.5, tracking=1.0, align="right" if index in right else
+                       "center" if index in center else "left")
+            for index, text in enumerate(headers)]
+    commands: list = []
+    body = []
+    for r, row in enumerate(rows, start=1):
+        line = []
+        top = False
+        if rank is not None and str(row[rank]).isdigit() and int(row[rank]) in RANK_ACCENT:
+            top = True
+        for c, cell in enumerate(row):
+            if not isinstance(cell, str) and cell is not None and not isinstance(cell, (int, float)):
+                line.append(cell)
+                continue
+            if c == rank:
+                line.append(RankCell(str(cell if cell is not None else "")))
+                continue
+            font = FONT_NUM if c in numbers or c in center else (FONT_BOLD if top and c == name else FONT)
+            text, size = fit_cell("" if cell is None else str(cell), widths[c] - 2 * CELL_PAD, font)
+            if c in numbers or c in center:
+                size = NUM_SIZE
+            line.append(text)
+            if font != FONT:
+                commands.append(("FONTNAME", (c, r), (c, r), font))
+            if size != CELL_SIZE:
+                commands.append(("FONTSIZE", (c, r), (c, r), size))
+        body.append(line)
+    for c in numbers:
+        commands.append(("ALIGN", (c, 1), (c, -1), "RIGHT"))
+    for c in center:
+        commands.append(("ALIGN", (c, 1), (c, -1), "CENTER"))
+    for c in soft:
+        commands.append(("TEXTCOLOR", (c, 1), (c, -1), INK_SOFT))
+    zones = list(zones or [])
+    for index, zone in enumerate(zones):
+        following = zones[index + 1] if index + 1 < len(zones) else None
+        if zone in ZONE_COLORS and following != zone:
+            commands.append(("LINEBELOW", (0, index + 1), (-1, index + 1), 1.2, ZONE_COLORS[zone]))
+    table = Table([head, *body], colWidths=widths, rowHeights=[row_height] * (len(body) + 1), repeatRows=1)
+    table.setStyle(table_style(*commands, *extra))
+    table.hAlign = "LEFT"
+    return table
 
 
 def text_table_style(*extra) -> TableStyle:
@@ -388,8 +766,8 @@ def text_table_style(*extra) -> TableStyle:
         [
             ("FONTNAME", (0, 0), (-1, -1), FONT),
             ("BACKGROUND", (0, 0), (-1, 0), TINT),
-            ("LINEBELOW", (0, 0), (-1, 0), 0.8, CYAN_INK),
-            ("LINEBELOW", (0, 1), (-1, -1), 0.25, RULE),
+            ("LINEBELOW", (0, 1), (-1, -1), 0.4, RULE),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("TOPPADDING", (0, 0), (-1, -1), 4),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
@@ -401,38 +779,6 @@ def text_table_style(*extra) -> TableStyle:
 
 
 # ---------------------------------------------------------------- Bausteine
-def draw_spaced(
-    canvas,
-    text: str,
-    x: float,
-    y: float,
-    font: str,
-    size: float,
-    tracking: float,
-    *,
-    align: str = "left",
-) -> float:
-    """Gesperrter Text (Kicker, Labels in Versalien), ``tracking`` in pt je Zeichen. Gibt die Breite zurück."""
-    width = spaced_width(text, font, size, tracking)
-    if align == "center":
-        x -= width / 2
-    elif align == "right":
-        x -= width
-    canvas.saveState()  # die Sperrung bliebe sonst am Canvas hängen
-    line = canvas.beginText(x, y)
-    line.setFont(font, size)
-    line.setCharSpace(tracking)
-    line.textOut(text)
-    canvas.drawText(line)
-    canvas.restoreState()
-    return width
-
-
-def spaced_width(text: str, font: str, size: float, tracking: float) -> float:
-    """Breite eines gesperrten Textes."""
-    return stringWidth(text, font, size) + tracking * max(len(text) - 1, 0)
-
-
 PAPER_WORDMARK_SOURCE = FONT_DIR / "tls-wordmark.png"
 
 
@@ -555,3 +901,7 @@ def layout_table_style(*commands) -> TableStyle:
     """Tabelle nur zum Anordnen (Kästen, Kacheln, Kopf mit Logo). Nennt die Schrift des Stils - sonst setzt reportlab
     in jeder Zelle seine eigene (Helvetica)."""
     return TableStyle([("FONTNAME", (0, 0), (-1, -1), FONT), *commands])
+
+
+# Die Schriften stehen ab dem Laden bereit - Breitenrechnungen (``stringWidth``) brauchen sie vor dem ersten Dokument.
+register_fonts()
