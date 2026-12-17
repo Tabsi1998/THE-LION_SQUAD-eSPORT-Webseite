@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 // Vereinsjahr (#1959): Beamer-Ansicht und öffentliche Seite zeigen dieselben Abschnitte wie das Dokument der Verwaltung.
@@ -38,6 +38,8 @@ test("Beamer: Titel, je Abschnitt eine Folie, Dank am Ende - mit Pfeiltasten und
   expect(await screen.findByTestId("beamer-title")).toHaveTextContent("Das Vereinsjahr 2026");
   expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr", { params: { jahr: "2026" } });
   expect(screen.getByTestId("beamer-position")).toHaveTextContent("1 / 5");
+  // Erst die Tasten-Zuhörer (useEffect) abwarten, sonst geht die erste Taste unter hoher Last verloren.
+  await act(async () => {});
   fireEvent.keyDown(window, { key: "ArrowRight" });
   expect(screen.getByTestId("beamer-slide-members")).toBeInTheDocument();
   expect(screen.getByTestId("vereinsjahr-tile-members-0")).toHaveTextContent("24");

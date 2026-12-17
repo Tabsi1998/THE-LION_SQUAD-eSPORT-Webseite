@@ -1,7 +1,9 @@
 """Scoped, replayable API invalidation events for the browser SSE bridge.
 
-The transport intentionally remains in-process. Production therefore runs one
-API worker until a shared event bus is introduced. Public subscribers only see
+Subscribers live in the process. With several processes (#1803) every event goes
+through ``services/change_bus.py`` (capped MongoDB collection) so each process
+delivers it to its own subscribers; without a running bus it is delivered
+in-process. Public subscribers only see
 redacted resource invalidations; authenticated staff can receive the original
 API path needed by internal screens.
 
@@ -21,6 +23,8 @@ from contextlib import suppress
 from datetime import datetime, timezone
 
 from fastapi import Request
+
+from services import change_bus
 
 
 PUBLIC_RESOURCES = frozenset({
@@ -200,9 +204,10 @@ def _scope_target(path: str) -> tuple[str, str] | None:
 
 def reset_scope_cache() -> None:
     """Nach jeder Änderung an Event-Zuordnung, Sichtbarkeit oder Status: Turnier und Event neu nachschlagen."""
-    global _scope_generation
-    _scope_generation += 1
-    _scope_cache.clear()
+    _clear_scope_cache()
+    bus = change_bus.current()
+    if bus is not None:
+        bus.publish_scope_reset()  # die anderen Prozesse leeren ihren Zwischenspeicher ebenfalls
 
 
 def _clock() -> float:
@@ -371,6 +376,44 @@ def _queue_reset(queue: asyncio.Queue, visibility_scope: str, version: int) -> N
     queue.put_nowait(("reset", _reset_event(visibility_scope, "queue_overflow", version)))
 
 
+def _clear_scope_cache() -> None:
+    global _scope_generation
+    _scope_generation += 1
+    _scope_cache.clear()
+
+
+async def _emit(event: dict) -> None:
+    """Eine Meldung ausgeben: über den Bus an alle Prozesse (jeder liefert sie über ``accept_bus_event`` aus), sonst
+    direkt im eigenen Prozess."""
+    bus = change_bus.current()
+    if bus is not None and bus.active:
+        payload = {**event, TARGETS_KEY: sorted(event[TARGETS_KEY])} if TARGETS_KEY in event else event  # BSON: keine Menge
+        if await bus.publish(payload):
+            return
+    _event_buffer.append(event)
+    _deliver(event)
+
+
+def accept_bus_event(event: dict) -> None:
+    """Eine Meldung aus dem Protokoll (auch die eigene): Nummer in diesem Prozess vergeben, puffern, ausliefern."""
+    event = {key: value for key, value in event.items() if key != "_id"}
+    if TARGETS_KEY in event:
+        event[TARGETS_KEY] = frozenset(event[TARGETS_KEY])
+    event["version"] = _next_version()
+    from services import live_queue_cache
+    live_queue_cache.invalidate()
+    _event_buffer.append(event)
+    _deliver(event)
+
+
+def accept_bus_gap() -> None:
+    """Das Protokoll hat Meldungen verloren: Puffer verwerfen (Nachspielen ginge ins Leere), alle Zuschauer laden neu."""
+    _event_buffer.clear()
+    version = _next_version()
+    for queue, visibility_scope, _user_id in list(_subscribers):
+        _queue_reset(queue, visibility_scope, version)
+
+
 def _deliver(event: dict) -> None:
     for queue, visibility_scope, user_id in list(_subscribers):
         scoped_event = _event_for_scope(event, visibility_scope, user_id)
@@ -394,8 +437,7 @@ async def publish_api_change(method: str, path: str, status_code: int):
     scope = await _change_scope(normalized_path)
     event = _build_api_change_event(method, normalized_path, status_code)
     event.update(scope)
-    _event_buffer.append(event)
-    _deliver(event)
+    await _emit(event)
 
 
 # Anzeige-Ereignisse (#1553) für Web und TV: was sich im Baum getan hat, als Typ - damit eine Animation weiß, ob ein
@@ -446,8 +488,7 @@ async def publish_tournament_event(tournament_id: str, event_type: str, *, match
             **({"registration_id": registration_id} if registration_id else {}),
         },
     })
-    _event_buffer.append(event)
-    _deliver(event)
+    await _emit(event)
 
 
 async def publish_user_change(user_ids: Iterable[str | None], resource: str) -> None:
@@ -458,9 +499,7 @@ async def publish_user_change(user_ids: Iterable[str | None], resource: str) -> 
     targets = frozenset(user_id for user_id in (user_ids or ()) if user_id)
     if not targets or not resource:
         return
-    event = _build_user_change_event(resource, targets)
-    _event_buffer.append(event)
-    _deliver(event)
+    await _emit(_build_user_change_event(resource, targets))
 
 
 async def change_event_stream(request: Request, visibility_scope: str = "public", user_id: str | None = None):

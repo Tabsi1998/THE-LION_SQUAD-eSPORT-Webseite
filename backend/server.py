@@ -296,6 +296,23 @@ async def _stop_singletons() -> None:
         logger.warning("[shutdown] Planer nicht sauber gestoppt", exc_info=True)
 
 
+async def _start_change_bus():
+    """Änderungsstrom über Prozesse (#1803, services/change_bus.py). Scheitert der Start, läuft der Strom je Prozess."""
+    from services import change_bus, change_events
+
+    if not change_bus.enabled():
+        return None
+    bus = change_bus.ChangeBus(get_db, change_events.accept_bus_event, change_events._clear_scope_cache,
+                               change_events.accept_bus_gap)
+    try:
+        await bus.start()
+    except Exception as exc:  # noqa: BLE001 - ohne Bus gilt der Strom nur im eigenen Prozess
+        logger.warning("[change-bus] Start fehlgeschlagen type=%s - Änderungsstrom nur in diesem Prozess", type(exc).__name__)
+        return None
+    change_bus.set_bus(bus)
+    return bus
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     validate_runtime_env()
@@ -333,8 +350,13 @@ async def lifespan(app: FastAPI):
         election = leader.LeaderElection(get_db, _start_singletons, _stop_singletons)
         leader.set_election(election)
         await election.start()
+    bus = await _start_change_bus()
     logger.info("[THE LION SQUAD - eSPORTS] Startup complete.")
     yield
+    if bus is not None:
+        await bus.stop()
+        from services import change_bus
+        change_bus.set_bus(None)
     if election is not None:
         await election.stop()
         from services import leader
