@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { Link, useParams } from "react-router-dom";
-import { CalendarClock, ChevronDown, Flag, MessageSquare, RefreshCw, Send, ShieldCheck, Trophy } from "lucide-react";
+import { CalendarClock, ChevronDown, Flag, RefreshCw, ShieldCheck, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
-import { MentionTextarea } from "@/components/tls/MentionTextarea";
-import { ChatAttachButton, ChatAttachmentDrafts, ChatMessageAttachments, useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
-import { ChatMessageSticker, ChatStickerButton, ChatStickerPicker } from "@/components/tls/ChatStickers";
+import { useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
+import { GroupChat } from "@/components/tls/GroupChat";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { api, formatApiError } from "@/lib/api";
 import { nameWrapClass } from "@/lib/headName";
@@ -368,18 +366,14 @@ function MatchPageView() {
   // Bewusst still: nach „Rückgängig“ - der Takt der Seite lädt ohnehin nach.
   const resultUndo = useResultUndo({ onDone: () => load({ preserveDrafts: false }).catch(() => {}) });
   const chatAttachments = useChatAttachmentDrafts();
-  const [stickersOpen, setStickersOpen] = useState(false);
 
-  const sendSticker = async (sticker) => {
-    await runAction(async () => {
-      const { data: saved } = await api.post(`/matches/${id}/chat`, { sticker_id: sticker.id });
-      setChat((rows) => [...rows, saved]);
-      setStickersOpen(false);
-    }, "Sticker konnte nicht gesendet werden.");
-  };
+  // Für die gemeinsame Ansicht (#2640): false heißt „nicht gesendet“, dann bleibt die Sticker-Auswahl offen.
+  const sendSticker = (sticker) => runAction(async () => {
+    const { data: saved } = await api.post(`/matches/${id}/chat`, { sticker_id: sticker.id });
+    setChat((rows) => [...rows, saved]);
+  }, "Sticker konnte nicht gesendet werden.");
 
-  const sendMessage = async (e) => {
-    e.preventDefault();
+  const sendMessage = async () => {
     if (!chatAttachments.canSend(message)) return;
     await runAction(async () => {
       const { data: saved } = await api.post(`/matches/${id}/chat`, { message: message.trim(), attachment_ids: chatAttachments.attachmentIds });
@@ -776,51 +770,32 @@ function MatchPageView() {
             ) : null}
           </div>
 
+          {/* Gemeinsame Ansicht der Gruppen-Chats (#2640): am Handy als Vollbild, fremde Nachrichten lassen sich melden. */}
           {showChat && (
-          <aside className="border border-white/10 bg-[#121212] rounded-sm p-5 h-fit" data-testid="match-chat">
-            <h2 className="tls-type-section flex items-center gap-2"><MessageSquare className="w-5 h-5 text-brand" /> Matchchat</h2>
-            <div className="mt-4 space-y-3 max-h-[28rem] overflow-y-auto pr-1">
-              {chat.map((m) => (
-                <div key={m.id} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-3">
-                  <div className="tls-type-small text-brand font-bold">{m.author?.display_name || m.author?.username || "Benutzer"}</div>
-                  {m.message && <div className="mt-1 tls-type-small text-white/75 whitespace-pre-wrap">{m.message}</div>}
-                  <ModerationStateBadge moderation={m.moderation} />
-                  <ChatMessageAttachments attachments={m.attachments} />
-                  <ChatMessageSticker sticker={m.sticker} />
-                </div>
-              ))}
-              {chat.length === 0 && <div className="tls-type-small text-quiet">Noch keine Nachrichten.</div>}
-            </div>
-            {chatClosed ? (
-              <p className="mt-4 tls-type-small text-white/45" data-testid="match-chat-closed">Das Match ist beendet – der Chat bleibt zum Nachlesen.</p>
-            ) : canUseChat ? (
-              <form onSubmit={sendMessage} className="mt-4 space-y-2">
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={addStaffMention} className="tls-btn tls-btn--secondary tls-hit px-2.5 py-1.5 rounded-sm tls-type-label">@leitung</button>
-                </div>
-                <ChatAttachmentDrafts drafts={chatAttachments.drafts} onRemove={chatAttachments.remove} />
-                <ChatStickerPicker open={stickersOpen} onClose={() => setStickersOpen(false)} onPick={sendSticker} disabled={busy} />
-                <div className="flex gap-2 items-end" onPaste={chatAttachments.onPaste}>
-                  <ChatAttachButton onFiles={chatAttachments.addFiles} disabled={busy} testId="match-chat-attach" />
-                  <ChatStickerButton open={stickersOpen} onToggle={() => setStickersOpen((value) => !value)} disabled={busy} testId="match-chat-stickers" />
-                  <MentionTextarea
-                    value={message}
-                    onValueChange={setMessage}
-                    scope="tournament"
-                    scopeId={data.tournament?.id}
-                    rows={2}
-                    maxLength={1500}
-                    className="flex-1"
-                    textareaClassName="input w-full min-h-[4.5rem] resize-y"
-                    placeholder="Nachricht schreiben, @leitung oder @username markieren"
-                  />
-                  <button disabled={busy || !chatAttachments.canSend(message)} aria-label="Senden" className="tls-btn tls-btn--primary px-3 py-2 rounded-sm disabled:opacity-50"><Send className="w-4 h-4" /></button>
-                </div>
-              </form>
-            ) : (
-              <p className="mt-4 tls-type-small text-white/45">Schreiben können Teilnehmer, {teamLeadsWord(Boolean(data.league))} und Turnierleitung.</p>
-            )}
-          </aside>
+            <GroupChat
+              testId="match-chat"
+              title="Matchchat"
+              subtitle={typeof headline === "string" ? headline : ""}
+              className="h-fit min-w-0"
+              user={user}
+              messages={chat}
+              canWrite={canUseChat && !chatClosed}
+              footer={chatClosed
+                ? <p data-testid="match-chat-closed">Das Match ist beendet – der Chat bleibt zum Nachlesen.</p>
+                : <p>Schreiben können Teilnehmer, {teamLeadsWord(Boolean(data.league))} und Turnierleitung.</p>}
+              tools={<button type="button" onClick={addStaffMention} className="tls-btn tls-btn--secondary tls-hit px-2.5 py-1.5 rounded-sm tls-type-label">@leitung</button>}
+              text={message}
+              onTextChange={setMessage}
+              onSend={sendMessage}
+              onSendSticker={sendSticker}
+              attachments={chatAttachments}
+              busy={busy}
+              mentionScope="tournament"
+              mentionScopeId={data.tournament?.id}
+              maxLength={1500}
+              placeholder="Nachricht schreiben, @leitung oder @username markieren"
+              listClassName="max-h-[28rem]"
+            />
           )}
         </div>
       </section>
