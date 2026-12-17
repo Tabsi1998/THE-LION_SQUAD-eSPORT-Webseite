@@ -35,6 +35,7 @@ import httpx
 
 from database import get_db
 from models import now_utc
+from services.club_name import CLUB_NAME
 from services.member_card import card_details
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,9 @@ SCOPE = "https://www.googleapis.com/auth/wallet_object.issuer"
 SAVE_URL = "https://pay.google.com/gp/v/save/"
 CLASS_SUFFIX = "mitgliedskarte"
 CARD_PATH = "/einstellungen/mitgliedschaft#mitgliedskarte"
-BACKGROUND = "#0A0A0A"
+BACKGROUND = "#0A0A0A"   # Grundfarbe der Website (design_guidelines.json), auch Grund von Logo und Hero
+LOGO_PATH = "/assets/brand/wallet/google-wallet-logo.png"   # 660×660, Google schneidet es rund aus
+HERO_PATH = "/assets/brand/wallet/google-wallet-hero.png"   # 1032×336, Vereinsbanner unten im Pass
 TIMEOUT = 15.0
 
 # Verankert und mit festen Obergrenzen - keine Rückverfolgung über lange Eingaben.
@@ -126,8 +129,13 @@ def _day(value: str | None) -> str:
     return f"{match.group(3)}.{match.group(2)}.{match.group(1)}" if match else str(value)
 
 
+def _image(uri: str, description: str) -> dict:
+    return {"sourceUri": {"uri": uri}, "contentDescription": _local(description)}
+
+
 def pass_object(issuer: str, user_id: str, card: dict) -> dict:
-    """Das Objekt des Mitglieds: Verein, Name, Nummer, Art, gültig bis und der Weg zum Prüfcode. Kein Foto, kein Barcode."""
+    """Das Objekt des Mitglieds: Verein, Name, Nummer, Art, gültig bis und der Weg zum Prüfcode. Kein Foto, kein Barcode.
+    Logo und Hero sind feste Vereinsbilder von der eigenen Website, keine Daten des Mitglieds."""
     modules = [
         {"id": "nummer", "header": "Nummer", "body": str(card.get("member_number") or "–")},
         {"id": "art", "header": "Art", "body": str(card.get("type_label") or "Mitglied")},
@@ -141,6 +149,8 @@ def pass_object(issuer: str, user_id: str, card: dict) -> dict:
         "subheader": _local("Mitglied"),
         "header": _local(str(card.get("name") or "Mitglied")),
         "hexBackgroundColor": BACKGROUND,
+        "logo": _image(f"{card['base_url']}{LOGO_PATH}", f"Löwe von {CLUB_NAME}"),
+        "heroImage": _image(f"{card['base_url']}{HERO_PATH}", f"Banner von {CLUB_NAME}"),
         "textModulesData": modules,
         "linksModuleData": {"uris": [{"id": "pruefcode", "uri": f"{card['base_url']}{CARD_PATH}",
                                       "description": "Prüfcode öffnen"}]},

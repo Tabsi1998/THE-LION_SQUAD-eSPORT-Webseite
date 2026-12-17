@@ -805,6 +805,9 @@ der Knopf „Zu Google Wallet hinzufügen“ auf der Karte (Web: Einstellungen �
 Im Pass stehen Verein, Name, Nummer, Art, „Gültig bis“ und der Link „Prüfcode öffnen“ zur Karte auf der Website. Ein Foto
 und einen QR-Prüfcode hat er nicht: Der Prüfcode gilt fünf Minuten und erneuert sich, das kann ein Pass nicht.
 
+Aussehen: Grund `#0A0A0A` wie die Website, oben der Löwe als rundes Logo, unten das Vereinsbanner. Beide Bilder liegen
+unter `frontend/public/assets/brand/wallet/` und werden von der eigenen Website geladen – Google holt sie dort ab.
+
 1. In der [Google Pay & Wallet Console](https://pay.google.com/business/console) ein Ausstellerkonto anlegen und die
    **Aussteller-ID** notieren (nur Ziffern). Bis Google das Konto für alle freischaltet, können nur die dort
    eingetragenen Testkonten Pässe speichern.
