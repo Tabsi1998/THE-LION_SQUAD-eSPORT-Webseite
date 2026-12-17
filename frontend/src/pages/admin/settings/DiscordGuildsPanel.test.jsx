@@ -187,3 +187,39 @@ test("Moderations-Protokoll: Kanal wählen, eine Art abschalten, speichern; ohne
     { modlog: { channel_id: "200000000000000003", events: { ban: true, message_edit: false } } }));
   expect(screen.getByTestId("discord-guild-2-modlog")).not.toHaveTextContent("geheim");
 });
+
+test("Begrüßung (#2253): Kanal und DM einschalten, Kanal wählen, Text speichern; Vorschau mit Konto und „an mich senden“", async () => {
+  const greeting = { channel: false, dm: false, farewell: false, channel_id: null, text: "Schön, dass du da bist, {user}!", farewell_text: "{name} hat {server} verlassen.",
+    custom_text: false, custom_farewell: false, default_text: "Schön, dass du da bist, {user}!", default_farewell: "{name} hat {server} verlassen.", max_length: 1000 };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url.endsWith("/channels")) return { data: { ok: true, channels: [{ id: "200000000000000004", name: "willkommen", can_send: true }] } };
+    return { data: { guilds: [{ ...MAIN, greeting }, { ...SUB, enabled: true, greeting }], connected: true } };
+  });
+  apiMock.post.mockImplementation(async (url) => {
+    if (url.endsWith("/greeting/preview")) return { data: { embed: { title: "Willkommen, Paula!", description: "Hallo", fields: [{ name: "So geht's los", value: "Löwenrang **Goldmähne**" }] }, buttons: [] } };
+    return { data: { ok: true } };
+  });
+  const user = userEvent.setup();
+  renderPanel();
+  await screen.findByTestId("discord-guild-1-greeting");
+  expect(screen.queryByTestId("discord-guild-1-greeting-save")).toBeNull();
+  await user.click(screen.getByTestId("discord-guild-1-greeting-channel"));
+  expect(screen.getByTestId("discord-guild-1-greeting-needs-channel")).toBeInTheDocument();
+  expect(screen.getByTestId("discord-guild-1-greeting-save")).toBeDisabled();
+  const select = screen.getByTestId("discord-guild-1-greeting-channel-id");
+  await waitFor(() => expect(select.querySelectorAll("option")).toHaveLength(2));
+  await user.selectOptions(select, "200000000000000004");
+  await user.click(screen.getByTestId("discord-guild-1-greeting-dm"));
+  await user.type(screen.getByTestId("discord-guild-1-greeting-text"), "Servus");
+  await user.click(screen.getByTestId("discord-guild-1-greeting-save"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/settings/discord/guilds/1",
+    { greeting: { channel: true, dm: true, farewell: false, channel_id: "200000000000000004", text: "Servus", farewell_text: "" } }));
+
+  await user.click(screen.getByTestId("discord-guild-1-greeting-preview-linked"));
+  expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/guilds/1/greeting/preview", { kind: "welcome", linked: true, text: "Servus" });
+  expect(await screen.findByTestId("discord-guild-1-greeting-message")).toHaveTextContent("Willkommen, Paula!");
+  await user.click(screen.getByTestId("discord-guild-1-greeting-test"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/guilds/1/greeting/test", { kind: "welcome", text: "Servus" }));
+  expect(toastMock.success).toHaveBeenCalledWith("Begrüßung als Direktnachricht an dich gesendet.");
+  expect(screen.queryByTestId("discord-guild-3-greeting")).toBeNull();
+});
