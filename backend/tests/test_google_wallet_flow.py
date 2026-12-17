@@ -222,7 +222,8 @@ async def test_the_route_answers_for_valid_members_only(flow, configured, monkey
 
 
 @pytest.mark.parametrize("oid", ["", "abc.m-x", f"{ISSUER}", f"{ISSUER}.m-x/../../genericClass", f"{ISSUER}.m-x?a=b",
-                                 f"{ISSUER}.m-x#a", f"{ISSUER}.m x", "../genericClass/1.x", f"{ISSUER}.m-ä"])
+                                 f"{ISSUER}.m-x#a", f"{ISSUER}.m x", "../genericClass/1.x", f"{ISSUER}.m-ä",
+                                 "0" * 50_000, f"{ISSUER}." + "a" * 200])
 def test_only_well_formed_ids_reach_the_url(oid):
     with pytest.raises(ValueError):
         google_wallet.object_path(oid)

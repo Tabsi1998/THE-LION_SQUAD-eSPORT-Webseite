@@ -47,7 +47,8 @@ CARD_PATH = "/einstellungen/mitgliedschaft#mitgliedskarte"
 BACKGROUND = "#0A0A0A"
 TIMEOUT = 15.0
 
-OBJECT_ID = re.compile(r"[0-9]+\.[A-Za-z0-9_.-]+")
+_DIGITS = frozenset("0123456789")
+_NAME_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-")
 
 TokenSource = Callable[[dict], Awaitable[str]]
 
@@ -105,10 +106,18 @@ def object_id(issuer: str, user_id: str) -> str:
     return f"{issuer}.m-{re.sub(r'[^A-Za-z0-9_-]', '', str(user_id))}"
 
 
+def _valid_object_id(oid: object) -> bool:
+    # Bewusst ohne regulären Ausdruck: linear und mit fester Länge.
+    if not isinstance(oid, str) or len(oid) > 128:
+        return False
+    issuer, dot, name = oid.partition(".")
+    return bool(dot and issuer and name and set(issuer) <= _DIGITS and set(name) <= _NAME_CHARS)
+
+
 def object_path(oid: str) -> str:
     """Adresse eines Objekts bei Google. Die ID muss „<Aussteller>.<Name>“ sein - nur Ziffern, dann Buchstaben, Ziffern,
     „.“, „_“ und „-“ -, sonst ``ValueError``; so kann ein gespeicherter Wert nie einen anderen Pfad treffen."""
-    if not isinstance(oid, str) or not OBJECT_ID.fullmatch(oid):
+    if not _valid_object_id(oid):
         raise ValueError("Ungültige Objekt-ID für Google Wallet.")
     return f"{API}/genericObject/{quote(oid, safe='')}"
 
