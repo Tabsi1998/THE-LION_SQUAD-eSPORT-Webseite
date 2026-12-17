@@ -880,3 +880,34 @@ test("Überbucht: Reiter, Überschrift und Kopfzeile nennen nie mehr als die Hö
   expect(section).toHaveTextContent(/2\s*angemeldet/);
   expect(screen.getByTestId("tournament-title").closest("main, div").textContent).not.toMatch(/4\/2/);
 });
+
+// Nächtliche Abnahme (#3138): Beim ersten Aufruf ist die Anmeldung noch offen (`user` undefined) - die Seite lädt
+// trotzdem schon. Kommt die Antwort dieses ersten Ladens erst nach der mit Konto an, darf sie „Dein Stand“ nicht
+// wieder wegnehmen: Es gilt immer nur das zuletzt gestartete Laden.
+test("eine überholte Antwort aus der Zeit vor der Anmeldung nimmt „Dein Stand“ nicht weg (#3138)", async () => {
+  const mine = { id: "r1", user_id: "u1", is_mine: true, status: "approved", display_name: "Paula" };
+  let releaseFirst;
+  const firstRegistrations = new Promise((resolve) => { releaseFirst = () => resolve({ data: [mine] }); });
+  let registrationCalls = 0;
+  apiMock.get.mockImplementation((path) => {
+    if (path === "/tournaments/cup") return Promise.resolve({ data: { ...base, status: "live" } });
+    if (path === "/tournaments/t1/registrations") {
+      registrationCalls += 1;
+      return registrationCalls === 1 ? firstRegistrations : Promise.resolve({ data: [mine] });
+    }
+    return Promise.resolve({ data: [] });
+  });
+  authUser = undefined;
+  const tree = (
+    <MemoryRouter initialEntries={["/tournaments/cup"]}>
+      <Routes><Route path="/tournaments/:slug" element={<TournamentDetailPage />} /></Routes>
+    </MemoryRouter>
+  );
+  const { rerender } = render(tree);
+  await waitFor(() => expect(registrationCalls).toBe(1), { timeout: 5000 });
+  authUser = { id: "u1", username: "paula", display_name: "Paula" };
+  rerender(tree);
+  expect(await screen.findByTestId("tournament-my-stand", {}, { timeout: 5000 })).toBeInTheDocument();
+  await act(async () => { releaseFirst(); await firstRegistrations; });
+  expect(screen.getByTestId("tournament-my-stand")).toBeInTheDocument();
+}, 15_000);
