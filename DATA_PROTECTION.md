@@ -22,7 +22,8 @@
   Mitglied selbst „Zu Google Wallet hinzufügen“ tippt. Dann gehen Vereinsname, angezeigter Name, Mitgliedsnummer,
   Mitgliedsart und „Gültig bis“ an Google – kein Foto, keine E-Mail, kein Prüfcode. Nach Austritt, Sperre oder
   Kontolöschung setzt der nächtliche Abgleich den Pass bei Google auf inaktiv; der Verweis `google_wallet_passes` wird
-  dann gelöscht. Google ist dafür Empfänger (Drittland möglich) und gehört in die Datenschutzerklärung.
+  dann gelöscht. Google ist dafür Empfänger (Drittland möglich); die Datenschutzerklärung nennt es im Abschnitt
+  „Mitgliedskarte in Google Wallet“ und unter den Empfängern, sobald Google Wallet eingerichtet ist (`privacy_facts.google_wallet`).
 - Freunde beim Event, Turnier und Fast Lap (#1188): Wo jemand angemeldet ist (Event, Turniere, Fast Laps mit gültiger
   Zeit), sehen nur bestätigte Freunde – nie Fremde oder Gäste, nicht bei Blockierung, nicht bei gesperrten oder gelöschten
   Konten. Bei Teams zählt nur die gespeicherte Aufstellung bzw. wer vor dem Turnier beigetreten ist. Die Person schaltet

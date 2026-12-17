@@ -44,7 +44,8 @@ def platform_facts(branding: dict | None) -> list[dict]:
 
 
 def facts_from(branding: dict | None, auth: dict | None, discord: dict | None, email: dict | None, dolibarr: dict | None, media_scan: dict | None = None,
-               platforms: list[dict] | None = None, spam_turnstile: bool = False, shop_orders: bool = False) -> dict:
+               platforms: list[dict] | None = None, spam_turnstile: bool = False, shop_orders: bool = False,
+               google_wallet: bool = False) -> dict:
     """Reine Rechnung aus den Einstellungsdokumenten - ohne Geheimnisse."""
     b = branding or {}
     d = dolibarr or {}
@@ -67,6 +68,8 @@ def facts_from(branding: dict | None, auth: dict | None, discord: dict | None, e
         "spam_turnstile": bool(spam_turnstile),
         # Vereinsshop (#1702): Mitglieder oder alle können bestellen (Stufe „Vereinsmitglieder“ oder „Öffentlich“).
         "shop_orders": bool(shop_orders),
+        # Mitgliedskarte in Google Wallet (#2692): Aussteller-ID und Dienstkonto stehen in der Server-Umgebung.
+        "google_wallet": bool(google_wallet),
     }
 
 
@@ -87,5 +90,6 @@ async def privacy_facts(db) -> dict:
     turnstile = any(spam_guard.turnstile_applies(spam, form) for form in spam_guard.TURNSTILE_FORMS)
     from services import shop_config
     shop_orders = shop_config.effective_stage(await shop_config.load(db)) in shop_config.ORDER_STAGES
+    from services import google_wallet
     return facts_from(branding, await load_auth_settings(db), discord, email, dolibarr, media_scan=await load_media_scan(db), platforms=platform_facts(branding),
-                      spam_turnstile=turnstile, shop_orders=shop_orders)
+                      spam_turnstile=turnstile, shop_orders=shop_orders, google_wallet=google_wallet.enabled())

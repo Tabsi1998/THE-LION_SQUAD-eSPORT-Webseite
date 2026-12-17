@@ -133,6 +133,28 @@ async def test_configured_services_appear_with_googles_limited_use_notice_and_th
 
 
 @pytest.mark.asyncio
+async def test_privacy_explains_google_wallet_only_when_it_is_set_up(flow, monkeypatch):
+    """Google Wallet (#2692): der Abschnitt und der Empfänger stehen nur drin, wenn der Server es eingerichtet hat."""
+    from services import google_wallet
+
+    await flow.db.settings.replace_one({"id": "branding"}, BRANDING, upsert=True)
+    monkeypatch.setattr(google_wallet, "enabled", lambda: False)
+    privacy = (await flow.get("/api/settings/public/legal/privacy")).json()
+    assert "google-wallet" not in [sec["id"] for sec in privacy["sections"]]
+    assert not any("Google Wallet" in item for item in block(privacy, "privacy-recipients")["items"])
+
+    monkeypatch.setattr(google_wallet, "enabled", lambda: True)
+    privacy = (await flow.get("/api/settings/public/legal/privacy")).json()
+    text = block(privacy, "privacy-google-wallet")["text"]
+    assert "Zu Google Wallet hinzufügen" in text and "Nur dann" in text and "Google Ireland Ltd." in text
+    for field in ("Vereinsname", "Anzeigenamen", "Mitgliedsnummer", "Mitgliedsart", "„Gültig bis“"):
+        assert field in text
+    assert "kein Foto, keine E-Mail-Adresse und keinen Prüfcode" in text
+    assert "ungültig" in text and "Art. 6 Abs. 1 lit. b DSGVO" in text
+    assert any(item.startswith("Mitgliedskarte in Google Wallet: Google Ireland Ltd.") for item in block(privacy, "privacy-recipients")["items"])
+
+
+@pytest.mark.asyncio
 async def test_privacy_names_who_sees_club_internal_results(flow):
     """#2516: der von Fabian freigegebene Satz steht wörtlich im Abschnitt „Öffentliche Profile“ - direkt nach dem Satz zur
     Sichtbarkeit des Profils."""
