@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.165.0 (17.12.2026)
+
+### Neu
+
+* Begrüßung im Kanal und per DM durch den Webseiten-Bot (MEE6 ablösen, Teil 2) (#3184)
+* Datenschutzerklärung nennt Google Wallet (#3182)
+
+### Fehlerbehebungen
+
+* Leise Texte der häufigsten Admin-Seiten auf AA-Kontrast (Teil 3 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3215)
+* Turnierseite behält „Dein Stand“, Warenkorb-Verdrahtung abgesichert (nächtliche Abnahme) (#3198)
+
 ## 1.164.0 (17.12.2026)
 
 ### Neu
