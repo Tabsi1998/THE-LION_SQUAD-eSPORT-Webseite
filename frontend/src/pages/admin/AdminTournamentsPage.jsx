@@ -200,12 +200,12 @@ function TournamentList() {
       </div>
       <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_auto_auto]">
         <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" />
             <input
               value={query}
             onChange={(event) => updateFilterParams({ q: event.target.value })}
             data-testid="admin-tournament-search"
-            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
             placeholder="Turnier, Spiel, Format, Adresse oder Plattform suchen"
           />
         </label>
@@ -261,7 +261,7 @@ function TournamentList() {
             </li>
           ))}
           {filteredList.length === 0 && (
-            <li className={denied ? "" : "rounded-sm border border-white/10 bg-[#121212] py-10 text-center text-white/40"}>
+            <li className={denied ? "" : "rounded-sm border border-white/10 bg-[#121212] py-10 text-center text-quiet"}>
               {denied ? <AdminDenied text={denied} /> : list.length === 0 ? "Keine Turniere" : "Keine Turniere für diesen Filter"}
             </li>
           )}
@@ -307,7 +307,7 @@ function TournamentList() {
             ))}
             {filteredList.length === 0 && (
               <tr>
-                <td colSpan="7" className={denied ? "p-4" : "text-center py-10 text-white/40"}>
+                <td colSpan="7" className={denied ? "p-4" : "text-center py-10 text-quiet"}>
                   {denied ? <AdminDenied text={denied} /> : list.length === 0 ? "Keine Turniere" : "Keine Turniere für diesen Filter"}
                 </td>
               </tr>

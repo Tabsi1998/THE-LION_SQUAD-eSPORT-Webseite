@@ -774,7 +774,7 @@ export function ActionGroup({ title, count, testId, children }) {
     <details className="group" data-testid={testId}>
       <summary className="cursor-pointer list-none inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2 tls-type-label text-white/60 hover:border-brand/50 hover:text-white">
         {title}
-        <span className="text-white/35 tabular-nums">{count}</span>
+        <span className="text-quiet tabular-nums">{count}</span>
         <span className="text-brand transition-transform group-open:rotate-90">→</span>
       </summary>
       <div className="mt-2 flex flex-wrap gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-3">{children}</div>

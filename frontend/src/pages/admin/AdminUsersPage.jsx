@@ -165,7 +165,7 @@ export default function AdminUsersPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3 tls-type-small">
-                  {statusText(u) ? <span className={u.is_banned ? "text-warn font-bold" : "text-quiet"}>{statusText(u)}</span> : <span className="text-white/35">–</span>}
+                  {statusText(u) ? <span className={u.is_banned ? "text-warn font-bold" : "text-quiet"}>{statusText(u)}</span> : <span className="text-quiet">–</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button type="button" onClick={() => setEditingId(u.id)} data-testid={`user-edit-${u.username}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 text-white/80 hover:border-brand/50 hover:text-white rounded-sm tls-type-label">
@@ -174,7 +174,7 @@ export default function AdminUsersPage() {
                 </td>
               </tr>
             ))}
-            {!list.length && <tr><td colSpan="6" className="px-4 py-10 text-center text-white/40">Keine Konten gefunden.</td></tr>}
+            {!list.length && <tr><td colSpan="6" className="px-4 py-10 text-center text-quiet">Keine Konten gefunden.</td></tr>}
           </tbody>
         </table>
       </div>

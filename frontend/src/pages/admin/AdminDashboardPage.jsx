@@ -655,7 +655,7 @@ export default function AdminDashboardPage() {
               <span className="text-quiet tls-type-small shrink-0">{l.created_at && formatWhen(l.created_at)}</span>
             </div>
           ))}
-          {data.recent_audit_logs.length === 0 && <div className="text-white/40">Keine Einträge.</div>}
+          {data.recent_audit_logs.length === 0 && <div className="text-quiet">Keine Einträge.</div>}
         </div>
       </div>
       )}

@@ -16,10 +16,24 @@ const CHECKED = [
   "components/tls/AdminLayout.jsx",
   "components/tls/BottomNav.jsx",
   "components/tls/NotificationRow.jsx",
+  // Die häufigsten Admin-Seiten (#2484): Turniere, Events, Mitglieder, Benutzer, News, Übersicht.
+  "pages/admin/AdminDashboardPage.jsx",
+  "pages/admin/AdminEventEditPage.jsx",
+  "pages/admin/AdminEventsPage.jsx",
+  "pages/admin/AdminMembersPage.jsx",
+  "pages/admin/AdminMembershipApplicationsPage.jsx",
+  "pages/admin/AdminNewsEditPage.jsx",
+  "pages/admin/AdminNewsPage.jsx",
+  "pages/admin/AdminTournamentEditPage.jsx",
+  "pages/admin/AdminTournamentFromTemplatePage.jsx",
+  "pages/admin/AdminTournamentGuidePage.jsx",
+  "pages/admin/AdminTournamentNewPage.jsx",
+  "pages/admin/AdminTournamentsPage.jsx",
+  "pages/admin/AdminUsersPage.jsx",
 ];
 
 // Ganze Ordner (#2484): jede Datei darin, auch neue - die öffentliche Seite zuerst.
-const CHECKED_DIRS = ["pages/public"];
+const CHECKED_DIRS = ["pages/public", "pages/admin/tournament", "pages/admin/event", "pages/admin/members"];
 
 function sourceFiles(rel) {
   const full = path.join(process.cwd(), "src", rel);

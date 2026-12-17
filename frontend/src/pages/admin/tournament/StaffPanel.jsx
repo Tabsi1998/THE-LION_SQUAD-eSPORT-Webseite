@@ -160,7 +160,7 @@ export function TournamentStaffPanel({ tournamentId, staff, staffError = "", onC
               </div>
             </li>
           ))}
-          {staff.length === 0 && <li className="text-center py-10 text-white/40">Noch keine Helfer</li>}
+          {staff.length === 0 && <li className="text-center py-10 text-quiet">Noch keine Helfer</li>}
         </ul>
         ) : (
         <div className="tls-swipe pb-0">
@@ -205,7 +205,7 @@ export function TournamentStaffPanel({ tournamentId, staff, staffError = "", onC
                   </td>
                 </tr>
               ))}
-              {staff.length === 0 && <tr><td colSpan="5" className="text-center py-10 text-white/40">Noch keine Helfer</td></tr>}
+              {staff.length === 0 && <tr><td colSpan="5" className="text-center py-10 text-quiet">Noch keine Helfer</td></tr>}
             </tbody>
           </table>
         </div>

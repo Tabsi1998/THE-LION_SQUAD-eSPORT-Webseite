@@ -152,7 +152,7 @@ export default function AdminNewsPage() {
         <div className="mb-4 rounded-sm border border-white/10 bg-[#121212] p-3">
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(16rem,1fr)_10rem_12rem_12rem_auto]">
             <label className="relative block">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

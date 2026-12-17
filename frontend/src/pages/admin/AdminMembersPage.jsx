@@ -182,7 +182,7 @@ export default function AdminMembersPage() {
 
       <div className="flex flex-col md:flex-row gap-3 mb-5">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-quiet" />
           <input
             placeholder="Suche User / E-Mail / Mitgliedsnr. …"
             value={q}
@@ -284,9 +284,9 @@ function StatusPill({ status }) {
     honorary: "bg-[#9F7AEA]/15 text-[#C4A0FF] border-[#9F7AEA]/40",
     pending: "bg-brand/15 text-brand border-brand/40",
     inactive: "bg-white/5 text-white/50 border-white/15",
-    former: "bg-white/5 text-white/40 border-white/10",
+    former: "bg-white/5 text-quiet border-white/10",
     blocked: "bg-warn/15 text-warn border-warn/40",
-    none: "bg-white/5 text-white/40 border-white/10",
+    none: "bg-white/5 text-quiet border-white/10",
   };
   return (
     <span className={`tls-type-label px-2 py-0.5 rounded-sm border ${colors[status] || colors.none}`}>
