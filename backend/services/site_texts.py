@@ -154,6 +154,8 @@ def privacy_page(legal: dict, facts: dict) -> dict:
         recipients.append("Vereinsverwaltung Dolibarr: eigenes System des Vereins, kein Dritter")
     if f.get("spam_turnstile"):
         recipients.append("Spamschutz: Cloudflare, Inc. (Turnstile), nur beim Laden der betroffenen Formulare")
+    if f.get("google_wallet"):
+        recipients.append("Mitgliedskarte in Google Wallet: Google Ireland Ltd., nur wenn du den Pass selbst hinzufügst")
     if f.get("shop_orders"):
         recipients.append("Vereinsshop: Printful (Druck und Versand), nur die Lieferanschrift und bei personalisierten Artikeln der Aufdruck")
 
@@ -304,6 +306,19 @@ def privacy_page(legal: dict, facts: dict) -> dict:
                 if f.get("dolibarr_billing") else None,
                 p("Auch Vereinsname, Anschrift, ZVR und vertretungsbefugte Person im Impressum kommen aus dieser Vereinsverwaltung.", "privacy-legal-source")
                 if legal_source.get("dolibarr") else None) if f.get("dolibarr") else None,
+        # Mitgliedskarte in Google Wallet (#2692): erst, wenn Aussteller-ID und Dienstkonto auf dem Server stehen.
+        # Wortlaut von Fabian am 17.12.2026 freigegeben (TAB-973, TAB-1032).
+        section("google-wallet", "Mitgliedskarte in Google Wallet",
+                p("Auf deiner digitalen Mitgliedskarte (Website und LionsAPP) gibt es den Knopf „Zu Google Wallet hinzufügen“. Nur dann, "
+                  "wenn du ihn selbst tippst, übermitteln wir an Google (Google Ireland Ltd.) die Angaben für deinen Pass: Vereinsname, "
+                  "deinen Anzeigenamen, Mitgliedsnummer, Mitgliedsart, „Gültig bis“, eine interne Kennung deines Kontos und einen Link zu "
+                  "deiner Karte auf unserer Website. Wir senden kein Foto, keine E-Mail-Adresse und keinen Prüfcode. Den Pass speicherst "
+                  "du in deinem eigenen Google-Konto; dort gelten die Datenschutzbestimmungen von Google, und Google kann die Daten auch in "
+                  "den USA verarbeiten (EU-Standardvertragsklauseln, Art. 46 DSGVO). Solange der Pass besteht, gleichen wir ihn jede Nacht "
+                  "mit deiner Mitgliedschaft ab, etwa wenn sich „Gültig bis“ ändert. Endet deine Mitgliedschaft oder wird dein Konto "
+                  "gesperrt oder gelöscht, setzen wir den Pass in der folgenden Nacht bei Google auf ungültig und löschen unseren Vermerk "
+                  "dazu. Aus Google Wallet entfernen kannst du den Pass jederzeit selbst. Grundlage ist die von dir gewünschte Leistung "
+                  "zu deiner Mitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO).", "privacy-google-wallet")) if f.get("google_wallet") else None,
         # Vereinsshop (#1702): erst, wenn Mitglieder oder alle bestellen können - der Test mit Admins braucht keinen Text.
         _shop_privacy(legal) if f.get("shop_orders") else None,
         section("app", "LionsAPP",
