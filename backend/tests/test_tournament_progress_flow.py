@@ -64,7 +64,7 @@ async def test_the_winner_hears_he_is_through_and_the_loser_that_he_is_out(flow)
     assert won["meta"]["reason"] == "advanced" and won["topic"] == "tournament_updates" and won["importance"] == "important"
     final = await flow.match_for(tournament, first, after_round=semi["round"])
     assert won["url"] == f"/matches/{final['id']}", "führt zum nächsten Spiel"
-    assert lost["title"] == "Ausgeschieden" and lost["meta"]["reason"] == "eliminated"
+    assert lost["title"] == "Ausgeschieden – Platz 3–4 von 4" and lost["meta"]["reason"] == "eliminated"
     assert lost["url"] == f"/tournaments/{tournament['slug']}"
 
     # Dasselbe Ergebnis noch einmal gemeldet: keine zweite Meldung.
@@ -166,6 +166,10 @@ def _staff_duel(winner, loser, **extra):
     return {"results": [{"registration_id": winner, "rank": 1, "score": 2}, {"registration_id": loser, "rank": 2, "score": 1}], **extra}
 
 
+# Halbfinale bei 4: Platz 3–4 (#2569).
+OUT = "Ausgeschieden – Platz 3–4 von 4"
+
+
 async def _latest(flow, user_id):
     rows = await flow.db.notifications.find({"kind": "tournament_progress", "user_id": user_id}, {"_id": 0}).to_list(20)
     rows.sort(key=lambda row: row["created_at"])
@@ -186,8 +190,8 @@ async def test_corrections_leave_the_right_last_message(flow):
         corrected = await flow.post(f"/api/matches/{semi['id']}/result?force=true", json=_staff_duel(winner, loser, reason="vertauscht"))
         assert corrected.status_code == 200, corrected.text
     rows_a, rows_b = await _latest(flow, player[a]["id"]), await _latest(flow, player[b]["id"])
-    assert [row["title"] for row in rows_a] == ["Du bist weiter!", "Ausgeschieden", "Du bist weiter!"]
-    assert [row["title"] for row in rows_b] == ["Ausgeschieden", "Du bist weiter!", "Ausgeschieden"]
+    assert [row["title"] for row in rows_a] == ["Du bist weiter!", OUT, "Du bist weiter!"]
+    assert [row["title"] for row in rows_b] == [OUT, "Du bist weiter!", OUT]
     for rows in (rows_a, rows_b):
         assert not rows[-1]["meta"].get("superseded")
         assert all(row["meta"].get("superseded") is True and row["read"] is True for row in rows[:-1])
@@ -288,7 +292,7 @@ async def test_a_score_only_correction_says_nothing_new(flow):
     score = {"results": [{"registration_id": a, "rank": 1, "score": 3}, {"registration_id": b, "rank": 2, "score": 0}], "reason": "Stand"}
     assert (await flow.post(f"/api/matches/{semi['id']}/result?force=true", json=score)).status_code == 200
     assert [row["title"] for row in await _latest(flow, player[a]["id"])] == ["Du bist weiter!"]
-    assert [row["title"] for row in await _latest(flow, player[b]["id"])] == ["Ausgeschieden"]
+    assert [row["title"] for row in await _latest(flow, player[b]["id"])] == [OUT]
     # Ohne report_id (alter Weg über tournament_events): jede Änderung von updated_at - trotzdem nichts Neues.
     from services.tournament_progress import notify_match_progress
     match = await flow.reload(semi)

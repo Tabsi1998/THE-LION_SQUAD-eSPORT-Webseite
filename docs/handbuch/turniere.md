@@ -1368,11 +1368,22 @@ einmal, unter dem Thema **Turnier-Updates** (die Person kann es abschalten):
 | Beim Start (Status **Läuft**, nicht nach einer Pause; nicht bei Liga-Staffeln, die haben eigene Meldungen) | **Der Turnierbaum ist da** | das eigene erste Spiel |
 | Ergebnis gilt, Sieger kommt weiter | **Du bist weiter!** bzw. bei Durchgängen **Platz 2 im Durchgang C: weiter** | das nächste Spiel |
 | Ergebnis gilt, Verlierer im Double Elimination | **Weiter im Loser Bracket** | das nächste Spiel |
-| Ergebnis gilt, kein Weg weiter | **Ausgeschieden** bzw. **Ausgeschieden: Platz 5 von 8** im Durchgang | die Turnierseite |
+| Halbfinale verloren, es gibt ein Spiel um Platz 3 | **Spiel um Platz 3** | das nächste Spiel |
+| Ergebnis gilt, kein Weg weiter | im K.-o.-Baum **Ausgeschieden – Platz 5–8 von 16** (#2569), im Durchgang **Ausgeschieden: Platz 5 von 8** | die Turnierseite |
+| Gruppe fertig, Tabelle steht (Gruppenphase mit K.-o.-Phase) | **Tabellenplatz 2: weiter in die K.-o.-Runde** bzw. **Ausgeschieden als Dritter** | das erste K.-o.-Spiel bzw. die Turnierseite |
 | Status **Pausiert** oder **Pause bis** geändert | **Kurze Pause** bzw. **Pause bis 14:30** | die Turnierseite |
 
-- Das Finale, Gruppen- und Liga-Spieltage melden nichts zusätzlich – dafür gibt es **Turnier beendet** und die Tabelle.
+- Das Finale, einzelne Gruppen- und Liga-Spieltage melden nichts zusätzlich – dafür gibt es **Turnier beendet** und die Tabelle.
 - Wer nicht erschienen ist, ist nie „weiter“ über den Sieger-Weg.
+- **Platzbereich im K.-o.-Baum:** gerechnet am Aufbau des Baums, nicht am Rundennamen. Freilose platzieren niemanden (12 im
+  Baum für 16: Runde 1 verloren = Platz 9–12 von 12). Mit Spiel um Platz 3 scheidet im Halbfinale niemand aus. Im Double
+  Elimination scheidet nur das Loser Bracket aus (bei 8: Loser-Runde 1 = 7–8, Runde 2 = 5–6, dann 4 und 3). „Von N“ ist das
+  ganze Turnier – nach einer Gruppenphase also auch die, die dort ausgeschieden sind.
+- **Gruppenphase:** Die Meldung kommt, sobald die Gruppe fertig ist. Steht ein Gleichstand um einen Platz im Baum noch offen,
+  warten die Beteiligten, bis die Leitung entscheidet; ein Gleichstand dahinter teilt sich den Platz („als Dritter“ für beide).
+  Ändert eine Korrektur den Tabellenplatz, kommt die neue Meldung und die alte ist überholt; wird die Gruppe durch eine
+  Rücknahme wieder offen, sind ihre Meldungen überholt. Spielt der Baum schon mit den alten Plätzen, bleibt es dabei. Liga-Staffeln
+  bekommen diese Meldung nicht.
 - Wird ein Ergebnis noch einmal gleich gemeldet, kommt nichts doppelt. Ändert eine Korrektur den Ausgang, bekommen beide die
   passende neue Meldung; die alte ist als gelesen und überholt markiert.
 - **Nachgerückt** und **Turnier abgesagt** sind zeitkritisch: Die Mail kommt immer sofort, der Push in der Ruhezeit nur, wenn das
