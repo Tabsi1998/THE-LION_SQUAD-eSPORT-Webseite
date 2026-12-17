@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 // Angeheftete Medaille antippen (#2763) bei 390 und 1440 px: Im öffentlichen Profil („Lieblingserfolge“), im eigenen
 // Panel „Angeheftet“ und in der Dashboard-Kachel spielt das Antippen die Animation in einer festen Ebene über der Seite
 // (nichts wird abgeschnitten), Legendär reicht doppelt so weit und ist als Karte hervorgehoben. Tastatur geht, Ziehen
-// zum Sortieren feiert nicht, „Bewegung reduzieren“ lässt nur kurz aufleuchten. Server nachgestellt, Daten erfunden.
+// zum Sortieren feiert nicht, Sortieren per Tastatur (#2767) geht, „Bewegung reduzieren“ lässt nur kurz aufleuchten. Server nachgestellt, Daten erfunden.
 // Mit SHOTS_2763=<Ordner> legt der Lauf Bilder für die Abnahme ab.
 
 const SHOTS = process.env.SHOTS_2763 || "";
@@ -163,6 +163,44 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       // Antippen feiert.
       await medal.click();
       await expect(bursts(page).first()).toHaveAttribute("data-material", "gold");
+    });
+
+    // Sortieren per Tastatur (#2767): Tab zum Griff, Pfeil hoch/runter, Alt+Pfeil aus der Karte; Ansage und gesammeltes Speichern.
+    test("eigenes Panel: Angeheftete per Tastatur sortieren", async ({ page }) => {
+      const { saved } = await mockServer(page, { user: ME });
+      await page.goto("/u/sternfalke?tab=achievements");
+      const panel = page.getByTestId("achievement-pinned");
+      await expect(panel).toBeVisible();
+      const order = () => panel.locator("[data-testid^='pinned-award-'][data-material]").evaluateAll((cards) => cards.map((card) => card.dataset.testid.replace("pinned-award-", "")));
+      expect(await order()).toEqual(["club_founder", "matches_played_5", "wins_7"]);
+      const live = page.getByTestId("achievement-pinned-live");
+
+      // Mit Tab vom Lösen-Knopf der ersten Karte zum Griff der zweiten - der Griff ist ein echter Knopf in der Tab-Folge.
+      await page.getByTestId("pinned-remove-club_founder").focus();
+      await page.keyboard.press("Tab");
+      const grip = page.getByTestId("pinned-move-matches_played_5");
+      await expect(grip).toBeFocused();
+      await expect(grip).toHaveAccessibleName("Spielmacher V verschieben");
+      await page.keyboard.press("ArrowDown");
+      await expect(live).toHaveText("Spielmacher V auf Platz 3 von 3");
+      await expect(grip).toBeFocused();
+      expect(await order()).toEqual(["club_founder", "wins_7", "matches_played_5"]);
+      await page.keyboard.press("ArrowDown");
+      await expect(live).toHaveText("Spielmacher V ist schon auf Platz 3 von 3");
+
+      // Alt+Pfeil an der Medaille der Legende: eine Stelle nach unten, die Medaille feiert dabei nicht.
+      await page.getByTestId("pinned-award-club_founder-medal").focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await expect(live).toHaveText("Gründungsmitglied auf Platz 2 von 3");
+      expect(await order()).toEqual(["wins_7", "club_founder", "matches_played_5"]);
+      await expect(bursts(page)).toHaveCount(0);
+      expect(await noSidewaysScroll(page)).toBe(true);
+      await shot(page, `panel-angeheftet-tastatur-${width}`, panel);
+
+      // Gespeichert wird gesammelt (wie beim Ziehen): zuletzt die Endreihenfolge, nie ein Zwischenstand je Tastendruck.
+      await expect.poll(() => saved.at(-1)).toEqual(["wins_7", "club_founder", "matches_played_5"]);
+      expect(saved.length).toBeLessThanOrEqual(2);
+      await expect(grip).toBeVisible();
     });
 
     test("Dashboard-Kachel: die letzte Medaille feiert, die Kachel führt weiter zu den Erfolgen", async ({ page }) => {
