@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { Ceremony } from "./Ceremony";
 import { IMPACTS, SEQUENCES, impactAt, planCeremony } from "./select";
@@ -25,7 +25,13 @@ function renderPlan(pkg, props = {}) {
 }
 
 beforeEach(() => { playCeremonySound.mockClear(); localStorage.clear(); });
-afterEach(() => {
+afterEach(async () => {
+  // jsdom 31 plant Bild-Takte über das globale setTimeout. Ein unter gefälschten Zeitgebern angeforderter Takt bliebe nach
+  // useRealTimers() hängen und stoppte requestAnimationFrame für den Rest der Datei - daher erst abbauen, dann zurückstellen.
+  if (vi.isFakeTimers()) {
+    cleanup();
+    await vi.advanceTimersByTimeAsync(100);
+  }
   vi.useRealTimers();
   document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
 });

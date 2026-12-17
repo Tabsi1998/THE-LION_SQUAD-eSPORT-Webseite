@@ -1,4 +1,4 @@
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 
@@ -157,6 +157,11 @@ test("Laterne öffnet sich beim Klick, zeigt den Gruß und meldet abends am 31.1
     vi.advanceTimersByTime(4100);
   });
   expect(screen.queryByTestId("halloween-note")).toBeNull();
+  // jsdom 31 plant Bild-Takte über das globale setTimeout. Ein unter gefälschten Zeitgebern angeforderter Takt bliebe nach
+  // useRealTimers() hängen und stoppte requestAnimationFrame für den Rest der Datei - daher hier abbauen und den
+  // letzten Takt noch auslaufen lassen.
+  cleanup();
+  await vi.advanceTimersByTimeAsync(100);
 });
 
 test("Pupillen: folgen dem Zeiger um höchstens gut zwei Pixel, nicht bei dezent", async () => {

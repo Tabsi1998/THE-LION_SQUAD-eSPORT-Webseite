@@ -61,7 +61,7 @@ test("höchstens `count` Netze je Fensterhöhe, in Ecken von Karten oder Fußzei
   expect(new Set(transforms).size).toBe(2);
   // Ein Netz in der linken oberen Ecke von c0 beginnt genau an der Ecke; eines rechts endet dort.
   const tl = webs.find((web) => web.getAttribute("data-side") === "tl");
-  if (tl) expect(tl.style.transform).toMatch(/^translate\(41\.0px, 101\.0px\)$/);
+  if (tl) expect(tl.style.transform).toMatch(/^translate\(41(\.0)?px, 101(\.0)?px\)$/);
   // Weiter unten (Fenster 768 hoch): nach dem Scrollen werden die Ecken dort besetzt - höchstens zwei je Fensterhöhe.
   Object.defineProperty(window, "scrollY", { value: 1400, configurable: true });
   fireEvent.scroll(window);

@@ -64,6 +64,8 @@ function setup(state, { plan = state.plan, now = fixture.generated_at, extra = {
 }
 
 const bar = (key) => screen.getByTestId(`mp-bar-${key}`);
+// jsdom 31 schreibt translate3d(Xpx, 0px, 0px) und rundet; daher den X-Wert auslesen statt den Text zu vergleichen.
+const translateX = (el) => Number(/^translate3d\(([-\d.]+)px/.exec(el.style.transform)[1]);
 
 beforeEach(() => {
   apiMock.get.mockReset();
@@ -141,7 +143,7 @@ describe("vor Ort: Aufbau der Seite", () => {
       game: state.duration_game, registrations: state.registrations, now: new Date(fixture.generated_at) });
     const scale = timeScale(timeline.range, PX_PER_MINUTE);
     const a = timeline.items.find((item) => item.key === "A");
-    expect(bar("A").style.transform).toBe(`translate3d(${scale.x(a.start)}px, 0, 0)`);
+    expect(translateX(bar("A"))).toBeCloseTo(scale.x(a.start), 3);
     expect(bar("A").style.width).toBe(`${scale.width(a)}px`);
     expect(bar("A")).toHaveAttribute("data-tone", "wb");
     expect(bar("LA")).toHaveAttribute("data-tone", "lb");
@@ -441,7 +443,7 @@ describe("live", () => {
     const timeline = buildTimeline({ matches: state.matches, stations: state.stations, stages: state.stages, tournament: state.tournament,
       game: state.duration_game, registrations: state.registrations, plan: state.plan, now: new Date(state.now) });
     const scale = timeScale(timeline.range, PX_PER_MINUTE);
-    await waitFor(() => expect(bar("D").style.transform).toBe(`translate3d(${scale.x(Date.parse(d.scheduled_at))}px, 0, 0)`));
+    await waitFor(() => expect(translateX(bar("D"))).toBeCloseTo(scale.x(Date.parse(d.scheduled_at)), 3));
     expect(bar("D")).not.toHaveAttribute("data-changed");
     expect(screen.queryByTestId("mp-warnings")).toBeNull();
   });

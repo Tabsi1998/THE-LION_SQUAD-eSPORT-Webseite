@@ -52,7 +52,9 @@ test("Kopfzeile im Check-in: „12 eingecheckt · 1 fehlt noch“, Balken nach A
   expect(screen.getByTestId("tournament-participants-rest")).toHaveTextContent("1 fehlt noch");
   expect(screen.getByTestId("tournament-participants-rest")).toHaveClass("text-warn");
   // Ohne Beobachter (jsdom) steht der Balken sofort auf seinem Stand.
-  expect(screen.getByTestId("tournament-participants-bar").style.transform).toBe(`scaleX(${12 / 13})`);
+  // jsdom 31 rundet die Zahl beim Zurücklesen des Stils, daher numerisch vergleichen.
+  const scale = /^scaleX\(([\d.]+)\)$/.exec(screen.getByTestId("tournament-participants-bar").style.transform);
+  expect(Number(scale[1])).toBeCloseTo(12 / 13, 5);
 });
 
 test("Eingecheckt: Häkchen am Bild statt Schild - nur wer fehlt, trägt „Fehlt noch“", () => {

@@ -238,14 +238,19 @@ describe("Turniere I", () => {
       expect(screen.getByTestId("bracket-match-v2-m2")).not.toHaveAttribute("data-path");
 
       // Fokus wie nach einem Tippen (nicht „focus-visible“): kein Vorschau-Weg - das Tippen selbst entscheidet.
+      // jsdom 31 meldet „:focus-visible“ auch bei Fokus per Skript; ein Tippen wird deshalb ausdrücklich nachgestellt.
       const row = (name) => screen.getAllByText(name)[0].closest("button");
-      act(() => row("Angos").focus());
-      expect(screen.getByTestId("bracket-match-v2-m1")).not.toHaveAttribute("data-path");
-      act(() => row("Angos").blur());
-      // Tastatur-Fokus auf einem Namen: der Weg dieses Spielers.
       const realMatches = window.Element.prototype.matches;
-      window.Element.prototype.matches = function matches(selector) { return selector === ":focus-visible" ? true : realMatches.call(this, selector); };
+      const focusVisible = (value) => {
+        window.Element.prototype.matches = function matches(selector) { return selector === ":focus-visible" ? value : realMatches.call(this, selector); };
+      };
       try {
+        focusVisible(false);
+        act(() => row("Angos").focus());
+        expect(screen.getByTestId("bracket-match-v2-m1")).not.toHaveAttribute("data-path");
+        act(() => row("Angos").blur());
+        // Tastatur-Fokus auf einem Namen: der Weg dieses Spielers.
+        focusVisible(true);
         act(() => row("Angos").focus());
         expect(screen.getByTestId("bracket-match-v2-m2")).toHaveAttribute("data-path", "on");
         expect(screen.getByTestId("bracket-match-v2-m1")).toHaveAttribute("data-path", "off");
