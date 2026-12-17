@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.157.0 (16.12.2026)
+
+### Neu
+
+* **discord:** Spiel-Ränge aus den Rangfragen im Discord melden (#3162)
+* Geführte Tour „Zeig mir wie“ auf der Website (#2296)
+
 ## 1.156.0 (16.12.2026)
 
 ### Neu

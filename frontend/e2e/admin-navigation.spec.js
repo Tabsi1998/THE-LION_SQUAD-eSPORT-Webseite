@@ -111,8 +111,8 @@ test.describe("Adminmenü", () => {
     // 85 mit „Shop“ unter Finanzen (#1706), 86 mit „Spamschutz“ unter den Einstellungen (#2067),
     // 89 mit „Rückmeldungen“ unter eSports (#2131), 90 mit „Sammel-Mail“ unter E-Mail (#1662),
     // 91 mit „Strichlisten“ unter Finanzen (#2616), 92 mit „Dienstpläne“ unter eSports (#2635), 93 mit „Was ist neu“ unter Content (#3056),
-    // 94 mit „Statistik“ unter Übersicht (#3090), 95 mit „Mediadaten“ unter Übersicht (#1956).
-    expect((await navMetrics(page)).entries).toBe(95);
+    // 94 mit „Statistik“ unter Übersicht (#3090), 95 mit „Mediadaten“ unter Übersicht (#1956), 96 mit „Vereinsjahr“ (#1959).
+    expect((await navMetrics(page)).entries).toBe(96);
   });
 
   test("eine Gruppe lässt sich zuklappen und bleibt es nach dem Neuladen", async ({ page }) => {
@@ -173,7 +173,7 @@ test.describe("Adminmenü", () => {
     await expect(page.getByTestId("admin-nav-recent")).toBeVisible();
     const first = await page.evaluate(() => document.querySelector("nav.admin-scroll [data-testid^='admin-nav-group-']").dataset.testid);
     expect(first).toBe("admin-nav-group-Zuletzt");
-    expect((await navMetrics(page)).entries).toBe(95);
+    expect((await navMetrics(page)).entries).toBe(96);
     await page.getByTestId("admin-nav-recent-mobile-push").click();
     await expect(page).toHaveURL(/\/admin\/mobile-push$/);
   });
@@ -227,7 +227,7 @@ test.describe("Adminmenü", () => {
     await expect(page.getByTestId("admin-menu-open")).toBeHidden();
     const main = await page.locator("#main-content").boundingBox();
     expect(main.x).toBeGreaterThanOrEqual(255);
-    expect((await navMetrics(page)).entries).toBe(95);
+    expect((await navMetrics(page)).entries).toBe(96);
   });
 
   test("am Telefon wird „Zuletzt“ beim Nachführen zum aktiven Eintrag nie angeschnitten", async ({ page }) => {

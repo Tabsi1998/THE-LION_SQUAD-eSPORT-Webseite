@@ -106,7 +106,7 @@ die Zwei-Faktor-Anmeldung bestätigt ist (Moderation ausgenommen).
 
 | Gruppe | Einträge (Bereich) |
 | --- | --- |
-| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) |
+| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) · Vereinsjahr (Vereinsverwaltung, Redaktion) |
 | **Verein** | Vereinsdaten (Vereinsverwaltung: Stammdaten und Kontakt; System: auch Rechtstexte) · Über uns, Sponsoren, Partner, Referenzen, Serien (Redaktion) · Vorstand, Kontakt-Inbox (Vereinsverwaltung) |
 | **Mitglieder** | Mitglieder (mit dem Reiter Öffentliche Profile), Bewerbungen, Mitgliedervorteile, Dokumente, Einlass (Versammlung), Alle Benutzer (Vereinsverwaltung) · Dolibarr (Vereinsverwaltung, System) |
 | **Finanzen** | Finanzübersicht (Finanzen) |
@@ -454,6 +454,40 @@ Gut zu wissen:
 - **Sponsorenflächen** ist die Summe über alle Sponsoren. Einzelne Sponsoren stehen nie auf dem Blatt.
 - **Website-Aufrufe** fehlen noch: Die Statistik sammelt sie erst mit Teil 2 (#3090).
 - Passt nicht alles auf die Seite, fallen zuerst die Erfolge weg, dann das Diagramm.
+
+### 3.13 Vereinsjahr: der Rückblick für die Generalversammlung
+
+**Wo:** Admin → Übersicht → **Vereinsjahr**. Mit dem Bereich Vereinsverwaltung oder Redaktion.
+
+Die Zahlen eines Vereinsjahres auf einen Blick: Mitglieder, Events und Turniere mit Teilnehmern, Fast-Lap-Bestzeiten je
+Strecke, Erfolge aus der Ehrentafel, Galerie, Sponsoren und Partner und die Schichten der Helferinnen und Helfer. **Nur
+Summen, keine Personen.** Die Zahlen kommen bei jedem Abruf frisch aus der Website, gespeichert wird nur deine Auswahl – je
+Jahr eigen.
+
+1. **Jahr** wählen. Das laufende Jahr zählt bis heute.
+2. **Abschnitte** ein- oder ausschalten. „keine Daten“ heißt: Der Abschnitt erscheint nirgends, auch eingeschaltet nicht.
+3. **Einleitung** schreiben (Absätze mit Zeilenumbruch, höchstens 600 Zeichen).
+4. Auf Wunsch **öffentlich zeigen**: Dann steht der Rückblick unter `/verein/jahr/<Jahr>`, nicht in der Suche.
+5. **Speichern**. Die **Vorschau** zeigt die erste PDF-Seite.
+
+Ausgabe:
+
+- **PDF laden** – für die Mappe der Versammlung, mehrseitig im Stil der Vereins-PDFs.
+- **Beamer** öffnet die Folien in einem neuen Fenster. Blättern mit Pfeiltasten, Leertaste oder Bild auf/ab (Presenter),
+  Pos1 und Ende springen an den Anfang und das Ende, der Knopf rechts unten schaltet auf Vollbild. Die Zahlen zählen je
+  Folie ruhig hoch; mit „Bewegung reduzieren“ am Gerät stehen sie sofort da.
+- **Öffentliche Seite** – dieselben Abschnitte wie PDF und Beamer, zum Verlinken in News und Social Media.
+
+Gut zu wissen:
+
+- **Neue Mitglieder** zählt jeden Beginn im Jahr, auch wenn die Person inzwischen ausgetreten ist. **Mitglieder** und
+  **Ehrenmitglieder** sind der Stand von heute.
+- **Fast Lap** zeigt je Strecke nur die beste gültige Zeit, ohne Fahrer. Entwürfe und interne Challenges zählen nicht.
+- **Sponsoren und Partner:** Einblendungen und Klicks sind die Summe über alle Sponsoren. Die Namen der aktiven Sponsoren
+  stehen als Dank da, ohne Zahlen je Sponsor.
+- **Helfer:** gezählt werden veröffentlichte Schichten bei Events des Jahres und wie viele Personen sie hatten – nie Namen.
+- **Top-Inhalte** und **Liga-Aufstiege** fehlen: Diese Zahlen sammelt die Website (noch) nicht. **Ehrungen** (Verdienstnadel,
+  Jubiläum) stehen in Dolibarr, die Website kennt nur die freigegebenen – darum zählt der Rückblick nur die Ehrenmitglieder.
 
 ## 4. Wenn etwas nicht klappt
 

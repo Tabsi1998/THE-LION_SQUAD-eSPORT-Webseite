@@ -2665,3 +2665,105 @@ def pdf_mediadaten(sheet: dict, pdf_branding: dict | None = None) -> bytes:
 
     doc.build([_MediadatenSheet(sheet)], onFirstPage=page, onLaterPages=page)
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------- Vereinsjahr (#1959)
+class _YearTiles(Flowable):
+    """Eine Reihe Kacheln wie im Mediadaten-Blatt: große Zahl, Bezeichnung, kleine Anmerkung. Höchstens vier je Reihe."""
+
+    TILE_H = 24 * mm
+    GAP = 4 * mm
+
+    def __init__(self, tiles: list[dict]):
+        super().__init__()
+        self.tiles = list(tiles)
+        self.width = 0
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        rows = max(1, math.ceil(len(self.tiles) / 4))
+        self.height = rows * self.TILE_H + (rows - 1) * self.GAP
+        return avail_width, self.height
+
+    def draw(self):
+        c, w = self.canv, self.width
+        top = self.height
+        for start in range(0, len(self.tiles), 4):
+            row = self.tiles[start:start + 4]
+            n = max(3, len(row))
+            tile = (w - self.GAP * (n - 1)) / n
+            for i, item in enumerate(row):
+                x = i * (tile + self.GAP)
+                c.setStrokeColor(RULE)
+                c.setLineWidth(0.6)
+                c.rect(x, top - self.TILE_H, tile, self.TILE_H, fill=0, stroke=1)
+                c.setFillColor(CYAN)
+                c.rect(x, top - 0.8 * mm, tile, 0.8 * mm, fill=1, stroke=0)
+                c.setFillColor(INK)
+                c.setFont(FONT_BOLD, 22)
+                c.drawString(x + 4 * mm, top - 11.5 * mm, _md_fit(item["text"], FONT_BOLD, 22, tile - 8 * mm))
+                c.setFillColor(INK_SOFT)
+                label, room = item["label"].upper(), tile - 8 * mm
+                # Lange Bezeichnungen („Turnier-Anmeldungen“ bei vier Kacheln) erst enger sperren, dann kleiner - gekürzt nur als Notnagel.
+                size, tracking = 6.8, 0.6
+                while size > 5.6 and stringWidth(label, FONT_BOLD, size) + tracking * (len(label) - 1) > room:
+                    tracking, size = (0.2, size) if tracking > 0.2 else (tracking, size - 0.2)
+                _md_spaced(c, _md_fit(label, FONT_BOLD, size, room - tracking * len(label)), x + 4 * mm, top - 17 * mm, FONT_BOLD, size, tracking)
+                if item.get("note"):
+                    c.setFillColor(INK_FAINT)
+                    c.setFont(FONT, 6.8)
+                    c.drawString(x + 4 * mm, top - 21 * mm, _md_fit(item["note"], FONT, 6.8, tile - 8 * mm))
+            top -= self.TILE_H + self.GAP
+
+
+def _year_section(section: dict, styles, width: float) -> list:
+    """Ein Abschnitt: Überschrift, Kacheln, darunter die Liste (größte Events, Bestzeiten, Alben) oder die Partner."""
+    head = [Paragraph(escape(_normalize_pdf_text(section["title"])), styles["TLSSection"])]
+    if section.get("lead"):
+        head.append(Paragraph(escape(_normalize_pdf_text(section["lead"])), styles["TLSBody"]))
+        head.append(Spacer(1, 4))
+    head.append(_YearTiles(section["tiles"]))
+    parts = [KeepTogether(head)]
+    rows = section.get("rows") or []
+    if rows:
+        data = [[_normalize_pdf_text(section.get("rows_title") or ""), "", ""]]
+        for row in rows:
+            data.append([_md_fit(row["label"], FONT, 9, width * 0.55), _normalize_pdf_text(row.get("note")), _normalize_pdf_text(row["text"])])
+        table = Table(data, colWidths=[width * 0.58, width * 0.18, width * 0.24], repeatRows=1, hAlign="LEFT")
+        table.setStyle(pdf_style.table_style(("ALIGN", (2, 0), (2, -1), "RIGHT")))
+        parts += [Spacer(1, 6), table]
+    names = section.get("names") or []
+    if names:
+        parts += [Spacer(1, 6), Paragraph(escape(_normalize_pdf_text("Danke an " + ", ".join(names) + ".")), styles["TLSBody"])]
+    parts.append(Spacer(1, 6))
+    return parts
+
+
+def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None) -> bytes:
+    """Das Vereinsjahr in Zahlen (#1959) für die Generalversammlung: A4 hoch im gemeinsamen Stil, ein Abschnitt nach dem
+    anderen, leere Abschnitte fehlen schon im Dokument. ``doc_data`` kommt aus ``services/club_year.document`` - dieselben
+    Abschnitte zeigen Beamer-Ansicht und öffentliche Seite."""
+    buf = io.BytesIO()
+    doc = _doc(buf, doc_data.get("title") or "Vereinsjahr", branding=pdf_branding or {}, bottom=REPORT_BOTTOM_MARGIN, top=2.6 * cm)
+    styles = _base_styles()
+    # Der Rahmen der Seite hat links und rechts 6 pt Innenabstand - so breit wie die Kacheln, nicht wie die Seite.
+    width = doc.width - 12
+    story = [Paragraph(escape(_normalize_pdf_text(doc_data.get("kicker")).upper()), styles["TLSSubtitle"]),
+             Paragraph(escape(_normalize_pdf_text(doc_data.get("title"))), styles["TLSTitle"]),
+             Paragraph(escape(_normalize_pdf_text(doc_data.get("meta"))), styles["TLSFoot"]), Spacer(1, 8)]
+    for part in str(doc_data.get("intro") or "").split("\n"):
+        if part.strip():
+            story += [Paragraph(escape(_normalize_pdf_text(part)), styles["TLSBody"]), Spacer(1, 4)]
+    sections = doc_data.get("sections") or []
+    for section in sections:
+        story += _year_section(section, styles, width)
+    if not sections:
+        story.append(Paragraph("Für dieses Jahr gibt es noch keine Zahlen.", styles["TLSBody"]))
+    story += [Spacer(1, 8), Paragraph(escape(_normalize_pdf_text(doc_data.get("info"))), styles["TLSFoot"])]
+    footer = _normalize_pdf_text(f"{doc_data.get('title')} · Stand {doc_data.get('stand')} · nur Summen, keine Personen")
+
+    def page(canvas, template):
+        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False, rule=True)
+
+    doc.build(story, onFirstPage=page, onLaterPages=page)
+    return buf.getvalue()

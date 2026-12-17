@@ -49,6 +49,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Probelauf](docs/entwicklung/probelauf.md) | Drehbuch für die Generalprobe eines Event-Abends auf dem Abnahme-Stand |
 | [PDF-Stil](docs/entwicklung/pdf-stil.md) | Ein Schema für alle PDFs der Website und die Premium-Urkunde, mit Musterseiten (#3089) |
 | [Mediadaten-Blatt](docs/entwicklung/mediadaten.md) | Vereinszahlen für Sponsoren-Gespräche als Seite und PDF, nur Auskunft, mit Musterseiten (#1956) |
+| [Handbuch Verwaltung 3.13](docs/handbuch/admin.md) | Vereinsjahr: Rückblick für die Generalversammlung als PDF, Beamer-Ansicht und öffentliche Seite (#1959) |
 | [Bildvergleich](docs/entwicklung/bildvergleich.md) | Bilder der Hauptseiten in jedem PR mit main vergleichen, lokal nachstellen, Seiten ergänzen |
 | [PDF-Basis](docs/entwicklung/pdf-basis.md) | Technik hinter dem einheitlichen PDF-Stil: Bestandsaufnahme, Werte ändern, Vorschau, Wächter |
 | [Zeitreise-Probe](docs/entwicklung/zeitreise.md) | Tests mit verstellter Uhr: Regel für Termine in Testdaten, wöchentliche Frühwarnung, lokal auf Knopfdruck |
