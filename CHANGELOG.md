@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.163.0 (17.12.2026)
+
+### Neu
+
+* angeheftete Erfolge per Tastatur sortieren (#3190)
+* Worker-Schalter BACKEND_WORKERS und Lasttest für mehrere Prozesse (Teil 3 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) (#3196)
+
+### Dokumentation
+
+* Doku-Screenshots ohne Aufnahme in der Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 neu aufgenommen (#3193)
+
 ## 1.162.0 (17.12.2026)
 
 ### Neu
