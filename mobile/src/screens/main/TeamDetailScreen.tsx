@@ -31,6 +31,7 @@ import { idSegment } from "../../lib/apiIds";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { LeagueApplicationsCard } from "../../components/league/LeagueApplicationsCard";
+import { TeamOpenApplicationsCard } from "../../components/league/TeamOpenApplicationsCard";
 import { LeagueOverallStanding } from "../../components/league/LeagueOverallStanding";
 import { LeagueSeasonHistory } from "../../components/league/LeagueSeasonHistory";
 import { LeagueCurrentCard } from "../../components/league/LeagueCurrentCard";
@@ -619,6 +620,10 @@ export function TeamDetailScreen({ navigation, route }: Props) {
         {/* Liga (#2173): Anmeldestatus der eigenen Co-Teams, die Season-Historie, der Platz in der Gesamtwertung (F.5) und die
             Rankingbanner (#2425). Die Belohnungen stehen im Reiter „Trophäen“. */}
         <LeagueApplicationsCard squadIds={squads.map((squad) => squad.id)} enabled={isMember && !isGuestUser(user)} />
+        {/* Offene Anmeldungen (#2590, Web: LeagueApplicationPanel auf der Ligaseite): Seasons mit offenem Fenster, in die ein Co-Team dieses
+            Teams sich anmelden kann - die App hat keine Ligaseite. */}
+        <TeamOpenApplicationsCard teamId={String(team.id)} squadIds={squads.map((squad) => squad.id)} enabled={isMember && !isGuestUser(user)}
+          onApply={(target) => navigation.navigate("LeagueApply", target)} />
         {/* Laufende Staffeln der Co-Teams (#2590, Web TeamLeague): Liga N, Platz, Zone, nächstes Spiel - beste Liga N oben. */}
         <LeagueCurrentCard rows={overview?.league} title="Liga" testID="team-league" />
         {/* Saisonverlauf (#2590, Web #1630): je Co-Team eine Linie; wer gerade in einer laufenden Staffel spielt (`league` der Übersicht), zuerst. */}

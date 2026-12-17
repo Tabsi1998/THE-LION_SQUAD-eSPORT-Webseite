@@ -503,6 +503,7 @@ class BotRunner:
         intents.members = True          # Rollenabgleich: braucht „Server Members Intent“ im Developer Portal
         intents.message_content = False  # Inhalte werden nie gelesen - gezählt wird nur, dass eine Nachricht kam
         intents.voice_states = True     # Minuten im Sprachkanal geben XP (#2237) - kein privilegierter Intent
+        intents.moderation = True       # Audit-Log-Einträge fürs Moderations-Protokoll (#2254) - kein privilegierter Intent
         client = discord.Client(intents=intents)
         tree = app_commands.CommandTree(client)
         self._client = client

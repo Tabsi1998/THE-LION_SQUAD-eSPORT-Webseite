@@ -124,6 +124,13 @@ Protokoll. Die alten Codes gelten sofort nicht mehr. Das Häkchen **Einladungs-L
 auch schon gepostete Links und gedruckte QR-Codes nicht mehr, unter **Einladen** entsteht je Team ein neuer. Die Teamleitungen
 bekommen eine Nachricht und finden Code und Link auf ihrer Teamseite; einen Code zeigt die Verwaltungsseite nie.
 
+### 3.7 Team-Chat
+
+Mitglieder schreiben im **Team-Chat** auf der Teamseite – mit Anhängen, Stickern und @-Erwähnungen. Am Handy öffnet der Chat
+als **Vollbild**, sobald man in die Eingabe tippt oder den Knopf neben der Überschrift drückt: ohne Kopfleiste, Fußzeile und
+untere Leiste, die Eingabe direkt über der Tastatur. **Zurück** (oben links) führt wieder auf die Teamseite. Turnier- und
+Matchchat funktionieren genauso. Eine fremde Nachricht meldet das **Fähnchen** daneben an die Moderation (#2640).
+
 ## 4. Wenn etwas nicht klappt
 
 | Fehlerbild | Ursache | Lösung |

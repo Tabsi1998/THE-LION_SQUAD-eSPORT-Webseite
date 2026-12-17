@@ -157,3 +157,8 @@ export function usePrompt() {
   if (!context) throw new Error("usePrompt must be used within ConfirmDialogProvider");
   return context.prompt;
 }
+
+/** Rückfrage mit Eingabe, wenn es einen Rahmen dafür gibt - sonst null (Bausteine, die auch ohne ihn stehen, #2640). */
+export function useOptionalPrompt() {
+  return useContext(ConfirmContext)?.prompt || null;
+}

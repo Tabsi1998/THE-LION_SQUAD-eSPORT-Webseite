@@ -4047,6 +4047,8 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   }
   .tls-chat-shell .tls-chat-composer { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
   .tls-chat-shell[data-keyboard] .tls-chat-composer { padding-bottom: 0.5rem; }
+  /* Gruppen-Chats (#2640): am Handy 16 px in der Eingabe - kleiner zoomt iOS beim Antippen in die Seite. */
+  textarea.tls-chat-input { font-size: 16px; }
 }
 @keyframes tls-chat-push {
   from { opacity: 0; transform: translateX(calc(16px * var(--tls-motion-on))); }

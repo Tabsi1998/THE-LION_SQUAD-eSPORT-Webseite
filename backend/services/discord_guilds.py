@@ -45,6 +45,7 @@ PERMISSIONS = (
     ("manage_channels", "Kanäle verwalten", "Ticket-Kanäle"),
     ("create_private_threads", "Private Threads erstellen", "Tickets als Thread"),
     ("create_instant_invite", "Einladung erstellen", "Einladungslink"),
+    ("view_audit_log", "Audit-Log anzeigen", "Moderations-Protokoll: wer gebannt, gekickt oder Rollen vergeben hat"),
 )
 # „Nachrichten verwalten“ schließt das Anheften ein (so war es, bevor Discord es getrennt hat).
 IMPLIED = {"pin_messages": "manage_messages"}
@@ -120,8 +121,12 @@ async def reconcile(db, seen: list[dict], *, configured_main: str = "", now=None
 
 async def list_guilds(db) -> list[dict]:
     rows = await db[COLLECTION].find({}, {"_id": 0, "channel_list": 0}).to_list(500)
+    from services import discord_modlog
+
     for row in rows:
         row["missing_permissions"] = missing_permissions(row.get("bot_permissions"))
+        # Moderations-Protokoll (#2254): Kanal und Arten mit Bezeichnung - die Oberfläche kennt keine eigene Liste.
+        row["modlog"] = discord_modlog.config(row)
     # Hauptserver zuerst, dann eingeschaltete, dann nach Name; verlassene zuletzt.
     return sorted(rows, key=lambda row: (bool(row.get("left_at")), row.get("role") != "main", not row.get("enabled"), str(row.get("name") or "").lower()))
 
@@ -140,7 +145,7 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     row = await db[COLLECTION].find_one({"guild_id": str(guild_id)}, {"_id": 0})
     if not row:
         raise LookupError(guild_id)
-    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles", "game_rank_posts"}
+    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles", "game_rank_posts", "modlog"}
     if unknown:
         raise GuildError(f"Unbekannte Einstellung: {', '.join(sorted(unknown))}")
     if "channels" in patch and patch.get("role") == "main":
@@ -191,6 +196,13 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     if "game_rank_posts" in patch:
         # Spiel-Rang-Meldung (#2243) - Vorgabe aus, auf jedem Server einzeln; geht an Community dieses Servers.
         updates["game_rank_posts"] = bool(patch["game_rank_posts"])
+    if "modlog" in patch:
+        # Moderations-Protokoll (#2254): Kanal und Arten je Server, Hauptserver wie Unterserver.
+        from services import discord_modlog
+        try:
+            updates["modlog"] = discord_modlog.checked_patch(row, patch["modlog"])
+        except discord_modlog.ModlogError as exc:
+            raise GuildError(str(exc)) from exc
     if updates:
         updates["updated_at"] = now_utc().isoformat()
         await db[COLLECTION].update_one({"guild_id": row["guild_id"]}, {"$set": updates})

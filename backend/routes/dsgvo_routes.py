@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from database import get_db
 from auth import require_super, get_current_user
 from services import (account_erasure, duty_requests, duty_roster, duty_shift_wishes, event_companions, event_tally, league_applications,
-                      league_schedule, league_season_cancel, league_staffel_restore, match_flow)
+                      league_schedule, league_season_cancel, league_staffel_restore, match_flow, discord_modlog)
 from services.competition_privacy import league_appearance_snapshot, registration_match_snapshot
 from models import now_utc, new_id
 
@@ -326,6 +326,8 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         ("chat_attachments", _rows(db.chat_attachments, {"owner_id": user_id}, _pick(*ATTACHMENT))),
         ("moderation_strikes", _rows(db.moderation_strikes, me, lambda row: _clean(row, "moderator_id", "revoked_by"))),
         ("moderation_sanctions", _rows(db.moderation_sanctions, me, _sanction)),
+        # Discord-Maßnahmen (#2254): Bann, Kick, Timeout auf einem Server des Vereins - ohne wer es war.
+        ("discord_moderation", _rows(db.discord_moderation_log, me, discord_modlog.export_row)),
         # Strafen im Wettbewerb (E.3): gegen die Person verhängte Strafen der Liga mit dem eigenen Einspruch.
         ("competition_sanctions", _rows(db.competition_sanctions, me, _league_sanction)),
         # … und der eigene Einspruch gegen die Strafe eines Co-Teams (Captain, Vertreter, Hauptteam-Leitung).

@@ -492,6 +492,25 @@ Gemerkt wird nur ein Hash der Discord-Kennung (`discord_welcomes`), nie Name ode
 vorübergehender Fehler darf beim nächsten Beitritt noch einmal. Braucht den Server Members Intent,
 der für den Rollenabgleich ohnehin an ist.
 
+**Moderations-Protokoll (#2254):** Statt des Audit-Logs von MEE6 meldet der Bot je Server, was dort
+passiert. Einstellen im Reiter „Server“ je Server unter „Moderations-Protokoll“: einen Kanal wählen (ohne
+Kanal ist das Protokoll aus) und jede Art einzeln an- oder abschalten – Beitritt (mit Kontoalter, Hinweis
+bei Konten jünger als eine Woche) und Austritt, Bann, Entbann, Kick, Timeout, Rollen vergeben und
+entfernen, Nickname, Kanäle und Rollen angelegt, geändert oder gelöscht, Einladungen, gelöschte und
+bearbeitete Nachrichten. Kompakte Einbettungen mit einer Farbe je Art, ohne Vorschaubild; niemand wird
+gepingt. Bei Nachrichten stehen nur Autor (wenn der Bot ihn kennt), Kanal und Zeit da – **nie der Inhalt**,
+der Bot hat kein Message-Content-Intent. Wer etwas getan hat, kommt aus dem Discord-Audit-Log: Der Bot
+braucht dafür das Recht **„Audit-Log anzeigen“** – ohne kommen Bann, Kick, Timeout, Rollen, Kanäle und
+Einladungen gar nicht an; die Server-Prüfung nennt das. Bots erscheinen bei Beitritt, Austritt und
+Nachrichten nicht.
+Bann, Entbann, Kick und Timeout eines **verknüpften** Kontos stehen zusätzlich in der Moderation unter
+„Personen“ (Sammlung `discord_moderation_log`) – auch wenn der Kanal oder die Art aus ist. Gespeichert
+werden Konto, Server, Art, Grund, Ende des Timeouts, Name der Moderatorin oder des Moderators am Server
+und der Zeitpunkt; nach **zwei Jahren** löscht MongoDB den Eintrag selbst (Entscheidung des Obmanns vom
+07.12.2026, TTL auf `expires_at`), auch nach einer Kontolöschung. In der Auskunft steht er ohne wer es war.
+Code: `services/discord_modlog.py`, Ereignisse in `discord_bot.wire` (`on_audit_log_entry_create`,
+`on_raw_message_delete`, `on_raw_message_edit`, Beitritt und Austritt).
+
 ### Einrichten (einmalig, im Admin beschrieben)
 
 1. discord.com/developers → dieselbe App wie fürs Konto-Verknüpfen → **Bot** → „Reset Token“ →

@@ -1096,6 +1096,11 @@ def _system_status_summary(payload: dict) -> dict:
     }
 
 
+def _change_bus_status() -> dict:
+    from services import change_bus
+    return change_bus.status()
+
+
 def _leader_status() -> dict:
     """Leader-Sperre (#1803): Führt dieser Prozess Planer und Discord-Bot aus? Bei mehreren Workern antwortet ein
     beliebiger - steht hier „nicht Leader“, läuft der Planer in einem anderen Prozess."""
@@ -1180,6 +1185,7 @@ async def system_status(me: dict = Depends(require_any_admin())):
         },
         "uploads": uploads,
         "scheduler": {**scheduler, "leader": _leader_status()},
+        "change_bus": _change_bus_status(),
         "mobile_push": mobile_push,
         "mail_queue": {**queue_counts, **{k: v for k, v in queue_stats.items() if k != "counts"}},
     }

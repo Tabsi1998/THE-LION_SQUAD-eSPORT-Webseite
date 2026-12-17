@@ -415,6 +415,21 @@ entscheidet eine Lease in der Sammlung `leader_leases` (`backend/services/leader
 Jeder Job-Takt behält zusätzlich seine eigene Sperre (`scheduler:<job>` in `mutation_locks`) – auch zwei Container
 an derselben Datenbank schicken nichts doppelt.
 
+## Änderungsstrom über Prozesse (#1803)
+
+Die Live-Meldungen (`/api/changes/stream`) laufen über die gedeckelte Sammlung `change_event_log` in MongoDB
+(`services/change_bus.py`): Jeder Prozess schreibt seine Meldungen hinein und liest alle mit, auch die der anderen.
+Zuschauer sehen damit Änderungen aus jedem Prozess, und `Last-Event-ID` lässt sich an jedem Prozess nachspielen.
+
+- Die Sammlung hält höchstens 2000 Meldungen (4 MB) und legt sich beim Start selbst an; es ist nichts einzurichten.
+- Auch `reset_scope_cache()` geht über die Sammlung: Turnier-Zuordnungen sind in allen Prozessen sofort neu, nicht erst
+  nach 45 s.
+- Fällt ein Prozess so lange aus, dass sein letzter gelesener Eintrag aus der Sammlung gefallen ist, laden seine
+  Zuschauer neu (`reset`); im Protokoll steht `[change-bus] Lücke im Protokoll`.
+- Geht der Eintrag in die Sammlung schief (Datenbank weg), liefert der Prozess die Meldung nur an seine eigenen
+  Zuschauer aus. Scheitert der Start, steht `[change-bus] Start fehlgeschlagen` im Protokoll und der Strom gilt je Prozess.
+- `/admin/system-status` zeigt unter `change_bus`, ob er läuft. `CHANGE_EVENT_BUS=0` schaltet ihn ab (Notbremse).
+
 ## Uploads und der Upload-Host ohne Cloudflare
 
 Uploads brauchen ein dauerhaftes Docker-Volume, ein beschreibbares Upload-Verzeichnis und ein großes

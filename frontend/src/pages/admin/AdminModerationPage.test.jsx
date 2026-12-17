@@ -357,3 +357,24 @@ test("Personen: der Superadmin sieht beim geschützten Konto alle Knöpfe", asyn
   expect(screen.getByTestId("people-sanction-set")).toBeInTheDocument();
   expect(screen.getByTestId("sanction-lift-s1")).toBeInTheDocument();
 });
+
+// Moderations-Protokoll (#2254): Bann, Kick, Timeout auf einem Discord-Server stehen in der Akte unter „Personen“.
+test("Personen: Discord-Maßnahmen mit Server, Ende des Timeouts, wer und Grund", async () => {
+  const discord = [{ id: "d1", kind: "timeout", label: "Timeout", guild_name: "CoD", until: "2026-12-20T12:00:00Z", actor_name: "Mod", reason: "Ton", created_at: "2026-12-17T10:00:00Z" }];
+  mockApi({ people: PEOPLE.map((row) => ({ ...row, discord: 1 })), detail: { ...DETAIL, discord } });
+  render(<MemoryRouter initialEntries={["/admin/moderation?tab=people"]}><AdminModerationPage /></MemoryRouter>);
+  const row = await screen.findByTestId("people-row-paula");
+  expect(row).toHaveTextContent("1 Discord");
+  fireEvent.click(row);
+  const entry = await screen.findByTestId("people-discord-d1");
+  expect(entry).toHaveTextContent("Timeout · CoD · bis");
+  expect(entry).toHaveTextContent("durch Mod · Ton");
+});
+
+test("Personen: ohne Discord-Maßnahmen kein Discord-Kasten", async () => {
+  mockApi();
+  render(<MemoryRouter initialEntries={["/admin/moderation?tab=people"]}><AdminModerationPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByTestId("people-row-paula"));
+  await screen.findByTestId("people-detail");
+  expect(screen.queryByTestId("people-discord")).toBeNull();
+});

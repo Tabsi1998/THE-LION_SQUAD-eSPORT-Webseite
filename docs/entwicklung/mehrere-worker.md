@@ -6,10 +6,11 @@ was davon schon erledigt ist. Es ist die Grundlage für die Teil-PRs:
 
 1. **Inventar und Leader-Sperre** – erledigt: Planer und Discord-Bot laufen nur im Leader-Prozess
    (`backend/services/leader.py`, Betrieb: [Einzelläufer und Leader-Sperre](../BETRIEB.md#einzelläufer-und-leader-sperre-1803)).
-2. **Änderungsstrom über Prozesse hinweg** – offen (siehe unten, „Bricht“).
+2. **Änderungsstrom über Prozesse hinweg** – erledigt: gedeckelte Sammlung `change_event_log`, jeder Prozess liest mit
+   (`backend/services/change_bus.py`, Betrieb: [Änderungsstrom über Prozesse](../BETRIEB.md#änderungsstrom-über-prozesse-1803)).
 3. **Worker-Schalter** (Umgebungsvariable, Vorgabe 1) – offen; erst wenn alles unter „Bricht“ erledigt ist.
 
-Stand: Dezember 2026. Zeilen aus `backend/`.
+Stand: Dezember 2026 (nach Teil 2). Zeilen aus `backend/`.
 
 ## Einzelläufer
 
@@ -26,9 +27,6 @@ Stand: Dezember 2026. Zeilen aus `backend/`.
 
 ## Bricht (vor dem Worker-Schalter zu lösen)
 
-- **Änderungsstrom** (`services/change_events.py`: `_subscribers`, `_event_buffer`, `_version`, `_stream_epoch`):
-  Eine Änderung erreicht nur die Zuschauer am selben Prozess. `Last-Event-ID` an einem anderen Prozess führt zu
-  `reset`. Der Auto-Check `check_change_stream` sieht nur den Puffer des Prozesses, der ihn ausführt.
 - **Discord-Aufrufe aus Anfragen**: Nur der Leader hat die Verbindung, Anfragen in einem anderen Prozess bekämen
   `bot_offline` – Direktnachrichten (`user_notifications` → `discord_dm`, `discord_guilds`, `discord_samples`), die
   Admin-Routen in `discord_design_routes`, `discord_guild_routes`, `discord_bot_routes`, `settings_routes`,
@@ -44,9 +42,9 @@ Jeder Prozess leert nur seinen eigenen Speicher; die anderen sehen die Änderung
 
 | Speicher | Frist | Hinweis |
 | --- | --- | --- |
-| `live_queue_cache` | 2 s | geleert von `publish_api_change` |
-| `routes/event_display_routes.py` `_cache` | 5 s | hängt an `change_events.current_version()` des Prozesses |
-| `change_events._scope_cache` | 45 s | rund 30 Aufrufer von `reset_scope_cache()` |
+| `live_queue_cache` | 2 s | geleert in jedem Prozess, sobald die Meldung dort ankommt (`accept_bus_event`) |
+| `routes/event_display_routes.py` `_cache` | 5 s | hängt an `change_events.current_version()`; die Nummer steigt in jedem Prozess mit jeder Meldung |
+| `change_events._scope_cache` | 45 s | rund 30 Aufrufer von `reset_scope_cache()` – seit Teil 2 leeren es alle Prozesse (über `change_event_log`) |
 | `maintenance` Schreibpause | 1 s | |
 | `admin_mfa_policy` | 10 s | **sicherheitsrelevant:** eingeschaltete Zwei-Faktor-Pflicht greift in anderen Prozessen bis zu 10 s später |
 | `league_veto_routes` Zuschauer | 2 s | |

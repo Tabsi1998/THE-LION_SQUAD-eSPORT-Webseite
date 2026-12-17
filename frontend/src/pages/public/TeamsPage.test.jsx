@@ -11,7 +11,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/components/tls/BrandedQRCode", () => ({ BrandedQRCode: ({ value }) => <div data-testid="branded-qr-code" data-value={value} /> }));
 const confirmMock = vi.fn();
-vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock }));
+vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock, useOptionalPrompt: () => null }));
 const invalidation = { reload: null };
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: (callback, resources = []) => { if (resources.includes("teams")) invalidation.reload = callback; } }));
 vi.mock("@/hooks/useLiveRefresh", () => ({ useLiveRefresh: () => {} }));
