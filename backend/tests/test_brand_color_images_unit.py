@@ -2,7 +2,8 @@
 
 `contracts/bilder_altes_blau.txt` ist eine Ratsche: Dort stehen die Doku-Screenshots, für die es noch keine
 wiederholbare Aufnahme gibt. Neue Bilder mit dem alten Ton schlagen fehl, und ein neu aufgenommenes Bild muss
-aus der Liste raus. Neu aufnehmen mit scripts/render_doc_images.py bzw. e2e/hilfe-bilder.spec.js, nicht umfärben.
+aus der Liste raus. Neu aufnehmen mit scripts/render_doc_images.py, e2e/hilfe-bilder.spec.js bzw. e2e/doku-bilder/
+(DOKU_BILDER=1), nicht umfärben.
 """
 from __future__ import annotations
 

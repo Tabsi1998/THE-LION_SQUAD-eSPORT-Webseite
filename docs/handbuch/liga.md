@@ -451,8 +451,6 @@ auch unter **Live**.
 Am Handy (unter 768 px) steht jede Staffel und jedes Turnier als Karte: Titel, Kennzeichen, Spiel und Format, Teilnehmer, Stand
 mit dem Hinweis, was fehlt, die Regeln in einer Zeile und unten die Knöpfe. Seitlich wischen muss man nicht mehr.
 
-<img src="../assets/liga/turnierliste-karten-handy.png" alt="Turnierliste am Handy: Karten untereinander, Staffel A mit Kennzeichen Liga · Staffel A, Stand Anmeldung offen bis 21.11. und darunter Teams zuteilen 1 von 8, Teilnehmer 1/8, Regeln in einer Zeile und die Knöpfe Teilnehmer und Löschen" width="260">
-
 <img src="../assets/liga/turnierliste-liga-stand-pc.png" alt="Turnierliste am PC: Staffel A mit Stand Anmeldung offen bis 21.11. und darunter Teams zuteilen 1 von 8, eine laufende Staffel mit Spielbetrieb, ein Turnier im Entwurf" width="720">
 
 <table>
