@@ -782,7 +782,6 @@ def pdf_standings(tournament: dict, rows: list, pdf_sponsors: list | None = None
         else:
             story.append(t)
     if rewards:
-        widths = [3 * cm, 5 * cm, 2.5 * cm, 7.5 * cm]
         body = [[_normalize_pdf_text(cell) for cell in row] for row in rewards]
         widths = [24 * mm, 50 * mm, 25 * mm, pdf_style.content_width(doc) - 99 * mm]
         reward_table = pdf_style.list_table(["Platz", "Belohnung", "Art", "Bekommen"], body, widths)
@@ -2744,10 +2743,10 @@ def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None) -> bytes:
     anderen, leere Abschnitte fehlen schon im Dokument. ``doc_data`` kommt aus ``services/club_year.document`` - dieselben
     Abschnitte zeigen Beamer-Ansicht und öffentliche Seite."""
     buf = io.BytesIO()
-    doc = _doc(buf, doc_data.get("title") or "Vereinsjahr", branding=pdf_branding or {}, bottom=REPORT_BOTTOM_MARGIN, top=2.6 * cm)
+    doc = _doc(buf, doc_data.get("title") or "Vereinsjahr", branding=pdf_branding or {}, doc_type="Vereinsjahr")
     styles = _base_styles()
     # Der Rahmen der Seite hat links und rechts 6 pt Innenabstand - so breit wie die Kacheln, nicht wie die Seite.
-    width = doc.width - 12
+    width = pdf_style.content_width(doc)
     story = [Paragraph(escape(_normalize_pdf_text(doc_data.get("kicker")).upper()), styles["TLSSubtitle"]),
              Paragraph(escape(_normalize_pdf_text(doc_data.get("title"))), styles["TLSTitle"]),
              Paragraph(escape(_normalize_pdf_text(doc_data.get("meta"))), styles["TLSFoot"]), Spacer(1, 8)]
@@ -2763,7 +2762,8 @@ def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None) -> bytes:
     footer = _normalize_pdf_text(f"{doc_data.get('title')} · Stand {doc_data.get('stand')} · nur Summen, keine Personen")
 
     def page(canvas, template):
-        _page_frame(canvas, template, footer, f"Seite {template.page}", sponsors=False, rule=True)
+        # Kopf und Fuß im PDF-Stil 2 ohne Sponsorenband; „Seite x von y“ schreibt ``pdf_style.PagedCanvas``.
+        _page_frame(canvas, template, footer, sponsors=False)
 
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()

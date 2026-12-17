@@ -10,7 +10,7 @@ Vorgabe vom Design für jedes PDF, das die Website selbst erzeugt (`backend/pdf_
   Kennzahl-Kacheln, Türkis-Änderungskante im Regelwerk, Spielplan mit Zwischenkopf je Runde.
 - Schilder und die Check-in-Sonderregeln (Notiz-Spalte, 9-mm-Zeilen, kein Band) kamen mit #3151; die Check-in-Liste
   trägt jetzt zusätzlich Kopf, Titelblock und gesperrte Spaltenköpfe dieses Stils. Das Mediadaten-Blatt (#3145) hat
-  Kopf und Fuß wie der Sponsorbericht, ohne Band.
+  Kopf und Fuß wie der Sponsorbericht, ohne Band. Das Vereinsjahr in Zahlen (#3165) ebenso.
 - Premium-Urkunde (`pdf_certificates`, Teil 2a) kam mit #3153.
 - `test_pdf_style_unit.py` prüft Kennung, Schriften, Dokumentart und „Seite x von y“ auf jeder Seite, wo das Band
   hingehört, die Papier-Wortmarke und die Tabellenregeln.
@@ -63,6 +63,7 @@ Zusatz unter `/api/exports/…`, Funktionen in `backend/pdf_service.py`.
 | F1-Championship | `f1/{c}/championship.pdf` | `pdf_standings` (mitbenutzt) | Tabelle | Spaltenköpfe passend benennen (`SIEGE`, `RENNEN`, `PUNKTE`), nicht die Turnierköpfe übernehmen. |
 | Regelwerk (Liga, Staffel) | `/api/league-rules/…/versions/{id}/pdf` | `pdf_league_rules` | Textdokument | Kein Sponsorenband. Änderungsmarken als 1,2 mm Türkis-Kante links am Absatz. |
 | Sponsorbericht | `/api/sponsoring/reports/{id}/pdf` (+ `/preview`) | `pdf_sponsor_report` | Bericht | **Kein Sponsorenband** (sonst stehen andere Sponsoren im Bericht). Logo des Empfängers rechts im Titelblock, höchstens 14 mm hoch, Originalfarben. |
+| Vereinsjahr in Zahlen | `/api/admin/vereinsjahr/pdf?jahr=…` | `pdf_club_year` | Bericht | **Kein Sponsorenband**, nur Summen, mehrseitig mit „Seite x von y“. |
 | Mediadaten-Blatt (geplant, #1956) | – | – | Bericht | **Kein Sponsorenband**, eine Seite, nur Summen. Vorgabe in [Mediadaten-Blatt](mediadaten.md). |
 | Urkunde einzeln | `tournaments/{t}/certificates/{id}.pdf`, `f1/{c}/certificates/{id}.pdf`, `f1/{c}/championship-certificates/{id}.pdf` | `pdf_certificate` | Urkunde | – |
 | Mehrfach-Urkunden | `tournaments/{t}/certificates.pdf`, `f1/{c}/certificates.pdf`, `f1/{c}/championship-certificates.pdf` | `pdf_certificates` | Urkunde | Siehe „Mehrfach-Urkunden“ unten. |
