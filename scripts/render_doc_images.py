@@ -4,11 +4,13 @@
     python scripts/render_doc_images.py aufnehmen --ziel <ordner>              Specs mit nachgestellter API
     python scripts/render_doc_images.py aufnehmen --ziel <ordner> --abnahme    Specs gegen den Abnahme-Stand
     python scripts/render_doc_images.py uebernehmen --ziel <ordner> [--nur-liste <datei>]
+    python scripts/render_doc_images.py server                                 Bilder, die der Server selbst zeichnet
 
 Jede Spec bekommt je Projekt einen eigenen Ordner unter --ziel und alle Aufnahme-Variablen darauf. Ein zweiter
 Aufruf überspringt, was schon gelaufen ist (--budget begrenzt die Laufzeit je Aufruf). „uebernehmen“ ersetzt nur
 Bilder, die es in docs/ schon gibt: gleicher Dateiname, bei mehreren Treffern die ähnlichste Bildgröße.
-Der Abnahme-Stand muss laufen und befüllt sein (docs/entwicklung/abnahme-lokal.md).
+Der Abnahme-Stand muss laufen und befüllt sein (docs/entwicklung/abnahme-lokal.md). „server“ braucht nur Python mit den
+Paketen aus backend/requirements.txt: Ranking-Banner und Regelwerk-PDF aus dem Backend-Code mit erfundenen Probedaten.
 """
 from __future__ import annotations
 
@@ -173,16 +175,46 @@ def adopt(args: argparse.Namespace) -> int:
     return 0
 
 
+def server_images(_args: argparse.Namespace) -> int:
+    """Bilder aus dem Backend-Code statt aus dem Browser: Ranking-Banner (league_rank_banner) und Regelwerk-PDF (pdf_catalog)."""
+    os.environ.setdefault("APP_ENV", "test")
+    sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "tests")]
+    import pypdfium2 as pdfium
+    from pdf_catalog import builders
+    from services import league_rank_banner
+
+    banner = ROOT / "docs" / "assets" / "liga" / "rankingbanner.png"
+    banner.write_bytes(league_rank_banner.render({
+        "rank": 2, "teams": 8, "team": "Nordlicht · Nordlicht A", "league": "Probe-Liga", "season": "Season 1",
+        "division": "Liga 1 · Elite", "staffel": "A", "record": {"played": 7, "won": 5, "lost": 2, "points": 15},
+    }))
+    pdf = ROOT / "docs" / "assets" / "liga" / "regelwerk-erlaubte-ausruestung-pdf.png"
+    doc = pdfium.PdfDocument(builders()["liga-regelwerk-ausruestung"]())
+    try:
+        page = doc[0]
+        page.render(scale=1241 / page.get_width()).to_pil().convert("RGB").save(pdf, optimize=True)
+        page.close()
+    finally:
+        doc.close()
+    for path in (banner, pdf):
+        print(path.relative_to(ROOT).as_posix())
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("schritt", choices=("aufnehmen", "uebernehmen"))
-    parser.add_argument("--ziel", required=True, help="Ordner für die rohen Aufnahmen, außerhalb des Repos")
+    parser.add_argument("schritt", choices=("aufnehmen", "uebernehmen", "server"))
+    parser.add_argument("--ziel", help="Ordner für die rohen Aufnahmen, außerhalb des Repos")
     parser.add_argument("--abnahme", action="store_true")
     parser.add_argument("--projekte", default="chromium,mobile")
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--budget", type=int, default=100_000, help="Sekunden je Aufruf")
     parser.add_argument("--nur-liste", help="Datei mit den Pfaden, die ersetzt werden dürfen")
     args = parser.parse_args()
+    if args.schritt == "server":
+        return server_images(args)
+    if not args.ziel:
+        parser.error("--ziel fehlt")
     return capture(args) if args.schritt == "aufnehmen" else adopt(args)
 
 
