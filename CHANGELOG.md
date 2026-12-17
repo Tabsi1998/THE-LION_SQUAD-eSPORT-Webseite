@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.161.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.160.0...v1.161.0) (2026-12-17)
-
+## 1.161.0 (17.12.2026)
 
 ### Neu
 
-* Gruppen-Chats am Handy als Vollbild, Nachrichten melden ([#3176](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3176)) ([794c619](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/794c619169ccbf1cbdbe88e0d0511508b1a03bee))
+* Gruppen-Chats am Handy als Vollbild, Nachrichten melden (#3176)
 
 ## 1.160.0 (17.12.2026)
 
