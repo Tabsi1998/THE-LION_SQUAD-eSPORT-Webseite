@@ -354,7 +354,7 @@ KINDS["game_rank"] = {
 GREETING = {
     "user": ("Erwähnung der Person – pingt in der Karte niemanden; in der Direktnachricht der Name", "raw", "@Paula"),
     "name": ("Anzeigename am Server", "text", "Paula"),
-    "server": ("Name des Servers", "text", "THE LION SQUAD"),
+    "server": ("Name des Servers", "text", CLUB_NAME),
     "anzahl": ("Mitglieder am Server, z. B. 1.234", "text", "1.234"),
     "avatar": ("Profilbild am Discord", "url", "{origin}/assets/brand/tls-mascot.png"),
     "text": ("Text dieses Servers (unter „Server“ eingestellt, mit {user}, {name}, {server}, {anzahl} und {emoji:name})", "raw",
