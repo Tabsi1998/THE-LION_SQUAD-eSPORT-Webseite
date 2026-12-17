@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { api } from "@/lib/api";
 import { lazyPage } from "@/lib/chunkReload";
-import { cartCount, currentCart, publishCart, subscribeCart } from "@/lib/shopCart";
+import { cartCount, currentCart, currentShopAccess, publishCart, subscribeCart, subscribeShopAccess } from "@/lib/shopCart";
 
 // Die Seitenleiste lädt erst beim Öffnen nach (Start-Bundle, #936).
 const ShopCartSheet = lazyPage(() => import("@/components/tls/ShopCartSheet"));
@@ -11,7 +11,8 @@ const ShopCartSheet = lazyPage(() => import("@/components/tls/ShopCartSheet"));
 // Warenkorb oben rechts (#3100): Symbol mit Zähler im Kopf, dahinter die Seitenleiste - Menge ändern, Größe wechseln,
 // entfernen, weiter zur Kasse. Nur mit Konto (einen Gastwarenkorb gibt es nicht). Das Symbol steht im Shop immer da,
 // sonst nur, wenn etwas im Warenkorb liegt. Jede Änderung schickt die ganze Liste an den Server; Preise, Summe und
-// Hinweise kommen aus seiner Antwort. Ohne Shop-Zugang (404) bleibt das Symbol weg.
+// Hinweise kommen aus seiner Antwort. Ohne Shop-Zugang bleibt das Symbol weg: gefragt wird erst, wenn das Menü den
+// Zugang meldet (#3134), sonst stünde auf jeder Seite eine 404 in der Konsole.
 
 let loaded = false;
 
@@ -20,24 +21,26 @@ export function ShopCartButton({ signedIn }) {
   const [cart, setCart] = useState(currentCart);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [access, setAccess] = useState(currentShopAccess);
 
   useEffect(() => subscribeCart((next, { open: show }) => {
     setCart(next);
     if (show) setOpen(true);
   }), []);
+  useEffect(() => subscribeShopAccess(setAccess), []);
 
   useEffect(() => {
-    if (!signedIn) { loaded = false; if (currentCart()) publishCart(null); return; }
-    if (loaded) return;
+    if (!signedIn || access === false) { loaded = false; if (currentCart()) publishCart(null); return; }
+    if (access !== true || loaded) return;
     loaded = true;
     api.get("/shop/cart")
       .then(({ data }) => publishCart(data))
       .catch((exc) => { if (exc?.response?.status === 404) setHidden(true); loaded = false; });
-  }, [signedIn]);
+  }, [signedIn, access]);
 
   const count = cartCount(cart);
   const inShop = pathname === "/shop" || pathname.startsWith("/shop/");
-  if (!signedIn || hidden || (!count && !inShop)) return null;
+  if (!signedIn || hidden || access !== true || (!count && !inShop)) return null;
   return (
     <>
       <button

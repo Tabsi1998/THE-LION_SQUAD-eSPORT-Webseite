@@ -894,10 +894,13 @@ async def public_nav(user: dict | None = Depends(get_optional_user)):
     doc = await db.cms_nav.find_one({"id": NAV_DOC_ID}, {"_id": 0}) or DEFAULT_NAV
     doc = _normalize_nav_doc(doc)
     items = sorted(doc.get("items", []), key=lambda x: x.get("order", 0))
-    if not await shop_access.can_view_shop(db, user):
+    shop = await shop_access.can_view_shop(db, user)
+    if not shop:
         # Der Shop verrät nicht, dass es ihn gibt (#1706): ohne Zugang kein Eintrag - entschieden je Anfrage.
         items = [item for item in items if item.get("key") != SHOP_NAV_KEY]
-    return {"items": _filter_visible(items)}
+    # `shop` sagt dem Warenkorb im Kopf, ob er fragen darf (#3134) - auch wenn der Eintrag im Menü ausgeblendet ist.
+    # Ohne Zugang fragt er nicht und es gibt keine 404 auf jeder Seite.
+    return {"items": _filter_visible(items), "shop": shop}
 
 
 admin_nav_router = APIRouter(prefix="/api/admin/nav", tags=["cms-admin"])

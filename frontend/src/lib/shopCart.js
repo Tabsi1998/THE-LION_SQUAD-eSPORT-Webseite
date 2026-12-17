@@ -21,6 +21,30 @@ export function subscribeCart(listener) {
   return () => listeners.delete(listener);
 }
 
+// Darf diese Person den Shop sehen (#3134)? Das sagt `/api/nav` (Feld `shop`); bis die Antwort da ist `null`. Der
+// Warenkorb im Kopf fragt erst bei `true` - ohne Zugang gäbe GET /api/shop/cart auf jeder Seite eine 404.
+const accessListeners = new Set();
+let access = null;
+
+export function currentShopAccess() {
+  return access;
+}
+
+/** Ein Menü ohne Feld `shop` (älterer Server) zählt als Zugang: dann entscheidet wie bisher die Antwort des Warenkorbs. */
+export function publishShopAccess(value) {
+  access = value === false ? false : value == null ? null : true;
+  for (const listener of accessListeners) listener(access);
+}
+
+export function shopAccessFromNav(data) {
+  return data && typeof data === "object" && !Array.isArray(data) && data.shop === false ? false : true;
+}
+
+export function subscribeShopAccess(listener) {
+  accessListeners.add(listener);
+  return () => accessListeners.delete(listener);
+}
+
 /** Wie viele Stück im Warenkorb liegen - auch Positionen, die gerade nicht bestellbar sind, zählen mit. */
 export function cartCount(cart) {
   return (cart?.items || []).reduce((sum, row) => sum + (Number(row.quantity) || 0), 0);
