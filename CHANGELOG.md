@@ -1,18 +1,16 @@
 # Changelog
 
-## [1.165.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.164.0...v1.165.0) (2026-12-17)
-
+## 1.165.0 (17.12.2026)
 
 ### Neu
 
-* Begrüßung im Kanal und per DM durch den Webseiten-Bot (MEE6 ablösen, Teil 2) ([#3184](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3184)) ([d9d760d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d9d760dbccb79e0b57f2932883afb7e7761d70b6))
-* Datenschutzerklärung nennt Google Wallet ([#3182](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3182)) ([b233b3d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b233b3d7b2ccb20a39c1b7a8a776715468d61761))
-
+* Begrüßung im Kanal und per DM durch den Webseiten-Bot (MEE6 ablösen, Teil 2) (#3184)
+* Datenschutzerklärung nennt Google Wallet (#3182)
 
 ### Fehlerbehebungen
 
-* Leise Texte der häufigsten Admin-Seiten auf AA-Kontrast (Teil 3 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) ([#3215](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3215)) ([a25ca22](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a25ca221d5c9ea421221cafd58d70708944b3a9a))
-* Turnierseite behält „Dein Stand“, Warenkorb-Verdrahtung abgesichert (nächtliche Abnahme) ([#3198](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3198)) ([4a26a1e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4a26a1e14cbf4ed4a56988fcb945ba630aeaa894))
+* Leise Texte der häufigsten Admin-Seiten auf AA-Kontrast (Teil 3 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3215)
+* Turnierseite behält „Dein Stand“, Warenkorb-Verdrahtung abgesichert (nächtliche Abnahme) (#3198)
 
 ## 1.164.0 (17.12.2026)
 
