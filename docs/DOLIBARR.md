@@ -227,10 +227,10 @@ und landet auf `lionsquad.at/karte/pruefen/…` – ohne Anmeldung.
   mit „Stand“, die installierte Website zeigt sie auf der Seite „Keine Verbindung“. Gespeichert wird nur, was
   auf der Karte steht; Abmelden löscht es. Die App macht es genauso: ohne Netz die zuletzt geladene Karte mit
   „Stand“ und „Prüfcode braucht Netz“, gespeichert im sicheren Speicher des Geräts, Abmelden löscht sie.
-- **Wallet:** Apple Wallet und Google Wallet sind vorbereitet (die Karte hat
-  ein neutrales Modell mit Feldern, Farben und Barcode), brauchen aber ein
-  Apple-Entwicklerkonto mit Pass-Zertifikat bzw. ein Google-Wallet-Issuer-Konto.
-  Ohne diese Konten gibt es die Karte in App und Web – das reicht zum Vorzeigen.
+- **Wallet:** Google Wallet gibt es, sobald der Betreiber ein Ausstellerkonto
+  einrichtet (#2692, [Betrieb](BETRIEB.md#google-wallet-2692)): Pass ohne Foto und
+  ohne Prüfcode, der Link „Prüfcode öffnen“ führt zur Karte. Apple Wallet braucht
+  ein Apple-Entwicklerkonto mit Pass-Zertifikat (#2647).
 
 ## Einlass bei der Generalversammlung (Vereine ab 1.7.0, #845)
 

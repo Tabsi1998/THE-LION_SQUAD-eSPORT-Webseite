@@ -15,6 +15,8 @@ export type MemberCard =
       verify_url: string;
       token_expires_at: string;
       accent_color?: string | null;
+      /** Google Wallet eingerichtet (#2692): dann gibt es „Zu Google Wallet hinzufügen“. */
+      google_wallet?: boolean;
     };
 
 /** Eine Minute vor Ablauf erneuern - nie erst danach, sonst zeigt die Karte kurz einen toten Code. */

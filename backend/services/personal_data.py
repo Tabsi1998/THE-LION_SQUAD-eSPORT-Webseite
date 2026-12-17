@@ -49,6 +49,9 @@ PERSONAL: dict[str, Entry] = {
     "passkeys": Entry(DELETED, ("passkeys",)),
     "passkey_challenges": Entry(DELETED, note="Zwischenschritt einer Anmeldung, wenige Minuten gültig"),
     "member_card_tokens": Entry(DELETED, note=TOKEN),
+    # Google Wallet (#2692): welches Konto einen Pass hat - der nächtliche Abgleich setzt ihn nach Austritt oder Löschung
+    # bei Google auf inaktiv und löscht dann den Eintrag. Name und Nummer stehen nur im Pass bei Google, nicht hier.
+    "google_wallet_passes": Entry(EXPIRES, note="Verweis auf den Pass in Google Wallet; nach Austritt oder Löschung beim nächsten nächtlichen Abgleich entfernt"),
     "calendar_feed_tokens": Entry(DELETED, note=TOKEN),
     "access_links": Entry(OVERWRITTEN, ("access_links",)),
     "login_attempts": Entry(EXPIRES, note="Schutz vor dem Durchprobieren von Passwörtern; nach einer Stunde gelöscht"),

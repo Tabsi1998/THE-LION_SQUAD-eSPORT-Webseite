@@ -208,7 +208,9 @@ Unter **Einstellungen → Mitgliedschaft** (Web) und in der App unter Mehr → M
 QR-Code; die Prüfseite zeigt ohne Anmeldung nur: gültig oder nicht, Vorname mit Anfangsbuchstabe, Mitgliedsart, gültig bis.
 Der Code gilt fünf Minuten und erneuert sich, ein Foto davon nützt nichts. **Als Bild speichern** legt die Karte ohne Prüfcode
 ins Album; ohne Netz zeigt die Seite die zuletzt geladene Karte mit „Stand“. Die Karte gilt, solange die Mitgliedschaft aktiv ist.
-Apple und Google Wallet gibt es noch nicht. Mehr: [Dolibarr](../DOLIBARR.md).
+Hat der Verein Google Wallet eingerichtet, legt **Zu Google Wallet hinzufügen** die Karte als Pass aufs Handy – ohne Foto
+und ohne Prüfcode; „Prüfcode öffnen“ im Pass führt zur Karte. Nach einem Austritt wird der Pass ungültig. Apple Wallet
+gibt es noch nicht. Mehr: [Dolibarr](../DOLIBARR.md).
 
 ### 3.10 Mitgliederverzeichnis und Profile
 
@@ -325,7 +327,7 @@ In Dolibarr. Die Seite „Mitglied werden“ liest sie nur.
 Nein, das ist die Vereinsverwaltung.
 
 **Kann die Website in Wallets speichern?**
-Noch nicht, nur Karte in App und Web.
+In Google Wallet, wenn der Verein es eingerichtet hat (Knopf auf der Karte). Apple Wallet noch nicht.
 
 **Wer sieht „Nur Mitglieder“-Inhalte?**
 Aktive Mitglieder, Ehrenmitglieder und Vereinsverwaltung oder System. Die Turnierleitung als Rolle allein reicht nicht.
