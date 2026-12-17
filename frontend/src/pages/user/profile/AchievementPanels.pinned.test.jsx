@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { PinnedPanel } from "./AchievementPanels";
+import { PinnedPanel, movePinned } from "./AchievementPanels";
 
 // Panel „Angeheftet“ im eigenen Profil (#2763): dieselbe Karte wie im öffentlichen Profil, die Medaille feiert beim
 // Antippen, Ziehen zum Sortieren löst nichts aus, Lösen geht weiter.
@@ -76,4 +76,63 @@ test("bei „Bewegung reduzieren“ nur ein Aufleuchten; Lösen geht weiter", ()
   expect(window.Element.prototype.animate).toHaveBeenCalled();
   fireEvent.click(screen.getByTestId("pinned-remove-matches_played_5"));
   expect(onChange).toHaveBeenCalledWith(["club_founder"]);
+});
+
+// Sortieren per Tastatur (#2767): Pfeil am Griff oder Alt+Pfeil in der Karte, Ansage über aria-live, gespeichert wird
+// gesammelt wie beim Ziehen.
+test("movePinned verschiebt um einen Platz und bleibt am Rand stehen", () => {
+  expect(movePinned(["a", "b", "c"], "c", -1)).toEqual(["a", "c", "b"]);
+  expect(movePinned(["a", "b", "c"], "a", 1)).toEqual(["b", "a", "c"]);
+  const codes = ["a", "b"];
+  expect(movePinned(codes, "a", -1)).toBe(codes);
+  expect(movePinned(codes, "b", 1)).toBe(codes);
+  expect(movePinned(codes, "x", 1)).toBe(codes);
+});
+
+test("Pfeil am Griff sortiert, sagt den Platz an und speichert gesammelt", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onChange = renderPanel();
+    const grip = screen.getByRole("button", { name: "Gründungsmitglied verschieben" });
+    grip.focus();
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByTestId("achievement-pinned-live")).toHaveTextContent("Gründungsmitglied auf Platz 1 von 2");
+    expect(screen.getByTestId("achievement-pinned-live")).toHaveAttribute("aria-live", "polite");
+    expect(document.activeElement).toBe(screen.getByTestId("pinned-move-club_founder"));
+    const cards = screen.getAllByTestId(/^pinned-award-[a-z_0-9]+$/).map((el) => el.dataset.testid);
+    expect(cards).toEqual(["pinned-award-club_founder", "pinned-award-matches_played_5"]);
+    // Am Rand bleibt es, wie es ist - die Ansage sagt das.
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByTestId("achievement-pinned-live")).toHaveTextContent("Gründungsmitglied ist schon auf Platz 1 von 2");
+    expect(onChange).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(700); });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(["club_founder", "matches_played_5"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("Alt+Pfeil verschiebt aus der ganzen Karte, genau einen Platz - auch am Griff", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onChange = renderPanel();
+    screen.getByRole("button", { name: "Spielmacher V lösen" }).focus();
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(screen.getByTestId("achievement-pinned-live")).toHaveTextContent("Spielmacher V auf Platz 2 von 2");
+    screen.getByTestId("pinned-move-matches_played_5").focus();
+    await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    expect(screen.getByTestId("achievement-pinned-live")).toHaveTextContent("Spielmacher V auf Platz 1 von 2");
+    // Ohne Alt tut ein Pfeil auf der Medaille nichts.
+    screen.getByRole("button", { name: "Spielmacher V feiern" }).focus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByTestId("achievement-pinned-live")).toHaveTextContent("Spielmacher V auf Platz 1 von 2");
+    await act(async () => { vi.advanceTimersByTime(700); });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(["matches_played_5", "club_founder"]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

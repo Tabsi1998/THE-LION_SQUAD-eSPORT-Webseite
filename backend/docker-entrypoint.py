@@ -79,14 +79,47 @@ def assert_upload_writable() -> None:
             raise RuntimeError(f"Upload path is not writable: {directory} ({exc})") from exc
 
 
+MAX_WORKERS = 8
+WORKER_HEALTHCHECK_SECONDS = 30
+
+
+def resolve_worker_count() -> int:
+    """Number of uvicorn workers from BACKEND_WORKERS (default 1, #1803).
+
+    WEB_CONCURRENCY is deliberately ignored: a stray host variable must not switch on several processes. Several
+    workers need the cross-process change stream, so CHANGE_EVENT_BUS=0 (emergency brake) forces one worker.
+    """
+    raw = os.environ.get("BACKEND_WORKERS", "").strip()
+    if not raw:
+        return 1
+    try:
+        count = int(raw)
+    except ValueError:
+        _log(f"BACKEND_WORKERS={raw!r} is not a number; using 1 worker")
+        return 1
+    if count < 1:
+        _log(f"BACKEND_WORKERS={count} is below 1; using 1 worker")
+        return 1
+    if count > MAX_WORKERS:
+        _log(f"BACKEND_WORKERS={count} is above {MAX_WORKERS}; using {MAX_WORKERS} workers")
+        count = MAX_WORKERS
+    if count > 1 and os.environ.get("CHANGE_EVENT_BUS", "1").strip().lower() in {"0", "false", "no", "off"}:
+        _log("CHANGE_EVENT_BUS=0 needs a single process; using 1 worker")
+        return 1
+    return count
+
+
 def build_uvicorn_args() -> list[str]:
     port = os.environ.get("PORT", "8001")
-    # The SSE invalidation stream is currently in-process. Keep one worker
-    # explicit even if WEB_CONCURRENCY is present in the host environment.
+    workers = resolve_worker_count()
     args = [
         "uvicorn", "server:app", "--host", "0.0.0.0", "--port", port,
-        "--workers", "1",
+        "--workers", str(workers),
     ]
+    if workers > 1:
+        # Uvicorn's supervisor restarts a worker that does not answer its ping within 5 s. A busy worker (hundreds of
+        # SSE streams, a CPU-bound image job) would lose all its viewers that way; give it more time.
+        args.extend(["--timeout-worker-healthcheck", str(WORKER_HEALTHCHECK_SECONDS)])
     if env_flag("TRUST_PROXY_HEADERS"):
         args.extend([
             "--proxy-headers",

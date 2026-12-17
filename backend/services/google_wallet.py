@@ -49,7 +49,8 @@ LOGO_PATH = "/assets/brand/wallet/google-wallet-logo.png"   # 660×660, Google s
 HERO_PATH = "/assets/brand/wallet/google-wallet-hero.png"   # 1032×336, Vereinsbanner unten im Pass
 TIMEOUT = 15.0
 
-OBJECT_ID = re.compile(r"[0-9]+\.[A-Za-z0-9_.-]+")
+# Verankert und mit festen Obergrenzen - keine Rückverfolgung über lange Eingaben.
+OBJECT_ID = re.compile(r"^[0-9]{1,32}\.[A-Za-z0-9_.-]{1,96}\Z")
 
 TokenSource = Callable[[dict], Awaitable[str]]
 
@@ -110,7 +111,7 @@ def object_id(issuer: str, user_id: str) -> str:
 def object_path(oid: str) -> str:
     """Adresse eines Objekts bei Google. Die ID muss „<Aussteller>.<Name>“ sein - nur Ziffern, dann Buchstaben, Ziffern,
     „.“, „_“ und „-“ -, sonst ``ValueError``; so kann ein gespeicherter Wert nie einen anderen Pfad treffen."""
-    if not isinstance(oid, str) or not OBJECT_ID.fullmatch(oid):
+    if not isinstance(oid, str) or len(oid) > 129 or not OBJECT_ID.fullmatch(oid):
         raise ValueError("Ungültige Objekt-ID für Google Wallet.")
     return f"{API}/genericObject/{quote(oid, safe='')}"
 

@@ -1,6 +1,6 @@
 # Mehrere Worker-Prozesse – Inventar (#1803)
 
-Das Backend läuft mit **einem** uvicorn-Worker (`backend/docker-entrypoint.py`: `--workers 1`). Ab etwa 80 Zuschauern
+Das Backend läuft standardmäßig mit **einem** uvicorn-Worker (`BACKEND_WORKERS`, Vorgabe 1, `backend/docker-entrypoint.py`). Ab etwa 80 Zuschauern
 ist damit ein Kern voll (Lasttest #1683). Dieses Inventar hält fest, was im Code von einem einzigen Prozess ausgeht und
 was davon schon erledigt ist. Es ist die Grundlage für die Teil-PRs:
 
@@ -8,9 +8,15 @@ was davon schon erledigt ist. Es ist die Grundlage für die Teil-PRs:
    (`backend/services/leader.py`, Betrieb: [Einzelläufer und Leader-Sperre](../BETRIEB.md#einzelläufer-und-leader-sperre-1803)).
 2. **Änderungsstrom über Prozesse hinweg** – erledigt: gedeckelte Sammlung `change_event_log`, jeder Prozess liest mit
    (`backend/services/change_bus.py`, Betrieb: [Änderungsstrom über Prozesse](../BETRIEB.md#änderungsstrom-über-prozesse-1803)).
-3. **Worker-Schalter** (Umgebungsvariable, Vorgabe 1) – offen; erst wenn alles unter „Bricht“ erledigt ist.
+3. **Worker-Schalter** – erledigt: `BACKEND_WORKERS` (Vorgabe 1, 1–8), Lasttest `scripts/lasttest_worker.py`
+   (Betrieb: [Mehrere Worker-Prozesse](../BETRIEB.md#mehrere-worker-prozesse-1803)). **Umschalten in Produktion ist ein
+   eigener Betriebsschritt**; vorher muss der Abschnitt „Bricht“ erledigt oder bewusst hingenommen sein.
 
-Stand: Dezember 2026 (nach Teil 2). Zeilen aus `backend/`.
+Lasttest (Teil 3): 150 SSE-Zuschauer über 4 Prozesse, 60 Änderungen – jede Meldung kam bei jedem Zuschauer an, gleiche
+Reihenfolge, genau ein Leader; `Last-Event-ID` und die Anmeldung von Prozess 1 gelten an Prozess N. Auch der Strom mit echter
+Anmeldung (Personal) an einem anderen Prozess als dem schreibenden liefert die vollen Pfade, Gäste die geschwärzten.
+
+Stand: Dezember 2026 (nach Teil 3). Zeilen aus `backend/`.
 
 ## Einzelläufer
 

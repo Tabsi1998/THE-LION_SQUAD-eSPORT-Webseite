@@ -60,14 +60,46 @@ def test_entrypoint_limits_forwarded_headers_to_configured_proxy_networks(monkey
     assert args[args.index("--forwarded-allow-ips") + 1] == "127.0.0.1/32,172.20.0.0/24"
 
 
-def test_entrypoint_pins_one_worker_for_in_process_live_events(monkeypatch):
+def _worker_args(monkeypatch, **env) -> list[str]:
     fake_pwd = types.SimpleNamespace(struct_passwd=object)
     monkeypatch.setitem(sys.modules, "pwd", fake_pwd)
-    monkeypatch.setenv("WEB_CONCURRENCY", "4")
+    for name in ("BACKEND_WORKERS", "WEB_CONCURRENCY", "CHANGE_EVENT_BUS"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
     entrypoint = runpy.run_path(str(Path(__file__).resolve().parents[1] / "docker-entrypoint.py"))
+    return entrypoint["build_uvicorn_args"]()
 
-    args = entrypoint["build_uvicorn_args"]()
-    assert args[args.index("--workers") + 1] == "1"
+
+def _worker_arg(monkeypatch, **env) -> str:
+    args = _worker_args(monkeypatch, **env)
+    return args[args.index("--workers") + 1]
+
+
+def test_entrypoint_defaults_to_one_worker_and_ignores_web_concurrency(monkeypatch):
+    assert _worker_arg(monkeypatch) == "1"
+    assert _worker_arg(monkeypatch, WEB_CONCURRENCY="4") == "1"
+    assert _worker_arg(monkeypatch, BACKEND_WORKERS="") == "1"
+
+
+def test_entrypoint_reads_backend_workers_with_bounds(monkeypatch):
+    assert _worker_arg(monkeypatch, BACKEND_WORKERS="3") == "3"
+    assert _worker_arg(monkeypatch, BACKEND_WORKERS=" 2 ") == "2"
+    assert _worker_arg(monkeypatch, BACKEND_WORKERS="99") == "8"
+    for bad in ("0", "-2", "viele", "2.5"):
+        assert _worker_arg(monkeypatch, BACKEND_WORKERS=bad) == "1"
+
+
+def test_entrypoint_relaxes_worker_healthcheck_only_with_several_workers(monkeypatch):
+    single = _worker_args(monkeypatch)
+    assert "--timeout-worker-healthcheck" not in single
+    several = _worker_args(monkeypatch, BACKEND_WORKERS="3")
+    assert several[several.index("--timeout-worker-healthcheck") + 1] == "30"
+
+
+def test_entrypoint_keeps_one_worker_when_change_bus_is_off(monkeypatch):
+    assert _worker_arg(monkeypatch, BACKEND_WORKERS="4", CHANGE_EVENT_BUS="0") == "1"
+    assert _worker_arg(monkeypatch, BACKEND_WORKERS="4", CHANGE_EVENT_BUS="1") == "4"
 
 
 def test_rate_limit_identity_ignores_unvalidated_forwarding_headers():
