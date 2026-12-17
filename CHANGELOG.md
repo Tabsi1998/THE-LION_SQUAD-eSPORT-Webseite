@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.166.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.165.0...v1.166.0) (2026-12-17)
+
+
+### Neu
+
+* Google-Wallet-Mitgliedskarte im Vereinsstil ([#3205](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3205)) ([d8c3aad](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d8c3aad8777cadaa2e30d0202f6833667cbcb5e2))
+
 ## 1.165.0 (17.12.2026)
 
 ### Neu
