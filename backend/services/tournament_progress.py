@@ -8,7 +8,11 @@ Ereignis höchstens einmal (``meta.dedupe_key``):
   einen Verlierer-Weg (``L``) hat, spielt im Loser Bracket weiter; wer keinen Weg hat, ist ausgeschieden. Wer nicht
   erschienen ist, kommt nie über den Sieger-Weg weiter (#1823). Spiele ohne Weiterleitung (Finale, Gruppe, Liga-Spieltag)
   melden nichts - dafür gibt es „Turnier beendet“ bzw. die Tabelle. Bei Durchgängen steht der Platz dabei („Platz 2 im
-  Durchgang C: weiter“, „Ausgeschieden: Platz 5 von 8“).
+  Durchgang C: weiter“, „Ausgeschieden: Platz 5 von 8“), im K.-o.-Baum der Platzbereich („Ausgeschieden – Platz 5–8 von
+  16“, ``place_range``). Wer ins Spiel um Platz 3 geht, liest das statt „Loser Bracket“.
+- **Gruppe → K.-o.** (``notify_group_result``, #2569): Steht die Tabelle einer fertigen Gruppe fest, „Tabellenplatz 2:
+  weiter in die K.-o.-Runde“ bzw. „Ausgeschieden als Dritter“. Nicht bei Liga-Staffeln; nicht, solange ein Gleichstand
+  offen ist oder der Baum schon mit anderen Plätzen spielt.
 - **Turnierbaum da** beim Start (``notify_bracket_ready``): einmal je Turnier, mit dem eigenen ersten Spiel als Ziel - nicht
   bei Liga-Staffeln (eigene Meldungen der Liga).
 - **Pause** beim Pausieren und wenn sich „Pause bis“ ändert (``notify_pause``): einmal je Pause und Uhrzeit.
@@ -106,6 +110,96 @@ def is_grand_final_with_decider(match: dict) -> bool:
     return len(targets) == 1 and {int(edge.get("rank") or 0) for edge in edges} == {1, 2}
 
 
+BRONZE_SECTIONS = frozenset({"bronze", "br", "spiel um platz 3", "platz 3"})
+
+
+def _match_targets(match: dict, by_id: dict[str, dict], by_key: dict[str, dict]) -> list[dict]:
+    found = []
+    for edge in match.get("advancement") or []:
+        target = by_id.get(edge.get("to_match_id")) or by_key.get(edge.get("to_match_key"))
+        if target:
+            found.append(target)
+    for field in ("next_match_id", "next_loser_match_id"):
+        if match.get(field) in by_id:
+            found.append(by_id[match[field]])
+    return found
+
+
+def _placed_out(match: dict, has_targets: bool) -> int:
+    """Wie viele Teilnehmer dieses Spiel endgültig platziert: im letzten Spiel eines Wegs alle, sonst jeder Platz ohne
+    Weiterleitung. Ein Freilos-Platz zählt nicht mit, ein abgesagtes Spiel platziert niemanden."""
+    if str(match.get("status") or "") == "cancelled":
+        return 0
+    seats = len([slot for slot in match.get("slots") or [] if slot.get("status") != "bye"])
+    if not has_targets:
+        return seats
+    edges = match.get("advancement") or []
+    if edges:
+        winners = {_rank(match, edge, 0) for edge in edges if str(edge.get("flow") or "R").upper() != "L"}
+        losers = {_rank(match, edge, len(winners)) for edge in edges if str(edge.get("flow") or "").upper() == "L"}
+        onward = winners | losers
+    else:
+        onward = {1} | ({2} if match.get("next_loser_match_id") else set())
+    return max(0, seats - len({rank for rank in onward if rank <= seats}))
+
+
+def place_range(match: dict, stage_matches: list[dict], field_size: int = 0) -> tuple[int, int, int] | None:
+    """Der Platzbereich beim Ausscheiden im K.-o.-Baum (#2569): ``(von, bis, Feld)`` - etwa ``(5, 8, 16)``.
+
+    Gerechnet wird am Aufbau der Phase, nicht an Rundennamen: Jedes Spiel hat einen Abstand zum Ende (längster Weg über
+    seine Weiterleitungen). Wer in einem Spiel mit Abstand *d* ausscheidet, steht hinter allen, die erst später platziert
+    werden. Gezählt wird von hinten - alle Teilnehmer der Phase weniger die, die schon mit Abstand ≥ *d* ausscheiden:
+
+    - **Freilose** platzieren niemanden, ein Baum mit 12 von 16 Plätzen gibt also „Platz 9–12 von 12“.
+    - **Spiel um Platz 3:** Halbfinal-Verlierer scheiden nicht aus; das Spiel um Platz 3 vergibt 3 und 4.
+    - **Double Elimination:** nur Spiele im Loser Bracket (und das Grand Final) platzieren - Loser-Runde 1 bei 8 ist 7–8.
+
+    Die Plätze der Phase sind die Plätze im Turnier (wer vorher, etwa in der Gruppe, ausschied, steht dahinter); ``Feld``
+    ist darum die Zahl der Angemeldeten, mindestens die der Phase. ``None``, wenn sich nichts Sinnvolles rechnen lässt."""
+    if match.get("match_type") == "ffa":
+        return None
+    own = [row for row in stage_matches if row.get("stage_id") == match.get("stage_id") and row.get("id")]
+    by_id = {row["id"]: row for row in own}
+    if match.get("id") not in by_id:
+        return None
+    by_key = {row["match_key"]: row for row in own if row.get("match_key")}
+    depth: dict[str, int] = {}
+
+    def distance(row: dict, seen: frozenset = frozenset()) -> int:
+        if row["id"] in depth:
+            return depth[row["id"]]
+        if row["id"] in seen:
+            return 0  # Kreis im Schema: nicht weiter verfolgen
+        targets = _match_targets(row, by_id, by_key)
+        value = 1 + max(distance(target, seen | {row["id"]}) for target in targets) if targets else 0
+        depth[row["id"]] = value
+        return value
+
+    entrants = {slot.get("registration_id") for row in own for slot in row.get("slots") or [] if slot.get("registration_id")}
+    if len(entrants) < 2:
+        return None
+    mine = distance(by_id[match["id"]])
+    out_from = out_before = 0
+    for row in own:
+        level = distance(row)
+        if level < mine:
+            continue
+        placed = _placed_out(row, bool(_match_targets(row, by_id, by_key)))
+        out_from += placed
+        if level > mine:
+            out_before += placed
+    best = max(1, len(entrants) - out_from + 1)
+    worst = max(best, len(entrants) - out_before)
+    field = max(len(entrants), int(field_size or 0))
+    return best, min(worst, field), field
+
+
+def place_text(place: tuple[int, int, int]) -> str:
+    best, worst, field = place
+    span = f"{best}" if best == worst else f"{best}–{worst}"
+    return f"Platz {span} von {field}"
+
+
 def _round(match: dict) -> str:
     """Der Name der Runde - ohne Namen „Runde N“, ohne beides leer."""
     return str(match.get("round_name") or (f"Runde {match['round']}" if match.get("round") else ""))
@@ -116,7 +210,8 @@ def _in(where: str) -> str:
     return f"in {where}" if first in IN_WORDS or first.endswith("runde") else f"im {where}"
 
 
-def message(tournament_title: str, match: dict, outcome: str, rank: int, size: int) -> tuple[str, str]:
+def message(tournament_title: str, match: dict, outcome: str, rank: int, size: int, *,
+            place: tuple[int, int, int] | None = None, bronze: bool = False) -> tuple[str, str]:
     title = tournament_title or "Turnier"
     where = _round(match)
     prefix = f"{title} · {where}" if where else title
@@ -125,6 +220,8 @@ def message(tournament_title: str, match: dict, outcome: str, rank: int, size: i
         if heat:
             return (f"Platz {rank} {_in(where)}: weiter" if where else f"Platz {rank}: weiter"), f"{title}: Du bist in der nächsten Runde."
         return "Du bist weiter!", f"{prefix}: gewonnen – du bist in der nächsten Runde."
+    if outcome == "lower" and bronze:
+        return "Spiel um Platz 3", f"{prefix}: verloren – du spielst jetzt um Platz 3."
     if outcome == "lower":
         return "Weiter im Loser Bracket", f"{prefix}: verloren – du spielst im Loser Bracket weiter."
     if outcome == "decider_won":
@@ -133,6 +230,8 @@ def message(tournament_title: str, match: dict, outcome: str, rank: int, size: i
         return "Entscheidungsspiel", f"{prefix}: verloren – es gibt ein Entscheidungsspiel, du bist noch dabei."
     if heat:
         return f"Ausgeschieden: Platz {rank} von {size}", f"{prefix}: leider nicht weiter. Danke fürs Mitspielen!"
+    if place:
+        return f"Ausgeschieden – {place_text(place)}", f"{prefix}: leider raus. Danke fürs Mitspielen!"
     return "Ausgeschieden", f"{prefix}: leider raus. Danke fürs Mitspielen!"
 
 
@@ -204,7 +303,7 @@ async def _targets(db, match: dict) -> list[dict]:
     if keys:
         ors.append({"match_key": {"$in": sorted(keys)}, "stage_id": match.get("stage_id")})
     return await db.matches_v2.find({"tournament_id": match.get("tournament_id"), "$or": ors},
-                                    {"_id": 0, "id": 1, "status": 1, "slots": 1}).to_list(50)
+                                    {"_id": 0, "id": 1, "status": 1, "slots": 1, "section": 1, "match_key": 1}).to_list(50)
 
 
 def checked_against_targets(found: dict[str, tuple[str, int]], targets: list[dict]) -> dict[str, tuple[str, int]]:
@@ -244,15 +343,38 @@ async def _supersede(db, match_id: str, registration_id: str, token: str) -> Non
     )
 
 
+def _lower_goes_to_bronze(match: dict, targets: list[dict]) -> bool:
+    """Führt der Verlierer-Weg ins Spiel um Platz 3 (statt ins Loser Bracket)?"""
+    lower = {edge.get("to_match_id") or edge.get("to_match_key") for edge in match.get("advancement") or []
+             if str(edge.get("flow") or "").upper() == "L"}
+    reached = [target for target in targets if target.get("id") in lower or target.get("match_key") in lower]
+    return bool(reached) and all(str(target.get("section") or "").strip().lower() in BRONZE_SECTIONS for target in reached)
+
+
+async def _place_of(db, match: dict) -> tuple[int, int, int] | None:
+    """Der Platzbereich (``place_range``) aus der Phase des Spiels; Feld = aktive Anmeldungen des Turniers."""
+    if match.get("match_type") == "ffa" or not match.get("tournament_id"):
+        return None
+    rows = await db.matches_v2.find(
+        {"tournament_id": match["tournament_id"], "stage_id": match.get("stage_id")},
+        {"_id": 0, "id": 1, "stage_id": 1, "match_key": 1, "status": 1, "slots": 1, "advancement": 1, "settings": 1,
+         "results": 1, "next_match_id": 1, "next_loser_match_id": 1, "match_type": 1}).to_list(2000)
+    field = await db.tournament_registrations.count_documents(
+        {"tournament_id": match["tournament_id"], "status": {"$in": list(ACTIVE_REGISTRATIONS)}})
+    return place_range(match, rows, field)
+
+
 async def notify_match_progress(db, match: dict) -> int:
     """Nach einem bestätigten Ergebnis: weiter, Loser Bracket oder ausgeschieden - je Anmeldung, Ausgang und Ergebnis-Stand
     einmal. Nach einer Korrektur kommt die passende neue Meldung, die überholte wird als überholt markiert."""
     found = outcomes(match)
     if not found:
         return 0
-    found = checked_against_targets(found, await _targets(db, match))
+    targets = await _targets(db, match)
+    found = checked_against_targets(found, targets)
     if not found:
         return 0
+    bronze = _lower_goes_to_bronze(match, targets)
     tournament = await db.tournaments.find_one({"id": match.get("tournament_id")}, {"_id": 0, "id": 1, "slug": 1, "title": 1}) or {}
     if not tournament:
         return 0
@@ -260,6 +382,9 @@ async def notify_match_progress(db, match: dict) -> int:
     registrations = await db.tournament_registrations.find(
         {"id": {"$in": sorted(found)}, "status": {"$in": list(ACTIVE_REGISTRATIONS)}}, {"_id": 0}).to_list(len(found))
     size = len([row for row in match.get("results") or [] if row.get("registration_id")])
+    place = None
+    if any(outcome == "eliminated" for outcome, _ in found.values()):
+        place = await _place_of(db, match)
     sent = 0
     for registration in registrations:
         outcome, rank = found[registration["id"]]
@@ -268,16 +393,107 @@ async def notify_match_progress(db, match: dict) -> int:
         last = await _last_valid(db, match.get("id"), registration["id"])
         if last and (last.get("meta") or {}).get("reason") == outcome:
             continue
-        title, body = message(tournament.get("title") or "", match, outcome, rank, size)
+        here = place if outcome == "eliminated" else None
+        title, body = message(tournament.get("title") or "", match, outcome, rank, size, place=here,
+                              bronze=bronze and outcome == "lower")
         url = _tournament_url(tournament) if outcome == "eliminated" else await _next_match_url(db, tournament, registration["id"], match)
         meta = {"tournament_id": tournament["id"], "registration_id": registration["id"], "source_match_id": match.get("id"),
                 "reason": outcome, "rank": rank, "result_token": token,
+                **({"place_from": here[0], "place_to": here[1], "field_size": here[2]} if here else {}),
                 "dedupe_key": f"progress:{match.get('id')}:{registration['id']}:{outcome}:after:{(last or {}).get('id') or 'none'}"}
         added = await _tell(await _people(db, registration), title, body, url, KIND_PROGRESS, meta)
         if added:
             await _supersede(db, match.get("id"), registration["id"], token)
         sent += added
     return sent
+
+
+# ---------------------------------------------------------------- Gruppe → K.-o. (#2569)
+
+ORDINALS = {1: "Erster", 2: "Zweiter", 3: "Dritter", 4: "Vierter", 5: "Fünfter", 6: "Sechster", 7: "Siebter",
+            8: "Achter", 9: "Neunter", 10: "Zehnter"}
+
+
+def group_message(tournament_title: str, group_name: str, outcome: str, place: int) -> tuple[str, str]:
+    prefix = f"{tournament_title or 'Turnier'} · {group_name}"
+    if outcome == "advanced":
+        return f"Tabellenplatz {place}: weiter in die K.-o.-Runde", f"{prefix}: Du bist in der K.-o.-Runde."
+    title = f"Ausgeschieden als {ORDINALS[place]}" if place in ORDINALS else f"Ausgeschieden auf Tabellenplatz {place}"
+    return title, f"{prefix}: Tabellenplatz {place} – leider nicht weiter. Danke fürs Mitspielen!"
+
+
+def group_outcomes(overview_row: dict) -> dict[str, tuple[str, int]]:
+    """Je Anmeldung einer fertigen Gruppe ``(Ausgang, Tabellenplatz)``. Wer in einem offenen Gleichstand um einen Platz im
+    Baum steht, fehlt - der Platz ist noch nicht entschieden."""
+    if not overview_row.get("complete"):
+        return {}
+    needed = int(overview_row.get("needed") or 0)
+    found: dict[str, tuple[str, int]] = {}
+    for entry in overview_row.get("order") or []:
+        if entry.get("tied") or not entry.get("place"):
+            continue
+        place = int(entry["place"])
+        found[entry["registration_id"]] = ("advanced" if place <= needed else "eliminated", place)
+    return found
+
+
+async def notify_group_result(db, tournament: dict, overview: list[dict], groups: list[dict], conflicts: list[str]) -> int:
+    """Nach dem Einzug aus der Gruppenphase: je Anmeldung einer fertigen Gruppe „Tabellenplatz N: weiter“ oder
+    „Ausgeschieden als Dritter“ - einmal je Ausgang und Platz. Ändert eine Korrektur Platz oder Ausgang, kommt die neue
+    Meldung und die alte gilt als überholt; ist die Gruppe wieder offen oder der Platz wieder strittig, wird die alte
+    nur als überholt markiert. Nicht bei Liga-Staffeln und nicht für Gruppen, deren Plätze im Baum schon anders spielen."""
+    if tournament.get("matchday_weeks_total") or isinstance(tournament.get("league_context"), dict):
+        return 0
+    by_key = {str(group.get("group_key")): group for group in groups}
+    existing = await db.notifications.find(
+        {"kind": KIND_PROGRESS, "meta.tournament_id": tournament["id"], "meta.source_group_id": {"$exists": True},
+         "meta.superseded": {"$ne": True}}, {"_id": 0, "id": 1, "meta": 1, "created_at": 1},
+    ).sort([("created_at", 1), ("id", 1)]).to_list(5000)
+    last: dict[tuple[str, str], dict] = {}
+    for row in existing:
+        meta = row.get("meta") or {}
+        last[(meta.get("source_group_id"), meta.get("registration_id"))] = row
+    sent = 0
+    for row in overview:
+        key = str(row.get("group_key"))
+        group = by_key.get(key)
+        if not group or key in conflicts:
+            continue
+        found = group_outcomes(row)
+        stale = [rid for (gid, rid) in last if gid == group["id"] and rid not in found]
+        for registration_id in stale:
+            await _supersede_group(db, group["id"], registration_id, None)
+        if not found:
+            continue
+        registrations = await db.tournament_registrations.find(
+            {"id": {"$in": sorted(found)}, "status": {"$in": list(ACTIVE_REGISTRATIONS)}}, {"_id": 0}).to_list(len(found))
+        name = str(group.get("name") or f"Gruppe {key}")
+        for registration in registrations:
+            outcome, place = found[registration["id"]]
+            before = last.get((group["id"], registration["id"]))
+            meta_before = (before or {}).get("meta") or {}
+            if before and meta_before.get("reason") == outcome and meta_before.get("group_place") == place:
+                continue
+            title, body = group_message(tournament.get("title") or "", name, outcome, place)
+            url = _tournament_url(tournament) if outcome == "eliminated" else await _next_match_url(db, tournament, registration["id"])
+            state = f"{outcome}:{place}"
+            meta = {"tournament_id": tournament["id"], "registration_id": registration["id"], "source_group_id": group["id"],
+                    "reason": outcome, "group_place": place, "result_token": state,
+                    "dedupe_key": f"group:{group['id']}:{registration['id']}:{state}:after:{(before or {}).get('id') or 'none'}"}
+            added = await _tell(await _people(db, registration), title, body, url, KIND_PROGRESS, meta)
+            if added:
+                await _supersede_group(db, group["id"], registration["id"], state)
+            sent += added
+    return sent
+
+
+async def _supersede_group(db, group_id: str, registration_id: str, token: str | None) -> None:
+    """Ältere Gruppen-Meldungen dieser Anmeldung gelten als überholt (alle, wenn ``token`` fehlt)."""
+    query = {"kind": KIND_PROGRESS, "meta.source_group_id": group_id, "meta.registration_id": registration_id,
+             "meta.superseded": {"$ne": True}}
+    if token is not None:
+        query["meta.result_token"] = {"$ne": token}
+    await db.notifications.update_many(query, {"$set": {"meta.superseded": True, "read": True}})
 
 
 async def _active_registrations(db, tournament_id: str) -> list[dict]:

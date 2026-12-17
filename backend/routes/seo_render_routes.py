@@ -1054,7 +1054,7 @@ def static_page_meta(slug: str, base: dict) -> dict | None:
         "contact": ("Kontakt", "Kontakt zu THE LION SQUAD - eSPORTS für Mitgliedschaft, Turniere, Events, Sponsoring, Kooperationen und Gaming-Anfragen in Tirol."),
         "privacy": ("Datenschutz", "Datenschutzerklärung von THE LION SQUAD - eSPORTS mit Informationen zu Cookies, Diensten und Rechten."),
         "imprint": ("Impressum", "Impressum, Vereinsangaben, Kontaktinformationen und rechtliche Hinweise von THE LION SQUAD - eSPORTS."),
-        "terms": ("Nutzungsbedingungen", "Nutzungsbedingungen für Accounts, Community-Funktionen und Wettbewerbe von THE LION SQUAD - eSPORTS."),
+        "terms": ("Nutzungsbedingungen", "Nutzungsbedingungen für Konten, Community-Funktionen und Wettbewerbe von THE LION SQUAD - eSPORTS."),
     }
     item = labels.get(slug)
     if not item:

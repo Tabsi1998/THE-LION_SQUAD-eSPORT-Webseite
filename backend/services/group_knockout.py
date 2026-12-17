@@ -259,7 +259,7 @@ def group_placements(group: dict, matches: list[dict], registrations: list[dict]
     ``byes`` (Plätze bis ``needed`` ohne aktiven Teilnehmer), ``ties`` (offene Gleichstände: Plätze und Anmeldungen).
     Ausgetretene und Disqualifizierte zählen in der Tabelle mit, belegen aber keinen Platz - die Nächsten rücken auf."""
     result = {"group_key": group.get("group_key"), "complete": False, "places": {}, "byes": [], "ties": [],
-              "order": []}
+              "order": [], "needed": needed}
     if not group_is_complete(matches, group):
         return result
     result["complete"] = True
@@ -280,11 +280,13 @@ def group_placements(group: dict, matches: list[dict], registrations: list[dict]
             if open_places:
                 result["ties"].append({"places": places, "registration_ids": members})
             # Die Reihenfolge aller Aktiven (``order``): ein offener Gleichstand belegt seine Plätze, aber ungeklärt.
-            result["order"].extend({"registration_id": member, "tied": bool(open_places)} for member in members)
+            result["order"].extend({"registration_id": member, "tied": bool(open_places), "place": position}
+                                   for member in members)
             position += len(block)
             index += len(block)
             continue
-        result["order"].extend({"registration_id": member, "tied": False} for member in members)
+        result["order"].extend({"registration_id": member, "tied": False, "place": place}
+                               for place, member in zip(places, members))
         for place, member in zip(places, members):
             if place <= needed:
                 result["places"][place] = member
@@ -520,8 +522,23 @@ async def fill_from_groups(db, tournament: dict, *, actor_id: str | None) -> dic
     now_iso = now_utc().isoformat()
     filled, conflicts = _plan_fill(state, tournament, now_iso)
     await _record_conflicts(db, state, tournament, conflicts, actor_id, now_iso)
-    if not filled:
-        return {"changed": [], "conflicts": conflicts}
+    if filled:
+        changed = await _write_fill(db, state, tournament, filled, actor_id, now_iso)
+    else:
+        changed = []
+    # „Tabellenplatz 2: weiter“ bzw. „Ausgeschieden als Dritter“ (#2569) - nach dem Einzug, auch wenn sich nichts änderte.
+    try:
+        from services.tournament_progress import notify_group_result
+
+        await notify_group_result(db, tournament, advancement_overview(state, tournament), state["groups"], conflicts)
+    except Exception:  # noqa: BLE001 - eine Meldung hält den Einzug nicht auf
+        logger.warning("Gruppen-Meldung nicht verschickt tournament=%s", log_safe(tournament.get("id")), exc_info=True)
+    return {"changed": changed, "conflicts": conflicts}
+
+
+async def _write_fill(db, state: dict, tournament: dict, filled: list[str], actor_id: str | None,
+                      now_iso: str) -> list[str]:
+    """Schreibt die geplanten Plätze, löst Freilose auf und schreibt ins Protokoll. Rückgabe: geänderte Spiele."""
     by_id = {match["id"]: match for match in state["knockout_matches"]}
     target_sets: dict[str, dict] = {}
     resolve_walkovers(filled, by_id, target_sets, now_iso)
@@ -540,7 +557,7 @@ async def fill_from_groups(db, tournament: dict, *, actor_id: str | None) -> dic
                                        {"engine": "graph", "pairs": state["draw"]})
     await _audit_tournament_action(db, "tournament.groups.advance", actor_id, tournament["id"],
                                    {"engine": "graph", "match_ids": changed, "filled_match_ids": filled})
-    return {"changed": changed, "conflicts": conflicts}
+    return changed
 
 
 async def advance_after_write(db, tournament_id: str | None, *, actor_id: str | None) -> dict:

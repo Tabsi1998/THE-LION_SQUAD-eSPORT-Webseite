@@ -56,6 +56,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Mehrere Worker](docs/entwicklung/mehrere-worker.md) | Was von einem einzigen Backend-Prozess ausgeht: Inventar, Leader-Sperre, offene Punkte (#1803) |
 | [GitHub-Automatik](docs/entwicklung/github.md) | Workflows, PR-Titel, Website-Releases, README-Bilder, Vorlagen und Einstellungen |
 | [Serien: Ergebnisse eintragen](docs/entwicklung/serien-ergebnisse.md) | API zum Eintragen: Vorschau, Übernehmen mit Version, Entwurf daneben, Freigabe |
+| [Turniere: Map-Voting und Veto](docs/entwicklung/turnier-map-voting.md) | Regeln ohne Datenbank für Voting und Veto im Turnier, Vorlage je Phase, Gleichstand, verdeckte Abstimmung (#2285, Teil 1) |
 | [CHANGELOG](CHANGELOG.md) | Versionen der Website |
 | [PERFORMANCE_BUDGETS](frontend/PERFORMANCE_BUDGETS.md) | Frontend-Leistungsziele |
 

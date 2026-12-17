@@ -407,3 +407,21 @@ docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwe
 
 Die Tabelle je Sammlung.Feld (mit Zone, ohne Zone, reiner Tag, BSON-Datum, leer, unlesbar) steht auf stderr, der
 JSON-Bericht auf stdout; die letzte Zeile lautet „Betroffen: N Werte ohne Zone in M Feldern“.
+
+## Ein Wort je Sache (#1238, #2477)
+
+Website, Server (Meldungen, Mails) und App nehmen dieselben Wörter: „Anmelden“ statt „Login“ oder „einloggen“, „Konto“
+statt „Account“, „Captain“ nur in der Liga, sonst „Teamleitung“. Die Liste steht in `docs/words.json` (`words` und die
+Ausweichformen in `avoid`); `frontend/src/lib/words.js` hält dieselben Werte. Die Verwaltung hat ihre eigene Liste
+(`adminWords.js`).
+
+- Fehler wertet die App am Kennzeichen `X-Auth-Error` aus, nicht am Text: `email_verification_required`,
+  `mfa_challenge_invalid`, `account_banned` (Konto gesperrt), `account_inactive` (Konto deaktiviert). So darf sich der
+  Satz des Servers ändern.
+- Bewusst ausgenommen: Rechtstexte (`services/site_texts.py`, versioniert, eine neue Fassung braucht eine eigene
+  Entscheidung), der Ausgangsstand der Erfolge (`achievement_catalog/legacy.py`, in der Verwaltung pflegbar), Suchwörter
+  und fremde Produktnamen („Facebook Login“). Die Gründe stehen je Datei im Wächter.
+
+Wächter: `frontend/src/lib/words.test.js` (Website und Hilfe, Liste gleich mit `docs/words.json`),
+`backend/tests/test_words_unit.py` (alle Texte im Code, ohne Kommentare und Docstrings), `mobile/src/lib/words.test.ts`
+(sichtbare Texte der App; der Bildschirm-Name „Login“ zählt nicht).
