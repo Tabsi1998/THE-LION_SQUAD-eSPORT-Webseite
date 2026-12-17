@@ -788,7 +788,7 @@ async def test_the_page_only_hears_about_loud_awards(flow):
     await recount.begin()
 
     # Noch nicht nachgerechnet: alles still - die Seite hört nichts, obwohl vergeben wurde.
-    res = await flow.post("/api/achievements/signals", json={"items": [{"name": "konami", "count": 1}]})
+    res = await flow.post("/api/achievements/signals", json={"items": [{"name": "key_sequence", "count": 1}]})
     assert res.status_code == 200 and res.json()["newly_awarded"] == 0
     assert (await awards_of(flow, paula))["konami_1"]["recount"] is True
     # Türchen (und Ostereier, derselbe Weg): still vergeben, nichts zu feiern.

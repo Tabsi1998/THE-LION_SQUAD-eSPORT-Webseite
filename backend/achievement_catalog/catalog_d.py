@@ -106,7 +106,7 @@ SPECIAL = [
 # Die Tipps (#2741) hat Fabian am 01.12.2026 freigegeben (Eulenstunde am 02.12.2026). Texte an die Zähler
 # angepasst: Nachtschicht zählt von 22 bis 6 Uhr, Erstes Ei jedes Ei, Schneekönig über alle Winter zusammen.
 HIDDEN = [
-    _hidden("konami", "Konami", "Die alte Tastenfolge.", "Hoch, hoch, runter, runter, links, rechts, links, rechts, B, A - auf der Website.", "gamepad-2", "konami", "konami_found", sort_order=1110,
+    _hidden("konami", "Konami", "Die alte Tastenfolge.", "Hoch, hoch, runter, runter, links, rechts, links, rechts, B, A - auf der Website.", "gamepad-2", "arrow-keys", "konami_found", sort_order=1110,
             hint="Kennst du noch die alten Cheatcodes? Probier sie ruhig aus."),
     _hidden("lost", "Verlaufen", "Auf der 404-Seite den Löwen gefunden.", "Auf einer Seite, die es nicht gibt, den Löwen anklicken.", "map-pin-off", "lost", "lost_404", sort_order=1111,
             hint="Verirr dich ruhig einmal – vielleicht wartet dort jemand auf dich."),
