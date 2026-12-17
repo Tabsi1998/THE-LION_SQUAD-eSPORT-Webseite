@@ -40,6 +40,7 @@ export function loadBootState(userId, get = (url, config) => api.get(url, config
   if (pendingUser !== userId || pendingPreview !== preview || !pendingState) {
     pendingUser = userId;
     pendingPreview = preview;
+    // Bewusst still: Schmuck zur Saison - ohne Antwort steht kein Stiefel da.
     pendingState = get("/seasonal/nikolaus", preview ? { params: { preview } } : undefined).then(({ data }) => data || null).catch(() => null);
   }
   return pendingState;

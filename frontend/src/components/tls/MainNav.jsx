@@ -414,7 +414,7 @@ export function leagueVisibility({ fresh = false } = {}) {
     leagueRequest = Promise.resolve()
       .then(() => api.get("/leagues"))
       .then(({ data }) => (data?.leagues || []).length > 0)
-      .catch(() => false)
+      .catch(() => false) // Bewusst still: ohne Antwort bleibt der Liga-Eintrag weg; der nächste Abruf fragt neu.
       .then((visible) => {
         leagueVisible = visible;
         return visible;

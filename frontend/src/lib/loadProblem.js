@@ -52,6 +52,18 @@ export function toastLoadFailed(message, key = message) {
 }
 
 /**
+ * Wie toastLoadFailed, aber der Fänger gibt danach `fallback` zurück (#2484) - für einen Teil in `Promise.all`, ohne den
+ * die Seite weiterlädt: die Seite steht da, der Hinweis sagt, dass etwas fehlt, statt „nichts da“ vorzutäuschen.
+ */
+export function toastLoadFailedOr(fallback, message, key = message) {
+  const report = toastLoadFailed(message, key);
+  return (error) => {
+    report(error);
+    return fallback;
+  };
+}
+
+/**
  * Der Abruf hat wieder geklappt: scheitert er danach erneut, kommt der Hinweis wieder. `key` ist die Meldung - oder,
  * wenn mehrere Abrufe dieselbe Meldung teilen, der eigene Schlüssel des Abrufs (zweites Argument von toastLoadFailed),
  * damit ein klappender Abruf den Hinweis eines anderen, weiter scheiternden nicht wieder scharf schaltet.

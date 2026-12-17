@@ -185,6 +185,7 @@ export default function AdminGamePage() {
       // er dann auch aus den Maps.
       const removed = removedModes(game.match_modes, payload);
       if (removed.length) {
+        // Bewusst still: ohne Zählung fragt die Rückfrage „ließ sich nicht prüfen“ - das ist die Meldung.
         const counts = await api.get(`/games/${game.id}/usage`).then(({ data }) => data).catch(() => null);
         const question = modeRemovalQuestion(removed, counts);
         if (question && !await confirm({ ...question, confirmLabel: "Entfernen" })) return;

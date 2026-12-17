@@ -272,8 +272,8 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
     if (!await confirm({ title: "Zugangs-Mail erneut senden?", description: `${name} bekommt eine neue Mail mit einem Link, um das Passwort zu setzen. Der alte Link bleibt bis zu seinem Ablauf gültig.`, confirmLabel: "Senden", tone: "info" })) return;
     try {
       const { data } = await api.post(`/users/${target.id}/invite`);
-      if (data?.invite_url && navigator.clipboard) await navigator.clipboard.writeText(data.invite_url).catch(() => null);
-      toast.success(data?.invite_url ? "Zugangs-Mail gesendet und Link kopiert." : "Zugangs-Mail gesendet.");
+      const copied = data?.invite_url && navigator.clipboard ? await navigator.clipboard.writeText(data.invite_url).then(() => true, () => false) : false;
+      toast.success(copied ? "Zugangs-Mail gesendet und Link kopiert." : "Zugangs-Mail gesendet.");
       await onChanged();
     } catch (error) {
       toast.error(formatRequestError(error, "Die Zugangs-Mail konnte nicht gesendet werden."));
@@ -647,11 +647,11 @@ function CreateUserModal({ onClose, onSaved, onCreated }) {
     setSaving(true);
     try {
       const { data } = await api.post("/users", { ...form, gender: form.gender || null });
-      Promise.resolve(onCreated?.()).catch(() => null);
+      Promise.resolve(onCreated?.()).catch(() => null); // Bewusst still: die Liste dahinter lädt beim Schließen neu.
       if (data.invite_url) {
         setInviteUrl(data.invite_url);
-        if (navigator.clipboard) await navigator.clipboard.writeText(data.invite_url).catch(() => null);
-        toast.success("Benutzer angelegt, Zugangs-Mail gesendet und Link kopiert.");
+        const copied = navigator.clipboard ? await navigator.clipboard.writeText(data.invite_url).then(() => true, () => false) : false;
+        toast.success(copied ? "Benutzer angelegt, Zugangs-Mail gesendet und Link kopiert." : "Benutzer angelegt und Zugangs-Mail gesendet.");
       } else {
         toast.success("Benutzer angelegt.");
         onSaved();

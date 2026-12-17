@@ -118,6 +118,7 @@ export function GameIdsTab({ gameId, kind, form, onChange, games, usage, parentG
       setFields(rest);
       return;
     }
+    // Bewusst still: ohne Zählung sagt die Rückfrage „ließ sich nicht prüfen“.
     // Lädt die Zählung noch, fragt der Klick selbst nach - sonst stünde in der Rückfrage „ließ sich nicht prüfen“.
     const counts = usage === undefined ? await api.get(`/games/${gameId}/usage`).then(({ data }) => data).catch(() => null) : usage;
     const counted = counts?.id_fields && typeof counts.id_fields[key] === "number" ? counts.id_fields[key] : null;

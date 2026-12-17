@@ -279,7 +279,7 @@ export default function EventDetailPage() {
     if (back) navigate(back);
   };
   const afterRegistration = (calendar) => {
-    const afterCalendar = Promise.resolve(calendar).catch(() => null);
+    const afterCalendar = Promise.resolve(calendar).catch(() => null); // Bewusst still: der Kalenderschritt meldet sich selbst, hier zählt nur „fertig“.
     if (offersPlayAlong(e, user)) {
       pushAfterPlayAlong.current = afterCalendar;
       setPlayAlong(true);

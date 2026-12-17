@@ -23,6 +23,7 @@ import { KIND_COLORS } from "@/lib/categoryColors";
 import { scheduleLine } from "@/lib/eventDays";
 import { splitTournamentTitle } from "@/lib/tournamentTitle";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { toastLoadFailedOr } from "@/lib/loadProblem";
 
 // Events (#1182): das Event als Klammer um seine Turniere und Fast Laps - eine Karte für die Herbst-LAN, darin jedes
 // Turnier mit Tag, Uhrzeit, Spielart und dem eigenen Stand (aufklappbar). Turniere und Fast Laps ohne Event stehen für
@@ -71,9 +72,9 @@ export default function EventsPage() {
     const params = new URLSearchParams({ compact: "true", limit: "90" });
     if (tab === "upcoming") params.set("upcoming", "true");
     Promise.all([
-      api.get(`/events?${params.toString()}`).then(({ data: body }) => asList(body)).catch(() => []),
-      api.get("/tournaments?compact=true&limit=200&league=exclude").then(({ data: body }) => asList(body)).catch(() => []),
-      api.get("/f1/challenges?compact=true&limit=200").then(({ data: body }) => asList(body)).catch(() => []),
+      api.get(`/events?${params.toString()}`).then(({ data: body }) => asList(body)).catch(toastLoadFailedOr([], "Ein Teil des Kalenders konnte nicht geladen werden.", "events-page:events")),
+      api.get("/tournaments?compact=true&limit=200&league=exclude").then(({ data: body }) => asList(body)).catch(toastLoadFailedOr([], "Ein Teil des Kalenders konnte nicht geladen werden.", "events-page:tournaments")),
+      api.get("/f1/challenges?compact=true&limit=200").then(({ data: body }) => asList(body)).catch(toastLoadFailedOr([], "Ein Teil des Kalenders konnte nicht geladen werden.", "events-page:fastlaps")),
     ])
       .then(([events, tournaments, fastlaps]) => setData({ events, tournaments, fastlaps }))
       .finally(() => setLoading(false));
