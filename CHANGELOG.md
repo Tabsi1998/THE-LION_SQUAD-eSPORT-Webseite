@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.159.0 (17.12.2026)
+
+### Neu
+
+* Tickets über die Website und im Discord (MEE6 ablösen, Teil 1) (#3164)
+
 ## 1.158.0 (17.12.2026)
 
 ### Neu
