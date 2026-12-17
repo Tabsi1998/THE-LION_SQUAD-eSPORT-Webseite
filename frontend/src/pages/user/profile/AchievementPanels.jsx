@@ -231,14 +231,34 @@ export function NextUpPanel({ items = [] }) {
 // Eine angeheftete Karte im eigenen Profil (#2763): dieselbe Karte wie im öffentlichen Profil (Medaille zum Antippen,
 // Stufe, Name, Datum, Legendär hervorgehoben), dazu Griff zum Ziehen und Lösen. Solange gezogen wird - und kurz danach,
 // bis der Klick des Loslassens durch ist - feiert die Medaille nicht (`suppress`).
-function PinnedCard({ award, onRemove, dragging, suppress }) {
+// Der Griff ist seit #2767 ein Knopf: mit Fokus schieben Pfeil hoch/runter die Karte einen Platz weiter.
+function PinnedCard({ award, onRemove, onMove, dragging, suppress }) {
+  const moveKey = (event) => {
+    // Mit Alt übernimmt die Karte (Alt+Pfeil), sonst zählte der Schritt doppelt.
+    if (event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    event.preventDefault();
+    onMove(award.code, event.key === "ArrowUp" ? -1 : 1);
+  };
   return (
     <PinnedMedalCard
       award={award}
       testId={`pinned-award-${award.code}`}
       suppress={suppress}
       className={`select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
-      leading={<GripVertical className="w-4 h-4 text-white/60 shrink-0" aria-hidden="true" />}
+      leading={(
+        <button
+          type="button"
+          onKeyDown={moveKey}
+          aria-label={`${award.name} verschieben`}
+          aria-describedby="achievement-pinned-keys"
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          title="Ziehen oder mit Pfeil hoch/runter verschieben"
+          data-testid={`pinned-move-${award.code}`}
+          className="shrink-0 w-8 h-11 -my-2 -ml-2 inline-flex items-center justify-center text-white/60 hover:text-white cursor-grab"
+        >
+          <GripVertical className="w-4 h-4" aria-hidden="true" />
+        </button>
+      )}
       trailing={(
         <button
           type="button"
@@ -258,12 +278,27 @@ function PinnedCard({ award, onRemove, dragging, suppress }) {
   );
 }
 
-// Angeheftet: bis zu sechs eigene Vergaben, per Drag sortierbar (framer-motion Reorder); jede Änderung der
-// Reihenfolge wird kurz gesammelt und dann gespeichert, Lösen sofort.
+// Eine Karte um `step` Plätze verschieben (#2767); am Rand bleibt die Reihenfolge, wie sie ist.
+export function movePinned(codes, code, step) {
+  const from = codes.indexOf(code);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= codes.length) return codes;
+  const next = codes.slice();
+  next.splice(from, 1);
+  next.splice(to, 0, code);
+  return next;
+}
+
+// Angeheftet: bis zu sechs eigene Vergaben, per Drag sortierbar (framer-motion Reorder) und per Tastatur (#2767: Pfeil
+// hoch/runter am Griff, Alt+Pfeil überall in der Karte, Ansage über `aria-live`); jede Änderung der Reihenfolge wird kurz
+// gesammelt und dann gespeichert, Lösen sofort.
 export function PinnedPanel({ pinned = [], codes = [], onChange }) {
   const [order, setOrder] = useState(codes);
   const [dragging, setDragging] = useState(false);
+  const [announce, setAnnounce] = useState("");
   const dirty = useRef(false);
+  const panel = useRef(null);
+  const refocus = useRef(null);
   // Ziehen ist kein Antippen (#2763): ab Ziehbeginn bis kurz nach dem Loslassen bleibt die Medaille still.
   const dragged = useRef(false);
   const releaseTimer = useRef(null);
@@ -288,8 +323,33 @@ export function PinnedPanel({ pinned = [], codes = [], onChange }) {
   const byCode = useMemo(() => Object.fromEntries(pinned.map((award) => [award.code, award])), [pinned]);
   const items = order.filter((code) => byCode[code]);
   const free = Math.max(MAX_PINS - items.length, 0);
+  // Nach dem Verschieben bleibt der Fokus am Griff der Karte, auch wenn React das Element dabei umhängt.
+  useEffect(() => {
+    const code = refocus.current;
+    if (!code) return;
+    refocus.current = null;
+    const grip = panel.current?.querySelector(`[data-testid="pinned-move-${code}"]`);
+    if (grip && document.activeElement !== grip) grip.focus();
+  }, [order]);
+  const move = (code, step) => {
+    const next = movePinned(items, code, step);
+    const name = byCode[code]?.name || code;
+    if (next === items) {
+      setAnnounce(`${name} ist schon auf Platz ${items.indexOf(code) + 1} von ${items.length}`);
+      return;
+    }
+    dirty.current = true;
+    refocus.current = code;
+    setOrder(next);
+    setAnnounce(`${name} auf Platz ${next.indexOf(code) + 1} von ${next.length}`);
+  };
+  const altArrow = (code) => (event) => {
+    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    event.preventDefault();
+    move(code, event.key === "ArrowUp" ? -1 : 1);
+  };
   return (
-    <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="achievement-pinned">
+    <div ref={panel} className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="achievement-pinned">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
           <div className="tls-type-label text-honor">Angeheftet</div>
@@ -306,16 +366,18 @@ export function PinnedPanel({ pinned = [], codes = [], onChange }) {
           className="grid md:grid-cols-2 gap-2 list-none p-0 m-0"
         >
           {items.map((code) => (
-            <Reorder.Item as="li" key={code} value={code} onDragStart={startDrag} onDragEnd={endDrag} className="list-none">
-              <PinnedCard award={byCode[code]} dragging={dragging} suppress={suppress} onRemove={(removed) => { dirty.current = false; onChange(items.filter((c) => c !== removed)); }} />
+            <Reorder.Item as="li" key={code} value={code} onDragStart={startDrag} onDragEnd={endDrag} onKeyDown={altArrow(code)} className="list-none">
+              <PinnedCard award={byCode[code]} dragging={dragging} suppress={suppress} onMove={move} onRemove={(removed) => { dirty.current = false; onChange(items.filter((c) => c !== removed)); }} />
             </Reorder.Item>
           ))}
         </Reorder.Group>
       ) : null}
+      <p id="achievement-pinned-keys" className="sr-only">Mit Pfeil hoch und runter verschieben, in der ganzen Karte mit Alt und Pfeil.</p>
+      <p className="sr-only" aria-live="polite" data-testid="achievement-pinned-live">{announce}</p>
       {free > 0 && (
         <p className={`tls-type-small text-white/45 border border-dashed border-white/10 rounded-sm px-4 py-3 ${items.length ? "mt-3" : ""}`} data-testid="achievement-pinned-hint">
           <Pin className="w-3 h-3 inline mr-1 -mt-0.5" />
-          {items.length ? `Noch ${free} ${free === 1 ? "Platz" : "Plätze"} frei` : "Bis zu sechs Erfolge anheften"} – unten an jeder erreichten Stufe über „Anheften“. Die Reihenfolge hier ist die im öffentlichen Profil; ziehen sortiert.
+          {items.length ? `Noch ${free} ${free === 1 ? "Platz" : "Plätze"} frei` : "Bis zu sechs Erfolge anheften"} – unten an jeder erreichten Stufe über „Anheften“. Die Reihenfolge hier ist die im öffentlichen Profil; ziehen oder der Griff mit Pfeil hoch/runter sortiert.
         </p>
       )}
     </div>
