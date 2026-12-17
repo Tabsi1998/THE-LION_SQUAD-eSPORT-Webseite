@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.159.0 (17.12.2026)
+
+### Neu
+
+* Tickets über die Website und im Discord (MEE6 ablösen, Teil 1) (#3164)
+
+## 1.158.0 (17.12.2026)
+
+### Neu
+
+* Listen, Regelwerk und Bericht im PDF-Stil 2 – Vereinsschriften, Kopf, Tabellen, Sponsorenband (#3150)
+* Stations-Aufsteller im PDF-Stil der Schilder – gleicher Aufbau wie das Stationsschild, QR zur Anmeldung (#3171)
+
+### Fehlerbehebungen
+
+* Warenkorb im Kopf fragt nur mit Shop-Zugang (#3167)
+
+### Dokumentation
+
+* Handbuch Vereinsshop für den Vorstand (#1732)
+
 ## 1.157.0 (16.12.2026)
 
 ### Neu

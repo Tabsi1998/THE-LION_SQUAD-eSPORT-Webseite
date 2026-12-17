@@ -483,209 +483,253 @@ def poster(data: dict, fmt: str = "a3") -> tuple[bytes, list[str]]:
 # ---------- Stations-Aufsteller ----------
 
 
-def station_stands(
-    data: dict, stations: list[dict], fmt: str = "a4-quer"
-) -> tuple[bytes, list[str]]:
-    """Je Station eine Seite A4 quer (Tischaufsteller oder Aushang): Name groß, Spiel, Hinweis, QR, Sponsor."""
-    if fmt not in STAND_FORMATS:
-        raise ValueError(fmt)
-    sheet = kit.Sheet(fmt, "a4-quer")
-    width, height = kit.FORMATS["a4-quer"]
-    margin = kit.safe_margin(sheet)
-    buffer = io.BytesIO()
-    c = kit.new_canvas(buffer, sheet, f"Stationen – {data['title']}")
-    rows = stations or [{"name": "", "notes": ""}]
-    qr_size = 52.0
-    kit.check_qr_size(sheet, data["url"], qr_size)
-    for station in rows:
-        kit.begin_page(c, sheet)
-        kit.draw_glow(c, width * 0.40, height * 0.55, height * 0.48)
-        kit.draw_mascot(c, -14, height * 0.22, height * 0.52, opacity=0.06)
-        kit.draw_mountains(c, sheet, width, height, top=48)
-        _header(c, sheet, width, height, data["title"], logo_h=15)
+# Stations-Aufsteller nach der Schilder-Regel (docs/entwicklung/pdf-stil.md, „Schilder und Aushänge“): gleicher
+# Inhalt in gleicher Reihenfolge wie das Büro-Schild ``pdf_service.pdf_station_signs`` quer, nur dunkler Grund
+# und CMYK. Rand rundum 12 mm (liegt über dem Sicherheitsabstand der Druckerei).
+STAND_MARGIN = 12.0
+STAND_EDGE = 4.0  # Kante oben in Türkis
+STAND_LOGO_H = 14.0  # Wortmarke mittig, Oberkante beim Rand
+STAND_QR_MM = 62.0  # rechts, mindestens 60 mm
+STAND_TEXT_SHARE = 0.62  # Textspalte links
+STAND_SPONSOR_H = 11.0
+STAND_SPONSOR_SLOT = 45.0
+STAND_SPONSOR_BAND = 18.0  # Linie über dem Sponsor, vom unteren Rand aus
+STAND_COUNTER_BASE = 6.0
 
-        left_w = width - 2 * margin - qr_size - 12
-        cx = margin + left_w / 2
-        y = height - 52
-        y = (
-            kit.draw_lines(
-                c,
-                ["STATION"],
-                cx,
-                y,
-                kit.FONT_NUM,
-                26,
-                kit.BLUE,
-                align="center",
-                tracking=0.45,
-            )
-            - 2
+
+def _stand_stack(station: dict, name_pt: float, text_w: float) -> list[tuple]:
+    """Der Textblock als (Art, Zeilen, Schrift, Größe in pt, Sperrung, Abstand davor in mm, Farbe)."""
+    name = kit.clean_text(station.get("name")).upper()
+    second = " · ".join(
+        part
+        for part in (
+            kit.clean_text(station.get("device_type")),
+            kit.clean_text(station.get("game")),
         )
-        name = kit.clean_text(station.get("name"), 40)
-        game = station.get("game") or data.get("kicker")
-        note = kit.clean_text(station.get("notes"), 140)
-        note_lines = (
-            kit.wrap(note, kit.FONT_TEXT, kit.pt(13), left_w - 16, 2) if note else []
+        if part
+    ).upper()
+    note = kit.clean_text(station.get("notes"))
+    stack: list[tuple] = [
+        ("kicker", ["SPIELSTATION"], kit.FONT_NUM, 18, 3 / 18, 0.0, kit.BLUE)
+    ]
+    if name:
+        lines, size = kit.fit_lines(
+            name, kit.FONT_BOLD, kit.pt(name_pt), kit.pt(40), text_w, 2
         )
-        # Platz für Spiel und Hinweis bleibt frei; die Nummer nimmt sich, was darüber übrig ist.
-        reserved = (
-            margin
-            + 14
-            + 6
-            + (10 if game else 0)
-            + (8 + len(note_lines) * 6.2 + 3 if note_lines else 0)
+        stack.append(("name", lines, kit.FONT_BOLD, size / 0.3528, 0, 5.0, kit.WHITE))
+    else:
+        stack.append(("blank", [], "", 0, 0, 5.0, None))
+    stack.append(("rule", [], "", 0, 0, 6.0, None))
+    if second:
+        second_pt = 24.0
+        while (
+            second_pt > 14
+            and kit.tracked_width(second, kit.FONT_NUM, kit.pt(second_pt), 1.5 / 24)
+            > text_w
+        ):
+            second_pt -= 1
+        stack.append(
+            ("second", [second], kit.FONT_NUM, second_pt, 1.5 / 24, 6.0, kit.TEXT_SOFT)
         )
-        if name:
-            lines, size = kit.fit_lines(
-                name,
-                kit.FONT_NUM,
-                kit.pt(200 if len(name) <= 3 else 110),
-                kit.pt(40),
-                left_w,
-                2,
-            )
-            while (
-                size > kit.pt(40)
-                and kit.block_height(len(lines), size / 0.3528, 0.92) > y - reserved
-            ):
-                lines, size = kit.fit_lines(
-                    name, kit.FONT_NUM, size - 1, kit.pt(40), left_w, 2
-                )
-            y = (
-                kit.draw_lines(
-                    c,
-                    lines,
-                    cx,
-                    y,
-                    kit.FONT_NUM,
-                    size / 0.3528,
-                    kit.WHITE,
-                    align="center",
-                    leading=0.92,
-                )
-                - 4
-            )
-        else:
+    if note:
+        note_lines = kit.wrap(note, kit.FONT_TEXT, kit.pt(13), min(text_w, 150), 3)
+        stack.append(("note", note_lines, kit.FONT_TEXT, 13, 0, 7.0, kit.WHITE))
+    return stack
+
+
+def _stand_leading(kind: str) -> float:
+    return 1.02 if kind == "name" else 1.3
+
+
+def _stand_height(stack: list[tuple]) -> float:
+    total = 0.0
+    for kind, lines, _font, size, _track, gap, _color in stack:
+        total += gap
+        if kind == "blank":
+            total += 50.0
+        elif lines:
+            total += kit.block_height(len(lines), size, _stand_leading(kind))
+    return total
+
+
+def _draw_stand_stack(c, stack: list[tuple], cx: float, top: float) -> None:
+    y = top
+    for kind, lines, font, size, tracking, gap, color in stack:
+        y -= gap
+        if kind == "rule":
+            c.setStrokeColor(kit.BLUE)
+            c.setLineWidth(1.2 * 0.3528)
+            c.line(cx - 20, y, cx + 20, y)
+        elif kind == "blank":
             # Leeres Schild zum Beschriften.
             c.setStrokeColor(kit.LINE)
             c.setLineWidth(0.5)
             c.setDash(3, 2)
-            c.roundRect(cx - 55, y - 62, 110, 58, 3, stroke=1, fill=0)
+            c.roundRect(cx - 60, y - 50, 120, 50, 3, stroke=1, fill=0)
             c.setDash()
-            y -= 68
-        if game:
-            y = (
-                kit.draw_lines(
-                    c,
-                    [kit.caps(game)],
-                    cx,
-                    y,
-                    kit.FONT_NUM,
-                    18,
-                    kit.TEXT_SOFT,
-                    align="center",
-                    tracking=0.12,
-                    max_width=left_w,
-                )
-                - 3
-            )
-        if note_lines:
-            box_h = 8 + len(note_lines) * 6.2
-            kit.draw_panel(c, cx - left_w / 2, y - box_h, left_w, box_h)
-            kit.draw_lines(
+            y -= 50
+        else:
+            y = kit.draw_lines(
                 c,
-                note_lines,
+                lines,
                 cx,
-                y - 4,
-                kit.FONT_TEXT,
-                13,
-                kit.WHITE,
+                y,
+                font,
+                size,
+                color,
                 align="center",
-                leading=1.25,
+                tracking=tracking,
+                leading=_stand_leading(kind),
             )
 
-        qr_x = width - margin - qr_size
-        qr_y = height * 0.36
+
+def _stand_bottom(c, width: float, sponsor: dict | None, counter: str) -> float:
+    """Unten: Sponsor der Station (oder die Vereinszeile) und der Zähler. Gibt die Unterkante der freien Fläche."""
+    margin = STAND_MARGIN
+    if sponsor:
+        top = margin + STAND_SPONSOR_BAND
+        c.setStrokeColor(kit.LINE)
+        c.setLineWidth(0.6 * 0.3528)
+        c.line(margin, top, width - margin, top)
+        kit.draw_lines(
+            c,
+            ["UNTERSTÜTZT VON"],
+            width / 2,
+            top - 2.5,
+            kit.FONT_NUM,
+            7.5,
+            kit.TEXT_MUTED,
+            align="center",
+            tracking=0.18,
+        )
+        slot = STAND_SPONSOR_SLOT
+        x, y = (width - slot) / 2, margin - 1.5
+        c.setFillColor(kit.WHITE)
+        c.roundRect(x, y, slot, STAND_SPONSOR_H + 3, 1.5, stroke=0, fill=1)
+        if not kit.draw_logo_tile(
+            c, sponsor.get("path"), x + 2, y + 1.5, slot - 4, STAND_SPONSOR_H
+        ):
+            # Ohne Logo steht der Name - nie ein leeres Feld.
+            kit.draw_lines(
+                c,
+                kit.wrap(
+                    sponsor.get("name") or "", kit.FONT_BOLD, kit.pt(9), slot - 6, 1
+                ),
+                width / 2,
+                y + (STAND_SPONSOR_H + 3) / 2 + 1.6,
+                kit.FONT_BOLD,
+                9,
+                kit.PAPER_TEXT,
+                align="center",
+            )
+        bottom = top + 6
+    else:
+        kit.draw_lines(
+            c,
+            [kit.caps(f"{kit.CLUB_NAME} · lionsquad.at")],
+            width / 2,
+            margin + 4,
+            kit.FONT_NUM,
+            8,
+            kit.TEXT_MUTED,
+            align="center",
+            tracking=0.18,
+        )
+        bottom = margin + 10
+    kit.draw_lines(
+        c,
+        [counter],
+        width - margin,
+        STAND_COUNTER_BASE + 2,
+        kit.FONT_TEXT,
+        6.5,
+        kit.TEXT_MUTED,
+        align="right",
+    )
+    return bottom
+
+
+def station_stands(
+    data: dict, stations: list[dict], fmt: str = "a4-quer"
+) -> tuple[bytes, list[str]]:
+    """Je Station eine Seite A4 quer (Tischaufsteller oder Aushang), als Sammel-PDF.
+
+    Aufbau wie das Büro-Schild quer: Kante oben, Wortmarke mittig, links Kicker, Name, Gerät · Spiel und Hinweis,
+    rechts der QR mit Aufruf und Adresse, unten der Sponsor der Station (sonst der erste des Events) und der Zähler.
+    """
+    if fmt not in STAND_FORMATS:
+        raise ValueError(fmt)
+    sheet = kit.Sheet(fmt, "a4-quer")
+    width, height = kit.FORMATS["a4-quer"]
+    margin = STAND_MARGIN
+    buffer = io.BytesIO()
+    c = kit.new_canvas(buffer, sheet, f"Stationen – {data['title']}")
+    rows = stations or [{"name": "", "notes": ""}]
+    qr_size = STAND_QR_MM
+    kit.check_qr_size(sheet, data["url"], qr_size)
+    bleed = kit.bleed_units(sheet)
+    for number, station in enumerate(rows, 1):
+        kit.begin_page(c, sheet)
+        kit.draw_glow(c, width * 0.32, height * 0.52, height * 0.5)
+        kit.draw_mountains(c, sheet, width, height, top=40)
+        c.setFillColor(kit.BLUE)
+        c.rect(
+            -bleed,
+            height - STAND_EDGE,
+            width + 2 * bleed,
+            STAND_EDGE + bleed,
+            stroke=0,
+            fill=1,
+        )
+        logo_w = kit.wordmark_width(STAND_LOGO_H)
+        logo_y = height - margin - STAND_LOGO_H
+        kit.draw_wordmark(c, (width - logo_w) / 2, logo_y, STAND_LOGO_H)
+
+        sponsor = station.get("sponsor") or (data.get("sponsors") or [None])[0]
+        area_top = logo_y - 8
+        area_bottom = _stand_bottom(
+            c, width, sponsor, f"Station {number} von {len(rows)}"
+        )
+
+        # Rechts der QR, mittig in der freien Fläche; darüber der Aufruf, darunter die Adresse ohne „https://“.
+        qr_x = width - margin - qr_size - 8
+        qr_y = (area_top + area_bottom) / 2 - qr_size / 2 - 2
         kit.draw_qr(c, data["url"], qr_x, qr_y, qr_size)
         kit.draw_lines(
             c,
-            kit.wrap(
-                data.get("cta") or "Turnierseite & Check-in",
-                kit.FONT_BOLD,
-                kit.pt(12),
-                qr_size,
-                2,
-            ),
+            [kit.caps(data.get("cta") or "Scannen und anmelden")],
             qr_x + qr_size / 2,
-            qr_y - 3,
-            kit.FONT_BOLD,
-            12,
-            kit.WHITE,
+            qr_y + qr_size + 6,
+            kit.FONT_NUM,
+            10,
+            kit.BLUE,
             align="center",
+            tracking=0.16,
+            max_width=qr_size + 20,
         )
-        sponsor = station.get("sponsor") or (data.get("sponsors") or [None])[0]
-        footer = " · ".join(
-            part
-            for part in (
-                data.get("kicker"),
-                data.get("place_line"),
-                data.get("date_line"),
-            )
-            if part
+        kit.draw_lines(
+            c,
+            [data.get("url_label") or data["url"].split("://", 1)[-1].rstrip("/")],
+            qr_x + qr_size / 2,
+            qr_y - 2.5,
+            kit.FONT_TEXT,
+            9,
+            kit.TEXT_SOFT,
+            align="center",
+            max_width=qr_size + 20,
         )
-        bar_h = 14.0
-        kit.draw_panel(c, margin, margin, width - 2 * margin, bar_h)
-        if sponsor:
-            tile_w = 34.0
-            c.setFillColor(kit.WHITE)
-            c.roundRect(
-                width - margin - tile_w - 3,
-                margin + 2,
-                tile_w,
-                bar_h - 4,
-                1.5,
-                stroke=0,
-                fill=1,
-            )
-            if not kit.draw_logo_tile(
-                c,
-                sponsor.get("path"),
-                width - margin - tile_w - 1.5,
-                margin + 3,
-                tile_w - 3,
-                bar_h - 6,
-            ):
-                kit.draw_lines(
-                    c,
-                    kit.wrap(sponsor["name"], kit.FONT_BOLD, kit.pt(8), tile_w - 4, 1),
-                    width - margin - 3 - tile_w / 2,
-                    margin + bar_h / 2 + 1.6,
-                    kit.FONT_BOLD,
-                    8,
-                    kit.PAPER_TEXT,
-                    align="center",
-                )
-            kit.draw_lines(
-                c,
-                ["PRÄSENTIERT VON"],
-                width - margin - tile_w - 7,
-                margin + bar_h / 2 + 1.2,
-                kit.FONT_NUM,
-                7.5,
-                kit.TEXT_MUTED,
-                align="right",
-                tracking=0.18,
-            )
-        if footer:
-            kit.draw_lines(
-                c,
-                kit.wrap(footer, kit.FONT_TEXT, kit.pt(11), width * 0.5, 1),
-                margin + 6,
-                margin + bar_h / 2 + 2,
-                kit.FONT_TEXT,
-                11,
-                kit.TEXT_SOFT,
-            )
+
+        # Name so groß wie möglich (84 pt bis 40 pt), solange der Block in die freie Fläche passt.
+        text_w = width * STAND_TEXT_SHARE - 2 * margin
+        cx = margin + text_w / 2 + 4
+        size = 84.0
+        stack = _stand_stack(station, size, text_w)
+        while size > 40 and _stand_height(stack) > area_top - area_bottom:
+            size -= 2
+            stack = _stand_stack(station, size, text_w)
+        block = _stand_height(stack)
+        top = min(area_top, (area_top + area_bottom) / 2 + block / 2)
+        _draw_stand_stack(c, stack, cx, top)
         kit.end_page(c)
     c.save()
     return buffer.getvalue(), sheet.warnings

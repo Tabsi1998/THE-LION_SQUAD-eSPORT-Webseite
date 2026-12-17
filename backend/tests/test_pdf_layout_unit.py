@@ -261,7 +261,8 @@ def test_die_ausdrucke_tragen_keine_englischen_reste():
     certificate = re.sub(r"\s+", "", list_texts.pop(1))
     for text in list_texts:
         assert re.search(r"Erstellt am \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}", text)
-        assert "PRÄSENTIERT VON UNSEREN PARTNERN" in text
+        # Listen: „UNTERSTÜTZT VON“ (gesperrt gesetzt, darum ohne Leerzeichen verglichen).
+        assert "UNTERSTÜTZTVON" in re.sub(r"\s", "", text)
     # Die Urkunde hat keinen Fuss und keine Seitenzahl (#3089), die Sponsoren stehen in einer Zeile im Rahmen.
     assert "MITUNTERSTÜTZUNGVON" in certificate and "OMNIFM" in certificate
     assert "Erstelltam" not in certificate and "Seite" not in certificate

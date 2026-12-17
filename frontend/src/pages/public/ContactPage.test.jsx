@@ -148,3 +148,23 @@ test("ohne Angaben bleibt es bei „Allgemeine Anfrage“ und leerem Betreff; Un
   await waitFor(() => expect(screen.getByTestId("contact-topic")).toHaveValue("general"));
   expect(screen.getByTestId("contact-subject")).toHaveValue("");
 });
+
+// Tickets (#2252): mit verknüpftem Discord-Konto führt ein Link in den privaten Ticket-Kanal - nur zu discord.com.
+test("nach dem Absenden zeigt die Seite den Ticket-Kanal, aber nie eine fremde Adresse", async () => {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  apiMock.get.mockImplementation(async (url) => (url === "/spam-guard/token" ? { data: TOKEN } : { data: [{ value: "general", label: "Allgemeine Anfrage" }] }));
+  apiMock.post.mockResolvedValue({ data: { ok: true, id: "c1", ticket: { url: "https://discord.com/channels/1/2" } } });
+  const user = userEvent.setup();
+  const view = render(<MemoryRouter initialEntries={["/contact"]}><ContactPage /></MemoryRouter>);
+  await fillContact(user);
+  await user.click(screen.getByTestId("contact-submit"));
+  expect(await screen.findByTestId("contact-ticket-link")).toHaveAttribute("href", "https://discord.com/channels/1/2");
+  view.unmount();
+
+  apiMock.post.mockResolvedValue({ data: { ok: true, id: "c2", ticket: { url: "https://example.test/falle" } } });
+  render(<MemoryRouter initialEntries={["/contact"]}><ContactPage /></MemoryRouter>);
+  await fillContact(user);
+  await user.click(screen.getByTestId("contact-submit"));
+  await screen.findByTestId("contact-success");
+  expect(screen.queryByTestId("contact-ticket")).toBeNull();
+});

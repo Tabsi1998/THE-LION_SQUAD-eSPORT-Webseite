@@ -388,6 +388,12 @@ def alpha_image(image: Image.Image) -> ImageReader:
     return _CmykWithAlpha(to_cmyk(flat), rgba.split()[3])
 
 
+def wordmark_width(height: float) -> float:
+    """Breite des Quer-Logos bei ``height`` - zum Zentrieren, bevor es gezeichnet wird."""
+    image = _asset("tls-wordmark.png", 1600)
+    return height * image.width / image.height
+
+
 def draw_wordmark(c, x: float, y: float, height: float) -> float:
     """Das offizielle Quer-Logo (wie im Website-Kopf), Unterkante bei ``y``; gibt die Breite zurück."""
     image = _asset("tls-wordmark.png", 1600)

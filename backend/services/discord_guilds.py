@@ -41,6 +41,9 @@ PERMISSIONS = (
     ("pin_messages", "Nachrichten anheften", "angepinnte Rangliste und Brackets"),
     ("manage_roles", "Rollen verwalten", "Rollen Mitglied, Vorstand, Turnierleitung"),
     ("manage_events", "Events verwalten", "Discord-Termine"),
+    # Tickets (#2252): private Kanäle anlegen und löschen bzw. private Threads.
+    ("manage_channels", "Kanäle verwalten", "Ticket-Kanäle"),
+    ("create_private_threads", "Private Threads erstellen", "Tickets als Thread"),
     ("create_instant_invite", "Einladung erstellen", "Einladungslink"),
     ("view_audit_log", "Audit-Log anzeigen", "Moderations-Protokoll: wer gebannt, gekickt oder Rollen vergeben hat"),
 )

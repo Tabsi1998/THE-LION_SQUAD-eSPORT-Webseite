@@ -1,4 +1,4 @@
-import { cartCount, cartItems, currentCart, publishCart, subscribeCart, withQuantity, withVariant, withoutLine } from "./shopCart";
+import { cartCount, cartItems, currentCart, publishCart, shopAccessFromNav, subscribeCart, withQuantity, withVariant, withoutLine } from "./shopCart";
 
 const CART = {
   items: [
@@ -51,4 +51,11 @@ test("ein neuer Stand erreicht alle, die zuhören", () => {
   publishCart(null);
   expect(seen).toEqual([[6, true]]);
   expect(currentCart()).toBeNull();
+});
+
+test("Shop-Zugang aus dem Menü: nur ein ausdrückliches „nein“ sperrt (#3134)", () => {
+  expect(shopAccessFromNav({ items: [], shop: false })).toBe(false);
+  expect(shopAccessFromNav({ items: [], shop: true })).toBe(true);
+  expect(shopAccessFromNav({ items: [] })).toBe(true);
+  expect(shopAccessFromNav([])).toBe(true);
 });

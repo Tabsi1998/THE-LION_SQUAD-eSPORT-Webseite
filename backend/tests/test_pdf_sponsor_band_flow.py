@@ -25,9 +25,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import pdf_service  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
 
-BAND = "PRÄSENTIERT VON UNSEREN PARTNERN"
-# Unteres Seitenband: bis 2,85 cm über dem Seitenrand (``pdf_service._draw_sponsor_footer``).
-BAND_TOP_PT = 2.85 / 2.54 * 72
+# Listen (Stil 2, #3089): „UNTERSTÜTZT VON“ (``pdf_style.draw_sponsor_band``); Urkunde: ihr eigenes Band.
+BANDS = ("UNTERSTÜTZT VON", "PRÄSENTIERT VON UNSEREN PARTNERN")
+# Unteres Seitenband: bis 2,9 cm über dem Seitenrand (``pdf_style.BAND_BOTTOM + BAND_H``).
+BAND_TOP_PT = 2.9 / 2.54 * 72
 
 
 @pytest_asyncio.fixture
@@ -99,7 +100,8 @@ def pages(response) -> list[tuple[str, int]]:
 def assert_band(found: list[tuple[str, int]]):
     assert found
     for text, images in found:
-        assert BAND in text
+        # Listen tragen „UNTERSTÜTZT VON“ gesperrt (Text kommt mit Leerzeichen heraus), die Urkunde ihr eigenes Band.
+        assert any(band.replace(" ", "") in re.sub(r"\s", "", text) for band in BANDS)
         assert "Hauptsponsor Name" in text, "ohne Logo steht der Name im Band"
         assert images >= 1, "das Logo der Goldfirma ist als Bild im Band"
         for absent in ("Silberfirma Ohne", "Bronzefirma Vorgabe", "Altfirma Vorbei", "Neufirma Bald", "Ausfirma Versteckt"):
@@ -115,7 +117,7 @@ async def test_tournament_pdfs_and_certificates_carry_the_sponsor_band(flow):
         assert_band(pages(await flow.get(f"{base}/{path}")))
     # Die Check-in-Liste liegt am Einlass und braucht den Platz für Zeilen: kein Band (#3089).
     for text, images in pages(await flow.get(f"{base}/checkin.pdf")):
-        assert BAND not in text and images == 0
+        assert not any(band.replace(" ", "") in re.sub(r"\s", "", text) for band in BANDS) and images == 0
 
     certificates = pages(await flow.get(f"{base}/certificates.pdf"))
     assert len(certificates) >= 1
@@ -138,7 +140,7 @@ async def test_without_any_pdf_sponsor_the_band_stays_away(flow):
     base = f"/api/exports/tournaments/{tournament['id']}"
     for path in ("participants.pdf", "certificates.pdf"):
         for text, images in pages(await flow.get(f"{base}/{path}")):
-            assert BAND not in text and images == 0
+            assert not any(band.replace(" ", "") in re.sub(r"\s", "", text) for band in BANDS) and images == 0
             assert "MITUNTERSTÜTZUNGVON" not in re.sub(r"\s+", "", text)
 
 

@@ -175,11 +175,14 @@ async def test_turnier_plakat_und_aufsteller_je_station(flow, uploads):
     doc = pymupdf.open(stream=response.content, filetype="pdf")
     names = [" ".join(page.get_text().split()) for page in doc.pages()]
     assert len(names) == 3
+    # Name in Versalien wie auf dem Büro-Schild, dazu Gerät · Spiel und der Aufruf zur Anmeldung.
     assert [
-        "Station 1" in names[0],
-        "Station 2" in names[1],
-        "Station 10" in names[2],
+        "STATION 1 " in names[0],
+        "STATION 2 " in names[1],
+        "STATION 10 " in names[2],
     ] == [True, True, True]
+    assert "SWITCH · MARIO KART 8 DELUXE" in names[0]
+    assert "SCANNENUNDANMELDEN" in names[0].replace(" ", "")
     assert "Bitte Controller zurücklegen" in names[1]
     assert "Fremde Station" not in "".join(names)
 

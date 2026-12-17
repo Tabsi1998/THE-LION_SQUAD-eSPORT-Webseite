@@ -12,6 +12,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
+import { publishShopAccess, shopAccessFromNav } from "@/lib/shopCart";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 
 export const NAV_STRUCTURE = [
@@ -452,6 +453,7 @@ function useCmsNavItems() {
   const load = useCallback(async () => {
     try {
       const { data } = await api.get("/nav");
+      publishShopAccess(shopAccessFromNav(data));
       const next = Array.isArray(data?.items) ? data.items : data;
       const normalized = normalizeNavItems(next);
       setItems(normalized);
@@ -462,6 +464,8 @@ function useCmsNavItems() {
       }
     } catch {
       setItems(cachedNavItems());
+      // Ohne Menü weiß niemand, ob es den Shop gibt: der Warenkorb fragt dann wie früher selbst (404 = kein Symbol).
+      publishShopAccess(true);
     }
   }, []);
 
