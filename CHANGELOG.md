@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.164.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.163.0...v1.164.0) (2026-12-17)
+
+
+### Neu
+
+* Mitgliedskarte in Google Wallet ([#3177](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3177)) ([03e6abd](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/03e6abdd69e1b694a028e5409d69df894284a24f))
+* Willkommensbild für die Discord-Begrüßung ([#3208](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3208)) ([bc4617c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/bc4617ca787738c47477f6f40d45592fc91e0dfe))
+
 ## 1.163.0 (17.12.2026)
 
 ### Neu
