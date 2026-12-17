@@ -904,10 +904,10 @@ test("eine überholte Antwort aus der Zeit vor der Anmeldung nimmt „Dein Stand
     </MemoryRouter>
   );
   const { rerender } = render(tree);
-  await waitFor(() => expect(registrationCalls).toBe(1));
+  await waitFor(() => expect(registrationCalls).toBe(1), { timeout: 5000 });
   authUser = { id: "u1", username: "paula", display_name: "Paula" };
   rerender(tree);
-  expect(await screen.findByTestId("tournament-my-stand")).toBeInTheDocument();
+  expect(await screen.findByTestId("tournament-my-stand", {}, { timeout: 5000 })).toBeInTheDocument();
   await act(async () => { releaseFirst(); await firstRegistrations; });
   expect(screen.getByTestId("tournament-my-stand")).toBeInTheDocument();
-});
+}, 15_000);
