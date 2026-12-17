@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.159.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.158.0...v1.159.0) (2026-12-17)
+
+
+### Neu
+
+* Tickets über die Website und im Discord (MEE6 ablösen, Teil 1) ([#3164](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3164)) ([f9095e5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9095e5bb8bc07f3bc9fa13cf402ab891fee2244))
+
 ## 1.158.0 (17.12.2026)
 
 ### Neu
