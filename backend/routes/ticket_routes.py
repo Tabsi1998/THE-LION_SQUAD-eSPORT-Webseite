@@ -29,7 +29,7 @@ class TicketSettings(BaseModel):
 
 @router.get("/settings")
 async def get_ticket_settings(me: dict = Depends(require_area("club"))):
-    from routes.contact_board_routes import TOPIC_LABELS
+    from services.contact_topics import TOPIC_LABELS
 
     db = get_db()
     guilds = await db.discord_guilds.find({"left_at": None}, {"_id": 0, "guild_id": 1, "name": 1, "role": 1, "enabled": 1}).to_list(50)

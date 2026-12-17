@@ -87,7 +87,8 @@ async def flow(monkeypatch):
     monkeypatch.setattr(discord_runtime.bot, "send_embed", fake_bot.send_embed)
     monkeypatch.setattr(discord_runtime.bot, "send_dm", fake_bot.send_dm)
     instance.rooms, instance.bot = rooms, fake_bot
-    await tickets.ensure_indexes(instance.db)
+    # Die Indizes legt database.init_indexes an; hier zählt der eine, auf den open_ticket baut: ein Raum je Anfrage.
+    await instance.db.discord_tickets.create_index("contact_id", unique=True)
     await instance.db.discord_guilds.insert_one({"guild_id": GUILD, "name": "Hauptserver", "role": "main", "enabled": True})
     try:
         yield instance

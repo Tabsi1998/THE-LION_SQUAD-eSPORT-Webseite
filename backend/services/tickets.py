@@ -104,7 +104,7 @@ def _days(value) -> int:
 
 def ticket_settings(raw: dict | None) -> dict:
     """Die Einstellungen mit Vorgaben. Ein Ziel zählt nur vollständig: Server, Kategorie/Kanal, Rolle, Art."""
-    from routes.contact_board_routes import TOPIC_LABELS
+    from services.contact_topics import TOPIC_LABELS
 
     raw = raw or {}
     routes: dict[str, dict] = {}
@@ -169,7 +169,7 @@ def room_buttons(ticket_id: str, state: str) -> list[dict]:
 
 
 def topic_label(topic: str | None) -> str:
-    from routes.contact_board_routes import TOPIC_LABELS
+    from services.contact_topics import TOPIC_LABELS
 
     return TOPIC_LABELS.get(str(topic or ""), "Anfrage")
 
@@ -218,14 +218,6 @@ def public_ticket(ticket: dict | None) -> dict | None:
 
 
 # ---------------------------------------------------------------- Daten
-
-
-async def ensure_indexes(db) -> None:
-    await db.discord_tickets.create_index("id", unique=True)
-    await db.discord_tickets.create_index("contact_id", unique=True)
-    await db.discord_tickets.create_index([("state", 1), ("delete_after", 1)])
-    await db.discord_tickets.create_index("channel_id")
-    await db.discord_tickets.create_index([("user_id", 1), ("state", 1)])
 
 
 async def discord_id_of(db, user_id: str | None) -> str:
@@ -401,16 +393,6 @@ async def purge_due(db, now=None) -> int:
             await db.discord_tickets.update_one({"id": row["id"]}, {"$set": {"deleted_at": current}})
             removed += 1
     return removed
-
-
-async def forget(db, contact_ids: list[str]) -> None:
-    """Anfrage endgültig gelöscht (Inbox, Aufbewahrung, Konto): der Raum geht beim nächsten Lauf mit, die Kennungen sofort."""
-    if not contact_ids:
-        return
-    now = now_utc().isoformat()
-    await db.discord_tickets.update_many({"contact_id": {"$in": list(contact_ids)}, "deleted_at": None},
-                                         {"$set": {"state": "closed", "delete_after": now, "user_id": None, "discord_user_id": None}})
-    await db.discord_tickets.delete_many({"contact_id": {"$in": list(contact_ids)}, "$or": [{"channel_id": None}, {"deleted_at": {"$ne": None}}]})
 
 
 # ---------------------------------------------------------------- Discord: Knöpfe, Formular, /ticket

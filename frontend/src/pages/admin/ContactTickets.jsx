@@ -34,7 +34,7 @@ export function TicketBox({ message, onChange }) {
     <div className="border border-white/10 bg-[#121212] rounded-sm p-4" data-testid="contact-ticket-box">
       <div className="tls-type-label text-white/60 mb-2">Ticket im Discord</div>
       <p className="tls-type-small text-white/80" data-testid="contact-ticket-state">
-        {ticket.mode === "thread" ? "Privater Thread" : "Privater Kanal"} · {STATE_LABEL[ticket.state] || ticket.state}
+        {ticket.mode === "thread" ? "Privater Thread" : "Privater Kanal"} · {STATE_LABEL[ticket.state] || "Stand unbekannt"}
         {ticket.claimed_by_name ? ` · übernommen von ${ticket.claimed_by_name}` : ""}
       </p>
       {ticket.error && <p className="mt-1 tls-type-small text-warn" data-testid="contact-ticket-error">{ticket.error}</p>}

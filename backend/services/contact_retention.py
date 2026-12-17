@@ -30,9 +30,19 @@ async def forget_copies(db, contact_ids: list[str]) -> None:
     await db.email_logs.delete_many({"contact_id": {"$in": ids}})
     await db.mail_jobs.delete_many({"meta.contact_id": {"$in": ids}})
     # Der Ticket-Raum im Discord (#2252) zeigt denselben Verlauf - er geht beim nächsten Lauf mit.
-    from services import tickets
+    await forget_ticket_rooms(db, ids)
 
-    await tickets.forget(db, ids)
+
+async def forget_ticket_rooms(db, contact_ids: list[str]) -> None:
+    """Anfrage endgültig gelöscht (Inbox, Aufbewahrung, Konto): der Ticket-Raum im Discord (#2252) geht beim nächsten Lauf
+    von ``tickets.purge_due`` mit, die Kennungen sofort. Steht hier und nicht in ``services.tickets``: die Aufbewahrung
+    läuft im Job von ``ops_alerts`` - von dort darf kein Weg zurück in Discord und Benachrichtigungen führen."""
+    if not contact_ids:
+        return
+    now = now_utc().isoformat()
+    await db.discord_tickets.update_many({"contact_id": {"$in": list(contact_ids)}, "deleted_at": None},
+                                         {"$set": {"state": "closed", "delete_after": now, "user_id": None, "discord_user_id": None}})
+    await db.discord_tickets.delete_many({"contact_id": {"$in": list(contact_ids)}, "$or": [{"channel_id": None}, {"deleted_at": {"$ne": None}}]})
 
 
 async def purge_expired(db, *, done_days: int, spam_days: int, now: datetime | None = None) -> int:

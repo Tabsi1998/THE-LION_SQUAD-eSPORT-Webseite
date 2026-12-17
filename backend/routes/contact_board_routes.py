@@ -17,6 +17,7 @@ from database import get_db
 from auth import get_optional_user as get_current_user_optional, require_area
 from models import now_utc, new_id
 from services import contact_retention, spam_guard
+from services.contact_topics import TOPIC_LABELS
 from services.slug_utils import apply_slug_history, slug_source_for_update, slugify, unique_slug
 from services.usernames import profile_path
 
@@ -27,22 +28,6 @@ ContactTopic = Literal[
     "general", "membership", "invoice", "volunteer", "tournament", "fastlap",
     "sponsorship", "press", "report_bug", "abuse", "other",
 ]
-
-TOPIC_LABELS = {
-    "general": "Allgemeine Anfrage",
-    "membership": "Mitgliedschaft",
-    # Aus „Meine Rechnungen“: stimmt etwas nicht, gibt es jetzt einen Weg zum Kassier (#2131).
-    "invoice": "Rechnung",
-    # „Interesse melden“ an einer offenen Vorstandsfunktion (#1252).
-    "volunteer": "Mitarbeit im Verein",
-    "tournament": "Turnier-Anfrage",
-    "fastlap": "Fast-Lap-Anfrage",
-    "sponsorship": "Sponsoring",
-    "press": "Presse / Kooperation",
-    "report_bug": "Fehler melden",
-    "abuse": "Missbrauch / Beschwerde",
-    "other": "Sonstiges",
-}
 
 ContactStatus = Literal["new", "in_progress", "answered", "closed", "spam"]
 # „Kein Spam“ (#2067): so lange gilt eine laufende Freigabe als in Arbeit; danach darf sie neu angestoßen werden.
