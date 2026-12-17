@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
@@ -7,7 +7,7 @@ const apiMock = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (_exc, fallback) => fallback, resolveMediaUrl: (url) => url }));
 
 const { ShopCartButton } = await import("./ShopCart");
-const { publishCart } = await import("@/lib/shopCart");
+const { publishCart, publishShopAccess } = await import("@/lib/shopCart");
 
 // Warenkorb oben rechts (#3100): Zähler, Seitenleiste, Menge, Größe, entfernen - die Liste geht ganz an den Server.
 const LINE = {
@@ -25,6 +25,17 @@ beforeEach(() => {
   apiMock.get.mockReset();
   apiMock.put.mockReset();
   publishCart(null);
+  publishShopAccess(true);
+});
+
+test("ohne Shop-Zugang laut Menü fragt der Kopf nicht nach dem Warenkorb (#3134)", async () => {
+  apiMock.get.mockResolvedValue({ data: CART });
+  publishShopAccess(false);
+  const { unmount } = show();
+  await Promise.resolve();
+  expect(apiMock.get).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("shop-cart-button")).toBeNull();
+  unmount();
 });
 
 test("Zähler zeigt die Stückzahl, die Seitenleiste deutsche Varianten", async () => {
@@ -64,4 +75,18 @@ test("außerhalb des Shops nur mit Inhalt", async () => {
   expect(screen.queryByTestId("shop-cart-button")).toBeNull();
   unmount();
   publishCart(null);
+});
+
+// Zuletzt: der geladene Stand bleibt für die Sitzung (Modul-Merker), wie im Browser.
+test("erst wenn das Menü den Zugang meldet, lädt der Warenkorb (#3134)", async () => {
+  apiMock.get.mockResolvedValue({ data: CART });
+  publishShopAccess(false); // vergisst den in dieser Sitzung geladenen Stand
+  show().unmount();
+  publishShopAccess(null);
+  show();
+  await Promise.resolve();
+  expect(apiMock.get).not.toHaveBeenCalled();
+  act(() => publishShopAccess(true));
+  expect(await screen.findByTestId("shop-cart-count")).toHaveTextContent("2");
+  expect(apiMock.get).toHaveBeenCalledWith("/shop/cart");
 });

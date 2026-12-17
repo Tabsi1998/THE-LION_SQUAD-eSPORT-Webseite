@@ -127,6 +127,22 @@ async def test_the_shop_is_in_the_menu_only_for_people_who_may_see_it(flow):
 
 
 @pytest.mark.asyncio
+async def test_the_menu_tells_the_cart_whether_it_may_ask(flow):
+    """Der Warenkorb im Kopf fragt nur mit Zugang (#3134) - sonst stünde auf jeder Seite eine 404 in der Konsole."""
+    who = await people(flow)
+    flow.act_as(who["mitglied"])
+    answer = await flow.get("/api/nav")
+    assert answer.json()["shop"] is False, "Vorgabe „Aus“"
+    await stage(flow, "members")
+    answer = await flow.get("/api/nav")
+    assert answer.json()["shop"] is True
+    await flow.db.cms_nav.insert_one({"id": "main_nav", "items": [
+        {"key": "shop", "to": "/shop", "label": "Fanshop", "visible": False, "order": 7}]})
+    answer = await flow.get("/api/nav")
+    assert "shop" not in top_keys(answer) and answer.json()["shop"] is True, "ausgeblendeter Eintrag, Shop bleibt offen"
+
+
+@pytest.mark.asyncio
 async def test_a_shop_entry_hidden_in_the_editor_stays_hidden_and_an_old_menu_gets_it(flow):
     await stage(flow, "public")
     flow.act_as(None)
