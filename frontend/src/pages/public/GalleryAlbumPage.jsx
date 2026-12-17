@@ -180,7 +180,7 @@ export default function GalleryAlbumPage() {
           <div className="mt-6 flex flex-wrap gap-2">
             {sectionGroups.map((group) => (
               <a key={group.id} href={`#${sectionAnchor(group.section || { id: group.id })}`} className="tls-btn tls-btn--quiet inline-flex items-center gap-2 rounded-sm px-3 py-2 tls-type-label">
-                {group.title || "Medien"} <span className="text-white/35">{group.items.length}</span>
+                {group.title || "Medien"} <span className="text-quiet">{group.items.length}</span>
               </a>
             ))}
           </div>
@@ -267,7 +267,7 @@ function GalleryTile({ item, onDimensions }) {
           onLoad={(event) => onDimensions?.(item, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
         />
       ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white/35">
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-quiet">
           <Film className="w-9 h-9" />
           <span className="tls-type-label">Video</span>
         </div>

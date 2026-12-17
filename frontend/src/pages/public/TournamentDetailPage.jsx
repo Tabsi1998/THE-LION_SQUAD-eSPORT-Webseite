@@ -428,7 +428,7 @@ function TournamentDetailView() {
     primaryAction = <Link to={subPage("matches")} data-testid="tournament-schedule-link" className={`${primaryClass} tls-btn tls-btn--secondary`}>Spielplan</Link>;
   } else {
     primaryKey = "closed";
-    primaryAction = <button type="button" disabled data-testid="tournament-closed-btn" className={`${primaryClass} border border-white/10 text-white/35 cursor-not-allowed`}>{registration.label}</button>;
+    primaryAction = <button type="button" disabled data-testid="tournament-closed-btn" className={`${primaryClass} border border-white/10 text-quiet cursor-not-allowed`}>{registration.label}</button>;
   }
   // Nach dem Ende stehen die Teilnehmer nach ihrem Endplatz (geteilte Plätze gleich, Abnahme #1593), sonst nach Setzplatz
   // bzw. Anmeldung (#1330) - der Zustand verschiebt niemanden, nur Warteliste, Abgelehnte und Abgemeldete stehen am Ende.

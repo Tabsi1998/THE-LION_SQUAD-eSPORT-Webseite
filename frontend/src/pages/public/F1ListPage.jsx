@@ -111,7 +111,7 @@ function FastLapCard({ challenge: c }) {
             {c.start_date && <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-brand" /> Start {formatDate(c.start_date)}</span>}
           </div>
         </div>
-        <ChevronRight className="tls-card__arrow w-6 h-6 shrink-0 text-white/30" />
+        <ChevronRight className="tls-card__arrow w-6 h-6 shrink-0 text-quiet" />
       </div>
     </Link>
   );

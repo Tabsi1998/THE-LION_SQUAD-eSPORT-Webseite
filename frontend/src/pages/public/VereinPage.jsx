@@ -154,7 +154,7 @@ export default function VereinPage() {
                         <span className="tls-wrap block tls-type-label">{post.title}</span>
                         <span className="block tls-type-small text-white/45">{newsDate(post)}</span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-white/35 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
                     </Link>
                   ))}
                 </div>
@@ -169,7 +169,7 @@ export default function VereinPage() {
                   {albums.map((album) => (
                     <Link key={album.id} to={`/galerie/${album.slug}`} className="group min-w-0 rounded-sm overflow-hidden border border-white/10 bg-[#0A0A0A] hover:border-brand/45 transition" data-testid={`verein-album-${album.id}`}>
                       <span className="block aspect-video overflow-hidden">
-                        {album.cover_url ? <img src={resolveMediaUrl(album.cover_url)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" /> : <span className="flex h-full items-center justify-center"><ImageIcon className="w-6 h-6 text-white/15" /></span>}
+                        {album.cover_url ? <img src={resolveMediaUrl(album.cover_url)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" /> : <span className="flex h-full items-center justify-center"><ImageIcon className="w-6 h-6 text-quiet" /></span>}
                       </span>
                       <span className="tls-wrap block px-2 py-1.5 tls-type-label leading-snug">{album.title}</span>
                     </Link>
@@ -198,7 +198,7 @@ export default function VereinPage() {
                   {references.map((ref) => (
                     <Link key={ref.id} to={referenceHref(ref)} data-testid={`verein-reference-${ref.id}`} className="flex items-center gap-3 border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-brand/45 transition">
                       <span className="tls-wrap flex-1 font-bold tls-type-small">{ref.title || ref.name}</span>
-                      <ChevronRight className="w-4 h-4 text-white/35 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
                     </Link>
                   ))}
                 </div>

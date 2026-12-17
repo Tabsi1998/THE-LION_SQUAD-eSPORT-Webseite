@@ -255,7 +255,7 @@ export function SponsorOffer({ offer }) {
                     <td className="px-4 py-3 text-white/80">{row.label}</td>
                     {tiers.map((tier) => (
                       <td key={tier} className="px-4 py-3 text-center">
-                        {row.tiers.includes(tier) ? <Check className="inline w-4 h-4 text-brand" aria-label="ja" /> : <Minus className="inline w-4 h-4 text-white/20" aria-label="nein" />}
+                        {row.tiers.includes(tier) ? <Check className="inline w-4 h-4 text-brand" aria-label="ja" /> : <Minus className="inline w-4 h-4 text-quiet" aria-label="nein" />}
                       </td>
                     ))}
                   </tr>

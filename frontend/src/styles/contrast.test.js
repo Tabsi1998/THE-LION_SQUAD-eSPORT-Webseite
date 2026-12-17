@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 // Kontrast-Wächter (#2412, F18 aus dem Audit vom 06.10.): Weiß mit wenig Deckkraft liegt auf unserem Grund (#0A0A0A bis
@@ -18,10 +18,28 @@ const CHECKED = [
   "components/tls/NotificationRow.jsx",
 ];
 
+// Ganze Ordner (#2484): jede Datei darin, auch neue - die öffentliche Seite zuerst.
+const CHECKED_DIRS = ["pages/public"];
+
+function sourceFiles(rel) {
+  const full = path.join(process.cwd(), "src", rel);
+  return readdirSync(full).flatMap((name) => {
+    const child = `${rel}/${name}`;
+    if (statSync(path.join(full, name)).isDirectory()) return sourceFiles(child);
+    return /\.[jt]sx?$/.test(name) && !/\.(test|spec)\.[jt]sx?$/.test(name) ? [child] : [];
+  });
+}
+
+const FILES = [...CHECKED, ...CHECKED_DIRS.flatMap(sourceFiles)];
+
 // text-white/5 … text-white/44 (auch hinter hover:, placeholder: usw.) - ab 45 % reicht es auf dem dunkelsten Grund knapp.
 const TOO_FAINT = /(?:^|[\s"'`:])(?:placeholder:)?text-white\/(?:[1-9]|[1-3]\d|4[0-4])(?![\d])/g;
 
-test.each(CHECKED)("%s: kein Text unter WCAG AA (white/5 bis white/44)", (file) => {
+test("die Ordner-Liste findet Dateien (sonst prüft der Wächter nichts)", () => {
+  expect(FILES.length).toBeGreaterThan(CHECKED.length + 30);
+});
+
+test.each(FILES)("%s: kein Text unter WCAG AA (white/5 bis white/44)", (file) => {
   const text = readFileSync(path.join(process.cwd(), "src", file), "utf8");
   const found = (text.match(TOO_FAINT) || []).map((hit) => hit.trim());
   expect(found).toEqual([]);

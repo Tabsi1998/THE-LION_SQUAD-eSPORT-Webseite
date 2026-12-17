@@ -150,7 +150,7 @@ function Level({ block, data, leagueSlug, seasonSlug }) {
       <StandingTable block={block} kind={kind} columns={columns} testId={`${testId}-${kind}-table`} />
       <ul className="tls-overall-legend mt-2" aria-label="Zeichen der Tabelle">
         <li className="inline-flex items-center gap-1"><Crown className="h-3 w-3 text-[var(--tls-honor)]" aria-hidden="true" /> Staffelsieg (mit Zusatzpunkten)</li>
-        <li><span className="text-white/40 line-through">3</span> Streichergebnis</li>
+        <li><span className="text-quiet line-through">3</span> Streichergebnis</li>
         <li>– nicht dabei · ausg. ausgeschieden (0 Punkte)</li>
         {kind === "players" ? <li>Spieler bekommen die Punkte ihres Co-Teams, wenn sie mindestens ein Spiel gespielt haben.</li> : null}
       </ul>

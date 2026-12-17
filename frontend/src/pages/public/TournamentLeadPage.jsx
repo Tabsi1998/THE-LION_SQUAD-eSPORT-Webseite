@@ -431,7 +431,7 @@ export default function TournamentLeadPage() {
           </div>
         ) : null}
 
-        {!activeTab ? <div className="py-10 text-center text-white/40">Wird geladen …</div> : null}
+        {!activeTab ? <div className="py-10 text-center text-quiet">Wird geladen …</div> : null}
 
         {activeTab === "attention" ? (
           <div className="mt-5 space-y-3" data-testid="lead-attention">
@@ -470,7 +470,7 @@ export default function TournamentLeadPage() {
         <div className="mt-4 tls-type-small font-bold text-quiet">Zuerst, was fehlt · dann nach Station</div>
 
         <div className="mt-2 space-y-2" data-testid="lead-list">
-          {!data ? <div className="py-10 text-center text-white/40">Wird geladen …</div> : null}
+          {!data ? <div className="py-10 text-center text-quiet">Wird geladen …</div> : null}
           {data && shown.length === 0 ? <div className="rounded-sm border border-white/10 bg-[#121212] p-6 text-center text-white/50" data-testid="lead-empty">Hier ist gerade nichts offen.</div> : null}
           {shown.map((item) => <LeadRow key={item.id} item={item} onEnter={() => openEntry(item.id)} />)}
         </div>

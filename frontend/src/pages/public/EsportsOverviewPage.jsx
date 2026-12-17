@@ -203,7 +203,7 @@ function HubLink({ to, icon: Icon, title, text, badge = "", testId }) {
     <Link to={to} className="tls-card group rounded-sm border border-white/10 bg-[#121212] p-5" data-testid={testId}>
       <div className="flex items-start justify-between gap-4">
         <Icon className="h-6 w-6 text-brand" />
-        <ArrowRight className="h-4 w-4 text-white/25 transition group-hover:text-brand group-hover:translate-x-0.5" />
+        <ArrowRight className="h-4 w-4 text-quiet transition group-hover:text-brand group-hover:translate-x-0.5" />
       </div>
       <h2 className="mt-5 tls-type-section text-white">{title}</h2>
       <p className="mt-2 tls-type-body leading-relaxed text-white/55">{text}</p>
@@ -266,7 +266,7 @@ function CompactList({ title, items, empty, action }) {
               <div className="mt-1 truncate font-semibold text-white group-hover:text-brand">{item.title}</div>
               <ActivityMeta item={item} compact />
             </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-white/25 group-hover:text-brand" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-quiet group-hover:text-brand" />
           </Link>
         )) : (
           <div className="p-6 tls-type-small text-white/45">{empty}</div>

@@ -276,9 +276,9 @@ export default function EventLeadPage() {
             </div>
           </div>
           <label className="mt-3 flex items-center gap-2 rounded-sm border border-white/15 bg-[#121212] px-3 focus-within:border-brand">
-            <Search className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />
+            <Search className="w-4 h-4 shrink-0 text-quiet" aria-hidden="true" />
             <span className="sr-only">Name suchen</span>
-            <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" autoComplete="off" className="min-h-[48px] w-full bg-transparent text-base text-white outline-none placeholder:text-white/35" data-testid="event-lead-search" />
+            <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" autoComplete="off" className="min-h-[48px] w-full bg-transparent text-base text-white outline-none placeholder:text-quiet" data-testid="event-lead-search" />
           </label>
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group" aria-label="Filter" data-testid="event-lead-filters">
             {LEAD_FILTERS.map(([key, label]) => (
@@ -304,7 +304,7 @@ export default function EventLeadPage() {
               </div>
             ) : null}
             <div className="space-y-2" data-testid="event-lead-list">
-              {!data ? <div className="py-10 text-center text-white/40">Wird geladen …</div> : null}
+              {!data ? <div className="py-10 text-center text-quiet">Wird geladen …</div> : null}
               {data && shown.length === 0 ? (
                 <div className="rounded-sm border border-white/10 bg-[#121212] p-6 text-center text-white/50" data-testid="event-lead-empty">
                   {query ? `Niemand mit „${query}“ in dieser Liste.` : filter === "open" && counts.expected ? "Alle sind da." : "Hier steht gerade niemand."}
