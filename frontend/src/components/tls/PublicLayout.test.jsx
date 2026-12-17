@@ -33,6 +33,7 @@ for (const [path, name] of [
 vi.mock("@/components/tls/UserMenu", () => ({ UserMenu: () => <button type="button" data-testid="nav-user">NeonFalke</button> }));
 
 const { PublicLayout } = await import("./PublicLayout");
+const { closeFrameMenus } = await import("@/lib/mobileMenu");
 
 function renderLayout() {
   return render(
@@ -47,6 +48,9 @@ beforeEach(() => {
   seasonState.seasons = [{ key: "snow", effective: "normal" }];
   seasonState.setPreference.mockClear();
 });
+
+// Das Handy-Menü teilt seinen Zustand über alle Kopfleisten (#1324) - ohne Zurücksetzen stünde es im nächsten Fall schon offen.
+afterEach(() => closeFrameMenus());
 
 test("Logo: Schriftzug bis 1023 und ab 1440 px, dazwischen der Löwenkopf - der Rahmen schrumpft nie", () => {
   renderLayout();
