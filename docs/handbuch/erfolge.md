@@ -165,7 +165,7 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   „Push einschalten“ statt „29/30 · Noch 1“. Ein Tag zählt nur, wenn die Anfrage wirklich aus einer Sitzung der App kommt.
 - **Mitgliedskarte:** zählt, sobald ein Mitglied seine gültige Karte öffnet – in der App unter **Verein → Karte** oder auf der
   Website unter **Meine Mitgliedschaft**. Einmal reicht. **Rückwirkend** zählt ein Kartenscan beim Einlass einer
-  Generalversammlung. „Zu Google Wallet hinzufügen“ zählt auch – dafür ist die Karte ohnehin offen.
+  Generalversammlung. „Zu Google Wallet hinzufügen“ und „Zu Apple Wallet hinzufügen“ zählen auch – dafür ist die Karte ohnehin offen.
 - **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
   rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
 - **Verirrt, aber flink** (Community, seit Dezember 2026, #3018): angemeldet im Mini-Spiel Löwen-Sprung auf der 404-Seite eine
