@@ -15,7 +15,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 // Bestätigung in der Seite. Ein Bestätigen gibt es hier nicht.
 
 const BASE = "/admin/shop/test-drafts";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-hidden disabled:opacity-50";
 const STEPS = [
   { key: "product", label: "Produkt" },
   { key: "variant", label: "Variante" },
@@ -203,7 +203,7 @@ function Deviations({ draft }) {
       </p>
       <ul className="divide-y divide-white/5 border border-white/10 rounded-sm">
         {rows.map((row, index) => (
-          <li key={`${row.label}-${index}`} className={`tls-reveal grid gap-1 p-2 tls-type-small sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] sm:items-center ${row.level === "error" ? "bg-warn/15" : row.level === "warn" ? "bg-white/[0.04]" : ""}`}
+          <li key={`${row.label}-${index}`} className={`tls-reveal grid gap-1 p-2 tls-type-small sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] sm:items-center ${row.level === "error" ? "bg-warn/15" : row.level === "warn" ? "bg-white/4" : ""}`}
             style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }} data-testid="shop-test-draft-deviation" data-level={row.level}>
             <span className="text-white/80 font-bold">{row.label}</span>
             <span className="text-white/60 break-all min-w-0">

@@ -390,7 +390,7 @@ export default function TournamentLeadPage() {
       <section className={`${activeTab === "cockpit" ? "max-w-3xl lg:max-w-6xl" : "max-w-3xl"} mx-auto px-4 sm:px-6 py-8 pb-28`} data-testid="lead-page">
         <Breadcrumbs items={tournamentCrumbs(data?.tournament, trail, { tournamentUrl, current: { label: "Turnierleitung" } })} className="mb-4" />
         <div className="tls-type-label text-brand">Turnierleitung</div>
-        <h1 className="mt-1 tls-type-title [overflow-wrap:anywhere]">{data?.tournament?.title || "…"}</h1>
+        <h1 className="mt-1 tls-type-title wrap-anywhere">{data?.tournament?.title || "…"}</h1>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-1 border-b border-white/10" role="tablist" aria-label="Turnierleitung" data-testid="lead-tabs">
           {[...(queue ? [["cockpit", "Cockpit", Gauge]] : []), ["attention", <><span className={compactTabs ? "hidden sm:inline" : ""}>Braucht </span>Aufmerksamkeit ({cases})</>, AlertTriangle], ...(canCheckIn ? [["checkin", "Check-in", UserCheck]] : []), ...(queue ? [["stations", "Stationen", MonitorPlay]] : []), ["results", "Ergebnisse", ClipboardCheck], ...(canNotice ? [["notice", "Hinweis", Megaphone]] : [])].map(([key, label, Icon]) => (
@@ -560,14 +560,14 @@ function DrawCard({ card, offset = 0, highlighted, busy, onDraw }) {
   }, []);
   const names = card.pot || [];
   return (
-    <div id={`fall-${card.id}`} tabIndex={-1} className={`outline-none rounded-sm border bg-surface-1 p-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : "border-brand/45"}`} data-testid={`lead-draw-${card.group}`}>
+    <div id={`fall-${card.id}`} tabIndex={-1} className={`outline-hidden rounded-sm border bg-surface-1 p-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : "border-brand/45"}`} data-testid={`lead-draw-${card.group}`}>
       <div className="flex items-center gap-3">
         <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-sm border border-brand/40 text-brand" aria-hidden="true">
           <Shuffle className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="tls-type-small font-bold text-white">Auslosung bereit · {card.pot_size} {card.pot_size === 1 ? "Name" : "Namen"}</div>
-          <div className="tls-type-small text-white/55 [overflow-wrap:anywhere]">{card.stage_name ? `${card.stage_name} · ` : ""}{drawTargetText(card)}</div>
+          <div className="tls-type-small text-white/55 wrap-anywhere">{card.stage_name ? `${card.stage_name} · ` : ""}{drawTargetText(card)}</div>
           <div className="tls-type-small text-brand" data-testid={`lead-draw-countdown-${card.group}`}>{drawCountdown(card, serverNow(offset, tick))}</div>
         </div>
         {card.can_draw ? (
@@ -577,7 +577,7 @@ function DrawCard({ card, offset = 0, highlighted, busy, onDraw }) {
       {names.length ? (
         <ul className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-3" aria-label="Im Topf" data-testid={`lead-draw-pot-${card.group}`}>
           {names.map((name, index) => (
-            <li key={`${name}-${index}`} className="max-w-full rounded-sm border border-white/10 bg-white/[0.04] px-2 py-1 tls-type-small text-white/85 [overflow-wrap:anywhere]">{name}</li>
+            <li key={`${name}-${index}`} className="max-w-full rounded-sm border border-white/10 bg-white/4 px-2 py-1 tls-type-small text-white/85 wrap-anywhere">{name}</li>
           ))}
         </ul>
       ) : null}
@@ -607,7 +607,7 @@ function movedText(done, where) {
 function AttentionRow({ item, highlighted, busy, canEnter, conflict = false, moving, stations, onEnter, onMove, onMoveTo, onNoShow }) {
   const bad = item.kind === "station_broken";
   return (
-    <div id={`fall-${item.id}`} tabIndex={-1} className={`outline-none rounded-sm border bg-[#121212] p-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : bad ? "border-warn/45" : "border-white/15"}`} data-testid={`lead-case-${item.id}`}>
+    <div id={`fall-${item.id}`} tabIndex={-1} className={`outline-hidden rounded-sm border bg-[#121212] p-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : bad ? "border-warn/45" : "border-white/15"}`} data-testid={`lead-case-${item.id}`}>
       <div className="flex items-center gap-3">
         <div className={`flex h-12 w-14 shrink-0 items-center justify-center rounded-sm border text-center tls-type-label leading-tight ${bad ? "border-warn/50 text-warn" : "border-brand/40 text-brand"}`}>
           {item.station_text ? item.station_text.split(" · ")[0] : "ohne Station"}
@@ -632,7 +632,7 @@ function AttentionRow({ item, highlighted, busy, canEnter, conflict = false, mov
       {item.action === "no_show" && !conflict ? (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3" data-testid={`lead-no-show-${item.id}`}>
           {(item.participants || []).map((side) => (
-            <button key={side.registration_id} type="button" disabled={busy} onClick={() => onNoShow({ action: "confirm", registration_id: side.registration_id })} className="tls-btn tls-btn--secondary min-h-[44px] min-w-0 max-w-full px-3 py-2 rounded-sm text-left tls-type-small font-bold [overflow-wrap:anywhere]" data-testid={`lead-no-show-${side.registration_id}`}>
+            <button key={side.registration_id} type="button" disabled={busy} onClick={() => onNoShow({ action: "confirm", registration_id: side.registration_id })} className="tls-btn tls-btn--secondary min-h-[44px] min-w-0 max-w-full px-3 py-2 rounded-sm text-left tls-type-small font-bold wrap-anywhere" data-testid={`lead-no-show-${side.registration_id}`}>
               {side.name} nicht erschienen
             </button>
           ))}
@@ -684,7 +684,7 @@ function LeadRow({ item, onEnter }) {
       ) : item.can_enter ? (
         <button type="button" onClick={onEnter} className="tls-btn tls-btn--primary shrink-0 min-h-[44px] px-4 py-2 rounded-sm tls-type-label" data-testid={`lead-enter-${item.id}`}>Eintragen</button>
       ) : item.conflict ? (
-        <span className="shrink-0 max-w-[9rem] text-right tls-type-small leading-snug text-white/55" data-testid={`lead-conflict-${item.id}`}>Selbst beteiligt – entscheidet jemand anderes</span>
+        <span className="shrink-0 max-w-36 text-right tls-type-small leading-snug text-white/55" data-testid={`lead-conflict-${item.id}`}>Selbst beteiligt – entscheidet jemand anderes</span>
       ) : null}
     </div>
   );

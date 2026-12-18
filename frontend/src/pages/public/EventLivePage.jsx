@@ -226,7 +226,7 @@ function MatchCard({ match, stationMap, featured = false }) {
             <span>{match.tournament?.title || "Turnier"}</span>
             <span>{match.groupLabel}</span>
           </div>
-          <h2 className="mt-2 tls-type-section leading-tight break-words">{match.labels.join(" vs. ") || "Teilnehmer offen"}</h2>
+          <h2 className="mt-2 tls-type-section leading-tight wrap-break-word">{match.labels.join(" vs. ") || "Teilnehmer offen"}</h2>
         </div>
         <span className="shrink-0 rounded-sm border border-brand/35 px-2 py-1 tls-type-label text-brand">{matchScheduleStatusText(match)}</span>
       </div>

@@ -19,7 +19,7 @@ import ShopTabs from "./ShopTabs";
 // der Fläche, Auflösung eines Rastermotivs und kleinste Breite. Prüfen und speichern tut der Server (mit Protokoll).
 
 const PATH = "/admin/shop/print-presets";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-hidden disabled:opacity-50";
 const SMALL_BTN = "tls-btn tls-btn--secondary min-h-9 px-3 tls-type-label rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const QUIET_BTN = "tls-btn tls-btn--quiet min-h-9 px-2 tls-type-small rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const KIND_TITLES = { motif: "Vorgaben für Motive", text: "Vorgaben für Gamertag, Vereinsnummer und festen Text" };
@@ -315,7 +315,7 @@ export default function AdminShopPresetsPage() {
           </Section>
         )}
 
-        <div className="sticky bottom-0 z-10 border border-white/10 bg-[#121212]/95 backdrop-blur rounded-sm p-3 space-y-2" data-testid="shop-presets-save-bar">
+        <div className="sticky bottom-0 z-10 border border-white/10 bg-[#121212]/95 backdrop-blur-sm rounded-sm p-3 space-y-2" data-testid="shop-presets-save-bar">
           {checked.problems.map((text) => <p key={text} className="tls-type-small text-warn" role="alert">{text}</p>)}
           {checked.lost.length > 0 && (
             <p className="tls-type-small text-warn inline-flex items-start gap-1" role="status" data-testid="shop-presets-lost-sets">
@@ -327,7 +327,7 @@ export default function AdminShopPresetsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="shop-presets-reason">Grund (optional)</label>
             <input id="shop-presets-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} disabled={saving}
-              placeholder="Grund (optional, kommt ins Protokoll)" className={`${INPUT} mt-0 flex-1 min-w-[12rem]`} data-testid="shop-presets-reason" />
+              placeholder="Grund (optional, kommt ins Protokoll)" className={`${INPUT} mt-0 flex-1 min-w-48`} data-testid="shop-presets-reason" />
             <button type="button" disabled={saving || !checked.changed} onClick={() => { setDrafts(draftsOf(data)); setServerError(""); }} className={QUIET_BTN} data-testid="shop-presets-discard">
               Verwerfen
             </button>

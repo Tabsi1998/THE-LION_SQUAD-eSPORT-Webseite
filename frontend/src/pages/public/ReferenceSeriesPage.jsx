@@ -64,7 +64,7 @@ function Calendar({ rounds, originals, profile }) {
         <ol className="mt-4 divide-y divide-white/5 border-y border-white/10">
           {rounds.map((round) => (
             <li key={round.id} className="py-3 flex items-start gap-3" data-testid="series-page-round" data-state={round.state}>
-              <span className={`min-w-12 shrink-0 whitespace-nowrap font-black tabular-nums ${round.kind === "final" ? "text-[var(--tls-honor)]" : "text-white/80"}`}>{roundLabel(round)}</span>
+              <span className={`min-w-12 shrink-0 whitespace-nowrap font-black tabular-nums ${round.kind === "final" ? "text-(--tls-honor)" : "text-white/80"}`}>{roundLabel(round)}</span>
               <span className="min-w-0 flex-1">
                 <span className={`block tls-type-small tabular-nums ${round.state === "cancelled" ? "text-white/45" : "text-white"}`}>{roundWhen(round, { open: OPEN_ROUND })}</span>
                 {places ? (round.title || round.venue || round.country_code) && (

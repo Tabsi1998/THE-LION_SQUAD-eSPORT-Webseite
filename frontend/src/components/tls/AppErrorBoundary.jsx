@@ -52,7 +52,7 @@ function TechnicalDetails({ error, report, canSeeLogs }) {
         Technische Angaben (für Admins)
       </summary>
       <div className="border-t border-white/10 px-3 py-3 space-y-3">
-        <pre className="whitespace-pre-wrap break-words font-mono tls-type-small text-white/70" data-testid="page-error-technical">{text}</pre>
+        <pre className="whitespace-pre-wrap wrap-break-word font-mono tls-type-small text-white/70" data-testid="page-error-technical">{text}</pre>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"

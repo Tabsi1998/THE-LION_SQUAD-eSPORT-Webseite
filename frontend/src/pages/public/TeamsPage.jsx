@@ -173,7 +173,7 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
         ) : (
           <div className="w-full h-full bg-grid-dense" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#121212] via-[#121212]/20 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-[#121212] via-[#121212]/20 to-transparent" />
       </div>
       <div className="relative -mt-8 p-5">
         <div className="flex items-center gap-4">
@@ -465,7 +465,7 @@ function TeamDetail({ id }) {
       )}
       {showTrophies ? (
         // Reiter wie im Profil: schlichte Knöpfe ohne Tab-Rollen (einheitlich, Review #2425).
-        <div className="border-b border-white/10 sticky top-0 bg-[#0A0A0A]/95 backdrop-blur-sm z-20" data-testid="team-tabs">
+        <div className="border-b border-white/10 sticky top-0 bg-[#0A0A0A]/95 backdrop-blur-xs z-20" data-testid="team-tabs">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 tls-swipe">
             {[["overview", "Übersicht"], ["trophies", `Trophäen${trophies.length ? ` (${trophies.length})` : ""}`]].map(([key, label]) => (
               <button key={key} type="button" onClick={() => setTab(key)} data-testid={`team-tab-${key}`}
@@ -845,7 +845,7 @@ function TeamLevelPanel({ info }) {
       <div className="mt-3 h-2.5 bg-black/50 border border-white/10 rounded-full overflow-hidden">
         <div
           data-testid="team-level-progress"
-          className="h-full bg-gradient-to-r from-brand to-[#75D2FC] rounded-full transition-all duration-700"
+          className="h-full bg-linear-to-r from-brand to-[#75D2FC] rounded-full transition-all duration-700"
           style={{ width: `${info.progress || 0}%` }}
         />
       </div>

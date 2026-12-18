@@ -159,7 +159,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
           enterKeyHint="search"
           autoComplete="off"
           placeholder={board.team_mode ? "Team, Kürzel oder Mitglied suchen" : "Name oder Spielname suchen"}
-          className="min-h-[48px] w-full rounded-sm border border-white/10 bg-surface-0 py-3 pl-10 pr-3 text-base text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+          className="min-h-[48px] w-full rounded-sm border border-white/10 bg-surface-0 py-3 pl-10 pr-3 text-base text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-hidden"
           data-testid="lead-checkin-search"
         />
       </label>
@@ -274,7 +274,7 @@ function TeamMembers({ row }) {
         <div key={group.key} className="mt-1.5 flex flex-wrap items-center gap-1">
           {group.label ? <span className="mr-0.5 tls-type-label text-quiet">{group.label}</span> : null}
           {group.members.map((member) => (
-            <span key={member.id} className={`max-w-full rounded-sm border px-1.5 py-0.5 tls-type-small [overflow-wrap:anywhere] ${member.present ? "border-ok/40 text-white/85" : "border-white/10 text-white/50"}`}>
+            <span key={member.id} className={`max-w-full rounded-sm border px-1.5 py-0.5 tls-type-small wrap-anywhere ${member.present ? "border-ok/40 text-white/85" : "border-white/10 text-white/50"}`}>
               {member.present ? <span className="sr-only">da: </span> : null}{member.name}{member.leader ? " (Leitung)" : ""}
             </span>
           ))}
@@ -302,7 +302,7 @@ function RowQuestion({ row, kind, title, text, confirmLabel, confirmTone, onConf
       className="tls-lead-ask mt-3 rounded-sm border border-warn/40 bg-warn/[0.07] p-3"
       data-testid={`lead-checkin-${kind}-${row.id}`}
     >
-      <p id={`lead-checkin-${kind}-text-${row.id}`} className="tls-type-body text-white/85 [overflow-wrap:anywhere]">
+      <p id={`lead-checkin-${kind}-text-${row.id}`} className="tls-type-body text-white/85 wrap-anywhere">
         <span className="font-bold text-white">{title}</span> {text}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
@@ -319,7 +319,7 @@ export function CheckinRow({ row, status, saving, fresh, asking = false, full = 
   const at = here && row.checked_in_at ? formatClock(row.checked_in_at) : "";
   return (
     <li
-      className={`tls-lead-checkin-row rounded-sm border p-3 ${here ? "border-ok/45 bg-ok/[0.06]" : gone ? "border-warn/30 bg-surface-1" : "border-white/10 bg-surface-1"}`}
+      className={`tls-lead-checkin-row rounded-sm border p-3 ${here ? "border-ok/45 bg-ok/6" : gone ? "border-warn/30 bg-surface-1" : "border-white/10 bg-surface-1"}`}
       data-testid={`lead-checkin-row-${row.id}`}
       data-status={status}
     >
@@ -329,10 +329,10 @@ export function CheckinRow({ row, status, saving, fresh, asking = false, full = 
           {here ? <CheckMark draw={fresh} /> : null}
         </Glow>
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-white [overflow-wrap:anywhere]">
+          <div className="font-bold text-white wrap-anywhere">
             {row.team_tag ? <span className="mr-1 text-brand">[{row.team_tag}]</span> : null}{row.name}
           </div>
-          {row.ingame_name ? <div className="tls-type-small text-white/50 [overflow-wrap:anywhere]">{row.ingame_name}</div> : null}
+          {row.ingame_name ? <div className="tls-type-small text-white/50 wrap-anywhere">{row.ingame_name}</div> : null}
           {here ? <div className="tls-type-label text-ok">Da{at ? ` · ${at}` : ""}</div> : null}
           <StatusChips row={row} status={status} />
         </div>
@@ -342,11 +342,11 @@ export function CheckinRow({ row, status, saving, fresh, asking = false, full = 
           </button>
         ) : status === "pending" ? (
           // Freigabe offen (Review M3): erst freigeben - die Freigabe prüft Platz und Startgeld. Abhaken geht danach.
-          <a href={adminUrl} className="tls-btn tls-btn--secondary tls-lead-tap inline-flex min-h-[48px] max-w-[9rem] shrink-0 items-center rounded-sm px-3 text-center tls-type-label leading-tight" data-testid={`lead-checkin-approve-${row.id}`}>
+          <a href={adminUrl} className="tls-btn tls-btn--secondary tls-lead-tap inline-flex min-h-[48px] max-w-36 shrink-0 items-center rounded-sm px-3 text-center tls-type-label leading-tight" data-testid={`lead-checkin-approve-${row.id}`}>
             Erst freigeben
           </a>
         ) : (
-          <button type="button" disabled={saving} onClick={() => onStatus("checked_in")} className="tls-btn tls-btn--primary tls-lead-tap min-h-[48px] min-w-[5.5rem] shrink-0 rounded-sm px-4 tls-type-small font-black uppercase tracking-wider" data-testid={`lead-checkin-here-${row.id}`} aria-label={`${row.name} ist da`}>
+          <button type="button" disabled={saving} onClick={() => onStatus("checked_in")} className="tls-btn tls-btn--primary tls-lead-tap min-h-[48px] min-w-22 shrink-0 rounded-sm px-4 tls-type-small font-black uppercase tracking-wider" data-testid={`lead-checkin-here-${row.id}`} aria-label={`${row.name} ist da`}>
             Da
           </button>
         )}

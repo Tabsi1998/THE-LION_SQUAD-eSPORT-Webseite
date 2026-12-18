@@ -25,7 +25,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 import { KIND_FIXED_HINT, PARTICIPANT_OPTIONS, SOLO, TEAM, gameAllowsSolo, isSoloLeague, participantKind, participantLabel } from "@/lib/leagueParticipants";
 
 const STATUS_TEXT = SEASON_STATUS_TEXT;
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const ICON_DANGER = ICON_BUTTON.replace("hover:text-brand", "hover:text-live");
 const STEPS = [
   "Liga je Spiel anlegen – mit Co-Teams oder Spielern",
@@ -39,7 +39,7 @@ function FixedField({ label, value, hint, testId }) {
   return (
     <div className="min-w-0" data-testid={testId}>
       <div className="tls-type-label text-white/60 mb-1.5">{label}</div>
-      <div className="w-full rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 text-white/80">{value}</div>
+      <div className="w-full rounded-sm border border-white/10 bg-white/3 px-3 py-2 text-white/80">{value}</div>
       {hint ? <div className="mt-1 tls-type-small text-white/45">{hint}</div> : null}
     </div>
   );
@@ -263,15 +263,15 @@ export default function AdminLeaguesPage() {
 
       <div className="space-y-6">
         {leagues.map((league) => (
-          <section key={league.id} id={leagueAnchorId(league.id)} tabIndex={-1} className="scroll-mt-24 border border-white/10 rounded-sm bg-[#121212] focus:outline-none focus-visible:ring-1 focus-visible:ring-brand" data-testid={`league-${league.slug}`} aria-label={league.name}>
+          <section key={league.id} id={leagueAnchorId(league.id)} tabIndex={-1} className="scroll-mt-24 border border-white/10 rounded-sm bg-[#121212] focus:outline-hidden focus-visible:ring-1 focus-visible:ring-brand" data-testid={`league-${league.slug}`} aria-label={league.name}>
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3" style={accentStyle(league.accent_color)}>
               <LeagueEmblem src={league.emblem_url} size={40} testId={`league-emblem-${league.slug}`} />
               <div className="min-w-0 flex-1">
-                <h2 className="tls-type-section break-words">{league.name}</h2>
+                <h2 className="tls-type-section wrap-break-word">{league.name}</h2>
                 <p className="tls-type-small text-white/55" data-testid={`league-head-${league.slug}`}>
                   {league.game_name || "Spiel fehlt"} · {participantLabel(league)} · /liga/{league.slug}{league.status === "archived" ? " · archiviert" : ""}
                 </p>
-                {league.description ? <p className="mt-1 tls-type-small text-white/60 break-words">{league.description}</p> : null}
+                {league.description ? <p className="mt-1 tls-type-small text-white/60 wrap-break-word">{league.description}</p> : null}
               </div>
               <div className="flex flex-wrap items-center gap-1">
                 {can(league, "manage") ? (
@@ -311,7 +311,7 @@ export default function AdminLeaguesPage() {
                 {league.seasons.map((season) => (
                   <li key={season.id}>
                     <Link to={`/admin/leagues/seasons/${season.id}`} data-testid={`season-link-${season.slug}`}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-white/3 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-white">{season.name}</span>
                         <span className="block tls-type-small text-white/55">

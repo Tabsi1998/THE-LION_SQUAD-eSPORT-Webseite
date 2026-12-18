@@ -35,12 +35,12 @@ export function OnsiteTournamentView({ tournament: t, user, loading = false, err
       {cover ? (
         <div className="absolute inset-0" aria-hidden="true">
           <img src={resolveMediaUrl(cover)} alt="" width="1200" height="600" loading="eager" decoding="async" className="w-full h-full object-cover opacity-15" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/40 via-[#0A0A0A]/85 to-[#0A0A0A]" />
+          <div className="absolute inset-0 bg-linear-to-b from-[#0A0A0A]/40 via-[#0A0A0A]/85 to-[#0A0A0A]" />
         </div>
       ) : null}
       <div className="relative max-w-xl mx-auto px-4 sm:px-6 pt-10 pb-12">
         <NoticeBanner items={notices} className="mb-6" />
-        <h1 className="tls-type-title leading-[0.95] break-words [text-wrap:balance]" data-testid="tournament-title">
+        <h1 className="tls-type-title leading-[0.95] wrap-break-word text-balance" data-testid="tournament-title">
           {t.title}
         </h1>
 
@@ -104,7 +104,7 @@ function Fact({ icon: Icon, label, children, testId }) {
       <dt className="flex w-24 shrink-0 items-center gap-2 tls-type-label text-white/55">
         <Icon className="w-3.5 h-3.5 self-center" aria-hidden="true" /> {label}
       </dt>
-      <dd className="min-w-0 tls-type-card text-white break-words" data-testid={testId}>{children}</dd>
+      <dd className="min-w-0 tls-type-card text-white wrap-break-word" data-testid={testId}>{children}</dd>
     </div>
   );
 }

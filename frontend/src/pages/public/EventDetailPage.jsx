@@ -130,7 +130,7 @@ function EventDaysBlock({ schedule }) {
               <div className="mt-1 tls-type-card">{day.label}</div>
               <div className="tls-type-small text-white/80 inline-flex items-center gap-2"><Clock className="w-4 h-4 text-[#9F7AEA] shrink-0" /> {day.time_label}{day.ends_next_day ? " (bis in den nächsten Morgen)" : ""}</div>
               {day.door && <div className="tls-type-small text-white/50">Einlass {day.door}</div>}
-              {day.title && <div className="mt-2 tls-type-small text-white/90 break-words">{day.title}</div>}
+              {day.title && <div className="mt-2 tls-type-small text-white/90 wrap-break-word">{day.title}</div>}
               {day.location_name && <div className="mt-1 tls-type-small text-white/55 inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0" /> {day.location_name}</div>}
             </li>
           );
@@ -337,16 +337,16 @@ function EventHeader({ e, notices = [] }) {
               {/* Teilen (#1154): oben rechts; interne Events öffnen sich nur für Mitglieder. */}
               <ShareButton kind="event" id={e.slug || e.id} title={e.name} start={e.start_date} end={e.end_date} className="ml-auto" />
             </div>
-            <h1 className="mt-3 tls-type-title leading-tight break-words">{e.name}</h1>
+            <h1 className="mt-3 tls-type-title leading-tight wrap-break-word">{e.name}</h1>
             {/* Unter-Event (#2663): der Weg zurück zum Haupt-Event - nur, wenn die Person es sehen darf. */}
             <EventPartOf parent={e.parent_event} className="mt-2" />
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 tls-type-small text-white/70 min-w-0">
               {e.schedule?.multi_day
-                ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-days-summary"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words">{[e.schedule.label, e.schedule.now?.state !== "after" && e.schedule.now?.text].filter(Boolean).join(" · ")}</span></span>
-                : e.start_date && <span className="inline-flex min-w-0 items-center gap-2"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words"><When value={e.start_date} /></span></span>}
+                ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-days-summary"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 wrap-break-word">{[e.schedule.label, e.schedule.now?.state !== "after" && e.schedule.now?.text].filter(Boolean).join(" · ")}</span></span>
+                : e.start_date && <span className="inline-flex min-w-0 items-center gap-2"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 wrap-break-word"><When value={e.start_date} /></span></span>}
               {activeSites(e.locations).length > 1
                 ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-location-count"><MapPin className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span>{activeSites(e.locations).length} Standorte</span></span>
-                : (e.location || e.city) && <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words">{e.location || e.city}</span></span>}
+                : (e.location || e.city) && <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 wrap-break-word">{e.location || e.city}</span></span>}
             </div>
           </div>
         </div>
@@ -452,7 +452,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
           <div className="inline-flex items-center gap-2 tls-type-label text-quiet">
             <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> Event abgesagt
           </div>
-          <p className="mt-1 tls-type-small text-white/80 break-words">{cancelled}</p>
+          <p className="mt-1 tls-type-small text-white/80 wrap-break-word">{cancelled}</p>
         </div>
       )}
 
@@ -579,9 +579,9 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
             {e.highlights.map((highlight) => {
               const Icon = HIGHLIGHT_ICON_COMPONENTS[highlight.icon] || Star;
               return (
-                <li key={`${highlight.icon}-${highlight.text}`} className="flex items-center gap-2.5 rounded-sm bg-white/[0.04] px-3 py-2.5 min-w-0">
+                <li key={`${highlight.icon}-${highlight.text}`} className="flex items-center gap-2.5 rounded-sm bg-white/4 px-3 py-2.5 min-w-0">
                   <Icon className="w-4 h-4 text-[#9F7AEA] shrink-0" aria-hidden="true" />
-                  <span className="tls-type-small font-bold text-white/90 break-words">{highlight.text}</span>
+                  <span className="tls-type-small font-bold text-white/90 wrap-break-word">{highlight.text}</span>
                 </li>
               );
             })}
@@ -701,7 +701,7 @@ function WhatsOnRow({ row, accessToken }) {
         </span>
         <Icon className={`w-4 h-4 shrink-0 ${row.kind === "fastlap" ? "text-[#2DD4BF]" : "text-brand"}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="tls-card__title block tls-type-card leading-tight break-words">{row.title}</span>
+          <span className="tls-card__title block tls-type-card leading-tight wrap-break-word">{row.title}</span>
           {/* Ecken-Klammern (#1316): deine Karte trägt Winkel, Fläche und „Du“. */}
           <span className="flex min-w-0 items-center gap-2 tls-type-small text-white/55">
             {row.mine && !saysYou(row.mine.label) ? <span className="tls-you-tag" data-testid="event-row-you">Du</span> : null}
@@ -896,7 +896,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
             </div>
           )}
           {own.status === "waitlist" && offer && <div className="mt-1 tls-type-small text-white/45">Bezahlt wird erst, wenn du nachrückst.</div>}
-          {own.note && <div className="mt-2 tls-type-small text-white/65 break-words" data-testid="event-own-note"><span className="text-white/45">Dein Hinweis: </span>{own.note}</div>}
+          {own.note && <div className="mt-2 tls-type-small text-white/65 wrap-break-word" data-testid="event-own-note"><span className="text-white/45">Dein Hinweis: </span>{own.note}</div>}
           {/* Deine Begleitung (#2615): Namen, Stand und persönlicher Link - nur hier, nie in der öffentlichen Liste. */}
           <EventCompanionList event={event} own={own} onChanged={onChanged} />
           {/* Selbst ändern (#2113, L-A3): Begleitpersonen und Hinweis, solange der Server es erlaubt. */}
@@ -937,7 +937,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
             </fieldset>
           )}
           {waitlisted && (
-            <div className="border border-white/15 bg-white/[0.04] rounded-sm p-3 tls-type-small text-white/85" data-testid="event-waitlist-note">
+            <div className="border border-white/15 bg-white/4 rounded-sm p-3 tls-type-small text-white/85" data-testid="event-waitlist-note">
               {waitlisted}{quote && !quote.free ? " Bezahlt wird erst, wenn du nachrückst." : ""}
             </div>
           )}

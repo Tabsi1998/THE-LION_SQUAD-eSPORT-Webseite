@@ -111,7 +111,7 @@ export default function AdminDocumentsPage() {
                 <div className="min-w-0">
                   <div className="font-bold text-white flex items-center gap-1.5">
                     {d.pinned && <Pin className="w-3 h-3 shrink-0 text-white" />}
-                    <span className="break-words">{d.title}</span>
+                    <span className="wrap-break-word">{d.title}</span>
                   </div>
                   <div className="tls-type-small text-white/50 tls-wrap">{d.original_filename}</div>
                 </div>

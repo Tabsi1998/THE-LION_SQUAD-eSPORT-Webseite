@@ -177,6 +177,6 @@ test("kompakte Kopfzeile: Menüpunkte zwischen 1024 und 1439 px enger", async ()
     const link = screen.getByTestId(`nav-${key}`);
     expect(link.className).toMatch(/(^|\s)px-4(\s|$)/);
     expect(link.className).toMatch(/(^|\s)lg:px-1\.5(\s|$)/);
-    expect(link.className).toMatch(/(^|\s)min-\[1440px\]:px-4(\s|$)/);
+    expect(link.className).toMatch(/(^|\s)wide:px-4(\s|$)/);
   }
 });

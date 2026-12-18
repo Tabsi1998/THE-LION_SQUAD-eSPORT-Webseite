@@ -8,7 +8,7 @@ import { formatWhen } from "@/lib/datetime";
 // Vergleich; Bestellungen hängen nicht daran (sie frieren ihre Druckdateien selbst ein).
 
 const BASE = "/admin/shop/products";
-const SELECT = "mt-1 w-full sm:w-auto min-h-10 bg-black/40 border border-white/15 rounded-sm px-2 tls-type-small focus:border-brand outline-none disabled:opacity-50";
+const SELECT = "mt-1 w-full sm:w-auto min-h-10 bg-black/40 border border-white/15 rounded-sm px-2 tls-type-small focus:border-brand outline-hidden disabled:opacity-50";
 
 function versionLabel(row) {
   return `Fassung ${row.version} · bis ${formatWhen(row.replaced_at, { relative: false })} · ${row.cause_label}`;

@@ -33,7 +33,7 @@ export function vetoMisfit(form, stepSeconds) {
 
 function Kind({ label, hint, checked, onChange, testId, disabled = false, children }) {
   return (
-    <div className="rounded-sm border border-white/10 bg-white/[0.02] p-3" data-testid={`${testId}-box`}>
+    <div className="rounded-sm border border-white/10 bg-white/2 p-3" data-testid={`${testId}-box`}>
       <CheckField label={label} hint={hint} checked={checked} onChange={onChange} testId={testId} disabled={disabled} className="min-h-[44px]" />
       {children ? <div className="mt-2 pl-6">{children}</div> : null}
     </div>
@@ -83,12 +83,12 @@ export function SeasonReminderRulesPanel({ seasonId, canEdit = true }) {
     <FormSection title="Erinnerungen" testId="season-reminder-rules"
       hint="Gilt sofort für alle Staffeln dieser Season (gesperrte nehmen es beim Übertragen mit). Kommt im Web, in der App und per Push – jede Person kann „Spiele & Aufrufe“ in ihren Benachrichtigungs-Einstellungen abschalten.">
       {!state?.active ? (
-        <p className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/75" data-testid="reminder-rules-inactive">
+        <p className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-small text-white/75" data-testid="reminder-rules-inactive">
           Für diese Season ist noch nichts gespeichert – es gelten die Vorgaben unten.
         </p>
       ) : null}
       {!canEdit ? (
-        <p className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/75" data-testid="reminder-rules-readonly">
+        <p className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-small text-white/75" data-testid="reminder-rules-readonly">
           Nur lesen: Ändern darf, wer für diese Liga „Season konfigurieren“ hat.
         </p>
       ) : null}

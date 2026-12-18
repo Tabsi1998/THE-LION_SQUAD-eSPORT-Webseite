@@ -104,7 +104,7 @@ function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, 
                 <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
                   {sides.map((side, index) => (
                     <label key={side.id} className={`block min-w-0 ${index === 1 ? "order-3" : ""}`}>
-                      <span className="mb-1 block tls-type-small text-white/55 [overflow-wrap:anywhere]">{side.name}</span>
+                      <span className="mb-1 block tls-type-small text-white/55 wrap-anywhere">{side.name}</span>
                       <input type="number" inputMode="numeric" min={0} max={999} value={form.scores[side.id] ?? ""}
                         onChange={(event) => set("scores", { ...form.scores, [side.id]: event.target.value })}
                         className="input min-h-[44px] w-full text-center tabular-nums" aria-label={`Maps für ${side.name}`} data-testid={`procedure-claimed-${index}`} />
@@ -137,7 +137,7 @@ function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, 
             ) : null}
             <label className="block">
               <span className="mb-1 block tls-type-small text-white/75">Begründung</span>
-              <textarea value={form.text} onChange={(event) => set("text", event.target.value)} rows={4} maxLength={guide.reason_max || 1000} className="input w-full min-h-[6rem] resize-y"
+              <textarea value={form.text} onChange={(event) => set("text", event.target.value)} rows={4} maxLength={guide.reason_max || 1000} className="input w-full min-h-24 resize-y"
                 placeholder="Was ist passiert, auf welcher Map, in welcher Runde?" data-testid="match-dispute-input" />
               <span className="mt-1 block text-right tls-type-small tabular-nums text-quiet">{form.text.trim().length} / {guide.reason_max || 1000}</span>
             </label>
@@ -202,7 +202,7 @@ export function ProblemReportForm({ matchId, until = null, busy = false, initial
           </button>
         ))}
       </div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} className="input w-full min-h-[5rem] resize-y" placeholder="Kurz beschreiben, z. B. „Es stand 2:1 für mich, nicht 1:2.“" data-testid="match-dispute-input" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} className="input w-full min-h-20 resize-y" placeholder="Kurz beschreiben, z. B. „Es stand 2:1 für mich, nicht 1:2.“" data-testid="match-dispute-input" />
       <ProofPhotoPicker matchId={matchId} value={photo} onChange={setPhoto} testId="dispute-photo" label="Foto als Beleg" />
       <p className="tls-type-small text-white/50" data-testid="match-dispute-hint">
         Die Turnierleitung bekommt sofort Bescheid, prüft und entscheidet.

@@ -38,7 +38,7 @@ function Detail({ job, testId }) {
     <>
       <div className="mt-1 tls-type-small text-white/60" data-testid={testId}>{queueDetail(job, when)}</div>
       {job.last_error && !mailErrorKnown(job.last_error) && (
-        <div className="mt-0.5 tls-type-small text-quiet break-words">Meldung des Servers: {String(job.last_error).slice(0, 200)}</div>
+        <div className="mt-0.5 tls-type-small text-quiet wrap-break-word">Meldung des Servers: {String(job.last_error).slice(0, 200)}</div>
       )}
     </>
   );

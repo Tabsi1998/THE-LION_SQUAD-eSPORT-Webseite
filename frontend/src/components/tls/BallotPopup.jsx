@@ -113,7 +113,7 @@ export function BallotPopup({ quietPrefixes = QUIET_PREFIXES }) {
   return (
     <>
       {dialog ? (
-        <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="ballot-popup-title" data-testid="ballot-popup">
+        <div className="fixed inset-0 z-90 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="ballot-popup-title" data-testid="ballot-popup">
           <div ref={dialogRef} className="w-full max-w-lg rounded-sm border border-brand/40 bg-[#0F1012] p-5 shadow-2xl space-y-4">
             <div className="flex items-start gap-3">
               <Vote className="w-6 h-6 text-brand shrink-0 mt-0.5" aria-hidden="true" />
@@ -164,7 +164,7 @@ export function BallotPopup({ quietPrefixes = QUIET_PREFIXES }) {
       {/* Das Band wartet, solange der Rundgang steht - es läge sonst am Handy unter seiner Karte. */}
       {!ballot && waiting.length && !tourOpen ? (
         <button type="button" onClick={() => reopen(waiting[0].id)} data-testid="ballot-band"
-          className="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100%-2rem)] truncate rounded-full border border-brand/50 bg-[#0F1012]/95 px-4 py-2 tls-type-small font-bold text-brand shadow-lg">
+          className="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-80 max-w-[calc(100%-2rem)] truncate rounded-full border border-brand/50 bg-[#0F1012]/95 px-4 py-2 tls-type-small font-bold text-brand shadow-lg">
           Abstimmung offen: {waiting[0].question} – jetzt abstimmen
         </button>
       ) : null}

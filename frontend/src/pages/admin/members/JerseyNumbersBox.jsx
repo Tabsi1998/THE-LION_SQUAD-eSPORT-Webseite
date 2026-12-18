@@ -20,7 +20,7 @@ export const ACTIONS = {
   rejected: "Antrag abgelehnt", released_exit: "frei nach Austritt", adopted: "aus Dolibarr übernommen",
   clear_skipped: "beim bisherigen Mitglied nicht gelöscht", decision_reset: "Entscheidung abgebrochen, Antrag wieder offen",
 };
-const input = "bg-[#0A0A0A] border border-white/10 focus:border-honor rounded-sm text-white tls-type-small px-3 py-2 focus:outline-none";
+const input = "bg-[#0A0A0A] border border-white/10 focus:border-honor rounded-sm text-white tls-type-small px-3 py-2 focus:outline-hidden";
 const small = "tls-btn px-3 py-1.5 rounded-sm tls-type-label disabled:opacity-50";
 
 function numberText(value) {
@@ -89,11 +89,11 @@ function RequestCard({ row, onDone }) {
   return (
     <div className="border border-honor/30 rounded-sm bg-honor/5 p-4" data-testid={`jersey-request-${row.id}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="font-bold text-white break-words min-w-0">{row.name}</div>
+        <div className="font-bold text-white wrap-break-word min-w-0">{row.name}</div>
         <div className="tls-type-small text-white/45">{day(row.received_at)}</div>
       </div>
       <div className="mt-1 tls-type-small text-white/80">{jerseyRequestLine(row)}</div>
-      {row.reason && <p className="mt-1 tls-type-small text-white/60 break-words">„{row.reason}“</p>}
+      {row.reason && <p className="mt-1 tls-type-small text-white/60 wrap-break-word">„{row.reason}“</p>}
       <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Begründung (optional, sieht das Mitglied)" className={`${input} mt-3 w-full`} />
       <div className="mt-3 flex flex-wrap gap-2">
         {row.wished !== null && row.wished !== undefined && (
@@ -167,8 +167,8 @@ function MemberRow({ row, range, onChanged }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="w-14 shrink-0 tls-type-section tls-type-num text-honor" data-testid="jersey-row-number">{numberText(row.number)}</div>
         <div className="min-w-0 flex-1 basis-40">
-          <div className="font-bold text-white break-words">{row.name}</div>
-          <div className="tls-type-small text-white/45 break-words">
+          <div className="font-bold text-white wrap-break-word">{row.name}</div>
+          <div className="tls-type-small text-white/45 wrap-break-word">
             {row.number === null ? (row.can_choose ? "wählt noch selbst" : "keine Nummer") : `${SET_BY[row.set_by] || ""}${row.chosen_at ? ` · ${day(row.chosen_at)}` : ""}`}
             {row.outside_rules ? " · außerhalb der Regeln" : ""}
           </div>
@@ -299,7 +299,7 @@ export function JerseyNumbersBox() {
           <summary className="cursor-pointer tls-type-label">Entschiedene Anträge</summary>
           <ul className="mt-2 space-y-1">
             {data.requests.filter((row) => !OPEN_STATES.has(row.status)).map((row) => (
-              <li key={row.id} className="break-words">{day(row.decided_at)} · {row.name} · {jerseyRequestLine(row)} · {row.status_label}{row.decision_reason ? ` – ${row.decision_reason}` : ""}</li>
+              <li key={row.id} className="wrap-break-word">{day(row.decided_at)} · {row.name} · {jerseyRequestLine(row)} · {row.status_label}{row.decision_reason ? ` – ${row.decision_reason}` : ""}</li>
             ))}
           </ul>
         </details>

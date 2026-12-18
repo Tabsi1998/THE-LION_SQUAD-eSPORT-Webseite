@@ -75,7 +75,7 @@ export function DrawControls({ tournamentId, stage, matches = [], onChanged, tou
       </div>
       {groups.map((row) => (
         <div key={row.group} className="flex flex-wrap items-center justify-between gap-2 tls-type-small text-white/70" data-testid={`draw-group-${row.group}`} data-mode={row.mode}>
-          <span className="min-w-0 break-words">
+          <span className="min-w-0 wrap-break-word">
             <span className="font-bold text-white">{row.label}</span>
             {" – "}{drawStatusText(row, matches)}
           </span>
@@ -112,7 +112,7 @@ export function DrawControls({ tournamentId, stage, matches = [], onChanged, tou
       ))}
       {league && (
         <div className="flex flex-wrap items-center justify-between gap-2 tls-type-small text-white/70">
-          <span className="min-w-0 break-words">
+          <span className="min-w-0 wrap-break-word">
             <span className="font-bold text-white">Spieltage</span> – Reihenfolge und Heimrecht sind ausgelost. Neu auslosen geht bis Spieltag 1 beginnt.
           </span>
           <button

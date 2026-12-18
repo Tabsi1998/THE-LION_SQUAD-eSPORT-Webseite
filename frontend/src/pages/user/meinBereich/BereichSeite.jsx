@@ -85,7 +85,7 @@ export function BereichSeite({ title, intro, actions, reiter, back, tabKey = "",
       {back ? <BereichZurueck {...back} testId="mein-bereich-back-desktop" className="mb-5 hidden lg:inline-flex" /> : null}
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h1 id={headingId} ref={headingRef} tabIndex={-1} data-mein-bereich-titel="" className="tls-wrap tls-type-title focus:outline-none"><ShortCaps>{title}</ShortCaps></h1>
+          <h1 id={headingId} ref={headingRef} tabIndex={-1} data-mein-bereich-titel="" className="tls-wrap tls-type-title focus:outline-hidden"><ShortCaps>{title}</ShortCaps></h1>
           {intro ? <p className="mt-2 max-w-2xl tls-type-body text-white/60">{intro}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

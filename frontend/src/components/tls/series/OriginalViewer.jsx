@@ -78,7 +78,7 @@ export function OriginalViewer({ items, start = 0, title = "", onClose }) {
   const source = sourceLink(item);
   return (
     <div ref={container} role="dialog" aria-modal="true" aria-label={title ? `Original-Bilder: ${title}` : "Original-Bilder"}
-      className="tls-lightbox tls-original-viewer fixed inset-0 z-50 flex flex-col bg-black/[0.97]" data-testid="original-viewer">
+      className="tls-lightbox tls-original-viewer fixed inset-0 z-50 flex flex-col bg-black/97" data-testid="original-viewer">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" data-testid="original-viewer-backdrop" />
       <header className="relative z-10 flex items-start gap-3 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2 sm:px-6">
         <div className="min-w-0 flex-1">

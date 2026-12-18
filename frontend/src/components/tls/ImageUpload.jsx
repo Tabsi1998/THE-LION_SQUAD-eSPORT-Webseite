@@ -566,7 +566,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
     ctx.restore();
   }, [editor, editorSource, cropBox, previewReady]);
   const previewClass = variant === "wide"
-    ? "aspect-[16/9] w-full"
+    ? "aspect-video w-full"
     : "w-20 h-20";
   return (
     <div>
@@ -630,7 +630,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
       </div>
       {logo && logoPreview && <LogoSurfaces src={value} testId={testId} />}
       {libraryOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" role="presentation" data-testid={`${testId}-library-backdrop`} onClick={(e) => { if (e.target === e.currentTarget) setLibraryOpen(false); }}>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto" role="presentation" data-testid={`${testId}-library-backdrop`} onClick={(e) => { if (e.target === e.currentTarget) setLibraryOpen(false); }}>
           <div ref={libraryRef} role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-library`} className="max-w-4xl mx-auto bg-[#121212] border border-white/10 rounded-sm p-5" data-testid={`${testId}-library-dialog`}>
             <div className="flex items-center justify-between mb-4">
               <h3 id={`${dialogId}-library`} className="tls-type-card">Medienbibliothek</h3>
@@ -679,7 +679,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
         />
       )}
       {editor && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" role="presentation" data-testid={`${testId}-editor-backdrop`} onClick={(e) => { if (e.target === e.currentTarget) closeEditor(); }}>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto" role="presentation" data-testid={`${testId}-editor-backdrop`} onClick={(e) => { if (e.target === e.currentTarget) closeEditor(); }}>
           <div ref={editorRef} role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-editor`} className="max-w-3xl mx-auto bg-[#121212] border border-white/10 rounded-sm p-5" data-testid={`${testId}-editor-dialog`}>
             <div className="flex items-center justify-between gap-3 mb-4">
               <h3 id={`${dialogId}-editor`} className="tls-type-card">Bild bearbeiten</h3>
@@ -687,7 +687,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
             </div>
             <div
               ref={cropBoxRef}
-              className={`relative mx-auto bg-[#171717] border border-white/10 rounded-sm overflow-hidden flex items-center justify-center touch-none select-none w-full ${editor.cropMode === "wide" ? "aspect-video max-w-3xl" : editor.cropMode === "banner" ? "aspect-[3/1] max-w-3xl" : editor.cropMode === "portrait" ? "aspect-[4/5] max-w-[48vh]" : editor.cropMode === "square" ? "aspect-square max-w-[60vh]" : "min-h-[280px] max-h-[55vh] max-w-3xl"}`}
+              className={`relative mx-auto bg-[#171717] border border-white/10 rounded-sm overflow-hidden flex items-center justify-center touch-none select-none w-full ${editor.cropMode === "wide" ? "aspect-video max-w-3xl" : editor.cropMode === "banner" ? "aspect-3/1 max-w-3xl" : editor.cropMode === "portrait" ? "aspect-4/5 max-w-[48vh]" : editor.cropMode === "square" ? "aspect-square max-w-[60vh]" : "min-h-[280px] max-h-[55vh] max-w-3xl"}`}
               onPointerDown={(e) => {
                 if (editor.cropMode === "original") return;
                 e.currentTarget.setPointerCapture?.(e.pointerId);

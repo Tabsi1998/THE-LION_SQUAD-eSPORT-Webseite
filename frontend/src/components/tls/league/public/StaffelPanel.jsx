@@ -82,7 +82,7 @@ function TeamName({ side, won, logo, align = "left" }) {
   );
   return side.team_id ? (
     <Link to={`/teams/${side.team_id}`} title={side.name} data-align={align}
-      className={`tls-league-match__team ${tone} hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm`}>
+      className={`tls-league-match__team ${tone} hover:text-brand focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm`}>
       {inner}
     </Link>
   ) : <span className={`tls-league-match__team ${tone}`} title={side.name} data-align={align}>{inner}</span>;
@@ -117,7 +117,7 @@ export function MapChips({ match }) {
                   <span className="tls-wrap">{game.map_name || `Map ${game.position}`}</span>
                 </span>
                 {/* Ganz lesbar (#2268): das Co-Team ohne Hauptteam, Umbruch statt Abschneiden. */}
-                <span className="block tls-type-small leading-snug text-white/45 [overflow-wrap:anywhere]" data-testid={`league-map-${match.id}-${game.position}-winner`}>
+                <span className="block tls-type-small leading-snug text-white/45 wrap-anywhere" data-testid={`league-map-${match.id}-${game.position}-winner`}>
                   {winner ? `für ${splitTeamName(winner).squad}` : "offen"}{note ? ` · ${note}` : ""}
                 </span>
               </span>
@@ -250,7 +250,7 @@ function TableBlock({ data, staffel, champion }) {
       {/* Gold nur für den Meister (LSW-Farbregel): erst wenn die Staffel der obersten Liga beendet ist und Platz 1 allein steht. */}
       {leader ? (
         <p className="tls-league-champion" data-testid={`league-champion-${staffel.staffel}`}>
-          <Crown className="h-4 w-4 shrink-0" aria-hidden="true" /> Meister <span className="min-w-0 text-white [overflow-wrap:anywhere]">{leader.display_name}</span>
+          <Crown className="h-4 w-4 shrink-0" aria-hidden="true" /> Meister <span className="min-w-0 text-white wrap-anywhere">{leader.display_name}</span>
         </p>
       ) : null}
       <StandingsTable rows={rows} kind="team_league" changed={changed} registerRow={registerRow} championKey={leader ? standingKey(leader) : null}

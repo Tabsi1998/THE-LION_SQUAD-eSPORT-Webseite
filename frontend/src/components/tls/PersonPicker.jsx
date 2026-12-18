@@ -161,7 +161,7 @@ export function PersonPicker({ purpose, contextId = null, value = null, onChange
               aria-selected="false"
               onClick={() => choose(person)}
               data-testid={`${testId}-option-${person.id}`}
-              className="w-full text-left px-3 py-2 hover:bg-white/5 focus:bg-white/5 focus:outline-none transition flex items-center gap-3"
+              className="w-full text-left px-3 py-2 hover:bg-white/5 focus:bg-white/5 focus:outline-hidden transition flex items-center gap-3"
             >
               <PersonAvatar person={person} size="w-7 h-7" />
               <span className="min-w-0">

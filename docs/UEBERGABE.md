@@ -305,7 +305,7 @@ und Hintergründe und hat Vorrang vor allen älteren Angaben.
 | Flächen | `--tls-surface-0..3`: #0A0A0A, #121214, #18181C, #1F1F24 | `system.css` |
 | Farb-Rollen | live #FF3B30, warn #FF9F43, ok #1FD08E, honor #FFD700, event #9F7AEA, quiet #8E8E99 | [`docs/entwicklung/design-system.md`](entwicklung/design-system.md) |
 | Schriften | Bühne Unbounded, Text Outfit, Zahlen Rajdhani | `system.css` |
-| Rundungen | `--radius`, Tailwind `lg`/`md`/`sm` davon abgeleitet. Konkrete Pixelwerte der Markenlinie: unsicher | `tailwind.config.js` |
+| Rundungen | `--radius`, Tailwind `lg`/`md`/`sm` davon abgeleitet. Konkrete Pixelwerte der Markenlinie: unsicher | `frontend/src/index.css` (`@theme`) |
 | Bewegung | 150 ms (Drücken), 240 ms (Hover, Einblenden), 420 ms (Bühne), 900 ms Hochzählen, 840 ms Aufleuchten | `lib/motion.js`, `index.css` |
 
 - **Offene Frage Gold auf der Website (unsicher):** Die Markenlinie nennt ausdrücklich Stream, Social Media, Druck
@@ -342,7 +342,7 @@ und Hintergründe und hat Vorrang vor allen älteren Angaben.
 
 ### Wo Dateien liegen
 
-- Website-Design: `frontend/src/styles/system.css`, `frontend/src/index.css` (`tls-*`), `tailwind.config.js`.
+- Website-Design: `frontend/src/styles/system.css`, `frontend/src/index.css` (`tls-*`, `@theme`).
 - Löwen-Rang: `frontend/public/assets/loewen-rang/`, Doku in [`docs/LOEWEN_RANG.md`](LOEWEN_RANG.md).
 - Marke, Logos und Schriften: in der Marketing-Ablage des Betreibers, `02 Marke/` mit `Logos/` und
   `Schriften/Asap-Variable.ttf`.

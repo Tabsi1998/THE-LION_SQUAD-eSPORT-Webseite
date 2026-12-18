@@ -235,7 +235,7 @@ export default function AdminGamePage() {
         <>
           <div className="mt-3 mb-5 min-w-0">
             <span className="tls-type-label text-brand">Spiele</span>
-            <h1 className="tls-type-title mt-1 [overflow-wrap:anywhere]" data-testid="game-page-title">{gameLabel(game)}</h1>
+            <h1 className="tls-type-title mt-1 wrap-anywhere" data-testid="game-page-title">{gameLabel(game)}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/55">
               <span>{gameKindLabel(game.kind)}</span>
               {isArchivedGame(game) ? <span className="tls-type-small font-bold text-warn" data-testid="game-page-archived">Archiviert – beim Anlegen nicht zur Wahl</span> : null}

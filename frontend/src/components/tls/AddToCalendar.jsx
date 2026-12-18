@@ -80,12 +80,12 @@ export function AddToCalendar({ item, days = null, className = "", block = false
             <ul className="space-y-1">
               <li>
                 {ics ? (
-                  <a href={ics} download onClick={close} className="flex items-start gap-3 rounded-sm p-2 hover:bg-white/[0.06]" data-testid={`${testId}-ics`}>
+                  <a href={ics} download onClick={close} className="flex items-start gap-3 rounded-sm p-2 hover:bg-white/6" data-testid={`${testId}-ics`}>
                     <Download className="w-4 h-4 mt-0.5 text-brand shrink-0" />
                     <span><span className="block tls-type-small font-bold text-white">{icsLabel}</span><span className="block tls-type-small text-white/50">{DEVICES}</span></span>
                   </a>
                 ) : (
-                  <button type="button" onClick={() => { downloadIcs(target); close(); }} className="w-full text-left flex items-start gap-3 rounded-sm p-2 hover:bg-white/[0.06]" data-testid={`${testId}-ics`}>
+                  <button type="button" onClick={() => { downloadIcs(target); close(); }} className="w-full text-left flex items-start gap-3 rounded-sm p-2 hover:bg-white/6" data-testid={`${testId}-ics`}>
                     <Download className="w-4 h-4 mt-0.5 text-brand shrink-0" />
                     <span><span className="block tls-type-small font-bold text-white">{icsLabel}</span><span className="block tls-type-small text-white/50">{DEVICES}</span></span>
                   </button>
@@ -94,12 +94,12 @@ export function AddToCalendar({ item, days = null, className = "", block = false
               {single ? (
                 <>
                   <li>
-                    <a href={googleCalendarUrl(target)} target="_blank" rel="noreferrer" onClick={close} className="flex items-center gap-3 rounded-sm p-2 tls-type-small text-white/85 hover:bg-white/[0.06]" data-testid={`${testId}-google`}>
+                    <a href={googleCalendarUrl(target)} target="_blank" rel="noreferrer" onClick={close} className="flex items-center gap-3 rounded-sm p-2 tls-type-small text-white/85 hover:bg-white/6" data-testid={`${testId}-google`}>
                       <ExternalLink className="w-4 h-4 text-white/45 shrink-0" /> Google Kalender
                     </a>
                   </li>
                   <li>
-                    <a href={outlookCalendarUrl(target)} target="_blank" rel="noreferrer" onClick={close} className="flex items-center gap-3 rounded-sm p-2 tls-type-small text-white/85 hover:bg-white/[0.06]" data-testid={`${testId}-outlook`}>
+                    <a href={outlookCalendarUrl(target)} target="_blank" rel="noreferrer" onClick={close} className="flex items-center gap-3 rounded-sm p-2 tls-type-small text-white/85 hover:bg-white/6" data-testid={`${testId}-outlook`}>
                       <ExternalLink className="w-4 h-4 text-white/45 shrink-0" /> Outlook
                     </a>
                   </li>
@@ -122,7 +122,7 @@ function ScopeChip({ active, onClick, testId, children }) {
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`rounded-sm px-2.5 py-1 tls-type-small font-bold transition ${active ? "bg-brand text-black" : "bg-white/[0.06] text-white/75 hover:text-white"}`}
+      className={`rounded-sm px-2.5 py-1 tls-type-small font-bold transition ${active ? "bg-brand text-black" : "bg-white/6 text-white/75 hover:text-white"}`}
     >
       {children}
     </button>

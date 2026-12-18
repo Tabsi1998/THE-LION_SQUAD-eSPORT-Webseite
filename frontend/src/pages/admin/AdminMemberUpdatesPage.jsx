@@ -99,8 +99,8 @@ export default function AdminMemberUpdatesPage() {
                       {note.version ? <span className="tls-type-small text-quiet">Version {note.version}</span> : null}
                       {live && note.published_at ? <span className="tls-type-small text-quiet">seit {formatWhen(note.published_at)}</span> : null}
                     </div>
-                    <h2 className="tls-type-card mt-1 break-words">{note.title}</h2>
-                    <p className="tls-type-small text-white/65 mt-1 whitespace-pre-line break-words">{note.text}</p>
+                    <h2 className="tls-type-card mt-1 wrap-break-word">{note.title}</h2>
+                    <p className="tls-type-small text-white/65 mt-1 whitespace-pre-line wrap-break-word">{note.text}</p>
                   </div>
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     <button type="button" onClick={() => setEditing(note)} className="tls-btn tls-btn--quiet min-h-11 px-3 tls-type-label rounded-sm" data-testid={`member-updates-edit-${note.id}`}>Bearbeiten</button>

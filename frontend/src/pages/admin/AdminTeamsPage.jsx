@@ -35,8 +35,8 @@ function TeamRow({ team }) {
           {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt="" className="w-full h-full object-cover" /> : <span className="tls-type-small font-black text-brand">{team.tag}</span>}
         </div>
         <div className="min-w-0 flex-1 basis-48">
-          <div className="font-bold [overflow-wrap:anywhere]">{team.name} <span className="tls-type-small text-brand">[{team.tag}]</span></div>
-          <div className="tls-type-small text-white/50 [overflow-wrap:anywhere]">
+          <div className="font-bold wrap-anywhere">{team.name} <span className="tls-type-small text-brand">[{team.tag}]</span></div>
+          <div className="tls-type-small text-white/50 wrap-anywhere">
             {team.leader_gone
               ? <span className="inline-flex items-center gap-1 text-warn font-bold" data-testid={`admin-team-orphan-${team.id}`}><UserX className="w-3 h-3" aria-hidden="true" /> Ohne aktive Teamleitung</span>
               : <>Teamleitung: {leader || "Unbekannt"}</>}

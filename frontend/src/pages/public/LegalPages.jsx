@@ -81,7 +81,7 @@ function InfoList({ rows }) {
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-quiet">{label}</dt>
-          <dd className="text-white break-words">
+          <dd className="text-white wrap-break-word">
             {Array.isArray(value) ? value.map((line) => <div key={line}><Inline text={line} /></div>) : <Inline text={value} />}
           </dd>
         </div>
@@ -135,7 +135,7 @@ export function LegalPage({ page }) {
       <LegalDataNotice ready={doc?.legal_ready} />
       {doc === null ? (
         // Platz für den Text (#1231): die Fußzeile bleibt unten, bis er da ist.
-        <SkeletonLines lines={14} label="Text wird geladen" className="min-h-[100svh]" testId="legal-loading" />
+        <SkeletonLines lines={14} label="Text wird geladen" className="min-h-svh" testId="legal-loading" />
       ) : (
         doc.sections.map((section) => (
           <Section key={section.id} id={section.id} title={section.title}>

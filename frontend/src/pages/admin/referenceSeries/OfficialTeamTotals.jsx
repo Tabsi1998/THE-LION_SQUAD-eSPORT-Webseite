@@ -14,8 +14,8 @@ import { Check, ClipboardList, Plus, X } from "lucide-react";
 // Bild auslesen (#1999): `imageBase` (nur Vorstand) liest die Team-Tabelle des Veranstalters - Team und Punkte. Gelbe
 // Zeilen sind unsicher, bis jemand sie ändert oder „Passt so“ drückt; `onOpenChange` meldet, wie viele noch gelb sind.
 
-const SMALL_INPUT = `${INPUT_CLASS} !py-1.5 tls-type-small`;
-const YELLOW = "!border-warn/80 !bg-warn/10";
+const SMALL_INPUT = `${INPUT_CLASS} py-1.5! tls-type-small`;
+const YELLOW = "border-warn/80! bg-warn/10!";
 // Welche Felder einer Zeile aus dem Bild gelb sind (#2018: `ocr.fields`; ohne Angabe beide).
 const teamYellow = (row) => Boolean(row.ocr) && (!row.ocr.fields || row.ocr.fields.includes("team"));
 const pointsYellow = (row) => Boolean(row.ocr) && (!row.ocr.fields || row.ocr.fields.includes("points"));
@@ -133,7 +133,7 @@ export function OfficialTeamTotals({ totals, teams = [], onChange, initialRows =
                 <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_auto] sm:grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2">
                   <input aria-label={`Team ${index + 1}`} value={row.team} list="result-team-total-names" maxLength={120} placeholder="Team" onChange={(event) => update(row.key, { team: event.target.value })} className={`${SMALL_INPUT} ${teamYellow(row) ? YELLOW : ""}`} data-testid="result-team-total-team" />
                   <input aria-label={`Punkte Team ${index + 1}`} value={row.points} placeholder="Pkt" onChange={(event) => update(row.key, { points: event.target.value })} aria-invalid={invalid || undefined}
-                    className={`${SMALL_INPUT} text-right tabular-nums ${invalid ? "!border-warn/80" : pointsYellow(row) ? YELLOW : ""}`} data-testid="result-team-total-points" />
+                    className={`${SMALL_INPUT} text-right tabular-nums ${invalid ? "border-warn/80!" : pointsYellow(row) ? YELLOW : ""}`} data-testid="result-team-total-points" />
                   <button type="button" onClick={() => publish(rows.filter((item) => item.key !== row.key))} aria-label={`Team ${index + 1} entfernen`} className="p-1.5 rounded-sm text-white/45 hover:text-white hover:bg-white/5"><X className="w-4 h-4" /></button>
                 </div>
                 {row.hint && <p className="tls-type-small text-white/45" data-testid="result-team-total-hint">{row.hint}</p>}

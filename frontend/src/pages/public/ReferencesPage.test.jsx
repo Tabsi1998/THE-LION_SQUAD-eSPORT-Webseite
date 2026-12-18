@@ -334,7 +334,7 @@ test("lange Namen brechen um statt abgeschnitten zu werden (#1812)", async () =>
     ...screen.getAllByTestId("reference-row-starters"),
   ];
   for (const node of wrapped) {
-    expect(node.className).toMatch(/break-words|overflow-wrap/);
+    expect(node.className).toMatch(/wrap-break-word|wrap-anywhere|overflow-wrap/);
     expect(node.className).not.toMatch(/line-clamp/);
     expect(node.className).not.toMatch(/(^|\s)truncate(\s|$)/);
   }

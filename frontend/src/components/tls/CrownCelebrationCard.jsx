@@ -59,7 +59,7 @@ export default function CrownCelebrationCard({ event, onClose }) {
     >
       <ConfettiRain />
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- fängt nur den Klick ab, damit er das Overlay nicht schließt */}
-      <div ref={cardRef} tabIndex={-1} className="tls-crown-celebration-card focus:outline-none" onClick={(e) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="tls-crown-celebration-card focus:outline-hidden" onClick={(e) => e.stopPropagation()}>
         <span className="tls-crown-celebration-rays" aria-hidden="true" />
         <div className="tls-crown-celebration-crown">
           <CrownIcon variant={variant} />

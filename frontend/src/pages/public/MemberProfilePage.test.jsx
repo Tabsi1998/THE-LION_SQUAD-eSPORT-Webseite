@@ -151,7 +151,7 @@ test("Chronik je Jahr: Zeile mit eigenem Platz, kurzem Titel (langer im Tooltip)
   const title = within(league).getByTestId("member-reference-title");
   expect(title).toHaveTextContent(/^PSDL · Newcomer League I · Season 3$/);
   expect(title).toHaveAttribute("title", "SEASON #3 POWERED BY PROBE® NEWCOMER LEAGUE I");
-  expect(title.className).toMatch(/break-words|overflow-wrap/);
+  expect(title.className).toMatch(/wrap-break-word|wrap-anywhere|overflow-wrap/);
   expect(title.className).not.toMatch(/(^|\s)(truncate|line-clamp)/);
 });
 

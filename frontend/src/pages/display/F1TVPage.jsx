@@ -73,7 +73,7 @@ function QueueBand({ queue, motionOn }) {
           {onTrack.length ? onTrack.map((row) => (
             <motion.div key={row.id} layoutId={`tv-q-${row.id}`} transition={glide} className="tv-queue__row" data-testid="tv-queue-ontrack">
               <span className="tv-queue__name tv-t-name font-heading" data-tv-name="1" data-fit={String(row.display_name || "").length > 18 ? "small" : undefined}>{row.display_name}</span>
-              {row.station ? <span className="tv-t-info tv-muted min-w-0 [overflow-wrap:anywhere]">{row.station}</span> : null}
+              {row.station ? <span className="tv-t-info tv-muted min-w-0 wrap-anywhere">{row.station}</span> : null}
               <AttemptTicker text={attemptLabel(row.attempts_used, queue.max_attempts)} motionOn={motionOn} />
             </motion.div>
           )) : <div className="tv-t-info tv-faint">Gleich geht&apos;s los</div>}
@@ -310,13 +310,13 @@ function FastLapTv() {
         aside={(
           <div className="flex items-center gap-[calc(var(--tv-u)*1.6)] max-w-[45vw] min-w-0">
             {track?.image_url ? (
-              <div className="w-[calc(var(--tv-u)*16)] h-[calc(var(--tv-u)*8.5)] border border-[color:var(--tv-line)] bg-black/50 rounded-sm overflow-hidden flex items-center justify-center shrink-0">
+              <div className="w-[calc(var(--tv-u)*16)] h-[calc(var(--tv-u)*8.5)] border border-(--tv-line) bg-black/50 rounded-sm overflow-hidden flex items-center justify-center shrink-0">
                 <img src={resolveMediaUrl(track.image_url)} alt="" className="w-full h-full object-contain" />
               </div>
             ) : null}
             <div className="text-right min-w-0">
               <div className="tv-kicker tv-t-meta tv-faint">Strecke {activeTrackIdx + 1} / {trackCount}</div>
-              <div className="tv-t-title font-heading font-black uppercase tv-accent [overflow-wrap:anywhere]" data-testid="tv-track-name">{track?.name || activeTrack?.name || "—"}</div>
+              <div className="tv-t-title font-heading font-black uppercase tv-accent wrap-anywhere" data-testid="tv-track-name">{track?.name || activeTrack?.name || "—"}</div>
               {track?.country ? <div className="tv-t-info tv-muted">{track.country}</div> : null}
               {trackCount > 1 ? (
                 <div className="mt-[calc(var(--tv-u)*0.6)] flex items-center justify-end gap-[calc(var(--tv-u)*0.6)]">
@@ -328,7 +328,7 @@ function FastLapTv() {
                     onChange={(e) => setActiveTrackIdx(Number(e.target.value))}
                     data-testid="f1-tv-track-select"
                     aria-label="Strecke wählen"
-                    className="tv-t-meta bg-black border border-[color:var(--tv-line)] px-[0.6em] py-[0.3em] rounded-sm"
+                    className="tv-t-meta bg-black border border-(--tv-line) px-[0.6em] py-[0.3em] rounded-sm"
                   >
                     {challenge.tracks.map((tr, i) => <option key={tr.id} value={i}>{tr.name}</option>)}
                   </select>
@@ -390,13 +390,13 @@ function FastLapTv() {
                 initial={motionOn ? { x: -20, opacity: 0 } : false}
                 animate={{ x: 0, opacity: 1 }}
                 transition={motionOn ? { delay: i * 0.03, ...layoutTransition } : { duration: 0 }}
-                className={`tv-card grid grid-cols-12 items-center gap-[var(--tv-gap)] px-[calc(var(--tv-u)*1.6)] py-[calc(var(--tv-u)*0.6)] ${chip ? (chip.kind === "best" ? "tv-lap-row--best" : "tv-lap-row--hot") : ""}`}
+                className={`tv-card grid grid-cols-12 items-center gap-(--tv-gap) px-[calc(var(--tv-u)*1.6)] py-[calc(var(--tv-u)*0.6)] ${chip ? (chip.kind === "best" ? "tv-lap-row--best" : "tv-lap-row--hot") : ""}`}
                 data-testid="tv-lap-row"
                 data-user={participantKey(entry)}
                 data-rank={entry.rank}
               >
                 <div className="col-span-1 tv-t-num font-display font-bold tv-accent">{entry.rank}</div>
-                <div className="col-span-6 flex items-center gap-[var(--tv-gap)] min-w-0">
+                <div className="col-span-6 flex items-center gap-(--tv-gap) min-w-0">
                   <TvFace name={entry.display_name} avatar={entry.avatar_url || ""} className="tv-lap-face" />
                   <div className="tv-t-name font-heading font-bold uppercase min-w-0" data-tv-name="1">{entry.display_name}</div>
                 </div>
@@ -413,13 +413,13 @@ function FastLapTv() {
         </div>
 
         {references.length > 0 && (
-          <div className="shrink-0 border border-[color:var(--tv-gold)] bg-[color:var(--tv-gold-soft)] rounded-sm px-[calc(var(--tv-u)*1.6)] py-[calc(var(--tv-u)*1)]" data-testid="tv-references">
+          <div className="shrink-0 border border-(--tv-gold) bg-(--tv-gold-soft) rounded-sm px-[calc(var(--tv-u)*1.6)] py-(--tv-u)" data-testid="tv-references">
             <div className="tv-kicker tv-t-meta tv-gold">Vereins-Referenz · außer Wertung</div>
             <div className="tv-t-meta tv-muted">Zielzeiten zum Schlagen, nicht Teil der offiziellen Rangliste.</div>
-            <div className="mt-[calc(var(--tv-u)*0.8)] grid grid-cols-3 gap-[var(--tv-gap)]">
+            <div className="mt-[calc(var(--tv-u)*0.8)] grid grid-cols-3 gap-(--tv-gap)">
               {references.slice(0, 3).map((entry) => (
                 <div key={participantKey(entry)} className="tv-card px-[calc(var(--tv-u)*1.2)] py-[calc(var(--tv-u)*0.6)]">
-                  <div className="flex items-center justify-between gap-[var(--tv-gap)]">
+                  <div className="flex items-center justify-between gap-(--tv-gap)">
                     <span className="tv-t-num font-display font-bold tv-gold">#{entry.rank}</span>
                     <span className="tv-t-num font-display font-bold tabular-nums">{showLapTime(entry.time_str)}</span>
                   </div>

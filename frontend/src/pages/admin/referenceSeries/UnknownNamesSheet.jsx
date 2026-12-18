@@ -33,7 +33,7 @@ function UnknownNameRow({ item, profiles, busy, onAssign }) {
   return (
     <li className="py-3 space-y-2" data-testid={testId}>
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <span className="font-bold text-white break-words">{participant.name}</span>
+        <span className="font-bold text-white wrap-break-word">{participant.name}</span>
         <span className="tls-type-small text-white/45 font-bold">
           {[participant.start_number && `Nr. ${participant.start_number}`, participant.default_team].filter(Boolean).join(" · ")}
         </span>
@@ -51,7 +51,7 @@ function UnknownNameRow({ item, profiles, busy, onAssign }) {
         <div className="tls-type-small text-quiet" data-testid={`${testId}-none`}>Kein Vorschlag.</div>
       )}
       <div className="flex items-end gap-2 flex-wrap">
-        <SelectField label="Mitglied" value={profileId} onChange={setProfileId} options={profileOptions(suggestions, profiles)} testId={`${testId}-profile`} className="flex-1 min-w-[12rem]" />
+        <SelectField label="Mitglied" value={profileId} onChange={setProfileId} options={profileOptions(suggestions, profiles)} testId={`${testId}-profile`} className="flex-1 min-w-48" />
         <button type="button" disabled={busy || !profileId} onClick={() => onAssign(participant, { link: "member", profile_id: profileId })} data-testid={`${testId}-confirm`}
           className="tls-btn tls-btn--primary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-1.5 disabled:opacity-50">
           <Check className="w-3.5 h-3.5" /> Bestätigen

@@ -46,7 +46,7 @@ function SectionHead({ section }) {
     <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="loadout-ban-section-head">
       <h4 className="flex min-w-0 items-center gap-2 tls-type-label text-brand">
         <SubcategoryIcon src={section.icon_url} />
-        <span className="break-words">{section.label}</span>
+        <span className="wrap-break-word">{section.label}</span>
       </h4>
       {section.all ? (
         <span className="inline-flex items-center gap-1.5 rounded-sm border border-warn/40 bg-warn/10 px-2 py-0.5 tls-type-small font-semibold text-warn"
@@ -65,7 +65,7 @@ function EntryTile({ entry, section }) {
   return (
     <li className="min-w-0" data-testid="loadout-ban-entry">
       <EquipmentThumb src={entry.image_url} />
-      <p className="mt-1.5 tls-type-small font-semibold leading-snug text-white break-words">{entry.name}</p>
+      <p className="mt-1.5 tls-type-small font-semibold leading-snug text-white wrap-break-word">{entry.name}</p>
       {note ? <ModeNote entry={entry} /> : null}
     </li>
   );
@@ -88,7 +88,7 @@ export function LoadoutBansView({ list, title = "Sperrliste", className = "mt-14
         {categories.map((category) => (
           <div key={category.label} data-testid="loadout-ban-group">
             <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-white/10 pb-2 tls-type-card leading-tight text-white">
-              <span className="break-words">{category.label}</span>
+              <span className="wrap-break-word">{category.label}</span>
               <span className="font-sans tls-type-small font-semibold text-white/45 tabular-nums">{countText(category.count, "Eintrag", "Einträge")}</span>
             </h3>
             <div className="mt-4 space-y-6">
@@ -111,11 +111,11 @@ export function LoadoutBansView({ list, title = "Sperrliste", className = "mt-14
                 <li key={entry.item_id || entry.name} className="flex items-start gap-3 py-3" data-testid="loadout-ban-weapon">
                   <EquipmentThumb src={entry.image_url} sizes="96px" className="w-24 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="tls-type-small font-semibold text-white break-words">{entry.name} <ModeNote entry={entry} /></p>
+                    <p className="tls-type-small font-semibold text-white wrap-break-word">{entry.name} <ModeNote entry={entry} /></p>
                     <p className="mt-1 tls-type-label text-white/45">Gesperrte Aufsätze</p>
                     <ul className="mt-1 flex flex-wrap gap-1.5">
                       {(entry.attachments || []).map((item) => (
-                        <li key={item.item_id || item.name} className="max-w-full rounded-sm border border-white/10 bg-white/5 px-2 py-0.5 tls-type-small text-white/85 break-words">
+                        <li key={item.item_id || item.name} className="max-w-full rounded-sm border border-white/10 bg-white/5 px-2 py-0.5 tls-type-small text-white/85 wrap-break-word">
                           {item.name}
                           {/* Eigene Modi je Aufsatz (#2299). */}
                           {item.mode_labels?.length ? <span className="text-warn"> · nur {item.mode_labels.join(", ")}</span> : null}

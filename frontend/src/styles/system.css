@@ -453,13 +453,13 @@ table tr.tls-you > :last-child { background-position: top right, top right, bott
 
 @layer components {
   .tls-container {
-    max-width: theme("maxWidth.7xl");
+    max-width: var(--container-7xl);
     margin-inline: auto;
     padding-inline: var(--tls-edge);
   }
   .tls-read { max-width: 720px; }
-  .tls-section { padding-block: theme("spacing.12"); }
+  .tls-section { padding-block: calc(var(--spacing) * 12); }
   @media (min-width: 1024px) {
-    .tls-section { padding-block: theme("spacing.18"); }
+    .tls-section { padding-block: calc(var(--spacing) * 18); }
   }
 }

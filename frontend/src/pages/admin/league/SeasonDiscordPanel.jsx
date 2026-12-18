@@ -141,12 +141,12 @@ export function SeasonDiscordPanel({ seasonId, canEdit = true }) {
         </p>
       ) : null}
       {!canEdit ? (
-        <p className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/75" data-testid="season-discord-readonly">
+        <p className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-small text-white/75" data-testid="season-discord-readonly">
           Nur lesen: Ändern darf, wer für diese Liga „Season konfigurieren“ hat.
         </p>
       ) : null}
       <div className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-sm border border-white/10 bg-white/[0.02] p-3">
+        <div className="rounded-sm border border-white/10 bg-white/2 p-3">
           <CheckField label="Spieltag-Zusammenfassung" checked={form.matchday} onChange={(value) => set("matchday", value)} disabled={!canEdit}
             testId="season-discord-matchday" className="min-h-[44px]"
             hint="Je Staffel: Ergebnisse und Tabellenausschnitt, sobald alle Spiele des Spieltags gewertet sind. Gilt ab dem laufenden Spieltag – frühere gehen nicht nachträglich hinaus." />
@@ -162,7 +162,7 @@ export function SeasonDiscordPanel({ seasonId, canEdit = true }) {
               hint="Mit „x Spiele offen“. Aus: der Spieltag geht erst hinaus, wenn alles gewertet ist." />
           </div>
         </div>
-        <div className="rounded-sm border border-white/10 bg-white/[0.02] p-3">
+        <div className="rounded-sm border border-white/10 bg-white/2 p-3">
           <CheckField label="Saisonende-Meldung" checked={form.season_end} onChange={(value) => set("season_end", value)} disabled={!canEdit}
             testId="season-discord-end" className="min-h-[44px]"
             hint="Einmal, sobald alle Staffeln abgeschlossen sind: Meister, je Liga N die Auf- und Absteiger, Link zur Season-Seite." />
@@ -174,7 +174,7 @@ export function SeasonDiscordPanel({ seasonId, canEdit = true }) {
           hint={`Ein Kanal für beide Meldungen – kein Rückfall auf einen anderen. Zur Wahl stehen die freigegebenen Kanäle (${PLACE}).${state?.channels_text ? ` ${state.channels_text}` : ""}`} />
       </FormGrid>
       {!listed ? (
-        <p className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-body text-white/80" role="note" data-testid="season-discord-no-channels">
+        <p className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-body text-white/80" role="note" data-testid="season-discord-no-channels">
           Noch kein Kanal freigegeben. Freigeben unter <a className="underline underline-offset-2" href="/admin/integrations/discord">{PLACE}</a> (Community, News oder Events und Turniere).
         </p>
       ) : null}
@@ -191,7 +191,7 @@ export function SeasonDiscordPanel({ seasonId, canEdit = true }) {
       ) : null}
       {quiet.length ? (
         // Nr. 243: verworfene Spieltage - nichts ist schiefgegangen, darum leiser als „unklar“.
-        <div className="rounded-sm border border-white/10 bg-white/[0.02] px-3 py-2 tls-type-small text-white/70" role="note" data-tone="quiet"
+        <div className="rounded-sm border border-white/10 bg-white/2 px-3 py-2 tls-type-small text-white/70" role="note" data-tone="quiet"
           data-testid="season-discord-skipped">
           <p className="font-semibold text-white/80">Verworfene Spieltage</p>
           <ul className="mt-1 space-y-1">{quiet.map(item)}</ul>

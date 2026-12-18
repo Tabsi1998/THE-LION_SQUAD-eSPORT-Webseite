@@ -73,7 +73,7 @@ function Breadcrumbs({ tournament }) {
   const seasonPath = links.season_admin_path || seasonAnchorUrl(tournament.league_context?.season_id);
   // Die Liga als eigene Stufe (Paket D, #2262): der Server schickt ihre Kennung mit, der Weg führt an ihre Stelle der Liga-Übersicht.
   const leagueId = links.league_id || tournament.league_context?.league_id;
-  const crumb = "inline-flex min-h-[44px] items-center hover:text-brand [overflow-wrap:anywhere]";
+  const crumb = "inline-flex min-h-[44px] items-center hover:text-brand wrap-anywhere";
   return (
     <nav aria-label="Brotkrumen" data-testid="staffel-breadcrumbs">
       <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 tls-type-small font-bold text-white/60">
@@ -88,7 +88,7 @@ function Breadcrumbs({ tournament }) {
         <li className="min-w-0"><Link to={seasonPath} className={crumb} data-testid="staffel-crumb-season">{links.season_name || "Season"}</Link></li>
         {/* Am Handy steht die Staffel gleich darunter als Überschrift - die letzte Stufe nur ab 640 px. */}
         <li aria-hidden="true" className="hidden sm:block"><ChevronRight className="h-3.5 w-3.5" /></li>
-        <li className="hidden min-w-0 text-white/75 sm:block [overflow-wrap:anywhere]" aria-current="page">{staffelLabel(tournament)}</li>
+        <li className="hidden min-w-0 text-white/75 sm:block wrap-anywhere" aria-current="page">{staffelLabel(tournament)}</li>
       </ol>
     </nav>
   );
@@ -213,7 +213,7 @@ function StaffelPage({ tournamentId }) {
   // Ladefehler bei schon geladener Staffel: ein sichtbarer Hinweis mit „Nochmal versuchen“ statt stiller Leere.
   const loadNotice = error ? (
     <div role="alert" className="mb-5 flex flex-col gap-3 rounded-sm border border-warn/40 bg-warn/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="staffel-load-error">
-      <p className="min-w-0 tls-type-small text-white/85 [overflow-wrap:anywhere]">
+      <p className="min-w-0 tls-type-small text-white/85 wrap-anywhere">
         {lists ? "Neu laden hat nicht geklappt – was hier steht, kann veraltet sein."
           : `${leagueTerms(t).entry.many} und Spiele ließen sich nicht laden – darum stehen hier noch keine ${leagueTerms(t).side.many} und Zahlen.`}
         <span className="block text-white/60">{error}</span>
@@ -247,7 +247,7 @@ function StaffelPage({ tournamentId }) {
     <AdminLayout>
       <Breadcrumbs tournament={t} />
       <header className="mt-3 mb-5 min-w-0">
-        <h1 className="tls-type-title break-words [overflow-wrap:anywhere]" data-testid="staffel-title">{staffelLabel(t)}</h1>
+        <h1 className="tls-type-title wrap-break-word wrap-anywhere" data-testid="staffel-title">{staffelLabel(t)}</h1>
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
           <span className="inline-flex" data-testid="staffel-stand"><StaffelStand tournament={t} /></span>
           {t.locked_at ? <span className="rounded-sm border border-quiet/40 px-2 py-[3px] tls-type-label text-quiet">Gesperrt</span> : null}

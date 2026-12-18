@@ -43,9 +43,9 @@ function UpdateNotes() {
               {note.published_at ? <time dateTime={note.published_at}>{formatWhen(note.published_at, { time: false })}</time> : null}
               {note.version ? ` · Version ${note.version}` : ""}
             </p>
-            <h2 className="tls-type-section mt-1 break-words">{note.title}</h2>
+            <h2 className="tls-type-section mt-1 wrap-break-word">{note.title}</h2>
             {paragraphs(note.text).map((part, index) => (
-              <p key={index} className="text-white/85 leading-relaxed mt-2 whitespace-pre-line break-words">{part}</p>
+              <p key={index} className="text-white/85 leading-relaxed mt-2 whitespace-pre-line wrap-break-word">{part}</p>
             ))}
           </div>
         </article>

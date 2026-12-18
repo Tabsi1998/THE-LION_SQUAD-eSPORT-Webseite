@@ -36,9 +36,9 @@ function MiniPodium({ podium, testId }) {
         const spoken = [entry.path, entry.detail].filter(Boolean).join(", ");
         return (
           <li key={rank} className="min-w-0 text-center" aria-label={`Platz ${rank}: ${entry.name}${spoken ? `, ${spoken}` : ""}`} data-testid={`${testId}-${rank}`}>
-            <div className={`tls-type-small font-bold leading-tight break-words ${rank === 1 ? "text-white" : "text-white/85"}`}>{entry.name}</div>
-            {entry.path ? <div className="tls-type-small font-semibold leading-tight text-white/80 break-words" data-testid={`${testId}-${rank}-path`}>{entry.path}</div> : null}
-            {entry.detail ? <div className="tls-type-small text-white/55 tabular-nums break-words">{entry.detail}</div> : null}
+            <div className={`tls-type-small font-bold leading-tight wrap-break-word ${rank === 1 ? "text-white" : "text-white/85"}`}>{entry.name}</div>
+            {entry.path ? <div className="tls-type-small font-semibold leading-tight text-white/80 wrap-break-word" data-testid={`${testId}-${rank}-path`}>{entry.path}</div> : null}
+            {entry.detail ? <div className="tls-type-small text-white/55 tabular-nums wrap-break-word">{entry.detail}</div> : null}
             <div className={`mt-1.5 rounded-t-sm border border-b-0 flex items-start justify-center pt-1 ${style.bar}`}>
               <span className={`tls-type-card tls-type-num ${style.text}`} aria-hidden="true">{rank}</span>
             </div>
@@ -85,7 +85,7 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
             <ul className="mt-2 space-y-1">
               {mine.results.map((result) => (
                 <li key={`${result.kind}-${result.id}`} className="tls-type-small text-white/85 flex flex-wrap gap-x-2 min-w-0" data-testid={`event-recap-mine-${result.kind}-${result.id}`}>
-                  <Link to={itemPath(result)} className="font-bold text-white hover:text-brand break-words">{result.title}</Link>
+                  <Link to={itemPath(result)} className="font-bold text-white hover:text-brand wrap-break-word">{result.title}</Link>
                   <span className="text-white/65">{ownResultLine(result)}</span>
                 </li>
               ))}
@@ -97,7 +97,7 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
       {!!tiles.length && (
         <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" data-testid="event-recap-numbers">
           {tiles.map((tile) => (
-            <div key={tile.key} className="flex flex-col-reverse rounded-sm bg-white/[0.04] px-3 py-3 min-w-0" data-testid={`event-recap-number-${tile.key}`}>
+            <div key={tile.key} className="flex flex-col-reverse rounded-sm bg-white/4 px-3 py-3 min-w-0" data-testid={`event-recap-number-${tile.key}`}>
               <dt className="tls-type-label text-white/55">{tile.label}</dt>
               <dd className="tls-type-title tls-type-num text-white">{tile.value}</dd>
             </div>
@@ -111,7 +111,7 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
             const Icon = item.kind === "fastlap" ? Flag : Trophy;
             return (
               <div key={`${item.kind}-${item.id}`} className="border border-white/10 bg-[#121212] rounded-sm p-4 min-w-0" data-testid={`event-recap-${item.kind}-${item.id}`}>
-                <Link to={itemPath(item)} className="inline-flex items-center gap-2 font-bold leading-tight hover:text-brand break-words">
+                <Link to={itemPath(item)} className="inline-flex items-center gap-2 font-bold leading-tight hover:text-brand wrap-break-word">
                   <Icon className={`w-4 h-4 shrink-0 ${item.kind === "fastlap" ? "text-[#2DD4BF]" : "text-brand"}`} aria-hidden="true" /> {item.title}
                 </Link>
                 {item.kind === "fastlap" && item.track ? <div className="tls-type-small text-white/50 mt-0.5">Beste Zeit auf {item.track}</div> : null}
@@ -130,7 +130,7 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
           <Newspaper className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
           <span className="min-w-0">
             <span className="block tls-type-label text-white/45">Bericht</span>
-            <span className="tls-card__title block tls-type-card break-words">{recap.report.title}</span>
+            <span className="tls-card__title block tls-type-card wrap-break-word">{recap.report.title}</span>
             {recap.report.excerpt ? <span className="block tls-type-small text-white/60 line-clamp-2">{recap.report.excerpt}</span> : null}
           </span>
         </Link>

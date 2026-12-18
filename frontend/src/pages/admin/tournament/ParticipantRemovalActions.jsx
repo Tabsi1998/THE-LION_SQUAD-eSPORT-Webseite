@@ -150,7 +150,7 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
             className="flex max-h-[90vh] w-full max-w-lg min-w-0 flex-col rounded-sm border border-white/10 bg-[#121212] shadow-xl"
           >
             <div className="shrink-0 border-b border-white/10 p-4">
-              <h2 id={`${reasonId}-title`} className="tls-type-section text-white break-words [overflow-wrap:anywhere]">
+              <h2 id={`${reasonId}-title`} className="tls-type-section text-white wrap-break-word wrap-anywhere">
                 {headline(kind, name)}
               </h2>
               <p className="mt-1 tls-type-small text-white/60">
@@ -160,13 +160,13 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
               </p>
             </div>
             <div data-testid="admin-reg-removal-ops" className="min-h-0 flex-1 overflow-y-auto p-4 tls-type-small text-white/85">
-              {plan.summary ? <p className="mb-3 break-words [overflow-wrap:anywhere]">{plan.summary}</p> : null}
+              {plan.summary ? <p className="mb-3 wrap-break-word wrap-anywhere">{plan.summary}</p> : null}
               {ops.length > 0 ? (
                 <ul className="space-y-1">
                   {ops.map((op, index) => (
-                    <li key={index} data-testid="admin-reg-removal-op" className="flex min-w-0 gap-2 break-words">
+                    <li key={index} data-testid="admin-reg-removal-op" className="flex min-w-0 gap-2 wrap-break-word">
                       <span className="mt-0.5 w-20 shrink-0 tls-type-label text-white/45">{OP_LABELS[op.kind] || "Umbau"}</span>
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{op.text || OP_FALLBACK[op.kind] || "Umbau"}</span>
+                      <span className="min-w-0 flex-1 wrap-anywhere">{op.text || OP_FALLBACK[op.kind] || "Umbau"}</span>
                     </li>
                   ))}
                 </ul>
@@ -184,7 +184,7 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
                   maxLength={300}
                   onChange={(event) => setReason(event.target.value)}
                   placeholder="freiwillig, steht in der Nachricht an die Person"
-                  className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
+                  className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-hidden"
                 />
               </label>
               <div className="flex flex-wrap justify-end gap-2">

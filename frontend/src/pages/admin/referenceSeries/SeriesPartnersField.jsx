@@ -16,7 +16,7 @@ export function SeriesPartnersField({ partners = [], value, onChange, inherited 
     <fieldset className="border border-white/10 p-3 rounded-sm bg-[#0A0A0A] min-w-0" data-testid={`${testPrefix}-picker`}>
       <legend className="px-1 tls-type-label text-white/60">Partner</legend>
       {inherited.length > 0 && (
-        <p className="mb-3 tls-type-small text-white/55 break-words" data-testid={`${testPrefix}-inherited`}>
+        <p className="mb-3 tls-type-small text-white/55 wrap-break-word" data-testid={`${testPrefix}-inherited`}>
           Von der Spur: {inherited.map((item) => `${item.name} (${PARTNER_ROLE_LABELS[item.role]})`).join(", ")}
         </p>
       )}
@@ -31,7 +31,7 @@ export function SeriesPartnersField({ partners = [], value, onChange, inherited 
                 onChange={(next) => onChange(togglePartner(value, partner.id, next))}
                 accent="#23AAE1"
                 testId={`${testPrefix}-${partner.id}`}
-                className="flex-1 min-w-[10rem]"
+                className="flex-1 min-w-40"
               />
               {checked && (
                 <select
@@ -39,7 +39,7 @@ export function SeriesPartnersField({ partners = [], value, onChange, inherited 
                   onChange={(event) => onChange(setPartnerRole(value, partner.id, event.target.value))}
                   aria-label={`Rolle von ${partner.name}`}
                   data-testid={`${testPrefix}-${partner.id}-role`}
-                  className="h-10 bg-[#121212] border border-white/15 rounded-sm px-2 text-sm text-white focus:border-brand outline-none"
+                  className="h-10 bg-[#121212] border border-white/15 rounded-sm px-2 text-sm text-white focus:border-brand outline-hidden"
                 >
                   {PARTNER_ROLE_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </select>

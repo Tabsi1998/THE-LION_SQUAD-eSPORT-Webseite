@@ -14,7 +14,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 const BASE = "/admin/shop/gamertag";
 const PREVIEW_DELAY_MS = 350;
 const CM_PER_INCH = 2.54;
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-hidden disabled:opacity-50";
 const SHIRTS = [
   { key: "dark", label: "Dunkles Shirt", className: "bg-black" },
   { key: "light", label: "Helles Shirt", className: "bg-white" },

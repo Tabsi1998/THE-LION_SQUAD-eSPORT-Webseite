@@ -24,7 +24,7 @@ function Fact({ icon: Icon, label, testId, children }) {
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
       <div className="min-w-0">
         <dt className="tls-type-label text-white/50">{label}</dt>
-        <dd className="mt-0.5 tls-type-small text-white break-words" data-testid={testId}>{children}</dd>
+        <dd className="mt-0.5 tls-type-small text-white wrap-break-word" data-testid={testId}>{children}</dd>
       </div>
     </div>
   );
@@ -80,7 +80,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
 
   return (
     <div
-      className="tls-register-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
+      className="tls-register-backdrop fixed inset-0 z-100 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center sm:p-4"
       role="presentation"
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
       data-testid="register-sheet-backdrop"
@@ -91,7 +91,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="tls-register-sheet flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-md border border-white/10 bg-[#0F0F10] shadow-2xl shadow-black/60 focus:outline-none sm:rounded-sm"
+        className="tls-register-sheet flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-md border border-white/10 bg-[#0F0F10] shadow-2xl shadow-black/60 focus:outline-hidden sm:rounded-sm"
         data-testid="register-sheet"
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 pb-4 pt-3 sm:pt-4">
@@ -99,7 +99,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
             {/* Griff am Handy: zeigt, dass es ein Blatt ist. */}
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="tls-type-small font-bold text-brand">{needsTeam ? "Team-Anmeldung" : "Anmeldung"}</div>
-            <h2 id={titleId} className="mt-0.5 tls-type-section leading-tight break-words">{tournament.title}</h2>
+            <h2 id={titleId} className="mt-0.5 tls-type-section leading-tight wrap-break-word">{tournament.title}</h2>
             <p className="mt-1 tls-type-body text-white/60">{lead}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="tls-hit shrink-0 p-2 text-white/50 hover:text-white" data-testid="register-sheet-close">

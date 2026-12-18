@@ -29,7 +29,7 @@ function DriverPick({ row, driver, selected, onSelect, publicKeys }) {
     return (
       <button type="button" className="tls-racing-pick" aria-pressed={selected} onClick={() => onSelect(row.key)}>
         <span className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="font-semibold text-white leading-snug [overflow-wrap:anywhere]">{row.name}</span>
+          <span className="font-semibold text-white leading-snug wrap-anywhere">{row.name}</span>
           <span className="tls-standing-me">Verein</span>
         </span>
         <span className="tls-type-small tabular-nums text-white/55 whitespace-nowrap">{line}</span>
@@ -62,7 +62,7 @@ function Duel({ duel, rows, publicKeys }) {
       ) : (
         <>
           <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <span className={`min-w-0 tls-type-small leading-snug [overflow-wrap:anywhere] ${a.named ? "text-white" : "text-white/70"}`}>{a.name}</span>
+            <span className={`min-w-0 tls-type-small leading-snug wrap-anywhere ${a.named ? "text-white" : "text-white/70"}`}>{a.name}</span>
             <span className="tls-type-section tls-type-num text-white">
               <span aria-hidden="true">
                 <span className="text-brand">{duel.a.ahead}</span>
@@ -71,7 +71,7 @@ function Duel({ duel, rows, publicKeys }) {
               </span>
               <span className="sr-only">{`${duel.a.ahead} zu ${duel.b.ahead}`}</span>
             </span>
-            <span className={`min-w-0 tls-type-small leading-snug text-right [overflow-wrap:anywhere] ${b.named ? "text-white" : "text-white/70"}`}>{b.name}</span>
+            <span className={`min-w-0 tls-type-small leading-snug text-right wrap-anywhere ${b.named ? "text-white" : "text-white/70"}`}>{b.name}</span>
           </div>
           <div className="tls-racing-duel mt-2" style={{ "--a": duel.a.ahead || 0.04, "--b": duel.b.ahead || 0.04 }} aria-hidden="true">
             <span />
@@ -97,7 +97,7 @@ export function RacingGarageTeams({ garage, rows, drivers, selectedKey, onSelect
       {garage.map((item) => (
         <li key={item.team} className="tls-racing-garage-team py-3" data-testid="racing-garage-team">
           <div className="flex items-baseline justify-between gap-3 px-3">
-            <h3 className="tls-type-card leading-tight min-w-0 break-words">{item.team}</h3>
+            <h3 className="tls-type-card leading-tight min-w-0 wrap-break-word">{item.team}</h3>
             {item.standing && (
               <span className="shrink-0 tls-type-small font-bold tabular-nums text-white/60">{`P${item.standing.rank} · ${formatNumber(item.standing.points)} Pkt`}</span>
             )}
@@ -174,7 +174,7 @@ export const RacingDriverDetail = forwardRef(function RacingDriverDetail({ row, 
       <div key={row.key} className="tls-racing-driver__head">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 id="racing-driver-name" className="tls-type-section leading-tight break-words">{row.name}</h3>
+            <h3 id="racing-driver-name" className="tls-type-section leading-tight wrap-break-word">{row.name}</h3>
             {driver?.team && (
               <p className="tls-type-small text-white/55">
                 {driver.team}
@@ -200,7 +200,7 @@ export const RacingDriverDetail = forwardRef(function RacingDriverDetail({ row, 
         // `relative`: die Texte für Screenreader (sr-only, absolut) bleiben in der Scroll-Fläche - sonst schieben sie bei vielen
         // Läufen (#1930) am Handy die ganze Seite seitlich hinaus.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-        <div role="region" aria-label="Punkte je Rennen" tabIndex={0} className="relative mt-4 -mx-1 px-1 pb-1 tls-swipe focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded">
+        <div role="region" aria-label="Punkte je Rennen" tabIndex={0} className="relative mt-4 -mx-1 px-1 pb-1 tls-swipe focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand rounded">
           <ol className="tls-racing-races">
             {season.perRace.map((item, index) => {
               const metal = item.cell?.medal ? METALS[item.cell.medal] : null;

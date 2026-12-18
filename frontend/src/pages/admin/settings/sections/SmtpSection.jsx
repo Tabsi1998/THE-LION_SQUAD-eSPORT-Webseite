@@ -176,7 +176,7 @@ export function SmtpSection({ smtp, setSmtp, smtpTestEmail, setSmtpTestEmail, sm
               {(smtpDiag.steps || []).map((s, i) => (
                 <div key={i} className="flex gap-2 text-white/70">
                   <span className={s.ok ? "text-ok" : "text-warn"}>{s.ok ? "klappt" : "Fehler"}</span>
-                  <span className="break-words">{s.label}</span>
+                  <span className="wrap-break-word">{s.label}</span>
                 </div>
               ))}
             </div>
@@ -189,7 +189,7 @@ export function SmtpSection({ smtp, setSmtp, smtpTestEmail, setSmtpTestEmail, sm
                       <div className="font-mono text-white/80">{c.port} / {String(c.security || "").toUpperCase()}</div>
                       <div>Verbindung: {c.connect_ok ? "klappt" : "keine"}</div>
                       <div>Anmeldung: {c.auth_supported ? "angeboten" : "nicht angeboten"}</div>
-                      {c.error && <div className="text-warn break-words">{c.error}</div>}
+                      {c.error && <div className="text-warn wrap-break-word">{c.error}</div>}
                     </div>
                   ))}
                 </div>
@@ -217,7 +217,7 @@ export function SmtpSection({ smtp, setSmtp, smtpTestEmail, setSmtpTestEmail, sm
               {(smtpDeliverability.checks || []).map((c, i) => (
                 <div key={i} className="flex gap-2 text-white/70">
                   <span className={c.ok ? "text-ok" : c.severity === "error" ? "text-warn" : "text-brand"}>{c.ok ? "passt" : c.severity === "error" ? "Fehler" : "Hinweis"}</span>
-                  <span className="break-words"><strong>{c.label}:</strong> {c.detail}</span>
+                  <span className="wrap-break-word"><strong>{c.label}:</strong> {c.detail}</span>
                 </div>
               ))}
             </div>

@@ -28,7 +28,7 @@ export function MatchCallBox({ call }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="tls-type-label text-brand flex items-center gap-2"><BellRing className="w-4 h-4" /> Aufgerufen</div>
-          <div className="mt-1 tls-type-section text-white [overflow-wrap:anywhere]" data-testid="match-call-station">Bitte jetzt zu {station}</div>
+          <div className="mt-1 tls-type-section text-white wrap-anywhere" data-testid="match-call-station">Bitte jetzt zu {station}</div>
           {call.report_by && <div className="mt-1 tls-type-small text-white/70">Antreten bis {formatClock(call.report_by)}</div>}
         </div>
         {left.seconds !== null && (

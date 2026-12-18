@@ -67,7 +67,7 @@ export function SeasonRestoreSheet({ season, onClose, onDone }) {
         <div className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3" data-testid="season-restore-blocked">
           <h3 className="tls-type-label text-warn">{plan.restored ? "Schon zurückgenommen" : "Zurücknehmen geht nicht"}</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
-            {plan.problems.map((text) => <li key={text} className="break-words">{text}</li>)}
+            {plan.problems.map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
           </ul>
         </div>
       ) : null}
@@ -79,14 +79,14 @@ export function SeasonRestoreSheet({ season, onClose, onDone }) {
           </p>
           <ul className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-4 py-3 tls-type-small text-white/80">
             {lines.map((line) => (
-              <li key={line.key} className="break-words" data-testid={`season-restore-${line.key}`}>{line.text}</li>
+              <li key={line.key} className="wrap-break-word" data-testid={`season-restore-${line.key}`}>{line.text}</li>
             ))}
           </ul>
           {plan.staffeln.length ? (
             <ul className="space-y-1.5" aria-label="Staffeln und ihr Stand danach" data-testid="season-restore-staffel-list">
               {plan.staffeln.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center gap-2 tls-type-small text-white/80" data-testid={`season-restore-staffel-${row.id}`}>
-                  <span className="min-w-0 break-words font-semibold text-white">{row.name}</span>
+                  <span className="min-w-0 wrap-break-word font-semibold text-white">{row.name}</span>
                   <span aria-hidden="true" className="text-quiet">→</span>
                   <StatusChip status={row.status} />
                   {row.guessed ? <span className="text-warn">Stand nicht festgehalten</span> : null}
@@ -98,7 +98,7 @@ export function SeasonRestoreSheet({ season, onClose, onDone }) {
             <div className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3" data-testid="season-restore-hints">
               <h3 className="tls-type-label text-warn">Bitte beachten</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
-                {plan.hints.map((text) => <li key={text} className="break-words">{text}</li>)}
+                {plan.hints.map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
               </ul>
             </div>
           ) : null}

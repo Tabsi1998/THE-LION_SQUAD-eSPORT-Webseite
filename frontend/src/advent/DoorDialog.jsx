@@ -99,7 +99,7 @@ export function QuizBlock({ day, quiz, onAnswer }) {
         {(quiz.answers || []).map((answer, index) => (
           <button key={index} type="button" className="tls-adv-quiz__answer" disabled={busy || Boolean(result)} data-result={state(index)} onClick={() => pick(index)} data-testid={`advent-quiz-answer-${index}`}>
             <span className="tls-adv-quiz__letter" aria-hidden="true">{state(index) === "right" ? <Check className="w-4 h-4" /> : LETTERS[index]}</span>
-            <span className="min-w-0 break-words">{answer}</span>
+            <span className="min-w-0 wrap-break-word">{answer}</span>
           </button>
         ))}
       </div>
@@ -209,9 +209,9 @@ export function DoorDialog({ door: current, light, signedIn, onClose, onAnswer, 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-60 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
-          className="tls-adv-dialog fixed left-[50%] top-[50%] z-[60] translate-x-[-50%] translate-y-[-50%] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]"
+          className="tls-adv-dialog fixed left-[50%] top-[50%] z-60 translate-x-[-50%] translate-y-[-50%] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]"
           style={light ? { "--dialog-light": light.soft } : undefined}
           data-testid="advent-dialog"
           aria-describedby={undefined}
@@ -227,7 +227,7 @@ export function DoorDialog({ door: current, light, signedIn, onClose, onAnswer, 
               </div>
             </>
           )}
-          <DialogPrimitive.Close className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/70 transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e9c46a]" data-testid="advent-dialog-close">
+          <DialogPrimitive.Close className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/70 transition hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#e9c46a]" data-testid="advent-dialog-close">
             <X className="h-4 w-4" />
             <span className="sr-only">Schließen</span>
           </DialogPrimitive.Close>

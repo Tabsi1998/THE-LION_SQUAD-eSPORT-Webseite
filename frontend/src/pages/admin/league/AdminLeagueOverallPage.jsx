@@ -55,7 +55,7 @@ function Choice({ name, rows, value, onChange, readOnly, testId }) {
       {rows.map((row) => (
         <label key={row.key} className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 transition-colors ${value === row.key ? "border-brand/60 bg-brand/5" : "border-white/10 hover:border-white/25"}`}>
           <input type="radio" name={name} value={row.key} checked={value === row.key} disabled={readOnly} onChange={() => onChange(row.key)}
-            className="mt-1 h-4 w-4 accent-[var(--tls-cyan)]" data-testid={`${testId}-${row.key}`} />
+            className="mt-1 h-4 w-4 accent-(--tls-cyan)" data-testid={`${testId}-${row.key}`} />
           <span>
             <span className="block tls-type-small font-semibold text-white">{row.label}</span>
             {row.hint ? <span className="block tls-type-small text-white/55">{row.hint}</span> : null}
@@ -149,7 +149,7 @@ function SettingsTab({ data, onSaved }) {
             return (
               <li key={key} className={`flex items-center gap-2 rounded-sm border p-2 ${active ? "border-white/15" : "border-dashed border-white/10 opacity-70"}`} data-testid={`overall-tiebreak-${key}`}>
                 <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 tls-type-small text-white">
-                  <input type="checkbox" checked={active} disabled={readOnly} onChange={() => toggle(key)} className="h-4 w-4 accent-[var(--tls-cyan)]" />
+                  <input type="checkbox" checked={active} disabled={readOnly} onChange={() => toggle(key)} className="h-4 w-4 accent-(--tls-cyan)" />
                   {active ? <span className="w-5 text-right font-bold text-brand">{index + 1}.</span> : <span className="w-5" />}
                   {label}
                 </label>
@@ -205,7 +205,7 @@ function PeriodsTab({ data, onSaved }) {
             return (
               <li key={row.key} className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3 sm:p-4" data-testid={`overall-period-${index}`}>
                 <div className="flex flex-wrap items-end gap-3">
-                  <TextField label="Name" value={row.name} maxLength={PERIOD_NAME_MAX} disabled={readOnly} className="min-w-[12rem] flex-1"
+                  <TextField label="Name" value={row.name} maxLength={PERIOD_NAME_MAX} disabled={readOnly} className="min-w-48 flex-1"
                     placeholder="z. B. 2027" onChange={(value) => update(row.key, { name: value })} testId={`overall-period-name-${index}`} />
                   {readOnly || locked ? null : (
                     <button type="button" className={`${ICON} tls-btn--danger`} onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
@@ -228,8 +228,8 @@ function PeriodsTab({ data, onSaved }) {
                         <label key={season.id} className={`flex min-h-11 items-center gap-2 tls-type-small ${other ? "text-quiet" : "cursor-pointer text-white/85"}`}>
                           <input type="checkbox" checked={row.season_ids.includes(season.id)} disabled={readOnly || locked || Boolean(other)}
                             onChange={() => update(row.key, { season_ids: row.season_ids.includes(season.id) ? row.season_ids.filter((id) => id !== season.id) : [...row.season_ids, season.id] })}
-                            className="h-4 w-4 accent-[var(--tls-cyan)]" data-testid={`overall-period-${index}-season-${season.number}`} />
-                          <span className="min-w-0 break-words">{season.name}{other ? ` · in „${other}“` : ""}{season.visibility === "off" ? " · nicht sichtbar" : ""}</span>
+                            className="h-4 w-4 accent-(--tls-cyan)" data-testid={`overall-period-${index}-season-${season.number}`} />
+                          <span className="min-w-0 wrap-break-word">{season.name}{other ? ` · in „${other}“` : ""}{season.visibility === "off" ? " · nicht sichtbar" : ""}</span>
                         </label>
                       );
                     })}
@@ -260,7 +260,7 @@ function Preview({ block, seasons, kind, testId }) {
   const columns = seasonColumns(seasons, block.season_ids);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={`${kind === "teams" ? "Co-Teams" : "Spieler"} ${block.label}`} tabIndex={0} className="tls-swipe rounded-sm border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    <div role="region" aria-label={`${kind === "teams" ? "Co-Teams" : "Spieler"} ${block.label}`} tabIndex={0} className="tls-swipe rounded-sm border border-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full tls-type-small tabular-nums" data-testid={testId}>
         <thead className="tls-type-small text-white/50">
           <tr className="border-b border-white/10">
@@ -274,7 +274,7 @@ function Preview({ block, seasons, kind, testId }) {
           {rows.map((row, index) => (
             <tr key={row.key || index} className="border-t border-white/5">
               <td className="py-2 pl-3 pr-1 font-bold text-white">{row.place}.</td>
-              <td className="px-2 py-2 text-white [overflow-wrap:anywhere] hyphens-auto">
+              <td className="px-2 py-2 text-white wrap-anywhere hyphens-auto">
                 {row.name}{row.tie ? <span className="ml-2 tls-type-label text-warn">gleich</span> : null}
                 {row.lead_decision ? <span className="block tls-type-small text-white/50">{row.lead_decision.method_label}: {row.lead_decision.reason}</span> : null}
               </td>
@@ -327,7 +327,7 @@ function CloseSheet({ block, data, superadmin, onClose, onDone }) {
         </ul>
         {leader ? (
           <p className="flex items-center gap-2 rounded-sm border border-honor/40 bg-honor/5 px-3 py-2 text-white" data-testid="overall-close-leader">
-            <Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Gesamtsieger: <strong className="min-w-0 break-words">{leader.name}</strong>
+            <Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Gesamtsieger: <strong className="min-w-0 wrap-break-word">{leader.name}</strong>
           </p>
         ) : null}
       </div>
@@ -418,7 +418,7 @@ function DecideSheet({ block, tie, data, superadmin, onClose, onDone }) {
         {order.map((row, index) => (
           <li key={row.key} className="flex items-center gap-2 rounded-sm border border-white/10 p-2">
             <span className="w-6 text-right font-bold text-brand">{tie.place + index}.</span>
-            <span className="min-w-0 flex-1 break-words tls-type-small text-white">{row.name}</span>
+            <span className="min-w-0 flex-1 wrap-break-word tls-type-small text-white">{row.name}</span>
             <button type="button" className={ICON} disabled={index === 0} onClick={() => move(index, -1)} aria-label={`${row.name} nach oben`}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" className={ICON} disabled={index === order.length - 1} onClick={() => move(index, 1)} aria-label={`${row.name} nach unten`}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
           </li>
@@ -477,7 +477,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
           {block.ties.map((tie) => (
             <div key={tie.place} className="flex flex-wrap items-center gap-2 rounded-sm border border-white/10 p-2 tls-type-small">
               <Scale className="h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-              <span className="min-w-0 flex-1 break-words text-white/80">Platz {tie.place}: {tie.names.join(" – ")}</span>
+              <span className="min-w-0 flex-1 wrap-break-word text-white/80">Platz {tie.place}: {tie.names.join(" – ")}</span>
               {block.can_decide && !(tie.own_team && !data.superadmin) ? (
                 <button type="button" className={SMALL} onClick={() => onSheet({ kind: "decide", block, tie })} data-testid={`${testId}-decide-${tie.place}`}>Entscheiden</button>
               ) : tie.own_team ? <OwnTeamNote /> : null}
@@ -536,7 +536,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
                 <StatusChip status={entry.active ? "version_active" : "version_replaced"} />
                 <span className="text-white">Fassung {entry.version} · {finalMoment(entry.closed_at)} · {entry.closed_by_name}</span>
                 {entry.leader ? <span>Platz 1: {entry.leader}</span> : null}
-                {entry.reopened_at ? <span className="min-w-0 break-words">wieder geöffnet von {entry.reopened_by_name}: „{entry.reopen_reason}“</span> : null}
+                {entry.reopened_at ? <span className="min-w-0 wrap-break-word">wieder geöffnet von {entry.reopened_by_name}: „{entry.reopen_reason}“</span> : null}
               </li>
             ))}
           </ul>
@@ -689,7 +689,7 @@ export default function AdminLeagueOverallPage() {
           <div className="mb-5 mt-3 flex min-w-0 items-center gap-3" style={accentStyle(data.league.accent_color)}>
             <LeagueEmblem src={data.league.emblem_url} size={48} />
             <div className="min-w-0">
-              <h1 className="break-words tls-type-title">{data.league.name} · Gesamtwertung</h1>
+              <h1 className="wrap-break-word tls-type-title">{data.league.name} · Gesamtwertung</h1>
               <p className="mt-1 flex items-center gap-1.5 tls-type-small text-white/60" data-testid="overall-head">
                 <Gift className="h-3.5 w-3.5" aria-hidden="true" />
                 {data.enabled ? `${data.periods.length} ${data.periods.length === 1 ? "Zeitraum" : "Zeiträume"} · je Liga N eine eigene Wertung` : "Noch kein Zeitraum – die Ligaseite zeigt keine Gesamtwertung."}

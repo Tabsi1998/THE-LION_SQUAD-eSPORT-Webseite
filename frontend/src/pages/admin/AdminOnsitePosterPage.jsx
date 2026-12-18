@@ -64,7 +64,7 @@ export default function AdminOnsitePosterPage() {
       {tournament && access?.enabled ? (
         <div className="px-4 pb-10 print:p-0">
           <article
-            className="tls-poster mx-auto flex w-full max-w-[794px] aspect-[210/297] flex-col bg-white text-[#0A0A0A] shadow-[0_24px_60px_rgba(0,0,0,0.45)] px-[7%] pt-[7%] pb-[6%] print:shadow-none print:w-[210mm] print:h-[297mm] print:max-w-none print:aspect-auto"
+            className="tls-poster mx-auto flex w-full max-w-[794px] aspect-210/297 flex-col bg-white text-[#0A0A0A] shadow-[0_24px_60px_rgba(0,0,0,0.45)] px-[7%] pt-[7%] pb-[6%] print:shadow-none print:w-[210mm] print:h-[297mm] print:max-w-none print:aspect-auto"
             data-testid="onsite-poster-sheet"
           >
             <header className="flex items-baseline justify-between gap-4 border-b-2 border-[#0A0A0A] pb-3 tls-type-label">
@@ -72,7 +72,7 @@ export default function AdminOnsitePosterPage() {
               <span className="text-[#0A0A0A]/60">Anmeldung vor Ort</span>
             </header>
 
-            <h1 className="mt-[6%] tls-type-title leading-[0.92] [text-wrap:balance] break-words">
+            <h1 className="mt-[6%] tls-type-title leading-[0.92] text-balance wrap-break-word">
               {tournament.title}
             </h1>
             {meta.length ? (
@@ -81,7 +81,7 @@ export default function AdminOnsitePosterPage() {
 
             <div className="mt-auto flex flex-col items-center">
               <div className="rounded-[6px] border-2 border-[#0A0A0A] p-[2.5%] w-[62%]">
-                <BrandedQRCode value={url} size={440} accent="#0A0A0A" className="!w-full !h-auto [&_svg]:w-full [&_svg]:h-auto" />
+                <BrandedQRCode value={url} size={440} accent="#0A0A0A" className="w-full! h-auto! [&_svg]:w-full [&_svg]:h-auto" />
               </div>
               <p className="mt-[4%] text-center tls-type-title leading-none">Scannen &amp; mitspielen</p>
               <p className="mt-3 max-w-[30ch] text-center tls-type-body leading-snug text-[#0A0A0A]/75">

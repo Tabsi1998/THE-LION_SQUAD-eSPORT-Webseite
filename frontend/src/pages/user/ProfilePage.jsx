@@ -380,7 +380,7 @@ export default function ProfilePage({ group = null, extraTabs = [] }) {
           )}
 
           {FORM_TABS.has(tab) && (
-            <div className="sticky bottom-0 z-10 -mx-4 px-4 py-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 bg-[#050505]/95 backdrop-blur border-t border-white/10 flex min-h-11 flex-wrap items-center gap-3" data-testid="profile-autosave-bar">
+            <div className="sticky bottom-0 z-10 -mx-4 px-4 py-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 bg-[#050505]/95 backdrop-blur-sm border-t border-white/10 flex min-h-11 flex-wrap items-center gap-3" data-testid="profile-autosave-bar">
               <AutosaveStatus status={autosave.status} message={autosave.message} onRetry={autosave.retry} />
             </div>
           )}

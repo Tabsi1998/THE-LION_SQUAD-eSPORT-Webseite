@@ -177,7 +177,7 @@ export function DistributeBox({ kind, itemId, title = "", visibility = "", appOn
                       </button>
                       {preview && (
                         <div className="mt-2 border border-white/10 rounded-sm bg-white" data-testid="distribute-preview">
-                          <div className="px-3 py-2 border-b border-black/10 tls-type-small text-black font-bold break-words" data-testid="distribute-preview-subject">{preview.subject}</div>
+                          <div className="px-3 py-2 border-b border-black/10 tls-type-small text-black font-bold wrap-break-word" data-testid="distribute-preview-subject">{preview.subject}</div>
                           <iframe title="Vorschau der Newsletter-Mail" sandbox="" srcDoc={preview.html} className="w-full h-[420px] bg-white" data-testid="distribute-preview-frame" />
                           <p className="px-3 py-2 border-t border-black/10 tls-type-small text-black/60">So sieht die Mail aus – mit deinem Namen als Anrede. Jede Person bekommt ihren eigenen.</p>
                         </div>

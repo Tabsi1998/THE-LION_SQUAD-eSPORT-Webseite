@@ -57,7 +57,7 @@ export function SecurityTab({ user, refresh, siteSettings }) {
       )}
 
       {sentHereRecommended && (
-        <div className="border border-white/10 bg-white/[0.03] rounded-sm p-4 flex items-start gap-3" data-testid="profile-mfa-recommended">
+        <div className="border border-white/10 bg-white/3 rounded-sm p-4 flex items-start gap-3" data-testid="profile-mfa-recommended">
           <ShieldCheck className="w-5 h-5 text-brand mt-0.5 shrink-0" />
           <div className="tls-type-small text-white/80">
             <strong>Zwei-Faktor wird für Admins empfohlen.</strong> Sie schützt dein Konto, falls jemand dein Passwort kennt. Die Verwaltung

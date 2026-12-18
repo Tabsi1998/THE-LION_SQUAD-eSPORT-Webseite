@@ -305,12 +305,12 @@ export default function AdminMobilePushPage() {
                     <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-2">
                       <div className="text-quiet tls-type-label">Angenommen</div>
                       <div>{pushStateLabel(token.last_ticket_status)}</div>
-                      {token.last_ticket_error ? <div className="text-warn break-words" title={token.last_ticket_error}>{pushErrorLabel(token.last_ticket_error)}</div> : null}
+                      {token.last_ticket_error ? <div className="text-warn wrap-break-word" title={token.last_ticket_error}>{pushErrorLabel(token.last_ticket_error)}</div> : null}
                     </div>
                     <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-2">
                       <div className="text-quiet tls-type-label">Zugestellt</div>
                       <div>{pushStateLabel(token.last_receipt_status)}</div>
-                      {token.last_receipt_error ? <div className="text-warn break-words" title={token.last_receipt_error}>{pushErrorLabel(token.last_receipt_error)}</div> : null}
+                      {token.last_receipt_error ? <div className="text-warn wrap-break-word" title={token.last_receipt_error}>{pushErrorLabel(token.last_receipt_error)}</div> : null}
                     </div>
                   </div>
                   <div className="tls-type-small text-quiet">Letzter Versand: {formatTime(token.last_sent_at)}</div>
@@ -366,7 +366,7 @@ export default function AdminMobilePushPage() {
                     aria-expanded={showOld}
                     aria-controls="push-old-devices-list"
                     data-testid="push-old-devices-toggle"
-                    className="inline-flex items-center gap-2 -mx-1 px-1 py-1 rounded-sm tls-type-label text-white/60 hover:text-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                    className="inline-flex items-center gap-2 -mx-1 px-1 py-1 rounded-sm tls-type-label text-white/60 hover:text-white/85 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand"
                   >
                     <ChevronDown className={`w-4 h-4 transition-transform duration-200 ease-out motion-reduce:transition-none ${showOld ? "rotate-180" : ""}`} />
                     Alte Geräte ({oldCount})

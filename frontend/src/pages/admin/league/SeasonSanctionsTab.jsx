@@ -283,12 +283,12 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
         <StatusChip status={`sanction_${item.status in SANCTION_STATUS ? item.status : "active"}`} label={status.label} className="shrink-0" testId={`sanction-status-${item.id}`} />
       </div>
       <dl className="mt-3 grid gap-x-6 gap-y-1 tls-type-small sm:grid-cols-[auto_1fr]">
-        <dt className="text-white/50">Regelverstoß</dt><dd className="min-w-0 break-words text-white/90">{item.rule_ref}</dd>
-        <dt className="text-white/50">Begründung</dt><dd className="min-w-0 whitespace-pre-line break-words text-white/90">{item.reason}</dd>
+        <dt className="text-white/50">Regelverstoß</dt><dd className="min-w-0 wrap-break-word text-white/90">{item.rule_ref}</dd>
+        <dt className="text-white/50">Begründung</dt><dd className="min-w-0 whitespace-pre-line wrap-break-word text-white/90">{item.reason}</dd>
         {item.period ? <><dt className="text-white/50">{item.points ? "Höhe" : "Zeitraum"}</dt><dd className="tabular-nums text-white/90" data-testid={`sanction-period-${item.id}`}>{item.period}</dd></> : null}
         <dt className="text-white/50">Verhängt</dt><dd className="text-white/70">{formatWhen(item.created_at)}{item.created_by_name ? ` von ${item.created_by_name}` : ""}</dd>
         {item.status === "revoked" ? (
-          <><dt className="text-white/50">Widerrufen</dt><dd className="min-w-0 break-words text-white/70">{formatWhen(item.revoked_at)}{item.revoked_by_name ? ` von ${item.revoked_by_name}` : ""}: {item.revoke_reason}</dd></>
+          <><dt className="text-white/50">Widerrufen</dt><dd className="min-w-0 wrap-break-word text-white/70">{formatWhen(item.revoked_at)}{item.revoked_by_name ? ` von ${item.revoked_by_name}` : ""}: {item.revoke_reason}</dd></>
         ) : null}
       </dl>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -300,8 +300,8 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
         <div className="mt-3 rounded-sm border border-warn/30 p-3" data-testid={`sanction-appeal-${item.id}`}>
           <div className="flex items-center gap-2 tls-type-label text-warn"><Scale className="h-3.5 w-3.5" aria-hidden="true" /> {APPEAL_STATE_LABELS[appeal.state]}</div>
           <p className="mt-1 tls-type-small text-white/50">{appeal.by_name || "Gelöschter User"} · {formatWhen(appeal.at)}</p>
-          <p className="mt-1 whitespace-pre-line break-words tls-type-body text-white/90">{appeal.text}</p>
-          {appeal.note ? <p className="mt-2 break-words tls-type-body text-white/75">Entscheidung{item.decided_by_name ? ` von ${item.decided_by_name}` : ""}: {appeal.note}</p> : null}
+          <p className="mt-1 whitespace-pre-line wrap-break-word tls-type-body text-white/90">{appeal.text}</p>
+          {appeal.note ? <p className="mt-2 wrap-break-word tls-type-body text-white/75">Entscheidung{item.decided_by_name ? ` von ${item.decided_by_name}` : ""}: {appeal.note}</p> : null}
           {appeal.state === "open" && !action ? (
             item.own_decision ? <p className="mt-2 tls-type-small font-semibold text-white/80" data-testid={`sanction-own-decision-${item.id}`}>{OWN_DECISION}</p>
               : blocked ? <div className="mt-2"><ConflictNote item={item} /></div> : (

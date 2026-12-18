@@ -65,7 +65,7 @@ export function OpsOverview({ onOpenSource }) {
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 ref={headingRef} tabIndex={-1} className="tls-type-section focus:outline-none" data-testid="ops-overview-heading">Offene Probleme</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="tls-type-section focus:outline-hidden" data-testid="ops-overview-heading">Offene Probleme</h2>
           {openTotal > 0 && (
             <button type="button" onClick={() => ackAll({ count: openTotal, until: data?.as_of, label: "Alle Quellen" })} disabled={!!acking} data-testid="ops-overview-ack-all"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-ok/40 bg-ok/10 px-3 tls-type-label text-ok hover:bg-ok/15 disabled:opacity-40">

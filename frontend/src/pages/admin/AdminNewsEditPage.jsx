@@ -417,7 +417,7 @@ function NewsForm({ post, meta, onDone, onReload }) {
                 onChange={(e) => setUserQuery(e.target.value)}
                 placeholder="Name oder Benutzername suchen"
                 data-testid="news-mention-search"
-                className="w-full bg-[#121212] border border-white/10 pl-9 pr-3 py-2 rounded-sm text-sm focus:outline-none focus:border-brand"
+                className="w-full bg-[#121212] border border-white/10 pl-9 pr-3 py-2 rounded-sm text-sm focus:outline-hidden focus:border-brand"
               />
             </div>
             {selectedUsers.length > 0 && (
@@ -555,7 +555,7 @@ function MultiSelect({ options, valueKey, labelKey, selected, onChange, icon: Ic
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-quiet" aria-hidden="true" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchLabel} aria-label={searchLabel} data-testid={testId ? `${testId}-search` : undefined}
-            className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-1.5 rounded-sm text-xs focus:outline-none focus:border-brand" />
+            className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-1.5 rounded-sm text-xs focus:outline-hidden focus:border-brand" />
         </div>
       )}
       <div className="max-h-40 overflow-y-auto space-y-1">

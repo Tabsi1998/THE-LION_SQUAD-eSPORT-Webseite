@@ -241,7 +241,7 @@ export default function AdminPrizesPage() {
             value={query}
             onChange={(e) => updateFilterParams({ q: e.target.value })}
             data-testid="prizes-search"
-            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-brand"
+            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-10 pr-3 py-2.5 text-sm focus:outline-hidden focus:border-brand"
             placeholder="Suchen nach Turnier, Fast Lap, Empfänger oder Preis..."
           />
         </label>
@@ -390,7 +390,7 @@ function PrizeMobileCard({ p, updateStatus, markPickedUp, remove, edit }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="tls-type-label text-quiet">{p.source_type === "fastlap" ? "Fast Lap" : p.source_type === "season" ? "Verlosung" : "Turnier"}</div>
-          <h2 className="mt-1 tls-type-section leading-tight break-words">{p.fastlap_challenge_title || p.tournament_title || "Quelle offen"}</h2>
+          <h2 className="mt-1 tls-type-section leading-tight wrap-break-word">{p.fastlap_challenge_title || p.tournament_title || "Quelle offen"}</h2>
           {p.fastlap_source_label && <div className="mt-1 tls-type-small text-brand">{p.fastlap_source_label}</div>}
           {p.source_type === "season" && p.season_source_label && <div className="mt-1 tls-type-small text-[#e9c46a]">{p.season_source_label}</div>}
           <ReviewMark p={p} />

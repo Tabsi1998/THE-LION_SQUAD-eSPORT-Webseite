@@ -10,7 +10,7 @@ import { api, formatApiError } from "@/lib/api";
 import { KIND_OPTIONS, SECONDS, STEPS_MAX, TEAM_A_OPTIONS, TEAM_OPTIONS, emptyStep, isSystemKind, moveStep, presetModes, stepSentence, templateProblems, vetoRulesPayload } from "@/lib/leagueVeto";
 import { SeasonVetoPresets } from "./SeasonVetoPresets";
 
-const ICON = "inline-flex h-9 w-9 items-center justify-center rounded-sm text-white/55 hover:text-white disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const ICON = "inline-flex h-9 w-9 items-center justify-center rounded-sm text-white/55 hover:text-white disabled:opacity-30 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
 
 function toForm(rules, defaults) {
   const source = rules || defaults || { enabled: false, team_a: "home", step_seconds: 60, steps: [] };
@@ -37,7 +37,7 @@ function Toggle({ label, hint, checked, onChange, testId }) {
 // Eine Zeile je Schritt (Fabian: übersichtlich): Nr. · Art · Modus · Wer · Position · Pfeile/Löschen; bei 390 px bricht sie in zwei
 // saubere Zeilen (Nr., Art, Modus / Wer, Position, Knöpfe). Die Felder tragen ihre Beschriftung für Vorleser, der Satz steht nur dort.
 // Ohne w-full: die Breite je Feld steht unten (sonst gewinnt w-full, und jedes Feld nimmt eine eigene Zeile).
-const FIELD = "min-h-9 rounded-sm border border-white/10 bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-brand focus:outline-none disabled:opacity-50";
+const FIELD = "min-h-9 rounded-sm border border-white/10 bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-brand focus:outline-hidden disabled:opacity-50";
 
 function StepRow({ step, index, count, modes, labelOf, onChange, onMove, onRemove }) {
   const set = (patch) => onChange({ ...step, ...patch });
@@ -46,23 +46,23 @@ function StepRow({ step, index, count, modes, labelOf, onChange, onMove, onRemov
     <li className="rounded-sm border border-white/10 bg-[#0A0A0A] px-2 py-1.5" data-testid={`veto-step-${index}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="w-5 shrink-0 tls-type-small tls-type-num text-brand sm:w-7">{number}.</span>
-        <select aria-label={`Schritt ${number}: Art`} className={`${FIELD} w-[6.5rem] shrink-0 sm:w-[7.5rem]`} value={step.kind} data-testid={`veto-step-${index}-kind`}
+        <select aria-label={`Schritt ${number}: Art`} className={`${FIELD} w-26 shrink-0 sm:w-30`} value={step.kind} data-testid={`veto-step-${index}-kind`}
           onChange={(event) => set({ kind: event.target.value, team: isSystemKind(event.target.value) ? null : step.team || "A", position: event.target.value === "ban" ? "" : step.position })}>
           {KIND_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <select aria-label={`Schritt ${number}: Modus`} className={`${FIELD} min-w-[8rem] flex-1`} value={step.mode} onChange={(event) => set({ mode: event.target.value })} data-testid={`veto-step-${index}-mode`}>
+        <select aria-label={`Schritt ${number}: Modus`} className={`${FIELD} min-w-32 flex-1`} value={step.mode} onChange={(event) => set({ mode: event.target.value })} data-testid={`veto-step-${index}-mode`}>
           <option value="">Modus wählen</option>
           {modes.map((row) => <option key={row.mode} value={row.mode}>{row.label}</option>)}
         </select>
         {!isSystemKind(step.kind) ? (
-          <select aria-label={`Schritt ${number}: Wer`} className={`${FIELD} w-[6.5rem] shrink-0`} value={step.team || ""} onChange={(event) => set({ team: event.target.value })} data-testid={`veto-step-${index}-team`}>
+          <select aria-label={`Schritt ${number}: Wer`} className={`${FIELD} w-26 shrink-0`} value={step.team || ""} onChange={(event) => set({ team: event.target.value })} data-testid={`veto-step-${index}-team`}>
             {TEAM_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-        ) : <span className="inline-flex min-h-9 w-[6.5rem] shrink-0 items-center px-2 tls-type-small text-white/50">{step.kind === "preset" ? "Liga-Leitung" : "System"}</span>}
+        ) : <span className="inline-flex min-h-9 w-26 shrink-0 items-center px-2 tls-type-small text-white/50">{step.kind === "preset" ? "Liga-Leitung" : "System"}</span>}
         {step.kind !== "ban" ? (
-          <input aria-label={`Schritt ${number}: Position (Map Nr.)`} type="number" min={1} max={9} inputMode="numeric" className={`${FIELD} w-[5rem] shrink-0 tabular-nums`}
+          <input aria-label={`Schritt ${number}: Position (Map Nr.)`} type="number" min={1} max={9} inputMode="numeric" className={`${FIELD} w-20 shrink-0 tabular-nums`}
             value={step.position} onChange={(event) => set({ position: event.target.value })} placeholder="Map" data-testid={`veto-step-${index}-position`} />
-        ) : <span className="inline-flex min-h-9 w-[5rem] shrink-0 items-center px-2 tls-type-small text-quiet">keine Map</span>}
+        ) : <span className="inline-flex min-h-9 w-20 shrink-0 items-center px-2 tls-type-small text-quiet">keine Map</span>}
         <span className="ml-auto flex shrink-0 items-center gap-0.5">
           <button type="button" className={ICON} onClick={() => onMove(-1)} disabled={index === 0} aria-label={`Schritt ${number} nach oben`} data-testid={`veto-step-${index}-up`}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
           <button type="button" className={ICON} onClick={() => onMove(1)} disabled={index === count - 1} aria-label={`Schritt ${number} nach unten`} data-testid={`veto-step-${index}-down`}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
@@ -164,7 +164,7 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
         </p>
       ) : null}
       {state?.auto ? (
-        <p className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-body text-white/70" data-testid="veto-rules-auto">
+        <p className="rounded-sm border border-white/10 bg-white/3 px-3 py-2 tls-type-body text-white/70" data-testid="veto-rules-auto">
           Diese Vorlage folgt automatisch dem Map-Pool, „Modus je Map“ und dem Best of der Season (Vorschlag), bis ihr hier das erste Mal speichert – danach bleibt sie, wie ihr sie gespeichert habt.
         </p>
       ) : null}
@@ -193,8 +193,8 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
         <p className="tls-type-small text-white/50">Sperren und Wählen gehören einem Team und einem Modus; eine Wahl, der Decider (die übrige Map, vom System gesetzt) und die Vorgabe (die Map legt ihr je Spielwoche fest – niemand sperrt oder wählt sie) bekommen ihre Position in der Serie (Map 1 bis {bestOf}). Die Reihenfolge hier ist die des Vetos, nicht die Spielreihenfolge.</p>
         {form.steps.length ? (
           <div className="hidden tls-type-label text-white/45 sm:flex sm:items-center sm:gap-1.5 sm:px-2" aria-hidden="true">
-            <span className="w-7">Nr.</span><span className="w-[7.5rem]">Art</span><span className="min-w-[8rem] flex-1">Modus</span>
-            <span className="w-[6.5rem]">Wer</span><span className="w-[5rem]">Position</span><span className="ml-auto w-[7rem]" />
+            <span className="w-7">Nr.</span><span className="w-30">Art</span><span className="min-w-32 flex-1">Modus</span>
+            <span className="w-26">Wer</span><span className="w-20">Position</span><span className="ml-auto w-28" />
           </div>
         ) : null}
         {form.steps.length ? (
@@ -216,7 +216,7 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
         <p className="tls-type-small text-ok" data-testid="veto-rules-ok">Die Vorlage geht mit dem Pool auf.</p>
       ) : null}
       {savedProblems.length ? (
-        <div className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-small text-white/60" data-testid="veto-rules-saved-problems">
+        <div className="rounded-sm border border-white/10 bg-white/3 px-3 py-2 tls-type-small text-white/60" data-testid="veto-rules-saved-problems">
           <p className="font-bold text-white/70">Gespeicherter Stand – gilt, bis ihr „Veto speichern“ drückt:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {savedProblems.map((text) => <li key={text}>{text}</li>)}

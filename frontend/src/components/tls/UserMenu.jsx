@@ -81,11 +81,11 @@ export function UserMenu() {
         <Avatar user={user} />
         {/* Im Kopf bleibt der eigene Name einzeilig (#1314: die Kopfzeile behält ihre Höhe) - ganz steht er im title, im
             aria-label und im geöffneten Menü. */}
-        <span className="max-w-[10rem] truncate lg:hidden min-[1440px]:inline" title={name}>{name}</span>
+        <span className="max-w-40 truncate lg:hidden wide:inline" title={name}>{name}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
-        <div role="menu" data-testid="nav-user-menu" className="absolute right-0 top-full mt-2 w-60 border border-white/10 bg-[#0F0F10] rounded-sm shadow-2xl shadow-black/70 overflow-hidden z-[70]">
+        <div role="menu" data-testid="nav-user-menu" className="absolute right-0 top-full mt-2 w-60 border border-white/10 bg-[#0F0F10] rounded-sm shadow-2xl shadow-black/70 overflow-hidden z-70">
           {/* Der eigene Name öffnet das öffentliche Profil (#2059) - so, wie andere es sehen. */}
           <Link to={`/u/${encodeURIComponent(user.username)}`} role="menuitem" onClick={close} data-testid={userMenuTestId("profile")} className="block px-3 py-2.5 border-b border-white/10 hover:bg-white/5 transition-colors">
             <span className="tls-wrap block font-bold tls-type-small text-white" data-testid="nav-user-menu-name">{name}</span>

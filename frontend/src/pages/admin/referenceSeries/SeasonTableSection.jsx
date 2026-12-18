@@ -31,7 +31,7 @@ const SELECT_CLASS = `${INPUT_CLASS} tls-type-small py-1.5`;
 // Wie die übrigen Felder, nur ohne volle Breite - im Raster bestimmt die Spalte die Breite.
 const ROUND_SELECT_CLASS = `${INPUT_CLASS.replace("w-full ", "")} min-w-0 tls-type-small py-1.5`;
 // Tabellen-Text: feste Zeichenbreite und kein Umbruch, damit Spalten erkennbar bleiben.
-const PASTE_CLASS = `${INPUT_CLASS} font-mono tls-type-small leading-relaxed [tab-size:12]`;
+const PASTE_CLASS = `${INPUT_CLASS} font-mono tls-type-small leading-relaxed tab-12`;
 const DAY_PLACEHOLDER = "Pos\tSpieler\tT1\tT2\tT3\tGesamt\n1\tAda Ausgedacht\t35\t30\t--\t65\n2\tBruno Beispiel\t30\t35\t26\t91";
 const PLACEHOLDER = "Pos\tFahrer\tTeam\tR1\tR2\tR3\tGesamt\n1\tAda Ausgedacht\tProbe Rot\t25\t18\tOUT\t43\n2\tBruno Beispiel\tProbe Blau\t--\t25\t18\t43";
 
@@ -84,7 +84,7 @@ function ColumnItem({ column, rounds, roundId, picked, onPick, onRound, people =
       </span>
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[4.5rem_minmax(0,26rem)_auto]">
-          <span className="tls-type-small font-bold text-white break-words [overflow-wrap:anywhere]" title="Kopf der Spalte in der Tabelle">{column.label}</span>
+          <span className="tls-type-small font-bold text-white wrap-break-word wrap-anywhere" title="Kopf der Spalte in der Tabelle">{column.label}</span>
           <select value={roundId ?? column.round?.id ?? ""} onChange={(event) => onRound(event.target.value)} aria-label={`Termin für Spalte ${column.label}`}
             data-testid="season-table-round" className={`${ROUND_SELECT_CLASS} col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto`}>
             {!column.round && column.state !== "skip" && <option value="">Termin wählen …</option>}
@@ -128,7 +128,7 @@ function UnclearList({ cells, decisions, onDecide, onProposals, onOrganizer, bus
   const open = cells.filter((cell) => !cell.decided).length;
   const single = cells.filter((cell) => !cell.decided && cell.candidates.length === 1).length;
   return (
-    <section className={`border rounded-sm p-3 space-y-3 ${open ? "border-warn/40 bg-warn/[0.06]" : "border-white/10"}`} data-testid="season-table-unclear" aria-live="polite">
+    <section className={`border rounded-sm p-3 space-y-3 ${open ? "border-warn/40 bg-warn/6" : "border-white/10"}`} data-testid="season-table-unclear" aria-live="polite">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="tls-type-small font-bold text-white">{open ? `${open} ${open === 1 ? "Zelle" : "Zellen"} zum Klären` : "Alle orangen Zellen sind geklärt"}</h3>
@@ -155,14 +155,14 @@ function UnclearList({ cells, decisions, onDecide, onProposals, onOrganizer, bus
             <div className="min-w-0 tls-type-small">
               <span className="font-semibold text-white">{cell.round}</span>
               <span className="text-white/45"> · </span>
-              <span className="text-white/85 break-words [overflow-wrap:anywhere]">{cell.name}</span>
+              <span className="text-white/85 wrap-break-word wrap-anywhere">{cell.name}</span>
               <span className="text-white/45"> · </span>
               <span className="tabular-nums text-white">{cell.value} Punkte</span>
               <span className={`block tls-type-small ${cell.decided ? "text-ok/80" : "text-warn"}`}>{cell.decided ? "geklärt" : UNCLEAR_TEXT[cell.code] || "unklar"}</span>
             </div>
             <select value={decisionValue(byKey.get(cell.id), cell.candidates)} disabled={busy} aria-label={`Klären: ${cell.round}, ${cell.name}`}
               onChange={(event) => onDecide(cell, event.target.value)} data-testid="season-table-decide"
-              className={`${SELECT_CLASS} ${cell.decided ? "" : "!border-warn/70"}`}>
+              className={`${SELECT_CLASS} ${cell.decided ? "" : "border-warn/70!"}`}>
               <option value="">Bitte wählen …</option>
               {cell.candidates.map((candidate, index) => <option key={index} value={`c${index}`}>{candidate.label}</option>)}
               <option value="organizer">Punkte laut Veranstalter ({cell.value})</option>
@@ -183,7 +183,7 @@ function ImageMarks({ marks, onConfirm, onConfirmAll, namesUndo, onConfirmNames,
     onConfirm={onConfirmNames} onUndo={onUndoNames} />;
   if (!marks.length) return bar;
   return (
-    <section className="border border-warn/40 bg-warn/[0.06] rounded-sm p-3 space-y-2" data-testid="season-table-image-marks" aria-live="polite">
+    <section className="border border-warn/40 bg-warn/6 rounded-sm p-3 space-y-2" data-testid="season-table-image-marks" aria-live="polite">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="tls-type-small font-bold text-white">Aus dem Bild unsicher: {cells} {cells === 1 ? "Zelle" : "Zellen"} in {marks.length} {marks.length === 1 ? "Zeile" : "Zeilen"}</h3>
@@ -338,7 +338,7 @@ function TeamTotalsPanel({ series, result, file = null, onClose, onChanged }) {
             <tbody className="divide-y divide-white/5">
               {rows.map((row) => (
                 <tr key={row.team} data-testid="season-table-team-change" data-state={row.state}>
-                  <td className="py-1.5 pr-1.5 sm:pr-3 text-white break-words">
+                  <td className="py-1.5 pr-1.5 sm:pr-3 text-white wrap-break-word">
                     {row.team}
                     {TEAM_STATES[row.state] && <span className={`block tls-type-small ${row.state === "removed" ? "text-warn" : "text-white/45"}`}>{TEAM_STATES[row.state]}</span>}
                   </td>
@@ -416,7 +416,7 @@ function TotalsTable({ totals, error, people = "Fahrer" }) {
                 <Fragment key={item.row}>
                   <tr data-testid="season-table-total" data-state={item.state} className="align-top border-t border-white/5 first:border-t-0">
                     {/* Namen brechen nur zwischen Wörtern (#3192); ein überlanges Wort schiebt die Tabelle in die Wischfläche. */}
-                    <td className="py-1.5 pr-2 sm:pr-3 text-white break-words">
+                    <td className="py-1.5 pr-2 sm:pr-3 text-white wrap-break-word">
                       {item.name}{item.is_new && <span className="ml-1.5 whitespace-nowrap tls-type-label text-brand">neu</span>}
                     </td>
                     <td className="py-1.5 pr-2 sm:pr-3 text-right tabular-nums text-white/80">{item.table_total ?? "–"}</td>

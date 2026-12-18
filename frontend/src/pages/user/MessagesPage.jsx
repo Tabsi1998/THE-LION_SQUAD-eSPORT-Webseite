@@ -282,7 +282,7 @@ export default function MessagesPage() {
   return (
     <PublicLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
-        <div className="md:h-[calc(100dvh-9rem)] md:min-h-[30rem] grid md:grid-cols-[320px_minmax(0,1fr)] gap-4 md:gap-5" data-testid="messages-page">
+        <div className="md:h-[calc(100dvh-9rem)] md:min-h-120 grid md:grid-cols-[320px_minmax(0,1fr)] gap-4 md:gap-5" data-testid="messages-page">
           <aside className={`${showList ? "flex" : "hidden md:flex"} flex-col min-h-0 h-[calc(100dvh-7rem)] md:h-auto border border-white/10 bg-[#121212] rounded-sm overflow-hidden`}>
             <div className="px-4 py-3 border-b border-white/10">
               <div className="flex items-center gap-2">
@@ -344,7 +344,7 @@ export default function MessagesPage() {
                         </span>
                       </>
                     );
-                    const className = `w-full text-left px-4 py-3 border-b border-white/5 transition flex items-start gap-3 ${current ? "bg-brand/10" : "hover:bg-white/[0.03]"}`;
+                    const className = `w-full text-left px-4 py-3 border-b border-white/5 transition flex items-start gap-3 ${current ? "bg-brand/10" : "hover:bg-white/3"}`;
                     return item.kind === "direct" ? (
                       <button key={item.key} type="button" onClick={() => open(item.target_id)} aria-current={current ? "true" : undefined} data-testid={`conversation-item-${item.target_id}`} className={className}>
                         {body}

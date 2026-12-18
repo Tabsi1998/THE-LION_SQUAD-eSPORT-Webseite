@@ -293,5 +293,5 @@ function InviteSheet({ onClose, onInvited }) {
 }
 
 function Row({ k, v }) {
-  return <div className="flex justify-between gap-4 border-b border-white/5 pb-2"><span className="text-white/50 tls-type-label">{k}</span><span className="text-white text-right break-words min-w-0">{v}</span></div>;
+  return <div className="flex justify-between gap-4 border-b border-white/5 pb-2"><span className="text-white/50 tls-type-label">{k}</span><span className="text-white text-right wrap-break-word min-w-0">{v}</span></div>;
 }

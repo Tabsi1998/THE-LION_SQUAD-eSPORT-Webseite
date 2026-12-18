@@ -1,9 +1,127 @@
-@import "./styles/system.css";
+/* Tailwind 4. Reihenfolge der Ebenen wie vor dem Umstieg: system.css liegt unter `components` und `utilities`, die eigenen
+   Regeln unten stehen in `utilities` (nach den Tailwind-Klassen) - so gewinnt wie bisher die spätere Regel. */
+@layer theme, base, tls-system, components, utilities;
+@import "./styles/system.css" layer(tls-system);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Quellen wie in der alten tailwind.config.js (#936): nur src und index.html, ohne Tests - Klassennamen, die nur in
+   Asserts stehen, landen sonst im Haupt-CSS. */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../index.html";
+@source not "./**/*.{test,spec}.{js,jsx,ts,tsx}";
 
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Breite ab 1440 px (Kopfzeile). Benannt statt `min-[1440px]:`: Tailwind 4 sortiert beliebige min-Werte vor `lg:`,
+   dann würde `lg:hidden` bei 1440 px wieder gewinnen. */
+@theme {
+  --breakpoint-wide: 90rem;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --spacing-safe-top: env(safe-area-inset-top);
+  --spacing-safe-bottom: env(safe-area-inset-bottom);
+  --spacing-safe-left: env(safe-area-inset-left);
+  --spacing-safe-right: env(safe-area-inset-right);
+
+  --padding-safe-bottom: env(safe-area-inset-bottom);
+
+  --container-7xl: 112rem;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-muted-text: rgb(var(--tls-text-muted-rgb));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-brand: rgb(var(--tls-brand-rgb));
+  --color-live: rgb(var(--tls-live-rgb));
+  --color-warn: rgb(var(--tls-warn-rgb));
+  --color-ok: rgb(var(--tls-ok-rgb));
+  --color-honor: rgb(var(--tls-honor-rgb));
+  --color-event: rgb(var(--tls-event-rgb));
+  --color-quiet: rgb(var(--tls-quiet-rgb));
+  --color-silver: rgb(var(--tls-silver-rgb));
+  --color-bronze: rgb(var(--tls-bronze-rgb));
+
+  --color-surface-0: var(--tls-surface-0);
+  --color-surface-1: var(--tls-surface-1);
+  --color-surface-2: var(--tls-surface-2);
+  --color-surface-3: var(--tls-surface-3);
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
+  --transition-duration-fast: var(--tls-motion-fast);
+  --transition-duration-mid: var(--tls-motion-mid);
+  --transition-duration-slow: var(--tls-motion-slow);
+
+  --ease-tls: var(--tls-ease);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/* Tailwind 4 setzt die Standard-Rahmenfarbe auf `currentcolor` (vorher gray-200) - hier wie früher. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+
+@layer utilities {
 :root {
   --tls-black: #0A0A0A;
   --tls-surface: #121212;
@@ -1824,6 +1942,7 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
   }
 }
 
+}  /* Ende utilities */
 @layer base {
   [data-debug-wrapper="true"] { display: contents !important; }
   [data-debug-wrapper="true"] > * {
@@ -1832,6 +1951,7 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
   }
 }
 
+@layer utilities {
 /* ===== Löwen-Rang: Profilrahmen (LevelAvatarFrame.jsx, #1454) =====
    Jede Größe hat eine feste Fläche --lvf-s für Rahmen und Foto, gleich für alle Ränge - der Kopf springt beim
    Rangwechsel nicht. Das Foto (--lvf-d = Fläche × --lvf-fit) wird je Rang so groß, dass die Grafik seitlich und unten
@@ -3303,6 +3423,7 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 /* Tippfläche (#1155): mindestens 44 × 44 px am Handy, ohne das Aussehen zu ändern - eine unsichtbare Fläche um die
    Mitte. Für kleine Symbol-Knöpfe, Schalter und Textlinks außerhalb von Fließtext. In der Komponenten-Ebene, damit
    `absolute` oder `fixed` am selben Element weiter gelten. */
+}  /* Ende utilities */
 @layer components {
   .tls-hit {
     position: relative;
@@ -3318,6 +3439,7 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   }
 }
 
+@layer utilities {
 /* Ohne Netz (#1152, wie in der App): die schmale Leiste unter dem Kopf - Achtung-Orange (#1305), der Inhalt bleibt. */
 .tls-offline-bar {
   display: flex;
@@ -4076,3 +4198,4 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 .tls-report-detail { animation: tls-chip-in var(--tls-motion-mid) var(--tls-ease) both; }
 .tls-report-lines > li { animation: tls-stagger-in var(--tls-motion-mid) var(--tls-ease) both; animation-delay: calc(var(--tls-i, 0) * var(--tls-stagger-step)); }
 .tls-report-ask { animation: tls-chip-in var(--tls-motion-fast) var(--tls-ease) both; }
+}  /* Ende utilities */

@@ -142,7 +142,7 @@ export default function EventDutyWishesPage() {
 
           {open ? (
             // Bleibt beim Scrollen unten stehen - am Handy über der Leiste der Navigation (4rem), ab Desktop am Rand.
-            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-6 border-t border-white/10 bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0"
+            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-6 border-t border-white/10 bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:bottom-0"
               data-testid="duty-wishes-bar">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="tls-type-small text-white/65" aria-live="polite" data-testid="duty-wishes-dirty">
@@ -175,7 +175,7 @@ function DayCard({ day, value, open, glow, onChange }) {
               onClick={() => onChange({ choice: on ? "" : option.key })} data-testid={`duty-wishes-option-${day.date}-${option.key}`}
               className={`flex min-h-12 items-center gap-3 rounded-sm border px-3 py-2 text-left transition-[background-color,border-color] duration-fast ease-tls disabled:cursor-default ${on
                 ? cannot ? "border-warn bg-warn/15" : "border-brand bg-brand/10"
-                : "border-white/10 hover:bg-white/[0.04]"}`}>
+                : "border-white/10 hover:bg-white/4"}`}>
               <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? cannot ? "border-warn bg-warn text-black" : "border-brand bg-brand text-black" : "border-white/40"}`} aria-hidden="true">
                 {on ? (cannot ? <AlertTriangle className="h-3 w-3" /> : <Check className="h-3 w-3" />) : null}
               </span>
@@ -191,7 +191,7 @@ function DayCard({ day, value, open, glow, onChange }) {
         <span className="tls-type-label text-white/60">Notiz an die Leitung (freiwillig)</span>
         <textarea value={value.note} onChange={(event) => onChange({ note: event.target.value.slice(0, WISH_NOTE_MAX) })} disabled={!open} rows={2}
           maxLength={WISH_NOTE_MAX} placeholder="Zum Beispiel: erst ab 9 Uhr da" data-testid={`duty-wishes-note-${day.date}`}
-          className="mt-1.5 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-white placeholder:text-quiet focus:border-brand focus:outline-none disabled:opacity-60" />
+          className="mt-1.5 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-white placeholder:text-quiet focus:border-brand focus:outline-hidden disabled:opacity-60" />
         <span className="mt-1 block text-right tls-type-small tabular-nums text-white/45">{value.note.length}/{WISH_NOTE_MAX}</span>
       </label>
     </Glow>

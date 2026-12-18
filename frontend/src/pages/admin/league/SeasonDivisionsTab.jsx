@@ -22,7 +22,7 @@ import { toast } from "sonner";
 
 // Eine Staffel der Season-Seite als Turnier für Liga-Stand und „was fehlt“ (#2453) - die Season kennt die Seite selbst.
 const asStaffel = (staffel, season) => ({ ...staffel, id: staffel.tournament_id, league_context: { season_id: season?.id, staffel: staffel.staffel } });
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const ICON_DANGER = ICON_BUTTON.replace("hover:text-brand", "hover:text-live");
 // Nr. 231: Sobald eine Staffel der Season abgeschlossen ist, stehen ihre Ligen fest - Auf- und Abstieg rechnen mit ihnen.
 export const DIVISIONS_LOCKED_HINT = "Gesperrt: In dieser Season ist schon eine Staffel abgeschlossen. Eine Liga anlegen, archivieren oder löschen geht erst, wenn alle abgeschlossenen Staffeln im Reiter „Abschluss“ wieder geöffnet sind.";
@@ -222,7 +222,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
           <div key={division.id} className="border-t border-white/10 pt-4 first:border-t-0 first:pt-0" data-testid={`division-${division.level}`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="font-bold text-white [overflow-wrap:anywhere]">
+                <h3 className="font-bold text-white wrap-anywhere">
                   {division.label}
                   {division.status === "archived" ? <span className="ml-2 rounded-sm bg-white/5 px-2 py-0.5 align-middle tls-type-label text-white/55" data-testid={`division-archived-${division.level}`}>Archiviert</span> : null}
                 </h3>
@@ -266,14 +266,14 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                 <p className="font-semibold text-white">
                   {division.waiting.length === 1 ? `1 ${solo ? "Spieler wartet" : "Co-Team wartet"}` : `${division.waiting.length} ${solo ? "Spieler warten" : "Co-Teams warten"}`} auf eine Staffel
                 </p>
-                <p className="[overflow-wrap:anywhere]">
+                <p className="wrap-anywhere">
                   {division.waiting.map((row) => `${row.display_name || "Team"}${row.carry_over ? " (übernommen)" : ""}`).join(" · ")}
                 </p>
               </div>
             ) : null}
             {/* Wie im Los: Wer das Startrecht noch nicht angenommen hat, wartet nicht auf eine Staffel - getrennt genannt. */}
             {division.waiting_start_right?.length ? (
-              <p className="mt-1 tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`division-open-rights-${division.level}`}>
+              <p className="mt-1 tls-type-small text-white/60 wrap-anywhere" data-testid={`division-open-rights-${division.level}`}>
                 Zusage offen: {division.waiting_start_right.map((row) => row.display_name || "Team").join(" · ")}
               </p>
             ) : null}

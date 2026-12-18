@@ -29,7 +29,7 @@ export function SystemSection({ systemStatus, load }) {
                 <span className="text-white/70">{c.label}</span>
                 <span className="font-mono text-white/50 break-all">{c.path}</span>
                 <span className={c.ok ? "text-ok" : "text-warn"}>{c.ok ? "beschreibbar" : "nicht beschreibbar"}</span>
-                {c.error && <span className="md:col-start-2 md:col-span-2 text-warn break-words">{c.error}</span>}
+                {c.error && <span className="md:col-start-2 md:col-span-2 text-warn wrap-break-word">{c.error}</span>}
               </div>
             ))}
           </div>

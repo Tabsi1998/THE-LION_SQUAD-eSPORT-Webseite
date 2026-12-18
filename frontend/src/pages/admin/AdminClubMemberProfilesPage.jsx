@@ -141,7 +141,7 @@ export function ClubMemberProfilesAdminContent() {
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((profile) => (
             <article key={profile.id} className={`border rounded-sm bg-[#121212] overflow-hidden ${profile.is_active ? "border-white/10" : "border-white/10 opacity-55"}`}>
-              <div className="aspect-[16/9] bg-[#0A0A0A]">
+              <div className="aspect-video bg-[#0A0A0A]">
                 {profile.photo_url ? (
                   <img src={resolveMediaUrl(profile.photo_url)} alt="" className="w-full h-full object-cover" />
                 ) : (

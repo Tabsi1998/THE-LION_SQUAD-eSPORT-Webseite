@@ -32,7 +32,7 @@ export const Chronicle = forwardRef(function Chronicle({ items, linked, memberId
     <section ref={ref} id="chronik" aria-labelledby="references-timeline-title" className="tls-ref-anchor tls-ref-rise max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 md:pt-[88px]" style={{ "--tls-ref-i": index }} data-testid="references-timeline">
       <SectionHead id="references-timeline-title" eyebrow="Alle Teilnahmen" title="Chronik" hint={items.length ? <Glow trigger={shown.length} data-testid="references-count">{chronicleCount(shown.length, items.length)}</Glow> : null} />
       {items.length > 0 && (
-        <div className="tls-ref-scroll -mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap items-center gap-2 tls-swipe tls-swipe--room sm:overflow-visible pt-1 pb-4 md:pt-3 md:pb-[18px] border-b border-white/[0.08] sm:[mask-image:none] sm:[-webkit-mask-image:none]" role="group" aria-label="Filter der Chronik" data-testid="references-filters">
+        <div className="tls-ref-scroll -mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap items-center gap-2 tls-swipe tls-swipe--room sm:overflow-visible pt-1 pb-4 md:pt-3 md:pb-[18px] border-b border-white/8 sm:mask-none sm:[-webkit-mask-image:none]" role="group" aria-label="Filter der Chronik" data-testid="references-filters">
           {memberId && (
             <button type="button" onClick={onClearMember} data-testid="references-member" className={`${chipBase} border-brand bg-brand/[0.14] text-white`} aria-label={`Filter „Nur ${memberLabel}“ entfernen`}>
               Nur {memberLabel} <span aria-hidden="true">×</span>
@@ -49,7 +49,7 @@ export const Chronicle = forwardRef(function Chronicle({ items, linked, memberId
             </>
           )}
           <span className="hidden sm:block flex-1" aria-hidden="true" />
-          <button type="button" aria-pressed={podiumOnly} onClick={() => setPodiumOnly((value) => !value)} data-testid="references-podium" className={`${chipBase} order-first sm:order-none ${podiumOnly ? "border-honor/60 bg-honor/[0.12] text-honor" : chipIdle}`}>
+          <button type="button" aria-pressed={podiumOnly} onClick={() => setPodiumOnly((value) => !value)} data-testid="references-podium" className={`${chipBase} order-first sm:order-0 ${podiumOnly ? "border-honor/60 bg-honor/12 text-honor" : chipIdle}`}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 2h6v4a3 3 0 0 1-6 0z M8 9v3 M5.5 14h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             Nur Podest
           </button>
@@ -111,18 +111,18 @@ function ChronicleRow({ item, link, memberId }) {
       <Link to={referenceHref(item, link)} data-testid={`reference-card-${item.id}`} className="tls-ref-row flex items-start sm:items-center sm:flex-wrap gap-3 sm:gap-x-5 sm:gap-y-2.5 py-3.5 sm:py-4 sm:px-2 text-white no-underline">
         <PlaceRing placement={placement} />
         <span className="flex-1 sm:flex-[1_1_280px] min-w-0 flex flex-col gap-1 sm:gap-0.5">
-          <span className="tls-type-card leading-[1.3] break-words [overflow-wrap:anywhere]" title={composed ? full : undefined} data-testid="reference-row-title">{title}</span>
+          <span className="tls-type-card leading-[1.3] wrap-break-word wrap-anywhere" title={composed ? full : undefined} data-testid="reference-row-title">{title}</span>
           {/* #2014: Logo der Saison bzw. Spur vor dem Veranstalter - ohne Logo wie bisher. */}
           {logo ? (
             <span className="flex items-center flex-wrap gap-x-2.5 gap-y-1 mt-0.5 min-w-0">
               <SeriesLogo src={logo} size="xs" testId="reference-row-logo" />
               {host ? <PartnerHostBadge partner={host} />
-                : item.organizer && !composed && <span className="hidden sm:block tls-type-small text-zinc-400 break-words" data-testid="reference-row-organizer">{item.organizer}</span>}
+                : item.organizer && !composed && <span className="hidden sm:block tls-type-small text-zinc-400 wrap-break-word" data-testid="reference-row-organizer">{item.organizer}</span>}
             </span>
           ) : host ? <PartnerHostBadge partner={host} className="mt-0.5" />
-            : item.organizer && !composed && <span className="hidden sm:block tls-type-small text-zinc-400 break-words" data-testid="reference-row-organizer">{item.organizer}</span>}
-          <span className="sm:hidden tls-type-small text-zinc-400 break-words">{[game, format, cancelled ? "abgebrochen" : "", shortDate].filter(Boolean).join(" · ")}</span>
-          {starters && <span className="sm:hidden tls-type-small text-zinc-300 break-words [overflow-wrap:anywhere]" data-testid="reference-row-starters-phone">{starters}</span>}
+            : item.organizer && !composed && <span className="hidden sm:block tls-type-small text-zinc-400 wrap-break-word" data-testid="reference-row-organizer">{item.organizer}</span>}
+          <span className="sm:hidden tls-type-small text-zinc-400 wrap-break-word">{[game, format, cancelled ? "abgebrochen" : "", shortDate].filter(Boolean).join(" · ")}</span>
+          {starters && <span className="sm:hidden tls-type-small text-zinc-300 wrap-break-word wrap-anywhere" data-testid="reference-row-starters-phone">{starters}</span>}
         </span>
         <span className="hidden sm:flex sm:flex-[1_1_220px] min-w-0 flex-wrap gap-1.5">
           <Mark>{game}</Mark>
@@ -130,7 +130,7 @@ function ChronicleRow({ item, link, memberId }) {
           {/* Saison abgebrochen (#1960): ohne Platz, aber als Teilnahme in der Chronik. */}
           {cancelled && <Mark>abgebrochen</Mark>}
         </span>
-        <span className="hidden sm:block sm:flex-[1_1_180px] min-w-0 tls-type-small text-zinc-300 break-words [overflow-wrap:anywhere]" data-testid="reference-row-starters">{starters}</span>
+        <span className="hidden sm:block sm:flex-[1_1_180px] min-w-0 tls-type-small text-zinc-300 wrap-break-word wrap-anywhere" data-testid="reference-row-starters">{starters}</span>
         <span className="hidden sm:block sm:flex-[0_0_110px] tls-type-small text-quiet tabular-nums">{formatDate(item.start_date) || formatDate(item.end_date)}</span>
         <Chevron className="mt-[11px] sm:mt-0" />
       </Link>

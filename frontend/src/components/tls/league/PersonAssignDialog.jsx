@@ -31,9 +31,9 @@ function PersonIds({ players = [], label, personId }) {
       <span className={`inline-flex max-w-full items-center gap-1 rounded-sm border px-1.5 py-0.5 tls-type-small ${player.ok ? "border-white/10 text-white/70" : "border-warn/40 text-warn"}`}
         data-state={player.state}>
         {player.ok ? <Check className="h-3 w-3 shrink-0 text-ok" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{player.ok ? player.text : `keine ${label || "Spiel-ID"}`}</span>
+        <span className="min-w-0 font-mono wrap-anywhere">{player.ok ? player.text : `keine ${label || "Spiel-ID"}`}</span>
       </span>
-      {warning ? <span className="mt-1 block tls-type-small text-warn break-words [overflow-wrap:anywhere]">{warning}</span> : null}
+      {warning ? <span className="mt-1 block tls-type-small text-warn wrap-break-word wrap-anywhere">{warning}</span> : null}
     </span>
   );
 }
@@ -125,7 +125,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
       {open ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center">
           <div role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="person-assign-dialog" ref={dialogRef} tabIndex={-1}
-            className="outline-none flex max-h-[90vh] w-full max-w-lg min-w-0 flex-col rounded-sm border border-white/10 bg-[#121212] shadow-xl">
+            className="outline-hidden flex max-h-[90vh] w-full max-w-lg min-w-0 flex-col rounded-sm border border-white/10 bg-[#121212] shadow-xl">
             <div className="shrink-0 border-b border-white/10 p-4">
               <h2 id={titleId} className="tls-type-section text-white">Spieler zuteilen</h2>
               <p className="mt-1 tls-type-small text-white/60">In dieser Liga spielt jede Person für sich. Konto suchen und wählen.</p>
@@ -137,7 +137,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                 <span className="sr-only">Spieler suchen</span>
                 <input value={query} onChange={(event) => { setQuery(event.target.value); setPersonId(""); setError(""); }} placeholder="Name oder Benutzername"
                   data-testid="person-assign-search" autoComplete="off"
-                  className="mb-3 min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-base text-white placeholder:text-white/50 focus:border-brand/60 focus:outline-none md:text-sm" />
+                  className="mb-3 min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-base text-white placeholder:text-white/50 focus:border-brand/60 focus:outline-hidden md:text-sm" />
               </label>
               {loadError ? (
                 <div className="space-y-3">
@@ -161,17 +161,17 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                           className="mt-1 accent-brand" data-testid={`person-assign-person-${row.id}`} />
                         <span className="min-w-0 flex-1">
                           {/* Gesperrt: ruhig in der Farbe für Nebensachen, ohne zusätzliche Deckkraft - der Grund darunter bleibt gut lesbar. */}
-                          <span className={`block font-bold break-words [overflow-wrap:anywhere] ${blocked ? "text-quiet" : "text-white"}`}>{row.display_name}</span>
-                          {row.username && row.username !== row.display_name ? <span className="block tls-type-small text-quiet [overflow-wrap:anywhere]">@{row.username}</span> : null}
+                          <span className={`block font-bold wrap-break-word wrap-anywhere ${blocked ? "text-quiet" : "text-white"}`}>{row.display_name}</span>
+                          {row.username && row.username !== row.display_name ? <span className="block tls-type-small text-quiet wrap-anywhere">@{row.username}</span> : null}
                           <PersonIds players={row.players} label={data?.id_label} personId={row.id} />
-                          {row.problems.map((text) => <span key={text} className="mt-1 block tls-type-small text-warn break-words [overflow-wrap:anywhere]">{text}</span>)}
+                          {row.problems.map((text) => <span key={text} className="mt-1 block tls-type-small text-warn wrap-break-word wrap-anywhere">{text}</span>)}
                           {!blocked && row.notes?.length ? (
                             <span className="mt-1 block tls-type-small text-warn" data-testid={`person-assign-notes-${row.id}`}>
-                              {row.notes.map((text) => <span key={text} className="block break-words [overflow-wrap:anywhere]">{text}</span>)}
+                              {row.notes.map((text) => <span key={text} className="block wrap-break-word wrap-anywhere">{text}</span>)}
                             </span>
                           ) : null}
                           {!blocked && row.reason_needed ? (
-                            <span className="mt-1 block tls-type-small text-white/60 break-words [overflow-wrap:anywhere]" id={`person-assign-rule-${row.id}`}
+                            <span className="mt-1 block tls-type-small text-white/60 wrap-break-word wrap-anywhere" id={`person-assign-rule-${row.id}`}
                               data-testid={`person-assign-rule-${row.id}`}>{row.reason_needed}</span>
                           ) : null}
                         </span>
@@ -186,11 +186,11 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                   <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
                     placeholder="z. B. Sieger der Vorrunde, Absprache mit dem Spieler" data-testid="person-assign-deviation"
                     aria-describedby={`person-assign-rule-${person.id}`}
-                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-base text-white placeholder:text-white/50 focus:border-brand/60 focus:outline-none md:text-sm" />
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-base text-white placeholder:text-white/50 focus:border-brand/60 focus:outline-hidden md:text-sm" />
                   <span className="mt-1 block tls-type-small text-white/50">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
                 </label>
               ) : null}
-              {error ? <p role="alert" data-testid="person-assign-error" className="mt-3 tls-type-small text-warn break-words">{error}</p> : null}
+              {error ? <p role="alert" data-testid="person-assign-error" className="mt-3 tls-type-small text-warn wrap-break-word">{error}</p> : null}
             </div>
 
             <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-white/10 p-4">

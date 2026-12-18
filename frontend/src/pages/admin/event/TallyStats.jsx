@@ -115,7 +115,7 @@ export function TallyStats({ eventId }) {
               {drinks.map((drink) => (
                 <li key={drink.id} className="grid gap-1">
                   <span className="flex flex-wrap justify-between gap-2 tls-type-small">
-                    <span className="break-words">{drink.name}</span>
+                    <span className="wrap-break-word">{drink.name}</span>
                     <span className="tls-type-num text-white/85">{drink.count} · {euro(drink.total_cents)}</span>
                   </span>
                   <Bar value={drink.count} max={maxDrink} />
@@ -211,7 +211,7 @@ export function TallyCompare() {
             {events.map((row) => (
               <tr key={row.id} className="border-b border-white/5 last:border-b-0" data-testid={`tally-compare-row-${row.id}`}>
                 <th scope="row" className="text-left font-normal px-3 py-2">
-                  <span className="block break-words">{row.name}</span>
+                  <span className="block wrap-break-word">{row.name}</span>
                   <span className="block text-quiet">{formatWhen(row.start_date, { fallback: "ohne Termin" })}</span>
                 </th>
                 <td className="text-right px-3 py-2 tls-type-num">{row.guests}</td>

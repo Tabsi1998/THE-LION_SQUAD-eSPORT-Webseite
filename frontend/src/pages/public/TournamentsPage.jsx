@@ -34,8 +34,8 @@ function Chip({ testId, active, tone = "brand", onClick, children }) {
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 tls-type-small font-bold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-        active ? on : "bg-white/[0.05] text-white/65 hover:bg-white/[0.09] hover:text-white"
+      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 tls-type-small font-bold transition-colors duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+        active ? on : "bg-white/5 text-white/65 hover:bg-white/9 hover:text-white"
       }`}
     >
       {children}
@@ -177,7 +177,7 @@ export default function TournamentsPage() {
           <p className="mt-3 text-white/60 max-w-xl">Online und vor Ort. Einzelspieler, Teams und Mehrspieler. Vom kleinen Pokal bis zur Saison-Liga.</p>
         </div>
         {/* Handy: beide Zeilen einzeilig zum Wischen; ab Tablet brechen sie um (#1276). */}
-        <div className="flex flex-nowrap md:flex-wrap gap-2 tls-swipe md:overflow-visible md:[mask-image:none] min-w-0" role="group" aria-label="Phase" data-testid="tournament-filters">
+        <div className="flex flex-nowrap md:flex-wrap gap-2 tls-swipe md:overflow-visible md:mask-none min-w-0" role="group" aria-label="Phase" data-testid="tournament-filters">
           {filters.map((f) => (
             <button
               key={f.v}
@@ -195,7 +195,7 @@ export default function TournamentsPage() {
             </button>
           ))}
         </div>
-        <div className="mt-2 mb-8 flex flex-nowrap md:flex-wrap items-center gap-2 tls-swipe md:overflow-visible md:[mask-image:none] min-w-0" role="group" aria-label="Spiel und Ort" data-testid="tournament-chips">
+        <div className="mt-2 mb-8 flex flex-nowrap md:flex-wrap items-center gap-2 tls-swipe md:overflow-visible md:mask-none min-w-0" role="group" aria-label="Spiel und Ort" data-testid="tournament-chips">
           {gameChips.map((game) => (
             <Chip key={game.slug} testId={`tournament-game-${game.slug}`} active={gameFilter === game.slug} onClick={() => toggleParam("game", game.slug)}>
               {/* Spiel-Plakette (#1317): der Name steht daneben, die Plakette ist Schmuck. */}

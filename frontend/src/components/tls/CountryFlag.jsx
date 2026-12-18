@@ -38,7 +38,7 @@ export function VenueWithFlag({ round, size = "sm", className = "" }) {
   return (
     <span className={`tls-flag-line ${className}`}>
       <CountryFlag code={round?.country_code} size={size} />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
+      <span className="min-w-0 wrap-anywhere">{text}</span>
     </span>
   );
 }

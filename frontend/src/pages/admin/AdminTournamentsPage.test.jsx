@@ -178,7 +178,7 @@ test("Überschrift: der Kopf bricht als Ganzes um, nicht das Wort „Turniere“
   const heading = await screen.findByRole("heading", { level: 1, name: "Turniere" });
   // Der Knopf „Neues Turnier“ rutscht unter die Überschrift, statt ihr die Breite zu nehmen; das Wort selbst bricht nicht.
   expect(screen.getByTestId("admin-tournaments-head").className).toMatch(/\bflex-wrap\b/);
-  expect(heading.className).toMatch(/\[overflow-wrap:normal\]/);
+  expect(heading.className).toMatch(/wrap-normal/);
 });
 
 test("die Turnierleitung sieht keinen Hinweis auf eigene Staffeln", async () => {

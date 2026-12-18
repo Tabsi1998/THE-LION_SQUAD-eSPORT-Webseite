@@ -26,7 +26,7 @@ import { ROLE_COLORS } from "@/lib/categoryColors";
 const QUIET = "tls-btn tls-btn--quiet inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50";
 const PRIMARY = "tls-btn tls-btn--primary inline-flex items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const REASON_MIN = 5;
-const ICON_BUTTON = "p-1.5 text-white/60 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm disabled:opacity-30";
+const ICON_BUTTON = "p-1.5 text-white/60 hover:text-brand focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm disabled:opacity-30";
 const SUMMARY = "tls-hit flex min-h-[40px] cursor-pointer list-none items-center gap-2 tls-type-label text-brand [&::-webkit-details-marker]:hidden";
 
 /** Wo eine Variable ohne Wert ist: Bei einer Fassung der Liga zählt jede Season, die sie einfriert - auch wenn die Seite „(je Season)“ zeigt. */
@@ -40,7 +40,7 @@ function formOf(draft) {
 function DroppedAnnexes({ annexes = [], testId }) {
   if (!annexes.length) return null;
   return (
-    <p role="status" className="mb-3 break-words tls-type-body text-white/70" data-testid={testId}>
+    <p role="status" className="mb-3 wrap-break-word tls-type-body text-white/70" data-testid={testId}>
       {annexes.map((row) => `Anlage ${row.key}${row.title ? ` (${row.title})` : ""}`).join(", ")}{" "}
       {annexes.length === 1 ? "entfällt" : "entfallen"} auf der Seite, im PDF und im Vergleich: Sie {annexes.length === 1 ? "besteht" : "bestehen"} nur
       aus Bausteinen, die für diese Season leer sind – etwa ohne Veto-Vorlage. Mit einer Vorlage erscheint sie wieder.
@@ -52,12 +52,12 @@ function VarAlerts({ unknown = [], empty = [], leagueWide = false, testId }) {
   return (
     <>
       {unknown.length ? (
-        <p role="alert" className="mb-3 break-words tls-type-body text-warn" data-testid={`${testId}-unknown`}>
+        <p role="alert" className="mb-3 wrap-break-word tls-type-body text-warn" data-testid={`${testId}-unknown`}>
           Unbekannte Variable: {unknown.map((name) => `{{${name}}}`).join(", ")}. So lässt sich nichts veröffentlichen - bitte aus der Liste einfügen.
         </p>
       ) : null}
       {empty.length ? (
-        <p role="status" className="mb-3 break-words tls-type-small text-white/70" data-testid={`${testId}-empty`}>
+        <p role="status" className="mb-3 wrap-break-word tls-type-small text-white/70" data-testid={`${testId}-empty`}>
           Ohne Wert {whereEmpty(leagueWide)}, im Text steht „(nicht festgelegt)“: {empty.map((name) => `{{${name}}}`).join(", ")}.
         </p>
       ) : null}
@@ -91,7 +91,7 @@ function PendingRelease({ changes, proposal, hasDraft, busy, today, leagueWide, 
             <p className="mb-1 flex flex-wrap items-center gap-x-2 tls-type-small font-bold text-white/70">
               <span className="rounded-sm border border-white/15 px-1.5 py-0.5 tls-type-label text-white/55">{CHANGE_KIND_WORDS[row.kind] || CHANGE_KIND_WORDS.block}</span>
               {/* Die Marke einer Variable bleibt, wie sie im Text steht - nicht in Großbuchstaben. */}
-              <span className={`min-w-0 break-words ${row.kind === "variable" ? "font-mono font-normal text-white/85" : "uppercase tracking-wider"}`}>{row.label}</span>
+              <span className={`min-w-0 wrap-break-word ${row.kind === "variable" ? "font-mono font-normal text-white/85" : "uppercase tracking-wider"}`}>{row.label}</span>
               <span className="text-white/45">· {row.season_name}{row.status === "missing" ? " · noch nicht festgehalten" : ""}</span>
             </p>
             <div className="tls-rules"><RuleOps ops={row.ops} /></div>
@@ -156,7 +156,7 @@ function VariablePalette({ variables, onInsert }) {
       <summary className={`${SUMMARY} px-3`}>Variable einfügen <span className="font-normal normal-case tracking-normal text-white/50">- mit dem Wert von heute</span></summary>
       <div className="border-t border-white/10 p-3">
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Suchen: Name, Bezeichnung oder Wert" aria-label="Variablen durchsuchen"
-          className="mb-3 w-full rounded-sm border border-white/10 bg-[#121212] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand focus:outline-none" data-testid="rules-variables-search" />
+          className="mb-3 w-full rounded-sm border border-white/10 bg-[#121212] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand focus:outline-hidden" data-testid="rules-variables-search" />
         {groups.length ? groups.map((group) => (
           <div key={group.name} className="mb-3 last:mb-0">
             <p className="mb-1.5 tls-type-small font-bold text-white/50">{group.name}</p>
@@ -164,10 +164,10 @@ function VariablePalette({ variables, onInsert }) {
               {group.rows.map((row) => (
                 <li key={row.name}>
                   <button type="button" onClick={() => onInsert(row.token)} title={row.hint || row.label} data-testid={`rules-var-${row.name}`}
-                    className="tls-hit flex w-full min-w-0 flex-col items-start rounded-sm border border-white/10 px-2.5 py-1.5 text-left hover:border-brand/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                    className="tls-hit flex w-full min-w-0 flex-col items-start rounded-sm border border-white/10 px-2.5 py-1.5 text-left hover:border-brand/60 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                     <span className="tls-type-small text-white">{row.label}</span>
                     <span className="font-mono tls-type-small text-white/45">{row.token}</span>
-                    <span className={`break-words tls-type-small ${row.value == null ? "text-warn" : "text-brand"}`}>{variableValueText(row)}</span>
+                    <span className={`wrap-break-word tls-type-small ${row.value == null ? "text-warn" : "text-brand"}`}>{variableValueText(row)}</span>
                   </button>
                 </li>
               ))}
@@ -239,7 +239,7 @@ function Versions({ view }) {
                 <a className={QUIET} href={`${API}${base}/versions/${row.id}/pdf`} target="_blank" rel="noopener noreferrer">PDF</a>
               </span>
             </div>
-            <p className="mt-1 break-words tls-type-small text-white/70">{row.change_reason}</p>
+            <p className="mt-1 wrap-break-word tls-type-small text-white/70">{row.change_reason}</p>
           </li>
         ))}
       </ul>
@@ -254,7 +254,7 @@ function Consents({ consents }) {
         <ul className="divide-y divide-white/5">
           {consents.rows.map((row) => (
             <li key={row.squad_id} className="flex flex-wrap items-center justify-between gap-2 py-2 tls-type-small" data-testid={`rules-consent-row-${row.squad_id}`}>
-              <span className="min-w-0 break-words text-white">{row.team_name || row.squad_name}</span>
+              <span className="min-w-0 wrap-break-word text-white">{row.team_name || row.squad_name}</span>
               <span className={row.agreed ? "text-white/70" : "font-semibold text-warn"}>
                 {row.agreed ? `zugestimmt am ${formatWhen(row.agreed_at, { time: false, relative: false })}${row.agreed_by ? ` von ${row.agreed_by}` : ""}` : "offen"}
               </span>
@@ -399,7 +399,7 @@ export default function AdminLeagueRulesPage() {
         <>
           <div className="mb-6 mt-3 flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="tls-type-title break-words"><ShortCaps>Regelwerk</ShortCaps></h1>
+              <h1 className="tls-type-title wrap-break-word"><ShortCaps>Regelwerk</ShortCaps></h1>
               <p className="mt-1 tls-type-small text-white/60">
                 {view.league.name}{view.season ? ` · ${view.season.name}` : " · liga-weit, gilt für jede Season ohne eigenes"}
               </p>
@@ -495,7 +495,7 @@ export default function AdminLeagueRulesPage() {
                     <VarAlerts unknown={preview.unknown_vars} empty={preview.empty_vars} leagueWide={leagueWide} testId="rules-preview-vars" />
                     <DroppedAnnexes annexes={preview.dropped_annexes} testId="rules-preview-dropped" />
                     {preview.foreign_images?.length ? (
-                      <p role="alert" className="mb-4 break-words tls-type-body text-warn" data-testid="rules-preview-foreign">Fremde Bilder lassen sich nicht speichern: {preview.foreign_images.join(", ")}. Bitte über „Hochladen“ oder die Mediathek wählen.</p>
+                      <p role="alert" className="mb-4 wrap-break-word tls-type-body text-warn" data-testid="rules-preview-foreign">Fremde Bilder lassen sich nicht speichern: {preview.foreign_images.join(", ")}. Bitte über „Hochladen“ oder die Mediathek wählen.</p>
                     ) : null}
                     <RulesChanges changes={preview.changes} versionLabel="dieser Fassung" testId="rules-preview-changes" />
                     <RulesDocument sections={preview.sections} versionLabel="dieser Fassung" testId="rules-preview-document" />

@@ -132,7 +132,7 @@ export default function F1DetailPage() {
     <PublicLayout>
       <div className="relative border-b border-white/10 overflow-hidden bg-grid-dense">
         {challenge.banner_url && <img src={resolveMediaUrl(challenge.banner_url)} className="absolute inset-0 w-full h-full object-cover opacity-25" alt="" />}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/70 to-[#0A0A0A]" />
+        <div className="absolute inset-0 bg-linear-to-b from-[#0A0A0A]/70 to-[#0A0A0A]" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "eSports", to: "/esports" }, { label: "Fast Lap", to: "/fastlap" }, { label: challenge.title }]} className="mb-3" />
           <Link to="/fastlap" className="tls-type-label text-brand hover:text-white">← Fast Lap Challenges</Link>
@@ -250,7 +250,7 @@ export default function F1DetailPage() {
             </aside>
             <div className="lg:col-span-3">
               {board?.track?.image_url ? (
-                <div className="mb-5 rounded-sm overflow-hidden border border-white/10 bg-[#050505] aspect-[21/9] flex items-center justify-center">
+                <div className="mb-5 rounded-sm overflow-hidden border border-white/10 bg-[#050505] aspect-21/9 flex items-center justify-center">
                   <img src={resolveMediaUrl(board.track.image_url)} alt={board.track.name} className="w-full h-full object-contain" />
                 </div>
               ) : null}
@@ -272,7 +272,7 @@ export default function F1DetailPage() {
                     <span className="tls-best-flash__kicker">Neue Bestzeit!</span>
                     {/* Am Handy steht der Name in einer eigenen Zeile unter „Neue Bestzeit!“ und der Zeit (#1314) -
                         sonst bliebe ihm ein Streifen von 84 px und er risse über fünf Zeilen. */}
-                    <span className="order-last basis-full sm:order-none sm:basis-auto min-w-0 tls-wrap tls-wrap--name font-bold" data-testid="f1-best-flash-name">{marks.best.entry.display_name}</span>
+                    <span className="order-last basis-full sm:order-0 sm:basis-auto min-w-0 tls-wrap tls-wrap--name font-bold" data-testid="f1-best-flash-name">{marks.best.entry.display_name}</span>
                     <span className="tls-type-num text-honor">{showLapTime(marks.best.entry.time_str)}</span>
                     {marks.best.gapMs !== null && <span className="tls-type-num text-white/70">{deltaText(marks.best.gapMs)}</span>}
                   </div>
@@ -387,7 +387,7 @@ export default function F1DetailPage() {
                     <td className={`px-4 py-3 tls-type-num ${s.rank === 1 ? "text-honor" : s.rank === 2 ? "text-white/80" : s.rank === 3 ? "text-[#CD7F32]" : "text-brand"}`}>{s.rank}</td>
                     <td className="px-4 py-3 text-white">
                       <span className="flex items-center gap-2 min-w-0">
-                        <span className="min-w-0 break-words">{s.display_name}</span>
+                        <span className="min-w-0 wrap-break-word">{s.display_name}</span>
                         {user?.id && s.user_id === user.id ? <span className="tls-you-tag">Du</span> : null}
                       </span>
                     </td>
@@ -441,7 +441,7 @@ function FastLapConditions({ challenge }) {
         {rows.map(([key, label, value]) => (
           <div key={key} className="min-w-0">
             <dt className="tls-type-label text-white/45">{label}</dt>
-            <dd className="mt-0.5 tls-type-small text-white break-words" data-testid={`f1-condition-${key}`}>
+            <dd className="mt-0.5 tls-type-small text-white wrap-break-word" data-testid={`f1-condition-${key}`}>
               {key === "platform" ? <PlatformSummary platforms={platforms} testId="f1-platform" /> : value}
             </dd>
           </div>

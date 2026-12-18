@@ -19,7 +19,7 @@ import "@/components/tls/references/references.css";
 // die Links „Saison ansehen“, „Details“ (Bericht, Partner, Ort) und „Beim Veranstalter“. Es steht immer nur eine Zeile
 // offen, zu Beginn die neueste. Die Logik steht in lib/memberReferences.js.
 
-const CARD = "min-w-0 bg-surface-1 border border-white/[0.09] rounded-[10px] px-5 py-[18px] md:px-6 md:py-[22px]";
+const CARD = "min-w-0 bg-surface-1 border border-white/9 rounded-[10px] px-5 py-[18px] md:px-6 md:py-[22px]";
 
 /** Die Spuren mit ihren Saisons (wie „Serien & Ligen“): nur nötig, wenn es Teilnahmen gibt. Ein Fehler blendet nur den Liga-Weg aus. */
 function useLineages(enabled) {
@@ -67,7 +67,7 @@ export function MemberReferences({ profile }) {
       />
 
       {(medals.length > 0 || best || facts.length > 0) && (
-        <div className="tls-ref-rise grid gap-3 md:gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]" style={{ "--tls-ref-i": 0 }}>
+        <div className="tls-ref-rise grid gap-3 md:gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))]" style={{ "--tls-ref-i": 0 }}>
           {medals.length > 0 && (
             <div className={`${CARD} flex flex-wrap items-center gap-y-3`} data-testid="member-reference-medals">
               {medals.map((medal, index) => <MedalCount key={medal.key} medal={medal} last={index === medals.length - 1} />)}
@@ -122,7 +122,7 @@ export function MemberReferences({ profile }) {
 function MedalCount({ medal, last }) {
   const tone = medalTone(medal.placement);
   return (
-    <div data-testid={`member-reference-medal-${medal.key}`} className={`flex items-center gap-3 ${last ? "" : "pr-4 mr-4 sm:pr-[22px] sm:mr-[22px] border-r border-white/[0.08]"}`}>
+    <div data-testid={`member-reference-medal-${medal.key}`} className={`flex items-center gap-3 ${last ? "" : "pr-4 mr-4 sm:pr-[22px] sm:mr-[22px] border-r border-white/8"}`}>
       <MedalMark placement={medal.placement} className="hidden sm:block w-[30px] h-[30px]" />
       <div className="flex flex-col">
         <span className={`tls-type-title tls-type-num leading-[0.9] ${tone.text}`}><CountUp value={Number(medal.count) || 0} /></span>
@@ -140,7 +140,7 @@ function BestResult({ best, link }) {
       <PlaceRing placement={best.placement} size="lg" />
       <div className="flex flex-col gap-0.5 min-w-0">
         <span className="tls-type-label text-zinc-400">Bestes Ergebnis</span>
-        <span className="tls-type-card leading-snug text-white break-words [overflow-wrap:anywhere]" title={full !== title ? full : undefined}>{title}</span>
+        <span className="tls-type-card leading-snug text-white wrap-break-word wrap-anywhere" title={full !== title ? full : undefined}>{title}</span>
         <span className="tls-type-small text-quiet">{[monthOf(best.item), fieldSize(best.entry)].filter(Boolean).join(" · ")}</span>
       </div>
     </div>
@@ -160,12 +160,12 @@ function MemberPath({ path }) {
         {/* #2014: Logo der Spur (sonst der Saison, zu der der Weg führt) vor dem Namen - ohne Logo wie bisher. */}
         <span className="inline-flex items-center gap-2.5 min-w-0">
           <SeriesLogo src={seriesLogo(lineage, null) || path.target?.logo_url} size="xs" testId="member-path-logo" />
-          <span className="tls-type-label text-zinc-400 break-words [overflow-wrap:anywhere]">Liga-Weg · {lineage.title}</span>
+          <span className="tls-type-label text-zinc-400 wrap-break-word wrap-anywhere">Liga-Weg · {lineage.title}</span>
         </span>
         {path.address && <Link to={path.address} className="tls-type-small font-semibold text-brand hover:text-white no-underline transition-colors duration-fast">Zur Serie</Link>}
       </div>
       {/* Am Handy eine Reihe zum Wischen (wie in der App), breit umbrechend mit Pfeilen. */}
-      <ol className="tls-ref-scroll tls-ref-snap list-none m-0 p-0 flex items-stretch gap-2 tls-swipe tls-swipe--room sm:flex-wrap sm:overflow-visible sm:[mask-image:none] sm:[-webkit-mask-image:none]" aria-label={`Liga-Weg ${lineage.title}`}>
+      <ol className="tls-ref-scroll tls-ref-snap list-none m-0 p-0 flex items-stretch gap-2 tls-swipe tls-swipe--room sm:flex-wrap sm:overflow-visible sm:mask-none sm:[-webkit-mask-image:none]" aria-label={`Liga-Weg ${lineage.title}`}>
         {steps.map((step, index) => (
           <li key={step.season_slug || `${step.season}-${step.tier}`} className="shrink-0 sm:shrink flex items-center gap-2 min-w-0">
             <span
@@ -174,8 +174,8 @@ function MemberPath({ path }) {
               aria-current={step.current ? "step" : undefined}
               className={`min-w-[112px] sm:min-w-[128px] max-w-full flex flex-col gap-0.5 px-3 sm:px-3.5 py-2.5 rounded-md bg-surface-2 border ${step.note === "Aufstieg" ? "border-ok/35" : "border-white/10"}`}
             >
-              <span className="tls-type-small text-quiet break-words [overflow-wrap:anywhere]">{step.season}</span>
-              <span className="font-bold tls-type-small text-white break-words [overflow-wrap:anywhere]">{step.tier || (lineage.kind === "team_league" ? "Liga" : "Gesamt")}</span>
+              <span className="tls-type-small text-quiet wrap-break-word wrap-anywhere">{step.season}</span>
+              <span className="font-bold tls-type-small text-white wrap-break-word wrap-anywhere">{step.tier || (lineage.kind === "team_league" ? "Liga" : "Gesamt")}</span>
               <span className={`tls-type-small font-semibold ${SEASON_NOTE_TONES[step.note] || "text-zinc-400"}`}>{stepResult(step)}</span>
             </span>
             {index < steps.length - 1 && (
@@ -205,15 +205,15 @@ function ChronicleItem({ item, link, profileId, open, onToggle }) {
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} data-testid={`member-reference-row-${item.id}`} className="tls-ref-row w-full flex items-start sm:items-center sm:flex-wrap gap-3 sm:gap-x-5 sm:gap-y-2.5 py-3.5 sm:py-4 sm:px-2 text-left text-white bg-transparent border-0 cursor-pointer">
         <PlaceRing placement={placement} />
         <span className="flex-1 sm:flex-[1_1_300px] min-w-0 flex flex-col gap-0.5">
-          <span data-testid="member-reference-title" title={full !== title ? full : undefined} className="tls-type-card leading-[1.3] break-words [overflow-wrap:anywhere]">{title}</span>
+          <span data-testid="member-reference-title" title={full !== title ? full : undefined} className="tls-type-card leading-[1.3] wrap-break-word wrap-anywhere">{title}</span>
           {/* #2014: Logo der Saison bzw. Spur wie in der Chronik der Übersicht. */}
           <SeriesLogo src={seriesLogo(link?.lineage, link?.season)} size="xs" className="mt-0.5" testId="member-reference-logo" />
-          <span className="sm:hidden tls-type-small text-zinc-400 break-words">{[game, date].filter(Boolean).join(" · ")}</span>
-          <span className="hidden sm:block tls-type-small text-zinc-400 break-words">{game}</span>
-          <span className="sm:hidden tls-type-small text-zinc-300 break-words [overflow-wrap:anywhere]">{[team, size].filter(Boolean).join(" · ")}</span>
+          <span className="sm:hidden tls-type-small text-zinc-400 wrap-break-word">{[game, date].filter(Boolean).join(" · ")}</span>
+          <span className="hidden sm:block tls-type-small text-zinc-400 wrap-break-word">{game}</span>
+          <span className="sm:hidden tls-type-small text-zinc-300 wrap-break-word wrap-anywhere">{[team, size].filter(Boolean).join(" · ")}</span>
         </span>
         <span className="hidden sm:flex sm:flex-[1_1_220px] min-w-0 flex-col gap-0.5">
-          <span className="tls-type-small text-zinc-200 break-words [overflow-wrap:anywhere]">{team}</span>
+          <span className="tls-type-small text-zinc-200 wrap-break-word wrap-anywhere">{team}</span>
           {size && <span className="tls-type-small text-quiet">{size}</span>}
         </span>
         <span className="hidden sm:block sm:flex-[0_0_96px] tls-type-small text-quiet tabular-nums">{date}</span>
@@ -227,7 +227,7 @@ function ChronicleItem({ item, link, profileId, open, onToggle }) {
 function Details({ id, itemId, details }) {
   const blocks = [];
   if (details.fullTitle) {
-    blocks.push(<p key="title" className="m-0 tls-type-small text-zinc-300 break-words [overflow-wrap:anywhere]">{details.fullTitle}</p>);
+    blocks.push(<p key="title" className="m-0 tls-type-small text-zinc-300 wrap-break-word wrap-anywhere">{details.fullTitle}</p>);
   }
   if (details.tags.length) {
     blocks.push(<div key="tags" className="flex flex-wrap gap-1.5">{details.tags.map((tag) => <Mark key={tag}>{tag}</Mark>)}</div>);
@@ -268,8 +268,8 @@ function Details({ id, itemId, details }) {
 }
 
 function Person({ person }) {
-  const base = "inline-flex items-center max-w-full px-2.5 py-1 rounded-full border tls-type-small break-words [overflow-wrap:anywhere]";
-  const tone = person.self ? "border-brand bg-brand/[0.12] text-white font-bold" : "border-white/[0.12] bg-surface-2 text-zinc-300 font-medium";
+  const base = "inline-flex items-center max-w-full px-2.5 py-1 rounded-full border tls-type-small wrap-break-word wrap-anywhere";
+  const tone = person.self ? "border-brand bg-brand/12 text-white font-bold" : "border-white/12 bg-surface-2 text-zinc-300 font-medium";
   if (person.url && !person.self) {
     return (
       <Link to={person.url} data-testid="member-reference-person" data-self="false" className={`${base} ${tone} no-underline hover:border-brand/60 hover:text-white transition-colors duration-fast`}>

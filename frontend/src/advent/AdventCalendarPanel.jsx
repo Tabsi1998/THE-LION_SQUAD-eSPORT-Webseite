@@ -47,7 +47,7 @@ export function Closed({ calendar, now = new Date() }) {
   return (
     <div className="tls-adv__frame" data-testid="advent-closed" data-reason={paused ? "empty" : "closed"}>
       <div className="relative overflow-hidden rounded-[9px] min-h-[340px] sm:min-h-[420px] flex items-end" style={{ backgroundImage: scene, backgroundSize: "cover", backgroundPosition: "50% 100%" }}>
-        <div className="relative w-full p-6 sm:p-10 bg-gradient-to-t from-[#03060f]/95 via-[#03060f]/70 to-transparent">
+        <div className="relative w-full p-6 sm:p-10 bg-linear-to-t from-[#03060f]/95 via-[#03060f]/70 to-transparent">
           <h2 className="font-serif tls-type-section text-[#fff6e0]" style={{ fontFamily: 'Georgia, "Noto Serif", "Times New Roman", serif' }}><ShortCaps>{title}</ShortCaps></h2>
           <p className="mt-3 max-w-xl text-white/75" data-testid="advent-closed-text">{text}</p>
         </div>
@@ -119,7 +119,7 @@ export function AdventCalendarPanel({ titleId }) {
           )}
         </div>
         {calendar?.active && (
-          <div className="rounded-lg border border-[#e9c46a]/25 bg-white/[0.03] p-4" data-testid="advent-progress">
+          <div className="rounded-lg border border-[#e9c46a]/25 bg-white/3 p-4" data-testid="advent-progress">
             <div className="flex items-baseline justify-between gap-3">
               <span className="tls-type-label text-white/50">{signedIn ? "Gesammelt" : "Geöffnet"}</span>
               <span className="font-semibold text-[#fff6e0] tabular-nums" data-testid="advent-count">{opened} von {DOORS}</span>
@@ -149,7 +149,7 @@ export function AdventCalendarPanel({ titleId }) {
       {calendar?.active && (
         <>
           <AdventBoard calendar={calendar} busyDay={busyDay} onOpen={onOpen} onShow={onShow} onLocked={onLocked} />
-          <p className="mt-4 min-h-[1.5rem] text-center tls-type-body text-[#ffd98a]" role="status" aria-live="polite" data-testid="advent-note">{note}</p>
+          <p className="mt-4 min-h-6 text-center tls-type-body text-[#ffd98a]" role="status" aria-live="polite" data-testid="advent-note">{note}</p>
         </>
       )}
       <DoorDialog door={shown} light={light} signedIn={signedIn} onClose={() => setDialogDay(null)} onAnswer={answer} onRaffle={raffle} />

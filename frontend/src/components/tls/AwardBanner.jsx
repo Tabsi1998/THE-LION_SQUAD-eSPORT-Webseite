@@ -52,7 +52,7 @@ export function AwardBanner({ award, size = "md", action = null, linkTo = null }
       className={`relative overflow-hidden rounded-sm border bg-[#121212] ${tone.border} ${hero ? "p-5 md:p-6" : "p-4"}`}
     >
       {image && <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-35" />}
-      <div className={`absolute inset-0 bg-gradient-to-r ${tone.glow} via-transparent to-transparent pointer-events-none`} />
+      <div className={`absolute inset-0 bg-linear-to-r ${tone.glow} via-transparent to-transparent pointer-events-none`} />
       <div className="relative flex items-center gap-4 min-w-0">
         {reward ? (
           <RewardArt reward={reward} size="sm" labelled={false} />
@@ -69,7 +69,7 @@ export function AwardBanner({ award, size = "md", action = null, linkTo = null }
             {award.team?.name && <span className="tls-type-small font-bold text-white/60 inline-flex items-center gap-1"><Users className="w-3 h-3" /> {award.team.name}</span>}
             {award.internal ? <InternalTag testId={`internal-tag-award-${award.id}`} /> : null}
           </div>
-          <div className={`break-words ${hero ? "tls-type-section" : "tls-type-card"}`}>{reward ? reward.name : award.tournament?.title || "Turnier"}</div>
+          <div className={`wrap-break-word ${hero ? "tls-type-section" : "tls-type-card"}`}>{reward ? reward.name : award.tournament?.title || "Turnier"}</div>
           <div className="tls-type-small text-white/60 mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
             {awardLines(award).map((line) => <span key={line}>{line}</span>)}
           </div>

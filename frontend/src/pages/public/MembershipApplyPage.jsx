@@ -39,7 +39,7 @@ const PERSON_FIELDS = [
   ["firstname", "Vorname", "text"], ["lastname", "Nachname", "text"], ["phone", "Telefon", "tel"],
   ["address", "Straße und Hausnummer", "text"], ["zip", "PLZ", "text"], ["town", "Ort", "text"],
 ];
-const INPUT = "w-full bg-[#0A0A0A] border border-white/10 focus:border-honor px-3 py-2.5 rounded-sm tls-type-small text-white focus:outline-none";
+const INPUT = "w-full bg-[#0A0A0A] border border-white/10 focus:border-honor px-3 py-2.5 rounded-sm tls-type-small text-white focus:outline-hidden";
 
 // Dieselben Zahlen wie auf „Mitglied werden“ (#1251) - eine Quelle für Betrag und Zeitraum.
 export { feeLine, formatMoney } from "@/lib/membershipFees";

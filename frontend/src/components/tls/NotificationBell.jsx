@@ -202,7 +202,7 @@ export function NotificationBell() {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-x-2 top-16 z-[70] sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[24rem] max-h-[calc(100vh-5rem)] border border-white/10 bg-[#0F0F10] rounded-sm shadow-2xl shadow-black/70 overflow-hidden flex flex-col"
+            className="fixed inset-x-2 top-16 z-70 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[24rem] max-h-[calc(100vh-5rem)] border border-white/10 bg-[#0F0F10] rounded-sm shadow-2xl shadow-black/70 overflow-hidden flex flex-col"
             initial={{ opacity: 0, y: -10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}

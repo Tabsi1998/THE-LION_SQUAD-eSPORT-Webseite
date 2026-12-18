@@ -30,7 +30,7 @@ export function RunningSeries({ items, index = 2 }) {
   return (
     <section id="einsatz" aria-labelledby="references-running-title" className="tls-ref-anchor tls-ref-rise max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 md:pt-[72px]" style={{ "--tls-ref-i": index }} data-testid="references-running">
       <SectionHead id="references-running-title" eyebrow="Gerade im Einsatz" tone="brand" pulse={today} title="Läuft gerade" hint={`${count} · Stand nach dem letzten gewerteten Termin`} />
-      <div className="tls-ref-scroll tls-ref-snap -mx-4 px-4 pb-1 flex gap-3 tls-swipe tls-swipe--room sm:-mx-6 sm:px-6 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:gap-5 md:grid-cols-[repeat(auto-fit,minmax(min(100%,330px),1fr))] md:[mask-image:none] md:[-webkit-mask-image:none]" data-testid="references-running-list">
+      <div className="tls-ref-scroll tls-ref-snap -mx-4 px-4 pb-1 flex gap-3 tls-swipe tls-swipe--room sm:-mx-6 sm:px-6 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:gap-5 md:grid-cols-[repeat(auto-fit,minmax(min(100%,330px),1fr))] md:mask-none md:[-webkit-mask-image:none]" data-testid="references-running-list">
         {items.map((item) => <RunningCard key={`${item.lineage.slug}/${item.series.season_slug}`} item={item} />)}
       </div>
       {items.length > 1 && <div className="md:hidden mt-2.5 tls-type-small text-quiet">Wischen für weitere Saisons →</div>}
@@ -48,34 +48,34 @@ function RunningCard({ item }) {
       to={seriesAddress(lineage, series)}
       data-testid={`running-card-${lineage.slug}-${series.season_slug}`}
       data-today={item.today ? "true" : undefined}
-      className={`tls-ref-lift shrink-0 w-[min(300px,calc(100vw-3rem))] md:w-auto min-w-0 flex flex-col gap-3.5 md:gap-[18px] p-[18px] md:p-[22px] bg-surface-1 border rounded-[10px] text-white no-underline ${item.today ? "border-brand/40" : "border-white/[0.08]"}`}
+      className={`tls-ref-lift shrink-0 w-[min(300px,calc(100vw-3rem))] md:w-auto min-w-0 flex flex-col gap-3.5 md:gap-[18px] p-[18px] md:p-[22px] bg-surface-1 border rounded-[10px] text-white no-underline ${item.today ? "border-brand/40" : "border-white/8"}`}
     >
       <div className="flex items-start gap-3 md:gap-3.5">
         {/* #2014: das Logo der Saison bzw. Spur steht vor dem Spiel-Logo. */}
-        <GameMark game={markWithLogo(item.game || (lineage.game_name ? { name: lineage.game_name } : null), seriesLogo(lineage, series))} code className="w-10 h-10 md:w-11 md:h-11 !rounded-lg !bg-surface-3 border border-white/10" codeClass="tls-type-card tls-type-num !text-brand" iconClass="w-5 h-5" padded />
+        <GameMark game={markWithLogo(item.game || (lineage.game_name ? { name: lineage.game_name } : null), seriesLogo(lineage, series))} code className="w-10 h-10 md:w-11 md:h-11 rounded-lg! bg-surface-3! border border-white/10" codeClass="tls-type-card tls-type-num text-brand!" iconClass="w-5 h-5" padded />
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
           <div className="tls-type-label md:tracking-[0.16em] text-quiet">{KIND_LABELS[kind] || "Serie"}</div>
-          <div className="font-semibold tls-type-body text-zinc-200 break-words [overflow-wrap:anywhere]" data-testid="running-title">{lineage.title}</div>
+          <div className="font-semibold tls-type-body text-zinc-200 wrap-break-word wrap-anywhere" data-testid="running-title">{lineage.title}</div>
           {/* #1934: veranstaltender Partner des Vereins */}
           <PartnerHostBadge partner={item.organizers?.[0]} className="mt-1" />
         </div>
         {item.today && (
-          <span className="shrink-0 inline-flex items-center gap-1.5 md:gap-[7px] px-2 md:px-2.5 py-1 rounded-full bg-brand/[0.12] border border-brand/45 text-brand tls-type-label md:tracking-[0.12em]" data-testid="running-today-badge">
+          <span className="shrink-0 inline-flex items-center gap-1.5 md:gap-[7px] px-2 md:px-2.5 py-1 rounded-full bg-brand/12 border border-brand/45 text-brand tls-type-label md:tracking-[0.12em]" data-testid="running-today-badge">
             <span className="tls-run-pulse" aria-hidden="true" /> Heute
           </span>
         )}
       </div>
-      <div className="tls-type-card leading-[1.15] break-words [overflow-wrap:anywhere]" data-testid="running-season">{seasonLabel(item)}</div>
+      <div className="tls-type-card leading-[1.15] wrap-break-word wrap-anywhere" data-testid="running-season">{seasonLabel(item)}</div>
       {total > 0 && (
         <div className="flex flex-col gap-1.5 md:gap-2">
           <Segments scored={scored} total={total} />
           <div className="tls-type-small text-zinc-400" data-testid="running-progress-text">{progressText(kind, scored, total, profile)}</div>
         </div>
       )}
-      <div className="mt-auto grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3 md:gap-4 pt-3 md:pt-4 border-t border-white/[0.08]">
+      <div className="mt-auto grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3 md:gap-4 pt-3 md:pt-4 border-t border-white/8">
         <div className="min-w-0 flex flex-col gap-1">
           <div className="tls-type-label md:tracking-[0.16em] text-quiet">{nextTitle(kind, next, profile)}</div>
-          <div className="font-semibold tls-type-body text-white break-words [overflow-wrap:anywhere]" data-testid="running-next">
+          <div className="font-semibold tls-type-body text-white wrap-break-word wrap-anywhere" data-testid="running-next">
             {kindShows(profile, "country") && <CountryFlag code={next?.country_code} size="sm" className="mr-1.5" />}
             {nextValue(next)}
           </div>
@@ -101,7 +101,7 @@ function Segments({ scored, total }) {
   const bar = { role: "progressbar", "aria-label": "Fortschritt der Saison", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": scored };
   if (total > MAX_SEGMENTS) {
     return (
-      <div {...bar} className="h-1.5 rounded-sm bg-white/[0.12] overflow-hidden">
+      <div {...bar} className="h-1.5 rounded-sm bg-white/12 overflow-hidden">
         <div className="tls-ref-fill h-full bg-brand" style={{ width: `${Math.round((scored / total) * 100)}%` }} />
       </div>
     );
@@ -109,7 +109,7 @@ function Segments({ scored, total }) {
   return (
     <div {...bar} className="flex gap-[3px] md:gap-1">
       {Array.from({ length: total }, (_, index) => (
-        <span key={index} className="flex-1 h-1.5 rounded-sm bg-white/[0.12] overflow-hidden">
+        <span key={index} className="flex-1 h-1.5 rounded-sm bg-white/12 overflow-hidden">
           {index < scored && <span className="tls-ref-fill block h-full bg-brand" style={{ "--tls-ref-seg": index }} />}
         </span>
       ))}

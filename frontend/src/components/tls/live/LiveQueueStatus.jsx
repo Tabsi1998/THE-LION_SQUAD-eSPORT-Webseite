@@ -19,7 +19,7 @@ const TONE = {
   live: ["border-live/40 bg-live/10", Radio, "text-live"],
   call: ["border-brand/60 bg-brand/10", BellRing, "text-brand"],
   next: ["border-brand/40 bg-brand/5", Clock, "text-brand"],
-  later: ["border-white/10 bg-white/[0.03]", Clock, "text-white/50"],
+  later: ["border-white/10 bg-white/3", Clock, "text-white/50"],
 };
 
 // `eventId` (#1801): Die Turniere eines Events teilen sich Stationen - die Warteschlange lädt bei Änderungen dieses
@@ -48,7 +48,7 @@ export function LiveQueueStatus({ tournamentId, eventId = null, matchId = null, 
     <div className={`flex items-start gap-3 rounded-sm border px-4 py-3 ${box} ${className}`} role="status" aria-live="polite" data-tone={line.tone} data-testid="live-queue-status">
       <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconClass}`} aria-hidden="true" />
       <div className="min-w-0">
-        <div className="tls-type-card text-white [overflow-wrap:anywhere]">{line.title}</div>
+        <div className="tls-type-card text-white wrap-anywhere">{line.title}</div>
         {line.detail ? <div className="mt-0.5 tls-type-small text-white/70">{line.detail}</div> : null}
         <LiveStaleNote since={staleSince} className="mt-1.5" testId="live-queue-status-stale" inRegion />
       </div>

@@ -156,7 +156,7 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
                   </span>
                 </div>
                 {view?.cancelled ? (
-                  <p className="md:col-span-12 tls-type-small text-white/75 break-words" data-testid={`event-location-${index}-reason`}>
+                  <p className="md:col-span-12 tls-type-small text-white/75 wrap-break-word" data-testid={`event-location-${index}-reason`}>
                     Abgesagt{view.cancel_reason ? `: ${view.cancel_reason}` : ""}
                   </p>
                 ) : null}
@@ -234,7 +234,7 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
                                 <button type="button" onClick={() => setPlace(index, { plans: place.plans.filter((_, i) => i !== planIndex) })} disabled={Boolean(planView?.chosen)} className="p-1.5 border border-live/40 text-live rounded-sm disabled:opacity-30 min-h-11 min-w-11 inline-flex items-center justify-center" aria-label={`${label}: Plan ${letter} entfernen`}><X className="w-3.5 h-3.5" /></button>
                               </span>
                             </div>
-                            {planView?.cancelled && planView.cancel_reason ? <p className="md:col-span-12 tls-type-small text-white/70 break-words" data-testid={`event-location-${index}-plan-${planIndex}-reason`}>Abgesagt: {planView.cancel_reason}</p> : null}
+                            {planView?.cancelled && planView.cancel_reason ? <p className="md:col-span-12 tls-type-small text-white/70 wrap-break-word" data-testid={`event-location-${index}-plan-${planIndex}-reason`}>Abgesagt: {planView.cancel_reason}</p> : null}
                             <label className="md:col-span-6 tls-type-small"><div className={fieldLabel}>Ort oder Treffpunkt (Name)</div><input value={plan.name} onChange={(ev) => setPlan(index, planIndex, { name: ev.target.value })} maxLength={120} className={input} placeholder="Rodelbahn Hochegg" data-testid={`event-location-${index}-plan-${planIndex}-name`} /></label>
                             <label className="md:col-span-6 tls-type-small"><div className={fieldLabel}>Adresse</div><input value={plan.address} onChange={(ev) => setPlan(index, planIndex, { address: ev.target.value })} maxLength={120} className={input} placeholder="Straße und Nummer" /></label>
                             <label className="md:col-span-2 tls-type-small"><div className={fieldLabel}>PLZ</div><input value={plan.postal_code} onChange={(ev) => setPlan(index, planIndex, { postal_code: ev.target.value })} maxLength={20} className={input} placeholder="6410" /></label>

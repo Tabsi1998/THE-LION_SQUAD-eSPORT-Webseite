@@ -92,7 +92,7 @@ export function TournamentFlowStepper({ tournament, registrations = [], matchesV
   return (
     <div
       data-testid="tournament-flow-stepper"
-      className="mb-5 rounded-lg border border-white/10 bg-gradient-to-br from-[#0E0E0E] to-[#0A0A0A] p-4"
+      className="mb-5 rounded-lg border border-white/10 bg-linear-to-br from-[#0E0E0E] to-[#0A0A0A] p-4"
     >
       <div className="flex items-center gap-2 mb-4">
         <span className="tls-type-label text-brand">{staffel ? "Liga-Ablauf" : "Turnier-Ablauf"}</span>
@@ -117,7 +117,7 @@ export function TournamentFlowStepper({ tournament, registrations = [], matchesV
                 data-testid={`flow-step-${step.id}`}
                 aria-current={isCurrent ? "step" : undefined}
                 onClick={() => onNavigate?.(step.key)}
-                className={stack ? "group flex min-h-[44px] flex-1 items-center gap-3 text-left focus:outline-none sm:flex-col sm:gap-1.5 sm:text-center" : "group flex flex-col items-center gap-1.5 flex-1 focus:outline-none"}
+                className={stack ? "group flex min-h-[44px] flex-1 items-center gap-3 text-left focus:outline-hidden sm:flex-col sm:gap-1.5 sm:text-center" : "group flex flex-col items-center gap-1.5 flex-1 focus:outline-hidden"}
               >
                 <span
                   className={`relative w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${ring} ${

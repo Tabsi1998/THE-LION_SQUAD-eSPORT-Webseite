@@ -34,14 +34,14 @@ export function EventCancelSheet({ event, affected, required = false, defaultRea
   return (
     <AdminSheet title={`${event?.name || "Event"} absagen`} eyebrow="Event absagen" accent="var(--tls-warn)" onClose={onClose} onSubmit={submit}
       saving={saving} savingLabel="Sage ab …" submitLabel="Event absagen" submitTestId="event-cancel-confirm" testId="event-cancel-sheet" noValidate>
-      <p className="tls-type-body text-white/85 break-words" data-testid="event-cancel-consequences">{cancelConfirmText(affected)}</p>
+      <p className="tls-type-body text-white/85 wrap-break-word" data-testid="event-cancel-consequences">{cancelConfirmText(affected)}</p>
       {event?.minimum ? (
-        <p className="tls-type-small text-white/65 break-words" data-testid="event-cancel-minimum">Mindestanzahl: {minimumSummary(event.minimum)}</p>
+        <p className="tls-type-small text-white/65 wrap-break-word" data-testid="event-cancel-minimum">Mindestanzahl: {minimumSummary(event.minimum)}</p>
       ) : null}
       <TextAreaField label={required ? "Grund" : "Grund (freiwillig)"} required={required} rows={3} value={reason}
         onChange={(value) => { setReason(value.slice(0, 500)); setProblem(""); }}
         placeholder={required ? "z. B. zu wenige Anmeldungen bis zur Frist" : "z. B. Halle nicht verfügbar"} hint={hint} testId="event-cancel-reason" />
-      {problem ? <p className="tls-type-small text-warn break-words" role="alert" data-testid="event-cancel-problem">{problem}</p> : null}
+      {problem ? <p className="tls-type-small text-warn wrap-break-word" role="alert" data-testid="event-cancel-problem">{problem}</p> : null}
     </AdminSheet>
   );
 }

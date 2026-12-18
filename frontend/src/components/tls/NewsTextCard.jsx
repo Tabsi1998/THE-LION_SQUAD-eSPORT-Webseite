@@ -11,7 +11,7 @@ import { textCardSentence } from "@/lib/newsCards";
 // size: "thumb" (kleines Vorschaubild, nur Fläche und Löwe), "md" (Karte im Raster), "lg" (Aufmacher).
 
 /** Löwe der großen Karten: 78 % hoch, unten um 24 % angeschnitten - oben bleibt gut ein Drittel der Fläche frei. */
-export const LION_PLACE = "-right-[8%] -bottom-[24%] h-[78%] w-auto";
+export const LION_PLACE = "right-[-8%] bottom-[-24%] h-[78%] w-auto";
 
 // Der Satz auf der Fläche bleibt unter dem Titel daneben (Aufmacher: Abschnitt), der Sieger ist das Größte darauf.
 const SENTENCE_SIZE = {
@@ -54,7 +54,7 @@ export function NewsTextCard({ news, size = "md", className = "" }) {
       <LionArt
         art="plain"
         size={120}
-        className={`tls-news-textcard__lion absolute pointer-events-none ${thumb ? "-right-[18%] -bottom-[30%] h-[130%] w-auto" : LION_PLACE} ${result ? "text-honor/10" : "text-white/[0.12]"}`}
+        className={`tls-news-textcard__lion absolute pointer-events-none ${thumb ? "right-[-18%] bottom-[-30%] h-[130%] w-auto" : LION_PLACE} ${result ? "text-honor/10" : "text-white/12"}`}
       />
       {!thumb && (
         <div className={`relative h-full flex flex-col justify-end ${pad} ${result ? "pr-[12%]" : "pr-[30%]"}`}>
@@ -71,7 +71,7 @@ export function NewsTextCard({ news, size = "md", className = "" }) {
               {result.tournament && <div className="tls-wrap mt-1 tls-type-small font-semibold text-white/65">{result.tournament}</div>}
             </>
           ) : (
-            <p className={`font-bold leading-snug text-white break-words line-clamp-4 ${SENTENCE_SIZE[size] || SENTENCE_SIZE.md}`}>
+            <p className={`font-bold leading-snug text-white wrap-break-word line-clamp-4 ${SENTENCE_SIZE[size] || SENTENCE_SIZE.md}`}>
               {textCardSentence(news)}
             </p>
           )}

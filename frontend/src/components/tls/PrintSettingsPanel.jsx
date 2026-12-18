@@ -119,7 +119,7 @@ export function PrintSettingsPanel({ eventId, onSaved, testId = "print-settings"
           options={SPONSOR_MODES} testId={`${testId}-sponsor-mode`} />
       </div>
       {form.sponsor_mode === "event" && (
-        <p className="tls-type-small text-white/60 break-words" data-testid={`${testId}-event-sponsors`}>
+        <p className="tls-type-small text-white/60 wrap-break-word" data-testid={`${testId}-event-sponsors`}>
           {defaults.sponsors?.length ? `Vom Event: ${defaults.sponsors.join(", ")}` : "Das Event zeigt keine freigegebenen Sponsoren."}
         </p>
       )}

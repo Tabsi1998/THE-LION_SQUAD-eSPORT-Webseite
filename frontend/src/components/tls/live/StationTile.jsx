@@ -103,12 +103,12 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
   return (
     <section className={`tls-live-station rounded-sm border bg-[#121212] p-3 ${broken ? "border-warn/40" : "border-white/10"}`} style={{ "--tls-live-i": index }} data-tone={tone} data-highlighted={highlighted || undefined} data-testid={`live-station-${station.id}`} aria-label={station.station_text || station.name}>
       <header className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 tls-type-small font-black text-white [overflow-wrap:anywhere]">{station.station_text || station.name}</h3>
+        <h3 className="min-w-0 tls-type-small font-black text-white wrap-anywhere">{station.station_text || station.name}</h3>
         <StatusChip kind={chipKind} label={chip} className="tls-live-chip" testId={`live-chip-${station.id}`} dataTone={tone} />
       </header>
 
       {station.hold_issue?.kind === "other" ? (
-        <p className="tls-live-reveal mt-2 rounded-sm border border-white/15 bg-white/[0.03] px-2.5 py-2 tls-type-small text-white/70 [overflow-wrap:anywhere]" role="status" data-testid={`live-other-hint-${station.id}`}>
+        <p className="tls-live-reveal mt-2 rounded-sm border border-white/15 bg-white/3 px-2.5 py-2 tls-type-small text-white/70 wrap-anywhere" role="status" data-testid={`live-other-hint-${station.id}`}>
           Hier spielt gerade „{station.hold_issue.tournament_title}“ – dessen Leitung ruft auf, startet und gibt frei.
         </p>
       ) : null}
@@ -132,20 +132,20 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
 
       {running ? (
         <div className="mt-3" data-testid={`live-running-${station.id}`}>
-          <div className="tls-type-small text-white/50 [overflow-wrap:anywhere]">{queueWhat(running)}</div>
-          <div className="tls-type-small font-bold text-white [overflow-wrap:anywhere]">{stationWho(running)}</div>
+          <div className="tls-type-small text-white/50 wrap-anywhere">{queueWhat(running)}</div>
+          <div className="tls-type-small font-bold text-white wrap-anywhere">{stationWho(running)}</div>
           <MatchClock startedAt={running.started_at} durationMinutes={running.duration_minutes} pausedAt={running.paused_at} pausedSeconds={running.paused_seconds} testId={`live-clock-${running.match_id}`} className="mt-2" />
         </div>
       ) : null}
 
       {next ? (
-        <div className={`tls-live-next mt-3 rounded-sm border p-2.5 ${next.state === "called" ? "border-brand/40 bg-brand/5" : "border-white/10 bg-white/[0.02]"}`} data-state={next.state} data-testid={`live-next-${station.id}`}>
+        <div className={`tls-live-next mt-3 rounded-sm border p-2.5 ${next.state === "called" ? "border-brand/40 bg-brand/5" : "border-white/10 bg-white/2"}`} data-state={next.state} data-testid={`live-next-${station.id}`}>
           <div className="tls-type-label text-white/45">Als Nächstes</div>
-          <div className="mt-0.5 tls-type-small text-white/50 [overflow-wrap:anywhere]">{queueWhat(next)}</div>
-          <div className="tls-type-small font-bold text-white [overflow-wrap:anywhere]">{stationWho(next)}</div>
+          <div className="mt-0.5 tls-type-small text-white/50 wrap-anywhere">{queueWhat(next)}</div>
+          <div className="tls-type-small font-bold text-white wrap-anywhere">{stationWho(next)}</div>
           <div className={`mt-1 flex items-start gap-1.5 tls-type-small ${next.state === "called" ? "text-brand" : "text-white/60"}`}>
             {next.state === "called" ? <BellRing className="tls-live-bell mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
-            <span className="min-w-0 [overflow-wrap:anywhere]">{next.state === "called" ? calledLine(next) : when(next)}</span>
+            <span className="min-w-0 wrap-anywhere">{next.state === "called" ? calledLine(next) : when(next)}</span>
           </div>
           <NextAction station={station} next={next} running={running} broken={broken} blocked={tone === "other" || tone === "stuck"} busy={busy} canOperate={canOperate} onCall={onCall} onStart={onStart} />
         </div>
@@ -163,8 +163,8 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
               {callable.map((entry) => (
                 <li key={entry.match_id}>
                   <button type="button" disabled={busy || Boolean(entry.busy_at)} onClick={() => { setPanel(""); onCall(station, entry); }} className="tls-btn tls-btn--secondary flex min-h-[44px] w-full flex-col items-start rounded-sm px-3 py-2 text-left disabled:opacity-45" data-testid={`live-pick-${station.id}-${entry.match_id}`}>
-                    <span className="tls-type-label text-white/50 [overflow-wrap:anywhere]">{entry.match_id === next?.match_id ? "Als Nächstes · " : ""}{queueWhat(entry)}{when(entry) ? ` · ${when(entry)}` : ""}</span>
-                    <span className="tls-type-small font-bold text-white [overflow-wrap:anywhere]">{stationWho(entry)}</span>
+                    <span className="tls-type-label text-white/50 wrap-anywhere">{entry.match_id === next?.match_id ? "Als Nächstes · " : ""}{queueWhat(entry)}{when(entry) ? ` · ${when(entry)}` : ""}</span>
+                    <span className="tls-type-small font-bold text-white wrap-anywhere">{stationWho(entry)}</span>
                     {entry.busy_at ? (
                       <span className="tls-type-small text-warn" data-testid={`live-pick-busy-${entry.match_id}`}>{busyText(entry.busy_at)}</span>
                     ) : null}
@@ -177,7 +177,7 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
       ) : null}
 
       {after ? (
-        <div className="mt-2 tls-type-small text-white/50 [overflow-wrap:anywhere]" data-testid={`live-after-${station.id}`}>
+        <div className="mt-2 tls-type-small text-white/50 wrap-anywhere" data-testid={`live-after-${station.id}`}>
           <span className="font-bold uppercase tracking-wider text-white/40">Danach</span> · {queueWhat(after)} · {stationWho(after)}{when(after) ? ` · ${when(after)}` : ""}
         </div>
       ) : null}
@@ -223,7 +223,7 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
               {targets.length ? (
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {targets.map((target) => (
-                    <button key={target.id} type="button" disabled={busy} onClick={() => { setPanel(""); onMove(station, holds, target); }} className={`tls-btn tls-btn--secondary ${BTN} normal-case tracking-normal [overflow-wrap:anywhere]`} data-testid={`live-move-to-${station.id}-${target.id}`}>
+                    <button key={target.id} type="button" disabled={busy} onClick={() => { setPanel(""); onMove(station, holds, target); }} className={`tls-btn tls-btn--secondary ${BTN} normal-case tracking-normal wrap-anywhere`} data-testid={`live-move-to-${station.id}-${target.id}`}>
                       {target.station_text || target.name}
                     </button>
                   ))}
@@ -240,8 +240,8 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
 // Rückfrage in der Kachel - kein Dialog über der Seite, die Station bleibt im Blick.
 function ConfirmPanel({ text, yes, busy, onYes, onNo, testId, yesTestId }) {
   return (
-    <div className="tls-live-reveal mt-3 rounded-sm border border-white/10 bg-white/[0.03] p-2.5" data-testid={testId}>
-      <p className="tls-type-small text-white/70 [overflow-wrap:anywhere]">{text}</p>
+    <div className="tls-live-reveal mt-3 rounded-sm border border-white/10 bg-white/3 p-2.5" data-testid={testId}>
+      <p className="tls-type-small text-white/70 wrap-anywhere">{text}</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button type="button" className={`tls-btn tls-btn--secondary ${BTN}`} onClick={onNo}>Abbrechen</button>
         <button type="button" disabled={busy} className={`tls-btn tls-btn--primary ${BTN}`} onClick={onYes} data-testid={yesTestId}>{yes}</button>

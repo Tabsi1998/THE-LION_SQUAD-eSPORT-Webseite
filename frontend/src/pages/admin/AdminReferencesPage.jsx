@@ -319,7 +319,7 @@ export default function AdminReferencesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-[minmax(16rem,1fr)_14rem_8rem_11rem] gap-2">
             <label className="relative block sm:col-span-3 lg:col-span-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" aria-hidden="true" />
-              <input value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Turnier, Veranstalter, Team oder Name suchen" aria-label="Referenzen suchen" data-testid="reference-search" className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none" />
+              <input value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Turnier, Veranstalter, Team oder Name suchen" aria-label="Referenzen suchen" data-testid="reference-search" className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-hidden" />
             </label>
             <select value={filters.game} onChange={(e) => setFilter("game", e.target.value)} aria-label="Nach Spiel filtern" data-testid="reference-filter-game" className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
               <option value="">Alle Spiele</option>
@@ -884,7 +884,7 @@ function ReferenceForm({ reference, games, memberProfiles, partners = [], lineag
                 onBlur={addPlatform}
                 placeholder="Weitere …"
                 data-testid="reference-platform-input"
-                className="bg-[#0A0A0A] border border-white/10 focus:border-brand px-2.5 py-1 rounded-sm tls-type-small text-white focus:outline-none w-28"
+                className="bg-[#0A0A0A] border border-white/10 focus:border-brand px-2.5 py-1 rounded-sm tls-type-small text-white focus:outline-hidden w-28"
               />
             </div>
           </FieldLabel>

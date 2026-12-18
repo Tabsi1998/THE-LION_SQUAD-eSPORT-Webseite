@@ -317,7 +317,7 @@ export default function AdminGameServersPage() {
       <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4 mb-6">
         <div className="min-w-0">
           <span className="tls-type-label text-brand">eSports</span>
-          <h1 className="tls-type-title mt-1 break-words"><ShortCaps>Game-Server</ShortCaps></h1>
+          <h1 className="tls-type-title mt-1 wrap-break-word"><ShortCaps>Game-Server</ShortCaps></h1>
           <p className="mt-2 text-white/60 tls-type-body max-w-2xl">
             Server pflegen und festlegen, wer sie sieht. Status und Spielerzahl holt sich die Website automatisch vom Server.
           </p>
@@ -539,7 +539,7 @@ export default function AdminGameServersPage() {
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="min-w-0 w-full">
                 <div className="tls-type-small text-brand font-bold">{server.game?.short_name || server.game?.name || server.game_name || "Server"}</div>
-                <h2 className="tls-type-section break-words leading-tight">{server.name}</h2>
+                <h2 className="tls-type-section wrap-break-word leading-tight">{server.name}</h2>
                 <div className="mt-2 flex gap-1 flex-wrap">
                   <Badge label={wordFor(statusLabels, server.status)} tone={server.status === "online" ? "green" : server.status === "maintenance" ? "warn" : "muted"} />
                   <Badge label={wordFor(visibilityLabels, server.visibility)} tone={server.visibility === "members" ? "gold" : server.visibility === "public" ? "cyan" : "muted"} />
@@ -575,7 +575,7 @@ export default function AdminGameServersPage() {
               ))}
             </div>
             {server.last_sync_note && <div className="mt-3 border border-brand/25 bg-brand/10 text-brand rounded-sm px-3 py-2 tls-type-small">{server.last_sync_note}</div>}
-            {server.last_sync_error && <div role="alert" data-testid={`server-sync-error-${server.slug || server.id}`} className="mt-3 border border-warn/30 bg-warn/10 text-warn rounded-sm px-3 py-2 tls-type-small break-words">Letzter Abruf fehlgeschlagen: {server.last_sync_error}</div>}
+            {server.last_sync_error && <div role="alert" data-testid={`server-sync-error-${server.slug || server.id}`} className="mt-3 border border-warn/30 bg-warn/10 text-warn rounded-sm px-3 py-2 tls-type-small wrap-break-word">Letzter Abruf fehlgeschlagen: {server.last_sync_error}</div>}
             {diagnostics[server.id] && <DiagnosticsPanel data={diagnostics[server.id]} />}
             {server.description && <p className="mt-3 tls-type-body text-white/55 line-clamp-2">{server.description}</p>}
           </article>
@@ -589,7 +589,7 @@ function DiagnosticsPanel({ data }) {
   return (
     <div className="mt-3 border border-brand/25 bg-brand/5 rounded-sm p-3 tls-type-small min-w-0">
       <div className="font-bold uppercase tracking-widest text-brand">Verbindungstest</div>
-      <div className="mt-2 text-white/60 break-words">{data.recommendation}</div>
+      <div className="mt-2 text-white/60 wrap-break-word">{data.recommendation}</div>
       <div className="mt-3 space-y-2">
         {(data.candidates || []).map((item, index) => (
           <div key={`${item.host}:${item.port}:${index}`} className="border border-white/10 bg-black/20 rounded-sm px-3 py-2 min-w-0">
@@ -599,8 +599,8 @@ function DiagnosticsPanel({ data }) {
             </div>
             <div className="mt-1 text-quiet">{item.source}</div>
             {item.resolved_ips?.length > 0 && <div className="mt-1 text-white/55 break-all">DNS: {item.resolved_ips.join(", ")}</div>}
-            {item.hint && <div className="mt-1 text-warn break-words">{item.hint}</div>}
-            {item.error && <div className="mt-1 text-warn break-words">{item.error}</div>}
+            {item.hint && <div className="mt-1 text-warn wrap-break-word">{item.hint}</div>}
+            {item.error && <div className="mt-1 text-warn wrap-break-word">{item.error}</div>}
           </div>
         ))}
       </div>
@@ -612,7 +612,7 @@ function Stat({ label, value, tone }) {
   const color = tone === "green" ? "text-ok" : tone === "gold" ? "text-honor" : tone === "quiet" ? "text-quiet" : "text-brand";
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm p-3 sm:p-4 min-w-0">
-      <div className="tls-type-label text-white/45 break-words">{label}</div>
+      <div className="tls-type-label text-white/45 wrap-break-word">{label}</div>
       <div className={`mt-1 tls-type-title tls-type-num ${color}`}>{value}</div>
     </div>
   );
@@ -643,7 +643,7 @@ function Info({ label, value }) {
   return (
     <div className="border border-white/10 bg-black/20 rounded-sm px-3 py-2 min-w-0">
       <div className="tls-type-label text-quiet">{label}</div>
-      <div className="mt-1 text-white/75 break-words">{value}</div>
+      <div className="mt-1 text-white/75 wrap-break-word">{value}</div>
     </div>
   );
 }

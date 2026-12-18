@@ -124,7 +124,7 @@ export function EquipmentImportSheet({ game, onClose, onDone, onDirtyChange }) {
                     <label key={row.id} data-testid={`equipment-import-row-${row.id}`}
                       className={`flex items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-2.5 py-2 tls-type-small ${row.exists ? "text-white/45" : "cursor-pointer text-white/85"}`}>
                       <input type="checkbox" disabled={row.exists} checked={picked.includes(row.id)} onChange={() => toggle(row.id)} className="accent-brand" aria-label={row.name} />
-                      <span className="min-w-0 flex-1 break-words">
+                      <span className="min-w-0 flex-1 wrap-break-word">
                         {row.name}
                         {/* Unterkategorie (#2287): wohin der Eintrag kommt - „neu“, wenn sie im Ziel erst angelegt wird. */}
                         {row.subcategory_label ? (

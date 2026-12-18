@@ -97,7 +97,7 @@ export function WeekendFormatsField({ formats, onChange, racePoints = [] }) {
                     <p className="tls-type-label text-white/60" data-testid="weekend-format-title">
                       {`Format ${index + 1}`}{index === 0 ? " · ab Runde 1" : ""}
                     </p>
-                    <p className="mt-0.5 tls-type-small text-white/80 [overflow-wrap:anywhere]" data-testid="weekend-format-summary">{formatSummary(format.sessions)}</p>
+                    <p className="mt-0.5 tls-type-small text-white/80 wrap-anywhere" data-testid="weekend-format-summary">{formatSummary(format.sessions)}</p>
                   </div>
                   {index > 0 && (
                     <TextField label="Ab Runde" type="number" min="2" value={format.from_round} onChange={(from_round) => update(format.key, { from_round })} className="w-28 shrink-0" testId="weekend-format-from" />

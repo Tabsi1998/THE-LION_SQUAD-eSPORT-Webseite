@@ -10,7 +10,7 @@ export function SeasonCancelledNotice({ season, children, className = "", testId
     <div role="status" className={`rounded-sm border border-quiet/30 bg-white/5 px-4 py-3 ${className}`} data-testid={testId}>
       <StatusChip status="cancelled" testId={`${testId}-chip`} metaTestId={`${testId}-date`}
         meta={season.cancelled_at ? `am ${formatWhen(season.cancelled_at, { time: false, relative: false })}` : null} />
-      <p className="mt-2 tls-type-body text-white/85 break-words" data-testid={`${testId}-reason`}>
+      <p className="mt-2 tls-type-body text-white/85 wrap-break-word" data-testid={`${testId}-reason`}>
         <span className="font-semibold text-white">Grund:</span> {season.cancel_reason || "ohne Angabe"}
       </p>
       {children}

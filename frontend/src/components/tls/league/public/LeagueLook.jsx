@@ -42,7 +42,7 @@ export function LeagueHead({ look, title, eyebrow, children, testId = "league-he
         <LeagueEmblem src={look?.emblem_url} size={88} className="tls-league-head__emblem" testId={`${testId}-emblem`} />
         <div className="min-w-0 flex-1">
           {eyebrow ? <p className="tls-league-head__eyebrow">{eyebrow}</p> : null}
-          <h1 className="tls-type-title leading-[0.95] break-words">{title}</h1>
+          <h1 className="tls-type-title leading-[0.95] wrap-break-word">{title}</h1>
         </div>
       </div>
       {children}

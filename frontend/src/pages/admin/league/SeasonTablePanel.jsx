@@ -79,7 +79,7 @@ export function OrderSheet({ staffel, tie, override, onClose, onSaved, methods =
         {order.map((item, index) => (
           <li key={item.id} className="flex min-h-[44px] items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2">
             <span className="w-8 tls-type-num text-brand">{tie.rank + index}.</span>
-            <span className="min-w-0 flex-1 break-words text-white">{item.name}</span>
+            <span className="min-w-0 flex-1 wrap-break-word text-white">{item.name}</span>
             <button type="button" className="tls-btn tls-btn--quiet inline-flex h-10 w-10 items-center justify-center rounded-sm disabled:opacity-30" disabled={index === 0}
               onClick={() => move(index, -1)} aria-label={`${item.name} nach oben`} data-testid={`table-decision-up-${index}`}>
               <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -180,7 +180,7 @@ function StaffelTies({ tournamentId, label, data, canDecide, onSaved }) {
               {TIE_KINDS[tie.kind]}
             </span>
           ) : null}
-          <span className="min-w-0 tls-type-small text-white [overflow-wrap:anywhere]">Platz {tie.rank}: {tie.names.join(", ")}</span>
+          <span className="min-w-0 tls-type-small text-white wrap-anywhere">Platz {tie.rank}: {tie.names.join(", ")}</span>
           <span className="tls-type-small text-white/60 tabular-nums">{tie.points} Punkte, nach allen Kriterien gleich</span>
           {decide && blocked(tie) ? <span className="ml-auto"><OwnTeamNote testId={`season-tie-own-${tie.rank}`} /></span> : null}
           {decide && !blocked(tie) ? (
@@ -196,8 +196,8 @@ function StaffelTies({ tournamentId, label, data, canDecide, onSaved }) {
             <li key={decision.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/70" data-testid={`season-decision-${decision.id}`}>
               {/* Zustands-Schild (#2610): geltender Entscheid ruhig mit Haken - Cyan heißt „du“. */}
               <StatusChip status={decision.applies ? "version_active" : "decision_void"} />
-              <span className="text-white [overflow-wrap:anywhere]">{decision.names.join(" vor ")}</span>
-              <span className="min-w-0 break-words">„{decision.reason}“ · {when(decision.decided_at)}</span>
+              <span className="text-white wrap-anywhere">{decision.names.join(" vor ")}</span>
+              <span className="min-w-0 wrap-break-word">„{decision.reason}“ · {when(decision.decided_at)}</span>
               {change && blocked(decision) ? <span className="ml-auto"><OwnTeamNote testId={`season-decision-own-${decision.id}`} /></span> : null}
               {change && !blocked(decision) ? (
                 <button type="button" onClick={() => setSheet({ kind: "remove", decision })} data-testid={`season-decision-remove-${decision.id}`}
@@ -239,7 +239,7 @@ export function StaffelTablePanel({ tournamentId, label = "Tabelle", canDecide =
   if (error && !data) {
     return (
       <div role="alert" className="flex flex-col gap-3 rounded-sm border border-warn/40 bg-warn/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="staffel-table-error">
-        <p className="tls-type-small text-white/85 [overflow-wrap:anywhere]">Die Tabelle ließ sich nicht laden. <span className="block text-white/60">{error}</span></p>
+        <p className="tls-type-small text-white/85 wrap-anywhere">Die Tabelle ließ sich nicht laden. <span className="block text-white/60">{error}</span></p>
         <button type="button" onClick={load} className="tls-btn tls-btn--secondary inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-sm px-4 tls-type-label">Nochmal versuchen</button>
       </div>
     );
@@ -289,14 +289,14 @@ export function SeasonTableLinks({ divisions = [] }) {
           // Vor dem Start gibt es noch keine Tabelle - kein Weg auf eine leere Seite.
           <li key={staffel.tournament_id} className="flex min-h-[44px] items-center justify-between gap-3 px-3 tls-type-small text-white/70"
             data-testid={`season-table-none-${staffel.tournament_id}`}>
-            <span className="min-w-0 [overflow-wrap:anywhere]">{staffel.label}</span>
+            <span className="min-w-0 wrap-anywhere">{staffel.label}</span>
             <span className="shrink-0 tls-type-small text-white/60">noch keine Tabelle</span>
           </li>
         ) : (
           <li key={staffel.tournament_id}>
             <Link to={staffelAdminUrl(staffel.tournament_id, "tabelle")} data-testid={`season-table-open-${staffel.tournament_id}`}
               className="flex min-h-[44px] items-center justify-between gap-3 px-3 tls-type-small font-semibold text-white/85 hover:bg-white/5 hover:text-white">
-              <span className="min-w-0 [overflow-wrap:anywhere]">{staffel.label}</span>
+              <span className="min-w-0 wrap-anywhere">{staffel.label}</span>
               <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-brand">Tabelle öffnen <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </Link>
           </li>

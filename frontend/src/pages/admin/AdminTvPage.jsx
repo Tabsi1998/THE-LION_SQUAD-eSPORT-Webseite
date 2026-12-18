@@ -178,7 +178,7 @@ export function PlaylistEditor({ value, onChange, disabled = false, testPrefix =
     <div className="space-y-1.5" data-testid={testPrefix}>
       {rows.map((row, index) => (
         <div key={row.slide} className={`flex flex-wrap items-center gap-2 rounded-sm border px-2 py-1.5 ${row.on ? "border-white/15" : "border-white/5 opacity-60"}`} data-testid={`${testPrefix}-${row.slide}`}>
-          <label className="inline-flex items-center gap-2 tls-type-small min-w-[9rem]">
+          <label className="inline-flex items-center gap-2 tls-type-small min-w-36">
             <input type="checkbox" checked={row.on} disabled={disabled || (row.on && onCount <= 1)} className="accent-brand" data-testid={`${testPrefix}-on-${row.slide}`}
               onChange={(event) => emit(rows.map((entry) => (entry.slide === row.slide ? { ...entry, on: event.target.checked } : entry)))} />
             {SLIDE_LABELS[row.slide]}
@@ -462,7 +462,7 @@ function LinkBuilder({ defaults }) {
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <input value={label} onChange={(event) => setLabel(event.target.value)} maxLength={80} placeholder="Name des Bildschirms, z. B. Beamer Halle"
-                  className={`flex-1 min-w-[12rem] ${INPUT}`} data-testid="tv-key-label" />
+                  className={`flex-1 min-w-48 ${INPUT}`} data-testid="tv-key-label" />
                 <button type="button" onClick={createKey} disabled={!targetId || busy} className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black rounded-sm tls-type-label disabled:opacity-40" data-testid="tv-key-create">
                   <KeyRound className="w-3.5 h-3.5" /> {key ? "Neuen Schlüssel" : meta.needsKey ? "Link erstellen" : "Link mit Schlüssel"}
                 </button>
@@ -471,7 +471,7 @@ function LinkBuilder({ defaults }) {
           ) : null}
           <div className="flex flex-wrap gap-2">
             <input value={pasted} onChange={(event) => setPasted(event.target.value)} placeholder="Vorhandenen TV-Link einfügen, um ihn zu ändern"
-              className={`flex-1 min-w-[12rem] ${INPUT}`} data-testid="tv-link-paste" />
+              className={`flex-1 min-w-48 ${INPUT}`} data-testid="tv-link-paste" />
             <button type="button" onClick={takeOver} disabled={!pasted.trim()} className="px-3 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label hover:text-white disabled:opacity-40" data-testid="tv-link-takeover">
               Übernehmen
             </button>

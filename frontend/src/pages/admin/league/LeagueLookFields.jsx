@@ -13,7 +13,7 @@ import { DEFAULT_FOCUS, accentProblem, accentStyle, bannerFocus, contrastRatio, 
 import "@/components/tls/league/public/league.css";
 
 const CLUB_COLOR = "#23AAE1";
-const ICON_DANGER = "p-1.5 text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_DANGER = "p-1.5 text-white/50 hover:text-live focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 
 /** Emblem: quadratisch über den Logo-Upload (SVG wird bereinigt, PNG/WebP neu kodiert); Vorschau groß und klein. Die Logo-Route steht nur
  *  den Rollen mit Admin-Medien offen, alle anderen laden ein eigenes Bild über den Bild-Upload hoch - ohne SVG (#2230). */
@@ -95,7 +95,7 @@ function BannerPreview({ banner, emblem, accent, testId }) {
     <figure className="min-w-0" style={{ width }}>
       <div className="relative overflow-hidden rounded-sm border border-white/10" style={{ aspectRatio: ratio }}>
         <img src={resolveMediaUrl(banner.url)} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />
-        <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/70" aria-hidden="true" />
+        <span className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/70" aria-hidden="true" />
         <span className="absolute bottom-1.5 left-1.5"><LeagueEmblem src={emblem} size={22} /></span>
       </div>
       <figcaption className="mt-1 tls-type-label text-white/45">{label}</figcaption>

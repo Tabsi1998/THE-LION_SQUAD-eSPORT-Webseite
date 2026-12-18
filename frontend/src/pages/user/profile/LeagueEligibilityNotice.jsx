@@ -24,7 +24,7 @@ export function LeagueEligibilityNotice() {
           {notice.tone === "warn"
             ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
             : <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />}
-          <span className="min-w-0 [overflow-wrap:anywhere]">{notice.text}</span>
+          <span className="min-w-0 wrap-anywhere">{notice.text}</span>
         </li>
       ))}
     </ul>

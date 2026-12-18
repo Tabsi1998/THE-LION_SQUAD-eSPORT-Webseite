@@ -62,7 +62,7 @@ function SquadChoice({ rows, chosen, onChoose }) {
               <label className={`flex min-h-[56px] items-start gap-3 rounded-sm border px-3 py-3 ${chosen === row.squad_id ? "border-brand/70 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"} ${free ? "cursor-pointer" : "opacity-70"}`}>
                 <input type="radio" name="apply-squad" className="mt-1 accent-brand" checked={chosen === row.squad_id} disabled={!free} onChange={() => onChoose(row.squad_id)} data-testid={`apply-squad-${row.squad_id}`} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
+                  <span className="block font-semibold text-white wrap-anywhere">{row.display_name}</span>
                   <span className="block tls-type-small text-white/55">{row.member_count} Spieler im Kader</span>
                 </span>
                 {free ? null : <ApplicationStateBadge state={row.state} label={teamStateLabel(row.state, row.application)} />}
@@ -83,9 +83,9 @@ function PlatformNote({ platform, solo }) {
   return (
     <div className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3 tls-type-small text-white/75" data-testid="apply-platform">
       <p className="font-semibold text-white/85">Plattform in dieser Season</p>
-      {lines.length ? <ul className="mt-1 space-y-0.5">{lines.map((line) => <li key={line} className="[overflow-wrap:anywhere]">{line}</li>)}</ul> : null}
+      {lines.length ? <ul className="mt-1 space-y-0.5">{lines.map((line) => <li key={line} className="wrap-anywhere">{line}</li>)}</ul> : null}
       {own.length ? (
-        <p className="mt-1 tls-type-small text-white/55 [overflow-wrap:anywhere]">
+        <p className="mt-1 tls-type-small text-white/55 wrap-anywhere">
           Abweichend: {own.map((division) => `${division.label}: ${platformShort(division)}`).join(" · ")}. {solo ? "In welche Liga du kommst" : "In welche Liga das Co-Team kommt"}, entscheidet die Liga-Leitung.
         </p>
       ) : null}
@@ -103,9 +103,9 @@ function OpenPoints({ row, solo }) {
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
         <span>Die Anmeldung geht trotzdem. Bis zum ersten Spiel noch nachtragen:</span>
       </p>
-      {row.shortfall ? <p className="mt-2 tls-type-small text-white/85 [overflow-wrap:anywhere]" data-testid="apply-shortfall">{row.shortfall}</p> : null}
+      {row.shortfall ? <p className="mt-2 tls-type-small text-white/85 wrap-anywhere" data-testid="apply-shortfall">{row.shortfall}</p> : null}
       {warnings.length ? (
-        <ul className="mt-2 space-y-1 tls-type-small text-white/75">{warnings.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}</ul>
+        <ul className="mt-2 space-y-1 tls-type-small text-white/75">{warnings.map((text) => <li key={text} className="wrap-anywhere">{text}</li>)}</ul>
       ) : null}
       {solo && warnings.length ? (
         <Link to="/profile" data-testid="apply-profile-link" className="mt-2 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:underline">Im Profil nachtragen</Link>
@@ -132,7 +132,7 @@ function CheckStep({ row, seasonProblems, platform, solo }) {
         <div className="rounded-sm border border-warn/40 bg-warn/5 p-3" data-testid="apply-problems">
           <p className="font-semibold text-warn">So geht die Anmeldung noch nicht:</p>
           <ul className="mt-2 space-y-2 tls-type-small text-white/85">
-            {problems.map((text) => <li key={text} className="flex gap-2 [overflow-wrap:anywhere]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" /> <span>{text}</span></li>)}
+            {problems.map((text) => <li key={text} className="flex gap-2 wrap-anywhere"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" /> <span>{text}</span></li>)}
           </ul>
           {/* Solo-Liga: Diese Gründe (Antrag, Staffel, Sperre, Mitgliedschaft) behebt niemand im Profil - kein Link. Was im Profil fehlt, steht unten. */}
           {solo ? null : (
@@ -153,7 +153,7 @@ function ConsentStep({ rules, privacy, acceptRules, acceptPrivacy, onRules, onPr
   return (
     <div className="space-y-5">
       <div className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3">
-        <p className="font-semibold text-white [overflow-wrap:anywhere]">{rules.title}</p>
+        <p className="font-semibold text-white wrap-anywhere">{rules.title}</p>
         <p className="tls-type-small text-white/65" data-testid="apply-rules-version">{rules.label} · gültig ab {formatWhen(dayNoon(rules.valid_from), { time: false })}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <a href={rules.url} target="_blank" rel="noopener noreferrer" data-testid="apply-rules-link" className={QUIET}><ExternalLink className="h-4 w-4" aria-hidden="true" /> Regeln lesen</a>
@@ -166,7 +166,7 @@ function ConsentStep({ rules, privacy, acceptRules, acceptPrivacy, onRules, onPr
       </div>
       <div className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3">
         <p className="font-semibold text-white">Datenschutz</p>
-        <p className="mt-1 whitespace-pre-line tls-type-body text-white/70 [overflow-wrap:anywhere]" data-testid="apply-privacy-text">{privacy.text}</p>
+        <p className="mt-1 whitespace-pre-line tls-type-body text-white/70 wrap-anywhere" data-testid="apply-privacy-text">{privacy.text}</p>
         <a href={privacy.url} target="_blank" rel="noopener noreferrer" data-testid="apply-privacy-link" className="mt-1 inline-flex items-center gap-1 tls-type-small font-semibold text-brand hover:underline">Datenschutzerklärung <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
         <label className="mt-3 flex min-h-[44px] items-start gap-2 tls-type-small text-white/90">
           <input type="checkbox" className="mt-1 accent-brand" checked={acceptPrivacy} onChange={(event) => onPrivacy(event.target.checked)} data-testid="apply-accept-privacy" />
@@ -182,7 +182,7 @@ function Summary({ row, rules, auto, solo }) {
   return (
     <div className="space-y-3" data-testid="apply-summary">
       <dl className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-3 tls-type-small">
-        <div><dt className="tls-type-label text-white/50">{solo ? "Spieler" : "Co-Team"}</dt><dd className="font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</dd></div>
+        <div><dt className="tls-type-label text-white/50">{solo ? "Spieler" : "Co-Team"}</dt><dd className="font-semibold text-white wrap-anywhere">{row.display_name}</dd></div>
         <div><dt className="tls-type-label text-white/50">Regeln</dt><dd className="text-white/85">{rules.label}, zugestimmt</dd></div>
         <div><dt className="tls-type-label text-white/50">Datenschutz</dt><dd className="text-white/85">zugestimmt</dd></div>
       </dl>
@@ -301,7 +301,7 @@ export default function LeagueApplyPage() {
       <Stepper steps={steps} step={step} />
       <section key={step} className="tls-apply-step mt-6" aria-labelledby="apply-step-title">
         <div className="mb-3 flex items-start justify-between gap-2">
-          <h2 id="apply-step-title" ref={heading} tabIndex={-1} className="tls-type-section outline-none">{current.title}</h2>
+          <h2 id="apply-step-title" ref={heading} tabIndex={-1} className="tls-type-section outline-hidden">{current.title}</h2>
           <HelpLink thema="liga-captains" schritt={current.help} />
         </div>
         {current.key === "choice" ? <SquadChoice rows={rows} chosen={chosen} onChoose={setChosen} /> : null}

@@ -15,7 +15,7 @@ import {
 import { formatWhen } from "@/lib/datetime";
 
 // „10.11.2026, 19:30“ - ohne Sekunden.
-const FIELD = "min-h-11 w-full rounded-sm border bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-brand focus:outline-none disabled:opacity-50";
+const FIELD = "min-h-11 w-full rounded-sm border bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-brand focus:outline-hidden disabled:opacity-50";
 
 function WeekRow({ row, modes, form, problems, changed, onChange }) {
   const dates = weekDates(row);
@@ -94,7 +94,7 @@ export function SeasonVetoPresets({ seasonId, unsaved }) {
   const problemsOf = (week) => (changed.includes(week) || stale.includes(week) || !stored.has(week) ? []
     : state?.problems?.find((row) => row.week === week)?.problems || []);
 
-  const frame = "mt-2 space-y-3 rounded-sm border border-ok/30 bg-ok/[0.03] p-4";
+  const frame = "mt-2 space-y-3 rounded-sm border border-ok/30 bg-ok/3 p-4";
   const title = <h3 className="tls-type-label text-ok">Vorgabe der Woche</h3>;
   if (!state) {
     return (

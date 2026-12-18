@@ -51,7 +51,7 @@ function DayRow({ year, item, kinds, busy, onEdit, onDelete, onDraw, onRedraw })
     <li className={`rounded-sm border bg-[#121212] p-4 ${door ? "border-white/10" : "border-dashed border-white/15"}`} data-testid={`advent-admin-day-${day}`} data-filled={door ? "1" : "0"}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e9c46a]/50 bg-[#0A0A0A] font-serif tls-type-card text-[#e9c46a]" style={{ fontFamily: 'Georgia, "Noto Serif", "Times New Roman", serif' }} aria-hidden="true">{day}</div>
-        <div className="min-w-[11rem] flex-1">
+        <div className="min-w-44 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="tls-type-label text-white/45">{dayText(year, day)}</span>
             <span className={`tls-type-label ${item.is_open ? "text-[#5fd38d]" : "text-quiet"}`}>{item.is_open ? "offen" : `öffnet ${opensLabel(item.opens_at)}`}</span>
@@ -61,7 +61,7 @@ function DayRow({ year, item, kinds, busy, onEdit, onDelete, onDraw, onRedraw })
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 {Icon && <Icon className="h-4 w-4 shrink-0 text-[#e9c46a]" aria-hidden="true" />}
                 <span className="tls-type-label text-[#e9c46a]">{kindLabel}</span>
-                <span className="min-w-0 break-words font-bold text-white" data-testid={`advent-admin-title-${day}`}>{door.title}</span>
+                <span className="min-w-0 wrap-break-word font-bold text-white" data-testid={`advent-admin-title-${day}`}>{door.title}</span>
               </div>
               {door.copied_from && <div className="mt-0.5 tls-type-small text-quiet">Übernommen aus {door.copied_from}</div>}
             </>
@@ -75,7 +75,7 @@ function DayRow({ year, item, kinds, busy, onEdit, onDelete, onDraw, onRedraw })
           )}
           <div className="mt-2 tls-type-small text-white/45" data-testid={`advent-admin-stats-${day}`}>{statsText(stats, door?.kind)}</div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-[3.75rem]">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-15">
           <button type="button" onClick={() => onEdit(day)} disabled={busy} data-testid={`advent-admin-edit-${day}`} className="inline-flex items-center gap-1.5 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/80 transition hover:border-[#e9c46a]/60 hover:text-[#e9c46a] disabled:opacity-40">
             {door ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />} {door ? "Bearbeiten" : "Anlegen"}
           </button>

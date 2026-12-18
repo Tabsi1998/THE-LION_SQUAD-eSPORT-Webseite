@@ -34,7 +34,7 @@ export function DiscordLinkHint() {
 
   return (
     <section aria-labelledby="discord-link-hint-title" data-testid="discord-link-hint" className="relative flex items-start gap-3 rounded-sm border border-brand/30 bg-[#121212] p-4 pr-12">
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-brand/35 bg-brand/[0.08] text-brand" aria-hidden="true">
+      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-brand/35 bg-brand/8 text-brand" aria-hidden="true">
         <Link2 className="h-5 w-5" />
       </span>
       <div className="min-w-0">

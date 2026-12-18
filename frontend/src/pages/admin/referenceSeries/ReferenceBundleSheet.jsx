@@ -124,7 +124,7 @@ function GroupCard({ group, onDone }) {
         <div className="flex items-center gap-x-2 gap-y-1 tls-type-label text-white/45 flex-wrap">
           {meta.map((part, index) => <span key={part} className={index === 0 ? (fresh ? "text-brand" : "text-ok") : ""}>{part}</span>)}
         </div>
-        <h3 id={`bundle-title-${group.key}`} className="mt-1 tls-type-card leading-tight break-words [overflow-wrap:anywhere]" data-testid="bundle-lineage-title">
+        <h3 id={`bundle-title-${group.key}`} className="mt-1 tls-type-card leading-tight wrap-break-word wrap-anywhere" data-testid="bundle-lineage-title">
           {fresh ? (title || "Neue Spur") : lineage.title}
         </h3>
       </div>
@@ -144,7 +144,7 @@ function GroupCard({ group, onDone }) {
             return (
               <li key={ref.id} className="py-2" data-testid={`bundle-ref-${ref.id}`}>
                 <CheckField checked={selected.has(ref.id)} onChange={(on) => toggle(ref.id, on)} testId={`bundle-pick-${ref.id}`}
-                  label={<span className="font-bold text-white break-words [overflow-wrap:anywhere]">{ref.title}</span>}
+                  label={<span className="font-bold text-white wrap-break-word wrap-anywhere">{ref.title}</span>}
                   hint={[
                     dayText(ref.start_date),
                     ref.placement ? `Platz ${ref.placement}` : "",
@@ -176,7 +176,7 @@ function GroupCard({ group, onDone }) {
               return (
                 <li key={`${hint.code}-${hint.reference_ids.join("-")}`} className={`flex items-start gap-2 tls-type-small ${warn ? "text-warn" : "text-white/65"}`} data-testid={`bundle-hint-${hint.code}`}>
                   <Icon className="w-3.5 h-3.5 mt-[3px] shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 break-words [overflow-wrap:anywhere]"><span className="font-bold">{wordFor(HINT_LABELS, hint.code, "Hinweis")}:</span> {hint.text}</span>
+                  <span className="min-w-0 wrap-break-word wrap-anywhere"><span className="font-bold">{wordFor(HINT_LABELS, hint.code, "Hinweis")}:</span> {hint.text}</span>
                 </li>
               );
             })}
@@ -199,8 +199,8 @@ function PathStep({ step, kind }) {
   const place = step.club?.rank;
   return (
     <li className="min-w-0 flex flex-col gap-1 p-2.5 rounded-sm border border-white/[0.07] bg-[#0A0A0A]" data-testid="bundle-step">
-      <span className="tls-type-small text-white/50 break-words [overflow-wrap:anywhere]">{step.season}{step.id ? "" : " · neu"}</span>
-      <span className="font-bold tls-type-small text-white break-words [overflow-wrap:anywhere]">{step.tier || (kind === "team_league" ? "Liga" : "Gesamt")}</span>
+      <span className="tls-type-small text-white/50 wrap-break-word wrap-anywhere">{step.season}{step.id ? "" : " · neu"}</span>
+      <span className="font-bold tls-type-small text-white wrap-break-word wrap-anywhere">{step.tier || (kind === "team_league" ? "Liga" : "Gesamt")}</span>
       <span className="flex flex-wrap items-baseline gap-x-1.5">
         <span className={`tls-type-card tls-type-num leading-none ${place === 1 ? "text-honor" : "text-white"}`}>{place ? `${place}.` : "–"}</span>
         {step.note && <span className={`tls-type-label ${SEASON_NOTE_TONES[step.note] || "text-white/50"}`}>{step.note}</span>}
@@ -218,7 +218,7 @@ function VisibilityKept({ items }) {
       {items.map((entry) => (
         <li key={entry.reference_id} className="flex items-start gap-2 tls-type-small text-white/70" data-testid={`bundle-visibility-kept-${entry.reference_id}`}>
           <Info className="w-3.5 h-3.5 mt-[3px] shrink-0 text-brand" aria-hidden="true" />
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+          <span className="min-w-0 wrap-break-word wrap-anywhere">
             <span className="font-bold text-white">{entry.title}:</span> {entry.text}{" "}
             <Link to={`/admin/references?edit=${encodeURIComponent(entry.reference_id)}`} className="inline-flex items-center gap-1 font-bold text-brand hover:underline underline-offset-2" data-testid={`bundle-visibility-edit-${entry.reference_id}`}>
               <Pencil className="w-3 h-3" aria-hidden="true" /> Referenz bearbeiten
@@ -261,7 +261,7 @@ function BundleHistory({ bundles, onDone }) {
           <li key={item.id} className="py-2" data-testid={`bundle-history-${item.id}`}>
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0">
-                <span className="block font-bold text-white break-words [overflow-wrap:anywhere]">{item.lineage_title}</span>
+                <span className="block font-bold text-white wrap-break-word wrap-anywhere">{item.lineage_title}</span>
                 <span className="block tls-type-small text-white/50 tabular-nums">
                   {[`${item.linked} ${item.linked === 1 ? "Referenz" : "Referenzen"}`, item.created_at ? formatWhen(item.created_at) : "",
                     item.status === "undone" ? "zurückgenommen" : ""].filter(Boolean).join(" · ")}

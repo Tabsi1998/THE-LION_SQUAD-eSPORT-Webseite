@@ -55,14 +55,19 @@ dazwischen fängt gewöhnliches Wachstum ab, ohne dass jede Kleinigkeit die CI r
 Baustein unbemerkt durch. Nach jedem Abspeck-Schritt werden Ist-Wert, Ziel und Grenze hier nachgezogen (die Grenze
 etwa 2–3 % über dem neuen Ist-Wert), damit Gewonnenes nicht still wieder verloren geht.
 
-| | Ist (17.12.2026, #2417) | Ziel (Warnung) | Grenze (Fehler) |
+| | Ist (18.12.2026, #2417) | Ziel (Warnung) | Grenze (Fehler) |
 | --- | --- | --- | --- |
 | Start-JS gzip | 274.498 Bytes | 290.000 Bytes | 295.000 Bytes (seit #2650, vorher 305.000) |
-| Start-CSS gzip | 59.145 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
+| Start-CSS gzip | 61.755 Bytes | – (siehe nächste Schritte) | 63.500 Bytes (seit Tailwind 4, #2417, vorher 60.500) |
 
 <!-- goal:startup-js-gzip 290000 -->
 <!-- budget:startup-js-gzip 295000 -->
-<!-- budget:startup-css-gzip 60500 -->
+<!-- budget:startup-css-gzip 63500 -->
+
+**Tailwind 4 (#2417):** Das Start-CSS wuchs von 59.145 auf 61.755 Bytes gzip (roh 342 → 384 KB). Ursache: Tailwind 4 baut die
+Verläufe über zusätzliche `--tw-gradient-*`-Eigenschaften, dazu 79 `@property`-Blöcke. Den `color-mix()`-Rückfall (390 Blöcke, 60 KB roh)
+entfernt `postcss.config.js` schon wieder; ohne diesen Schritt läge das CSS bei 64.257 Bytes. Die Grenze liegt etwa 2,8 % über dem
+neuen Ist-Wert.
 
 - Neue Admin-, Editor-, Chart-, TV- oder Display-Features werden lazy geladen.
 - Tiptap, Charts, QR/Display und schwere Admin-Tabellen duerfen nicht unnoetig in den anonymen Public-Startpfad rutschen.

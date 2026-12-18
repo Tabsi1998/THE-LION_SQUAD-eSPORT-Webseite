@@ -63,7 +63,7 @@ const TONE = {
   blue: "border-brand/35 bg-brand/10 text-brand",
   green: "border-ok/35 bg-ok/10 text-ok",
   violet: "border-[#A855F7]/35 bg-[#A855F7]/10 text-[#A855F7]",
-  white: "border-white/15 bg-white/[0.04] text-white/70",
+  white: "border-white/15 bg-white/4 text-white/70",
 };
 
 export default function SeasonPage() {
@@ -106,7 +106,7 @@ export default function SeasonPage() {
     <PublicLayout>
       <div className="relative border-b border-white/10 bg-grid-dense overflow-hidden">
         {s.banner_url && <img src={resolveMediaUrl(s.banner_url)} className="absolute inset-0 w-full h-full object-cover opacity-20" alt=""/>}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/70 to-[#0A0A0A]"/>
+        <div className="absolute inset-0 bg-linear-to-b from-[#0A0A0A]/70 to-[#0A0A0A]"/>
         <div className="relative tls-container tls-section">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 items-end">
             <div>
@@ -270,7 +270,7 @@ function PlayerIdentity({ row, mine = false }) {
           <span className="font-bold tls-wrap tls-wrap--name">{row.display_name}</span>
           {mine ? <span className="tls-you-tag">Du</span> : null}
         </div>
-        {row.username && <div className="tls-type-small text-quiet [overflow-wrap:anywhere]">@{row.username}</div>}
+        {row.username && <div className="tls-type-small text-quiet wrap-anywhere">@{row.username}</div>}
       </div>
     </div>
   );

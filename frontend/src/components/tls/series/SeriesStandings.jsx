@@ -165,7 +165,7 @@ function DesktopTable({ rows, columns, groups, topN, cutAfter, label, view }) {
   const span = columns.length + 3 + (extraColumn ? 1 : 0);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={label} tabIndex={0} className="tls-standings hidden md:block border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-table">
+    <div role="region" aria-label={label} tabIndex={0} className="tls-standings hidden md:block border border-white/10 rounded-md bg-(--tls-surface-1) tls-swipe pb-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-table">
       <table className="w-full tls-type-small tabular-nums">
         {groups ? <WeekendHead groups={groups} columns={columns} label={label} extraColumn={extraColumn} roundHref={view.roundHref} /> : (
         <thead className="tls-type-label text-white/50">
@@ -193,7 +193,7 @@ function DesktopTable({ rows, columns, groups, topN, cutAfter, label, view }) {
                     <Move row={row} since={view.since} />
                   </span>
                 </td>
-                <th scope="row" className="px-2 py-2.5 align-middle min-w-[10rem] text-left font-normal">{view.renderName(row, index)}</th>
+                <th scope="row" className="px-2 py-2.5 align-middle min-w-40 text-left font-normal">{view.renderName(row, index)}</th>
                 {columns.map((round, roundIndex) => (
                   <td key={round.id} className="px-2 py-2.5 text-right align-middle text-white/70">
                     {view.renderResult(resultIn(row, round.id), columnName(round, roundIndex), row)}
@@ -220,7 +220,7 @@ function MobileCards({ rows, allCount, columns, topN, expanded, onExpand, view }
       <ol className="space-y-2">
         {shown.map((row, index) => (
           <Fragment key={row.key}>
-            <li className="tls-standing-row tls-series-row border border-white/10 rounded-md bg-[var(--tls-surface-1)] px-3 py-2.5" style={{ "--i": Math.min(index, 12) }} data-testid="series-card" data-mine={row.club_member ? "true" : undefined}>
+            <li className="tls-standing-row tls-series-row border border-white/10 rounded-md bg-(--tls-surface-1) px-3 py-2.5" style={{ "--i": Math.min(index, 12) }} data-testid="series-card" data-mine={row.club_member ? "true" : undefined}>
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1 w-12 shrink-0">
                   <span className="tls-type-card tls-type-num text-white">{row.rank}</span>
@@ -233,7 +233,7 @@ function MobileCards({ rows, allCount, columns, topN, expanded, onExpand, view }
                 </span>
               </div>
               {columns.length > 0 && (
-                <div className="mt-1.5 pl-[3.75rem] flex flex-wrap gap-x-3 gap-y-0.5 tls-type-small tabular-nums text-white/60">
+                <div className="mt-1.5 pl-15 flex flex-wrap gap-x-3 gap-y-0.5 tls-type-small tabular-nums text-white/60">
                   {columns.map((round, roundIndex) => {
                     const name = columnName(round, roundIndex);
                     const result = resultIn(row, round.id);

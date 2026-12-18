@@ -46,7 +46,7 @@ test("der Löwe lässt die oberen Ecken frei - dort darf Saison-Deko an der Kart
   const lion = screen.getByTestId("lion-art-plain");
   expect(lion.getAttribute("class")).toContain(LION_PLACE);
   const height = Number(LION_PLACE.match(/h-\[(\d+)%\]/)[1]);
-  const below = Number(LION_PLACE.match(/-bottom-\[(\d+)%\]/)[1]);
+  const below = Number(LION_PLACE.match(/bottom-\[-(\d+)%\]/)[1]);
   // Oberkante des Löwen in % der Kartenhöhe: mindestens ein Drittel bleibt frei (ein Ei braucht gut 45 px).
   expect(100 - height + below).toBeGreaterThanOrEqual(33);
 });

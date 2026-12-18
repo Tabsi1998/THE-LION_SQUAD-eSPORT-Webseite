@@ -58,7 +58,7 @@ function Choice({ legend, name, value, options, onChange }) {
       <span className="tls-type-label text-white/55" aria-hidden="true">{legend}</span>
       {options.map(([key, label]) => (
         <label key={key} className="inline-flex min-h-11 items-center gap-2 text-sm text-white/85 cursor-pointer">
-          <input type="radio" name={name} value={key} checked={value === key} onChange={() => onChange(key)} className="h-4 w-4 accent-[var(--tls-cyan)]" />
+          <input type="radio" name={name} value={key} checked={value === key} onChange={() => onChange(key)} className="h-4 w-4 accent-(--tls-cyan)" />
           {label}
         </label>
       ))}
@@ -231,7 +231,7 @@ function PrintView({ scope }) {
 
   return (
     <div className="tls-print-page min-h-screen bg-[#0A0A0A] text-white">
-      <div className="tls-print-toolbar md:sticky md:top-0 z-20 border-b border-white/10 bg-[#0A0A0A]/95 backdrop-blur-sm" data-testid="print-toolbar">
+      <div className="tls-print-toolbar md:sticky md:top-0 z-20 border-b border-white/10 bg-[#0A0A0A]/95 backdrop-blur-xs" data-testid="print-toolbar">
         <div className="mx-auto max-w-[1180px] px-4 py-3 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -253,7 +253,7 @@ function PrintView({ scope }) {
               <span className="tls-type-label text-white/55" aria-hidden="true">Teile</span>
               {partOptions.map((part) => (
                 <label key={part.key} className="inline-flex min-h-11 items-center gap-2 text-sm text-white/85 cursor-pointer">
-                  <input type="checkbox" checked={parts.includes(part.key)} onChange={() => togglePart(part.key)} data-testid={`print-part-${part.key}`} className="h-4 w-4 accent-[var(--tls-cyan)]" />
+                  <input type="checkbox" checked={parts.includes(part.key)} onChange={() => togglePart(part.key)} data-testid={`print-part-${part.key}`} className="h-4 w-4 accent-(--tls-cyan)" />
                   {partLabel(part.key, mode)}
                 </label>
               ))}
@@ -271,7 +271,7 @@ function PrintView({ scope }) {
                   options={[["bereich", "Je Bereich"], ["tag", "Je Tag"], ...((duty?.shift_defs || []).length ? [["schicht", "Schicht-Spalten"]] : [])]} />
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm text-white/85 cursor-pointer">
                   <input type="checkbox" checked={dutyPhone} onChange={(event) => update({ telefon: event.target.checked ? "1" : "" })} data-testid="print-duty-phone"
-                    className="h-4 w-4 accent-[var(--tls-cyan)]" />
+                    className="h-4 w-4 accent-(--tls-cyan)" />
                   Telefon der Ansprechpersonen
                 </label>
               </>

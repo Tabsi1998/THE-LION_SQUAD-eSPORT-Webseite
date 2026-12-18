@@ -37,18 +37,18 @@ function SubEventRow({ item, accessToken }) {
               <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{label}
             </span>
           ) : null}
-          <span className="tls-card__title block tls-type-card leading-tight break-words">{item.name}</span>
+          <span className="tls-card__title block tls-type-card leading-tight wrap-break-word">{item.name}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small text-white/65 min-w-0">
             {item.start_date ? (
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-[#9F7AEA] shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words"><When value={item.start_date} /></span>
+                <span className="min-w-0 wrap-break-word"><When value={item.start_date} /></span>
               </span>
             ) : null}
             {place ? (
               <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="event-sub-event-place">
                 <MapPin className="w-3.5 h-3.5 text-[#9F7AEA] shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words">{place}</span>
+                <span className="min-w-0 wrap-break-word">{place}</span>
               </span>
             ) : null}
           </span>
@@ -65,7 +65,7 @@ export function EventPartOf({ parent, className = "" }) {
   return (
     <p className={`inline-flex min-w-0 max-w-full items-center gap-1.5 tls-type-small text-white/65 ${className}`.trim()} data-testid="event-part-of">
       <CornerLeftUp className="w-4 h-4 text-[#9F7AEA] shrink-0" aria-hidden="true" />
-      <span className="min-w-0 break-words">
+      <span className="min-w-0 wrap-break-word">
         Teil von{" "}
         <Link to={`/events/${encodeURIComponent(parent.slug || parent.id)}`} className="font-bold text-brand hover:text-white" data-testid="event-part-of-link">{parent.name}</Link>
       </span>

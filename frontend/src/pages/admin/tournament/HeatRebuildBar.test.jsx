@@ -84,7 +84,7 @@ test("schlimmster Fall: viele Umbauten, sehr lange Sätze, fehlende Felder - all
   expect(rows[13]).toHaveTextContent("Abkürzen");
   expect(rows[14]).toHaveTextContent("Satz ohne Art.");
   // Lange Wörter dürfen die Leiste nicht sprengen; jede Zeile bricht um.
-  for (const row of rows) expect(row.className).toContain("break-words");
+  for (const row of rows) expect(row.className).toContain("wrap-break-word");
   expect(screen.getByTestId("admin-tr-heat-rebuild-confirm")).toBeEnabled();
   expect(screen.getByTestId("admin-tr-heat-rebuild-reject")).toBeEnabled();
 });

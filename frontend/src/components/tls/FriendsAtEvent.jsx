@@ -85,13 +85,13 @@ export function FriendsAtEvent({ event, user, over = false, path = "", scope = "
           <p className="tls-type-small text-white/60 mb-3" data-testid="event-friends-sentence">{friendsSentence(friends, { over })}.</p>
           <ul className="grid sm:grid-cols-2 gap-2">
             {friends.slice(0, SHOWN).map((friend) => {
-              const name = <span className="block font-bold text-white leading-tight break-words">{friend.display_name}</span>;
+              const name = <span className="block font-bold text-white leading-tight wrap-break-word">{friend.display_name}</span>;
               return (
-                <li key={friend.id} className="flex items-center gap-3 rounded-sm bg-white/[0.04] px-3 py-2 min-w-0" data-testid={`event-friend-${friend.id}`}>
+                <li key={friend.id} className="flex items-center gap-3 rounded-sm bg-white/4 px-3 py-2 min-w-0" data-testid={`event-friend-${friend.id}`}>
                   <FriendAvatar friend={friend} />
                   <span className="min-w-0">
                     {friend.username ? <Link to={`/u/${encodeURIComponent(friend.username)}`} className="hover:text-[#9F7AEA]">{name}</Link> : name}
-                    <span className="block tls-type-small text-white/55 break-words">{friendPlaces(friend, { scope }).join(" · ")}</span>
+                    <span className="block tls-type-small text-white/55 wrap-break-word">{friendPlaces(friend, { scope }).join(" · ")}</span>
                   </span>
                 </li>
               );

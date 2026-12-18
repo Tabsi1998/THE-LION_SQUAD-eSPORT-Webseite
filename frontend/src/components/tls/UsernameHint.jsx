@@ -27,13 +27,13 @@ export function UsernameHint() {
 
   return (
     <section aria-labelledby="username-hint-title" data-testid="username-hint" className="relative mb-6 flex items-start gap-3 rounded-sm border border-brand/30 bg-[#121212] p-4 pr-12">
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-brand/35 bg-brand/[0.08] text-brand" aria-hidden="true">
+      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-brand/35 bg-brand/8 text-brand" aria-hidden="true">
         <AtSign className="h-5 w-5" />
       </span>
       <div className="min-w-0">
         <h2 id="username-hint-title" className="tls-type-card text-white">Benutzername wählen?</h2>
         <p className="mt-1 tls-type-small text-white/65">
-          Dein Benutzername <span className="font-bold text-white [overflow-wrap:anywhere]">{user.username}</span> wurde bei der Anmeldung mit Google
+          Dein Benutzername <span className="font-bold text-white wrap-anywhere">{user.username}</span> wurde bei der Anmeldung mit Google
           automatisch vergeben. Wähle einen eigenen oder bestätige ihn – bis dahin stehst du in öffentlichen Listen als „Spieler“.
         </p>
         <Link to="/benutzername?next=%2Fmein-bereich" data-testid="username-hint-choose" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center gap-2 rounded-sm px-4 py-2 tls-type-label">

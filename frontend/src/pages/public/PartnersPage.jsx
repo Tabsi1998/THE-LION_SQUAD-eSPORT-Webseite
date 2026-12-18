@@ -81,14 +81,14 @@ export default function PartnersPage() {
                   </Link>
                   <div className="p-7 md:p-10 flex flex-col justify-center min-w-0">
                     <div className="tls-type-label text-brand">{p.kind || "Partner"}{since ? <span className="text-quiet"> · seit {since}</span> : null}</div>
-                    <h3 className="mt-2 tls-type-section leading-tight break-words">
+                    <h3 className="mt-2 tls-type-section leading-tight wrap-break-word">
                       <Link to={target} data-testid={`partner-open-${p.slug || p.id}`} className="tls-card__title">{p.name}</Link>
                     </h3>
                     {p.description && <p className="mt-4 text-white/70 leading-relaxed">{p.description}</p>}
                     {channels.length > 0 && (
                       <div className="mt-5 flex flex-wrap gap-2">
                         {channels.map((channel) => (
-                          <a key={channel.key} href={channel.url} target="_blank" rel="noopener noreferrer" aria-label={channel.label} title={channel.label} data-testid={`partner-icon-${channel.key}`} className="inline-flex h-9 w-9 items-center justify-center border border-white/10 bg-[#0A0A0A] rounded-sm text-white/60 transition hover:text-[var(--c)] hover:border-[var(--c)]" style={{ "--c": channelColor(channel.key) }}>
+                          <a key={channel.key} href={channel.url} target="_blank" rel="noopener noreferrer" aria-label={channel.label} title={channel.label} data-testid={`partner-icon-${channel.key}`} className="inline-flex h-9 w-9 items-center justify-center border border-white/10 bg-[#0A0A0A] rounded-sm text-white/60 transition hover:text-(--c) hover:border-(--c)" style={{ "--c": channelColor(channel.key) }}>
                             <ChannelIcon kind={channel.key} className="w-4 h-4" />
                           </a>
                         ))}

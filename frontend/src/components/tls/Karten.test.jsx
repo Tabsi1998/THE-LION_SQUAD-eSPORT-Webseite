@@ -16,7 +16,7 @@ test("die Fläche hat keinen Rahmen und hebt sich nicht", () => {
 test("die Fläche als Bühne und als anderes Element", () => {
   render(<Surface as="section" stage aria-label="Bühne">Wichtig</Surface>);
   const node = screen.getByRole("region", { name: "Bühne" });
-  expect(node).toHaveClass("tls-surface", "tls-surface--stage", "bg-gradient-to-br", "from-brand/15");
+  expect(node).toHaveClass("tls-surface", "tls-surface--stage", "bg-linear-to-br", "from-brand/15");
 });
 
 test("der Rahmen hebt sich (tls-card) und trägt 1 px Rahmen; Akzent und Bühne als Zusatz", async () => {

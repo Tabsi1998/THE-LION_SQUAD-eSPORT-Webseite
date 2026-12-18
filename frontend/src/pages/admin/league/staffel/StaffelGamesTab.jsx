@@ -53,9 +53,9 @@ function GameRow({ match, byId, canResults, onResult, onReload }) {
           <span className="tabular-nums">{DONE_TONE.has(state.tone) ? "" : matchWhen(match)}</span>
         </div>
         <p className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-2 tls-type-body font-semibold text-white">
-          <span className={`[overflow-wrap:anywhere] ${score.winner && score.winner !== sides[0]?.id ? "text-white/60" : ""}`}>{sides[0]?.name || "noch offen"}</span>
+          <span className={`wrap-anywhere ${score.winner && score.winner !== sides[0]?.id ? "text-white/60" : ""}`}>{sides[0]?.name || "noch offen"}</span>
           <span className="shrink-0 tls-type-card tls-type-num text-white" data-testid={`staffel-game-score-${match.id}`}>{score.text || "–"}</span>
-          <span className={`[overflow-wrap:anywhere] ${score.winner && score.winner !== sides[1]?.id ? "text-white/60" : ""}`}>{sides[1]?.name || "noch offen"}</span>
+          <span className={`wrap-anywhere ${score.winner && score.winner !== sides[1]?.id ? "text-white/60" : ""}`}>{sides[1]?.name || "noch offen"}</span>
         </p>
         {chips.length ? (
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Stand auf der Matchseite" data-testid={`staffel-game-chips-${match.id}`}>

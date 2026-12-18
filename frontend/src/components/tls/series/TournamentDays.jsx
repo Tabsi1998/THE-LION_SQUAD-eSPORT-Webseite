@@ -74,7 +74,7 @@ function DayTableView({ table, count, scheme, bonuses, onOpen }) {
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
-      <div role="region" aria-label="Tagesansicht" tabIndex={0} className="tls-standings hidden md:block mt-4 border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-day-table">
+      <div role="region" aria-label="Tagesansicht" tabIndex={0} className="tls-standings hidden md:block mt-4 border border-white/10 rounded-md bg-(--tls-surface-1) tls-swipe pb-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-day-table">
         <table className="w-full tls-type-small tabular-nums">
           <thead className="tls-type-label text-white/50">
             <tr className="border-b border-white/10">
@@ -89,7 +89,7 @@ function DayTableView({ table, count, scheme, bonuses, onOpen }) {
             {table.map((item, position) => (
               <tr key={item.key} className="tls-standing-row tls-series-row" style={{ "--i": Math.min(position, 12) }} data-testid="series-day-row" data-mine={item.club_member ? "true" : undefined}>
                 <td className="pl-4 pr-1 py-2 align-middle tls-type-card tls-type-num text-white">{item.place ?? "–"}</td>
-                <th scope="row" className="px-2 py-2 align-middle min-w-[11rem] text-left font-normal">
+                <th scope="row" className="px-2 py-2 align-middle min-w-44 text-left font-normal">
                   <PersonName item={item} onOpen={onOpen} />
                   <Badges item={item} bonuses={bonuses} />
                 </th>
@@ -105,7 +105,7 @@ function DayTableView({ table, count, scheme, bonuses, onOpen }) {
       </div>
       <ol className="md:hidden mt-4 space-y-2" data-testid="series-day-cards">
         {table.map((item, position) => (
-          <li key={item.key} className="tls-standing-row tls-series-row border border-white/10 rounded-md bg-[var(--tls-surface-1)] px-3 py-2.5" style={{ "--i": Math.min(position, 12) }} data-testid="series-day-card" data-mine={item.club_member ? "true" : undefined}>
+          <li key={item.key} className="tls-standing-row tls-series-row border border-white/10 rounded-md bg-(--tls-surface-1) px-3 py-2.5" style={{ "--i": Math.min(position, 12) }} data-testid="series-day-card" data-mine={item.club_member ? "true" : undefined}>
             <div className="flex items-start gap-3">
               <span className="w-7 shrink-0 tls-type-card tls-type-num text-white">{item.place ?? "–"}</span>
               <span className="min-w-0 flex-1 space-y-1">
@@ -145,7 +145,7 @@ function LobbyView({ table, count, scheme, onOpen }) {
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((group) => (
-            <section key={group.lobby} className="border border-white/10 rounded-md bg-[var(--tls-surface-1)] p-3" aria-label={`Lobby ${group.lobby}`} data-testid="series-lobby">
+            <section key={group.lobby} className="border border-white/10 rounded-md bg-(--tls-surface-1) p-3" aria-label={`Lobby ${group.lobby}`} data-testid="series-lobby">
               <h3 className="tls-type-label text-white/55">Lobby {group.lobby}</h3>
               <ol className="mt-2 space-y-1">
                 {group.members.map(({ item, entry, place }) => (
@@ -174,11 +174,11 @@ function PlayerDetail({ rows, row, days, scheme, bonuses, topN, onPick, detailRe
   const summary = playerDays(row, days);
   const count = Math.max(0, ...summary.days.map((day) => (day.result?.day_rounds || []).length));
   return (
-    <section ref={detailRef} className="tls-day-detail mt-6 border border-white/10 rounded-md bg-[var(--tls-surface-1)] p-4" aria-labelledby={`${selectId}-title`} data-testid="series-player-detail">
+    <section ref={detailRef} className="tls-day-detail mt-6 border border-white/10 rounded-md bg-(--tls-surface-1) p-4" aria-labelledby={`${selectId}-title`} data-testid="series-player-detail">
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <h3 id={`${selectId}-title`} className="tls-type-card">Spieler-Detail</h3>
         <label htmlFor={selectId} className="sr-only">Spieler</label>
-        <select id={selectId} value={row.key} onChange={(event) => onPick(event.target.value)} className="min-h-[40px] sm:ml-auto bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-player-select">
+        <select id={selectId} value={row.key} onChange={(event) => onPick(event.target.value)} className="min-h-[40px] sm:ml-auto bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-player-select">
           {named.map((item) => <option key={item.key} value={item.key}>{`${item.rank}. ${nameOf(item)}`}</option>)}
         </select>
       </div>
@@ -191,7 +191,7 @@ function PlayerDetail({ rows, row, days, scheme, bonuses, topN, onPick, detailRe
         </span>
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
-      <div role="region" aria-label={`Turniertage von ${nameOf(row)}`} tabIndex={0} className="relative mt-3 tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-sm">
+      <div role="region" aria-label={`Turniertage von ${nameOf(row)}`} tabIndex={0} className="relative mt-3 tls-swipe pb-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand rounded-sm">
         <table className="w-full tls-type-small tabular-nums">
           <thead className="tls-type-label text-white/50">
             <tr className="border-b border-white/10">
@@ -223,7 +223,7 @@ function PlayerDetail({ rows, row, days, scheme, bonuses, topN, onPick, detailRe
                       <td key={index} className="hidden sm:table-cell px-1 py-2 text-center"><RoundCell entry={result.day_rounds?.[index]} index={index} scheme={scheme} infer={!result.partner} /></td>
                     ))}
                     <td className="px-2 py-2 text-right font-bold text-white">{result.day_points ?? "–"}</td>
-                    <td className="px-2 py-2 text-right text-white/80"><SeasonPoints item={result} />{result.bonus ? <span className="tls-type-small text-[var(--tls-honor)]"> +{formatNumber(result.bonus)}</span> : null}</td>
+                    <td className="px-2 py-2 text-right text-white/80"><SeasonPoints item={result} />{result.bonus ? <span className="tls-type-small text-(--tls-honor)"> +{formatNumber(result.bonus)}</span> : null}</td>
                   </>
                 ) : (
                   <>

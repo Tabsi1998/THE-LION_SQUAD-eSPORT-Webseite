@@ -58,7 +58,7 @@ function DashboardFrame({ user, level }) {
       {avatarUrl && !imageFailed ? (
         <LazyImg src={avatarUrl} widths={[160, 320]} sizes="150px" alt="" className="w-full h-full object-cover" onError={() => setImageFailed(true)} />
       ) : (
-        <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-section tls-type-num text-brand">{initials}</div>
+        <div className="w-full h-full bg-linear-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-section tls-type-num text-brand">{initials}</div>
       )}
     </LevelAvatarFrame>
   );
@@ -109,7 +109,7 @@ function TimelineRow({ item, live = false }) {
     <Link
       to={item.href}
       data-testid={`dashboard-timeline-${item.id}`}
-      className={`flex flex-wrap items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 transition hover:bg-white/[0.03] ${live ? "bg-brand/5" : ""}`}
+      className={`flex flex-wrap items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 transition hover:bg-white/3 ${live ? "bg-brand/5" : ""}`}
     >
       <div className="shrink-0 w-14 text-center">
         <div className="tls-type-label text-quiet">{item.kind === "event" ? "Event" : "Turnier"}</div>
@@ -119,8 +119,8 @@ function TimelineRow({ item, live = false }) {
       {item.game ? <GamePlaque game={item.game} size={34} decorative testId={`dashboard-timeline-plaque-${item.id}`} /> : null}
       {/* Titel und Zeit brechen um (#1155); mit großer Schrift rutschen Status und Pfeil in die nächste Zeile. */}
       <div className="min-w-0 flex-1 basis-32">
-        <div className="font-bold tls-type-small text-white break-words">{item.title}</div>
-        <div className="tls-type-small text-white/50 break-words">
+        <div className="font-bold tls-type-small text-white wrap-break-word">{item.title}</div>
+        <div className="tls-type-small text-white/50 wrap-break-word">
           {[item.date ? formatVienna(item.date) : "", item.detail].filter(Boolean).join(" · ")}
         </div>
       </div>
@@ -138,13 +138,13 @@ function TimelineRow({ item, live = false }) {
 function TodoRow({ item }) {
   const warn = item.tone === "warn";
   return (
-    <Link to={item.to} data-testid={`dashboard-todo-${item.key}`} className="flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition">
+    <Link to={item.to} data-testid={`dashboard-todo-${item.key}`} className="flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/3 transition">
       <span className={`w-9 h-9 rounded-sm border inline-flex items-center justify-center shrink-0 ${warn ? "border-warn/45 bg-warn/10 text-warn" : "border-brand/40 bg-brand/10 text-brand"}`}>
         {warn ? <AlertTriangle className="w-4 h-4" aria-hidden="true" /> : <ArrowRight className="w-4 h-4" aria-hidden="true" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-bold tls-type-small break-words ${warn ? "text-warn" : "text-white"}`}>{item.label}</span>
-        {item.detail ? <span className="block tls-type-small text-white/50 break-words">{item.detail}</span> : null}
+        <span className={`block font-bold tls-type-small wrap-break-word ${warn ? "text-warn" : "text-white"}`}>{item.label}</span>
+        {item.detail ? <span className="block tls-type-small text-white/50 wrap-break-word">{item.detail}</span> : null}
       </span>
       <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
     </Link>
@@ -258,7 +258,7 @@ export default function DashboardPage() {
         <YearReviewBanner />
 
         {completeness && completeness.score < 100 && (
-          <div className="mb-8 bg-gradient-to-r from-[#A855F7]/10 via-transparent to-transparent rounded-sm p-5 flex flex-wrap items-center gap-4" data-testid="profile-completeness-banner">
+          <div className="mb-8 bg-linear-to-r from-[#A855F7]/10 via-transparent to-transparent rounded-sm p-5 flex flex-wrap items-center gap-4" data-testid="profile-completeness-banner">
             <div className="relative w-14 h-14 shrink-0">
               <svg viewBox="0 0 36 36" className="w-14 h-14 -rotate-90">
                 <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
@@ -299,22 +299,22 @@ export default function DashboardPage() {
                     const Icon = actionIcon(action.type);
                     if (action.type === "feedback") {
                       return (
-                        <button key={action.id} type="button" onClick={() => setFeedbackTarget(action.target_id)} data-testid={`dashboard-action-${action.id}`} className="w-full text-left flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition">
+                        <button key={action.id} type="button" onClick={() => setFeedbackTarget(action.target_id)} data-testid={`dashboard-action-${action.id}`} className="w-full text-left flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/3 transition">
                           <span className="w-9 h-9 rounded-sm border border-brand/40 bg-brand/10 text-brand inline-flex items-center justify-center shrink-0"><Star className="w-4 h-4" /></span>
                           <span className="min-w-0 flex-1">
                             <span className="block font-bold tls-type-small text-white">{action.label}</span>
-                            {action.detail ? <span className="block tls-type-small text-white/50 break-words">{action.detail}</span> : null}
+                            {action.detail ? <span className="block tls-type-small text-white/50 wrap-break-word">{action.detail}</span> : null}
                           </span>
                           <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
                         </button>
                       );
                     }
                     return (
-                      <Link key={action.id} to={action.href || "/dashboard"} data-testid={`dashboard-action-${action.id}`} className="flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition">
+                      <Link key={action.id} to={action.href || "/dashboard"} data-testid={`dashboard-action-${action.id}`} className="flex items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 hover:bg-white/3 transition">
                         <span className="w-9 h-9 rounded-sm border border-brand/40 bg-brand/10 text-brand inline-flex items-center justify-center shrink-0"><Icon className="w-4 h-4" /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-bold tls-type-small text-white">{action.label}</span>
-                          {action.detail ? <span className="block tls-type-small text-white/50 break-words">{action.detail}</span> : null}
+                          {action.detail ? <span className="block tls-type-small text-white/50 wrap-break-word">{action.detail}</span> : null}
                         </span>
                         <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
                       </Link>
@@ -369,7 +369,7 @@ export default function DashboardPage() {
 
           <div className="space-y-6 min-w-0">
             {season ? (
-              <Link to={`/seasons/${season.slug || "current"}`} data-testid="dashboard-season" className="block border border-honor/30 hover:border-honor/70 rounded-sm bg-gradient-to-br from-honor/10 to-transparent p-5 transition">
+              <Link to={`/seasons/${season.slug || "current"}`} data-testid="dashboard-season" className="block border border-honor/30 hover:border-honor/70 rounded-sm bg-linear-to-br from-honor/10 to-transparent p-5 transition">
                 <div className="flex items-center justify-between">
                   <div className="tls-type-label text-honor">Jahreswertung</div>
                   <Award className="w-4 h-4 text-honor" />
@@ -396,7 +396,7 @@ export default function DashboardPage() {
             data-testid="dashboard-penalties-link"
             className={`border rounded-sm p-5 transition ${
               penaltyCount > 0
-                ? "border-warn/50 hover:border-warn bg-gradient-to-br from-warn/10 to-transparent"
+                ? "border-warn/50 hover:border-warn bg-linear-to-br from-warn/10 to-transparent"
                 : "border-white/10 hover:border-white/30 bg-[#121212]"
             }`}
           >

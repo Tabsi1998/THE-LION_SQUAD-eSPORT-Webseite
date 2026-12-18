@@ -59,7 +59,7 @@ export function SquadKaderSheet({ squad, onClose, onSaved }) {
         {members.map((person) => {
           const role = form.member_ids.includes(person.id) ? roleOf(form, person.id) : null;
           return (
-            <label key={person.id} className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-[:checked]:border-brand/60 has-[:checked]:bg-brand/5">
+            <label key={person.id} className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-checked:border-brand/60 has-checked:bg-brand/5">
               <input type="checkbox" className="accent-brand" checked={form.member_ids.includes(person.id)} disabled={isLocked(form, person.id)} onChange={() => toggle(person.id)} data-testid={`kader-member-${person.id}`} />
               <span className={`flex-1 ${nameWrapClass(person.display_name)}`}><BreakableName>{person.display_name}</BreakableName></span>
               {role ? <span className="shrink-0 tls-type-label text-brand">{role.label}</span> : null}

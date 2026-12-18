@@ -34,7 +34,7 @@ export function AdjustmentList({ row, rounds = [], className = "" }) {
       {items.map((item, index) => (
         <li key={`${item.day}-${index}`} className="flex gap-2 min-w-0">
           <span className={`shrink-0 font-bold tabular-nums ${Number(item.points) < 0 ? "text-warn" : "text-ok"}`}>{adjustmentText(item.points)}</span>
-          <span className="min-w-0 [overflow-wrap:anywhere]">
+          <span className="min-w-0 wrap-anywhere">
             {adjustmentDetail(item, rounds)}
             {/* #2000: zählt auch fürs Team - für welches bzw. warum für keines. */}
             {adjustmentTeamText(item) && <span className="block tls-type-small text-white/50" data-testid="series-adjustment-team">{adjustmentTeamText(item)}</span>}
@@ -69,11 +69,11 @@ export function SeasonNotice({ series, successor }) {
   const next = successorLink(successor);
   if (!text && !next) return null;
   return (
-    <div className="mt-6 border border-warn/30 bg-warn/[0.06] rounded-md px-4 py-3 tls-type-small text-white/80 flex flex-wrap items-center gap-x-4 gap-y-2" role="note" data-testid="series-season-notice">
+    <div className="mt-6 border border-warn/30 bg-warn/6 rounded-md px-4 py-3 tls-type-small text-white/80 flex flex-wrap items-center gap-x-4 gap-y-2" role="note" data-testid="series-season-notice">
       {text && (
         <span className="flex items-start gap-2 min-w-0" data-testid="series-cancelled">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-warn" aria-hidden="true" />
-          <span className="[overflow-wrap:anywhere]">{text}. Die gefahrenen Ergebnisse bleiben stehen – ohne Meister.</span>
+          <span className="wrap-anywhere">{text}. Die gefahrenen Ergebnisse bleiben stehen – ohne Meister.</span>
         </span>
       )}
       {next && (
@@ -96,7 +96,7 @@ export function RuleChanges({ changes }) {
         {lines.map((line) => (
           <li key={line.key} className="flex flex-col sm:flex-row sm:gap-3 min-w-0" data-testid="series-rule-change">
             <span className="shrink-0 sm:w-44 font-semibold text-white tabular-nums">{line.head}</span>
-            <span className="text-white/70 [overflow-wrap:anywhere]">{line.text}</span>
+            <span className="text-white/70 wrap-anywhere">{line.text}</span>
           </li>
         ))}
       </ul>
@@ -136,7 +136,7 @@ export function SessionRuleNotes({ session }) {
   if (!grid && !noScoreText(session)) return null;
   return (
     <div className="mb-3 flex flex-col gap-1 tls-type-small" data-testid="round-session-rules">
-      <NoScoreNote round={session} className="!text-sm" />
+      <NoScoreNote round={session} className="text-sm!" />
       {grid && <span className="text-white/65" data-testid="round-session-grid">{grid}</span>}
     </div>
   );
@@ -147,5 +147,5 @@ export function SessionRuleNotes({ session }) {
 export function NoScoreNote({ round, label = "", className = "", profile = null }) {
   const text = noScoreText(round, profile);
   if (!text) return null;
-  return <span className={`block tls-type-small text-warn/80 [overflow-wrap:anywhere] ${className}`} data-testid="series-no-score">{label ? `${label}: ${text}` : text}</span>;
+  return <span className={`block tls-type-small text-warn/80 wrap-anywhere ${className}`} data-testid="series-no-score">{label ? `${label}: ${text}` : text}</span>;
 }

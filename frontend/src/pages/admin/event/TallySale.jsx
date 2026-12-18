@@ -53,7 +53,7 @@ export function TallySale({ base, refresh }) {
       <h4 className="tls-type-card">Barverkauf in Dolibarr</h4>
       {booked ? (
         <>
-          <p className="tls-type-small text-white/85 break-words" data-testid="tally-sale-booked">
+          <p className="tls-type-small text-white/85 wrap-break-word" data-testid="tally-sale-booked">
             Gebucht: {sale.sale.invoice_ref} · <span className="tabular-nums">{euro(sale.sale.total_cents ?? sale.sale.amount_cents)}</span> · {formatWhen(sale.sale.booked_at)}
           </p>
           {sale.sale.difference_cents ? (
@@ -67,7 +67,7 @@ export function TallySale({ base, refresh }) {
           {sale.lines?.length ? (
             <ul className="tls-type-small text-white/85" data-testid="tally-sale-lines">
               {sale.lines.map((line) => (
-                <li key={`${line.drink_id}-${line.price_cents}`} className="break-words">
+                <li key={`${line.drink_id}-${line.price_cents}`} className="wrap-break-word">
                   {line.qty} × {line.name} · <span className="tabular-nums">{euro(line.qty * line.price_cents)}</span>
                 </li>
               ))}
@@ -78,12 +78,12 @@ export function TallySale({ base, refresh }) {
             {sale.open_cents > 0 ? ` · offen (nicht dabei) ${euro(sale.open_cents)}` : ""}
           </p>
           {sale.pending_ref ? (
-            <p className="tls-type-small text-warn break-words" data-testid="tally-sale-pending">
+            <p className="tls-type-small text-warn wrap-break-word" data-testid="tally-sale-pending">
               Der Beleg liegt schon in Dolibarr und wird mit diesem Betrag fertig gebucht.
               {sale.later_cents ? ` Seither ${sale.later_cents > 0 ? "+" : "−"}${euro(Math.abs(sale.later_cents))} – das bitte in Dolibarr nachtragen.` : ""}
             </p>
           ) : null}
-          {sale.sale?.error ? <p className="tls-type-small text-warn break-words" data-testid="tally-sale-error">{sale.sale.error}</p> : null}
+          {sale.sale?.error ? <p className="tls-type-small text-warn wrap-break-word" data-testid="tally-sale-error">{sale.sale.error}</p> : null}
           {sale.reason_text ? <p className="tls-type-small text-quiet" data-testid="tally-sale-reason">{sale.reason_text}</p> : null}
           {sale.can_book ? (
             <div className="flex flex-wrap items-end gap-2">

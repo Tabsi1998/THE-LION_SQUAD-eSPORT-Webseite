@@ -49,8 +49,8 @@ function EntryRow({ row, checked, onToggle }) {
           <input id={inputId} type="checkbox" checked={checked} onChange={(ev) => onToggle(row.id, ev.target.checked)} className="h-5 w-5 shrink-0 accent-brand" data-testid={`play-along-check-${row.id}`} />
           <When row={row} />
           <span className="min-w-0 flex-1">
-            <span className="block font-bold leading-tight break-words">{row.title}</span>
-            <span className="block tls-type-small text-white/60 break-words">{row.line}</span>
+            <span className="block font-bold leading-tight wrap-break-word">{row.title}</span>
+            <span className="block tls-type-small text-white/60 wrap-break-word">{row.line}</span>
           </span>
         </label>
       </li>
@@ -61,8 +61,8 @@ function EntryRow({ row, checked, onToggle }) {
       <Icon className={`w-5 h-5 shrink-0 ${row.kind === "fastlap" ? "" : "text-brand"}`} style={row.kind === "fastlap" ? { color: KIND_COLORS.fastlap } : undefined} aria-hidden="true" />
       <When row={row} />
       <span className="min-w-0 flex-1">
-        <span className="block font-bold leading-tight break-words">{row.title}</span>
-        <span className="block tls-type-small text-white/60 break-words">{row.line}</span>
+        <span className="block font-bold leading-tight wrap-break-word">{row.title}</span>
+        <span className="block tls-type-small text-white/60 wrap-break-word">{row.line}</span>
         <span className={`mt-0.5 block tls-type-small ${row.my_status ? "text-brand font-bold" : "text-white/70"}`} data-testid={`play-along-note-${row.id}`}>{row.reason}</span>
       </span>
       {row.captain ? (
@@ -136,7 +136,7 @@ export function PlayAlongSheet({ event, from = "", userId = null, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" role="presentation" data-testid="play-along-backdrop">
+    <div className="fixed inset-0 z-100 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center sm:p-4" role="presentation" data-testid="play-along-backdrop">
       <div
         ref={dialogRef}
         tabIndex={-1}
@@ -144,7 +144,7 @@ export function PlayAlongSheet({ event, from = "", userId = null, onClose }) {
         aria-modal="true"
         aria-labelledby="play-along-title"
         aria-describedby="play-along-lead"
-        className="flex max-h-[92vh] w-full max-w-xl flex-col rounded-t-md border border-event/30 bg-[#0A0A0A] shadow-2xl shadow-black/60 focus:outline-none sm:rounded-sm"
+        className="flex max-h-[92vh] w-full max-w-xl flex-col rounded-t-md border border-event/30 bg-[#0A0A0A] shadow-2xl shadow-black/60 focus:outline-hidden sm:rounded-sm"
         data-testid="play-along-sheet"
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
@@ -167,9 +167,9 @@ export function PlayAlongSheet({ event, from = "", userId = null, onClose }) {
                 <li key={row.id} className="flex items-start gap-3 rounded-sm border border-white/10 bg-[#121212] px-3 py-2.5" data-testid={`play-along-result-${row.id}`} data-state={row.state}>
                   <ResultIcon state={row.state} />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold leading-tight break-words">{row.title || "Turnier"}</span>
+                    <span className="block font-bold leading-tight wrap-break-word">{row.title || "Turnier"}</span>
                     <span className={`block tls-type-small font-bold ${RESULT_TONE[row.state] || "text-white/70"}`}>{row.label}{row.price ? ` · ${formatCents(row.price.total_cents, row.price.currency)}` : ""}</span>
-                    {row.detail ? <span className="block tls-type-small text-white/60 break-words">{row.detail}</span> : null}
+                    {row.detail ? <span className="block tls-type-small text-white/60 wrap-break-word">{row.detail}</span> : null}
                   </span>
                 </li>
               ))}

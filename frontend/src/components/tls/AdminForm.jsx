@@ -25,7 +25,7 @@ export function AdminFormPage({ eyebrow, accent = "#23AAE1", title, intro, backT
           </Link>
         )}
         <div className="tls-type-label" style={{ color: accent }}>{eyebrow}</div>
-        <h1 className="tls-type-title mt-1 break-words"><ShortCaps>{title}</ShortCaps></h1>
+        <h1 className="tls-type-title mt-1 wrap-break-word"><ShortCaps>{title}</ShortCaps></h1>
         {intro && <p className="mt-2 tls-type-body text-white/50 max-w-2xl">{intro}</p>}
         {headerExtra}
       </div>
@@ -54,7 +54,7 @@ const CANCEL_CLASS = "inline-flex items-center px-4 py-2.5 border border-white/1
 
 export function FormActions({ accent = "#23AAE1", submitLabel = "Speichern", savingLabel = "Speichere …", saving = false, submitTestId, onSubmitClick, cancelTo, onCancel, cancelLabel = "Abbrechen", icon: Icon = Save, hint, children }) {
   return (
-    <div data-testid="admin-form-actions" className="sticky bottom-0 z-20 mt-6 -mx-4 md:-mx-8 border-t border-white/10 bg-[#0A0A0A]/95 backdrop-blur px-4 md:px-8 py-3 flex flex-wrap items-center gap-3">
+    <div data-testid="admin-form-actions" className="sticky bottom-0 z-20 mt-6 -mx-4 md:-mx-8 border-t border-white/10 bg-[#0A0A0A]/95 backdrop-blur-sm px-4 md:px-8 py-3 flex flex-wrap items-center gap-3">
       {cancelTo && <Link to={cancelTo} data-testid="admin-form-cancel" className={CANCEL_CLASS}>{cancelLabel}</Link>}
       {!cancelTo && onCancel && <button type="button" onClick={onCancel} data-testid="admin-form-cancel" className={CANCEL_CLASS}>{cancelLabel}</button>}
       {hint && <span className="tls-type-small text-white/45">{hint}</span>}

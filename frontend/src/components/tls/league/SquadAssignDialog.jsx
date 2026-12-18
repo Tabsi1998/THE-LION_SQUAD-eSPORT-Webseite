@@ -46,11 +46,11 @@ function SquadIds({ players = [], label, squadId }) {
             data-state={player.state}>
             {player.ok ? <Check className="h-3 w-3 shrink-0 text-ok" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
             <span className={nameWrapClass(player.name)}><BreakableName>{player.name}</BreakableName></span>
-            <span className="min-w-0 font-mono text-white/45 [overflow-wrap:anywhere]">{player.ok ? player.text : "keine ID"}</span>
+            <span className="min-w-0 font-mono text-white/45 wrap-anywhere">{player.ok ? player.text : "keine ID"}</span>
           </span>
         ))}
       </span>
-      {warning ? <span className="mt-1 block tls-type-small text-warn break-words [overflow-wrap:anywhere]" data-testid={`squad-assign-ids-warning-${squadId}`}>{warning}</span> : null}
+      {warning ? <span className="mt-1 block tls-type-small text-warn wrap-break-word wrap-anywhere" data-testid={`squad-assign-ids-warning-${squadId}`}>{warning}</span> : null}
     </span>
   );
 }
@@ -151,7 +151,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
             data-testid="squad-assign-dialog"
             ref={dialogRef}
             tabIndex={-1}
-            className="outline-none flex max-h-[90vh] w-full max-w-lg min-w-0 flex-col rounded-sm border border-white/10 bg-[#121212] shadow-xl"
+            className="outline-hidden flex max-h-[90vh] w-full max-w-lg min-w-0 flex-col rounded-sm border border-white/10 bg-[#121212] shadow-xl"
           >
             <div className="shrink-0 border-b border-white/10 p-4">
               <h2 id={titleId} className="tls-type-section text-white">Co-Team zuteilen</h2>
@@ -182,7 +182,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                       aria-label="Team suchen"
                       placeholder="Team suchen"
                       data-testid="squad-assign-search"
-                      className="mb-1 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+                      className="mb-1 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-hidden"
                     />
                   ) : null}
                   {shownTeams.map((row) => {
@@ -207,31 +207,31 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
 
               {team ? (
                 <fieldset className="min-w-0 space-y-2">
-                  <legend className="mb-2 tls-type-small font-bold text-white/60 break-words">{team.name}</legend>
+                  <legend className="mb-2 tls-type-small font-bold text-white/60 wrap-break-word">{team.name}</legend>
                   {team.squads.map((row) => {
                     const blocked = row.problems.length > 0;
                     return (
                       <label key={row.id} className={`flex min-w-0 items-start gap-3 rounded-sm border bg-[#0A0A0A] p-3 ${blocked ? "border-white/5 opacity-70" : "cursor-pointer border-white/10 hover:border-white/25"}`}>
                         <input type="radio" name="squad-assign-squad" value={row.id} disabled={blocked} checked={squadId === row.id} onChange={() => { setSquadId(row.id); setDeviation(""); setError(""); }} className="mt-1 accent-brand" data-testid={`squad-assign-squad-${row.id}`} />
                         <span className="min-w-0 flex-1">
-                          <span className="block font-bold text-white break-words [overflow-wrap:anywhere]">{row.display_name}</span>
+                          <span className="block font-bold text-white wrap-break-word wrap-anywhere">{row.display_name}</span>
                           <span className="block tls-type-small text-white/55">{row.member_count} im Kader · {rolesLine(row)}</span>
                           <SquadIds players={row.players} label={data.id_label} squadId={row.id} />
                           {row.problems.map((text) => (
-                            <span key={text} className="mt-1 block tls-type-small text-warn break-words [overflow-wrap:anywhere]">{text}</span>
+                            <span key={text} className="mt-1 block tls-type-small text-warn wrap-break-word wrap-anywhere">{text}</span>
                           ))}
                           {/* Alter und Plattform (#2270, #2313): wer hier nicht spielen darf - ein Hinweis, das Zuteilen geht trotzdem. */}
                           {!blocked && row.shortfall ? (
-                            <span className="mt-1 block tls-type-small text-warn break-words [overflow-wrap:anywhere]" data-testid={`squad-assign-shortfall-${row.id}`}>{row.shortfall}</span>
+                            <span className="mt-1 block tls-type-small text-warn wrap-break-word wrap-anywhere" data-testid={`squad-assign-shortfall-${row.id}`}>{row.shortfall}</span>
                           ) : null}
                           {!blocked && row.notes?.length ? (
                             <span className="mt-1 block tls-type-small text-warn" data-testid={`squad-assign-notes-${row.id}`}>
-                              {row.notes.map((text) => <span key={text} className="block break-words [overflow-wrap:anywhere]">{text}</span>)}
+                              {row.notes.map((text) => <span key={text} className="block wrap-break-word wrap-anywhere">{text}</span>)}
                             </span>
                           ) : null}
                           {/* Liga-Regeln (#2539): in diese Staffel nur mit Grund - wie im Eingang. */}
                           {!blocked && row.reason_needed ? (
-                            <span className="mt-1 block tls-type-small text-white/60 break-words [overflow-wrap:anywhere]" id={`squad-assign-rule-${row.id}`} data-testid={`squad-assign-rule-${row.id}`}>{row.reason_needed}</span>
+                            <span className="mt-1 block tls-type-small text-white/60 wrap-break-word wrap-anywhere" id={`squad-assign-rule-${row.id}`} data-testid={`squad-assign-rule-${row.id}`}>{row.reason_needed}</span>
                           ) : null}
                         </span>
                       </label>
@@ -245,11 +245,11 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                   <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
                     placeholder="z. B. Absprache mit dem Team, Liga 1 ist voll" data-testid="squad-assign-deviation"
                     aria-describedby={`squad-assign-rule-${squad.id}`}
-                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none" />
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-hidden" />
                   <span className="mt-1 block tls-type-small text-white/45">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
                 </label>
               ) : null}
-              {error ? <p role="alert" data-testid="squad-assign-error" className="mt-3 tls-type-small text-warn break-words">{error}</p> : null}
+              {error ? <p role="alert" data-testid="squad-assign-error" className="mt-3 tls-type-small text-warn wrap-break-word">{error}</p> : null}
             </div>
 
             <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-white/10 p-4">

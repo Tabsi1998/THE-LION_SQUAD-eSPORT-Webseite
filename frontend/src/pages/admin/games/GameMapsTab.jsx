@@ -21,7 +21,7 @@ import { MapStatusActions } from "../maps/MapStatusActions";
 import { MapImportSheet } from "../maps/MapImportSheet";
 import { toast } from "sonner";
 
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const STATE_TEXT = { active: "Aktiv", inactive: "Inaktiv", archived: "Archiviert" };
 const STATE_CLASS = { active: "text-ok", inactive: "text-warn", archived: "text-white/50" };
 
@@ -58,7 +58,7 @@ function WithoutModeNotice({ game, maps, onAssign }) {
   return (
     <section className="rounded-sm border border-warn/30 bg-warn/5 p-3 space-y-2" aria-label="Maps ohne Modus" data-testid="game-maps-without-mode">
       <p className="tls-type-small font-semibold text-warn">Diese Maps haben noch keinen Modus</p>
-      <p className="tls-type-small text-white/70 break-words">
+      <p className="tls-type-small text-white/70 wrap-break-word">
         {names}{more}. In neuen Pools stehen sie erst mit Modus zur Wahl. Gespeicherte Pools und laufende Spiele betrifft das nicht.
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -124,7 +124,7 @@ function MapSheet({ game, item, onClose, onSaved }) {
                 {choices.map(({ mode, label }) => {
                   const on = form.modes.includes(mode);
                   return (
-                    <label key={mode} className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}>
+                    <label key={mode} className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline-solid focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}>
                       <input type="checkbox" checked={on} onChange={() => toggleMode(mode)} className="accent-brand" />
                       {label}
                     </label>
@@ -320,7 +320,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
       {!game.modes.length ? (
         <p className="rounded-sm border border-white/10 bg-[#121212] px-4 py-3 tls-type-small text-white/60" data-testid="game-maps-no-modes">
           Das Spiel hat keine Modi – jede Map gilt dann für jeden Pool.{" "}
-          <button type="button" onClick={onOpenModes} className="text-brand underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">Modi anlegen</button>
+          <button type="button" onClick={onOpenModes} className="text-brand underline-offset-2 hover:underline focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm">Modi anlegen</button>
         </p>
       ) : null}
       {withoutMode.length ? <WithoutModeNotice game={game} maps={withoutMode} onAssign={assignModes} /> : null}
@@ -358,8 +358,8 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
                       <div className="flex items-center gap-3">
                         <MapThumb item={item} />
                         <div className="min-w-0">
-                          <div className="max-w-[8.5rem] sm:max-w-[16rem] tls-wrap tls-wrap--title font-semibold text-white">{item.name}</div>
-                          <div className="max-w-[8.5rem] sm:max-w-[16rem] tls-wrap tls-type-small text-quiet">{item.slug}</div>
+                          <div className="max-w-34 sm:max-w-[16rem] tls-wrap tls-wrap--title font-semibold text-white">{item.name}</div>
+                          <div className="max-w-34 sm:max-w-[16rem] tls-wrap tls-type-small text-quiet">{item.slug}</div>
                         </div>
                       </div>
                     </td>
@@ -400,7 +400,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
       )}
       {maps.some((item) => item.status !== "archived") ? (
         <details className="group rounded-sm border border-white/10 bg-[#121212] p-4" data-testid="game-default-pool-box">
-          <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
+          <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
             Standard-Pool {data.default_pool ? `· Version ${data.default_pool.version}` : "· noch keiner"}
           </summary>
           <div className="mt-3">

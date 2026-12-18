@@ -90,11 +90,11 @@ function EntryRow({ entry }) {
       <Icon className="w-4 h-4 mt-0.5 shrink-0 text-brand" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-bold text-white break-words [overflow-wrap:anywhere]">{entryName(entry)}</span>
+          <span className="font-bold text-white wrap-break-word wrap-anywhere">{entryName(entry)}</span>
           <span className="tls-type-label text-white/45">{solo ? "Einzel" : "Team"}</span>
         </span>
         <span className="block tls-type-small text-white/70 tabular-nums">{entryLine(entry)}</span>
-        {people.length > 0 && <span className="block tls-type-small text-white/45 break-words">{people.join(", ")}</span>}
+        {people.length > 0 && <span className="block tls-type-small text-white/45 wrap-break-word">{people.join(", ")}</span>}
       </span>
     </li>
   );

@@ -42,7 +42,7 @@ export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrL
         <footer className="tls-print-foot" style={{ height: mm(SHEET.footer), flex: "none" }}>
           {qrUrl ? (
             <span className="tls-print-foot__qr">
-              <BrandedQRCode value={qrUrl} size={120} fgColor="#000000" accent="#000000" withLogo={false} className="!w-full !h-full" />
+              <BrandedQRCode value={qrUrl} size={120} fgColor="#000000" accent="#000000" withLogo={false} className="w-full! h-full!" />
             </span>
           ) : null}
           <div className="tls-print-foot__text">

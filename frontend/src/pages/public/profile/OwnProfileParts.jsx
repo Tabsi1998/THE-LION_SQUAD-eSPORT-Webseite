@@ -36,7 +36,7 @@ function money(amount, currency = "EUR") {
 
 function Row({ to, icon: Icon, title, detail, tone = "gold", testId }) {
   return (
-    <Link to={to} data-testid={testId} className="flex items-center gap-3 min-h-14 border-t border-brand/15 py-2 first:border-t-0 hover:bg-white/[0.02]">
+    <Link to={to} data-testid={testId} className="flex items-center gap-3 min-h-14 border-t border-brand/15 py-2 first:border-t-0 hover:bg-white/2">
       <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm ${tone === "danger" ? "bg-live/10 text-live" : "bg-brand/10 text-brand"}`}><Icon className="w-4 h-4" /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-bold tls-type-small">{title}</span>
@@ -77,7 +77,7 @@ export function PrivateBox() {
   const score = Number(state.completeness?.score || 0);
   const missing = missingLabels(state.completeness?.missing);
   return (
-    <section className="border border-brand/40 bg-brand/[0.05] rounded-sm px-4 py-3" data-testid="profile-private-box">
+    <section className="border border-brand/40 bg-brand/5 rounded-sm px-4 py-3" data-testid="profile-private-box">
       <div className="tls-type-label text-brand pb-1">Nur für dich</div>
       <Row
         to="/einstellungen/rechnungen"

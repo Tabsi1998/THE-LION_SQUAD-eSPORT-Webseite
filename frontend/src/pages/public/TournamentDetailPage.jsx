@@ -461,7 +461,7 @@ function TournamentDetailView() {
         {t.banner_url && (
           <div className="absolute inset-0">
             <img src={resolveMediaUrl(t.banner_url)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover opacity-20" />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#0A0A0A]" />
+            <div className="absolute inset-0 bg-linear-to-b from-transparent to-[#0A0A0A]" />
           </div>
         )}
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">

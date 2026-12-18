@@ -66,7 +66,7 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
   // Die ganze Zeile öffnet die Meldung - über einen Link, der die Fläche überspannt (after:inset-0). So kann die Medaille
   // eines Erfolgs-Pakets als eigener Button darüber liegen und beim Antippen feiern (#2763); ein Button im Link wäre kein
   // gültiges HTML. Der Titel ist der Name des Links, Vorschau und Zeit stehen daneben.
-  const overlay = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand";
+  const overlay = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-hidden focus-visible:after:outline-solid focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand";
   let title;
   if (target && isExternalUrl(target)) {
     title = <a href={target} onClick={handleOpen} className={overlay}>{bundle.title}</a>;
@@ -81,7 +81,7 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
       {leading}
       {/* 24 bzw. 32 px Medaille, Tippfläche 44 px: der Rand nach innen gleicht das aus, das Layout bleibt stehen. */}
       {badge ? (
-        <MedalTap award={badge} testId={`${testIdPrefix}-medal-${bundle.id}`} className={`relative z-[1] shrink-0 ${compact ? "-m-2.5" : "-m-1.5"}`}>
+        <MedalTap award={badge} testId={`${testIdPrefix}-medal-${bundle.id}`} className={`relative z-1 shrink-0 ${compact ? "-m-2.5" : "-m-1.5"}`}>
           <Badge material={badge.material} level={badge.level} rank={badge.rank} art={badge.art} icon={badge.icon} size={compact ? "xs" : "sm"} title={badge.name} testId={`${testIdPrefix}-badge-${bundle.id}`} {...sceneProps(badge)} />
         </MedalTap>
       ) : null}
@@ -98,7 +98,7 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
       </div>
     </div>
   );
-  const className = `relative block flex-1 min-w-0 ${compact ? "px-3 py-2" : "px-4 py-3"} text-left transition ${bundle.read ? "hover:bg-white/[0.03]" : "bg-brand/5 hover:bg-brand/10"}`;
+  const className = `relative block flex-1 min-w-0 ${compact ? "px-3 py-2" : "px-4 py-3"} text-left transition ${bundle.read ? "hover:bg-white/3" : "bg-brand/5 hover:bg-brand/10"}`;
   return (
     <div data-testid={`${testIdPrefix}-${bundle.id}`} aria-busy={pending || undefined} data-pending={pending ? "true" : undefined} className={`group border-b border-white/5 flex items-stretch transition-opacity ${pending ? "opacity-60" : ""}`}>
       <div className={className}>{content}</div>

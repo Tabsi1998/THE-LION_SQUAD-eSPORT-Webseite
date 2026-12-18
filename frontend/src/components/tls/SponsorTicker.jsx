@@ -22,11 +22,11 @@ const tierBox = {
 // Startseite; im Footer hat Gold die bisherige Box. Bronze im Footer bleibt mindestens so groß wie die Partner darunter
 // (PartnerTicker, BOX).
 const SPOTLIGHT_TIER_BOX = {
-  main: "h-[5.5rem] w-[20rem] sm:h-[6.75rem] sm:w-[31.5rem] md:h-[7.75rem] md:w-[38rem]",
-  platinum: "h-[5.5rem] w-[20rem] sm:h-[6.75rem] sm:w-[31.5rem] md:h-[7.75rem] md:w-[38rem]",
-  gold: "h-[4.75rem] w-[17rem] sm:h-[5.75rem] sm:w-[27rem] md:h-[6.5rem] md:w-[32rem]",
-  silver: "h-[4rem] w-[14.5rem] sm:h-[4.75rem] sm:w-[22.5rem] md:h-[5.5rem] md:w-[27rem]",
-  bronze: "h-[3.5rem] w-[12.5rem] sm:h-[4.25rem] sm:w-[19.5rem] md:h-[4.75rem] md:w-[23.5rem]",
+  main: "h-22 w-[20rem] sm:h-27 sm:w-126 md:h-31 md:w-152",
+  platinum: "h-22 w-[20rem] sm:h-27 sm:w-126 md:h-31 md:w-152",
+  gold: "h-19 w-68 sm:h-23 sm:w-108 md:h-26 md:w-lg",
+  silver: "h-16 w-58 sm:h-19 sm:w-90 md:h-22 md:w-108",
+  bronze: "h-14 w-50 sm:h-17 sm:w-78 md:h-19 md:w-94",
 };
 const COMPACT_TIER_BOX = {
   main: "h-12 w-44 sm:h-14 sm:w-52 md:h-16 md:w-72",

@@ -27,7 +27,7 @@ export function GoogleLoginSection({ authConfig, setAuthConfig, savingAuth, test
           placeholder="123456789-abcdef.apps.googleusercontent.com"
           autoComplete="off"
           data-testid="auth-google-client-id"
-          className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-2.5 text-sm font-mono focus:border-brand outline-none"
+          className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-2.5 text-sm font-mono focus:border-brand outline-hidden"
         />
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={savingAuth} onClick={() => saveAuth(authConfig)} className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="auth-google-save">

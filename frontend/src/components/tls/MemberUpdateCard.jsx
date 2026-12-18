@@ -35,9 +35,9 @@ export function MemberUpdateCard() {
         <span className="w-11 h-11 rounded-sm border border-brand/40 bg-brand/10 text-brand inline-flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" aria-hidden="true" /></span>
         <div className="flex-1 min-w-[200px]">
           <div className="tls-type-label text-brand">Was ist neu{update.version ? ` · Version ${update.version}` : ""}</div>
-          <h2 id="member-update-title" className="tls-type-section mt-0.5 break-words">{update.title}</h2>
+          <h2 id="member-update-title" className="tls-type-section mt-0.5 wrap-break-word">{update.title}</h2>
           {paragraphs(update.text).map((part, index) => (
-            <p key={index} className="tls-type-body text-white/75 mt-2 whitespace-pre-line break-words">{part}</p>
+            <p key={index} className="tls-type-body text-white/75 mt-2 whitespace-pre-line wrap-break-word">{part}</p>
           ))}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" onClick={dismiss} className="tls-btn tls-btn--secondary min-h-11 px-4 tls-type-label rounded-sm" data-testid="member-update-dismiss">

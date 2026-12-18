@@ -240,7 +240,7 @@ function NextMatchBanner({ matches, regMap, mineId }) {
       type="button"
       onClick={() => onMatchClick?.(match)}
       data-testid="bracket-next-match"
-      className={`w-full text-left rounded-md border px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-1 transition-colors duration-mid ease-tls ${live ? "border-live/50 bg-live/[0.08]" : "border-brand/45 bg-brand/[0.08]"} hover:border-white/40`}
+      className={`w-full text-left rounded-md border px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-1 transition-colors duration-mid ease-tls ${live ? "border-live/50 bg-live/8" : "border-brand/45 bg-brand/8"} hover:border-white/40`}
     >
       <span className={`tls-type-label ${live ? "text-live" : "text-brand"}`}>{live ? "Dein Spiel läuft" : "Dein nächstes Spiel"}</span>
       <span className="tls-type-card">{roundNameOf(match, match.round)} · {match.match_key || "Spiel"}</span>
@@ -255,7 +255,7 @@ function LiveStrip({ matches, regMap, duration }) {
   const live = matches.filter((match) => isLive(match));
   if (!live.length) return null;
   return (
-    <section data-testid="bracket-live-strip" aria-label="Läuft gerade" className="rounded-md border border-live/40 bg-live/[0.06] p-3">
+    <section data-testid="bracket-live-strip" aria-label="Läuft gerade" className="rounded-md border border-live/40 bg-live/6 p-3">
       <div className="mb-2 flex items-center gap-2 tls-type-label text-live">
         <span className="w-1.5 h-1.5 rounded-full bg-live tv-live-dot" aria-hidden="true" /> Läuft gerade
       </div>
@@ -265,7 +265,7 @@ function LiveStrip({ matches, regMap, duration }) {
             <motion.li key={match.id} layout="position" initial={{ opacity: 0, transform: "translateY(-6px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} exit={{ opacity: 0 }} transition={motionTransition("mid")}
               className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tls-type-small">
               <span className="font-bold text-white/85">{roundNameOf(match, match.round)} · {match.match_key}</span>
-              <span className="min-w-0 break-words text-white/75">{(match.slots || []).map((slot) => slotLabel(slot, regMap)).filter(Boolean).join(" – ")}</span>
+              <span className="min-w-0 wrap-break-word text-white/75">{(match.slots || []).map((slot) => slotLabel(slot, regMap)).filter(Boolean).join(" – ")}</span>
               <span className="ml-auto inline-flex items-center gap-1.5 tls-type-small text-live">
                 {getStationLabel(match) || "läuft"}{match.started_at ? <>{" · "}<LiveClock startedAt={match.started_at} durationMinutes={duration(match)} pausedAt={match.paused_at} pausedSeconds={match.paused_seconds} /></> : null}
               </span>
@@ -489,7 +489,7 @@ function SectionSteps({ section, rounds, regMap, podiumMap, flowHint }) {
           <div className="text-center min-w-0 flex-1">
             <div className="tls-type-label text-muted-text" data-testid="bracket-step-label">Runde {current + 1} von {roundNums.length}</div>
             {/* Ganze Wörter (#1561): keine Silbentrennung wie sonst bei Überschriften am Handy, lieber zwei ausgeglichene Zeilen. */}
-            <div className="tls-type-label leading-tight ![hyphens:none] [text-wrap:balance]" data-testid="bracket-round-title">{roundNameOf(rounds[rn][0], rn)}</div>
+            <div className="tls-type-label leading-tight [hyphens:none]! text-balance" data-testid="bracket-round-title">{roundNameOf(rounds[rn][0], rn)}</div>
           </div>
           <button type="button" onClick={() => go(Math.min(roundNums.length - 1, current + 1))} disabled={current >= roundNums.length - 1} data-testid="bracket-step-next" aria-label="Nächste Runde" className="tls-btn tls-btn--quiet shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-sm disabled:opacity-35"><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
         </div>
@@ -518,7 +518,7 @@ function ChampionCard({ match, regMap }) {
       <div className="min-w-0">
         <div className="tls-type-label text-muted-text">Sieger</div>
         {winnerId
-          ? <div className="tls-type-card break-words text-honor">{name}</div>
+          ? <div className="tls-type-card wrap-break-word text-honor">{name}</div>
           : <div className="tls-type-small italic text-quiet">noch offen</div>}
       </div>
     </div>
@@ -687,7 +687,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
       <div className={stacked ? "flex flex-col gap-6" : "flex items-stretch"} style={stacked ? undefined : { gap: COLUMN_GAP }}>
         {roundNumbers(sections[name]).map((rn, index, all) => (
           <div key={rn} className="flex shrink-0 flex-col" style={{ width: CARD_WIDTH }}>
-            <div className="mb-3 min-h-[1rem] px-1 tls-type-small font-bold text-muted-text" data-testid="bracket-round-title">
+            <div className="mb-3 min-h-4 px-1 tls-type-small font-bold text-muted-text" data-testid="bracket-round-title">
               {roundHeading(sections[name][rn], rn, formatBracketSection(name))}
             </div>
             <div className={`flex flex-1 flex-col gap-4 ${trophy && index === all.length - 1 ? "justify-center gap-8" : "justify-around"}`}>

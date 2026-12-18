@@ -95,7 +95,7 @@ export function BallotResult({ result, testId, bars = false, title = "Ergebnis",
           return (
             <li key={row.code} className="min-w-0" data-testid={testId ? `${testId}-${row.code}` : undefined} data-winner={winner ? "1" : undefined}>
               <div className="flex items-baseline justify-between gap-3 tls-type-small">
-                <span className={`min-w-0 break-words ${winner ? "font-bold text-white" : "text-white/80"}`}>{row.label}</span>
+                <span className={`min-w-0 wrap-break-word ${winner ? "font-bold text-white" : "text-white/80"}`}>{row.label}</span>
                 <span className="shrink-0 text-white/70"><span className="tls-type-num">{row.count}</span> · {share} %</span>
               </div>
               <div className="mt-1 h-2 rounded-full bg-white/10 overflow-hidden" aria-hidden="true">

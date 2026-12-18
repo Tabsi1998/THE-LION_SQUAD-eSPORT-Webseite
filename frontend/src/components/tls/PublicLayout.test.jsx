@@ -60,10 +60,10 @@ test("Logo: Schriftzug bis 1023 und ab 1440 px, dazwischen der Löwenkopf - der 
   const [wordmark, mascot] = logos.map((logo) => logo.closest("[data-header-logo]"));
   expect(wordmark.dataset.headerLogo).toBe("wordmark");
   expect(wordmark.className).toMatch(/(^|\s)lg:hidden(\s|$)/);
-  expect(wordmark.className).toMatch(/(^|\s)min-\[1440px\]:inline-flex(\s|$)/);
+  expect(wordmark.className).toMatch(/(^|\s)wide:inline-flex(\s|$)/);
   expect(mascot.className).toMatch(/(^|\s)hidden(\s|$)/);
   expect(mascot.className).toMatch(/(^|\s)lg:inline-flex(\s|$)/);
-  expect(mascot.className).toMatch(/(^|\s)min-\[1440px\]:hidden(\s|$)/);
+  expect(mascot.className).toMatch(/(^|\s)wide:hidden(\s|$)/);
   expect(screen.getByTestId("site-header-brand").className).toMatch(/(^|\s)lg:shrink-0(\s|$)/);
 });
 
@@ -87,7 +87,7 @@ test("Gast: Login als Personen-Symbol mit Namen, der Knopf kurz „Beitreten“ 
   expect(register.className).toMatch(/whitespace-nowrap/);
   expect(within(register).getByText("Mitglied werden").className).toMatch(/lg:hidden/);
   const joinClasses = within(register).getByText("Beitreten").className.split(/\s+/);
-  expect(joinClasses).toEqual(expect.arrayContaining(["hidden", "min-[1440px]:hidden"]));
+  expect(joinClasses).toEqual(expect.arrayContaining(["hidden", "wide:hidden"]));
   expect(joinClasses.some((name) => name.startsWith("lg:inline"))).toBe(true);
 });
 
@@ -131,9 +131,9 @@ test("ohne laufende Saison kein Schalter", () => {
 });
 
 // Eine Grenze für beide Logos (#1234): Löwenkopf und Schriftzug schalten an derselben Stelle um - ab `lg` und ab
-// `min-[1440px]`, nie mit einer max-Grenze. Sonst wären bei Zoom oder hoher DPI (Breite zwischen 1439,98 und 1440 px)
+// `wide`, nie mit einer max-Grenze. Sonst wären bei Zoom oder hoher DPI (Breite zwischen 1439,98 und 1440 px)
 // beide aus. Die Breakpoints werden hier aus den Klassen nachgerechnet, wie Tailwind sie anwendet.
-const BREAKPOINTS = [["", 0], ["sm:", 640], ["md:", 768], ["lg:", 1024], ["xl:", 1280], ["min-[1440px]:", 1440]];
+const BREAKPOINTS = [["", 0], ["sm:", 640], ["md:", 768], ["lg:", 1024], ["xl:", 1280], ["wide:", 1440]];
 function shownAt(className, width) {
   let shown = true;
   for (const [prefix, from] of BREAKPOINTS) {

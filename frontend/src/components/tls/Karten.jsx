@@ -17,7 +17,7 @@ export const FRAME_CLASSES = "tls-card rounded-sm border border-white/10 bg-surf
 /** Grundklassen der Fläche. */
 export const SURFACE_CLASSES = "tls-surface rounded-sm bg-surface-2";
 /** Verlauf der Bühne - liegt über der Flächenfarbe. */
-export const STAGE_CLASSES = "bg-gradient-to-br from-brand/15 to-transparent";
+export const STAGE_CLASSES = "bg-linear-to-br from-brand/15 to-transparent";
 
 /**
  * Fläche ohne Rahmen für Listen und Inhalte. Hebt sich nicht und trägt deshalb nie `tls-card` - die Karten-Deko der

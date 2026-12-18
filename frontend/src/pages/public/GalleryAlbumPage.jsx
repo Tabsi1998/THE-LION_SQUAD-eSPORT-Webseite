@@ -209,7 +209,7 @@ export default function GalleryAlbumPage() {
                       onClick={() => setActive(index)}
                       data-testid={`gallery-photo-${index}`}
                       ref={(node) => { if (node) tileRefs.current.set(index, node); else tileRefs.current.delete(index); }}
-                      className="tls-gallery-tile mb-3 block w-full break-inside-avoid overflow-hidden bg-[#0A0A0A] border border-white/5 group relative rounded-sm shadow-sm shadow-black/30"
+                      className="tls-gallery-tile mb-3 block w-full break-inside-avoid overflow-hidden bg-[#0A0A0A] border border-white/5 group relative rounded-sm shadow-xs shadow-black/30"
                       style={{ aspectRatio: tileAspect(item, dimensions) }}
                       aria-label={isVideoLike(item) ? "Video öffnen" : "Bild öffnen"}
                     >
@@ -272,7 +272,7 @@ function GalleryTile({ item, onDimensions }) {
           <span className="tls-type-label">Video</span>
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+      <div className="absolute inset-0 bg-linear-to-t from-black/65 via-transparent to-transparent" />
       <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-black/70 px-2 py-1 tls-type-label text-white">
         <Play className="w-3 h-3 fill-current" /> {item.embed_provider ? providerLabel(item.embed_provider) : "Video"}
       </span>

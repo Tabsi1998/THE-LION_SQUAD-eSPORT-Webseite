@@ -140,7 +140,7 @@ export function PrestigePanel({ level, onLevelChange }) {
   return (
     <div className="mt-4 border border-honor/30 bg-honor/5 rounded-sm px-4 py-3 flex items-center gap-3 flex-wrap" data-testid="achievement-prestige-panel">
       <Star className="w-4 h-4 text-honor fill-current shrink-0" aria-hidden="true" />
-      <p className="flex-1 min-w-[12rem] tls-type-small text-white/70">
+      <p className="flex-1 min-w-48 tls-type-small text-white/70">
         {undoUntil
           ? `${stars}. Prestige-Stern – bis ${untilText} kannst du ihn zurücknehmen.`
           : "Level 60 erreicht. Mit Prestige startest du bei Level 1 neu und bekommst einen Stern – alle Erfolge bleiben."}

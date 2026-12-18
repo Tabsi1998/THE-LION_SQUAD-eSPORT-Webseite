@@ -12,7 +12,7 @@ import { Check, ImagePlus, Trash2, X } from "lucide-react";
 // Captains ordnen nur eigene Entwürfe ein; freigeben und löschen darf der Vorstand.
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
-const SMALL = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-2.5 py-1.5 rounded-sm tls-type-small text-white focus:outline-none disabled:opacity-50";
+const SMALL = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-2.5 py-1.5 rounded-sm tls-type-small text-white focus:outline-hidden disabled:opacity-50";
 const LABEL = "tls-type-label text-white/45";
 
 /** Ein Bild als Original anhängen - Body ist das Bild selbst (wie beim Lesen). */
@@ -25,7 +25,7 @@ export async function attachOriginal(base, file, { kind, origin = "upload", map 
 function KindFields({ kind, map, disabled, onChange, idPrefix, kinds = null }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="block min-w-[9rem]" htmlFor={`${idPrefix}-kind`}>
+      <label className="block min-w-36" htmlFor={`${idPrefix}-kind`}>
         <span className={LABEL}>Art</span>
         <select id={`${idPrefix}-kind`} value={kind} disabled={disabled} onChange={(event) => onChange({ kind: event.target.value })} className={SMALL} data-testid="original-kind">
           {/* Art-Profil (#2024): nur die Arten, die zur Spur passen - eine gesetzte bleibt wählbar. */}{ORIGINAL_KINDS.filter(([value]) => !kinds || kinds.includes(value) || value === kind).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -66,7 +66,7 @@ function SourceField({ value, disabled, onSave, idPrefix }) {
       <span className={LABEL}>Quelle beim Veranstalter (optional)</span>
       <input id={`${idPrefix}-source`} type="url" inputMode="url" value={text} disabled={disabled} placeholder="https://…" maxLength={500}
         onChange={(event) => setText(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commit(); } }}
-        aria-invalid={problem ? true : undefined} className={`${SMALL} ${problem ? "!border-warn/80" : ""}`} data-testid="original-source" />
+        aria-invalid={problem ? true : undefined} className={`${SMALL} ${problem ? "border-warn/80!" : ""}`} data-testid="original-source" />
       {problem && <span className="mt-1 block tls-type-small text-warn" role="alert">{problem}</span>}
     </label>
   );
@@ -247,7 +247,7 @@ export function OriginalsSection({ base, defaultKind, board, canPublish, pending
 
   const count = items.length + (pending ? 1 : 0);
   return (
-    <section className={`space-y-2 rounded-sm border p-3 transition-colors ${dragging ? "border-brand bg-brand/[0.06]" : "border-white/10 bg-[#0A0A0A]"}`}
+    <section className={`space-y-2 rounded-sm border p-3 transition-colors ${dragging ? "border-brand bg-brand/6" : "border-white/10 bg-[#0A0A0A]"}`}
       onDragOver={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); setDragging(true); } }}
       onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
       onDrop={onDrop} onPaste={onPaste} aria-labelledby="result-originals-title" data-testid="result-originals" data-dragging={dragging ? "true" : undefined}>

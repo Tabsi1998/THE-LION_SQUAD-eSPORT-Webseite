@@ -21,7 +21,7 @@ import {
 
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const SMALL = "tls-btn tls-btn--quiet inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label";
-const SELECT = "min-h-11 w-full rounded-sm border border-white/15 bg-[#0A0A0A] px-3 tls-type-small text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const SELECT = "min-h-11 w-full rounded-sm border border-white/15 bg-[#0A0A0A] px-3 tls-type-small text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
 
 /** Der Zustand des Formulars aus der Antwort des Servers. */
 export function rewardsToForm(body) {
@@ -70,7 +70,7 @@ function RewardRow({ item, index, onChange, onRemove, readOnly, testId, media })
             <div className="mt-1 flex flex-wrap items-end gap-2">
               <select value={item.places.mode} disabled={readOnly} aria-label="Platz, Platzbereich oder alle"
                 onChange={(event) => set("places", event.target.value === "rank" ? { mode: "rank", rank: 1 } : event.target.value === "range" ? { mode: "range", from: 4, to: 6 } : { mode: "all" })}
-                className={`${SELECT} w-auto min-w-[10rem] flex-1`} data-testid={`${testId}-mode-${index}`}>
+                className={`${SELECT} w-auto min-w-40 flex-1`} data-testid={`${testId}-mode-${index}`}>
                 {PLACE_MODES.map((row) => <option key={row.key} value={row.key}>{row.label}</option>)}
               </select>
               {item.places.mode === "rank" ? (
@@ -93,7 +93,7 @@ function RewardRow({ item, index, onChange, onRemove, readOnly, testId, media })
               {[["team", "Team"], ["players", "Spieler"]].map(([key, label]) => (
                 <label key={key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 tls-type-small text-white/85">
                   <input type="checkbox" checked={item.recipients.includes(key)} disabled={readOnly} onChange={() => toggle(key)}
-                    className="h-4 w-4 accent-[var(--tls-cyan)]" data-testid={`${testId}-to-${key}-${index}`} />
+                    className="h-4 w-4 accent-(--tls-cyan)" data-testid={`${testId}-to-${key}-${index}`} />
                   {label}
                 </label>
               ))}
@@ -227,7 +227,7 @@ export function SeasonRewardsTab({ seasonId }) {
             {PLAYER_BASIS.map((row) => (
               <label key={row.key} aria-label={row.label} className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 ${form.reward_players === row.key ? "border-brand/60 bg-brand/5" : "border-white/10"}`}>
                 <input type="radio" name="reward-players" value={row.key} checked={form.reward_players === row.key} disabled={readOnly}
-                  onChange={() => setForm((current) => ({ ...current, reward_players: row.key }))} className="mt-1 h-4 w-4 accent-[var(--tls-cyan)]"
+                  onChange={() => setForm((current) => ({ ...current, reward_players: row.key }))} className="mt-1 h-4 w-4 accent-(--tls-cyan)"
                   data-testid={`season-rewards-basis-${row.key}`} />
                 <span>
                   <span className="block tls-type-small font-semibold text-white">{row.label}{row.key === "fielded" ? " (Vorgabe)" : ""}</span>

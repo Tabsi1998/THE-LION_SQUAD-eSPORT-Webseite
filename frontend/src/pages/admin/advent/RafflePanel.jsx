@@ -27,11 +27,11 @@ export function RafflePanel({ day, raffle, isOpen, busy = false, onDraw, onRedra
   const status = STATUS[raffle.status] || STATUS.open;
   const entries = raffle.entries === 1 ? "1 Teilnahme" : `${raffle.entries} Teilnahmen`;
   return (
-    <div className="mt-3 rounded-sm border border-[#e9c46a]/25 bg-[#e9c46a]/[0.04] p-3" data-testid={`advent-raffle-${day}`} data-status={raffle.status}>
+    <div className="mt-3 rounded-sm border border-[#e9c46a]/25 bg-[#e9c46a]/4 p-3" data-testid={`advent-raffle-${day}`} data-status={raffle.status}>
       <div className="flex flex-wrap items-center gap-2">
         <Gift className="h-4 w-4 shrink-0 text-[#e9c46a]" aria-hidden="true" />
-        <span className="min-w-0 break-words tls-type-small font-bold text-white">{raffle.label}</span>
-        {raffle.value && <span className="min-w-0 break-words tls-type-small text-white/50">{raffle.value}</span>}
+        <span className="min-w-0 wrap-break-word tls-type-small font-bold text-white">{raffle.label}</span>
+        {raffle.value && <span className="min-w-0 wrap-break-word tls-type-small text-white/50">{raffle.value}</span>}
         <span className={`rounded-sm border px-2 py-0.5 tls-type-label ${status.tone}`} data-testid={`advent-raffle-status-${day}`}>{status.label}</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 tls-type-small text-white/60">

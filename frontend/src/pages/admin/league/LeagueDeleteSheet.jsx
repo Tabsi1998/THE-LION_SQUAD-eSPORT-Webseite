@@ -97,7 +97,7 @@ export function LeagueDeleteSheet({ kind, target, name, onClose, onDeleted, onAr
             <h3 className="tls-type-label text-warn">{plan.cancelled ? "Abgesagt – bleibt erhalten" : "Archivieren statt löschen"}</h3>
             <p className="mt-1 tls-type-small text-white/80">Löschen geht nicht, weil schon gespielt oder zugeteilt wurde:</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
-              {plan.blockers.map((text) => <li key={text} className="break-words">{text}</li>)}
+              {plan.blockers.map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
             </ul>
           </div>
           <p className="tls-type-small text-white/60" data-testid="league-delete-hint">
@@ -115,12 +115,12 @@ export function LeagueDeleteSheet({ kind, target, name, onClose, onDeleted, onAr
         <div className="space-y-4" data-testid="league-delete-list">
           <p className="tls-type-small text-white/80">Das wird endgültig gelöscht – zurückholen geht nicht:</p>
           <ul className="space-y-1 rounded-sm border border-white/10 bg-[#0A0A0A] px-4 py-3 tls-type-small">
-            <li className="font-semibold text-white break-words">{name || plan.name}</li>
+            <li className="font-semibold text-white wrap-break-word">{name || plan.name}</li>
             {kind !== "staffel" && deletionGroups(plan).map((group) => (
               <li key={group.label} className="pt-2">
                 <div className="tls-type-label text-white/50">{group.label}</div>
                 <ul className="mt-1 space-y-0.5 text-white/75">
-                  {group.items.map((item) => <li key={item} className="break-words">{item}</li>)}
+                  {group.items.map((item) => <li key={item} className="wrap-break-word">{item}</li>)}
                 </ul>
               </li>
             ))}

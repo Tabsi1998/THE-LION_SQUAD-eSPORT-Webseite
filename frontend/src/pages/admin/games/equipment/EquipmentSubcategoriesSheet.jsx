@@ -14,7 +14,7 @@ import { missingSuggestions, subcategoriesPayload, subcategoriesProblem } from "
 import { toast } from "sonner";
 import { useReportDirty } from "./useReportDirty";
 
-const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
 const ROLE_EXAMPLES = { weapon: "etwa Sturmgewehr, Schrotflinte, Pistole", attachment: "etwa Mündung, Optik, Magazin", item: "etwa nach Einsatzzweck" };
 
 export function EquipmentSubcategoriesSheet({ game, category, counts = {}, suggested = [], limit = 30, onClose, onSaved, onDirtyChange }) {
@@ -80,11 +80,11 @@ export function EquipmentSubcategoriesSheet({ game, category, counts = {}, sugge
                 <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                   <button type="button" onClick={() => setIconOpen(iconOpen === index ? null : index)} aria-expanded={iconOpen === index}
                     aria-label={`Symbol für ${name}`} title="Symbol (optional)"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-white/15 bg-[#121212] text-white/50 hover:border-brand/60 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-white/15 bg-[#121212] text-white/50 hover:border-brand/60 hover:text-brand focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                     {row.icon_url ? <SubcategoryIcon src={row.icon_url} className="h-6 w-6" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
                   </button>
                   <input value={row.label} maxLength={40} onChange={(event) => set(index, { label: event.target.value })} aria-label={`Name der Unterkategorie ${index + 1}`}
-                    className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
+                    className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand" />
                   <span className="w-20 shrink-0 text-right tls-type-small tabular-nums text-white/55">{count ? `${count} Eintr.` : "leer"}</span>
                   <span className="flex shrink-0 items-center">
                     <button type="button" className={ICON_BUTTON} onClick={() => move(index, -1)} disabled={index === 0} aria-label={`${name} nach oben`}><ArrowUp className="h-4 w-4" /></button>

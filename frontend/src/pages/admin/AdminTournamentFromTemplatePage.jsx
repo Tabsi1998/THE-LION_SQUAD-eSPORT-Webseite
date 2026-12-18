@@ -256,7 +256,7 @@ function TemplateCard({ template, chosen, onChoose, onRename, onRemove, onSave }
     <li className={`tls-card relative flex flex-col rounded-sm border bg-[#121212] p-4 ${chosen ? "border-brand" : "border-white/10 hover:border-brand/40"}`}
       data-testid={`template-card-${id}`}>
       <button type="button" onClick={() => onChoose(template)} aria-pressed={chosen} className="text-left min-w-0 flex-1" data-testid={`template-choose-${id}`}>
-        <span className="flex items-center gap-2 font-semibold [overflow-wrap:anywhere]">
+        <span className="flex items-center gap-2 font-semibold wrap-anywhere">
           {template.kind === "tournament" ? <Copy className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> : null}
           {template.name}
         </span>
@@ -303,7 +303,7 @@ function TemplatePreview({ chosen, preview, busy, onPreview, boxRef }) {
           {previewRows(preview).map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-white/50">{label}</dt>
-              <dd className="[overflow-wrap:anywhere]" data-testid={`template-preview-${label}`}>{value}</dd>
+              <dd className="wrap-anywhere" data-testid={`template-preview-${label}`}>{value}</dd>
             </div>
           ))}
         </dl>

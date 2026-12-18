@@ -56,7 +56,7 @@ function OptionalNotice({ onRetry }) {
   const [closed, setClosed] = useState(false);
   if (closed) return null;
   return (
-    <div className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm z-[85] flex items-stretch gap-1 bg-[#0F1012] rounded-sm shadow-lg">
+    <div className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm z-85 flex items-stretch gap-1 bg-[#0F1012] rounded-sm shadow-lg">
       <LoadNotice testId="optional-error" className="flex-1" message="Dieser Teil konnte nicht geladen werden." onRetry={onRetry} />
       <button type="button" onClick={() => setClosed(true)} aria-label="Hinweis schließen" className="tls-hit shrink-0 px-2 text-white/50 hover:text-white">
         <X className="h-4 w-4" aria-hidden="true" />

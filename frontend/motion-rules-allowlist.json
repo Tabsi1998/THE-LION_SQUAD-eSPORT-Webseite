@@ -411,8 +411,8 @@
     },
     "src/index.css": {
       "layout-property": {
-        "anzahl": 2,
-        "grund": "Bestand vor dem Prüftor (#1660): animiert eine Layout-Eigenschaft (Breite, Höhe, Lage oder transition-all). Umbau auf transform/opacity steht aus, das Verhalten bleibt bis dahin gleich."
+        "anzahl": 4,
+        "grund": "Bestand vor dem Prüftor (#1660): animiert eine Layout-Eigenschaft (Breite, Höhe, Lage oder transition-all). Umbau auf transform/opacity steht aus, das Verhalten bleibt bis dahin gleich. Dazu die zwei Höhen-Keyframes des Akkordeons (shadcn, accordion-down/-up): früher in tailwind.config.js, seit Tailwind 4 in @theme."
       },
       "reduced-motion": {
         "anzahl": 10,

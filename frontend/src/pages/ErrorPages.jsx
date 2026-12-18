@@ -153,7 +153,7 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="min-h-[70px] rounded-sm border border-white/10 bg-white/[0.04] px-3 py-3 flex flex-col items-center justify-center gap-2 tls-type-label text-white/70 hover:border-brand/50 hover:text-brand transition"
+                  className="min-h-[70px] rounded-sm border border-white/10 bg-white/4 px-3 py-3 flex flex-col items-center justify-center gap-2 tls-type-label text-white/70 hover:border-brand/50 hover:text-brand transition"
                 >
                   <Icon className="w-4 h-4" />
                   <span>{item.label}</span>

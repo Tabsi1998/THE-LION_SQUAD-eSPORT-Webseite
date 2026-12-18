@@ -134,14 +134,14 @@ export function PublicLayout({ children }) {
       <header className="tls-header sticky top-0 z-50" data-compact={headerCompact && !mobileOpen ? "1" : "0"} data-testid="site-header" data-chat-chrome="">
         <div className="relative">
         <div aria-hidden="true" className="tls-header__bg absolute inset-0 backdrop-blur-xl bg-[#0A0A0A]/80 border-b border-white/10" data-testid="site-header-bg" />
-        <div className="tls-header__row tls-container relative h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 min-[1440px]:gap-4" data-testid="site-header-row">
+        <div className="tls-header__row tls-container relative h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 wide:gap-4" data-testid="site-header-row">
           {/* Kompakte Kopfzeile (#1234): zwischen 1024 und 1439 px steht das ganze Menü in der Zeile - dort nur der Löwenkopf
               statt des Schriftzugs, Login als Personen-Symbol, „Beitreten“ statt „Mitglied werden“ und engere Menüpunkte
               (MainNav). Der Logo-Rahmen schrumpft nie; darunter und ab 1440 px bleibt alles wie bisher. Alles hängt an EINER Grenze:
               ab `lg` kompakt, ab `min-[1440px]` zurück - so ist bei Zoom/hoher DPI nie beides aus. */}
-          <div className="flex items-center min-w-0 lg:shrink-0 min-[1440px]:shrink" data-testid="site-header-brand">
-            <span className="inline-flex lg:hidden min-[1440px]:inline-flex" data-header-logo="wordmark"><span className="tls-header__logo"><Logo size="lg" onClick={countLogoClick} /></span></span>
-            <span className="hidden lg:inline-flex min-[1440px]:hidden" data-header-logo="mascot"><span className="tls-header__logo"><Logo variant="mascot" size="lg" onClick={countLogoClick} /></span></span>
+          <div className="flex items-center min-w-0 lg:shrink-0 wide:shrink" data-testid="site-header-brand">
+            <span className="inline-flex lg:hidden wide:inline-flex" data-header-logo="wordmark"><span className="tls-header__logo"><Logo size="lg" onClick={countLogoClick} /></span></span>
+            <span className="hidden lg:inline-flex wide:hidden" data-header-logo="mascot"><span className="tls-header__logo"><Logo variant="mascot" size="lg" onClick={countLogoClick} /></span></span>
             <SeasonWidgetSlot />
           </div>
           <MainNav isClubMember={isClubMember} signedIn={Boolean(user)} badges={{ community: unreadChats }} />
@@ -167,18 +167,18 @@ export function PublicLayout({ children }) {
                   to="/login"
                   data-testid="nav-login"
                   title="Anmelden"
-                  className="tls-hit hidden md:inline-flex items-center px-3 py-2 lg:h-10 lg:w-10 lg:justify-center lg:p-0 lg:border lg:border-white/10 lg:rounded-sm min-[1440px]:h-auto min-[1440px]:w-auto min-[1440px]:justify-start min-[1440px]:px-3 min-[1440px]:py-2 min-[1440px]:border-0 min-[1440px]:rounded-none tls-type-label whitespace-nowrap text-white/80 hover:text-brand lg:hover:border-brand/50 lg:hover:bg-brand/10 min-[1440px]:hover:bg-transparent transition"
+                  className="tls-hit hidden md:inline-flex items-center px-3 py-2 lg:h-10 lg:w-10 lg:justify-center lg:p-0 lg:border lg:border-white/10 lg:rounded-sm wide:h-auto wide:w-auto wide:justify-start wide:px-3 wide:py-2 wide:border-0 wide:rounded-none tls-type-label whitespace-nowrap text-white/80 hover:text-brand lg:hover:border-brand/50 lg:hover:bg-brand/10 wide:hover:bg-transparent transition"
                 >
-                  <UserRound aria-hidden="true" className="hidden lg:block min-[1440px]:hidden w-4 h-4" />
-                  <span className="lg:sr-only min-[1440px]:not-sr-only">Anmelden</span>
+                  <UserRound aria-hidden="true" className="hidden lg:block wide:hidden w-4 h-4" />
+                  <span className="lg:sr-only wide:not-sr-only">Anmelden</span>
                 </Link>
                 <Link
                   to="/register"
                   data-testid="nav-register"
-                  className="tls-btn tls-btn--primary inline-flex px-4 py-2 lg:px-3 min-[1440px]:px-4 tls-type-label lg:whitespace-nowrap min-[1440px]:whitespace-normal rounded-sm"
+                  className="tls-btn tls-btn--primary inline-flex px-4 py-2 lg:px-3 wide:px-4 tls-type-label lg:whitespace-nowrap wide:whitespace-normal rounded-sm"
                 >
-                  <span className="lg:hidden min-[1440px]:inline">Mitglied werden</span>
-                  <span className="hidden lg:inline min-[1440px]:hidden">Beitreten</span>
+                  <span className="lg:hidden wide:inline">Mitglied werden</span>
+                  <span className="hidden lg:inline wide:hidden">Beitreten</span>
                 </Link>
               </>
             )}
@@ -326,7 +326,7 @@ export function PublicLayout({ children }) {
               Ohne Sponsoren und ohne Partner fällt der Block samt Linie weg. */}
           <div className="pb-11 border-b border-white/5 empty:hidden" data-testid="footer-logo-bands">
             <SponsorTicker compact placement="footer" heading="Sponsoren" />
-            <PartnerTicker className="[&:not(:first-child)]:mt-10" />
+            <PartnerTicker className="not-first:mt-10" />
           </div>
           <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-8 min-w-0" data-testid="footer-columns">
             {footerColumns(branding, { isMember: isClubMember }).map((column) => (
@@ -398,7 +398,7 @@ export function PublicLayout({ children }) {
         <button
           type="button"
           onClick={scrollToTop}
-          className="tls-scroll-top fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-5 right-4 z-50 inline-flex h-11 w-11 items-center justify-center rounded-sm border border-brand/45 bg-[#0A0A0A]/90 text-brand shadow-[0_0_18px_rgba(35,170,225,0.22)] backdrop-blur transition hover:bg-brand hover:text-black"
+          className="tls-scroll-top fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-5 right-4 z-50 inline-flex h-11 w-11 items-center justify-center rounded-sm border border-brand/45 bg-[#0A0A0A]/90 text-brand shadow-[0_0_18px_rgba(35,170,225,0.22)] backdrop-blur-sm transition hover:bg-brand hover:text-black"
           aria-label="Nach oben"
           title="Nach oben"
           data-testid="scroll-top-btn"

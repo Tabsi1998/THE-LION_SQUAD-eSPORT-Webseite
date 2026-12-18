@@ -41,12 +41,12 @@ export function EventMinimumSection({ value, onChange, minimum, notice, allowCom
             <span className="tls-type-label text-white/60">Stand</span>
             <StatusChip kind={chip.kind} variant={chip.variant} label={chip.label} testId="event-minimum-chip" />
           </div>
-          <p className="tls-type-small text-white/80 break-words" data-testid="event-minimum-summary">{minimumSummary(minimum)}</p>
+          <p className="tls-type-small text-white/80 wrap-break-word" data-testid="event-minimum-summary">{minimumSummary(minimum)}</p>
           {notice?.at && (
             <p className="tls-type-small text-white/60" data-testid="event-minimum-notice">Hinweis an die Turnierleitung verschickt: {formatWhen(notice.at)}.</p>
           )}
           {minimum.state === "short" && (
-            <p className="tls-type-small text-warn break-words" data-testid="event-minimum-proposal">
+            <p className="tls-type-small text-warn wrap-break-word" data-testid="event-minimum-proposal">
               Vorschlag: absagen. Alle Angemeldeten bekommen eine Nachricht mit dem Grund.
             </p>
           )}

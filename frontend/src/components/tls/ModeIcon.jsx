@@ -12,13 +12,13 @@ export function ModeIcon({ src, label = "", size = "sm", className = "", testId 
   const style = { width: px, height: px };
   if (src) {
     return (
-      <span className={`${box} bg-white/[0.04]`} style={style} title={label || undefined} aria-hidden="true" data-testid={testId} data-icon="image">
+      <span className={`${box} bg-white/4`} style={style} title={label || undefined} aria-hidden="true" data-testid={testId} data-icon="image">
         <LazyImg src={src} alt="" sizes={`${px}px`} widths={[160]} width={px} height={px} className="h-full w-full object-contain" />
       </span>
     );
   }
   return (
-    <span className={`${box} border border-white/10 bg-white/[0.03] text-white/35`} style={style} title={label || undefined} aria-hidden="true"
+    <span className={`${box} border border-white/10 bg-white/3 text-white/35`} style={style} title={label || undefined} aria-hidden="true"
       data-testid={testId} data-icon="placeholder">
       <Shapes style={{ width: Math.round(px * 0.6), height: Math.round(px * 0.6) }} />
     </span>

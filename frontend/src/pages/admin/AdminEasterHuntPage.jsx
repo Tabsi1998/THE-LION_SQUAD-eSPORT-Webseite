@@ -49,7 +49,7 @@ function Tile({ label, value, tone = "text-white", testId }) {
 }
 
 const FIELD_LABEL = "mb-1 block tls-type-label text-white/45";
-const FIELD_INPUT = `${INPUT_CLASS} !py-1.5 !text-xs`;
+const FIELD_INPUT = `${INPUT_CLASS} py-1.5! text-xs!`;
 
 /** Eine Karte je Ei - bearbeitbar, solange niemand gefunden hat. Am Handy untereinander, am PC zwei nebeneinander. */
 function EggCard({ egg, index, view, locked, onChange, onPreview }) {
@@ -247,8 +247,8 @@ export default function AdminEasterHuntPage() {
                 <h2 className="tls-type-section flex-1">Verstecke</h2>
                 {!locked && (
                   <>
-                    <label className="tls-type-small text-white/60">Website <input type="number" min={0} max={30} value={counts.web} onChange={(e) => setCounts((c) => ({ ...c, web: Number(e.target.value) }))} className={`${INPUT_CLASS} !inline-block !w-16 !py-1`} aria-label="Eier auf der Website" /></label>
-                    <label className="tls-type-small text-white/60">App <input type="number" min={0} max={30} value={counts.app} onChange={(e) => setCounts((c) => ({ ...c, app: Number(e.target.value) }))} className={`${INPUT_CLASS} !inline-block !w-16 !py-1`} aria-label="Eier in der App" /></label>
+                    <label className="tls-type-small text-white/60">Website <input type="number" min={0} max={30} value={counts.web} onChange={(e) => setCounts((c) => ({ ...c, web: Number(e.target.value) }))} className={`${INPUT_CLASS} inline-block! w-16! py-1!`} aria-label="Eier auf der Website" /></label>
+                    <label className="tls-type-small text-white/60">App <input type="number" min={0} max={30} value={counts.app} onChange={(e) => setCounts((c) => ({ ...c, app: Number(e.target.value) }))} className={`${INPUT_CLASS} inline-block! w-16! py-1!`} aria-label="Eier in der App" /></label>
                     <button type="button" onClick={propose} disabled={busy} data-testid="easter-admin-propose" className="inline-flex items-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/80 hover:border-white/30 disabled:opacity-40">
                       <Shuffle className="h-3.5 w-3.5" /> Vorschlag für {year}
                     </button>
@@ -280,7 +280,7 @@ export default function AdminEasterHuntPage() {
                     <input type="text" placeholder="Preis (leer = keiner)" value={prizes[kind]?.label || ""} disabled={view.status === "drawn"} onChange={(e) => setPrize(kind, { label: e.target.value })} className={INPUT_CLASS} data-testid={`easter-admin-prize-${kind}`} />
                     <div className="mt-2 flex gap-2">
                       <input type="text" placeholder="Wert" value={prizes[kind]?.value || ""} disabled={view.status === "drawn"} onChange={(e) => setPrize(kind, { value: e.target.value })} className={INPUT_CLASS} />
-                      {kind === "raffle_all" && <input type="number" min={1} max={20} value={prizes[kind]?.winners || 1} disabled={view.status === "drawn"} onChange={(e) => setPrize(kind, { winners: Number(e.target.value) })} className={`${INPUT_CLASS} !w-20`} aria-label="Zahl der Gewinner" />}
+                      {kind === "raffle_all" && <input type="number" min={1} max={20} value={prizes[kind]?.winners || 1} disabled={view.status === "drawn"} onChange={(e) => setPrize(kind, { winners: Number(e.target.value) })} className={`${INPUT_CLASS} w-20!`} aria-label="Zahl der Gewinner" />}
                     </div>
                   </div>
                 ))}

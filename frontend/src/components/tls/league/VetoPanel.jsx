@@ -57,8 +57,8 @@ function ReadyToStart({ block, matchId, busy, run, onChanged }) {
       <ul className="grid gap-2 sm:grid-cols-2" aria-label="Bereit zum Veto">
         {(start.sides || []).map((side) => (
           <li key={side.registration_id} data-testid={`veto-ready-side-${side.registration_id}`} data-ready={side.ready ? "true" : "false"}
-            className={`flex min-w-0 items-center justify-between gap-3 rounded-sm border px-3 py-2 tls-type-small ${side.ready ? "border-ok/50 bg-ok/10 text-white" : "border-white/10 bg-white/[0.03] text-white/75"}`}>
-            <span className="min-w-0 font-bold [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">Ihr</span> : null}</span>
+            className={`flex min-w-0 items-center justify-between gap-3 rounded-sm border px-3 py-2 tls-type-small ${side.ready ? "border-ok/50 bg-ok/10 text-white" : "border-white/10 bg-white/3 text-white/75"}`}>
+            <span className="min-w-0 font-bold wrap-anywhere">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">Ihr</span> : null}</span>
             <span className={`inline-flex shrink-0 items-center gap-1 tls-type-small font-bold ${side.ready ? "text-ok" : "text-white/50"}`}>
               {side.ready ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}{side.ready ? "bereit" : "noch nicht bereit"}
             </span>

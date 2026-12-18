@@ -38,7 +38,7 @@ import { ClipboardList, Plus, RefreshCw, SlidersHorizontal, X } from "lucide-rea
 // Original-Bilder (#1933, OriginalsSection): Screenshots des Veranstalters als Beleg; ein gelesenes Bild wird erst beim
 // Übernehmen angehängt (nach dem Speichern, mit derselben Datei - kein zweites Hochladen von Hand).
 
-const SMALL_INPUT = `${INPUT_CLASS} !py-1.5 tls-type-small`;
+const SMALL_INPUT = `${INPUT_CLASS} py-1.5! tls-type-small`;
 
 /** Vorschau eines gelesenen Bilds für „Original-Bilder“ (#1933) - ohne Objekt-URL (Tests, alte Browser) ohne Bild. */
 function originalPicture(file) {
@@ -93,7 +93,7 @@ function RowProblems({ items }) {
 function invalidProps(fields, field) {
   return fields?.[field] ? { "aria-invalid": true, "data-invalid": field } : {};
 }
-const INVALID = "!border-warn/80";
+const INVALID = "border-warn/80!";
 
 function FieldErrors({ fields, testId }) {
   const messages = Object.values(fields || {});
@@ -150,7 +150,7 @@ function ResultRow({ row, index, autoPlace, organizerMode, qualifying = false, d
           onChange={(event) => onChange({ name: event.target.value, participant_id: "" })} data-testid="result-row-name" {...mark("name").props} className={`${SMALL_INPUT} ${mark("name").className}`} />
         {showTeam && (
           <input aria-label={`Team Zeile ${number}`} value={row.team} list="result-teams" placeholder="Team" maxLength={120}
-            onChange={(event) => onChange({ team: event.target.value })} data-testid="result-row-team" {...mark("team").props} className={`${SMALL_INPUT} ${mark("team").className} order-last col-start-2 col-end-6 sm:order-none sm:col-start-auto sm:col-end-auto`} />
+            onChange={(event) => onChange({ team: event.target.value })} data-testid="result-row-team" {...mark("team").props} className={`${SMALL_INPUT} ${mark("team").className} order-last col-start-2 col-end-6 sm:order-0 sm:col-start-auto sm:col-end-auto`} />
         )}
         {/* Qualifying (#1930): die Zeit statt der Punkte in der Zeile. */}
         {qualifying ? (
@@ -634,15 +634,15 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
 
           {/* #2024: ein gewerteter Termin braucht ein Datum - beim Veröffentlichen geht dieser Tag mit (Vorschlag heute). */}
           {needsDay && (
-            <label className="tls-undated-badge flex flex-wrap items-center gap-x-3 gap-y-1 border border-dashed border-warn/40 bg-warn/[0.06] rounded-sm px-3 py-2 tls-type-small text-white/85" data-testid="result-round-day-box">
-              <span className="flex-1 min-w-[12rem]">{`${kindWord(profile, "round_one", "Termin")} ${data.round.code || ""}`.trim()} hat noch kein Datum. Beim Veröffentlichen wird dieser Tag eingetragen:</span>
+            <label className="tls-undated-badge flex flex-wrap items-center gap-x-3 gap-y-1 border border-dashed border-warn/40 bg-warn/6 rounded-sm px-3 py-2 tls-type-small text-white/85" data-testid="result-round-day-box">
+              <span className="flex-1 min-w-48">{`${kindWord(profile, "round_one", "Termin")} ${data.round.code || ""}`.trim()} hat noch kein Datum. Beim Veröffentlichen wird dieser Tag eingetragen:</span>
               <input type="date" required value={roundDay} onChange={(event) => setRoundDay(event.target.value)} aria-label="Tag, an dem gespielt wurde" data-testid="result-round-day" className={`${SMALL_INPUT} w-auto`} />
             </label>
           )}
 
           {stale && (
             <div className="border border-warn/40 bg-warn/10 rounded-sm p-3 tls-type-small text-white/85 flex flex-wrap items-center gap-3" role="alert" data-testid="result-stale">
-              <span className="flex-1 min-w-[12rem]">Inzwischen hat jemand anderes das Ergebnis geändert. Neu laden zeigt den aktuellen Stand; deine Eingaben bleiben daneben aufgehoben.</span>
+              <span className="flex-1 min-w-48">Inzwischen hat jemand anderes das Ergebnis geändert. Neu laden zeigt den aktuellen Stand; deine Eingaben bleiben daneben aufgehoben.</span>
               <button type="button" onClick={reloadCurrent} data-testid="result-reload" className="tls-btn tls-btn--secondary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-1.5">
                 <RefreshCw className="w-3.5 h-3.5" /> Neu laden
               </button>
@@ -695,7 +695,7 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
             <ConfirmNamesBar count={namesOpen} confirmed={namesUndo?.count || 0} onConfirm={confirmAllNames} onUndo={undoAllNames} />
             {hinted > 1 && (
               <div className="flex flex-wrap items-center gap-2 border border-warn/40 bg-warn/10 rounded-sm px-3 py-2 tls-type-small text-white/85" data-testid="result-hints">
-                <span className="flex-1 min-w-[12rem]">{hinted} Zeilen enden auf eine Zahl – Teil des Namens oder Punkte?</span>
+                <span className="flex-1 min-w-48">{hinted} Zeilen enden auf eine Zahl – Teil des Namens oder Punkte?</span>
                 <button type="button" onClick={allHintsToPoints} data-testid="result-hints-points" className="tls-btn tls-btn--quiet px-2.5 py-1.5 rounded-sm tls-type-label">Bei allen: letzte Zahl = Punkte</button>
               </div>
             )}

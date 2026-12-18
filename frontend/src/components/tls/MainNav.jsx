@@ -275,7 +275,7 @@ function NavDropdown({ item, isClubMember, signedIn, badge = 0 }) {
     onPointerDown: onTriggerPointerDown,
     onClick: onTriggerClick,
     onKeyDown: onTriggerKeyDown,
-    className: `tls-nav-link px-4 lg:px-1.5 min-[1440px]:px-4 py-2 tls-type-label lg:tracking-wide min-[1440px]:tracking-wider transition rounded-sm inline-flex items-center gap-1.5 lg:gap-1 min-[1440px]:gap-1.5 ${
+    className: `tls-nav-link px-4 lg:px-1.5 wide:px-4 py-2 tls-type-label lg:tracking-wide wide:tracking-wider transition rounded-sm inline-flex items-center gap-1.5 lg:gap-1 wide:gap-1.5 ${
       isActive ? "text-brand" : "text-white/70 hover:text-white"
     }`,
   };
@@ -297,7 +297,7 @@ function NavDropdown({ item, isClubMember, signedIn, badge = 0 }) {
       <div
         id={menuId}
         hidden={!open}
-        className="absolute left-0 top-full pt-2 z-[80] min-w-[220px]"
+        className="absolute left-0 top-full pt-2 z-80 min-w-[220px]"
         data-testid={`nav-${key}-dropdown`}
       >
         <ul className="border border-white/10 bg-[#0A0A0A] rounded-sm shadow-2xl shadow-black/80 py-2" aria-label={item.label}>
@@ -490,7 +490,7 @@ export function MainNav({ isClubMember = false, signedIn = false, badges = {} })
             end={item.end}
             data-testid={`nav-${item.label.toLowerCase()}`}
             className={({ isActive }) =>
-              `tls-nav-link px-4 lg:px-1.5 min-[1440px]:px-4 py-2 tls-type-label lg:tracking-wide min-[1440px]:tracking-wider transition rounded-sm ${
+              `tls-nav-link px-4 lg:px-1.5 wide:px-4 py-2 tls-type-label lg:tracking-wide wide:tracking-wider transition rounded-sm ${
                 isActive ? "text-brand" : "text-white/70 hover:text-white"
               }`
             }

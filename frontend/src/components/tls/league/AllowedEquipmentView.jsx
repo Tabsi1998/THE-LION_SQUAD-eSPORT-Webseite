@@ -25,7 +25,7 @@ function SectionHead({ section }) {
     <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="allowed-section-head">
       <h4 className="flex min-w-0 items-center gap-2 tls-type-label text-brand">
         <SubcategoryIcon src={section.icon_url} />
-        <span className="break-words">{section.label}</span>
+        <span className="wrap-break-word">{section.label}</span>
       </h4>
       {banned ? (
         <span className="inline-flex items-center gap-1.5 rounded-sm border border-warn/40 bg-warn/10 px-2 py-0.5 tls-type-small font-semibold text-warn" data-testid="allowed-banned">
@@ -39,7 +39,7 @@ function SectionHead({ section }) {
         <span className="tls-type-small font-semibold text-warn" data-testid="allowed-section-note">{note}</span>
       ) : null}
       {banned && section.banned?.length ? (
-        <span className="min-w-0 basis-full tls-type-small text-white/55 break-words sm:basis-auto" data-testid="allowed-banned-names">{section.banned.join(", ")}</span>
+        <span className="min-w-0 basis-full tls-type-small text-white/55 wrap-break-word sm:basis-auto" data-testid="allowed-banned-names">{section.banned.join(", ")}</span>
       ) : null}
     </div>
   );
@@ -47,7 +47,7 @@ function SectionHead({ section }) {
 
 function Notes({ entry, section }) {
   return ownRestrictionParts(entry, section).map((note) => (
-    <p key={note} className="tls-type-small font-semibold leading-snug text-warn break-words" data-testid="allowed-note">{note}</p>
+    <p key={note} className="tls-type-small font-semibold leading-snug text-warn wrap-break-word" data-testid="allowed-note">{note}</p>
   ));
 }
 
@@ -55,7 +55,7 @@ function EntryTile({ entry, section }) {
   return (
     <li className="min-w-0" data-testid="allowed-entry">
       <EquipmentThumb src={entry.image_url} />
-      <p className="mt-1.5 tls-type-small font-semibold leading-snug text-white break-words">{entry.name}</p>
+      <p className="mt-1.5 tls-type-small font-semibold leading-snug text-white wrap-break-word">{entry.name}</p>
       <Notes entry={entry} section={section} />
     </li>
   );
@@ -66,9 +66,9 @@ function WeaponTile({ entry, section, open, panelId, onToggle }) {
   return (
     <li className="min-w-0" data-testid="allowed-entry">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} data-testid="allowed-weapon-toggle"
-        className="group block w-full rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        className="group block w-full rounded-sm text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <EquipmentThumb src={entry.image_url} className={`transition-shadow duration-fast ${open ? "ring-1 ring-brand/70" : "group-hover:ring-1 group-hover:ring-white/25"}`} />
-        <span className="mt-1.5 block tls-type-small font-semibold leading-snug text-white break-words">{entry.name}</span>
+        <span className="mt-1.5 block tls-type-small font-semibold leading-snug text-white wrap-break-word">{entry.name}</span>
         <Notes entry={entry} section={section} />
         <span className={`mt-1 inline-flex items-center gap-1 tls-type-small font-semibold tabular-nums transition-colors duration-fast ${open ? "text-brand" : "text-white/60 group-hover:text-white"}`}
           data-testid="allowed-weapon-summary">
@@ -89,7 +89,7 @@ function AttachmentsPanel({ entry, id }) {
       <p className="tls-type-small font-bold text-white/60">Erlaubte Aufsätze für <span className="text-white">{entry.name}</span></p>
       {/* „Gesperrt: …“ ganz oben, vor den Slots (Fabian, 05.11., #2305) - das will man zuerst wissen. */}
       {banned.length || entry.attachments?.banned_everywhere ? (
-        <p className="mt-2.5 border-b border-white/10 pb-2.5 tls-type-small text-white/70 break-words" data-testid="allowed-attachments-banned">
+        <p className="mt-2.5 border-b border-white/10 pb-2.5 tls-type-small text-white/70 wrap-break-word" data-testid="allowed-attachments-banned">
           {banned.length ? <><span className="font-semibold text-warn">Gesperrt:</span> {banned.join(", ")}</> : null}
           {/* Die an keiner Waffe erlaubten stehen einmal unter den Waffen (Fabian, 04.11.) - hier nur die Zahl, damit „K gesperrt“ aufgeht. */}
           {entry.attachments?.banned_everywhere ? (
@@ -104,7 +104,7 @@ function AttachmentsPanel({ entry, id }) {
             {group.label ? (
               <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-label text-brand">
                 <SubcategoryIcon src={group.icon_url} className="h-4 w-4" />
-                <span className="break-words">{group.label}</span>
+                <span className="wrap-break-word">{group.label}</span>
                 {modesNote(group) ? <span className="font-semibold normal-case tracking-normal text-warn">{modesNote(group)}</span> : null}
               </p>
             ) : null}
@@ -112,7 +112,7 @@ function AttachmentsPanel({ entry, id }) {
               {group.entries.map((item) => (
                 <li key={item.name} className="min-w-0" data-testid="allowed-attachment">
                   <EquipmentThumb src={item.image_url} sizes={SMALL_TILE} />
-                  <p className="mt-1 tls-type-small font-semibold leading-snug text-white break-words">{item.name}</p>
+                  <p className="mt-1 tls-type-small font-semibold leading-snug text-white wrap-break-word">{item.name}</p>
                   <Notes entry={item} section={group} />
                 </li>
               ))}
@@ -170,7 +170,7 @@ export function AllowedEquipmentView({ data, title = "Erlaubte Ausrüstung", cla
         {categories.map((category, categoryIndex) => (
           <div key={category.label} data-testid="allowed-group">
             <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-white/10 pb-2 tls-type-card leading-tight text-white">
-              <span className="break-words">{category.label}</span>
+              <span className="wrap-break-word">{category.label}</span>
               <span className="font-sans tls-type-small font-semibold text-white/45 tabular-nums">{countText(allowedCount(category), "erlaubt", "erlaubt")}</span>
             </h3>
             <div className="mt-4 space-y-6">
@@ -182,7 +182,7 @@ export function AllowedEquipmentView({ data, title = "Erlaubte Ausrüstung", cla
               ))}
             </div>
             {nowhere && categoryIndex === lastWeapons ? (
-              <p className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-sm border border-warn/30 bg-warn/5 px-3 py-2 tls-type-small text-white/80 break-words"
+              <p className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-sm border border-warn/30 bg-warn/5 px-3 py-2 tls-type-small text-white/80 wrap-break-word"
                 data-testid="allowed-nowhere">
                 <span className="inline-flex items-center gap-1.5 tls-type-label text-warn">
                   <Ban className="h-3 w-3" aria-hidden="true" /> An keiner Waffe erlaubt

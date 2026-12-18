@@ -112,7 +112,7 @@ export default function AdminF1Page() {
                 onChange={(event) => updateFilterParams({ q: event.target.value })}
                 placeholder="Challenge, Slug oder Beschreibung suchen"
                 data-testid="f1-admin-search"
-                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none"
+                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-hidden"
               />
             </label>
             <select value={statusFilter} onChange={(event) => updateFilterParams({ status: event.target.value })} data-testid="f1-admin-status-filter" className="rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
@@ -141,7 +141,7 @@ export default function AdminF1Page() {
                 <Flag className="w-6 h-6 shrink-0 text-brand" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2"><StatusBadge status={c.status} /></div>
-                  <h3 className="tls-type-card [overflow-wrap:anywhere]">{c.title}</h3>
+                  <h3 className="tls-type-card wrap-anywhere">{c.title}</h3>
                   <div className="tls-type-small text-white/50">{c.track_count} Strecken · {c.participant_count} Fahrer</div>
                 </div>
               </div>

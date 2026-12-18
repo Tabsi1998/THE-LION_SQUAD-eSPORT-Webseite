@@ -164,10 +164,10 @@ export function FastLapQuickEntry({ challenge, track, times, guests, onGuestCrea
             placeholder="1:24,587"
             data-testid="fl-quick-time"
             aria-describedby="fl-quick-preview"
-            className={`w-full bg-black border rounded-sm px-4 py-3 tls-type-title tls-type-num text-center focus:outline-none ${correcting ? "border-warn/60" : "border-white/15 focus:border-brand"}`}
+            className={`w-full bg-black border rounded-sm px-4 py-3 tls-type-title tls-type-num text-center focus:outline-hidden ${correcting ? "border-warn/60" : "border-white/15 focus:border-brand"}`}
           />
         </label>
-        <div id="fl-quick-preview" className={`mt-1 min-h-[1.25rem] text-center tls-type-small tabular-nums ${preview.text && !preview.ok ? "text-warn" : "text-white/55"}`} aria-live="polite">
+        <div id="fl-quick-preview" className={`mt-1 min-h-5 text-center tls-type-small tabular-nums ${preview.text && !preview.ok ? "text-warn" : "text-white/55"}`} aria-live="polite">
           {correcting ? `Korrektur für ${last?.driverName || "die letzte Zeit"}${preview.ok ? ` · ${preview.text}` : ""}` : preview.ok ? `= ${preview.text}` : preview.text}
         </div>
 

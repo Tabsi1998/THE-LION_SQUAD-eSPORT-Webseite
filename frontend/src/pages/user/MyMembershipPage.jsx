@@ -60,7 +60,7 @@ export default function MyMembershipPage() {
         <LoadStaleNotice load={membership} className="mb-6" />
 
         {/* Status: Name, Nummer, Stand - die Überschrift der Gruppe steht darüber (Mein Bereich). */}
-        <div className="border border-honor/40 bg-gradient-to-br from-honor/15 via-honor/5 to-transparent rounded-sm p-6 md:p-8 relative overflow-hidden" data-testid="membership-status">
+        <div className="border border-honor/40 bg-linear-to-br from-honor/15 via-honor/5 to-transparent rounded-sm p-6 md:p-8 relative overflow-hidden" data-testid="membership-status">
           <div className="absolute -right-8 -top-8 opacity-10" aria-hidden="true"><Crown className="w-48 h-48 text-honor" /></div>
           <div className="relative">
             <h2 className="tls-wrap tls-type-section">{user?.display_name || user?.username}</h2>
@@ -718,7 +718,7 @@ function DirectoryCard() {
     e.preventDefault();
     save({ gamertag: form.gamertag, games: splitList(form.games), platforms: splitList(form.platforms), bio: form.bio }, "Eintrag gespeichert.");
   };
-  const inputClass = "w-full bg-[#0A0A0A] border border-white/10 focus:border-honor px-3 py-2 rounded-sm text-white tls-type-small focus:outline-none";
+  const inputClass = "w-full bg-[#0A0A0A] border border-white/10 focus:border-honor px-3 py-2 rounded-sm text-white tls-type-small focus:outline-hidden";
 
   return (
     <div className="mt-6 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="membership-directory-card">

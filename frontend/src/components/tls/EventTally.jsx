@@ -32,7 +32,7 @@ function DrinkButton({ drink, onTap, busy, flash, disabled }) {
       data-sold-out={stock.soldOut ? "true" : undefined} data-testid={`event-tally-drink-${drink.id}`} aria-busy={busy || undefined}>
       <DrinkImage src={drink.image_url} size={DRINK_IMAGE} testId={`event-tally-drink-image-${drink.id}`} />
       <span className="min-w-0 grow flex flex-col">
-        <span className="tls-type-card break-words">{drink.name}</span>
+        <span className="tls-type-card wrap-break-word">{drink.name}</span>
         <StockLeft hint={stock} className="tls-type-small" testId={`event-tally-drink-left-${drink.id}`} />
       </span>
       <span className="tls-type-small text-white/70 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
@@ -162,7 +162,7 @@ export function EventTally({ event, accessToken = "", now }) {
                 <div className={`relative overflow-hidden min-h-14 border border-white/10 rounded-sm px-3 py-2 flex items-center gap-3${stockHint(drink).soldOut ? " tally-tile--sold-out" : ""}`} data-testid={`event-tally-drink-${drink.id}`}>
                   <DrinkImage src={drink.image_url} size={DRINK_IMAGE} testId={`event-tally-drink-image-${drink.id}`} />
                   <span className="min-w-0 grow flex flex-col">
-                    <span className="tls-type-label text-white/85 break-words">{drink.name}</span>
+                    <span className="tls-type-label text-white/85 wrap-break-word">{drink.name}</span>
                     <StockLeft hint={stockHint(drink)} className="tls-type-small" testId={`event-tally-drink-left-${drink.id}`} />
                   </span>
                   <span className="tls-type-small text-white/60 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
@@ -200,7 +200,7 @@ export function EventTally({ event, accessToken = "", now }) {
               <li key={mark.id} className="flex items-center gap-3 px-3 py-2 min-w-0">
                 <DrinkImage src={mark.drink_image_url} size={MARK_IMAGE} />
                 <div className="min-w-0 grow">
-                  <div className="tls-type-small text-white/85 break-words">{mark.drink_name} · <span className="tabular-nums">{euro(mark.price_cents)}</span></div>
+                  <div className="tls-type-small text-white/85 wrap-break-word">{mark.drink_name} · <span className="tabular-nums">{euro(mark.price_cents)}</span></div>
                   <div className="tls-type-small text-quiet">{formatWhen(mark.created_at, { now: now || new Date() })}{mark.via_label ? ` · ${mark.via_label}` : ""}</div>
                 </div>
                 {mark.can_revoke ? (

@@ -1,7 +1,7 @@
 // Felder für die Admin-Formulare (#434): Beschriftung, Pflichtfeld-Stern, Eingabe, Auswahl und
 // Haken sehen überall gleich aus. Vorher hatte jede Seite ihre eigene Kopie davon.
 
-export const INPUT_CLASS = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white focus:outline-none disabled:opacity-50";
+export const INPUT_CLASS = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white focus:outline-hidden disabled:opacity-50";
 const LABEL_CLASS = "tls-type-label text-white/60 mb-1.5";
 
 export function RequiredMark() {

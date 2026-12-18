@@ -98,7 +98,7 @@ export default function TournamentStandingsPage() {
           <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
             <h1 className="tls-type-title"><ShortCaps>Rangliste</ShortCaps></h1>
             <div className="flex flex-wrap gap-2">
-              <PrintLink slug={t.slug || t.id} parts="tabelle" from="rangliste" accessToken={accessToken} testId="standings-print-link" className="!text-xs !py-2" />
+              <PrintLink slug={t.slug || t.id} parts="tabelle" from="rangliste" accessToken={accessToken} testId="standings-print-link" className="text-xs! py-2!" />
               {PUBLIC_RESULT_STATUSES.has(t.status) && (
                 <>
                   <a href={resultPdfUrl} target="_blank" rel="noreferrer" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">

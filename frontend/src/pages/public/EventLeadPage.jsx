@@ -243,7 +243,7 @@ export default function EventLeadPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <div className="tls-type-label text-brand">Anmeldungen & Einlass</div>
-            <h1 className="mt-1 tls-type-title [overflow-wrap:anywhere]">{event.name || "…"}</h1>
+            <h1 className="mt-1 tls-type-title wrap-anywhere">{event.name || "…"}</h1>
             {event.start_date ? <div className="mt-1 tls-type-small text-white/50"><When value={event.start_date} /></div> : null}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -258,7 +258,7 @@ export default function EventLeadPage() {
               </button>
             ) : null}
             {/* Druckansicht (#1283): Liste mit Kästchen, Begleitpersonen, Warteliste, Druckzeit und QR-Code. */}
-            <PrintLink scope="event" slug={event.slug || slug} parts="liste" testId="event-lead-print" className="!text-xs !py-2" />
+            <PrintLink scope="event" slug={event.slug || slug} parts="liste" testId="event-lead-print" className="text-xs! py-2!" />
             {/* CSV (#2127, EV16): die Liste des gewählten Filters - nur Name, Status und Plätze. */}
             <button type="button" disabled={exporting} onClick={exportCsv} className="tls-btn tls-btn--secondary inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-sm tls-type-label" data-testid="event-lead-csv">
               <Download className="w-4 h-4" /> CSV
@@ -267,7 +267,7 @@ export default function EventLeadPage() {
         </div>
 
         {/* Fest oben (Handy an der Tür): Zähler, Suche, Filter. */}
-        <div className="sticky top-16 md:top-20 z-30 -mx-4 sm:-mx-6 mt-4 border-b border-white/10 bg-[#0A0A0A]/95 px-4 sm:px-6 py-3 backdrop-blur-sm" data-testid="event-lead-bar">
+        <div className="sticky top-16 md:top-20 z-30 -mx-4 sm:-mx-6 mt-4 border-b border-white/10 bg-[#0A0A0A]/95 px-4 sm:px-6 py-3 backdrop-blur-xs" data-testid="event-lead-bar">
           <div className="flex items-baseline justify-between gap-3">
             <div className="tls-type-section" data-testid="event-lead-counter" aria-live="polite">{counterText(counts)}</div>
             <div className="text-right tls-type-small text-white/50">
@@ -278,7 +278,7 @@ export default function EventLeadPage() {
           <label className="mt-3 flex items-center gap-2 rounded-sm border border-white/15 bg-[#121212] px-3 focus-within:border-brand">
             <Search className="w-4 h-4 shrink-0 text-quiet" aria-hidden="true" />
             <span className="sr-only">Name suchen</span>
-            <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" autoComplete="off" className="min-h-[48px] w-full bg-transparent text-base text-white outline-none placeholder:text-quiet" data-testid="event-lead-search" />
+            <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" autoComplete="off" className="min-h-[48px] w-full bg-transparent text-base text-white outline-hidden placeholder:text-quiet" data-testid="event-lead-search" />
           </label>
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group" aria-label="Filter" data-testid="event-lead-filters">
             {LEAD_FILTERS.map(([key, label]) => (
@@ -296,7 +296,7 @@ export default function EventLeadPage() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-ok/35 bg-ok/5 px-4 py-3" role="status" data-testid="event-lead-free-hint">
                 <div className="min-w-0">
                   <div className="tls-type-small font-bold text-ok">{freeHint.text}</div>
-                  <div className="tls-type-small text-white/60 [overflow-wrap:anywhere]">{freeHint.next}</div>
+                  <div className="tls-type-small text-white/60 wrap-anywhere">{freeHint.next}</div>
                 </div>
                 {filter !== "waitlist" ? (
                   <button type="button" onClick={() => setFilter("waitlist")} className="tls-btn tls-btn--secondary min-h-[44px] shrink-0 px-3 py-2 rounded-sm tls-type-label" data-testid="event-lead-free-open">Zur Warteliste</button>
@@ -325,7 +325,7 @@ export default function EventLeadPage() {
             <MessageLog messages={data?.messages || []} />
           </div>
           <aside className="hidden lg:block" data-testid="event-lead-aside">
-            <div className="sticky top-[19rem]">
+            <div className="sticky top-76">
               {selected ? <Details row={selected} event={event} busy={busyId === selected.id} onChange={(payload) => change(selected, payload)} onStatus={(status) => changeStatus(selected, status)} onRename={(name) => renameWalkIn(selected, name)} onDelete={() => deleteWalkIn(selected)} onRemoveCompanion={(companion) => removeCompanion(selected, companion)} onAddCompanion={(name) => addCompanion(selected, name)} onUnlinkCompanion={(companion) => unlinkCompanion(selected, companion)} onClose={() => setSelectedId("")} /> : (
                 <div className="rounded-sm border border-dashed border-white/10 p-6 tls-type-small text-white/45">Tippe auf einen Namen für Details: Begleitpersonen, Notiz und Status.</div>
               )}
@@ -351,7 +351,7 @@ function RegistrationRow({ row, busy, selected, showStatus, undoable, onSelect, 
     <div className={`flex items-center gap-3 rounded-sm border p-3 ${selected ? "border-brand/60 bg-brand/5" : "border-white/10 bg-[#121212]"}`} data-testid={`event-lead-row-${row.id}`} data-status={row.status}>
       <button type="button" onClick={onSelect} aria-expanded={selected} className="min-w-0 flex-1 text-left" data-testid={`event-lead-name-${row.id}`}>
         <span className="flex items-center gap-2">
-          {here ? <Check className="w-4 h-4 shrink-0 text-[color:var(--tls-success)]" aria-label="da" /> : null}
+          {here ? <Check className="w-4 h-4 shrink-0 text-(--tls-success)" aria-label="da" /> : null}
           <span className="tls-wrap block tls-type-body font-bold text-white">{row.display_name}</span>
         </span>
         {sub ? <span className="tls-wrap mt-0.5 block tls-type-small text-white/55">{sub}</span> : null}
@@ -429,7 +429,7 @@ function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onR
     <div className="rounded-sm border border-white/10 bg-[#121212] p-4" data-testid="event-lead-details">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="tls-type-card text-white [overflow-wrap:anywhere]">{row.display_name}</div>
+          <div className="tls-type-card text-white wrap-anywhere">{row.display_name}</div>
           {row.email_masked ? <div className="tls-type-small text-white/45" data-testid="event-lead-mail">{row.email_masked}</div> : null}
           {row.walk_in ? <div className="tls-type-small text-white/45" data-testid="event-lead-walkin-note">An der Tür eingetragen, ohne Konto und ohne Preis.</div> : null}
         </div>
@@ -483,7 +483,7 @@ function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onR
         {notes?.note ? (
           <div>
             <dt className="text-white/50">Notiz der Person</dt>
-            <dd className="mt-0.5 whitespace-pre-line text-white/80 [overflow-wrap:anywhere]">{notes.note}</dd>
+            <dd className="mt-0.5 whitespace-pre-line text-white/80 wrap-anywhere">{notes.note}</dd>
           </div>
         ) : null}
       </dl>
@@ -548,12 +548,12 @@ function MessageDialog({ event, recipients, onClose, onSent }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 print:hidden" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="event-lead-message-title" data-testid="event-lead-message">
+    <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 print:hidden" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="event-lead-message-title" data-testid="event-lead-message">
       <div className="w-full max-w-lg rounded-t-lg sm:rounded-sm border border-white/10 bg-[#121212] p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="tls-type-label text-brand">Nachricht an alle Angemeldeten</div>
-            <h2 id="event-lead-message-title" className="mt-1 tls-type-section [overflow-wrap:anywhere]">{event.name}</h2>
+            <h2 id="event-lead-message-title" className="mt-1 tls-type-section wrap-anywhere">{event.name}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="tls-btn tls-btn--quiet shrink-0 p-2 rounded-sm"><X className="w-4 h-4" /></button>
         </div>
@@ -578,7 +578,7 @@ function MessageDialog({ event, recipients, onClose, onSent }) {
         ) : (
           <>
             <p className="mt-4 tls-type-small text-white/80" data-testid="event-lead-message-confirm">Wirklich an <strong>{recipients} {recipients === 1 ? "Person" : "Personen"}</strong> senden? Das lässt sich nicht zurückholen.</p>
-            <blockquote className="mt-3 whitespace-pre-line border-l-2 border-brand pl-3 tls-type-small text-white/70 [overflow-wrap:anywhere]">{trimmed}</blockquote>
+            <blockquote className="mt-3 whitespace-pre-line border-l-2 border-brand pl-3 tls-type-small text-white/70 wrap-anywhere">{trimmed}</blockquote>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" disabled={sending} onClick={() => setStep("write")} className="tls-btn tls-btn--quiet min-h-[44px] px-4 py-2 rounded-sm tls-type-label">Zurück</button>
               <button type="button" disabled={sending} onClick={send} className="tls-btn tls-btn--primary min-h-[44px] px-4 py-2 rounded-sm tls-type-label" data-testid="event-lead-message-send">{sending ? "Wird gesendet …" : `An ${recipients} senden`}</button>
@@ -624,12 +624,12 @@ function WalkInDialog({ event, rows, onClose, onAdded }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 print:hidden" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="event-lead-walkin-title" data-testid="event-lead-walkin">
+    <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 print:hidden" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="event-lead-walkin-title" data-testid="event-lead-walkin">
       <form onSubmit={submit} className="w-full max-w-lg rounded-t-lg sm:rounded-sm border border-white/10 bg-[#121212] p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="tls-type-small font-bold text-brand">Person an der Tür hinzufügen</div>
-            <h2 id="event-lead-walkin-title" className="mt-1 tls-type-section [overflow-wrap:anywhere]">{event.name}</h2>
+            <h2 id="event-lead-walkin-title" className="mt-1 tls-type-section wrap-anywhere">{event.name}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="tls-btn tls-btn--quiet shrink-0 p-2 rounded-sm"><X className="w-4 h-4" /></button>
         </div>
@@ -663,7 +663,7 @@ function MessageLog({ messages }) {
         {messages.map((message) => (
           <li key={message.id} className="rounded-sm border border-white/10 bg-[#121212] p-3">
             <div className="tls-type-small text-white/45"><When value={message.created_at} /> · {message.actor_name || "Turnierleitung"} · an {message.recipient_count}</div>
-            <div className="mt-1 whitespace-pre-line tls-type-small text-white/80 [overflow-wrap:anywhere]">{message.text}</div>
+            <div className="mt-1 whitespace-pre-line tls-type-small text-white/80 wrap-anywhere">{message.text}</div>
           </li>
         ))}
       </ul>

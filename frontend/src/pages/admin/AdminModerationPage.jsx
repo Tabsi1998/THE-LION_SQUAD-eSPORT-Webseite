@@ -117,7 +117,7 @@ function PeopleTab({ initialPerson = null }) {
           <ul className="divide-y divide-white/5">
             {people.map((row) => (
               <li key={row.user_id}>
-                <button type="button" onClick={() => setSelected(row.user_id)} data-testid={`people-row-${row.user.username}`} className={`w-full text-left py-2 px-2 rounded-sm ${selected === row.user_id ? "bg-brand/10" : "hover:bg-white/[0.03]"}`}>
+                <button type="button" onClick={() => setSelected(row.user_id)} data-testid={`people-row-${row.user.username}`} className={`w-full text-left py-2 px-2 rounded-sm ${selected === row.user_id ? "bg-brand/10" : "hover:bg-white/3"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold tls-type-small tls-wrap">{row.user.display_name || row.user.username}</span>
                     {row.open_appeal && <span className="tls-type-label text-warn">Einspruch</span>}
@@ -352,7 +352,7 @@ function ItemsTab() {
             <div className="flex flex-wrap justify-between gap-3">
               <div className="min-w-0">
                 <div className="tls-type-label text-warn">{item.kind_label || "Nachricht"}{ITEM_STATE_LABEL[item.state] ? ` · ${ITEM_STATE_LABEL[item.state]}` : ""} · {item.action === "hold" ? "zurückgehalten" : "markiert"}</div>
-                <div className="mt-1 tls-type-small text-white/80 whitespace-pre-wrap break-words">{item.excerpt}</div>
+                <div className="mt-1 tls-type-small text-white/80 whitespace-pre-wrap wrap-break-word">{item.excerpt}</div>
                 <div className="mt-2 tls-type-small text-quiet">
                   {item.user?.display_name || item.user?.username || GONE_ACCOUNT}{item.user?.username ? ` (@${item.user.username})` : ""} · Treffer: {(item.matched || []).join(", ")} · {item.created_at && formatWhen(item.created_at)}
                   {item.note ? ` · Notiz: ${item.note}` : ""}
@@ -456,7 +456,7 @@ function WordFilterTab() {
 
       <form onSubmit={add} className="border border-white/10 bg-[#121212] rounded-sm p-4 grid sm:grid-cols-[1fr_auto_1fr_auto] gap-2 items-end" data-testid="word-filter-form">
         <label className="block tls-type-label text-white/65">Wort oder Wendung
-          <input value={term} onChange={(e) => setTerm(e.target.value)} maxLength={60} data-testid="word-filter-term" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-none" />
+          <input value={term} onChange={(e) => setTerm(e.target.value)} maxLength={60} data-testid="word-filter-term" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-hidden" />
         </label>
         <label className="block tls-type-label text-white/65">Wirkung
           <select value={action} onChange={(e) => setAction(e.target.value)} data-testid="word-filter-action" className="mt-1 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal">
@@ -465,7 +465,7 @@ function WordFilterTab() {
           </select>
         </label>
         <label className="block tls-type-label text-white/65">Notiz (optional)
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} data-testid="word-filter-note" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-none" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} data-testid="word-filter-note" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-hidden" />
         </label>
         <button type="submit" disabled={busy || !term.trim()} data-testid="word-filter-add" className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-50"><Plus className="w-3.5 h-3.5" /> Eintragen</button>
       </form>
@@ -500,7 +500,7 @@ function WordFilterTab() {
           <button type="button" onClick={exportList} data-testid="word-filter-export" className="px-3 py-2 border border-white/15 text-white/80 rounded-sm tls-type-label inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> Export (JSON)</button>
           <span className="tls-type-small text-white/45">Für ein Backup oder den zweiten Verein.</span>
         </div>
-        <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={4} placeholder='{"entries": [{"term": "…", "action": "hold"}]}' data-testid="word-filter-import-text" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white text-xs font-mono focus:outline-none focus:border-brand" />
+        <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={4} placeholder='{"entries": [{"term": "…", "action": "hold"}]}' data-testid="word-filter-import-text" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white text-xs font-mono focus:outline-hidden focus:border-brand" />
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || !importText.trim()} onClick={() => importList(false)} data-testid="word-filter-import" className="px-3 py-2 border border-brand/40 text-brand rounded-sm tls-type-label inline-flex items-center gap-1 disabled:opacity-50"><Upload className="w-3.5 h-3.5" /> Einträge übernehmen</button>
           <button type="button" disabled={busy || !importText.trim()} onClick={() => { if (window.confirm("Die ganze Liste durch den Import ersetzen?")) importList(true); }} data-testid="word-filter-import-replace" className="px-3 py-2 border border-live/40 text-live rounded-sm tls-type-label disabled:opacity-50">Liste ersetzen</button>

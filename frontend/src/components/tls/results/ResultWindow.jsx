@@ -160,7 +160,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-end xl:items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end xl:items-center justify-center bg-black/70 backdrop-blur-xs"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}
       data-testid={`${testId}-backdrop`}
     >
@@ -172,7 +172,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
         aria-label={correcting ? "Ergebnis korrigieren" : "Ergebnis eintragen"}
         data-testid={testId}
         data-kind={kind}
-        className="w-full xl:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-xl xl:rounded-xl border border-white/10 bg-[#0F0F10] shadow-2xl shadow-black/60 outline-none"
+        className="w-full xl:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-xl xl:rounded-xl border border-white/10 bg-[#0F0F10] shadow-2xl shadow-black/60 outline-hidden"
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0F0F10] px-4 py-3">
           <div className="min-w-0">

@@ -61,7 +61,7 @@ const ALLOWED = [
   { file: "components/tls/NewsLead.jsx", needle: "line-clamp-3\">{news.excerpt}", why: "Vorschau: Anriss der News" },
   { file: "components/tls/NewsTextCard.jsx", needle: "line-clamp-4 ${SENTENCE_SIZE", why: "Vorschau: Satz aus der News auf der Bild-Fläche" },
   { file: "components/tls/NotificationRow.jsx", needle: "truncate\" data-testid={`${testIdPrefix}-preview-", why: "Vorschau: Text der Benachrichtigung" },
-  { file: "components/tls/UserMenu.jsx", needle: "max-w-[10rem] truncate", why: "eigener Name im Kopf: einzeilig, ganz im title, im aria-label und im Menü" },
+  { file: "components/tls/UserMenu.jsx", needle: "max-w-40 truncate", why: "eigener Name im Kopf: einzeilig, ganz im title, im aria-label und im Menü" },
   { file: "components/tls/EventRecap.jsx", needle: "line-clamp-2\">{recap.report.excerpt}", why: "Vorschau: Anriss des Berichts" },
   { file: "components/tls/LiveStreamSlider.jsx", needle: "line-clamp-2 font-semibold text-white\" title={activeStream.title", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
   { file: "components/tls/LiveStreamSlider.jsx", needle: "truncate tls-type-small text-white/50\" title={stream.title", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },

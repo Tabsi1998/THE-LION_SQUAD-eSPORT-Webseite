@@ -169,7 +169,7 @@ function TemplateEditor({ template, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur p-4 overflow-y-auto" data-testid="tpl-editor">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-4 overflow-y-auto" data-testid="tpl-editor">
       <div className="bg-[#121212] border border-white/10 rounded-sm w-full max-w-5xl mx-auto my-6 p-6">
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>

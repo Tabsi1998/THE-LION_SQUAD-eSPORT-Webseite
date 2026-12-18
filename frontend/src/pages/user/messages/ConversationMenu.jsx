@@ -11,7 +11,7 @@ import { motionTransition } from "@/lib/motion";
 // Eintrag; im Menü Pfeiltasten, Pos1/Ende, Esc schließt und gibt den Fokus an den Knopf zurück, ein Tipp daneben
 // schließt. Es wächst aus der Ecke des Knopfs (oben rechts) und blendet ein; mit „Bewegung reduzieren“ blendet es nur.
 
-const itemClass = "tls-chat-menu-item w-full min-h-11 md:min-h-0 flex items-center gap-2.5 px-3 py-3 md:py-2.5 text-left tls-type-label transition-colors duration-fast ease-tls focus:outline-none";
+const itemClass = "tls-chat-menu-item w-full min-h-11 md:min-h-0 flex items-center gap-2.5 px-3 py-3 md:py-2.5 text-left tls-type-label transition-colors duration-fast ease-tls focus:outline-hidden";
 
 export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock }) {
   const [open, setOpen] = useState(false);
@@ -126,7 +126,7 @@ export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock })
                 exit={{ opacity: 0, scale: 0.98, y: -2 }}
                 transition={motionTransition("fast")}
                 style={{ transformOrigin: "top right" }}
-                className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] border border-white/10 bg-[#0F0F10] rounded-sm shadow-2xl shadow-black/70 overflow-hidden z-[70] py-1"
+                className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] border border-white/10 bg-[#0F0F10] rounded-sm shadow-2xl shadow-black/70 overflow-hidden z-70 py-1"
               >
                 <button type="button" role="menuitem" tabIndex={-1} onClick={() => pick(onReport)} data-testid="conversation-report" className={`${itemClass} text-white/85 hover:bg-white/5 focus-visible:bg-white/5`}>
                   <Flag className="w-4 h-4 shrink-0 text-warn" aria-hidden="true" /> Benutzer melden

@@ -11,7 +11,7 @@ const RHYTHMS = [
 ];
 const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-const field = "w-full min-h-11 bg-[#050505] border border-white/15 rounded-sm px-3 text-white focus:outline-none focus:border-brand";
+const field = "w-full min-h-11 bg-[#050505] border border-white/15 rounded-sm px-3 text-white focus:outline-hidden focus:border-brand";
 
 export function DigestSection() {
   const [draft, setDraft] = useState(null);
@@ -101,7 +101,7 @@ export function DigestSection() {
         <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="tls-type-label">Vorschau</div>
-            <div className="tls-type-small text-white/50 break-words" data-testid="digest-preview-subject">{preview?.subject || "Betreff folgt …"}</div>
+            <div className="tls-type-small text-white/50 wrap-break-word" data-testid="digest-preview-subject">{preview?.subject || "Betreff folgt …"}</div>
           </div>
           <button type="button" onClick={loadPreview} className="min-h-11 px-3 border border-white/15 rounded-sm tls-type-label text-white/60 hover:text-white">Neu laden</button>
         </div>
@@ -109,9 +109,9 @@ export function DigestSection() {
           <div className="p-4 tls-type-small text-white/60" role="alert">Die Vorschau lässt sich gerade nicht laden.</div>
         ) : preview?.html ? (
           // Ohne Skripte und ohne Formulare - nur ansehen. Die Links zeigen auf die echte Website.
-          <iframe title="Vorschau der Sammel-Mail" sandbox="" srcDoc={preview.html} className="w-full h-[42rem] bg-white" data-testid="digest-preview-frame" />
+          <iframe title="Vorschau der Sammel-Mail" sandbox="" srcDoc={preview.html} className="w-full h-168 bg-white" data-testid="digest-preview-frame" />
         ) : (
-          <div className="h-64 motion-safe:animate-pulse bg-white/[0.03]" aria-hidden="true" />
+          <div className="h-64 motion-safe:animate-pulse bg-white/3" aria-hidden="true" />
         )}
       </div>
     </div>

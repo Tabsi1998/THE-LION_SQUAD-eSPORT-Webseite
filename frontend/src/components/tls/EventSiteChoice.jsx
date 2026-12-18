@@ -44,7 +44,7 @@ export function EventSiteChoice({ event, skipped = [], onChange, testId = "event
         return (
           <label key={site.key} className={`flex min-h-11 items-center gap-2 tls-type-small py-1 ${last ? "opacity-70" : ""}`}>
             <input type="checkbox" checked={on} disabled={last || disabled} onChange={(ev) => toggle(site.key, ev.target.checked)} data-testid={`${testId}-${site.key}`} />
-            <span className="min-w-0 break-words">
+            <span className="min-w-0 wrap-break-word">
               <span className="font-bold text-white">{siteLabel(site, index)}</span>
               {siteTimeLine(site) ? <span className="text-white/50"> · {siteTimeLine(site)}</span> : null}
             </span>

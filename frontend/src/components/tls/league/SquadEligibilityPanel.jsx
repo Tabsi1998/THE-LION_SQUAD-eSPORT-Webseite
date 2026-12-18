@@ -28,7 +28,7 @@ function PlayerLine({ player }) {
         <span className={`${nameWrapClass(player.name)} font-semibold text-white`}><BreakableName>{player.name}</BreakableName></span>
         <span className={player.ok ? "tls-type-small text-white/50" : "tls-type-small text-warn"}>{ELIGIBILITY_LABELS[player.state] || player.state}{player.ok && ageLabel(player.age) ? ` · ${ageLabel(player.age)}` : ""}</span>
       </div>
-      {!player.ok && player.reason ? <p className="mt-0.5 pl-5 tls-type-small text-white/60 [overflow-wrap:anywhere]">{player.reason}</p> : null}
+      {!player.ok && player.reason ? <p className="mt-0.5 pl-5 tls-type-small text-white/60 wrap-anywhere">{player.reason}</p> : null}
     </li>
   );
 }
@@ -50,7 +50,7 @@ function Transfers({ rows, teamId, squadId, canEdit, onChanged }) {
       <ul className="mt-1 space-y-1 tls-type-small">
         {rows.map((row) => (
           <li key={row.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2" data-testid={`squad-transfer-${row.id}`} data-status={row.status}>
-            <span className="min-w-0 text-white/80 [overflow-wrap:anywhere]">{row.user_name}: {TRANSFER_LABELS[row.status] || row.status}{row.reason ? ` („${row.reason}“)` : ""}</span>
+            <span className="min-w-0 text-white/80 wrap-anywhere">{row.user_name}: {TRANSFER_LABELS[row.status] || row.status}{row.reason ? ` („${row.reason}“)` : ""}</span>
             {row.status === "pending" && canEdit ? (
               <button type="button" onClick={() => withdraw(row)} className="tls-btn tls-btn--quiet min-h-[40px] rounded-sm px-3 py-1.5 tls-type-label" data-testid={`squad-transfer-withdraw-${row.id}`}>
                 Zurückziehen
@@ -88,7 +88,7 @@ function Candidates({ rows, rules, teamId, squadId, transfers, onChanged }) {
         <div data-testid="squad-candidates-later">
           <p className="tls-type-small font-bold text-white/55">Aufnehmbar, spielen erst mit der fehlenden Angabe</p>
           <ul className="mt-1 space-y-1 tls-type-small">
-            {later.map((row) => <li key={row.id} className="min-w-0 text-white/70 [overflow-wrap:anywhere]" data-testid={`squad-candidate-${row.id}`}>{row.name}: {row.reason}</li>)}
+            {later.map((row) => <li key={row.id} className="min-w-0 text-white/70 wrap-anywhere" data-testid={`squad-candidate-${row.id}`}>{row.name}: {row.reason}</li>)}
           </ul>
         </div>
       ) : null}
@@ -98,7 +98,7 @@ function Candidates({ rows, rules, teamId, squadId, transfers, onChanged }) {
           <ul className="mt-1 space-y-1.5 tls-type-small">
             {movers.map((row) => (
               <li key={row.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2" data-testid={`squad-candidate-${row.id}`}>
-                <span className="min-w-0 text-white/80 [overflow-wrap:anywhere]">{row.name}: {row.reason}</span>
+                <span className="min-w-0 text-white/80 wrap-anywhere">{row.name}: {row.reason}</span>
                 {open.has(row.id) ? <span className="tls-type-small text-white/50">Antrag läuft</span> : (
                   <button type="button" disabled={!rules.transfer_open || busy === row.id} onClick={() => ask(row)} title={rules.transfer_open ? undefined : "Das Transferfenster ist gerade zu."}
                     className="tls-btn tls-btn--secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50" data-testid={`squad-transfer-ask-${row.id}`}>
@@ -108,7 +108,7 @@ function Candidates({ rows, rules, teamId, squadId, transfers, onChanged }) {
               </li>
             ))}
             {blocked.map((row) => (
-              <li key={row.id} className="min-w-0 text-white/70 [overflow-wrap:anywhere]" data-testid={`squad-candidate-${row.id}`}>{row.name}: {row.reason}</li>
+              <li key={row.id} className="min-w-0 text-white/70 wrap-anywhere" data-testid={`squad-candidate-${row.id}`}>{row.name}: {row.reason}</li>
             ))}
           </ul>
         </div>
@@ -136,7 +136,7 @@ export function SquadEligibilityPanel({ teamId, squad }) {
   // Regelwerk (#2269): Verlangt eine neue Fassung die Zustimmung, bleibt das nicht hinter dem zugeklappten Bereich verborgen.
   const consentOpen = seasons.some((season) => rulesConsentState(season.rules_doc) === "open");
   return (
-    <details className="group mt-3 rounded-sm border border-white/10 bg-white/[0.02]" data-testid={`squad-eligibility-${squad.id}`} open={blocked > 0 || consentOpen}>
+    <details className="group mt-3 rounded-sm border border-white/10 bg-white/2" data-testid={`squad-eligibility-${squad.id}`} open={blocked > 0 || consentOpen}>
       <summary className="tls-hit flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 py-2 tls-type-label text-brand [&::-webkit-details-marker]:hidden">
         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">
@@ -151,7 +151,7 @@ export function SquadEligibilityPanel({ teamId, squad }) {
             {/* Regelwerk (#2269): gültige Fassung und der Stand der Zustimmung dieses Co-Teams. */}
             {season.rules_doc ? <LeagueRulesNote rules={season.rules_doc} testId={`squad-rules-${season.season_id}`} /> : null}
             <ul className="space-y-0.5 tls-type-small text-white/60">
-              {rulesLines(season.rules).map((line) => <li key={line} className="[overflow-wrap:anywhere]">{line}</li>)}
+              {rulesLines(season.rules).map((line) => <li key={line} className="wrap-anywhere">{line}</li>)}
             </ul>
             <ul className="divide-y divide-white/5">
               {season.players.map((player) => <PlayerLine key={player.id} player={player} />)}

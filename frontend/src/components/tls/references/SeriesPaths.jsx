@@ -35,8 +35,8 @@ function LineageCard({ item }) {
     <>
       <div className="flex items-start gap-3 md:gap-3.5 min-w-0">
         <div className="flex-1 flex flex-col gap-1 min-w-0">
-          <div className="tls-type-label md:tracking-[0.16em] text-quiet break-words">{kind}</div>
-          <div className="tls-type-card leading-[1.2] break-words [overflow-wrap:anywhere]" data-testid="references-lineage-title">{lineage.title}</div>
+          <div className="tls-type-label md:tracking-[0.16em] text-quiet wrap-break-word">{kind}</div>
+          <div className="tls-type-card leading-[1.2] wrap-break-word wrap-anywhere" data-testid="references-lineage-title">{lineage.title}</div>
           {/* #1934: veranstaltender Partner des Vereins */}
           <PartnerHostBadge partner={lineage.organizers?.[0]} className="mt-1" />
         </div>
@@ -51,7 +51,7 @@ function LineageCard({ item }) {
       </div>
     </>
   );
-  const className = "tls-ref-lift min-w-0 flex flex-col gap-3.5 md:gap-[22px] p-[18px] md:p-[22px] bg-surface-1 border border-white/[0.08] rounded-[10px] text-white no-underline";
+  const className = "tls-ref-lift min-w-0 flex flex-col gap-3.5 md:gap-[22px] p-[18px] md:p-[22px] bg-surface-1 border border-white/8 rounded-[10px] text-white no-underline";
   if (!path.target) return <div className={className} data-testid={`references-lineage-${lineage.slug}`}>{card}</div>;
   return <Link to={seriesAddress(lineage, path.target)} className={className} data-testid={`references-lineage-${lineage.slug}`}>{card}</Link>;
 }
@@ -65,13 +65,13 @@ function Step({ step, kind }) {
       data-current={step.current ? "true" : undefined}
       data-note={step.note || undefined}
       aria-current={step.current ? "step" : undefined}
-      className={`min-w-0 flex flex-col gap-1 md:gap-1.5 p-2.5 md:p-3 rounded-lg border ${step.current ? "bg-brand/[0.08] border-brand/45" : "bg-surface-2 border-white/[0.07]"}`}
+      className={`min-w-0 flex flex-col gap-1 md:gap-1.5 p-2.5 md:p-3 rounded-lg border ${step.current ? "bg-brand/8 border-brand/45" : "bg-surface-2 border-white/[0.07]"}`}
     >
-      <div className="tls-type-small text-zinc-400 break-words [overflow-wrap:anywhere]">{step.season}</div>
-      <div className="font-bold tls-type-small text-white break-words [overflow-wrap:anywhere]">{step.tier || (kind === "team_league" ? "Liga" : "Gesamt")}</div>
+      <div className="tls-type-small text-zinc-400 wrap-break-word wrap-anywhere">{step.season}</div>
+      <div className="font-bold tls-type-small text-white wrap-break-word wrap-anywhere">{step.tier || (kind === "team_league" ? "Liga" : "Gesamt")}</div>
       <div className="flex flex-col md:flex-row md:flex-wrap md:items-baseline gap-1 md:gap-x-1.5">
         <span className={`tls-type-section tls-type-num leading-none ${placeTone}`} title={step.club?.of ? `${place}. von ${step.club.of}` : undefined}>{place ? `${place}.` : "–"}</span>
-        {step.note && <span className={`tls-type-label md:tracking-[0.08em] break-words [overflow-wrap:anywhere] ${NOTE_TONES[step.note] || "text-zinc-400"}`}>{step.note}</span>}
+        {step.note && <span className={`tls-type-label md:tracking-[0.08em] wrap-break-word wrap-anywhere ${NOTE_TONES[step.note] || "text-zinc-400"}`}>{step.note}</span>}
       </div>
     </li>
   );

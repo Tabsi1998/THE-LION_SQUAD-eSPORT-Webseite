@@ -9,7 +9,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { api } from "@/lib/api";
 import { CROSSPLAY_OPTIONS, INPUT_DEVICE_OPTIONS, platformShort } from "@/lib/leaguePlatform";
 
-const BOX = "rounded-sm border px-3 py-2 tls-type-small [overflow-wrap:anywhere]";
+const BOX = "rounded-sm border px-3 py-2 tls-type-small wrap-anywhere";
 
 /** Die Plattformen eines Felds zum Anhaken, in der Reihenfolge des Spiels - geteilt mit dem Liga-N-Blatt. */
 export function PlatformChoices({ field, value = [], onChange, testId, disabled }) {
@@ -65,7 +65,7 @@ export function SeasonPlatformSection({ seasonId, form, set, id, version }) {
         </p>
       ) : null}
       {!fields.length ? (
-        <p className={`${BOX} border-white/10 bg-white/[0.03] text-white/70`} data-testid="season-platform-no-field">
+        <p className={`${BOX} border-white/10 bg-white/3 text-white/70`} data-testid="season-platform-no-field">
           {state.game?.name || "Das Spiel"} hat kein Spiel-ID-Feld mit Auswahl. Lege in der Spielverwaltung unter „Spiel-IDs“ ein Feld wie „Plattform“ mit
           den Auswahlwerten an – dann lassen sich hier Plattformen eingrenzen. Crossplay und Eingabegerät gehen auch ohne.
         </p>
@@ -101,7 +101,7 @@ export function SeasonPlatformSection({ seasonId, form, set, id, version }) {
             {state.divisions.map((row) => (
               <li key={row.id} className="flex min-w-0 flex-wrap gap-x-2" data-testid={`season-platform-division-${row.id}`}>
                 <span className="font-bold text-white">{row.label}</span>
-                <span className="min-w-0 [overflow-wrap:anywhere]">{platformShort(row.effective)}</span>
+                <span className="min-w-0 wrap-anywhere">{platformShort(row.effective)}</span>
                 <span className="tls-type-small text-white/45">{Object.keys(row.overrides || {}).length ? "weicht ab" : "wie Season"}</span>
               </li>
             ))}

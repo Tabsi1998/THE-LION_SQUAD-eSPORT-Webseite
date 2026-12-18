@@ -30,7 +30,7 @@ const TOASTS = {
 };
 
 const MAX_AWARDS = 10;
-const INPUT_CLASS = "w-full min-w-0 bg-[#0A0A0A] border border-white/10 px-3 py-2 text-sm rounded-sm focus:border-brand/60 outline-none";
+const INPUT_CLASS = "w-full min-w-0 bg-[#0A0A0A] border border-white/10 px-3 py-2 text-sm rounded-sm focus:border-brand/60 outline-hidden";
 const EMPTY_AWARD = { title: "", name: "" };
 
 export function NewsDraftButton({ kind, id, finished, allowed, withAwards = false, className = "" }) {

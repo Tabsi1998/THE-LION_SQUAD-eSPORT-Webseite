@@ -21,7 +21,7 @@ export const QUICK_LINKS = [
 
 // Taste wie in der Bilder-Übernahme (ResultImageImport).
 const KBD = "px-1 py-px rounded-[3px] border border-white/15 bg-white/5 font-sans tls-type-small text-white/60";
-export const SEARCH_INPUT_CLASS = "min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35";
+export const SEARCH_INPUT_CLASS = "min-w-0 flex-1 bg-transparent text-base text-white outline-hidden placeholder:text-white/35";
 export const SEARCH_PLACEHOLDER = "Seiten, Turniere, News, Spieler suchen";
 
 /** Tippt jemand gerade in ein Feld? Dann gehören `/` und Strg+K dem Feld (#1237) - im Text-Editor ist Strg+K ein Link. */
@@ -87,7 +87,7 @@ function preload() {
 /** Fenster der Suche: Hintergrund, Fläche, Zeile mit Suchfeld und Schließen, Inhalt, Tasten-Zeile am PC. */
 export function SearchFrame({ panelRef, onClose, input, shortcut, busy = false, children }) {
   return (
-    <div className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm px-3 py-4 sm:py-10" role="dialog" aria-modal="true" aria-label="Website durchsuchen" aria-busy={busy || undefined}>
+    <div className="fixed inset-0 z-120 bg-black/75 backdrop-blur-xs px-3 py-4 sm:py-10" role="dialog" aria-modal="true" aria-label="Website durchsuchen" aria-busy={busy || undefined}>
       {/* Klick daneben schließt - nur für die Maus; Tastatur und Vorleseprogramm nehmen Escape oder „Schließen“. */}
       <div className="absolute inset-0 cursor-default" aria-hidden="true" onClick={onClose} data-testid="global-search-backdrop" />
       <div ref={panelRef} className="relative mx-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A] shadow-2xl shadow-black/80">
@@ -141,7 +141,7 @@ export function SearchIdle({ recent, onPick, onForget, onClear, onNavigate }) {
             key={to}
             to={to}
             onClick={onNavigate}
-            className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-4 text-center tls-type-label text-white/70 transition hover:border-brand/45 hover:text-brand"
+            className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/3 px-3 py-4 text-center tls-type-label text-white/70 transition hover:border-brand/45 hover:text-brand"
           >
             <Icon className="h-4 w-4" />
             {label}

@@ -83,7 +83,7 @@ export default function EsportsOverviewPage() {
     <PublicLayout>
       <section className="relative overflow-hidden border-b border-white/10">
         <LazyImg src={heroImage} priority alt="" sizes="100vw" className="absolute inset-0 h-full w-full object-cover opacity-35" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/55 via-[#0A0A0A]/80 to-[#0A0A0A]" />
+        <div className="absolute inset-0 bg-linear-to-b from-[#0A0A0A]/55 via-[#0A0A0A]/80 to-[#0A0A0A]" />
         <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[minmax(0,1fr)_360px] md:py-20 lg:px-8">
           <div className="max-w-3xl self-end">
             <span className="tls-type-label text-brand">THE LION SQUAD - eSPORTS</span>
@@ -170,7 +170,7 @@ function activitySort(a, b) {
 
 function StatCard({ icon: Icon, label, value }) {
   return (
-    <div className="rounded-sm border border-white/10 bg-[#0A0A0A]/75 p-4 backdrop-blur">
+    <div className="rounded-sm border border-white/10 bg-[#0A0A0A]/75 p-4 backdrop-blur-sm">
       <Icon className="h-5 w-5 text-brand" />
       <div className="mt-3 tls-type-title tls-type-num text-white">{value}</div>
       <div className="mt-1 tls-type-label text-white/45">{label}</div>
@@ -230,7 +230,7 @@ function ActivityCard({ item, index = 0 }) {
     <Link to={item.href} className="tls-card tls-reveal-item group overflow-hidden rounded-sm border border-white/10 bg-[#121212]">
       <div className="relative aspect-video overflow-hidden">
         <LazyImg src={image} priority={index < 2} alt={item.title} sizes="(min-width: 1024px) 33vw, 100vw" className="absolute inset-0 h-full w-full object-cover opacity-45 tls-card__media group-hover:opacity-65" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/45 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-[#0A0A0A] via-[#0A0A0A]/45 to-transparent" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <span className="rounded-sm border border-white/15 bg-black/45 px-2 py-1 tls-type-label text-white/75">{item.label}</span>
           <PhaseBadge phase={item.public_phase} status={item.status} />
@@ -251,7 +251,7 @@ function CompactList({ title, items, empty, action }) {
       <SectionHeader eyebrow="Bereich" title={title} action={action} />
       <div className="divide-y divide-white/5 overflow-hidden rounded-sm border border-white/10 bg-[#121212]">
         {items.length ? items.map((item) => (
-          <Link key={`${item.kind}-${item.id}`} to={item.href} className="group flex items-center gap-4 p-4 transition hover:bg-white/[0.03]">
+          <Link key={`${item.kind}-${item.id}`} to={item.href} className="group flex items-center gap-4 p-4 transition hover:bg-white/3">
             <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A]">
               {item.banner_url || item.game?.cover_url ? (
                 <LazyImg src={item.banner_url || item.game?.cover_url} alt="" sizes="5rem" className="h-full w-full object-cover opacity-70 transition group-hover:scale-105" />

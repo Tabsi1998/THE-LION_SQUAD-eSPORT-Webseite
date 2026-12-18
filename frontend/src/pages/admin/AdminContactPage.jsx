@@ -262,12 +262,12 @@ export default function AdminContactPage() {
               <span className={`tls-type-label px-2 py-1 rounded-sm border ${s.c}`} data-testid="contact-detail-status">{s.l}</span>
               <span className="tls-type-label px-2 py-1 rounded-sm border border-white/10 text-white/60" data-testid="contact-detail-topic">{wordFor(topics, active.topic, "–")}</span>
             </div>
-            <h1 className="tls-type-title mb-3 break-words">{active.subject}</h1>
-            <div className="tls-type-small text-white/60 mb-4 break-words">
+            <h1 className="tls-type-title mb-3 wrap-break-word">{active.subject}</h1>
+            <div className="tls-type-small text-white/60 mb-4 wrap-break-word">
               <strong>{active.name}</strong> &lt;<a href={`mailto:${active.email}`} className="text-brand hover:underline">{active.email}</a>&gt; · {formatWhen(active.created_at)}
             </div>
             <div className="border-t border-white/10 pt-4">
-              <pre className="whitespace-pre-wrap break-words tls-type-body text-white/85 font-sans leading-relaxed">{active.message}</pre>
+              <pre className="whitespace-pre-wrap wrap-break-word tls-type-body text-white/85 font-sans leading-relaxed">{active.message}</pre>
             </div>
             <ReportContext context={active.context} />
             <ReplyHistory message={active} />

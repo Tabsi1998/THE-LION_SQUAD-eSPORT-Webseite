@@ -67,7 +67,7 @@ export function DutyShiftsPanel({ view, busy, onEditDefs, onAskWishes, onCloseWi
               const own = (view.roster.areas || []).filter((area) => (area.shift_overrides || []).some((row) => row.shift_id === def.id));
               return (
                 <li key={def.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3" data-testid={`duty-def-${def.id}`}>
-                  <span className="min-w-[6rem] font-semibold text-white tls-wrap">{def.name}</span>
+                  <span className="min-w-24 font-semibold text-white tls-wrap">{def.name}</span>
                   <span className="tabular-nums text-white/85">{def.start}–{def.end}</span>
                   <span className="tls-type-small text-white/55 tls-wrap">{daysText(def, days)}</span>
                   {own.length ? <span className="tls-type-small text-white/55 tls-wrap">Eigene Zeiten in {own.map((area) => area.name).join(", ")}</span> : null}
@@ -128,7 +128,7 @@ function WishTable({ view }) {
             <ul className="divide-y divide-white/5">
               {rows.map((row) => (
                 <li key={row.user_id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5" data-testid={`duty-wish-row-${row.user_id}-${date}`}>
-                  <span className="min-w-[8rem] font-semibold text-white tls-wrap">{row.name}</span>
+                  <span className="min-w-32 font-semibold text-white tls-wrap">{row.name}</span>
                   <span className={`tls-type-small ${row.choice === "cannot" ? "text-warn" : row.choice ? "text-white/85" : "text-white/45"}`}>
                     {row.choice_label || "Noch keine Antwort"}
                   </span>

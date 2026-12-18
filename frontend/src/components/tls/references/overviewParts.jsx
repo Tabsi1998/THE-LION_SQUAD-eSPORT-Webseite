@@ -20,7 +20,7 @@ export function SectionHead({ id, eyebrow, tone = "brand", title, hint, pulse = 
           {pulse && <span className="tls-run-pulse" aria-hidden="true" />}
           {eyebrow}
         </div>
-        <h2 id={id} className="m-0 tls-type-section leading-none break-words">{title}</h2>
+        <h2 id={id} className="m-0 tls-type-section leading-none wrap-break-word">{title}</h2>
       </div>
       {hint && <div className="tls-type-small text-quiet">{hint}</div>}
     </div>
@@ -68,7 +68,7 @@ export function TrophyMark({ className = "", label = "Pokal" }) {
 /** Kleine Marke (Spiel, Format, Saison). */
 export function Mark({ children }) {
   if (!children) return null;
-  return <span className="inline-flex items-center px-2.5 py-1 rounded bg-surface-2 border border-white/10 tls-type-small leading-tight text-zinc-300 break-words max-w-full">{children}</span>;
+  return <span className="inline-flex items-center px-2.5 py-1 rounded bg-surface-2 border border-white/10 tls-type-small leading-tight text-zinc-300 wrap-break-word max-w-full">{children}</span>;
 }
 
 /** Der Pfeil am Zeilenende - nach rechts (Link) oder nach unten (Aufklappen, #1944). */

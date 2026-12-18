@@ -174,7 +174,7 @@ export default function EventDutyPage() {
           {/* Schicht-Wünsche (#2718): Die Leitung fragt, welche Schicht passt - bis zur Frist änderbar. */}
           {data.shift_wishes && !event.cancelled ? (
             <Link to={data.shift_wishes.url} data-testid="event-duty-wishes"
-              className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-brand/40 bg-brand/[0.06] px-4 py-3 hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-brand/40 bg-brand/6 px-4 py-3 hover:bg-brand/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand">
               <span className="min-w-0">
                 <span className="block font-semibold text-white">{data.shift_wishes.answered ? "Deine Schicht-Wünsche sind abgegeben" : "Welche Schicht passt dir?"}</span>
                 <span className="block tls-type-small text-white/70">
@@ -193,7 +193,7 @@ export default function EventDutyPage() {
               <ul className="space-y-3">
                 {data.incoming.map((row) => (
                   <li key={row.id}>
-                    <Glow as="article" active className="block rounded-sm border border-brand/40 bg-brand/[0.06] p-4 sm:p-5" data-testid={`event-duty-incoming-${row.id}`}>
+                    <Glow as="article" active className="block rounded-sm border border-brand/40 bg-brand/6 p-4 sm:p-5" data-testid={`event-duty-incoming-${row.id}`}>
                       <p className="flex items-center gap-2 font-semibold text-white">
                         <ArrowLeftRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                         <span className="tls-wrap">{row.from_name} fragt nach einem Tausch</span>
@@ -405,7 +405,7 @@ function DutyCard({ block, area = {}, glow = false, cancelled = false, event = {
 function RequestState({ request, busy, onWithdraw }) {
   const waiting = request.status === "partner" ? `Wartet auf die Zusage von ${request.partner_name || "der anderen Person"}.` : "";
   return (
-    <div className="mt-4 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-3" data-testid={`event-duty-request-${request.id}`} data-status={request.status}>
+    <div className="mt-4 rounded-sm border border-white/10 bg-white/3 px-3 py-3" data-testid={`event-duty-request-${request.id}`} data-status={request.status}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusChip kind={REQUEST_CHIP[request.status] || "waiting"} label={`Wunsch: ${request.status_label}`} />
         <span className="tls-type-small text-white/60">{request.kind_label}</span>

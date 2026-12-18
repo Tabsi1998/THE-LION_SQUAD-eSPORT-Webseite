@@ -20,7 +20,7 @@ import { ClubShirtList } from "./ShopClubShirts";
 // Statusmaschine am Server: die Seite bietet an, was der Server als Aktion liefert, immer mit Grund und gelesener Version.
 
 const BASE = "/admin/shop/orders";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small focus:border-brand outline-none";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small focus:border-brand outline-hidden";
 const QUICK_ORDER = ["release", "failed", "review", "held"];
 // Bis die Antwort da ist, dieselben Wörter wie der Server (QUICK_LABELS in services/shop_order_admin.py).
 const QUICK_WORDS = { release: "wartet auf Freigabe", failed: "Fehler", review: "Prüffall", held: "angehalten" };

@@ -557,7 +557,7 @@ export function AdminLayout({ children }) {
               autoCapitalize="none"
               spellCheck={false}
               placeholder="Admin suchen..."
-              className="w-full h-10 rounded-sm border border-white/10 bg-black/30 pl-9 pr-9 text-sm text-white placeholder:text-quiet outline-none focus:border-brand/70"
+              className="w-full h-10 rounded-sm border border-white/10 bg-black/30 pl-9 pr-9 text-sm text-white placeholder:text-quiet outline-hidden focus:border-brand/70"
               data-testid="admin-nav-search"
             />
             {navQuery && (
@@ -593,7 +593,7 @@ export function AdminLayout({ children }) {
               to={mfaSetupPath(location.pathname, "recommended")}
               onClick={() => setOpenMobile(false)}
               data-testid="admin-nav-mfa-recommended"
-              className="mb-3 flex items-start gap-3 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2.5 tls-type-small font-semibold text-white/80 hover:bg-white/[0.06]"
+              className="mb-3 flex items-start gap-3 rounded-sm border border-white/10 bg-white/3 px-3 py-2.5 tls-type-small font-semibold text-white/80 hover:bg-white/6"
             >
               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-brand" />
               <span>

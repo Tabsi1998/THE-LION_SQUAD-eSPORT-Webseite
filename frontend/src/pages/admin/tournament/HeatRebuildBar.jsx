@@ -48,14 +48,14 @@ export function HeatRebuildBar({ tournament, onDecided }) {
       {ops.length > 0 ? (
         <ul className="space-y-1 tls-type-small text-white/85">
           {ops.map((op, index) => (
-            <li key={index} data-testid="admin-tr-heat-rebuild-op" className="flex gap-2 min-w-0 break-words">
+            <li key={index} data-testid="admin-tr-heat-rebuild-op" className="flex gap-2 min-w-0 wrap-break-word">
               <span className="shrink-0 tls-type-label text-brand/80 mt-0.5 w-24">{KIND_LABELS[op.kind] || "Umbau"}</span>
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{op.text || KIND_LABELS[op.kind] || "Umbau"}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{op.text || KIND_LABELS[op.kind] || "Umbau"}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="tls-type-small text-white/85 break-words [overflow-wrap:anywhere]">{plan.summary || "Die Läufe sollen umgebaut werden."}</div>
+        <div className="tls-type-small text-white/85 wrap-break-word wrap-anywhere">{plan.summary || "Die Läufe sollen umgebaut werden."}</div>
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => decide("confirm")} disabled={!!busy} data-testid="admin-tr-heat-rebuild-confirm" className="tls-btn tls-btn--primary px-4 py-2 rounded-sm tls-type-label">

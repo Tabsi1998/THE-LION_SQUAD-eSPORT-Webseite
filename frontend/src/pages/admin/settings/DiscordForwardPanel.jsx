@@ -108,7 +108,7 @@ export function FollowBox() {
         {servers.map((server) => (
           <div key={server.guild_id} className="border border-white/5 rounded-sm px-3 py-3 space-y-2" data-testid={`discord-follow-server-${server.guild_id}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold break-words">{server.name}</span>
+              <span className="font-bold wrap-break-word">{server.name}</span>
               <span className={`px-2 py-0.5 border rounded-sm tls-type-label ${STATE_TONE[server.state] || "border-white/15 text-white/55"}`}
                 data-testid={`discord-follow-state-${server.guild_id}`}>
                 {wordFor(STATE_LABEL, server.state)}
@@ -119,7 +119,7 @@ export function FollowBox() {
               <div className="flex flex-wrap items-center gap-2">
                 <select value={sources[server.guild_id] || ""} disabled={busy || server.state === "followed"} aria-label={`Ankündigungskanal von ${server.name}`}
                   onChange={(e) => setSources((current) => ({ ...current, [server.guild_id]: e.target.value }))}
-                  className="flex-1 min-w-[12rem] bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`discord-follow-source-${server.guild_id}`}>
+                  className="flex-1 min-w-48 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid={`discord-follow-source-${server.guild_id}`}>
                   {server.news_channels.map((row) => <option key={row.id} value={row.id}>{channelLabel(row)}</option>)}
                 </select>
                 {server.state !== "followed" && (

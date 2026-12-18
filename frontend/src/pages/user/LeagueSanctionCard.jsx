@@ -60,12 +60,12 @@ export function LeagueSanctionCard({ p, onChanged }) {
             ) : p.context_title}
           </div>
           <dl className="mt-1 grid gap-x-6 gap-y-1 tls-type-small sm:grid-cols-[auto_1fr]">
-            <dt className="text-white/50">Regelverstoß</dt><dd className="min-w-0 break-words text-white/90">{sanction.rule_ref}</dd>
-            <dt className="text-white/50">Begründung</dt><dd className="min-w-0 whitespace-pre-line break-words text-white/90">{sanction.reason}</dd>
+            <dt className="text-white/50">Regelverstoß</dt><dd className="min-w-0 wrap-break-word text-white/90">{sanction.rule_ref}</dd>
+            <dt className="text-white/50">Begründung</dt><dd className="min-w-0 whitespace-pre-line wrap-break-word text-white/90">{sanction.reason}</dd>
             {sanction.period ? <><dt className="text-white/50">{sanction.points ? "Höhe" : "Zeitraum"}</dt><dd className="tabular-nums text-white/90" data-testid={`sanction-period-${sanction.id}`}>{sanction.period}</dd></> : null}
             <dt className="text-white/50">Verhängt</dt><dd className="text-white/70">{formatWhen(p.issued_at)} durch die Liga-Leitung</dd>
             {sanction.status === "revoked" ? (
-              <><dt className="text-white/50">Aufgehoben</dt><dd className="min-w-0 break-words text-white/80" data-testid={`sanction-revoked-${sanction.id}`}>{formatWhen(sanction.revoked_at)}: {sanction.revoke_reason}</dd></>
+              <><dt className="text-white/50">Aufgehoben</dt><dd className="min-w-0 wrap-break-word text-white/80" data-testid={`sanction-revoked-${sanction.id}`}>{formatWhen(sanction.revoked_at)}: {sanction.revoke_reason}</dd></>
             ) : null}
           </dl>
           {sanction.match_id ? <Link to={`/matches/${sanction.match_id}`} className="mt-1 inline-flex min-h-11 items-center tls-type-label text-brand hover:underline">Zum Spiel</Link> : null}
@@ -74,9 +74,9 @@ export function LeagueSanctionCard({ p, onChanged }) {
             <div className="mt-3 rounded-sm border border-warn/30 p-3" data-testid={`sanction-appeal-${sanction.id}`}>
               <div className="flex items-center gap-2 tls-type-label text-warn"><Scale className="h-3.5 w-3.5" aria-hidden="true" /> {APPEAL_STATE_LABELS[sanction.appeal.state]}</div>
               <p className="mt-1 tls-type-small text-white/50">Eingelegt {formatWhen(sanction.appeal.at)}{sanction.appeal.by_name ? ` von ${sanction.appeal.by_name}` : ""}</p>
-              <p className="mt-1 whitespace-pre-line break-words tls-type-body text-white/85">{sanction.appeal.text}</p>
+              <p className="mt-1 whitespace-pre-line wrap-break-word tls-type-body text-white/85">{sanction.appeal.text}</p>
               {sanction.appeal.state === "open" ? <p className="mt-2 tls-type-body text-white/75">Eine andere Person der Liga-Leitung entscheidet. Bis dahin gilt die Strafe weiter.</p>
-                : <p className="mt-2 break-words tls-type-body text-white/85">Begründung der Entscheidung: {sanction.appeal.note}</p>}
+                : <p className="mt-2 wrap-break-word tls-type-body text-white/85">Begründung der Entscheidung: {sanction.appeal.note}</p>}
             </div>
           ) : sanction.can_appeal ? (
             <div className="mt-3 rounded-sm border border-white/15 p-3" data-testid={`sanction-appeal-box-${sanction.id}`}>

@@ -44,7 +44,7 @@ function Preview({ year, version }) {
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
   }, [year, version]);
   if (failed) return <div className="border border-dashed border-white/15 rounded-sm p-4 tls-type-small text-white/60" data-testid="vereinsjahr-preview-error">Die Vorschau ließ sich nicht laden.</div>;
-  if (!src) return <div className="aspect-[210/297] w-full bg-white/5 rounded-sm motion-safe:animate-pulse" data-testid="vereinsjahr-preview-loading" />;
+  if (!src) return <div className="aspect-210/297 w-full bg-white/5 rounded-sm motion-safe:animate-pulse" data-testid="vereinsjahr-preview-loading" />;
   return <img src={src} width={1240} height={1754} alt="Vorschau der ersten PDF-Seite" className="block w-full h-auto rounded-sm border border-white/10 bg-white" data-testid="vereinsjahr-preview" />;
 }
 

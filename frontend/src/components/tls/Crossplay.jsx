@@ -16,7 +16,7 @@ export function PlatformNames({ platforms, className = "", testId }) {
   const names = platformNames(platforms);
   if (!names.length) return null;
   return (
-    <span className={`min-w-0 break-words ${className}`} data-testid={testId}>
+    <span className={`min-w-0 wrap-break-word ${className}`} data-testid={testId}>
       {names.map((name, index) => (
         <Fragment key={name}>
           {index ? " · " : null}

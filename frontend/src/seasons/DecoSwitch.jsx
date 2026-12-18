@@ -41,7 +41,7 @@ export function MenuDecoSwitch() {
   const { preference, setPreference, ready, seasons } = useSeason();
   if (!ready || seasons.length === 0) return null;
   return (
-    <div className="flex items-center gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2" data-testid="menu-deco-switch" role="group" aria-label="Saisonale Deko">
+    <div className="flex items-center gap-2 rounded-sm border border-white/10 bg-white/3 px-3 py-2" data-testid="menu-deco-switch" role="group" aria-label="Saisonale Deko">
       <Sun aria-hidden="true" className="w-4 h-4 shrink-0 text-honor" />
       <span className="tls-type-label text-white/80" aria-hidden="true">Saison-Deko</span>
       <div className="ml-auto inline-flex shrink-0 overflow-hidden rounded-sm border border-white/15">

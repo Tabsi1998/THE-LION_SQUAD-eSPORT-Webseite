@@ -241,12 +241,12 @@ export default function NewsDetailPage() {
               {post.pinned && <span className="inline-flex items-center gap-1 text-white"><Pin className="w-3 h-3" /> Angepinnt</span>}
               <span className="text-quiet lg:hidden ml-auto">{formatDate(post.published_at || post.created_at)}</span>
             </div>
-            <h1 className="mt-3 tls-type-title leading-[1.02] break-words">{post.title}</h1>
+            <h1 className="mt-3 tls-type-title leading-[1.02] wrap-break-word">{post.title}</h1>
             {post.excerpt && <p className="mt-4 tls-lead" data-testid="news-lead">{post.excerpt}</p>}
             {post.video_url && <VideoEmbed url={post.video_url} title={post.title} className="mt-8" />}
             {post.banner_url && !post.video_url && (
               <div className="mt-8 rounded-sm overflow-hidden border border-white/10 bg-[#0A0A0A]">
-                <LazyImg src={post.banner_url} alt="" priority sizes="(min-width: 1024px) 70vw, 100vw" className="w-full h-auto max-h-[38rem] object-cover" />
+                <LazyImg src={post.banner_url} alt="" priority sizes="(min-width: 1024px) 70vw, 100vw" className="w-full h-auto max-h-152 object-cover" />
               </div>
             )}
             {signups.length > 0 ? (

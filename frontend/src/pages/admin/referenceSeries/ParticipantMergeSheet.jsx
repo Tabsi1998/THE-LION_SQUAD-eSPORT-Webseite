@@ -44,10 +44,10 @@ export function ParticipantMergeSheet({ series, rows, describe, onClose, onSaved
         {rows.map((row) => {
           const on = row.id === kept.id;
           return (
-            <label key={row.id} className={`flex items-start gap-3 rounded-sm border p-3 cursor-pointer transition-colors ${on ? "border-brand/60 bg-brand/[0.06]" : "border-white/10 hover:border-white/25"}`}>
+            <label key={row.id} className={`flex items-start gap-3 rounded-sm border p-3 cursor-pointer transition-colors ${on ? "border-brand/60 bg-brand/6" : "border-white/10 hover:border-white/25"}`}>
               <input type="radio" name="participant-merge-keep" checked={on} onChange={() => setKeepId(row.id)} data-testid={`participant-merge-keep-${row.id}`} className="mt-1 shrink-0" style={{ accentColor: "#23AAE1" }} />
               <span className="min-w-0">
-                <span className="block font-bold text-white break-words">{row.name}</span>
+                <span className="block font-bold text-white wrap-break-word">{row.name}</span>
                 <span className="block tls-type-small text-white/55">{describe(row)}</span>
                 {row.in_results && <span className="block tls-type-small text-white/45">Steht in Ergebnissen</span>}
               </span>

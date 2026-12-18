@@ -64,7 +64,7 @@ export function TeamRankBanners({ rows, testId = "team-rank-banners" }) {
       <ul className="space-y-4">
         {list.map((row) => (
           <li key={row.key} className="space-y-2 min-w-0" data-testid={`${testId}-${row.key}`}>
-            <p className="tls-type-small font-bold text-white/80 [overflow-wrap:anywhere]">
+            <p className="tls-type-small font-bold text-white/80 wrap-anywhere">
               {[row.league, row.season].filter(Boolean).join(" · ")}
               <span className="block font-normal text-white/50">{[row.name, row.division, row.staffel ? `Staffel ${row.staffel}` : ""].filter(Boolean).join(" · ")}</span>
             </p>

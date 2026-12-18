@@ -210,7 +210,7 @@ export function GroupKnockoutPanel({ tournament, groups, registrations, runConfi
           )}
         </div>
         {totalRounds > 0 && (
-          <p className="tls-type-small text-white/80 [overflow-wrap:anywhere]" data-testid="gko-path">{formatPath(form, totalRounds, tournamentBestOf, { bronze })}</p>
+          <p className="tls-type-small text-white/80 wrap-anywhere" data-testid="gko-path">{formatPath(form, totalRounds, tournamentBestOf, { bronze })}</p>
         )}
       </fieldset>
 

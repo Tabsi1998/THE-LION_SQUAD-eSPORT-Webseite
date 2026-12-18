@@ -70,10 +70,10 @@ function MainCard({ item, link, pinned }) {
         </div>
         <TrophyMark className={`shrink-0 w-14 h-14 md:w-[84px] md:h-[84px] ${tone.text}`} label={`Pokal, ${tone.label}`} />
       </div>
-      <div className="tls-type-section leading-[1.05] break-words [overflow-wrap:anywhere] [text-wrap:balance]" data-testid="references-showcase-title">{displayTitle(item)}</div>
-      <div className="md:hidden tls-type-small text-zinc-400 break-words">{marks.join(" · ")}</div>
+      <div className="tls-type-section leading-[1.05] wrap-break-word wrap-anywhere text-balance" data-testid="references-showcase-title">{displayTitle(item)}</div>
+      <div className="md:hidden tls-type-small text-zinc-400 wrap-break-word">{marks.join(" · ")}</div>
       <div className="hidden md:flex flex-wrap gap-2">{marks.map((mark, position) => <Mark key={`${position}-${mark}`}>{mark}</Mark>)}</div>
-      <div className={`hidden md:grid gap-3 py-4 border-y border-white/[0.08] ${figures.length === 3 ? "grid-cols-3" : figures.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`hidden md:grid gap-3 py-4 border-y border-white/8 ${figures.length === 3 ? "grid-cols-3" : figures.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
         {figures.map((figure) => (
           <div key={figure.label} className="min-w-0">
             <div className={`tls-type-title tls-type-num leading-none ${figure.tone || "text-white"}`}><CountUp value={figure.value} /></div>
@@ -81,9 +81,9 @@ function MainCard({ item, link, pinned }) {
           </div>
         ))}
       </div>
-      <div className="mt-auto flex flex-wrap justify-between items-center gap-2.5 pt-3 md:pt-0 border-t border-white/[0.08] md:border-t-0 tls-type-small">
+      <div className="mt-auto flex flex-wrap justify-between items-center gap-2.5 pt-3 md:pt-0 border-t border-white/8 md:border-t-0 tls-type-small">
         {starters.length > 0 && (
-          <span className="text-zinc-400 min-w-0 break-words [overflow-wrap:anywhere]" data-testid="references-showcase-starters">
+          <span className="text-zinc-400 min-w-0 wrap-break-word wrap-anywhere" data-testid="references-showcase-starters">
             <span className="hidden md:inline">Für uns am Start: </span><span className="text-white font-semibold">{starters.join(", ")}</span>
           </span>
         )}
@@ -97,13 +97,13 @@ function TrophyTile({ item, link }) {
   const placement = bestPlacement(item);
   const tone = medalTone(placement);
   return (
-    <Link to={referenceHref(item, link)} data-testid={`reference-trophy-${item.id}`} data-medal={tone.key} className="tls-ref-lift min-w-0 flex flex-col gap-2 md:gap-2.5 p-3.5 md:p-4 bg-surface-1 border border-white/[0.08] rounded-[10px] text-white no-underline">
+    <Link to={referenceHref(item, link)} data-testid={`reference-trophy-${item.id}`} data-medal={tone.key} className="tls-ref-lift min-w-0 flex flex-col gap-2 md:gap-2.5 p-3.5 md:p-4 bg-surface-1 border border-white/8 rounded-[10px] text-white no-underline">
       <div className="flex items-center gap-2.5">
         <PlaceRing placement={placement} size="sm" />
         <span className={`hidden md:inline tls-type-label ${tone.text}`}>{placement}. Platz</span>
       </div>
-      <div className="font-bold tls-type-body leading-tight break-words [overflow-wrap:anywhere]">{displayTitle(item)}</div>
-      <div className="tls-type-small text-zinc-400 break-words">{[gameTitle(item), yearOf(item)].filter(Boolean).join(" · ")}</div>
+      <div className="font-bold tls-type-body leading-tight wrap-break-word wrap-anywhere">{displayTitle(item)}</div>
+      <div className="tls-type-small text-zinc-400 wrap-break-word">{[gameTitle(item), yearOf(item)].filter(Boolean).join(" · ")}</div>
     </Link>
   );
 }

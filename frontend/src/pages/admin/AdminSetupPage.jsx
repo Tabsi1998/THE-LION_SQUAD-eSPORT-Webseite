@@ -61,7 +61,7 @@ export default function AdminSetupPage() {
         <label className="relative block mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Frage suchen – z. B. Webhook, Rechnung, Sponsor, Turnier …" data-testid="setup-faq-search"
-            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-9 pr-3 py-2.5 text-sm focus:border-brand outline-none" />
+            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-9 pr-3 py-2.5 text-sm focus:border-brand outline-hidden" />
         </label>
         <div className="tls-type-small text-quiet mb-4" data-testid="setup-faq-count">{shown} von {total} Fragen{query ? ` zu „${query}“` : ""}</div>
         {!topics.length && <div className="border border-dashed border-white/15 rounded-sm p-6 tls-type-small text-white/50" data-testid="setup-faq-empty">Keine Frage passt – anders formulieren oder unten im Menü suchen.</div>}

@@ -14,7 +14,7 @@ const TONE = {
   busy: "text-white/60 border-white/15 bg-white/5",
 };
 const SYNC_WARN = new Set(["failed", "field_missing", "no_member", "read_only", "conflict"]);
-const inputClass = "bg-[#0A0A0A] border border-white/10 focus:border-honor rounded-sm text-white focus:outline-none";
+const inputClass = "bg-[#0A0A0A] border border-white/10 focus:border-honor rounded-sm text-white focus:outline-hidden";
 
 // Live-Prüfung beim Tippen (#2034): kurz warten, ältere Antworten verwerfen, nie den Knopf freigeben, bevor der Server
 // „frei“ gesagt hat. Ein Bereich vom Server fängt Tippfehler schon vorher ab.
@@ -53,7 +53,7 @@ function CheckChip({ view, testId }) {
       className={`tls-reveal inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 border rounded-sm tls-type-small font-bold ${TONE[view.tone] || TONE.busy}`}
     >
       <Icon className={`w-3.5 h-3.5 shrink-0 ${view.tone === "busy" ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
-      <span className="min-w-0 break-words">{view.text}</span>
+      <span className="min-w-0 wrap-break-word">{view.text}</span>
     </span>
   );
 }
@@ -154,7 +154,7 @@ function ChooseForm({ view, onChosen }) {
             data-testid="jersey-input"
             className={`${inputClass} w-28 px-3 py-2 text-center tls-type-title tls-type-num`}
           />
-          <div id="jersey-number-check" className="min-h-[1.75rem] flex items-center min-w-0">
+          <div id="jersey-number-check" className="min-h-7 flex items-center min-w-0">
             <CheckChip view={check.view} testId="jersey-check" />
           </div>
           <button

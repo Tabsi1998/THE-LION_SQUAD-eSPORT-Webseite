@@ -123,7 +123,7 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
               <BannerPreview banner={bannerForm} />
               <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
                 <div className="tls-type-label text-white/65 mb-3">Banner</div>
-                <div className="space-y-2 max-h-[31rem] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-124 overflow-y-auto pr-1">
                   {siteBanners.map((banner) => (
                     <div key={banner.id} className="border border-white/10 bg-black/20 rounded-sm p-3">
                       <div className="flex items-start justify-between gap-3">

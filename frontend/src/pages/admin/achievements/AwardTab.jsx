@@ -139,7 +139,7 @@ function PersonAwards({ person, tick, onDone }) {
 
   return (
     <Panel title="Erfolge der Person · Rücknahme" icon={Undo2} accent={ROLE_COLORS.live} hint={person ? `${rows.length} Erfolg${rows.length === 1 ? "" : "e"} von ${personName(person)}` : "Links eine Person wählen."} testId="award-person-list">
-      <ul className="divide-y divide-white/5 max-h-[28rem] overflow-y-auto">
+      <ul className="divide-y divide-white/5 max-h-112 overflow-y-auto">
         {rows.map((row) => (
           <li key={row.tier_code} className="py-2" data-testid={`person-award-${row.tier_code}`}>
             <div className="flex items-start gap-3">
@@ -153,7 +153,7 @@ function PersonAwards({ person, tick, onDone }) {
             </div>
             {revoking === row.tier_code && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Grund der Rücknahme" aria-label="Grund der Rücknahme" data-testid={`revoke-reason-${row.tier_code}`} className={`${INPUT_CLASS} flex-1 min-w-[12rem]`} />
+                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Grund der Rücknahme" aria-label="Grund der Rücknahme" data-testid={`revoke-reason-${row.tier_code}`} className={`${INPUT_CLASS} flex-1 min-w-48`} />
                 <button type="button" onClick={() => revoke(row)} data-testid={`revoke-confirm-${row.tier_code}`} className="px-3 py-2 bg-live text-[#0A0A0A] tls-type-label rounded-sm">Zurücknehmen</button>
                 <button type="button" onClick={() => setRevoking(null)} className="tls-type-label text-white/50">Abbrechen</button>
               </div>
@@ -260,7 +260,7 @@ function BulkAward({ catalog, board, onDone }) {
                   {preview.skipped > 0 && <span className="text-warn">{preview.skipped} dürfen nicht</span>}
                   {preview.unknown?.length > 0 && <span className="text-warn" data-testid="bulk-unknown">{preview.unknown.length} nicht gefunden</span>}
                 </div>
-                {preview.unknown?.length > 0 && <div className="text-warn/80 break-words">Nicht gefunden: {preview.unknown.join(", ")}</div>}
+                {preview.unknown?.length > 0 && <div className="text-warn/80 wrap-break-word">Nicht gefunden: {preview.unknown.join(", ")}</div>}
                 <ul className="max-h-48 overflow-y-auto divide-y divide-white/5">
                   {(preview.people || []).map((p) => (
                     <li key={p.id} className="py-1 flex justify-between gap-2">

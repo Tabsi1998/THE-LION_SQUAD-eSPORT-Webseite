@@ -55,8 +55,8 @@ export function PortraitImage({ photo, cutout, round = false, size, sizes = PORT
 export function RoleLine({ label, word, quiet = false }) {
   return (
     <span className="flex flex-wrap items-baseline gap-x-1.5 min-w-0">
-      <span lang="de" className={`tls-type-small font-bold break-words hyphens-auto ${quiet ? "text-white/55" : "text-honor"}`}>{softBreaks(label)}</span>
-      {word ? <span lang="de" className="tls-type-small font-bold text-white/75 break-words hyphens-auto">{softBreaks(word)}</span> : null}
+      <span lang="de" className={`tls-type-small font-bold wrap-break-word hyphens-auto ${quiet ? "text-white/55" : "text-honor"}`}>{softBreaks(label)}</span>
+      {word ? <span lang="de" className="tls-type-small font-bold text-white/75 wrap-break-word hyphens-auto">{softBreaks(word)}</span> : null}
     </span>
   );
 }
@@ -80,7 +80,7 @@ export function BoardPortrait({ person, title, label = "", withheld = false, siz
         <RoleLine label={role.label} word={role.word} />
         {person ? (
           <>
-            <span className="tls-card__title tls-type-card leading-tight break-words">{names.primary}</span>
+            <span className="tls-card__title tls-type-card leading-tight wrap-break-word">{names.primary}</span>
             {names.secondary ? (
               <span className="inline-flex items-center gap-1.5 tls-type-small font-semibold text-white/55 min-w-0">
                 <Gamepad2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="break-all">{names.secondary}</span>
@@ -105,7 +105,7 @@ export function VacancyPortrait({ title, label = "", text = "", size = "lg", tes
       <PortraitImage photo="" cutout className="w-full" />
       <div className={`flex flex-col gap-2 flex-1 ${size === "lg" ? "p-4" : "p-3"}`}>
         <span className="tls-type-label text-brand">Wir suchen</span>
-        <span lang="de" className="tls-type-card leading-tight break-words hyphens-auto">{softBreaks(role)}</span>
+        <span lang="de" className="tls-type-card leading-tight wrap-break-word hyphens-auto">{softBreaks(role)}</span>
         {text ? <p className="tls-type-body text-white/65">{text}</p> : null}
         <Link to={contact} data-testid={testId ? `${testId}-contact` : undefined} className="tls-btn tls-btn--secondary mt-auto inline-flex w-full justify-center px-3 py-2 rounded-sm tls-type-label">
           Interesse melden
@@ -124,7 +124,7 @@ export function BoardAvatar({ contact, testId, quiet = false }) {
       <PortraitImage photo={contact.avatar} cutout={contact.cutout} round size={AVATAR_SIZE} className="w-16 h-16 shrink-0" />
       <span className="min-w-0 flex flex-col gap-0.5">
         <RoleLine label={role.label} word={role.word} quiet={quiet} />
-        <span className="font-bold text-white leading-tight break-words group-hover:text-brand transition">{contact.name}</span>
+        <span className="font-bold text-white leading-tight wrap-break-word group-hover:text-brand transition">{contact.name}</span>
         {contact.gamertag ? <span className="inline-flex items-center gap-1 tls-type-small text-white/50"><Gamepad2 className="w-3 h-3" aria-hidden="true" /> {contact.gamertag}</span> : null}
       </span>
     </Wrapper>

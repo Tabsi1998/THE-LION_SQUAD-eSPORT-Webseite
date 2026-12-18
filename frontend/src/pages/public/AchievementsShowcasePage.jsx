@@ -306,7 +306,7 @@ export default function AchievementsShowcasePage() {
               <Medal className="w-5 h-5 text-honor" />
               <h2 className="tls-type-section">Bestenliste</h2>
             </div>
-            <div className="flex max-w-full items-center gap-2 flex-nowrap tls-swipe tls-swipe--room pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:[mask-image:none] sm:[-webkit-mask-image:none]" data-testid="leaderboard-controls">
+            <div className="flex max-w-full items-center gap-2 flex-nowrap tls-swipe tls-swipe--room pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:mask-none sm:[-webkit-mask-image:none]" data-testid="leaderboard-controls">
               <Toggle
                 value={board.by}
                 onChange={(by) => setBoard((b) => ({ ...b, by }))}
@@ -361,7 +361,7 @@ export default function AchievementsShowcasePage() {
                     <motion.div
                       key={entry.user_id}
                       data-testid={`leaderboard-row-${entry.rank}`}
-                      className="flex items-center gap-3 px-3 sm:px-4 py-1.5 sm:py-2.5 hover:bg-white/[0.02]"
+                      className="flex items-center gap-3 px-3 sm:px-4 py-1.5 sm:py-2.5 hover:bg-white/2"
                       initial={{ opacity: 0, x: -12 }}
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true }}

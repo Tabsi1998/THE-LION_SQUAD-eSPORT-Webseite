@@ -61,8 +61,8 @@ export function ProposalTimesEditor({ values, onChange, errors = [], hints = [],
                 </button>
               )}
             </div>
-            {error && <p id={errorId} role="alert" className="mt-1 tls-type-small text-warn [overflow-wrap:anywhere]" data-testid={`${testId}-fehler-${index + 1}`}>{error}</p>}
-            {hint && <p id={hintId} className="mt-1 tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`${testId}-hinweis-${index + 1}`}>{hint}</p>}
+            {error && <p id={errorId} role="alert" className="mt-1 tls-type-small text-warn wrap-anywhere" data-testid={`${testId}-fehler-${index + 1}`}>{error}</p>}
+            {hint && <p id={hintId} className="mt-1 tls-type-small text-white/60 wrap-anywhere" data-testid={`${testId}-hinweis-${index + 1}`}>{hint}</p>}
           </div>
         );
       })}
@@ -167,10 +167,10 @@ export function ScheduleProposalList({ proposals, page, userId, canManage, fixed
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="tls-type-small font-bold">{own ? `${count} Termine vorgeschlagen` : `${count} Termine zur Auswahl`}</div>
-              <div className="tls-type-small text-white/45 mt-1 [overflow-wrap:anywhere]" data-testid={`match-proposal-group-status-${bundle.groupId}`}>
+              <div className="tls-type-small text-white/45 mt-1 wrap-anywhere" data-testid={`match-proposal-group-status-${bundle.groupId}`}>
                 {actorName(first)} · {own ? "wartet auf die Gegenseite" : `${first.kind === "counter" ? "Gegenvorschlag – " : ""}${answer ? "einen annehmen" : "offen"}`}
               </div>
-              {first.note && <div className="tls-type-small text-white/60 mt-2 [overflow-wrap:anywhere]">{first.note}</div>}
+              {first.note && <div className="tls-type-small text-white/60 mt-2 wrap-anywhere">{first.note}</div>}
             </div>
             {own && canManage && (
               <button type="button" disabled={busy} onClick={() => onGroupDecide(first, "withdraw")} data-testid={`match-proposal-group-withdraw-${bundle.groupId}`} className={`${TEXT_BUTTON} tls-btn--quiet`}>Zurückziehen</button>
@@ -179,7 +179,7 @@ export function ScheduleProposalList({ proposals, page, userId, canManage, fixed
           <ul className="mt-3 space-y-2">
             {bundle.proposals.map((proposal) => (
               <li key={proposal.id} className="flex items-center justify-between gap-3 rounded-sm border border-white/10 bg-[#121212] px-3 py-1.5 min-h-11" data-testid={`match-proposal-${proposal.id}`}>
-                <span className="tls-type-small font-bold min-w-0 [overflow-wrap:anywhere]">{dayTime(proposal.scheduled_at)}</span>
+                <span className="tls-type-small font-bold min-w-0 wrap-anywhere">{dayTime(proposal.scheduled_at)}</span>
                 {agree && (
                   <button type="button" disabled={busy} onClick={() => onDecide(proposal, "accept")} aria-label={`${dayTime(proposal.scheduled_at)} annehmen`}
                     data-testid={`match-proposal-accept-${proposal.id}`}
@@ -212,8 +212,8 @@ export function ScheduleProposalList({ proposals, page, userId, canManage, fixed
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="tls-type-small font-bold">{formatDateTime(p.scheduled_at)}</div>
-            <div className="tls-type-small text-white/45 mt-1 [overflow-wrap:anywhere]" data-testid={`match-proposal-status-${rowId}`}>{actorName(p)} · {own ? "wartet auf die Gegenseite" : proposalStatusLabel(p)}</div>
-            {p.note && <div className="tls-type-small text-white/60 mt-2 [overflow-wrap:anywhere]">{p.note}</div>}
+            <div className="tls-type-small text-white/45 mt-1 wrap-anywhere" data-testid={`match-proposal-status-${rowId}`}>{actorName(p)} · {own ? "wartet auf die Gegenseite" : proposalStatusLabel(p)}</div>
+            {p.note && <div className="tls-type-small text-white/60 mt-2 wrap-anywhere">{p.note}</div>}
           </div>
           {answer && (
             <div className="flex gap-1 shrink-0">

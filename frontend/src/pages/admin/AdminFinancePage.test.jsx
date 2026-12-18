@@ -421,6 +421,6 @@ test("die Tabellen liegen in einer seitlich scrollbaren, bedienbaren Fläche sta
     expect(region.className).toContain("tls-swipe");
     expect(region.className).not.toContain("overflow-hidden");
     expect(within(region).getByTestId(row)).toBeInTheDocument();
-    expect(region.querySelector("table").className).toMatch(/min-w-\[/);
+    expect(region.querySelector("table").className).toMatch(/min-w-(\d+|\[)/);
   }
 });

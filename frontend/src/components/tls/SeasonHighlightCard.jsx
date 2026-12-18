@@ -73,11 +73,11 @@ export function SeasonHighlightCard({ profile, level, stats, awards, crown, seas
   };
 
   return (
-    <div className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" role="presentation" data-testid="highlight-card-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+    <div className="fixed inset-0 z-140 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs overflow-y-auto" role="presentation" data-testid="highlight-card-modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div ref={dialogRef} className="my-auto" role="dialog" aria-modal="true" aria-label="Season-Highlight-Karte">
         <div
           ref={cardRef}
-          className="w-[min(380px,calc(100vw-2rem))] rounded-md border border-white/10 bg-gradient-to-b from-[#0D141A] via-[#0A0A0A] to-[#050505] p-6 relative overflow-hidden"
+          className="w-[min(380px,calc(100vw-2rem))] rounded-md border border-white/10 bg-linear-to-b from-[#0D141A] via-[#0A0A0A] to-[#050505] p-6 relative overflow-hidden"
           data-testid="highlight-card"
         >
           <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full blur-[70px] opacity-25" style={{ backgroundColor: tier.color }} />
@@ -93,7 +93,7 @@ export function SeasonHighlightCard({ profile, level, stats, awards, crown, seas
               {profile.avatar_url ? (
                 <img src={resolveMediaUrl(profile.avatar_url)} alt="" crossOrigin="anonymous" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-title tls-type-num text-brand">
+                <div className="w-full h-full bg-linear-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-title tls-type-num text-brand">
                   {(profile.display_name || profile.username || "?").slice(0, 2).toUpperCase()}
                 </div>
               )}
@@ -113,7 +113,7 @@ export function SeasonHighlightCard({ profile, level, stats, awards, crown, seas
               { label: "Podium", value: stats?.top3 ?? 0, icon: Medal, color: "#C0C0C0" },
               { label: "Fast Laps", value: stats?.fastlaps ?? stats?.fast_laps ?? 0, icon: Flag, color: ROLE_COLORS.ok },
             ].map((s) => (
-              <div key={s.label} className="border border-white/10 rounded-sm bg-white/[0.03] px-1 py-2.5">
+              <div key={s.label} className="border border-white/10 rounded-sm bg-white/3 px-1 py-2.5">
                 <s.icon className="w-3.5 h-3.5 mx-auto" style={{ color: s.color }} />
                 <div className="mt-1 tls-type-card tls-type-num" style={{ color: s.color }}>{s.value}</div>
                 <div className="tls-type-label text-quiet">{s.label}</div>
@@ -126,7 +126,7 @@ export function SeasonHighlightCard({ profile, level, stats, awards, crown, seas
               <div className="tls-type-label text-quiet mb-2">Top-Erfolge</div>
               <div className="space-y-1.5">
                 {best.map((a) => (
-                  <div key={a.id || a.code} className="flex items-center gap-2.5 border border-white/10 rounded-sm bg-white/[0.03] px-2.5 py-1.5" style={{ boxShadow: `inset 2px 0 0 ${a.level_color || "#23AAE1"}` }}>
+                  <div key={a.id || a.code} className="flex items-center gap-2.5 border border-white/10 rounded-sm bg-white/3 px-2.5 py-1.5" style={{ boxShadow: `inset 2px 0 0 ${a.level_color || "#23AAE1"}` }}>
                     <Medal className="w-3.5 h-3.5 shrink-0" style={{ color: a.level_color || "#23AAE1" }} />
                     <div className="min-w-0">
                       <div className="tls-type-small font-bold text-white tls-wrap">{a.name}</div>

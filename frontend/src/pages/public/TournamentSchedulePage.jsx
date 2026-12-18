@@ -252,7 +252,7 @@ export default function TournamentSchedulePage() {
 
         {currentWeek ? (
           <div className="mt-8" data-testid="matchday-pager">
-            <div className="flex items-center justify-between gap-3 border border-white/10 bg-[var(--tls-surface-1)] rounded-md px-3 py-3">
+            <div className="flex items-center justify-between gap-3 border border-white/10 bg-(--tls-surface-1) rounded-md px-3 py-3">
               <button
                 type="button"
                 onClick={() => setActiveMatchday(weeks[weekIndex - 1].number)}
@@ -391,7 +391,7 @@ function ScheduleCard({ entry, resolved, changed = false }) {
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/5 px-2.5 py-2">
         <When entry={entry} resolved={resolved} />
         {entry.stationLabel && (
-          <span className="inline-flex items-center gap-1 tls-type-label text-[var(--tls-brand)]" data-testid={`schedule-station-${match.id}`}>
+          <span className="inline-flex items-center gap-1 tls-type-label text-(--tls-brand)" data-testid={`schedule-station-${match.id}`}>
             <MapPin className="h-3 w-3" aria-hidden="true" />{entry.stationLabel}
           </span>
         )}
@@ -421,7 +421,7 @@ function StationView({ entries, changedMatches, queue = null, staleSince = 0 }) 
           </h2>
           {/* Live-Warteschlange je Station (#1556): „Jetzt“ und „Als Nächstes“ aus dem Server. Die Liste darunter bleibt der Plan. */}
           <StationNowNext station={live[station.key]} stationKey={station.key} />
-          <ol className="mt-3 rounded-md border border-white/10 bg-[var(--tls-surface-1)] divide-y divide-white/5">
+          <ol className="mt-3 rounded-md border border-white/10 bg-(--tls-surface-1) divide-y divide-white/5">
             {station.entries.map((entry) => (
               <li key={entry.id}>
                 <Link

@@ -42,10 +42,10 @@ function DeskItem({ item, group, now }) {
       data-mine={item.mine ? "true" : "false"}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-white [overflow-wrap:anywhere]">{item.title}</div>
+          <div className="font-bold text-white wrap-anywhere">{item.title}</div>
           {/* Gastteam (#1665): die Plakette, und ob eine Angabe der Teamleitung auf die Bestätigung im Eingang wartet. */}
           {item.guest_badge ? <span className="tls-guest-badge-line"><GuestBadge badge={item.guest_badge} testId={`desk-item-guest-${item.id}`} /></span> : null}
-          <p className="mt-1 tls-type-small text-white/70 [overflow-wrap:anywhere]">{deskText(item)}</p>
+          <p className="mt-1 tls-type-small text-white/70 wrap-anywhere">{deskText(item)}</p>
           {item.guest_pending ? (
             <p className="mt-1 text-xs font-semibold text-warn" data-testid={`desk-item-guest-pending-${item.id}`}>Angabe als Gastteam wartet auf die Bestätigung im Eingang.</p>
           ) : null}
@@ -60,7 +60,7 @@ function DeskItem({ item, group, now }) {
             )}
             <div>
               <dt className="inline">Zuständig: </dt>
-              <dd className="inline [overflow-wrap:anywhere]" data-testid={`desk-item-responsible-${item.id}`}>{deskResponsible(item, group)}</dd>
+              <dd className="inline wrap-anywhere" data-testid={`desk-item-responsible-${item.id}`}>{deskResponsible(item, group)}</dd>
             </div>
           </dl>
           {item.conflict ? (
@@ -84,7 +84,7 @@ function DeskGroup({ group, now }) {
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 id={`desk-group-${group.key}`} className="flex items-center gap-2 tls-type-card tls-type-num">
           {group.label}
-          <Glow trigger={count} className="inline-flex min-w-[1.75rem] justify-center rounded-full bg-brand/15 px-2 py-0.5 tls-type-small font-bold text-brand">
+          <Glow trigger={count} className="inline-flex min-w-7 justify-center rounded-full bg-brand/15 px-2 py-0.5 tls-type-small font-bold text-brand">
             <CountUp value={count} data-testid={`desk-group-count-${group.key}`} />
           </Glow>
         </h3>
@@ -128,7 +128,7 @@ export function SeasonLog({ seasonId, staffelId = "", version = 0, title = "Prot
       {state.status === "loading" ? <p className="tls-type-small text-white/60" data-testid="desk-log-loading">Protokoll wird geladen …</p> : null}
       {state.status === "error" ? (
         <div role="alert" className="flex flex-col gap-3 rounded-sm border border-warn/40 bg-warn/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="desk-log-error">
-          <p className="min-w-0 tls-type-small text-white/85 [overflow-wrap:anywhere]">{state.error || "Das Protokoll ließ sich nicht laden."}</p>
+          <p className="min-w-0 tls-type-small text-white/85 wrap-anywhere">{state.error || "Das Protokoll ließ sich nicht laden."}</p>
           <button type="button" onClick={() => setRetry((value) => value + 1)} className={`${PAGE_BUTTON} justify-center`} data-testid="desk-log-retry">Nochmal versuchen</button>
         </div>
       ) : null}
@@ -140,7 +140,7 @@ export function SeasonLog({ seasonId, staffelId = "", version = 0, title = "Prot
           {state.items.map((row) => (
             <li key={row.id} className="flex flex-col gap-0.5 px-4 py-2.5 tls-type-small sm:flex-row sm:items-baseline sm:gap-4" data-testid={`desk-log-${row.id}`}>
               <span className="shrink-0 tls-type-small tabular-nums text-white/60 sm:w-32">{row.at ? formatWhen(row.at) : ""}</span>
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-1 wrap-anywhere">
                 <span className="font-semibold text-white">{row.label}</span>
                 {row.broadcast ? (
                   <span className="text-white/65"> · {row.broadcast.audience}, {row.broadcast.scope}, {row.broadcast.recipients} Empfänger{row.broadcast.mail ? ", mit Mail" : ""}
@@ -156,7 +156,7 @@ export function SeasonLog({ seasonId, staffelId = "", version = 0, title = "Prot
                 {/* Tippfläche 44 px, ohne die Zeile höher zu machen (negativer Rand gleicht die Höhe aus). */}
                 {row.match_id ? <> · <Link to={`/matches/${row.match_id}`} className="-my-3 inline-flex min-h-[44px] items-center px-1 text-brand hover:underline" data-testid={`desk-log-match-${row.id}`}>Spiel</Link></> : null}
               </span>
-              <span className="shrink-0 tls-type-small text-white/60 [overflow-wrap:anywhere]">{row.actor}</span>
+              <span className="shrink-0 tls-type-small text-white/60 wrap-anywhere">{row.actor}</span>
             </li>
           ))}
         </ol>
@@ -182,7 +182,7 @@ function StaffelFilter({ label, hidden, onClear }) {
     <div className="flex flex-col gap-2 rounded-sm border border-brand/30 bg-brand/5 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="desk-staffel-filter">
       <p className="flex min-w-0 items-start gap-2 tls-type-small text-white/85">
         <Filter className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">
+        <span className="min-w-0 wrap-anywhere">
           Nur <strong className="font-semibold text-white" data-testid="desk-staffel-filter-label">{label}</strong>
           {hidden ? <span className="block tls-type-small text-white/60" data-testid="desk-staffel-filter-hidden">{hidden === 1 ? "1 Aufgabe der ganzen Season ist ausgeblendet." : `${hidden} Aufgaben der ganzen Season sind ausgeblendet.`}</span> : null}
         </span>
@@ -257,7 +257,7 @@ export function SeasonDeskTab({ seasonId, divisions = [] }) {
               const count = row.key === "mine" ? mine : total;
               return (
                 <button key={row.key} type="button" role="radio" aria-checked={selected} onClick={() => setFilter(row.key)} data-testid={`desk-filter-${row.key}`}
-                  className={`tls-press inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 tls-type-label transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand ${selected ? "bg-brand text-black" : "text-white/60 hover:text-white"}`}>
+                  className={`tls-press inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 tls-type-label transition-colors focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand ${selected ? "bg-brand text-black" : "text-white/60 hover:text-white"}`}>
                   {row.label}{count != null ? <span className="tabular-nums opacity-80">{count}</span> : null}
                 </button>
               );

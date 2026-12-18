@@ -182,14 +182,14 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
 
   const zoomPercent = Math.round(crop.zoom * 100);
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 overflow-y-auto flex items-end sm:items-center justify-center" role="presentation" data-testid={testId}>
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto flex items-end sm:items-center justify-center" role="presentation" data-testid={testId}>
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md bg-[#121212] border border-white/10 rounded-sm shadow-2xl focus:outline-none"
+        className="w-full max-w-md bg-[#121212] border border-white/10 rounded-sm shadow-2xl focus:outline-hidden"
         data-testid={`${testId}-dialog`}
       >
         <div className="flex items-start justify-between gap-3 p-5 border-b border-white/10">
@@ -217,7 +217,7 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
             onPointerUp={onPointerEnd}
             onPointerCancel={onPointerEnd}
             onKeyDown={onKeyDown}
-            className="relative mx-auto w-full max-w-[min(20rem,55vh)] aspect-square overflow-hidden bg-[#0A0A0A] touch-none select-none cursor-grab active:cursor-grabbing rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="relative mx-auto w-full max-w-[min(20rem,55vh)] aspect-square overflow-hidden bg-[#0A0A0A] touch-none select-none cursor-grab active:cursor-grabbing rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
             data-testid={`${testId}-view`}
           >
             {url && (

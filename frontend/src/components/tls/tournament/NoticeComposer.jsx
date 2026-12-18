@@ -168,7 +168,7 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
         <div className="tls-type-label text-white/50">Vorlagen</div>
         <div className="mt-2 flex flex-wrap gap-2">
           {templates.map((template) => (
-            <button key={template.key} type="button" onClick={() => pickTemplate(template)} className="tls-btn tls-btn--quiet min-h-[40px] max-w-full rounded-sm px-3 py-2 tls-type-small font-bold [overflow-wrap:anywhere]" data-testid={`notice-template-${template.key}`}>
+            <button key={template.key} type="button" onClick={() => pickTemplate(template)} className="tls-btn tls-btn--quiet min-h-[40px] max-w-full rounded-sm px-3 py-2 tls-type-small font-bold wrap-anywhere" data-testid={`notice-template-${template.key}`}>
               {template.label}
             </button>
           ))}
@@ -182,7 +182,7 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
           maxLength={NOTICE_MAX}
           rows={2}
           placeholder="z. B. Pause bis 14:30"
-          className="mt-2 w-full resize-none rounded-sm border border-white/15 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-brand focus:outline-none"
+          className="mt-2 w-full resize-none rounded-sm border border-white/15 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-brand focus:outline-hidden"
           data-testid="notice-text-input"
         />
         <div className={`mt-1 text-right tls-type-small tabular-nums ${length > NOTICE_MAX - 20 ? "text-warn" : "text-quiet"}`} data-testid="notice-count">{length}/{NOTICE_MAX}</div>
@@ -242,11 +242,11 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
         {list && !items.length && !list.error ? <div className="mt-2 rounded-sm border border-white/10 bg-[#121212] p-5 text-center tls-type-small text-white/50" data-testid="notice-log-empty">Noch kein Hinweis gesendet.</div> : null}
         <ul className="mt-2 space-y-2" data-testid="notice-log">
           {items.map((item) => (
-            <li key={item.id} className={`rounded-sm border p-3 ${item.active ? "border-warn/40 bg-warn/[0.04]" : "border-white/10 bg-[#121212]"}`} data-testid={`notice-log-${item.id}`}>
+            <li key={item.id} className={`rounded-sm border p-3 ${item.active ? "border-warn/40 bg-warn/4" : "border-white/10 bg-[#121212]"}`} data-testid={`notice-log-${item.id}`}>
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="tls-type-body font-bold text-white [overflow-wrap:anywhere]">{item.text}</p>
-                  <div className="mt-1 tls-type-small text-white/50 [overflow-wrap:anywhere]">
+                  <p className="tls-type-body font-bold text-white wrap-anywhere">{item.text}</p>
+                  <div className="mt-1 tls-type-small text-white/50 wrap-anywhere">
                     {noticeClock(item)} · {item.author || "Turnierleitung"} · {item.target_label}{item.tv ? " · am TV" : ""}
                   </div>
                   <div className="mt-0.5 tls-type-small text-white/60" data-testid={`notice-delivery-${item.id}`}>{deliveryText(item)}</div>

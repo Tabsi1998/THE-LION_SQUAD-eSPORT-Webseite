@@ -33,7 +33,7 @@ export function participationsByYear(rows) {
 
 export function HonourCard({ honour, showReach = false }) {
   return (
-    <li className="relative overflow-hidden border border-honor/35 rounded-sm bg-gradient-to-br from-honor/10 via-[#121212] to-[#121212] p-4" data-testid="honour-card">
+    <li className="relative overflow-hidden border border-honor/35 rounded-sm bg-linear-to-br from-honor/10 via-[#121212] to-[#121212] p-4" data-testid="honour-card">
       <div className="flex items-start gap-3">
         <span className="shrink-0 w-10 h-10 rounded-full border border-honor/60 bg-honor/10 grid place-items-center text-honor" aria-hidden="true">
           <Award className="w-5 h-5" />

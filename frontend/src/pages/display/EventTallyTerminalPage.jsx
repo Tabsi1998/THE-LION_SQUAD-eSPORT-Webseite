@@ -47,7 +47,7 @@ function Screen({ children, title, status, onBack }) {
           ) : <Beer className="w-7 h-7 text-event shrink-0" aria-hidden="true" />}
           <div className="min-w-0">
             <div className="tls-type-label text-white/45">Getränke-Strichliste</div>
-            <h1 className="tls-type-section break-words">{title}</h1>
+            <h1 className="tls-type-section wrap-break-word">{title}</h1>
           </div>
         </div>
         {status ? <StatusChip kind={listChip(status).kind} label={listChip(status).label} size="lg" testId="tally-terminal-status" /> : null}
@@ -201,7 +201,7 @@ export default function EventTallyTerminalPage() {
           {undone ? <Undo2 className="w-16 h-16 text-white/70" aria-hidden="true" /> : <CheckMark />}
           <div className="tally-stagger flex flex-col items-center gap-2">
             <DrinkImage src={drinkOf(mark)?.image_url} size={88} testId="tally-terminal-confirm-image" />
-            <p className="tls-type-title break-words" data-testid="tally-terminal-confirm-text">
+            <p className="tls-type-title wrap-break-word" data-testid="tally-terminal-confirm-text">
               {undone ? `${mark.drink_name} zurückgenommen` : `${mark.drink_name} für ${name}`}
             </p>
             <p className="tls-type-card text-white/70" data-testid="tally-terminal-confirm-detail">
@@ -246,7 +246,7 @@ export default function EventTallyTerminalPage() {
                     data-sold-out={stock.soldOut ? "true" : undefined} data-testid={`tally-terminal-drink-${drink.id}`}>
                     <DrinkImage src={drink.image_url} size={TERMINAL_DRINK_IMAGE} priority testId={`tally-terminal-drink-image-${drink.id}`} />
                     <span className="flex flex-col items-center gap-1 min-w-0 w-full">
-                      <span className="tls-type-card text-white break-words">{drink.name}</span>
+                      <span className="tls-type-card text-white wrap-break-word">{drink.name}</span>
                       <span className="tls-type-card tls-type-num text-white/70">{euro(drink.price_cents)}</span>
                       <StockLeft hint={stock} className="tls-type-label" testId={`tally-terminal-drink-left-${drink.id}`} />
                     </span>
@@ -289,7 +289,7 @@ export default function EventTallyTerminalPage() {
           {shown.map((entry) => (
             <li key={entry.key}>
               <button type="button" onClick={() => pickGuest(entry)}
-                className="tally-press tally-tile w-full min-h-24 rounded-sm px-4 py-5 tls-type-card break-words text-center"
+                className="tally-press tally-tile w-full min-h-24 rounded-sm px-4 py-5 tls-type-card wrap-break-word text-center"
                 data-testid={`tally-terminal-guest-${entry.key}`}>
                 <span className="block">{entry.name}</span>
                 {/* Gleiche Namen (Fabian, 29.11.): Nachname-Anfang, Benutzername oder „an der Tür“ - nie eine Mail. */}

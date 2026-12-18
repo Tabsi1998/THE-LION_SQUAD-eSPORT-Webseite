@@ -153,7 +153,7 @@ export function MemberCardPanel() {
         </div>
       </div>
       {/* Die Vorlage für das Bild: dieselbe Karte, groß, ohne Code - außerhalb des sichtbaren Bereichs. */}
-      <div aria-hidden="true" className="fixed -left-[10000px] top-0 w-[640px] pointer-events-none" data-testid="member-card-image-source">
+      <div aria-hidden="true" className="fixed left-[-10000px] top-0 w-[640px] pointer-events-none" data-testid="member-card-image-source">
         {art({ offline: true, shine: false, ref: imageNode, testId: "member-card-image" })}
       </div>
     </section>

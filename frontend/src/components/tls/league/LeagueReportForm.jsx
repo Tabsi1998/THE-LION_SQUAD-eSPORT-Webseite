@@ -108,7 +108,7 @@ export function LineupPicker({ roster = [], value = [], size = 1, minimum = null
       {blocked.length > 0 && (
         <ul id={reasonId} className="mt-1.5 space-y-0.5 tls-type-small text-warn" data-testid={testId ? `${testId}-blocked` : undefined}>
           {blocked.map((person) => (
-            <li key={person.id} className="break-words [overflow-wrap:anywhere]">{open ? "Nicht eintragbar" : "Nicht aufstellbar"}: {person.name} – {person.reason}</li>
+            <li key={person.id} className="wrap-break-word wrap-anywhere">{open ? "Nicht eintragbar" : "Nicht aufstellbar"}: {person.name} – {person.reason}</li>
           ))}
         </ul>
       )}
@@ -135,7 +135,7 @@ function MapWinner({ game, league, onPick, staff = false }) {
       <p role="status" className="flex min-h-[44px] min-w-0 items-start gap-2 rounded-sm border border-brand/50 bg-brand/10 px-3 py-2 tls-type-small font-bold text-brand" data-testid={`${testId}-auto`}>
         <Trophy className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         {/* Lange Teamnamen brechen um statt abgeschnitten zu werden - der Sieger muss ganz lesbar sein. */}
-        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+        <span className="min-w-0 wrap-break-word wrap-anywhere">
           Sieger: {nameOf(auto)}
           <span className="block tls-type-small font-normal text-white/55">aus den Punkten</span>
         </span>
@@ -157,7 +157,7 @@ function MapWinner({ game, league, onPick, staff = false }) {
     <div className="space-y-1.5">
       {mismatch ? (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" data-testid={`${testId}-mismatch`}>
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">Der Sieger passt nicht zu den Punkten – mehr Punkte hat {nameOf(auto)}.</span>
+          <span className="min-w-0 wrap-break-word wrap-anywhere">Der Sieger passt nicht zu den Punkten – mehr Punkte hat {nameOf(auto)}.</span>
           <button type="button" onClick={() => onPick(auto)} className="font-bold underline underline-offset-2 hover:text-white" data-testid={`${testId}-adopt`}>
             Sieger aus den Punkten übernehmen
           </button>

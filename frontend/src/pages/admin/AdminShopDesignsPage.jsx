@@ -87,7 +87,7 @@ function Field({ label, hint, children }) {
   );
 }
 
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-hidden disabled:opacity-50";
 const QUIET_BUTTON = "tls-btn tls-btn--quiet min-h-9 px-3 tls-type-label rounded-sm";
 const SECONDARY_BUTTON = "tls-btn tls-btn--secondary min-h-9 px-3 tls-type-label rounded-sm disabled:opacity-40";
 
@@ -325,7 +325,7 @@ function PairConfirm({ report, busy, onConfirm, onCancel }) {
   const box = useRef(null);
   useEffect(() => { box.current?.focus?.(); }, []);
   return (
-    <div ref={box} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="shop-pair-confirm-title" className="space-y-3 border border-warn/50 bg-warn/10 rounded-sm p-3 outline-none focus-visible:border-brand" data-testid="shop-pair-confirm">
+    <div ref={box} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="shop-pair-confirm-title" className="space-y-3 border border-warn/50 bg-warn/10 rounded-sm p-3 outline-hidden focus-visible:border-brand" data-testid="shop-pair-confirm">
       <p id="shop-pair-confirm-title" className="tls-type-small font-bold inline-flex items-center gap-2">
         <AlertTriangle className="w-4 h-4 text-warn" aria-hidden="true" /> Trotz Warnung speichern?
       </p>

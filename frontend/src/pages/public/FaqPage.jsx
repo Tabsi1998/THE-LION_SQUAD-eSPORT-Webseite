@@ -49,7 +49,7 @@ function FrageEintrag({ frage, offen, onToggle, anker = true, bereich = "", eben
       <Kopf className="m-0">
         <button type="button" aria-expanded={offen} aria-controls={panelId} onClick={onToggle} data-testid={`faq-frage-knopf-${frage.id}${suffix}`}
           className="group flex w-full min-h-[52px] items-center justify-between gap-3 py-3 text-left tls-type-body font-semibold text-white hover:text-brand focus-visible:text-brand">
-          <span className="min-w-0 [overflow-wrap:anywhere]">{frage.frage}</span>
+          <span className="min-w-0 wrap-anywhere">{frage.frage}</span>
           <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-white/45 transition-transform duration-200 motion-reduce:transition-none group-hover:text-brand ${offen ? "rotate-180" : ""}`} />
         </button>
       </Kopf>
@@ -74,15 +74,15 @@ function Treffer({ treffer }) {
   return (
     <li>
       <Link to={treffer.to} data-testid={`faq-treffer-${treffer.art}-${treffer.id}`}
-        className="-mx-2 flex min-h-[56px] items-start gap-3 rounded-sm px-2 py-3 hover:bg-white/[0.03]">
+        className="-mx-2 flex min-h-[56px] items-start gap-3 rounded-sm px-2 py-3 hover:bg-white/3">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {bereich ? (
-              <span className="rounded-sm border border-brand/30 bg-brand/[0.08] px-1.5 py-0.5 tls-type-label text-brand" data-testid="faq-treffer-bereich">{bereich}</span>
+              <span className="rounded-sm border border-brand/30 bg-brand/8 px-1.5 py-0.5 tls-type-label text-brand" data-testid="faq-treffer-bereich">{bereich}</span>
             ) : null}
             <span className="tls-type-label text-white/45">{art}</span>
           </span>
-          <span className="mt-1 block font-semibold text-white [overflow-wrap:anywhere]">{treffer.titel}</span>
+          <span className="mt-1 block font-semibold text-white wrap-anywhere">{treffer.titel}</span>
           <span className="block tls-type-small text-white/55 line-clamp-2">{treffer.text}</span>
         </span>
         <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
@@ -96,11 +96,11 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
   const panelId = `faq-bereich-inhalt-${bereich.id}`;
   const kopf = (
     <>
-      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${inhalt.leer ? "bg-white/[0.04] text-quiet" : "bg-brand/10 text-brand"}`} aria-hidden="true">
+      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${inhalt.leer ? "bg-white/4 text-quiet" : "bg-brand/10 text-brand"}`} aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block tls-type-card leading-tight [overflow-wrap:break-word] ${inhalt.leer ? "text-white/55" : "text-white"}`}>{bereich.titel}</span>
+        <span className={`block tls-type-card leading-tight wrap-break-word ${inhalt.leer ? "text-white/55" : "text-white"}`}>{bereich.titel}</span>
         <span className="block tls-type-small text-white/55">{bereich.kurz}</span>
       </span>
     </>
@@ -123,7 +123,7 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
     <li id={`bereich-${bereich.id}`} className="scroll-mt-24" data-testid={`faq-bereich-${bereich.id}`}>
       <h3 className="m-0">
         <button type="button" aria-expanded={offen} aria-controls={panelId} onClick={onToggle} data-testid={`faq-bereich-knopf-${bereich.id}`}
-          className="group flex w-full min-h-[64px] items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-white/[0.03]">
+          className="group flex w-full min-h-[64px] items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-white/3">
           {kopf}
           <span className="hidden shrink-0 tls-type-small text-white/45 sm:block">{zaehler}</span>
           <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-white/45 transition-transform duration-200 motion-reduce:transition-none group-hover:text-brand ${offen ? "rotate-180" : ""}`} />
@@ -142,7 +142,7 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
                     className="flex min-h-[48px] items-center gap-3 rounded-sm border border-white/10 bg-[#0F0F10] px-3 py-2 hover:border-brand/50">
                     <span className="min-w-0 flex-1">
                       <span className="block tls-type-label text-brand">Anleitung · {thema.zielgruppe}</span>
-                      <span className="block font-semibold text-white [overflow-wrap:anywhere]">{abschnitt ? `${thema.titel}: ${abschnitt.titel}` : thema.titel}</span>
+                      <span className="block font-semibold text-white wrap-anywhere">{abschnitt ? `${thema.titel}: ${abschnitt.titel}` : thema.titel}</span>
                     </span>
                     <span className="shrink-0 tls-type-small text-white/50">{mehrzahl(schritte, "Schritt", "Schritte")}</span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
@@ -236,7 +236,7 @@ export default function FaqPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input id="faq-search" type="search" value={query} onChange={(event) => setParam("q", event.target.value)} data-testid="faq-search"
                 placeholder="Frage oder Stichwort, z. B. Check-in"
-                className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-quiet focus:border-brand focus:outline-none" />
+                className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-quiet focus:border-brand focus:outline-hidden" />
               {query ? (
                 <button type="button" onClick={() => setParam("q", "")} aria-label="Suche leeren" data-testid="faq-search-clear"
                   className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-white/55 hover:text-white">

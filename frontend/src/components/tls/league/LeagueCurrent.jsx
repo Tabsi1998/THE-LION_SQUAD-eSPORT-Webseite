@@ -20,7 +20,7 @@ function Row({ row, index, nameOf, testId }) {
       <LeagueBadge badge={row.badge} size="card" label={false} decorative index={index} testId={`${id}-badge`} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="tls-type-label text-brand [overflow-wrap:anywhere]" data-testid={`${id}-label`}>
+          <span className="tls-type-label text-brand wrap-anywhere" data-testid={`${id}-label`}>
             {row.staffel_label || [label, row.staffel ? `Staffel ${row.staffel}` : ""].filter(Boolean).join(" · ")}
           </span>
           {row.internal ? <InternalTag testId={`${id}-internal`} /> : null}

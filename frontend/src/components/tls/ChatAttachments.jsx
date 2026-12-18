@@ -126,7 +126,7 @@ export function ChatAttachButton({ onFiles, disabled = false, testId = "chat-att
         aria-label="Bild oder Video anhängen"
         title="Bild oder Video anhängen"
         data-testid={testId}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-white/10 text-white/60 hover:border-brand/50 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-40"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-white/10 text-white/60 hover:border-brand/50 hover:text-brand focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-40"
       >
         <Paperclip className="h-4 w-4" />
       </button>
@@ -191,7 +191,7 @@ export function ChatAttachmentDrafts({ drafts, onRemove }) {
 // Absender - alle anderen bekommen vom Server 404 und sehen „wird geprüft“.
 function ScanPlaceholder({ item, text }) {
   return (
-    <div className="flex h-24 items-center justify-center gap-2 rounded-sm border border-dashed border-white/15 bg-white/[0.03] px-3 text-center tls-type-small text-white/45" data-testid={`chat-attachment-${item.scan_state}-${item.id}`}>
+    <div className="flex h-24 items-center justify-center gap-2 rounded-sm border border-dashed border-white/15 bg-white/3 px-3 text-center tls-type-small text-white/45" data-testid={`chat-attachment-${item.scan_state}-${item.id}`}>
       <ImageOff className="h-4 w-4 shrink-0" aria-hidden="true" /> {text}
     </div>
   );

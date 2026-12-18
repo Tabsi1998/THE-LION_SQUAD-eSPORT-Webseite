@@ -82,7 +82,7 @@ export default function AboutPage() {
         <div className={`relative tls-container tls-section grid gap-8 items-center ${photo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
           <div className="min-w-0">
             <span className="tls-type-label text-brand">{texts.hero_eyebrow || "Über uns"}</span>
-            <h1 className="mt-3 tls-type-title leading-[0.95] whitespace-pre-line break-words" data-testid="about-title">{heroTitle(texts, organization)}</h1>
+            <h1 className="mt-3 tls-type-title leading-[0.95] whitespace-pre-line wrap-break-word" data-testid="about-title">{heroTitle(texts, organization)}</h1>
             <Paragraphs text={texts.hero_text} className="mt-6 tls-lead" />
             <BirthdayLine />
             {facts.length > 0 && (
@@ -99,7 +99,7 @@ export default function AboutPage() {
             )}
           </div>
           {photo ? (
-            <figure className="relative overflow-hidden rounded-sm border border-white/10 aspect-[4/3] bg-[#0F1418]" data-testid="about-photo">
+            <figure className="relative overflow-hidden rounded-sm border border-white/10 aspect-4/3 bg-[#0F1418]" data-testid="about-photo">
               {/* Das Vereinsfoto steht oben - es lädt sofort, in der Breite der halben Seite (am Handy der ganzen). */}
               <LazyImg src={photo.url} alt="" priority sizes="(min-width: 1792px) 848px, (min-width: 1024px) calc(50vw - 48px), 100vw" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${photo.focus_x ?? 50}% ${photo.focus_y ?? 50}%` }} />
             </figure>
@@ -124,7 +124,7 @@ export default function AboutPage() {
               <Reveal className="tls-reveal-grid mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="about-value-list">
                 {values.map((value, index) => (
                   <div key={`${value.title}-${index}`} className="tls-reveal-item border border-white/10 rounded-sm bg-[#121212] p-5" data-testid={`about-value-${index}`}>
-                    <div className="tls-type-card break-words">{value.title}</div>
+                    <div className="tls-type-card wrap-break-word">{value.title}</div>
                     {value.text ? <p className="mt-2 tls-type-body text-white/75 leading-relaxed">{value.text}</p> : null}
                     {value.example ? <p className="mt-3 border-l-2 border-brand/50 pl-3 tls-type-small text-white/60"><span className="text-white/45">Zum Beispiel: </span>{value.example}</p> : null}
                   </div>
@@ -207,11 +207,11 @@ export default function AboutPage() {
             </div>
             <Reveal className="tls-reveal-grid mt-5 grid grid-cols-2 md:grid-cols-3 gap-3">
               {offlineEvents.map((event) => (
-                <Link key={event.id} to={`/events/${event.slug || event.id}`} data-testid={`about-offline-event-${event.id}`} className="tls-card tls-reveal-item group relative overflow-hidden rounded-sm border border-white/10 bg-[#111] aspect-[16/10]">
+                <Link key={event.id} to={`/events/${event.slug || event.id}`} data-testid={`about-offline-event-${event.id}`} className="tls-card tls-reveal-item group relative overflow-hidden rounded-sm border border-white/10 bg-[#111] aspect-16/10">
                   <LazyImg src={event.banner_url} alt="" sizes="(min-width: 1792px) 565px, (min-width: 768px) 33vw, 50vw" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-[1.02] transition duration-500" />
-                  <span className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
+                  <span className="absolute inset-x-0 bottom-0 p-3 bg-linear-to-t from-black/90 to-transparent">
                     <span className="block tls-type-label text-brand">{formatDate(event.start_date)}</span>
-                    <span className="block tls-type-small font-black leading-tight break-words">{event.name}</span>
+                    <span className="block tls-type-small font-black leading-tight wrap-break-word">{event.name}</span>
                   </span>
                 </Link>
               ))}
@@ -221,7 +221,7 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="border-t border-white/10 bg-gradient-to-b from-[#0F0F0F] to-black">
+      <section className="border-t border-white/10 bg-linear-to-b from-[#0F0F0F] to-black">
         <div className="tls-container tls-section">
           <h2 className="tls-type-section">{texts.cta_title}</h2>
           <Paragraphs text={texts.cta_text} className="mt-4 text-white/70 max-w-2xl" />
@@ -290,7 +290,7 @@ export function Timeline({ entries }) {
                 {entry.image_url ? <LazyImg src={entry.image_url} alt="" sizes="(min-width: 1792px) 836px, (min-width: 1024px) calc(50vw - 48px), calc(100vw - 64px)" className="w-full h-36 sm:h-44 object-cover" /> : null}
                 <div className="p-4">
                   <span className="inline-flex rounded-sm bg-brand/15 px-2 py-0.5 tls-type-small tls-type-num text-brand">{entry.year}</span>
-                  <div className="mt-2 tls-type-card leading-tight break-words">{entry.title}</div>
+                  <div className="mt-2 tls-type-card leading-tight wrap-break-word">{entry.title}</div>
                   {entry.text ? <p className="mt-1 tls-type-body text-white/65">{entry.text}</p> : null}
                 </div>
               </div>

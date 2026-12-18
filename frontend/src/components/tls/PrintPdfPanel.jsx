@@ -115,17 +115,17 @@ export function PrintPdfPanel({ kind, id, items, testId = "print-pdfs", version 
           ) : (
             <ul className="space-y-1" data-testid={`${testId}-warnings`}>
               {check.warnings.map((warning) => (
-                <li key={warning} className="tls-type-small text-warn break-words">{warning}</li>
+                <li key={warning} className="tls-type-small text-warn wrap-break-word">{warning}</li>
               ))}
             </ul>
           )}
           {check.hints.length > 0 && (
             <ul className="space-y-1" data-testid={`${testId}-hints`}>
-              {check.hints.map((hint) => <li key={hint} className="tls-type-small text-white/60 break-words">{hint}</li>)}
+              {check.hints.map((hint) => <li key={hint} className="tls-type-small text-white/60 wrap-break-word">{hint}</li>)}
             </ul>
           )}
           {check.sponsors.length > 0 && (
-            <p className="tls-type-small text-white/60 break-words" data-testid={`${testId}-sponsors`}>
+            <p className="tls-type-small text-white/60 wrap-break-word" data-testid={`${testId}-sponsors`}>
               Sponsoren auf dem Druck: {check.sponsors.join(", ")}
             </p>
           )}

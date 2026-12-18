@@ -98,7 +98,7 @@ function SeasonModeSettings({ row, form, onChange, canEdit, id }) {
     );
   }
   return (
-    <details className="group mt-3 rounded-sm border border-white/10 bg-white/[0.02]" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}
+    <details className="group mt-3 rounded-sm border border-white/10 bg-white/2" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}
       data-testid={`${id}-settings-box`}>
       <summary className="tls-hit flex min-h-[44px] cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 tls-type-label text-white/65 [&::-webkit-details-marker]:hidden">
         Einstellungen und eigene Regeln
@@ -193,7 +193,7 @@ export function SeasonResultRulesPanel({ seasonId, canEdit = true, onSaved, mode
                 <span className="inline-flex min-w-0 items-center gap-2 font-bold text-white"><ModeIcon src={row.icon_url} size="sm" testId={`${id}-icon`} />{row.label}{row.status !== "active" ? <span className="ml-2 tls-type-small font-normal text-white/50">({row.status === "removed" ? "dem Spiel entfernt" : row.status === "inactive" ? "inaktiv" : "archiviert"})</span> : null}</span>
                 {row.differs ? <span className="tls-type-small font-bold text-warn" data-testid={`${id}-differs`}>weicht vom Spiel ab</span> : null}
               </div>
-              <p className="mt-1 tls-type-small text-white/55 [overflow-wrap:anywhere]" data-testid={`${id}-game`}>Spiel: {resultRuleText(row.game_rule) || "keine Regel"}</p>
+              <p className="mt-1 tls-type-small text-white/55 wrap-anywhere" data-testid={`${id}-game`}>Spiel: {resultRuleText(row.game_rule) || "keine Regel"}</p>
               {canEdit ? (
                 <div className="mt-3 space-y-3">
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

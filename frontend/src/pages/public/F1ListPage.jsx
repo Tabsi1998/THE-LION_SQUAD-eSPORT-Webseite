@@ -44,7 +44,7 @@ export default function F1ListPage() {
     <PublicLayout>
       <div className="relative border-b border-white/10 bg-grid-dense overflow-hidden">
         <LazyImg src="https://images.unsplash.com/photo-1771440571270-e27b63085a48" priority className="absolute inset-0 w-full h-full object-cover opacity-20" alt="" sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/70 to-[#0A0A0A]" />
+        <div className="absolute inset-0 bg-linear-to-b from-[#0A0A0A]/70 to-[#0A0A0A]" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <span className="tls-type-label text-brand">Fast Lap Challenge</span>
           <h1 className="mt-2 tls-type-hero">Speed. Rhythmus. Beste Runde.</h1>
@@ -95,7 +95,7 @@ function FastLapCard({ challenge: c }) {
               <span className="tls-type-label text-white/65 border border-white/15 px-2 py-[3px] rounded-sm">Referenzzeiten</span>
             )}
           </div>
-          <h2 className="tls-card__title tls-type-section break-words">{c.title}</h2>
+          <h2 className="tls-card__title tls-type-section wrap-break-word">{c.title}</h2>
           {c.description && <p className="mt-1 tls-type-body text-white/60 line-clamp-2">{c.description}</p>}
           <div className="mt-3 flex flex-wrap gap-5 tls-type-small text-white/60">
             <span className="inline-flex items-center gap-1.5"><Flag className="w-3.5 h-3.5 text-brand" /> {c.track_count || 0} Strecken</span>
@@ -104,7 +104,7 @@ function FastLapCard({ challenge: c }) {
               <span className="inline-flex items-center gap-1.5"><Flag className="w-3.5 h-3.5 text-honor" /> {c.club_reference_count} Referenzen</span>
             )}
             {platformsOf(c).length > 0 && (
-              <span className="inline-flex min-w-0 items-center gap-1.5 break-words" data-testid={`f1-card-platform-${c.slug || c.id}`}>
+              <span className="inline-flex min-w-0 items-center gap-1.5 wrap-break-word" data-testid={`f1-card-platform-${c.slug || c.id}`}>
                 <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-brand" /> <PlatformNames platforms={platformsOf(c)} />
               </span>
             )}

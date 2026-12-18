@@ -27,14 +27,14 @@ async function copyLink(slug, id) {
 function Step({ slug, schritt, active }) {
   return (
     <li id={schritt.id} data-testid={`help-step-${schritt.id}`} data-active={active ? "true" : undefined}
-      className={`scroll-mt-24 border-t border-white/10 py-6 transition-colors ${active ? "bg-brand/[0.06] -mx-3 px-3 rounded-sm" : ""}`}>
+      className={`scroll-mt-24 border-t border-white/10 py-6 transition-colors ${active ? "bg-brand/6 -mx-3 px-3 rounded-sm" : ""}`}>
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-brand tls-type-card text-black" aria-hidden="true">
           {schritt.nummer}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="tls-type-card text-white [overflow-wrap:anywhere]">
+            <h3 className="tls-type-card text-white wrap-anywhere">
               <span className="sr-only">Schritt {schritt.nummer}: </span>{schritt.titel}
             </h3>
             <button type="button" onClick={() => copyLink(slug, schritt.id)} data-testid={`help-copy-${schritt.id}`}
@@ -45,7 +45,7 @@ function Step({ slug, schritt, active }) {
           </div>
           <p className="mt-1 tls-type-body leading-relaxed text-white/85">{schritt.text}</p>
           {schritt.hinweis ? (
-            <p className="mt-3 flex items-start gap-2 rounded-sm border border-brand/25 bg-brand/[0.06] px-3 py-2 tls-type-small text-white/80" data-testid={`help-hint-${schritt.id}`}>
+            <p className="mt-3 flex items-start gap-2 rounded-sm border border-brand/25 bg-brand/6 px-3 py-2 tls-type-small text-white/80" data-testid={`help-hint-${schritt.id}`}>
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> <span>{schritt.hinweis}</span>
             </p>
           ) : null}
@@ -105,7 +105,7 @@ export default function HelpTopicPage() {
         <article className="max-w-4xl" data-testid="help-topic">
           <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }, { label: thema.titel }]} />
           <p className="mt-4 tls-type-label text-brand">{faqBereich(thema.bereich)?.titel || "Anleitung"} · {thema.zielgruppe}</p>
-          <h1 className="tls-type-title mt-2 [overflow-wrap:anywhere]">{thema.titel}</h1>
+          <h1 className="tls-type-title mt-2 wrap-anywhere">{thema.titel}</h1>
           <p className="mt-3 text-white/70 max-w-2xl">{thema.kurz}</p>
 
           <nav aria-label="Inhalt" className="mt-8 rounded-sm border border-white/10 bg-[#0F0F10] p-4" data-testid="help-toc">

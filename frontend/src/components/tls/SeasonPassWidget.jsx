@@ -68,7 +68,7 @@ export function SeasonPassWidget() {
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2 max-w-md">
               {pointHints.map(({ icon: Icon, label }) => (
-                <div key={label} className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.03] px-3 py-2 rounded-sm tls-type-label text-white/65">
+                <div key={label} className="inline-flex items-center gap-2 border border-white/10 bg-white/3 px-3 py-2 rounded-sm tls-type-label text-white/65">
                   <Icon className="w-3.5 h-3.5 text-honor" /> {label}
                 </div>
               ))}
@@ -90,7 +90,7 @@ export function SeasonPassWidget() {
           {/* Right: spotlight + mini-table */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-5 gap-4 items-stretch">
             {/* Spotlight Card */}
-            <div className="sm:col-span-3 relative border border-honor/30 bg-gradient-to-br from-honor/5 via-transparent to-brand/5 rounded-sm p-6 min-h-[220px] flex flex-col justify-between overflow-hidden">
+            <div className="sm:col-span-3 relative border border-honor/30 bg-linear-to-br from-honor/5 via-transparent to-brand/5 rounded-sm p-6 min-h-[220px] flex flex-col justify-between overflow-hidden">
               <div className="absolute -top-6 -right-6 opacity-5">
                 <Trophy className="w-40 h-40 text-honor" />
               </div>

@@ -38,9 +38,9 @@ export function OwnDisputes({ match, userId }) {
                 <p className="tls-type-label text-white/55">
                   Deine Meldung · {disputeReasonLabel(row.category)}{row.at ? ` · ${formatWhen(row.at)}` : ""}
                 </p>
-                {row.reason ? <p className="mt-1 text-white/70 [overflow-wrap:anywhere]">„{row.reason}“</p> : null}
+                {row.reason ? <p className="mt-1 text-white/70 wrap-anywhere">„{row.reason}“</p> : null}
                 <p className="mt-2 font-bold text-white" data-testid="match-own-dispute-decision">{disputeDecisionText(row)}</p>
-                {done && row.decision_note ? <p className="mt-0.5 text-white/65 [overflow-wrap:anywhere]" data-testid="match-own-dispute-note">Begründung: {row.decision_note}</p> : null}
+                {done && row.decision_note ? <p className="mt-0.5 text-white/65 wrap-anywhere" data-testid="match-own-dispute-note">Begründung: {row.decision_note}</p> : null}
               </div>
             </div>
           </div>

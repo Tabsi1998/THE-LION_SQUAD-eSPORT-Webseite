@@ -6,7 +6,7 @@ export function Tile({ label, value, detail, tone = "plain", testId }) {
     <div className={`border rounded-sm bg-[#121212] p-4 ${TONES[tone] || TONES.plain}`} data-testid={testId}>
       <div className="tls-type-label text-white/50">{label}</div>
       <div className="mt-1 tls-type-card tls-type-num">{value}</div>
-      {detail && <div className="mt-1 tls-type-small text-white/50 break-words">{detail}</div>}
+      {detail && <div className="mt-1 tls-type-small text-white/50 wrap-break-word">{detail}</div>}
     </div>
   );
 }

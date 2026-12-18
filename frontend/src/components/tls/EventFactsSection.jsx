@@ -56,7 +56,7 @@ export function EventFactsSection({ bringText, onBringText, highlights, onHighli
                 {ICON_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
               <input value={row.text} onChange={(ev) => update(index, { text: ev.target.value })} maxLength={60} aria-label={`Text für Highlight ${index + 1}`}
-                data-testid={`event-highlight-text-${index}`} placeholder="z.B. Switch-Stationen" className="flex-1 min-w-[12rem] bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
+                data-testid={`event-highlight-text-${index}`} placeholder="z.B. Switch-Stationen" className="flex-1 min-w-48 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
               <span className="inline-flex gap-1">
                 <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Nach oben" className="p-1.5 text-white/60 hover:text-white disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
                 <button type="button" onClick={() => move(index, 1)} disabled={index === highlights.length - 1} aria-label="Nach unten" className="p-1.5 text-white/60 hover:text-white disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>

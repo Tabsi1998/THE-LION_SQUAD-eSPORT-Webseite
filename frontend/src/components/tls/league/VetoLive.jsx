@@ -230,7 +230,7 @@ export function VetoBoard({ block, busy = false, onChoose = null, fresh = null, 
         <li key={group.mode} className="tls-veto-mode" data-current={group.current ? "true" : "false"} data-testid={`veto-mode-${group.mode}`}>
           {group.current && block.status === "running" ? <TraceFrame key={`trace-${block.current?.index}`} tone={tone} /> : null}
           <div className="tls-veto-mode__head">
-            <ModeIcon src={group.icon_url} size="xs" /> <span className="min-w-0 [overflow-wrap:anywhere]">{group.label}</span>
+            <ModeIcon src={group.icon_url} size="xs" /> <span className="min-w-0 wrap-anywhere">{group.label}</span>
             {group.current ? <span className="tls-veto-mode__now">{block.status === "paused" ? "pausiert" : "jetzt"}</span> : null}
           </div>
           <ul className="tls-veto-mode__cards" aria-label={group.label}>

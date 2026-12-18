@@ -157,7 +157,7 @@ export function DiscordSettings({ initialTab = "messages" }) {
           <div className={`border rounded-sm p-3 tls-type-small ${discord.last_status === "sent" ? "border-ok/25 bg-ok/5 text-white/60" : "border-warn/25 bg-warn/5 text-white/60"}`} data-testid="discord-last-status">
             <div className="font-bold uppercase tracking-widest mb-1">Letzte Meldung: {discord.last_status}</div>
             <div>{discord.last_checked_at ? formatWhen(discord.last_checked_at) : ""}{discord.last_event_key ? ` - ${discord.last_event_key}` : ""}</div>
-            {discord.last_error && <div className="mt-1 text-warn break-words">{discord.last_error}</div>}
+            {discord.last_error && <div className="mt-1 text-warn wrap-break-word">{discord.last_error}</div>}
           </div>
         )}
       </div>

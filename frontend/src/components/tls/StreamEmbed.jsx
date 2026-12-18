@@ -124,7 +124,7 @@ export function StreamEmbed({ source, compact = false, showExternalLink = true }
         )}
       </div>
       {embedSrc && hasConsent("external_media") ? (
-        <div className={`aspect-video ${compact ? "min-h-[10rem]" : "min-h-[180px]"} sm:min-h-0`}>
+        <div className={`aspect-video ${compact ? "min-h-40" : "min-h-[180px]"} sm:min-h-0`}>
           <iframe src={embedSrc} className="block w-full h-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen frameBorder={0} title="Live Stream" />
         </div>
       ) : embedSrc ? (

@@ -137,7 +137,7 @@ export default function CalendarPage() {
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <span className="tls-type-label text-[#9F7AEA]">TERMINE</span>
-        <h1 className="mt-2 tls-type-title break-words">{mineScope ? "Mein Kalender" : "Kalender"}</h1>
+        <h1 className="mt-2 tls-type-title wrap-break-word">{mineScope ? "Mein Kalender" : "Kalender"}</h1>
         <p className="mt-3 text-white/60 max-w-2xl">
           {mineScope
             ? "Nur deine Termine: Anmeldungen (auch mit deinem Team), Fast Laps, zugesagte Versammlungen und deine Schichten – mit deinem Stand je Termin."

@@ -93,7 +93,7 @@ export default function VereinPage() {
         </header>
 
         {member ? (
-          <div className="border border-honor/45 bg-honor/[0.06] rounded-sm p-5 md:p-6" data-testid="verein-member-area">
+          <div className="border border-honor/45 bg-honor/6 rounded-sm p-5 md:p-6" data-testid="verein-member-area">
             <div className="flex items-center justify-between gap-3">
               <span className="tls-type-label text-honor">Mitgliederbereich</span>
               {sinceYear ? <span className="border border-honor/50 rounded-sm px-2 py-0.5 tls-type-label text-honor" data-testid="verein-member-since">Seit {sinceYear}</span> : null}
@@ -103,7 +103,7 @@ export default function VereinPage() {
               {MEMBER_TILES.map((tile) => {
                 const note = tileNote(tile.key, summary);
                 return (
-                  <Link key={tile.key} to={tile.to} data-testid={`verein-tile-${tile.key}`} aria-label={note ? `${tile.label}, ${note}` : undefined} className="relative min-h-20 flex flex-col items-center justify-center gap-1.5 rounded-sm border border-honor/30 bg-honor/[0.04] px-2 py-3 tls-type-small font-bold text-white/85 hover:border-honor/70 transition">
+                  <Link key={tile.key} to={tile.to} data-testid={`verein-tile-${tile.key}`} aria-label={note ? `${tile.label}, ${note}` : undefined} className="relative min-h-20 flex flex-col items-center justify-center gap-1.5 rounded-sm border border-honor/30 bg-honor/4 px-2 py-3 tls-type-small font-bold text-white/85 hover:border-honor/70 transition">
                     <tile.icon className="w-5 h-5 text-honor" aria-hidden="true" />
                     {tile.label}
                     {note ? <span className="tls-type-label text-brand" data-testid={`verein-tile-${tile.key}-note`}>{note}</span> : null}
@@ -126,7 +126,7 @@ export default function VereinPage() {
             <Link to="/einstellungen/verein" data-testid="verein-member-area-link" className="tls-btn tls-btn--secondary mt-4 inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-sm tls-type-label">Einstellungen · Verein <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>
           </div>
         ) : (
-          <div className="border border-brand/40 bg-brand/[0.05] rounded-sm p-5 md:p-6 max-w-3xl" data-testid="verein-join">
+          <div className="border border-brand/40 bg-brand/5 rounded-sm p-5 md:p-6 max-w-3xl" data-testid="verein-join">
             <span className="tls-type-label text-brand">Mitglied werden</span>
             <h2 className="mt-1 tls-type-section">Mehr vom Verein</h2>
             <ul className="mt-3 divide-y divide-white/10">

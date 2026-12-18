@@ -165,7 +165,7 @@ export function PlacementBadge({ placement, medal, size = "md" }) {
   const dims = size === "xl" ? "w-32 h-32 md:w-40 md:h-40" : size === "lg" ? "w-20 h-20" : "w-14 h-14";
   const font = size === "xl" ? "tls-type-title" : size === "lg" ? "tls-type-section" : "tls-type-card";
   return (
-    <div className={`${dims} shrink-0 rounded-full p-[3px] bg-gradient-to-br ${tone ? `${tone.ring} ${tone.glow}` : "from-white/30 via-white/10 to-white/5"}`} data-testid="placement-badge" data-medal={medal || "none"}>
+    <div className={`${dims} shrink-0 rounded-full p-[3px] bg-linear-to-br ${tone ? `${tone.ring} ${tone.glow}` : "from-white/30 via-white/10 to-white/5"}`} data-testid="placement-badge" data-medal={medal || "none"}>
       <div className="w-full h-full rounded-full bg-[#0B0B0B] flex flex-col items-center justify-center">
         {placement ? (
           <>
@@ -236,7 +236,7 @@ export function FieldChips({ item, className = "" }) {
   return (
     <div className={`${className} flex flex-wrap gap-1.5`} data-testid={`reference-chips-${item.id}`}>
       {chips.map((chip) => (
-        <span key={chip} className="px-2 py-1 border border-white/10 bg-white/[0.03] rounded-sm tls-type-label text-white/50">{chip}</span>
+        <span key={chip} className="px-2 py-1 border border-white/10 bg-white/3 rounded-sm tls-type-label text-white/50">{chip}</span>
       ))}
     </div>
   );
@@ -250,8 +250,8 @@ export function EntryRow({ entry, large = false }) {
   const names = isSolo && members.length ? [] : (entry.lineup || []);
   const counts = entry.participant_count ? `von ${entry.participant_count}` : entry.team_count ? `von ${entry.team_count} Teams` : "";
   return (
-    <div className={`flex items-center gap-3 border rounded-sm ${tone ? tone.soft : "border-white/10 bg-white/[0.03]"} ${large ? "p-4" : "p-2.5"}`} data-testid={`reference-entry-${entry.id}`}>
-      <div className={`${large ? "w-14 h-14" : "w-10 h-10"} shrink-0 rounded-full p-[2px] bg-gradient-to-br ${tone ? tone.ring : "from-white/25 to-white/5"}`}>
+    <div className={`flex items-center gap-3 border rounded-sm ${tone ? tone.soft : "border-white/10 bg-white/3"} ${large ? "p-4" : "p-2.5"}`} data-testid={`reference-entry-${entry.id}`}>
+      <div className={`${large ? "w-14 h-14" : "w-10 h-10"} shrink-0 rounded-full p-[2px] bg-linear-to-br ${tone ? tone.ring-3 : "from-white/25 to-white/5"}`}>
         <div className="w-full h-full rounded-full bg-[#0B0B0B] flex items-center justify-center">
           {entry.placement ? (
             <span className={`${large ? "tls-type-card" : "tls-type-small"} tls-type-num leading-none ${tone ? tone.text : "text-white"}`}>{entry.placement}.</span>

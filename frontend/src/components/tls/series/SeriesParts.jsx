@@ -120,14 +120,14 @@ export function FinalCalculator({ standings, rules, progress }) {
   const row = rows.find((item) => item.key === key) || preset;
   const result = finalNeeds(row, standings.rows, { topN, remaining: progress?.remaining || 0, maxPerRound: maxRoundPoints(rules) });
   return (
-    <section className="mt-6 border border-white/10 rounded-md bg-[var(--tls-surface-1)] p-4" aria-labelledby={`${selectId}-title`} data-testid="series-final-calc">
+    <section className="mt-6 border border-white/10 rounded-md bg-(--tls-surface-1) p-4" aria-labelledby={`${selectId}-title`} data-testid="series-final-calc">
       <div className="flex items-center gap-2 flex-wrap">
         <h3 id={`${selectId}-title`} className="tls-type-card">Was braucht es fürs Finale?</h3>
         <span className="tls-series-badge tls-series-badge--guess">Richtwert</span>
       </div>
       <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <label htmlFor={selectId} className="tls-type-small text-white/60">Spieler</label>
-        <select id={selectId} value={row.key} onChange={(event) => setKey(event.target.value)} className="min-h-[40px] bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-final-calc-select">
+        <select id={selectId} value={row.key} onChange={(event) => setKey(event.target.value)} className="min-h-[40px] bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-final-calc-select">
           {rows.map((item) => <option key={item.key} value={item.key}>{`${item.rank}. ${nameOf(item)}`}</option>)}
         </select>
       </div>
@@ -146,7 +146,7 @@ export function SeriesFinal({ final }) {
   return (
     <section className="mt-12" aria-labelledby="series-final" data-testid="series-final">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <h2 id="series-final" className="tls-type-section text-[var(--tls-honor)]">Finale</h2>
+        <h2 id="series-final" className="tls-type-section text-(--tls-honor)">Finale</h2>
         <p className="tls-type-small text-white/60 tabular-nums">{[roundWhen(round, { open: OPEN_ROUND }), round.venue].filter(Boolean).join(" · ")}</p>
       </div>
       {rows.length === 0 ? (

@@ -40,7 +40,7 @@ function PromoCard({ row, index, compact }) {
             <span className="h-2 w-2 shrink-0 rounded-full bg-ok motion-safe:animate-pulse" aria-hidden="true" />
             Liga · Anmeldung offen
           </p>
-          <h2 className="mt-1.5 tls-type-section text-white break-words [text-wrap:balance]">
+          <h2 className="mt-1.5 tls-type-section text-white wrap-break-word text-balance">
             {row.title}
           </h2>
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 tls-type-small text-white/80">

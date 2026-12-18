@@ -20,13 +20,13 @@ export function LeagueOverallStanding({ rows, showTeam = false, testId = "league
             <li key={`${title}-${row.level}-${row.name || ""}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3" data-testid={`${testId}-${row.level}`}>
               <div className="min-w-0 flex-1 basis-56">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <p className="min-w-0 font-semibold text-white [overflow-wrap:anywhere] hyphens-auto">
+                  <p className="min-w-0 font-semibold text-white wrap-anywhere hyphens-auto">
                     {row.url ? <Link to={row.url} className="hover:text-brand">{title}</Link> : title}
                   </p>
                   {/* Vereinsintern (#2521): Gäste sähen diese Wertung nicht oder nicht so - eine Season „Nur Mitglieder“ zählt mit. */}
                   {row.internal ? <InternalTag testId={`${testId}-${row.level}-internal`} /> : null}
                 </div>
-                <p className="flex flex-wrap items-center gap-x-2 tls-type-small text-white/60 [overflow-wrap:anywhere] hyphens-auto">
+                <p className="flex flex-wrap items-center gap-x-2 tls-type-small text-white/60 wrap-anywhere hyphens-auto">
                   {/* Liga-Abzeichen (#1638) klein vor der Liga N - der Text daneben trägt den Beinamen. */}
                   <LeagueBadge badge={{ level: row.level }} size="list" label={false} testId={`${testId}-${row.level}-badge`} />
                   {[row.division_label, showTeam ? row.name : "", row.closed ? (row.complete ? "Endstand" : "Endstand ohne nicht öffentliche Seasons") : "laufend"].filter(Boolean).join(" · ")}

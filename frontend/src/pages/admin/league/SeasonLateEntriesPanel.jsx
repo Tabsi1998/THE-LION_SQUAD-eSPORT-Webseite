@@ -82,7 +82,7 @@ export function LateEntrySheet({ item, onClose, onDone }) {
                 {pairings.map((row) => (
                   <li key={`${row.matchday}-${row.opponent_id}`} className="grid gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[7rem_1fr_auto] sm:items-baseline" data-testid={`late-entry-pairing-${row.matchday}`}>
                     <span className="tls-type-label text-brand">Woche {row.week}</span>
-                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="min-w-0 wrap-anywhere">
                       <span className="font-semibold text-white">{row.home_name}</span> <span className="text-white/50">gegen</span> <span className="font-semibold text-white">{row.away_name}</span>
                       <span className="block tls-type-small text-white/55">{KIND_TEXT[row.kind] || ""}{row.reason ? ` – ${row.reason}` : ""}</span>
                     </span>
@@ -95,7 +95,7 @@ export function LateEntrySheet({ item, onClose, onDone }) {
           ) : null}
           {data.notes?.length ? (
             <ul className="space-y-1 tls-type-small text-white/70" data-testid="late-entry-notes">
-              {data.notes.map((note) => <li key={note} className="[overflow-wrap:anywhere]">{note}</li>)}
+              {data.notes.map((note) => <li key={note} className="wrap-anywhere">{note}</li>)}
             </ul>
           ) : null}
           {missing.length ? (
@@ -103,7 +103,7 @@ export function LateEntrySheet({ item, onClose, onDone }) {
               <h3 id="late-entry-missing" className="tls-type-label text-warn">Entfällt ({missing.length})</h3>
               <ul className="space-y-1 text-white/80" data-testid="late-entry-missing">
                 {missing.map((row) => (
-                  <li key={row.opponent_id} className="flex gap-2 [overflow-wrap:anywhere]">
+                  <li key={row.opponent_id} className="flex gap-2 wrap-anywhere">
                     <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" /> <span>{row.text}</span>
                   </li>
                 ))}
@@ -141,7 +141,7 @@ export function SeasonLateEntriesPanel({ seasonId, version }) {
         <ul className="space-y-2">
           {items.map((item) => (
             <li key={item.registration_id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2" data-testid={`late-entry-${item.registration_id}`}>
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+              <span className="min-w-0 wrap-anywhere">
                 <span className="block font-semibold text-white">{item.name}</span>
                 <span className="block tls-type-small text-white/60">Staffel {item.staffel} · {lateEntryLine(item)}</span>
               </span>

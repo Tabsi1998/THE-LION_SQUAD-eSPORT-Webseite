@@ -47,7 +47,7 @@ function IdFieldCard({ field, index, onChange, onLabel, onRemove, onPlatform, in
       <div className="flex items-center justify-between gap-3">
         <span className="tls-wrap tls-type-small font-semibold text-white">{String(field.label || "").trim() || String(field.key || "").trim() || `ID-Feld ${index + 1}`}</span>
         <button type="button" onClick={onRemove} aria-label={`ID-Feld ${index + 1} entfernen`} data-testid={`game-id-field-remove-${index}`}
-          className="p-2 text-white/45 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-live rounded-sm">
+          className="p-2 text-white/45 hover:text-live focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-live rounded-sm">
           <Trash2 className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
@@ -150,7 +150,7 @@ export function GameIdsTab({ gameId, kind, form, onChange, games, usage, parentG
         hint="Welche ID bei der Anmeldung gefragt wird, etwa die Activision ID. Pflichtfelder prüft die Turnieranmeldung; Format und Auswahl gelten für neue Werte im Profil und für die Liga."
         testId="game-ids-fields">
         {inherited ? (
-          <p className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-small text-white/70" data-testid="game-ids-platform-inherited">
+          <p className="rounded-sm border border-white/10 bg-white/3 px-3 py-2 tls-type-small text-white/70" data-testid="game-ids-platform-inherited">
             Plattform: Feld „{inherited.label}“ von {inherited.game} – gilt auch für diese Version.
           </p>
         ) : null}

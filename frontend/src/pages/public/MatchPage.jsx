@@ -468,7 +468,7 @@ function MatchPageView() {
               {trail?.emblemUrl ? <LeagueEmblem src={trail.emblemUrl} size={24} testId="match-league-emblem" /> : null}
               {data.matchday_label}
             </div>
-            <h1 className="mt-2 tls-type-title [overflow-wrap:anywhere]" data-testid="match-headline">{headline}</h1>
+            <h1 className="mt-2 tls-type-title wrap-anywhere" data-testid="match-headline">{headline}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/55">
               <span className="tls-type-label text-quiet" data-testid="match-key">{formatMatchKind(match)} {match.match_key || ""}</span>
               {data.tournament && (
@@ -761,7 +761,7 @@ function MatchPageView() {
                 festgehaltene). Zugeklappt, weil lang. */}
             {data.league?.allowed_equipment ? (
               <details className="group border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="match-allowed-equipment">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                   <span className="tls-type-card flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-brand" aria-hidden="true" /> Erlaubte Ausrüstung</span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-white/60 transition-transform duration-fast group-open:rotate-180" aria-hidden="true" />
                 </summary>
@@ -794,7 +794,7 @@ function MatchPageView() {
               mentionScopeId={data.tournament?.id}
               maxLength={1500}
               placeholder="Nachricht schreiben, @leitung oder @username markieren"
-              listClassName="max-h-[28rem]"
+              listClassName="max-h-112"
             />
           )}
         </div>

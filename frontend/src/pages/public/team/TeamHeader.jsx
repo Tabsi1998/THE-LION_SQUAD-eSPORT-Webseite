@@ -67,7 +67,7 @@ export function TeamFaces({ team, userId }) {
                     lange Namen und „Teamleitung“ in die Nachbarn. Ein langer Name kommt eine Stufe kleiner (12 px wie im
                     Turnierbaum) und trennt ein langes Wort mit Trennstrich; die Rolle steht in einer Zeile, in einer
                     schmalen Spalte als „Leitung“. */}
-                <span className={`block w-full tls-wrap ${name.length > 12 ? "text-[length:var(--tls-type-label-size)] leading-tight" : "tls-type-small"} font-bold text-white/85`}><BreakableName>{name}</BreakableName></span>
+                <span className={`block w-full tls-wrap ${name.length > 12 ? "text-(length:--tls-type-label-size) leading-tight" : "tls-type-small"} font-bold text-white/85`}><BreakableName>{name}</BreakableName></span>
                 <span className={`tls-face__role block tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} title={face.roleLabel} data-testid={`team-face-role-${face.id}`}>
                   {ROLE_SHORT_LABELS[face.role] ? (
                     <>
@@ -95,12 +95,12 @@ export function TeamHeader({ team, header, levelInfo, userId, actions = null, ch
         <Link to="/teams" className="tls-type-label text-brand hover:text-white">← Teams</Link>
         {/* Mit eigenem Banner hat das Band dasselbe Format wie der Zuschnitt beim Hochladen (3:1), sonst schneidet object-cover
             oben und unten weg. Ohne Banner bleibt der flache Farbstreifen. */}
-        <div className={`relative mt-3 ${team.banner_url ? "aspect-[3/1] w-full" : "h-[120px] md:h-[140px] lg:h-[160px]"} rounded-sm overflow-hidden border border-white/10`} style={{ background: bandBackground(hex) }} data-testid="team-band" data-banner={team.banner_url ? "true" : undefined}>
+        <div className={`relative mt-3 ${team.banner_url ? "aspect-3/1 w-full" : "h-[120px] md:h-[140px] lg:h-[160px]"} rounded-sm overflow-hidden border border-white/10`} style={{ background: bandBackground(hex) }} data-testid="team-band" data-banner={team.banner_url ? "true" : undefined}>
           {/* Eigenes Banner (#2328) statt Farbverlauf; unten leicht abgedunkelt, damit Wappen und Name lesbar bleiben. */}
           {team.banner_url ? (
             <>
               <img src={resolveMediaUrl(team.banner_url)} alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" data-testid="team-band-banner" />
-              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+              <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
             </>
           ) : (
             <MascotBadge className="absolute -right-8 top-1/2 -translate-y-1/2 h-[190%] w-auto opacity-[0.14] pointer-events-none select-none" />
@@ -108,20 +108,20 @@ export function TeamHeader({ team, header, levelInfo, userId, actions = null, ch
         </div>
         <div className="relative -mt-9 md:-mt-12 flex flex-col items-center text-center">
           <TeamCrest team={team} hex={hex} />
-          <h1 className="mt-3 tls-type-title leading-tight break-words max-w-full" data-testid="team-name">{team.name}</h1>
+          <h1 className="mt-3 tls-type-title leading-tight wrap-break-word max-w-full" data-testid="team-name">{team.name}</h1>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 tls-type-small text-white/65" data-testid="team-header-line">
             {team.tag ? <span className="font-bold tracking-wider">{team.tag}</span> : null}
             {/* Gastteam (#1665): von der Liga-Leitung bestätigt, nie aus der Mitgliedschaft. */}
             {team.guest_badge ? <GuestBadge badge={team.guest_badge} testId="team-guest-badge" /> : null}
             {team.is_public === false ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-white/15 bg-white/[0.06] tls-type-small font-bold text-white/85" data-testid="team-private-chip">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-white/15 bg-white/6 tls-type-small font-bold text-white/85" data-testid="team-private-chip">
                 <Lock className="w-3 h-3" aria-hidden="true" /> Privat
               </span>
             ) : null}
             {game ? (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="px-2 py-0.5 rounded-sm border border-white/15 bg-white/[0.06] tls-type-small font-bold text-white/85" data-testid="team-game-plaque">{game.name || game.short_name}</span>
+                <span className="px-2 py-0.5 rounded-sm border border-white/15 bg-white/6 tls-type-small font-bold text-white/85" data-testid="team-game-plaque">{game.name || game.short_name}</span>
               </>
             ) : null}
             {levelInfo ? (

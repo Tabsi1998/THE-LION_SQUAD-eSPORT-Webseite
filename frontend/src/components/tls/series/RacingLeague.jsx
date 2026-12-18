@@ -40,7 +40,7 @@ function TeamCell({ row, index, rows, drivers, lead }) {
   return (
     <span className="block min-w-0">
       <span className="flex items-center gap-2 min-w-0">
-        <span className="font-semibold text-white leading-snug [overflow-wrap:anywhere]">{row.team}</span>
+        <span className="font-semibold text-white leading-snug wrap-anywhere">{row.team}</span>
         {row.club_member && <span className="tls-standing-me">Verein</span>}
       </span>
       {names.length > 0 && (

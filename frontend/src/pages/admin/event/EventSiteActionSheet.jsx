@@ -98,14 +98,14 @@ export function EventSiteActionSheet({ eventId, action, site, plan = null, onClo
       ) : null}
       {preview ? (
         <div className="space-y-3" data-testid="event-site-action-preview">
-          {changeSummary(preview) ? <p className="tls-type-body text-white/85 break-words" data-testid="event-site-action-changes">{changeSummary(preview)}</p> : null}
+          {changeSummary(preview) ? <p className="tls-type-body text-white/85 wrap-break-word" data-testid="event-site-action-changes">{changeSummary(preview)}</p> : null}
           {preview.only_here ? (
-            <p className="tls-type-small text-warn break-words" data-testid="event-site-action-only-here">
+            <p className="tls-type-small text-warn wrap-break-word" data-testid="event-site-action-only-here">
               {preview.only_here === 1 ? "1 Person kommt" : `${preview.only_here} Personen kommen`} nur zu diesem Standort. Sie bekommen dazu den Satz „Der Teil, zu dem du kommen wolltest, fällt aus. Kommst du trotzdem …? Sonst melde dich bitte ab.“ – ihre Auswahl bleibt, wie sie ist.
             </p>
           ) : null}
-          {preview.hint ? <p className="tls-type-small text-warn break-words" data-testid="event-site-action-hint">{preview.hint}</p> : null}
-          {preview.minimum_problem ? <p className="tls-type-small text-live break-words" role="alert" data-testid="event-site-action-minimum">{preview.minimum_problem}</p> : null}
+          {preview.hint ? <p className="tls-type-small text-warn wrap-break-word" data-testid="event-site-action-hint">{preview.hint}</p> : null}
+          {preview.minimum_problem ? <p className="tls-type-small text-live wrap-break-word" role="alert" data-testid="event-site-action-minimum">{preview.minimum_problem}</p> : null}
           {preview.can_notify ? (
             preview.must_notify ? (
               <p className="tls-type-small text-white/70" data-testid="event-site-action-must">
@@ -123,7 +123,7 @@ export function EventSiteActionSheet({ eventId, action, site, plan = null, onClo
           ) : null}
         </div>
       ) : null}
-      {problem ? <p className="tls-type-small text-warn break-words" role="alert" data-testid="event-site-action-problem">{problem}</p> : null}
+      {problem ? <p className="tls-type-small text-warn wrap-break-word" role="alert" data-testid="event-site-action-problem">{problem}</p> : null}
     </AdminSheet>
   );
 }

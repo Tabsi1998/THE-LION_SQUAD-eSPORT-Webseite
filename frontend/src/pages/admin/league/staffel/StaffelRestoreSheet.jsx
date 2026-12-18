@@ -65,7 +65,7 @@ export function StaffelRestoreSheet({ tournament, name, onClose, onDone }) {
         <div className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3" data-testid="staffel-restore-blocked">
           <h3 className="tls-type-label text-warn">{plan.restored ? "Schon zurückgenommen" : "Zurücknehmen geht nicht"}</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
-            {(plan.problems || []).map((text) => <li key={text} className="break-words">{text}</li>)}
+            {(plan.problems || []).map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
           </ul>
         </div>
       ) : null}
@@ -77,14 +77,14 @@ export function StaffelRestoreSheet({ tournament, name, onClose, onDone }) {
           </p>
           <ul className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-4 py-3 tls-type-small text-white/80">
             {lines.map((line) => (
-              <li key={line.key} className="break-words" data-testid={`staffel-restore-${line.key}`}>{line.text}</li>
+              <li key={line.key} className="wrap-break-word" data-testid={`staffel-restore-${line.key}`}>{line.text}</li>
             ))}
           </ul>
           {plan.hints?.length ? (
             <div className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3" data-testid="staffel-restore-hints">
               <h3 className="tls-type-label text-warn">Bitte beachten</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
-                {plan.hints.map((text) => <li key={text} className="break-words">{text}</li>)}
+                {plan.hints.map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
               </ul>
             </div>
           ) : null}

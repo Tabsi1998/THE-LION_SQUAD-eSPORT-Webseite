@@ -223,13 +223,13 @@ export function SeriesCalendarSection({ series }) {
       {rounds.length > 0 && !weekends && (
         <ol className="mt-3 divide-y divide-white/5" data-testid="calendar-rounds">
           {rounds.map((round) => (
-            <li key={round.id} data-testid="calendar-round" data-state={round.state} className={`py-2.5 flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1 ${hintIds.has(round.id) ? "bg-warn/[0.04]" : ""}`}>
-              <div className="min-w-12 max-w-[40%] shrink-0 pt-0.5 tls-type-small tls-type-num text-white/80 [overflow-wrap:anywhere]">{roundLabel(round)}</div>
+            <li key={round.id} data-testid="calendar-round" data-state={round.state} className={`py-2.5 flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1 ${hintIds.has(round.id) ? "bg-warn/4" : ""}`}>
+              <div className="min-w-12 max-w-[40%] shrink-0 pt-0.5 tls-type-small tls-type-num text-white/80 wrap-anywhere">{roundLabel(round)}</div>
               <div className="min-w-0 flex-1">
                 <div className={`tls-type-small ${round.state === "cancelled" ? "text-white/45" : "text-white"}`}>
                   <span className="tabular-nums">{roundWhen(round)}</span>
                   {places ? (round.venue || round.title || round.country_code) && <span className="text-white/60"> · <VenueWithFlag round={round} /></span>
-                    : round.title && <span className="text-white/60 [overflow-wrap:anywhere]"> · {round.title}</span>}
+                    : round.title && <span className="text-white/60 wrap-anywhere"> · {round.title}</span>}
                 </div>
                 <RoundNotes round={round} profile={profile} />
               </div>
@@ -258,20 +258,20 @@ export function SeriesCalendarSection({ series }) {
                 </div>
                 <StateBadge state={weekend.state} />
               </div>
-              <ol className="mt-1.5 sm:ml-[3.75rem] border-l border-white/10 pl-3 space-y-1.5">
+              <ol className="mt-1.5 sm:ml-15 border-l border-white/10 pl-3 space-y-1.5">
                 {weekend.rounds.map((round) => {
                   const index = rounds.indexOf(round);
                   // Handy: Lauf, Zeit und Status in einer Zeile, die Knöpfe darunter; ab sm alles in einer Zeile.
                   return (
-                    <li key={round.id} data-testid="calendar-round" data-state={round.state} className={`grid grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:grid-cols-[7rem_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 ${hintIds.has(round.id) ? "bg-warn/[0.04]" : ""}`}>
-                      <span className={`tls-type-label [overflow-wrap:anywhere] ${round.state === "cancelled" ? "text-quiet line-through" : "text-white/75"}`} data-testid="calendar-session">{round.session || "Rennen"}</span>
+                    <li key={round.id} data-testid="calendar-round" data-state={round.state} className={`grid grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:grid-cols-[7rem_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 ${hintIds.has(round.id) ? "bg-warn/4" : ""}`}>
+                      <span className={`tls-type-label wrap-anywhere ${round.state === "cancelled" ? "text-quiet line-through" : "text-white/75"}`} data-testid="calendar-session">{round.session || "Rennen"}</span>
                       <span className="min-w-0">
                         <span className={`block tls-type-small tabular-nums ${round.state === "cancelled" ? "text-white/45" : "text-white/85"}`}>{round.club_day !== weekend.lead.club_day ? roundWhen(round) : round.time || "ohne Uhrzeit"}</span>
                         <RoundNotes round={round} profile={profile} />
                       </span>
                       <StateBadge state={round.state} />
                       {/* Feste Breite ab sm (sechs Knöpfe): so stehen die Status der Läufe untereinander. */}
-                      {board && <div className="col-span-3 sm:col-span-1 -ml-1.5 sm:ml-0 sm:w-[9.75rem] sm:flex sm:justify-end">{actions(round, index)}</div>}
+                      {board && <div className="col-span-3 sm:col-span-1 -ml-1.5 sm:ml-0 sm:w-39 sm:flex sm:justify-end">{actions(round, index)}</div>}
                     </li>
                   );
                 })}

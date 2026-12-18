@@ -48,7 +48,7 @@ function ShortKaders({ squads = [] }) {
       </p>
       <ul className="mt-2 space-y-1 tls-type-small text-white/80">
         {short.map((squad) => (
-          <li key={squad.registration_id} className="[overflow-wrap:anywhere]">
+          <li key={squad.registration_id} className="wrap-anywhere">
             <span className="font-semibold text-white">{squad.display_name}</span>: {squad.member_count} von mindestens {squad.min_squad_size} Spielern
             {squad.staffel_label ? <span className="text-white/55"> · {squad.staffel_label}</span> : null}
           </li>
@@ -85,8 +85,8 @@ function ApproveForm({ player, busy, onApprove, onCancel }) {
     await onApprove(reason.trim());
   };
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-2 rounded-sm border border-white/10 bg-white/[0.02] p-3" data-testid={`roster-approve-form-${player.id}`}>
-      <p className="tls-type-small text-white/70 [overflow-wrap:anywhere]">
+    <form onSubmit={submit} noValidate className="mt-2 space-y-2 rounded-sm border border-white/10 bg-white/2 p-3" data-testid={`roster-approve-form-${player.id}`}>
+      <p className="tls-type-small text-white/70 wrap-anywhere">
         Ab jetzt gilt <span className="font-mono text-white">{player.profile_text}</span>
         {player.state === "locked" ? <> statt <span className="font-mono">{player.text}</span></> : null}.
       </p>
@@ -122,7 +122,7 @@ function WaiveForm({ player, busy, onWaive, onCancel }) {
     await onWaive(reason.trim());
   };
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-2 rounded-sm border border-white/10 bg-white/[0.02] p-3" data-testid={`roster-waive-form-${player.id}`}>
+    <form onSubmit={submit} noValidate className="mt-2 space-y-2 rounded-sm border border-white/10 bg-white/2 p-3" data-testid={`roster-waive-form-${player.id}`}>
       <label className="block">
         <span className="mb-1 block tls-type-label text-white/60">Grund (steht im Protokoll)</span>
         <input value={reason} onChange={(event) => setReason(event.target.value)} className="input" maxLength={500} placeholder="z. B. Team wäre sonst nicht spielfähig" data-testid={`roster-waive-reason-${player.id}`} />
@@ -149,7 +149,7 @@ function EligibilityLine({ player, waiving, onWaiveOpen }) {
   return (
     <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tls-type-small" data-testid={`roster-eligibility-${player.id}`} data-state={row.state}>
       {!row.ok && !idDecides ? <span className="font-bold text-warn">{ELIGIBILITY_LABELS[row.state] || "Nicht spielberechtigt"}:</span> : null}
-      {!row.ok && !idDecides ? <span className="min-w-0 text-white/70 [overflow-wrap:anywhere]">{row.reason}</span> : null}
+      {!row.ok && !idDecides ? <span className="min-w-0 text-white/70 wrap-anywhere">{row.reason}</span> : null}
       {row.ok && age ? <span className="text-white/50">{age}</span> : null}
       {row.state === "waiting" && !waiving ? (
         <button type="button" onClick={onWaiveOpen} className="tls-btn tls-btn--secondary ml-auto min-h-[36px] rounded-sm px-3 py-1 tls-type-label" data-testid={`roster-waive-${player.id}`}>
@@ -185,7 +185,7 @@ function TransferRequests({ rows, busy, onApprove, onReject }) {
       <ul className="mt-2 space-y-3">
         {pending.map((row) => (
           <li key={row.id} className="min-w-0" data-testid={`season-transfer-${row.id}`}>
-            <p className="tls-type-small text-white [overflow-wrap:anywhere]"><span className="font-semibold">{row.user_name}</span>: von {row.from_squad_name || "–"} zu {row.to_squad_name || "–"}</p>
+            <p className="tls-type-small text-white wrap-anywhere"><span className="font-semibold">{row.user_name}</span>: von {row.from_squad_name || "–"} zu {row.to_squad_name || "–"}</p>
             {refusing === row.id ? (
               <form onSubmit={(event) => refuse(event, row)} noValidate className="mt-2 space-y-2">
                 <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} className="input" placeholder="Grund der Ablehnung (steht im Protokoll)" data-testid={`season-transfer-reason-${row.id}`} />
@@ -211,7 +211,7 @@ function TransferRequests({ rows, busy, onApprove, onReject }) {
           </summary>
           <ul className="mt-1 space-y-1 border-l border-white/10 pl-3 tls-type-small text-white/60">
             {done.map((row) => (
-              <li key={row.id} className="[overflow-wrap:anywhere]">{when(row.decided_at)} · {row.user_name}: {TRANSFER_LABELS[row.status] || "Stand unbekannt"}{row.reason ? ` – „${row.reason}“` : ""}</li>
+              <li key={row.id} className="wrap-anywhere">{when(row.decided_at)} · {row.user_name}: {TRANSFER_LABELS[row.status] || "Stand unbekannt"}{row.reason ? ` – „${row.reason}“` : ""}</li>
             ))}
           </ul>
         </details>
@@ -228,7 +228,7 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
         {/* Zustands-Schild (#2610): Art und Wort aus lib/statusKinds.js („id_…“); ein unbekannter Stand zeigt nie den Rohwert. */}
         <StatusChip status={`id_${player.state}`} label={STATUS_STATES[`id_${player.state}`] ? undefined : ID_STATE_LABELS[player.state]} />
         {player.state === "pending" ? <span className="tls-type-small text-white/50">wird beim ersten Aufstellen festgehalten</span> : null}
-        {player.text ? <span className="min-w-0 select-all font-mono tls-type-small text-white [overflow-wrap:anywhere]">{player.text}</span> : null}
+        {player.text ? <span className="min-w-0 select-all font-mono tls-type-small text-white wrap-anywhere">{player.text}</span> : null}
         {canApprove(player) && !open ? (
           <button type="button" onClick={onOpen} className="tls-btn tls-btn--secondary ml-auto min-h-[36px] rounded-sm px-3 py-1 tls-type-label" data-testid={`roster-approve-${player.id}`}>
             {player.state === "locked" ? "Neue ID freigeben" : "ID freigeben"}
@@ -236,7 +236,7 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
         ) : null}
       </div>
       {player.changed ? (
-        <p className="mt-1 tls-type-small text-warn [overflow-wrap:anywhere]" data-testid={`roster-changed-${player.id}`}>
+        <p className="mt-1 tls-type-small text-warn wrap-anywhere" data-testid={`roster-changed-${player.id}`}>
           Im Profil steht inzwischen {player.profile_text ? <span className="font-mono">{player.profile_text}</span> : "keine ID"} – in der Liga gilt weiter die festgehaltene.
         </p>
       ) : null}
@@ -252,7 +252,7 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
           </summary>
           <ul className="mt-1 space-y-1 border-l border-white/10 pl-3 tls-type-small text-white/60">
             {player.approvals.map((row, index) => (
-              <li key={`${row.at}-${index}`} className="[overflow-wrap:anywhere]">
+              <li key={`${row.at}-${index}`} className="wrap-anywhere">
                 {when(row.at)} · {row.by}: {row.old_text ? <><span className="font-mono">{row.old_text}</span> → </> : null}
                 <span className="font-mono text-white/80">{row.new_text}</span> – „{row.reason}“
               </li>
@@ -287,7 +287,7 @@ function SoloRoster({ data, label, lines, busy, open, setOpen, onApprove, error 
       {error ? <p role="alert" className="tls-type-small text-warn">{error}</p> : null}
       {lines.length ? (
         <ul className="mb-4 space-y-0.5 tls-type-small text-white/60" data-testid="season-roster-rules">
-          {lines.map((line) => <li key={line} className="[overflow-wrap:anywhere]">{line}</li>)}
+          {lines.map((line) => <li key={line} className="wrap-anywhere">{line}</li>)}
         </ul>
       ) : null}
       <p className="mb-4 inline-flex items-center gap-2 tls-type-small text-white/70" data-testid="season-roster-counts">
@@ -297,7 +297,7 @@ function SoloRoster({ data, label, lines, busy, open, setOpen, onApprove, error 
       <div className="space-y-4">
         {groups.map((group) => (
           <div key={group.label} className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A]" data-testid="roster-solo-staffel">
-            <p className="border-b border-white/10 px-3 py-2 tls-type-label text-white/45 [overflow-wrap:anywhere]">{group.label}</p>
+            <p className="border-b border-white/10 px-3 py-2 tls-type-label text-white/45 wrap-anywhere">{group.label}</p>
             <ul className="divide-y divide-white/5">
               {group.people.map((player) => (
                 <PlayerRow key={player.id} player={player} busy={busy} open={open === `${player.registrationId}:${player.id}`}
@@ -408,7 +408,7 @@ export function SeasonRosterPanel({ seasonId }) {
       {data ? <ShortKaders squads={data.squads} /> : null}
       {hasSeasonRules(data?.rules) && lines.length ? (
         <ul className="mb-4 space-y-0.5 tls-type-small text-white/60" data-testid="season-roster-rules">
-          {lines.map((line) => <li key={line} className="[overflow-wrap:anywhere]">{line}</li>)}
+          {lines.map((line) => <li key={line} className="wrap-anywhere">{line}</li>)}
         </ul>
       ) : null}
       {data ? <TransferRequests rows={transfers} busy={busy} onApprove={(row) => decideTransfer(row, "approve")} onReject={(row, reason) => decideTransfer(row, "reject", reason)} /> : null}
@@ -420,7 +420,7 @@ export function SeasonRosterPanel({ seasonId }) {
               {data.squads.map((squad) => (
                 <li key={squad.registration_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <span className="min-w-0">
-                    <span className="block font-semibold text-white [overflow-wrap:anywhere]">{squad.display_name}</span>
+                    <span className="block font-semibold text-white wrap-anywhere">{squad.display_name}</span>
                     <span className="block tls-type-small text-white/55">{squad.staffel_label} · {squad.member_count} im Kader</span>
                   </span>
                   <EditKaderButton squad={squad} onOpen={setEditing} />
@@ -433,7 +433,7 @@ export function SeasonRosterPanel({ seasonId }) {
       {data && fullView ? (
         <div className="space-y-4">
           <form className="flex flex-wrap items-end gap-2" noValidate onSubmit={(event) => { event.preventDefault(); saveDeadline(deadline); }} data-testid="season-roster-deadline">
-            <TextField label="Stichtag für neue Spieler" type="date" value={deadline} onChange={setDeadline} className="min-w-[12rem]"
+            <TextField label="Stichtag für neue Spieler" type="date" value={deadline} onChange={setDeadline} className="min-w-48"
               hint="Wer danach ins Co-Team kommt, braucht deine Freigabe. Leer = kein Stichtag." testId="season-roster-deadline-input" />
             <button type="submit" disabled={busy} className="tls-btn tls-btn--quiet min-h-[40px] rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50" data-testid="season-roster-deadline-save">
               Stichtag speichern
@@ -448,7 +448,7 @@ export function SeasonRosterPanel({ seasonId }) {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
                 <div className="min-w-0">
                   <p className="tls-type-label text-white/45">{squad.staffel_label}</p>
-                  <p className="font-bold text-white [overflow-wrap:anywhere]">{squad.display_name}</p>
+                  <p className="font-bold text-white wrap-anywhere">{squad.display_name}</p>
                 </div>
                 <EditKaderButton squad={squad} onOpen={setEditing} />
               </div>

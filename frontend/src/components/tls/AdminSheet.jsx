@@ -11,9 +11,9 @@ import { useModalBehavior } from "@/hooks/useModalBehavior";
 // zu speichern gibt (etwa „Saison abschließen“ ohne Endstand, #1750).
 
 const WIDTHS = {
-  md: "sm:max-w-[36rem]",
-  lg: "sm:max-w-[44rem]",
-  xl: "sm:max-w-[56rem]",
+  md: "sm:max-w-xl",
+  lg: "sm:max-w-176",
+  xl: "sm:max-w-4xl",
 };
 
 export function AdminSheet({ title, eyebrow, accent = "#23AAE1", size = "md", onClose, onSubmit, saving = false, submitLabel = "Speichern", savingLabel = "Speichere …", submitTestId, cancelLabel = "Abbrechen", footer, testId = "admin-sheet", noValidate = false, submitDisabled = false, children }) {
@@ -33,7 +33,7 @@ export function AdminSheet({ title, eyebrow, accent = "#23AAE1", size = "md", on
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs"
       data-testid={`${testId}-backdrop`}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}
     >
@@ -47,12 +47,12 @@ export function AdminSheet({ title, eyebrow, accent = "#23AAE1", size = "md", on
         // Mit `noValidate` prüft das Formular selbst und sagt in eigenen Worten, was fehlt.
         noValidate={onSubmit && noValidate ? true : undefined}
         data-testid={testId}
-        className={`flex h-full w-full ${WIDTHS[size] || WIDTHS.md} flex-col bg-[#0F0F10] border-l border-white/10 shadow-2xl shadow-black/60 outline-none`}
+        className={`flex h-full w-full ${WIDTHS[size] || WIDTHS.md} flex-col bg-[#0F0F10] border-l border-white/10 shadow-2xl shadow-black/60 outline-hidden`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 md:px-6">
           <div className="min-w-0">
             {eyebrow && <div className="tls-type-label" style={{ color: accent }}>{eyebrow}</div>}
-            <h2 className="tls-type-section break-words">{title}</h2>
+            <h2 className="tls-type-section wrap-break-word">{title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" data-testid={`${testId}-close`} className="shrink-0 p-2 text-white/50 hover:text-white transition">
             <X className="w-5 h-5" />

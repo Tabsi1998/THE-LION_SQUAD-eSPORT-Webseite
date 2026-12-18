@@ -51,7 +51,7 @@ function Marks({ registration, sanctions = [], seasonId }) {
         <Link key={row.id} to={seasonAnchorUrl(seasonId, "strafen")} data-testid={`staffel-reg-sanction-${row.id}`}
           className="group inline-flex min-h-[44px] max-w-full items-center">
           <span className="inline-flex max-w-full items-center gap-1 rounded-sm border border-warn/40 bg-warn/10 px-1.5 py-0.5 tls-type-small font-semibold text-warn group-hover:text-white">
-            <span className="[overflow-wrap:anywhere]">
+            <span className="wrap-anywhere">
               {row.kind_label}{row.target_type === "player" && row.target_name ? ` · ${row.target_name}` : ""}{row.status === "provisional" ? " (vorläufig)" : ""}
             </span>
             <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -140,7 +140,7 @@ export function StaffelParticipantsTab({ tournament, registrations, matches, lin
           <span className="sr-only">{words.search}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" aria-hidden="true" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} data-testid="staffel-reg-search" placeholder={words.search}
-            className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] pl-10 pr-3 text-base text-white placeholder:text-white/55 focus:border-brand/60 focus:outline-none md:text-sm" />
+            className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] pl-10 pr-3 text-base text-white placeholder:text-white/55 focus:border-brand/60 focus:outline-hidden md:text-sm" />
         </label>
       ) : null}
 
@@ -152,7 +152,7 @@ export function StaffelParticipantsTab({ tournament, registrations, matches, lin
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="tls-type-label text-white/60">#{index + 1}</div>
-                  <div className="mt-0.5 font-bold uppercase [overflow-wrap:anywhere]">{nameOf(registration)}</div>
+                  <div className="mt-0.5 font-bold uppercase wrap-anywhere">{nameOf(registration)}</div>
                   <KaderHint registration={registration} squad={squads[registration.id]} />
                   <LineupMark info={lineups[registration.id]} />
                   <Marks registration={registration} sanctions={sanctions[registration.id]} seasonId={seasonId} />
@@ -168,7 +168,7 @@ export function StaffelParticipantsTab({ tournament, registrations, matches, lin
             <tr>
               <th scope="col" className="w-12 px-4 py-3 text-left">#</th>
               <th scope="col" className="px-4 py-3 text-left">{words.one}</th>
-              <th scope="col" className="w-[22rem] px-4 py-3 text-right xl:w-[29rem]">Aktion</th>
+              <th scope="col" className="w-88 px-4 py-3 text-right xl:w-116">Aktion</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -176,7 +176,7 @@ export function StaffelParticipantsTab({ tournament, registrations, matches, lin
               <tr key={registration.id} data-testid={`staffel-reg-row-${registration.id}`}>
                 <td className="px-4 py-3 align-top text-white/60 tabular-nums">{index + 1}</td>
                 <td className="min-w-0 px-4 py-3 align-top">
-                  <div className="font-semibold text-white [overflow-wrap:anywhere]">{nameOf(registration)}</div>
+                  <div className="font-semibold text-white wrap-anywhere">{nameOf(registration)}</div>
                   <KaderHint registration={registration} squad={squads[registration.id]} />
                   <LineupMark info={lineups[registration.id]} />
                   <Marks registration={registration} sanctions={sanctions[registration.id]} seasonId={seasonId} />

@@ -16,7 +16,7 @@ import { ROLE_COLORS } from "@/lib/categoryColors";
 // herunterladen). Mit „Bewegung reduzieren“ wechseln die Seiten ohne Animation. Den Rückblick sieht nur man selbst.
 
 function Big({ children, className = "" }) {
-  return <div className={`tls-type-title leading-none break-words ${className}`}>{children}</div>;
+  return <div className={`tls-type-title leading-none wrap-break-word ${className}`}>{children}</div>;
 }
 
 function Eyebrow({ children, tone = "gold" }) {
@@ -25,9 +25,9 @@ function Eyebrow({ children, tone = "gold" }) {
 
 function Tile({ value, label }) {
   return (
-    <div className="border border-white/10 bg-white/[0.04] rounded-sm px-3 py-2.5 min-w-0">
+    <div className="border border-white/10 bg-white/4 rounded-sm px-3 py-2.5 min-w-0">
       <div className="tls-type-section tls-type-num text-brand">{value}</div>
-      <div className="tls-type-small text-white/60 font-semibold leading-tight break-words">{label}</div>
+      <div className="tls-type-small text-white/60 font-semibold leading-tight wrap-break-word">{label}</div>
     </div>
   );
 }
@@ -111,7 +111,7 @@ function PageBody({ page, review }) {
       return (
         <div className="flex flex-col gap-4">
           <Eyebrow>Lieblingsspiel</Eyebrow>
-          <div className="tls-type-title leading-tight break-words">{review.favorite_game.name}</div>
+          <div className="tls-type-title leading-tight wrap-break-word">{review.favorite_game.name}</div>
           <p className="text-white/70">{[countWord(review.favorite_game.tournaments, "Turnier", "Turniere"), review.favorite_game.games ? countWord(review.favorite_game.games, "Spiel", "Spiele") : null].filter(Boolean).join(" · ")}</p>
         </div>
       );
@@ -224,7 +224,7 @@ export default function YearReviewPage() {
             tabIndex={-1}
             aria-roledescription="Rückblick"
             aria-label={`Seite ${index + 1} von ${pages.length}`}
-            className="relative overflow-hidden rounded-sm border border-white/10 min-h-[560px] md:min-h-[620px] flex flex-col bg-[#08090B] outline-none"
+            className="relative overflow-hidden rounded-sm border border-white/10 min-h-[560px] md:min-h-[620px] flex flex-col bg-[#08090B] outline-hidden"
             style={{ backgroundImage: "radial-gradient(120% 70% at 80% 0%, rgba(255,215,0,0.22), transparent 55%), radial-gradient(120% 70% at 0% 100%, rgba(35,170,225,0.22), transparent 55%)" }}
             data-testid="year-review"
             data-animate={animate ? "on" : "off"}

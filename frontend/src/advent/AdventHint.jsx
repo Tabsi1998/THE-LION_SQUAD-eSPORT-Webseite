@@ -20,9 +20,9 @@ export function AdventHint() {
   const entry = season && season.effective !== "off" ? calendarEntry(season) : null;
   if (!entry) return null;
   return (
-    <div className="mb-8 flex flex-wrap items-center gap-4 rounded-sm border border-[#e9c46a]/30 bg-gradient-to-r from-[#e9c46a]/10 via-transparent to-transparent p-4 sm:p-5" data-testid="advent-hint" data-season-anchor="card">
+    <div className="mb-8 flex flex-wrap items-center gap-4 rounded-sm border border-[#e9c46a]/30 bg-linear-to-r from-[#e9c46a]/10 via-transparent to-transparent p-4 sm:p-5" data-testid="advent-hint" data-season-anchor="card">
       <span className={`tls-advcal tls-advcal--subtle shrink-0${entry.waiting ? " tls-advcal--waiting" : ""}`} aria-hidden="true"><DoorGlyph door={entry.door} /></span>
-      <div className="min-w-[11rem] flex-1">
+      <div className="min-w-44 flex-1">
         <div className="tls-type-label text-[#e9c46a]">Adventkalender</div>
         <div className="mt-0.5 tls-type-small text-white/80">{hintText(entry)}</div>
       </div>

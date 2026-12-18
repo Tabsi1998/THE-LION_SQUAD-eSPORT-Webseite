@@ -115,7 +115,7 @@ function NoticeCard({ item, index, now, showTournament, leaving = false }) {
         <div className="tls-type-label text-warn">
           Hinweis der Turnierleitung{where ? <span className="text-white/45 tracking-[0.12em]"> · {where}</span> : null}
         </div>
-        <p className="mt-0.5 tls-type-body font-bold leading-snug text-white [overflow-wrap:anywhere]" data-testid="notice-text">{item.text}</p>
+        <p className="mt-0.5 tls-type-body font-bold leading-snug text-white wrap-anywhere" data-testid="notice-text">{item.text}</p>
         <div className="mt-1 tls-type-small text-white/50 tabular-nums" data-testid="notice-meta">
           {noticeClock(item)} Uhr · {remainingText(item.expires_at, now)}
         </div>

@@ -50,7 +50,7 @@ function ProductCard({ product, memberPrice, priority }) {
   return (
     <li className="min-w-0">
       <Link to={`/shop/${encodeURIComponent(product.slug)}`} data-testid={`shop-product-${product.slug}`}
-        className="tls-card group flex h-full min-w-0 flex-col gap-3 rounded-sm outline-none">
+        className="tls-card group flex h-full min-w-0 flex-col gap-3 rounded-sm outline-hidden">
         <div className="relative overflow-hidden rounded-sm"
           style={{ background: STUDIO, aspectRatio: "4 / 5" }} data-testid={`shop-image-${product.slug}`}>
           {product.image?.src ? (

@@ -127,12 +127,12 @@ export function CookieConsentProvider({ children }) {
         // Cookie-Hinweis als schmales Blatt am unteren Rand (#1226, Variante A): keine Unschärfe, kein Fenster über der
         // Seite - der Inhalt dahinter bleibt lesbar, scrollbar und klickbar. Am Handy liegt das Blatt über der unteren
         // Leiste (.tls-cookie-sheet in index.css), ab 640 px mittig und höchstens 720 px breit.
-        <div className="tls-cookie-sheet fixed inset-x-0 bottom-0 z-[80] flex justify-center p-2 sm:p-4 pointer-events-none" data-modal-exempt="" data-testid="cookie-sheet">
+        <div className="tls-cookie-sheet fixed inset-x-0 bottom-0 z-80 flex justify-center p-2 sm:p-4 pointer-events-none" data-modal-exempt="" data-testid="cookie-sheet">
           <section
             role="dialog"
             aria-modal="false"
             aria-labelledby="cookie-sheet-title"
-            className={`pointer-events-auto w-full sm:max-w-[720px] ${details ? "max-h-[70vh]" : "max-h-[33vh]"} overflow-y-auto border border-brand/40 bg-[#050505] rounded-sm shadow-2xl shadow-black/60 p-4 sm:p-5`}
+            className={`pointer-events-auto w-full sm:tls-read ${details ? "max-h-[70vh]" : "max-h-[33vh]"} overflow-y-auto border border-brand/40 bg-[#050505] rounded-sm shadow-2xl shadow-black/60 p-4 sm:p-5`}
             data-details={details ? "true" : "false"}
           >
             <div className="flex items-start justify-between gap-3">

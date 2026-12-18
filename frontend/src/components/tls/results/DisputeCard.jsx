@@ -39,7 +39,7 @@ export function DisputeCard({ item, busy = false, highlighted = false, onKeep, o
   const mayDecide = item.can_decide !== false;
   const needsReason = Boolean(item.conflict_override) && conflictReason.trim().length < 5;
   return (
-    <div tabIndex={-1} className={`outline-none rounded-sm border bg-[#121212] p-4 space-y-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : "border-warn/40"}`} data-testid={`lead-dispute-${item.id}`} id={`fall-ds-${item.id}`}>
+    <div tabIndex={-1} className={`outline-hidden rounded-sm border bg-[#121212] p-4 space-y-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : "border-warn/40"}`} data-testid={`lead-dispute-${item.id}`} id={`fall-ds-${item.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="tls-type-label text-warn">Gemeldet von {dispute.by}{dispute.at ? ` · ${clock(dispute.at)}` : ""}</div>
@@ -159,7 +159,7 @@ export function AppealForm({ matchId, against, until = null, onChanged, testId =
         <form onSubmit={submit} className="tls-stagger space-y-2" noValidate>
           <label className="block">
             <span className="mb-1 block tls-type-small text-white/75">Einspruch {AGAINST_LABELS[against.type]} – Begründung</span>
-            <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={1000} className="input w-full min-h-[5rem] resize-y"
+            <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={1000} className="input w-full min-h-20 resize-y"
               placeholder="Warum ist die Entscheidung aus eurer Sicht falsch? Mindestens zehn Zeichen." data-testid={`${testId}-input`} />
           </label>
           <p className="tls-type-small text-white/50">Einspruch geht nur einmal. Es entscheidet eine andere Person als bei der ersten Entscheidung, ihre Entscheidung ist endgültig. Bis dahin gilt die erste Entscheidung weiter.</p>
@@ -276,7 +276,7 @@ export function ProcedureCard({ matchId, procedure, sideNames = {}, players = []
               <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); run(() => api.post(`${base}/statement`, { text: text.trim() }), () => setText("")); }}>
                 <label className="block">
                   <span className="sr-only">Eure Stellungnahme</span>
-                  <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={2000} className="input w-full min-h-[5rem] resize-y"
+                  <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={2000} className="input w-full min-h-20 resize-y"
                     placeholder={p.statement.text ? "Stellungnahme ersetzen …" : "Wie seht ihr das? Mindestens zehn Zeichen."} data-testid={`procedure-statement-input-${p.id}`} />
                 </label>
                 <button disabled={busy || text.trim().length < 10} className={SMALL_BUTTON} data-testid={`procedure-statement-send-${p.id}`}>{p.statement.text ? "Stellungnahme ersetzen" : "Stellung nehmen"}</button>
@@ -355,7 +355,7 @@ export function ProcedureCard({ matchId, procedure, sideNames = {}, players = []
             </div>
             <label className="block">
               <span className="mb-1 block tls-type-small text-white/75">Begründung der Entscheidung (Pflicht, geht an beide Seiten)</span>
-              <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={2000} className="input w-full min-h-[5rem] resize-y" placeholder="Mindestens zehn Zeichen" data-testid={`procedure-note-${p.id}`} />
+              <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={2000} className="input w-full min-h-20 resize-y" placeholder="Mindestens zehn Zeichen" data-testid={`procedure-note-${p.id}`} />
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button type="button" disabled={busy || blocked || note.trim().length < 10} onClick={() => run(() => api.post(`${base}/decision`, { decision: "keep", decision_note: note.trim(), ...lead }), () => setNote(""))}

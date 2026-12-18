@@ -84,7 +84,7 @@ export function StatsTab() {
               <option value="">Alle Kategorien</option>
               {CATEGORIES.filter((c) => c.value !== "negative").map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
-            <input value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} placeholder="Stufe suchen" aria-label="Stufe suchen" data-testid="stats-search" className="bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 text-xs text-white/80 w-40 focus:outline-none focus:border-brand" />
+            <input value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} placeholder="Stufe suchen" aria-label="Stufe suchen" data-testid="stats-search" className="bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 text-xs text-white/80 w-40 focus:outline-hidden focus:border-brand" />
           </>
         )}
         testId="stats-rarity"

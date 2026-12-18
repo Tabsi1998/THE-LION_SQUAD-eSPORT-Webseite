@@ -26,8 +26,8 @@ export function AutoBannerList() {
             <div className="tls-type-label text-brand">
               {autoBannerKindLabel(item.kind)} · {autoBannerTemplateLabel(item.kind, item.template)}
             </div>
-            <div className="font-bold tls-type-small break-words">{item.title || item.text}</div>
-            {item.title && item.text && <div className="tls-type-small text-white/55 break-words">{item.text}</div>}
+            <div className="font-bold tls-type-small wrap-break-word">{item.title || item.text}</div>
+            {item.title && item.text && <div className="tls-type-small text-white/55 wrap-break-word">{item.text}</div>}
             <div className="tls-type-small text-white/45">{autoBannerPeriod(item)}</div>
             <div className="mt-1 tls-type-small text-white/45">{autoBannerNumbers(item.stats)}</div>
             {item.manage_url && (() => {

@@ -32,7 +32,7 @@ export function LeagueSeasonHistory({ rows, showTeam = false, testId = "league-s
             data-testid={`${testId}-${row.season_id}`}>
             <div className="min-w-0 flex-1 basis-56">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">
+                <p className="min-w-0 font-semibold text-white wrap-anywhere">
                   {row.url ? <Link to={row.url} className="hover:text-brand">{row.league_name} · {row.season_name}</Link> : `${row.league_name} · ${row.season_name}`}
                 </p>
                 {/* Vereinsintern (#2521): eine Season, die Gäste nicht sehen - nur im Spielerprofil, der Server setzt `internal`. */}
@@ -41,7 +41,7 @@ export function LeagueSeasonHistory({ rows, showTeam = false, testId = "league-s
               <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/60">
                 {/* Liga-Abzeichen (#1638): Liga N mit Beiname, Gold nur für den Meister - ohne Daten (alter Endstand) der Text. */}
                 {row.badge ? <LeagueBadge badge={row.badge} size="list" index={index} testId={`${testId}-${row.season_id}-badge`} /> : null}
-                <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="min-w-0 wrap-anywhere">
                   {[row.badge ? "" : row.division_label, row.staffel ? `Staffel ${row.staffel}` : "", showTeam ? row.display_name : ""].filter(Boolean).join(" · ")}
                 </span>
               </div>

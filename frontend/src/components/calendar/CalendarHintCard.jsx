@@ -13,7 +13,7 @@ export function CalendarHintCard({ onClose, onShown }) {
     <section
       aria-labelledby="calendar-hint-title"
       data-testid="calendar-hint"
-      className="tls-cal-hint fixed z-[70] left-4 right-4 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-[380px] border border-brand/40 bg-[#121212]/95 backdrop-blur rounded-sm p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]"
+      className="tls-cal-hint fixed z-70 left-4 right-4 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-[380px] border border-brand/40 bg-[#121212]/95 backdrop-blur-sm rounded-sm p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]"
     >
       <button type="button" onClick={onClose} aria-label="Hinweis schließen" data-testid="calendar-hint-close" className="absolute top-2 right-2 w-9 h-9 inline-flex items-center justify-center text-white/45 hover:text-white rounded-sm">
         <X className="w-4 h-4" />

@@ -102,7 +102,7 @@ export function SeasonStatistics({ lineageSlug, seasonSlug }) {
       </StaggerIn>
 
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
-      <div className="tls-round-table tls-swipe mt-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" role="region" aria-label={`Statistik je ${label}`} tabIndex={0} data-testid="season-stats-table">
+      <div className="tls-round-table tls-swipe mt-5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" role="region" aria-label={`Statistik je ${label}`} tabIndex={0} data-testid="season-stats-table">
         <table className="tls-type-small min-w-[640px]">
           <thead>
             <tr>

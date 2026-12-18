@@ -66,7 +66,7 @@ export function TournamentCard({ tournament, index = 0 }) {
       data-live={t.public_phase?.state === "live" ? "1" : undefined}
       className={`tls-card tls-reveal-item group relative block overflow-hidden rounded-sm border border-white/10 bg-[#18181B] ${t.public_phase?.state === "live" ? "tls-live-frame" : ""}`}
     >
-      <div className="aspect-[16/9] relative overflow-hidden">
+      <div className="aspect-video relative overflow-hidden">
         <LazyImg
           src={bg}
           priority={index < 2}
@@ -75,13 +75,13 @@ export function TournamentCard({ tournament, index = 0 }) {
           className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100 tls-card__media"
         />
         {/* Die Grafik bleibt sichtbar (#833): oben ein Schleier für die Plaketten, unten der Übergang in die Karte. */}
-        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#18181B]/90 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-16 bg-linear-to-b from-black/60 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-1/4 bg-linear-to-t from-[#18181B]/90 to-transparent" />
         <div className="absolute top-3 inset-x-3 flex flex-col items-start gap-1.5 sm:flex-row sm:items-start sm:justify-between">
           {/* Zustands-Schild (#1306): bricht nie um; auf der Grafik mit dunkler Unterlage, der Countdown daneben. */}
           <PhaseBadge phase={t.public_phase} status={t.status} onMedia className="sm:max-w-[68%]" />
           {formatLabel && formatLabel !== "—" ? (
-            <span className="max-w-full sm:max-w-[48%] tls-type-label text-brand bg-black/55 border border-brand/40 px-2 py-1 rounded-sm leading-tight break-words" data-testid="tournament-card-format">
+            <span className="max-w-full sm:max-w-[48%] tls-type-label text-brand bg-black/55 border border-brand/40 px-2 py-1 rounded-sm leading-tight wrap-break-word" data-testid="tournament-card-format">
               {formatLabel}
             </span>
           ) : null}

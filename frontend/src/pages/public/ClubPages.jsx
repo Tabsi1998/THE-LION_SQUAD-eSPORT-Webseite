@@ -156,7 +156,7 @@ function StatutesBox({ statutes }) {
               <div className="flex items-start gap-3 min-w-0">
                 <FileText className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="min-w-0">
-                  <div className="tls-type-small text-white font-bold break-words">{fromDocuments ? current.title : `Geltende Fassung: Fassung ${current.version}`}</div>
+                  <div className="tls-type-small text-white font-bold wrap-break-word">{fromDocuments ? current.title : `Geltende Fassung: Fassung ${current.version}`}</div>
                   <div className="tls-type-small text-white/50">
                     {fromDocuments ? `Stand ${formatDay(current.updated_at)}` : `beschlossen am ${formatDay(current.decided_on)} · gültig seit ${formatDay(current.valid_from)}`}
                   </div>

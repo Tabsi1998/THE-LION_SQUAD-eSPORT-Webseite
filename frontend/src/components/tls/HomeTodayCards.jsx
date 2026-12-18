@@ -12,10 +12,10 @@ import { markWithLogo, seriesLogo } from "@/lib/seriesLogo";
 // Lauf-Chips lädt die Startseite nur an Tagen, an denen wirklich etwas ansteht (HomeTodayStrip.jsx holt die Daten).
 export default function HomeTodayCards({ items }) {
   return (
-    <section aria-labelledby="home-today-title" className="border-b border-white/10 bg-brand/[0.04]" data-testid="home-today">
+    <section aria-labelledby="home-today-title" className="border-b border-white/10 bg-brand/4" data-testid="home-today">
       <div className="tls-container py-4 md:py-5 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
         <h2 id="home-today-title" className="shrink-0 flex items-center gap-2.5 tls-type-label text-quiet">
-          <span className="inline-flex items-center gap-[7px] px-2.5 py-1 rounded-full bg-brand/[0.12] border border-brand/45 text-brand tracking-[0.12em]">
+          <span className="inline-flex items-center gap-[7px] px-2.5 py-1 rounded-full bg-brand/12 border border-brand/45 text-brand tracking-[0.12em]">
             <span className="tls-run-pulse" aria-hidden="true" />
             Heute
           </span>
@@ -42,14 +42,14 @@ function TodayCard({ item, index }) {
       <Link
         to={seriesAddress(lineage, series)}
         style={{ "--tls-run-i": Math.min(index, 8) }}
-        className="tls-run-card flex min-h-11 items-center gap-3 p-3 md:p-3.5 bg-surface-1 border border-brand/40 rounded-[10px] text-white no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+        className="tls-run-card flex min-h-11 items-center gap-3 p-3 md:p-3.5 bg-surface-1 border border-brand/40 rounded-[10px] text-white no-underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand"
         data-testid={`home-today-item-${lineage.slug}-${series.season_slug}`}
       >
         {/* #2014: das Logo der Saison bzw. Spur steht vor dem Spiel-Logo - wie bei „Läuft gerade“. */}
-        <GameMark game={markWithLogo(item.game || (lineage.game_name ? { name: lineage.game_name } : null), seriesLogo(lineage, series))} code className="w-10 h-10 !rounded-lg !bg-surface-3 border border-white/10" codeClass="tls-type-small tls-type-num !text-brand" iconClass="w-5 h-5" padded />
+        <GameMark game={markWithLogo(item.game || (lineage.game_name ? { name: lineage.game_name } : null), seriesLogo(lineage, series))} code className="w-10 h-10 rounded-lg! bg-surface-3! border border-white/10" codeClass="tls-type-small tls-type-num text-brand!" iconClass="w-5 h-5" padded />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold tls-type-small leading-snug text-zinc-200 break-words [overflow-wrap:anywhere]" data-testid="home-today-title">{lineage.title}</div>
-          <div className="mt-0.5 tls-type-small text-zinc-400 break-words [overflow-wrap:anywhere]" data-testid="home-today-facts">
+          <div className="font-semibold tls-type-small leading-snug text-zinc-200 wrap-break-word wrap-anywhere" data-testid="home-today-title">{lineage.title}</div>
+          <div className="mt-0.5 tls-type-small text-zinc-400 wrap-break-word wrap-anywhere" data-testid="home-today-facts">
             {/* Flagge des heutigen Rennens (#1925) vor der Runde. */}
             {parts.map((part, position) => (
               <Fragment key={position}>

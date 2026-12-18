@@ -153,7 +153,7 @@ function AmpField({ label, value, onChange, type = "text", placeholder = "", tes
     <label className="block min-w-0">
       <div className="tls-type-label text-white/60 mb-1.5">{label}</div>
       <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete={autoComplete} data-testid={testId}
-        className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm focus:border-brand focus:outline-none" />
+        className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm focus:border-brand focus:outline-hidden" />
     </label>
   );
 }

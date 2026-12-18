@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Plus, Settings, Trash2 } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
-const ICON = "p-1.5 text-quiet rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const ICON = "p-1.5 text-quiet rounded-sm focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
 
 function NewGameSheet({ games, onClose }) {
   const navigate = useNavigate();
@@ -151,7 +151,7 @@ export default function AdminGamesPage() {
             {shown.map((g) => (
               <tr key={g.id} className={isArchivedGame(g) ? "opacity-60" : undefined} data-testid={`game-row-${g.slug}`}>
                 <td className="px-4 py-3 min-w-0">
-                  <Link to={gamePageUrl(g.id)} className="font-semibold text-white hover:text-brand [overflow-wrap:anywhere]" data-testid={`game-open-${g.slug}`}>{gameLabel(g)}</Link>
+                  <Link to={gamePageUrl(g.id)} className="font-semibold text-white hover:text-brand wrap-anywhere" data-testid={`game-open-${g.slug}`}>{gameLabel(g)}</Link>
                   {isArchivedGame(g) ? <div className="mt-0.5 tls-type-small text-warn" data-testid={`game-archived-${g.slug}`}>Archiviert – beim Anlegen nicht zur Wahl</div> : null}
                   {gameLabel(g) !== g.name && <div className="mt-0.5 tls-type-small text-quiet">Version: {g.name}</div>}
                   {g.discord_guild_id && servers.length ? <div className="mt-0.5 tls-type-small text-[#8EA1FF]" data-testid={`game-discord-${g.slug}`}>Discord: {servers.find((server) => server.guild_id === g.discord_guild_id)?.name || g.discord_guild_id}</div> : null}

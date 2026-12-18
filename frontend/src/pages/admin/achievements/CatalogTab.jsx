@@ -264,7 +264,7 @@ export function CatalogTab({ board = false }) {
               return (
                 <div key={g.code} data-group={g.code} data-testid={`group-row-${g.code}`}>
                   <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <button type="button" onClick={() => toggle(g.code)} aria-expanded={isOpen} data-testid={`group-toggle-${g.code}`} className="flex items-center gap-3 min-w-[14rem] flex-1 text-left">
+                    <button type="button" onClick={() => toggle(g.code)} aria-expanded={isOpen} data-testid={`group-toggle-${g.code}`} className="flex items-center gap-3 min-w-56 flex-1 text-left">
                       {isOpen ? <ChevronDown className="w-4 h-4 text-quiet shrink-0" /> : <ChevronRight className="w-4 h-4 text-quiet shrink-0" />}
                       <Badge material={groupTiers[groupTiers.length - 1]?.material || "bronze"} art={g.art} icon={g.icon} size="sm" animate={false} scene={g.scene_id} />
                       <span className="min-w-0">

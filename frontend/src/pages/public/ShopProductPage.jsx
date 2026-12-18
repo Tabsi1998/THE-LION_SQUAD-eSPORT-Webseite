@@ -22,7 +22,7 @@ import { ShopProductGallery } from "./ShopProductGallery";
 // Druckbilds je Fläche und die Bestätigung genau dieses Druckbilds vor „In den Warenkorb“. Dazu die Galerie aus den
 // freigegebenen Fotos und Mockups (#1710): die Farbwahl wechselt die Bilder, Vorder- und Rückseite, Großansicht mit Lupe.
 
-const CHIP = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/15 px-3 tls-type-small text-white has-[:checked]:border-brand has-[:checked]:text-brand has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40";
+const CHIP = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/15 px-3 tls-type-small text-white has-checked:border-brand has-checked:text-brand has-focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-brand has-disabled:cursor-not-allowed has-disabled:opacity-40";
 const INPUT = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm";
 
 function Choices({ legend, name, options, value, onChange, swatch = false }) {
@@ -155,7 +155,7 @@ export default function ShopProductPage() {
                 <p className="tls-type-label text-white/60">
                   {[product.category?.label, product.members_only ? "Nur für Mitglieder" : null].filter(Boolean).join(" · ")}
                 </p>
-                <h1 id="shop-product-title" className={`tls-type-title break-words [hyphens:auto] ${hasLongWord(product.title) ? "tls-title--long" : ""}`}>{product.title}</h1>
+                <h1 id="shop-product-title" className={`tls-type-title wrap-break-word [hyphens:auto] ${hasLongWord(product.title) ? "tls-title--long" : ""}`}>{product.title}</h1>
               </div>
             <form onSubmit={addToCart} className="min-w-0 space-y-6" aria-label="Bestellen" data-testid="shop-order-form">
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="shop-product-price" aria-live="polite">
@@ -170,7 +170,7 @@ export default function ShopProductPage() {
               <SizeChart chart={data.size_chart} selected={sizes.find((entry) => entry.size === choice.size) || null} />
               {signedIn ? (
                 <>
-                  <label className="block max-w-[8rem]">
+                  <label className="block max-w-32">
                     <span className="block tls-type-label text-white/60 mb-1">Menge</span>
                     <input type="number" min={1} max={max} value={quantity} className={INPUT} data-testid="shop-quantity"
                       onChange={(event) => setQuantity(Math.max(1, Math.min(max, Number(event.target.value) || 1)))} />
@@ -212,7 +212,7 @@ export default function ShopProductPage() {
                 {result.error ? <p role="alert" className="tls-type-small text-warn">{result.error}</p> : null}
               </div>
             </form>
-              {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line break-words border-t border-white/10 pt-6">{product.description}</p> : null}
+              {product.description ? <p className="tls-type-body text-white/75 whitespace-pre-line wrap-break-word border-t border-white/10 pt-6">{product.description}</p> : null}
               <Notes notes={data.notes} personalized={product.personalization?.gamertag || product.personalization?.number} signedIn={signedIn} />
             </section>
           </div>

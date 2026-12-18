@@ -134,7 +134,7 @@ export default function PartnerDetailPage() {
                 </span>
               )}
             </div>
-            <h1 className="mt-2 tls-type-title leading-tight break-words">{partner.name}</h1>
+            <h1 className="mt-2 tls-type-title leading-tight wrap-break-word">{partner.name}</h1>
             {partner.description && <p className="mt-4 text-white/70 leading-relaxed max-w-2xl">{partner.description}</p>}
             {channels.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2" data-testid="partner-channel-icons">
@@ -147,7 +147,7 @@ export default function PartnerDetailPage() {
                     aria-label={channel.label}
                     title={channel.label}
                     data-testid={`partner-icon-${channel.key}`}
-                    className="inline-flex h-10 w-10 items-center justify-center border border-white/10 bg-[#0A0A0A] rounded-sm text-white/70 transition hover:text-[var(--c)] hover:border-[var(--c)]"
+                    className="inline-flex h-10 w-10 items-center justify-center border border-white/10 bg-[#0A0A0A] rounded-sm text-white/70 transition hover:text-(--c) hover:border-(--c)"
                     style={{ "--c": channelColor(channel.key) }}
                   >
                     <ChannelIcon kind={channel.key} className="w-4 h-4" />
@@ -250,7 +250,7 @@ function SharedCard({ to, testId, kicker, title, date }) {
   return (
     <Link to={to} data-testid={testId} className="tls-card border border-white/10 rounded-sm bg-[#121212] p-3 min-w-0">
       <div className="tls-type-label text-brand">{kicker}</div>
-      <div className="mt-1 font-bold leading-tight break-words">{title}</div>
+      <div className="mt-1 font-bold leading-tight wrap-break-word">{title}</div>
       {formatDate(date) && <div className="mt-1 tls-type-small text-white/45 inline-flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatDate(date)}</div>}
     </Link>
   );
@@ -308,7 +308,7 @@ function ChannelsCard({ channels, twitch, discord }) {
               target="_blank"
               rel="noopener noreferrer"
               data-testid={`partner-channel-${channel.key}`}
-              className="flex items-center gap-3 border rounded-sm px-3 py-2.5 border-white/10 bg-[#0A0A0A] hover:border-[var(--c)] transition min-w-0"
+              className="flex items-center gap-3 border rounded-sm px-3 py-2.5 border-white/10 bg-[#0A0A0A] hover:border-(--c) transition min-w-0"
               style={{ "--c": color }}
             >
               <span className="w-10 h-10 shrink-0 rounded-sm flex items-center justify-center border-2 bg-black/40" style={{ borderColor: color, color }}>
@@ -336,7 +336,7 @@ function ToolCard({ tool, active, onEmbed }) {
     <div className={`border rounded-sm bg-[#121212] overflow-hidden flex flex-col ${active ? "border-brand/60" : "border-white/10"}`} data-testid={`partner-tool-${tool.id}`}>
       {tool.image_url && <LazyImg src={tool.image_url} alt="" sizes="(min-width: 768px) 45vw, 100vw" className="w-full h-36 object-cover border-b border-white/10" />}
       <div className="p-4 flex-1 min-w-0">
-        <div className="tls-type-card leading-tight break-words">{tool.title}</div>
+        <div className="tls-type-card leading-tight wrap-break-word">{tool.title}</div>
         {tool.description && <p className="mt-1 tls-type-body text-white/55">{tool.description}</p>}
       </div>
       <div className="px-4 pb-4 flex flex-wrap gap-2">

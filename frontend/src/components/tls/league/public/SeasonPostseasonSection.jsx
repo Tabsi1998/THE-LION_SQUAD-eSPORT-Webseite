@@ -28,7 +28,7 @@ function Head({ row, divisionLabel, titleId }) {
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h3 id={titleId} className="flex items-center gap-2 tls-type-section">
-          <Swords className="h-4 w-4 shrink-0 tls-league-accent" aria-hidden="true" /> <span className="[overflow-wrap:anywhere]">{label}</span>
+          <Swords className="h-4 w-4 shrink-0 tls-league-accent" aria-hidden="true" /> <span className="wrap-anywhere">{label}</span>
           {row.closed ? <span className="rounded-sm border border-white/15 px-2 py-0.5 tls-type-label text-white/60">Endstand</span> : null}
         </h3>
         <p className="mt-1 max-w-2xl tls-type-small text-white/60">{NOTE[row.kind]}</p>
@@ -72,7 +72,7 @@ function PairTeam({ side, home = false }) {
     <div className="flex items-center gap-3 px-3 py-2.5" data-won={side.won ? "true" : undefined}>
       <span className="min-w-0 flex-1">
         <span className="block tls-type-label text-white/50">{side.division_label}{home ? " · Heim" : ""}</span>
-        <span className={`block [overflow-wrap:anywhere] ${side.won ? "font-bold text-white" : "font-medium text-white/85"}`}>{side.display_name}</span>
+        <span className={`block wrap-anywhere ${side.won ? "font-bold text-white" : "font-medium text-white/85"}`}>{side.display_name}</span>
       </span>
       {side.score !== null && side.score !== undefined ? <span className={`shrink-0 tls-type-card tls-type-num ${side.won ? "tls-league-accent" : "text-white/60"}`}>{side.score}</span> : null}
     </div>
@@ -95,9 +95,9 @@ function RelegationPairs({ row }) {
           </>
         );
         return (
-          <li key={pair.pair} className="rounded-md border border-white/10 bg-[var(--tls-surface-1)]" data-testid={`league-relegation-pair-${row.tournament_id}-${pair.pair}`}>
+          <li key={pair.pair} className="rounded-md border border-white/10 bg-(--tls-surface-1)" data-testid={`league-relegation-pair-${row.tournament_id}-${pair.pair}`}>
             {pair.match_id
-              ? <Link to={`/matches/${pair.match_id}`} className="block divide-y divide-white/5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" aria-label={`${pair.upper.display_name} gegen ${pair.lower.display_name}: ${state}`}>{body}</Link>
+              ? <Link to={`/matches/${pair.match_id}`} className="block divide-y divide-white/5 rounded-md focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" aria-label={`${pair.upper.display_name} gegen ${pair.lower.display_name}: ${state}`}>{body}</Link>
               : <div className="divide-y divide-white/5">{body}</div>}
           </li>
         );

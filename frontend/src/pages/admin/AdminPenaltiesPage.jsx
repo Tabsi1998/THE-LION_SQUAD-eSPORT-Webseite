@@ -159,7 +159,7 @@ function Row({ p, onTakeBack }) {
               {p.user_display_name || p.user_username}
             </Link>
           ) : (
-            <span className="font-bold break-words" data-testid={`pen-team-${p.ref_id}`}>{p.team_name || "—"}</span>
+            <span className="font-bold wrap-break-word" data-testid={`pen-team-${p.ref_id}`}>{p.team_name || "—"}</span>
           )}
           <div className="tls-type-label" style={{ color: meta.color }}>{meta.label}</div>
         </div>

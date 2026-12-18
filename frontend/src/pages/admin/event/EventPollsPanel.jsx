@@ -276,7 +276,7 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
                       <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Pläne von {siteNames.get(poll.location_key) || poll.location_key}
                     </div>
                   ) : null}
-                  <div className="tls-type-card break-words">{poll.question}</div>
+                  <div className="tls-type-card wrap-break-word">{poll.question}</div>
                   <div className="tls-type-small text-white/60">{pollDeadlineText(poll)}</div>
                   <div className="tls-type-small text-quiet">{pollRuleText(poll)}</div>
                   {pollReminderText(poll) ? <div className="tls-type-small text-quiet" data-testid={`event-poll-admin-${poll.id}-reminder`}>{pollReminderText(poll)}</div> : null}
@@ -286,7 +286,7 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
               </div>
               <BallotResult result={poll.result} bars title={poll.status === "closed" ? "Ergebnis" : "Stand (nur für dich)"} testId={`event-poll-admin-${poll.id}-result`} />
               {(poll.cancelled_options || []).length ? (
-                <p className="tls-type-small text-white/60 break-words" data-testid={`event-poll-admin-${poll.id}-cancelled`}>
+                <p className="tls-type-small text-white/60 wrap-break-word" data-testid={`event-poll-admin-${poll.id}-cancelled`}>
                   Abgesagt und nicht mehr zur Wahl: {poll.cancelled_options.map((option) => option.label).join(", ")}
                 </p>
               ) : null}

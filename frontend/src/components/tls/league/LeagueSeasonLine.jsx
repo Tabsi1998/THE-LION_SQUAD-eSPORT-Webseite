@@ -175,7 +175,7 @@ export function LeagueSeasonLine({ rows, byTeam = false, playing = [], testId = 
         {/* Per Tastatur erreichbar: Ist die Linie breiter als die Fläche, scrollen die Pfeiltasten seitlich. */}
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
         <div ref={boxRef} role="region" aria-label="Saisonverlauf, seitlich scrollbar" tabIndex={0}
-          className="tls-swipe rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          className="tls-swipe rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
           <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="tls-season-line__svg" role="img"
             aria-label={`Saisonverlauf: ${summary({ ...line, series }, byTeam)}${moreText ? `. ${moreText}` : ""}`} data-testid={`${testId}-svg`}
             data-step={step}>

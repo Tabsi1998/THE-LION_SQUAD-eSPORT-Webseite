@@ -82,7 +82,7 @@ export function ReasonedButton({ id, label, busy, disabled, blockedHint, onSubmi
           aria-invalid={hint === REASON_HINT ? "true" : undefined} aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={(event) => { setReason(event.target.value); if (hint) setHint(""); }}
           placeholder={text} disabled={busy}
-          className={`min-h-10 flex-1 bg-black/40 border rounded-sm px-3 text-sm placeholder:text-white/45 focus:border-brand outline-none disabled:opacity-50 ${hint === REASON_HINT ? "border-warn" : "border-white/15"}`}
+          className={`min-h-10 flex-1 bg-black/40 border rounded-sm px-3 text-sm placeholder:text-white/45 focus:border-brand outline-hidden disabled:opacity-50 ${hint === REASON_HINT ? "border-warn" : "border-white/15"}`}
           data-testid={`${id}-reason`} />
         <button type="submit" disabled={!!busy} aria-disabled={!complete}
           className={`tls-type-label tls-btn tls-btn--${variant} min-h-10 px-4 rounded-sm transition-opacity ${complete ? "" : "opacity-60"}`}
@@ -275,25 +275,25 @@ export default function AdminShopPage() {
             <label className="block tls-type-small">
               <span className="text-white/70">Öffentlicher Aufschlag je Artikel (€)</span>
               <input value={markup} onChange={(event) => setMarkup(event.target.value)} inputMode="decimal" placeholder="0,00"
-                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-markup" />
+                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-markup" />
               <span className="block tls-type-small text-white/45 mt-1">Nur bei öffentlichen Käufen. Hat ein Produkt einen eigenen Aufschlag, ersetzt der diesen.</span>
             </label>
             <label className="block tls-type-small">
               <span className="text-white/70">Ersatzpauschale Versand (€)</span>
               <input value={fallback} onChange={(event) => setFallback(event.target.value)} inputMode="decimal" placeholder="leer = keine"
-                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-fallback" />
+                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-fallback" />
               <span className="block tls-type-small text-white/45 mt-1">Gilt, wenn Printful den Versand nicht schätzen kann. Leer: dann wird nicht bestellt.</span>
             </label>
             <label className="block tls-type-small">
               <span className="text-white/70">Mindestpreis je Artikel (€)</span>
               <input value={minPrice} onChange={(event) => setMinPrice(event.target.value)} inputMode="decimal" placeholder="1,00"
-                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-min-price" />
+                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-min-price" />
               <span className="block tls-type-small text-white/45 mt-1">Kein Verkaufspreis darunter – auch nicht 0 €. Die Prüfung vor dem Veröffentlichen hält sich daran.</span>
             </label>
             <label className="block tls-type-small">
               <span className="text-white/70">Toleranz bei Preisänderung (€)</span>
               <input value={tolerance} onChange={(event) => setTolerance(event.target.value)} inputMode="decimal" placeholder="0,50"
-                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-price-tolerance" />
+                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-price-tolerance" />
               <span className="block tls-type-small text-white/45 mt-1">Vor dem Auslösen schätzt Printful neu. Ist es um mehr als diesen Betrag teurer, geht die Bestellung nicht automatisch hinaus, sondern an die Leitung („Preis geändert“). Günstiger: Die Differenz bleibt beim Verein.</span>
             </label>
           </div>
@@ -302,13 +302,13 @@ export default function AdminShopPage() {
               <label className="block tls-type-small">
                 <span className="text-white/70">Höchste Menge je Position im Warenkorb</span>
                 <input value={maxQuantity} onChange={(event) => setMaxQuantity(event.target.value)} inputMode="numeric" placeholder="20"
-                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-cart-max-quantity" />
+                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-cart-max-quantity" />
                 <span className="block tls-type-small text-white/45 mt-1">Gilt für Warenkorb, Kasse und Bestellung (1 bis {cartLimits.cart_max_quantity}).</span>
               </label>
               <label className="block tls-type-small">
                 <span className="text-white/70">Warenkorb verfällt nach (Tagen)</span>
                 <input value={expiryDays} onChange={(event) => setExpiryDays(event.target.value)} inputMode="numeric" placeholder="30"
-                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-cart-expiry-days" />
+                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-cart-expiry-days" />
                 <span className="block tls-type-small text-white/45 mt-1">Ohne Änderung so lange – danach ist der Warenkorb leer (1 bis {cartLimits.cart_expiry_days}).</span>
               </label>
             </div>
@@ -325,7 +325,7 @@ export default function AdminShopPage() {
             <label className="block tls-type-small max-w-md">
               <span className="text-white/70">Erinnern nach (Tagen ab Rechnung)</span>
               <input value={reminders} onChange={(event) => setReminders(event.target.value)} inputMode="numeric" placeholder="leer = keine Erinnerung"
-                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-reminder-days" />
+                className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-hidden" data-testid="shop-reminder-days" />
               <span className="block tls-type-small text-white/45 mt-1">
                 Bis zu {reminderLimits.max} Tage von 1 bis {reminderLimits.maxDay}, mit Komma getrennt, etwa „10, 17“. Gilt nur für neue Bestellungen – bestehende behalten ihre Tage. Gemahnt wird nie, wenn bezahlt ist oder ein Prüffall offen ist; storniert wird nie automatisch.
               </span>
@@ -363,7 +363,7 @@ export default function AdminShopPage() {
               <label className="block tls-type-small">
                 <span className="text-white/70">{key.state === "missing" ? "API-Schlüssel hinterlegen" : "Neuen API-Schlüssel hinterlegen"}</span>
                 <input type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)}
-                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 focus:border-brand outline-none" data-testid="shop-key-input" />
+                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 focus:border-brand outline-hidden" data-testid="shop-key-input" />
               </label>
               <ReasonedButton id="shop-key-save" label="Schlüssel speichern" busy={busy === "key"} disabled={apiKey.trim().length < 20}
                 blockedHint="Erst den Printful-Token oben ins Schlüssel-Feld einfügen (mindestens 20 Zeichen)."
@@ -386,7 +386,7 @@ export default function AdminShopPage() {
                 <label className="block tls-type-small">
                   <span className="text-white/70">Webhook-Geheimnis (secret_key aus der Einrichtung bei Printful)</span>
                   <input type="password" autoComplete="off" value={webhookSecret} onChange={(event) => setWebhookSecret(event.target.value)}
-                    className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 focus:border-brand outline-none" data-testid="shop-webhook-input" />
+                    className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 focus:border-brand outline-hidden" data-testid="shop-webhook-input" />
                 </label>
                 <ReasonedButton id="shop-webhook-save" label="Webhook-Geheimnis speichern" busy={busy === "webhook"} disabled={!/^[0-9a-fA-F]{32,128}$/.test(webhookSecret.trim())}
                   blockedHint="Erst das Geheimnis einfügen (Hex-Text mit 32 bis 128 Zeichen)."

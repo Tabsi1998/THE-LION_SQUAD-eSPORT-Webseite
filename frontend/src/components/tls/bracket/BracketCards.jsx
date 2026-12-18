@@ -174,7 +174,7 @@ function SlotAvatar({ avatar, label, empty }) {
   const short = empty ? "" : initials(label);
   if (!short) return <span className="w-5 h-5 rounded-sm border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
   return (
-    <span className="w-5 h-5 rounded-sm border border-white/10 bg-white/[0.05] tls-type-small font-bold text-white/65 flex items-center justify-center shrink-0" aria-hidden="true" data-testid="bracket-initials">
+    <span className="w-5 h-5 rounded-sm border border-white/10 bg-white/5 tls-type-small font-bold text-white/65 flex items-center justify-center shrink-0" aria-hidden="true" data-testid="bracket-initials">
       {short}
     </span>
   );
@@ -241,7 +241,7 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
           Zeile statt abgeschnitten - die begründete Ausnahme zur Stufe „Klein“ (14 px), wie vor der Schrift-Treppe. Passt
           ein Name trotzdem nicht, bricht er in eine zweite Zeile um, nie mit „…“ (#1314): an Leerzeichen und Bindestrich,
           ein Wort ab zehn Buchstaben mit Trennstrich („KartKö-“ / „nigin“) statt mitten im Wort (#2452). */}
-      <span className={`${String(label || pending).length > (heat ? 14 : 22) ? "text-[length:var(--tls-type-label-size)]" : "tls-type-small"} flex-1 leading-tight tls-wrap ${nameTone}`} data-pending={!label && pending ? "1" : undefined}>
+      <span className={`${String(label || pending).length > (heat ? 14 : 22) ? "text-(length:--tls-type-label-size)" : "tls-type-small"} flex-1 leading-tight tls-wrap ${nameTone}`} data-pending={!label && pending ? "1" : undefined}>
         {bye ? "Freilos" : label || pending || "—"}
       </span>
       {isMine ? <span className="tls-you-tag">{youLabel(reg)}</span> : null}
@@ -464,8 +464,8 @@ function ByeLine({ match, regMap, advance }) {
       <div data-testid={`bracket-bye-${match.id}`} className="flex items-baseline gap-1.5 px-3 py-1.5 tls-type-small text-muted-text" data-slot-anchor={`${match.id}:${slot.slot}`}>
         <span className="tls-type-label text-quiet">Freilos:</span>{" "}
         {regId ? (
-          <button type="button" data-path-trigger="1" data-row={`${match.id}:${regId}`} aria-pressed={path.selected === regId} onClick={() => path.toggle(regId)} className="min-w-0 break-words text-left font-semibold text-white/85 hover:text-white">{label}</button>
-        ) : <span className="min-w-0 break-words italic">{label}</span>}{" "}
+          <button type="button" data-path-trigger="1" data-row={`${match.id}:${regId}`} aria-pressed={path.selected === regId} onClick={() => path.toggle(regId)} className="min-w-0 wrap-break-word text-left font-semibold text-white/85 hover:text-white">{label}</button>
+        ) : <span className="min-w-0 wrap-break-word italic">{label}</span>}{" "}
         <span>kommt weiter</span>
       </div>
     </div>

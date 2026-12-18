@@ -162,7 +162,7 @@ function ReportRow({ report, selected, onSelect }) {
   return (
     <button type="button" onClick={onSelect} data-testid={`report-${report.id}`}
       aria-current={selected ? "true" : undefined}
-      className={`tls-report-row w-full text-left border rounded-sm p-3 ${selected ? "border-brand/60 bg-brand/[0.06]" : "border-white/10 bg-[#121212]"}`}>
+      className={`tls-report-row w-full text-left border rounded-sm p-3 ${selected ? "border-brand/60 bg-brand/6" : "border-white/10 bg-[#121212]"}`}>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusChip status={`report_${reportStatusOf(report.status)}`} testId={`report-status-${report.id}`} />
         <span className="tls-type-label text-white/75">{categoryLabel(report.category)}</span>
@@ -173,10 +173,10 @@ function ReportRow({ report, selected, onSelect }) {
         <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="tls-wrap">{placeText(report.place)}</span>
       </span>
       {report.message_excerpt && (
-        <span className="mt-1.5 block tls-type-small text-white/65 break-words" data-testid={`report-message-${report.id}`}>„{report.message_excerpt}“</span>
+        <span className="mt-1.5 block tls-type-small text-white/65 wrap-break-word" data-testid={`report-message-${report.id}`}>„{report.message_excerpt}“</span>
       )}
       {!report.message_excerpt && report.quoted_text && (
-        <span className="mt-1.5 block tls-type-small text-white/55 break-words" data-testid={`report-quote-row-${report.id}`}>„{report.quoted_text}“ <span className="italic text-quiet">· {QUOTE_NOTE}</span></span>
+        <span className="mt-1.5 block tls-type-small text-white/55 wrap-break-word" data-testid={`report-quote-row-${report.id}`}>„{report.quoted_text}“ <span className="italic text-quiet">· {QUOTE_NOTE}</span></span>
       )}
       {!report.message_excerpt && !report.quoted_text && report.message_deleted && <span className="mt-1.5 block tls-type-small italic text-quiet">Nachricht gelöscht</span>}
     </button>
@@ -256,7 +256,7 @@ function ReportDetail({ report, onSaved, onOpenPerson, isSuperAdmin }) {
       {report.details && (
         <section className="px-4 pt-4">
           <h3 className="tls-type-label text-white/55">Was {reporter} schreibt</h3>
-          <p className="mt-1 tls-type-body text-white/85 whitespace-pre-wrap break-words" data-testid={`report-details-${report.id}`}>{report.details}</p>
+          <p className="mt-1 tls-type-body text-white/85 whitespace-pre-wrap wrap-break-word" data-testid={`report-details-${report.id}`}>{report.details}</p>
         </section>
       )}
 
@@ -298,7 +298,7 @@ function ReportDetail({ report, onSaved, onOpenPerson, isSuperAdmin }) {
               {needsReason ? "Grund" : "Grund (optional)"}
               {["warn", "chat"].includes(decision) && <span className="normal-case tracking-normal font-normal text-white/45"> – steht in der Nachricht an {target}</span>}
               <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={2000} required={needsReason} data-testid={`report-reason-${report.id}`}
-                className="mt-1 w-full bg-black/40 border border-white/10 focus:border-brand focus:outline-none px-3 py-2 rounded-sm text-sm font-normal normal-case tracking-normal text-white" />
+                className="mt-1 w-full bg-black/40 border border-white/10 focus:border-brand focus:outline-hidden px-3 py-2 rounded-sm text-sm font-normal normal-case tracking-normal text-white" />
             </label>
             {report.resolution_note && !needsReason && <p className="tls-type-small text-white/45">Ohne neuen Text bleibt der bisherige Grund stehen.</p>}
             <div className="flex flex-wrap gap-2">
@@ -336,7 +336,7 @@ function ChatContext({ report, context }) {
   return (
     <section className="px-4 pt-4" data-testid={`report-context-${report.id}`}>
       <h3 className="tls-type-label text-white/55">Im Chat</h3>
-      {context.loading && <div className="mt-2 space-y-2" aria-busy="true" aria-label="Lade den Zusammenhang">{[0, 1, 2].map((key) => <div key={key} className="h-10 rounded-sm bg-white/[0.04]" />)}</div>}
+      {context.loading && <div className="mt-2 space-y-2" aria-busy="true" aria-label="Lade den Zusammenhang">{[0, 1, 2].map((key) => <div key={key} className="h-10 rounded-sm bg-white/4" />)}</div>}
       {context.failed && (
         <p className="mt-2 tls-type-small text-warn">
           Der Zusammenhang ließ sich nicht laden.{" "}
@@ -357,14 +357,14 @@ function ChatContext({ report, context }) {
               </span>
               {line.deleted || !line.text
                 ? <span className="block tls-type-small italic text-quiet">Nachricht gelöscht</span>
-                : <span className="block tls-type-body text-white/85 whitespace-pre-wrap break-words">{line.text}</span>}
+                : <span className="block tls-type-body text-white/85 whitespace-pre-wrap wrap-break-word">{line.text}</span>}
             </li>
           ))}
         </ol>
       )}
       {context.data && context.data.lines.length === 0 && (context.data.quoted_text ? (
         <figure className="mt-2 rounded-sm border border-dashed border-white/15 px-3 py-2" data-testid={`report-quote-${report.id}`}>
-          <blockquote className="tls-type-body text-white/75 whitespace-pre-wrap break-words">„{context.data.quoted_text}“</blockquote>
+          <blockquote className="tls-type-body text-white/75 whitespace-pre-wrap wrap-break-word">„{context.data.quoted_text}“</blockquote>
           <figcaption className="mt-1 tls-type-small italic text-quiet">{QUOTE_NOTE[0].toUpperCase() + QUOTE_NOTE.slice(1)} – nicht als Nachricht von {personName(report.target_user)} bestätigt.</figcaption>
         </figure>
       ) : (
@@ -400,7 +400,7 @@ function PersonHistory({ report, context, target, onOpenPerson }) {
       {history.active && <p className="mt-1 tls-type-small text-warn font-semibold">Läuft: {history.active.label}{until}</p>}
       {events.length > 0 && (
         <ul className="mt-2 space-y-1 tls-type-small text-white/65">
-          {events.map((event) => <li key={event.key} className="break-words"><span className="text-white/45">{formatWhen(event.at, { relative: false, time: false })}</span> · {event.text}</li>)}
+          {events.map((event) => <li key={event.key} className="wrap-break-word"><span className="text-white/45">{formatWhen(event.at, { relative: false, time: false })}</span> · {event.text}</li>)}
         </ul>
       )}
       {onOpenPerson && report.target_user?.id && (

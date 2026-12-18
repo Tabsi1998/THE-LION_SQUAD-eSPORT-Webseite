@@ -46,7 +46,7 @@ export function TransferLines({ invoiceKey, transfer }) {
                   Seitenleiste von Mein Bereich - bliebe für die IBAN sonst zu wenig Platz. Ab Tablet bricht sie nie um. */}
               <div className="flex-1 min-w-0 xl:flex xl:items-center xl:gap-3">
                 <div className="xl:w-36 xl:shrink-0 tls-type-small text-white/45">{line.label}</div>
-                <div className={`min-w-0 tls-type-small text-white/90 break-words select-text ${line.key === "iban" ? "tabular-nums sm:whitespace-nowrap" : line.key === "amount" ? "tabular-nums" : ""}`} data-testid={`invoice-transfer-${invoiceKey}-${line.key}`}>
+                <div className={`min-w-0 tls-type-small text-white/90 wrap-break-word select-text ${line.key === "iban" ? "tabular-nums sm:whitespace-nowrap" : line.key === "amount" ? "tabular-nums" : ""}`} data-testid={`invoice-transfer-${invoiceKey}-${line.key}`}>
                   {line.shown}
                 </div>
               </div>
@@ -55,7 +55,7 @@ export function TransferLines({ invoiceKey, transfer }) {
                 onClick={() => copy(line)}
                 aria-label={`${line.label} kopieren`}
                 data-testid={`invoice-copy-${invoiceKey}-${line.key}`}
-                className="tls-btn tls-btn--quiet shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[6.5rem] min-h-11 sm:min-h-9 px-2.5 rounded-sm tls-type-label select-none touch-manipulation"
+                className="tls-btn tls-btn--quiet shrink-0 inline-flex items-center justify-center gap-1.5 min-w-26 min-h-11 sm:min-h-9 px-2.5 rounded-sm tls-type-label select-none touch-manipulation"
               >
                 {done ? <Check className="w-3.5 h-3.5 text-ok tls-copy-check" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span className={done ? "text-ok" : ""}>{done ? "Kopiert" : "Kopieren"}</span>
@@ -95,7 +95,7 @@ export function TransferQr({ invoiceKey, transfer }) {
           <div role="img" aria-label={label} className="bg-white p-2 rounded-sm shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
             <QRCodeSVG value={payload} size={152} level="M" marginSize={1} bgColor="#FFFFFF" fgColor="#000000" aria-hidden="true" focusable="false" />
           </div>
-          <figcaption className="tls-type-small text-white/50 text-center max-w-[11rem]">In der Banking-App „Zahlen mit Code“ wählen und scannen.</figcaption>
+          <figcaption className="tls-type-small text-white/50 text-center max-w-44">In der Banking-App „Zahlen mit Code“ wählen und scannen.</figcaption>
         </figure>
       </div>
     </div>

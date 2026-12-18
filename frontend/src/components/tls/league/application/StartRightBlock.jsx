@@ -41,7 +41,7 @@ export function StartRightBlock({ applicationId, carry, onChanged, testPrefix = 
   if (!line && !right.can_accept && !right.can_decline) return null;
   return (
     <div className="mt-1" data-testid={`${testPrefix}-${applicationId}`} data-state={right.state}>
-      {line ? <p className={`tls-type-small [overflow-wrap:anywhere] ${right.state === "offered" ? "font-semibold text-white" : "text-white/75"}`} data-testid={`${testPrefix}-line-${applicationId}`}>{line}</p> : null}
+      {line ? <p className={`tls-type-small wrap-anywhere ${right.state === "offered" ? "font-semibold text-white" : "text-white/75"}`} data-testid={`${testPrefix}-line-${applicationId}`}>{line}</p> : null}
       {right.can_accept || right.can_decline ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {right.can_accept ? (

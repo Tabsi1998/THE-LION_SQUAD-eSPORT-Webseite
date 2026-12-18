@@ -51,7 +51,7 @@ function DecisionSheet({ entry, side, methods, superadmin, onClose, onDone }) {
             <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-brand" checked={picked.includes(candidate.registration_id)}
               onChange={() => toggle(candidate.registration_id)} data-testid={`cross-decision-pick-${candidate.registration_id}`} />
             <span className="min-w-0">
-              <span className="block font-semibold text-white [overflow-wrap:anywhere]">{candidate.display_name}</span>
+              <span className="block font-semibold text-white wrap-anywhere">{candidate.display_name}</span>
               <span className="block tls-type-small text-white/60">{candidateLine(candidate)}</span>
             </span>
           </label>
@@ -108,7 +108,7 @@ function Side({ entry, side, canResults, superadmin, onSheet }) {
             return (
               <li key={candidate.registration_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid={`cross-candidate-${candidate.registration_id}`}>
                 <span className="min-w-0 flex-1 basis-56">
-                  <span className="block font-semibold text-white [overflow-wrap:anywhere]">{candidate.display_name}</span>
+                  <span className="block font-semibold text-white wrap-anywhere">{candidate.display_name}</span>
                   <span className="block tls-type-small tabular-nums text-white/60">{candidateLine(candidate)}</span>
                 </span>
                 {/* Zustands-Schild (#2610): entschieden ruhig, ein Gleichstand orange - Wort und Art aus lib/statusKinds.js. */}
@@ -129,7 +129,7 @@ function Side({ entry, side, canResults, superadmin, onSheet }) {
       ) : null}
       {side.decision ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/70" data-testid={`cross-decision-${entry.division_id}-${side.kind}`}>
-          <span className="min-w-0 [overflow-wrap:anywhere]">Entscheid: {crossDecisionLine(side.decision)}</span>
+          <span className="min-w-0 wrap-anywhere">Entscheid: {crossDecisionLine(side.decision)}</span>
           {/* Zurücknehmen entscheidet wie das Entscheiden: nie über das eigene Team, der Superadmin nur als Notausnahme. */}
           {canResults && !(side.own_team && !superadmin) ? <button type="button" onClick={() => onSheet({ kind: "clear", entry, side })} className="tls-btn tls-btn--quiet min-h-11 rounded-sm px-3 py-1 tls-type-label" data-testid={`cross-clear-${entry.division_id}-${side.kind}`}>Zurücknehmen</button> : null}
           {canResults && side.own_team && !superadmin ? <OwnTeamNote testId={`cross-clear-own-${entry.division_id}-${side.kind}`} /> : null}

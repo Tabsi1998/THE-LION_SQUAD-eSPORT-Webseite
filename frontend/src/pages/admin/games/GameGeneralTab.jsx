@@ -75,7 +75,7 @@ export function PlaqueField({ gameId, form, onChange }) {
           <input type="color" value={color.toLowerCase()} onChange={(event) => onChange(event.target.value.toUpperCase())}
             aria-label="Farbe der Plakette wählen" data-testid="game-edit-plaque-picker" className="h-10 w-14 cursor-pointer rounded-sm border border-white/10 bg-[#0A0A0A] p-1" />
         </label>
-        <div className="min-w-[9rem] flex-1">
+        <div className="min-w-36 flex-1">
           <TextField label="Farbwert" value={form.plaque_color} onChange={(value) => onChange(value)} placeholder={`automatisch (${color})`}
             maxLength={7} testId="game-edit-plaque-color" />
         </div>

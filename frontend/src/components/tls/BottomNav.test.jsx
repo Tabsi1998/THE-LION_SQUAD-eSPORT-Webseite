@@ -112,13 +112,13 @@ function SeasonProbe() {
 }
 
 // Die Beschriftung (12 px, ruhiges Grau) braucht den dunklen Grund der Leiste für WCAG AA (4,5 : 1, Prüftor #1660).
-// Tailwind baut eine Deckkraft wie „/96“ nicht (nur 0, 5, 10 … 100 oder in eckigen Klammern) - die Leiste war durchsichtig,
-// und die Schrift stand auf dem verschwommenen Inhalt darunter.
-test("die Leiste hat einen Grund, den Tailwind auch baut - Deckkraft aus der Skala oder in eckigen Klammern", () => {
+// Die Leiste darf nicht durchsichtig sein, sonst steht die Schrift auf dem verschwommenen Inhalt darunter. Tailwind 4 baut jede
+// ganze Deckkraft von 0 bis 100 („/96“); in Tailwind 3 fehlte sie (nur Fünferschritte), die Leiste war damals durchsichtig.
+test("die Leiste hat einen Grund, den Tailwind auch baut - ganze Deckkraft von 0 bis 100", () => {
   renderAt("/");
   const nav = document.querySelector(".tls-bottom-nav");
   const background = nav.className.split(/\s+/).find((name) => name.startsWith("bg-"));
   expect(background).toBeTruthy();
   const opacity = /\/(\d+|\[[^\]]+\])$/.exec(background)?.[1];
-  if (opacity && !opacity.startsWith("[")) expect(Number(opacity) % 5, `${background}: Deckkraft ${opacity} baut Tailwind nicht`).toBe(0);
+  if (opacity && !opacity.startsWith("[")) expect(Number(opacity), `${background}: Deckkraft ${opacity} baut Tailwind nicht`).toBeLessThanOrEqual(100);
 });

@@ -108,7 +108,7 @@ test("die Notiz der Bibliothek steht klein unter dem Namen - bei Waffe, Aufsatz 
   await openAll();
   const donner = await screen.findByTestId("season-bans-item-w2");
   expect(within(donner).getByTestId("season-bans-note-w2")).toHaveTextContent("Nur im Ranked-Modus");
-  expect(within(donner).getByTestId("season-bans-note-w2")).toHaveClass("italic", "break-words");
+  expect(within(donner).getByTestId("season-bans-note-w2")).toHaveClass("italic", "wrap-break-word");
   expect(screen.getByTestId("season-bans-note-p1")).toHaveTextContent("Inaktiv bis Season 2");
   // Ohne Notiz: kein Element.
   expect(within(screen.getByTestId("season-bans-item-w1")).queryByTestId("season-bans-note-w1")).not.toBeInTheDocument();

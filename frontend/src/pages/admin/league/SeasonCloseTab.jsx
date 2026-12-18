@@ -62,7 +62,7 @@ function Placements({ row, label }) {
         <li key={item.registration_id} className="flex items-center gap-3 px-3 py-2">
           {relegation ? null : <span className="w-6 shrink-0 text-right tls-type-card tls-type-num text-white">{placeText(item)}</span>}
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-white [overflow-wrap:anywhere]">{item.display_name}</span>
+            <span className="block font-semibold text-white wrap-anywhere">{item.display_name}</span>
             <span className="block tls-type-small text-white/60">{relegation ? relegationRowText(item) : reachedText(item)}</span>
           </span>
         </li>
@@ -86,7 +86,7 @@ function Hints({ row }) {
           <ul className="mt-2 space-y-1">
             {hint.items.map((item, index) => (
               <li key={`${item.url}-${index}`} className="tls-type-small">
-                <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-brand hover:underline">{item.text}</Link>
+                <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center wrap-break-word text-brand hover:underline">{item.text}</Link>
               </li>
             ))}
           </ul>
@@ -120,8 +120,8 @@ function Checklist({ row, canResults, superadmin, onDecide }) {
               {blocker.items.map((item, index) => (
                 <li key={`${item.url}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small">
                   {blocker.code === CROSS_TIE || TIE_BLOCKERS[blocker.code]
-                    ? <span className="min-w-0 break-words text-white/85">{item.text}</span>
-                    : <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-brand hover:underline">{item.text}</Link>}
+                    ? <span className="min-w-0 wrap-break-word text-white/85">{item.text}</span>
+                    : <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center wrap-break-word text-brand hover:underline">{item.text}</Link>}
                   {untilText(item) ? <span className="tls-type-small tabular-nums text-white/55">{untilText(item)}</span> : null}
                 </li>
               ))}
@@ -187,7 +187,7 @@ function CloseSheet({ row, superadmin, onClose, onDone }) {
         </ul>
         {row.champion_place ? (
           <p className="flex items-center gap-2 rounded-sm border border-honor/40 bg-honor/5 px-3 py-2 text-white" data-testid="close-sheet-champion">
-            <Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Meister: <strong className="min-w-0 break-words">{row.champion?.display_name || "–"}</strong>
+            <Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Meister: <strong className="min-w-0 wrap-break-word">{row.champion?.display_name || "–"}</strong>
           </p>
         ) : row.kind === "relegation" ? <p className="text-white/65" data-testid="close-sheet-relegation">Das Ergebnis gilt für Auf- und Abstieg der nächsten Season: Gewinnt das Team der unteren Liga, steigt es auf und das der oberen ab.</p>
           : row.kind === "playoff" ? <p className="text-white/55">Der Sieger der Playoffs steht im Endstand. Einen Meistertitel vergibt diese Staffel nicht.</p>
@@ -307,7 +307,7 @@ function StaffelCard({ row, data, canResults, onSheet }) {
             <span>Abgeschlossen am {finalMoment(row.final.closed_at)} von {row.final.closed_by_name} · Fassung {row.final.version}
               {row.final.rules_label ? ` · Regelwerk ${row.final.rules_label}` : ""}</span></p>
           {row.final.champion ? (
-            <p className="flex items-center gap-2 text-white"><Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Meister: <strong className="min-w-0 break-words">{row.final.champion.display_name}</strong></p>
+            <p className="flex items-center gap-2 text-white"><Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Meister: <strong className="min-w-0 wrap-break-word">{row.final.champion.display_name}</strong></p>
           ) : null}
           {(row.final.decisions || []).map((decision) => <p key={decisionLine(decision)} className="tls-type-small text-white/60">Entscheid: {decisionLine(decision)}</p>)}
           {/* Belohnungen (F.4, #2214): mit dem Abschluss vergeben - Einzelheiten im Reiter „Belohnungen“. */}
@@ -367,7 +367,7 @@ function StaffelCard({ row, data, canResults, onSheet }) {
                 <StatusChip status={entry.active ? "version_active" : "version_replaced"} />
                 <span className="text-white">{historyLine(entry)}</span>
                 {entry.champion ? <span>Meister: {entry.champion}</span> : null}
-                {entry.reopened_at ? <span className="min-w-0 break-words">wieder geöffnet von {entry.reopened_by_name}: „{entry.reopen_reason}“</span> : null}
+                {entry.reopened_at ? <span className="min-w-0 wrap-break-word">wieder geöffnet von {entry.reopened_by_name}: „{entry.reopen_reason}“</span> : null}
                 <button type="button" onClick={() => onSheet({ kind: "version", row, entry })} className="tls-btn tls-btn--quiet ml-auto min-h-11 rounded-sm px-3 py-1 tls-type-label"
                   data-testid={`close-version-${row.tournament_id}-${entry.version}`}>Tabelle ansehen</button>
               </li>

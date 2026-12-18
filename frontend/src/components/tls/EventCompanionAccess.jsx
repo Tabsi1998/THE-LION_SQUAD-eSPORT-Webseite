@@ -42,7 +42,7 @@ export function EventCompanionAccess({ event, user, accessToken = "", onChanged 
       <div className="inline-flex items-center gap-2 text-ok tls-type-label" data-testid="event-companion-status">
         <CheckCircle className="w-4 h-4" aria-hidden="true" /> {STATUS_TEXT[access.status] || "Du bist als Begleitung eingetragen"}
       </div>
-      <p className="tls-type-small text-white/80 break-words" data-testid="event-companion-name">
+      <p className="tls-type-small text-white/80 wrap-break-word" data-testid="event-companion-name">
         Eingetragen als <strong className="text-white">{access.name}</strong>{access.registrant_name ? <> · mit {access.registrant_name}</> : null}
       </p>
       <p className="tls-type-small text-white/60">

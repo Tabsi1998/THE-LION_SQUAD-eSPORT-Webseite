@@ -21,7 +21,7 @@ import { SeasonVetoRulesPanel } from "./SeasonVetoRulesPanel";
 
 /** Name eines Modus - das Symbol davor setzt der Map-Pool-Editor selbst (#2266). */
 export function SeasonModeLabel({ label }) {
-  return <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>;
+  return <span className="min-w-0 wrap-anywhere">{label}</span>;
 }
 
 function ModeOrder({ modes, poolModes = [], bestOf, value, onChange, note = "", hints = [] }) {

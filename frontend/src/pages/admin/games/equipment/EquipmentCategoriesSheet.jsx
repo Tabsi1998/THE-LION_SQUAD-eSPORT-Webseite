@@ -8,7 +8,7 @@ import { categoriesPayload, categoriesProblem, ROLE_LABELS } from "@/lib/loadout
 import { toast } from "sonner";
 import { useReportDirty } from "./useReportDirty";
 
-const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS);
 
 export function EquipmentCategoriesSheet({ game, categories, suggested = [], limit = 20, onClose, onSaved, onDirtyChange }) {
@@ -55,10 +55,10 @@ export function EquipmentCategoriesSheet({ game, categories, suggested = [], lim
         {rows.map((row, index) => (
           <li key={row.key || `neu-${index}`} className="flex flex-wrap items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-2 sm:flex-nowrap" data-testid="equipment-category-row">
             <input value={row.label} maxLength={40} onChange={(event) => set(index, "label", event.target.value)} aria-label={`Name der Kategorie ${index + 1}`}
-              className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
+              className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand" />
             <select value={row.role} disabled={row.count > 0} onChange={(event) => set(index, "role", event.target.value)} aria-label={`Art der Kategorie ${index + 1}`}
               title={row.count > 0 ? "Hat schon Einträge – die Art bleibt." : undefined}
-              className="rounded-sm border border-white/15 bg-[#121212] px-2 py-1.5 text-sm text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+              className="rounded-sm border border-white/15 bg-[#121212] px-2 py-1.5 text-sm text-white disabled:opacity-60 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
               {ROLE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             <span className="w-20 shrink-0 text-right tls-type-small tabular-nums text-white/55">{row.count ? `${row.count} Eintr.` : "leer"}</span>

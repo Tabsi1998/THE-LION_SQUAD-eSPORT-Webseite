@@ -154,7 +154,7 @@ export function Stat({ label, value, hint, accent = ROLE_COLORS.honor, testId })
   return (
     <div className="border border-white/10 bg-[#0F0F10] rounded-sm px-4 py-3 min-w-0" data-testid={testId}>
       <div className="tls-type-label text-white/45">{label}</div>
-      <div className={`mt-1 break-words ${wordy ? "tls-type-card leading-tight" : "tls-type-section tls-type-num tls-wrap"}`} style={{ color: accent }}>{value}</div>
+      <div className={`mt-1 wrap-break-word ${wordy ? "tls-type-card leading-tight" : "tls-type-section tls-type-num tls-wrap"}`} style={{ color: accent }}>{value}</div>
       {hint && <div className="mt-0.5 tls-type-small text-white/50">{hint}</div>}
     </div>
   );
@@ -181,7 +181,7 @@ export function Bars({ rows, accent = "#23AAE1", testId, unit = "" }) {
           <span className="h-2.5 bg-white/5 rounded-sm overflow-hidden">
             <span className="block h-full rounded-sm" style={{ width: `${Math.round(((row.value || 0) / max) * 100)}%`, backgroundColor: row.color || accent }} />
           </span>
-          <span className="tabular-nums text-white/70 min-w-[2.5rem] text-right">{row.value || 0}{unit}</span>
+          <span className="tabular-nums text-white/70 min-w-10 text-right">{row.value || 0}{unit}</span>
         </div>
       ))}
     </div>

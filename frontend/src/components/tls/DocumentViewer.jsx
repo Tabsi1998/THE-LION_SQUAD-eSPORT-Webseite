@@ -79,7 +79,7 @@ export function DocumentViewer({ path, title, subtitle, downloadPath, onClose, o
   const dialogRef = useModalBehavior(true, () => onClose?.());
 
   return (
-    <div ref={dialogRef} className={`fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col ${fullscreen ? "" : "p-2 sm:p-6"}`} role="dialog" aria-modal="true" aria-label={title} data-testid="document-viewer">
+    <div ref={dialogRef} className={`fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex flex-col ${fullscreen ? "" : "p-2 sm:p-6"}`} role="dialog" aria-modal="true" aria-label={title} data-testid="document-viewer">
       <div className="bg-[#121212] border border-white/10 rounded-sm flex flex-col flex-1 min-h-0">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 flex-wrap">
           <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export function DocumentViewer({ path, title, subtitle, downloadPath, onClose, o
           </div>
           <div className="flex items-center gap-1" data-testid="document-viewer-pages">
             <button type="button" onClick={() => go(-1)} disabled={page <= 1} aria-label="Vorherige Seite" className="p-2 text-white/70 hover:text-white disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
-            <span className="tls-type-small text-white/70 tabular-nums min-w-[4.5rem] text-center">{state.pages ? `${page} / ${state.pages}` : "–"}</span>
+            <span className="tls-type-small text-white/70 tabular-nums min-w-18 text-center">{state.pages ? `${page} / ${state.pages}` : "–"}</span>
             <button type="button" onClick={() => go(1)} disabled={page >= state.pages} aria-label="Nächste Seite" className="p-2 text-white/70 hover:text-white disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
           </div>
           <div className="flex items-center gap-1">

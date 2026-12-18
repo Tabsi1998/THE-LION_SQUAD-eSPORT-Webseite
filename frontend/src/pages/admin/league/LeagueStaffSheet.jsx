@@ -22,7 +22,7 @@ function CapabilityChoice({ value, onChange, idPrefix }) {
     <fieldset className="grid gap-2 sm:grid-cols-2" data-testid={`${idPrefix}-capabilities`}>
       <legend className="mb-2 tls-type-label text-white/60">Zuständig für</legend>
       {LEAGUE_CAPABILITIES.map((row) => (
-        <label key={row.key} className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-[:checked]:border-brand/60 has-[:checked]:bg-brand/5 has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-brand">
+        <label key={row.key} className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-checked:border-brand/60 has-checked:bg-brand/5 has-focus-visible:outline-solid has-focus-visible:outline-1 has-focus-visible:outline-brand">
           <input type="checkbox" className="mt-0.5 accent-brand" checked={value.includes(row.key)} onChange={() => toggle(row.key)} data-testid={`${idPrefix}-${row.key}`} />
           <span className="min-w-0 font-semibold text-white">
             {row.label}
@@ -43,7 +43,7 @@ function StaffRow({ row, canGrant, busy, onSave, onRemove }) {
       <div className="flex items-start gap-3">
         <PersonAvatar person={person} />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</div>
+          <div className="font-semibold text-white wrap-anywhere">{row.display_name}</div>
           <div className="tls-type-small leading-relaxed text-white/60">{capabilityWords(row.capabilities)}</div>
           {!row.second_factor && row.mfa_required !== false ? (
             <div className="mt-1 flex items-start gap-1.5 tls-type-small text-warn" data-testid={`league-staff-no-mfa-${row.user_id}`}>
@@ -59,7 +59,7 @@ function StaffRow({ row, canGrant, busy, onSave, onRemove }) {
               Ändern
             </button>
             <button type="button" onClick={() => onRemove(row)} disabled={busy} aria-label={`${row.display_name} entfernen`}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" data-testid={`league-staff-remove-${row.user_id}`}>
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-white/50 hover:text-live focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand" data-testid={`league-staff-remove-${row.user_id}`}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

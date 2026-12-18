@@ -40,7 +40,7 @@ function Overview() {
             <Link to={`/admin/strichlisten/${encodeURIComponent(row.id)}`} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] items-center px-4 py-3 hover:bg-white/5"
               data-testid={`tallies-row-${row.id}`}>
               <span className="min-w-0">
-                <span className="block tls-type-card break-words">{row.name}</span>
+                <span className="block tls-type-card wrap-break-word">{row.name}</span>
                 <span className="block tls-type-small text-quiet">
                   {formatWhen(row.start_date, { fallback: "ohne Termin" })} · {row.marks} {row.marks === 1 ? "Strich" : "Striche"}
                 </span>

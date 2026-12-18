@@ -40,7 +40,7 @@ function Row({ row, index, columns, kind, leader, testId }) {
         </td>
         <td>
           <span className="flex min-w-0 items-center gap-2">
-            {leader ? <Trophy className="h-4 w-4 shrink-0 text-[var(--tls-honor)]" aria-label="Führt die Gesamtwertung an" /> : null}
+            {leader ? <Trophy className="h-4 w-4 shrink-0 text-(--tls-honor)" aria-label="Führt die Gesamtwertung an" /> : null}
             <span className={`tls-overall-name ${row.private ? "italic text-white/60" : ""}`}>{name}</span>
             {row.climbed ? <ArrowUp className="tls-overall-up h-3.5 w-3.5 shrink-0" aria-label="In der Wertung nach vorn gekommen" /> : null}
           </span>
@@ -90,7 +90,7 @@ function StandingTable({ block, kind, columns, testId }) {
   const label = `${kind === "teams" ? "Co-Teams" : "Spieler"} · ${block.label}`;
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={label} tabIndex={0} className="tls-swipe mt-4 rounded-md border border-white/10 bg-[var(--tls-surface-1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    <div role="region" aria-label={label} tabIndex={0} className="tls-swipe mt-4 rounded-md border border-white/10 bg-(--tls-surface-1) focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
       <table className="tls-overall-table" aria-label={label} data-testid={testId}>
         <thead>
           <tr>
@@ -127,7 +127,7 @@ function Level({ block, data, leagueSlug, seasonSlug }) {
     <section className="mt-8" aria-labelledby={`${testId}-head`} data-testid={testId}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-3">
         <div className="min-w-0">
-          <h2 id={`${testId}-head`} className="tls-type-section [overflow-wrap:anywhere] hyphens-auto">{block.label}</h2>
+          <h2 id={`${testId}-head`} className="tls-type-section wrap-anywhere hyphens-auto">{block.label}</h2>
           <p className="mt-1 flex items-center gap-1.5 tls-type-small text-white/60" data-testid={`${testId}-state`}>
             {block.closed ? <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
             {stateLine(block, (value) => formatWhen(value, { time: false }))}
@@ -144,12 +144,12 @@ function Level({ block, data, leagueSlug, seasonSlug }) {
       {/* Gesamtsieger nur, wenn die Person die ganze Fassung sieht - sonst ist Platz 1 nicht der echte Sieger. */}
       {block.closed && block.complete && leader.length === 1 ? (
         <p className="tls-league-champion mt-4" data-testid={`${testId}-winner`}>
-          <Crown className="h-4 w-4 shrink-0" aria-hidden="true" /> Gesamtsieger <span className="min-w-0 text-white [overflow-wrap:anywhere] hyphens-auto">{leader[0].name}</span>
+          <Crown className="h-4 w-4 shrink-0" aria-hidden="true" /> Gesamtsieger <span className="min-w-0 text-white wrap-anywhere hyphens-auto">{leader[0].name}</span>
         </p>
       ) : null}
       <StandingTable block={block} kind={kind} columns={columns} testId={`${testId}-${kind}-table`} />
       <ul className="tls-overall-legend mt-2" aria-label="Zeichen der Tabelle">
-        <li className="inline-flex items-center gap-1"><Crown className="h-3 w-3 text-[var(--tls-honor)]" aria-hidden="true" /> Staffelsieg (mit Zusatzpunkten)</li>
+        <li className="inline-flex items-center gap-1"><Crown className="h-3 w-3 text-(--tls-honor)" aria-hidden="true" /> Staffelsieg (mit Zusatzpunkten)</li>
         <li><span className="text-quiet line-through">3</span> Streichergebnis</li>
         <li>– nicht dabei · ausg. ausgeschieden (0 Punkte)</li>
         {kind === "players" ? <li>Spieler bekommen die Punkte ihres Co-Teams, wenn sie mindestens ein Spiel gespielt haben.</li> : null}

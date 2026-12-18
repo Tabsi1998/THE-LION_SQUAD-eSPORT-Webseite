@@ -112,7 +112,7 @@ export function CashDesk({ tournamentId, title = "", reloadKey = 0, onChanged })
           {todayPaid.map((row) => (
             <li key={row.registration_id} className="flex flex-wrap items-center gap-2 py-2" data-testid={`cash-desk-paid-${row.registration_id}`}>
               <div className="min-w-0 flex-1">
-                <div className="font-bold text-white [overflow-wrap:anywhere]">{row.name}</div>
+                <div className="font-bold text-white wrap-anywhere">{row.name}</div>
                 <div className="tls-type-small text-white/55">
                   {formatCents(row.amount_cents, row.currency)} {methodLabel(row.method)} · {formatClock(row.paid_at)} · {row.recorded_by_name} · {receiptLabel(row.receipt)}{row.invoice_ref ? ` (${row.invoice_ref})` : ""}
                 </div>

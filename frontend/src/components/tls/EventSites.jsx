@@ -44,24 +44,24 @@ export function EventSites({ event, accessToken = "", hasUser = false, now }) {
                   {siteTimeLine(site, { now }) ? (
                     <div className={`tls-type-label ${site.cancelled ? "text-quiet line-through" : "text-event"}`} data-testid={`event-site-${site.key || index}-time`}>{siteTimeLine(site, { now })}</div>
                   ) : null}
-                  <h3 className={`tls-type-card break-words ${site.cancelled ? "line-through text-white/55" : ""}`}>{siteLabel(site, index)}</h3>
+                  <h3 className={`tls-type-card wrap-break-word ${site.cancelled ? "line-through text-white/55" : ""}`}>{siteLabel(site, index)}</h3>
                   {where ? (
                     <p className={`mt-1 tls-type-small inline-flex items-start gap-2 min-w-0 ${site.cancelled ? "text-white/45 line-through" : "text-white/70"}`}>
-                      <MapPin className="w-4 h-4 text-event shrink-0 mt-0.5" aria-hidden="true" /> <span className="min-w-0 break-words">{where}</span>
+                      <MapPin className="w-4 h-4 text-event shrink-0 mt-0.5" aria-hidden="true" /> <span className="min-w-0 wrap-break-word">{where}</span>
                     </p>
                   ) : null}
                 </div>
                 {chip ? <StatusChip kind={chip.kind} label={chip.label} testId={`event-site-${site.key || index}-state`} /> : null}
               </div>
               {site.cancelled ? (
-                <p className="tls-type-small text-white/75 break-words" data-testid={`event-site-${site.key || index}-reason`}>
+                <p className="tls-type-small text-white/75 wrap-break-word" data-testid={`event-site-${site.key || index}-reason`}>
                   {site.cancel_reason ? `Fällt aus: ${site.cancel_reason.replace(/^Alle Pläne abgesagt: /, "")}` : "Fällt aus."}
                 </p>
               ) : null}
               {!site.cancelled && skipped.has(site.key) ? (
                 <p className="tls-type-small text-quiet" data-testid={`event-site-${site.key || index}-skipped`}>Laut deiner Anmeldung kommst du nicht zu diesem Standort.</p>
               ) : null}
-              {site.note && !site.cancelled ? <p className="tls-type-small text-white/60 break-words">{site.note}</p> : null}
+              {site.note && !site.cancelled ? <p className="tls-type-small text-white/60 wrap-break-word">{site.note}</p> : null}
               {plans.length && !site.cancelled ? (
                 <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label={`Pläne für ${siteLabel(site, index)}`}>
                   {plans.map((plan) => (
@@ -73,10 +73,10 @@ export function EventSites({ event, accessToken = "", hasUser = false, now }) {
                         </span>
                         {plan.cancelled ? <span className="tls-type-small">abgesagt</span> : plan.current && site.decided ? <span className="tls-type-small text-ok">gilt</span> : null}
                       </div>
-                      <div className={`tls-type-small font-bold break-words ${plan.cancelled ? "line-through" : "text-white"}`}>{plan.name || plan.address_line}</div>
+                      <div className={`tls-type-small font-bold wrap-break-word ${plan.cancelled ? "line-through" : "text-white"}`}>{plan.name || plan.address_line}</div>
                       {plan.own_time && plan.start_date ? <div className="tls-type-small text-white/60">{siteTimeLine(plan, { now })}</div> : null}
-                      {plan.cancelled && plan.cancel_reason ? <div className="tls-type-small break-words">{plan.cancel_reason}</div> : null}
-                      {!plan.cancelled && plan.note ? <div className="tls-type-small text-white/60 break-words">{plan.note}</div> : null}
+                      {plan.cancelled && plan.cancel_reason ? <div className="tls-type-small wrap-break-word">{plan.cancel_reason}</div> : null}
+                      {!plan.cancelled && plan.note ? <div className="tls-type-small text-white/60 wrap-break-word">{plan.note}</div> : null}
                     </li>
                   ))}
                 </ul>

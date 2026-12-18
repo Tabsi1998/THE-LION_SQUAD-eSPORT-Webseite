@@ -128,7 +128,7 @@ function FilterBar({ filter, onFilter, query, onQuery }) {
         <span className="sr-only">Teilnehmer suchen</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-quiet" />
         <input type="search" value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Name, Nummer, Team …" data-testid="participants-search"
-          className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-8 pr-3 py-2 rounded-sm text-sm text-white placeholder:text-quiet focus:outline-none" />
+          className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-8 pr-3 py-2 rounded-sm text-sm text-white placeholder:text-quiet focus:outline-hidden" />
       </label>
     </div>
   );
@@ -285,12 +285,12 @@ export function SeriesParticipantsSection({ series }) {
           const details = rowDetails(row);
           const on = selected.has(row.id);
           return (
-            <li key={row.id} className={`py-1.5 flex items-center gap-3 transition-colors ${on ? "bg-brand/[0.05]" : ""}`} data-testid={`participant-${row.id}`}>
+            <li key={row.id} className={`py-1.5 flex items-center gap-3 transition-colors ${on ? "bg-brand/5" : ""}`} data-testid={`participant-${row.id}`}>
               <label className="flex min-h-[40px] min-w-0 flex-1 cursor-pointer items-center gap-3">
                 <input type="checkbox" checked={on} onChange={() => toggle(row.id)} aria-label={`${row.name} auswählen`} data-testid={`participant-select-${row.id}`} className="w-4 h-4 shrink-0" style={{ accentColor: "#23AAE1" }} />
                 <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-3">
                   <span className="block min-w-0">
-                    <span className="font-bold text-white break-words">{row.name}</span>
+                    <span className="font-bold text-white wrap-break-word">{row.name}</span>
                     {details && <span className="ml-2 tls-type-small text-white/55">{details}</span>}
                   </span>
                   <span className={`block sm:shrink-0 tls-type-label ${row.link_status === "open" ? "text-brand" : LINK_TONE[row.link] || ""}`} data-testid={`participant-link-${row.id}`}>

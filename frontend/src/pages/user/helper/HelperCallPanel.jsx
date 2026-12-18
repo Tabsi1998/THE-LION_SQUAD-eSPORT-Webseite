@@ -47,7 +47,7 @@ export function HelperCallPanel() {
   };
 
   return (
-    <section className="mt-8 border border-brand/35 bg-brand/[0.05] rounded-sm p-4 md:p-5" data-testid="helper-call-panel">
+    <section className="mt-8 border border-brand/35 bg-brand/5 rounded-sm p-4 md:p-5" data-testid="helper-call-panel">
       <div className="flex items-center gap-2 tls-type-label text-brand"><Megaphone className="w-3.5 h-3.5" /> Helfer-Aufruf · Vorstand</div>
       <p className="mt-1 tls-type-small text-white/55">Fehlen noch Helfer, fragst du hier mit einem Knopf alle Mitglieder – bei Events mit Dienstplan alle Konten, die das Event sehen.</p>
       <div className="mt-3 space-y-3">

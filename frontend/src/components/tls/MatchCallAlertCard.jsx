@@ -48,7 +48,7 @@ function CallCard({ card, onClose }) {
     // abgeschnitten in der Mitte (min-h-full + items-center zentriert nur, solange Platz ist).
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape und „Verstanden“ schließen; der Klick daneben ist nur eine Maus-Abkürzung.
     <div
-      className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-black/80"
+      className="fixed inset-0 z-90 overflow-y-auto overscroll-contain bg-black/80"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="match-call-alert-title"
@@ -61,11 +61,11 @@ function CallCard({ card, onClose }) {
         <div
           ref={boxRef}
           tabIndex={-1}
-          className="w-full max-w-md rounded-sm border border-brand/60 bg-[#0A0A0A] px-5 py-6 text-center shadow-[0_0_60px_rgba(35,170,225,0.25)] focus:outline-none sm:px-8 [@media(max-height:480px)]:py-4"
+          className="w-full max-w-md rounded-sm border border-brand/60 bg-[#0A0A0A] px-5 py-6 text-center shadow-[0_0_60px_rgba(35,170,225,0.25)] focus:outline-hidden sm:px-8 [@media(max-height:480px)]:py-4"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="tls-type-label text-brand inline-flex items-center gap-2"><BellRing className="h-4 w-4" aria-hidden="true" /> Aufruf</div>
-          <h2 id="match-call-alert-title" className="mt-2 tls-type-title text-white [overflow-wrap:anywhere]" data-testid="match-call-alert-station">
+          <h2 id="match-call-alert-title" className="mt-2 tls-type-title text-white wrap-anywhere" data-testid="match-call-alert-station">
             Du bist dran: <Station text={card.station} />
           </h2>
           <div className="relative mx-auto mt-6 h-40 w-40 [@media(max-height:480px)]:mt-3 [@media(max-height:480px)]:h-24 [@media(max-height:480px)]:w-24" data-testid="match-call-alert-countdown" data-done={left.done ? "1" : undefined}>
@@ -93,7 +93,7 @@ function CallCard({ card, onClose }) {
           <p className="mt-4 tls-type-card text-white" data-testid="match-call-alert-go">
             {left.done ? "Jetzt geht es los" : "Bitte jetzt zur Station"}
           </p>
-          {card.body ? <p id="match-call-alert-body" className="mt-2 text-white/70 [overflow-wrap:anywhere]">{card.body}</p> : null}
+          {card.body ? <p id="match-call-alert-body" className="mt-2 text-white/70 wrap-anywhere">{card.body}</p> : null}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center [@media(max-height:480px)]:mt-4">
             <Link to={card.url} onClick={onClose} className="tls-btn tls-btn--primary min-h-11 px-5 py-2.5 rounded-sm tls-type-label inline-flex items-center justify-center" data-testid="match-call-alert-open">
               Zum Spiel

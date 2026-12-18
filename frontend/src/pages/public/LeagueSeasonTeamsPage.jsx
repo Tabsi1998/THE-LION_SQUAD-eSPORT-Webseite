@@ -45,7 +45,7 @@ function StaffelTeams({ leagueSlug, seasonSlug, staffel, terms }) {
   return (
     <section className="mt-10 scroll-mt-24" id={`staffel-${staffel.key}`} aria-labelledby={`teams-${staffel.key}`} data-testid={`season-teams-${staffel.key}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-3">
-        <h2 id={`teams-${staffel.key}`} className="tls-type-section [overflow-wrap:anywhere]">{staffel.label}</h2>
+        <h2 id={`teams-${staffel.key}`} className="tls-type-section wrap-anywhere">{staffel.label}</h2>
         {data ? <span className="tls-type-label text-white/45">{countOf(teams.length, terms.side)}</span> : null}
       </div>
       {error && !data ? <p className="mt-4 tls-type-small text-warn" role="status">Die {terms.side.many} konnten gerade nicht geladen werden.</p> : null}

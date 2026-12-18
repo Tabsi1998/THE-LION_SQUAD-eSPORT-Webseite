@@ -25,8 +25,8 @@ import { EquipmentItemSheet } from "./EquipmentItemSheet";
 import { EquipmentSubcategoriesSheet } from "./EquipmentSubcategoriesSheet";
 import { toast } from "sonner";
 
-const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
-const CHIP = "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 tls-type-small focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
+const CHIP = "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 tls-type-small focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand";
 const SMALL_BUTTON = "tls-btn tls-btn--quiet inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 tls-type-label disabled:opacity-50";
 const THUMB_SIZES = "96px";
 
@@ -62,17 +62,17 @@ function WithoutWeaponNotice({ rows, weapons, classes, onAssign }) {
   const chip = (key, label, checked, onToggle, testId) => (
     <label key={key} className="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-sm border border-white/15 bg-[#0A0A0A] px-2.5 py-1 tls-type-small text-white/80">
       <input type="checkbox" checked={checked} onChange={onToggle} className="accent-brand" data-testid={testId} />
-      <span className="break-words">{label}</span>
+      <span className="wrap-break-word">{label}</span>
     </label>
   );
   return (
     <section className="mt-5 space-y-2 rounded-sm border border-warn/30 bg-warn/5 p-3" aria-label="Aufsätze ohne Waffe" data-testid="equipment-without-weapon">
       <p className="tls-type-small font-semibold text-warn">Diese Aufsätze passen noch zu keiner Waffe</p>
-      <p className="tls-type-small text-white/70 break-words">{names}{more}. An einer Waffe einzeln sperren lassen sie sich erst mit Zuordnung.</p>
+      <p className="tls-type-small text-white/70 wrap-break-word">{names}{more}. An einer Waffe einzeln sperren lassen sie sich erst mit Zuordnung.</p>
       {weapons.length || classes.length ? (
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="equipment-assign-choice"
           data-testid="equipment-assign-open"
-          className="flex w-fit items-center gap-1.5 rounded-sm tls-type-label text-brand hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+          className="flex w-fit items-center gap-1.5 rounded-sm tls-type-label text-brand hover:text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
           <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-fast ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           Waffen wählen{picked ? ` · ${picked} gewählt` : ""}
         </button>
@@ -85,7 +85,7 @@ function WithoutWeaponNotice({ rows, weapons, classes, onAssign }) {
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Waffe oder Klasse suchen"
                 aria-label="Waffe oder Klasse suchen" data-testid="equipment-assign-search"
-                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-1.5 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
+                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-1.5 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand" />
             </label>
           ) : null}
           {shownClasses.length ? (
@@ -122,15 +122,15 @@ function ItemRow({ item, role, weaponNames, classNames, selecting, selected, onS
       ) : null}
       <EquipmentThumb src={item.image_url} sizes={THUMB_SIZES} className="w-20 shrink-0 sm:w-24" />
       <div className="min-w-0 flex-1">
-        <p className="tls-type-small font-semibold leading-snug text-white break-words" data-testid="equipment-row-name">{item.name}</p>
+        <p className="tls-type-small font-semibold leading-snug text-white wrap-break-word" data-testid="equipment-row-name">{item.name}</p>
         <p className="mt-0.5 tls-type-small text-white/60" data-testid="equipment-row-meta">
           {status !== "active" ? <span className="font-semibold text-warn">{status === "inactive" ? "Inaktiv · " : "Archiviert · "}</span> : null}
           {listsText(item.in_lists)}
         </p>
         {role === "attachment" ? (fitsText(item, weaponNames, classNames)
-          ? <p className="mt-0.5 tls-type-small text-white/60 break-words">{fitsText(item, weaponNames, classNames)}</p>
+          ? <p className="mt-0.5 tls-type-small text-white/60 wrap-break-word">{fitsText(item, weaponNames, classNames)}</p>
           : <p className="mt-0.5 tls-type-small font-semibold text-warn">keiner Waffe zugeordnet – passt zu keiner</p>) : null}
-        {item.note ? <p className="mt-0.5 tls-type-small italic text-white/50 break-words">{item.note}</p> : null}
+        {item.note ? <p className="mt-0.5 tls-type-small italic text-white/50 wrap-break-word">{item.note}</p> : null}
       </div>
       <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
         <button type="button" className={ICON_BUTTON} onClick={() => onEdit(item)} aria-label={`${item.name} bearbeiten`} data-testid={`equipment-edit-${item.id}`}>
@@ -172,7 +172,7 @@ function SubGroup({ id, sub, rows, total, open, onToggle, onAdd, full, searching
         ) : null}
         <FoldButton open={open} onToggle={onToggle} controls={id} testId={`equipment-sub-toggle-${sub ? sub.key : "ohne"}`} className="flex-1">
           <SubcategoryIcon src={sub?.icon_url} />
-          <span className={`min-w-0 break-words tls-type-label ${sub ? "text-brand" : "text-white/60"}`}>{label}</span>
+          <span className={`min-w-0 wrap-break-word tls-type-label ${sub ? "text-brand" : "text-white/60"}`}>{label}</span>
           <span className="shrink-0 tls-type-small tabular-nums text-white/50" data-testid="equipment-sub-count">
             {searching && rows.length !== total ? `${rows.length} von ${total}` : total}
           </span>
@@ -204,13 +204,13 @@ function MoveBar({ selected, categories, onMove, onCancel }) {
     : categoryKeys.length > 1 ? "Verschieben geht nur innerhalb einer Kategorie – bitte Einträge derselben Kategorie wählen."
       : !subs.length ? `„${category?.label}“ hat noch keine Unterkategorien.` : "";
   return (
-    <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 bg-[#121212]/95 px-3 py-3 backdrop-blur" data-testid="equipment-move-bar">
+    <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 bg-[#121212]/95 px-3 py-3 backdrop-blur-sm" data-testid="equipment-move-bar">
       <span className="tls-type-small font-semibold text-white tabular-nums">{countText(selected.length, "Eintrag", "Einträge")} gewählt</span>
       {problem ? <span className="min-w-0 flex-1 basis-48 tls-type-small text-white/60" role="status">{problem}</span> : (
         <label className="flex min-w-0 flex-1 basis-56 items-center gap-2 tls-type-small text-white/70">
           <span className="shrink-0">Nach</span>
           <select value={target} onChange={(event) => setTarget(event.target.value)} aria-label="Ziel-Unterkategorie" data-testid="equipment-move-target"
-            className="min-w-0 flex-1 rounded-sm border border-white/15 bg-[#0A0A0A] px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+            className="min-w-0 flex-1 rounded-sm border border-white/15 bg-[#0A0A0A] px-2 py-1.5 text-sm text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
             <option value="">{NO_SUBCATEGORY}</option>
             {subs.map((sub) => <option key={sub.key} value={sub.key}>{sub.label}</option>)}
           </select>
@@ -354,7 +354,7 @@ export function EquipmentLibrary({ gameId, onDirtyChange }) {
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name suchen" aria-label="Ausrüstung suchen"
                 data-testid="equipment-search"
-                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
+                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand" />
             </label>
             {archivedCount ? (
               <label className="inline-flex items-center gap-2 tls-type-small text-white/70">
@@ -398,7 +398,7 @@ export function EquipmentLibrary({ gameId, onDirtyChange }) {
                     <h2 className="min-w-0 flex-1 tls-type-section">
                       <FoldButton open={catOpen} onToggle={() => fold.toggle(catKey, catBase)} controls={bodyId} testId={`equipment-fold-${category.key}`}
                         className="w-full">
-                        <span className="min-w-0 break-words">{category.label}</span>
+                        <span className="min-w-0 wrap-break-word">{category.label}</span>
                         <span className="tls-type-small font-semibold text-white/50 tabular-nums" data-testid={`equipment-count-${category.key}`}>
                           {ROLE_LABELS[category.role]} · {searching && rows.length !== all.length ? `${rows.length} von ${all.length}` : countText(all.length, "Eintrag", "Einträge")}
                           {subs.length ? ` · ${countText(subs.length, "Unterkategorie", "Unterkategorien")}` : ""}

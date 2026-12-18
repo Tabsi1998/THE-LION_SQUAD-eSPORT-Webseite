@@ -25,7 +25,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 const BASE = "/admin/shop/products";
 const CM_PER_INCH = 2.54;
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-hidden disabled:opacity-50";
 const CHIP = "min-h-10 px-3 tls-type-small border rounded-sm transition-colors duration-150 disabled:opacity-40 inline-flex items-center gap-2";
 
 const VISIBILITY_HINTS = {
@@ -244,8 +244,8 @@ function ProductList() {
           <ul className="divide-y divide-white/10">
             {data.overview.map((row) => (
               <li key={row.id} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid={`shop-product-${row.slug}`}>
-                <div className="flex-1 min-w-[12rem]">
-                  <Link to={`${BASE}/${row.id}`} className="font-bold hover:text-brand focus-visible:text-brand outline-none">{row.title}</Link>
+                <div className="flex-1 min-w-48">
+                  <Link to={`${BASE}/${row.id}`} className="font-bold hover:text-brand focus-visible:text-brand outline-hidden">{row.title}</Link>
                   <div className="tls-type-small text-white/55 mt-0.5">
                     {labels.visibilities[row.visibility]} · Personalisierung: {labels.personalizations[row.personalization]}
                     {row.printful_name ? ` · ${row.printful_name}` : " · noch kein Printful-Produkt"}

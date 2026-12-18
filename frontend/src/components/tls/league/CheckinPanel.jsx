@@ -64,7 +64,7 @@ function SideCard({ side }) {
       data-testid={`checkin-side-${side.registration_id}`} data-checked={side.checked_in ? "true" : "false"}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="tls-type-card [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">ihr</span> : null}</div>
+          <div className="tls-type-card wrap-anywhere">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">ihr</span> : null}</div>
           <div className="mt-1 tls-type-small text-white/60" data-testid={`checkin-side-status-${side.registration_id}`}>{sideStatusText(side)}</div>
         </div>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${side.checked_in ? "border-ok text-ok" : "border-white/15 text-white/30"}`} aria-hidden="true">
@@ -74,11 +74,11 @@ function SideCard({ side }) {
       {side.present?.length ? (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`Anwesend bei ${side.name}`}>
           {side.present.map((person) => (
-            <li key={person.id} className="max-w-full rounded-sm border border-white/10 bg-white/[0.04] px-2 py-1 tls-type-small text-white/85 [overflow-wrap:anywhere]">{person.name}</li>
+            <li key={person.id} className="max-w-full rounded-sm border border-white/10 bg-white/4 px-2 py-1 tls-type-small text-white/85 wrap-anywhere">{person.name}</li>
           ))}
         </ul>
       ) : null}
-      {side.lead_reason ? <div className="mt-2 tls-type-small text-white/55 [overflow-wrap:anywhere]">Grund der Leitung: {side.lead_reason}</div> : null}
+      {side.lead_reason ? <div className="mt-2 tls-type-small text-white/55 wrap-anywhere">Grund der Leitung: {side.lead_reason}</div> : null}
       {side.consent_open ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 tls-type-small text-white/85" data-testid={`checkin-consent-${side.registration_id}`}>
           <ScrollText className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
@@ -97,7 +97,7 @@ function MyEligibility({ me }) {
     <div className="mt-4 flex flex-col gap-2 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2.5 tls-type-small text-white/85 sm:flex-row sm:items-center sm:justify-between" data-testid="checkin-me">
       <p className="flex min-w-0 items-start gap-2">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-        <span className="[overflow-wrap:anywhere]"><strong>Du kannst so nicht einchecken:</strong> {me.reason}</span>
+        <span className="wrap-anywhere"><strong>Du kannst so nicht einchecken:</strong> {me.reason}</span>
       </p>
       {me.fix_url ? (
         <Link to={me.fix_url} data-testid="checkin-me-fix"
@@ -121,8 +121,8 @@ function RosterPicker({ roster, selected, onToggle, testId, minimum }) {
                 <input type="checkbox" className="mt-1 accent-brand" checked={checked} disabled={Boolean(person.blocked)}
                   onChange={() => onToggle(person.id)} data-testid={`${testId}-${person.id}`} />
                 <span className="min-w-0">
-                  <span className="block [overflow-wrap:anywhere]">{person.name}</span>
-                  {person.blocked ? <span className="block tls-type-small text-warn [overflow-wrap:anywhere]">{person.blocked}</span> : null}
+                  <span className="block wrap-anywhere">{person.name}</span>
+                  {person.blocked ? <span className="block tls-type-small text-warn wrap-anywhere">{person.blocked}</span> : null}
                 </span>
               </label>
             </li>
@@ -156,7 +156,7 @@ function OwnCheckin({ block, matchId, busy, run, onChanged, onAskLead }) {
   const warn = consent || (hint && hint === block.roster_hint);
   // Geht es gerade nicht, steht der Grund vor der Liste - niemand hakt erst an und sucht dann den Knopf.
   const hintBox = !block.can_checkin && hint ? (
-    <p className={`mt-3 rounded-sm border px-3 py-2 tls-type-body text-white/80 ${warn ? "border-warn/40 bg-warn/10" : "border-white/10 bg-white/[0.03]"}`} data-testid="checkin-hint">
+    <p className={`mt-3 rounded-sm border px-3 py-2 tls-type-body text-white/80 ${warn ? "border-warn/40 bg-warn/10" : "border-white/10 bg-white/3"}`} data-testid="checkin-hint">
       {hint}{" "}
       {consent && own.rules_url ? <Link to={own.rules_url} className="tls-hit font-bold text-brand underline underline-offset-2" data-testid="checkin-rules-link">Zur neuen Fassung</Link> : null}
       {asksLead && onAskLead ? <button type="button" onClick={onAskLead} className="tls-btn tls-btn--quiet tls-hit ml-1 rounded-sm px-2 py-1 tls-type-label">@leitung schreiben</button> : null}
@@ -261,7 +261,7 @@ function LeadEntry({ block, matchId, busy, run, onChanged }) {
       <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Seite">
         {(block.sides || []).map((row) => (
           <button key={row.registration_id} type="button" onClick={() => { setSideId(row.registration_id); setSelected([]); }} aria-pressed={row.registration_id === sideId}
-            className={`tls-type-small tls-btn ${row.registration_id === sideId ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 font-bold [overflow-wrap:anywhere]`} data-testid={`checkin-lead-side-${row.registration_id}`}>
+            className={`tls-type-small tls-btn ${row.registration_id === sideId ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 font-bold wrap-anywhere`} data-testid={`checkin-lead-side-${row.registration_id}`}>
             {row.name}{row.checked_in ? " ✓" : ""}
           </button>
         ))}
@@ -306,7 +306,7 @@ export function CheckinPanel({ block, matchId, busy, run, onChanged, onAskLead, 
             {!vetoRunning && block.own_registration_id ? <TourButton id="check-in" className="-my-2 ml-1" /> : null}
           </div>
           {vetoRunning ? (
-            <p className="mt-1 tls-type-small text-white/75 [overflow-wrap:anywhere]" data-testid="checkin-slim">
+            <p className="mt-1 tls-type-small text-white/75 wrap-anywhere" data-testid="checkin-slim">
               <span className="font-bold text-ok">Beide Seiten eingecheckt</span>
               {" – "}{(block.sides || []).map((side) => `${side.name} (${Number(side.present_count || 0)} Spieler)`).join(" · ")}.
             </p>

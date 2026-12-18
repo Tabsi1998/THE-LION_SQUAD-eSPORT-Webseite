@@ -43,7 +43,7 @@ function OwnSquadRow({ row, onWithdraw, onChanged }) {
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-t border-white/10 py-3 first:border-t-0" data-testid={`league-application-row-${row.squad_id}`}>
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
+          <span className="min-w-0 font-semibold text-white wrap-anywhere">{row.display_name}</span>
           <ApplicationStateBadge state={row.state} label={teamBadge(application) || teamStateLabel(row.state, application)} tone={teamBadgeTone(application)}
             testId={`league-application-state-${row.squad_id}`} />
         </div>
@@ -57,14 +57,14 @@ function OwnSquadRow({ row, onWithdraw, onChanged }) {
           <p className="mt-1 tls-type-small text-white/75">{application?.carry_over ? "Ihr seid automatisch dabei. Die Staffel teilt die Liga-Leitung noch zu." : "Der Startplatz steht. Liga und Staffel teilt die Liga-Leitung noch zu."}</p>
         ) : null}
         {row.state === "waitlist" ? <p className="mt-1 tls-type-body text-white/75">Wird ein Platz frei, entscheidet die Liga-Leitung. Es rückt niemand von selbst nach.</p> : null}
-        {application?.decision_reason ? <p className="mt-1 tls-type-small text-white/75 [overflow-wrap:anywhere]">Grund: {application.decision_reason}</p> : null}
+        {application?.decision_reason ? <p className="mt-1 tls-type-small text-white/75 wrap-anywhere">Grund: {application.decision_reason}</p> : null}
         {/* Offene Punkte (#2313): Die Anmeldung läuft, gesperrt wird erst beim Check-in - bis dahin bleibt sichtbar, was fehlt.
             Der Kasten sagt zuerst, dass die Anmeldung zählt (#2322); die Folge beim Spiel steht im Satz vom Server. */}
         {application && (row.shortfall || row.warnings?.length) ? (
           <div className="mt-2 rounded-sm border border-brand/30 bg-brand/5 p-2 tls-type-small text-white/80" data-testid={`league-application-open-${row.squad_id}`}>
             <p className="font-semibold text-white/90">Die Anmeldung zählt – fehlende Angaben halten euch nicht aus der Liga.</p>
-            {row.shortfall ? <p className="mt-1 [overflow-wrap:anywhere]">{row.shortfall}</p> : null}
-            {row.warnings?.length ? <ul className="mt-1 space-y-0.5 tls-type-small text-white/70">{row.warnings.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}</ul> : null}
+            {row.shortfall ? <p className="mt-1 wrap-anywhere">{row.shortfall}</p> : null}
+            {row.warnings?.length ? <ul className="mt-1 space-y-0.5 tls-type-small text-white/70">{row.warnings.map((text) => <li key={text} className="wrap-anywhere">{text}</li>)}</ul> : null}
             {row.warnings?.length ? <p className="mt-1 tls-type-small text-white/60">Wer bis zum ersten Spiel nichts im Profil nachträgt, kann nicht einchecken und nicht aufgestellt werden.</p> : null}
           </div>
         ) : null}
@@ -86,7 +86,7 @@ function OwnPlayerRow({ row, onWithdraw, onChanged }) {
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3" data-testid="league-application-player">
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
+          <span className="min-w-0 font-semibold text-white wrap-anywhere">{row.display_name}</span>
           <ApplicationStateBadge state={row.state} label={teamBadge(application) || teamStateLabel(row.state, application)} tone={teamBadgeTone(application)}
             testId="league-application-player-state" />
         </div>
@@ -98,11 +98,11 @@ function OwnPlayerRow({ row, onWithdraw, onChanged }) {
           <p className="mt-1 tls-type-small text-white/75">{carry ? "Du bist automatisch dabei. Die Staffel teilt die Liga-Leitung noch zu." : "Dein Startplatz steht. Liga und Staffel teilt die Liga-Leitung noch zu."}</p>
         ) : null}
         {row.state === "waitlist" ? <p className="mt-1 tls-type-body text-white/75">Wird ein Platz frei, entscheidet die Liga-Leitung. Es rückt niemand von selbst nach.</p> : null}
-        {application?.decision_reason ? <p className="mt-1 tls-type-small text-white/75 [overflow-wrap:anywhere]">Grund: {application.decision_reason}</p> : null}
+        {application?.decision_reason ? <p className="mt-1 tls-type-small text-white/75 wrap-anywhere">Grund: {application.decision_reason}</p> : null}
         {application && row.warnings?.length ? (
           <div className="mt-2 rounded-sm border border-brand/30 bg-brand/5 p-2 tls-type-small text-white/80" data-testid="league-application-player-open">
             <p className="font-semibold text-white/90">Deine Anmeldung zählt – fehlende Angaben halten dich nicht aus der Liga.</p>
-            <ul className="mt-1 space-y-0.5 tls-type-small text-white/70">{row.warnings.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}</ul>
+            <ul className="mt-1 space-y-0.5 tls-type-small text-white/70">{row.warnings.map((text) => <li key={text} className="wrap-anywhere">{text}</li>)}</ul>
             <p className="mt-1 tls-type-small text-white/60">Trag es bis zum ersten Spiel im Profil nach, sonst kannst du nicht einchecken.</p>
           </div>
         ) : null}
@@ -188,7 +188,7 @@ export function LeagueApplicationPanel({ leagueSlug, seasonSlug, block }) {
           {afterStart ? <p className="mt-0.5 tls-type-small text-white/70" data-testid="league-application-after-start">{afterStart}</p> : null}
           {seats ? <p className="mt-0.5 tls-type-small text-white/70" data-testid="league-application-seats">{seats}</p> : null}
           {current.entry_policy === "members" ? <p className="mt-0.5 tls-type-small text-white/70" data-testid="league-application-policy">Nur für Vereinsmitglieder.</p> : null}
-          {current.waitlist && current.waitlist_note ? <p className="mt-0.5 tls-type-body text-white/60 [overflow-wrap:anywhere]" data-testid="league-application-waitlist-note">{current.waitlist_note}</p> : null}
+          {current.waitlist && current.waitlist_note ? <p className="mt-0.5 tls-type-body text-white/60 wrap-anywhere" data-testid="league-application-waitlist-note">{current.waitlist_note}</p> : null}
         </div>
         {!solo && canStartApplication(view) ? (
           <Link to={applyPath} data-testid="league-application-start"
@@ -207,7 +207,7 @@ export function LeagueApplicationPanel({ leagueSlug, seasonSlug, block }) {
       </div>
       {problems.length || playerProblems.length ? (
         <ul className="mt-3 space-y-1 tls-type-small text-warn" data-testid="league-application-season-problems">
-          {[...problems, ...playerProblems].map((text) => <li key={text} className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span className="[overflow-wrap:anywhere]">{text}</span></li>)}
+          {[...problems, ...playerProblems].map((text) => <li key={text} className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span className="wrap-anywhere">{text}</span></li>)}
         </ul>
       ) : null}
       {player && player.application ? (

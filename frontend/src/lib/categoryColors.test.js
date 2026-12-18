@@ -13,7 +13,6 @@ import { KIND_COLORS as CALENDAR_COLORS } from "./calendar";
 const root = process.cwd();
 const css = readFileSync(path.join(root, "src/index.css"), "utf8").replace(/\r\n/g, "\n");
 const system = readFileSync(path.join(root, "src/styles/system.css"), "utf8").replace(/\r\n/g, "\n");
-const tailwind = readFileSync(path.join(root, "tailwind.config.js"), "utf8").replace(/\r\n/g, "\n");
 const app = readFileSync(path.join(root, "../mobile/src/theme.ts"), "utf8").replace(/\r\n/g, "\n");
 
 /** Ein Block `export const name = { … };` aus theme.ts als Text. */
@@ -67,7 +66,7 @@ describe("Farb-Rollen (#1305)", () => {
     for (const [key, hex] of Object.entries(SURFACE_COLORS)) {
       expect(system).toContain(`--tls-surface-${key === "base" ? "0" : key}: ${hex};`);
     }
-    expect(css.startsWith('@import "./styles/system.css";')).toBe(true);
+    expect(css).toContain('@import "./styles/system.css" layer(tls-system);');
     // Die alten Namen zeigen auf die Rollen: Grün ist jetzt das weichere #1FD08E, Gold die Ehre.
     expect(css).toContain("--tls-success: var(--tls-ok);");
     expect(css).toContain("--tls-gold: var(--tls-honor);");
@@ -76,10 +75,10 @@ describe("Farb-Rollen (#1305)", () => {
 
   test("Tailwind kennt jede Rolle als Farbe mit Abstufung (bg-ok/15, text-warn …)", () => {
     for (const role of ["brand", "live", "warn", "ok", "honor", "event", "quiet", "silver", "bronze"]) {
-      expect(tailwind).toContain(`${role}: 'rgb(var(--tls-${role}-rgb) / <alpha-value>)'`);
+      expect(css).toContain(`--color-${role}: rgb(var(--tls-${role}-rgb));`);
     }
-    expect(tailwind).toContain("text: 'rgb(var(--tls-text-muted-rgb) / <alpha-value>)'");
-    for (const key of ["0", "1", "2", "3"]) expect(tailwind).toContain(`'${key}': 'var(--tls-surface-${key})'`);
+    expect(css).toContain("--color-muted-text: rgb(var(--tls-text-muted-rgb));");
+    for (const key of ["0", "1", "2", "3"]) expect(css).toContain(`--color-surface-${key}: var(--tls-surface-${key});`);
   });
 
   test("die App hat dieselben Rollen und Flächen", () => {

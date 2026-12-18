@@ -127,7 +127,7 @@ export function ConversationView({ me, messages, hasMore, loadingOlder, onLoadOl
                     <span>{timeLabel(message.created_at)}</span>
                   </div>
                 ) : null}
-                {message.message ? <div className={`whitespace-pre-wrap break-words tls-type-small text-white/85 ${showHeader ? "mt-1" : ""}`}>{message.message}</div> : null}
+                {message.message ? <div className={`whitespace-pre-wrap wrap-break-word tls-type-small text-white/85 ${showHeader ? "mt-1" : ""}`}>{message.message}</div> : null}
                 <ChatMessageAttachments attachments={message.attachments} />
                 <ChatMessageSticker sticker={message.sticker} />
                 <ModerationStateBadge moderation={message.moderation} />

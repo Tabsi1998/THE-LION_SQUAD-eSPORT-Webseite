@@ -16,7 +16,7 @@ import { formatWhen } from "@/lib/datetime";
 import { ReasonedButton } from "./AdminShopPage";
 
 const BASE = "/admin/shop/club-shirts";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small focus:border-brand outline-none";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small focus:border-brand outline-hidden";
 const TONES = { waiting_payment: "text-white/70", waiting_size: "text-honor", ordered: "text-ok", stopped: "text-white/45" };
 
 function useClubShirts() {
@@ -113,7 +113,7 @@ function ShirtRow({ shirt, sizes, onDone }) {
   return (
     <li className="border border-white/10 rounded-sm p-3 space-y-2" data-testid={`club-shirt-${shirt.id}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-bold text-white break-words min-w-0">{shirt.name}</span>
+        <span className="font-bold text-white wrap-break-word min-w-0">{shirt.name}</span>
         <span className={`tls-type-small ${TONES[shirt.status] || "text-white/70"}`} data-testid={`club-shirt-${shirt.id}-status`}>{shirt.status_label}</span>
         <span className="tls-type-small text-white/60">Größe: {shirt.size || "fehlt"}</span>
         {shirt.invoice?.ref && <span className="tls-type-small text-white/45">Beitragsrechnung {shirt.invoice.ref}</span>}

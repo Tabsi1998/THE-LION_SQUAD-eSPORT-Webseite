@@ -68,7 +68,7 @@ function SignupCard({ item }) {
           <Icon className="w-4 h-4" style={{ color: accent }} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <div className="tls-type-card leading-tight break-words">{item.title}</div>
+          <div className="tls-type-card leading-tight wrap-break-word">{item.title}</div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/65">
             {signup.start_date && <span className="tabular-nums">{formatDateTime(signup.start_date)}</span>}
             {seats && <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5 text-white/40" aria-hidden="true" />{seats}</span>}

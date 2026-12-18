@@ -60,7 +60,7 @@ export function EventRow({ row, onResend, resending = false, onAck, acking = fal
   const settled = Boolean(stateLine);
   return (
     <article tabIndex={-1} data-ops-row={`${row.source}:${row.id}`} aria-label={`${row.source_label}: ${row.title}`}
-      className={`rounded-sm border bg-[#121212] p-4 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${settled ? "border-white/5 opacity-75" : "border-white/10"}`} data-testid={`ops-event-${row.source}`}>
+      className={`rounded-sm border bg-[#121212] p-4 transition-opacity focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand ${settled ? "border-white/5 opacity-75" : "border-white/10"}`} data-testid={`ops-event-${row.source}`}>
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
@@ -72,8 +72,8 @@ export function EventRow({ row, onResend, resending = false, onAck, acking = fal
             {row.status && <span className="tls-type-label text-quiet">{row.status}</span>}
             <span className="ml-auto tls-type-small text-quiet">{formatEventTime(row.time)}</span>
           </div>
-          <div className="break-words tls-type-small font-bold text-white">{row.title}</div>
-          {row.subtitle && <div className="mt-1 break-words tls-type-small text-white/45">{row.subtitle}</div>}
+          <div className="wrap-break-word tls-type-small font-bold text-white">{row.title}</div>
+          {row.subtitle && <div className="mt-1 wrap-break-word tls-type-small text-white/45">{row.subtitle}</div>}
           {stateLine && (
             <div className="mt-2 inline-flex items-center gap-1.5 tls-type-small text-ok/80" data-testid={`ops-event-state-${row.id}`}>
               <CheckCheck className="h-3.5 w-3.5" /> {stateLine}

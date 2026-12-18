@@ -377,7 +377,7 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
     content: markdownToEditorHtml(value),
     editorProps: {
       attributes: {
-        class: "tiptap-editor prose-cms min-h-48 px-4 py-4 focus:outline-none",
+        class: "tiptap-editor prose-cms min-h-48 px-4 py-4 focus:outline-hidden",
         "data-testid": testId ? `${testId}-visual` : "markdown-editor-visual",
       },
     },
@@ -578,7 +578,7 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
           required={required}
           placeholder={placeholder}
           data-testid={testId ? `${testId}-markdown` : "markdown-editor-source"}
-          textareaClassName="w-full bg-[#0A0A0A] px-3 py-3 tls-type-small font-mono text-white focus:outline-none resize-y min-h-40"
+          textareaClassName="w-full bg-[#0A0A0A] px-3 py-3 tls-type-small font-mono text-white focus:outline-hidden resize-y min-h-40"
         />
       )}
 
@@ -593,7 +593,7 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
             onChange={(e) => setHtmlInput(e.target.value)}
             rows={Math.max(6, Math.min(rows, 12))}
             placeholder="<h2>Überschrift</h2><p>Text mit <strong>Formatierung</strong></p>"
-            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-3 text-sm font-mono text-white focus:outline-none resize-y"
+            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-3 text-sm font-mono text-white focus:outline-hidden resize-y"
           />
           <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
             <button type="button" onClick={() => importHtml(true)} className="px-3 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label hover:bg-white/5">
@@ -615,7 +615,7 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
       {helperText && <div className="border-t border-white/10 px-3 py-2 tls-type-small text-quiet">{helperText}</div>}
 
       {mediaOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" role="presentation" data-testid="markdown-media-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setMediaOpen(false); }}>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto" role="presentation" data-testid="markdown-media-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setMediaOpen(false); }}>
           <div ref={mediaDialogRef} role="dialog" aria-modal="true" aria-labelledby={mediaTitleId} className="max-w-5xl mx-auto bg-[#121212] border border-white/10 rounded-sm p-4 sm:p-5">
             <div className="flex items-center justify-between gap-4 mb-4">
               <h3 id={mediaTitleId} className="tls-type-card">Bild einfügen</h3>

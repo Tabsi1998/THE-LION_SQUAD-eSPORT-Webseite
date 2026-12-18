@@ -65,7 +65,7 @@ export function DutyRequestSheet({ block, area, areas = [], days = [], swaps = [
               <label key={row.key} data-testid={`duty-request-kind-${row.key}`}
                 className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 transition-colors duration-fast ease-tls ${form.kind === row.key ? "border-brand/60 bg-brand/10" : "border-white/10 hover:border-white/25"}`}>
                 <input type="radio" name="duty-request-kind" value={row.key} checked={form.kind === row.key} onChange={() => set("kind", row.key)}
-                  className="mt-1 h-4 w-4 shrink-0 accent-[var(--tls-cyan)]" />
+                  className="mt-1 h-4 w-4 shrink-0 accent-(--tls-cyan)" />
                 <span className="min-w-0">
                   <span className="block font-semibold text-white">{row.label}</span>
                   <span className="block tls-type-small text-white/55 tls-wrap">{row.hint}</span>

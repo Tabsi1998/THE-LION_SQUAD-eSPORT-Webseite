@@ -55,7 +55,7 @@ function RightNote({ children, testId }) {
 function LoadProblem({ text, onRetry, testId }) {
   return (
     <div role="alert" className="flex flex-col gap-3 rounded-sm border border-warn/40 bg-warn/10 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid={testId}>
-      <p className="min-w-0 tls-type-body text-white/85 [overflow-wrap:anywhere]">{text}</p>
+      <p className="min-w-0 tls-type-body text-white/85 wrap-anywhere">{text}</p>
       <button type="button" onClick={onRetry} className={`${BUTTON} tls-btn--secondary shrink-0`} data-testid={`${testId}-retry`}>Nochmal versuchen</button>
     </div>
   );
@@ -135,7 +135,7 @@ function Helpers({ tournament }) {
           <ul className="mt-2 divide-y divide-white/5 rounded-sm border border-white/10" data-testid="staffel-helpers-list">
             {state.rows.map((row) => (
               <li key={row.id} className="flex min-w-0 flex-col gap-0.5 px-3 py-2 tls-type-small sm:flex-row sm:items-baseline sm:justify-between sm:gap-3" data-testid={`staffel-helper-${row.id}`}>
-                <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.user?.display_name || row.user?.username || "Mitglied"}</span>
+                <span className="min-w-0 font-semibold text-white wrap-anywhere">{row.user?.display_name || row.user?.username || "Mitglied"}</span>
                 <span className="tls-type-small text-white/60">
                   {STAFF_ROLE_LABELS[row.role] || (row.role ? "Unbekannte Rolle" : "Helfer")} · {STAFF_SCOPE_LABELS[row.scope || "tournament"] || "Ganzes Turnier"}
                   {row.is_active === false ? " · beendet" : ""}

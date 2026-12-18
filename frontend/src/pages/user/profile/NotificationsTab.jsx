@@ -51,7 +51,7 @@ const DIGEST_HINTS = {
 
 function TopicTable({ columns, newsletter, notificationEnabled, notificationTopicEnabled, setNotificationPreference, testId }) {
   return (
-    <div className="tls-swipe pb-0 md:overflow-visible -mx-5 px-5 md:[mask-image:none] md:[-webkit-mask-image:none]" data-testid={testId}>
+    <div className="tls-swipe pb-0 md:overflow-visible -mx-5 px-5 md:mask-none md:[-webkit-mask-image:none]" data-testid={testId}>
       <table className="w-full min-w-[280px] tls-type-small border-separate border-spacing-0">
         <thead className="tls-type-label text-white/45">
           <tr>
@@ -304,7 +304,7 @@ export function NotificationsTab({
                 </div>
               ) : server ? null : (
                 <div className="grid grid-cols-3 gap-2" aria-hidden="true" data-testid="notification-levels-loading">
-                  {[0, 1, 2].map((index) => <div key={index} className="h-[5.5rem] border border-white/10 rounded-sm bg-white/[0.03] animate-pulse" />)}
+                  {[0, 1, 2].map((index) => <div key={index} className="h-22 border border-white/10 rounded-sm bg-white/3 animate-pulse" />)}
                 </div>
               )}
               <p className="tls-type-small text-white/55 mt-3 min-h-[2.5em]" data-testid="notification-level-description">

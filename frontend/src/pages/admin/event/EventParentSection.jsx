@@ -35,7 +35,7 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
   if (isParent) return <SubEventList items={children} hidden={hidden} />;
   if (parentHidden) {
     return (
-      <p className="tls-type-small text-white/65 break-words" data-testid="event-parent-hidden">
+      <p className="tls-type-small text-white/65 wrap-break-word" data-testid="event-parent-hidden">
         Gehört zu einem Event, das du nicht sehen darfst. Den Bezug ändert, wer beide Events sieht – Speichern lässt ihn, wie er ist.
       </p>
     );
@@ -48,7 +48,7 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
   const chosen = options.find((item) => item.id === value);
   return (
     <div className="space-y-3" data-testid="event-parent">
-      <p className="tls-type-small text-white/65 break-words" data-testid="event-parent-current">
+      <p className="tls-type-small text-white/65 wrap-break-word" data-testid="event-parent-current">
         {chosen ? <>Gehört zu <strong className="text-white">{chosen.name}</strong>.</> : "Gehört zu keinem Event."}
       </p>
       <div className="border border-white/10 rounded-sm bg-[#0A0A0A] p-2 space-y-2">
@@ -56,7 +56,7 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-quiet" aria-hidden="true" />
             <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder="Event suchen" aria-label="Haupt-Event suchen" data-testid="event-parent-search"
-              className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand" />
+              className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-2 rounded-sm tls-type-small focus:outline-hidden focus:border-brand" />
           </div>
         )}
         <div className="max-h-56 overflow-y-auto space-y-1" role="radiogroup" aria-label="Gehört zu Event">
@@ -101,8 +101,8 @@ function SubEventList({ items, hidden = 0 }) {
       ) : null}
       {items.length > 0 && <ul className="space-y-1">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-white/[0.04] px-3 py-2 min-w-0">
-            <Link to={`/admin/events/${encodeURIComponent(item.id)}`} className="min-w-0 flex-1 tls-type-small font-bold text-brand hover:text-white break-words">{item.name}</Link>
+          <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-white/4 px-3 py-2 min-w-0">
+            <Link to={`/admin/events/${encodeURIComponent(item.id)}`} className="min-w-0 flex-1 tls-type-small font-bold text-brand hover:text-white wrap-break-word">{item.name}</Link>
             {subEventLabel(item.visibility) ? <span className="tls-type-label text-honor">{subEventLabel(item.visibility)}</span> : null}
             <StatusBadge status={item.status} />
           </li>

@@ -29,13 +29,13 @@ export function SeriesPartners({ partners }) {
                   <SmartLogo src={resolveMediaUrl(partner.logo_url)} alt="" className="max-h-8 max-w-full w-auto h-auto" />
                 </span>
               )}
-              <span className="font-semibold break-words [overflow-wrap:anywhere] underline-offset-4 decoration-white/30 group-hover:underline group-hover:text-brand transition-colors">{partner.name}</span>
+              <span className="font-semibold wrap-break-word wrap-anywhere underline-offset-4 decoration-white/30 group-hover:underline group-hover:text-brand transition-colors">{partner.name}</span>
             </Link>
           ))}
         </div>
       )}
       {contributors.length > 0 && (
-        <p className="m-0 tls-type-small text-white/60 break-words" data-testid="series-contributors">
+        <p className="m-0 tls-type-small text-white/60 wrap-break-word" data-testid="series-contributors">
           <span className="text-white/45">Mit </span>
           {contributors.map((partner, index) => (
             <Fragment key={partner.id}>

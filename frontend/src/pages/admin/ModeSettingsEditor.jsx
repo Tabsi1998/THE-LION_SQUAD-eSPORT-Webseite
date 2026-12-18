@@ -7,7 +7,7 @@ import {
   MODE_RULES_TEXT_MAX, MODE_SETTINGS_MAX, SETTING_GROUP_MAX, SETTING_LABEL_MAX, SETTING_TEXT_MAX, SETTING_UNITS, emptySetting, moveRow,
 } from "@/lib/modeSettings";
 
-const ICON_BUTTON = "p-2 text-white/45 hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_BUTTON = "p-2 text-white/45 hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const VALUE_HINTS = { seconds: "Sekunden oder 1:30", minutes: "z. B. 5", points: "z. B. 250" };
 const DIFF_WORDS = { changed: "weicht vom Spiel ab", added: "nur in der Season" };
 
@@ -42,7 +42,7 @@ export function ModeSettingsEditor({ value, onChange, diff = {}, testPrefix = "m
               const changed = row.key ? diff[row.key] : "";
               return (
                 <li key={row.key || `neu-${index}`} data-testid={`${testPrefix}-row-${index}`}
-                  className={`rounded-sm border bg-white/[0.02] p-2 ${changed ? "border-warn/40" : "border-white/10"}`}>
+                  className={`rounded-sm border bg-white/2 p-2 ${changed ? "border-warn/40" : "border-white/10"}`}>
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-[8rem_minmax(0,1fr)_7.5rem_minmax(0,10rem)_auto] md:items-end">
                     <TextField label="Gruppe" value={row.group} maxLength={SETTING_GROUP_MAX} onChange={(group) => setRow(index, { group })}
                       placeholder="z. B. Lobby" testId={`${testPrefix}-group-${index}`} />

@@ -308,8 +308,8 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
         <section className="space-y-2" data-testid="user-sheet-account">
           <div className="tls-type-label text-white/60">Konto</div>
           <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 tls-type-small">
-            <dt className="text-white/45">Benutzername</dt><dd className="min-w-0 break-words">@{target.username}</dd>
-            <dt className="text-white/45">E-Mail</dt><dd className="min-w-0 break-words">{target.email || "–"}</dd>
+            <dt className="text-white/45">Benutzername</dt><dd className="min-w-0 wrap-break-word">@{target.username}</dd>
+            <dt className="text-white/45">E-Mail</dt><dd className="min-w-0 wrap-break-word">{target.email || "–"}</dd>
             <dt className="text-white/45">Konto-Art</dt><dd>{accountKind(target)}</dd>
             {target.created_at && <><dt className="text-white/45">Angelegt</dt><dd>{day(target.created_at)}</dd></>}
             <dt className="text-white/45">Stand</dt><dd>{target.is_banned ? "gesperrt" : target.password_setup_required ? "Zugangs-Mail offen – Passwort noch nicht gesetzt" : "aktiv"}</dd>
@@ -484,7 +484,7 @@ function RightsHistorySection({ target }) {
           <ul className="mt-3 space-y-2" data-testid="user-sheet-history-list">
             {state.items.map((row) => (
               <li key={row.id} className="border-l-2 border-brand/40 pl-3 tls-type-small">
-                <div className="break-words">{rightsHistoryLine(row)}</div>
+                <div className="wrap-break-word">{rightsHistoryLine(row)}</div>
                 <div className="tls-type-small text-white/45">{day(row.at)}{row.actor ? ` · von ${row.actor}` : ""}</div>
               </li>
             ))}
@@ -591,16 +591,16 @@ function BanDialog({ target, onCancel, onBanned }) {
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center"
+      className="fixed inset-0 z-110 bg-black/75 backdrop-blur-xs p-4 flex items-center justify-center"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}
     >
-      <form ref={dialogRef} tabIndex={-1} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-dialog-title" data-testid="ban-dialog" className="w-full max-w-md bg-[#121212] border border-white/10 rounded-sm shadow-2xl focus:outline-none">
+      <form ref={dialogRef} tabIndex={-1} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-dialog-title" data-testid="ban-dialog" className="w-full max-w-md bg-[#121212] border border-white/10 rounded-sm shadow-2xl focus:outline-hidden">
         <div className="flex items-start gap-3 p-5 border-b border-white/10">
           <div className="w-10 h-10 rounded-sm border border-warn/45 text-warn bg-warn/10 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 id="ban-dialog-title" className="tls-type-section break-words">{name} sperren?</h2>
+            <h2 id="ban-dialog-title" className="tls-type-section wrap-break-word">{name} sperren?</h2>
             <p className="mt-1 tls-type-body text-white/60 leading-relaxed">{name} (@{target.username}) kann sich danach nicht mehr anmelden und bekommt eine Mail mit dem Grund. Der Grund steht auch im Protokoll.</p>
             <label htmlFor="ban-reason" className="mt-4 block tls-type-label text-white/60">Grund (Pflicht)</label>
             <textarea

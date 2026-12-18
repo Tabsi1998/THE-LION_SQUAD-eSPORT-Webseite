@@ -226,7 +226,7 @@ export default function AdminEventsPage() {
                 onChange={(event) => updateFilterParams({ q: event.target.value })}
                 placeholder="Event, Slug, Ort oder Beschreibung suchen"
                 data-testid="events-admin-search"
-                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-[#9F7AEA] focus:outline-none"
+                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-[#9F7AEA] focus:outline-hidden"
               />
             </label>
             <select value={statusFilter} onChange={(event) => updateFilterParams({ status: event.target.value })} data-testid="events-admin-status-filter" className="rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
@@ -270,7 +270,7 @@ export default function AdminEventsPage() {
             <li key={e.id} className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid={`event-card-${e.id}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-bold break-words">{e.name}</div>
+                  <div className="font-bold wrap-break-word">{e.name}</div>
                   <div className="mt-1 tls-type-small text-white/55">
                     {[e.start_date ? formatWhen(e.start_date, { time: false }) : "", e.location, meta.statuses.find((s) => s.k === e.status)?.l || e.status].filter(Boolean).join(" · ")}
                   </div>

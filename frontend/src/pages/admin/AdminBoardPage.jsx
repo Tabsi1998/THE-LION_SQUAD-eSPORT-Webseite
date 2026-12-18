@@ -169,14 +169,14 @@ export default function AdminBoardPage() {
         {positions.map((p) => (
           <li key={p.id} data-testid={`board-row-${p.slug}`} className={`border border-white/10 bg-[#121212] rounded-sm p-4 ${p.is_active ? "" : "opacity-60"}`}>
             <div className="flex flex-wrap items-start gap-4">
-              <div className="flex items-start gap-3 min-w-[12rem] flex-1">
+              <div className="flex items-start gap-3 min-w-48 flex-1">
                 <Crown className="w-4 h-4 text-honor shrink-0 mt-1" />
                 <div className="min-w-0">
                   <div className="font-semibold">{postTitle(p)}</div>
                   <div className="tls-type-small text-quiet">{p.is_active ? "aktiv" : "inaktiv"}{p.is_default ? " · Standard" : " · eigener Posten"}</div>
                 </div>
               </div>
-              <div className="min-w-[12rem] flex-1 tls-type-small">
+              <div className="min-w-48 flex-1 tls-type-small">
                 <div data-testid={`board-holder-${p.slug}`}>{p.user ? <><span className="font-semibold">{holderName(p.user)}</span>{p.user_since ? <span className="text-quiet tls-type-small"> · seit {formatWhen(p.user_since, { time: false })}</span> : null}</> : <span className="text-white/45">offen</span>}</div>
                 {p.allow_deputy && <div className="tls-type-small text-white/50 mt-0.5" data-testid={`board-deputy-${p.slug}`}>Vertretung: {p.deputy_user ? holderName(p.deputy_user) : "keine"}</div>}
               </div>

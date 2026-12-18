@@ -246,7 +246,7 @@ function ServerCard({ server }) {
   const tags = serverTags(server);
 
   return (
-    <article className={`group relative overflow-hidden border rounded-sm bg-[#101010] min-h-[19rem] flex flex-col transition ${status === "maintenance" ? "border-warn/45" : "border-white/10 hover:border-white/20"}`}>
+    <article className={`group relative overflow-hidden border rounded-sm bg-[#101010] min-h-76 flex flex-col transition ${status === "maintenance" ? "border-warn/45" : "border-white/10 hover:border-white/20"}`}>
       <div className={`h-1 ${status === "online" ? "bg-ok" : status === "maintenance" ? "bg-warn" : status === "planned" ? "bg-brand" : "bg-white/10"}`} />
       {status === "maintenance" && <MaintenanceTape text={maintenanceBandText} />}
 
@@ -274,12 +274,12 @@ function ServerCard({ server }) {
             {(modResources.length > 0 || server.modding_notes) && (
               <details className="mt-2">
                 <summary className="cursor-pointer py-2 tls-type-small font-bold text-white/80">Mods & Einrichtung{modResources.length ? ` (${modResources.length})` : ""}</summary>
-                {server.modding_notes && <p className="mt-2 whitespace-pre-wrap break-words tls-type-body text-white/65">{server.modding_notes}</p>}
+                {server.modding_notes && <p className="mt-2 whitespace-pre-wrap wrap-break-word tls-type-body text-white/65">{server.modding_notes}</p>}
                 <ul className="mt-3 space-y-2">
                   {modResources.map((item, index) => (
                     <li key={index}>
                       <a href={safeResourceUrl(item.url)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between gap-3 border border-white/15 rounded-sm px-3 py-2 tls-type-small hover:border-brand/60">
-                        <span className="min-w-0 break-words"><span className="block tls-type-label text-brand">{serverResourceLabels[item.kind] || "Download"}</span>{item.label || serverResourceLabels[item.kind] || "Download"}{item.version && <span className="block tls-type-small text-white/55">Version: {item.version}</span>}</span>
+                        <span className="min-w-0 wrap-break-word"><span className="block tls-type-label text-brand">{serverResourceLabels[item.kind] || "Download"}</span>{item.label || serverResourceLabels[item.kind] || "Download"}{item.version && <span className="block tls-type-small text-white/55">Version: {item.version}</span>}</span>
                         <ExternalLink aria-label="Öffnet in neuem Tab" className="w-4 h-4 shrink-0 text-brand" />
                       </a>
                     </li>

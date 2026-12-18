@@ -37,7 +37,7 @@ describe("die Medaille in der Glocke antippen (#2763)", () => {
     expect(link).toHaveAttribute("href", "/profile?tab=achievements");
     // Der Link überspannt die ganze Zeile (after:absolute inset-0); die Medaille liegt darüber.
     expect(link.className).toContain("after:absolute");
-    expect(medal.className).toContain("z-[1]");
+    expect(medal.className).toContain("z-1");
     fireEvent.click(medal);
     expect(opened).not.toHaveBeenCalled();
     expect(document.querySelector(".tls-medal-burst[data-material='gold']")).not.toBeNull();

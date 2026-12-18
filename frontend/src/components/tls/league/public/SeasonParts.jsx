@@ -51,7 +51,7 @@ export function SeasonPlay({ league, season, pool, platform }) {
             <li key={mode.mode} className="tls-season-mode" data-testid={`season-mode-${mode.mode}`}>
               <span className="tls-season-mode__icon"><ModeIcon src={mode.icon_url} label={mode.label} size="lg" /></span>
               <span className="min-w-0">
-                <span className="block tls-type-card leading-tight [overflow-wrap:anywhere]">{mode.label}</span>
+                <span className="block tls-type-card leading-tight wrap-anywhere">{mode.label}</span>
                 <span className="mt-0.5 block tls-type-small text-white/70" data-testid={`season-mode-${mode.mode}-rule`}>
                   {mode.rule || "Regel steht im Regelwerk"}
                 </span>
@@ -80,7 +80,7 @@ export function SeasonPlay({ league, season, pool, platform }) {
       ) : null}
       {platforms.length ? (
         <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 tls-type-small text-white/70" data-testid="season-platform">
-          {platforms.map((line) => <li key={line} className="flex items-center gap-1.5 [overflow-wrap:anywhere]"><Gamepad2 className="h-4 w-4 shrink-0 text-white/40" aria-hidden="true" /> {line}</li>)}
+          {platforms.map((line) => <li key={line} className="flex items-center gap-1.5 wrap-anywhere"><Gamepad2 className="h-4 w-4 shrink-0 text-white/40" aria-hidden="true" /> {line}</li>)}
         </ul>
       ) : null}
     </section>
@@ -252,7 +252,7 @@ export function Division({ division, leagueSlug, seasonSlug, hash, topLevel, ord
         <div className="flex min-w-0 items-center gap-3">
           {/* Liga-Abzeichen (#1638) vor dem Namen - der Name steht daneben als Überschrift, das Wappen bleibt ohne eigenen Text. */}
           <LeagueBadge badge={{ level: division.level, nickname: division.nickname }} size="card" label={false} decorative testId={`league-division-badge-${division.level}`} />
-          <h2 id={`liga-${division.level}`} className="tls-type-section [overflow-wrap:anywhere]">{division.label}</h2>
+          <h2 id={`liga-${division.level}`} className="tls-type-section wrap-anywhere">{division.label}</h2>
         </div>
         {tabbed ? (
           <div className="tls-season-tabs tls-swipe" role="tablist" aria-label={`Staffeln in ${division.label}`}>

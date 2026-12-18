@@ -64,7 +64,7 @@ export function Basket({ me, total, reduced }) {
   const found = me?.eggs || [];
   const missing = Math.max(0, Number(total || 0) - found.length);
   return (
-    <section className="rounded-sm border border-[#e9c46a]/30 bg-gradient-to-b from-[#1d1a12] to-[#0d0c09] p-5 sm:p-6" data-testid="easter-basket">
+    <section className="rounded-sm border border-[#e9c46a]/30 bg-linear-to-b from-[#1d1a12] to-[#0d0c09] p-5 sm:p-6" data-testid="easter-basket">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <h2 className="tls-type-section text-[#fff6e0]" style={SERIF}>Dein Korb</h2>
         <span className="tls-type-small tls-type-num text-[#e9c46a]" data-testid="easter-basket-count">{found.length} von {total}</span>
@@ -135,7 +135,7 @@ export default function EasterHuntPage() {
               {user ? <Hints me={page.me} /> : null}
               {!user && (running || page.phase === "upcoming") ? (
                 <section className="rounded-sm border border-[#e9c46a]/30 bg-[#e9c46a]/5 p-5 flex flex-wrap items-center gap-4" data-testid="easter-guest">
-                  <p className="flex-1 min-w-[14rem] text-white/80">Eier siehst du auch ohne Konto – sammeln kannst du sie angemeldet. Wer alle {total} findet, ist in der Verlosung.</p>
+                  <p className="flex-1 min-w-56 text-white/80">Eier siehst du auch ohne Konto – sammeln kannst du sie angemeldet. Wer alle {total} findet, ist in der Verlosung.</p>
                   <Link to="/login?next=%2Fostern" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 tls-type-label rounded-sm"><LogIn className="w-4 h-4" /> Anmelden</Link>
                 </section>
               ) : null}

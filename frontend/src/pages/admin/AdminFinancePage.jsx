@@ -355,7 +355,7 @@ export default function AdminFinancePage() {
           )}
 
           <TableScroll label="Offene Rechnungsaufträge" testId="finance-open-scroll" className="mt-6">
-            <table className="w-full min-w-[46rem] tls-type-small">
+            <table className="w-full min-w-184 tls-type-small">
               <thead className="bg-[#0A0A0A] tls-type-label text-white/50">
                 <tr>
                   <th className="text-left px-4 py-3">Angebot</th>
@@ -440,7 +440,7 @@ export default function AdminFinancePage() {
                 Angezeigt: {shownOf(data.invoiced.length, data.invoiced_total)} Rechnungen{data.invoiced_total > data.invoiced.length ? " – die zuletzt geänderten. Vollständig ist der CSV-Export." : "."}
               </p>
               <TableScroll label="Angelegte Rechnungen" testId="finance-invoiced-scroll" className="mt-3">
-                <table className="w-full min-w-[52rem] tls-type-small">
+                <table className="w-full min-w-208 tls-type-small">
                   <thead className="bg-[#0A0A0A] tls-type-label text-white/50">
                     <tr>
                       <th className="text-left px-4 py-3">Rechnung</th>
@@ -510,7 +510,7 @@ export default function AdminFinancePage() {
 function CloseInfo({ order }) {
   if (!order.close_reason && !order.close_note) return null;
   return (
-    <div className="mt-1 tls-type-small text-white/60 max-w-[24rem] whitespace-pre-wrap break-words" data-testid={`finance-close-${order.id}`}>
+    <div className="mt-1 tls-type-small text-white/60 max-w-[24rem] whitespace-pre-wrap wrap-break-word" data-testid={`finance-close-${order.id}`}>
       {order.close_reason && <div>Grund: {order.close_reason}</div>}
       {order.close_note && <div>Anmerkung: {order.close_note}</div>}
     </div>
@@ -588,7 +588,7 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="tls-type-label text-brand">Auftrag</div>
-          <h2 className="tls-type-section mt-1 break-words"><SourceName row={order} /> · {personName(order)}</h2>
+          <h2 className="tls-type-section mt-1 wrap-break-word"><SourceName row={order} /> · {personName(order)}</h2>
           <div className="tls-type-small text-white/50 mt-1">
             {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{capitalize(paymentLabels[order.payment_state] || order.status_label)}
             {registration ? ` · Anmeldung ${registration.status_label || statusWord(registration.status)}${registration.seat_count ? `, ${registration.seat_count} Personen` : ""}` : ""}

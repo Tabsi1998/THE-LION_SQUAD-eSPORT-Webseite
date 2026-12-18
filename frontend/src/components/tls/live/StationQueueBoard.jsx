@@ -42,7 +42,7 @@ export function StationQueueBoard({ queue, busyKey = "", onCall, onStart, onRele
       {summary ? (
         <div className="flex items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2 tls-type-small font-bold text-white" data-testid="live-summary">
           <Timer className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{summary}</span>
+          <span className="min-w-0 wrap-anywhere">{summary}</span>
         </div>
       ) : null}
       {/* items-start: eine kurze Kachel („Frei“) neben einer langen bleibt so hoch wie ihr Inhalt, ohne leeren Bauch. */}

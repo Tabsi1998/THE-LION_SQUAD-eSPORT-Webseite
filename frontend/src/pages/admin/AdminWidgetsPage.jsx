@@ -342,7 +342,7 @@ function QrCard({ item }) {
           <div className="inline-flex items-center gap-2 tls-type-label text-brand print:text-black">
             <Icon className="w-3.5 h-3.5" /> {item.label}
           </div>
-          <div className="mt-2 tls-type-card leading-tight break-words">{item.description}</div>
+          <div className="mt-2 tls-type-card leading-tight wrap-break-word">{item.description}</div>
           <div className="mt-2 tls-type-small text-white/45 break-all print:text-black/70">{item.url}</div>
           <button type="button" onClick={copyUrl} className="mt-3 inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label hover:text-white print:hidden">
             <Copy className="w-3 h-3" /> Kopieren

@@ -65,18 +65,18 @@ export function GamesShelf({ games, joined = {}, testIdPrefix = "games-shelf", f
   return (
     <div data-testid={testIdPrefix}>
       {competitive.length > 0 && (
-        <ul className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 tls-swipe tls-swipe--room snap-x snap-mandatory pb-2 sm:grid sm:grid-cols-4 lg:grid-cols-6 sm:overflow-visible sm:pb-0 sm:[mask-image:none] sm:[-webkit-mask-image:none]" data-testid={`${testIdPrefix}-competitive`}>
+        <ul className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-3 tls-swipe tls-swipe--room snap-x snap-mandatory pb-2 sm:grid sm:grid-cols-4 lg:grid-cols-6 sm:overflow-visible sm:pb-0 sm:mask-none sm:[-webkit-mask-image:none]" data-testid={`${testIdPrefix}-competitive`}>
           {competitive.map((game) => {
             const cover = game.cover_url || game.logo_url;
             const server = game.discord ? { ...game.discord, member: joined[game.discord.guild_id] } : null;
             return (
               <li key={game.id} className="shrink-0 w-[42vw] max-w-[220px] sm:w-auto snap-start flex flex-col gap-2 min-w-0">
-                <Link to={gameTarget(game)} data-testid={`${testIdPrefix}-${game.id}`} data-season-anchor="card" className="tls-card group relative block aspect-[3/4] overflow-hidden rounded-sm border border-white/10 bg-[#141416]">
+                <Link to={gameTarget(game)} data-testid={`${testIdPrefix}-${game.id}`} data-season-anchor="card" className="tls-card group relative block aspect-3/4 overflow-hidden rounded-sm border border-white/10 bg-[#141416]">
                   {cover ? <LazyImg src={cover} alt="" sizes={COVER_SIZES} className="tls-card__media absolute inset-0 h-full w-full object-cover" /> : null}
-                  <span className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0A0A0A]/30 to-[#0A0A0A]/95" />
+                  <span className="absolute inset-0 bg-linear-to-b from-transparent via-[#0A0A0A]/30 to-[#0A0A0A]/95" />
                   <span className="absolute inset-x-3 bottom-3 flex flex-col gap-1.5">
                     <Plaque game={game} />
-                    <span className="tls-card__title font-bold tls-type-small leading-tight break-words">{game.name}</span>
+                    <span className="tls-card__title font-bold tls-type-small leading-tight wrap-break-word">{game.name}</span>
                     <span className="tls-type-small text-white/70">{gameCountLine(game)}</span>
                   </span>
                 </Link>
@@ -90,7 +90,7 @@ export function GamesShelf({ games, joined = {}, testIdPrefix = "games-shelf", f
         <div className="mt-5 flex flex-wrap items-center gap-2" data-testid={`${testIdPrefix}-fun`}>
           <span className="tls-type-label text-white/45 mr-1">{funTitle}</span>
           {fun.map((game) => (
-            <span key={game.id} data-testid={`${testIdPrefix}-${game.id}`} className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 py-1 pl-1 pr-3 tls-type-small font-semibold">
+            <span key={game.id} data-testid={`${testIdPrefix}-${game.id}`} className="inline-flex items-center gap-2 rounded-full bg-white/6 border border-white/10 py-1 pl-1 pr-3 tls-type-small font-semibold">
               <Plaque game={game} size="sm" /> {game.name}
               {game.discord?.available && game.discord.invite_url ? (
                 <a href={game.discord.invite_url} target="_blank" rel="noopener noreferrer" aria-label={`Discord: ${game.name}`} className="text-[#B8C0FF] hover:text-white" data-testid={`${testIdPrefix}-${game.id}-discord-join`}>

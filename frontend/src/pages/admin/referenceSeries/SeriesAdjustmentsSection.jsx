@@ -162,14 +162,14 @@ export function SeriesAdjustmentsSection({ series, onChanged }) {
             <li key={item.id} className="py-2.5 flex items-start gap-3" data-testid="adjustment-row">
               <span className={`w-12 shrink-0 pt-0.5 tls-type-card tls-type-num ${Number(item.points) < 0 ? "text-warn" : "text-ok"}`}>{adjustmentText(item.points)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block tls-type-small font-semibold text-white [overflow-wrap:anywhere]">
+                <span className="block tls-type-small font-semibold text-white wrap-anywhere">
                   {adjustmentTarget(item, participants)}
                   <span className="ml-2 tls-type-label text-white/45">{item.kind === "team" ? "Team" : kindWord(series.profile, "person_one", "Fahrer")}</span>
                 </span>
-                <span className="block tls-type-small text-white/60 [overflow-wrap:anywhere]">{adjustmentDetail(item, rounds)}</span>
+                <span className="block tls-type-small text-white/60 wrap-anywhere">{adjustmentDetail(item, rounds)}</span>
                 {/* #2000: für welches Team - bzw. als Ersatz gefahren: für keines (Hinweis). */}
                 {teamNotes[item.id] && (
-                  <span className={`block tls-type-small [overflow-wrap:anywhere] ${teamNotes[item.id].warn ? "text-warn/90" : "text-brand/90"}`} data-tone={teamNotes[item.id].warn ? "warn" : "info"} data-testid="adjustment-team-note">
+                  <span className={`block tls-type-small wrap-anywhere ${teamNotes[item.id].warn ? "text-warn/90" : "text-brand/90"}`} data-tone={teamNotes[item.id].warn ? "warn" : "info"} data-testid="adjustment-team-note">
                     {teamNotes[item.id].text}
                   </span>
                 )}

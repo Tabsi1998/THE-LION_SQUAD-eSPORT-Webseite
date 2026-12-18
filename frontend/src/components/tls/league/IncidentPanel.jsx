@@ -185,7 +185,7 @@ function DecisionForm({ league, info, incident, matchId, busy, run, onChanged })
           <div className="mt-2 flex flex-wrap gap-2">
             {league.sides.map((side) => (
               <button key={side.registration_id} type="button" aria-pressed={form.registration_id === side.registration_id} onClick={() => set("registration_id", side.registration_id)}
-                className={`tls-type-small tls-btn ${form.registration_id === side.registration_id ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 font-bold [overflow-wrap:anywhere]`}
+                className={`tls-type-small tls-btn ${form.registration_id === side.registration_id ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 font-bold wrap-anywhere`}
                 data-testid={`incident-decision-${incident.id}-side-${side.registration_id}`}>{side.name}</button>
             ))}
           </div>
@@ -365,7 +365,7 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
     <li className={`rounded-sm border bg-[#0A0A0A] p-4 ${TONES[incident.state] || "border-white/10"}`} data-testid={`incident-${incident.id}`} data-state={incident.state}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="tls-type-card [overflow-wrap:anywhere]">{positionLabel(league, incident.position)} · {incident.between_maps ? PAUSE_BETWEEN_LABEL : incident.kind_label}</h4>
+          <h4 className="tls-type-card wrap-anywhere">{positionLabel(league, incident.position)} · {incident.between_maps ? PAUSE_BETWEEN_LABEL : incident.kind_label}</h4>
           <p className="mt-0.5 tls-type-small text-white/55">Gemeldet von {reporter.name || "einer Seite"}{reporter.own ? " (ihr)" : ""} um {clock(incident.at)}</p>
         </div>
         <StateBadge incident={incident} pulse={pulse} />
@@ -375,14 +375,14 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
         <dl className="mt-3 grid gap-x-4 gap-y-1 tls-type-small text-white/65 sm:grid-cols-2">
           {showsProposal(incident) ? <div data-testid={`incident-proposal-${incident.id}`}><dt className="inline text-white/45">Vorschlag: </dt><dd className="inline font-bold text-white/85">{incident.proposal_label}</dd></div> : null}
           {stand ? <div><dt className="inline text-white/45">Stand beim Vorfall: </dt><dd className="inline font-bold tabular-nums text-white/85">{stand}{incident.round != null ? ` · Runde ${incident.round}` : ""}</dd></div> : null}
-          {incident.players?.length ? <div className="sm:col-span-2"><dt className="inline text-white/45">Betroffen: </dt><dd className="inline [overflow-wrap:anywhere]">{incident.players.map((person) => person.name).join(", ")}</dd></div> : null}
+          {incident.players?.length ? <div className="sm:col-span-2"><dt className="inline text-white/45">Betroffen: </dt><dd className="inline wrap-anywhere">{incident.players.map((person) => person.name).join(", ")}</dd></div> : null}
           {incident.counts_quota && reporter.registration_id ? (
             <div data-testid={`incident-quota-${incident.id}`}><dt className="inline text-white/45">Kontingent {reporter.name}: </dt><dd className="inline">{quotaText(info, reporter.registration_id, incident.position)}</dd></div>
           ) : null}
         </dl>
       )}
-      {incident.note ? <p className="mt-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-body text-white/80 whitespace-pre-wrap [overflow-wrap:anywhere]">{incident.note}</p> : null}
-      {incident.answer?.note ? <p className="mt-2 tls-type-small text-white/65 [overflow-wrap:anywhere]"><span className="text-white/45">Antwort von {incident.answer.name || "der Gegenseite"}: </span>{incident.answer.note}</p> : null}
+      {incident.note ? <p className="mt-2 rounded-sm border border-white/10 bg-white/3 px-3 py-2 tls-type-body text-white/80 whitespace-pre-wrap wrap-anywhere">{incident.note}</p> : null}
+      {incident.answer?.note ? <p className="mt-2 tls-type-small text-white/65 wrap-anywhere"><span className="text-white/45">Antwort von {incident.answer.name || "der Gegenseite"}: </span>{incident.answer.note}</p> : null}
       {waiting ? <AnswerCountdown incident={incident} offset={offset} onDone={onChanged} /> : null}
       {incident.can_answer ? <AnswerActions incident={incident} matchId={matchId} busy={busy} run={run} onChanged={onChanged} /> : null}
       {incident.can_withdraw ? (
@@ -390,12 +390,12 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
       ) : null}
       {incident.decision ? (
         <div className="mt-3 rounded-sm border border-brand/30 bg-brand/5 px-3 py-2 tls-type-small text-white/85" data-testid={`incident-decided-${incident.id}`}>
-          <p className="[overflow-wrap:anywhere]"><span className="text-white/55">Begründung: </span>{incident.decision.reason}</p>
+          <p className="wrap-anywhere"><span className="text-white/55">Begründung: </span>{incident.decision.reason}</p>
           <p className="mt-1 tls-type-small text-white/65" data-testid={`incident-settled-${incident.id}`}>{settleSentence(incident.decision)}{incident.decision.settle_reason ? ` ${incident.decision.settle_reason}` : ""}</p>
         </div>
       ) : null}
       {incident.close_note ? (
-        <p className="mt-3 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-body text-white/85 [overflow-wrap:anywhere]" data-testid={`incident-close-note-${incident.id}`}>
+        <p className="mt-3 rounded-sm border border-white/10 bg-white/3 px-3 py-2 tls-type-body text-white/85 wrap-anywhere" data-testid={`incident-close-note-${incident.id}`}>
           <span className="text-white/55">Begründung der Liga-Leitung: </span>{incident.close_note}
         </p>
       ) : null}
@@ -451,7 +451,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
         <div className="mt-2 flex flex-wrap gap-2">
           {Array.from({ length: league.best_of }, (_, index) => index + 1).map((position) => (
             <button key={position} type="button" aria-pressed={Number(form.position) === position} onClick={() => set("position", position)} data-testid={`incident-form-position-${position}`}
-              className={`tls-type-small tls-btn ${Number(form.position) === position ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 font-bold [overflow-wrap:anywhere]`}>
+              className={`tls-type-small tls-btn ${Number(form.position) === position ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 font-bold wrap-anywhere`}>
               {positionLabel(league, position)}
             </button>
           ))}
@@ -497,7 +497,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
                   {roster.map((person) => (
                     <li key={person.id}>
                       <button type="button" aria-pressed={form.players.includes(person.id)} onClick={() => togglePlayer(person.id)} data-testid={`incident-form-player-${person.id}`}
-                        className={`tls-type-small tls-btn ${form.players.includes(person.id) ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 [overflow-wrap:anywhere]`}>{person.name}</button>
+                        className={`tls-type-small tls-btn ${form.players.includes(person.id) ? "tls-btn--secondary" : "tls-btn--quiet"} min-h-11 rounded-sm px-3 py-2 wrap-anywhere`}>{person.name}</button>
                     </li>
                   ))}
                 </ul>
@@ -521,7 +521,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
             placeholder={between ? "z. B. beide Teams wollten 10 Minuten Pause" : "Was ist passiert, Ursache soweit bekannt"} data-testid="incident-form-note" />
         </label>
       ) : null}
-      {quota ? <p className="rounded-sm border border-white/15 bg-white/[0.04] px-3 py-2 tls-type-small text-white/80" data-testid="incident-form-quota">{quota}</p> : null}
+      {quota ? <p className="rounded-sm border border-white/15 bg-white/4 px-3 py-2 tls-type-small text-white/80" data-testid="incident-form-quota">{quota}</p> : null}
       {form.kind && !between ? (
         <p className="tls-type-small text-white/55" data-testid="incident-form-next">
           {info.as_lead ? "Als Liga-Leitung nimmst du den Vorfall auf: Die Map ist sofort in Klärung, bis du entscheidest."
@@ -578,7 +578,7 @@ export function IncidentPanel({ league, matchId, busy, run, onChanged }) {
         </p>
       ) : null}
       {info.conflict && !info.conflict.override && info.can_decide === false ? (
-        <p className="mt-4 flex items-start gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-small text-white/70" data-testid="incident-conflict">
+        <p className="mt-4 flex items-start gap-2 rounded-sm border border-white/10 bg-white/3 px-3 py-2 tls-type-small text-white/70" data-testid="incident-conflict">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
           Du bist an diesem Spiel selbst beteiligt. Über Vorfälle entscheidet hier eine zweite berechtigte Person.
         </p>

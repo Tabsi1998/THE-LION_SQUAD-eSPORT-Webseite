@@ -23,7 +23,7 @@ export function SeatCheck({ suggestion, testId }) {
   if (!suggestion?.text) return null;
   const Icon = suggestion.fits ? CircleCheck : CircleAlert;
   return (
-    <p className={`flex gap-2 tls-type-body [overflow-wrap:anywhere] ${suggestion.fits ? "text-white/70" : "text-warn"}`} data-testid={testId} data-fits={suggestion.fits ? "yes" : "no"}>
+    <p className={`flex gap-2 tls-type-body wrap-anywhere ${suggestion.fits ? "text-white/70" : "text-warn"}`} data-testid={testId} data-fits={suggestion.fits ? "yes" : "no"}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${suggestion.fits ? "text-ok" : ""}`} aria-hidden="true" />
       <span><span className="sr-only">{suggestion.fits ? "Passt: " : "Passt nicht: "}</span>{suggestion.text}</span>
     </p>
@@ -39,11 +39,11 @@ function StaffelCard({ staffel, canSwap, onSwap, active }) {
       </div>
       <ul className="mt-2 divide-y divide-white/5">
         {staffel.seated.map((name) => (
-          <li key={`seated-${name}`} className="py-2 tls-type-small text-white/55 [overflow-wrap:anywhere]">{name} <span className="tls-type-small">· schon zugeteilt</span></li>
+          <li key={`seated-${name}`} className="py-2 tls-type-small text-white/55 wrap-anywhere">{name} <span className="tls-type-small">· schon zugeteilt</span></li>
         ))}
         {staffel.teams.map((team) => (
           <li key={team.squad_id} className="flex min-w-0 items-center gap-2 py-1" data-testid={`draw-team-${team.squad_id}`}>
-            <span className="min-w-0 flex-1 py-1 tls-type-small font-semibold text-white [overflow-wrap:anywhere]">
+            <span className="min-w-0 flex-1 py-1 tls-type-small font-semibold text-white wrap-anywhere">
               {team.display_name}
               {team.swapped ? <span className="ml-2 rounded-sm bg-white/5 px-1.5 py-0.5 align-middle tls-type-label text-white/60">getauscht</span> : null}
               {/* Nach einem abgebrochenen Zuteilen steht ein Teil schon fest: Diese Co-Teams tauschen nicht mehr. */}
@@ -123,7 +123,7 @@ export function DrawSheet({ seasonId, division, superadmin, onClose, onChanged }
         <div className="space-y-5 tls-type-small">
           <div className="space-y-1">
             <p className="font-semibold text-white" data-testid="draw-status">{drawStatusLine(draw)}</p>
-            <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]">
+            <p className="tls-type-small text-white/60 wrap-anywhere">
               Ausgelost {drawWhen(draw.created_at)} · Seed <code className="font-mono text-white/80" data-testid="draw-seed">{draw.seed}</code>. Dieselbe Eingabe mit diesem Seed ergibt immer dieses Ergebnis.
             </p>
           </div>
@@ -182,12 +182,12 @@ export function DrawSheet({ seasonId, division, superadmin, onClose, onChanged }
           <section aria-labelledby="draw-log" className="space-y-2">
             <h3 id="draw-log" className={HEADING}>Protokoll</h3>
             <ul className="space-y-1 tls-type-small text-white/70" data-testid="draw-log">
-              {draw.log.map((step, index) => <li key={`${step.at}-${index}`} className="[overflow-wrap:anywhere]">{drawLogLine(step)}</li>)}
+              {draw.log.map((step, index) => <li key={`${step.at}-${index}`} className="wrap-anywhere">{drawLogLine(step)}</li>)}
             </ul>
             {draw.swaps.length ? (
               <ul className="space-y-1 tls-type-small text-white/70" data-testid="draw-swaps">
                 {draw.swaps.map((step, index) => (
-                  <li key={`${step.at}-${index}`} className="[overflow-wrap:anywhere]">Tausch: {step.a_name} und {step.b_name} – {step.reason} ({step.by_name})</li>
+                  <li key={`${step.at}-${index}`} className="wrap-anywhere">Tausch: {step.a_name} und {step.b_name} – {step.reason} ({step.by_name})</li>
                 ))}
               </ul>
             ) : null}
@@ -238,7 +238,7 @@ export function SuggestedStaffelnSheet({ division, onClose, onDone }) {
       {!gap && !error ? <p className="tls-type-small text-white/45" aria-busy="true">Lade Vorschau …</p> : null}
       {gap ? (
         <div className="space-y-3 tls-type-small">
-          <p className="text-white/75 [overflow-wrap:anywhere]">{gap.text}</p>
+          <p className="text-white/75 wrap-anywhere">{gap.text}</p>
           {count ? (
             <>
               <p className="font-semibold text-white" data-testid="staffeln-suggested-letters">
@@ -266,8 +266,8 @@ function DivisionRow({ division, superadmin, busy, canSeason, onDraw, onOpen, on
     <li className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid={`draw-division-${division.level}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <h3 className="font-bold text-white [overflow-wrap:anywhere]">{division.label}</h3>
-          <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]">{waitingLine(division)} · {staffelnLine(division.staffeln)}</p>
+          <h3 className="font-bold text-white wrap-anywhere">{division.label}</h3>
+          <p className="tls-type-small text-white/60 wrap-anywhere">{waitingLine(division)} · {staffelnLine(division.staffeln)}</p>
         </div>
         {draw ? (
           <button type="button" onClick={() => onOpen(division)} className={`tls-btn ${draw.status === "draft" ? "tls-btn--primary" : "tls-btn--quiet"} ${BUTTON}`} data-testid={`draw-open-${division.level}`}>
@@ -288,15 +288,15 @@ function DivisionRow({ division, superadmin, busy, canSeason, onDraw, onOpen, on
             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Vorgeschlagene Staffeln anlegen
           </button>
           {division.staffeln_locked_reason ? (
-            <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]" id={`draw-staffeln-locked-${division.level}`} data-testid={`draw-staffeln-locked-${division.level}`}>
+            <p className="tls-type-small text-white/60 wrap-anywhere" id={`draw-staffeln-locked-${division.level}`} data-testid={`draw-staffeln-locked-${division.level}`}>
               Gesperrt: {division.staffeln_locked_reason}
             </p>
           ) : null}
         </div>
       ) : null}
-      {openRightsLine(division) ? <p className="tls-type-small text-warn [overflow-wrap:anywhere]" data-testid={`draw-open-rights-${division.level}`}>{openRightsLine(division)}</p> : null}
+      {openRightsLine(division) ? <p className="tls-type-small text-warn wrap-anywhere" data-testid={`draw-open-rights-${division.level}`}>{openRightsLine(division)}</p> : null}
       {draw ? <p className={`tls-type-small ${draw.stale ? "text-warn" : "text-white/70"}`} data-testid={`draw-state-${division.level}`}>{drawStatusLine(draw)}</p> : null}
-      {!draw && division.problem && division.waiting.length ? <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`draw-problem-${division.level}`}>{division.problem}</p> : null}
+      {!draw && division.problem && division.waiting.length ? <p className="tls-type-small text-white/60 wrap-anywhere" data-testid={`draw-problem-${division.level}`}>{division.problem}</p> : null}
       {!draw && division.can_draw && blockedOwn ? <OwnTeamNote testId={`draw-own-team-${division.level}`} /> : null}
     </li>
   );

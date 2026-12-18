@@ -157,7 +157,7 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
             <label className="block">
               <span className={`mb-1 block ${LABEL}`}>Status ändern</span>
               <select value={tournament.status} onChange={(event) => onStatus(event.target.value)} data-testid="staffel-status-select"
-                className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-sm text-white focus:border-brand/60 focus:outline-none">
+                className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-sm text-white focus:border-brand/60 focus:outline-hidden">
                 {options.map((value) => <option key={value} value={value}>{STAFFEL_STATUS_WORDS[value] || staffelStandText(tournament)}</option>)}
               </select>
             </label>
@@ -254,7 +254,7 @@ function Ways({ tournament }) {
             </span>
             <span className="flex shrink-0 items-center gap-2">
               {count && !count.failed ? (
-                <span className={`inline-flex min-w-[1.75rem] justify-center rounded-full px-2 py-0.5 tls-type-small tls-type-num ${count.total ? "bg-warn/15 text-warn" : "bg-white/5 text-white/60"}`}
+                <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 tls-type-small tls-type-num ${count.total ? "bg-warn/15 text-warn" : "bg-white/5 text-white/60"}`}
                   data-testid="staffel-desk-total">{count.total}</span>
               ) : null}
               <ArrowRight className="h-4 w-4 text-brand" aria-hidden="true" />
@@ -263,7 +263,7 @@ function Ways({ tournament }) {
         </li>
         <li>
           <Link to={seasonPath} className={row} data-testid="staffel-season-open">
-            <span className="min-w-0 [overflow-wrap:anywhere]">Season öffnen <span className={sub}>Vorgaben, Anmeldung, Strafen</span></span>
+            <span className="min-w-0 wrap-anywhere">Season öffnen <span className={sub}>Vorgaben, Anmeldung, Strafen</span></span>
             <ArrowRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           </Link>
         </li>

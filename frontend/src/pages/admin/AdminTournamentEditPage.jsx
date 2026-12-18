@@ -539,7 +539,7 @@ export default function AdminTournamentEditPage() {
         <div className="flex items-start justify-between flex-wrap gap-3">
           <div>
             <Link to="/admin/tournaments" className="tls-type-label text-brand hover:text-white">← Turniere</Link>
-            <h1 className="tls-type-title mt-1 break-words">{t.title}</h1>
+            <h1 className="tls-type-title mt-1 wrap-break-word">{t.title}</h1>
             <div className="mt-2 flex items-center gap-3 flex-wrap">
               <StatusBadge status={t.status} />
               {t.locked_at && <span className="px-2 py-1 border border-quiet/40 text-quiet tls-type-label rounded-sm">Gesperrt</span>}
@@ -685,7 +685,7 @@ export default function AdminTournamentEditPage() {
               value={participantQuery}
               onChange={(event) => setParticipantQuery(event.target.value)}
               data-testid="admin-reg-search"
-              className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
+              className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-hidden"
               placeholder="Name, Discord, E-Mail oder Team suchen"
             />
           </label>
@@ -693,7 +693,7 @@ export default function AdminTournamentEditPage() {
             value={participantStatusFilter}
             onChange={(event) => setParticipantStatusFilter(event.target.value)}
             data-testid="admin-reg-status-filter"
-            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-brand/60 focus:outline-none"
+            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-brand/60 focus:outline-hidden"
           >
             <option value="">Alle Status ({regs.length})</option>
             {REGISTRATION_STATUS_FILTER_OPTIONS.map(([value, label]) => (
@@ -711,7 +711,7 @@ export default function AdminTournamentEditPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="tls-type-label text-quiet">#{i + 1}</div>
-                    <div className="mt-1 font-bold break-words">{r.display_name || r.user?.display_name || r.ingame_name}</div>
+                    <div className="mt-1 font-bold wrap-break-word">{r.display_name || r.user?.display_name || r.ingame_name}</div>
                     <div className="mt-1 tls-type-small text-white/45 break-all">{r.discord || "Kein Discord"}</div>
                     <EventGateMark mark={r.event_gate} />
                     <LineupMark info={lineups[r.id]} /><OnsiteMark via={r.registered_via} />

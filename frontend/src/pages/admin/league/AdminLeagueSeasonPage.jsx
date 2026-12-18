@@ -432,7 +432,7 @@ export default function AdminLeagueSeasonPage() {
             <div className="flex min-w-0 items-center gap-3" style={accentStyle(data.league.accent_color)}>
               <LeagueEmblem src={data.look?.emblem_url} size={48} testId="season-head-emblem" />
               <div className="min-w-0">
-                <h1 className="tls-type-title break-words">{data.league.name} · {season.name}</h1>
+                <h1 className="tls-type-title wrap-break-word">{data.league.name} · {season.name}</h1>
                 <p className="mt-1 tls-type-small text-white/60" data-testid="season-head">
                   {data.game?.name || "Spiel fehlt"} · {participantLabel(data.league)} · ab {formatWhen(season.start_date, { time: false })} · Sichtbarkeit: {VISIBILITY_SHORT[season.visibility]}
                 </p>
@@ -513,14 +513,14 @@ export default function AdminLeagueSeasonPage() {
                     </button>
                   ) : null}
                   <button type="button" onClick={() => setRestored(null)} aria-label="Hinweis schließen" data-testid="season-restored-close"
-                    className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                    className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
               {restored.hints?.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-warn" data-testid="season-restored-hints">
-                  {restored.hints.map((text) => <li key={text} className="break-words">{text}</li>)}
+                  {restored.hints.map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
                 </ul>
               ) : null}
             </div>
@@ -538,7 +538,7 @@ export default function AdminLeagueSeasonPage() {
               <div className="mb-2 flex items-center justify-between gap-3">
                 <span className="tls-type-label text-brand">Übertragen</span>
                 <button type="button" onClick={() => setSyncRows(null)} aria-label="Ergebnis schließen" data-testid="season-sync-top-close"
-                  className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                  className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>

@@ -60,13 +60,13 @@ export function CalendarPreview({ year, doors, onClose }) {
   }, []);
 
   return (
-    <div ref={previewRef} className="fixed inset-0 z-40 flex flex-col bg-[#060606]/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Vorschau Adventkalender ${year}`} data-testid="advent-preview">
+    <div ref={previewRef} className="fixed inset-0 z-40 flex flex-col bg-[#060606]/95 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label={`Vorschau Adventkalender ${year}`} data-testid="advent-preview">
       <div className="flex flex-wrap items-end gap-3 border-b border-white/10 bg-[#0A0A0A] px-4 py-3 md:px-6">
         <div className="min-w-0">
           <div className="tls-type-label text-[#e9c46a]">Vorschau</div>
           <h2 className="tls-type-section">Adventkalender {year}</h2>
         </div>
-        <label className="ml-auto block min-w-[15rem] max-w-full flex-1 sm:flex-none">
+        <label className="ml-auto block min-w-60 max-w-full flex-1 sm:flex-none">
           <span className="mb-1.5 block tls-type-small font-bold text-white/60">So sieht er aus am …</span>
           <select value={moment} onChange={(event) => { setShownDay(null); setNote(""); setMoment(event.target.value); }} className={INPUT_CLASS} data-testid="advent-preview-moment">
             {moments.map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
@@ -84,7 +84,7 @@ export function CalendarPreview({ year, doors, onClose }) {
           {calendar?.active && (
             <>
               <AdventBoard calendar={calendar} onShow={(door) => { setNote(""); setShownDay(door.day); }} onOpen={() => {}} onLocked={(door) => setNote(`Türchen ${door.day} ist an diesem Tag noch verschlossen.`)} />
-              <p className="mt-4 min-h-[1.5rem] text-center tls-type-body text-[#ffd98a]" role="status" aria-live="polite" data-testid="advent-preview-note">{note}</p>
+              <p className="mt-4 min-h-6 text-center tls-type-body text-[#ffd98a]" role="status" aria-live="polite" data-testid="advent-preview-note">{note}</p>
             </>
           )}
         </div>

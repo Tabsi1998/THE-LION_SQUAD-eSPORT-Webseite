@@ -88,7 +88,7 @@ function RemoveOrLock({ mode, index, usage, onRemove, testPrefix }) {
       aria-label={`Modus ${index + 1} entfernen`}
       title={waiting ? "Prüfe, ob der Modus verwendet wird …" : "Modus entfernen"}
       data-testid={`${testPrefix}-mode-remove-${index}`}
-      className="p-2 text-white/45 hover:text-live disabled:opacity-40 disabled:cursor-wait focus-visible:outline focus-visible:outline-1 focus-visible:outline-live rounded-sm"
+      className="p-2 text-white/45 hover:text-live disabled:opacity-40 disabled:cursor-wait focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-live rounded-sm"
     >
       <Trash2 className="w-4 h-4" aria-hidden="true" />
     </button>
@@ -169,7 +169,7 @@ function ModeRow({ mode, index, open, onToggle, setMode, usage, onRemove, isFirs
           aria-expanded={open}
           aria-controls={detailsId}
           data-testid={`${testPrefix}-mode-more-${index}`}
-          className={`${ROW_GRID} min-w-0 flex-1 px-3 py-2.5 text-left rounded-sm hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand`}
+          className={`${ROW_GRID} min-w-0 flex-1 px-3 py-2.5 text-left rounded-sm hover:bg-white/3 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand`}
         >
           <ChevronDown className={`w-4 h-4 text-brand transition-transform duration-fast ease-tls ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           <span className="flex min-w-0 items-center gap-2">
@@ -184,7 +184,7 @@ function ModeRow({ mode, index, open, onToggle, setMode, usage, onRemove, isFirs
           <span className="hidden md:block tls-type-small text-white/70 tabular-nums">{playersOf(mode) || <span className="text-quiet">–</span>}</span>
           <span className="hidden md:block min-w-0 truncate tls-type-small text-white/70" title={rule}>{rule || <span className="text-quiet">keine Regel</span>}</span>
           <span className="hidden md:block tls-type-small text-white/70 tabular-nums">{durationOf(mode) || <span className="text-quiet">–</span>}</span>
-          <span className="col-start-2 md:hidden min-w-0 tls-type-small text-white/55 [overflow-wrap:anywhere]" data-testid={`${testPrefix}-mode-summary-${index}`}>{modeSummary(mode)}</span>
+          <span className="col-start-2 md:hidden min-w-0 tls-type-small text-white/55 wrap-anywhere" data-testid={`${testPrefix}-mode-summary-${index}`}>{modeSummary(mode)}</span>
         </button>
         <RemoveOrLock mode={mode} index={index} usage={usage} onRemove={onRemove} testPrefix={testPrefix} />
       </div>
@@ -342,7 +342,7 @@ export function GameTournamentPresets({ value, onChange, testPrefix = "game-edit
             return (
               <label
                 key={key}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline-solid focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}
               >
                 <input type="checkbox" checked={on} onChange={() => toggleDevice(key)} className="accent-brand" data-testid={`${testPrefix}-device-${key}`} />
                 {label}
@@ -358,7 +358,7 @@ export function GameTournamentPresets({ value, onChange, testPrefix = "game-edit
         {points.error ? (
           <div role="alert" className="tls-type-small text-warn" data-testid={`${testPrefix}-points-error`}>{points.error}</div>
         ) : (
-          <div className="tls-type-small text-white/45 tabular-nums break-words" data-testid={`${testPrefix}-points-preview`}>
+          <div className="tls-type-small text-white/45 tabular-nums wrap-break-word" data-testid={`${testPrefix}-points-preview`}>
             {pointsPreview(points.points) || "Punkte je Platz, getrennt durch Komma oder Bindestrich (4-3-2-1)."}
           </div>
         )}

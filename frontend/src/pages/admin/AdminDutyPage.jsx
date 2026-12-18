@@ -77,9 +77,9 @@ export default function AdminDutyPage() {
             {desks.map((row) => (
               <li key={row.season_id}>
                 <Link to={row.url} data-testid={`duty-desk-${row.season_id}`}
-                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-white/3 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand">
                   <span className="min-w-0">
-                    <span className="block font-semibold text-white [overflow-wrap:anywhere]">{row.league_name} · {row.season_name}</span>
+                    <span className="block font-semibold text-white wrap-anywhere">{row.league_name} · {row.season_name}</span>
                     <span className="block tls-type-small text-white/55">
                       {row.total ? `${row.mine === 1 ? "1 Aufgabe" : `${row.mine} Aufgaben`} für dich, ${row.total} offen in der Season` : "Alles erledigt"}
                     </span>
@@ -149,8 +149,8 @@ export default function AdminDutyPage() {
             <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#121212]">
               {leagues.map((league) => (
                 <li key={league.id}>
-                  <Link to="/admin/leagues" className="block px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" data-testid={`duty-league-${league.id}`}>
-                    <span className="block font-semibold text-white break-words">{league.name}</span>
+                  <Link to="/admin/leagues" className="block px-4 py-3 hover:bg-white/3 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand" data-testid={`duty-league-${league.id}`}>
+                    <span className="block font-semibold text-white wrap-break-word">{league.name}</span>
                     <span className="block tls-type-small text-white/55">{capabilityWords(league.capabilities)}</span>
                   </Link>
                 </li>

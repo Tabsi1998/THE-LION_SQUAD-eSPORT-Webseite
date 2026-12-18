@@ -359,7 +359,7 @@ export default function AdminOpsPage() {
                           <span className="tls-type-small font-mono text-white/60 break-all">{`${row.method || ""} ${row.route || ""}`.trim()}</span>
                           {isClient ? null : <span className="tls-type-small text-quiet">HTTP {row.status_code}</span>}
                         </div>
-                        <div className="mt-1 tls-type-small font-semibold break-words font-mono">{row.message || topPlace(row) || "Ohne Stelle"}</div>
+                        <div className="mt-1 tls-type-small font-semibold wrap-break-word font-mono">{row.message || topPlace(row) || "Ohne Stelle"}</div>
                         <div className="mt-1 tls-type-small text-white/45">
                           {row.count}× · zuerst {formatTime(row.first_seen_at)} · zuletzt {formatTime(row.last_seen_at)}{isClient ? "" : ` · ${row.actor || ""}`}
                           {row.version ? ` · Version ${row.version}` : ""}

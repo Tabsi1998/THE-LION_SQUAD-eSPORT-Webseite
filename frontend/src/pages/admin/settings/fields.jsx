@@ -21,8 +21,8 @@ export function SystemCard({ title, ok, detail, problem, testId }) {
           {ready ? "OK" : "Prüfen"}
         </span>
       </div>
-      <div className="mt-3 tls-type-small text-white/55 break-words">{detail || "-"}</div>
-      {problem && <div className="mt-2 tls-type-small text-warn break-words">{problem}</div>}
+      <div className="mt-3 tls-type-small text-white/55 wrap-break-word">{detail || "-"}</div>
+      {problem && <div className="mt-2 tls-type-small text-warn wrap-break-word">{problem}</div>}
     </div>
   );
 }

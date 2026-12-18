@@ -22,8 +22,8 @@ export function FactsBox({ rows = [], children = null, className = "", testId = 
                 <Icon className="absolute left-4 top-4 w-4 h-4 text-[#9F7AEA]" aria-hidden="true" />
                 {row.label}
               </dt>
-              <dd className={`mt-0.5 tls-type-small font-bold break-words ${row.free ? "text-[#1FD08E]" : "text-white"}`}>{row.title}</dd>
-              {(row.lines || []).map((line) => <dd key={line} className="tls-type-small text-white/60 break-words">{line}</dd>)}
+              <dd className={`mt-0.5 tls-type-small font-bold wrap-break-word ${row.free ? "text-[#1FD08E]" : "text-white"}`}>{row.title}</dd>
+              {(row.lines || []).map((line) => <dd key={line} className="tls-type-small text-white/60 wrap-break-word">{line}</dd>)}
               {row.hybrid ? <dd className="tls-type-small text-white/60">auch online</dd> : null}
               {row.route ? (
                 <dd className="mt-1">

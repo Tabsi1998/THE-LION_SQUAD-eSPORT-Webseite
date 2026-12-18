@@ -111,9 +111,9 @@ export default function HomePage() {
         <div aria-hidden="true" className="tls-hero-grain" data-testid="home-hero-grain" />
         <div className="absolute inset-0 pointer-events-none">
           {/* Animierter Hintergrund statt externem Bild */}
-          <div className="absolute inset-0 bg-gradient-to-br from-brand/5 via-transparent to-[#9F7AEA]/5" />
+          <div className="absolute inset-0 bg-linear-to-br from-brand/5 via-transparent to-[#9F7AEA]/5" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(35,170,225,0.12),transparent)]" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/40 via-[#0A0A0A]/70 to-[#0A0A0A]" />
+          <div className="absolute inset-0 bg-linear-to-b from-[#0A0A0A]/40 via-[#0A0A0A]/70 to-[#0A0A0A]" />
         </div>
         <div className="relative tls-container py-20 md:py-28">
           <div className="grid lg:grid-cols-12 gap-8 items-center min-w-0">
@@ -122,7 +122,7 @@ export default function HomePage() {
                 <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
                 <span className="tls-type-label normal-case text-brand">THE LION SQUAD - eSPORTS</span>
               </div>
-              <h1 className="tls-type-hero leading-[0.95] text-white break-words" data-testid="hero-title">
+              <h1 className="tls-type-hero leading-[0.95] text-white wrap-break-word" data-testid="hero-title">
                 {hero.title}{hero.highlight && <><br /><span className="tls-gradient-text">{hero.highlight}</span></>}
               </h1>
               {hero.text && (
@@ -402,7 +402,7 @@ function BoardTeaser({ contacts }) {
             <span className="min-w-0">
               {/* Lange Rollen in Etikett und Wort (#1314, wie auf „Vorstand“): „Stellvertretung“ / „Obmann“ statt „…“. */}
               <RoleLine {...splitRole(contact.title)} />
-              <span className="block tls-type-card leading-tight break-words group-hover:text-honor transition">{contact.name}</span>
+              <span className="block tls-type-card leading-tight wrap-break-word group-hover:text-honor transition">{contact.name}</span>
             </span>
           </Link>
         ))}
@@ -459,7 +459,7 @@ function NextUp({ items }) {
               to={item.url}
               data-testid={`home-next-${item.kind}-${item.slug || item.id}`}
               data-changed={isChanged ? "true" : undefined}
-              className={`-mx-2 flex flex-col sm:flex-row sm:items-center gap-3 rounded-sm px-2 py-3 hover:bg-white/[0.04] focus-visible:bg-white/[0.04] transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
+              className={`-mx-2 flex flex-col sm:flex-row sm:items-center gap-3 rounded-sm px-2 py-3 hover:bg-white/4 focus-visible:bg-white/4 transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
             >
               <div className="flex items-center gap-3 min-w-0 w-full">
                 <KindIcon kind={item.kind} accent={item.accent_color} />
@@ -477,7 +477,7 @@ function NextUp({ items }) {
                 </div>
               </div>
               {/* Einzeilig (#832, #1306): das Schild bricht nie um, der Countdown steht daneben oder darunter. */}
-              <div className="w-full sm:w-auto sm:shrink-0 sm:min-w-[12rem] flex flex-col gap-2 sm:items-start">
+              <div className="w-full sm:w-auto sm:shrink-0 sm:min-w-48 flex flex-col gap-2 sm:items-start">
                 {when && <div className="tls-type-small text-white/45" data-testid={league ? `home-next-period-${item.slug}` : undefined}>{when}</div>}
                 {(item.public_phase || item.status) && <PhaseBadge phase={item.public_phase} status={item.status} className="self-start" />}
               </div>
@@ -498,7 +498,7 @@ function LiveBanner({ state }) {
   ];
   if (!all.length) return null;
   return (
-    <div className="relative bg-gradient-to-r from-live via-live/80 to-live border-b border-live/40">
+    <div className="relative bg-linear-to-r from-live via-live/80 to-live border-b border-live/40">
       <div className="tls-container py-3 flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-[#0A0A0A]">
           <Radio className="w-4 h-4 animate-pulse" />
@@ -529,7 +529,7 @@ export function newsCardSpan(featured, count) {
 
 function NewsCard({ news, featured = false, index = 0, count = 1 }) {
   const tall = featured && count >= 3;
-  const media = tall ? "aspect-[16/8] lg:aspect-auto lg:flex-1 lg:min-h-[16rem]" : featured ? "aspect-[16/8]" : "aspect-video";
+  const media = tall ? "aspect-16/8 lg:aspect-auto lg:flex-1 lg:min-h-64" : featured ? "aspect-16/8" : "aspect-video";
   return (
     <Link
       to={`/news/${news.slug}`}

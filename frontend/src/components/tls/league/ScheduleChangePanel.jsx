@@ -22,11 +22,11 @@ function RequestRow({ request, busy, onDecide }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="tls-type-small font-bold">{shortWhen(request.from_at)} → {shortWhen(request.to_at)}</div>
-          <div className="mt-1 tls-type-small text-white/50 [overflow-wrap:anywhere]" data-testid={`reschedule-status-${request.id}`}>
+          <div className="mt-1 tls-type-small text-white/50 wrap-anywhere" data-testid={`reschedule-status-${request.id}`}>
             {[request.side_name, request.requested_by_name].filter(Boolean).join(" · ")} · {requestStatusLabel(request)}
           </div>
-          <div className="mt-1 tls-type-small text-white/70 [overflow-wrap:anywhere]">Grund: {request.reason}</div>
-          {request.decision_note ? <div className="mt-1 tls-type-small text-white/55 [overflow-wrap:anywhere]">Antwort: {request.decision_note}</div> : null}
+          <div className="mt-1 tls-type-small text-white/70 wrap-anywhere">Grund: {request.reason}</div>
+          {request.decision_note ? <div className="mt-1 tls-type-small text-white/55 wrap-anywhere">Antwort: {request.decision_note}</div> : null}
         </div>
         {request.can_answer ? (
           <div className="flex gap-2 shrink-0">
@@ -167,7 +167,7 @@ export function ScheduleChangePanel({ block, matchId, busy, run, onChanged, onAs
           <h4 className="flex items-center gap-1.5 tls-type-label text-white/55"><History className="w-3.5 h-3.5" aria-hidden="true" /> Verlauf</h4>
           <ol className="mt-2 space-y-1.5" data-testid="schedule-history">
             {history.map(({ entry, line }) => (
-              <li key={entry.id || `${entry.at}-${entry.kind}`} className="tls-type-small text-white/65 [overflow-wrap:anywhere]" data-testid={`schedule-history-${entry.kind}`}>
+              <li key={entry.id || `${entry.at}-${entry.kind}`} className="tls-type-small text-white/65 wrap-anywhere" data-testid={`schedule-history-${entry.kind}`}>
                 <span className="font-bold text-white/85">{line.kind}</span>: {line.to}
                 {line.from ? <span className="text-white/45"> (vorher {line.from})</span> : null}
                 {line.who ? <span> · {line.who}</span> : null}

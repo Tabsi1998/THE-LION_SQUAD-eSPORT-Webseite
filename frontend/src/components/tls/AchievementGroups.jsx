@@ -578,7 +578,7 @@ function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null,
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center gap-4 p-4 text-left hover:bg-white/[0.02] transition"
+        className="w-full flex items-center gap-4 p-4 text-left hover:bg-white/2 transition"
       >
         {hasAny
           ? <span className="inline-flex shrink-0 w-14 h-14" aria-hidden="true" />

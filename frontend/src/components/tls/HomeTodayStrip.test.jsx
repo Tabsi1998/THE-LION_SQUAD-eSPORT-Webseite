@@ -41,7 +41,7 @@ test("zeigt nur heutige Termine nacheinander, mit Runde, Uhrzeit, Vereinsleuten 
   expect(strip).not.toHaveTextContent("Probe Später");
   // Lange Namen brechen um statt abgeschnitten zu werden.
   const title = screen.getAllByTestId("home-today-title")[0];
-  expect(title.className).toMatch(/break-words/);
+  expect(title.className).toMatch(/wrap-break-word/);
   expect(title.className).not.toMatch(/truncate|line-clamp/);
   // Der Puls sitzt am „Heute“ und ist Deko.
   expect(strip.querySelector(".tls-run-pulse")).toHaveAttribute("aria-hidden", "true");

@@ -385,7 +385,7 @@ export default function AdminDolibarrPage() {
                           <div className="flex items-center gap-2">
                             <select aria-label={`Mitglied für ${row.display_name || row.username}`} value={manualChoice[row.user_id] || ""} data-testid={`dolibarr-manual-${row.username}`}
                               onChange={(e) => setManualChoice((current) => ({ ...current, [row.user_id]: e.target.value }))}
-                              className="bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-xs max-w-[14rem]">
+                              className="bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-xs max-w-56">
                               <option value="">– Mitglied wählen –</option>
                               {(preview.members_without_account || []).map((entry) => (
                                 <option key={entry.member_id} value={entry.member_id}>{entry.name} · Nr. {entry.ref}{entry.ended ? " (beendet)" : ""}</option>

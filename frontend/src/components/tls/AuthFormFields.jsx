@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 
 const inputBase =
-  "w-full bg-[#0A0A0A] border px-3 py-2.5 rounded-sm text-white placeholder:text-white/35 focus:outline-none transition";
+  "w-full bg-[#0A0A0A] border px-3 py-2.5 rounded-sm text-white placeholder:text-white/35 focus:outline-hidden transition";
 
 function fieldIds(id, description, error) {
   const describedBy = [

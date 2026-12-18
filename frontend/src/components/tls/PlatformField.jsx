@@ -118,7 +118,7 @@ export function PlatformField({ value, onChange, testId = "platform", className 
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/55" aria-live="polite" data-testid={`${testId}-summary`}>
         {chosen.length ? (
           <>
-            <span className="min-w-0 break-words">Auf der Seite: <PlatformNames platforms={chosen} className="text-white/80" /></span>
+            <span className="min-w-0 wrap-break-word">Auf der Seite: <PlatformNames platforms={chosen} className="text-white/80" /></span>
             <CrossplayChip platforms={chosen} testId={`${testId}-crossplay`} />
           </>
         ) : "Keine Angabe – mehrere wählen heißt Crossplay."}

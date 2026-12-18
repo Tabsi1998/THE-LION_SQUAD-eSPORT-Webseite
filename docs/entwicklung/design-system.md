@@ -98,10 +98,10 @@ YouTube-Rot, die Ampel im Betrieb (grün/gelb/rot, Fabians Entscheidung 27.11.20
 
 Weiße Schrift auf vollen Flächen braucht 4,5 : 1 – auf Cyan, Orange, Gold und Grün steht deshalb dunkle Schrift.
 
-## Deckkraft (#2598)
+## Deckkraft
 
-Tailwind baut nur Deckkraft-Werte aus seiner Skala: 0, 5, 10 … 95, 100. `border-white/8` oder `bg-ok/12` wirken nicht –
-die Klasse fehlt im CSS. Gemeinte Zwischenwerte stehen als `/[0.12]` da. Wächter: `styles/opacity.test.js`.
+Tailwind 4 baut jede ganze Prozentzahl (`border-white/8`, `bg-ok/12`); die Skala-Regel aus #2598 und ihr Wächter
+`styles/opacity.test.js` entfallen damit. Zwischenwerte mit Komma stehen weiter als `/[0.125]` da.
 
 ## Farben für Rennserien
 

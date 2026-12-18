@@ -86,7 +86,7 @@ function ReadOnlyValue({ label, value, testId, wide = false }) {
   return (
     <div className={`min-w-0 ${wide ? "md:col-span-2" : ""}`}>
       <div className="tls-type-label text-white/60 mb-1.5">{label}</div>
-      <div className="rounded-sm border border-white/5 bg-[#0A0A0A]/60 px-3 py-2 tls-type-small text-white/80 break-words" data-testid={testId}>
+      <div className="rounded-sm border border-white/5 bg-[#0A0A0A]/60 px-3 py-2 tls-type-small text-white/80 wrap-break-word" data-testid={testId}>
         {value === null || value === undefined || value === "" ? "—" : value}
       </div>
     </div>

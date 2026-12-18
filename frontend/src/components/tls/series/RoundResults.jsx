@@ -69,7 +69,7 @@ export function RoundHead({ page, lineageSlug, seasonSlug }) {
         {round.country_code && <span className="tls-round-flag flex shrink-0"><CountryFlag code={round.country_code} size="xl" /></span>}
         <div className="flex flex-col min-w-0">
           <span className="hidden sm:block tls-type-label text-brand tabular-nums" data-testid="round-eyebrow">{roundEyebrow(round)}</span>
-          <h1 className="tls-type-title leading-none sm:mt-1 [overflow-wrap:anywhere]">{heading}</h1>
+          <h1 className="tls-type-title leading-none sm:mt-1 wrap-anywhere">{heading}</h1>
           {sub && <span className="hidden sm:block mt-1 tls-type-small text-white/65">{sub}</span>}
           {/* Am Handy eine Zeile unter dem Namen: Kürzel, Tag und Strecke. */}
           <span className="sm:hidden mt-1 tls-type-small text-white/65 tabular-nums" data-testid="round-subline">{roundSubline(round, sub)}</span>
@@ -203,7 +203,7 @@ export function ResultTable({ session, playKey }) {
   const right = new Set(["points"]);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div className="tls-round-table tls-swipe hidden md:block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" role="region" aria-label={`Ergebnis ${session.label}`} tabIndex={0} data-testid="round-table">
+    <div className="tls-round-table tls-swipe hidden md:block focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand" role="region" aria-label={`Ergebnis ${session.label}`} tabIndex={0} data-testid="round-table">
       <table className="tls-type-small">
         <thead>
           <tr>
@@ -265,7 +265,7 @@ export function ResultList({ session, playKey }) {
             <Pos row={row} />
             {columns.has("number") && <span className="tls-round-number" style={teamStyle(row)}>{row.start_number || ""}</span>}
             <span className="flex-1 min-w-0 flex flex-col">
-              <span className="font-bold tls-type-small flex flex-wrap items-center gap-x-1.5 gap-y-1 [overflow-wrap:anywhere]">
+              <span className="font-bold tls-type-small flex flex-wrap items-center gap-x-1.5 gap-y-1 wrap-anywhere">
                 <DriverName row={row} />
                 {rowBadges(row).map((badge) => <Badge key={badge.key} badge={badge} short glow index={index} />)}
               </span>

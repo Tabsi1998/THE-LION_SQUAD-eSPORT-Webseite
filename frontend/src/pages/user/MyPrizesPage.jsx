@@ -147,7 +147,7 @@ function absoluteDownloadUrl(path) {
 
 function CertificateCard({ item }) {
   return (
-    <div data-testid={`my-certificate-${item.id}`} className="border border-honor/35 bg-gradient-to-br from-honor/10 to-transparent rounded-sm p-5">
+    <div data-testid={`my-certificate-${item.id}`} className="border border-honor/35 bg-linear-to-br from-honor/10 to-transparent rounded-sm p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="tls-type-label text-honor flex items-center gap-2">
@@ -180,7 +180,7 @@ function PrizeCard({ p, highlight }) {
   const due = daysUntil(p.pickup_deadline);
   const urgent = p.status === "ready" && due !== null && due <= 14;
   return (
-    <div data-testid={`my-prize-${p.id}`} className={`border rounded-sm p-5 ${highlight ? "border-brand/40 bg-gradient-to-br from-brand/5 to-transparent" : "border-white/10 bg-[#121212]"}`}>
+    <div data-testid={`my-prize-${p.id}`} className={`border rounded-sm p-5 ${highlight ? "border-brand/40 bg-linear-to-br from-brand/5 to-transparent" : "border-white/10 bg-[#121212]"}`}>
       <div className="flex items-start justify-between mb-3">
         <div className="min-w-0">
           <div className="tls-type-label text-brand flex items-center gap-2">

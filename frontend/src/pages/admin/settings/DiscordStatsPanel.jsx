@@ -27,7 +27,7 @@ export function Sparkline({ series = [], label = "" }) {
 
 function Figure({ label, week, month, testId }) {
   return (
-    <div className="min-w-[7.5rem]">
+    <div className="min-w-30">
       <div className="tls-type-label text-white/45">{label}</div>
       <div className="mt-0.5 tls-type-small" data-testid={testId}>
         <span className="font-bold">{count(week)}</span><span className="text-white/45"> in 7 Tagen · </span>
@@ -73,8 +73,8 @@ export function DiscordStatsPanel() {
       <div className="space-y-2">
         {servers.map((server) => (
           <div key={server.guild_id} className="border border-white/5 rounded-sm px-3 py-3 flex flex-wrap items-center gap-x-6 gap-y-3" data-testid={`discord-stats-server-${server.guild_id}`}>
-            <div className="min-w-[10rem] flex-1">
-              <div className="font-bold break-words">{server.name}</div>
+            <div className="min-w-40 flex-1">
+              <div className="font-bold wrap-break-word">{server.name}</div>
               <div className="tls-type-small text-white/45">
                 {server.role === "main" ? "Hauptserver" : server.enabled ? "Unterserver" : "Unterserver · ausgeschaltet"}
                 {server.member_count != null ? ` · ${count(server.member_count)} Mitglieder` : ""}
@@ -82,7 +82,7 @@ export function DiscordStatsPanel() {
             </div>
             <Figure label="Nachrichten" week={server.messages?.["7"]} month={server.messages?.["30"]} testId={`discord-stats-messages-${server.guild_id}`} />
             <Figure label="Aktive Konten" week={server.active?.["7"]} month={server.active?.["30"]} testId={`discord-stats-active-${server.guild_id}`} />
-            <div className="min-w-[7.5rem]">
+            <div className="min-w-30">
               <div className="tls-type-small font-bold text-white/45">Kommen und Gehen (30 Tage)</div>
               <div className="mt-0.5 tls-type-small" data-testid={`discord-stats-members-${server.guild_id}`}>
                 <span className="font-bold text-ok">+{count(server.joins?.["30"])}</span><span className="text-white/45"> · </span>

@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 export function MediaLibrarySearch({ library, testId = "media-library" }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <label className="flex min-w-[12rem] flex-1 items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3">
+      <label className="flex min-w-48 flex-1 items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3">
         <Search className="h-4 w-4 shrink-0 text-white/40" aria-hidden="true" />
         <input
           type="search"
@@ -13,7 +13,7 @@ export function MediaLibrarySearch({ library, testId = "media-library" }) {
           placeholder="Dateinamen suchen …"
           aria-label="Medien suchen"
           data-testid={`${testId}-search`}
-          className="min-h-11 w-full bg-transparent text-sm text-white focus:outline-none"
+          className="min-h-11 w-full bg-transparent text-sm text-white focus:outline-hidden"
         />
       </label>
       <span className="tls-type-small tabular-nums text-white/45" data-testid={`${testId}-count`}>

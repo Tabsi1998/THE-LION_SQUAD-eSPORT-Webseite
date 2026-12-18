@@ -65,7 +65,7 @@ export function SeasonCancelSheet({ season, onClose, onDone }) {
             <p className="mt-1 tls-type-small text-white/80">Diese Season ist schon abgesagt. Soll sie doch stattfinden, nimmst du die Absage mit „Absage zurücknehmen“ zurück.</p>
           ) : (
             <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
-              {plan.problems.map((text) => <li key={text} className="break-words">{text}</li>)}
+              {plan.problems.map((text) => <li key={text} className="wrap-break-word">{text}</li>)}
             </ul>
           )}
         </div>
@@ -76,7 +76,7 @@ export function SeasonCancelSheet({ season, onClose, onDone }) {
           <p className="tls-type-body text-white/85">Das passiert in einem Schritt:</p>
           <ul className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-4 py-3 tls-type-small text-white/80">
             {lines.map((line) => (
-              <li key={line.key} className="break-words" data-testid={`season-cancel-${line.key}`}>{line.text}</li>
+              <li key={line.key} className="wrap-break-word" data-testid={`season-cancel-${line.key}`}>{line.text}</li>
             ))}
           </ul>
           <p className="tls-type-small text-white/65" data-testid="season-cancel-final">

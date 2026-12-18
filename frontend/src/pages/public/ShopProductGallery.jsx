@@ -117,7 +117,7 @@ export function ShopProductGallery({ images, color, title }) {
             <button key={image.id} type="button" onClick={() => choose(image)} onKeyDown={onThumbKey} aria-pressed={position === index}
               tabIndex={position === index ? 0 : -1} data-testid={`shop-gallery-thumb-${image.view || position}`}
               aria-label={[image.view_label || `Bild ${position + 1}`, image.color_label].filter(Boolean).join(", ")}
-              className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              className="tls-shop-gallery__thumb flex w-20 flex-col items-center gap-1 rounded-sm border border-white/15 p-1 tls-type-small text-white/70 aria-pressed:border-brand aria-pressed:text-brand focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand">
               <span className="block w-full overflow-hidden rounded-sm" style={{ background: STUDIO }}>
                 <LazyImg src={image.src} srcSet={image.srcset} sizes="96px" width={72} height={90} alt=""
                   className="w-full object-contain" style={{ aspectRatio: "4 / 5" }} />

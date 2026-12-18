@@ -14,8 +14,8 @@ export function PlacePlanNotice({ plan }) {
       <div className="inline-flex items-center gap-2 tls-type-label text-event">
         <Signpost className="w-4 h-4 shrink-0" aria-hidden="true" /> {plan.label} aktiv
       </div>
-      {where ? <p className="mt-1 tls-type-small font-bold text-white break-words">{where}</p> : null}
-      {plan.note ? <p className="tls-type-small text-white/75 break-words">{plan.note}</p> : null}
+      {where ? <p className="mt-1 tls-type-small font-bold text-white wrap-break-word">{where}</p> : null}
+      {plan.note ? <p className="tls-type-small text-white/75 wrap-break-word">{plan.note}</p> : null}
     </div>
   );
 }
@@ -36,13 +36,13 @@ export function PlacePlanList({ plans }) {
               <span className="tls-type-label text-event">{plan.label}</span>
               {plan.active ? <StatusChip kind="joined" label="Gilt jetzt" testId={`event-place-plan-${plan.key}-active`} /> : null}
             </div>
-            {plan.name ? <div className="tls-type-small font-bold text-white break-words">{plan.name}</div> : null}
+            {plan.name ? <div className="tls-type-small font-bold text-white wrap-break-word">{plan.name}</div> : null}
             {plan.address_line ? (
               <div className="tls-type-small text-white/65 inline-flex items-start gap-2 min-w-0">
-                <MapPin className="w-4 h-4 text-event shrink-0 mt-0.5" aria-hidden="true" /> <span className="min-w-0 break-words">{plan.address_line}</span>
+                <MapPin className="w-4 h-4 text-event shrink-0 mt-0.5" aria-hidden="true" /> <span className="min-w-0 wrap-break-word">{plan.address_line}</span>
               </div>
             ) : null}
-            {plan.note ? <div className="tls-type-small text-white/60 break-words">{plan.note}</div> : null}
+            {plan.note ? <div className="tls-type-small text-white/60 wrap-break-word">{plan.note}</div> : null}
           </li>
         ))}
       </ul>

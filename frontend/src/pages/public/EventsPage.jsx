@@ -144,7 +144,7 @@ export default function EventsPage() {
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <span className="tls-type-label text-[#9F7AEA]">VEREINSEVENTS</span>
-        <h1 className="mt-2 tls-type-title break-words"><ShortCaps>Events</ShortCaps></h1>
+        <h1 className="mt-2 tls-type-title wrap-break-word"><ShortCaps>Events</ShortCaps></h1>
         <p className="mt-3 text-white/60 max-w-2xl">
           LAN-Partys, Vereinsabende, Messen, Turniere und Fast Laps. Was zu einem Event gehört, steht in seiner Karte.
         </p>
@@ -263,7 +263,7 @@ function EventCard({ card, meta }) {
           <LazyImg src={e.banner_url} alt="" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="w-full h-full object-contain group-hover:scale-[1.02] transition duration-500" />
         </div>
       ) : (
-        <div className="aspect-video bg-gradient-to-br from-[#9F7AEA]/20 via-[#0A0A0A] to-[#0A0A0A] flex items-center justify-center">
+        <div className="aspect-video bg-linear-to-br from-[#9F7AEA]/20 via-[#0A0A0A] to-[#0A0A0A] flex items-center justify-center">
           <Calendar className="w-10 h-10 text-[#9F7AEA]/40" />
         </div>
       )}
@@ -273,7 +273,7 @@ function EventCard({ card, meta }) {
           <PhaseBadge phase={e.public_phase || e.event_phase} status={e.status} />
           {VIcon && <VIcon className="w-3 h-3 text-honor" />}
         </div>
-        <h3 className={`tls-card__title mt-2 tls-type-card break-words ${cancelled ? "text-white/60 line-through decoration-white/40" : ""}`}>{e.name}</h3>
+        <h3 className={`tls-card__title mt-2 tls-type-card wrap-break-word ${cancelled ? "text-white/60 line-through decoration-white/40" : ""}`}>{e.name}</h3>
         {card.mine && <div className="mt-2"><MineChip state={card.mine} testId={`event-card-mine-${e.slug}`} /></div>}
         {e.start_date && (
           <div className="mt-2 flex min-w-0 items-start gap-1.5 tls-type-small text-white/60">

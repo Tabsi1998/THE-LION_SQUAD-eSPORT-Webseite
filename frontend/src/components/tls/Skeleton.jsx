@@ -42,7 +42,7 @@ export function SkeletonCards({ count = 3, columns = 3, image = true, className 
           {image && <Bone className="aspect-video rounded-none" />}
           <div className="flex gap-4 p-5">
             <div className="w-12 shrink-0 overflow-hidden rounded-sm border border-white/10" data-skeleton="date">
-              <Bone className="h-3.5 w-full rounded-none bg-white/[0.12]" />
+              <Bone className="h-3.5 w-full rounded-none bg-white/12" />
               <Bone className="mx-auto my-2 h-5 w-7" />
             </div>
             <div className="min-w-0 flex-1 space-y-3">
@@ -79,11 +79,11 @@ export function SkeletonTable({ rows = 6, columns = 4, className = "", label = "
   return (
     <Busy label={label} className={`overflow-hidden rounded-sm border border-white/10 bg-[#121212] ${className}`}>
       <div className="flex gap-4 bg-[#0A0A0A] px-4 py-3">
-        {Array.from({ length: columns }).map((_, index) => <Bone key={index} className={`h-3 ${index === 1 ? "flex-[2]" : "flex-1"}`} />)}
+        {Array.from({ length: columns }).map((_, index) => <Bone key={index} className={`h-3 ${index === 1 ? "flex-2" : "flex-1"}`} />)}
       </div>
       {Array.from({ length: rows }).map((_, row) => (
         <div key={row} className="flex gap-4 border-t border-white/5 px-4 py-3">
-          {Array.from({ length: columns }).map((_, index) => <Bone key={index} className={`h-4 ${index === 1 ? "flex-[2]" : "flex-1"}`} />)}
+          {Array.from({ length: columns }).map((_, index) => <Bone key={index} className={`h-4 ${index === 1 ? "flex-2" : "flex-1"}`} />)}
         </div>
       ))}
     </Busy>

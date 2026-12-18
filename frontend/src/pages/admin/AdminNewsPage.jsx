@@ -158,7 +158,7 @@ export default function AdminNewsPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Titel, Kurzbeschreibung oder Kategorie suchen"
                 data-testid="news-admin-search"
-                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none"
+                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-hidden"
               />
             </label>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} data-testid="news-admin-status-filter" className="rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">

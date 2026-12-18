@@ -89,7 +89,7 @@ export function SeoStatusCard({ title, ok, detail }) {
         <div className="tls-type-label text-white/65">{title}</div>
         {ok ? <CheckCircle2 className="h-4 w-4 text-ok" /> : <AlertTriangle className="h-4 w-4 text-warn" />}
       </div>
-      <div className="mt-2 break-words tls-type-small leading-relaxed text-white/45">{detail}</div>
+      <div className="mt-2 wrap-break-word tls-type-small leading-relaxed text-white/45">{detail}</div>
     </div>
   );
 }

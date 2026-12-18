@@ -226,7 +226,7 @@ export default function MemberAreaPage() {
                         <Link key={event.id} to={vereinPfad("helfen")} data-testid={`member-area-helping-event-${event.id}`} className="group flex items-center gap-4">
                           <DateTile day={event.day} />
                           <span className="min-w-0">
-                            <span className="block font-bold text-white break-words group-hover:text-brand transition">{event.label}</span>
+                            <span className="block font-bold text-white wrap-break-word group-hover:text-brand transition">{event.label}</span>
                             <span className="block tls-type-small text-white/55">{helperLine(event)}</span>
                           </span>
                         </Link>
@@ -244,7 +244,7 @@ export default function MemberAreaPage() {
                             {formatWhen(post.published_at || post.created_at, { time: false })}
                             {isRecent(post.published_at || post.created_at) ? <span className="ml-2 font-bold text-brand" data-testid={`member-area-news-new-${post.id}`}>neu</span> : null}
                           </div>
-                          <div className="font-bold text-white mt-0.5 break-words group-hover:text-brand transition">{post.title}</div>
+                          <div className="font-bold text-white mt-0.5 wrap-break-word group-hover:text-brand transition">{post.title}</div>
                         </Link>
                       ))}
                     </div>
@@ -282,7 +282,7 @@ export default function MemberAreaPage() {
                             <SizedImage src={benefit.image_url} size={40} alt="" fallback={<Gift className="w-4 h-4 text-white/55" aria-hidden="true" />} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="font-bold text-white break-words">{benefit.title}</div>
+                            <div className="font-bold text-white wrap-break-word">{benefit.title}</div>
                             {benefit.description ? <div className="tls-type-small text-white/60 mt-0.5 line-clamp-2">{benefit.description}</div> : null}
                           </div>
                           {benefit.link_url ? <a href={benefit.link_url} target="_blank" rel="noreferrer" className="tls-btn tls-btn--quiet inline-flex min-h-11 shrink-0 items-center px-3 py-2 rounded-sm tls-type-label">Öffnen</a> : null}
@@ -382,7 +382,7 @@ function JumpBar({ entries, present, active, onJump }) {
 /** Ein Abschnitt mit einheitlichem Kopf: der Verweis rutscht in die nächste Zeile, statt die Überschrift zu überdecken. */
 function AreaSection({ id, title, icon: Icon, more, testId, children }) {
   return (
-    <section id={id} tabIndex={id ? -1 : undefined} data-testid={testId} className="scroll-mt-32 xl:scroll-mt-28 border border-white/10 rounded-sm bg-[#121212] p-5 focus:outline-none">
+    <section id={id} tabIndex={id ? -1 : undefined} data-testid={testId} className="scroll-mt-32 xl:scroll-mt-28 border border-white/10 rounded-sm bg-[#121212] p-5 focus:outline-hidden">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="min-w-0 tls-type-section inline-flex items-center gap-2" data-testid={testId ? `${testId}-title` : undefined}>
           <Icon className="w-4 h-4 shrink-0 text-white/55" aria-hidden="true" /> {title}
@@ -428,7 +428,7 @@ function MeetingCard({ meeting, busy, onAnswer }) {
         <DateTile day={meeting.day} />
         <div className="min-w-0 flex-1">
           {meta ? <div className="tls-type-label text-white/45">{meta}</div> : null}
-          <Link to={vereinPfad("versammlungen")} className="mt-0.5 block font-bold text-white break-words hover:text-brand transition">{meeting.title}</Link>
+          <Link to={vereinPfad("versammlungen")} className="mt-0.5 block font-bold text-white wrap-break-word hover:text-brand transition">{meeting.title}</Link>
           {meeting.place ? <div className="mt-0.5 inline-flex items-center gap-1 tls-type-small text-white/50"><MapPin className="w-3 h-3" aria-hidden="true" /> {meeting.place}</div> : null}
         </div>
       </div>

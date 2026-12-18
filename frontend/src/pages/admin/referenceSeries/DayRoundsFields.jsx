@@ -7,9 +7,9 @@ import { emptyRound, roundPoints, roundsTotal } from "@/lib/tournamentDays";
 // Vorschlag, im Double Up der Partner („mit …“) und die Sonderboni der Saison als Chips. Unter „Mehr“ je Runde der Platz
 // in der Lobby samt Bots und die Lobby - ohne Punkte zählt der Platz nach dem Rundenschema.
 
-const SMALL_INPUT = `${INPUT_CLASS} !py-1.5 tls-type-small`;
+const SMALL_INPUT = `${INPUT_CLASS} py-1.5! tls-type-small`;
 const LABEL = "tls-type-label text-white/45";
-const INVALID = "!border-warn/80";
+const INVALID = "border-warn/80!";
 const CHIP = "px-2 py-1 rounded-sm border tls-type-label transition-colors active:scale-[0.97]";
 const CHIP_ON = "border-brand bg-brand/15 text-brand";
 const CHIP_OFF = "border-white/10 text-white/50 hover:text-white";
@@ -25,7 +25,7 @@ function setRound(row, index, values) {
 export function DayRoundsLine({ row, number, count, scheme, doubleUp, invalid, onChange }) {
   const sum = roundsTotal(row, scheme);
   return (
-    <div className="mt-1.5 flex flex-wrap items-end gap-1.5 sm:pl-[4rem]" data-testid="result-row-day">
+    <div className="mt-1.5 flex flex-wrap items-end gap-1.5 sm:pl-16" data-testid="result-row-day">
       {doubleUp && (
         <label className="block w-full sm:w-44">
           <span className={LABEL}>mit</span>
@@ -44,7 +44,7 @@ export function DayRoundsLine({ row, number, count, scheme, doubleUp, invalid, o
             <input aria-label={`Runde ${index + 1} Zeile ${number}`} inputMode="decimal" value={entry.points} placeholder={fromPlace === null ? "" : formatPoints(fromPlace)}
               title={entry.place ? `Platz ${entry.place} in der Lobby${entry.lobby ? ` ${entry.lobby}` : ""}${fromPlace === null ? "" : ` → ${formatPoints(fromPlace)} Punkte`}` : "Punkte der Runde"}
               onChange={(event) => onChange(setRound(row, index, { points: event.target.value }))} data-testid="result-row-round"
-              aria-invalid={bad ? true : undefined} className={`${SMALL_INPUT} !px-1 text-center tabular-nums ${bad ? INVALID : ""}`} />
+              aria-invalid={bad ? true : undefined} className={`${SMALL_INPUT} px-1! text-center tabular-nums ${bad ? INVALID : ""}`} />
           </label>
         );
       })}
@@ -53,7 +53,7 @@ export function DayRoundsLine({ row, number, count, scheme, doubleUp, invalid, o
         <input aria-label={`GES P Zeile ${number}`} inputMode="decimal" value={row.day_points} placeholder={sum === null ? "–" : formatPoints(sum)}
           title="Leer: Summe der Runden. Eingetragen: Wert des Veranstalters (wird gegen die Runden geprüft)."
           onChange={(event) => onChange({ day_points: event.target.value })} data-testid="result-row-day-points"
-          aria-invalid={invalid?.day_points ? true : undefined} className={`${SMALL_INPUT} !px-1 text-center tabular-nums font-bold ${invalid?.day_points ? INVALID : ""}`} />
+          aria-invalid={invalid?.day_points ? true : undefined} className={`${SMALL_INPUT} px-1! text-center tabular-nums font-bold ${invalid?.day_points ? INVALID : ""}`} />
       </label>
     </div>
   );
@@ -82,7 +82,7 @@ export function DayRoundsDetails({ row, number, count, invalid, onChange }) {
                     <input aria-label={`${label} Runde ${index + 1} Zeile ${number}`} inputMode={mode} maxLength={field === "lobby" ? 20 : 3}
                       value={row.rounds?.[index]?.[field] || ""} onChange={(event) => onChange(setRound(row, index, { [field]: event.target.value }))}
                       data-testid={`result-row-round-${field}`} aria-invalid={bad ? true : undefined}
-                      className={`${SMALL_INPUT} !w-11 !px-1 text-center tabular-nums ${bad ? INVALID : ""}`} />
+                      className={`${SMALL_INPUT} w-11! px-1! text-center tabular-nums ${bad ? INVALID : ""}`} />
                   </td>
                 );
               })}

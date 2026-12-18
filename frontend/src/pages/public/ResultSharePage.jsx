@@ -31,7 +31,7 @@ export function PathList({ steps = [], title = "Weg", testId = "result-path" }) 
           const style = OUTCOME_STYLE[step.outcome] || OUTCOME_STYLE.placed;
           const note = clarificationNote(step);
           return (
-            <li key={`${step.label}-${index}`} className="flex items-center gap-3 border border-white/10 bg-white/[0.03] rounded-sm pl-2 pr-3 py-2" data-testid={`${testId}-step`}>
+            <li key={`${step.label}-${index}`} className="flex items-center gap-3 border border-white/10 bg-white/3 rounded-sm pl-2 pr-3 py-2" data-testid={`${testId}-step`}>
               <span className={`w-1 self-stretch rounded-full ${style.mark}`} aria-hidden="true" />
               <span className="min-w-0 flex-1 flex items-baseline gap-2">
                 <span className="min-w-0 truncate font-semibold tls-type-small">{step.label}</span>
@@ -116,7 +116,7 @@ export default function ResultSharePage() {
                   <span className={`tls-type-hero tls-type-num leading-none ${rankColor}`} data-testid="result-share-rank">{data.rank ? `${data.rank}.` : "–"}</span>
                   {data.participant_count ? <span className="pb-1 tls-type-label text-white/45">von {data.participant_count} {data.participant_word}</span> : null}
                 </div>
-                <h1 className="mt-3 tls-type-title leading-tight break-words" data-testid="result-share-headline">{data.headline}</h1>
+                <h1 className="mt-3 tls-type-title leading-tight wrap-break-word" data-testid="result-share-headline">{data.headline}</h1>
                 <Link to={`/u/${encodeURIComponent(data.user.username)}`} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-brand" data-testid="result-share-person">
                   <span className="w-7 h-7 rounded-sm border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/60 tls-type-small">{person.trim().charAt(0).toUpperCase()}</span>
                   <span className="font-semibold">{person}</span>

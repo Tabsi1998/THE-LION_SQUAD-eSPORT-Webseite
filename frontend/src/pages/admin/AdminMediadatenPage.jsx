@@ -41,7 +41,7 @@ function Preview({ params, version }) {
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
   }, [params, version]);
   if (failed) return <div className="border border-dashed border-white/15 rounded-sm p-4 tls-type-small text-white/60" data-testid="mediadaten-preview-error">Die Vorschau ließ sich nicht laden.</div>;
-  if (!src) return <div className="aspect-[210/297] w-full bg-white/5 rounded-sm motion-safe:animate-pulse" data-testid="mediadaten-preview-loading" />;
+  if (!src) return <div className="aspect-210/297 w-full bg-white/5 rounded-sm motion-safe:animate-pulse" data-testid="mediadaten-preview-loading" />;
   return <img src={src} width={1240} height={1754} alt="Vorschau des Mediadaten-Blatts" className="block w-full h-auto rounded-sm border border-white/10 bg-white" data-testid="mediadaten-preview" />;
 }
 

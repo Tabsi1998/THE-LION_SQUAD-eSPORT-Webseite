@@ -19,7 +19,7 @@ export function Stepper({ value = 0, onChange, label, min = 0, step = 1, testId 
       <button type="button" aria-label={`${label} weniger`} disabled={number <= min} onClick={() => onChange(Math.max(min, number - step))} className="tls-btn tls-btn--secondary h-11 w-11 rounded-sm inline-flex items-center justify-center disabled:opacity-40" data-testid={testId ? `${testId}-minus` : undefined}>
         <Minus className="w-5 h-5" />
       </button>
-      <output aria-label={label} className="min-w-[3rem] text-center tls-type-title tls-type-num text-white" data-testid={testId ? `${testId}-value` : undefined}>{number}</output>
+      <output aria-label={label} className="min-w-12 text-center tls-type-title tls-type-num text-white" data-testid={testId ? `${testId}-value` : undefined}>{number}</output>
       <button type="button" aria-label={`${label} mehr`} onClick={() => onChange(number + step)} className="tls-btn tls-btn--secondary h-11 w-11 rounded-sm inline-flex items-center justify-center" data-testid={testId ? `${testId}-plus` : undefined}>
         <Plus className="w-5 h-5" />
       </button>

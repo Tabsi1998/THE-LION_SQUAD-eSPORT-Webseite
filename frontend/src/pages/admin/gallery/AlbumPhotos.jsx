@@ -392,7 +392,7 @@ export function AlbumPhotos({ album, onBack }) {
                     <div key={p.id} className={`relative group aspect-square bg-[#0A0A0A] border ${checked.includes(p.id) ? "border-brand ring-2 ring-brand/30" : "border-white/10"}`}>
                       <GalleryAdminThumb item={p} />
                       <MediaBadge item={p} />
-                      <label className="absolute left-0 top-0 z-[1] flex h-9 w-9 cursor-pointer items-center justify-center">
+                      <label className="absolute left-0 top-0 z-1 flex h-9 w-9 cursor-pointer items-center justify-center">
                         <input type="checkbox" checked={checked.includes(p.id)} onChange={() => toggleChecked(p.id)} aria-label={`${p.caption || "Medium"} auswählen`} data-testid={`gallery-photo-check-${p.id}`} className="h-5 w-5 accent-brand" />
                       </label>
                       <select
@@ -425,7 +425,7 @@ export function AlbumPhotos({ album, onBack }) {
         </div>
       )}
       {mediaOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" role="presentation" data-testid="photo-media-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setMediaOpen(false); }}>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto" role="presentation" data-testid="photo-media-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setMediaOpen(false); }}>
           <div ref={mediaDialogRef} role="dialog" aria-modal="true" aria-labelledby={mediaTitleId} className="max-w-5xl mx-auto bg-[#121212] border border-white/10 rounded-sm p-5">
             <div className="flex items-center justify-between gap-3 mb-4">
               <div>

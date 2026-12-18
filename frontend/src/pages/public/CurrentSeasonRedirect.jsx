@@ -178,7 +178,7 @@ function SeasonTile({ season }) {
         {season.banner_url ? (
           <img src={resolveMediaUrl(season.banner_url)} alt="" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand/15 to-black">
+          <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-brand/15 to-black">
             <Trophy className="w-10 h-10 text-brand/35" />
           </div>
         )}

@@ -129,7 +129,7 @@ function PreviewItem({ item, picked, onToggle }) {
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="tls-type-small font-bold tabular-nums text-white">{dayLabel(item.club_day) || "Tag offen"}</span>
-          <span className="tls-type-small text-white/80 break-words [overflow-wrap:anywhere]">{item.name}</span>
+          <span className="tls-type-small text-white/80 wrap-break-word wrap-anywhere">{item.name}</span>
           {item.double_up && <span className="inline-flex px-1.5 py-0.5 border border-white/15 rounded-sm tls-type-label text-white/70">Double Up</span>}
           <span className={`inline-flex px-1.5 py-0.5 border rounded-sm tls-type-label whitespace-nowrap ${state.tone}`}>{state.label}</span>
         </div>
@@ -237,7 +237,7 @@ export function SeriesPartnerSourceSection({ series, onChanged }) {
       </div>
       {failed && <p className="mt-3 tls-type-small text-white/60" role="alert">{failed}</p>}
       {state && source && !editing && (
-        <p className="mt-3 tls-type-small text-white/75 break-words" data-testid="partner-source-summary">
+        <p className="mt-3 tls-type-small text-white/75 wrap-break-word" data-testid="partner-source-summary">
           {[choice?.label || source.platform, sourceHost(source.base_url), `Serie ${source.series_name || source.series_ref}`].join(" · ")}
           <span className="block tls-type-small text-white/45 mt-0.5">Serienseite: „Daten von {partner?.name || choice?.provider || "Partner"}“{partner ? " mit Link zur Partnerseite" : " mit Link zur Plattform"}</span>
         </p>

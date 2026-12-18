@@ -73,12 +73,12 @@ export function GuestTeamControl({ row, seasonId, superadmin, onChanged, conflic
   }
 
   return (
-    <div className="mt-2 rounded-sm border border-white/10 bg-white/[0.03] p-2" data-testid={`application-guest-${row.id}`}>
+    <div className="mt-2 rounded-sm border border-white/10 bg-white/3 p-2" data-testid={`application-guest-${row.id}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-white/70">Gastteam</span>
         {confirmed ? <GuestBadge badge={info.badge} testId={`application-guest-badge-${row.id}`} /> : <span className="text-xs text-white/60">noch nicht gekennzeichnet</span>}
       </div>
-      <p className="mt-1 text-sm text-white/80 [overflow-wrap:anywhere]" data-testid={`application-guest-info-${row.id}`}>Angabe der Teamleitung: {guestInfoLine(info)}</p>
+      <p className="mt-1 text-sm text-white/80 wrap-anywhere" data-testid={`application-guest-info-${row.id}`}>Angabe der Teamleitung: {guestInfoLine(info)}</p>
       {info.pending ? (
         <p className="mt-1 text-xs font-semibold text-warn" data-testid={`application-guest-pending-${row.id}`}>
           {confirmed ? "Seit der Bestätigung geändert – bis zur neuen Bestätigung steht öffentlich nur „Gast“." : "Wartet auf die Bestätigung der Liga-Leitung."}

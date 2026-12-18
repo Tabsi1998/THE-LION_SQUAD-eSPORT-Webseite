@@ -17,8 +17,8 @@ import { techniqueLabel } from "@/lib/shopTechniques";
 // Platzhalter: ihre Datei entsteht je Bestellung. Prüfen und Erzeugen tut der Server.
 
 const BASE = "/admin/shop/products";
-const SELECT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-2 tls-type-small focus:border-brand outline-none disabled:opacity-50";
-const SMALL_SELECT = "mt-0.5 block min-h-9 bg-black/40 border border-white/15 rounded-sm px-2 tls-type-small focus:border-brand outline-none disabled:opacity-50";
+const SELECT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-2 tls-type-small focus:border-brand outline-hidden disabled:opacity-50";
+const SMALL_SELECT = "mt-0.5 block min-h-9 bg-black/40 border border-white/15 rounded-sm px-2 tls-type-small focus:border-brand outline-hidden disabled:opacity-50";
 const SMALL_BTN = "tls-btn tls-btn--secondary min-h-9 px-3 tls-type-label rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const QUIET_BTN = "tls-btn tls-btn--quiet min-h-9 px-2 tls-type-small rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const STATE_TONES = { ok: "text-ok", not_needed: "text-white/55", missing: "text-warn", outdated: "text-warn", invalid: "text-warn", no_area: "text-warn" };
@@ -366,7 +366,7 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
         return (
           <button key={item.index} type="button" aria-label={`${layerLabel(item, motif)} verschieben (Pfeiltasten 0,1 cm, mit Umschalt 1 cm)${sizeFor?.(item.index) ? ", Größe mit + und −" : ""}`} aria-pressed={isSelected}
             onPointerDown={(event) => onPointerDown(event, item)} onKeyDown={(event) => onKeyDown(event, item.index)} onFocus={() => onSelect(item.index)}
-            className={`absolute p-0 m-0 bg-transparent touch-none outline-none transition-[box-shadow,opacity] duration-150 ease-out ${stale && !dragging ? "opacity-50" : ""} ${editable ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default"} ${isSelected ? "ring-2 ring-brand" : "ring-1 ring-white/25"} ${bad ? "ring-2 ring-warn" : ""} ${dragging ? "z-10 shadow-[0_8px_22px_rgba(0,0,0,0.55)]" : ""} focus-visible:ring-2 focus-visible:ring-brand`}
+            className={`absolute p-0 m-0 bg-transparent touch-none outline-hidden transition-[box-shadow,opacity] duration-150 ease-out ${stale && !dragging ? "opacity-50" : ""} ${editable ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default"} ${isSelected ? "ring-2 ring-brand" : "ring-1 ring-white/25"} ${bad ? "ring-2 ring-warn" : ""} ${dragging ? "z-10 shadow-[0_8px_22px_rgba(0,0,0,0.55)]" : ""} focus-visible:ring-2 focus-visible:ring-brand`}
             style={{ left: pct(item.box.left, area.width_px), top: pct(item.box.top, area.height_px), width: pct(item.box.width, area.width_px), height: pct(item.box.height, area.height_px) }}
             data-testid={`${testId}-layer-${item.index}`} data-outside={bad ? item.outside.join(",") : undefined} data-dragging={dragging ? "true" : undefined}>
             {item.kind === "motif" && motif?.image_path
@@ -388,7 +388,7 @@ function AreaCanvas({ area, layers, resolved, motifFor, sampleFor, onSampleProbl
             onPointerDown={(event) => onScaleDown(event, item)} onPointerMove={onScaleMove} onPointerUp={onScaleStop} onPointerCancel={onScaleStop} onLostPointerCapture={onScaleStop}
             className="absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/2 touch-none flex items-center justify-center"
             style={{ left: `${right * 100}%`, top: `${bottom * 100}%`, cursor: "nwse-resize" }} data-testid={`${testId}-layer-${item.index}-scale`}>
-            <span className="block w-3 h-3 rounded-[2px] border-2 border-brand bg-black shadow" />
+            <span className="block w-3 h-3 rounded-[2px] border-2 border-brand bg-black shadow-sm" />
           </span>
         );
       })}
@@ -436,7 +436,7 @@ function LayoutPreview({ area, preview, colorCode, testId, stale = false, live, 
     <div className="relative w-full overflow-hidden rounded-sm border border-white/10 select-none" style={{ aspectRatio: `${templateW} / ${templateH}`, backgroundColor: colorCode || "#808080" }} data-testid={testId} data-stale={stale ? "true" : undefined} data-tinted={preview?.tinted ? "true" : undefined}>
       {background && <img src={background} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" />}
       {preview?.positioning === "background" && imagePath && <img src={imagePath} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" />}
-      <AreaCanvas {...canvas} area={area} live={live} testId={testId} stale={stale} className="absolute outline outline-1 outline-dashed outline-white/40"
+      <AreaCanvas {...canvas} area={area} live={live} testId={testId} stale={stale} className="absolute outline-solid outline-1 outline-dashed outline-white/40"
         style={{ left: pct(box.left, templateW), top: pct(box.top, templateH), width: pct(box.width, templateW), height: pct(box.height, templateH) }} />
       {preview?.positioning !== "background" && imagePath && <img src={imagePath} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" />}
       <LiveReadout area={area} resolved={canvas.resolved} live={live} measure={canvas.settings.measure} sizeFor={canvas.sizeFor} testId={testId} className="absolute left-1/2 top-1.5 -translate-x-1/2" />
@@ -510,7 +510,7 @@ function CmField({ label, value, editable, onValue, testId, signed = false, min 
             } else if (event.key === "Enter") setTyped(formatCm(value));
           }}
           onBlur={() => setTyped(formatCm(value))}
-          className="min-h-10 w-full min-w-0 bg-black/40 border-y border-white/15 px-2 text-sm text-center tabular-nums focus:border-brand outline-none disabled:opacity-50"
+          className="min-h-10 w-full min-w-0 bg-black/40 border-y border-white/15 px-2 text-sm text-center tabular-nums focus:border-brand outline-hidden disabled:opacity-50"
           data-testid={testId} />
         {stepButton(1)}
       </div>
@@ -635,7 +635,7 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-200" />
         <DialogPrimitive.Content aria-describedby={`${testId}-help`}
-          className="fixed inset-2 sm:inset-5 z-50 flex flex-col overflow-hidden rounded-sm border border-white/15 bg-[#0b0d12] text-white shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-safe:data-[state=open]:zoom-in-[0.98] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:zoom-out-[0.98] duration-200 ease-out"
+          className="fixed inset-2 sm:inset-5 z-50 flex flex-col overflow-hidden rounded-sm border border-white/15 bg-[#0b0d12] text-white shadow-2xl outline-hidden data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-safe:data-[state=open]:zoom-in-[0.98] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:zoom-out-[0.98] duration-200 ease-out"
           data-testid={testId}>
           <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
             <DialogPrimitive.Title className="tls-type-small font-bold mr-auto tls-wrap">{title}</DialogPrimitive.Title>
@@ -648,7 +648,7 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
             <DialogPrimitive.Close className={iconButton} aria-label="Schließen" data-testid={`${testId}-close`}><X className="w-4 h-4" aria-hidden="true" /></DialogPrimitive.Close>
           </div>
           <div className="relative flex-1 min-h-0">
-            <div ref={attachViewport} className="absolute inset-0 overflow-auto overscroll-contain bg-[repeating-conic-gradient(rgba(255,255,255,0.04)_0%_25%,transparent_0%_50%)] [background-size:24px_24px]"
+            <div ref={attachViewport} className="absolute inset-0 overflow-auto overscroll-contain bg-[repeating-conic-gradient(rgba(255,255,255,0.04)_0%_25%,transparent_0%_50%)] bg-size-[24px_24px]"
               onPointerDown={onPanStart} onPointerMove={onPanMove} onPointerUp={onPanEnd} onPointerCancel={onPanEnd} data-testid={`${testId}-viewport`}>
               <div ref={stage} className="grid place-items-center p-4 min-w-full min-h-full w-max">
                 <div ref={canvasRef} className="relative shadow-2xl" style={{ width, height, backgroundColor: colorCode || "#808080" }} data-testid={`${testId}-canvas`}>
@@ -993,7 +993,7 @@ function FileStates({ productId, row, mode, editable, busy, onUpload }) {
         const key = `${state.color}|${state.group || "all"}`;
         return (
           <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small" data-testid={`shop-file-${row.key}-${state.color}`} data-state={state.state}>
-            <span className="font-bold min-w-[5rem]">{state.color_label}</span>
+            <span className="font-bold min-w-20">{state.color_label}</span>
             <span className={`inline-flex items-center gap-1 ${STATE_TONES[state.state] || "text-white/60"}`}>
               {state.state === "ok" ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
               {STATE_TEXT[state.state] || "unbekannt"}{state.file?.version ? ` · v${state.file.version}` : ""}
@@ -1017,7 +1017,7 @@ function FileStates({ productId, row, mode, editable, busy, onUpload }) {
             {mode === "upload" && editable && (
               <span className="flex flex-wrap items-center gap-2 basis-full min-w-0">
                 <label className="sr-only" htmlFor={`shop-upload-${row.key}-${state.color}`}>Hintergrund für {state.color_label}</label>
-                <input id={`shop-upload-${row.key}-${state.color}`} type="file" accept="image/png,image/jpeg" className="text-xs min-w-0 max-w-full sm:max-w-[14rem]"
+                <input id={`shop-upload-${row.key}-${state.color}`} type="file" accept="image/png,image/jpeg" className="text-xs min-w-0 max-w-full sm:max-w-56"
                   onChange={(event) => setChosen({ ...chosen, [key]: event.target.files?.[0] || null })} data-testid={`shop-upload-${row.key}-${state.color}`} />
                 <button type="button" disabled={!chosen[key] || busy === `upload-${key}`} className={SMALL_BTN}
                   onClick={() => onUpload(row.key, state.color, state.group, chosen[key], key)} data-testid={`shop-upload-${row.key}-${state.color}-submit`}>

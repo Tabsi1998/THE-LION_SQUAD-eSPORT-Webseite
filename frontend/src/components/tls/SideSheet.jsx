@@ -22,7 +22,7 @@ export function SideSheet({ title, eyebrow, onClose, footer = null, testId = "si
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-black/70 backdrop-blur-xs"
       data-testid={`${testId}-backdrop`}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}
     >
@@ -33,12 +33,12 @@ export function SideSheet({ title, eyebrow, onClose, footer = null, testId = "si
         aria-modal="true"
         aria-label={title}
         data-testid={testId}
-        className="flex max-h-[92vh] sm:max-h-none sm:h-full w-full sm:max-w-[30rem] flex-col bg-[#0F0F10] border-t sm:border-t-0 sm:border-l border-white/10 rounded-t-md sm:rounded-none shadow-2xl shadow-black/60 outline-none"
+        className="flex max-h-[92vh] sm:max-h-none sm:h-full w-full sm:max-w-120 flex-col bg-[#0F0F10] border-t sm:border-t-0 sm:border-l border-white/10 rounded-t-md sm:rounded-none shadow-2xl shadow-black/60 outline-hidden"
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 md:px-6">
           <div className="min-w-0">
             {eyebrow ? <div className="tls-type-label text-brand">{eyebrow}</div> : null}
-            <h2 className="tls-type-section break-words">{title}</h2>
+            <h2 className="tls-type-section wrap-break-word">{title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" data-testid={`${testId}-close`} className="shrink-0 p-2 text-white/50 hover:text-white transition">
             <X className="w-5 h-5" />

@@ -61,9 +61,9 @@ export function FeedbackDialog({ target, onClose, onDone }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+    <div className="fixed inset-0 z-90 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="feedback-title" data-testid="feedback-dialog"
-        className="w-full sm:max-w-md bg-[#121212] border border-white/10 rounded-t-md sm:rounded-sm shadow-2xl focus:outline-none max-h-[92vh] overflow-y-auto">
+        className="w-full sm:max-w-md bg-[#121212] border border-white/10 rounded-t-md sm:rounded-sm shadow-2xl focus:outline-hidden max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 p-5 border-b border-white/10">
           <div className="min-w-0">
             {prompt ? <div className="tls-type-small text-white/45">{formatWhen(prompt.day, { time: false })}</div> : null}
@@ -84,7 +84,7 @@ export function FeedbackDialog({ target, onClose, onDone }) {
                 </button>
               ))}
             </div>
-            <div className="text-center tls-type-small text-white/55 min-h-[1rem]" data-testid="feedback-star-label">{stars ? STAR_LABELS[stars] : "Tippe auf die Sterne"}</div>
+            <div className="text-center tls-type-small text-white/55 min-h-4" data-testid="feedback-star-label">{stars ? STAR_LABELS[stars] : "Tippe auf die Sterne"}</div>
             {tags.length ? (
               <div>
                 <div className="tls-type-label text-white/60 mb-2">{feedbackTagPrompt(stars)}</div>

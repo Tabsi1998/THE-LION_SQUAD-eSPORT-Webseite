@@ -58,7 +58,7 @@ export default function LeagueIndexPage() {
                 <div className="flex items-center gap-3">
                   <LeagueEmblem src={league.emblem_url} size={48} testId={`league-index-emblem-${league.slug}`} />
                   <div className="min-w-0">
-                    <h2 id={`league-${league.slug}`} className="tls-type-section break-words">{league.name}</h2>
+                    <h2 id={`league-${league.slug}`} className="tls-type-section wrap-break-word">{league.name}</h2>
                     {league.game?.name ? <p className="tls-type-small text-white/50">{league.game.name}</p> : null}
                   </div>
                 </div>

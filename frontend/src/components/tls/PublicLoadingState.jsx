@@ -21,7 +21,7 @@ function PageSkeleton({ label, className }) {
   usePageLoadingMark();
   return (
     <div
-      className={`mx-auto min-h-[100svh] max-w-7xl px-4 py-10 sm:px-6 lg:px-8 ${className}`}
+      className={`mx-auto min-h-svh max-w-7xl px-4 py-10 sm:px-6 lg:px-8 ${className}`}
       role="status"
       aria-busy="true"
       data-testid="page-loading"

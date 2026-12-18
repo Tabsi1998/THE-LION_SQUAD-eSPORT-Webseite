@@ -184,7 +184,7 @@ function TournamentList() {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-8" data-testid="admin-tournaments-head">
         <div className="min-w-0">
           <span className="tls-type-label text-brand">Turniere</span>
-          <h1 className="tls-type-title [overflow-wrap:normal]"><ShortCaps>Turniere</ShortCaps></h1>
+          <h1 className="tls-type-title wrap-normal"><ShortCaps>Turniere</ShortCaps></h1>
         </div>
         {isTournamentLead && (
           <div className="flex flex-wrap items-center gap-2">
@@ -205,7 +205,7 @@ function TournamentList() {
               value={query}
             onChange={(event) => updateFilterParams({ q: event.target.value })}
             data-testid="admin-tournament-search"
-            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
+            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-hidden"
             placeholder="Turnier, Spiel, Format, Adresse oder Plattform suchen"
           />
         </label>
@@ -213,7 +213,7 @@ function TournamentList() {
           value={statusFilter}
           onChange={(event) => updateFilterParams({ status: event.target.value })}
           data-testid="admin-tournament-status-filter"
-          className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-brand/60 focus:outline-none"
+          className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-brand/60 focus:outline-hidden"
         >
           <option value="">Alle außer Archiv ({list.length - (statusCounts.archived || 0)})</option>
           {TOURNAMENT_STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label} ({statusCounts[value] || 0})</option>)}
@@ -241,7 +241,7 @@ function TournamentList() {
             <li key={t.id} data-testid={`admin-tr-${t.slug}`} className="rounded-sm border border-white/10 bg-[#121212] p-4">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-brand">{t.title}</Link>
+                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold wrap-anywhere hover:text-brand">{t.title}</Link>
                   <div className="mt-1 tls-type-small text-white/55">{[gameLabel(t.game), formatTournamentDisplay(t)].filter(Boolean).join(" · ") || "—"}</div>
                 </div>
                 <div className="shrink-0 text-right" data-testid={`admin-tr-participants-${t.slug}`}>
@@ -286,7 +286,7 @@ function TournamentList() {
             {filteredList.map((t) => (
               <tr key={t.id} data-testid={`admin-tr-${t.slug}`}>
                 <td className="px-3 py-3">
-                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-brand">{t.title}</Link>
+                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold wrap-anywhere hover:text-brand">{t.title}</Link>
                   <div className="mt-1 xl:hidden"><RulePills tournament={t} compact /></div>
                 </td>
                 <td className="px-3 py-3 text-white/70">{gameLabel(t.game) || "—"}</td>
@@ -295,7 +295,7 @@ function TournamentList() {
                   <RulePills tournament={t} />
                 </td>
                 <td className="px-3 py-3">
-                  <StatusCell tournament={t} leads={isTournamentLead} endedClassName="mt-1 block max-w-[14rem]" />
+                  <StatusCell tournament={t} leads={isTournamentLead} endedClassName="mt-1 block max-w-56" />
                 </td>
                 <td className="px-3 py-3 text-right">{t.participant_count}/{t.max_participants}</td>
                 <td className="px-3 py-3 text-right">

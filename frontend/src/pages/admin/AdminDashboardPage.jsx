@@ -411,7 +411,7 @@ export default function AdminDashboardPage() {
       )}
 
       {canSystem && setupStatus && (!setupStatus.completed || (setupStatus.health_score || 0) < 100) && (
-        <Link to="/setup" data-testid="dashboard-setup-cta" className="block mb-6 border border-brand/40 bg-gradient-to-r from-brand/10 to-transparent rounded-sm p-4 hover:border-brand transition group">
+        <Link to="/setup" data-testid="dashboard-setup-cta" className="block mb-6 border border-brand/40 bg-linear-to-r from-brand/10 to-transparent rounded-sm p-4 hover:border-brand transition group">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Sparkles className="w-5 h-5 text-brand shrink-0" />
@@ -576,7 +576,7 @@ export default function AdminDashboardPage() {
               <div className="tls-type-section tls-type-num text-brand" data-testid="growth-total-accounts">{growthData.length ? growthData[growthData.length - 1].total_users : "—"}</div>
             </div>
             <div>
-              <div className="tls-type-label text-white/45 hyphens-auto [overflow-wrap:anywhere]">Neue Vereinsmitglieder</div>
+              <div className="tls-type-label text-white/45 hyphens-auto wrap-anywhere">Neue Vereinsmitglieder</div>
               <div className="tls-type-section tls-type-num text-white" data-testid="growth-new-club-members">{newClubMembers30d ?? "—"}</div>
             </div>
           </div>
@@ -633,7 +633,7 @@ export default function AdminDashboardPage() {
                 <s.icon className="w-4 h-4 text-brand" />
                 {s.ok !== undefined ? <StatusDot ok={s.ok} /> : <span className="text-brand opacity-0 group-hover:opacity-100 transition">→</span>}
               </div>
-              <div className="mt-3 tls-type-label text-white hyphens-auto [overflow-wrap:anywhere]">{s.label}</div>
+              <div className="mt-3 tls-type-label text-white hyphens-auto wrap-anywhere">{s.label}</div>
               <div className="mt-1 tls-type-small text-white/45 leading-relaxed tls-wrap">{s.detail}</div>
             </Link>
           ))}

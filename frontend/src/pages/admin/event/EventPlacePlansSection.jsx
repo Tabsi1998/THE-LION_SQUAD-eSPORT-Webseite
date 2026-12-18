@@ -90,7 +90,7 @@ export function EventPlacePlansSection({ value, onChange, saved = [], activeKey,
       </div>
       {conflict ? (
         <div role="alert" className="border border-warn/40 bg-warn/10 rounded-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2" data-testid="event-place-plans-conflict">
-          <span className="tls-type-small text-warn min-w-0 break-words">{conflict}</span>
+          <span className="tls-type-small text-warn min-w-0 wrap-break-word">{conflict}</span>
           <button type="button" onClick={onReload} className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label">Neu laden</button>
         </div>
       ) : null}

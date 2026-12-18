@@ -55,7 +55,7 @@ export function AdventCalendarDialog() {
           <div className="tls-adv-window__scroll">
             <AdventCalendarPanel titleId={titleId} />
           </div>
-          <DialogPrimitive.Close className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/70 transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e9c46a]" data-testid="advent-window-close">
+          <DialogPrimitive.Close className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/70 transition hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#e9c46a]" data-testid="advent-window-close">
             <X className="h-4 w-4" />
             <span className="sr-only">Kalender schließen</span>
           </DialogPrimitive.Close>

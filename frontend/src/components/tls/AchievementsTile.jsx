@@ -48,10 +48,10 @@ export function AchievementsTile({ className = "", state = null }) {
   return (
     <div
       data-testid="dashboard-achievements"
-      className={`relative border border-[#A855F7]/30 hover:border-[#A855F7]/70 rounded-sm p-5 bg-gradient-to-br from-[#A855F7]/10 to-transparent transition block ${className}`}
+      className={`relative border border-[#A855F7]/30 hover:border-[#A855F7]/70 rounded-sm p-5 bg-linear-to-br from-[#A855F7]/10 to-transparent transition block ${className}`}
     >
       <div className="flex items-center justify-between">
-        <Link to="/u/me?tab=achievements" className="tls-type-label text-[#A855F7] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-[#A855F7] focus-visible:after:rounded-sm" data-testid="dashboard-achievements-open">Deine Erfolge</Link>
+        <Link to="/u/me?tab=achievements" className="tls-type-label text-[#A855F7] after:absolute after:inset-0 after:content-[''] focus-visible:outline-hidden focus-visible:after:outline-solid focus-visible:after:outline-2 focus-visible:after:outline-[#A855F7] focus-visible:after:rounded-sm" data-testid="dashboard-achievements-open">Deine Erfolge</Link>
         <Medal className="w-4 h-4 text-[#A855F7]" aria-hidden="true" />
       </div>
       {failed && !summary ? (
@@ -93,7 +93,7 @@ export function AchievementsTile({ className = "", state = null }) {
           {last ? (
             <div className="mt-2 flex items-center gap-2 tls-type-small" data-testid="dashboard-achievements-last">
               {/* Antippen feiert die Medaille (#2763) - sie liegt über dem Link der Kachel. */}
-              <MedalTap award={last} testId="dashboard-achievements-last-medal" className="relative z-[1] -ml-1">
+              <MedalTap award={last} testId="dashboard-achievements-last-medal" className="relative z-1 -ml-1">
                 <Badge material={last.material} level={last.level} rank={last.rank} art={last.art} icon={last.icon} size="md" title={last.name} {...sceneProps(last)} />
               </MedalTap>
               <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">

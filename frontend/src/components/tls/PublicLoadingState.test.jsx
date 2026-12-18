@@ -9,7 +9,7 @@ test("Seite: Skelett in Seitenform, Bildschirmhöhe frei, kein Kreisel", () => {
   const status = screen.getByRole("status");
   expect(status).toHaveTextContent("Lade Turnier");
   expect(status).toHaveAttribute("aria-busy", "true");
-  expect(status.className).toContain("min-h-[100svh]");
+  expect(status.className).toContain("min-h-svh");
   expect(status.querySelectorAll(".tls-skeleton").length).toBeGreaterThan(10);
   expect(container.querySelector(".animate-spin")).toBeNull();
 });

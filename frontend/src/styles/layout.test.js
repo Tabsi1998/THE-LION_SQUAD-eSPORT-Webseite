@@ -70,8 +70,8 @@ test("Seitenrahmen und Abstands-Reihe stehen im System", () => {
   for (const name of [".tls-container", ".tls-read", ".tls-section", "--tls-edge"]) {
     expect(css).toContain(name);
   }
-  const config = readFileSync(path.join(process.cwd(), "tailwind.config.js"), "utf8");
-  expect(config).toMatch(/'18': '4\.5rem'/);
+  // `18` (4,5 rem) kommt in Tailwind 4 aus dem Grundmaß (--spacing = 0,25 rem), nicht mehr aus der Einstellung.
+  expect(readFileSync(path.join(root, "index.css"), "utf8")).not.toMatch(/--spacing:/);
   // Kopfzeile und Inhalt teilen sich die Kante.
   expect(readFileSync(path.join(root, "components/tls/PublicLayout.jsx"), "utf8")).toContain("tls-header__row tls-container");
 });

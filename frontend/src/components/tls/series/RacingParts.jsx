@@ -70,7 +70,7 @@ export function DriverCell({ row, driver, onSelect, canOpen = false }) {
         {row.club_member && <span className="tls-standing-me">Verein</span>}
         {driver?.guest && <GuestBadge />}
       </span>
-      {driver?.team && <span className="mt-0.5 block tls-type-small leading-tight text-white/45 [overflow-wrap:anywhere]">{driver.team}</span>}
+      {driver?.team && <span className="mt-0.5 block tls-type-small leading-tight text-white/45 wrap-anywhere">{driver.team}</span>}
     </span>
   );
 }
@@ -129,7 +129,7 @@ export function RacingPoints({ row }) {
 function WhoLine({ label, tone, row, cell, onSelect, testId, showClub = false }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 tls-type-body" data-testid={testId}>
-      <span className={`shrink-0 sm:w-[10rem] tls-type-label ${tone}`}>{label}</span>
+      <span className={`shrink-0 sm:w-40 tls-type-label ${tone}`}>{label}</span>
       {" "}
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
         <DriverName row={row} onSelect={onSelect} canOpen />
@@ -150,7 +150,7 @@ function RoundSummary({ round, rows, publicKeys, onSelect, session = "" }) {
   const suffix = session ? ` · ${session}` : "";
   return (
     <>
-      {summary.winner && <WhoLine label={`Sieg${suffix}`} tone="text-[var(--tls-honor)]" row={summary.winner} onSelect={onSelect} testId="racing-round-winner" showClub />}
+      {summary.winner && <WhoLine label={`Sieg${suffix}`} tone="text-(--tls-honor)" row={summary.winner} onSelect={onSelect} testId="racing-round-winner" showClub />}
       {best && <WhoLine label={`Bester Vereinsfahrer${suffix}`} tone="text-brand" row={best.row} cell={best.cell} onSelect={onSelect} testId="racing-round-club" />}
     </>
   );
@@ -185,7 +185,7 @@ export function RacingCalendar({ rounds, rows, onSelect, publicKeys, hrefFor, ro
             const pictures = originalsOf(originals, weekend.rounds, { withSession: weekend.multi });
             const head = (
               <>
-                <span className={`min-w-12 shrink-0 whitespace-nowrap font-black tabular-nums ${weekend.kind === "final" ? "text-[var(--tls-honor)]" : "text-white/80"}`}>{roundLabel(round)}</span>
+                <span className={`min-w-12 shrink-0 whitespace-nowrap font-black tabular-nums ${weekend.kind === "final" ? "text-(--tls-honor)" : "text-white/80"}`}>{roundLabel(round)}</span>
                 <div className="min-w-0 flex-1">
                   <span className={`block tls-type-small tabular-nums ${weekend.state === "cancelled" ? "text-white/45" : "text-white"}`}>{weekend.multi ? roundWhen({ ...round, time: null }) : roundWhen(round)}</span>
                   {(weekend.title || weekend.venue || weekend.country_code) && (
@@ -205,7 +205,7 @@ export function RacingCalendar({ rounds, rows, onSelect, publicKeys, hrefFor, ro
                 <StateBadge state={weekend.state} />
                 {/* Chips und Sieger in voller Breite unter Tag und Ort - am Handy passen so zwei Chips in eine Zeile. */}
                 {(weekend.multi || scoredCount > 0 || pictures.length > 0) && (
-                  <div className="basis-full min-w-0 pl-[3.75rem]">
+                  <div className="basis-full min-w-0 pl-15">
                     {weekend.multi && <SessionChips rounds={weekend.rounds} showTime hrefFor={hrefFor} className="mt-2" />}
                     {scoredCount > 0 && (
                       <div className="mt-2 space-y-1">

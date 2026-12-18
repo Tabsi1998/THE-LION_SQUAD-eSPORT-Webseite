@@ -35,7 +35,7 @@ export function LeagueGamesView({ league }) {
               {game.map_image_url ? (
                 <LazyImg src={game.map_image_url} alt="" sizes="(min-width: 768px) 360px, 92vw" className="h-full w-full object-cover opacity-60" />
               ) : <span className="block h-full bg-white/5" />}
-              <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 to-transparent px-3 py-2">
+              <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/85 to-transparent px-3 py-2">
                 <span className="flex min-w-0 items-center gap-1.5 tls-type-label text-white/65">
                   {/* Modus-Symbol (#2266): Schnappschuss am Spiel, ohne Bild das neutrale Symbol. */}
                   {game.mode ? <ModeIcon src={game.mode_icon_url} size="xs" testId={`league-games-${game.position}-mode`} /> : null}
@@ -59,7 +59,7 @@ export function LeagueGamesView({ league }) {
                       {score !== undefined && score !== null && <span className="shrink-0 tls-type-num text-white/80">{score}</span>}
                     </div>
                     {series && !lineup.length ? null : (
-                      <p className="tls-type-small text-white/50 [overflow-wrap:anywhere]">
+                      <p className="tls-type-small text-white/50 wrap-anywhere">
                         {lineup.length ? lineup.map((person) => person.name).join(", ")
                           : missing.has(side.registration_id) ? <span className="text-warn">Aufstellung fehlt noch</span> : "–"}
                       </p>
@@ -69,7 +69,7 @@ export function LeagueGamesView({ league }) {
               })}
               {/* Zusatzfelder (C.3, #1617): wiederholt - den Grund bekommen nur die beiden Teams und die Leitung (#2268) -, zugesprochen. */}
               {game.status === "replayed" ? (
-                <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`league-games-${game.position}-replayed`}>{game.replay_reason ? `Wiederholt: ${game.replay_reason}` : "Map wiederholt"}</p>
+                <p className="tls-type-small text-white/60 wrap-anywhere" data-testid={`league-games-${game.position}-replayed`}>{game.replay_reason ? `Wiederholt: ${game.replay_reason}` : "Map wiederholt"}</p>
               ) : null}
               {game.decision === "awarded" ? (
                 <p className="tls-type-small text-warn" data-testid={`league-games-${game.position}-awarded`}>Zugesprochen von der Liga-Leitung</p>
@@ -99,7 +99,7 @@ function ParticipantsView({ league, missing }) {
           return (
             <div key={side.registration_id} className="min-w-0" data-testid={`league-participants-${side.registration_id}`}>
               <p className={`${nameWrapClass(side.name)} tls-type-small font-bold text-white`}><BreakableName>{side.name}</BreakableName></p>
-              <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]">
+              <p className="tls-type-small text-white/60 wrap-anywhere">
                 {people.length ? people.map((person) => person.name).join(", ")
                   : missing.has(side.registration_id) ? <span className="text-warn">Teilnehmerliste fehlt noch</span> : "–"}
               </p>
@@ -133,7 +133,7 @@ export function LeagueLobbyIds({ league }) {
                 <li key={player.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 tls-type-small">
                   <span className={`${nameWrapClass(player.name)} text-white/70`}><BreakableName>{player.name}</BreakableName></span>
                   {player.text ? (
-                    <span className="min-w-0 select-all font-mono text-white [overflow-wrap:anywhere]">{player.text}</span>
+                    <span className="min-w-0 select-all font-mono text-white wrap-anywhere">{player.text}</span>
                   ) : (
                     <span className="tls-type-small text-warn">{player.reason || `${label} fehlt`}</span>
                   )}
@@ -213,7 +213,7 @@ function ParticipantsAmendForm({ league, busy = false, onSave, onAskStaff = null
     if (!problem) await onSave({ lineup: list });
   };
   return (
-    <form onSubmit={save} className={`mt-5 space-y-3 rounded-sm border px-4 py-3 ${missing ? "border-warn/40 bg-warn/5" : "border-white/10 bg-white/[0.02]"}`} data-testid="league-lineup-amend" noValidate>
+    <form onSubmit={save} className={`mt-5 space-y-3 rounded-sm border px-4 py-3 ${missing ? "border-warn/40 bg-warn/5" : "border-white/10 bg-white/2"}`} data-testid="league-lineup-amend" noValidate>
       <p className="flex items-start gap-2 tls-type-small font-bold text-white">
         {missing && <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />}
         {missing ? "Das Ergebnis gilt. Bitte noch eintragen, wer bei euch gespielt hat." : "Teilnehmerliste ändern"}
@@ -248,7 +248,7 @@ function MapLineupAmendForm({ league, busy = false, onSave, onAskStaff = null })
     await onSave({ games: games.map((game) => ({ position: game.position, lineup: lineups[game.position] || [] })) });
   };
   return (
-    <form onSubmit={save} className={`mt-5 space-y-3 rounded-sm border px-4 py-3 ${missing ? "border-warn/40 bg-warn/5" : "border-white/10 bg-white/[0.02]"}`} data-testid="league-lineup-amend" noValidate>
+    <form onSubmit={save} className={`mt-5 space-y-3 rounded-sm border px-4 py-3 ${missing ? "border-warn/40 bg-warn/5" : "border-white/10 bg-white/2"}`} data-testid="league-lineup-amend" noValidate>
       <p className="flex items-start gap-2 tls-type-small font-bold text-white">
         {missing && <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />}
         {missing ? "Eure Aufstellung fehlt noch – bitte je Map nachtragen." : "Aufstellung ändern"}
@@ -308,7 +308,7 @@ function StaffParticipantsAmend({ league, busy = false, onSave }) {
     );
   }
   return (
-    <form onSubmit={save} className="mt-5 space-y-3 rounded-sm border border-white/10 bg-white/[0.02] px-4 py-3" data-testid="league-staff-amend" noValidate>
+    <form onSubmit={save} className="mt-5 space-y-3 rounded-sm border border-white/10 bg-white/2 px-4 py-3" data-testid="league-staff-amend" noValidate>
       <p className="tls-type-small font-bold text-white">Teilnehmerliste nachtragen (Liga-Leitung)</p>
       {league.lineup_overdue ? <p className="tls-type-small text-warn" data-testid="league-staff-amend-overdue">Die Frist ist vorbei, die Seite hat nicht nachgetragen. Das Ergebnis bleibt gültig.</p> : null}
       <div role="group" aria-label="Seite" className="grid grid-cols-2 gap-2">
@@ -378,7 +378,7 @@ function MapStaffLineupAmend({ league, busy = false, onSave }) {
     );
   }
   return (
-    <form onSubmit={save} className="mt-5 space-y-3 rounded-sm border border-white/10 bg-white/[0.02] px-4 py-3" data-testid="league-staff-amend" noValidate>
+    <form onSubmit={save} className="mt-5 space-y-3 rounded-sm border border-white/10 bg-white/2 px-4 py-3" data-testid="league-staff-amend" noValidate>
       <p className="tls-type-small font-bold text-white">Aufstellung nachtragen (Turnierleitung)</p>
       <div role="group" aria-label="Seite" className="grid grid-cols-2 gap-2">
         {sides.map((row) => (

@@ -469,7 +469,7 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
             {!usesDays && (
               <>
                 {/* Abgeleitete Zeit (#2636): die Felder sind die geplante Zeit - Speichern ändert sie, nicht die, die gerade gilt. */}
-                {timesNote ? <p className="tls-type-small text-warn break-words" role="note" data-testid="event-times-derived">{timesNote}</p> : null}
+                {timesNote ? <p className="tls-type-small text-warn wrap-break-word" role="note" data-testid="event-times-derived">{timesNote}</p> : null}
                 <TextField label={timesNote ? "Geplanter Start (gilt wieder, wenn alle Standorte stattfinden)" : "Start"} type="datetime-local" value={form.start_date} onChange={(v) => set("start_date", v)} testId="event-start" />
                 <TextField label={timesNote ? "Geplantes Ende" : "Ende"} type="datetime-local" value={form.end_date} onChange={(v) => set("end_date", v)} testId="event-end" />
                 {/* Online gibt es keinen Einlass (#2111, W3). */}

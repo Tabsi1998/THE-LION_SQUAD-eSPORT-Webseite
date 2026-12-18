@@ -63,7 +63,7 @@ export function SeasonRecomputeSheet({ season, onClose, onDone }) {
           <h3 id="recompute-done-manual" className="tls-type-label text-warn">Bitte von Hand prüfen ({done.manual.length})</h3>
           <ul className="space-y-1 text-white/80" data-testid="recompute-done-manual">
             {done.manual.map((row) => (
-              <li key={row.application_id} className="[overflow-wrap:anywhere]">
+              <li key={row.application_id} className="wrap-anywhere">
                 {row.display_name} – {row.why}{row.to_label ? ` · laut Endstand jetzt ${row.to_label}` : " · laut Endstand nicht mehr dabei"}
               </li>
             ))}
@@ -88,7 +88,7 @@ export function SeasonRecomputeSheet({ season, onClose, onDone }) {
             <div className="space-y-1 rounded-sm border border-warn/40 p-3" role="status" data-testid="recompute-capacity">
               <p className="flex gap-2 font-semibold text-warn"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span>Platzprüfung: Nicht jede Liga kommt mit ihren bisherigen Staffeln aus.</span></p>
               <ul className="space-y-0.5 text-white/75">
-                {data.capacity_hints.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}
+                {data.capacity_hints.map((text) => <li key={text} className="wrap-anywhere">{text}</li>)}
               </ul>
               <p className="text-white/60">Ein Hinweis, keine Sperre. Fehlende Staffeln legst du im Reiter „Anmeldung und Kader“ unter „Staffeln auslosen“ per Knopf an – oder du erhöhst die Staffelgröße.</p>
             </div>
@@ -100,7 +100,7 @@ export function SeasonRecomputeSheet({ season, onClose, onDone }) {
               <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#0A0A0A]" data-testid="recompute-changes">
                 {data.changes.map((change) => (
                   <li key={`${change.kind}-${change.squad_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2" data-testid={`recompute-change-${change.squad_id}`}>
-                    <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{change.display_name}</span>
+                    <span className="min-w-0 font-semibold text-white wrap-anywhere">{change.display_name}</span>
                     <span className={`tls-type-label ${change.kind === "revoked" ? "text-warn" : "text-brand"}`}>{KIND_TEXT[change.kind]}</span>
                     <span className="tls-type-small text-white/60">{changeLine(change)}</span>
                   </li>
@@ -114,7 +114,7 @@ export function SeasonRecomputeSheet({ season, onClose, onDone }) {
               <p className="tls-type-small text-white/60">Diese Teams sind schon zugeteilt oder abgemeldet – die Berechnung lässt sie, wie sie sind.</p>
               <ul className="space-y-1 text-white/80" data-testid="recompute-manual">
                 {data.manual.map((row) => (
-                  <li key={row.application_id} className="[overflow-wrap:anywhere]">
+                  <li key={row.application_id} className="wrap-anywhere">
                     {row.display_name} – {row.why}{row.to_label ? ` · laut Endstand jetzt ${row.to_label}` : " · laut Endstand nicht mehr dabei"}
                   </li>
                 ))}

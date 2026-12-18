@@ -48,7 +48,7 @@ export function SeasonRulesTab({ seasonId, season, canSeason, canRules, rulesVie
         {!hasRules && legacy ? (
           <details className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid="season-rules-legacy">
             <summary className="cursor-pointer tls-type-small font-bold text-white/60">Alter Regeltext (gilt bis zum ersten Regelwerk)</summary>
-            <pre className="mt-3 whitespace-pre-wrap break-words font-sans tls-type-small text-white/75">{legacy}</pre>
+            <pre className="mt-3 whitespace-pre-wrap wrap-break-word font-sans tls-type-small text-white/75">{legacy}</pre>
           </details>
         ) : null}
       </FormSection>

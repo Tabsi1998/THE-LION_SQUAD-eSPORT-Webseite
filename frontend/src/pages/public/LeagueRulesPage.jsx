@@ -131,7 +131,7 @@ function ConsentHint({ consent, seasonId, onDone }) {
           <ul className="mt-3 space-y-2">
             {open.map((row) => (
               <li key={row.squad_id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 break-words text-white">{row.squad_name}</span>
+                <span className="min-w-0 wrap-break-word text-white">{row.squad_name}</span>
                 <button type="button" disabled={busy === row.squad_id} onClick={() => agree(row.squad_id)} data-testid={`rules-consent-agree-${row.squad_id}`}
                   className="tls-btn tls-btn--primary rounded-sm px-3 py-2 tls-type-label disabled:opacity-50">
                   {busy === row.squad_id ? "Speichere …" : "Zustimmen"}
@@ -278,7 +278,7 @@ export default function LeagueRulesPage() {
         {/* Navigation der Season (#2268): Übersicht · Spieltage · Teams · Regelwerk. */}
         {season ? <SeasonNav leagueSlug={league.slug} seasonSlug={season.slug} className="mb-8" /> : null}
         <header className="mb-8 max-w-[72ch]">
-          <h1 className="tls-type-title leading-tight [overflow-wrap:anywhere] [text-wrap:balance]">{version?.title || "Regeln"}</h1>
+          <h1 className="tls-type-title leading-tight wrap-anywhere text-balance">{version?.title || "Regeln"}</h1>
           <p className="mt-2 text-white/75">{name}</p>
           {version ? (
             <p className="mt-3 tls-type-small text-white/75" data-testid="rules-meta">
@@ -341,7 +341,7 @@ export default function LeagueRulesPage() {
               {comparison && compareParam ? (
                 <RulesComparison sections={comparison.sections}>
                   <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                    <h2 ref={compareTitleRef} tabIndex={-1} data-testid="rules-compare-title" className="tls-type-section outline-none scroll-mt-24">{comparison.base.label} und {comparison.target.label}</h2>
+                    <h2 ref={compareTitleRef} tabIndex={-1} data-testid="rules-compare-title" className="tls-type-section outline-hidden scroll-mt-24">{comparison.base.label} und {comparison.target.label}</h2>
                     <button type="button" className={QUIET_BUTTON} onClick={() => setParam("vergleich", null)}>Zurück zum Text</button>
                   </div>
                 </RulesComparison>

@@ -55,21 +55,21 @@ function Notes({ row }) {
     <>
       {row.problems?.length ? (
         <ul className="mt-2 space-y-1 tls-type-small text-warn" data-testid={`application-problems-${row.id}`}>
-          {row.problems.map((text) => <li key={text} className="flex gap-2 [overflow-wrap:anywhere]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span>{text}</span></li>)}
+          {row.problems.map((text) => <li key={text} className="flex gap-2 wrap-anywhere"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span>{text}</span></li>)}
         </ul>
       ) : null}
       {/* Offene Punkte (#2313): fehlende Angaben halten nichts auf - Zulassen geht, gesperrt wird beim Check-in. */}
       {row.warnings?.length || row.shortfall ? (
-        <div className="mt-2 rounded-sm border border-white/10 bg-white/[0.03] p-2" data-testid={`application-open-points-${row.id}`}>
+        <div className="mt-2 rounded-sm border border-white/10 bg-white/3 p-2" data-testid={`application-open-points-${row.id}`}>
           <p className="tls-type-label text-white/70">
             Offene Punkte{row.warnings?.length ? ` · ${row.warnings.length} Spieler` : ""}
           </p>
-          {row.shortfall ? <p className="mt-1 tls-type-small text-white/85 [overflow-wrap:anywhere]">{row.shortfall}</p> : null}
-          {row.warnings?.length ? <ul className="mt-1 space-y-0.5 tls-type-small text-white/65">{row.warnings.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}</ul> : null}
+          {row.shortfall ? <p className="mt-1 tls-type-small text-white/85 wrap-anywhere">{row.shortfall}</p> : null}
+          {row.warnings?.length ? <ul className="mt-1 space-y-0.5 tls-type-small text-white/65">{row.warnings.map((text) => <li key={text} className="wrap-anywhere">{text}</li>)}</ul> : null}
           <p className="mt-1 tls-type-small text-white/50">{isPerson(row) ? "Zulassen geht trotzdem. Solange etwas offen ist, kann der Spieler nicht einchecken; er wird erinnert." : "Zulassen geht trotzdem. Wer etwas offen hat, kann nicht einchecken und nicht aufgestellt werden; das Team wird erinnert."}</p>
         </div>
       ) : null}
-      {row.shared_with?.length ? <p className="mt-2 tls-type-small text-white/60 [overflow-wrap:anywhere]">Gleiche Spieler stehen auch im Antrag von: {row.shared_with.join(", ")}.</p> : null}
+      {row.shared_with?.length ? <p className="mt-2 tls-type-small text-white/60 wrap-anywhere">Gleiche Spieler stehen auch im Antrag von: {row.shared_with.join(", ")}.</p> : null}
     </>
   );
 }
@@ -174,7 +174,7 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
   return (
     <li className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid={`application-${row.id}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
+        <span className="min-w-0 font-semibold text-white wrap-anywhere">{row.display_name}</span>
         <ApplicationStateBadge state={row.status} />
         {row.guest_badge ? <GuestBadge badge={row.guest_badge} testId={`application-guest-mark-${row.id}`} /> : null}
       </div>
@@ -184,7 +184,7 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
           onConflictReason={hasRowActions(row) ? null : setConflictReason} />
       ) : null}
       {row.carry_over ? (
-        <p className="mt-1 tls-type-small text-white/85 [overflow-wrap:anywhere]" data-testid={`application-carry-${row.id}`}>{carryLine(row.carry_over)}</p>
+        <p className="mt-1 tls-type-small text-white/85 wrap-anywhere" data-testid={`application-carry-${row.id}`}>{carryLine(row.carry_over)}</p>
       ) : null}
       {/* Startrecht (#1627, F.2a): Zugeteilt wird erst nach der Zusage - der Stand steht hier, die Übersicht unter „Startrechte“. */}
       {row.carry_over?.start_right && row.status === "accepted" && !row.assignment ? (
@@ -193,7 +193,7 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
           {row.carry_over.start_right.state === "offered" ? ` bis ${untilText(row.carry_over.start_right.accept_until)} – zuteilen geht nach der Zusage` : ""}
         </p>
       ) : null}
-      <p className="mt-1 tls-type-small text-white/60 [overflow-wrap:anywhere]">
+      <p className="mt-1 tls-type-small text-white/60 wrap-anywhere">
         {isPerson(row) ? (row.carry_over ? `Übernommen ${when(row.submitted_at)} · spielt als Spieler für sich selbst` : `Eingereicht ${when(row.submitted_at)} · meldet sich selbst als Spieler an`)
           : <>{row.carry_over ? "Übernommen" : "Eingereicht"} {when(row.submitted_at)} {row.carry_over ? "" : `von ${row.applied_by_name} `}· {row.member_count} Spieler · Captain {row.captain_name || "fehlt"}{row.vice_name ? ` · Vertreter ${row.vice_name}` : ""}</>}
       </p>
@@ -212,7 +212,7 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
       {row.auto_accepted ? <p className="mt-1 tls-type-small text-white/60" data-testid={`application-auto-${row.id}`}>Automatisch angenommen{row.decided_at ? ` ${when(row.decided_at)}` : ""}.</p> : null}
       {/* Warum die Season nicht annehmen bzw. zuteilen konnte (#2348): Staffel voll oder gesperrt, Geschwister-Co-Team, Fehler. */}
       {row.auto_problem ? (
-        <p className="mt-1 tls-type-small text-warn [overflow-wrap:anywhere]" data-testid={`application-auto-problem-${row.id}`}>
+        <p className="mt-1 tls-type-small text-warn wrap-anywhere" data-testid={`application-auto-problem-${row.id}`}>
           {row.status === "accepted" ? "Nicht automatisch zugeteilt" : "Nicht automatisch angenommen"}: {row.auto_problem}
         </p>
       ) : null}
@@ -222,13 +222,13 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Team der Leitung – automatisch angenommen
         </p>
       ) : null}
-      {row.decision_reason ? <p className="mt-1 tls-type-small text-white/75 [overflow-wrap:anywhere]">Grund: {row.decision_reason}{row.decided_by_name ? ` (${row.decided_by_name})` : ""}</p> : null}
+      {row.decision_reason ? <p className="mt-1 tls-type-small text-white/75 wrap-anywhere">Grund: {row.decision_reason}{row.decided_by_name ? ` (${row.decided_by_name})` : ""}</p> : null}
       <Notes row={row} />
       <RowActions row={row} options={options} busy={busy} act={act} superadmin={superadmin} conflictReason={conflictReason} setConflictReason={setConflictReason} />
       {row.history?.length > 1 ? (
         <details className="mt-2 tls-type-small text-white/55">
           <summary className="cursor-pointer">Verlauf</summary>
-          <ul className="mt-1 space-y-0.5">{row.history.map((step, index) => <li key={index} className="[overflow-wrap:anywhere]">{historyLine(step)}</li>)}</ul>
+          <ul className="mt-1 space-y-0.5">{row.history.map((step, index) => <li key={index} className="wrap-anywhere">{historyLine(step)}</li>)}</ul>
         </details>
       ) : null}
     </li>

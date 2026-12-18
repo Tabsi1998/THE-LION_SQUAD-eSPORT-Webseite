@@ -305,7 +305,7 @@ export function TeamsPanel() {
                 {activeTeam.banner_url && (
                   <div className="relative -mx-5 -mt-5 mb-5 h-32 overflow-hidden border-b border-white/10">
                     <img src={resolveMediaUrl(activeTeam.banner_url)} alt="" className="w-full h-full object-cover opacity-80" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#121212] to-transparent" />
+                    <div className="absolute inset-0 bg-linear-to-t from-[#121212] to-transparent" />
                   </div>
                 )}
                 <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -347,7 +347,7 @@ export function TeamsPanel() {
                         <p className="tls-type-small text-white/55 mt-1" data-testid={`team-squad-locked-${squad.id}`}>Spielt in einer laufenden Staffel: Kader und Rollen ändern jetzt nur die Teamleitung und die Liga-Leitung.</p>
                       ) : null}
                       {squad.description && <p className="tls-type-body text-white/55 mt-2">{squad.description}</p>}
-                      <p className="tls-type-small text-white/55 mt-2 break-words" data-testid={`team-squad-roles-${squad.id}`}>{rolesSummary(squad, squad.members)}</p>
+                      <p className="tls-type-small text-white/55 mt-2 wrap-break-word" data-testid={`team-squad-roles-${squad.id}`}>{rolesSummary(squad, squad.members)}</p>
                       {roleOf(squad, myId) ? (
                         <button type="button" onClick={() => resignRole(squad, roleOf(squad, myId))} data-testid={`team-squad-resign-${squad.id}`}
                           className="tls-btn tls-btn--quiet mt-2 min-h-[44px] px-3 py-2 rounded-sm tls-type-label">
@@ -379,7 +379,7 @@ export function TeamsPanel() {
       )}
 
       {editing && activeTeam && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs p-4 overflow-y-auto">
           <form onSubmit={saveSquad} className="bg-[#121212] border border-white/10 rounded-sm w-full max-w-2xl mx-auto my-8">
             <div className="p-5 border-b border-white/10">
               <h3 className="tls-type-section">{editing.id ? "Co-Team bearbeiten" : "Co-Team erstellen"}</h3>

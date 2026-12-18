@@ -133,28 +133,28 @@ export function DiscordMessagePreview({ embed, content = "", buttons = [], botNa
             <span className="bg-[#5865F2] text-white tls-type-small font-bold px-1 rounded-sm leading-4">APP</span>
             <span className="tls-type-small text-[#949BA4]">{time}</span>
           </div>
-          {content && <div className="mt-0.5 break-words" data-testid={`${testId}-content`}>{renderDiscordText(content, { roles, mentions: true })}</div>}
+          {content && <div className="mt-0.5 wrap-break-word" data-testid={`${testId}-content`}>{renderDiscordText(content, { roles, mentions: true })}</div>}
           {embed && (
             <div className="mt-1 max-w-[520px] bg-[#2B2D31] rounded border-l-4 p-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4" style={{ borderLeftColor: embedColor(embed?.color) }} data-testid={embedTestId || `${testId}-embed`}>
               <div className="min-w-0">
                 {author && (
                   <div className="flex items-center gap-2 tls-type-small font-semibold text-white" data-testid={`${testId}-author`}>
                     {author.icon_url && <img src={author.icon_url} alt="" className="w-6 h-6 rounded-full object-cover" />}
-                    {author.url ? <a href={author.url} target="_blank" rel="noreferrer" className="hover:underline break-words">{author.name}</a> : <span className="break-words">{author.name}</span>}
+                    {author.url ? <a href={author.url} target="_blank" rel="noreferrer" className="hover:underline wrap-break-word">{author.name}</a> : <span className="wrap-break-word">{author.name}</span>}
                   </div>
                 )}
                 {embed?.title && (
                   embed.url
-                    ? <a href={embed.url} target="_blank" rel="noreferrer" className={`block font-semibold text-[#00A8FC] hover:underline break-words ${author ? "mt-1" : ""}`}>{withEmojis(embed.title)}</a>
-                    : <div className={`font-semibold text-white break-words ${author ? "mt-1" : ""}`}>{withEmojis(embed.title)}</div>
+                    ? <a href={embed.url} target="_blank" rel="noreferrer" className={`block font-semibold text-[#00A8FC] hover:underline wrap-break-word ${author ? "mt-1" : ""}`}>{withEmojis(embed.title)}</a>
+                    : <div className={`font-semibold text-white wrap-break-word ${author ? "mt-1" : ""}`}>{withEmojis(embed.title)}</div>
                 )}
-                {embed?.description && <div className="mt-1 tls-type-small break-words">{renderDiscordText(embed.description, { roles })}</div>}
+                {embed?.description && <div className="mt-1 tls-type-small wrap-break-word">{renderDiscordText(embed.description, { roles })}</div>}
                 {fields.length > 0 && (
                   <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {fields.map((field, index) => (
                       <div key={`${field.name}-${index}`} className={field.inline === false ? "sm:col-span-3" : ""}>
                         <div className="tls-type-small font-semibold text-white">{withEmojis(field.name)}</div>
-                        <div className="tls-type-small break-words">{renderDiscordText(field.value, { roles })}</div>
+                        <div className="tls-type-small wrap-break-word">{renderDiscordText(field.value, { roles })}</div>
                       </div>
                     ))}
                   </div>

@@ -23,7 +23,7 @@ function TeamRow({ team }) {
     <li className="flex min-w-0 items-start gap-2 py-1.5 tls-type-small" data-testid={`successor-team-${team.squad_id || team.entry}`}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${MOVE_CLASS[team.movement] || ""}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-white [overflow-wrap:anywhere]">{team.display_name}</span>
+        <span className="block font-semibold text-white wrap-anywhere">{team.display_name}</span>
         <span className="block tls-type-small text-white/55">{movementText(team)} · {teamFrom(team)}</span>
         {/* Solo-Liga (#1629, P4): ein gesperrtes Konto wird übernommen, handelt aber nicht - die Leitung sieht es vorab. */}
         {team.blocked ? <span className="block tls-type-small font-semibold text-warn" data-testid={`successor-blocked-${team.entry}`}>Konto gesperrt – kann nicht zusagen oder abmelden</span> : null}
@@ -37,7 +37,7 @@ function SeatLine({ capacity, level }) {
   if (!capacity?.text) return null;
   const Icon = capacity.fits ? CircleCheck : CircleAlert;
   return (
-    <p className={`mt-2 flex gap-2 tls-type-small [overflow-wrap:anywhere] ${capacity.fits ? "text-white/65" : "text-warn"}`} data-testid={`successor-seats-${level}`} data-fits={capacity.fits ? "yes" : "no"}>
+    <p className={`mt-2 flex gap-2 tls-type-small wrap-anywhere ${capacity.fits ? "text-white/65" : "text-warn"}`} data-testid={`successor-seats-${level}`} data-fits={capacity.fits ? "yes" : "no"}>
       <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${capacity.fits ? "text-ok" : ""}`} aria-hidden="true" />
       <span><span className="sr-only">{capacity.fits ? "Passt: " : "Passt nicht: "}</span>{capacity.text}</span>
     </p>
@@ -168,7 +168,7 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated, solo = false 
             <div className="grid gap-3 md:grid-cols-2">
               {data.divisions.map((division) => (
                 <div key={division.level} className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid={`successor-division-${division.level}`}>
-                  <h4 className="font-bold text-white [overflow-wrap:anywhere]">{division.label}</h4>
+                  <h4 className="font-bold text-white wrap-anywhere">{division.label}</h4>
                   <p className="tls-type-small text-white/50">{division.zones_label}</p>
                   <SeatLine capacity={division.capacity} level={division.level} />
                   {division.teams.length ? (
@@ -185,7 +185,7 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated, solo = false 
               <h3 id="successor-dropped" className="tls-type-label text-white/50">Nicht dabei ({data.dropped.length})</h3>
               <ul className="space-y-1 tls-type-small text-white/70" data-testid="successor-dropped">
                 {data.dropped.map((team) => (
-                  <li key={team.registration_id} className="[overflow-wrap:anywhere]">{team.display_name} – {team.reason} ({teamFrom(team)})</li>
+                  <li key={team.registration_id} className="wrap-anywhere">{team.display_name} – {team.reason} ({teamFrom(team)})</li>
                 ))}
               </ul>
             </section>

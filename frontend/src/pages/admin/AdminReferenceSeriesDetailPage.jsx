@@ -170,7 +170,7 @@ export default function AdminReferenceSeriesDetailPage() {
             </p>
           )}
           {frozen && (
-            <p className="mb-4 border border-white/15 bg-white/[0.03] rounded-sm px-4 py-3 tls-type-small text-white/75" data-testid="series-detail-frozen">
+            <p className="mb-4 border border-white/15 bg-white/3 rounded-sm px-4 py-3 tls-type-small text-white/75" data-testid="series-detail-frozen">
               Die Team-Liga ist ausgebaut. Diese Saison ist eingefroren: Termine, Ergebnisse und Teilnehmer ändert hier niemand mehr.
               {movedTo ? <> Das Ergebnis steht in der <Link to={`/references/${movedTo}`} data-testid="series-detail-frozen-link" className="text-brand hover:text-white underline-offset-2 hover:underline">Referenz</Link>.</> : " Das Ergebnis gehört in die Referenz."}
             </p>

@@ -108,11 +108,11 @@ function ModeGroup({ mode, label, icon, iconChanged = false, library, selected, 
                 {on ? (
                   <span className="flex shrink-0 items-center">
                     <button type="button" disabled={disabled || position === 0} onClick={() => onMove(mode, item.id, -1)} aria-label={`${item.name} in ${name} nach oben`}
-                      className="p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
+                      className="p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
                       <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button type="button" disabled={disabled || position === selected.length - 1} onClick={() => onMove(mode, item.id, 1)} aria-label={`${item.name} in ${name} nach unten`}
-                      className="p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
+                      className="p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
                       <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </span>
@@ -236,7 +236,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
         </p>
       ) : null}
       {outdated.length ? (
-        <p role="status" className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-outdated`}>
+        <p role="status" className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-outdated`}>
           Seit dem Speichern in der Bibliothek geändert: {outdated.map((item) => item.name).join(", ")}. Gespeichert bleibt der alte Stand, bis du neu speicherst.
         </p>
       ) : null}
@@ -251,12 +251,12 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
         </p>
       ) : null}
       {game && hiddenInactive.length ? (
-        <p role="status" className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-inactive`}>
+        <p role="status" className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-inactive`}>
           Inaktiv und hier nicht zur Wahl: {hiddenInactive.map((mode) => `„${mode.label || mode.mode}“`).join(", ")}. Wieder aktivieren <ModesPlace game={game} libraryLink={libraryLink} />.
         </p>
       ) : null}
       {game && withoutMode.length ? (
-        <p role="status" className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-without-mode`}>
+        <p role="status" className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-without-mode`}>
           {withoutMode.length === 1 ? "1 Map hat" : `${withoutMode.length} Maps haben`} noch keinen Modus und {withoutMode.length === 1 ? "steht" : "stehen"} hier nicht zur Wahl.
           {libraryLink ? <> <Link to={gamePageUrl(game.id, "maps")} className="text-brand hover:text-white underline-offset-2 hover:underline">Zuordnen</Link></> : " Zuordnen auf der Spielseite im Reiter Maps."}
         </p>
@@ -272,7 +272,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
             </button>
             {sources.length ? (
               <select value="" disabled={disabled || noModeLeft} onChange={(event) => copyFrom(event.target.value)} data-testid={`${testId}-copy`} aria-label="Pool übernehmen von"
-                className="bg-[#0A0A0A] border border-white/10 focus:border-brand px-2 py-1.5 rounded-sm text-xs text-white focus:outline-none">
+                className="bg-[#0A0A0A] border border-white/10 focus:border-brand px-2 py-1.5 rounded-sm text-xs text-white focus:outline-hidden">
                 <option value="">Übernehmen von …</option>
                 {sources.map((source) => <option key={source.key} value={source.key}>{source.label}</option>)}
               </select>
@@ -292,7 +292,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
                   const on = picked.includes(key);
                   const maps = (rawSelection[key] || []).length;
                   return (
-                    <label key={key} className={`inline-flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65"}`}>
+                    <label key={key} className={`inline-flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small focus-within:outline-solid focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65"}`}>
                       <input type="checkbox" checked={on} disabled={disabled} onChange={() => togglePicked(key)} className="accent-brand" data-testid={`${testId}-pick-${key}`} />
                       <ModeIcon src={icon} size="xs" testId={`${testId}-pick-${key}-icon`} />
                       {renderModeLabel ? renderModeLabel(mode, label || mode) : (label || mode)}

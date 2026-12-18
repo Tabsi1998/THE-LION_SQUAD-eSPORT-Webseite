@@ -101,7 +101,7 @@ export function EventProgramPanel({ eventId, program, failed, reload, onEmbed })
               <li key={`${kind}-${item.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5" data-testid={`event-program-item-${item.id}`}>
                 <Icon className="w-4 h-4 text-[#9F7AEA] shrink-0" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <Link to={KIND[kind].edit(item.id)} className="font-semibold tls-type-small hover:underline break-words">{item.title || "Ohne Titel"}</Link>
+                  <Link to={KIND[kind].edit(item.id)} className="font-semibold tls-type-small hover:underline wrap-break-word">{item.title || "Ohne Titel"}</Link>
                   <div className="tls-type-small text-white/45">{[KIND[kind].label, item.start_date ? formatWhen(item.start_date, { time: false }) : ""].filter(Boolean).join(" · ")}</div>
                   {/* Nach einer Verschiebung (#2127, EV4): der Termin bleibt, aber er passt nicht mehr zum Event. */}
                   {item.outside && (

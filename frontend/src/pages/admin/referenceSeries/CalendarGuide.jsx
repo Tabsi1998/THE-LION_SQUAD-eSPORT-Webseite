@@ -40,7 +40,7 @@ export function GuideSteps({ steps }) {
           <span aria-hidden="true" className={`tls-guide-step__mark mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full tls-type-small font-black ${step.done ? "bg-ok/15 text-ok" : "bg-brand/20 text-brand"}`}>
             {step.done ? <Check className="h-3 w-3" /> : index + 1}
           </span>
-          <span className="min-w-0 [overflow-wrap:anywhere]">
+          <span className="min-w-0 wrap-anywhere">
             {step.text}
             {step.done && <span className="sr-only"> – erledigt</span>}
           </span>
@@ -50,7 +50,7 @@ export function GuideSteps({ steps }) {
   );
 }
 
-const SMALL_INPUT = `${INPUT_CLASS} !py-1.5 tls-type-small`;
+const SMALL_INPUT = `${INPUT_CLASS} py-1.5! tls-type-small`;
 
 /** Vorschläge der Reihe nach: der nächste Standard-Wochentag nach dem letzten Termin mit Datum, dann je eine Woche. */
 export function suggestDays(rounds, open, weekday, today) {
@@ -112,7 +112,7 @@ export function DatesSheet({ series, rounds, today, version, profile, onClose, o
           const value = values[round.id] || { day: "", time: "" };
           return (
             <li key={round.id} className="tls-dates-row py-2 grid grid-cols-[4rem_minmax(0,1fr)] sm:grid-cols-[4rem_minmax(0,1fr)_7rem] items-center gap-x-2 gap-y-1" style={{ "--tls-row-i": index }} data-testid="dates-row">
-              <span className="tls-type-small tls-type-num text-white/80 [overflow-wrap:anywhere]">{roundLabel(round)}</span>
+              <span className="tls-type-small tls-type-num text-white/80 wrap-anywhere">{roundLabel(round)}</span>
               <input type="date" aria-label={`Tag ${one} ${roundLabel(round)}`} value={value.day} onChange={(event) => set(round.id, "day", event.target.value)} data-testid="dates-day" className={SMALL_INPUT} />
               <input type="time" aria-label={`Uhrzeit ${one} ${roundLabel(round)}`} value={value.time} placeholder={round.time || ""} onChange={(event) => set(round.id, "time", event.target.value)} data-testid="dates-time" className={`${SMALL_INPUT} col-start-2 sm:col-start-auto`} />
               {suggestion && !value.day && (

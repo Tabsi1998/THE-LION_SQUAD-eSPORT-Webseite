@@ -79,7 +79,7 @@ function SeedList({ seeds, testId }) {
         <li key={row.seed} className="flex items-center gap-3 px-3 py-2">
           <span className="w-6 shrink-0 text-right tls-type-card tls-type-num text-white">{row.seed}</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
+            <span className="block font-semibold text-white wrap-anywhere">{row.display_name}</span>
             <span className="block tls-type-small text-white/60">{[seedOrigin(row), first.get(row.staffel) === row.seed ? tieText(row) : ""].filter(Boolean).join(" · ")}</span>
           </span>
         </li>
@@ -94,7 +94,7 @@ function PairSide({ entry }) {
   return (
     <p className="flex items-center gap-2 px-3 py-2 tls-type-small">
       <span className="w-5 shrink-0 text-right tls-type-num text-white/60">{entry.seed}</span>
-      <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{entry.display_name}</span>
+      <span className="min-w-0 font-semibold text-white wrap-anywhere">{entry.display_name}</span>
     </p>
   );
 }
@@ -216,11 +216,11 @@ function Relegation({ row, data, onSheet }) {
           {part.pairs.map((pair) => (
             <li key={`${pair.upper.display_name}-${pair.lower.display_name}`} className="grid gap-1 px-3 py-2 sm:grid-cols-2">
               <span className="min-w-0">
-                <span className="block font-semibold text-white [overflow-wrap:anywhere]">{pair.upper.display_name}</span>
+                <span className="block font-semibold text-white wrap-anywhere">{pair.upper.display_name}</span>
                 <span className="block tls-type-small text-white/60">{row.label} · {seedOrigin(pair.upper)} · Heim</span>
               </span>
               <span className="min-w-0">
-                <span className="block font-semibold text-white [overflow-wrap:anywhere]">{pair.lower.display_name}</span>
+                <span className="block font-semibold text-white wrap-anywhere">{pair.lower.display_name}</span>
                 <span className="block tls-type-small text-white/60">{part.lower_label} · {seedOrigin(pair.lower)}</span>
               </span>
             </li>

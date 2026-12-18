@@ -78,7 +78,7 @@ export function UploadEventsPanel({ events, loading, onRefresh }) {
               <span>{event.duration_ms != null ? `${event.duration_ms} ms` : "-"}</span>
             </div>
             {event.detail && (
-              <div className="mt-2 rounded-sm border border-white/10 bg-black/20 px-2 py-1.5 tls-type-small text-white/65 break-words">
+              <div className="mt-2 rounded-sm border border-white/10 bg-black/20 px-2 py-1.5 tls-type-small text-white/65 wrap-break-word">
                 {event.detail}
               </div>
             )}

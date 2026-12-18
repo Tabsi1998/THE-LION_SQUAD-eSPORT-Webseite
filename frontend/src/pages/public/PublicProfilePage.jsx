@@ -596,12 +596,12 @@ export default function PublicProfilePage() {
           {profile.banner_url ? (
             <img src={resolveMediaUrl(profile.banner_url)} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_30%]" />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-brand/30 via-[#0A0A0A] to-brand/15">
+            <div className="absolute inset-0 bg-linear-to-br from-brand/30 via-[#0A0A0A] to-brand/15">
               <div className="absolute -top-10 left-1/4 w-[420px] h-[420px] rounded-full bg-brand blur-[160px] opacity-20" />
               <div className="absolute -bottom-20 right-1/4 w-[360px] h-[360px] rounded-full bg-brand blur-[160px] opacity-10" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/35 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-[#0A0A0A] via-[#0A0A0A]/35 to-transparent" />
           {/* Auszeichnung als Profilbanner (#230): das gewählte Banner liegt rechts unten im Bannerbereich. */}
           {profile.featured_award && (
             <div className="absolute inset-x-0 bottom-3 sm:bottom-5">
@@ -625,7 +625,7 @@ export default function PublicProfilePage() {
                 {profile.avatar_url ? (
                   <img src={resolveMediaUrl(profile.avatar_url)} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-hero tls-type-num text-brand">
+                  <div className="w-full h-full bg-linear-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-hero tls-type-num text-brand">
                     {(displayName || "?").slice(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -743,7 +743,7 @@ export default function PublicProfilePage() {
       </header>
 
       {/* Reiter */}
-      <div className="border-b border-white/10 sticky top-0 bg-[#0A0A0A]/95 backdrop-blur-sm z-20">
+      <div className="border-b border-white/10 sticky top-0 bg-[#0A0A0A]/95 backdrop-blur-xs z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 tls-swipe pb-0">
           {tabs.map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} data-testid={`profile-tab-${k}`}
@@ -1121,7 +1121,7 @@ function HighlightCard({ item }) {
   const body = (
     <div
       data-testid={`profile-highlight-${item.id}`}
-      className="relative overflow-hidden border rounded-sm bg-[#121212] p-4 h-full transition hover:bg-white/[0.03]"
+      className="relative overflow-hidden border rounded-sm bg-[#121212] p-4 h-full transition hover:bg-white/3"
       style={{ borderColor: `${tone.color}55`, boxShadow: `inset 3px 0 0 ${tone.color}` }}
     >
       <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-3xl opacity-20 pointer-events-none" style={{ backgroundColor: tone.color }} />
@@ -1131,9 +1131,9 @@ function HighlightCard({ item }) {
             <span className="tls-type-label" style={{ color: tone.color }}>{tone.label} · {referenceKindLabel(item.kind)}</span>
             {item.internal ? <InternalTag testId={`internal-tag-highlight-${item.id}`} /> : null}
           </div>
-          <div className="mt-1 tls-type-card leading-tight break-words">{item.title || "Referenz"}</div>
+          <div className="mt-1 tls-type-card leading-tight wrap-break-word">{item.title || "Referenz"}</div>
           <div className="mt-1 tls-type-small text-white/50 flex flex-wrap gap-x-2 gap-y-0.5">
-            {item.subtitle && <span className="break-words">{item.subtitle}</span>}
+            {item.subtitle && <span className="wrap-break-word">{item.subtitle}</span>}
             {date && <span>{date}</span>}
             {item.time_str && <span className="tabular-nums text-white/70">{showLapTime(item.time_str)}</span>}
           </div>
@@ -1174,7 +1174,7 @@ function AccountRow({ entry }) {
   const verifiedTitle = entry.since ? `verifiziert · verknüpft seit ${entry.since}` : "verifiziert";
   const inner = (
     <>
-      <span className={`w-10 h-10 shrink-0 rounded-sm flex items-center justify-center border-2 text-[var(--social-color)] bg-black/40 ${entry.verified ? "border-[var(--social-color)]" : "border-[var(--social-color)]/40"}`}>
+      <span className={`w-10 h-10 shrink-0 rounded-sm flex items-center justify-center border-2 text-(--social-color) bg-black/40 ${entry.verified ? "border-(--social-color)" : "border-(--social-color)/40"}`}>
         <SocialIcon kind={entry.key} className="w-5 h-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -1187,7 +1187,7 @@ function AccountRow({ entry }) {
       {entry.url ? <ExternalLink className="w-4 h-4 text-quiet shrink-0" aria-hidden="true" /> : <Copy className="w-4 h-4 text-quiet shrink-0" aria-hidden="true" />}
     </>
   );
-  const className = `flex items-center gap-3 border rounded-sm px-3 py-2.5 bg-[#0A0A0A] transition text-left w-full min-w-0 ${entry.verified ? "border-[var(--social-color)]/60" : "border-white/10 hover:border-[var(--social-color)]/50"}`;
+  const className = `flex items-center gap-3 border rounded-sm px-3 py-2.5 bg-[#0A0A0A] transition text-left w-full min-w-0 ${entry.verified ? "border-(--social-color)/60" : "border-white/10 hover:border-(--social-color)/50"}`;
   const style = { "--social-color": entry.color };
   if (entry.url) {
     return <a href={entry.url} target="_blank" rel="noopener noreferrer" title={`${entry.label} öffnen`} data-testid={`profile-account-${entry.key}`} className={className} style={style}>{inner}</a>;
@@ -1232,7 +1232,7 @@ function AboutCard({ profile, joinedDate }) {
   return (
     <Surface as="section" className="p-4" data-testid="public-profile-info">
       <h2 className="tls-type-section flex items-center gap-2">
-        <Info className="w-4 h-4 text-brand shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Über {profile.display_name || profile.username}</span>
+        <Info className="w-4 h-4 text-brand shrink-0" /> <span className="min-w-0 wrap-anywhere">Über {profile.display_name || profile.username}</span>
       </h2>
       <dl className="mt-3 space-y-2">
         {rows.map((row) => (
@@ -1242,7 +1242,7 @@ function AboutCard({ profile, joinedDate }) {
             </span>
             <div className="min-w-0">
               <dt className="tls-type-label text-quiet">{row.label}</dt>
-              <dd className="tls-type-small text-white/90 break-words">{row.value}</dd>
+              <dd className="tls-type-small text-white/90 wrap-break-word">{row.value}</dd>
             </div>
           </div>
         ))}
@@ -1277,7 +1277,7 @@ function SetupCard({ profile }) {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {group.items.map((item) => (
-                <span key={item} className="inline-flex max-w-full items-center break-words rounded-sm border border-white/10 bg-white/[0.03] px-2 py-1 tls-type-small text-white/75">{item}</span>
+                <span key={item} className="inline-flex max-w-full items-center wrap-break-word rounded-sm border border-white/10 bg-white/3 px-2 py-1 tls-type-small text-white/75">{item}</span>
               ))}
             </div>
           </div>
@@ -1310,7 +1310,7 @@ const PROFILE_TONES = {
   gold: "border-honor/35 bg-honor/10 text-honor",
   green: "border-ok/35 bg-ok/10 text-ok",
   violet: "border-[#A855F7]/35 bg-[#A855F7]/10 text-[#A855F7]",
-  white: "border-white/15 bg-white/[0.04] text-white/75",
+  white: "border-white/15 bg-white/4 text-white/75",
 };
 
 function referenceTarget(item) {
@@ -1345,9 +1345,9 @@ function ReferenceRow({ item, expanded = false }) {
             {item.time_str && <span className="tls-type-label text-white/70 border border-white/10 px-1.5 py-0.5 rounded-sm break-all">{showLapTime(item.time_str)}</span>}
             {item.internal ? <InternalTag testId={`internal-tag-reference-${item.id}`} /> : null}
           </div>
-          <div className="mt-1 tls-type-card break-words">{item.title || "Referenz"}</div>
+          <div className="mt-1 tls-type-card wrap-break-word">{item.title || "Referenz"}</div>
           <div className="tls-type-small text-white/50 mt-0.5 flex items-center gap-x-2 gap-y-1 flex-wrap">
-            {item.subtitle && <span className="break-words">{item.subtitle}</span>}
+            {item.subtitle && <span className="wrap-break-word">{item.subtitle}</span>}
             {date && <span>{date}</span>}
             {expanded && item.status && <StatusBadge status={item.status} />}
             {expanded && item.participant_count && <span>{item.participant_count} Teilnehmer</span>}
@@ -1376,7 +1376,7 @@ function QuickStat({ icon: Icon, label, value, color = "#FFFFFF", glory = false,
       style={glorious ? { "--glory-c": color } : undefined}
     >
       <div className="flex items-center gap-1.5 tls-type-label text-quiet min-w-0"><Icon className="w-3 h-3 shrink-0" /> <span className="tls-wrap tls-wrap--name">{label}</span></div>
-      <div className="mt-1 tls-type-section tls-type-num break-words" style={{ color }}><CountUp value={value} /></div>
+      <div className="mt-1 tls-type-section tls-type-num wrap-break-word" style={{ color }}><CountUp value={value} /></div>
     </div>
   );
 }

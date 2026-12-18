@@ -47,7 +47,7 @@ export function PoolVersionCompare({ baseUrl, version, testId = "pool-compare" }
   const rows = compareRows(diff);
   return (
     <details className="group rounded-sm border border-white/10 bg-[#121212] p-4" data-testid={testId}>
-      <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
+      <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
         Versionen vergleichen
       </summary>
       <div className="mt-3 space-y-3">

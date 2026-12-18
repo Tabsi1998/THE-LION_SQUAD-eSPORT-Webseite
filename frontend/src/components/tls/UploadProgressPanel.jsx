@@ -24,7 +24,7 @@ export function UploadProgressPanel({ progress, className = "" }) {
   const Icon = done ? (hasFailures ? AlertTriangle : CheckCircle2) : UploadCloud;
 
   return (
-    <div className={`border border-white/10 bg-[#0A0A0A] rounded-sm p-4 shadow-sm shadow-black/30 ${className}`} data-testid="upload-progress">
+    <div className={`border border-white/10 bg-[#0A0A0A] rounded-sm p-4 shadow-xs shadow-black/30 ${className}`} data-testid="upload-progress">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 tls-type-label text-brand">
@@ -49,19 +49,19 @@ export function UploadProgressPanel({ progress, className = "" }) {
       </div>
 
       <div className="mt-3 grid gap-2 tls-type-small text-white/55 sm:grid-cols-4">
-        <div className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="rounded-sm border border-white/10 bg-white/3 px-3 py-2">
           <div className="tls-type-label text-quiet">Erledigt</div>
           <div className="mt-1 font-bold text-white">{progress.completed || 0}</div>
         </div>
-        <div className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="rounded-sm border border-white/10 bg-white/3 px-3 py-2">
           <div className="tls-type-label text-quiet">Offen</div>
           <div className="mt-1 font-bold text-white">{remaining}</div>
         </div>
-        <div className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="rounded-sm border border-white/10 bg-white/3 px-3 py-2">
           <div className="tls-type-label text-quiet">Speed</div>
           <div className="mt-1 font-bold text-white">{progress.speedBps ? `${fmtBytes(progress.speedBps)}/s` : done ? "-" : "..."}</div>
         </div>
-        <div className="rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="rounded-sm border border-white/10 bg-white/3 px-3 py-2">
           <div className="tls-type-label text-quiet">Aktuell</div>
           <div className="mt-1 font-bold text-white">
             {progress.totalBytes ? `${fmtBytes(progress.loaded)} / ${fmtBytes(progress.totalBytes)}` : progress.originals ? `${progress.originals} Originale` : "-"}

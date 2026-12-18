@@ -50,13 +50,13 @@ function DrinkRow({ drink, onChange, onRemove, onRefresh, onImage, busy }) {
         <div className="min-w-0 flex items-center gap-3">
           <DrinkImage src={drink.image_url} size={ADMIN_DRINK_IMAGE} testId={`tally-admin-drink-image-${drink.id}`} className={drink.active ? "" : "opacity-50"} />
           <div className="min-w-0">
-            <div className={`tls-type-card break-words ${drink.active ? "" : "text-white/45 line-through"}`}>{drink.name} · <span className="tls-type-num">{euro(drink.price_cents)}</span></div>
+            <div className={`tls-type-card wrap-break-word ${drink.active ? "" : "text-white/45 line-through"}`}>{drink.name} · <span className="tls-type-num">{euro(drink.price_cents)}</span></div>
             <div className="tls-type-small text-quiet">
               {drink.source === "dolibarr" ? `aus Dolibarr${drink.product_ref ? ` · ${drink.product_ref}` : ""}` : "eigener Eintrag (nicht aus Dolibarr)"}
               {drink.price_taken_at ? ` · Preis vom ${formatWhen(drink.price_taken_at, { relative: false })}` : ""}
               {` · ${drink.marks} ${drink.marks === 1 ? "Strich" : "Striche"}`}
             </div>
-            <div className="tls-type-small text-quiet break-words" data-testid={`tally-admin-drink-image-line-${drink.id}`}>{imageLine(drink)}</div>
+            <div className="tls-type-small text-quiet wrap-break-word" data-testid={`tally-admin-drink-image-line-${drink.id}`}>{imageLine(drink)}</div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +194,7 @@ function StockSection({ base, tally, busy, run }) {
             <li key={drink.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={`tally-admin-stock-drink-${drink.id}`}>
               <span className="min-w-0 flex items-center gap-3">
                 <DrinkImage src={drink.image_url} size={MARK_IMAGE} />
-                <span className="tls-type-small text-white/85 break-words">{drink.name}</span>
+                <span className="tls-type-small text-white/85 wrap-break-word">{drink.name}</span>
               </span>
               <span className={`tls-type-small tabular-nums ${drink.stock.available !== null && drink.stock.available <= 0 ? "text-warn" : "text-white/70"}`}>{stockLine(drink.stock)}</span>
             </li>
@@ -217,11 +217,11 @@ function StockSection({ base, tally, busy, run }) {
           <ul className="divide-y divide-white/10 border border-white/10 rounded-sm" data-testid="tally-admin-stock-moves">
             {stock.moves.map((move) => (
               <li key={move.id} className="px-3 py-2">
-                <div className="tls-type-small text-white/85 break-words">
+                <div className="tls-type-small text-white/85 wrap-break-word">
                   {move.drink_name} · {move.direction_label} · <span className={move.state === "failed" ? "text-warn" : "text-white/70"}>{move.state_label}</span>
                   {" · "}{formatWhen(move.created_at)}
                 </div>
-                {move.error_text ? <div className="tls-type-small text-quiet break-words">{move.error_text}</div> : null}
+                {move.error_text ? <div className="tls-type-small text-quiet wrap-break-word">{move.error_text}</div> : null}
               </li>
             ))}
           </ul>
@@ -241,14 +241,14 @@ function GuestPayments({ payments, busy, onRevoke, testKey }) {
         {payments.map((payment) => (
           <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={`tally-admin-payment-${payment.id}`}>
             <div className="min-w-0">
-              <div className={`tls-type-small break-words ${payment.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
+              <div className={`tls-type-small wrap-break-word ${payment.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
                 <span className="tabular-nums">{euro(payment.cents)}</span> bezahlt
               </div>
-              <div className="tls-type-small text-quiet break-words">
+              <div className="tls-type-small text-quiet wrap-break-word">
                 {formatWhen(payment.paid_at)}{payment.paid_by_name ? ` · ${payment.paid_by_name}` : ""}
               </div>
               {payment.revoked_at ? (
-                <div className="tls-type-small text-quiet break-words">
+                <div className="tls-type-small text-quiet wrap-break-word">
                   storniert {formatWhen(payment.revoked_at)}{payment.revoked_by_name ? ` · ${payment.revoked_by_name}` : ""}{payment.revoke_reason ? ` · Grund: ${payment.revoke_reason}` : ""}
                 </div>
               ) : null}
@@ -346,15 +346,15 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
               <div className="min-w-0 flex items-start gap-3">
               <DrinkImage src={mark.drink_image_url} size={MARK_IMAGE} className={mark.revoked_at ? "opacity-40" : ""} />
               <div className="min-w-0">
-                <div className={`tls-type-small break-words ${mark.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
+                <div className={`tls-type-small wrap-break-word ${mark.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
                   {mark.drink_name} · <span className="tabular-nums">{euro(mark.price_cents)}</span>
                 </div>
-                <div className="tls-type-small text-quiet break-words">
+                <div className="tls-type-small text-quiet wrap-break-word">
                   {formatWhen(mark.created_at)} · {mark.via_label}{mark.device_label ? ` (${mark.device_label})` : ""}{mark.created_by_name && mark.via !== "terminal" ? ` · ${mark.created_by_name}` : ""}
                   {mark.note ? ` · Grund: ${mark.note}` : ""}
                 </div>
                 {mark.revoked_at ? (
-                  <div className="tls-type-small text-quiet break-words">
+                  <div className="tls-type-small text-quiet wrap-break-word">
                     zurückgenommen {formatWhen(mark.revoked_at)} · {mark.revoked_via_label}{mark.revoked_device_label ? ` (${mark.revoked_device_label})` : ""}{mark.revoked_by_name ? ` · ${mark.revoked_by_name}` : ""}{mark.revoke_reason ? ` · Grund: ${mark.revoke_reason}` : ""}
                   </div>
                 ) : null}
@@ -544,7 +544,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
 
   return (
     <div className="space-y-6" data-testid="tally-admin">
-      {showEvent && tally.event ? <h2 className="tls-type-section break-words" data-testid="tally-admin-event">{tally.event.name}</h2> : null}
+      {showEvent && tally.event ? <h2 className="tls-type-section wrap-break-word" data-testid="tally-admin-event">{tally.event.name}</h2> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {canManage ? (
           <label className="inline-flex min-h-11 items-center gap-2 tls-type-small">
@@ -663,7 +663,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                 {tally.terminals.map((terminal) => (
                   <li key={terminal.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                     <div className="min-w-0">
-                      <div className="tls-type-small text-white/85 break-words">{terminal.label}</div>
+                      <div className="tls-type-small text-white/85 wrap-break-word">{terminal.label}</div>
                       <div className="tls-type-small text-quiet">{terminal.last_used_at ? `zuletzt ${formatWhen(terminal.last_used_at)}` : "noch nicht benutzt"}</div>
                     </div>
                     <button type="button" onClick={() => revokeTerminal(terminal)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label disabled:opacity-40">Widerrufen</button>
@@ -724,7 +724,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                       {/* Zwei Spalten: Text links (bricht um), Knöpfe rechts in fester Reihenfolge - in jeder Zeile gleich ausgerichtet. */}
                       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] items-center px-3 py-2">
                         <div className="min-w-0">
-                          <div className="tls-type-small text-white/85 break-words">
+                          <div className="tls-type-small text-white/85 wrap-break-word">
                             {guest.name}{guest.tag ? ` (${guest.tag})` : ""}{guest.kind === "door" ? " · an der Tür" : ""}{guest.kind === "companion" && !guest.tag ? " · Begleitung" : ""}{!guest.registered ? " · nicht mehr angemeldet" : ""}
                           </div>
                           <div className="tls-type-small text-quiet">

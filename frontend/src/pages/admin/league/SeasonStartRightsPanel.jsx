@@ -101,7 +101,7 @@ function FillSheet({ seasonId, place, superadmin, onClose, onDone, terms }) {
             <label key={row.application_id} className="flex min-h-[44px] items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2">
               <input type="radio" name="start-right-candidate" value={row.application_id} checked={candidateId === row.application_id}
                 onChange={() => setCandidateId(row.application_id)} data-testid={`start-right-fill-candidate-${row.application_id}`} className="shrink-0 accent-brand" />
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+              <span className="min-w-0 wrap-anywhere">
                 <span className="block font-semibold text-white">{row.display_name}</span>
                 <span className="block tls-type-small text-white/60">{teamFrom(row)}</span>
               </span>
@@ -128,23 +128,23 @@ function RightRow({ row, canAct, onAccept }) {
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${MOVE_CLASS[row.movement] || ""}`} aria-hidden="true" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
+            <span className="min-w-0 font-semibold text-white wrap-anywhere">{row.display_name}</span>
             <StateBadge state={row.state} />
           </div>
-          <p className="mt-0.5 tls-type-small text-white/60 [overflow-wrap:anywhere]">{MOVEMENT_TEXT[row.movement]} · {teamFrom(row)}{row.via === "relegation" ? " · über die Relegation" : ""}</p>
+          <p className="mt-0.5 tls-type-small text-white/60 wrap-anywhere">{MOVEMENT_TEXT[row.movement]} · {teamFrom(row)}{row.via === "relegation" ? " · über die Relegation" : ""}</p>
           {row.state === "offered" && row.waits_for_lead ? <p className="mt-0.5 tls-type-small font-semibold text-warn">Frist vorbei – jetzt entscheidest du: Zusage eintragen oder im Eingang ablehnen.</p> : null}
           {row.state === "offered" && row.paused ? <p className="mt-0.5 tls-type-small text-white/85">Frist ruht, solange der Endstand geprüft wird</p> : null}
           {row.state === "offered" && row.accept_until && !row.waits_for_lead && !row.paused ? <p className="mt-0.5 tls-type-small text-white/85">Zusage bis {untilText(row.accept_until)}</p> : null}
           {row.state === "accepted" && row.accepted_via === "lead" ? (
-            <p className="mt-0.5 tls-type-small text-white/60 [overflow-wrap:anywhere]">Von der Leitung eingetragen{row.accepted_by_name ? ` (${row.accepted_by_name})` : ""}: {row.accept_reason}</p>
+            <p className="mt-0.5 tls-type-small text-white/60 wrap-anywhere">Von der Leitung eingetragen{row.accepted_by_name ? ` (${row.accepted_by_name})` : ""}: {row.accept_reason}</p>
           ) : null}
           {row.state === "participating" && row.staffel ? <p className="mt-0.5 tls-type-small text-white/60">{row.staffel}</p> : null}
           {row.fills ? (
-            <p className="mt-0.5 tls-type-small text-white/85 [overflow-wrap:anywhere]" data-testid={`start-right-fills-${row.application_id}`}>
+            <p className="mt-0.5 tls-type-small text-white/85 wrap-anywhere" data-testid={`start-right-fills-${row.application_id}`}>
               Nachgerückt für {row.fills.for_name} ({whyText(row.fills.why)}){row.fills.by ? ` – ausgelöst von ${row.fills.by_name || "der Leitung"}: ${row.fills.reason}` : " – nach der Regel"}. Vorher: {row.fills.back_label}.
             </p>
           ) : null}
-          {row.filled_by ? <p className="mt-0.5 tls-type-small text-white/60 [overflow-wrap:anywhere]">Der Platz ging an {row.filled_by.display_name}.</p> : null}
+          {row.filled_by ? <p className="mt-0.5 tls-type-small text-white/60 wrap-anywhere">Der Platz ging an {row.filled_by.display_name}.</p> : null}
         </div>
       </div>
       {canAct && row.state === "offered" ? (
@@ -221,7 +221,7 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
       <FormSection title="Startrechte" testId="season-start-rights"
         hint={`Wie ${terms.entry.many} aus der Vorgänger-Season ihren Platz in dieser Season bekommen: automatisch oder mit Zusage innerhalb einer Frist – und wer nachrückt, wenn ein Platz frei wird. Ein Startrecht ist keine Zuteilung, keine Zustimmung zum Regelwerk und keine Pflicht mitzuspielen.`}>
         {!canSeason ? (
-          <p className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-body text-white/75" data-testid="start-rights-readonly">
+          <p className="rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-body text-white/75" data-testid="start-rights-readonly">
             Nur lesen: Die Einstellung ändert, wer für diese Liga „Season konfigurieren“ hat.
           </p>
         ) : null}
@@ -289,7 +289,7 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
               </p>
             ) : null}
             {data.started && data.open_rights > 0 ? (
-              <p className="flex gap-2 rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-body text-white/85" role="status" data-testid="start-rights-started">
+              <p className="flex gap-2 rounded-sm border border-white/15 bg-white/3 px-3 py-2 tls-type-body text-white/85" role="status" data-testid="start-rights-started">
                 <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
                 <span>Das Startdatum ist erreicht: Ab jetzt verfällt kein Startrecht mehr von selbst, und niemand rückt automatisch nach. Offene Zusagen entscheidest du – „Zusage eintragen“ oder im Eingang ablehnen.</span>
               </p>
@@ -299,7 +299,7 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
                 {data.open_places.map((place) => (
                   <li key={place.application_id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-warn/40 px-3 py-2"
                     data-testid={`start-right-place-${place.application_id}`}>
-                    <span className="min-w-0 flex-1 basis-64 tls-type-small text-white/90 [overflow-wrap:anywhere]">{placeLine(place, { paused: data.paused, started: data.started })}</span>
+                    <span className="min-w-0 flex-1 basis-64 tls-type-small text-white/90 wrap-anywhere">{placeLine(place, { paused: data.paused, started: data.started })}</span>
                     {canFill && place.candidates.length ? (
                       <button type="button" onClick={() => setFilling(place)} className={`tls-btn tls-btn--secondary ${BUTTON}`} data-testid={`start-right-fill-${place.application_id}`}>Nachrücken lassen</button>
                     ) : null}
@@ -310,7 +310,7 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
             <div className="grid gap-3 lg:grid-cols-2" data-testid="start-rights-rows">
               {divisions.map((division) => (
                 <div key={division.label} className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid={`start-rights-division-${division.level}`}>
-                  <h4 className="font-bold text-white [overflow-wrap:anywhere]">{division.label}</h4>
+                  <h4 className="font-bold text-white wrap-anywhere">{division.label}</h4>
                   <ul className="mt-1 divide-y divide-white/5">
                     {division.rows.map((row) => <RightRow key={row.application_id} row={row} canAct={canApplications && data.active} onAccept={setAccepting} />)}
                   </ul>

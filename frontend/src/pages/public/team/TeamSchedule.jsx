@@ -10,8 +10,8 @@ import { BreakableName } from "@/components/tls/BreakableName";
 
 const OUTCOME_TONES = {
   win: "border-brand/45 bg-brand/10 text-[#75D2FC]",
-  draw: "border-white/20 bg-white/[0.06] text-white/75",
-  loss: "border-white/10 bg-white/[0.03] text-white/45",
+  draw: "border-white/20 bg-white/6 text-white/75",
+  loss: "border-white/10 bg-white/3 text-white/45",
 };
 
 export function TeamSchedule({ overview }) {
@@ -32,7 +32,7 @@ export function TeamSchedule({ overview }) {
                 data-testid={`team-upcoming-${row.registration_id}`}
                 className="tls-card group flex items-center gap-4 border border-white/10 bg-[#121212] rounded-sm p-3 sm:p-4"
               >
-                <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-sm border border-brand/30 bg-brand/[0.06] flex items-center justify-center">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-sm border border-brand/30 bg-brand/6 flex items-center justify-center">
                   <Trophy className="w-5 h-5 text-brand" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -54,7 +54,7 @@ export function TeamSchedule({ overview }) {
           <h2 className="tls-type-section mb-4 flex items-center gap-2"><Swords className="w-5 h-5 text-brand" /> Letzte Spiele</h2>
           <div className="border border-white/10 bg-[#121212] rounded-sm divide-y divide-white/5">
             {recent.map((row) => (
-              <Link key={row.match_id} to={`/matches/${row.match_id}`} data-testid={`team-recent-${row.match_id}`} className="flex items-center gap-3 px-3 sm:px-4 py-3 hover:bg-white/[0.03] transition">
+              <Link key={row.match_id} to={`/matches/${row.match_id}`} data-testid={`team-recent-${row.match_id}`} className="flex items-center gap-3 px-3 sm:px-4 py-3 hover:bg-white/3 transition">
                 <div className={`w-9 h-9 shrink-0 rounded-sm border flex items-center justify-center ${OUTCOME_TONES[row.outcome] || OUTCOME_TONES.draw}`}>
                   <Trophy className="w-4 h-4" />
                 </div>

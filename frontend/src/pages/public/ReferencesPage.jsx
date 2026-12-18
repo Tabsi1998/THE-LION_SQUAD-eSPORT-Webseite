@@ -139,7 +139,7 @@ export function ReferenceDetailPage() {
     <PublicLayout>
       <section className="relative overflow-hidden border-b border-white/10" data-testid="reference-detail-hero">
         {cover && <img src={resolveMediaUrl(cover)} alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/40" />
+        <div className="absolute inset-0 bg-linear-to-t from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/40" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
           <Link to="/references" className="tls-type-label text-brand hover:text-white">← Erfolge &amp; Referenzen</Link>
           <div className="mt-6 grid md:grid-cols-[auto_minmax(0,1fr)] gap-6 md:gap-10 items-start">
@@ -150,7 +150,7 @@ export function ReferenceDetailPage() {
                 <Badge>{statusLabels[item.status || "completed"] || item.status}</Badge>
                 {medal && <Badge className={`${MEDAL[medal].soft} ${MEDAL[medal].text}`}>{MEDAL[medal].label}</Badge>}
               </div>
-              <h1 className="mt-3 tls-type-title leading-[0.95] break-words max-w-5xl">{displayTitle(item)}</h1>
+              <h1 className="mt-3 tls-type-title leading-[0.95] wrap-break-word max-w-5xl">{displayTitle(item)}</h1>
               {byline && <p className="mt-3 tls-type-body text-white/70" data-testid="reference-detail-organizer">{byline}</p>}
               <FieldChips item={item} className="mt-4" />
               {item.season_link && (

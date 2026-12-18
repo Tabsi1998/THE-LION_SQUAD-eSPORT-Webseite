@@ -196,7 +196,7 @@ export function OpsAlertsPanel() {
                 <span className="text-quiet tls-type-small w-36 shrink-0">{formatTime(row.at)}</span>
                 <span className="font-bold">{row.title}</span>
                 <span className="tls-type-small text-white/45">{row.channels?.length ? row.channels.map((c) => (c === "discord" ? "Discord" : "E-Mail")).join(", ") : "kein Weg (Regel aus oder nichts eingerichtet)"}</span>
-                {row.description ? <span className="basis-full tls-type-small text-white/50 break-words">{row.description}</span> : null}
+                {row.description ? <span className="basis-full tls-type-small text-white/50 wrap-break-word">{row.description}</span> : null}
               </li>
             ))}
           </ul>

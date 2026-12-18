@@ -55,22 +55,22 @@ function ProblemRow({ problem, onOpen }) {
       to={{ search: problem.search }}
       replace
       onClick={() => onOpen?.(problem)}
-      className="tls-cockpit-row group relative flex min-h-[64px] items-center gap-3 rounded-sm border border-white/10 bg-surface-1 py-2.5 pl-3.5 pr-2.5 text-left transition-colors hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+      className="tls-cockpit-row group relative flex min-h-[64px] items-center gap-3 rounded-sm border border-white/10 bg-surface-1 py-2.5 pl-3.5 pr-2.5 text-left transition-colors hover:border-white/25 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand"
       data-tone={tone}
       data-kind={problem.kind}
       data-testid={`cockpit-problem-${problem.id}`}
     >
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border bg-white/[0.02] ${TONE_CLASS[tone]}`} aria-hidden="true">
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border bg-white/2 ${TONE_CLASS[tone]}`} aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`flex flex-wrap items-center gap-x-2 tls-type-label ${TONE_CLASS[tone].split(" ")[1]}`}>
           <span data-testid={`cockpit-problem-chip-${problem.id}`}>{problem.chip}</span>
-          {problem.where ? <span className="text-white/45 tracking-[0.12em] [overflow-wrap:anywhere]">{problem.where}</span> : null}
+          {problem.where ? <span className="text-white/45 tracking-[0.12em] wrap-anywhere">{problem.where}</span> : null}
         </span>
-        <span className="mt-0.5 block tls-type-small font-bold text-white [overflow-wrap:anywhere]">{problem.title}</span>
-        {problem.what ? <span className="block tls-type-small text-white/55 [overflow-wrap:anywhere]">{problem.what}</span> : null}
-        {problem.detail ? <span className="mt-0.5 block tls-type-small text-white/70 [overflow-wrap:anywhere]">{problem.detail}</span> : null}
+        <span className="mt-0.5 block tls-type-small font-bold text-white wrap-anywhere">{problem.title}</span>
+        {problem.what ? <span className="block tls-type-small text-white/55 wrap-anywhere">{problem.what}</span> : null}
+        {problem.detail ? <span className="mt-0.5 block tls-type-small text-white/70 wrap-anywhere">{problem.detail}</span> : null}
       </span>
       <ChevronRight className="tls-cockpit-chevron h-5 w-5 shrink-0 text-white/35 group-hover:text-white/70" aria-hidden="true" />
     </Link>

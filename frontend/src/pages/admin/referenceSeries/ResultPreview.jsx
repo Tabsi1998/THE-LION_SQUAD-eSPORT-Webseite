@@ -23,7 +23,7 @@ function ProblemList({ items, level, testId }) {
   const error = level === "error";
   const Icon = error ? OctagonAlert : AlertTriangle;
   return (
-    <div className={`border rounded-sm p-3 tls-type-small space-y-1 ${error ? "border-warn/70 bg-warn/15 text-white/90" : "border-warn/40 bg-warn/[0.06] text-white/85"}`} data-testid={testId} role={error ? "alert" : "status"}>
+    <div className={`border rounded-sm p-3 tls-type-small space-y-1 ${error ? "border-warn/70 bg-warn/15 text-white/90" : "border-warn/40 bg-warn/6 text-white/85"}`} data-testid={testId} role={error ? "alert" : "status"}>
       <div className="flex items-center gap-2 font-bold">
         <Icon className={`w-4 h-4 ${error ? "text-warn" : "text-white/70"}`} />
         {error ? "Fehler – so lässt sich nicht übernehmen" : "Hinweise"}
@@ -56,11 +56,11 @@ function StandingsScope({ scope, rows, final, profile = null }) {
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.participant_id || row.team || index} data-testid="preview-standing-row"
-                className={`border-t align-top ${index === lastInside ? "border-b-2 border-b-brand/60" : ""} ${row.is_club_member ? "bg-brand/[0.06]" : ""} border-white/5`}>
+                className={`border-t align-top ${index === lastInside ? "border-b-2 border-b-brand/60" : ""} ${row.is_club_member ? "bg-brand/6" : ""} border-white/5`}>
                 <td className="py-1.5 px-2 font-bold">{row.rank ?? "–"}</td>
                 <td className="py-1.5 px-1 tls-type-small"><Move change={row.rank_change} /></td>
                 <td className="py-1.5 px-2 min-w-0">
-                  <span className="break-words">{row.name || row.team || "–"}</span>
+                  <span className="wrap-break-word">{row.name || row.team || "–"}</span>
                   {row.is_new && <span className="ml-1.5 tls-type-label text-warn">neu</span>}
                   {row.deviation ? (
                     <span className="block tls-type-small text-warn">laut Veranstalter {formatPoints(row.official_points)}, gerechnet {formatPoints(row.computed_points)}</span>

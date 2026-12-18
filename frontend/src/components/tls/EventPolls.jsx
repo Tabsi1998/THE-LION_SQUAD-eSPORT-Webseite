@@ -47,7 +47,7 @@ export function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser, co
     <li className={`${compact ? "border-t border-white/10 pt-4" : "border border-white/10 bg-surface-1 rounded-sm p-4 sm:p-5"} space-y-4 min-w-0`} data-testid={`event-poll-${poll.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="tls-type-card break-words">{poll.question}</h3>
+          <h3 className="tls-type-card wrap-break-word">{poll.question}</h3>
           <p className="mt-1 tls-type-small text-white/60" data-testid={`event-poll-${poll.id}-deadline`}>{pollDeadlineText(poll, now)}</p>
           <p className="tls-type-small text-quiet" data-testid={`event-poll-${poll.id}-rule`}>{pollRuleText(poll)}</p>
         </div>
@@ -57,7 +57,7 @@ export function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser, co
       {voted && ownLabels.length ? (
         <p className="inline-flex items-start gap-2 tls-type-small text-white/85" data-testid={`event-poll-${poll.id}-own`}>
           <CheckCircle2 className="w-4 h-4 text-ok shrink-0 mt-0.5" aria-hidden="true" />
-          <span className="min-w-0 break-words">Deine Stimme: {ownLabels.join(", ")}</span>
+          <span className="min-w-0 wrap-break-word">Deine Stimme: {ownLabels.join(", ")}</span>
         </p>
       ) : null}
 
@@ -88,7 +88,7 @@ export function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser, co
       {(poll.cancelled_options || []).length ? (
         <ul className="space-y-1 tls-type-small text-white/55" data-testid={`event-poll-${poll.id}-cancelled`}>
           {poll.cancelled_options.map((option) => (
-            <li key={option.code} className="break-words"><span className="line-through">{option.label}</span> – abgesagt{option.reason ? `: ${option.reason}` : ""}</li>
+            <li key={option.code} className="wrap-break-word"><span className="line-through">{option.label}</span> – abgesagt{option.reason ? `: ${option.reason}` : ""}</li>
           ))}
         </ul>
       ) : null}

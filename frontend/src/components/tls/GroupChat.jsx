@@ -199,7 +199,7 @@ export function GroupChat({
                           </button>
                         ) : null}
                       </div>
-                      {message.message && <div className="mt-1 whitespace-pre-wrap break-words tls-type-small text-white/85"><MentionText text={message.message} /></div>}
+                      {message.message && <div className="mt-1 whitespace-pre-wrap wrap-break-word tls-type-small text-white/85"><MentionText text={message.message} /></div>}
                       <ChatMessageAttachments attachments={message.attachments} />
                       <ChatMessageSticker sticker={message.sticker} />
                       <ModerationStateBadge moderation={message.moderation} />
@@ -234,7 +234,7 @@ export function GroupChat({
                     enterKeyHint="send"
                     className="flex-1 min-w-0"
                     // Am Handy 16 px: kleiner zoomt iOS beim Antippen in die Seite und nicht wieder heraus (#1243).
-                    textareaClassName="tls-chat-input h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand"
+                    textareaClassName="tls-chat-input h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-hidden focus:border-brand"
                   />
                   <button type="submit" disabled={busy || !attachments.canSend(text)} aria-label="Senden" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
                     <Send className="w-3.5 h-3.5" aria-hidden="true" /> <span className="hidden sm:inline">Senden</span>

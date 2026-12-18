@@ -17,7 +17,7 @@ export function SizeChart({ chart, selected }) {
   if (!view) return null;
   return (
     <details className="rounded-sm border border-white/10" data-testid="shop-size-chart">
-      <summary className="flex min-h-11 cursor-pointer items-center px-3 tls-type-label text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+      <summary className="flex min-h-11 cursor-pointer items-center px-3 tls-type-label text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand">
         Größentabelle (cm)
       </summary>
       <div className="overflow-auto px-3 pb-3">

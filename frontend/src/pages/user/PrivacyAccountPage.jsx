@@ -116,7 +116,7 @@ export function KontoLoeschen() {
               <ul className="mt-3 space-y-2">
                 {roleBlockers.map((row) => (
                   <li key={`${row.team_id}:${row.squad_id || ""}:${row.role}`} className="border border-white/10 bg-black/20 rounded-sm p-3 tls-type-small" data-testid={`dsgvo-erasure-blocker-${row.role}`}>
-                    <div className="font-bold text-white break-words">{row.role_label} {row.squad ? `im Co-Team ${row.squad} von ${row.team}` : `bei ${row.team}`}</div>
+                    <div className="font-bold text-white wrap-break-word">{row.role_label} {row.squad ? `im Co-Team ${row.squad} von ${row.team}` : `bei ${row.team}`}</div>
                     <div className="mt-1 text-white/60">{row.way}</div>
                     {row.link ? <Link to={row.link} className="tls-btn tls-btn--secondary mt-2 inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label">{row.role === "superadmin" ? "Zu Alle Benutzer" : row.squad ? "Zu deinen Teams" : "Zur Teamseite"}</Link> : null}
                   </li>

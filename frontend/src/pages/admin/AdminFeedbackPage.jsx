@@ -72,7 +72,7 @@ export default function AdminFeedbackPage() {
                   <li key={key} className="border border-white/10 bg-[#121212] rounded-sm" data-testid={`feedback-row-${item.target_id}`}>
                     <div className="p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                       <div className="flex-1 min-w-0">
-                        <div className="font-bold break-words">{item.title}</div>
+                        <div className="font-bold wrap-break-word">{item.title}</div>
                         <div className="tls-type-small text-white/50">{wordFor(KIND_LABEL, item.kind)}{item.day ? ` · ${formatWhen(item.day, { time: false })}` : ""}{item.declined ? ` · ${item.declined} wollten nichts sagen` : ""}</div>
                       </div>
                       <div className="flex items-center gap-4 shrink-0">

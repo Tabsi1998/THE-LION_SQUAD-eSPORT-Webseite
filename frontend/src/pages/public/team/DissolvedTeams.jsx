@@ -43,7 +43,7 @@ export function DissolvedTeamRow({ team, onRestored }) {
           {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt="" className="w-full h-full object-cover" /> : <span className="tls-type-small font-black text-white/60">{team.tag}</span>}
         </div>
         <div className="min-w-0 flex-1 basis-40">
-          <div className="font-bold [overflow-wrap:anywhere]">{team.name}</div>
+          <div className="font-bold wrap-anywhere">{team.name}</div>
           <div className="tls-type-small text-white/50">[{team.tag}] · {team.member_count} {team.member_count === 1 ? "Mitglied" : "Mitglieder"} · {restoreDaysLeft(team.days_left)}</div>
         </div>
         <button type="button" onClick={restore} disabled={submitting || (askTag && tag.trim().length < 2)} data-testid={`dissolved-team-restore-${team.id}`}

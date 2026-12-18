@@ -284,7 +284,7 @@ function CompleteSheet({ season, onClose, onDone }) {
 function SeasonCard({ season, onEdit, onDelete, onComplete }) {
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
-      <div className="aspect-[16/9] bg-[#0A0A0A] overflow-hidden">
+      <div className="aspect-video bg-[#0A0A0A] overflow-hidden">
         {season.banner_url ? (
           <img src={resolveMediaUrl(season.banner_url)} alt="" className="w-full h-full object-cover opacity-80" />
         ) : (
@@ -501,7 +501,7 @@ function AdjustmentsSection({ season }) {
               <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 tls-type-small">
                 <span className={`tabular-nums font-bold ${row.total_points < 0 ? "text-warn" : "text-ok"}`}>{row.total_points > 0 ? "+" : ""}{formatPoints(row.total_points)}</span>
                 <span className="flex-1 tls-wrap tls-wrap--name">{row.recipient_label}</span>
-                <span className="w-full sm:w-auto tls-type-small text-white/50 break-words">{row.bonus_reason}</span>
+                <span className="w-full sm:w-auto tls-type-small text-white/50 wrap-break-word">{row.bonus_reason}</span>
                 <button type="button" onClick={() => remove(row)} aria-label={`Korrektur für ${row.recipient_label} entfernen`} className="p-1 text-live/80 hover:text-live">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -603,7 +603,7 @@ function SourcePicker({ label, helper, items, selected, onToggle, onSetSelected,
 
       <label className="flex items-center gap-2 bg-[#121212] border border-white/10 rounded-sm px-2 py-1.5">
         <Search className="w-3.5 h-3.5 text-quiet" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen..." className="bg-transparent outline-none text-sm flex-1 text-white placeholder:text-quiet" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen..." className="bg-transparent outline-hidden text-sm flex-1 text-white placeholder:text-quiet" />
       </label>
 
       <div className="flex gap-2 flex-wrap">

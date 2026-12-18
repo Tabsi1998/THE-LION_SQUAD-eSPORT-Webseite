@@ -150,7 +150,7 @@ export function AppLogsTab() {
                     <span className="tls-type-small text-quiet">{formatTime(log.received_at || log.created_at)}</span>
                     <span className="tls-type-small text-brand">{log.display_name || log.username || log.user_id?.slice(0, 8) || "Unbekannt"}</span>
                   </div>
-                  <p className="tls-type-body font-semibold text-white break-words">{log.message}</p>
+                  <p className="tls-type-body font-semibold text-white wrap-break-word">{log.message}</p>
                   <p className="tls-type-small text-white/45 mt-1">
                     {[log.source, log.screen, log.platform, log.device_name, log.app_version && `v${log.app_version}`, log.build_version && `Build ${log.build_version}`].filter(Boolean).join(" | ")}
                   </p>

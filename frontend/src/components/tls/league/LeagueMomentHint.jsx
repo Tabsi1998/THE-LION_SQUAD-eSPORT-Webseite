@@ -35,8 +35,8 @@ export function LeagueMomentHint({ rows, canReplay = false, testId = "league-mom
                   <span className="inline-flex items-center gap-1"><Icon className="h-3.5 w-3.5" aria-hidden="true" /> {row.texts.label || row.texts.kicker}</span>
                   {row.corrected ? <span className="font-semibold normal-case tracking-normal text-white/50">· Endstand korrigiert</span> : null}
                 </p>
-                <p className="mt-0.5 font-semibold text-white [overflow-wrap:anywhere]">{row.texts.summary || row.texts.line}</p>
-                <p className="mt-0.5 tls-type-small text-white/60 [overflow-wrap:anywhere]">
+                <p className="mt-0.5 font-semibold text-white wrap-anywhere">{row.texts.summary || row.texts.line}</p>
+                <p className="mt-0.5 tls-type-small text-white/60 wrap-anywhere">
                   {row.title}
                   {row.url ? <> · <Link to={row.url} className="underline-offset-2 hover:text-brand hover:underline">Endstand</Link></> : null}
                 </p>

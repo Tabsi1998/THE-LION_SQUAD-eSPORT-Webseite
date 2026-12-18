@@ -38,7 +38,7 @@ export function SeasonPrivacyRelease({ season, seasonId, formText = "", onReload
   };
 
   return (
-    <div className="rounded-sm border border-white/10 bg-white/[0.03] p-3 text-sm" data-testid="season-privacy-release" data-state={state}>
+    <div className="rounded-sm border border-white/10 bg-white/3 p-3 text-sm" data-testid="season-privacy-release" data-state={state}>
       {state === "released" ? (
         <p className="text-white/80">Für Gäste freigegeben am {formatWhen(at, { time: false, relative: false })}. Ändert sich der Text, sehen Gäste wieder den Platzhalter-Satz.</p>
       ) : (
