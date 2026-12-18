@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seasonPayload, seasonToForm } from "./league";
 import {
-  SEASON_TABS, TAB_FIELDS, TAB_PAYLOAD_KEYS, changedPlaces, dirtyTabs, nicknameRepeatsLevel, orderPoolHints, readinessAnchor, rebaseForm, rulesNotice,
+  SEASON_TABS, TAB_FIELDS, TAB_PAYLOAD_KEYS, changedPlaces, dirtyTabs, divisionPreview, nicknameRepeatsLevel, orderPoolHints, readinessAnchor, rebaseForm, rulesNotice,
   seasonAnchorUrl, seasonPhases, seasonTarget, applicationEnd, staffelNeeds, staffelStand, tabPayload,
 } from "./seasonTabs";
 import { runAtTestClock } from "@/testClock";
@@ -255,6 +255,12 @@ describe("Liga-Stand einer Staffel (#2453)", () => {
 });
 
 describe("Hinweise", () => {
+  it("Vorschau des Namens einer Liga N wie der Server (#2405)", () => {
+    expect(divisionPreview(2, "", "")).toBe("Liga 2");
+    expect(divisionPreview(2, "", " Elite ")).toBe("Liga 2 · Elite");
+    expect(divisionPreview(1, "Premier   Division", "Elite")).toBe("Premier Division · Elite");
+  });
+
   it("Beiname, der „Liga N“ wiederholt", () => {
     expect(nicknameRepeatsLevel("Liga 1")).toBe(true);
     expect(nicknameRepeatsLevel("  liga   2 ")).toBe(true);

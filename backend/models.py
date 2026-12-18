@@ -3136,6 +3136,8 @@ class LeagueDivisionZones(BaseModel):
 class LeagueDivisionCreate(BaseModel):
     level: Optional[int] = Field(default=None, ge=1, le=20)
     nickname: Optional[str] = Field(default=None, max_length=40)
+    # Freier Name statt „Liga N“ (#2405), z. B. „Premier Division“ - leer heißt „Liga N“. Die Stufe bleibt ``level``.
+    display_name: Optional[str] = Field(default=None, max_length=40)
     overrides: Optional[LeagueDivisionOverrides] = None
     status: Literal["active", "archived"] = "active"
     # Eigene Gewinne der Liga N (#2107) - leer heißt: wie die Season.
@@ -3145,6 +3147,7 @@ class LeagueDivisionCreate(BaseModel):
 
 class LeagueDivisionUpdate(BaseModel):
     nickname: Optional[str] = Field(default=None, max_length=40)
+    display_name: Optional[str] = Field(default=None, max_length=40)
     overrides: Optional[LeagueDivisionOverrides] = None
     status: Optional[Literal["active", "archived"]] = None
     prizes: Optional[List[LeaguePrize]] = Field(default=None, max_length=20)

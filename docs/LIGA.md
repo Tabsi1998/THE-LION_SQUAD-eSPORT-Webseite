@@ -87,6 +87,7 @@ Indizes: `id` eindeutig, (`league_id`, `number`) eindeutig, (`league_id`, `slug`
 | `league_id`, `season_id` | str | ja | |
 | `level` | int ≥ 1 | ja | „Liga N“; (`league_id`, `level`) ist die dauerhafte Stufe über Seasons |
 | `nickname` | str ≤ 40 | nein | Beiname: Anzeige „Liga 1 · Elite“ |
+| `display_name` | str ≤ 40 | nein | Freier Name statt „Liga N“ (#2405), z. B. „Premier Division“ → „Premier Division · Elite“. Leer heißt „Liga N“. Alle Flächen (Ligaseite, TV, PDF, Profile, Abzeichen, App) lesen den Namen aus `services/league_division_name.py`; die Stufe bleibt `level`. Ein Staffel-Titel nimmt den Namen beim Anlegen |
 | `overrides` | dict | nein | Abweichung von der Season nur für `best_of`, `team_size`, `min_squad_size`, `max_staffel_size`, `scoring_rules`, `match_schedule_response_hours`, dazu die Plattform `allowed_platforms`, `crossplay`, `input_device` (#2270, B.3) |
 | `status` | `"active"` \| `"archived"` | ja | `active` |
 | `prizes` | `[{place, text, image_url}]` | nein | eigene Gewinne (#2107); fehlt = die der Season |
@@ -4498,7 +4499,7 @@ Teilindizes nur auf `active`): Liga, Season, Liga N, Staffel, Platz von wie viel
 
 **Liga-Abzeichen und aktuelle Ligen (#1638, #1630, `services/league_current.py`):** Jeder Eintrag der Historie, der Abschnitt „Liga“
 der Teamseite (`GET /api/teams/{id}/overview`, `league`) und das neue Feld `league_current` im öffentlichen Profil tragen
-`badge: {level, nickname, champion}` - Liga N aus der Liga N (`league_divisions.level`), Gold (`champion`) nur in der Historie für den
+`badge: {level, nickname, champion}` (dazu `name`, wenn die Liga N einen freien Namen trägt, #2405) - Liga N aus der Liga N (`league_divisions.level`), Gold (`champion`) nur in der Historie für den
 Meister. `league_current` und `league` nennen je Co-Team in laufender Staffel `rank`, `of`, `zone`, `zone_label` und `next_match`
 (`{match_id, scheduled_at, matchday, opponent, link}`), beste Liga N zuerst. Platz und Zone kommen aus derselben Rechnung wie die
 Tabelle (`_standing_rows` mit vorgeladenen Personen und Zonen), für alle Staffeln mit fester Zahl an Abfragen; einen Platz gibt es erst
@@ -5654,7 +5655,7 @@ Co-Team (`key` = `<season>:<co-team>`; in einer Einzel-Liga `<season>:user:<pers
 | --- | --- |
 | `id`, `key`, `season_id`, `league_id`, `squad_id`, `team_id`, `user_id`, `registration_id`, `registration_ids` | Zuordnung; `registration_ids`: alle Anmeldungen des Co-Teams in der Season (Tabelle, Playoffs, Relegation) |
 | `outcome`, `fact` | `champion`, `up` oder `down`; `fact` = `<outcome>:<Liga N danach>` (etwa `up:1`) - das vergleicht ein Wiederöffnen |
-| `from`, `to` | `{level, nickname}` der Liga N vorher und nachher (Meister: gleich) |
+| `from`, `to` | `{level, nickname}` der Liga N vorher und nachher (Meister: gleich), dazu `display_name`, wenn gesetzt (#2405) |
 | `via`, `playoffs`, `display_name`, `staffel` | über die Relegation; Meister aus den Playoffs; Name des Co-Teams; Staffel |
 | `player_ids` | Spieler mit Einsatz in der Season (unten) |
 | `responsible_ids` | Captain und Vertreter des Co-Teams, ohne beide die Leitung des Hauptteams - dieselben wie bei „Aufstieg bestätigt“ (`league_applications._responsible`) |

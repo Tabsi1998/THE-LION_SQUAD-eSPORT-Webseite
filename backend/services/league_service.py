@@ -28,6 +28,8 @@ from services.league_rules_store import delete_drafts, deletion_blockers, staffe
 from services.advancement_draw import sync_advancement_fields
 from services.competition_versions import new_competition_version_fields
 from services.league_presets import INCIDENT_FIELDS
+from services import league_division_name
+from services import league_division_name
 from services.league_final_read import is_closed
 from services.league_scope import ONLY_LEAGUE, RELEGATION, staffel_kind, staffel_label
 from services import league_postseason_final
@@ -425,14 +427,12 @@ def staffel_visibility(season_visibility: str | None) -> tuple[str, bool]:
 
 
 def division_label(division: dict) -> str:
-    """„Liga 1“ bzw. „Liga 1 · Elite“."""
-    base = f"Liga {division.get('level')}"
-    nickname = _text(division.get("nickname"))
-    return f"{base} · {nickname}" if nickname else base
+    """„Liga 1“, „Liga 1 · Elite“ bzw. der freie Name (#2405) - ``league_division_name.division_label``."""
+    return league_division_name.division_label(division)
 
 
 def staffel_title(league: dict, season: dict, division: dict, staffel: str) -> str:
-    return f"{league.get('name')} {season.get('name')} · Liga {division.get('level')} · Staffel {staffel}"
+    return f"{league.get('name')} {season.get('name')} · {league_division_name.division_name(division)} · Staffel {staffel}"
 
 
 def staffel_fields(league: dict, season: dict, division: dict) -> dict:
@@ -1081,6 +1081,8 @@ async def _create_division(db, season: dict, body: dict, user: dict, *, warnings
     doc = {
         "id": new_id(), "league_id": season["league_id"], "season_id": season["id"], "level": int(level),
         "nickname": _text(body.get("nickname")),
+        "display_name": _text(body.get("display_name")),
+        "display_name": _text(body.get("display_name")),
         "overrides": await _platform_overrides(db, season, clean_overrides(body.get("overrides"), season, await get_league(db, season["league_id"])),
                                                None),
         "status": body.get("status") or "active",
@@ -1120,6 +1122,10 @@ async def _update_division(db, division: dict, body: dict, *, warnings: list | N
     updates: dict = {}
     if "nickname" in body:
         updates["nickname"] = _text(body.get("nickname"))
+    if "display_name" in body:
+        updates["display_name"] = _text(body.get("display_name"))
+    if "display_name" in body:
+        updates["display_name"] = _text(body.get("display_name"))
     if "overrides" in body:
         league = await get_league(db, season["league_id"])
         updates["overrides"] = await _platform_overrides(db, season, clean_overrides(body.get("overrides"), season, league),
@@ -1161,7 +1167,7 @@ def delete_reason(raw) -> str:
 
 async def _delete_scope(db, kind: str, target: dict) -> tuple[list[dict], list[dict], dict]:
     """Seasons, Liga N und der Filter der Staffeln, die mit ``target`` gingen."""
-    division_fields = {"_id": 0, "id": 1, "season_id": 1, "level": 1, "nickname": 1}
+    division_fields = {"_id": 0, "id": 1, "season_id": 1, **league_division_name.NAME_FIELDS}
     if kind == "league":
         seasons = await db.league_seasons.find({"league_id": target["id"]},
                                                {"_id": 0, "id": 1, "name": 1, "status": 1, "number": 1}
@@ -1385,7 +1391,7 @@ async def _create_staffel(db, division: dict, staffel: str | None, user: dict, *
         fmt = postseason["format"]
         letter = postseason["code"]
         exists = f"{postseason['label']} gibt es in dieser Liga schon."
-        title = f"{league.get('name')} {season.get('name')} · Liga {division.get('level')} · {postseason['label']}"
+        title = f"{league.get('name')} {season.get('name')} · {league_division_name.division_name(division)} · {postseason['label']}"
     else:
         problem = rounds_problem(fields["max_participants"], fields["round_robin_legs"], fields["matchday_weeks_total"],
                                  fields["matchday_blocked_weeks"])
@@ -1799,6 +1805,8 @@ async def public_season_view(db, league_slug: str, season_slug: str, user: dict 
         "allowed_equipment": await loadout_bans.public_allowed(db, league.get("game_id"), bans_doc, season),
         "divisions": [{
             "id": division["id"], "level": division["level"], "nickname": division.get("nickname"),
+            "display_name": division.get("display_name"),
+            "display_name": division.get("display_name"),
             "label": division_label(division),
             "prizes": league_look.division_prizes(division),
             "rewards": league_reward_rules.public_view(season, division, own_only=True),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badgeAria, badgeLabel, badgeMetal, badgeTier, currentPlace, exitLabel, ladderValue, lineRuns, nextMatchText, seasonLabelLines, seasonLine } from "./leagueBadge";
+import { badgeAria, badgeLabel, badgeName, badgeMetal, badgeTier, currentPlace, exitLabel, ladderValue, lineRuns, nextMatchText, seasonLabelLines, seasonLine } from "./leagueBadge";
 import { runAtTestClock } from "@/testClock";
 
 // Feste Uhr (#1307): die Datums-Texte lassen das laufende Jahr weg und sagen „heute“/„morgen“.
@@ -25,6 +25,12 @@ describe("Liga-Abzeichen (#1638)", () => {
     expect(badgeLabel({ level: 2, nickname: "  " })).toBe("Liga 2");
     expect(badgeLabel({ level: 2 })).toBe("Liga 2");
     expect(badgeLabel(null)).toBe("");
+  });
+
+  it("nimmt den freien Namen statt „Liga N“ (#2405)", () => {
+    expect(badgeLabel({ level: 1, name: "Premier Division" })).toBe("Premier Division");
+    expect(badgeLabel({ level: 1, name: "Premier Division", nickname: "Elite" })).toBe("Premier Division · Elite");
+    expect(badgeName({ level: 3, name: "  " })).toBe("Liga 3");
   });
 
   it("nennt den Meister auch für Screenreader", () => {
