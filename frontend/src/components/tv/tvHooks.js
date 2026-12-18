@@ -8,6 +8,7 @@ import { isDue } from "@/lib/tvPlaylist";
 import { MOMENT_MS, YIELDING_MOMENTS } from "@/lib/tvMoments";
 import { tvSponsors } from "@/lib/tvSponsors";
 import { AIRTIME_BEAT_MS, createAirtimeMeter } from "@/lib/tvAirtime";
+import { deviceNow } from "@/lib/clock";
 
 /** Die Sponsoren mit „TV / Anzeige“ - dieselbe Liste wie das Laufband, neu geladen, wenn sich Sponsoren ändern. */
 export function useTvSponsors() {
@@ -100,7 +101,7 @@ export function useLowMomentTimer(queue, moment) {
     }, lowMs);
     return () => window.clearTimeout(timer);
   }, [lowId, lowMs, queue]);
-  return low ? { moment: low, startedAt: startedAt || Date.now(), ms: lowMs } : null;
+  return low ? { moment: low, startedAt: startedAt || deviceNow(), ms: lowMs } : null;
 }
 
 /**
@@ -109,7 +110,8 @@ export function useLowMomentTimer(queue, moment) {
  * Wichtigeres läuft.
  */
 export function useSponsorMoments(queue, { enabled, everyMinutes, ms, sponsors }) {
-  const lastRef = useRef(Date.now());
+  const [mountedAt] = useState(() => Date.now());
+  const lastRef = useRef(mountedAt);
   const countRef = useRef(0);
   const count = sponsors?.length || 0;
   useEffect(() => {

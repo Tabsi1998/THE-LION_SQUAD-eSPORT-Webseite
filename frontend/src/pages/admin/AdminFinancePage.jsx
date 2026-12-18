@@ -52,7 +52,7 @@ function AttentionBar({ counts, labels, active, onPick }) {
         const on = active === key;
         return (
           <button key={key} type="button" aria-pressed={on} onClick={() => onPick(on ? "" : key)}
-            className={`px-3 py-1.5 border rounded-sm font-bold uppercase tracking-wider ${on ? "bg-white/10 " : ""}${count ? ATTENTION_TONE[key] : "border-white/15 text-white/40"}`}
+            className={`px-3 py-1.5 border rounded-sm font-bold uppercase tracking-wider ${on ? "bg-white/10 " : ""}${count ? ATTENTION_TONE[key] : "border-white/15 text-quiet"}`}
             data-testid={`finance-attention-${key}`}>
             {capitalize(labels[key] || "Unbekannt")} · {count}
           </button>
@@ -421,7 +421,7 @@ export default function AdminFinancePage() {
                     </td>
                   </tr>
                 ))}
-                {!data.open.length && <tr><td colSpan="5" className="text-center py-10 text-white/40">Keine offenen Rechnungsaufträge.</td></tr>}
+                {!data.open.length && <tr><td colSpan="5" className="text-center py-10 text-quiet">Keine offenen Rechnungsaufträge.</td></tr>}
               </tbody>
             </table>
           </TableScroll>
@@ -613,7 +613,7 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
           <div className="tls-type-label text-white/45">Positionen (eingefroren)</div>
           <ul className="mt-2 tls-type-small divide-y divide-white/5">
             {positions.map((line) => (
-              <li key={line.key} className="py-1.5 flex justify-between gap-3"><span>{line.label} <span className="text-white/40">× {line.quantity}</span></span><span className="tabular-nums">{formatCents(line.total_cents, order.currency)}</span></li>
+              <li key={line.key} className="py-1.5 flex justify-between gap-3"><span>{line.label} <span className="text-quiet">× {line.quantity}</span></span><span className="tabular-nums">{formatCents(line.total_cents, order.currency)}</span></li>
             ))}
             <li className="py-1.5 flex justify-between gap-3 font-bold"><span>Summe</span><span className="tabular-nums">{order.total}</span></li>
           </ul>
@@ -630,11 +630,11 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
           <ol className="mt-2 tls-type-small space-y-1.5" data-testid="finance-detail-timeline">
             {timeline.map((item, index) => (
               <li key={`${item.at}-${index}`} className="flex gap-3">
-                <span className="text-white/40 shrink-0 tabular-nums w-28" data-testid="finance-timeline-at">{timelineMoment(item.at)}</span>
+                <span className="text-quiet shrink-0 tabular-nums w-28" data-testid="finance-timeline-at">{timelineMoment(item.at)}</span>
                 <span className={item.kind === "error" || item.kind === "case" ? "text-warn" : item.kind === "payment" ? "text-ok" : "text-white/80"}>{item.text}</span>
               </li>
             ))}
-            {!timeline.length && <li className="text-white/40">Noch nichts passiert.</li>}
+            {!timeline.length && <li className="text-quiet">Noch nichts passiert.</li>}
           </ol>
         </div>
       </div>

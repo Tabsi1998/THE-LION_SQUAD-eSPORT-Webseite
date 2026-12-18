@@ -6,7 +6,7 @@ import { cmText } from "@/lib/shopStorefront";
 // cm je angebotener Größe; der Printful-Vertrag (Stufe 1) hat keine Größen-API, deshalb hier gepflegt. Auch bei einem
 // veröffentlichten Produkt änderbar (ändert weder Druck noch Preis). Die Prüfung macht der Server.
 
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const DEFAULT_MEASURES = ["Brustweite", "Länge"];
 const MAX_MEASURES = 6;
 

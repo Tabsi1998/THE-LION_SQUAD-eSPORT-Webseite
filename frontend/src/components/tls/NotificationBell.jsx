@@ -94,12 +94,12 @@ export function NotificationBell() {
     navigate(url);
   }, [navigate]);
 
-  const markOpened = useCallback(async (id) => {
+  const markOpened = useCallback(async function markOpenedAgain(id) {
     const failed = (await markReadRef.current?.({ ids: [id] })) || [];
     if (!failed.length) return;
     toast.error(notReadMessage(1, 1), {
       id: `notification-read-${id}`,
-      action: { label: "Nochmal versuchen", onClick: () => markOpened(id) },
+      action: { label: "Nochmal versuchen", onClick: () => markOpenedAgain(id) },
     });
   }, []);
 

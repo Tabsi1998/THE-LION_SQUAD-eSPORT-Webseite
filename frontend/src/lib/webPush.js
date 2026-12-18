@@ -236,7 +236,7 @@ function sameKey(subscription, publicKey) {
 async function workerRegistration(win) {
   const container = win?.navigator?.serviceWorker;
   if (!container) return null;
-  const ready = container.ready.catch(() => null);
+  const ready = container.ready.catch(() => null); // Bewusst still: ohne Service Worker gibt es nichts anzumelden.
   const timeout = new Promise((resolve) => { win.setTimeout(() => resolve(null), READY_TIMEOUT_MS); });
   return Promise.race([ready, timeout]);
 }
@@ -251,7 +251,7 @@ async function register(registration, subscription, config, userId, win) {
   let current = subscription;
   if (current && !sameKey(current, config.public_key)) {
     // Neue Schlüssel am Server: alte Anmeldung weg, neue her.
-    await current.unsubscribe().catch(() => false);
+    await current.unsubscribe().catch(() => false); // Bewusst still: gleich folgt ohnehin die neue Anmeldung.
     current = null;
   }
   if (!current) {
@@ -311,6 +311,7 @@ export async function disableWebPush(win = currentWindow()) {
   try {
     const { subscription } = await currentSubscription(win);
     if (subscription) {
+      // Bewusst still: der Browser meldet sich trotzdem ab; ein toter Eintrag am Server verfällt beim nächsten Senden.
       await api.delete("/web-push/subscriptions", { data: { endpoint: subscription.endpoint } }).catch(() => null);
       await subscription.unsubscribe().catch(() => false);
     }
@@ -332,7 +333,7 @@ export async function syncWebPush(user, win = currentWindow()) {
   if (!registration || !subscription) return "none";
   const owner = read(local(win), OWNER_KEY);
   if (owner !== String(user.id)) {
-    await subscription.unsubscribe().catch(() => false);
+    await subscription.unsubscribe().catch(() => false); // Bewusst still: fremde Anmeldung - der Server prüft das Konto ohnehin.
     write(local(win), OWNER_KEY, "");
     return "foreign";
   }
@@ -351,7 +352,7 @@ export async function forgetWebPush(win = currentWindow()) {
   try {
     if (!pushEnvironment(win).supported) return;
     const { subscription } = await currentSubscription(win);
-    await subscription?.unsubscribe?.().catch(() => false);
+    await subscription?.unsubscribe?.().catch(() => false); // Bewusst still: der Server löscht seine Seite beim Abmelden.
   } catch {
     // still - der Server löscht seine Seite beim Abmelden ohnehin
   } finally {

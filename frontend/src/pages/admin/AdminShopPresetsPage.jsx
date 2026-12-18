@@ -19,7 +19,7 @@ import ShopTabs from "./ShopTabs";
 // der Fläche, Auflösung eines Rastermotivs und kleinste Breite. Prüfen und speichern tut der Server (mit Protokoll).
 
 const PATH = "/admin/shop/print-presets";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const SMALL_BTN = "tls-btn tls-btn--secondary min-h-9 px-3 tls-type-label rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const QUIET_BTN = "tls-btn tls-btn--quiet min-h-9 px-2 tls-type-small rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const KIND_TITLES = { motif: "Vorgaben für Motive", text: "Vorgaben für Gamertag, Vereinsnummer und festen Text" };
@@ -70,7 +70,7 @@ function Sketch({ preset, testId }) {
       {box ? (
         <span className={`absolute border ${preset.kind === "motif" ? "border-brand bg-brand/20" : "border-dashed border-brand bg-brand/10"}`}
           style={{ left: pct(box.left, SAMPLE_AREA_CM.width), top: pct(box.top, SAMPLE_AREA_CM.height), width: pct(box.width, SAMPLE_AREA_CM.width), height: pct(box.height, SAMPLE_AREA_CM.height) }} />
-      ) : <span className="absolute inset-0 flex items-center justify-center text-center tls-type-small text-white/40 px-1">folgt dem Motiv</span>}
+      ) : <span className="absolute inset-0 flex items-center justify-center text-center tls-type-small text-quiet px-1">folgt dem Motiv</span>}
     </div>
   );
 }

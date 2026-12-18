@@ -51,6 +51,8 @@ async function mockSeason(page, payload) {
     if (url.includes("/api/news-meta")) return json({ categories: [] });
     if (url.includes("/api/news?")) return json(NEWS);
     if (url.includes("/api/tournaments")) return json([]);
+    // Seit #2484 meldet die Eventseite einen fehlenden Teil des Kalenders - die Abnahme braucht alle drei Abrufe.
+    if (url.includes("/api/f1/challenges")) return json([]);
     if (url.includes("/api/board")) return json([]);
     if (url.includes("/api/sponsors") || url.includes("/api/partners")) return json([]);
     if (url.includes("/api/gallery")) return json([]);

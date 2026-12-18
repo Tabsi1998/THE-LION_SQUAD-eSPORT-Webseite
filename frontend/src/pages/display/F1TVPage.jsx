@@ -236,7 +236,8 @@ function FastLapTv() {
 
   // ------------------------------------------------------------ Streckenwechsel bei Meisterschaften (#1127)
   // Alle „track_seconds“ die nächste Strecke - außer der Link hält eine Strecke fest (?track=). Ein Moment läuft zu Ende.
-  const lastSwitch = useRef(Date.now());
+  const [mountedAt] = useState(() => Date.now());
+  const lastSwitch = useRef(mountedAt);
   const trackCountAll = challenge?.tracks?.length || 0;
   useEffect(() => {
     lastSwitch.current = Date.now();

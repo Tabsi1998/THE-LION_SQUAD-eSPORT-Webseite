@@ -550,6 +550,12 @@ function PositionFields({ area, item, layer, measure, editable, onChange, testId
 function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, settings, onSettings, tools, testId }) {
   const [zoom, setZoom] = useState(1);
   const [viewport, setViewport] = useState(null);
+  // Derselbe Knoten wie `viewport`, nur zum Scrollen: einen Wert aus useState ändert man nicht direkt (#3188).
+  const viewRef = useRef(null);
+  const attachViewport = useCallback((node) => {
+    viewRef.current = node;
+    setViewport(node);
+  }, []);
   const [fit, setFit] = useState(0);
   const [live, setLive] = useState(null);
   const canvasRef = useRef(null);
@@ -587,9 +593,10 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
     const point = anchor.current;
     const rect = canvasRef.current?.getBoundingClientRect();
     anchor.current = null;
-    if (!point || !rect?.width || !viewport) return;
-    viewport.scrollLeft += rect.left + point.fx * rect.width - point.x;
-    viewport.scrollTop += rect.top + point.fy * rect.height - point.y;
+    const view = viewRef.current;
+    if (!point || !rect?.width || !view) return;
+    view.scrollLeft += rect.left + point.fx * rect.width - point.x;
+    view.scrollTop += rect.top + point.fy * rect.height - point.y;
   }, [zoom, viewport]);
   useEffect(() => {
     if (!viewport) return undefined;
@@ -613,9 +620,10 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   const onPanMove = (event) => {
-    if (!pan.current || !viewport) return;
-    viewport.scrollLeft = pan.current.left - (event.clientX - pan.current.x);
-    viewport.scrollTop = pan.current.top - (event.clientY - pan.current.y);
+    const view = viewRef.current;
+    if (!pan.current || !view) return;
+    view.scrollLeft = pan.current.left - (event.clientX - pan.current.x);
+    view.scrollTop = pan.current.top - (event.clientY - pan.current.y);
   };
   const onPanEnd = () => { pan.current = null; };
 
@@ -640,7 +648,7 @@ function BigEditor({ open, onOpenChange, title, area, colorCode, canvas, setting
             <DialogPrimitive.Close className={iconButton} aria-label="Schließen" data-testid={`${testId}-close`}><X className="w-4 h-4" aria-hidden="true" /></DialogPrimitive.Close>
           </div>
           <div className="relative flex-1 min-h-0">
-            <div ref={setViewport} className="absolute inset-0 overflow-auto overscroll-contain bg-[repeating-conic-gradient(rgba(255,255,255,0.04)_0%_25%,transparent_0%_50%)] [background-size:24px_24px]"
+            <div ref={attachViewport} className="absolute inset-0 overflow-auto overscroll-contain bg-[repeating-conic-gradient(rgba(255,255,255,0.04)_0%_25%,transparent_0%_50%)] [background-size:24px_24px]"
               onPointerDown={onPanStart} onPointerMove={onPanMove} onPointerUp={onPanEnd} onPointerCancel={onPanEnd} data-testid={`${testId}-viewport`}>
               <div ref={stage} className="grid place-items-center p-4 min-w-full min-h-full w-max">
                 <div ref={canvasRef} className="relative shadow-2xl" style={{ width, height, backgroundColor: colorCode || "#808080" }} data-testid={`${testId}-canvas`}>

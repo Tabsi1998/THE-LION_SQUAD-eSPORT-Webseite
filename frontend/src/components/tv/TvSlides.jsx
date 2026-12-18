@@ -7,6 +7,7 @@ import { TvFace } from "./TvParts";
 import { TvLineup } from "./TvStartGrid";
 import { TvSpotlight, useSecondTick } from "./TvTreeNode";
 import { useTv } from "./TvScreen";
+import { deviceNow } from "@/lib/clock";
 
 // Die Folien der Wiedergabeliste (#1121) neben dem Turnierbaum: Live-Spiele als Startaufstellung mit Station und
 // Spielzeit (#1116, #1120), die Zahlen zwischendurch (#1124), der Sponsor-Moment (#1125) - und der dünne Balken, der
@@ -21,7 +22,7 @@ export function TvSlideBar({ clock, totalMs, paused = false, testId = "tv-slide-
   useSecondTick();
   if (!totalMs) return null;
   const state = clock?.current || { startedAt: null, elapsed: 0 };
-  const running = state.startedAt === null ? 0 : Math.max(0, Date.now() - state.startedAt);
+  const running = state.startedAt === null ? 0 : Math.max(0, deviceNow() - state.startedAt);
   const share = Math.min(1, (state.elapsed + running) / totalMs);
   return (
     <div className="tv-slidebar" role="presentation" data-testid={testId} data-paused={paused ? "1" : undefined} data-total={totalMs}>

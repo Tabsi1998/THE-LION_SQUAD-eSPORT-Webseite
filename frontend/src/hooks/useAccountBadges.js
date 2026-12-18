@@ -19,6 +19,7 @@ export function countPenalties(standing) {
 export async function loadAccountBadges(userId) {
   const hit = cache.get(userId);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.badges;
+  // Bewusst still: nur Zähler an Menü und Konto - die Seiten dahinter melden ihre Ladefehler selbst.
   const [standing, prizes] = await Promise.all([
     api.get("/moderation/me/standing").then((result) => result.data).catch(() => null),
     api.get("/prizes/me").then((result) => result.data).catch(() => []),

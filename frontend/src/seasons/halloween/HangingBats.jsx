@@ -11,6 +11,7 @@ import { KIND_WEIGHTS, MIN_DISTANCE, POSE, SHAPE_HEIGHT, choosePerches, measureP
 import { MAX_ACTIVE_FLIGHTS, SCROLL_STARTLE_SPEED, activeFlights, advanceBat, alert, createBat, fleePath, pointOn, reactToPointer, reactToScroll, startle } from "./batLife";
 import { CARD_SELECTOR, LIFTING_CLASS, REST_MS, cardKey, createRest } from "../cardLift";
 import { useCardSignal } from "../useCardSignal";
+import { steadyNow } from "@/lib/clock";
 
 // Fledermäuse (#661, Halloween IV H7–H9): sie sitzen auf Kanten und Ecken oder hängen unter ihnen (perches.js),
 // leben nach einer kleinen Zustandslogik (batLife.js) und reagieren auf Zeiger und Scrollen. Die Kopfzeile klebt
@@ -326,7 +327,7 @@ export function HangingBats({ count, seed, salt, timeScale = 1, temperament = nu
     if (token) tokensRef.current.set(id, token);
     emitSound("bat_scare");
     recordSignal(SCARED_SIGNAL, { onceIf: false });
-    const now = performance.now();
+    const now = steadyNow();
     batsRef.current = batsRef.current.map((candidate) => (candidate.id === id ? startle(candidate, rngRef.current, viewFor(candidate.fixed, window), now) : candidate));
     setBats(batsRef.current);
     wakeRef.current();

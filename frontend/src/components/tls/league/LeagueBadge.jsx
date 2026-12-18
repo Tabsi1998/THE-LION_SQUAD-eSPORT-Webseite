@@ -8,7 +8,7 @@
 // `index`. Mit „Bewegung reduzieren“, im Druck und ohne Beobachter steht alles still da.
 import { useEffect, useId, useRef, useState } from "react";
 import { motionAllowed } from "@/lib/motion";
-import { badgeAria, badgeMetal, badgeTier } from "@/lib/leagueBadge";
+import { badgeAria, badgeMetal, badgeName, badgeTier } from "@/lib/leagueBadge";
 import "./leagueBadge.css";
 
 // Die Metalle (Cyan, Gold für den Meister) stehen als --tls-lbadge-light/-base/-dark in leagueBadge.css - Gold über die Rolle
@@ -125,7 +125,7 @@ export function LeagueBadge({ badge, size = "card", label = true, decorative = f
       </span>
       {label ? (
         <span className="tls-lbadge__text" data-testid={testId ? `${testId}-label` : undefined}>
-          <span className="tls-lbadge__level">Liga {number}</span>
+          <span className="tls-lbadge__level">{badgeName(badge)}</span>
           {nickname ? <span className="tls-lbadge__nick"><span className="tls-lbadge__dot">{SEP}</span>{nickname}</span> : null}
           {badge.champion ? <span className="tls-lbadge__champion">{size === "list" ? <span className="sr-only">, Season-Meister</span> : size === "hero" ? "Meister" : `${SEP}Meister`}</span> : null}
         </span>

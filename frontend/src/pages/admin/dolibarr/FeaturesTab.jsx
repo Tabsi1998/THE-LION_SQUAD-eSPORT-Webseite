@@ -114,7 +114,7 @@ export function FeaturesTab({ status, busy, run, consentTexts = [], consentError
                 )}
                 <div className="flex-1 min-w-0 tls-type-small text-white/55">
                   {feature.hint}
-                  {sw?.system_only && !canSystem ? <span className="block text-white/40 mt-1">Schaltet nur „System“ (Schlüssel und Geld).</span> : null}
+                  {sw?.system_only && !canSystem ? <span className="block text-quiet mt-1">Schaltet nur „System“ (Schlüssel und Geld).</span> : null}
                   {!sw && feature.where ? <Link to={feature.where} className="block mt-1 text-brand hover:text-white">{feature.where_label} →</Link> : null}
                 </div>
               </div>

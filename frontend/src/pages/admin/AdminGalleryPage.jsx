@@ -86,7 +86,7 @@ export default function AdminGalleryPage() {
           {albums.map((a) => (
             <div key={a.id} className="border border-white/10 rounded-sm bg-[#121212] overflow-hidden">
               <div className="aspect-video bg-[#0A0A0A]">
-                {a.cover_url ? <img src={resolveMediaUrl(a.cover_url)} alt={a.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ImageIcon className="w-10 h-10 text-white/15" /></div>}
+                {a.cover_url ? <img src={resolveMediaUrl(a.cover_url)} alt={a.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ImageIcon className="w-10 h-10 text-quiet" /></div>}
               </div>
               <div className="p-4">
                 <div className="flex items-center justify-between gap-2">

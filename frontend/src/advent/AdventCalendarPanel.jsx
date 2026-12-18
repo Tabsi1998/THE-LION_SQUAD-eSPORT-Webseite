@@ -29,7 +29,8 @@ function daysUntil(iso, now = new Date()) {
 export function Closed({ calendar, now = new Date() }) {
   const start = new Date(calendar?.next_start || "");
   const known = !Number.isNaN(start.getTime());
-  const year = known ? start.getFullYear() : now.getFullYear();
+  // Number(): eine Zahl statt eines Werts aus dem Date - so bleibt das Bild auf das Jahr gemerkt (#3188).
+  const year = Number(known ? start.getFullYear() : now.getFullYear());
   const days = known ? daysUntil(calendar.next_start, now) : null;
   const paused = calendar?.reason === "empty";
   const scene = useMemo(() => sceneUrl(year), [year]);

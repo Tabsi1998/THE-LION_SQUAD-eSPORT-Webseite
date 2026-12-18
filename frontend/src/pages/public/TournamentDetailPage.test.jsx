@@ -898,15 +898,18 @@ test("eine überholte Antwort aus der Zeit vor der Anmeldung nimmt „Dein Stand
     return Promise.resolve({ data: [] });
   });
   authUser = undefined;
-  const tree = (
+  // Jedes Mal ein frisches Element (#3227): `rerender` mit demselben Objekt lässt React ohne neues Rendern aussteigen -
+  // die Seite sah das Konto dann nur, wenn zufällig noch eine späte Antwort neu renderte.
+  const tree = () => (
     <MemoryRouter initialEntries={["/tournaments/cup"]}>
       <Routes><Route path="/tournaments/:slug" element={<TournamentDetailPage />} /></Routes>
     </MemoryRouter>
   );
-  const { rerender } = render(tree);
+  const { rerender } = render(tree());
   await waitFor(() => expect(registrationCalls).toBe(1), { timeout: 5000 });
   authUser = { id: "u1", username: "paula", display_name: "Paula" };
-  rerender(tree);
+  rerender(tree());
+  await waitFor(() => expect(registrationCalls).toBe(2), { timeout: 5000 });
   expect(await screen.findByTestId("tournament-my-stand", {}, { timeout: 5000 })).toBeInTheDocument();
   await act(async () => { releaseFirst(); await firstRegistrations; });
   expect(screen.getByTestId("tournament-my-stand")).toBeInTheDocument();

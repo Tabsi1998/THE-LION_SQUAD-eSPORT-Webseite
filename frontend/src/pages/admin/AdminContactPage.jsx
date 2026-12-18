@@ -369,7 +369,7 @@ export default function AdminContactPage() {
         </div>
         <label className="relative flex-1 min-w-[min(14rem,100%)]">
           <span className="sr-only">Suche in Name, Adresse, Betreff und Text</span>
-          <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <Search className="w-3.5 h-3.5 text-quiet absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input type="search" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} placeholder="Name, Adresse, Betreff oder Text" data-testid="contact-search"
             className="w-full bg-[#0A0A0A] border border-white/10 pl-9 pr-3 py-2 rounded-sm text-sm" />
         </label>
@@ -397,7 +397,7 @@ export default function AdminContactPage() {
             <tbody className="divide-y divide-white/5">
               {items.length === 0 ? (
                 <tr><td colSpan="6" className="text-center py-12">
-                  <MailOpen className="w-10 h-10 text-white/20 mx-auto mb-2" />
+                  <MailOpen className="w-10 h-10 text-quiet mx-auto mb-2" />
                   <p className="text-white/50" data-testid="contact-empty">{query ? "Nichts gefunden." : view === "open" ? "Nichts offen." : "Keine Nachrichten."}</p>
                 </td></tr>
               ) : items.map((m) => {

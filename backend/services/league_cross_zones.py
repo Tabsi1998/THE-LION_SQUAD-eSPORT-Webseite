@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from services import league_cross_rank, league_zones
 from services.league_scope import ONLY_LEAGUE
+from services import league_division_name
 
 PROMOTE, RELEGATE = league_zones.PROMOTE_BEST, league_zones.RELEGATE_WORST
 KINDS = (PROMOTE, RELEGATE)
@@ -184,7 +185,7 @@ async def resolve(db, division_id: str | None, *, live: dict[str, list[dict]] | 
         {"tournament_id": {"$in": done}, "active": True}, {"_id": 0, "tournament_id": 1, "rows": 1, "zones": 1}).to_list(len(done) + 1)} if done else {}
     rule = stored_rule([finals[key] for key in done if key in finals])
     division = await db.league_divisions.find_one(
-        {"id": division_id}, {"_id": 0, "id": 1, "season_id": 1, "level": 1, "nickname": 1, "zones": 1, "zone_decisions": 1})
+        {"id": division_id}, {"_id": 0, "id": 1, "season_id": 1, **league_division_name.NAME_FIELDS, "zones": 1, "zone_decisions": 1})
     if not division:
         return None
     today = None

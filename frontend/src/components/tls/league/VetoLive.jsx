@@ -10,19 +10,21 @@ import { Ban, Check, Crown, Hourglass, Pin, Shuffle } from "lucide-react";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { ModeIcon } from "@/components/tls/ModeIcon";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
+import { groupStarts } from "@/lib/groupStarts";
 import { remainingText } from "@/lib/leagueCheckin";
 import {
   boardGroups, cardLabel, countdownAnnouncement, freshCards, isUrgent, secondsLeft, sideTone, timelineLabel, timelineRows, vetoClockOffset,
   vetoDeadline,
 } from "@/lib/leagueVeto";
 import "@/components/tls/maps/maps.css";
+import { deviceNow } from "@/lib/clock";
 
 const RING = 100;
 const TICK_MS = 250;
 
 /** Abstand Serveruhr - Geräteuhr (ms), neu gerechnet mit jeder Antwort (`server_now` des Blocks). */
 export function useServerOffset(serverNowIso) {
-  return useMemo(() => vetoClockOffset(serverNowIso, Date.now()), [serverNowIso]);
+  return useMemo(() => vetoClockOffset(serverNowIso, deviceNow()), [serverNowIso]);
 }
 
 /**
@@ -221,10 +223,10 @@ export function VetoBoard({ block, busy = false, onChoose = null, fresh = null, 
   const groups = boardGroups(block);
   const kind = block?.current?.kind;
   const tone = sideTone(sideOfCurrent(block));
-  let index = 0;
+  const starts = groupStarts(groups.map((group) => group.cards.length));
   return (
     <ul className={`tls-veto-board ${className}`} data-testid="veto-board" data-tv={tv ? "true" : undefined}>
-      {groups.map((group) => (
+      {groups.map((group, groupIndex) => (
         <li key={group.mode} className="tls-veto-mode" data-current={group.current ? "true" : "false"} data-testid={`veto-mode-${group.mode}`}>
           {group.current && block.status === "running" ? <TraceFrame key={`trace-${block.current?.index}`} tone={tone} /> : null}
           <div className="tls-veto-mode__head">
@@ -232,9 +234,8 @@ export function VetoBoard({ block, busy = false, onChoose = null, fresh = null, 
             {group.current ? <span className="tls-veto-mode__now">{block.status === "paused" ? "pausiert" : "jetzt"}</span> : null}
           </div>
           <ul className="tls-veto-mode__cards" aria-label={group.label}>
-            {group.cards.map((card) => {
-              const at = index;
-              index += 1;
+            {group.cards.map((card, cardIndex) => {
+              const at = starts[groupIndex] + cardIndex;
               return (
                 <li key={card.key} className="min-w-0" data-testid={`veto-map-${group.mode}-${card.map_id}`} data-status={card.status}>
                   <MapCard card={card} index={at} kind={kind} busy={busy} onChoose={card.pickable ? onChoose : null} flash={fresh?.get(card.key)} tv={tv} />

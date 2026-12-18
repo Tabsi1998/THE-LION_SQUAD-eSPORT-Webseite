@@ -119,7 +119,7 @@ export default function ReportsTab({ onOpenPerson }) {
         ))}
       </div>
       {reports.length === 0 ? (
-        <div className="border border-dashed border-white/10 rounded-sm p-10 text-center text-white/40" data-testid="reports-empty">{loaded ? "Keine Meldungen in diesem Stand." : "Lade Meldungen …"}</div>
+        <div className="border border-dashed border-white/10 rounded-sm p-10 text-center text-quiet" data-testid="reports-empty">{loaded ? "Keine Meldungen in diesem Stand." : "Lade Meldungen …"}</div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] lg:items-start">
           <ul className={`space-y-2 min-w-0 ${current ? "max-lg:hidden" : ""}`} aria-label="Meldungen" data-testid="reports-list">

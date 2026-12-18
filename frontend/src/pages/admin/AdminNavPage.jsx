@@ -214,13 +214,13 @@ export default function AdminNavPage() {
                     <button
                       onClick={() => move(idx, -1)}
                       disabled={idx === 0}
-                      className="p-0.5 text-white/40 hover:text-white disabled:opacity-30"
+                      className="p-0.5 text-quiet hover:text-white disabled:opacity-30"
                       aria-label={`${it.label || "Eintrag"} nach oben`}
                     ><ChevronUp className="w-3.5 h-3.5" /></button>
                     <button
                       onClick={() => move(idx, 1)}
                       disabled={idx === items.length - 1}
-                      className="p-0.5 text-white/40 hover:text-white disabled:opacity-30"
+                      className="p-0.5 text-quiet hover:text-white disabled:opacity-30"
                       aria-label={`${it.label || "Eintrag"} nach unten`}
                     ><ChevronDown className="w-3.5 h-3.5" /></button>
                   </div>
@@ -250,7 +250,7 @@ export default function AdminNavPage() {
                     onClick={() => toggleVisible(idx)}
                     data-testid={`nav-toggle-${it.key}`}
                     className={`px-3 py-1.5 tls-type-label rounded-sm inline-flex items-center gap-1 ${
-                      visible ? "text-ok bg-ok/10" : "text-white/40 bg-white/5"
+                      visible ? "text-ok bg-ok/10" : "text-quiet bg-white/5"
                     }`}
                   >
                     {visible ? <><Eye className="w-3 h-3" /> Sichtbar</> : <><EyeOff className="w-3 h-3" /> Versteckt</>}
@@ -274,13 +274,13 @@ export default function AdminNavPage() {
                               onClick={() => moveChild(idx, cIdx, -1)}
                               disabled={cIdx === 0}
                               aria-label={`${c.label || "Unterpunkt"} nach oben`}
-                              className="p-0.5 text-white/40 hover:text-white disabled:opacity-30"
+                              className="p-0.5 text-quiet hover:text-white disabled:opacity-30"
                             ><ChevronUp className="w-3 h-3" /></button>
                             <button
                               onClick={() => moveChild(idx, cIdx, 1)}
                               disabled={cIdx === it.children.length - 1}
                               aria-label={`${c.label || "Unterpunkt"} nach unten`}
-                              className="p-0.5 text-white/40 hover:text-white disabled:opacity-30"
+                              className="p-0.5 text-quiet hover:text-white disabled:opacity-30"
                             ><ChevronDown className="w-3 h-3" /></button>
                           </div>
                           <div className="min-w-0 flex-1">
@@ -299,7 +299,7 @@ export default function AdminNavPage() {
                           <button
                             onClick={() => toggleVisible(idx, cIdx)}
                             className={`px-2 py-1 tls-type-label rounded-sm inline-flex items-center gap-1 ${
-                              cVisible ? "text-ok bg-ok/10" : "text-white/40 bg-white/5"
+                              cVisible ? "text-ok bg-ok/10" : "text-quiet bg-white/5"
                             }`}
                           >
                             {cVisible ? <><Eye className="w-2.5 h-2.5" /> Sichtbar</> : <><EyeOff className="w-2.5 h-2.5" /> Versteckt</>}

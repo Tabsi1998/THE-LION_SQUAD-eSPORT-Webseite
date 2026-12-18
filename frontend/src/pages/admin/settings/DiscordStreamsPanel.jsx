@@ -104,7 +104,7 @@ export function DiscordStreamsPanel({ onDesign }) {
           ) : (
             <input value={draft.role_id} onChange={(event) => setDraft((current) => ({ ...current, role_id: event.target.value.replace(/\D/g, "") }))} placeholder="Rollen-ID (optional)" className={INPUT} data-testid="discord-streams-role" />
           )}
-          <div className="mt-1 text-white/40">Pingt einmal beim Start – nie @everyone.</div>
+          <div className="mt-1 text-quiet">Pingt einmal beim Start – nie @everyone.</div>
           {chosenRole && chosenRole.mentionable === false && (
             <div className="mt-1 text-brand" data-testid="discord-streams-role-hint">
               Discord pingt diese Rolle nicht: Servereinstellungen → Rollen → @{chosenRole.name} → „Jedem erlauben, diese Rolle zu @erwähnen“ einschalten.
