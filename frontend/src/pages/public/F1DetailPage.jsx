@@ -99,13 +99,14 @@ export default function F1DetailPage() {
 
   useApiInvalidation(loadChallenge, ["f1"]);
 
+  const challengeId = challenge?.id;
   const loadBoard = useCallback(async () => {
-    if (!challenge?.id || !activeTrack) return;
-    const { data } = await api.get(`/f1/challenges/${challenge.id}/leaderboard`, {
+    if (!challengeId || !activeTrack) return;
+    const { data } = await api.get(`/f1/challenges/${challengeId}/leaderboard`, {
       params: { track_id: activeTrack, ...(accessToken ? { access: accessToken } : {}) },
     });
     setBoard(data);
-  }, [challenge?.id, activeTrack, accessToken]);
+  }, [challengeId, activeTrack, accessToken]);
 
   useEffect(() => {
     loadBoard();
@@ -519,15 +520,16 @@ function InlineFastLapTimeEntry({ challenge, trackId, currentUser, onSaved }) {
     toast.error(message);
   };
 
+  const challengeId = challenge?.id;
   const loadTimes = useCallback(async () => {
-    if (!challenge?.id || !trackId) return;
+    if (!challengeId || !trackId) return;
     try {
-      const { data } = await api.get(`/f1/challenges/${challenge.id}/times?track_id=${trackId}`);
+      const { data } = await api.get(`/f1/challenges/${challengeId}/times?track_id=${trackId}`);
       setTimes((data || []).slice(0, 25));
     } catch {
       setTimes([]);
     }
-  }, [challenge?.id, trackId]);
+  }, [challengeId, trackId]);
 
   useEffect(() => {
     loadTimes();

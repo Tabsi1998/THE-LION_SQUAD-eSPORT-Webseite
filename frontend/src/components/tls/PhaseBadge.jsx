@@ -38,11 +38,12 @@ function fallbackState(status) {
 export function PhaseBadge({ phase, status, size = "sm", className = "", onMedia = false }) {
   const state = phase?.state || fallbackState(status) || "announced";
   const [now, setNow] = useState(() => Date.now());
+  const targetAt = phase?.target_at;
   const targetMs = useMemo(() => {
-    if (!phase?.target_at) return null;
-    const date = asInstant(phase.target_at); // ohne Zone Wiener Uhr (#1568)
+    if (!targetAt) return null;
+    const date = asInstant(targetAt); // ohne Zone Wiener Uhr (#1568)
     return Number.isNaN(date.getTime()) ? null : date.getTime();
-  }, [phase?.target_at]);
+  }, [targetAt]);
 
   const days = useCountdownDays();
 

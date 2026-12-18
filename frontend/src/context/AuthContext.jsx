@@ -104,6 +104,7 @@ export function AuthProvider({ children }) {
       setGoogleProcessing(false);
     }
   }, [fetchMe]);
+  const userId = user?.id;
   const refreshCurrentUser = useCallback((event) => {
     const path = normalizeApiPath(event?.path);
     if (path === "auth/me" || path === "users/me" || path.startsWith("auth/")) {
@@ -112,11 +113,11 @@ export function AuthProvider({ children }) {
     if (path.startsWith("membership/applications")) {
       return fetchMe();
     }
-    if (user?.id && (path === `users/${user.id}` || path === `membership/user/${user.id}`)) {
+    if (userId && (path === `users/${userId}` || path === `membership/user/${userId}`)) {
       return fetchMe();
     }
     return undefined;
-  }, [fetchMe, user?.id]);
+  }, [fetchMe, userId]);
   useApiInvalidation(refreshCurrentUser, ["auth", "users", "membership"]);
 
   const login = async (email, password, { remember = true } = {}) => {
