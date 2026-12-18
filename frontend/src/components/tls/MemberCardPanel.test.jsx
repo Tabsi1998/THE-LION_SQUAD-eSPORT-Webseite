@@ -12,7 +12,7 @@ runAtTestClock();
 const apiMock = { get: vi.fn(), post: vi.fn() };
 const toBlobMock = vi.fn(async () => new Blob(["png"], { type: "image/png" }));
 const shareMock = vi.fn(async () => "downloaded");
-vi.mock("@/lib/api", () => ({ api: apiMock }));
+vi.mock("@/lib/api", () => ({ api: apiMock, API: "/api" }));
 vi.mock("html-to-image", () => ({ toBlob: (...args) => toBlobMock(...args) }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "u-paula" } }) }));
 vi.mock("@/components/tls/BrandedQRCode", () => ({ BrandedQRCode: ({ value }) => <div data-testid="qr">{value}</div> }));
@@ -122,4 +122,20 @@ test("Google Wallet (#2692): Knopf nur, wenn eingerichtet; er öffnet Googles Sp
   await user.click(screen.getByTestId("member-card-google-wallet"));
   expect(await screen.findByTestId("member-card-google-wallet-error")).toHaveTextContent("nicht erreichbar");
   vi.unstubAllGlobals();
+});
+
+test("Apple Wallet (#3243): Knopf nur, wenn eingerichtet; er ist ein Link auf die .pkpass-Datei", async () => {
+  apiMock.get.mockResolvedValue({ data: card(5 * 60 * 1000) });
+  const { unmount } = render(<MemberCardPanel />);
+  await screen.findByTestId("member-card");
+  expect(screen.queryByTestId("member-card-apple-wallet")).toBeNull();
+  unmount();
+
+  apiMock.get.mockResolvedValue({ data: { ...card(5 * 60 * 1000), apple_wallet: true } });
+  render(<MemberCardPanel />);
+  const link = await screen.findByTestId("member-card-apple-wallet");
+  expect(link.tagName).toBe("A");
+  expect(link).toHaveAttribute("href", "/api/account/member-card/apple-wallet");
+  expect(link).toHaveTextContent("Zu Apple Wallet hinzufügen");
+  expect(screen.queryByTestId("member-card-google-wallet")).toBeNull();
 });
