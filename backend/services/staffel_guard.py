@@ -15,6 +15,7 @@ from __future__ import annotations
 from services import league_late, league_participants
 from services.league_scope import is_league_staffel
 from services.date_text import as_utc
+from services import league_division_name
 
 FROM_SEASON = "Kommt aus der Season – dort ändern und übertragen."
 NOT_IN_LEAGUE = "Gibt es in einer Liga-Staffel nicht."
@@ -293,11 +294,10 @@ async def staffel_links(db, tournament: dict, *, with_admin_path: bool = True) -
     season = await db.league_seasons.find_one({"id": context.get("season_id")},
                                               {"_id": 0, "name": 1, "slug": 1}) or {}
     division = await db.league_divisions.find_one({"id": context.get("division_id")},
-                                                  {"_id": 0, "level": 1, "nickname": 1}) or {}
+                                                  {"_id": 0, **league_division_name.NAME_FIELDS}) or {}
     division_label = None
     if division.get("level") is not None:
-        nickname = str(division.get("nickname") or "").strip()
-        division_label = f"Liga {division['level']}" + (f" · {nickname}" if nickname else "")
+        division_label = league_division_name.division_label(division)
     public_path = f"/liga/{league['slug']}/{season['slug']}" if league.get("slug") and season.get("slug") else None
     links = {
         "league_name": league.get("name"),

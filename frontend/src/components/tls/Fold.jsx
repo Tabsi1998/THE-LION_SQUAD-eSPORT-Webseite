@@ -24,10 +24,10 @@ export function FoldBody({ id, open, className = "", children }) {
   return <div id={id} hidden={!open} className={`tls-reveal ${className}`.trim()}>{open ? children : null}</div>;
 }
 
-/** „Alle aufklappen“ und „Alle zuklappen“ oben neben der Suche. */
+/** „Alle aufklappen“ und „Alle zuklappen“ oben neben der Suche. Ist die Zeile zu schmal, brechen die Knöpfe um statt über den Rand (#3192). */
 export function FoldAll({ onAll, testId }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5" role="group" aria-label="Bereiche auf- und zuklappen">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5" role="group" aria-label="Bereiche auf- und zuklappen">
       <button type="button" onClick={() => onAll(true)} className={ALL_BUTTON} data-testid={`${testId}-open-all`}>
         <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" /> Alle aufklappen
       </button>

@@ -433,9 +433,13 @@ test("Staffel anlegen und Liga 2 mit eigener Teamgröße anlegen", async () => {
   const sheet = screen.getByTestId("division-sheet");
   fireEvent.change(within(sheet).getByTestId("division-nickname"), { target: { value: "Elite" } });
   expect(within(sheet).getByTestId("division-nickname")).toBeInTheDocument();
+  // Freier Name (#2405): ersetzt „Liga 2“, die Vorschau zeigt, was überall steht.
+  fireEvent.change(within(sheet).getByTestId("division-display-name"), { target: { value: " Premier Division " } });
+  expect(sheet).toHaveTextContent("Anzeige: „Premier Division · Elite“");
   fireEvent.change(within(sheet).getByTestId("override-team-size"), { target: { value: "5" } });
   fireEvent.click(within(sheet).getByTestId("division-save"));
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/leagues/seasons/s1/divisions", { nickname: "Elite", overrides: { team_size: 5 } }));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/leagues/seasons/s1/divisions",
+    { nickname: "Elite", display_name: "Premier Division", overrides: { team_size: 5 } }));
 });
 
 test("Beiname „Liga 1“: freundlicher Hinweis, dass die Stufe von selbst zählt (#2267)", async () => {
@@ -540,7 +544,7 @@ test("Liga N bearbeiten schickt den Stand mit, Antwortfrist je Liga N und als Se
   fireEvent.change(within(sheet).getByTestId("override-response"), { target: { value: "24" } });
   fireEvent.click(within(sheet).getByTestId("division-save"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/leagues/divisions/d1",
-    { nickname: null, overrides: { match_schedule_response_hours: 24 }, status: "archived" }));
+    { nickname: null, display_name: null, overrides: { match_schedule_response_hours: 24 }, status: "archived" }));
 
   apiMock.patch.mockResolvedValue({ data: { ...SEASON, changed: [], staffeln_to_sync: 0 } });
   fireEvent.click(screen.getByTestId("season-tab-termine"));
@@ -589,7 +593,7 @@ test("Plattform je Season (#2270): Liga N weicht im Blatt ab und behält die Abw
   fireEvent.click(within(sheet).getByTestId("division-save"));
 
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/leagues/divisions/d1",
-    { nickname: null, overrides: { best_of: 5, allowed_platforms: ["PlayStation"], crossplay: false }, status: "active" }));
+    { nickname: null, display_name: null, overrides: { best_of: 5, allowed_platforms: ["PlayStation"], crossplay: false }, status: "active" }));
 });
 
 test("Liga N in einer Map-Season (#2312, #2318): keine eigenen Punkte, ein alter Wert fällt beim Speichern weg", async () => {
@@ -603,7 +607,7 @@ test("Liga N in einer Map-Season (#2312, #2318): keine eigenen Punkte, ein alter
   expect(within(sheet).queryByTestId("override-points-win")).toBeNull();
   expect(within(sheet).getByTestId("override-points-maps")).toHaveTextContent("je gewonnene Map ein Punkt");
   fireEvent.click(within(sheet).getByTestId("division-save"));
-  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/leagues/divisions/d1", { nickname: null, overrides: {}, status: "active" }));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/leagues/divisions/d1", { nickname: null, display_name: null, overrides: {}, status: "active" }));
 });
 
 test("Fehler beim Anlegen der Staffel steht als Meldung da", async () => {
@@ -640,7 +644,7 @@ test("Liga N: eigene Gewinne nur, wenn sie sich ändern; leer heißt wie die Sea
   fireEvent.change(within(sheet).getByTestId("division-prizes-text-0"), { target: { value: "Aufstieg" } });
   fireEvent.click(within(sheet).getByTestId("division-save"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/leagues/divisions/d1",
-    { nickname: null, overrides: {}, status: "active", prizes: [{ place: 1, text: "Aufstieg", image_url: null }] }));
+    { nickname: null, display_name: null, overrides: {}, status: "active", prizes: [{ place: 1, text: "Aufstieg", image_url: null }] }));
 });
 
 // ---------------------------------------------------------------- Zuständigkeiten (#2203)

@@ -5,6 +5,7 @@ import { badgeLabel, currentPlace, nextMatchText } from "./leagueCurrent";
 test("Liga N mit Beiname", () => {
   expect(badgeLabel({ level: 1, nickname: " Elite " })).toBe("Liga 1 · Elite");
   expect(badgeLabel({ level: 2 })).toBe("Liga 2");
+  expect(badgeLabel({ level: 1, name: "Premier Division", nickname: "Elite" })).toBe("Premier Division · Elite");
   expect(badgeLabel({ level: 0 })).toBe("");
   expect(badgeLabel(null)).toBe("");
 });

@@ -197,7 +197,7 @@ export type LeagueHistoryRow = {
   /** Vereinsintern (#2521, #2531): Gäste sähen diese Season nicht - Etikett „Vereinsintern“. */
   internal?: boolean;
   /** Saisonverlauf (#2590): Liga N als Wappen-Daten, Abschlusszeit (Reihenfolge der Seasons) und das Co-Team. */
-  badge?: { level?: number | null; nickname?: string | null; champion?: boolean } | null;
+  badge?: { level?: number | null; nickname?: string | null; name?: string | null; champion?: boolean } | null;
   closed_at?: string | null;
   squad_id?: string | null;
 };

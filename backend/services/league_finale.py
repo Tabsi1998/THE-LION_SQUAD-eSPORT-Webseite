@@ -16,6 +16,7 @@ Das gilt auch für die Relegations-Staffel: Ist sie für Gäste versteckt, bleib
 from __future__ import annotations
 
 from models import new_id, now_utc
+from services import league_division_name
 
 FIELD = "tv_finale"
 UP, DOWN, OUT = "up", "down", "out"
@@ -238,7 +239,7 @@ async def _overlay_relegation(db, season_id: str, finals: list[dict], *, guests_
 
 async def season_pages(db, season: dict, *, guests_only: bool = True, column_max: int | None = None) -> list[dict]:
     divisions = await db.league_divisions.find({"season_id": season["id"], "status": {"$ne": "archived"}},
-                                               {"_id": 0, "id": 1, "level": 1, "nickname": 1}).to_list(50)
+                                               {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS}).to_list(50)
     _, finals = await season_finals(db, season, guests_only=guests_only)
     return build_pages(divisions, finals, column_max)
 
