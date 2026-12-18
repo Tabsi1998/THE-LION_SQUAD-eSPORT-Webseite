@@ -351,7 +351,6 @@ export const STATUS_EFFECT = {
 
 // ---------------------------------------------------------------- Hinweise
 
-/** Wiederholt der Beiname die Stufe („Liga 1“)? Die steht schon von selbst davor - der Titel hieße sonst „Liga 1 · Liga 1“. */
 /** Vorschau des Namens einer Liga N (#2405) - wie der Server (`league_division_name.division_label`). */
 export function divisionPreview(level, displayName, nickname) {
   const clean = (value) => String(value || "").trim().split(/\s+/).join(" ");
@@ -359,6 +358,7 @@ export function divisionPreview(level, displayName, nickname) {
   return clean(nickname) ? `${base} · ${clean(nickname)}` : base;
 }
 
+/** Wiederholt der Beiname die Stufe („Liga 1“)? Die steht schon von selbst davor - der Titel hieße sonst „Liga 1 · Liga 1“. */
 export function nicknameRepeatsLevel(nickname) {
   const words = String(nickname || "").trim().split(/\s+/).join(" ").toLowerCase();
   return /^liga ?\d{1,2}$/.test(words);

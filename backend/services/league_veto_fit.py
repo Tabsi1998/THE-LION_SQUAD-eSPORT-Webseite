@@ -175,6 +175,6 @@ async def division_veto_gaps(db, season: dict, divisions: list[dict]) -> list[st
         runs = [await staffel_runs_veto(db, row) for row in staffeln]
         if staffeln and all(runs):
             continue
-        out.append(f"Liga {division.get('level')} spielt Best of {int(own)}, die Veto-Vorlage belegt {best_of} Positionen – dort läuft "
+        out.append(f"{league_division_name.division_name(division)} spielt Best of {int(own)}, die Veto-Vorlage belegt {best_of} Positionen – dort läuft "
                    "kein Veto, die Maps werden beim Ergebnis eingetragen.")
     return out

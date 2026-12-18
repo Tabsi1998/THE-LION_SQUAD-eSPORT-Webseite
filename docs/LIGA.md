@@ -5655,7 +5655,7 @@ Co-Team (`key` = `<season>:<co-team>`; in einer Einzel-Liga `<season>:user:<pers
 | --- | --- |
 | `id`, `key`, `season_id`, `league_id`, `squad_id`, `team_id`, `user_id`, `registration_id`, `registration_ids` | Zuordnung; `registration_ids`: alle Anmeldungen des Co-Teams in der Season (Tabelle, Playoffs, Relegation) |
 | `outcome`, `fact` | `champion`, `up` oder `down`; `fact` = `<outcome>:<Liga N danach>` (etwa `up:1`) - das vergleicht ein Wiederöffnen |
-| `from`, `to` | `{level, nickname}` der Liga N vorher und nachher (Meister: gleich), dazu `display_name`, wenn gesetzt (#2405) |
+| `from`, `to` | `{level, nickname}` der Liga N vorher und nachher (Meister: gleich), gespeichert dazu `display_name`, wenn gesetzt (#2405). Die Antwort beim Lesen (unten) gibt `from`/`to` nur als `{level, nickname, label}` aus - der freie Name steckt dort in `label`, als eigenes Feld (`name`) nur in `badge_from`/`badge_to` |
 | `via`, `playoffs`, `display_name`, `staffel` | über die Relegation; Meister aus den Playoffs; Name des Co-Teams; Staffel |
 | `player_ids` | Spieler mit Einsatz in der Season (unten) |
 | `responsible_ids` | Captain und Vertreter des Co-Teams, ohne beide die Leitung des Hauptteams - dieselben wie bei „Aufstieg bestätigt“ (`league_applications._responsible`) |
@@ -5740,8 +5740,8 @@ Liga 3“ bzw. „Meister: <Co-Team>“, Text „Der Endstand von <Liga · Seaso
   Abgleich trauen), höchstens `moment_days` Tage nach dem bestätigten Endstand; der Meister zuerst, dann Aufstieg, dann Abstieg. Je Moment
   `{id, outcome, season_id, season_name, season_number, league_name, title, url, squad_id, team_id, display_name, from, to, badge_from,
   badge_to, via, playoffs, corrected, confirmed_at, texts, next_step, rewards}`; `texts`: `{label, kicker, title, name, meta, line, next,
-  summary, aria, notice}` - die Texte für Web und App (`notice`: „Endstand korrigiert“), `badge_*` wie das Liga-Abzeichen (#1638, Gold nur
-  für den Meister). Nie Personenlisten.
+  summary, aria, notice}` - die Texte für Web und App (`notice`: „Endstand korrigiert“), `from`/`to`: `{level, nickname, label}` (`label` mit
+  freiem Namen, #2405), `badge_*` wie das Liga-Abzeichen (#1638, Gold nur für den Meister, `name` nur bei freiem Namen). Nie Personenlisten.
 - `POST /api/me/league-moments/seen` `{ids, token}` (höchstens 20; `token`: Schlüssel des Geräts, 8-80 Zeichen): holt den Moment für
   dieses Gerät, `{ok, claimed}`. Geholt bekommt ihn, wer ihn noch nicht geholt hat, dasselbe Gerät noch einmal (gleicher Schlüssel - nach
   einer verlorenen Antwort kommt er beim nächsten Besuch wieder) oder ein anderes Gerät, wenn das Holen über `CLAIM_HOURS` (12) zurückliegt.

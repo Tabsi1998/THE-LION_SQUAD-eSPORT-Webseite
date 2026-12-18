@@ -29,7 +29,6 @@ from services.advancement_draw import sync_advancement_fields
 from services.competition_versions import new_competition_version_fields
 from services.league_presets import INCIDENT_FIELDS
 from services import league_division_name
-from services import league_division_name
 from services.league_final_read import is_closed
 from services.league_scope import ONLY_LEAGUE, RELEGATION, staffel_kind, staffel_label
 from services import league_postseason_final
@@ -1082,7 +1081,6 @@ async def _create_division(db, season: dict, body: dict, user: dict, *, warnings
         "id": new_id(), "league_id": season["league_id"], "season_id": season["id"], "level": int(level),
         "nickname": _text(body.get("nickname")),
         "display_name": _text(body.get("display_name")),
-        "display_name": _text(body.get("display_name")),
         "overrides": await _platform_overrides(db, season, clean_overrides(body.get("overrides"), season, await get_league(db, season["league_id"])),
                                                None),
         "status": body.get("status") or "active",
@@ -1122,8 +1120,6 @@ async def _update_division(db, division: dict, body: dict, *, warnings: list | N
     updates: dict = {}
     if "nickname" in body:
         updates["nickname"] = _text(body.get("nickname"))
-    if "display_name" in body:
-        updates["display_name"] = _text(body.get("display_name"))
     if "display_name" in body:
         updates["display_name"] = _text(body.get("display_name"))
     if "overrides" in body:
@@ -1805,7 +1801,6 @@ async def public_season_view(db, league_slug: str, season_slug: str, user: dict 
         "allowed_equipment": await loadout_bans.public_allowed(db, league.get("game_id"), bans_doc, season),
         "divisions": [{
             "id": division["id"], "level": division["level"], "nickname": division.get("nickname"),
-            "display_name": division.get("display_name"),
             "display_name": division.get("display_name"),
             "label": division_label(division),
             "prizes": league_look.division_prizes(division),
