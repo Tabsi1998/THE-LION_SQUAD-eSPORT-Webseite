@@ -1,16 +1,14 @@
 # Changelog
 
-## [1.167.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.166.0...v1.167.0) (2026-12-18)
-
+## 1.167.0 (18.12.2026)
 
 ### Neu
 
-* Öffentlicher Zwischenstand laufender Liga-Partien ([#3220](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3220)) ([d46c06e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d46c06e51a1e97215ee9d6ce55ead84fe09a9143))
-
+* Öffentlicher Zwischenstand laufender Liga-Partien (#3220)
 
 ### Fehlerbehebungen
 
-* Stille Fehlerfänger in jeder Form erkennen und melden (Teil 1 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) ([#3210](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3210)) ([c7ff73a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c7ff73af400bd34861f93cbb27f10fc1fa09602b))
+* Stille Fehlerfänger in jeder Form erkennen und melden (Teil 1 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3210)
 
 ## 1.166.0 (17.12.2026)
 
