@@ -492,6 +492,21 @@ Gemerkt wird nur ein Hash der Discord-Kennung (`discord_welcomes`), nie Name ode
 vorübergehender Fehler darf beim nächsten Beitritt noch einmal. Braucht den Server Members Intent,
 der für den Rollenabgleich ohnehin an ist.
 
+**Begrüßung je Server (#2253):** Statt MEE6 begrüßt der Bot neue Mitglieder – je Server einstellbar im
+Reiter „Server“ unter „Begrüßung“: **im Kanal** (Kanal wählen), **als Direktnachricht** oder beides, dazu
+optional ein **Abschied** im selben Kanal. Vorgabe: alles aus. Die Karte kommt aus den Vorlagen der Gestaltung
+(„Begrüßung“: `welcome_card`, „Abschied“: `farewell_card`) im Vereinsstil: Avatar, Name, „Mitglied Nr. …“ und der
+eigene Text des Servers mit `{user}` (Erwähnung – pingt in der Karte nicht; in der DM der Name), `{name}`,
+`{server}`, `{anzahl}` und `{emoji:name}` aus den Emojis dieses Servers. Darunter fest „Kanäle & Rollen“
+(Onboarding des Servers) und „Konto verknüpfen“ – wer schon verknüpft ist, sieht stattdessen Löwenrang und
+Vereinsrolle (den Löwenrang im Kanal nur, wenn „Aufstiege im Discord melden“ im Profil an ist). Niemand wird gepingt (kein Text über dem Kasten, `@everyone`/`@here` lassen sich nicht speichern),
+Bots werden nicht begrüßt, wer binnen zehn Minuten wieder beitritt, wird nicht doppelt begrüßt, und höchstens ein
+Abschied je zehn Minuten und Person. Das Gedächtnis dafür lebt nur im Bot-Prozess – gespeichert wird nichts.
+Hat ein Server die Direktnachricht an, ersetzt sie dort die alte Willkommensnachricht (#574): niemand bekommt zwei.
+„Vorschau“ (ohne und mit verknüpftem Konto, Abschied) und „An mich senden“ stehen direkt daneben.
+Code: `services/discord_greeting.py`, Ereignisse in `discord_bot.wire` (Beitritt, Austritt), Routen
+`POST /api/settings/discord/guilds/{id}/greeting/preview` und `…/greeting/test`.
+
 **Moderations-Protokoll (#2254):** Statt des Audit-Logs von MEE6 meldet der Bot je Server, was dort
 passiert. Einstellen im Reiter „Server“ je Server unter „Moderations-Protokoll“: einen Kanal wählen (ohne
 Kanal ist das Protokoll aus) und jede Art einzeln an- oder abschalten – Beitritt (mit Kontoalter, Hinweis

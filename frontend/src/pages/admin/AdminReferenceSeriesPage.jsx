@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Layers, ListOrdered, Pencil, Plus } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { wordFor } from "@/lib/adminWords";
+import { toastLoadFailedOr } from "@/lib/loadProblem";
 
 // Serien (#1741): externe Wettbewerbe mit Kalender und Tabelle - eine Spur (etwa eine Rennliga) als Klammer, darunter je
 // Saison und Stufe eine Serie. Gelöscht wird nichts: Spur und Saison werden archiviert und lassen sich zurückholen.
@@ -42,9 +43,9 @@ export default function AdminReferenceSeriesPage() {
   const load = useCallback(async () => {
     const [{ data }, gameRows, partnerRows] = await Promise.all([
       api.get("/reference-series/admin"),
-      api.get("/games").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(() => []),
+      api.get("/games").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(toastLoadFailedOr([], "Die Auswahllisten konnten nicht geladen werden.", "reference-series:games")),
       // #1934: aktive Partner für die Auswahl an Spur und Saison.
-      api.get("/partners").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(() => []),
+      api.get("/partners").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(toastLoadFailedOr([], "Die Auswahllisten konnten nicht geladen werden.", "reference-series:partners")),
     ]);
     setOverview({ lineages: data?.lineages || [], points_schemes: data?.points_schemes || [], default_rules: data?.default_rules || {}, kind_profiles: data?.kind_profiles || null });
     setGames(gameRows);
@@ -124,11 +125,11 @@ export default function AdminReferenceSeriesPage() {
                     <Plus className="w-3.5 h-3.5" /> Saison
                   </button>
                 )}
-                <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {lineage.is_archived ? (
-                  <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
-                  <button type="button" onClick={() => archiveLineage(lineage)} aria-label="Spur archivieren" title="Archivieren" data-testid={`lineage-archive-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => archiveLineage(lineage)} aria-label="Spur archivieren" title="Archivieren" data-testid={`lineage-archive-${lineage.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                 )}
               </div>
             </div>
@@ -146,11 +147,11 @@ export default function AdminReferenceSeriesPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button type="button" onClick={() => setEditingSeries({ lineage, series })} aria-label="Saison bearbeiten" title="Saison bearbeiten" data-testid={`series-edit-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setEditingSeries({ lineage, series })} aria-label="Saison bearbeiten" title="Saison bearbeiten" data-testid={`series-edit-${series.id}`} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                     {series.status === "archived" ? (
-                      <button type="button" onClick={() => act(`/reference-series/admin/series/${series.id}/restore`, "Saison zurückgeholt.")} aria-label="Saison zurückholen" title="Zurückholen" data-testid={`series-restore-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => act(`/reference-series/admin/series/${series.id}/restore`, "Saison zurückgeholt.")} aria-label="Saison zurückholen" title="Zurückholen" data-testid={`series-restore-${series.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                     ) : (
-                      <button type="button" onClick={() => archiveSeries(series)} aria-label="Saison archivieren" title="Archivieren" data-testid={`series-archive-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => archiveSeries(series)} aria-label="Saison archivieren" title="Archivieren" data-testid={`series-archive-${series.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                     )}
                   </div>
                 </li>
@@ -160,7 +161,7 @@ export default function AdminReferenceSeriesPage() {
           </section>
         ))}
         {shown.length === 0 && (
-          <div className="text-center py-16 border border-dashed border-white/15 rounded-sm text-white/40 font-display tracking-widest inline-flex w-full flex-col items-center gap-3">
+          <div className="text-center py-16 border border-dashed border-white/15 rounded-sm text-quiet font-display tracking-widest inline-flex w-full flex-col items-center gap-3">
             <ListOrdered className="w-8 h-8" />
             NOCH KEINE SERIEN
           </div>

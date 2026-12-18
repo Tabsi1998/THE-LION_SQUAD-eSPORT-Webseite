@@ -380,9 +380,9 @@ Web- und TV-Ansichten bekommen Aktualisierungen über `/api/changes/stream` (Ser
 
 - Am Reverse Proxy für genau diese Route Puffer und Cache aus, lange Lese-/Sendezeiten,
   `Last-Event-ID` unverändert weiterreichen.
-- Das Backend läuft bewusst mit **einem** Uvicorn-Worker (`backend/docker-entrypoint.py` erzwingt
-  `--workers 1`): Puffer und Abonnenten liegen im Prozess. Mehrere Worker bräuchten zuerst einen
-  gemeinsamen Event-Bus – Stand und offene Punkte: [Mehrere Worker](entwicklung/mehrere-worker.md).
+- Das Backend läuft standardmäßig mit **einem** Uvicorn-Prozess; mehr sind über `BACKEND_WORKERS` möglich, siehe
+  [Mehrere Worker-Prozesse](#mehrere-worker-prozesse-1803). Alle Prozesse teilen den Änderungsstrom über
+  `change_event_log`, `Last-Event-ID` funktioniert an jedem Prozess.
 - Gäste bekommen nur geschwärzte Signale, rohe Admin-Pfade nur angemeldetes Personal. Nach einem
   Neustart fordert ein `reset`-Event einen vollständigen Neuabruf an.
 - Eine Änderung an einem öffentlichen Turnier (in einem öffentlichen Event oder ohne Event) nennt
@@ -429,6 +429,42 @@ Zuschauer sehen damit Änderungen aus jedem Prozess, und `Last-Event-ID` lässt 
 - Geht der Eintrag in die Sammlung schief (Datenbank weg), liefert der Prozess die Meldung nur an seine eigenen
   Zuschauer aus. Scheitert der Start, steht `[change-bus] Start fehlgeschlagen` im Protokoll und der Strom gilt je Prozess.
 - `/admin/system-status` zeigt unter `change_bus`, ob er läuft. `CHANGE_EVENT_BUS=0` schaltet ihn ab (Notbremse).
+
+
+## Mehrere Worker-Prozesse (#1803)
+
+`BACKEND_WORKERS` (in `.env`, Vorgabe **1**) legt fest, wie viele Uvicorn-Prozesse der Backend-Container startet
+(`backend/docker-entrypoint.py`, `--workers N`). Erlaubt sind 1 bis 8; ungültige Werte (Text, 0, negativ) fallen auf 1,
+größere auf 8 - im Protokoll steht `[entrypoint] BACKEND_WORKERS=…`. `WEB_CONCURRENCY` wird bewusst ignoriert.
+Mit `CHANGE_EVENT_BUS=0` (Notbremse, siehe oben) bleibt es bei einem Prozess, weil die Live-Meldungen sonst nicht bei allen
+Zuschauern ankämen. Ab zwei Prozessen gibt der Start dem Uvicorn-Überwacher 30 statt 5 Sekunden für die Antwort eines
+ausgelasteten Prozesses (sonst startet er ihn neu und alle seine SSE-Zuschauer reißen ab).
+
+**Umschalten ist ein Betriebsschritt, kein Standard.** Vor dem ersten Einsatz in Produktion:
+
+1. Offene Punkte aus [Mehrere Worker](entwicklung/mehrere-worker.md) („Bricht“) lesen: Discord-Aufrufe aus Anfragen
+   (Direktnachrichten, Admin-Routen des Bots) erreichen nur den Prozess mit dem Bot. Ohne Lösung bleibt es bei 1 Prozess,
+   wenn der Bot im Betrieb gebraucht wird.
+2. Backup, dann `BACKEND_WORKERS=2` in `.env`, `docker compose up -d tls-backend`.
+3. Prüfen: Protokoll zeigt zwei `Started server process`, **genau eine** Zeile `[leader] Dieser Prozess führt die
+   Einzelläufer aus`; `/api/health/ready` ist 200; `/admin/system-status` zeigt `scheduler.leader` je nach antwortendem
+   Prozess wechselnd `true`/`false`; Live-Ansicht (Turnierbaum) in zwei Browsern aktualisiert sich.
+4. Zurück: `BACKEND_WORKERS=1` und neu starten - keine Datenänderung nötig.
+
+Speicher: Jeder Prozess hält die eigenen Zwischenspeicher, Bild- und Passwort-Pools; die
+Grenzen je Prozess stehen im Inventar.
+
+**Lasttest** (lokal, gegen eine leere Test-Datenbank, nie Produktion):
+
+```bash
+python scripts/lasttest_worker.py --python backend/.venv/bin/python --mongo-url mongodb://127.0.0.1:27017 \
+  --workers 4 --viewers 150 --events 60
+```
+
+Lauf A startet die echte Startzeile mit `BACKEND_WORKERS=N` und hält 150 SSE-Zuschauer (100 Gäste, 50 mit echter Anmeldung
+als Personal): jeder muss jede der Änderungen in gleicher Reihenfolge bekommen. Lauf B startet N einzelne Prozesse an einer
+Datenbank und prüft Anmeldung an Prozess 1 / Strom an Prozess N, `Last-Event-ID` an einem anderen Prozess und genau einen
+Leader. Exit 0 = grün; Bericht und Protokolle liegen im Ausgabeordner (`--out`).
 
 ## Uploads und der Upload-Host ohne Cloudflare
 
@@ -760,6 +796,34 @@ der täglichen 24-Stunden-Werte von Uptime Kuma – sie entsteht ab dem Tag der 
 Der Schlüssel steht nur in der Server-Umgebung, nie in der Datenbank, im Code oder im Protokoll. Fehlermeldungen der
 Dienste übernimmt die Seite nicht, sie zeigt nur feste Gründe („Kein Zugriff (HTTP 403) – Recht des Dienstkontos
 prüfen“).
+
+## Google Wallet (#2692)
+
+Die Mitgliedskarte gibt es als Pass in Google Wallet – kostenlos über die Google Wallet API. Ohne Einrichtung fehlt nur
+der Knopf „Zu Google Wallet hinzufügen“ auf der Karte (Web: Einstellungen → Mitgliedschaft, App: Verein → Karte).
+
+Im Pass stehen Verein, Name, Nummer, Art, „Gültig bis“ und der Link „Prüfcode öffnen“ zur Karte auf der Website. Ein Foto
+und einen QR-Prüfcode hat er nicht: Der Prüfcode gilt fünf Minuten und erneuert sich, das kann ein Pass nicht.
+
+Aussehen: Grund `#0A0A0A` wie die Website, oben der Löwe als rundes Logo, unten das Vereinsbanner. Beide Bilder liegen
+unter `frontend/public/assets/brand/wallet/` und werden von der eigenen Website geladen – Google holt sie dort ab.
+
+1. In der [Google Pay & Wallet Console](https://pay.google.com/business/console) ein Ausstellerkonto anlegen und die
+   **Aussteller-ID** notieren (nur Ziffern). Bis Google das Konto für alle freischaltet, können nur die dort
+   eingetragenen Testkonten Pässe speichern.
+2. In der Google Cloud Console die „Google Wallet API“ aktivieren, ein Dienstkonto anlegen und einen JSON-Schlüssel
+   erzeugen. Das Dienstkonto braucht keine Rolle im Cloud-Projekt.
+3. In der Wallet Console unter „Nutzer“ die Mailadresse des Dienstkontos als **Entwickler** eintragen.
+4. In die `.env`: `GOOGLE_WALLET_ISSUER_ID=<Aussteller-ID>` und
+   `GOOGLE_WALLET_CREDENTIALS=$(base64 -w0 schluessel.json)`. Die Datei danach vom Server löschen.
+5. `docker compose up -d backend`; auf der Karte steht jetzt der Knopf.
+
+Der Knopf legt die Klasse `<Aussteller-ID>.mitgliedskarte` (einmal) und den Pass des Mitglieds an oder schreibt ihn neu und
+öffnet Googles Speichern-Seite. Der Job `google_wallet_sync` schreibt jede Nacht um 4:40 Uhr (Wien) geänderte Pässe neu
+(z. B. „Gültig bis“) und setzt den Pass auf **inaktiv**, sobald die Karte nicht mehr gilt – Austritt, Konto gelöscht oder
+gesperrt. In `google_wallet_passes` steht je Konto nur, dass es einen Pass gibt. Fehler von Google stehen ohne Inhalt im
+Protokoll (`[google_wallet]`); der nächste Lauf versucht es wieder. Im Staging- und Abnahme-Stand (`OUTBOUND_DISABLED`)
+bleibt Google Wallet aus. Der Schlüssel steht nur in der Server-Umgebung.
 
 ## Ausfallseite bei Cloudflare (#3019)
 

@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { test, expect } = require("@playwright/test");
-const { dokuBild, grundServer } = require("./dokuBild");
+const { dokuBild, grundServer, handyLayoutFehler } = require("./dokuBild");
 
 // Doku-Bilder Ausrüstung und Sperrliste (#2733) für docs/handbuch/liga.md: Bibliothek eines Spiels (PC, Handy, mit Unterkategorien),
 // Sperrliste der Season (Klassen, Aufsätze je Waffe, Handy), Sperrliste auf der Ligaseite und die Tabelle der erlaubten Ausrüstung im
@@ -326,6 +326,8 @@ test.describe("Doku-Bilder: Ausrüstung und Sperrliste", () => {
       window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 96);
       return Math.round(node.getBoundingClientRect().top);
     })).toBe(96);
+    // #3192: „Alle zuklappen“ ragte über den Rand des Kastens.
+    expect(await handyLayoutFehler(panel)).toEqual([]);
     await dokuBild(page, "docs/assets/liga/sperrliste-season-handy.png");
   });
 

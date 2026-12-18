@@ -37,6 +37,7 @@ from services import league_participants
 from services.league_scope import context_label
 from services.log_safe import log_safe
 from services.date_text import as_utc, format_moment
+from services import league_division_name
 
 logger = logging.getLogger("tls.league_roster")
 
@@ -991,7 +992,7 @@ async def season_overview(db, season: dict) -> dict:
     divisions = {
         row["id"]: row
         for row in await db.league_divisions.find(
-            {"season_id": season["id"]}, {"_id": 0, "id": 1, "level": 1, "nickname": 1}
+            {"season_id": season["id"]}, {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS}
         ).to_list(100)
     }
     by_tournament = {row["id"]: row for row in tournaments}
@@ -1008,7 +1009,7 @@ async def season_overview(db, season: dict) -> dict:
         division = divisions.get(context.get("division_id")) or {}
         level = division.get("level")
         label = " · ".join(part for part in (
-            f"Liga {level}" if level else None, division.get("nickname"),
+            league_division_name.division_label(division) if level else None,
             context_label(context)) if part)
         if reg["person"]:
             rows.append(_person_row(ctx, reg, label or tournament.get("title"), names,

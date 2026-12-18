@@ -37,6 +37,7 @@ import { presentedBy, sponsorFor, sponsorPlan } from "@/lib/tvSponsors";
 import { shownSponsors } from "@/lib/tvAirtime";
 import { tvScreenFor } from "@/lib/tvScreens";
 import { formatClock } from "@/lib/datetime";
+import { deviceNow } from "@/lib/clock";
 
 // Turnierbaum-TV (#1110, #1115-#1127): derselbe Baum wie auf der Turnierseite, mit Linien, auf einer festen Bühne - und
 // seit Meilenstein 60 eine Wiedergabeliste (#1121): Baum, Live-Spiele, Aufrufe, zwischendurch Sponsor und Zahlen, jede
@@ -84,7 +85,8 @@ function startRun(playlist, available, id) {
 function usePlaylist({ playlist, availableRef, paused, onMoments }) {
   const key = serializePlaylist(playlist);
   const [run, setRun] = useState(() => startRun(playlist, availableRef.current, 1));
-  const clock = useRef({ startedAt: Date.now(), elapsed: 0 });
+  const [mountedAt] = useState(() => Date.now());
+  const clock = useRef({ startedAt: mountedAt, elapsed: 0 });
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const playlistRef = useRef(playlist);
@@ -422,7 +424,7 @@ function BracketTv() {
   const calls = useMemo(() => callsOf(matches, stations, { reportMinutes: settings.report_minutes }), [matches, stations, settings.report_minutes]);
   // Was danach kommt (#1564): mit Prognose aus dem Planer und dem Verzug der Halle - jede Minute neu gerechnet.
   // Eine Prognose für Karten, Fuß und Aufruf-Tafel - überall dieselbe Zeit (#1564).
-  const forecast = useMemo(() => forecastBoard(matches, { stations, now: Math.max(Date.now(), minute * 60000) }), [matches, stations, minute]);
+  const forecast = useMemo(() => forecastBoard(matches, { stations, now: Math.max(deviceNow(), minute * 60000) }), [matches, stations, minute]);
   const upcoming = useMemo(() => nextUp(matches, { board: forecast, limit: 3, exclude: new Set(calls.map((call) => call.matchId)) }), [matches, forecast, calls]);
   const tiles = useMemo(() => statsTiles(matches, nameOf), [matches, nameOf]);
   // Vor Ort mit Stationen (#1634): die Aufruf-Folie wird zur Warteschlange je Station - die Aufrufe stecken darin.
@@ -432,7 +434,8 @@ function BracketTv() {
   const isLastStage = useCallback((match) => !lastStage || (match.stage_id || "__default") === lastStage, [lastStage]);
 
   // Wann Sponsor und Zahlen zuletzt kamen - der erste kommt nach dem ersten Takt, nicht gleich beim Einschalten.
-  const lastLow = useRef({ sponsor: Date.now(), stats: Date.now() });
+  const [mountedAt] = useState(() => Date.now());
+  const lastLow = useRef({ sponsor: mountedAt, stats: mountedAt });
   const sponsorCount = useRef(0);
   // Eine Liste nur aus Sponsor und/oder Zahlen (ein Bildschirm nur dafür): dann stehen sie dauerhaft, statt zwischendurch.
   const onlyLow = onlyMomentSlides(playlist);

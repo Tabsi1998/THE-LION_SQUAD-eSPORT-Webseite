@@ -181,8 +181,12 @@ function ServerCard({ server }) {
   const maintenanceBandText = maintenanceLabel(server, nowTick);
   const copyAddress = async () => {
     if (!server.address || !navigator.clipboard) return;
-    await navigator.clipboard.writeText(server.address).catch(() => null);
-    toast.success("Server-Adresse kopiert.");
+    try {
+      await navigator.clipboard.writeText(server.address);
+      toast.success("Server-Adresse kopiert.");
+    } catch {
+      toast.error("Kopieren ging nicht - bitte die Adresse von Hand übernehmen.");
+    }
   };
 
   useEffect(() => {

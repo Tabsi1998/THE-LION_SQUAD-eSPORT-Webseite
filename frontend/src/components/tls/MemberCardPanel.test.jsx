@@ -9,7 +9,7 @@ runAtTestClock();
 // der sich vor Ablauf erneuert; „Als Bild speichern“ nimmt die Karte ohne Code; ohne Netz die zuletzt geladene Karte mit
 // „Stand“ und „Prüfcode braucht Netz“; ohne gültige Karte bleibt die Stelle leer.
 
-const apiMock = { get: vi.fn() };
+const apiMock = { get: vi.fn(), post: vi.fn() };
 const toBlobMock = vi.fn(async () => new Blob(["png"], { type: "image/png" }));
 const shareMock = vi.fn(async () => "downloaded");
 vi.mock("@/lib/api", () => ({ api: apiMock }));
@@ -99,4 +99,27 @@ test("erneuert den Code von selbst, bevor er abläuft", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("Google Wallet (#2692): Knopf nur, wenn eingerichtet; er öffnet Googles Speichern-Seite, Fehler stehen darunter", async () => {
+  apiMock.get.mockResolvedValue({ data: card(5 * 60 * 1000) });
+  const { unmount } = render(<MemberCardPanel />);
+  await screen.findByTestId("member-card");
+  expect(screen.queryByTestId("member-card-google-wallet")).toBeNull();
+  unmount();
+
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  apiMock.get.mockResolvedValue({ data: { ...card(5 * 60 * 1000), google_wallet: true } });
+  apiMock.post.mockResolvedValueOnce({ data: { save_url: "https://pay.google.com/gp/v/save/jwt" } });
+  const user = userEvent.setup();
+  render(<MemberCardPanel />);
+  await user.click(await screen.findByTestId("member-card-google-wallet"));
+  expect(apiMock.post).toHaveBeenCalledWith("/account/member-card/google-wallet");
+  expect(assign).toHaveBeenCalledWith("https://pay.google.com/gp/v/save/jwt");
+
+  apiMock.post.mockRejectedValueOnce({ response: { data: { detail: "Google Wallet ist gerade nicht erreichbar. Bitte später noch einmal." } } });
+  await user.click(screen.getByTestId("member-card-google-wallet"));
+  expect(await screen.findByTestId("member-card-google-wallet-error")).toHaveTextContent("nicht erreichbar");
+  vi.unstubAllGlobals();
 });

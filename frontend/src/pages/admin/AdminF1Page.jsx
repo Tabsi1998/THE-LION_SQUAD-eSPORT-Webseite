@@ -106,7 +106,7 @@ export default function AdminF1Page() {
         <div className="mb-4 rounded-sm border border-white/10 bg-[#121212] p-3">
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(16rem,1fr)_14rem_auto]">
             <label className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" />
               <input
                 value={query}
                 onChange={(event) => updateFilterParams({ q: event.target.value })}
@@ -156,8 +156,8 @@ export default function AdminF1Page() {
           </div>
         ))}
         {denied && <AdminDenied text={denied} />}
-        {!denied && list.length === 0 && <div className="text-center py-16 text-white/40 font-display tracking-widest">KEINE CHALLENGES</div>}
-        {list.length > 0 && filteredList.length === 0 && <div className="text-center py-16 text-white/40 font-display tracking-widest">KEINE CHALLENGES FÜR DIESEN FILTER</div>}
+        {!denied && list.length === 0 && <div className="text-center py-16 text-quiet font-display tracking-widest">KEINE CHALLENGES</div>}
+        {list.length > 0 && filteredList.length === 0 && <div className="text-center py-16 text-quiet font-display tracking-widest">KEINE CHALLENGES FÜR DIESEN FILTER</div>}
       </div>
       {copying ? <CopyItemSheet kind="fastlap" item={copying} onClose={() => setCopying(null)} /> : null}
     </AdminLayout>

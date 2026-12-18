@@ -171,7 +171,7 @@ function CommunityPaths() {
               <span className="tls-card__title block tls-type-card leading-tight">{label}</span>
               <span className="mt-1 block tls-type-small text-white/45 line-clamp-2">{text}</span>
             </span>
-            <ArrowRight className="tls-card__arrow h-4 w-4 shrink-0 text-white/25" />
+            <ArrowRight className="tls-card__arrow h-4 w-4 shrink-0 text-quiet" />
           </Link>
         ))}
       </Reveal>
@@ -194,7 +194,7 @@ function CommunityBlock({ title, text, to, cta, items, accent = "cyan", icon: Ic
         {items.length ? items.map((item) => (
           <Link key={item.key} to={item.to} className="tls-card flex items-center gap-3 rounded-sm border border-white/10 bg-[#0A0A0A] p-2">
             <div className="w-11 h-11 rounded-sm bg-[#121212] border border-white/10 overflow-hidden flex items-center justify-center">
-              {item.image ? <img src={resolveMediaUrl(item.image)} alt="" className="w-full h-full object-cover" /> : <Users className="w-5 h-5 text-white/25" />}
+              {item.image ? <img src={resolveMediaUrl(item.image)} alt="" className="w-full h-full object-cover" /> : <Users className="w-5 h-5 text-quiet" />}
             </div>
             <div className="min-w-0">
               <div className="tls-card__title font-bold tls-type-small truncate">{item.title}</div>

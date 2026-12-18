@@ -87,7 +87,7 @@ function Field({ label, hint, children }) {
   );
 }
 
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const QUIET_BUTTON = "tls-btn tls-btn--quiet min-h-9 px-3 tls-type-label rounded-sm";
 const SECONDARY_BUTTON = "tls-btn tls-btn--secondary min-h-9 px-3 tls-type-label rounded-sm disabled:opacity-40";
 
@@ -120,7 +120,7 @@ function ShirtPreview({ version, title, shirt, testId }) {
         data-shirt={shirt} data-testid={testId}>
         {version?.public_path
           ? <img src={resolveMediaUrl(version.public_path)} alt={`${title} ${VARIANT_LABELS[shirt]}, Version ${version.version}`} className="max-w-full max-h-full object-contain p-3" loading="lazy" />
-          : <FileImage className={`w-8 h-8 ${dark ? "text-white/30" : "text-black/30"}`} aria-label="keine Datei" />}
+          : <FileImage className={`w-8 h-8 ${dark ? "text-quiet" : "text-black/30"}`} aria-label="keine Datei" />}
       </div>
       <figcaption className="tls-type-small text-white/60">Auf {dark ? "dunklem" : "hellem"} Shirt{version ? ` · v${version.version}` : ""}</figcaption>
     </figure>

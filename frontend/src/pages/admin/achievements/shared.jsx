@@ -225,7 +225,7 @@ export function PersonPicker({ value, onChange, testId = "person", label = "Pers
       <label className="block">
         <span className="tls-type-label text-white/50">{label}</span>
         <span className="relative mt-1 block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
           <input value={q} onChange={(e) => setQ(e.target.value)} data-testid={`${testId}-search`} placeholder="Name, Benutzername oder E-Mail …" className={`${INPUT_CLASS} pl-9`} />
         </span>
       </label>

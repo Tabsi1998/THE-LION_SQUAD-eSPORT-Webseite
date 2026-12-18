@@ -377,19 +377,23 @@ const TABLE_HINT_TEXT = {
 };
 
 /** Gruppen, Liga, Swiss (#1561): kein Baum, sondern der Weg zu Tabelle und Spielplan (die Tabelle selbst: #1562). */
+// Außerhalb von TableHint (#3188): eine beim Rendern angelegte Komponente würde jedes Mal neu eingehängt.
+function HintLink({ inRouter, to, children }) {
+  return inRouter
+    ? <Link to={to} className="tls-btn tls-btn--secondary inline-flex px-3 py-2 rounded-sm tls-type-label">{children}</Link>
+    : <a href={to} className="tls-btn tls-btn--secondary inline-flex px-3 py-2 rounded-sm tls-type-label">{children}</a>;
+}
+
 function TableHint({ title, tournamentPath }) {
   const inRouter = useInRouterContext();
-  const Anchor = ({ to, children }) => (inRouter
-    ? <Link to={to} className="tls-btn tls-btn--secondary inline-flex px-3 py-2 rounded-sm tls-type-label">{children}</Link>
-    : <a href={to} className="tls-btn tls-btn--secondary inline-flex px-3 py-2 rounded-sm tls-type-label">{children}</a>);
   return (
     <div data-testid="bracket-table-hint" className="rounded-md border border-white/10 bg-surface-1 p-5 space-y-3">
       <h3 className="tls-type-card">{title}</h3>
       <p className="tls-type-small text-muted-text max-w-prose" data-testid="bracket-table-hint-text">{TABLE_HINT_TEXT[title] || TABLE_HINT_TEXT.Liga}</p>
       {tournamentPath ? (
         <div className="flex flex-wrap gap-2">
-          <Anchor to={`${tournamentPath}/standings`}>Zur Tabelle</Anchor>
-          <Anchor to={`${tournamentPath}/matches`}>Zum Spielplan</Anchor>
+          <HintLink inRouter={inRouter} to={`${tournamentPath}/standings`}>Zur Tabelle</HintLink>
+          <HintLink inRouter={inRouter} to={`${tournamentPath}/matches`}>Zum Spielplan</HintLink>
         </div>
       ) : null}
     </div>
@@ -1004,10 +1008,16 @@ function arrangeTvRows(blocks, columns) {
   return rows.map((row) => row.blocks);
 }
 
+// Die eigene Karte aus `nodeRenderer` (über den Kontext) als Eigenschaft weiterreichen: so bleibt sie für den
+// React-Compiler eine feste Komponente und keine, die beim Rendern entsteht (#3188).
+function CustomMatchNode({ renderer: Renderer, ...props }) {
+  return <Renderer {...props} />;
+}
+
 function TvMatchNode({ match, regMap, podiumMap }) {
   const Custom = useContext(NodeRendererContext);
   const findMatch = useContext(FinderContext)(match);
-  if (Custom) return <Custom match={match} regMap={regMap} podiumMap={podiumMap} findMatch={findMatch} />;
+  if (Custom) return <CustomMatchNode renderer={Custom} match={match} regMap={regMap} podiumMap={podiumMap} findMatch={findMatch} />;
   return <MatchCard match={match} regMap={regMap} podiumMap={podiumMap} />;
 }
 

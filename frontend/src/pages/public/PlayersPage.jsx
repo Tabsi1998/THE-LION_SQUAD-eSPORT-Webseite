@@ -70,7 +70,7 @@ export default function PlayersPage() {
             <button onClick={() => setTab("members")} data-testid="players-tab-members" className={`px-4 py-2 tls-type-label rounded-sm transition ${tab === "members" ? "bg-honor text-black" : "border border-white/10 text-white/60 hover:text-white"}`}>Vereinsmitglieder</button>
           </div>
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-quiet" />
             <input
               value={q}
               onChange={(e) => { setQ(e.target.value); setPage(1); }}
@@ -143,7 +143,7 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
                     <img src={resolveMediaUrl(p.avatar_url)} alt={p.display_name} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <span className={`font-black ${isMember ? "text-honor" : "text-white/40"}`}>{(p.display_name || p.username)[0]}</span>
+                      <span className={`font-black ${isMember ? "text-honor" : "text-quiet"}`}>{(p.display_name || p.username)[0]}</span>
                     </div>
                   )}
                 </LevelAvatarFrame>

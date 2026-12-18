@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, QrCode, RefreshCw, Smartphone, WifiOff } from "lucide-react";
+import { Download, QrCode, RefreshCw, Smartphone, Wallet, WifiOff } from "lucide-react";
 import { toBlob } from "html-to-image";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -12,7 +12,8 @@ import { MemberCardArt } from "@/components/tls/MemberCardArt";
 // Gold), daneben groß der Prüfcode - er erneuert sich vor Ablauf von selbst. „Als Bild speichern“ legt die Karte ohne
 // gültigen Code ins Fotoalbum (am Handy über das Teilen-Menü, am PC als Download). Ohne Netz zeigt die Seite die zuletzt
 // geladene Karte mit „Stand“ und statt des Codes „Prüfcode braucht Netz“; das Bild liegt auch für die installierte Website
-// bereit. Abmelden löscht die gespeicherte Karte.
+// bereit. Abmelden löscht die gespeicherte Karte. Ist Google Wallet eingerichtet (#2692), legt „Zu Google Wallet hinzufügen“
+// den Pass an und öffnet Googles Speichern-Seite; der Pass trägt keinen Prüfcode, sondern verlinkt hierher.
 
 const IMAGE_OPTIONS = { pixelRatio: 2, cacheBust: true };
 
@@ -23,6 +24,8 @@ export function MemberCardPanel() {
   const [offline, setOffline] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [walletBusy, setWalletBusy] = useState(false);
+  const [walletError, setWalletError] = useState("");
   const timer = useRef(null);
   const imageNode = useRef(null);
   const lastStored = useRef(null);
@@ -98,6 +101,19 @@ export function MemberCardPanel() {
     }
   };
 
+  const addToGoogleWallet = async () => {
+    setWalletBusy(true);
+    setWalletError("");
+    try {
+      const { data } = await api.post("/account/member-card/google-wallet");
+      window.location.assign(data.save_url);
+    } catch (err) {
+      setWalletError(err?.response?.data?.detail || "Google Wallet ist gerade nicht erreichbar. Bitte später noch einmal.");
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
   const art = (props) => (
     <MemberCardArt name={shown.name} number={shown.member_number} since={shown.member_since} typeLabel={shown.type_label} validUntil={shown.valid_until} clubName={shown.club_name} {...props} />
   );
@@ -126,7 +142,13 @@ export function MemberCardPanel() {
             <button type="button" onClick={load} data-testid="member-card-refresh" className="tls-btn tls-btn--quiet inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
               <RefreshCw className="w-3.5 h-3.5" /> Code erneuern
             </button>
+            {!offline && card?.google_wallet ? (
+              <button type="button" onClick={addToGoogleWallet} disabled={walletBusy} data-testid="member-card-google-wallet" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-50">
+                <Wallet className="w-3.5 h-3.5" /> Zu Google Wallet hinzufügen
+              </button>
+            ) : null}
           </div>
+          {walletError ? <div role="alert" className="tls-type-small text-white/70" data-testid="member-card-google-wallet-error">{walletError}</div> : null}
           <div className="inline-flex items-center gap-1.5 tls-type-small text-quiet"><Smartphone className="w-3.5 h-3.5" /> In der LionsAPP unter „Verein → Karte“ immer dabei.</div>
         </div>
       </div>

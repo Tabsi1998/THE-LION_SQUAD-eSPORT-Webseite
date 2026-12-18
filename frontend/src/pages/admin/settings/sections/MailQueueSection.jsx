@@ -49,7 +49,7 @@ function MailText({ job }) {
     <>
       <div className="text-brand font-bold">{mailTemplateLabel(job)}</div>
       {job.subject && <div className="text-white/45 tls-wrap">{job.subject}</div>}
-      {job.meta?.username && <div className="text-white/35 tls-wrap">Benutzer: {job.meta.username}</div>}
+      {job.meta?.username && <div className="text-quiet tls-wrap">Benutzer: {job.meta.username}</div>}
     </>
   );
 }
@@ -161,7 +161,7 @@ export function MailQueueSection({ queue, queueStats, queueFilter, setQueueFilte
           <form onSubmit={submitSearch} role="search" className="flex items-center gap-2" data-testid="queue-search">
             <label className="relative">
               <span className="sr-only">Nach Empfänger-Adresse suchen</span>
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-white/35" aria-hidden="true" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-quiet" aria-hidden="true" />
               <input
                 type="search"
                 value={term}

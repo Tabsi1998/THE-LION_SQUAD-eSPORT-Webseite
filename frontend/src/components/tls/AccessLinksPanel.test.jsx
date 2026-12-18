@@ -12,6 +12,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const { AccessLinksPanel } = await import("./AccessLinksPanel");
+const { toast } = await import("sonner");
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -61,4 +62,16 @@ test("die Liste zeigt Wörter statt Rohwerten (#1377): Stand als Schild, Rechte,
   expect(screen.getByText(/3\/10 Aktionen/)).toBeInTheDocument();
   expect(screen.getByText(/nur für ein Konto/)).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent(/\bview\b|\bregister\b|usergebunden/);
+});
+
+test("Kopieren scheitert (#2484): die Meldung sagt nicht „kopiert“, der zweite Klick meldet den Fehler", async () => {
+  navigator.clipboard.writeText.mockRejectedValue(new Error("NotAllowedError"));
+  toast.success.mockReset();
+  toast.error.mockReset();
+  render(<AccessLinksPanel targetType="tournament" targetId="t-1" />);
+  fireEvent.click(screen.getByRole("button", { name: /Erstellen/ }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Speziallink erstellt - bitte den Link unten kopieren."));
+  fireEvent.click(await screen.findByRole("button", { name: /Kopieren/ }));
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kopieren ging nicht - bitte den Link markieren und kopieren."));
+  expect(toast.success).not.toHaveBeenCalledWith("Link kopiert.");
 });

@@ -141,7 +141,7 @@ export default function ImageScanTab() {
           </label>
           {form.provider === "google_vision" && (
             <label className="block">
-              <div className="tls-type-small font-bold text-white/60 mb-1.5">Google Cloud Vision API-Schlüssel {form.google_api_key_masked && <span className="text-white/40 normal-case">(aktuell gespeichert)</span>}</div>
+              <div className="tls-type-small font-bold text-white/60 mb-1.5">Google Cloud Vision API-Schlüssel {form.google_api_key_masked && <span className="text-quiet normal-case">(aktuell gespeichert)</span>}</div>
               <input type="password" value={form.google_api_key} onChange={(e) => set("google_api_key", e.target.value)} data-testid="image-scan-google-key" autoComplete="off" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm font-mono" placeholder={form.google_api_key_masked ? "Leer lassen, um den Schlüssel zu behalten" : "API-Schlüssel aus der Google Cloud Console (Vision API)"} />
               <p className="mt-1 tls-type-small text-quiet">Bilder gehen dann an Google – das steht automatisch in der Datenschutzerklärung.</p>
               {form.google_api_key_masked && <button type="button" onClick={clearKey} className="mt-2 tls-type-label text-live">Gespeicherten Schlüssel entfernen</button>}
@@ -219,13 +219,13 @@ function ScanRow({ row, note, onNote, onDecide, busy }) {
           <span className={`font-bold uppercase tracking-wider ${STATE_TONE[row.state] || "text-white/60"}`} data-testid={`image-scan-state-${row.id}`}>{STATE_LABEL[row.state] || "Unbekannt"}</span>
           <span className="text-white/70">{row.kind_label}{row.context_label ? ` · ${row.context_label}` : ""}</span>
           <span className="text-white/50">von <span className="text-white/80">{owner}</span>{row.owner?.username ? ` (@${row.owner.username})` : ""}</span>
-          <span className="text-white/40">{formatMoment(row.created_at)}</span>
+          <span className="text-quiet">{formatMoment(row.created_at)}</span>
         </div>
         <div className="flex flex-wrap gap-2 tls-type-small">
           <span className="px-2 py-0.5 border border-white/10 rounded-sm text-white/70">Nacktheit {percent(scores.nudity)} %</span>
           <span className="px-2 py-0.5 border border-white/10 rounded-sm text-white/70">Gewalt {percent(scores.violence)} %</span>
           {scores.racy > 0 && <span className="px-2 py-0.5 border border-white/10 rounded-sm text-white/50">anzüglich {percent(scores.racy)} %</span>}
-          <span className="px-2 py-0.5 border border-white/10 rounded-sm text-white/40">{row.provider_label}</span>
+          <span className="px-2 py-0.5 border border-white/10 rounded-sm text-quiet">{row.provider_label}</span>
         </div>
         {row.error && <div className="tls-type-small text-warn">Fehler: {row.error}</div>}
         {row.note && <div className="tls-type-small text-white/60">Notiz: {row.note}</div>}

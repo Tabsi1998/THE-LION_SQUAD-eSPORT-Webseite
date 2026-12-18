@@ -96,7 +96,7 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
   const panelId = `faq-bereich-inhalt-${bereich.id}`;
   const kopf = (
     <>
-      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${inhalt.leer ? "bg-white/[0.04] text-white/35" : "bg-brand/10 text-brand"}`} aria-hidden="true">
+      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${inhalt.leer ? "bg-white/[0.04] text-quiet" : "bg-brand/10 text-brand"}`} aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -236,7 +236,7 @@ export default function FaqPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input id="faq-search" type="search" value={query} onChange={(event) => setParam("q", event.target.value)} data-testid="faq-search"
                 placeholder="Frage oder Stichwort, z. B. Check-in"
-                className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-white/40 focus:border-brand focus:outline-none" />
+                className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-quiet focus:border-brand focus:outline-none" />
               {query ? (
                 <button type="button" onClick={() => setParam("q", "")} aria-label="Suche leeren" data-testid="faq-search-clear"
                   className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-white/55 hover:text-white">

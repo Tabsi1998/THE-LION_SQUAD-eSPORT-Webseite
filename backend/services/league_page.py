@@ -32,6 +32,8 @@ PUBLIC_GAME_EXTRAS = ("status", "decision", "host_registration_id",
 def _public_game(game: dict) -> dict:
     return {**{key: game.get(key) for key in PUBLIC_GAME_FIELDS}, **{key: game[key] for key in PUBLIC_GAME_EXTRAS if game.get(key)}}
 DONE_STATUSES = frozenset({"completed", "forfeit"})
+# Laufende Partie (#3086): nur dann gibt es einen öffentlichen Zwischenstand.
+LIVE_STATUSES = frozenset({"in_progress", "running", "waiting_result"})
 PUBLIC_REGISTRATION_STATUSES = ("approved", "checked_in")
 
 
@@ -60,6 +62,28 @@ def _side(match: dict, index: int, names: dict, results: dict) -> dict | None:
     return side
 
 
+def live_view(match: dict, home_id: str | None, away_id: str | None, best_of: int | None) -> dict:
+    """Zwischenstand einer laufenden Partie (#3086): gewonnene Maps je Seite, nur aus ``games`` (= von beiden Teams bestätigt oder von
+    der Leitung gesetzt; Meldungen stehen in ``reports``). Maps in Klärung und nach einer Entscheidung überzählige zählen nicht. Dazu
+    ``best_of`` und die nächste geplante Map (nur Name und Modus). Keine Personen, keine Meldungen, keine Gründe."""
+    from services.league_incident_rules import positions_in_clarification, surplus_positions
+    skipped = set(positions_in_clarification(match)) | set(surplus_positions(match))
+    games = [game for game in match.get("games") or [] if isinstance(game, dict) and game.get("position") not in skipped]
+    score = {"home": 0, "away": 0}
+    for game in games:
+        winner = game.get("winner_registration_id")
+        if winner and winner == home_id:
+            score["home"] += 1
+        elif winner and winner == away_id:
+            score["away"] += 1
+    played = {game.get("position") for game in match.get("games") or [] if isinstance(game, dict)}
+    upcoming = next((row for row in sorted((row for row in match.get("planned_games") or [] if isinstance(row, dict)),
+                                           key=lambda row: row.get("position") or 0)
+                     if row.get("position") not in played and row.get("position") not in skipped), None)
+    current = {key: upcoming.get(key) for key in ("map_name", "mode_label") if upcoming.get(key)} if upcoming else None
+    return {"live_score": score, "live_best_of": int(match.get("best_of") or best_of or 1), "live_map": current or None}
+
+
 def public_match(match: dict, names: dict, scheduled: dict | None = None, best_of: int | None = None) -> dict:
     """Ein Spiel für die Ligaseite: Heim/Auswärts, Termin, Ergebnis, Maps (sobald P4 sie liefert) - ohne Aufstellungen.
     ``best_of``: das der Staffel, wenn das Spiel keines trägt - für die nicht gespielten Maps (C.3)."""
@@ -71,7 +95,12 @@ def public_match(match: dict, names: dict, scheduled: dict | None = None, best_o
     winner = match_winner_id(match)
     done = match.get("status") in DONE_STATUSES
     entry = scheduled or {}
+    home, away = _side(match, 0, names, results if done else {}), _side(match, 1, names, results if done else {})
+    live = (live_view(match, (home or {}).get("registration_id"), (away or {}).get("registration_id"), best_of)
+            if match.get("status") in LIVE_STATUSES and home and away and home.get("registration_id") and away.get("registration_id")
+            else {"live_score": None, "live_best_of": None, "live_map": None})
     return {
+        **live,
         "id": match.get("id"),
         "matchday": matchday_number_of(match),
         "status": match.get("status"),
@@ -80,8 +109,8 @@ def public_match(match: dict, names: dict, scheduled: dict | None = None, best_o
         "contested": bool(match.get("contested")) and done,
         "scheduled_at": entry.get("scheduled_at") or match.get("scheduled_at"),
         "schedule_source": entry.get("schedule_source") or match.get("schedule_source"),
-        "home": _side(match, 0, names, results if done else {}),
-        "away": _side(match, 1, names, results if done else {}),
+        "home": home,
+        "away": away,
         "winner_registration_id": winner if done else None,
         "forfeit": bool(match.get("forfeit_registration_id")) or match.get("status") == "forfeit",
         # Beide nicht erschienen (E.1, #1625): beide verlieren, kein Sieger.

@@ -9,6 +9,7 @@ steht hier: Die Plattformen sind die Auswahlwerte am Spiel. Die Prüfung je Pers
 from __future__ import annotations
 
 from dataclasses import dataclass
+from services import league_division_name
 
 FIELD, ALLOWED, CROSSPLAY, INPUT = "platform_field", "allowed_platforms", "crossplay", "input_device"
 DIVISION_KEYS = (ALLOWED, CROSSPLAY, INPUT)
@@ -87,10 +88,8 @@ def _label(item: dict | None) -> str:
 
 
 def _division_label(division: dict) -> str:
-    """„Liga 1“ bzw. „Liga 1 · Elite“ - wie ``league_service.division_label``, hier ohne Import (kein Import-Kreis)."""
-    nickname = " ".join(str(division.get("nickname") or "").split())
-    base = f"Liga {division.get('level')}"
-    return f"{base} · {nickname}" if nickname else base
+    """„Liga 1“ bzw. „Liga 1 · Elite“ oder der freie Name (#2405) - wie ``league_service.division_label``."""
+    return league_division_name.division_label(division)
 
 
 def _bool_or_none(value):

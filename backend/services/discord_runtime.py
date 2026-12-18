@@ -1062,10 +1062,11 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True}
 
-    async def send_dm(self, discord_user_id: str, embed: dict, buttons: list[dict] | None = None, image: bytes | None = None) -> dict:
+    async def send_dm(self, discord_user_id: str, embed: dict, buttons: list[dict] | None = None, image: bytes | None = None,
+                      guild_id: str | None = None) -> dict:
         """Eine Direktnachricht an ein verknüpftes Konto (#567), auf Wunsch mit Link-Knöpfen (#573) und einem Bild als
         Anhang (#2743, ``attachment://erfolg.png`` im Embed - für Karten, die es unter keiner Adresse gibt).
-        Geschlossene Direktnachrichten melden „forbidden“."""
+        Geschlossene Direktnachrichten melden „forbidden“. ``guild_id`` (#2253): Emojis dieses Servers statt des Hauptservers."""
         client = self._client
         if client is None or not self.connected:
             return {"ok": False, "reason": "bot_offline"}
@@ -1083,8 +1084,10 @@ class BotRunner:
                 import io
 
                 extra["file"] = discord.File(io.BytesIO(image), filename=DM_IMAGE_NAME)
-            # Direktnachrichten mit den Emojis des Hauptservers - der Bot darf sie überall zeigen.
-            _, embed = await dressed(None, embed, self._guild_of(None))
+            # Direktnachrichten mit den Emojis des Hauptservers - der Bot darf sie überall zeigen. Eine Begrüßung (#2253)
+            # nimmt die des Servers, auf dem die Person eben angekommen ist.
+            guild = (client.get_guild(int(guild_id)) if str(guild_id or "").isdigit() else None) or self._guild_of(None)
+            _, embed = await dressed(None, embed, guild)
             message = await user.send(embed=discord.Embed.from_dict(embed), view=link_view(buttons), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}

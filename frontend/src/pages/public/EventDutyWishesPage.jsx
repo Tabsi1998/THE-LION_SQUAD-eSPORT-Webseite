@@ -191,7 +191,7 @@ function DayCard({ day, value, open, glow, onChange }) {
         <span className="tls-type-label text-white/60">Notiz an die Leitung (freiwillig)</span>
         <textarea value={value.note} onChange={(event) => onChange({ note: event.target.value.slice(0, WISH_NOTE_MAX) })} disabled={!open} rows={2}
           maxLength={WISH_NOTE_MAX} placeholder="Zum Beispiel: erst ab 9 Uhr da" data-testid={`duty-wishes-note-${day.date}`}
-          className="mt-1.5 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-white placeholder:text-white/30 focus:border-brand focus:outline-none disabled:opacity-60" />
+          className="mt-1.5 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-white placeholder:text-quiet focus:border-brand focus:outline-none disabled:opacity-60" />
         <span className="mt-1 block text-right tls-type-small tabular-nums text-white/45">{value.note.length}/{WISH_NOTE_MAX}</span>
       </label>
     </Glow>

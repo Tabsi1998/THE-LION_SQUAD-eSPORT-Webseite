@@ -19,6 +19,7 @@ import {
 import { formatWhen } from "@/lib/datetime";
 import { ROLE_COLORS } from "@/lib/categoryColors";
 import { StatusChip } from "@/components/tls/StatusChip";
+import { deviceNow } from "@/lib/clock";
 
 const TONE = { none: "text-white/55", calm: "text-white/70", soon: "text-warn", over: "text-white/45" };
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 py-2 tls-type-label disabled:opacity-50";
@@ -69,6 +70,10 @@ function PeriodFields({ form, set, limits, testId }) {
   );
 }
 
+function targetOf(targets, tournamentId) {
+  return targets.find((row) => row.tournament_id === tournamentId) || null;
+}
+
 function SanctionForm({ seasonId, data, onDone, onCancel }) {
   const [form, setForm] = useState(EMPTY_SANCTION_FORM);
   const [proofs, setProofs] = useState([]);
@@ -78,9 +83,12 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
   const [error, setError] = useState("");
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const kind = kindOf(data.kinds, form.kind);
-  const target = data.targets.find((row) => row.tournament_id === form.tournament_id) || null;
+  const target = targetOf(data.targets, form.tournament_id);
   const squad = target?.squads.find((row) => row.registration_id === form.registration_id) || null;
-  const matches = useMemo(() => matchesOf(target, form.registration_id), [target, form.registration_id]);
+  // Aus den Daten selbst gemerkt, nicht aus `target`: bei dem Objekt kann der React-Compiler nicht ausschließen, dass
+  // es später verändert wird (#3188).
+  const matches = useMemo(() => matchesOf(targetOf(data.targets, form.tournament_id), form.registration_id),
+    [data.targets, form.tournament_id, form.registration_id]);
   const problem = sanctionProblem(form, data.kinds);
 
   useEffect(() => {
@@ -259,7 +267,7 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
   const status = SANCTION_STATUS[item.status] || SANCTION_STATUS.active;
   const appeal = item.appeal;
   const blocked = item.own_side && !superadmin;
-  const now = Date.now();
+  const now = deviceNow();
   const done = () => { setAction(""); onChanged(); };
   return (
     <li className={`rounded-sm border bg-[#0A0A0A] p-4 ${appeal?.state === "open" ? "border-warn/40" : "border-white/10"}`} data-testid={`sanction-${item.id}`}>

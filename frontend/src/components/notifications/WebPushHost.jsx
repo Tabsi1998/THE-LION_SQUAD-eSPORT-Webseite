@@ -57,7 +57,7 @@ export function WebPushHost() {
     // Kontowechsel oder Abmelden (#1208): eine offene Frage gehört dem vorigen Konto.
     setRequest(null);
     if (!userId) return;
-    void syncWebPush({ id: userId }).catch(() => null);
+    void syncWebPush({ id: userId }).catch(() => null); // Bewusst still: Auffrischen im Hintergrund - der nächste Besuch versucht es wieder.
     if (askState() === "pending" && !firstVisit.current) void offerWebPush(window, { firstVisit: false });
   }, [userId]);
 

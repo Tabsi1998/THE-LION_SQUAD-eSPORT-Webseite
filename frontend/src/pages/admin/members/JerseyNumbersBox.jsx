@@ -14,7 +14,7 @@ const day = (iso) => (iso ? formatWhen(iso, { time: false }) : "");
 // Offen - auch „in Entscheidung“: bricht eine Entscheidung ab, entscheidet der Vorstand einfach noch einmal.
 const OPEN_STATES = new Set(["received", "deciding"]);
 const SET_BY = { member: "selbst gewählt", board: "vom Vorstand", dolibarr: "aus Dolibarr" };
-const SYNC_TONE = { ok: "text-ok", off: "text-white/40", pending: "text-white/50" };
+const SYNC_TONE = { ok: "text-ok", off: "text-quiet", pending: "text-white/50" };
 export const ACTIONS = {
   chosen: "gewählt", requested: "Antrag gestellt", set_by_board: "vom Vorstand gesetzt", reopened: "Neuwahl freigegeben",
   rejected: "Antrag abgelehnt", released_exit: "frei nach Austritt", adopted: "aus Dolibarr übernommen",

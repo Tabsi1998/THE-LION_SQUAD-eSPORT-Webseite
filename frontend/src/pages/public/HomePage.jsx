@@ -189,7 +189,7 @@ export default function HomePage() {
       {isEmptyHome && (
         <section className="tls-container tls-section">
           <div className="border border-dashed border-white/15 rounded-sm p-12 text-center">
-            <Trophy className="w-10 h-10 mx-auto text-white/20 mb-4" />
+            <Trophy className="w-10 h-10 mx-auto text-quiet mb-4" />
             <h2 className="tls-type-section">Aktuell ruht das Rudel</h2>
             <p className="mt-3 text-white/60 max-w-xl mx-auto">Keine laufenden oder anstehenden Events. Folge uns auf Discord oder schau bei den News, um keine Ankündigung zu verpassen.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">

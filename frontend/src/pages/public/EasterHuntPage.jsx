@@ -95,7 +95,7 @@ export function Hints({ me }) {
       <h2 className="flex items-center gap-2 tls-type-section text-white"><Lightbulb className="w-4 h-4 text-[#e9c46a]" /> Hinweise</h2>
       {me.hints_open ? (
         <ul className="mt-3 space-y-2 tls-type-small text-white/75">
-          {me.hints.map((hint, index) => <li key={index} className="flex gap-2"><span className="text-[#e9c46a]">•</span>{hint.hint}{hint.channel === "app" ? <span className="text-white/40"> (App)</span> : null}</li>)}
+          {me.hints.map((hint, index) => <li key={index} className="flex gap-2"><span className="text-[#e9c46a]">•</span>{hint.hint}{hint.channel === "app" ? <span className="text-quiet"> (App)</span> : null}</li>)}
         </ul>
       ) : (
         <p className="mt-2 tls-type-body text-white/60">Ab {dayLabel(me.hints_open_at)} gibt es zu jedem fehlenden Ei einen Hinweis.</p>

@@ -49,7 +49,7 @@ export default function MemberProfilePage() {
           <div className="text-quiet tls-type-small">Lade Profil...</div>
         ) : !profile ? (
           <div className="border border-dashed border-white/15 bg-[#121212] rounded-sm p-12 text-center">
-            <UserIcon className="w-9 h-9 mx-auto text-white/20 mb-3" />
+            <UserIcon className="w-9 h-9 mx-auto text-quiet mb-3" />
             <h1 className="tls-type-title"><ShortCaps>Mitglied nicht gefunden</ShortCaps></h1>
             <Link to="/members" className="mt-4 inline-flex items-center gap-2 text-brand tls-type-label">
               <ArrowLeft className="w-4 h-4" /> Zur Übersicht
@@ -119,7 +119,7 @@ function MemberHero({ profile }) {
           {profile.photo_url ? (
             <LazyImg src={profile.photo_url} alt="" priority sizes="(min-width: 768px) 18rem, 90vw" className="relative z-10 max-h-[122%] w-full object-contain object-bottom drop-shadow-[0_30px_48px_rgba(0,0,0,0.62)]" />
           ) : (
-            <div className="relative z-10 w-44 h-56 flex items-center justify-center text-white/20"><UserIcon className="w-12 h-12" /></div>
+            <div className="relative z-10 w-44 h-56 flex items-center justify-center text-quiet"><UserIcon className="w-12 h-12" /></div>
           )}
         </div>
         <div className="pb-3 md:pb-8 min-w-0">
@@ -172,7 +172,7 @@ function LinkedAccountCard({ account }) {
             {account.avatar_url ? (
               <SizedImage src={account.avatar_url} size={72} alt="" className="w-full h-full" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-white/25"><UserIcon className="w-6 h-6" /></div>
+              <div className="w-full h-full flex items-center justify-center text-quiet"><UserIcon className="w-6 h-6" /></div>
             )}
           </LevelAvatarFrame>
           <div className="min-w-0 flex-1">
@@ -183,7 +183,7 @@ function LinkedAccountCard({ account }) {
               <div className="flex-1"><AccountLevelProgress level={level} progress={progress} compact /></div>
             </div>
           </div>
-          <ExternalLink className="w-4 h-4 text-white/35 group-hover:text-brand shrink-0" />
+          <ExternalLink className="w-4 h-4 text-quiet group-hover:text-brand shrink-0" />
         </div>
       </Link>
     </div>

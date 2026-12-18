@@ -9,7 +9,7 @@ import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
 import { prizesPayload, prizesToForm } from "@/lib/leagueLook";
 import { ACTIVE_STATUS_OPTIONS, BEST_OF_OPTIONS, overridesPayload, overridesToForm, settingsLine, syncSummary } from "@/lib/league";
-import { nicknameRepeatsLevel, seasonWithEnd } from "@/lib/seasonTabs";
+import { divisionPreview, nicknameRepeatsLevel, seasonWithEnd } from "@/lib/seasonTabs";
 import { crossFieldsShown } from "@/lib/leagueCrossZones";
 import { byMaps, zonesLine, zonesPayload, zonesToForm } from "@/lib/leagueTable";
 import { staffelAdminUrl } from "@/lib/staffelTabs";
@@ -31,6 +31,7 @@ const STAFFELN_LOCKED = "Gesperrt: In dieser Liga ist schon eine Staffel abgesch
 
 export function DivisionSheet({ division, season, nextLevel, divisionsLocked = false, solo = false, onClose, onSaved }) {
   const [nickname, setNickname] = useState(division?.nickname || "");
+  const [displayName, setDisplayName] = useState(division?.display_name || "");
   const [status, setStatus] = useState(division?.status || "active");
   const [form, setForm] = useState(() => overridesToForm(division?.overrides || {}));
   const [prizes, setPrizes] = useState(() => prizesToForm(division?.prizes));
@@ -44,7 +45,7 @@ export function DivisionSheet({ division, season, nextLevel, divisionsLocked = f
     setSaving(true);
     try {
       // Der Stand (#2106): die API kannte ihn, das Formular schickt ihn jetzt mit - archiviert fällt aus der Ligaseite.
-      const body = { nickname: nickname.trim() || null, overrides: overridesPayload(form, { mapPoints: byMaps(season.scoring_rules) }), ...(division ? { status } : {}) };
+      const body = { nickname: nickname.trim() || null, display_name: displayName.trim() || null, overrides: overridesPayload(form, { mapPoints: byMaps(season.scoring_rules) }), ...(division ? { status } : {}) };
       // Auf- und Abstieg (F.2, #1627): die Zonen je Staffel dieser Liga N - nur, wenn sie sich ändern (leer heißt 1/1 ohne Relegation).
       const ownZones = zonesPayload(zones);
       if (JSON.stringify(ownZones) !== JSON.stringify(zonesPayload(zonesToForm(division?.zones)))) body.zones = ownZones;
@@ -69,8 +70,12 @@ export function DivisionSheet({ division, season, nextLevel, divisionsLocked = f
       submitLabel={division ? "Speichern" : "Anlegen"} submitTestId="division-save" testId="division-sheet">
       {/* Beiname (#2267): Die Stufe zählt von selbst - der Obmann hatte „Liga 1“ als Beinamen eingetragen, der Titel hieß „Liga 1 · Liga 1“. */}
       <TextField label="Beiname (freiwillig)" maxLength={40} value={nickname} onChange={setNickname} placeholder="z. B. Elite"
-        hint={`„Liga ${level}“ zählt die Seite von selbst – hier nur ein Zusatz. Anzeige: „Liga ${level}${nickname.trim() ? ` · ${nickname.trim()}` : ""}“.`}
+        hint={`„Liga ${level}“ zählt die Seite von selbst – hier nur ein Zusatz. Anzeige: „${divisionPreview(level, displayName, nickname)}“.`}
         testId="division-nickname" />
+      {/* Freier Name (#2405): statt „Liga N“ überall derselbe Name - Ligaseite, TV, PDF, Profile, App. Die Stufe bleibt die Zahl. */}
+      <TextField label="Eigener Name (freiwillig)" maxLength={40} value={displayName} onChange={setDisplayName} placeholder="z. B. Premier Division"
+        hint={`Ersetzt „Liga ${level}“ auf allen Seiten. Anzeige: „${divisionPreview(level, displayName, nickname)}“.`}
+        testId="division-display-name" />
       {repeats ? (
         <p className="-mt-2 tls-type-small text-warn" data-testid="division-nickname-repeat">
           „Liga {level}“ steht schon von selbst davor – so hieße es „Liga {level} · {nickname.trim()}“. Lass das Feld leer oder nimm einen Beinamen wie „Elite“.

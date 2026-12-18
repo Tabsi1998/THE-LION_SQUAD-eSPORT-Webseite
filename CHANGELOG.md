@@ -1,5 +1,73 @@
 # Changelog
 
+## 1.168.0 (18.12.2026)
+
+### Neu
+
+* freier Name je Liga N (Liga-Erweiterbarkeit, Paket 1) (#3237)
+
+### Fehlerbehebungen
+
+* Saisontabelle und Sperrliste am Handy ohne Umbruch mitten im Wort (#3228)
+
+## 1.167.2 (18.12.2026)
+
+### Fehlerbehebungen
+
+* Leise Texte der übrigen Admin-Seiten auf AA-Kontrast (Teil 5 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3233)
+
+## 1.167.1 (18.12.2026)
+
+### Fehlerbehebungen
+
+* wackligen Test „Dein Stand“ auf der Turnierseite stabil machen (#3229)
+
+## 1.167.0 (18.12.2026)
+
+### Neu
+
+* Öffentlicher Zwischenstand laufender Liga-Partien (#3220)
+
+### Fehlerbehebungen
+
+* Stille Fehlerfänger in jeder Form erkennen und melden (Teil 1 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3210)
+
+## 1.166.0 (17.12.2026)
+
+### Neu
+
+* Google-Wallet-Mitgliedskarte im Vereinsstil (#3205)
+
+## 1.165.0 (17.12.2026)
+
+### Neu
+
+* Begrüßung im Kanal und per DM durch den Webseiten-Bot (MEE6 ablösen, Teil 2) (#3184)
+* Datenschutzerklärung nennt Google Wallet (#3182)
+
+### Fehlerbehebungen
+
+* Leise Texte der häufigsten Admin-Seiten auf AA-Kontrast (Teil 3 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3215)
+* Turnierseite behält „Dein Stand“, Warenkorb-Verdrahtung abgesichert (nächtliche Abnahme) (#3198)
+
+## 1.164.0 (17.12.2026)
+
+### Neu
+
+* Mitgliedskarte in Google Wallet (#3177)
+* Willkommensbild für die Discord-Begrüßung (#3208)
+
+## 1.163.0 (17.12.2026)
+
+### Neu
+
+* angeheftete Erfolge per Tastatur sortieren (#3190)
+* Worker-Schalter BACKEND_WORKERS und Lasttest für mehrere Prozesse (Teil 3 von [#1803](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1803)) (#3196)
+
+### Dokumentation
+
+* Doku-Screenshots ohne Aufnahme in der Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 neu aufgenommen (#3193)
+
 ## 1.162.0 (17.12.2026)
 
 ### Neu

@@ -56,6 +56,8 @@ services:
       # Signierte Webhooks des Vereinsmoduls (#1540): Schlüssel-Kennung:Geheimnis, mehrere mit Komma.
       DOLIBARR_WEBHOOK_SECRETS: "${DOLIBARR_WEBHOOK_SECRETS:-}"
       DISABLE_SCHEDULER: "${DISABLE_SCHEDULER:-false}"
+      # Anzahl uvicorn-Prozesse (#1803): 1 = wie bisher. Mehr nur nach docs/BETRIEB.md „Mehrere Worker-Prozesse“.
+      BACKEND_WORKERS: "${BACKEND_WORKERS:-1}"
       # Browser-Benachrichtigungen (#1163): leer = aus. Erzeugen und Setzen: docs/BETRIEB.md.
       WEB_PUSH_VAPID_PUBLIC_KEY: "${WEB_PUSH_VAPID_PUBLIC_KEY:-}"
       WEB_PUSH_VAPID_PRIVATE_KEY: "${WEB_PUSH_VAPID_PRIVATE_KEY:-}"
@@ -110,6 +112,9 @@ services:
       STATS_UPTIME_KUMA_SLUG: "${STATS_UPTIME_KUMA_SLUG:-}"
       STATS_SEARCH_CONSOLE_SITE: "${STATS_SEARCH_CONSOLE_SITE:-}"
       STATS_SEARCH_CONSOLE_CREDENTIALS: "${STATS_SEARCH_CONSOLE_CREDENTIALS:-}"
+      # Mitgliedskarte in Google Wallet (#2692): Aussteller-ID und Dienstkonto - leer = kein Knopf, siehe docs/BETRIEB.md.
+      GOOGLE_WALLET_ISSUER_ID: "${GOOGLE_WALLET_ISSUER_ID:-}"
+      GOOGLE_WALLET_CREDENTIALS: "${GOOGLE_WALLET_CREDENTIALS:-}"
       # Dieselbe Hoechstdauer der Backup-Schreibpause wie scripts/backup.sh: Bis dahin gilt die Statusseite nicht als veraltet.
       BACKUP_WRITE_PAUSE_MAX_SECONDS: "${BACKUP_WRITE_PAUSE_MAX_SECONDS:-900}"
     read_only: true

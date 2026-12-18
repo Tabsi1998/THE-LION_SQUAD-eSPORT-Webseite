@@ -165,7 +165,7 @@ export default function AdminUsersPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3 tls-type-small">
-                  {statusText(u) ? <span className={u.is_banned ? "text-warn font-bold" : "text-quiet"}>{statusText(u)}</span> : <span className="text-white/35">–</span>}
+                  {statusText(u) ? <span className={u.is_banned ? "text-warn font-bold" : "text-quiet"}>{statusText(u)}</span> : <span className="text-quiet">–</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button type="button" onClick={() => setEditingId(u.id)} data-testid={`user-edit-${u.username}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 text-white/80 hover:border-brand/50 hover:text-white rounded-sm tls-type-label">
@@ -174,7 +174,7 @@ export default function AdminUsersPage() {
                 </td>
               </tr>
             ))}
-            {!list.length && <tr><td colSpan="6" className="px-4 py-10 text-center text-white/40">Keine Konten gefunden.</td></tr>}
+            {!list.length && <tr><td colSpan="6" className="px-4 py-10 text-center text-quiet">Keine Konten gefunden.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -272,8 +272,8 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
     if (!await confirm({ title: "Zugangs-Mail erneut senden?", description: `${name} bekommt eine neue Mail mit einem Link, um das Passwort zu setzen. Der alte Link bleibt bis zu seinem Ablauf gültig.`, confirmLabel: "Senden", tone: "info" })) return;
     try {
       const { data } = await api.post(`/users/${target.id}/invite`);
-      if (data?.invite_url && navigator.clipboard) await navigator.clipboard.writeText(data.invite_url).catch(() => null);
-      toast.success(data?.invite_url ? "Zugangs-Mail gesendet und Link kopiert." : "Zugangs-Mail gesendet.");
+      const copied = data?.invite_url && navigator.clipboard ? await navigator.clipboard.writeText(data.invite_url).then(() => true, () => false) : false;
+      toast.success(copied ? "Zugangs-Mail gesendet und Link kopiert." : "Zugangs-Mail gesendet.");
       await onChanged();
     } catch (error) {
       toast.error(formatRequestError(error, "Die Zugangs-Mail konnte nicht gesendet werden."));
@@ -647,11 +647,11 @@ function CreateUserModal({ onClose, onSaved, onCreated }) {
     setSaving(true);
     try {
       const { data } = await api.post("/users", { ...form, gender: form.gender || null });
-      Promise.resolve(onCreated?.()).catch(() => null);
+      Promise.resolve(onCreated?.()).catch(() => null); // Bewusst still: die Liste dahinter lädt beim Schließen neu.
       if (data.invite_url) {
         setInviteUrl(data.invite_url);
-        if (navigator.clipboard) await navigator.clipboard.writeText(data.invite_url).catch(() => null);
-        toast.success("Benutzer angelegt, Zugangs-Mail gesendet und Link kopiert.");
+        const copied = navigator.clipboard ? await navigator.clipboard.writeText(data.invite_url).then(() => true, () => false) : false;
+        toast.success(copied ? "Benutzer angelegt, Zugangs-Mail gesendet und Link kopiert." : "Benutzer angelegt und Zugangs-Mail gesendet.");
       } else {
         toast.success("Benutzer angelegt.");
         onSaved();

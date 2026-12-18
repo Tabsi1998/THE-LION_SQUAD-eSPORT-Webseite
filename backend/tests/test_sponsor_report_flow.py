@@ -10,7 +10,7 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-import fitz
+import pymupdf
 import pytest
 import pytest_asyncio
 
@@ -109,7 +109,7 @@ async def editor(flow):
 
 
 def pdf_text(data: bytes) -> str:
-    return " ".join("\n".join(page.get_text() for page in fitz.open(stream=data, filetype="pdf")).split())
+    return " ".join("\n".join(page.get_text() for page in pymupdf.open(stream=data, filetype="pdf")).split())
 
 
 @pytest.mark.asyncio
@@ -525,7 +525,7 @@ def test_pdf_layout_footer_widths_headings_and_numbers():
     """Review #2723: Der Fuß bricht einen langen Namen auf zwei Zeilen um, ohne „Seite N“ zu überdecken; Kästen stehen in der
     Breite des Textes; eine Überschrift hält nur mit der ersten Tabellenzeile zusammen (keine halbe Seite Lücke); lange Zahlen
     in den Kacheln bleiben ganz."""
-    doc = fitz.open(stream=stress_pdf(), filetype="pdf")
+    doc = pymupdf.open(stream=stress_pdf(), filetype="pdf")
     for page in doc:
         lines = [(line["bbox"], "".join(span["text"] for span in line["spans"])) for block in page.get_text("dict")["blocks"]
                  for line in block.get("lines", [])]
