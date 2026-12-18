@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.168.0 (18.12.2026)
+
+### Neu
+
+* freier Name je Liga N (Liga-Erweiterbarkeit, Paket 1) (#3237)
+
+### Fehlerbehebungen
+
+* Saisontabelle und Sperrliste am Handy ohne Umbruch mitten im Wort (#3228)
+
 ## 1.167.2 (18.12.2026)
 
 ### Fehlerbehebungen
