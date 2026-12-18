@@ -115,6 +115,10 @@ services:
       # Mitgliedskarte in Google Wallet (#2692): Aussteller-ID und Dienstkonto - leer = kein Knopf, siehe docs/BETRIEB.md.
       GOOGLE_WALLET_ISSUER_ID: "${GOOGLE_WALLET_ISSUER_ID:-}"
       GOOGLE_WALLET_CREDENTIALS: "${GOOGLE_WALLET_CREDENTIALS:-}"
+      # Mitgliedskarte in Apple Wallet (#3243): Pass Type ID, Team ID, Zertifikat mit Schlüssel - leer = kein Knopf, siehe docs/BETRIEB.md.
+      APPLE_WALLET_PASS_TYPE_ID: "${APPLE_WALLET_PASS_TYPE_ID:-}"
+      APPLE_WALLET_TEAM_ID: "${APPLE_WALLET_TEAM_ID:-}"
+      APPLE_WALLET_CERTIFICATE: "${APPLE_WALLET_CERTIFICATE:-}"
       # Dieselbe Hoechstdauer der Backup-Schreibpause wie scripts/backup.sh: Bis dahin gilt die Statusseite nicht als veraltet.
       BACKUP_WRITE_PAUSE_MAX_SECONDS: "${BACKUP_WRITE_PAUSE_MAX_SECONDS:-900}"
     read_only: true

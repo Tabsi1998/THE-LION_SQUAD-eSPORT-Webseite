@@ -825,6 +825,38 @@ gesperrt. In `google_wallet_passes` steht je Konto nur, dass es einen Pass gibt.
 Protokoll (`[google_wallet]`); der nächste Lauf versucht es wieder. Im Staging- und Abnahme-Stand (`OUTBOUND_DISABLED`)
 bleibt Google Wallet aus. Der Schlüssel steht nur in der Server-Umgebung.
 
+## Apple Wallet (#3243)
+
+Dieselbe Karte gibt es als Pass in Apple Wallet – ohne Zusatzkosten über das Apple-Developer-Konto des Vereins. Ohne
+Einrichtung fehlt nur der Knopf „Zu Apple Wallet hinzufügen“ auf der Karte im Web (eine iOS-App gibt es noch nicht, #2647).
+
+Im Pass stehen dieselben Daten wie bei Google: Verein, Name, Nummer, Art, „Gültig bis“ und hinten der Link zum Prüfcode.
+Kein Foto, keine E-Mail, kein Barcode. Bilder (Löwe als Symbol und Logo, Vereinsbanner als Streifen) liegen fertig
+unter `backend/assets/apple_wallet/`, daneben das öffentliche Apple-WWDR-Zwischenzertifikat G4 (gültig bis 10.12.2030).
+
+**Stufe 1 ist statisch:** Der Pass hat keinen Update-Dienst, der Server speichert nichts. Jeder Klick baut den Pass frisch
+und signiert ihn. Nach Austritt, Sperre oder Deaktivierung gibt die Website keinen mehr heraus; ein schon gespeicherter Pass
+trägt „Gültig bis“ als Ablaufdatum und erscheint danach in Wallet als abgelaufen. Eine Änderung auf dem Gerät (etwa ein
+verlängertes „Gültig bis“) kommt erst, wenn das Mitglied den Pass neu hinzufügt.
+
+1. Im [Apple-Developer-Portal](https://developer.apple.com/account/resources/identifiers/list/passTypeId) unter
+   „Identifiers“ eine **Pass Type ID** anlegen, z. B. `pass.at.lionsquad.mitgliedskarte`. Die **Team ID** steht unter
+   „Membership details“.
+2. Auf dem Server Schlüssel und Zertifikatsanfrage erzeugen (der Schlüssel bleibt dort):
+   `openssl req -new -newkey rsa:2048 -nodes -keyout pass.key -out pass.csr -subj "/CN=Mitgliedskarte"`.
+3. Im Portal bei der Pass Type ID „Create Certificate“, `pass.csr` hochladen und `pass.cer` herunterladen.
+4. Zertifikat umwandeln und mit dem Schlüssel zusammenlegen:
+   `openssl x509 -inform der -in pass.cer -out pass.pem && cat pass.pem pass.key > pass-bundle.pem`.
+5. In die `.env`: `APPLE_WALLET_PASS_TYPE_ID=<Pass Type ID>`, `APPLE_WALLET_TEAM_ID=<Team ID>` und
+   `APPLE_WALLET_CERTIFICATE=$(base64 -w0 pass-bundle.pem)`. Danach `pass.key`, `pass.csr`, `pass.cer`, `pass.pem` und
+   `pass-bundle.pem` vom Server löschen (eine Kopie gehört in den Passwort-Tresor des Vereins).
+6. `docker compose up -d backend`; auf der Karte steht jetzt der Knopf. Am iPhone in Safari antippen – Wallet zeigt den Pass.
+
+Der Server prüft bei jedem Abruf, ob Zertifikat und Schlüssel zusammengehören, ob das Zertifikat zur Pass Type ID
+passt, von Apple-WWDR G4 ausgestellt und noch gültig ist. Sonst bleibt der Knopf weg und im Protokoll steht der Grund
+(`[apple_wallet]`). **Das Pass-Zertifikat läuft nach einem Jahr ab** – rechtzeitig mit Schritt 2–5 erneuern
+(Kalendereintrag). Im Staging- und Abnahme-Stand (`OUTBOUND_DISABLED`) bleibt Apple Wallet aus.
+
 ## Ausfallseite bei Cloudflare (#3019)
 
 Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder
