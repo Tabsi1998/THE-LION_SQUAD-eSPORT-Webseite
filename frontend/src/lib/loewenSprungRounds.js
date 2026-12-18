@@ -27,6 +27,7 @@ export function createRoundReporter({ post, onAwarded }) {
   let start = null;
   return async function handle(message) {
     if (message?.event === "start") {
+      // Bewusst still: siehe oben - das Spiel läuft ohne Wertung weiter.
       start = post(START_PATH, {}).then((response) => response?.data || null).catch(() => null);
       return null;
     }

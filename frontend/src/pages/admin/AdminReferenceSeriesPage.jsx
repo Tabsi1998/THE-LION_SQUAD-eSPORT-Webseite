@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Layers, ListOrdered, Pencil, Plus } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { wordFor } from "@/lib/adminWords";
+import { toastLoadFailedOr } from "@/lib/loadProblem";
 
 // Serien (#1741): externe Wettbewerbe mit Kalender und Tabelle - eine Spur (etwa eine Rennliga) als Klammer, darunter je
 // Saison und Stufe eine Serie. Gelöscht wird nichts: Spur und Saison werden archiviert und lassen sich zurückholen.
@@ -42,9 +43,9 @@ export default function AdminReferenceSeriesPage() {
   const load = useCallback(async () => {
     const [{ data }, gameRows, partnerRows] = await Promise.all([
       api.get("/reference-series/admin"),
-      api.get("/games").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(() => []),
+      api.get("/games").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(toastLoadFailedOr([], "Die Auswahllisten konnten nicht geladen werden.", "reference-series:games")),
       // #1934: aktive Partner für die Auswahl an Spur und Saison.
-      api.get("/partners").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(() => []),
+      api.get("/partners").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(toastLoadFailedOr([], "Die Auswahllisten konnten nicht geladen werden.", "reference-series:partners")),
     ]);
     setOverview({ lineages: data?.lineages || [], points_schemes: data?.points_schemes || [], default_rules: data?.default_rules || {}, kind_profiles: data?.kind_profiles || null });
     setGames(gameRows);

@@ -10,6 +10,7 @@ import { describePackage } from "@/components/achievements/ceremony/select";
 import { AchievementsTab } from "@/pages/user/profile/AchievementsTab";
 import { achievementInsights } from "@/pages/user/profile/form";
 import { formatWhen } from "@/lib/datetime";
+import { toastLoadFailedOr } from "@/lib/loadProblem";
 
 // Was nur das eigene Profil zeigt (#1149): der Kasten „Nur für dich“ (Rechnungen, eigene Unterlagen aus der Vereinsakte,
 // Gewinne, Strafen, was im Profil noch fehlt) und die eigenen Erfolge mit Fortschritt. Mit „So sehen dich andere“ ist
@@ -113,7 +114,7 @@ export function OwnAchievements() {
     const afterEvaluation = (async () => {
       if (!evaluated.current) {
         evaluated.current = true;
-        await api.post("/achievements/evaluate").catch(() => null);
+        await api.post("/achievements/evaluate").catch(() => null); // Bewusst still: dann steht der letzte Stand da, der Abruf danach meldet sich selbst.
       }
       return api.get("/achievements/me");
     })();
@@ -127,7 +128,7 @@ export function OwnAchievements() {
     setEvaluating(true);
     try {
       const { data } = await api.post("/achievements/evaluate");
-      const fresh = await api.get("/achievements/me").catch(() => null);
+      const fresh = await api.get("/achievements/me").catch(toastLoadFailedOr(null, "Ausgewertet - der neue Stand kam nicht, bitte neu laden."));
       if (fresh) setAchData(fresh.data);
       if (data?.newly_awarded > 0 && fresh?.data?.groups) {
         const earned = [];

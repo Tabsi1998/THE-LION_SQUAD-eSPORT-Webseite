@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, formatApiError } from "@/lib/api";
-import { toastLoadFailed } from "@/lib/loadProblem";
+import { toastLoadFailed, toastLoadFailedOr } from "@/lib/loadProblem";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
@@ -238,9 +238,9 @@ export default function AdminReferencesPage() {
       api.get("/membership/profiles/admin/all"),
       api.get("/references/admin/helpers"),
       // Partner II (#469): Haken je Partner an der Referenz; ohne Partner bleibt das Feld weg.
-      api.get("/partners").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(() => []),
+      api.get("/partners").then((result) => (Array.isArray(result?.data) ? result.data : [])).catch(toastLoadFailedOr([], "Die Auswahllisten konnten nicht geladen werden.", "references:partners")),
       // Saisons (#1750) für „aus Saison …“ und „Gehört zur Saison“; ohne Serien bleibt beides weg.
-      api.get("/reference-series/admin").then((result) => (Array.isArray(result?.data?.lineages) ? result.data.lineages : [])).catch(() => []),
+      api.get("/reference-series/admin").then((result) => (Array.isArray(result?.data?.lineages) ? result.data.lineages : [])).catch(toastLoadFailedOr([], "Die Auswahllisten konnten nicht geladen werden.", "references:lineages")),
     ]);
     setPartners(partnerRows || []);
     setLineages(seasonRows || []);

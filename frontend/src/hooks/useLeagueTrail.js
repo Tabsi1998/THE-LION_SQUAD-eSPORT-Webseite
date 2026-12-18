@@ -15,7 +15,7 @@ function loadLeagues() {
       at: Date.now(),
       request: api.get("/leagues")
         .then(({ data }) => (Array.isArray(data?.leagues) ? data.leagues : []))
-        .catch(() => []),
+        .catch(() => []), // Bewusst still: ohne Ligen fehlt nur der Weg über der Seite, die Seite selbst lädt.
     };
   }
   return shared.request;

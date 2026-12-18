@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { toast } from "sonner";
 import { wordFor } from "@/lib/adminWords";
+import { toastLoadFailedOr } from "@/lib/loadProblem";
 
 const NUMBER_FIELDS = [
   ["min_seconds", "Mindestzeit bis zum Absenden (Sekunden)"],
@@ -92,7 +93,7 @@ export function SpamGuardSection() {
 
   const load = useCallback(async () => {
     try {
-      const [{ data }, statsResponse] = await Promise.all([api.get("/spam-guard/settings"), api.get("/spam-guard/stats").catch(() => null)]);
+      const [{ data }, statsResponse] = await Promise.all([api.get("/spam-guard/settings"), api.get("/spam-guard/stats").catch(toastLoadFailedOr(null, "Die Zahlen zum Spamschutz konnten nicht geladen werden."))]);
       apply(data);
       if (statsResponse) setStats(statsResponse.data);
     } catch (error) {

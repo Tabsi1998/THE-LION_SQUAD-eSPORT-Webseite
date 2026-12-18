@@ -23,7 +23,7 @@ const CHECK_EVERY_MS = 5 * 60 * 1000;
 function fetchVersion() {
   return fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : null))
-    .catch(() => null)
+    .catch(() => null) // Bewusst still: die Versionsprüfung läuft in fünf Minuten wieder.
     .then((manifest) => (typeof manifest?.version === "string" && VERSION_PATTERN.test(manifest.version) ? manifest.version : null));
 }
 
