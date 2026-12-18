@@ -349,9 +349,56 @@ KINDS["game_rank"] = {
         "footer": {"text": "{club} · Spiel-Ränge", "icon_url": "{logo}"},
     },
 }
+# Begrüßung und Abschied je Server (#2253, MEE6 ablösen Teil 2): Karte im Kanal und/oder als Direktnachricht -
+# der Text je Server steht unter „Server“, die Karte drumherum hier (services/discord_greeting.py).
+GREETING = {
+    "user": ("Erwähnung der Person – pingt in der Karte niemanden; in der Direktnachricht der Name", "raw", "@Paula"),
+    "name": ("Anzeigename am Server", "text", "Paula"),
+    "server": ("Name des Servers", "text", CLUB_NAME),
+    "anzahl": ("Mitglieder am Server, z. B. 1.234", "text", "1.234"),
+    "avatar": ("Profilbild am Discord", "url", "{origin}/assets/brand/tls-mascot.png"),
+    "text": ("Text dieses Servers (unter „Server“ eingestellt, mit {user}, {name}, {server}, {anzahl} und {emoji:name})", "raw",
+             "Schön, dass du da bist, @Paula! 🦁"),
+}
+KINDS["welcome_card"] = {
+    "label": "Begrüßung", "group": "Begrüßung",
+    "hint": "Wenn jemand einem Server beitritt – im gewählten Kanal, als Direktnachricht oder beides, je Server unter „Server“ "
+            "einschaltbar. Niemand wird gepingt, Bots werden nicht begrüßt, wer binnen zehn Minuten wiederkommt, nicht doppelt. "
+            "Darunter immer „Kanäle & Rollen“ und je nach Konto „Konto verknüpfen“ oder Löwenrang und Vereinsrolle.",
+    "placeholders": {
+        **GREETING,
+        "hinweis": ("Fester Hinweis: Kanäle & Rollen öffnen und Konto verknüpfen – bei verknüpften Konten Löwenrang und Vereinsrolle",
+                    "raw", "Wähle unter „Kanäle & Rollen“ deine Spiele. Verknüpfe dein Konto auf lionsquad.at."),
+    },
+    "default": {
+        "color": BRAND_HEX,
+        "author": {"name": "{server}", "icon_url": "{logo}"},
+        "title": "Willkommen, {name}!",
+        "description": "{text}",
+        "thumbnail": {"url": "{avatar}"},
+        "fields": [{"name": "Mitglied Nr.", "value": "{anzahl}", "inline": True},
+                   {"name": "So geht's los", "value": "{hinweis}", "inline": False}],
+        "footer": {"text": "{club}", "icon_url": "{logo}"},
+        "timestamp": True,
+    },
+}
+KINDS["farewell_card"] = {
+    "label": "Abschied", "group": "Begrüßung",
+    "hint": "Wenn jemand einen Server verlässt – nur im Kanal der Begrüßung und nur, wo „Abschied“ an ist. Kein Ping.",
+    "placeholders": {**GREETING, "text": ("Abschiedstext dieses Servers (unter „Server“ eingestellt)", "raw", "Paula hat uns verlassen. Bis bald!")},
+    "default": {
+        "color": "#4E5058",
+        "author": {"name": "{server}", "icon_url": "{logo}"},
+        "title": "👋 Bis bald, {name}",
+        "description": "{text}",
+        "thumbnail": {"url": "{avatar}"},
+        "footer": {"text": "{club} · jetzt {anzahl} Mitglieder", "icon_url": "{logo}"},
+        "timestamp": True,
+    },
+}
 FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": BRAND_INT, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
                    "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT, "rank_up": 0xFFD700,
-                   "game_rank": BRAND_INT}
+                   "game_rank": BRAND_INT, "welcome_card": BRAND_INT, "farewell_card": 0x4E5058}
 
 
 # ---------------------------------------------------------------- Platzhalter

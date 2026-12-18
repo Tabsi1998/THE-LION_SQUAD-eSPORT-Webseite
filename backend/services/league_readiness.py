@@ -14,6 +14,7 @@ from services.league_scope import ONLY_LEAGUE
 from services.log_safe import log_safe
 from services.permissions import is_superadmin
 from services.date_text import as_utc
+from services import league_division_name
 
 OVERRIDE_MIN = 5
 OVERRIDE_MAX = 500
@@ -196,7 +197,7 @@ async def season_readiness(db, league: dict, season: dict, user: dict | None = N
                                                          {"league_context.season_id": season["id"], "league_context.kind": None, **ONLY_LEAGUE}))
         for division in sorted(active, key=lambda row: int(row.get("level") or 0)):
             if division["id"] not in with_staffel:
-                items.append(("problem", _item("staffel_missing", f"Liga {division.get('level')} hat noch keine Staffel.")))
+                items.append(("problem", _item("staffel_missing", f"{league_division_name.division_name(division)} hat noch keine Staffel.")))
     items += _application_items(season)
     # Zu wenige für den Spielplan (#2607, Nr. 302): nur eine Warnung, sobald die Anmeldung zu ist - keine Mindestzahl, nie automatisch abgesagt.
     from services import league_season_cancel

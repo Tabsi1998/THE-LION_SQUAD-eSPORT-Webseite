@@ -81,6 +81,7 @@ function sendClientLog(payload) {
     stack: scrubClientLogText(stackWithoutMessage(payload.stack), 8000),
     route: vitalsRoute(window.location?.pathname || "/"),
     version: clip(import.meta.env.VITE_APP_VERSION || "", 40),
+  // Bewusst still: die Fehlermeldung selbst kam nicht an - ein Fehler über den Fehler hilft niemandem.
   }).then(({ data } = {}) => (data && typeof data.id === "string" ? data.id : null)).catch(() => null);
   reportIdByFingerprint.set(fingerprint, reportId);
   return reportId;

@@ -121,12 +121,14 @@ async def reconcile(db, seen: list[dict], *, configured_main: str = "", now=None
 
 async def list_guilds(db) -> list[dict]:
     rows = await db[COLLECTION].find({}, {"_id": 0, "channel_list": 0}).to_list(500)
-    from services import discord_modlog
+    from services import discord_greeting, discord_modlog
 
     for row in rows:
         row["missing_permissions"] = missing_permissions(row.get("bot_permissions"))
         # Moderations-Protokoll (#2254): Kanal und Arten mit Bezeichnung - die Oberfläche kennt keine eigene Liste.
         row["modlog"] = discord_modlog.config(row)
+        # Begrüßung (#2253): Schalter, Kanal und Texte samt Standard - so zeigt der Admin sie an.
+        row["greeting"] = discord_greeting.config(row)
     # Hauptserver zuerst, dann eingeschaltete, dann nach Name; verlassene zuletzt.
     return sorted(rows, key=lambda row: (bool(row.get("left_at")), row.get("role") != "main", not row.get("enabled"), str(row.get("name") or "").lower()))
 
@@ -145,7 +147,7 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
     row = await db[COLLECTION].find_one({"guild_id": str(guild_id)}, {"_id": 0})
     if not row:
         raise LookupError(guild_id)
-    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles", "game_rank_posts", "modlog"}
+    unknown = set(patch) - {"role", "enabled", "invite_url", "note", "channels", "mirror_events", "embeds", "create_roles", "rank_roles", "game_rank_posts", "modlog", "greeting"}
     if unknown:
         raise GuildError(f"Unbekannte Einstellung: {', '.join(sorted(unknown))}")
     if "channels" in patch and patch.get("role") == "main":
@@ -202,6 +204,13 @@ async def update_guild(db, guild_id: str, patch: dict) -> dict:
         try:
             updates["modlog"] = discord_modlog.checked_patch(row, patch["modlog"])
         except discord_modlog.ModlogError as exc:
+            raise GuildError(str(exc)) from exc
+    if "greeting" in patch:
+        # Begrüßung (#2253): Kanal, Direktnachricht, Abschied und Texte je Server, Hauptserver wie Unterserver.
+        from services import discord_greeting
+        try:
+            updates["greeting"] = discord_greeting.checked_patch(row, patch["greeting"])
+        except discord_greeting.GreetingError as exc:
             raise GuildError(str(exc)) from exc
     if updates:
         updates["updated_at"] = now_utc().isoformat()

@@ -127,7 +127,7 @@ export function ClubMemberProfilesAdminContent() {
       </div>
 
       <div className="flex items-center gap-2 max-w-md mb-5">
-        <Search className="w-4 h-4 text-white/40" />
+        <Search className="w-4 h-4 text-quiet" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, Funktion, Game suchen…" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
       </div>
 
@@ -145,7 +145,7 @@ export function ClubMemberProfilesAdminContent() {
                 {profile.photo_url ? (
                   <img src={resolveMediaUrl(profile.photo_url)} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-white/20"><Crown className="w-10 h-10" /></div>
+                  <div className="w-full h-full flex items-center justify-center text-quiet"><Crown className="w-10 h-10" /></div>
                 )}
               </div>
               <div className="p-4">

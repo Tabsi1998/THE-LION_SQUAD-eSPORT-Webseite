@@ -60,7 +60,8 @@ function Screen({ children, title, status, onBack }) {
 export default function EventTallyTerminalPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const key = params.get("key") || "";
+  // String(): ein fester Text statt eines Werts aus dem Suchparameter-Objekt - so kann `load` darauf gemerkt bleiben (#3188).
+  const key = String(params.get("key") || "");
   const [view, setView] = useState(null);
   const [refused, setRefused] = useState("");
   const [loadError, setLoadError] = useState("");

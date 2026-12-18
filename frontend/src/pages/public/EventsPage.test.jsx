@@ -1,6 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "sonner";
+import { resetLoadReports } from "@/lib/loadProblem";
 
 // Events (#1182): das Event als Klammer um seine Turniere - aufklappbar, nicht doppelt; eine Filterzeile mit
 // „Nur meine“ (#1189), der Umschalter „Turniere im Event“/„Zusätzlich einzeln“ merkt sich das Gerät.
@@ -13,6 +15,7 @@ vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 const authState = { user: null };
 vi.mock("@/context/AuthContext", () => ({ useOptionalAuth: () => authState }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const EventsPage = (await import("./EventsPage")).default;
 
@@ -45,6 +48,8 @@ async function renderPage() {
 
 beforeEach(() => {
   apiMock.get.mockReset();
+  toast.error.mockReset();
+  resetLoadReports();
   window.localStorage.clear();
   authState.user = null;
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -163,4 +168,17 @@ test("Karte: „8/30 Plätze belegt“ bzw. „1 Anmeldung“ - wie die Kopfzeil
   await renderPage();
   expect(screen.getByTestId("event-card-seats-e-lan")).toHaveTextContent("8/30 Plätze belegt");
   expect(screen.getByTestId("event-card-seats-e-fest")).toHaveTextContent(/^1 Anmeldung$/);
+});
+
+test("scheitert ein Teil (#2484), steht der Rest da und ein Hinweis sagt, dass etwas fehlt - nicht „keine Turniere“", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/events/meta") return { data: { types: [], statuses: [] } };
+    if (url.startsWith("/events")) return { data: EVENTS };
+    if (url.startsWith("/tournaments")) throw { response: { status: 500 } };
+    if (url.startsWith("/f1/challenges")) return { data: FASTLAPS };
+    throw new Error(`unerwartet: ${url}`);
+  });
+  await renderPage();
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Ein Teil des Kalenders konnte nicht geladen werden.", expect.anything()));
+  expect(toast.error).toHaveBeenCalledTimes(1);
 });

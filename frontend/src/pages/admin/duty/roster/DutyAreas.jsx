@@ -76,11 +76,11 @@ export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
               </div>
               <dl className="mt-3 grid gap-x-6 gap-y-1.5 tls-type-small text-white/70 sm:grid-cols-2">
                 {(area.location_key || area.place) ? (
-                  <div className="flex gap-2"><dt className="sr-only">Ort</dt><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden="true" />
+                  <div className="flex gap-2"><dt className="sr-only">Ort</dt><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-quiet" aria-hidden="true" />
                     <dd className="tls-wrap">{[locations[area.location_key], area.place].filter(Boolean).join(" · ")}</dd></div>
                 ) : null}
                 {area.contact_name ? (
-                  <div className="flex gap-2"><dt className="sr-only">Ansprechperson</dt><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden="true" />
+                  <div className="flex gap-2"><dt className="sr-only">Ansprechperson</dt><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-quiet" aria-hidden="true" />
                     <dd className="tls-wrap">{area.contact_name}{area.contact_phone ? <span className="ml-2 inline-flex items-center gap-1 text-white/55"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{area.contact_phone}</span> : null}</dd></div>
                 ) : null}
               </dl>

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from services import league_games, league_veto_rules as rules_mod, map_pools
 from services.bracket_fill_in import has_started, is_auto_bye
 from services.league_scope import context_label
+from services import league_division_name
 
 SEASON, UNTIL_SYNC, KEEPS, BUSY, QUIET = "season", "until_sync", "keeps", "busy", "quiet"
 SEASON_MISFIT = "Die Veto-Vorlage passt noch nicht zur Season (siehe Kasten Veto) – die Staffeln behalten ihre bisherige."
@@ -44,9 +45,9 @@ async def has_result(db, tournament_id: str) -> bool:
 async def staffel_name(db, tournament: dict) -> str:
     """„Liga 1 · Staffel A“ - kurz für Warnungen; ohne Liga-Rahmen der Titel."""
     context = tournament.get("league_context") or {}
-    division = await db.league_divisions.find_one({"id": context.get("division_id")}, {"_id": 0, "level": 1}) if context else None
+    division = await db.league_divisions.find_one({"id": context.get("division_id")}, {"_id": 0, **league_division_name.NAME_FIELDS}) if context else None
     if division and context.get("staffel"):
-        return f"Liga {division.get('level')} · {context_label(context)}"
+        return f"{league_division_name.division_name(division)} · {context_label(context)}"
     return tournament.get("title") or "Eine Staffel"
 
 
@@ -174,6 +175,6 @@ async def division_veto_gaps(db, season: dict, divisions: list[dict]) -> list[st
         runs = [await staffel_runs_veto(db, row) for row in staffeln]
         if staffeln and all(runs):
             continue
-        out.append(f"Liga {division.get('level')} spielt Best of {int(own)}, die Veto-Vorlage belegt {best_of} Positionen – dort läuft "
+        out.append(f"{league_division_name.division_name(division)} spielt Best of {int(own)}, die Veto-Vorlage belegt {best_of} Positionen – dort läuft "
                    "kein Veto, die Maps werden beim Ergebnis eingetragen.")
     return out

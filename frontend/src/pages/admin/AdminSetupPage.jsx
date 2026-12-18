@@ -59,7 +59,7 @@ export default function AdminSetupPage() {
 
       <div className="max-w-4xl">
         <label className="relative block mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Frage suchen – z. B. Webhook, Rechnung, Sponsor, Turnier …" data-testid="setup-faq-search"
             className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-9 pr-3 py-2.5 text-sm focus:border-brand outline-none" />
         </label>

@@ -130,8 +130,12 @@ def test_the_pass_shows_the_card_without_photo_or_code():
     texts = {m["header"]: m["body"] for m in body["textModulesData"]}
     assert texts == {"Nummer": "TLS-7", "Art": "Ordentliches Mitglied", "Gültig bis": "31.03.2027"}
     assert body["linksModuleData"]["uris"][0]["uri"] == "https://lionsquad.example/einstellungen/mitgliedschaft#mitgliedskarte"
-    for absent in ("barcode", "rotatingBarcode", "heroImage", "imageModulesData"):
+    for absent in ("barcode", "rotatingBarcode", "imageModulesData"):
         assert absent not in body, absent
+    assert body["hexBackgroundColor"] == "#0A0A0A"
+    images = "https://lionsquad.example/assets/brand/wallet"
+    assert body["logo"]["sourceUri"]["uri"] == f"{images}/google-wallet-logo.png"
+    assert body["heroImage"]["sourceUri"]["uri"] == f"{images}/google-wallet-hero.png"
     assert google_wallet.pass_object(ISSUER, "u-1", {**card, "valid_until": None})["textModulesData"][2]["body"] == "unbefristet"
     assert google_wallet.object_id(ISSUER, "a b/../c") == f"{ISSUER}.m-abc"
 

@@ -250,7 +250,20 @@ def wire(runner, client, tree, view: dict, db) -> None:
         await note_guild_member(db, str(member.guild.id), True, bool(member.bot))
         from services import discord_modlog
         await modlog(runner, db, member.guild.id, discord_modlog.from_join(member))
-        # Willkommensnachricht (#574): einmal je Person, nur wenn eingeschaltet - ohne Erlaubnis still.
+        # Begrüßung je Server (#2253): im Kanal und/oder als Direktnachricht, wie der Server es will.
+        from services import discord_greeting
+        try:
+            greeted = await discord_greeting.on_join(db, discord_greeting.member_values(member), send_embed=runner.send_embed,
+                                                     send_dm=lambda user_id, embed, buttons, guild_id: runner.send_dm(user_id, embed, buttons=buttons, guild_id=guild_id))
+        except Exception as exc:  # noqa: BLE001 - ein Beitritt darf nie an der Website scheitern
+            logger.warning("[discord-bot] Begrüßung: %s", type(exc).__name__)
+            greeted = {}
+        if any((greeted.get(key) or {}).get("ok") for key in ("channel", "dm")):
+            runner.last_action = f"Begrüßung gesendet ({now_utc().strftime('%H:%M')} UTC)"
+        if greeted.get("dm_handled"):
+            return
+        # Willkommensnachricht (#574): einmal je Person, nur wenn eingeschaltet - ohne Erlaubnis still. Hat der Server
+        # die Begrüßung als Direktnachricht an, kommt nur die (oben).
         from services.discord_welcome import greet
         try:
             result = await greet(db, member.id, getattr(member, "display_name", "") or "", is_bot=bool(member.bot))
@@ -271,6 +284,12 @@ def wire(runner, client, tree, view: dict, db) -> None:
         await note_guild_member(db, str(member.guild.id), False, bool(member.bot))
         from services import discord_modlog
         await modlog(runner, db, member.guild.id, discord_modlog.from_leave(member))
+        # Abschied (#2253): nur, wo der Server ihn eingeschaltet hat - im Kanal der Begrüßung.
+        from services import discord_greeting
+        try:
+            await discord_greeting.on_leave(db, discord_greeting.member_values(member), send_embed=runner.send_embed)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[discord-bot] Abschied: %s", type(exc).__name__)
 
     # Moderations-Protokoll (#2254): wer gebannt, gekickt, getimeoutet, Rollen, Kanäle oder Einladungen geändert hat,
     # steht im Audit-Log - der Bot braucht dafür „Audit-Log anzeigen“. Nachrichten: nur Autor, Kanal, Zeit, nie der Inhalt.

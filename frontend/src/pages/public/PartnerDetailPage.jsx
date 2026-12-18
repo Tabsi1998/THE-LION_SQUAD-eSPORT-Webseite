@@ -127,7 +127,7 @@ export default function PartnerDetailPage() {
           <div className="p-6 md:p-8 min-w-0">
             <div className="flex flex-wrap items-center gap-2 tls-type-label text-brand">
               <span>{partner.kind || "Partner"}</span>
-              {since && <span className="text-white/40">· Partner seit {since}</span>}
+              {since && <span className="text-quiet">· Partner seit {since}</span>}
               {live && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-live/50 text-live rounded-sm" data-testid="partner-live-pill">
                   <Radio className="w-3 h-3 animate-live" /> Live auf Twitch
@@ -209,7 +209,7 @@ export default function PartnerDetailPage() {
                       {post.banner_url ? (
                         <SizedImage src={post.banner_url} width={80} height={64} alt="" className="rounded-sm shrink-0" />
                       ) : (
-                        <div className="w-20 h-16 rounded-sm bg-[#0A0A0A] border border-white/10 flex items-center justify-center shrink-0"><Newspaper className="w-5 h-5 text-white/30" /></div>
+                        <div className="w-20 h-16 rounded-sm bg-[#0A0A0A] border border-white/10 flex items-center justify-center shrink-0"><Newspaper className="w-5 h-5 text-quiet" /></div>
                       )}
                       <div className="min-w-0">
                         <div className="font-bold leading-tight tls-wrap tls-wrap--title">{post.title}</div>
@@ -223,7 +223,7 @@ export default function PartnerDetailPage() {
 
             {!hasMain && (
               <div className="border border-dashed border-white/15 rounded-sm px-6 py-14 text-center" data-testid="partner-empty">
-                <Handshake className="w-8 h-8 mx-auto mb-3 text-white/25" />
+                <Handshake className="w-8 h-8 mx-auto mb-3 text-quiet" />
                 <div className="tls-type-card text-white/70">Mehr folgt</div>
                 <p className="mt-2 tls-type-body text-white/45 max-w-md mx-auto">Kanäle, Projekte und gemeinsame News von {partner.name} erscheinen hier, sobald sie eingetragen sind.</p>
               </div>
@@ -321,7 +321,7 @@ function ChannelsCard({ channels, twitch, discord }) {
               {channel.key === "discord" && discord?.enabled ? (
                 <span className="tls-type-label text-[#5865F2] shrink-0">Beitreten</span>
               ) : (
-                <ExternalLink className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" />
+                <ExternalLink className="w-4 h-4 text-quiet shrink-0" aria-hidden="true" />
               )}
             </a>
           );

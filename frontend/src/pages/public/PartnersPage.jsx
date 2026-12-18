@@ -80,7 +80,7 @@ export default function PartnersPage() {
                     )}
                   </Link>
                   <div className="p-7 md:p-10 flex flex-col justify-center min-w-0">
-                    <div className="tls-type-label text-brand">{p.kind || "Partner"}{since ? <span className="text-white/40"> · seit {since}</span> : null}</div>
+                    <div className="tls-type-label text-brand">{p.kind || "Partner"}{since ? <span className="text-quiet"> · seit {since}</span> : null}</div>
                     <h3 className="mt-2 tls-type-section leading-tight break-words">
                       <Link to={target} data-testid={`partner-open-${p.slug || p.id}`} className="tls-card__title">{p.name}</Link>
                     </h3>

@@ -8,10 +8,14 @@ import { BEST_MS, useLapBoardMotion } from "./useLapBoardMotion";
 const entry = (key, rank, ms, extra = {}) => ({ participant_id: key, user_id: key.startsWith("guest-") ? null : key, rank, time_ms: ms, time_str: String(ms), display_name: key, ...extra });
 const boardOf = (track, entries) => ({ track: { id: track }, entries });
 
+// Der Test liest das zuletzt gelieferte Ergebnis; das Merken läuft über eine Funktion außerhalb der Komponente
+// (React-Compiler-Regel `globals`, #3188).
 let marks;
+const rememberMarks = (value) => { marks = value; };
 function Probe({ board }) {
   const ref = useRef(null);
-  marks = useLapBoardMotion(board, ref);
+  const result = useLapBoardMotion(board, ref);
+  rememberMarks(result);
   return (
     <table ref={ref}><tbody>
       {(board?.entries || []).map((row) => <tr key={row.participant_id} data-flip-key={row.participant_id}><td data-rank-digit>{row.rank}</td></tr>)}

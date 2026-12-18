@@ -175,7 +175,7 @@ export default function AdminWidgetsPage() {
           </div>
         </div>
         <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden min-h-[400px]">
-          {url ? <iframe src={url} className="w-full h-full min-h-[600px]" frameBorder="0" title="preview"/> : <div className="p-10 text-center text-white/40 font-display tracking-widest">VORSCHAU</div>}
+          {url ? <iframe src={url} className="w-full h-full min-h-[600px]" frameBorder="0" title="preview"/> : <div className="p-10 text-center text-quiet font-display tracking-widest">VORSCHAU</div>}
         </div>
       </div>
       ) : (
@@ -216,7 +216,7 @@ export default function AdminWidgetsPage() {
           <p className="mt-3 tls-type-small text-white/45">Erzeugt QR-Codes für Eventdetails, Live-Seite, Display, Turniere/Check-in, Matchseiten, Stationen, Galerie und Feedback.</p>
         </div>
         {qrLoading ? (
-          <div className="border border-white/10 bg-[#121212] rounded-sm p-10 text-center text-white/40">Lade QR-Daten...</div>
+          <div className="border border-white/10 bg-[#121212] rounded-sm p-10 text-center text-quiet">Lade QR-Daten...</div>
         ) : qrLinks.length ? (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 print:grid-cols-2">
             {qrLinks.map((item) => <QrCard key={`${item.kind}-${item.id}`} item={item} />)}

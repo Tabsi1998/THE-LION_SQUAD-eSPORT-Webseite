@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { loadOk, problemKind, resetLoadReports, toastLoadFailed } from "./loadProblem";
+import { loadOk, problemKind, resetLoadReports, toastLoadFailed, toastLoadFailedOr } from "./loadProblem";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -96,4 +96,10 @@ test("teilen sich Abrufe eine Meldung, schaltet nur der eigene Erfolg den Hinwei
   loadOk("/a");
   failA({ response: { status: 500 } });
   expect(toast.error).toHaveBeenCalledTimes(2);
+});
+
+test("toastLoadFailedOr meldet den Fehler und gibt den Ersatz zurück, damit die Seite weiterlädt (#2484)", async () => {
+  const rows = await Promise.reject({ response: { status: 500 } }).catch(toastLoadFailedOr([], "Die Liste kam nicht."));
+  expect(rows).toEqual([]);
+  expect(toast.error).toHaveBeenCalledWith("Die Liste kam nicht.", { id: "load-failed:Die Liste kam nicht." });
 });

@@ -131,6 +131,7 @@ export function useEventHall(id, { displayKey = "" } = {}) {
       ]);
       const stationRows = stationResponses.filter((result) => result.status === "fulfilled").flatMap((result) => result.value.data || []);
       const bracketResponses = await Promise.allSettled(tournaments.map((tournament) => loadTournamentBracketForDisplay(tournament.id, display)));
+      // Bewusst still: Aushänge sind ein Zusatz am Bildschirm - die Halle steht ohne sie, das nächste Nachladen fragt neu.
       const noticeResponse = await api.get(`/events/${encodeURIComponent(data.id)}/notices`).catch(() => null);
       setNotices((noticeResponse?.data?.items || []).filter((item) => item.tv));
       setEvent({ ...data, tournaments });

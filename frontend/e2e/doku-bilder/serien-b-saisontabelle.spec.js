@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { dokuBild, grundServer } = require("./dokuBild");
+const { dokuBild, grundServer, handyLayoutFehler } = require("./dokuBild");
 
 // Doku-Bilder (#2733) zu „Saisontabelle einlesen“ aus docs/handbuch/inhalte.md, Server nachgestellt: Tabelle des
 // Veranstalters eingefügt, Vorschau je Runde mit Termin über die Flagge, Zellen zum Klären, Abgleich mit „Gesamt“ (PC
@@ -165,6 +165,9 @@ for (const [breite, datei] of [[1440, "serien-saisontabelle-abgleich.png"], [390
     await expect(totals.getByTestId("season-table-total")).toHaveCount(2);
     await expect(totals).toContainText("erklärt: Anpassungen −5");
     await totals.scrollIntoViewIfNeeded();
+    // #3192: Am Handy brachen Hinweis und „neu“ mitten im Wort („Anpassunge-n“).
+    expect(await handyLayoutFehler(totals)).toEqual([]);
+    expect(await totals.locator("table").evaluate((table) => table.parentElement.scrollWidth - table.parentElement.clientWidth)).toBeLessThanOrEqual(0);
     await dokuBild(totals, `${ORT}/${datei}`);
   });
 }
@@ -208,6 +211,9 @@ for (const [breite, datei] of [[1440, "serien-saisontabelle-bild-team.png"], [39
     await expect(panel.getByTestId("result-team-total-ocr")).toHaveCount(2);
     await expect(panel.getByTestId("result-team-total-ocr").first()).toContainText("305 / 395");
     await expect(panel.getByTestId("season-table-team-save")).toBeDisabled();
+    // #3192: Die Vergleichstabelle passt auch am Handy ganz hinein - „Abw.“ war nur angeschnitten.
+    expect(await handyLayoutFehler(panel)).toEqual([]);
+    expect(await panel.getByTestId("season-table-team-compare").evaluate((table) => table.parentElement.scrollWidth - table.parentElement.clientWidth)).toBeLessThanOrEqual(0);
     await dokuBild(panel, `${ORT}/${datei}`);
   });
 }

@@ -47,9 +47,10 @@ function absoluteUrl(path) {
   return `${window.location.origin}${path}`;
 }
 
+// Kopieren kann scheitern (keine Erlaubnis, kein sicherer Ursprung) - dann sagt die Meldung das statt „kopiert“.
 async function copyText(value) {
-  if (!value) return;
-  await navigator.clipboard?.writeText(value).catch(() => null);
+  if (!value || !navigator.clipboard) return false;
+  return navigator.clipboard.writeText(value).then(() => true, () => false);
 }
 
 // `bare` (#2262, Staffel-Seite): ohne eigenen Rahmen und ohne eigene Überschrift - die Seite setzt beides, keine Karte in der Karte.
@@ -108,8 +109,7 @@ export function AccessLinksPanel({ targetType, targetId, allowRegister = false, 
       });
       const url = data.absolute_url || absoluteUrl(data.url);
       setCreatedUrl(url);
-      await copyText(url);
-      toast.success("Speziallink erstellt und kopiert.");
+      toast.success(await copyText(url) ? "Speziallink erstellt und kopiert." : "Speziallink erstellt - bitte den Link unten kopieren.");
       setNote("");
       setExpiresInDays("");
       setMaxUses("");
@@ -197,8 +197,8 @@ export function AccessLinksPanel({ targetType, targetId, allowRegister = false, 
           <button
             type="button"
             onClick={async () => {
-              await copyText(createdUrl);
-              toast.success("Link kopiert.");
+              if (await copyText(createdUrl)) toast.success("Link kopiert.");
+              else toast.error("Kopieren ging nicht - bitte den Link markieren und kopieren.");
             }}
             className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-3 py-2 rounded-sm tls-type-label"
           >

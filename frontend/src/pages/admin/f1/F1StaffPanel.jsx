@@ -119,7 +119,7 @@ export function F1StaffPanel({ challengeId, staff, staffError = "", onChanged })
                     </td>
                   </tr>
                 ))}
-                {staff.length === 0 && <tr><td colSpan="4" className="text-center py-8 text-white/40">Noch keine Fast-Lap-Zeitnehmer</td></tr>}
+                {staff.length === 0 && <tr><td colSpan="4" className="text-center py-8 text-quiet">Noch keine Fast-Lap-Zeitnehmer</td></tr>}
               </tbody>
             </table>
             </div>

@@ -6,6 +6,7 @@ import { api, resolveMediaUrl } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { hervorheben } from "@/lib/searchMatch";
+import { groupStarts } from "@/lib/groupStarts";
 import { useLoad } from "@/hooks/useLoad";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { SEARCH_INPUT_CLASS, SEARCH_PLACEHOLDER, SearchFrame, SearchIdle } from "@/components/tls/GlobalSearch";
@@ -154,7 +155,7 @@ export function GlobalSearchDialog({ query, setQuery, inputRef, onClose, shortcu
     }
   };
 
-  let index = -1;
+  const starts = groupStarts(grouped.map(([, rows]) => rows.length));
   return (
     <SearchFrame
       panelRef={panelRef}
@@ -194,13 +195,12 @@ export function GlobalSearchDialog({ query, setQuery, inputRef, onClose, shortcu
         </div>
       ) : grouped.length ? (
         <div id={LIST_ID} role="listbox" aria-label="Treffer" className="space-y-4">
-          {grouped.map(([kind, rows]) => (
+          {grouped.map(([kind, rows], group) => (
             <div key={kind} role="group" aria-labelledby={`global-search-group-${kind}`} data-testid={`global-search-group-${kind}`}>
               <div id={`global-search-group-${kind}`} className="mb-2 tls-type-label text-quiet">{KIND_META[kind]?.group || KIND_META[kind]?.label || "Treffer"}</div>
               <div className="space-y-1.5">
-                {rows.map((item) => {
-                  index += 1;
-                  const position = index;
+                {rows.map((item, row) => {
+                  const position = starts[group] + row;
                   return (
                     <SearchResult
                       key={`${item.kind}:${item.url}`}

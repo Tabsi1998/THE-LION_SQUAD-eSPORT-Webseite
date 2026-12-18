@@ -54,7 +54,7 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
       <div className="border border-white/10 rounded-sm bg-[#0A0A0A] p-2 space-y-2">
         {options.length > 3 && (
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/35" aria-hidden="true" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-quiet" aria-hidden="true" />
             <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder="Event suchen" aria-label="Haupt-Event suchen" data-testid="event-parent-search"
               className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand" />
           </div>

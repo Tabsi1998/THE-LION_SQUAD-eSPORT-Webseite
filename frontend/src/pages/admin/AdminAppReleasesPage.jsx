@@ -267,7 +267,7 @@ export default function AdminAppReleasesPage() {
             {rows.map((row) => (
               <tr key={row.build} className="border-b border-white/5" data-testid={`app-release-${row.build}`}>
                 <td className="p-3 tls-type-card tls-type-num">{row.build}</td>
-                <td className="p-3 font-mono tls-type-small">v{row.version}<div className="text-white/40 truncate max-w-[16rem]" title={row.sha256 || ""}>{row.sha256 ? `sha256 ${row.sha256.slice(0, 12)}…` : ""}</div></td>
+                <td className="p-3 font-mono tls-type-small">v{row.version}<div className="text-quiet truncate max-w-[16rem]" title={row.sha256 || ""}>{row.sha256 ? `sha256 ${row.sha256.slice(0, 12)}…` : ""}</div></td>
                 <td className="p-3"><ChannelBadge channel={row.channel || (String(row.version || "").endsWith("-beta") ? "beta" : "release")} />{row.source === "github" ? <div className="tls-type-small text-quiet mt-1">von GitHub</div> : null}</td>
                 <td className="p-3 text-right">{formatSize(row.size)}</td>
                 <td className="p-3 text-white/70">{formatTime(row.published_at)}</td>

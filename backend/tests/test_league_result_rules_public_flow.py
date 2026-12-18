@@ -85,3 +85,35 @@ async def test_a_stranger_reads_the_extras_without_the_proof(flow):
     own = (await flow.get(f"/api/matches/{w['match']['id']}/page")).json()
     assert "replay_reason" not in own["match"]["games"][0]
     assert own["league"]["games"][0]["replay_reason"] == "Verbindung brach ab"
+
+
+# ---------------------------------------------------------------- Zwischenstand laufender Partien (#3086)
+
+LIVE = {"id": "m2", "status": "in_progress", "best_of": 3,
+        "slots": [{"slot": 1, "registration_id": "a"}, {"slot": 2, "registration_id": "b"}],
+        "games": [{"position": 1, "winner_registration_id": "a", "scores": {}, "lineups": {"a": ["u1"]}}],
+        "planned_games": [{"position": 1, "map_name": "Hafen", "mode_label": "Stellung"},
+                          {"position": 2, "map_name": "Turm", "mode_label": "Suchen", "by_registration_id": "b"}],
+        "reports": [{"registration_id": "b", "games": [{"position": 2, "winner_registration_id": "b"}]}]}
+
+
+def test_running_match_shows_only_confirmed_maps():
+    view = public_match(LIVE, {})
+
+    assert view["live_score"] == {"home": 1, "away": 0}
+    assert view["live_best_of"] == 3
+    assert view["live_map"] == {"map_name": "Turm", "mode_label": "Suchen"}
+    # Wie für fertige Spiele: keine Maps, keine Aufstellungen, keine Meldungen; das Ergebnis bleibt leer.
+    assert view["games"] == [] and view["home"]["score"] is None and "reports" not in view
+    assert "lineups" not in str(view) and "by_registration_id" not in str(view)
+
+
+def test_live_score_skips_maps_in_clarification_and_other_states():
+    clarified = {**LIVE, "games": [*LIVE["games"], {"position": 2, "winner_registration_id": "b"}],
+                 "incidents": [{"id": "i1", "state": "in_review", "position": 2}]}
+    assert public_match(clarified, {})["live_score"] == {"home": 1, "away": 0}
+    for status in ("scheduled", "completed", "disputed"):
+        view = public_match({**LIVE, "status": status}, {})
+        assert view["live_score"] is None and view["live_map"] is None and view["live_best_of"] is None
+    assert public_match({**LIVE, "status": "running"}, {})["live_score"] == {"home": 1, "away": 0}
+    assert public_match({**LIVE, "games": [], "planned_games": []}, {})["live_map"] is None

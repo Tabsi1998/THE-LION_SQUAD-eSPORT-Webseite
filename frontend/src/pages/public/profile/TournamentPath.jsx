@@ -156,7 +156,7 @@ export function RecordCard({ username, publicView = false }) {
                 </div>
               </div>
               <span className="tls-type-small tls-type-num" aria-hidden="true">
-                <span className="text-brand">{row.wins}</span><span className="text-white/35"> : </span><span className="text-white/45">{row.losses}</span>
+                <span className="text-brand">{row.wins}</span><span className="text-quiet"> : </span><span className="text-white/45">{row.losses}</span>
               </span>
             </li>
           );

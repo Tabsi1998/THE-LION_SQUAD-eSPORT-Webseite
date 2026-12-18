@@ -5,6 +5,7 @@ import {
 import { NotificationRow } from "@/components/tls/NotificationRow";
 import { TOPIC_LABELS, groupNotifications, topicCounts } from "@/lib/notificationGroups";
 import "./notificationList.css";
+import { deviceNow } from "@/lib/clock";
 
 // Glocke und Postfach aufgeräumt (#1205, #1662): Abschnitte Heute, Gestern, Früher; Themen zum Antippen; Gleichartiges
 // eines Tages in einer Zeile. Jedes Thema hat ein Symbol statt eines Kennworts, dringende Meldungen sind rot markiert.
@@ -43,7 +44,7 @@ export function TopicIcon({ bundle, compact = false }) {
 function useFreshness(ids) {
   const firstSeen = useRef(null);
   if (firstSeen.current === null) firstSeen.current = new Map(ids.map((id) => [id, 0]));
-  const now = Date.now();
+  const now = deviceNow();
   for (const id of ids) if (!firstSeen.current.has(id)) firstSeen.current.set(id, now);
   return (id) => {
     const at = firstSeen.current.get(id);

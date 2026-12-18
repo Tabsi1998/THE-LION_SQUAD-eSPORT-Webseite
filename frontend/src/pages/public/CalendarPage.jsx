@@ -170,7 +170,7 @@ export default function CalendarPage() {
             {shownKinds.length > 1 && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 tls-type-small text-white/55">
                 {shownKinds.map((kind) => (
-                  <button key={kind} type="button" onClick={() => toggleKind(kind)} aria-pressed={kinds.includes(kind)} data-testid={`calendar-kind-${kind}`} className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border transition ${kinds.includes(kind) ? "border-white/15 text-white" : "border-transparent text-white/35 line-through"}`}>
+                  <button key={kind} type="button" onClick={() => toggleKind(kind)} aria-pressed={kinds.includes(kind)} data-testid={`calendar-kind-${kind}`} className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border transition ${kinds.includes(kind) ? "border-white/15 text-white" : "border-transparent text-quiet line-through"}`}>
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: KIND_COLORS[kind] }} /> {KIND_LABELS[kind]}
                   </button>
                 ))}

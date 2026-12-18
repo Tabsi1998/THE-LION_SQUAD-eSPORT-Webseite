@@ -88,7 +88,7 @@ function AlbumCard({ a }) {
         {a.cover_url ? (
           <LazyImg src={a.cover_url} alt={a.title} sizes={GALLERY_LIST_GRID_SIZES} className="w-full h-full object-cover tls-card__media" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center"><ImageIcon className="w-10 h-10 text-white/15" /></div>
+          <div className="w-full h-full flex items-center justify-center"><ImageIcon className="w-10 h-10 text-quiet" /></div>
         )}
         {a.visibility === "members" && (
           <span className="absolute top-2 left-2 inline-flex items-center gap-1 tls-type-label text-honor bg-black/60 px-2 py-1 rounded-sm">

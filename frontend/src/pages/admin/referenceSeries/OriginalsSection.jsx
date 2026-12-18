@@ -103,7 +103,7 @@ function OriginalRow({ item, board, onChange, onRelease, onDelete, onOpen, busy,
           <span className={item.shown ? "text-ok" : "text-white/55"} data-testid="original-status">
             {item.shown ? "Öffentlich zu sehen" : reason}
           </span>
-          {item.origin === "reading" && <span className="text-white/40">aus der Bild-Erkennung</span>}
+          {item.origin === "reading" && <span className="text-quiet">aus der Bild-Erkennung</span>}
           {board && item.state === "draft" && (
             <button type="button" disabled={busy} onClick={onRelease} className="tls-btn tls-btn--secondary inline-flex items-center gap-1 rounded-sm px-2 py-1 tls-type-label disabled:opacity-50" data-testid="original-release">
               <Check className="h-3 w-3" aria-hidden="true" /> Freigeben

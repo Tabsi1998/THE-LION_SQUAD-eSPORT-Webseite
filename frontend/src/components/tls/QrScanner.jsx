@@ -81,7 +81,7 @@ export function QrScanner({ onCode, paused = false }) {
       const tick = async () => {
         if (stopped) return;
         if (!pausedRef.current && video.readyState >= 2) {
-          const code = await decode(video).catch(() => "");
+          const code = await decode(video).catch(() => ""); // Bewusst still: ein unlesbares Bild - das nächste folgt gleich.
           const now = Date.now();
           if (code && !(code === lastRef.current.code && now - lastRef.current.at < SAME_CODE_MS)) {
             lastRef.current = { code, at: now };

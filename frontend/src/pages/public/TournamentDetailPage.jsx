@@ -66,6 +66,7 @@ import { titleParts } from "@/lib/tournamentTitle";
 import { pageTitleClass } from "@/lib/longTitle";
 import { usernameChoicePath } from "@/lib/username";
 import { shownSeats } from "@/lib/seats";
+import { deviceNow } from "@/lib/clock";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -108,13 +109,20 @@ function TournamentDetailView() {
   // Liga-Staffel (#2110): Brotkrumen über die Ligaseite statt „Turniere“ - dort sind Staffeln ausgefiltert.
   const trail = useLeagueTrail(t);
 
+  // Nur das zuletzt gestartete Laden schreibt (#3138): Die Seite lädt schon, solange die Anmeldung noch offen ist
+  // (`user` undefined). Kam diese Antwort erst nach der mit Konto an, verschwand „Dein Stand“ wieder.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    const stale = () => seq !== loadSeq.current;
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
     const { data } = await api.get(`/tournaments/${requestSlug}`, accessConfig);
+    if (stale()) return;
     if (data?.onsite_view) {
       // Vor-Ort-Zugang (#1592): nur die schlanke Ansicht - Teilnehmerliste, Baum und Tabelle gibt es erst nach der
       // Anmeldung. Die eigenen Teams braucht die Team-Anmeldung.
       const teamsResponse = user ? await api.get("/teams/my").catch(() => ({ data: [] })) : { data: [] };
+      if (stale()) return;
       setT(data);
       setRegs([]);
       setStandings([]);
@@ -127,14 +135,17 @@ function TournamentDetailView() {
       api.get(`/tournaments/${data.id}/registrations`, accessConfig),
       user ? api.get("/teams/my").catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
     ]);
+    if (stale()) return;
     const teams = teamsResponse.data || [];
     setRegs(r);
     setMyTeams(teams);
     if (["completed", "results_published", "archived"].includes(data.status)) {
       try {
         const { data: rows } = await api.get(`/tournaments/${data.id}/standings`, accessConfig);
+        if (stale()) return;
         setStandings(rows || []);
       } catch {
+        if (stale()) return;
         setStandings([]);
       }
     } else {
@@ -428,7 +439,7 @@ function TournamentDetailView() {
     primaryAction = <Link to={subPage("matches")} data-testid="tournament-schedule-link" className={`${primaryClass} tls-btn tls-btn--secondary`}>Spielplan</Link>;
   } else {
     primaryKey = "closed";
-    primaryAction = <button type="button" disabled data-testid="tournament-closed-btn" className={`${primaryClass} border border-white/10 text-white/35 cursor-not-allowed`}>{registration.label}</button>;
+    primaryAction = <button type="button" disabled data-testid="tournament-closed-btn" className={`${primaryClass} border border-white/10 text-quiet cursor-not-allowed`}>{registration.label}</button>;
   }
   // Nach dem Ende stehen die Teilnehmer nach ihrem Endplatz (geteilte Plätze gleich, Abnahme #1593), sonst nach Setzplatz
   // bzw. Anmeldung (#1330) - der Zustand verschiebt niemanden, nur Warteliste, Abgelehnte und Abgemeldete stehen am Ende.
@@ -503,7 +514,7 @@ function TournamentDetailView() {
                 : "border-white/10 bg-[#121212] text-white/60"
           }`} data-testid="tournament-registration-state">
             <div className="tls-type-label">{registration.label}</div>
-            {nextStep && <div className="mt-1 text-white/55">{stepCountdown(nextStep, Date.now(), countdownDays)} – alle Termine unten in der Zeitleiste.</div>}
+            {nextStep && <div className="mt-1 text-white/55">{stepCountdown(nextStep, deviceNow(), countdownDays)} – alle Termine unten in der Zeitleiste.</div>}
             {clubMemberBlocked && <div className="mt-1 text-honor/75">Dieses Turnier ist für externe Teilnehmer vorgesehen. Vereinsmitglieder können sich hier nicht selbst anmelden.</div>}
             {eventGate && !myReg && (
               <div className="mt-1 text-brand/90" data-testid="tournament-event-gate">

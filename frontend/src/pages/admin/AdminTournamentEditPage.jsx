@@ -680,12 +680,12 @@ export default function AdminTournamentEditPage() {
         )}
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem_auto]">
           <label className="relative block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" />
             <input
               value={participantQuery}
               onChange={(event) => setParticipantQuery(event.target.value)}
               data-testid="admin-reg-search"
-              className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+              className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
               placeholder="Name, Discord, E-Mail oder Team suchen"
             />
           </label>
@@ -737,7 +737,7 @@ export default function AdminTournamentEditPage() {
                 </div>
               </div>
             ))}
-            {filteredRegistrations.length === 0 && <div className="text-center py-10 text-white/40">{regs.length === 0 ? "Keine Anmeldungen" : "Keine Anmeldungen für diesen Filter"}</div>}
+            {filteredRegistrations.length === 0 && <div className="text-center py-10 text-quiet">{regs.length === 0 ? "Keine Anmeldungen" : "Keine Anmeldungen für diesen Filter"}</div>}
           </div>
           <div className="hidden md:block tls-swipe pb-0">
           <table className="w-full tls-type-small min-w-[640px]">
@@ -778,7 +778,7 @@ export default function AdminTournamentEditPage() {
                   </td>
                 </tr>
               ))}
-              {filteredRegistrations.length === 0 && <tr><td colSpan={seedEditable ? 6 : 5} className="text-center py-10 text-white/40">{regs.length === 0 ? "Keine Anmeldungen" : "Keine Anmeldungen für diesen Filter"}</td></tr>}
+              {filteredRegistrations.length === 0 && <tr><td colSpan={seedEditable ? 6 : 5} className="text-center py-10 text-quiet">{regs.length === 0 ? "Keine Anmeldungen" : "Keine Anmeldungen für diesen Filter"}</td></tr>}
             </tbody>
           </table>
           </div>
@@ -863,7 +863,7 @@ export default function AdminTournamentEditPage() {
               </div>
             </div>
           ))}
-          {groups.length === 0 && <div className="col-span-full text-center py-10 text-white/40">Noch keine Gruppen. Oben "Gruppen generieren" klicken.</div>}
+          {groups.length === 0 && <div className="col-span-full text-center py-10 text-quiet">Noch keine Gruppen. Oben "Gruppen generieren" klicken.</div>}
         </div>
       )}
       {activeTab === "groups" && isTournamentLead && !tournamentOver && !t.locked_at && (

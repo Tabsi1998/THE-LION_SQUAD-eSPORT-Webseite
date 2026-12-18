@@ -147,7 +147,7 @@ export default function ContactPage() {
               </a>
             ) : (
               <div data-testid="contact-email-unavailable" className="border border-white/10 rounded-sm bg-[#121212] p-5">
-                <Mail className="w-6 h-6 text-white/35 mb-3" />
+                <Mail className="w-6 h-6 text-quiet mb-3" />
                 <h3 className="tls-type-card">Kontaktformular</h3>
                 <p className="mt-1 tls-type-small text-white/60">Nutze bitte das Formular auf dieser Seite.</p>
               </div>

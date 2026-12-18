@@ -37,7 +37,7 @@ export class Boundary extends Component {
     const report = { at: new Date(), path: window.location.pathname, id: null, pending: true };
     this.setState({ report });
     Promise.resolve(reportCaughtError(error, errorInfo?.componentStack))
-      .catch(() => null)
+      .catch(() => null) // Bewusst still: kam die Meldung nicht an, steht der Fehler ohne Kennung da.
       .then((id) => {
         // Inzwischen weitergeklickt oder ein anderer Fehler: die Kennung gehört nicht mehr hierher.
         if (this.mounted && this.state.error === error) this.setState({ report: { ...report, id: id || null, pending: false } });

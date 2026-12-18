@@ -264,7 +264,7 @@ function BulkAward({ catalog, board, onDone }) {
                 <ul className="max-h-48 overflow-y-auto divide-y divide-white/5">
                   {(preview.people || []).map((p) => (
                     <li key={p.id} className="py-1 flex justify-between gap-2">
-                      <span className="tls-wrap">{personName(p)} <span className="text-white/35">@{p.username}</span></span>
+                      <span className="tls-wrap">{personName(p)} <span className="text-quiet">@{p.username}</span></span>
                       <span style={{ color: STATE_LABELS[p.state]?.[1] }}>{STATE_LABELS[p.state]?.[0]}</span>
                     </li>
                   ))}
@@ -355,7 +355,7 @@ function Protocol({ person, tick }) {
                 <td className="py-2 text-white/70">{[e.note && `„${e.note}“`, eventDetails(e)].filter(Boolean).join(" · ") || "–"}</td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan="6" className="py-6 text-center text-white/40">Noch nichts im Protokoll.</td></tr>}
+            {!rows.length && <tr><td colSpan="6" className="py-6 text-center text-quiet">Noch nichts im Protokoll.</td></tr>}
           </tbody>
         </table>
       </div>

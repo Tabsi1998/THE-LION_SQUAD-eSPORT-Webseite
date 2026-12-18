@@ -109,7 +109,7 @@ export function AppLogsTab() {
 
       <div className="grid gap-3 md:grid-cols-[1fr_150px_150px_150px] mb-5">
         <label className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-quiet" />
           <input
             value={q}
             onChange={(event) => setQ(event.target.value)}
@@ -192,7 +192,7 @@ export function AppLogsTab() {
           );
         })}
         {!logs.length && (
-          <div className="border border-white/10 bg-[#121212] rounded-sm p-10 text-center text-white/40">
+          <div className="border border-white/10 bg-[#121212] rounded-sm p-10 text-center text-quiet">
             {loading ? "Lade App-Logs..." : "Keine App-Logs gefunden"}
           </div>
         )}

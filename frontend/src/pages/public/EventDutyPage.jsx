@@ -345,7 +345,7 @@ function DutyCard({ block, area = {}, glow = false, cancelled = false, event = {
             <div>
               <p className="flex items-center gap-2 tls-type-label text-white/60"><ListChecks className="h-4 w-4" aria-hidden="true" /> Aufgaben</p>
               <ul className="mt-1.5 space-y-1 pl-6">
-                {area.tasks.map((task) => <li key={task} className="list-[square] marker:text-white/35 tls-wrap">{task}</li>)}
+                {area.tasks.map((task) => <li key={task} className="list-[square] marker:text-quiet tls-wrap">{task}</li>)}
               </ul>
             </div>
           ) : null}

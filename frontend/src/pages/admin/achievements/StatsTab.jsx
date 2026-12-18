@@ -113,7 +113,7 @@ export function StatsTab() {
                   </td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan="5" className="py-6 text-center text-white/40">Keine Stufe passt.</td></tr>}
+              {!rows.length && <tr><td colSpan="5" className="py-6 text-center text-quiet">Keine Stufe passt.</td></tr>}
             </tbody>
           </table>
         </div>

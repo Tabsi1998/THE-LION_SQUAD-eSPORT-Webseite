@@ -26,7 +26,7 @@ export function loadEdges() {
     geometryPromise = typeof fetch === "function"
       ? fetch(`/assets/loewen-rang/geometry.json?v=${GEO_VERSION}`)
         .then((res) => (res.ok ? res.json() : {}))
-        .catch(() => ({}))
+        .catch(() => ({})) // Bewusst still: reine Zierde - ohne Umriss steht das Zeichen ohne Kanten da.
       : Promise.resolve({});
   }
   return geometryPromise;

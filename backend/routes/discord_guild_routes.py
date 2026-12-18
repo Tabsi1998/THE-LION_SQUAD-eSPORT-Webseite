@@ -111,3 +111,44 @@ async def refresh_discord_guild_embed(guild_id: str, kind: str, me: dict = Depen
         raise HTTPException(404, "Diese Einbettung gibt es auf Unterservern nicht.")
     except LookupError:
         raise HTTPException(404, "Diesen Unterserver kennt die Website nicht.")
+
+
+async def _greeting_row(guild_id: str) -> dict:
+    row = await get_db()[discord_guilds.COLLECTION].find_one({"guild_id": guild_id}, {"_id": 0, "channel_list": 0})
+    if not row:
+        raise HTTPException(404, "Diesen Server kennt die Website nicht.")
+    return row
+
+
+def _greeting_kind(body: dict) -> str:
+    from services import discord_greeting
+
+    kind = (body or {}).get("kind") or "welcome"
+    if kind not in ("welcome", "farewell"):
+        raise HTTPException(400, "kind ist „welcome“ (Begrüßung) oder „farewell“ (Abschied).")
+    return discord_greeting.WELCOME if kind == "welcome" else discord_greeting.FAREWELL
+
+
+@router.post("/{guild_id}/greeting/preview")
+async def discord_guild_greeting_preview(guild_id: str, body: dict = Body(default={}), me: dict = Depends(require_club_admin())):
+    """Begrüßung oder Abschied (#2253) mit dem Text aus dem Formular - mit den Emojis dieses Servers, wie sie ankommt."""
+    from services import discord_greeting
+    from services.discord_emojis import resolve_message
+    from services.discord_runtime import bot
+    from services.discord_style import house_style
+
+    kind = _greeting_kind(body)
+    out = await discord_greeting.preview(get_db(), await _greeting_row(guild_id), kind, str((body or {}).get("text") or ""),
+                                         linked=bool((body or {}).get("linked")))
+    _, out["embed"] = resolve_message(None, out["embed"], await bot.server_emojis(guild_id))
+    out["embed"] = await house_style(out["embed"])
+    return out
+
+
+@router.post("/{guild_id}/greeting/test")
+async def discord_guild_greeting_test(guild_id: str, body: dict = Body(default={}), me: dict = Depends(require_club_admin())):
+    """„An mich senden“ (#2253): die Karte als Direktnachricht an das eigene verknüpfte Konto."""
+    from services import discord_greeting
+
+    kind = _greeting_kind(body)
+    return await discord_greeting.send_test(get_db(), me, await _greeting_row(guild_id), kind, str((body or {}).get("text") or ""))

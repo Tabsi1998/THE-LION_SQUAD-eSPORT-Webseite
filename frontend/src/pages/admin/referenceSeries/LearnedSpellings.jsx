@@ -15,7 +15,7 @@ export function LearnedSpellings({ items, removed = 0, onRemove, hint, testId })
             <li key={item.key} className="inline-flex items-center gap-1.5 pl-2.5 pr-1 min-h-[32px] border border-white/10 rounded-sm tls-type-small text-white/85">
               {item.label}
               <button type="button" onClick={() => onRemove(item.key)} aria-label={`„${item.key}“ entfernen`}
-                className="tls-hit p-1 text-white/40 hover:text-white"><X className="w-3.5 h-3.5" /></button>
+                className="tls-hit p-1 text-quiet hover:text-white"><X className="w-3.5 h-3.5" /></button>
             </li>
           ))}
         </ul>
