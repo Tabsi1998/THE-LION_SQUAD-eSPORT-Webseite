@@ -53,7 +53,9 @@ export function eventStateLine(row) {
 const ROW_BUTTON = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm border px-3 py-2 tls-type-label disabled:opacity-40";
 
 export function EventRow({ row, onResend, resending = false, onAck, acking = false }) {
-  const Icon = sourceIcon(row.source);
+  // Direkt aus der Tabelle, nicht über sourceIcon(): Rückgaben einer Funktion hält der React-Compiler für beim Rendern
+  // entstandene Komponenten (#3188).
+  const Icon = SOURCE_ICONS[row.source] || Activity;
   const stateLine = eventStateLine(row);
   const settled = Boolean(stateLine);
   return (

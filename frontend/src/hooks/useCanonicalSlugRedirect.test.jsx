@@ -23,10 +23,13 @@ describe("canonicalSlugTarget", () => {
   });
 });
 
+// Der Test liest den zuletzt gerenderten Stand; das Merken läuft über eine Funktion außerhalb der Komponente
+// (React-Compiler-Regel `globals`, #3188).
 let lastState = null;
+const rememberState = (state) => { lastState = state; };
 function Where() {
   const location = useLocation();
-  lastState = location.state;
+  rememberState(location.state);
   return <div data-testid="where">{`${location.pathname}${location.search}${location.hash}`}</div>;
 }
 

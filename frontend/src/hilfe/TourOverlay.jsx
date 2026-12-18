@@ -109,6 +109,11 @@ export default function TourOverlay({ id, onClose }) {
     if (ballot) onClose();
   }, [ballot, onClose]);
 
+  function go(target, direction) {
+    setDir(direction);
+    setIndex(clamp(target, 0, schritte.length - 1));
+  }
+
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === "Escape") {
@@ -128,11 +133,6 @@ export default function TourOverlay({ id, onClose }) {
   useEffect(() => {
     nextRef.current?.focus({ preventScroll: true });
   }, [index]);
-
-  function go(target, direction) {
-    setDir(direction);
-    setIndex(clamp(target, 0, schritte.length - 1));
-  }
 
   if (!def || !schritt) return null;
   const { ring, place } = layout;

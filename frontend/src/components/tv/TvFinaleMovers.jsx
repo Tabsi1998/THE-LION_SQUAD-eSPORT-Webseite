@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, X } from "lucide-react";
 import { useTv, useTvArea } from "@/components/tv/TvScreen";
 import { LeagueBadge } from "@/components/tls/league/LeagueBadge";
+import { groupStarts } from "@/lib/groupStarts";
 import { FINALE_TIMING, finaleColumns, fitFinaleColumns, moreText, nameFit, rowDelay, rowLabel, rowMeta, targetText } from "@/lib/tvFinale";
 
 // Saisonfinale (#1641): je Liga N die Auf- und Absteiger nach dem Sieger-Moment. Links steigt auf, rechts steigt ab bzw. scheidet aus.
@@ -92,7 +93,7 @@ export function TvFinaleMovers({ page, league = "", season = "" }) {
   const total = columns.reduce((sum, column) => sum + column.rows.length, 0);
   // Der Schluss (Linie unter dem Titel), wenn die letzte Zeile steht und ihre Ziel-Liga da ist.
   const end = (rowDelay(Math.max(0, total - 1)) + FINALE_TIMING.target + FINALE_TIMING.settle).toFixed(2);
-  let counter = 0;
+  const starts = groupStarts(columns.map((column) => column.rows.length));
   return (
     <section className="tv-finale" data-columns={columns.length} data-more={columns.some((column) => column.more) ? "1" : undefined}
       style={{ "--tv-finale-row": columns[0]?.unitU || 8, "--tv-finale-end": `${end}s`, "--tv-finale-head-at": `${FINALE_TIMING.head}s` }}
@@ -113,14 +114,11 @@ export function TvFinaleMovers({ page, league = "", season = "" }) {
         <span className="tv-finale__rule" aria-hidden="true" />
       </header>
       <div className="tv-finale__cols" ref={ref}>
-        {columns.map((column) => {
-          const rows = column.rows.map((row) => {
-            const index = counter;
-            counter += 1;
-            return <MoverRow key={row.registration_id} row={row} index={index} />;
-          });
+        {columns.map((column, columnIndex) => {
+          const start = starts[columnIndex];
+          const rows = column.rows.map((row, rowIndex) => <MoverRow key={row.registration_id} row={row} index={start + rowIndex} />);
           // „und N weitere“, sobald die letzte Zeile der Spalte steht (mit ihrer Ziel-Liga).
-          const moreAt = (rowDelay(Math.max(0, counter - 1)) + FINALE_TIMING.target).toFixed(2);
+          const moreAt = (rowDelay(Math.max(0, start + column.rows.length - 1)) + FINALE_TIMING.target).toFixed(2);
           return (
             <div key={column.key} className="tv-finale__col" data-col={column.key} data-testid={`tv-finale-col-${column.key}`}>
               <h3 className="tv-finale__col-title tv-t-head font-heading">{column.title}</h3>
