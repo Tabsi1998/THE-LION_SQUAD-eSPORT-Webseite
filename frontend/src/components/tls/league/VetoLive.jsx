@@ -16,13 +16,14 @@ import {
   vetoDeadline,
 } from "@/lib/leagueVeto";
 import "@/components/tls/maps/maps.css";
+import { deviceNow } from "@/lib/clock";
 
 const RING = 100;
 const TICK_MS = 250;
 
 /** Abstand Serveruhr - Geräteuhr (ms), neu gerechnet mit jeder Antwort (`server_now` des Blocks). */
 export function useServerOffset(serverNowIso) {
-  return useMemo(() => vetoClockOffset(serverNowIso, Date.now()), [serverNowIso]);
+  return useMemo(() => vetoClockOffset(serverNowIso, deviceNow()), [serverNowIso]);
 }
 
 /**

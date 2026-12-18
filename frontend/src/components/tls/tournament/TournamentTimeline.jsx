@@ -7,6 +7,7 @@ import { effectiveCheckIn } from "@/lib/checkInTimes";
 import { publicState } from "@/lib/publicPhase";
 import { asInstant } from "@/lib/vienna";
 import { Surface } from "@/components/tls/Karten";
+import { deviceNow } from "@/lib/clock";
 
 // Turnierseite (#401): die Termine genau einmal - als Zeitleiste Anmeldung → Check-in → Start → Ende,
 // mit dem nächsten Schritt hervorgehoben und einem Countdown in Worten. Vorher standen sie im grünen
@@ -92,7 +93,7 @@ function StepMark({ step, highlighted }) {
 
 export function TournamentTimeline({ tournament: t, calendarItem = null }) {
   const days = useCountdownDays();
-  const now = Date.now();
+  const now = deviceNow();
   const steps = timelineSteps(t, now);
   if (!steps.length) return null;
   // Hervorgehoben ist, was gerade läuft - sonst der nächste Termin.
