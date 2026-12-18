@@ -3330,6 +3330,11 @@ und Prüfung in `lib/leagueIncidents.js`). Was über die Tabelle oben hinaus gil
   aufhält: „Serie feststellen“ steht auch da, wenn zu einer anderen Map ein Vorschlag auf Antwort wartet; nach `restart` oder
   `replay` erst, wenn neu gemeldet ist.
 - **Öffentlich:** `map_state` an der Matchseite und `in_clarification` am Spiel der Staffel-Seite (`league_page.public_match`).
+- **Zwischenstand laufender Partien (#3086, für den Stream):** Bei Status `in_progress`/`running`/`waiting_result` trägt das Spiel der
+  Staffel-Seite zusätzlich `live_score` (`{home, away}`: gewonnene Maps aus `games`, also nur von beiden Teams bestätigte oder von der Leitung
+  gesetzte; Maps in Klärung und überzählige zählen nicht), `live_best_of` und `live_map` (`map_name`, `mode_label` der nächsten geplanten Map).
+  Sonst sind alle drei `null`. Unbestätigte Meldungen, Aufstellungen und Gründe bleiben draußen; `games` und `home.score` füllen sich weiter erst
+  mit dem Ende. Reine Berechnung aus dem schon geladenen Spiel, kein zusätzlicher Abruf - der Stream-Takt von 30 s braucht keinen eigenen Cache.
   `incidents` und `incident_due_at` stehen nie in der öffentlichen Sicht eines Spiels (`match_public_view`), `games[].incident_id`
   nur bei Beteiligten und Leitung. Auch die Antworten auf `POST /report`, `POST /dispute` und `PUT /lineups` tragen das Spiel **ohne** `incidents`,
   `incident_due_at` und `flow.user_ids` (`league_incidents.without_incidents`). Vorfälle liest nur der Block `league` der
