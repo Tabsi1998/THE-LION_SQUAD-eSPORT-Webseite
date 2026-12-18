@@ -539,18 +539,38 @@ test("Ersatzfarbe und Schwelle: Beispiele folgen der Schwelle, Speichern schickt
   const threshold = screen.getByTestId("shop-motif-threshold");
   await user.clear(threshold);
   await user.type(threshold, "0,5");
+  // Erst der Wert im Feld, dann die Beispiele: Bei ungültiger Schwelle stehen auch alle auf „dunkel“.
+  expect(threshold).toHaveValue("0,5");
   expect(variantOf("Grau meliert")).toBe("dark");
+  expect(variantOf("Weiß")).toBe("light");
   const ink = screen.getByTestId("shop-motif-ink");
   await user.clear(ink);
   await user.type(ink, "#0A2540");
+  expect(ink).toHaveValue("#0A2540");
   await user.type(screen.getByTestId("shop-motif-settings-save-reason"), "Vereins-Dunkelblau");
-  // Unter Last in der CI braucht das Tippen und Speichern länger als die Vorgabe von 1 s (zweimal rot gesehen).
-  const save = screen.getByTestId("shop-motif-settings-save-submit");
-  await waitFor(() => expect(save).toBeEnabled(), { timeout: 5000 });
-  await user.click(save);
-  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/shop/designs/motif-settings", { light_ink: "#0a2540", threshold: 0.5, reason: "Vereins-Dunkelblau" }), { timeout: 5000 });
-  // Der ganze Test braucht mit Coverage in der CI über 5 s (die Vorgabe je Test) - die Fristen oben sollen greifen können.
-}, 20_000);
+  await user.click(screen.getByTestId("shop-motif-settings-save-submit"));
+  expect(screen.queryByTestId("shop-motif-settings-save-hint")).not.toBeInTheDocument();
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/shop/designs/motif-settings", { light_ink: "#0a2540", threshold: 0.5, reason: "Vereins-Dunkelblau" }));
+});
+
+// Unter Last lief das Übernehmen der Server-Werte als Effekt erst nach dem ersten Anzeigen nach und überschrieb, was
+// schon eingegeben war („Nichts geändert.“ statt Speichern). Hier kommt die Eingabe gezielt in diese Lücke.
+test("eine Eingabe gleich nach dem Laden bleibt stehen", async () => {
+  let answer;
+  apiMock.get.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  show();
+  answer({ data: view() });
+  // Ohne act warten, bis das Feld da ist - sonst räumt React vorher alles Ausstehende ab und die Lücke ist zu.
+  let ink = null;
+  while (!ink) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    ink = document.querySelector('[data-testid="shop-motif-ink"]');
+  }
+  fireEvent.change(ink, { target: { value: "#0a2540" } });
+  fireEvent.change(screen.getByTestId("shop-motif-threshold"), { target: { value: "0,5" } });
+  expect(ink).toHaveValue("#0a2540");
+  expect(screen.getByTestId("shop-motif-threshold")).toHaveValue("0,5");
+});
 
 test("die Schwellen der Paar-Prüfung stehen in Prozent und gehen als Anteil an den Server - nur geänderte", async () => {
   apiMock.put.mockResolvedValue({ data: view() });
