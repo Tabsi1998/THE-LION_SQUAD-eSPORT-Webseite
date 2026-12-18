@@ -14,7 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
-from services import league_desk, league_participants, staffel_guard  # noqa: E402
+from services import league_desk, staffel_guard  # noqa: E402
 from league_solo_world import ADMIN, assign_person, make_game, make_league, make_staffel, solo_world  # noqa: E402
 from squad_world import make_squad, make_team  # noqa: E402
 
@@ -73,108 +73,75 @@ async def test_gegenprobe_the_team_lead_still_cannot_unregister_an_assigned_squa
 # ---------------------------------------------------------------- Muss 2: fester Spielplan im Entwurf
 
 @pytest.mark.asyncio
-async def test_no_fixed_schedule_in_a_solo_staffel_only_the_preview(flow):
+async def test_a_solo_staffel_builds_its_fixed_schedule_like_a_team_staffel(flow):
+    """Seit #2815 gibt es den Spielbetrieb für Spieler: Der feste Spielplan entsteht wie beim Co-Team, die Vorschau bleibt."""
     world = await solo_world(flow)
     tid = world["tournament"]["id"]
-    regs = [(await assign_person(flow, world["tournament"], await flow.add_user(name=f"Duellant {index}"))).json()["registration"]
-            for index in range(4)]
+    for index in range(4):
+        await assign_person(flow, world["tournament"], await flow.add_user(name=f"Duellant {index}"))
     stage = await flow.db.tournament_stages.find_one({"tournament_id": tid}, {"_id": 0, "id": 1})
 
-    built = await flow.post(f"/api/tournaments/{tid}/stages/{stage['id']}/generate", params={"force": "true"})
-    rebuilt = await flow.post(f"/api/tournaments/{tid}/bracket/from-format", params={"preview": "false", "force": "true"}, json={})
     preview = await flow.post(f"/api/tournaments/{tid}/stages/{stage['id']}/generate", params={"preview": "true", "force": "true"})
+    built = await flow.post(f"/api/tournaments/{tid}/stages/{stage['id']}/generate", params={"force": "true"})
 
-    assert built.status_code == 400 and built.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-    assert rebuilt.status_code == 400 and rebuilt.json()["detail"] == league_participants.OPERATIONS_FOLLOW
     assert preview.status_code == 200, preview.text
-    assert await flow.db.matches_v2.count_documents({"tournament_id": tid, "is_preview": {"$ne": True}}) == 0
-    # Die Staffel hängt nicht: Entfernen geht weiter.
-    removed = await flow.delete(f"/api/tournaments/{tid}/squad-registrations/{regs[0]['id']}")
-    assert removed.status_code == 200, removed.text
+    assert built.status_code == 200, built.text
+    fixed = await flow.db.matches_v2.find({"tournament_id": tid, "is_preview": {"$ne": True}}, {"_id": 0, "slots": 1}).to_list(50)
+    assert len(fixed) == 6 and all(slot.get("registration_id") for match in fixed for slot in match["slots"])
 
 
 @pytest.mark.asyncio
-async def test_no_structure_apply_in_a_solo_staffel(flow):
-    world = await solo_world(flow)
-    tid = world["tournament"]["id"]
-    applied = await flow.post(f"/api/tournaments/{tid}/bracket/apply",
-                              json={"expected_plan_hash": "a" * 64, "expected_base_structure_hash": "b" * 64})
-
-    assert applied.status_code == 400 and applied.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-
-
-@pytest.mark.asyncio
-async def test_gegenprobe_a_team_staffel_still_builds_its_fixed_schedule(flow):
+async def test_structure_apply_in_a_solo_staffel_checks_like_in_a_team_staffel(flow):
     world = await solo_world(flow)
     team = await team_world(flow, world)
-    tid = team["tournament"]["id"]
-    stage = await flow.db.tournament_stages.find_one({"tournament_id": tid}, {"_id": 0, "id": 1})
-    if not stage:
-        pytest.skip("Die Team-Staffel hat mit einem Co-Team noch keine Phase - der Vergleich steht in test_league_* zum Spielplan.")
+    body = {"expected_plan_hash": "a" * 64, "expected_base_structure_hash": "b" * 64}
 
-    built = await flow.post(f"/api/tournaments/{tid}/stages/{stage['id']}/generate", params={"force": "true"})
+    solo = await flow.post(f"/api/tournaments/{world['tournament']['id']}/bracket/apply", json=body)
+    other = await flow.post(f"/api/tournaments/{team['tournament']['id']}/bracket/apply", json=body)
 
-    assert built.json().get("detail") != league_participants.OPERATIONS_FOLLOW
+    assert solo.status_code == other.status_code, (solo.text, other.text)
+    assert "Spielbetrieb" not in solo.text
 
 
-# ---------------------------------------------------------------- Muss 3: Selbst-Check-in
+# ---------------------------------------------------------------- Check-in an der Anmeldung: wie in der Team-Staffel (#2815)
 
 @pytest.mark.asyncio
-async def test_a_person_cannot_check_in_herself_in_a_solo_staffel(flow):
+async def test_check_in_at_the_registration_answers_like_in_a_team_staffel(flow):
+    """Die Check-in-Wege des Turniers (selbst, durch die Leitung, über den Status) sperren eine Solo-Staffel nicht mehr eigens - sie
+    antworten wie bei einer Team-Staffel. Eingecheckt wird im Spiel (``/api/matches/{id}/checkin``)."""
     world = await solo_world(flow)
+    team = await team_world(flow, world)
     player = await flow.add_user(name="Duellant Eins")
     reg = (await assign_person(flow, world["tournament"], player)).json()["registration"]
+    solo_tid, team_tid = world["tournament"]["id"], team["tournament"]["id"]
 
     flow.act_as(player)
-    checked = await flow.post(f"/api/tournaments/{world['tournament']['id']}/checkin")
+    own = await flow.post(f"/api/tournaments/{solo_tid}/checkin")
+    flow.act_as(team["leader"])
+    own_team = await flow.post(f"/api/tournaments/{team_tid}/checkin")
+    assert own.status_code == own_team.status_code and "Spielbetrieb" not in own.text, (own.text, own_team.text)
 
-    assert checked.status_code == 409 and checked.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-    assert (await flow.db.tournament_registrations.find_one({"id": reg["id"]}))["status"] == "approved"
-
-
-@pytest.mark.asyncio
-async def test_no_staff_check_in_in_a_solo_staffel_either(flow):
-    world = await solo_world(flow)
-    player = await flow.add_user(name="Duellant Eins")
-    reg = (await assign_person(flow, world["tournament"], player)).json()["registration"]
-
-    checked = await flow.post(f"/api/tournaments/{world['tournament']['id']}/registrations/{reg['id']}/checkin", json={"status": "checked_in"})
-
-    assert checked.status_code == 409 and checked.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-    assert (await flow.db.tournament_registrations.find_one({"id": reg["id"]}))["status"] == "approved"
+    flow.act_as(world["admin"])
+    staff = await flow.post(f"/api/tournaments/{solo_tid}/registrations/{reg['id']}/checkin", json={"status": "checked_in"})
+    staff_team = await flow.post(f"/api/tournaments/{team_tid}/registrations/{team['registration']['id']}/checkin",
+                                 json={"status": "checked_in"})
+    assert staff.status_code == staff_team.status_code and "Spielbetrieb" not in staff.text, (staff.text, staff_team.text)
 
 
 @pytest.mark.asyncio
-async def test_no_check_in_through_the_status_of_the_registration(flow):
-    """Zweite Nachprüfung: Der Statuswechsel der Anmeldung war der dritte Weg zum Check-in - ``checked_in`` und ``no_show`` gibt es in der
-    Solo-Staffel erst mit dem Spielbetrieb. Freigeben, Ablehnen und Warteliste bleiben."""
+async def test_the_status_of_a_person_changes_like_that_of_a_co_team(flow):
     world = await solo_world(flow)
     player = await flow.add_user(name="Duellant Eins")
     reg = (await assign_person(flow, world["tournament"], player)).json()["registration"]
     url = f"/api/tournaments/{world['tournament']['id']}/registrations/{reg['id']}"
 
-    checked = await flow.patch(url, json={"status": "checked_in"})
-    missing = await flow.patch(url, json={"status": "no_show"})
-    stored = await flow.db.tournament_registrations.find_one({"id": reg["id"]}, {"_id": 0, "status": 1})
     waiting = await flow.patch(url, json={"status": "waitlist"})
     back = await flow.patch(url, json={"status": "approved"})
+    checked = await flow.patch(url, json={"status": "checked_in"})
 
-    assert checked.status_code == 409 and checked.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-    assert missing.status_code == 409 and missing.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-    assert stored["status"] == "approved"
     assert waiting.status_code == 200, waiting.text
     assert back.status_code == 200, back.text
-
-
-@pytest.mark.asyncio
-async def test_gegenprobe_team_staffel_check_in_is_untouched(flow):
-    world = await solo_world(flow)
-    team = await team_world(flow, world)
-
-    flow.act_as(team["leader"])
-    checked = await flow.post(f"/api/tournaments/{team['tournament']['id']}/checkin")
-
-    assert checked.json().get("detail") != league_participants.OPERATIONS_FOLLOW
+    assert "Spielbetrieb" not in checked.text, checked.text
 
 
 # ---------------------------------------------------------------- Kann

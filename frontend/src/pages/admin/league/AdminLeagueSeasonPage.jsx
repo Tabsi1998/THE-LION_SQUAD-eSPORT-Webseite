@@ -374,7 +374,7 @@ export default function AdminLeagueSeasonPage() {
         formProps={formProps("ueberblick")} now={new Date()} />
     ),
     // Leitstand (E.4, Nr. 152): offene Aufgaben, Protokoll und Rundnachricht - lesen darf jede Zuständigkeit, der Server filtert.
-    leitstand: () => <SeasonDeskTab seasonId={seasonId} divisions={data.divisions} />,
+    leitstand: () => <SeasonDeskTab seasonId={seasonId} divisions={data.divisions} solo={solo} />,
     spielbetrieb: () => (
       <SeasonPlayTab seasonId={seasonId} data={data} form={form} set={set} canSeason={canSeason} readiness={readiness} formProps={formProps("spielbetrieb")} solo={solo}
         modes={modes} longest={longest} orderNote={orderNote} seasonModes={seasonModes} onSeasonModes={setSeasonModes} onPoolDirty={setPoolDirty}
@@ -404,11 +404,11 @@ export default function AdminLeagueSeasonPage() {
     // Proteste (E.2, #1619): Eingang für „Proteste“, Einstellungen für „Season konfigurieren“ (lesen darf jede Zuständigkeit).
     proteste: () => <SeasonProtestsTab seasonId={seasonId} canSeason={canSeason} canDisputes={can("disputes")} />,
     // Strafen (E.3): eigener Reiter - Formular oben, darunter die Strafen der Season.
-    strafen: () => <SeasonSanctionsTab seasonId={seasonId} />,
+    strafen: () => <SeasonSanctionsTab seasonId={seasonId} league={data.league} />,
     // Abschluss (F.1, #1645): Endstand je Staffel festhalten - eigenes Laden, eigene Knöpfe.
-    abschluss: () => <SeasonCloseTab seasonId={seasonId} canResults={can("results")} canMatches={can("matches")} />,
+    abschluss: () => <SeasonCloseTab seasonId={seasonId} canResults={can("results")} canMatches={can("matches")} league={data.league} />,
     // Belohnungen (F.4, #2214): eigenes Laden und Speichern - lesen jede Zuständigkeit, ändern „Season konfigurieren“ (der Server prüft).
-    belohnungen: () => <SeasonRewardsTab seasonId={seasonId} />,
+    belohnungen: () => <SeasonRewardsTab seasonId={seasonId} league={data.league} />,
     regelwerk: () => (
       <SeasonRulesTab seasonId={seasonId} season={season} canSeason={canSeason} canRules={canRules} rulesView={rulesView} rulesNotice={notice}
         rulesLink={rulesLink} onPendingSync={setPendingSync} />

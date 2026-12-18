@@ -2,7 +2,9 @@ import {
   PAUSE_BETWEEN, canSettleAtOnce, clockOffset, closeProblem, countsQuota, decisionProblem, emptyIncidentForm, holdNotice, incidentPayload,
   incidentProblem, mapStateNotes, positionLabel, pulsingIncidentId, quotaHint, quotaText, remainingMs, remainingShare, remainingText, scoreText,
   settleProblem, settleSentence, showsProposal, sortedIncidents, stateSentence,
+  pauseBetweenHelp,
 } from "./leagueIncidents";
+import { leagueTerms } from "./leagueParticipants";
 
 // Vorfälle im Spiel (D.5, #1619): Sätze, Prüfung und Anfrage des Formulars. Erfundene Namen.
 
@@ -158,4 +160,18 @@ test("offene Vorfälle stehen oben, darin die neuesten zuerst", () => {
     { id: "offen-alt", open: true, at: "2026-11-11T19:10:00Z" }];
   expect(sortedIncidents(rows).map((row) => row.id)).toEqual(["neu", "offen-alt", "alt"]);
   expect(sortedIncidents()).toEqual([]);
+});
+
+// Solo-Liga (#2815): dieselben Sätze per Du an die Person, ohne Captain. Ohne Profil bleibt es bei „ihr“ (oben).
+test("Solo-Liga: Kontingent, Antwort und Map-Pause sprechen die Person an", () => {
+  const solo = leagueTerms("solo");
+  expect(quotaHint(INFO, "b", 2, "rehost", solo)).toBe("Zählt gegen dein Kontingent auf dieser Map: bisher 0 von 1 genutzt.");
+  expect(quotaHint(INFO, "a", 2, "pause", solo)).toContain("Du kannst trotzdem melden");
+  expect(stateSentence({ state: "proposed", can_answer: true }, { terms: solo })).toBe("Du bist dran: stimm zu oder lehn ab.");
+  expect(stateSentence({ state: "proposed" }, { ownSide: true, otherName: "Duellant B", terms: solo })).toBe("Duellant B antwortet noch.");
+  expect(stateSentence({ state: "in_review", review_cause: "lead" }, { mode: "pause_series", terms: solo })).toContain("meldest du erst nach");
+  expect(pauseBetweenHelp(solo)).not.toMatch(/\bihr\b/i);
+  // Gegenprobe Team.
+  expect(stateSentence({ state: "proposed" }, { ownSide: true, terms: leagueTerms("team") })).toBe("Euer Captain oder Vertreter ist dran: zustimmen oder ablehnen.");
+  expect(pauseBetweenHelp()).toMatch(/^Ihr habt/);
 });

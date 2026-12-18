@@ -24,7 +24,7 @@ const JUMPS = [["selbstanmeldung", "Selbstanmeldung"], ["spielberechtigung", "Ka
 // Solo-Liga (#1629): Seit P2 melden sich Spieler selbst an - Selbstanmeldung und Eingang wie bei Co-Teams. Seit P3 (S8) zeigt die
 // Kaderübersicht je Person Spiel-ID und Spielberechtigung, seit P4 (S9) gibt es Startrechte je Person. Los und Nachmeldungen rechnen
 // mit Co-Teams und folgen; der Reiter sagt das in einem Satz unter dem Eingang.
-const SOLO_JUMPS = new Set(["selbstanmeldung", "spielberechtigung", "plattform", "anmeldungen", "startrechte", "kader"]);
+const SOLO_JUMPS = new Set(["selbstanmeldung", "spielberechtigung", "plattform", "anmeldungen", "startrechte", "nachmeldungen", "kader"]);
 
 /** Welche der Sprungziele im Reiter stehen und etwas zeigen - neu gelesen, sobald sich darin etwas ändert (Abschnitte laden nach). */
 function usePresentTargets(keys) {
@@ -66,7 +66,7 @@ export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canAppl
   const jumps = JUMPS.filter(([key]) => (solo && !SOLO_JUMPS.has(key) ? false
     : key === "anmeldungen" || key === "auslosung" || key === "nachmeldungen" ? canApplications
       : key === "kader" ? canRoster : key === "startrechte" ? canSeason || canApplications : canSeason)).filter(([key]) => presentKeys.has(key));
-  // Los und Nachmeldungen rechnen mit Co-Teams - in der Solo-Liga folgen sie. Startrechte gibt es für beide Arten (S9).
+  // Das Los rechnet mit Co-Teams - in der Solo-Liga folgt es. Startrechte (S9) und Nachmeldungen (#2815) gibt es für beide Arten.
   const teamPanels = !solo;
   return (
     <div className="space-y-6" ref={presentRef}>
@@ -91,7 +91,7 @@ export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canAppl
         <p className="tls-type-small text-white/60" data-testid="season-solo-entry-follows">{SOLO_TEAM_PANELS_FOLLOW}</p>
       ) : null}
       {teamPanels && canApplications ? <SeasonDrawPanel seasonId={seasonId} version={season.updated_at} canSeason={canSeason} onStaffelnCreated={onReload} /> : null}
-      {teamPanels && canApplications ? <SeasonLateEntriesPanel seasonId={seasonId} version={season.updated_at} /> : null}
+      {canApplications ? <SeasonLateEntriesPanel seasonId={seasonId} version={season.updated_at} solo={solo} /> : null}
       {canRoster ? <div id="kader" className="scroll-mt-24"><SeasonRosterPanel seasonId={seasonId} /></div> : null}
       {!canSeason && !canApplications && !canRoster ? (
         <FormSection title="Anmeldung und Kader"><p className="tls-type-small text-white/60">Dafür fehlt dir die Zuständigkeit in dieser Liga.</p></FormSection>

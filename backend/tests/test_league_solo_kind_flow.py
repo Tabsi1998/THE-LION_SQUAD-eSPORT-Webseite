@@ -151,8 +151,8 @@ async def test_a_solo_season_takes_a_window_like_a_team_season(flow):
 
 
 @pytest.mark.asyncio
-async def test_the_readiness_of_a_solo_season_warns_that_the_match_flow_follows(flow):
-    """Veröffentlichen bleibt erlaubt (Nr. 297) - „Was fehlt noch?“ warnt aber deutlich, bis der Spielbetrieb für Spieler steht."""
+async def test_the_readiness_of_a_solo_season_checks_like_a_team_season(flow):
+    """Seit #2815 spielt die Solo-Liga - die Warnung „Spielbetrieb folgt“ (Nr. 297) fällt weg, die Prüfung ist dieselbe wie bei Teams."""
     flow.act_as(await flow.add_staff())
     game = await make_game(flow)
     solo = await make_league(flow, game, "solo", "Duell Liga")
@@ -163,11 +163,9 @@ async def test_the_readiness_of_a_solo_season_warns_that_the_match_flow_follows(
     solo_check = (await flow.get(f"{ADMIN}/seasons/{solo_season['id']}/readiness")).json()
     team_check = (await flow.get(f"{ADMIN}/seasons/{team_season['id']}/readiness")).json()
 
-    assert solo_check["warnings"][0] == {"code": "solo_operations_follow", "text": league_participants.READINESS_FOLLOWS}
-    assert solo_check["warnings"][0]["text"].startswith("Solo-Liga: Spielbetrieb folgt – Spiele lassen sich noch nicht austragen.")
-    # Keine Sperre: ein Hinweis, kein Problem - die Probleme sind dieselben wie in der Team-Liga.
+    assert "solo_operations_follow" not in [row["code"] for row in solo_check["warnings"]]
+    assert not any("Spielbetrieb folgt" in row["text"] for row in solo_check["warnings"])
     assert [row["code"] for row in solo_check["problems"]] == [row["code"] for row in team_check["problems"]]
-    assert "solo_operations_follow" not in [row["code"] for row in team_check["warnings"]]
 
 
 @pytest.mark.asyncio

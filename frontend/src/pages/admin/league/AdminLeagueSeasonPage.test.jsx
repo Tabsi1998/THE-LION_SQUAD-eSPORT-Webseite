@@ -1044,10 +1044,10 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.queryByTestId("season-form-min-squad")).toBeNull();
   expect(screen.queryByTestId("season-form-one-team")).toBeNull();
   expect(screen.getByTestId("season-form-min-age")).toBeInTheDocument();
-  // Startrechte je Person gibt es seit P4 (S9) - Los und Nachmeldungen folgen weiter.
+  // Startrechte je Person gibt es seit P4 (S9), Nachmeldungen seit #2815 - das Los folgt weiter.
   // Die Sprungleiste nennt nur Ziele mit Inhalt (#2539) - sie erscheint, sobald der Abschnitt geladen ist.
   await waitFor(() => expect(screen.getAllByRole("button").map((row) => row.textContent)).toContain("Startrechte"));
-  expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
+  expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Das Auslosen auf mehrere Staffeln folgt");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Startrechte");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Kaderübersicht");
   // Der Eingang gilt auch für Spieler; das Los rechnet mit Co-Teams und wird gar nicht erst abgefragt. Die Kaderübersicht

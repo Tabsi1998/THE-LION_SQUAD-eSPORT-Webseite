@@ -202,16 +202,17 @@ async def test_the_existing_readers_show_a_solo_staffel_with_its_persons(flow):
 # ---------------------------------------------------------------- Gesperrt mit „folgt“
 
 @pytest.mark.asyncio
-async def test_a_solo_staffel_does_not_start_before_the_match_flow_exists(flow):
+async def test_a_solo_staffel_starts_like_a_team_staffel(flow):
+    """Seit #2815: „Liga starten“ macht den Spielplan der Personen fest (der ganze Ablauf: test_league_solo_operations_flow.py)."""
     world = await solo_world(flow)
     for index in range(2):
         await assign_person(flow, world["tournament"], await flow.add_user(name=f"Duellant {index}"))
 
     started = await flow.post(f"/api/tournaments/{world['tournament']['id']}/status", json={"status": "live"})
 
-    assert started.status_code == 400
-    assert started.json()["detail"] == league_participants.OPERATIONS_FOLLOW
-    assert (await flow.db.tournaments.find_one({"id": world["tournament"]["id"]}))["status"] == "draft"
+    assert started.status_code == 200, started.text
+    assert (await flow.db.tournaments.find_one({"id": world["tournament"]["id"]}))["status"] == "live"
+    assert await flow.db.matches_v2.count_documents({"tournament_id": world["tournament"]["id"], "is_preview": {"$ne": True}}) == 1
 
 
 @pytest.mark.asyncio

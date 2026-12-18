@@ -34,6 +34,12 @@ describe("leagueTerms", () => {
     expect(solo.roster).toBeNull();
   });
 
+  it("says a whole sentence per kind - du in the solo league, the team sentence unchanged (#2815)", () => {
+    expect(leagueTerms("team").say("Ihr seid bereit.", "Du bist bereit.")).toBe("Ihr seid bereit.");
+    expect(leagueTerms({ participant_kind: "solo" }).say("Ihr seid bereit.", "Du bist bereit.")).toBe("Du bist bereit.");
+    expect(leagueTerms(null).say("Ihr seid bereit.", "Du bist bereit.")).toBe("Ihr seid bereit.");
+  });
+
   it("counts in the right number", () => {
     expect(countOf(1, leagueTerms("team").entry)).toBe("1 Co-Team");
     expect(countOf(3, leagueTerms("team").side)).toBe("3 Teams");

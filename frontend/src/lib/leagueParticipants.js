@@ -18,8 +18,7 @@ export const SOLO_CHECKIN_ONE = "Solo-Liga: Die Person checkt selbst ein – imm
 export const SOLO_ASSIGN_HINT = "Spieler melden sich auf der Ligaseite selbst an, die Anträge stehen im Eingang der Season. Hier teilst du eine Person direkt zu – hat sie einen offenen Antrag, gilt er damit als angenommen.";
 // Was in der Solo-Liga noch mit Co-Teams rechnet: Los und Nachmeldungen. Kaderübersicht je Person seit P3 (S8), Startrechte und
 // Folge-Season seit P4 (S9).
-export const SOLO_TEAM_PANELS_FOLLOW = "Solo-Liga: Auslosen auf mehrere Staffeln und Nachmeldungen folgen in einem späteren Ausbau. Spieler teilst du im Eingang einer Staffel zu.";
-export const SOLO_OPERATIONS_FOLLOW ="Der Spielbetrieb einer Solo-Liga (Check-in, Veto, Ergebnis melden) folgt in einem späteren Ausbau – die Staffel bleibt bis dahin im Entwurf.";
+export const SOLO_TEAM_PANELS_FOLLOW = "Solo-Liga: Das Auslosen auf mehrere Staffeln folgt in einem späteren Ausbau. Spieler teilst du im Eingang einer Staffel zu.";
 
 // ---------------------------------------------------------------- Begriffe je Teilnehmerart (S12)
 
@@ -75,7 +74,12 @@ export function kindOf(source) {
   return TEAM;
 }
 
-/** Das Begriffsprofil: `{kind, entry, side, captain, leads, roster}` - Wörter je Ein- und Mehrzahl. */
+// Ganze Sätze, die nur die Ansprache wechseln (#2815, Spielbetrieb): `say(team, solo)` gibt den Satz der eigenen Art zurück - in der
+// Solo-Liga per Du an die Person, sonst wie bisher an das Team („ihr“). So bleibt der Team-Satz unverändert daneben stehen.
+TERMS[TEAM].say = (team) => team;
+TERMS[SOLO].say = (team, solo) => solo;
+
+/** Das Begriffsprofil: `{kind, entry, side, captain, leads, roster, you, say}` - Wörter je Ein- und Mehrzahl. */
 export function leagueTerms(source) {
   return TERMS[kindOf(source)];
 }

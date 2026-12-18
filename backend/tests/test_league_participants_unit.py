@@ -50,12 +50,12 @@ def test_a_solo_staffel_is_a_solo_tournament_with_league_context():
     assert lp.person_entry("u1") == "user:u1" and lp.person_entry(None) is None
 
 
-def test_a_solo_staffel_stays_in_draft_until_the_match_flow_exists():
+def test_a_solo_staffel_runs_through_every_status_like_a_team_staffel():
+    """Seit #2815 gibt es den Spielbetrieb für Spieler - die Solo-Staffel hat dieselben Status wie die Team-Staffel."""
     solo = {"league_context": {"season_id": "s"}, "team_mode": "solo"}
     team = {"league_context": {"season_id": "s"}, "team_mode": "team"}
-    for status in ("live", "paused", "completed", "results_published"):
-        assert staffel_guard.staffel_status_problem(solo, status) == lp.OPERATIONS_FOLLOW
-        assert staffel_guard.staffel_status_problem(team, status) is None
+    for status in ("live", "paused", "completed", "results_published", "check_in"):
+        assert staffel_guard.staffel_status_problem(solo, status) == staffel_guard.staffel_status_problem(team, status)
     assert staffel_guard.staffel_status_problem(solo, "draft") is None
     assert staffel_guard.staffel_status_problem(solo, "cancelled") is None
 

@@ -79,8 +79,6 @@ from services.date_text import as_utc
 
 
 REGISTRATION_CHECKIN_STATUSES = {"approved", "checked_in", "no_show"}
-# Solo-Staffel (#1629): Status, die es erst mit dem Spielbetrieb für Spieler gibt (P3).
-SOLO_OPERATING_REGISTRATION_STATUSES = frozenset({"checked_in", "no_show"})
 logger = logging.getLogger("tls.tournament_registration")
 
 
@@ -1221,9 +1219,6 @@ async def update_registration(tid: str, reg_id: str, body: RegistrationUpdate,
     # Setzplatz (#2111, TA15): leer heißt „kein Setzplatz“ - deshalb darf er ausdrücklich null sein.
     if "seed" in requested:
         updates["seed"] = requested["seed"]
-    if updates.get("status") in SOLO_OPERATING_REGISTRATION_STATUSES and league_participants.is_solo_staffel(tournament_doc):
-        # Solo-Staffel (#1629, P1): Check-in und „nicht erschienen“ gehören zum Spielbetrieb für Spieler (P3) - auch über den Status.
-        raise HTTPException(status_code=409, detail=league_participants.OPERATIONS_FOLLOW)
     if updates.get("status") in REMOVAL_KINDS:
         # Austritt und Disqualifikation (#1553) bauen den Baum um - das geht nur über den Umbauplan mit Bestätigung.
         raise HTTPException(
@@ -1334,9 +1329,6 @@ async def staff_set_registration_checkin(tid: str, reg_id: str, body: dict,
     tid = await _resolve_tid(tid)
     tournament_doc = await _ensure_tournament_unlocked(db, tid)
     await require_tournament_staff_permission(me, tid, CHECKIN_STAFF_ROLES, capability="matches")
-    # Solo-Staffel (#1629, P1): Check-in und „nicht erschienen“ gehören zum Spielbetrieb für Spieler (P3).
-    if league_participants.is_solo_staffel(tournament_doc):
-        raise HTTPException(status_code=409, detail=league_participants.OPERATIONS_FOLLOW)
     status = body.get("status")
     if status not in REGISTRATION_CHECKIN_STATUSES:
         raise HTTPException(status_code=400, detail="Ungültiger Check-in-Status")
@@ -1502,9 +1494,6 @@ async def checkin_self(tid: str, me: dict = Depends(get_current_user)):
     # Eine Prüfung für alle Stellen (#1135): Knopf, Startseite, Erinnerungen, Mail und Discord fragen dieselbe Regel.
     if not self_checkin_allowed(tournament):
         raise HTTPException(status_code=403, detail="Bei Vor-Ort-Turnieren macht die Turnierleitung den Check-in.")
-    # Solo-Staffel (#1629, P1): Check-in gehört zum Spielbetrieb für Spieler (P3). Team-Staffeln bleiben, wie sie sind.
-    if league_participants.is_solo_staffel(tournament):
-        raise HTTPException(status_code=409, detail=league_participants.OPERATIONS_FOLLOW)
     try:
         async with mutation_lock(db, tournament_write_resource(tid)):
             reg = await _find_self_registration(db, tid, me["id"])

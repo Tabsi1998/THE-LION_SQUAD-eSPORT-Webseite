@@ -1,5 +1,5 @@
 import {
-  artLines, emptyReward, everyoneLine, listProblem, metalOf, placeLabel, recipientsLabel, rewardPayload, rewardProblem,
+  artLines, emptyReward, recipientOptions, everyoneLine, listProblem, metalOf, placeLabel, recipientsLabel, rewardPayload, rewardProblem,
   rewardToForm, rewardsByPlace, rosterFallbackText,
 } from "./leagueRewards";
 
@@ -53,4 +53,13 @@ test("Ligaseite: je Platz 1 bis 3 die Belohnungen, Bereiche und „alle“ daneb
 test("Nr. 167: der Hinweis nennt die Teams, deren Kader statt des Einsatzes zählte", () => {
   expect(rosterFallbackText(["Nordlicht", "Eisbären"])).toBe("Kader statt Einsatz, weil keine Aufstellungen gemeldet: Nordlicht, Eisbären.");
   expect(rosterFallbackText([])).toBe("");
+});
+
+// Solo-Liga (#2815): Belohnungen gehen an die Person - kein Team als Empfänger.
+test("Solo-Liga: neue Belohnung und Empfänger nur Spieler, die Team-Liga wie bisher", () => {
+  expect(emptyReward(0, true).recipients).toEqual(["players"]);
+  expect(recipientOptions(true)).toEqual([["players", "Spieler"]]);
+  expect(rewardProblem({ ...emptyReward(0, true), name: "Meister", recipients: [] }, true)).toBe("Wähle, wer sie bekommt: Spieler.");
+  expect(emptyReward(0).recipients).toEqual(["team", "players"]);
+  expect(recipientOptions()).toEqual([["team", "Team"], ["players", "Spieler"]]);
 });

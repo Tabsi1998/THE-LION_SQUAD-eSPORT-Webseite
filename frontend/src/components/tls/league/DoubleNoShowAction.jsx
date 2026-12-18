@@ -26,7 +26,7 @@ const TEXT = {
   regular: "Beide Seiten verlieren: keine Punkte, keine Maps, je Seite ein Eintrag „nicht erschienen“. Neu ansetzen geht danach hier.",
 };
 
-export function DoubleNoShowAction({ match, conflict = null, onDone }) {
+export function DoubleNoShowAction({ match, conflict = null, onDone, terms = null }) {
   // `act`: werten bzw. (reguläre Staffel) neu ansetzen; `back`: die Neuansetzung im K.-o. zurücknehmen.
   const [mode, setMode] = useState(null);
   const [text, setText] = useState("");
@@ -39,7 +39,7 @@ export function DoubleNoShowAction({ match, conflict = null, onDone }) {
   const openMatch = !match?.results?.length && ["pending", "ready", "scheduled"].includes(String(match?.status || "pending"))
     && !match?.started_at && !match?.reports?.length && !match?.pending_result;
   if (!match?.tournament_id || (!scored && !openMatch)) return null;
-  if (conflict && !conflict.override) return <OwnTeamNote testId="match-double-no-show-own" />;
+  if (conflict && !conflict.override) return <OwnTeamNote testId="match-double-no-show-own" terms={terms} />;
   const override = Boolean(conflict?.override);
   const url = `/admin/leagues/staffeln/${match.tournament_id}/matches/${match.id}/double-no-show`;
   const back = mode === "back";

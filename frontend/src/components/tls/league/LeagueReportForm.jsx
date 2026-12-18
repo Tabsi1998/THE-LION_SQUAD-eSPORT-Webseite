@@ -33,6 +33,7 @@ import {
 import { ruleFor, ruleHint } from "./leagueResultRules";
 import { nameWrapClass } from "@/lib/headName";
 import { BreakableName } from "@/components/tls/BreakableName";
+import { leagueTerms } from "@/lib/leagueParticipants";
 
 // Liga-Ergebnis melden (docs/LIGA.md, #1650): je Map Modus, Map aus dem Pool, Sieger, auf Wunsch die Punkte und die
 // eigene Aufstellung. Die nächste Map erscheint, sobald die letzte einen Sieger hat - bis die Serie entschieden ist.
@@ -317,7 +318,7 @@ function ConfirmWithLineup({ league, state, busy, readOnly, onReport, onWrongRes
         Es zählen die Punkte der ersten Meldung – stimmen sie nicht, bitte über „Stimmt nicht“ Einspruch einlegen.
       </p>
       {readOnly ? (
-        <p className="tls-type-small opacity-80" data-testid="match-report-lead-confirms">Bestätigen können Captain und Vertreter.</p>
+        <p className="tls-type-small opacity-80" data-testid="match-report-lead-confirms">{leagueTerms(league).say("Bestätigen können Captain und Vertreter.", "Bestätigen kann nur der Spieler selbst.")}</p>
       ) : (
         <>
           {autoLineup(league) ? <SoloLineupNote /> : series ? <ParticipantsPicker roster={league.roster} value={list} league={league} onChange={setList} testId="league-confirm-participants" label="Wer hat bei euch gespielt?" /> : proposal.map((game) => (

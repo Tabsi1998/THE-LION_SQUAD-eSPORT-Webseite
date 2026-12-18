@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from models import new_id, now_utc
-from services import league_veto_rules as rules_mod, map_pools
+from services import league_participants, league_veto_rules as rules_mod, map_pools
 from services.checkin_rules import (
     OPEN_MATCH_STATUSES,
     FlowProblem,
@@ -54,6 +54,12 @@ LEAD_ACTIONS = ("pause", "resume", "undo", "restart")
 NO_VETO_DETAIL = "In dieser Staffel gibt es kein Veto."
 NOT_STARTED_DETAIL = "Das Veto beginnt erst, wenn beide Seiten eingecheckt sind."
 NOT_A_SIDE_DETAIL = "Ziehen können Captain oder Vertreter der Seite, die am Zug ist."
+NOT_A_SIDE_SOLO = "Ziehen kann nur der Spieler, der am Zug ist."
+
+
+def not_a_side_detail(tournament: dict | None) -> str:
+    """Der Satz für jemanden, der für keine Seite zieht - je Teilnehmerart (#2815)."""
+    return NOT_A_SIDE_SOLO if league_participants.is_solo_staffel(tournament) else NOT_A_SIDE_DETAIL
 CHANGED_DETAIL = "Gerade hat sich am Veto etwas geändert – bitte die Seite neu laden."
 DONE_DETAIL = "Das Veto ist abgeschlossen."
 STARTED_DETAIL = "Das Spiel läuft schon – am Veto ändert sich nichts mehr."
@@ -416,8 +422,9 @@ async def _audit(db, action: str, match: dict, actor_id: str | None, data: dict)
 
 
 async def _tell(db, match: dict, targets: list[str], title: str, text: str, reason: str, dedupe: str, *, kind: str = "match_call",
-                extra: dict | None = None) -> int:
-    """Nachricht an die Verantwortlichen der genannten Seiten - eine Nachricht hält die Aktion nie auf."""
+                extra: dict | None = None, solo: tuple[str, str] | None = None) -> int:
+    """Nachricht an die Verantwortlichen der genannten Seiten - eine Nachricht hält die Aktion nie auf. ``solo``: Titel und Text per Du
+    für die Solo-Staffel (#2815), dort gehen sie an die Person selbst."""
     from services.match_audience import registrations_for_match, responsible_user_ids
     from services.match_notifications import match_title
     from services.user_notifications import create_user_notification
@@ -425,7 +432,10 @@ async def _tell(db, match: dict, targets: list[str], title: str, text: str, reas
     try:
         registrations = await registrations_for_match(db, match)
         regs_by_id = {reg["id"]: reg for reg in registrations if reg.get("id")}
-        tournament = await db.tournaments.find_one({"id": match.get("tournament_id")}, {"_id": 0, "title": 1}) or {}
+        tournament = await db.tournaments.find_one({"id": match.get("tournament_id")},
+                                                   {"_id": 0, "title": 1, "team_mode": 1, "league_context": 1}) or {}
+        if solo and league_participants.is_solo_staffel(tournament):
+            title, text = solo
         body = f"{tournament.get('title') or 'Liga'} · {match_title(match, regs_by_id)}: {text}"
         sent = 0
         for user_id in sorted(await responsible_user_ids(db, [reg for reg in registrations if reg.get("id") in targets])):
@@ -606,9 +616,12 @@ async def ensure_started(db, match: dict, tournament: dict | None, *, now: datet
     if problem:
         return fresh
     names = await _side_names(db, match)
+    seconds = doc['template']['step_seconds']
     await _tell(db, match, [doc["team_a"]], "Veto läuft – ihr seid am Zug",
-                f"Das Map-Veto hat begonnen, ihr beginnt. Je Schritt {doc['template']['step_seconds']} Sekunden – danach wählt das System.",
-                "veto_start", f"veto-start:{match['id']}:{now_iso}")
+                f"Das Map-Veto hat begonnen, ihr beginnt. Je Schritt {seconds} Sekunden – danach wählt das System.",
+                "veto_start", f"veto-start:{match['id']}:{now_iso}",
+                solo=("Veto läuft – du bist am Zug", f"Das Map-Veto hat begonnen, du beginnst. Je Schritt {seconds} Sekunden – danach wählt "
+                      "das System."))
     await _tell(db, match, [doc["team_b"]], "Veto läuft",
                 f"Das Map-Veto hat begonnen – {names.get(doc['team_a'], 'die Gegenseite')} beginnt. Je Schritt "
                 f"{doc['template']['step_seconds']} Sekunden.", "veto_start", f"veto-start:{match['id']}:{now_iso}")
@@ -705,10 +718,13 @@ async def set_ready(db, match: dict, tournament: dict | None, *, registration_id
         return _start_answer(veto, replay=veto.get("started_at") != now.isoformat(), ready=True)
     if not already and other:
         names = await _side_names(db, match)
+        who = names.get(registration_id, 'Die Gegenseite')
         await _tell(db, match, [other], "Gegenseite bereit zum Veto",
-                    f"{names.get(registration_id, 'Die Gegenseite')} ist bereit zum Veto. Tippt auf der Matchseite auf „Bereit zum Veto“ – dann "
+                    f"{who} ist bereit zum Veto. Tippt auf der Matchseite auf „Bereit zum Veto“ – dann "
                     "beginnt es sofort, und erst ab dann läuft die Zeit je Schritt.",
-                    "veto_side_ready", f"veto-side-ready:{match['id']}:{wait.get('for_at')}:{wait.get('rev')}:{registration_id}")
+                    "veto_side_ready", f"veto-side-ready:{match['id']}:{wait.get('for_at')}:{wait.get('rev')}:{registration_id}",
+                    solo=("Gegenseite bereit zum Veto", f"{who} ist bereit zum Veto. Tipp auf der Matchseite auf „Bereit zum Veto“ – dann "
+                          "beginnt es sofort, und erst ab dann läuft die Zeit je Schritt."))
     return _start_answer(None, replay=already, ready=True)
 
 
@@ -784,10 +800,12 @@ async def announce_ready(db, match: dict, tournament: dict | None, *, now: datet
         return False
     await _audit(db, "match.veto.ready", match, None, {"week": wait.get("week")})
     has_preset = bool(rules_mod.preset_steps((rules_mod.rules_of(tournament) or {}).get("steps")))
-    await _tell(db, match, filled(match)[:2], "Vorgabe da – Veto kann starten" if has_preset else "Veto kann starten",
-                f"{'Die Liga-Leitung hat die Vorgabe der Woche eingetragen' if has_preset else 'Das Map-Veto kann jetzt beginnen'}. Tippt auf "
-                "der Matchseite auf „Bereit zum Veto“ – es beginnt, sobald beide Seiten bereit sind. Erst ab dann läuft die Zeit je Schritt.",
-                "veto_preset_ready", f"veto-preset-ready:{match['id']}:{wait.get('for_at')}:{wait.get('rev')}")
+    title = "Vorgabe da – Veto kann starten" if has_preset else "Veto kann starten"
+    lead_in = 'Die Liga-Leitung hat die Vorgabe der Woche eingetragen' if has_preset else 'Das Map-Veto kann jetzt beginnen'
+    rest = "auf der Matchseite auf „Bereit zum Veto“ – es beginnt, sobald beide Seiten bereit sind. Erst ab dann läuft die Zeit je Schritt."
+    await _tell(db, match, filled(match)[:2], title, f"{lead_in}. Tippt {rest}",
+                "veto_preset_ready", f"veto-preset-ready:{match['id']}:{wait.get('for_at')}:{wait.get('rev')}",
+                solo=(title, f"{lead_in}. Tipp {rest}"))
     return True
 
 
@@ -883,7 +901,9 @@ async def _apply(db, run: _Run, *, map_id: str, via: str, user_id: str | None, n
         await _audit(db, "match.veto.done", run.match, None, {"steps": len(run.steps), "map_pool_id": veto.get("map_pool_id")})
         await _tell(db, run.match, [veto["team_a"], veto["team_b"]], "Veto abgeschlossen",
                     "Die Spielreihenfolge steht – ihr könnt starten. Map 1 beginnt, sobald eine Seite auf „Spiel starten“ tippt.",
-                    "veto_done", f"veto-done:{run.match['id']}:{now_iso}")
+                    "veto_done", f"veto-done:{run.match['id']}:{now_iso}",
+                    solo=("Veto abgeschlossen", "Die Spielreihenfolge steht – du kannst starten. Map 1 beginnt, sobald du oder die "
+                          "Gegenseite auf „Spiel starten“ tippt."))
     return await _reload(db, run.match)
 
 
@@ -1343,9 +1363,12 @@ async def nudge_due(db, match: dict, tournament: dict | None, *, now: datetime |
     step = target["step"]
     what = "sperrt eine Map" if step.get("kind") == rules_mod.BAN else f"wählt Map {step.get('position')}"
     label = _mode_head(pool, step.get("mode"))["mode_label"]
+    left = target['left']
     sent = await _tell(db, match, [target["registration_id"]], "Map-Veto wartet – ihr seid am Zug",
-                       f"Ihr seid im Map-Veto am Zug: {what} ({label}). Noch {target['left']} Sekunden – danach wählt das System.",
-                       "veto_turn", target["key"], extra=league_reminder_rules.notice_meta(rules, "veto_turn"))
+                       f"Ihr seid im Map-Veto am Zug: {what} ({label}). Noch {left} Sekunden – danach wählt das System.",
+                       "veto_turn", target["key"], extra=league_reminder_rules.notice_meta(rules, "veto_turn"),
+                       solo=("Map-Veto wartet – du bist am Zug", f"Du bist im Map-Veto am Zug: {what} ({label}). Noch {left} Sekunden – "
+                             "danach wählt das System."))
     return sent > 0
 
 

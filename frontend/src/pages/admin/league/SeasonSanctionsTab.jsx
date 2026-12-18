@@ -13,10 +13,11 @@ import { api, formatApiError } from "@/lib/api";
 import { chatAttachmentSrc } from "@/lib/chatAttachments";
 import { deadlineTone, remainingText } from "@/lib/leagueProcedures";
 import {
-  APPEAL_STATE_LABELS, EMPTY_SANCTION_FORM, SANCTION_STATUS, applyCatalog, applyKind, kindOf, matchesOf, needsPeriod, periodPayload,
+  APPEAL_STATE_LABELS, SANCTION_STATUS, applyCatalog, emptySanctionForm, applyKind, kindOf, matchesOf, needsPeriod, periodPayload,
   sanctionPayload, sanctionProblem,
 } from "@/lib/leagueSanctions";
 import { formatWhen } from "@/lib/datetime";
+import { SOLO, leagueTerms } from "@/lib/leagueParticipants";
 import { ROLE_COLORS } from "@/lib/categoryColors";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { deviceNow } from "@/lib/clock";
@@ -49,18 +50,19 @@ function ProofLinks({ proofs, count, testId }) {
 }
 
 /** Ende oder Anzahl Spiele einer Sperre - beim Verhängen und beim Bestätigen einer vorläufigen Sperre. */
-function PeriodFields({ form, set, limits, testId }) {
+function PeriodFields({ form, set, limits, testId, terms }) {
   if (!needsPeriod(form)) return null;
   return (
     <FormGrid cols={2}>
       {form.kind === "player_ban" ? (
         <SelectField label="Dauer" value={form.period} onChange={(value) => set("period", value)} testId={`${testId}-period`}
           options={[["matches", "Anzahl Liga-Spiele"], ["until", "Bis zu einem Zeitpunkt"]]}
-          hint="Mindestens ein Liga-Spiel, höchstens bis zum Ende der Season. Darüber hinaus: Teamsperre oder Ligaausschluss." />
+          hint={terms.say("Mindestens ein Liga-Spiel, höchstens bis zum Ende der Season. Darüber hinaus: Teamsperre oder Ligaausschluss.",
+            "Mindestens ein Liga-Spiel, höchstens bis zum Ende der Season. Darüber hinaus: Ligaausschluss.")} />
       ) : null}
       {form.kind === "player_ban" && form.period === "matches" ? (
         <TextField label="Liga-Spiele" type="number" min={1} max={limits?.matches_max || 50} value={form.matches} onChange={(value) => set("matches", value)}
-          required testId={`${testId}-matches`} hint="Gezählt werden die nächsten entschiedenen Spiele des Co-Teams." />
+          required testId={`${testId}-matches`} hint={terms.say("Gezählt werden die nächsten entschiedenen Spiele des Co-Teams.", "Gezählt werden die nächsten entschiedenen Spiele des Spielers.")} />
       ) : (
         <TextField label="Gesperrt bis" type="datetime-local" value={form.ends_at} onChange={(value) => set("ends_at", value)}
           required={form.kind !== "external"} testId={`${testId}-ends`}
@@ -74,8 +76,16 @@ function targetOf(targets, tournamentId) {
   return targets.find((row) => row.tournament_id === tournamentId) || null;
 }
 
-function SanctionForm({ seasonId, data, onDone, onCancel }) {
-  const [form, setForm] = useState(EMPTY_SANCTION_FORM);
+/** Die Person einer Einzel-Anmeldung (Solo-Season): der Server liefert sie als einzigen Eintrag in `players`. */
+function personOf(target, registrationId) {
+  const entry = target?.squads.find((row) => row.registration_id === registrationId);
+  return entry?.user_id || entry?.players?.[0]?.id || "";
+}
+
+function SanctionForm({ seasonId, data, onDone, onCancel, terms }) {
+  // Solo-Season (#2815): Ziel ist immer die Person - keine Wahl „Co-Team oder Person“, die Einzel-Anmeldung geht mit.
+  const solo = terms.kind === SOLO;
+  const [form, setForm] = useState(() => emptySanctionForm(terms));
   const [proofs, setProofs] = useState([]);
   const [conflictReason, setConflictReason] = useState("");
   const [needsOverride, setNeedsOverride] = useState(false);
@@ -89,7 +99,7 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
   // es später verändert wird (#3188).
   const matches = useMemo(() => matchesOf(targetOf(data.targets, form.tournament_id), form.registration_id),
     [data.targets, form.tournament_id, form.registration_id]);
-  const problem = sanctionProblem(form, data.kinds);
+  const problem = sanctionProblem(form, data.kinds, terms);
 
   useEffect(() => {
     let alive = true;
@@ -129,17 +139,18 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
           onChange={(value) => setForm((current) => applyKind(current, value, data.kinds))} options={data.kinds.map((row) => [row.key, row.label])} />
       </FormGrid>
       <FormGrid cols={2}>
-        {kind?.targets.length > 1 ? (
+        {kind?.targets.length > 1 && !solo ? (
           <SelectField label="Betrifft" value={form.target_type} onChange={(value) => set("target_type", value)} testId="sanction-target-type"
             options={[["squad", "Ein Co-Team"], ["player", "Eine Person"]]} />
         ) : null}
         <SelectField label="Staffel" required value={form.tournament_id} testId="sanction-staffel"
           onChange={(value) => setForm((current) => ({ ...current, tournament_id: value, registration_id: "", user_id: "", match_id: "", proof_ids: [] }))}
           options={[["", "Bitte wählen"], ...data.targets.map((row) => [row.tournament_id, row.title])]} />
-        <SelectField label="Co-Team" required value={form.registration_id} disabled={!target} testId="sanction-squad"
-          onChange={(value) => setForm((current) => ({ ...current, registration_id: value, user_id: "", match_id: "", proof_ids: [] }))}
+        <SelectField label={terms.entry.one} required value={form.registration_id} disabled={!target} testId="sanction-squad"
+          onChange={(value) => setForm((current) => ({ ...current, registration_id: value, match_id: "", proof_ids: [],
+            user_id: solo ? personOf(target, value) : "" }))}
           options={[["", "Bitte wählen"], ...(target?.squads || []).map((row) => [row.registration_id, row.name])]} />
-        {form.target_type === "player" ? (
+        {form.target_type === "player" && !solo ? (
           <SelectField label="Person" required value={form.user_id} disabled={!squad} onChange={(value) => set("user_id", value)} testId="sanction-player"
             options={[["", "Bitte wählen"], ...(squad?.players || []).map((row) => [row.id, row.name])]} />
         ) : null}
@@ -176,10 +187,11 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
         <CheckField label="Vorläufig, bis der Fall geprüft ist" checked={form.provisional} onChange={(value) => set("provisional", value)} testId="sanction-provisional"
           hint="Wirkt sofort auf die Spielberechtigung. Danach bestätigst du die Sperre mit Dauer oder widerrufst sie." />
       ) : null}
-      <PeriodFields form={form} set={set} limits={data.limits} testId="sanction" />
+      <PeriodFields form={form} set={set} limits={data.limits} testId="sanction" terms={terms} />
       {form.kind === "disqualification" ? (
         <p className="rounded-sm border border-warn/40 px-3 py-2 tls-type-body text-white/85" data-testid="sanction-disqualification-note">
-          Das Co-Team scheidet aus. Alle Spiele zählen nach der Regel dieser Season, offene werden kampflos gewertet, das Team steht am Tabellenende.
+          {terms.say("Das Co-Team scheidet aus. Alle Spiele zählen nach der Regel dieser Season, offene werden kampflos gewertet, das Team steht am Tabellenende.",
+            "Der Spieler scheidet aus. Alle Spiele zählen nach der Regel dieser Season, offene werden kampflos gewertet, der Spieler steht am Tabellenende.")}
         </p>
       ) : null}
       {needsOverride ? <ConflictReasonField value={conflictReason} onChange={setConflictReason} testId="sanction-conflict-reason" /> : null}
@@ -197,7 +209,7 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
 }
 
 /** Ein Schritt an der Karte, der einen Text braucht: Widerruf, Entscheidung über den Einspruch, Bestätigen. */
-function CardAction({ item, action, superadmin, seasonId, onDone, onCancel }) {
+function CardAction({ item, action, superadmin, seasonId, onDone, onCancel, terms }) {
   const [text, setText] = useState("");
   const [period, setPeriod] = useState({ kind: item.kind, provisional: false, period: "matches", matches: "1", ends_at: "" });
   const [conflictReason, setConflictReason] = useState("");
@@ -236,7 +248,7 @@ function CardAction({ item, action, superadmin, seasonId, onDone, onCancel }) {
       {action === "confirm" ? (
         <>
           <p className="tls-type-body text-white/80">Die vorläufige Sperre wird endgültig. Sie läuft ab ihrem Beginn weiter, die Einspruchsfrist beginnt jetzt.</p>
-          <PeriodFields form={period} set={(key, value) => setPeriod((current) => ({ ...current, [key]: value }))} testId={`sanction-confirm-${item.id}`} />
+          <PeriodFields form={period} set={(key, value) => setPeriod((current) => ({ ...current, [key]: value }))} testId={`sanction-confirm-${item.id}`} terms={terms} />
         </>
       ) : (
         <TextAreaField label={step.label} required rows={2} value={text} onChange={setText} testId={`sanction-action-text-${item.id}`}
@@ -257,12 +269,12 @@ function CardAction({ item, action, superadmin, seasonId, onDone, onCancel }) {
 }
 
 /** Der Satz, warum die Knöpfe fehlen: eigenes Team oder am genannten Spiel beteiligt. */
-function ConflictNote({ item }) {
+function ConflictNote({ item, terms }) {
   if (item.conflict === "match") return <p className="tls-type-small font-semibold text-white/80" data-testid={`sanction-own-team-${item.id}`}>{OWN_MATCH}</p>;
-  return <OwnTeamNote testId={`sanction-own-team-${item.id}`} />;
+  return <OwnTeamNote testId={`sanction-own-team-${item.id}`} terms={terms} />;
 }
 
-function SanctionCard({ item, superadmin, seasonId, onChanged }) {
+function SanctionCard({ item, superadmin, seasonId, onChanged, terms }) {
   const [action, setAction] = useState("");
   const status = SANCTION_STATUS[item.status] || SANCTION_STATUS.active;
   const appeal = item.appeal;
@@ -304,7 +316,7 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
           {appeal.note ? <p className="mt-2 break-words tls-type-body text-white/75">Entscheidung{item.decided_by_name ? ` von ${item.decided_by_name}` : ""}: {appeal.note}</p> : null}
           {appeal.state === "open" && !action ? (
             item.own_decision ? <p className="mt-2 tls-type-small font-semibold text-white/80" data-testid={`sanction-own-decision-${item.id}`}>{OWN_DECISION}</p>
-              : blocked ? <div className="mt-2"><ConflictNote item={item} /></div> : (
+              : blocked ? <div className="mt-2"><ConflictNote item={item} terms={terms} /></div> : (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" onClick={() => setAction("upheld")} className={`${BUTTON} tls-btn--secondary`} data-testid={`sanction-appeal-uphold-${item.id}`}>Strafe bleibt</button>
                   <button type="button" onClick={() => setAction("granted")} className={`${BUTTON} tls-btn--secondary`} data-testid={`sanction-appeal-grant-${item.id}`}>Strafe aufheben</button>
@@ -319,7 +331,7 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
       ) : null}
 
       {item.status !== "revoked" && !action ? (
-        blocked ? (appeal?.state === "open" ? null : <div className="mt-3"><ConflictNote item={item} /></div>) : (
+        blocked ? (appeal?.state === "open" ? null : <div className="mt-3"><ConflictNote item={item} terms={terms} /></div>) : (
           <div className="mt-3 flex flex-wrap gap-2">
             {item.status === "provisional" ? (
               <button type="button" onClick={() => setAction("confirm")} className={`${BUTTON} tls-btn--primary`} data-testid={`sanction-confirm-${item.id}`}>Sperre bestätigen</button>
@@ -330,12 +342,12 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
           </div>
         )
       ) : null}
-      {action ? <CardAction item={item} action={action} superadmin={superadmin} seasonId={seasonId} onDone={done} onCancel={() => setAction("")} /> : null}
+      {action ? <CardAction item={item} action={action} superadmin={superadmin} seasonId={seasonId} onDone={done} onCancel={() => setAction("")} terms={terms} /> : null}
     </li>
   );
 }
 
-export function SeasonSanctionsTab({ seasonId }) {
+export function SeasonSanctionsTab({ seasonId, league = null }) {
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState("current");
@@ -352,12 +364,14 @@ export function SeasonSanctionsTab({ seasonId }) {
   if (state.status === "loading") return <p className="tls-type-small text-white/50">Strafen werden geladen …</p>;
   if (state.status === "error") return <p className="tls-type-small text-warn" role="alert" data-testid="season-sanctions-error">{state.error}</p>;
   const { data } = state;
+  // Begriffe je Teilnehmerart (#2815): die Art aus der Antwort, sonst aus der Liga - ohne Angabe Team wie bisher.
+  const terms = leagueTerms(data.participant_kind ? data : league);
   const current = data.items.filter((row) => ["provisional", "active"].includes(row.status) || row.appeal?.state === "open");
   const shown = filter === "current" ? current : data.items;
   return (
     <div className="space-y-6">
       {adding ? (
-        <SanctionForm seasonId={seasonId} data={data} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); load(); }} />
+        <SanctionForm seasonId={seasonId} data={data} terms={terms} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); load(); }} />
       ) : null}
       <FormSection title="Strafen dieser Season" testId="season-sanctions"
         hint={`Wettbewerbsstrafen nach Regelwerk § 13 und Anlage C. Einspruch einmal je Strafe, innerhalb von ${data.appeal_hours} Stunden ab der endgültigen Entscheidung (Reiter „Proteste“). Verwarnungen der Community-Moderation stehen nicht hier.`}>
@@ -379,10 +393,10 @@ export function SeasonSanctionsTab({ seasonId }) {
               className={`${BUTTON} ${filter === key ? "tls-btn--secondary" : "tls-btn--quiet"}`}>{label}</button>
           ))}
         </div>
-        {!data.targets.some((row) => row.squads.length) ? <p className="tls-type-small text-white/60" data-testid="season-sanctions-no-teams">In dieser Season ist noch kein Co-Team einer Staffel zugeteilt.</p> : null}
+        {!data.targets.some((row) => row.squads.length) ? <p className="tls-type-small text-white/60" data-testid="season-sanctions-no-teams">In dieser Season ist noch kein {terms.entry.one} einer Staffel zugeteilt.</p> : null}
         {shown.length ? (
           <ul className="tls-stagger space-y-3" data-testid="season-sanctions-list">
-            {shown.map((item) => <SanctionCard key={item.id} item={item} superadmin={data.superadmin} seasonId={seasonId} onChanged={load} />)}
+            {shown.map((item) => <SanctionCard key={item.id} item={item} superadmin={data.superadmin} seasonId={seasonId} onChanged={load} terms={terms} />)}
           </ul>
         ) : (
           <p className="tls-type-small text-white/60" data-testid="season-sanctions-empty">

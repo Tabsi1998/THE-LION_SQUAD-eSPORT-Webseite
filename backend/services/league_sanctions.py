@@ -60,6 +60,30 @@ SEASON_END_DETAIL = ("Eine Spielsperre endet spätestens mit der laufenden Seaso
                      "oder ein Ligaausschluss.")
 
 
+# Solo-Liga (#2815): Die Seite ist die Person selbst. Jede Strafe trifft sie (``target_type: "player"``); was beim Co-Team die Seite
+# trifft (Punktabzug, Map- und Spielverlust, Disqualifikation), wirkt über ihre Einzel-Anmeldung. Eine Teamsperre gibt es dort nicht.
+SOLO_SIDE_KINDS = frozenset({"point_deduction", "map_loss", "match_loss", "disqualification"})
+SOLO_NO_SQUAD = "In einer Solo-Liga trifft jede Strafe die Person selbst – bitte die Person wählen."
+SOLO_NO_TEAM_BAN = "Eine Teamsperre gibt es in einer Solo-Liga nicht – bitte eine Spielsperre oder einen Ligaausschluss wählen."
+SOLO_NOT_IN_SEASON = "Diese Person spielt in dieser Season nicht."
+
+
+async def season_is_solo(db, season: dict | None) -> bool:
+    from services import league_participants
+
+    league = await db.leagues.find_one({"id": (season or {}).get("league_id")}, {"_id": 0, "participant_kind": 1}) if season else None
+    return league_participants.is_solo(league)
+
+
+def targets_of(kind: str, solo: bool) -> tuple[str, ...]:
+    """Wen diese Art treffen kann - in der Solo-Liga immer nur die Person (``team_ban``: niemand)."""
+    if not solo:
+        return KINDS[kind]["targets"]
+    if kind == "team_ban":
+        return ()
+    return (PLAYER,) if PLAYER in KINDS[kind]["targets"] or kind in SOLO_SIDE_KINDS else ()
+
+
 class SanctionProblem(Exception):
     def __init__(self, message: str, status: int = 422):
         super().__init__(message)
@@ -109,6 +133,23 @@ async def _registration_of_season(db, season: dict, registration_id: str | None)
             ((tournament or {}).get("league_context") or {}).get("season_id") != season["id"]:
         raise SanctionProblem("Dieses Co-Team ist in dieser Season nicht angemeldet.")
     return registration, tournament
+
+
+async def _person_registration(db, season: dict, user_id: str, registration_id: str | None = None) -> tuple[dict, dict] | tuple[None, None]:
+    """Solo-Liga (#2815): die Einzel-Anmeldung der Person in dieser Season (eine Person je Season nur in einer Staffel)."""
+    tournaments = {row["id"]: row for row in await db.tournaments.find(
+        {"league_context.season_id": season["id"]}, {"_id": 0}).to_list(200)}
+    if not tournaments:
+        return None, None
+    query = {"tournament_id": {"$in": sorted(tournaments)}, "user_id": user_id, "squad_id": None}
+    if registration_id:
+        query["id"] = registration_id
+    else:
+        query["status"] = {"$in": list(ACTIVE_REGISTRATION)}
+    found = await db.tournament_registrations.find(query, {"_id": 0}).to_list(50)
+    if len(found) != 1:
+        return None, None
+    return found[0], tournaments[found[0]["tournament_id"]]
 
 
 async def _player_registration(db, season: dict, user_id: str) -> tuple[dict, dict] | tuple[None, None]:
@@ -176,7 +217,7 @@ async def require_visible_proofs(db, doc: dict, match: dict | None, user: dict) 
                               "„Ergebnisse korrigieren“ oder „Proteste“.", 403)
 
 
-def _period(kind: str, state: str, season: dict, registration: dict | None, body: dict, now: datetime) -> dict:
+def _period(kind: str, state: str, season: dict, registration: dict | None, body: dict, now: datetime, *, solo: bool = False) -> dict:
     """``starts_at``, ``ends_at``, ``matches`` - nur für Sperren. Vorläufige Sperren haben kein Ende."""
     from services.match_proof_retention import season_end
 
@@ -200,7 +241,8 @@ def _period(kind: str, state: str, season: dict, registration: dict | None, body
         if matches is not None:
             matches = _int(matches, 1, MATCHES_MAX, f"Die Anzahl der Liga-Spiele liegt zwischen 1 und {MATCHES_MAX}.")
             if not registration:
-                raise SanctionProblem("Die Person steht in keinem Co-Team dieser Season. Bitte ein Ende statt einer Anzahl Spiele wählen.")
+                raise SanctionProblem("Die Person spielt in dieser Season nicht. Bitte ein Ende statt einer Anzahl Spiele wählen." if solo
+                                      else "Die Person steht in keinem Co-Team dieser Season. Bitte ein Ende statt einer Anzahl Spiele wählen.")
         last = season_end(season)
         if end and last and end > last:
             raise SanctionProblem(SEASON_END_DETAIL)
@@ -236,7 +278,12 @@ async def build(db, season: dict, body: dict, actor: dict, *, now: datetime | No
     if kind not in KINDS:
         raise SanctionProblem("Diese Art von Strafe gibt es nicht.")
     target_type = body.get("target_type")
-    if target_type not in KINDS[kind]["targets"]:
+    solo = await season_is_solo(db, season)
+    if solo and kind == "team_ban":
+        raise SanctionProblem(SOLO_NO_TEAM_BAN)
+    if solo and target_type == SQUAD:
+        raise SanctionProblem(SOLO_NO_SQUAD)
+    if target_type not in targets_of(kind, solo):
         raise SanctionProblem(f"{KINDS[kind]['label']} gibt es nur für {'eine Person' if KINDS[kind]['targets'] == (PLAYER,) else 'ein Co-Team'}.")
     state = body.get("state") or FINAL
     if state not in (PROVISIONAL, FINAL) or (state == PROVISIONAL and not KINDS[kind].get("provisional")):
@@ -246,7 +293,17 @@ async def build(db, season: dict, body: dict, actor: dict, *, now: datetime | No
     catalog_key = body.get("catalog_key") if body.get("catalog_key") in CATALOG_KEYS else None
 
     user_id = None
-    if target_type == SQUAD:
+    if solo:
+        # Solo-Liga (#2815): die Person und ihre Einzel-Anmeldung - eine genannte Anmeldung muss ihre eigene sein.
+        user_id = str(body.get("user_id") or "")
+        if not user_id or not await db.users.find_one({"id": user_id}, {"_id": 1}):
+            raise SanctionProblem("Diese Person gibt es nicht.")
+        registration, tournament = await _person_registration(db, season, user_id, body.get("registration_id"))
+        if body.get("registration_id") and not registration:
+            raise SanctionProblem(SOLO_NOT_IN_SEASON)
+        if kind in SOLO_SIDE_KINDS and not registration:
+            raise SanctionProblem(SOLO_NOT_IN_SEASON)
+    elif target_type == SQUAD:
         registration, tournament = await _registration_of_season(db, season, body.get("registration_id"))
     else:
         user_id = str(body.get("user_id") or "")
@@ -270,7 +327,7 @@ async def build(db, season: dict, body: dict, actor: dict, *, now: datetime | No
         "tournament_id": (registration or {}).get("tournament_id"), "registration_id": (registration or {}).get("id"),
         "match_id": (match or {}).get("id"), "rule_ref": rule_ref, "catalog_key": catalog_key, "reason": reason,
         "proof_ids": await _check_proofs(db, match, body.get("proof_ids")), "points": points,
-        **_period(kind, state, season, registration, body, now),
+        **_period(kind, state, season, registration, body, now, solo=solo),
         "state": state, "final_at": now.isoformat() if state == FINAL else None, "final_by": actor.get("id") if state == FINAL else None,
         "appeal_until": _appeal_until(season, tournament, now) if state == FINAL else None, "appeal": None,
         "revoked_at": None, "revoked_by": None, "revoke_reason": None, "revoked_via": None, "effect": {}, "conflict_reason": None,
@@ -733,11 +790,43 @@ async def names_for(db, docs: list[dict]) -> dict[str, str]:
     return names
 
 
+def _target_matches(matches: list[dict], names: dict[str, str]) -> list[dict]:
+    return sorted(({
+        "id": match["id"], "matchday": match.get("matchday_number") or match.get("round"), "status": match.get("status"),
+        "registration_ids": [slot.get("registration_id") for slot in match.get("slots") or [] if slot.get("registration_id")],
+        "label": " gegen ".join(names.get(slot.get("registration_id"), "offen") for slot in match.get("slots") or []),
+    } for match in matches), key=lambda item: (item["matchday"] or 0, item["label"]))
+
+
+async def _solo_targets(db, tournament: dict) -> dict:
+    """Eine Solo-Staffel (#2815) in der Auswahl: je Einzel-Anmeldung eine Zeile ohne Co-Team, ``players`` ist die Person selbst."""
+    registrations = await db.tournament_registrations.find(
+        {"tournament_id": tournament["id"], "user_id": {"$type": "string"}, "squad_id": None}, {"_id": 0}).to_list(500)
+    user_ids = sorted({row["user_id"] for row in registrations})
+    people = {row["id"]: row.get("display_name") or row.get("username") or "Mitglied" for row in await db.users.find(
+        {"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "display_name": 1, "username": 1}).to_list(len(user_ids) + 1)} if user_ids else {}
+    names = {row["id"]: row.get("display_name") or people.get(row["user_id"]) or "Spieler" for row in registrations}
+    matches = await db.matches_v2.find({"tournament_id": tournament["id"], "is_preview": {"$ne": True}},
+                                       {"_id": 0, "id": 1, "slots": 1, "matchday_number": 1, "round": 1, "status": 1}).to_list(2000)
+    return {
+        "tournament_id": tournament["id"], "title": tournament.get("title") or "Staffel",
+        "squads": sorted(({
+            "registration_id": row["id"], "squad_id": None, "user_id": row["user_id"], "name": names[row["id"]], "status": row.get("status"),
+            "players": [{"id": row["user_id"], "name": people.get(row["user_id"], names[row["id"]])}],
+        } for row in registrations), key=lambda item: item["name"].casefold()),
+        "matches": _target_matches(matches, names),
+    }
+
+
 async def season_targets(db, season: dict) -> list[dict]:
     """Die Staffeln der Season mit ihren Co-Teams, Kadern und Spielen - die Auswahl beim Verhängen."""
     out = []
+    solo = await season_is_solo(db, season)
     tournaments = await db.tournaments.find({"league_context.season_id": season["id"]}, {"_id": 0, "id": 1, "title": 1}).sort("title", 1).to_list(200)
     for tournament in tournaments:
+        if solo:
+            out.append(await _solo_targets(db, tournament))
+            continue
         registrations = await db.tournament_registrations.find(
             {"tournament_id": tournament["id"], "squad_id": {"$type": "string"}}, {"_id": 0}).to_list(500)
         squad_ids = [row["squad_id"] for row in registrations]
@@ -804,15 +893,19 @@ async def overview(db, season: dict, me: dict) -> dict:
          "$or": [{"season_id": season["id"]}, {"kind": {"$in": [key for key, row in KINDS.items() if row.get("league_wide")]}}]},
         {"_id": 0}).sort("created_at", -1).to_list(None)
     items = await admin_rows(db, docs, me)
+    solo = await season_is_solo(db, season)
     for row, doc in zip(items, docs):
         row["other_season"] = doc.get("season_id") != season["id"]
     return {
         "items": items,
         "open_appeals": sum(1 for row in items if (row.get("appeal") or {}).get("state") == OPEN),
-        "kinds": [{"key": key, "label": row["label"], "targets": list(row["targets"]), "ban": bool(row.get("ban")),
-                   "provisional": bool(row.get("provisional")), "match": bool(row.get("match"))} for key, row in KINDS.items()],
+        "kinds": [{"key": key, "label": row["label"], "targets": list(targets_of(key, solo)), "ban": bool(row.get("ban")),
+                   "provisional": bool(row.get("provisional")), "match": bool(row.get("match"))}
+                  for key, row in KINDS.items() if targets_of(key, solo)],
         "catalog": [dict(row, kind_label=KINDS[row["kind"]]["label"]) for row in CATALOG],
         "targets": await season_targets(db, season),
+        # Solo-Liga (#2815): Jede Strafe trifft die Person - die Verwaltung zeigt keine Wahl „Co-Team“ und keine Teamsperre.
+        "participant_kind": "solo" if solo else "team",
         "appeal_hours": match_proofs.setting(None, season, "appeal_hours"),
         "superadmin": league_permissions.is_superadmin(me),
         "limits": {"reason_min": REASON_MIN, "reason_max": REASON_MAX, "points_max": POINTS_MAX, "matches_max": MATCHES_MAX},

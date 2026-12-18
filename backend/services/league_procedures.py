@@ -20,6 +20,7 @@ from datetime import datetime
 from models import new_id, now_utc
 from services import league_protest_settings as protest_settings
 from services import match_proof_refs as refs
+from services import league_participants
 from services.league_scope import is_league_staffel
 from services.log_safe import log_safe
 from services.match_disputes import CATEGORIES, DECIDED_STATUSES, decided_at, league_window_of
@@ -286,6 +287,7 @@ async def submit(db, match: dict, league: League, *, user: dict, registration_id
     """Beanstandung oder Protest einreichen - die Art ergibt sich aus dem Stand des Spiels. Ein Aufruf ohne ``reason_key`` (App ohne
     neuen Build) bleibt erlaubt und wird mit dem Grund aus ``category`` gespeichert, ohne die neuen Pflichtangaben."""
     now = now_utc()
+    solo = league_participants.is_solo_staffel(league.tournament)
     guided = reason_key is not None
     key = str(reason_key if guided else (category or "other")).strip()
     spec = protest_settings.reason_of(league.settings, key)
@@ -298,18 +300,21 @@ async def submit(db, match: dict, league: League, *, user: dict, registration_id
         raise ProcedureProblem(422, "Bitte kurz beschreiben, was nicht stimmt.")
     claim = clean_claimed(match, claimed)
     if guided and key == protest_settings.RESULT_REASON and claim is None:
-        raise ProcedureProblem(422, "Bitte das Ergebnis angeben, das aus eurer Sicht stimmt.")
+        raise ProcedureProblem(422, f"Bitte das Ergebnis angeben, das aus {'deiner' if solo else 'eurer'} Sicht stimmt.")
     if guided and spec.get("ask_notified") and not isinstance(notified_immediately, bool):
-        raise ProcedureProblem(422, "Bitte angeben, ob ihr die Gegenseite sofort darauf hingewiesen habt.")
+        raise ProcedureProblem(422, f"Bitte angeben, ob {'du' if solo else 'ihr'} die Gegenseite sofort darauf hingewiesen "
+                                    f"{'hast' if solo else 'habt'}.")
     found = await window(db, match, league, now)
     if registration_id and not found["open"]:
         raise ProcedureProblem(409, WINDOW_CLOSED_DETAIL)
     kind = found["kind"] or kind_now(match)
     mine = [row for row in rows(match) if row.get("registration_id") == registration_id and row["kind"] != APPEAL]
     if any(state_of(row) == OPEN for row in mine):
-        raise ProcedureProblem(409, "Zu diesem Spiel läuft schon ein Verfahren eurer Seite. Ergänzt es, statt ein zweites zu eröffnen.")
+        raise ProcedureProblem(409, "Zu diesem Spiel läuft schon ein Verfahren von dir. Ergänze es, statt ein zweites zu eröffnen." if solo
+                               else "Zu diesem Spiel läuft schon ein Verfahren eurer Seite. Ergänzt es, statt ein zweites zu eröffnen.")
     if any(state_of(row) == WITHDRAWN and row.get("reason_key") == key for row in mine):
-        raise ProcedureProblem(409, "Ihr habt ein Verfahren mit diesem Grund zurückgezogen. Ein neues mit demselben Grund ist nicht möglich.")
+        raise ProcedureProblem(409, f"{'Du hast' if solo else 'Ihr habt'} ein Verfahren mit diesem Grund zurückgezogen. Ein neues mit "
+                                    "demselben Grund ist nicht möglich.")
     incident = _incident_id(match, incident_id)
     photo = None
     if photo_id:

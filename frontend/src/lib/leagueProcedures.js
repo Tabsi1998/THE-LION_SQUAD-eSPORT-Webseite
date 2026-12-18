@@ -59,7 +59,9 @@ const wholeNumber = (value) => (/^\d{1,3}$/.test(String(value ?? "").trim()) ? N
  * Prüft das geführte Formular und baut die Anfrage für POST /matches/{id}/dispute. Gibt `{ error }` oder `{ payload }` zurück.
  * `form`: { reasonKey, text, notified (true/false/null), scores: { [registrationId]: "2" }, incidentId }.
  */
-export function procedurePayload(form, guide, sideIds = []) {
+export function procedurePayload(form, guide, sideIds = [], terms = null) {
+  // Solo-Liga (#2815): die Person per Du - ohne Profil wie bisher („aus eurer Sicht“).
+  const say = terms?.say || ((team) => team);
   const reason = (guide?.reasons || []).find((row) => row.key === form.reasonKey);
   if (!reason) return { error: "Bitte antippen, worum es geht." };
   const text = String(form.text || "").trim();
@@ -70,11 +72,11 @@ export function procedurePayload(form, guide, sideIds = []) {
   const scores = sideIds.map((side) => wholeNumber(form.scores?.[side]));
   const anyScore = sideIds.some((side) => String(form.scores?.[side] ?? "").trim() !== "");
   if (isResult || anyScore) {
-    if (sideIds.length !== 2 || scores.some((score) => score === null)) return { error: "Bitte das Ergebnis angeben, das aus eurer Sicht stimmt – je Seite eine Zahl." };
+    if (sideIds.length !== 2 || scores.some((score) => score === null)) return { error: say("Bitte das Ergebnis angeben, das aus eurer Sicht stimmt – je Seite eine Zahl.", "Bitte das Ergebnis angeben, das aus deiner Sicht stimmt – je Seite eine Zahl.") };
     payload.claimed = { results: sideIds.map((side, index) => ({ registration_id: side, score: scores[index] })) };
   }
   if (reason.ask_notified) {
-    if (typeof form.notified !== "boolean") return { error: "Bitte angeben, ob ihr die Gegenseite sofort darauf hingewiesen habt." };
+    if (typeof form.notified !== "boolean") return { error: say("Bitte angeben, ob ihr die Gegenseite sofort darauf hingewiesen habt.", "Bitte angeben, ob du die Gegenseite sofort darauf hingewiesen hast.") };
     payload.notified_immediately = form.notified;
   }
   if (form.incidentId) payload.incident_id = form.incidentId;
