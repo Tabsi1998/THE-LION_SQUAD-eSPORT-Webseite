@@ -208,7 +208,9 @@ function FramedAvatar({ level, prestige = 0, crown: rawCrown = null, size, class
   const moment = ascent && !still && Number(ascent.level) === cfg.level ? ascent : null;
   const motion = Boolean(moment?.particles) && !reducedMotion;
   const signature = (variant === "profile" && !reducedMotion && cfg.progress > 0) || motion;
-  const oldCfg = useMemo(() => (moment?.kind === "rank" ? levelFrameConfig(moment.previous) : null), [moment?.kind, moment?.previous]);
+  const momentKind = moment?.kind;
+  const momentPrevious = moment?.previous;
+  const oldCfg = useMemo(() => (momentKind === "rank" ? levelFrameConfig(momentPrevious) : null), [momentKind, momentPrevious]);
   const oldSources = oldCfg ? frameSources(oldCfg.key, artPx(FRAME_SIZES[variant], oldCfg)) : null;
   const pops = useMemo(() => new Map((moment?.pops || []).map((index, order) => [index, order])), [moment]);
   // Beim Rangwechsel wartet der Moment, bis der alte Rahmen weggeblitzt ist; beim Level im Rang kommt er gleich.
