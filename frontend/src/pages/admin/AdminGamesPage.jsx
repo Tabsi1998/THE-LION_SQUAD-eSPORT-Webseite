@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Plus, Settings, Trash2 } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
-const ICON = "p-1.5 text-white/40 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const ICON = "p-1.5 text-quiet rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 
 function NewGameSheet({ games, onClose }) {
   const navigate = useNavigate();

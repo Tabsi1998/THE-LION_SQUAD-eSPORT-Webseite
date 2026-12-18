@@ -234,7 +234,7 @@ export function DistributeBox() {
           {servers.map((row) => (
             <label key={row.guild_id} className="inline-flex items-center gap-2 tls-type-small">
               <input type="checkbox" checked={form.guild_ids.includes(row.guild_id)} onChange={() => toggleServer(row.guild_id)} className="accent-[#5865F2]" data-testid={`discord-distribute-server-${row.guild_id}`} />
-              <span>{row.name}{row.main ? <span className="text-white/40"> (Hauptserver)</span> : null}</span>
+              <span>{row.name}{row.main ? <span className="text-quiet"> (Hauptserver)</span> : null}</span>
             </label>
           ))}
         </div>

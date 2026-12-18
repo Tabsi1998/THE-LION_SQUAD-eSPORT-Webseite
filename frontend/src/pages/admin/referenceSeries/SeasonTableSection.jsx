@@ -343,7 +343,7 @@ function TeamTotalsPanel({ series, result, file = null, onClose, onChanged }) {
                     {TEAM_STATES[row.state] && <span className={`block tls-type-small ${row.state === "removed" ? "text-warn" : "text-white/45"}`}>{TEAM_STATES[row.state]}</span>}
                   </td>
                   <td className="py-1.5 pr-3 text-right tabular-nums text-white/60">{row.previous ?? "–"}</td>
-                  <td className={`py-1.5 pr-3 text-right tabular-nums ${row.state === "removed" ? "text-white/35 line-through" : "text-white"}`}>{row.final ?? row.previous ?? "–"}</td>
+                  <td className={`py-1.5 pr-3 text-right tabular-nums ${row.state === "removed" ? "text-quiet line-through" : "text-white"}`}>{row.final ?? row.previous ?? "–"}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums text-white/70">{row.computed_points ?? "–"}</td>
                   <td className={`py-1.5 text-right tabular-nums ${row.deviation ? "text-warn" : "text-white/45"}`}>{row.deviation ? (row.deviation > 0 ? `+${row.deviation}` : `−${Math.abs(row.deviation)}`) : "–"}</td>
                 </tr>

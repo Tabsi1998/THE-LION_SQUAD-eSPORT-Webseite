@@ -193,7 +193,7 @@ export default function AdminSeasonsPage() {
           <SeasonCard key={s.id} season={s} onEdit={() => setEditing(s)} onDelete={() => del(s)} onComplete={() => setCompleting(s)} />
         ))}
         {list.length === 0 && (
-          <div className="md:col-span-2 xl:col-span-3 text-center py-12 border border-dashed border-white/15 rounded-sm text-white/40 font-display tracking-widest">
+          <div className="md:col-span-2 xl:col-span-3 text-center py-12 border border-dashed border-white/15 rounded-sm text-quiet font-display tracking-widest">
             KEINE JAHRESWERTUNGEN
           </div>
         )}
@@ -288,7 +288,7 @@ function SeasonCard({ season, onEdit, onDelete, onComplete }) {
         {season.banner_url ? (
           <img src={resolveMediaUrl(season.banner_url)} alt="" className="w-full h-full object-cover opacity-80" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-white/20 font-black uppercase">{labelKind(season.kind)}</div>
+          <div className="w-full h-full flex items-center justify-center text-quiet font-black uppercase">{labelKind(season.kind)}</div>
         )}
       </div>
       <div className="p-4 space-y-3">
@@ -602,8 +602,8 @@ function SourcePicker({ label, helper, items, selected, onToggle, onSetSelected,
       </div>
 
       <label className="flex items-center gap-2 bg-[#121212] border border-white/10 rounded-sm px-2 py-1.5">
-        <Search className="w-3.5 h-3.5 text-white/35" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen..." className="bg-transparent outline-none text-sm flex-1 text-white placeholder:text-white/25" />
+        <Search className="w-3.5 h-3.5 text-quiet" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen..." className="bg-transparent outline-none text-sm flex-1 text-white placeholder:text-quiet" />
       </label>
 
       <div className="flex gap-2 flex-wrap">

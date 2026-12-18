@@ -12,10 +12,10 @@ const SCOPE_LABELS = { drivers: "Fahrer", teams: "Teams", table: "Tabelle" };
 const SCOPE_ORDER = ["drivers", "teams", "table"];
 
 function Move({ change }) {
-  if (change === null || change === undefined) return <span className="text-white/25" aria-label="neu in der Wertung">·</span>;
+  if (change === null || change === undefined) return <span className="text-quiet" aria-label="neu in der Wertung">·</span>;
   if (change > 0) return <span className="inline-flex items-center text-ok" aria-label={`${change} Plätze nach oben`}><ArrowUp className="w-3 h-3" />{change}</span>;
   if (change < 0) return <span className="inline-flex items-center text-quiet" aria-label={`${-change} Plätze nach unten`}><ArrowDown className="w-3 h-3" />{-change}</span>;
-  return <Minus className="w-3 h-3 text-white/30" aria-label="unverändert" />;
+  return <Minus className="w-3 h-3 text-quiet" aria-label="unverändert" />;
 }
 
 function ProblemList({ items, level, testId }) {

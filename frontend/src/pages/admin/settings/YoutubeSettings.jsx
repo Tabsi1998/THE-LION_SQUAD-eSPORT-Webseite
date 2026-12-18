@@ -98,7 +98,7 @@ export function YoutubeSettings() {
         </label>
         <label className="flex items-center gap-2 tls-type-small">
           <input type="checkbox" checked={!!data.publish} disabled={!!busy} onChange={(e) => save({ publish: e.target.checked }, e.target.checked ? "Neue Videos werden gleich veröffentlicht." : "Neue Videos werden als Entwurf angelegt.")} className="accent-[#FF3B30]" data-testid="youtube-feed-publish" />
-          <span>Gleich veröffentlichen <span className="text-white/40">(sonst Entwurf)</span></span>
+          <span>Gleich veröffentlichen <span className="text-quiet">(sonst Entwurf)</span></span>
         </label>
         <label className="flex items-center gap-2 tls-type-small">
           <input type="checkbox" checked={!!data.include_shorts} disabled={!!busy} onChange={(e) => save({ include_shorts: e.target.checked })} className="accent-[#FF3B30]" data-testid="youtube-feed-shorts" />

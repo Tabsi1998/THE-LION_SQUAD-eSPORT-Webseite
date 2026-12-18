@@ -122,7 +122,7 @@ export default function AdminTeamsPage() {
       </div>
 
       <div className="mt-4 relative max-w-xl">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" aria-hidden="true" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" aria-hidden="true" />
         <input
           value={query}
           onChange={(event) => { setQuery(event.target.value); setPage(0); }}

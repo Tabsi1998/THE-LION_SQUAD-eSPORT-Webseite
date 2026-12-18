@@ -87,7 +87,7 @@ export function SeasonRestoreSheet({ season, onClose, onDone }) {
               {plan.staffeln.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center gap-2 tls-type-small text-white/80" data-testid={`season-restore-staffel-${row.id}`}>
                   <span className="min-w-0 break-words font-semibold text-white">{row.name}</span>
-                  <span aria-hidden="true" className="text-white/40">→</span>
+                  <span aria-hidden="true" className="text-quiet">→</span>
                   <StatusChip status={row.status} />
                   {row.guessed ? <span className="text-warn">Stand nicht festgehalten</span> : null}
                 </li>

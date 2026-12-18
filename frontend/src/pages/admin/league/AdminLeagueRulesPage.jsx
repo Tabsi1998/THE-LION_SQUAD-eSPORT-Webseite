@@ -156,7 +156,7 @@ function VariablePalette({ variables, onInsert }) {
       <summary className={`${SUMMARY} px-3`}>Variable einfügen <span className="font-normal normal-case tracking-normal text-white/50">- mit dem Wert von heute</span></summary>
       <div className="border-t border-white/10 p-3">
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Suchen: Name, Bezeichnung oder Wert" aria-label="Variablen durchsuchen"
-          className="mb-3 w-full rounded-sm border border-white/10 bg-[#121212] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand focus:outline-none" data-testid="rules-variables-search" />
+          className="mb-3 w-full rounded-sm border border-white/10 bg-[#121212] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand focus:outline-none" data-testid="rules-variables-search" />
         {groups.length ? groups.map((group) => (
           <div key={group.name} className="mb-3 last:mb-0">
             <p className="mb-1.5 tls-type-small font-bold text-white/50">{group.name}</p>

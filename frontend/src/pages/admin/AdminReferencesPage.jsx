@@ -318,7 +318,7 @@ export default function AdminReferencesPage() {
         <div className="mb-4 rounded-sm border border-white/10 bg-[#121212] p-3" data-testid="reference-filters">
           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-[minmax(16rem,1fr)_14rem_8rem_11rem] gap-2">
             <label className="relative block sm:col-span-3 lg:col-span-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" aria-hidden="true" />
               <input value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Turnier, Veranstalter, Team oder Name suchen" aria-label="Referenzen suchen" data-testid="reference-search" className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none" />
             </label>
             <select value={filters.game} onChange={(e) => setFilter("game", e.target.value)} aria-label="Nach Spiel filtern" data-testid="reference-filter-game" className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
@@ -379,18 +379,18 @@ export default function AdminReferencesPage() {
                 )}
               </div>
               <div className="flex gap-1 shrink-0">
-                <button onClick={() => setEditing(item)} data-testid={`reference-edit-${item.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => setEditing(item)} data-testid={`reference-edit-${item.id}`} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {item.is_active === false ? (
-                  <button onClick={() => setArchived(item, false)} title="Zurückholen" aria-label="Referenz zurückholen" data-testid={`reference-restore-${item.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button onClick={() => setArchived(item, false)} title="Zurückholen" aria-label="Referenz zurückholen" data-testid={`reference-restore-${item.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
-                  <button onClick={() => setArchived(item, true)} title="Archivieren" aria-label="Referenz archivieren" data-testid={`reference-archive-${item.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                  <button onClick={() => setArchived(item, true)} title="Archivieren" aria-label="Referenz archivieren" data-testid={`reference-archive-${item.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                 )}
-                <button onClick={() => remove(item.id)} title="Löschen" aria-label="Referenz löschen" data-testid={`reference-delete-${item.id}`} className="p-1.5 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => remove(item.id)} title="Löschen" aria-label="Referenz löschen" data-testid={`reference-delete-${item.id}`} className="p-1.5 text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
           </div>
         ))}
-        {items.length === 0 && <div className="text-center py-16 border border-dashed border-white/15 rounded-sm text-white/40 font-display tracking-widest">NOCH KEINE REFERENZEN</div>}
+        {items.length === 0 && <div className="text-center py-16 border border-dashed border-white/15 rounded-sm text-quiet font-display tracking-widest">NOCH KEINE REFERENZEN</div>}
         {items.length > 0 && filtered.length === 0 && <div className="text-center py-12 border border-dashed border-white/15 rounded-sm text-white/45" data-testid="reference-filter-empty">Keine Referenz passt zu dieser Suche.</div>}
       </div>
 
@@ -619,7 +619,7 @@ function ReferenceCheckAdmin({ items, onEdit }) {
   return (
     <details className="mb-6 border border-white/10 bg-[#121212] rounded-sm" data-testid="reference-checks">
       <summary className="cursor-pointer px-4 py-3 tls-type-label text-white/75 hover:text-brand">
-        Auffälligkeiten <span className={findings.length ? "text-warn" : "text-white/40"} data-testid="reference-checks-count">({findings.length})</span>
+        Auffälligkeiten <span className={findings.length ? "text-warn" : "text-quiet"} data-testid="reference-checks-count">({findings.length})</span>
       </summary>
       <div className="border-t border-white/10 p-4 space-y-4">
         <p className="tls-type-body text-white/55 max-w-3xl">
@@ -633,7 +633,7 @@ function ReferenceCheckAdmin({ items, onEdit }) {
                 <div className="font-semibold tls-type-small">{item.title || "Ohne Titel"}{item.start_date && <span className="ml-2 tls-type-small text-white/45">{formatDate(item.start_date)}</span>}</div>
                 <FieldWarnings messages={(item.warnings || []).map((warning) => warning.message)} />
               </div>
-              <button type="button" onClick={() => onEdit(item.id)} data-testid={`reference-check-edit-${item.id}`} className="p-1.5 text-white/40 hover:text-brand shrink-0" aria-label="Referenz bearbeiten"><Pencil className="w-4 h-4" /></button>
+              <button type="button" onClick={() => onEdit(item.id)} data-testid={`reference-check-edit-${item.id}`} className="p-1.5 text-quiet hover:text-brand shrink-0" aria-label="Referenz bearbeiten"><Pencil className="w-4 h-4" /></button>
             </li>
           ))}
         </ul>
@@ -952,7 +952,7 @@ function QuickEntry({ entry, index, profiles, suggestions, onChange, onRemove, w
         <div className="flex items-center gap-2 tls-type-label text-brand">
           {isSolo ? <User className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />} Eintrag {index + 1} · {isSolo ? "Einzelstarter" : "Team"}
         </div>
-        <button type="button" onClick={onRemove} aria-label="Eintrag entfernen" data-testid={`reference-entry-${index}-remove`} className="p-1 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+        <button type="button" onClick={onRemove} aria-label="Eintrag entfernen" data-testid={`reference-entry-${index}-remove`} className="p-1 text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
       </div>
       <FormGrid cols={3}>
         <SelectField label="Art" value={entry.kind} onChange={setKind} options={KIND_OPTIONS} testId={`reference-entry-${index}-kind`} />

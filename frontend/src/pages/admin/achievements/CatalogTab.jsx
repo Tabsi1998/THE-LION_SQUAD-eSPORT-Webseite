@@ -50,7 +50,7 @@ export function slugFrom(text) {
 
 function conditionText(tier) {
   if (tier.manual_only) return { text: "von Hand", tone: "text-quiet" };
-  if (!tier.condition_key) return { text: "—", tone: "text-white/40" };
+  if (!tier.condition_key) return { text: "—", tone: "text-quiet" };
   return { text: `Automatik · Ziel ${Number(tier.progress_target || 0).toLocaleString("de-DE")}`, tone: "text-white/60" };
 }
 
@@ -235,7 +235,7 @@ export function CatalogTab({ board = false }) {
     <div className="space-y-6" data-testid="ach-catalog">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="relative block w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Gruppe suchen …" aria-label="Gruppe suchen" data-testid="catalog-search" className={`${INPUT_CLASS} pl-9`} />
         </label>
         <div className="flex flex-wrap gap-2">
@@ -255,7 +255,7 @@ export function CatalogTab({ board = false }) {
 
       {sections.map((section) => (
         <section key={section.value} data-testid={`catalog-section-${section.value}`}>
-          <h3 className="tls-type-label text-white/50 mb-2">{section.label} <span className="text-white/30">· {section.groups.length}</span></h3>
+          <h3 className="tls-type-label text-white/50 mb-2">{section.label} <span className="text-quiet">· {section.groups.length}</span></h3>
           <div className="border border-white/10 bg-[#121212] rounded-sm divide-y divide-white/5">
             {section.groups.map((g) => {
               const groupTiers = tiersByGroup[g.code] || [];
@@ -265,7 +265,7 @@ export function CatalogTab({ board = false }) {
                 <div key={g.code} data-group={g.code} data-testid={`group-row-${g.code}`}>
                   <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <button type="button" onClick={() => toggle(g.code)} aria-expanded={isOpen} data-testid={`group-toggle-${g.code}`} className="flex items-center gap-3 min-w-[14rem] flex-1 text-left">
-                      {isOpen ? <ChevronDown className="w-4 h-4 text-white/40 shrink-0" /> : <ChevronRight className="w-4 h-4 text-white/40 shrink-0" />}
+                      {isOpen ? <ChevronDown className="w-4 h-4 text-quiet shrink-0" /> : <ChevronRight className="w-4 h-4 text-quiet shrink-0" />}
                       <Badge material={groupTiers[groupTiers.length - 1]?.material || "bronze"} art={g.art} icon={g.icon} size="sm" animate={false} scene={g.scene_id} />
                       <span className="min-w-0">
                         <span className="block font-semibold tls-wrap">{g.name}</span>
@@ -273,14 +273,14 @@ export function CatalogTab({ board = false }) {
                       </span>
                     </button>
                     <div className="flex flex-wrap items-center gap-2 tls-type-label">
-                      <span className="text-white/40">{groupTiers.length} Stufe{groupTiers.length === 1 ? "" : "n"}</span>
+                      <span className="text-quiet">{groupTiers.length} Stufe{groupTiers.length === 1 ? "" : "n"}</span>
                       {hidden && <span className="inline-flex items-center gap-1 text-[#A855F7]" title="Name und Stufen erscheinen erst nach der Freischaltung" data-testid={`group-hidden-${g.code}`}><EyeOff className="w-3 h-3" /> versteckt</span>}
                       {g.is_special && <span className="text-honor">Sonder</span>}
                       {g.is_negative && <span className="text-warn">Negativ</span>}
                       {g.is_admin_created && <span className="text-brand">Eigen</span>}
                       {g.staff_only && <span className="text-white/45" title="Sieht nur die Leitung - und wer sie schon hat">nur Leitung</span>}
                       <RetiredChip doc={g} testId={`group-retired-${g.code}`} />
-                      <button type="button" onClick={() => togglePublic(g)} data-testid={`group-public-${g.code}`} className={`font-bold ${g.public ? "text-ok" : "text-white/40"}`}>{g.public ? "Öffentlich" : "Intern"}</button>
+                      <button type="button" onClick={() => togglePublic(g)} data-testid={`group-public-${g.code}`} className={`font-bold ${g.public ? "text-ok" : "text-quiet"}`}>{g.public ? "Öffentlich" : "Intern"}</button>
                       <button type="button" onClick={() => setEditingGroup(g)} data-testid={`group-edit-${g.code}`} className="text-brand hover:underline tls-type-small">Bearbeiten</button>
                       {g.is_admin_created && <button type="button" onClick={() => deleteGroup(g)} className="text-live hover:underline tls-type-small">Löschen</button>}
                     </div>
