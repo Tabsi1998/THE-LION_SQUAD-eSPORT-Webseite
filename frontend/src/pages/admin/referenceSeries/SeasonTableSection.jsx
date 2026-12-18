@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { CheckField, INPUT_CLASS } from "@/components/tls/FormFields";
 import { parseSeasonTablePaste } from "@/lib/resultPaste";
@@ -327,24 +327,24 @@ function TeamTotalsPanel({ series, result, file = null, onClose, onChanged }) {
           <table className="w-full tls-type-small" data-testid="season-table-team-compare">
             <thead>
               <tr className="text-left tls-type-label text-white/50">
-                <th scope="col" className="py-1.5 pr-3 font-bold">Team</th>
+                <th scope="col" className="py-1.5 pr-1.5 sm:pr-3 font-bold">Team</th>
                 {/* Am Handy kurze Köpfe - die Zahlen bleiben lesbar, die Namen brechen nicht mitten im Wort. */}
-                <th scope="col" className="py-1.5 pr-3 font-bold text-right whitespace-nowrap">Bisher</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold text-right whitespace-nowrap"><span className="sm:hidden">Neu</span><span className="hidden sm:inline">Danach</span></th>
-                <th scope="col" className="py-1.5 pr-3 font-bold text-right whitespace-nowrap"><span className="sm:hidden">Eigene</span><span className="hidden sm:inline">Eigene Rechnung</span></th>
+                <th scope="col" className="py-1.5 pr-1.5 sm:pr-3 font-bold text-right whitespace-nowrap">Bisher</th>
+                <th scope="col" className="py-1.5 pr-1.5 sm:pr-3 font-bold text-right whitespace-nowrap"><span className="sm:hidden">Neu</span><span className="hidden sm:inline">Danach</span></th>
+                <th scope="col" className="py-1.5 pr-1.5 sm:pr-3 font-bold text-right whitespace-nowrap"><span className="sm:hidden">Eigene</span><span className="hidden sm:inline">Eigene Rechnung</span></th>
                 <th scope="col" className="py-1.5 font-bold text-right whitespace-nowrap"><span className="sm:hidden">Abw.</span><span className="hidden sm:inline">Abweichung</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {rows.map((row) => (
                 <tr key={row.team} data-testid="season-table-team-change" data-state={row.state}>
-                  <td className="py-1.5 pr-3 text-white break-words">
+                  <td className="py-1.5 pr-1.5 sm:pr-3 text-white break-words">
                     {row.team}
                     {TEAM_STATES[row.state] && <span className={`block tls-type-small ${row.state === "removed" ? "text-warn" : "text-white/45"}`}>{TEAM_STATES[row.state]}</span>}
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums text-white/60">{row.previous ?? "–"}</td>
-                  <td className={`py-1.5 pr-3 text-right tabular-nums ${row.state === "removed" ? "text-white/35 line-through" : "text-white"}`}>{row.final ?? row.previous ?? "–"}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums text-white/70">{row.computed_points ?? "–"}</td>
+                  <td className="py-1.5 pr-1.5 sm:pr-3 text-right tabular-nums text-white/60">{row.previous ?? "–"}</td>
+                  <td className={`py-1.5 pr-1.5 sm:pr-3 text-right tabular-nums ${row.state === "removed" ? "text-white/35 line-through" : "text-white"}`}>{row.final ?? row.previous ?? "–"}</td>
+                  <td className="py-1.5 pr-1.5 sm:pr-3 text-right tabular-nums text-white/70">{row.computed_points ?? "–"}</td>
                   <td className={`py-1.5 text-right tabular-nums ${row.deviation ? "text-warn" : "text-white/45"}`}>{row.deviation ? (row.deviation > 0 ? `+${row.deviation}` : `−${Math.abs(row.deviation)}`) : "–"}</td>
                 </tr>
               ))}
@@ -404,26 +404,31 @@ function TotalsTable({ totals, error, people = "Fahrer" }) {
           <table className="w-full tls-type-small">
             <thead>
               <tr className="text-left tls-type-label text-white/50">
-                <th scope="col" className="py-1.5 pr-3 font-bold">{people}</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold text-right">Tabelle</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold text-right">Gerechnet</th>
+                <th scope="col" className="py-1.5 pr-2 sm:pr-3 font-bold">{people}</th>
+                <th scope="col" className="py-1.5 pr-2 sm:pr-3 font-bold text-right">Tabelle</th>
+                <th scope="col" className="py-1.5 pr-2 sm:pr-3 font-bold text-right"><span className="sm:hidden">Eigene</span><span className="hidden sm:inline">Gerechnet</span></th>
                 <th scope="col" className="py-1.5 pr-3 font-bold text-right">Platz</th>
                 <th scope="col" className="hidden sm:table-cell py-1.5 font-bold">Hinweis</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody>
               {shown.map((item) => (
-                <tr key={item.row} data-testid="season-table-total" data-state={item.state} className="align-top">
-                  <td className="py-1.5 pr-3 text-white break-words [overflow-wrap:anywhere]">
-                    {item.name}{item.is_new && <span className="ml-1.5 tls-type-label text-brand">neu</span>}
-                    {/* Am Handy steht der Hinweis unter dem Namen statt in einer eigenen Spalte. */}
-                    <span className={`block sm:hidden tls-type-small ${TOTAL_TONES[item.state] || "text-white/60"}`}>{totalText(item)}</span>
-                  </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums text-white/80">{item.table_total ?? "–"}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums text-white">{item.computed}</td>
-                  <td className={`py-1.5 pr-3 text-right tabular-nums ${item.rank_differs ? "text-warn" : "text-white/70"}`}>{rankText(item)}</td>
-                  <td className={`hidden sm:table-cell py-1.5 tls-type-small ${TOTAL_TONES[item.state] || "text-white/60"}`}>{totalText(item)}</td>
-                </tr>
+                <Fragment key={item.row}>
+                  <tr data-testid="season-table-total" data-state={item.state} className="align-top border-t border-white/5 first:border-t-0">
+                    {/* Namen brechen nur zwischen Wörtern (#3192); ein überlanges Wort schiebt die Tabelle in die Wischfläche. */}
+                    <td className="py-1.5 pr-2 sm:pr-3 text-white break-words">
+                      {item.name}{item.is_new && <span className="ml-1.5 whitespace-nowrap tls-type-label text-brand">neu</span>}
+                    </td>
+                    <td className="py-1.5 pr-2 sm:pr-3 text-right tabular-nums text-white/80">{item.table_total ?? "–"}</td>
+                    <td className="py-1.5 pr-2 sm:pr-3 text-right tabular-nums text-white">{item.computed}</td>
+                    <td className={`py-1.5 pr-3 text-right tabular-nums ${item.rank_differs ? "text-warn" : "text-white/70"}`}>{rankText(item)}</td>
+                    <td className={`hidden sm:table-cell py-1.5 tls-type-small ${TOTAL_TONES[item.state] || "text-white/60"}`}>{totalText(item)}</td>
+                  </tr>
+                  {/* Am Handy steht der Hinweis in einer eigenen Zeile über die ganze Breite - in der schmalen Namensspalte brach er mitten im Wort. */}
+                  <tr className="sm:hidden" data-testid="season-table-total-hint">
+                    <td colSpan={4} className={`pb-1.5 tls-type-small ${TOTAL_TONES[item.state] || "text-white/60"}`}>{totalText(item)}</td>
+                  </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>
