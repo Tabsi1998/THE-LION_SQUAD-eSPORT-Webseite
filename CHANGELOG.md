@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.167.1 (18.12.2026)
+
+### Fehlerbehebungen
+
+* wackligen Test „Dein Stand“ auf der Turnierseite stabil machen (#3229)
+
 ## 1.167.0 (18.12.2026)
 
 ### Neu
