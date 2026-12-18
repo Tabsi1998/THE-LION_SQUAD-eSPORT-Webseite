@@ -17,11 +17,16 @@ export function badgeMetal(badge) {
   return badge?.champion ? "gold" : "cyan";
 }
 
-/** „Liga 1 · Elite“ bzw. „Liga 2“. */
+/** Der Name der Liga N: der freie Name (#2405, `badge.name`), sonst „Liga 2“. */
+export function badgeName(badge) {
+  return String(badge?.name || "").trim() || `Liga ${badge?.level}`;
+}
+
+/** „Liga 1 · Elite“, „Liga 2“ bzw. „Premier Division · Elite“. */
 export function badgeLabel(badge) {
   if (!badgeTier(badge?.level)) return "";
   const nickname = String(badge.nickname || "").trim();
-  return nickname ? `Liga ${badge.level} · ${nickname}` : `Liga ${badge.level}`;
+  return nickname ? `${badgeName(badge)} · ${nickname}` : badgeName(badge);
 }
 
 export function badgeAria(badge) {

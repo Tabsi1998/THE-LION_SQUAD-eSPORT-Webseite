@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from services import league_cross_zones, league_zones
 from services.league_current import badge
+from services import league_division_name
 
 LIMIT = 100
 
@@ -31,7 +32,7 @@ async def _rows(db, query: dict, user: dict | None, hidden=None, scope=None) -> 
     # Liga N je Endstand für das Abzeichen (#1638) - Stufe und Beiname, eine Abfrage für alle.
     division_ids = sorted({row.get("division_id") for row in finals if row.get("division_id")})
     divisions = {row["id"]: row for row in await db.league_divisions.find(
-        {"id": {"$in": division_ids}}, {"_id": 0, "id": 1, "level": 1, "nickname": 1}).to_list(len(division_ids) + 1)} if division_ids else {}
+        {"id": {"$in": division_ids}}, {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS}).to_list(len(division_ids) + 1)} if division_ids else {}
     visible: dict[str, bool] = {}
     out = []
     # Plätze über Staffeln hinweg (#1627): Die Zone steht nicht im Endstand, sondern ergibt sich aus allen Endständen der Liga N.

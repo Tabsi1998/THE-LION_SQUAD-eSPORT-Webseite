@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from services import league_badge, league_zones
 from services.league_scope import is_league_staffel
+from services import league_division_name
 
 ACTIVE_REGISTRATION_STATUSES = ("pending", "approved", "checked_in", "waitlist")
 CLOSED_TOURNAMENT_STATUSES = ("completed", "results_published", "archived", "cancelled")
@@ -186,7 +187,7 @@ async def for_player(db, user_id: str, viewer: dict | None, *, scope) -> list[di
         {"id": {"$in": league_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1, "emblem_url": 1}).to_list(len(league_ids) + 1)}
     division_ids = sorted({context.get("division_id") for context in contexts if context.get("division_id")})
     divisions = {row["id"]: row for row in await db.league_divisions.find(
-        {"id": {"$in": division_ids}}, {"_id": 0, "id": 1, "level": 1, "nickname": 1}).to_list(len(division_ids) + 1)}
+        {"id": {"$in": division_ids}}, {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS}).to_list(len(division_ids) + 1)}
     squad_names = {row["id"]: row.get("name") for row in squads}
     # Ein privates Team (``is_public: false``) und seine Co-Teams zeigt das Profil nur der Person selbst - die Teamseite antwortet allen
     # anderen mit 404, dann stehen hier auch Co-Team, Platz und nächstes Spiel nicht (Datenschutz, wie die Team-Kachel im Profil).

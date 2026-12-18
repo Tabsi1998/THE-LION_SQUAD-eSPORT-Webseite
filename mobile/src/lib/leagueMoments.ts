@@ -21,7 +21,7 @@ const STORE_OPTIONS = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_
 
 export type LeagueMomentOutcome = "champion" | "up" | "down";
 export type MomentStep = { level?: number | null; nickname?: string | null; label?: string | null };
-export type MomentBadge = { level?: number | null; nickname?: string | null; champion?: boolean };
+export type MomentBadge = { level?: number | null; nickname?: string | null; name?: string | null; champion?: boolean };
 export type MomentTexts = {
   label?: string | null;
   kicker?: string | null;

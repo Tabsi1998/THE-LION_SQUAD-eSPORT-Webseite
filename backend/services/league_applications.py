@@ -34,6 +34,7 @@ from services.mutation_lock import MutationLockBusy, league_season_resource, mut
 from services.permissions import is_superadmin
 from services.visibility import user_can_see
 from services.date_text import as_utc
+from services import league_division_name
 
 logger = logging.getLogger("tls.league_applications")
 
@@ -968,7 +969,7 @@ def target_division_id(application: dict, divisions: list[dict]) -> str | None:
 
 async def _active_divisions(db, season_id: str) -> list[dict]:
     return await db.league_divisions.find({"season_id": season_id, "status": "active"},
-                                          {"_id": 0, "id": 1, "level": 1, "nickname": 1}).sort("level", 1).to_list(50)
+                                          {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS}).sort("level", 1).to_list(50)
 
 
 async def division_rule(db, season: dict, application: dict, tournament: dict, *, divisions: list[dict] | None = None) -> str | None:
