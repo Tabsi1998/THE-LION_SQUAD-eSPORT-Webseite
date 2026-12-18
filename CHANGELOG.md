@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.169.0 (18.12.2026)
+
+### Neu
+
+* Signal und Motiv der Tastenfolge neutral benennen (#3212)
+
+### Fehlerbehebungen
+
+* Leise Texte in Bausteinen und Mitgliederbereich auf AA-Kontrast (Teil 6 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3239)
+* Motiv-Einstellungen behalten frühe Eingaben (#3218)
+
+### Dokumentation
+
+* App-Bilder der Helfer-Anleitung in Vereinsfarbe neu aufgenommen (#3223)
+
 ## 1.168.0 (18.12.2026)
 
 ### Neu
