@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.168.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.167.2...v1.168.0) (2026-12-18)
+
+
+### Neu
+
+* freier Name je Liga N (Liga-Erweiterbarkeit, Paket 1) ([#3237](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3237)) ([66e9142](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/66e9142ba1025a5f9e70c6b4b9e0f7af2b8ef030))
+
+
+### Fehlerbehebungen
+
+* Saisontabelle und Sperrliste am Handy ohne Umbruch mitten im Wort ([#3228](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3228)) ([2032354](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2032354fe25a2b5613b666d3ea772c2501440ac8))
+
 ## 1.167.2 (18.12.2026)
 
 ### Fehlerbehebungen
