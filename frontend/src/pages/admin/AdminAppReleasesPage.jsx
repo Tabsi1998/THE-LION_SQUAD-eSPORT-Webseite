@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { countWord } from "@/lib/adminWords";
-import { CheckCircle2, Download, Github, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
+import { CheckCircle2, Download, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
+import { Github } from "@/components/tls/brandIcons";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
