@@ -25,7 +25,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 const BASE = "/admin/shop/products";
 const CM_PER_INCH = 2.54;
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const CHIP = "min-h-10 px-3 tls-type-small border rounded-sm transition-colors duration-150 disabled:opacity-40 inline-flex items-center gap-2";
 
 const VISIBILITY_HINTS = {

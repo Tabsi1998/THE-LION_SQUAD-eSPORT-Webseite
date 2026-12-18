@@ -87,7 +87,7 @@ export function XpTab({ board = false }) {
                         <td className="py-2 pr-3 w-1/3">
                           {row.cap ? (
                             <span className="block h-2 bg-white/5 rounded-sm overflow-hidden"><span className="block h-full" style={{ width: `${Math.min(100, Math.round((row.used / row.cap) * 100))}%`, backgroundColor: row.full ? ROLE_COLORS.warn : "#23AAE1" }} /></span>
-                          ) : <span className="text-white/35">ohne Deckel</span>}
+                          ) : <span className="text-quiet">ohne Deckel</span>}
                         </td>
                         <td className={`py-2 text-right tabular-nums ${row.full ? "text-warn font-bold" : ""}`}>{row.cap ? `${row.used} / ${row.cap}${row.full ? " · voll" : ""}` : row.used}</td>
                       </tr>

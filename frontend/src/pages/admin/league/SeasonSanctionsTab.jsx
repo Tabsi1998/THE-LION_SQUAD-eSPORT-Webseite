@@ -70,6 +70,10 @@ function PeriodFields({ form, set, limits, testId }) {
   );
 }
 
+function targetOf(targets, tournamentId) {
+  return targets.find((row) => row.tournament_id === tournamentId) || null;
+}
+
 function SanctionForm({ seasonId, data, onDone, onCancel }) {
   const [form, setForm] = useState(EMPTY_SANCTION_FORM);
   const [proofs, setProofs] = useState([]);
@@ -79,9 +83,12 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
   const [error, setError] = useState("");
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const kind = kindOf(data.kinds, form.kind);
-  const target = data.targets.find((row) => row.tournament_id === form.tournament_id) || null;
+  const target = targetOf(data.targets, form.tournament_id);
   const squad = target?.squads.find((row) => row.registration_id === form.registration_id) || null;
-  const matches = useMemo(() => matchesOf(target, form.registration_id), [target, form.registration_id]);
+  // Aus den Daten selbst gemerkt, nicht aus `target`: bei dem Objekt kann der React-Compiler nicht ausschließen, dass
+  // es später verändert wird (#3188).
+  const matches = useMemo(() => matchesOf(targetOf(data.targets, form.tournament_id), form.registration_id),
+    [data.targets, form.tournament_id, form.registration_id]);
   const problem = sanctionProblem(form, data.kinds);
 
   useEffect(() => {

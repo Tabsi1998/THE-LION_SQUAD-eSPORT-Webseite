@@ -22,6 +22,7 @@ from services.team_colors import effective_color
 from services.visibility import user_can_see
 from services.league_scope import context_label, is_league_staffel, league_label
 from services.date_text import as_utc
+from services import league_division_name
 
 INVITE_PARAM = "einladung"
 ACTIVE_REGISTRATION_STATUSES = ("pending", "approved", "checked_in", "waitlist")
@@ -263,7 +264,7 @@ async def _league_entries(db, registrations: list[dict], visible: dict[str, dict
         {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1, "emblem_url": 1}).to_list(50)}
     divisions = {row["id"]: row for row in await db.league_divisions.find(
         {"id": {"$in": sorted({c.get("division_id") for c in contexts if c.get("division_id")})}},
-        {"_id": 0, "id": 1, "level": 1, "nickname": 1}).to_list(50)}
+        {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS}).to_list(50)}
     # Platz von N, Zone und nächstes Spiel (#1630): dieselbe Rechnung wie die Tabelle, für alle Staffeln auf einmal - die ganzen
     # Staffel-Dokumente (Tabellenregeln, Entscheide) in einer Abfrage.
     from services.league_current import badge, hidden_from_outsiders, live_places, sort_rows, status_note

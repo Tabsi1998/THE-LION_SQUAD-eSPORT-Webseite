@@ -58,7 +58,8 @@ function Overview({ data }) {
   const { hash } = useLocation();
   const { league, season } = data;
   // Lesetext (#1308): ein Emoji am Anfang eines Zwischentitels fällt beim Anzeigen weg.
-  const rules = useMemo(() => (season?.rules_text ? renderMarkdownLite(stripHeadingEmoji(season.rules_text)) : ""), [season?.rules_text]);
+  const rulesText = season?.rules_text;
+  const rules = useMemo(() => (rulesText ? renderMarkdownLite(stripHeadingEmoji(rulesText)) : ""), [rulesText]);
   const order = useMemo(() => mapOrder(season, league?.game, data.map_pool), [season, league, data.map_pool]);
   const divisions = data.divisions || [];
   // Läuft eine Staffel, sind die Tabellen das Wichtigste - sie rücken nach oben.

@@ -203,7 +203,7 @@ function PackCard({ pack, onToggle, onRename, onDelete, onAdd, onDeleteSticker, 
               />
             </label>
             <button type="submit" aria-label="Namen speichern" className="p-1.5 text-brand hover:text-white"><Check className="w-4 h-4" /></button>
-            <button type="button" aria-label="Abbrechen" onClick={() => setDraftName(null)} className="p-1.5 text-white/40 hover:text-white"><X className="w-4 h-4" /></button>
+            <button type="button" aria-label="Abbrechen" onClick={() => setDraftName(null)} className="p-1.5 text-quiet hover:text-white"><X className="w-4 h-4" /></button>
           </form>
         ) : (
           <div className="min-w-0">
@@ -224,8 +224,8 @@ function PackCard({ pack, onToggle, onRename, onDelete, onAdd, onDeleteSticker, 
               <button type="button" onClick={onAdd} className="px-3 py-1.5 border border-brand/40 text-brand rounded-sm tls-type-label inline-flex items-center gap-1.5 hover:bg-brand/10">
                 <Plus className="w-3.5 h-3.5" /> Sticker
               </button>
-              <button type="button" aria-label={`${pack.name} umbenennen`} onClick={() => setDraftName(pack.name)} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
-              <button type="button" aria-label={`${pack.name} löschen`} onClick={() => onDelete(pack)} className="p-1.5 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+              <button type="button" aria-label={`${pack.name} umbenennen`} onClick={() => setDraftName(pack.name)} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
+              <button type="button" aria-label={`${pack.name} löschen`} onClick={() => onDelete(pack)} className="p-1.5 text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
             </>
           )}
         </div>

@@ -426,8 +426,8 @@ export default function AdminF1EditPage() {
                   {tr.image_url && <img src={resolveMediaUrl(tr.image_url)} className="w-10 h-7 object-cover rounded-sm" alt="" />}
                   <div className="min-w-0"><div className="tls-type-small font-bold truncate">{tr.name}</div><div className="tls-type-small text-white/50">{tr.country}</div></div>
                 </button>
-                {isTournamentLead && <button onClick={() => setEditTrack({ ...tr, target_time: formatLapTime(tr.target_time_ms), min_time: formatLapTime(tr.min_plausible_ms), max_time: formatLapTime(tr.max_plausible_ms) })} className="p-1 text-white/40 hover:text-brand" title="Strecke bearbeiten"><Pencil className="w-3.5 h-3.5" /></button>}
-                {isTournamentLead && <button onClick={() => delTrack(tr.id)} className="p-1 text-white/40 hover:text-live" title="Strecke löschen"><Trash2 className="w-3.5 h-3.5" /></button>}
+                {isTournamentLead && <button onClick={() => setEditTrack({ ...tr, target_time: formatLapTime(tr.target_time_ms), min_time: formatLapTime(tr.min_plausible_ms), max_time: formatLapTime(tr.max_plausible_ms) })} className="p-1 text-quiet hover:text-brand" title="Strecke bearbeiten"><Pencil className="w-3.5 h-3.5" /></button>}
+                {isTournamentLead && <button onClick={() => delTrack(tr.id)} className="p-1 text-quiet hover:text-live" title="Strecke löschen"><Trash2 className="w-3.5 h-3.5" /></button>}
               </div>
             ))}
           </div>
@@ -435,7 +435,7 @@ export default function AdminF1EditPage() {
             <form onSubmit={saveTrack} className="mt-4 space-y-2 border border-brand/25 bg-brand/5 rounded-sm p-3">
               <div className="flex items-center justify-between">
                 <div className="tls-type-label text-brand">Strecke bearbeiten</div>
-                <button type="button" onClick={() => setEditTrack(null)} className="text-white/40 hover:text-white"><XIcon className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => setEditTrack(null)} className="text-quiet hover:text-white"><XIcon className="w-3.5 h-3.5" /></button>
               </div>
               <input placeholder="Name" value={editTrack.name || ""} onChange={(e) => setEditTrackField("name", e.target.value)} required data-testid="f1-edit-track-name" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
               <ImageUpload value={editTrack.image_url || ""} onChange={(v) => setEditTrackField("image_url", v)} label="Streckenbild" testId="f1-edit-track-image-upload" variant="wide" allowLibrary />
@@ -520,13 +520,13 @@ export default function AdminF1EditPage() {
                       <span className="text-white tls-type-small truncate">{t.user?.display_name || t.user?.username}</span>
                       {t.user?.is_guest && <span className="tls-type-label text-quiet border border-white/20 rounded-sm px-1">Gast</span>}
                       {t.user?.is_guest && isTournamentLead && (
-                        <button type="button" onClick={() => setLinkGuest({ id: t.guest_id, name: t.user?.display_name || "Gast" })} data-testid={`f1-link-guest-${t.id}`} title="Mit Konto verknüpfen" aria-label={`${t.user?.display_name || "Gast"} mit Konto verknüpfen`} className="p-1 text-white/40 hover:text-brand">
+                        <button type="button" onClick={() => setLinkGuest({ id: t.guest_id, name: t.user?.display_name || "Gast" })} data-testid={`f1-link-guest-${t.id}`} title="Mit Konto verknüpfen" aria-label={`${t.user?.display_name || "Gast"} mit Konto verknüpfen`} className="p-1 text-quiet hover:text-brand">
                           <Link2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className={`tls-type-card tls-type-num ${t.is_invalid ? "line-through text-white/40" : "text-white"}`}>{showLapTime(t.time_str)}</span>
+                      <span className={`tls-type-card tls-type-num ${t.is_invalid ? "line-through text-quiet" : "text-white"}`}>{showLapTime(t.time_str)}</span>
                       {(t.score_scope || "official") === "club_reference" && <span className="text-honor border border-honor/30 bg-honor/10 px-2 py-1 tls-type-label rounded-sm">Referenz</span>}
                       {t.penalty_seconds > 0 && <span className="text-warn tls-type-small">+{t.penalty_seconds}s</span>}
                       {t.is_invalid && <span className="text-warn tls-type-label">Ungültig</span>}
@@ -539,11 +539,11 @@ export default function AdminF1EditPage() {
                         })}
                         data-testid={`f1-edit-time-${t.id}`}
                         aria-label={`Zeit von ${t.user?.display_name || t.user?.username || "Fahrer"} bearbeiten`}
-                        className="p-1 text-white/40 hover:text-brand"
+                        className="p-1 text-quiet hover:text-brand"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => delTime(t)} data-testid={`f1-delete-time-${t.id}`} title="Zeit löschen" className="p-1 text-white/40 hover:text-live"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => delTime(t)} data-testid={`f1-delete-time-${t.id}`} title="Zeit löschen" className="p-1 text-quiet hover:text-live"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
                 ))}
@@ -566,7 +566,7 @@ export default function AdminF1EditPage() {
           <div ref={editTimeRef} role="dialog" aria-modal="true" aria-labelledby="f1-edit-time-title" className="bg-[#121212] border border-white/10 rounded-sm max-w-md w-full p-6 space-y-3" data-testid="f1-edit-time-dialog">
             <div className="flex items-center justify-between">
               <h3 id="f1-edit-time-title" className="tls-type-card">Zeit bearbeiten</h3>
-              <button type="button" onClick={() => setEditTime(null)} className="text-white/40 hover:text-white" aria-label="Schließen"><XIcon className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setEditTime(null)} className="text-quiet hover:text-white" aria-label="Schließen"><XIcon className="w-4 h-4" /></button>
             </div>
             <div className="tls-type-small text-white/60">Spieler: <span className="text-white">{editTime.user?.display_name || editTime.user?.username}</span></div>
             <label className="block">

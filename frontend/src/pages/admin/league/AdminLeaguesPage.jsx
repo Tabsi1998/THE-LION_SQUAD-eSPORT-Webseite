@@ -321,7 +321,7 @@ export default function AdminLeaguesPage() {
                       <span className={`shrink-0 rounded-sm px-2 py-0.5 tls-type-label ${season.visibility === "off" ? "bg-white/5 text-white/55" : "bg-brand/15 text-brand"}`}>
                         {VISIBILITY_SHORT[season.visibility] || "Unbekannt"}
                       </span>
-                      <ChevronRight className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />
+                      <ChevronRight className="w-4 h-4 shrink-0 text-quiet" aria-hidden="true" />
                     </Link>
                   </li>
                 ))}

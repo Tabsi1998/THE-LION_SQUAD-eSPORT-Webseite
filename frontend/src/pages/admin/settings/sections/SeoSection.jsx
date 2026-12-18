@@ -55,7 +55,7 @@ export function SeoSection({ brand, savingBrand, submittingIndexNow, indexNowRes
             {indexNowResult && (
               <div className={`mt-3 rounded-sm border px-3 py-2 ${indexNowResult.ok ? "border-ok/25 text-ok" : "border-warn/25 text-warn"}`}>
                 {indexNowResult.ok ? `${indexNowResult.submitted || 0} URLs gesendet` : indexNowResult.error}
-                {indexNowResult.submitted_at && <span className="text-white/35"> - {formatWhen(indexNowResult.submitted_at)}</span>}
+                {indexNowResult.submitted_at && <span className="text-quiet"> - {formatWhen(indexNowResult.submitted_at)}</span>}
               </div>
             )}
           </div>

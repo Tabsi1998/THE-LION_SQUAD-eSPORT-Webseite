@@ -80,7 +80,7 @@ export function MapImportSheet({ game, onClose, onDone }) {
             <ul className="space-y-1" data-testid="map-import-list">
               {candidates.map((row) => (
                 <li key={row.id} data-testid={`map-import-row-${row.id}`} className="flex items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-2.5 py-2 tls-type-small">
-                  <label className={`flex min-w-0 flex-1 items-center gap-2 ${row.exists ? "text-white/40" : "cursor-pointer text-white/85"}`}>
+                  <label className={`flex min-w-0 flex-1 items-center gap-2 ${row.exists ? "text-quiet" : "cursor-pointer text-white/85"}`}>
                     <input type="checkbox" disabled={row.exists} checked={picked.includes(row.id)} onChange={() => toggle(row.id)} className="accent-brand" aria-label={row.name} />
                     <span className="tls-wrap tls-wrap--title">{row.name}</span>
                   </label>

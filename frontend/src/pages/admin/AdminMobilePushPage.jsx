@@ -193,7 +193,7 @@ export default function AdminMobilePushPage() {
         <section className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
           <div className="p-3 border-b border-white/10">
             <label className="relative block">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-quiet" />
               <input
                 value={q}
                 onChange={(event) => setQ(event.target.value)}
@@ -212,7 +212,7 @@ export default function AdminMobilePushPage() {
                 className={`w-full p-4 text-left hover:bg-white/5 ${selected === user.id ? "bg-brand/10" : ""}`}
               >
                 <div className="flex items-start gap-3">
-                  <Smartphone className={`w-5 h-5 mt-0.5 ${user.has_enabled_token ? "text-brand" : "text-white/25"}`} />
+                  <Smartphone className={`w-5 h-5 mt-0.5 ${user.has_enabled_token ? "text-brand" : "text-quiet"}`} />
                   <div className="min-w-0 flex-1">
                     <div className="font-bold tls-wrap">{userLabel(user)}</div>
                     <div className="tls-type-small text-white/45 tls-wrap">
@@ -229,7 +229,7 @@ export default function AdminMobilePushPage() {
               </button>
             ))}
             {!users.length && (
-              <div className="p-8 text-center text-white/40">{loading ? "Lade Geräte …" : "Kein Konto mit angemeldetem Handy gefunden"}</div>
+              <div className="p-8 text-center text-quiet">{loading ? "Lade Geräte …" : "Kein Konto mit angemeldetem Handy gefunden"}</div>
             )}
           </div>
         </section>
@@ -317,7 +317,7 @@ export default function AdminMobilePushPage() {
                 </article>
               ))}
               {!activeTokens.length && (
-                <div className="text-center py-10 text-white/40">Auf keinem Handy dieser Person ist die App mit Push angemeldet</div>
+                <div className="text-center py-10 text-quiet">Auf keinem Handy dieser Person ist die App mit Push angemeldet</div>
               )}
             </div>
             <div className="hidden md:block tls-swipe pb-0">
@@ -351,7 +351,7 @@ export default function AdminMobilePushPage() {
                   ))}
                   {!activeTokens.length && (
                     <tr>
-                      <td colSpan="6" className="text-center py-10 text-white/40">Auf keinem Handy dieser Person ist die App mit Push angemeldet</td>
+                      <td colSpan="6" className="text-center py-10 text-quiet">Auf keinem Handy dieser Person ist die App mit Push angemeldet</td>
                     </tr>
                   )}
                 </tbody>

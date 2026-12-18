@@ -4,7 +4,8 @@ import { viennaDateTime } from "./vienna";
 // Co-Team in einer laufenden Staffel Liga N, Platz von N, Zone und nächstes Spiel. Der Server sortiert (beste Liga N oben) und
 // entscheidet, was der Betrachter sieht - im Profil `league_current`, auf der Teamseite `league` der Übersicht.
 
-export type LeagueBadgeInfo = { level?: number | null; nickname?: string | null; champion?: boolean };
+// ``name``: freier Name der Liga N (#2405), sonst „Liga N“.
+export type LeagueBadgeInfo = { level?: number | null; nickname?: string | null; name?: string | null; champion?: boolean };
 export type LeagueNextMatch = { opponent?: string | null; scheduled_at?: string | null; matchday?: number | null };
 export type LeagueCurrentRow = {
   registration_id: string;
@@ -39,7 +40,8 @@ export function badgeLabel(badge?: LeagueBadgeInfo | null): string {
   const level = validLevel(badge);
   if (!level) return "";
   const nickname = String(badge?.nickname || "").trim();
-  return nickname ? `Liga ${level} · ${nickname}` : `Liga ${level}`;
+  const base = String(badge?.name || "").trim() || `Liga ${level}`;
+  return nickname ? `${base} · ${nickname}` : base;
 }
 
 /** „Platz 3 von 8“ - einen Platz gibt es erst mit dem ersten gewerteten Spiel; vorher der Stand (Warteliste) bzw. die Teamzahl. */

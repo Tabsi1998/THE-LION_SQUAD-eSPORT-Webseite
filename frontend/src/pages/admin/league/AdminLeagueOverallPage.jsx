@@ -280,7 +280,7 @@ function Preview({ block, seasons, kind, testId }) {
               </td>
               {row.seasons.map((cell, at) => (
                 <td key={cell.season_id} title={cellText(cell, columns[at]?.name)}
-                  className={`hidden px-2 py-2 text-right sm:table-cell ${!cell.played ? "text-white/25" : cell.counted ? "text-white/80" : "text-white/35 line-through"}`}>
+                  className={`hidden px-2 py-2 text-right sm:table-cell ${!cell.played ? "text-quiet" : cell.counted ? "text-white/80" : "text-quiet line-through"}`}>
                   {cell.played ? (cell.exit ? "ausg." : cell.points) : "–"}
                 </td>
               ))}

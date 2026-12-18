@@ -41,6 +41,8 @@ from services.league_moment_rules import (
     MEMBER_VISIBLE, champions, division_done, entrant_of, fresh, member_visible, moment_key, ready, season_closed,
 )
 from services.log_safe import log_safe
+from services import league_division_name
+from services import league_badge
 
 logger = logging.getLogger("tls.league_moments")
 
@@ -79,8 +81,9 @@ def level_label(step: dict | None) -> str:
     if not isinstance(level, int):
         return "Liga"
     nickname = " ".join(str((step or {}).get("nickname") or "").split())
+    base = league_division_name.division_name(step)  # freier Name (#2405), sonst „Liga N“
     # Festes Leerzeichen vor dem Punkt (wie LeagueBadge): Bricht der Text um, dann hinter dem Punkt - er steht nie am Zeilenanfang.
-    return f"Liga {level} · {nickname}" if nickname else f"Liga {level}"
+    return f"{base} · {nickname}" if nickname else base
 
 
 def season_title(league: dict | None, season: dict | None) -> str:
@@ -90,7 +93,11 @@ def season_title(league: dict | None, season: dict | None) -> str:
 def _step(level, divisions: dict[int, dict]) -> dict:
     division = divisions.get(level) if isinstance(level, int) else None
     nickname = " ".join(str((division or {}).get("nickname") or "").split()) or None
-    return {"level": level if isinstance(level, int) else None, "nickname": nickname}
+    display_name = " ".join(str((division or {}).get("display_name") or "").split()) or None
+    step = {"level": level if isinstance(level, int) else None, "nickname": nickname}
+    if display_name:
+        step["display_name"] = display_name
+    return step
 
 
 def texts(doc: dict, title: str) -> dict:
@@ -206,7 +213,7 @@ async def confirmed_champions(db, season: dict) -> dict[str, dict]:
 
 async def _levels(db, season_id: str) -> dict[int, dict]:
     return {row["level"]: row for row in await db.league_divisions.find(
-        {"season_id": season_id}, {"_id": 0, "id": 1, "level": 1, "nickname": 1, "status": 1}).to_list(50)
+        {"season_id": season_id}, {"_id": 0, "id": 1, **league_division_name.NAME_FIELDS, "status": 1}).to_list(50)
         if row.get("status") != "archived" and isinstance(row.get("level"), int)}
 
 
@@ -569,10 +576,7 @@ def view(doc: dict, season: dict, league: dict, *, next_step: dict | None = None
         "from": {"level": before.get("level"), "nickname": before.get("nickname"), "label": level_label(before)},
         "to": {"level": to.get("level"), "nickname": to.get("nickname"), "label": level_label(to)},
         # Das Liga-Abzeichen (#1638) vor und nach dem Ausgang - Gold nur für den Meister.
-        "badge_from": {"level": before.get("level"), "nickname": before.get("nickname"), "champion": False}
-        if isinstance(before.get("level"), int) else None,
-        "badge_to": {"level": to.get("level"), "nickname": to.get("nickname"), "champion": doc.get("outcome") == "champion"}
-        if isinstance(to.get("level"), int) else None,
+        "badge_from": league_badge.badge(before), "badge_to": league_badge.badge(to, champion=doc.get("outcome") == "champion"),
         "via": doc.get("via"), "playoffs": bool(doc.get("playoffs")), "corrected": bool(doc.get("corrected_at")),
         "confirmed_at": doc.get("confirmed_at"), "texts": texts(doc, title), "next_step": next_step, "rewards": rewards or [],
     }

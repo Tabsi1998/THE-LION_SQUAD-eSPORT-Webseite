@@ -78,7 +78,7 @@ function Row({ shift, flash, showPending, onEdit, pause = false }) {
         </span>
       </span>
       {shift.hints?.length ? <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-label="mit Hinweis" /> : null}
-      <ChevronRight className="h-4 w-4 shrink-0 text-white/35" aria-hidden="true" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-quiet" aria-hidden="true" />
     </Glow>
   );
 }

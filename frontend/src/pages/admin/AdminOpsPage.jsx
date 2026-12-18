@@ -61,7 +61,7 @@ function ReachabilityStrip({ reachability }) {
       {Object.keys(REACH_LABELS).map((key) => (
         <span key={key} className={reachability.targets[key]?.state === "down" ? "text-warn font-bold" : ""}>{reachText(key, reachability.targets[key])}</span>
       ))}
-      <span className="text-white/40">geprüft {formatTime(reachability.checked_at)}</span>
+      <span className="text-quiet">geprüft {formatTime(reachability.checked_at)}</span>
     </div>
   );
 }
@@ -417,7 +417,7 @@ export default function AdminOpsPage() {
                 {(slow?.routes || []).map((row) => (
                   <tr key={`${row.method} ${row.route}`} className={`border-b border-white/5 ${row.upload ? "text-white/50" : ""}`} data-testid={`ops-slow-${row.method}-${row.route}`}>
                     <td className="p-3 font-mono tls-type-small">
-                      <span className="text-white/40 mr-2">{row.method}</span>{row.route}
+                      <span className="text-quiet mr-2">{row.method}</span>{row.route}
                       {row.upload ? <span className="ml-2 rounded-sm border border-brand/40 px-1.5 py-0.5 font-sans tls-type-label text-brand">Upload</span> : null}
                     </td>
                     <td className="p-3 text-right">{row.count}</td>
@@ -558,10 +558,10 @@ function ChecksTab({ checks, loading, running, onRun }) {
               <div key={day.day} className="border border-white/10 rounded-sm px-3 py-2 tls-type-small">
                 <div className="text-white/50">{day.day.slice(5)}</div>
                 <div>
-                  <span className={day.crit ? "text-[#FF6B61] font-bold" : "text-white/40"}>{day.crit} rot</span>
-                  <span className="text-white/30"> · </span>
-                  <span className={day.warn ? "text-[#FFD95A] font-bold" : "text-white/40"}>{day.warn} gelb</span>
-                  <span className="text-white/30"> · {day.runs} Läufe</span>
+                  <span className={day.crit ? "text-[#FF6B61] font-bold" : "text-quiet"}>{day.crit} rot</span>
+                  <span className="text-quiet"> · </span>
+                  <span className={day.warn ? "text-[#FFD95A] font-bold" : "text-quiet"}>{day.warn} gelb</span>
+                  <span className="text-quiet"> · {day.runs} Läufe</span>
                 </div>
               </div>
             ))}
