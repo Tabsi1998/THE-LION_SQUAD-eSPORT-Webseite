@@ -60,7 +60,7 @@ export default function AdminFeedbackPage() {
 
           {items.length === 0 ? (
             <div className="border border-white/10 bg-[#121212] rounded-sm p-8 text-center" data-testid="feedback-overview-empty">
-              <MessageSquareText className="w-8 h-8 text-white/20 mx-auto mb-2" aria-hidden="true" />
+              <MessageSquareText className="w-8 h-8 text-quiet mx-auto mb-2" aria-hidden="true" />
               <p className="tls-type-small text-white/50">Noch keine Rückmeldungen. Gefragt wird am Tag nach einem Turnier oder Event.</p>
             </div>
           ) : (

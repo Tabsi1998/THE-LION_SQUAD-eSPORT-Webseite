@@ -9,7 +9,7 @@ import { LazyImg } from "@/components/tls/LazyImg";
 // freigegebene Bilder, das Titelbild zuerst. Was erlaubt ist, entscheidet der Server - die Seite zeigt seine Texte.
 
 const BASE = "/admin/shop/products";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const SMALL_BTN = "tls-btn min-h-9 px-3 tls-type-label rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 const STATE_TONES = {
   ok: "border-ok/50 text-ok",

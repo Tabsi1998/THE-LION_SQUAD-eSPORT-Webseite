@@ -128,7 +128,7 @@ export default function AdminClubYearPage() {
                     <input type="checkbox" id={`vj-${row.key}`} checked={!hidden.has(row.key)} onChange={(e) => update({ hidden: toggleHidden(settings.hidden, row.key, e.target.checked, order) })}
                       className="shrink-0 accent-brand" data-testid={`vereinsjahr-key-${row.key}`} />
                     <label htmlFor={`vj-${row.key}`} className="min-w-0 flex-1 tls-type-small text-white/85 tls-wrap">{row.label}</label>
-                    {!row.available && <span className="tls-type-label text-white/40" data-testid={`vereinsjahr-empty-${row.key}`}>keine Daten</span>}
+                    {!row.available && <span className="tls-type-label text-quiet" data-testid={`vereinsjahr-empty-${row.key}`}>keine Daten</span>}
                   </li>
                 ))}
               </ul>
@@ -139,7 +139,7 @@ export default function AdminClubYearPage() {
               <label className="tls-type-label text-white/55 flex flex-col gap-1">Eigener Text am Anfang (Absätze mit Zeilenumbruch)
                 <textarea value={settings.intro} maxLength={INTRO_MAX} rows={4} onChange={(e) => update({ intro: e.target.value })} className={`${FIELD} tls-type-small`} data-testid="vereinsjahr-intro" />
               </label>
-              <div className="tls-type-small text-white/40 mt-1 text-right tabular-nums">{settings.intro.length} / {INTRO_MAX}</div>
+              <div className="tls-type-small text-quiet mt-1 text-right tabular-nums">{settings.intro.length} / {INTRO_MAX}</div>
             </section>
 
             <section data-testid="vereinsjahr-public">

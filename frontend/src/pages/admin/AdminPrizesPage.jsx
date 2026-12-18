@@ -215,7 +215,7 @@ export default function AdminPrizesPage() {
             onClick={() => updateFilterParams({ source: sourceFilter === value ? "" : value })}
             className={`rounded-sm border px-3 py-2 tls-type-label ${sourceFilter === value ? "border-brand bg-brand/10 text-brand" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/20"}`}
           >
-            {label} <span className="text-white/40">({count})</span>
+            {label} <span className="text-quiet">({count})</span>
           </button>
         ))}
       </div>
@@ -236,7 +236,7 @@ export default function AdminPrizesPage() {
 
       <div className="mb-4 grid md:grid-cols-[minmax(0,1fr)_260px] gap-3">
         <label className="relative block">
-          <Search className="w-4 h-4 text-white/35 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-quiet absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={query}
             onChange={(e) => updateFilterParams({ q: e.target.value })}
@@ -254,10 +254,10 @@ export default function AdminPrizesPage() {
       <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
         <div className="md:hidden divide-y divide-white/5">
           {loading ? (
-            <div className="text-center py-8 text-white/40">Lade...</div>
+            <div className="text-center py-8 text-quiet">Lade...</div>
           ) : items.length === 0 ? (
             <div className="text-center py-12 px-4">
-              <Award className="w-10 h-10 text-white/30 mx-auto mb-2" />
+              <Award className="w-10 h-10 text-quiet mx-auto mb-2" />
               <p className="text-white/50">{allItems.length ? "Keine Gewinne für diesen Filter." : "Noch keine Abhol-Einträge erfasst."}</p>
               <p className="tls-type-small text-quiet mt-1">Preise werden nach veröffentlichten Ergebnissen oder über "Gewinne neu erzeugen" zu Abhol-Einträgen.</p>
             </div>
@@ -284,7 +284,7 @@ export default function AdminPrizesPage() {
                 <tr><td colSpan="7" className="p-3"><SkeletonLines lines={4} label="Lade Gewinne" /></td></tr>
               ) : items.length === 0 ? (
                 <tr><td colSpan="7" className="text-center py-12">
-                  <Award className="w-10 h-10 text-white/30 mx-auto mb-2" />
+                  <Award className="w-10 h-10 text-quiet mx-auto mb-2" />
                   <p className="text-white/50">{allItems.length ? "Keine Gewinne für diesen Filter." : "Noch keine Gewinne erfasst."}</p>
                   <p className="tls-type-small text-quiet mt-1">Gewinne werden automatisch erstellt, sobald Ergebnisse veröffentlicht werden.</p>
                 </td></tr>
