@@ -370,7 +370,7 @@ export function TeamsPanel() {
                       {squad.league_requirement ? <SquadEligibilityPanel teamId={activeId} squad={squad} /> : null}
                     </div>
                   ))}
-                  {squads.length === 0 && <div className="sm:col-span-2 text-center py-10 text-white/35 border border-dashed border-white/10 rounded-sm">Noch keine Co-Teams für dieses Team.</div>}
+                  {squads.length === 0 && <div className="sm:col-span-2 text-center py-10 text-quiet border border-dashed border-white/10 rounded-sm">Noch keine Co-Teams für dieses Team.</div>}
                 </div>
               </>
             )}

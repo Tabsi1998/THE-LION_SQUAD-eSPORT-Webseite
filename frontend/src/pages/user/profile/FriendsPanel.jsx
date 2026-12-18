@@ -185,7 +185,7 @@ export function FriendsPanel({ onChanged }) {
             <h2 className="tls-type-section">Freunde</h2>
             <p className="tls-type-body text-white/55 mt-1">Suche einen Spieler und schicke die Anfrage direkt hier. In der Privatsphäre kannst du Nachrichten auf Freunde beschränken.</p>
             <div className="relative mt-4">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -229,7 +229,7 @@ export function FriendsPanel({ onChanged }) {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-white/40 font-display tracking-widest">LADE FREUNDE ...</div>
+        <div className="text-center py-16 text-quiet font-display tracking-widest">LADE FREUNDE ...</div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
           <div className="order-1 lg:col-start-1">

@@ -119,7 +119,7 @@ export function GoogleAuthButton({
         </div>
       )}
       {consentMissing ? (
-        <button type="button" disabled className="w-full py-3 rounded-sm bg-white/10 text-white/40 font-bold" data-testid="google-auth-button">
+        <button type="button" disabled className="w-full py-3 rounded-sm bg-white/10 text-quiet font-bold" data-testid="google-auth-button">
           Erst Datenschutz und Nutzungsbedingungen akzeptieren
         </button>
       ) : (

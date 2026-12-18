@@ -361,7 +361,7 @@ export function OnboardingTour({ onClose, returnTo = null }) {
               <ol className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 tls-type-small text-white/85">
                 {step.path.map((part, at) => (
                   <li key={part} className="inline-flex items-center gap-1">
-                    {at > 0 ? <span aria-hidden="true" className="text-white/35">›</span> : null}
+                    {at > 0 ? <span aria-hidden="true" className="text-quiet">›</span> : null}
                     <span className="tls-tour__crumb">{part}</span>
                   </li>
                 ))}

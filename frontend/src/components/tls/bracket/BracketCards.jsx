@@ -205,7 +205,7 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
   const isMine = Boolean(mine) && regId === mine;
   const pop = state.pop.has(match.id);
   const blink = walkover && isWinner && state.blink.has(match.id);
-  const nameTone = out ? "text-quiet line-through" : podium?.text || (isWinner ? "text-white font-semibold" : isLoser ? "text-quiet" : qualified ? "text-white font-semibold" : label ? "text-white/85" : pending ? "text-muted-text italic" : "text-white/25");
+  const nameTone = out ? "text-quiet line-through" : podium?.text || (isWinner ? "text-white font-semibold" : isLoser ? "text-quiet" : qualified ? "text-white font-semibold" : label ? "text-white/85" : pending ? "text-muted-text italic" : "text-quiet");
   const seed = slot?.seed || reg?.seed || null;
   // Setzplatz-Auslosung: die Namen kommen nacheinander herein. Gemischte Runde (mit Herkunft): der Name fährt.
   const draw = rowMotion?.type === "draw" && !rowMotion.from;

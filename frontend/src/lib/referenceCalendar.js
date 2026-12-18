@@ -21,7 +21,7 @@ export const STATE_TONES = {
   planned: "border-white/15 text-white/60",
   today: "border-brand/60 text-brand bg-brand/10",
   missing: "border-warn/50 text-warn bg-warn/10",
-  cancelled: "border-white/10 text-white/40 line-through",
+  cancelled: "border-white/10 text-quiet line-through",
   postponed: "border-violet-400/40 text-violet-300",
   scored: "border-ok/40 text-ok",
 };

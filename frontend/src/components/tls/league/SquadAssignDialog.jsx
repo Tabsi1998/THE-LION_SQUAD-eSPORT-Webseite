@@ -182,7 +182,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                       aria-label="Team suchen"
                       placeholder="Team suchen"
                       data-testid="squad-assign-search"
-                      className="mb-1 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+                      className="mb-1 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
                     />
                   ) : null}
                   {shownTeams.map((row) => {
@@ -245,7 +245,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                   <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
                     placeholder="z. B. Absprache mit dem Team, Liga 1 ist voll" data-testid="squad-assign-deviation"
                     aria-describedby={`squad-assign-rule-${squad.id}`}
-                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none" />
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none" />
                   <span className="mt-1 block tls-type-small text-white/45">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
                 </label>
               ) : null}

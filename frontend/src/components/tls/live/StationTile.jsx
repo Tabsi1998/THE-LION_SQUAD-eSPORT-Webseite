@@ -178,7 +178,7 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
 
       {after ? (
         <div className="mt-2 tls-type-small text-white/50 [overflow-wrap:anywhere]" data-testid={`live-after-${station.id}`}>
-          <span className="font-bold uppercase tracking-wider text-white/40">Danach</span> · {queueWhat(after)} · {stationWho(after)}{when(after) ? ` · ${when(after)}` : ""}
+          <span className="font-bold uppercase tracking-wider text-quiet">Danach</span> · {queueWhat(after)} · {stationWho(after)}{when(after) ? ` · ${when(after)}` : ""}
         </div>
       ) : null}
 

@@ -142,7 +142,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
   if (error && !board) {
     return <div className="mt-5 rounded-sm border border-white/10 bg-surface-1 p-6 text-center text-white/60" data-testid="lead-checkin-error">{error}</div>;
   }
-  if (!board) return <div className="py-10 text-center text-white/40">Wird geladen …</div>;
+  if (!board) return <div className="py-10 text-center text-quiet">Wird geladen …</div>;
 
   return (
     <div className="mt-5" data-testid="lead-checkin">
@@ -150,7 +150,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
 
       <label className="relative mt-4 block">
         <span className="sr-only">Suchen</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" aria-hidden="true" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" aria-hidden="true" />
         {/* 16 px Schrift: sonst zoomt das iPhone beim Antippen in die Seite. */}
         <input
           type="search"
@@ -159,7 +159,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
           enterKeyHint="search"
           autoComplete="off"
           placeholder={board.team_mode ? "Team, Kürzel oder Mitglied suchen" : "Name oder Spielname suchen"}
-          className="min-h-[48px] w-full rounded-sm border border-white/10 bg-surface-0 py-3 pl-10 pr-3 text-base text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+          className="min-h-[48px] w-full rounded-sm border border-white/10 bg-surface-0 py-3 pl-10 pr-3 text-base text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
           data-testid="lead-checkin-search"
         />
       </label>
