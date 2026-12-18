@@ -10,6 +10,7 @@ import { REST_MS, createRest, endReaction, startReaction } from "../cardLift";
 import { useCardSignal } from "../useCardSignal";
 import { SHAKE, shakeDuration, shakeFlakes } from "./shake";
 import { TRACK_MIN_RUN, TRACK_REST_MS, TRACK_STEP_MS, dentsAt, markTracks, trackSteps, tracksDuration, tracksToday } from "./tracks";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Schneehauben (S7, #638; W3, #729): still auf den Oberkanten von Karten, Rahmen und der Fußzeile im Fenster - je
 // Kante eine eigene Kontur und ein eigenes Wachstum aus dem Jahres-Seed, nur auf freien Stücken (nie über Abzeichen,
@@ -113,12 +114,11 @@ function useSnowTracks(caps, enabled, level) {
   }, [walk]);
   // Beim Verlassen mitten in der Spur gibt sie ihren Platz im Bewegungsbudget frei - mit der aktuellen Spur, nicht der
   // vom ersten Aufbau (die war noch leer, der Platz blieb bisher belegt; #937).
-  const walkRef = useRef(walk);
-  walkRef.current = walk;
+  const walkRef = useLatestRef(walk);
   useEffect(() => () => {
     const current = walkRef.current;
     if (current?.token && !current.done) releaseMotion(current.token);
-  }, []);
+  }, [walkRef]);
   if (!walk || walk.done) return null;
   return { key: walk.key, run: walk.run, dents: dentsAt(walk.steps, elapsed) };
 }
@@ -264,7 +264,7 @@ function useSnowShake(capsRef, level, enabled) {
   const [phases, setPhases] = useState({});
   const [bursts, setBursts] = useState([]);
   const restRef = useRef(null);
-  if (!restRef.current) restRef.current = createRest(REST_MS.big);
+  if (restRef.current === null) restRef.current = createRest(REST_MS.big);
   const timers = useRef(new Set());
   const tokens = useRef(new Set());
   const later = (fn, ms) => {

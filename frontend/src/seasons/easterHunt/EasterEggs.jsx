@@ -321,7 +321,7 @@ export function EasterEggs({ season }) {
   const [tumbled, setTumbled] = useState({});
   const tumbledRef = useRef(new Set());
   const tumbleRest = useRef(null);
-  if (!tumbleRest.current) tumbleRest.current = createRest(REST_MS.small);
+  if (tumbleRest.current === null) tumbleRest.current = createRest(REST_MS.small);
   const tumbleBusy = useRef(false);
   useCardSignal((detail) => {
     if (detail.type !== "lift" || reduced) return;

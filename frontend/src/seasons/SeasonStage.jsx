@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { pageClass } from "./intensity";
 import { useDecoPaused } from "./decoPause";
+import { useHeld } from "@/hooks/useHeld";
 import { readPreviewToken } from "./preview";
 import { useSeason } from "./SeasonContext";
 import { SEASON_MODULES, hasModule } from "./registry";
@@ -168,19 +169,15 @@ export function SeasonStage() {
 
   // Die Ebenen leben, bis sich Saison, Stärke, Phase oder Seite ändert - nicht bei jeder Antwort des Servers,
   // sonst finge das Netz alle zehn Minuten neu an zu wachsen. Das Wetter holen sie sich über das Ereignis.
-  const mountedRef = useRef(mounted);
-  mountedRef.current = mounted;
-  const weatherRef = useRef(weather);
-  weatherRef.current = weather;
+  // useHeld statt useMemo: Saisons und Wetter gelten mit dem Stand beim Neuaufbau, ohne ihn auszulösen (#3188).
   const mountedSignature = mounted.map((season) => `${season.key}:${season.effective}:${season.phase}`).join(",");
-  const skyLayers = useMemo(
-    () => mountedRef.current.flatMap((season) => {
+  const skyLayers = useHeld(
+    [mountedSignature, modules, reducedMotion, location.pathname, preview],
+    () => mounted.flatMap((season) => {
       const factory = modules[season.key].skyLayers;
       const budget = budgetFor(season.effective);
-      return factory && budget > 0 ? factory({ season, budget, reducedMotion, weather: weatherRef.current, preview }) : [];
+      return factory && budget > 0 ? factory({ season, budget, reducedMotion, weather, preview }) : [];
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Saison, Stärke, Phase und Seite steuern den Neuaufbau (siehe oben)
-    [mountedSignature, modules, reducedMotion, location.pathname, preview],
   );
   useLayerDisposal(skyLayers);
 

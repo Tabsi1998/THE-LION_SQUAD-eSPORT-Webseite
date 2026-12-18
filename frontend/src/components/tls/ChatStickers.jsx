@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Search, Sticker as StickerIcon, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { searchStickers, stickerSrc } from "@/lib/stickers";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Ein Katalog für alle Chats der Seite. Beim Öffnen wird er trotzdem neu
 // geholt, damit ein frisch angelegtes Paket ohne Neuladen erscheint.
@@ -30,8 +31,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [activePackId, setActivePackId] = useState(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const closeRef = useLatestRef(onClose);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -54,7 +54,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
       cancelled = true;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [closeRef, open]);
 
   if (!open) return null;
 

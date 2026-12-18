@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { ADMIN_AREAS, MFA_AREAS, adminHome, hasArea, hasLeagueStaff, hasSeriesCaptain, isAnyAdmin, leadWithoutSecondFactor, mfaSetupPath, needsSecondFactor } from "@/lib/permissions";
@@ -27,10 +27,9 @@ export function ProtectedRoute({ children, requireArea = null, requireAdmin = fa
   const { user, signOutTo } = useAuth();
   const loc = useLocation();
   // War diese Seite schon mit Konto offen? Dann ist ein leeres Konto ein Abmelden auf dieser Seite (#2390).
-  const shownWithUser = useRef(false);
-  useEffect(() => {
-    if (user) shownWithUser.current = true;
-  }, [user]);
+  // Ob diese Seite schon mit Konto stand - als State, weil das Rendern es liest (#3188).
+  const [shownWithUser, setShownWithUser] = useState(false);
+  if (user && !shownWithUser) setShownWithUser(true);
   const wantedAreas = requireArea ? [requireArea].flat() : requireClubAdmin ? ["system"] : requireAdmin ? ADMIN_AREAS : [];
   if (user === undefined) {
     return (
@@ -42,7 +41,7 @@ export function ProtectedRoute({ children, requireArea = null, requireAdmin = fa
   // Gewollt abgemeldet (Abmelden, „Konto löschen“, neues Passwort; #2390): dorthin, wohin das Abmelden führt. Der Weg
   // dorthin ist ein Übergang und kommt erst nach dem leeren Konto an - ohne das leitete diese Seite vorher zur Anmeldung.
   // Wer später abgemeldet eine geschützte Seite öffnet, kommt wie immer zur Anmeldung.
-  if (!user && signOutTo && shownWithUser.current) return <Navigate to={signOutTo} replace />;
+  if (!user && signOutTo && shownWithUser) return <Navigate to={signOutTo} replace />;
   // Das ganze Ziel mit Reiter und Anker (#2059): /einstellungen/rechnungen?tab=gewinne kommt nach dem Login wieder dort an.
   // safeNextPath (lib/returnPath.js) lässt beim Login nur Pfade dieser Website durch.
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(`${loc.pathname}${loc.search}${loc.hash}`)}`} replace />;

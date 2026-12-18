@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useLatestRef } from "./useLatestRef";
 
 const FOCUSABLE = [
   "a[href]",
@@ -158,8 +159,7 @@ function popOverlay(entry) {
  */
 export function useModalBehavior(active, onDismiss, { focusContainer = false } = {}) {
   const containerRef = useRef(null);
-  const dismissRef = useRef(onDismiss);
-  dismissRef.current = onDismiss;
+  const dismissRef = useLatestRef(onDismiss);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -217,7 +217,7 @@ export function useModalBehavior(active, onDismiss, { focusContainer = false } =
       const movedOnPurpose = current && current !== document.body && !container?.contains(current);
       if (!movedOnPurpose) entry.returnTo?.focus?.();
     };
-  }, [active, focusContainer]);
+  }, [active, dismissRef, focusContainer]);
 
   return containerRef;
 }

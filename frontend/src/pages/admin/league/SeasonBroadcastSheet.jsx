@@ -25,7 +25,7 @@ const POLL_LIMIT_MS = 2 * 60 * 1000;
 export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent }) {
   const confirm = useConfirm();
   const saved = useMemo(() => recallBroadcast(seasonId), [seasonId]);
-  const requestId = useRef(saved?.request_id || newRequestId());
+  const [requestId, setRequestId] = useState(() => saved?.request_id || newRequestId());
   // Schon beim Nachfragen gesperrt: Ein Doppelklick öffnet keine zweite Rückfrage und schickt nicht zweimal.
   const busy = useRef(false);
   const [audience, setAudience] = useState(saved?.audience || "captains");
@@ -38,7 +38,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(null);
   const options = useMemo(() => scopeOptions(divisions), [divisions]);
-  const statusUrl = `/admin/leagues/seasons/${seasonId}/broadcast/${requestId.current}`;
+  const statusUrl = `/admin/leagues/seasons/${seasonId}/broadcast/${requestId}`;
 
   const finish = useCallback((data) => {
     forgetBroadcast(seasonId);
@@ -57,7 +57,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
       if (data.state === "sending" || data.state === "interrupted") setProgress({ ...data, started: Date.now() });
       else if (data.state === "sent" || data.state === "failed") {
         forgetBroadcast(seasonId);
-        requestId.current = newRequestId();
+        setRequestId(newRequestId());
         setTitle("");
         setText("");
       }
@@ -97,8 +97,8 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
   }, [seasonId, audience, scope]);
 
   const post = async () => {
-    const body = { request_id: requestId.current, title: title.trim(), text: text.trim(), audience, mail, ...splitScope(scope) };
-    rememberBroadcast(seasonId, { request_id: requestId.current, title, text, audience, scope, mail });
+    const body = { request_id: requestId, title: title.trim(), text: text.trim(), audience, mail, ...splitScope(scope) };
+    rememberBroadcast(seasonId, { request_id: requestId, title, text, audience, scope, mail });
     const { data } = await api.post(`/admin/leagues/seasons/${seasonId}/broadcast`, body);
     if (data.state === "sending" || data.state === "interrupted") setProgress({ ...data, started: Date.now() });
     else finish(data);

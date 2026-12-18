@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { changedKeys, countdownTickMs, formatCountdown, movedKeys } from "@/lib/liveChanges";
+import { useLatestRef } from "./useLatestRef";
 
 // Dynamik-Block (#224, #225, #226): sichtbar machen, was der Änderungsstrom still nachlädt.
 // Alles endlich (nichts läuft dauerhaft) und mit „Bewegung reduzieren“ des Systems ohne Bewegung.
@@ -30,8 +31,7 @@ export function useChangedKeys(items, keyOf, signatureOf, { holdMs = 6000 } = {}
   const previous = useRef(null);
   // Die Schlüssel-Funktionen kommen oft frisch je Darstellung; nur ein neuer Stand löst den Vergleich aus, gerechnet wird
   // mit den aktuellen (#937).
-  const fns = useRef({ keyOf, signatureOf });
-  fns.current = { keyOf, signatureOf };
+  const fns = useLatestRef({ keyOf, signatureOf });
   const [changed, setChanged] = useState(() => new Set());
   const timers = useRef(new Map());
 
@@ -54,7 +54,7 @@ export function useChangedKeys(items, keyOf, signatureOf, { holdMs = 6000 } = {}
         });
       }, holdMs));
     }
-  }, [items, holdMs]);
+  }, [items, holdMs, fns]);
 
   useEffect(() => () => {
     for (const timer of timers.current.values()) clearTimeout(timer);
@@ -72,8 +72,7 @@ export function useFlipRows(items, keyOf, { durationMs = 450 } = {}) {
   const lastRects = useRef(new Map());
   const previous = useRef(null);
   const reduced = useReducedMotion();
-  const keyOfRef = useRef(keyOf);
-  keyOfRef.current = keyOf;
+  const keyOfRef = useLatestRef(keyOf);
 
   const register = useMemo(() => (key) => (node) => {
     if (node) nodes.current.set(key, node);
@@ -97,7 +96,7 @@ export function useFlipRows(items, keyOf, { durationMs = 450 } = {}) {
     }
     lastRects.current = new Map();
     for (const [key, node] of nodes.current) lastRects.current.set(key, node.getBoundingClientRect());
-  }, [items, reduced, durationMs]);
+  }, [items, reduced, durationMs, keyOfRef]);
 
   return register;
 }

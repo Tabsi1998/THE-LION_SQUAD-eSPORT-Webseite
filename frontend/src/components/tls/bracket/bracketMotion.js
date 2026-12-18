@@ -83,7 +83,8 @@ export function withDrawOrigins(events, matches) {
 export function useBracketMotion(matches, { quiet = false } = {}) {
   const previous = useRef(null);
   const seen = useRef(new Set());
-  const played = useRef(new Set());
+  // Fester Set für die ganze Lebenszeit; gefüllt wird er nur in Effekten (useRowFlight).
+  const [played] = useState(() => new Set());
   const stamp = useRef(0);
   const [state, setState] = useState(EMPTY);
 
@@ -112,7 +113,7 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
 
   useEffect(() => () => finishFlights(), []);
 
-  return { state, played: played.current };
+  return { state, played };
 }
 
 function makeGhost(toEl, a, b) {

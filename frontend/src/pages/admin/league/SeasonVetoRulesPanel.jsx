@@ -82,7 +82,9 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
   const [proposing, setProposing] = useState(false);
   const [error, setError] = useState("");
   // Der zuletzt vom Server gelesene Stand als Formular - weicht das Formular davon ab, hat die Leitung noch Ungespeichertes.
+  // Der Ref dient dem Laden (vergleicht mit dem Stand davor), der State der Anzeige - beim Rendern liest niemand den Ref (#3188).
   const loaded = useRef(null);
+  const [loadedForm, setLoadedForm] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -91,6 +93,7 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
       const fresh = toForm(data.veto_rules, data.defaults);
       const before = loaded.current;
       loaded.current = fresh;
+      setLoadedForm(fresh);
       setState(data);
       // Modi, Pool, Best of und Modusfolge kommen immer neu; eigene, noch nicht gespeicherte Schritte bleiben stehen.
       setForm((current) => (!current || !before || JSON.stringify(current) === JSON.stringify(before) ? fresh : current));
@@ -116,6 +119,7 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
       const { data } = await api.put(`/admin/leagues/seasons/${seasonId}/veto-rules`, vetoRulesPayload(form));
       const fresh = toForm(data.veto_rules, data.defaults);
       loaded.current = fresh;
+      setLoadedForm(fresh);
       setState(data);
       setForm(fresh);
       toast.success(data.staffeln_updated ? `Veto gespeichert – gilt jetzt in ${data.staffeln_updated} Staffel${data.staffeln_updated === 1 ? "" : "n"}.` : "Veto gespeichert.");
@@ -143,7 +147,7 @@ export function SeasonVetoRulesPanel({ seasonId, version = "" }) {
   // Die Sätze des Servers gelten dem gespeicherten Stand. Weicht das Formular davon ab (etwa nach „Vorschlag“), gehören sie nicht mehr
   // zu dem, was hier steht - dann stehen sie gekennzeichnet als „Gespeicherter Stand“ darunter, bis gespeichert ist (#2528).
   const serverProblems = (state?.problems || []).filter((text) => !problems.includes(text));
-  const edited = Boolean(loaded.current) && JSON.stringify(form) !== JSON.stringify(loaded.current);
+  const edited = Boolean(loadedForm) && JSON.stringify(form) !== JSON.stringify(loadedForm);
   const formProblems = edited ? problems : [...problems, ...serverProblems];
   const savedProblems = edited && state?.veto_rules?.enabled ? serverProblems : [];
   const bestOf = state?.best_of || 1;

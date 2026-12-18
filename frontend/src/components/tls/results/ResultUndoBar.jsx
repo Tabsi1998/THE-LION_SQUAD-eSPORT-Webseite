@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { UNDO_SECONDS } from "@/lib/resultEntry";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // „Rückgängig“ nach dem Speichern (#1156): 10 Sekunden lang unten eine Leiste mit dem Satz und dem Knopf. Der Server
 // hält das Ergebnis so lange zurück; danach rückt der Baum weiter und die Seite lädt neu.
@@ -10,8 +11,7 @@ import { UNDO_SECONDS } from "@/lib/resultEntry";
 export function useResultUndo({ onDone } = {}) {
   const [pending, setPending] = useState(null);
   const [now, setNow] = useState(() => Date.now());
-  const doneRef = useRef(onDone);
-  doneRef.current = onDone;
+  const doneRef = useLatestRef(onDone);
 
   useEffect(() => {
     if (!pending) return undefined;
@@ -25,13 +25,13 @@ export function useResultUndo({ onDone } = {}) {
     // Der Server veröffentlicht kurz nach Ablauf - dann neu laden, damit Baum und Liste stimmen.
     const reload = setTimeout(() => doneRef.current?.(), 2500);
     return () => clearTimeout(reload);
-  }, [now, pending]);
+  }, [doneRef, now, pending]);
 
   const start = useCallback(({ matchId, hold, sentence, conflictReason = null }) => {
     setNow(Date.now());
     setPending({ matchId, holdId: hold?.id || null, sentence, conflictReason, until: Date.now() + UNDO_SECONDS * 1000 });
     doneRef.current?.();
-  }, []);
+  }, [doneRef]);
 
   const undo = useCallback(async () => {
     if (!pending) return;
@@ -44,7 +44,7 @@ export function useResultUndo({ onDone } = {}) {
       toast.error(formatApiError(err.response?.data?.detail) || "Rückgängig ging nicht.");
     }
     doneRef.current?.();
-  }, [pending]);
+  }, [doneRef, pending]);
 
   const secondsLeft = pending ? Math.max(0, Math.ceil((pending.until - now) / 1000)) : 0;
   return { pending, secondsLeft, start, undo };

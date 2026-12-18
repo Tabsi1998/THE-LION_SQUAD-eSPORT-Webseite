@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { usePublicSiteSettings } from "@/hooks/usePublicSiteSettings";
 import { toast } from "sonner";
 import { safeNextPath } from "@/lib/returnPath";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 const GOOGLE_SCRIPT_ID = "google-identity-services";
 
@@ -41,8 +42,7 @@ export function GoogleAuthButton({
   const settings = usePublicSiteSettings();
   const { googleAuthenticate, googleLink, googleProcessing, setMfaTicket } = useAuth();
   // Der Haken „Angemeldet bleiben“ darf den Google-Knopf nicht neu aufbauen (#348).
-  const rememberRef = useRef(remember);
-  rememberRef.current = remember;
+  const rememberRef = useLatestRef(remember);
   const navigate = useNavigate();
   const buttonRef = useRef(null);
   const [loadError, setLoadError] = useState("");
@@ -106,7 +106,7 @@ export function GoogleAuthButton({
       })
       .catch((error) => active && setLoadError(error.message));
     return () => { active = false; };
-  }, [acceptPrivacy, acceptTerms, consentMissing, enabled, googleAuthenticate, googleLink, intent, isLinking, isRegistration, navigate, newsletterConsent, onSuccess, returnPath, settings.google_client_id, setMfaTicket]);
+  }, [acceptPrivacy, acceptTerms, consentMissing, enabled, googleAuthenticate, googleLink, intent, isLinking, isRegistration, navigate, newsletterConsent, onSuccess, returnPath, settings.google_client_id, setMfaTicket, rememberRef]);
 
   if (!enabled) return null;
   return (

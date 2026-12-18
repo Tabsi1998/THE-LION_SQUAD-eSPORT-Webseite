@@ -3,6 +3,7 @@ import { api, formatApiError } from "@/lib/api";
 import { checkImageFile, imageFromClipboard, imageHeader, isUncertain, openImageItems, uncertainText } from "@/lib/resultImage";
 import { toast } from "sonner";
 import { Check, Maximize2, Minimize2, ScanText, Undo2, X } from "lucide-react";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Ergebnis-Bild auslesen (#1756) im Ergebnis-Blatt: Knopf „Bild auslesen“ (am Handy Datei oder Kamera), Strg+V mit einem
 // Bild in der Zwischenablage, der Lesestand mit dem Bild und danach die Übersicht „Aus dem Bild gelesen“. Die Zeilen
@@ -27,8 +28,7 @@ export function useResultImage({ base, onRead, paste = true, query = "" }) {
   const [result, setResult] = useState(null);
   const [picture, setPicture] = useState(null);
   const busyRef = useRef(false);
-  const onReadRef = useRef(onRead);
-  onReadRef.current = onRead;
+  const onReadRef = useLatestRef(onRead);
 
   useEffect(() => {
     if (!base) return undefined; // ohne Pfad kein Auslesen
@@ -63,7 +63,7 @@ export function useResultImage({ base, onRead, paste = true, query = "" }) {
       busyRef.current = false;
       setBusy(false);
     }
-  }, [base, info, query]);
+  }, [base, info, onReadRef, query]);
 
   const available = Boolean(info?.available);
   useEffect(() => {

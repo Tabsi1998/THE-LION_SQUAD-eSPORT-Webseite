@@ -5,6 +5,7 @@ import { TEXT_LIKE } from "../anchors";
 import { blocksPoint } from "../glyphs";
 import { HEAD_FALLBACK, crownTop, headTop } from "./head";
 import "./mascot.css";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Etwas auf dem Kopf des Löwen (gemeinsam für Partyhut #746 und Hasenohren #645): im Kopf der Seite auf dem Löwen
 // im Schriftzug (das Stück hängt in der Kopfzeile selbst - es klebt mit ihr oben, und Dialoge und Menüs liegen
@@ -67,8 +68,7 @@ export function hatRoom(doc, x, y, anchor = null, extra = "") {
 export function useImageSpot(selector, measure, deps) {
   const [spot, setSpot] = useState(null);
   // Suchen und Messen mit dem aktuellen Stand des Aufrufers - auch beim Nachmessen nach Laden oder neuer Größe (#937).
-  const latest = useRef({ selector, measure });
-  latest.current = { selector, measure };
+  const latest = useLatestRef({ selector, measure });
   useEffect(() => {
     if (typeof document === "undefined") return undefined;
     let image = null;
