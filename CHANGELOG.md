@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.167.2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.167.1...v1.167.2) (2026-12-18)
+
+
+### Fehlerbehebungen
+
+* Leise Texte der übrigen Admin-Seiten auf AA-Kontrast (Teil 5 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) ([#3233](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3233)) ([f960253](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9602530ed4e7fc428cee972d0baa0f0c6038b64))
+
 ## 1.167.1 (18.12.2026)
 
 ### Fehlerbehebungen
