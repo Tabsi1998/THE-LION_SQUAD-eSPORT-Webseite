@@ -21,7 +21,7 @@ export const QUICK_LINKS = [
 
 // Taste wie in der Bilder-Übernahme (ResultImageImport).
 const KBD = "px-1 py-px rounded-[3px] border border-white/15 bg-white/5 font-sans tls-type-small text-white/60";
-export const SEARCH_INPUT_CLASS = "min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35";
+export const SEARCH_INPUT_CLASS = "min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-quiet";
 export const SEARCH_PLACEHOLDER = "Seiten, Turniere, News, Spieler suchen";
 
 /** Tippt jemand gerade in ein Feld? Dann gehören `/` und Strg+K dem Feld (#1237) - im Text-Editor ist Strg+K ein Link. */
@@ -100,7 +100,7 @@ export function SearchFrame({ panelRef, onClose, input, shortcut, busy = false, 
         </div>
         <div className="overflow-y-auto overscroll-contain p-3">{children}</div>
         {/* Am PC: die Tasten der Suche. Am Handy gibt es keine Tastatur-Kürzel - die Zeile fehlt dort. */}
-        <div className="hidden items-center gap-4 border-t border-white/10 px-4 py-2 tls-type-small text-white/40 md:flex" aria-hidden="true" data-testid="global-search-keys">
+        <div className="hidden items-center gap-4 border-t border-white/10 px-4 py-2 tls-type-small text-quiet md:flex" aria-hidden="true" data-testid="global-search-keys">
           <span><kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> wählen</span>
           <span><kbd className={KBD}>Enter</kbd> öffnen</span>
           <span><kbd className={KBD}>Esc</kbd> schließen</span>
@@ -125,9 +125,9 @@ export function SearchIdle({ recent, onPick, onForget, onClear, onNavigate }) {
             {recent.map((entry) => (
               <div key={entry} className="flex items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3">
                 <button type="button" onClick={() => onPick(entry)} className="flex min-h-11 flex-1 items-center gap-2 text-left tls-type-small text-white/80 hover:text-white" data-testid={`global-search-recent-${entry}`}>
-                  <Clock className="h-3.5 w-3.5 text-white/40" /> {entry}
+                  <Clock className="h-3.5 w-3.5 text-quiet" /> {entry}
                 </button>
-                <button type="button" onClick={() => onForget(entry)} className="p-2 text-white/40 hover:text-white" aria-label={`„${entry}“ aus den letzten Suchen löschen`} data-testid={`global-search-recent-remove-${entry}`}>
+                <button type="button" onClick={() => onForget(entry)} className="p-2 text-quiet hover:text-white" aria-label={`„${entry}“ aus den letzten Suchen löschen`} data-testid={`global-search-recent-remove-${entry}`}>
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>

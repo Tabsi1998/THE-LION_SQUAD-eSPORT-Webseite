@@ -19,7 +19,7 @@ function itemState(item) {
   }
   return {
     Icon: Circle,
-    iconClass: "text-white/30",
+    iconClass: "text-quiet",
     borderClass: "border-white/10 bg-[#121212]",
     textClass: "text-white/60",
   };

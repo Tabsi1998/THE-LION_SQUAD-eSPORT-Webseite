@@ -82,7 +82,7 @@ export function FreeGrid({ view, value, onPick, testId }) {
               onClick={() => onPick(n)}
               data-testid={`${testId}-${n}`}
               className={`h-9 min-w-0 rounded-sm border tls-type-small tls-type-num transition-colors duration-fast ${
-                picked ? "border-honor bg-honor/15 text-honor" : open ? "border-white/15 text-white/85 hover:border-honor/60 hover:text-honor" : "border-white/5 text-white/20 line-through cursor-not-allowed"
+                picked ? "border-honor bg-honor/15 text-honor" : open ? "border-white/15 text-white/85 hover:border-honor/60 hover:text-honor" : "border-white/5 text-quiet line-through cursor-not-allowed"
               }`}
             >
               {n}
@@ -200,7 +200,7 @@ function RequestForm({ view, onSent, onCancel }) {
     <form onSubmit={submit} className="tls-reveal mt-4 space-y-3 border border-white/10 rounded-sm p-4" data-testid="jersey-request-form">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <label className="block tls-type-label text-white/60" htmlFor="jersey-wish-input">
-          Wunschnummer <span className="normal-case tracking-normal font-normal text-white/40">(optional)</span>
+          Wunschnummer <span className="normal-case tracking-normal font-normal text-quiet">(optional)</span>
         </label>
         <input
           id="jersey-wish-input"

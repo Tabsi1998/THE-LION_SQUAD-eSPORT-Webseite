@@ -78,7 +78,7 @@ function SummaryParts({ parts, scope }) {
   // Umgebrochen wird nur zwischen den Teilen - nie „1 auf der / Warteliste“.
   return parts.map((part, index) => (
     <span key={part.key}>
-      {index ? <span className="text-white/35"> · </span> : null}
+      {index ? <span className="text-quiet"> · </span> : null}
       <span className={`whitespace-nowrap ${TONE_CLASS[part.tone] || ""}`} data-testid={`${scope}-count-${part.key}`}>
         {part.value != null ? <span className={`tls-type-num font-bold${part.tone === "strong" ? " text-white" : ""}`}>{part.value}</span> : null}
         {part.value != null && part.word ? " " : ""}{part.word}
@@ -101,7 +101,7 @@ export function ParticipantSummary({ summary, scope = "tournament", className = 
               <span className="tls-type-num font-bold text-white" data-testid={`${scope}-participants-count`}>{summary.count}</span> {summary.countWord}
               {summary.restWord ? (
                 <>
-                  <span className="text-white/35"> · </span>
+                  <span className="text-quiet"> · </span>
                   <span className={restClass} data-testid={`${scope}-participants-rest`}>
                     {summary.rest != null ? <span className="tls-type-num font-bold">{summary.rest}</span> : null}
                     {summary.rest != null ? " " : ""}{summary.restWord}

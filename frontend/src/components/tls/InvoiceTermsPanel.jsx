@@ -116,21 +116,21 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
           <label key={field.key} className="tls-type-small">
             <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{field.label}</div>
             {fieldInput(field, draft[field.key], (value) => setDraft((current) => ({ ...current, [field.key]: value })))}
-            <div className="mt-1 text-white/40">{field.hint}</div>
+            <div className="mt-1 text-quiet">{field.hint}</div>
           </label>
         ))}
       </div>
       <label className="block tls-type-small max-w-xs">
         <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{SHOP_FIELD.label}</div>
         {fieldInput(SHOP_FIELD, shopTerm, setShopTerm)}
-        <div className="mt-1 text-white/40">{SHOP_FIELD.hint}</div>
+        <div className="mt-1 text-quiet">{SHOP_FIELD.hint}</div>
       </label>
       <div className="grid sm:grid-cols-2 gap-3" data-testid="invoice-terms-onsite">
         {ONSITE_FIELDS.map((field) => (
           <label key={field.key} className="tls-type-small">
             <div className="uppercase tracking-widest text-white/45 font-bold mb-1">{field.label}</div>
             {fieldInput(field, onsite[field.key], (value) => setOnsite((current) => ({ ...current, [field.key]: value })))}
-            <div className="mt-1 text-white/40">{field.hint}</div>
+            <div className="mt-1 text-quiet">{field.hint}</div>
           </label>
         ))}
       </div>
@@ -140,7 +140,7 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
         <select value={lang} onChange={(ev) => setLang(ev.target.value)} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid="invoice-terms-pdf-lang">
           {(terms?.pdf_langs?.length ? terms.pdf_langs : FALLBACK_LANGS).map((option) => <option key={option.code || "dolibarr"} value={option.code}>{option.label}</option>)}
         </select>
-        <div className="mt-1 text-white/40">Dolibarr erzeugt jedes Rechnungs-PDF gleich beim Freigeben – in dieser Sprache.</div>
+        <div className="mt-1 text-quiet">Dolibarr erzeugt jedes Rechnungs-PDF gleich beim Freigeben – in dieser Sprache.</div>
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!!busy || !dirty} onClick={save} data-testid="invoice-terms-save" className="tls-btn tls-btn--primary px-4 py-2 tls-type-label rounded-sm disabled:opacity-40">{saveLabel}</button>

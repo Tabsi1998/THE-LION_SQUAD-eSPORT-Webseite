@@ -100,7 +100,7 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
             {image ? (
               <img src={image} alt="" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full items-center justify-center text-white/30">
+              <div className="flex h-full items-center justify-center text-quiet">
                 <ImageIcon className="h-8 w-8" />
               </div>
             )}
@@ -122,7 +122,7 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
           <span className="min-w-0 break-all" data-testid="seo-preview-link">{canonical || "Der Link steht nach dem ersten Speichern fest."}</span>
         </div>
         <div className="rounded-sm border border-white/10 bg-[#121212] px-3 py-2">
-          <span className="text-white/35">Suchmaschinen:</span> <span className="font-bold text-white/70" data-testid="seo-preview-robots">{robotsLabel}</span>
+          <span className="text-quiet">Suchmaschinen:</span> <span className="font-bold text-white/70" data-testid="seo-preview-robots">{robotsLabel}</span>
         </div>
       </div>
     </section>

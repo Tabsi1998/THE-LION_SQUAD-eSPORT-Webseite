@@ -91,7 +91,7 @@ export function NotificationGroupedList({
         </div>
       ) : null}
       {groups.length === 0 ? (
-        <div className="px-4 py-10 text-center text-white/40" data-testid={`${testId}-empty`}>
+        <div className="px-4 py-10 text-center text-quiet" data-testid={`${testId}-empty`}>
           <Inbox className="w-8 h-8 mx-auto mb-2 opacity-50" aria-hidden="true" />
           <div className="tls-type-small">{activeTopic ? `Nichts zu „${TOPIC_LABELS[activeTopic]}“.` : emptyText || "Keine Benachrichtigungen."}</div>
         </div>

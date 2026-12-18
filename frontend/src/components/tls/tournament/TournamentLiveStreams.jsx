@@ -56,7 +56,7 @@ export function TournamentLiveStreams({ tournament }) {
         {streams.map((stream) => (
           <li key={stream.user_id || stream.stream_id} className="flex items-center gap-3 px-4 py-2.5" data-testid={`tournament-live-${stream.user_id}`}>
             <span className="w-9 h-9 rounded-sm border border-white/10 bg-[#121212] overflow-hidden inline-flex items-center justify-center shrink-0">
-              {stream.avatar_url ? <img src={resolveMediaUrl(stream.avatar_url)} alt="" className="w-full h-full object-cover" /> : <Users className="w-4 h-4 text-white/40" />}
+              {stream.avatar_url ? <img src={resolveMediaUrl(stream.avatar_url)} alt="" className="w-full h-full object-cover" /> : <Users className="w-4 h-4 text-quiet" />}
             </span>
             <span className="min-w-0 flex-1">
               {stream.public_profile_url ? (

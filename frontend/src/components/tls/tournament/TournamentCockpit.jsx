@@ -72,7 +72,7 @@ function ProblemRow({ problem, onOpen }) {
         {problem.what ? <span className="block tls-type-small text-white/55 [overflow-wrap:anywhere]">{problem.what}</span> : null}
         {problem.detail ? <span className="mt-0.5 block tls-type-small text-white/70 [overflow-wrap:anywhere]">{problem.detail}</span> : null}
       </span>
-      <ChevronRight className="tls-cockpit-chevron h-5 w-5 shrink-0 text-white/35 group-hover:text-white/70" aria-hidden="true" />
+      <ChevronRight className="tls-cockpit-chevron h-5 w-5 shrink-0 text-quiet group-hover:text-white/70" aria-hidden="true" />
     </Link>
   );
 }
@@ -165,7 +165,7 @@ export function TournamentCockpit({ problems = [], loaded = false, queue, board 
         <div className="mt-3">
           {queue ? (
             <StationQueueBoard queue={queue} gridClassName="md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" highlightId={highlightStation} highlightPulse={highlightPulse} {...board} />
-          ) : <div className="py-10 text-center text-white/40">Wird geladen …</div>}
+          ) : <div className="py-10 text-center text-quiet">Wird geladen …</div>}
         </div>
       </section>
     </div>

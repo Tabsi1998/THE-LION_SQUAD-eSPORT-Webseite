@@ -290,7 +290,7 @@ export default function MessagesPage() {
                 <h1 className="tls-type-title"><ShortCaps>Chats</ShortCaps></h1>
               </div>
               <div className="relative mt-3">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -422,7 +422,7 @@ export default function MessagesPage() {
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center p-8 text-center text-white/40">
+              <div className="flex-1 flex items-center justify-center p-8 text-center text-quiet">
                 <div>
                   <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-50" />
                   <div className="font-bold uppercase">Chat auswählen</div>

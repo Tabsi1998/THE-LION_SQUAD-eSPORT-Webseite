@@ -80,7 +80,7 @@ export function SeasonPlay({ league, season, pool, platform }) {
       ) : null}
       {platforms.length ? (
         <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 tls-type-small text-white/70" data-testid="season-platform">
-          {platforms.map((line) => <li key={line} className="flex items-center gap-1.5 [overflow-wrap:anywhere]"><Gamepad2 className="h-4 w-4 shrink-0 text-white/40" aria-hidden="true" /> {line}</li>)}
+          {platforms.map((line) => <li key={line} className="flex items-center gap-1.5 [overflow-wrap:anywhere]"><Gamepad2 className="h-4 w-4 shrink-0 text-quiet" aria-hidden="true" /> {line}</li>)}
         </ul>
       ) : null}
     </section>
