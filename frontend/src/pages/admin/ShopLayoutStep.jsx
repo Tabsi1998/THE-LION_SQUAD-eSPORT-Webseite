@@ -9,6 +9,7 @@ import {
   motifDpi, nextZoom, offsetsForPosition, parseCm, positionCm, round2, scaledWidth, SCALE_STEP_CM, screenToCm, sharpWidthCm, SNAP_SCREEN_PX, snapDrag, snapLines, STEP_CM, wheelZoom, ZOOM_LIMITS,
 } from "@/lib/shopPlacement";
 import { techniqueLabel } from "@/lib/shopTechniques";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Schritt 3 der Produktverwaltung (#2069): Druckflächen direkt aus der Printful-Vorlage. Je Fläche wählt der Admin Motiv,
 // Vorgabe-Position und Größe in cm - die Website erzeugt daraus die Druckdatei in der exakten Pixelgröße von Printful.
@@ -107,15 +108,13 @@ function nameSample(productId, kind, color, layer, ink, placement) {
 function SampleImage({ sample, onProblem, testId }) {
   const [shown, setShown] = useState(sample);
   const [failed, setFailed] = useState(null);
-  const report = useRef(onProblem);
-  const latest = useRef(sample);
-  report.current = onProblem;
-  latest.current = sample;
+  const report = useLatestRef(onProblem);
+  const latest = useLatestRef(sample);
   useEffect(() => {
     if (sample.url === shown.url) return undefined;
     const timer = setTimeout(() => setShown(latest.current), SAMPLE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [sample.url, shown.url]);
+  }, [latest, sample.url, shown.url]);
   useEffect(() => {
     let live = true;
     if (failed !== shown.url) {
@@ -128,7 +127,7 @@ function SampleImage({ sample, onProblem, testId }) {
       if (live) report.current(formatRequestError(failure, "Der Name passt mit dieser Größe nicht."));
     });
     return () => { live = false; };
-  }, [failed, shown]);
+  }, [failed, report, shown]);
   if (failed === shown.url) return null;
   return <img key={shown.url} src={shown.url} alt="" aria-hidden="true" className="w-full h-full object-contain pointer-events-none" draggable={false}
     onError={() => setFailed(shown.url)} data-testid={testId} />;

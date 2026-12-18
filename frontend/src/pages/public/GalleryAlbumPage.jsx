@@ -225,7 +225,7 @@ export default function GalleryAlbumPage() {
       </section>
 
       {active !== null && items[active] && (
-        <Lightbox item={items[active]} tile={tileRefs.current.get(active) || null}
+        <Lightbox item={items[active]} tileOf={() => tileRefs.current.get(active) || null}
           onClose={() => { returnFocus.current = tileRefs.current.get(active) || null; setActive(null); }}
           onPrev={() => setActive((i) => (i - 1 + items.length) % items.length)}
           onNext={() => setActive((i) => (i + 1) % items.length)}
@@ -298,14 +298,15 @@ function flyBetween(node, tile) {
   return fly ? `translate(${fly.dx}px, ${fly.dy}px) scale(${fly.scale})` : null;
 }
 
-function useGrowFrom(origin) {
+function useGrowFrom(originOf) {
   const stage = useRef(null);
-  // Nur beim Öffnen, aus der Kachel, mit der geöffnet wurde - beim Weiterblättern bleibt die Bühne, wo sie ist.
-  const openedFrom = useRef(origin);
+  // Nur beim Öffnen, aus der Kachel, mit der geöffnet wurde - beim Weiterblättern bleibt die Bühne, wo sie ist. Die Kachel
+  // wird erst im Effekt gelesen, nicht beim Rendern (React-Compiler-Regel `refs`, #3188).
+  const openedFrom = useRef(originOf);
   // Vor dem ersten Bild (Layout-Effekt): sonst stünde die Bühne einen Moment groß da und spränge dann auf die Kachel.
   useLayoutEffect(() => {
     const node = stage.current;
-    const from = flyBetween(node, openedFrom.current);
+    const from = flyBetween(node, openedFrom.current?.() || null);
     if (!from) return undefined;
     const animation = node.animate([{ transform: from, opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: MOTION.slow, easing: FLY_EASE });
     return () => animation.cancel();
@@ -313,9 +314,9 @@ function useGrowFrom(origin) {
   return stage;
 }
 
-function Lightbox({ item, onClose, onPrev, onNext, tile = null }) {
+function Lightbox({ item, onClose, onPrev, onNext, tileOf }) {
   const type = mediaTypeFromItem(item);
-  const stage = useGrowFrom(tile);
+  const stage = useGrowFrom(tileOf);
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
   const flight = useRef(null);
@@ -325,6 +326,7 @@ function Lightbox({ item, onClose, onPrev, onNext, tile = null }) {
     if (leavingRef.current) return;
     leavingRef.current = true;
     const node = stage.current;
+    const tile = tileOf?.() || null;
     if (tile && typeof tile.scrollIntoView === "function" && !inViewport(tile.getBoundingClientRect(), window.innerWidth, window.innerHeight)) {
       tile.scrollIntoView({ block: "center" });
     }

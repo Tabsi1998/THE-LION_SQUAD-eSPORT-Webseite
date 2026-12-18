@@ -15,6 +15,7 @@ import { deviceLabel, dismissPasskeyOffer, readRemember, shouldOfferPasskey, wri
 import { nextQuery, safeNextPath } from "@/lib/returnPath";
 import { useReturnPurpose } from "@/hooks/useReturnPurpose";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -57,9 +58,8 @@ export default function LoginPage() {
   // Neu starten nur nach einer Handlung: Passwort gescheitert, oder - höchstens einmal je Seitenaufruf - der
   // Fokus kehrt ins E-Mail-Feld zurück. So entsteht keine Schleife aus Optionen und Prüfung.
   const focusRestartsLeftRef = useRef(1);
-  const rememberRef = useRef(remember);
+  const rememberRef = useLatestRef(remember);
   const stopAutofillRef = useRef(null);
-  rememberRef.current = remember;
   const passwordForm = settings.password_login_enabled !== false;
   useEffect(() => {
     if (!passkeysSupported()) return;
@@ -77,8 +77,7 @@ export default function LoginPage() {
     }
   };
   // Der Vorschlag läuft über mehrere Darstellungen - eine Anmeldung darüber nimmt das aktuelle Ziel (#937).
-  const finishPasskeyRef = useRef(finishPasskeySignIn);
-  finishPasskeyRef.current = finishPasskeySignIn;
+  const finishPasskeyRef = useLatestRef(finishPasskeySignIn);
 
   // Beendet den Vorschlag; das Promise ist erfüllt, wenn der Browser die Anfrage abgeschlossen hat.
   const stopAutofill = () => {
@@ -116,7 +115,7 @@ export default function LoginPage() {
       cancelled = true;
       stopAutofill();
     };
-  }, [passkeysOff, mfaTicket, passwordForm, autofillRound, submitOnce]);
+  }, [passkeysOff, mfaTicket, passwordForm, autofillRound, submitOnce, rememberRef, finishPasskeyRef]);
 
   const restartAutofillOnFocus = () => {
     if (autofill !== "ended" || focusRestartsLeftRef.current < 1) return;

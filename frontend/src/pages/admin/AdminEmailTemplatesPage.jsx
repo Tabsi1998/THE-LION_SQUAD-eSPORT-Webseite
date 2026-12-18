@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Eye, Mail, RotateCcw, Save, Send, X } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
@@ -6,6 +6,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // E-Mail-Vorlagen (#437 A): alle Mails, die die Website verschickt, an einer Stelle - je Vorlage Zweck,
 // Empfänger und Variablen; Bearbeiten mit Vorschau (Beispieldaten), Testmail an mich, Zurücksetzen.
@@ -76,8 +77,7 @@ function TemplateEditor({ template, onClose, onSaved }) {
   const [busy, setBusy] = useState("");
   const draft = () => ({ subject: form?.subject ?? "", html: form?.html ?? "" });
   const leaks = loaded?.sample_leaks || template.sample_leaks || [];
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const closeRef = useLatestRef(onClose);
 
   const loadPreview = useCallback(async (body) => {
     try {
@@ -103,7 +103,7 @@ function TemplateEditor({ template, onClose, onSaved }) {
     // Die Vorschau zeigt den geltenden Stand mit Beispieldaten - nur rechts, nie im Formular.
     loadPreview({});
     return () => { alive = false; };
-  }, [template.key, loadPreview]);
+  }, [template.key, loadPreview, closeRef]);
 
   const put = (body) => api.put(`/admin/email-templates/${template.key}`, body);
   const saved = () => {

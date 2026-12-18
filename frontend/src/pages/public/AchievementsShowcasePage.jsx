@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Trophy, Crown, Medal, Sparkles, Target, Flame, CircleHelp, Gem, ArrowDownWideNarrow, Layers, ChevronDown } from "lucide-react";
@@ -24,6 +24,7 @@ import { formatWhen } from "@/lib/datetime";
 import { NumText } from "@/components/tls/NumText";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { useLatestRef } from "@/hooks/useLatestRef";
 // Der Schaukasten (#619): Erfolg der Woche, Laufband der neuesten Freischaltungen, Kategorien mit Fortschritt und
 // Ranglisten nach Punkten oder Level (je Kategorie und Zeitraum).
 // Kürzer und leichter (#1229): die Kategorien stehen zugeklappt als je eine Zeile mit Fortschritt - angemeldet der
@@ -88,8 +89,7 @@ export default function AchievementsShowcasePage() {
   const [catalog, setCatalog] = useState({});
   const { user, isClubMember } = useAuth();
   const userId = user?.id || null;
-  const openRef = useRef(open);
-  openRef.current = open;
+  const openRef = useLatestRef(open);
 
   useDocumentTitle(
     "Erfolge",
@@ -122,7 +122,7 @@ export default function AchievementsShowcasePage() {
   useEffect(() => {
     setCatalog({});
     for (const key of openRef.current) fetchCategory(key);
-  }, [fetchCategory]);
+  }, [fetchCategory, openRef]);
 
   useApiInvalidation(() => {
     loadOverview();
