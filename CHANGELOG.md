@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.167.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.167.0...v1.167.1) (2026-12-18)
-
+## 1.167.1 (18.12.2026)
 
 ### Fehlerbehebungen
 
-* wackligen Test „Dein Stand“ auf der Turnierseite stabil machen ([#3229](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3229)) ([83da8b7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/83da8b7befb4a3ac9de3a56f0a62802942876f05))
+* wackligen Test „Dein Stand“ auf der Turnierseite stabil machen (#3229)
 
 ## 1.167.0 (18.12.2026)
 
