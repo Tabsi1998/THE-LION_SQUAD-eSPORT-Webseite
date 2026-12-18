@@ -181,9 +181,9 @@ function ModeRow({ mode, index, open, onToggle, setMode, usage, onRemove, isFirs
           <span className="col-start-2 md:col-start-auto">
             <span className={`inline-block rounded-sm border px-1.5 py-0.5 tls-type-label ${chipClass}`} data-testid={`${testPrefix}-mode-chip-${index}`}>{chip}</span>
           </span>
-          <span className="hidden md:block tls-type-small text-white/70 tabular-nums">{playersOf(mode) || <span className="text-white/35">–</span>}</span>
-          <span className="hidden md:block min-w-0 truncate tls-type-small text-white/70" title={rule}>{rule || <span className="text-white/35">keine Regel</span>}</span>
-          <span className="hidden md:block tls-type-small text-white/70 tabular-nums">{durationOf(mode) || <span className="text-white/35">–</span>}</span>
+          <span className="hidden md:block tls-type-small text-white/70 tabular-nums">{playersOf(mode) || <span className="text-quiet">–</span>}</span>
+          <span className="hidden md:block min-w-0 truncate tls-type-small text-white/70" title={rule}>{rule || <span className="text-quiet">keine Regel</span>}</span>
+          <span className="hidden md:block tls-type-small text-white/70 tabular-nums">{durationOf(mode) || <span className="text-quiet">–</span>}</span>
           <span className="col-start-2 md:hidden min-w-0 tls-type-small text-white/55 [overflow-wrap:anywhere]" data-testid={`${testPrefix}-mode-summary-${index}`}>{modeSummary(mode)}</span>
         </button>
         <RemoveOrLock mode={mode} index={index} usage={usage} onRemove={onRemove} testPrefix={testPrefix} />

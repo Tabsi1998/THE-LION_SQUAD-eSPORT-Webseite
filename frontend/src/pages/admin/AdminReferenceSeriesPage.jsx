@@ -125,11 +125,11 @@ export default function AdminReferenceSeriesPage() {
                     <Plus className="w-3.5 h-3.5" /> Saison
                   </button>
                 )}
-                <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {lineage.is_archived ? (
-                  <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
-                  <button type="button" onClick={() => archiveLineage(lineage)} aria-label="Spur archivieren" title="Archivieren" data-testid={`lineage-archive-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => archiveLineage(lineage)} aria-label="Spur archivieren" title="Archivieren" data-testid={`lineage-archive-${lineage.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                 )}
               </div>
             </div>
@@ -147,11 +147,11 @@ export default function AdminReferenceSeriesPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button type="button" onClick={() => setEditingSeries({ lineage, series })} aria-label="Saison bearbeiten" title="Saison bearbeiten" data-testid={`series-edit-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setEditingSeries({ lineage, series })} aria-label="Saison bearbeiten" title="Saison bearbeiten" data-testid={`series-edit-${series.id}`} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                     {series.status === "archived" ? (
-                      <button type="button" onClick={() => act(`/reference-series/admin/series/${series.id}/restore`, "Saison zurückgeholt.")} aria-label="Saison zurückholen" title="Zurückholen" data-testid={`series-restore-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => act(`/reference-series/admin/series/${series.id}/restore`, "Saison zurückgeholt.")} aria-label="Saison zurückholen" title="Zurückholen" data-testid={`series-restore-${series.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                     ) : (
-                      <button type="button" onClick={() => archiveSeries(series)} aria-label="Saison archivieren" title="Archivieren" data-testid={`series-archive-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => archiveSeries(series)} aria-label="Saison archivieren" title="Archivieren" data-testid={`series-archive-${series.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                     )}
                   </div>
                 </li>
@@ -161,7 +161,7 @@ export default function AdminReferenceSeriesPage() {
           </section>
         ))}
         {shown.length === 0 && (
-          <div className="text-center py-16 border border-dashed border-white/15 rounded-sm text-white/40 font-display tracking-widest inline-flex w-full flex-col items-center gap-3">
+          <div className="text-center py-16 border border-dashed border-white/15 rounded-sm text-quiet font-display tracking-widest inline-flex w-full flex-col items-center gap-3">
             <ListOrdered className="w-8 h-8" />
             NOCH KEINE SERIEN
           </div>

@@ -6,6 +6,7 @@ import { requestMotion } from "../motion";
 import { recordSignal } from "../signals";
 import { useFooterLineTop } from "../footerLine";
 import { Ghost, MiniTombstone } from "./art";
+import { deviceNow } from "@/lib/clock";
 
 // Mini-Friedhof (#662): zwei bis vier winzige Grabsteine stehen auf dem Strich über der Impressum-Leiste. Ein
 // Klick auf ein Grab lässt einen türkisen Geist aufsteigen, der in eine zufällige Richtung davontreibt - in
@@ -41,7 +42,7 @@ export function Graveyard({ graves, salt, ghostMs = 8000, cooldownMs = GHOST_COO
   if (!graves?.length || top === null) return null;
 
   const release = (index, event) => {
-    const now = Date.now();
+    const now = deviceNow();
     if (now - (lastRef.current[index] || 0) < cooldownMs) return;
     lastRef.current[index] = now;
     const rect = event.currentTarget.getBoundingClientRect();

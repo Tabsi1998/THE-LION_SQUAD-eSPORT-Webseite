@@ -9,6 +9,7 @@ import { useEventHall } from "@/components/tv/useEventHall";
 import { useMinuteTick, useTvSound } from "@/components/tv/tvHooks";
 import { callsOf, newCalls } from "@/lib/tvCalls";
 import { nextUp } from "@/lib/tvForecast";
+import { deviceNow } from "@/lib/clock";
 
 // Aufruf-Tafel für ein ganzes Event (#1122): ein Bildschirm nur für Aufrufe, über alle Turniere des Events - wer jetzt an
 // welche Station soll, mit Countdown. Ohne Aufrufe „Gerade keine Aufrufe“ und die nächsten geplanten Spiele. Der Gong
@@ -32,7 +33,7 @@ function EventCallsTv() {
   const calls = useMemo(() => callsOf(matches, stations, { reportMinutes: settings.report_minutes }), [matches, stations, settings.report_minutes]);
   // Was danach kommt (#1564): mit Prognose und Verzug - jede Minute neu gerechnet.
   const minute = useMinuteTick();
-  const upcoming = useMemo(() => nextUp(matches, { stations, now: Math.max(Date.now(), minute * 60000), limit: 3, exclude: new Set(calls.map((call) => call.matchId)) }), [matches, stations, calls, minute]);
+  const upcoming = useMemo(() => nextUp(matches, { stations, now: Math.max(deviceNow(), minute * 60000), limit: 3, exclude: new Set(calls.map((call) => call.matchId)) }), [matches, stations, calls, minute]);
   const nameOf = useMemo(() => nameOfRegistration(registrations), [registrations]);
   const avatarOf = useMemo(() => avatarOfRegistration(registrations), [registrations]);
   const titles = new Set(matches.map((match) => tournamentOfMatch(match)).filter(Boolean));

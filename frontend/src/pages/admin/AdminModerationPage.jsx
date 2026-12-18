@@ -131,7 +131,7 @@ function PeopleTab({ initialPerson = null }) {
         )}
       </div>
       {!detail ? (
-        <div className="border border-dashed border-white/10 rounded-sm p-10 text-center text-white/40">Person links wählen.</div>
+        <div className="border border-dashed border-white/10 rounded-sm p-10 text-center text-quiet">Person links wählen.</div>
       ) : (
         <div className="space-y-4" data-testid="people-detail">
           <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
@@ -289,7 +289,7 @@ function LevelsTab() {
                   <span className="text-white/50">Stunden Chat-Sperre</span>
                 </>
               )}
-              <button type="button" onClick={() => setSettings((c) => ({ ...c, levels: c.levels.filter((_, i) => i !== index) }))} aria-label="Stufe entfernen" data-testid={`levels-remove-${index}`} className="ml-auto text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setSettings((c) => ({ ...c, levels: c.levels.filter((_, i) => i !== index) }))} aria-label="Stufe entfernen" data-testid={`levels-remove-${index}`} className="ml-auto text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
         </div>
@@ -372,7 +372,7 @@ function ItemsTab() {
             </div>
           </article>
         ))}
-        {items.length === 0 && <div className="border border-dashed border-white/10 p-10 text-center text-white/40">Keine Funde in dieser Auswahl.</div>}
+        {items.length === 0 && <div className="border border-dashed border-white/10 p-10 text-center text-quiet">Keine Funde in dieser Auswahl.</div>}
       </div>
     </>
   );
@@ -486,7 +486,7 @@ function WordFilterTab() {
                 </td>
                 <td className="px-4 py-2 tls-type-small text-white/50">{entry.note || ""}</td>
                 <td className="px-4 py-2 text-right">
-                  <button type="button" disabled={busy} onClick={() => run(() => api.delete(`/moderation/word-filter/entries/${entry.id}`), "Eintrag entfernt.")} data-testid={`word-filter-entry-delete-${entry.id}`} className="p-1.5 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+                  <button type="button" disabled={busy} onClick={() => run(() => api.delete(`/moderation/word-filter/entries/${entry.id}`), "Eintrag entfernt.")} data-testid={`word-filter-entry-delete-${entry.id}`} className="p-1.5 text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
                 </td>
               </tr>
             ))}

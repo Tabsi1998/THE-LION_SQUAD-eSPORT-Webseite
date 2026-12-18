@@ -387,7 +387,7 @@ export default function AdminStationsPage() {
                 <div key={m.id} data-testid={`match-unassigned-${m.id}`} className="p-2 border border-white/10 rounded-sm tls-type-small bg-[#0A0A0A] hover:border-brand/40">
                   <div className="text-quiet tls-type-label">{detailOfMatch(m)}</div>
                   <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}><BreakableName>{nameOfMatch(m)}</BreakableName></div>
-                  <div className="mt-1 text-white/40">{m.scheduled_at ? formatDateTime(m.scheduled_at) : "Keine feste Zeit"}{m.planned_minutes ? ` · ${m.planned_minutes} Min.` : ""}</div>
+                  <div className="mt-1 text-quiet">{m.scheduled_at ? formatDateTime(m.scheduled_at) : "Keine feste Zeit"}{m.planned_minutes ? ` · ${m.planned_minutes} Min.` : ""}</div>
                 </div>
               ))}
               {loadingMatches && <div className="text-quiet tls-type-small text-center py-6">Spiele werden geladen …</div>}
@@ -401,7 +401,7 @@ export default function AdminStationsPage() {
                 <div key={m.id} className="p-2 border border-white/10 rounded-sm tls-type-small bg-[#0A0A0A]">
                   <div className="text-quiet tls-type-label">{detailOfMatch(m)}</div>
                   <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}><BreakableName>{nameOfMatch(m)}</BreakableName></div>
-                  <div className="mt-1 text-white/40">Station {stationName(m.station_id, list)}{m.scheduled_at ? ` · ${formatDateTime(m.scheduled_at)}` : ""}</div>
+                  <div className="mt-1 text-quiet">Station {stationName(m.station_id, list)}{m.scheduled_at ? ` · ${formatDateTime(m.scheduled_at)}` : ""}</div>
                 </div>
               ))}
               {plannedQueue.length === 0 && <div className="text-quiet tls-type-small text-center py-6">Keine geplanten Spiele</div>}
@@ -424,7 +424,7 @@ export default function AdminStationsPage() {
                   {isTournamentLead && (
                     <div className="flex shrink-0 gap-1">
                       <button type="button" onClick={() => setEditing(s)} aria-label={`${s.name} bearbeiten`} data-testid={`station-edit-${s.id}`} className="p-2 text-white/50 hover:text-brand"><Pencil className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => del(s.id)} aria-label={`${s.name} löschen`} className="p-2 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => del(s.id)} aria-label={`${s.name} löschen`} className="p-2 text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   )}
                 </div>
@@ -458,8 +458,8 @@ export default function AdminStationsPage() {
               </div>
               );
             })}
-            {loadingStations && <div className="col-span-2 text-center py-16 text-white/40 font-display tracking-widest">STATIONEN WERDEN GELADEN …</div>}
-            {!loadingStations && safeArray(list).length === 0 && <div className="col-span-2 text-center py-16 text-white/40 font-display tracking-widest">KEINE STATIONEN</div>}
+            {loadingStations && <div className="col-span-2 text-center py-16 text-quiet font-display tracking-widest">STATIONEN WERDEN GELADEN …</div>}
+            {!loadingStations && safeArray(list).length === 0 && <div className="col-span-2 text-center py-16 text-quiet font-display tracking-widest">KEINE STATIONEN</div>}
           </div>
         </div>
       </div>

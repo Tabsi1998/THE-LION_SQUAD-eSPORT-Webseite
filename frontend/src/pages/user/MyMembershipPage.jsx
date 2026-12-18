@@ -19,6 +19,7 @@ import { formatOfficialDate, formatWhen } from "@/lib/datetime";
 import { LoadState, LoadStaleNotice } from "@/components/tls/LoadState";
 import { useLoad } from "@/hooks/useLoad";
 import { BEREICH, vereinPfad } from "@/lib/meinBereich";
+import { deviceNow } from "@/lib/clock";
 
 const STATUS_LABELS = {
   active: "Aktives Mitglied", honorary: "Ehrenmitglied",
@@ -52,7 +53,7 @@ export default function MyMembershipPage() {
   const fee = feeCard(erp);
   const canAskForLink = erp?.connected && !erp.led_by_dolibarr && !["verified", "requested"].includes(erp.link?.status);
   const memberSince = m?.member_since ? new Date(m.member_since) : null;
-  const yearsAsMember = memberSince ? Math.floor((Date.now() - memberSince.getTime()) / (1000 * 60 * 60 * 24 * 365.25)) : null;
+  const yearsAsMember = memberSince ? Math.floor((deviceNow() - memberSince.getTime()) / (1000 * 60 * 60 * 24 * 365.25)) : null;
 
   return (
     <div data-testid="my-membership">

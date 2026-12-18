@@ -16,6 +16,7 @@ import { callsOf } from "@/lib/tvCalls";
 import { stationLineup } from "@/lib/tvGrid";
 import { isLiveMatch, matchName } from "@/lib/tvLive";
 import { formatBracketSection, matchRoundLabel } from "@/lib/tournamentLabels";
+import { deviceNow } from "@/lib/clock";
 
 // Stations-Ansicht (#1120): ein Bildschirm direkt an einer Station zeigt nur, was dort läuft oder als Nächstes kommt -
 // Durchgänge als Startaufstellung, Duelle als „A gegen B“. Ist das Spiel dort gerade entschieden, bleibt das Ergebnis
@@ -85,7 +86,7 @@ function StationTv() {
     if (previous) {
       const now = matches.find((match) => match.id === previous);
       if (now && isMatchDone(now) && (now.results || []).length && lineup.match?.id !== previous) {
-        setRecent({ id: previous, until: Date.now() + RESULT_HOLD_MS });
+        setRecent({ id: previous, until: deviceNow() + RESULT_HOLD_MS });
       }
     }
     shownRef.current = lineup.match?.id || null;

@@ -126,9 +126,9 @@ function FilterBar({ filter, onFilter, query, onQuery }) {
       </div>
       <label className="relative block md:w-64">
         <span className="sr-only">Teilnehmer suchen</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/40" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-quiet" />
         <input type="search" value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Name, Nummer, Team …" data-testid="participants-search"
-          className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-8 pr-3 py-2 rounded-sm text-sm text-white placeholder:text-white/35 focus:outline-none" />
+          className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-8 pr-3 py-2 rounded-sm text-sm text-white placeholder:text-quiet focus:outline-none" />
       </label>
     </div>
   );

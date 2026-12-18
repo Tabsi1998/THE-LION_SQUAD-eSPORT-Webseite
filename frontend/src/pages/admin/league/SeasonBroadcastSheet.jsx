@@ -18,6 +18,7 @@ import {
   BROADCAST_LIMITS, audiencesFor, broadcastProblem, broadcastResultText, forgetBroadcast, newRequestId, peopleText, recallBroadcast,
   rememberBroadcast, scopeOptions, splitScope,
 } from "@/lib/leagueDesk";
+import { deviceNow } from "@/lib/clock";
 
 const POLL_MS = 1500;
 const POLL_LIMIT_MS = 2 * 60 * 1000;
@@ -55,7 +56,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
     let alive = true;
     api.get(statusUrl).then(({ data }) => {
       if (!alive) return;
-      if (data.state === "sending" || data.state === "interrupted") setProgress({ ...data, started: Date.now() });
+      if (data.state === "sending" || data.state === "interrupted") setProgress({ ...data, started: deviceNow() });
       else if (data.state === "sent" || data.state === "failed") {
         forgetBroadcast(seasonId);
         requestId.current = newRequestId();
@@ -80,7 +81,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
           return;
         }
         // Hängt der Versand oder dauert es zu lange, hört das Nachfragen auf.
-        setProgress((current) => ({ ...data, started: current?.started || Date.now(), slow: Date.now() - (current?.started || Date.now()) > POLL_LIMIT_MS }));
+        setProgress((current) => ({ ...data, started: current?.started || deviceNow(), slow: deviceNow() - (current?.started || deviceNow()) > POLL_LIMIT_MS }));
       } catch {
         // Ein Aussetzer beim Nachlesen ändert nichts am Versand - der nächste Abruf holt den Stand.
       }
@@ -101,7 +102,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
     const body = { request_id: requestId.current, title: title.trim(), text: text.trim(), audience, mail, ...splitScope(scope) };
     rememberBroadcast(seasonId, { request_id: requestId.current, title, text, audience, scope, mail });
     const { data } = await api.post(`/admin/leagues/seasons/${seasonId}/broadcast`, body);
-    if (data.state === "sending" || data.state === "interrupted") setProgress({ ...data, started: Date.now() });
+    if (data.state === "sending" || data.state === "interrupted") setProgress({ ...data, started: deviceNow() });
     else finish(data);
   };
 

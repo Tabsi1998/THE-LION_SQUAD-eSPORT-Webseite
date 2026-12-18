@@ -597,7 +597,7 @@ function DiagnosticsPanel({ data }) {
               <span className="font-mono text-white/75 break-all min-w-0">{item.host}:{item.port}</span>
               <span className="shrink-0"><Badge label={item.tcp_ok ? "Erreichbar" : "Nicht erreichbar"} tone={item.tcp_ok ? "green" : "red"} /></span>
             </div>
-            <div className="mt-1 text-white/40">{item.source}</div>
+            <div className="mt-1 text-quiet">{item.source}</div>
             {item.resolved_ips?.length > 0 && <div className="mt-1 text-white/55 break-all">DNS: {item.resolved_ips.join(", ")}</div>}
             {item.hint && <div className="mt-1 text-warn break-words">{item.hint}</div>}
             {item.error && <div className="mt-1 text-warn break-words">{item.error}</div>}

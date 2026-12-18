@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef } from "react";
 import { UNSAFE_NavigationContext, useLocation } from "react-router-dom";
+import { wrapNavigator } from "@/lib/wrapNavigator";
 
 // Seitenwechsel innerhalb der Webseite anhalten, solange etwas nicht gespeichert werden konnte (#1048, nach
 // Codex-Prüfung von #1535). `beforeunload` greift nur beim echten Entladen; Links, `navigate()` und „Zurück“ bleiben in
@@ -83,8 +84,6 @@ export function useNavigationGuard(guard) {
         if (activeGuard === own) activeGuard = null;
       };
     }
-    const push = navigator.push;
-    const replace = navigator.replace;
     const base = () => (typeof window !== "undefined" ? window.location.href : "http://local/");
     const wrap = (original) => function guarded(to, ...rest) {
       const nextPathname = pathnameOf(to, base());
@@ -94,14 +93,10 @@ export function useNavigationGuard(guard) {
       }
       return original.call(navigator, to, ...rest);
     };
-    const guardedPush = wrap(push);
-    const guardedReplace = wrap(replace);
-    navigator.push = guardedPush;
-    navigator.replace = guardedReplace;
+    const restore = wrapNavigator(navigator, { push: wrap, replace: wrap });
     return () => {
       if (activeGuard === own) activeGuard = null;
-      if (navigator.push === guardedPush) navigator.push = push;
-      if (navigator.replace === guardedReplace) navigator.replace = replace;
+      restore();
     };
   }, [navigator]);
 }

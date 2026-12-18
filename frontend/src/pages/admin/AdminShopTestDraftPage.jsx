@@ -15,7 +15,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 // Bestätigung in der Seite. Ein Bestätigen gibt es hier nicht.
 
 const BASE = "/admin/shop/test-drafts";
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const STEPS = [
   { key: "product", label: "Produkt" },
   { key: "variant", label: "Variante" },

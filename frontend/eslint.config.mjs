@@ -143,11 +143,15 @@ export default [
     settings: { react: { version: "detect" } },
     rules: {
       ...react.configs.flat.recommended.rules,
-      // react-hooks 7: nur die klassischen Regeln. Die React-Compiler-Regeln der
-      // Voreinstellung (set-state-in-effect, refs, purity, …) melden 608 Funde und
-      // werden in einem eigenen Schritt abgearbeitet, nicht über die Unterdrückungsliste.
+      // react-hooks 7: die klassischen Regeln plus die React-Compiler-Regeln, deren Funde
+      // behoben sind (#3188, Teil 1: globals, immutability, static-components). Die übrigen
+      // Regeln der Voreinstellung (set-state-in-effect, refs) folgen schrittweise, nicht über die
+      // Unterdrückungsliste. purity und preserve-manual-memoization stehen am Ende der Regeln.
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/globals": "error",
+      "react-hooks/immutability": "error",
+      "react-hooks/static-components": "error",
       ...jsxA11y.flatConfigs.recommended.rules,
 
       // The app runs on the new JSX transform, so React need not be in scope.
@@ -176,6 +180,12 @@ export default [
       "import/named": "off",
       "no-console": ["warn", { allow: ["warn", "error"] }],
       eqeqeq: ["warn", "smart"],
+      // React-Compiler-Regel purity (#3188, Teil 2): kein Date.now()/Math.random() direkt beim Rendern. Uhrzeit, die
+      // eine Anzeige beim Rendern braucht, kommt über lib/clock.js - dort steht, warum.
+      "react-hooks/purity": "error",
+      // React-Compiler-Regel preserve-manual-memoization (#3188, Teil 3): useMemo/useCallback hängen an genau den
+      // Werten, die sie lesen. Eigenschaften wie `challenge?.id` stehen dafür vorher in einer eigenen Konstante.
+      "react-hooks/preserve-manual-memoization": "error",
     },
   },
   {

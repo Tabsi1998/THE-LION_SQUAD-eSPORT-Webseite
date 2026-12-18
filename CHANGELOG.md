@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.167.2 (18.12.2026)
+
+### Fehlerbehebungen
+
+* Leise Texte der übrigen Admin-Seiten auf AA-Kontrast (Teil 5 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3233)
+
+## 1.167.1 (18.12.2026)
+
+### Fehlerbehebungen
+
+* wackligen Test „Dein Stand“ auf der Turnierseite stabil machen (#3229)
+
 ## 1.167.0 (18.12.2026)
 
 ### Neu
