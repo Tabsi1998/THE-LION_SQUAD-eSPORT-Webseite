@@ -214,6 +214,10 @@ Bildschirmfotos: `adb exec-out screencap -p > bild.png`; eine saubere Statusleis
 (`adb shell settings put global sysui_demo_allowed 1`, dann `am broadcast -a com.android.systemui.demo -e command
 clock -e hhmm 1200` usw.). Die gelbe Warnleiste des Debug-Builds unten mit dem X schließen. Danach: Emulator zu,
 `mobile/android/` und die Platzhalter-Datei löschen (beide nicht im Repo).
+Die drei App-Bilder der Turnierleitung (`a3-ergebnis-app`, `a4-rueckgaengig-app`, `x-aufmerksamkeit-app`, #3191)
+entstehen in der „Show-Auslosung“ des Seeds als Turnierleitung: Cockpit → Durchgang D aufrufen → „Defekt“ →
+„Braucht Aufmerksamkeit“ → „Umlegen“; dann „Bereit“, starten, „Ergebnisse“ → „Eintragen“. Die Leiste „Rückgängig“
+steht nur 10 Sekunden - direkt nach „Ergebnis speichern“ mehrmals `adb exec-out screencap -p` aufnehmen.
 
 ### App-Flow mit Maestro
 
@@ -229,7 +233,9 @@ bash scripts/app_e2e_android.sh    # seedet frisch; Bilder in .local-testing/abn
 Die Frage nach Benachrichtigungen lässt sich im Emulator nicht prüfen: Die App fragt dort nie
 (`PushService.getPushPermission`). Sie steht auf der [Geräte-Prüfliste](geraete-pruefliste.md).
 
-Für den Debug-Build braucht Gradle ein vollständiges JDK 17 (nicht nur die Java-Laufzeit).
+Für den Debug-Build braucht Gradle ein vollständiges JDK 17 (nicht nur die Java-Laufzeit). Findet Gradle nur eine
+Laufzeit („does not provide the required capabilities: [JAVA_COMPILER]“): `JAVA_HOME` auf das JDK 17 setzen und
+`-Dorg.gradle.java.installations.auto-detect=false -Dorg.gradle.java.installations.paths=$JAVA_HOME` mitgeben.
 
 ## 4. Stoppen
 
