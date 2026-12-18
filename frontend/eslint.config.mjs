@@ -143,11 +143,15 @@ export default [
     settings: { react: { version: "detect" } },
     rules: {
       ...react.configs.flat.recommended.rules,
-      // react-hooks 7: nur die klassischen Regeln. Die React-Compiler-Regeln der
-      // Voreinstellung (set-state-in-effect, refs, purity, …) melden 608 Funde und
-      // werden in einem eigenen Schritt abgearbeitet, nicht über die Unterdrückungsliste.
+      // react-hooks 7: die klassischen Regeln plus die React-Compiler-Regeln, deren Funde
+      // behoben sind (#3188, Teil 1: globals, immutability, static-components). Die übrigen
+      // Regeln der Voreinstellung (set-state-in-effect, refs, purity,
+      // preserve-manual-memoization) folgen schrittweise, nicht über die Unterdrückungsliste.
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/globals": "error",
+      "react-hooks/immutability": "error",
+      "react-hooks/static-components": "error",
       ...jsxA11y.flatConfigs.recommended.rules,
 
       // The app runs on the new JSX transform, so React need not be in scope.

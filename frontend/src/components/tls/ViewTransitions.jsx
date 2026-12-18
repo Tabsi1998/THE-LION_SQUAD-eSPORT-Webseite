@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect } from "react";
 import { UNSAFE_NavigationContext, useLocation } from "react-router-dom";
+import { wrapNavigator } from "@/lib/wrapNavigator";
 import { clickTarget, navigateWithTransition, routeCommitted, routeKey, transitionsAvailable } from "@/lib/viewTransition";
 
 // Seitenwechsel mit der eingebauten Übergangs-Funktion (#1073), siehe lib/viewTransition.js.
@@ -26,20 +27,20 @@ export function ViewTransitions() {
       const key = transitionsAvailable(window) ? clickTarget(event, window) : null;
       armed = key ? { key, at: Date.now() } : null;
     };
-    const push = navigator.push;
-    function pushWithTransition(to, ...rest) {
-      const key = routeKey(to, window.location.href);
-      const wanted = armed && key && armed.key === key && Date.now() - armed.at < ARM_MS && transitionsAvailable(window);
-      armed = null;
-      if (!wanted) return push.call(navigator, to, ...rest);
-      navigateWithTransition(window, key, () => push.call(navigator, to, ...rest));
-      return undefined;
-    }
-    navigator.push = pushWithTransition;
+    const restore = wrapNavigator(navigator, {
+      push: (push) => function pushWithTransition(to, ...rest) {
+        const key = routeKey(to, window.location.href);
+        const wanted = armed && key && armed.key === key && Date.now() - armed.at < ARM_MS && transitionsAvailable(window);
+        armed = null;
+        if (!wanted) return push.call(navigator, to, ...rest);
+        navigateWithTransition(window, key, () => push.call(navigator, to, ...rest));
+        return undefined;
+      },
+    });
     document.addEventListener("click", onClick, true);
     return () => {
       document.removeEventListener("click", onClick, true);
-      if (navigator.push === pushWithTransition) navigator.push = push;
+      restore();
     };
   }, [navigator]);
 
