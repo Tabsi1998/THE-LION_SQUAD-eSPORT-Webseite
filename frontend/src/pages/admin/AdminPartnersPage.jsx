@@ -163,14 +163,14 @@ export default function AdminPartnersPage() {
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
-                <button onClick={() => setEditing(p)} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => setEditing(p)} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {/* Einen Partner aus Dolibarr blendet der Abgleich ein und aus - dort wird er auch archiviert. */}
                 {!dolibarrKeepsEntry(dolibarrSource, p) && (p.is_active === false ? (
-                  <button onClick={() => setArchived(p, false)} title="Zurückholen" aria-label="Partner zurückholen" data-testid={`partner-restore-${p.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button onClick={() => setArchived(p, false)} title="Zurückholen" aria-label="Partner zurückholen" data-testid={`partner-restore-${p.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
-                  <button onClick={() => setArchived(p, true)} title="Archivieren" aria-label="Partner archivieren" data-testid={`partner-archive-${p.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                  <button onClick={() => setArchived(p, true)} title="Archivieren" aria-label="Partner archivieren" data-testid={`partner-archive-${p.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                 ))}
-                <button onClick={() => remove(p.id)} disabled={dolibarrKeepsEntry(dolibarrSource, p)} title={dolibarrKeepsEntry(dolibarrSource, p) ? DOLIBARR_DELETE_HINT : "Partner löschen"} aria-label="Partner löschen" data-testid={`partner-delete-${p.id}`} className="p-1.5 text-white/40 hover:text-live disabled:opacity-30 disabled:hover:text-white/40 disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => remove(p.id)} disabled={dolibarrKeepsEntry(dolibarrSource, p)} title={dolibarrKeepsEntry(dolibarrSource, p) ? DOLIBARR_DELETE_HINT : "Partner löschen"} aria-label="Partner löschen" data-testid={`partner-delete-${p.id}`} className="p-1.5 text-quiet hover:text-live disabled:opacity-30 disabled:hover:text-quiet disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
             {p.description && <p className="mt-3 tls-type-body text-white/60 line-clamp-2">{p.description}</p>}
@@ -184,7 +184,7 @@ export default function AdminPartnersPage() {
             </div>
           </div>
         ))}
-        {list.length === 0 && <div className="col-span-full text-center py-16 text-white/40 font-display tracking-widest">NOCH KEINE PARTNER</div>}
+        {list.length === 0 && <div className="col-span-full text-center py-16 text-quiet font-display tracking-widest">NOCH KEINE PARTNER</div>}
       </div>
 
       {editing && <PartnerForm partner={editing} locked={dolibarrLocked(dolibarrSource, editing, dolibarrSource?.locked?.partners || [])} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
@@ -277,7 +277,7 @@ function ToolsEditor({ tools, onChange }) {
         <div key={tool.id || `neu-${index}`} className="border border-white/10 rounded-sm p-3 space-y-3 bg-[#0A0A0A]" data-testid={`partner-tool-${index}`}>
           <div className="flex items-center justify-between gap-2">
             <span className="tls-type-label text-quiet">Eintrag {index + 1}</span>
-            <button type="button" onClick={() => remove(index)} data-testid={`partner-tool-remove-${index}`} aria-label="Eintrag entfernen" className="text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
+            <button type="button" onClick={() => remove(index)} data-testid={`partner-tool-remove-${index}`} aria-label="Eintrag entfernen" className="text-quiet hover:text-live"><Trash2 className="w-4 h-4" /></button>
           </div>
           <FormGrid>
             <TextField label="Titel" value={tool.title} onChange={(v) => update(index, { title: v })} placeholder="TFT Dashboard" testId={`partner-tool-title-${index}`} />

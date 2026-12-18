@@ -8,7 +8,7 @@ import { techniqueList } from "@/lib/shopTechniques";
 // wird über Name, Marke, Modell und Kategorie - oder über einen Link aus dem Dashboard (nur bei eindeutigem Treffer).
 // Der Katalog kommt aus dem Zwischenspeicher der Website (ein Tag); „Übernehmen“ setzt die Nummer.
 
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const BUTTON = "tls-btn tls-btn--secondary min-h-10 px-4 tls-type-label rounded-sm inline-flex items-center gap-1.5 disabled:opacity-40";
 
 export default function ProductSearch({ disabled, current, onPick }) {

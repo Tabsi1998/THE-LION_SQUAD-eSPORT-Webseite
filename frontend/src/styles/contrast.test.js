@@ -16,49 +16,12 @@ const CHECKED = [
   "components/tls/AdminLayout.jsx",
   "components/tls/BottomNav.jsx",
   "components/tls/NotificationRow.jsx",
-  // Die häufigsten Admin-Seiten (#2484): Turniere, Events, Mitglieder, Benutzer, News, Übersicht.
-  "pages/admin/AdminDashboardPage.jsx",
-  "pages/admin/AdminEventEditPage.jsx",
-  "pages/admin/AdminEventsPage.jsx",
-  "pages/admin/AdminMembersPage.jsx",
-  "pages/admin/AdminMembershipApplicationsPage.jsx",
-  "pages/admin/AdminNewsEditPage.jsx",
-  "pages/admin/AdminNewsPage.jsx",
-  "pages/admin/AdminTournamentEditPage.jsx",
-  "pages/admin/AdminTournamentFromTemplatePage.jsx",
-  "pages/admin/AdminTournamentGuidePage.jsx",
-  "pages/admin/AdminTournamentNewPage.jsx",
-  "pages/admin/AdminTournamentsPage.jsx",
-  "pages/admin/AdminUsersPage.jsx",
 ];
 
-// Ganze Ordner (#2484): jede Datei darin, auch neue - die öffentliche Seite zuerst.
-// Alle Unterordner der Verwaltung (#2484, Teil 4).
+// Ganze Ordner (#2484): jede Datei darin, auch neue - die öffentliche Seite und die ganze Verwaltung.
 const CHECKED_DIRS = [
   "pages/public",
-  "pages/admin/achievements",
-  "pages/admin/advent",
-  "pages/admin/dolibarr",
-  "pages/admin/duty",
-  "pages/admin/event",
-  "pages/admin/f1",
-  "pages/admin/feedback",
-  "pages/admin/finance",
-  "pages/admin/gallery",
-  "pages/admin/gameServers",
-  "pages/admin/games",
-  "pages/admin/league",
-  "pages/admin/maps",
-  "pages/admin/media",
-  "pages/admin/members",
-  "pages/admin/membership",
-  "pages/admin/moderation",
-  "pages/admin/ops",
-  "pages/admin/prizes",
-  "pages/admin/referenceSeries",
-  "pages/admin/settings",
-  "pages/admin/sponsors",
-  "pages/admin/tournament",
+  "pages/admin",
 ];
 
 function sourceFiles(rel) {

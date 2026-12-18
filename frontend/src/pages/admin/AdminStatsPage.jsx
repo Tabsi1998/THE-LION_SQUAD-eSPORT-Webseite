@@ -17,7 +17,7 @@ function Tile({ label, testId, children, hint }) {
     <div className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid={testId}>
       <div className="tls-type-section text-white">{children}</div>
       <div className="tls-type-label text-white/45 mt-1">{label}</div>
-      {hint && <div className="tls-type-small text-white/40 mt-1">{hint}</div>}
+      {hint && <div className="tls-type-small text-quiet mt-1">{hint}</div>}
     </div>
   );
 }
@@ -29,7 +29,7 @@ function Section({ title, status, testId, children }) {
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <h2 className="tls-type-subtitle">{title}</h2>
         {state && <span className={`border rounded-sm px-2 py-0.5 tls-type-label ${TONE[state.tone]}`} data-testid={`${testId}-state`}>{state.label}</span>}
-        {status?.ok_at && <span className="tls-type-small text-white/40">Zuletzt abgeholt {formatWhen(status.ok_at)}</span>}
+        {status?.ok_at && <span className="tls-type-small text-quiet">Zuletzt abgeholt {formatWhen(status.ok_at)}</span>}
       </div>
       {children}
     </section>
@@ -140,7 +140,7 @@ export default function AdminStatsPage() {
                 <Tile key={platform} label={`Geräte ${platform === "ios" ? "iPhone" : platform === "android" ? "Android" : platform}`} testId={`stats-app-${platform}`}>{formatCount(count)}</Tile>
               ))}
             </div>
-            <p className="tls-type-small text-white/40 mt-2">Die App zählt nur, wenn Benachrichtigungen erlaubt sind: Sie meldet ihr Gerät bei jedem Öffnen. Mitglieder: aktiv und Ehrenmitglieder; neu heißt Beginn auf den Tag genau im Zeitraum.</p>
+            <p className="tls-type-small text-quiet mt-2">Die App zählt nur, wenn Benachrichtigungen erlaubt sind: Sie meldet ihr Gerät bei jedem Öffnen. Mitglieder: aktiv und Ehrenmitglieder; neu heißt Beginn auf den Tag genau im Zeitraum.</p>
           </Section>
 
           <Section title="Sponsoren" testId="stats-sponsors">
@@ -154,7 +154,7 @@ export default function AdminStatsPage() {
                   rows={sponsors.top.map((row) => [row.name, formatCount(row.views), formatCount(row.clicks)])} />
               </div>
             )}
-            <p className="tls-type-small text-white/40 mt-2">Gezählt wird ohne Cookie und ohne IP-Adresse. Anzeigen nur an Stellen, an denen das Logo fest steht. Einzelne Sponsoren mit Bericht: Verwaltung → Sponsoren.</p>
+            <p className="tls-type-small text-quiet mt-2">Gezählt wird ohne Cookie und ohne IP-Adresse. Anzeigen nur an Stellen, an denen das Logo fest steht. Einzelne Sponsoren mit Bericht: Verwaltung → Sponsoren.</p>
           </Section>
 
           <Section title="Uptime Kuma" status={uptime.status} testId="stats-kuma">
@@ -181,7 +181,7 @@ export default function AdminStatsPage() {
                       rows={search.status.detail.top_queries.map((row) => [row.query, formatCount(row.clicks), formatCount(row.impressions)])} />
                   </div>
                 )}
-                <p className="tls-type-small text-white/40 mt-2">Google meldet die Zahlen mit zwei bis drei Tagen Verzug.</p>
+                <p className="tls-type-small text-quiet mt-2">Google meldet die Zahlen mit zwei bis drei Tagen Verzug.</p>
               </>
             )}
           </Section>

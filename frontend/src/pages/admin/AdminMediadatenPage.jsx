@@ -137,7 +137,7 @@ export default function AdminMediadatenPage() {
                     <input type="checkbox" id={`md-${row.key}`} checked={!hidden.has(row.key)} onChange={(e) => update({ hidden: toggleHidden(settings.hidden, row.key, e.target.checked) })}
                       className="shrink-0 accent-brand" data-testid={`mediadaten-key-${row.key}`} />
                     <label htmlFor={`md-${row.key}`} className="min-w-0 flex-1 tls-type-small text-white/85 tls-wrap">{row.label}</label>
-                    {!row.available && <span className="tls-type-label text-white/40" data-testid={`mediadaten-empty-${row.key}`}>keine Daten</span>}
+                    {!row.available && <span className="tls-type-label text-quiet" data-testid={`mediadaten-empty-${row.key}`}>keine Daten</span>}
                   </li>
                 ))}
               </ul>

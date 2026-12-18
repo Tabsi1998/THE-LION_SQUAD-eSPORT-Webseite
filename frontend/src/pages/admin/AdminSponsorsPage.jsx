@@ -176,13 +176,13 @@ export default function AdminSponsorsPage() {
               </div>
               {canEdit && (
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={() => setEditing(s)} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
+                  <button onClick={() => setEditing(s)} className="p-1.5 text-quiet hover:text-brand"><Pencil className="w-4 h-4" /></button>
                   {s.is_active === false ? (
-                    <button onClick={() => setArchived(s, false)} title="Zurückholen" aria-label="Sponsor zurückholen" data-testid={`sponsor-restore-${s.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
+                    <button onClick={() => setArchived(s, false)} title="Zurückholen" aria-label="Sponsor zurückholen" data-testid={`sponsor-restore-${s.id}`} className="p-1.5 text-quiet hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                   ) : (
-                    <button onClick={() => setArchived(s, true)} title="Archivieren" aria-label="Sponsor archivieren" data-testid={`sponsor-archive-${s.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                    <button onClick={() => setArchived(s, true)} title="Archivieren" aria-label="Sponsor archivieren" data-testid={`sponsor-archive-${s.id}`} className="p-1.5 text-quiet hover:text-brand"><Archive className="w-4 h-4" /></button>
                   )}
-                  <button onClick={() => del(s.id)} disabled={dolibarrKeepsEntry(dolibarrSource, s)} title={dolibarrKeepsEntry(dolibarrSource, s) ? DOLIBARR_DELETE_HINT : "Sponsor löschen"} aria-label="Sponsor löschen" data-testid={`sponsor-delete-${s.id}`} className="p-1.5 text-white/40 hover:text-live disabled:opacity-30 disabled:hover:text-white/40 disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => del(s.id)} disabled={dolibarrKeepsEntry(dolibarrSource, s)} title={dolibarrKeepsEntry(dolibarrSource, s) ? DOLIBARR_DELETE_HINT : "Sponsor löschen"} aria-label="Sponsor löschen" data-testid={`sponsor-delete-${s.id}`} className="p-1.5 text-quiet hover:text-live disabled:opacity-30 disabled:hover:text-quiet disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
                 </div>
               )}
             </div>
@@ -208,7 +208,7 @@ export default function AdminSponsorsPage() {
             </div>
           </div>
         ))}
-        {list.length === 0 && <div className="col-span-full text-center py-16 text-white/40 font-display tracking-widest">NOCH KEINE SPONSOREN</div>}
+        {list.length === 0 && <div className="col-span-full text-center py-16 text-quiet font-display tracking-widest">NOCH KEINE SPONSOREN</div>}
       </div>
 
       {(editing || creating) && (

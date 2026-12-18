@@ -434,7 +434,7 @@ export default function AdminMediaPage() {
           Uploads von Mitgliedern
         </label>
         <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
-          <Search className="w-4 h-4 text-white/40" />
+          <Search className="w-4 h-4 text-quiet" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -655,7 +655,7 @@ export default function AdminMediaPage() {
                         compact
                       />
                     ) : (
-                      <span className="flex flex-col items-center gap-2 text-white/40">
+                      <span className="flex flex-col items-center gap-2 text-quiet">
                         <FileText className="w-10 h-10" />
                         <span className="tls-type-label font-mono">{isOriginal ? it.ext || "orig" : it.ext || "file"}</span>
                       </span>
