@@ -66,6 +66,7 @@ import { titleParts } from "@/lib/tournamentTitle";
 import { pageTitleClass } from "@/lib/longTitle";
 import { usernameChoicePath } from "@/lib/username";
 import { shownSeats } from "@/lib/seats";
+import { deviceNow } from "@/lib/clock";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -513,7 +514,7 @@ function TournamentDetailView() {
                 : "border-white/10 bg-[#121212] text-white/60"
           }`} data-testid="tournament-registration-state">
             <div className="tls-type-label">{registration.label}</div>
-            {nextStep && <div className="mt-1 text-white/55">{stepCountdown(nextStep, Date.now(), countdownDays)} – alle Termine unten in der Zeitleiste.</div>}
+            {nextStep && <div className="mt-1 text-white/55">{stepCountdown(nextStep, deviceNow(), countdownDays)} – alle Termine unten in der Zeitleiste.</div>}
             {clubMemberBlocked && <div className="mt-1 text-honor/75">Dieses Turnier ist für externe Teilnehmer vorgesehen. Vereinsmitglieder können sich hier nicht selbst anmelden.</div>}
             {eventGate && !myReg && (
               <div className="mt-1 text-brand/90" data-testid="tournament-event-gate">

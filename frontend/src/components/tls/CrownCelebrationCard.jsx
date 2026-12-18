@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { CrownIcon, CROWN_LABELS, refreshCrowns } from "./LevelAvatarFrame";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 
@@ -22,7 +22,7 @@ function overline(event, variant) {
 const COLORS = ["#FFD700", "#23AAE1", "#FF3B30", "#00FF88", "#A855F7", "#FFFFFF", "#FF7A00"];
 
 function ConfettiRain() {
-  const pieces = useMemo(() => Array.from({ length: 90 }).map((_, i) => ({
+  const [pieces] = useState(() => Array.from({ length: 90 }).map((_, i) => ({
     left: `${Math.random() * 100}%`,
     background: COLORS[i % COLORS.length],
     animationDuration: `${2.6 + Math.random() * 2.6}s`,
@@ -30,7 +30,7 @@ function ConfettiRain() {
     width: `${6 + Math.random() * 7}px`,
     height: `${10 + Math.random() * 9}px`,
     borderRadius: Math.random() > 0.5 ? "50%" : "1px",
-  })), []);
+  })));
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       {pieces.map((style, i) => <span key={i} className="tls-confetti" style={style} />)}

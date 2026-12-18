@@ -5,6 +5,7 @@ import { hasQueue, queueNextLine, queueNextUp, queueWhat, queueWho } from "@/lib
 import { matchRoundLabel } from "@/lib/tournamentLabels";
 import { useMinuteTick } from "./tvHooks";
 import { TvSpotlight } from "./TvTreeNode";
+import { deviceNow } from "@/lib/clock";
 
 // „Läuft“ und „Als Nächstes“ im Fuß des Turnierbaum-TV (#1564): was gerade läuft, mit Station und Spielzeit, und was als
 // Nächstes kommt - mit Prognose aus dem Planer („ca. 16:40 · Switch 2“) und dem Verzug, wenn die Halle hinterherhinkt.
@@ -50,7 +51,7 @@ function fromForecast(next, matches, nameOf) {
 export function TvNextUp({ matches = [], stations = [], nameOf = () => "", forecast = null, queue = null }) {
   // Die Prognose rechnet in Minuten - jede Minute einmal neu genügt.
   const minute = useMinuteTick();
-  const now = Math.max(Date.now(), minute * 60000);
+  const now = Math.max(deviceNow(), minute * 60000);
   const live = matches.filter(isLiveMatch);
   const next = hasQueue(queue)
     ? fromQueue(queue, matches)

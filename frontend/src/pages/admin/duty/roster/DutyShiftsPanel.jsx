@@ -14,6 +14,7 @@ import { formatWhen } from "@/lib/datetime";
 import { viennaDay } from "@/lib/vienna";
 import { dayLabel, isExtraDay } from "@/lib/dutyRoster";
 import { dayOfKey, defsFromSet, emptyShiftDef, keyLabel, presentKeys, wishRoundText } from "@/lib/dutyShifts";
+import { deviceNow } from "@/lib/clock";
 
 /** Höchstens so viele Personen je Abfrage - wie am Server (services/duty_shift_wishes.py, INVITE_MAX). */
 export const ASK_MAX = 300;
@@ -278,7 +279,7 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
   const eventDays = days.filter((day) => !isExtraDay(day));
   const lastDay = days[days.length - 1]?.date || "";
   // Der Wiener Tag (Review #2718) - kurz nach Mitternacht in Wien ist in UTC noch gestern.
-  const today = viennaDay(Date.now());
+  const today = viennaDay(deviceNow());
   const [form, setForm] = useState(() => ({
     days: (eventDays.length ? eventDays : days).map((day) => day.date),
     deadline: defaultDeadline(eventDays[0]?.date || days[0]?.date || "", lastDay, today),

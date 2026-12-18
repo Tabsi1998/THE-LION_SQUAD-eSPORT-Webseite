@@ -11,6 +11,7 @@ import { api, formatApiError } from "@/lib/api";
 import { deadlineTone, remainingText } from "@/lib/leagueProcedures";
 import { APPEAL_STATE_LABELS, SANCTION_STATUS } from "@/lib/leagueSanctions";
 import { formatWhen } from "@/lib/datetime";
+import { deviceNow } from "@/lib/clock";
 
 const TONE = { none: "text-white/60", calm: "text-white/75", soon: "text-warn", over: "text-white/50" };
 export const APPEAL_MIN = 10;
@@ -22,7 +23,7 @@ export function LeagueSanctionCard({ p, onChanged }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const status = SANCTION_STATUS[sanction.status] || SANCTION_STATUS.active;
-  const now = Date.now();
+  const now = deviceNow();
   const submit = async () => {
     setSaving(true);
     setError("");

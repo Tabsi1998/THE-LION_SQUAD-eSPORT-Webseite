@@ -12,6 +12,7 @@ import { createSnowLayer } from "./layer";
 import { SnowCaps } from "./SnowCaps";
 import { WinterSky } from "./WinterSky";
 import "./snow.css";
+import { deviceNow } from "@/lib/clock";
 
 // Schnee (Jahreszeiten II S7, #638; Advent & Winter W2 und W3, #728, #729): vom 1. Advent bis Dreikönig fällt
 // Schnee über der Seite - drei Tiefen, Wind und Böen aus dem Wetter, echter Schneefall macht es dichter - und sammelt
@@ -123,7 +124,7 @@ export function Corners({ season, now }) {
   const light = useWinterLight(season, now);
   const layout = snowLayout(location.pathname, season.effective, width);
   if (!layout.caps) return null;
-  const moonX = light.night > 0.05 ? moonSide(place, now ? now() : Date.now(), width) : null;
+  const moonX = light.night > 0.05 ? moonSide(place, now ? now() : deviceNow(), width) : null;
   return <SnowCaps stage={Number(season.data?.snowcap_stage) || 1} tempC={weather && weather.temp_c !== undefined ? weather.temp_c : null} salt={yearSaltFor(season)} max={layout.capsMax} light={light} moonX={moonX} tracks={season.effective !== "subtle"} />;
 }
 
