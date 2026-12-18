@@ -7,7 +7,8 @@ import { recordSignal } from "./signals";
 // Gemeldet wird wie bei den Saison-Signalen (signals.js): der Browser legt das Signal in den Ausgang, SignalSync schickt
 // es, sobald jemand angemeldet ist. Deckel und Zählung entscheidet der Server.
 
-export const KONAMI_SIGNAL = "konami";
+// Neutral benannt (#3012): Signal und Motiv verraten den Erfolg im Bundle nicht. Der Server nimmt den alten Namen noch an.
+export const KONAMI_SIGNAL = "key_sequence";
 export const LOST_SIGNAL = "lost_404";
 export const LOGO_SIGNAL = "logo_clicks";
 export const EXPLORER_SIGNAL = "explorer_done";

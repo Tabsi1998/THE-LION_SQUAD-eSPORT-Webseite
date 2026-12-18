@@ -473,8 +473,8 @@ ausgegeben.
 2. **App:**
    - Liegt eine gebaute AAB noch nicht in Play, hochladen.
    - **App Stufe 4 Teil B (#2742):** Wappen, geheime Szenen, Siegel und Plaketten in der App. Einhängestellen
-     sind vorbereitet (`registerBadgeScene`, `registerTapScene`). Dabei den Signalnamen „konami“ mit Server und
-     App umbenennen; er ist die letzte Ausnahme in `check:secrets`.
+     sind vorbereitet (`registerBadgeScene`, `registerTapScene`). Signal und Motiv der Tastenfolge sind seit #3012
+     neutral benannt; `check:secrets` kennt dafür keine Ausnahme mehr.
    - Weitere offene App-Themen: Schichten in „Mein Dienst“, Gast-Teams, Standort-Pläne.
 3. **Silvester-Event-Funktionen (31.12.2026)** sollen bis Mitte Dezember auf dem Server sein (#2612–#2616,
    #2636). Stand: unsicher, im Verlauf prüfen.

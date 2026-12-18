@@ -76,7 +76,7 @@ SIGNAL_RULES: dict[str, dict] = {
     "halloween_cat_petted": {"per_day": 10, "season": "halloween"},
     "snowflakes_clicked": {"per_day": 200, "season": "snow"},
     "online_at_new_year": {"per_day": 1, "season": "new_year", "phases": {"pre_countdown", "countdown", "show", "fade"}, "live": True},
-    "konami": {"per_day": 1},
+    "key_sequence": {"per_day": 1},
     "lost_404": {"per_day": 1},
     "logo_clicks": {"per_day": 100},
     "explorer_done": {"per_day": 1},
@@ -98,6 +98,18 @@ SIGNAL_RULES: dict[str, dict] = {
     "loewen_sprung": {"per_day": 1, "server": True},
     "easter_egg": {"per_day": 50, "season": "easter_hunt"},
 }
+
+# Alte Signalnamen → neuer Name (#3012): Ältere Clients melden noch unter dem alten Namen und zählen so weiter. Gespeichert
+# wird unter dem neuen; Zähler lesen bereits gespeicherte Signale unter dem alten Namen mit.
+SIGNAL_ALIASES: dict[str, str] = {
+    "konami": "key_sequence",
+}
+
+
+def signal_name(name: str) -> str:
+    """Der gültige Signalname - ein alter Name aus ``SIGNAL_ALIASES`` wird zum neuen."""
+    return SIGNAL_ALIASES.get(name, name)
+
 
 Evaluator = Callable[..., Awaitable[int]]
 _evaluator: Evaluator | None = None

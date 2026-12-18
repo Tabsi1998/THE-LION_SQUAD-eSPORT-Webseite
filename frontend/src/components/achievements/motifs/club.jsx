@@ -134,7 +134,7 @@ export const CLUB = {
       <circle cx="54" cy="34" r="2" fill="currentColor" stroke="none" />
     </>
   ),
-  konami: (
+  "arrow-keys": (
     <>
       <path d="M32 8 L38 16 H26 Z M32 30 L26 22 H38 Z" fill="currentColor" stroke="none" />
       <path d="M10 42 L18 36 V48 Z M54 42 L46 36 V48 Z" fill="currentColor" stroke="none" />

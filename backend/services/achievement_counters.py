@@ -23,7 +23,7 @@ from typing import Awaitable, Callable
 from database import get_db
 from models import now_utc
 from services import achievement_participation, achievement_progress, achievement_reach
-from services.achievement_core import SIGNAL_RULES, SIGNALS, STATS, VIENNA, evaluator  # noqa: F401 - umgezogen (#1420)
+from services.achievement_core import SIGNAL_ALIASES, SIGNAL_RULES, SIGNALS, STATS, VIENNA, evaluator, signal_name  # noqa: F401 - umgezogen (#1420)
 from services.league_scope import NOT_LEAGUE, league_tournament_ids
 from services.match_winner import DECIDED_STATUSES, is_duel, is_real_match, match_winner_id, participant_ids
 from services.private_fields import private_projection
@@ -316,7 +316,10 @@ async def _new_year(ctx):
 
 @counter("konami_found", "signal")
 async def _konami(ctx):
-    return 1 if _signal_count(await ctx.signals(), "konami") else 0
+    signals = await ctx.signals()
+    # Vor #3012 hieß das Signal anders - wer die Tastenfolge damals gefunden hat, behält den Fund.
+    old = [alias for alias, name in SIGNAL_ALIASES.items() if name == "key_sequence"]
+    return 1 if _signal_count(signals, "key_sequence") or any(_signal_count(signals, alias) for alias in old) else 0
 
 
 @counter("lost_404", "signal")
@@ -1018,7 +1021,8 @@ async def record_signal(user_id: str, name: str, count: int = 1, day: str | None
     """Ein Signal zählen. Liefert {accepted, count, day_count, day} - abgelehnt bei Deckel (``cap``), falscher Saison
     (``season``), kaputtem oder künftigem Tag (``day``), zu altem Tag (``old``) oder einem Signal, das nur im
     Augenblick zählt (``live``). ``trusted`` setzt nur der Server selbst: Signale mit ``server`` gelten für Clients
-    als unbekannt."""
+    als unbekannt. Ein alter Name (``SIGNAL_ALIASES``) zählt unter dem neuen."""
+    name = signal_name(name)
     if name not in SIGNAL_RULES or not user_id:
         return {"accepted": False, "reason": "unknown"}
     rule = SIGNAL_RULES[name]
