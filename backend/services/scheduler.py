@@ -1227,7 +1227,8 @@ async def _safe_ops_retention():
         from services.event_tally_retention import purge_expired as purge_tally_receipts
         gone = await purge_tally_receipts(get_db())
         if gone:
-            logger.info(f"[scheduler] event_tally_receipts purged_events={gone}")
+            receipts = sum(row["receipts"] for row in gone)
+            logger.info(f"[scheduler] event_tally_receipts purged_events={len(gone)} receipts={receipts}")
     except Exception as exc:
         _log_task_failure("ops_retention_event_tally", exc)
 

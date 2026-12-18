@@ -939,7 +939,8 @@ Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht lösc
 Kalenderjahre** nach dem Jahr, in dem am Event zuletzt etwas geschah (Beginn oder Ende, Abschluss, Buchung in Dolibarr, ein Strich,
 ein Zurücknehmen, eine Zahlung oder ein Storno, in Wiener Zeit). Am **1. Jänner des achten Jahres** löscht der tägliche Job sie,
 gebucht oder nicht: Ein Abend im Jahr 2026 bleibt bis Ende 2033. Das Event selbst bleibt und lässt sich danach löschen. Der Beleg
-in Dolibarr folgt den Regeln von Dolibarr, die Website löscht dort nichts.
+in Dolibarr folgt den Regeln von Dolibarr, die Website löscht dort nichts. Jede Löschung steht im Protokoll mit Event, Jahr und
+Zahl der Belege, ohne Namen.
 
 In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert die Event-Seite schon mit (`tally`). Den Bestand
 („Nur noch X“, Stempel „Ausverkauft“) zeigt die App noch nicht; einen Tipp auf ein leeres Getränk lehnt der Server dort mit

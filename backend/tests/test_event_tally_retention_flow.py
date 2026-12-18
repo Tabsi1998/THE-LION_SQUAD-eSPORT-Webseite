@@ -3,6 +3,9 @@
 - Gebucht oder nicht: Striche, Zahlungen, Lagerbuchungen und die Liste gehen am 1. Jänner des achten Jahres - vorher nichts.
 - Das Event bleibt und lässt sich danach löschen; andere Events bleiben unberührt; ein zweiter Lauf findet nichts.
 - Ein spätes Zurücknehmen oder Storno im neuen Wiener Jahr (in UTC noch Silvester) verlängert um ein Jahr.
+- Der Probelauf meldet Event, Jahr und Zahl der Belege und löscht nichts; die echte Löschung schreibt je Event einen
+  Eintrag ins Protokoll - nur Kennung, Jahr und Zahlen, keine Namen.
+- Zeitpunkte als Text und als Datum gemischt: es zählt der wirklich späteste, nicht die Sortierung der Datenbank nach Typ.
 
 Erfundene Namen, Dolibarr ist der Fake. Die Uhr steht auf Silvester 2026.
 """
@@ -47,16 +50,16 @@ async def test_a_booked_list_goes_on_the_first_of_january_of_the_eighth_year(flo
     assert all(before.values()), before
     await flow.db.events.insert_one({"id": "anderes-event", "name": "Ohne Strichliste", "start_date": "2010-01-01T18:00:00+00:00"})
 
-    assert await event_tally_retention.purge_expired(flow.db, now=LAST_DAY_2033) == 0
+    assert await event_tally_retention.purge_expired(flow.db, now=LAST_DAY_2033) == []
     assert await counts(flow.db, event["id"]) == before, "bis Silvester 2033 bleibt alles"
     assert await event_tally.delete_block_reason(flow.db, event) is not None
 
-    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034) == 1
+    assert len(await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034)) == 1
     assert await counts(flow.db, event["id"]) == dict.fromkeys(before, 0)
     assert await flow.db.events.count_documents({"id": event["id"]}) == 1, "das Event selbst bleibt"
     assert await event_tally.delete_block_reason(flow.db, event) is None, "danach lässt es sich löschen"
     assert await flow.db.events.count_documents({"id": "anderes-event"}) == 1
-    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034) == 0, "ein zweiter Lauf findet nichts"
+    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034) == [], "ein zweiter Lauf findet nichts"
 
 
 @pytest.mark.asyncio
@@ -67,7 +70,7 @@ async def test_an_unbooked_list_follows_the_same_period_and_other_events_stay(fl
     await flow.db.events.insert_one({**young, "name": "Sommerfest"})
     await flow.db.event_tally_marks.insert_one({"id": "strich-jung", "event_id": young["id"], "tap_id": "t1", "guest_key": "u:x",
                                                 "created_at": "2031-06-01T19:00:00+00:00", "revoked_at": None})
-    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034) == 1
+    assert len(await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034)) == 1
     assert sum((await counts(flow.db, event["id"])).values()) == 0
     assert await flow.db.event_tally_marks.count_documents({"event_id": young["id"]}) == 1, "2031 bleibt bis Ende 2038"
 
@@ -83,8 +86,8 @@ async def test_late_activity_in_the_new_vienna_year_adds_a_year(flow, fake, sale
         await flow.db.event_tally_marks.update_one({"event_id": event["id"]}, {"$set": {"revoked_at": new_year}})
     else:
         await flow.db.event_tally_payments.update_one({"event_id": event["id"]}, {"$set": {"updated_at": new_year}})
-    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034) == 0
-    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2035) == 1
+    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034) == []
+    assert len(await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2035)) == 1
     assert sum((await counts(flow.db, event["id"])).values()) == 0
 
 
@@ -95,3 +98,57 @@ def test_the_year_counts_in_vienna_and_nothing_without_a_date():
     assert not event_tally_retention.expired(None, FIRST_DAY_2035)
     assert not event_tally_retention.expired(2026, LAST_DAY_2033)
     assert event_tally_retention.expired(2026, FIRST_DAY_2034)
+
+
+@pytest.mark.asyncio
+async def test_a_dry_run_reports_event_year_and_receipts_and_deletes_nothing(flow, fake, sale_clock):
+    leitung, event, people, kassier = await sale_setup(flow, fake)
+    await pay(flow, kassier, event, people["paula"], 700)
+    before = await counts(flow.db, event["id"])
+    receipts = before["event_tally_marks"] + before["event_tally_payments"] + before["event_tally_stock_moves"]
+
+    assert await event_tally_retention.purge_expired(flow.db, now=LAST_DAY_2033, dry_run=True) == []
+    report = await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034, dry_run=True)
+    assert report == [{"event_id": event["id"], "year": 2026, "receipts": receipts, "marks": before["event_tally_marks"],
+                       "payments": before["event_tally_payments"], "stock_moves": before["event_tally_stock_moves"]}]
+    assert await counts(flow.db, event["id"]) == before, "der Probelauf löscht nichts"
+    assert await flow.db.audit_logs.count_documents({"action": event_tally_retention.AUDIT_ACTION}) == 0, "und schreibt nichts"
+
+    gone = await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034)
+    assert gone == report, "die echte Löschung trifft genau, was der Probelauf gemeldet hat"
+
+
+@pytest.mark.asyncio
+async def test_the_real_purge_writes_one_audit_entry_per_event_without_personal_data(flow, fake, sale_clock):
+    leitung, event, people, kassier = await sale_setup(flow, fake)
+    await pay(flow, kassier, event, people["paula"], 700)
+    before = await counts(flow.db, event["id"])
+    [row] = await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034)
+
+    entries = await flow.db.audit_logs.find({"action": event_tally_retention.AUDIT_ACTION}, {"_id": 0}).to_list(10)
+    assert len(entries) == 1
+    [entry] = entries
+    assert entry["target_id"] == event["id"] and entry["actor_id"] is None and entry["created_at"]
+    assert entry["data"] == {"year": 2026, "receipts": row["receipts"], "marks": before["event_tally_marks"],
+                             "payments": before["event_tally_payments"], "stock_moves": before["event_tally_stock_moves"]}
+    text = repr(entry)
+    for person_ in people.values():
+        for value in (person_.get("id"), person_.get("name"), person_.get("email")):
+            assert not value or str(value) not in text, "keine Personendaten im Protokoll"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("late_as", ["text", "datetime"])
+async def test_mixed_text_and_datetime_stamps_count_the_truly_latest(flow, late_as):
+    """In Mongo sortiert ``$max`` ein Datum immer über jeden Text - ein späterer Text-Zeitpunkt darf trotzdem nicht fehlen."""
+    early = datetime(2026, 6, 1, 18, 0, tzinfo=timezone.utc)
+    late = datetime(2027, 3, 1, 18, 0, tzinfo=timezone.utc)
+    stamps = {"text": (early, late.isoformat()), "datetime": (early.isoformat(), late)}[late_as]
+    await flow.db.events.insert_one({"id": "gemischt", "name": "Gemischt", "start_date": "2026-06-01T18:00:00+00:00"})
+    await flow.db.event_tally_marks.insert_many([
+        {"id": f"strich-{n}", "event_id": "gemischt", "tap_id": f"t{n}", "guest_key": "u:x", "created_at": stamp, "revoked_at": None}
+        for n, stamp in enumerate(stamps)])
+
+    assert await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2034, dry_run=True) == [], "2027 bleibt bis Ende 2034"
+    [row] = await event_tally_retention.purge_expired(flow.db, now=FIRST_DAY_2035, dry_run=True)
+    assert row["year"] == 2027 and row["marks"] == 2

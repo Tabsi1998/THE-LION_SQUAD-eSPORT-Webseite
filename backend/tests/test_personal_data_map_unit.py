@@ -78,6 +78,9 @@ DYNAMIC = {
     "services/member_activity.py:member_id_of:db[collection]": "dolibarr_links und dolibarr_identities",
     "services/member_activity.py:user_of_member:db[collection]": "dolibarr_links und dolibarr_identities (#2691, umgekehrt)",
     "services/ops_alerts.py:purge_old_logs:getattr(db, source)": "email_logs und audit_logs (Fristen)",
+    # Belegfrist der Strichliste (#2633): Zeiten lesen und Belege zählen, gelöscht wird über event_tally.forget_event.
+    "services/event_tally_retention.py:_last_years:getattr(db, name)": "event_tally_retention.STAMP_FIELDS (Strichliste)",
+    "services/event_tally_retention.py:_receipts:getattr(db, name)": "event_tally_retention.RECEIPT_COLLECTIONS (Strichliste)",
     "services/scheduler.py:_safe_status_transitions:db[collection_name]": "tournaments, f1_challenges und events",
     "services/scheduler.py:_write_transition:db[collection_name]": "tournaments, f1_challenges und events (Statuswechsel)",
     "services/station_runtime.py:release_station_for_match:db[collection_name]": MATCHES,
