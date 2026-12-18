@@ -1,22 +1,19 @@
 # Changelog
 
-## [1.169.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.168.0...v1.169.0) (2026-12-18)
-
+## 1.169.0 (18.12.2026)
 
 ### Neu
 
-* Signal und Motiv der Tastenfolge neutral benennen ([#3212](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3212)) ([52f7df9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/52f7df9d0db4c40464fd22511c416dc3bead0c8c))
-
+* Signal und Motiv der Tastenfolge neutral benennen (#3212)
 
 ### Fehlerbehebungen
 
-* Leise Texte in Bausteinen und Mitgliederbereich auf AA-Kontrast (Teil 6 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) ([#3239](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3239)) ([758994e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/758994e23e8b9270aa9575c08f61006e2e4a7eb7))
-* Motiv-Einstellungen behalten frühe Eingaben ([#3218](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3218)) ([5ae7e30](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5ae7e3078a1032739c6e20bafd10dac7de5a7462))
-
+* Leise Texte in Bausteinen und Mitgliederbereich auf AA-Kontrast (Teil 6 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3239)
+* Motiv-Einstellungen behalten frühe Eingaben (#3218)
 
 ### Dokumentation
 
-* App-Bilder der Helfer-Anleitung in Vereinsfarbe neu aufgenommen ([#3223](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3223)) ([8cc8f85](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8cc8f85d401cc1c6ccb056590bbd5e706b84c037))
+* App-Bilder der Helfer-Anleitung in Vereinsfarbe neu aufgenommen (#3223)
 
 ## 1.168.0 (18.12.2026)
 
