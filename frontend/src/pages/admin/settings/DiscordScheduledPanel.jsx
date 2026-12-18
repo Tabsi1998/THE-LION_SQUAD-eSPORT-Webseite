@@ -88,7 +88,7 @@ export function DiscordScheduledPanel() {
         </label>
         <label className="flex items-center gap-2 tls-type-small">
           <input type="checkbox" checked={!!data.internal} disabled={busy || !data.enabled} onChange={(e) => save({ internal: e.target.checked }, e.target.checked ? "Auch interne Events werden Termine – nur, wenn der Server intern ist." : "Interne Events bleiben draußen.")} className="accent-[#5865F2]" data-testid="discord-scheduled-internal" />
-          <span>Auch interne Events <span className="text-white/40">(nur bei internem Server)</span></span>
+          <span>Auch interne Events <span className="text-quiet">(nur bei internem Server)</span></span>
         </label>
       </div>
       <div className="border border-white/5 rounded-sm divide-y divide-white/5 tls-type-small" data-testid="discord-scheduled-status">

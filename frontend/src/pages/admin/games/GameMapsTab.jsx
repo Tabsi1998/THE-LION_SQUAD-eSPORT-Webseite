@@ -151,7 +151,7 @@ function MapThumb({ item }) {
       {item.image_url ? (
         <LazyImg src={item.image_url} alt="" sizes="64px" widths={[160]} width={64} height={36} className="h-full w-full object-cover" />
       ) : (
-        <span className="flex h-full w-full items-center justify-center text-white/25" aria-hidden="true"><MapIcon className="w-4 h-4" /></span>
+        <span className="flex h-full w-full items-center justify-center text-quiet" aria-hidden="true"><MapIcon className="w-4 h-4" /></span>
       )}
     </span>
   );
@@ -291,7 +291,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
   };
 
   if (missing) return <p className="text-white/60" data-testid="game-maps-missing">{missing}</p>;
-  if (!data) return <p className="py-10 text-center text-white/40">Wird geladen …</p>;
+  if (!data) return <p className="py-10 text-center text-quiet">Wird geladen …</p>;
 
   return (
     <div className="space-y-5" data-testid="game-maps">

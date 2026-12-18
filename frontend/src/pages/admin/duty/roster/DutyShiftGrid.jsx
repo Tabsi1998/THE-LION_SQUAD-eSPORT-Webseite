@@ -106,7 +106,7 @@ function Cell({ view, day, area, shift, cells, wishes, byId, flash, showPending,
   // Tabelle (ab Tablet) und Tagesliste (Handy) stehen beide im Dokument - die Liste bekommt eigene Kennungen („-m-“).
   const tid = (name) => `duty-shift-${compact ? "m-" : ""}${name}`;
   if (!cell) {
-    return <p className="px-1 py-2 tls-type-small text-white/40" data-testid={tid(`cell-${area.id}-${shift.id}`)} data-off="true">Gilt hier nicht</p>;
+    return <p className="px-1 py-2 tls-type-small text-quiet" data-testid={tid(`cell-${area.id}-${shift.id}`)} data-off="true">Gilt hier nicht</p>;
   }
   const staffing = cellStaffing(cell);
   const blocks = cell.block_ids.map((id) => byId.get(id)).filter(Boolean)

@@ -217,7 +217,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
         </div>
         <div className="text-right tls-type-small text-white/55 tabular-nums" data-testid={`${testId}-status`}>
           {status}
-          {entry && ORIGIN_TEXT[entry.origin] ? <div className="text-white/40">{ORIGIN_TEXT[entry.origin]}</div> : null}
+          {entry && ORIGIN_TEXT[entry.origin] ? <div className="text-quiet">{ORIGIN_TEXT[entry.origin]}</div> : null}
         </div>
       </div>
 

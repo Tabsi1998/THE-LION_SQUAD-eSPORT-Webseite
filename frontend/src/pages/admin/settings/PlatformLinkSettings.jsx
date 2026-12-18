@@ -18,7 +18,7 @@ function SecretInput({ label, value, masked, onChange, onClear, testId, placehol
   return (
     <label className="block">
       <div className="tls-type-label text-white/60 mb-1.5">
-        {label} {masked && <span className="text-white/40 normal-case">(aktuell gespeichert)</span>}
+        {label} {masked && <span className="text-quiet normal-case">(aktuell gespeichert)</span>}
       </div>
       <input type="password" value={value || ""} onChange={(e) => onChange(e.target.value)} data-testid={testId} autoComplete="off" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm font-mono" placeholder={masked ? "Leer lassen, um das Gespeicherte zu behalten" : placeholder} />
       {masked && <button type="button" onClick={onClear} className="mt-2 tls-type-label text-live">Gespeichertes entfernen</button>}
@@ -60,7 +60,7 @@ function appStateLabel(app, ready) {
 
 function appStateClass(app, ready) {
   if (ready) return "text-ok";
-  return app.optional ? "text-white/40" : "text-warn";
+  return app.optional ? "text-quiet" : "text-warn";
 }
 
 // `showFields` aus: Client ID und Secret stehen woanders auf derselben Seite (Twitch: bei der
@@ -139,7 +139,7 @@ export function PlatformLinkOverview({ brand }) {
           <p className="tls-type-small text-white/50 mt-1">Mitglieder melden sich im Profil einmal bei der Plattform an – der Eintrag wird befüllt und als „verifiziert“ markiert. Client ID, Secret, Rückrufadresse, „prüfen“ und die Anleitung stehen je Plattform auf ihrer Seite unter <Link to="/admin/integrations/discord" className="text-brand hover:text-white">Admin → Verbindungen</Link>. PlayStation, Nintendo und EA bieten keine Anmeldung für Websites, Instagram nur für Business-Konten über eine geprüfte Meta-App.</p>
         </div>
         <div className="tls-type-label text-right shrink-0" data-testid="platform-link-ready-count">
-          <span className="text-ok">{readyCount}</span><span className="text-white/40"> / {PLATFORM_APPS.length} bereit</span>
+          <span className="text-ok">{readyCount}</span><span className="text-quiet"> / {PLATFORM_APPS.length} bereit</span>
         </div>
       </div>
       <div className="grid sm:grid-cols-2 gap-2">
@@ -150,7 +150,7 @@ export function PlatformLinkOverview({ brand }) {
               <span className="font-bold tls-type-small">{app.label}</span>
               <span className="inline-flex items-center gap-2">
                 <span className={`tls-type-label ${appStateClass(app, ready)}`} data-testid={`platform-link-${app.key}-state`}>{appStateLabel(app, ready)}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-white/40" />
+                <ArrowRight className="w-3.5 h-3.5 text-quiet" />
               </span>
             </Link>
           );

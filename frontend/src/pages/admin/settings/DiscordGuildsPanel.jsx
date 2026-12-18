@@ -255,10 +255,10 @@ function GuildGames({ guild }) {
         <span key={game.id}>
           {index ? ", " : ""}
           <Link to={gamePageUrl(game.id)} className="text-white/75 hover:text-brand">{game.name}</Link>
-          {game.inherited ? <span className="text-white/35"> (vom Hauptspiel)</span> : null}
+          {game.inherited ? <span className="text-quiet"> (vom Hauptspiel)</span> : null}
         </span>
       )) : (
-        <span className="text-white/40">{guild.role === "main" ? "alle Spiele ohne eigenen Server" : "noch keines – zuordnen auf der Spielseite unter Allgemein → Discord-Server"}</span>
+        <span className="text-quiet">{guild.role === "main" ? "alle Spiele ohne eigenen Server" : "noch keines – zuordnen auf der Spielseite unter Allgemein → Discord-Server"}</span>
       )}
     </div>
   );
@@ -474,10 +474,10 @@ export function DiscordGuildsPanel() {
                 )}
                 <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 tls-type-small">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Link2 className="w-3.5 h-3.5 text-white/40 shrink-0" />
+                    <Link2 className="w-3.5 h-3.5 text-quiet shrink-0" />
                     {guild.invite_url
                       ? <a href={guild.invite_url} target="_blank" rel="noreferrer" className="text-[#b8c0ff] hover:text-white truncate" title={guild.invite_url} data-testid={`discord-guild-${guild.guild_id}-invite-url`}>{guild.invite_url}</a>
-                      : <span className="text-white/40">Kein Einladungslink</span>}
+                      : <span className="text-quiet">Kein Einladungslink</span>}
                     {!guild.left_at && (
                       <button type="button" onClick={() => invite(guild)} disabled={!!busy} data-testid={`discord-guild-${guild.guild_id}-invite`}
                         className="shrink-0 px-2 py-1 border border-white/15 text-white/60 tls-type-label rounded-sm disabled:opacity-40">

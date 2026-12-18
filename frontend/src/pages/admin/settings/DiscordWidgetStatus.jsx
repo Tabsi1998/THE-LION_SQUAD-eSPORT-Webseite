@@ -50,7 +50,7 @@ export function DiscordWidgetStatus() {
       <div className="tls-type-label text-white/70 inline-flex items-center gap-2"><Users className="w-3.5 h-3.5 text-[#5865F2]" /> Discord auf der Website</div>
       <div data-testid="discord-widget-text">{widgetText(widget)}</div>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-white/40">Startseite: „online · im Voice“, Mitgliederbereich: belegte Sprachkanäle – nur Zahlen, nie Namen.</span>
+        <span className="text-quiet">Startseite: „online · im Voice“, Mitgliederbereich: belegte Sprachkanäle – nur Zahlen, nie Namen.</span>
         <button type="button" onClick={check} disabled={busy} data-testid="discord-widget-check"
           className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-40">
           <RefreshCw className={`w-3 h-3 ${busy ? "animate-spin" : ""}`} /> Jetzt prüfen

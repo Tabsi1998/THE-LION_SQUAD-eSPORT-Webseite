@@ -33,7 +33,33 @@ const CHECKED = [
 ];
 
 // Ganze Ordner (#2484): jede Datei darin, auch neue - die öffentliche Seite zuerst.
-const CHECKED_DIRS = ["pages/public", "pages/admin/tournament", "pages/admin/event", "pages/admin/members"];
+// Alle Unterordner der Verwaltung (#2484, Teil 4).
+const CHECKED_DIRS = [
+  "pages/public",
+  "pages/admin/achievements",
+  "pages/admin/advent",
+  "pages/admin/dolibarr",
+  "pages/admin/duty",
+  "pages/admin/event",
+  "pages/admin/f1",
+  "pages/admin/feedback",
+  "pages/admin/finance",
+  "pages/admin/gallery",
+  "pages/admin/gameServers",
+  "pages/admin/games",
+  "pages/admin/league",
+  "pages/admin/maps",
+  "pages/admin/media",
+  "pages/admin/members",
+  "pages/admin/membership",
+  "pages/admin/moderation",
+  "pages/admin/ops",
+  "pages/admin/prizes",
+  "pages/admin/referenceSeries",
+  "pages/admin/settings",
+  "pages/admin/sponsors",
+  "pages/admin/tournament",
+];
 
 function sourceFiles(rel) {
   const full = path.join(process.cwd(), "src", rel);
