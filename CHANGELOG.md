@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.167.0 (18.12.2026)
+
+### Neu
+
+* Öffentlicher Zwischenstand laufender Liga-Partien (#3220)
+
+### Fehlerbehebungen
+
+* Stille Fehlerfänger in jeder Form erkennen und melden (Teil 1 von [#2484](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2484)) (#3210)
+
 ## 1.166.0 (17.12.2026)
 
 ### Neu
