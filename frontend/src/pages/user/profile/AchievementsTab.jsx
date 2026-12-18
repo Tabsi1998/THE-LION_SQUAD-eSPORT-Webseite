@@ -131,7 +131,7 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
           />
         </>
       ) : (
-        <div className="text-center py-20 text-white/40 font-display tracking-widest">LADE ACHIEVEMENTS …</div>
+        <div className="text-center py-20 text-quiet font-display tracking-widest">LADE ACHIEVEMENTS …</div>
       )}
     </div>
   );

@@ -210,7 +210,7 @@ export default function YearReviewPage() {
   return (
     <PublicLayout>
       <div className="max-w-md mx-auto px-4 py-6 md:py-10">
-        {state === "loading" && <div className="py-20 text-center font-display tracking-widest text-white/40" data-testid="year-review-loading">LADE DEIN JAHR …</div>}
+        {state === "loading" && <div className="py-20 text-center font-display tracking-widest text-quiet" data-testid="year-review-loading">LADE DEIN JAHR …</div>}
         {(state === "none" || state === "error") && (
           <div className="border border-dashed border-white/15 rounded-sm px-6 py-14 text-center" data-testid="year-review-none">
             <h1 className="tls-type-title text-white/80">{state === "none" ? "Gerade kein Jahresrückblick" : "Rückblick gerade nicht erreichbar"}</h1>

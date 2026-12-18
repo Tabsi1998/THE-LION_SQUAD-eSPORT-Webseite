@@ -616,7 +616,7 @@ function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null,
           {rare?.top && (
             <div className="mt-1 tls-type-small text-quiet tabular-nums" data-testid={`achievement-rarity-${group.code}`}>
               <span style={{ color: accent }}>{formatPercent(rare.top.percent)}</span> haben {rare.top.material_name || "die höchste Stufe"}
-              {Number(rare.holders || 0) > 0 && <span className="text-white/30"> · {rare.holders} mit mindestens einer Stufe</span>}
+              {Number(rare.holders || 0) > 0 && <span className="text-quiet"> · {rare.holders} mit mindestens einer Stufe</span>}
             </div>
           )}
           {/* Compact progress hint when nothing earned yet */}
@@ -636,7 +636,7 @@ function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null,
           <span className="tls-type-label text-quiet hidden sm:inline">
             {earnedOnly ? group.earned_count : (isNegative ? `${group.earned_count} geheim` : `${group.earned_count}/${group.tier_count}`)}
           </span>
-          <ChevronDown className={`w-4 h-4 text-white/40 transition-transform ${open ? "rotate-180" : ""}`} />
+          <ChevronDown className={`w-4 h-4 text-quiet transition-transform ${open ? "rotate-180" : ""}`} />
         </div>
       </button>
       {hasAny && (

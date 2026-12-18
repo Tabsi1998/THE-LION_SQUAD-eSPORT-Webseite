@@ -6,6 +6,7 @@ import { REST_MS, createRest } from "./cardLift";
 import { measureQuietZones, overlayZones, rectInQuiet, watchOverlays } from "./quiet";
 import { seasonRng, seasonYear } from "./rng";
 import { useCardSignal } from "./useCardSignal";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Deko an Karten (Jahreszeiten IV, Variante B, #1091-#1094) in React: `useCardDeco` wählt und misst die Karten (wie die
 // Netze in Kartenecken: je Fensterhöhe höchstens so viele, beim Scrollen kommen weitere dazu, unter offenen Dialogen
@@ -38,8 +39,7 @@ export function useCardDeco({ season, kind, place, enabled = true, minDistance =
   const location = useLocation();
   const [items, setItems] = useState([]);
   const itemsRef = useRef([]);
-  const placeRef = useRef(place);
-  placeRef.current = place;
+  const placeRef = useLatestRef(place);
   const key = season?.key || "season";
   const year = seasonYear(season);
   const strength = effective || season?.effective || "normal";
@@ -123,7 +123,7 @@ export function useCardDeco({ season, kind, place, enabled = true, minDistance =
       observer?.disconnect();
       stopWatching();
     };
-  }, [location.pathname, key, year, kind, enabled, minDistance, strength]);
+  }, [location.pathname, key, year, kind, enabled, minDistance, strength, placeRef]);
 
   const update = useCallback((ids, patch) => {
     const wanted = new Set(ids);
@@ -143,7 +143,7 @@ export function useCardDeco({ season, kind, place, enabled = true, minDistance =
 export function useCardReaction(itemsRef, { durationMs, leaveMs = 0, enabled = true, onLift = null }) {
   const [reactions, setReactions] = useState({});
   const restRef = useRef(null);
-  if (!restRef.current) restRef.current = createRest(REST_MS.small);
+  if (restRef.current === null) restRef.current = createRest(REST_MS.small);
   const liftedRef = useRef(new Map());
   const counter = useRef(0);
   const timers = useRef(new Set());

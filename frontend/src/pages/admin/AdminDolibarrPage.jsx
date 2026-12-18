@@ -11,6 +11,7 @@ import { Empty, Field, Panel, Tile } from "./dolibarr/parts";
 import { FeaturesTab } from "./dolibarr/FeaturesTab";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { wordFor } from "@/lib/adminWords";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Dolibarr (#316, #295, #297, #330, #510). Wer was sieht: Verbindung und Schlüssel nur
 // „System“, Zuordnungen und Umstellung die Vereinsverwaltung, die Freigabe
@@ -42,11 +43,10 @@ export default function AdminDolibarrPage() {
   // Ein neuer ?tab= stellt den Reiter um, sobald er erlaubt ist - verglichen mit dem aktuellen Reiter (Ref), damit ein
   // Klick, der Reiter und Adresse zugleich setzt, nicht kurz auf den alten zurückspringt (#937).
   const requestedAllowed = Boolean(requestedTab) && tabs.some((entry) => entry.key === requestedTab);
-  const tabRef = useRef(tab);
-  tabRef.current = tab;
+  const tabRef = useLatestRef(tab);
   useEffect(() => {
     if (requestedAllowed && requestedTab !== tabRef.current) setTabState(requestedTab);
-  }, [requestedTab, requestedAllowed]);
+  }, [requestedTab, requestedAllowed, tabRef]);
   const [status, setStatus] = useState(null);
   // Mitgliederverzeichnis aus der Einwilligung (#410 Nachtrag): die Einwilligungstexte des Vereins zur Auswahl.
   const [consentTexts, setConsentTexts] = useState([]);

@@ -53,7 +53,7 @@ function SubEventRow({ item, accessToken }) {
             ) : null}
           </span>
         </span>
-        <ArrowRight className="tls-card__arrow w-4 h-4 text-white/35 shrink-0" aria-hidden="true" />
+        <ArrowRight className="tls-card__arrow w-4 h-4 text-quiet shrink-0" aria-hidden="true" />
       </Link>
     </li>
   );

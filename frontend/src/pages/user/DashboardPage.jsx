@@ -129,7 +129,7 @@ function TimelineRow({ item, live = false }) {
         {live && item.phaseState ? <PhaseBadge phase={{ state: item.phaseState, label: item.phaseLabel }} /> : null}
         {status ? <StatusBadge status={String(item.registrationStatus).toLowerCase()} own testId={`dashboard-timeline-reg-${item.id}`} /> : null}
       </div>
-      <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
+      <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
     </Link>
   );
 }
@@ -146,7 +146,7 @@ function TodoRow({ item }) {
         <span className={`block font-bold tls-type-small break-words ${warn ? "text-warn" : "text-white"}`}>{item.label}</span>
         {item.detail ? <span className="block tls-type-small text-white/50 break-words">{item.detail}</span> : null}
       </span>
-      <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
+      <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
     </Link>
   );
 }
@@ -305,7 +305,7 @@ export default function DashboardPage() {
                             <span className="block font-bold tls-type-small text-white">{action.label}</span>
                             {action.detail ? <span className="block tls-type-small text-white/50 break-words">{action.detail}</span> : null}
                           </span>
-                          <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
                         </button>
                       );
                     }
@@ -316,7 +316,7 @@ export default function DashboardPage() {
                           <span className="block font-bold tls-type-small text-white">{action.label}</span>
                           {action.detail ? <span className="block tls-type-small text-white/50 break-words">{action.detail}</span> : null}
                         </span>
-                        <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-quiet shrink-0" />
                       </Link>
                     );
                   })}
@@ -404,7 +404,7 @@ export default function DashboardPage() {
               <div className={`tls-type-label ${penaltyCount > 0 ? "text-warn" : "text-white/50"}`}>
                 Transparenz
               </div>
-              <AlertTriangle className={`w-4 h-4 ${penaltyCount > 0 ? "text-warn" : "text-white/40"}`} />
+              <AlertTriangle className={`w-4 h-4 ${penaltyCount > 0 ? "text-warn" : "text-quiet"}`} />
             </div>
             <div className="mt-2 tls-type-card">
               Meine Strafen {penaltyCount > 0 && <span className="text-warn">({penaltyCount})</span>}

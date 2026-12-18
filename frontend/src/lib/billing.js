@@ -99,7 +99,7 @@ export function syncLine(row) {
   // Ein Entwurf verschwindet in diesem Fall (#2226); ein freigegebener Beleg wird zum Prüffall.
   if (row?.sync_error === "not_found") return { tone: "text-warn", text: "In Dolibarr nicht mehr gefunden – siehe Prüffall" };
   if (row?.sync_error) return { tone: "text-warn", text: `Dolibarr nicht lesbar: ${row.sync_error_text || row.sync_error}` };
-  if (!row?.synced_at) return { tone: "text-white/40", text: "noch nicht nachgelesen" };
+  if (!row?.synced_at) return { tone: "text-quiet", text: "noch nicht nachgelesen" };
   const at = asInstant(row.synced_at);
-  return { tone: "text-white/40", text: `Stand ${Number.isNaN(at.getTime()) ? row.synced_at : formatWhen(at)}` };
+  return { tone: "text-quiet", text: `Stand ${Number.isNaN(at.getTime()) ? row.synced_at : formatWhen(at)}` };
 }

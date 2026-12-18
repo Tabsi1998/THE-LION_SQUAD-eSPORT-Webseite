@@ -232,7 +232,7 @@ export function GermanDateField({
                       isSelected
                         ? "bg-brand text-black font-black"
                         : isFuture
-                          ? "text-white/15 cursor-not-allowed"
+                          ? "text-quiet cursor-not-allowed"
                           : `text-white/80 hover:bg-brand/15 hover:text-white ${isToday ? "border border-brand/50 text-brand" : ""}`
                     }`}
                   >

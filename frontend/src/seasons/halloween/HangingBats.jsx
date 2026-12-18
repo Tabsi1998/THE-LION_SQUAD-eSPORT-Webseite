@@ -337,7 +337,7 @@ export function HangingBats({ count, seed, salt, timeScale = 1, temperament = nu
   // landet wieder an derselben, gehobenen Kante. Nicht, solange eine andere fliegt (Bewegungsbudget); Ruhezeit je Karte.
   const [flutters, setFlutters] = useState({});
   const flutterRest = useRef(null);
-  if (!flutterRest.current) flutterRest.current = createRest(REST_MS.small);
+  if (flutterRest.current === null) flutterRest.current = createRest(REST_MS.small);
   const flutterTimers = useRef(new Set());
   useEffect(() => () => {
     flutterTimers.current.forEach((id) => window.clearTimeout(id));

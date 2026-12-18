@@ -54,7 +54,7 @@ export function DriverName({ row, onSelect, canOpen = false, className = "" }) {
   if (canOpen && row.club_member && !row.name_hidden && row.name && onSelect) {
     return <button type="button" onClick={() => onSelect(row.key)} className={`tls-racing-name ${className}`}>{name}</button>;
   }
-  return <span className={`tls-standing-name ${row.name_hidden ? "text-white/40 italic" : "text-white font-medium"} ${className}`}>{name}</span>;
+  return <span className={`tls-standing-name ${row.name_hidden ? "text-quiet italic" : "text-white font-medium"} ${className}`}>{name}</span>;
 }
 
 export function GuestBadge() {
@@ -79,7 +79,7 @@ export function DriverCell({ row, driver, onSelect, canOpen = false }) {
 export function RaceCell({ result, name }) {
   const cell = raceCell(result);
   const label = raceCellLabel(cell, name);
-  if (!cell) return <span className="text-white/20" title={label}><span aria-hidden="true">–</span><span className="sr-only">{label}</span></span>;
+  if (!cell) return <span className="text-quiet" title={label}><span aria-hidden="true">–</span><span className="sr-only">{label}</span></span>;
   const metal = cell.medal ? METALS[cell.medal] : null;
   return (
     <>

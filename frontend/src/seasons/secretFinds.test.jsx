@@ -37,9 +37,9 @@ test("SecretFinds meldet Konami nach der ganzen Folge, nie aus einem Eingabefeld
   );
   const typed = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
   typed.forEach((key) => fireEvent.keyDown(getByTestId("feld"), { key }));
-  expect(recordSignal).not.toHaveBeenCalledWith("konami");
+  expect(recordSignal).not.toHaveBeenCalledWith("key_sequence");
   typed.forEach((key) => fireEvent.keyDown(window, { key }));
-  expect(recordSignal).toHaveBeenCalledWith("konami");
+  expect(recordSignal).toHaveBeenCalledWith("key_sequence");
 });
 
 test("Entdecker: erst wenn jeder Bereich besucht ist, meldet der Besuch das Signal", () => {

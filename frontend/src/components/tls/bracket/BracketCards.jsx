@@ -142,7 +142,7 @@ function useSheet() {
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
-  return { open, setOpen, ref };
+  return [open, setOpen, ref];
 }
 
 /**
@@ -205,7 +205,7 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
   const isMine = Boolean(mine) && regId === mine;
   const pop = state.pop.has(match.id);
   const blink = walkover && isWinner && state.blink.has(match.id);
-  const nameTone = out ? "text-quiet line-through" : podium?.text || (isWinner ? "text-white font-semibold" : isLoser ? "text-quiet" : qualified ? "text-white font-semibold" : label ? "text-white/85" : pending ? "text-muted-text italic" : "text-white/25");
+  const nameTone = out ? "text-quiet line-through" : podium?.text || (isWinner ? "text-white font-semibold" : isLoser ? "text-quiet" : qualified ? "text-white font-semibold" : label ? "text-white/85" : pending ? "text-muted-text italic" : "text-quiet");
   const seed = slot?.seed || reg?.seed || null;
   // Setzplatz-Auslosung: die Namen kommen nacheinander herein. Gemischte Runde (mit Herkunft): der Name fährt.
   const draw = rowMotion?.type === "draw" && !rowMotion.from;
@@ -299,7 +299,7 @@ function DuelCard({ match, regMap, podiumMap, decisive }) {
   const mine = useContext(MineContext);
   const findMatch = useContext(FinderContext)(match);
   const changed = useMatchChanged(match.id);
-  const sheet = useSheet();
+  const [sheetOpen, setSheetOpen, sheetRef] = useSheet();
   const sheetId = useId();
   const resultMap = new Map((match.results || []).map((row) => [row.registration_id, row]));
   const slots = [...(match.slots || [])].slice(0, 2);
@@ -310,20 +310,20 @@ function DuelCard({ match, regMap, podiumMap, decisive }) {
   const isMine = Boolean(mine) && slots.some((slot) => slot.registration_id === mine);
   return (
     <div
-      ref={sheet.ref}
+      ref={sheetRef}
       data-node={match.id}
       data-testid={`bracket-match-v2-${match.id}`}
       data-changed={changed ? "true" : undefined}
       data-mine={isMine ? "true" : undefined}
       data-path={nodePathState(active, match.id) || undefined}
-      data-open={sheet.open ? "1" : undefined}
+      data-open={sheetOpen ? "1" : undefined}
       className={nodeClasses({ live, mine: isMine, changed })}
     >
       <CardHead
         match={match}
         sheetId={sheetId}
-        open={sheet.open}
-        onToggle={() => sheet.setOpen((value) => !value)}
+        open={sheetOpen}
+        onToggle={() => setSheetOpen((value) => !value)}
         title={<span className="tls-type-label text-muted-text">{match.match_key || "Spiel"}</span>}
       />
       {slots.map((slot, index) => {
@@ -359,7 +359,7 @@ function HeatCard({ match, regMap, podiumMap, decisive }) {
   const mine = useContext(MineContext);
   const findMatch = useContext(FinderContext)(match);
   const changed = useMatchChanged(match.id);
-  const sheet = useSheet();
+  const [sheetOpen, setSheetOpen, sheetRef] = useSheet();
   const sheetId = useId();
   const resultMap = new Map((match.results || []).map((row) => [row.registration_id, row]));
   const slots = match.slots || [];
@@ -391,20 +391,20 @@ function HeatCard({ match, regMap, podiumMap, decisive }) {
   const dropText = text.rest;
   return (
     <div
-      ref={sheet.ref}
+      ref={sheetRef}
       data-node={match.id}
       data-testid={`bracket-heat-${match.id}`}
       data-changed={changed ? "true" : undefined}
       data-mine={isMine ? "true" : undefined}
       data-path={nodePathState(active, match.id) || undefined}
-      data-open={sheet.open ? "1" : undefined}
+      data-open={sheetOpen ? "1" : undefined}
       className={nodeClasses({ live, mine: isMine, changed })}
     >
       <CardHead
         match={match}
         sheetId={sheetId}
-        open={sheet.open}
-        onToggle={() => sheet.setOpen((value) => !value)}
+        open={sheetOpen}
+        onToggle={() => setSheetOpen((value) => !value)}
         title={<span className="block tls-type-small font-bold text-white/85" data-testid={`bracket-heat-title-${match.id}`}>{name}{isMine ? <span className="ml-2 tls-type-label text-brand">Du bist dabei</span> : null}</span>}
         meta={<span className="block tls-type-small leading-snug text-muted-text" data-testid={`bracket-heat-meta-${match.id}`}>{meta}</span>}
       />

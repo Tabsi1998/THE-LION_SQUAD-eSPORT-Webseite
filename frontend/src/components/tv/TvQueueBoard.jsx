@@ -6,6 +6,7 @@ import { clockLabel, matchClock } from "@/lib/matchClock";
 import { countdown } from "@/lib/tvCalls";
 import { laneSignature, queueLanes, queueNextLine, queueWhat, queueWho } from "@/lib/tvQueue";
 import { MOTION } from "@/lib/motion";
+import { useHeld } from "@/hooks/useHeld";
 import { useTv } from "./TvScreen";
 import { useServerTick } from "./TvTreeNode";
 
@@ -138,6 +139,8 @@ function NextCell({ lane, match, ghost = false, compact = false }) {
   );
 }
 
+const laneSignatures = (lanes) => new Map(lanes.map((lane) => [lane.id, laneSignature(lane)]));
+
 /** Eine Hälfte der Bahn (Jetzt oder Als Nächstes): wechselt das Spiel, gleitet der alte Inhalt weg, der neue herein. */
 function QueueCell({ kind, lane, swapKey, order, matchOf, motionOn, compact = false }) {
   const leaving = useSwap(swapKey, lane, motionOn);
@@ -145,12 +148,10 @@ function QueueCell({ kind, lane, swapKey, order, matchOf, motionOn, compact = fa
   const entryOf = (row) => (kind === "now" ? row.now : row.next);
   // Versatz: Station für Station, „Als Nächstes“ einen Takt nach „Jetzt“.
   // Festgehalten, solange dasselbe Spiel steht: ein neuer Stand während des Gleitens verschiebt den Einsatz nicht.
-  const frozen = useRef(null);
-  if (frozen.current?.key !== swapKey) frozen.current = { key: swapKey, delay: `${order * LANE_STAGGER_MS + (kind === "next" ? LANE_STAGGER_MS / 2 : 0)}ms` };
-  const { delay } = frozen.current;
+  const delay = useHeld(swapKey, () => `${order * LANE_STAGGER_MS + (kind === "next" ? LANE_STAGGER_MS / 2 : 0)}ms`);
   // Der erste Inhalt kommt mit der Folie - nur Aufblenden; erst ein Wechsel gleitet.
-  const firstKey = useRef(swapKey);
-  const first = firstKey.current === swapKey;
+  const [firstKey] = useState(swapKey);
+  const first = firstKey === swapKey;
   return (
     <div className={`tv-lanes__cell tv-lanes__cell--${kind}`} data-testid={`tv-queue-${kind}-${lane.id}`} data-match={entryOf(lane)?.match_id || undefined} data-state={entryOf(lane)?.state || undefined}>
       <span className="tv-kicker tv-t-meta tv-lanes__kicker">
@@ -193,15 +194,16 @@ export function TvQueueBoard({ queue, matches = [] }) {
   const shown = lanes.slice((page % pages) * PER_PAGE, (page % pages) * PER_PAGE + PER_PAGE);
 
   // Welche Stationen sich seit dem letzten Stand geändert haben - nur sie gleiten, in ihrer Reihenfolge versetzt.
-  const seen = useRef(new Map());
-  const order = useMemo(() => {
-    const changed = new Map();
-    for (const lane of shown) if (seen.current.get(lane.id) !== laneSignature(lane)) changed.set(lane.id, changed.size);
-    return changed;
-  }, [shown]);
-  useEffect(() => {
-    seen.current = new Map(lanes.map((lane) => [lane.id, laneSignature(lane)]));
-  }, [lanes]);
+  // Verglichen wird mit dem Stand vor dem letzten neuen Laden. Neue Seite oder Bewegung an/aus (die Zellen steigen neu ein):
+  // Vergleich mit dem aktuellen Stand, also kein Versatz - wie vorher mit dem Ref, das nach jedem Laden nachzog.
+  const [seen, setSeen] = useState(() => ({ lanes, page, motionOn, signatures: new Map() }));
+  let signatures = seen.signatures;
+  if (seen.lanes !== lanes || seen.page !== page || seen.motionOn !== motionOn) {
+    signatures = laneSignatures(seen.lanes !== lanes ? seen.lanes : lanes);
+    setSeen({ lanes, page, motionOn, signatures });
+  }
+  const order = new Map();
+  for (const lane of shown) if (signatures.get(lane.id) !== laneSignature(lane)) order.set(lane.id, order.size);
 
   if (!lanes.length) return null;
   const summary = queueSummaryLine(queue?.summary);

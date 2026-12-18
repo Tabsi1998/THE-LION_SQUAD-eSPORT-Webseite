@@ -13,7 +13,7 @@ export function EquipmentThumb({ src, sizes = TILE_SIZES, className = "" }) {
   return (
     <span className={`relative block aspect-video overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A] ${className}`}>
       {src ? <LazyImg src={src} alt="" sizes={sizes} className="absolute inset-0 h-full w-full object-contain p-1.5" /> : (
-        <span className="absolute inset-0 grid place-items-center text-white/25" aria-hidden="true" data-testid="equipment-thumb-empty">
+        <span className="absolute inset-0 grid place-items-center text-quiet" aria-hidden="true" data-testid="equipment-thumb-empty">
           <Crosshair className="h-6 w-6" />
         </span>
       )}

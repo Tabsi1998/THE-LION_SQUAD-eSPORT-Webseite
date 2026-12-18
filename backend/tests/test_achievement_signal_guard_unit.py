@@ -468,8 +468,8 @@ def test_jeder_signal_zaehler_einer_erreichbaren_stufe_liest_nur_signale_mit_sen
 def test_der_waechter_erkennt_einen_toten_erfolg():
     """Gegenprobe: ein Signal, das nirgends gemeldet wird, fällt auf - eine bloße Erwähnung (Motiv-Name) ist kein Sender."""
     found = senders()
-    assert "frontend/src/components/achievements/badgeArt.jsx" not in found["konami"]
-    assert found["konami"] == {"frontend/src/seasons/secretFinds.js"}
+    assert "frontend/src/components/achievements/badgeArt.jsx" not in found["key_sequence"]
+    assert found["key_sequence"] == {"frontend/src/seasons/secretFinds.js"}
     assert "backend/services/achievement_triggers.py" in found["member_card_added"]
     assert signals_read_by("app_user_stage") >= {"app_open"}, "über REGISTRY[\"app_days\"]"
     # Rundgang (#2690): nur der Server, über die Route „Rundgang abgeschlossen“ - kein Client meldet ihn.
@@ -496,24 +496,24 @@ def _fake(monkeypatch, *, front: dict | None = None, back: dict | None = None) -
 
 
 @pytest.mark.parametrize("code", [
-    pytest.param('recordSignal("lost_404");\n// TODO: irgendwann "konami" melden\n', id="Kommentar"),
-    pytest.param('recordSignal("lost_404");\n/* recordSignal("konami") */\n', id="Block-Kommentar"),
-    pytest.param('recordSignal("lost_404");\nconst x = { art: "konami" };\n', id="Erwähnung neben fremdem Aufruf"),
-    pytest.param('export function recordSignal(name) { return name; }\nconst y = "konami";\n', id="nur die Definition"),
+    pytest.param('recordSignal("lost_404");\n// TODO: irgendwann "key_sequence" melden\n', id="Kommentar"),
+    pytest.param('recordSignal("lost_404");\n/* recordSignal("key_sequence") */\n', id="Block-Kommentar"),
+    pytest.param('recordSignal("lost_404");\nconst x = { art: "key_sequence" };\n', id="Erwähnung neben fremdem Aufruf"),
+    pytest.param('export function recordSignal(name) { return name; }\nconst y = "key_sequence";\n', id="nur die Definition"),
 ])
 def test_kein_sender_ohne_echten_aufruf(monkeypatch, code):
     _fake(monkeypatch, front={"seasons/fake.js": code})
-    assert senders()["konami"] == set()
+    assert senders()["key_sequence"] == set()
 
 
 def test_ein_echter_aufruf_zaehlt_auch_ueber_konstante_und_import(monkeypatch):
     _fake(monkeypatch, front={
-        "seasons/names.js": 'export const KONAMI = "konami";\n',
+        "seasons/names.js": 'export const KONAMI = "key_sequence";\n',
         "seasons/fake.js": 'import { KONAMI as K } from "./names";\nconst URL = "https://example.test//x";\nrecordSignal(K);\n',
         "seasons/other.js": 'const LOST = "lost_404";\nvoid recordSignal(LOST, { onceIf: false });\n',
     })
     found = senders()
-    assert found["konami"] == {"frontend/src/seasons/fake.js"} and found["lost_404"] == {"frontend/src/seasons/other.js"}
+    assert found["key_sequence"] == {"frontend/src/seasons/fake.js"} and found["lost_404"] == {"frontend/src/seasons/other.js"}
 
 
 def test_ein_server_helfer_zaehlt_nur_wenn_ihn_jemand_aufruft(monkeypatch):

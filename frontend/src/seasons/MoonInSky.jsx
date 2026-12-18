@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { moonPosition, skyPlacement } from "./astronomy";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Der Mond am Seitenhimmel (#681): steht dort, wo er über dem Vereinsort wirklich steht - geht auf, wandert nach
 // Westen, geht unter. Jede Minute neu gerechnet, die Bewegung dazwischen als weicher Übergang; beim ersten Bild ohne
@@ -13,8 +14,7 @@ export function useMoonPlacement({ location, now = () => new Date(), viewport = 
   const [state, setState] = useState(() => compute(location, now(), viewport));
   // Neu angesetzt wird nur bei neuem Ort oder Takt; gerechnet wird mit dem aktuellen Stand (Uhr für Tests, Fenster) -
   // `now` kommt sonst bei jeder Darstellung neu und startete den Takt immer wieder (#937).
-  const latest = useRef({ location, now, viewport });
-  latest.current = { location, now, viewport };
+  const latest = useLatestRef({ location, now, viewport });
   const lat = location?.lat;
   const lon = location?.lon;
   useEffect(() => {
@@ -30,7 +30,7 @@ export function useMoonPlacement({ location, now = () => new Date(), viewport = 
       window.clearInterval(timer);
       window.removeEventListener("resize", update);
     };
-  }, [lat, lon, tick]);
+  }, [lat, latest, lon, tick]);
   return state;
 }
 

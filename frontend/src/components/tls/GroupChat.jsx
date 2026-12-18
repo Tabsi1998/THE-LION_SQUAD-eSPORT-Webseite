@@ -193,7 +193,7 @@ export function GroupChat({
                             aria-label={`Nachricht von ${name} melden`}
                             title="Nachricht melden"
                             data-testid={`${testId}-report-${message.id}`}
-                            className="tls-hit tls-chat-press ml-auto -my-1 -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-white/35 hover:text-warn focus-visible:text-warn transition-[color,transform] duration-fast ease-tls"
+                            className="tls-hit tls-chat-press ml-auto -my-1 -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-quiet hover:text-warn focus-visible:text-warn transition-[color,transform] duration-fast ease-tls"
                           >
                             <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>

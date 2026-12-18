@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, formatApiError } from "@/lib/api";
 import { toastLoadFailed, toastLoadFailedOr } from "@/lib/loadProblem";
@@ -24,6 +24,7 @@ import { seasonOf, seasonOptions } from "@/lib/seasonClose";
 import { anyPlacement, countKey, hasMoreDetails, lastReference, likeLastTime, quickDate, quickStatus } from "@/lib/referenceQuickEntry";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { wordFor } from "@/lib/adminWords";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Referenzen (#409): eine Referenz ist eine Turnierteilnahme des Vereins mit Einträgen - entweder
 // ein Team (Spieler treten gemeinsam an, eine Platzierung) oder mehrere Einzelstarter mit je
@@ -692,8 +693,7 @@ const CHECK_DELAY_MS = 400;
 function useReferenceWarnings(payload) {
   const [warnings, setWarnings] = useState({});
   const key = checkKey(payload);
-  const latest = useRef(payload);
-  latest.current = payload;
+  const latest = useLatestRef(payload);
   useEffect(() => {
     let alive = true;
     const timer = setTimeout(async () => {
@@ -705,7 +705,7 @@ function useReferenceWarnings(payload) {
       }
     }, CHECK_DELAY_MS);
     return () => { alive = false; clearTimeout(timer); };
-  }, [key]);
+  }, [key, latest]);
   return warnings;
 }
 

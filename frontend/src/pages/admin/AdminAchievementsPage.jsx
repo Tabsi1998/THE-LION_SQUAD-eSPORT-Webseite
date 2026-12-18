@@ -3,7 +3,7 @@
  * Übersicht · Katalog · Vergeben · Saison · Jahresrückblick (#1195) · XP · Vorschau · Negativ und Vorfälle · Statistik.
  * Massenvergabe, Import und XP-Eingriffe nur für Vorstand oder Systemverwaltung (der Server prüft das auch).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AlertOctagon, Award, BarChart3, BookOpen, CalendarCheck, Eye, LayoutDashboard, Sparkles, Zap } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
@@ -18,6 +18,7 @@ import { NegativeTab } from "./achievements/NegativeTab";
 import { StatsTab } from "./achievements/StatsTab";
 import { useBoardRights } from "./achievements/shared";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 export { MATERIALS, materialColor, materialLabel } from "./achievements/shared";
 
@@ -47,11 +48,10 @@ export default function AdminAchievementsPage() {
   // Nur ein neuer ?tab= (Zurück im Browser, Link) stellt den Reiter um - verglichen mit dem aktuellen Reiter (Ref), damit
   // ein Klick, der Reiter und Adresse zugleich setzt, nicht kurz auf den alten zurückspringt (#937).
   const requestedValid = valid(requested);
-  const tabRef = useRef(tab);
-  tabRef.current = tab;
+  const tabRef = useLatestRef(tab);
   useEffect(() => {
     if (requestedValid && requested !== tabRef.current) setTabState(requested);
-  }, [requested, requestedValid]);
+  }, [requested, requestedValid, tabRef]);
 
   return (
     <AdminLayout>

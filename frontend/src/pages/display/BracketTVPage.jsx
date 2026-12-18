@@ -38,6 +38,7 @@ import { shownSponsors } from "@/lib/tvAirtime";
 import { tvScreenFor } from "@/lib/tvScreens";
 import { formatClock } from "@/lib/datetime";
 import { deviceNow } from "@/lib/clock";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Turnierbaum-TV (#1110, #1115-#1127): derselbe Baum wie auf der Turnierseite, mit Linien, auf einer festen Bühne - und
 // seit Meilenstein 60 eine Wiedergabeliste (#1121): Baum, Live-Spiele, Aufrufe, zwischendurch Sponsor und Zahlen, jede
@@ -82,15 +83,13 @@ function startRun(playlist, available, id) {
   return { index, id, tick: 0, turns: { [index]: 0 } };
 }
 
-function usePlaylist({ playlist, availableRef, paused, onMoments }) {
+function usePlaylist({ playlist, available, availableRef, paused, onMoments }) {
   const key = serializePlaylist(playlist);
-  const [run, setRun] = useState(() => startRun(playlist, availableRef.current, 1));
+  const [run, setRun] = useState(() => startRun(playlist, available, 1));
   const [mountedAt] = useState(() => Date.now());
   const clock = useRef({ startedAt: mountedAt, elapsed: 0 });
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
-  const playlistRef = useRef(playlist);
-  playlistRef.current = playlist;
+  const pausedRef = useLatestRef(paused);
+  const playlistRef = useLatestRef(playlist);
 
   // Eine neue Liste (Grundwerte oder Link geändert): von vorn, bei der ersten Folie mit Inhalt.
   const firstKey = useRef(key);
@@ -98,13 +97,13 @@ function usePlaylist({ playlist, availableRef, paused, onMoments }) {
     if (firstKey.current === key) return;
     firstKey.current = key;
     setRun((current) => startRun(playlistRef.current, availableRef.current, current.id + 1));
-  }, [key, availableRef]);
+  }, [key, availableRef, playlistRef]);
 
   // Eine neue Folie (oder dieselbe noch einmal) beginnt bei 0 - pausiert die Liste gerade, läuft ihre Zeit erst nach
   // dem Moment.
   useLayoutEffect(() => {
     clock.current = { startedAt: pausedRef.current ? null : Date.now(), elapsed: 0 };
-  }, [run.id, run.tick]);
+  }, [pausedRef, run.id, run.tick]);
 
   useEffect(() => {
     const state = clock.current;
@@ -131,7 +130,7 @@ function usePlaylist({ playlist, availableRef, paused, onMoments }) {
       });
     }, Math.max(0, seconds * 1000 - ran));
     return () => window.clearTimeout(timer);
-  }, [paused, run, seconds, key, availableRef, onMoments]);
+  }, [paused, run, seconds, key, availableRef, onMoments, playlistRef]);
 
   return { index, runId: run.id, tick: run.tick, turn: run.turns[index] || 0, clock, totalMs: seconds * 1000 };
 }
@@ -435,7 +434,8 @@ function BracketTv() {
 
   // Wann Sponsor und Zahlen zuletzt kamen - der erste kommt nach dem ersten Takt, nicht gleich beim Einschalten.
   const [mountedAt] = useState(() => Date.now());
-  const lastLow = useRef({ sponsor: mountedAt, stats: mountedAt });
+  // State, nicht Ref: `available` liest es auch beim Rendern (Fortschrittsleiste, Start der Liste; #3188).
+  const [lastLow, setLastLow] = useState({ sponsor: mountedAt, stats: mountedAt });
   const sponsorCount = useRef(0);
   // Eine Liste nur aus Sponsor und/oder Zahlen (ein Bildschirm nur dafür): dann stehen sie dauerhaft, statt zwischendurch.
   const onlyLow = onlyMomentSlides(playlist);
@@ -444,17 +444,17 @@ function BracketTv() {
     if (slide === TABLE_SLIDE) return hasTable;
     if (slide === "live") return live.length > 0;
     if (slide === "calls") return calls.length > 0 || queued;
-    if (slide === "sponsor") return plan.moment && (onlyLow || isDue(lastLow.current.sponsor, settings.sponsor_every));
-    if (slide === "stats") return Boolean(settings.stats) && tiles.length > 0 && (onlyLow || isDue(lastLow.current.stats, settings.stats_every));
+    if (slide === "sponsor") return plan.moment && (onlyLow || isDue(lastLow.sponsor, settings.sponsor_every));
+    if (slide === "stats") return Boolean(settings.stats) && tiles.length > 0 && (onlyLow || isDue(lastLow.stats, settings.stats_every));
     return false;
   };
-  const availableRef = useRef(available);
-  availableRef.current = available;
+  const availableRef = useLatestRef(available);
 
   const onMoments = useCallback((slides, list) => {
     for (const slide of slides) {
       const seconds = list.find((entry) => entry.slide === slide)?.seconds || 6;
-      lastLow.current[slide] = Date.now();
+      const at = Date.now();
+      setLastLow((current) => ({ ...current, [slide]: at }));
       if (slide === "sponsor") {
         queue.enqueue({ type: "sponsor", ms: seconds * 1000, sponsorIndex: sponsorCount.current });
         sponsorCount.current += 1;
@@ -466,7 +466,7 @@ function BracketTv() {
   // Saisonfinale (#1641): Zeigt die Leitung „Auf- und Absteiger“, steht dieser Schritt - die Wiedergabeliste wartet, bis sie „Ende“ drückt.
   const finale = screen === "playlist" ? finalePage(data?.league_finale) : null;
   const paused = Boolean(moment) || screen !== "playlist" || Boolean(finale);
-  const playing = usePlaylist({ playlist, availableRef, paused, onMoments });
+  const playing = usePlaylist({ playlist, available, availableRef, paused, onMoments });
   const current = playlist[playing.index]?.slide || "tree";
   const active = finale ? FINALE_SLIDE : highMoment ? "tree" : lowMoment ? lowMoment.moment.type : current;
   const showBar = !moment && !finale && screen === "playlist" && changesAfter(playlist, playing.index, available);

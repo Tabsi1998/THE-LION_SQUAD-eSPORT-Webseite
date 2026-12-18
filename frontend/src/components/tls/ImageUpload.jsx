@@ -104,7 +104,7 @@ function ImagePreviewBox({ value, previewClass, onClear, testId }) {
             />
           )}
           {state === "loading" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/35">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-quiet">
               <ImageIcon className="w-7 h-7 animate-pulse" />
               <span className="tls-type-label">Lade Vorschau</span>
             </div>
@@ -121,7 +121,7 @@ function ImagePreviewBox({ value, previewClass, onClear, testId }) {
           </button>
         </>
       ) : (
-        <div className="w-full h-full flex items-center justify-center text-white/20">
+        <div className="w-full h-full flex items-center justify-center text-quiet">
           <ImageIcon className="w-8 h-8" />
         </div>
       )}
@@ -638,9 +638,9 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
             </div>
             <MediaLibrarySearch library={library} testId={`${testId}-library`} />
             {library.loading ? (
-              <div className="text-white/40 py-12 text-center">Lade Medien…</div>
+              <div className="text-quiet py-12 text-center">Lade Medien…</div>
             ) : library.items.length === 0 ? (
-              <div className="text-white/40 py-12 text-center">{library.search ? "Nichts gefunden." : "Keine Bilder vorhanden."}</div>
+              <div className="text-quiet py-12 text-center">{library.search ? "Nichts gefunden." : "Keine Bilder vorhanden."}</div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {library.items.map((item) => (

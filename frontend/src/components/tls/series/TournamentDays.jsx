@@ -21,7 +21,7 @@ const CHIP_OFF = "border-white/15 text-white/65 hover:text-white hover:border-wh
 /** Punkte einer Runde mit Platzfarbe. Den Platz aus den Punkten ableiten (`infer`) geht nur bei Einzelspielern - im
  * Double Up gelten für ein Team andere Punkte, dort zählt nur ein eingetragener Platz. */
 function RoundCell({ entry, index, scheme, infer = true }) {
-  if (!entry) return <span className="text-white/20" aria-label={`R${index + 1}: nicht gespielt`}>–</span>;
+  if (!entry) return <span className="text-quiet" aria-label={`R${index + 1}: nicht gespielt`}>–</span>;
   const place = infer ? roundPlace(entry, scheme) : entry.place || null;
   const label = `R${index + 1}: ${formatNumber(entry.points)} ${Number(entry.points) === 1 ? "Punkt" : "Punkte"}${place ? `, Platz ${place}` : ""}${entry.lobby ? `, Lobby ${entry.lobby}` : ""}`;
   return (
@@ -49,7 +49,7 @@ function PersonName({ item, onOpen }) {
     <span className="flex flex-col min-w-0">
       <span className="flex items-center gap-2 min-w-0">
         {item.name_hidden ? (
-          <span className="tls-standing-name text-white/40 italic">{name}</span>
+          <span className="tls-standing-name text-quiet italic">{name}</span>
         ) : (
           <button type="button" onClick={() => onOpen(item.key)} className="tls-standing-name tls-day-name text-left text-white font-medium" data-testid="series-day-name">{name}</button>
         )}
@@ -152,7 +152,7 @@ function LobbyView({ table, count, scheme, onOpen }) {
                   <li key={item.key} className="flex items-start gap-2 tls-type-small tabular-nums">
                     <span className="tls-day-cell w-7" data-tone={placeTone(place) || undefined}>{place ?? "–"}</span>
                     <span className="min-w-0 flex-1">
-                      {item.name_hidden ? <span className="text-white/40 italic">{nameOf(item)}</span>
+                      {item.name_hidden ? <span className="text-quiet italic">{nameOf(item)}</span>
                         : <button type="button" onClick={() => onOpen(item.key)} className={`tls-day-name text-left text-white ${nameWrapClass(nameOf(item))}`}><BreakableName>{nameOf(item)}</BreakableName></button>}
                     </span>
                     <span className="text-white/70">{formatNumber(entry.points)}</span>
@@ -227,8 +227,8 @@ function PlayerDetail({ rows, row, days, scheme, bonuses, topN, onPick, detailRe
                   </>
                 ) : (
                   <>
-                    <td colSpan={3} className="sm:hidden px-2 py-2 text-white/35">nicht dabei</td>
-                    <td colSpan={count + 3} className="hidden sm:table-cell px-2 py-2 text-white/35">nicht dabei</td>
+                    <td colSpan={3} className="sm:hidden px-2 py-2 text-quiet">nicht dabei</td>
+                    <td colSpan={count + 3} className="hidden sm:table-cell px-2 py-2 text-quiet">nicht dabei</td>
                   </>
                 )}
               </tr>

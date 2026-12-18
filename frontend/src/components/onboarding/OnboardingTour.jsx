@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useOptionalAuth } from "@/context/AuthContext";
@@ -192,8 +192,11 @@ export function OnboardingTour({ onClose, returnTo = null }) {
   // Fokus danach (Review N5): useModalBehavior (oben, räumt zuerst auf) gibt ihn dem Auslöser zurück. Ist der weg - der
   // Hinweis in Mein Bereich verschwindet, sobald der Rundgang erschienen ist -, landet er auf einem sinnvollen Ziel: dem,
   // das der Start mitgibt, sonst der Überschrift von Mein Bereich oder dem Inhalt der Seite - nie auf <body>.
+  // Wie useLatestRef, aber als eigener useRef: der Aufräumer liest bewusst den neuesten Wert (#3188).
   const returnRef = useRef(returnTo);
-  returnRef.current = returnTo;
+  useInsertionEffect(() => {
+    returnRef.current = returnTo;
+  });
   useEffect(() => {
     if (!open) return undefined;
     return () => {
@@ -361,7 +364,7 @@ export function OnboardingTour({ onClose, returnTo = null }) {
               <ol className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 tls-type-small text-white/85">
                 {step.path.map((part, at) => (
                   <li key={part} className="inline-flex items-center gap-1">
-                    {at > 0 ? <span aria-hidden="true" className="text-white/35">›</span> : null}
+                    {at > 0 ? <span aria-hidden="true" className="text-quiet">›</span> : null}
                     <span className="tls-tour__crumb">{part}</span>
                   </li>
                 ))}

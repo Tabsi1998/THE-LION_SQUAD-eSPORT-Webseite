@@ -66,7 +66,7 @@ function Duel({ duel, rows, publicKeys }) {
             <span className="tls-type-section tls-type-num text-white">
               <span aria-hidden="true">
                 <span className="text-brand">{duel.a.ahead}</span>
-                <span className="text-white/35 px-1">:</span>
+                <span className="text-quiet px-1">:</span>
                 <span>{duel.b.ahead}</span>
               </span>
               <span className="sr-only">{`${duel.a.ahead} zu ${duel.b.ahead}`}</span>
@@ -179,7 +179,7 @@ export const RacingDriverDetail = forwardRef(function RacingDriverDetail({ row, 
               <p className="tls-type-small text-white/55">
                 {driver.team}
                 {/* Teamwechsel (#1960): ab welchem Rennen der Fahrer im aktuellen Team ist. */}
-                {teamSinceLabel(driver, rounds) && <span className="text-white/40" data-testid="racing-driver-team-since">{` · ${teamSinceLabel(driver, rounds)}`}</span>}
+                {teamSinceLabel(driver, rounds) && <span className="text-quiet" data-testid="racing-driver-team-since">{` · ${teamSinceLabel(driver, rounds)}`}</span>}
               </p>
             )}
           </div>

@@ -11,6 +11,7 @@ import {
 } from "@/lib/tournamentCheckin";
 import { onsiteChip } from "@/lib/onsiteFees";
 import { CashDesk } from "@/components/tls/tournament/CashDesk";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Reiter „Check-in“ der Turnierleitung (#1161): vor Ort checkt nur die Turnierleitung ein - am Handy mit einem Tipp.
 // Oben „13 von 16 da“, darunter die Suche; je Zeile „Da“, „Rückgängig“ und „Nicht erschienen“. Teams stehen als eine
@@ -142,7 +143,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
   if (error && !board) {
     return <div className="mt-5 rounded-sm border border-white/10 bg-surface-1 p-6 text-center text-white/60" data-testid="lead-checkin-error">{error}</div>;
   }
-  if (!board) return <div className="py-10 text-center text-white/40">Wird geladen …</div>;
+  if (!board) return <div className="py-10 text-center text-quiet">Wird geladen …</div>;
 
   return (
     <div className="mt-5" data-testid="lead-checkin">
@@ -150,7 +151,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
 
       <label className="relative mt-4 block">
         <span className="sr-only">Suchen</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" aria-hidden="true" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" aria-hidden="true" />
         {/* 16 px Schrift: sonst zoomt das iPhone beim Antippen in die Seite. */}
         <input
           type="search"
@@ -159,7 +160,7 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
           enterKeyHint="search"
           autoComplete="off"
           placeholder={board.team_mode ? "Team, Kürzel oder Mitglied suchen" : "Name oder Spielname suchen"}
-          className="min-h-[48px] w-full rounded-sm border border-white/10 bg-surface-0 py-3 pl-10 pr-3 text-base text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
+          className="min-h-[48px] w-full rounded-sm border border-white/10 bg-surface-0 py-3 pl-10 pr-3 text-base text-white placeholder:text-quiet focus:border-brand/60 focus:outline-none"
           data-testid="lead-checkin-search"
         />
       </label>
@@ -209,9 +210,13 @@ export function CheckinBoard({ slug, tournamentId, eventId }) {
 
 /** „13 von 16 da“ mit Balken - die Zahl zählt beim Abhaken vom alten Stand hoch, der Balken wächst mit. */
 function CheckinCounter({ counts }) {
-  const previous = useRef(0);
-  const from = previous.current;
-  useEffect(() => { previous.current = counts.present; }, [counts.present]);
+  // Der Stand vor dem letzten Abhaken (zu Beginn 0): ab ihm zählt die Zahl hoch.
+  const [count, setCount] = useState({ present: counts.present, from: 0 });
+  let from = count.from;
+  if (count.present !== counts.present) {
+    from = count.present;
+    setCount({ present: counts.present, from });
+  }
   const share = counts.total ? counts.present / counts.total : 0;
   const summary = checkinSummary(counts);
   return (
@@ -287,14 +292,13 @@ function TeamMembers({ row }) {
 /** Die Rückfrage in der Zeile - kein Browser-Dialog. Fokus auf „Abbrechen“, Escape bricht ab. */
 function RowQuestion({ row, kind, title, text, confirmLabel, confirmTone, onConfirm, onCancel }) {
   const cancel = useRef(null);
-  const close = useRef(onCancel);
-  close.current = onCancel;
+  const close = useLatestRef(onCancel);
   useEffect(() => {
     cancel.current?.focus();
     const onKey = (event) => { if (event.key === "Escape") close.current(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [close]);
   return (
     <div
       role="alertdialog"

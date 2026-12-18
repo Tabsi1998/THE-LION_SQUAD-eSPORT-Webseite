@@ -18,7 +18,7 @@ export function ModeIcon({ src, label = "", size = "sm", className = "", testId 
     );
   }
   return (
-    <span className={`${box} border border-white/10 bg-white/[0.03] text-white/35`} style={style} title={label || undefined} aria-hidden="true"
+    <span className={`${box} border border-white/10 bg-white/[0.03] text-quiet`} style={style} title={label || undefined} aria-hidden="true"
       data-testid={testId} data-icon="placeholder">
       <Shapes style={{ width: Math.round(px * 0.6), height: Math.round(px * 0.6) }} />
     </span>
