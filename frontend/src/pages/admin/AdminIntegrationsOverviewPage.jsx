@@ -56,7 +56,7 @@ export function PlatformSwitches({ platforms, off, onChange, onSave, saving, dir
               {platforms.filter((platform) => platform.group === group).map((platform) => (
                 <label key={platform.key} className="inline-flex items-center gap-2 tls-type-small cursor-pointer" data-testid={`platform-toggle-${platform.key}-row`}>
                   <input type="checkbox" checked={!off.has(platform.key)} onChange={(event) => toggle(platform.key, event.target.checked)} data-testid={`platform-toggle-${platform.key}`} className="accent-brand w-4 h-4" />
-                  <span className={off.has(platform.key) ? "text-white/40 line-through" : "text-white"}>{platform.label}</span>
+                  <span className={off.has(platform.key) ? "text-quiet line-through" : "text-white"}>{platform.label}</span>
                   {!platform.linkable && <span className="tls-type-label text-quiet">getippt</span>}
                 </label>
               ))}
@@ -162,7 +162,7 @@ export default function AdminIntegrationsOverviewPage() {
                   {item.detail ? <div className="tls-type-small text-white/50 tls-wrap" data-testid={`integration-detail-${item.key}`}>{item.detail}</div> : null}
                 </div>
                 <StateChip state={item.state} testId={`integration-state-${item.key}`} />
-                <ArrowRight className="w-4 h-4 text-white/30 shrink-0" />
+                <ArrowRight className="w-4 h-4 text-quiet shrink-0" />
               </Link>
             ))}
           </div>

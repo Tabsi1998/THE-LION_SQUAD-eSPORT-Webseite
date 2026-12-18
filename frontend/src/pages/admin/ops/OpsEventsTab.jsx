@@ -327,7 +327,7 @@ export function OpsEventsTab() {
           </select>
         ) : null}
         <label className="relative min-w-[220px] flex-1 max-w-lg">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-quiet" />
           <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Ereignisse suchen … (Adressen sind gekürzt)" data-testid="ops-events-search"
             className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm text-white" />
         </label>
@@ -372,7 +372,7 @@ export function OpsEventsTab() {
         ))}
         {!rows.length && loadFailed && <LoadError onRetry={load} testId="ops-events-error" />}
         {!rows.length && !loadFailed && (
-          <div className="rounded-sm border border-white/10 bg-[#121212] p-10 text-center text-white/40" data-testid="ops-events-empty">
+          <div className="rounded-sm border border-white/10 bg-[#121212] p-10 text-center text-quiet" data-testid="ops-events-empty">
             {loading ? "Lade Ereignisse …" : (
               <span className="inline-flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-ok" /> {state === "open" ? "Alles erledigt – nichts Offenes für diese Auswahl." : "Keine Ereignisse für diese Auswahl."}

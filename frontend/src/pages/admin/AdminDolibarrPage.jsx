@@ -304,8 +304,8 @@ export default function AdminDolibarrPage() {
                 const has = status?.sync?.capabilities?.[key];
                 return (
                   <li key={key} className="flex items-center gap-2">
-                    {has ? <CheckCircle2 className="w-4 h-4 text-ok shrink-0" /> : <XCircle className="w-4 h-4 text-white/25 shrink-0" />}
-                    <span className={has ? "text-white/85" : "text-white/40"}>{label}</span>
+                    {has ? <CheckCircle2 className="w-4 h-4 text-ok shrink-0" /> : <XCircle className="w-4 h-4 text-quiet shrink-0" />}
+                    <span className={has ? "text-white/85" : "text-quiet"}>{label}</span>
                   </li>
                 );
               })}
@@ -404,7 +404,7 @@ export default function AdminDolibarrPage() {
                 <div className="space-y-2">
                   {preview.types.map((type) => (
                     <label key={type.id} className="flex flex-col sm:flex-row sm:items-center gap-2 tls-type-small">
-                      <span className="sm:w-72">{type.label} <span className="text-white/40">({type.members})</span></span>
+                      <span className="sm:w-72">{type.label} <span className="text-quiet">({type.members})</span></span>
                       <select value={status?.type_map?.[String(type.id)] || ""} disabled={!canSystem || !!busy}
                         onChange={(e) => saveSettings({ type_map: { ...(status?.type_map || {}), [String(type.id)]: e.target.value } }, "Mitgliedsart zugeordnet.")}
                         className="bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm disabled:opacity-50">
@@ -419,7 +419,7 @@ export default function AdminDolibarrPage() {
                 <Panel title={`Aktive Mitglieder ohne Website-Konto (${withoutAccount.active.length})`}>
                   <p className="tls-type-small text-white/45 mb-3">Sie haben kein Konto – oder eines mit anderer E-Mail-Adresse. Dann oben beim Konto von Hand zuordnen.</p>
                   <div className="tls-type-small text-white/70 columns-1 sm:columns-2 lg:columns-3" data-testid="dolibarr-without-account">
-                    {withoutAccount.active.map((entry) => <div key={entry.member_id}>{entry.name} <span className="text-white/35">Nr. {entry.ref}</span></div>)}
+                    {withoutAccount.active.map((entry) => <div key={entry.member_id}>{entry.name} <span className="text-quiet">Nr. {entry.ref}</span></div>)}
                   </div>
                 </Panel>
               )}
@@ -427,7 +427,7 @@ export default function AdminDolibarrPage() {
                 <Panel title={`Beendete Mitgliedschaften ohne Konto (${withoutAccount.ended.length})`}>
                   <p className="tls-type-small text-white/45 mb-3">Ehemalige – keine Mitglieder mehr. Sie stehen hier nur, damit nichts fehlt.</p>
                   <div className="tls-type-small text-quiet line-through decoration-white/20 columns-1 sm:columns-2 lg:columns-3" data-testid="dolibarr-ended">
-                    {withoutAccount.ended.map((entry) => <div key={entry.member_id}>{entry.name} <span className="text-white/25">Nr. {entry.ref}</span></div>)}
+                    {withoutAccount.ended.map((entry) => <div key={entry.member_id}>{entry.name} <span className="text-quiet">Nr. {entry.ref}</span></div>)}
                   </div>
                 </Panel>
               )}
@@ -457,7 +457,7 @@ export default function AdminDolibarrPage() {
                     <input type="checkbox" checked={checked} disabled={!isSuperAdmin} className="accent-brand"
                       onChange={(e) => { policyDirtyRef.current = true; setPolicyPreview(null); setPolicyMap((current) => ({ ...current, [code]: e.target.checked ? ["club"] : [] })); }} />
                     <span className="font-mono tls-type-small text-white/50 w-44 tls-wrap">{code}</span>
-                    <span>{info?.label || code}{info ? <span className="text-white/40"> ({info.holders})</span> : null}</span>
+                    <span>{info?.label || code}{info ? <span className="text-quiet"> ({info.holders})</span> : null}</span>
                     <span className="tls-type-small text-white/45">{checked ? "öffnet die Vereinsverwaltung" : "öffnet nichts"}</span>
                   </label>
                 );

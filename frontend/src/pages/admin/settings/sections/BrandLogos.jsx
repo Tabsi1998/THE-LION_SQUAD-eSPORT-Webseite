@@ -32,7 +32,7 @@ export function isAutoField(brand, field) {
 function Preview({ url, light, label }) {
   return (
     <div className={`flex h-20 items-center justify-center rounded-sm border p-2 ${light ? "border-black/10 bg-white" : "border-white/10 bg-[#0A0A0A]"}`}>
-      {url ? <img src={resolveMediaUrl(url)} alt={`${label} auf ${light ? "hellem" : "dunklem"} Grund`} width="160" height="64" className="max-h-16 max-w-full object-contain" /> : <span className={`tls-type-small ${light ? "text-black/45" : "text-white/40"}`}>noch keins</span>}
+      {url ? <img src={resolveMediaUrl(url)} alt={`${label} auf ${light ? "hellem" : "dunklem"} Grund`} width="160" height="64" className="max-h-16 max-w-full object-contain" /> : <span className={`tls-type-small ${light ? "text-black/45" : "text-quiet"}`}>noch keins</span>}
     </div>
   );
 }

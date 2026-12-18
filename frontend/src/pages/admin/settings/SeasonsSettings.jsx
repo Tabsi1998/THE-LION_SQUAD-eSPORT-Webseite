@@ -345,11 +345,11 @@ export function SeasonsSettings() {
         <div className="border border-white/5 rounded-sm divide-y divide-white/5 tls-type-small">
           {rows.map((row) => (
             <div key={`${row.key}-${row.phase}-${row.start}`} className="flex flex-wrap justify-between gap-2 px-3 py-2">
-              <span>{row.label} <span className="text-white/40">({row.phase})</span></span>
+              <span>{row.label} <span className="text-quiet">({row.phase})</span></span>
               <span className="text-white/70">{dateText(row.start)} – {dateText(row.end)}</span>
             </div>
           ))}
-          {rows.length === 0 && <div className="px-3 py-2 text-white/40">Keine Termine in diesem Jahr.</div>}
+          {rows.length === 0 && <div className="px-3 py-2 text-quiet">Keine Termine in diesem Jahr.</div>}
         </div>
         {!data.founded_on && <p className="tls-type-small text-quiet">Der Vereinsgeburtstag erscheint, sobald unter Verein → Über uns ein Gründungsdatum steht.</p>}
       </div>

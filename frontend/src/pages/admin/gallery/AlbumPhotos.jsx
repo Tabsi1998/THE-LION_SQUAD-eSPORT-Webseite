@@ -436,9 +436,9 @@ export function AlbumPhotos({ album, onBack }) {
             </div>
             <MediaLibrarySearch library={media} testId="gallery-media" />
             {media.loading ? (
-              <div className="text-white/40 py-12 text-center">Lade Medien…</div>
+              <div className="text-quiet py-12 text-center">Lade Medien…</div>
             ) : media.items.length === 0 ? (
-              <div className="text-white/40 py-12 text-center">{media.search ? "Nichts gefunden." : "Keine Medien vorhanden."}</div>
+              <div className="text-quiet py-12 text-center">{media.search ? "Nichts gefunden." : "Keine Medien vorhanden."}</div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                 {media.items.map((item) => {
@@ -502,7 +502,7 @@ function GalleryAdminThumb({ item }) {
     );
   }
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white/35">
+    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-quiet">
       <Film className="w-8 h-8" />
       <span className="tls-type-label text-center px-2">{type === "embed" ? "Video-Link" : "Video"}</span>
     </div>

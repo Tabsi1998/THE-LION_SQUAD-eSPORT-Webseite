@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { AtSign, ExternalLink, Flag, Search, X } from "lucide-react";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { deviceNow } from "@/lib/clock";
 // Beitrag anlegen und bearbeiten als eigene Seite (#434) - vorher ein 1024-px-Fenster über der
 // Liste. Links Titel, Text, Bild, Personen und Verknüpfungen, Checkliste und SEO-Vorschau; rechts
 // Veröffentlichung, Discord- und Teilen-Vorschau.
@@ -285,7 +286,7 @@ function NewsForm({ post, meta, onDone, onReload }) {
   const userMatches = userHits.filter((user) => !mentionedUserIds.includes(user.id)).slice(0, 8);
   const plannedDate = mode === "scheduled" && scheduleAt ? new Date(scheduleAt) : null;
   const plannedDetail = plannedDate && !Number.isNaN(plannedDate.getTime())
-    ? (plannedDate.getTime() > Date.now() ? `Erscheint ${formatTimeUntil(plannedDate)} von selbst – ${appOnly ? "nur in der App." : "mit Newsletter und Discord."}` : "Dieser Termin liegt in der Vergangenheit.")
+    ? (plannedDate.getTime() > deviceNow() ? `Erscheint ${formatTimeUntil(plannedDate)} von selbst – ${appOnly ? "nur in der App." : "mit Newsletter und Discord."}` : "Dieser Termin liegt in der Vergangenheit.")
     : "Wann soll der Beitrag erscheinen?";
   const willPublish = mode !== "draft";
   const origin = typeof window !== "undefined" ? window.location.origin : "https://lionsquad.at";

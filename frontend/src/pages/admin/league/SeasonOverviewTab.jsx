@@ -20,7 +20,7 @@ function PhaseDot({ state }) {
     return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-[#0A0A0A]"><span className="h-2 w-2 rounded-full bg-brand" /></span>;
   }
   if (state === "skipped") {
-    return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-dashed border-white/25 bg-[#0A0A0A] text-white/35"><Minus className="h-3 w-3" aria-hidden="true" /></span>;
+    return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-dashed border-white/25 bg-[#0A0A0A] text-quiet"><Minus className="h-3 w-3" aria-hidden="true" /></span>;
   }
   return <span className="relative z-10 block h-6 w-6 shrink-0 rounded-full border border-white/20 bg-[#0A0A0A]" />;
 }

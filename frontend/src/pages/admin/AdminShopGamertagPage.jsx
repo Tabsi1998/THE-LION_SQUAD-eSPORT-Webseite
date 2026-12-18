@@ -14,7 +14,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 const BASE = "/admin/shop/gamertag";
 const PREVIEW_DELAY_MS = 350;
 const CM_PER_INCH = 2.54;
-const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-white/35 focus:border-brand outline-none disabled:opacity-50";
+const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small placeholder:text-quiet focus:border-brand outline-none disabled:opacity-50";
 const SHIRTS = [
   { key: "dark", label: "Dunkles Shirt", className: "bg-black" },
   { key: "light", label: "Helles Shirt", className: "bg-white" },
@@ -167,7 +167,7 @@ function TestName({ data, onStored }) {
             <div className={`rounded-sm border border-white/10 grid place-items-center h-28 p-3 overflow-hidden ${shirt.className}`}>
               {result
                 ? <img src={result.image} alt={`Vorschau der Druckdatei auf ${shirt.label.toLowerCase()}`} className="max-w-full max-h-full object-contain" />
-                : <FileImage className="w-8 h-8 text-white/30" aria-hidden="true" />}
+                : <FileImage className="w-8 h-8 text-quiet" aria-hidden="true" />}
             </div>
             <figcaption className="tls-type-small text-white/50">{shirt.label}</figcaption>
           </figure>

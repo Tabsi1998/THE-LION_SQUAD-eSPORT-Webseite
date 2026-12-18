@@ -161,7 +161,7 @@ export default function AdminAdmissionPage() {
                     <li key={row.member_id} className="p-3 tls-type-small" data-testid={`admission-row-${row.member_id}`}>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="font-bold">{row.name}</span>
-                        <span className={row.state === "present" ? "text-white/60" : "text-white/40 line-through"}>
+                        <span className={row.state === "present" ? "text-white/60" : "text-quiet line-through"}>
                           {row.state === "present" ? `${row.arrived ? `ab ${row.arrived} · ` : ""}${row.reason_text}` : `zurückgenommen${row.undo_reason ? `: ${row.undo_reason}` : ""}`}
                         </span>
                         {row.state === "present" ? (

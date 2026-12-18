@@ -12,6 +12,7 @@ import { api, formatApiError } from "@/lib/api";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { deadlineTone, remainingText } from "@/lib/leagueProcedures";
 import { formatWhen } from "@/lib/datetime";
+import { deviceNow } from "@/lib/clock";
 
 const NUMBER_FIELDS = [
   ["protest_hours", "Protestfrist (Stunden)", "ab der Bestätigung des Ergebnisses"],
@@ -60,7 +61,7 @@ function ProceduresInbox({ seasonId }) {
     }
   }, [seasonId]);
   useEffect(() => { load(); }, [load]);
-  const now = Date.now();
+  const now = deviceNow();
 
   return (
     <FormSection title="Eingang der Verfahren" testId="season-procedures"
