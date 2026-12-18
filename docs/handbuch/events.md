@@ -932,8 +932,14 @@ Mail-Adressen stehen nicht drin. Jeder Abruf steht im Protokoll.
 
 **Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche, den
 Stand **bezahlt** und jede eigene Zahlung (Betrag, wann, storniert). Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
-den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Der Barverkauf in Dolibarr enthält keine Namen. Ein Event mit
+den Anmeldungen. Der Barverkauf in Dolibarr enthält keine Namen. Ein Event mit
 Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
+
+**Belegfrist** (#2633): Striche, Zahlungen, Lagerbuchungen und die Liste sind Belege der Kasse. Sie bleiben **sieben volle
+Kalenderjahre** nach dem Jahr, in dem am Event zuletzt etwas geschah (Beginn oder Ende, Abschluss, Buchung in Dolibarr, ein Strich,
+ein Zurücknehmen, eine Zahlung oder ein Storno, in Wiener Zeit). Am **1. Jänner des achten Jahres** löscht der tägliche Job sie,
+gebucht oder nicht: Ein Abend im Jahr 2026 bleibt bis Ende 2033. Das Event selbst bleibt und lässt sich danach löschen. Der Beleg
+in Dolibarr folgt den Regeln von Dolibarr, die Website löscht dort nichts.
 
 In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert die Event-Seite schon mit (`tally`). Den Bestand
 („Nur noch X“, Stempel „Ausverkauft“) zeigt die App noch nicht; einen Tipp auf ein leeres Getränk lehnt der Server dort mit
@@ -1222,4 +1228,3 @@ wählt die Turnierleitung.
 **Was ist noch nicht da?**
 Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen, Strichliste, die Pläne je Standort, den Ablauf
 und „Wo bist du dabei?“ hat die App ab LionsAPP 1.7.16 wie das Web; ältere App-Versionen melden zu allen Standorten an.
-Die Belegfrist der Strichliste folgt mit dem letzten Teil von Stufe 2 (#2633).

@@ -1221,6 +1221,15 @@ async def _safe_ops_retention():
             logger.info(f"[scheduler] duty_shift_wishes removed={removed}")
     except Exception as exc:
         _log_task_failure("ops_retention_duty_shift_wishes", exc)
+    # Getränke-Strichliste (#2633): Belege sieben volle Kalenderjahre, dann weg - eigene Frist, eigener Schritt.
+    try:
+        from database import get_db
+        from services.event_tally_retention import purge_expired as purge_tally_receipts
+        gone = await purge_tally_receipts(get_db())
+        if gone:
+            logger.info(f"[scheduler] event_tally_receipts purged_events={gone}")
+    except Exception as exc:
+        _log_task_failure("ops_retention_event_tally", exc)
 
 
 async def _safe_media_scan_purge():
