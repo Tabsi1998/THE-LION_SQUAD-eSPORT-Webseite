@@ -43,7 +43,7 @@ READERS = {
     "services/league_rewards.py": (2, REGULAR, "Zusammenstellung gilt dem Tabellenplatz"),
     "services/league_roster.py": (1, ALL, "Kader gilt der Season"),
     "services/league_rules.py": (2, ALL, "Regelwerk an jeder Staffel"),
-    "services/league_sanctions.py": (2, ALL, "Strafen: jede Staffel"),
+    "services/league_sanctions.py": (3, ALL, "Strafen: jede Staffel (seit #2815 auch die Einzel-Anmeldung einer Person)"),
     "services/league_schedule.py": (2, ALL, "Termine: jede Staffel"),
     # Season absagen (#2607): Absagen prüft und sagt jede Staffel ab, die Warnung „zu wenige“ zählt nur reguläre.
     # Absage zurücknehmen (#2745): ``rest_open`` sucht jede mit der Season abgesagte Staffel, auch Playoffs und Relegation.

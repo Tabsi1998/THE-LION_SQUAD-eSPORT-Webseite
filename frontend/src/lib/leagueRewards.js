@@ -44,10 +44,15 @@ export function recipientsLabel(recipients, basis = "fielded") {
   return parts.join(" und ");
 }
 
-/** Eine neue Belohnung im Formular: eine Medaille für Platz 1 an Team und Spieler. */
-export function emptyReward(index = 0) {
+/** Eine neue Belohnung im Formular: eine Medaille für Platz 1 an Team und Spieler - in der Solo-Liga (#2815) nur an die Person. */
+export function emptyReward(index = 0, solo = false) {
   return { key: `neu-${Date.now()}-${index}`, id: null, kind: "medal", name: "", description: "", places: { mode: "rank", rank: 1 },
-    recipients: ["team", "players"], image_url: "", prize: "" };
+    recipients: solo ? ["players"] : ["team", "players"], image_url: "", prize: "" };
+}
+
+/** Wer eine Belohnung bekommen kann: In der Solo-Liga gibt es kein Team, nur den Spieler selbst (#2815). */
+export function recipientOptions(solo = false) {
+  return solo ? [["players", "Spieler"]] : [["team", "Team"], ["players", "Spieler"]];
 }
 
 /** Aus der Antwort des Servers ein Formular-Eintrag (mit stabilem Schlüssel für React). */
@@ -66,9 +71,9 @@ export function rewardPayload(item) {
 }
 
 /** Was im Formular fehlt - leer heißt: passt. Gleiche Regeln wie der Server, damit der Fehler schon beim Tippen steht. */
-export function rewardProblem(item) {
+export function rewardProblem(item, solo = false) {
   if (!String(item?.name || "").trim()) return "Name fehlt.";
-  if (!(item.recipients || []).length) return "Wähle, wer sie bekommt: Team, Spieler oder beide.";
+  if (!(item.recipients || []).length) return solo ? "Wähle, wer sie bekommt: Spieler." : "Wähle, wer sie bekommt: Team, Spieler oder beide.";
   const whole = (value) => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 99;
   if (item.places?.mode === "rank" && !whole(item.places.rank)) return "Platz: eine Zahl von 1 bis 99.";
   if (item.places?.mode === "range") {

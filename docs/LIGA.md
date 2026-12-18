@@ -482,7 +482,7 @@ gemeinsam, damit das Heimrecht fair bleibt.
 | Abzeichen, Momente, Rückblick, „spielte in“ im Profil | #1630, #1638 ff. (Daten liegen ab Stufe 1 in `games[].lineups`) |
 | Versioniertes Regelwerk | #1646 (Stufe 1: `rules_text`) |
 | Gastteams anderer Vereine | #1665: Konten ohne Mitgliedschaft melden sich seit B.4 an (`entry_policy`); Kennzeichen und Plakette seit B.4 „Gastteams“. Eigene Einladung nur bei Bedarf |
-| Solo-Ligen (`participant_kind="solo"`) | #1629: Grundlage (anlegen, Staffel mit Personen, Zuteilen) seit P1, Anmeldung als Spieler seit P2, Kader und Berechtigung je Person samt Vorgaben für 1 gegen 1 seit P3, siehe 12 „S.1“ bis „S.3“; Freischalten des Spielbetriebs und Saisonende folgen |
+| Solo-Ligen (`participant_kind="solo"`) | #1629: Grundlage (anlegen, Staffel mit Personen, Zuteilen) seit P1, Anmeldung als Spieler seit P2, Kader und Berechtigung je Person samt Vorgaben für 1 gegen 1 seit P3, Folge-Season seit P4, Spielbetrieb bis zum Abschluss seit #2815, siehe 12 „S.1“ bis „S.5“; Los auf mehrere Staffeln folgt |
 | Discord-Meldungen der Liga (Spieltag, Saisonende) | #1642 (F.7) |
 | Map-Pool je Liga N, Statistik je Map/Spieler | später |
 
@@ -623,7 +623,8 @@ F.2). Die wichtigsten Hürden:
 
 - das Spiel hängt an der Liga statt an der Season (Titelwechsel nur mit neuer Liga);
 - `participant_kind` nur `"team"`, Anmeldung und Kader setzen ein Co-Team voraus (seit #1629 P1: `solo` anlegen und Personen zuteilen,
-  P2 Anmeldung als Spieler, P3 Kader und Berechtigung je Person; der Rest folgt - Abschnitte „S.1“ bis „S.3 Solo-Liga“);
+  P2 Anmeldung als Spieler, P3 Kader und Berechtigung je Person, P4 Folge-Season, seit #2815 der Spielbetrieb; offen bleibt das Los auf
+  mehrere Staffeln - Abschnitte „S.1“ bis „S.5 Solo-Liga“);
 - kein Übergang von der Tabelle in eine K.-o.-Phase, Relegation ohne Wirkung;
 - Map-Pflicht und kein Remis je Partie (EA FC).
 
@@ -5801,7 +5802,7 @@ je Liga N, auch nach der ersten Staffel.
 | --- | --- | --- |
 | `leagues` | `participant_kind: "team" \| "solo"` | beim Anlegen gewählt, Vorgabe `team`. `solo` nur mit einem Spiel, das Einzelspieler erlaubt (`games.supports_solo`, ohne Feld ja), sonst 422 mit Satz. Jeder andere Wert beim Ändern: 409 „Die Teilnehmerart steht ab dem Anlegen fest …“. Ein Spielwechsel einer Solo-Liga prüft das neue Spiel genauso |
 | `games` | `supports_solo` | Schalter „Einzelspieler erlaubt“ auf der Spielseite (Reiter Allgemein, Nr. 296), Vorgabe an, ein Altspiel ohne Feld gilt als erlaubt. Ausschalten, solange eine Solo-Liga - auch archiviert - das Spiel spielt: 409 „Spiel hat Solo-Ligen: …“ (`game_routes.update_game`). Ausschalten und Solo-Liga anlegen laufen unter derselben Sperre (`mutation_lock.game_solo_resource`) - nie beides zugleich |
-| Prüfung vor der Veröffentlichung | Warnung `solo_operations_follow` | „Solo-Liga: Spielbetrieb folgt – Spiele lassen sich noch nicht austragen. …“ ganz oben, gelb hervorgehoben (Nr. 297). Hält das Veröffentlichen nicht auf; fällt mit P3 weg |
+| Prüfung vor der Veröffentlichung | – | Die Warnung `solo_operations_follow` („Spielbetrieb folgt“, Nr. 297) gibt es seit #2815 nicht mehr: Die Prüfung ist dieselbe wie bei Team-Ligen |
 | neue Season einer Solo-Liga | `team_size 1`, `min_squad_size 1`, `max_squad_size 1`, `lineup_min_players 1`; seit P3 dazu `one_team_per_season false`, `new_player_wait_days 0`, `transfer_windows []` | Vorgaben (S11), was die Leitung mitschickt, gilt. Check-in `min_present` folgt daraus (1). Teamgröße, Mindestkader und (seit P3) die Mindestzahl der Liste sind in Season und Liga N fest 1 (422 mit Satz). Die Regeln für Co-Teams übergeht die Prüfung je Person ohnehin (S.3) |
 | Season einer Solo-Liga | `application_opens_at` / `…_closes_at` | seit P2 wie bei Team-Ligen (Selbstanmeldung als Spieler, S.2); in P1 gab es sie noch nicht |
 | Staffel | `team_mode: "solo"` | aus der Liga beim Anlegen, nie geändert (`STAFFEL_LOCKED_FIELDS` „Teilnahme“) |
@@ -5831,8 +5832,8 @@ je Liga N, auch nach der ersten Staffel.
 | --- | --- | --- |
 | Selbstanmeldung als Spieler, Eingang | gebaut mit P2, siehe S.2 | – |
 | Los auf mehrere Staffeln | alle Routen des Loses 409 `league_participants.DRAW_FOLLOWS`, `GET …/draws` mit `solo_follows` und ohne Liga N; die Verwaltung zeigt den Satz unter dem Eingang | P3 (Fabian, Nr. 306) |
-| Nachmeldung | braucht einen festen Spielplan, den es in der Solo-Staffel noch nicht gibt (siehe Spielbetrieb) | P3 |
-| Spielbetrieb: Check-in, Veto, Melden, Vorfälle, Strafen | Status `live`, `paused`, `completed`, `results_published` einer Solo-Staffel: 400 (`staffel_guard.staffel_status_problem`); „Liga starten“ gesperrt mit Satz. Ein **fester Spielplan** entsteht auf keinem Weg (`stages/{id}/generate` ohne `preview`, `bracket/from-format` mit `preview=false`, `bracket/apply`: 400, `staffel_guard.solo_fixed_plan_problem`), die Vorschau bleibt. **Check-in** selbst (`POST …/checkin`), durch die Leitung (`…/registrations/{id}/checkin`) und über den Status der Anmeldung (`PATCH …/registrations/{id}` mit `checked_in` oder `no_show`): 409; Freigeben, Ablehnen und Warteliste bleiben | P3 |
+| Nachmeldung | gebaut mit #2815, siehe S.5 | – |
+| Spielbetrieb: Check-in, Veto, Melden, Vorfälle, Strafen, Abschluss | gebaut mit #2815, siehe S.5 | – |
 | Folge-Season, Startrechte, Auf- und Abstieg je Person | gebaut mit P4, siehe S.4 | – |
 | App | unverändert | A9 |
 
@@ -5988,8 +5989,8 @@ Personen). Die Erinnerung vor dem ersten Spiel (`league_open_points`) geht an di
 Teilnehmerliste, aber ohne `lineup_min_players` (`staffel_fields`). Gespeicherte Seasons ändern sich nicht. `games.default_team_size`
 belegt die Teamgröße nicht vor (Nr. 295: Team-Ligen bleiben wie heute).
 
-**Nicht in P3:** Freischalten des Spielbetriebs (Spielplan fest, Status `live`, Check-in an der Anmeldung bleiben gesperrt, S.1), Los auf
-mehrere Staffeln, Nachmeldung, Folge-Season (P4), Begriffe je Teilnehmerart in voller Breite (S12), App (A9). Tests:
+**Nicht in P3:** Freischalten des Spielbetriebs und Nachmeldung (seit #2815, S.5), Los auf mehrere Staffeln, Folge-Season (P4),
+Begriffe je Teilnehmerart in voller Breite (S12, Rest mit #2815), App (A9). Tests:
 `test_league_solo_roster_flow.py` (je Regel, mit Gegenprobe der Team-Liga), `test_league_solo_rules_unit.py`.
 
 ### S.4 Solo-Liga – Folge-Season, Season-Historie, Begriffe je Teilnehmerart (#1629, Paket P4: S9, S10, S12)
@@ -6032,11 +6033,67 @@ Profil: `entry` (Co-Team/Spieler), `side` (Team/Spieler) je mit Ein- und Mehrzah
 Server-Sätze per Du stehen bei ihrem Ablauf (`league_successor._person_text`, `league_start_rights`). Umgestellt mit P4: Ligaseite (Unterseite „Spieler“, Zähler, Platzhalter, Einteilung, Terminregeln,
 Regelwerk-Hinweis), Folge-Season und Startrechte (Verwaltung und eigene Sicht), Eingang, Liga N (Zonen, Staffelgröße, Belegung), Staffel-
 Seite, Leitstand („Startrechte ansehen“), Platzprüfung (`league_staffel_plan.suggest(kind=…)`), Regelwerk-Baustein Check-in (nur für
-Solo-Seasons mit `participant_kind` in den Daten - Team-Seasons: Daten und Text wie vorher). Noch fest: siehe
-[erweiterbarkeit.md](liga/erweiterbarkeit.md) S12.
+Solo-Seasons mit `participant_kind` in den Daten - Team-Seasons: Daten und Text wie vorher). Den Rest (Matchseite, Abschluss, Strafen,
+Erinnerungen, Gesamtwertung) zieht #2815 nach, siehe S.5.
 
 **Gegenprobe:** Ohne Solo-Liga bleiben Schlüssel, Antworten, Merker und Texte wie vorher (`test_league_solo_successor_flow.py`
 Team-Gegenprobe, die bestehenden Suites F.2/F.2a unverändert grün, `leagueTerms.test.js`). Keine Migration.
+
+### S.5 Solo-Liga – Spielbetrieb bis zum Abschluss, Begriffe auf den restlichen Flächen (#2815, Rest aus #1629)
+
+Die Solo-Staffel **spielt** wie eine Team-Staffel: „Liga starten“ macht den Spielplan der Personen fest, dann Check-in, Veto, Melden und
+Bestätigen, Vorfälle, Proteste, Strafen, Erinnerungen und der Abschluss mit Endstand. Kein zweiter Ablauf - die Sperren aus S.1 fallen
+weg, der Rest war seit P3 (Kader und Aufstellung je Person) und P4 (Folge-Season) schon da. Abnahme: Eine Solo-Season startet und läuft bis
+zum Abschluss ohne Team-Begriffe und ohne Team-ID (`test_league_solo_operations_flow.py`, über die echten Routen).
+
+**Weggefallen** (Liga-Entscheidung 313 aufgehoben mit dem Auftrag zu #2815):
+
+| Sperre bis #2815 | jetzt |
+| --- | --- |
+| Status `live`, `paused`, `completed`, `results_published` einer Solo-Staffel 400 (`staffel_guard.staffel_status_problem`) | wie Team-Staffel |
+| fester Spielplan (`stages/{id}/generate`, `bracket/from-format` mit `preview=false`, `bracket/apply`) 400 (`solo_fixed_plan_problem`) | wie Team-Staffel |
+| Check-in an der Anmeldung (`POST …/checkin`, `…/registrations/{id}/checkin`, `PATCH …/registrations/{id}` mit `checked_in`/`no_show`) 409 | antwortet wie in der Team-Staffel; eingecheckt wird im Spiel |
+| Warnung `solo_operations_follow` in „Was fehlt noch?“, Satz im Staffel-Überblick | entfernt |
+
+Weiter gesperrt: das **Los auf mehrere Staffeln** (`DRAW_FOLLOWS`, S.1, Nr. 306) - die Leitung teilt Personen im Eingang zu.
+
+**Ergebnis und Endstand:** Die Meldung trägt je Seite die Person als Liste (S.3). Der Endstand (`league_final_tables`) hat `team_ids: []`,
+je Seite `team_id: null` und `player_ids: [<person>]`, die Zeilen keine Team-ID. Den Abschluss erfahren die Personen selbst
+(`notify_captains` über `responsible_ids` der Einzel-Anmeldung), der Meister mit dem Saisonende-Moment wie beim Co-Team.
+
+**Sonderweg „Spieler zuteilen“ nach dem Start:** wie beim Co-Team eine **Nachmeldung** (`late_entry`, Vorschau und Bestätigung unter
+`…/staffeln/{tid}/late-entries/{reg}`, B.4/G.1). Die Prüfungen des Zuteilens (schon in der Staffel, gesperrtes Konto, andere Staffel der
+Season, Liga N mit Grund, Befangenheit) gelten unverändert.
+
+**Strafen (E.3) in der Solo-Season:** Die Seite ist die Person. Jede Strafe trifft sie (`target_type: "player"` mit `user_id`, optional
+`registration_id` = ihre Einzel-Anmeldung); Punktabzug, Map- und Spielverlust und Disqualifikation wirken über ihre Einzel-Anmeldung, eine
+Spielsperre nach Anzahl Spielen zählt deren Spiele. Eine **Teamsperre** gibt es dort nicht.
+
+| Fall | Antwort |
+| --- | --- |
+| `target_type: "squad"` | 422 „In einer Solo-Liga trifft jede Strafe die Person selbst – bitte die Person wählen.“ |
+| `kind: "team_ban"` | 422 „Eine Teamsperre gibt es in einer Solo-Liga nicht – …“ |
+| Person ohne Einzel-Anmeldung in der Season (Seiten-Strafe oder genannte Anmeldung) | 422 „Diese Person spielt in dieser Season nicht.“ |
+| Übersicht `GET …/sanctions` | `participant_kind: "solo"`, `kinds` ohne `team_ban`, jede Art `targets: ["player"]`; `targets[].squads[]` sind die Einzel-Anmeldungen (`squad_id: null`, `user_id`, `players` = die Person) |
+
+Team-Seasons: Eingaben, Antworten und Wirkung unverändert (`test_league_sanctions_*`).
+
+**Begriffe auf den restlichen Flächen (S12):** Im Server je Ablauf ein Satz per Du für die Solo-Staffel (an die Person selbst), Team-Texte
+unverändert:
+
+| Ablauf | Solo-Staffel |
+| --- | --- |
+| Check-in (`match_flow`) | „Beide Seiten sind eingecheckt – du kannst starten …“ (`READY_SOLO`), „… ist eingecheckt.“ ohne Spielerzahl, Melde-Hinweis „du und … haben noch nicht eingecheckt“, 403 „Einchecken können nur die beiden Spieler selbst …“ (`not_a_side_detail`) |
+| Veto (`league_veto._tell(…, solo=…)`) | „Veto läuft – du bist am Zug“, „Map-Veto wartet – du bist am Zug“, „Tipp auf … „Bereit zum Veto““, „du kannst starten“; 403 „Ziehen kann nur der Spieler, der am Zug ist.“ |
+| Vorfälle (`league_incidents._tell(…, solo_text=…)`) | „… stimmt deinem Vorschlag zu …“, „Nachweise kannst du …“; 403 „Vorfälle melden die beiden Spieler selbst …“, Antwort „… die Gegenseite.“ ohne Captain |
+| Proteste (`league_procedures.submit`) | „aus deiner Sicht“, „ob du … hingewiesen hast“, „ein Verfahren von dir. Ergänze es …“, „Du hast ein Verfahren …“ |
+| Verschiebung (`league_schedule`) | 403 „… beantragen die beiden Spieler selbst“ bzw. „… entscheiden die beiden Spieler selbst“; „In dieser Season wird nicht selbst verschoben.“ (für beide Arten) |
+| Erinnerungen (`league_reminders`) | Texte waren schon neutral; „Liga-Spiel in …“ erreicht beide Personen (Test) |
+| Abschluss-Cockpit (`league_final.blockers`) | „kein Spieler mehr in der Wertung“, „Spieler stehen gleich …“ (`league_participants.terms`) |
+| Matchseite (`GET /api/matches/{id}/page`) | `league.participant_kind: "solo"` - das Web wählt damit die Begriffe |
+
+Im Web nehmen Matchseite (Check-in, Veto, Vorfälle, Meldung, Problem melden), Abschluss-Reiter, Strafen, Gesamtwertung, Belohnungen und die
+Rundmail-Kreise im Leitstand die Wörter aus `leagueTerms` (`lib/leagueParticipants.js`). App: unverändert (A9, G.2).
 
 ## 13. Feature-Matrix (Stand G.3, 15.11.2026)
 
@@ -6118,6 +6175,7 @@ in der Gesamtabnahme G.1 mit echtem MongoDB, echter API und Browser bei 390/1440
 | Nachrichten | Terminaktionen | vorhanden | – | – |
 | Nachrichten | Erinnerungen 24 h, 1 h, Termin offen, Ergebnis fehlt, Veto, Discord-Direktnachricht | getestet (Versand an echte Dienste außerhalb der Abnahme) | E.5 #2381 | #1647 |
 | Abschluss | Cockpit, Endstand, Meister, Wiederöffnen, Archiv | abgenommen (Sz. 17) | F.1 #2389 | #1645 |
+| Abschluss | Solo-Liga: Spielbetrieb von „Liga starten“ bis zum Abschluss, Strafen je Person, Nachmeldung, Begriffe je Teilnehmerart | getestet | S.5 | #2815 |
 | Belohnungen | Banner, Emblem, Medaille, Titel je Platz, Platzbereich und alle; Sammlung, Zeremonie, Teilen-Bild | abgenommen (Hauptweg „Belohnungen“) | F.4 #2411 | #2214 |
 | Belohnungen | Rankingbanner, drei Embleme neben dem Namen, Filter der Sammlung | fehlend | – | – (Vorschlag A4 im Regelwerksabgleich) |
 | Belohnungen | Sieger-Moment am TV mit Podest | fehlend | – | #2410 |

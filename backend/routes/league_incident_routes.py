@@ -132,10 +132,11 @@ async def _as_lead(db, user: dict, match: dict, *, action: str, conflict_reason:
     await require_no_conflict(db, user, match, action=action, conflict_reason=conflict_reason)
 
 
-async def _side(match: dict, user: dict) -> str:
+async def _side(match: dict, user: dict, setup=None) -> str:
     acting = await _acting_registration_for_match(match, user)
     if not acting:
-        raise HTTPException(status_code=403, detail=league_incidents.NOT_A_SIDE_DETAIL)
+        solo = bool(getattr(setup, "solo", False))
+        raise HTTPException(status_code=403, detail=league_incidents.NOT_A_SIDE_SOLO if solo else league_incidents.NOT_A_SIDE_DETAIL)
     return acting["id"]
 
 
@@ -174,7 +175,7 @@ async def report_incident(match_id: str, body: IncidentBody, request: Request, m
         registration_id = acting["id"]
     else:
         if not await has_match_result_permission(me, match, capability=("results", "disputes")):
-            raise HTTPException(status_code=403, detail=league_incidents.NOT_A_SIDE_DETAIL)
+            raise HTTPException(status_code=403, detail=league_incidents.NOT_A_SIDE_SOLO if setup.solo else league_incidents.NOT_A_SIDE_DETAIL)
         await require_no_conflict(db, me, match, action="incident_report", conflict_reason=body.conflict_reason)
         registration_id = None
     await enforce_rate_limit(request, "matches:incident", subject=me["id"], **REPORT_LIMIT)
@@ -193,7 +194,7 @@ async def report_incident(match_id: str, body: IncidentBody, request: Request, m
 async def answer_incident(match_id: str, incident_id: str, body: AnswerBody, me: dict = Depends(get_current_user),
                           _mutation: None = Depends(_serialized_match_write)):
     db, match, tournament, setup = await _context(match_id, me)
-    registration_id = await _side(match, me)
+    registration_id = await _side(match, me, setup)
     match = await _closed_if_ended(db, match, setup)
     try:
         entry = await league_incidents.answer(db, match, setup, incident_id, user=me, registration_id=registration_id,
@@ -207,7 +208,7 @@ async def answer_incident(match_id: str, incident_id: str, body: AnswerBody, me:
 async def withdraw_incident(match_id: str, incident_id: str, me: dict = Depends(get_current_user),
                             _mutation: None = Depends(_serialized_match_write)):
     db, match, tournament, setup = await _context(match_id, me)
-    registration_id = await _side(match, me)
+    registration_id = await _side(match, me, setup)
     match = await _closed_if_ended(db, match, setup)
     try:
         entry = await league_incidents.withdraw(db, match, setup, incident_id, user=me, registration_id=registration_id)

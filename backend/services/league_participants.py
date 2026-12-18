@@ -64,16 +64,10 @@ DEADLINE_SOLO = "In einer Solo-Liga gibt es keinen Stichtag für neue Spieler �
 # Das Los rechnet mit Co-Teams und Hauptteams (Geschwister-Regel) - für Spieler teilt die Leitung im Eingang zu.
 DRAW_FOLLOWS = ("Das Auslosen auf mehrere Staffeln folgt für Solo-Ligen in einem späteren Ausbau – bis dahin teilst du die Spieler im "
                 "Eingang einer Staffel zu.")
-OPERATIONS_FOLLOW = ("Der Spielbetrieb einer Solo-Liga (Check-in, Veto, Ergebnis melden) folgt in einem späteren Ausbau – die Staffel "
-                     "bleibt bis dahin im Entwurf.")
 # Folge-Season, Auf- und Abstieg und Startrechte gibt es seit P4 (S9) auch für Spieler: ``entry_of`` und ``entry_query`` unten.
-# Prüfung vor der Veröffentlichung (Nr. 297): Veröffentlichen bleibt erlaubt, „Was fehlt noch?“ warnt aber, bis P3 steht.
-READINESS_FOLLOWS = ("Solo-Liga: Spielbetrieb folgt – Spiele lassen sich noch nicht austragen. Veröffentlichen geht, die Staffeln "
-                     "starten aber erst, wenn Check-in, Veto und Melden für Spieler fertig sind.")
+# Spielbetrieb (Check-in, Veto, Melden, Abschluss) seit #2815 wie beim Co-Team - die Staffel startet mit „Liga starten“.
 WRONG_ENTRY_SOLO = "In dieser Staffel spielen Spieler, keine Co-Teams – bitte eine Person zuteilen."
 WRONG_ENTRY_TEAM = "In dieser Staffel spielen Co-Teams – bitte ein Co-Team zuteilen."
-# Status einer Solo-Staffel, die erst mit dem Spielbetrieb (P3) Sinn haben.
-OPERATING_STATUSES = frozenset({"live", "paused", "completed", "results_published"})
 
 
 def kind_of(league: dict | None) -> str:

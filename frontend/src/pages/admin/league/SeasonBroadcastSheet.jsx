@@ -15,20 +15,21 @@ import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFiel
 import { api, formatApiError } from "@/lib/api";
 import { toastLoadFailed } from "@/lib/loadProblem";
 import {
-  AUDIENCES, BROADCAST_LIMITS, broadcastProblem, broadcastResultText, forgetBroadcast, newRequestId, peopleText, recallBroadcast,
+  BROADCAST_LIMITS, audiencesFor, broadcastProblem, broadcastResultText, forgetBroadcast, newRequestId, peopleText, recallBroadcast,
   rememberBroadcast, scopeOptions, splitScope,
 } from "@/lib/leagueDesk";
 
 const POLL_MS = 1500;
 const POLL_LIMIT_MS = 2 * 60 * 1000;
 
-export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent }) {
+export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent, solo = false }) {
+  const audiences = audiencesFor(solo);
   const confirm = useConfirm();
   const saved = useMemo(() => recallBroadcast(seasonId), [seasonId]);
   const requestId = useRef(saved?.request_id || newRequestId());
   // Schon beim Nachfragen gesperrt: Ein Doppelklick öffnet keine zweite Rückfrage und schickt nicht zweimal.
   const busy = useRef(false);
-  const [audience, setAudience] = useState(saved?.audience || "captains");
+  const [audience, setAudience] = useState(audiences.some((row) => row.key === saved?.audience) ? saved.audience : audiences[0].key);
   const [scope, setScope] = useState(saved?.scope || "season:");
   const [title, setTitle] = useState(saved?.title || "");
   const [text, setText] = useState(saved?.text || "");
@@ -119,7 +120,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
     }
     setError("");
     busy.current = true;
-    const audienceLabel = AUDIENCES.find((row) => row.key === audience)?.label || "";
+    const audienceLabel = audiences.find((row) => row.key === audience)?.label || "";
     const ok = await confirm({
       title: `An ${peopleText(count)} schicken?`,
       description: `${audienceLabel}, ${options.find((row) => row.value === scope)?.label || "Ganze Season"}. Glocke und Push${mail ? " und Mail" : ""}. Zurückholen lässt sich die Nachricht danach nicht.`,
@@ -164,7 +165,7 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
       <fieldset disabled={locked}>
         <legend className="mb-2 tls-type-label text-white/50">Empfänger</legend>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
-          {AUDIENCES.map((row) => {
+          {audiences.map((row) => {
             const selected = audience === row.key;
             return (
               <label key={row.key} data-testid={`broadcast-audience-${row.key}`}

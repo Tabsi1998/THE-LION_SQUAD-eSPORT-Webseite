@@ -47,10 +47,11 @@ export function needsPeriod(form) {
 }
 
 /** Was im Formular noch fehlt - der erste Punkt, als Satz. Leer: bereit zum Absenden. */
-export function sanctionProblem(form, kinds) {
+export function sanctionProblem(form, kinds, terms = null) {
   const kind = kindOf(kinds, form.kind);
   if (!kind) return "Bitte die Art der Strafe wählen.";
-  if (!form.registration_id && (form.target_type === "squad" || !form.user_id)) return "Bitte das Co-Team wählen.";
+  // Solo-Season (#2815): Die Einzel-Anmeldung ist die Person - gewählt wird „der Spieler“.
+  if (!form.registration_id && (form.target_type === "squad" || !form.user_id)) return `Bitte ${terms?.entry?.acc || "das Co-Team"} wählen.`;
   if (form.target_type === "player" && !form.user_id) return "Bitte die Person wählen.";
   if (kind.match && !form.match_id) return "Bitte das Spiel wählen, auf das sich die Strafe bezieht.";
   if (String(form.rule_ref || "").trim().length < 2) return "Bitte den Regelverstoß nennen.";
@@ -71,6 +72,11 @@ export function periodPayload(form) {
   if (!needsPeriod(form)) return {};
   if (form.kind === "player_ban" && form.period === "matches") return { matches: Number.parseInt(form.matches, 10) };
   return form.ends_at ? { ends_at: fromViennaInput(form.ends_at) } : {};
+}
+
+/** Das leere Formular je Teilnehmerart: In der Solo-Season trifft jede Strafe die Person (`target_type: "player"`, #2815). */
+export function emptySanctionForm(terms = null) {
+  return terms?.kind === "solo" ? { ...EMPTY_SANCTION_FORM, target_type: "player" } : EMPTY_SANCTION_FORM;
 }
 
 /** Das Formular als Anfrage an POST …/sanctions. */

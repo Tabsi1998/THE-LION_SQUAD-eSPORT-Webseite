@@ -146,6 +146,20 @@ test("Befangen (#2203): die Seite sagt warum, ohne Knopf zum Eintragen", async (
   expect(screen.queryByTestId("match-staff-result-open")).toBeNull();
 });
 
+// Solo-Liga (#2815): Die Matchseite spricht die Person an - ohne Captain und Vertreter.
+test("Solo-Liga: befangen als Spieler, Einspruch per Du; die Team-Liga sagt weiter Captain", async () => {
+  const appealable = { appealable: { type: "forfeit", ref_id: "m1", until: "2099-01-01T00:00:00+00:00" } };
+  const { unmount } = renderMatch({ ...BASE, league: { ...LEAGUE, participant_kind: "solo", procedure_form: appealable },
+    conflict: { kind: "involved", override: false } });
+  const note = await screen.findByTestId("match-conflict");
+  expect(note).toHaveTextContent("Als Spieler meldest du");
+  expect(note).not.toHaveTextContent("Captain");
+  expect(screen.getByTestId("match-appealable")).toHaveTextContent("Bist du nicht einverstanden, kannst du einmal Einspruch einlegen.");
+  unmount();
+  renderMatch({ ...BASE, league: LEAGUE, conflict: { kind: "involved", override: false } });
+  expect(await screen.findByTestId("match-conflict")).toHaveTextContent("Als Captain oder Vertreter meldest du");
+});
+
 test("Befangener Superadmin (#2203): die Seite nennt die Notausnahme", async () => {
   renderMatch({ ...BASE, league: LEAGUE, conflict: { kind: "involved", override: true } });
   expect(await screen.findByTestId("match-conflict")).toHaveTextContent("Notausnahme");

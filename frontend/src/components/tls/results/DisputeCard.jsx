@@ -131,7 +131,8 @@ function Deadline({ label, until, now, testId }) {
  * Einspruch einlegen (Nr. 41, 45): gegen die Entscheidung über ein Verfahren, eine Wertung kampflos oder eine Korrektur - einmal,
  * mit Begründung, innerhalb der Einspruchsfrist. Erst ein Knopf, dann das Feld: Niemand legt aus Versehen Einspruch ein.
  */
-export function AppealForm({ matchId, against, until = null, onChanged, testId = "appeal" }) {
+export function AppealForm({ matchId, against, until = null, onChanged, testId = "appeal", terms = null }) {
+  const say = terms?.say || ((team) => team);
   const [openForm, setOpenForm] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -160,7 +161,7 @@ export function AppealForm({ matchId, against, until = null, onChanged, testId =
           <label className="block">
             <span className="mb-1 block tls-type-small text-white/75">Einspruch {AGAINST_LABELS[against.type]} – Begründung</span>
             <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={1000} className="input w-full min-h-[5rem] resize-y"
-              placeholder="Warum ist die Entscheidung aus eurer Sicht falsch? Mindestens zehn Zeichen." data-testid={`${testId}-input`} />
+              placeholder={say("Warum ist die Entscheidung aus eurer Sicht falsch? Mindestens zehn Zeichen.", "Warum ist die Entscheidung aus deiner Sicht falsch? Mindestens zehn Zeichen.")} data-testid={`${testId}-input`} />
           </label>
           <p className="tls-type-small text-white/50">Einspruch geht nur einmal. Es entscheidet eine andere Person als bei der ersten Entscheidung, ihre Entscheidung ist endgültig. Bis dahin gilt die erste Entscheidung weiter.</p>
           <div className="flex flex-wrap gap-2">
@@ -187,7 +188,10 @@ function Fold({ when, summary, testId, children }) {
   );
 }
 
-export function ProcedureCard({ matchId, procedure, sideNames = {}, players = [], conflictOverride = false, onChanged, onChangeResult = null, proofsElsewhere = false }) {
+export function ProcedureCard({ matchId, procedure, sideNames = {}, players = [], conflictOverride = false, onChanged, onChangeResult = null, proofsElsewhere = false,
+  terms = null }) {
+  // Solo-Liga (#2815): Stellungnahme und Einspruch per Du - ohne Profil wie bisher.
+  const say = terms?.say || ((team) => team);
   const p = procedure;
   const open = p.state === "open";
   const now = useNow(open);
@@ -275,9 +279,9 @@ export function ProcedureCard({ matchId, procedure, sideNames = {}, players = []
             {p.can_state ? (
               <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); run(() => api.post(`${base}/statement`, { text: text.trim() }), () => setText("")); }}>
                 <label className="block">
-                  <span className="sr-only">Eure Stellungnahme</span>
+                  <span className="sr-only">{say("Eure Stellungnahme", "Deine Stellungnahme")}</span>
                   <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={2000} className="input w-full min-h-[5rem] resize-y"
-                    placeholder={p.statement.text ? "Stellungnahme ersetzen …" : "Wie seht ihr das? Mindestens zehn Zeichen."} data-testid={`procedure-statement-input-${p.id}`} />
+                    placeholder={p.statement.text ? "Stellungnahme ersetzen …" : say("Wie seht ihr das? Mindestens zehn Zeichen.", "Wie siehst du das? Mindestens zehn Zeichen.")} data-testid={`procedure-statement-input-${p.id}`} />
                 </label>
                 <button disabled={busy || text.trim().length < 10} className={SMALL_BUTTON} data-testid={`procedure-statement-send-${p.id}`}>{p.statement.text ? "Stellungnahme ersetzen" : "Stellung nehmen"}</button>
               </form>
@@ -335,7 +339,7 @@ export function ProcedureCard({ matchId, procedure, sideNames = {}, players = []
             <div className="flex items-center gap-1.5 tls-type-small font-bold text-white"><Gavel className="h-4 w-4 text-brand" aria-hidden="true" /> {outcome}</div>
             {p.decision_note ? <p className="whitespace-pre-line tls-type-body text-white/75">Begründung: {p.decision_note}</p> : null}
             {p.resolved_at ? <p className="tls-type-small text-white/45">Entschieden am {when(p.resolved_at)}{p.resolved_by ? ` von ${p.resolved_by}` : ""}</p> : null}
-            {p.can_appeal ? <AppealForm matchId={matchId} against={{ type: "protest_decision", ref_id: p.id }} until={p.appeal_until} onChanged={onChanged} testId={`procedure-appeal-${p.id}`} /> : null}
+            {p.can_appeal ? <AppealForm matchId={matchId} against={{ type: "protest_decision", ref_id: p.id }} until={p.appeal_until} onChanged={onChanged} testId={`procedure-appeal-${p.id}`} terms={terms} /> : null}
           </section>
         ) : null}
 

@@ -68,6 +68,12 @@ REASON_MAX = 500
 
 NO_RULES_DETAIL = "In dieser Staffel gibt es keinen Check-in."
 NOT_A_SIDE_DETAIL = "Einchecken können Captain oder Vertreter einer Seite - oder die Liga-Leitung für eine Seite."
+NOT_A_SIDE_SOLO = "Einchecken können nur die beiden Spieler selbst - oder die Liga-Leitung für einen von ihnen."
+
+
+def not_a_side_detail(tournament: dict | None) -> str:
+    """Der Satz für jemanden, der für keine Seite handelt - je Teilnehmerart (#2815)."""
+    return NOT_A_SIDE_SOLO if league_participants.is_solo_staffel(tournament) else NOT_A_SIDE_DETAIL
 CHANGED_DETAIL = "Gerade hat sich am Check-in etwas geändert – bitte die Seite neu laden."
 STARTED_DETAIL = "Das Spiel läuft schon oder ist entschieden – ein Check-in geht nicht mehr."
 REPORTED_DETAIL = "Für dieses Spiel ist schon ein Ergebnis gemeldet – ein Check-in geht nicht mehr."
@@ -270,7 +276,8 @@ async def check_in(db, match: dict, tournament: dict | None, setup: Sides, *, re
     name = setup.names.get(registration_id, "Die Gegenseite")
     others = [reg_id for reg_id in filled if reg_id != registration_id]
     await _tell(db, match, setup, others, "Gegenseite eingecheckt",
-                f"{name} ist eingecheckt ({len(ids)} Spieler){' – eingetragen von der Liga-Leitung' if via == LEAD else ''}.",
+                f"{name} ist eingecheckt{'' if setup.solo else f' ({len(ids)} Spieler)'}"
+                f"{' – eingetragen von der Liga-Leitung' if via == LEAD else ''}.",
                 "checkin_side", f"checkin-side:{match['id']}:{registration_id}:{now_iso}", skip=user.get("id"))
     if became_ready:
         from services import league_veto
@@ -279,21 +286,32 @@ async def check_in(db, match: dict, tournament: dict | None, setup: Sides, *, re
         # Die Nachricht verspricht nur, was kommt (#2326): Das Veto läuft, wartet auf die Vorgabe der Woche - oder es entfällt in
         # diesem Spiel, weil die Vorlage nicht passt (dann geht es gleich mit „Spiel starten“ weiter).
         coming = await league_veto.outlook(db, {**match, **fresh}, tournament) if with_veto else None
-        texts = {
-            league_veto.WILL_RUN: "Beide Seiten sind eingecheckt – jetzt läuft das Map-Veto, danach beginnt Map 1.",
-            league_veto.WILL_WAIT: "Beide Seiten sind eingecheckt. Das Map-Veto wartet noch auf die Vorgabe der Woche – sobald die Liga-Leitung "
-                                   "sie eingetragen hat, bekommt ihr eine Nachricht und startet das Veto auf der Matchseite.",
-            league_veto.WILL_SKIP: "Beide Seiten sind eingecheckt – ihr könnt starten. In diesem Spiel läuft kein Veto, die Maps tragt ihr beim "
-                                   "Ergebnis ein. Map 1 beginnt, sobald eine Seite auf „Spiel starten“ tippt.",
-        }
-        await _tell(db, match, setup, filled, "Beide Seiten eingecheckt",
-                    texts.get(coming) or "Beide Seiten sind eingecheckt – ihr könnt starten. Map 1 beginnt, sobald eine Seite auf „Spiel "
-                                         "starten“ tippt.",
+        texts = READY_SOLO if setup.solo else READY_TEAM
+        await _tell(db, match, setup, filled, "Beide Seiten eingecheckt", texts.get(coming) or texts[None],
                     "checkin_ready", f"checkin-ready:{match['id']}:{now_iso}")
         # Veto (D.3, #1618): beginnt sofort, wenn beide da sind - einmal je Termin.
         if with_veto:
             await league_veto.ensure_started(db, {**match, **fresh}, tournament, now=now)
     return {"side": entry, "ready": ready, "idempotent_replay": False}
+
+
+# „Beide da“ je Ausblick des Vetos (``league_veto.WILL_*``, ``None``: ohne Veto) - in der Solo-Staffel per Du (#2815).
+READY_TEAM = {
+    "running": "Beide Seiten sind eingecheckt – jetzt läuft das Map-Veto, danach beginnt Map 1.",
+    "waiting": "Beide Seiten sind eingecheckt. Das Map-Veto wartet noch auf die Vorgabe der Woche – sobald die Liga-Leitung sie eingetragen "
+            "hat, bekommt ihr eine Nachricht und startet das Veto auf der Matchseite.",
+    "skipped": "Beide Seiten sind eingecheckt – ihr könnt starten. In diesem Spiel läuft kein Veto, die Maps tragt ihr beim Ergebnis ein. "
+            "Map 1 beginnt, sobald eine Seite auf „Spiel starten“ tippt.",
+    None: "Beide Seiten sind eingecheckt – ihr könnt starten. Map 1 beginnt, sobald eine Seite auf „Spiel starten“ tippt.",
+}
+READY_SOLO = {
+    "running": READY_TEAM["running"],
+    "waiting": "Beide Seiten sind eingecheckt. Das Map-Veto wartet noch auf die Vorgabe der Woche – sobald die Liga-Leitung sie eingetragen "
+            "hat, bekommst du eine Nachricht und startest das Veto auf der Matchseite.",
+    "skipped": "Beide Seiten sind eingecheckt – du kannst starten. In diesem Spiel läuft kein Veto, die Maps trägst du beim Ergebnis ein. "
+            "Map 1 beginnt, sobald du oder die Gegenseite auf „Spiel starten“ tippt.",
+    None: "Beide Seiten sind eingecheckt – du kannst starten. Map 1 beginnt, sobald du oder die Gegenseite auf „Spiel starten“ tippt.",
+}
 
 
 # ---------------------------------------------------------------- Start
@@ -364,7 +382,8 @@ def report_refusal(match: dict, tournament: dict | None, *, own_id: str | None, 
             return f"{REPORT_NEEDS_CHECKIN} – das Spiel hat noch keinen Termin, der Check-in öffnet erst mit dem Termin."
         others = ", ".join(names.get(reg_id) or "die Gegenseite" for reg_id in missing if reg_id != own_id)
         if own_id in missing:
-            who = f"eure Seite und {others} haben" if others else "eure Seite hat"
+            own = "du" if league_participants.is_solo_staffel(tournament) else "eure Seite"
+            who = f"{own} und {others} haben" if others else ("du hast" if own == "du" else "eure Seite hat")
             return f"{REPORT_NEEDS_CHECKIN} – {who} noch nicht eingecheckt. Bitte zuerst auf der Matchseite einchecken."
         return f"{REPORT_NEEDS_CHECKIN} – {others} hat noch nicht eingecheckt."
     # Veto (D.3, #1618): solange es läuft, meldet niemand - die Maps stehen erst danach fest.
