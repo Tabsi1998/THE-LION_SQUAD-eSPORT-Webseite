@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.166.0 (17.12.2026)
+
+### Neu
+
+* Google-Wallet-Mitgliedskarte im Vereinsstil (#3205)
+
 ## 1.165.0 (17.12.2026)
 
 ### Neu
