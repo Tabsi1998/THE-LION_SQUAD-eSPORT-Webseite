@@ -1,4 +1,5 @@
-import { AtSign, Bird, Box, Castle, CircleDot, Crosshair, Facebook, Gamepad, Gamepad2, Ghost, Github, Globe, Globe2, Instagram, Joystick, Linkedin, MessageCircle, Music2, Orbit, Pin, Radio, Rocket, Send, Shield, Swords, Trophy, Twitch, Twitter, Youtube, Zap } from "lucide-react";
+import { AtSign, Bird, Box, Castle, CircleDot, Crosshair, Gamepad, Gamepad2, Ghost, Globe, Globe2, Joystick, MessageCircle, Music2, Orbit, Pin, Radio, Rocket, Send, Shield, Swords, Trophy, Zap } from "lucide-react";
+import { Facebook, Github, Instagram, Linkedin, Twitch, Twitter, Youtube } from "@/components/tls/brandIcons";
 
 // Socials und Gaming-IDs (#258): je Feld ein Symbol, eine Bereinigung der
 // Eingabe (eine eingefügte Adresse wird zum Nutzernamen) und, wo es eine
