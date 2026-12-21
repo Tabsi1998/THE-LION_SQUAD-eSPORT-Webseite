@@ -260,3 +260,15 @@ def test_full_review_breaks_over_pages_without_losing_sections():
     for section in doc["sections"]:
         assert section["title"] in text, section["title"]
     assert len(doc["sections"]) == len(club_year.SECTIONS)
+
+
+def test_very_long_labels_are_cut_in_the_column_not_into_the_neighbour():
+    doc = pdf_catalog.club_year_doc("voll")
+    long_label = "Gigantisches Probe-Turnier mit einem unmöglich langen Namen " * 4
+    section = next(s for s in doc["sections"] if s.get("rows"))
+    section["rows"][0] = {**section["rows"][0], "label": long_label, "note": "01.03.2026", "text": "90 vor Ort"}
+    pdf = pdf_service.pdf_club_year(doc)
+    text = pdf_text(pdf)
+    assert "…" in text
+    assert long_label not in text
+    assert "01.03.2026" in text and "90 vor Ort" in text
