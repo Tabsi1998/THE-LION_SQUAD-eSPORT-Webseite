@@ -42,6 +42,30 @@ ABNAHME=1 E2E_EXTRA_BROWSERS=1 E2E_BASE_URL=http://127.0.0.1:23000 \
 WebKit braucht am HTTP-Stand die Ausnahme von `upgrade-insecure-requests` (siehe Spec). Firefox kann kein Handy
 nachstellen.
 
+## Simulation der Vereinsplattform (#172)
+
+`backend/tests/test_journey_simulation_flow.py` spielt einen Weg ohne Abkürzung durch die echten Routen, mit
+Datenbank im Speicher, Fake-Dolibarr und ersetztem Mailversand (nie echte Mails, Zahlungen oder Produktion):
+
+1. Konto anlegen, ohne bestätigte Adresse keine Anmeldung, Bestätigungslink (nur einmal gültig)
+2. echte Sitzung (Cookie und CSRF-Kopfzeile statt `act_as`), geschützte Route erst danach offen
+3. Beitragsliste, Mitgliedsantrag, Aufnahme in Dolibarr, Abgleich zum aktiven Mitglied
+4. Warenkorb, Kasse, Doppelklick ohne zweite Bestellung, Rechnungsauftrag, Beleg in Dolibarr auf den Geschäftspartner
+   des Mitglieds, ohne Gamertag
+5. Liga-Spiel: beide Seiten melden, das Spiel gilt (eigene Teams, nicht das Konto aus Schritt 1)
+6. Turnier mit demselben Konto, Ergebnis, Urkunde als PDF mit ihrem Namen
+7. Verwaltung sieht die Bestellung, ein Mitglied nicht die Verwaltung
+
+**Nicht abgedeckt** (bewusst, andere Tests oder Handarbeit): echte Browser-Läufe mit Bildschirmfotos – die laufen nur
+gegen den Docker-Stand der [Abnahme](abnahme-lokal.md) (`konto-abnahme`, `liga-*-abnahme`); Mitgliedsbeitrag als
+Rechnung (nur die Liste der Beiträge, kein Beitragsbeleg); Zwei-Faktor, Passwort vergessen, Zahlungseingang; die
+Rolle der Verwaltung ist nur mit einer Route geprüft (Rechte je Bereich: `docs/ROLLEN.md`).
+
+**Fund beim Bauen:** `FakeDolibarr` kennt ein Mitglied der Vereine-Schnittstelle nicht als Mitglied von Dolibarrs
+Kern (`add_core_member`). Ein Test, der vom Antrag bis zum Beleg läuft, muss beides anlegen – sonst bleibt der Beleg
+mit „Nicht gefunden (404)“ offen. In der Wirklichkeit hat jedes Mitglied beides; es ist eine Lücke des Fakes, kein
+Fehler der Website.
+
 ## Lücken, nach Wichtigkeit
 
 | Lücke | Risiko | Vorschlag |
