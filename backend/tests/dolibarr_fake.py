@@ -785,6 +785,12 @@ class FakeDolibarr:
         part = content[wanted[0]:wanted[1] + 1]
         return httpx.Response(206, content=part, headers={**file_headers, "Content-Range": f"bytes {wanted[0]}-{wanted[1]}/{size}", "Content-Length": str(len(part))})
 
+    @staticmethod
+    def _product_price(row: dict, body: dict) -> None:
+        """Wie Dolibarr: ein Bruttopreis (``price_base_type`` TTC) steht danach als ``price_ttc`` mit acht Stellen (#3035)."""
+        if "price" in body and body.get("price_base_type") == "TTC":
+            row["price_ttc"] = f"{float(body['price']):.8f}"
+
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self._handle)
 
@@ -1119,6 +1125,7 @@ class FakeDolibarr:
             assert not any(r.get("ref") == body["ref"] for r in self.products.values()), "Referenz gibt es schon"
             self.next_id += 1
             self.products[self.next_id] = {"id": self.next_id, "fk_product_type": int(body.get("type") or 0), **body}
+            self._product_price(self.products[self.next_id], body)
             self.product_writes.append(("POST", self.next_id, dict(body)))
             return httpx.Response(200, json=self.next_id)
         match = re.fullmatch(r"/products/(\d+)", path)
@@ -1128,6 +1135,7 @@ class FakeDolibarr:
             if not row:
                 return httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
             row.update(body)
+            self._product_price(row, body)
             self.product_writes.append(("PUT", int(match.group(1)), dict(body)))
             return httpx.Response(200, json=row)
         match = re.fullmatch(r"/products/(\d+)", path)

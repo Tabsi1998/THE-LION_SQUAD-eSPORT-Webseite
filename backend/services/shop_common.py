@@ -277,6 +277,8 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.dolibarr_product.created": "Dolibarr-Produkt SHOP-… angelegt (Abgleich)",
     "shop.dolibarr_product.updated": "Dolibarr-Produkt SHOP-… aktualisiert (Abgleich)",
     "shop.dolibarr_product.deactivated": "Dolibarr-Produkt SHOP-… deaktiviert (Abgleich)",
+    "shop.dolibarr_product.repaired": "Dolibarr-Produkt SHOP-… wich ab, Werte des Shops wieder gesetzt (Abgleich)",
+    "shop.dolibarr_product.failed": "Dolibarr-Produkt SHOP-…: Abgleich fehlgeschlagen (Abgleich)",
     "shop.product.create": "Produkt angelegt",
     "shop.product.update": "Produkt geändert",
     "shop.product.price": "Preis geändert",
