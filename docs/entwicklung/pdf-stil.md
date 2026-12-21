@@ -12,6 +12,8 @@ Vorgabe vom Design für jedes PDF, das die Website selbst erzeugt (`backend/pdf_
   trägt jetzt zusätzlich Kopf, Titelblock und gesperrte Spaltenköpfe dieses Stils. Das Mediadaten-Blatt (#3145) hat
   Kopf und Fuß wie der Sponsorbericht, ohne Band. Das Vereinsjahr in Zahlen (#3165) ebenso.
 - Premium-Urkunde (`pdf_certificates`, Teil 2a) kam mit #3153.
+- Die Tabellen im Vereinsjahr nutzen `list_table`; zu lange Bezeichnungen werden in der Spalte verkleinert, dann mit „…“
+  gekürzt (`test_club_year_flow.py`). Rendering: ![Vereinsjahr](../assets/pdf-stil/umgesetzt-vereinsjahr.png)
 - `test_pdf_style_unit.py` prüft Kennung, Schriften, Dokumentart und „Seite x von y“ auf jeder Seite, wo das Band
   hingehört, die Papier-Wortmarke und die Tabellenregeln.
 
