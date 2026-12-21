@@ -7,9 +7,7 @@ import json
 import os
 import shutil
 import subprocess
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -195,9 +193,16 @@ def test_check_only_changes_nothing(server):
     assert server.calls() == [] and server.head() == before
 
 
+def vienna_weekday() -> int:
+    """Der Wochentag, den das Skript sieht: ``date`` der Shell, nicht die Python-Uhr. Die Zeitreise-Probe (#775) stellt
+    nur die Python-Uhr vor, ``date`` läuft weiter - ein Python-Wochentag stimmt dann nicht mehr mit dem des Skripts."""
+    out = subprocess.run([BASH, "-c", "TZ=Europe/Vienna date +%u"], capture_output=True, text=True, check=True)
+    return int(out.stdout.strip())
+
+
 def test_weekly_mode_waits_for_its_weekday_and_now_overrides_it(server):
     server.commit("zwei", "v1.1.0")
-    today = datetime.now(ZoneInfo("Europe/Vienna")).isoweekday()
+    today = vienna_weekday()
     other = str(today % 7 + 1)
     env = {"AUTO_UPDATE_MODE": "weekly", "AUTO_UPDATE_WEEKDAY": other}
     assert server.run(extra_env=env).returncode == 0
@@ -208,7 +213,7 @@ def test_weekly_mode_waits_for_its_weekday_and_now_overrides_it(server):
 
 def test_weekly_now_ignores_the_weekday(server):
     server.commit("zwei", "v1.1.0")
-    today = datetime.now(ZoneInfo("Europe/Vienna")).isoweekday()
+    today = vienna_weekday()
     env = {"AUTO_UPDATE_MODE": "weekly", "AUTO_UPDATE_WEEKDAY": str(today % 7 + 1)}
     assert server.run("--now", extra_env=env).returncode == 0
     assert server.calls() == ["deploy v1.1.0"]
