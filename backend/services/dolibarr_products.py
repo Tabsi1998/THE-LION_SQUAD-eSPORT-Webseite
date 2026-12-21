@@ -7,9 +7,11 @@
 - Geschrieben wird nur mit dem Schalter „Rechnungen schreiben“ im Modus „live“ (``write_capable``), und nur, wenn sich der
   Inhalt geändert hat (Hash am Shop-Produkt, ``dolibarr_sync``).
 - Rückweg (Dolibarr → Website): höchstens einmal je ``CHECK_HOURS`` liest der Abgleich das Produkt zurück. Weicht es ab
-  (in Dolibarr von Hand geändert), setzt er die Werte des Shops wieder (``repaired``); fehlt es (gelöscht), legt er es neu an.
+  (in Dolibarr von Hand geändert, auch die Referenz), setzt er die Werte des Shops wieder (``repaired``); fehlt es (gelöscht),
+  legt er es neu an. Der Shop ist die führende Quelle: aus Dolibarr fließt nichts in die Website zurück.
 - Wiederholungsschutz: die Referenz bleibt, sobald das Produkt verknüpft ist - ein neuer Kurzname legt kein zweites an. Eine
-  Referenz, die schon ein anderes Shop-Produkt hält (gekürzte Kurznamen), wird nie übernommen (``ref_conflict``).
+  Referenz, die schon ein anderes Shop-Produkt hält (gekürzte Kurznamen), wird nie übernommen (``ref_conflict``) - Ausweg:
+  den Kurznamen im Shop ändern, der nächste Lauf legt dann die neue Referenz an (docs/ABRECHNUNG.md).
 - Fehler stehen am Shop-Produkt (``dolibarr_sync.error``) und, sobald sich die Art ändert, einmal im Admin-Protokoll.
 """
 from __future__ import annotations
@@ -84,9 +86,9 @@ def _number(value) -> float | None:
         return None
 
 
-def _matches(remote: dict, payload: dict) -> bool:
+def _matches(remote: dict, ref: str, payload: dict) -> bool:
     """Stimmt das Produkt in Dolibarr mit dem Shop überein? Dolibarr liefert Zahlen als Text („24.90000000“)."""
-    if str(remote.get("label") or "") != payload["label"]:
+    if str(remote.get("ref") or "") != ref or str(remote.get("label") or "") != payload["label"]:
         return False
     if _number(remote.get("status")) != payload["status"] or _number(remote.get("status_buy")) != payload["status_buy"]:
         return False
@@ -128,12 +130,14 @@ async def sync_product(db, client: DolibarrClient, product: dict) -> str:
         outcome, product_id = "skipped", None   # in Dolibarr gelöscht und im Shop archiviert: nichts mehr zu tun
     elif remote is None:
         product_id, outcome = await client.create_product({"ref": ref, **payload}), "created"
-    elif same and _matches(remote, payload):
+    elif same and _matches(remote, ref, payload):
         product_id, outcome = int(remote["id"]), "unchanged"
     else:
         product_id = int(remote["id"])
         outcome = "repaired" if same else "updated" if sellable else "deactivated"
-        await client.update_product(product_id, payload)
+        # Eine in Dolibarr von Hand geänderte Referenz (über die Nummer gefunden) wird mit zurückgesetzt.
+        fix_ref = {"ref": ref} if str(remote.get("ref") or "") != ref else {}
+        await client.update_product(product_id, {**fix_ref, **payload})
     now = now_utc().isoformat()
     await db.shop_products.update_one({"id": product["id"]}, {"$set": {"dolibarr_sync": {
         "product_id": product_id, "ref": ref, "digest": digest, "at": now, "checked_at": now, "error": None}}})

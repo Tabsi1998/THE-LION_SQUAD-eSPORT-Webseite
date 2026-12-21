@@ -311,3 +311,16 @@ async def test_error_after_a_new_slug_names_the_linked_reference(flow, fake):
     await dolibarr_products.sync_all(flow.db)
     row = await flow.db.audit_logs.find_one({"action": "shop.dolibarr_product.failed"}, {"_id": 0})
     assert row["data"]["ref"] == "SHOP-LOGO-SHIRT"
+
+
+@pytest.mark.asyncio
+async def test_reference_changed_in_dolibarr_is_set_back(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    row = next(iter(fake.products.values()))
+    row.update({"ref": "VON-HAND", "status": "1", "status_buy": "0"})
+    await age_check(flow, product["id"])
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["repaired"] == 1
+    assert row["ref"] == "SHOP-LOGO-SHIRT" and len(fake.products) == 1
