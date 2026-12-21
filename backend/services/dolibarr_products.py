@@ -101,8 +101,8 @@ async def _remote(db, client: DolibarrClient, product: dict, ref: str, state: di
         try:
             return await client.product(int(state["product_id"]))
         except DolibarrError as exc:
-            if exc.kind != "not_found":
-                raise
+            if exc.kind != "not_found" or exc.detail is None:
+                raise   # 404 ohne Dolibarr-Fehlertext (Proxy, falsche Adresse) heißt nicht „gelöscht“
     found = await client.product_by_ref(ref)
     if found and await db.shop_products.find_one({"id": {"$ne": product["id"]}, "dolibarr_sync.product_id": int(found["id"])},
                                                  {"_id": 0, "id": 1}):
@@ -147,13 +147,15 @@ async def sync_product(db, client: DolibarrClient, product: dict) -> str:
 
 async def _record_error(db, product: dict, kind: str) -> None:
     """Fehler am Shop-Produkt merken; ins Admin-Protokoll nur, wenn sich die Art ändert - kein Eintrag alle zehn Minuten."""
-    before = (product.get("dolibarr_sync") or {}).get("error")
+    state = product.get("dolibarr_sync") or {}
+    before = state.get("error")
+    ref = state.get("ref") if state.get("product_id") and state.get("ref") else ref_for(product)   # wie ``sync_product``
     await db.shop_products.update_one({"id": product["id"]}, {"$set": {"dolibarr_sync.error": kind,
                                                                        "dolibarr_sync.at": now_utc().isoformat()}})
-    logger.warning("Dolibarr-Produkt %s: %s", ref_for(product), kind)
+    logger.warning("Dolibarr-Produkt %s: %s", ref, kind)
     if before != kind:
         await shop_common.record_admin_action(db, "shop.dolibarr_product.failed", actor_id=ACTOR, target_id=product["id"],
-                                              reason=None, data={"ref": ref_for(product), "error": kind})
+                                              reason=None, data={"ref": ref, "error": kind})
 
 
 async def sync_all(db) -> dict:

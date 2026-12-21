@@ -174,6 +174,8 @@ class FakeDolibarr:
         self.image_requests: list[dict] = []
         self.fail_with: int | None = None
         self.fail_paths: set[str] = set()
+        # Pfade, auf die ein Proxy mit 404 ohne Dolibarr-Fehlertext antwortet (#3035).
+        self.bare_404_paths: set[str] = set()
         self.break_after_pages: int | None = None
         self.core_status = 403
         # Konten in der Mitgliederakte (#846): das Wörterbuch der sozialen Netzwerke (was der Verein abfragt) und je
@@ -1357,6 +1359,8 @@ class FakeDolibarr:
         assert API_KEY not in str(request.url), "der Schlüssel gehört nur in den Header"
         if self.fail_with and (not self.fail_paths or path in self.fail_paths):
             return httpx.Response(self.fail_with, json={"error": {"code": self.fail_with, "message": "x"}})
+        if path in self.bare_404_paths:
+            return httpx.Response(404, text="Not Found")
         core = self._core(request, path, params)
         if core is not None:
             return core

@@ -409,16 +409,21 @@ class DolibarrClient:
         return data
 
     async def product_by_ref(self, ref: str) -> dict | None:
-        """Ein Produkt nach Referenz (``GET /products/ref/<ref>``) - None, wenn es keines gibt (#3035). Nur lesen."""
+        """Ein Produkt nach Referenz (``GET /products/ref/<ref>``) - None, wenn es keines gibt (#3035). Nur lesen.
+
+        „Gibt es nicht“ heißt nur: 404 **mit** Dolibarr-Fehlertext. Ein 404 ohne Fehlertext (Proxy, falsche Adresse) oder eine
+        Antwort ohne Produkt bleibt ein Fehler - sonst legte der Aufrufer ein zweites Produkt an (wie ``product_stock``)."""
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", str(ref or "")):
             raise DolibarrError("bad_request", 400)
         try:
             data = await self._get(f"/products/ref/{ref}")
         except DolibarrError as exc:
-            if exc.kind == "not_found":
+            if exc.kind == "not_found" and exc.detail is not None:
                 return None
             raise
-        return data if isinstance(data, dict) and "id" in data else None
+        if not isinstance(data, dict) or "id" not in data:
+            raise DolibarrError("invalid_response", 200)
+        return data
 
     async def create_product(self, payload: dict) -> int:
         """Legt ein Produkt an (#3035) - braucht „Produkte erstellen/ändern“. Ohne Wiederholung: vorher ``product_by_ref``."""
