@@ -484,7 +484,7 @@ async def _safe_dolibarr_products():
         from database import get_db
         from services import dolibarr_products
         res = await dolibarr_products.sync_all(get_db())
-        if res.get("created") or res.get("updated") or res.get("deactivated") or res.get("errors"):
+        if any(res.get(key) for key in ("created", "updated", "deactivated", "repaired", "errors")):
             logger.info(f"[scheduler] dolibarr_products {res}")
     except Exception as exc:
         _log_task_failure("dolibarr_products", exc)
