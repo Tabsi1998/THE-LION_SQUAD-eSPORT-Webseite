@@ -7,6 +7,7 @@ Turnier die Urkunde bekommt. Das Liga-Spiel läuft mit eigenen Teams (``league_m
 
 Nur erfundene Konten und Beträge. Keine echten Mails (``send_template`` ist ersetzt), keine Zahlung, kein echtes
 Dolibarr, kein Printful. Beschreibung und Grenzen: docs/entwicklung/teststrategie.md, „Simulation der Vereinsplattform“."""
+from datetime import datetime, timedelta, timezone
 import pathlib
 import re
 import sys
@@ -38,7 +39,7 @@ APPLICATION = {
     "motivation": "Ich möchte bei den Löwen mitspielen.", "consents": [{"code": "fotos", "version": 2}],
 }
 SHOP_TERMS = {"invoice_payment_term_id": 2, "invoice_payment_mode_id": 2, "invoice_bank_account_id": 1,
-              "invoice_shop_payment_term_id": 7, "invoice_auto_validate": True, "tax_confirmed_at": "2026-12-01T10:00:00+00:00"}
+              "invoice_shop_payment_term_id": 7, "invoice_auto_validate": True, "tax_confirmed_at": (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()}
 
 
 @pytest_asyncio.fixture
@@ -131,7 +132,7 @@ async def test_member_journey_from_sign_up_to_certificate(flow, fake):
     assert sent.status_code == 200, sent.text
     external_id = sent.json()["dolibarr"]["external_id"]
     fake.decide(external_id, "accepted")
-    await flow.db.membership_applications.update_one({"external_id": external_id}, {"$set": {"dolibarr.checked_at": "2026-01-01T00:00:00+00:00"}})
+    await flow.db.membership_applications.update_one({"external_id": external_id}, {"$set": {"dolibarr.checked_at": (datetime.now(timezone.utc) - timedelta(days=365)).isoformat()}})
     assert (await flow.get("/api/membership/apply/me")).json()["status"] == "approved"
     assert (await dolibarr_sync.process_pending(flow.db))["processed"] == 1
     assert (await flow.get("/api/membership/me")).json()["is_active_member"] is True
@@ -214,4 +215,4 @@ async def test_member_journey_from_sign_up_to_certificate(flow, fake):
     listed = await flow.get("/api/admin/shop/orders")
     assert listed.status_code == 200 and order["id"] in listed.text
     flow.act_as({**user, "role": "player"})
-    assert (await flow.get("/api/admin/shop/orders")).status_code in (401, 403, 404)
+    assert (await flow.get("/api/admin/shop/orders")).status_code == 403

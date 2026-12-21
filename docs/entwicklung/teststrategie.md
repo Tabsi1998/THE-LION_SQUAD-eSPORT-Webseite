@@ -56,15 +56,15 @@ Datenbank im Speicher, Fake-Dolibarr und ersetztem Mailversand (nie echte Mails,
 6. Turnier mit demselben Konto, Ergebnis, Urkunde als PDF mit ihrem Namen
 7. Verwaltung sieht die Bestellung, ein Mitglied nicht die Verwaltung
 
-**Nicht abgedeckt** (bewusst, andere Tests oder Handarbeit): echte Browser-Läufe mit Bildschirmfotos – die laufen nur
-gegen den Docker-Stand der [Abnahme](abnahme-lokal.md) (`konto-abnahme`, `liga-*-abnahme`); Mitgliedsbeitrag als
+**Offen, Auftrag #172 ist damit nicht fertig:** Browser-Läufe mit Bildschirmfotos für die wichtigsten Wege fehlen
+noch (hier ohne Docker und Browser nicht lauffähig); sie laufen nur gegen den Docker-Stand der [Abnahme](abnahme-lokal.md) (`konto-abnahme`, `liga-*-abnahme`); Mitgliedsbeitrag als
 Rechnung (nur die Liste der Beiträge, kein Beitragsbeleg); Zwei-Faktor, Passwort vergessen, Zahlungseingang; die
 Rolle der Verwaltung ist nur mit einer Route geprüft (Rechte je Bereich: `docs/ROLLEN.md`).
 
 **Fund beim Bauen:** `FakeDolibarr` kennt ein Mitglied der Vereine-Schnittstelle nicht als Mitglied von Dolibarrs
 Kern (`add_core_member`). Ein Test, der vom Antrag bis zum Beleg läuft, muss beides anlegen – sonst bleibt der Beleg
-mit „Nicht gefunden (404)“ offen. In der Wirklichkeit hat jedes Mitglied beides; es ist eine Lücke des Fakes, kein
-Fehler der Website.
+mit „Nicht gefunden (404)“ offen. Ob die echte Dolibarr-Instanz beides immer anlegt, ist hier nicht geprüft: `tests/contracts/` deckt nur die
+Vereine-Schnittstelle ab, nicht Dolibarrs Kern. Offen – mit dem Betreiber an der echten Instanz klären.
 
 ## Lücken, nach Wichtigkeit
 
@@ -72,7 +72,8 @@ Fehler der Website.
 | --- | --- | --- |
 | Passwort vergessen/zurücksetzen und Zwei-Faktor-Einrichtung über die Oberfläche | Konto gesperrt, ohne dass ein Test es merkt | Konto-Abnahme erweitern |
 | Turnier- und Event-Anmeldung durch Spieler im Web gegen den echten Server | Kernablauf nur nachgestellt | eigene Abnahme-Spec |
-| Mitgliedsantrag bis zur Annahme | Weg neuer Mitglieder | Abnahme mit nachgestelltem Vereinsmodul |
+| Mitgliedsantrag bis zur Annahme | Weg neuer Mitglieder; Backend jetzt durch `test_journey_simulation_flow.py` gedeckt, im Browser nicht | Abnahme mit nachgestelltem Vereinsmodul |
+| Mitgliedsbeitrag als Rechnung | nur die Liste der Beiträge getestet | Beitragsbeleg in die Simulation aufnehmen |
 | Konto-Specs in Firefox/WebKit nur von Hand | Safari-Fehler fallen spät auf | wöchentlicher Zusatzlauf |
 | App-E2E nur von Hand | wird vergessen | Schritt in der Release-Checkliste, später nächtlich |
 | App: Frage nach Benachrichtigungen | die App fragt im Emulator nie | Geräte-Prüfliste; sonst ein Schalter nur für Testbuilds |
