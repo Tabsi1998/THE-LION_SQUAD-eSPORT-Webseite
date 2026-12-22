@@ -52,8 +52,9 @@ const DONE_STATUSES = new Set(["completed", "finished", "reported", "confirmed"]
 const LIVE_STATUSES = new Set(["running", "in_progress"]);
 // Abstand der Spalten - die Linien brauchen Platz für ihren Knick.
 const COLUMN_GAP = 48;
-// Breite einer Spalte bzw. Karte auf der Leinwand.
-const CARD_WIDTH = 232;
+// Breite einer Spalte bzw. Karte auf der Leinwand. Auf der Turnierbaum-Seite (`tls-bracket-wide`) wächst sie ab 1920 px
+// mit dem Fenster, höchstens bis 420 px (#1247, index.css) - überall sonst bleibt es bei 232 px.
+const CARD_WIDTH = "var(--tls-bracket-col, 232px)";
 const CHAMPION_ID = "bracket-champion";
 
 /** Liegt diese Partie auf dem hervorgehobenen Weg - oder wird sie gedämpft? */
@@ -680,6 +681,13 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
   // statt eine ganze Spalte breiter zu machen (#1591).
   const championBelow = Boolean(champion) && !right.length && !left.some((name) => sectionGroup(name) === "loser") && mains.length === 1;
   const others = order(right).filter((name) => sectionGroup(name) !== "final");
+  // Breitbild (#1247): wie viele Spalten und Gassen nebeneinander stehen - daraus rechnet index.css die Spaltenbreite.
+  const mainColumns = Math.max(0, ...left.map((name) => roundNumbers(sections[name]).length));
+  const sideColumn = Math.max(champion && !championBelow ? 1 : 0, ...right.map((name) => roundNumbers(sections[name]).length));
+  const span = compact
+    ? { columns: Math.max(columnsOf("main") + 1, columnsOf("loser"), 1), lanes: 1 + (busLead ? 1 : 0) }
+    : { columns: Math.max(mainColumns + sideColumn, 1), lanes: busLead ? 1 : 0 };
+  const spanStyle = { "--tls-bracket-cols": span.columns, "--tls-bracket-gaps": span.columns - 1 + span.lanes };
 
   const block = (name, { stacked = false, trophy = false } = {}) => (
     <section key={name} className="space-y-3" data-testid={`bracket-section-${normalizeSection(name)}`}>
@@ -750,7 +758,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
         ))}
       </svg>
       {compact ? (
-        <div ref={contentRef} className="relative w-max space-y-10" data-rail-lead={busLead ? "1" : undefined} data-layout="compact" style={{ paddingLeft: busLead ? COLUMN_GAP : undefined, paddingRight: COLUMN_GAP }}>
+        <div ref={contentRef} className="relative w-max space-y-10" data-rail-lead={busLead ? "1" : undefined} data-layout="compact" data-bracket-cols={span.columns} style={{ paddingLeft: busLead ? COLUMN_GAP : undefined, paddingRight: COLUMN_GAP, ...spanStyle }}>
           <div className="flex items-end" style={{ gap: COLUMN_GAP }}>
             {block(mains[0])}
             <div className="flex flex-col gap-8" style={{ width: CARD_WIDTH }}>
@@ -762,7 +770,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
           {order(left).filter((name) => name !== mains[0]).map((name) => block(name))}
         </div>
       ) : (
-        <div ref={contentRef} className="relative grid w-max items-center" data-rail-lead={busLead ? "1" : undefined} style={{ gridTemplateColumns: right.length || (champion && !championBelow) ? "max-content max-content" : "max-content", columnGap: COLUMN_GAP, paddingLeft: busLead ? COLUMN_GAP : undefined }}>
+        <div ref={contentRef} className="relative grid w-max items-center" data-rail-lead={busLead ? "1" : undefined} data-bracket-cols={span.columns} style={{ ...spanStyle, gridTemplateColumns: right.length || (champion && !championBelow) ? "max-content max-content" : "max-content", columnGap: COLUMN_GAP, paddingLeft: busLead ? COLUMN_GAP : undefined }}>
           <div className="space-y-10">{order(left).map((name) => block(name, { trophy: championBelow && name === mains[0] }))}</div>
           {right.length || (champion && !championBelow) ? (
             <div className="flex flex-col justify-center gap-10">

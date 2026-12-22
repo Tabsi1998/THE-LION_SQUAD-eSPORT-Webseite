@@ -318,6 +318,16 @@ button.tls-bracket-row[aria-pressed="true"] { background-color: rgb(var(--tls-br
 .tls-bracket-canvas[data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 /* Zeigen passiert oft: schnell ein- und ausblenden, nie träge. */
 .tls-bracket-canvas .tls-bracket-line[data-demand="1"] { transition-duration: var(--tls-motion-fast); }
+/* Breitbild (#1247): auf der Turnierbaum-Seite wachsen die Spalten ab 1920 px mit der Leinwand (232 bis 420 px), Schrift
+   und Bilder in den Karten werden eine Stufe größer. Darunter, auf Liga-Seiten und im TV bleibt alles bei 232 px. */
+@media (min-width: 1920px) {
+  .tls-bracket-wide .tls-bracket-canvas { container-type: inline-size; }
+  .tls-bracket-wide [data-bracket-cols] {
+    --tls-bracket-col: clamp(232px, calc((100cqw - var(--tls-bracket-gaps, 0) * 48px - 4px) / var(--tls-bracket-cols, 1)), 420px);
+  }
+  .tls-bracket-wide .tls-bracket-node { --tls-type-small-size: 1rem; --tls-type-label-size: 0.875rem; --tls-type-card-size: 1.375rem; }
+  .tls-bracket-wide .tls-bracket-node .tls-bracket-avatar { width: 1.75rem; height: 1.75rem; }
+}
 .tls-bracket-canvas .tls-bracket-line--stub { stroke: rgb(var(--tls-quiet-rgb) / 0.6); stroke-width: 1.5px; }
 .tls-bracket-canvas .tls-bracket-marker { fill: var(--tls-surface-0); stroke: rgb(var(--tls-quiet-rgb) / 0.75); stroke-width: 1.5px; transition: opacity var(--tls-motion-mid) var(--tls-ease), stroke var(--tls-motion-mid) var(--tls-ease); }
 .tls-bracket-canvas .tls-bracket-marker[data-path="off"] { opacity: 0.35; }
