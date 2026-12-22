@@ -69,6 +69,37 @@ LionsAPP-BETA-v2.0.0-build55-<commit>.apk
 
 Hinweis: Wenn Android eine App per Systemeinstellung "Stopp erzwingen" beendet, blockiert Android Push-Zustellung bis zum nächsten manuellen Start. Das ist Betriebssystemverhalten und kein App-Fehler.
 
+## App-Links (#1018)
+
+Nur mit der signierten Release-APK oder der Play-Fassung prüfen, nie mit einem Debug-Build. Ein Debug-Build
+hat ein anderes Zertifikat, Android verifiziert dann keine Domain.
+
+**Domainverifikation**
+
+- Vorher von außen: `https://lionsquad.at/.well-known/assetlinks.json` und
+  `https://www.lionsquad.at/.well-known/assetlinks.json` antworten beide mit **200** und JSON, ohne
+  Weiterleitung. Android folgt bei der Prüfung keiner Weiterleitung; bis Android 11 fällt sonst die
+  Prüfung für beide Domains durch (#1018).
+- Zertifikat der installierten Fassung: `apksigner verify --print-certs <apk>` (Release-APK) oder
+  Play Console → App-Integrität → App-Signaturschlüssel (Play-Fassung). Der SHA-256 muss in
+  `frontend/public/.well-known/assetlinks.json` stehen.
+- Am Gerät: `adb shell pm verify-app-links --re-verify at.lionsquad.app`, kurz warten, dann
+  `adb shell pm get-app-links at.lionsquad.app`. Erwartet: `lionsquad.at: verified` und
+  `www.lionsquad.at: verified`. Ins Protokoll nur diese Zeilen und den öffentlichen Fingerprint – keine
+  Gerätekennungen, keine Konten.
+
+**Übergänge** – Link jeweils aus Chrome und aus einem Messenger antippen (oder
+`adb shell am start -a android.intent.action.VIEW -d "<adresse>"`):
+
+- Kaltstart (App beendet), Warmstart (App im Hintergrund) und mit App-Sperre: nach dem Entsperren
+  steht der Ziel-Screen da, nicht die Startseite.
+- Als Gast ein privates Ziel (etwa `/mein-bereich/rechnungen`): erst Anmelden, danach das Ziel. Beim
+  ersten Start zuerst die Einwilligung, danach das Ziel.
+- Ziele: News, Event, Team, Match, Profil (`/u/<name>`), Rechnungen. Danach „Zurück“: führt in
+  die App (Liste oder Start), nicht in eine leere Seite und nicht aus der App heraus.
+- Keine Schleife: eine Adresse ohne App-Screen (etwa `/about`) öffnet den Browser und bleibt dort;
+  eine fremde Domain öffnet die App nicht. Kein Hin und Her zwischen App und Browser.
+
 ## Admin-Smoke
 
 - `Admin` -> `Dashboard`: Push-Monitoring und Client-Logs zeigen sinnvolle Zahlen.
