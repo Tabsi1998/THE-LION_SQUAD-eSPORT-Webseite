@@ -324,6 +324,8 @@ def invoice_payload(order: dict, socid: int, settings: dict, *, facts: dict, per
     snapshot = order.get("snapshot") or {}
     shop = order.get("kind") == "shop"
     note = source_label(facts) if shop else f"Anmeldung: {source_label(facts)} – {person}"
+    if shop and (snapshot.get("tax_note") or "").strip():
+        note = f"{note}\n{snapshot['tax_note'].strip()}"   # Pflichttext der Steuerregeln (#1701)
     if (order.get("invoice_extra_text") or "").strip():
         note = f"{note}\n{order['invoice_extra_text'].strip()}"
     payload = {

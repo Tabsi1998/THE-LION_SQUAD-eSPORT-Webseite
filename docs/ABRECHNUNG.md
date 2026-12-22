@@ -183,8 +183,10 @@ Referenz (nie doppelt, auch nach Ausfall oder verlorener Antwort), Stand und Zah
   Artikel in Dolibarr braucht es nicht.
 - **Zahlungsziel:** eigenes Feld „Zahlungsziel Shop“ unter Finanzübersicht → Rechnungsangaben (Vorgabe 14 Tage wie an
   der Kasse). Event- und Turnierrechnungen behalten ihr Ziel. Ohne dieses Feld bleibt jede Shop-Rechnung Entwurf.
-- **Steuer:** Artikelzeilen tragen das Steuerprofil des Produkts, Versand das der Bestellung. Fehlt eines (#1701 ist
-  offen), bleibt der Beleg **immer Entwurf**, auch mit „gleich freigeben“ - die Steuer setzt ihr dann in Dolibarr.
+- **Steuer:** Artikelzeilen tragen das Steuerprofil des Produkts, Versand und Zusatzkosten das Profil aus den
+  Steuerregeln des Shops (Abschnitt unten; ohne Regel das gemeinsame Profil der Artikel). Fehlt eines, bleibt der Beleg
+  **immer Entwurf**, auch mit „gleich freigeben“ - die Steuer setzt ihr dann in Dolibarr. Der Pflichttext der
+  Steuerregeln steht im öffentlichen Vermerk der Rechnung.
 - **Geschäftspartner:** Mitglieder mit bestätigter Zuordnung bekommen ihren Geschäftspartner aus Dolibarr. Wer neu
   angelegt wird, heißt wie die an der Kasse bestätigte Rechnungsanschrift (Name oder Firma, Straße, PLZ, Ort) - nie wie
   der Anzeigename des Kontos. Bestehende Geschäftspartner ändert die Website nie. Gleiche E-Mail → „Zuordnung prüfen“.
@@ -195,6 +197,63 @@ Referenz (nie doppelt, auch nach Ausfall oder verlorener Antwort), Stand und Zah
   Beleg schon, bleibt er - mit Prüffall „Storniert, Beleg existiert“ und, mit Schalter, Gutschrift-Entwurf.
 - Ergeben die Zeilen nicht den Betrag der Bestellung (darf nicht vorkommen), entsteht kein Auftrag; der Grund steht an
   der Bestellung (`billing_error`), abgerechnet wird von Hand.
+
+## Steuerliche Klärung des Shops (#1701)
+
+Vor dem ersten öffentlichen Verkauf klärt der Vorstand mit der Vereinsbuchhaltung **schriftlich**, wie der Shop
+steuerlich zu behandeln ist. Hier stehen nur die Fragen und danach die Regeln - keine Beträge, keine Namen, keine
+Unterlagen. Die schriftliche Antwort selbst liegt beim Kassier, nicht im Repository.
+
+**Stand:** offen - die Antwort der Buchhaltung steht noch aus. Bis dahin gilt: kein Satz wird angenommen, Shop-Belege
+ohne Steuerprofil bleiben Entwurf, „Öffentlich“ ist gesperrt.
+
+### Fragen an die Vereinsbuchhaltung
+
+1. **Unternehmereigenschaft:** Wird der Verein durch den Verkauf von Merchandise umsatzsteuerlich Unternehmer? Was
+   heißt das für die Gemeinnützigkeit (begünstigter Zweck, wirtschaftlicher Geschäftsbetrieb, Grenzen)?
+2. **Rechnungshinweis:** Welcher Hinweis muss auf jeder Shop-Rechnung stehen (etwa zur Steuerbefreiung oder zum
+   Steuersatz)?
+3. **Mitglieder zum Selbstkostenpreis:** Wie sind Verkäufe an Mitglieder einzuordnen, die genau das zahlen, was der
+   Verein an Printful zahlt (Ware, Versand, Steuer)?
+4. **Vereinsaufschlag:** Wie ist der feste Aufschlag je Artikel bei Nicht-Mitgliedern zu behandeln - Teil des
+   Warenpreises oder eigene Position?
+5. **Versand und Zusatzkosten:** Welches Steuerprofil tragen Versand und Zusatzkosten von Printful auf der Rechnung?
+6. **Sachpreise:** Wie werden Gewinne (Turniere, Gewinnspiele) und Tombola-Preise aus dem Shop behandelt?
+7. **Vorsteuer:** Was gilt für die Umsatzsteuer, die Printful beim Einkauf verrechnet?
+8. **Produktion im EU-Ausland:** Was folgt daraus, dass Printful in einem anderen EU-Land produziert und versendet?
+9. **Rechnungsangaben:** Welche Pflichtangaben braucht die Rechnung, und reicht die Dolibarr-Rechnung dafür aus?
+10. **Grenze:** Ab welchem Jahresumsatz des Shops muss der Verein reagieren (etwa Kleinunternehmergrenze, Grenze für
+    den wirtschaftlichen Geschäftsbetrieb)?
+11. **EU-Öffnung:** Was ändert sich, wenn der Shop später auch in andere EU-Länder liefert?
+
+Zur Bestätigung schickt der Kassier je eine **Beispielrechnung** (Entwurf aus der Abnahme-Umgebung, mit erfundenen
+Daten) für ein Mitglied und für ein Nicht-Mitglied mit. Erst wenn die Buchhaltung beide bestätigt hat, gilt die
+Klärung als abgeschlossen.
+
+### Aus der Antwort wird die Einstellung
+
+Was die Buchhaltung entscheidet, trägt die Finanzen unter **Verwaltung → Finanzen → Shop → Einstellungen →
+Steuerregeln** ein (jede Änderung mit Grund im Protokoll; jede Bestellung friert ihren Stand ein, eine Änderung gilt
+nur für neue Bestellungen):
+
+| Antwort zu Frage | Einstellung | Wirkung |
+| --- | --- | --- |
+| 1, 3, 4 | Steuerprofil je Produkt (Reiter Produkte, Schritt 1) | Profil der Artikelzeilen; der Aufschlag steckt in der Artikelzeile |
+| 5 | Steuerprofil für Versand und Zusatzkosten | Profil der Zeilen „Versand“ und „Zusatzkosten Printful“ |
+| 2, 9 | Pflichttext auf jeder Shop-Rechnung | steht im öffentlichen Vermerk der Rechnung |
+| 10 | Umsatzgrenze im Jahr | Warnung auf der Shop-Seite ab 90 % und bei erreichter Grenze (Wiener Kalenderjahr, ohne Storno und Vereinsbestellungen) |
+| alle | Rechnungsangaben → „Steuersätze geprüft“ | der Kassier bestätigt die Sätze je Profil (#322) |
+| alle | „Steuer geklärt“ (nur Superadmin) | erst danach lässt sich „Öffentlich“ einschalten |
+
+„Steuer geklärt“ lässt sich nur freigeben, wenn das Steuerprofil für Versand gesetzt und „Steuersätze geprüft“
+bestätigt ist; solange die Freigabe gilt, lässt sich das Profil ändern, aber nicht leeren. Fragen 6, 7, 8 und 11
+brauchen heute keine Einstellung: Gewinne und Vereinsbestellungen laufen ohne Shop-Rechnung, die Vorsteuer bucht der
+Kassier in Dolibarr, und geliefert wird nur nach Österreich.
+
+### Entscheidung
+
+Hier trägt der Vorstand nach der schriftlichen Antwort die **Regeln** ein (je Frage ein Satz, ohne Beträge und
+Namen), mit Datum der Antwort und Datum der Bestätigung der Beispielrechnungen.
 
 ## Zahlungs-QR-Code bei Rechnungen (#1244)
 

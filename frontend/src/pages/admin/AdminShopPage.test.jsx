@@ -281,3 +281,28 @@ test("ohne Erinnerungstage vom Server (älterer Stand) fehlt der Abschnitt", asy
   await screen.findByTestId("shop-status");
   expect(screen.queryByTestId("shop-reminders")).toBeNull();
 });
+
+// Steuerregeln (#1701): Profil, Pflichttext, Umsatzgrenze - mit Grund gespeichert; Warnung bei erreichter Grenze.
+test("speichert die Steuerregeln mit Grund und warnt bei erreichter Umsatzgrenze", async () => {
+  const revenue = { year: 2026, total_cents: 950000, limit_cents: 1000000, percent: 95, reached: false,
+    warning: "Schon 95 % der Umsatzgrenze der Buchhaltung erreicht." };
+  const base = view();
+  apiMock.get.mockResolvedValue({ data: { ...base, revenue,
+    tax_profiles: [{ key: "none", label: "Ohne Umsatzsteuer" }, { key: "standard", label: "Normalsatz" }] } });
+  apiMock.patch.mockResolvedValue({ data: { ...base, revenue,
+    config: { ...base.config, shipping_tax_profile: "standard", invoice_tax_note: "Hinweis laut Buchhaltung", revenue_limit_cents: 1000000 } } });
+  const user = userEvent.setup();
+  render(<AdminShopPage />);
+  expect(await screen.findByTestId("shop-revenue-warning")).toHaveTextContent("95 %");
+  expect(screen.queryByTestId("shop-tax-rules-save-form")).toBeNull();
+  await user.selectOptions(screen.getByTestId("shop-tax-profile"), "standard");
+  await user.type(screen.getByTestId("shop-tax-note"), "Hinweis laut Buchhaltung");
+  await user.type(screen.getByTestId("shop-revenue-limit"), "10000");
+  const form = screen.getByTestId("shop-tax-rules-save-form");
+  await user.type(within(form).getByTestId("shop-tax-rules-save-reason"), "Antwort der Buchhaltung");
+  await user.click(within(form).getByTestId("shop-tax-rules-save-submit"));
+  expect(apiMock.patch).toHaveBeenCalledWith("/admin/shop/config", {
+    shipping_tax_profile: "standard", invoice_tax_note: "Hinweis laut Buchhaltung", revenue_limit_cents: 1000000,
+    reason: "Antwort der Buchhaltung",
+  });
+});

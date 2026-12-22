@@ -85,6 +85,10 @@ Schlüssel tatsächlich.
 - Gameserver: Zugangskennwörter nur im geschützten Adminbereich pflegen.
 - Printful (Vereinsshop, #1706): API-Schlüssel unter Verwaltung → Finanzen → Shop hinterlegen (braucht den Bereich
   System), danach „Verbindung testen“. Keine Umgebungsvariable nötig; der Schlüssel wird nie wieder angezeigt.
+- Steuerregeln des Shops (#1701): Steuerprofil für Versand, Pflichttext der Shop-Rechnung und jährliche Umsatzgrenze
+  unter Verwaltung → Finanzen → Shop → Einstellungen → Steuerregeln, erst nach der schriftlichen Antwort der
+  Vereinsbuchhaltung ([Abrechnung](docs/ABRECHNUNG.md), Abschnitt „Steuerliche Klärung des Shops“). Keine
+  Umgebungsvariable; Sätze und Beträge stehen nie im Code oder in der `.env`.
 
 Diese Geheimnisse liegen verschlüsselt in MongoDB. `SETTINGS_ENCRYPTION_KEY` muss deshalb stabil
 bleiben und separat gesichert werden.

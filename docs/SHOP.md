@@ -491,6 +491,19 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
 - **„Steuer geklärt“** (#1701) ist ein eigener Schalter, nur Superadmin, mit Pflicht-Grund. Fehlt er, ist „Öffentlich“
   im Admin gesperrt (mit Hinweis) und die Route antwortet 409 (Finanzen ohne Superadmin: 403). Zurücknehmen geht nur,
   wenn der Shop nicht öffentlich ist. Absenken der Stufe ist nie gesperrt.
+- **Steuerregeln** (#1701, `shipping_tax_profile`, `invoice_tax_note`, `revenue_limit_cents`): das Ergebnis der
+  steuerlichen Klärung (Fragen und Regeln in [`docs/ABRECHNUNG.md`](ABRECHNUNG.md), Abschnitt „Steuerliche Klärung des
+  Shops“). Das Steuerprofil für Versand und Zusatzkosten (`pricing.TAX_PROFILES`, leer = offen) friert `place_order`
+  als `frozen.tax_profile` ein (ohne Regel wie bisher das gemeinsame Profil der Artikel), den Pflichttext (eine Zeile,
+  höchstens 300 Zeichen) als `frozen.tax_note`; `shop_billing` gibt ihn in den Snapshot, `dolibarr_billing` in den
+  öffentlichen Vermerk. „Steuer geklärt“ freigeben verlangt das Profil und „Steuersätze geprüft“ (`tax_confirmed_at`
+  der Rechnungsangaben, #322) - sonst 409; solange freigegeben, lässt sich das Profil nicht leeren.
+- **Umsatzwarnung** (#1701): `shop_config.annual_revenue` summiert `frozen.total_cents` aller Bestellungen des
+  Wiener Kalenderjahrs ohne `cancelled`, `expired`, `failed`, `returned` und ohne Vereinsbestellungen
+  (`UNBILLED_SOURCES`). Mit Grenze zeigt `GET /api/admin/shop/config` unter `revenue` Summe, Prozent und ab 90 % eine
+  Warnung (`warning`, `reached` ab 100 %). Die Warnung sperrt nichts - die Folgen entscheidet die Buchhaltung.
+  Gezählt wird ab dem Bestellen, also auch noch unbezahlte Bestellungen (`placed`, `awaiting_payment`): die Warnung
+  soll früh kommen, und eine Bestellung, die nicht bezahlt wird, fällt mit Storno oder Ablauf wieder heraus.
 - **Sicher bei Unsinn:** eine unbekannte Stufe in der Datenbank und „Öffentlich“ ohne Freigabe gelten als „Aus“.
 - **Helfer für die Shop-Seiten (#1712):** `shop_access.can_view_shop(db, user)`; als Wächter
   `Depends(shop_access.require_shop_viewer())` – wer nicht darf, bekommt 404. Öffentliche Shop-Routen brauchen dann
@@ -543,8 +556,8 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
 | Route (alle `require_area("finance")`) | Zweck |
 | --- | --- |
 | `GET /api/admin/shop/config` | Einstellungen, Stufen mit Sperre, Rechte – ohne Schlüssel |
-| `PATCH /api/admin/shop/config` | Stufe, Notschalter, öffentlicher Aufschlag, Ersatzpauschale, Mindestpreis, Toleranz bei Preisänderung (#2135), Erinnerungstage (#1722) (mit Grund) |
-| `PUT /api/admin/shop/config/tax-clearance` | „Steuer geklärt“ setzen oder zurücknehmen (nur Superadmin, mit Grund) |
+| `PATCH /api/admin/shop/config` | Stufe, Notschalter, öffentlicher Aufschlag, Ersatzpauschale, Mindestpreis, Toleranz bei Preisänderung (#2135), Erinnerungstage (#1722), Steuerregeln (#1701) (mit Grund) |
+| `PUT /api/admin/shop/config/tax-clearance` | „Steuer geklärt“ setzen oder zurücknehmen (nur Superadmin, mit Grund; Freigabe nur mit Steuerprofil für Versand und „Steuersätze geprüft“) |
 | `PUT /api/admin/shop/config/printful-key` | Schlüssel hinterlegen (zusätzlich System, mit Grund) |
 | `POST /api/admin/shop/config/printful-key/remove` | Schlüssel entfernen (zusätzlich System, mit Grund) |
 | `POST /api/admin/shop/config/printful-test` | Verbindung testen (nur lesen) |

@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Shirt } from "lucide-react";
 import { api, formatRequestError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
-import { ReasonedButton } from "./AdminShopPage";
+import { ReasonedButton } from "./ShopReasonedButton";
 
 const BASE = "/admin/shop/club-shirts";
 const INPUT = "mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tls-type-small focus:border-brand outline-none";
