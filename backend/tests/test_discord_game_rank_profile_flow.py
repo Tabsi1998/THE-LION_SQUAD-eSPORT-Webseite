@@ -90,15 +90,19 @@ async def linked_person(flow, *, visibility="public"):
 async def test_abgleich_schreibt_nur_verknuepfte_und_raeumt_beim_verlassen_ab(flow):
     await linked_person(flow)
     guild = FakeGuild({PAULA: member("V_Radiant Rang", "Mitglied"), FREMD: member("V_Gold Rang")})
-    assert await ranks.sync_profiles(flow.db, [guild], {PAULA: "user-paula"}) == 1
+    result = await ranks.sync_profiles(flow.db, [guild], {PAULA: "user-paula"})
+    assert result == 1
     link = await flow.db.platform_links.find_one({"external_id": PAULA}, {"_id": 0})
     assert [e["rank"] for e in link["game_ranks"][MAIN]] == ["Radiant"]
     # Unverändert: kein Schreiben.
-    assert await ranks.sync_profiles(flow.db, [guild], {PAULA: "user-paula"}) == 0
+    result = await ranks.sync_profiles(flow.db, [guild], {PAULA: "user-paula"})
+    assert result == 0
     # Ohne vollständige Mitgliederliste bleibt der bisherige Stand, wenn die Person nicht im Speicher ist.
-    assert await ranks.sync_profiles(flow.db, [FakeGuild({}, chunked=False)], {PAULA: "user-paula"}) == 0
+    result = await ranks.sync_profiles(flow.db, [FakeGuild({}, chunked=False)], {PAULA: "user-paula"})
+    assert result == 0
     # Nicht mehr am Server (vollständige Liste): keine Ränge.
-    assert await ranks.sync_profiles(flow.db, [FakeGuild({})], {PAULA: "user-paula"}) == 1
+    result = await ranks.sync_profiles(flow.db, [FakeGuild({})], {PAULA: "user-paula"})
+    assert result == 1
     link = await flow.db.platform_links.find_one({"external_id": PAULA}, {"_id": 0})
     assert link["game_ranks"] == {}
     # Unverknüpfte Konten bekommen nichts.
@@ -108,10 +112,26 @@ async def test_abgleich_schreibt_nur_verknuepfte_und_raeumt_beim_verlassen_ab(fl
 @pytest.mark.asyncio
 async def test_rollenwechsel_zieht_sofort_nach_und_ohne_verknuepfung_nichts(flow):
     await linked_person(flow)
-    assert await ranks.remember_member(flow.db, MAIN, PAULA, ["LoL_Gold Rang"], EMOJIS) is True
-    assert await ranks.remember_member(flow.db, MAIN, FREMD, ["LoL_Gold Rang"], EMOJIS) is False
+    result = await ranks.remember_member(flow.db, MAIN, PAULA, ["LoL_Gold Rang"], EMOJIS)
+    assert result is True
+    result = await ranks.remember_member(flow.db, MAIN, FREMD, ["LoL_Gold Rang"], EMOJIS)
+    assert result is False
     link = await flow.db.platform_links.find_one({"external_id": PAULA}, {"_id": 0})
     assert link["game_ranks"][MAIN][0]["emblem_url"] == "https://cdn.discordapp.com/emojis/803.png?size=128"
+
+
+@pytest.mark.asyncio
+async def test_rollenwechsel_auf_server_ausserhalb_des_abgleichs_bleibt_aussen_vor(flow):
+    await linked_person(flow)
+    other = "600000000000000099"
+    await flow.db.discord_guilds.insert_many([{"guild_id": MAIN, "role": "main"},
+                                              {"guild_id": other, "role": "sub", "enabled": False}])
+    result = await ranks.remember_member(flow.db, other, PAULA, ["LoL_Gold Rang"], EMOJIS, guild_ids=[MAIN, other], main_id=MAIN)
+    assert result is False
+    link = await flow.db.platform_links.find_one({"external_id": PAULA}, {"_id": 0})
+    assert other not in (link.get("game_ranks") or {})
+    result = await ranks.remember_member(flow.db, MAIN, PAULA, ["LoL_Gold Rang"], EMOJIS, guild_ids=[MAIN, other], main_id=MAIN)
+    assert result is True
 
 
 @pytest.mark.asyncio

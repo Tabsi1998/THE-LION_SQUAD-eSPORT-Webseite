@@ -316,7 +316,10 @@ def wire(runner, client, tree, view: dict, db) -> None:
         after_names = [role.name for role in after.roles]
         if not after.bot and discord_game_ranks.picks(before_names) != discord_game_ranks.picks(after_names):
             try:  # Profil auf der Website: die Ränge gleich an der Verknüpfung nachziehen
-                await discord_game_ranks.remember_member(db, str(after.guild.id), str(after.id), after_names, getattr(after.guild, "emojis", None))
+                settings = await db.settings.find_one({"id": "discord"}, {"_id": 0, "bot_guild_id": 1}) or {}
+                await discord_game_ranks.remember_member(db, str(after.guild.id), str(after.id), after_names, getattr(after.guild, "emojis", None),
+                                                         guild_ids=[str(guild.id) for guild in client.guilds],
+                                                         main_id=bot_settings(settings)["guild_id"])
             except Exception as exc:  # noqa: BLE001
                 logger.warning("[discord-bot] Spiel-Rang fürs Profil: %s", type(exc).__name__)
         try:

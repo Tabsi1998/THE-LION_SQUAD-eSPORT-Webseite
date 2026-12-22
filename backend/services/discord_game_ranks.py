@@ -285,8 +285,22 @@ def profile_ranks(link: dict | None) -> list[dict]:
     return out
 
 
-async def remember_member(db, guild_id: str, discord_id: str, role_names, emojis) -> bool:
-    """Nach einem Rollenwechsel: die Ränge dieses Servers an der Verknüpfung - ohne Verknüpfung passiert nichts."""
+async def tracked(db, guild_id: str, guild_ids, main_id: str = "") -> bool:
+    """Gehört der Server zum Rollenabgleich (Hauptserver oder eingeschalteter Unterserver)? Nur dort merkt sich das Profil
+    Ränge - sonst entfernt der nächste ``sync_profiles``-Lauf sie gleich wieder."""
+    from services import discord_roles
+
+    ids = [str(value) for value in guild_ids or []]
+    if str(guild_id) not in ids:
+        ids.append(str(guild_id))
+    return any(target == str(guild_id) for target, _row in await discord_roles.targets(db, ids, str(main_id or "")))
+
+
+async def remember_member(db, guild_id: str, discord_id: str, role_names, emojis, *, guild_ids=None, main_id: str = "") -> bool:
+    """Nach einem Rollenwechsel: die Ränge dieses Servers an der Verknüpfung - ohne Verknüpfung und auf Servern
+    außerhalb des Abgleichs passiert nichts."""
+    if not await tracked(db, guild_id, guild_ids if guild_ids is not None else [guild_id], main_id):
+        return False
     entries = profile_entries(role_names, emojis)
     result = await db.platform_links.update_one({"platform": "discord", "external_id": str(discord_id)},
                                                 {"$set": {f"{LINK_FIELD}.{guild_id}": entries}})
