@@ -69,12 +69,12 @@ _TOKEN_PATHS = re.compile(r"(?:/api/settings/newsletter/unsubscribe|/newsletter/
 
 
 # Adressen mit dem Schlüssel als Parameter ``key``: das Terminal der Getränke-Strichliste (#2616, darf Striche setzen) und
-# die TV-Tafeln mit Anzeige-Schlüssel (#1110, #1822) - API und Seiten unter ``/display/``. Ein Pfadabschnitt höchstens
-# 256 Zeichen, die Abfrage wie oben ohne Rückverfolgung.
+# die TV-Tafeln mit Anzeige-Schlüssel (#1110, #1822) - API und Seiten unter ``/display/`` -, dazu der öffentliche Link
+# auf das Mediadaten-Blatt (#1956). Ein Pfadabschnitt höchstens 256 Zeichen, die Abfrage wie oben ohne Rückverfolgung.
 _SEG = r"[^/?#\s]{1,256}"
 _KEY_PATHS = re.compile(
     rf"(?:/api/events/{_SEG}/(?:tally/terminal(?:/{_SEG}){{0,3}}|display)|/api/tournaments/{_SEG}/(?:bracket/display|live-queue)"
-    rf"|/api/stations|/api/matches/{_SEG}/veto|/display(?:/{_SEG}){{1,5}})/?\?([^#\s]+)")
+    rf"|/api/stations|/api/matches/{_SEG}/veto|/api/mediadaten/blatt\.pdf|/display(?:/{_SEG}){{1,5}})/?\?([^#\s]+)")
 
 
 def _redact_query(match: re.Match, secret: str) -> str:
