@@ -43,6 +43,13 @@ async def people(flow) -> dict:
             "club-admin": club_admin, "superadmin": root}
 
 
+async def tax_rules_ready(flow) -> None:
+    """Voraussetzungen der Freigabe „Steuer geklärt“ (#1701) direkt in der Datenbank - nicht im Protokoll."""
+    await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {"tax_confirmed_at": "2026-12-01T10:00:00+00:00"}},
+                                      upsert=True)
+    await flow.db.settings.update_one({"id": "shop"}, {"$set": {"shipping_tax_profile": "standard"}}, upsert=True)
+
+
 async def config_log(flow) -> list[dict]:
     return await flow.db.audit_logs.find(CONFIG_LOG, {"_id": 0}).sort("created_at", 1).to_list(50)
 
@@ -155,6 +162,7 @@ async def test_public_needs_the_superadmin_and_the_tax_clearance(flow):
     assert (await flow.get(CONFIG)).json()["config"]["stage"] == "off"
     assert await config_log(flow) == []
 
+    await tax_rules_ready(flow)
     cleared = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": True, "reason": "Steuerberatung bestätigt"})
     assert cleared.status_code == 200, cleared.text
     view = cleared.json()
@@ -195,6 +203,7 @@ async def test_only_the_superadmin_sets_the_tax_clearance_and_never_without_reas
 async def test_the_tax_clearance_cannot_be_withdrawn_while_the_shop_is_public(flow):
     who = await people(flow)
     flow.act_as(who["superadmin"])
+    await tax_rules_ready(flow)
     await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": True, "reason": "Steuerberatung bestätigt"})
     await flow.patch(CONFIG, json={"stage": "public", "reason": "Freigabe Obmann"})
     refused = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": False, "reason": "Neue Rückfrage"})
@@ -202,6 +211,84 @@ async def test_the_tax_clearance_cannot_be_withdrawn_while_the_shop_is_public(fl
     await flow.patch(CONFIG, json={"stage": "members", "reason": "Rückfrage"})
     withdrawn = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": False, "reason": "Neue Rückfrage"})
     assert withdrawn.status_code == 200 and withdrawn.json()["config"]["tax_cleared"] is None
+
+
+# ---------------------------------------------------------------- Steuerregeln (#1701)
+
+@pytest.mark.asyncio
+async def test_the_tax_clearance_needs_a_shipping_profile_and_confirmed_rates(flow):
+    who = await people(flow)
+    flow.act_as(who["superadmin"])
+    no_profile = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": True, "reason": "Steuerberatung bestätigt"})
+    assert no_profile.status_code == 409 and "Steuerprofil" in no_profile.json()["detail"]
+
+    flow.act_as(who["finanzen"])
+    saved = await flow.patch(CONFIG, json={"shipping_tax_profile": "standard",
+                                           "invoice_tax_note": "  Pflichthinweis   laut Buchhaltung ",
+                                           "revenue_limit_cents": 500_000, "reason": "Antwort der Buchhaltung"})
+    assert saved.status_code == 200, saved.text
+    config = saved.json()["config"]
+    assert config["shipping_tax_profile"] == "standard" and config["revenue_limit_cents"] == 500_000
+    assert config["invoice_tax_note"] == "Pflichthinweis laut Buchhaltung"
+    assert config["tax_rates_confirmed"] is False
+
+    flow.act_as(who["superadmin"])
+    no_rates = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": True, "reason": "Steuerberatung bestätigt"})
+    assert no_rates.status_code == 409 and "Steuersätze geprüft" in no_rates.json()["detail"]
+    await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {"tax_confirmed_at": "2026-12-01T10:00:00+00:00"}},
+                                      upsert=True)
+    cleared = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": True, "reason": "Steuerberatung bestätigt"})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["config"]["tax_rates_confirmed"] is True
+
+    # Solange freigegeben, bleibt das Profil gesetzt; ändern geht, leeren nicht.
+    flow.act_as(who["finanzen"])
+    emptied = await flow.patch(CONFIG, json={"shipping_tax_profile": None, "reason": "Test"})
+    assert emptied.status_code == 409, emptied.text
+    changed = await flow.patch(CONFIG, json={"shipping_tax_profile": "none", "reason": "Neue Auskunft"})
+    assert changed.status_code == 200, changed.text
+    rows = await config_log(flow)
+    assert rows[0]["data"]["after"]["shipping_tax_profile"] == "standard"
+
+
+@pytest.mark.asyncio
+async def test_tax_rules_refuse_unknown_profiles_and_too_long_notes(flow):
+    who = await people(flow)
+    flow.act_as(who["finanzen"])
+    for body in ({"shipping_tax_profile": "zwanzig"}, {"invoice_tax_note": "x" * 400},
+                 {"revenue_limit_cents": 0}, {"revenue_limit_cents": "100"}):
+        answer = await flow.patch(CONFIG, json={**body, "reason": "Test"})
+        assert answer.status_code in (400, 422), (body, answer.text)
+    assert await config_log(flow) == []
+
+
+@pytest.mark.asyncio
+async def test_the_admin_warns_when_the_annual_shop_revenue_nears_or_reaches_the_limit(flow):
+    from datetime import timedelta
+
+    from models import now_utc
+
+    who = await people(flow)
+    flow.act_as(who["finanzen"])
+    revenue = (await flow.get(CONFIG)).json()["revenue"]
+    assert revenue["total_cents"] == 0 and revenue["limit_cents"] is None and revenue["warning"] is None
+
+    now = now_utc()
+    orders = [("a", "paid", 9_000, now), ("b", "cancelled", 50_000, now), ("c", "shipped", 500, now),
+              ("d", "paid", 90_000, now - timedelta(days=400))]
+    await flow.db.shop_orders.insert_many([{"id": oid, "status": status, "frozen": {"total_cents": cents},
+                                            "created_at": when.isoformat()} for oid, status, cents, when in orders])
+    await flow.db.shop_orders.insert_one({"id": "e", "status": "paid", "order_source": "club",
+                                          "frozen": {"total_cents": 70_000}, "created_at": now.isoformat()})
+    saved = await flow.patch(CONFIG, json={"revenue_limit_cents": 10_000, "reason": "Grenze der Buchhaltung"})
+    revenue = saved.json()["revenue"]
+    # Nur dieses Jahr, ohne Storno und ohne Vereinsbestellung: 9.000 + 500 Cent.
+    assert revenue["total_cents"] == 9_500 and revenue["percent"] == 95 and revenue["reached"] is False
+    assert "95 %" in revenue["warning"]
+
+    await flow.patch(CONFIG, json={"revenue_limit_cents": 9_500, "reason": "Grenze der Buchhaltung"})
+    revenue = (await flow.get(CONFIG)).json()["revenue"]
+    assert revenue["reached"] is True and "erreicht" in revenue["warning"]
 
 
 # ---------------------------------------------------------------- Preise

@@ -55,7 +55,7 @@ async def buyer(flow, name="kaeufer"):
 
 
 async def shop_order(flow, user, *, buyer_kind="public", tax="standard", quantity=2, goods=5001, markup=300, shipping=495, fees=0,
-                     order_id="11111111-2222-3333-4444-555555555555"):
+                     order_id="11111111-2222-3333-4444-555555555555", tax_note=None):
     """Eine eingefrorene Bestellung wie aus ``shop_orders.place_order``: eine Position mit Gamertag und Vereinsnummer."""
     markup_total = markup * quantity if buyer_kind == "public" else 0
     item = {"id": "item-1", "order_id": order_id, "user_id": user["id"], "position": 1, "product_id": "p-1", "variant_id": "v-1",
@@ -65,7 +65,8 @@ async def shop_order(flow, user, *, buyer_kind="public", tax="standard", quantit
     total = goods + markup_total + shipping + fees
     order = {"id": order_id, "user_id": user["id"], "status": "placed", "status_version": 0, "created_at": now_utc().isoformat(),
              "frozen": {"currency": "EUR", "markup_cents": markup_total, "items_cents": goods, "shipping_cents": shipping, "fees_cents": fees,
-                        "total_cents": total, "tax_profile": tax, "buyer_kind": buyer_kind, "payment_rules": None},
+                        "total_cents": total, "tax_profile": tax, "buyer_kind": buyer_kind, "payment_rules": None,
+                        **({"tax_note": tax_note} if tax_note else {})},
              "billing_address": {"name": "Erika Probe", "street": "Probegasse 1", "zip": "1010", "city": "Wien", "country": "AT",
                                  "source": "checkout", "confirmed_at": now_utc().isoformat()},
              "shipping_address": {"recipient": "Erika Probe", "street": "Probegasse 1", "zip": "1010", "city": "Wien", "country": "AT"},
@@ -136,6 +137,19 @@ async def test_invoice_has_no_gamertag_and_uses_the_billing_address_for_a_new_cu
     await billing_repair.repair_missing_orders(flow.db)   # der Job trägt den Stand an die Bestellung
     stored = await flow.db.shop_orders.find_one({"id": order["id"]}, {"_id": 0})
     assert stored["status"] == "awaiting_payment" and stored["invoice_id"] == billing["invoice_id"]
+
+
+@pytest.mark.asyncio
+async def test_the_frozen_tax_note_of_the_tax_rules_is_on_the_invoice(flow, fake):
+    """#1701: der Pflichttext der Steuerregeln, beim Bestellen eingefroren, steht im öffentlichen Vermerk."""
+    await connect(flow, **READY)
+    user = await buyer(flow)
+    order = await shop_order(flow, user, tax_note="Pflichthinweis laut Vereinsbuchhaltung")
+    await billing_repair.repair_missing_orders(flow.db)
+    assert (await billing_of(flow, order))[0]["snapshot"]["tax_note"] == "Pflichthinweis laut Vereinsbuchhaltung"
+    assert (await billing_orders.classify_due())["invoiced"] == 1
+    [payload] = invoice_posts(fake)
+    assert payload["note_public"].endswith("\nPflichthinweis laut Vereinsbuchhaltung")
 
 
 @pytest.mark.asyncio

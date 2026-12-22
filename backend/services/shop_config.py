@@ -23,6 +23,7 @@ from typing import Any
 
 from models import now_utc
 from services import shop_common
+from services.pricing import TAX_PROFILES
 from services.secret_store import decrypt_secret, encrypt_secret, secret_is_configured
 from services.shop_common import ShopConflict, ShopError
 
@@ -66,8 +67,21 @@ MAX_CART_EXPIRY_DAYS = 365
 DEFAULT_REMINDER_DAYS = (10, 17)
 MAX_REMINDERS = 3
 MAX_REMINDER_DAY = 60
+# Steuerregeln (#1701): was die Vereinsbuchhaltung schriftlich entschieden hat, als Einstellung - nie ein Satz oder
+# Betrag im Code. Steuerprofil für Versand und Zusatzkosten (``pricing.TAX_PROFILES``, leer = offen), Pflichttext auf
+# jeder Shop-Rechnung (leer = keiner) und die jährliche Umsatzgrenze, ab der die Seite warnt (leer = keine Warnung).
+# Jede Bestellung friert Profil und Text beim Bestellen ein - eine Änderung wirkt nur auf neue Bestellungen.
+MAX_TAX_NOTE_LENGTH = 300
+MAX_REVENUE_LIMIT_CENTS = 100_000_000  # eine Million Euro
+REVENUE_WARN_PERCENT = 90
+# Bestellungen, die nicht zum Umsatz zählen: nie zustande gekommen, storniert oder zurückgegeben.
+REVENUE_EXCLUDED = ("cancelled", "expired", "failed", "returned")
+NO_SHIPPING_TAX = ("Erst das Steuerprofil für Versand und Zusatzkosten setzen (Ergebnis der steuerlichen Klärung, "
+                   "#1701).")
+NO_RATES_CONFIRMED = "Erst unter Finanzen → Rechnungsangaben „Steuersätze geprüft“ bestätigen (#322, #1701)."
 UPDATE_FIELDS = ("stage", "orders_to_printful", "public_markup_cents", "fallback_shipping_cents", "min_price_cents",
-                 "price_tolerance_cents", "cart_max_quantity", "cart_expiry_days", "payment_reminder_days")
+                 "price_tolerance_cents", "cart_max_quantity", "cart_expiry_days", "payment_reminder_days",
+                 "shipping_tax_profile", "invoice_tax_note", "revenue_limit_cents")
 
 
 class ShopForbidden(ShopError):
@@ -106,6 +120,20 @@ def reminder_days(value: Any) -> list[int] | None:
     return sorted(value)
 
 
+def _tax_profile(value: Any) -> str | None:
+    return value if isinstance(value, str) and value in TAX_PROFILES else None
+
+
+def clean_tax_note(value: Any) -> str | None:
+    """Pflichttext der Shop-Rechnung: eine Zeile Text, höchstens ``MAX_TAX_NOTE_LENGTH`` Zeichen. ``None`` bei Unsinn."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split())
+    return text if len(text) <= MAX_TAX_NOTE_LENGTH else None
+
+
 def _tax_cleared(value: Any) -> dict | None:
     if not isinstance(value, dict) or not value.get("at"):
         return None
@@ -132,6 +160,9 @@ def normalized(raw: dict | None) -> dict:
         "payment_reminder_days": list(DEFAULT_REMINDER_DAYS) if reminder_days(raw.get("payment_reminder_days")) is None
         else reminder_days(raw.get("payment_reminder_days")),
         "tax_cleared": _tax_cleared(raw.get("tax_cleared")),
+        "shipping_tax_profile": _tax_profile(raw.get("shipping_tax_profile")),
+        "invoice_tax_note": clean_tax_note(raw.get("invoice_tax_note")) or "",
+        "revenue_limit_cents": _cents(raw.get("revenue_limit_cents"), minimum=1, maximum=MAX_REVENUE_LIMIT_CENTS),
         # Vorab-Prüfung (#1719): vom Superadmin abgeschaltete Regeln mit Grund - sonst gilt jede Regel.
         "precheck_off": {str(key): value for key, value in (raw.get("precheck_off") or {}).items()
                          if isinstance(value, dict)} if isinstance(raw.get("precheck_off"), dict) else {},
@@ -310,10 +341,21 @@ async def update(db, changes: dict, *, actor: dict, is_superadmin: bool, reason:
             if value is None:
                 raise ShopError(f"Erinnerungen: bis zu {MAX_REMINDERS} verschiedene Tage von 1 bis {MAX_REMINDER_DAY} "
                                 "- oder keine.")
+        if field == "shipping_tax_profile" and value is not None and _tax_profile(value) is None:
+            raise ShopError("Unbekanntes Steuerprofil.")
+        if field == "invoice_tax_note":
+            value = clean_tax_note(value)
+            if value is None:
+                raise ShopError(f"Pflichttext: höchstens {MAX_TAX_NOTE_LENGTH} Zeichen.")
+        if field == "revenue_limit_cents" and value is not None and _cents(
+                value, minimum=1, maximum=MAX_REVENUE_LIMIT_CENTS) is None:
+            raise ShopError("Umsatzgrenze: ganze Cent, 0,01 € bis 1 Million € - oder leer für keine Warnung.")
         if current[field] != value:
             after[field] = value
     if not after:
         return current, []
+    if current["tax_cleared"] and "shipping_tax_profile" in after and after["shipping_tax_profile"] is None:
+        raise ShopConflict("Das Steuerprofil bleibt gesetzt, solange die Steuer als geklärt freigegeben ist.")
     if after.get("stage") == "public":
         if not is_superadmin:
             raise ShopForbidden(ONLY_SUPERADMIN)
@@ -334,13 +376,18 @@ async def update(db, changes: dict, *, actor: dict, is_superadmin: bool, reason:
     return await load(db), sorted(after)
 
 
-async def set_tax_clearance(db, cleared: bool, *, actor: dict, reason: Any) -> dict:
-    """Freigabe „Steuer geklärt“ (#1701) - nur Superadmin (prüft die Route), Pflicht-Grund. Zurücknehmen geht nur, wenn
-    der Shop nicht öffentlich ist."""
+async def set_tax_clearance(db, cleared: bool, *, actor: dict, reason: Any, rates_confirmed: bool = False) -> dict:
+    """Freigabe „Steuer geklärt“ (#1701) - nur Superadmin (prüft die Route), Pflicht-Grund. Freigeben nur mit gesetztem
+    Steuerprofil für Versand und mit „Steuersätze geprüft“ (``rates_confirmed``, Rechnungsangaben, #322). Zurücknehmen
+    geht nur, wenn der Shop nicht öffentlich ist."""
     text = shop_common.clean_reason(reason, required=True)
     current = await load(db)
     if bool(current["tax_cleared"]) == cleared:
         return current
+    if cleared and not current["shipping_tax_profile"]:
+        raise ShopConflict(NO_SHIPPING_TAX)
+    if cleared and not rates_confirmed:
+        raise ShopConflict(NO_RATES_CONFIRMED)
     if not cleared and current["stage"] == "public":
         raise ShopConflict("Erst die Stufe unter „Öffentlich“ setzen, dann die Freigabe zurücknehmen.")
     value = {"at": now_utc().isoformat(), "by": actor["id"], "reason": text} if cleared else None
@@ -447,6 +494,36 @@ async def record_test(db, result: dict) -> None:
         upsert=True)
 
 
+# ---------------------------------------------------------------- Jahresumsatz (#1701)
+
+def _year_start_utc(year: int) -> str:
+    from datetime import datetime, timezone
+    from services.dolibarr_policy import CLUB_TZ
+    return datetime(year, 1, 1, tzinfo=CLUB_TZ).astimezone(timezone.utc).isoformat()
+
+
+async def annual_revenue(db, config: dict) -> dict:
+    """Shop-Umsatz im laufenden Vereinsjahr (Wiener Kalenderjahr): Summe der eingefrorenen Gesamtbeträge aller
+    Bestellungen, die zustande gekommen und nicht storniert oder zurückgegeben sind. Vereinsbestellungen ohne eigene
+    Rechnung (#2963) zählen nicht. Mit Grenze: ``warning`` ab ``REVENUE_WARN_PERCENT`` Prozent, ``reached`` ab 100."""
+    from services.dolibarr_policy import club_today
+    year = int(club_today()[:4])
+    query = {"created_at": {"$gte": _year_start_utc(year), "$lt": _year_start_utc(year + 1)},
+             "status": {"$nin": list(REVENUE_EXCLUDED)}, "order_source": {"$nin": list(shop_common.UNBILLED_SOURCES)}}
+    rows = await db.shop_orders.aggregate([{"$match": query},
+                                           {"$group": {"_id": None, "total": {"$sum": "$frozen.total_cents"}}}]).to_list(1)
+    total = int((rows[0].get("total") if rows else 0) or 0)
+    limit = config.get("revenue_limit_cents")
+    percent = (total * 100 // limit) if limit else None
+    warning = None
+    if limit and percent >= 100:
+        warning = "Die Umsatzgrenze der Buchhaltung ist erreicht – bitte mit der Vereinsbuchhaltung klären (#1701)."
+    elif limit and percent >= REVENUE_WARN_PERCENT:
+        warning = f"Schon {percent} % der Umsatzgrenze der Buchhaltung erreicht."
+    return {"year": year, "total_cents": total, "limit_cents": limit, "percent": percent,
+            "reached": bool(limit and percent >= 100), "warning": warning}
+
+
 # ---------------------------------------------------------------- Ansicht für den Admin
 
 async def _names(db, ids: set) -> dict:
@@ -457,7 +534,8 @@ async def _names(db, ids: set) -> dict:
     return {row["id"]: row.get("display_name") or row.get("username") or "unbekannt" for row in rows}
 
 
-async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: bool) -> dict:
+async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: bool,
+                     rates_confirmed: bool = False) -> dict:
     """Was die Admin-Seite zeigt - ohne Schlüssel, ohne verschlüsselten Wert."""
     tax = config["tax_cleared"]
     names = await _names(db, {(tax or {}).get("by"), config.get("printful_key_saved_by")})
@@ -482,6 +560,11 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
             "cart_max_quantity": config["cart_max_quantity"], "cart_expiry_days": config["cart_expiry_days"],
             "payment_reminder_days": config["payment_reminder_days"],
             "shipping_countries": list(SHIPPING_COUNTRIES),
+            # Steuerregeln (#1701): Ergebnis der steuerlichen Klärung, eingefroren je Bestellung.
+            "shipping_tax_profile": config["shipping_tax_profile"],
+            "invoice_tax_note": config["invoice_tax_note"],
+            "revenue_limit_cents": config["revenue_limit_cents"],
+            "tax_rates_confirmed": rates_confirmed,
             "tax_cleared": ({"at": tax["at"], "by": names.get(tax.get("by"), "unbekannt"), "reason": tax.get("reason")}
                             if tax else None),
             "printful_key": {"state": state, "saved_at": config["printful_key_saved_at"] if state != "missing" else None,
@@ -494,10 +577,13 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
             "updated_at": config["updated_at"],
         },
         "stages": stages,
+        "tax_profiles": [{"key": key, "label": label} for key, label in TAX_PROFILES.items()],
+        "revenue": await annual_revenue(db, config),
         "rights": {"can_set_public": bool(is_superadmin and tax), "can_set_tax": is_superadmin,
                    "can_edit_access": can_edit_access},
         "limits": {"public_markup_cents": MAX_PUBLIC_MARKUP_CENTS, "fallback_shipping_cents": MAX_FALLBACK_SHIPPING_CENTS,
                    "min_price_cents": MAX_MIN_PRICE_CENTS, "price_tolerance_cents": MAX_PRICE_TOLERANCE_CENTS,
                    "cart_max_quantity": MAX_CART_QUANTITY, "cart_expiry_days": MAX_CART_EXPIRY_DAYS,
-                   "payment_reminders": MAX_REMINDERS, "payment_reminder_day": MAX_REMINDER_DAY},
+                   "payment_reminders": MAX_REMINDERS, "payment_reminder_day": MAX_REMINDER_DAY,
+                   "invoice_tax_note": MAX_TAX_NOTE_LENGTH, "revenue_limit_cents": MAX_REVENUE_LIMIT_CENTS},
     }

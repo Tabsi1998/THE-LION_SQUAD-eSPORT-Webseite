@@ -58,8 +58,14 @@ Einmalig, in dieser Reihenfolge:
 4. **Rechnungsangaben in Dolibarr**: Zahlungsziel „Shop“ (Vorgabe 14 Tage) unter Finanzen → Rechnungsangaben.
    Ohne dieses Feld bleibt jede Shop-Rechnung Entwurf. Einzelheiten in [Abrechnung](../ABRECHNUNG.md),
    Abschnitt „Shop-Bestellungen“.
-5. **Steuer**: Solange die Steuer nicht als geklärt gilt, bleiben Shop-Rechnungen Entwurf. Die Freigabe
-   „Steuer als geklärt“ setzt nur der Superadmin.
+5. **Steuer**: Erst klärt der Vorstand mit der Vereinsbuchhaltung schriftlich die Fragen aus
+   [Abrechnung](../ABRECHNUNG.md), Abschnitt „Steuerliche Klärung des Shops“. Die Antwort trägt die Finanzen unter
+   Einstellungen → Abschnitt **Steuerregeln** ein: Steuerprofil für Versand und Zusatzkosten, Pflichttext auf jeder
+   Shop-Rechnung, Umsatzgrenze im Jahr. **Steuerregeln speichern** (mit Grund). Der Kassier bestätigt unter Finanzen →
+   Rechnungsangaben **Steuersätze geprüft**. Erst dann setzt der Superadmin **Steuer als geklärt freigeben** – vorher
+   lehnt die Seite das mit Hinweis ab. Ohne diese Freigabe bleibt „Öffentlich“ gesperrt. Neue Regeln gelten nur für
+   neue Bestellungen. Erreicht der Shop-Umsatz eines Jahres 90 % der Grenze, steht oben auf der Seite eine Warnung;
+   dann mit der Buchhaltung reden.
 6. **Notschalter**: Er steht auf „Aus“, bis der Printful-Zugang hinterlegt ist. Solange er aus ist, geht keine
    Bestellung an Printful. Empfehlung: erst einschalten, wenn Zugang und Preise geprüft sind.
 
@@ -175,6 +181,13 @@ auch wenn sie freigegeben ist.
 **CSV für den Kassier** exportiert die Bestellungen eines Zeitraums, mit Spalten wie Waren, Versand,
 Gesamt und Rechnung.
 
+### Trikot mit Vereinsnummer
+
+Trikots mit Name und Vereinsnummer (Wunschnummer) sind nur für Mitglieder. Den Aufbau beschreibt
+[`docs/SHOP.md`](../SHOP.md), Abschnitt „Trikot einrichten“. An der Kasse setzt das Mitglied je Trikot den Haken
+für die Einwilligung; ohne Haken, ohne Nummer oder ohne Mitgliedschaft lehnt die Kasse ab. Die Nummer sehen nur das
+Mitglied und die Finanzen, auf der Rechnung steht sie nie.
+
 ## 7. Vereinsbestellung (Vereins-T-Shirt)
 
 Die Vereinsbestellung ist die Bestellung für Vereinsshirts, z. B. das Shirt beim Erstbeitritt.
@@ -222,6 +235,21 @@ So prüft man die Kosten: In der Bestellung „Beträge und Rechnung“ öffnen,
 Printful-Schätzung vergleichen. Ergeben die Zeilen nicht den Betrag der Bestellung, entsteht kein Auftrag;
 der Grund steht an der Bestellung. Dann von Hand abrechnen.
 
+## 11. Testbestellung
+
+So prüft eine Person aus dem Vorstand den ganzen Weg, ohne dass etwas produziert wird:
+
+1. Stufe **Nur Admins (Test)**, Notschalter **aus**.
+2. Ein veröffentlichtes Produkt öffnen, Farbe und Größe wählen, in den Warenkorb, zur Kasse (Kapitel 6).
+3. **Zahlungspflichtig bestellen**. Unter Bestellungen steht die Bestellung mit „bestellt“ und kurz danach mit
+   Rechnung (Entwurf in Dolibarr, solange die Steuer offen ist).
+4. In der Bestellung **Beträge und Rechnung** öffnen und mit Kapitel 10 vergleichen. In Dolibarr den Entwurf ansehen:
+   Zeilen, Pflichttext im Vermerk, kein Gamertag, keine Vereinsnummer.
+5. Die Testbestellung **stornieren** (Kapitel 9) und den Rechnungsentwurf in Dolibarr verwerfen.
+
+Eine echte Testbestellung mit Produktion bei Printful kostet Geld; sie läuft nur nach Absprache mit dem Betreiber
+(Ablauf in [Shop-Tests](../entwicklung/shop-tests.md)).
+
 ## Wenn etwas nicht klappt
 
 | Fehlerbild | Ursache | Lösung |
@@ -233,6 +261,9 @@ der Grund steht an der Bestellung. Dann von Hand abrechnen.
 | Gamertag-Vorschau fehlt | Keine Vorschau bestätigt | Vorschau mit Gamertag erzeugen lassen; ohne Bestätigung nicht bestellbar |
 | „Gerade nicht lieferbar“ | Variante ist gesperrt oder ohne Preis | Produkt im Admin prüfen; Printful-Verfügbarkeit neu laden |
 | Bestellung im Stand „Preis geändert“ | Printful ist teurer geworden als die Toleranz | Zum neuen Preis freigeben oder zurück zur Zahlung |
+| „Erst das Steuerprofil für Versand und Zusatzkosten setzen …“ | Steuerregeln noch leer | Steuerregeln nach der Antwort der Buchhaltung eintragen |
+| „Erst unter Finanzen → Rechnungsangaben „Steuersätze geprüft“ bestätigen …“ | Sätze nicht bestätigt | Kassier bestätigt die Steuersätze unter Rechnungsangaben |
+| Warnung „Umsatzgrenze …“ oben auf der Seite | Shop-Umsatz des Jahres nahe an oder über der Grenze der Buchhaltung | Mit der Vereinsbuchhaltung klären; die Warnung sperrt nichts |
 | Kunde meldet: Mockup ist weg | Aufbewahrung der Vorschau abgelaufen | Maßgeblich ist die Druckdatei; die Vorschau neu erzeugen |
 
 ## Häufige Fragen

@@ -105,7 +105,8 @@ Anschrift (docs/SHOP.md).
 | Einstellungen lesen (#1706) | – | – | – | ja | ja | ja |
 | Stufe Aus / Nur Admins / Vereinsmitglieder, Notschalter, Preise | – | – | – | ja, mit Grund | ja, mit Grund | ja, mit Grund |
 | Stufe „Öffentlich“ einschalten (nur mit „Steuer geklärt“) | – | – | – | – | – | ja, mit Grund |
-| Freigabe „Steuer geklärt“ (#1701) | – | – | – | – | – | ja, mit Grund |
+| Steuerregeln: Steuerprofil Versand, Pflichttext, Umsatzgrenze (#1701) | – | – | – | ja, mit Grund | ja, mit Grund | ja, mit Grund |
+| Freigabe „Steuer geklärt“ (#1701; nur mit Steuerprofil Versand und „Steuersätze geprüft“) | – | – | – | – | – | ja, mit Grund |
 | Printful-Schlüssel hinterlegen, entfernen (braucht zusätzlich System) | – | – | – | – | ja, mit Grund | ja, mit Grund |
 | Printful-Verbindung testen (nur lesen) | – | – | – | ja | ja | ja |
 | Designs und Druckbereiche lesen (#1708) | – | – | – | ja | ja | ja |

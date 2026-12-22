@@ -14,7 +14,8 @@ Summe ist genau der Gesamtbetrag der Bestellung):
 - Darunter „Shop-Bestellung LSW-… am TT.MM.JJJJ“. **Nie ein Gamertag und nie die Vereinsnummer** (Entscheidung Obmann,
   08.12.2026) - auch nicht in Produktoptionen.
 
-Steuer: Die Positionen tragen das Steuerprofil ihres Produkts, Versand und Zusatzkosten das der Bestellung. Solange eines
+Steuer: Die Positionen tragen das Steuerprofil ihres Produkts, Versand und Zusatzkosten das der Bestellung (aus den
+Steuerregeln der Shop-Einstellungen, #1701). Der Pflichttext der Steuerregeln steht im öffentlichen Vermerk. Solange eines
 fehlt (#1701 ist offen), ist der Snapshot ``tax_open`` - der Beleg bleibt dann immer Entwurf, die Steuer setzt die
 Finanzverwaltung in Dolibarr. Freie Zeilen genügen (``fk_product`` gibt es nicht): Waren sind Typ 0, Versand und Zusatzkosten
 Leistungen (Typ 1) - Leistungsartikel im Vereinsmodul braucht es dafür nicht.
@@ -104,6 +105,8 @@ async def snapshot(db, order: dict, items: list[dict], user: dict | None) -> dic
         "source": {"kind": KIND, "id": SOURCE_ID, "registration_id": order["id"], "order_number": order_number(order),
                    "ordered_on": _club_date(order.get("created_at")), "buyer_kind": frozen.get("buyer_kind")},
         "accepted_at": order.get("created_at"),
+        # Pflichttext der Steuerregeln (#1701), wie beim Bestellen eingefroren - steht im öffentlichen Vermerk.
+        **({"tax_note": frozen["tax_note"]} if frozen.get("tax_note") else {}),
         # Ohne Steuerprofil (#1701) bleibt der Beleg Entwurf - die Finanzverwaltung setzt die Steuer in Dolibarr.
         "tax_open": any(not row.get("tax_profile") for row in rows),
     }

@@ -8,6 +8,7 @@ import { formatWhen } from "@/lib/datetime";
 import { parseReminderDays, reminderDaysText, sameDays } from "@/lib/shopReminders";
 import ShopTabs from "./ShopTabs";
 import { ClubShirtSettings } from "./ShopClubShirts";
+import { RevenueWarning, ShopTaxRules } from "./ShopTaxRules";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Shop (#1706): Stufe, Notschalter, Preise, Printful-Zugang und Status - Verwaltung → Finanzen → Shop. Stufen statt
@@ -205,6 +206,7 @@ export default function AdminShopPage() {
         <StatusTile label="Printful-Schlüssel" value={KEY_STATES[key.state] || "unbekannt"} tone={key.state === "ok" ? "ok" : key.state === "unreadable" ? "warn" : "quiet"} testId="shop-status-key" />
         <StatusTile label="Steuer geklärt" value={config.tax_cleared ? "ja" : "noch nicht"} tone={config.tax_cleared ? "ok" : "quiet"} testId="shop-status-tax" />
       </div>
+      <RevenueWarning revenue={data.revenue} />
 
       <div className="mt-6 space-y-4 max-w-4xl">
         <Section title="Sichtbarkeit" icon={Users} testId="shop-stage">
@@ -235,6 +237,9 @@ export default function AdminShopPage() {
             </div>
           )}
         </Section>
+
+        <ShopTaxRules key={`${config.shipping_tax_profile}|${config.invoice_tax_note}|${config.revenue_limit_cents}`}
+          data={data} busy={busy} run={run} Section={Section} />
 
         <Section title="Steuer geklärt (#1701)" icon={Lock} testId="shop-tax">
           <p className="tls-type-small text-white/65" data-testid="shop-tax-state">
