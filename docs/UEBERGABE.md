@@ -41,7 +41,7 @@ selbst gehostet, Website und Android-App „LionsAPP“ haben dieselben Funktion
 | Dienstplan, Strichliste | Stufe 1–2 bzw. Stufe 1 **fertig**, Stufe 3–4 bzw. 2 **offen**. |
 | Löwen-Rang neu (#2755) | **Geplant:** Demo abgenommen, Bau nach den Erfolgen. |
 | Start/Profil/Einstellungen (#2753) | **Geplant**, baut auf #2755 auf. |
-| Markenlinie auf der Website (#2784) | **Geplant:** Schrift Asap, Anthrazit, kein Gold. Die Website nutzt noch Unbounded/Outfit. |
+| Markenlinie auf der Website (#2784) | **Bestandsaufnahme fertig** ([Markenlinie](entwicklung/markenlinie.md)). Grund bleibt #0A0A0A, Gold nur aus Logo- und Werbeflächen, App-Schrift bleibt. Offen: Vorher/Nachher-Bilder, Freigabe Schrift Asap und Türkis-Akzent, Gold-Karten (Sponsoren, Events), drei angeschnittene Löwen-Wasserzeichen. |
 | Solo-Ligen (#1629) | **Geparkt.** |
 | Vereinsshop (Printful, Epic #1699) | **Halb fertig:** Teile gemergt (z. B. #2795, #2796), für Besucher unsichtbar. Freigabe erst nach Printful-Konto, Steuer und Rechtstexten (#1700–#1702). Ob der Shop wieder Vorrang hat: unsicher. |
 | iOS-App | **Geplant für 2027** (#2647). |
@@ -308,9 +308,9 @@ und Hintergründe und hat Vorrang vor allen älteren Angaben.
 | Rundungen | `--radius`, Tailwind `lg`/`md`/`sm` davon abgeleitet. Konkrete Pixelwerte der Markenlinie: unsicher | `tailwind.config.js` |
 | Bewegung | 150 ms (Drücken), 240 ms (Hover, Einblenden), 420 ms (Bühne), 900 ms Hochzählen, 840 ms Aufleuchten | `lib/motion.js`, `index.css` |
 
-- **Offene Frage Gold auf der Website (unsicher):** Die Markenlinie nennt ausdrücklich Stream, Social Media, Druck
-  und Discord. Auf der Website gibt es Gold noch als Rolle `honor`, z. B. für Platz 1 und den Zitat-Strich (#1308).
-  Die Löwen-Rang-Rahmen enthalten Gold als bewussten Rang-Kontrast („Goldmähne“). Klären mit #2784.
+- **Gold auf der Website (entschieden 07.12.2026):** Gold kommt nur aus Logo- und Werbeflächen. Als Rolle `honor`
+  (Platz 1, Mitgliedschaft, Rang-Rahmen) bleibt es. Offen: ob die Sponsorenseite als Werbefläche gilt
+  ([Markenlinie](entwicklung/markenlinie.md)).
 
 ### Design-Regeln für die Website
 
@@ -480,9 +480,10 @@ ausgegeben.
    #2636). Stand: unsicher, im Verlauf prüfen.
 4. **Löwen-Rang neu (#2755)**, danach **Start/Profil/Einstellungen (#2753)**.
 5. **Markenlinie auf der Website (#2784):**
-   1. Bestandsaufnahme mit Vorher/Nachher.
-   2. Freigabe durch den Betreiber.
-   3. Umstellung: Asap, Anthrazit, Türkis nur als Akzent, Gold klären.
+   1. Bestandsaufnahme: fertig ([Markenlinie](entwicklung/markenlinie.md)), Vorher/Nachher-Bilder für die offenen Fragen fehlen noch.
+   2. Freigabe durch den Betreiber: Grund bleibt, Gold nur aus Logo/Werbung, App-Schrift bleibt. Offen: Asap und
+      Türkis-Akzent auf der Website.
+   3. Umstellung nach Freigabe: Asap für Web und Verwaltung, dann TV, dann Teilen-Bilder.
    - Dazu Favicon sowie Hilfe-, Doku- und README-Bilder in der neuen Farbe (#2733).
 6. **Aus der Social-Media-Übergabe:**
    - #2783 Sponsoren-Haken „Im Stream zeigen“ (Migration aus `show_on_tv`)

@@ -51,6 +51,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Druck-Stil](docs/entwicklung/druck-stil.md) | Entwurf: Flyer und Plakat für die Druckerei in der Ordnung der Schilder, mit Vorschau (#2781) |
 | [Mediadaten-Blatt](docs/entwicklung/mediadaten.md) | Vereinszahlen für Sponsoren-Gespräche als Seite und PDF, nur Auskunft, mit Musterseiten (#1956) |
 | [Handbuch Verwaltung 3.13](docs/handbuch/admin.md) | Vereinsjahr: Rückblick für die Generalversammlung als PDF, Beamer-Ansicht und öffentliche Seite (#1959) |
+| [Markenlinie](docs/entwicklung/markenlinie.md) | Bestandsaufnahme Schrift, Grund und Gold, Entscheidungen des Betreibers, offene Freigaben (#2784) |
 | [Bildvergleich](docs/entwicklung/bildvergleich.md) | Bilder der Hauptseiten in jedem PR mit main vergleichen, lokal nachstellen, Seiten ergänzen |
 | [PDF-Basis](docs/entwicklung/pdf-basis.md) | Technik hinter dem einheitlichen PDF-Stil: Bestandsaufnahme, Werte ändern, Vorschau, Wächter |
 | [Discord-Willkommensbild](docs/entwicklung/discord-willkommensbild.md) | Festes Banner für die Begrüßungskarte des Bots, Quelle, Einbinden (#2253) |
