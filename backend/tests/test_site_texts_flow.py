@@ -56,6 +56,8 @@ async def test_without_services_the_privacy_page_says_so_and_the_imprint_shows_t
     sponsor_clicks = block(privacy, "privacy-sponsor-clicks")["text"]
     assert "In beiden Zählungen speichern wir keine IP-Adresse, kein Cookie und keine Kennung." in sponsor_clicks
     assert "wie oft ein Sponsor-Logo ins Bild kam" in sponsor_clicks
+    # Seit App- und QR-Quelle (#1955) nennt der Text beide Wege.
+    assert "in der LionsAPP" in sponsor_clicks and "QR-Codes" in sponsor_clicks
     # Ehrlich (TAB-532): der Abruf läuft über unseren Server - kein Versprechen, es gäbe gar keine Rückschlüsse.
     assert "technischen Server-Protokollen" in sponsor_clicks and "Rückschlüsse" not in sponsor_clicks
     assert "Global Privacy Control" in sponsor_clicks and "Art. 6 Abs. 1 lit. f" in sponsor_clicks

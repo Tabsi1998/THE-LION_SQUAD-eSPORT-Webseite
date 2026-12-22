@@ -15,9 +15,10 @@ export function sponsorHref(sponsor, source) {
 }
 
 /** Link für einen QR-Code des Sponsors (#1955) - Flyer, Banner vor Ort, TV: ein Scan zählt unter „QR-Code“. Immer eine
- * volle Adresse, damit sie in jedem QR-Werkzeug funktioniert; ohne Kennung oder Website gibt es keinen. */
+ * volle Adresse, damit sie in jedem QR-Werkzeug funktioniert; ohne Kennung oder Website gibt es keinen. Archivierte
+ * Sponsoren bekommen keinen: die Weiterleitung antwortet für sie mit 404, ein gedruckter Code liefe ins Leere. */
 export function sponsorQrLink(sponsor, origin = typeof window !== "undefined" ? window.location.origin : "") {
-  if (!String(sponsor?.id || "").trim()) return undefined;
+  if (!String(sponsor?.id || "").trim() || sponsor?.is_active === false) return undefined;
   const href = sponsorHref(sponsor, "qr");
   if (!href) return undefined;
   return href.startsWith("/") ? `${String(origin || "").replace(/\/+$/, "")}${href}` : href;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, formatApiError, resolveMediaUrl } from "@/lib/api";
 import { toastLoadFailed } from "@/lib/loadProblem";
@@ -72,6 +72,8 @@ function formatDate(value) {
 
 export default function AdminSponsorsPage() {
   const [list, setList] = useState([]);
+  // QR-Link je Sponsor (#1955) - einmal je Liste gerechnet; archivierte bekommen keinen.
+  const qrLinks = useMemo(() => Object.fromEntries(list.map((s) => [s.id, sponsorQrLink(s)])), [list]);
   const [events, setEvents] = useState([]);
   const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -202,9 +204,9 @@ export default function AdminSponsorsPage() {
               </p>
             )}
             {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-brand hover:underline truncate" title={s.link}>{s.link}</a>}
-            {sponsorQrLink(s) && (
+            {qrLinks[s.id] && (
               <p className="mt-2 tls-type-small text-white/45 break-all" data-testid={`sponsor-qr-link-${s.id}`}>
-                Link für QR-Codes (Flyer, Banner, TV – zählt als Scan): <span className="select-all text-white/70">{sponsorQrLink(s)}</span>
+                Link für QR-Codes (Flyer, Banner, TV – zählt als Scan): <span className="select-all text-white/70">{qrLinks[s.id]}</span>
               </p>
             )}
             <div className="mt-auto pt-4">

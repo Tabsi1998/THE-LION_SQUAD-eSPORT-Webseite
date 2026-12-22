@@ -29,4 +29,8 @@ describe("sponsorQrLink (#1955)", () => {
     expect(sponsorQrLink({ link: "https://probefirma.example" }, "https://verein.example")).toBeUndefined();
     expect(sponsorQrLink({ id: "s1", link: "" }, "https://verein.example")).toBeUndefined();
   });
+
+  test("archivierte Sponsoren bekommen keinen QR-Link - die Weiterleitung kennt sie nicht mehr", () => {
+    expect(sponsorQrLink({ id: "s1", link: "https://probefirma.example", is_active: false }, "https://verein.example")).toBeUndefined();
+  });
 });
