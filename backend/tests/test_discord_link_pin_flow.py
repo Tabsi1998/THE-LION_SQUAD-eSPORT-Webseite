@@ -123,3 +123,5 @@ async def test_bot_status_shows_when_the_newest_account_was_linked(flow):
     ])
     status = (await flow.get("/api/settings/discord/bot/status")).json()
     assert status["linked_count"] == 2 and status["last_linked_at"] == "2026-12-20T18:30:00+00:00"
+    panel = (await flow.get("/api/settings/discord")).json()["bot"]
+    assert panel["linked_count"] == 2 and panel["last_linked_at"] == "2026-12-20T18:30:00+00:00", "der Bot-Kasten im Admin liest hier"

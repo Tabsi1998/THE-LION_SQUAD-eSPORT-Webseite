@@ -2183,7 +2183,9 @@ async def get_discord(me: dict = Depends(require_club_admin())):
     s["target_status"] = await target_status(db)
     # Discord-Bot (#302): Stand ohne Token.
     from services import discord_bot
-    s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **discord_bot.bot.status()}
+    from services.discord_link_pin import link_stats
+    # Verknüpfte Konten und „zuletzt verknüpft“ (#2240) - der Bot-Kasten im Admin liest sie hier, nicht unter /bot/status.
+    s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **discord_bot.bot.status(), **await link_stats(db)}
     s["bot"].pop("channels", None)  # die Kanalliste kommt über /discord/channels
     # Löwenrang als Rolle (#2233): Schalter, Vorschau der Rollen und ob der Hauptserver Rollen-Icons kann.
     from services import discord_rank_roles

@@ -24,6 +24,18 @@ LINK_PATH = "/mein-bereich/profil?tab=socials&link=discord"
 BUTTON = {"label": "Konto verknüpfen", "url": LINK_PATH}
 
 
+async def link_stats(db) -> dict:
+    """Für den Bot-Kasten im Admin: wie viele Konten Discord verknüpft haben und wann das jüngste dazukam - nur Zahl und
+    Zeitpunkt, nie wer."""
+    from services.discord_runtime import linked_discord_ids
+
+    links = await linked_discord_ids(db)
+    newest = await db.platform_links.find_one({"platform": "discord", "linked_at": {"$exists": True}}, {"_id": 0, "linked_at": 1},
+                                              sort=[("linked_at", -1)])
+    last = (newest or {}).get("linked_at")
+    return {"linked_count": len(links), "last_linked_at": last.isoformat() if hasattr(last, "isoformat") else last}
+
+
 def state(row: dict | None) -> dict | None:
     """Was der Admin über den Hinweis dieses Servers sieht - oder None, solange keiner gesendet ist."""
     raw = (row or {}).get(FIELD)

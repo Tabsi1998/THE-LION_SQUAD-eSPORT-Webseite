@@ -72,6 +72,10 @@ export function DiscordBotPanel({ canSystem = false }) {
             {online ? `online · ${data.guild_name || "auf keinem Server"}` : data.enabled ? "eingeschaltet, nicht verbunden" : "aus"}
           </div>
           <div className="text-white/45 normal-case tracking-normal">{data.linked_count ?? 0} verknüpfte Konten</div>
+          {/* „zuletzt verknüpft“ (#2240): ob die Werbung fürs Verknüpfen wirkt - nur der Zeitpunkt, nie wer. */}
+          <div className="text-white/45 normal-case tracking-normal" data-testid="discord-bot-last-linked">
+            zuletzt verknüpft: {data.last_linked_at ? formatWhen(data.last_linked_at) : "noch nie"}
+          </div>
         </div>
       </div>
 
