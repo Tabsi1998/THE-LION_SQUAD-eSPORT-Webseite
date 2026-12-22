@@ -73,7 +73,8 @@ describe("Linien aus den echten Quellen", () => {
     render(<BracketTree data={doubleElimination(8)} layout="tree" />);
     const heads = document.querySelectorAll("[data-section-head]");
     expect(heads.length).toBe(3);
-    for (const head of heads) expect(head.style.maxWidth).toBe("232px");
+    // Breitbild (#1247): die Breite kommt aus einer CSS-Variable, ohne sie sind es 232 px.
+    for (const head of heads) expect(head.style.maxWidth).toBe("var(--tls-bracket-col, 232px)");
   });
 
   it("andere Namen für das Loser Bracket (lower_bracket) zählen wie „LB“", () => {

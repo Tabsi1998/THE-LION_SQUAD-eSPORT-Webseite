@@ -170,11 +170,11 @@ function CountUp({ value, run = false, delay = 0 }) {
 
 /** Bild oder Kürzel (#833) - gestrichelt nur für freie Plätze. */
 function SlotAvatar({ avatar, label, empty }) {
-  if (avatar) return <img src={resolveMediaUrl(avatar)} alt="" className="w-5 h-5 rounded-sm object-cover shrink-0" />;
+  if (avatar) return <img src={resolveMediaUrl(avatar)} alt="" className="tls-bracket-avatar w-5 h-5 rounded-sm object-cover shrink-0" />;
   const short = empty ? "" : initials(label);
-  if (!short) return <span className="w-5 h-5 rounded-sm border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
+  if (!short) return <span className="tls-bracket-avatar w-5 h-5 rounded-sm border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
   return (
-    <span className="w-5 h-5 rounded-sm border border-white/10 bg-white/[0.05] tls-type-small font-bold text-white/65 flex items-center justify-center shrink-0" aria-hidden="true" data-testid="bracket-initials">
+    <span className="tls-bracket-avatar w-5 h-5 rounded-sm border border-white/10 bg-white/[0.05] tls-type-small font-bold text-white/65 flex items-center justify-center shrink-0" aria-hidden="true" data-testid="bracket-initials">
       {short}
     </span>
   );
