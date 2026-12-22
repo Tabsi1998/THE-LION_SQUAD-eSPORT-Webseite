@@ -87,6 +87,22 @@ async def test_shipment_sent_moves_to_shipped_and_keeps_only_safe_tracking(db):
 
 
 @pytest.mark.asyncio
+async def test_the_account_shows_tracking_link_and_expected_delivery_but_no_canceled_parcel(db):
+    from services import shop_checkout
+
+    await order_in(db, "in_production")
+    shipment = {"id": 77, "carrier": "DHL", "tracking_number": "TEST123",
+                "tracking_url": "https://track.example/TEST123",
+                "estimated_delivery": "2026-12-12"}
+    await deliver(db, event("shipment_sent", shipment=shipment))
+    await deliver(db, event("shipment_canceled", occurred="2026-12-08T11:00:00Z", shipment={"id": 78}))
+    mine = await shop_checkout.own_order(db, {"id": "konto-1"}, "bestellung-1")
+    assert mine["shipments"] == [{"carrier": "DHL", "tracking_number": "TEST123",
+                                  "tracking_url": "https://track.example/TEST123", "estimated_delivery": "2026-12-12"}]
+    assert shop_checkout.public_shipments([{"tracking_url": "javascript:alert(1)"}]) == [{}], "nur https-Links"
+
+
+@pytest.mark.asyncio
 async def test_the_same_message_twice_changes_nothing_the_second_time(db):
     await order_in(db, "confirmed")
     first = await deliver(db, event("shipment_sent"))

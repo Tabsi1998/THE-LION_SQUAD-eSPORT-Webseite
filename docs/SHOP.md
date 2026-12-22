@@ -1944,7 +1944,9 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
   Webhook-Schema von v2 nicht; bei echten Meldungen bleiben sie leer (Beispiele in
   `backend/tests/contracts/printful/webhooks/`). Nie eine Anschrift. Die Kontolöschung entfernt Sendungsnummer und
   Tracking-Link; spätere Meldungen speichern sie dann auch nicht mehr. Fehlt die Kennung, steht die Sendung unter
-  `ohne-kennung`. Die Anzeige im Konto kommt mit den Shop-Seiten (#1712); die Markierung zeigt die Bestellübersicht
+  `ohne-kennung`. Im Konto zeigt die Bestellseite (`/shop/bestellung/<id>`, `shipments` in `own_order`) je nicht
+  stornierter Sendung Versanddienst, Sendungsnummer, den Tracking-Link (nur `https://`) und die voraussichtliche
+  Zustellung – ohne interne Kennung; die Markierung zeigt die Bestellübersicht
   (#1723) als Schnellfilter „angehalten“ bzw. „Prüffall“.
 - **Mehrere Pakete:** „zugestellt“ gilt für die Bestellung erst, wenn jede bekannte Sendung zugestellt ist und Printful
   den Auftrag nicht als `partial` meldet. Printful nennt die Zahl der Pakete vorab nicht: Kommt ein Paket erst nach der

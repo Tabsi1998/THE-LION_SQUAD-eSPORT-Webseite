@@ -41,3 +41,17 @@ test("ohne Rückfrage bleibt der Abschnitt weg", async () => {
   await screen.findByTestId("order-payment");
   expect(screen.queryByTestId("order-queries")).toBeNull();
 });
+
+test("eine Sendung zeigt Versanddienst, Tracking-Link und voraussichtliche Zustellung (#1720)", async () => {
+  show({ ...ORDER, status: "shipped", queries: [], shipments: [{ carrier: "DHL", tracking_number: "TEST123",
+    tracking_url: "https://track.example/TEST123", estimated_delivery: "2026-12-12" }] });
+  expect(await screen.findByTestId("order-shipments")).toHaveTextContent("DHL · TEST123");
+  expect(screen.getByTestId("order-shipment-link-0")).toHaveAttribute("href", "https://track.example/TEST123");
+  expect(screen.getByTestId("order-shipment-eta-0")).toHaveTextContent("12.");
+});
+
+test("ohne Sendung bleibt der Abschnitt weg", async () => {
+  show({ ...ORDER, queries: [], shipments: [] });
+  await screen.findByTestId("order-payment");
+  expect(screen.queryByTestId("order-shipments")).toBeNull();
+});
