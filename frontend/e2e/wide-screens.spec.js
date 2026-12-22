@@ -54,7 +54,9 @@ async function mockApi(page) {
   await page.addInitScript(() => {
     window.localStorage.setItem("tls_cookie_consent_v1", JSON.stringify({ essential: true, external_media: false, analytics: false, meta: false, tiktok: false, saved_at: Date.now(), expires_at: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
   });
-  await page.route("**/api/**", json([]));
+  // Alles andere scheitert wie ohne Backend (wie layout-widths.spec.js) - ein pauschales „[]“ ließe Aufrufe
+  // stolpern, die ein Objekt erwarten.
+  await page.route("**/api/**", (route) => route.abort());
   await page.route("**/api/auth/me", json({}, 401));
   await page.route("**/api/settings/public", json({ club_name: "THE LION SQUAD" }));
   await page.route(`**/api/tournaments/${data.tournament.slug}`, json(data.tournament));
