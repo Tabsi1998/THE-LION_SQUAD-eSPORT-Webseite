@@ -41,7 +41,7 @@ selbst gehostet, Website und Android-App „LionsAPP“ haben dieselben Funktion
 | Dienstplan, Strichliste | Stufe 1–2 bzw. Stufe 1 **fertig**, Stufe 3–4 bzw. 2 **offen**. |
 | Löwen-Rang neu (#2755) | **Geplant:** Demo abgenommen, Bau nach den Erfolgen. |
 | Start/Profil/Einstellungen (#2753) | **Geplant**, baut auf #2755 auf. |
-| Markenlinie auf der Website (#2784) | **Bestandsaufnahme fertig** ([Markenlinie](entwicklung/markenlinie.md)). Grund bleibt #0A0A0A, Gold nur aus Logo- und Werbeflächen, App-Schrift bleibt. Schrift Asap und Türkis-Akzent auf der Website: Freigabe offen. |
+| Markenlinie auf der Website (#2784) | **Bestandsaufnahme fertig** ([Markenlinie](entwicklung/markenlinie.md)). Grund bleibt #0A0A0A, Gold nur aus Logo- und Werbeflächen, App-Schrift bleibt. Offen: Vorher/Nachher-Bilder, Freigabe Schrift Asap und Türkis-Akzent, Gold-Karten (Sponsoren, Events), drei angeschnittene Löwen-Wasserzeichen. |
 | Solo-Ligen (#1629) | **Geparkt.** |
 | Vereinsshop (Printful, Epic #1699) | **Halb fertig:** Teile gemergt (z. B. #2795, #2796), für Besucher unsichtbar. Freigabe erst nach Printful-Konto, Steuer und Rechtstexten (#1700–#1702). Ob der Shop wieder Vorrang hat: unsicher. |
 | iOS-App | **Geplant für 2027** (#2647). |
@@ -480,7 +480,7 @@ ausgegeben.
    #2636). Stand: unsicher, im Verlauf prüfen.
 4. **Löwen-Rang neu (#2755)**, danach **Start/Profil/Einstellungen (#2753)**.
 5. **Markenlinie auf der Website (#2784):**
-   1. Bestandsaufnahme: fertig ([Markenlinie](entwicklung/markenlinie.md)), Vorher/Nachher kommt mit jedem Umbau-PR.
+   1. Bestandsaufnahme: fertig ([Markenlinie](entwicklung/markenlinie.md)), Vorher/Nachher-Bilder für die offenen Fragen fehlen noch.
    2. Freigabe durch den Betreiber: Grund bleibt, Gold nur aus Logo/Werbung, App-Schrift bleibt. Offen: Asap und
       Türkis-Akzent auf der Website.
    3. Umstellung nach Freigabe: Asap für Web und Verwaltung, dann TV, dann Teilen-Bilder.

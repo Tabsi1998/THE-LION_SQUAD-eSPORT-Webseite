@@ -9,11 +9,13 @@ Stand: `main` vom 22.12.2026, aus dem Code gezählt (ohne Tests). „Treffer/Dat
 
 ## Entscheidungen
 
+Jede Entscheidung ist mit ihrem Kommentar im Issue verlinkt.
+
 | Datum | Frage | Entscheidung |
 | --- | --- | --- |
-| 07.12.2026 | Gold ganz raus oder nur aus Markenflächen? | **Nur aus Logo- und Werbeflächen.** Für Verein und Mitglied bleibt Gold (Datums-Kachel #1318, Platzhalter-Krone #1319). |
-| 07.12.2026 | Schrift auch in der App? | **Nein.** Die App behält die Schrift des Handys, bekommt aber den dunklen Grund. |
-| 17.12.2026 | Grund #16191D auf der Website? | **Variante A: bleibt wie heute** (#0A0A0A, Karten #121214). Anthrazit wird nicht umgesetzt. |
+| [07.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7490469758) | Gold ganz raus oder nur aus Markenflächen? | **Nur aus Logo- und Werbeflächen.** Für Verein und Mitglied bleibt Gold (Datums-Kachel #1318, Platzhalter-Krone #1319). |
+| [07.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7490469758) | Schrift auch in der App? | **Nein.** Die App behält die Schrift des Handys, bekommt aber den dunklen Grund. |
+| [17.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7820230447) | Grund #16191D auf der Website? | **Variante A: bleibt wie heute** (#0A0A0A, Karten #121214). Anthrazit wird nicht umgesetzt. |
 | offen | Schrift Asap auf der Website | „separat“ – noch keine Freigabe. |
 | offen | Türkis nur als Akzent | „separat“ – noch keine Freigabe. |
 
@@ -53,7 +55,8 @@ Flächen-Regel aus dem [Design-System](design-system.md).
 
 | Bereich | Heute | Bedeutung | Nach der Entscheidung vom 07.12. |
 | --- | --- | --- | --- |
-| Logo (`Logo.jsx`, `SmartLogo.jsx`, `LogoSurfaces.jsx`, `LionArt.jsx`, `BrandingHead.jsx`) | kein Gold | – | erfüllt |
+| Logo (`Logo.jsx`, `LogoSurfaces.jsx`, `LionArt.jsx`, `BrandingHead.jsx`) | kein Gold | – | erfüllt |
+| Löwe auf dem Mitgliedsausweis (`.tls-member-card__logo`) | gold gefärbt | Mitglied | offen (siehe unten) |
 | Druck: Flyer, Plakat, Aufsteller (`print_layouts.py`, `print_kit.py`) | kein Gold | – | erfüllt |
 | Discord-Stil (`discord_style.py`) | Gold für Sieg, Ergebnis, Preis | Ehre | bleibt |
 | Web: Rolle `honor` | 521/114, dazu #FFD700 direkt 79/23 | Platz 1, Pokal, Mitgliedschaft (#1305) | bleibt |
@@ -62,20 +65,65 @@ Flächen-Regel aus dem [Design-System](design-system.md).
 | Teilen-Bilder, Liga-Banner (`share_image.py`, `league_rank_banner.py`) | Gold nur für Platz 1 | Ehre | bleibt |
 | PDF-Urkunden (`pdf_style.py`, `GOLD_HEX`) | Gold für Platz 1 und Rang-Rahmen | Ehre | bleibt |
 
-**Offen, braucht ein Ja vom Betreiber:** Auf der Sponsorenseite (`SponsorsPage.jsx`, `PartnersPage.jsx`) und bei den
-„Ansprechpartnern“ auf der Startseite (`HomePage.jsx`) leuchten Karten golden (`tls-card--gold`, `tierColor.gold`).
-Bei den Sponsoren ist Gold der Name eines Pakets, bei den Ansprechpartnern steht es für den Verein. Ob das als
-„Werbefläche“ gilt, entscheidet der Betreiber. Vorschlag: Sponsor-Paket „Gold“ behält seinen Ton (es ist das Paket),
-die übrigen Karten der Sponsorenseite bekommen das Türkis als Kante statt Gold.
+**Offen, braucht ein Ja vom Betreiber:** Karten mit goldener Kante (`tls-card--gold`) gibt es an vier Stellen:
+
+| Datei | Wo | Bedeutung heute |
+| --- | --- | --- |
+| `pages/public/SponsorsPage.jsx` (2×) | Sponsorenseite, Paket-Karten und Liste | Gold ist der Name eines Pakets (`tierColor.gold`) |
+| `pages/public/PartnersPage.jsx` | Partnerseite, Verweis auf die Sponsoren | Werbung |
+| `pages/public/HomePage.jsx` | Startseite, „Ansprechpartner“ | steht für den Verein |
+| `pages/public/EventsPage.jsx` | Event-Übersicht, **jede Karte außer Fast Lap** | keine eigene Bedeutung |
+
+Dazu der Mitgliedsausweis: `.tls-member-card__logo` (`index.css`, `MemberCardArt.jsx`) färbt den weißen Löwen per
+Filter golden (#FFD700). Das ist der Löwe selbst, also eine Logo-Fläche. Ob Sponsoren- und Partnerseite als „Werbefläche“ gelten, entscheidet der Betreiber. Vorschlag: Sponsor-Paket „Gold“ behält seinen Ton (es ist das Paket),
+die übrigen Karten der Sponsorenseite bekommen das Türkis als Kante statt Gold. Die Event-Karten tragen
+Gold ohne Bedeutung und verstoßen damit gegen „Jede Farbe hat eine Aufgabe“ (#1305): Vorschlag neutrale Kante. Der
+Löwe auf dem Ausweis wird weiß wie im Logo; Gold kann als Rahmen des Ausweises bleiben (Mitglied).
+
+## Löwe und Logo
+
+Markenlinie: offizieller Löwe in Weiß, **immer vollständig, nie angeschnitten**; als Logo das **Quer-Logo** (Löwe
+weiß, Wortmarke türkis).
+
+| Stelle | Heute | Markenlinie |
+| --- | --- | --- |
+| Kopfzeile, Fußzeile (`Logo.jsx`, `TLS_WORDMARK`) | Quer-Logo `tls-wordmark.png`: weißer Löwe, Wortmarke #23AAE1 | erfüllt. Im Admin austauschbar (`logo_url`) – dort muss das offizielle Logo liegen |
+| Kopfzeile 1024–1439 px, TV-Kopf (`TvParts.jsx`), Startseite (`MascotBadge`) | Löwe allein, vollständig | erfüllt |
+| Leere Seiten, Fehler (`LionArt.jsx`) | nachgezeichneter Löwe, vollständig; Zeichen daneben stellen ihn frei (Maske) | erfüllt – ist Bildsprache, kein Logo |
+| Team-Seite ohne Banner (`team/TeamHeader.jsx`) | Löwe als Wasserzeichen, 190 % hoch, rechts über den Rand: **angeschnitten** | verstößt |
+| Vorstand-Porträt ohne Foto (`.tls-portrait--club::before`, `BoardPortrait.jsx`) | Wasserzeichen rechts/oben über den Rand, rund noch stärker: **angeschnitten** | verstößt |
+| Mitgliedsausweis (`.tls-member-card::before`) | Wasserzeichen rechts oben über den Rand: **angeschnitten** | verstößt |
+| Mitgliedsausweis (`.tls-member-card__logo`) | Löwe vollständig, aber **gold** | verstößt (siehe Gold) |
+
+Vorschlag: Die drei Wasserzeichen so verkleinern, dass der Löwe ganz im Feld bleibt (gleiche Deckkraft), oder sie
+weglassen. Das ist klein und kann in den ersten Umbau-PR.
 
 ## Türkis nur als Akzent
 
 Die Vereinsfarbe #23AAE1 steht seit #2729 überall richtig. Große Türkisflächen gibt es nur bei den Hauptknöpfen
 (`tls-btn--primary`, App `buttons.primary`). Ob die Knöpfe bleiben dürfen, ist Teil der offenen Freigabe.
 
+## Vorher/Nachher-Bilder
+
+**Noch offen.** Das Issue verlangt Bilder, bevor der Betreiber entscheidet. Sie sind nicht Teil dieses Stands. Für
+die offenen Fragen braucht es je ein Paar (heute / Vorschlag), als Kommentar im Issue:
+
+| Frage | Seiten | So entsteht das Bild |
+| --- | --- | --- |
+| Asap auf der Website | Startseite (Bühne), Turnier-Detail, eine TV-Folie | Asap probeweise in `--tls-font-stage`/`--tls-font-text`, [Bildvergleich](bildvergleich.md) |
+| Türkis-Knöpfe | Startseite, Anmeldung | `tls-btn--primary` als Kontur statt Fläche |
+| Gold-Karten | Sponsoren, Events, Startseite „Ansprechpartner“ | `tls-card--gold` weg bzw. türkise Kante |
+| Löwe | Team ohne Banner, Vorstand ohne Foto, Ausweis | Wasserzeichen verkleinert, Ausweis-Löwe weiß |
+
+Vorlage für den Kommentar: je Frage eine Zeile „Heute | Vorschlag“ mit beiden Bildern, darunter die Frage mit
+„Ja / Nein / anders: …“ zum Ankreuzen. Ohne Mitgliedsnamen in den Bildern (Testdaten aus dem Bildvergleich).
+
 ## Nächste Schritte
 
-1. Betreiber gibt Schrift Asap und Türkis-Akzent auf der Website frei (oder nicht) und sagt, ob die Sponsorenseite
-   als Werbefläche gilt.
-2. Danach je Bereich ein PR mit Vorher/Nachher aus dem Bildvergleich, Release-Zeile und Handbuch:
-   Schrift Web und Verwaltung, dann TV, dann Teilen-Bilder.
+1. Bilder wie oben als Kommentar ins Issue.
+2. Betreiber gibt Schrift Asap und Türkis-Akzent auf der Website frei (oder nicht) und sagt, ob Sponsoren- und
+   Partnerseite als Werbefläche gelten, was mit den Event-Karten und dem Ausweis-Löwen passiert.
+3. Danach je Bereich ein PR mit Vorher/Nachher aus dem Bildvergleich, Release-Zeile und Handbuch:
+   Schrift Web und Verwaltung (mit den Löwen-Wasserzeichen), dann TV, dann Teilen-Bilder.
+
+Das Issue bleibt offen, bis umgestellt ist.
