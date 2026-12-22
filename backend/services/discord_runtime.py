@@ -1134,6 +1134,12 @@ class BotRunner:
             servers[guild_id] = result
             if row is not None:
                 await discord_roles.record(db, guild_id, result)
+        # Spiel-Ränge fürs Profil (#2243): aus den Rangrollen derselben Server, nur verknüpfte Konten.
+        from services import discord_game_ranks
+        try:
+            await discord_game_ranks.sync_profiles(db, [guilds[guild_id] for guild_id, _row in targets], links)
+        except Exception:  # noqa: BLE001 - die Profil-Ränge dürfen den Rollenabgleich nicht aufhalten
+            logger.warning("[discord-bot] Spiel-Ränge fürs Profil nicht abgeglichen", exc_info=True)
         main = servers[targets[0][0]]
         changes = sum(result["changes"] for result in servers.values())
         errors = sum(result["errors"] for result in servers.values())

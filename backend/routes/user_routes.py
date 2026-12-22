@@ -758,6 +758,11 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
     # Die verknüpften Konten mit offizieller Adresse - nur die Plattformen, deren Feld sichtbar ist.
     from services.platform_links import linked_accounts
     base["linked_accounts"] = await linked_accounts(db, u["id"], base["verified_platforms"])
+    # Spiel-Ränge aus den Rangfragen (#2243): aus den Discord-Rollen des verknüpften Kontos - nur wo Discord sichtbar ist.
+    from services.discord_game_ranks import LINK_FIELD as GAME_RANKS_FIELD, profile_ranks
+    discord_link = await db.platform_links.find_one({"user_id": u["id"], "platform": "discord"}, {"_id": 0, GAME_RANKS_FIELD: 1}) \
+        if "discord" in base["verified_platforms"] else None
+    base["game_ranks"] = profile_ranks(discord_link)
     # Vereinsprofil (#1267): nur ein Hinweis „Vereinsmitglied · Funktion“ mit Link - Adresse und öffentliche Funktion des
     # verbundenen, aktiven Vereinsprofils. Kein Zusammenführen, nichts Privates aus der Vereinsakte.
     # Nur bei aktiver Mitgliedschaft (Review #1267): ein noch aktives redaktionelles Profil nach dem Austritt zeigt nichts.

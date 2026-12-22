@@ -312,9 +312,16 @@ def wire(runner, client, tree, view: dict, db) -> None:
     async def on_member_update(before, after):
         # Spiel-Ränge aus den Rangfragen (#2243): ein höherer Rang wird eine kurze Meldung in Community dieses Servers.
         from services import discord_game_ranks
+        before_names = [role.name for role in before.roles]
+        after_names = [role.name for role in after.roles]
+        if not after.bot and discord_game_ranks.picks(before_names) != discord_game_ranks.picks(after_names):
+            try:  # Profil auf der Website: die Ränge gleich an der Verknüpfung nachziehen
+                await discord_game_ranks.remember_member(db, str(after.guild.id), str(after.id), after_names, getattr(after.guild, "emojis", None))
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[discord-bot] Spiel-Rang fürs Profil: %s", type(exc).__name__)
         try:
             sent = await discord_game_ranks.handle(db, str(after.guild.id), str(after.id), getattr(after, "display_name", "") or "",
-                                                   [role.name for role in before.roles], [role.name for role in after.roles],
+                                                   before_names, after_names,
                                                    [emoji.name for emoji in getattr(after.guild, "emojis", None) or []
                                                     if getattr(emoji, "available", True)],
                                                    is_bot=bool(after.bot))

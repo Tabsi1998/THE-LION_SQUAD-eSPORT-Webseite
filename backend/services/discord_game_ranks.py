@@ -229,3 +229,94 @@ async def handle(db, guild_id: str, member_id: str, display_name: str, before_ro
             mem.said(str(guild_id), str(member_id), pick.game.code, pick.index)
         results.append({"game": pick.game.code, "rank": pick.rank, **result})
     return results
+
+
+# --- Profil auf der Website (#2243 Teil 2) -------------------------------------------------------------------------
+# Die gewählten Spiel-Ränge stehen an der Discord-Verknüpfung (``platform_links.game_ranks``, je Server eine Liste).
+# Gleichgezogen im Rollenabgleich (``BotRunner.sync_roles``, alle zehn Minuten) und sofort beim Rollenwechsel - wie die
+# Vereinsrollen nur für verknüpfte Konten. Trennt jemand die Verknüpfung, fällt der Eintrag samt Rängen weg.
+# Das Emblem ist das Rang-Emoji des Servers (128 px, bei den obersten zwei Rängen das animierte GIF) - fehlt es, steht
+# der Rang ohne Bild da.
+LINK_FIELD = "game_ranks"
+EMOJI_CDN = "https://cdn.discordapp.com/emojis/"
+_ORDER = list(GAMES)
+
+
+def emblem_url(emoji) -> str:
+    """Adresse des Emoji-Bilds bei Discord - GIF für animierte, sonst PNG, immer 128 px."""
+    emoji_id = str(getattr(emoji, "id", "") or "")
+    if not emoji_id.isdigit():
+        return ""
+    return f"{EMOJI_CDN}{emoji_id}.{'gif' if getattr(emoji, 'animated', False) else 'png'}?size=128"
+
+
+def profile_entries(role_names, emojis) -> list[dict]:
+    """Die Spiel-Ränge einer Person auf einem Server - je Spiel der höchste, mit Emblem, wenn der Server das Emoji hat."""
+    by_name: dict[str, object] = {}
+    for emoji in emojis or ():
+        name = getattr(emoji, "name", None)
+        if name and getattr(emoji, "available", True):
+            by_name.setdefault(str(name), emoji)
+    out = []
+    for code, pick in sorted(picks(role_names).items(), key=lambda item: _ORDER.index(item[0].casefold())):
+        name = emoji_name(pick, list(by_name))
+        out.append({"code": code, "game": pick.game.name, "rank": pick.rank, "index": pick.index, "top": pick.top,
+                    "emblem_url": emblem_url(by_name.get(name)) if name else ""})
+    return out
+
+
+def profile_ranks(link: dict | None) -> list[dict]:
+    """Für das Profil: je Spiel der höchste Rang über alle Server, in fester Reihenfolge der Spiele."""
+    best: dict[str, dict] = {}
+    for entries in ((link or {}).get(LINK_FIELD) or {}).values():
+        for entry in entries or ():
+            code = str((entry or {}).get("code") or "")
+            if code.casefold() not in GAMES:
+                continue
+            if code not in best or int(entry.get("index") or 0) > int(best[code].get("index") or 0):
+                best[code] = entry
+    out = []
+    for code in sorted(best, key=lambda value: _ORDER.index(value.casefold())):
+        entry = best[code]
+        url = str(entry.get("emblem_url") or "")
+        out.append({"code": code, "game": str(entry.get("game") or ""), "rank": str(entry.get("rank") or ""), "top": bool(entry.get("top")),
+                    "emblem_url": url if url.startswith(EMOJI_CDN) else ""})
+    return out
+
+
+async def remember_member(db, guild_id: str, discord_id: str, role_names, emojis) -> bool:
+    """Nach einem Rollenwechsel: die Ränge dieses Servers an der Verknüpfung - ohne Verknüpfung passiert nichts."""
+    entries = profile_entries(role_names, emojis)
+    result = await db.platform_links.update_one({"platform": "discord", "external_id": str(discord_id)},
+                                                {"$set": {f"{LINK_FIELD}.{guild_id}": entries}})
+    return bool(getattr(result, "matched_count", 0))
+
+
+async def sync_profiles(db, guilds, links: dict[str, str]) -> int:
+    """Rollenabgleich: für jede verknüpfte Person die Ränge auf diesen Servern. Ist die Mitgliederliste eines Servers
+    vollständig, zählt „nicht dort“ als „keine Ränge“; sonst bleibt der bisherige Stand dieses Servers. Server, die nicht
+    mehr dabei sind, fallen weg. Geschrieben wird nur, was sich geändert hat - die Zahl der Änderungen kommt zurück."""
+    if not links:
+        return 0
+    rows = await db.platform_links.find({"platform": "discord", "external_id": {"$in": list(links)}},
+                                        {"_id": 0, "external_id": 1, LINK_FIELD: 1}).to_list(len(links) + 10)
+    known = {str(row.get("external_id")): row.get(LINK_FIELD) or {} for row in rows}
+    changed = 0
+    for discord_id in links:
+        before = known.get(discord_id, {})
+        after: dict[str, list] = {}
+        for guild in guilds:
+            guild_id = str(guild.id)
+            member = guild.get_member(int(discord_id)) if discord_id.isdigit() else None
+            if member is not None:
+                entries = profile_entries([role.name for role in member.roles], getattr(guild, "emojis", None))
+            elif getattr(guild, "chunked", False):
+                entries = []
+            else:
+                entries = before.get(guild_id) or []
+            if entries:
+                after[guild_id] = entries
+        if after != before:
+            await db.platform_links.update_one({"platform": "discord", "external_id": discord_id}, {"$set": {LINK_FIELD: after}})
+            changed += 1
+    return changed
