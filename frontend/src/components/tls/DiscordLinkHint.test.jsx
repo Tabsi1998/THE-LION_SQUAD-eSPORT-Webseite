@@ -52,3 +52,16 @@ test("Wegklicken merkt der Server und nimmt die Karte weg", async () => {
   expect(screen.queryByTestId("discord-link-hint")).toBeNull();
   expect(apiMock.post).toHaveBeenCalledWith("/me/discord-link-hint/close");
 });
+
+test("eben verknüpft: einmal die Bestätigung, was jetzt im Discord passiert", async () => {
+  apiMock.get.mockResolvedValue({ data: { show: false, confirm: true } });
+  apiMock.post.mockResolvedValue({ data: { show: false } });
+  renderHint();
+  const confirm = await screen.findByTestId("discord-link-confirm");
+  expect(confirm).toHaveTextContent("Discord ist verknüpft");
+  expect(confirm).toHaveTextContent("Rang-Rolle");
+  expect(screen.queryByTestId("discord-link-hint")).toBeNull();
+  await userEvent.click(screen.getByTestId("discord-link-confirm-close"));
+  expect(screen.queryByTestId("discord-link-confirm")).toBeNull();
+  expect(apiMock.post).toHaveBeenCalledWith("/me/discord-link-hint/close");
+});
