@@ -13,3 +13,12 @@ export function sponsorHref(sponsor, source) {
   const where = SPONSOR_SOURCES.includes(source) ? source : "other";
   return `${API}/sponsors/${encodeURIComponent(id)}/besuch?quelle=${encodeURIComponent(where)}`;
 }
+
+/** Link für einen QR-Code des Sponsors (#1955) - Flyer, Banner vor Ort, TV: ein Scan zählt unter „QR-Code“. Immer eine
+ * volle Adresse, damit sie in jedem QR-Werkzeug funktioniert; ohne Kennung oder Website gibt es keinen. */
+export function sponsorQrLink(sponsor, origin = typeof window !== "undefined" ? window.location.origin : "") {
+  if (!String(sponsor?.id || "").trim()) return undefined;
+  const href = sponsorHref(sponsor, "qr");
+  if (!href) return undefined;
+  return href.startsWith("/") ? `${String(origin || "").replace(/\/+$/, "")}${href}` : href;
+}

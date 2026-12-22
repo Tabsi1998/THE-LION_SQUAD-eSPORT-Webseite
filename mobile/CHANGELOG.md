@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Mobile: Info → Sponsoren und Event-Sponsoren: Ein Tipp auf ein Sponsor-Logo öffnet die Website des Sponsors über die zählende Weiterleitung der Website – gezählt wird nur ein Tageszähler „LionsAPP“ je Sponsor, ohne IP und ohne Kennung. So sieht der Verein, wie oft Sponsoren aus der App besucht werden. (#1955)
+
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)

@@ -384,11 +384,15 @@ stehen unter **Partner** (3.7). Je Sponsor ein Blatt (**Sponsor bearbeiten**):
 - Die Bild-Wartung (**Bilder prüfen**, **Adressen reparieren**, **Fehlende leeren**, **Externe Bilder lokal speichern**) gilt für alle
   Bilder der Website und steht unter **Admin → System → Status**.
 - Auf der Kommandozentrale erinnert „Sponsoring läuft aus“ 30 Tage vorher.
-- **Klicks zählen** (#1955): Ein Klick auf ein Sponsor-Logo (Startseite, Fußzeile, Sponsorenseite, Event-Seite, TV) läuft über
+- **Klicks zählen** (#1955): Ein Klick auf ein Sponsor-Logo (Startseite, Fußzeile, Sponsorenseite, Event-Seite, TV, LionsAPP) läuft über
   eine kurze Weiterleitung der Website (`/api/sponsors/<id>/besuch`), die nur einen Tageszähler je Sponsor und Stelle erhöht – keine
   IP, kein Cookie, keine Kennung. Auch nginx und der Server schreiben diese Weiterleitung nicht ins Zugriffsprotokoll. Bots und
   Browser mit „Do Not Track“ bzw. „Global Privacy Control“ zählen nicht. Ohne Link beim Sponsor gibt es keinen Klick. Die Zahlen
   stehen im Sponsoring-Bericht unter **Reichweite in Zahlen** (siehe unten).
+- **QR-Codes** (#1955): Auf jeder Sponsor-Karte steht der **Link für QR-Codes**. Macht daraus mit einem beliebigen QR-Werkzeug
+  den Code für Flyer, Banner vor Ort oder den TV – jeder Scan zählt dann unter „QR-Code“, getrennt von den Klicks auf der Website
+  und in der App („LionsAPP“). Der Link führt immer auf die beim Sponsor hinterlegte Website; ändert sich die, braucht es keinen
+  neuen Code.
 - **Sichtbarkeit zählen** (#1955): Auf der Sponsorenseite und auf Event-Seiten zählt ein Logo einmal je Seitenaufruf, wenn es
   mindestens zur Hälfte im Bild ist – nur als Tagessumme je Sponsor und Stelle, ohne IP und Cookie; Bots und „Do Not Track“ bzw.
   „Global Privacy Control“ zählen nicht. Das Laufband (Startseite, Fußzeile) zählt bewusst nicht: Dort wechseln die Logos zu
