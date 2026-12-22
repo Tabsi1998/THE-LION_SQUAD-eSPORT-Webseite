@@ -362,6 +362,7 @@ async def test_discord_callback_fills_and_verifies_the_field_once_per_account(fl
 
     user = await flow.db.users.find_one({"id": paula["id"]}, {"_id": 0})
     assert user["discord_name"] == "paula" and user["discord_id"] == "123456789012345678" and user["platform_verified"] == {"discord": True}
+    assert user["discord_link_confirm_pending"] is True, "einmal die Bestätigung in Mein Bereich (#2240)"
     link = await flow.db.platform_links.find_one({"user_id": paula["id"]}, {"_id": 0})
     assert link["platform"] == "discord" and link["external_id"] == "123456789012345678" and link["display_name"] == "Paula B."
     flow.act_as(paula)
