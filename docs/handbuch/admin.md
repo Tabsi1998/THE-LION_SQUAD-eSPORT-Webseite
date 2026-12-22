@@ -106,7 +106,7 @@ die Zwei-Faktor-Anmeldung bestätigt ist (Moderation ausgenommen).
 
 | Gruppe | Einträge (Bereich) |
 | --- | --- |
-| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) · Vereinsjahr (Vereinsverwaltung, Redaktion) |
+| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) · Vereinsjahr (Vereinsverwaltung, Redaktion) · Vorstands-Dashboard (Vereinsverwaltung) |
 | **Verein** | Vereinsdaten (Vereinsverwaltung: Stammdaten und Kontakt; System: auch Rechtstexte) · Über uns, Sponsoren, Partner, Referenzen, Serien (Redaktion) · Vorstand, Kontakt-Inbox (Vereinsverwaltung) |
 | **Mitglieder** | Mitglieder (mit dem Reiter Öffentliche Profile), Bewerbungen, Mitgliedervorteile, Dokumente, Einlass (Versammlung), Alle Benutzer (Vereinsverwaltung) · Dolibarr (Vereinsverwaltung, System) |
 | **Finanzen** | Finanzübersicht (Finanzen) |
@@ -488,6 +488,34 @@ Gut zu wissen:
 - **Helfer:** gezählt werden veröffentlichte Schichten bei Events des Jahres und wie viele Personen sie hatten – nie Namen.
 - **Top-Inhalte** und **Liga-Aufstiege** fehlen: Diese Zahlen sammelt die Website (noch) nicht. **Ehrungen** (Verdienstnadel,
   Jubiläum) stehen in Dolibarr, die Website kennt nur die freigegebenen – darum zählt der Rückblick nur die Ehrenmitglieder.
+
+### 3.14 Vorstands-Dashboard und Jahresbericht
+
+**Wo:** Admin → Übersicht → **Vorstands-Dashboard**. Nur mit dem Bereich Vereinsverwaltung – den hat jeder mit einem
+aktiven Vorstandsposten von selbst. Redaktion, Finanzen allein oder System reichen nicht.
+
+Die Entwicklung des Vereins auf einen Blick, über die letzten fünf Jahre. **Nur Summen, keine Personen.** Die Zahlen
+rechnet jeder Abruf neu, gespeichert wird nichts.
+
+- **Mitglieder** am Jahresende, **neue** und **ausgetretene** (Ende der Mitgliedschaft aus Dolibarr).
+- **Aktiv dabei:** Mitglieder mit mindestens einem Check-in bei einem Event, einer Turnier-Anmeldung oder einem
+  geleisteten Dienst im Jahr.
+- **Event-Besuche** (Check-ins samt Begleitung) und **Turnier-Teilnahmen** (gültige Anmeldungen, ohne Liga). Gezählt
+  werden alle stattgefundenen Events, auch die nur für Mitglieder.
+- **Helferstunden:** die als „geleistet“ erfassten Minuten am Dienstplan.
+- **Einnahmen und Ausgaben** aus den Bankkonten in Dolibarr, ohne Umbuchungen (siehe `docs/DOLIBARR.md`).
+
+Die Zahlen zählen beim ersten Anzeigen einmal hoch, die Kurven zeichnen sich nach; mit „Bewegung reduzieren“ am Gerät
+steht alles sofort. Unter den Kurven steht derselbe Verlauf als Tabelle.
+
+**Jahresbericht als PDF** lädt den Bericht des gewählten Jahres – für Hauptversammlung, Gemeinde und Förderanträge.
+Rechts steht die erste Seite als Vorschau.
+
+Gut zu wissen:
+
+- Ehemalige Mitglieder **ohne bekanntes Austrittsdatum** fehlen im Verlauf; ihre Zahl steht unter der Tabelle und im PDF.
+- Fehlen Einnahmen und Ausgaben, steht der Grund da (Dolibarr nicht verbunden, Recht „Bankkonten einsehen“ fehlt …).
+- Das **Vereinsjahr** (3.13) bleibt der Rückblick für Beamer und öffentliche Seite; der Jahresbericht ist intern.
 
 ## 4. Wenn etwas nicht klappt
 

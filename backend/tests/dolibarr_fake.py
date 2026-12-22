@@ -240,6 +240,9 @@ class FakeDolibarr:
                                            "iban": "AT61 1904 3002 3457 3201", "bic": "TESTAT21XXX", "currency_code": "EUR", "clos": "0"}]
         self.bank_readable = True
         self.bank_unauthorized = False
+        # Kontobewegungen (#1694) je Konto - wie Dolibarr: ``dateo`` als Unix-Sekunden, ``amount`` als Text, ``fk_type``.
+        self.bank_lines: dict[int, list[dict]] = {}
+        self.bank_line_filters: list[str] = []
         # Vereinsdaten und Vorstand (#326) - Testwerte, keine echten Personen.
         self.organization = {
             "name": "Testverein Löwen", "register": {"kind": "ZVR", "number": "123456789"},
@@ -1185,6 +1188,18 @@ class FakeDolibarr:
             return httpx.Response(200, json=self.payment_terms)
         if path == "/setup/dictionary/payment_types" and method == "GET":
             return httpx.Response(200, json=self.payment_types)
+        match = re.fullmatch(r"/bankaccounts/(\d+)/lines", path)
+        if match and method == "GET":
+            if not self.bank_readable:
+                return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
+            filters = str(params.get("sqlfilters") or "")
+            self.bank_line_filters.append(filters)
+            bounds = re.findall(r"t\.dateo:(>=|<=):'(\d{4}-\d{2}-\d{2})'", filters)
+            low = next((day for op, day in bounds if op == ">="), "0000-00-00")
+            high = next((day for op, day in bounds if op == "<="), "9999-99-99")
+            rows = [row for row in self.bank_lines.get(int(match.group(1)), [])
+                    if low <= datetime.fromtimestamp(int(row["dateo"]), tz=timezone.utc).date().isoformat() <= high]
+            return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "No line"}})
         match = re.fullmatch(r"/bankaccounts/(\d+)", path)
         if match and method == "GET":
             # Ein Konto (#1244) - dasselbe Recht wie die Liste („Bankkonten einsehen“). Manche Installationen antworten 401.

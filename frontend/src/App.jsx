@@ -304,6 +304,7 @@ const AdminFeedbackPage = lazyPage(() => import("@/pages/admin/AdminFeedbackPage
 const AdminStatsPage = lazyPage(() => import("@/pages/admin/AdminStatsPage"));
 const AdminMediadatenPage = lazyPage(() => import("@/pages/admin/AdminMediadatenPage"));
 const AdminClubYearPage = lazyPage(() => import("@/pages/admin/AdminClubYearPage"));
+const AdminBoardDashboardPage = lazyPage(() => import("@/pages/admin/AdminBoardDashboardPage"));
 const ClubYearBeamerPage = lazyPage(() => import("@/pages/display/ClubYearBeamerPage"));
 const AdminPenaltiesPage = lazyPage(() => import("@/pages/admin/AdminPenaltiesPage"));
 const AdminTeamsPage = lazyPage(() => import("@/pages/admin/AdminTeamsPage"));
@@ -621,6 +622,7 @@ function App() {
           <Route path="/admin/mediadaten" element={<ProtectedRoute requireArea={["club", "content"]}><AdminMediadatenPage /></ProtectedRoute>} />
           <Route path="/admin/vereinsjahr" element={<ProtectedRoute requireArea={["club", "content"]}><AdminClubYearPage /></ProtectedRoute>} />
           <Route path="/admin/vereinsjahr/beamer" element={<ProtectedRoute requireArea={["club", "content"]}><ClubYearBeamerPage /></ProtectedRoute>} />
+          <Route path="/admin/vorstand-dashboard" element={<ProtectedRoute requireArea={["club"]}><AdminBoardDashboardPage /></ProtectedRoute>} />
           <Route path="/admin/penalties" element={<ProtectedRoute requireArea="tournaments"><AdminPenaltiesPage /></ProtectedRoute>} />
           <Route path="/admin/teams" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminTeamsPage /></ProtectedRoute>} />
           <Route path="/admin/contact" element={<ProtectedRoute requireArea="club"><AdminContactPage /></ProtectedRoute>} />

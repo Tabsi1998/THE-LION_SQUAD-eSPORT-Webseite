@@ -3094,6 +3094,18 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   to { stroke-dashoffset: 0; }
 }
 
+/* Vorstands-Dashboard (#1694): die Kurve zeichnet sich einmal nach - ein Vorhang über ihr geht von links auf, nur über
+   transform. Mit „Bewegung reduzieren“ ist die Dauer fast null und die Kurve steht sofort. */
+.tls-trend-reveal {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: tls-trend-reveal calc(var(--tls-motion-slow) * 2) var(--tls-ease) both;
+}
+@keyframes tls-trend-reveal {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 /* Sieger: trifft ein Ergebnis ein, läuft einmal ein goldener Schimmer über die Zeile. Kein Konfetti. */
 .tls-winner-sweep {
   position: relative;

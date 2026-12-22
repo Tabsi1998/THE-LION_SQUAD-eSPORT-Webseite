@@ -577,6 +577,12 @@ class DolibarrClient:
     async def bank_accounts(self) -> list[dict] | None:
         return await self._rows("/bankaccounts", {"sortfield": "t.rowid", "sortorder": "ASC", "limit": 100})
 
+    async def bank_lines(self, account_id: int, start, end) -> list[dict] | None:
+        """Die Bewegungen eines Bankkontos zwischen zwei Tagen (Vorstands-Dashboard, #1694) - nur lesen, Recht „Bankkonten
+        einsehen“. Die Tage kommen als ``date`` aus der Website, nie aus dem Browser."""
+        filters = f"(t.dateo:>=:'{start.isoformat()}') and (t.dateo:<=:'{end.isoformat()}')"
+        return await self._rows(f"/bankaccounts/{int(account_id)}/lines", {"sqlfilters": filters})
+
     async def bank_account(self, account_id: int) -> dict:
         """Ein Bankkonto mit Kontoinhaber, IBAN und BIC (#1244) - nur lesen, Recht „Bankkonten einsehen“. Ohne
         Wiederholung und mit kurzer Wartezeit: Es hängt an der Rechnungsliste, die soll eine gestörte Antwort nicht aufhalten."""

@@ -763,6 +763,22 @@ Vereinsmodul – dessen Änderungswünsche kennen nur Anschrift, Telefon und E-M
 - **Kein veralteter Stand:** Jede Zeile hat einen Zähler. Der Nachtrag schreibt immer den aktuellen Stand und meldet „steht in
   Dolibarr“ nur, wenn sich währenddessen nichts geändert hat - sonst schreibt er gleich noch einmal.
 
+## Einnahmen und Ausgaben im Vorstands-Dashboard (#1694)
+
+Das **Vorstands-Dashboard** (Admin → Übersicht) und sein **Jahresbericht** zeigen Einnahmen und Ausgaben je Jahr. Die
+Website liest dafür über Dolibarrs eigene REST-API die **Bewegungen aller Bankkonten**
+(`GET /bankaccounts/{id}/lines`, eingeschränkt auf die fünf Jahre des Verlaufs) – nur lesen, nur Summen, keine
+Einzelbuchung verlässt den Server.
+
+- **Einrichten:** Der API-Benutzer der Website braucht in Dolibarr das Recht **„Bankkonten einsehen“** (Benutzer →
+  Rechte → Banken). Dasselbe Recht nutzt schon der Zahlungs-QR-Code.
+- **Gezählt** wird jede Bewegung nach ihrem Buchungstag: Zugang = Einnahme, Abgang = Ausgabe. Der **Eröffnungssaldo**
+  (Art `SOLD`) zählt nicht.
+- **Umbuchungen** zwischen zwei eigenen Konten (am selben Tag derselbe Betrag einmal ab, einmal zu) zählen weder als
+  Einnahme noch als Ausgabe.
+- **Fehlt etwas**, steht der Grund im Dashboard und im PDF: Dolibarr nicht verbunden, Recht fehlt, kein Bankkonto oder
+  Dolibarr antwortet nicht. Die übrigen Zahlen bleiben.
+
 ## Was das Modul heute kann – und worauf gewartet wird
 
 Die Seite *Dolibarr* zeigt es unter *Stand*. Die Website setzt nur voraus, was
