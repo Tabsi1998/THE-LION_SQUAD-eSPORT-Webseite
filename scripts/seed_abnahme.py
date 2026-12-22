@@ -14,6 +14,8 @@ Zwei-Faktor), alles andere über die Routen der App, angemeldet wie im Browser:
   * Praxis 14.10. (Fabian): Vor-Ort-Cup OHNE Stationen, einmal mit Vorschau-Baum, einmal nach dem Check-in mit der alten
     Matchplanung (feste Zeiten, LE vor LC, G/LF/Finale 30 Min.) auf einer Station, die danach gelöscht wurde
   * eine Fast Lap mit Strecke und Zeiten
+  * Vorstands-Dashboard (#1694): ein Seed-Jahr je der letzten drei Jahre - Mitglieder mit Ein- und Austritt, ein
+    vergangenes Event mit Check-ins und geleisteten Diensten (feste Kennungen, beim nächsten Befüllen überschrieben)
   * Weiterkommen in vier Modi (#1590), je vor Ort und live, Turnierleitung eingeteilt: fester Baum (K.-o. 8, Runde 1
     halb gespielt), Auslosung nach der Runde (K.-o. 8, drei von vier Spielen fertig), Show-Auslosung (FFA 16, drei von
     vier Läufen fertig - der vierte macht die Runde fertig), sofort zufällig (K.-o. 8, noch kein Ergebnis)
@@ -265,6 +267,44 @@ async def ensure_accounts(db) -> dict:
     return users
 
 
+async def ensure_board_years(db, users: dict) -> None:
+    """Vorstands-Dashboard (#1694): je eines der letzten drei Jahre ein Seed-Jahr mit erfundenen Werten - Mitglieder mit
+    Beginn im Jahr (eins davon ausgetreten), ein vergangenes Event für Mitglieder mit Check-ins und zwei geleisteten
+    Diensten. Feste Kennungen ``abnahme-vorstand-…``: mehrfach aufrufbar, nichts doppelt."""
+    this_year = now_utc().year
+    # Die hinteren Spieler ab Nummer 9 werden Mitglieder; die ersten acht bleiben Spieler ohne Mitgliedschaft. Manche
+    # Turniere melden alle Spieler an - auch die Mitglieder ab Nummer 9 haben dann Turnier-Teilnahmen.
+    players = users["players"][8:]
+    for back in (2, 1, 0):
+        year = this_year - back
+        start = datetime(year, 3, 14, 15, 0, tzinfo=timezone.utc)
+        if start > now_utc():
+            # Vor dem 14. März: das Event des laufenden Jahres auf den 1. Jänner - nie ins Vorjahr, sonst stimmt die
+            # Kennung ``…-event-{year}`` nicht. Am Neujahrstag vor 9 Uhr UTC fünf Minuten zurück.
+            start = max(datetime(year, 1, 1, 9, 0, tzinfo=timezone.utc), now_utc() - timedelta(days=2))
+            if start > now_utc():
+                start = now_utc() - timedelta(minutes=5)
+        event_id = f"abnahme-vorstand-event-{year}"
+        await db.events.update_one({"id": event_id}, {"$set": {
+            "id": event_id, "slug": event_id, "name": f"Abnahme Vereinsabend {year}", "status": "published", "visibility": "members",
+            "start_date": start.isoformat(), "end_date": (start + timedelta(hours=6)).isoformat()}}, upsert=True)
+        for index, player in enumerate(players[: 4 + 2 * (2 - back)]):
+            await db.event_registrations.update_one({"id": f"{event_id}-reg-{index}"}, {"$set": {
+                "id": f"{event_id}-reg-{index}", "event_id": event_id, "user_id": player["id"], "status": "checked_in",
+                "companion_count": index % 2}}, upsert=True)
+        for index, player in enumerate(players[:2]):
+            await db.duty_shifts.update_one({"id": f"{event_id}-dienst-{index}"}, {"$set": {
+                "id": f"{event_id}-dienst-{index}", "event_id": event_id, "user_id": player["id"], "kind": "duty",
+                "start_at": start.isoformat(), "end_at": (start + timedelta(hours=3)).isoformat(), "done_state": "done",
+                "done_minutes": 150 + 30 * (2 - back)}}, upsert=True)
+        for index, player in enumerate(players[2 * (2 - back): 2 * (2 - back) + 2]):
+            left = back == 2 and index == 1
+            await db.memberships.update_one({"user_id": player["id"]}, {"$set": {
+                "member_status": "former" if left else "active", "membership_type": "ordinary", "member_since": f"{year}-02-01",
+                "member_since_precision": "day", "dolibarr.membership_ends": f"{year + 1}-01-31" if left else None},
+                "$setOnInsert": {"id": f"abnahme-vorstand-mitglied-{player['id']}", "user_id": player["id"]}}, upsert=True)
+
+
 async def ensure_game(admin: Session, db) -> dict:
     existing = await db.games.find_one({"slug": "abnahme-mario-kart-8"}, {"_id": 0})
     if existing:
@@ -370,6 +410,7 @@ async def inside_main() -> None:
     state["accounts"]["calendar"] = {"email": "kalender@abnahme.lionsquad.at", "password": TEST_PASSWORD, "totp": None}
     try:
         game = await ensure_game(admin, db)
+        await ensure_board_years(db, users)
         stamp = now_utc().strftime("%d.%m. %H:%M")
 
         # Vor Ort, Baum noch Vorschau: Anmeldung offen, so steht der Cup bis zum Turniertag.
