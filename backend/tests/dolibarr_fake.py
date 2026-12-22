@@ -245,6 +245,8 @@ class FakeDolibarr:
         self.bank_line_filters: list[str] = []
         # Verknüpfungen je Bewegung (``GET /bankaccounts/{id}/lines/{line_id}/links``) - eine Umbuchung mit Art „banktransfert“.
         self.bank_links: dict[int, list[dict]] = {}
+        # Ältere Dolibarr-Versionen kennen den Links-Endpunkt nicht und antworten 404.
+        self.bank_links_known = True
         self.bank_link_calls: list[int] = []
         # Vereinsdaten und Vorstand (#326) - Testwerte, keine echten Personen.
         self.organization = {
@@ -1196,6 +1198,8 @@ class FakeDolibarr:
             if not self.bank_readable:
                 return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
             self.bank_link_calls.append(int(match.group(2)))
+            if not self.bank_links_known:
+                return httpx.Response(404, json={"error": {"code": 404, "message": "Not Found"}})
             return httpx.Response(200, json=self.bank_links.get(int(match.group(2)), []))
         match = re.fullmatch(r"/bankaccounts/(\d+)/lines", path)
         if match and method == "GET":

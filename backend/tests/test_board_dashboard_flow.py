@@ -29,10 +29,12 @@ async def flow(monkeypatch):
         monkeypatch.setattr(module, "now_moment", lambda: NOW)
     for module in (club_year, board_dashboard):
         monkeypatch.setattr(module, "today", lambda: TODAY)
+    board_dashboard.reset_cache()
     instance, shutdown = make_flow()
     try:
         yield instance
     finally:
+        board_dashboard.reset_cache()
         await shutdown()
 
 
@@ -212,6 +214,37 @@ async def test_income_and_expenses_from_dolibarr(flow, fake):
     # Nachgefragt wird nur bei den beiden möglichen Paaren, nicht bei jeder Buchung.
     assert len(fake.bank_link_calls) == 2 and 11 in fake.bank_link_calls
     assert "Testbuchung" not in json.dumps(body, ensure_ascii=False)
+
+
+@pytest.mark.asyncio
+async def test_old_dolibarr_without_links_counts_pairs_as_transfers(flow, fake):
+    """Kennt Dolibarr den Links-Endpunkt nicht (404), ist eine Umbuchung nicht sicher auszuschließen: Jedes Paar gilt als
+    Umbuchung, statt voll bei Einnahmen und Ausgaben zu stehen - und nach der ersten 404 fragt der Abruf nicht weiter."""
+    await connect(flow)
+    bank(fake)
+    fake.bank_links_known = False
+    await vorstand(flow)
+    finance = (await flow.get(URL, params={"jahr": "2026"})).json()["finance"]
+    assert finance["status"] == "ok", finance
+    assert finance["transfers"] == 2
+    years = {row["year"]: row for row in finance["years"]}
+    assert years[2026] == {"year": 2026, "income": 125025, "expenses": 30025, "balance": 95000}
+    assert len(fake.bank_link_calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_dashboard_preview_and_pdf_read_dolibarr_once(flow, fake):
+    """Dashboard, Vorschau und PDF desselben Jahres rechnen nur einmal - Dolibarr wird nicht je Abruf neu gelesen."""
+    await connect(flow)
+    bank(fake)
+    await vorstand(flow)
+    assert (await flow.get(URL, params={"jahr": "2026"})).status_code == 200
+    calls = len(fake.bank_line_filters)
+    assert (await flow.get(f"{URL}/jahresbericht.pdf", params={"jahr": "2026"})).status_code == 200
+    assert (await flow.get(URL, params={"jahr": "2026"})).status_code == 200
+    assert len(fake.bank_line_filters) == calls
+    assert (await flow.get(URL, params={"jahr": "2025"})).status_code == 200
+    assert len(fake.bank_line_filters) > calls
 
 
 @pytest.mark.asyncio

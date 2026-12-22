@@ -55,6 +55,7 @@ function Tile({ label, value, format = formatCount, note = "", testId, index = 0
   return (
     <div className="min-w-0 border border-white/10 rounded-sm bg-[#121212] p-3" data-testid={testId}>
       <div className="tls-type-title text-white tabular-nums tls-wrap">
+        {/* Eine Null zählt nicht hoch, und CountUp schriebe sie ohne `format` („0“) - darum steht sie als fertiger Text („0,00 €“). */}
         {empty ? "–" : <CountUp value={Number(value) ? Number(value) : format(0)} format={format} delay={index * 25} />}
       </div>
       <div className="tls-type-label text-white/55 mt-1">{label}</div>

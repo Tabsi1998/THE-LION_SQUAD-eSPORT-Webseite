@@ -780,7 +780,10 @@ Einzelbuchung verlässt den Server.
   einer Umbuchung (Art `banktransfert`). Die Website fragt diese Verknüpfung
   (`GET /bankaccounts/{id}/lines/{line_id}/links`) nur bei Paaren mit gleichem Tag und gleichem Betrag auf zwei Konten nach –
   ein zufälliges Paar (20 € bar in die Kassa, 20 € Abbuchung am Girokonto) zählt also normal. Scheitert die Nachfrage, gilt
-  das Paar als Umbuchung.
+  das Paar als Umbuchung. Kennt ein älteres Dolibarr den Endpunkt nicht (404) oder fehlt das Recht, fragt die Website
+  nicht weiter nach, und alle Paare gelten als Umbuchung – lieber eine Bewegung zu wenig als dieselbe doppelt.
+- **Abrufe:** Dashboard, Vorschau und PDF desselben Jahres rechnen einmal; das Ergebnis bleibt fünf Minuten im Speicher
+  des Servers. Nur neues Rechnen zählt zur Grenze von 60 Abrufen je Stunde.
 - **Fehlt etwas**, steht der Grund im Dashboard und im PDF: Dolibarr nicht verbunden, Recht fehlt, kein Bankkonto oder
   Dolibarr antwortet nicht. Die übrigen Zahlen bleiben.
 

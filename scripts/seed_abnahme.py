@@ -279,7 +279,11 @@ async def ensure_board_years(db, users: dict) -> None:
         year = this_year - back
         start = datetime(year, 3, 14, 15, 0, tzinfo=timezone.utc)
         if start > now_utc():
-            start = now_utc() - timedelta(days=2)
+            # Vor dem 14. März: das Event des laufenden Jahres auf den 1. Jänner - nie ins Vorjahr, sonst stimmt die
+            # Kennung ``…-event-{year}`` nicht. Am Neujahrstag vor 9 Uhr UTC fünf Minuten zurück.
+            start = max(datetime(year, 1, 1, 9, 0, tzinfo=timezone.utc), now_utc() - timedelta(days=2))
+            if start > now_utc():
+                start = now_utc() - timedelta(minutes=5)
         event_id = f"abnahme-vorstand-event-{year}"
         await db.events.update_one({"id": event_id}, {"$set": {
             "id": event_id, "slug": event_id, "name": f"Abnahme Vereinsabend {year}", "status": "published", "visibility": "members",

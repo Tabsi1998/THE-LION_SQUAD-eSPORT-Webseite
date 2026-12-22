@@ -18,10 +18,13 @@ Verlauf über die Jahre, Helferstunden und Einnahmen und Ausgaben aus Dolibarr. 
   Dolibarrs eigener Verknüpfung (Art ``banktransfert``); nachgefragt wird nur bei Paaren mit gleichem Tag und gleichem Betrag
   auf zwei Konten, nicht bei jeder Buchung. Ist Dolibarr nicht verbunden oder antwortet nicht, steht der Grund da - die
   übrigen Zahlen bleiben.
-- Gespeichert wird nichts; jeder Abruf rechnet neu.
+- Gespeichert wird nichts in der Datenbank. Das Ergebnis bleibt fünf Minuten im Speicher des Servers, damit Dashboard,
+  Vorschau und PDF Dolibarr nicht je einzeln abfragen.
 """
 from __future__ import annotations
 
+import asyncio
+import time
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
@@ -34,7 +37,8 @@ TREND_YEARS = 5
 EVENTS = {"status": {"$nin": ["draft", "cancelled"]}}
 TOURNAMENTS = {"status": {"$nin": ["draft", "cancelled"]}, "league_context": None}
 DROPPED_REGISTRATIONS = list(club_stats.DROPPED_REGISTRATIONS)
-COUNTED_STATUSES = {"none", "pending", "blocked"}
+# Kein Mitglied (nie gewesen oder noch nicht aufgenommen) - fehlt im Verlauf ganz.
+NON_MEMBER_STATUSES = {"none", "pending", "blocked"}
 # Eröffnungssaldo eines Kontos - keine Bewegung im Jahr.
 OPENING_BALANCE = "SOLD"
 # Mehr Bewegungen je Konto und Zeitraum liest der Bericht nicht - darüber steht ein Hinweis.
@@ -91,7 +95,7 @@ async def _members(db, years: list[int], now: date) -> tuple[dict[int, dict], di
     fields = {"_id": 0, "user_id": 1, "member_status": 1, "member_since": 1, "dolibarr.membership_ends": 1}
     async for row in db.memberships.find({}, fields):
         status = str(row.get("member_status") or "none")
-        if status in COUNTED_STATUSES:
+        if status in NON_MEMBER_STATUSES:
             continue
         if row.get("user_id"):
             member_users.add(str(row["user_id"]))
@@ -228,12 +232,15 @@ def sum_lines(clean: list[dict], years: list[int], transfers: list[tuple[dict, d
 
 async def confirmed_transfers(client, pairs: list[tuple[dict, dict]]) -> list[tuple[dict, dict]]:
     """Die Paare, die Dolibarr selbst als Umbuchung verknüpft hat. Nachgefragt wird an der abgehenden Buchung; ohne Kennung
-    oder über ``LINK_CHECKS_MAX`` hinaus, und wenn die Nachfrage scheitert, gilt das Paar weiter als Umbuchung."""
+    oder über ``LINK_CHECKS_MAX`` hinaus, und wenn die Nachfrage scheitert, gilt das Paar weiter als Umbuchung. Kennt Dolibarr
+    den Endpunkt nicht (404, ältere Version) oder darf der Benutzer ihn nicht lesen, fragt der Abruf nicht weiter nach - dann
+    gelten alle übrigen Paare ohne Nachfrage als Umbuchung."""
     from services.dolibarr_client import DolibarrError
 
     confirmed = []
+    unknown = False
     for index, (out, inc) in enumerate(pairs):
-        if index >= LINK_CHECKS_MAX or not out["id"].isdigit() or not out["account"].isdigit():
+        if unknown or index >= LINK_CHECKS_MAX or not out["id"].isdigit() or not out["account"].isdigit():
             confirmed.append((out, inc))
             continue
         try:
@@ -241,6 +248,7 @@ async def confirmed_transfers(client, pairs: list[tuple[dict, dict]]) -> list[tu
         except DolibarrError:
             links = None
         if links is None:
+            unknown = True
             confirmed.append((out, inc))
             continue
         if any(str(link.get("type") or "") == TRANSFER_LINK and str(link.get("url_id") or "") == inc["id"] for link in links):
@@ -282,6 +290,38 @@ async def _finance(db, years: list[int]) -> dict:
         "accounts": len(accounts), "transfers": len(transfers),
         "years": [{"year": year, **sums[year], "balance": sums[year]["income"] - sums[year]["expenses"]} for year in years],
     }
+
+
+# ---------------------------------------------------------------- Zwischenspeicher
+CACHE_SECONDS = 300
+_cache: dict[tuple[int, str], tuple[float, dict]] = {}
+_locks: dict[tuple[int, str], asyncio.Lock] = {}
+
+
+def reset_cache() -> None:
+    _cache.clear()
+    _locks.clear()
+
+
+async def cached_collect(db, year: int, *, on_miss=None) -> dict:
+    """``collect`` mit fünf Minuten Zwischenspeicher je Jahr und Tag: Dashboard, Vorschau und PDF desselben Jahres lesen
+    Dolibarr nur einmal. ``on_miss`` läuft nur, wenn wirklich neu gerechnet wird (die Bremse der Route). Gleichzeitige Abrufe
+    desselben Jahres warten aufeinander, statt doppelt zu rechnen."""
+    key = (year, today().isoformat())
+    lock = _locks.setdefault(key, asyncio.Lock())
+    async with lock:
+        hit = _cache.get(key)
+        if hit and hit[0] > time.monotonic():
+            return hit[1]
+        if on_miss is not None:
+            await on_miss()
+        data = await collect(db, year)
+        for old in [k for k, (expires, _) in _cache.items() if expires <= time.monotonic()]:
+            _cache.pop(old, None)
+        for old in [k for k in _locks if k[1] != key[1] and not _locks[k].locked()]:
+            _locks.pop(old, None)
+        _cache[key] = (time.monotonic() + CACHE_SECONDS, data)
+        return data
 
 
 # ---------------------------------------------------------------- Zusammen

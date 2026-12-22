@@ -492,10 +492,11 @@ Gut zu wissen:
 ### 3.14 Vorstands-Dashboard und Jahresbericht
 
 **Wo:** Admin → Übersicht → **Vorstands-Dashboard**. Nur mit dem Bereich Vereinsverwaltung – den hat jeder mit einem
-aktiven Vorstandsposten von selbst. Redaktion, Finanzen allein oder System reichen nicht.
+aktiven Vorstandsposten von selbst, dazu die Rollen Club-Admin und Superadmin und wer den Bereich einzeln freigegeben
+bekommen hat. Wer ihn hat, sieht auch Einnahmen und Ausgaben. Redaktion, Finanzen allein oder System reichen nicht.
 
-Die Entwicklung des Vereins auf einen Blick, über die letzten fünf Jahre. **Nur Summen, keine Personen.** Die Zahlen
-rechnet jeder Abruf neu, gespeichert wird nichts.
+Die Entwicklung des Vereins auf einen Blick, über die letzten fünf Jahre. **Nur Summen, keine Personen.** Gespeichert
+wird nichts; die Zahlen bleiben fünf Minuten im Speicher des Servers, danach rechnet der nächste Abruf neu.
 
 - **Mitglieder** am Jahresende, **neue** und **ausgetretene** (Ende der Mitgliedschaft aus Dolibarr).
 - **Aktiv dabei:** Mitglieder mit mindestens einem Check-in bei einem Event, einer Turnier-Anmeldung oder einem

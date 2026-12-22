@@ -587,8 +587,15 @@ class DolibarrClient:
 
     async def bank_line_links(self, account_id: int, line_id: int) -> list[dict] | None:
         """Die Verknüpfungen einer Kontobewegung (#1694). Eine Umbuchung zwischen zwei Konten verknüpft Dolibarr beidseitig
-        mit Art ``banktransfert``; ``url_id`` ist die Gegenbuchung."""
-        return await self._rows(f"/bankaccounts/{int(account_id)}/lines/{int(line_id)}/links", {})
+        mit Art ``banktransfert``; ``url_id`` ist die Gegenbuchung. Anders als ``_rows`` heißt 404 hier „unbekannt“ (None):
+        Ältere Dolibarr-Versionen kennen den Endpunkt nicht - eine leere Liste hieße sonst „sicher keine Umbuchung“."""
+        try:
+            data = await self._get(f"/bankaccounts/{int(account_id)}/lines/{int(line_id)}/links", {})
+        except DolibarrError as exc:
+            if exc.kind in ("not_found", "forbidden", "unauthorized"):
+                return None
+            raise
+        return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
 
     async def bank_account(self, account_id: int) -> dict:
         """Ein Bankkonto mit Kontoinhaber, IBAN und BIC (#1244) - nur lesen, Recht „Bankkonten einsehen“. Ohne
