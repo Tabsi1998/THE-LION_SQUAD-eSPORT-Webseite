@@ -55,7 +55,7 @@ export function DiscordLinkHint() {
           <Body style={styles.title} accessibilityRole="header">Discord ist verknüpft</Body>
         </View>
         <Muted>
-          In den nächsten Minuten bekommst du am Server deine Rang-Rolle. Ab jetzt zählen deine Nachrichten für Erfolge und XP, und
+          Vergibt der Server Rang-Rollen, bekommst du deine in den nächsten Minuten. Ab jetzt zählen deine Nachrichten für Erfolge und XP, und
           zu Turnieren und Events meldest du dich direkt im Discord an.
         </Muted>
         <View style={styles.actions}>

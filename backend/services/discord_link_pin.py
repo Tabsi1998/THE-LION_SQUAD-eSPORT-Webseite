@@ -7,7 +7,7 @@ Mitglieder zuerst hinschauen. Ohne gewählten Kanal geht nichts hinaus.
 Nachricht an; klappt das Anpinnen nicht (Recht fehlt, 50 Pins voll), bleibt sie trotzdem stehen und der Admin sieht es.
 
 **Einmal je Server:** gemerkt wird ``link_pin`` am Server (Kanal, Nachricht, Zeitpunkt). Ein zweites Mal geht nur mit
-„erneut senden“ - etwa wenn jemand die Nachricht im Discord gelöscht hat.
+„erneut senden“ - etwa wenn jemand die Nachricht im Discord gelöscht hat. Der alte Pin wird dabei gelöst.
 """
 from __future__ import annotations
 
@@ -86,6 +86,12 @@ async def post(db, row: dict, *, again: bool = False, actor_id: str | None = Non
     except Exception as exc:  # noqa: BLE001 - die Nachricht steht, nur das Anpinnen fehlt
         logger.warning("[discord-link-pin] Anpinnen: %s", type(exc).__name__)
         pinned = False
+    if done and done.get("pinned") and done.get("message_id") != message_id:
+        # Erneut gesendet: den alten Pin lösen, damit der Hinweis nicht zweimal angepinnt hängt. Die alte Nachricht bleibt.
+        try:
+            await bot.unpin_message(str(done.get("channel_id") or channel_id), str(done["message_id"]))
+        except Exception as exc:  # noqa: BLE001 - der neue Hinweis steht, nur der alte Pin bleibt
+            logger.warning("[discord-link-pin] Alten Pin lösen: %s", type(exc).__name__)
     stored = {"channel_id": channel_id, "message_id": message_id, "posted_at": now_utc().isoformat(), "pinned": pinned, "by": actor_id}
     await db[COLLECTION].update_one({"guild_id": row["guild_id"]}, {"$set": {FIELD: stored}})
     return {"ok": True, **(state({FIELD: stored}) or {})}

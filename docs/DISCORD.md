@@ -396,7 +396,7 @@ Hinweis, was jetzt im Discord passiert (Markierung `discord_link_confirm_pending
 Route `GET /api/me/discord-link-hint` (`show`, `confirm`) und `POST …/close`. Im Discord pinnt der Bot je Server
 einmal „So verknüpfst du dein Konto“ mit dem Knopf „Konto verknüpfen“ – ausgelöst im Reiter „Server“ unter
 „Hinweis ‚Konto verknüpfen‘“, in den Kanal der Begrüßung; Aussehen unter Gestaltung → Begrüßung („Konto verknüpfen
-(angepinnt)“, `link_hint`). Ein zweites Mal nur mit „Erneut senden“. Der Bot-Kasten zeigt dazu die Zahl
+(angepinnt)“, `link_hint`). Ein zweites Mal nur mit „Erneut senden“; der alte Pin wird dabei gelöst. Der Bot-Kasten zeigt dazu die Zahl
 verknüpfter Konten und „zuletzt verknüpft“ (nur der Zeitpunkt). Code: `services/discord_link_pin.py`, Routen
 `POST /api/settings/discord/guilds/{id}/link-pin` und `…/link-pin/preview`.
 

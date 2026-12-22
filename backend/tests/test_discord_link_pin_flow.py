@@ -32,7 +32,7 @@ async def flow():
 
 class Bot:
     def __init__(self, pin_ok=True):
-        self.sent, self.pins = [], []
+        self.sent, self.pins, self.unpins = [], [], []
         self.pin_ok = pin_ok
 
     async def send_embed(self, channel_id, embed, buttons=None, **_):
@@ -43,6 +43,10 @@ class Bot:
         self.pins.append((channel_id, message_id))
         return {"ok": self.pin_ok} if self.pin_ok else {"ok": False, "reason": "forbidden"}
 
+    async def unpin_message(self, channel_id, message_id):
+        self.unpins.append((channel_id, message_id))
+        return {"ok": True}
+
 
 @pytest_asyncio.fixture
 async def bot(monkeypatch):
@@ -51,6 +55,7 @@ async def bot(monkeypatch):
     fake = Bot()
     monkeypatch.setattr(discord_runtime.bot, "send_embed", fake.send_embed)
     monkeypatch.setattr(discord_runtime.bot, "pin_message", fake.pin_message)
+    monkeypatch.setattr(discord_runtime.bot, "unpin_message", fake.unpin_message)
     return fake
 
 
@@ -80,6 +85,7 @@ async def test_pin_needs_greeting_channel_then_posts_once_with_button(flow, bot)
     assert twice["ok"] is False and twice["reason"] == "already" and len(bot.sent) == 1, "einmal je Server"
     again = (await flow.post(url, json={"again": True})).json()
     assert again["ok"] is True and len(bot.sent) == 2
+    assert bot.unpins == [(HALL, posted["message_id"])], "der alte Pin wird gelöst, der Hinweis hängt nur einmal"
 
     listing = (await flow.get("/api/settings/discord/guilds")).json()["guilds"]
     main = next(row for row in listing if row["guild_id"] == MAIN)

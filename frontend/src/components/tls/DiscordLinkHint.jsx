@@ -42,7 +42,7 @@ export function DiscordLinkHint() {
         <div className="min-w-0">
           <h2 id="discord-link-confirm-title" className="tls-type-card text-white">Discord ist verknüpft</h2>
           <p className="mt-1 tls-type-small text-white/65">
-            In den nächsten Minuten bekommst du am Server deine Rang-Rolle. Ab jetzt zählen deine Nachrichten für Erfolge und XP, und
+            Vergibt der Server Rang-Rollen, bekommst du deine in den nächsten Minuten. Ab jetzt zählen deine Nachrichten für Erfolge und XP, und
             zu Turnieren und Events meldest du dich direkt im Discord an.
           </p>
         </div>

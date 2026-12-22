@@ -120,3 +120,18 @@ async def test_confirmation_waits_for_the_link_itself(flow):
     await flow.db.users.update_one({"id": user["id"]}, {"$set": {"discord_link_confirm_pending": True}})
     shown = await flow.get(HINT)
     assert shown.json() == {"show": True}
+
+
+@pytest.mark.asyncio
+async def test_close_with_stale_confirmation_still_pauses_the_card(flow):
+    """Markierung steht noch, Discord ist aber wieder getrennt: Ausblenden startet trotzdem die 30-Tage-Pause."""
+    await _discord_ready(flow)
+    user = await flow.add_user()
+    flow.act_as(user)
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"discord_link_confirm_pending": True}})
+    closed = await flow.post(HINT + "/close")
+    assert closed.json() == {"show": False}
+    stored = await flow.db.users.find_one({"id": user["id"]})
+    assert stored.get("discord_link_hint_closed_at") and "discord_link_confirm_pending" not in stored
+    again = await flow.get(HINT)
+    assert again.json() == {"show": False}

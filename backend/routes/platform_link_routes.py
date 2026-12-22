@@ -105,11 +105,14 @@ async def close_discord_link_hint(request: Request, me: dict = Depends(get_curre
     await enforce_rate_limit(request, "discord_link_hint", 20, 60, subject=me["id"])
     db = get_db()
     user = await db.users.find_one({"id": me["id"]}, {"_id": 0, DISCORD_CONFIRM_FIELD: 1}) or {}
-    if user.get(DISCORD_CONFIRM_FIELD):
+    linked = await db.platform_links.find_one({"user_id": me["id"], "platform": "discord"}, {"_id": 1})
+    if user.get(DISCORD_CONFIRM_FIELD) and linked:
         # Die Bestätigung ist gelesen - die 30-Tage-Pause der Karte bleibt davon unberührt.
         await db.users.update_one({"id": me["id"]}, {"$unset": {DISCORD_CONFIRM_FIELD: ""}})
     else:
-        await db.users.update_one({"id": me["id"]}, {"$set": {"discord_link_hint_closed_at": now_utc().isoformat()}})
+        # Die Karte ist weggeklickt. Eine liegengebliebene Bestätigung (inzwischen wieder getrennt) fällt mit weg.
+        await db.users.update_one({"id": me["id"]}, {"$set": {"discord_link_hint_closed_at": now_utc().isoformat()},
+                                                     "$unset": {DISCORD_CONFIRM_FIELD: ""}})
     return await _discord_hint(db, me["id"])
 
 
