@@ -15,7 +15,8 @@ den Rollenwechsel (``on_member_update``) und meldet:
   Rollenwechsel; kam die Abwahl als eigener Wechsel kurz davor, aus einem kurzen Gedächtnis (``RECENT``). Denselben
   Rang meldet der Bot für dieselbe Person höchstens einmal am Tag (``REPEAT``) - Hin- und Herklicken bleibt still.
 
-Gespeichert wird nichts: das Gedächtnis lebt nur im Bot-Prozess und vergisst nach einem Neustart.
+Für die Meldung wird nichts gespeichert: das Gedächtnis lebt nur im Bot-Prozess und vergisst nach einem Neustart.
+Fürs Profil auf der Website stehen die gewählten Ränge an der Discord-Verknüpfung (unten, ``LINK_FIELD``).
 Call of Duty (``CoD_MP_*``, ``CoD_WZ_*``) folgt nach dem Umzug auf den CoD-Server.
 """
 from __future__ import annotations
