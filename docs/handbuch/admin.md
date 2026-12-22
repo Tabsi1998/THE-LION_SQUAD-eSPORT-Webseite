@@ -447,6 +447,10 @@ aus der Website, gespeichert wird nur deine Auswahl.
    Vereinsdaten.
 4. **Social-Kanäle** von Hand: Kanal, Follower, Datum. Einträge älter als 90 Tage erscheinen nicht.
 5. **Speichern**, dann zeigt die **Vorschau** das Blatt. **PDF laden** holt die Datei für das Gespräch.
+6. **Link zum Weitergeben** (wenn du das Blatt per Mail schicken willst): Tage wählen (Vorgabe 30, höchstens 90) und
+   **Link erzeugen**. Der Link zeigt nur das PDF, ohne Anmeldung, mit dem Zeitraum von oben und immer den aktuellen
+   Zahlen. Die Adresse erscheint nur einmal – gleich kopieren. **Neuer Link** ersetzt den alten, **Zurückziehen**
+   beendet ihn sofort.
 
 Gut zu wissen:
 

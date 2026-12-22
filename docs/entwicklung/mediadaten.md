@@ -11,7 +11,12 @@ Stand der Umsetzung:
 
 - Im PDF ist die Schrift die Bildschirm-Schrift des Stils (Helvetica). Rajdhani und Asap gibt es nur für Druck-PDFs.
 - **Website-Aufrufe** fehlen, bis die Statistik sie sammelt (Teil 2 von #3090). Die Zeile kommt dann in `document()` dazu.
-- **Öffentlicher Link mit Ablaufdatum** ist noch nicht gebaut (im Design optional).
+- **Öffentlicher Link mit Ablaufdatum:** `backend/services/mediadaten_link.py`. Höchstens ein Link, 1 bis 90 Tage gültig
+  (Vorgabe 30), ein neuer ersetzt den alten, „Zurückziehen“ beendet ihn. Gespeichert wird nur der SHA-256-Hash des
+  Schlüssels und der gewählte Zeitraum (`settings`, `id = "mediadaten_link"`), die Zahlen rechnet das Blatt beim Öffnen
+  neu. Adresse `/api/mediadaten/blatt.pdf?key=…`: nur das PDF, ohne Anmeldung, ohne Cookies, `no-store`, `no-referrer`,
+  `noindex`; unbekannt, abgelaufen und zurückgezogen sehen gleich aus (404). Den Schlüssel `key` schreibt nginx in kein
+  Zugriffsprotokoll, `log_safe` kürzt ihn auf `***`.
 - **Teilnehmer vor Ort** zählt Check-ins bei Events samt Begleitpersonen; **Erfolge** zählen Platzierungen der öffentlichen
   Referenzen (Ehrentafel) im Zeitraum.
 
