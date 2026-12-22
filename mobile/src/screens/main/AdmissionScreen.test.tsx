@@ -36,8 +36,8 @@ jest.mock("expo-camera", () => {
   const React = require("react");
   const { View } = require("react-native");
   return {
-    CameraView: ({ testID, onBarcodeScanned }: { testID?: string; onBarcodeScanned?: (event: { data: string }) => void }) =>
-      React.createElement(View, { testID, onBarcodeScanned }),
+    CameraView: ({ testID, onBarcodeScanned, onMountError }: { testID?: string; onBarcodeScanned?: (event: { data: string }) => void; onMountError?: (event: { message: string }) => void }) =>
+      React.createElement(View, { testID, onBarcodeScanned, onMountError }),
     useCameraPermissions: () => [mockPermission, mockRequestPermission, mockGetPermission],
   };
 });
@@ -150,6 +150,23 @@ test("ohne Kamerarecht: der Knopf fragt; endgültig verweigert der Weg in die Ei
   await waitFor(() => expect(screen.getByTestId("admission-camera-permission")).toBeTruthy());
   expect(screen.queryByTestId("admission-camera-allow")).toBeNull();
   expect(screen.getByTestId("admission-camera-permission")).toHaveTextContent(/Android-Einstellungen/);
+});
+
+test("Kamera startet nicht: klarer Hinweis, die Nummer geht weiter, „Kamera neu starten“ versucht es erneut", async () => {
+  mockPost.mockResolvedValueOnce({ data: { ok: true, admission: { member_id: 9, name: "Max Beispiel", state: "present", voting: true }, counts: MEETING.counts } });
+  await render(<AdmissionScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("admission-camera")).toBeTruthy());
+  await fireEvent(screen.getByTestId("admission-camera"), "mountError", { message: "Camera in use" });
+  expect(screen.queryByTestId("admission-camera")).toBeNull();
+  expect(screen.getByTestId("admission-camera-failed")).toHaveTextContent(/Mitgliedsnummer von Hand/);
+  expect(screen.queryByTestId("admission-camera-pause")).toBeNull();
+
+  await fireEvent.changeText(screen.getByTestId("admission-number"), "1042");
+  await fireEvent.press(screen.getByTestId("admission-number-submit"));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/admin/admission/41/scan", { number: "1042" }));
+
+  await fireEvent.press(screen.getByTestId("admission-camera-retry"));
+  expect(screen.getByTestId("admission-camera")).toBeTruthy();
 });
 
 test("keine Versammlung heute: der Grund vom Server, kein Scanner", async () => {
