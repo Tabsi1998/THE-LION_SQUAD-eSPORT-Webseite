@@ -28,6 +28,35 @@ function dueText(day) {
   return formatWhen(day, { time: false, relative: false });
 }
 
+// Sendungen aus den Printful-Webhooks (#1720): Versanddienst, Sendungsnummer, Tracking-Link und voraussichtliche Zustellung.
+function Shipments({ shipments }) {
+  if (!shipments?.length) return null;
+  return (
+    <section aria-labelledby="order-shipments-title" data-testid="order-shipments">
+      <h2 id="order-shipments-title" className="tls-type-heading">{shipments.length > 1 ? "Deine Sendungen" : "Deine Sendung"}</h2>
+      <ul className="mt-2 space-y-3">
+        {shipments.map((shipment, index) => (
+          <li key={shipment.tracking_number || index} className="tls-type-body" data-testid={`order-shipment-${index}`}>
+            <span>{[shipment.carrier, shipment.tracking_number].filter(Boolean).join(" · ") || `Paket ${index + 1}`}</span>
+            {shipment.delivered ? <span className="ml-2 text-brand">zugestellt</span> : null}
+            {!shipment.delivered && shipment.estimated_delivery ? (
+              <span className="block tls-type-small text-white/60" data-testid={`order-shipment-eta-${index}`}>
+                Voraussichtlich zugestellt am {dueText(shipment.estimated_delivery)}
+              </span>
+            ) : null}
+            {shipment.tracking_url ? (
+              <a href={shipment.tracking_url} target="_blank" rel="noopener noreferrer"
+                className="block tls-type-small text-brand underline" data-testid={`order-shipment-link-${index}`}>
+                Sendung verfolgen
+              </a>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function ShopOrderPage() {
   const { orderId } = useParams();
   const location = useLocation();
@@ -66,6 +95,7 @@ export default function ShopOrderPage() {
                 </ul>
               </section>
             ) : null}
+            <Shipments shipments={order.shipments} />
             <section aria-labelledby="order-pay-title" className="border border-brand/25 bg-[#121212] rounded-sm p-5" data-testid="order-payment">
               <h2 id="order-pay-title" className="tls-type-heading">Jetzt überweisen</h2>
               <p className="mt-2 tls-type-body">

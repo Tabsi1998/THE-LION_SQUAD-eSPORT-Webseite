@@ -283,7 +283,26 @@ async def summary(db, order: dict) -> dict:
                   "draft": (order.get("checkout") or {}).get("terms_draft")},
         # Rückfragen des Vereins (#1722) - nur Anlass und Zeitpunkt, wer gefragt hat, bleibt intern.
         "queries": await _queries(db, order["id"]),
+        # Sendungen aus den Printful-Webhooks (#1720): Tracking-Link und voraussichtliche Zustellung fürs Konto.
+        "shipments": public_shipments(order.get("shipments")),
     }
+
+
+SHIPMENT_VIEW = ("carrier", "service", "tracking_number", "tracking_url", "estimated_delivery", "shipped_at",
+                 "delivered_at", "delivered")
+
+
+def public_shipments(rows: list[dict] | None) -> list[dict]:
+    """Die Sendungen für den Käufer - ohne stornierte, ohne interne Kennung, Tracking-Link nur mit ``https://``."""
+    out = []
+    for row in rows or []:
+        if not isinstance(row, dict) or row.get("canceled"):
+            continue
+        view = {key: row[key] for key in SHIPMENT_VIEW if row.get(key) not in (None, "")}
+        if not str(view.get("tracking_url") or "").startswith("https://"):
+            view.pop("tracking_url", None)
+        out.append(view)
+    return out
 
 
 async def _queries(db, order_id: str) -> list[dict]:
