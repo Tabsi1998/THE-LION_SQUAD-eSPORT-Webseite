@@ -72,6 +72,11 @@ export function AdmissionScreen(_props: Props) {
   const live = focused && appActive;
   const liveRef = useRef(live);
   liveRef.current = live;
+  // Wer zurückkommt (Hintergrund, anderer Tab), bekommt einen neuen Kameraversuch - die andere App hat sie oft schon
+  // freigegeben (#1020).
+  useEffect(() => {
+    if (!live) setCameraFailed(false);
+  }, [live]);
   // Welche Versammlung gerade gilt, und eine Kennung, die jeder Wechsel weiterzählt (#1005, #1064): eine Antwort zeigt
   // nur etwas an, wenn beides noch stimmt - auch nach einem Wechsel hin und zurück.
   const meetingRef = useRef<number | null>(null);

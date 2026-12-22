@@ -169,6 +169,17 @@ test("Kamera startet nicht: klarer Hinweis, die Nummer geht weiter, „Kamera ne
   expect(screen.getByTestId("admission-camera")).toBeTruthy();
 });
 
+test("Kamera startet nicht: nach Hintergrund und zurück versucht sie es von selbst neu", async () => {
+  await render(<AdmissionScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("admission-camera")).toBeTruthy());
+  await fireEvent(screen.getByTestId("admission-camera"), "mountError", { message: "Camera in use" });
+  expect(screen.getByTestId("admission-camera-failed")).toBeTruthy();
+  await appGoes("background");
+  await appGoes("active");
+  await waitFor(() => expect(screen.getByTestId("admission-camera")).toBeTruthy());
+  expect(screen.queryByTestId("admission-camera-failed")).toBeNull();
+});
+
 test("keine Versammlung heute: der Grund vom Server, kein Scanner", async () => {
   mockGet.mockResolvedValueOnce({ data: { ready: false, reason: "no_meeting", text: "Heute ist keine Generalversammlung angesetzt.", meetings: [] } });
   await render(<AdmissionScreen navigation={navigation} route={route} />);

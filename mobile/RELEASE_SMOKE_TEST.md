@@ -85,8 +85,10 @@ Nur mit einer Testversammlung im Vereinsmodul und der signierten APK, nie bei ei
   (Hinweis auf die Android-Einstellungen, kein Knopf); in den Einstellungen erlauben bzw. entziehen und zurück in die
   App – der Scanner geht an bzw. aus, ohne Neustart.
 - Kameraausfall (Kamera in einer anderen App offen): „Die Kamera startet nicht“ steht da, die Mitgliedsnummer
-  lässt weiter ein, „Kamera neu starten“ versucht es erneut.
-- Langsames Netz (Android-Entwickleroptionen oder Flugmodus kurz an): denselben und danach einen anderen QR-Code
+  lässt weiter ein, „Kamera neu starten“ versucht es erneut. App in den Hintergrund und zurück oder ein anderer Tab
+  und zurück versucht es ebenfalls neu.
+- Langsames Netz (gedrosselt über die Android-Entwickleroptionen oder einen Proxy mit Verzögerung, nicht den
+  Flugmodus – der lässt die Anfrage nur scheitern): denselben und danach einen anderen QR-Code
   schnell hintereinander zeigen – in der Sitzung in Dolibarr steht je Person genau ein Einlass, kein doppelter.
 - Abgelaufene oder ungültige Karte (rot mit Grund), zweiter Scan derselben Karte („Schon da“, gelb), Rücknahme mit
   Grund und danach erneuter Scan.
