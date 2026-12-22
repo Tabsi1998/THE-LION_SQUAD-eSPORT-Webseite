@@ -55,9 +55,13 @@ Einmalig, in dieser Reihenfolge:
    Mit **Preise speichern** übernehmen. Jede Änderung braucht einen Grund, der ins Protokoll kommt.
 3. **Zahlungserinnerungen**: Erinnern nach wie vielen Tagen ab Rechnung. Die Rechtstexte nennen 10 und 17 Tage;
    wer die Tage ändert, passt die Rechtstexte mit an.
-4. **Rechnungsangaben in Dolibarr**: Zahlungsziel „Shop“ (Vorgabe 14 Tage) unter Finanzen → Rechnungsangaben.
-   Ohne dieses Feld bleibt jede Shop-Rechnung Entwurf. Einzelheiten in [Abrechnung](../ABRECHNUNG.md),
-   Abschnitt „Shop-Bestellungen“.
+4. **Rechnungsangaben in Dolibarr**: Verwaltung → Finanzen → **Rechnungsangaben** → Feld **Zahlungsziel Shop**.
+   Die Auswahl zeigt die Zahlungsbedingungen, die in Dolibarr angelegt sind (Vorgabe: 14 Tage wie an der Kasse).
+   Ohne dieses Feld bleibt jede Shop-Rechnung Entwurf. Ein geändertes Zahlungsziel gilt für Rechnungen, die danach
+   entstehen; schon geschriebene Rechnungen behalten ihr Ziel. Einzelheiten in [Abrechnung](../ABRECHNUNG.md),
+   Abschnitt „Shop-Bestellungen“. Kulanzfrist und eine eigene Stornoregel für unbezahlte Bestellungen gibt es in
+   dieser Fassung noch nicht: Eine unbezahlte Bestellung storniert nie von selbst, das macht der Vorstand von Hand
+   (Kapitel 9).
 5. **Steuer**: Erst klärt der Vorstand mit der Vereinsbuchhaltung schriftlich die Fragen aus
    [Abrechnung](../ABRECHNUNG.md), Abschnitt „Steuerliche Klärung des Shops“. Die Antwort trägt die Finanzen unter
    Einstellungen → Abschnitt **Steuerregeln** ein: Steuerprofil für Versand und Zusatzkosten, Pflichttext auf jeder
@@ -124,6 +128,29 @@ Bevor ein Produkt live geht, prüft der Vorstand die Vorschau selbst. Das ist de
 
 > Für Vorschauen den Test-Gamertag verwenden, nie echte Namen von Mitgliedern.
 
+### Fotos und Mockups verwalten
+
+Im Produkt, Schritt 5 **Prüfen und veröffentlichen**, steht die Galerie:
+
+1. **Fehlende Mockups erzeugen** lässt Printful die Vorschaubilder je Farbe rechnen; **Alle neu erzeugen** nach
+   einer Änderung am Motiv. Das dauert ein paar Minuten, der Stand steht je Farbe dabei.
+2. **Eigene Fotos** hochladen: PNG oder JPG, mindestens 480 Pixel breit. Ein Alt-Text (kurze Beschreibung des
+   Bildes, 3 bis 200 Zeichen) ist Pflicht. Farbe und Ansicht wählen. Auf Fotos keine erkennbaren Personen ohne
+   deren Einwilligung.
+3. Jedes Bild einzeln **freigeben**; nur freigegebene Bilder sieht der Käufer. Ein freigegebenes Bild als
+   **Titelbild** setzen, die Reihenfolge ordnen, falsche Bilder löschen. Höchstens 40 Bilder je Produkt.
+
+Eine 3D- oder 360°-Ansicht gibt es nicht: Printful liefert nur feste Ansichten je Druckfläche. Warum, steht in
+[`docs/SHOP.md`](../SHOP.md), Abschnitt „Mockups und Produktbilder“.
+
+### Mit Printful abgleichen
+
+Im Produkt holt **Mit Printful abgleichen** Lager und Einkaufspreise neu; dasselbe läuft jeden Morgen von selbst.
+Was Printful nicht als lieferbar meldet, wird gesperrt und ist nicht bestellbar. Ein neuer Einkaufspreis erscheint als
+Warnung; der Verkaufspreis ändert sich erst, wenn die Finanzen **Preise übernehmen**. Schon bestellte Bestellungen
+behalten ihren Preis. Den Stand der Bestellungen bei Printful (in Produktion, versendet, zugestellt) gleicht die
+Website über die Meldungen von Printful ab und einmal täglich zur Sicherheit; dafür muss niemand etwas tun.
+
 ## 5. Motive hochladen
 
 Motive sind die Druckdateien. Sie liegen unter Shop → **Motive**.
@@ -144,12 +171,21 @@ Meldung nennt die Maße; die Datei dann neu exportieren, nicht im Bild strecken.
 ### Was der Kunde sieht
 
 1. Produkt öffnen, Farbe und Größe wählen, **In den Warenkorb**.
-2. **Zur Kasse**: Rechnungsanschrift bestätigen, Lieferung (nur Österreich) angeben, **Bedingungen lesen** und
-   akzeptieren.
+2. **Zur Kasse**: Rechnungsanschrift eintragen. Soll an jemand anderen oder eine andere Adresse geliefert werden,
+   den Haken **An eine andere Anschrift oder einen anderen Empfänger liefern** setzen und die Lieferanschrift
+   eintragen (nur Österreich). Der Versand wird dann für die Lieferanschrift gerechnet, die Rechnung geht an die
+   Rechnungsanschrift. **Bedingungen lesen** und akzeptieren.
 3. **Zahlungspflichtig bestellen**. Der Gesamtbetrag mit Versand wird vorher berechnet.
 4. Auf der Bestellseite steht **Jetzt überweisen**, mit Verwendungszweck und Betrag.
 
 Bei Gamertag-Produkten muss der Kunde die Vorschau mit seinem Gamertag bestätigen, bevor er bestellen kann.
+
+**Gamertag nur für diese Bestellung ändern:** Mitglieder finden im Feld ihren Gamertag aus dem Vereinsprofil als
+Vorschlag. Sie dürfen ihn für diesen Artikel überschreiben, etwa für ein Geschenk. Das ändert nur diese Bestellung;
+das Vereinsprofil und Dolibarr bleiben, wie sie sind. Den neuen Namen zeigt die Vorschau, der Kunde bestätigt ihn neu.
+
+**Rechnungsanschrift:** Die Kasse übernimmt die Anschrift aus der Mitgliederakte in Dolibarr in dieser Fassung noch
+nicht als Vorschlag; der Kunde trägt sie selbst ein. Die eingetragene Anschrift steht auf der Bestellung.
 
 ### Was der Vorstand tut
 
@@ -183,8 +219,10 @@ Gesamt und Rechnung.
 
 ### Trikot mit Vereinsnummer
 
-Trikots mit Name und Vereinsnummer (Wunschnummer) sind nur für Mitglieder. Den Aufbau beschreibt
-[`docs/SHOP.md`](../SHOP.md), Abschnitt „Trikot einrichten“. An der Kasse setzt das Mitglied je Trikot den Haken
+Trikots mit Name und Nummer sind nur für Mitglieder. Gedruckt wird die **Trikotnummer**, die sich das Mitglied unter
+Einstellungen → Mitgliedschaft selbst ausgesucht hat (die „Wunschnummer“, in Dolibarr als ergänzendes Attribut beim
+Mitglied gespeichert, siehe [Verein](verein.md), Abschnitt 3.12). Die **Mitgliedsnummer** des Vereins (die Nummer
+am Ausweis) wird nie gedruckt. Den Aufbau beschreibt [`docs/SHOP.md`](../SHOP.md), Abschnitt „Trikot einrichten“. An der Kasse setzt das Mitglied je Trikot den Haken
 für die Einwilligung; ohne Haken, ohne Nummer oder ohne Mitgliedschaft lehnt die Kasse ab. Die Nummer sehen nur das
 Mitglied und die Finanzen, auf der Rechnung steht sie nie.
 

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Scale } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatCents, parseEuro } from "@/lib/billing";
-import { ReasonedButton } from "./AdminShopPage";
+import { ReasonedButton } from "./ShopReasonedButton";
 
 const BASE = "/admin/shop/config";
 

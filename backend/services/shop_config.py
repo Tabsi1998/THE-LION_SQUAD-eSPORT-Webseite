@@ -19,10 +19,11 @@ Notschalter ist nur bei genau ``True`` an, ungültige Beträge fallen auf die Vo
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from models import now_utc
-from services import shop_common
+from services import dolibarr_policy, shop_common
 from services.pricing import TAX_PROFILES
 from services.secret_store import decrypt_secret, encrypt_secret, secret_is_configured
 from services.shop_common import ShopConflict, ShopError
@@ -497,17 +498,14 @@ async def record_test(db, result: dict) -> None:
 # ---------------------------------------------------------------- Jahresumsatz (#1701)
 
 def _year_start_utc(year: int) -> str:
-    from datetime import datetime, timezone
-    from services.dolibarr_policy import CLUB_TZ
-    return datetime(year, 1, 1, tzinfo=CLUB_TZ).astimezone(timezone.utc).isoformat()
+    return datetime(year, 1, 1, tzinfo=dolibarr_policy.CLUB_TZ).astimezone(timezone.utc).isoformat()
 
 
 async def annual_revenue(db, config: dict) -> dict:
     """Shop-Umsatz im laufenden Vereinsjahr (Wiener Kalenderjahr): Summe der eingefrorenen Gesamtbeträge aller
     Bestellungen, die zustande gekommen und nicht storniert oder zurückgegeben sind. Vereinsbestellungen ohne eigene
     Rechnung (#2963) zählen nicht. Mit Grenze: ``warning`` ab ``REVENUE_WARN_PERCENT`` Prozent, ``reached`` ab 100."""
-    from services.dolibarr_policy import club_today
-    year = int(club_today()[:4])
+    year = int(dolibarr_policy.club_today()[:4])
     query = {"created_at": {"$gte": _year_start_utc(year), "$lt": _year_start_utc(year + 1)},
              "status": {"$nin": list(REVENUE_EXCLUDED)}, "order_source": {"$nin": list(shop_common.UNBILLED_SOURCES)}}
     rows = await db.shop_orders.aggregate([{"$match": query},

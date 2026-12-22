@@ -12,7 +12,7 @@ import { formatWhen } from "@/lib/datetime";
 import { exportFilename, filtersFromSearch, orderParams, periodBackwards } from "@/lib/shopOrders";
 import { viennaDay } from "@/lib/vienna";
 import ShopTabs from "./ShopTabs";
-import { ReasonedButton } from "./AdminShopPage";
+import { ReasonedButton } from "./ShopReasonedButton";
 import { ClubShirtList } from "./ShopClubShirts";
 
 // Bestellübersicht des Shops (#1723) - Verwaltung → Finanzen → Shop → Bestellungen. Die Liste zeigt keine Anschriften

@@ -502,6 +502,8 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
   Wiener Kalenderjahrs ohne `cancelled`, `expired`, `failed`, `returned` und ohne Vereinsbestellungen
   (`UNBILLED_SOURCES`). Mit Grenze zeigt `GET /api/admin/shop/config` unter `revenue` Summe, Prozent und ab 90 % eine
   Warnung (`warning`, `reached` ab 100 %). Die Warnung sperrt nichts - die Folgen entscheidet die Buchhaltung.
+  Gezählt wird ab dem Bestellen, also auch noch unbezahlte Bestellungen (`placed`, `awaiting_payment`): die Warnung
+  soll früh kommen, und eine Bestellung, die nicht bezahlt wird, fällt mit Storno oder Ablauf wieder heraus.
 - **Sicher bei Unsinn:** eine unbekannte Stufe in der Datenbank und „Öffentlich“ ohne Freigabe gelten als „Aus“.
 - **Helfer für die Shop-Seiten (#1712):** `shop_access.can_view_shop(db, user)`; als Wächter
   `Depends(shop_access.require_shop_viewer())` – wer nicht darf, bekommt 404. Öffentliche Shop-Routen brauchen dann
