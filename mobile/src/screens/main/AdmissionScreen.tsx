@@ -60,6 +60,8 @@ export function AdmissionScreen(_props: Props) {
   const [undoFor, setUndoFor] = useState<{ meetingId: number; memberId: number } | null>(null);
   const [reason, setReason] = useState("");
   const [scanning, setScanning] = useState(true);
+  // Kamera startet nicht (belegt, defekt, Treiber) (#1020): klarer Hinweis statt schwarzer Fläche, die Nummer bleibt.
+  const [cameraFailed, setCameraFailed] = useState(false);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const getPermissionRef = useRef(getPermission);
   getPermissionRef.current = getPermission;
@@ -70,6 +72,11 @@ export function AdmissionScreen(_props: Props) {
   const live = focused && appActive;
   const liveRef = useRef(live);
   liveRef.current = live;
+  // Wer zurückkommt (Hintergrund, anderer Tab), bekommt einen neuen Kameraversuch - die andere App hat sie oft schon
+  // freigegeben (#1020).
+  useEffect(() => {
+    if (!live) setCameraFailed(false);
+  }, [live]);
   // Welche Versammlung gerade gilt, und eine Kennung, die jeder Wechsel weiterzählt (#1005, #1064): eine Antwort zeigt
   // nur etwas an, wenn beides noch stimmt - auch nach einem Wechsel hin und zurück.
   const meetingRef = useRef<number | null>(null);
@@ -267,13 +274,20 @@ export function AdmissionScreen(_props: Props) {
             ) : null}
 
             <View style={styles.scanner} testID="admission-scanner">
-              {cameraReady ? (
+              {cameraReady && cameraFailed ? (
+                <View style={styles.cameraOff} testID="admission-camera-failed">
+                  <Ionicons name="camera-outline" size={28} color={colors.muted} />
+                  <Muted style={styles.permissionText}>Die Kamera startet nicht – bitte die Mitgliedsnummer von Hand eingeben.</Muted>
+                  <Button label="Kamera neu starten" variant="secondary" onPress={() => setCameraFailed(false)} testID="admission-camera-retry" />
+                </View>
+              ) : cameraReady ? (
                 scanning && live ? (
                   <CameraView
                     style={styles.camera}
                     facing="back"
                     barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
                     onBarcodeScanned={busy ? undefined : onBarcode}
+                    onMountError={() => setCameraFailed(true)}
                     testID="admission-camera"
                   />
                 ) : (
@@ -293,7 +307,7 @@ export function AdmissionScreen(_props: Props) {
                   {permission?.canAskAgain !== false ? <Button label="Kamera erlauben" variant="secondary" onPress={() => { void requestPermission(); }} testID="admission-camera-allow" /> : null}
                 </View>
               )}
-              {cameraReady && scanning ? (
+              {cameraReady && scanning && !cameraFailed ? (
                 <Pressable onPress={() => setScanning(false)} style={styles.cameraToggle} accessibilityRole="button" accessibilityLabel="Kamera ausschalten" testID="admission-camera-pause">
                   <Ionicons name="pause" size={16} color={colors.white} />
                 </Pressable>

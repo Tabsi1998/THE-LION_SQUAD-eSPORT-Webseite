@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Einlass (Vorstand): Startet die Kamera nicht, etwa weil eine andere App sie belegt, steht „Die Kamera startet nicht“ mit „Kamera neu starten“ statt einer schwarzen Fläche, und die Mitgliedsnummer lässt weiter ein. Nach Hintergrund oder Tabwechsel versucht die App es von selbst neu. Die Geräteabnahme des Einlasses (Kamerarecht, Ausfall, schnelle Codes, Rücknahme, Sperre und Abmelden) steht jetzt im Smoke-Test. (#1020)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)
