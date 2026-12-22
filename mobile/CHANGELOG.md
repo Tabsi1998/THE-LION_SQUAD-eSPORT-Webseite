@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Sticker und GIFs aus Samsung-Tastatur und Gboard kommen im Chat als Bild an – auch in einer APK aus einem sauberen Stand: Der Kotlin-Code des Tastaturbild-Moduls lag nicht im Repository, weil `.gitignore` jeden `android/`-Ordner ausschloss, und der Release-Build aus dem sauberen Stand lief still ohne das Modul. Jetzt liegt das Modul im Repository, nur die erzeugten Ordner `/android` und `/ios` bleiben ausgeschlossen, und die Release-Vorprüfung bricht ab, wenn eine deklarierte Modulklasse fehlt. Angenommen werden nur GIF, PNG, JPEG und WebP bis 25 MB. (#1013)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)

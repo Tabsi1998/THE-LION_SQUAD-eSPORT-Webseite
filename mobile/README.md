@@ -32,9 +32,9 @@ npm run audit:ci
 
 ## Native modules (Android)
 
-`modules/` holds the app's own Expo modules written in Kotlin. `expo prebuild` links them automatically during a release build, so no `android/` folder is committed.
+`modules/` holds the app's own Expo modules written in Kotlin. `expo prebuild` links them automatically during a release build, so the generated `mobile/android/` folder is not committed – but each module's own `modules/<name>/android/` source is (`.gitignore` only ignores `/android/` and `/ios/` at the app root, #1013). `npm run release:preflight` fails if a class named in `expo-module.config.json` or the module's `build.gradle` is missing.
 
-- `keyboard-image-input`: stickers and GIFs from the phone keyboard (Samsung Keyboard, Gboard) arrive as chat attachments (#239). The module gives the chat's text field an `OnReceiveContentListener`, copies the image into the app cache and reports it to JS as an `onKeyboardImage` event; `ChatThreadView` turns it into an upload like a picked photo.
+- `keyboard-image-input`: stickers and GIFs from the phone keyboard (Samsung Keyboard, Gboard) arrive as chat attachments (#239). The module gives the chat's text field an `OnReceiveContentListener`, copies the image into the app cache and reports it to JS as an `onKeyboardImage` event; `ChatThreadView` turns it into an upload like a picked photo. Only `content://` images of type GIF, PNG, JPEG or WebP up to 25 MB are accepted. Without the native module (Expo Go, iOS, tests) nothing happens and the keyboard keeps its normal behaviour.
 
 ## Push Notifications
 

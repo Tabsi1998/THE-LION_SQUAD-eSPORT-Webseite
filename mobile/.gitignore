@@ -11,10 +11,11 @@ web-build/
 expo-env.d.ts
 
 # Native
-# android/ und ios/ erzeugt `expo prebuild` beim lokalen Release neu; builds/
-# nimmt die fertige APK auf.
-android/
-ios/
+# /android und /ios erzeugt `expo prebuild` beim lokalen Release neu; builds/
+# nimmt die fertige APK auf. Nur die Ordner im App-Stamm: modules/*/android
+# ist Quellcode der eigenen Module und gehört ins Repository (#1013).
+/android/
+/ios/
 builds/
 .kotlin/
 google-services.json
