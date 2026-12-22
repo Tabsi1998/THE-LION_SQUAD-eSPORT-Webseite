@@ -49,6 +49,9 @@ LionsAPP-BETA-v2.0.0-build55-<commit>.apk
 - Events-Tab: Events, Turniere und Fast-Laps laden.
 - Direktnachricht: Eingabefeld bleibt sichtbar, während die Tastatur geöffnet ist.
 - Teamchat: Verlauf ist scrollbar, Eingabefeld bleibt sichtbar.
+- Chat (Android, #1013): ein GIF und einen Sticker aus Samsung-Tastatur und Gboard ins Eingabefeld geben –
+  beides landet als Anhang in der Leiste (keine Meldung „Dieser Inhalt kann hier nicht eingegeben werden“),
+  das Senden lädt es hoch, und das GIF bewegt sich im Verlauf.
 - Match-Hub: lokales Staff-only Match zeigt keine Spieler-Ergebnis-/Terminbuttons.
 - Match-Hub: Online-Match zeigt Spieler-Report und Konflikthinweise korrekt.
 - Fast-Lap Detail: Streckenbild oder sauberer Fallback sichtbar.

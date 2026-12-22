@@ -201,7 +201,7 @@ async function preflightWithPlayNotes(playNotes) {
     for (const file of ["package.json", "package-lock.json", "app.json", "CHANGELOG.md", "RELEASES.md", "src/whatsnew.json"]) {
       await cp(path.join(mobile, file), path.join(dir, file));
     }
-    for (const file of ["release-preflight.cjs", "release-version.cjs", "whats-new.cjs", "play-notes.cjs", "play-publish.cjs"]) {
+    for (const file of ["release-preflight.cjs", "release-version.cjs", "whats-new.cjs", "play-notes.cjs", "play-publish.cjs", "native-modules.cjs"]) {
       await cp(path.join(mobile, "scripts", file), path.join(dir, "scripts", file));
     }
     if (playNotes !== null) await writeFile(path.join(dir, "PLAY_NOTES.md"), playNotes);
