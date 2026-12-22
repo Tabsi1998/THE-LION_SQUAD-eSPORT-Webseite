@@ -223,3 +223,36 @@ test("Begrüßung (#2253): Kanal und DM einschalten, Kanal wählen, Text speiche
   expect(toastMock.success).toHaveBeenCalledWith("Begrüßung als Direktnachricht an dich gesendet.");
   expect(screen.queryByTestId("discord-guild-3-greeting")).toBeNull();
 });
+
+test("Hinweis „Konto verknüpfen“ (#2240): erst mit Kanal der Begrüßung, Senden nach Rückfrage, danach „Erneut senden“", async () => {
+  const greeting = { channel: true, dm: false, farewell: false, channel_id: "200000000000000004", text: "Hallo", farewell_text: "Tschüss",
+    custom_text: false, custom_farewell: false, max_length: 1000 };
+  let pinned = null;
+  apiMock.get.mockImplementation(async (url) => {
+    if (url.endsWith("/channels")) return { data: { ok: true, channels: [] } };
+    return { data: { guilds: [{ ...MAIN, greeting, link_pin: pinned }, { ...SUB, enabled: true }], connected: true } };
+  });
+  apiMock.post.mockImplementation(async (url) => {
+    if (url.endsWith("/link-pin/preview")) return { data: { embed: { title: "🔗 So verknüpfst du dein Konto" }, buttons: [{ label: "Konto verknüpfen", url: "https://example.org/x" }] } };
+    if (url.endsWith("/link-pin")) {
+      pinned = { channel_id: "200000000000000004", message_id: "9", posted_at: "2026-12-20T18:30:00+00:00", pinned: true };
+      return { data: { ok: true, ...pinned } };
+    }
+    return { data: { ok: true } };
+  });
+  const user = userEvent.setup();
+  renderPanel();
+  expect(await screen.findByTestId("discord-guild-1-link-pin-state")).toHaveTextContent("Noch nicht gesendet");
+  expect(screen.getByTestId("discord-guild-2-link-pin-state")).toHaveTextContent("Erst unter „Begrüßung“ einen Kanal wählen");
+  expect(screen.getByTestId("discord-guild-2-link-pin-post")).toBeDisabled();
+
+  await user.click(screen.getByTestId("discord-guild-1-link-pin-preview"));
+  expect(await screen.findByTestId("discord-guild-1-link-pin-message")).toHaveTextContent("So verknüpfst du dein Konto");
+
+  await user.click(screen.getByTestId("discord-guild-1-link-pin-post"));
+  await user.click(await screen.findByRole("button", { name: "Senden" }));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/settings/discord/guilds/1/link-pin", { again: false }));
+  expect(toastMock.success).toHaveBeenCalledWith("Hinweis gesendet und angepinnt.");
+  expect(await screen.findByTestId("discord-guild-1-link-pin-post")).toHaveTextContent("Erneut senden");
+  expect(screen.getByTestId("discord-guild-1-link-pin-state")).toHaveTextContent("Angepinnt seit");
+});
