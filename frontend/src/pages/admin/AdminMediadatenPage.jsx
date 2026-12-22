@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Plus, Save, Trash2 } from "lucide-react";
+import { Copy, Download, Link2, Plus, Save, Trash2 } from "lucide-react";
 import { api, formatRequestError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { SkeletonTable } from "@/components/tls/Skeleton";
 import { ShortCaps } from "@/components/tls/ShortCaps";
-import { PERIODS, SOCIAL_MAX, emptySocial, periodParams, settingsBody, socialState, toggleHidden } from "@/lib/mediadaten";
+import { LINK_DAYS_DEFAULT, LINK_DAYS_MAX, PERIODS, SOCIAL_MAX, emptySocial, linkBody, periodParams, publicLinkUrl, settingsBody, socialState, toggleHidden } from "@/lib/mediadaten";
+import { viennaDate } from "@/lib/vienna";
 
 // Mediadaten-Blatt (#1956): die Zahlen des Vereins auf einer Seite für Gespräche mit neuen Sponsoren. Nur Auskunft - keine
 // Pakete, keine Preise. Gespeichert wird nur die Auswahl; das Blatt rechnet bei jedem Abruf neu (docs/entwicklung/mediadaten.md).
@@ -43,6 +44,65 @@ function Preview({ params, version }) {
   if (failed) return <div className="border border-dashed border-white/15 rounded-sm p-4 tls-type-small text-white/60" data-testid="mediadaten-preview-error">Die Vorschau ließ sich nicht laden.</div>;
   if (!src) return <div className="aspect-[210/297] w-full bg-white/5 rounded-sm motion-safe:animate-pulse" data-testid="mediadaten-preview-loading" />;
   return <img src={src} width={1240} height={1754} alt="Vorschau des Mediadaten-Blatts" className="block w-full h-auto rounded-sm border border-white/10 bg-white" data-testid="mediadaten-preview" />;
+}
+
+// Öffentlicher Link zum Weitergeben: zeigt nur das PDF, ohne Anmeldung und ohne Cookies, mit Ablaufdatum. Die Adresse gibt
+// es nur direkt nach dem Erzeugen; ein neuer Link ersetzt den alten.
+function PublicLink({ params, periodLabel }) {
+  const [state, setState] = useState(null);
+  const [days, setDays] = useState(String(LINK_DAYS_DEFAULT));
+  const [url, setUrl] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api.get("/admin/mediadaten/link").then(({ data }) => setState(data)).catch(() => setState({ active: false }));
+  }, []);
+  const run = (request, done) => {
+    setBusy(true);
+    setMessage("");
+    request.then(({ data }) => { setState(data); done(data); })
+      .catch((err) => setMessage(formatRequestError(err, "Das hat nicht geklappt.")))
+      .finally(() => setBusy(false));
+  };
+  const create = () => run(api.post("/admin/mediadaten/link", linkBody(params, days)), (data) => setUrl(publicLinkUrl(data.path)));
+  const revoke = () => run(api.delete("/admin/mediadaten/link"), () => { setUrl(""); setMessage("Link zurückgezogen."); });
+  const copy = () => {
+    if (!navigator.clipboard?.writeText) { setMessage("Kopieren geht hier nicht – bitte die Adresse markieren."); return; }
+    navigator.clipboard.writeText(url).then(() => setMessage("Adresse kopiert."), () => setMessage("Kopieren hat nicht geklappt."));
+  };
+  return (
+    <section data-testid="mediadaten-link">
+      <h2 className="tls-type-subtitle mb-1">Link zum Weitergeben</h2>
+      <p className="tls-type-small text-white/45 mb-3">Zeigt nur das PDF, ohne Anmeldung und ohne Cookies. Die Zahlen sind beim Öffnen immer aktuell; der Link merkt sich den Zeitraum {periodLabel}. Ein neuer Link ersetzt den alten.</p>
+      {state?.active && (
+        <p className="tls-type-small text-white/80 mb-3" data-testid="mediadaten-link-status">Ein Link gilt bis {viennaDate(state.expires_at)}{state.last_used_at ? `, zuletzt geöffnet am ${viennaDate(state.last_used_at)}` : ", noch nicht geöffnet"}.</p>
+      )}
+      {state && !state.active && <p className="tls-type-small text-white/60 mb-3" data-testid="mediadaten-link-none">Gerade gilt kein Link.</p>}
+      {url && (
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <input readOnly value={url} aria-label="Adresse des Links" onFocus={(e) => e.target.select()} className={`${FIELD} min-w-0 flex-1 tls-type-small`} data-testid="mediadaten-link-url" />
+          <button type="button" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-3 py-2 rounded-sm tls-type-small" onClick={copy} data-testid="mediadaten-link-copy">
+            <Copy className="w-4 h-4" aria-hidden="true" /> Kopieren
+          </button>
+          <p className="basis-full tls-type-small text-white/45">Die Adresse erscheint nur jetzt. Später lässt sich nur ein neuer Link erzeugen.</p>
+        </div>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="tls-type-label text-white/55 flex flex-col gap-1">Gültig (Tage)
+          <input type="number" min={1} max={LINK_DAYS_MAX} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} className={`${FIELD} w-24`} data-testid="mediadaten-link-days" />
+        </label>
+        <button type="button" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm font-bold uppercase tracking-wider tls-type-small disabled:opacity-50" disabled={busy || !state} onClick={create} data-testid="mediadaten-link-create">
+          <Link2 className="w-4 h-4" aria-hidden="true" /> {state?.active ? "Neuer Link" : "Link erzeugen"}
+        </button>
+        {state?.active && (
+          <button type="button" className="tls-btn tls-btn--quiet inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-small text-white/70 hover:text-white disabled:opacity-50" disabled={busy} onClick={revoke} data-testid="mediadaten-link-revoke">
+            <Trash2 className="w-4 h-4" aria-hidden="true" /> Zurückziehen
+          </button>
+        )}
+      </div>
+      {message && <p className="tls-type-small text-white/60 mt-2" role="status" data-testid="mediadaten-link-message">{message}</p>}
+    </section>
+  );
 }
 
 export default function AdminMediadatenPage() {
@@ -199,6 +259,8 @@ export default function AdminMediadatenPage() {
               </button>
               {notice && <span className="tls-type-small text-white/60" role="status" data-testid="mediadaten-notice">{notice}</span>}
             </div>
+
+            <PublicLink params={params} periodLabel={sheet.period} />
           </div>
 
           <aside className="min-w-0 lg:sticky lg:top-4 self-start" data-testid="mediadaten-preview-box">

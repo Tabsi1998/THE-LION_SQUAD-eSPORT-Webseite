@@ -1,4 +1,4 @@
-import { emptySocial, periodParams, settingsBody, socialState, toggleHidden } from "@/lib/mediadaten";
+import { emptySocial, linkBody, periodParams, publicLinkUrl, settingsBody, socialState, toggleHidden } from "@/lib/mediadaten";
 
 test("Zeitraum: Vorgaben ohne Tage, frei mit von und bis", () => {
   expect(periodParams({ preset: "jahr", von: "2026-01-01", bis: "2026-02-01" })).toEqual({ zeitraum: "jahr" });
@@ -26,4 +26,15 @@ test("Gespeichert wird nur die Auswahl", () => {
 test("Schalter blenden aus und wieder ein", () => {
   expect(toggleHidden(["games"], "chart", false)).toEqual(["games", "chart"]);
   expect(toggleHidden(["games", "chart"], "games", true)).toEqual(["chart"]);
+});
+
+test("Öffentlicher Link: Zeitraum der Seite, 1 bis 90 Tage, volle Adresse", () => {
+  expect(linkBody({ zeitraum: "vorjahr" }, "30")).toEqual({ days: 30, preset: "vorjahr" });
+  expect(linkBody({ zeitraum: "frei", von: "2026-03-01", bis: "2026-06-30" }, 7)).toEqual({ days: 7, preset: "frei", start: "2026-03-01", end: "2026-06-30" });
+  expect(linkBody({}, 500).days).toBe(90);
+  expect(linkBody({}, 0).days).toBe(1);
+  expect(linkBody({}, "").days).toBe(30);
+  expect(linkBody({}, "abc").days).toBe(30);
+  expect(publicLinkUrl("/api/mediadaten/blatt.pdf?key=abc", "https://example.test/")).toBe("https://example.test/api/mediadaten/blatt.pdf?key=abc");
+  expect(publicLinkUrl("", "https://example.test")).toBe("");
 });

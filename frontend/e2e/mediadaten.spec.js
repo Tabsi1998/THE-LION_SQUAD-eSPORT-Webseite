@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 
-// Mediadaten-Blatt (#1956) bei 390 und 1440 px: Schalter, Social von Hand, Vorschau als Bild, PDF laden - ohne seitliches
-// Scrollen. Alle Zahlen sind erfunden. Mit SHOT_DIR legt der Test Bildschirmfotos ab.
+// Mediadaten-Blatt (#1956) bei 390 und 1440 px: Schalter, Social von Hand, Vorschau als Bild, PDF laden und Link zum
+// Weitergeben - ohne seitliches Scrollen. Alle Zahlen sind erfunden. Mit SHOT_DIR legt der Test Bildschirmfotos ab.
 
 const SHOTS = process.env.SHOT_DIR || "";
 const WIDTHS = [["handy", 390, 844], ["pc", 1440, 900]];
@@ -39,6 +39,10 @@ async function mockApi(page, calls) {
     if (path === "/api/admin/mediadaten/vorschau.png") return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
     if (path === "/api/admin/mediadaten/pdf") return route.fulfill({ status: 200, contentType: "application/pdf", body: PDF });
     if (path === "/api/admin/mediadaten/einstellungen") return json({ settings: request.postDataJSON() });
+    if (path === "/api/admin/mediadaten/link" && method === "POST") {
+      return json({ active: true, path: `/api/mediadaten/blatt.pdf?key=${"erfunden".repeat(6)}`, expires_at: "2027-01-15T10:00:00+00:00", last_used_at: null, period: { preset: "jahr" } });
+    }
+    if (path === "/api/admin/mediadaten/link") return json({ active: false });
     const list = /notifications|games$|nav$|site-banners|sponsors|partners|events/.test(path);
     return json(list ? [] : {});
   });
@@ -82,6 +86,14 @@ for (const [label, width, height] of WIDTHS) {
       await page.getByTestId("mediadaten-pdf").click();
       expect((await download).suggestedFilename()).toBe("mediadaten-2026-12-16.pdf");
       expect(calls.some((call) => call.path === "/api/admin/mediadaten/pdf" && call.query === "?zeitraum=jahr")).toBe(true);
+      expect(await overflow(page)).toBeLessThanOrEqual(2);
+
+      // Öffentlicher Link: die lange Adresse passt auch am Handy, ohne seitliches Scrollen.
+      await expect(page.getByTestId("mediadaten-link-none")).toBeVisible();
+      await page.getByTestId("mediadaten-link-create").click();
+      await expect(page.getByTestId("mediadaten-link-url")).toHaveValue(/\/api\/mediadaten\/blatt\.pdf\?key=/);
+      await expect(page.getByTestId("mediadaten-link-status")).toContainText("15.01.2027");
+      expect(calls.find((call) => call.method === "POST" && call.path === "/api/admin/mediadaten/link").body).toEqual({ days: 30, preset: "jahr" });
       expect(await overflow(page)).toBeLessThanOrEqual(2);
     });
   });

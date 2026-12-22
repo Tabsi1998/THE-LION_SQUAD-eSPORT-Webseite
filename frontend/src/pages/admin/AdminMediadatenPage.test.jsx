@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 
 // Mediadaten-Blatt (#1956): Schalter, Social von Hand, Vorschau und PDF - nur Auskunft, gespeichert wird nur die Auswahl.
 
-const apiMock = { get: vi.fn(), put: vi.fn() };
+const apiMock = { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (_e, fallback) => fallback }));
 vi.mock("@/components/tls/AdminLayout", () => ({ AdminLayout: ({ children }) => <div>{children}</div> }));
 
@@ -29,7 +29,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   globalThis.URL.createObjectURL = vi.fn(() => "blob:vorschau");
   globalThis.URL.revokeObjectURL = vi.fn();
-  apiMock.get.mockImplementation((path) => Promise.resolve(path.endsWith("vorschau.png") ? { data: new Blob(["png"]) } : { data: view() }));
+  apiMock.get.mockImplementation((path) => {
+    if (path.endsWith("vorschau.png")) return Promise.resolve({ data: new Blob(["png"]) });
+    if (path.endsWith("/link")) return Promise.resolve({ data: { active: false } });
+    return Promise.resolve({ data: view() });
+  });
   apiMock.put.mockImplementation((_path, body) => Promise.resolve({ data: { settings: body } }));
 });
 
@@ -74,4 +78,24 @@ test("ein Fehler beim Laden steht da", async () => {
   apiMock.get.mockRejectedValue(new Error("weg"));
   render(<AdminMediadatenPage />);
   expect(await screen.findByTestId("mediadaten-error")).toHaveTextContent("konnte nicht geladen werden");
+});
+
+test("öffentlicher Link: erzeugen zeigt die Adresse einmal, zurückziehen beendet ihn", async () => {
+  const user = userEvent.setup();
+  apiMock.post.mockResolvedValue({ data: { active: true, path: "/api/mediadaten/blatt.pdf?key=erfunden", expires_at: "2027-01-15T10:00:00+00:00", last_used_at: null, period: { preset: "jahr" } } });
+  apiMock.delete.mockResolvedValue({ data: { active: false } });
+  render(<AdminMediadatenPage />);
+  expect(await screen.findByTestId("mediadaten-link-none")).toHaveTextContent("kein Link");
+  const days = screen.getByTestId("mediadaten-link-days");
+  await user.clear(days);
+  await user.type(days, "14");
+  await user.click(screen.getByTestId("mediadaten-link-create"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/mediadaten/link", { days: 14, preset: "jahr" }));
+  expect(await screen.findByTestId("mediadaten-link-url")).toHaveValue(`${window.location.origin}/api/mediadaten/blatt.pdf?key=erfunden`);
+  expect(screen.getByTestId("mediadaten-link-status")).toHaveTextContent("15.01.2027");
+  expect(screen.getByTestId("mediadaten-link-create")).toHaveTextContent("Neuer Link");
+  await user.click(screen.getByTestId("mediadaten-link-revoke"));
+  await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/admin/mediadaten/link"));
+  expect(await screen.findByTestId("mediadaten-link-none")).toBeInTheDocument();
+  expect(screen.queryByTestId("mediadaten-link-url")).not.toBeInTheDocument();
 });

@@ -50,3 +50,19 @@ export function toggleHidden(hidden, key, visible) {
   else next.add(key);
   return [...next];
 }
+
+export const LINK_DAYS_DEFAULT = 30;
+export const LINK_DAYS_MAX = 90;
+
+/** Der öffentliche Link merkt sich den Zeitraum der Seite und gilt 1 bis 90 Tage (Vorgabe 30). */
+export function linkBody(params, days) {
+  const count = days === "" || days == null ? NaN : Math.floor(Number(days));
+  const body = { days: Number.isFinite(count) ? Math.min(LINK_DAYS_MAX, Math.max(1, count)) : LINK_DAYS_DEFAULT, preset: params?.zeitraum || "jahr" };
+  if (body.preset === "frei") return { ...body, start: params.von, end: params.bis };
+  return body;
+}
+
+/** Die volle Adresse zum Weitergeben - der Pfad kommt vom Server, die Adresse der Website aus dem Browser. */
+export function publicLinkUrl(path, origin = window.location.origin) {
+  return path ? `${String(origin).replace(/\/$/, "")}${path}` : "";
+}
