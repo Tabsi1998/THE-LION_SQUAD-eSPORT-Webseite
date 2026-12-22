@@ -69,6 +69,47 @@ LionsAPP-BETA-v2.0.0-build55-<commit>.apk
 
 Hinweis: Wenn Android eine App per Systemeinstellung "Stopp erzwingen" beendet, blockiert Android Push-Zustellung bis zum nächsten manuellen Start. Das ist Betriebssystemverhalten und kein App-Fehler.
 
+## Push-Abnahme Android 13+ (#1014)
+
+Einmal je App-Version mit der signierten APK aus `npm run release:local` auf einem echten Gerät mit Android 13
+oder neuer, mit zwei Testkonten A und B (keine echten Mitglieder). Mocks und `expo export` belegen weder die Frage
+des Systems noch FCM. Ergebnis kurz im Issue festhalten: Gerät, Android-Version, Build, je Punkt „ok“ oder was
+passiert ist – ohne Token, Schlüssel oder Inhalte der Push-Datei.
+
+Erlaubnis und Kanäle:
+
+- [ ] Frische Installation: Die App fragt beim Start nicht. Erst nach der ersten Turnier- oder Event-Anmeldung kommt
+  die eigene Erklärung, nach „Ja, rufen“ die Frage von Android (#1208). Die App legt vorher die Kanäle an – ohne
+  Kanal zeigt Android 13 keine Frage.
+- [ ] Android-Einstellungen → Apps → LionsAPP → Benachrichtigungen zeigen die Kanäle der App (Aufrufe,
+  Nachrichten …), keine alten Kanäle.
+- [ ] Ablehnen: kein Absturz, kein Token beim Server (`Admin` -> `Push-Monitoring` zeigt für das Konto kein neues
+  Gerät). Turnier- und Event-Seiten zeigen die Zeile „Aufrufe sind aus – einschalten“.
+- [ ] Später gewähren über „einschalten“ (nach dem zweiten Nein öffnet es die Android-Einstellungen): danach
+  erscheint das Gerät im Push-Monitoring, ein `Test senden` kommt an.
+- [ ] Widerruf in den Android-Einstellungen: zurück in der App steht die Zeile wieder; ein Test-Push erscheint nicht.
+  Wieder erlauben – Test kommt wieder an.
+- [ ] Neu installieren (deinstallieren, APK erneut installieren): Frage kommt wieder wie bei der frischen
+  Installation; im Push-Monitoring steht das Gerät nach dem Anmelden nur einmal (#2470).
+
+Empfang (Test-DM von Konto B an A und eine Erwähnung):
+
+- [ ] App im Vordergrund: Banner und In-App-Hinweis, Antippen öffnet das Gespräch.
+- [ ] App im Hintergrund: Benachrichtigung im Feld, Antippen öffnet das Gespräch.
+- [ ] App aus der Übersicht entfernt: Benachrichtigung kommt an, Antippen startet die App im Gespräch.
+- [ ] Optional getrennt notieren: nach „Stopp erzwingen“ kommt bis zum nächsten Start nichts an (siehe Hinweis oben).
+
+Abmelden und Kontowechsel:
+
+- [ ] Konto A abmelden: Das Gerät verschwindet für A im Push-Monitoring, ein Test an A kommt nicht mehr an.
+- [ ] Auf demselben Gerät Konto B anmelden: Pushes für A erscheinen weder als Banner noch in der Glocke (#1053).
+
+Konfiguration ohne Geheimnisse:
+
+- [ ] `npm run release:local` meldet „Prepared mobile/google-services.json for Android Firebase/FCM push config.“ –
+  damit enthält die Push-Datei das Paket `at.lionsquad.app`. Fehlt sie, bricht der Build ab.
+- [ ] Im Logcat des Geräts kein `Default FirebaseApp is not initialized`. Logs nur gekürzt teilen, nie ganze Token.
+
 ## Admin-Smoke
 
 - `Admin` -> `Dashboard`: Push-Monitoring und Client-Logs zeigen sinnvolle Zahlen.

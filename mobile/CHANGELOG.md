@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Push-Abnahme für Android 13 und neuer steht in `RELEASE_SMOKE_TEST.md` – frische Installation, Ablehnen, später Erlauben, Widerruf, Neuinstallation, Empfang im Vorder- und Hintergrund und aus der Übersicht entfernt, Abmelden und Kontowechsel, Prüfung der Push-Datei ohne Geheimnisse. Ein Test hält Paket, Firebase-Datei, Push-Erlaubnis und `expo-notifications` in `app.json` fest. Das Verhalten der App ändert sich nicht: Sie legt die Android-Kanäle schon vor der Frage nach der Erlaubnis an. Die Abnahme am Gerät mit signierter APK steht noch aus. (#1014)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)
