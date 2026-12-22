@@ -2,7 +2,7 @@ import { API } from "./api";
 
 // Klicks auf Sponsor-Logos zählen (#1955): der Link geht über die Weiterleitung der Website, die nur einen Tageszähler je
 // Sponsor und Stelle erhöht (keine IP, kein Cookie) und sofort auf die hinterlegte Adresse weiterleitet.
-export const SPONSOR_SOURCES = ["home", "footer", "tv", "sponsors-page", "former", "event", "banner"];
+export const SPONSOR_SOURCES = ["home", "footer", "tv", "sponsors-page", "former", "event", "banner", "app", "qr"];
 
 export function sponsorHref(sponsor, source) {
   const link = String(sponsor?.link || "").trim();
