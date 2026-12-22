@@ -53,6 +53,17 @@ async def test_click_counts_per_day_and_source_and_redirects_to_the_sponsor(flow
 
 
 @pytest.mark.asyncio
+async def test_clicks_from_ticker_app_and_qr_each_count_once_with_their_source(flow):
+    """Abnahme #1955: je ein Klick aus dem Laufband, der LionsAPP und einem QR-Code steht je einmal unter seiner Quelle."""
+    sponsor = await add_sponsor(flow)
+    for source in ("home", "app", "qr"):
+        res = await flow.get(f"/api/sponsors/{sponsor['id']}/besuch", params={"quelle": source}, headers=BROWSER, follow_redirects=False)
+        assert res.status_code == 302
+    stored = await rows(flow, sponsor["id"])
+    assert sorted((row["source"], row["count"]) for row in stored) == [("app", 1), ("home", 1), ("qr", 1)]
+
+
+@pytest.mark.asyncio
 async def test_unknown_source_is_stored_as_other(flow):
     sponsor = await add_sponsor(flow)
     res = await flow.get(f"/api/sponsors/{sponsor['id']}/besuch", params={"quelle": "$where"}, headers=BROWSER, follow_redirects=False)

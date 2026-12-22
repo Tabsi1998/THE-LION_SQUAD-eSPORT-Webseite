@@ -1,4 +1,5 @@
-import { groupSponsorsByTier, normalizeSponsorTier } from "./sponsors";
+import { API_URL } from "../config";
+import { groupSponsorsByTier, normalizeSponsorTier, sponsorHref } from "./sponsors";
 
 // In der App standen alle Sponsoren gleich groß in gleichen Boxen (#244).
 
@@ -19,4 +20,16 @@ test("Gruppen in Stufenreihenfolge, leere Stufen fehlen", () => {
   expect(groups.map((group) => group.tier.key)).toEqual(["main", "gold", "bronze"]);
   expect(groups[2].items.map((item) => item.id)).toEqual(["1", "4"]);
   expect(groups[0].tier.perRow).toBe(1);
+});
+
+// Reichweite (#1955): ein Tipp auf die Kachel zählt als Klick aus der App - nur ein Tageszähler, keine Kennung.
+test("Sponsor-Link geht über die zählende Weiterleitung mit Quelle app", () => {
+  expect(sponsorHref({ id: "s 1", link: "https://probefirma.example" })).toBe(`${API_URL}/sponsors/s%201/besuch?quelle=app`);
+});
+
+test("ohne Website kein Link, ohne Kennung oder ohne http(s) der direkte", () => {
+  expect(sponsorHref({ id: "s1", link: "" })).toBe("");
+  expect(sponsorHref(null)).toBe("");
+  expect(sponsorHref({ link: "https://probefirma.example" })).toBe("https://probefirma.example");
+  expect(sponsorHref({ id: "s1", url: "probefirma.example" })).toBe("https://probefirma.example");
 });

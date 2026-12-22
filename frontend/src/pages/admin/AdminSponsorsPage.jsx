@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, formatApiError, resolveMediaUrl } from "@/lib/api";
 import { toastLoadFailed } from "@/lib/loadProblem";
@@ -14,6 +14,7 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { SponsoringOfferPanel } from "@/pages/admin/sponsors/SponsoringOfferPanel";
 import { SponsorReportSheet } from "@/pages/admin/sponsors/SponsorReportSheet";
 import { reachSummary } from "@/lib/sponsorReport";
+import { sponsorQrLink } from "@/lib/sponsorLink";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, FileText, Plus, Trash2, Pencil } from "lucide-react";
@@ -71,6 +72,8 @@ function formatDate(value) {
 
 export default function AdminSponsorsPage() {
   const [list, setList] = useState([]);
+  // QR-Link je Sponsor (#1955) - einmal je Liste gerechnet; archivierte bekommen keinen.
+  const qrLinks = useMemo(() => Object.fromEntries(list.map((s) => [s.id, sponsorQrLink(s)])), [list]);
   const [events, setEvents] = useState([]);
   const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -201,6 +204,11 @@ export default function AdminSponsorsPage() {
               </p>
             )}
             {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-brand hover:underline truncate" title={s.link}>{s.link}</a>}
+            {qrLinks[s.id] && (
+              <p className="mt-2 tls-type-small text-white/45 break-all" data-testid={`sponsor-qr-link-${s.id}`}>
+                Link für QR-Codes (Flyer, Banner, TV – zählt als Scan): <span className="select-all text-white/70">{qrLinks[s.id]}</span>
+              </p>
+            )}
             <div className="mt-auto pt-4">
               <button type="button" onClick={() => setReporting(s)} data-testid={`sponsor-report-${s.id}`} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/80 hover:text-white hover:border-brand/60 tls-type-label rounded-sm transition">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Bericht & Verlängerung

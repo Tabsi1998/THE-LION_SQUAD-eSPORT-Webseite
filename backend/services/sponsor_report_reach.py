@@ -24,7 +24,8 @@ from services.date_text import format_official_date, vienna_day
 
 SOURCE_WORDS = {
     "home": "auf der Startseite", "footer": "in der Fußzeile", "sponsors-page": "auf der Sponsorenseite", "former": "auf der Sponsorenseite",
-    "event": "auf Event-Seiten", "banner": "über das Hauptsponsor-Banner", "tv": "über die TV-Ansicht", "other": "an anderen Stellen",
+    "event": "auf Event-Seiten", "banner": "über das Hauptsponsor-Banner", "tv": "über die TV-Ansicht", "app": "in der LionsAPP",
+    "qr": "über den QR-Code", "other": "an anderen Stellen",
 }
 
 
