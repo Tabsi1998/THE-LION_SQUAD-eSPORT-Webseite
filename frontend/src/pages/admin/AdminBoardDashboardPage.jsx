@@ -194,6 +194,11 @@ export default function AdminBoardDashboardPage() {
                   {view.unknown_exit === 1 ? "1 ehemaliges Mitglied hat" : `${formatCount(view.unknown_exit)} ehemalige Mitglieder haben`} kein bekanntes Austrittsdatum und {view.unknown_exit === 1 ? "fehlt" : "fehlen"} im Verlauf.
                 </p>
               )}
+              {view.unknown_since > 0 && (
+                <p className="mt-2 tls-type-small text-quiet" data-testid="vorstand-unknown-since">
+                  {view.unknown_since === 1 ? "1 aktives Mitglied hat" : `${formatCount(view.unknown_since)} aktive Mitglieder haben`} kein bekanntes Eintrittsdatum und {view.unknown_since === 1 ? "zählt" : "zählen"} nur beim Stand heute, nicht im Verlauf.
+                </p>
+              )}
             </section>
           </div>
 

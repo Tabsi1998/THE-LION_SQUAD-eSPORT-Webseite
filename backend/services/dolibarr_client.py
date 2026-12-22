@@ -579,9 +579,16 @@ class DolibarrClient:
 
     async def bank_lines(self, account_id: int, start, end) -> list[dict] | None:
         """Die Bewegungen eines Bankkontos zwischen zwei Tagen (Vorstands-Dashboard, #1694) - nur lesen, Recht „Bankkonten
-        einsehen“. Die Tage kommen als ``date`` aus der Website, nie aus dem Browser."""
-        filters = f"(t.dateo:>=:'{start.isoformat()}') and (t.dateo:<=:'{end.isoformat()}')"
+        einsehen“. Die Tage kommen als ``date`` aus der Website, nie aus dem Browser. Der Filter nennt ``dateo`` ohne
+        Kurznamen: Bis Dolibarr 20 liest ``getLines`` ``llx_bank`` ohne Alias ``t``, neuere Versionen mit - ohne Präfix
+        geht beides."""
+        filters = f"(dateo:>=:'{start.isoformat()}') and (dateo:<=:'{end.isoformat()}')"
         return await self._rows(f"/bankaccounts/{int(account_id)}/lines", {"sqlfilters": filters})
+
+    async def bank_line_links(self, account_id: int, line_id: int) -> list[dict] | None:
+        """Die Verknüpfungen einer Kontobewegung (#1694). Eine Umbuchung zwischen zwei Konten verknüpft Dolibarr beidseitig
+        mit Art ``banktransfert``; ``url_id`` ist die Gegenbuchung."""
+        return await self._rows(f"/bankaccounts/{int(account_id)}/lines/{int(line_id)}/links", {})
 
     async def bank_account(self, account_id: int) -> dict:
         """Ein Bankkonto mit Kontoinhaber, IBAN und BIC (#1244) - nur lesen, Recht „Bankkonten einsehen“. Ohne

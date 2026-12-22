@@ -6,17 +6,18 @@ Verlauf über die Jahre, Helferstunden und Einnahmen und Ausgaben aus Dolibarr. 
 
 - **Nur Summen, keine Personen.** Keine Namen, keine Kennungen, keine Einzelbuchungen - auch nicht in der Antwort an den Browser.
 - **Mitglieder:** wer im Jahr eingetreten ist (``member_since``), wer ausgetreten ist (Ende der Mitgliedschaft aus Dolibarr,
-  ``dolibarr.membership_ends``) und der Stand am Jahresende. Ehemalige ohne bekanntes Ende fehlen im Verlauf - die Zahl steht
-  als Hinweis da, statt still zu raten.
+  ``dolibarr.membership_ends``) und der Stand am Jahresende. Ehemalige ohne bekanntes Ende und aktive Mitglieder ohne bekannten
+  Beginn fehlen im Verlauf - die Zahl steht als Hinweis da, statt still zu raten.
 - **Aktiv dabei:** Mitglieder mit mindestens einem Check-in bei einem Event, einer Turnier-Anmeldung oder einem geleisteten
   Dienst im Jahr.
 - **Events und Turniere:** alle stattgefundenen (ohne Entwürfe, Absagen und Liga-Spieltage), auch die nur für Mitglieder. Besuche
   sind Check-ins samt Begleitung, Teilnahmen die gültigen Turnier-Anmeldungen.
 - **Helferstunden:** die als geleistet erfassten Minuten am Dienstplan (``services/duty_done.py``), nach dem Tag des Dienstes.
 - **Einnahmen und Ausgaben:** die Bewegungen aller Bankkonten in Dolibarr (nur lesen, Recht „Bankkonten einsehen“), ohne
-  Eröffnungssaldo. Eine Umbuchung zwischen zwei eigenen Konten (gleicher Tag, gleicher Betrag, einmal ab und einmal zu) zählt
-  weder als Einnahme noch als Ausgabe. Ist Dolibarr nicht verbunden oder antwortet nicht, steht der Grund da - die übrigen
-  Zahlen bleiben.
+  Eröffnungssaldo. Eine Umbuchung zwischen zwei eigenen Konten zählt weder als Einnahme noch als Ausgabe. Erkannt wird sie an
+  Dolibarrs eigener Verknüpfung (Art ``banktransfert``); nachgefragt wird nur bei Paaren mit gleichem Tag und gleichem Betrag
+  auf zwei Konten, nicht bei jeder Buchung. Ist Dolibarr nicht verbunden oder antwortet nicht, steht der Grund da - die
+  übrigen Zahlen bleiben.
 - Gespeichert wird nichts; jeder Abruf rechnet neu.
 """
 from __future__ import annotations
@@ -38,6 +39,11 @@ COUNTED_STATUSES = {"none", "pending", "blocked"}
 OPENING_BALANCE = "SOLD"
 # Mehr Bewegungen je Konto und Zeitraum liest der Bericht nicht - darüber steht ein Hinweis.
 LINES_MAX = 20000
+# Art der Verknüpfung, mit der Dolibarr die beiden Hälften einer Umbuchung verbindet (``POST /bankaccounts/transfer`` und
+# Oberfläche „Überweisung zwischen Konten“).
+TRANSFER_LINK = "banktransfert"
+# Höchstens so viele Paare fragt ein Abruf bei Dolibarr nach; darüber hinaus gilt das Paar ohne Nachfrage als Umbuchung.
+LINK_CHECKS_MAX = 200
 
 FINANCE_TEXTS = {
     "off": "Dolibarr ist nicht verbunden - Einnahmen und Ausgaben fehlen.",
@@ -79,6 +85,7 @@ async def _members(db, years: list[int], now: date) -> tuple[dict[int, dict], di
 
     rows = {year: {"new": 0, "left": 0, "total": 0} for year in years}
     unknown_exit = 0
+    unknown_since = 0
     active_now = 0
     member_users: set[str] = set()
     fields = {"_id": 0, "user_id": 1, "member_status": 1, "member_since": 1, "dolibarr.membership_ends": 1}
@@ -91,6 +98,7 @@ async def _members(db, years: list[int], now: date) -> tuple[dict[int, dict], di
         active = status in ACTIVE_STATUSES
         active_now += active
         since = _since_year(row.get("member_since"))
+        unknown_since += active and since is None
         ends = None if active else _day((row.get("dolibarr") or {}).get("membership_ends"))
         if ends and ends > now:
             ends = None
@@ -106,7 +114,8 @@ async def _members(db, years: list[int], now: date) -> tuple[dict[int, dict], di
                 rows[year]["left"] += 1
             if since is not None and since <= year and (not ends or ends > date(year, 12, 31)):
                 rows[year]["total"] += 1
-    return rows, {"active_now": active_now, "unknown_exit": unknown_exit, "users": member_users}
+    return rows, {"active_now": active_now, "unknown_exit": unknown_exit, "unknown_since": unknown_since,
+                  "users": member_users}
 
 
 # ---------------------------------------------------------------- Events, Turniere, Dienste
@@ -173,8 +182,8 @@ def _cents(value) -> int | None:
         return None
 
 
-def sum_lines(lines: list[dict], years: list[int]) -> tuple[dict[int, dict], int]:
-    """Einnahmen und Ausgaben je Jahr in Cent; Umbuchungen zwischen zwei eigenen Konten fallen weg."""
+def clean_lines(lines: list[dict], years: list[int]) -> list[dict]:
+    """Die zählbaren Bewegungen: ohne Eröffnungssaldo, mit Betrag in Cent und Buchungstag im Verlauf."""
     clean = []
     for line in lines:
         if str(line.get("fk_type") or "").upper() == OPENING_BALANCE:
@@ -182,26 +191,61 @@ def sum_lines(lines: list[dict], years: list[int]) -> tuple[dict[int, dict], int
         cents, day = _cents(line.get("amount")), _day(line.get("dateo") or line.get("datev"))
         if not cents or not day or day.year not in years:
             continue
-        clean.append({"account": str(line.get("fk_account") or ""), "cents": cents, "day": day})
-    # Umbuchung: am selben Tag derselbe Betrag einmal ab und einmal zu, auf zwei verschiedenen Konten.
-    used: set[int] = set()
-    transfers = 0
-    for i, out in enumerate(clean):
-        if out["cents"] >= 0 or i in used:
-            continue
-        for j, inc in enumerate(clean):
-            if j in used or inc["cents"] != -out["cents"] or inc["day"] != out["day"] or inc["account"] == out["account"]:
-                continue
-            used.update((i, j))
-            transfers += 1
-            break
+        clean.append({"id": str(line.get("id") or line.get("rowid") or ""), "account": str(line.get("fk_account") or ""),
+                      "cents": cents, "day": day})
+    return clean
+
+
+def transfer_pairs(clean: list[dict]) -> list[tuple[dict, dict]]:
+    """Mögliche Umbuchungen: am selben Tag derselbe Betrag einmal ab und einmal zu, auf zwei verschiedenen Konten. Ein Durchlauf
+    über Gruppen (Tag, Betrag) statt jede Buchung gegen jede andere."""
+    groups: dict[tuple[date, int], dict[str, list[dict]]] = {}
+    for line in clean:
+        group = groups.setdefault((line["day"], abs(line["cents"])), {"out": [], "in": []})
+        group["out" if line["cents"] < 0 else "in"].append(line)
+    pairs = []
+    for group in groups.values():
+        incoming = list(group["in"])
+        for out in group["out"]:
+            match = next((inc for inc in incoming if inc["account"] != out["account"]), None)
+            if match is not None:
+                incoming.remove(match)
+                pairs.append((out, match))
+    return pairs
+
+
+def sum_lines(clean: list[dict], years: list[int], transfers: list[tuple[dict, dict]]) -> dict[int, dict]:
+    """Einnahmen und Ausgaben je Jahr in Cent; die übergebenen Umbuchungen fallen weg."""
+    used = {id(line) for pair in transfers for line in pair}
     rows = {year: {"income": 0, "expenses": 0} for year in years}
-    for index, line in enumerate(clean):
-        if index in used:
+    for line in clean:
+        if id(line) in used:
             continue
         key = "income" if line["cents"] > 0 else "expenses"
         rows[line["day"].year][key] += abs(line["cents"])
-    return rows, transfers
+    return rows
+
+
+async def confirmed_transfers(client, pairs: list[tuple[dict, dict]]) -> list[tuple[dict, dict]]:
+    """Die Paare, die Dolibarr selbst als Umbuchung verknüpft hat. Nachgefragt wird an der abgehenden Buchung; ohne Kennung
+    oder über ``LINK_CHECKS_MAX`` hinaus, und wenn die Nachfrage scheitert, gilt das Paar weiter als Umbuchung."""
+    from services.dolibarr_client import DolibarrError
+
+    confirmed = []
+    for index, (out, inc) in enumerate(pairs):
+        if index >= LINK_CHECKS_MAX or not out["id"].isdigit() or not out["account"].isdigit():
+            confirmed.append((out, inc))
+            continue
+        try:
+            links = await client.bank_line_links(int(out["account"]), int(out["id"]))
+        except DolibarrError:
+            links = None
+        if links is None:
+            confirmed.append((out, inc))
+            continue
+        if any(str(link.get("type") or "") == TRANSFER_LINK and str(link.get("url_id") or "") == inc["id"] for link in links):
+            confirmed.append((out, inc))
+    return confirmed
 
 
 async def _finance(db, years: list[int]) -> dict:
@@ -227,13 +271,15 @@ async def _finance(db, years: list[int]) -> dict:
                 return {"status": "forbidden", "text": FINANCE_TEXTS["forbidden"], **empty}
             capped = capped or len(rows) >= LINES_MAX
             lines += [{**row, "fk_account": row.get("fk_account") or account.get("id")} for row in rows[:LINES_MAX]]
+        clean = clean_lines(lines, years)
+        transfers = await confirmed_transfers(client, transfer_pairs(clean))
     except (DolibarrError, TypeError, ValueError) as exc:
         text = exc.text if isinstance(exc, DolibarrError) else "Dolibarr hat unlesbare Kontodaten geliefert."
         return {"status": "error", "text": f"Einnahmen und Ausgaben fehlen: {text}", **empty}
-    sums, transfers = sum_lines(lines, years)
+    sums = sum_lines(clean, years, transfers)
     return {
         "status": "ok", "text": "Mehr Bewegungen, als der Bericht liest - die Summen sind unvollständig." if capped else "",
-        "accounts": len(accounts), "transfers": transfers,
+        "accounts": len(accounts), "transfers": len(transfers),
         "years": [{"year": year, **sums[year], "balance": sums[year]["income"] - sums[year]["expenses"]} for year in years],
     }
 
@@ -249,6 +295,7 @@ async def collect(db, year: int, *, now: date | None = None) -> dict:
     return {
         "year": year, "years": years, "end": end.isoformat(),
         "active_now": member_meta["active_now"], "unknown_exit": member_meta["unknown_exit"],
+        "unknown_since": member_meta["unknown_since"],
         "trend": [{"year": y, **members[y], **activity[y], "hours": round(activity[y]["minutes"] / 60, 1)} for y in years],
         "finance": finance,
     }
@@ -292,7 +339,7 @@ def dashboard(data: dict, *, now: date | None = None) -> dict:
         },
         "trend": [{key: row[key] for key in TREND_FIELDS} for row in data["trend"]],
         "finance": {key: finance.get(key) for key in ("status", "text", "years", "transfers")},
-        "unknown_exit": data["unknown_exit"],
+        "unknown_exit": data["unknown_exit"], "unknown_since": data["unknown_since"],
         "filename": f"jahresbericht-{data['year']}.pdf",
     }
 
@@ -355,6 +402,10 @@ def document(data: dict, *, now: date | None = None) -> dict:
     unknown = data["unknown_exit"]
     note = (f" {_count(unknown, 'ehemaliges Mitglied', 'ehemalige Mitglieder')} ohne bekanntes Austrittsdatum "
             f"{'fehlt' if unknown == 1 else 'fehlen'} im Verlauf.") if unknown else ""
+    no_since = data.get("unknown_since") or 0
+    if no_since:
+        note += (f" {_count(no_since, 'aktives Mitglied', 'aktive Mitglieder')} ohne bekanntes Eintrittsdatum "
+                 f"{'zählt' if no_since == 1 else 'zählen'} nur beim Stand heute, nicht im Verlauf.")
     return {
         "year": year,
         "title": f"Jahresbericht {year}",

@@ -243,6 +243,9 @@ class FakeDolibarr:
         # Kontobewegungen (#1694) je Konto - wie Dolibarr: ``dateo`` als Unix-Sekunden, ``amount`` als Text, ``fk_type``.
         self.bank_lines: dict[int, list[dict]] = {}
         self.bank_line_filters: list[str] = []
+        # Verknüpfungen je Bewegung (``GET /bankaccounts/{id}/lines/{line_id}/links``) - eine Umbuchung mit Art „banktransfert“.
+        self.bank_links: dict[int, list[dict]] = {}
+        self.bank_link_calls: list[int] = []
         # Vereinsdaten und Vorstand (#326) - Testwerte, keine echten Personen.
         self.organization = {
             "name": "Testverein Löwen", "register": {"kind": "ZVR", "number": "123456789"},
@@ -1188,13 +1191,22 @@ class FakeDolibarr:
             return httpx.Response(200, json=self.payment_terms)
         if path == "/setup/dictionary/payment_types" and method == "GET":
             return httpx.Response(200, json=self.payment_types)
+        match = re.fullmatch(r"/bankaccounts/(\d+)/lines/(\d+)/links", path)
+        if match and method == "GET":
+            if not self.bank_readable:
+                return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
+            self.bank_link_calls.append(int(match.group(2)))
+            return httpx.Response(200, json=self.bank_links.get(int(match.group(2)), []))
         match = re.fullmatch(r"/bankaccounts/(\d+)/lines", path)
         if match and method == "GET":
             if not self.bank_readable:
                 return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
             filters = str(params.get("sqlfilters") or "")
             self.bank_line_filters.append(filters)
-            bounds = re.findall(r"t\.dateo:(>=|<=):'(\d{4}-\d{2}-\d{2})'", filters)
+            # Wie Dolibarr bis Version 20: ``llx_bank`` ohne Kurznamen - ein Filter mit ``t.`` wäre dort ein SQL-Fehler.
+            if re.search(r"\bt\.", filters):
+                return httpx.Response(503, json={"error": {"code": 503, "message": "Error when filtering"}})
+            bounds = re.findall(r"(?<![\w.])dateo:(>=|<=):'(\d{4}-\d{2}-\d{2})'", filters)
             low = next((day for op, day in bounds if op == ">="), "0000-00-00")
             high = next((day for op, day in bounds if op == "<="), "9999-99-99")
             rows = [row for row in self.bank_lines.get(int(match.group(1)), [])

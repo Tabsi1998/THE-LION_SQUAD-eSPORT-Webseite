@@ -774,8 +774,13 @@ Einzelbuchung verlässt den Server.
   Rechte → Banken). Dasselbe Recht nutzt schon der Zahlungs-QR-Code.
 - **Gezählt** wird jede Bewegung nach ihrem Buchungstag: Zugang = Einnahme, Abgang = Ausgabe. Der **Eröffnungssaldo**
   (Art `SOLD`) zählt nicht.
-- **Umbuchungen** zwischen zwei eigenen Konten (am selben Tag derselbe Betrag einmal ab, einmal zu) zählen weder als
-  Einnahme noch als Ausgabe.
+- **Abfrage:** Der Filter nennt das Feld `dateo` ohne Tabellen-Kurznamen – bis Dolibarr 20 liest `getLines` die Tabelle
+  `llx_bank` ohne Alias `t`, neuere Versionen mit; ohne Kurznamen geht beides.
+- **Umbuchungen** zwischen zwei eigenen Konten zählen weder als Einnahme noch als Ausgabe. Dolibarr verknüpft beide Hälften
+  einer Umbuchung (Art `banktransfert`). Die Website fragt diese Verknüpfung
+  (`GET /bankaccounts/{id}/lines/{line_id}/links`) nur bei Paaren mit gleichem Tag und gleichem Betrag auf zwei Konten nach –
+  ein zufälliges Paar (20 € bar in die Kassa, 20 € Abbuchung am Girokonto) zählt also normal. Scheitert die Nachfrage, gilt
+  das Paar als Umbuchung.
 - **Fehlt etwas**, steht der Grund im Dashboard und im PDF: Dolibarr nicht verbunden, Recht fehlt, kein Bankkonto oder
   Dolibarr antwortet nicht. Die übrigen Zahlen bleiben.
 

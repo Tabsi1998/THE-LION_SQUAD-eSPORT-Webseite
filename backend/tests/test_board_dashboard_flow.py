@@ -52,9 +52,12 @@ async def connect(flow):
     }}, upsert=True)
 
 
-def line(day: str, amount: str, kind: str = "VIR", account: int = 1) -> dict:
+_LINE_IDS = iter(range(100, 100000))
+
+
+def line(day: str, amount: str, kind: str = "VIR", account: int = 1, line_id: int | None = None) -> dict:
     moment = datetime.fromisoformat(f"{day}T10:00:00+00:00")
-    return {"id": f"{account}-{day}-{amount}", "fk_account": account, "dateo": int(moment.timestamp()), "amount": amount,
+    return {"id": str(line_id or next(_LINE_IDS)), "fk_account": account, "dateo": int(moment.timestamp()), "amount": amount,
             "fk_type": kind, "label": "Testbuchung"}
 
 
@@ -119,11 +122,16 @@ def bank(fake):
     fake.bank_lines = {
         1: [line("2026-01-01", "5000.00", "SOLD"),              # Eröffnungssaldo zählt nicht
             line("2026-02-10", "1200.50"), line("2026-03-07", "-300.25", "CB"),
-            line("2026-04-01", "-200.00"),                    # Umbuchung ab Girokonto …
+            line("2026-04-01", "-200.00", line_id=11),        # Umbuchung ab Girokonto …
+            line("2026-06-01", "-20.00", "CB"),               # Ausgabe am Girokonto …
             line("2025-08-01", "800.00"), line("2025-09-01", "-100.00")],
-        2: [line("2026-04-01", "200.00", "LIQ", account=2),   # … auf die Kassa
+        2: [line("2026-04-01", "200.00", "LIQ", account=2, line_id=21),   # … auf die Kassa
+            line("2026-06-01", "20.00", "LIQ", account=2),                # … und am selben Tag 20 € bar in die Kassa
             line("2026-05-05", "49.75", "LIQ", account=2)],
     }
+    # Nur die echte Umbuchung ist in Dolibarr beidseitig verknüpft; das 20-€-Paar ist Zufall.
+    link = {"url": "/compta/bank/line.php?rowid=", "label": "(banktransfert)", "type": "banktransfert"}
+    fake.bank_links = {11: [{**link, "url_id": 21, "fk_bank": 11}], 21: [{**link, "url_id": 11, "fk_bank": 21}]}
 
 
 def pdf_text(data: bytes) -> str:
@@ -195,11 +203,14 @@ async def test_income_and_expenses_from_dolibarr(flow, fake):
     assert finance["status"] == "ok", finance
     assert finance["transfers"] == 1
     years = {row["year"]: row for row in finance["years"]}
-    assert years[2026] == {"year": 2026, "income": 125025, "expenses": 30025, "balance": 95000}
+    # Die 20 € am selben Tag auf zwei Konten sind keine Umbuchung - ohne Verknüpfung in Dolibarr zählen beide.
+    assert years[2026] == {"year": 2026, "income": 127025, "expenses": 32025, "balance": 95000}
     assert years[2025] == {"year": 2025, "income": 80000, "expenses": 10000, "balance": 70000}
-    assert (body["tiles"]["income"], body["tiles"]["expenses"], body["tiles"]["balance"]) == (125025, 30025, 95000)
-    # Ein Abruf je Konto, über die fünf Jahre des Verlaufs.
-    assert fake.bank_line_filters[-1] == "(t.dateo:>=:'2022-01-01') and (t.dateo:<=:'2026-12-31')"
+    assert (body["tiles"]["income"], body["tiles"]["expenses"], body["tiles"]["balance"]) == (127025, 32025, 95000)
+    # Ein Abruf je Konto, über die fünf Jahre des Verlaufs - ``dateo`` ohne Kurznamen, das geht in jeder Dolibarr-Version.
+    assert fake.bank_line_filters[-1] == "(dateo:>=:'2022-01-01') and (dateo:<=:'2026-12-31')"
+    # Nachgefragt wird nur bei den beiden möglichen Paaren, nicht bei jeder Buchung.
+    assert len(fake.bank_link_calls) == 2 and 11 in fake.bank_link_calls
     assert "Testbuchung" not in json.dumps(body, ensure_ascii=False)
 
 
@@ -213,11 +224,40 @@ async def test_missing_bank_right_says_why(flow, fake):
     assert "Bankkonten einsehen" in body["finance"]["text"]
 
 
-def test_transfers_need_two_accounts_same_day_same_amount():
+def test_transfer_candidates_need_two_accounts_same_day_same_amount():
     lines = [line("2026-04-01", "-50.00"), line("2026-04-01", "50.00"),             # dasselbe Konto: echte Buchungen
-             line("2026-04-02", "-70.00"), line("2026-04-03", "70.00", account=2)]  # anderer Tag: keine Umbuchung
-    sums, transfers = board_dashboard.sum_lines(lines, [2026])
-    assert transfers == 0 and sums[2026] == {"income": 12000, "expenses": 12000}
+             line("2026-04-02", "-70.00"), line("2026-04-03", "70.00", account=2),  # anderer Tag: keine Umbuchung
+             line("2026-04-04", "-30.00"), line("2026-04-04", "30.00", account=2), line("2026-04-04", "30.00", account=3)]
+    clean = board_dashboard.clean_lines(lines, [2026])
+    pairs = board_dashboard.transfer_pairs(clean)
+    # Nur ein Paar: eine Abbuchung findet höchstens eine Gegenbuchung.
+    assert [(out["cents"], inc["cents"], inc["account"]) for out, inc in pairs] == [(-3000, 3000, "2")]
+    assert board_dashboard.sum_lines(clean, [2026], pairs)[2026] == {"income": 15000, "expenses": 12000}
+    assert board_dashboard.sum_lines(clean, [2026], [])[2026] == {"income": 18000, "expenses": 15000}
+
+
+@pytest.mark.asyncio
+async def test_old_dolibarr_rejects_an_aliased_filter(flow, fake):
+    """Bis Dolibarr 20 hat ``llx_bank`` in ``getLines`` keinen Kurznamen ``t`` - der Fake lehnt ``t.dateo`` ab wie dort."""
+    await connect(flow)
+    bank(fake)
+    client = dolibarr_client.DolibarrClient(await dolibarr_client.load_settings(flow.db))
+    with pytest.raises(dolibarr_client.DolibarrError):
+        await client._rows("/bankaccounts/1/lines", {"sqlfilters": "(t.dateo:>=:'2026-01-01')"})
+    rows = await client.bank_lines(1, date(2026, 1, 1), date(2026, 12, 31))
+    assert rows and all(row["fk_account"] == 1 for row in rows)
+
+
+@pytest.mark.asyncio
+async def test_active_members_without_start_are_named(flow):
+    await flow.db.memberships.insert_many([
+        {"id": "m-a", "user_id": "mu-a", "member_status": "active", "member_since": "2024-01-10"},
+        {"id": "m-b", "user_id": "mu-b", "member_status": "active"}])
+    await vorstand(flow)
+    body = (await flow.get(URL, params={"jahr": "2026"})).json()
+    assert (body["tiles"]["active_now"], body["tiles"]["members"], body["unknown_since"]) == (2, 1, 1)
+    text = pdf_text((await flow.get(f"{URL}/jahresbericht.pdf", params={"jahr": "2026"})).content)
+    assert "1 aktives Mitglied ohne bekanntes Eintrittsdatum zählt nur beim Stand heute" in text
 
 
 def test_euro_text():
@@ -238,7 +278,7 @@ async def test_report_pdf_and_preview(flow, fake):
     assert response.headers["x-report-filename"] == "jahresbericht-2026.pdf"
     text = pdf_text(response.content)
     for part in ("Jahresbericht 2026", "Mitgliederentwicklung", "Helferstunden je Jahr", "Je Jahr: Einnahmen",
-                 "1.250,25 €", "300,25 €", "+950,00 €", "2022", "2 Events · 1 Turnier · 5 Besuche · 2 Teilnahmen",
+                 "1.270,25 €", "320,25 €", "+950,00 €", "2022", "2 Events · 1 Turnier · 5 Besuche · 2 Teilnahmen",
                  "1 ehemaliges Mitglied ohne bekanntes Austrittsdatum fehlt"):
         assert part in text, part
     for secret in ("Probe-LAN", "Probe-Cup", "Testbuchung"):

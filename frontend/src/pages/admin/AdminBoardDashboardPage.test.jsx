@@ -17,7 +17,7 @@ const TREND = [2022, 2023, 2024, 2025, 2026].map((year, index) => ({
 
 function view(overrides = {}) {
   return {
-    year: 2026, years: [2026, 2025], stand: "16.12.2026", running: true, unknown_exit: 1, filename: "jahresbericht-2026.pdf",
+    year: 2026, years: [2026, 2025], stand: "16.12.2026", running: true, unknown_exit: 1, unknown_since: 2, filename: "jahresbericht-2026.pdf",
     tiles: { members: 9, members_new: 1, members_left: 0, active_now: 9, active_members: 6, events: 1, visits: 40, tournaments: 1,
              participations: 12, hours: 4.5, shifts: 4, helpers: 1, income: 125025, expenses: 30025, balance: 95000 },
     trend: TREND,
@@ -51,6 +51,7 @@ test("Kacheln, Kurven und Tabelle zeigen dieselben Zahlen", async () => {
   expect(screen.getByTestId("vorstand-curve-hours-point-2024")).toHaveTextContent("2024: 2,5");
   expect(screen.getByTestId("vorstand-row-2026")).toHaveTextContent("1.250,25 €");
   expect(screen.getByTestId("vorstand-unknown-exit")).toHaveTextContent("1 ehemaliges Mitglied hat kein bekanntes Austrittsdatum");
+  expect(screen.getByTestId("vorstand-unknown-since")).toHaveTextContent("2 aktive Mitglieder haben kein bekanntes Eintrittsdatum");
   expect(await screen.findByTestId("vorstand-preview")).toHaveAttribute("src", "blob:vorschau");
 });
 

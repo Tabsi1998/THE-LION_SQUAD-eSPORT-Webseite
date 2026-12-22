@@ -514,6 +514,8 @@ Rechts steht die erste Seite als Vorschau.
 Gut zu wissen:
 
 - Ehemalige Mitglieder **ohne bekanntes Austrittsdatum** fehlen im Verlauf; ihre Zahl steht unter der Tabelle und im PDF.
+- Aktive Mitglieder **ohne bekanntes Eintrittsdatum** zählen bei „aktiv jetzt“, aber nicht im Verlauf; auch ihre Zahl steht
+  unter der Tabelle und im PDF.
 - Fehlen Einnahmen und Ausgaben, steht der Grund da (Dolibarr nicht verbunden, Recht „Bankkonten einsehen“ fehlt …).
 - Das **Vereinsjahr** (3.13) bleibt der Rückblick für Beamer und öffentliche Seite; der Jahresbericht ist intern.
 

@@ -272,7 +272,8 @@ async def ensure_board_years(db, users: dict) -> None:
     Beginn im Jahr (eins davon ausgetreten), ein vergangenes Event für Mitglieder mit Check-ins und zwei geleisteten
     Diensten. Feste Kennungen ``abnahme-vorstand-…``: mehrfach aufrufbar, nichts doppelt."""
     this_year = now_utc().year
-    # Die hinteren Spieler - Spieler 1 bis 8 spielen in den Turnieren und sollen kein Mitglied werden.
+    # Die hinteren Spieler ab Nummer 9 werden Mitglieder; die ersten acht bleiben Spieler ohne Mitgliedschaft. Manche
+    # Turniere melden alle Spieler an - auch die Mitglieder ab Nummer 9 haben dann Turnier-Teilnahmen.
     players = users["players"][8:]
     for back in (2, 1, 0):
         year = this_year - back
