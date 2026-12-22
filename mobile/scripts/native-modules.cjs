@@ -4,6 +4,9 @@ const path = require("path");
 // Eigene Expo-Module (#1013): expo-module.config.json nennt Kotlin-Klassen, die Autolinking beim Prebuild
 // einbindet. Fehlt die Klasse oder build.gradle, baut der Release still ohne Modul - requireOptionalNativeModule
 // liefert dann null, und die Funktion fehlt in der APK, obwohl JS-Export und Tests grün sind.
+// Grenze: Gesucht wird nur <Klasse>.kt unter android/src/main/java. Eine .java-Klasse oder src/main/kotlin
+// würde als fehlend gemeldet - für die eigenen Module reicht das, bei Bedarf hier erweitern. Ob der Code
+// kompiliert, prüft das nicht; das zeigt erst der Gradle-Build.
 function nativeModuleProblems(root) {
   const problems = [];
   const modulesDir = path.join(root, "modules");

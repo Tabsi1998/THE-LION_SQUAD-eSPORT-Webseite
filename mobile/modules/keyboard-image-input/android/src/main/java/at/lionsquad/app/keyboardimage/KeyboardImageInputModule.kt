@@ -21,7 +21,8 @@ import java.util.UUID
 // InputConnection.commitContent. Das TextInput von React Native nennt der Tastatur keine Bildtypen, deshalb
 // lehnt Android sie ab. Das Modul gibt dem fertigen Eingabefeld einen OnReceiveContentListener -
 // AppCompatEditText (ReactEditText) trägt die Typen dann in die EditorInfo ein -, kopiert das Bild in den
-// App-Cache und meldet es als onKeyboardImage an JS. Text und alles andere geht den normalen Weg weiter.
+// App-Cache und meldet es als onKeyboardImage an JS. Text und alles, was nicht kopiert werden kann, geht
+// den normalen Weg weiter.
 class KeyboardImageInputModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("KeyboardImageInput")
@@ -50,16 +51,16 @@ class KeyboardImageInputModule : Module() {
     }.runOnQueue(Queues.MAIN)
   }
 
+  // Nur Elemente, die als Bild kopiert und an JS gemeldet wurden, nimmt das Modul heraus. Alles andere -
+  // falscher Typ, zu groß, kein content://, eingefügter Text oder Adressen aus der Zwischenablage - geht
+  // zurück an das Eingabefeld und wird dort wie bisher behandelt, statt still zu verschwinden.
   private fun listenerFor(viewTag: Int) = OnReceiveContentListener { view, payload ->
-    val split = payload.partition { item -> item.uri != null }
-    val images = split.first ?: return@OnReceiveContentListener payload
-    val remaining = split.second
-    val clip = images.clip
-    for (index in 0 until clip.itemCount) {
-      val uri = clip.getItemAt(index).uri ?: continue
-      copyImage(view.context, uri)?.let { image -> sendEvent(EVENT, image.toBundle(viewTag)) }
+    val split = payload.partition { item ->
+      val image = item.uri?.let { uri -> copyImage(view.context, uri) }
+      if (image != null) sendEvent(EVENT, image.toBundle(viewTag))
+      image != null
     }
-    remaining
+    split.second
   }
 
   private fun copyImage(context: Context, uri: Uri): KeyboardImage? {
