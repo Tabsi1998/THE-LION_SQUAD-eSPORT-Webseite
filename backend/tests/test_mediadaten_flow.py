@@ -219,3 +219,65 @@ def test_sheet_never_spills_onto_a_second_page(kind):
         assert flowable.dropped[:2] == ["honours", "chart"]
     else:
         assert flowable.dropped == []
+
+
+# ---------------------------------------------------------------- öffentlicher Link mit Ablaufdatum
+@pytest.mark.asyncio
+async def test_public_link_shows_only_the_pdf_until_it_expires(flow, monkeypatch):
+    from datetime import timedelta
+
+    from services import log_safe, mediadaten_link
+
+    clock = {"now": NOW}
+    monkeypatch.setattr(mediadaten_link, "now_utc", lambda: clock["now"])
+    await seed(flow)
+    user = await editor(flow)
+    assert (await flow.get(f"{URL}/link")).json() == {"active": False}
+    issued = await flow.post(f"{URL}/link", json={"days": 30, "preset": "vorjahr"})
+    assert issued.status_code == 200, issued.text
+    link = issued.json()
+    path = link["path"]
+    assert path.startswith("/api/mediadaten/blatt.pdf?key=") and link["period"] == {"preset": "vorjahr"}
+    assert link["expires_at"].startswith("2027-01-15")
+    status = (await flow.get(f"{URL}/link")).json()
+    assert status["active"] is True and "path" not in status and status["expires_at"] == link["expires_at"]
+    stored = await flow.db.settings.find_one({"id": mediadaten_link.LINK_ID}, {"_id": 0})
+    assert path.split("key=")[1] not in str(stored), "nur der Hash liegt in der Datenbank"
+
+    flow.act_as(None)
+    opened = await flow.get(path)
+    assert opened.status_code == 200, opened.text
+    assert opened.headers["content-type"] == "application/pdf" and opened.headers["cache-control"] == "no-store"
+    assert opened.headers["content-disposition"].startswith("inline") and opened.headers["referrer-policy"] == "no-referrer"
+    assert "set-cookie" not in opened.headers
+    assert print_render.page_count(opened.content) == 1 and "2025" in pdf_text(opened.content)
+    assert (await flow.get("/api/mediadaten/blatt.pdf?key=" + "x" * 43)).status_code == 404
+    assert (await flow.get("/api/mediadaten/blatt.pdf")).status_code == 404
+    too_long = await flow.get("/api/mediadaten/blatt.pdf?key=" + "x" * 300)
+    assert too_long.status_code == 404 and "x" * 300 not in too_long.text, "ein zu langer Schlüssel sieht gleich aus"
+    assert "key=***" in log_safe.redact_secret_paths(path) and path.split("key=")[1] not in log_safe.redact_secret_paths(path)
+
+    clock["now"] = NOW + timedelta(days=31)
+    assert (await flow.get(path)).status_code == 404, "abgelaufen"
+    flow.act_as(user)
+    assert (await flow.get(f"{URL}/link")).json() == {"active": False}
+
+
+@pytest.mark.asyncio
+async def test_new_link_replaces_the_old_and_revoke_ends_it(flow):
+    await editor(flow)
+    first = (await flow.post(f"{URL}/link", json={})).json()["path"]
+    second = (await flow.post(f"{URL}/link", json={"days": 7, "preset": "frei", "start": "2026-03-01", "end": "2026-06-30"})).json()
+    assert second["period"] == {"preset": "frei", "start": "2026-03-01", "end": "2026-06-30"}
+    assert (await flow.get(first)).status_code == 404, "der alte Link gilt nicht mehr"
+    assert (await flow.get(second["path"])).status_code == 200
+    too_long = await flow.post(f"{URL}/link", json={"days": 91})
+    backwards = await flow.post(f"{URL}/link", json={"preset": "frei", "start": "2026-06-01", "end": "2026-03-01"})
+    assert too_long.status_code == 422 and backwards.status_code == 422
+    revoked = await flow.delete(f"{URL}/link")
+    assert revoked.json() == {"active": False}
+    assert (await flow.get(second["path"])).status_code == 404
+    flow.act_as(await flow.add_user(role="player"))
+    issue_denied = await flow.post(f"{URL}/link", json={})
+    revoke_denied = await flow.delete(f"{URL}/link")
+    assert issue_denied.status_code == 403 and revoke_denied.status_code == 403

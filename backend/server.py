@@ -180,6 +180,7 @@ from routes.sponsor_report_routes import router as sponsor_report_router
 from routes.news_report_routes import router as news_report_router
 from routes.sponsor_reach_routes import router as sponsor_reach_router
 from routes.club_stats_routes import router as club_stats_router
+from routes.mediadaten_routes import public_router as mediadaten_public_router
 from routes.mediadaten_routes import router as mediadaten_router
 from routes.club_year_routes import router as club_year_router, public_router as club_year_public_router
 from routes.search_routes import router as search_router
@@ -679,6 +680,7 @@ app.include_router(news_report_router)
 app.include_router(sponsor_reach_router)  # Klicks auf Sponsor-Logos zählen (#1955)
 app.include_router(club_stats_router)  # Statistik-Übersicht der Verwaltung (#3090)
 app.include_router(mediadaten_router)  # Mediadaten-Blatt (#1956)
+app.include_router(mediadaten_public_router)  # Mediadaten-Blatt: öffentlicher Link mit Ablaufdatum
 app.include_router(club_year_router)  # Vereinsjahr in Zahlen für die Generalversammlung (#1959)
 app.include_router(club_year_public_router)
 app.include_router(search_router)

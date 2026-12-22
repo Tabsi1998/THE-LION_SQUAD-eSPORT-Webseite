@@ -4,6 +4,9 @@ pflegt die Sponsoren, der Vorstand führt die Gespräche).
 Die Seite liest Einstellungen, Schalter und das fertige Blatt in einem Abruf, speichert nur die Auswahl und liefert das PDF
 und eine Vorschau als Bild. Die Zahlen rechnet ``services/mediadaten.py`` bei jedem Abruf neu, das PDF baut
 ``pdf_service.pdf_mediadaten``. Nur Auskunft: keine Pakete, keine Preise.
+
+Dazu ein öffentlicher Link mit Ablaufdatum zum Weitergeben (``services/mediadaten_link.py``): ``public_router`` liefert
+unter ``/api/mediadaten/blatt.pdf?key=…`` nur das PDF, ohne Anmeldung und ohne Cookies.
 """
 from __future__ import annotations
 
@@ -17,13 +20,18 @@ from pydantic import BaseModel, Field
 from auth import require_area
 from database import get_db
 from models import new_id, now_utc
-from services import mediadaten
+from services import mediadaten, mediadaten_link
 from services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/api/admin/mediadaten", tags=["admin"])
+public_router = APIRouter(prefix="/api/mediadaten", tags=["public"])
 logger = logging.getLogger("tls.mediadaten")
 AREAS = ("club", "content")
 PDF_LIMIT_PER_HOUR = 60
+# Der öffentliche Link: je Adresse und je Link begrenzt - wer Schlüssel rät, kommt nicht weit.
+PUBLIC_PER_ADDRESS = (30, 3600)
+PUBLIC_PER_LINK = (60, 3600)
+NOT_FOUND = "Dieser Link gilt nicht mehr."
 
 
 class SocialRow(BaseModel):
@@ -38,6 +46,13 @@ class SettingsBody(BaseModel):
     social: list[SocialRow] = Field(default_factory=list, max_length=mediadaten.SOCIAL_MAX)
     contact_role: str = Field("", max_length=60)
     contact_email: str = Field("", max_length=120)
+
+
+class LinkBody(BaseModel):
+    days: int = Field(mediadaten_link.DAYS_DEFAULT, ge=1, le=mediadaten_link.DAYS_MAX)
+    preset: Optional[str] = Field(None, max_length=10)
+    start: Optional[str] = Field(None, max_length=10)
+    end: Optional[str] = Field(None, max_length=10)
 
 
 def _period(preset: Optional[str], start: Optional[str], end: Optional[str]):
@@ -110,11 +125,7 @@ async def mediadaten_pdf(
     await enforce_rate_limit(request, "mediadaten:pdf", limit=PDF_LIMIT_PER_HOUR, window_seconds=3600, subject=str(me.get("id") or ""))
     db = get_db()
     _, sheet = await _sheet(db, preset, start, end)
-    data = await _pdf(db, sheet)
-    name = sheet["filename"]
-    return Response(content=data, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Content-Type-Options": "nosniff",
-                             "Cache-Control": "no-store", "X-Report-Filename": name})
+    return _pdf_response(await _pdf(db, sheet), sheet["filename"])
 
 
 @router.get("/vorschau.png")
@@ -133,3 +144,53 @@ async def mediadaten_preview(
     _, sheet = await _sheet(db, preset, start, end)
     image = print_render.preview_png(await _pdf(db, sheet))
     return Response(content=image, media_type="image/png", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+def _pdf_response(data: bytes, name: str, *, inline: bool = False) -> Response:
+    disposition = "inline" if inline else "attachment"
+    headers = {"Content-Disposition": f'{disposition}; filename="{name}"', "X-Content-Type-Options": "nosniff",
+               "Cache-Control": "no-store", "X-Report-Filename": name}
+    if inline:
+        headers.update({"Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"})
+    return Response(content=data, media_type="application/pdf", headers=headers)
+
+
+@router.get("/link")
+async def mediadaten_link_status(me: dict = Depends(require_area(*AREAS))):
+    """Ob ein öffentlicher Link gilt und bis wann - die Adresse selbst nie (sie steht nur in der Antwort beim Erzeugen)."""
+    return await mediadaten_link.status(get_db())
+
+
+@router.post("/link")
+async def mediadaten_link_issue(body: LinkBody, me: dict = Depends(require_area(*AREAS))):
+    """Ein neuer öffentlicher Link, Vorgabe 30 Tage gültig. Ersetzt den alten: dessen Adresse gilt sofort nicht mehr."""
+    db = get_db()
+    kind, lower, upper = _period(body.preset, body.start, body.end)
+    remembered = {"preset": kind} if kind != "frei" else {"preset": kind, "start": lower.isoformat(), "end": upper.isoformat()}
+    link = await mediadaten_link.issue(db, days=body.days, period=remembered, actor_id=me.get("id"))
+    await db.audit_logs.insert_one({"id": new_id(), "action": "mediadaten.link", "actor_id": me.get("id"), "target_id": mediadaten_link.LINK_ID,
+                                    "data": {"days": body.days, "preset": kind}, "created_at": now_utc().isoformat()})
+    return link
+
+
+@router.delete("/link")
+async def mediadaten_link_revoke(me: dict = Depends(require_area(*AREAS))):
+    db = get_db()
+    await mediadaten_link.revoke(db)
+    await db.audit_logs.insert_one({"id": new_id(), "action": "mediadaten.link_revoke", "actor_id": me.get("id"),
+                                    "target_id": mediadaten_link.LINK_ID, "data": {}, "created_at": now_utc().isoformat()})
+    return {"active": False}
+
+
+@public_router.get("/blatt.pdf")
+async def mediadaten_public_pdf(request: Request, key: str = Query("")):
+    """Das Blatt für den weitergegebenen Link: nur das PDF, keine Anmeldung, keine Cookies. Unbekannt, abgelaufen oder
+    zurückgezogen sieht gleich aus (404)."""
+    await enforce_rate_limit(request, "mediadaten:public", *PUBLIC_PER_ADDRESS)
+    await enforce_rate_limit(request, "mediadaten:public-link", *PUBLIC_PER_LINK, subject=mediadaten_link.token_hash(key)[:24])
+    db = get_db()
+    remembered = await mediadaten_link.period_for(db, key)
+    if remembered is None:
+        raise HTTPException(404, NOT_FOUND, headers={"Cache-Control": "no-store"})
+    _, sheet = await _sheet(db, remembered.get("preset"), remembered.get("start"), remembered.get("end"))
+    return _pdf_response(await _pdf(db, sheet), sheet["filename"], inline=True)
