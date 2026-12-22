@@ -50,6 +50,13 @@ test("eine Sendung zeigt Versanddienst, Tracking-Link und voraussichtliche Zuste
   expect(screen.getByTestId("order-shipment-eta-0")).toHaveTextContent("12.");
 });
 
+test("mehrere Pakete heißen „Deine Sendungen“", async () => {
+  show({ ...ORDER, status: "shipped", queries: [], shipments: [{ carrier: "DHL", tracking_number: "A1" },
+    { carrier: "DPD", tracking_number: "B2" }] });
+  expect(await screen.findByRole("heading", { name: "Deine Sendungen" })).toBeInTheDocument();
+  expect(screen.getByTestId("order-shipment-1")).toHaveTextContent("DPD · B2");
+});
+
 test("ohne Sendung bleibt der Abschnitt weg", async () => {
   show({ ...ORDER, queries: [], shipments: [] });
   await screen.findByTestId("order-payment");

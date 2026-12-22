@@ -33,7 +33,7 @@ function Shipments({ shipments }) {
   if (!shipments?.length) return null;
   return (
     <section aria-labelledby="order-shipments-title" data-testid="order-shipments">
-      <h2 id="order-shipments-title" className="tls-type-heading">Deine Sendung</h2>
+      <h2 id="order-shipments-title" className="tls-type-heading">{shipments.length > 1 ? "Deine Sendungen" : "Deine Sendung"}</h2>
       <ul className="mt-2 space-y-3">
         {shipments.map((shipment, index) => (
           <li key={shipment.tracking_number || index} className="tls-type-body" data-testid={`order-shipment-${index}`}>
