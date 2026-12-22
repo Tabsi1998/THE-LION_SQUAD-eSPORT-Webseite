@@ -183,7 +183,7 @@ async def mediadaten_link_revoke(me: dict = Depends(require_area(*AREAS))):
 
 
 @public_router.get("/blatt.pdf")
-async def mediadaten_public_pdf(request: Request, key: str = Query("", max_length=128)):
+async def mediadaten_public_pdf(request: Request, key: str = Query("")):
     """Das Blatt für den weitergegebenen Link: nur das PDF, keine Anmeldung, keine Cookies. Unbekannt, abgelaufen oder
     zurückgezogen sieht gleich aus (404)."""
     await enforce_rate_limit(request, "mediadaten:public", *PUBLIC_PER_ADDRESS)

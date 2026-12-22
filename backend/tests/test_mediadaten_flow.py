@@ -253,6 +253,8 @@ async def test_public_link_shows_only_the_pdf_until_it_expires(flow, monkeypatch
     assert print_render.page_count(opened.content) == 1 and "2025" in pdf_text(opened.content)
     assert (await flow.get("/api/mediadaten/blatt.pdf?key=" + "x" * 43)).status_code == 404
     assert (await flow.get("/api/mediadaten/blatt.pdf")).status_code == 404
+    too_long = await flow.get("/api/mediadaten/blatt.pdf?key=" + "x" * 300)
+    assert too_long.status_code == 404 and "x" * 300 not in too_long.text, "ein zu langer Schlüssel sieht gleich aus"
     assert "key=***" in log_safe.redact_secret_paths(path) and path.split("key=")[1] not in log_safe.redact_secret_paths(path)
 
     clock["now"] = NOW + timedelta(days=31)
