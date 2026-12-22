@@ -269,10 +269,13 @@ async def test_new_link_replaces_the_old_and_revoke_ends_it(flow):
     assert second["period"] == {"preset": "frei", "start": "2026-03-01", "end": "2026-06-30"}
     assert (await flow.get(first)).status_code == 404, "der alte Link gilt nicht mehr"
     assert (await flow.get(second["path"])).status_code == 200
-    assert (await flow.post(f"{URL}/link", json={"days": 91})).status_code == 422
-    assert (await flow.post(f"{URL}/link", json={"preset": "frei", "start": "2026-06-01", "end": "2026-03-01"})).status_code == 422
-    assert (await flow.delete(f"{URL}/link")).json() == {"active": False}
+    too_long = await flow.post(f"{URL}/link", json={"days": 91})
+    backwards = await flow.post(f"{URL}/link", json={"preset": "frei", "start": "2026-06-01", "end": "2026-03-01"})
+    assert too_long.status_code == 422 and backwards.status_code == 422
+    revoked = await flow.delete(f"{URL}/link")
+    assert revoked.json() == {"active": False}
     assert (await flow.get(second["path"])).status_code == 404
     flow.act_as(await flow.add_user(role="player"))
-    assert (await flow.post(f"{URL}/link", json={})).status_code == 403
-    assert (await flow.delete(f"{URL}/link")).status_code == 403
+    issue_denied = await flow.post(f"{URL}/link", json={})
+    revoke_denied = await flow.delete(f"{URL}/link")
+    assert issue_denied.status_code == 403 and revoke_denied.status_code == 403
