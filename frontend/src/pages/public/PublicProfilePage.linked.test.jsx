@@ -16,7 +16,7 @@ vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const { AccountsCard, accountGroups, psnProfileUrl } = await import("./PublicProfilePage");
+const { AccountsCard, GameRanksCard, accountGroups, psnProfileUrl } = await import("./PublicProfilePage");
 
 const PROFILE = {
   discord_name: "paula#0001", youtube_handle: "@paula", psn_id: "paula_psn", nintendo_fc: "SW-1234-5678-9012", steam_id: "76561198000000001", website: "https://paula.example/",
@@ -78,4 +78,21 @@ test("PSN-ID: gültige Online-ID und eingefügte Profil-Adresse werden verlinkt,
   for (const bad of ["", "ab", "1abc", "zu_lang_fuer_psn_x", "Tabsi 98", "Täbsi", "<script>", "https://evil.example/Tabsi98"]) {
     expect(psnProfileUrl(bad)).toBe("");
   }
+});
+
+test("Spiel-Ränge (#2243): Emblem vom Server, ohne Emoji ein Ersatz, ohne Ränge kein Kasten", () => {
+  const { unmount } = render(<GameRanksCard ranks={[
+    { code: "V", game: "Valorant", rank: "Radiant", top: true, emblem_url: "https://cdn.discordapp.com/emojis/802.gif?size=128" },
+    { code: "LoL", game: "League of Legends", rank: "Gold", top: false, emblem_url: "" },
+  ]} />);
+  expect(screen.getByTestId("public-profile-game-ranks")).toHaveTextContent("Spiel-Ränge");
+  expect(screen.getByTestId("profile-game-rank-V")).toHaveTextContent("ValorantRadiant");
+  const emblem = screen.getByTestId("profile-game-rank-V-emblem");
+  expect(emblem).toHaveAttribute("src", "https://cdn.discordapp.com/emojis/802.gif?size=128");
+  expect(emblem).toHaveAttribute("width", "32");
+  expect(screen.getByTestId("profile-game-rank-LoL")).toHaveTextContent("League of LegendsGold");
+  expect(screen.queryByTestId("profile-game-rank-LoL-emblem")).toBeNull();
+  unmount();
+  render(<GameRanksCard ranks={[]} />);
+  expect(screen.queryByTestId("public-profile-game-ranks")).toBeNull();
 });

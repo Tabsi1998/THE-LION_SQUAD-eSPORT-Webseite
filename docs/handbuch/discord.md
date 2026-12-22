@@ -174,6 +174,9 @@ Aufstieg“** (Vorgabe aus); der Kanal ist das Ziel **„Aufstiege“**, ohne ei
   und herklickt, wird für denselben Rang höchstens einmal am Tag genannt.
 - Den Text stellt ihr unter „Gestaltung“ → „Spiel-Rang gewählt“ ein (`{name}`, `{spiel}`, `{rang}`, `{rang_emoji}`).
 - Fehlt das Rang-Emoji am Server, steht die Meldung ohne Emoji da.
+- **Im Profil:** Wer sein Discord-Konto verknüpft hat, sieht seine gewählten Spiel-Ränge auch im Profil auf der
+  Webseite – mit dem Rang-Emoji des Servers als Emblem. Sie stehen nur da, wo Discord im Profil sichtbar ist. Wer die
+  Verknüpfung trennt oder den Server verlässt, hat dort keine Ränge mehr.
 
 ### 2.4 Kanäle anlegen und zuordnen
 

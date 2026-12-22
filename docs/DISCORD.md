@@ -457,7 +457,15 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   Server als Text, `{spiel}`, `{rang}`, `{rang_emoji}`), kein Ping. Das Emoji sucht `emoji_name` in `guild.emojis`:
   Präfix `V_Rank`, `al_rank` …, Vergleich ohne Groß-/Kleinschreibung, `_` und `-`; bei den obersten zwei Rängen zuerst
   `…_anim`. CS2 darf „Premier“ im Emoji-Namen weglassen. Fehlt das Emoji, fällt `{rang_emoji}` weg (#2239).
-  Offen: Profil auf der Website und CoD-Server (`CoD_MP_*`, `CoD_WZ_*`).
+  **Profil:** `sync_roles` ruft `discord_game_ranks.sync_profiles` für dieselben Server auf, `on_member_update` bei
+  einem geänderten Rang `remember_member`. Gespeichert an der Verknüpfung `platform_links.game_ranks` (je Server eine
+  Liste: `code`, `game`, `rank`, `index`, `top`, `emblem_url`) – nur verknüpfte Konten; mit vollständiger
+  Mitgliederliste heißt „nicht am Server“ keine Ränge, Server außerhalb des Abgleichs fallen weg, geschrieben wird nur
+  bei Änderung. Emblem = Rang-Emoji des Servers (`https://cdn.discordapp.com/emojis/<id>.png|gif?size=128`, Top 2 als
+  GIF), fehlt es, bleibt es leer. `GET /api/users/public/{name}` liefert `game_ranks` (je Spiel der höchste Rang über
+  alle Server, nur Discord-Adressen) nur, wenn Discord in `verified_platforms` steht, also für den Betrachter sichtbar
+  ist; das Profil zeigt den Kasten „Spiel-Ränge“ in der Seitenleiste. Trennen löscht die Verknüpfung samt Rängen.
+  Offen: CoD-Server (`CoD_MP_*`, `CoD_WZ_*`).
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an
   jede **volle** Meldung (`game_ping` → `discord_roles.ping_role_name` → `bot.role_id` auf genau dem Server,

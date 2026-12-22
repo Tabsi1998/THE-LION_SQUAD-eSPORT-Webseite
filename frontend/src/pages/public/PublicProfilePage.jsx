@@ -860,6 +860,7 @@ export default function PublicProfilePage() {
             <aside className="space-y-4 min-w-0" data-testid="profile-sidebar">
               {showTwitchChannel && <TwitchChannelCard channel={twitchChannel} url={twitchUrl} stats={s} />}
               {(accounts.socials.length > 0 || accounts.games.length > 0) && <AccountsCard groups={accounts} />}
+              <GameRanksCard ranks={profile.game_ranks} />
               <AboutCard profile={profile} joinedDate={joinedDate} />
               {/* Bilanz gegen Gegner (#1193): die fünf häufigsten - öffentlich nur Gegner mit öffentlichem Profil. */}
               <RecordCard username={profile.username} publicView={!ownMode} />
@@ -1283,6 +1284,38 @@ function SetupCard({ profile }) {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+// Spiel-Ränge aus den Rangfragen (#2243): was die Person am Discord-Server als Rang gewählt hat - mit dem Rang-Emoji
+// des Servers als Emblem (die obersten zwei Ränge animiert). Fehlt das Emoji, steht der Rang ohne Bild da.
+export function GameRanksCard({ ranks }) {
+  const rows = Array.isArray(ranks) ? ranks.filter((row) => row && row.game && row.rank) : [];
+  if (!rows.length) return null;
+  return (
+    <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="public-profile-game-ranks">
+      <h2 className="tls-type-section flex items-center gap-2">
+        <Award className="w-4 h-4 text-brand" /> Spiel-Ränge
+      </h2>
+      <div className="mt-3 grid gap-2">
+        {rows.map((row) => (
+          <div key={row.code} className="flex items-center gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 min-w-0" data-testid={`profile-game-rank-${row.code}`}>
+            {row.emblem_url ? (
+              <img src={row.emblem_url} alt="" width={32} height={32} loading="lazy" className="w-8 h-8 object-contain shrink-0" data-testid={`profile-game-rank-${row.code}-emblem`} />
+            ) : (
+              <span className="w-8 h-8 rounded-sm border border-white/10 flex items-center justify-center shrink-0 text-quiet" aria-hidden="true">
+                <Gamepad2 className="w-4 h-4" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <div className="tls-type-label text-quiet">{row.game}</div>
+              <div className={`font-bold tls-wrap ${row.top ? "text-[#FFD700]" : ""}`}>{row.rank}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 tls-type-small text-quiet">Selbst gewählt am Discord-Server.</p>
     </section>
   );
 }
