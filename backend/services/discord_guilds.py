@@ -121,7 +121,7 @@ async def reconcile(db, seen: list[dict], *, configured_main: str = "", now=None
 
 async def list_guilds(db) -> list[dict]:
     rows = await db[COLLECTION].find({}, {"_id": 0, "channel_list": 0}).to_list(500)
-    from services import discord_greeting, discord_modlog
+    from services import discord_greeting, discord_link_pin, discord_modlog
 
     for row in rows:
         row["missing_permissions"] = missing_permissions(row.get("bot_permissions"))
@@ -129,6 +129,8 @@ async def list_guilds(db) -> list[dict]:
         row["modlog"] = discord_modlog.config(row)
         # Begrüßung (#2253): Schalter, Kanal und Texte samt Standard - so zeigt der Admin sie an.
         row["greeting"] = discord_greeting.config(row)
+        # Angepinnter Hinweis „Konto verknüpfen“ (#2240): schon gesendet, wann, angepinnt?
+        row["link_pin"] = discord_link_pin.state(row)
     # Hauptserver zuerst, dann eingeschaltete, dann nach Name; verlassene zuletzt.
     return sorted(rows, key=lambda row: (bool(row.get("left_at")), row.get("role") != "main", not row.get("enabled"), str(row.get("name") or "").lower()))
 

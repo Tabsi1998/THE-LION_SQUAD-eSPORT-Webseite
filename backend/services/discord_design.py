@@ -396,9 +396,27 @@ KINDS["farewell_card"] = {
         "timestamp": True,
     },
 }
+# Angepinnter Hinweis „So verknüpfst du dein Konto“ (#2240): einmal je Server im Kanal der Begrüßung, mit Knopf zu Profil → Socials
+# (services/discord_link_pin.py, ausgelöst unter Verbindungen → Discord → Server).
+KINDS["link_hint"] = {
+    "label": "Konto verknüpfen (angepinnt)", "group": "Begrüßung",
+    "hint": "Einmal je Server im Kanal der Begrüßung, vom Bot angepinnt – ausgelöst unter „Server“. Darunter der Knopf „Konto verknüpfen“.",
+    "placeholders": {"server": ("Name des Servers", "text", CLUB_NAME)},
+    "default": {
+        "color": BRAND_HEX,
+        "author": {"name": "{server}", "icon_url": "{logo}"},
+        "title": "🔗 So verknüpfst du dein Konto",
+        "description": "Verknüpfe dein Discord-Konto einmal mit deinem Konto auf der Website – dann bekommst du deine Rang-Rolle am "
+                       "Server, sammelst Erfolge und XP fürs Mitmachen und meldest dich direkt hier im Discord zu Turnieren und Events an.",
+        "fields": [{"name": "So geht's", "value": "1. Knopf „Konto verknüpfen“ drücken und auf der Website anmelden.\n"
+                                                  "2. Bei Discord „Autorisieren“ wählen.\n"
+                                                  "3. Fertig – deine Rolle kommt in den nächsten Minuten.", "inline": False}],
+        "footer": {"text": "{club}", "icon_url": "{logo}"},
+    },
+}
 FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": BRAND_INT, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
                    "news": BRAND_INT, "event": BRAND_INT, "tournament": BRAND_INT, "tournament_thread": BRAND_INT, "rank_up": 0xFFD700,
-                   "game_rank": BRAND_INT, "welcome_card": BRAND_INT, "farewell_card": 0x4E5058}
+                   "game_rank": BRAND_INT, "welcome_card": BRAND_INT, "farewell_card": 0x4E5058, "link_hint": BRAND_INT}
 
 
 # ---------------------------------------------------------------- Platzhalter

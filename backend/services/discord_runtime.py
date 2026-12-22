@@ -925,6 +925,30 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True}
 
+    async def unpin_message(self, channel_id: str, message_id: str) -> dict:
+        """Eine eigene Nachricht lösen (#2240: ein erneut gesendeter Hinweis ersetzt den alten Pin). Die Nachricht bleibt
+        stehen; ist sie schon weg, zählt das als erledigt."""
+        client = self._client
+        if client is None or not self.connected:
+            return {"ok": False, "reason": "bot_offline"}
+        import discord
+
+        channel, problem = await self._channel(client, channel_id)
+        if problem:
+            return problem
+        try:
+            await self._reopen(channel)
+            await channel.get_partial_message(int(message_id)).unpin(reason="LION Website: Hinweis ersetzt")
+        except (discord.NotFound, ValueError):
+            return {"ok": True, "gone": True}
+        except discord.Forbidden:
+            return {"ok": False, "reason": "forbidden"}
+        except discord.HTTPException as exc:
+            return {"ok": False, "reason": "http", "error": f"Discord {exc.status}: {exc.text}"[:200]}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
+        return {"ok": True}
+
     async def create_thread(self, channel_id: str, message_id: str, name: str) -> dict:
         """Einen öffentlichen Thread unter einer eigenen Nachricht öffnen (#572) - braucht „Öffentliche Threads erstellen“.
         Hat die Nachricht schon einen, ist es dieser: Discord gibt einem Thread die ID der Nachricht, unter der er steht."""

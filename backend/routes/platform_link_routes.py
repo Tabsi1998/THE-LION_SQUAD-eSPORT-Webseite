@@ -75,12 +75,20 @@ def _hint_paused(closed_at) -> bool:
     return now_utc() - closed < DISCORD_HINT_PAUSE
 
 
+# Nach dem Verknüpfen (#2240): einmal eine Bestätigung, was jetzt im Discord passiert - bis sie weggeklickt ist.
+DISCORD_CONFIRM_FIELD = "discord_link_confirm_pending"
+
+
 async def _discord_hint(db, user_id: str) -> dict:
     """Ob die Karte erscheint: Discord ist eingerichtet und nicht abgeschaltet, das Konto noch nicht verknüpft und die
-    Karte nicht in den letzten 30 Tagen weggeklickt."""
+    Karte nicht in den letzten 30 Tagen weggeklickt. Eben verknüpft: ``confirm`` statt der Karte, bis sie weggeklickt ist."""
     if not platform_links.providers_configured(await _branding(db)).get("discord"):
         return {"show": False}
-    user = await db.users.find_one({"id": user_id}, {"_id": 0, "discord_link_hint_closed_at": 1}) or {}
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "discord_link_hint_closed_at": 1, DISCORD_CONFIRM_FIELD: 1}) or {}
+    if user.get(DISCORD_CONFIRM_FIELD):
+        linked = await db.platform_links.find_one({"user_id": user_id, "platform": "discord"}, {"_id": 1})
+        if linked:
+            return {"show": False, "confirm": True}
     if user.get("discord_link_hint_closed_at") and _hint_paused(user["discord_link_hint_closed_at"]):
         return {"show": False}
     linked = await db.platform_links.find_one({"user_id": user_id, "platform": "discord"}, {"_id": 1})
@@ -96,7 +104,15 @@ async def my_discord_link_hint(me: dict = Depends(get_current_user)):
 async def close_discord_link_hint(request: Request, me: dict = Depends(get_current_user)):
     await enforce_rate_limit(request, "discord_link_hint", 20, 60, subject=me["id"])
     db = get_db()
-    await db.users.update_one({"id": me["id"]}, {"$set": {"discord_link_hint_closed_at": now_utc().isoformat()}})
+    user = await db.users.find_one({"id": me["id"]}, {"_id": 0, DISCORD_CONFIRM_FIELD: 1}) or {}
+    linked = await db.platform_links.find_one({"user_id": me["id"], "platform": "discord"}, {"_id": 1})
+    if user.get(DISCORD_CONFIRM_FIELD) and linked:
+        # Die Bestätigung ist gelesen - die 30-Tage-Pause der Karte bleibt davon unberührt.
+        await db.users.update_one({"id": me["id"]}, {"$unset": {DISCORD_CONFIRM_FIELD: ""}})
+    else:
+        # Die Karte ist weggeklickt. Eine liegengebliebene Bestätigung (inzwischen wieder getrennt) fällt mit weg.
+        await db.users.update_one({"id": me["id"]}, {"$set": {"discord_link_hint_closed_at": now_utc().isoformat()},
+                                                     "$unset": {DISCORD_CONFIRM_FIELD: ""}})
     return await _discord_hint(db, me["id"])
 
 
@@ -181,6 +197,7 @@ async def platform_link_callback(platform: str, request: Request, background: Ba
         return _finish(RedirectResponse(platform_links.callback_target(error=exc.code), status_code=302), platform, consumed_cookie)
     await _audit(db, user_id, "platform_link.linked", platform, {"handle": link.get("handle")})
     if platform == "discord":
+        await db.users.update_one({"id": user_id}, {"$set": {DISCORD_CONFIRM_FIELD: True}})
         background.add_task(_sync_discord_servers, user_id)
         background.add_task(_greet_linked, user_id, str(link.get("external_id") or ""))
     return _finish(RedirectResponse(platform_links.callback_target(linked=platform), status_code=302), platform, consumed_cookie)

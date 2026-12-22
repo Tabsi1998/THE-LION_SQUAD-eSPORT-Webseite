@@ -245,6 +245,64 @@ export function GuildGreeting({ guild, onSave, busy }) {
   );
 }
 
+/** Angepinnter Hinweis „So verknüpfst du dein Konto“ (#2240): einmal je Server im Kanal der Begrüßung, mit Knopf zu Profil →
+ * Socials. Aussehen unter Gestaltung → Begrüßung → „Konto verknüpfen (angepinnt)“. Ein zweites Mal nur über „Erneut senden“. */
+export function GuildLinkPin({ guild, busy, onPosted }) {
+  const confirm = useConfirm();
+  const id = guild.guild_id;
+  const pin = guild.link_pin || null;
+  const channelId = guild.greeting?.channel_id || "";
+  const [preview, setPreview] = useState(null);
+  const [working, setWorking] = useState("");
+  const show = async () => {
+    setWorking("preview");
+    try {
+      const { data } = await api.post(`/settings/discord/guilds/${id}/link-pin/preview`);
+      setPreview(data);
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setWorking("");
+    }
+  };
+  const post = async () => {
+    const ok = await confirm({ title: pin ? "Hinweis erneut senden?" : "Hinweis senden und anpinnen?", tone: "info", confirmLabel: "Senden",
+      description: `Der Bot schreibt „So verknüpfst du dein Konto“ in den Kanal der Begrüßung von „${guild.name}“ und pinnt die Nachricht an. Alle am Server sehen sie.` });
+    if (!ok) return;
+    setWorking("post");
+    try {
+      const { data } = await api.post(`/settings/discord/guilds/${id}/link-pin`, { again: Boolean(pin) });
+      if (data?.ok) toast.success(data.pinned ? "Hinweis gesendet und angepinnt." : "Hinweis gesendet – anpinnen ging nicht (Recht „Nachrichten anheften“ fehlt oder 50 Pins voll).");
+      else toast.error(`Nicht gesendet: ${data?.error || data?.reason || "unbekannt"}`);
+      await onPosted?.();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setWorking("");
+    }
+  };
+  const off = busy || !!working;
+  return (
+    <div className="space-y-2" data-testid={`discord-guild-${id}-link-pin`}>
+      <div className="tls-type-label text-white/45">Hinweis „Konto verknüpfen“</div>
+      <p className="tls-type-small text-white/55" data-testid={`discord-guild-${id}-link-pin-state`}>
+        {pin
+          ? `${pin.pinned ? "Angepinnt" : "Gesendet, nicht angepinnt"} seit ${formatWhen(pin.posted_at)}.`
+          : channelId ? "Noch nicht gesendet – kommt in den Kanal der Begrüßung und wird angepinnt." : "Erst unter „Begrüßung“ einen Kanal wählen und speichern."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={off} onClick={show} data-testid={`discord-guild-${id}-link-pin-preview`}
+          className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm disabled:opacity-40">Vorschau</button>
+        <button type="button" disabled={off || !channelId} onClick={post} data-testid={`discord-guild-${id}-link-pin-post`}
+          className="px-3 py-1.5 border border-[#5865F2]/60 text-[#b8c0ff] tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-40">
+          <Send className="w-3 h-3" /> {pin ? "Erneut senden" : "Senden und anpinnen"}
+        </button>
+      </div>
+      {preview?.embed && <DiscordMessagePreview embed={preview.embed} buttons={preview.buttons} testId={`discord-guild-${id}-link-pin-message`} />}
+    </div>
+  );
+}
+
 /** Umgekehrte Sicht (#626): welche Spiele auf diesem Server zu Hause sind - zugeordnet wird im Spielformular. */
 function GuildGames({ guild }) {
   const games = Array.isArray(guild.games) ? guild.games : [];
@@ -507,6 +565,9 @@ export function DiscordGuildsPanel() {
                 {!guild.left_at && (guild.role === "main" || guild.enabled) && (
                   <GuildGreeting guild={guild} busy={!!busy} onSave={(greeting) => patch(guild, { greeting },
                     greeting.channel || greeting.dm ? "Begrüßung gespeichert." : "Begrüßung für diesen Server aus.")} />
+                )}
+                {!guild.left_at && (guild.role === "main" || guild.enabled) && (
+                  <GuildLinkPin guild={guild} busy={!!busy} onPosted={load} />
                 )}
                 {guild.role !== "main" && !guild.left_at && (
                   <GuildChannels guild={guild} busy={!!busy} onSave={(channels) => patch(guild, { channels }, "Kanäle gespeichert.")} />
