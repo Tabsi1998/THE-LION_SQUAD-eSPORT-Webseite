@@ -412,6 +412,18 @@ async def _loewen_sprung(ctx):
     return _signal_days(await ctx.signals(), "loewen_sprung")
 
 
+@counter("audience_votes_won", "event")
+async def _audience_votes_won(ctx):
+    """Live-Abstimmungen am Event-Abend (#1670), die die Person gewonnen hat: ihre Antwort mit klarer Mehrheit, eingefroren."""
+    from services.event_poll_freeze import audience_winner
+
+    rows = await ctx.db.event_polls.find(
+        {"audience": {"$nin": [None, ""]}, "final_result.outcome": "winner", "options.user_id": ctx.user_id},
+        {"_id": 0, "audience": 1, "options": 1, "final_result": 1},
+    ).to_list(1000)
+    return sum(1 for row in rows if audience_winner(row) == ctx.user_id)
+
+
 @counter("advent_doors_opened", "signal")
 async def _advent(ctx):
     """Die meisten Türchen in einem Advent (#641) - aus den echten Öffnungen, nicht aus dem Signal: „Alle Türchen“

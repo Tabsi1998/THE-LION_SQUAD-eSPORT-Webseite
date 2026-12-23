@@ -5,6 +5,7 @@
 - ``PUT  /api/events/{event}/polls/{poll}/vote`` - abstimmen oder die Stimme ändern: als Angemeldete, oder als
   Begleitperson (#2615) über das verknüpfte Konto bzw. den persönlichen Link (``access``).
 - ``/api/admin/events/{event}/polls`` - anlegen, ändern, beenden, löschen; die Verwaltung sieht nur Zahlen.
+  Live-Abstimmung am Event-Abend (#1670): ``audience`` beim Anlegen, ``.../polls/{poll}/open`` gibt sie frei.
 - ``POST /api/admin/events/{event}/place-plan`` - auf einen anderen Ort-Plan umschalten, auf Wunsch mit Nachricht.
 
 Logik in ``services/event_polls.py`` und ``services/event_place_plans.py``.
@@ -31,6 +32,8 @@ admin_router = APIRouter(prefix="/api/admin/events", tags=["events"])
 class PollOptionIn(BaseModel):
     code: Optional[str] = Field(default=None, max_length=40)
     label: str = Field(default="", max_length=200)
+    # Live-Abstimmung (#1670): die Person hinter der Antwort - sie bekommt beim Sieg das Abzeichen.
+    user_id: Optional[str] = Field(default=None, max_length=80)
 
 
 class PollCreate(BaseModel):
@@ -47,6 +50,8 @@ class PollCreate(BaseModel):
     notify: bool = False
     # Über die Pläne eines Standorts (#2636): Antworten sind seine Pläne, abstimmen darf, wer dort dabei ist.
     location_key: Optional[str] = Field(default=None, max_length=40)
+    # Live-Abstimmung am Event-Abend (#1670): game_of_night, crowd_favourite oder best_action - wartet, bis die Leitung öffnet.
+    audience: Optional[str] = Field(default=None, max_length=30)
 
 
 class PollUpdate(BaseModel):
@@ -154,6 +159,14 @@ async def admin_create_poll(event_id: str, body: PollCreate, me: dict = Depends(
 async def admin_update_poll(event_id: str, poll_id: str, body: PollUpdate, me: dict = Depends(require_admin())):
     try:
         return await event_polls.update_poll(get_db(), await _event(event_id), poll_id, body.model_dump(exclude_unset=True), me)
+    except event_polls.PollError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/polls/{poll_id}/open")
+async def admin_open_poll(event_id: str, poll_id: str, me: dict = Depends(require_admin())):
+    try:
+        return await event_polls.open_poll(get_db(), await _event(event_id), poll_id, me)
     except event_polls.PollError as exc:
         _raise(exc)
 
