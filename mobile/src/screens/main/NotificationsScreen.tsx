@@ -7,7 +7,7 @@ import { Card } from "../../components/Card";
 import { EmptyState, SkeletonList } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted, Title } from "../../components/Text";
-import { formatDateTime } from "../../lib/format";
+import { formatAgo } from "../../lib/format";
 import { notificationKindLabel } from "../../lib/notificationKinds";
 import type { MoreStackParamList } from "../../navigation/types";
 import { useNotifications } from "../../notifications/NotificationContext";
@@ -51,7 +51,7 @@ export function NotificationsScreen({ navigation }: Props) {
     () => (filter === "unread" ? items.filter((item) => !item.read) : items),
     [filter, items]
   );
-  const latestLabel = items[0]?.created_at ? formatDateTime(items[0].created_at) : "Keine Einträge";
+  const latestLabel = items[0]?.created_at ? formatAgo(items[0].created_at) : "Keine Einträge";
 
   return (
     <Screen padded={false}>
@@ -97,7 +97,7 @@ export function NotificationsScreen({ navigation }: Props) {
               {item.body ? <Body>{item.body}</Body> : null}
               <View style={styles.meta}>
                 {item.kind ? <Muted style={styles.kind}>{notificationKindLabel(item.kind, item.meta)}</Muted> : null}
-                {item.created_at ? <Muted>{formatDateTime(item.created_at)}</Muted> : null}
+                {item.created_at ? <Muted>{formatAgo(item.created_at)}</Muted> : null}
                 <Muted style={styles.openHint}>Öffnen</Muted>
               </View>
             </Card>
