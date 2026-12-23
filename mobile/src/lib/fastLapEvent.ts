@@ -53,7 +53,7 @@ export function keypadInput(text: string | null | undefined, key: string): strin
 /** Was unter der Anzeige steht: die gelesene Zeit, „nicht lesbar“ oder nichts. */
 export function timePreview(text: string | null | undefined): { ms: number | null; text: string; ok: boolean } {
   const ms = parseLapTime(text ?? "");
-  if (ms === null || ms === undefined) return { ms: null, text: "", ok: false };
+  if (ms === null) return { ms: null, text: "", ok: false };
   if (Number.isNaN(ms) || ms <= 0) return { ms: null, text: "nicht lesbar", ok: false };
   return { ms, text: showLapTime(ms), ok: true };
 }
