@@ -1,4 +1,4 @@
-import { clickTarget, navigateWithTransition, quietPath, routeCommitted, routeKey, takeTransitionShown, transitionPending, transitionsAvailable, waitForRoute } from "./viewTransition";
+import { backLink, clickTarget, isBackward, MORPH_NAME, morphKey, navigateWithTransition, quietPath, routeCommitted, routeKey, takeTransitionShown, transitionPending, transitionsAvailable, waitForRoute } from "./viewTransition";
 
 // Seitenwechsel (#1073): welcher Klick einen Übergang bekommt, wie lange der Browser auf die neue Seite wartet, und
 // dass ohne Übergangs-Funktion einfach navigiert wird.
@@ -104,4 +104,117 @@ test("transitionsAvailable: nur mit Übergangs-Funktion und ohne „Bewegung red
   expect(transitionsAvailable(reduced)).toBe(false);
   expect(transitionsAvailable({ document: {} })).toBe(false);
   expect(transitionsAvailable(null)).toBe(false);
+});
+
+// Flüssige Seitenübergänge (#1678): geteiltes Element, Richtung, Abbrechen mitten im Übergang.
+
+function morphWin() {
+  const finishers = [];
+  const updates = [];
+  const skipped = [];
+  const fakeWin = {
+    document: {
+      documentElement: document.createElement("html"),
+      querySelectorAll: (selector) => document.querySelectorAll(selector),
+      startViewTransition(update) {
+        updates.push(update());
+        let finish;
+        const finished = new Promise((resolve) => { finish = resolve; });
+        finishers.push(finish);
+        const index = finishers.length - 1;
+        return { finished, skipTransition: () => { skipped.push(index); finish(); } };
+      },
+    },
+    requestAnimationFrame: (fn) => setTimeout(fn, 0),
+  };
+  return { fakeWin, finishers, updates, skipped };
+}
+
+test("isBackward: der Weg nach oben läuft rückwärts, die Startseite nicht", () => {
+  expect(isBackward("/tournaments/cup", "/tournaments")).toBe(true);
+  expect(isBackward("/tournaments/cup/bracket", "/tournaments/cup?tab=1")).toBe(true);
+  expect(isBackward("/tournaments", "/tournaments/cup")).toBe(false);
+  expect(isBackward("/tournaments-alt/x", "/tournaments")).toBe(false);
+  expect(isBackward("/news/x", "/")).toBe(false);
+  expect(isBackward("/news", "/news")).toBe(false);
+});
+
+test("morphKey und backLink: Schlüssel am Link oder darin, Zurück ausdrücklich", () => {
+  const plain = click("/teams");
+  expect(morphKey(plain)).toBeNull();
+  expect(backLink(plain)).toBe(false);
+  const own = click("/u/leo", { attrs: { "data-vt-morph": "player-leo", "data-vt-back": "" } });
+  expect(morphKey(own)).toBe("player-leo");
+  expect(backLink(own)).toBe(true);
+  const inner = click("/tournaments/cup");
+  const media = document.createElement("div");
+  media.setAttribute("data-vt-morph", "tournament-cup");
+  inner.target.closest("a").appendChild(media);
+  expect(morphKey(inner)).toBe("tournament-cup");
+  expect(morphKey(null)).toBeNull();
+});
+
+test("navigateWithTransition: das geteilte Element wandert vom Link ins Ziel, danach ist alles aufgeräumt", async () => {
+  const { fakeWin, finishers, updates } = morphWin();
+  const card = document.createElement("a");
+  card.setAttribute("data-vt-morph", "tournament-cup");
+  document.body.appendChild(card);
+  const head = document.createElement("div");
+  head.setAttribute("data-vt-morph", "tournament-cup");
+  try {
+    navigateWithTransition(fakeWin, "/tournaments/cup", () => {
+      // Die neue Seite ersetzt die Karte durch den Kopf.
+      card.remove();
+      document.body.appendChild(head);
+    }, { morph: "tournament-cup", back: true });
+    const root = fakeWin.document.documentElement;
+    expect(card.style.viewTransitionName).toBe(MORPH_NAME);
+    expect(root.classList.contains("tls-vt-back")).toBe(true);
+    expect(routeCommitted("/tournaments/cup")).toBe(true);
+    await expect(updates[0]).resolves.toBe(true);
+    expect(card.style.viewTransitionName).toBe("");
+    expect(head.style.viewTransitionName).toBe(MORPH_NAME);
+    finishers[0]();
+    await updates[0];
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(head.style.viewTransitionName).toBe("");
+    expect(root.classList.contains("tls-vt")).toBe(false);
+    expect(root.classList.contains("tls-vt-back")).toBe(false);
+  } finally {
+    head.remove();
+    card.remove();
+  }
+});
+
+test("navigateWithTransition: fehlt das Ziel, bleibt es beim Überblenden", async () => {
+  const { fakeWin, finishers, updates } = morphWin();
+  const card = document.createElement("a");
+  card.setAttribute("data-vt-morph", "player-leo");
+  document.body.appendChild(card);
+  try {
+    navigateWithTransition(fakeWin, "/u/leo", () => card.remove(), { morph: "player-leo" });
+    expect(fakeWin.document.documentElement.classList.contains("tls-vt-back")).toBe(false);
+    routeCommitted("/u/leo");
+    await expect(updates[0]).resolves.toBe(true);
+    expect(card.style.viewTransitionName).toBe("");
+    finishers[0]();
+  } finally {
+    card.remove();
+  }
+});
+
+test("navigateWithTransition: ein neuer Klick bricht den laufenden Übergang ab, die Klassen gehören dem neuen", async () => {
+  const { fakeWin, finishers, skipped } = morphWin();
+  const root = fakeWin.document.documentElement;
+  navigateWithTransition(fakeWin, "/teams", () => {});
+  navigateWithTransition(fakeWin, "/news", () => {}, { back: true });
+  expect(skipped).toEqual([0]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // Das Ende des ersten räumt nicht die Klassen des zweiten weg.
+  expect(root.classList.contains("tls-vt")).toBe(true);
+  expect(root.classList.contains("tls-vt-back")).toBe(true);
+  routeCommitted("/news");
+  finishers[1]();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(root.classList.contains("tls-vt")).toBe(false);
 });

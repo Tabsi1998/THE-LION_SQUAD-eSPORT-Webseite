@@ -66,3 +66,32 @@ test("mit „Bewegung reduzieren“ kein Übergang", async () => {
   expect(started).toHaveLength(0);
   expect(screen.getByTestId("where")).toHaveTextContent("/teams von start");
 });
+
+// Flüssige Seitenübergänge (#1678): Richtung und geteiltes Element kommen vom angeklickten Link.
+test("Zurück-Link läuft rückwärts, das geteilte Element landet im Ziel, danach ist aufgeräumt", async () => {
+  const seen = [];
+  document.startViewTransition = (update) => {
+    const root = document.documentElement;
+    seen.push({ back: root.classList.contains("tls-vt-back"), morph: document.querySelector("[data-vt-morph]")?.style.viewTransitionName });
+    const done = update();
+    started.push(done);
+    return { finished: Promise.resolve(done) };
+  };
+  function Page() {
+    const location = useLocation();
+    return location.pathname === "/u/leo" ? <div data-vt-morph="player-leo" data-testid="ziel">Profil</div> : <p>Start</p>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <ViewTransitions />
+      <Link to="/u/leo" data-vt-back=""><span data-vt-morph="player-leo">Leo</span></Link>
+      <Routes><Route path="*" element={<Page />} /></Routes>
+    </MemoryRouter>,
+  );
+  await act(async () => { fireEvent.click(screen.getByText("Leo")); });
+  expect(seen).toEqual([{ back: true, morph: "tls-morph" }]);
+  await act(async () => { await started[0]; await new Promise((resolve) => setTimeout(resolve, 0)); });
+  expect(screen.getByTestId("ziel").style.viewTransitionName || "").toBe("");
+  expect(document.documentElement.classList.contains("tls-vt")).toBe(false);
+  expect(document.documentElement.classList.contains("tls-vt-back")).toBe(false);
+});

@@ -137,7 +137,8 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
             {/* Bei md bis xl (768-1279 px, drei bzw. vier schmale Spalten) steht der Name unter dem Rahmen über die ganze
                 Kartenbreite - daneben blieben gut 90 px, Namen zerrissen mitten im Wort (#1314). */}
             <div className="flex items-center gap-3 md:flex-col md:items-start xl:flex-row xl:items-center">
-              <div className="relative shrink-0">
+              {/* Seitenübergang (#1678): das Bild fliegt ins Profil (PublicProfilePage, gleicher Schlüssel). */}
+              <div className="relative shrink-0" data-vt-morph={`player-${String(p.username).toLowerCase()}`}>
                 <LevelAvatarFrame level={accountLevel} crown={crowns?.[p.id] || null} compact>
                   {p.avatar_url ? (
                     <img src={resolveMediaUrl(p.avatar_url)} alt={p.display_name} className="w-full h-full object-cover" />
