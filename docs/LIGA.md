@@ -3121,6 +3121,15 @@ laufenden Turniere), „Ergebnis fehlt“ in `league_schedule_sweep.overdue`, �
 
 **App:** keine Änderung - Push und Glocke kommen über den bestehenden Weg (`kind` `match_reminder`, `match_schedule`, `match_call`).
 
+### E.6 Matchräume im Discord (#1672)
+
+Je Spiel einer Staffel ein privater Text- und Sprachkanal für beide Teams und die Leitung. Einstellung `discord_match_rooms` an
+`league_seasons` (gilt für alle Staffeln der Season; Online-Turniere ohne Liga tragen sie am Turnier): `enabled`, `category_id`,
+`lead_role_id`, `lead_hours` (72), `keep_hours` (24); ohne Feld aus. `GET|PUT /api/admin/leagues/seasons/{id}/discord/match-rooms`
+(lesen jede Zuständigkeit, speichern „Season konfigurieren“), Protokoll `match_rooms.settings`. Verwaltung: Reiter **Termine**, Kasten
+**Matchräume im Discord** (`#matchraeume`). Ein Raum nur, wenn beide Seiten Teams mit mindestens einem verknüpften Discord-Konto sind.
+Job `match_rooms` (alle 5 Minuten), Zustand je Spiel in `discord_match_rooms`. Einzelheiten: [DISCORD.md](DISCORD.md#matchräume-je-liga--und-online-spiel-1672).
+
 ### D.5/E.2-Vertrag: Vorfälle, Verfahren und Nachweise (#2360)
 
 Regelwerk v2 § 9, § 9a, § 10, § 12, § 13 und Anlage C; Entscheidungen Nr. 24, 29, 30, 31, 41, 45, 63, 103, 109, 121 und 129–136.

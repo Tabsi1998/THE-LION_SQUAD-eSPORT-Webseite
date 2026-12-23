@@ -559,6 +559,35 @@ die eigene Liste). Einstellungen in `settings.tickets`. Grenzen: `MAX_OPEN_PER_P
 selbst (alle Eingänge; erst Platz `opening` nehmen, dann die anderen zählen – nie mehr als die Grenze, auch
 gleichzeitig), `/ticket` zusätzlich `DISCORD_REQUESTS_PER_WINDOW` je Stunde. Bedienung: [Handbuch 4.13](handbuch/discord.md#413-tickets-statt-mee6).
 
+## Matchräume je Liga- und Online-Spiel (#1672)
+
+Für jedes Spiel einer Liga-Staffel oder eines Online-Turniers kann der Bot einen privaten Raum anlegen: einen Textkanal und
+einen Sprachkanal in einer Kategorie des Hauptservers. Hinein kommen die Spieler beider Teams, die ihr Discord-Konto
+verknüpft haben und auf dem Server sind, und die Rolle der Leitung (ohne Angabe die Bot-Rolle „Turnierleitung“). Alle
+anderen sehen den Raum nicht.
+
+- **Einstellung:** je Liga-Season (`PUT /api/admin/leagues/seasons/{id}/discord/match-rooms`, Recht „Season konfigurieren“)
+  bzw. je Online-Turnier ohne Liga (`PUT /api/admin/tournaments/{id}/discord/match-rooms`, Bereich Turniere): `enabled`,
+  `category_id`, `lead_role_id`, `lead_hours` (Vorlauf vor dem Termin, Standard 72) und `keep_hours` (wie lange der
+  archivierte Raum bleibt, Standard 24). Ohne Einstellung ist alles aus.
+- **Wann:** beide Seiten stehen fest, das Spiel ist offen und der Termin liegt höchstens `lead_hours` voraus – ein
+  laufendes oder strittiges Spiel auch ohne Termin. Beide Seiten müssen Teams mit mindestens einem verknüpften Spieler
+  sein, sonst entsteht kein Raum.
+- **Im Raum:** eine kurze Nachricht mit Termin und den Knöpfen „Matchseite und Map-Veto“ und „Ergebnis melden“
+  (`/matches/{id}#ergebnis`).
+- **Danach:** Ist das Spiel gewertet, kampflos, abgesagt oder gelöscht, geht der Sprachkanal weg, der Textkanal ist nur
+  noch lesbar und heißt „archiv-…“. Nach `keep_hours` löscht der Job ihn.
+- **Technik:** Job `match_rooms` alle 5 Minuten auf einem Server, eine Zeile je Spiel in `discord_match_rooms` (eindeutig
+  nach `match_id`, nie zwei Räume). Scheitert Discord, versucht der Job es höchstens dreimal im Abstand von 30 Minuten;
+  den Grund zeigt `GET …/discord/match-rooms` (`problem`). Der Bot braucht in der Kategorie „Kanäle verwalten“ und
+  „Berechtigungen verwalten“. Logik in `backend/services/match_rooms.py`, discord.py-Schicht in
+  `backend/services/discord_match_rooms.py`. Bleibt eine Zeile nach einem Absturz mitten im Anlegen auf `creating`, belegt der
+  Job sie nach 15 Minuten neu (zählt als Versuch); sind die Versuche aufgebraucht, steht sie auf `given_up` mit Grund `stale`.
+- **Verwaltung:** Kasten „Matchräume im Discord“ (`MatchRoomsPanel`) im Reiter Termine der Season bzw. auf der Turnierseite eines
+  Online-Turniers ohne Liga.
+- **Grenzen:** Gibt es weder die eingetragene Rolle noch „Turnierleitung“ auf dem Server, entsteht kein Raum (`unknown_role`).
+  Wer sich erst nach dem Anlegen verknüpft oder ins Team kommt, wird nicht nachgetragen.
+
 ## Für die Entwicklung
 
 - `backend/discord_service.py`: `TARGETS`, `EVENTS`, `REASON_TEXTS`, `resolve_target`,
