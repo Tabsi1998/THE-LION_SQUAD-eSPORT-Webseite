@@ -526,7 +526,7 @@ function MatchPageView() {
 
         {actionError && <div className="mt-5"><AuthFormAlert id="match-action-error">{actionError}</AuthFormAlert></div>}
 
-        <div className="mt-8 border border-brand/35 bg-[#0F1D23] rounded-sm p-5" data-testid="match-result-card">
+        <div id="ergebnis" className="mt-8 scroll-mt-24 border border-brand/35 bg-[#0F1D23] rounded-sm p-5" data-testid="match-result-card">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2">

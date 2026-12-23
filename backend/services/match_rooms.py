@@ -247,10 +247,12 @@ async def _claim(db, match: dict, tournament: dict, now: datetime) -> dict | Non
     retry_at = _parse(row.get("retry_at"))
     if retry_at and retry_at > now:
         return None
-    claimed = await db[COLLECTION].find_one_and_update(
+    claimed = await db[COLLECTION].update_one(
         {"id": row["id"], "state": "failed", "attempts": row.get("attempts")},
-        {"$set": {"state": "creating", "updated_at": now.isoformat()}, "$inc": {"attempts": 1}}, projection={"_id": 0})
-    return claimed
+        {"$set": {"state": "creating", "updated_at": now.isoformat()}, "$inc": {"attempts": 1}})
+    if not claimed.modified_count:
+        return None
+    return {**row, "state": "creating", "attempts": int(row.get("attempts") or 0) + 1}
 
 
 async def open_room(db, match: dict, tournament: dict, settings: dict, discord_view: dict, now: datetime) -> bool:
