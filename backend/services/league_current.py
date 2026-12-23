@@ -142,8 +142,11 @@ async def live_places(db, tournaments: list[dict], registration_ids, *, accounts
     return out
 
 
-async def for_player(db, user_id: str, viewer: dict | None, *, scope) -> list[dict]:
-    """„Aktuelle Ligen“ im Personenprofil: je Co-Team in einer laufenden Staffel eine Zeile, beste Liga N zuerst."""
+async def for_player(db, user_id: str, viewer: dict | None, *, scope, registration_ids=()) -> list[dict]:
+    """„Aktuelle Ligen“ im Personenprofil: je Co-Team in einer laufenden Staffel eine Zeile, beste Liga N zuerst.
+
+    ``registration_ids``: weitere Anmeldungen, die dazugehören - „Meine Ligen“ der App (#1643) gibt die mit, für die die Person handelt
+    (etwa als Leitung des Hauptteams ohne Platz im Kader)."""
     from services.league_service import division_label
     from services.profile_visibility import PUBLIC, opens_season_page, public_season, sees_listed_tournament, sees_season
 
@@ -160,6 +163,9 @@ async def for_player(db, user_id: str, viewer: dict | None, *, scope) -> list[di
     if team_ids:
         # Ohne Co-Team spielt das Hauptteam - dann zählt die Mitgliedschaft im Team.
         ways.append({"team_id": {"$in": team_ids}, "squad_id": {"$in": [None, ""]}})
+    extra = sorted({rid for rid in registration_ids if rid})
+    if extra:
+        ways.append({"id": {"$in": extra}})
     # Nur Anmeldungen in laufenden Liga-Staffeln, neueste zuerst (Review #1638): Bei langer Teamgeschichte schnitt die Grenze sonst
     # ungeordnet ab, und laufende Ligen konnten fehlen.
     running = [row["id"] for row in await db.tournaments.find(
