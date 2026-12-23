@@ -198,6 +198,38 @@ async def test_failed_attempt_is_retried_after_the_wait_and_given_up_after_three
     assert answer["counts"]["given_up"] == 1 and "Rechte" in answer["problem"]
 
 
+async def _stuck(flow, w, *, minutes_ago: int, attempts: int = 1) -> None:
+    """Ein Eintrag, der nach einem Absturz mitten im Anlegen auf „creating“ liegen blieb."""
+    at = (now_utc() - timedelta(minutes=minutes_ago)).isoformat()
+    await flow.db.discord_match_rooms.insert_one({"id": new_id(), "match_id": w["match"]["id"], "tournament_id": w["match"]["tournament_id"],
+                                                  "season_id": w["season_id"], "state": "creating", "attempts": attempts,
+                                                  "created_at": at, "updated_at": at})
+
+
+@pytest.mark.asyncio
+async def test_stuck_creating_entry_is_taken_over_after_the_wait(flow):
+    w = await setup(flow)
+    await _stuck(flow, w, minutes_ago=5)
+    counts = await match_rooms.sweep(flow.db)
+    assert counts["opened"] == 0 and flow.rooms.created == []
+    await flow.db.discord_match_rooms.delete_many({})
+    await _stuck(flow, w, minutes_ago=match_rooms.STALE_MINUTES + 1)
+    counts = await match_rooms.sweep(flow.db)
+    assert counts["opened"] == 1 and len(flow.rooms.created) == 1
+    stored = await room(flow, w)
+    assert stored["state"] == "open" and stored["attempts"] == 2
+
+
+@pytest.mark.asyncio
+async def test_stuck_creating_entry_without_attempts_left_is_given_up(flow):
+    w = await setup(flow)
+    await _stuck(flow, w, minutes_ago=match_rooms.STALE_MINUTES + 1, attempts=match_rooms.MAX_ATTEMPTS)
+    counts = await match_rooms.sweep(flow.db)
+    assert counts["opened"] == 0 and flow.rooms.created == []
+    stored = await room(flow, w)
+    assert stored["state"] == "given_up" and stored["reason"] == "stale"
+
+
 # ---------------------------------------------------------------- Archivieren und Löschen
 
 @pytest.mark.asyncio

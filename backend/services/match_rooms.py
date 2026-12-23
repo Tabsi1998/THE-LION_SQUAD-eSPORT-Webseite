@@ -14,7 +14,8 @@
   lesbar und „archiv-…“. Nach ``keep_hours`` löscht der Job den Textkanal.
 - **Nie doppelt:** ``discord_match_rooms`` hat einen eindeutigen Eintrag je Spiel - nur wer ihn anlegt, baut den Raum. Scheitert
   Discord sicher (Bot offline, Rechte, Kategorie voll ...), versucht es der Job höchstens ``MAX_ATTEMPTS``-mal, frühestens nach
-  ``RETRY_MINUTES``.
+  ``RETRY_MINUTES``. Bleibt ein Eintrag nach einem Absturz auf „creating“ liegen, darf ihn der Job nach ``STALE_MINUTES`` neu belegen
+  (zählt als Versuch) - hatte Discord den Raum schon angelegt, steht er dann einmal doppelt da und muss von Hand weg.
 - Der Job ``match_rooms`` läuft alle 5 Minuten auf genau einem Server (``scheduler``).
 """
 from __future__ import annotations
@@ -41,6 +42,8 @@ RUNNING = ("in_progress", "waiting_result", "disputed")
 SETTLED = frozenset({"completed", "forfeit", "cancelled", "archived", "bye"})
 MAX_ATTEMPTS = 3
 RETRY_MINUTES = 30
+# Ein Eintrag, der so lange auf „creating“ steht, ist liegen geblieben (Absturz mitten im Anlegen) und darf neu belegt werden.
+STALE_MINUTES = 15
 MAX_CREATE_PER_RUN = 10
 MAX_CLOSE_PER_RUN = 25
 TOURNAMENT_LIMIT = 200
@@ -56,6 +59,7 @@ REASON_TEXTS = {
     "forbidden": "Dem Bot fehlen in der Kategorie Rechte (Kanäle verwalten, Berechtigungen verwalten).",
     "category_full": "Die Kategorie ist voll (Discord erlaubt 50 Kanäle).",
     "not_in_guild": "Keiner der verknüpften Spieler ist auf dem Discord-Server.",
+    "stale": "Das Anlegen ist mehrmals mittendrin abgebrochen (Server neu gestartet?).",
 }
 
 
@@ -242,13 +246,24 @@ async def _claim(db, match: dict, tournament: dict, now: datetime) -> dict | Non
         except DuplicateKeyError:
             return None
         return doc
-    if row.get("state") != "failed" or int(row.get("attempts") or 0) >= MAX_ATTEMPTS:
+    state = row.get("state")
+    if state == "creating":
+        # Liegen geblieben (Absturz zwischen Belegen und Speichern): nach ``STALE_MINUTES`` gilt er als gescheitert.
+        touched = _parse(row.get("updated_at"))
+        if touched and touched > now - timedelta(minutes=STALE_MINUTES):
+            return None
+    elif state != "failed":
+        return None
+    if int(row.get("attempts") or 0) >= MAX_ATTEMPTS:
+        if state == "creating":
+            await db[COLLECTION].update_one({"id": row["id"], "state": "creating", "updated_at": row.get("updated_at")},
+                                            {"$set": {"state": "given_up", "reason": "stale", "updated_at": now.isoformat()}})
         return None
     retry_at = _parse(row.get("retry_at"))
-    if retry_at and retry_at > now:
+    if state == "failed" and retry_at and retry_at > now:
         return None
     claimed = await db[COLLECTION].update_one(
-        {"id": row["id"], "state": "failed", "attempts": row.get("attempts")},
+        {"id": row["id"], "state": state, "attempts": row.get("attempts"), "updated_at": row.get("updated_at")},
         {"$set": {"state": "creating", "updated_at": now.isoformat()}, "$inc": {"attempts": 1}})
     if not claimed.modified_count:
         return None
@@ -377,7 +392,7 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
         for match in matches:
             if counts["opened"] >= MAX_CREATE_PER_RUN:
                 break
-            if (known.get(match["id"]) or {}).get("state") not in (None, "failed") or not due(match, settings, current):
+            if (known.get(match["id"]) or {}).get("state") not in (None, "failed", "creating") or not due(match, settings, current):
                 continue
             try:
                 counts["opened"] += 1 if await open_room(db, match, tournament, settings, discord_view, current) else 0

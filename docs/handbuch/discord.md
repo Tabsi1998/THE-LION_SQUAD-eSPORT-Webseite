@@ -587,6 +587,27 @@ höchstens **fünf Anfragen je Stunde** möglich, auch wenn der Raum gar nicht a
 Recht fehlt) – so weckt niemand den Vorstand im Minutentakt. Wieder öffnen durch das Team zählt nicht gegen
 die Grenze.
 
+### 4.14 Matchräume je Spiel
+
+Für jedes Spiel einer Liga-Season oder eines Online-Turniers kann der Bot einen **privaten Raum** anlegen: einen Textkanal und
+einen Sprachkanal in einer Kategorie des Hauptservers. Hinein kommen die Spieler beider Teams, die ihr Konto verknüpft haben
+(4.10) und auf dem Server sind, und die Rolle der Leitung. Alle anderen sehen den Raum nicht.
+
+**Einrichten:** für eine Liga im Reiter **Termine** der Season, Kasten **Matchräume im Discord** ([Liga-Handbuch
+2.7h](liga.md#27h-matchräume-im-discord)); für ein Online-Turnier ohne Liga auf der Turnierseite der Verwaltung, Kasten
+**Matchräume im Discord**. Einzutragen sind die Kategorie (Discord-ID) und auf Wunsch eine eigene Rolle der Leitung – leer heißt
+„Turnierleitung“ (2.3). **Fehlt die Rolle auf dem Server, entsteht kein Raum.**
+
+**Rechte des Bots in der Kategorie:** „Kanäle verwalten“ und „Berechtigungen verwalten“. Eine Kategorie fasst 50 Kanäle – ein
+Raum braucht zwei.
+
+**Ablauf:** Der Raum entsteht bis zu 72 Stunden vor dem Termin (einstellbar), mit einer kurzen Nachricht und den Knöpfen
+**Matchseite und Map-Veto** und **Ergebnis melden**. Nach dem Ergebnis wird er archiviert: Sprachkanal weg, Textkanal nur noch
+lesbar, Name „archiv-…“. Nach 24 Stunden (einstellbar) löscht der Bot ihn.
+
+**Grenzen:** Ohne verknüpftes Konto in beiden Teams gibt es keinen Raum. Wer sich erst nach dem Anlegen verknüpft oder ins Team
+kommt, wird nicht nachgetragen – bei Bedarf von Hand in Discord hinzufügen.
+
 ## 5. Hauptserver und Unterserver
 
 Ein Bot kann auf beliebig vielen Servern sein – **ein zweiter Bot ist nie nötig.** Alles dazu im
@@ -736,6 +757,8 @@ schicken – immer an dasselbe Ziel. Klappt es wieder nicht, steht der Grund in 
 | Auf der Website keine Discord-Zahl | Server-Widget aus, oder niemand online | Servereinstellungen → Widget → aktivieren; „Jetzt prüfen“ |
 | Unterserver bekommt keine Meldungen | Regel „nur Hauptserver“, Spiel ohne eigenen Server, Server aus oder ohne Kanal | Regel unter „Was gemeldet wird“, Spiel → „Discord-Server“, Kanäle im Reiter „Server“ (5.4) |
 | „Einladung erstellen“ scheitert | Recht „Einladung erstellen“ fehlt | Recht geben oder Link von Hand eintragen |
+| Kein Matchraum, Kasten: „Die Rolle der Leitung gibt es auf dem Server nicht“ | weder die eingetragene Rolle noch „Turnierleitung“ vorhanden | Rolle anlegen oder ihre ID im Kasten eintragen (4.14) |
+| Kein Matchraum, kein Hinweis | ein Team ohne verknüpftes Konto, kein Termin oder Termin weiter weg als der Vorlauf | Konto verknüpfen (4.10), Termin festlegen (4.14) |
 
 ---
 

@@ -581,7 +581,12 @@ anderen sehen den Raum nicht.
   nach `match_id`, nie zwei Räume). Scheitert Discord, versucht der Job es höchstens dreimal im Abstand von 30 Minuten;
   den Grund zeigt `GET …/discord/match-rooms` (`problem`). Der Bot braucht in der Kategorie „Kanäle verwalten“ und
   „Berechtigungen verwalten“. Logik in `backend/services/match_rooms.py`, discord.py-Schicht in
-  `backend/services/discord_match_rooms.py`.
+  `backend/services/discord_match_rooms.py`. Bleibt eine Zeile nach einem Absturz mitten im Anlegen auf `creating`, belegt der
+  Job sie nach 15 Minuten neu (zählt als Versuch); sind die Versuche aufgebraucht, steht sie auf `given_up` mit Grund `stale`.
+- **Verwaltung:** Kasten „Matchräume im Discord“ (`MatchRoomsPanel`) im Reiter Termine der Season bzw. auf der Turnierseite eines
+  Online-Turniers ohne Liga.
+- **Grenzen:** Gibt es weder die eingetragene Rolle noch „Turnierleitung“ auf dem Server, entsteht kein Raum (`unknown_role`).
+  Wer sich erst nach dem Anlegen verknüpft oder ins Team kommt, wird nicht nachgetragen.
 
 ## Für die Entwicklung
 
