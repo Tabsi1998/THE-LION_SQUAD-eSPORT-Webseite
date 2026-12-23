@@ -27,7 +27,12 @@ jest.mock("../../live", () => ({ isGuestUser: () => false }));
 jest.mock("../../navigation/rootNavigation", () => ({ openSignIn: jest.fn() }));
 const mockLive: { reload: null | (() => unknown); enabled: boolean | undefined } = { reload: null, enabled: undefined };
 jest.mock("../../realtime/LiveChangesProvider", () => ({
-  useLiveRefresh: (load: () => unknown, _resources: unknown, options?: { enabled?: boolean }) => { mockLive.reload = load; mockLive.enabled = options?.enabled ?? true; },
+  // Nur der Abruf der Seite selbst zählt - die Karte „Jetzt / Als Nächstes“ (#1637) hat ihren eigenen.
+  useLiveRefresh: (load: () => unknown, resources: string[], options?: { enabled?: boolean }) => {
+    if (!resources.includes("teams")) return;
+    mockLive.reload = load;
+    mockLive.enabled = options?.enabled ?? true;
+  },
 }));
 jest.mock("../../seasons/anchors", () => ({ useSeasonOverlay: () => null, SeasonAnchor: ({ children }: { children?: React.ReactNode }) => children ?? null }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));

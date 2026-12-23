@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- Mobile: Turnierseite vor Ort: „Jetzt / Als Nächstes“ je Station mit Spielzeit-Uhr, dazu oben deine eigene Zeile („Du bist als Nächstes an Station 2 · ca. 18:40“, „Du bist dran“). Wirst du aufgerufen, hebt sich die Zeile einmal leicht an und das Handy gibt einen leichten Stoß. Online-Turniere zeigen nichts. Wie im Web. (#1637)
+- Mobile: Turnierleitung: Aufrufen und Starten an einer Station bestätigt das Handy mit einem leichten Stoß. (#1637)
+- Mobile: Fast Lap vor Ort: „Am Start / Als Nächstes“ für alle, für die Leitung „Ersten starten“, „Nächster“ und „Starten“. Die Zeiteingabe hat einen großen Ziffernblock, Fahrerwahl per Tipp auf „Am Start“ (auch Gäste ohne Konto), „Versuch 2 von 3“ und „Eintragen & nächster Fahrer“. Wer neu an den Start geht, hebt sich einmal leicht an, eine neue Zeit leuchtet in der Tabelle auf. Mit „Bewegung reduzieren“ steht alles still. Wie im Web. (#1637)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)
