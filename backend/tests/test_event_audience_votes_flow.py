@@ -135,8 +135,9 @@ async def test_open_is_only_for_live_polls_and_bad_input_is_refused(flow):
     assert (await create_live(flow, leitung, event, audience="bestes_essen")).status_code == 400
     unknown = await create_live(flow, leitung, event, options=[{"label": "Anna", "user_id": "gibt-es-nicht"}, {"label": "Ben"}])
     assert unknown.status_code == 400
-    twice = await create_live(flow, leitung, event, options=[{"label": "Anna", "user_id": people["anna"]["id"]},
-                                                              {"label": "Anna (2)", "user_id": people["anna"]["id"]}])
+    same = people["anna"]["id"]
+    doubled = [{"label": "Anna", "user_id": same}, {"label": "Anna (2)", "user_id": same}]
+    twice = await create_live(flow, leitung, event, options=doubled)
     assert twice.status_code == 400
 
     poll = (await create_live(flow, leitung, event)).json()
