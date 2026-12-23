@@ -138,3 +138,47 @@ async def test_api_und_pflege_des_vorrats(flow):
     assert paused.status_code == 200 and paused.json()["active"] is False
     missing = await flow.put("/api/admin/weekly-tasks/gibt-es-nicht", json={**task})
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_ruecknahme_nimmt_die_extra_xp_mit_und_neues_erfuellen_gibt_sie_wieder(flow):
+    """Anmelden und wieder Abmelden erfüllt keine Aufgabe: fällt sie unter ihr Ziel, gehen die Extra-XP zurück."""
+    user = await flow.add_user(name="Spielerin")
+    await _only(flow, {"id": "turnier", "title": "Bei einem Turnier anmelden", "source": "tournament_registered", "target": 1, "bonus": 80})
+    await weekly_tasks.selection(flow.db)  # die laufende Woche ist gezogen
+    await xp.grant(user["id"], "tournament_registered", "cup-1")
+    awarded = await flow.db.xp_events.count_documents({"user_id": user["id"], "source": "weekly_task"})
+    assert awarded == 1
+    await xp.revoke(user["id"], "tournament_registered", "cup-1")
+    remaining = await flow.db.xp_events.count_documents({"user_id": user["id"], "source": "weekly_task"})
+    assert remaining == 0
+    assert (await xp.state(user["id"]))["total"] == 0, "weder Anmelde- noch Extra-XP bleiben"
+    await xp.grant(user["id"], "tournament_registered", "cup-2")
+    view = await weekly_tasks.check(user["id"])
+    assert view["tasks"][0]["awarded"] and view["bonus_earned"] == 80
+
+
+@pytest.mark.asyncio
+async def test_ruecknahme_mit_weiterem_fortschritt_laesst_die_extra_xp(flow):
+    user = await flow.add_user(name="Spieler")
+    await _only(flow, {"id": "spiel", "title": "Ein Spiel", "source": "match_played", "target": 1, "bonus": 50})
+    await weekly_tasks.selection(flow.db)
+    await xp.grant(user["id"], "match_played", "match-1")
+    await xp.grant(user["id"], "match_played", "match-2")
+    await xp.revoke(user["id"], "match_played", "match-1")
+    kept = await flow.db.xp_events.count_documents({"user_id": user["id"], "source": "weekly_task"})
+    assert kept == 1, "ein Spiel bleibt - die Aufgabe ist weiter erfüllt"
+
+
+@pytest.mark.asyncio
+async def test_abschluss_wird_einmal_gefeiert_auch_wenn_schon_die_gutschrift_ihn_schrieb(flow):
+    """``xp.grant`` schreibt die Extra-XP gleich gut - der erste eigene Abruf zeigt den Abschluss trotzdem als neu, danach nicht mehr."""
+    user = await flow.add_user(name="Spieler")
+    await _only(flow, {"id": "spiel", "title": "Ein Spiel", "source": "match_played", "target": 1, "bonus": 50})
+    await weekly_tasks.selection(flow.db)
+    await xp.grant(user["id"], "match_played", "match-1")
+    flow.act_as(user)
+    first = (await flow.get("/api/me/weekly-tasks")).json()
+    assert first["tasks"][0]["awarded"] and first["tasks"][0]["just_awarded"]
+    second = (await flow.get("/api/me/weekly-tasks")).json()
+    assert second["tasks"][0]["awarded"] and not second["tasks"][0]["just_awarded"]

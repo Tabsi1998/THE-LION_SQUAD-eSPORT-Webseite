@@ -60,17 +60,20 @@ DEFAULT_POOL: tuple[dict, ...] = (
 
 # ------------------------------------------------------------------ Woche
 
-def _vienna_date(now: datetime | None = None) -> date:
+def _vienna_date(now: datetime | date | None = None) -> date:
+    if isinstance(now, date) and not isinstance(now, datetime):
+        return now
     return (now or now_utc()).astimezone(xp.VIENNA).date()
 
 
-def week_key(now: datetime | None = None) -> str:
+def week_key(now: datetime | date | None = None) -> str:
     year, week, _ = _vienna_date(now).isocalendar()
     return f"{year}-W{week:02d}"
 
 
-def week_bounds(now: datetime | None = None) -> tuple[str, str]:
-    """Montag und Sonntag der Wiener Woche als ``JJJJ-MM-TT`` - dieselbe Form wie ``xp_events.day``."""
+def week_bounds(now: datetime | date | None = None) -> tuple[str, str]:
+    """Montag und Sonntag der Wiener Woche als ``JJJJ-MM-TT`` - dieselbe Form wie ``xp_events.day``. ``now`` darf auch
+    ein Wiener Tag sein (etwa ``xp_events.day``)."""
     today = _vienna_date(now)
     monday = today - timedelta(days=today.weekday())
     return monday.isoformat(), (monday + timedelta(days=6)).isoformat()
@@ -140,7 +143,7 @@ def award_ref(week: str, task_id: str) -> str:
     return f"{week}:{task_id}"
 
 
-async def _progress(db, user_id: str, tasks: list[dict], now: datetime | None) -> dict[str, int]:
+async def _progress(db, user_id: str, tasks: list[dict], now: datetime | date | None) -> dict[str, int]:
     start, end = week_bounds(now)
     out: dict[str, int] = {}
     for task in tasks:
@@ -149,8 +152,12 @@ async def _progress(db, user_id: str, tasks: list[dict], now: datetime | None) -
     return out
 
 
-async def check(user_id: str, now: datetime | None = None, *, create: bool = True) -> dict:
-    """Fortschritt der Woche lesen und für jede erfüllte Aufgabe die Extra-XP gutschreiben (je Aufgabe und Woche einmal)."""
+async def check(user_id: str, now: datetime | None = None, *, create: bool = True, celebrate: bool = False) -> dict:
+    """Fortschritt der Woche lesen und für jede erfüllte Aufgabe die Extra-XP gutschreiben (je Aufgabe und Woche einmal).
+
+    ``just_awarded`` heißt: diese Gutschrift hat die Person noch nicht gesehen - nur dann feiert die Anzeige den
+    Abschluss. Meist schreibt schon ``xp.grant`` gut (nach dem Spiel, der Runde); mit ``celebrate`` (der Abruf der
+    Person selbst) zählt eine Gutschrift ohne ``celebrated_at`` als neu und wird danach als gezeigt markiert."""
     db = get_db()
     chosen = await selection(db, now, create=create)
     start, end = week_bounds(now)
@@ -160,7 +167,7 @@ async def check(user_id: str, now: datetime | None = None, *, create: bool = Tru
     tasks = chosen.get("tasks") or []
     progress = await _progress(db, user_id, tasks, now)
     refs = [award_ref(week, task["id"]) for task in tasks]
-    awarded = {row["ref"]: row async for row in db.xp_events.find({"user_id": user_id, "source": SOURCE, "ref": {"$in": refs}}, {"_id": 0, "ref": 1, "amount": 1, "bonus": 1, "at": 1})}
+    awarded = {row["ref"]: row async for row in db.xp_events.find({"user_id": user_id, "source": SOURCE, "ref": {"$in": refs}}, {"_id": 0, "ref": 1, "amount": 1, "bonus": 1, "at": 1, "celebrated_at": 1})}
     rows = []
     for task in tasks:
         target = max(1, int(task.get("target") or 1))
@@ -173,12 +180,19 @@ async def check(user_id: str, now: datetime | None = None, *, create: bool = Tru
             if result:
                 just_now = True
                 event = {"amount": result["amount"], "bonus": result["bonus"], "at": now_utc().isoformat()}
+        if celebrate and event and not event.get("celebrated_at"):
+            just_now = True
         rows.append({
             "id": task["id"], "title": task.get("title"), "description": task.get("description") or "", "source": task.get("source"),
             "target": target, "progress": min(count, target), "done": count >= target, "bonus": int(task.get("bonus") or 0),
             "awarded": bool(event), "awarded_xp": int((event or {}).get("amount") or 0) + int((event or {}).get("bonus") or 0),
             "awarded_at": (event or {}).get("at"), "just_awarded": just_now,
         })
+    if celebrate:
+        shown = [award_ref(week, row["id"]) for row in rows if row["just_awarded"]]
+        if shown:
+            await db.xp_events.update_many({"user_id": user_id, "source": SOURCE, "ref": {"$in": shown}, "celebrated_at": {"$exists": False}},
+                                           {"$set": {"celebrated_at": now_utc().isoformat()}})
     return {
         "week": week, "starts": start, "ends": end, "tasks": rows, "done": sum(1 for row in rows if row["done"]),
         "bonus_earned": sum(row["awarded_xp"] for row in rows), "bonus_open": sum(row["bonus"] for row in rows if not row["awarded"]),
@@ -196,6 +210,28 @@ async def after_grant(user_id: str, source: str) -> None:
             await check(user_id, create=False)
     except Exception:  # noqa: BLE001 - die Aufgaben dürfen keine Gutschrift stören
         logger.warning("[weekly_tasks] check after grant failed", exc_info=True)
+
+
+async def after_revoke(user_id: str, source: str, day: str | None) -> None:
+    """Nach einer Rücknahme (etwa Turnier-Abmeldung, zurückgenommener Check-in): sinkt eine schon gutgeschriebene
+    Aufgabe jener Woche unter ihr Ziel, geht auch ihre Extra-XP zurück. Das ist keine Strafe, nur die Rücknahme der
+    Rücknahme - wer die Aufgabe danach wieder erfüllt, bekommt die Extra-XP erneut. Sonst ließe sich „Bei einem Turnier
+    anmelden“ mit Anmelden und Abmelden erfüllen."""
+    if source not in TASK_SOURCES or not day:
+        return
+    try:
+        when = date.fromisoformat(str(day)[:10])
+        db = get_db()
+        chosen = await db.weekly_task_weeks.find_one({"week": week_key(when)}, {"_id": 0})
+        tasks = [task for task in (chosen or {}).get("tasks") or [] if task.get("source") == source]
+        if not tasks:
+            return
+        progress = await _progress(db, user_id, tasks, when)
+        for task in tasks:
+            if int(progress.get(task["id"]) or 0) < max(1, int(task.get("target") or 1)):
+                await xp.revoke(user_id, SOURCE, award_ref(chosen["week"], task["id"]))
+    except Exception:  # noqa: BLE001 - die Aufgaben dürfen keine Rücknahme stören
+        logger.warning("[weekly_tasks] check after revoke failed", exc_info=True)
 
 
 # ------------------------------------------------------------------ Verwaltung

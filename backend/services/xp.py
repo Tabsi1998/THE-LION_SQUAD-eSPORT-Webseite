@@ -154,6 +154,9 @@ async def revoke(user_id: str, source: str, ref: str) -> dict | None:
         await db.user_xp.update_one({"user_id": user_id, "total": {"$lt": 0}}, {"$set": {"total": 0}})
         total_after = 0
     await db.user_xp.update_one({"user_id": user_id}, {"$set": {"level": levels.level_for_xp(total_after, prestige_stars), "updated_at": now_utc().isoformat()}})
+    # Wochen-Aufgaben (#1669): fällt eine Aufgabe dadurch unter ihr Ziel, gehen auch ihre Extra-XP zurück.
+    from services import weekly_tasks
+    await weekly_tasks.after_revoke(user_id, source, event.get("day"))
     return {"removed": gained, "total": total_after}
 
 

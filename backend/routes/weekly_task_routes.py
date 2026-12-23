@@ -29,7 +29,7 @@ class TaskPayload(BaseModel):
 @router.get("/api/me/weekly-tasks")
 async def my_weekly_tasks(response: Response, me: dict = Depends(get_current_user)):
     response.headers["Cache-Control"] = "private, no-store"
-    return await weekly_tasks.check(me["id"])
+    return await weekly_tasks.check(me["id"], celebrate=True)
 
 
 @router.get("/api/admin/weekly-tasks")

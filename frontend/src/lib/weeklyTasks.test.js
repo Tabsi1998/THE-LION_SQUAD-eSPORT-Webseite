@@ -1,4 +1,4 @@
-import { RING_LENGTH, progressLabel, ringSegments, summaryLine, weekRange } from "./weeklyTasks";
+import { RING_LENGTH, justAwardedXp, progressLabel, rankCount, ringSegments, summaryLine, weekRange } from "./weeklyTasks";
 
 test("ein Bogen je Schritt, erreichte Bögen gefüllt, nie mehr als das Ziel", () => {
   const segments = ringSegments(2, 3);
@@ -23,4 +23,16 @@ test("Texte: Fortschritt, Woche und Zusammenfassung", () => {
   expect(summaryLine({ tasks: [] })).toBe("Diese Woche gibt es keine Aufgaben.");
   expect(summaryLine({ tasks: [{ done: false }, { done: true }, { done: false }] })).toBe("1 von 3 geschafft.");
   expect(summaryLine({ tasks: [{ done: true }, { done: true }] })).toBe("Alle Aufgaben dieser Woche geschafft.");
+});
+
+test("nur frisch gutgeschriebene Aufgaben zählen als Abschluss", () => {
+  expect(justAwardedXp({ tasks: [{ just_awarded: true, awarded_xp: 80 }, { awarded: true, awarded_xp: 120 }] })).toBe(80);
+  expect(justAwardedXp({ tasks: [{ awarded: true, awarded_xp: 120 }] })).toBe(0);
+  expect(justAwardedXp(null)).toBe(0);
+});
+
+test("der Rang zählt von der alten zur neuen XP-Zahl, nie rückwärts", () => {
+  expect(rankCount(400, 480, 1)).toEqual({ from: 400, key: "1" });
+  expect(rankCount(950, 30, 2)).toBeNull();
+  expect(rankCount(undefined, 30, 3)).toBeNull();
 });

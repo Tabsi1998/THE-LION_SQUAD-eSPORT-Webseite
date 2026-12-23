@@ -23,15 +23,17 @@ export function useAchievementSummary({ enabled = true } = {}) {
     if (!enabled) return;
     try {
       const { data } = await api.get("/achievements/me/summary");
-      setSummary(data && typeof data === "object" ? data : null);
+      const next = data && typeof data === "object" ? data : null;
+      setSummary(next);
       setFailed(false);
+      return next;
     } catch {
       setFailed(true);
     }
   }, [enabled]);
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["achievements", "users"]);
-  return { summary, failed };
+  return { summary, failed, reload: load };
 }
 
 export function AchievementsTile({ className = "", state = null }) {

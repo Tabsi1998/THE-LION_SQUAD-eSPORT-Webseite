@@ -59,4 +59,24 @@ describe("WeeklyTasks", () => {
     expect(screen.getByTestId("weekly-tasks-summary")).toHaveTextContent("Diese Woche gibt es keine Aufgaben.");
     expect(screen.queryByTestId("weekly-tasks-earned")).toBeNull();
   });
+
+  it("feiert nur einen frischen Abschluss und meldet die Extra-XP an den Rang", async () => {
+    render(<WeeklyTasksView view={VIEW} />);
+    // Früher geschafft: der Haken steht ohne Bewegung.
+    expect(screen.getByTestId("weekly-task-ring-wt-spiele")).toHaveAttribute("data-celebrate", "false");
+    const fresh = { ...VIEW, tasks: VIEW.tasks.map((task) => (task.id === "wt-spiele" ? { ...task, just_awarded: true } : task)) };
+    const onAwarded = vi.fn();
+    apiMock.get.mockResolvedValueOnce({ data: fresh });
+    render(<WeeklyTasks onAwarded={onAwarded} />);
+    await waitFor(() => expect(onAwarded).toHaveBeenCalledWith(120));
+    expect(screen.getAllByTestId("weekly-task-ring-wt-spiele").at(-1)).toHaveAttribute("data-celebrate", "true");
+  });
+
+  it("ohne frische Gutschrift meldet der Kasten nichts", async () => {
+    const onAwarded = vi.fn();
+    apiMock.get.mockResolvedValueOnce({ data: VIEW });
+    render(<WeeklyTasks onAwarded={onAwarded} />);
+    expect(await screen.findByTestId("weekly-tasks")).toBeInTheDocument();
+    expect(onAwarded).not.toHaveBeenCalled();
+  });
 });

@@ -47,3 +47,19 @@ export function summaryLine(view) {
   if (!done) return `${tasks.length} Aufgaben für Extra-XP - ganz ohne Eile.`;
   return `${done} von ${tasks.length} geschafft.`;
 }
+
+/** Die Extra-XP, die dieser Abruf gerade erst gutgeschrieben hat (`just_awarded`) - nur sie feiern den Abschluss. */
+export function justAwardedXp(view) {
+  return (view?.tasks || []).filter((task) => task.just_awarded).reduce((sum, task) => sum + (Number(task.awarded_xp) || 0), 0);
+}
+
+/**
+ * Hochzählen im Rang nach einer Gutschrift: von der alten zur neuen XP-Zahl (gesamt), mit eigenem Schlüssel zum
+ * Abspielen. Fehlt ein Stand oder ginge es rückwärts, steht der neue Wert ohne Zählen da.
+ */
+export function rankCount(before, after, key) {
+  const from = Number(before);
+  const to = Number(after);
+  if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) return null;
+  return { from, key: String(key) };
+}

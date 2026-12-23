@@ -16,5 +16,10 @@
   transition-delay: var(--tls-motion-slow);
 }
 .tls-wt-ring[data-ready="true"][data-done="true"] .tls-wt-check { opacity: 1; transform: scale(1); }
+/* Schon früher geschafft: Haken und Zahl stehen ohne Bewegung - gesetzt wird der Haken nur beim Abschluss selbst. */
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-check,
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-count { transition: none; }
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-check { opacity: 1; transform: scale(1); }
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-count { opacity: 0; }
 .tls-wt-ring[data-ready="true"][data-done="true"] .tls-wt-count { opacity: 0; }
 .tls-wt-count { transition: opacity var(--tls-motion-mid) var(--tls-ease); }

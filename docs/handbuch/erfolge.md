@@ -410,7 +410,8 @@ und jeder Stern macht den Weg zu Level 60 um ein Viertel länger. Die Person ent
 zum Beispiel drei Spiele bestreiten, eine Zeit in Fast Lap einreichen oder ein Event besuchen. Sie stehen im Profil (Reiter
 **Erfolge**) und auf Home, mit einem Ring je Aufgabe. Gezählt wird, was in dieser Woche ohnehin XP gebracht hat; ist eine Aufgabe
 geschafft, kommen die Extra-XP **einmal** dazu (Mitglieder mit Vereinsbonus). Keine Serien, keine Strafen: eine verpasste Woche kostet
-nichts, am Montag beginnt alles neu. Den **Vorrat** pflegt die Redaktion im Reiter **Wochen-Aufgaben**: Titel, was zählt, wie oft
+nichts, am Montag beginnt alles neu. Wird etwas zurückgenommen, das für eine Aufgabe zählte (etwa eine Turnier-Abmeldung), und ist
+sie dadurch nicht mehr geschafft, gehen ihre Extra-XP mit zurück; wer sie wieder erfüllt, bekommt sie erneut. Den **Vorrat** pflegt die Redaktion im Reiter **Wochen-Aufgaben**: Titel, was zählt, wie oft
 (1–20) und wie viele Extra-XP (10–500). Gelöscht wird nichts - eine Aufgabe, die nicht mehr passt, **ruht**. Die drei Aufgaben der
 laufenden Woche stehen fest; Änderungen gelten ab der nächsten Woche.
 

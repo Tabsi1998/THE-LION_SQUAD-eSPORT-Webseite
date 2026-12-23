@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Target } from "lucide-react";
 import { api } from "@/lib/api";
-import { RING_RADIUS, RING_SIZE, progressLabel, ringSegments, summaryLine, weekRange } from "@/lib/weeklyTasks";
+import { RING_RADIUS, RING_SIZE, justAwardedXp, progressLabel, ringSegments, summaryLine, weekRange } from "@/lib/weeklyTasks";
 import { CountUp } from "@/components/tls/motion/CountUp";
 import "./weeklyTasks.css";
 
 // Wochen-Aufgaben (#1669): drei Aufgaben je Woche für Extra-XP im Löwen-Rang - im Profil und auf Home. Keine
 // Druck-Mechanik: kein Countdown, keine Serie, keine Strafe; eine verpasste Woche kostet nichts.
+// Der Abschluss-Moment (Haken setzt sich, Extra-XP zählen hoch, Rang lädt nach) spielt nur, wenn dieser Abruf die
+// Aufgabe gerade gutgeschrieben hat (`just_awarded`) - beim nächsten Laden steht der Haken einfach da.
 
 export function TaskRing({ task }) {
   const [ready, setReady] = useState(false);
@@ -22,7 +24,8 @@ export function TaskRing({ task }) {
     <svg
       viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} width={RING_SIZE} height={RING_SIZE} aria-hidden="true"
       className={`tls-wt-ring shrink-0 ${task.done ? "text-ok" : "text-brand"}`}
-      data-ready={ready ? "true" : "false"} data-done={task.done ? "true" : "false"} data-testid={`weekly-task-ring-${task.id}`}
+      data-ready={ready ? "true" : "false"} data-done={task.done ? "true" : "false"} data-celebrate={task.just_awarded ? "true" : "false"}
+      data-testid={`weekly-task-ring-${task.id}`}
     >
       <circle cx={center} cy={center} r={RING_RADIUS} fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="3" />
       {segments.map((segment) => (
@@ -60,6 +63,7 @@ export function WeeklyTaskRow({ task }) {
 export function WeeklyTasksView({ view, compact = false }) {
   const tasks = view?.tasks || [];
   const earned = Number(view?.bonus_earned || 0);
+  const fresh = justAwardedXp(view);
   return (
     <section className="border border-white/10 bg-[#121212] rounded-sm px-4 py-3" data-testid="weekly-tasks" aria-labelledby="weekly-tasks-title">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -69,7 +73,7 @@ export function WeeklyTasksView({ view, compact = false }) {
         </h2>
         {earned > 0 ? (
           <span className="tls-type-label text-ok tabular-nums" data-testid="weekly-tasks-earned">
-            +<CountUp value={earned} format={(n) => Math.round(n).toLocaleString("de-DE")} /> XP im Löwen-Rang
+            +<CountUp value={earned} from={earned - fresh} play={fresh > 0} format={(n) => Math.round(n).toLocaleString("de-DE")} /> XP im Löwen-Rang
           </span>
         ) : null}
       </header>
@@ -81,20 +85,28 @@ export function WeeklyTasksView({ view, compact = false }) {
   );
 }
 
-export function useWeeklyTasks(enabled = true) {
+/** Lädt die eigenen Aufgaben. `onAwarded(xp)` meldet frisch gutgeschriebene Extra-XP - der Rang lädt dann nach. */
+export function useWeeklyTasks(enabled = true, onAwarded = null) {
   const [view, setView] = useState(null);
+  const awardedRef = useRef(onAwarded);
+  useEffect(() => { awardedRef.current = onAwarded; }, [onAwarded]);
   const load = useCallback(() => {
     if (!enabled) return;
     // Über ein Promise, damit auch ein fehlender oder leerer Abruf (Tests, alte Antwort) nur „nichts zeigen“ heißt.
-    Promise.resolve().then(() => api.get("/me/weekly-tasks")).then((response) => setView(response?.data?.tasks ? response.data : null)).catch(() => setView(null));
+    Promise.resolve().then(() => api.get("/me/weekly-tasks")).then((response) => {
+      const next = response?.data?.tasks ? response.data : null;
+      setView(next);
+      const fresh = justAwardedXp(next);
+      if (fresh > 0) awardedRef.current?.(fresh);
+    }).catch(() => setView(null));
   }, [enabled]);
   useEffect(() => { load(); }, [load]);
   return [view, load];
 }
 
 /** Lädt die eigenen Aufgaben der Woche und zeigt sie; ohne Antwort (Fehler) bleibt der Platz leer. */
-export function WeeklyTasks({ compact = false }) {
-  const [view] = useWeeklyTasks();
+export function WeeklyTasks({ compact = false, onAwarded = null }) {
+  const [view] = useWeeklyTasks(true, onAwarded);
   if (!view) return null;
   return <WeeklyTasksView view={view} compact={compact} />;
 }

@@ -31,6 +31,8 @@ import { GamePlaque } from "@/components/tls/GamePlaque";
 import { headNameClass } from "@/lib/headName";
 import { Surface } from "@/components/tls/Karten";
 import { WeeklyTasks } from "@/components/tls/WeeklyTasks";
+import { CountUp } from "@/components/tls/motion/CountUp";
+import { rankCount } from "@/lib/weeklyTasks";
 
 // Das Dashboard ist die persönliche Startseite, wie die App-Startseite seit
 // #237 (#256): Kopf, offene Aktionen, nächste Termine, Jahreswertung,
@@ -66,7 +68,7 @@ function DashboardFrame({ user, level }) {
 }
 
 // Level und Fortschritt unter dem Namen (#2753) - dieselben Zahlen wie in der Kachel „Deine Erfolge“.
-function DashboardLevel({ level }) {
+function DashboardLevel({ level, count = null }) {
   if (!level) return <div className="mt-3 h-8 max-w-sm rounded-sm bg-white/5 animate-pulse motion-reduce:animate-none" data-testid="dashboard-level-loading" />;
   const tier = accountLevelTier(level.level || 1);
   const xp = Number(level.xp ?? level.points ?? 0);
@@ -77,9 +79,9 @@ function DashboardLevel({ level }) {
         <span className="tls-type-label">
           <span className="text-white">Level {level.level || 1}</span> <span style={{ color: tier.color }}>{level.title || tier.title}</span>
         </span>
-        {next > 0 ? <span className="tls-type-label text-quiet tabular-nums" data-testid="dashboard-level-xp">{xp.toLocaleString("de-DE")} / {next.toLocaleString("de-DE")} XP</span> : null}
+        {next > 0 ? <span className="tls-type-label text-quiet tabular-nums" data-testid="dashboard-level-xp"><CountUp value={xp} from={count?.from} play={Boolean(count)} playKey={count?.key || ""} format={(n) => Math.round(n).toLocaleString("de-DE")} /> / {next.toLocaleString("de-DE")} XP</span> : null}
       </div>
-      <div className="mt-1.5"><AccountLevelProgress level={level.level} points={xp} nextLevelPoints={next || 100} progress={level.progress ?? 0} compact /></div>
+      <div className="mt-1.5"><AccountLevelProgress level={level.level} points={xp} nextLevelPoints={next || 100} progress={level.progress ?? 0} compact count={count} /></div>
     </div>
   );
 }
@@ -217,6 +219,14 @@ export default function DashboardPage() {
   const actions = useMemo(() => dashboardActions(dashboard, { openPrizes }), [dashboard, openPrizes]);
   const season = dashboard?.season || null;
   const achievements = useAchievementSummary();
+  // Wochen-Aufgabe geschafft (#1669): Level neu laden, die XP zählen vom alten Stand hoch.
+  const [rankCountState, setRankCount] = useState(null);
+  const reloadSummary = achievements.reload;
+  const onWeeklyAwarded = useCallback(async (fresh) => {
+    const data = await reloadSummary?.();
+    const after = Number(data?.level?.xp);
+    if (data) setRankCount(rankCount(after - fresh, after, Date.now()));
+  }, [reloadSummary]);
   // Gewinne stehen schon in den offenen Aktionen (dashboardActions) - in „Zu tun“ nicht noch einmal.
   const todo = useZuTunDaten(user, Boolean(user?.is_club_member) || isAnyAdmin(user), Boolean(adminNeedsSecondFactor));
   const todoItems = useMemo(() => todo.items.filter((item) => item.key !== "gewinn"), [todo.items]);
@@ -239,7 +249,7 @@ export default function DashboardPage() {
               {isClubMember && user?.membership?.member_number ? <span className="tls-type-small text-white/50 font-mono">{user.membership.member_number}</span> : null}
               {!isClubMember ? <Link to="/membership/join" data-testid="dashboard-join-cta" className="tls-type-small font-bold text-honor hover:underline">Mitglied werden</Link> : null}
             </div>
-            {achievements.failed && !achievements.summary ? null : <DashboardLevel level={achievements.summary?.level || null} />}
+            {achievements.failed && !achievements.summary ? null : <DashboardLevel level={achievements.summary?.level || null} count={rankCountState} />}
             {/* Start, Profil, Einstellungen (#2753): das Profil zeigt dich, wie andere dich sehen; in den Einstellungen pflegst du deine Daten. */}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link to="/u/me" data-testid="dashboard-profile-view" className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-sm tls-type-label">
@@ -389,7 +399,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Wochen-Aufgaben (#1669): drei Aufgaben für Extra-XP im Löwen-Rang. */}
-        <div className="mt-8" data-testid="dashboard-weekly-tasks"><WeeklyTasks compact /></div>
+        <div className="mt-8" data-testid="dashboard-weekly-tasks"><WeeklyTasks compact onAwarded={onWeeklyAwarded} /></div>
 
         {/* Die Liste aller Gruppen (#2059) ist weg (#2753): sie steht in den Einstellungen - der Knopf oben führt hin. */}
         <div className="mt-8 grid sm:grid-cols-2 md:grid-cols-3 gap-4" data-testid="dashboard-tiles">
