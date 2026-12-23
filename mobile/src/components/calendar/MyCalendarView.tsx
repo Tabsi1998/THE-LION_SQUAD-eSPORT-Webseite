@@ -8,6 +8,7 @@ import { SegmentedTabs } from "../SegmentedTabs";
 import { SignInRequired } from "../SignInRequired";
 import { Body, Heading, Muted } from "../Text";
 import { PersonalFeedCard } from "./PersonalFeedCard";
+import { GamePlaque } from "../GamePlaque";
 import { currentMonth, itemsByDay, parseDay, shiftMonth, type CalendarKind } from "../../lib/calendar";
 import {
   MY_KIND_LABELS, agendaBuckets, filterKind, kindLabel, ownBadge, presentKinds, toCalendarItems, whenLabel,
@@ -156,7 +157,15 @@ export function MyCalendarRow({ item }: { item: MyCalendarItem }) {
       testID={`my-calendar-item-${item.kind}-${item.id}`}
     >
       <Muted style={styles.meta}>{meta}</Muted>
-      <Body style={styles.title}>{item.title}</Body>
+      {/* Spiel-Plakette (#1317): ein Turnier zeigt sein Spiel - der Name steht im Titel, die Plakette ist Schmuck. */}
+      {item.game ? (
+        <View style={styles.titleRow}>
+          <GamePlaque game={item.game} size={24} decorative testID={`my-calendar-plaque-${item.kind}-${item.id}`} />
+          <Body style={[styles.title, styles.titleText]}>{item.title}</Body>
+        </View>
+      ) : (
+        <Body style={styles.title}>{item.title}</Body>
+      )}
       {badge || phase ? (
         <View style={styles.badges}>
           {badge ? (
@@ -199,6 +208,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontWeight: "800",
+  },
+  titleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  titleText: {
+    flex: 1,
   },
   badges: {
     alignItems: "center",

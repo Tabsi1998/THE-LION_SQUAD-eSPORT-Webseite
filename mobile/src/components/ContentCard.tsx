@@ -8,6 +8,8 @@ import { internalLabel } from "../lib/memberArea";
 import { colors, kindColors, radius, typeScale } from "../theme";
 import { Body, Muted } from "./Text";
 import { MediaImage } from "./MediaImage";
+import { GamePlaque } from "./GamePlaque";
+import type { PlaqueGame } from "../lib/gamePlaque";
 import { StatusBadge, statusText } from "./StatusBadge";
 import { SeasonPerch } from "../seasons/anchors";
 import { cardLiftTouch } from "../seasons/cardLift";
@@ -23,6 +25,7 @@ export function ContentCard({
   date,
   description,
   detail,
+  game,
   image,
   kind,
   label,
@@ -38,6 +41,8 @@ export function ContentCard({
   date?: string | null;
   description?: string | null;
   detail?: string | null;
+  /** Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe - statt einer Kopie des Covers. */
+  game?: PlaqueGame;
   image?: string | null;
   kind: ContentCardKind;
   label?: string | null;
@@ -61,13 +66,14 @@ export function ContentCard({
       <MediaImage
         uri={image}
         style={[styles.image, compact && styles.compactImage]}
-        fallback={<Ionicons name={iconForKind(kind)} color={accent} size={24} />}
+        fallback={game ? <GamePlaque game={game} size={44} decorative testID="content-game-plaque" /> : <Ionicons name={iconForKind(kind)} color={accent} size={24} />}
       />
       <View style={[styles.body, compact && styles.compactBody]}>
         <View style={styles.kindRow}>
           <Ionicons name={iconForKind(kind)} color={accent} size={13} />
           <Muted style={[styles.kind, { color: accent }]}>{labelForKind(kind)}</Muted>
           {internal ? <Muted style={styles.internal} testID="content-internal">{internal}</Muted> : null}
+          {game && image ? <GamePlaque game={game} size={20} decorative style={styles.kindPlaque} testID="content-game-plaque" /> : null}
         </View>
         <Body numberOfLines={compact ? 2 : 3} style={styles.title}>{title || labelForKind(kind)}</Body>
         <View style={styles.metaRow}>
@@ -172,6 +178,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 5,
+  },
+  kindPlaque: {
+    marginLeft: 4,
   },
   kind: {
     fontSize: typeScale.label,
