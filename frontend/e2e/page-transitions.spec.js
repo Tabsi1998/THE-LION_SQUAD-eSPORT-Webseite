@@ -90,4 +90,56 @@ test.describe("Seitenwechsel mit der Übergangs-Funktion des Browsers", () => {
     await settled(page);
     expect(await transitions(page)).toBe(0);
   });
+
+  // Flüssige Seitenübergänge (#1678): die angeklickte Karte wächst in den Turnierkopf. Während des Übergangs trägt
+  // genau die Karte den Namen, danach niemand mehr; der Kopf springt nicht, die neue Seite steht oben.
+  test("Karte → Turnierkopf: geteiltes Element, kein Springen des Layouts, neue Seite oben", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Die Übergangs-Funktion wird hier in Chromium geprüft");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockServer(page);
+    const cup = { id: "t1", slug: "herbst-cup", title: "Herbst-Cup", status: "registration_open", format: "single_elim", platform: "Switch 2",
+      start_date: "2099-11-21T10:00:00+01:00", max_participants: 16, participant_count: 9 };
+    await page.route("**/api/tournaments?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [cup], total: 1, games: [] }) }));
+    await page.route("**/api/tournaments/herbst-cup", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(cup) }));
+    await page.addInitScript(() => {
+      // Beim Start des Übergangs festhalten, wer den Namen des geteilten Elements trägt.
+      window.__morphs = [];
+      const original = window.Document.prototype.startViewTransition;
+      if (typeof original === "function") {
+        window.Document.prototype.startViewTransition = function noted(...args) {
+          window.__morphs.push([...document.querySelectorAll("[data-vt-morph]")].filter((node) => node.style.viewTransitionName).map((node) => node.getAttribute("data-vt-morph")));
+          return original.apply(this, args);
+        };
+      }
+    });
+    await page.goto("/tournaments");
+    const card = page.getByTestId("tournament-card-herbst-cup");
+    await expect(card).toBeVisible();
+    const headerBefore = await page.locator("header").first().boundingBox();
+    await card.click();
+    await expect(page).toHaveURL(/\/tournaments\/herbst-cup$/);
+    await settled(page);
+    expect(await page.evaluate(() => window.__morphs)).toEqual([["tournament-herbst-cup"]]);
+    // Nach dem Übergang trägt niemand mehr den Namen.
+    expect(await page.evaluate(() => [...document.querySelectorAll("[data-vt-morph]")].filter((node) => node.style.viewTransitionName).length)).toBe(0);
+    expect(await scrollY(page)).toBe(0);
+    const head = page.locator("[data-vt-morph='tournament-herbst-cup']");
+    await expect(head).toBeVisible();
+    const headerAfter = await page.locator("header").first().boundingBox();
+    expect(headerAfter.y).toBe(headerBefore.y);
+    // Kein Nachrutschen: der Turnierkopf steht nach dem Übergang still.
+    const first = await head.boundingBox();
+    await page.waitForTimeout(500);
+    const later = await head.boundingBox();
+    expect(Math.round(later.y)).toBe(Math.round(first.y));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/seitenwechsel-turnierkopf.png` });
+
+    // Hinauf zur Liste (Weg nach oben): läuft rückwärts, danach keine Klasse mehr.
+    await page.evaluate(() => { window.__back = null; const original = window.Document.prototype.startViewTransition; window.Document.prototype.startViewTransition = function back(...args) { window.__back = document.documentElement.classList.contains("tls-vt-back"); return original.apply(this, args); }; });
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Turniere" }).click({ timeout: 5000 });
+    await expect(page).toHaveURL(/\/tournaments$/);
+    await settled(page);
+    expect(await page.evaluate(() => window.__back)).toBe(true);
+    await expect(page.locator("html")).not.toHaveClass(/tls-vt-back/);
+  });
 });

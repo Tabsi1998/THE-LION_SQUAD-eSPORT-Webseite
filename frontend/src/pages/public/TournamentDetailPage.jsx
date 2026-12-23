@@ -457,7 +457,8 @@ function TournamentDetailView() {
 
   return (
     <PublicLayout>
-      <div className="relative border-b border-white/10 bg-grid-dense">
+      {/* Seitenübergang (#1678): hierher wächst die angeklickte Turnierkarte. */}
+      <div className="relative border-b border-white/10 bg-grid-dense" data-vt-morph={`tournament-${t.slug || t.id}`}>
         {t.banner_url && (
           <div className="absolute inset-0">
             <img src={resolveMediaUrl(t.banner_url)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover opacity-20" />

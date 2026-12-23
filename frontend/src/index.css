@@ -2555,6 +2555,28 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
 html.tls-vt .tls-header { view-transition-name: tls-header; }
 html.tls-vt .tls-bottom-nav { view-transition-name: tls-bottom-nav; }
 
+/* Flüssige Seitenübergänge (#1678): der neue Inhalt gleitet ein kurzes Stück herein, der alte ein Stück hinaus - nach
+   vorn von rechts, zurück (Weg nach oben, `data-vt-back`) von links. Nur Deckkraft und Verschiebung. Das geteilte
+   Element (`data-vt-morph`, lib/viewTransition.js) wächst mit der Bewegungs-Kurve von der Karte in den Kopf. Mit
+   „Bewegung reduzieren“ läuft kein Übergang (nur das kurze Einblenden von .tls-route), --tls-motion-on hält still. */
+@keyframes tls-vt-out { to { opacity: 0; transform: translateX(calc(-12px * var(--tls-vt-dir, 1) * var(--tls-motion-on))); } }
+@keyframes tls-vt-in { from { opacity: 0; transform: translateX(calc(12px * var(--tls-vt-dir, 1) * var(--tls-motion-on))); } }
+html.tls-vt { --tls-vt-dir: 1; }
+html.tls-vt.tls-vt-back { --tls-vt-dir: -1; }
+html.tls-vt::view-transition-old(root) { animation: tls-vt-out var(--tls-motion-mid) var(--tls-ease) both; }
+html.tls-vt::view-transition-new(root) { animation: tls-vt-in var(--tls-motion-mid) var(--tls-ease) both; }
+::view-transition-group(tls-morph) {
+  animation-duration: var(--tls-motion-slow);
+  animation-timing-function: var(--tls-ease-move);
+}
+::view-transition-old(tls-morph),
+::view-transition-new(tls-morph) {
+  animation-duration: var(--tls-motion-slow);
+  animation-timing-function: var(--tls-ease);
+  height: 100%;
+  object-fit: cover;
+}
+
 /* Cookie-Hinweis (#1226): am Handy und Tablet liegt das Blatt über der unteren Leiste, solange es sie gibt - so bleibt
    die Leiste bedienbar. Ohne Leiste (Login, Verwaltung) sitzt es ganz unten. */
 @media (max-width: 1023px) {

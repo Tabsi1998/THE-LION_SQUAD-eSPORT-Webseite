@@ -620,7 +620,7 @@ export default function PublicProfilePage() {
           {/* Der Kopf ragt in den Banner. Er nimmt dort keine Klicks an, damit die Auszeichnung im Banner bedienbar bleibt
               (#1454); Name und Knöpfe schon. */}
           <div ref={tiltRef} className="tls-tilt pointer-events-none relative -mt-14 sm:-mt-16 lg:-mt-20 flex flex-col md:flex-row md:flex-wrap xl:flex-nowrap md:items-end gap-4 md:gap-6" data-testid="profile-tilt">
-            <div className="tls-tilt__deep shrink-0">
+            <div className="tls-tilt__deep shrink-0" data-vt-morph={`player-${String(profile.username || "").toLowerCase()}`}>
               <LevelAvatarFrame level={level.level} prestige={level.prestige} crown={crown} size="profile" testId="profile-avatar-frame">
                 {profile.avatar_url ? (
                   <img src={resolveMediaUrl(profile.avatar_url)} alt={displayName} className="w-full h-full object-cover" />

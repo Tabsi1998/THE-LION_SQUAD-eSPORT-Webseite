@@ -45,6 +45,24 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Nur `transform`, `opacity` und Text bewegen. 60 Zeilen bleiben flüssig: `CountUp` schreibt die Zwischenstände
   direkt in den Text, ohne React-Durchlauf je Bild.
 
+### Seitenübergänge (#1073, #1678)
+
+- **Web** (`lib/viewTransition.js`, `components/tls/ViewTransitions.jsx`): Ein Klick auf einen Link der Seite läuft
+  über die View Transitions des Browsers – der Inhalt gleitet ein kurzes Stück (12 px) und blendet über, Kopf und
+  untere Leiste stehen still. Geht der Weg nach oben (`/tournaments/x` → `/tournaments`) oder trägt der Link
+  `data-vt-back`, läuft es rückwärts. Ohne View Transitions oder mit „Bewegung reduzieren“ blendet der Inhalt nur
+  kurz ein (`.tls-route`). Browser-Zurück, Weiterleitungen und der Admin bleiben ohne Übergang.
+- **Geteiltes Element:** Trägt der angeklickte Link ein Element mit `data-vt-morph="<schlüssel>"` und die neue Seite
+  eines mit demselben Schlüssel, wächst das eine ins andere (`tournament-<slug>`: Karte → Turnierkopf,
+  `player-<username>`: Spielerbild → Profilbild). Fehlt das Ziel nach kurzer Wartezeit, bleibt es beim Überblenden.
+  Je Seite einen Schlüssel nur einmal vergeben. Ein neuer Klick mitten im Übergang bricht ihn sauber ab.
+- **App** (`mobile/src/navigation/transitions.ts`): Unterseiten gleiten von rechts herein, Zurück läuft dieselbe Bahn
+  rückwärts (nativer Stapel, auch die Wischgeste). Tabs gleiten kurz (`shift`). Mit „Bewegung reduzieren“ blendet
+  eine Unterseite kurz über, Tabs wechseln sofort.
+- **Offen – geteilte Elemente in der App:** Reanimated 4 hat sie nur als Versuch hinter einem Schalter beim Bauen
+  (`ENABLE_SHARED_ELEMENT_TRANSITIONS`), dafür braucht es einen neuen nativen Build. Das kommt mit einem eigenen
+  Issue samt Geräteabnahme; bis dahin gleitet die Unterseite als Ganzes.
+
 ## Wischleisten (`tls-swipe`)
 
 Jede waagrechte Wischfläche trägt `tls-swipe` statt `overflow-x-auto` (Wächter: `styles/swipe.test.js`):

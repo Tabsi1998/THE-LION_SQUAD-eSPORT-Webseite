@@ -7,8 +7,17 @@
 //
 // Ablauf: Der Klick merkt sich das Ziel. Startet der Router danach genau diese Navigation, läuft sie im Übergang;
 // der Browser hält das alte Bild, bis die neue Seite steht (`routeCommitted`), höchstens WAIT_MS lang.
+//
+// Geteilte Elemente (#1678): trägt der angeklickte Link ein Element mit `data-vt-morph="<schlüssel>"` und die neue
+// Seite eines mit demselben Schlüssel, wächst das eine ins andere (Karte → Turnierkopf, Spielerbild → Profilbild).
+// Fehlt das Ziel (Seite lädt noch), bleibt es beim Überblenden. Geht der Weg nach oben (/tournaments/x →
+// /tournaments) oder trägt der Link `data-vt-back`, läuft der Wechsel rückwärts. Ein neuer Klick mitten im
+// Übergang bricht den laufenden sauber ab (`skipTransition`): Namen und Klassen werden aufgeräumt.
 
 export const WAIT_MS = 400;
+/** So lange sucht der Übergang nach dem Ziel des geteilten Elements, wenn die neue Seite schon steht. */
+export const MORPH_WAIT_MS = 160;
+export const MORPH_NAME = "tls-morph";
 const QUIET = /^\/(?:admin|display|setup|tv)(?:\/|$)/;
 
 export function quietPath(pathname) {
@@ -48,6 +57,71 @@ export function clickTarget(event, win) {
   const there = `${url.pathname}${url.search}`;
   if (there === here || quietPath(url.pathname) || quietPath(win.location.pathname)) return null;
   return there;
+}
+
+/** Läuft der Weg von `from` nach `to` nach oben (Elternseite)? Dann gleitet der Wechsel rückwärts. */
+export function isBackward(from, to) {
+  const strip = (value) => String(value || "").split("?")[0].replace(/\/+$/, "") || "/";
+  const a = strip(from);
+  const b = strip(to);
+  // Die Startseite zählt nicht: das Logo ist kein Zurück.
+  if (a === b || b === "/") return false;
+  return a.startsWith(`${b}/`);
+}
+
+/**
+ * Das geteilte Element im angeklickten Link (oder der Link selbst); null ohne. Genommen wird das Element aus genau
+ * diesem Link - steht dasselbe Turnier zweimal auf der Seite, wächst die angeklickte Karte, nicht die erste.
+ */
+export function morphSource(event) {
+  const anchor = event && event.target && typeof event.target.closest === "function" ? event.target.closest("a[href]") : null;
+  if (!anchor) return null;
+  if (anchor.getAttribute("data-vt-morph")) return anchor;
+  const inner = typeof anchor.querySelector === "function" ? anchor.querySelector("[data-vt-morph]") : null;
+  return inner && inner.getAttribute("data-vt-morph") ? inner : null;
+}
+
+/** Schlüssel des geteilten Elements im angeklickten Link; null ohne. */
+export function morphKey(event) {
+  const node = morphSource(event);
+  return node ? node.getAttribute("data-vt-morph") : null;
+}
+
+/** Ausdrücklich als Zurück markierter Link (`data-vt-back`)? */
+export function backLink(event) {
+  const anchor = event && event.target && typeof event.target.closest === "function" ? event.target.closest("a[href]") : null;
+  return Boolean(anchor && anchor.hasAttribute("data-vt-back"));
+}
+
+function findMorph(doc, key, except = null) {
+  if (!key || !doc || typeof doc.querySelectorAll !== "function") return null;
+  for (const node of doc.querySelectorAll("[data-vt-morph]")) {
+    if (node !== except && node.getAttribute("data-vt-morph") === key) return node;
+  }
+  return null;
+}
+
+function setName(node, name) {
+  if (node && node.style) node.style.viewTransitionName = name;
+}
+
+/**
+ * Wartet bis zu `timeout` ms (alle 16 ms nachsehen), bis das Ziel des geteilten Elements da ist. Bewusst mit
+ * setTimeout: solange der Browser im Übergang auf die neue Seite wartet, ruft er requestAnimationFrame nicht auf.
+ */
+export function waitForMorph(win, key, timeout = MORPH_WAIT_MS, except = null) {
+  const found = findMorph(win.document, key, except);
+  if (found || !key || timeout <= 0) return Promise.resolve(found);
+  const frame = (fn) => setTimeout(fn, 16);
+  const start = Date.now();
+  return new Promise((resolve) => {
+    const look = () => {
+      const node = findMorph(win.document, key, except);
+      if (node || Date.now() - start >= timeout) resolve(node);
+      else frame(look);
+    };
+    frame(look);
+  });
 }
 
 export function transitionsAvailable(win) {
@@ -98,22 +172,69 @@ export function waitForRoute(key, timeout = WAIT_MS) {
   });
 }
 
-/** Startet `go` (die Navigation) im Übergang; ohne Übergangs-Funktion sofort. */
-export function navigateWithTransition(win, key, go) {
-  const root = win.document.documentElement;
+let running = null;
+
+/** Bricht den laufenden Übergang ab (neuer Klick mitten drin): die Seite springt sauber ans Ende. */
+export function skipRunning() {
+  const current = running;
+  running = null;
+  if (current && typeof current.skipTransition === "function") {
+    try {
+      current.skipTransition();
+    } catch {
+      // schon vorbei
+    }
+  }
+}
+
+/**
+ * Startet `go` (die Navigation) im Übergang; ohne Übergangs-Funktion sofort.
+ * `options.morph`: Schlüssel des geteilten Elements, `options.source`: das Element im angeklickten Link (sonst das
+ * erste mit dem Schlüssel), `options.back`: rückwärts gleiten.
+ */
+export function navigateWithTransition(win, key, go, options = {}) {
+  skipRunning();
+  const doc = win.document;
+  const root = doc.documentElement;
+  const { morph = null, back = false } = options;
+  const given = options.source && options.source.isConnected !== false ? options.source : null;
+  const source = given && given.getAttribute("data-vt-morph") === morph ? given : findMorph(doc, morph);
+  let target = null;
   root.classList.add("tls-vt");
+  root.classList.toggle("tls-vt-back", Boolean(back));
+  setName(source, MORPH_NAME);
+  const cleanup = () => {
+    root.classList.remove("tls-vt", "tls-vt-back");
+    setName(source, "");
+    setName(target, "");
+  };
   let transition;
   try {
-    transition = win.document.startViewTransition(() => {
+    transition = doc.startViewTransition(async () => {
       go();
-      return waitForRoute(key);
+      const arrived = await waitForRoute(key);
+      if (!source) return arrived;
+      // Das alte Element hat seinen Namen fürs alte Bild abgegeben; jetzt trägt ihn das Ziel (falls schon da).
+      setName(source, "");
+      // Bleibt der Link selbst stehen (Liste neben der Seite), zählt er nicht als Ziel.
+      target = arrived ? await waitForMorph(win, morph, MORPH_WAIT_MS, source) : null;
+      if (target) setName(target, MORPH_NAME);
+      return arrived;
     });
   } catch {
-    root.classList.remove("tls-vt");
+    cleanup();
     go();
     return null;
   }
-  const done = () => root.classList.remove("tls-vt");
+  running = transition;
+  const done = () => {
+    setName(source, "");
+    setName(target, "");
+    // Hat schon ein neuer Übergang begonnen, gehören die Klassen ihm.
+    if (running !== transition && running !== null) return;
+    running = null;
+    cleanup();
+  };
   Promise.resolve(transition.finished).then(done, done);
   return transition;
 }
