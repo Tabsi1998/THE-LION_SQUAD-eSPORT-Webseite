@@ -39,7 +39,7 @@ async def _veto_tasks(db, acting: set[str]) -> list[dict]:
     # Roh aus ``matches_v2`` wie das Veto selbst - die kanonische Spielform kennt ``flow`` nicht.
     for match in await db.matches_v2.find(query, {"_id": 0}).to_list(VETO_LIMIT):
         if veto_turn(match) in acting:
-            tasks.append({"task": "veto", "match_id": match.get("id"), "tournament_id": match.get("tournament_id"),
+            tasks.append({"task": "veto", "match_id": match.get("id"), "registration_ids": [veto_turn(match)],
                           "until": (veto_of(match) or {}).get("deadline_at")})
     return tasks
 
@@ -61,21 +61,28 @@ async def for_me(db, user: dict) -> dict:
     if not rows:
         return {"leagues": [], "next_match": None}
     staffeln = {row["registration_id"]: row for row in rows}
-    tournament_of = {row["id"]: row.get("tournament_id") for row in registrations if row.get("id")}
-    by_tournament: dict[str, list[dict]] = {}
+    # Je Anmeldung, nicht je Turnier (#1643): Handelt jemand für zwei Co-Teams derselben Staffel, steht jede Aufgabe nur auf der Karte
+    # der Seite, die im Spiel steht.
+    by_registration: dict[str, list[dict]] = {}
+
+    def add(task: dict, kind: str, registration_ids) -> None:
+        for registration_id in set(registration_ids or []) & acting:
+            by_registration.setdefault(registration_id, []).append(_task(kind, task))
+
     if acting:
+        # Nur offene Spiele (``OPEN_MATCH_STATUSES``), die nächsten zuerst - erledigte verdrängen hier keine Aufgabe.
         matches, _ = await own_match_overviews(db, user, limit=MATCH_LIMIT)
         for match in matches:
             if match.get("report_task") in {"report", "confirm"}:
-                by_tournament.setdefault(match.get("tournament_id") or "", []).append(_task(match["report_task"], match))
+                add(match, match["report_task"], match.get("own_registration_ids"))
         for task in await own_match_tasks(db, user, registrations):
-            by_tournament.setdefault(task.get("tournament_id") or "", []).append(_task(task["task"], task))
+            add(task, task["task"], task.get("registration_ids"))
         for task in await _veto_tasks(db, acting):
-            by_tournament.setdefault(task.get("tournament_id") or "", []).append(_task("veto", task))
+            add(task, "veto", task.get("registration_ids"))
     leagues = []
     for registration_id, row in staffeln.items():
         can_act = registration_id in acting
-        tasks = by_tournament.get(tournament_of.get(registration_id) or "", []) if can_act else []
+        tasks = by_registration.get(registration_id, []) if can_act else []
         tasks = sorted(tasks, key=lambda task: (TASK_ORDER.index(task["kind"]) if task["kind"] in TASK_ORDER else 99,
                                                 str(task.get("at") or "")))
         leagues.append({**row, "can_act": can_act, "tasks": tasks})

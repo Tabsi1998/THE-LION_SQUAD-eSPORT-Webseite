@@ -212,6 +212,8 @@ async def compact_match_overviews(
             "opponent_name": ", ".join(opponent_names),
             "participant_count": len(participant_ids),
             "is_own_match": bool(own_registration_ids.intersection(participant_ids)),
+            # Die eigenen Seiten im Spiel (#1643): „Meine Ligen“ ordnet Aufgaben damit der richtigen Anmeldung zu.
+            "own_registration_ids": sorted(own_registration_ids.intersection(participant_ids)),
             "can_submit_result": match.get("id") in result_match_ids,
             "needs_result": match.get("status") in {"in_progress", "waiting_result", "disputed"},
             "disputed": match.get("status") == "disputed",
@@ -317,6 +319,7 @@ async def own_match_tasks(db, user: dict, registrations: list[dict]) -> list[dic
     summaries = await compact_match_overviews(db, [match for _task, match, _when in tasks], acting)
     return [
         {"task": task, "match_id": match.get("id"), "tournament_id": match.get("tournament_id"),
+         "registration_ids": summary.get("own_registration_ids") or [],
          "until": when if task in {"lineup", "checkin"} else None,
          # Teilnehmerliste einmal je Spiel (#2204): Der Text der Aufgabe sagt, was fehlt.
          "series": (tournaments.get(match.get("tournament_id")) or {}).get("lineup_mode") == "series",

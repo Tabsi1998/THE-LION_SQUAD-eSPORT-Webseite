@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   line: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingTop: 10 },
   lineText: { color: "rgba(255,255,255,0.9)", fontSize: 13 },
   tasks: { borderTopColor: colors.border, borderTopWidth: 1, gap: 2, paddingTop: 6 },
-  task: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44, paddingVertical: 6 },
+  task: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 48, paddingVertical: 6 },
   taskDot: { backgroundColor: colors.gold, borderRadius: 4, height: 8, width: 8 },
   taskLabel: { color: colors.white, fontSize: 14, fontWeight: "700" },
 });
