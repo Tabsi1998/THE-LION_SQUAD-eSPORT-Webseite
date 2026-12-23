@@ -105,10 +105,13 @@ def test_ziel_bleibt_auf_dieser_website():
 def test_inhalt_der_meldung_mit_knopf_nur_bei_eigenem_ziel():
     checkin = web_push.build_payload({
         "id": "n1", "kind": "tournament_checkin", "title": "Check-in offen", "body": "Bis 18:00",
-        "url": "/tournaments/cup", "meta": {},
+        "url": "/tournaments/cup", "meta": {"checkin_action": True},
     }, "https://club.example")
     assert checkin["url"] == "/tournaments/cup"
     assert checkin["actions"] == [{"action": "checkin", "title": "Jetzt einchecken", "url": "/tournaments/cup"}]
+    # Vor Ort (#1165): kein Knopf - dort checkt die Turnierleitung ein.
+    assert "actions" not in web_push.build_payload({"id": "n0", "kind": "tournament_checkin", "title": "x", "url": "/tournaments/cup"},
+                                                   "https://club.example")
     assert checkin["tag"] == "n1"
     # Ohne sicheres Ziel kein Knopf - ein Knopf öffnet immer eine Seite.
     foreign = web_push.build_payload({"id": "n2", "kind": "tournament_checkin", "title": "x", "url": "https://evil.example/"}, "https://club.example")

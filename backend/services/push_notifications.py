@@ -167,6 +167,9 @@ def channel_for_device(kind: str | None, channel_set: int | None, call_sound: st
     return CALL_CHANNEL_PLAIN if channel == CALL_CHANNEL and call_sound == "plain" else channel
 
 
+# Kategorie der Check-in-Meldung mit Knopf (#1165) - derselbe Name steht in mobile/src/notifications/checkinAction.ts.
+CHECKIN_CATEGORY = "tournament_checkin"
+
 # App-Sperre am Gerät (#1052): der Push sagt nur, dass etwas da ist. Den Inhalt lädt die App nach dem Entsperren.
 PRIVATE_PUSH_TITLE = "LionsAPP"
 PRIVATE_PUSH_BODY = "Neue Benachrichtigung"
@@ -197,6 +200,10 @@ def _push_payload(notification: dict[str, Any], row: dict[str, Any]) -> dict[str
             data={"notification_id": notification.get("id"), "private": True, "account": account},
         )
         return payload
+    if kind == "tournament_checkin" and (notification.get("meta") or {}).get("checkin_action"):
+        # Knopf „Jetzt einchecken“ (#1165): die App legt die Kategorie an (PushService.CHECKIN_CATEGORY). Eine ältere App
+        # kennt sie nicht und zeigt die Meldung ohne Knopf.
+        payload["categoryId"] = CHECKIN_CATEGORY
     payload.update(
         title=str(notification.get("title") or "LionsAPP")[:120],
         # Ein eigener Text für den Sperrbildschirm, wenn die Meldung mehr trägt, als dort stehen soll (#2125).
