@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as Haptics from "expo-haptics";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
@@ -31,7 +31,14 @@ export function StationCheckinScreen({ route }: Props) {
   const [error, setError] = useState("");
   const sent = useRef(false);
   const lastState = useRef("");
-  const path = `/tournaments/${idSegment(id)}/station-checkin/${idSegment(station)}`;
+  // Ein kaputter Link (ungültige Kennung) zeigt einen Satz statt abzustürzen.
+  const path = useMemo(() => {
+    try {
+      return `/tournaments/${idSegment(id)}/station-checkin/${idSegment(station)}`;
+    } catch {
+      return "";
+    }
+  }, [id, station]);
 
   const apply = useCallback((data: CheckinView) => {
     if (data.state !== lastState.current) {
@@ -45,6 +52,10 @@ export function StationCheckinScreen({ route }: Props) {
   useEffect(() => {
     if (!user || sent.current) return;
     sent.current = true;
+    if (!path) {
+      setError("Dieser QR-Code passt nicht. Bitte den Code an der Station noch einmal scannen.");
+      return;
+    }
     api.post<CheckinView>(path, { code })
       .then(({ data }) => apply(data))
       .catch((err) => setError(errorMessage(err, "Das Antreten hat nicht geklappt.")));
