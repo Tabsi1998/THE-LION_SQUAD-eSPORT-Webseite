@@ -291,3 +291,20 @@ describe("AchievementsTab – Vitrinen vom Server (#2339, Review N2/N3)", () => 
     expect(categoryProgress({ ...progress, member: true }).find((row) => row.key === "club").membersOnly).toBe(false);
   });
 });
+
+describe("AchievementsTab – Wochen-Aufgaben (#1669)", () => {
+  it("nach einem frischen Abschluss lädt der Rang nach und übernimmt die neuen XP", async () => {
+    const weekly = { week: "2026-W52", starts: "2026-12-21", ends: "2026-12-27", bonus_earned: 80,
+      tasks: [{ id: "wt-runde", title: "Eine Zeit einreichen", source: "lap_valid", target: 1, progress: 1, done: true, bonus: 80, awarded: true, awarded_xp: 80, just_awarded: true }] };
+    apiMock.get.mockImplementation(async (url) => {
+      if (url === "/me/weekly-tasks") return { data: weekly };
+      if (url === "/achievements/me") return { data: { ...DATA, level: { ...DATA.level, xp: 1314, points: 1314 } } };
+      return { data: {} };
+    });
+    const { onAchDataChange } = renderTab();
+    expect(await screen.findByTestId("weekly-tasks")).toBeInTheDocument();
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/achievements/me"));
+    await waitFor(() => expect(onAchDataChange).toHaveBeenCalled());
+    expect(onAchDataChange.mock.calls.at(-1)[0]({}).level.xp).toBe(1314);
+  });
+});

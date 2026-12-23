@@ -1,0 +1,25 @@
+/* Wochen-Aufgaben (#1669): ruhig-edel. Der Ring füllt sich Bogen für Bogen über die Deckkraft, der Haken setzt sich
+   über transform und opacity. Dauern aus --tls-motion-* - mit „Bewegung reduzieren“ steht alles sofort da. */
+.tls-wt-seg {
+  opacity: 0.14;
+  transition: opacity var(--tls-motion-slow) var(--tls-ease);
+  transition-delay: calc(var(--tls-wt-i, 0) * var(--tls-stagger-step));
+}
+.tls-wt-ring[data-ready="true"] .tls-wt-seg[data-filled="true"] { opacity: 1; }
+
+.tls-wt-check {
+  opacity: 0;
+  transform: scale(0.6);
+  transform-origin: center;
+  transform-box: fill-box;
+  transition: opacity var(--tls-motion-mid) var(--tls-ease), transform var(--tls-motion-mid) var(--tls-ease);
+  transition-delay: var(--tls-motion-slow);
+}
+.tls-wt-ring[data-ready="true"][data-done="true"] .tls-wt-check { opacity: 1; transform: scale(1); }
+/* Schon früher geschafft: Haken und Zahl stehen ohne Bewegung - gesetzt wird der Haken nur beim Abschluss selbst. */
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-check,
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-count { transition: none; }
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-check { opacity: 1; transform: scale(1); }
+.tls-wt-ring[data-done="true"]:not([data-celebrate="true"]) .tls-wt-count { opacity: 0; }
+.tls-wt-ring[data-ready="true"][data-done="true"] .tls-wt-count { opacity: 0; }
+.tls-wt-count { transition: opacity var(--tls-motion-mid) var(--tls-ease); }

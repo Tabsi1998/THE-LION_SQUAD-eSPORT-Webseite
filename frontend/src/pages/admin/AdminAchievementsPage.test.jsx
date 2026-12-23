@@ -5,7 +5,7 @@ import { runAtTestClock } from "@/testClock";
 // Feste Uhr (#1307): die Datums-Texte lassen das laufende Jahr weg und sagen „heute“/„morgen“.
 runAtTestClock();
 
-// Erfolge im Admin (E10, #620): neun Reiter an einem Ort (der Jahresrückblick kam mit #1195). Die API ist eine Attrappe; geprüft wird, was die
+// Erfolge im Admin (E10, #620): zehn Reiter an einem Ort (der Jahresrückblick kam mit #1195, die Wochen-Aufgaben mit #1669). Die API ist eine Attrappe; geprüft wird, was die
 // Reiter zeigen und was sie an den Server schicken.
 
 const apiMock = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
@@ -124,8 +124,8 @@ beforeEach(() => {
 describe("Reiter", () => {
   it("hat genau die neun Reiter mit Namen und öffnet den per ?tab= gewünschten", async () => {
     renderAt("xp");
-    expect(TABS.map((t) => t.label)).toEqual(["Übersicht", "Katalog", "Vergeben", "Saison", "Jahresrückblick", "XP", "Vorschau", "Negativ & Vorfälle", "Statistik"]);
-    expect(screen.getAllByRole("tab")).toHaveLength(9);
+    expect(TABS.map((t) => t.label)).toEqual(["Übersicht", "Katalog", "Vergeben", "Saison", "Jahresrückblick", "XP", "Wochen-Aufgaben", "Vorschau", "Negativ & Vorfälle", "Statistik"]);
+    expect(screen.getAllByRole("tab")).toHaveLength(10);
     expect(screen.getByTestId("ach-tab-xp")).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByTestId("xp-empty")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("ach-tab-stats"));

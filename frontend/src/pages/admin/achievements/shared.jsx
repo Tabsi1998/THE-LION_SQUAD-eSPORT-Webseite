@@ -67,7 +67,7 @@ export const XP_SOURCES = {
   personal_best: "Persönliche Bestzeit", pole: "Pole", event_attended: "Event besucht", discord_message: "Discord-Nachricht", discord_voice: "Discord-Sprachkanal",
   community_chat: "Community-Chat", team_chat: "Team-Chat", daily_login: "Täglicher Besuch", friend: "Freundschaft",
   team_joined: "Team beigetreten", season_completed: "Saison abgeschlossen", meeting: "Versammlung", helper_hour: "Helferstunde",
-  vote: "Abstimmung", achievement: "Erfolg", correction: "Korrektur",
+  vote: "Abstimmung", achievement: "Erfolg", correction: "Korrektur", weekly_task: "Wochen-Aufgabe",
 };
 
 export function errorText(err, fallback = "Das hat nicht geklappt.") {

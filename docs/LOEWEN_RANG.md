@@ -43,6 +43,24 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   Überstand frei (Liste 7, Podest 5 Punkte). Das Schild wächst mit großer Schrift höchstens 1,3-fach und wird sonst
   kleiner statt breiter als die Fläche.
 
+## Wochen-Aufgaben (#1669)
+
+- Backend: `backend/services/weekly_tasks.py`. Vorrat in `weekly_tasks`, die Ziehung je Wiener Kalenderwoche in
+  `weekly_task_weeks` (eine Abschrift der drei Aufgaben, fest für die Woche, je Quelle höchstens eine). Der Fortschritt
+  zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
+  Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
+  gleich mit, sonst der Abruf `GET /api/me/weekly-tasks`. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`).
+- Rücknahme: nimmt `xp.revoke` eine zählende Gutschrift zurück (Turnier-Abmeldung, zurückgenommener Check-in) und fällt
+  die Aufgabe jener Woche damit unter ihr Ziel, gehen auch ihre Extra-XP zurück (`weekly_tasks.after_revoke`). Wer sie
+  danach wieder erfüllt, bekommt sie erneut. So lässt sich keine Aufgabe mit Anmelden und Abmelden erfüllen.
+- Web: `frontend/src/components/tls/WeeklyTasks.jsx` (Home und Profil, Reiter Erfolge), Rechnung in
+  `frontend/src/lib/weeklyTasks.js`, Verwaltung im Reiter „Wochen-Aufgaben“ unter `/admin/achievements?tab=weekly`.
+  Der Ring füllt sich Bogen für Bogen nur über die Deckkraft. Der Abschluss-Moment spielt nur, wenn der Abruf die
+  Aufgabe gerade gutgeschrieben hat (`just_awarded`): der Haken setzt sich über transform/opacity, die Extra-XP zählen
+  mit `CountUp` hoch, und der Rang (Profilkopf bzw. Level auf Home) lädt nach und zählt vom alten XP-Stand hoch. Sonst
+  steht der Haken ohne Bewegung da. Mit „Bewegung reduzieren“ steht alles sofort da.
+- App: kommt in einem eigenen Schritt (Folge-Issue), die Schnittstelle `GET /api/me/weekly-tasks` steht.
+
 ## Rahmen-Grafiken
 
 Herkunft: Die 12 Rahmen hat der Verein THE LION SQUAD für sich erzeugt (KI-Bildwerkzeug nach eigenen Vorgaben, Farben

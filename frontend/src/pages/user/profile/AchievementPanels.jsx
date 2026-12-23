@@ -47,7 +47,7 @@ export function AchievementStatsRow({ insights, profileScore, hidden }) {
 }
 
 // Kopf: Level-Stand aus dem XP-System (#617) - Level 1–60, Titel, Sterne für Prestige, XP bis zum nächsten Level.
-export function AchievementLevelHeader({ level, earnedPercent, onLevelChange, children }) {
+export function AchievementLevelHeader({ level, earnedPercent, onLevelChange, count = null, children }) {
   const lvl = level || {};
   const prestige = Number(lvl.prestige || 0);
   return (
@@ -82,7 +82,7 @@ export function AchievementLevelHeader({ level, earnedPercent, onLevelChange, ch
       </div>
       {lvl.level && (
         <div className="mt-5">
-          <AccountLevelProgress level={lvl.level} points={lvl.xp ?? lvl.points ?? 0} nextLevelPoints={lvl.next_level_xp ?? lvl.next_level_points ?? 100} progress={lvl.progress ?? 0} title={lvl.level >= (lvl.max_level || 60) ? "Höchstes Level" : `Bis Level ${lvl.level + 1}`} unit="XP" />
+          <AccountLevelProgress level={lvl.level} points={lvl.xp ?? lvl.points ?? 0} nextLevelPoints={lvl.next_level_xp ?? lvl.next_level_points ?? 100} progress={lvl.progress ?? 0} title={lvl.level >= (lvl.max_level || 60) ? "Höchstes Level" : `Bis Level ${lvl.level + 1}`} unit="XP" count={count} />
         </div>
       )}
       {onLevelChange && <PrestigePanel level={lvl} onLevelChange={onLevelChange} />}
