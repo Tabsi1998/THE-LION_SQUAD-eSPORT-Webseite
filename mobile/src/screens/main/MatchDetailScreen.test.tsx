@@ -151,7 +151,7 @@ test("Dispute auch nach dem Ergebnis: mit Frist, der Grund geht an /dispute", as
   await render(<MatchDetailScreen navigation={navigation} route={route} />);
   await waitFor(() => expect(screen.getByTestId("match-dispute")).toBeTruthy());
   expect(screen.getByTestId("match-dispute-hint")).toHaveTextContent(
-    "Die Turnierleitung bekommt sofort Bescheid, prüft und entscheidet. Möglich bis 23.05.2026, 18:30.",
+    /^Die Turnierleitung bekommt sofort Bescheid, prüft und entscheidet\. Möglich bis Sa 23\. Mai( 2026)? · 18:30\.$/,
   );
   // Problem melden (#1158): Grund antippen, kurz beschreiben.
   await fireEvent.changeText(screen.getByTestId("match-dispute-input"), "Falscher Spielstand");

@@ -41,6 +41,6 @@ test("ohne Konto oder ohne gültige Karte wird nichts gespeichert; „Stand“ i
   await saveOfflineCard("", card);
   await saveOfflineCard("u-1", { status: "ended", club_name: "Beispielverein" });
   expect(await SecureStore.getItemAsync("tls.member-card")).toBeNull();
-  expect(standLine("2026-10-07T16:05:00Z")).toBe("Stand: 07.10.2026, 18:05");
+  expect(standLine("2026-10-07T16:05:00Z")).toMatch(/^Stand: Mi 7\. Oktober( 2026)? · 18:05$/);
   expect(standLine(null)).toBe("");
 });

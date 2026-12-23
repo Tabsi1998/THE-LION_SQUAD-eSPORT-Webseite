@@ -20,8 +20,8 @@ export type ApplicationCard = { title: string; body: string; canWithdraw: boolea
 /** Der erklärte Austritt in einem Satz - wie `exitLine` im Web (lib/membershipMail.js). */
 export function simpleExitLine(exitRequest?: ExitRequest | null): string {
   if (!exitRequest?.declared_at) return "";
-  const wished = exitRequest.wished_last_day ? `, Wunschtermin ${formatDate(exitRequest.wished_last_day)}` : "";
-  return `Austritt erklärt am ${formatDate(exitRequest.declared_at)}${wished}.`;
+  const wished = exitRequest.wished_last_day ? `, Wunschtermin ${formatDate(exitRequest.wished_last_day, { relative: false })}` : "";
+  return `Austritt erklärt am ${formatDate(exitRequest.declared_at, { relative: false })}${wished}.`;
 }
 
 /** Den einfachen Austritt gibt es nur für laufende Mitgliedschaften, die Dolibarr nicht führt - sonst geht er über „Meine Daten“. */
@@ -45,7 +45,7 @@ export function applicationCard(application?: OwnApplication | null): Applicatio
   }
   if (status === "pending") {
     const inReview = application?.dolibarr?.application_status === "in_review";
-    const since = application?.created_at ? `Eingereicht am ${formatDate(application.created_at)}. ` : "";
+    const since = application?.created_at ? `Eingereicht am ${formatDate(application.created_at, { relative: false })}. ` : "";
     return {
       title: inReview ? "Antrag in Prüfung" : "Antrag eingegangen",
       body: `${since}${application?.coupled ? "Der Verein prüft den Antrag in der Mitgliederverwaltung; du erhältst eine E-Mail, sobald entschieden ist." : "Du erhältst eine E-Mail, sobald entschieden ist."}`,

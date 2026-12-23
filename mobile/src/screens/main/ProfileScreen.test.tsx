@@ -132,7 +132,7 @@ test("eigenes Profil: Kopf mit Zahlen, Kasten „Nur für dich“ - Tipps führe
   await fireEvent.press(screen.getByTestId("profile-private-invoices"));
   expect(navigate).toHaveBeenLastCalledWith("MyInvoices", undefined);
   // Deine Unterlagen (#1255): Anzahl und neuestes Datum, der Tipp öffnet die Liste.
-  expect(screen.getByTestId("profile-private-documents")).toHaveTextContent(/1 Dokument · neuestes vom 02\.03\.2026/);
+  expect(screen.getByTestId("profile-private-documents")).toHaveTextContent(/1 Dokument · neuestes vom Mo 2\. März( 2026)?/);
   await fireEvent.press(screen.getByTestId("profile-private-documents"));
   expect(navigate).toHaveBeenLastCalledWith("MyDocuments", undefined);
   await fireEvent.press(screen.getByTestId("profile-private-prizes"));

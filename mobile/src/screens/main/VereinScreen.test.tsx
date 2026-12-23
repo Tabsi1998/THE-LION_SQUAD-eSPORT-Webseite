@@ -75,7 +75,7 @@ test("Mitglied: oben Karte, Gruß und Beitrag, dann sechs Kacheln mit Zahlen und
   // Die Karte wie auf der Website (#1336): Name, Nummer, Art und gültig bis; daneben Gruß, „Mitglied seit“ und Beitrag.
   expect(screen.getByTestId("verein-member-card-art")).toHaveProp("accessibilityLabel", "Mitgliedskarte NeonFalke, Nr. TLS-0007 · seit 2023, Ordentliches Mitglied · gültig bis 31.12.2026");
   expect(screen.getByTestId("verein-member-greeting")).toHaveTextContent("Hallo, NeonFalke");
-  expect(screen.getByTestId("verein-member-since")).toHaveTextContent("Mitglied seit 01.03.2023");
+  expect(screen.getByTestId("verein-member-since")).toHaveTextContent("Mitglied seit Mi 1. März 2023");
   expect(screen.getByTestId("verein-member-fee")).toHaveTextContent("Beitrag bezahlt");
   expect(screen.queryByText("Für alle")).toBeNull();
   // Dieselben Zahlen wie im Mitgliederbereich der Website (#1257); ohne Offenes keine Zahl.

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { formatDate } from "../lib/format";
+import { formatOfficialDate } from "../lib/format";
 import { sourceLine } from "../lib/invoices";
 import { formatMoney } from "../lib/memberArea";
 import type { Invoice } from "../lib/memberDocuments";
@@ -45,7 +45,7 @@ export function InvoiceList({
             <Ionicons name={busyKey === invoice.key ? "hourglass-outline" : "document-text-outline"} color={colors.gold} size={20} />
             <View style={styles.text}>
               <Body style={styles.title}>{invoice.type_label} {invoice.ref}</Body>
-              <Muted>{[sourceLine(invoice), invoice.date ? formatDate(invoice.date) : ""].filter(Boolean).join(" · ")}</Muted>
+              <Muted>{[sourceLine(invoice), invoice.date ? formatOfficialDate(invoice.date) : ""].filter(Boolean).join(" · ")}</Muted>
             </View>
             <View style={styles.right}>
               <Body style={styles.amount}>{formatMoney(invoice.total, currency)}</Body>

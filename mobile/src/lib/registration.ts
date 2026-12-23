@@ -49,7 +49,7 @@ export function getRegistrationState(item?: RegistrationLike | null, noun = "Anm
     return { state: "closed", canRegister: false, label: `${noun} geschlossen` };
   }
   if (openFromMs && now < openFromMs) {
-    return { state: "scheduled", canRegister: false, label: `${noun} öffnet am ${formatDateTime(openFrom)}` };
+    return { state: "scheduled", canRegister: false, label: `${noun} öffnet am ${formatDateTime(openFrom, { relative: false })}` };
   }
   if (openUntilMs && now > openUntilMs) {
     return { state: "closed", canRegister: false, label: `${noun} seit ${formatDateTime(openUntil)} geschlossen` };

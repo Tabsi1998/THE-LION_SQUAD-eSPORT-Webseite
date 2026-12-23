@@ -388,7 +388,7 @@ export function MyMembershipScreen({ navigation, route }: Props) {
           <Card style={styles.card} testID="membership-self">
             <Heading>Meine Daten</Heading>
             <Muted testID="membership-self-identity">
-              {profile.firstname} {profile.lastname} · {profile.member_type}{profile.ref ? ` · Nr. ${profile.ref}` : ""}{profile.birth ? ` · geboren ${formatDate(profile.birth)}` : ""}
+              {profile.firstname} {profile.lastname} · {profile.member_type}{profile.ref ? ` · Nr. ${profile.ref}` : ""}{profile.birth ? ` · geboren ${formatDate(profile.birth, { relative: false })}` : ""}
             </Muted>
             {/* Einmalige Freigabe (#329, Vereine 1.8.0): der Vorstand gibt das Mitglied in Dolibarr für eine direkte Änderung frei. */}
             {profile.direct_once ? (

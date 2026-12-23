@@ -70,7 +70,7 @@ test("ohne Netz: die zuletzt geladene Karte mit „Stand“, statt des Codes „
   await waitFor(() => expect(screen.getByTestId("member-card-offline")).toBeTruthy());
   expect(screen.getByTestId("member-card-art-name")).toHaveTextContent("Paula");
   expect(screen.getByText("Prüfcode braucht Netz")).toBeTruthy();
-  expect(screen.getByTestId("member-card-offline-stand")).toHaveTextContent(/^Stand: \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$/);
+  expect(screen.getByTestId("member-card-offline-stand")).toHaveTextContent(/^Stand: (heute \d{2}:\d{2}|.+ · \d{2}:\d{2})$/);
   expect(screen.queryByTestId("member-card-qr")).toBeNull();
 
   // Wieder Netz: der Code ist zurück.

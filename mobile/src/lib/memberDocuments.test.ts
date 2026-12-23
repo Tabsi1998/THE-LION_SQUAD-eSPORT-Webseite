@@ -46,10 +46,11 @@ test("Dokumentarten der Vereinsakte (#324) haben Namen", () => {
   expect(categoryLabel("unbekannt")).toBe("Dokument");
 });
 
-// „Deine Unterlagen“ im Profil (#1255): Anzahl und das Datum des neuesten - wie im Web.
+// „Deine Unterlagen“ im Profil (#1255): Anzahl und das Datum des neuesten - wie im Web. Das Jahr steht nur in einem
+// anderen Jahr dabei (#1307), daher hier wahlweise.
 test("Zeile der eigenen Unterlagen", () => {
-  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }, { id: "b", created_at: "2026-09-01T10:00:00+00:00" }])).toBe("2 Dokumente · neuestes vom 01.09.2026");
-  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }])).toBe("1 Dokument · neuestes vom 02.03.2026");
+  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }, { id: "b", created_at: "2026-09-01T10:00:00+00:00" }])).toMatch(/^2 Dokumente · neuestes vom Di 1\. September( 2026)?$/);
+  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }])).toMatch(/^1 Dokument · neuestes vom Mo 2\. März( 2026)?$/);
   expect(documentsLine([{ id: "a" }])).toBe("1 Dokument");
   expect(documentsLine([])).toBe("");
   expect(documentsLine(null)).toBe("");
