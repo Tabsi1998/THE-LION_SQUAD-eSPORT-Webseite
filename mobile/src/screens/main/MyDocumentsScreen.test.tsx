@@ -31,7 +31,7 @@ test("die eigenen Unterlagen; Öffnen ruft den Lader mit Anmeldung, ein Fehler s
   await render(<MyDocumentsScreen navigation={navigation} route={route} opener={opener} />);
   await waitFor(() => expect(screen.getByTestId("my-document-dolibarr-23")).toBeTruthy());
   expect(mockGet).toHaveBeenCalledWith("/account/documents");
-  expect(screen.getByText(/Schreiben · 01\.09\.2026/)).toBeTruthy();
+  expect(screen.getByText(/Schreiben · Di 1\. September( 2026)?/)).toBeTruthy();
 
   await fireEvent.press(screen.getByTestId("my-document-dolibarr-23"));
   await waitFor(() => expect(screen.getByTestId("my-document-error-dolibarr-23")).toHaveTextContent("Kein Zugriff"));

@@ -14,7 +14,7 @@ type WhenOptions = { now?: DateInput; fallback?: string; time?: boolean; relativ
 const nextDay = (day: string) => new Date(dayNoon(day).getTime() + DAY_MS).toISOString().slice(0, 10);
 // Ein reiner Kalendertag („2026-12-31“, etwa ein Ablauf- oder Stichtag) hat keine Uhrzeit - er steht ohne „· 01:00“ da.
 const PURE_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const isPureDay = (value: DateInput): value is string => typeof value === "string" && PURE_DAY.test(value.trim());
+const isPureDay = (value: DateInput): boolean => typeof value === "string" && PURE_DAY.test(value.trim());
 // „2026-02-30“ gibt es nicht - Hermes liefe in den März über. Wie Web und Server: kein Datum.
 const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
 function noSuchDay(value: DateInput): boolean {
@@ -74,7 +74,7 @@ export function formatClock(value?: DateInput): string {
  */
 export function formatOfficialDate(value?: DateInput): string {
   if (missing(value)) return "";
-  const day = viennaDay(isPureDay(value) ? dayNoon(value.trim()) : value);
+  const day = viennaDay(isPureDay(value) ? dayNoon(String(value).trim()) : value);
   if (!day) return "";
   const [year, month, date] = day.split("-");
   return `${date}.${month}.${year}`;

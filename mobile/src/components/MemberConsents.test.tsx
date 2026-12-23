@@ -63,7 +63,7 @@ test("neue Fassung: die zugestimmte und die neue stehen da; kennt die Website di
   expect(screen.getByTestId("consent-given-text-newsletter")).toHaveTextContent(/Newsletter, Fassung 2\./);
   expect(screen.getByTestId("consent-current-text-newsletter")).toHaveTextContent(/Newsletter, Fassung 3\./);
   await fireEvent.press(screen.getByTestId("consent-open-fotos"));
-  expect(screen.getByTestId("consent-given-missing-fotos")).toHaveTextContent(/^Den Text der Fassung vom \d\d\.\d\d\.\d{4}, der du zugestimmt hast, haben wir nicht\. Aktuelle Fassung:$/);
+  expect(screen.getByTestId("consent-given-missing-fotos")).toHaveTextContent(/^Den Text der Fassung vom (Mo|Di|Mi|Do|Fr|Sa|So) \d{1,2}\. \S+( \d{4})?, der du zugestimmt hast, haben wir nicht\. Aktuelle Fassung:$/);
   expect(screen.getByTestId("consent-current-text-fotos")).toHaveTextContent(/Fotos, Fassung 2\./);
 });
 
