@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from database import get_db
+from services import league_participants
 from services.match_audience import responsible_user_ids, users_for
 from services.notification_preferences import _site_base_url, send_user_template
 from services.tournament_rules import self_checkin_allowed
@@ -40,6 +41,14 @@ CHECKIN_REMINDERS = [
 ]
 # Vor Ort checkt die Turnierleitung ein (#1135): dieselbe Erinnerung mit „vor Ort bei der Turnierleitung melden“.
 ON_SITE_MAIL = {"checkin_closes_soon": "checkin_closes_soon_on_site"}
+# Knopf „Jetzt einchecken“ in der Meldung (#1165): nur, solange der Check-in offen ist - 10 Minuten vorher ginge er nicht.
+ACTION_LABELS = {"open_now", "closes_10m"}
+
+
+def checkin_action_allowed(tournament: dict, label: str) -> bool:
+    """Bekommt die Meldung den Knopf „Jetzt einchecken“ (#1165)? Online und hybrid ja, vor Ort nie - dort checkt die
+    Turnierleitung ein. In einer Solo-Staffel gehört der Check-in zum Spielbetrieb (#1629), dort auch nicht."""
+    return label in ACTION_LABELS and self_checkin_allowed(tournament) and not league_participants.is_solo_staffel(tournament)
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -136,6 +145,7 @@ async def schedule_checkin_reminders(now: datetime | None = None) -> dict:
         url = f"{base_url}{public_path}"
         on_site = not self_checkin_allowed(tournament)
         for spec, target in due:
+            with_action = checkin_action_allowed(tournament, spec.label)
             due_count += 1
             target_iso = target.isoformat()
             for user in users:
@@ -175,6 +185,9 @@ async def schedule_checkin_reminders(now: datetime | None = None) -> dict:
                             "category": "tournament_updates",
                             "tournament_id": tournament["id"],
                             "reminder": spec.label,
+                            # Knopf in Android-Leiste und Browser (#1165); die App ruft damit POST /tournaments/{id}/checkin.
+                            **({"checkin_action": True, "tournament_title": (tournament.get("title") or "Turnier")[:80]}
+                               if with_action else {}),
                         },
                     )
                     if created:

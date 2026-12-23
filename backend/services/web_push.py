@@ -63,8 +63,8 @@ PUSH_SERVICE_HOSTS = (
     "push.apple.com",
     "notify.windows.com",
 )
-# Knöpfe in der Meldung (#1163): nur für Arten, deren Ziel die Seite der Handlung ist. Ein Knopf öffnet immer eine Seite -
-# im Hintergrund passiert nichts.
+# Knöpfe in der Meldung (#1163): nur für Arten, deren Ziel die Seite der Handlung ist. Ein Knopf öffnet eine Seite -
+# nur „Jetzt einchecken“ checkt direkt ein (#1165).
 ACTION_LABELS = {
     "tournament_checkin": ("checkin", "Jetzt einchecken"),
     "match_call": ("open_match", "Zum Spiel"),
@@ -72,6 +72,8 @@ ACTION_LABELS = {
     "match_reminder": ("open_match", "Zum Spiel"),
     "direct_message": ("reply", "Antworten"),
 }
+# Kennung eines Turniers für den Check-in aus der Meldung (#1165) - dieselbe Prüfung macht der Service Worker.
+CHECKIN_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Aufrufe dürfen den Rechner wecken; Erfolge und Vereinsnews nicht.
 HIGH_URGENCY_KINDS = {"match_call", "match_station", "match_reminder", "tournament_checkin", "team_presence_nudge"}
 LOW_URGENCY_KINDS = {"achievement", "level", "prestige", "crown_gained", "crown_changed", "crown_lost", "crown_onyx", "year_review"}
@@ -380,9 +382,19 @@ def build_payload(notification: dict[str, Any], base_url: str = "", *, private: 
     if private:
         return payload
     action = ACTION_LABELS.get(kind)
+    meta = notification.get("meta") or {}
+    if kind == "tournament_checkin" and not meta.get("checkin_action"):
+        # Vor Ort checkt die Turnierleitung ein (#1165): dann gibt es keinen Knopf, der Text nennt die Turnierleitung.
+        action = None
     # Ein Knopf nur mit eigenem Ziel auf dieser Website - ohne Ziel bleibt es beim Tipp auf die Meldung.
     if action and notification.get("url") and path != "/notifications":
-        payload["actions"] = [{"action": action[0], "title": action[1], "url": path}]
+        button: dict[str, Any] = {"action": action[0], "title": action[1], "url": path}
+        tournament_id = str(meta.get("tournament_id") or "")
+        if kind == "tournament_checkin" and CHECKIN_ID.fullmatch(tournament_id):
+            # Der Service Worker checkt damit direkt ein (#1165) - geht das nicht, öffnet er die Turnierseite.
+            button["checkin"] = tournament_id
+            button["done"] = str(meta.get("tournament_title") or "")[:80]
+        payload["actions"] = [button]
     return payload
 
 

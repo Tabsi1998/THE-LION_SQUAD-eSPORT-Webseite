@@ -54,6 +54,7 @@
     "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
+    "expo-task-manager": "~57.0.24",
     "expo-video": "~57.0.5",
     "expo-video-thumbnails": "~57.0.2",
     "qrcode": "1.5.4",

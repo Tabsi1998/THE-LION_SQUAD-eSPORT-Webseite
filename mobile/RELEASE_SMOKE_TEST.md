@@ -67,6 +67,11 @@ LionsAPP-BETA-v2.0.0-build55-<commit>.apk
 - App komplett aus der Übersicht schließen und erneut testen.
 - Danach in `Admin` -> `Push-Monitoring` `Receipts prüfen` ausführen: Ticket/Receipt dürfen keinen Fehler zeigen.
 
+- Check-in aus der Leiste (#1165): Testturnier online mit offenem Check-in, angemeldet und noch nicht eingecheckt. Die Meldung
+  „Check-in ist offen“ zeigt „Jetzt einchecken“; ein Tipp checkt ein, ohne die App zu öffnen, danach steht „Eingecheckt ✓“.
+  Einmal mit App im Hintergrund und einmal mit aus der Übersicht geschlossener App prüfen (mit „Angemeldet bleiben“ –
+  ohne gemerkte Anmeldung kommt „Check-in nicht möglich“). Vor-Ort-Turnier: kein Knopf.
+
 Hinweis: Wenn Android eine App per Systemeinstellung "Stopp erzwingen" beendet, blockiert Android Push-Zustellung bis zum nächsten manuellen Start. Das ist Betriebssystemverhalten und kein App-Fehler.
 
 ## Admin-Smoke

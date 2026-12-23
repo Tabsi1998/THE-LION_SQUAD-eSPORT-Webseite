@@ -7,7 +7,9 @@ import {
   addPushNotificationResponseListener,
   configurePushNotifications,
   consumeInitialPushNotification,
+  handleCheckinInBackground,
   pushAccountTag,
+  resetHandledCheckinsForTests,
   registerPushToken,
   setForegroundPushHidden,
   setPushAccount,
@@ -64,9 +66,18 @@ jest.mock("expo-notifications", () => ({
     mockNotifications.order.push(`kanal:${id}`);
   }),
   deleteNotificationChannelAsync: jest.fn(),
+  setNotificationCategoryAsync: jest.fn(async () => undefined),
+  dismissNotificationAsync: jest.fn(async () => undefined),
+  scheduleNotificationAsync: jest.fn(async () => "lokal"),
 }));
 jest.mock("expo-device", () => ({ isDevice: true }));
-jest.mock("../lib/api", () => ({ api: { post: (...args: unknown[]) => mockPost(...args), delete: jest.fn() } }));
+const mockBridge = { configured: true };
+const mockRestore = jest.fn(async (): Promise<string | null> => null);
+jest.mock("../lib/api", () => ({
+  api: { post: (...args: unknown[]) => mockPost(...args), delete: jest.fn() },
+  authBridgeConfigured: () => mockBridge.configured,
+}));
+jest.mock("../auth/backgroundSession", () => ({ restoreStoredSessionInBackground: () => mockRestore() }));
 
 const ACCOUNT = "u-test-1";
 
@@ -83,6 +94,8 @@ beforeEach(() => {
   resetPromptStateForTests(null);
   setPushAccount(ACCOUNT);
   setForegroundPushHidden(false);
+  mockBridge.configured = true;
+  resetHandledCheckinsForTests();
 });
 
 test("die Konto-Kennung ist kurz und gleich wie am Server", () => {
@@ -140,6 +153,83 @@ describe("Kontobindung (#1053)", () => {
     addPushNotificationReceivedListener((item) => received.push(item));
     mockNotifications.received?.(push({ notification_id: "n1", account: pushAccountTag(ACCOUNT) }));
     expect(received).toEqual([]);
+  });
+});
+
+describe("Jetzt einchecken aus der Leiste (#1165)", () => {
+  const checkin = (account: string) => ({
+    actionIdentifier: "checkin",
+    notification: push({ notification_id: "n9", kind: "tournament_checkin", url: "/tournaments/cup", account,
+      meta: { tournament_id: "t-1", checkin_action: true } }),
+  });
+
+  test("der Knopf checkt ein und öffnet nichts", async () => {
+    mockPost.mockResolvedValue({ data: { ok: true } });
+    const opened: UserNotification[] = [];
+    addPushNotificationResponseListener((item) => opened.push(item));
+    mockNotifications.response?.(checkin(pushAccountTag(ACCOUNT)));
+    await Promise.resolve();
+    expect(mockPost).toHaveBeenCalledWith("/tournaments/t-1/checkin");
+    expect(opened).toEqual([]);
+  });
+
+  test("fürs falsche Konto passiert nichts", async () => {
+    const opened: UserNotification[] = [];
+    addPushNotificationResponseListener((item) => opened.push(item));
+    mockNotifications.response?.(checkin(pushAccountTag("u-anderes")));
+    await Promise.resolve();
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(opened).toEqual([]);
+  });
+
+  test("kam der Tipp vor dem Start der App, checkt sie jetzt ein und springt nirgends hin", async () => {
+    mockPost.mockResolvedValue({ data: { ok: true } });
+    mockNotifications.last = checkin(pushAccountTag(ACCOUNT));
+    expect(await consumeInitialPushNotification()).toBeNull();
+    expect(mockPost).toHaveBeenCalledWith("/tournaments/t-1/checkin");
+  });
+
+  test("bei geschlossener App checkt die Hintergrund-Aufgabe mit der gemerkten Sitzung ein", async () => {
+    mockPost.mockResolvedValue({ data: { ok: true } });
+    setPushAccount(null);
+    mockBridge.configured = false;
+    mockRestore.mockResolvedValueOnce(ACCOUNT);
+    await handleCheckinInBackground(checkin(pushAccountTag(ACCOUNT)));
+    expect(mockRestore).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith("/tournaments/t-1/checkin");
+  });
+
+  test("ohne gemerkte Sitzung checkt die Hintergrund-Aufgabe nicht ein", async () => {
+    setPushAccount(null);
+    mockBridge.configured = false;
+    mockRestore.mockResolvedValueOnce(null);
+    await handleCheckinInBackground(checkin(pushAccountTag(ACCOUNT)));
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  test("läuft die App, nimmt die Hintergrund-Aufgabe ihre Sitzung", async () => {
+    mockPost.mockResolvedValue({ data: { ok: true } });
+    await handleCheckinInBackground(checkin(pushAccountTag(ACCOUNT)));
+    expect(mockRestore).not.toHaveBeenCalled();
+    expect(mockPost).toHaveBeenCalledWith("/tournaments/t-1/checkin");
+  });
+
+  test("kommt derselbe Tipp über Aufgabe und Listener, checkt die App einmal ein", async () => {
+    mockPost.mockResolvedValue({ data: { ok: true } });
+    const tap = checkin(pushAccountTag(ACCOUNT));
+    const withId = { ...tap, notification: { request: { ...tap.notification.request, identifier: "push-7" } } };
+    addPushNotificationResponseListener(() => {});
+    await handleCheckinInBackground(withId);
+    mockNotifications.response?.(withId);
+    await Promise.resolve();
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  test("ein anderer Tipp der Hintergrund-Aufgabe tut nichts", async () => {
+    await handleCheckinInBackground({ actionIdentifier: "expo.modules.notifications.actions.DEFAULT", notification: push({ kind: "x" }) });
+    await handleCheckinInBackground(undefined);
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockRestore).not.toHaveBeenCalled();
   });
 });
 

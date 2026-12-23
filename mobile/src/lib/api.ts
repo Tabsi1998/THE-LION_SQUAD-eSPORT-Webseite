@@ -67,6 +67,12 @@ function answeredElsewhere(response: AxiosResponse): boolean {
 let readTokens: () => TokenSnapshot = () => ({ accessToken: null, refreshToken: null, userId: null });
 let persistSession: (session: AuthResponse) => Promise<void> = async () => {};
 let clearSession: () => Promise<void> = async () => {};
+let bridgeConfigured = false;
+
+/** Hat die App die Sitzung schon angebunden? Im Hintergrund (#1165) läuft der Code auch ohne gestartete App. */
+export function authBridgeConfigured(): boolean {
+  return bridgeConfigured;
+}
 let refreshInFlight: { token: string; promise: Promise<AuthResponse> } | null = null;
 
 /**
@@ -143,6 +149,7 @@ export function configureAuthBridge(bridge: {
   readTokens = bridge.readTokens;
   persistSession = bridge.persistSession;
   clearSession = bridge.clearSession;
+  bridgeConfigured = true;
 }
 
 // ─── Request Interceptor: Auth-Token + Cache-Check ───────────────────────────
