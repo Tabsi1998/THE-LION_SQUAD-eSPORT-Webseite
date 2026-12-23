@@ -86,7 +86,8 @@ async def test_meldungen_online_mit_knopf_vor_ort_ohne(flow):
         await flow.register(tournament, player)
 
     await schedule_checkin_reminders(now_utc())
-    notes = {row["meta"]["tournament_id"]: row for row in await flow.db.notifications.find({"kind": "tournament_checkin"}, {"_id": 0}).to_list(10)}
+    rows = await flow.db.notifications.find({"kind": "tournament_checkin"}, {"_id": 0}).to_list(10)
+    notes = {row["meta"]["tournament_id"]: row for row in rows}
     assert notes[online["id"]]["meta"]["checkin_action"] is True
     assert notes[online["id"]]["meta"]["tournament_title"] == "Online-Cup"
     assert notes[hybrid["id"]]["meta"]["checkin_action"] is True
