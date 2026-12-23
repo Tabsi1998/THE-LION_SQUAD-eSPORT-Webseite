@@ -446,7 +446,9 @@ function tournamentToTimeline(tournament: Tournament): TimelineItem {
     phaseState: tournament.public_phase?.state,
     phaseLabel: tournament.public_phase?.label,
     detail: tournament.game?.display_name || tournament.game?.name || tournament.game_name || tournament.event?.name || tournament.format_label,
-    bannerUrl: tournament.banner_url || tournament.game?.cover_url || tournament.game?.logo_url,
+    // Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe statt einer Kopie des Covers.
+    bannerUrl: tournament.banner_url,
+    game: tournament.game ? { ...tournament.game, display_name: tournament.game.display_name || tournament.game.name || tournament.game_name } : null,
     targetId: tournament.slug || tournament.id,
     registrationStatus: tournament.my_registration?.status,
     eventId: tournament.event?.id || tournament.event_id || null,
@@ -513,6 +515,7 @@ function TimelineCard({ item, onPress, perch }: { item: TimelineItem; onPress: (
       kind={item.kind}
       title={item.title}
       image={item.bannerUrl}
+      game={item.game}
       date={item.date}
       label={item.phaseLabel}
       status={item.status}

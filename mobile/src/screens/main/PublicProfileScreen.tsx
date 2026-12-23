@@ -50,6 +50,7 @@ import type { RewardAward } from "../../lib/leagueRewards";
 import type { OverallStandingRow } from "../../lib/leagueOverall";
 import type { LeagueHistoryRow } from "../../lib/leagueTeam";
 import type { TrophyAward } from "../../lib/trophies";
+import { GamePlaquePill } from "../../components/GamePlaque";
 
 type Props = NativeStackScreenProps<AppStackParamList, "PublicProfile">;
 
@@ -667,7 +668,12 @@ function TournamentTab({ items, onOpen }: { items: any[]; onOpen: (item: any) =>
           <Card style={styles.card}>
             <View style={styles.cardTop}>
               <View style={styles.flex}>
-                <Muted>{item.game?.display_name || item.game?.name || item.game_name || "Turnier"}</Muted>
+                {/* Spiel-Plakette (#1317): das Spiel als Plakette mit Namen in einer Pille - wie im Web. */}
+                {item.game ? (
+                  <GamePlaquePill game={{ ...item.game, display_name: item.game.display_name || item.game.name || item.game_name }} testID={`profile-tournament-game-${item.id}`} />
+                ) : (
+                  <Muted>{item.game_name || "Turnier"}</Muted>
+                )}
                 <Heading>{item.title}</Heading>
                 <Muted>{formatDate(item.start_date)} · {formatStatus(item.status || item.registration_status)}</Muted>
                 {/* Vereinsintern (#2531, Web #2521): eine Teilnahme, die Gäste nicht sehen. */}
