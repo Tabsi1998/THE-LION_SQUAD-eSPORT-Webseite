@@ -214,6 +214,22 @@ test("Automatisch live/beendet: vor Ort nur, solange es an ist", async () => {
   expect(screen.getByTestId("tr-edit-auto-start").closest("label")).toHaveTextContent("besser ausschalten");
 });
 
+// Selbst-Check-in an der Station (#1654): nur vor Ort, Standard aus - eingeschaltet wird genau dieses Feld geschickt.
+test("Selbst-Check-in an der Station: nur vor Ort, Standard aus", async () => {
+  apiMock.patch.mockClear();
+  apiMock.patch.mockResolvedValue({ data: {} });
+  const { unmount } = render(<TournamentEditForm tournament={{ ...BASE, event_mode: "online" }} onSaved={() => {}} />);
+  await screen.findByTestId("tr-edit-title");
+  expect(screen.queryByTestId("tr-edit-station-checkin")).toBeNull();
+  unmount();
+  render(<TournamentEditForm tournament={{ ...BASE, event_mode: "local" }} onSaved={() => {}} />);
+  const toggle = await screen.findByTestId("tr-edit-station-checkin");
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByTestId("tr-edit-save"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/tournaments/t-1", { station_self_checkin: true }));
+});
+
 // Schweizer System und Gleichstand (#1559): die Einstellungen stehen im Abschnitt Struktur beim passenden Format. Ohne
 // gespeicherte Einstellung zeigt das Formular den bisherigen Stand und schickt nichts, solange niemand etwas ändert.
 test("Schweizer System: Abschlussregel, automatische Runde und Reihenfolge - geschickt wird erst nach einer Änderung", async () => {
