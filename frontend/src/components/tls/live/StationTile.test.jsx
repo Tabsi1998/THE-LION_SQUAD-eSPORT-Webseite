@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { StationTile, callableFor, moveTargets, stationHolds, stationTone } from "./StationTile";
+import { MemoryRouter } from "react-router-dom";
+import { StationTile, appearedLine, callableFor, moveTargets, stationHolds, stationTone } from "./StationTile";
 import { StationQueueBoard } from "./StationQueueBoard";
 
 // Stations-Kachel (#1162): je Zustand Kennzeichen und Knöpfe - frei, aufgerufen, läuft, defekt. Namen sind erfunden.
@@ -185,4 +186,23 @@ test("„Anderes Spiel aufrufen“ (#1162): wer gerade anderswo spielt oder aufg
   expect(screen.getByTestId("live-pick-busy-QF9")).toHaveTextContent("Spieler gerade an Station 3 aufgerufen");
   fireEvent.click(screen.getByTestId("live-pick-st1-QF8"));
   expect(handlers.onCall).not.toHaveBeenCalled();
+});
+
+// Selbst-Check-in an der Station (#1654): beim Aufruf steht, wer schon per QR angetreten ist; dazu der QR-Code der Station.
+test("Selbst-Check-in: wer angetreten ist und der Weg zum QR-Code", () => {
+  expect(appearedLine({ names: ["A", "B"], appeared_names: [] })).toBe("Noch niemand per QR angetreten");
+  expect(appearedLine({ names: ["A", "B"], appeared_names: ["A"] })).toBe("Angetreten: A · es fehlen noch 1");
+  expect(appearedLine({ names: ["A", "B"], appeared_names: ["A", "B"] })).toBe("Angetreten: A, B");
+  const station = { ...called, next: { ...called.next, appeared_names: ["NeonFalke"] } };
+  render(<MemoryRouter><StationTile station={station} canOperate selfCheckin checkinQrHref={(row) => `/qr/${row.id}`} onCall={vi.fn()} onStart={vi.fn()} onRelease={vi.fn()} onBroken={vi.fn()} /></MemoryRouter>);
+  expect(screen.getByTestId("live-appeared-st2")).toHaveTextContent("Angetreten: NeonFalke · es fehlen noch 1");
+  expect(screen.getByTestId("live-qr-st2")).toHaveAttribute("href", "/qr/st2");
+  // Starten von Hand bleibt - die Leitung greift jederzeit ein.
+  expect(screen.getByTestId("live-start-st2")).toBeInTheDocument();
+});
+
+test("ohne Selbst-Check-in: keine Zeile „angetreten“ und kein QR-Code", () => {
+  tile(called);
+  expect(screen.queryByTestId("live-appeared-st2")).toBeNull();
+  expect(screen.queryByTestId("live-qr-st2")).toBeNull();
 });

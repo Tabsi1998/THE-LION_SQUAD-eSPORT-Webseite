@@ -7,6 +7,7 @@ import {
   clearedText,
   moveTargets,
   movedText,
+  appearedLine,
   calledLine,
   canOperateStation,
   delayText,
@@ -129,4 +130,10 @@ test("alle aufrufen: nur freie Stationen mit bereitem Spiel; Meldung mit Absagen
   expect(callAllTargets(stations).map((station) => station.id)).toEqual(["a"]);
   expect(callAllText(2, ["PC 3: Spieler spielen gerade an PC 1"])).toBe("2 Stationen aufgerufen – die Spieler bekommen Bescheid. PC 3: Spieler spielen gerade an PC 1");
   expect(callAllText(1, [])).toBe("1 Station aufgerufen – die Spieler bekommen Bescheid.");
+});
+
+test("Selbst-Check-in (#1654): wer per QR angetreten ist und wie viele noch fehlen", () => {
+  expect(appearedLine(entry({ state: "called", names: ["Lea", "Max"] }))).toBe("Noch niemand per QR angetreten");
+  expect(appearedLine(entry({ state: "called", names: ["Lea", "Max"], appeared_names: ["Lea"] }))).toBe("Angetreten: Lea · es fehlen noch 1");
+  expect(appearedLine(entry({ state: "called", names: ["Lea", "Max"], appeared_names: ["Lea", "Max"] }))).toBe("Angetreten: Lea, Max");
 });

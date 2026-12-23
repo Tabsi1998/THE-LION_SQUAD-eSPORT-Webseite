@@ -128,6 +128,8 @@ const LeagueApplyPage = lazyPage(() => import("@/pages/public/LeagueApplyPage"))
 const MatchPage = lazyPage(() => import("@/pages/public/MatchPage"));
 // Turnierleitung am Handy (#1156): Ergebnisse eintragen, was fehlt, Streitfälle - nur für die Turnierleitung des Turniers.
 const TournamentLeadPage = lazyPage(() => import("@/pages/public/TournamentLeadPage"));
+const StationCheckinPage = lazyPage(() => import("@/pages/public/StationCheckinPage"));
+const StationQrPage = lazyPage(() => import("@/pages/public/StationQrPage"));
 const EsportsOverviewPage = lazyPage(() => import("@/pages/public/EsportsOverviewPage"));
 const F1ListPage = lazyPage(() => import("@/pages/public/F1ListPage"));
 const F1DetailPage = lazyPage(() => import("@/pages/public/F1DetailPage"));
@@ -412,6 +414,9 @@ function App() {
           <Route path="/liga/:league/:season/gesamtwertung" element={<LeagueSeasonOverallPage />} />
           <Route path="/liga/:league/:season/anmelden" element={<ProtectedRoute><LeagueApplyPage /></ProtectedRoute>} />
           <Route path="/tournaments/:slug/leitung" element={<TournamentLeadPage />} />
+          {/* Selbst-Check-in an der Station per QR (#1654) - der QR-Code an der Station führt hierher. */}
+          <Route path="/tournaments/:slug/antreten/:stationId" element={<ProtectedRoute><StationCheckinPage /></ProtectedRoute>} />
+          <Route path="/tournaments/:slug/leitung/station-qr/:stationId" element={<ProtectedRoute><StationQrPage /></ProtectedRoute>} />
           <Route path="/tournaments/:slug/ergebnis/:username" element={<ResultSharePage />} />
           <Route path="/matches/:id" element={<MatchPage />} />
           <Route path="/f1" element={<FastLapLegacyRedirect />} />

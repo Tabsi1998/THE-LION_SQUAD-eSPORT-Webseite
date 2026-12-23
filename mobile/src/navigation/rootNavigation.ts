@@ -237,6 +237,10 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
   if (first === "tournaments" && second && third === "leitung") {
     return detail("TournamentLead", { id: second, ...(query.get("spiel") ? { spiel: query.get("spiel") } : {}), ...(query.get("fall") ? { fall: query.get("fall") } : {}) });
   }
+  // Selbst-Check-in an der Station (#1654): der QR-Code an der Station - ohne Code bleibt es die Turnierseite.
+  if (first === "tournaments" && second && third === "antreten" && parts[3] && query.get("code")) {
+    return detail("StationCheckin", { id: second, station: parts[3], code: query.get("code") || "" });
+  }
   if (first === "tournaments" && second) return detail(third === "chat" ? "TournamentChat" : "TournamentDetail", { id: second });
   // „Mein Dienst“ (#2635 Stufe 3): Glocke, Push und Mail nennen /dienst/<event>, die Website /events/<event>/dienst - beide vor dem
   // Event-Zweig, sonst öffnete sich die Event-Seite, die Community-Helfern bei vereinsinternen Events verschlossen ist.

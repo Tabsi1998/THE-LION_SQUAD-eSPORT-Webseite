@@ -355,6 +355,8 @@ export default function TournamentLeadPage() {
     onBroken: (station, value, extra) => operateStation("broken", station, { broken: value, ...extra }, value ? brokenText : (done, where) => (done.idempotent_replay ? `${where} war schon bereit.` : `${where} ist wieder bereit.`)),
     onMove: (station, entry, target) => operateStation("move", station, { match_id: entry.match_id, to_station_id: target.id }, movedText),
     onCallAll: callAll,
+    // Selbst-Check-in (#1654): der QR-Code der Station zum Ausdrucken.
+    checkinQrHref: (station) => `/tournaments/${encodeURIComponent(slug)}/leitung/station-qr/${encodeURIComponent(station.id)}`,
     onClear: (station) => operateStation("clear", station, {}, (done, where) => (done.idempotent_replay ? `${where} war schon frei.` : `${where} ist geräumt und wieder frei.`)),
   };
 

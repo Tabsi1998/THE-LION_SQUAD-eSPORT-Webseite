@@ -1307,6 +1307,8 @@ class TournamentCreate(BaseModel):
     # Mindestpause eines Spielers zwischen zwei Spielen, in Minuten - der Planer hält sie ein (#1552).
     match_break_minutes: int = Field(default=5, ge=0, le=240)
     auto_start_enabled: bool = False
+    # Selbst-Check-in an der Station per QR (#1654): nur vor Ort, Standard aus (services/station_checkin.py).
+    station_self_checkin: bool = False
     # Fristen (#1551), leer = Standard (services/match_deadlines): nicht erschienen vor Ort 10 / online 15 Minuten,
     # Ergebnis gilt online nach 15 Minuten, in der Liga nach 48 Stunden. Je Phase überschreibbar (settings).
     no_show_minutes_on_site: Optional[int] = Field(default=None, ge=1, le=120)
@@ -1409,6 +1411,7 @@ class TournamentUpdate(BaseModel):
     match_schedule_response_hours: Optional[int] = Field(default=None, ge=1, le=720)
     match_break_minutes: Optional[int] = Field(default=None, ge=0, le=240)
     auto_start_enabled: Optional[bool] = None
+    station_self_checkin: Optional[bool] = None
     no_show_minutes_on_site: Optional[int] = Field(default=None, ge=1, le=120)
     no_show_minutes_online: Optional[int] = Field(default=None, ge=1, le=240)
     result_confirm_minutes_online: Optional[int] = Field(default=None, ge=1, le=1440)
