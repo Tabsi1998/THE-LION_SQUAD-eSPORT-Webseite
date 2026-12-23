@@ -1,4 +1,4 @@
-import { chosenOf, pollChip, pollDeadlineText, pollHiddenText, pollReminderText, pollRuleText, reminderChoices, reminderLabel, toggleChoice } from "./eventPolls";
+import { AUDIENCE_KINDS, chosenOf, hasLivePoll, pollChip, pollDeadlineText, pollHiddenText, pollReminderText, pollRuleText, reminderChoices, reminderLabel, toggleChoice } from "./eventPolls";
 
 // Abstimmung im Event (#2612): Wörter und Regeln der Karte auf der Event-Seite - Frist in Wiener Zeit, Schild je Stand.
 
@@ -65,4 +65,15 @@ test("Erinnerung in der Verwaltung: wann, schon hinaus, abgeschaltet oder entfä
   expect(pollReminderText({ ...base, reminder_at: null }, NOW)).toBe("Keine Erinnerung – die Abstimmung ist kürzer als der Vorlauf");
   expect(pollReminderText({ ...base, closes_at: null, reminder_at: null }, NOW)).toBe("");
   expect(pollReminderText({ ...base, status: "closed" }, NOW)).toBe("");
+});
+test("Live-Abstimmung (#1670): wartet auf die Leitung, eine Stimme je Person, Stand am TV - und lädt nach, solange sie läuft", () => {
+  const live = { id: "l1", audience: "crowd_favourite", status: "waiting", rights: [] };
+  expect(pollChip(live)).toEqual({ kind: "waiting", label: "Gleich offen" });
+  expect(pollDeadlineText(live)).toBe("Die Leitung öffnet sie gleich – dann hier abstimmen");
+  expect(pollRuleText(live)).toBe("Live-Abstimmung · Eine Stimme je Person · Stand live am TV");
+  expect(hasLivePoll([live])).toBe(true);
+  expect(hasLivePoll([{ ...live, status: "open" }])).toBe(true);
+  expect(hasLivePoll([{ ...live, status: "closed" }, { id: "n", status: "open" }])).toBe(false);
+  expect(hasLivePoll(null)).toBe(false);
+  expect(AUDIENCE_KINDS.map((kind) => kind.label)).toEqual(["Spiel des Abends", "Publikumsliebling", "Beste Aktion"]);
 });

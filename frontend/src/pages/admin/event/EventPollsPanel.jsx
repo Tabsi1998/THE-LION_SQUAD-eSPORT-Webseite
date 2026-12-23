@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { Ban, Plus, Signpost, Trash2, Vote, X } from "lucide-react";
+import { Ban, Play, Plus, Signpost, Trash2, Tv, Vote, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
+import { PersonPicker } from "@/components/tls/PersonPicker";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { BallotResult } from "@/components/tls/ballot/BallotParts";
 import { formatWhen, normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
-import { REMINDER_DEFAULT_HOURS, pollChip, pollDeadlineText, pollReminderText, pollRuleText, reminderChoices, reminderLabel } from "@/lib/eventPolls";
+import { AUDIENCE_KINDS, REMINDER_DEFAULT_HOURS, pollChip, pollDeadlineText, pollReminderText, pollRuleText, reminderChoices, reminderLabel } from "@/lib/eventPolls";
 
 // Abstimmungen am Event (#2612) in der Verwaltung: anlegen, ändern, früher beenden, löschen. Die Verwaltung sieht nur
 // Zahlen - wer wie gestimmt hat, zeigt der Server nie. Sind die Antworten die Ort-Pläne (#2613), lässt sich das
 // Ergebnis mit einem Klick als Ort übernehmen. Eigene Knöpfe statt Speichern der Maske: alles hier wirkt sofort.
+// Live-Abstimmung am Event-Abend (#1670): Art wählen (Spiel des Abends, Publikumsliebling, Beste Aktion), je Antwort auf
+// Wunsch eine Person (sie bekommt beim Sieg das Abzeichen). Sie wartet, bis du sie hier öffnest; der TV-Link steht unter
+// TV & Beamer („Live-Abstimmung“).
 
 export const OPTION_MAX = 12;
 // So lang darf eine Antwort sein - dieselbe Grenze wie am Server (event_polls.LABEL_MAX).
@@ -24,7 +28,12 @@ export function clip(text, max = LABEL_MAX) {
 
 export function emptyPollForm() {
   return { question: "", options: [{ code: "", label: "" }, { code: "", label: "" }], multiple: false, max_choices: 2, closes_at: "",
-    results_visibility: "live", voters: "registered", reminder_hours: REMINDER_DEFAULT_HOURS, notify: false };
+    results_visibility: "live", voters: "registered", reminder_hours: REMINDER_DEFAULT_HOURS, notify: false, audience: "" };
+}
+
+/** Eine Live-Abstimmung (#1670): ohne Frage heißt sie wie ihre Art, je Person eine Stimme, Ergebnis live. */
+export function liveForm(audience = "crowd_favourite") {
+  return { ...emptyPollForm(), audience, reminder_hours: 0 };
 }
 
 /** Eine Abstimmung über die Ort-Pläne: je Plan eine Antwort, der Code ist der Schlüssel des Plans. */
@@ -47,14 +56,19 @@ export function sitesForPolls(sites, polls) {
 }
 
 export function pollFormFromPoll(poll) {
-  return { question: poll.question || "", options: (poll.options || []).map((option) => ({ ...option })), multiple: Number(poll.max_choices) > 1,
+  const people = poll.option_people || {};
+  const personOf = (code) => (people[code]?.user_id ? { id: people[code].user_id, name: people[code].name || "" } : null);
+  return { question: poll.question || "", audience: poll.audience || "",
+    options: (poll.options || []).map((option) => ({ ...option, ...(poll.audience ? { person: personOf(option.code) } : {}) })), multiple: Number(poll.max_choices) > 1,
     max_choices: Math.max(2, Number(poll.max_choices) || 2), closes_at: toDateTimeLocalInput(poll.closes_at),
     results_visibility: poll.results_visibility || "live", voters: poll.voters || "registered",
     reminder_hours: Number.isInteger(poll.reminder_hours) ? poll.reminder_hours : REMINDER_DEFAULT_HOURS, notify: false };
 }
 
 export function pollFormError(form) {
-  if ((form.question || "").trim().length < 3) return "Die Frage braucht mindestens 3 Zeichen.";
+  const question = (form.question || "").trim();
+  // Eine Live-Abstimmung ohne Frage heißt wie ihre Art (#1670).
+  if (question.length < 3 && !(form.audience && !question)) return "Die Frage braucht mindestens 3 Zeichen.";
   const labels = form.options.map((option) => option.label.trim()).filter(Boolean);
   if (labels.length < 2) return "Mindestens zwei Antworten.";
   if (labels.length !== form.options.length) return "Eine Antwort ist leer – ausfüllen oder entfernen.";
@@ -68,7 +82,8 @@ export function pollFormError(form) {
 export function formToPoll(form, { create = false } = {}) {
   const payload = {
     question: form.question.trim(),
-    options: form.options.map((option) => ({ ...(option.code ? { code: option.code } : {}), label: option.label.trim() })),
+    options: form.options.map((option) => ({ ...(option.code ? { code: option.code } : {}), label: option.label.trim(),
+      ...(form.audience ? { user_id: option.person?.id || null } : {}) })),
     max_choices: form.multiple ? Number(form.max_choices) : 1,
     closes_at: form.closes_at || null,
     results_visibility: form.results_visibility,
@@ -81,6 +96,12 @@ export function formToPoll(form, { create = false } = {}) {
   if (create) payload.notify = Boolean(form.notify);
   // Über die Pläne eines Standorts (#2636): einmal beim Anlegen gebunden, danach fest.
   if (create && form.location_key) payload.location_key = form.location_key;
+  // Live-Abstimmung (#1670): die Art beim Anlegen; je Person eine Stimme und Ergebnis live legt der Server fest.
+  if (form.audience) {
+    payload.max_choices = 1;
+    payload.results_visibility = "live";
+    if (create) payload.audience = form.audience;
+  }
   return payload;
 }
 
@@ -98,6 +119,8 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
   const fixedOptions = siteBound || Boolean(form.location_key);
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const setOption = (index, label) => set({ options: form.options.map((option, i) => (i === index ? { ...option, label } : option)) });
+  const setPerson = (index, person) => set({ options: form.options.map((option, i) => (i === index ? { ...option, person } : option)) });
+  const live = Boolean(form.audience);
   const error = pollFormError(form);
   const reminderHintId = useId();
   const input = "w-full bg-surface-0 border border-white/10 focus:border-event px-3 py-2 rounded-sm tls-type-small";
@@ -105,13 +128,23 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
   const blockEnter = (ev) => { if (ev.key === "Enter") ev.preventDefault(); };
   return (
     <div className="border border-event/30 rounded-sm p-4 space-y-3" data-testid="event-poll-form">
-      <label className="block tls-type-small"><span className={label}>Frage</span>
-        <input value={form.question} onKeyDown={blockEnter} onChange={(ev) => set({ question: ev.target.value })} maxLength={200} className={input} placeholder="Garage oder Garten?" data-testid="event-poll-question" />
+      {live ? (
+        <label className="block tls-type-small"><span className={label}>Art der Live-Abstimmung</span>
+          <select value={form.audience} onChange={(ev) => set({ audience: ev.target.value })} disabled={!create} className={`${input} disabled:opacity-40`} data-testid="event-poll-audience">
+            {AUDIENCE_KINDS.map((kind) => <option key={kind.key} value={kind.key}>{kind.label}</option>)}
+          </select>
+          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-audience-hint">Je Person eine Stimme, der Stand läuft live am TV. Sie wartet, bis du sie öffnest. Nennt eine Antwort eine Person und gewinnt sie mit klarer Mehrheit, bekommt diese Person das Abzeichen „Vom Publikum gewählt“.</span>
+        </label>
+      ) : null}
+      <label className="block tls-type-small"><span className={label}>{live ? "Frage (optional)" : "Frage"}</span>
+        <input value={form.question} onKeyDown={blockEnter} onChange={(ev) => set({ question: ev.target.value })} maxLength={200} className={input}
+          placeholder={live ? (AUDIENCE_KINDS.find((kind) => kind.key === form.audience)?.label || "") : "Garage oder Garten?"} data-testid="event-poll-question" />
       </label>
       <div className="space-y-2">
         <span className={label}>Antworten</span>
         {form.options.map((option, index) => (
-          <div key={option.code || `neu-${index}`} className="flex items-center gap-2">
+          <div key={option.code || `neu-${index}`} className={live ? "space-y-2 border-l border-white/10 pl-3" : ""}>
+          <div className="flex items-center gap-2">
             <input value={option.label} onKeyDown={blockEnter} onChange={(ev) => setOption(index, ev.target.value)} maxLength={80} className={input}
               placeholder={`Antwort ${index + 1}`} aria-label={`Antwort ${index + 1}`} data-testid={`event-poll-option-${index}`} />
             {!fixedOptions ? (
@@ -120,6 +153,11 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
                 <X className="w-3.5 h-3.5" />
               </button>
             ) : null}
+          </div>
+          {live ? (
+            <PersonPicker purpose="event_vote" value={option.person || null} onChange={(person) => setPerson(index, person)}
+              label={`Person zu Antwort ${index + 1} (optional)`} testId={`event-poll-option-${index}-person`} />
+          ) : null}
           </div>
         ))}
         {fixedOptions ? (
@@ -131,6 +169,12 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
           </button>
         )}
       </div>
+      {live ? (
+        <label className="block tls-type-small"><span className={label}>Frist (optional)</span>
+          <input type="datetime-local" value={form.closes_at} onKeyDown={blockEnter} onChange={(ev) => set({ closes_at: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-closes" />
+          <span className="mt-1 block tls-type-small text-quiet">Meist ohne Frist: Du öffnest und beendest sie am Abend selbst.</span>
+        </label>
+      ) : (
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block tls-type-small"><span className={label}>Frist (optional)</span>
           <input type="datetime-local" value={form.closes_at} onKeyDown={blockEnter} onChange={(ev) => set({ closes_at: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-closes" />
@@ -161,11 +205,14 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
           <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-voters-hint">Begleitpersonen stimmen nur mit eigenem Konto ab, das sie mit ihrem persönlichen Link verknüpft haben – je Person eine Stimme.</span>
         </label>
       </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {!live ? (
         <label className="inline-flex min-h-11 items-center gap-2 tls-type-small">
           <input type="checkbox" checked={form.multiple} disabled={closed} onChange={(ev) => set({ multiple: ev.target.checked })} data-testid="event-poll-multiple" /> Mehrere Antworten erlauben
         </label>
-        {form.multiple ? (
+        ) : null}
+        {form.multiple && !live ? (
           <label className="inline-flex items-center gap-2 tls-type-small">bis zu
             <input type="number" min={2} max={form.options.length} value={form.max_choices} onKeyDown={blockEnter} onChange={(ev) => set({ max_choices: ev.target.value })} disabled={closed}
               className="w-20 bg-surface-0 border border-white/10 px-2 py-2 rounded-sm tls-type-small" data-testid="event-poll-max" />
@@ -202,7 +249,7 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
   useEffect(() => { load(); }, [load]);
 
   const save = async (form) => {
-    const create = editing === "new" || editing === "plans" || String(editing || "").startsWith("site:");
+    const create = editing === "new" || editing === "live" || editing === "plans" || String(editing || "").startsWith("site:");
     setBusy("save");
     try {
       const { data } = create
@@ -230,6 +277,18 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
       setBusy("");
     }
   };
+  const openPoll = async (poll) => {
+    setBusy(poll.id);
+    try {
+      await api.post(`/admin/events/${eventId}/polls/${poll.id}/open`);
+      toast.success("Abstimmung geöffnet – ab jetzt wird abgestimmt.");
+      load();
+    } catch (err) {
+      toast.error(formatApiError(err?.response?.data?.detail) || "Das hat nicht geklappt.");
+    } finally {
+      setBusy("");
+    }
+  };
   const remove = async (poll) => {
     if (!await confirm({ title: "Abstimmung löschen?", description: `„${poll.question}“ und ${poll.voters_count === 1 ? "die 1 Stimme" : `alle ${poll.voters_count} Stimmen`} sind danach weg. Das lässt sich nicht rückgängig machen.`, confirmLabel: "Löschen", tone: "danger" })) return;
     setBusy(poll.id);
@@ -248,8 +307,8 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
   const siteKey = String(editing || "").startsWith("site:") ? editing.slice(5) : null;
   const siteNames = new Map((sites || []).map((site) => [site.key, site.label]));
   const openForPolls = sitesForPolls(sites, polls);
-  const creating = editing === "new" || editing === "plans" || Boolean(siteKey);
-  const initial = editing === "plans" ? pollFormFromPlans(plans) : editing === "new" ? emptyPollForm()
+  const creating = editing === "new" || editing === "live" || editing === "plans" || Boolean(siteKey);
+  const initial = editing === "plans" ? pollFormFromPlans(plans) : editing === "new" ? emptyPollForm() : editing === "live" ? liveForm()
     : siteKey ? pollFormFromSite((sites || []).find((site) => site.key === siteKey) || { key: siteKey, label: siteKey, plans: [] })
       : polls?.find((poll) => poll.id === editing);
   return (
@@ -271,6 +330,11 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
             <li key={poll.id} className="border border-white/10 rounded-sm p-4 space-y-3 min-w-0" data-testid={`event-poll-admin-${poll.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
+                  {poll.audience ? (
+                    <div className="tls-type-label text-event inline-flex items-center gap-1.5" data-testid={`event-poll-admin-${poll.id}-live`}>
+                      <Tv className="w-3.5 h-3.5" aria-hidden="true" /> Live-Abstimmung · {poll.audience_label}
+                    </div>
+                  ) : null}
                   {poll.location_key ? (
                     <div className="tls-type-label text-event inline-flex items-center gap-1.5" data-testid={`event-poll-admin-${poll.id}-site`}>
                       <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Pläne von {siteNames.get(poll.location_key) || poll.location_key}
@@ -296,6 +360,11 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
                     <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Als Ort übernehmen
                   </button>
                 ) : null}
+                {poll.status === "waiting" ? (
+                  <button type="button" onClick={() => openPoll(poll)} disabled={busy === poll.id} className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-sm tls-type-label" data-testid={`event-poll-admin-${poll.id}-open`}>
+                    <Play className="w-3.5 h-3.5" aria-hidden="true" /> Jetzt öffnen
+                  </button>
+                ) : null}
                 <button type="button" onClick={() => setEditing(poll.id)} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label" data-testid={`event-poll-admin-${poll.id}-edit`}>Bearbeiten</button>
                 {poll.status === "open" ? (
                   <button type="button" onClick={() => close(poll)} disabled={busy === poll.id} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-sm tls-type-label" data-testid={`event-poll-admin-${poll.id}-close`}>
@@ -316,6 +385,9 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setEditing("new")} disabled={!polls} className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="event-poll-new">
             <Plus className="w-4 h-4" aria-hidden="true" /> Neue Abstimmung
+          </button>
+          <button type="button" onClick={() => setEditing("live")} disabled={!polls} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="event-poll-new-live">
+            <Tv className="w-4 h-4" aria-hidden="true" /> Live-Abstimmung am Event-Abend
           </button>
           {plans.length >= 2 ? (
             <button type="button" onClick={() => setEditing("plans")} disabled={!polls} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="event-poll-new-plans">

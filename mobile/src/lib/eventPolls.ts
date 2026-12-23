@@ -29,6 +29,9 @@ export type EventPoll = {
   // Über die Pläne eines Standorts (#2636): der Standort und die abgesagten Pläne - durchgestrichen, nicht mehr wählbar.
   location_key?: string | null;
   cancelled_options?: CancelledOption[];
+  // Live-Abstimmung am Event-Abend (#1670): Art und Name der Art - sie wartet (`status: "waiting"`), bis die Leitung öffnet.
+  audience?: string | null;
+  audience_label?: string;
 };
 
 export type CancelledOption = { code: string; label: string; reason?: string | null };
@@ -71,6 +74,7 @@ export function pollsIntro(polls: EventPoll[]): string {
 /** Das Schild der Karte: offen, schon abgestimmt oder beendet. */
 export function pollChip(poll: EventPoll | null | undefined): { kind: "done" | "joined" | "soon"; label: string } {
   if (poll?.status === "closed") return { kind: "done", label: "Beendet" };
+  if (poll?.status === "waiting") return { kind: "soon", label: "Gleich offen" };
   const voted = (poll?.rights || []).some((right) => right?.state === "used");
   return voted ? { kind: "joined", label: "Abgestimmt" } : { kind: "soon", label: "Offen" };
 }
@@ -81,11 +85,13 @@ export function pollDeadlineText(poll: EventPoll | null | undefined, now = new D
     const end = poll.closed_at || poll.closes_at;
     return end ? `Beendet seit ${formatWhen(end, { now })}` : "Beendet";
   }
+  if (poll?.status === "waiting") return "Die Leitung öffnet sie gleich – dann hier abstimmen";
   return poll?.closes_at ? `Abstimmen bis ${formatWhen(poll.closes_at, { now })}` : "Offen, bis die Verwaltung sie beendet";
 }
 
 /** Was die Abstimmung erlaubt: eine oder mehrere Antworten, Ergebnis sofort oder später, Begleitpersonen. */
 export function pollRuleText(poll: EventPoll | null | undefined): string {
+  if (poll?.audience) return "Live-Abstimmung · Eine Stimme je Person · Stand live am TV";
   const max = Number(poll?.max_choices) || 1;
   const choices = max > 1 ? `Bis zu ${max} Antworten` : "Eine Antwort";
   const result = poll?.results_visibility === "after_close"
