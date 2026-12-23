@@ -34,6 +34,8 @@ import { colors, typeScale } from "../theme";
 import { gruppe as meinBereichGruppe } from "../lib/meinBereich";
 import { flushPendingNotification, navigationRef } from "./rootNavigation";
 import { flushPendingLink, listenForAppLinks } from "../lib/appLinks";
+import { useReduceMotion } from "../components/motion/useReduceMotion";
+import { stackTransition, tabTransition } from "./transitions";
 import type { AppStackParamList, DetailScreenName, MainTabName, MainTabParamList, RootStackParamList, TabRootParamList } from "./types";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -104,8 +106,9 @@ export function AppNavigator() {
 // Gast zuerst (#918): Die App startet ohne Konto. Anmelden und Registrieren liegen über den Tabs - nach der Anmeldung geht
 // es zurück, woher man kam (Turnier, Adventkalender, Profil ...).
 function RootScreens() {
+  const reduceMotion = useReduceMotion();
   return (
-    <RootStack.Navigator screenOptions={stackOptions} screenLayout={stackScreenLayout}>
+    <RootStack.Navigator screenOptions={{ ...stackOptions, ...stackTransition(reduceMotion) }} screenLayout={stackScreenLayout}>
       <RootStack.Screen name="Main" component={MainScreen} options={{ headerShown: false }} />
       <RootStack.Screen name="Login" component={LoginScreen} options={{ title: "Anmelden" }} />
       <RootStack.Screen name="Register" component={RegisterScreen} options={{ title: "Registrieren" }} />
@@ -133,9 +136,12 @@ function MainTabs() {
   const SeasonIcon = useSeasonTabIcon();
   // Die Zahl am Tab „Community“ (#1148) zählt ungelesene Chats.
   const unreadChats = useUnreadChats();
+  // Tabs gleiten statt zu springen (#1678); mit „Bewegung reduzieren“ sofort.
+  const reduceMotion = useReduceMotion();
   return (
     <Tabs.Navigator
       screenOptions={({ route }) => ({
+        ...tabTransition(reduceMotion),
         headerShown: false,
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.cyan,
@@ -300,8 +306,9 @@ function detailScreens() {
 /** Ein Tab-Stapel: seine Übersicht ohne Stapel-Kopf (die Übersicht zeigt ihre eigene Kopfzeile), darüber die Details. */
 function tabStack<R extends keyof TabRootParamList>(root: R) {
   function TabStack() {
+    const reduceMotion = useReduceMotion();
     return (
-      <AppStack.Navigator screenOptions={stackOptions} screenLayout={stackScreenLayout} initialRouteName={root}>
+      <AppStack.Navigator screenOptions={{ ...stackOptions, ...stackTransition(reduceMotion) }} screenLayout={stackScreenLayout} initialRouteName={root}>
         <AppStack.Screen name={root} component={TAB_ROOT_SCREENS[root]} options={{ headerShown: false }} />
         {detailScreens()}
       </AppStack.Navigator>
