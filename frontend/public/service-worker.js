@@ -131,6 +131,8 @@ self.addEventListener("fetch", (event) => {
 // Text, angezeigt über showNotification, nie als HTML. Geöffnet wird nur, was auf dieser Website liegt; sonst das Postfach.
 const PUSH_ICON = "/assets/brand/tls-favicon.png";
 const PUSH_FALLBACK_PATH = "/notifications";
+// Check-in direkt aus der Meldung (#1165): nur eine schlichte Turnier-Kennung - dieselbe Prüfung macht der Server.
+const CHECKIN_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 function pushText(value, limit) {
   return typeof value === "string" ? value.slice(0, limit) : "";
@@ -159,7 +161,13 @@ function readPush(event) {
   const actions = (Array.isArray(data.actions) ? data.actions : [])
     .filter((item) => item && typeof item.action === "string" && typeof item.title === "string" && typeof item.url === "string")
     .slice(0, 2)
-    .map((item) => ({ action: item.action.slice(0, 40), title: item.title.slice(0, 40), url: samePath(item.url) }));
+    .map((item) => ({
+      action: item.action.slice(0, 40),
+      title: item.title.slice(0, 40),
+      url: samePath(item.url),
+      checkin: typeof item.checkin === "string" && CHECKIN_ID.test(item.checkin) ? item.checkin : "",
+      done: pushText(item.done, 80),
+    }));
   return {
     title: pushText(data.title, 120) || "THE LION SQUAD - eSPORTS",
     options: {
@@ -168,7 +176,12 @@ function readPush(event) {
       badge: PUSH_ICON,
       tag: pushText(data.tag, 80) || undefined,
       lang: "de",
-      data: { url, actions: Object.fromEntries(actions.map((item) => [item.action, item.url])) },
+      data: {
+        url,
+        tag: pushText(data.tag, 80),
+        actions: Object.fromEntries(actions.map((item) => [item.action, item.url])),
+        checkins: Object.fromEntries(actions.filter((item) => item.checkin).map((item) => [item.action, { id: item.checkin, done: item.done }])),
+      },
       actions: actions.map(({ action, title }) => ({ action, title })),
     },
   };
@@ -197,9 +210,58 @@ async function openPath(path) {
   return clients.openWindow ? clients.openWindow(target) : undefined;
 }
 
+// Der CSRF-Schutz der Website (services/csrf.py) braucht den Wert aus dem Cookie - im Service Worker nur über cookieStore.
+async function csrfToken() {
+  try {
+    const cookie = self.cookieStore ? await self.cookieStore.get("csrf_token") : null;
+    return cookie && cookie.value ? decodeURIComponent(cookie.value) : "";
+  } catch {
+    return "";
+  }
+}
+
+async function errorDetail(response) {
+  try {
+    const body = await response.json();
+    return typeof body?.detail === "string" ? body.detail.slice(0, 180) : "";
+  } catch {
+    return "";
+  }
+}
+
+// „Jetzt einchecken“ (#1165): checkt ein, ohne die Seite zu öffnen, und ersetzt die Meldung durch „Eingecheckt ✓“. Bei
+// Fehler sagt die neue Meldung „Check-in nicht möglich – tippen für Details“; der Tipp öffnet die Turnierseite. Ohne
+// cookieStore (manche Browser) öffnet der Knopf wie bisher die Turnierseite mit „Jetzt einchecken“.
+async function checkinFromNotification(checkin, data, fallbackPath) {
+  const csrf = await csrfToken();
+  if (!csrf) return openPath(fallbackPath);
+  const tag = data.tag || undefined;
+  const base = { icon: PUSH_ICON, badge: PUSH_ICON, lang: "de", tag, data: { url: fallbackPath, actions: {}, checkins: {} } };
+  let response = null;
+  try {
+    response = await fetch(`/api/tournaments/${encodeURIComponent(checkin.id)}/checkin`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRF-Token": csrf },
+    });
+  } catch {
+    response = null;
+  }
+  if (response && response.ok) {
+    return self.registration.showNotification("Eingecheckt ✓", { ...base, body: checkin.done || "Du bist eingecheckt." });
+  }
+  const detail = response ? await errorDetail(response) : "Keine Verbindung.";
+  return self.registration.showNotification("Check-in nicht möglich – tippen für Details", { ...base, body: detail });
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const fromAction = event.action && data.actions ? data.actions[event.action] : "";
+  const checkin = event.action && data.checkins ? data.checkins[event.action] : null;
+  if (checkin && typeof checkin.id === "string" && CHECKIN_ID.test(checkin.id)) {
+    event.waitUntil(checkinFromNotification(checkin, data, samePath(fromAction || data.url)));
+    return;
+  }
   event.waitUntil(openPath(samePath(fromAction || data.url)));
 });
