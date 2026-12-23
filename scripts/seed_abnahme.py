@@ -596,6 +596,28 @@ async def inside_main() -> None:
             await admin.call("POST", f"/api/tournaments/{cup['id']}/status", json={"status": "live", "force": True})
             state["tournaments"][key] = cup["id"]
         state["hall_event"] = {"id": hall_event["id"], "slug": hall_event.get("slug")}
+
+        # Erinnerung am Tag vorher (#1676): ein Event morgen um 18:00 mit Packliste je Spiel und „Anfahrt und Parken“,
+        # ein Turnier daran, Spieler 1 bei Event und Turnier angemeldet. Den Lauf startet die Abnahme selbst
+        # (``services.event_day_before.send_day_before``) - die Mail landet nur in der Warteschlange.
+        tomorrow = now_utc() + timedelta(days=1)
+        packing_event = await admin.call("POST", "/api/events", json={
+            "name": f"Abnahme Packliste-LAN ({stamp})", "status": "registration_open", "visibility": "public", "has_registration": True,
+            "location": "Vereinsheim", "address": "Teststraße 1", "postal_code": "6020", "city": "Innsbruck",
+            "start_date": vienna_on(tomorrow, "18:00"), "door_time": vienna_on(tomorrow, "17:30"),
+            "end_date": vienna_on(tomorrow, "23:00"), "bring_along": ["Gute Laune"],
+            "day_before": {"enabled": True, "message": "Schön, dass du dabei bist!",
+                           "arrival": "Parken im Hof hinter dem Vereinsheim, Bus bis Haltestelle Sporthalle.",
+                           "packing": [{"game_id": game["id"], "items": ["Controller", "Headset"]}]}})
+        packing_cup = await tournament(admin, game, f"Abnahme Packliste-Cup ({stamp})", quarter(tomorrow), format="single_elim",
+                                       event_mode="local", max_participants=8, event_id=packing_event["id"])
+        await register(admin, packing_cup, users["players"][:1])
+        player = await Session.login(state["accounts"]["player"]["email"], False)
+        try:
+            await player.call("POST", f"/api/events/{packing_event['id']}/registrations", json={"companion_count": 0})
+        finally:
+            await player.close()
+        state["packing_event"] = {"id": packing_event["id"], "slug": packing_event.get("slug")}
     finally:
         await admin.close()
     slugs = {}
