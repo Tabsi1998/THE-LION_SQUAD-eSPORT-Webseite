@@ -30,6 +30,7 @@ import { When } from "@/components/tls/When";
 import { GamePlaque } from "@/components/tls/GamePlaque";
 import { headNameClass } from "@/lib/headName";
 import { Surface } from "@/components/tls/Karten";
+import { WeeklyTasks } from "@/components/tls/WeeklyTasks";
 
 // Das Dashboard ist die persönliche Startseite, wie die App-Startseite seit
 // #237 (#256): Kopf, offene Aktionen, nächste Termine, Jahreswertung,
@@ -386,6 +387,9 @@ export default function DashboardPage() {
             <DashboardNotifications />
           </div>
         </div>
+
+        {/* Wochen-Aufgaben (#1669): drei Aufgaben für Extra-XP im Löwen-Rang. */}
+        <div className="mt-8" data-testid="dashboard-weekly-tasks"><WeeklyTasks compact /></div>
 
         {/* Die Liste aller Gruppen (#2059) ist weg (#2753): sie steht in den Einstellungen - der Knopf oben führt hin. */}
         <div className="mt-8 grid sm:grid-cols-2 md:grid-cols-3 gap-4" data-testid="dashboard-tiles">

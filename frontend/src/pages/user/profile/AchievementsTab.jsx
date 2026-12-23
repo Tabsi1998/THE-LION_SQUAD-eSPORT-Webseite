@@ -9,6 +9,7 @@ import {
   AchievementFilters, AchievementLevelHeader, AchievementStatsRow, CategoryShowcase, MAX_PINS, NextUpPanel, PinnedPanel,
 } from "./AchievementPanels";
 import { SeasonFindsPanel } from "./SeasonFindsPanel";
+import { WeeklyTasks } from "@/components/tls/WeeklyTasks";
 
 // Reiter „Achievements“ (#619): Kopf (Level, Titel, Prestige, XP), Zahlen, „Als Nächstes“, Angeheftete,
 // Saison-Fundstücke (#678), Vitrinen je Kategorie, Filter (Status, Material) und darunter der Katalog mit
@@ -87,6 +88,9 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
           <RefreshCw className={`w-3.5 h-3.5 ${evaluatingAchievements ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
       </AchievementLevelHeader>
+
+      {/* Wochen-Aufgaben (#1669): Fortschritt und Extra-XP direkt unter dem Löwen-Rang. */}
+      <WeeklyTasks />
 
       {achData && (
         <div className={`flex items-center gap-2 tls-type-small px-4 py-2.5 border rounded-sm ${publicSwitch ? "border-honor/40 text-honor/90 bg-honor/5" : "border-white/10 text-white/50"}`} data-testid="achievement-visibility-note">
