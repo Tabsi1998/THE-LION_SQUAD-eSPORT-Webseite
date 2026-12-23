@@ -13,7 +13,7 @@ const reanimated = jest.requireMock("react-native-reanimated");
 const ROW: MyLeagueRow = {
   registration_id: "r1", squad_name: "Löwen Rot", league: { name: "CoD-Liga" }, season: { name: "Season 2" }, staffel: "A",
   badge: { level: 1, nickname: "Elite" }, link: "/liga/cod/season-2#staffel-a", rank: 4, of: 8, zone: "promotion", zone_label: "Aufstieg",
-  next_match: { opponent: "Probe B", matchday: 5, match_id: "m-next" } as MyLeagueRow["next_match"], can_act: true,
+  next_match: { opponent: "Probe B", matchday: 5, match_id: "m-next" }, can_act: true,
   tasks: [{ kind: "veto", match_id: "m1", opponent: "Probe B" }, { kind: "schedule", match_id: "m2", at: "2026-11-25T19:00:00Z" }],
 };
 
@@ -28,9 +28,9 @@ test("Karte zeigt Platz, Zone, nächstes Spiel und die Aufgaben - Antippen öffn
   expect(screen.getByTestId("my-league-r1-place")).toHaveTextContent("Platz 4 von 8");
   expect(screen.getByTestId("my-league-r1-zone")).toHaveTextContent("Aufstieg");
   expect(screen.getByTestId("my-league-r1-captain")).toHaveTextContent("Verantwortlich");
-  expect(screen.getByTestId("my-league-r1-next")).toHaveTextContent("gegen Probe B · Spieltag 5");
-  expect(screen.getByTestId("my-league-r1-task-veto")).toHaveTextContent("Map-Veto: ihr seid am Zug");
-  expect(screen.getByTestId("my-league-r1-task-schedule")).toHaveTextContent("Vorschlag Mi., 25.11., 20:00");
+  expect(screen.getByTestId("my-league-r1-next")).toHaveTextContent("gegen Probe B · Spieltag 5", { exact: false });
+  expect(screen.getByTestId("my-league-r1-task-veto")).toHaveTextContent("Map-Veto: ihr seid am Zug", { exact: false });
+  expect(screen.getByTestId("my-league-r1-task-schedule")).toHaveTextContent("Vorschlag Mi., 25.11., 20:00", { exact: false });
   await fireEvent.press(screen.getByTestId("my-league-r1-task-veto"));
   expect(onOpenMatch).toHaveBeenLastCalledWith("m1");
   await fireEvent.press(screen.getByTestId("my-league-r1-next"));

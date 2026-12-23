@@ -50,7 +50,7 @@ export function MyLeagueCard({ row, onOpenMatch, onOpenLeague }: {
   const place = currentPlace(row);
   const zone = row.zone && row.zone_label ? row.zone_label : "";
   const next = nextMatchText(row.next_match);
-  const nextId = (row.next_match as { match_id?: string | null } | null | undefined)?.match_id || null;
+  const nextId = row.next_match?.match_id || null;
   const tasks: MyLeagueTask[] = row.tasks || [];
   return (
     <Card style={styles.card} testID={id}>

@@ -6,7 +6,7 @@ import { viennaDateTime } from "./vienna";
 
 // ``name``: freier Name der Liga N (#2405), sonst „Liga N“.
 export type LeagueBadgeInfo = { level?: number | null; nickname?: string | null; name?: string | null; champion?: boolean };
-export type LeagueNextMatch = { opponent?: string | null; scheduled_at?: string | null; matchday?: number | null };
+export type LeagueNextMatch = { opponent?: string | null; scheduled_at?: string | null; matchday?: number | null; match_id?: string | null };
 export type LeagueCurrentRow = {
   registration_id: string;
   squad_name?: string | null;

@@ -47,7 +47,7 @@ export function MyNextMatchCard({ onOpen, onOpenMatch }: { onOpen: () => void; o
           testID="my-next-match"
         >
           <CrestBadge badge={next?.badge} size={34} />
-          <Text style={styles.line}>{line}</Text>
+          <Text style={styles.line} testID="my-next-match-line">{line}</Text>
           {matchId ? <Ionicons name="chevron-forward" size={16} color={roles.muted} /> : null}
         </Pressable>
       ) : <Muted testID="my-next-match-none">Noch kein Termin angesetzt.</Muted>}

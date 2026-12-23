@@ -63,7 +63,7 @@ test("Home: „Mein nächstes Spiel“ mit offenen Aufgaben und dem Weg zu „Me
   const onOpen = jest.fn();
   const onOpenMatch = jest.fn();
   await render(<MyNextMatchCard onOpen={onOpen} onOpenMatch={onOpenMatch} />);
-  expect(await screen.findByTestId("my-next-match")).toHaveTextContent("Löwen Rot · gegen Probe B · Mi., 25.11., 20:00");
+  expect(await screen.findByTestId("my-next-match-line")).toHaveTextContent("Löwen Rot · gegen Probe B · Mi., 25.11., 20:00");
   expect(screen.getByTestId("my-next-match-tasks")).toHaveTextContent("2 offene Aufgaben in deinen Ligen");
   await fireEvent.press(screen.getByTestId("my-next-match"));
   expect(onOpenMatch).toHaveBeenCalledWith("m2");

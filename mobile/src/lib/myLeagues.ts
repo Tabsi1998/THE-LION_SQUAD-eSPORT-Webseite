@@ -8,7 +8,6 @@ export type MyLeagueTaskKind = "veto" | "checkin" | "confirm" | "report" | "sche
 export type MyLeagueTask = { kind: MyLeagueTaskKind | string; match_id?: string | null; at?: string | null; opponent?: string | null; series?: boolean };
 export type MyLeagueRow = LeagueCurrentRow & { can_act?: boolean; tasks?: MyLeagueTask[] | null };
 export type MyNextMatch = LeagueNextMatch & {
-  match_id?: string | null;
   registration_id?: string | null;
   squad_name?: string | null;
   badge?: LeagueCurrentRow["badge"];
