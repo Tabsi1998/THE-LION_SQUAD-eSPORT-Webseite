@@ -1,6 +1,7 @@
 import type { CalendarItem, CalendarKind } from "./calendar";
 import { subscribeUrls } from "./calendar";
 import { asInstant, dayNoon, viennaDate, viennaDay, viennaTime } from "./vienna";
+import type { PlaqueGame } from "./gamePlaque";
 
 // „Mein Kalender“ (#1788): die eigenen Termine ohne Abo. Welche es sind, rechnet der Server an einer Stelle
 // (GET /api/calendar/me = dieselbe Liste wie der persönliche Feed); hier nur, wie sie gruppiert und beschriftet werden -
@@ -29,6 +30,8 @@ export type MyCalendarItem = {
   event_name?: string | null;
   mine?: boolean;
   own?: OwnState | null;
+  /** Spiel-Plakette (#1317): ein Turnier trägt sein Spiel (Name, Kürzel, Farbe). */
+  game?: PlaqueGame;
   /** Nach dem Zusammenfassen: die Tage eines Events. */
   parts?: MyCalendarItem[];
 };

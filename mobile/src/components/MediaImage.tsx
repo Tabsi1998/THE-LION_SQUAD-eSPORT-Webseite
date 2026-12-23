@@ -28,6 +28,7 @@ export function MediaImage({
   imageStyle,
   resizeMode = "cover",
   width,
+  onFailedChange,
 }: {
   uri?: string | null;
   fallback?: React.ReactNode;
@@ -36,6 +37,8 @@ export function MediaImage({
   resizeMode?: ImageResizeMode;
   /** Feste Fassung statt Messen - etwa wenn die Adresse schon eine Breite trägt. */
   width?: UploadWidth;
+  /** Meldet, ob das Bild nicht geladen hat und der Rückfall steht - damit die Karte nichts doppelt zeigt (#1317). */
+  onFailedChange?: (failed: boolean) => void;
 }) {
   const [layoutWidth, setLayoutWidth] = useState<number | null>(null);
   const chosen = width ?? (layoutWidth == null ? null : widthForLayout(layoutWidth));
@@ -45,6 +48,12 @@ export function MediaImage({
   useEffect(() => {
     setFailed(false);
   }, [sourceUrl]);
+
+  useEffect(() => {
+    onFailedChange?.(failed);
+    // Nur der Stand zählt; eine neue Rückruf-Funktion je Zeichnen meldet nichts neu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failed]);
 
   const onLayout = (event: LayoutChangeEvent) => {
     const measured = event.nativeEvent.layout.width;

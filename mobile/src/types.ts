@@ -144,8 +144,12 @@ export type Tournament = {
   // Spiel des Turniers - mit ihm gibt es einen Map-Pool (#1616).
   game_id?: string | null;
   game?: {
+    id?: string;
     name?: string;
     display_name?: string;
+    // Spiel-Plakette (#1317): Kürzel und Farbe (der Server löst die Farbe auf).
+    short_name?: string | null;
+    plaque_color?: string | null;
     logo_url?: string | null;
     cover_url?: string | null;
     slug?: string;

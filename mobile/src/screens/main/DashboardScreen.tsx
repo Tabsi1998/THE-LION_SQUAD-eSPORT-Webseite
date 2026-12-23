@@ -36,6 +36,7 @@ import { colors, radius, typeScale } from "../../theme";
 import type { ClubEvent, DashboardAction, LiveStream, Match, MobileDashboardData, NewsPost, Tournament } from "../../types";
 import { Button } from "../../components/Button";
 import { noteOwnMatches } from "../../seasons/matchPause";
+import { gameLabel } from "../../lib/gamePlaque";
 
 // Was das Dashboard zeigt: eigene Matches, Turniere, Events, News, Streams und die Glocke.
 const DASHBOARD_LIVE_RESOURCES = ["tournaments", "matches", "events", "news", "streams", "notifications", "teams", "f1"];
@@ -446,7 +447,9 @@ function tournamentToTimeline(tournament: Tournament): TimelineItem {
     phaseState: tournament.public_phase?.state,
     phaseLabel: tournament.public_phase?.label,
     detail: tournament.game?.display_name || tournament.game?.name || tournament.game_name || tournament.event?.name || tournament.format_label,
-    bannerUrl: tournament.banner_url || tournament.game?.cover_url || tournament.game?.logo_url,
+    // Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe statt einer Kopie des Covers.
+    bannerUrl: tournament.banner_url,
+    game: tournament.game ? { ...tournament.game, display_name: gameLabel(tournament.game, tournament.game_name) } : null,
     targetId: tournament.slug || tournament.id,
     registrationStatus: tournament.my_registration?.status,
     eventId: tournament.event?.id || tournament.event_id || null,
@@ -513,6 +516,7 @@ function TimelineCard({ item, onPress, perch }: { item: TimelineItem; onPress: (
       kind={item.kind}
       title={item.title}
       image={item.bannerUrl}
+      game={item.game}
       date={item.date}
       label={item.phaseLabel}
       status={item.status}

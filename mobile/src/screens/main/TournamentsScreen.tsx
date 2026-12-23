@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ContentCard } from "../../components/ContentCard";
+import { GamePlaque } from "../../components/GamePlaque";
 import { ListItemFadeIn, useListEntrance, type ListEntrance } from "../../components/FadeIn";
 import { EmptyState, SkeletonList } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
@@ -28,6 +29,7 @@ import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { TournamentStackParamList } from "../../navigation/types";
 import { colors, kindColors, radius } from "../../theme";
 import type { ClubEvent, F1Challenge, Tournament } from "../../types";
+import { gameLabel, type PlaqueGame } from "../../lib/gamePlaque";
 import { dayNoon, viennaDate, viennaDateTime, viennaDay, viennaTime } from "../../lib/vienna";
 import { useAuth } from "../../auth/AuthContext";
 import { isGuestUser } from "../../live";
@@ -43,7 +45,7 @@ type Scope = "all" | "club";
 type CalendarScope = "all" | "mine";
 // Ein Vereinstermin aus /calendar (#1190): Versammlung oder eigene Helferschicht - nur für Mitglieder, der Server entscheidet.
 type ClubCalendarItem = { id: string; kind: string; club_kind?: string; title: string; start: string; end?: string | null; mine?: boolean; path?: string | null; all_day?: boolean; day?: string | null; location?: string | null };
-type HubBase = { id: string; title: string; date?: string | null; endDate?: string | null; status?: string; phase?: string; image?: string | null; detail?: string; visibility?: string | null; own?: string | null };
+type HubBase = { id: string; title: string; date?: string | null; endDate?: string | null; status?: string; phase?: string; image?: string | null; game?: PlaqueGame; detail?: string; visibility?: string | null; own?: string | null };
 type HubItem =
   | (HubBase & { kind: "event"; raw: ClubEvent })
   | (HubBase & { kind: "tournament"; raw: Tournament })
@@ -83,7 +85,9 @@ function toHub(kind: GroupKind, raw: AnyDoc, own: string | null = null): HubItem
     const tournament = raw as Tournament;
     return {
       kind: "tournament", id: tournament.slug || tournament.id, title: tournament.title, date: tournament.start_date, endDate: tournament.end_date,
-      status: tournament.status, phase: tournament.public_phase?.label, image: tournament.banner_url || tournament.game?.cover_url || tournament.game?.logo_url, own, raw: tournament,
+      status: tournament.status, phase: tournament.public_phase?.label, image: tournament.banner_url, own, raw: tournament,
+      // Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe statt einer Kopie des Covers.
+      game: tournament.game ? { ...tournament.game, display_name: gameLabel(tournament.game, tournament.game_name) } : null,
       detail: [tournament.game?.display_name || tournament.game?.name || tournament.game_name, formatTournamentDisplay(tournament)].filter(Boolean).join(" · "),
     };
   }
@@ -513,7 +517,15 @@ function ChildRow({ item, row, onPress }: { item: HubItem; row: GroupRow<AnyDoc>
       testID={`event-child-${row.kind}-${row.item.id}`}
     >
       <Muted>{[when, play].filter(Boolean).join(" · ")}</Muted>
-      <Body style={styles.childTitle}>{item.title}</Body>
+      {/* Spiel-Plakette (#1317): welches Spiel, auf einen Blick - statt dreimal desselben Covers. */}
+      {item.game ? (
+        <View style={styles.childTitleRow}>
+          <GamePlaque game={item.game} size={24} decorative testID={`event-child-plaque-${row.item.id}`} />
+          <Body style={[styles.childTitle, styles.childTitleText]}>{item.title}</Body>
+        </View>
+      ) : (
+        <Body style={styles.childTitle}>{item.title}</Body>
+      )}
       {item.own ? <Muted style={styles.ownText} testID={`event-child-own-${row.item.id}`}>{item.own}</Muted> : null}
     </Pressable>
   );
@@ -525,6 +537,7 @@ function HubContentCard({ item, onPress, hint = null }: { item: HubItem; onPress
       kind={item.kind}
       title={item.title}
       image={item.image}
+      game={item.game}
       date={item.date}
       label={item.phase}
       status={item.status}
@@ -608,6 +621,14 @@ const styles = StyleSheet.create({
   },
   childTitle: {
     fontWeight: "800",
+  },
+  childTitleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  childTitleText: {
+    flex: 1,
   },
   entry: {
     gap: 6,
