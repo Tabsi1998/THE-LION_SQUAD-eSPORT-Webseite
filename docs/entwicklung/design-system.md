@@ -45,6 +45,19 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Nur `transform`, `opacity` und Text bewegen. 60 Zeilen bleiben flüssig: `CountUp` schreibt die Zwischenstände
   direkt in den Text, ohne React-Durchlauf je Bild.
 
+## Laden ohne Springen (#1679)
+
+- Beim Laden steht ein Skelett in der Form des Inhalts, nie ein Kreisel: `components/tls/Skeleton.jsx` (`SkeletonLines`,
+  `SkeletonCards`, `SkeletonList`, `SkeletonTable`, `SkeletonImage`, `SkeletonDetailPage`) bzw. `PublicLoadingState` für
+  ganze Seiten; in der App `SkeletonList`/`SkeletonCard` aus `components/ListState.tsx`.
+- Höhen sind reserviert: Bilder über ihr Seitenverhältnis (`SkeletonImage ratio=…`), ganze Seiten mit mindestens einer
+  Bildschirmhöhe.
+- Der Schimmer ist ein Band, das nur per `transform` wandert (`.tls-skeleton::after`, App: `translateX` auf dem nativen
+  Treiber). Der Inhalt blendet nur über die Deckkraft ein (`SkeletonReveal` bzw. `.tls-content-enter`, App: `FadeIn`).
+  Mit „Bewegung reduzieren“ fehlt der Schimmer, der Inhalt steht sofort da.
+- Fehler und Leerzustand sind eigene Ansichten (`LoadState`, App: `ErrorState`/`EmptyState`) – das Skelett heißt nur
+  „lädt noch“. Wächter: `components/tls/Skeleton.reveal.test.jsx`, `mobile/src/components/ListState.test.tsx`.
+
 ## Wischleisten (`tls-swipe`)
 
 Jede waagrechte Wischfläche trägt `tls-swipe` statt `overflow-x-auto` (Wächter: `styles/swipe.test.js`):

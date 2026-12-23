@@ -158,6 +158,31 @@ test("Platzhalter: mit „Bewegung reduzieren“ still", async () => {
   spy.mockRestore();
 });
 
+test("Platzhalter (#1679): mit „Bewegung reduzieren“ ohne Schimmer", async () => {
+  const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  await render(<SkeletonCard />);
+  await waitFor(() => expect(screen.getByTestId("skeleton-card").props["data-still"]).toBe("1"));
+  expect(screen.queryByTestId("skeleton-shimmer")).toBeNull();
+  spy.mockRestore();
+});
+
+test("Platzhalter (#1679): der Schimmer wandert nur per translateX, die Karte hält ihre Fläche fest", async () => {
+  const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+  await render(<SkeletonCard hasImage lines={2} />);
+  await waitFor(() => expect(screen.getByTestId("skeleton-card").props["data-still"]).toBe("0"));
+  const card = screen.getByTestId("skeleton-card");
+  await act(async () => {
+    card.props.onLayout({ nativeEvent: { layout: { width: 300, height: 220, x: 0, y: 0 } } });
+  });
+  const style = [screen.getByTestId("skeleton-shimmer").props.style].flat(3).reduce((all, part) => ({ ...all, ...part }), {});
+  expect(style.position).toBe("absolute");
+  expect(Object.keys(style.transform[0])).toEqual(["translateX"]);
+  // Die Karte selbst bewegt sich nicht und trägt keine Deckkraft-Animation mehr.
+  expect([card.props.style].flat(3).some((part) => part && "opacity" in part)).toBe(false);
+  expect([card.props.style].flat(3).some((part) => part && "transform" in part)).toBe(false);
+  spy.mockRestore();
+});
+
 test("410 mit neuer Adresse (#2025): Text aus dem Objekt, nur eine Referenz der eigenen Website als Ziel", () => {
   const moved = (detail: unknown) => {
     const error = new AxiosError("weg", "ERR_BAD_RESPONSE");
