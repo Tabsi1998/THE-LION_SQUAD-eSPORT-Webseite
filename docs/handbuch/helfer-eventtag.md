@@ -67,6 +67,10 @@ Stationen mit denselben Knöpfen. Nur die Stationen gibt es im Reiter **Statione
 > **Wenn** „Zeit prüfen“ kommt, **dann** die Zeit noch einmal am Simulator ansehen – erst danach **Trotzdem speichern**.
 > **Wenn** ein Fahrer alle Versuche gefahren hat, geht Eintragen nicht mehr. Das ist so gewollt.
 
+**In der LionsAPP:** Fast Lap öffnen → „Am Start / Als Nächstes“ mit **Starten** und **Nächster**, darunter
+**Zeit eintragen** mit Ziffernblock. Fahrer unter „Am Start“ antippen, Zeit tippen, **Eintragen & nächster Fahrer**.
+Gäste anlegen, in die Liste setzen, **Ungültig** und **Letzte korrigieren** gehen auf der Website.
+
 ---
 
 ## 4. Einlass: Vor-Ort-QR und Check-in
