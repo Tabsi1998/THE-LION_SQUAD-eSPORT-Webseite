@@ -169,6 +169,23 @@ test("ein Tipp auf einen Fall öffnet ihn in „Braucht Aufmerksamkeit“, Verzu
   expect(screen.getByTestId("lead-case-rm-m9")).toHaveStyle({ borderWidth: 2 });
 });
 
+test("Selbst-Check-in (#1654): beim Aufruf steht im Cockpit, wer per QR angetreten ist - ohne Option nichts", async () => {
+  const withAppeared = (queue: typeof QUEUE) => ({
+    ...queue,
+    stations: queue.stations.map((station) => (station.next?.state === "called" ? { ...station, next: { ...station.next, appeared_names: ["TurboTina"] } } : station)),
+  });
+  answer(LEAD, { ...withAppeared(QUEUE), self_checkin: true });
+  const view = await render(<TournamentLeadScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("live-appeared-pc2")).toHaveTextContent("Angetreten: TurboTina · es fehlen noch 1"));
+  expect(screen.queryByTestId("live-appeared-pc1")).toBeNull();
+  await view.unmount();
+
+  answer(LEAD, withAppeared(QUEUE));
+  await render(<TournamentLeadScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("live-next-pc2")).toBeTruthy());
+  expect(screen.queryByTestId("live-appeared-pc2")).toBeNull();
+});
+
 test("alles erledigt: „Alles im Plan“ statt der Liste", async () => {
   answer({ ...LEAD, attention: [] }, { ...QUEUE, stations: QUEUE.stations.map((station) => ({ ...station, next: station.next ? { ...station.next, delay_minutes: 0 } : null })) });
   await render(<TournamentLeadScreen navigation={navigation} route={route} />);

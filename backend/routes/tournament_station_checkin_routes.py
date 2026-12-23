@@ -21,7 +21,7 @@ from database import get_db
 from models import new_id, now_utc
 from routes.station_routes import _assign_match_to_station, _tournament_lock
 from routes.tournament_common import _ensure_tournament_unlocked, _resolve_tid
-from routes.tournament_live_routes import _own_station, _running, _station_context, _station_name
+from routes.tournament_live_routes import _check_station, _own_station, _running, _station_context, _station_name
 from routes.tournament_router import router
 from services import station_checkin
 from services.match_calls import CALL_OPEN_STATUSES
@@ -111,6 +111,15 @@ async def _view(db, tournament: dict, station: dict, match: dict | None, me: dic
     }
 
 
+def _may_start(station: dict, match: dict) -> bool:
+    """Dieselben Regeln wie „Starten“ der Leitung (``_check_station``) - verletzt, bleibt es beim Aufruf."""
+    try:
+        _check_station(station, match)
+    except HTTPException:
+        return False
+    return True
+
+
 async def _held_match(db, station: dict) -> dict | None:
     held = station.get("current_match_id")
     return await db.matches_v2.find_one({"id": held}, {"_id": 0}) if held else None
@@ -146,13 +155,16 @@ async def station_checkin_scan(tid: str, station_id: str, body: StationCheckin, 
             appeared = sorted(set(before) | set(mine))
             replay = set(mine) <= set(before)
             if not replay:
-                await db.matches_v2.update_one(
+                written = await db.matches_v2.update_one(
                     {"id": match["id"], "called_at": match["called_at"]},
                     {"$set": {"self_checkin": {"called_at": match["called_at"], "registration_ids": appeared,
                                                "updated_at": now_utc().isoformat()}}},
                 )
+                if not written.matched_count:
+                    # Der Aufruf hat sich inzwischen geändert - nichts zählen, nichts starten.
+                    raise HTTPException(status_code=409, detail=NOT_YOURS_DETAIL)
                 match = {**match, "self_checkin": {"called_at": match["called_at"], "registration_ids": appeared}}
-            if station_checkin.all_appeared(match, appeared) and station.get("status") != "broken":
+            if station_checkin.all_appeared(match, appeared) and _may_start(station, match):
                 await _assign_match_to_station(db, station, match, "matches_v2", start_now=True)
                 started = True
     if started or not replay:

@@ -45,6 +45,8 @@ test("Scan: einmal „angetreten“, Haken bei mir, dann startet das Spiel und d
   expect(screen.getByTestId("station-checkin-row-r2")).not.toHaveAttribute("data-appeared");
   expect(screen.getByTestId("station-checkin-station")).toHaveTextContent("Station 2 · Switch 2");
 
+  // Erst die Effekte laufen lassen (React plant sie über die nachgestellten Timer), dann den Takt abwarten.
+  await act(async () => { vi.advanceTimersByTime(0); });
   await act(async () => { vi.advanceTimersByTime(4500); });
   await waitFor(() => expect(screen.getByTestId("station-checkin-headline")).toHaveTextContent("läuft"));
   expect(apiMock.get).toHaveBeenCalledWith("/tournaments/herbst-cup/station-checkin/st-2", { params: { code: "abc" } });

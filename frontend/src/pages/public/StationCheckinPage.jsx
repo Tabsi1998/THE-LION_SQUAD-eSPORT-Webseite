@@ -67,9 +67,9 @@ export default function StationCheckinPage() {
                   {view.lineup.map((row) => (
                     <li key={`${row.registration_id}-${row.appeared ? "da" : "fehlt"}`} className="tls-checkin-row flex items-center gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2" data-appeared={row.appeared || undefined} data-testid={`station-checkin-row-${row.registration_id}`}>
                       {row.appeared ? (
-                        <Check className="tls-checkin-tick h-4 w-4 shrink-0 text-ok" aria-label="angetreten" />
+                        <Check className="tls-station-tick h-4 w-4 shrink-0 text-ok" aria-label="angetreten" />
                       ) : (
-                        <Clock className="h-4 w-4 shrink-0 text-white/40" aria-label="noch nicht da" />
+                        <Clock className="h-4 w-4 shrink-0 text-white/60" aria-label="noch nicht da" />
                       )}
                       <span className={`min-w-0 [overflow-wrap:anywhere] tls-type-small ${row.appeared ? "text-white" : "text-white/60"}`}>{row.name}{row.own ? " (du)" : ""}</span>
                     </li>

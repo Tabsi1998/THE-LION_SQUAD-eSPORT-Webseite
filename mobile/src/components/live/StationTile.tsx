@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 import {
   STATION_TONE_LABELS,
+  appearedLine,
   brokenOtherQuestion,
   busyText,
   calledLine,
@@ -81,11 +82,13 @@ function useLift(trigger: string, reduce: boolean) {
   return useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
 }
 
-export function StationTile({ station, index = 0, busy = false, canOperate = false, highlight = 0, offset = null, targets = [], callable = [], handlers, onLayout }: {
+export function StationTile({ station, index = 0, busy = false, canOperate = false, selfCheckin = false, highlight = 0, offset = null, targets = [], callable = [], handlers, onLayout }: {
   station: QueueStation;
   index?: number;
   busy?: boolean;
   canOperate?: boolean;
+  /** Selbst-Check-in an (#1654): beim Aufruf steht, wer schon per QR angetreten ist. */
+  selfCheckin?: boolean;
   /** Zählt die Sprünge hierher (Tipp auf „Verzug“) - jeder neue lässt die Kachel einmal aufleuchten. */
   highlight?: number;
   /** Abstand der Serveruhr (ms) aus der Antwort - die Uhr zählt danach. */
@@ -156,6 +159,12 @@ export function StationTile({ station, index = 0, busy = false, canOperate = fal
             {next.state === "called" ? <Ionicons name="notifications" size={13} color={roles.brand} /> : null}
             <Text style={[styles.line, next.state === "called" && styles.lineCalled]} maxFontSizeMultiplier={1.4} testID={`live-next-line-${station.id}`}>{next.state === "called" ? calledLine(next) : queueWhen(next)}</Text>
           </View>
+          {selfCheckin && next.state === "called" ? (
+            <View style={styles.lineRow} testID={`live-appeared-${station.id}`}>
+              <Ionicons name="checkmark" size={13} color={next.appeared_names?.length ? roles.ok : "rgba(255,255,255,0.5)"} />
+              <Text style={[styles.line, next.appeared_names?.length ? styles.lineOk : null]} maxFontSizeMultiplier={1.4}>{appearedLine(next)}</Text>
+            </View>
+          ) : null}
           {action?.kind === "waiting" ? <Text style={styles.quiet} testID={`live-waiting-${station.id}`}>{action.text}</Text> : null}
           {action?.kind === "hint" ? <Text style={styles.quiet}>{action.text}</Text> : null}
           {action?.kind === "start" ? (
@@ -296,6 +305,7 @@ const styles = StyleSheet.create({
   hintBox: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.15)", borderRadius: radius.sm, borderWidth: 1, color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 8, paddingHorizontal: 10, paddingVertical: 8 },
   line: { color: "rgba(255,255,255,0.6)", flexShrink: 1, fontSize: 12 },
   lineCalled: { color: roles.brand },
+  lineOk: { color: roles.ok },
   lineRow: { alignItems: "flex-start", columnGap: 6, flexDirection: "row", marginTop: 4 },
   name: { color: "#FFFFFF", flexShrink: 1, fontSize: 14, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   next: { backgroundColor: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.sm, borderWidth: 1, marginTop: 12, padding: 10 },

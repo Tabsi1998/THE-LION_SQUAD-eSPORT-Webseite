@@ -175,10 +175,10 @@
   from { opacity: 0.4; transform: translateY(calc(8px * var(--tls-motion-on))); }
   to { opacity: 1; transform: none; }
 }
-.tls-checkin-tick {
-  animation: tls-checkin-tick var(--tls-motion-slow) var(--tls-ease) both;
+.tls-station-tick {
+  animation: tls-station-tick var(--tls-motion-slow) var(--tls-ease) both;
 }
-@keyframes tls-checkin-tick {
+@keyframes tls-station-tick {
   from { opacity: 0; transform: scale(calc(1 - 0.4 * var(--tls-motion-on))); }
   to { opacity: 1; transform: none; }
 }

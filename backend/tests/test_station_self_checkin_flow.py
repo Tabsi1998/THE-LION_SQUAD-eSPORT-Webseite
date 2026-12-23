@@ -122,3 +122,51 @@ def test_only_on_site_and_only_when_switched_on():
              "slots": [{"registration_id": "r1"}, {"registration_id": "r2"}]}
     assert appeared_ids(match) == ["r1"] and not all_appeared(match, ["r1"]) and all_appeared(match, ["r1", "r2"])
     assert appeared_ids({**match, "called_at": "b"}) == []
+
+
+@pytest.mark.asyncio
+async def test_a_team_scan_counts_for_the_whole_team_and_only_the_lineup_may_scan(flow):
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    code = code_of(await station_path(flow, tournament, station))
+    team_reg, solo_reg = (slot["registration_id"] for slot in match["slots"])
+    mate = await flow.add_user(name="Aufgestellt")
+    # Team mit Aufstellung (#1192): nur die Aufgestellten treten an, die Person der Anmeldung hier nicht.
+    await flow.db.tournament_registrations.update_one(
+        {"id": team_reg}, {"$set": {"team_id": "team-1654", "lineup": [mate["id"]]}},
+    )
+    assert (await call(flow, tournament, station, match)).status_code == 200
+
+    flow.act_as(players[team_reg])
+    assert (await scan(flow, tournament, station, code)).status_code == 403, "nicht aufgestellt"
+    flow.act_as(mate)
+    done = await scan(flow, tournament, station, code)
+    assert done.status_code == 200, done.text
+    assert done.json()["started"] is False
+    stored = await flow.reload(match)
+    assert stored["self_checkin"]["registration_ids"] == [team_reg], "ein Scan setzt das ganze Team"
+
+    flow.act_as(players[solo_reg])
+    last = await scan(flow, tournament, station, code)
+    assert last.status_code == 200, last.text
+    assert last.json()["started"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_broken_station_keeps_the_call_even_when_everyone_is_there(flow):
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    code = code_of(await station_path(flow, tournament, station))
+    assert (await call(flow, tournament, station, match)).status_code == 200
+    first, second = (players[slot["registration_id"]] for slot in match["slots"])
+    flow.act_as(first)
+    assert (await scan(flow, tournament, station, code)).status_code == 200
+    await flow.db.stations.update_one({"id": station["id"]}, {"$set": {"status": "broken"}})
+    flow.act_as(second)
+    last = await scan(flow, tournament, station, code)
+    assert last.status_code == 200, last.text
+    assert last.json()["started"] is False and last.json()["state"] == "called"
+    stored = await flow.reload(match)
+    assert not stored.get("started_at") and len(stored["self_checkin"]["registration_ids"]) == 2
