@@ -12,14 +12,7 @@ import { isGuestUser, liveGuestUser } from "../live";
 import { dismissAllNotifications, getPushPermission, setPushAccount, unregisterPushToken } from "../notifications/PushService";
 import { forgetPushPromptAccounts, notePushUpgrade } from "../notifications/pushPrompt";
 import type { AuthResponse, User } from "../types";
-
-const ACCESS_KEY = "tls.mobile.accessToken";
-const REFRESH_KEY = "tls.mobile.refreshToken";
-const REMEMBER_KEY = "tls.mobile.rememberSession";
-// Das Konto der Sitzung (#942): damit die App offline mit der gemerkten Sitzung startet statt sich abzumelden.
-const USER_KEY = "tls.mobile.user";
-// Wann das Zugangs-Token ankam (Geräteuhr, #1519): seine Laufzeit zählt ab hier, nicht gegen die Uhr des Geräts.
-const RECEIVED_KEY = "tls.mobile.accessReceivedAt";
+import { ACCESS_KEY, RECEIVED_KEY, REFRESH_KEY, REMEMBER_KEY, USER_KEY } from "./sessionKeys";
 
 type RegisterPayload = {
   username: string;

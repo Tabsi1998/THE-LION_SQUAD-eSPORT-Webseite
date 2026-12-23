@@ -246,6 +246,21 @@ describe("Jetzt einchecken in der Browser-Meldung (#1165)", () => {
     expect(runtime.shown.at(-1).title).toBe("Check-in nicht möglich – tippen für Details");
   });
 
+  test("abgelaufene Anmeldung öffnet die Turnierseite statt einer englischen Meldung", async () => {
+    const runtime = pushWorker({ fetch: vi.fn(async () => reply(401, { detail: "Not authenticated" })), cookieStore: csrf });
+    const shown = await runtime.push(checkinPush);
+    await runtime.click(shown.options, "checkin");
+    expect(runtime.shown.at(-1).title).toBe("Check-in ist offen");
+    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup");
+  });
+
+  test("ohne Grund vom Server nennt die Meldung einen deutschen Hinweis", async () => {
+    const runtime = pushWorker({ fetch: vi.fn(async () => reply(500)), cookieStore: csrf });
+    const shown = await runtime.push(checkinPush);
+    await runtime.click(shown.options, "checkin");
+    expect(runtime.shown.at(-1).options.body).toBe("Bitte auf der Turnierseite nachsehen.");
+  });
+
   test("ohne cookieStore öffnet der Knopf die Turnierseite", async () => {
     const fetch = vi.fn();
     const runtime = pushWorker({ fetch });

@@ -18,7 +18,8 @@
 
 import { Platform } from "react-native";
 import Constants from "expo-constants";
-import { api } from "../lib/api";
+import { api, authBridgeConfigured } from "../lib/api";
+import { restoreStoredSessionInBackground } from "../auth/backgroundSession";
 import { sha256Hex } from "../lib/sha256";
 import type { UserNotification } from "../types";
 import { PUSH_CHANNELS, PUSH_CHANNEL_SET, RETIRED_CHANNEL_IDS } from "./channels";
@@ -99,12 +100,40 @@ export function configurePushNotifications() {
   void setupCheckinCategory(Notifications);
 }
 
-/** Der Tipp auf „Jetzt einchecken“ (#1165): checkt ein, statt etwas zu öffnen - nur fürs angemeldete Konto. */
+// Schon behandelte Tipps (#1165): kommt derselbe Tipp über die Hintergrund-Aufgabe und den Listener, zählt er einmal.
+const handledCheckins = new Set<string>();
+
+/** Checkt ein - nur fürs angemeldete Konto und je Meldung einmal. */
+async function checkinFromResponse(response: unknown): Promise<void> {
+  const identifier = (response as { notification?: { request?: { identifier?: unknown } } } | null)?.notification?.request?.identifier;
+  if (typeof identifier === "string" && identifier) {
+    if (handledCheckins.has(identifier)) return;
+    handledCheckins.add(identifier);
+  }
+  // Fürs falsche Konto (#1053) passiert nichts - weder Check-in noch Sprung.
+  if (notificationFromResponse(response)) await runCheckinAction(Notifications, response);
+}
+
+/** Der Tipp auf „Jetzt einchecken“ (#1165): checkt ein, statt etwas zu öffnen. */
 function handledAsCheckin(response: unknown): boolean {
   if (!checkinTournamentId(response)) return false;
-  // Fürs falsche Konto (#1053) passiert nichts - weder Check-in noch Sprung.
-  if (notificationFromResponse(response)) void runCheckinAction(Notifications, response);
+  void checkinFromResponse(response);
   return true;
+}
+
+/**
+ * „Jetzt einchecken“ im Hintergrund (#1165): Android startet bei geschlossener App nur diese Aufgabe (checkinTask.ts).
+ * Ist die App nicht gestartet, fehlt die Anmeldung - dann gilt die gemerkte Sitzung aus dem sicheren Speicher.
+ */
+export async function handleCheckinInBackground(payload: unknown): Promise<void> {
+  if (!Notifications || !checkinTournamentId(payload)) return;
+  if (!authBridgeConfigured()) setPushAccount(await restoreStoredSessionInBackground());
+  await checkinFromResponse(payload);
+}
+
+/** Nur für Tests: vergisst die schon behandelten Tipps. */
+export function resetHandledCheckinsForTests() {
+  handledCheckins.clear();
 }
 
 export function addPushNotificationResponseListener(onOpen: (item: UserNotification) => void) {

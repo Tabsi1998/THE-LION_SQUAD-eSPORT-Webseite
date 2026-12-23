@@ -250,7 +250,9 @@ async function checkinFromNotification(checkin, data, fallbackPath) {
   if (response && response.ok) {
     return self.registration.showNotification("Eingecheckt ✓", { ...base, body: checkin.done || "Du bist eingecheckt." });
   }
-  const detail = response ? await errorDetail(response) : "Keine Verbindung.";
+  // Abgelaufene Anmeldung: der Service Worker erneuert keine Sitzung - die Turnierseite tut das und zeigt „Jetzt einchecken“.
+  if (response && response.status === 401) return openPath(fallbackPath);
+  const detail = response ? (await errorDetail(response)) || "Bitte auf der Turnierseite nachsehen." : "Keine Verbindung.";
   return self.registration.showNotification("Check-in nicht möglich – tippen für Details", { ...base, body: detail });
 }
 
