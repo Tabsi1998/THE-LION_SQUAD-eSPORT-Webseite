@@ -29,6 +29,10 @@ import { idSegment } from "../../lib/apiIds";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { FriendsAtEventCard } from "../../components/FriendsAtEventCard";
 import { isGuestUser } from "../../live";
+import { FastLapKeypad, FastLapQueueCard } from "../../components/fastlap/FastLapOnSite";
+import { attemptLabel, canDriveAgain, driverFromRow, keypadInput, newlyOnTrack, rowsOnTrack, sameDriver, timePreview, type FastLapQueue, type FastLapQueueRow } from "../../lib/fastLapEvent";
+import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
+import { vibrateImpact } from "../../lib/vibration";
 
 type Props = {
   route: { params: { id: string } };
@@ -40,7 +44,8 @@ type Props = {
 
 type FastLapPage = { challenge: F1Challenge; trackId: string | null; leaderboard: F1LeaderboardPayload | null };
 // Treffer der Personensuche (#1584): Kennung, Name, Bild, eine Zeile Zusammenhang - keine Kontoliste mehr.
-type DriverHit = { id: string; name: string; avatar_url?: string | null; context?: string; is_club_member?: boolean };
+// Aus der Liste „Am Start“ (#1637) kann es auch ein Gast ohne Konto sein (`kind: "guest"`).
+type DriverHit = { id: string; name: string; avatar_url?: string | null; context?: string; is_club_member?: boolean; kind?: "user" | "guest" };
 // Nach „Ergebnisse veröffentlicht“ (#1584) ändert nur die Turnierleitung Zeiten - mit Begründung, auf der Website.
 const LOCKED_STATUSES = new Set(["results_published", "archived"]);
 const SEARCH_DELAY_MS = 250;
@@ -85,6 +90,12 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
   const [scoreScope, setScoreScope] = useState<"official" | "club_reference">("official");
   const [invalidLap, setInvalidLap] = useState(false);
   const [savingTime, setSavingTime] = useState(false);
+  // Vor Ort (#1637): „Am Start / Als Nächstes“ wie auf der Website (GET /f1/challenges/<id>/queue) - alle sehen die Liste,
+  // die Leitung startet und holt den Nächsten. Ältere Server ohne Liste: nichts.
+  const [queue, setQueue] = useState<FastLapQueue | null>(null);
+  const [queueBusy, setQueueBusy] = useState(false);
+  const [lifted, setLifted] = useState<string[]>([]);
+  const seenOnTrack = useRef<string[] | null>(null);
 
   const tracks = challenge?.tracks || [];
   const activeTrackId = selectedTrackId || tracks[0]?.id || null;
@@ -107,6 +118,63 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
   const forceReference = Boolean(challenge?.block_club_member_results && selectedUser?.is_club_member);
   const canEnterTimes = Boolean(challenge?.can_manage_times) && !LOCKED_STATUSES.has(String(challenge?.status || ""));
   const challengeId = challenge?.id || "";
+
+  const loadQueue = useCallback(async () => {
+    if (!challengeId) return;
+    try {
+      const { data } = await api.get<FastLapQueue>(`/f1/challenges/${idSegment(challengeId)}/queue`, { params: activeTrackId ? { track_id: activeTrackId } : {} });
+      setQueue(data && typeof data === "object" && !Array.isArray(data) ? data : null);
+    } catch {
+      // Die Liste ist eine Zugabe - scheitert sie, bleibt der letzte Stand.
+    }
+  }, [activeTrackId, challengeId]);
+  useEffect(() => {
+    seenOnTrack.current = null;
+    setQueue(null);
+    void loadQueue();
+  }, [loadQueue]);
+  useLiveRefresh(loadQueue, ["f1", "fastlap"], { enabled: Boolean(challengeId), fallbackMs: 15000 });
+  const onTrack = useMemo(() => rowsOnTrack(queue?.on_track, activeTrackId), [activeTrackId, queue]);
+  const waiting = useMemo(() => rowsOnTrack(queue?.next, activeTrackId), [activeTrackId, queue]);
+  // Wer neu am Start ist, hebt sich einmal (#1637) - beim Öffnen nicht.
+  useEffect(() => {
+    if (!queue) return;
+    setLifted(newlyOnTrack(seenOnTrack.current, onTrack));
+    seenOnTrack.current = onTrack.map((row) => row.id);
+  }, [onTrack, queue]);
+  const queueRow = onTrack.find((row) => sameDriver(row, selectedUser ? { id: selectedUser.id, name: selectedUser.name, kind: selectedUser.kind || "user" } : null)) || null;
+  const used = queueRow?.attempts_used ?? null;
+  const maxAttempts = queue?.max_attempts ?? leaderboard?.max_attempts ?? null;
+  const attemptsLeft = used === null || canDriveAgain(used, maxAttempts);
+  const preview = timePreview(timeInput);
+
+  const pickRow = useCallback((row: FastLapQueueRow | null | undefined) => {
+    const driver = driverFromRow(row);
+    setSelectedUser(driver ? { id: driver.id, name: driver.name, kind: driver.kind, context: row?.station || undefined } : null);
+  }, []);
+
+  // Aufruf vom Handy (#1637): ein leichter Stoß, dann die Liste neu - wer an den Start geht, ist in der Schnelleingabe gewählt.
+  const queueAction = useCallback(async (path: string, body: Record<string, unknown>, failure: string) => {
+    setQueueBusy(true);
+    try {
+      const { data } = await api.post<FastLapQueueRow | null>(path, body);
+      vibrateImpact();
+      if (data && typeof data === "object" && "id" in data) pickRow(data);
+      await loadQueue();
+      return true;
+    } catch (err) {
+      Alert.alert("Liste", errorMessage(err, failure));
+      return false;
+    } finally {
+      setQueueBusy(false);
+    }
+  }, [loadQueue, pickRow]);
+  const nextDriver = useCallback((row: FastLapQueueRow | null) => queueAction(
+    `/f1/challenges/${idSegment(challengeId)}/queue/next`,
+    { done_id: row?.id || null, station: row?.station || null, track_id: row?.track_id || activeTrackId || null },
+    "Der nächste Fahrer ließ sich nicht holen.",
+  ), [activeTrackId, challengeId, queueAction]);
+  const startRow = useCallback((row: FastLapQueueRow) => queueAction(`/f1/queue/${idSegment(row.id)}/start`, { station: row.station || null }, "Ließ sich nicht starten."), [queueAction]);
 
   // Personensuche (#1584): erst ab einem Zeichen, kurz gewartet; scheitert sie, sagt die Karte es.
   useEffect(() => {
@@ -133,7 +201,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [canEnterTimes, challengeId, managerSearch]);
 
-  const saveManagedTime = useCallback(async (timeMs: number, confirmImplausible: boolean) => {
+  const saveManagedTime = useCallback(async (timeMs: number, confirmImplausible: boolean, next = false) => {
     if (!challenge || !activeTrackId || !selectedUserId) return;
     const penalty = Number(String(penaltyInput || "0").replace(",", ".")) || 0;
     const note = adminNote.trim();
@@ -141,7 +209,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
     setError("");
     try {
       await api.post(`/f1/challenges/${challenge.id}/times`, {
-        user_id: selectedUserId,
+        ...(selectedUser?.kind === "guest" ? { guest_id: selectedUserId } : { user_id: selectedUserId }),
         track_id: activeTrackId,
         time_ms: timeMs,
         penalty_seconds: penalty,
@@ -157,14 +225,21 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
       setAdminNote("");
       setInvalidLap(false);
       await load(activeTrackId);
+      // „Eintragen & nächster Fahrer“ (#1637): wer fertig ist, verlässt die Liste, der Nächste geht an dieselbe Station.
+      if (next) {
+        setSelectedUser(null);
+        await nextDriver(queueRow);
+      } else {
+        void loadQueue();
+      }
     } catch (err) {
       setError(errorMessage(err, "Zeit konnte nicht gespeichert werden."));
     } finally {
       setSavingTime(false);
     }
-  }, [activeTrackId, adminNote, challenge, forceReference, invalidLap, load, penaltyInput, proofUrl, scoreScope, selectedUserId]);
+  }, [activeTrackId, adminNote, challenge, forceReference, invalidLap, load, loadQueue, nextDriver, penaltyInput, proofUrl, queueRow, scoreScope, selectedUser?.kind, selectedUserId]);
 
-  const submitManagedTime = useCallback(() => {
+  const submitManagedTime = useCallback((next = false) => {
     if (!canEnterTimes || !activeTrackId || !selectedUserId || savingTime) return;
     // Ein Parser für Website, App und Server (#1584): „90“ sind 90 Sekunden, Komma geht wie Punkt.
     const timeMs = parseLapTime(timeInput);
@@ -181,11 +256,11 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
     if (question) {
       Alert.alert("Zeit prüfen", question, [
         { text: "Abbrechen", style: "cancel" },
-        { text: "Trotzdem speichern", onPress: () => { void saveManagedTime(timeMs, true); } },
+        { text: "Trotzdem speichern", onPress: () => { void saveManagedTime(timeMs, true, next); } },
       ]);
       return;
     }
-    void saveManagedTime(timeMs, false);
+    void saveManagedTime(timeMs, false, next);
   }, [activeTrack, activeTrackId, adminNote, canEnterTimes, invalidLap, penaltyInput, saveManagedTime, savingTime, selectedUserId, timeInput]);
 
   if (!challenge && loading) {
@@ -356,6 +431,18 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
           </Card>
         ) : null}
 
+        <FastLapQueueCard
+          queue={queue}
+          onTrack={onTrack}
+          waiting={waiting}
+          canLead={canEnterTimes && Boolean(queue)}
+          busy={queueBusy || savingTime}
+          lifted={lifted}
+          onFirst={() => { void nextDriver(null); }}
+          onNext={(row) => { void nextDriver(row); }}
+          onStart={(row) => { void startRow(row); }}
+        />
+
         {canEnterTimes ? (
           <Card style={styles.managerCard}>
             <Heading>Zeit eintragen</Heading>
@@ -369,6 +456,15 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
               style={styles.input}
               testID="fastlap-driver-search"
             />
+            {/* Am Start (#1637): ein Tipp wählt den Fahrer - wie die Knöpfe über der Schnelleingabe im Web. */}
+            {onTrack.some((row) => driverFromRow(row)) ? (
+              <View style={styles.metaRow} testID="fastlap-quick-ontrack">
+                {onTrack.filter((row) => driverFromRow(row)).map((row) => (
+                  <TogglePill key={row.id} label={`${row.display_name || "Fahrer"}${row.station ? ` · ${row.station}` : ""}`} active={selectedUserId === driverFromRow(row)?.id} onPress={() => pickRow(row)} />
+                ))}
+              </View>
+            ) : null}
+            {selectedUser && queueRow ? <Muted style={attemptsLeft ? styles.brandText : styles.warning} testID="fastlap-quick-attempt">{attemptLabel(used, maxAttempts)}</Muted> : null}
             <View style={styles.userGrid}>
               {(selectedUser && !driverHits.some((hit) => hit.id === selectedUser.id) ? [selectedUser, ...driverHits] : driverHits).map((candidate) => (
                 <Pressable
@@ -385,7 +481,10 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
               ))}
             </View>
             <View style={styles.inputGrid}>
-              <TextInput value={timeInput} onChangeText={setTimeInput} placeholder="Zeit z.B. 1:24,587" placeholderTextColor={colors.muted} style={styles.input} keyboardType="numbers-and-punctuation" testID="fastlap-time-input" />
+              <TextInput value={timeInput} onChangeText={setTimeInput} placeholder="Zeit z.B. 1:24,587" placeholderTextColor={colors.muted} style={[styles.input, styles.timeInput]} keyboardType="numbers-and-punctuation" testID="fastlap-time-input" />
+              <Muted style={[styles.preview, preview.text && !preview.ok ? styles.warning : null]} accessibilityLiveRegion="polite" testID="fastlap-time-preview">{preview.ok ? `= ${preview.text}` : preview.text || " "}</Muted>
+              {/* Großer Ziffernblock (#1637) wie die Schnelleingabe der Website - die Tastatur des Handys geht weiter. */}
+              <FastLapKeypad onKey={(key) => setTimeInput((current) => keypadInput(current, key))} disabled={savingTime} />
               <TextInput value={penaltyInput} onChangeText={setPenaltyInput} placeholder="Strafe Sekunden" placeholderTextColor={colors.muted} style={styles.input} keyboardType="numeric" />
             </View>
             <TextInput value={proofUrl} onChangeText={setProofUrl} placeholder="Proof URL optional" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="none" />
@@ -396,7 +495,10 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
               <TogglePill label="Disqualifiziert" active={invalidLap} tone="danger" onPress={() => setInvalidLap((current) => !current)} />
             </View>
             {forceReference ? <Muted style={styles.warning}>Vereinsmitglied: laut Challenge-Regel nur als Referenzzeit.</Muted> : null}
-            <Button label={savingTime ? "Speichert ..." : "Zeit speichern"} arrow={false} disabled={!selectedUserId || !timeInput.trim()} busy={savingTime} onPress={submitManagedTime} />
+            <Button label={savingTime ? "Speichert ..." : "Zeit speichern"} arrow={false} disabled={!selectedUserId || !timeInput.trim() || !attemptsLeft} busy={savingTime} onPress={() => submitManagedTime(false)} />
+            {onTrack.length || waiting.length ? (
+              <Button label="Eintragen & nächster Fahrer" variant="secondary" arrow={false} icon="play-skip-forward-outline" disabled={!selectedUserId || !timeInput.trim() || !attemptsLeft || queueBusy} busy={savingTime} onPress={() => submitManagedTime(true)} testID="fastlap-save-next" />
+            ) : null}
           </Card>
         ) : null}
 
@@ -421,7 +523,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
           <Heading>Leaderboard</Heading>
           {error ? <Muted style={styles.error}>{error}</Muted> : null}
           {leaderboard?.entries?.length ? (
-            leaderboard.entries.map((entry, index) => <EntryRow key={rowKeys[index]} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} own={isOwnEntry(entry, user?.id)} />)
+            leaderboard.entries.map((entry, index) => <EntryRow key={`${activeTrackId || ""}:${rowKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} own={isOwnEntry(entry, user?.id)} />)
           ) : (
             <EmptyState title="Noch keine Zeiten" detail="Sobald Zeiten eingetragen sind, stehen sie hier pro Strecke." />
           )}
@@ -430,7 +532,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
         {leaderboard?.club_reference_entries?.length ? (
           <View style={styles.section}>
             <Heading>Vereins-Referenzzeiten</Heading>
-            {leaderboard.club_reference_entries.map((entry, index) => <EntryRow key={`ref-${refKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} reference />)}
+            {leaderboard.club_reference_entries.map((entry, index) => <EntryRow key={`ref-${activeTrackId || ""}:${refKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} reference />)}
           </View>
         ) : null}
       </ScrollView>
@@ -449,6 +551,8 @@ function EntryRow({ entry, maxAttempts, index = 0, playKey = "", reference = fal
   return (
     <Card style={[styles.entry, reference && styles.referenceEntry]} testID={own ? `fastlap-entry-you-${entry.rank ?? index}` : undefined}>
       {own ? <YouFill radius={radius.lg} /> : null}
+      {/* Neue Zeit (#1637): die Zeile leuchtet einmal auf, wenn sich ihre Zeit beim Nachladen ändert - nicht beim Öffnen. */}
+      <Glow trigger={entry.time_str} radius={radius.lg} testID={`fastlap-entry-glow-${entry.participant_id || entry.user_id || index}`} />
       <View style={styles.rankBox}>
         {Number(entry.rank || 0) <= 3 && entry.rank ? (
           <Ionicons name="medal-outline" color={colors.gold} size={20} />
@@ -709,6 +813,20 @@ const styles = StyleSheet.create({
   },
   inputGrid: {
     gap: 10,
+  },
+  timeInput: {
+    ...numeric,
+    fontSize: 26,
+    fontWeight: "800",
+    minHeight: 58,
+    textAlign: "center",
+  },
+  preview: {
+    ...numeric,
+    textAlign: "center",
+  },
+  brandText: {
+    color: colors.cyan,
   },
   managerCard: {
     gap: 10,
