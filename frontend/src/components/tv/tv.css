@@ -2116,3 +2116,76 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
 .tv-main:has(> .tv-duty__page) { position: relative; }
 .tv-screen[data-tv-contrast="1"] .tv-duty__label,
 .tv-screen[data-tv-contrast="1"] .tv-duty__time { color: var(--tv-text); }
+
+/* ---------------------------------------------------------------- Live-Abstimmung (#1670)
+   Ruhig-edel: Jede Reihe steht absolut und rückt über translateY an ihren Platz (--tv-vote-rank) - bei einem Führungswechsel
+   gleitet sie. Der Balken wächst über scaleX (--tv-vote-share). Der Gewinner bekommt einmal einen goldenen Schein (nur
+   opacity). Nur transform und opacity; „Bewegung reduzieren“ stellt es oben an einer Stelle ab. */
+.tv-vote { display: flex; flex-direction: column; gap: calc(var(--tv-u) * 1.5); }
+.tv-vote__status { color: var(--tv-muted); }
+.tv-vote__list {
+  --tv-vote-step: calc(var(--tv-u) * 6.5);
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: calc(var(--tv-vote-count, 1) * var(--tv-vote-step));
+}
+.tv-vote__row {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--tv-vote-step) - var(--tv-u));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: calc(var(--tv-u) * 1.5);
+  padding: 0 calc(var(--tv-u) * 1.5);
+  border-radius: calc(var(--tv-u) * 0.4);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.04);
+  transform: translateY(calc(var(--tv-vote-rank, 0) * var(--tv-vote-step)));
+  transition: transform var(--tls-motion-slow) var(--tls-ease);
+}
+.tv-vote__bar {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--tls-brand-rgb) / 0.35);
+  transform-origin: left center;
+  transform: scaleX(var(--tv-vote-share, 0));
+  transition: transform calc(var(--tls-motion-slow) * 2) var(--tls-ease);
+}
+.tv-vote__label, .tv-vote__count, .tv-vote__percent { position: relative; min-width: 0; }
+.tv-vote__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-vote__count { font-variant-numeric: tabular-nums; font-weight: 800; }
+.tv-vote__row--winner .tv-vote__bar { background: rgb(var(--tls-honor-rgb) / 0.4); }
+.tv-vote__row--winner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: calc(var(--tv-u) * 0.2) solid var(--tls-honor);
+  border-radius: inherit;
+  box-shadow: 0 0 calc(var(--tv-u) * 2) rgb(var(--tls-honor-rgb) / 0.55);
+  opacity: 0.6;
+  animation: tv-vote-gold calc(var(--tls-motion-slow) * 4) var(--tls-ease) both;
+}
+@keyframes tv-vote-gold {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+.tv-vote__winner {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--tv-u) * 1.5);
+  color: var(--tls-honor);
+  animation: tv-vote-winner var(--tls-motion-slow) var(--tls-ease) both;
+}
+@keyframes tv-vote-winner {
+  from { opacity: 0; transform: translateY(calc(var(--tv-u) * 1 * var(--tls-motion-on, 1))); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-vote__row, .tv-vote__bar { transition: none; }
+  .tv-vote__row--winner::after, .tv-vote__winner { animation: none; }
+}

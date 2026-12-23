@@ -1,4 +1,5 @@
-"""Hallen-Tafel und Aufruf-Tafel eines Events mit Anzeige-Schlüssel (#1822), dazu der TV „Wer ist gerade wo“ des Dienstplans (#2635).
+"""Hallen-Tafel und Aufruf-Tafel eines Events mit Anzeige-Schlüssel (#1822), dazu der TV „Wer ist gerade wo“ des Dienstplans (#2635)
+und der TV der Live-Abstimmung (#1670).
 
 Am Event läuft der TV ohne Anmeldung. Ohne Schlüssel zeigen die Tafeln, was öffentlich ist (Event-Seite, Baum je
 Turnier) - ein Turnier „Nur Mitglieder“ fehlt dort. Mit einem Event-Schlüssel aus TV & Beamer holt die Tafel hier in
@@ -169,3 +170,27 @@ async def get_event_duty_display(slug_or_id: str, request: Request, key: str | N
     if view is None:
         raise HTTPException(status_code=404, detail=duty_tv.TV_OFF)
     return view
+
+
+@router.get("/{slug_or_id}/display/abstimmung")
+async def get_event_vote_display(slug_or_id: str, request: Request, key: str | None = None):
+    """TV der Live-Abstimmung am Event-Abend (#1670): die laufende Abstimmung mit Balken, danach der Gewinner.
+
+    Nur mit dem Anzeige-Schlüssel des Events - wie die Tafeln oben, sonst 403. Nur Zahlen je Antwort, nie wer wie gestimmt hat.
+    """
+    from services import event_audience_tv
+
+    await enforce_rate_limit(request, "tv_event_vote_address", RATE_LIMIT, RATE_WINDOW_SECONDS, subject=get_client_ip(request),
+                             message=RATE_MESSAGE)
+    if key:
+        await enforce_rate_limit(request, "tv_event_vote_key", RATE_LIMIT, RATE_WINDOW_SECONDS, subject=_key_subject(key),
+                                 message=RATE_MESSAGE)
+    db = get_db()
+    event, _ = await find_by_slug_or_history(db.events, slug_or_id, {"_id": 0})
+    link = await validate_access_link(db, key, "event", event["id"], None, DISPLAY_GRANT) if event and key else None
+    if not link or not event_on_tv(event):
+        raise HTTPException(status_code=403, detail=KEY_INVALID)
+    if key_expired(event, now_utc()):
+        raise HTTPException(status_code=403, detail=KEY_EXPIRED)
+    await touch_access_link(db, link)
+    return await event_audience_tv.tv_view(db, event)

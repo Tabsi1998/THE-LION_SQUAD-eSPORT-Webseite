@@ -171,7 +171,35 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
     after = await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
     if written.modified_count and after.get("location_key"):
         await _decide_site(db, event["id"], after)
+    if written.modified_count and after.get("audience"):
+        await _reward_winner(after)
     return after
+
+
+def audience_winner(poll: dict) -> str | None:
+    """Live-Abstimmung (#1670): das Konto hinter der siegreichen Antwort - nur bei einer klaren Mehrheit, nie bei
+    Gleichstand oder ohne Stimmen."""
+    final = poll.get("final_result") or {}
+    if not poll.get("audience") or final.get("outcome") != "winner":
+        return None
+    for option in poll.get("options") or []:
+        if isinstance(option, dict) and option.get("code") == final.get("winner") and not option.get("cancelled"):
+            return option.get("user_id") or None
+    return None
+
+
+async def _reward_winner(poll: dict) -> None:
+    """Das Abzeichen „Vom Publikum gewählt“: die Auswertung der siegreichen Person anstoßen (Zähler ``audience_votes_won``).
+    Ein Fehler hier hält das Einfrieren nicht auf - der nächtliche Abgleich holt es nach."""
+    winner = audience_winner(poll)
+    if not winner:
+        return
+    try:
+        from services.achievement_queue import request_evaluation
+
+        await request_evaluation([winner], "event_audience_vote", sources={"event"})
+    except Exception:
+        logger.warning("Abstimmung %s: Abzeichen nicht angestoßen", log_safe(poll.get("id")), exc_info=True)
 
 
 async def _decide_site(db, event_id: str, poll: dict) -> None:

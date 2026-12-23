@@ -1,5 +1,5 @@
 import {
-  chosenOf, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro, sharePercent, toggleChoice,
+  chosenOf, hasLivePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro, sharePercent, toggleChoice,
   type EventPoll,
 } from "./eventPolls";
 
@@ -62,4 +62,20 @@ test("Weg zur Anmeldung: ohne Konto, oder als Begleitung ohne Konto - nicht auf 
   expect(pollNeedsSignIn({ ...base, reason: "companion_needs_account" }, false)).toBe(true);
   expect(pollNeedsSignIn({ ...base, reason: "companion_needs_account" }, true)).toBe(false);
   expect(pollNeedsSignIn({ ...base, reason: "waitlist" }, true)).toBe(false);
+});
+
+test("Live-Abstimmung (#1670): wartet auf die Leitung, eine Stimme je Person - dieselben Wörter wie im Web", () => {
+  const live = { id: "l1", question: "Publikumsliebling", options: [], rights: [], audience: "crowd_favourite", status: "waiting" };
+  expect(pollChip(live)).toEqual({ kind: "soon", label: "Gleich offen" });
+  expect(pollDeadlineText(live)).toBe("Die Leitung öffnet sie gleich – dann hier abstimmen");
+  expect(pollRuleText(live)).toBe("Live-Abstimmung · Eine Stimme je Person · Stand live am TV");
+  expect(pollRuleText({ ...live, audience: null, max_choices: 1 })).toBe("Eine Antwort · Ergebnis sofort sichtbar");
+});
+
+test("Live-Abstimmung (#1670): nachladen, solange sie wartet oder läuft - nicht danach und nicht bei normalen", () => {
+  expect(hasLivePoll([{ ...base, audience: "game_of_night", status: "waiting" }])).toBe(true);
+  expect(hasLivePoll([{ ...base, audience: "game_of_night", status: "open" }])).toBe(true);
+  expect(hasLivePoll([{ ...base, audience: "game_of_night", status: "closed" }])).toBe(false);
+  expect(hasLivePoll([base, null])).toBe(false);
+  expect(hasLivePoll(undefined)).toBe(false);
 });

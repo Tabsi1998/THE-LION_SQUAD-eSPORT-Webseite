@@ -28,6 +28,15 @@ Event, stimmt aber nicht ab. Ein Konto stimmt je Event genau einmal: als Angemel
 als Liste ``rights`` wie bei den Versammlungen; eine Person hat bei einem Event höchstens eines. Eine Begleitung zählt,
 solange ihre Anmeldung zählt und sie darin steht - dieselbe Regel wie für die anmeldende Person selbst.
 
+**Live-Abstimmung am Event-Abend (#1670)**
+
+``audience`` macht eine Abstimmung zur Publikumsabstimmung: Spiel des Abends, Publikumsliebling oder Beste Aktion. Sie
+beginnt im Stand ``waiting`` und nimmt erst Stimmen an, wenn die Leitung sie öffnet (``opened_at``); beendet wird sie wie
+jede andere. Je Person genau eine Antwort, das Ergebnis ist immer live (der TV zeigt die Balken,
+``services/event_audience_tv.py``). Eine Antwort kann eine Person nennen (``user_id``) - gewinnt sie, bekommt diese
+Person beim Einfrieren das Abzeichen „Vom Publikum gewählt“ (Zähler ``audience_votes_won``). Öffentlich steht die
+Kennung nirgends, nur die Verwaltung sieht sie.
+
 **Geheim**
 
 Wer wie gestimmt hat, steht nirgends offen. Die Person sieht ihre eigene Stimme, die Verwaltung nur Zahlen. Das
@@ -69,7 +78,10 @@ REMINDER_MAX_HOURS = 168
 REMINDER_KIND = "event_poll_reminder"
 REMINDER_CATEGORY = "tournament_updates"
 
-STATUS_LABELS = {"open": "offen", "closed": "beendet"}
+STATUS_LABELS = {"waiting": "noch nicht offen", "open": "offen", "closed": "beendet"}
+# Live-Abstimmung am Event-Abend (#1670): die drei Arten mit ihrem Namen.
+AUDIENCE = {"game_of_night": "Spiel des Abends", "crowd_favourite": "Publikumsliebling", "best_action": "Beste Aktion"}
+NOT_OPEN = "Die Abstimmung ist noch nicht geöffnet – die Leitung gibt sie gleich frei."
 OUTCOME_LABELS = {"winner": "Mehrheit", "tie": "Gleichstand", "none": "Noch keine Stimmen"}
 REASON_TEXTS = {
     "login": "Abstimmen können nur Angemeldete – melde dich zuerst an.",
@@ -105,6 +117,11 @@ def _event_over(event: dict | None) -> bool:
 def is_closed(poll: dict, now: datetime, event: dict | None = None) -> bool:
     """Zu zum Abstimmen und Anzeigen: eigenes Ende, oder das Event ist beendet, archiviert oder abgesagt."""
     return has_ended(poll, now) or _event_over(event)
+
+
+def is_waiting(poll: dict, now: datetime) -> bool:
+    """Live-Abstimmung (#1670), die die Leitung noch nicht geöffnet hat - abgestimmt wird erst danach."""
+    return bool(poll.get("audience")) and not poll.get("opened_at") and not has_ended(poll, now)
 
 
 def results_visible(poll: dict, now: datetime) -> bool:
@@ -186,6 +203,36 @@ def _results(raw) -> str:
     return value
 
 
+def _audience(raw) -> str | None:
+    value = str(raw or "").strip()
+    if not value:
+        return None
+    if value not in AUDIENCE:
+        raise PollError(400, "Art der Live-Abstimmung: Spiel des Abends, Publikumsliebling oder Beste Aktion.")
+    return value
+
+
+async def _with_people(db, raw, options: list[dict], audience: str | None) -> list[dict]:
+    """Live-Abstimmung (#1670): eine Antwort darf eine Person nennen - sie bekommt beim Sieg das Abzeichen. Die Kennung
+    muss ein Konto sein; bei anderen Abstimmungen gibt es das Feld nicht."""
+    if not audience:
+        return options
+    items = raw if isinstance(raw, list) else []
+    seen: set[str] = set()
+    for index, option in enumerate(options):
+        item = items[index] if index < len(items) and isinstance(items[index], dict) else {}
+        user_id = str(item.get("user_id") or "").strip()
+        if not user_id:
+            continue
+        if user_id in seen:
+            raise PollError(400, f"Antwort {index + 1}: Diese Person steht schon bei einer anderen Antwort.")
+        if not await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1}):
+            raise PollError(400, f"Antwort {index + 1}: Diese Person gibt es nicht.")
+        seen.add(user_id)
+        option["user_id"] = user_id
+    return options
+
+
 def _voters(raw) -> str:
     value = str(raw or VOTERS[0])
     if value not in VOTERS:
@@ -208,7 +255,10 @@ def reminder_hours(poll: dict) -> int:
 
 
 def reminder_at(poll: dict) -> datetime | None:
-    """Wann die Erinnerung fällig ist - ohne Frist oder abgeschaltet nie."""
+    """Wann die Erinnerung fällig ist - ohne Frist, abgeschaltet oder bei einer Live-Abstimmung (#1670) nie: die läuft am
+    Abend vor Ort, und vor dem Öffnen könnte ohnehin niemand abstimmen."""
+    if poll.get("audience"):
+        return None
     closes = _dt(poll.get("closes_at"))
     hours = reminder_hours(poll)
     return closes - timedelta(hours=hours) if closes and hours else None
@@ -345,7 +395,7 @@ def _cancelled_options(poll: dict, event: dict | None) -> list[dict]:
 
 def _base(poll: dict, now: datetime, event: dict | None = None) -> dict:
     options = ballot_views.options_view(open_options(poll))
-    status = "closed" if is_closed(poll, now, event) else "open"
+    status = "closed" if is_closed(poll, now, event) else "waiting" if is_waiting(poll, now) else "open"
     max_choices = min(int(poll.get("max_choices") or 1), max(len(options), 1))
     return {
         "id": poll["id"], "event_id": poll.get("event_id"), "question": poll.get("question") or "",
@@ -355,6 +405,9 @@ def _base(poll: dict, now: datetime, event: dict | None = None) -> dict:
         "closes_at": poll.get("closes_at"), "closed_at": poll.get("closed_at"),
         "results_visibility": poll.get("results_visibility") or "live", "voters": poll.get("voters") or "registered",
         "status": status, "status_label": STATUS_LABELS[status],
+        # Live-Abstimmung am Event-Abend (#1670): Art, Name der Art und wann die Leitung sie geöffnet hat.
+        "audience": poll.get("audience"), "audience_label": AUDIENCE.get(poll.get("audience") or "", ""),
+        "opened_at": poll.get("opened_at"),
     }
 
 
@@ -414,8 +467,20 @@ async def admin_view(db, event: dict, poll: dict, *, now: datetime, active: Vote
                  and not poll.get("location_key"),
                  # Über die Pläne eines Standorts (#2636): das Ergebnis entscheidet ihn, wenn die Leitung nichts festlegt.
                  "site_poll": bool(poll.get("location_key")),
+                 # Live-Abstimmung (#1670): welche Antwort welche Person meint (Kennung und Name) - nur für die Verwaltung.
+                 "option_people": await _option_people(db, poll),
                  "created_at": poll.get("created_at"), "updated_at": poll.get("updated_at")})
     return view
+
+
+async def _option_people(db, poll: dict) -> dict:
+    ids = [option["user_id"] for option in poll.get("options") or [] if isinstance(option, dict) and option.get("user_id")]
+    if not ids:
+        return {}
+    names = {row["id"]: row.get("display_name") or row.get("username") or ""
+             async for row in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1})}
+    return {option["code"]: {"user_id": option["user_id"], "name": names.get(option["user_id"], "")}
+            for option in poll.get("options") or [] if isinstance(option, dict) and option.get("user_id")}
 
 
 async def _polls(db, event_id: str) -> list[dict]:
@@ -460,7 +525,7 @@ async def _notice(db, event: dict, poll: dict) -> dict | None:
 
     if event.get("status") in ("draft", "archived", "cancelled"):
         return None
-    message = f"Stimm ab: {poll['question']}"
+    message = f"{'Jetzt live' if poll.get('audience') else 'Stimm ab'}: {poll['question']}"
     if poll.get("closes_at"):
         message += f" Abstimmen bis {vienna(poll['closes_at'])}."
     # Eine normale Info (Review #2612-12): nicht zeitkritisch wie eine Absage - Ruhezeit und Sammel-Mail gelten.
@@ -570,7 +635,15 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
     if await db.event_polls.count_documents({"event_id": event["id"]}) >= POLL_LIMIT:
         raise PollError(409, f"Höchstens {POLL_LIMIT} Abstimmungen je Event.")
     options = _options(raw.get("options"))
+    audience = _audience(raw.get("audience"))
     location_key = str(raw.get("location_key") or "").strip() or None
+    if audience and location_key:
+        raise PollError(400, "Eine Live-Abstimmung gehört nicht zu den Plänen eines Standorts.")
+    options = await _with_people(db, raw.get("options"), options, audience)
+    if audience:
+        # Je Person eine Antwort, Ergebnis immer live (#1670) - sonst zeigt der TV keine Balken.
+        raw = {**raw, "max_choices": 1, "results_visibility": "live", "reminder_hours": 0,
+               "question": raw.get("question") or AUDIENCE[audience]}
     if location_key:
         options = _site_options(event, location_key, options)
         if await db.event_polls.find_one({"event_id": event["id"], "location_key": location_key}, {"_id": 0, "id": 1}):
@@ -583,12 +656,14 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
         "reminder_hours": _reminder_hours(raw.get("reminder_hours")), "reminded_at": None,
         "closed_at": None, "created_by": me["id"], "created_at": now.isoformat(), "updated_at": now.isoformat(),
         **({"location_key": location_key} if location_key else {}),
+        # Eine Live-Abstimmung kündigt sich erst beim Öffnen an - vorher kann niemand abstimmen.
+        **({"audience": audience, "opened_at": None, "notify_on_open": bool(notify)} if audience else {}),
     }
     await db.event_polls.insert_one(dict(poll))
     await _audit(db, "event.poll.create", me, event,
                  {"poll_id": poll["id"], "question": poll["question"], "options": len(options)})
     view = await admin_view(db, event, poll, now=now)
-    view["notice"] = await _notice(db, event, poll) if notify else None
+    view["notice"] = await _notice(db, event, poll) if notify and not audience else None
     return view
 
 
@@ -608,6 +683,7 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         most = max(most, len(row.get("choices") or []))
     if "options" in raw:
         options = _options(raw.get("options"), existing=poll.get("options"))
+        options = await _with_people(db, raw.get("options"), options, poll.get("audience"))
         if poll.get("location_key"):
             options = _site_options(event, poll["location_key"], options, previous=poll.get("options"))
         kept = {option["code"] for option in options}
@@ -619,6 +695,8 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         updates["options"] = options
     if "max_choices" in raw or "options" in raw:
         updates["max_choices"] = _max_choices(raw.get("max_choices", poll.get("max_choices")), options)
+        if poll.get("audience") and updates["max_choices"] != 1:
+            raise PollError(400, "Bei einer Live-Abstimmung hat jede Person genau eine Stimme.")
         # Wer schon mehr Antworten gewählt hat, behielte sonst mehrere Stimmen (Review #2612-6).
         if updates["max_choices"] < most:
             raise PollError(409, f"Es wurde schon mit bis zu {most} Antworten abgestimmt – weniger erlauben geht nicht mehr.")
@@ -633,12 +711,16 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         updates["closes_at"] = _closes(raw.get("closes_at"), now, must_be_future=True)
     if "results_visibility" in raw:
         updates["results_visibility"] = _results(raw.get("results_visibility"))
+        if poll.get("audience") and updates["results_visibility"] != "live":
+            raise PollError(400, "Eine Live-Abstimmung zeigt das Ergebnis immer sofort.")
     # ``null`` heißt beim Ändern „bleibt“, nicht „zurück auf die Vorgabe“.
     if raw.get("reminder_hours") is not None and _reminder_hours(raw.get("reminder_hours")) != reminder_hours(poll):
         # Eine schon verschickte Erinnerung bleibt die eine - umstellen geht nur, solange sie noch aussteht.
         if poll.get("reminded_at"):
             raise PollError(409, "Die Erinnerung ist schon hinausgegangen – je Person gibt es nur eine.")
         updates["reminder_hours"] = _reminder_hours(raw.get("reminder_hours"))
+        if poll.get("audience") and updates["reminder_hours"]:
+            raise PollError(400, "Eine Live-Abstimmung läuft am Abend vor Ort – eine Erinnerung gibt es dafür nicht.")
     if "voters" in raw and _voters(raw.get("voters")) != (poll.get("voters") or VOTERS[0]):
         # Nach dem Ende bleibt, wer gezählt wurde - das eingefrorene Ergebnis passt sonst nicht mehr zur Einstellung.
         if closed:
@@ -663,6 +745,27 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
             await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
         await _audit(db, "event.poll.update", me, event, {"poll_id": poll["id"], "fields": sorted(updates)})
     poll.update(updates)
+    return await admin_view(db, event, poll, now=now)
+
+
+async def open_poll(db, event: dict, poll_id: str, me: dict) -> dict:
+    """Live-Abstimmung öffnen (#1670): ab jetzt nimmt sie Stimmen an. Nur einmal; eine beendete öffnet nicht wieder."""
+    poll = await _poll(db, event, poll_id)
+    if not poll.get("audience"):
+        raise PollError(400, "Öffnen gibt es nur bei einer Live-Abstimmung – andere sind ab dem Anlegen offen.")
+    if _event_over(event):
+        raise PollError(409, "Das Event ist vorbei – die Abstimmung öffnet nicht mehr.")
+    now = now_utc()
+    if has_ended(poll, now):
+        raise PollError(409, "Die Abstimmung ist beendet – sie öffnet nicht wieder.")
+    if not poll.get("opened_at"):
+        opened = await db.event_polls.update_one({"id": poll["id"], "opened_at": None, "closed_at": None},
+                                                 {"$set": {"opened_at": now.isoformat(), "updated_at": now.isoformat()}})
+        poll = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+        if opened.modified_count:
+            await _audit(db, "event.poll.open", me, event, {"poll_id": poll["id"]})
+            notice = await _notice(db, event, poll) if poll.get("notify_on_open") else None
+            return {**await admin_view(db, event, poll, now=now), "notice": notice}
     return await admin_view(db, event, poll, now=now)
 
 
@@ -758,6 +861,8 @@ async def cast(db, event: dict, poll_id: str, user: dict | None, raw_choices, li
             if is_closed(poll, now, event):
                 raise PollError(409, "Die Frist ist vorbei – die Abstimmung ist zu."
                                 if poll.get("closes_at") and not poll.get("closed_at") else "Die Abstimmung ist beendet.")
+            if is_waiting(poll, now):
+                raise PollError(409, NOT_OPEN)
             # Das Stimmrecht unter der Sperre noch einmal: eine Begleitung, die gerade entfernt wurde, stimmt nicht mehr ab.
             who = await viewer(db, event, user, link)
             right, reason = right_for(poll, who)

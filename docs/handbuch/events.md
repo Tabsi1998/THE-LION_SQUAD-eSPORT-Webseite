@@ -41,7 +41,7 @@ Mal senden nur Redaktion und System.
 | **Eintritt beim fremden Veranstalter** | Bei Events anderer Veranstalter: Eintritt frei, kostenpflichtig (Preis als Text) oder noch nicht bekannt, Ticket-Link zum Shop des Veranstalters | Formular, Kasten „Ort und Veranstalter“ (ohne Haken „Event von uns“) |
 | **Plan A, B, C je Standort** | Ausweichorte je Standort, Abstimmung je Standort; Leitung sagt Pläne oder Standorte ab oder legt fest, die Event-Zeit rückt nach, Nachricht mit Vorschau | Formular, Kasten „Ort und Veranstalter“ |
 | **Komme nur zu …** | Bei der Anmeldung einzelne Standorte abwählen; Zählung je Standort für die Leitung | Event-Seite, Anmeldung |
-| **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
+| **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar; Live-Abstimmung am Event-Abend mit TV-Balken und Abzeichen (#1670) | Formular, Abschnitt „Abstimmungen“ |
 | **Getränke-Strichliste** | Getränke aus Dolibarr, Striche am Handy oder am Terminal, Summen und „bezahlt“ vor Ort | Formular, Abschnitt „Getränke-Strichliste“ |
 | **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm“ → „+ Turnier in diesem Event“ (3.4) |
 | **Umbenennen** | Neuer Name → neue Adresse, die alte leitet weiter | Formular, Kasten „Das Event“ (3.1) |
@@ -686,6 +686,21 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
 - **Über die Ort-Pläne abstimmen** (nur bei älteren Events mit Plänen fürs ganze Event, #2613): legt je Plan eine Antwort an. Ist die
   Abstimmung entschieden, steht **Als Ort übernehmen** daneben – ein Klick schaltet auf den Gewinner um, mit der Frage **Angemeldete
   informieren?**.
+
+- **Live-Abstimmung am Event-Abend** (#1670): Das Publikum stimmt am Handy ab, der TV zeigt die Balken. Art wählen: **Spiel des
+  Abends**, **Publikumsliebling** oder **Beste Aktion**; die Frage ist freiwillig (ohne heißt sie wie die Art). Je Antwort lässt sich
+  eine **Person** wählen. Eine Live-Abstimmung hat immer genau eine Stimme je Person, der Stand ist immer sofort sichtbar, eine Frist
+  ist meist nicht nötig. Sie **wartet**, bis ihr **Jetzt öffnen** tippt – vorher steht auf der Event-Seite „Gleich offen“, und eine
+  Stimme nimmt die Seite nicht an. Solange sie wartet oder läuft, laden die Event-Seite im Browser und die App den Stand alle paar
+  Sekunden nach. **Beim Öffnen Angemeldete informieren** schickt die Nachricht „Jetzt live: …“ erst beim Öffnen, nicht beim Anlegen.
+  Eine Erinnerung vor der Frist gibt es bei einer Live-Abstimmung nicht.
+  Mit **Jetzt beenden** endet sie, danach nimmt sie keine Stimme mehr an und öffnet nicht wieder. Gewinnt eine Antwort mit klarer
+  Mehrheit und steht eine Person dabei, bekommt sie das Abzeichen **Vom Publikum gewählt** ([Erfolge](erfolge.md)); ein Gleichstand
+  zählt nicht. Wer eine Antwort meint, sieht nur die Verwaltung – nie die Event-Seite oder der TV.
+  **TV:** TV & Beamer → Ansicht **Live-Abstimmung** mit dem Anzeige-Schlüssel des Events (`/display/event/<Event>/abstimmung?key=…`).
+  Der TV zeigt die zuletzt geöffnete, laufende Abstimmung; ist keine offen, die zuletzt beendete mit ihrem Gewinner. Die Balken wachsen
+  weich, bei einem Führungswechsel gleitet die Reihenfolge, der Gewinner bekommt einen kurzen goldenen Moment; mit „Bewegung
+  reduzieren“ steht alles still. Unten ein QR-Code zur Event-Seite zum Abstimmen. Nur Zahlen je Antwort.
 
 **Wer abstimmt:** nur, wer angemeldet oder eingecheckt ist. Die **Warteliste**, Abgemeldete und als „nicht erschienen“ Eingetragene stimmen
 nicht ab: Die Abstimmung entscheidet über den Ablauf für die, die fix dabei sind, und eine Warteliste soll keine Stimmen sammeln. Wer

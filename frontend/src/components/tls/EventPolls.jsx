@@ -5,12 +5,18 @@ import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { BallotChoice, BallotResult, normalizeBallotList } from "@/components/tls/ballot/BallotParts";
-import { chosenOf, pollChip, pollDeadlineText, pollHiddenText, pollRuleText, toggleChoice } from "@/lib/eventPolls";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import { chosenOf, hasLivePoll, pollChip, pollDeadlineText, pollHiddenText, pollRuleText, toggleChoice } from "@/lib/eventPolls";
 
 // Abstimmungen am Event (#2612): Frage, Frist und Stand je Abstimmung; Angemeldete wählen und stimmen ab, ändern bis zur
 // Frist. Wer nicht abstimmen darf, liest den Grund (Warteliste, nicht angemeldet). Das Ergebnis zeigt die Seite nur so,
 // wie die Verwaltung es eingestellt hat - wer wie gestimmt hat, steht nirgends. Auswahl und Ergebnis kommen aus demselben
 // Baustein wie bei den Versammlungen (ballot/BallotParts).
+// Live-Abstimmung am Event-Abend (#1670): Solange eine wartet oder läuft, lädt die Seite den Stand alle paar Sekunden nach -
+// so erscheint der Knopf, sobald die Leitung öffnet, und der Stand läuft mit dem TV mit.
+
+// So oft lädt die Seite nach, solange eine Live-Abstimmung wartet oder läuft.
+export const LIVE_POLL_MS = 5000;
 
 function sameChoices(a, b) {
   return a.length === b.length && a.every((code) => b.includes(code));
@@ -112,6 +118,11 @@ export function EventPolls({ event, accessToken = "", now, hasUser = false, excl
   const [polls, setPolls] = useState(() => pick(event?.polls));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setPolls(pick(event?.polls)); }, [event?.polls]);
+  const refresh = async () => {
+    const { data } = await api.get(`/events/${event.id}/polls`, accessToken ? { params: { access: accessToken } } : undefined);
+    setPolls(pick(data?.polls));
+  };
+  useLiveRefresh(refresh, ["events"], { pollMs: LIVE_POLL_MS, enabled: Boolean(event?.id) && hasLivePoll(polls) });
   if (!polls.length) return null;
   const replace = (fresh) => {
     const [next] = normalizeBallotList([fresh]);
