@@ -888,6 +888,14 @@ Warteschlange. In der Turnierleitung am Handy (`/tournaments/<slug>/leitung`) st
   dort).
 - **Planen/Übernehmen** verschiebt ein aufgerufenes Spiel nicht; im laufenden Turnier vor Ort zeigt der Matchplan nur
   noch die Prognose. Die geplanten Zeiten bleiben stehen; der Verzug ist der Abstand der Prognose zu ihnen.
+- **Selbst-Check-in an der Station per QR** (Option je Turnier, Standard aus, nur vor Ort): eingeschaltet beim Turnier
+  unter „Selbst-Check-in an der Station per QR“. In der Kachel jeder Station führt **QR-Code zum Antreten** zu einem
+  A4-Blatt zum Ausdrucken – der Code bleibt gültig, ein neuer Druck zeigt denselben. Wer zu einem aufgerufenen Spiel an
+  dieser Station gehört, scannt mit seinem Konto (Website oder App) und gilt als **angetreten**, bei Teams das ganze
+  Team. In der Kachel steht „Angetreten: … · es fehlen noch …“. Sind alle da, startet das Spiel von selbst (wie
+  **Starten**, im Protokoll mit „Selbst-Check-in“); sonst bleibt es beim Aufruf mit Frist „nicht erschienen“. Die Leitung
+  kann jederzeit selbst starten, freigeben oder umlegen. Ein neuer Aufruf zählt neu. Ohne die Option bleibt alles wie
+  oben, ein Scan sagt dann „Selbst-Check-in ist bei diesem Turnier aus“.
 
 <table><tr><th>PC</th><th>Handy</th></tr><tr>
 <td><img src="../assets/live/stationen-auslosung-pc.png" alt="Reiter Stationen bei der Show-Auslosung: zwei Stationen mit bereitem Lauf und Knopf Aufrufen, zwei mit einem Lauf, der auf die Auslosung wartet" width="420"></td>
