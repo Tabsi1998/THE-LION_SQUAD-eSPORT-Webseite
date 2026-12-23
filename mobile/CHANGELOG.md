@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Neue Bausteine für kleine Rückmeldungen wie im Web – nach dem Speichern zeichnet sich ein grüner Haken, ein Like springt einmal, ein Feld mit Fehler schüttelt sich kurz. Dazu passt die Vibration: Erfolg, leichter Stoß oder Fehler. Sie lässt sich unter Einstellungen → Darstellung → „Vibration“ abschalten und folgt der Einstellung des Handys. Bei „Bewegung reduzieren“ steht der Zustand sofort da, nichts bewegt sich. Die Seiten nutzen die Bausteine nach und nach. (#1680)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)
