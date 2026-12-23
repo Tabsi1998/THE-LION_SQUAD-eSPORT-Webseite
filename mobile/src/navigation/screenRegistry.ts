@@ -45,6 +45,7 @@ import { TeamDetailScreen } from "../screens/main/TeamDetailScreen";
 import { TournamentChatScreen } from "../screens/main/TournamentChatScreen";
 import { TournamentDetailScreen } from "../screens/main/TournamentDetailScreen";
 import { TournamentLeadScreen } from "../screens/main/TournamentLeadScreen";
+import { StationCheckinScreen } from "../screens/main/StationCheckinScreen";
 import { TournamentsScreen } from "../screens/main/TournamentsScreen";
 import { VereinScreen } from "../screens/main/VereinScreen";
 import type { DetailScreenName, TabRootParamList } from "./types";
@@ -70,6 +71,7 @@ export const DETAIL_SCREENS: Record<DetailScreenName, Screen> = {
   FastLapDetail: FastLapDetailScreen,
   MatchDetail: MatchDetailScreen,
   TournamentLead: TournamentLeadScreen,
+  StationCheckin: StationCheckinScreen,
   TournamentChat: TournamentChatScreen,
   TeamDetail: TeamDetailScreen,
   TeamChat: TeamChatScreen,

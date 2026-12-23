@@ -226,6 +226,7 @@ export const DETAIL_OPTIONS: Record<DetailScreenName, NativeStackNavigationOptio
   FastLapDetail: { title: "Fast Lap" },
   MatchDetail: { title: "Match" },
   TournamentLead: { title: "Turnierleitung", ...gold },
+  StationCheckin: { title: "Antreten" },
   TournamentChat: ({ route }) => ({ title: route.params?.title || "Turnier-Chat" }),
   TeamDetail: { title: "Team" },
   TeamChat: ({ route }) => ({ title: route.params?.title || "Team-Chat" }),
