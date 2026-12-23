@@ -43,6 +43,18 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   Überstand frei (Liste 7, Podest 5 Punkte). Das Schild wächst mit großer Schrift höchstens 1,3-fach und wird sonst
   kleiner statt breiter als die Fläche.
 
+## Wochen-Aufgaben (#1669)
+
+- Backend: `backend/services/weekly_tasks.py`. Vorrat in `weekly_tasks`, die Ziehung je Wiener Kalenderwoche in
+  `weekly_task_weeks` (eine Abschrift der drei Aufgaben, fest für die Woche, je Quelle höchstens eine). Der Fortschritt
+  zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
+  Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
+  gleich mit, sonst der Abruf `GET /api/me/weekly-tasks`. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`).
+- Web: `frontend/src/components/tls/WeeklyTasks.jsx` (Home und Profil, Reiter Erfolge), Rechnung in
+  `frontend/src/lib/weeklyTasks.js`, Verwaltung im Reiter „Wochen-Aufgaben“ unter `/admin/achievements?tab=weekly`.
+  Der Ring füllt sich Bogen für Bogen nur über die Deckkraft, der Haken über transform/opacity, die Extra-XP zählen mit
+  `CountUp` hoch; mit „Bewegung reduzieren“ steht alles sofort da.
+
 ## Rahmen-Grafiken
 
 Herkunft: Die 12 Rahmen hat der Verein THE LION SQUAD für sich erzeugt (KI-Bildwerkzeug nach eigenen Vorgaben, Farben
