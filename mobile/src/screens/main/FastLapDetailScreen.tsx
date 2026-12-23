@@ -133,7 +133,9 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
     setQueue(null);
     void loadQueue();
   }, [loadQueue]);
-  useLiveRefresh(loadQueue, ["f1", "fastlap"], { enabled: Boolean(challengeId), fallbackMs: 15000 });
+  // Nachladen nur, wo vor Ort etwas läuft (Liste nicht leer) oder für die Leitung - sonst fragt niemand im Takt.
+  const queueLive = canEnterTimes || Boolean(queue?.on_track?.length || queue?.next?.length);
+  useLiveRefresh(loadQueue, ["f1", "fastlap"], { enabled: Boolean(challengeId) && queueLive, fallbackMs: 15000 });
   const onTrack = useMemo(() => rowsOnTrack(queue?.on_track, activeTrackId), [activeTrackId, queue]);
   const waiting = useMemo(() => rowsOnTrack(queue?.next, activeTrackId), [activeTrackId, queue]);
   // Wer neu am Start ist, hebt sich einmal (#1637) - beim Öffnen nicht.
