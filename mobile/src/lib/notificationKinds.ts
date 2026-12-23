@@ -75,6 +75,8 @@ const KIND_LABELS: Record<string, string> = {
   ballot_open: "Abstimmung",
   // Erinnerung vor Fristende einer Event-Abstimmung (#2618): Ziel ist die Event-Seite (`/events/<slug>`) mit den Abstimmungen.
   event_poll_reminder: "Abstimmung",
+  // Erinnerung am Tag vorher (#1676): Beginn, Packliste und Anfahrt - Ziel ist die Event-Seite.
+  event_day_before: "Event-Erinnerung",
   crown_gained: "Krone",
   crown_lost: "Krone",
   crown_changed: "Krone",
