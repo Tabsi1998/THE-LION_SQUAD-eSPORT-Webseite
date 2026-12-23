@@ -474,7 +474,8 @@ async def _option_people(db, poll: dict) -> dict:
     ids = [option["user_id"] for option in poll.get("options") or [] if isinstance(option, dict) and option.get("user_id")]
     if not ids:
         return {}
-    names = {row["id"]: row.get("username") or "" async for row in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "username": 1})}
+    names = {row["id"]: row.get("display_name") or row.get("username") or ""
+             async for row in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1})}
     return {option["code"]: {"user_id": option["user_id"], "name": names.get(option["user_id"], "")}
             for option in poll.get("options") or [] if isinstance(option, dict) and option.get("user_id")}
 
