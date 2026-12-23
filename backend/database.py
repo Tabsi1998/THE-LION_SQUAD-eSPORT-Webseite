@@ -764,6 +764,10 @@ async def init_indexes():
     # Liga im Discord (#1642): je Spieltag bzw. Saisonende höchstens eine Meldung - der Job belegt den Schlüssel vor dem Senden.
     await unique_index(db.league_discord_posts, "dedupe_key", "league_discord_dedupe")
     await db.league_discord_posts.create_index("season_id")
+    # Matchräume im Discord (#1672): ein Eintrag je Spiel - nie zwei Räume.
+    await unique_index(db.discord_match_rooms, "match_id", "discord_match_rooms_match")
+    await db.discord_match_rooms.create_index([("state", 1), ("delete_at", 1)])
+    await db.discord_match_rooms.create_index("tournament_id")
     await init_audit_indexes(db)
 
 

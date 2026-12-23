@@ -963,6 +963,18 @@ async def _safe_league_discord():
         _log_task_failure("league_discord", exc)
 
 
+async def _safe_match_rooms():
+    """Matchräume im Discord (#1672): je Liga- oder Online-Spiel anlegen, nach dem Ergebnis archivieren, nach der Frist löschen."""
+    try:
+        from database import get_db
+        from services.match_rooms import sweep
+        result = await sweep(get_db())
+        if any(result.values()):
+            logger.info(f"[scheduler] match_rooms opened={result['opened']} archived={result['archived']} deleted={result['deleted']}")
+    except Exception as exc:
+        _log_task_failure("match_rooms", exc)
+
+
 async def _safe_league_start_rights():
     """Startrechte der Liga (#1627, F.2a): Fristen für die Zusage, Nachrücken, Erinnerung - nur für Seasons mit der Einstellung."""
     try:
@@ -1699,6 +1711,9 @@ def start_scheduler() -> AsyncIOScheduler:
     # Liga im Discord (#1642): fertige Spieltage und das Saisonende melden - alle 15 Minuten, nie doppelt (league_discord_posts).
     sched.add_job(_single_replica("league_discord", _safe_league_discord, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="league_discord", max_instances=1, coalesce=True)
+    # Matchräume im Discord (#1672): anlegen, archivieren, löschen - alle 5 Minuten, nie doppelt (discord_match_rooms).
+    sched.add_job(_single_replica("match_rooms", _safe_match_rooms, lease_seconds=240.0), IntervalTrigger(minutes=5),
+                  id="match_rooms", max_instances=1, coalesce=True)
     # Startrechte der Liga (#1627, F.2a): Fristen und Nachrücken - alle 15 Minuten, jede Season unter ihrer eigenen Sperre.
     sched.add_job(_single_replica("league_start_rights", _safe_league_start_rights, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="league_start_rights", max_instances=1, coalesce=True)
