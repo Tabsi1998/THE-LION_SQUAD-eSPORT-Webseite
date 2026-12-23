@@ -39,6 +39,7 @@ export function StationCheckinScreen({ route }: Props) {
       return "";
     }
   }, [id, station]);
+  const shownError = error || (path ? "" : "Dieser QR-Code passt nicht. Bitte den Code an der Station noch einmal scannen.");
 
   const apply = useCallback((data: CheckinView) => {
     if (data.state !== lastState.current) {
@@ -50,12 +51,8 @@ export function StationCheckinScreen({ route }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!user || sent.current) return;
+    if (!user || !path || sent.current) return;
     sent.current = true;
-    if (!path) {
-      setError("Dieser QR-Code passt nicht. Bitte den Code an der Station noch einmal scannen.");
-      return;
-    }
     api.post<CheckinView>(path, { code })
       .then(({ data }) => apply(data))
       .catch((err) => setError(errorMessage(err, "Das Antreten hat nicht geklappt.")));
@@ -90,8 +87,8 @@ export function StationCheckinScreen({ route }: Props) {
         <Muted>Antreten</Muted>
         <Heading testID="station-checkin-station">{view?.station_text || "Station"}</Heading>
         {view?.tournament?.title ? <Muted>{view.tournament.title}</Muted> : null}
-        {error ? <Body style={styles.error} testID="station-checkin-error">{error}</Body> : null}
-        {!view && !error ? <Muted>Einen Moment …</Muted> : null}
+        {shownError ? <Body style={styles.error} testID="station-checkin-error">{shownError}</Body> : null}
+        {!view && !shownError ? <Muted>Einen Moment …</Muted> : null}
         {view ? (
           <>
             <Body style={styles.headline} accessibilityLiveRegion="polite" testID="station-checkin-headline">{checkinHeadline(view)}</Body>
