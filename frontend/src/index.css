@@ -2563,8 +2563,8 @@ html.tls-vt .tls-bottom-nav { view-transition-name: tls-bottom-nav; }
 @keyframes tls-vt-in { from { opacity: 0; transform: translateX(calc(12px * var(--tls-vt-dir, 1) * var(--tls-motion-on))); } }
 html.tls-vt { --tls-vt-dir: 1; }
 html.tls-vt.tls-vt-back { --tls-vt-dir: -1; }
-html.tls-vt::view-transition-old(root) { animation-name: tls-vt-out; }
-html.tls-vt::view-transition-new(root) { animation-name: tls-vt-in; }
+html.tls-vt::view-transition-old(root) { animation: tls-vt-out var(--tls-motion-mid) var(--tls-ease) both; }
+html.tls-vt::view-transition-new(root) { animation: tls-vt-in var(--tls-motion-mid) var(--tls-ease) both; }
 ::view-transition-group(tls-morph) {
   animation-duration: var(--tls-motion-slow);
   animation-timing-function: var(--tls-ease-move);
