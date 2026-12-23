@@ -190,6 +190,7 @@ from routes.dsgvo_routes import dsgvo_router
 from routes.export_routes import pdf_router
 from routes.print_routes import print_router
 from routes.audit_routes import audit_router
+from routes.weekly_task_routes import router as weekly_task_router
 from services.image_variants import resolve_variant as resolve_image_variant
 from services import maintenance, ops_monitor, route_prefilter, share_image_cache, svg_logo
 from services.change_events import (
@@ -684,6 +685,7 @@ app.include_router(club_year_public_router)
 app.include_router(search_router)
 app.include_router(penalty_router)
 app.include_router(penalty_admin_router)
+app.include_router(weekly_task_router)
 
 # Static uploads: only public media files are served directly. Documents are
 # streamed through visibility-aware /api/documents/{id}/download.

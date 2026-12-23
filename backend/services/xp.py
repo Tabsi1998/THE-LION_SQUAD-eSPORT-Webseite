@@ -54,6 +54,8 @@ SOURCES: dict[str, tuple[int, int | None]] = {
     "vote": (20, None),
     "achievement": (0, None),
     "correction": (0, None),
+    # Wochen-Aufgaben (#1669): der Betrag steht an der Aufgabe, services/weekly_tasks.py gibt ihn mit.
+    "weekly_task": (0, None),
 }
 ACHIEVEMENT_FACTOR = 10
 LOGIN_STREAK_STEP = 5
@@ -69,6 +71,8 @@ async def ensure_indexes(db) -> None:
     await db.xp_events.create_index([("user_id", 1), ("at", -1)])
     await db.xp_events.create_index([("user_id", 1), ("source", 1), ("day", 1)])
     await db.user_xp.create_index([("total", -1)])
+    from services import weekly_tasks
+    await weekly_tasks.ensure_indexes(db)
 
 
 async def grant(user_id: str, source: str, ref: str, *, amount: int | None = None, count: int = 1, note: str | None = None) -> dict | None:
@@ -121,6 +125,9 @@ async def grant(user_id: str, source: str, ref: str, *, amount: int | None = Non
             await request_evaluation([user_id], "level_up", sources={"xp"})
         except Exception:  # noqa: BLE001
             logger.debug("[xp] queue after level-up failed", exc_info=True)
+    # Wochen-Aufgaben (#1669): zählt diese Quelle für eine Aufgabe der Woche, gleich die Extra-XP prüfen.
+    from services import weekly_tasks
+    await weekly_tasks.after_grant(user_id, source)
     return result
 
 
