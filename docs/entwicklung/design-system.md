@@ -59,6 +59,9 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - **App** (`mobile/src/navigation/transitions.ts`): Unterseiten gleiten von rechts herein, Zurück läuft dieselbe Bahn
   rückwärts (nativer Stapel, auch die Wischgeste). Tabs gleiten kurz (`shift`). Mit „Bewegung reduzieren“ blendet
   eine Unterseite kurz über, Tabs wechseln sofort.
+- **Offen – geteilte Elemente in der App:** Reanimated 4 hat sie nur als Versuch hinter einem Schalter beim Bauen
+  (`ENABLE_SHARED_ELEMENT_TRANSITIONS`), dafür braucht es einen neuen nativen Build. Das kommt mit einem eigenen
+  Issue samt Geräteabnahme; bis dahin gleitet die Unterseite als Ganzes.
 
 ## Wischleisten (`tls-swipe`)
 

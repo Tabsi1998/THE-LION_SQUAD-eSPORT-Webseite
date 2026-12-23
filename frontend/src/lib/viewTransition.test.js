@@ -1,4 +1,4 @@
-import { backLink, clickTarget, isBackward, MORPH_NAME, morphKey, navigateWithTransition, quietPath, routeCommitted, routeKey, takeTransitionShown, transitionPending, transitionsAvailable, waitForRoute } from "./viewTransition";
+import { backLink, clickTarget, isBackward, MORPH_NAME, morphKey, morphSource, navigateWithTransition, quietPath, routeCommitted, routeKey, takeTransitionShown, transitionPending, transitionsAvailable, waitForRoute } from "./viewTransition";
 
 // Seitenwechsel (#1073): welcher Klick einen Übergang bekommt, wie lange der Browser auf die neue Seite wartet, und
 // dass ohne Übergangs-Funktion einfach navigiert wird.
@@ -125,7 +125,6 @@ function morphWin() {
         return { finished, skipTransition: () => { skipped.push(index); finish(); } };
       },
     },
-    requestAnimationFrame: (fn) => setTimeout(fn, 0),
   };
   return { fakeWin, finishers, updates, skipped };
 }
@@ -217,4 +216,31 @@ test("navigateWithTransition: ein neuer Klick bricht den laufenden Übergang ab,
   finishers[1]();
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(root.classList.contains("tls-vt")).toBe(false);
+});
+
+test("navigateWithTransition: steht dasselbe Turnier zweimal auf der Seite, wächst die angeklickte Karte", async () => {
+  const { fakeWin, finishers, updates } = morphWin();
+  const featured = document.createElement("a");
+  featured.setAttribute("href", "/tournaments/cup");
+  featured.setAttribute("data-vt-morph", "tournament-cup");
+  const listed = document.createElement("a");
+  listed.setAttribute("href", "/tournaments/cup");
+  const media = document.createElement("div");
+  media.setAttribute("data-vt-morph", "tournament-cup");
+  listed.appendChild(media);
+  document.body.append(featured, listed);
+  try {
+    const source = morphSource({ target: media });
+    expect(source).toBe(media);
+    expect(morphSource({ target: featured })).toBe(featured);
+    navigateWithTransition(fakeWin, "/tournaments/cup", () => {}, { morph: "tournament-cup", source });
+    expect(media.style.viewTransitionName).toBe(MORPH_NAME);
+    expect(featured.style.viewTransitionName).toBe("");
+    routeCommitted("/tournaments/cup");
+    await updates[0];
+    finishers[0]();
+  } finally {
+    featured.remove();
+    listed.remove();
+  }
 });

@@ -69,14 +69,22 @@ export function isBackward(from, to) {
   return a.startsWith(`${b}/`);
 }
 
-/** Schlüssel des geteilten Elements im angeklickten Link (oder des Links selbst); null ohne. */
-export function morphKey(event) {
+/**
+ * Das geteilte Element im angeklickten Link (oder der Link selbst); null ohne. Genommen wird das Element aus genau
+ * diesem Link - steht dasselbe Turnier zweimal auf der Seite, wächst die angeklickte Karte, nicht die erste.
+ */
+export function morphSource(event) {
   const anchor = event && event.target && typeof event.target.closest === "function" ? event.target.closest("a[href]") : null;
   if (!anchor) return null;
-  const own = anchor.getAttribute("data-vt-morph");
-  if (own) return own;
+  if (anchor.getAttribute("data-vt-morph")) return anchor;
   const inner = typeof anchor.querySelector === "function" ? anchor.querySelector("[data-vt-morph]") : null;
-  return inner ? inner.getAttribute("data-vt-morph") || null : null;
+  return inner && inner.getAttribute("data-vt-morph") ? inner : null;
+}
+
+/** Schlüssel des geteilten Elements im angeklickten Link; null ohne. */
+export function morphKey(event) {
+  const node = morphSource(event);
+  return node ? node.getAttribute("data-vt-morph") : null;
 }
 
 /** Ausdrücklich als Zurück markierter Link (`data-vt-back`)? */
@@ -97,11 +105,14 @@ function setName(node, name) {
   if (node && node.style) node.style.viewTransitionName = name;
 }
 
-/** Wartet bis zu `timeout` ms (je Bild einmal nachsehen), bis das Ziel des geteilten Elements da ist. */
+/**
+ * Wartet bis zu `timeout` ms (alle 16 ms nachsehen), bis das Ziel des geteilten Elements da ist. Bewusst mit
+ * setTimeout: solange der Browser im Übergang auf die neue Seite wartet, ruft er requestAnimationFrame nicht auf.
+ */
 export function waitForMorph(win, key, timeout = MORPH_WAIT_MS, except = null) {
   const found = findMorph(win.document, key, except);
   if (found || !key || timeout <= 0) return Promise.resolve(found);
-  const frame = typeof win.requestAnimationFrame === "function" ? (fn) => win.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16);
+  const frame = (fn) => setTimeout(fn, 16);
   const start = Date.now();
   return new Promise((resolve) => {
     const look = () => {
@@ -178,14 +189,16 @@ export function skipRunning() {
 
 /**
  * Startet `go` (die Navigation) im Übergang; ohne Übergangs-Funktion sofort.
- * `options.morph`: Schlüssel des geteilten Elements, `options.back`: rückwärts gleiten.
+ * `options.morph`: Schlüssel des geteilten Elements, `options.source`: das Element im angeklickten Link (sonst das
+ * erste mit dem Schlüssel), `options.back`: rückwärts gleiten.
  */
 export function navigateWithTransition(win, key, go, options = {}) {
   skipRunning();
   const doc = win.document;
   const root = doc.documentElement;
   const { morph = null, back = false } = options;
-  const source = findMorph(doc, morph);
+  const given = options.source && options.source.isConnected !== false ? options.source : null;
+  const source = given && given.getAttribute("data-vt-morph") === morph ? given : findMorph(doc, morph);
   let target = null;
   root.classList.add("tls-vt");
   root.classList.toggle("tls-vt-back", Boolean(back));

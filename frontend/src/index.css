@@ -2757,7 +2757,6 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-fit: cover;
   object-position: 50% 18%;
 }
 .tls-portrait--club .tls-portrait__img { object-fit: contain; object-position: 50% 100%; }

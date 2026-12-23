@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect } from "react";
 import { UNSAFE_NavigationContext, useLocation } from "react-router-dom";
 import { wrapNavigator } from "@/lib/wrapNavigator";
-import { backLink, clickTarget, isBackward, morphKey, navigateWithTransition, routeCommitted, routeKey, transitionsAvailable } from "@/lib/viewTransition";
+import { backLink, clickTarget, isBackward, morphSource, navigateWithTransition, routeCommitted, routeKey, transitionsAvailable } from "@/lib/viewTransition";
 
 // Seitenwechsel mit der eingebauten Übergangs-Funktion (#1073), siehe lib/viewTransition.js.
 //
@@ -26,18 +26,25 @@ export function ViewTransitions() {
     const onClick = (event) => {
       const key = transitionsAvailable(window) ? clickTarget(event, window) : null;
       // Geteiltes Element und Richtung (#1678) werden beim Klick bestimmt - danach ist die alte Seite schon weg.
+      const source = key ? morphSource(event) : null;
       armed = key
-        ? { key, at: Date.now(), morph: morphKey(event), back: backLink(event) || isBackward(window.location.pathname, key) }
+        ? {
+            key,
+            at: Date.now(),
+            source,
+            morph: source ? source.getAttribute("data-vt-morph") : null,
+            back: backLink(event) || isBackward(window.location.pathname, key),
+          }
         : null;
     };
     const restore = wrapNavigator(navigator, {
       push: (push) => function pushWithTransition(to, ...rest) {
         const key = routeKey(to, window.location.href);
         const wanted = armed && key && armed.key === key && Date.now() - armed.at < ARM_MS && transitionsAvailable(window);
-        const { morph, back } = armed || {};
+        const { morph, source, back } = armed || {};
         armed = null;
         if (!wanted) return push.call(navigator, to, ...rest);
-        navigateWithTransition(window, key, () => push.call(navigator, to, ...rest), { morph, back });
+        navigateWithTransition(window, key, () => push.call(navigator, to, ...rest), { morph, source, back });
         return undefined;
       },
     });
