@@ -255,7 +255,10 @@ def reminder_hours(poll: dict) -> int:
 
 
 def reminder_at(poll: dict) -> datetime | None:
-    """Wann die Erinnerung fällig ist - ohne Frist oder abgeschaltet nie."""
+    """Wann die Erinnerung fällig ist - ohne Frist, abgeschaltet oder bei einer Live-Abstimmung (#1670) nie: die läuft am
+    Abend vor Ort, und vor dem Öffnen könnte ohnehin niemand abstimmen."""
+    if poll.get("audience"):
+        return None
     closes = _dt(poll.get("closes_at"))
     hours = reminder_hours(poll)
     return closes - timedelta(hours=hours) if closes and hours else None
@@ -522,7 +525,7 @@ async def _notice(db, event: dict, poll: dict) -> dict | None:
 
     if event.get("status") in ("draft", "archived", "cancelled"):
         return None
-    message = f"Stimm ab: {poll['question']}"
+    message = f"{'Jetzt live' if poll.get('audience') else 'Stimm ab'}: {poll['question']}"
     if poll.get("closes_at"):
         message += f" Abstimmen bis {vienna(poll['closes_at'])}."
     # Eine normale Info (Review #2612-12): nicht zeitkritisch wie eine Absage - Ruhezeit und Sammel-Mail gelten.
@@ -639,7 +642,8 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
     options = await _with_people(db, raw.get("options"), options, audience)
     if audience:
         # Je Person eine Antwort, Ergebnis immer live (#1670) - sonst zeigt der TV keine Balken.
-        raw = {**raw, "max_choices": 1, "results_visibility": "live", "question": raw.get("question") or AUDIENCE[audience]}
+        raw = {**raw, "max_choices": 1, "results_visibility": "live", "reminder_hours": 0,
+               "question": raw.get("question") or AUDIENCE[audience]}
     if location_key:
         options = _site_options(event, location_key, options)
         if await db.event_polls.find_one({"event_id": event["id"], "location_key": location_key}, {"_id": 0, "id": 1}):
@@ -652,13 +656,14 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
         "reminder_hours": _reminder_hours(raw.get("reminder_hours")), "reminded_at": None,
         "closed_at": None, "created_by": me["id"], "created_at": now.isoformat(), "updated_at": now.isoformat(),
         **({"location_key": location_key} if location_key else {}),
-        **({"audience": audience, "opened_at": None} if audience else {}),
+        # Eine Live-Abstimmung kündigt sich erst beim Öffnen an - vorher kann niemand abstimmen.
+        **({"audience": audience, "opened_at": None, "notify_on_open": bool(notify)} if audience else {}),
     }
     await db.event_polls.insert_one(dict(poll))
     await _audit(db, "event.poll.create", me, event,
                  {"poll_id": poll["id"], "question": poll["question"], "options": len(options)})
     view = await admin_view(db, event, poll, now=now)
-    view["notice"] = await _notice(db, event, poll) if notify else None
+    view["notice"] = await _notice(db, event, poll) if notify and not audience else None
     return view
 
 
@@ -714,6 +719,8 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         if poll.get("reminded_at"):
             raise PollError(409, "Die Erinnerung ist schon hinausgegangen – je Person gibt es nur eine.")
         updates["reminder_hours"] = _reminder_hours(raw.get("reminder_hours"))
+        if poll.get("audience") and updates["reminder_hours"]:
+            raise PollError(400, "Eine Live-Abstimmung läuft am Abend vor Ort – eine Erinnerung gibt es dafür nicht.")
     if "voters" in raw and _voters(raw.get("voters")) != (poll.get("voters") or VOTERS[0]):
         # Nach dem Ende bleibt, wer gezählt wurde - das eingefrorene Ergebnis passt sonst nicht mehr zur Einstellung.
         if closed:
@@ -754,9 +761,11 @@ async def open_poll(db, event: dict, poll_id: str, me: dict) -> dict:
     if not poll.get("opened_at"):
         opened = await db.event_polls.update_one({"id": poll["id"], "opened_at": None, "closed_at": None},
                                                  {"$set": {"opened_at": now.isoformat(), "updated_at": now.isoformat()}})
+        poll = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
         if opened.modified_count:
             await _audit(db, "event.poll.open", me, event, {"poll_id": poll["id"]})
-        poll = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+            notice = await _notice(db, event, poll) if poll.get("notify_on_open") else None
+            return {**await admin_view(db, event, poll, now=now), "notice": notice}
     return await admin_view(db, event, poll, now=now)
 
 

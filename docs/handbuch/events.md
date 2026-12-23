@@ -691,7 +691,9 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
   Abends**, **Publikumsliebling** oder **Beste Aktion**; die Frage ist freiwillig (ohne heißt sie wie die Art). Je Antwort lässt sich
   eine **Person** wählen. Eine Live-Abstimmung hat immer genau eine Stimme je Person, der Stand ist immer sofort sichtbar, eine Frist
   ist meist nicht nötig. Sie **wartet**, bis ihr **Jetzt öffnen** tippt – vorher steht auf der Event-Seite „Gleich offen“, und eine
-  Stimme nimmt die Seite nicht an. Solange sie wartet oder läuft, lädt die Event-Seite im Browser den Stand alle paar Sekunden nach.
+  Stimme nimmt die Seite nicht an. Solange sie wartet oder läuft, laden die Event-Seite im Browser und die App den Stand alle paar
+  Sekunden nach. **Beim Öffnen Angemeldete informieren** schickt die Nachricht „Jetzt live: …“ erst beim Öffnen, nicht beim Anlegen.
+  Eine Erinnerung vor der Frist gibt es bei einer Live-Abstimmung nicht.
   Mit **Jetzt beenden** endet sie, danach nimmt sie keine Stimme mehr an und öffnet nicht wieder. Gewinnt eine Antwort mit klarer
   Mehrheit und steht eine Person dabei, bekommt sie das Abzeichen **Vom Publikum gewählt** ([Erfolge](erfolge.md)); ein Gleichstand
   zählt nicht. Wer eine Antwort meint, sieht nur die Verwaltung – nie die Event-Seite oder der TV.

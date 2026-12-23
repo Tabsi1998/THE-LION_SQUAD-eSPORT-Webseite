@@ -220,7 +220,7 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
         ) : null}
         {create && canNotify ? (
           <label className="inline-flex min-h-11 items-center gap-2 tls-type-small">
-            <input type="checkbox" checked={form.notify} onChange={(ev) => set({ notify: ev.target.checked })} data-testid="event-poll-notify" /> Angemeldete informieren
+            <input type="checkbox" checked={form.notify} onChange={(ev) => set({ notify: ev.target.checked })} data-testid="event-poll-notify" /> {live ? "Beim Öffnen Angemeldete informieren" : "Angemeldete informieren"}
           </label>
         ) : null}
       </div>
@@ -280,8 +280,8 @@ export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, o
   const openPoll = async (poll) => {
     setBusy(poll.id);
     try {
-      await api.post(`/admin/events/${eventId}/polls/${poll.id}/open`);
-      toast.success("Abstimmung geöffnet – ab jetzt wird abgestimmt.");
+      const { data } = await api.post(`/admin/events/${eventId}/polls/${poll.id}/open`);
+      toast.success(data?.notice?.notified ? `Abstimmung geöffnet, ${data.notice.notified} informiert.` : "Abstimmung geöffnet – ab jetzt wird abgestimmt.");
       load();
     } catch (err) {
       toast.error(formatApiError(err?.response?.data?.detail) || "Das hat nicht geklappt.");

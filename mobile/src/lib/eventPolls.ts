@@ -136,3 +136,8 @@ export function sharePercent(count: unknown, valid: unknown): number {
 export function pollNeedsSignIn(poll: EventPoll, signedIn: boolean): boolean {
   return poll.reason === "login" || (poll.reason === "companion_needs_account" && !signedIn);
 }
+
+/** Wartet oder läuft eine Live-Abstimmung (#1670)? Dann lädt die App nach, wie das Web (LIVE_POLL_MS). */
+export function hasLivePoll(polls: readonly (EventPoll | null | undefined)[] | null | undefined): boolean {
+  return (polls || []).some((poll) => Boolean(poll?.audience) && (poll?.status === "open" || poll?.status === "waiting"));
+}

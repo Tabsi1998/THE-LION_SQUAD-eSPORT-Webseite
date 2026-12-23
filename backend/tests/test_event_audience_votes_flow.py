@@ -149,6 +149,42 @@ async def test_open_is_only_for_live_polls_and_bad_input_is_refused(flow):
 
 
 @pytest.mark.asyncio
+async def test_live_poll_announces_itself_on_open_and_never_reminds(flow):
+    from services import event_polls
+
+    leitung, event, people = await setup_event(flow)
+    closes = (now_utc() + timedelta(hours=1)).isoformat()
+    response = await create_live(flow, leitung, event, notify=True, closes_at=closes, reminder_hours=3)
+    assert response.status_code == 200, response.text
+    poll = response.json()
+    # Wartend kündigt sie sich nicht an - und eine Erinnerung gibt es bei einer Live-Abstimmung nie.
+    assert poll["notice"] is None and poll["reminder_hours"] == 0
+    assert await flow.db.notifications.count_documents({"kind": "event_message"}) == 0
+    stored = await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0})
+    assert event_polls.reminder_at({**stored, "reminder_hours": 3}) is None
+    swept = await event_polls.reminder_sweep(flow.db)
+    assert swept == {"polls": 0, "notified": 0}
+    flow.act_as(leitung)
+    remind = await flow.patch(f"/api/admin/events/{event['id']}/polls/{poll['id']}", json={"reminder_hours": 2})
+    assert remind.status_code == 400
+
+    opened = await admin_action(flow, leitung, event, poll, "open")
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["notice"]["notified"] == 3
+    notes = await flow.db.notifications.find({"kind": "event_message"}, {"_id": 0}).to_list(10)
+    assert sorted(note["user_id"] for note in notes) == sorted(people[name]["id"] for name in ("anna", "ben", "cleo"))
+    assert all("Jetzt live" in note["body"] for note in notes)
+    # Zweimal öffnen kündigt nicht zweimal an.
+    again = await admin_action(flow, leitung, event, poll, "open")
+    assert again.status_code == 200
+    assert await flow.db.notifications.count_documents({"kind": "event_message"}) == 3
+
+    quiet = (await create_live(flow, leitung, event, audience="best_action")).json()
+    assert (await admin_action(flow, leitung, event, quiet, "open")).json().get("notice") is None
+    assert await flow.db.notifications.count_documents({"kind": "event_message"}) == 3
+
+
+@pytest.mark.asyncio
 async def test_clear_winner_counts_for_the_badge_a_tie_does_not(flow, monkeypatch):
     from services import achievement_queue
     from services.achievement_counters import REGISTRY, Context

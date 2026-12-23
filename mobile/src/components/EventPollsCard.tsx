@@ -4,8 +4,9 @@ import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
+import { useLivePolls } from "../lib/useLivePolls";
 import {
-  cancelledOptionText, chosenOf, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
+  cancelledOptionText, chosenOf, hasLivePoll, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
   sameChoices, sharePercent, toggleChoice, type EventPoll, type PollResult,
 } from "../lib/eventPolls";
 import { colors, micro, motion, radius, roles, typeScale } from "../theme";
@@ -57,6 +58,8 @@ export function useEventPolls(raw: unknown, eventId: string, access = "") {
       // Bleibt der alte Stand, steht wenigstens der Satz des Servers da.
     }
   };
+  // Wartet oder läuft eine Live-Abstimmung (#1670), lädt die Karte selbst nach - das Öffnen steht dann ohne Neuladen da.
+  useLivePolls(refresh, hasLivePoll(polls));
   return { polls, replace, refresh };
 }
 
