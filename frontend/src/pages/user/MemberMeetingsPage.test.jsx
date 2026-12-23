@@ -48,7 +48,7 @@ beforeEach(() => {
 
 test("Helfer: Tag und Zeit lesbar", () => {
   expect(formatDay("2026-10-24")).toBe("Sa 24. Oktober");
-  expect(meetingWhen(MEETING)).toBe("Sa 24. Oktober · 18:00 Uhr");
+  expect(meetingWhen(MEETING)).toBe("Sa 24. Oktober · 18:00");
 });
 
 test("Einladung: Tagesordnung, Online-Zugang, Zusage und Antrag gehen an den Server", async () => {

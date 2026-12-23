@@ -1,30 +1,6 @@
-import { asInstant, dayBefore, dayNoon, viennaDate, viennaDateTime, viennaDay, viennaTime } from "./vienna";
+import { asInstant, dayBefore, dayNoon, viennaDate, viennaDay, viennaTime } from "./vienna";
 export function displayName(user?: { display_name?: string | null; username?: string } | null) {
   return user?.display_name || user?.username || "Spieler";
-}
-
-export function formatDate(value?: string | null) {
-  if (!value) return "Noch offen";
-  const date = asInstant(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return viennaDate(date, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-export function formatDateTime(value?: string | null) {
-  if (!value) return "Noch offen";
-  const date = asInstant(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return viennaDateTime(date, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -33,9 +9,28 @@ const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
 type DateInput = string | number | Date | null | undefined;
-type WhenOptions = { now?: Date; fallback?: string; time?: boolean };
+type WhenOptions = { now?: DateInput; fallback?: string; time?: boolean; relative?: boolean };
 
 const nextDay = (day: string) => new Date(dayNoon(day).getTime() + DAY_MS).toISOString().slice(0, 10);
+// Ein reiner Kalendertag („2026-12-31“, etwa ein Ablauf- oder Stichtag) hat keine Uhrzeit - er steht ohne „· 01:00“ da.
+const PURE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isPureDay = (value: DateInput): boolean => typeof value === "string" && PURE_DAY.test(value.trim());
+// „2026-02-30“ gibt es nicht - Hermes liefe in den März über. Wie Web und Server: kein Datum.
+const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
+function noSuchDay(value: DateInput): boolean {
+  const match = typeof value === "string" ? CALENDAR_DAY.exec(value.trim()) : null;
+  if (!match) return false;
+  const [year, month, date] = match.slice(1).map(Number);
+  const check = new Date(Date.UTC(year, month - 1, date));
+  return check.getUTCMonth() !== month - 1 || check.getUTCDate() !== date;
+}
+const missing = (value: DateInput) => value == null || value === "" || noSuchDay(value);
+// Ein unlesbares `now` zählt wie keines - dann gilt die echte Uhr (wie Web und Server).
+const todayOf = (now: DateInput) => viennaDay(now) || viennaDay(new Date());
+const nowMsOf = (now: DateInput) => {
+  const ms = now == null ? NaN : asInstant(now).getTime();
+  return Number.isNaN(ms) ? Date.now() : ms;
+};
 
 /** Ein Wiener Kalendertag als „Sa 23. Mai“ - ohne Monat („Sa 23.“) für den Anfang eines Zeitraums, mit Jahr auf Wunsch. */
 function dayText(day: string, { withMonth = true, withYear = false }: { withMonth?: boolean; withYear?: boolean } = {}) {
@@ -48,29 +43,52 @@ function dayText(day: string, { withMonth = true, withYear = false }: { withMont
 /**
  * Wann etwas ist - ganz und kurz, wie auf der Website (frontend/src/lib/datetime.js → formatWhen, #1220, #1307): „Sa 23.
  * Mai · 18:00“, heute „heute 18:00“, morgen „morgen 18:00“; das Jahr nur, wenn es nicht das laufende ist. Mit
- * `time: false` nur der Tag („Sa 23. Mai“, „heute“). Wiener Zeit; dieselben Fälle wie das Web (docs/date-cases.json).
+ * `time: false` nur der Tag („Sa 23. Mai“, „heute“); ein reiner Kalendertag („2026-05-23“) steht immer ohne Uhrzeit.
+ * `relative: false` lässt „heute“ und „morgen“ weg - für Sätze mit „am“. Wiener Zeit; dieselben Fälle wie Web und Server
+ * (docs/date-cases.json).
  */
-export function formatWhen(value?: DateInput, { now = new Date(), fallback = "", time = true }: WhenOptions = {}) {
-  if (value == null || value === "") return fallback;
+export function formatWhen(value?: DateInput, { now = new Date(), fallback = "", time = true, relative = true }: WhenOptions = {}) {
+  if (missing(value)) return fallback;
   const day = viennaDay(value);
   if (!day) return fallback;
-  const clock = time ? viennaTime(value, { hour: "2-digit", minute: "2-digit" }) : "";
-  const today = viennaDay(now);
-  if (day === today) return time ? `heute ${clock}` : "heute";
-  if (day === nextDay(today)) return time ? `morgen ${clock}` : "morgen";
+  const withClock = time && !isPureDay(value);
+  const clock = withClock ? formatClock(value) : "";
+  const today = todayOf(now);
+  if (relative && day === today) return withClock ? `heute ${clock}` : "heute";
+  if (relative && day === nextDay(today)) return withClock ? `morgen ${clock}` : "morgen";
   const text = dayText(day, { withYear: day.slice(0, 4) !== today.slice(0, 4) });
-  return time ? `${text} · ${clock}` : text;
+  return withClock ? `${text} · ${clock}` : text;
+}
+
+/** Nur die Uhrzeit in Wien: „18:00“. Ohne gültigen Wert ein leerer Text. */
+export function formatClock(value?: DateInput): string {
+  if (missing(value)) return "";
+  const date = asInstant(value as string | number | Date);
+  if (Number.isNaN(date.getTime())) return "";
+  return viennaTime(date, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+}
+
+/**
+ * Das amtliche Datum „23.05.2026“ (#1307) - nur für Rechnungen, Urkunden, Ausweise und Rechtstexte. Alles andere
+ * schreibt formatWhen. Ein reiner Kalendertag bleibt dieser Tag. Wie formatOfficialDate im Web.
+ */
+export function formatOfficialDate(value?: DateInput): string {
+  if (missing(value)) return "";
+  const day = viennaDay(isPureDay(value) ? dayNoon(String(value).trim()) : value);
+  if (!day) return "";
+  const [year, month, date] = day.split("-");
+  return `${date}.${month}.${year}`;
 }
 
 /**
  * Ein Zeitraum nach Tagen (#1307): „Fr 19. – Sa 20. Juni“, über den Monat „Mo 30. November – Mi 2. Dezember“, über den
  * Jahreswechsel mit beiden Jahren. An einem Tag oder ohne Ende nur der Tag. Wiener Tage.
  */
-export function formatRange(start?: DateInput, end?: DateInput, { now = new Date(), fallback = "" }: { now?: Date; fallback?: string } = {}) {
-  const first = start == null || start === "" ? "" : viennaDay(start);
+export function formatRange(start?: DateInput, end?: DateInput, { now = new Date(), fallback = "" }: { now?: DateInput; fallback?: string } = {}) {
+  const first = missing(start) ? "" : viennaDay(start);
   if (!first) return fallback;
-  const last = end == null || end === "" ? first : viennaDay(end) || first;
-  const thisYear = viennaDay(now).slice(0, 4);
+  const last = missing(end) ? first : viennaDay(end) || first;
+  const thisYear = todayOf(now).slice(0, 4);
   if (last <= first) return dayText(first, { withYear: first.slice(0, 4) !== thisYear });
   const sameYear = first.slice(0, 4) === last.slice(0, 4);
   const sameMonth = first.slice(0, 7) === last.slice(0, 7);
@@ -81,19 +99,37 @@ export function formatRange(start?: DateInput, end?: DateInput, { now = new Date
  * Vergangenes in Listen (#1307) - Chats, Benachrichtigungen: „gerade eben“, „vor 12 Min.“, am selben Tag „vor 3 Std.“,
  * „gestern“, danach der Tag („Sa 16. Mai“). Was deutlich in der Zukunft liegt, steht wie bei formatWhen.
  */
-export function formatAgo(value?: DateInput, { now = new Date(), fallback = "" }: { now?: Date; fallback?: string } = {}) {
-  if (value == null || value === "") return fallback;
-  const date = asInstant(value);
+export function formatAgo(value?: DateInput, { now = new Date(), fallback = "" }: { now?: DateInput; fallback?: string } = {}) {
+  if (missing(value)) return fallback;
+  const date = asInstant(value as string | number | Date);
   if (Number.isNaN(date.getTime())) return fallback;
-  const diff = asInstant(now).getTime() - date.getTime();
-  if (diff < -MINUTE_MS) return formatWhen(date, { now });
+  const nowMs = nowMsOf(now);
+  const ref = new Date(nowMs);
+  const today = todayOf(ref);
+  // Ein reiner Tag hat keine Uhrzeit, also auch kein „vor 3 Std.“: heute, gestern, sonst der Tag (wie Web und Server).
+  if (isPureDay(value)) return viennaDay(value) === dayBefore(today) ? "gestern" : formatWhen(value, { now: ref, time: false });
+  const diff = nowMs - date.getTime();
+  if (diff < -MINUTE_MS) return formatWhen(date, { now: ref });
   if (diff < MINUTE_MS) return "gerade eben";
   if (diff < HOUR_MS) return `vor ${Math.floor(diff / MINUTE_MS)} Min.`;
   const day = viennaDay(date);
-  const today = viennaDay(now);
   if (day === today) return `vor ${Math.floor(diff / HOUR_MS)} Std.`;
   if (day === dayBefore(today)) return "gestern";
-  return formatWhen(date, { now, time: false });
+  return formatWhen(date, { now: ref, time: false });
+}
+
+// Die beiden alten Namen schreiben seit #1307 dieselbe Form wie formatWhen - wie im Web: formatDateTime
+// „Sa 23. Mai · 18:00“, formatDate nur den Tag („Sa 23. Mai“). Ohne Wert kommt der Platzhalter, ein unlesbarer Wert
+// bleibt, wie er ist. Für Sätze mit „am“ `relative: false`; amtliche Daten schreibt formatOfficialDate.
+type LegacyOptions = { now?: DateInput; relative?: boolean; fallback?: string };
+export function formatDateTime(value?: string | null, { now, relative, fallback }: LegacyOptions = {}) {
+  if (!value) return fallback || "Noch offen";
+  return formatWhen(value, { now: now ?? new Date(), relative, fallback: String(value) });
+}
+
+export function formatDate(value?: string | null, { now, relative, fallback }: LegacyOptions = {}) {
+  if (!value) return fallback || "Noch offen";
+  return formatWhen(value, { now: now ?? new Date(), relative, time: false, fallback: String(value) });
 }
 
 /**
@@ -188,7 +224,7 @@ export function placeParts(...values: Array<string | null | undefined>) {
   return parts;
 }
 
-/** Zeit einer Chat-Nachricht: heute nur die Uhrzeit, gestern "Gestern", sonst Datum und Uhrzeit. */
+/** Zeit einer Chat-Nachricht: heute nur die Uhrzeit, gestern „gestern 23:59“ (klein wie bei formatAgo), sonst Datum und Uhrzeit. */
 export function formatChatTime(value?: string | null, now: Date = new Date()) {
   if (!value) return "";
   const date = asInstant(value);
@@ -198,8 +234,9 @@ export function formatChatTime(value?: string | null, now: Date = new Date()) {
   const day = viennaDay(date);
   const today = viennaDay(now);
   if (day === today) return time;
-  if (day === dayBefore(today)) return `Gestern, ${time}`;
-  return `${formatDate(value)}, ${time}`;
+  if (day === dayBefore(today)) return `gestern ${time}`;
+  // Sonst die eine Schreibweise (#1307): „Mi 20. Mai · 09:00“, morgen „morgen 00:10“.
+  return formatWhen(value, { now });
 }
 
 type GroupableMessage = { user_id?: string | null; sender_id?: string | null; created_at?: string | null };

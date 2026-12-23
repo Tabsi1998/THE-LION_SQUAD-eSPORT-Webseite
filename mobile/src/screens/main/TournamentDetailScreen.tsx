@@ -790,7 +790,7 @@ function CompletedTournamentSummary({
       <View style={styles.completedHeader}>
         <Pill label="Turnier beendet" accent="cyan" />
         <Heading>Finale Ergebnisse</Heading>
-        {completedAt ? <Muted>Abgeschlossen am {formatDateTime(completedAt)}</Muted> : <Muted>Die Ergebnisse sind veröffentlicht.</Muted>}
+        {completedAt ? <Muted>Abgeschlossen am {formatDateTime(completedAt, { relative: false })}</Muted> : <Muted>Die Ergebnisse sind veröffentlicht.</Muted>}
       </View>
 
       {winner ? (

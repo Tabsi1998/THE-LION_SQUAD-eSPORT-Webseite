@@ -1,5 +1,5 @@
 {
-  "_info": "Ein Datumsformat (#1307): dieselben Fälle für Website (frontend/src/lib/datetime.test.js), Server (backend/tests/test_date_text_unit.py) und App (mobile/src/lib/format.cases.test.ts). Gerechnet in Wiener Zeit; `now` ist der Bezugszeitpunkt, ein Fall kann ihn überschreiben. Die App liest bisher when, range und ago; when_fixed (ohne heute/morgen, für Sätze mit „am“), day (reine Kalendertage ohne Uhrzeit) und official (das amtliche Datum für Rechnung, Urkunde und PDF) und edges (Sommerzeit-Lücke, Tage, die es nicht gibt, reine Tage in formatAgo, unlesbares now) übernimmt das App-Paket.",
+  "_info": "Ein Datumsformat (#1307): dieselben Fälle für Website (frontend/src/lib/datetime.test.js), Server (backend/tests/test_date_text_unit.py) und App (mobile/src/lib/format.cases.test.ts). Gerechnet in Wiener Zeit; `now` ist der Bezugszeitpunkt, ein Fall kann ihn überschreiben. Alle drei lesen alle Gruppen: when, range, ago, when_fixed (ohne heute/morgen, für Sätze mit „am“), day (reine Kalendertage ohne Uhrzeit), official (das amtliche Datum für Rechnung, Urkunde und PDF) und edges (Sommerzeit-Lücke, Tage, die es nicht gibt, reine Tage in formatAgo, unlesbares now).",
   "now": "2026-05-20T10:00:00Z",
   "when": [
     { "note": "Wochentag kurz, Monat ausgeschrieben, ohne Jahr", "value": "2026-05-23T16:00:00Z", "expected": "Sa 23. Mai · 18:00" },

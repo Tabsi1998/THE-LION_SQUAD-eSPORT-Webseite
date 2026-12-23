@@ -4,6 +4,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ProfileScreen } from "./ProfileScreen";
 import { PublicProfileScreen, clubProfileHint, profileStats, profileTabs } from "./PublicProfileScreen";
 import { expectLateAnswerDiscarded } from "./lateAnswer.testkit";
+import { useTestClock } from "../../testClock";
+
+useTestClock();
 
 // Ein Profil, ein Aufbau (#1149): eigenes und fremdes Profil haben dieselben Reiter in derselben Reihenfolge. Was nur dich
 // angeht, steht im Kasten „Nur für dich“ (Rechnungen, Gewinne, was noch fehlt); der Schalter „So sehen dich andere“
@@ -132,7 +135,7 @@ test("eigenes Profil: Kopf mit Zahlen, Kasten „Nur für dich“ - Tipps führe
   await fireEvent.press(screen.getByTestId("profile-private-invoices"));
   expect(navigate).toHaveBeenLastCalledWith("MyInvoices", undefined);
   // Deine Unterlagen (#1255): Anzahl und neuestes Datum, der Tipp öffnet die Liste.
-  expect(screen.getByTestId("profile-private-documents")).toHaveTextContent(/1 Dokument · neuestes vom 02\.03\.2026/);
+  expect(screen.getByTestId("profile-private-documents")).toHaveTextContent(/1 Dokument · neuestes vom Mo 2\. März/);
   await fireEvent.press(screen.getByTestId("profile-private-documents"));
   expect(navigate).toHaveBeenLastCalledWith("MyDocuments", undefined);
   await fireEvent.press(screen.getByTestId("profile-private-prizes"));

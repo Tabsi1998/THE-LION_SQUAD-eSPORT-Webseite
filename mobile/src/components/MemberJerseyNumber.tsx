@@ -359,14 +359,14 @@ export function MemberJerseyNumber() {
             <SettledNumber number={view.number as number} fresh={fresh} />
             <Muted style={styles.setBy} testID="jersey-set-by">
               {setByLine(view.set_by)}
-              {view.chosen_at ? ` am ${formatDate(view.chosen_at)}` : ""}
+              {view.chosen_at ? ` am ${formatDate(view.chosen_at, { relative: false })}` : ""}
             </Muted>
           </View>
           {notice ? <Body style={styles.notice} testID="jersey-notice">{notice}</Body> : null}
           {sync ? <Muted style={styles.sync} testID="jersey-sync">{sync}</Muted> : null}
           {view.open_request ? (
             <Body style={styles.openRequest} testID="jersey-open-request">
-              Dein Antrag liegt beim Vorstand ({jerseyRequestLine(view.open_request)}, eingereicht am {formatDate(view.open_request.received_at)}).
+              Dein Antrag liegt beim Vorstand ({jerseyRequestLine(view.open_request)}, eingereicht am {formatDate(view.open_request.received_at, { relative: false })}).
             </Body>
           ) : asking ? (
             <RequestForm
