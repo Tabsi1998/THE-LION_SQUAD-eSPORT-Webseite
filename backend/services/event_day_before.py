@@ -113,11 +113,13 @@ def reminder_text(event: dict, packing: list[str]) -> tuple[str, str]:
         parts.append(settings["message"])
     if packing:
         parts.append(f"Pack ein: {', '.join(packing)}.")
-    place = ", ".join(part for part in (_clean(event.get("location")), address_line(event)) if part)
-    if place and not event.get("is_online"):
-        parts.append(f"Ort: {place}.")
-    if settings.get("arrival"):
-        parts.append(f"Anfahrt und Parken: {settings['arrival']}")
+    # Online gibt es weder Ort noch Anfahrt - auch wenn das Feld noch von früher gefüllt ist.
+    if not event.get("is_online"):
+        place = ", ".join(part for part in (_clean(event.get("location")), address_line(event)) if part)
+        if place:
+            parts.append(f"Ort: {place}.")
+        if settings.get("arrival"):
+            parts.append(f"Anfahrt und Parken: {settings['arrival']}")
     parts.append("Wir freuen uns auf dich!")
     return "Morgen ist es so weit", " ".join(parts)
 

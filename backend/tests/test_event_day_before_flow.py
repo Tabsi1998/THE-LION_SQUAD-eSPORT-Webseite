@@ -169,3 +169,9 @@ def test_text_without_extras_stays_short():
     title, body = event_day_before.reminder_text({"start_date": START, "is_online": True, "location": "Discord"}, [])
     assert title == "Morgen ist es so weit"
     assert body == "Morgen ist es so weit – los geht es um 18:00. Wir freuen uns auf dich!"
+
+
+def test_online_event_leaves_out_arrival():
+    event = {"start_date": START, "is_online": True, "location": "Discord", "day_before": {"arrival": "Parken im Hof"}}
+    _, body = event_day_before.reminder_text(event, [])
+    assert "Anfahrt" not in body and "Discord" not in body

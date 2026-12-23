@@ -29,7 +29,13 @@ export function formToDayBefore(form) {
   return { enabled: Boolean(form?.enabled), message, arrival, packing };
 }
 
-export function EventDayBeforeSection({ value, onChange }) {
+// Die Erinnerung geht an die Anmeldungen des Events selbst. Ohne eigene Anmeldung (oder mit Anmeldung auf einer fremden
+// Seite) gäbe es niemanden zu erinnern - dann lässt sich der Schalter nicht einschalten, nur noch aus.
+export function dayBeforeAvailable(form) {
+  return Boolean(form?.has_registration && !String(form?.registration_url || "").trim());
+}
+
+export function EventDayBeforeSection({ value, onChange, available = true }) {
   const [games, setGames] = useState([]);
   useEffect(() => {
     let live = true;
@@ -44,9 +50,16 @@ export function EventDayBeforeSection({ value, onChange }) {
   return (
     <div className="space-y-4" data-testid="event-day-before-admin">
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={value.enabled} onChange={(ev) => set({ enabled: ev.target.checked })} data-testid="event-day-before-enabled" />
+        <input type="checkbox" checked={value.enabled} onChange={(ev) => set({ enabled: ev.target.checked })} disabled={!available && !value.enabled}
+          data-testid="event-day-before-enabled" />
         Am Tag vorher um 17 Uhr an alle Angemeldeten erinnern
       </label>
+      {!available && (
+        <p className="tls-type-small text-quiet" data-testid="event-day-before-unavailable">
+          Die Erinnerung geht an alle, die sich für dieses Event angemeldet haben. Schalte dafür unten die Anmeldung für dieses Event ein
+          (ohne Link zu einer fremden Seite). Wer nur bei einem Turnier angemeldet ist, bekommt sie nicht.
+        </p>
+      )}
       <label className="block">
         <span className="block tls-type-small text-white/50 font-bold mb-1.5">Kurzer Gruß</span>
         <input value={value.message} onChange={(ev) => set({ message: ev.target.value })} maxLength={DAY_BEFORE_TEXT_MAX}

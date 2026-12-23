@@ -598,8 +598,12 @@ async def inside_main() -> None:
         state["hall_event"] = {"id": hall_event["id"], "slug": hall_event.get("slug")}
 
         # Erinnerung am Tag vorher (#1676): ein Event morgen um 18:00 mit Packliste je Spiel und „Anfahrt und Parken“,
-        # ein Turnier daran, Spieler 1 bei Event und Turnier angemeldet. Den Lauf startet die Abnahme selbst
-        # (``services.event_day_before.send_day_before``) - die Mail landet nur in der Warteschlange.
+        # ein Turnier daran, Spieler 1 bei Event und Turnier angemeldet. Zeitgesteuerte Läufe sind im Abnahme-Stand aus;
+        # den Lauf stößt die Abnahme einmal von Hand im Backend-Container an (die Mail landet nur in der Warteschlange):
+        #   docker compose -p lsw-abnahme --env-file .env.abnahme.example -f docker-compose.yml -f docker-compose.abnahme.yml \
+        #     exec -T backend python -c "import asyncio; from database import get_db; \
+        #     from services.event_day_before import send_day_before; print(asyncio.run(send_day_before(get_db())))"
+        # Ein zweiter Aufruf meldet "sent": 0 - kein Doppelversand.
         tomorrow = now_utc() + timedelta(days=1)
         packing_event = await admin.call("POST", "/api/events", json={
             "name": f"Abnahme Packliste-LAN ({stamp})", "status": "registration_open", "visibility": "public", "has_registration": True,

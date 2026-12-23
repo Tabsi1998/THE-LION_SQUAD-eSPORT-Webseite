@@ -1055,6 +1055,14 @@ Warteliste und nicht an Personen ohne Konto. Glocke, Push und Mail richten sich 
 Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Anmeldung kommt sie genau einmal. Wird das Event auf einen anderen
 Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events und Entwürfe erinnern nicht.
 
+- **Nur mit eigener Anmeldung:** Die Erinnerung geht an die Anmeldungen des Events. Ohne „Registrierung/Anmeldung für dieses
+  Event anzeigen“ oder mit Link zu einer fremden Anmeldeseite lässt sie sich nicht einschalten – wer nur bei einem Turnier
+  angemeldet ist, bekommt sie nicht.
+- **Online-Events:** Ort und Anfahrt fallen weg.
+- **Einmal heißt einmal:** Die Anmeldung wird vor dem Versand als erinnert markiert. Klappt der Versand bei einer Person nicht
+  (etwa eine kurze Störung), kommt kein zweiter Versuch – lieber einmal zu wenig als doppelt.
+- **Abschalten:** Wer unter **Turnier-Updates** alles ausschaltet, bekommt auch diese Erinnerung nicht.
+
 ---
 
 ## 4. Wenn etwas nicht klappt
