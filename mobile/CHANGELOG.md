@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- Mobile: Anmelden, Registrieren und „Hilfe beim Anmelden“ halten unter Android Abstand zur Tastatur – wie der Chat. Vorher konnte die Tastatur auf kleinen Handys oder mit großer Schrift Felder und den Knopf verdecken, weil das randlose Fenster nicht kleiner wird. (#1021)
+- Mobile: Anmelden, Registrieren und „Hilfe beim Anmelden“ nutzen unter Android dieselbe Tastatur-Behandlung wie der Chat (`react-native-keyboard-controller`). Bisher wich die Fläche der Tastatur unter Android nicht aus, weil das randlose Fenster nicht kleiner wird – auf kleinen Handys oder mit großer Schrift konnten so Felder und der Knopf verdeckt werden. Der Nachweis am Emulator vorher und nachher steht noch aus, siehe Screenmatrix (#1021).
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)

@@ -48,8 +48,9 @@ und fehlerhaften Daten, Flugmodus. Die Punkte für echte Geräte stehen auf der 
 ## Vertiefungen
 
 - **MR01 Anmelden:** Anmelden, Registrieren und „Hilfe beim Anmelden“ scrollen. Unter Android hielt die Fläche keinen
-  Abstand zur Tastatur, weil das randlose Fenster nicht kleiner wird. Seit #1021 ist es dieselbe Tastatur-Behandlung
-  wie im Chat (`react-native-keyboard-controller`). Zu prüfen: 320 und 360 dp und quer mit offener Tastatur, Schrift
+  Abstand zur Tastatur, weil das randlose Fenster nicht kleiner wird (aus dem Code gelesen, am Gerät noch nicht
+  gezeigt). Seit #1021 ist es dieselbe Tastatur-Behandlung wie im Chat (`react-native-keyboard-controller`). Ob das
+  Verdecken vorher wirklich auftrat und nachher weg ist, zeigt erst der Rundgang mit `klein-320`. Zu prüfen: 320 und 360 dp und quer mit offener Tastatur, Schrift
   1,5 und 2, TalkBack und Wiederherstellungscode. Alle Felder, „Anmelden“, „Wiederherstellen“ und „Registrieren“
   müssen erreichbar bleiben.
 - **MR09 Galerie:** Hochformat und quer, Tablet und Foldable, Kerbe und Gestenleiste. Das Bild darf nicht
@@ -60,7 +61,9 @@ und fehlerhaften Daten, Flugmodus. Die Punkte für echte Geräte stehen auf der 
 
 Zugang laut Code: **alle** = auch als Gast, **Konto** = angemeldet, **Mitglied** = Vereinsmitglied, **Recht** = mit
 Recht oder Rolle (Turnierleitung, Einlass, Dienstplan). Gäste sehen auf Seiten mit Konto einen Hinweis zum Anmelden.
-„Ergebnis“ ist offen, bis der Rundgang mit Build, Android-Version und Gerät eingetragen ist.
+„Ergebnis“ ist offen, bis der Rundgang mit Build, Android-Version und Gerät eingetragen ist. Stand 23.12.2026: Der
+Rundgang ist vorbereitet, aber noch nicht gelaufen – die Umgebung, in der Inventar und Werkzeug entstanden, hat
+keinen Emulator. Issue #1021 bleibt offen, bis die Ergebnisse hier stehen.
 
 ### Vor dem Start und Anmelden
 

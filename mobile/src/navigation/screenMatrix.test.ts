@@ -16,7 +16,8 @@ function registryKeys(source: string, name: string): string[] {
 const registry = read("screenRegistry.ts");
 const navigator = read("AppNavigator.tsx");
 const rootStack = [...navigator.matchAll(/<RootStack\.Screen name="(\w+)"/g)].map((entry) => entry[1]).filter((name) => name !== "Main");
-const outsideStacks = ["Boot", "Lock", "Consent"];
+// Screens außerhalb der Stapel (Laden, App-Sperre, neue Bedingungen) rendert AppNavigator direkt als `<XyzScreen />`.
+const outsideStacks = [...navigator.matchAll(/<(\w+)Screen \/>/g)].map((entry) => entry[1]);
 const registered = [...registryKeys(registry, "TAB_ROOT_SCREENS"), ...registryKeys(registry, "DETAIL_SCREENS"), ...rootStack, ...outsideStacks];
 
 // Nur ab „## Inventar“: die Tabelle der Profile weiter oben nennt auch Namen in `…`.
@@ -27,6 +28,7 @@ test("die Liste der registrierten Screens ist vollständig gelesen", () => {
   expect(registryKeys(registry, "TAB_ROOT_SCREENS")).toHaveLength(5);
   expect(registryKeys(registry, "DETAIL_SCREENS")).toEqual(expect.arrayContaining(["TournamentDetail", "GalleryViewer", "Faq"]));
   expect(rootStack).toEqual(expect.arrayContaining(["Login", "Register", "LoginHelp"]));
+  expect(outsideStacks).toEqual(expect.arrayContaining(["Boot", "Lock", "Consent"]));
 });
 
 test("jeder registrierte Screen steht im Inventar der Screenmatrix", () => {
