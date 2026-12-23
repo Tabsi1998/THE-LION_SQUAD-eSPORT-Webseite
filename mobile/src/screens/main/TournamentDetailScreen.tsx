@@ -38,6 +38,7 @@ import { ResultShareCard } from "../../components/ResultShareCard";
 import { offerPaymentNote, ownPayOnsite, ownPriceLine, startFeeSummary } from "../../lib/startFee";
 import { isGuestUser } from "../../live";
 import { FriendsAtEventCard } from "../../components/FriendsAtEventCard";
+import { LiveQueuePlayerCard } from "../../components/live/LiveQueuePlayerCard";
 import { offerFriendsHint } from "../../lib/friendsHint";
 import { offerCalendarHint } from "../../lib/calendarHint";
 import { afterOwnRegistration, registrationKey } from "../../notifications/pushPrompt";
@@ -602,6 +603,8 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
                 />
               ) : null}
             </Card>
+            {/* Vor Ort (#1637): „Jetzt / Als Nächstes“ je Station und die eigene Zeile - online oder ohne Station nichts. */}
+            <LiveQueuePlayerCard tournamentId={tournament.slug || tournament.id} signedIn={Boolean(signedInId)} />
             {/* Team am Spieltag (#1192): Aufstellung und „Wer ist da“ - nur angemeldete Teams bei Team-Turnieren. */}
             {registered && isTeamTournament && !guest ? <TeamDayCard tournamentId={tournament.id} /> : null}
             {/* Map-Pool des Turniers und seiner Phasen (#1616) - nur mit Spiel und Pool. */}

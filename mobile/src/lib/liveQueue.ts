@@ -254,3 +254,33 @@ export function callAllText(called: number, refused: string[]): string {
     refused.join(" · "),
   ].filter(Boolean).join(" ");
 }
+
+export type QueueLineTone = "live" | "call" | "next" | "later";
+
+/**
+ * Spieler-Sicht vor Ort (#1637, wie myQueueLine im Web aus #1556): Titel, eine Zeile darunter und der Ton - für einen
+ * Eintrag aus `/live-queue/me` (`entries`). „Du bist als Nächstes an Station 2“, „Du bist dran: Station 2“.
+ */
+export function myQueueLine(entry: QueueEntry | null | undefined): { title: string; detail: string; tone: QueueLineTone } | null {
+  if (!entry) return null;
+  const where = entry.station_text || "";
+  if (entry.state === "running") return { title: where ? `Läuft an ${where}` : "Läuft", detail: "", tone: "live" };
+  if (entry.state === "called") {
+    return {
+      title: where ? `Du bist dran: ${where}` : "Du bist dran",
+      detail: entry.report_by ? `Bitte bis ${clock(entry.report_by)} antreten` : "Bitte jetzt antreten",
+      tone: "call",
+    };
+  }
+  const detail = queueWhen(entry);
+  if (!where) return { title: "Dein nächstes Spiel", detail, tone: "later" };
+  if (entry.position === 1) return { title: `Du bist als Nächstes an ${where}`, detail, tone: "next" };
+  if (entry.position === 2) return { title: `Danach an ${where}`, detail, tone: "later" };
+  return { title: `Später an ${where}`, detail, tone: "later" };
+}
+
+/** Die Stationen, an denen gerade etwas läuft oder als Nächstes steht - die Sicht „Jetzt / Als Nächstes“ für alle. */
+export function stationsNowNext(queue: LiveQueue | null | undefined): QueueStation[] {
+  if (!queue?.applies) return [];
+  return (queue.stations || []).filter((station) => station.running || station.next);
+}

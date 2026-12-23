@@ -21,6 +21,7 @@ import { api, errorMessage } from "../../lib/api";
 import { idSegment } from "../../lib/apiIds";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { formatWhen } from "../../lib/format";
+import { vibrateImpact } from "../../lib/vibration";
 import { callAllText, clearedText, movedText, stationDoneText, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
 import type { ResultEntry } from "../../lib/resultEntry";
 import { COCKPIT_POLL_MS, cockpitProblems, type CockpitAttention, type Problem } from "../../lib/tournamentCockpit";
@@ -290,6 +291,8 @@ export function TournamentLeadScreen({ route }: Props) {
     try {
       const { data } = await api.post<Record<string, unknown>>(`/tournaments/${idSegment(view?.tournament?.slug || route.params.id)}/live-queue/${kind}`, { station_id: station.id, ...body });
       setNotice(said(data || {}));
+      // Aufruf und Start am Handy (#1637): ein leichter Stoß bestätigt den Tipp - die Kachel hebt sich dazu einmal an.
+      if (kind === "call" || kind === "start") vibrateImpact();
     } catch (err) {
       setNotice(errorMessage(err, "Das hat nicht geklappt. Bitte neu laden."));
     } finally {
