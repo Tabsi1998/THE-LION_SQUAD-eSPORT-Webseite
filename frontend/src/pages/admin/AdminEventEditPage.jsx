@@ -37,6 +37,7 @@ import { EventCancelSheet } from "@/pages/admin/event/EventCancelSheet";
 import { EventMinimumSection } from "@/pages/admin/event/EventMinimumSection";
 import { EventParentSection } from "@/pages/admin/event/EventParentSection";
 import { EventDutySection } from "@/pages/admin/event/EventDutySection";
+import { EventDayBeforeSection, dayBeforeAvailable, dayBeforeToForm, formToDayBefore } from "@/pages/admin/event/EventDayBeforeSection";
 import { EventPrintTools } from "@/components/tls/PrintSettingsPanel";
 import { toast } from "sonner";
 
@@ -170,6 +171,9 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
   // Highlights (#1346): eigene Liste; sie geht nur mit, wenn sie sich geändert hat.
   const [highlightsForm, setHighlightsForm] = useState(() => highlightsToForm(event?.highlights));
   const highlightsDirty = JSON.stringify(formToHighlights(highlightsForm)) !== JSON.stringify(formToHighlights(highlightsToForm(event?.highlights)));
+  // Erinnerung am Tag vorher (#1676): eigener Zustand; geht nur mit, wenn sie sich geändert hat.
+  const [dayBeforeForm, setDayBeforeForm] = useState(() => dayBeforeToForm(event?.day_before));
+  const dayBeforeDirty = JSON.stringify(formToDayBefore(dayBeforeForm)) !== JSON.stringify(formToDayBefore(dayBeforeToForm(event?.day_before)));
   // Mindestanzahl bis zu einer Frist (#2614): eigener Zustand; geht nur mit, wenn sie sich geändert hat.
   const [minimumForm, setMinimumForm] = useState(() => minimumToForm(event?.min_registrations));
   const minimumKey = (value) => JSON.stringify(value.enabled ? value : { enabled: false });
@@ -383,6 +387,7 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
     try {
       const payload = normalizeEventPayload(form);
       payload.highlights = formToHighlights(highlightsForm);
+      payload.day_before = formToDayBefore(dayBeforeForm);
       if (canFinance && billingDirty) payload.billing = formToBilling(billingForm);
       if (locationsDirty) payload.locations = formToLocations(locationsForm);
       if (daysDirty) payload.days = formToDays(daysForm);
@@ -392,9 +397,10 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
         payload.min_registrations = formToMinimum(minimumEffective);
         await api.post("/events", payload);
       } else {
-        const { highlights, ...rest } = payload;
+        const { highlights, day_before: dayBefore, ...rest } = payload;
         const patch = buildDirtyPayload(rest, originalEventPayload());
         if (highlightsDirty) patch.highlights = highlights;
+        if (dayBeforeDirty) patch.day_before = dayBefore;
         if (canFinance && billingDirty) patch.billing = formToBilling(billingForm);
         if (locationsDirty) patch.locations = formToLocations(locationsForm);
         if (daysDirty) patch.days = formToDays(daysForm);
@@ -528,6 +534,11 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
 
       <FormSection title="Fakten-Kasten und Highlights" accent={ACCENT} hint="Steht oben auf der Event-Seite: Wann, Wo und Eintritt kommen aus den Feldern hier; „Mitbringen“ und die Highlights pflegst du hier.">
         <EventFactsSection bringText={form.bring_along_text} onBringText={(v) => set("bring_along_text", v)} highlights={highlightsForm} onHighlights={setHighlightsForm} />
+      </FormSection>
+
+      <FormSection title="Erinnerung am Tag vorher" accent={ACCENT} testId="event-section-day-before"
+        hint="Am Vortag um 17 Uhr bekommen alle Angemeldeten Beginn, Ort, „Mitbringen“ und die Packliste ihrer Spiele – als Glocke, Push oder Mail, wie sie es unter „Turnier-Updates“ eingestellt haben. Je Anmeldung genau einmal.">
+        <EventDayBeforeSection value={dayBeforeForm} onChange={setDayBeforeForm} available={dayBeforeAvailable(form)} />
       </FormSection>
 
       <FormSection title={eventMode === "online" ? "Veranstalter" : "Ort und Veranstalter"} accent={ACCENT}>

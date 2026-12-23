@@ -268,6 +268,8 @@ NOTIFICATION_KIND_CATEGORY = {
     "event_registration": "tournament_updates",
     # Abstimmung am Event endet bald (#2618): einmal je Abstimmung an alle, die noch nicht abgestimmt haben.
     "event_poll_reminder": "tournament_updates",
+    # Erinnerung am Tag vorher (#1676): Beginn, Packliste und Anfahrt - an alle Angemeldeten eines Events.
+    "event_day_before": "tournament_updates",
     # Fotos vom Event (#1185): „Die Fotos sind da“ an die Teilnehmer - wie „Wie war …?“ unter Turnier-Updates,
     # Mitglieder-Alben unter „Vereinsintern“.
     "gallery_event": "tournament_updates",

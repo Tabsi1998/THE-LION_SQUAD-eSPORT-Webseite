@@ -15,7 +15,7 @@ from services.competition_read import load_competition_read_model, observe_struc
 from services.competition_standings import games_won_text, place_paths, standings_for_structure
 from services.sponsor_utils import dedupe_public_sponsors
 from services.profile_avatars import visible_avatars
-from services import event_entry, news_channels, partner_pages
+from services import event_day_before, event_entry, news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
@@ -1254,7 +1254,10 @@ async def _apply_facts(target: dict, raw: dict, existing: dict | None = None) ->
         # Eintritt beim fremden Veranstalter (#1689): Ticket-Link nur https.
         if "external_entry" in raw:
             target["external_entry"] = event_entry.normalize(raw.get("external_entry"))
-    except (event_facts.FactsError, event_entry.EntryError) as exc:
+        # Erinnerung am Tag vorher (#1676): Gruß, Anfahrt und Parken, Packliste je Spiel.
+        if "day_before" in raw:
+            target["day_before"] = event_day_before.normalize(raw.get("day_before"))
+    except (event_facts.FactsError, event_entry.EntryError, event_day_before.DayBeforeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     for key in ("banner_focus_x", "banner_focus_y"):
         if raw.get(key) is not None:
@@ -1384,6 +1387,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         "parent_event_id",
         # Leer heißt: Eintritt beim fremden Veranstalter noch nicht bekannt (#1689).
         "external_entry",
+        # Leer heißt: keine Erinnerung am Tag vorher (#1676).
+        "day_before",
     }
     raw = body.model_dump(exclude_unset=True)
     # Neuer Termin oder Ort (#2118): nur eine Frage an diesen Aufruf, kein Feld des Events.

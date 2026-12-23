@@ -1039,6 +1039,30 @@ Im Event unter **Druck-PDFs** (#2781) entstehen druckfertige Dateien für die Dr
 
 Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe [Turniere](turniere.md) (3.8).
 
+### 3.18 Erinnerung am Tag vorher
+
+Im Event unter **Erinnerung am Tag vorher** (#1676):
+
+- **Einschalten:** „Am Tag vorher um 17 Uhr an alle Angemeldeten erinnern“. Aus ist die Vorgabe.
+- **Kurzer Gruß** und **Anfahrt und Parken** (je höchstens 500 Zeichen) stehen in der Nachricht.
+- **Packliste je Spiel:** Spiel wählen, eine Zeile je Punkt (höchstens acht). Die Person bekommt „Mitbringen“ des Events plus die
+  Zeilen der Spiele, für die sie – selbst oder mit ihrem Team – bei einem Turnier dieses Events angemeldet ist. Doppeltes
+  („Headset“ und „headset“) steht nur einmal da.
+
+Die Nachricht kommt am Vortag um 17:00 Wiener Zeit, wenn das Event am nächsten Tag beginnt: „Morgen ist es so weit“ mit Einlass
+bzw. Beginn, Gruß, Packliste, Ort und Anfahrt. Sie geht an alle, die dabei sind (angemeldet oder eingecheckt) – nicht an die
+Warteliste und nicht an Personen ohne Konto. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
+Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Anmeldung kommt sie genau einmal. Wird das Event auf einen anderen
+Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events und Entwürfe erinnern nicht.
+
+- **Nur mit eigener Anmeldung:** Die Erinnerung geht an die Anmeldungen des Events. Ohne „Registrierung/Anmeldung für dieses
+  Event anzeigen“ oder mit Link zu einer fremden Anmeldeseite lässt sie sich nicht einschalten – wer nur bei einem Turnier
+  angemeldet ist, bekommt sie nicht.
+- **Online-Events:** Ort und Anfahrt fallen weg.
+- **Einmal heißt einmal:** Die Anmeldung wird vor dem Versand als erinnert markiert. Klappt der Versand bei einer Person nicht
+  (etwa eine kurze Störung), kommt kein zweiter Versuch – lieber einmal zu wenig als doppelt.
+- **Abschalten:** Wer unter **Turnier-Updates** alles ausschaltet, bekommt auch diese Erinnerung nicht.
+
 ---
 
 ## 4. Wenn etwas nicht klappt
