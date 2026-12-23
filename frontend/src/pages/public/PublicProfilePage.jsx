@@ -8,6 +8,7 @@ import { formatLinkedAt } from "@/lib/platformLinks";
 import { PlatformIcon as SocialIcon, platformMeta as socialMeta } from "@/lib/platformBrand";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
+import { SkeletonReveal } from "@/components/tls/Skeleton";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
@@ -589,6 +590,8 @@ export default function PublicProfilePage() {
         />
       )}
 
+      {/* Nach dem Skelett blendet die Seite weich ein (#1679) - nur Deckkraft, nichts verschiebt sich. */}
+      <SkeletonReveal testId="profile-content">
       {/* Kopf: Banner, Avatar darüber, Name, Pillen, Aktionen, Level und verknüpfte Konten, Zahlen */}
       <header className="border-b border-white/10" data-testid="profile-hero">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -1032,6 +1035,7 @@ export default function PublicProfilePage() {
           </div>
         )}
       </div>
+      </SkeletonReveal>
     </PublicLayout>
   );
 }

@@ -53,10 +53,16 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Höhen sind reserviert: Bilder über ihr Seitenverhältnis (`SkeletonImage ratio=…`), ganze Seiten mit mindestens einer
   Bildschirmhöhe.
 - Der Schimmer ist ein Band, das nur per `transform` wandert (`.tls-skeleton::after`, App: `translateX` auf dem nativen
-  Treiber). Der Inhalt blendet nur über die Deckkraft ein (`SkeletonReveal` bzw. `.tls-content-enter`, App: `FadeIn`).
+  Treiber). Dafür trägt jedes `.tls-skeleton` `position: relative; overflow: hidden` – ein Skelett, das selbst absolut
+  sitzen soll, braucht einen Rahmen darum (das Skelett innen, `absolute` außen). Der Inhalt blendet nur über die Deckkraft ein (`SkeletonReveal` bzw. `.tls-content-enter`, App: `FadeIn`).
   Mit „Bewegung reduzieren“ fehlt der Schimmer, der Inhalt steht sofort da.
 - Fehler und Leerzustand sind eigene Ansichten (`LoadState`, App: `ErrorState`/`EmptyState`) – das Skelett heißt nur
   „lädt noch“. Wächter: `components/tls/Skeleton.reveal.test.jsx`, `mobile/src/components/ListState.test.tsx`.
+- Abnahme: `e2e/skeleton-reveal.spec.js` lädt Startseite, Turnier, Vereinsmitglied und Spielerprofil über eine langsame
+  Verbindung (1,5 s) bei 390 und 1440 px und misst den Layout-Sprung (CLS unter 0,05). Mit `SHOT_DIR=…` legt er je
+  Seite ein Bild vom Skelett und vom fertigen Inhalt ab.
+- In Arbeit: Die Profilseiten nutzen `SkeletonReveal`. Die übrigen Seiten und in der App eigene Platzhalter für
+  Zeile, Bild und Tabelle sowie das App-Profil folgen schrittweise.
 
 ## Wischleisten (`tls-swipe`)
 

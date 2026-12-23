@@ -172,9 +172,10 @@ export function SkeletonImage({ ratio = "video", className = "", label = "Lade B
 /**
  * Weicher Wechsel vom Skelett zum Inhalt (#1679): solange `loading`, steht das Skelett (`fallback`); danach blendet der
  * Inhalt nur über die Deckkraft ein (`tls-content-enter`, mit „Bewegung reduzieren“ sofort). Fehler und Leerzustand
- * gehören nicht hierher - die zeigt die Seite selbst (LoadState), damit Laden nie wie „nichts da“ aussieht.
+ * gehören nicht hierher - die zeigt die Seite selbst (LoadState), damit Laden nie wie „nichts da“ aussieht. Ohne
+ * `loading` blendet er nur ein - für Seiten, die ihr Skelett schon vorher selbst zurückgeben (PublicProfilePage).
  */
-export function SkeletonReveal({ loading, fallback, children, className = "" }) {
+export function SkeletonReveal({ loading = false, fallback = null, children, className = "", testId = "skeleton-reveal" }) {
   if (loading) return fallback;
-  return <div className={`tls-content-enter ${className}`} data-testid="skeleton-reveal">{children}</div>;
+  return <div className={`tls-content-enter ${className}`.trim()} data-testid={testId}>{children}</div>;
 }
