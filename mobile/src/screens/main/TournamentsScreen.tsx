@@ -29,7 +29,7 @@ import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { TournamentStackParamList } from "../../navigation/types";
 import { colors, kindColors, radius } from "../../theme";
 import type { ClubEvent, F1Challenge, Tournament } from "../../types";
-import type { PlaqueGame } from "../../lib/gamePlaque";
+import { gameLabel, type PlaqueGame } from "../../lib/gamePlaque";
 import { dayNoon, viennaDate, viennaDateTime, viennaDay, viennaTime } from "../../lib/vienna";
 import { useAuth } from "../../auth/AuthContext";
 import { isGuestUser } from "../../live";
@@ -87,7 +87,7 @@ function toHub(kind: GroupKind, raw: AnyDoc, own: string | null = null): HubItem
       kind: "tournament", id: tournament.slug || tournament.id, title: tournament.title, date: tournament.start_date, endDate: tournament.end_date,
       status: tournament.status, phase: tournament.public_phase?.label, image: tournament.banner_url, own, raw: tournament,
       // Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe statt einer Kopie des Covers.
-      game: tournament.game ? { ...tournament.game, display_name: tournament.game.display_name || tournament.game.name || tournament.game_name } : null,
+      game: tournament.game ? { ...tournament.game, display_name: gameLabel(tournament.game, tournament.game_name) } : null,
       detail: [tournament.game?.display_name || tournament.game?.name || tournament.game_name, formatTournamentDisplay(tournament)].filter(Boolean).join(" · "),
     };
   }

@@ -72,6 +72,25 @@ export function plaqueLabel(game: PlaqueGame): string {
 }
 
 /** Der volle Name für Vorleseprogramme. */
+type LabelGame = { name?: string | null; display_name?: string | null; kind?: string | null; parent_game_id?: string | null; parent_game?: { name?: string | null; display_name?: string | null } | null };
+
+/**
+ * Der Spielname wie `gameLabel` im Web (frontend/src/lib/gameLabels.js): erst `display_name`, bei einer Fassung eines
+ * Hauptspiels „Hauptspiel: Fassung“, sonst der Name; `fallback` (etwa `game_name` des Turniers), wenn das Spiel nichts sagt.
+ */
+export function gameLabel(game: LabelGame | null | undefined, fallback?: string | null): string {
+  if (!game) return fallback || "";
+  if (game.display_name) return game.display_name;
+  const parentName = game.parent_game?.display_name || game.parent_game?.name;
+  const name = game.name || "";
+  if ((game.kind === "edition" || game.parent_game_id) && parentName && name) {
+    const lowerName = name.toLowerCase();
+    const lowerParent = parentName.toLowerCase();
+    if (lowerName !== lowerParent && !lowerName.startsWith(`${lowerParent}:`)) return `${parentName}: ${name}`;
+  }
+  return name || fallback || "";
+}
+
 export function plaqueName(game: PlaqueGame): string {
   return String(game?.display_name || game?.name || game?.short_name || "Spiel").trim();
 }

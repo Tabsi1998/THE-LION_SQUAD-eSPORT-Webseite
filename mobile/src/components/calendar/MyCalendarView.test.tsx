@@ -1,5 +1,5 @@
 import React from "react";
-import { AccessibilityInfo, Animated } from "react-native";
+import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { MyCalendarView } from "./MyCalendarView";
 
@@ -17,7 +17,7 @@ jest.mock("../../navigation/rootNavigation", () => ({ openSignIn: jest.fn() }));
 
 const NOW = new Date("2026-10-21T10:00:00Z"); // Mittwoch, 12:00 in Wien
 const ITEMS = [
-  { id: "t-cup", kind: "tournament", title: "Rocket Cup", start: "2026-10-21T16:00:00Z", end: null, path: "/tournaments/rocket-cup", own: { state: "approved", label: "Du bist dabei", team_name: "Lions Rocket" }, phase: { label: "Anmeldung offen" } },
+  { id: "t-cup", kind: "tournament", title: "Rocket Cup", game: { id: "rl", name: "Rocket League", short_name: "RL", plaque_color: "#2E5E8C" }, start: "2026-10-21T16:00:00Z", end: null, path: "/tournaments/rocket-cup", own: { state: "approved", label: "Du bist dabei", team_name: "Lions Rocket" }, phase: { label: "Anmeldung offen" } },
   { id: "e-lan", kind: "event", title: "Herbst-LAN", start: "2026-10-24T08:00:00Z", end: "2026-10-24T20:00:00Z", path: "/events/herbst-lan", own: { state: "waitlist", label: "Warteliste" } },
   { id: "m-7", kind: "club", club_kind: "meeting", title: "Generalversammlung", start: "2026-11-04T22:00:00+00:00", all_day: true, day: "2026-11-05", path: "/members/meetings?meeting=7", own: { state: "accepted", label: "Zugesagt" } },
   { id: "f-old", kind: "fastlap", title: "Monza", start: "2026-10-01T10:00:00Z", end: "2026-10-02T10:00:00Z", path: "/fastlap/monza", own: { state: "driven", label: "Du bist gefahren" } },
@@ -136,4 +136,13 @@ test("Fehler beim Laden: Hinweis und erneut versuchen", async () => {
     for (let n = 0; n < 4; n += 1) await Promise.resolve();
   });
   expect(screen.getByText("Rocket Cup")).toBeTruthy();
+});
+
+// Spiel-Plakette (#1317): ein Turnier zeigt sein Spiel als Kürzel auf seiner Farbe; Termine ohne Spiel bleiben, wie sie sind.
+test("ein Turnier trägt die Plakette seines Spiels, ein Event nicht", async () => {
+  await show();
+  const plaque = screen.getByTestId("my-calendar-plaque-tournament-t-cup", { includeHiddenElements: true });
+  expect(within(plaque).getByText("RL", { includeHiddenElements: true })).toBeTruthy();
+  expect(StyleSheet.flatten(plaque.props.style)).toMatchObject({ height: 24, backgroundColor: "#2E5E8C" });
+  expect(screen.queryByTestId("my-calendar-plaque-event-e-lan", { includeHiddenElements: true })).toBeNull();
 });

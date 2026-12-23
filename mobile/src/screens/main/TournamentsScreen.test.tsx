@@ -22,7 +22,14 @@ jest.mock("../../realtime/LiveChangesProvider", () => ({
   },
 }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
-jest.mock("../../components/MediaImage", () => ({ MediaImage: () => null }));
+// Das Bild zeichnet nichts; ohne Adresse steht sein Rückfall (die Spiel-Plakette, #1317). Die Adressen merkt sich der Test.
+const mockImageUris: Array<string | null | undefined> = [];
+jest.mock("../../components/MediaImage", () => ({
+  MediaImage: ({ uri, fallback }: { uri?: string | null; fallback?: unknown }) => {
+    mockImageUris.push(uri);
+    return uri ? null : fallback;
+  },
+}));
 jest.mock("../../seasons/anchors", () => ({ SeasonPerch: () => null }));
 const mockAuth: { user: Record<string, unknown> | null } = { user: null };
 jest.mock("../../auth/AuthContext", () => ({ useAuth: () => mockAuth }));
@@ -53,6 +60,7 @@ function fadeStyle(text: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockImageUris.length = 0;
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   timing = jest.spyOn(Animated, "timing");
   tournaments = [];
@@ -199,7 +207,10 @@ test("ein Event mit Lücke zwischen den Tagen sind im Monat zwei Balken", async 
 
 // Das Event als Klammer (#1182) und „Nur meine“ (#1189).
 const LAN = { id: "e-lan", slug: "herbst-lan", name: "Herbst-LAN", start_date: "2099-10-17T08:00:00Z", status: "registration_open" };
-const ROCKET = { id: "t-rocket", slug: "rocket-cup", title: "Rocket Cup", event_id: "e-lan", start_date: "2099-10-18T12:00:00Z", status: "registration_open", team_mode: "team", game: { name: "Rocket League" } };
+const ROCKET = {
+  id: "t-rocket", slug: "rocket-cup", title: "Rocket Cup", event_id: "e-lan", start_date: "2099-10-18T12:00:00Z", status: "registration_open", team_mode: "team",
+  game: { id: "rl", name: "Rocket League", short_name: "RL", plaque_color: "#2E5E8C", cover_url: "/uploads/rl-cover.jpg", logo_url: "/uploads/rl-logo.png" },
+};
 const ONLINE = { id: "t-online", slug: "online-cup", title: "Online-Cup", start_date: "2099-10-10T17:00:00Z", status: "registration_open" };
 const LAP = { id: "f-lan", slug: "lan-lap", title: "LAN Fast Lap", event_id: "e-lan", start_date: "2099-10-17T08:00:00Z", status: "scheduled" };
 
@@ -306,4 +317,19 @@ test("ein Link auf /calendar/mine öffnet „Mein Kalender“; Gäste sehen die 
   await render(<TournamentsScreen navigation={navigation} route={{ key: "tournaments", name: "TournamentList", params: { scope: "mine" } } as never} />);
   await waitFor(() => expect(screen.getByTestId("my-calendar-login")).toBeTruthy());
   expect(mockGet).not.toHaveBeenCalledWith("/calendar/me");
+});
+
+// Spiel-Plakette (#1317): in der Turnierliste steht das Spiel als Kürzel auf seiner Farbe - nicht mehr das Cover als Bild.
+test("die Turnierzeile in der Event-Karte und die einzelne Karte zeigen die Plakette statt des Covers", async () => {
+  respondBracket();
+  await render(<TournamentsScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByText("Herbst-LAN")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("event-toggle-e-lan"));
+  const plaque = screen.getByTestId("event-child-plaque-t-rocket", { includeHiddenElements: true });
+  expect(StyleSheet.flatten(plaque.props.style)).toMatchObject({ height: 24, backgroundColor: "#2E5E8C" });
+
+  await fireEvent.press(screen.getByTestId("events-mode-separate"));
+  expect(screen.getByTestId("content-game-plaque", { includeHiddenElements: true })).toBeTruthy();
+  expect(mockImageUris).not.toContain("/uploads/rl-cover.jpg");
+  expect(mockImageUris).not.toContain("/uploads/rl-logo.png");
 });

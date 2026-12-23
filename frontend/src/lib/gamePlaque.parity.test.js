@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { FALLBACK_PALETTE, INK_DARK, INK_LIGHT, PLAQUE_SIZES, fallbackColor, plaqueLook } from "@/lib/gamePlaque";
+import { FALLBACK_PALETTE, INK_DARK, INK_LIGHT, PLAQUE_FONT, PLAQUE_SIZES, fallbackColor, plaqueLook } from "@/lib/gamePlaque";
 
 // Spiel-Plakette (#1317): Website und App zeichnen dieselbe Plakette. Die festen Werte hier stehen genauso in der App
 // (mobile/src/lib/gamePlaque.test.ts) - ändert jemand die Rechnung auf einer Seite, wird der Test der anderen rot.
@@ -28,7 +28,8 @@ test("dieselben Ersatzfarben, Größen und Schriftfarben wie in der App", () => 
   expect(app).toContain(`PLAQUE_SIZES: PlaqueSize[] = [${PLAQUE_SIZES.join(", ")}]`);
   expect(app).toContain(`INK_LIGHT = "${INK_LIGHT}"`);
   expect(app).toContain(`INK_DARK = "${INK_DARK}"`);
-  expect(app).toContain("{ 20: 9, 24: 10, 34: 13, 44: 16 }");
+  const fonts = PLAQUE_SIZES.map((size) => `${size}: ${PLAQUE_FONT[size]}`).join(", ");
+  expect(app).toContain(`PLAQUE_FONT: Record<PlaqueSize, number> = { ${fonts} }`);
 });
 
 test("dieselbe Ersatzfarbe und dieselbe Plakette wie in der App", () => {

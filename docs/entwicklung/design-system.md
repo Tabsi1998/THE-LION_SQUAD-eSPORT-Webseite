@@ -149,6 +149,9 @@ daneben. Die Logik steht in `lib/gamePlaque.js`.
   `mobile/src/lib/gamePlaque.ts`. Eingesetzt in Turnier- und Eventliste, „Mein Kalender“, Home und Profil. Dieselben
   festen Werte (Ersatzfarben, Größen, Plaketten) stehen in `mobile/src/lib/gamePlaque.test.ts` und
   `frontend/src/lib/gamePlaque.parity.test.js` – ändert sich die Rechnung auf einer Seite, wird der Test der anderen rot.
+- In der App steht das Kürzel in der Systemschrift (fett 800), nicht in Outfit: die App lädt Outfit nicht. Den Namen in
+  der Pille bildet `gameLabel` in `mobile/src/lib/gamePlaque.ts` wie `lib/gameLabels.js` im Web (Hauptspiel: Fassung).
+  Lädt ein Banner nicht, zeigt die Karte nur die große Plakette als Ersatz, nicht zusätzlich die kleine.
 
 ## Zustands-Schilder (#1306)
 

@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import {
-  FALLBACK_PALETTE, INK_DARK, INK_LIGHT, PLAQUE_FONT, PLAQUE_SIZES, contrastRatio, fallbackColor, plaqueColor, plaqueInk, plaqueLabel, plaqueLook,
+  FALLBACK_PALETTE, INK_DARK, INK_LIGHT, PLAQUE_FONT, PLAQUE_SIZES, contrastRatio, fallbackColor, gameLabel, plaqueColor, plaqueInk, plaqueLabel, plaqueLook,
 } from "./gamePlaque";
 
 // Spiel-Plakette (#1317): die App rechnet wie Server und Website. Dieselben festen Werte stehen in
@@ -56,4 +56,13 @@ test("auf heller Farbe schreibt die Plakette dunkel, unbekannte Größe wird 24"
   expect(plaqueInk("#FFD200")).toBe("dark");
   expect(plaqueInk("#2E5E8C")).toBe("light");
   expect(plaqueLook({ name: "X" }, 13).size).toBe(24);
+});
+
+test("gameLabel benennt das Spiel wie das Web - mit Hauptspiel bei einer Fassung", () => {
+  expect(gameLabel({ display_name: "MK8 Deluxe", name: "Mario Kart 8" })).toBe("MK8 Deluxe");
+  expect(gameLabel({ name: "Pro Clubs", kind: "edition", parent_game: { name: "EA FC 26" } })).toBe("EA FC 26: Pro Clubs");
+  expect(gameLabel({ name: "EA FC 26: Pro Clubs", parent_game_id: "fc", parent_game: { name: "EA FC 26" } })).toBe("EA FC 26: Pro Clubs");
+  expect(gameLabel({ name: "" }, "Tetris")).toBe("Tetris");
+  expect(gameLabel(null, "Tetris")).toBe("Tetris");
+  expect(gameLabel(undefined)).toBe("");
 });

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PRESS_SCALE } from "../lib/motion";
 import { formatDate } from "../lib/format";
@@ -61,11 +61,14 @@ export function ContentCard({
   const accent = accentForKind(kind);
   const body = stripText(description || detail || "");
   const internal = internalLabel({ visibility });
+  // Lädt das Banner nicht, steht die große Plakette als Rückfall - dann nicht noch einmal klein in der Zeile (#1317).
+  const [imageFailed, setImageFailed] = useState(false);
   const content = (
     <>
       <MediaImage
         uri={image}
         style={[styles.image, compact && styles.compactImage]}
+        onFailedChange={setImageFailed}
         fallback={game ? <GamePlaque game={game} size={44} decorative testID="content-game-plaque" /> : <Ionicons name={iconForKind(kind)} color={accent} size={24} />}
       />
       <View style={[styles.body, compact && styles.compactBody]}>
@@ -73,7 +76,7 @@ export function ContentCard({
           <Ionicons name={iconForKind(kind)} color={accent} size={13} />
           <Muted style={[styles.kind, { color: accent }]}>{labelForKind(kind)}</Muted>
           {internal ? <Muted style={styles.internal} testID="content-internal">{internal}</Muted> : null}
-          {game && image ? <GamePlaque game={game} size={20} decorative style={styles.kindPlaque} testID="content-game-plaque" /> : null}
+          {game && image && !imageFailed ? <GamePlaque game={game} size={20} decorative style={styles.kindPlaque} testID="content-game-plaque" /> : null}
         </View>
         <Body numberOfLines={compact ? 2 : 3} style={styles.title}>{title || labelForKind(kind)}</Body>
         <View style={styles.metaRow}>
