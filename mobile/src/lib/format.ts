@@ -224,7 +224,7 @@ export function placeParts(...values: Array<string | null | undefined>) {
   return parts;
 }
 
-/** Zeit einer Chat-Nachricht: heute nur die Uhrzeit, gestern "Gestern", sonst Datum und Uhrzeit. */
+/** Zeit einer Chat-Nachricht: heute nur die Uhrzeit, gestern „gestern 23:59“ (klein wie bei formatAgo), sonst Datum und Uhrzeit. */
 export function formatChatTime(value?: string | null, now: Date = new Date()) {
   if (!value) return "";
   const date = asInstant(value);
@@ -234,7 +234,7 @@ export function formatChatTime(value?: string | null, now: Date = new Date()) {
   const day = viennaDay(date);
   const today = viennaDay(now);
   if (day === today) return time;
-  if (day === dayBefore(today)) return `Gestern, ${time}`;
+  if (day === dayBefore(today)) return `gestern ${time}`;
   // Sonst die eine Schreibweise (#1307): „Mi 20. Mai · 09:00“, morgen „morgen 00:10“.
   return formatWhen(value, { now });
 }

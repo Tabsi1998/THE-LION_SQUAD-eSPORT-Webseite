@@ -41,7 +41,7 @@ export const defaultConfirmShift: ConfirmShift = (title, message) => new Promise
 });
 
 export function shiftWhen(shift: HelperShift): string {
-  const time = shift.start && shift.end ? `${shift.start}–${shift.end} Uhr` : shift.start ? `ab ${shift.start} Uhr` : "";
+  const time = shift.start && shift.end ? `${shift.start}–${shift.end}` : shift.start ? `ab ${shift.start}` : "";
   return [formatDate(shift.day), time].filter(Boolean).join(" · ");
 }
 

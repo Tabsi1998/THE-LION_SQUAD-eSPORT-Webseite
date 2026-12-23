@@ -1,6 +1,9 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { emptyTitle, MyDocumentsScreen } from "./MyDocumentsScreen";
+import { useTestClock } from "../../testClock";
+
+useTestClock();
 
 // Deine Unterlagen (#1255): nur die eigenen Schreiben aus der Vereinsakte; Öffnen lädt mit Anmeldung. Ohne Bindung der
 // Weg über den Einladungscode, antwortet die Akte nicht, steht das da - statt einer leeren Liste.
@@ -31,7 +34,7 @@ test("die eigenen Unterlagen; Öffnen ruft den Lader mit Anmeldung, ein Fehler s
   await render(<MyDocumentsScreen navigation={navigation} route={route} opener={opener} />);
   await waitFor(() => expect(screen.getByTestId("my-document-dolibarr-23")).toBeTruthy());
   expect(mockGet).toHaveBeenCalledWith("/account/documents");
-  expect(screen.getByText(/Schreiben · Di 1\. September( 2026)?/)).toBeTruthy();
+  expect(screen.getByText(/Schreiben · Di 1\. September/)).toBeTruthy();
 
   await fireEvent.press(screen.getByTestId("my-document-dolibarr-23"));
   await waitFor(() => expect(screen.getByTestId("my-document-error-dolibarr-23")).toHaveTextContent("Kein Zugriff"));

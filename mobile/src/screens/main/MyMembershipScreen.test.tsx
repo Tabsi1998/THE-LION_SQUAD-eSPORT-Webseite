@@ -2,6 +2,9 @@ import React from "react";
 import { Alert } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { MyMembershipScreen } from "./MyMembershipScreen";
+import { useTestClock } from "../../testClock";
+
+useTestClock();
 
 // Meine Mitgliedschaft (#339): Stand aus der Mitgliederverwaltung, Zuordnung anfragen. Die Belege
 // selbst liegen seit #320 unter „Meine Rechnungen“ (seit #2059 in Einstellungen → Rechnungen & Unterlagen) - hier der Stand
@@ -317,7 +320,7 @@ test("Austritt ohne Dolibarr: Rückfrage, Erklärung an den Vorstand, danach zur
   mockWebsiteMember(websiteMember({ exit_request: { declared_at: "2026-12-09T10:00:00Z", wished_last_day: "2026-12-31" } }));
   mockDelete.mockResolvedValue({ data: {} });
   await render(<MyMembershipScreen navigation={navigation} route={route} />);
-  await waitFor(() => expect(screen.getByTestId("membership-exit-declared")).toHaveTextContent(/Austritt erklärt am Mi 9\. Dezember( 2026)?, Wunschtermin Do 31\. Dezember( 2026)?\./));
+  await waitFor(() => expect(screen.getByTestId("membership-exit-declared")).toHaveTextContent(/Austritt erklärt am Mi 9\. Dezember, Wunschtermin Do 31\. Dezember\./));
   await fireEvent.press(screen.getByTestId("membership-exit-withdraw"));
   await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("/membership/me/exit"));
 });

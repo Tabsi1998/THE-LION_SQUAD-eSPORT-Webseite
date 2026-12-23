@@ -13,7 +13,7 @@ import { ApplicationStateCard, NumberVisibilityCard, SimpleExitCard } from "./My
 import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted } from "../../components/Text";
 import { api, errorMessage } from "../../lib/api";
-import { formatDate, formatDateTime } from "../../lib/format";
+import { formatDate, formatDateTime, formatOfficialDate } from "../../lib/format";
 import { areaCard, feeCard, formatMoney, linkPrompt, STATUS_LABELS, TYPE_LABELS, type AreaCard, type DolibarrView } from "../../lib/memberArea";
 import type { InvoiceList } from "../../lib/memberDocuments";
 import { canDeclareSimpleExit, type ExitRequest, type OwnApplication } from "../../lib/membershipOwn";
@@ -388,7 +388,7 @@ export function MyMembershipScreen({ navigation, route }: Props) {
           <Card style={styles.card} testID="membership-self">
             <Heading>Meine Daten</Heading>
             <Muted testID="membership-self-identity">
-              {profile.firstname} {profile.lastname} · {profile.member_type}{profile.ref ? ` · Nr. ${profile.ref}` : ""}{profile.birth ? ` · geboren ${formatDate(profile.birth, { relative: false })}` : ""}
+              {profile.firstname} {profile.lastname} · {profile.member_type}{profile.ref ? ` · Nr. ${profile.ref}` : ""}{profile.birth ? ` · geboren ${formatOfficialDate(profile.birth)}` : ""}
             </Muted>
             {/* Einmalige Freigabe (#329, Vereine 1.8.0): der Vorstand gibt das Mitglied in Dolibarr für eine direkte Änderung frei. */}
             {profile.direct_once ? (

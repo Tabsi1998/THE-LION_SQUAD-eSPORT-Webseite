@@ -1,6 +1,9 @@
 import { Platform } from "react-native";
 import { API_BASE_URL } from "../config";
 import { categoryLabel, documentFileName, fetchAndOpen, documentsLine, documentUrl, documentsDirectory, downloadErrorText, formatFileSize, invoiceFileName } from "./memberDocuments";
+import { useTestClock } from "../testClock";
+
+useTestClock();
 
 // Vereinsdokumente in der App (#341): private Dateien, klare Fehlertexte.
 
@@ -49,8 +52,8 @@ test("Dokumentarten der Vereinsakte (#324) haben Namen", () => {
 // „Deine Unterlagen“ im Profil (#1255): Anzahl und das Datum des neuesten - wie im Web. Das Jahr steht nur in einem
 // anderen Jahr dabei (#1307), daher hier wahlweise.
 test("Zeile der eigenen Unterlagen", () => {
-  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }, { id: "b", created_at: "2026-09-01T10:00:00+00:00" }])).toMatch(/^2 Dokumente · neuestes vom Di 1\. September( 2026)?$/);
-  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }])).toMatch(/^1 Dokument · neuestes vom Mo 2\. März( 2026)?$/);
+  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }, { id: "b", created_at: "2026-09-01T10:00:00+00:00" }])).toMatch(/^2 Dokumente · neuestes vom Di 1\. September$/);
+  expect(documentsLine([{ id: "a", created_at: "2026-03-02T10:00:00+00:00" }])).toMatch(/^1 Dokument · neuestes vom Mo 2\. März$/);
   expect(documentsLine([{ id: "a" }])).toBe("1 Dokument");
   expect(documentsLine([])).toBe("");
   expect(documentsLine(null)).toBe("");

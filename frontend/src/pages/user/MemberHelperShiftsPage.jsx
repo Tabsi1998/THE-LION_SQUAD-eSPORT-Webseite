@@ -22,7 +22,7 @@ export function formatDay(day) {
 }
 
 export function shiftWhen(shift) {
-  const time = shift.start && shift.end ? `${shift.start}–${shift.end} Uhr` : shift.start ? `ab ${shift.start} Uhr` : "";
+  const time = shift.start && shift.end ? `${shift.start}–${shift.end}` : shift.start ? `ab ${shift.start}` : "";
   return [formatDay(shift.day), time].filter(Boolean).join(" · ");
 }
 

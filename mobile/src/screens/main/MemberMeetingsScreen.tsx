@@ -59,7 +59,7 @@ export const defaultAskCalendar: AskCalendar = (item) => new Promise((resolve) =
 });
 
 export function meetingWhen(meeting: Meeting): string {
-  return [formatDate(meeting.day), meeting.time ? `${meeting.time} Uhr` : ""].filter(Boolean).join(" · ");
+  return [formatDate(meeting.day), meeting.time ?? ""].filter(Boolean).join(" · ");
 }
 
 const RESPONSES: [string, string][] = [["yes", "Ich komme"], ["maybe", "Vielleicht"], ["no", "Ich komme nicht"]];

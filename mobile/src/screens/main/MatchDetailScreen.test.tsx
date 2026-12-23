@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { MatchDetailScreen } from "./MatchDetailScreen";
 import { expectLateAnswerDiscarded } from "./lateAnswer.testkit";
+import { TEST_CLOCK_REAL } from "../../testClock";
 
 // Matchseite der App. Ergebnis melden (#1132): wer selbst im Spiel steht und melden darf, bekommt das Meldeformular -
 // online melden die Spieler, die Gegenseite bestätigt mit „Ja, stimmt“. Ohne das Recht kein Formular; die
@@ -141,25 +142,31 @@ test("ohne Recht kein Formular; die Turnierleitung speichert über /result", asy
 
 // Dispute (#1134): jeder Teilnehmer in jedem Modus, auch gegen ein eingetragenes Ergebnis - bis zur Frist vom Server.
 test("Dispute auch nach dem Ergebnis: mit Frist, der Grund geht an /dispute", async () => {
-  const done = {
-    ...PAGE, result_entry_mode: "staff_only", can_player_report_result: false, report_state: null,
-    match: { ...PAGE.match, status: "completed", results: [{ registration_id: "r1", rank: 1 }, { registration_id: "r2", rank: 2 }] },
-    can_dispute: true, dispute_until: "2026-05-23T16:30:00Z",
-  };
-  mockPost.mockResolvedValue({ data: {} });
-  answer(done);
-  await render(<MatchDetailScreen navigation={navigation} route={route} />);
-  await waitFor(() => expect(screen.getByTestId("match-dispute")).toBeTruthy());
-  expect(screen.getByTestId("match-dispute-hint")).toHaveTextContent(
-    /^Die Turnierleitung bekommt sofort Bescheid, prüft und entscheidet\. Möglich bis Sa 23\. Mai( 2026)? · 18:30\.$/,
-  );
-  // Problem melden (#1158): Grund antippen, kurz beschreiben.
-  await fireEvent.changeText(screen.getByTestId("match-dispute-input"), "Falscher Spielstand");
-  await fireEvent.press(screen.getByTestId("match-dispute-submit"));
-  expect(screen.getByTestId("match-dispute-error")).toHaveTextContent("Bitte antippen, was nicht stimmt.");
-  await fireEvent.press(screen.getByTestId("match-dispute-reason-wrong_result"));
-  await fireEvent.press(screen.getByTestId("match-dispute-submit"));
-  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/matches/m1/dispute", { reason: "Falscher Spielstand", category: "wrong_result", photo_id: null }));
+  // Feste Uhr (#1307): im selben Jahr steht die Frist ohne Jahreszahl.
+  jest.useFakeTimers({ now: new Date("2026-05-19T08:00:00Z"), doNotFake: [...TEST_CLOCK_REAL] });
+  try {
+    const done = {
+      ...PAGE, result_entry_mode: "staff_only", can_player_report_result: false, report_state: null,
+      match: { ...PAGE.match, status: "completed", results: [{ registration_id: "r1", rank: 1 }, { registration_id: "r2", rank: 2 }] },
+      can_dispute: true, dispute_until: "2026-05-23T16:30:00Z",
+    };
+    mockPost.mockResolvedValue({ data: {} });
+    answer(done);
+    await render(<MatchDetailScreen navigation={navigation} route={route} />);
+    await waitFor(() => expect(screen.getByTestId("match-dispute")).toBeTruthy());
+    expect(screen.getByTestId("match-dispute-hint")).toHaveTextContent(
+      /^Die Turnierleitung bekommt sofort Bescheid, prüft und entscheidet\. Möglich bis Sa 23\. Mai · 18:30\.$/,
+    );
+    // Problem melden (#1158): Grund antippen, kurz beschreiben.
+    await fireEvent.changeText(screen.getByTestId("match-dispute-input"), "Falscher Spielstand");
+    await fireEvent.press(screen.getByTestId("match-dispute-submit"));
+    expect(screen.getByTestId("match-dispute-error")).toHaveTextContent("Bitte antippen, was nicht stimmt.");
+    await fireEvent.press(screen.getByTestId("match-dispute-reason-wrong_result"));
+    await fireEvent.press(screen.getByTestId("match-dispute-submit"));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/matches/m1/dispute", { reason: "Falscher Spielstand", category: "wrong_result", photo_id: null }));
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("in Klärung: der Hinweis steht oben, ohne Recht kein Dispute-Feld", async () => {
