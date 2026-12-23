@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Neu „Meine Ligen“: Auf Home steht „Mein nächstes Spiel“ mit den offenen Aufgaben, „Meine Ligen“ zeigt je laufender Staffel der eigenen Co-Teams eine Karte mit Abzeichen, Platz und Zone, nächstem Spiel und – für Captain, Vertreter und Teamleitung – den Aufgaben: Terminvorschlag oder Verschiebung beantworten, Ergebnis melden oder bestätigen, Map-Veto, Ready-Check, Aufstellung. Antippen öffnet das Spiel. Mehrere Ligen und Co-Teams stehen untereinander, auf dem Tablet in zwei Spalten. Die Karten erscheinen gestaffelt, ein Platzwechsel gleitet; mit „Bewegung reduzieren“ steht alles sofort. (#1643)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
 - Mobile: Teamseite → „Offene Anmeldungen“: Mitglieder sehen die Liga-Seasons mit offenem Anmeldefenster, in die sich ein Co-Team des Teams anmelden kann, mit Frist. „Mit Co-Team anmelden“ öffnet die vier Schritte. Die App hat keine Ligaseite, im Web steht das dort. Wer nicht anmelden darf (nicht Captain oder Vertreter) oder schon angemeldet ist, sieht den Block nicht. (#2590)
