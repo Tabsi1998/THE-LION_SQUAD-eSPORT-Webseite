@@ -55,8 +55,10 @@ export function LiveQueuePlayerCard({ tournamentId, signedIn }: { tournamentId: 
   }, [signedIn, tournamentId]);
 
   useEffect(() => { void load(); }, [load]);
-  // Die Prognose wandert mit der Zeit - vor Ort zusätzlich jede Minute, online nicht.
-  useLiveRefresh(load, ["tournaments", "matches-v2", "stations"], { fallbackMs: 30000, pollMs: queue?.applies ? 60000 : 0 });
+  // Die Prognose wandert mit der Zeit - vor Ort zusätzlich jede Minute. Online oder ohne Warteschlange fragt niemand
+  // im Takt nach (wie bei Fast Lap), auch der Ersatz-Takt ohne Verbindung nicht.
+  const onSite = Boolean(queue?.applies || mine);
+  useLiveRefresh(load, ["tournaments", "matches-v2", "stations"], { enabled: onSite, fallbackMs: 30000, pollMs: 60000 });
 
   // Aufgerufen (#1637): einmal anheben und ein leichter Stoß - beim ersten Stand nicht.
   const state = mine?.state;

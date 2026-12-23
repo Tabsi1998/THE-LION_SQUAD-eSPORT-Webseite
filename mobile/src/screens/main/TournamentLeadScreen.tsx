@@ -291,7 +291,7 @@ export function TournamentLeadScreen({ route }: Props) {
     try {
       const { data } = await api.post<Record<string, unknown>>(`/tournaments/${idSegment(view?.tournament?.slug || route.params.id)}/live-queue/${kind}`, { station_id: station.id, ...body });
       setNotice(said(data || {}));
-      // Aufruf und Start am Handy (#1637): ein leichter Stoß bestätigt den Tipp - die Kachel hebt sich dazu einmal an.
+      // Aufruf und Start am Handy (#1637): ein leichter Stoß bestätigt den Tipp.
       if (kind === "call" || kind === "start") vibrateImpact();
     } catch (err) {
       setNotice(errorMessage(err, "Das hat nicht geklappt. Bitte neu laden."));
@@ -329,6 +329,8 @@ export function TournamentLeadScreen({ route }: Props) {
         }
       }
       setNotice(callAllText(called, refused));
+      // Wie der einzelne Aufruf (#1637): ein Stoß, sobald mindestens eine Station aufgerufen ist.
+      if (called > 0) vibrateImpact();
     } finally {
       operating.current = false;
       setBusyStation("");

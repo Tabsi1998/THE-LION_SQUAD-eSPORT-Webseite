@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { LiveQueuePlayerCard } from "./LiveQueuePlayerCard";
 import { myQueueLine, stationsNowNext } from "../../lib/liveQueue";
 
@@ -8,7 +8,10 @@ import { myQueueLine, stationsNowNext } from "../../lib/liveQueue";
 
 const mockGet = jest.fn();
 jest.mock("../../lib/api", () => ({ api: { get: (...args: unknown[]) => mockGet(...args) } }));
-jest.mock("../../realtime/LiveChangesProvider", () => ({ useLiveRefresh: () => undefined }));
+const mockRefresh: { load: null | (() => Promise<void>); options: Record<string, unknown> } = { load: null, options: {} };
+jest.mock("../../realtime/LiveChangesProvider", () => ({
+  useLiveRefresh: (load: () => Promise<void>, _topics: string[], options: Record<string, unknown>) => { mockRefresh.load = load; mockRefresh.options = options; },
+}));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 const mockVibrate = jest.fn();
 jest.mock("../../lib/vibration", () => ({ vibrateImpact: () => mockVibrate() }));
@@ -72,4 +75,31 @@ test("ohne Konto nur die öffentliche Warteschlange; online nichts", async () =>
   await render(<LiveQueuePlayerCard tournamentId="cup" signedIn={false} />);
   await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
   expect(screen.queryByTestId("live-queue-player")).toBeNull();
+});
+
+test("aufgerufen: einmal ein Stoß beim Wechsel, nicht beim Öffnen und nicht doppelt", async () => {
+  let mineState = "queued";
+  mockGet.mockImplementation((path: string) => Promise.resolve({
+    data: path.endsWith("/me") ? { applies: true, entries: [{ match_id: "m3", state: mineState, station_text: "Station 1", position: 1, called_at: "2026-12-23T17:30:00Z" }] } : QUEUE,
+  }));
+  await render(<LiveQueuePlayerCard tournamentId="cup" signedIn />);
+  await waitFor(() => expect(screen.getByText("Du bist als Nächstes an Station 1")).toBeTruthy());
+  expect(mockVibrate).not.toHaveBeenCalled();
+  expect(mockRefresh.options.enabled).toBe(true);
+
+  mineState = "called";
+  await act(async () => { await mockRefresh.load?.(); });
+  await waitFor(() => expect(screen.getByText("Du bist dran: Station 1")).toBeTruthy());
+  expect(mockVibrate).toHaveBeenCalledTimes(1);
+
+  // Gleicher Stand beim nächsten Nachladen: kein zweiter Stoß.
+  await act(async () => { await mockRefresh.load?.(); });
+  expect(mockVibrate).toHaveBeenCalledTimes(1);
+});
+
+test("online: kein Nachladen im Takt", async () => {
+  mockGet.mockResolvedValue({ data: { ...QUEUE, applies: false } });
+  await render(<LiveQueuePlayerCard tournamentId="cup" signedIn={false} />);
+  await waitFor(() => expect(mockGet).toHaveBeenCalled());
+  expect(mockRefresh.options.enabled).toBe(false);
 });
