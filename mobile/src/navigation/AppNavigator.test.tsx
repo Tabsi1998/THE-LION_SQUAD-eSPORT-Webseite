@@ -5,6 +5,12 @@ import { AppNavigator, detailRouteId } from "./AppNavigator";
 import { currentTab, navigateToNotification, navigateToUrl, navigationRef, openDetail, openSignIn, openTab } from "./rootNavigation";
 import type { LooseNavigation } from "./types";
 
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021).
+jest.mock("react-native-keyboard-controller", () => {
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: View };
+});
+
 const nav = navigationRef as unknown as LooseNavigation;
 
 // Die Tabs (#1143) und wohin Seiten sich legen (#1144) - mit dem echten, verschachtelten Navigator der App, nur die Screens

@@ -3,6 +3,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { Passkey } from "react-native-passkey";
 import { LoginScreen } from "./LoginScreen";
 
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021).
+jest.mock("react-native-keyboard-controller", () => {
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: View };
+});
+
 // Anmelden (#918, #919): kein „Live-Daten ansehen“ mehr - die App läuft ohne Konto. Einen Passkey bietet die Seite beim
 // Öffnen selbst an; ohne Passkey bleibt still das Formular, nach einem Abbruch gibt es einen kleinen Link. Nach der
 // Anmeldung geht es zurück, woher man kam.
