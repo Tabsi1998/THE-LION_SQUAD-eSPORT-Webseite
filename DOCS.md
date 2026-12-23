@@ -46,6 +46,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Teststrategie](docs/entwicklung/teststrategie.md) | Testebenen für Website und App, Lücken, iOS-Entscheidung |
 | [Shop-Tests](docs/entwicklung/shop-tests.md) | Shop ohne Produktionskosten: Fake und Vertrag, Entwürfe bei Printful, eine echte Testbestellung |
 | [Geräte-Prüfliste](docs/entwicklung/geraete-pruefliste.md) | Was nur ein echtes Android-Handy oder iPhone zeigt |
+| [Screenmatrix der App](docs/entwicklung/app-screenmatrix.md) | Alle App-Screens mit Varianten, Rundgang je Geräteprofil (Größe, Schrift, quer, Kerbe), Ergebnisse (#1021) |
 | [Probelauf](docs/entwicklung/probelauf.md) | Drehbuch für die Generalprobe eines Event-Abends auf dem Abnahme-Stand |
 | [PDF-Stil](docs/entwicklung/pdf-stil.md) | Ein Schema für alle PDFs der Website und die Premium-Urkunde, mit Musterseiten (#3089) |
 | [Druck-Stil](docs/entwicklung/druck-stil.md) | Entwurf: Flyer und Plakat für die Druckerei in der Ordnung der Schilder, mit Vorschau (#2781) |

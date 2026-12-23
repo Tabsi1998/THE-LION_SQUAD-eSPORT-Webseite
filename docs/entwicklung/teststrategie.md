@@ -14,6 +14,7 @@ immer: echter Server mit Testdaten ([Abnahme lokal](abnahme-lokal.md)), **nie Pr
 | **Web-E2E echt (Abnahme)** | Playwright (`frontend/e2e/abnahme/`, `liga-abnahme/`) | Docker-Stand mit Testdaten | jede Nacht | ganze Abläufe Browser → Server → Datenbank |
 | App-Unit | Jest + RNTL (`mobile/src/**`) | nachgestellt | jeder PR | Logik und Screens |
 | **App-E2E Android** | Maestro (`mobile/e2e/`) | Docker-Stand, Emulator | von Hand vor einem App-Release | Start, Anmeldung, Turnier-Anmeldung, Sitzung |
+| App-Screenmatrix | Maestro, [Screenmatrix](app-screenmatrix.md) | Docker-Stand, Emulator | von Hand vor einem App-Release | Bilder je Geräteprofil: 320/360 dp, Tablet, quer, Schrift 1,5/2, Kerbe |
 | Echte Geräte | [Geräte-Prüfliste](geraete-pruefliste.md) | je nach Punkt | vor App-Release und großen Web-Änderungen | Push, Tastatur, Safari, Gefühl |
 
 ## Was die Abnahme abdeckt
