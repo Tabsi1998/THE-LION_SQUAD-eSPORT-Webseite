@@ -249,7 +249,8 @@ aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Seri
 Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
 Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
 Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
-und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
+und zählen im Wächter nicht. Teil 5: Kasse und Bestellung links mit eigener Breite (`max-w-3xl`) – die Grundlinie
+ist damit leer, jeder neue mittige Schmal-Kasten schlägt an.
 
 ## Lesetext (#1308)
 
