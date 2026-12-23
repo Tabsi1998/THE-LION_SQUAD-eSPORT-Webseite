@@ -90,6 +90,8 @@ export type DetailParamList = {
   MyInvoices: { invoice?: string } | undefined;
   // Meine Gewinne (#1149): aus „Nur für dich“ im Profil.
   MyPrizes: undefined;
+  // Meine Ligen (#1643): eigene laufende Staffeln mit Platz, nächstem Spiel und offenen Aufgaben - von Home („Mein nächstes Spiel“).
+  MyLeagues: undefined;
   // Mitgliederbereich (#340, #1147): oben im Tab Verein, nur für Vereinsmitglieder; der Server prüft jede Antwort.
   // `ziel` (#2059): die Stelle, die sich gleich zeigt (status, beitrag, nummer, meine-daten, website-profil, austritt).
   MyMembership: { ziel?: string } | undefined;

@@ -117,6 +117,19 @@ const chats = {
 const publicList = people.map((person) => ({ ...person, favorite_games: ["EA SPORTS FC 26", "Rocket League"], achievement_level: { title: "Rudel", level: 12 } }));
 const leaders = people.map((person, index) => ({ ...person, rank: index + 1, points: 900 - index * 70, level: 20 - index, title: index ? "Jäger" : "Silbermähne" }));
 const publicProfile = { id: "p1", username: "spieler1", display_name: NAMES[0], role: "player", bio: "Spielt am liebsten FC 26.", awards: [], honours: [] };
+// Meine Ligen (#1643): zwei Co-Teams mit langen Namen, eines mit allen Aufgaben einer Seite.
+const myLeagues = {
+  leagues: [
+    { registration_id: "l1", squad_name: LONG_TEAM, league: { name: "Probe-Liga der langen Namen" }, season: { name: "Season 2" }, staffel: "A",
+      badge: { level: 1, nickname: "Elite" }, link: "/liga/probe/season-2#staffel-a", rank: 2, of: 8, zone: "promotion", zone_label: "Aufstieg",
+      next_match: { match_id: "x1", opponent: NAMES[1], scheduled_at: "2026-10-09T18:00:00Z" }, can_act: true,
+      tasks: [{ kind: "veto", match_id: "x1", at: "2026-10-09T17:50:00Z", opponent: NAMES[1] },
+        { kind: "schedule", match_id: "x2", at: "2026-10-12T18:00:00Z", opponent: NAMES[2] }] },
+    { registration_id: "l2", squad_name: "Kader B", league: { name: "Probe-Liga" }, season: { name: "Season 2" }, badge: { level: 3 },
+      rank: null, of: 6, next_match: { opponent: NAMES[3], matchday: 4 }, can_act: false, tasks: [] },
+  ],
+  next_match: { match_id: "x1", opponent: NAMES[1], scheduled_at: "2026-10-09T18:00:00Z", squad_name: LONG_TEAM, badge: { level: 1 } },
+};
 const dashboard = {
   me: { tournaments: [tournament], events: [event], matches: [], staff_matches: [], actions: [] },
   public: { tournaments: [tournament], events: [event] },
@@ -128,6 +141,7 @@ const dashboard = {
 
 const FIXTURES: Array<[RegExp, unknown]> = [
   [/^\/mobile\/dashboard$/, dashboard],
+  [/^\/mobile\/leagues$/, myLeagues],
   [/^\/tournaments$/, [tournament, { ...tournament, id: "x2", slug: "x2", status: "running" }]],
   [/^\/events$/, [event]],
   [/^\/f1\/challenges$/, [challenge]],

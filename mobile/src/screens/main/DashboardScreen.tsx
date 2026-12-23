@@ -30,6 +30,7 @@ import { afterDashboard } from "../../notifications/pushPrompt";
 import { openSignIn, openTab } from "../../navigation/rootNavigation";
 import { FeedbackSheet } from "../../components/FeedbackSheet";
 import { YearReviewCard } from "../../components/YearReviewCard";
+import { MyNextMatchCard } from "../../components/league/MyNextMatchCard";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { AppStackParamList } from "../../navigation/types";
 import { colors, radius, typeScale } from "../../theme";
@@ -246,6 +247,10 @@ export function DashboardScreen({ navigation, route }: Props) {
         <AdventHint onOpen={() => navigation.navigate("AdventCalendar")} />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         {!isGuest ? <YearReviewCard onOpen={() => navigation.navigate("YearReview")} /> : null}
+        {/* Mein nächstes Spiel (#1643): das nächste Liga-Spiel und die offenen Aufgaben - der Weg zu „Meine Ligen“. */}
+        {!isGuest ? (
+          <MyNextMatchCard onOpen={() => navigation.navigate("MyLeagues")} onOpenMatch={(id) => navigation.navigate("MatchDetail", { id })} />
+        ) : null}
 
         {error ? <Muted style={styles.error}>{error}</Muted> : null}
 
