@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { BrandLogo } from "../../components/BrandLogo";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -146,7 +147,8 @@ export function LoginScreen({ navigation }: Props) {
 
   return (
     <Screen>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+      {/* Tastatur (#1021): randlos verkleinert Android das Fenster nicht - wie im Chat hält die Fläche selbst Abstand. */}
+      <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.flex}>
         {/* Mit den Wegen aus der Anmeldung (#996) wird die Seite länger: auf kleinen Handys und mit Tastatur scrollt sie. */}
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>

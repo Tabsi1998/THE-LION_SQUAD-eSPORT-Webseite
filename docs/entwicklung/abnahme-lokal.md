@@ -230,6 +230,9 @@ beim Stand:
 bash scripts/app_e2e_android.sh    # seedet frisch; Bilder in .local-testing/abnahme/app-e2e/
 ```
 
+Bilder je Geräteprofil (klein, Tablet, quer, große Schrift, Kerbe) nimmt `bash scripts/app_screenmatrix_android.sh`
+auf – siehe [Screenmatrix der App](app-screenmatrix.md).
+
 Die Frage nach Benachrichtigungen lässt sich im Emulator nicht prüfen: Die App fragt dort nie
 (`PushService.getPushPermission`). Sie steht auf der [Geräte-Prüfliste](geraete-pruefliste.md).
 

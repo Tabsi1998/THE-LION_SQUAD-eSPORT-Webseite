@@ -2,6 +2,12 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { RegisterScreen } from "./RegisterScreen";
 
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021).
+jest.mock("react-native-keyboard-controller", () => {
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: View };
+});
+
 // Konto anlegen (#2173, #2126): derselbe Benutzernamen-Hinweis und dieselbe Prüfung wie im Web - ein Name, den der Server
 // ablehnt, geht gar nicht erst hinaus. Erfundene Daten.
 

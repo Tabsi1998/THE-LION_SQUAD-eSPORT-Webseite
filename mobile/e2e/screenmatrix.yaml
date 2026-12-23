@@ -1,0 +1,61 @@
+# Screenmatrix (#1021): ein Rundgang mit Bildern - Gast, Anmelden mit offener Tastatur, dann die fünf Tabs als Mitglied,
+# je oben und nach dem Scrollen. Läuft je Geräteprofil einmal über scripts/app_screenmatrix_android.sh (Größe, Schrift,
+# Drehung, Kerbe), die Bilder heißen „<Profil>-…“. Nur gegen den lokalen Abnahme-Stand, nie gegen Produktion.
+appId: at.lionsquad.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Willkommen"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Schön, dass du da bist!"
+    timeout: 60000
+- takeScreenshot: ${PROFIL}-01-erster-start
+- tapOn: "Später.*"
+- runFlow: warnleiste-zu.yaml
+- takeScreenshot: ${PROFIL}-02-gast-home
+
+# Anmelden: Felder und Knopf müssen mit offener Tastatur erreichbar bleiben (MR01).
+- tapOn: "Anmelden"
+- tapOn: { text: "E-Mail", index: 1 }
+- takeScreenshot: ${PROFIL}-03-anmelden-tastatur
+- inputText: ${EMAIL}
+- tapOn: { text: "Passwort", index: 1 }
+- inputText: ${PASSWORD}
+- takeScreenshot: ${PROFIL}-04-anmelden-passwort-tastatur
+- hideKeyboard
+- scrollUntilVisible:
+    element: { text: "Anmelden", below: "Angemeldet bleiben.*" }
+- tapOn: { text: "Anmelden", below: "Angemeldet bleiben.*" }
+- extendedWaitUntil:
+    visible: "Vereinsmitglied"
+    timeout: 60000
+- runFlow: warnleiste-zu.yaml
+- takeScreenshot: ${PROFIL}-05-home
+
+- tapOn: { id: "tab-events" }
+- extendedWaitUntil:
+    visible: "Turniere auch einzeln"
+    timeout: 60000
+- takeScreenshot: ${PROFIL}-06-events
+- scroll
+- takeScreenshot: ${PROFIL}-07-events-unten
+
+- tapOn: { id: "tab-community" }
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFIL}-08-community
+- scroll
+- takeScreenshot: ${PROFIL}-09-community-unten
+
+- tapOn: { id: "tab-verein" }
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFIL}-10-verein
+- scroll
+- takeScreenshot: ${PROFIL}-11-verein-unten
+
+- tapOn: { id: "tab-profile" }
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFIL}-12-einstellungen
+- scroll
+- takeScreenshot: ${PROFIL}-13-einstellungen-unten

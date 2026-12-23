@@ -4,6 +4,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { LoginHelpScreen } from "./LoginHelpScreen";
 
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021).
+jest.mock("react-native-keyboard-controller", () => {
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: View };
+});
+
 // Passwort vergessen und Bestätigungs-Mail (#996): die App fordert die Mail über denselben Server-Weg an wie die Website.
 // Der Link in der Mail öffnet die Website; danach geht es zurück in die App zum Anmelden. Wer lieber gleich im Browser
 // weitermacht, kommt auf die vorhandene Seite der Website.
