@@ -311,15 +311,16 @@ async def close_rooms(db, now: datetime, discord_view: dict | None) -> dict:
         match = matches.get(row["match_id"])
         if match is not None and match.get("status") not in SETTLED:
             continue
-        try:
-            await bot.send_embed(row["text_channel_id"], closing_message(match))
-        except Exception:  # noqa: BLE001
-            pass
         result = await rooms.archive_room(text_channel_id=row["text_channel_id"], voice_channel_id=row.get("voice_channel_id") or "",
                                           name=archived_name(row.get("name") or "spiel"), role_id=row.get("role_id") or "")
         if not result.get("ok"):
             logger.info("[match_rooms] Raum zu Spiel %s nicht archiviert: %s", log_safe(row.get("match_id")), log_safe(result.get("reason")))
             continue
+        try:
+            # Erst nach dem Archivieren - sonst käme die Nachricht bei jedem gescheiterten Lauf noch einmal.
+            await bot.send_embed(row["text_channel_id"], closing_message(match))
+        except Exception:  # noqa: BLE001
+            pass
         keep = settings_of(await _settings_owner(db, row)).get("keep_hours", DEFAULTS["keep_hours"])
         await db[COLLECTION].update_one({"id": row["id"], "state": "open"}, {"$set": {
             "state": "archived", "archived_at": now.isoformat(), "delete_at": (now + timedelta(hours=keep)).isoformat(),
