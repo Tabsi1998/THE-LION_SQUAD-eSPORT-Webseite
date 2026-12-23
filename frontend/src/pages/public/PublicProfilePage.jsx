@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { formatLinkedAt } from "@/lib/platformLinks";
 import { PlatformIcon as SocialIcon, platformMeta as socialMeta } from "@/lib/platformBrand";
 import { PublicLayout } from "@/components/tls/PublicLayout";
+import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
@@ -405,7 +406,8 @@ export default function PublicProfilePage() {
   // Banner, Titel und Embleme wählen (#2425): eine Wahl nach der anderen - ein Doppelklick schickt nichts doppelt.
   const { submitting: choosing, submitOnce: chooseOnce } = useSubmissionGuard();
 
-  if (loading) return <PublicLayout><div className="p-20 text-center font-display tracking-widest text-quiet">LADE PROFIL …</div></PublicLayout>;
+  // Skelett in der Form der Seite statt „LADE PROFIL …“ (#1679) - die Fläche bleibt frei, nichts springt.
+  if (loading) return <PublicLayout><PublicLoadingState label="Lade Profil" /></PublicLayout>;
   // Das eigene Profil ist privat (oder „So sehen dich andere“ zeigt nichts): der Kasten bleibt, dazu der Weg zur Einstellung.
   if (!profile && user && (user.username || "").toLowerCase() === String(username || "").toLowerCase()) {
     return (

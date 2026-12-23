@@ -16,6 +16,7 @@ import { headNameClass } from "@/lib/headName";
 import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { SkeletonDetailPage } from "@/components/tls/Skeleton";
 
 export default function MemberProfilePage() {
   const { slug: routeSlug } = useParams();
@@ -46,7 +47,7 @@ export default function MemberProfilePage() {
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Vereinsmitglieder", to: "/members" }, { label: profile?.display_name || "Profil" }]} className="mb-6" />
 
         {loading ? (
-          <div className="text-quiet tls-type-small">Lade Profil...</div>
+          <SkeletonDetailPage label="Lade Profil" />
         ) : !profile ? (
           <div className="border border-dashed border-white/15 bg-[#121212] rounded-sm p-12 text-center">
             <UserIcon className="w-9 h-9 mx-auto text-quiet mb-3" />
@@ -56,7 +57,7 @@ export default function MemberProfilePage() {
             </Link>
           </div>
         ) : (
-          <>
+          <div className="tls-content-enter" data-testid="member-profile-content">
             <MemberHero profile={profile} />
 
             <div className="mt-8 grid xl:grid-cols-[minmax(0,1fr)_21rem] gap-8 items-start">
@@ -88,7 +89,7 @@ export default function MemberProfilePage() {
               </aside>
             </div>
             <MemberReferences profile={profile} />
-          </>
+          </div>
         )}
       </section>
     </PublicLayout>
