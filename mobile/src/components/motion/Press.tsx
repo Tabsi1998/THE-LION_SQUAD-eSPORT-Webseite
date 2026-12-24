@@ -3,7 +3,7 @@ import React, { useCallback } from "react";
 import { Platform, Pressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { PRESS_SCALE } from "../../lib/motion";
-import { vibrateImpact, vibrateSelection } from "../../lib/vibration";
+import { vibrateImpact, vibrateNotify, vibrateSelection } from "../../lib/vibration";
 import { motion } from "../../theme";
 import { useReduceMotion } from "./useReduceMotion";
 
@@ -27,6 +27,16 @@ export function tapFeedback() {
  */
 export function selectFeedback() {
   vibrateSelection();
+}
+
+/** Erfolg (#1680): nach dem Speichern, zum Haken (SavedCheck) - nur mit Schalter „Vibration“ an. */
+export function successFeedback() {
+  vibrateNotify(Haptics.NotificationFeedbackType.Success);
+}
+
+/** Fehler (#1680): ein Feld schüttelt sich (Shake) - nur mit Schalter „Vibration“ an. */
+export function errorFeedback() {
+  vibrateNotify(Haptics.NotificationFeedbackType.Error);
 }
 
 /** Das Klicken für einen `Switch`: unter iOS gibt der Schalter selbst schon eins - dort nicht doppelt. */

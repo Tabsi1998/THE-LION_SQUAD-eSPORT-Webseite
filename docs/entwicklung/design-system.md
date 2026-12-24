@@ -37,6 +37,26 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - **`Press`** – Karten heben sich unter der Maus um 2 px und geben beim Drücken nach (97 %); `lift={false}` für Chips.
   Knöpfe (`tls-btn`) haben das schon.
 
+### Mikro-Rückmeldung (#1680)
+
+Kleine Antworten auf eine Handlung – im Web in `components/tls/motion/`, in der App gleichnamig in
+`mobile/src/components/motion/`. Alle spielen nur bei einer **Änderung**, nie beim ersten Zeichnen und nie für einen
+leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zählen hoch: `CountUp`.
+
+| Baustein | Anstoß | Bewegung | App-Vibration (`haptic`) |
+|---|---|---|---|
+| `SavedCheck` | `trigger` (z. B. Zeit des Speicherns) oder `saved` an | Kreis blendet ein (240 ms), Haken zeichnet sich (150 ms versetzt) | Erfolg |
+| `LikePop` | `active` springt auf an | einmal auf 118 % und zurück (420 ms) | leichter Stoß |
+| `Shake` | `trigger` meldet einen Fehler (Text, Zähler) | ±4 px, dreimal hin und her (420 ms) | Fehler |
+
+- Bewegt wird nur `transform` und `opacity`; der Haken zeichnet sich über seinen Strich (`stroke-dashoffset`).
+- „Bewegung reduzieren“: sofort der Endzustand – Haken sichtbar, Like nur in seiner Farbe, Fehler nur rot umrandet.
+  Die Farben setzt der Inhalt selbst.
+- Vibration nur über `lib/vibration` (`tapFeedback`, `successFeedback`, `errorFeedback`): Schalter „Vibration“ in den
+  Einstellungen, das Handy entscheidet über seine eigene Einstellung. Sie bleibt auch bei „Bewegung reduzieren“.
+- `SavedCheck` meldet sich Screenreadern als „Gespeichert“ (`label`). Derselbe Fehler noch einmal: zwischendurch leeren
+  oder einen Zähler als `trigger` nehmen.
+
 ### Wann einsetzen
 
 - Zahlen, die etwas erzählen (Punkte, Plätze, Zeiten, Kennzahlen) – nicht in Formularen und kaum in der Verwaltung.
