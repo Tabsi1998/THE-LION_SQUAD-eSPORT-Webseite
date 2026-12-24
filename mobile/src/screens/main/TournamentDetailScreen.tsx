@@ -211,11 +211,9 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
   // Die wirksamen Zeiten (#1938, wie im Web): nach einem Check-in von Hand nie „ab 10:56 bis 10:48“ und keine Öffnung in
   // der Zukunft, während der Check-in schon läuft; früher beendet gilt das wirkliche Ende.
   const checkInWindow = checkInLine(tournament);
-  // Ausgeschiedene (#2173) melden sich nicht mehr ab - der Server lehnt es für Ausgetretene und Disqualifizierte ab.
   const canSelfUnregister = Boolean(
     registered &&
       canManageOwnRegistration &&
-      !ownOut &&
       !["checked_in", "no_show", "rejected"].includes(String(ownRegistration?.status || "")) &&
       !["live", "paused", "completed", "results_published", "archived"].includes(String(tournament?.status || "")),
   );
