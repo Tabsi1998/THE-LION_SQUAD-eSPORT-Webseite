@@ -229,6 +229,15 @@ Person, alles andere sind Hinweise. Audit `duty.area.*`, `duty.shift.*`, `duty.r
 `services/duty_shift_defs.py`, `services/duty_shift_sets.py`, `services/duty_shift_wishes.py`; Handbuch:
 [Dienstplan](handbuch/dienstplan.md).
 
+## Übungsmodus für Helfer (#1685)
+
+Jedes angemeldete Konto darf üben – auch wer noch nirgends eingeteilt ist; Gäste bekommen 401. `/api/practice` (Seite
+`/turniertag/uebung`) zeigt das eigene Übungsturnier: Testspieler, zwei Stationen, Aufrufen, Freigeben, Starten, Ergebnis,
+„Jetzt auslosen“ und Fast-Lap-Zeiten (`POST …/matches/{id}/call|release|start|result`, `…/draw`, `…/fastlap`), „Auf Anfang“
+mit `POST …/reset`. Alles steht nur beim eigenen Konto in `practice_drills` – keine Meldungen, Benachrichtigungen, Wertungen,
+Protokolle oder TV-Anzeigen; niemand sonst sieht es. Jeder Schritt nennt den gelesenen Stand (`version`, sonst 409). Beim
+Löschen des Kontos geht die Übung mit (`PURGED`). Code: `services/practice_drill.py`, `routes/practice_routes.py`.
+
 ## Fotos vom Event (#1185, #1186)
 
 **Einsenden** dürfen Mitglieder (wer Mitglieder-Inhalte sieht, siehe unten) – nur ins Album eines Events, vom ersten
