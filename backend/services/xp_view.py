@@ -37,3 +37,18 @@ async def own_view(user_id: str) -> dict:
     doc = await state(user_id)
     undo_until = str((doc.get("prestige_undo") or {}).get("until") or "")
     return {**await view(user_id), "prestige_undo_until": undo_until if undo_until and undo_until >= now_utc().isoformat() else None}
+
+
+async def frame_level(db, user_id: str) -> dict:
+    """Level und Prestige für den Löwen-Rahmen (#2753) - ohne Mitgliedschaft und Fortschritt, also nur ``user_xp``."""
+    try:
+        doc = await db.user_xp.find_one({"user_id": user_id}, {"_id": 0, "total": 1, "prestige": 1}) or {}
+    except Exception:  # noqa: BLE001 - der Rahmen ist Beiwerk, /auth/me darf daran nicht scheitern
+        doc = {}
+    return frame_of(doc)
+
+
+def frame_of(doc: dict | None) -> dict:
+    """Level und Prestige aus einem ``user_xp``-Eintrag - gerechnet wie ``levels.level_view``."""
+    view = levels.level_view((doc or {}).get("total", 0), (doc or {}).get("prestige", 0))
+    return {"level": view["level"], "prestige": view["prestige"]}

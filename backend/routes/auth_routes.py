@@ -30,6 +30,7 @@ from services.secret_store import decrypt_secret, encrypt_secret
 from services.totp import generate_recovery_codes, generate_totp_secret, matching_totp_counter, provisioning_uri
 from services.return_path import safe_next_path
 from services.log_safe import log_safe
+from services.xp_view import frame_level as own_frame_level
 from services.notification_preferences import new_account_preferences
 from services.onboarding import new_account_fields as onboarding_fields
 from services import maintenance
@@ -1253,6 +1254,8 @@ async def me(request: Request, response: Response, user: dict | None = Depends(g
             await xp.daily_login_once(user["id"])
         except Exception:
             logger.warning("[xp] Tagesbonus für die Anmeldung von %s nicht vergeben", log_safe(user.get("id")), exc_info=True)
+        # Löwen-Rahmen in Kopf und Seitenleiste (#2753): Level und Prestige - nur ein Blick in user_xp.
+        user["achievement_level"] = await own_frame_level(get_db(), user["id"])
         # App-Nutzer: die LionsAPP fragt hier beim Start und beim Zurückkehren - ein Tag mit der App (einmal je Tag).
         # Gezählt wird nur eine Anfrage, die über eine Sitzung der App angemeldet ist - nicht an Kopfzeilen.
         from services import achievement_triggers

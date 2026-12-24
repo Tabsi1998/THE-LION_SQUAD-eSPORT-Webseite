@@ -531,3 +531,12 @@ describe("Menü im Kopf der Unterhaltung", () => {
     expect(screen.getByTestId("conversation-menu")).toHaveAccessibleName("Melden oder blockieren");
   });
 });
+test("Löwen-Rahmen (#2753): eine Direktnachricht mit Level zeigt den Ring, Gruppen-Chats ihr Symbol", async () => {
+  const withLevel = { items: CHATS.items.map((item) => (item.kind === "direct" ? { ...item, level: 9, prestige: 0 } : item)) };
+  apiMock.get.mockImplementation(async (url) => (url === "/chats" ? { data: withLevel } : { data: [] }));
+  renderAt("/messages");
+  const direct = await screen.findByTestId("conversation-item-u-schatten");
+  const ring = within(direct).getByTestId("chat-list-ring");
+  expect(ring.getAttribute("data-level")).toBe("9");
+  expect(within(screen.getByTestId("chat-item-team:t-rocket")).queryByTestId("chat-list-ring")).toBeNull();
+});
