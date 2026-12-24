@@ -93,7 +93,8 @@ async def test_event_flyer_und_plakat_aus_den_eventdaten(flow, uploads):
         await flow.get(f"/api/exports/events/{event['id']}/print/flyer.pdf?format=a5")
     )
     assert "Weberei Lions Cup #1" in flyer
-    assert "So 31.01.2027" in flyer and "ab 13:30" in flyer
+    # Datum und Uhrzeit stehen in Versalien wie beim Aufsteller (Druck-Stil).
+    assert "SO 31.01.2027 · AB 13:30" in flyer
     assert "Kulturweberei, Telfs" in flyer and "Ein Nachmittag voller Rennen." in flyer
     assert "Check-in" in flyer and "lionsquad.at/events/weberei-cup" in flyer
     assert "Gewählter Sponsor" in flyer
@@ -267,7 +268,7 @@ async def test_druck_einstellungen_je_event(flow, uploads):
     assert (
         "Lions Cup im Winter" in flyer
         and "Nur auf dem Druck." in flyer
-        and "Gleich anmelden" in flyer
+        and "GLEICHANMELDEN" in flyer.replace(" ", "")
     )
     assert "Nur-Druck-Sponsor" in flyer
     assert "Event-Sponsor" not in flyer and "Nicht freigegeben" not in flyer

@@ -1,13 +1,14 @@
-# Druck-Stil: Flyer und Plakat in der Ordnung der Schilder (#2781, Entwurf)
+# Druck-Stil: Flyer und Plakat in der Ordnung der Schilder (#2781)
 
 Vorgabe vom Design für die Druck-PDFs aus Events (`/api/print/…`, `backend/services/print_layouts.py`). Der
 Stations-Aufsteller hat seit #3171 den Aufbau der Schilder aus der [PDF-Stilvorgabe](pdf-stil.md). Flyer und Plakat
-stehen noch im alten Aufbau. Dieser Entwurf bringt sie in dieselbe Ordnung: dunkler Druck-Auftritt, aber gleiche Kante,
-gleiche Wortmarke, gleiche Textfolge, gleicher QR-Block und gleiches Sponsorenband.
+haben seit dem Umbau dieselbe Ordnung: dunkler Druck-Auftritt, aber gleiche Kante, gleiche Wortmarke, gleiche Textfolge,
+gleicher QR-Block und gleiches Sponsorenband. Die Werte stehen als `FLYER` und `POSTER` in `print_layouts.py`.
 
-`scripts/make_print_style_samples.py` zeichnet die Muster mit dem echten Druck-Baukasten (`services/print_kit`), also
-in CMYK mit 3 mm Beschnitt, TrimBox und BleedBox, eingebetteten Schriften und QR als Vektor. Das Skript liest jeden QR
-zum Schluss mit `print_render.decode_qr` zurück. Die Website nutzt es nicht, es ist die Vorlage für den Entwickler-PR.
+`scripts/make_print_style_samples.py` zeichnet die Muster mit erfundenen Daten über die echten Layouts
+(`services/print_layouts`), also in CMYK mit 3 mm Beschnitt, TrimBox und BleedBox, eingebetteten Schriften und QR als
+Vektor. Das Skript liest jeden QR zum Schluss mit `print_render.decode_qr` zurück. Das Bild „Vorher“ zeigt den alten
+Aufbau und wird nicht mehr neu erzeugt.
 
 ```bash
 python scripts/make_print_style_samples.py          # PNGs nach docs/assets/druck-stil/
@@ -106,20 +107,22 @@ Von oben: Kante 4 mm → Wortmarke 20 mm → Foto → Textblock mittig:
 Das Datum steht beim Plakat nur in den Fakten, nicht zusätzlich als Zeile. Aus 2–3 m liest man die großen Werte, die
 Zeile darüber wäre doppelt.
 
-## Was der Entwickler-PR ändert
+## Umsetzung
 
-- `print_layouts.event_flyer` und `print_layouts.poster` nach dieser Vorgabe umbauen. Die Werte stehen als `FLYER` und
-  `POSTER` im Musterskript. Datenquelle, Druck-Einstellungen je Event, Warnungen und die QR-Prüfung bleiben gleich.
-- `kit.footer_band` (weißer Streifen) durch das Band mit Feldern ersetzen, wie es `_stand_bottom` beim Aufsteller schon
-  hat. Beschriftung überall `UNTERSTÜTZT VON`.
-- `_header` mit Logo links entfällt, die Wortmarke steht mittig wie beim Aufsteller (`kit.wordmark_width`).
-- `draw_mountains` nur noch beim Aufsteller. `draw_panel` wird für Flyer und Plakat nicht mehr gebraucht.
-- Tests in `test_print_pdfs_unit.py` anpassen: Kante oben vorhanden, Wortmarke mittig, `UNTERSTÜTZT VON`, kein Kasten
-  um Programm und Fakten. Maße, CMYK, Schriften und Gesamtfarbauftrag bleiben unverändert geprüft.
+- `print_layouts.event_flyer` und `print_layouts.poster` folgen dieser Vorgabe. Datenquelle, Druck-Einstellungen je
+  Event, Warnungen und die QR-Prüfung sind gleich geblieben.
+- Der Aufruf über dem QR kommt aus dem Feld **Aufruf beim QR-Code**: „Jetzt anmelden“ wird `SCANNEN UND ANMELDEN`,
+  „Alle Infos“ (Event ohne Anmeldung) `SCANNEN FÜR ALLE INFOS`, ein eigener Text steht in Versalien.
+- Die Höhe kommt aus dem Endformat: A5 ist nicht genau 1,41 × A6 hoch, sonst endeten Kante und Foto oben 1,4 mm vor
+  dem Beschnitt.
+- Flyer und Plakat nutzen `kit.footer_band`, `draw_panel`, `draw_mountains` und `draw_mascot` nicht mehr.
+- `test_print_pdfs_unit.py` prüft Kante oben (Höhe mit Beschnitt), Wortmarke mittig, `UNTERSTÜTZT VON`, die
+  Vereinszeile ohne Sponsoren, keinen Kasten und keine Bergkante, den Aufruf, höchstens 8 Programmzeilen und Text im
+  Sicherheitsabstand. Maße, CMYK, Schriften und Gesamtfarbauftrag bleiben geprüft.
 
 ## Offen
 
 - **PDF/X-4 mit Output-Intent ISO Coated v2 300 %**: Dafür fehlt weiterhin das ICC-Profil aus dem Druckpaket (siehe
-  #2781). Der Entwurf ändert daran nichts.
+  #2781).
 - Kein Probedruck. Kontrast von Türkis auf Anthrazit und die Größe der kleinsten Schrift (Flyer, 5,6 pt Band-Label)
-  sollte ein Probedruck bestätigen, bevor der Entwickler-PR gemergt wird.
+  sollte ein Probedruck bestätigen.
