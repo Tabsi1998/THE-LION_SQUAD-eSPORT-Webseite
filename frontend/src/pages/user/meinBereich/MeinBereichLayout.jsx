@@ -1,12 +1,11 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { motionAllowed } from "@/lib/motion";
 import { bleibAmZiel, warteAufElement } from "@/lib/warteAufElement";
 import { Crown } from "lucide-react";
-import { resolveMediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
-import { LazyImg } from "@/components/tls/LazyImg";
+import { LoewenRing } from "@/components/tls/LoewenRing";
 import { SkeletonDetailHeader } from "@/components/tls/Skeleton";
 import { useZuTunDaten } from "@/hooks/useZuTunDaten";
 import { isAnyAdmin } from "@/lib/permissions";
@@ -23,15 +22,12 @@ export function siehtVerein(user) {
   return Boolean(user?.is_club_member) || isAnyAdmin(user);
 }
 
+// Löwen-Rahmen (#2753): derselbe Ring wie im Kopf - Rangfarbe und Level-Zahl, darin das Profilbild.
 function Identitaet({ user }) {
-  const [failed, setFailed] = useState(false);
   const name = user?.display_name || user?.username || "";
-  const url = user?.avatar_url && !failed ? resolveMediaUrl(user.avatar_url) : "";
   return (
     <div className="flex items-center gap-3 min-w-0" data-testid="mein-bereich-identity">
-      <span className="w-11 h-11 shrink-0 rounded-sm border border-white/15 bg-[#121212] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand">
-        {url ? <LazyImg src={url} widths={[160]} sizes="44px" alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : (name || "TL").slice(0, 2).toUpperCase()}
-      </span>
+      <LoewenRing avatarUrl={user?.avatar_url} name={name} level={user?.achievement_level?.level} prestige={user?.achievement_level?.prestige} px={38} testId="mein-bereich-ring" />
       <span className="min-w-0">
         <span className="tls-wrap block font-bold text-white" data-testid="mein-bereich-name">{name}</span>
         <span className="tls-wrap block tls-type-small text-white/50">
