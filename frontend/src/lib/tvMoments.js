@@ -7,6 +7,7 @@
 import { advancementModeOf, diffBracket, drawRails, isDone, matchFate, slotDraw } from "@/lib/bracketGraph";
 import { withDrawOrigins } from "@/components/tls/bracket/bracketMotion";
 import { matchName, stationName } from "@/lib/tvLive";
+import { normalizeSource } from "@/lib/slotSource";
 import { matchRoundLabel } from "@/lib/tournamentLabels";
 
 // Seit #1564 je Turnier-Ereignis ein eigener Moment: Auslosung und Zusammenlegen nach den Ergebnissen, „entfällt“ danach,
@@ -159,9 +160,30 @@ export function drawReadyText(draws = []) {
 
 const slotIndexOf = (match, registrationId) => (match?.slots || []).findIndex((slot) => slot?.registration_id === registrationId);
 
+// Gruppenphase → K.-o.-Phase (#1778): ein Platz, den der Server aus einer Gruppe füllt („Sieger Gruppe A“) - noch
+// nicht ausgelost (`source.draw`), sonst wäre es keine feste Herkunft.
+const groupSourceOf = (slot) => {
+  const source = normalizeSource(slot?.source);
+  return source?.type === "group" && source.group_key && !slotDraw(slot) ? source : null;
+};
+
+/**
+ * „Gruppe A beendet – diese ziehen ein“, „Gruppen A und B beendet …“ - oder „Gruppenphase beendet …“, sobald kein
+ * Gruppenplatz im Baum mehr leer ist (`done`). Für den Moment `draw` mit `kind: "groups"`.
+ */
+export function groupsAdvanceText(moment) {
+  const tail = "diese ziehen ein";
+  if (moment?.done) return `Gruppenphase beendet – ${tail}`;
+  const groups = moment?.groups || [];
+  if (groups.length === 1) return `Gruppe ${groups[0]} beendet – ${tail}`;
+  if (!groups.length) return `Gruppen beendet – ${tail}`;
+  return `Gruppen ${groups.slice(0, -1).join(", ")} und ${groups[groups.length - 1]} beendet – ${tail}`;
+}
+
 /**
  * Was ein neuer Stand am TV auslöst (#1564) - aus lib/bracketGraph.diffBracket, derselben Regel wie im Web-Baum:
- *   `draw`  Auslosung: neue Namen ohne Herkunft, als ein Moment, `rows` mit laufender Nummer `index`
+ *   `draw`  Auslosung: neue Namen ohne Herkunft, als ein Moment, `rows` mit laufender Nummer `index`. Mit `kind: "groups"`
+ *           (#1778) die Platzierten aus fertigen Gruppen: `groups` (Schlüssel) und `done` (Gruppenphase ganz beendet)
  *   `merge` Läufe zusammengelegt: `moves` (aus welcher Zeile des alten Laufs in welchen Platz), `merged` (die alten
  *           Läufe) und `freed` - die Stationen, die danach kein offenes Spiel mehr braucht
  *   `mark`  entfällt (Reset nicht nötig, gestrichen): `items` mit Grund
@@ -191,8 +213,19 @@ export function momentsFromChange(previous, next, { seen = new Set() } = {}) {
     matchId: event.matchId, registrationId: event.registrationId, slotIndex: slotIndexOf(after.get(event.matchId), event.registrationId), index,
     ...(event.from ? { from: { matchId: event.from.matchId }, rail: event.rail || null } : null),
   });
-  const assigned = events.filter((event) => event.type === "draw" && instant(event));
-  const draws = events.filter((event) => event.type === "draw" && !instant(event));
+  // Aus der Gruppenphase eingezogen (#1778): kein Los, sondern „Gruppe A beendet – diese ziehen ein“.
+  const groupOf = (event) => {
+    const match = after.get(event.matchId);
+    return groupSourceOf((match?.slots || [])[slotIndexOf(match, event.registrationId)]);
+  };
+  const advanced = events.filter((event) => event.type === "draw" && groupOf(event));
+  const assigned = events.filter((event) => event.type === "draw" && !groupOf(event) && instant(event));
+  const draws = events.filter((event) => event.type === "draw" && !groupOf(event) && !instant(event));
+  if (advanced.length) {
+    const groups = [...new Set(advanced.map((event) => String(groupOf(event).group_key)))].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+    const done = [...after.values()].every((match) => (match.slots || []).every((slot) => !groupSourceOf(slot) || slot.registration_id));
+    moments.push({ type: "draw", kind: "groups", groups, done, rows: advanced.map(rowOf) });
+  }
   if (draws.length) {
     const rail = draws.find((event) => event.rail)?.rail || null;
     moments.push({

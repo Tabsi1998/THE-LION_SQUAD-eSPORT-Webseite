@@ -10,7 +10,7 @@ import { matchRoundLabel } from "@/lib/tournamentLabels";
 import { MOTION } from "@/lib/motion";
 import { CAMERA, cameraStops, centeredView, clampView, fitZoom, nearestStop, rectFits, stageTransform, unionRect, viewBetween, viewForRect } from "@/lib/tvCamera";
 import { isLiveMatch, liveZoomPlan, matchName } from "@/lib/tvLive";
-import { COLLECT_AFTER, MOMENT_MS, drawReadyText, readyDraws } from "@/lib/tvMoments";
+import { COLLECT_AFTER, MOMENT_MS, drawReadyText, groupsAdvanceText, readyDraws } from "@/lib/tvMoments";
 import { TRAVEL, advancementsOf, landFrame, planTravel, rideFrame, routeLength, routePath, travelRoute, travelTotal } from "@/lib/tvTravel";
 import { TV_STAGE_UNIT_PX, stageBase, treeBox, treeCssVars, treeMinZoom } from "@/lib/tvType";
 import { podiumPlaces } from "@/lib/tvPodium";
@@ -656,12 +656,11 @@ export function TvBracketStage({ data, moment = null, onMomentDone, hiddenSlots 
       // Mehrere Runden in einem Moment (#1829): jede mit ihrem Namen aus dem Baum („Winner Runde 2 und Loser Runde 1“).
       const drawnIds = [...new Set(mixed.map((row) => row.matchId))];
       const round = mixed.length ? roundsText(drawnIds.map((id) => all.get(id)), [...all.values()]) : "";
-      setBanner({
-        text: mixed.length
-          ? `Auslosung · ${round} · ${rows.length} ${rows.length === 1 ? "Name" : "Namen"} auf ${heats} ${heats === 1 ? "Spiel" : "Spiele"}`
-          : `Auslosung · ${rows.length} ${rows.length === 1 ? "Name" : "Namen"} in ${heats} ${heats === 1 ? "Lauf" : "Läufen"}`,
-        kind: "event",
-      });
+      const drawText = mixed.length
+        ? `Auslosung · ${round} · ${rows.length} ${rows.length === 1 ? "Name" : "Namen"} auf ${heats} ${heats === 1 ? "Spiel" : "Spiele"}`
+        : `Auslosung · ${rows.length} ${rows.length === 1 ? "Name" : "Namen"} in ${heats} ${heats === 1 ? "Lauf" : "Läufen"}`;
+      // Aus der Gruppenphase (#1778): „Gruppe A beendet – diese ziehen ein“ - die Namen kommen wie bei der Auslosung.
+      setBanner({ text: moment.kind === "groups" ? groupsAdvanceText(moment) : drawText, kind: "event" });
       if (!motionRef.current) {
         revealRef.current?.(keys);
         await sleep(MOMENT_MS.draw);
