@@ -33,23 +33,26 @@ Was stört:
 
 ## Nachher
 
+Die Bilder erzeugt `scripts/make_print_style_samples.py` mit den echten Layouts der Website und erfundenen Daten
+(nach Änderungen an `print_layouts.py` neu erzeugen).
+
 Die Familie: Flyer A6 vorn und hinten, Plakat A3 und der Aufsteller A4 quer (unverändert aus #3171).
 
-![Flyer vorn, Flyer hinten, Plakat A3, Aufsteller A4 quer](../assets/druck-stil/entwurf-familie.png)
+![Flyer vorn, Flyer hinten, Plakat A3, Aufsteller A4 quer](../assets/druck-stil/muster-familie.png)
 
 | Flyer A6 (A5 skaliert) | Plakat A3 (A2 skaliert) |
 |---|---|
-| ![Flyer A6](../assets/druck-stil/entwurf-flyer-a6.png) | ![Plakat A3](../assets/druck-stil/entwurf-plakat-a3.png) |
+| ![Flyer A6](../assets/druck-stil/muster-flyer-a6.png) | ![Plakat A3](../assets/druck-stil/muster-plakat-a3.png) |
 
 Beschnitt (rot: Endformat, türkis: Sicherheitsabstand). Grund, Foto und Kante laufen bis in den Beschnitt. Text, Logo,
 QR und Sponsoren bleiben im Sicherheitsabstand.
 
-![Flyer und Plakat mit Beschnitt](../assets/druck-stil/entwurf-beschnitt.png)
+![Flyer und Plakat mit Beschnitt](../assets/druck-stil/muster-beschnitt.png)
 
 Grenzfälle: langer Titel (3 Zeilen, dann gekürzt), kein Foto (nur Lichtschein), kein Programm (QR-Block rückt in die
 Mitte), keine Sponsoren (Vereinszeile statt Band).
 
-![Grenzfälle](../assets/druck-stil/entwurf-grenzfaelle.png)
+![Grenzfälle](../assets/druck-stil/muster-grenzfaelle.png)
 
 ## Gemeinsame Regeln für alle Druck-Blätter
 

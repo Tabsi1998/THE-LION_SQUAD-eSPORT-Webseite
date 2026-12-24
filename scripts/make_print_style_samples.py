@@ -216,9 +216,9 @@ def main() -> None:
         side_by_side(
             [png(results["flyer-a6"][0], 1, 900), png(results["flyer-a6"][0], 2, 900)]
         ),
-        out / "entwurf-flyer-a6.png",
+        out / "muster-flyer-a6.png",
     )
-    save(png(results["plakat-a3"][0], 1, 1100), out / "entwurf-plakat-a3.png")
+    save(png(results["plakat-a3"][0], 1, 1100), out / "muster-plakat-a3.png")
     save(
         side_by_side(
             [
@@ -229,7 +229,7 @@ def main() -> None:
             ],
             height=900,
         ),
-        out / "entwurf-familie.png",
+        out / "muster-familie.png",
     )
     save(
         side_by_side(
@@ -238,7 +238,7 @@ def main() -> None:
                 png(results["plakat-a3"][0], 1, 1100, bleed=True),
             ]
         ),
-        out / "entwurf-beschnitt.png",
+        out / "muster-beschnitt.png",
     )
     save(
         side_by_side(
@@ -248,7 +248,7 @@ def main() -> None:
                 png(results["grenzfall-plakat"][0], 1, 1100),
             ]
         ),
-        out / "entwurf-grenzfaelle.png",
+        out / "muster-grenzfaelle.png",
     )
     for logo in logos:
         Path(logo).unlink(missing_ok=True)

@@ -1011,7 +1011,7 @@ Im Event unter **Druck-PDFs** (#2781) entstehen druckfertige Dateien für die Dr
 - **Plakat A3** und **Plakat A2**: Bild, Spiel, Name, Datum, Beginn, Ort, Plätze und der QR-Code zur Anmeldung.
 - **Aussehen** wie der Stations-Aufsteller: türkise Kante oben, Logo mittig, Text mittig, über dem QR-Code der Aufruf
   in Versalien (aus „Jetzt anmelden“ wird `SCANNEN UND ANMELDEN`, aus „Alle Infos“ `SCANNEN FÜR ALLE INFOS`, ein
-  eigener Aufruf steht, wie er ist), darunter die Adresse. Sponsoren stehen unter `UNTERSTÜTZT VON` in weißen Feldern
+  eigener Aufruf steht ebenfalls in Versalien), darunter die Adresse. Sponsoren stehen unter `UNTERSTÜTZT VON` in weißen Feldern
   (Flyer höchstens 4, Plakat höchstens 6), ohne Sponsoren steht die Vereinszeile. Der Flyer zeigt höchstens 8
   Programmpunkte, der Rest steht als „+ … weitere – alles online“ da.
 - **Woher die Daten kommen:** aus den gespeicherten Angaben – erst **Speichern**, dann herunterladen. Das Bild ist
