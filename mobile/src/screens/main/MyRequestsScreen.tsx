@@ -42,7 +42,7 @@ export function statusLabel(status?: string): string {
 export function roomText(ticket: OwnRequest["ticket"]): string | null {
   if (!ticket || ticket.deleted_at) return null;
   if (ticket.state === "open") return ticket.claimed_by_name ? `Ticket im Discord – übernommen von ${ticket.claimed_by_name}` : "Ticket im Discord";
-  if (ticket.state === "closed") return "Ticket im Discord geschlossen – den Verlauf hast du per Direktnachricht bekommen";
+  if (ticket.state === "closed") return "Ticket im Discord geschlossen – den Verlauf schickt dir der Bot per Direktnachricht, wenn du sie erlaubst";
   return null;
 }
 

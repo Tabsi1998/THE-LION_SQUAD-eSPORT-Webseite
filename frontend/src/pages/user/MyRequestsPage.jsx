@@ -20,7 +20,7 @@ export const REQUEST_STATUS = {
 export function roomText(ticket) {
   if (!ticket || ticket.deleted_at) return null;
   if (ticket.state === "open") return ticket.claimed_by_name ? `Ticket im Discord – übernommen von ${ticket.claimed_by_name}` : "Ticket im Discord";
-  if (ticket.state === "closed") return "Ticket im Discord geschlossen – den Verlauf hast du per Direktnachricht bekommen";
+  if (ticket.state === "closed") return "Ticket im Discord geschlossen – den Verlauf schickt dir der Bot per Direktnachricht, wenn du sie erlaubst";
   return null;
 }
 
@@ -32,7 +32,7 @@ function RequestCard({ item }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className={`inline-flex items-center rounded-sm border px-2 py-0.5 tls-type-small ${status.tone}`} data-testid={`my-request-status-${item.id}`}>{status.label}</span>
         <span className="tls-type-small text-white/55">{item.topic_label}</span>
-        <span className="tls-type-small text-white/40">{formatWhen(item.created_at, { relative: false })}</span>
+        <span className="tls-type-small text-white/45">{formatWhen(item.created_at, { relative: false })}</span>
       </div>
       {item.subject ? <h3 className="mt-2 tls-type-card">{item.subject}</h3> : null}
       <p className="mt-2 tls-type-body text-white/75 whitespace-pre-line">{item.message}</p>
