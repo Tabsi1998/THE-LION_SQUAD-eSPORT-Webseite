@@ -155,6 +155,9 @@ Turnier, wechselt er durch die **Wiedergabeliste**:
 - **Show-Auslosung:** Ist die Runde fertig und der Topf steht, zeigt der Baum oben „**Auslosung bereit · 8 Namen**“,
   die Spiele der nächsten Runde leuchten ruhig in Gold. Der Hinweis bleibt stehen, bis ihr lost – dann kommen die
   Namen als Auslosung in die Spiele.
+- **Gruppenphase → K.-o.-Phase:** Ist eine Gruppe fertig, steht oben „**Gruppe A beendet – diese ziehen ein**“, und die
+  Platzierten kommen nacheinander auf ihre Plätze im Baum („Sieger Gruppe A“, „Zweiter Gruppe B“). Mit der letzten
+  Gruppe heißt es „**Gruppenphase beendet – diese ziehen ein**“. Bei „Bewegung reduzieren“ stehen die Namen sofort da.
 - **Sofort zufällig:** Mit jedem Ergebnis landet der Weiterkommer auf seinem gezogenen Platz – kurz oben „Zufällig
   gezogen · Name → Spiel“, der Platz leuchtet auf.
 - Ist das Turnier noch nicht gestartet, zeigt der TV von selbst **Anmeldung offen** oder **Check-in**. Beim Status
