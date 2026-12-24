@@ -17,7 +17,7 @@ Daten und haben keine eigene Übersicht.
 | Einstellungen | `/einstellungen` | Am Handy die Liste aller Gruppen, die Zahl an einer Gruppe heißt „dort ist etwas offen“; am PC öffnet die Adresse gleich **Profil** |
 | Profil | `/einstellungen/profil` | Für ältere Konten einmal die Hinweise **Benutzername wählen?** und **Kurzer Rundgang?** ([Rundgang](#rundgang)); Reiter Grunddaten (Anzeigename, Bild, Banner, Bio, **Rundgang wiederholen**), Gaming & Spiel-IDs, Socials; Knopf **So sehen andere mich** |
 | Mitgliedschaft | `/einstellungen/mitgliedschaft` | Status, Ausweis, Beitrag, Wunschnummer, **Meine Daten** (Anschrift und Telefon ändern), Austritt; ohne Mitgliedschaft der Weg zum Antrag |
-| Rechnungen & Unterlagen | `/einstellungen/rechnungen` | Reiter Rechnungen, Unterlagen, Gewinne, Strafen |
+| Rechnungen & Unterlagen | `/einstellungen/rechnungen` | Reiter Rechnungen, Unterlagen, Gewinne, Strafen, Anfragen |
 | Verein | `/einstellungen/verein` | Nur für Mitglieder: nächste Versammlung, Helferdienste, interne News, Dokumente, Vorteile; Unterseiten `…/verein/versammlungen`, `helfen`, `dokumente`, `news`, `vorteile` |
 | Benachrichtigungen | `/einstellungen/benachrichtigungen` | Was wie kommt (Glocke, Push, Mail, Discord), Newsletter, Ruhezeit – siehe [Mails und Benachrichtigungen](mails.md) |
 | Konto & Sicherheit | `/einstellungen/konto` | Reiter Sicherheit (Passwort, Passkeys, Zwei-Faktor, Google, Geräte), Darstellung, Kalender-Abo, App & Rechtliches; Knopf **Abmelden** |

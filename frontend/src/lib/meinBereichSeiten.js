@@ -8,7 +8,7 @@ export const GRUPPEN_TEXT = {
   start: "Was gerade zu tun ist.",
   profil: "Gamertag, Bild, Banner, Spiel-IDs und Socials.",
   mitgliedschaft: "Status, Ausweis, Beitrag, Wunschnummer, Anschrift und Austritt.",
-  rechnungen: "Rechnungen, Unterlagen, Gewinne und Strafen.",
+  rechnungen: "Rechnungen, Unterlagen, Gewinne, Strafen und Anfragen.",
   verein: "Versammlungen, Dokumente, Helfen, News und Vorteile.",
   benachrichtigungen: "Was wie zu dir kommt, Newsletter und Ruhezeit.",
   konto: "Passwort, Zwei-Faktor, Passkeys, Geräte und Google.",
@@ -22,6 +22,8 @@ export const RECHNUNGEN_REITER = [
   { k: "unterlagen", label: "Unterlagen" },
   { k: "gewinne", label: "Gewinne" },
   { k: "strafen", label: "Strafen" },
+  // Die eigenen Anfragen und Tickets (#2252) - Kontaktformular und `/ticket` im Discord.
+  { k: "anfragen", label: "Anfragen" },
 ];
 
 /** Ein Reiter einer Gruppe als Adresse: der erste Reiter ist die Gruppe selbst (ohne ?tab=). */

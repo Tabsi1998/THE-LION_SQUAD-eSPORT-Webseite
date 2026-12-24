@@ -19,7 +19,7 @@ export const GRUPPEN: Gruppe[] = [
   { key: "start", label: "Einstellungen", icon: "checkmark-done-outline", text: "Was gerade zu tun ist." },
   { key: "profil", label: "Profil", icon: "person-circle-outline", text: "Gamertag, Bild, Banner, Spiel-IDs und Socials." },
   { key: "mitgliedschaft", label: "Mitgliedschaft", icon: "card-outline", text: "Status, Ausweis, Beitrag, Wunschnummer, Anschrift und Austritt." },
-  { key: "rechnungen", label: "Rechnungen & Unterlagen", icon: "receipt-outline", text: "Rechnungen, Unterlagen, Gewinne und Strafen." },
+  { key: "rechnungen", label: "Rechnungen & Unterlagen", icon: "receipt-outline", text: "Rechnungen, Unterlagen, Gewinne, Strafen und Anfragen." },
   { key: "verein", label: "Verein", icon: "shield-checkmark-outline", text: "Versammlungen, Dokumente, Helfen, News und Vorteile.", memberOnly: true },
   { key: "benachrichtigungen", label: "Benachrichtigungen", icon: "notifications-outline", text: "Was wie zu dir kommt, Newsletter und Ruhezeit." },
   { key: "konto", label: "Konto & Sicherheit", icon: "key-outline", text: "Passwort, Zwei-Faktor, Passkeys, Geräte und Google." },
