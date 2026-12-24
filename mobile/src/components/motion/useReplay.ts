@@ -4,14 +4,14 @@ import { useEffect, useRef } from "react";
 // beim ersten Zeichnen, nie für einen leeren Wert (undefined, null, false, ""). Die Rückgabe von `play` räumt auf
 // (Animation abbrechen), wenn der nächste Anstoß kommt oder der Baustein verschwindet.
 export function useReplay(trigger: unknown, play: () => void | (() => void)) {
-  const first = useRef(true);
+  // Vergleich mit dem zuletzt gesehenen Wert statt einer „erstes Mal“-Sperre: im StrictMode läuft der Effekt beim
+  // ersten Zeichnen doppelt, der Wert ist dabei aber derselbe - so spielt nichts zu früh.
+  const seen = useRef(trigger);
   const latest = useRef(play);
   latest.current = play;
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return undefined;
-    }
+    if (Object.is(seen.current, trigger)) return undefined;
+    seen.current = trigger;
     if (trigger === undefined || trigger === null || trigger === false || trigger === "") return undefined;
     return latest.current() || undefined;
   }, [trigger]);

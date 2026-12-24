@@ -31,6 +31,8 @@ export function SavedCheck({ saved = true, trigger, haptic = false, label = "Ges
   const mark = useSharedValue(1);
 
   useReplay(trigger === undefined ? saved : trigger, () => {
+    // Ohne sichtbaren Haken keine Erfolgs-Vibration (etwa `trigger` wechselt, während `saved` aus ist).
+    if (!saved) return undefined;
     if (haptic) successFeedback();
     if (reduce) return undefined;
     ring.value = 0;
@@ -48,15 +50,20 @@ export function SavedCheck({ saved = true, trigger, haptic = false, label = "Ges
 
   const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value, transform: [{ scale: 0.6 + 0.4 * ring.value }] }));
   const markProps = useAnimatedProps(() => ({ strokeDashoffset: MARK_LENGTH * (1 - mark.value) }));
-  if (!saved) return null;
+  // Die Live-Region steht immer (auch ohne Haken): Android sagt eine Region, die erst mit dem Haken entsteht, oft
+  // nicht an - so wird „Gespeichert“ verlässlich vorgelesen, sobald der Haken erscheint.
   return (
-    <View accessible accessibilityRole="text" accessibilityLabel={label} accessibilityLiveRegion="polite" testID={testID}>
-      <Animated.View style={ringStyle}>
-        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-          <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.5} opacity={0.45} />
-          <AnimatedPath d="M7.5 12.5l3 3 6-6.5" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={MARK_LENGTH} animatedProps={markProps} />
-        </Svg>
-      </Animated.View>
+    <View accessibilityLiveRegion="polite">
+      {saved ? (
+        <View accessible accessibilityRole="text" accessibilityLabel={label} testID={testID}>
+          <Animated.View style={ringStyle}>
+            <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+              <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.5} opacity={0.45} />
+              <AnimatedPath d="M7.5 12.5l3 3 6-6.5" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={MARK_LENGTH} animatedProps={markProps} />
+            </Svg>
+          </Animated.View>
+        </View>
+      ) : null}
     </View>
   );
 }

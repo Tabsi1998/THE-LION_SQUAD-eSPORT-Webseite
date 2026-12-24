@@ -28,6 +28,12 @@ describe("SavedCheck", () => {
     expect(screen.getByTestId("ok")).toHaveAttribute("data-play", "again");
   });
 
+  test("ein leerer `trigger` (\"\") spielt nicht", () => {
+    const { rerender } = render(<SavedCheck trigger={null} data-testid="ok" />);
+    rerender(<SavedCheck trigger="" data-testid="ok" />);
+    expect(screen.getByTestId("ok")).not.toHaveAttribute("data-play");
+  });
+
   test("ohne `trigger` spielt das Einschalten von `saved`; aus zeigt keinen Haken", () => {
     const { rerender, container } = render(<SavedCheck saved={false} />);
     expect(container.querySelector("svg")).toBeNull();
@@ -118,5 +124,10 @@ test("CSS: nur Verschieben, Skalieren und Deckkraft (plus Strich des Hakens), mi
     for (const prop of props) expect(["opacity", "transform", "stroke-dashoffset"]).toContain(prop);
   }
   expect(block).not.toMatch(/\d+ms|\d\.\d+s/);
-  expect(css).toContain(".tls-saved-check[data-play], .tls-saved-check[data-play] .tls-saved-check-mark, .tls-like-pop[data-pop], .tls-shake[data-shake] { animation: none; }");
+  const reduced = css.match(/\n {2}(\.tls-saved-check\[data-play\],[^{]+)\{ animation: none; \}/);
+  expect(reduced).not.toBeNull();
+  for (const selector of ['.tls-saved-check[data-play]', '.tls-saved-check[data-play="again"]', ".tls-saved-check[data-play] .tls-saved-check-mark",
+    '.tls-saved-check[data-play="again"] .tls-saved-check-mark', ".tls-like-pop[data-pop]", ".tls-shake[data-shake]"]) {
+    expect(reduced[1].split(",").map((part) => part.trim())).toContain(selector);
+  }
 });

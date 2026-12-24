@@ -48,6 +48,17 @@ describe("SavedCheck", () => {
     expect(timing).toHaveBeenCalled();
   });
 
+  test("`saved` aus: ein neuer `trigger` spielt nicht und vibriert nicht, die Live-Region steht trotzdem", async () => {
+    reduceAtStart(false);
+    const timing = jest.spyOn(reanimated, "withTiming");
+    const { toJSON } = await render(<SavedCheck haptic saved={false} trigger="10:00" testID="ok" />);
+    await screen.rerender(<SavedCheck haptic saved={false} trigger="10:01" testID="ok" />);
+    expect(timing).not.toHaveBeenCalled();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("ok")).toBeNull();
+    expect(JSON.stringify(toJSON())).toContain("accessibilityLiveRegion");
+  });
+
   test("„Bewegung reduzieren“: der Haken steht sofort, die Vibration bleibt", async () => {
     reduceAtStart(true);
     const timing = jest.spyOn(reanimated, "withTiming");
@@ -56,6 +67,14 @@ describe("SavedCheck", () => {
     expect(timing).not.toHaveBeenCalled();
     expect(screen.getByTestId("ok")).toBeTruthy();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith("success");
+  });
+});
+
+describe("useReplay", () => {
+  test("StrictMode: beim ersten Zeichnen spielt nichts, auch wenn der Effekt doppelt läuft", async () => {
+    reduceAtStart(false);
+    await render(<React.StrictMode><SavedCheck haptic trigger="10:00" testID="ok" /></React.StrictMode>);
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 });
 

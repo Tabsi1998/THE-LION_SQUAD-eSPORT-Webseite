@@ -858,7 +858,8 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
 
 @media (prefers-reduced-motion: reduce) {
   .tls-glow[data-glow]::after, .tls-stagger[data-stagger="run"] > * { animation: none; }
-  .tls-saved-check[data-play], .tls-saved-check[data-play] .tls-saved-check-mark, .tls-like-pop[data-pop], .tls-shake[data-shake] { animation: none; }
+  .tls-saved-check[data-play], .tls-saved-check[data-play="again"], .tls-saved-check[data-play] .tls-saved-check-mark,
+  .tls-saved-check[data-play="again"] .tls-saved-check-mark, .tls-like-pop[data-pop], .tls-shake[data-shake] { animation: none; }
   .tls-stagger[data-stagger="wait"] > * { opacity: 1; }
 }
 @media print {
