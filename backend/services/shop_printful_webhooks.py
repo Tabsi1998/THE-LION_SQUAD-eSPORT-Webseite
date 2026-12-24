@@ -41,6 +41,7 @@ import logging
 from typing import Any
 
 from models import now_utc
+from services import shop_operations
 from services import shop_order_status as status_machine
 from services.log_safe import log_safe
 from services.printful_client import verify_webhook_signature
@@ -276,11 +277,14 @@ async def handle(db, body: bytes, signature: str | None, secret_hex: str | None)
     payload = _parse(body)
     if payload is None:
         return {"result": "rejected", "reason": "malformed"}
+    await shop_operations.record_webhook(db, payload["type"])  # Betrieb → Checks (#1730): Printful stellt noch zu
     return await apply(db, payload)
 
 
-async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> dict:
-    """Reserveabgleich: offene Bestellungen mit Printful-Auftrag bei Printful abfragen und den Stand nachführen."""
+async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200, record: bool = True) -> dict:
+    """Reserveabgleich: offene Bestellungen mit Printful-Auftrag bei Printful abfragen und den Stand nachführen.
+    ``record``: Zeit und Zähler für Betrieb → Checks merken (#1730); der Abgleich nach einer Wiederherstellung merkt
+    selbst."""
     counts = {"checked": 0, "changed": 0, "skipped": 0, "failed": 0}
     query = {"printful_order_id": {"$nin": [None, ""]}, "status": {"$nin": sorted(status_machine.CLOSED)}}
     # Am längsten nicht geprüfte zuerst (nie geprüfte vorne) - sonst kämen hinter ``limit`` hängenden nie andere dran.
@@ -308,4 +312,6 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> d
             counts["skipped"] += 1
     if counts["checked"]:
         logger.info("[printful-reconcile] %s", counts)
+    if record:
+        await shop_operations.record_reconcile(db, counts)
     return counts

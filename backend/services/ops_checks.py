@@ -554,6 +554,112 @@ async def check_shop(db) -> dict:
     return result("shop", label, "ok", value, where)
 
 
+async def _shop_in_use(db) -> bool:
+    """Shop aus und nie bestellt: die Shop-Checks bleiben still grün."""
+    from services import shop_config
+
+    config = await shop_config.load(db)
+    return shop_config.effective_stage(config) != "off" or bool(await db.shop_orders.find_one({}, {"_id": 1}))
+
+
+async def check_shop_orders(db) -> dict:
+    """Shop-Bestellungen (#1730): Sperre nach einer Wiederherstellung, hängende Bestellungen (Rot, Alarm) und offene
+    Freigaben. Nur Zahlen je Stand - keine Namen, keine Kennungen."""
+    label = "Shop-Bestellungen"
+    try:
+        from services import shop_config, shop_operations
+        from services import shop_order_status as status_machine
+
+        guard = await shop_operations.restore_guard(db)
+        if not guard and not await _shop_in_use(db):
+            return result("shop_orders", label, "ok", "Shop aus", "Keine Bestellungen")
+        health = await shop_operations.order_health(db)
+        sending = (await shop_config.load(db))["orders_to_printful"]
+    except Exception as exc:  # noqa: BLE001
+        return failed("shop_orders", label, exc)
+    stuck = health["stuck"]
+    value = f"{health['open_approvals']} offene Freigaben · {sum(stuck.values())} hängend"
+    where = "Verwaltung → Finanzen → Shop → Bestellungen"
+    if guard:
+        return result("shop_orders", label, "crit" if sending else "warn", f"Sperre nach Wiederherstellung · {value}",
+                      "Es wird nichts bei Printful bestätigt, bis der Abgleich gelaufen ist: docker compose exec -T backend "
+                      "python -m services.shop_operations reconcile (sonst der tägliche Job). docs/SHOP.md, "
+                      "„Betrieb und Wiederherstellung“.")
+    if stuck:
+        parts = ", ".join(f"{count}× {status_machine.label(state)} (ab {shop_operations.STUCK_AFTER_HOURS[state]} h)"
+                          for state, count in sorted(stuck.items()))
+        return result("shop_orders", label, "crit", value, f"Hängende Bestellungen: {parts}. Stand bei Printful und "
+                      f"Rechnung prüfen ({where}).")
+    if health["open_approvals"]:
+        return result("shop_orders", label, "ok", value, f"Freigaben warten auf die Leitung ({where})")
+    return result("shop_orders", label, "ok", value, where)
+
+
+async def check_shop_printful_sync(db) -> dict:
+    """Printful-Meldungen (#1730): letzter Webhook-Eingang und letzter Reserveabgleich. Gelb, wenn Aufträge bei Printful
+    offen sind und Printful zu lange schweigt oder der Abgleich steht bzw. scheiterte. Das Guthaben bei Printful lässt
+    sich über die Schnittstelle nicht abfragen - es fehlt hier bewusst."""
+    label = "Printful-Meldungen"
+    try:
+        from services import shop_config, shop_operations
+
+        if not await _shop_in_use(db):
+            return result("shop_printful_sync", label, "ok", "Shop aus", "Nichts abzugleichen")
+        config = await shop_config.load(db)
+        health = await shop_operations.sync_health(db)
+        orders = await shop_operations.order_health(db)
+    except Exception as exc:  # noqa: BLE001
+        return failed("shop_printful_sync", label, exc)
+
+    def ago(hours: float | None) -> str:
+        if hours is None:
+            return "nie"
+        return f"vor {round(hours)} h" if hours >= 1 else "vor < 1 h"
+
+    value = f"Webhook {ago(health['webhook_hours'])} · Abgleich {ago(health['reconcile_hours'])}"
+    if not orders["at_printful"]:
+        return result("shop_printful_sync", label, "ok", value, "Keine offenen Aufträge bei Printful")
+    problems = []
+    if shop_config.webhook_state(config) == "ok" and (health["webhook_hours"] is None
+                                                      or health["webhook_hours"] > shop_operations.WEBHOOK_QUIET_HOURS):
+        problems.append(f"seit über {shop_operations.WEBHOOK_QUIET_HOURS} h keine Meldung von Printful – Webhook bei "
+                        "Printful und das Geheimnis prüfen")
+    if shop_config.webhook_state(config) != "ok":
+        problems.append("Webhook nicht eingerichtet – Stände kommen nur über den täglichen Abgleich")
+    if health["reconcile_hours"] is None or health["reconcile_hours"] > shop_operations.RECONCILE_STALE_HOURS:
+        problems.append("der tägliche Abgleich lief nicht (Job ops_retention, Printful-Schlüssel)")
+    elif health["reconcile_failed"]:
+        problems.append(f"letzter Abgleich: {health['reconcile_failed']} Abfragen gescheitert")
+    if problems:
+        return result("shop_printful_sync", label, "warn", value, "; ".join(problems) + ".")
+    return result("shop_printful_sync", label, "ok", value, f"{orders['at_printful']} offene Aufträge bei Printful")
+
+
+async def check_shop_mockups(db) -> dict:
+    """Mockup-Warteschlange (#1730): wartend und bei Printful; Gelb, wenn ein Auftrag über eine Stunde offen ist oder
+    in 24 Stunden welche scheiterten."""
+    label = "Mockup-Warteschlange"
+    try:
+        from services import shop_operations
+
+        if not await _shop_in_use(db):
+            return result("shop_mockups", label, "ok", "Shop aus", "Keine Mockups")
+        health = await shop_operations.mockup_health(db)
+    except Exception as exc:  # noqa: BLE001
+        return failed("shop_mockups", label, exc)
+    value = f"{health['queued']} wartend · {health['submitted']} bei Printful · {health['failed_24h']} gescheitert (24 h)"
+    where = "Verwaltung → Finanzen → Shop → Produkte"
+    problems = []
+    if health["oldest_minutes"] is not None and health["oldest_minutes"] > shop_operations.MOCKUP_WAIT_WARN_MINUTES:
+        problems.append(f"ältester Auftrag seit {health['oldest_minutes']} Minuten offen – Drosselung (429) oder "
+                        "Printful langsam; im Backend-Log nach [shop-mockups] suchen")
+    if health["failed_24h"]:
+        problems.append("gescheiterte Aufträge beim Produkt neu anstoßen")
+    if problems:
+        return result("shop_mockups", label, "warn", value, "; ".join(problems) + f" ({where}).")
+    return result("shop_mockups", label, "ok", value, where)
+
+
 async def check_spam_guard(db) -> dict:
     """Spamschutz (#2067): abgefangen heute, Spam-Quote der letzten 7 Tage und die stärkste Stunde der letzten 24
     Stunden. Gelb bei einer Spitze über der Schwelle, bei Turnstile-Ausfällen und bei einem unlesbaren Secret Key."""
@@ -609,6 +715,9 @@ def default_checks(db) -> list[tuple[str, str, Callable[[], Awaitable[dict]]]]:
         ("file_cleanups", "Datei-Nacharbeit", lambda: check_file_cleanups(db)),
         ("image_reading", "Bild-Erkennung", check_image_reading),
         ("shop", "Shop", lambda: check_shop(db)),
+        ("shop_orders", "Shop-Bestellungen", lambda: check_shop_orders(db)),
+        ("shop_printful_sync", "Printful-Meldungen", lambda: check_shop_printful_sync(db)),
+        ("shop_mockups", "Mockup-Warteschlange", lambda: check_shop_mockups(db)),
         ("spam_guard", "Spamschutz", lambda: check_spam_guard(db)),
     ]
 
