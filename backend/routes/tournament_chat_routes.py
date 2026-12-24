@@ -235,11 +235,13 @@ async def post_tournament_chat(tid: str, body: TournamentChatCreate, me: dict = 
         logging.getLogger("tls.tournament").warning("[achievements] Turnierchat-Nachricht in %s nicht vorgemerkt", log_safe(tid), exc_info=True)
     doc.pop("_id", None)
     doc = word_filter.public_moderation(doc)
+    from services.xp_view import prestige_map
     doc["author"] = {
         "id": me.get("id"),
         "username": me.get("username"),
         "display_name": me.get("display_name") or me.get("username"),
         "avatar_url": me.get("avatar_url"),
+        "prestige": (await prestige_map(db, [me.get("id")])).get(me.get("id"), 0),
     }
     doc["own"] = True
     return doc

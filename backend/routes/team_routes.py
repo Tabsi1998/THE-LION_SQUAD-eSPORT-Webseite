@@ -333,6 +333,9 @@ async def _enrich_team_chat(messages: list[dict]) -> list[dict]:
         {"id": {"$in": user_ids}},
         {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
     ).to_list(300)}
+    # Prestige am Namen (#2755): Stern, Zeichen oder Farbe im Chat.
+    from services.xp_view import prestige_map
+    prestige = await prestige_map(db, user_ids)
     for message in messages:
         author = users.get(message.get("user_id")) or {}
         message["author"] = {
@@ -340,6 +343,7 @@ async def _enrich_team_chat(messages: list[dict]) -> list[dict]:
             "username": author.get("username"),
             "display_name": author.get("display_name") or author.get("username") or "Benutzer",
             "avatar_url": author.get("avatar_url"),
+            "prestige": prestige.get(author.get("id"), 0),
         }
     return messages
 

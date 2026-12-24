@@ -8,7 +8,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { Search, Crown } from "lucide-react";
 import { AccountLevelPill, accountLevelFrameClass } from "@/components/tls/AccountLevel";
-import { LevelAvatarFrame, useCrowns } from "@/components/tls/LevelAvatarFrame";
+import { LevelAvatarFrame, PrestigeName, useCrowns } from "@/components/tls/LevelAvatarFrame";
 import { SkeletonList } from "@/components/tls/Skeleton";
 import { FriendsPanel } from "@/pages/user/profile/FriendsPanel";
 import { useAuth } from "@/context/AuthContext";
@@ -138,7 +138,7 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
                 Kartenbreite - daneben blieben gut 90 px, Namen zerrissen mitten im Wort (#1314). */}
             <div className="flex items-center gap-3 md:flex-col md:items-start xl:flex-row xl:items-center">
               <div className="relative shrink-0">
-                <LevelAvatarFrame level={accountLevel} crown={crowns?.[p.id] || null} compact>
+                <LevelAvatarFrame level={accountLevel} prestige={p.achievement_level?.prestige || 0} crown={crowns?.[p.id] || null} compact>
                   {p.avatar_url ? (
                     <img src={resolveMediaUrl(p.avatar_url)} alt={p.display_name} className="w-full h-full object-cover" />
                   ) : (
@@ -155,7 +155,7 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
               </div>
               <div className="flex-1 min-w-0 md:w-full xl:w-auto">
                 <div className="tls-card__title tls-type-card text-white flex items-baseline gap-1.5">
-                  <span className={nameWrapClass(p.display_name || p.username)}><BreakableName>{p.display_name || p.username}</BreakableName></span>
+                  <span className={nameWrapClass(p.display_name || p.username)}><PrestigeName name={<BreakableName>{p.display_name || p.username}</BreakableName>} prestige={p.achievement_level?.prestige} testId={`player-name-${p.username}`} /></span>
                   {isMember && <Crown className="w-3 h-3 text-honor shrink-0" />}
                 </div>
                 <div className={`tls-type-small text-white/45 ${nameWrapClass(p.username)}`}><BreakableName>{`@${p.username}`}</BreakableName></div>
