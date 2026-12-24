@@ -7,6 +7,8 @@ import { useAuth } from "@/context/AuthContext";
 import { formatLinkedAt } from "@/lib/platformLinks";
 import { PlatformIcon as SocialIcon, platformMeta as socialMeta } from "@/lib/platformBrand";
 import { PublicLayout } from "@/components/tls/PublicLayout";
+import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
+import { SkeletonReveal } from "@/components/tls/Skeleton";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
@@ -405,7 +407,8 @@ export default function PublicProfilePage() {
   // Banner, Titel und Embleme wählen (#2425): eine Wahl nach der anderen - ein Doppelklick schickt nichts doppelt.
   const { submitting: choosing, submitOnce: chooseOnce } = useSubmissionGuard();
 
-  if (loading) return <PublicLayout><div className="p-20 text-center font-display tracking-widest text-quiet">LADE PROFIL …</div></PublicLayout>;
+  // Skelett in der Form der Seite statt „LADE PROFIL …“ (#1679) - die Fläche bleibt frei, nichts springt.
+  if (loading) return <PublicLayout><PublicLoadingState label="Lade Profil" /></PublicLayout>;
   // Das eigene Profil ist privat (oder „So sehen dich andere“ zeigt nichts): der Kasten bleibt, dazu der Weg zur Einstellung.
   if (!profile && user && (user.username || "").toLowerCase() === String(username || "").toLowerCase()) {
     return (
@@ -587,6 +590,8 @@ export default function PublicProfilePage() {
         />
       )}
 
+      {/* Nach dem Skelett blendet die Seite weich ein (#1679) - nur Deckkraft, nichts verschiebt sich. */}
+      <SkeletonReveal testId="profile-content">
       {/* Kopf: Banner, Avatar darüber, Name, Pillen, Aktionen, Level und verknüpfte Konten, Zahlen */}
       <header className="border-b border-white/10" data-testid="profile-hero">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -1030,6 +1035,7 @@ export default function PublicProfilePage() {
           </div>
         )}
       </div>
+      </SkeletonReveal>
     </PublicLayout>
   );
 }

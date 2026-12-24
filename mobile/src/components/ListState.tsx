@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { LionArt, type LionArtKind } from "./LionArt";
 import axios from "axios";
-import { ActivityIndicator, Animated, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, StyleSheet, View } from "react-native";
 import { offlineLabel, useNetwork } from "../lib/network";
 import { InvalidIdError } from "../lib/apiIds";
 import { colors, radius } from "../theme";
@@ -211,30 +211,39 @@ export function OfflineNotice({
 }
 
 /**
- * SkeletonCard – Platzhalter für Listeneinträge während des Ladens; atmet leicht, steht mit „Bewegung reduzieren“ still.
+ * SkeletonCard – Platzhalter für Listeneinträge während des Ladens. Ein zarter Schimmer wandert langsam darüber (#1679,
+ * wie im Web): nur ein Band per translateX auf dem nativen Treiber, die Karte selbst bleibt fest - Höhe und Breite
+ * stehen von Anfang an, nichts springt. Mit „Bewegung reduzieren“ fehlt der Schimmer.
  * Verwendung: <SkeletonCard hasImage /> oder <SkeletonCard lines={2} />
  */
+export const SHIMMER_MS = 2200;
+
 export function SkeletonCard({ hasImage = true, lines = 3 }: { hasImage?: boolean; lines?: number }) {
   const reduce = useReduceMotion();
-  const opacity = useRef(new Animated.Value(0.5)).current;
+  const progress = useRef(new Animated.Value(0)).current;
+  const [width, setWidth] = useState(0);
 
   useEffect(() => {
-    if (reduce) {
-      opacity.setValue(0.5);
+    if (reduce || width <= 0) {
+      progress.setValue(0);
       return undefined;
     }
     const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.7, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.35, duration: 700, useNativeDriver: true }),
-      ])
+      Animated.timing(progress, { toValue: 1, duration: SHIMMER_MS, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
     );
     anim.start();
     return () => anim.stop();
-  }, [opacity, reduce]);
+  }, [progress, reduce, width]);
+
+  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-width, width] });
 
   return (
-    <Animated.View style={[skeletonStyles.card, { opacity }]} testID="skeleton-card" data-still={reduce ? "1" : "0"}>
+    <View
+      style={skeletonStyles.card}
+      testID="skeleton-card"
+      data-still={reduce ? "1" : "0"}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
       {hasImage && <View style={skeletonStyles.image} />}
       <View style={skeletonStyles.body}>
         {Array.from({ length: lines }).map((_, i) => (
@@ -248,7 +257,14 @@ export function SkeletonCard({ hasImage = true, lines = 3 }: { hasImage?: boolea
           />
         ))}
       </View>
-    </Animated.View>
+      {reduce ? null : (
+        <Animated.View
+          pointerEvents="none"
+          testID="skeleton-shimmer"
+          style={[skeletonStyles.shimmer, { transform: [{ translateX }] }]}
+        />
+      )}
+    </View>
   );
 }
 
@@ -371,5 +387,13 @@ const skeletonStyles = StyleSheet.create({
   },
   lineShort: {
     width: "50%",
+  },
+  shimmer: {
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    top: 0,
+    width: "60%",
   },
 });
