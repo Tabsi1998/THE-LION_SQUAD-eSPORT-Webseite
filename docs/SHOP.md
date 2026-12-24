@@ -2077,7 +2077,10 @@ Doppelbestellung. Darum:
    (`settings/shop_restore_guard`, `python -m services.shop_restore mark-restored`). Wer von Hand restauriert, setzt
    sie selbst, bevor das Backend startet.
 2. Solange sie gilt, wirft `shop_config.require_printful_writes` `PrintfulWritesBlocked` – auch mit eingeschaltetem
-   Notschalter. Webhooks kommen weiter an und führen den Stand nach.
+   Notschalter. Auch **Entwürfe für echte Bestellungen** legt `printful_client.create_draft` dann nicht an
+   (`PrintfulDraftsBlocked`): ein Claim aus der Zeit nach dem Backup fehlt der Datenbank, und ob Printful eine schon
+   vergebene `external_id` ablehnt, ist nicht belegt. Testentwürfe (`lswtest-…`) laufen weiter. Webhooks kommen weiter
+   an und führen den Stand nach.
 3. **Abgleich:** `docker compose exec -T backend python -m services.shop_restore reconcile` (oder der tägliche Job
    `ops_retention`, er nimmt bei aktiver Sperre denselben Weg). Er fragt jede offene Bestellung mit Printful-Auftrag ab
    (bis 5000) und sucht für bezahlte Bestellungen ohne Auftrag (bezahlt, wartet auf Freigabe, Preis geändert, Fehler,
@@ -2088,6 +2091,12 @@ Doppelbestellung. Darum:
 5. Erst danach Markierungen in der Bestellübersicht prüfen und wieder freigeben. Ausdrücklich aufheben (etwa: neues
    Printful-Konto, nichts abzugleichen) nur mit Grund:
    `python -m services.shop_restore release --reason "…"`. `status` zeigt Sperre, letzten Webhook und Abgleich.
+
+**Grenze: Bestellungen, die erst nach dem Backup entstanden,** fehlen nach dem Restore ganz in der Datenbank – der
+Abgleich kann sie nicht finden. Liegt dazu ein Auftrag bei Printful, bleibt er verwaist, und die Zahlung ist keiner
+Bestellung zugeordnet. Darum nach jedem Restore im Printful-Dashboard die Aufträge seit dem Backup-Zeitpunkt (Manifest)
+durchsehen und mit den Zahlungseingängen beim Zahlungsanbieter vergleichen; Treffer ohne Bestellung klärt Finanzen von
+Hand (Auftrag stornieren oder Käufer anschreiben). Nie aus dem Dashboard heraus bestätigen, solange das nicht geklärt ist.
 
 Logs nennen dabei nur Zähler und Bestellkennungen über `log_safe`, nie Namen oder Anschriften.
 

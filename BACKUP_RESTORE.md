@@ -314,6 +314,8 @@ Shop-Abgleich laufen lassen (unten).
   ```
 
   Ablauf und Rückgabewerte: [SHOP.md](docs/SHOP.md#betrieb-und-wiederherstellung-1730). Die Ausgabe nennt nur Zähler.
+  Bestellungen, die erst **nach** dem Backup entstanden, kennt die Datenbank nicht mehr: Printful-Aufträge und
+  Zahlungseingänge seit dem Backup-Zeitpunkt von Hand durchsehen (siehe dort, „Grenze“).
 - **Üben** (Abnahme, nie produktiv): auf dem Abnahme-Server – Staging leert die Schlüssel, für die Übung braucht es
   einen eigenen Printful-Schlüssel – ein Backup ziehen, danach eine Bestellung weiterführen (bei Printful angelegt,
   bestätigt), das Backup zurückspielen und `reconcile` laufen lassen. Erwartet: vor dem Abgleich lehnt „Bestätigen“

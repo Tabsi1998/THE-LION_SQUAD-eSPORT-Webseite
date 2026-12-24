@@ -24,7 +24,7 @@ import sys
 from services import printful_client, shop_config, shop_operations
 from services import shop_order_status as status_machine
 from services.shop_fulfillment import FulfillmentError, FulfillmentPermanent
-from services.shop_printful_webhooks import PRINTFUL_STATES, _flag, _move, reconcile
+from services.shop_printful_webhooks import PRINTFUL_STATES, flag, move, reconcile
 
 logger = logging.getLogger("tls-arena.shop-restore")
 
@@ -57,9 +57,9 @@ async def _find_unknown_orders(db, provider) -> dict:
         await db.shop_orders.update_one({"id": order["id"], "printful_order_id": {"$in": [None, ""]}},
                                         {"$set": {"printful_order_id": remote.id.value}})
         key = f"restore:{order['id']}:{remote.id.value}"
-        await _flag(db, order["id"], FOUND_AFTER_RESTORE, "restore", key=key)
-        await _move(db, order, PRINTFUL_STATES.get(remote.status), reason="Abgleich nach Wiederherstellung",
-                    key=key)
+        await flag(db, order["id"], FOUND_AFTER_RESTORE, "restore", key=key)
+        await move(db, order, PRINTFUL_STATES.get(remote.status), reason="Abgleich nach Wiederherstellung",
+                   key=key)
     return counts
 
 

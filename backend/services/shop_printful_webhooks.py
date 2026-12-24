@@ -315,3 +315,8 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200, reco
     if record:
         await shop_operations.record_reconcile(db, counts)
     return counts
+
+
+# Öffentliche Namen für den Abgleich nach einer Wiederherstellung (``shop_restore``, #1730).
+flag = _flag
+move = _move
