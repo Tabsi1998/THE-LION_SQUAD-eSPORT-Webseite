@@ -87,15 +87,16 @@ def _check_tree(knockout, removed: set[str]) -> None:
         assert not waiting, f"{match.get('match_key')}: ein Ausgeschiedener wartet auf ein Spiel"
 
 
-async def _remove(flow, tournament, registration_id: str, kind: str) -> bool:
+async def _remove(flow, tournament, registration_id: str, kind: str) -> str | None:
+    """Wendet einen Ausfall an; gibt bei Ablehnung den Grund zurück (Statuscode und Antwort), sonst None."""
     url = f"/api/tournaments/{tournament['id']}/registrations/{registration_id}/removal"
     proposed = await flow.post(url, json={"kind": kind, "reason": "Simulation: fällt aus"})
     if proposed.status_code != 200:
-        return False
+        return f"{kind} {registration_id}: {proposed.status_code} {proposed.text[:200]}"
     applied = await flow.post(url, json={"kind": kind, "reason": "Simulation: fällt aus",
                                          "plan_id": proposed.json()["plan"]["id"]})
     assert applied.status_code == 200, applied.text
-    return True
+    return None
 
 
 async def _decide_ties(flow, tournament, rng) -> bool:
@@ -142,6 +143,7 @@ async def _simulate(flow, rng, count: int, group_count: int, per_group: int, see
 
     left = dropouts
     knockout_dropouts = 0
+    rejected: list[str] = []
     for _step in range(STEP_LIMIT):
         groups = await _stage_matches(flow, tournament, GROUP_TYPE)
         knockout = await _stage_matches(flow, tournament, KNOCKOUT_TYPE)
@@ -153,9 +155,12 @@ async def _simulate(flow, rng, count: int, group_count: int, per_group: int, see
         pool = [match for match in ready if match["stage_type"] == KNOCKOUT_TYPE] if in_tree else ready
         if left and pool and (in_tree or rng.random() < 0.15):
             victim = rng.choice(_filled(rng.choice(pool)))
-            if await _remove(flow, tournament, victim, rng.choice(sorted(REMOVED))):
+            refusal = await _remove(flow, tournament, victim, rng.choice(sorted(REMOVED)))
+            if refusal is None:
                 left -= 1
                 knockout_dropouts += in_tree
+            else:
+                rejected.append(refusal)
             continue
         if ready:
             await _report(flow, rng.choice(ready), rng)
@@ -164,7 +169,8 @@ async def _simulate(flow, rng, count: int, group_count: int, per_group: int, see
             continue
         break
     else:
-        raise AssertionError("die Simulation endet nicht")
+        raise AssertionError(f"die Simulation endet nicht; abgelehnte Ausfälle: {rejected[-5:]}")
+    assert not left, f"{left} Ausfälle nicht angewandt; abgelehnt: {rejected[-5:]}"
     assert knockout_dropouts == (1 if dropouts > 1 else 0), "ein Ausfall mitten im Baum"
     return tournament
 
