@@ -403,8 +403,15 @@ zweimal gemeldet). Als Richtwert braucht Level 30 rund 123.000 XP und Level 60 r
 und jeder Stern macht den Weg zu Level 60 um ein Viertel länger. Die Person entscheidet im Profil (Reiter **Erfolge**) mit Rückfrage, und
 **24 Stunden lang** lässt sich Prestige zurücknehmen.
 
-**Level-Aufstieg:** Er wird mit einer Zeremonie gefeiert (bei Titelwechsel mit Banner). Ein ausgebauter Aufstiegs-Moment ist **geplant**
-(#1502) und noch nicht da.
+**Prestige mit Wirkung (#2755):** Jede Stufe behält alles von davor. Am Rahmen (ab 64 px): 1 **Sternenkranz** (Sterne auf
+einem Bogen unten), 2 **Nordlicht** dahinter, 3 **Rudelzeichen** unten rechts, 5 **Legenden-Aura**. Am **Namen** in
+Spielerliste, Bestenliste und Podest der Erfolge, auf dem Start und im Team-, Turnier- und Matchchat: ab 1 ein goldener
+Stern davor, ab 3 das Rudelzeichen dahinter, Stufe 4 Hell-Gold, Stufe 5 der Legenden-Verlauf. Wer ein verborgenes Profil
+hat oder als Zuschauer liest, sieht im Chat kein Prestige.
+
+**Level-Aufstieg:** Er wird mit einer Zeremonie gefeiert. Im Rang springt die nächste Raute auf, dazu ein Puls in Rangfarbe. Beim
+**neuen Rang** wird der Rahmen in der Verleihung von unten nach oben **geschmiedet** (je höher der Rang, desto länger und
+stärker); ohne WebGL ein einfacher Wechsel, mit „weniger Bewegung“ eine kurze Überblendung.
 
 **Eingriffe (Reiter XP):** Person wählen, dann Level, XP, Prestige, Login-Serie und die **Tagesdeckel heute** (je Quelle, voll heißt bis
 Mitternacht nichts mehr). **XP korrigieren** (Plus oder Minus, immer mit Grund, im Protokoll) und **Prestige zurücksetzen** (alle Sterne
