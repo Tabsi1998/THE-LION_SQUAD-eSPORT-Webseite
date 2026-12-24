@@ -14,7 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from models import now_utc  # noqa: E402
 from printful_fake import WEBHOOK_SECRET_HEX, FakePrintful  # noqa: E402
-from services import ops_checks, shop_config, shop_operations, shop_schema  # noqa: E402
+from services import ops_checks, shop_config, shop_operations, shop_restore, shop_schema  # noqa: E402
 from services import shop_printful_webhooks as webhooks  # noqa: E402
 from services.shop_fulfillment import (  # noqa: E402
     Costs, FulfillmentOrder, FulfillmentPermanent, FulfillmentTransient, PrintfulOrderId)
@@ -84,7 +84,7 @@ async def test_after_a_restore_nothing_is_confirmed_until_the_reconcile_ran(db, 
     with pytest.raises(shop_config.PrintfulWritesBlocked, match="Wiederherstellung"):
         await shop_config.require_printful_writes(db)
 
-    report = await shop_operations.after_restore(db, StubProvider({11: "pending"}))
+    report = await shop_restore.after_restore(db, StubProvider({11: "pending"}))
     assert report["failed"] == 0 and report["released"] is True and report["guard"] is False
     assert (await status_of(db, "b1"))["status"] == "confirmed", "kein zweites Bestätigen: der Stand ist nachgeführt"
     await shop_config.require_printful_writes(db)
@@ -97,12 +97,12 @@ async def test_a_failed_lookup_keeps_the_guard(db, writes_on):
     await order_in(db, "confirmed", order_id="b1", printful_order_id=11)
     await order_in(db, "printful_draft", order_id="b2", printful_order_id=12)
     await shop_operations.mark_restored(db)
-    report = await shop_operations.after_restore(db, StubProvider({11: "inprocess"}, fail={12}))
+    report = await shop_restore.after_restore(db, StubProvider({11: "inprocess"}, fail={12}))
     assert report["failed"] == 1 and report["released"] is False and report["guard"] is True
     with pytest.raises(shop_config.PrintfulWritesBlocked):
         await shop_config.require_printful_writes(db)
     # Printful wieder erreichbar: der nächste Abgleich hebt die Sperre auf.
-    assert (await shop_operations.after_restore(db, StubProvider({11: "inprocess", 12: "pending"})))["released"]
+    assert (await shop_restore.after_restore(db, StubProvider({11: "inprocess", 12: "pending"})))["released"]
 
 
 @pytest.mark.asyncio
@@ -111,11 +111,11 @@ async def test_an_order_created_at_printful_after_the_backup_is_found_and_flagge
     await order_in(db, "awaiting_release", order_id="offen")
     await shop_operations.mark_restored(db)
     provider = StubProvider({}, by_external={"lsw-neu": (77, "draft")})
-    report = await shop_operations.after_restore(db, provider)
+    report = await shop_restore.after_restore(db, provider)
     assert report["looked_up"] == 2 and report["found"] == 1 and report["released"] is True
     found = await status_of(db, "neu")
     assert found["printful_order_id"] == 77 and found["status"] == "printful_draft"
-    assert found["attention"]["reason"] == shop_operations.FOUND_AFTER_RESTORE
+    assert found["attention"]["reason"] == shop_restore.FOUND_AFTER_RESTORE
     untouched = await status_of(db, "offen")
     assert untouched["printful_order_id"] is None and untouched["status"] == "awaiting_release"
 
@@ -133,15 +133,15 @@ async def test_the_guard_is_released_only_with_a_reason(db):
 
 @pytest.mark.asyncio
 async def test_command_line(db):
-    code, out = await shop_operations.run_command(db, ["mark-restored"])
+    code, out = await shop_restore.run_command(db, ["mark-restored"])
     assert code == 0 and out["guard"] is True
-    code, out = await shop_operations.run_command(db, ["reconcile"])
+    code, out = await shop_restore.run_command(db, ["reconcile"])
     assert code == 3 and out["guard"] is True, "ohne Schlüssel kein Abgleich - die Sperre bleibt"
-    code, out = await shop_operations.run_command(db, ["status"])
+    code, out = await shop_restore.run_command(db, ["status"])
     assert code == 0 and out["guard"] is True and out["webhook_at"] is None
-    code, out = await shop_operations.run_command(db, ["release", "--reason", "x"])
+    code, out = await shop_restore.run_command(db, ["release", "--reason", "x"])
     assert code == 2
-    code, out = await shop_operations.run_command(db, ["release", "--reason", "nach Prüfung bei Printful"])
+    code, out = await shop_restore.run_command(db, ["release", "--reason", "nach Prüfung bei Printful"])
     assert code == 0 and out == {"released": True, "guard": False}
 
 
@@ -180,7 +180,7 @@ async def test_the_restore_guard_shows_in_the_checks(db):
     await shop_operations.mark_restored(db)
     check = await ops_checks.check_shop_orders(db)
     assert check["status"] == "warn" and "Sperre nach Wiederherstellung" in check["value"]
-    assert "services.shop_operations reconcile" in check["detail"]
+    assert "services.shop_restore reconcile" in check["detail"]
 
 
 @pytest.mark.asyncio

@@ -280,7 +280,7 @@ Das Skript arbeitet in dieser Reihenfolge (#1008, #1010):
    Bestellungen, Mitgliedschaften), der Fingerabdruck der Uploads und die Datei-Verweise (nicht mehr fehlende
    Dateien als beim Backup). Sammlungen mit TTL-Index dürfen weniger Einträge haben (MongoDB löscht Abgelaufenes
    selbst), Sammlungen, die sich in der Pause geändert hatten, gelten als Hinweis.
-8. **Shop-Sperre setzen** (#1730): `python -m services.shop_operations mark-restored`. Bis zum Abgleich mit Printful
+8. **Shop-Sperre setzen** (#1730): `python -m services.shop_restore mark-restored`. Bis zum Abgleich mit Printful
    bestätigt der Shop nichts (siehe [Shop](#shop-sammlungen-druckdateien-und-abgleich-1730)). Erst nach dem
    fachlichen Abgleich, damit der Merker die Zählung nicht verfälscht.
 9. **Freigabe:** Backend und Web starten und bis zu `RESTORE_READY_TIMEOUT_SECONDS` (Standard 180)
@@ -309,8 +309,8 @@ Shop-Abgleich laufen lassen (unten).
 - **Nach dem Restore** setzt `restore.sh` die Sperre (Schritt 8). Dann:
 
   ```bash
-  docker compose exec -T backend python -m services.shop_operations reconcile   # 0 = Sperre aufgehoben
-  docker compose exec -T backend python -m services.shop_operations status
+  docker compose exec -T backend python -m services.shop_restore reconcile   # 0 = Sperre aufgehoben
+  docker compose exec -T backend python -m services.shop_restore status
   ```
 
   Ablauf und Rückgabewerte: [SHOP.md](docs/SHOP.md#betrieb-und-wiederherstellung-1730). Die Ausgabe nennt nur Zähler.

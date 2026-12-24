@@ -8,25 +8,17 @@ die Kennzahlen für Betrieb → Checks.
   das Backend wieder startet. Solange sie gilt, bestätigt der Shop **keine** Bestellung bei Printful
   (``shop_config.require_printful_writes``) - die Datenbank kennt nach dem Restore womöglich nicht, was nach dem Backup
   bei Printful geschah, und ein zweites Bestätigen wäre eine Doppelbestellung. Aufgehoben wird sie nur durch einen
-  vollständigen Abgleich ohne Fehler (``after_restore``: sofort über die Kommandozeile oder im täglichen Job) oder
-  ausdrücklich mit Grund (``release``).
-- **Kennzahlen** (``order_health``, ``mockup_health``): nur Zahlen je Stand, nie Namen, Anschriften oder Kennungen.
+  vollständigen Abgleich ohne Fehler (``services/shop_restore.py``: sofort über die Kommandozeile oder im täglichen
+  Job) oder ausdrücklich mit Grund (``release``).
+- **Kennzahlen** (``order_health``, ``sync_health``, ``mockup_health``): nur Zahlen je Stand, nie Namen, Anschriften
+  oder Kennungen.
 
-Kommandozeile (nur im Backend-Container)::
-
-    docker compose exec -T backend python -m services.shop_operations status
-    docker compose exec -T backend python -m services.shop_operations mark-restored
-    docker compose exec -T backend python -m services.shop_operations reconcile
-    docker compose exec -T backend python -m services.shop_operations release --reason "…"
+Ein Blatt-Modul: ``shop_config`` fragt hier die Sperre, darum importiert es nichts aus dem übrigen Shop außer der
+Statusmaschine (``test_import_cycles_unit.py``).
 """
 from __future__ import annotations
 
-import argparse
-import asyncio
-import json
 import logging
-import os
-import sys
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -59,11 +51,9 @@ OPEN_APPROVAL_STATES = (status_machine.AWAITING_RELEASE, status_machine.PRICE_CH
 WEBHOOK_QUIET_HOURS = 72      # so lange darf Printful schweigen, solange Aufträge bei Printful offen sind
 RECONCILE_STALE_HOURS = 48    # der Abgleich läuft täglich - zwei Tage ohne Lauf heißt: der Job steht
 MOCKUP_WAIT_WARN_MINUTES = 60
-RESTORE_RECONCILE_LIMIT = 5000
-# Bestände, in denen nach dem Backup schon ein Auftrag bei Printful entstanden sein kann, ohne dass die Datenbank ihn kennt.
-BEFORE_PRINTFUL = (status_machine.PAID, status_machine.AWAITING_RELEASE, status_machine.PRICE_CHANGED,
-                   status_machine.FAILED, status_machine.PRINTFUL_DRAFT)
-FOUND_AFTER_RESTORE = "Nach einer Wiederherstellung bei Printful gefunden – Stand und Zahlung prüfen."
+# = shop_mockups.JOBS und .ACTIVE - hier ohne Import, damit dieses Modul ein Blatt bleibt (shop_config fragt die Sperre).
+MOCKUP_JOBS = "shop_mockup_jobs"
+MOCKUP_ACTIVE = ("queued", "submitted")
 
 
 def _hours_since(value: Any, now: datetime) -> float | None:
@@ -113,6 +103,11 @@ async def mark_restored(db, *, note: str = "restore") -> dict:
     return row
 
 
+async def release_after_reconcile(db) -> bool:
+    """Der Abgleich nach der Wiederherstellung lief ohne Fehler (``shop_restore.after_restore``)."""
+    return await _release(db, by="reconcile", reason="Abgleich nach Wiederherstellung ohne Fehler")
+
+
 async def _release(db, *, by: str, reason: str) -> bool:
     result = await db.settings.update_one({"id": RESTORE_GUARD_ID, "active": True}, {"$set": {
         "active": False, "released_at": now_utc().isoformat(), "released_by": by, "release_reason": reason[:REASON_MAX]}})
@@ -127,55 +122,6 @@ async def release(db, *, reason: Any) -> bool:
     if len(text) < 5:
         raise ValueError("Grund fehlt (mindestens 5 Zeichen).")
     return await _release(db, by="manual", reason=text)
-
-
-async def _find_unknown_orders(db, provider) -> dict:
-    """Bestellungen ohne Printful-Auftrag in einem Stand, in dem nach dem Backup einer entstanden sein kann: bei Printful
-    über die ``external_id`` nachfragen. Gefunden heißt: Nummer übernehmen, markieren, Stand nachführen."""
-    from services.shop_fulfillment import FulfillmentError, FulfillmentPermanent
-    from services.shop_printful_webhooks import PRINTFUL_STATES, _flag, _move
-
-    counts = {"looked_up": 0, "found": 0, "failed": 0}
-    query = {"printful_order_id": {"$in": [None, ""]}, "status": {"$in": list(BEFORE_PRINTFUL)},
-             "printful_external_id": {"$nin": [None, ""]}}
-    for order in await db.shop_orders.find(query, {"_id": 0}).to_list(RESTORE_RECONCILE_LIMIT):
-        counts["looked_up"] += 1
-        try:
-            remote = await provider.get_order(str(order["printful_external_id"]))
-        except FulfillmentPermanent as exc:
-            if exc.reason == "not_found":
-                continue
-            counts["failed"] += 1
-            continue
-        except (FulfillmentError, TypeError, ValueError):
-            counts["failed"] += 1
-            continue
-        counts["found"] += 1
-        await db.shop_orders.update_one({"id": order["id"], "printful_order_id": {"$in": [None, ""]}},
-                                        {"$set": {"printful_order_id": remote.id.value}})
-        key = f"restore:{order['id']}:{remote.id.value}"
-        await _flag(db, order["id"], FOUND_AFTER_RESTORE, "restore", key=key)
-        await _move(db, order, PRINTFUL_STATES.get(remote.status), reason="Abgleich nach Wiederherstellung",
-                    key=key)
-    return counts
-
-
-async def after_restore(db, provider) -> dict:
-    """Der Abgleich nach einer Wiederherstellung: alle offenen Bestellungen mit Printful-Auftrag nachführen und nach
-    Aufträgen suchen, die nach dem Backup entstanden. Nur ohne einen einzigen Fehler fällt die Sperre."""
-    from services.shop_printful_webhooks import reconcile
-
-    counts = await reconcile(db, provider, limit=RESTORE_RECONCILE_LIMIT, record=False)
-    unknown = await _find_unknown_orders(db, provider)
-    counts = {**counts, "looked_up": unknown["looked_up"], "found": unknown["found"],
-              "failed": counts["failed"] + unknown["failed"]}
-    await record_reconcile(db, counts, after_restore=True)
-    released = False
-    if not counts["failed"]:
-        released = await _release(db, by="reconcile", reason="Abgleich nach Wiederherstellung ohne Fehler")
-    else:
-        logger.warning("[shop-ops] reconcile after restore incomplete: failed=%s - guard stays", counts["failed"])
-    return {**counts, "released": released, "guard": await restore_pending(db)}
 
 
 # ---------------------------------------------------------------- Kennzahlen für die Checks
@@ -207,13 +153,11 @@ async def sync_health(db, *, now: datetime | None = None) -> dict:
 
 async def mockup_health(db, *, now: datetime | None = None) -> dict:
     """Mockup-Warteschlange: wartend, bei Printful, ältester offener Auftrag, Fehlschläge in 24 Stunden."""
-    from services import shop_mockups
-
     now = now or now_utc()
-    jobs = db[shop_mockups.JOBS]
+    jobs = db[MOCKUP_JOBS]
     queued = await jobs.count_documents({"state": "queued"})
     submitted = await jobs.count_documents({"state": "submitted"})
-    oldest = await jobs.find({"state": {"$in": list(shop_mockups.ACTIVE)}}, {"_id": 0, "created_at": 1}) \
+    oldest = await jobs.find({"state": {"$in": list(MOCKUP_ACTIVE)}}, {"_id": 0, "created_at": 1}) \
         .sort("created_at", 1).to_list(1)
     oldest_minutes = None
     if oldest:
@@ -221,60 +165,3 @@ async def mockup_health(db, *, now: datetime | None = None) -> dict:
         oldest_minutes = None if hours is None else round(hours * 60)
     failed = await jobs.count_documents({"state": "failed", "finished_at": {"$gte": (now - timedelta(hours=24)).isoformat()}})
     return {"queued": queued, "submitted": submitted, "oldest_minutes": oldest_minutes, "failed_24h": failed}
-
-
-# ---------------------------------------------------------------- Kommandozeile
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m services.shop_operations",
-                                     description="Shop im Betrieb: Sperre nach Wiederherstellung und Abgleich (#1730)")
-    sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("status", help="Sperre, letzter Webhook, letzter Abgleich")
-    mark = sub.add_parser("mark-restored", help="Sperre setzen (macht scripts/restore.sh)")
-    mark.add_argument("--note", default="restore")
-    sub.add_parser("reconcile", help="Abgleich mit Printful jetzt; ohne Fehler fällt die Sperre")
-    rel = sub.add_parser("release", help="Sperre ausdrücklich aufheben")
-    rel.add_argument("--reason", required=True)
-    return parser
-
-
-async def run_command(db, argv: list[str], *, provider_factory=None) -> tuple[int, dict]:
-    """Ein Befehl; liefert Rückgabewert und Ausgabe (JSON). ``provider_factory`` nur für Tests."""
-    args = _parser().parse_args(argv)
-    if args.command == "mark-restored":
-        row = await mark_restored(db, note=args.note)
-        return 0, {"guard": True, "since": row["since"]}
-    if args.command == "release":
-        try:
-            released = await release(db, reason=args.reason)
-        except ValueError as exc:
-            return 2, {"error": str(exc)}
-        return 0, {"released": released, "guard": await restore_pending(db)}
-    if args.command == "reconcile":
-        from services import printful_client, shop_config
-
-        key = await shop_config.printful_api_key(db)
-        if not key:
-            return 3, {"error": "Kein lesbarer Printful-Schlüssel – ohne ihn ist kein Abgleich möglich.",
-                       "guard": await restore_pending(db)}
-        provider = provider_factory(key) if provider_factory else printful_client.PrintfulClient(key)
-        report = await after_restore(db, provider)
-        return (0 if not report["failed"] else 4), report
-    guard = await restore_guard(db)
-    return 0, {"guard": guard is not None, "guard_since": (guard or {}).get("since"), **await sync_health(db)}
-
-
-async def _main(argv: list[str]) -> int:
-    from motor.motor_asyncio import AsyncIOMotorClient
-
-    client = AsyncIOMotorClient(os.environ["MONGO_URL"], serverSelectionTimeoutMS=10000)
-    try:
-        code, payload = await run_command(client[os.environ["DB_NAME"]], argv)
-    finally:
-        client.close()
-    print(json.dumps(payload, ensure_ascii=False, default=str))
-    return code
-
-
-if __name__ == "__main__":  # pragma: no cover - Betriebsbefehl
-    raise SystemExit(asyncio.run(_main(sys.argv[1:])))

@@ -2014,7 +2014,8 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
 
 ## Betrieb und Wiederherstellung (#1730)
 
-Code: `backend/services/shop_operations.py` (Merker, Sperre, Kennzahlen, Kommandozeile), Prüfungen in
+Code: `backend/services/shop_operations.py` (Merker, Sperre, Kennzahlen), `shop_restore.py` (Abgleich nach einer
+Wiederherstellung, Kommandozeile), Prüfungen in
 `backend/services/ops_checks.py`. Tests: `backend/tests/test_shop_operations_unit.py`.
 
 ### Checks
@@ -2063,7 +2064,7 @@ schließt zusätzlich die Shop-Seiten. Wieder einschalten erst, wenn die Ursache
   Finanzen den betroffenen Käufern selbst (die festen Rückfragen passen dafür nicht); eine eigene Ausfall-Meldung gibt es
   nicht.
 - **Danach:** Der tägliche Reserveabgleich holt verpasste Webhooks nach; sofort geht es mit
-  `docker compose exec -T backend python -m services.shop_operations reconcile`. „Printful-Meldungen“ und
+  `docker compose exec -T backend python -m services.shop_restore reconcile`. „Printful-Meldungen“ und
   „Shop-Bestellungen“ zeigen, was noch hängt.
 
 ### Nach einer Wiederherstellung: erst Abgleich, dann wieder bestätigen
@@ -2073,11 +2074,11 @@ inzwischen bestätigt ist, im Backup aber noch „bei Printful angelegt“ heiß
 Doppelbestellung. Darum:
 
 1. `scripts/restore.sh` setzt nach dem Manifest-Abgleich und vor dem Start des Backends die **Sperre**
-   (`settings/shop_restore_guard`, `python -m services.shop_operations mark-restored`). Wer von Hand restauriert, setzt
+   (`settings/shop_restore_guard`, `python -m services.shop_restore mark-restored`). Wer von Hand restauriert, setzt
    sie selbst, bevor das Backend startet.
 2. Solange sie gilt, wirft `shop_config.require_printful_writes` `PrintfulWritesBlocked` – auch mit eingeschaltetem
    Notschalter. Webhooks kommen weiter an und führen den Stand nach.
-3. **Abgleich:** `docker compose exec -T backend python -m services.shop_operations reconcile` (oder der tägliche Job
+3. **Abgleich:** `docker compose exec -T backend python -m services.shop_restore reconcile` (oder der tägliche Job
    `ops_retention`, er nimmt bei aktiver Sperre denselben Weg). Er fragt jede offene Bestellung mit Printful-Auftrag ab
    (bis 5000) und sucht für bezahlte Bestellungen ohne Auftrag (bezahlt, wartet auf Freigabe, Preis geändert, Fehler,
    bei Printful angelegt) über die `external_id`, ob nach dem Backup einer entstand. Gefunden heißt: Nummer
@@ -2086,7 +2087,7 @@ Doppelbestellung. Darum:
    der nächste Lauf versucht es wieder. Ohne lesbaren Schlüssel geht kein Abgleich (3).
 5. Erst danach Markierungen in der Bestellübersicht prüfen und wieder freigeben. Ausdrücklich aufheben (etwa: neues
    Printful-Konto, nichts abzugleichen) nur mit Grund:
-   `python -m services.shop_operations release --reason "…"`. `status` zeigt Sperre, letzten Webhook und Abgleich.
+   `python -m services.shop_restore release --reason "…"`. `status` zeigt Sperre, letzten Webhook und Abgleich.
 
 Logs nennen dabei nur Zähler und Bestellkennungen über `log_safe`, nie Namen oder Anschriften.
 

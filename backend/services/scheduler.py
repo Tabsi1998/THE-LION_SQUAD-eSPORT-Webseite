@@ -1189,10 +1189,10 @@ async def _safe_ops_retention():
         printful_key = await shop_config.printful_api_key(get_db())
         if printful_key:
             # Nach einer Wiederherstellung (#1730) der vollständige Abgleich - ohne Fehler hebt er die Sperre auf.
-            from services import shop_operations
+            from services import shop_operations, shop_restore
             provider = printful_client.PrintfulClient(printful_key)
             if await shop_operations.restore_pending(get_db()):
-                reconciled = await shop_operations.after_restore(get_db(), provider)
+                reconciled = await shop_restore.after_restore(get_db(), provider)
             else:
                 reconciled = await reconcile_printful(get_db(), provider)
             if reconciled["changed"] or reconciled["failed"] or reconciled.get("released"):

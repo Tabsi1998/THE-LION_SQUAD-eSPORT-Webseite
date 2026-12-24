@@ -192,9 +192,9 @@ fi
 # Shop (#1730): Die Datenbank weiß nicht, was nach dem Backup bei Printful geschah. Bis der Abgleich gelaufen ist,
 # bestätigt der Shop nichts bei Printful - sonst ginge eine Bestellung zweimal hinaus. Erst nach dem Manifest-Abgleich,
 # damit der Merker die Zählung nicht verfälscht.
-backend_python -m services.shop_operations mark-restored >/dev/null \
-  || fail "Could not set the shop restore guard; writers stay stopped. Data is restored - set it by hand: python -m services.shop_operations mark-restored"
-ok "Shop restore guard set: nothing is confirmed at Printful until: docker compose exec -T backend python -m services.shop_operations reconcile"
+backend_python -m services.shop_restore mark-restored >/dev/null \
+  || fail "Could not set the shop restore guard; writers stay stopped. Data is restored - set it by hand: python -m services.shop_restore mark-restored"
+ok "Shop restore guard set: nothing is confirmed at Printful until: docker compose exec -T backend python -m services.shop_restore reconcile"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Freigabe: Schreiber wieder starten und warten, bis das Backend gesund ist.

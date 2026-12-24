@@ -583,7 +583,7 @@ async def check_shop_orders(db) -> dict:
     if guard:
         return result("shop_orders", label, "crit" if sending else "warn", f"Sperre nach Wiederherstellung · {value}",
                       "Es wird nichts bei Printful bestätigt, bis der Abgleich gelaufen ist: docker compose exec -T backend "
-                      "python -m services.shop_operations reconcile (sonst der tägliche Job). docs/SHOP.md, "
+                      "python -m services.shop_restore reconcile (sonst der tägliche Job). docs/SHOP.md, "
                       "„Betrieb und Wiederherstellung“.")
     if stuck:
         parts = ", ".join(f"{count}× {status_machine.label(state)} (ab {shop_operations.STUCK_AFTER_HOURS[state]} h)"
