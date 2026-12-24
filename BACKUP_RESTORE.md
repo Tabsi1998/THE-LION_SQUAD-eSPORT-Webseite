@@ -280,7 +280,10 @@ Das Skript arbeitet in dieser Reihenfolge (#1008, #1010):
    Bestellungen, Mitgliedschaften), der Fingerabdruck der Uploads und die Datei-Verweise (nicht mehr fehlende
    Dateien als beim Backup). Sammlungen mit TTL-Index dürfen weniger Einträge haben (MongoDB löscht Abgelaufenes
    selbst), Sammlungen, die sich in der Pause geändert hatten, gelten als Hinweis.
-8. **Freigabe:** Backend und Web starten und bis zu `RESTORE_READY_TIMEOUT_SECONDS` (Standard 180)
+8. **Shop-Sperre setzen** (#1730): `python -m services.shop_operations mark-restored`. Bis zum Abgleich mit Printful
+   bestätigt der Shop nichts (siehe [Shop](#shop-sammlungen-druckdateien-und-abgleich-1730)). Erst nach dem
+   fachlichen Abgleich, damit der Merker die Zählung nicht verfälscht.
+9. **Freigabe:** Backend und Web starten und bis zu `RESTORE_READY_TIMEOUT_SECONDS` (Standard 180)
    warten, bis das Backend wieder „healthy“ meldet.
 
 Scheitert ein Schritt nach dem Stopp, **bleibt das System gesperrt** (Backend aus) und das Skript
@@ -288,7 +291,34 @@ nennt den Weg: Ursache beheben und erneut starten – oder zurück zum Stand dav
 Sicherheitsbackup aus Schritt 5 (`scripts/restore.sh <Manifest des Sicherheitsbackups>`).
 Erst wenn Datenbank und Uploads nachweislich stimmen: `docker compose start backend frontend`.
 
-Danach Readiness, Adminlogin, Uploads, ein historisches Turnier, Mailqueue und Auditlog prüfen.
+Danach Readiness, Adminlogin, Uploads, ein historisches Turnier, Mailqueue und Auditlog prüfen – und den
+Shop-Abgleich laufen lassen (unten).
+
+### Shop: Sammlungen, Druckdateien und Abgleich (#1730)
+
+- **Im Datenbank-Dump:** alle Sammlungen aus `shop_schema.COLLECTIONS` (`shop_products`, `shop_variants`,
+  `shop_designs`, `shop_design_profiles`, `shop_design_colors`, `shop_printful_variants`, `shop_carts`, `shop_orders`,
+  `shop_order_items`, `shop_order_events`, `shop_printful_drafts`, `shop_printful_confirmations`,
+  `shop_gamertag_files`, `shop_print_templates`, `shop_print_files`, `shop_test_drafts`, `shop_mockup_jobs`,
+  `shop_product_images`, `shop_product_versions`, `shop_buyer_mockups`) und die Einstellungen in `settings` (`shop`,
+  `shop_restore_guard`, `shop_printful_webhook_seen`, `shop_printful_reconcile_last`, `shop_mockup_queue`). Das
+  Manifest zählt die Shop-Bestellungen je Stand mit Betrag (`figures`).
+- **Im Upload-Archiv:** Designs und Druckdateien (`shop-designs/`), Produktbilder und Mockups (`shop-images/`) und der
+  Vorlagen-Zwischenspeicher (`shop-templates/`). Der Manifest-Abgleich prüft, dass die Datenbank nicht mehr Dateien
+  vermisst als beim Backup (`references`).
+- **Nach dem Restore** setzt `restore.sh` die Sperre (Schritt 8). Dann:
+
+  ```bash
+  docker compose exec -T backend python -m services.shop_operations reconcile   # 0 = Sperre aufgehoben
+  docker compose exec -T backend python -m services.shop_operations status
+  ```
+
+  Ablauf und Rückgabewerte: [SHOP.md](docs/SHOP.md#betrieb-und-wiederherstellung-1730). Die Ausgabe nennt nur Zähler.
+- **Üben** (Abnahme, nie produktiv): auf dem Abnahme-Server – Staging leert die Schlüssel, für die Übung braucht es
+  einen eigenen Printful-Schlüssel – ein Backup ziehen, danach eine Bestellung weiterführen (bei Printful angelegt,
+  bestätigt), das Backup zurückspielen und `reconcile` laufen lassen. Erwartet: vor dem Abgleich lehnt „Bestätigen“
+  ab, danach steht die Bestellung auf dem Stand von Printful, nichts wurde ein zweites Mal bestätigt, die Sperre ist
+  weg. Bestätigen kostet bei Printful Geld – die Übung nur mit Ja des Obmanns und einem sofort stornierten Auftrag.
 
 **Abnahme auf einem Testsystem** (nie produktiv): während des Restores einen Schreibversuch gegen die
 API schicken (muss scheitern, Backend steht), einen zweiten Backend-Container im Projekt starten

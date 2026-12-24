@@ -538,7 +538,8 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
   ruft über den Adapter genau einmal lesend `GET https://api.printful.com/v2/stores` auf und merkt sich Zeitpunkt,
   ja/nein und Ursache.
 - **Betrieb → Checks** zeigt „Shop“: Stufe, Notschalter, Schlüssel (hinterlegt, fehlt, nicht lesbar) und die Ursache
-  eines gescheiterten Verbindungstests. Rot nur, wenn Bestellungen hinausgehen sollen, es aber nicht können.
+  eines gescheiterten Verbindungstests. Rot nur, wenn Bestellungen hinausgehen sollen, es aber nicht können. Weitere
+  Shop-Prüfungen und die Sperre nach einer Wiederherstellung: [Betrieb und Wiederherstellung](#betrieb-und-wiederherstellung-1730).
 
 | Route (alle `require_area("finance")`) | Zweck |
 | --- | --- |
@@ -2010,6 +2011,84 @@ Code: `backend/services/shop_notifications.py`, Jobs `shop_notices` (jede Minute
   (`backend/tests/contracts/printful/openapi-v2-excerpt.json`) noch `printful_fake.py` kennen ein Guthaben, einen
   Kontostand oder einen Webhook dazu. Ohne Quelle wird nichts erfunden: Ob Printful das liefert (Billing, Webhook), klärt
   sich mit dem echten Konto in #1700.
+
+## Betrieb und Wiederherstellung (#1730)
+
+Code: `backend/services/shop_operations.py` (Merker, Sperre, Kennzahlen, Kommandozeile), Prüfungen in
+`backend/services/ops_checks.py`. Tests: `backend/tests/test_shop_operations_unit.py`.
+
+### Checks
+
+Unter **System → Betrieb & Logs → Checks** stehen neben „Shop“ (Stufe, Notschalter, Schlüssel, #1706) drei weitere
+Prüfungen. Solange der Shop auf „Aus“ steht und es keine Bestellung gibt, sind sie grün. Rot meldet sich über den
+vorhandenen Alarm „Auto-Check rot“ ([BETRIEB.md](BETRIEB.md#alarme-517)). Die Prüfungen nennen nur Zahlen je Stand –
+keine Namen, Kennungen oder Anschriften.
+
+| Prüfung | Grün | Gelb | Rot |
+| --- | --- | --- | --- |
+| **Shop-Bestellungen** | offene Freigaben (wartet auf Freigabe, Preis geändert) als Zahl | Sperre nach Wiederherstellung, Notschalter aus | eine Bestellung hängt (Tabelle unten) oder Sperre nach Wiederherstellung bei eingeschaltetem Notschalter |
+| **Printful-Meldungen** | letzter Webhook-Eingang und letzter Reserveabgleich | Aufträge bei Printful offen und: über 72 h keine Meldung, Webhook nicht eingerichtet, Abgleich über 48 h alt oder mit gescheiterten Abfragen | – |
+| **Mockup-Warteschlange** | wartend, bei Printful, gescheitert in 24 h | ältester Auftrag über 60 Minuten offen oder Fehlschläge in 24 h | – |
+
+**Hängend** heißt: so lange im selben Stand (`status_changed_at`, sonst `created_at`) – `shop_operations.STUCK_AFTER_HOURS`:
+
+| Stand | ab |
+| --- | --- |
+| bestellt, bezahlt, bei Printful angelegt | 24 h |
+| Fehler | 48 h |
+| wartet auf Freigabe, Preis geändert | 72 h |
+| bestätigt | 7 Tage |
+| in Produktion | 14 Tage |
+
+„Wartet auf Zahlung“ hängt nie – dafür gibt es Erinnerungen und das Storno nach Frist. Der letzte Webhook-Eingang
+(`settings/shop_printful_webhook_seen`) speichert nur Zeit und Typ einer gültig signierten Meldung, der letzte
+Abgleich (`settings/shop_printful_reconcile_last`) Zeit und Zähler. **Guthaben bei Printful:** nicht abfragbar (siehe
+[Benachrichtigungen](#benachrichtigungen-1722)) – die Prüfung fehlt bewusst, bis #1700 eine Quelle findet.
+
+### Notfall: Notschalter
+
+**Verwaltung → Finanzen → Shop → Einstellungen → „Bestellungen an Printful senden“** ausschalten (mit Grund). Ab sofort
+geht nichts mehr hinaus, das Geld kostet: kein Bestätigen, kein Storno einer bestätigten Bestellung. Bestellen, Zahlen
+und Entwürfe laufen weiter; bezahlte Bestellungen bleiben in „wartet auf Freigabe“. Wer die Stufe auf „Aus“ setzt,
+schließt zusätzlich die Shop-Seiten. Wieder einschalten erst, wenn die Ursache behoben ist.
+
+### Notfall: Printful fällt aus
+
+- **Bestellungen warten:** Antwortet Printful nicht, scheitert das Anlegen oder Bestätigen vorübergehend
+  (`FulfillmentTransient`); die Bestellung bleibt im Stand davor, nichts geht doppelt hinaus (Claims in
+  `shop_printful_drafts`/`shop_printful_confirmations`, [Adapter](#printful-adapter-1705)). Ein unklarer Ausgang beim
+  Bestätigen wird nur nachgelesen, nie blind wiederholt.
+- **Versand und Lieferzeit:** Ohne Schätzung läuft die Kasse mit der Ersatzpauschale, ohne Lieferzeit weiter (#1715).
+- **Käufer informiert:** Die Bestellseite zeigt den Stand („wartet auf Freigabe“). Dauert der Ausfall länger, schreibt
+  Finanzen den betroffenen Käufern selbst (die festen Rückfragen passen dafür nicht); eine eigene Ausfall-Meldung gibt es
+  nicht.
+- **Danach:** Der tägliche Reserveabgleich holt verpasste Webhooks nach; sofort geht es mit
+  `docker compose exec -T backend python -m services.shop_operations reconcile`. „Printful-Meldungen“ und
+  „Shop-Bestellungen“ zeigen, was noch hängt.
+
+### Nach einer Wiederherstellung: erst Abgleich, dann wieder bestätigen
+
+Die wiederhergestellte Datenbank weiß nicht, was nach dem Backup bei Printful geschah – etwa eine Bestellung, die
+inzwischen bestätigt ist, im Backup aber noch „bei Printful angelegt“ heißt. Ein zweites Bestätigen wäre eine
+Doppelbestellung. Darum:
+
+1. `scripts/restore.sh` setzt nach dem Manifest-Abgleich und vor dem Start des Backends die **Sperre**
+   (`settings/shop_restore_guard`, `python -m services.shop_operations mark-restored`). Wer von Hand restauriert, setzt
+   sie selbst, bevor das Backend startet.
+2. Solange sie gilt, wirft `shop_config.require_printful_writes` `PrintfulWritesBlocked` – auch mit eingeschaltetem
+   Notschalter. Webhooks kommen weiter an und führen den Stand nach.
+3. **Abgleich:** `docker compose exec -T backend python -m services.shop_operations reconcile` (oder der tägliche Job
+   `ops_retention`, er nimmt bei aktiver Sperre denselben Weg). Er fragt jede offene Bestellung mit Printful-Auftrag ab
+   (bis 5000) und sucht für bezahlte Bestellungen ohne Auftrag (bezahlt, wartet auf Freigabe, Preis geändert, Fehler,
+   bei Printful angelegt) über die `external_id`, ob nach dem Backup einer entstand. Gefunden heißt: Nummer
+   übernehmen, Stand nachführen, Markierung „Nach einer Wiederherstellung bei Printful gefunden“ für Finanzen.
+4. Nur ein Lauf **ohne einzige gescheiterte Abfrage** hebt die Sperre auf (Rückgabewert 0). Sonst bleibt sie (4) und
+   der nächste Lauf versucht es wieder. Ohne lesbaren Schlüssel geht kein Abgleich (3).
+5. Erst danach Markierungen in der Bestellübersicht prüfen und wieder freigeben. Ausdrücklich aufheben (etwa: neues
+   Printful-Konto, nichts abzugleichen) nur mit Grund:
+   `python -m services.shop_operations release --reason "…"`. `status` zeigt Sperre, letzten Webhook und Abgleich.
+
+Logs nennen dabei nur Zähler und Bestellkennungen über `log_safe`, nie Namen oder Anschriften.
 
 ## Vereins-T-Shirt beim Erstbeitritt (#2963)
 
