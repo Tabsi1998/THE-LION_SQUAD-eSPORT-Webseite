@@ -2,6 +2,7 @@
 
 from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_INT, brand_or_default
+from services import discord_relay
 import logging
 import os
 from fastapi import Query, APIRouter, HTTPException, Depends, Request, Response
@@ -2183,7 +2184,7 @@ async def get_discord(me: dict = Depends(require_club_admin())):
     s["target_status"] = await target_status(db)
     # Discord-Bot (#302): Stand ohne Token.
     from services import discord_bot
-    s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **discord_bot.bot.status()}
+    s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **await discord_relay.ask(discord_bot.bot, "status")}
     s["bot"].pop("channels", None)  # die Kanalliste kommt über /discord/channels
     # Löwenrang als Rolle (#2233): Schalter, Vorschau der Rollen und ob der Hauptserver Rollen-Icons kann.
     from services import discord_rank_roles

@@ -15,6 +15,7 @@ Der Stand kommt von Discord: die Folge-Webhooks im Sammelkanal. Folgt jemand von
 from __future__ import annotations
 
 from models import now_utc
+from services import discord_relay
 
 MANUAL = ("Von Hand geht es immer: im Discord den Ankündigungskanal öffnen → oben „Folgen“ → als Ziel den Hauptserver und "
           "den Sammelkanal wählen. Dafür braucht die Person am Hauptserver „Webhooks verwalten“.")
@@ -68,7 +69,7 @@ async def overview(db) -> dict:
     from services.discord_runtime import bot
 
     collector = await collector_id(db)
-    online = bot.connected_guild_ids() is not None
+    online = await discord_relay.ask(bot, "connected_guild_ids") is not None
     main_channels = (await bot.list_channels()).get("channels") or []
     chosen = next((row for row in main_channels if row.get("id") == collector), None)
     followed: dict[str, str] = {}

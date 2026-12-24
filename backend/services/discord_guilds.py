@@ -25,6 +25,7 @@ er sofort (``note_membership``) - daraus zählt der Erfolg „Überall dabei“ 
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
+from services import discord_relay
 from services.discord_style import ACCENT
 from models import new_id, now_utc
 from services.discord_guild_store import COLLECTION, GAME_FIELDS, _usable, guild_for_game
@@ -367,7 +368,7 @@ async def send_test(db, guild_id: str, *, confirmed: bool = False) -> dict:
         return await send_to("test", title, text, event_key="test.guild", test=True)
     if not confirmed:
         raise GuildError("Die Testnachricht geht in den Systemkanal dieses Servers – den sehen alle dort. Bitte bestätigen.")
-    channel_id = bot.system_channel_id(row["guild_id"])
+    channel_id = await discord_relay.ask(bot, "system_channel_id", row["guild_id"])
     if not channel_id:
         return {"ok": False, "reason": "channel_missing", "error": "Dieser Server hat keinen Systemkanal (Discord → Servereinstellungen → Übersicht → Systemnachrichten-Kanal)."}
     log = _new_log("test.guild", title, "guild", test=True)

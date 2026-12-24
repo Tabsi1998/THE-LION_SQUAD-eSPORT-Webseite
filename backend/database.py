@@ -430,6 +430,12 @@ async def init_indexes():
     await db.discord_moderation_log.create_index("id", unique=True)
     await db.discord_moderation_log.create_index([("user_id", 1), ("created_at", -1)])
     await db.discord_moderation_log.create_index("expires_at", expireAfterSeconds=0)
+    # Discord-Aufrufe über Prozesse (#1803, services/discord_relay.py): der Leader holt den ältesten offenen Auftrag;
+    # erledigte löscht MongoDB nach zehn Minuten.
+    await db.discord_bot_calls.create_index([("status", 1), ("created_at", 1)])
+    await db.discord_bot_calls.create_index("expires_at", expireAfterSeconds=0)
+    # Discord-Vormerkungen aus anderen Prozessen (#1803, services/discord_marks.py); vergessene nach einem Tag weg.
+    await db.discord_refresh_marks.create_index("expires_at", expireAfterSeconds=0)
     await db.direct_messages.create_index("id", unique=True)
     await db.direct_messages.create_index([("sender_id", 1), ("recipient_id", 1), ("created_at", -1)])
     await db.direct_messages.create_index([("recipient_id", 1), ("read_at", 1), ("created_at", -1)])

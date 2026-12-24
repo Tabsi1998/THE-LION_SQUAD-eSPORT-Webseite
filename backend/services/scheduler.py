@@ -509,12 +509,23 @@ async def _safe_billing_orders():
         _log_task_failure("billing_orders", exc)
 
 
+async def _pull_discord_marks(db) -> None:
+    """Vormerkungen anderer Prozesse (#1803, services/discord_marks.py) vor dem Lauf übernehmen."""
+    from services import discord_bracket_state, discord_embed_queue, discord_marks
+
+    try:
+        await discord_marks.pull(db, lambda kind: discord_embed_queue._dirty.add(kind), discord_bracket_state.merge_remote)
+    except Exception as exc:  # noqa: BLE001 - der volle Abgleich alle zehn Minuten holt es nach
+        logger.warning("[scheduler] discord_marks: Abholen fehlgeschlagen type=%s", type(exc).__name__)
+
+
 async def _safe_discord_embeds():
     """Live-Einbettungen (#569): geänderte Nachrichten bearbeiten - höchstens eine je Einbettung pro Minute."""
     try:
         from database import get_db
         from services.discord_bracket import sweep as sweep_brackets
         from services.discord_embeds import sweep
+        await _pull_discord_marks(get_db())
         res = await sweep(get_db())
         if res.get("edited") or res.get("posted") or res.get("errors"):
             logger.info(f"[scheduler] discord_embeds {res}")

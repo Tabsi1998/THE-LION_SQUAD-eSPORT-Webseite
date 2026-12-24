@@ -57,7 +57,7 @@ async def ticket_guild_options(guild_id: str, me: dict = Depends(require_area("c
     db = get_db()
     if not await db.discord_guilds.find_one({"guild_id": guild_id}, {"_id": 1}):
         raise HTTPException(404, "Diesen Server kennt die Website nicht.")
-    result = discord_ticket_rooms.guild_options(guild_id)
+    result = await discord_ticket_rooms.guild_options_anywhere(guild_id)
     if not result.get("ok"):
         return {**result, "text": tickets.TEXTS.get(result.get("reason") or "", "Gerade nicht abrufbar.")}
     return result

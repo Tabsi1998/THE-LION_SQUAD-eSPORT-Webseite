@@ -415,8 +415,29 @@ def confirm_view(on_send, *, timeout: float = 300.0):
     return Confirm()
 
 
+def _relayed(method):
+    """Ohne eigene Verbindung (kein Leader, #1803 Teil 4) fragt der Prozess den Leader - ``services/discord_relay.py``.
+    Antwortet keiner, läuft die Methode hier und meldet wie bisher ``bot_offline``."""
+    import functools
+
+    @functools.wraps(method)
+    async def relayed(self, *args, **kwargs):
+        from services import discord_relay
+
+        if discord_relay.forwarding(self):
+            answer = await discord_relay.call(method.__name__, args, kwargs)
+            if answer is not discord_relay.NO_ANSWER:
+                return answer
+        return await method(self, *args, **kwargs)
+
+    relayed.relayed_to_leader = True
+    return relayed
+
+
 class BotRunner:
     """Eine Verbindung, nur im Leader-Prozess (#1803). ``apply_settings`` startet neu, wenn sich etwas geändert hat."""
+
+    RELAY_CAPABLE = True
 
     def __init__(self):
         self._client = None
@@ -478,6 +499,7 @@ class BotRunner:
             except Exception:
                 logger.debug("[discord-bot] Lauf endete beim Stoppen mit einem Fehler", exc_info=True)
 
+    @_relayed
     async def apply_settings(self) -> bool:
         """Nach einer Änderung im Admin: neu starten oder anhalten."""
         self._token_fingerprint = ""
@@ -536,6 +558,7 @@ class BotRunner:
             kwargs = {"content": "Das hat gerade nicht geklappt – versuch es gleich noch einmal.", "ephemeral": True}
         await interaction.followup.send(**kwargs)
 
+    @_relayed
     async def sync_commands(self) -> dict:
         """Slash-Befehle je Server (#630): auf dem Hauptserver und jedem eingeschalteten Unterserver registriert; ein
         ausgeschalteter oder zum Unterserver ohne Haken gewordener Server verliert sie wieder (nur, wo sie standen -
@@ -594,6 +617,7 @@ class BotRunner:
         channel = getattr(guild, "system_channel", None) if guild is not None else None
         return str(channel.id) if channel is not None else ""
 
+    @_relayed
     async def create_invite(self, guild_id: str, channel_id: str = "") -> dict:
         """Einen unbegrenzt gültigen Einladungslink erzeugen (#624) - im angegebenen Kanal, sonst im Systemkanal oder im
         ersten Kanal, in dem der Bot einladen darf. Braucht „Einladung erstellen“."""
@@ -619,6 +643,7 @@ class BotRunner:
             return {"ok": False, "reason": "http", "error": f"Discord {exc.status}: {exc.text}"[:200]}
         return {"ok": True, "url": str(invite.url)}
 
+    @_relayed
     async def follow_channel(self, source_channel_id: str, destination_channel_id: str) -> dict:
         """Einem Ankündigungskanal folgen (#631): Discord spiegelt, was dort veröffentlicht wird, in den Zielkanal - der
         Bot kopiert nichts. Braucht im Zielkanal „Webhooks verwalten“; die Quelle muss vom Typ „Ankündigung“ sein."""
@@ -646,6 +671,7 @@ class BotRunner:
         self.last_action = f"Ankündigungen von #{getattr(source, 'name', source_channel_id)} gefolgt ({now_utc().strftime('%H:%M')} UTC)"
         return {"ok": True, "webhook_id": str(getattr(webhook, "id", "") or "")}
 
+    @_relayed
     async def followed_sources(self, destination_channel_id: str) -> dict:
         """Welchen Ankündigungskanälen der Zielkanal folgt (#631): Quelle → Webhook. Discord verrät das nur mit
         „Webhooks verwalten“ im Zielkanal."""
@@ -670,6 +696,7 @@ class BotRunner:
                 sources[str(origin.id)] = str(hook.id)
         return {"ok": True, "sources": sources}
 
+    @_relayed
     async def member_status(self, guild_ids: list[str], discord_user_id: str) -> dict[str, bool | None]:
         """Ist dieses Konto auf diesen Servern (#626)? True/False je Server; None, wenn es niemand weiß (Bot offline,
         Bot nicht auf dem Server, Discord antwortet nicht). Erst der Zwischenspeicher, dann eine Abfrage bei Discord -
@@ -696,6 +723,7 @@ class BotRunner:
                     out[str(guild_id)] = None
         return out
 
+    @_relayed
     async def list_roles(self) -> dict:
         """Die Rollen des Hauptservers für die Auswahl „Rolle erwähnen“ (#866) - ohne @everyone und ohne Rollen von
         Bots und Integrationen. Offline: leer mit Grund."""
@@ -733,6 +761,7 @@ class BotRunner:
             return client.get_guild(int(wanted)) if wanted.isdigit() else None
         return client.get_guild(int(wanted)) if wanted.isdigit() else (client.guilds[0] if client.guilds else None)
 
+    @_relayed
     async def server_emojis(self, guild_id: str | None = None) -> dict[str, str]:
         """Die Emojis eines Servers (ohne ``guild_id``: der Hauptserver) für Vorschauen (#2239) - live vom Bot, sonst
         die zuletzt gelesene Liste am Server-Verzeichnis."""
@@ -761,6 +790,7 @@ class BotRunner:
         await record_state(get_db(), channels=rows, channels_at=now_utc().isoformat())
         return rows
 
+    @_relayed
     async def list_channels(self, guild_id: str = "") -> dict:
         """Die Textkanäle des Servers mit dem, was der Bot dort darf - für die Kanalwahl je Ziel (#566); mit ``guild_id``
         die eines bestimmten Servers (#625). Offline kommt die zuletzt gesehene Liste mit dem Hinweis, dass die
@@ -786,6 +816,7 @@ class BotRunner:
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "reason": "error", "text": f"{type(exc).__name__}: {exc}"[:200], "channels": cached}
 
+    @_relayed
     async def send_embed(self, channel_id: str, embed: dict, buttons: list[dict] | None = None, *, content: str | None = None,
                          mention_role_ids: list[str] | None = None, files: list[tuple[str, bytes]] | None = None,
                          sticker_names: list[str] | None = None) -> dict:
@@ -858,6 +889,7 @@ class BotRunner:
         except Exception as exc:  # noqa: BLE001
             return None, {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
 
+    @_relayed
     async def edit_embed(self, channel_id: str, message_id: str, embed: dict, buttons: list[dict] | None = None, *,
                          content: str | None = None, files: list[tuple[str, bytes]] | None = None) -> dict:
         """Eine eigene Nachricht bearbeiten (#569). Ist sie weg, kommt ``unknown_message`` - dann wird neu gepostet.
@@ -901,6 +933,7 @@ class BotRunner:
         self.last_action = f"Einbettung in #{getattr(channel, 'name', channel_id)} aktualisiert ({now_utc().strftime('%H:%M')} UTC)"
         return {"ok": True, "message_id": str(message.id), "channel_id": str(channel.id)}
 
+    @_relayed
     async def pin_message(self, channel_id: str, message_id: str) -> dict:
         """Eine eigene Nachricht anpinnen (#569); scheitert das (kein Recht, 50 Pins voll), bleibt sie trotzdem stehen."""
         client = self._client
@@ -925,6 +958,7 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True}
 
+    @_relayed
     async def create_thread(self, channel_id: str, message_id: str, name: str) -> dict:
         """Einen öffentlichen Thread unter einer eigenen Nachricht öffnen (#572) - braucht „Öffentliche Threads erstellen“.
         Hat die Nachricht schon einen, ist es dieser: Discord gibt einem Thread die ID der Nachricht, unter der er steht."""
@@ -952,6 +986,7 @@ class BotRunner:
         self.last_action = f"Thread „{thread.name}“ geöffnet ({now_utc().strftime('%H:%M')} UTC)"
         return {"ok": True, "thread_id": str(thread.id)}
 
+    @_relayed
     async def delete_message(self, channel_id: str, message_id: str) -> dict:
         """Eine eigene Nachricht löschen (#572: der Endstand wandert ans Ende des Threads). Schon weg zählt als erledigt."""
         client = self._client
@@ -975,6 +1010,7 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True}
 
+    @_relayed
     async def create_scheduled_event(self, payload: dict, guild_id: str | None = None) -> dict:
         """Einen Discord-Termin anlegen (#570) - „extern“ mit Ort oder Link; braucht „Events verwalten“.
         ``guild_id`` (#628): auf diesem Server statt dem Hauptserver."""
@@ -1016,6 +1052,7 @@ class BotRunner:
         except Exception as exc:  # noqa: BLE001
             return None, {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
 
+    @_relayed
     async def edit_scheduled_event(self, event_id: str, payload: dict, guild_id: str | None = None) -> dict:
         """Einen Discord-Termin nachziehen (#570); ist er weg, kommt ``unknown_event`` - dann wird neu angelegt."""
         client = self._client
@@ -1037,6 +1074,7 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True, "event_id": str(event.id)}
 
+    @_relayed
     async def cancel_scheduled_event(self, event_id: str, guild_id: str | None = None) -> dict:
         """Einen Discord-Termin absagen (#570); läuft er schon, wird er beendet bzw. gelöscht."""
         client = self._client
@@ -1062,6 +1100,7 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True}
 
+    @_relayed
     async def send_dm(self, discord_user_id: str, embed: dict, buttons: list[dict] | None = None, image: bytes | None = None,
                       guild_id: str | None = None) -> dict:
         """Eine Direktnachricht an ein verknüpftes Konto (#567), auf Wunsch mit Link-Knöpfen (#573) und einem Bild als
@@ -1098,6 +1137,7 @@ class BotRunner:
         self.last_action = f"Direktnachricht gesendet ({now_utc().strftime('%H:%M')} UTC)"
         return {"ok": True, "message_id": str(message.id)}
 
+    @_relayed
     async def sync_roles(self) -> dict:
         """Rollen abgleichen - idempotent, je Server (#629): die drei Vereinsrollen auf dem Hauptserver und jedem
         eingeschalteten Unterserver, dazu Spiel-Rollen; nur verknüpfte Konten, nur die verwalteten Rollen, höchstens

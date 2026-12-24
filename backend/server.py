@@ -281,9 +281,21 @@ async def _start_singletons() -> None:
         await discord_bot.start_if_enabled()
     except Exception as exc:
         logger.warning(f"[discord-bot] failed to start: {exc}")
+    try:
+        # Discord-Aufrufe der anderen Prozesse (#1803 Teil 4): nur der Leader hat die Verbindung und beantwortet sie.
+        from services import discord_relay
+        from services.discord_bot import bot as discord_bot
+        await discord_relay.start_server(get_db, lambda: discord_bot)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[discord-relay] Start fehlgeschlagen type=%s", type(exc).__name__)
 
 
 async def _stop_singletons() -> None:
+    try:
+        from services import discord_relay
+        await discord_relay.stop_server()
+    except Exception:
+        logger.warning("[shutdown] Discord-Weiterleitung nicht sauber gestoppt", exc_info=True)
     try:
         from services.discord_bot import bot as discord_bot
         await discord_bot.stop()
