@@ -129,16 +129,23 @@ async def _direct_items(db, me: dict) -> list[dict]:
             thread["unread"] += 1
     if not threads:
         return []
-    from services.person_search import contacts_of, shown_person
+    from services.person_search import contacts_of, person_visible, shown_person
+    from services.xp_view import frame_of
 
     users = {me["id"]: me}
     # Profilregel (#2700, services/person_search.py): ein privates Profil, das einem nie geschrieben hat, nur mit dem
     # Benutzernamen - ohne Anzeigename und Bild.
     contacts = await contacts_of(db, me["id"])
-    users.update({u["id"]: shown_person(u, contacts) for u in await db.users.find(
+    found = await db.users.find(
         {"id": {"$in": list(threads)}, "is_active": {"$ne": False}},
         {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
-    ).to_list(600)})
+    ).to_list(600)
+    users.update({u["id"]: shown_person(u, contacts) for u in found})
+    # Löwen-Rahmen in der Chatliste (#2753): Level und Prestige nur, wo auch Name und Bild sichtbar sind.
+    shown_ids = [u["id"] for u in found if person_visible(u, contacts)]
+    xp_docs = {doc["user_id"]: doc for doc in await db.user_xp.find(
+        {"user_id": {"$in": shown_ids}}, {"_id": 0, "user_id": 1, "total": 1, "prestige": 1},
+    ).to_list(len(shown_ids) or 1)} if shown_ids else {}
     items = []
     for other_id, thread in threads.items():
         other = users.get(other_id)
@@ -150,6 +157,7 @@ async def _direct_items(db, me: dict) -> list[dict]:
             "title": _label(other),
             "username": other.get("username"),
             "image": other.get("avatar_url"),
+            **(frame_of(xp_docs.get(other_id)) if other_id in shown_ids else {}),
             "url": f"/messages/{other_id}",
             "last_message": _preview(thread["latest"], users),
             "unread_count": min(thread["unread"], UNREAD_CAP),
