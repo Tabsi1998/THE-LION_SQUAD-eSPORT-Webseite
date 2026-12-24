@@ -92,6 +92,8 @@ test("Fast Lap: Zeit eintragen, Bestzeit erscheint; „Auf Anfang“ setzt zurü
   expect(apiMock.post).toHaveBeenCalledWith("/practice/fastlap", { version: 0, driver_id: "d1", time: "1:24,587" });
   expect(await screen.findByTestId("practice-lap-board")).toHaveTextContent("1:24,587");
   expect(screen.getByTestId("practice-lap-time")).toHaveValue("");
+  // „Eintragen & nächster Fahrer“: danach ist der nächste Testfahrer gewählt.
+  expect(screen.getByTestId("practice-driver")).toHaveValue("d2");
 
   await fireEvent.click(screen.getByTestId("practice-tour-close"));
   expect(screen.queryByTestId("practice-tour")).not.toBeInTheDocument();

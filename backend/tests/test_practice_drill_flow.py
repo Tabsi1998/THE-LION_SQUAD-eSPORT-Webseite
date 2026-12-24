@@ -219,8 +219,17 @@ def test_lap_times_and_draw_logic():
         "s1",
         "s2",
     ]
-    # Station belegt: das nächste Spiel dort wartet.
-    practice_drill.call(state, "r2-1")
+    # Schon ausgelost: ein zweites Auslosen geht nicht.
     with pytest.raises(practice_drill.DrillError):
         practice_drill.draw(state)
+    # Station belegt: das nächste Spiel dort wartet, bis das laufende fertig ist.
+    busy = practice_drill.initial_state()
+    for m in busy["matches"]:
+        if m["id"] == "m4":
+            m["station_id"] = "s1"
+    practice_drill.call(busy, "m3")
+    with pytest.raises(practice_drill.DrillError):
+        practice_drill.call(busy, "m4")
+    practice_drill.result(busy, "m3", "p5")
+    practice_drill.call(busy, "m4")
     assert practice_drill.initial_state() != state

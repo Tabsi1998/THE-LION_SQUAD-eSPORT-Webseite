@@ -73,6 +73,8 @@ PERSONAL: dict[str, Entry] = {
     "mail_digest_runs": Entry(DELETED, note="je Zeitraum ein Merker, dass die Sammel-Mail verschickt ist - ohne Inhalt"),
     "chat_reads": Entry(DELETED, ("chat_reads",)),
     "document_opens": Entry(DELETED, ("document_opens",)),
+    # Übungsmodus für Helfer (#1685): je Konto ein Übungsturnier mit erfundenen Testspielern - keine echten Daten.
+    "practice_drills": Entry(DELETED, note="Übungsturnier mit erfundenen Testspielern; nur der Fortschritt der Übung, ohne Aussage über die Person"),
     "year_review_notices": Entry(DELETED, ("year_review_notices",)),
     "feedback_receipts": Entry(DELETED, ("feedback_answered",)),
     # Freunde, Nachrichten, Moderation

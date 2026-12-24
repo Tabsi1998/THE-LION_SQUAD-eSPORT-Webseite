@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 
 from auth import get_current_user
 from database import get_db
@@ -47,11 +48,14 @@ async def _load(db, user_id: str) -> dict:
     if doc:
         return doc
     state = practice_drill.initial_state()
-    await db.practice_drills.update_one(
-        {"user_id": user_id},
-        {"$setOnInsert": {**state, "user_id": user_id, "updated_at": now_utc()}},
-        upsert=True,
-    )
+    try:
+        await db.practice_drills.update_one(
+            {"user_id": user_id},
+            {"$setOnInsert": {**state, "user_id": user_id, "updated_at": now_utc()}},
+            upsert=True,
+        )
+    except DuplicateKeyError:
+        pass  # ein zweiter Tab war schneller - der eindeutige Index auf user_id hält es bei einem Dokument
     return await db.practice_drills.find_one({"user_id": user_id}, {"_id": 0}) or {
         **state,
         "user_id": user_id,

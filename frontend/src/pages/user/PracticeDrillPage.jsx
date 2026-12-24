@@ -89,7 +89,12 @@ export default function PracticeDrillPage() {
   const lapCount = (view?.laps || []).filter((lap) => lap.driver_id === driverId).length;
   const submitLap = async (event) => {
     event.preventDefault();
-    if (await send("/practice/fastlap", { driver_id: driverId, time: lapText })) setLapText("");
+    if (!(await send("/practice/fastlap", { driver_id: driverId, time: lapText }))) return;
+    setLapText("");
+    // Wie an der Station: nach dem Eintragen ist der nächste Testfahrer dran.
+    const drivers = view?.drivers || [];
+    const index = drivers.findIndex((driver) => driver.id === driverId);
+    if (drivers.length) setDriverId(drivers[(index + 1) % drivers.length].id);
   };
 
   const matchesAt = (stationId) => (view?.matches || []).filter((m) => m.station_id === stationId && m.status !== "done");
