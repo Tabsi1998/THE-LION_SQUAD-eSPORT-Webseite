@@ -634,7 +634,9 @@ curl -I -A "Googlebot" "https://lionsquad.at/u/beispiel"
 
 Öffentliche Events und Turniere tragen strukturierte Daten nach schema.org (`Event` bzw. `SportsEvent`, #1688):
 Zeiten mit Wiener Zone, `EventCancelled` bei Absage, die Anmeldung als `Offer`, solange sie offen ist oder noch
-öffnet. Nicht öffentliche Einträge bekommen keine. Prüfen lässt sich das mit dem
+öffnet. Fast-Lap-Challenges tragen dieselben Angaben als Online-`SportsEvent`. Nicht öffentliche Einträge bekommen
+keine. Die Teilen-Vorschau nennt bei eigenen Bildern (Standardbild, Uploads) Breite und Höhe
+(`og:image:width`/`height`), damit Messenger schon beim ersten Teilen die große Karte zeigen. Prüfen lässt sich das mit dem
 [Test für Rich-Suchergebnisse](https://search.google.com/test/rich-results) (öffentliche Adresse, nur lesend)
 oder lokal mit `curl -A "Googlebot" http://127.0.0.1:3000/events/<slug>`.
 
