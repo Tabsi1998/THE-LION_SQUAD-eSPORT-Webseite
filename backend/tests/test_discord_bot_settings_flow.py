@@ -125,6 +125,9 @@ async def test_watch_restarts_the_bot_only_after_its_run_ended(flow, monkeypatch
     admin = await flow.add_user(role="superadmin", name="admin")
     flow.act_as(admin)
     assert (await flow.put("/api/settings/discord", json={"bot_token": TOKEN, "bot_guild_id": "42", "bot_enabled": True})).status_code == 200
+    # Der Bot startet als eigene Aufgabe - sie läuft erst beim nächsten Schleifendurchlauf an (seit #1804 legt die
+    # Middleware keine eigenen Durchläufe mehr dazwischen).
+    await asyncio.sleep(0)
     assert starts == ["42"] and discord_bot.bot.status()["running"] is True
     assert await discord_bot.bot.restart_if_down() is False
     gate.set()
