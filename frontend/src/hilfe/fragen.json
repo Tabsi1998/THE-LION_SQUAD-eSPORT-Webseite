@@ -282,6 +282,18 @@
     "link": { "to": "/faq/gewinne-und-trophaeen#erfolg-teilen", "label": "Zur Anleitung" }
   },
   {
+    "id": "loewen-rahmen",
+    "frage": "Was zeigt der Rahmen um mein Profilbild?",
+    "antwort": "Der Rahmen zeigt deinen Löwen-Rang. Es gibt zwölf Ränge von Level 1 bis 60, jeder mit eigenem Rahmen. Bei einem neuen Rang wird der Rahmen in einer kurzen Feier geschmiedet.",
+    "bereich": "gewinne", "rollen": ["spieler", "captain", "mitglied"], "sichtbar_fuer": "alle"
+  },
+  {
+    "id": "prestige-wirkung",
+    "frage": "Was bringt mir Prestige?",
+    "antwort": "Ab Level 60 kannst du im Profil Prestige machen. Jede Stufe zeigt mehr: Sterne am Rahmen, Nordlicht, Rudelzeichen, Hell-Gold und zuletzt die Legenden-Aura. Dein Name trägt das Prestige auch in Listen und im Chat.",
+    "bereich": "gewinne", "rollen": ["spieler", "captain", "mitglied"], "sichtbar_fuer": "alle"
+  },
+  {
     "id": "vereinsintern-wer-sieht",
     "frage": "Wer sieht meine vereinsinternen Turniere und Zeiten?",
     "antwort": "Du selbst und angemeldete Vereinsmitglieder, Gäste und angemeldete Nicht-Mitglieder nie, auch nicht bei Trophäen, Liga-Seasons und den Zahlen im Profil. Interne Einträge sind im Profil als Vereinsintern gekennzeichnet. Schaltest du unter Privatsphäre Vereinsinterne Erfolge zeigen aus, sehen Mitglieder nur Öffentliches.",

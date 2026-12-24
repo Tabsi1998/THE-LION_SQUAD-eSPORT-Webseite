@@ -169,3 +169,19 @@ test("Senden mit Enter, Umschalt+Enter nicht; nur lesen: Fußzeile statt Eingabe
   expect(screen.getByTestId("team-chat")).toHaveTextContent("Das Match ist beendet.");
   view.unmount();
 });
+
+test("Prestige am Namen (#2755): der Chat zeigt Stern und Stufe, ohne Prestige bleibt der Name schlicht", () => {
+  screenWidth(false);
+  show({ messages: [
+    { id: "m-3", user_id: "u-3", author: { display_name: "GoldGazelle", prestige: 4 }, message: "GG" },
+    { id: "m-4", user_id: "u-4", author: { display_name: "StilleSeele" }, message: "Hallo" },
+  ] });
+  const legend = screen.getByTestId("team-chat-author-m-3");
+  expect(legend).toHaveAttribute("data-prestige", "4");
+  expect(legend).toHaveClass("tls-pname--p4");
+  expect(legend).toHaveTextContent("GoldGazelle, Prestige 4");
+  expect(legend.querySelector(".tls-pname__sigil")).not.toBeNull();
+  const plain = screen.getByTestId("team-chat-author-m-4");
+  expect(plain).not.toHaveAttribute("data-prestige");
+  expect(plain).toHaveTextContent(/^StilleSeele$/);
+});

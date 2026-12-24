@@ -11,7 +11,7 @@ import { ModerationStandingCard } from "@/components/tls/ModerationStandingCard"
 import { DiscordLinkHint } from "@/components/tls/DiscordLinkHint";
 import { AchievementsTile, useAchievementSummary } from "@/components/tls/AchievementsTile";
 import { AccountLevelProgress, accountLevelTier } from "@/components/tls/AccountLevel";
-import { LevelAvatarFrame, useCrownFor } from "@/components/tls/LevelAvatarFrame";
+import { LevelAvatarFrame, PrestigeName, useCrownFor } from "@/components/tls/LevelAvatarFrame";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { useZuTunDaten } from "@/hooks/useZuTunDaten";
 import { DashboardNotifications } from "./DashboardNotifications";
@@ -231,7 +231,7 @@ export default function DashboardPage() {
           {/* Mit großer Schrift rutscht der Name unter das Bild, statt zu einem Strich zusammengedrückt zu werden (#1155). */}
           <div className="min-w-0 flex-1 basis-56">
             {/* Der Name bricht um (#1155, wie im Profilkopf): lang eine Stufe kleiner, nie „…“ (#1314). */}
-            <h1 className={`tls-type-title ${headNameClass(user?.display_name || user?.username)}`} data-testid="dashboard-name">{user?.display_name || user?.username}</h1>
+            <h1 className={`tls-type-title ${headNameClass(user?.display_name || user?.username)}`} data-testid="dashboard-name"><PrestigeName name={user?.display_name || user?.username} prestige={achievements.summary?.level?.prestige} /></h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {isClubMember ? <Pill tone="gold" testId="dashboard-pill-member"><Crown className="w-3 h-3" /> Vereinsmitglied</Pill> : <Pill tone="grey" testId="dashboard-pill-community">Community</Pill>}
               {isModerator ? <Pill tone="cyan" testId="dashboard-pill-staff"><Shield className="w-3 h-3" /> Staff</Pill> : null}
