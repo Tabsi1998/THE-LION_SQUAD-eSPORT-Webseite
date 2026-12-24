@@ -10,13 +10,17 @@ was davon schon erledigt ist. Es ist die Grundlage für die Teil-PRs:
    (`backend/services/change_bus.py`, Betrieb: [Änderungsstrom über Prozesse](../BETRIEB.md#änderungsstrom-über-prozesse-1803)).
 3. **Worker-Schalter** – erledigt: `BACKEND_WORKERS` (Vorgabe 1, 1–8), Lasttest `scripts/lasttest_worker.py`
    (Betrieb: [Mehrere Worker-Prozesse](../BETRIEB.md#mehrere-worker-prozesse-1803)). **Umschalten in Produktion ist ein
-   eigener Betriebsschritt**; vorher muss der Abschnitt „Bricht“ erledigt oder bewusst hingenommen sein.
+   eigener Betriebsschritt** mit Fabians Freigabe.
+4. **Discord über Prozesse** – erledigt: Prozesse ohne Bot reichen Discord-Aufrufe an den Leader weiter
+   (`backend/services/discord_relay.py`, Sammlung `discord_bot_calls`), Vormerkungen für Einbettungen und Brackets gehen
+   über `discord_refresh_marks` (`backend/services/discord_marks.py`). Betrieb:
+   [Discord über Prozesse](../BETRIEB.md#discord-über-prozesse-1803).
 
 Lasttest (Teil 3): 150 SSE-Zuschauer über 4 Prozesse, 60 Änderungen – jede Meldung kam bei jedem Zuschauer an, gleiche
 Reihenfolge, genau ein Leader; `Last-Event-ID` und die Anmeldung von Prozess 1 gelten an Prozess N. Auch der Strom mit echter
 Anmeldung (Personal) an einem anderen Prozess als dem schreibenden liefert die vollen Pfade, Gäste die geschwärzten.
 
-Stand: Dezember 2026 (nach Teil 3). Zeilen aus `backend/`.
+Stand: Dezember 2026 (nach Teil 4). Zeilen aus `backend/`.
 
 ## Einzelläufer
 
@@ -31,16 +35,18 @@ Stand: Dezember 2026 (nach Teil 3). Zeilen aus `backend/`.
 | Mail-Warteschlange | `services/mail_queue.py` | Sicher: Claim je Mail (`find_one_and_update`) |
 | Erfolgs-Warteschlange | `services/achievement_queue.py` | Ohne Claim je Eintrag – sicher nur, weil der Job gesperrt läuft |
 
-## Bricht (vor dem Worker-Schalter zu lösen)
+## Bricht – erledigt mit Teil 4
 
-- **Discord-Aufrufe aus Anfragen**: Nur der Leader hat die Verbindung, Anfragen in einem anderen Prozess bekämen
-  `bot_offline` – Direktnachrichten (`user_notifications` → `discord_dm`, `discord_guilds`, `discord_samples`), die
-  Admin-Routen in `discord_design_routes`, `discord_guild_routes`, `discord_bot_routes`, `settings_routes`,
-  `league_finale_routes`, dazu `discord_threads` und `discord_guilds.member_status`. Der Bot-Status im Admin zeigt den
-  Prozess, der antwortet; `apply_settings` in einem anderen Prozess erreicht den Leader nicht.
-- **Discord-Merklisten** (`services/discord_embed_queue.py` `_dirty`, `services/discord_bracket_state.py` `_dirty`,
-  `_revise`): gesetzt in jedem Prozess, abgearbeitet nur vom Job im Leader. Merkungen anderer Prozesse warten bis zum
-  vollen Abgleich (10 Minuten); „Bracket nochmals überarbeiten“ (#2375) ginge verloren.
+- **Discord-Aufrufe aus Anfragen**: Ein Prozess ohne Verbindung legt den Aufruf in `discord_bot_calls`, der Leader führt
+  ihn aus und antwortet (alle Methoden von `BotRunner`, die die Verbindung brauchen, dazu `status`,
+  `connected_guild_ids`, `system_channel_id`, `role_id` über `discord_relay.ask`, die Ticket-Räume und der
+  Rollenabgleich nach Rangwechsel aus `discord_rank_refresh.refresh_soon`). Holt kein Leader binnen `PICKUP_SECONDS`
+  (3 s) ab oder kommt keine Antwort in der Frist, meldet der Prozess wie bisher `bot_offline`. Nicht weitergereicht: `live_client` (nur Planer-Jobs und
+  Interaktionen, beide im Leader).
+- **Discord-Merklisten** (`discord_embed_queue._dirty`, `discord_bracket_state._dirty`/`_revise`): In einem Prozess, der
+  nicht führt, schreibt `request_refresh` die Vormerkung zusätzlich nach `discord_refresh_marks`; der Minuten-Job holt
+  sie vor jedem Lauf ab (`scheduler._pull_discord_marks`). „Bracket nochmals überarbeiten“ (#2375) geht damit nicht
+  mehr verloren.
 
 ## Kurz veraltet (je Prozess eigener Zwischenspeicher)
 

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from auth import require_club_admin
 from database import get_db
 from services import discord_guild_store, discord_guilds
+from services import discord_relay
 
 router = APIRouter(prefix="/api/settings/discord/guilds", tags=["discord-guilds"])
 
@@ -23,7 +24,7 @@ async def list_discord_guilds(me: dict = Depends(require_club_admin())):
     games = await discord_guild_store.games_by_guild(db)
     for row in guilds:
         row["games"] = games.get(row["guild_id"], [])
-    return {"guilds": guilds, "connected": bot.connected_guild_ids() is not None,
+    return {"guilds": guilds, "connected": await discord_relay.ask(bot, "connected_guild_ids") is not None,
             "bot_invite_url": discord_guilds.bot_invite_url(state.get("application_id"))}
 
 
@@ -83,7 +84,7 @@ async def check_discord_guild(guild_id: str, me: dict = Depends(require_club_adm
     from services.discord_bot import bot
 
     try:
-        return await discord_guilds.health(get_db(), guild_id, connected_ids=bot.connected_guild_ids())
+        return await discord_guilds.health(get_db(), guild_id, connected_ids=await discord_relay.ask(bot, "connected_guild_ids"))
     except LookupError:
         raise HTTPException(404, "Diesen Server kennt die Website nicht.")
 

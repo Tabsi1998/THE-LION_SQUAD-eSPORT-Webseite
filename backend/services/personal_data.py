@@ -138,6 +138,9 @@ PERSONAL: dict[str, Entry] = {
                                     "Nachweis der Discord-Moderation; zwei Jahre nach der Maßnahme gelöscht (Entscheidung vom "
                                     "07.12.2026), auch nach der Kontolöschung - die Kennung zeigt dann auf „Gelöschter User“"),
     # Aufstiegs-Meldung (#2238): vorgemerkte und gesendete Aufstiege - Kennung, Rang, Level, Zeitpunkte, ohne Text.
+    # Discord über Prozesse (#1803): Auftrag an den Leader, etwa eine Direktnachricht mit Discord-Kennung und Text.
+    "discord_bot_calls": Entry(EXPIRES, note="Auftrag eines Prozesses an den Leader mit dem Discord-Bot (etwa eine Direktnachricht); "
+                                             "nach zehn Minuten gelöscht"),
     "discord_rank_ups": Entry(DELETED, note="Merker je neuem Löwenrang für die Aufstiegs-Meldung im Discord - Rang, Level und Zeitpunkt, ohne Text"),
     "live_streams": Entry(DELETED, note="Zustand nur, solange ein Stream läuft; die Sitzungen stehen unter stream_sessions"),
     "twitch_stream_sessions": Entry(DELETED, ("stream_sessions",)),
@@ -414,6 +417,8 @@ NO_PERSON = frozenset({
     # Ressourcenname, Pfad und bei privaten Ressourcen interne Nutzerkennungen als Ziel, nie Inhalte; der Datenbankdeckel
     # überschreibt alte Einträge von selbst (Minuten) - kein eigener Personenbestand.
     "change_event_log",
+    # Discord-Vormerkungen über Prozesse (#1803): Art der Einbettung oder Turnier-ID - keine Person, nach einem Tag weg.
+    "discord_refresh_marks",
     "ops_alert_state", "ops_check_runs",
     "ops_slow_requests", "ops_vitals", "partners", "schema_migration_lock", "schema_migrations", "site_banner_stats",
     "sponsors", "sticker_builtin_packs", "user_badges", "youtube_videos",

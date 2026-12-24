@@ -25,6 +25,10 @@ def request_refresh(tournament_id: str, *, final: bool = False, revise: bool = F
         _version[tournament_id] = _version.get(tournament_id, 0) + 1
         if revise:
             _revise.add(tournament_id)
+        # Mehrere Prozesse (#1803): den Minuten-Job gibt es nur im Leader - er holt die Vormerkung aus der Datenbank.
+        from services import discord_marks
+
+        discord_marks.share_bracket(tournament_id, final=final, revise=revise)
 
 
 def revising(tournament_id: str) -> bool:
@@ -42,6 +46,15 @@ def forget(tournament_id: str, since: int | None = None) -> None:
         return
     _dirty.pop(tournament_id, None)
     _revise.discard(tournament_id)
+
+
+def merge_remote(tournament_id: str, *, final: bool = False, revise: bool = False) -> None:
+    """Eine Vormerkung aus einem anderen Prozess (``services/discord_marks.pull``) hier eintragen - ohne sie zurückzuschicken."""
+    if tournament_id:
+        _dirty[tournament_id] = bool(_dirty.get(tournament_id)) or final
+        _version[tournament_id] = _version.get(tournament_id, 0) + 1
+        if revise:
+            _revise.add(tournament_id)
 
 
 def pending() -> dict[str, bool]:

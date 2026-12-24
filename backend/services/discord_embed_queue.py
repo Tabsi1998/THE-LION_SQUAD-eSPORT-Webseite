@@ -12,13 +12,18 @@ KINDS = {
     # Erfolge II (#622): einmal je Woche neu, nur Personen mit öffentlichem Profil und öffentlichen Erfolgen.
     "achievement_week": {"label": "Erfolg der Woche", "hint": "Die seltenste Freischaltung der letzten Woche – mit Person (nur öffentliche Profile), Material und Seltenheit."},
 }
-# Was geändert wurde und noch nicht in der Nachricht steht (ein API-Prozess, siehe change_events).
+# Was geändert wurde und noch nicht in der Nachricht steht - in diesem Prozess; aus anderen kommt es über services/discord_marks.py.
 _dirty: set[str] = set()
 
 
 def request_refresh(*kinds: str) -> None:
     """Merken, dass sich etwas geändert hat; der Job alle 60 s bearbeitet dann die Nachricht."""
-    _dirty.update(kind for kind in kinds if kind in KINDS)
+    wanted = {kind for kind in kinds if kind in KINDS}
+    _dirty.update(wanted)
+    # Mehrere Prozesse (#1803): den Job gibt es nur im Leader - er holt die Vormerkung aus der Datenbank.
+    from services import discord_marks
+
+    discord_marks.share_embed(wanted)
 
 
 def pending() -> set[str]:

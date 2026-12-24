@@ -15,6 +15,7 @@ hält jeden Versuch fest, mit Kanal und Nachrichten-ID, damit spätere Pakete Na
 bearbeiten können.
 """
 from services.brand_colors import BRAND_INT
+from services import discord_relay
 from services.discord_style import STATUS
 import logging
 
@@ -138,7 +139,7 @@ async def game_ping(cfg: dict, event_key: str, item: dict | None, guild_id: str 
     from services.discord_runtime import bot
     from services.discord_roles import ping_role_name
 
-    return bot.role_id(await ping_role_name(get_db(), item), guild_id)
+    return await discord_relay.ask(bot, "role_id", await ping_role_name(get_db(), item), guild_id)
 
 
 def with_ping(full: dict, role_id: str | None) -> dict:
