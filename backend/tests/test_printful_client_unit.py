@@ -20,7 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import database  # noqa: E402
 
 from printful_fake import API_KEY, WEBHOOK_SECRET_HEX, ContractViolation, FakePrintful, SPEC, validate  # noqa: E402
-from services import printful_client, shop_config  # noqa: E402
+from services import printful_client, shop_config, shop_operations  # noqa: E402
 from services.printful_client import PrintfulClient, verify_webhook_signature  # noqa: E402
 from services.secret_store import encrypt_secret  # noqa: E402
 from services.shop_fulfillment import (  # noqa: E402
@@ -344,6 +344,18 @@ async def test_drafts_are_blocked_while_the_shop_is_off(client, fake, db):
     with pytest.raises(shop_config.PrintfulDraftsBlocked):
         await client.create_draft(db, draft())
     assert fake.calls == []
+
+
+@pytest.mark.asyncio
+async def test_order_drafts_wait_for_the_reconcile_after_a_restore_but_test_drafts_do_not(client, fake, db):
+    # #1730: ein Claim aus der Zeit nach dem Backup fehlt der Datenbank - erst der Abgleich, dann neue Entwürfe.
+    await settle(db, stage="admins", switch=True)
+    await shop_operations.mark_restored(db)
+    with pytest.raises(shop_config.PrintfulDraftsBlocked, match="Wiederherstellung"):
+        await client.create_draft(db, draft())
+    assert fake.calls_to("createOrder") == []
+    order = await client.create_draft(db, draft(external_id="lswtest-0001"))
+    assert order.status == "draft" and len(fake.calls_to("createOrder")) == 1
 
 
 @pytest.mark.asyncio

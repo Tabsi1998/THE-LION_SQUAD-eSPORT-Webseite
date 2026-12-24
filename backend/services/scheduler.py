@@ -1188,8 +1188,14 @@ async def _safe_ops_retention():
         from services.shop_printful_webhooks import reconcile as reconcile_printful
         printful_key = await shop_config.printful_api_key(get_db())
         if printful_key:
-            reconciled = await reconcile_printful(get_db(), printful_client.PrintfulClient(printful_key))
-            if reconciled["changed"] or reconciled["failed"]:
+            # Nach einer Wiederherstellung (#1730) der vollständige Abgleich - ohne Fehler hebt er die Sperre auf.
+            from services import shop_operations, shop_restore
+            provider = printful_client.PrintfulClient(printful_key)
+            if await shop_operations.restore_pending(get_db()):
+                reconciled = await shop_restore.after_restore(get_db(), provider)
+            else:
+                reconciled = await reconcile_printful(get_db(), provider)
+            if reconciled["changed"] or reconciled["failed"] or reconciled.get("released"):
                 logger.info(f"[scheduler] printful_reconcile {reconciled}")
     except Exception as exc:
         _log_task_failure("ops_retention", exc)
