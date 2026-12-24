@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from database import get_db
 from services.chat_attachments import register_chat_access
 from services.profile_avatars import hidden_names, hidden_person_name, listed_accounts, stand_in_id, visible_avatars
+from services.xp_view import prestige_map
 from services import league_permissions
 from services.league_permissions import READ
 from services import checkin_rules
@@ -1456,9 +1457,9 @@ async def list_match_chat(match_id: str, user: dict | None = Depends(get_optiona
     viewer_id = (user or {}).get("id")
     messages = [word_filter.public_moderation(m) for m in messages if word_filter.visible_to(m, viewer_id)]
     users = await _public_user_map(list({m.get("user_id") for m in messages if m.get("user_id")}), user)
-    # Prestige am Namen (#2755) - Zuschauer bekommen den Autor nach ``_spectator_authors``, ohne Prestige.
-    from services.xp_view import prestige_map
-    prestige = await prestige_map(db, users)
+    # Prestige am Namen (#2755) nach derselben Regel wie das Bild: nur bei gelistetem Profil und am eigenen Konto. Zuschauer
+    # bekommen den Autor nach ``_spectator_authors``, ganz ohne Prestige.
+    prestige = await prestige_map(db, await listed_accounts(db, users) | ({viewer_id} & set(users)))
     for uid, row in users.items():
         row["prestige"] = prestige.get(uid, 0)
     # Zuschauer (#2697, Regel aus services/profile_avatars.py): vom Autor nur Name und Bild nach ``_spectator_authors``, statt
@@ -1564,7 +1565,6 @@ async def post_match_chat(match_id: str, body: MatchChatCreate, request: Request
     except Exception:
         logger.warning("[achievements] Chatnachricht in %s nicht vorgemerkt", _log_safe(match_id), exc_info=True)
     doc.pop("_id", None)
-    from services.xp_view import prestige_map
     doc["author"] = {
         "id": me.get("id"),
         "username": me.get("username"),

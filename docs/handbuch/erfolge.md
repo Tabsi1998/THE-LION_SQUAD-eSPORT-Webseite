@@ -406,8 +406,9 @@ und jeder Stern macht den Weg zu Level 60 um ein Viertel länger. Die Person ent
 **Prestige mit Wirkung (#2755):** Jede Stufe behält alles von davor. Am Rahmen (ab 64 px): 1 **Sternenkranz** (Sterne auf
 einem Bogen unten), 2 **Nordlicht** dahinter, 3 **Rudelzeichen** unten rechts, 5 **Legenden-Aura**. Am **Namen** in
 Spielerliste, Bestenliste und Podest der Erfolge, auf dem Start und im Team-, Turnier- und Matchchat: ab 1 ein goldener
-Stern davor, ab 3 das Rudelzeichen dahinter, Stufe 4 Hell-Gold, Stufe 5 der Legenden-Verlauf. Wer ein verborgenes Profil
-hat oder als Zuschauer liest, sieht im Chat kein Prestige.
+Stern davor, ab 3 das Rudelzeichen dahinter, Stufe 4 Hell-Gold, Stufe 5 der Legenden-Verlauf. Bei verborgenem Profil
+zeigt der Turnier- und Matchchat das eigene Prestige anderen nicht (nur die Turnierleitung sieht es), Zuschauer sehen im
+Matchchat gar keins. Im Teamchat sehen die Mitglieder einander immer mit Prestige.
 
 **Level-Aufstieg:** Er wird mit einer Zeremonie gefeiert. Im Rang springt die nächste Raute auf, dazu ein Puls in Rangfarbe. Beim
 **neuen Rang** wird der Rahmen in der Verleihung von unten nach oben **geschmiedet** (je höher der Rang, desto länger und

@@ -130,8 +130,10 @@ Entwurf und Drehbuch: `docs/entwicklung/loewen-rang-2755.md` (Bauregeln mit Bild
   Bewegung nur im Profilkopf (Kranz glitzert, Nordlicht wogt, Aura dreht in 20 s), mit „Bewegung reduzieren“ still.
 
   `PrestigeName` steht in Spielerliste, Bestenliste und Podest der Erfolge, auf dem Start und im Gruppenchat (Team,
-  Turnier, Match). Die Chats liefern dafür `author.prestige` (`services/xp_view.prestige_map`, eine Abfrage) – nicht für
-  verborgene Profile im Turnierchat und nicht für Zuschauer im Matchchat. FAQ: „Was zeigt der Rahmen um mein
+  Turnier, Match). Die Chats liefern dafür `author.prestige` (`services/xp_view.prestige_map`, eine Abfrage). Regel wie
+  beim Bild: im Turnier- und Matchchat nur bei gelistetem Profil und am eigenen Konto (die Turnierleitung sieht im
+  Turnierchat alle), Zuschauer im Matchchat bekommen keins. Der Teamchat zeigt es allen Mitgliedern ohne Profil-Regel –
+  ihn lesen nur Mitglieder, die einander ohnehin sehen. FAQ: „Was zeigt der Rahmen um mein
   Profilbild?“ und „Was bringt mir Prestige?“.
 
 ## Kronen der Punktewertung (#1458)

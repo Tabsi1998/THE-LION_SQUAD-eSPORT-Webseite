@@ -100,3 +100,28 @@ async def test_matchchat_prestige_fuer_teilnehmende_nicht_fuer_zuschauer(flow):
     res = await flow.get(f"/api/matches/{match_id}/chat")
     assert res.status_code == 200, res.text
     assert all("prestige" not in (row.get("author") or {}) for row in res.json()), "Zuschauer: ohne Prestige"
+
+
+@pytest.mark.asyncio
+async def test_matchchat_kein_prestige_bei_verborgenem_profil(flow):
+    zu = await person(flow, "zu", prestige=4, public=False)
+    gegner = await person(flow, "gegner", prestige=2)
+    tournament = await flow.create_tournament(status="live")
+    reg_a = await flow.register(tournament, zu)
+    reg_b = await flow.register(tournament, gegner)
+    match_id = new_id()
+    await flow.db.matches_v2.insert_one({"id": match_id, "tournament_id": tournament["id"], "status": "scheduled", "round": 1,
+                                         "slots": [{"slot": 1, "status": "filled", "registration_id": reg_a["id"]},
+                                                   {"slot": 2, "status": "filled", "registration_id": reg_b["id"]}]})
+    await say(flow, "match_chat_messages", "match_id", match_id, zu, "gg")
+    await say(flow, "match_chat_messages", "match_id", match_id, gegner, "wp")
+
+    flow.act_as(gegner)
+    res = await flow.get(f"/api/matches/{match_id}/chat")
+    assert res.status_code == 200, res.text
+    assert [row["author"]["prestige"] for row in res.json()] == [0, 2], "verborgen: kein Prestige, das eigene schon"
+
+    flow.act_as(zu)
+    res = await flow.get(f"/api/matches/{match_id}/chat")
+    assert res.status_code == 200, res.text
+    assert [row["author"]["prestige"] for row in res.json()] == [4, 2], "das eigene Prestige trotz verborgenem Profil"

@@ -17,6 +17,7 @@ from services.chat_attachments import MAX_ATTACHMENTS_PER_MESSAGE, chat_message_
 from services.query_filters import safe_regex
 from services.team_page import new_join_code
 from services import word_filter
+from services.xp_view import prestige_map
 from services.log_safe import log_safe
 from services.private_fields import private_projection
 from services.permissions import (
@@ -333,8 +334,8 @@ async def _enrich_team_chat(messages: list[dict]) -> list[dict]:
         {"id": {"$in": user_ids}},
         {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
     ).to_list(300)}
-    # Prestige am Namen (#2755): Stern, Zeichen oder Farbe im Chat.
-    from services.xp_view import prestige_map
+    # Prestige am Namen (#2755): Stern, Zeichen oder Farbe im Chat. Bewusst ohne Profil-Regel - den Teamchat lesen nur
+    # Mitglieder, sie sehen einander ohnehin (wie Name und Bild hier).
     prestige = await prestige_map(db, user_ids)
     for message in messages:
         author = users.get(message.get("user_id")) or {}

@@ -13,6 +13,7 @@ from models import REGISTRATION_LIMIT, now_utc, new_id
 from services.user_notifications import create_user_notification
 from services.chat_attachments import MAX_ATTACHMENTS_PER_MESSAGE, chat_message_preview, claim_attachments, register_chat_access
 from services import word_filter
+from services.xp_view import prestige_map
 from services.log_safe import log_safe
 from routes.tournament_common import (
     TOURNAMENT_MUTATION_LOCKED_DETAIL,
@@ -235,7 +236,6 @@ async def post_tournament_chat(tid: str, body: TournamentChatCreate, me: dict = 
         logging.getLogger("tls.tournament").warning("[achievements] Turnierchat-Nachricht in %s nicht vorgemerkt", log_safe(tid), exc_info=True)
     doc.pop("_id", None)
     doc = word_filter.public_moderation(doc)
-    from services.xp_view import prestige_map
     doc["author"] = {
         "id": me.get("id"),
         "username": me.get("username"),

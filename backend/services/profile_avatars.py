@@ -64,6 +64,7 @@ import os
 from collections.abc import Iterable
 
 from services.achievement_visibility import listed_accounts_query
+from services.xp_view import prestige_map
 
 # Präfix der Ersatzkennungen - so verwechselt sie niemand mit der Kennung eines Kontos.
 STAND_IN_PREFIX = "anon-"
@@ -167,7 +168,6 @@ async def shown_authors(db, scope: str, user_ids: Iterable[str | None], viewer: 
     open_ids = set(ids) if lead else await listed_accounts(db, ids) | ({own} & ids)
     names = await hidden_names(db, ids - open_ids)
     # Prestige am Namen (#2755) nur bei offenem Profil - verborgene Personen bleiben ohne.
-    from services.xp_view import prestige_map
     prestige = await prestige_map(db, open_ids)
     out = {}
     for uid in ids:
