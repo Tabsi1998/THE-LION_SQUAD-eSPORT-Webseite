@@ -435,8 +435,8 @@ def test_the_guard_reads_every_json_variant_and_sits_outside_any_compression():
         return getattr(dispatch, "__name__", "") or getattr(entry.cls, "__name__", "")
 
     names = [name_of(entry) for entry in server.app.user_middleware]   # von außen nach innen
-    assert "procedure_guard" in names
-    inside = names[names.index("procedure_guard") + 1:]
+    assert "ProcedureGuard" in names
+    inside = names[names.index("ProcedureGuard") + 1:]
     assert not [name for name in inside if "gzip" in name.lower() or "compress" in name.lower() or "brotli" in name.lower()], \
         "eine Komprimierung darf nie innerhalb des Wächters liegen - er sähe nur komprimierte Bytes"
 

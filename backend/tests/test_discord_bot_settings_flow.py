@@ -116,26 +116,35 @@ async def test_watch_restarts_the_bot_only_after_its_run_ended(flow, monkeypatch
     """Nach einem Abbruch (fehlender Intent, falscher Token) startet der Scheduler den Bot neu; solange er läuft, nicht."""
     starts: list[str] = []
     gate = asyncio.Event()
+    started = asyncio.Event()
 
     async def fake_run(token, view):
         starts.append(view["guild_id"])
+        started.set()
         await gate.wait()
 
     monkeypatch.setattr(discord_bot.bot, "_run", fake_run)
     admin = await flow.add_user(role="superadmin", name="admin")
     flow.act_as(admin)
     assert (await flow.put("/api/settings/discord", json={"bot_token": TOKEN, "bot_guild_id": "42", "bot_enabled": True})).status_code == 200
+    # Der Bot startet als eigene Aufgabe: auf ihren Start warten, statt auf den Takt der Schleife zu bauen (#1804).
+    await asyncio.wait_for(started.wait(), 1)
     assert starts == ["42"] and discord_bot.bot.status()["running"] is True
-    assert await discord_bot.bot.restart_if_down() is False
+    restarted = await discord_bot.bot.restart_if_down()
+    assert restarted is False
     gate.set()
     await asyncio.wait_for(discord_bot.bot._task, 1)
     assert discord_bot.bot.status()["running"] is False
-    assert await discord_bot.bot.restart_if_down() is True
-    await asyncio.sleep(0)  # die neue Aufgabe kommt erst beim nächsten Schleifendurchlauf dran
+    started.clear()
+    restarted = await discord_bot.bot.restart_if_down()
+    assert restarted is True
+    await asyncio.wait_for(started.wait(), 1)
     assert starts == ["42", "42"]
     await discord_bot.bot.stop()
-    assert await discord_bot.bot.restart_if_down() is True
-    await asyncio.sleep(0)
+    started.clear()
+    restarted = await discord_bot.bot.restart_if_down()
+    assert restarted is True
+    await asyncio.wait_for(started.wait(), 1)
     assert starts == ["42", "42", "42"]
     await flow.put("/api/settings/discord", json={"bot_enabled": False})
     assert await discord_bot.bot.restart_if_down() is False and len(starts) == 3

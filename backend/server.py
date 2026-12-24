@@ -14,6 +14,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from services.asgi_layers import BodyRewrite, OnResponseStart, RequestGate
+from services.procedure_response_guard import ProcedureGuard
 from contextlib import asynccontextmanager
 
 from database import get_db, init_indexes, close_client
@@ -765,8 +767,9 @@ async def legacy_public_upload(filename: str, request: Request, w: int | None = 
 
 
 
-@app.middleware("http")
-async def csrf_protection(request, call_next):
+# Die Schichten unten sind reine ASGI-Middlewares (#1804, services/asgi_layers.py) - vorher je eine BaseHTTPMiddleware
+# per ``@app.middleware("http")``, mit eigener Task-Gruppe je Anfrage. Reihenfolge unverändert: zuletzt angemeldet = außen.
+def csrf_protection(request):
     rejection = csrf_rejection_detail(
         request,
         trusted_browser_origins,
@@ -774,102 +777,103 @@ async def csrf_protection(request, call_next):
     )
     if rejection:
         return JSONResponse(status_code=403, content={"detail": rejection})
-    return await call_next(request)
+    return None
+
+
+app.add_middleware(RequestGate, check=csrf_protection)
 
 
 # Security headers middleware
-@app.middleware("http")
-async def security_headers(request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+async def security_headers(request, status_code: int, headers):
+    headers["X-Content-Type-Options"] = "nosniff"
+    headers["X-Frame-Options"] = "SAMEORIGIN"
     # Strengere Regel einer Route bleibt stehen: Adressen mit Schlüssel im Pfad (Kalender-Link #1189, Druckdateien
     # #1708) sagen „no-referrer“, sonst ginge der Schlüssel als Referer weiter.
-    if "referrer-policy" not in response.headers:
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if "referrer-policy" not in headers:
+        headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.url.scheme == "https":
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     # Sticker-Bilder des Startpakets ändern sich nie und stehen in jedem Chat
     # dutzendfach - die dürfen im Browser und in der App zwischengespeichert werden. Die Jahreszeiten-
     # Abfrage (#632) setzt ihre Cache-Regel selbst: eine Minute öffentlich, Vorschau ohne Cache. „Discord jetzt“ (#854)
     # steht im Footer jeder Seite und ist für alle gleich (nur Zahlen) - eine Minute öffentlich.
     if request.url.path.startswith("/api/") and not request.url.path.startswith(("/api/stickers/files/", "/api/seasonal/", "/api/home/discord")):
         # Eine Karte, die die Route selbst „private, no-store“ nennt (geheimer Erfolg, #2743), bleibt privat - unten.
-        if response.status_code == 200 and share_image_cache.is_public_share_image(request.url.path) \
-                and response.headers.get("Cache-Control") != "private, no-store":
+        if status_code == 200 and share_image_cache.is_public_share_image(request.url.path) \
+                and headers.get("Cache-Control") != "private, no-store":
             # Teilen-Bilder (#1412): öffentlich und für alle gleich - fünf Minuten zwischenspeicherbar. Genau diese
             # Pfade und nur bei Erfolg; alles andere bleibt no-store, auch das private Bild des Jahresrückblicks.
-            response.headers["Cache-Control"] = share_image_cache.CACHE_CONTROL
-        elif request.url.path.startswith("/api/calendar") and response.headers.get("Cache-Control"):
+            headers["Cache-Control"] = share_image_cache.CACHE_CONTROL
+        elif request.url.path.startswith("/api/calendar") and headers.get("Cache-Control"):
             # Kalender (#1190, Codex-Prüfung #1460): die Route entscheidet selbst - öffentliche Liste, Feed und Dateien
             # kurz zwischenspeicherbar, alles Persönliche „private, no-store“. Ohne eigene Regel (Fehler) gilt no-store.
             pass
-        elif request.url.path == "/api/mobile/app-version" and response.status_code == 200 and response.headers.get("Cache-Control"):
+        elif request.url.path == "/api/mobile/app-version" and status_code == 200 and headers.get("Cache-Control"):
             # Update-Prüfung der App (#1002): ohne Anmeldung und für alle gleich - die Route erlaubt fünf Minuten
             # öffentlich. Fehler und 429 bleiben no-store.
             pass
-        elif response.headers.get("Cache-Control") == "private, no-store" or is_private_friends_path(request.url.path):
+        elif headers.get("Cache-Control") == "private, no-store" or is_private_friends_path(request.url.path):
             # Persönliche Antworten (Rückblick mit „Du warst dabei“, Freunde beim Event, #1187/#1188) sagen zusätzlich
             # „private“ - strenger als das bloße no-store, deshalb bleibt es stehen. Die Freunde-Pfade bekommen es immer,
             # auch bei einer Absage vor dem Handler (401 ohne Konto, Codex-Prüfung #1500).
-            response.headers["Cache-Control"] = "private, no-store"
-            response.headers["Pragma"] = "no-cache"
-            response.headers["Expires"] = "0"
+            headers["Cache-Control"] = "private, no-store"
+            headers["Pragma"] = "no-cache"
+            headers["Expires"] = "0"
         else:
-            response.headers["Cache-Control"] = "no-store"
-            response.headers["Pragma"] = "no-cache"
-            response.headers["Expires"] = "0"
-    return response
+            headers["Cache-Control"] = "no-store"
+            headers["Pragma"] = "no-cache"
+            headers["Expires"] = "0"
 
 
-@app.middleware("http")
-async def raster_logos_for_apps(request, call_next):
+app.add_middleware(OnResponseStart, hook=security_headers)
+
+
+class RasterLogosForApps(BodyRewrite):
     """Logos als SVG (#1952): Die App kann noch kein SVG. Nur sie (``svg_logo.client_is_app``) und nur bei GET bekommt
     in JSON-Antworten die PNG-Fassung eines hochgeladenen SVG; Antworten auf Änderungen und alle anderen Abrufer
     bekommen die gespeicherte Adresse. Die PNG-Fassung liegt immer neben dem SVG (``<name>.png``)."""
-    response = await call_next(request)
-    path = request.url.path
-    if (request.method != "GET" or not path.startswith("/api/") or path.startswith("/api/static/")
-            or not svg_logo.client_is_app(request.headers)
-            or not response.headers.get("content-type", "").startswith("application/json")):
-        return response
-    body = b"".join([chunk async for chunk in response.body_iterator])
-    changed = svg_logo.raster_urls_in_bytes(body)
-    rebuilt = Response(content=changed, status_code=response.status_code, background=response.background)
-    rebuilt.raw_headers = [(key, value) for key, value in response.raw_headers if key.lower() != b"content-length"]
-    rebuilt.headers["content-length"] = str(len(changed))
-    return rebuilt
+
+    def wants(self, request) -> bool:
+        path = request.url.path
+        return (request.method == "GET" and path.startswith("/api/") and not path.startswith("/api/static/")
+                and svg_logo.client_is_app(request.headers))
+
+    def wants_response(self, request, headers) -> bool:
+        return headers.get("content-type", "").startswith("application/json")
+
+    async def rewrite(self, request, body: bytes) -> bytes:
+        return svg_logo.raster_urls_in_bytes(body)
 
 
-@app.middleware("http")
-async def api_change_notifications(request, call_next):
-    response = await call_next(request)
+app.add_middleware(RasterLogosForApps)
+
+
+async def api_change_notifications(request, status_code: int, _headers=None):
+    """Meldet eine erfolgreiche Änderung, bevor die Antwort hinausgeht (``OnResponseStart``)."""
     if (
         request.method.upper() in UNSAFE_METHODS
         and request.url.path.startswith("/api/")
-        and response.status_code < 400
+        and status_code < 400
     ):
         # Die Meldung nennt das Turnier (#1801) - nachgeschlagen meist aus dem Zwischenspeicher in change_events.
-        await publish_api_change(request.method, request.url.path, response.status_code)
+        await publish_api_change(request.method, request.url.path, status_code)
         # Live-Einbettungen (#569): Events, Turniere und Saisons ändern „Nächste Events“ und die Rangliste.
         path = request.url.path
         if path.startswith(("/api/events", "/api/tournaments", "/api/admin/events", "/api/admin/tournaments", "/api/f1")):
             discord_embeds.request_refresh("events")
         if path.startswith(("/api/seasons", "/api/tournaments", "/api/f1", "/api/matches")):
             discord_embeds.request_refresh("ranking")
-    return response
+
+
+app.add_middleware(OnResponseStart, hook=api_change_notifications)
 
 
 # Betriebssicht (#233): unbehandelte Ausnahmen und 5xx-Antworten werden zu
 # Fehlergruppen, Anfragen über der Schwelle zu Einträgen unter "Tempo". Die
 # Liga-Verfahren (#1619, E.2, Nr. 133/137): Jede JSON-Antwort der API läuft durch den Wächter - Spiele darin tragen ihre Verfahren
 # nur für die nicht befangene Leitung ungekürzt. Gilt für jede Route, auch für künftige (services/procedure_response_guard.py).
-@app.middleware("http")
-async def procedure_guard(request, call_next):
-    from services.procedure_response_guard import guard_response
-
-    return await guard_response(request, call_next)
+app.add_middleware(ProcedureGuard)
 
 
 # Zuletzt angemeldet, also ganz außen: sieht jede Ausnahme der inneren Schichten. Reine ASGI-Middleware (#2446) - sie

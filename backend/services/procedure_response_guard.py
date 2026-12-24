@@ -20,7 +20,7 @@ import inspect
 import json
 import logging
 
-from starlette.responses import Response
+from services.asgi_layers import BodyRewrite
 
 logger = logging.getLogger("tls.procedure_guard")
 
@@ -48,34 +48,36 @@ async def _user_of(request) -> dict | None:
         return None
 
 
-def _rebuilt(response, body: bytes) -> Response:
-    """Dieselbe Antwort mit diesem Inhalt: Status, Kopfzeilen (auch mehrere ``Set-Cookie``) und Hintergrundaufgabe bleiben."""
-    out = Response(content=body, status_code=response.status_code, background=response.background)
-    out.raw_headers = [(key, value) for key, value in response.raw_headers if key.lower() != b"content-length"]
-    out.raw_headers.append((b"content-length", str(len(body)).encode("latin-1")))
-    return out
+class ProcedureGuard(BodyRewrite):
+    """In server.py als reine ASGI-Middleware eingehängt (#1804, vorher ``@app.middleware("http")``). Gepuffert wird nur
+    eine JSON-Antwort unter ``/api/`` außerhalb von ``SELF_GUARDED_PATHS``; alles andere läuft ungepuffert durch."""
+
+    def wants(self, request) -> bool:
+        return request.url.path.startswith("/api/") and request.url.path not in SELF_GUARDED_PATHS
+
+    def wants_response(self, request, headers) -> bool:
+        return is_json(headers.get("content-type"))
+
+    async def rewrite(self, request, body: bytes) -> bytes:
+        return await guarded_body(request, body)
 
 
-async def guard_response(request, call_next):
-    """Als ``@app.middleware("http")`` eingehängt (server.py)."""
-    response = await call_next(request)
-    if not request.url.path.startswith("/api/") or request.url.path in SELF_GUARDED_PATHS or not is_json(response.headers.get("content-type")):
-        return response
-    body = b"".join([chunk async for chunk in response.body_iterator])
+async def guarded_body(request, body: bytes) -> bytes:
+    """Der Körper einer JSON-Antwort, mit gekürzten Verfahren, wo die Person der Anfrage sie nicht ganz sehen darf."""
     if MARKER not in body:
-        return _rebuilt(response, body)
+        return body
     try:
         payload = json.loads(body)
     except ValueError:
-        return _rebuilt(response, body)
+        return body
     from database import get_db
     from services import league_procedures
 
     # Erst prüfen, ob überhaupt ein Verfahren mit Inhalt in der Antwort steckt - ein Zähler (``"disputes": 3``) oder schon gekürzte
     # Zeilen brauchen weder die Person der Anfrage (eine Datenbankabfrage) noch eine Kürzung.
     if not league_procedures.carries_details(payload):
-        return _rebuilt(response, body)
+        return body
     guarded = await league_procedures.guard(get_db(), payload, await _user_of(request))
     if guarded is payload or guarded == payload:
-        return _rebuilt(response, body)
-    return _rebuilt(response, json.dumps(guarded, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        return body
+    return json.dumps(guarded, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
