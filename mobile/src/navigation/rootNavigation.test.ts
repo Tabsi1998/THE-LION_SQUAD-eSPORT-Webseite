@@ -181,6 +181,7 @@ const MEIN_BEREICH: Array<[string, unknown]> = [
   ["/mein-bereich/rechnungen?invoice=../x", detail("MyInvoices", undefined)],
   ["/mein-bereich/rechnungen?tab=unterlagen", detail("MyDocuments")],
   ["/mein-bereich/rechnungen?tab=gewinne", detail("MyPrizes")],
+  ["/einstellungen/rechnungen?tab=anfragen", detail("MyRequests")],
   ["/mein-bereich/rechnungen?tab=strafen", detail("MeinBereichGruppe", { gruppe: "rechnungen", ziel: "strafen" })],
   // Verein: die Übersicht ist der Tab Verein, die Seiten darunter ihre Screens.
   ["/mein-bereich/verein", tab("VereinTab", "VereinHub")],

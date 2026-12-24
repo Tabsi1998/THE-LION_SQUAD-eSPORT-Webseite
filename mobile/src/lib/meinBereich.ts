@@ -137,6 +137,7 @@ export const EINSTELLUNGEN: Einstellung[] = [
   { gruppe: "rechnungen", ziel: "unterlagen", label: "Unterlagen", detail: "Deine Schreiben aus der Vereinsakte", fuer: "konto", to: MB("rechnungen", "?tab=unterlagen"), worte: ["deine unterlagen", "schreiben", "briefe", "bestätigung", "dokumente"] },
   { gruppe: "rechnungen", ziel: "gewinne", label: "Gewinne", detail: "Offen oder bereit zum Abholen", fuer: "konto", to: MB("rechnungen", "?tab=gewinne"), worte: ["preise", "abholen", "gewonnen"] },
   { gruppe: "rechnungen", ziel: "strafen", label: "Strafen", detail: "Moderation und Liga", fuer: "konto", to: MB("rechnungen", "?tab=strafen"), worte: ["moderation", "sanktion", "einspruch", "verwarnung"] },
+  { gruppe: "rechnungen", ziel: "anfragen", label: "Anfragen", detail: "Kontaktformular und Tickets im Discord", fuer: "konto", to: MB("rechnungen", "?tab=anfragen"), worte: ["ticket", "tickets", "kontakt", "support", "frage", "discord"] },
   // Verein
   { gruppe: "verein", ziel: "versammlungen", label: "Versammlungen", detail: "Einladungen und Abstimmungen", fuer: "mitglied", to: vereinPfad("versammlungen"), worte: ["generalversammlung", "abstimmung", "abstimmen", "einladung"] },
   { gruppe: "verein", ziel: "helfen", label: "Helferdienste", detail: "Schichten bei Veranstaltungen", fuer: "mitglied", to: vereinPfad("helfen"), worte: ["helfen", "schicht", "helfer"] },

@@ -456,6 +456,7 @@ function meinBereichTarget(segments: string[], query: URLSearchParams, hash: str
     case "rechnungen":
       if (reiter === "unterlagen") return detail("MyDocuments");
       if (reiter === "gewinne") return detail("MyPrizes");
+      if (reiter === "anfragen") return detail("MyRequests");
       if (reiter === "strafen") return gruppeTarget("rechnungen", "strafen");
       return detail("MyInvoices", invoiceParams(query));
     case "verein":
