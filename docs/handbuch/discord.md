@@ -580,6 +580,10 @@ in `geschlossen-…` umbenannt (Kanal) und **nach 30 Tagen gelöscht** (einstell
 `ops_retention`). Der Verlauf bleibt in der Inbox, bis deren Aufbewahrung ihn löscht. Wer eine Anfrage
 löscht, löscht beim nächsten Lauf auch den Raum.
 
+**Für die Person:** Unter **Einstellungen → Rechnungen & Unterlagen → Anfragen** (Web und App) stehen die eigenen
+Anfragen mit Stand, Thema und dem ganzen Verlauf – auch ohne Ticket im Discord und nach dem Schließen. Ist das Ticket
+offen, führt „Im Discord öffnen“ in den Raum. Wer das Ticket übernommen hat, steht dabei; die internen Notizen des Teams sieht die Person nicht.
+
 **Spam-Schutz:** Jede Person hat höchstens **drei offene Tickets** – egal ob aus dem Kontaktformular, mit
 `/ticket` oder über „Raum öffnen“ in der Inbox. Eine vierte Anfrage landet in der Inbox ohne Raum;
 „Raum öffnen“ nennt dann den Grund und geht wieder, sobald eines der Tickets geschlossen ist. Mit `/ticket` sind außerdem

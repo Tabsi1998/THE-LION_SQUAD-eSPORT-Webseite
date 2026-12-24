@@ -58,6 +58,8 @@ const CALM = new Set([
   "TournamentList", "Tournaments", "TournamentDetail", "TournamentChat", "FastLapDetail",
   // Seit #1143: Suche, Gewinne und „Profil bearbeiten“ wie die anderen Konto-Seiten ruhig.
   "TeamChat", "DirectThread", "Notifications", "Search", "Profile", "ProfileEdit", "MyMembership", "MyInvoices", "MyPrizes",
+  // Meine Anfragen (#2252): ruhig wie die anderen Konto-Seiten.
+  "MyRequests",
   // Mein Bereich (#2059): Übersicht und eigenes Profil ruhig wie die Konto-Seiten.
   "MeinBereich", "OwnProfile",
   "MemberCard", "MemberDocuments", "MyDocuments", "MemberHelperShifts", "MemberMeetings", "Login", "Register", "GalleryViewer",

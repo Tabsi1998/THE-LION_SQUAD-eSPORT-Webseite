@@ -18,6 +18,7 @@ const MyInvoicesPage = lazyPage(() => import("../MyInvoicesPage"));
 const AccountDocumentsPage = lazyPage(() => import("../AccountDocumentsPage"));
 const MyPrizesPage = lazyPage(() => import("../MyPrizesPage"));
 const MyPenaltiesPage = lazyPage(() => import("../MyPenaltiesPage"));
+const MyRequestsPage = lazyPage(() => import("../MyRequestsPage"));
 const MemberAreaPage = lazyPage(() => import("../MemberAreaPage"));
 const MemberMeetingsPage = lazyPage(() => import("../MemberMeetingsPage"));
 const MemberHelperShiftsPage = lazyPage(() => import("../MemberHelperShiftsPage"));
@@ -107,9 +108,10 @@ const RECHNUNGEN_SEITEN = {
   unterlagen: AccountDocumentsPage,
   gewinne: MyPrizesPage,
   strafen: MyPenaltiesPage,
+  anfragen: MyRequestsPage,
 };
 
-/** Rechnungen & Unterlagen: vier Reiter, jeder eine der bisherigen Seiten. `?invoice=d-…` öffnet den Beleg wie bisher. */
+/** Rechnungen & Unterlagen: fünf Reiter (Anfragen seit #2252), jeder eine der bisherigen Seiten. `?invoice=d-…` öffnet den Beleg wie bisher. */
 export function RechnungenSeite() {
   const [params, setParams] = useSearchParams();
   const meta = gruppe("rechnungen");
@@ -128,7 +130,7 @@ export function RechnungenSeite() {
     <BereichSeite
       title={meta.label}
       docTitle={label}
-      intro="Deine Belege, persönlichen Unterlagen, Gewinne und Strafen – nur für dich."
+      intro="Deine Belege, persönlichen Unterlagen, Gewinne, Strafen und Anfragen – nur für dich."
       tabKey={tab}
       reiter={<BereichReiter items={RECHNUNGEN_REITER} active={tab} onSelect={select} label={meta.label} />}
       testId="mein-bereich-rechnungen"
