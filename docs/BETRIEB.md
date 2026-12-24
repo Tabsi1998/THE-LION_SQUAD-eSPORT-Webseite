@@ -430,6 +430,21 @@ Zuschauer sehen damit Änderungen aus jedem Prozess, und `Last-Event-ID` lässt 
   Zuschauer aus. Scheitert der Start, steht `[change-bus] Start fehlgeschlagen` im Protokoll und der Strom gilt je Prozess.
 - `/admin/system-status` zeigt unter `change_bus`, ob er läuft. `CHANGE_EVENT_BUS=0` schaltet ihn ab (Notbremse).
 
+## Discord über Prozesse (#1803)
+
+Der Discord-Bot ist nur im Leader verbunden. Kommt eine Anfrage mit Discord-Anteil in einem anderen Prozess an
+(Direktnachricht, Kanal- und Rollenlisten im Admin, Testnachricht, Ticket-Raum, „Bot neu starten“, Bot-Status), legt
+dieser Prozess den Aufruf als Auftrag in die Sammlung `discord_bot_calls` (`services/discord_relay.py`). Der Leader holt
+ihn ab, führt ihn mit seiner Verbindung aus und schreibt die Antwort zurück.
+
+- Antwortet kein Leader binnen 25 Sekunden (Rollenabgleich 120, Befehle 90), nimmt der Prozess den Auftrag zurück und
+  meldet wie bisher „Bot offline“; im Protokoll `[discord-relay] Keine Antwort vom Leader`.
+- Erledigte Aufträge löscht MongoDB nach zehn Minuten (TTL-Index), es ist nichts einzurichten.
+- Vormerkungen für Einbettungen und Brackets aus anderen Prozessen landen in `discord_refresh_marks`; der Minuten-Job
+  im Leader holt sie vor jedem Lauf ab.
+- Mit einem Prozess (Standard) oder ohne Wahl (`DISABLE_SCHEDULER=true`) ändert sich nichts. `DISCORD_RELAY=0` schaltet
+  die Weiterleitung ab (Notbremse) - dann bekommen Anfragen an anderen Prozessen wieder „Bot offline“.
+
 
 ## Mehrere Worker-Prozesse (#1803)
 
@@ -442,13 +457,13 @@ ausgelasteten Prozesses (sonst startet er ihn neu und alle seine SSE-Zuschauer r
 
 **Umschalten ist ein Betriebsschritt, kein Standard.** Vor dem ersten Einsatz in Produktion:
 
-1. Offene Punkte aus [Mehrere Worker](entwicklung/mehrere-worker.md) („Bricht“) lesen: Discord-Aufrufe aus Anfragen
-   (Direktnachrichten, Admin-Routen des Bots) erreichen nur den Prozess mit dem Bot. Ohne Lösung bleibt es bei 1 Prozess,
-   wenn der Bot im Betrieb gebraucht wird.
+1. [Mehrere Worker](entwicklung/mehrere-worker.md) lesen: was je Prozess gilt (Zwischenspeicher, Grenzen). Discord-Aufrufe
+   aus Anfragen gehen über den Leader ([Discord über Prozesse](#discord-über-prozesse-1803)).
 2. Backup, dann `BACKEND_WORKERS=2` in `.env`, `docker compose up -d tls-backend`.
 3. Prüfen: Protokoll zeigt zwei `Started server process`, **genau eine** Zeile `[leader] Dieser Prozess führt die
    Einzelläufer aus`; `/api/health/ready` ist 200; `/admin/system-status` zeigt `scheduler.leader` je nach antwortendem
-   Prozess wechselnd `true`/`false`; Live-Ansicht (Turnierbaum) in zwei Browsern aktualisiert sich.
+   Prozess wechselnd `true`/`false`; Live-Ansicht (Turnierbaum) in zwei Browsern aktualisiert sich; der Bot-Status im
+   Admin zeigt bei jedem Neuladen „verbunden“ (die Antwort kommt vom Leader).
 4. Zurück: `BACKEND_WORKERS=1` und neu starten - keine Datenänderung nötig.
 
 Speicher: Jeder Prozess hält die eigenen Zwischenspeicher, Bild- und Passwort-Pools; die
