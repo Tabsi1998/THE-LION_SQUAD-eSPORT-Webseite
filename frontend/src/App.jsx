@@ -167,6 +167,8 @@ const HelpTopicPage = lazyPage(() => import("@/pages/public/HelpTopicPage"));
 
 const DashboardPage = lazyPage(() => import("@/pages/user/DashboardPage"));
 const YearReviewPage = lazyPage(() => import("@/pages/user/YearReviewPage"));
+// Übungsmodus für Helfer (#1685): ein Übungsturnier je Konto mit Testspielern und Tour - nichts davon ist öffentlich.
+const PracticeDrillPage = lazyPage(() => import("@/pages/user/PracticeDrillPage"));
 const MessagesPage = lazyPage(() => import("@/pages/user/MessagesPage"));
 const NotificationsPage = lazyPage(() => import("@/pages/user/NotificationsPage"));
 const MatchHubPage = lazyPage(() => import("@/pages/user/MatchHubPage"));
@@ -457,6 +459,7 @@ function App() {
           {/* User */}
           <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/dein-jahr" element={<ProtectedRoute><YearReviewPage /></ProtectedRoute>} />
+          <Route path="/turniertag/uebung" element={<ProtectedRoute><PracticeDrillPage /></ProtectedRoute>} />
           {/* Vereinsshop (#1714): Kasse und eigene Bestellung - angemeldet; den Zugang je Stufe prüft der Server (404). */}
           <Route path="/shop/kasse" element={<ProtectedRoute><ShopCheckoutPage /></ProtectedRoute>} />
           <Route path="/shop/bestellung/:orderId" element={<ProtectedRoute><ShopOrderPage /></ProtectedRoute>} />
