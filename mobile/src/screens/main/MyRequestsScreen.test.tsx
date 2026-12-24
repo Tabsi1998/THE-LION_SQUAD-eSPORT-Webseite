@@ -14,7 +14,7 @@ const navigation = { navigate: jest.fn() } as never;
 const route = { key: "own-requests", name: "MyRequests" } as never;
 
 const OPEN = {
-  id: "c-1", topic_label: "Support", subject: "Login klappt nicht", message: "Hallo Team", status: "answered", created_at: "2026-12-20T10:00:00Z",
+  id: "c-1", topic_label: "Support", subject: "Anmeldung klappt nicht", message: "Hallo Team", status: "answered", created_at: "2026-12-20T10:00:00Z",
   replies: [{ text: "Schau bitte nach", at: "2026-12-20T11:00:00Z", team: true, author: "Team Support" }, { text: "Danke!", at: "2026-12-20T12:00:00Z", team: false, author: "Du" }],
   ticket: { state: "open", url: "https://discord.com/channels/1/2", claimed_by_name: "Alex", deleted_at: null },
 };

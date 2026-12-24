@@ -10,7 +10,7 @@ vi.mock("@/lib/api", () => ({ api: apiMock }));
 const { default: MyRequestsPage, roomText } = await import("./MyRequestsPage");
 
 const OPEN = {
-  id: "c-1", topic: "support", topic_label: "Support", subject: "Login klappt nicht", message: "Hallo Team", status: "answered",
+  id: "c-1", topic: "support", topic_label: "Support", subject: "Anmeldung klappt nicht", message: "Hallo Team", status: "answered",
   created_at: "2026-12-20T10:00:00Z",
   replies: [{ text: "Schau bitte nach", at: "2026-12-20T11:00:00Z", team: true, author: "Team Support" }, { text: "Danke!", at: "2026-12-20T12:00:00Z", team: false, author: "Du" }],
   ticket: { id: "t-1", state: "open", url: "https://discord.com/channels/1/2", claimed_by_name: "Alex", deleted_at: null },
@@ -28,7 +28,7 @@ beforeEach(() => {
 test("zeigt Stand, Verlauf und den Weg ins offene Ticket", async () => {
   apiMock.get.mockResolvedValue({ data: { items: [OPEN, CLOSED] } });
   renderPage();
-  expect(await screen.findByTestId("my-request-c-1")).toHaveTextContent("Login klappt nicht");
+  expect(await screen.findByTestId("my-request-c-1")).toHaveTextContent("Anmeldung klappt nicht");
   expect(apiMock.get).toHaveBeenCalledWith("/tickets/mine", expect.anything());
   expect(screen.getByTestId("my-request-status-c-1")).toHaveTextContent("Beantwortet");
   expect(screen.getByTestId("my-request-status-c-2")).toHaveTextContent("Geschlossen");
