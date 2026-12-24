@@ -276,7 +276,7 @@ describe("neue Zustände", () => {
   test("eigene Anmeldung ausgeschieden: klarer Satz statt „angemeldet“", async () => {
     serve("se6_live", {}, "LuckyLion");
     await render(<TournamentDetailScreen navigation={navigation} route={route} />);
-    expect(await screen.findByTestId("tournament-own-out")).toHaveTextContent("Du bist ausgeschieden: Disqualifiziert");
+    expect(await screen.findByTestId("tournament-own-out")).toHaveTextContent("Du bist ausgeschieden: Disqualifiziert");    expect(screen.queryByTestId("tournament-unregister")).toBeNull();
   });
 });
 
