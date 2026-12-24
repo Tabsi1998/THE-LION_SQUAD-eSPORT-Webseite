@@ -113,7 +113,9 @@ Entwurf und Drehbuch: `docs/entwicklung/loewen-rang-2755.md` (Bauregeln mit Bild
   Mit Profilbild oder Initialen kommt er aus `frontend/src/components/tls/LoewenRing.jsx` (#2753) – im Kopf
   (Benutzermenü, 28 px), in der Seitenleiste der Einstellungen (38 px) und in der Chatliste bei Direktnachrichten
   (36 px). Das eigene Level liefert `/api/auth/me` als `achievement_level: {level, prestige}`, die Chatliste je
-  Direktnachricht `level` und `prestige` – nur, wo sie auch Name und Bild zeigt.
+  Direktnachricht `level` und `prestige` – nur, wo sie auch Name und Bild zeigt. Achtung: `achievement_level` aus
+  `/api/auth/me` ist bewusst schlank und enthält **kein** `progress` – den Fortschritt liefert nur der volle
+  Level-Stand (`level_view`, z. B. öffentliches Profil oder Dashboard).
 - **Rang-Aufstieg mit Schmieden:** `frontend/src/components/tls/LoewenSchmiede.jsx` (eigener Chunk, lädt erst beim
   Rangwechsel in der Verleihung), Rechnung in `frontend/src/lib/loewenSchmiede.js`, Shader in `loewenSchmiedeGL.js`.
   Dauer 1500 ms + Rang × 182 ms. Ab Rang 4 Funken, ab 7 Stoß, ab 9 Anhalten und Strahlen, Löwenkönig Buchstabe für
