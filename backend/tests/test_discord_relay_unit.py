@@ -177,3 +177,83 @@ def test_marks_stay_in_memory_without_an_election(db, monkeypatch):
 
     assert asyncio.run(scenario()) == 0
     assert discord_embed_queue.pending() == {"events"}
+
+
+def test_an_unclaimed_call_gives_up_after_the_pickup_window_not_the_full_timeout(db, monkeypatch):
+    monkeypatch.setattr(discord_relay, "PICKUP_SECONDS", 0.1)
+
+    async def scenario():
+        _as_follower()
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        result = await discord_relay.call("sync_roles")
+        return result, loop.time() - started, await db[discord_relay.COLLECTION].count_documents({})
+
+    result, waited, left = asyncio.run(scenario())
+    assert result is discord_relay.NO_ANSWER
+    assert waited < 5, "ohne Leader nicht die volle Frist von 120 s warten"
+    assert left == 0
+
+
+def test_a_claimed_call_waits_past_the_pickup_window_for_the_answer(db, monkeypatch):
+    monkeypatch.setattr(discord_relay, "PICKUP_SECONDS", 0.05)
+
+    async def scenario():
+        _as_follower()
+
+        async def slow_leader():
+            while (row := await discord_relay.RelayServer(lambda: db, lambda: None).claim()) is None:
+                await asyncio.sleep(0.01)
+            await asyncio.sleep(0.2)
+            await db[discord_relay.COLLECTION].update_one({"_id": row["_id"]}, {"$set": {"status": "done", "result": {"ok": True}}})
+
+        worker = asyncio.create_task(slow_leader())
+        result = await discord_relay.call("send_embed", ("1", {"title": "x"}))
+        await worker
+        return result
+
+    assert asyncio.run(scenario()) == {"ok": True}
+
+
+def test_rank_refresh_in_a_follower_runs_role_sync_through_the_leader(db, monkeypatch):
+    from services import discord_rank_refresh
+
+    monkeypatch.setattr(discord_rank_refresh, "REFRESH_DELAY", 0.01)
+    synced = []
+
+    class _Leader(_LeaderBot):
+        async def sync_roles(self, *args, **kwargs):
+            synced.append(True)
+            return {"ok": True}
+
+    async def scenario():
+        _as_follower()
+        follower = discord_runtime.BotRunner()
+        monkeypatch.setattr(discord_runtime, "bot", follower)
+        server = discord_relay.RelayServer(lambda: db, lambda: _Leader())
+        server.start()
+        try:
+            discord_rank_refresh.refresh_soon()
+            for _ in range(200):
+                if synced:
+                    break
+                await asyncio.sleep(0.02)
+        finally:
+            await server.stop()
+            discord_rank_refresh._pending.clear()
+
+    asyncio.run(scenario())
+    assert synced == [True], "Rangwechsel im Prozess ohne Bot stößt den Rollenabgleich beim Leader an"
+
+
+def test_rank_refresh_without_bot_and_without_election_does_nothing(db, monkeypatch):
+    from services import discord_rank_refresh
+
+    leader.set_election(None)
+    monkeypatch.setattr(discord_runtime, "bot", discord_runtime.BotRunner())
+
+    async def scenario():
+        discord_rank_refresh.refresh_soon()
+        return set(discord_rank_refresh._pending)
+
+    assert asyncio.run(scenario()) == set()

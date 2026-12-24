@@ -437,8 +437,12 @@ Der Discord-Bot ist nur im Leader verbunden. Kommt eine Anfrage mit Discord-Ante
 dieser Prozess den Aufruf als Auftrag in die Sammlung `discord_bot_calls` (`services/discord_relay.py`). Der Leader holt
 ihn ab, führt ihn mit seiner Verbindung aus und schreibt die Antwort zurück.
 
-- Antwortet kein Leader binnen 25 Sekunden (Rollenabgleich 120, Befehle 90), nimmt der Prozess den Auftrag zurück und
-  meldet wie bisher „Bot offline“; im Protokoll `[discord-relay] Keine Antwort vom Leader`.
+- Holt kein Leader den Auftrag binnen 3 Sekunden ab (etwa beim Leader-Wechsel), nimmt der Prozess ihn zurück und meldet
+  wie bisher „Bot offline“; im Protokoll `[discord-relay] Kein Leader holt ab`.
+- Ist er abgeholt, wartet der Prozess bis zu 25 Sekunden (Rollenabgleich 120, Befehle 90) auf die Antwort; sonst
+  „Bot offline“ und `[discord-relay] Keine Antwort vom Leader`. **Achtung:** Die Nachricht kann dann trotzdem
+  rausgegangen sein – vor einem erneuten Versuch im Discord-Kanal nachsehen, sonst steht sie doppelt da.
+- Rangwechsel, Prestige oder Trennen in einem Prozess ohne Bot stoßen den Rollenabgleich ebenfalls beim Leader an.
 - Erledigte Aufträge löscht MongoDB nach zehn Minuten (TTL-Index), es ist nichts einzurichten.
 - Vormerkungen für Einbettungen und Brackets aus anderen Prozessen landen in `discord_refresh_marks`; der Minuten-Job
   im Leader holt sie vor jedem Lauf ab.

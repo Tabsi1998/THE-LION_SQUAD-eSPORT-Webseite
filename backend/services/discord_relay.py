@@ -7,9 +7,12 @@ dort ``bot_offline``. Darum legt ``BotRunner`` in so einem Prozess den Aufruf al
 Antwort zurück. Der fragende Prozess wartet darauf.
 
 - Nur Methoden aus ``RELAYED`` gehen über diesen Weg; alles andere bleibt im Prozess.
-- Antwortet kein Leader in der Frist (``timeout_for``), nimmt der fragende Prozess den Auftrag zurück und antwortet
-  selbst - ohne Verbindung also wie bisher ``bot_offline``. Hat der Leader schon angefangen, gilt seine Antwort nicht
-  mehr (die Discord-Aktion kann trotzdem passiert sein - wie bei einer abgerissenen Anfrage).
+- Holt kein Leader den Auftrag binnen ``PICKUP_SECONDS`` ab (Leader-Wechsel, Abholer nicht gestartet), nimmt der
+  fragende Prozess ihn zurück und antwortet selbst - ohne Verbindung also wie bisher ``bot_offline``. Der Abholer
+  übernimmt jeden Auftrag sofort in eine eigene Aufgabe, darum reichen wenige Sekunden.
+- Ist er abgeholt, wartet der Fragende bis zur Frist (``timeout_for``). Hat der Leader angefangen und braucht länger,
+  gilt seine Antwort nicht mehr (die Discord-Aktion kann trotzdem passiert sein - wie bei einer abgerissenen Anfrage;
+  ein erneuter Versuch kann dann doppelt posten).
 - Ohne Wahl (ein Prozess, Tests, Werkzeuge) und im Leader selbst ändert sich nichts. ``DISCORD_RELAY=0`` schaltet die
   Weiterleitung ab (Notbremse).
 - Erledigte Aufträge räumt ein TTL-Index nach ``KEEP_SECONDS`` weg.
@@ -30,6 +33,8 @@ KEEP_SECONDS = 600
 POLL_SECONDS = 0.2
 SERVE_IDLE_SECONDS = 0.25
 DEFAULT_TIMEOUT = 25.0
+# So lange darf ein Auftrag unabgeholt liegen, bevor der Fragende annimmt, dass gerade kein Leader abholt.
+PICKUP_SECONDS = 3.0
 # Lange Läufe (alle Rollen abgleichen, Befehle auf allen Servern registrieren) bekommen mehr Zeit.
 LONG_TIMEOUTS = {"sync_roles": 120.0, "sync_commands": 90.0, "apply_settings": 30.0}
 
@@ -107,15 +112,27 @@ async def call(method: str, args: tuple = (), kwargs: dict | None = None, *, db=
     except Exception as exc:  # noqa: BLE001 - ohne Auftrag antwortet der Prozess selbst
         logger.warning("[discord-relay] Auftrag nicht abgelegt method=%s type=%s", method, type(exc).__name__)
         return NO_ANSWER
-    deadline = asyncio.get_running_loop().time() + (timeout if timeout is not None else timeout_for(method))
+    clock = asyncio.get_running_loop().time
+    started = clock()
+    deadline = started + (timeout if timeout is not None else timeout_for(method))
+    pickup_deadline = min(deadline, started + PICKUP_SECONDS)
+    picked_up = False
     try:
         while True:
             await asyncio.sleep(POLL_SECONDS)
             row = await db[COLLECTION].find_one({"_id": call_id}, {"status": 1, "result": 1})
             if row and row.get("status") == "done":
                 return _decode(row.get("result"))
-            if asyncio.get_running_loop().time() >= deadline:
+            if row and row.get("status") == "running":
+                picked_up = True
+            moment = clock()
+            if moment >= deadline:
                 break
+            if not picked_up and moment >= pickup_deadline:
+                if await _withdraw(db, call_id):
+                    logger.warning("[discord-relay] Kein Leader holt ab method=%s", method)
+                    return NO_ANSWER
+                picked_up = True  # gerade noch abgeholt: auf die Antwort warten
     except asyncio.CancelledError:
         await _withdraw(db, call_id)
         raise
@@ -124,12 +141,14 @@ async def call(method: str, args: tuple = (), kwargs: dict | None = None, *, db=
     return NO_ANSWER
 
 
-async def _withdraw(db, call_id: str) -> None:
-    """Noch nicht abgeholt: zurücknehmen, damit der Leader ihn nicht später ausführt."""
+async def _withdraw(db, call_id: str) -> bool:
+    """Noch nicht abgeholt: zurücknehmen, damit der Leader ihn nicht später ausführt. ``True``, wenn zurückgenommen."""
     try:
-        await db[COLLECTION].delete_one({"_id": call_id, "status": "pending"})
+        result = await db[COLLECTION].delete_one({"_id": call_id, "status": "pending"})
     except Exception:  # noqa: BLE001
         logger.debug("[discord-relay] Auftrag ließ sich nicht zurücknehmen", exc_info=True)
+        return False
+    return bool(getattr(result, "deleted_count", 0))
 
 
 async def ask(runner, method: str, *args, **kwargs):

@@ -39,8 +39,9 @@ Stand: Dezember 2026 (nach Teil 4). Zeilen aus `backend/`.
 
 - **Discord-Aufrufe aus Anfragen**: Ein Prozess ohne Verbindung legt den Aufruf in `discord_bot_calls`, der Leader führt
   ihn aus und antwortet (alle Methoden von `BotRunner`, die die Verbindung brauchen, dazu `status`,
-  `connected_guild_ids`, `system_channel_id`, `role_id` über `discord_relay.ask` und die Ticket-Räume). Ohne Antwort in
-  der Frist meldet der Prozess wie bisher `bot_offline`. Nicht weitergereicht: `live_client` (nur Planer-Jobs und
+  `connected_guild_ids`, `system_channel_id`, `role_id` über `discord_relay.ask`, die Ticket-Räume und der
+  Rollenabgleich nach Rangwechsel aus `discord_rank_refresh.refresh_soon`). Holt kein Leader binnen `PICKUP_SECONDS`
+  (3 s) ab oder kommt keine Antwort in der Frist, meldet der Prozess wie bisher `bot_offline`. Nicht weitergereicht: `live_client` (nur Planer-Jobs und
   Interaktionen, beide im Leader).
 - **Discord-Merklisten** (`discord_embed_queue._dirty`, `discord_bracket_state._dirty`/`_revise`): In einem Prozess, der
   nicht führt, schreibt `request_refresh` die Vormerkung zusätzlich nach `discord_refresh_marks`; der Minuten-Job holt
