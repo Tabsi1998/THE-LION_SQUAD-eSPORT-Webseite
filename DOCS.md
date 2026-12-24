@@ -48,7 +48,7 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Geräte-Prüfliste](docs/entwicklung/geraete-pruefliste.md) | Was nur ein echtes Android-Handy oder iPhone zeigt |
 | [Probelauf](docs/entwicklung/probelauf.md) | Drehbuch für die Generalprobe eines Event-Abends auf dem Abnahme-Stand |
 | [PDF-Stil](docs/entwicklung/pdf-stil.md) | Ein Schema für alle PDFs der Website und die Premium-Urkunde, mit Musterseiten (#3089) |
-| [Druck-Stil](docs/entwicklung/druck-stil.md) | Entwurf: Flyer und Plakat für die Druckerei in der Ordnung der Schilder, mit Vorschau (#2781) |
+| [Druck-Stil](docs/entwicklung/druck-stil.md) | Flyer und Plakat für die Druckerei in der Ordnung der Schilder, mit Mustern (#2781) |
 | [Mediadaten-Blatt](docs/entwicklung/mediadaten.md) | Vereinszahlen für Sponsoren-Gespräche als Seite und PDF, nur Auskunft, mit Musterseiten (#1956) |
 | [Handbuch Verwaltung 3.13](docs/handbuch/admin.md) | Vereinsjahr: Rückblick für die Generalversammlung als PDF, Beamer-Ansicht und öffentliche Seite (#1959) |
 | [Bildvergleich](docs/entwicklung/bildvergleich.md) | Bilder der Hauptseiten in jedem PR mit main vergleichen, lokal nachstellen, Seiten ergänzen |

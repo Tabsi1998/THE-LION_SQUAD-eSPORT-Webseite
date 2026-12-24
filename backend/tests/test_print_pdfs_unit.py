@@ -420,3 +420,102 @@ def test_kein_kurzwort_allein_in_der_letzten_zeile():
         "Weberei Lions Cup #1", kit.FONT_BOLD, kit.pt(86), kit.pt(40), width, 3
     )
     assert lines == ["Weberei Lions Cup #1"] and size < kit.pt(86)
+
+
+# ---------- Druck-Stil (docs/entwicklung/druck-stil.md): Flyer und Plakat in der Ordnung der Schilder ----------
+
+STYLE_SHEETS = [
+    (print_layouts.event_flyer, "a6", 2.0),
+    (print_layouts.event_flyer, "a5", 2.0),
+    (print_layouts.poster, "a3", 4.0),
+    (print_layouts.poster, "a2", 4.0),
+]
+
+
+@pytest.mark.parametrize("build, fmt, edge_mm", STYLE_SHEETS)
+def test_druck_stil_kante_oben_und_wortmarke_mittig(build, fmt, edge_mm):
+    doc = pages(build(data(), fmt)[0])
+    scale = kit.Sheet(fmt, "a6" if build is print_layouts.event_flyer else "a3").scale
+    for page in doc.pages():
+        width = page.mediabox.width
+        # Türkise Kante über die ganze Breite, oben bis in den Beschnitt (3 mm + Kante).
+        edges = [
+            d["rect"]
+            for d in page.get_drawings()
+            if d.get("fill")
+            and d["fill"][2] > 0.8
+            and d["fill"][0] < 0.2
+            and d["rect"].y0 <= 0.5
+            and d["rect"].width >= width - 0.5
+        ]
+        assert edges, fmt
+        assert round(edges[0].height / mm, 1) == round(3.0 + edge_mm * scale, 1)
+        # Die Wortmarke (das letzte Bild, über dem Foto) steht mittig.
+        x0, y0, x1, _ = page.get_image_info()[-1]["bbox"]
+        assert abs((x0 + x1) / 2 - width / 2) < 1.0 and y0 > edges[0].y1
+
+
+def test_druck_stil_kicker_art_und_spiel_und_aufruf_wie_beim_aufsteller():
+    flyer = pages(print_layouts.event_flyer(data(cta="Jetzt anmelden"), "a6")[0])
+    front, back = _flat(flyer[0]), _flat(flyer[1])
+    assert "TURNIER·MARIOKART8DELUXE" in front
+    assert "SO31.01.2027·AB13:30" in front and "LIONSQUAD.AT" in front
+    assert "SCANNENUNDANMELDEN" in back and "https://" not in flyer[1].get_text()
+    poster = _flat(pages(print_layouts.poster(data(), "a3")[0])[0])
+    assert "SCANNENUNDANMELDEN" in poster and "TURNIER·MARIOKART8DELUXE" in poster
+    # Das Datum steht beim Plakat nur in den Fakten.
+    assert "SO31.01.2027" not in poster and "DATUM" in poster and "So31.01." in poster
+    # Ohne Anmeldung („Alle Infos“) verspricht der Aufruf keine; eigener Text steht in Versalien.
+    infos = _flat(pages(print_layouts.event_flyer(data(cta="Alle Infos"), "a6")[0])[1])
+    assert "SCANNENFÜRALLEINFOS" in infos and "ANMELDEN" not in infos
+    own = _flat(pages(print_layouts.poster(data(cta="Gleich dabei sein"), "a3")[0])[0])
+    assert "GLEICHDABEISEIN" in own
+
+
+@pytest.mark.parametrize("build, fmt", [(b, f) for b, f, _ in STYLE_SHEETS])
+def test_druck_stil_sponsoren_in_feldern_ohne_band_und_ohne_kasten(
+    build, fmt, monkeypatch
+):
+    """``UNTERSTÜTZT VON`` wie Aufsteller und Schilder; kein weißer Streifen, kein Kasten, keine Bergkante."""
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("gehört nicht auf Flyer und Plakat")
+
+    for name in ("footer_band", "draw_panel", "draw_mountains", "draw_mascot"):
+        monkeypatch.setattr(kit, name, forbidden)
+    doc = pages(build(data(photo=None), fmt)[0])
+    text = "".join(_flat(page) for page in doc.pages())
+    assert "UNTERSTÜTZTVON" in text and "SponsorEins" in text and "PartnerZwei" in text
+    assert "MITUNTERSTÜTZUNG" not in text
+    without = pages(build(data(sponsors=[]), fmt)[0])
+    last = _flat(without[without.page_count - 1])
+    assert "UNTERSTÜTZTVON" not in last
+    assert f"{CLUB_NAME}·LIONSQUAD.AT".replace(" ", "") in last
+
+
+def test_flyer_programm_hoechstens_acht_zeilen_rest_online():
+    program = [(f"{10 + i}:00", f"Punkt {i}") for i in range(11)]
+    back = _flat(pages(print_layouts.event_flyer(data(program=program), "a6")[0])[1])
+    assert "PROGRAMM" in back and "Punkt0" in back
+    assert "Punkt10" not in back and "weitere–allesonline" in back
+    # Ohne Programm entfällt die Überschrift, der QR-Block bleibt.
+    empty = _flat(pages(print_layouts.event_flyer(data(program=[]), "a6")[0])[1])
+    assert "PROGRAMM" not in empty and "SCANNENUNDANMELDEN" in empty
+
+
+@pytest.mark.parametrize("build, fmt", [(b, f) for b, f, _ in STYLE_SHEETS])
+def test_druck_stil_text_bleibt_im_sicherheitsabstand(build, fmt):
+    long = data(
+        title="Ein sehr langer Turniername " * 8,
+        message="Viel zu viel Text für eine Kernbotschaft " * 8,
+        place_line="Ein Ort mit einem wirklich sehr langen Namen " * 4,
+    )
+    sheet = kit.Sheet(fmt, "a6" if build is print_layouts.event_flyer else "a3")
+    safe = 5.0 if min(sheet.trim) < 150 else 10.0
+    for page in pages(build(long, fmt)[0]).pages():
+        trim = page.trimbox
+        for span in _spans(page):
+            x0, y0, x1, y1 = span["bbox"]
+            assert x0 >= trim.x0 + safe * mm - 1.5, span["text"]
+            assert x1 <= trim.x1 - safe * mm + 1.5, span["text"]
+            assert y1 <= trim.y1 - safe * mm + 1.5, span["text"]

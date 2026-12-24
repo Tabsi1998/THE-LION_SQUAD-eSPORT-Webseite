@@ -271,5 +271,5 @@ Daten der Urkunde (Stand Umsetzung, `pdf_certificates` in `backend/pdf_service.p
   Dolibarr-Vorlage. Pflichtangaben bleiben unberührt.
 - **Sponsoring-Angebot** ist ein hochgeladenes PDF (`sponsoring_routes.py`).
 - **Druck-Baukasten** (`services/print_kit.py`, Flyer und Plakate für die Druckerei) hat eigene CMYK-Regeln und den
-  dunklen Auftritt. Gleiche Schriften und gleiches Türkis. Wie Flyer und Plakat die Ordnung der Schilder übernehmen,
-  steht im Entwurf [Druck-Stil](druck-stil.md).
+  dunklen Auftritt. Gleiche Schriften und gleiches Türkis. Flyer und Plakat haben die Ordnung der Schilder, die Werte
+  stehen in [Druck-Stil](druck-stil.md).
