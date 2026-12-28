@@ -151,8 +151,11 @@ async def _view(db, tournament: dict, station: dict, match: dict | None, me: dic
 
 
 def _may_start(station: dict, match: dict) -> bool:
-    """Dieselben Regeln wie „Starten“ der Leitung (``_check_open`` und ``_check_station``) - verletzt, bleibt es beim
-    Aufruf. So startet zum Beispiel kein Spiel, in dem nach dem Aufruf ein Platz wieder frei geworden ist."""
+    """Die Spiel- und Stationsregeln von „Starten“ der Leitung (``_check_open`` und ``_check_station``) - verletzt,
+    bleibt es beim Aufruf. So startet zum Beispiel kein Spiel, in dem nach dem Aufruf ein Platz wieder frei geworden
+    ist. Die übrigen Prüfungen von „Starten“ sind hier schon erfüllt: Vor Ort gilt, weil nur ein Vor-Ort-Spiel
+    aufgerufen werden kann und ``station_checkin.enabled`` nur vor Ort an ist; eine andere Station kann das Spiel
+    nicht halten (``_held_elsewhere``), weil der Scan nur das Spiel zählt, das genau diese Station hält."""
     try:
         _check_open(match)
         _check_station(station, match)
