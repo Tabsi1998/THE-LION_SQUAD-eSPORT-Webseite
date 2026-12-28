@@ -119,7 +119,7 @@ Der Turnierkern kann Solo (`team_mode="solo"`). `match_audience.roster_ids` kenn
 | S9 | `backend/services/league_successor.py`, `league_start_rights.py` (F.2, F.2a) | *gebaut* (#1629 P4, [LIGA.md](../LIGA.md) 12 „S.4“): ein Schlüssel je Teilnehmer (Co-Team oder `user:<id>`) für Übernahme, Zonen, Relegation, Startrechte, Nachrücken, Neuberechnen und „Aufstieg bestätigt“; Nachrichten per Du an die Person, Zusage und Abmelden unter Teams („Als Spieler“) und auf der Ligaseite | – | Erledigt |
 | S10 | `backend/services/league_final.py` (`_people`), `league_history.for_player` | *geprüft* (#1629 P4): Der Endstand trägt je Einzel-Anmeldung `player_ids`, die Season-Historie im Profil zeigt Solo-Seasons wie Co-Team-Seasons (Test) | – | Erledigt |
 | S11 | `backend/services/league_service.py` (`new_season_settings`, `default_list_minimum`) | *gebaut* (#1629 P1/P3): Solo-Seasons starten mit 1 gegen 1, Liste und Check-in fest 1. Für alle Ligen: Mindestzahl der Liste und Mindestkader nie über der Teamgröße (`min(3, team_size)`), bei 4 gegen 4 wie vorher 3. `games.default_team_size` belegt die Teamgröße nicht vor (Nr. 295) | – | Erledigt |
-| S12 | Texte: „Co-Team“ an 231 Stellen in 50 Web-Dateien, 56 Dateien in `backend/services` und `backend/routes` | *teilweise gebaut* (#1629 P4, [LIGA.md](../LIGA.md) 12 „S.4“): Begriffsprofil `leagueTerms` (Web) bzw. `league_participants.terms` (Server); umgestellt sind Ligaseite, Folge-Season, Startrechte, Eingang, Liga N, Staffel-Seite, Leitstand, Platzprüfung, Regelwerk-Baustein Check-in. **Noch fest** (in der Solo-Liga heute nicht erreichbar, weil der Spielbetrieb gesperrt ist): Matchseite (`MatchPage.jsx`), Tabelle/Endstand-Reiter „Abschluss“ (`SeasonCloseTab.jsx`), Strafen (`SeasonSanctionsTab.jsx`, `league_sanctions.py`), Erinnerungen und Spiel-Nachrichten (`league_reminders.py`, `match_audience.py`), Gesamtwertung (`LeagueSeasonOverallPage.jsx`), Belohnungen (`leagueRewards.js`), Rundmail-Kreise im Leitstand („Captains und Vertreter“), App (A9) | M | Rest mit dem Spielbetrieb für Solo |
+| S12 | Texte: „Co-Team“ an 231 Stellen in 50 Web-Dateien, 56 Dateien in `backend/services` und `backend/routes` | *gebaut* (#1629 P4, #2815, [LIGA.md](../LIGA.md) 12 „S.4“ und „S.5“): Begriffsprofil `leagueTerms` (Web) bzw. `league_participants.terms` (Server) auf Ligaseite, Folge-Season, Startrechte, Eingang, Liga N, Staffel-Seite, Leitstand samt Rundmail-Kreisen, Platzprüfung, Regelwerk, Matchseite, Abschluss, Strafen, Erinnerungen und Spiel-Nachrichten, Gesamtwertung, Belohnungen. Offen nur die App (A9) | – | Erledigt bis auf A9 |
 
 **Annahme „nur Co-Team“:** Ein Hauptteam ohne Co-Team kommt nicht in eine Liga. Das gilt für Zuteilen, Antrag und
 Übernahme. Für Team-Ligen ist das gewollt (#1627). Für Solo ist es die Haupthürde.
@@ -248,7 +248,8 @@ Hürden:
 1. **S5 + S6 Teilnehmerart an Liga und Staffel** (M).
 2. **S7 Antrag ohne Co-Team** (L).
 3. **S8 Kader und Berechtigung je Person** (M–L) - gebaut mit #1629 P3 ([LIGA.md](../LIGA.md) 12 „S.3“).
-4. **S11 Vorgaben für 1v1** (S) - gebaut mit #1629 P1/P3 - und **S12 Begriffe** (M) - Profil und Hauptflächen mit #1629 P4, Rest mit dem Spielbetrieb.
+4. **S11 Vorgaben für 1v1** (S) - gebaut mit #1629 P1/P3 - und **S12 Begriffe** (M) - Profil und Hauptflächen mit #1629 P4, Rest mit dem
+   Spielbetrieb (#2815, [LIGA.md](../LIGA.md) 12 „S.5“).
 5. **S9 Folge-Season für Solo** (M) - gebaut mit #1629 P4 ([LIGA.md](../LIGA.md) 12 „S.4“).
 6. **App:** A4, A9 in G.2.
 

@@ -266,22 +266,29 @@ export function presetChangeLine(change, modes) {
 
 // ---------------------------------------------------------------- Matchseite
 
+// Ohne Profil sprechen die Sätze das Team an („ihr“) - wie vor #2815. In der Solo-Liga (`leagueTerms`) die Person per Du.
+const TEAM_SAY = (team) => team;
+
 /** Der Satz im Stand „bereit zum Veto?“: wer schon bereit ist und was die eigene Seite jetzt tut. */
-export function readyText(start) {
+export function readyText(start, terms = null) {
+  const say = terms?.say || TEAM_SAY;
   const other = (start?.sides || []).find((side) => !side.own)?.name || "die Gegenseite";
   // Beide bereit und trotzdem kein Veto: Das Veto beginnt gleich von selbst - bis dahin kann jede Seite zurücknehmen.
   if ((start?.sides || []).length > 1 && start.sides.every((side) => side.ready)) return "Beide Seiten sind bereit – das Veto beginnt gleich.";
-  if (start?.own_ready) return "Ihr seid bereit – wartet auf die Gegenseite.";
-  if (start?.can_ready && start.other_ready) return `${other} ist bereit – tippt auf „Bereit zum Veto“, dann beginnt es sofort.`;
-  if (start?.can_ready) return "Tippt auf „Bereit zum Veto“, sobald ihr so weit seid. Das Veto beginnt, wenn beide Seiten bereit sind.";
+  if (start?.own_ready) return say("Ihr seid bereit – wartet auf die Gegenseite.", "Du bist bereit – warte auf die Gegenseite.");
+  if (start?.can_ready && start.other_ready) return say(`${other} ist bereit – tippt auf „Bereit zum Veto“, dann beginnt es sofort.`,
+    `${other} ist bereit – tipp auf „Bereit zum Veto“, dann beginnt es sofort.`);
+  if (start?.can_ready) return say("Tippt auf „Bereit zum Veto“, sobald ihr so weit seid. Das Veto beginnt, wenn beide Seiten bereit sind.",
+    "Tipp auf „Bereit zum Veto“, sobald du so weit bist. Das Veto beginnt, wenn beide Seiten bereit sind.");
   const ready = (start?.sides || []).filter((side) => side.ready).map((side) => side.name);
   return ready.length ? `${ready.join(" und ")} ist bereit. Das Veto beginnt, sobald beide Seiten „Bereit zum Veto“ getippt haben.`
     : "Das Veto beginnt, sobald beide Seiten „Bereit zum Veto“ getippt haben.";
 }
 
 /** Der eine Satz unter der Überschrift des Veto-Blocks. */
-export function vetoText(block) {
+export function vetoText(block, terms = null) {
   if (!block) return "";
+  const say = terms?.say || TEAM_SAY;
   const current = block.current;
   const name = current?.name || "die Gegenseite";
   switch (block.status) {
@@ -290,13 +297,16 @@ export function vetoText(block) {
       if (block.blocked?.text) return block.blocked.text;
       // Nachgetragen: Das Veto beginnt nicht von selbst, sondern wenn beide Seiten „Bereit zum Veto“ getippt haben - vorher läuft
       // keine Zeit. Der Satz sagt jeder Seite, wer schon bereit ist und was sie jetzt tut.
-      if (block.start) return readyText(block.start);
+      if (block.start) return readyText(block.start, terms);
       return "Sobald beide Seiten eingecheckt sind, beginnt das Map-Veto – danach startet Map 1.";
     case "running":
       if (!current) return "Das Veto läuft.";
       if (current.kind === "decider") return `Die übrige Map wird Map ${current.position} – das setzt das System.`;
       if (current.kind === "preset") return `Die Vorgabe der Woche wird Map ${current.position} – das setzt das System.`;
-      if (block.own_turn) return `Ihr seid am Zug: ${current.kind === "ban" ? "sperrt eine Map" : `wählt Map ${current.position}`} (${current.mode_label}). Nach ${block.step_seconds} Sekunden wählt das System.`;
+      if (block.own_turn) {
+        return say(`Ihr seid am Zug: ${current.kind === "ban" ? "sperrt eine Map" : `wählt Map ${current.position}`} (${current.mode_label}). Nach ${block.step_seconds} Sekunden wählt das System.`,
+          `Du bist am Zug: ${current.kind === "ban" ? "sperr eine Map" : `wähl Map ${current.position}`} (${current.mode_label}). Nach ${block.step_seconds} Sekunden wählt das System.`);
+      }
       return `${name} ist am Zug: ${current.kind === "ban" ? "sperrt eine Map" : `wählt Map ${current.position}`} (${current.mode_label}).`;
     case "paused":
       return `Die Liga-Leitung hat das Veto angehalten${block.paused?.reason ? ` – ${block.paused.reason}` : ""}. Es geht weiter, sobald sie es fortsetzt.`;

@@ -16,7 +16,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from models import new_id, now_utc
-from services import checkin_rules
+from services import checkin_rules, league_participants
 from services.league_scope import is_league_staffel
 from services.matchday_schedule import (
     MatchdayScheduleError,
@@ -64,6 +64,9 @@ FIXED_DETAIL = "Der Termin steht fest – für einen anderen Termin bitte eine V
 NO_RULES_DETAIL = "Hier gibt es keine Verschiebung – Termine laufen über Terminvorschläge."
 NOT_A_SIDE_DETAIL = ("Eine Verschiebung beantragen Captain oder Vertreter einer Seite. Die Liga-Leitung legt den Termin direkt "
                      "fest.")
+NOT_A_SIDE_SOLO = "Eine Verschiebung beantragen die beiden Spieler selbst. Die Liga-Leitung legt den Termin direkt fest."
+DECIDE_NOT_A_SIDE = "Über eine Verschiebung entscheiden Captain oder Vertreter der Seiten."
+DECIDE_NOT_A_SIDE_SOLO = "Über eine Verschiebung entscheiden die beiden Spieler selbst."
 CHANGED_DETAIL = "Gerade hat sich am Termin etwas geändert – bitte die Seite neu laden."
 WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
@@ -218,7 +221,7 @@ def request_refusal(match: dict, rules: dict, now: datetime) -> str | None:
     if pending_request(match):
         return "Es ist schon eine Verschiebung offen – erst muss darüber entschieden werden."
     if int(rules["reschedule_max"]) == 0:
-        return f"In dieser Season verschieben die Teams nicht selbst. {LEAD_HINT}"
+        return f"In dieser Season wird nicht selbst verschoben. {LEAD_HINT}"
     if remaining(match, rules) <= 0:
         times = int(rules["reschedule_max"])
         return f"Dieses Spiel wurde schon {'einmal' if times == 1 else f'{times}-mal'} verschoben. {LEAD_HINT}"
@@ -386,7 +389,7 @@ async def request_reschedule(db, match: dict, tournament: dict | None, acting_re
     if not rules:
         raise ScheduleProblem(NO_RULES_DETAIL)
     if not acting_reg:
-        raise ScheduleProblem(NOT_A_SIDE_DETAIL, 403)
+        raise ScheduleProblem(NOT_A_SIDE_SOLO if league_participants.is_solo_staffel(tournament) else NOT_A_SIDE_DETAIL, 403)
     text = _clean_reason(reason)
     now = now or now_utc()
     new_at = _moment(scheduled_at)
@@ -449,7 +452,7 @@ async def decide_reschedule(db, match: dict, tournament: dict | None, acting_reg
     if not request:
         raise ScheduleProblem("Diese Verschiebung gibt es nicht.", 404)
     if not acting_reg:
-        raise ScheduleProblem("Über eine Verschiebung entscheiden Captain oder Vertreter der Seiten.", 403)
+        raise ScheduleProblem(DECIDE_NOT_A_SIDE_SOLO if league_participants.is_solo_staffel(tournament) else DECIDE_NOT_A_SIDE, 403)
     own = request.get("requested_registration_id") == acting_reg.get("id")
     if action == "withdraw" and not own:
         raise ScheduleProblem("Zurückziehen kann nur die Seite, die beantragt hat.", 403)

@@ -14,6 +14,15 @@ export const AUDIENCES = [
   { key: "captains", label: "Captains und Vertreter", hint: "Vorgabe. Ohne Captain und Vertreter die Leitung des Hauptteams." },
   { key: "players", label: "Alle Spieler", hint: "Jedes Mitglied der Co-Teams und die Leitung der Hauptteams." },
 ];
+// Solo-Liga (#2815): Es gibt keine Captains - die Nachricht geht an jeden Spieler der gewählten Staffeln.
+export const SOLO_AUDIENCES = [
+  { key: "players", label: "Alle Spieler", hint: "Jede Person, die in den gewählten Staffeln spielt." },
+];
+
+/** Die Empfängerkreise je Teilnehmerart. */
+export function audiencesFor(solo = false) {
+  return solo ? SOLO_AUDIENCES : AUDIENCES;
+}
 
 /** Die Gruppen nach Filter: ``mine`` nur, was die Person selbst erledigen kann. */
 export function filterGroups(groups = [], filter = "all") {

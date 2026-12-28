@@ -38,7 +38,8 @@ function Steps({ current }) {
   );
 }
 
-function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, separated, help, initialCategory }) {
+function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, separated, help, initialCategory, terms }) {
+  const say = terms?.say || ((team) => team);
   const [form, setForm] = useState({ reasonKey: initialCategory || "", text: "", notified: null, scores: {}, incidentId: "" });
   const [error, setError] = useState("");
   // Jede Eingabe nimmt die letzte Fehlermeldung weg - sie gilt für den Stand beim Absenden, nicht für den korrigierten.
@@ -69,7 +70,7 @@ function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, 
 
   const submit = async (event) => {
     event.preventDefault();
-    const built = procedurePayload(form, guide, sides.map((side) => side.id));
+    const built = procedurePayload(form, guide, sides.map((side) => side.id), terms);
     if (built.error) return setError(built.error);
     setError("");
     await onSubmit(built.payload);
@@ -100,7 +101,7 @@ function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, 
           <div key={reason.key} className="tls-stagger space-y-3" data-testid="procedure-details">
             {sides.length === 2 ? (
               <fieldset className="space-y-1.5" data-testid="procedure-claimed">
-                <legend className="tls-type-small text-white/75">{isResult ? "Welches Ergebnis stimmt aus eurer Sicht?" : "Abweichendes Ergebnis (nur, wenn es um das Ergebnis geht)"}</legend>
+                <legend className="tls-type-small text-white/75">{isResult ? say("Welches Ergebnis stimmt aus eurer Sicht?", "Welches Ergebnis stimmt aus deiner Sicht?") : "Abweichendes Ergebnis (nur, wenn es um das Ergebnis geht)"}</legend>
                 <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
                   {sides.map((side, index) => (
                     <label key={side.id} className={`block min-w-0 ${index === 1 ? "order-3" : ""}`}>
@@ -116,7 +117,7 @@ function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, 
             ) : null}
             {reason.ask_notified ? (
               <fieldset className="space-y-1.5" data-testid="procedure-notified">
-                <legend className="tls-type-small text-white/75">Habt ihr die Gegenseite sofort darauf hingewiesen?</legend>
+                <legend className="tls-type-small text-white/75">{say("Habt ihr die Gegenseite sofort darauf hingewiesen?", "Hast du die Gegenseite sofort darauf hingewiesen?")}</legend>
                 <div className="flex gap-2" role="group">
                   {[[true, "Ja"], [false, "Nein"]].map(([value, label]) => (
                     <button key={label} type="button" aria-pressed={form.notified === value} onClick={() => set("notified", value)}
@@ -156,7 +157,7 @@ function GuidedForm({ matchId, guide, sides, busy, onSubmit, createdId, onDone, 
 }
 
 export function ProblemReportForm({ matchId, until = null, busy = false, initialCategory = "", onSubmit, separated = false, help = null,
-  guide = null, sides = [], createdId = null, onDone = null }) {
+  guide = null, sides = [], createdId = null, onDone = null, terms = null }) {
   const [category, setCategory] = useState(initialCategory);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState(null);
@@ -165,7 +166,7 @@ export function ProblemReportForm({ matchId, until = null, busy = false, initial
   useEffect(() => { if (initialCategory) setCategory(initialCategory); }, [initialCategory]);
 
   if (guide) {
-    return <GuidedForm matchId={matchId} guide={guide} sides={sides} busy={busy} onSubmit={onSubmit} createdId={createdId} onDone={onDone}
+    return <GuidedForm matchId={matchId} guide={guide} sides={sides} terms={terms} busy={busy} onSubmit={onSubmit} createdId={createdId} onDone={onDone}
       separated={separated} help={help} initialCategory={initialCategory} />;
   }
 

@@ -12,6 +12,7 @@ import { StaffelRewards } from "@/components/tls/rewards/StaffelRewards";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { cellText, pointsWord, rulesLine, seasonColumns, stateLine, tiebreakLine } from "@/lib/leagueOverall";
 import { formatWhen } from "@/lib/datetime";
+import { isSoloLeague } from "@/lib/leagueParticipants";
 import "@/components/tls/league/public/overall.css";
 
 
@@ -84,10 +85,11 @@ function Row({ row, index, columns, kind, leader, testId }) {
   );
 }
 
-function StandingTable({ block, kind, columns, testId }) {
+function StandingTable({ block, kind, columns, testId, solo = false }) {
   const rows = kind === "teams" ? block.teams : block.players;
   const leaderPlace = rows.filter((row) => row.place === 1).length === 1 ? 1 : null;
-  const label = `${kind === "teams" ? "Co-Teams" : "Spieler"} · ${block.label}`;
+  // Solo-Liga (#2815): Die Wertung je Teilnehmer ist die Wertung je Person - beide heißen „Spieler“.
+  const label = `${kind === "teams" && !solo ? "Co-Teams" : "Spieler"} · ${block.label}`;
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
     <div role="region" aria-label={label} tabIndex={0} className="tls-swipe mt-4 rounded-md border border-white/10 bg-[var(--tls-surface-1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
@@ -95,7 +97,7 @@ function StandingTable({ block, kind, columns, testId }) {
         <thead>
           <tr>
             <th scope="col" className="pl-3 text-left sm:pl-4">#</th>
-            <th scope="col" className="text-left">{kind === "teams" ? "Co-Team" : "Spieler"}</th>
+            <th scope="col" className="text-left">{kind === "teams" && !solo ? "Co-Team" : "Spieler"}</th>
             {columns.map((column) => <th key={column.id} scope="col" className="hidden text-right sm:table-cell">{column.name}</th>)}
             <th scope="col" className="pr-1 text-right sm:pr-4">Summe</th>
             <th scope="col" className="sm:hidden"><span className="sr-only">Details</span></th>
@@ -113,7 +115,7 @@ function StandingTable({ block, kind, columns, testId }) {
   );
 }
 
-function Level({ block, data, leagueSlug, seasonSlug }) {
+function Level({ block, data, leagueSlug, seasonSlug, solo = false }) {
   const [kind, setKind] = useState("teams");
   const columns = seasonColumns(data.seasons, block.season_ids);
   const leader = block.teams.filter((row) => row.place === 1);
@@ -133,13 +135,16 @@ function Level({ block, data, leagueSlug, seasonSlug }) {
             {stateLine(block, (value) => formatWhen(value, { time: false }))}
           </p>
         </div>
-        <div className="tls-overall-tabs" role="group" aria-label="Wertung">
-          {[["teams", "Co-Teams"], ["players", "Spieler"]].map(([key, text]) => (
-            <button key={key} type="button" className="tls-overall-tab" aria-pressed={kind === key} onClick={() => setKind(key)} data-testid={`${testId}-${key}`}>
-              {text}
-            </button>
-          ))}
-        </div>
+        {/* Solo-Liga (#2815): eine Wertung je Person - keine Wahl zwischen Co-Teams und Spielern. */}
+        {solo ? null : (
+          <div className="tls-overall-tabs" role="group" aria-label="Wertung">
+            {[["teams", "Co-Teams"], ["players", "Spieler"]].map(([key, text]) => (
+              <button key={key} type="button" className="tls-overall-tab" aria-pressed={kind === key} onClick={() => setKind(key)} data-testid={`${testId}-${key}`}>
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {/* Gesamtsieger nur, wenn die Person die ganze Fassung sieht - sonst ist Platz 1 nicht der echte Sieger. */}
       {block.closed && block.complete && leader.length === 1 ? (
@@ -147,7 +152,7 @@ function Level({ block, data, leagueSlug, seasonSlug }) {
           <Crown className="h-4 w-4 shrink-0" aria-hidden="true" /> Gesamtsieger <span className="min-w-0 text-white [overflow-wrap:anywhere] hyphens-auto">{leader[0].name}</span>
         </p>
       ) : null}
-      <StandingTable block={block} kind={kind} columns={columns} testId={`${testId}-${kind}-table`} />
+      <StandingTable block={block} kind={kind} columns={columns} testId={`${testId}-${kind}-table`} solo={solo} />
       <ul className="tls-overall-legend mt-2" aria-label="Zeichen der Tabelle">
         <li className="inline-flex items-center gap-1"><Crown className="h-3 w-3 text-[var(--tls-honor)]" aria-hidden="true" /> Staffelsieg (mit Zusatzpunkten)</li>
         <li><span className="text-quiet line-through">3</span> Streichergebnis</li>
@@ -210,7 +215,7 @@ function Overall({ data }) {
           ))}
         </div>
       ) : null}
-      {active ? <Level key={active.level} block={active} data={view} leagueSlug={leagueSlug} seasonSlug={seasonSlug} />
+      {active ? <Level key={active.level} block={active} data={view} leagueSlug={leagueSlug} seasonSlug={seasonSlug} solo={isSoloLeague(data.league)} />
         : <p className="mt-8 tls-type-body text-white/60" data-testid="overall-empty">Noch keine abgeschlossene Season – die Gesamtwertung beginnt mit dem ersten Endstand.</p>}
     </div>
   );

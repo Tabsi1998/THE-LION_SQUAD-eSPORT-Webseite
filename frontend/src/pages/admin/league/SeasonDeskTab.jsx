@@ -195,7 +195,7 @@ function StaffelFilter({ label, hidden, onClear }) {
   );
 }
 
-export function SeasonDeskTab({ seasonId, divisions = [] }) {
+export function SeasonDeskTab({ seasonId, divisions = [], solo = false }) {
   const [state, setState] = useState({ status: "loading", data: null });
   const [filter, setFilter] = useState("all");
   const [sheet, setSheet] = useState(false);
@@ -311,7 +311,7 @@ export function SeasonDeskTab({ seasonId, divisions = [] }) {
         title={staffelId ? `Protokoll · ${staffelLabel}` : "Protokoll der Season"} /> : null}
 
       {sheet ? (
-        <SeasonBroadcastSheet seasonId={seasonId} divisions={divisions} onClose={() => setSheet(false)}
+        <SeasonBroadcastSheet seasonId={seasonId} divisions={divisions} solo={solo} onClose={() => setSheet(false)}
           onSent={() => { setSheet(false); setVersion((value) => value + 1); }} />
       ) : null}
     </div>

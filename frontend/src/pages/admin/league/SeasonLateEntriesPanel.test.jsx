@@ -118,3 +118,16 @@ test("Hinweise der Vorschau stehen da (verschobenes Spiel, anfechtbare Disqualif
   fireEvent.click(await screen.findByTestId("late-entry-open-r9"));
   expect(await screen.findByTestId("late-entry-notes")).toHaveTextContent("ist in Woche 3 verschoben");
 });
+
+test("Solo-Liga (#2815): Nachmeldungen von Spielern mit Spieler-Wörtern, Team-Liga unverändert", async () => {
+  const { leagueTerms } = await import("@/lib/leagueParticipants");
+  expect(lateEntryLine({ state: "done", created: 1, missing: 2 }, leagueTerms("solo"))).toBe("1 Spiel nachgetragen · gegen 2 Spieler kein Spiel mehr möglich");
+  expect(lateEntryLine({ state: "done", created: 1, missing: 1 })).toBe("1 Spiel nachgetragen · gegen 1 Team kein Spiel mehr möglich");
+  route([{ ...ITEM, name: "Duellant Spaet" }]);
+  render(<SeasonLateEntriesPanel seasonId="s1" version="v1" solo />);
+  expect(await screen.findByTestId("season-late-entries")).toHaveTextContent("Spieler, die nach dem Start in eine Staffel kamen");
+  fireEvent.click(screen.getByTestId("late-entry-open-r9"));
+  const intro = await screen.findByTestId("late-entry-intro");
+  expect(intro).toHaveTextContent("Der Spieler spielt nur in Wochen, die noch nicht begonnen haben – gegen jeden Gegner höchstens einmal");
+  expect(intro).not.toHaveTextContent("Team");
+});

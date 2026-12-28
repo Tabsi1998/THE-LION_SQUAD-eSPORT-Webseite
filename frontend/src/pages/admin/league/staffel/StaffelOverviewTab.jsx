@@ -19,7 +19,7 @@ import { staffelBeforeStart, staffelLabel } from "@/pages/admin/tournament/Staff
 import { primaryTournamentAction } from "@/pages/admin/tournament/shared";
 import { FeedbackReport } from "@/pages/admin/feedback/FeedbackReport";
 import { PauseUntilControl } from "@/pages/admin/tournament/TvTournamentPanel";
-import { SOLO_OPERATIONS_FOLLOW, isSoloStaffel } from "@/lib/leagueParticipants";
+import { isSoloStaffel } from "@/lib/leagueParticipants";
 import { ACTIVE_STAFFEL_REGISTRATION, STAFFEL_RUNNING_STATUSES, STAFFEL_STATUS_WORDS, staffelStandText } from "./staffelPage";
 import { StaffelRestoreSheet } from "./StaffelRestoreSheet";
 
@@ -115,8 +115,8 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
   const manage = Boolean(tournament.can_edit_staffel);
   const before = staffelBeforeStart(tournament);
   const primary = primaryTournamentAction(tournament.status, tournament);
-  // Solo-Liga (#1629, P1): Der Spielbetrieb für Spieler folgt - „Liga starten“ steht da, ist aber gesperrt und sagt warum.
-  const soloWaits = before && isSoloStaffel(tournament);
+  // Solo-Liga (#2815): „Liga starten“ wie beim Co-Team - nur die Nachmeldung gibt es für Spieler noch nicht.
+  const solo = isSoloStaffel(tournament);
   // Review #2766 (N1): Solange ein Zurücknehmen offen ist, kein neuer Weg zum Absagen - erst fortsetzen.
   const pending = Boolean(tournament.staffel_restore?.pending);
   const running = pending ? STAFFEL_RUNNING_STATUSES.filter((value) => value !== "cancelled") : STAFFEL_RUNNING_STATUSES;
@@ -134,18 +134,18 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
         <div className="mt-3 space-y-3">
           <RestoreControl tournament={tournament} onReload={onReload} />
           {primary ? (
-            <button ref={primaryRef} type="button" onClick={() => onStatus(primary.status)} data-testid="staffel-primary-action" disabled={soloWaits}
-              aria-describedby={soloWaits ? "staffel-solo-follows" : undefined} className={`tls-btn tls-btn--primary ${ACTION} disabled:opacity-50`}>
+            <button ref={primaryRef} type="button" onClick={() => onStatus(primary.status)} data-testid="staffel-primary-action"
+              className={`tls-btn tls-btn--primary ${ACTION} disabled:opacity-50`}>
               <Zap className="h-4 w-4" aria-hidden="true" /> {primary.label}
             </button>
           ) : null}
           {before ? (
             <>
-              {soloWaits ? (
-                <p id="staffel-solo-follows" className="tls-type-small text-white/70" data-testid="staffel-solo-follows">{SOLO_OPERATIONS_FOLLOW}</p>
-              ) : (
-                <p className="tls-type-small text-white/60" data-testid="staffel-start-note">Macht den Spielplan fest und schaltet die Staffel live. Danach kommen Teams nur noch als Nachmeldung dazu.</p>
-              )}
+              <p className="tls-type-small text-white/60" data-testid="staffel-start-note">
+                {solo
+                  ? "Macht den Spielplan fest und schaltet die Staffel live. Danach kommen Spieler nur noch als Nachmeldung dazu."
+                  : "Macht den Spielplan fest und schaltet die Staffel live. Danach kommen Teams nur noch als Nachmeldung dazu."}
+              </p>
               {/* Vor dem Start kein Auswahlfeld: starten oder absagen. */}
               {pending ? null : (
                 <button type="button" onClick={() => onStatus("cancelled")} data-testid="staffel-cancel" className={`tls-type-small tls-btn tls-btn--quiet ${ACTION} `}>

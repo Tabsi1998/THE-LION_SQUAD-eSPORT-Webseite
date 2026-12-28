@@ -10,7 +10,8 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormSection } from "@/components/tls/AdminForm";
 import { TextAreaField } from "@/components/tls/FormFields";
 import { StatusChip } from "@/components/tls/StatusChip";
-import { ConflictReasonField, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
+import { ConflictReasonField, OWN_SIDE_SOLO, OWN_TEAM, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
+import { leagueTerms } from "@/lib/leagueParticipants";
 import { StandingsTable, ZoneLegend, standingKey } from "@/components/tls/tournament/StandingsTable";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { SeasonTvFinaleControl } from "./SeasonTvFinaleControl";
@@ -30,11 +31,11 @@ function errorOf(failure, fallback) {
   return formatApiError(failure.response?.data?.detail) || fallback;
 }
 
-function Table({ rows, rules, championId, label }) {
+function Table({ rows, rules, championId, label, terms }) {
   const leader = championId ? rows.find((item) => item.registration_id === championId) : null;
   return (
     <div className="tls-close-table">
-      <StandingsTable rows={rows} kind="team_league" label={label} mineLabel="Dein Team" championKey={leader ? standingKey(leader) : null}
+      <StandingsTable rows={rows} kind="team_league" label={label} mineLabel={terms.say("Dein Team", "Du")} championKey={leader ? standingKey(leader) : null}
         hideDraws={hidesDraws(rules, rows)} mapPoints={byMaps(rules)} />
       <ZoneLegend rows={rows} />
     </div>
@@ -52,9 +53,9 @@ const TIE_BLOCKERS = {
 const TIE_TEST_ID = { zone: "close-decide-zone", playoff: "close-decide-playoff" };
 
 /** Der Endstand einer Playoff- bzw. Relegations-Staffel (#2404): Plätze aus dem Baum bzw. Paarungen mit Ergebnis - keine Tabelle. */
-function Placements({ row, label }) {
+function Placements({ row, label, terms }) {
   const rows = row.standings || [];
-  if (!rows.length) return <p className="tls-type-small text-white/55">Noch keine Teams.</p>;
+  if (!rows.length) return <p className="tls-type-small text-white/55">Noch keine {terms.side.many}.</p>;
   const relegation = row.kind === "relegation";
   return (
     <ol className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#121212]" aria-label={label} data-testid={`close-placements-${row.tournament_id}`}>
@@ -97,7 +98,7 @@ function Hints({ row }) {
 }
 
 /** Die Checkliste: jeder Sperrgrund mit seinen Fällen und dem Weg dorthin. */
-function Checklist({ row, canResults, superadmin, onDecide }) {
+function Checklist({ row, canResults, superadmin, onDecide, terms }) {
   if (!row.blockers.length) {
     return (
       <p className="flex items-start gap-2 tls-type-body text-ok" data-testid={`close-ready-${row.tournament_id}`}>
@@ -138,7 +139,7 @@ function Checklist({ row, canResults, superadmin, onDecide }) {
               ) : !canResults ? (
                 <p className="tls-type-small text-white/65">Den Entscheid trifft, wer in dieser Liga „Ergebnisse korrigieren“ darf.</p>
               ) : row.ties.filter((tie) => (tie.kind || "champion") === TIE_BLOCKERS[blocker.code].kind).map((tie) => (tie.own_team && !superadmin
-                ? <OwnTeamNote key={tie.rank} testId={`close-tie-own-${row.tournament_id}`} />
+                ? <OwnTeamNote key={tie.rank} testId={`close-tie-own-${row.tournament_id}`} terms={terms} />
                 : (
                   <button key={tie.rank} type="button" onClick={() => onDecide(tie)} className={`${BUTTON} tls-btn--secondary`}
                     data-testid={TIE_TEST_ID[tie.kind] ? `${TIE_TEST_ID[tie.kind]}-${row.tournament_id}-${tie.rank}` : `close-decide-${row.tournament_id}`}>
@@ -153,7 +154,7 @@ function Checklist({ row, canResults, superadmin, onDecide }) {
   );
 }
 
-function CloseSheet({ row, superadmin, onClose, onDone }) {
+function CloseSheet({ row, superadmin, onClose, onDone, terms }) {
   const [conflictReason, setConflictReason] = useState("");
   const [saving, setSaving] = useState(false);
   const override = Boolean(row.own_team) && superadmin;
@@ -182,14 +183,15 @@ function CloseSheet({ row, superadmin, onClose, onDone }) {
         <ul className="list-disc space-y-1 pl-5 text-white/65">
           <li>Ergebnisse und die Tabelle lassen sich danach nicht mehr ändern.</li>
           <li>Eine spätere Regeländerung ändert den Endstand nicht.</li>
-          <li>Die Captains bekommen eine Nachricht.</li>
+          <li>{terms.say("Die Captains bekommen eine Nachricht.", "Die Spieler bekommen eine Nachricht.")}</li>
           <li>Korrigieren geht nur über „Wieder öffnen“ – das macht eine zweite Person, mit Grund.</li>
         </ul>
         {row.champion_place ? (
           <p className="flex items-center gap-2 rounded-sm border border-honor/40 bg-honor/5 px-3 py-2 text-white" data-testid="close-sheet-champion">
             <Crown className="h-4 w-4 shrink-0 text-honor" aria-hidden="true" /> Meister: <strong className="min-w-0 break-words">{row.champion?.display_name || "–"}</strong>
           </p>
-        ) : row.kind === "relegation" ? <p className="text-white/65" data-testid="close-sheet-relegation">Das Ergebnis gilt für Auf- und Abstieg der nächsten Season: Gewinnt das Team der unteren Liga, steigt es auf und das der oberen ab.</p>
+        ) : row.kind === "relegation" ? <p className="text-white/65" data-testid="close-sheet-relegation">{terms.say("Das Ergebnis gilt für Auf- und Abstieg der nächsten Season: Gewinnt das Team der unteren Liga, steigt es auf und das der oberen ab.",
+          "Das Ergebnis gilt für Auf- und Abstieg der nächsten Season: Gewinnt der Spieler der unteren Liga, steigt er auf und der der oberen ab.")}</p>
           : row.kind === "playoff" ? <p className="text-white/55">Der Sieger der Playoffs steht im Endstand. Einen Meistertitel vergibt diese Staffel nicht.</p>
             : <p className="text-white/55">In dieser Liga N gibt es keinen Meistertitel.</p>}
         {row.zones_label ? <p className="text-white/65" data-testid="close-sheet-zones">Auf- und Abstieg: {row.zones_label}. Er ergibt sich aus diesem Endstand und gilt für die nächste Season.</p> : null}
@@ -199,7 +201,7 @@ function CloseSheet({ row, superadmin, onClose, onDone }) {
   );
 }
 
-function ReopenSheet({ row, superadmin, successor, onClose, onDone }) {
+function ReopenSheet({ row, superadmin, successor, onClose, onDone, terms }) {
   const [reason, setReason] = useState("");
   const [emergencyReason, setEmergencyReason] = useState("");
   const [conflictReason, setConflictReason] = useState("");
@@ -237,12 +239,12 @@ function ReopenSheet({ row, superadmin, successor, onClose, onDone }) {
       {row.incomplete ? (
         <p className="tls-type-body text-white/75">
           Der Abschluss wurde nicht fertig geschrieben – die Staffel ist gesperrt, einen Endstand gibt es nicht. Wieder öffnen gibt sie frei, danach schließt du
-          neu ab. Die Captains haben vom Abschluss nichts erfahren und bekommen keine Nachricht.
+          neu ab. {terms.say("Die Captains haben", "Die Spieler haben")} vom Abschluss nichts erfahren und bekommen keine Nachricht.
         </p>
       ) : (
         <p className="tls-type-body text-white/75">
           Die Tabelle wird wieder gerechnet, Ergebnisse lassen sich korrigieren. Fassung {row.final?.version} bleibt im Verlauf sichtbar, der Meister-Eintrag ruht,
-          bis neu abgeschlossen ist. Die Captains bekommen eine Nachricht – ohne deinen Grund.
+          bis neu abgeschlossen ist. {terms.say("Die Captains bekommen", "Die Spieler bekommen")} eine Nachricht – ohne deinen Grund.
         </p>
       )}
       <div className="mt-4">
@@ -261,7 +263,7 @@ function ReopenSheet({ row, superadmin, successor, onClose, onDone }) {
   );
 }
 
-function VersionSheet({ row, entry, onClose }) {
+function VersionSheet({ row, entry, onClose, terms }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -281,7 +283,7 @@ function VersionSheet({ row, entry, onClose }) {
       {!data && !error ? <p className="mt-4 tls-type-small text-white/45" aria-busy="true">Lade Fassung …</p> : null}
       {data ? (
         <div className="mt-4 space-y-2">
-          <Table rows={data.standings || []} rules={data.table_rules} championId={null} label={`Endstand Fassung ${entry.version}`} />
+          <Table rows={data.standings || []} rules={data.table_rules} championId={null} label={`Endstand Fassung ${entry.version}`} terms={terms} />
           {(data.decisions || []).map((decision) => <p key={decisionLine(decision)} className="tls-type-small text-white/60">Entscheid: {decisionLine(decision)}</p>)}
         </div>
       ) : null}
@@ -289,7 +291,7 @@ function VersionSheet({ row, entry, onClose }) {
   );
 }
 
-function StaffelCard({ row, data, canResults, onSheet }) {
+function StaffelCard({ row, data, canResults, onSheet, terms }) {
   const state = closeState(row);
   const label = staffelLabel(row);
   const championId = row.closed ? row.final?.champion?.registration_id : row.champion?.registration_id;
@@ -323,7 +325,7 @@ function StaffelCard({ row, data, canResults, onSheet }) {
         </div>
       ) : (
         <div className="mt-3">
-          <Checklist row={row} canResults={canResults} superadmin={data.superadmin} onDecide={(tie) => onSheet({ kind: "decide", row, tie })} />
+          <Checklist row={row} canResults={canResults} superadmin={data.superadmin} onDecide={(tie) => onSheet({ kind: "decide", row, tie })} terms={terms} />
           <Hints row={row} />
         </div>
       )}
@@ -332,12 +334,12 @@ function StaffelCard({ row, data, canResults, onSheet }) {
         <h4 className="mb-2 tls-type-label text-white/50">{row.closed ? "Endstand" : "Vorschau des Endstands"}</h4>
         {row.zones_label ? <p className="mb-2 tls-type-small text-white/55" data-testid={`close-zones-${row.tournament_id}`}>Auf- und Abstieg: {row.zones_label}</p> : null}
         {row.kind
-          ? <Placements row={row} label={`${row.closed ? "Endstand" : "Vorschau"} ${label}`} />
-          : <Table rows={row.standings || []} rules={row.table_rules} championId={championId} label={`${row.closed ? "Endstand" : "Vorschau"} ${label}`} />}
+          ? <Placements row={row} label={`${row.closed ? "Endstand" : "Vorschau"} ${label}`} terms={terms} />
+          : <Table rows={row.standings || []} rules={row.table_rules} championId={championId} label={`${row.closed ? "Endstand" : "Vorschau"} ${label}`} terms={terms} />}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {!row.closed && data.can_act && row.own_team && !data.superadmin ? <OwnTeamNote testId={`close-own-${row.tournament_id}`} /> : null}
+        {!row.closed && data.can_act && row.own_team && !data.superadmin ? <OwnTeamNote testId={`close-own-${row.tournament_id}`} terms={terms} /> : null}
         {!row.closed && !row.incomplete && data.can_act && !(row.own_team && !data.superadmin) ? (
           <button type="button" disabled={!row.can_close} onClick={() => onSheet({ kind: "close", row })} className={`${BUTTON} tls-btn--primary`} data-testid={`close-button-${row.tournament_id}`}>
             <Lock className="h-4 w-4" aria-hidden="true" /> Staffel abschließen
@@ -351,7 +353,7 @@ function StaffelCard({ row, data, canResults, onSheet }) {
         ) : null}
         {row.closed && data.can_act && !row.can_reopen ? (
           <p className="tls-type-small font-semibold text-white/80" data-testid={`reopen-note-${row.tournament_id}`}>
-            {row.closed_by_me ? "Du hast abgeschlossen. Wieder öffnen muss eine zweite Person." : "Über dein eigenes Team entscheidet eine andere Person."}
+            {row.closed_by_me ? "Du hast abgeschlossen. Wieder öffnen muss eine zweite Person." : terms.say(OWN_TEAM, OWN_SIDE_SOLO)}
           </p>
         ) : null}
         {!data.can_act ? <span className="tls-type-small text-white/55" data-testid={`close-readonly-${row.tournament_id}`}>Abschließen und wieder öffnen darf, wer {data.responsible} hat.</span> : null}
@@ -379,10 +381,12 @@ function StaffelCard({ row, data, canResults, onSheet }) {
   );
 }
 
-export function SeasonCloseTab({ seasonId, canResults = false, canMatches = false }) {
+export function SeasonCloseTab({ seasonId, canResults = false, canMatches = false, league = null }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState(null);
+  // Begriffe je Teilnehmerart (#2815): die Art der Liga, sonst die der Antwort - ohne Angabe Team wie bisher.
+  const terms = leagueTerms(league?.participant_kind ? league : data);
   const load = useCallback(async () => {
     try {
       const { data: body } = await api.get(`/admin/leagues/seasons/${seasonId}/closing`);
@@ -406,7 +410,7 @@ export function SeasonCloseTab({ seasonId, canResults = false, canMatches = fals
       hint="Abgeschlossen wird je Staffel. Der Abschluss hält den Endstand fest – eine spätere Regeländerung ändert ihn nicht mehr.">
       <p className="tls-type-small text-white/80" data-testid="season-close-summary">{seasonSummary(data)}</p>
       <div className="mt-4 space-y-4">
-        {data.staffeln.map((row) => <StaffelCard key={row.tournament_id} row={row} data={data} canResults={canResults} onSheet={setSheet} />)}
+        {data.staffeln.map((row) => <StaffelCard key={row.tournament_id} row={row} data={data} canResults={canResults} onSheet={setSheet} terms={terms} />)}
       </div>
       {/* Plätze über Staffeln hinweg (#1627): je Liga mit dieser Regel die Kandidaten, der Gleichstand und der Entscheid. */}
       <SeasonCrossZones data={data} canResults={canResults} onChanged={load} />
@@ -416,12 +420,12 @@ export function SeasonCloseTab({ seasonId, canResults = false, canMatches = fals
       <div className="mt-4"><SeasonTvFinaleControl seasonId={seasonId} canSteer={canMatches} /></div>
       <p className="mt-4 tls-type-small text-white/45">
         Auf- und Abstieg ergeben sich aus dem Endstand (Zonen je Liga im Reiter „Ligen und Staffeln“). Ist alles abgeschlossen, legt „Neue Season aus …“ oben die nächste Season an.
-        {" "}Sollen Auf- und Absteiger eine Nachricht bekommen, sobald der Endstand feststeht, oder die Teams ihren Platz erst zusagen:{" "}
+        {" "}Sollen Auf- und Absteiger eine Nachricht bekommen, sobald der Endstand feststeht, oder die {terms.side.many} ihren Platz erst zusagen:{" "}
         <Link to="#startrechte" className="text-brand hover:underline" data-testid="season-close-start-rights">Startrechte</Link> im Reiter „Anmeldung und Kader“.
       </p>
-      {sheet?.kind === "close" ? <CloseSheet row={sheet.row} superadmin={data.superadmin} onClose={() => setSheet(null)} onDone={done} /> : null}
-      {sheet?.kind === "reopen" ? <ReopenSheet row={sheet.row} superadmin={data.superadmin} successor={data.successor} onClose={() => setSheet(null)} onDone={done} /> : null}
-      {sheet?.kind === "version" ? <VersionSheet row={sheet.row} entry={sheet.entry} onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === "close" ? <CloseSheet row={sheet.row} superadmin={data.superadmin} onClose={() => setSheet(null)} onDone={done} terms={terms} /> : null}
+      {sheet?.kind === "reopen" ? <ReopenSheet row={sheet.row} superadmin={data.superadmin} successor={data.successor} onClose={() => setSheet(null)} onDone={done} terms={terms} /> : null}
+      {sheet?.kind === "version" ? <VersionSheet row={sheet.row} entry={sheet.entry} onClose={() => setSheet(null)} terms={terms} /> : null}
       {sheet?.kind === "decide" ? (
         <OrderSheet staffel={{ tournament_id: sheet.row.tournament_id, label: staffelLabel(sheet.row) }} tie={sheet.tie} override={Boolean(sheet.tie.own_team)}
           methods={methodOptions(data.methods)} methodRequired onClose={() => setSheet(null)} onSaved={() => done()} />

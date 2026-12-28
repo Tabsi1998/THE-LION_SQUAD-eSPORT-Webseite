@@ -26,6 +26,14 @@ export const KIND_HELP = {
 export const PAUSE_BETWEEN = "pause_between";
 export const PAUSE_BETWEEN_LABEL = "Pause zwischen den Maps";
 export const PAUSE_BETWEEN_HELP = "Ihr habt zwischen zwei Maps länger oder kürzer pausiert als üblich. Wird nur festgehalten – niemand muss antworten.";
+// Solo-Liga (#2815): dieselben Sätze per Du an die Person. `terms` ist das Profil aus `leagueTerms` - ohne Profil wie bisher („ihr“).
+const TEAM_SAY = (team) => team;
+const sayOf = (terms) => terms?.say || TEAM_SAY;
+
+/** Die Hilfe zur Map-Pause je Teilnehmerart. */
+export function pauseBetweenHelp(terms = null) {
+  return sayOf(terms)(PAUSE_BETWEEN_HELP, "Zwischen zwei Maps wurde länger oder kürzer pausiert als üblich. Wird nur festgehalten – niemand muss antworten.");
+}
 
 export const PROPOSAL_HELP = {
   continue_at_score: "Es geht beim letzten nachweisbaren Stand weiter.",
@@ -101,12 +109,15 @@ export function countsQuota(kind) {
 }
 
 /** Der Hinweis im Formular, sobald das Kontingent der eigenen Seite auf dieser Map aufgebraucht ist. Nichts wird verweigert. */
-export function quotaHint(info, registrationId, position, kind) {
+export function quotaHint(info, registrationId, position, kind, terms = null) {
+  const say = sayOf(terms);
   if (!registrationId || !countsQuota(kind)) return "";
   const limit = Number(info?.quota?.limit ?? 1);
   const used = quotaUsed(info, registrationId, position);
-  if (used < limit) return `Zählt gegen euer Kontingent auf dieser Map: bisher ${used} von ${limit} genutzt.`;
-  return `Euer Kontingent auf dieser Map ist aufgebraucht (${used} von ${limit}). Ihr könnt trotzdem melden – es braucht die Zustimmung der Gegenseite, sonst entscheidet die Liga-Leitung.`;
+  if (used < limit) return say(`Zählt gegen euer Kontingent auf dieser Map: bisher ${used} von ${limit} genutzt.`,
+    `Zählt gegen dein Kontingent auf dieser Map: bisher ${used} von ${limit} genutzt.`);
+  return say(`Euer Kontingent auf dieser Map ist aufgebraucht (${used} von ${limit}). Ihr könnt trotzdem melden – es braucht die Zustimmung der Gegenseite, sonst entscheidet die Liga-Leitung.`,
+    `Dein Kontingent auf dieser Map ist aufgebraucht (${used} von ${limit}). Du kannst trotzdem melden – es braucht die Zustimmung der Gegenseite, sonst entscheidet die Liga-Leitung.`);
 }
 
 /**
@@ -143,27 +154,30 @@ const SERIES_MEANWHILE = {
   continue: "Die Serie läuft unter Vorbehalt weiter, gewertet wird nach der Entscheidung.",
   pause_series: "Die Serie pausiert: Spätere Maps meldet ihr erst nach der Entscheidung.",
 };
+const SERIES_MEANWHILE_SOLO = { ...SERIES_MEANWHILE, pause_series: "Die Serie pausiert: Spätere Maps meldest du erst nach der Entscheidung." };
 
 /**
  * Der eine Satz zu einem Vorfall: was gilt und wer jetzt dran ist. Jede Angabe steht an einer Stelle - die Uhrzeit der Frist nur am
  * Countdown, „In Klärung“ nur am Abzeichen. `otherName`: die Seite, die antworten muss; `ownSide`: die Person gehört zu einer Seite;
  * `mode`: wie die Serie bei einer Map in Klärung weitergeht.
  */
-export function stateSentence(incident, { otherName = "die Gegenseite", ownSide = false, mode = "" } = {}) {
+export function stateSentence(incident, { otherName = "die Gegenseite", ownSide = false, mode = "", terms = null } = {}) {
   if (!incident) return "";
+  const say = sayOf(terms);
   if (incident.between_maps) return `Pause von ${Number(incident.minutes || 0)} Minuten nach Map ${incident.position} – nur festgehalten.`;
   switch (incident.state) {
     case "proposed":
       if (incident.expired) return "Die Antwortzeit ist vorbei – der Vorfall geht an die Liga-Leitung.";
-      if (incident.can_answer) return "Ihr seid dran: stimmt zu oder lehnt ab.";
+      if (incident.can_answer) return say("Ihr seid dran: stimmt zu oder lehnt ab.", "Du bist dran: stimm zu oder lehn ab.");
       if (incident.reported_by?.own) return "Die Gegenseite antwortet noch.";
       // Mitglied der Seite, die antworten muss, ohne selbst handeln zu dürfen - oder die Liga-Leitung.
-      return ownSide ? "Euer Captain oder Vertreter ist dran: zustimmen oder ablehnen." : `${otherName} antwortet noch.`;
+      // In der Solo-Liga ist die Person selbst die Seite - kein Captain, der für sie antwortet.
+      return ownSide && terms?.captain !== null ? "Euer Captain oder Vertreter ist dran: zustimmen oder ablehnen." : `${otherName} antwortet noch.`;
     case "agreed":
       // Worauf, steht in der Zeile „Vorschlag“ darunter - nicht zweimal.
       return "Beide Seiten sind sich einig – es geht weiter wie vorgeschlagen.";
     case "in_review":
-      return [REVIEW_CAUSE[incident.review_cause], SERIES_MEANWHILE[mode]].filter(Boolean).join(" ");
+      return [REVIEW_CAUSE[incident.review_cause], say(SERIES_MEANWHILE, SERIES_MEANWHILE_SOLO)[mode]].filter(Boolean).join(" ");
     case "decided":
       return `Entscheidung der Liga-Leitung: ${incident.decision?.outcome_label || "entschieden"}${incident.decision?.awarded_to ? ` (${incident.decision.awarded_to})` : ""}.`;
     case "withdrawn":

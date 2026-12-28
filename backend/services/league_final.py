@@ -25,6 +25,7 @@ from datetime import datetime
 from pymongo.errors import DuplicateKeyError
 
 from models import REGISTRATION_LIMIT, new_id, now_utc
+from services import league_participants
 from services import league_incident_rules as incident_rules
 from services import league_procedures as procedures
 from services import league_rewards
@@ -250,10 +251,13 @@ async def blockers(db, tournament: dict, season: dict | None, *, rows: list[dict
                             "Solange eine Protest- oder Einspruchsfrist läuft, kann sich das Ergebnis noch ändern.", deadline_items))
 
     # Ohne gewertetes Spiel stehen alle gleich - das ist kein Gleichstand, den jemand entscheiden soll.
+    # Begriffe je Teilnehmerart (#2815): in der Solo-Staffel „Spieler“ statt „Team“.
+    words = league_participants.terms(tournament)
     if decisive and rows is not None and not any(row["code"] == "no_matches" for row in out):
         ties = champion_ties(rows)
         if not ties and not champion_of(rows):
-            out.append(_blocker("no_champion", "Kein Meister", "In der obersten Liga steht kein Team mehr in der Wertung - ohne Meister "
+            out.append(_blocker("no_champion", "Kein Meister",
+                                f"In der obersten Liga steht kein {words['side_one']} mehr in der Wertung - ohne Meister "
                                 "gibt es keinen Abschluss. Bitte die Anmeldungen prüfen.", []))
         if ties:
             out.append(_blocker(
@@ -267,8 +271,8 @@ async def blockers(db, tournament: dict, season: dict | None, *, rows: list[dict
         if zone_ties:
             out.append(_blocker(
                 "zone_tie", "Gleichstand an der Grenze zu Auf- oder Abstieg",
-                "Teams stehen gleich, aber nur ein Teil kommt in die Zone. Vor dem Abschluss braucht es einen begründeten Entscheid "
-                "(Entscheidungsspiel, Los oder Leitung).",
+                f"{words['side_many']} stehen gleich, aber nur ein Teil kommt in die Zone. Vor dem Abschluss braucht es einen "
+                "begründeten Entscheid (Entscheidungsspiel, Los oder Leitung).",
                 [{"text": " – ".join(tie["names"]), "url": f"/admin/leagues/seasons/{season_id}#abschluss"} for tie in zone_ties]))
     if rows is not None and zones is not None and not any(row["code"] == "no_matches" for row in out):
         # Plätze über Staffeln hinweg (#1627): Ist das die letzte offene Staffel der Liga N, steht mit ihr fest, wer über den Vergleich
@@ -283,8 +287,8 @@ async def blockers(db, tournament: dict, season: dict | None, *, rows: list[dict
         if playoff_ties:
             out.append(_blocker(
                 "playoff_tie", "Gleichstand an der Playoff-Grenze",
-                "Teams stehen gleich, aber nur ein Teil kommt in die Playoffs. Vor dem Abschluss braucht es einen begründeten Entscheid "
-                "(Entscheidungsspiel, Los oder Leitung).",
+                f"{words['side_many']} stehen gleich, aber nur ein Teil kommt in die Playoffs. Vor dem Abschluss braucht es einen "
+                "begründeten Entscheid (Entscheidungsspiel, Los oder Leitung).",
                 [{"text": " – ".join(tie["names"]), "url": f"/admin/leagues/seasons/{season_id}#abschluss"} for tie in playoff_ties]))
     return out
 

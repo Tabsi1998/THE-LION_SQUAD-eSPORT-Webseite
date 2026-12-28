@@ -142,3 +142,13 @@ test("solange das Veto läuft, fragt die Seite alle zwei Sekunden nach - im Hint
   expect(onPoll).toHaveBeenCalledTimes(2);
   vi.useRealTimers();
 });
+
+// Solo-Liga (#2815): dasselbe Veto per Du an die Person, „Spieler A/B“ statt „Team A/B“. Ohne Profil bleibt es beim Team (oben).
+test("Solo-Liga: am Zug per Du, Seiten als Spieler A und B", async () => {
+  const { leagueTerms } = await import("@/lib/leagueParticipants");
+  renderPanel({ ...RUNNING, team_a: { registration_id: "b", name: "Duellant B", via: "home" }, team_b: { registration_id: "a", name: "Duellant A" } },
+    { terms: leagueTerms("solo") });
+  expect(screen.getByTestId("veto-text")).toHaveTextContent("Du bist am Zug: wähl Map 1 (Stellung). Nach 60 Sekunden wählt das System.");
+  expect(screen.getByTestId("veto-teams")).toHaveTextContent("Spieler A: Duellant B (Heim) · Spieler B: Duellant A");
+  expect(screen.getByTestId("veto-panel")).not.toHaveTextContent(/\bihr\b|\bTeam\b/i);
+});

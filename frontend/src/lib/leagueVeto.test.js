@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { leagueTerms } from "./leagueParticipants";
 import {
   actionWord, emptyStep, historyLine, mapStatusText, moveStep, stepLabel, stepSentence, templateProblems, vetoDeadline, vetoRingShare,
   vetoRulesPayload, vetoText,
@@ -75,6 +76,16 @@ describe("Matchseite", () => {
     expect(stepLabel({ ...current, kind: "decider", name: null, position: 3 })).toBe("Schritt 3 von 11 · Stellung · Decider für Map 3");
     expect(actionWord("ban")).toBe("Sperren");
     expect(actionWord("pick")).toBe("Wählen");
+  });
+
+  it("spricht in der Solo-Liga die Person per Du an (#2815)", () => {
+    const solo = leagueTerms("solo");
+    expect(vetoText({ status: "running", own_turn: true, current, step_seconds: 60 }, solo)).toBe("Du bist am Zug: wähl Map 1 (Stellung). Nach 60 Sekunden wählt das System.");
+    expect(vetoText({ status: "running", own_turn: true, current: { ...current, kind: "ban" }, step_seconds: 60 }, solo)).toMatch(/^Du bist am Zug: sperr eine Map/);
+    expect(vetoText({ status: "waiting", start: { sides: [], can_ready: true } }, solo)).toBe("Tipp auf „Bereit zum Veto“, sobald du so weit bist. Das Veto beginnt, wenn beide Seiten bereit sind.");
+    expect(vetoText({ status: "waiting", start: { sides: [], own_ready: true } }, solo)).toBe("Du bist bereit – warte auf die Gegenseite.");
+    // Gegenprobe: ohne Profil und mit dem Team-Profil wie bisher.
+    expect(vetoText({ status: "waiting", start: { sides: [], own_ready: true } }, leagueTerms("team"))).toBe("Ihr seid bereit – wartet auf die Gegenseite.");
   });
 
   it("Countdown nur im laufenden Schritt, der Ring über die Zeit je Schritt", () => {

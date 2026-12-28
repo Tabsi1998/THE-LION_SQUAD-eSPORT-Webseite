@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { claimedText, deadlineTone, decisionText, procedurePayload, remainingText } from "./leagueProcedures";
 import { standingNotes } from "./leagueTable";
+import { leagueTerms } from "./leagueParticipants";
 
 const NOW = new Date("2026-11-11T12:00:00Z").getTime();
 const GUIDE = {
@@ -74,5 +75,16 @@ describe("Texte", () => {
     expect(standingNotes({ contested: 2 }).map((note) => note.text)).toEqual(["2 Spiele in Klärung"]);
     expect(standingNotes({ contested: 1 })[0].text).toBe("1 Spiel in Klärung");
     expect(standingNotes({ contested: 0 })).toEqual([]);
+  });
+});
+
+// Solo-Liga (#2815): Die Prüfung des Formulars spricht die Person per Du an.
+describe("Geführtes Formular in der Solo-Liga", () => {
+  it("sagt „aus deiner Sicht“ und „ob du … hingewiesen hast“ - das Team behält „ihr“", () => {
+    const solo = leagueTerms("solo");
+    expect(procedurePayload({ reasonKey: "wrong_result", text: TEXT, scores: {} }, GUIDE, SIDES, solo).error).toMatch(/aus deiner Sicht/);
+    expect(procedurePayload({ reasonKey: "equipment", text: TEXT, notified: null }, GUIDE, SIDES, solo).error).toBe(
+      "Bitte angeben, ob du die Gegenseite sofort darauf hingewiesen hast.");
+    expect(procedurePayload({ reasonKey: "wrong_result", text: TEXT, scores: {} }, GUIDE, SIDES).error).toMatch(/aus eurer Sicht/);
   });
 });

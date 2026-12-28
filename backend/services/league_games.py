@@ -1217,6 +1217,8 @@ async def page_block(db, setup: LeagueSetup, *, side_id: str | None, can_act: bo
         "lineup_min_players": setup.min_players if setup.is_series else None,
         # Solo (S8): aufgestellt wird automatisch die Person - das Formular zeigt keine Aufstellung zum Ankreuzen.
         "auto_lineup": setup.solo,
+        # Begriffe je Teilnehmerart (#2815): die Matchseite spricht in der Solo-Liga von Spielern statt von Teams und Captains.
+        "participant_kind": "solo" if setup.solo else "team",
         "participants": {reg_id: named(lineup) for reg_id, lineup in (match.get("lineups") or {}).items()} if sees_lineups else {},
         "own_lineup": named((match.get("lineups") or {}).get(side_id) or (own_report or {}).get("lineup")) if side_id else [],
         # Solo (#1629): Nachtragen gibt es nicht - eine überfällige Liste meldet die Seite dort nie (auch nicht aus älteren Ständen).

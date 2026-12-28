@@ -671,18 +671,19 @@ test("Solo-Staffel: Spieler statt Co-Teams, Spieler zuteilen und Entfernen der P
   await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/tournaments/t1/squad-registrations/p1"));
 });
 
-test("Solo-Staffel: „Liga starten“ ist gesperrt und sagt, dass der Spielbetrieb folgt - die Team-Staffel startet wie bisher", async () => {
+test("Solo-Staffel (#2815): „Liga starten“ geht wie bei der Team-Staffel, der Hinweis spricht von Spielern", async () => {
   serve({ tournament: { team_mode: "solo" }, registrations: PERSONS });
   const { unmount } = renderPage();
-  expect(await screen.findByTestId("staffel-primary-action")).toBeDisabled();
-  expect(screen.getByTestId("staffel-solo-follows")).toHaveTextContent("Der Spielbetrieb einer Solo-Liga");
-  expect(screen.queryByTestId("staffel-start-note")).toBeNull();
+  expect(await screen.findByTestId("staffel-primary-action")).toBeEnabled();
+  expect(screen.queryByTestId("staffel-solo-follows")).toBeNull();
+  expect(screen.getByTestId("staffel-start-note")).toHaveTextContent("Spieler nur noch als Nachmeldung");
+  expect(screen.getByTestId("staffel-start-note")).not.toHaveTextContent("Teams");
   expect(screen.getByTestId("staffel-numbers")).toHaveTextContent("Spieler");
   unmount();
 
   serve();
   renderPage();
   expect(await screen.findByTestId("staffel-primary-action")).toBeEnabled();
-  expect(screen.getByTestId("staffel-start-note")).toBeInTheDocument();
+  expect(screen.getByTestId("staffel-start-note")).toHaveTextContent("Danach kommen Teams nur noch als Nachmeldung dazu.");
   expect(screen.queryByTestId("staffel-kind")).toBeNull();
 });

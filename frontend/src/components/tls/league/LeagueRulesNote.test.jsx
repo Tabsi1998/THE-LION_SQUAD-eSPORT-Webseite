@@ -47,3 +47,20 @@ test("ohne Regelwerk nichts", () => {
   expect(container).toBeEmptyDOMElement();
   expect(rulesConsentState(null)).toBeNull();
 });
+
+// Solo-Liga (#2815): Zugestimmt hat die Person selbst - kein Co-Team.
+test("Solo-Liga: die Zustimmung ist die eigene, die Team-Liga sagt weiter „dein Co-Team“", async () => {
+  const { leagueTerms } = await import("@/lib/leagueParticipants");
+  const open = { ...RULES, consent: { required: true, agreed: false, demanded_label: "Version 2" } };
+  const { unmount } = render(<MemoryRouter><LeagueRulesNote rules={open} terms={leagueTerms("solo")} testId="note" /></MemoryRouter>);
+  expect(screen.getByTestId("note")).toHaveTextContent("verlangt deine Zustimmung.");
+  expect(screen.getByTestId("note")).not.toHaveTextContent("Co-Team");
+  unmount();
+  render(<MemoryRouter><LeagueRulesNote rules={{ ...open, consent: { required: true, agreed: true } }} terms={leagueTerms("solo")} testId="note" /></MemoryRouter>);
+  expect(screen.getByTestId("note")).toHaveTextContent("Du hast zugestimmt");
+});
+
+test("Gegenprobe Team-Liga: ohne Profil bleibt „dein Co-Team“", () => {
+  show({ ...RULES, consent: { required: true, agreed: false, demanded_label: "Version 2" } });
+  expect(screen.getByTestId("note")).toHaveTextContent("verlangt die Zustimmung deines Co-Teams.");
+});

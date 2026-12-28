@@ -10,19 +10,20 @@ import { FormSection } from "@/components/tls/AdminForm";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { api, formatApiError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
+import { leagueTerms } from "@/lib/leagueParticipants";
 
 const BUTTON = "inline-flex min-h-[40px] items-center rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50";
 const KIND_TEXT = { bye: "Freilos des Gegners", reserve: "Reservewoche", free: "Gegner frei" };
 
-/** Die Zeile im Panel: offen mit Knopf, erledigt mit Ergebnis. */
-export function lateEntryLine(item) {
+/** Die Zeile im Panel: offen mit Knopf, erledigt mit Ergebnis. ``terms``: Begriffe je Teilnehmerart (Solo-Liga seit #2815). */
+export function lateEntryLine(item, terms = leagueTerms(null)) {
   const from = item.from_week ? `ab Woche ${item.from_week}` : "keine Spielwoche mehr offen";
   if (item.state !== "done") return `Spiele noch nicht nachgetragen · ${from}`;
   const created = item.created === 1 ? "1 Spiel nachgetragen" : `${item.created || 0} Spiele nachgetragen`;
-  return item.missing ? `${created} · gegen ${item.missing} ${item.missing === 1 ? "Team" : "Teams"} kein Spiel mehr möglich` : created;
+  return item.missing ? `${created} · gegen ${item.missing} ${item.missing === 1 ? terms.side.one : terms.side.many} kein Spiel mehr möglich` : created;
 }
 
-export function LateEntrySheet({ item, onClose, onDone }) {
+export function LateEntrySheet({ item, onClose, onDone, terms = leagueTerms(null) }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -46,7 +47,7 @@ export function LateEntrySheet({ item, onClose, onDone }) {
     try {
       const { data: answer } = await api.post(url, { fingerprint: data.fingerprint, ...overridePayload(data.own_team && data.superadmin, conflictReason) });
       const count = answer.match_ids?.length || 0;
-      toast.success(count ? `${count === 1 ? "1 Spiel" : `${count} Spiele`} angelegt. Beide Seiten bekommen eine Nachricht.` : "Festgehalten: keine Spiele mehr, das Team zählt ab jetzt.");
+      toast.success(count ? `${count === 1 ? "1 Spiel" : `${count} Spiele`} angelegt. Beide Seiten bekommen eine Nachricht.` : terms.say("Festgehalten: keine Spiele mehr, das Team zählt ab jetzt.", "Festgehalten: keine Spiele mehr, der Spieler zählt ab jetzt."));
       onDone();
     } catch (failure) {
       toast.error(formatApiError(failure.response?.data?.detail));
@@ -72,8 +73,9 @@ export function LateEntrySheet({ item, onClose, onDone }) {
         <div className="space-y-5 tls-type-small">
           <p className="text-white/75" data-testid="late-entry-intro">
             {data.from_week
-              ? `Nachgemeldet ab Woche ${data.from_week}. Das Team spielt nur in Wochen, die noch nicht begonnen haben – gegen jedes Team höchstens ${data.legs === 2 ? "zweimal" : "einmal"}, je Woche ein Spiel. Gespielte Wochen, bestehende Spiele und Termine bleiben, wie sie sind.`
-              : "Keine Spielwoche ist mehr offen. Das Team bekommt keine Spiele und steht ab jetzt mit seinem Stand in der Tabelle."}
+              ? `Nachgemeldet ab Woche ${data.from_week}. ${terms.say("Das Team", "Der Spieler")} spielt nur in Wochen, die noch nicht begonnen haben – gegen ${terms.say("jedes Team", "jeden Gegner")} höchstens ${data.legs === 2 ? "zweimal" : "einmal"}, je Woche ein Spiel. Gespielte Wochen, bestehende Spiele und Termine bleiben, wie sie sind.`
+              : terms.say("Keine Spielwoche ist mehr offen. Das Team bekommt keine Spiele und steht ab jetzt mit seinem Stand in der Tabelle.",
+                "Keine Spielwoche ist mehr offen. Der Spieler bekommt keine Spiele und steht ab jetzt mit seinem Stand in der Tabelle.")}
           </p>
           {pairings.length ? (
             <section aria-labelledby="late-entry-pairings" className="space-y-2">
@@ -111,7 +113,7 @@ export function LateEntrySheet({ item, onClose, onDone }) {
               <p className="tls-type-small text-white/55">Keine offene Woche, in der beide frei sind. Nachholspiele für vergangene Wochen gibt es nicht – die Tabelle hat dann ungleiche Spielzahlen.</p>
             </section>
           ) : null}
-          {blockedOwn ? <OwnTeamNote testId="late-entry-own-team" /> : null}
+          {blockedOwn ? <OwnTeamNote testId="late-entry-own-team" terms={terms} /> : null}
           {needsReason ? <ConflictReasonField value={conflictReason} onChange={setConflictReason} testId="late-entry-conflict-reason" /> : null}
         </div>
       ) : null}
@@ -119,7 +121,8 @@ export function LateEntrySheet({ item, onClose, onDone }) {
   );
 }
 
-export function SeasonLateEntriesPanel({ seasonId, version }) {
+export function SeasonLateEntriesPanel({ seasonId, version, solo = false }) {
+  const terms = leagueTerms(solo ? "solo" : null);
   const [items, setItems] = useState(null);
   const [open, setOpen] = useState(null);
   const load = useCallback(async () => {
@@ -137,13 +140,13 @@ export function SeasonLateEntriesPanel({ seasonId, version }) {
   return (
     <div id="nachmeldungen" className="scroll-mt-24">
       <FormSection title="Nachmeldungen" testId="season-late-entries"
-        hint="Teams, die nach dem Start in eine Staffel kamen. Sie spielen nur die noch offenen Spielwochen. Du siehst zuerst die Vorschau und legst die Spiele dann an.">
+        hint={`${terms.say("Teams", "Spieler")}, die nach dem Start in eine Staffel kamen. Sie spielen nur die noch offenen Spielwochen. Du siehst zuerst die Vorschau und legst die Spiele dann an.`}>
         <ul className="space-y-2">
           {items.map((item) => (
             <li key={item.registration_id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2" data-testid={`late-entry-${item.registration_id}`}>
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="block font-semibold text-white">{item.name}</span>
-                <span className="block tls-type-small text-white/60">Staffel {item.staffel} · {lateEntryLine(item)}</span>
+                <span className="block tls-type-small text-white/60">Staffel {item.staffel} · {lateEntryLine(item, terms)}</span>
               </span>
               {item.state !== "done" && item.active ? (
                 <button type="button" onClick={() => setOpen(item)} className={`tls-btn tls-btn--primary ${BUTTON}`} data-testid={`late-entry-open-${item.registration_id}`}>Spiele nachtragen</button>
@@ -152,7 +155,7 @@ export function SeasonLateEntriesPanel({ seasonId, version }) {
           ))}
         </ul>
       </FormSection>
-      {open ? <LateEntrySheet item={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} /> : null}
+      {open ? <LateEntrySheet item={open} terms={terms} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} /> : null}
     </div>
   );
 }

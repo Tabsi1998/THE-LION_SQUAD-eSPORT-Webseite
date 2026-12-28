@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_SANCTION_FORM, applyCatalog, applyKind, matchesOf, sanctionPayload, sanctionProblem } from "./leagueSanctions";
+import { EMPTY_SANCTION_FORM, applyCatalog, applyKind, emptySanctionForm, matchesOf, sanctionPayload, sanctionProblem } from "./leagueSanctions";
+import { leagueTerms } from "./leagueParticipants";
 import { deductionText, standingNotes } from "./leagueTable";
 import { standingsSections } from "./printView";
 
@@ -81,5 +82,20 @@ describe("Punktabzug in der Tabelle - Web, TV und Druck derselbe Satz", () => {
     const row = (name, rank, extra = {}) => ({ registration_id: name, display_name: name, rank, played: 1, won: 1, drawn: 0, lost: 0, score_diff: 1, points: 3, ...extra });
     const [league] = standingsSections([row("Nordlicht", 1), row("Steinbock", 2, { deducted_points: 2 }), row("Eisfuchs", 3, { exit: { kind: "disqualified" } })]);
     expect(league.rows.map((item) => item.name)).toEqual(["Nordlicht", "Steinbock (−2 Punkte Abzug)", "Eisfuchs (disqualifiziert)"]);
+  });
+});
+
+// Solo-Season (#2815): Die Strafe trifft die Person - leeres Formular mit „player“, der fehlende Teilnehmer heißt „der Spieler“.
+describe("Strafen in der Solo-Season", () => {
+  it("beginnt mit der Person als Ziel und schickt Einzel-Anmeldung und Person", () => {
+    const solo = leagueTerms("solo");
+    const form = emptySanctionForm(solo);
+    expect(form.target_type).toBe("player");
+    expect(sanctionProblem(form, KINDS, solo)).toBe("Bitte den Spieler wählen.");
+    const filled = { ...form, registration_id: "r9", user_id: "u9", rule_ref: "§ 13.1", reason: "Begründung der Leitung" };
+    expect(sanctionPayload(filled, KINDS)).toMatchObject({ target_type: "player", registration_id: "r9", user_id: "u9" });
+    // Gegenprobe Team.
+    expect(emptySanctionForm(leagueTerms("team"))).toBe(EMPTY_SANCTION_FORM);
+    expect(sanctionProblem(EMPTY_SANCTION_FORM, KINDS, leagueTerms("team"))).toBe("Bitte das Co-Team wählen.");
   });
 });

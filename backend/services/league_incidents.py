@@ -22,13 +22,14 @@ import logging
 from datetime import datetime, timedelta
 
 from models import new_id, now_utc
+from services import league_participants
 from services.checkin_rules import clock_text, moment
 # Die Regeln ohne Datenbank stehen im Blatt-Modul (kein Import-Kreis über match_deadlines und die Nachrichten) - hier bleiben
 # sie unter denselben Namen erreichbar.
 from services.league_incident_rules import (  # noqa: F401 - weiterhin über league_incidents erreichbar
     AGREED, ANSWERED_DETAIL, AWARDED, CHANGED_DETAIL, CONTINUE, DECIDED, DECIDED_DETAIL, EXPIRED, FINAL_STATUSES,
     IN_REVIEW, IncidentProblem, KINDS, KIND_LABELS, LATE_DETAIL, LEAD_ONLY_DETAIL, MAX_PAUSE_MINUTES, MAX_PER_MATCH,
-    MAX_PLAYERS, MAX_ROUND, MAX_SCORE, NOTE_MAX, NOT_A_SIDE_DETAIL, NOT_FINALIZABLE_DETAIL, NOT_FOUND_DETAIL,
+    MAX_PLAYERS, MAX_ROUND, MAX_SCORE, NOTE_MAX, NOT_A_SIDE_DETAIL, NOT_A_SIDE_SOLO, NOT_FINALIZABLE_DETAIL, NOT_FOUND_DETAIL,
     NO_ACTION, OUTCOMES, OUTCOME_LABELS, PROPOSALS, PROPOSAL_LABELS, PROPOSED, QUOTA_KINDS, REASON_MAX, REASON_MIN,
     REHOST, REJECTED, REPLAY, REPLAY_REASON_MAX, RESTART, VOIDING, WITHDRAWN, _effects, _replay_reason,
     BY_LEAD, CLOSED, ENDED_STATUSES, MATCH_ENDED, OPEN_HOLD_CODES, REPLAY_FIRST_DETAIL, RESULT_ENTERED, as_shown, awaits_replay,
@@ -184,7 +185,7 @@ async def _audit(db, action: str, match: dict, actor_id: str | None, entry: dict
 
 
 async def _tell(db, match: dict, registration_ids, title: str, text: str, event: str, entry: dict, *, skip: str | None = None,
-                lead: bool = False) -> int:
+                lead: bool = False, solo_text: str | None = None) -> int:
     """Nachricht an die Verantwortlichen der genannten Seiten und - mit ``lead`` - an die Liga-Leitung mit „Ergebnisse“ oder
     „Proteste“, die an dem Spiel nicht beteiligt ist. Je Vorfall und Ereignis einmal (``incident:<id>:<ereignis>``); eine Nachricht hält
     den Schritt nie auf."""
@@ -195,7 +196,11 @@ async def _tell(db, match: dict, registration_ids, title: str, text: str, event:
     try:
         registrations = await registrations_for_match(db, match)
         recipients = await responsible_user_ids(db, [reg for reg in registrations if reg.get("id") in set(registration_ids or [])])
-        tournament = await db.tournaments.find_one({"id": match.get("tournament_id")}, {"_id": 0, "title": 1, "league_context": 1}) or {}
+        tournament = await db.tournaments.find_one({"id": match.get("tournament_id")},
+                                                   {"_id": 0, "title": 1, "league_context": 1, "team_mode": 1}) or {}
+        if solo_text and league_participants.is_solo_staffel(tournament):
+            # Solo-Staffel (#2815): derselbe Inhalt per Du - die Nachricht geht an die Person selbst.
+            text = solo_text
         if lead:
             from services.league_permissions import involved_user_ids, staff_user_ids
 
@@ -321,7 +326,8 @@ async def answer(db, match: dict, setup, incident_id: str, *, user: dict, regist
     if state_of(entry) != PROPOSED:
         raise IncidentProblem(ANSWERED_DETAIL, 409)
     if registration_id not in setup.reg_ids or registration_id == reporter:
-        raise IncidentProblem("Auf einen Vorfall antwortet die Gegenseite – Captain oder Vertreter.", 403)
+        raise IncidentProblem("Auf einen Vorfall antwortet die Gegenseite." if setup.solo
+                              else "Auf einen Vorfall antwortet die Gegenseite – Captain oder Vertreter.", 403)
     deadline = moment(entry.get("answer_deadline"))
     if deadline and now > deadline:
         await expire_due(db, match, now=now)
@@ -343,7 +349,8 @@ async def answer(db, match: dict, setup, incident_id: str, *, user: dict, regist
         # Neustart oder Wiederholung: Frühere Meldungen zählen nicht mehr - das steht gleich in der Nachricht.
         again = f" {replay_text(changed)}" if changed.get("voided") else ""
         await _tell(db, stored, [reporter], "Vorfall: Einigung",
-                    f"{side} stimmt eurem Vorschlag zu {where} zu: {PROPOSAL_LABELS.get(entry.get('proposal'), 'Vorschlag')}.{again}",
+                    f"{side} stimmt {'deinem' if setup.solo else 'eurem'} Vorschlag zu {where} zu: "
+                    f"{PROPOSAL_LABELS.get(entry.get('proposal'), 'Vorschlag')}.{again}",
                     "answered", changed, skip=user.get("id"))
     else:
         await _tell_review(db, stored, changed, f"{side} hat den Vorschlag zu {where} abgelehnt.", skip=user.get("id"))
@@ -352,9 +359,9 @@ async def answer(db, match: dict, setup, incident_id: str, *, user: dict, regist
 
 async def _tell_review(db, match: dict, entry: dict, lead_in: str, *, skip: str | None = None) -> None:
     where = f"Map {position_of(entry)}"
-    await _tell(db, match, _sides(match), "Map in Klärung",
-                f"{lead_in} {where} ist jetzt in Klärung – die Liga-Leitung entscheidet. Bis dahin gilt kein Ergebnis; Nachweise könnt "
-                "ihr auf der Matchseite ergänzen.", "review", entry, skip=skip, lead=True)
+    text = f"{lead_in} {where} ist jetzt in Klärung – die Liga-Leitung entscheidet. Bis dahin gilt kein Ergebnis; Nachweise"
+    await _tell(db, match, _sides(match), "Map in Klärung", f"{text} könnt ihr auf der Matchseite ergänzen.", "review", entry, skip=skip,
+                lead=True, solo_text=f"{text} kannst du auf der Matchseite ergänzen.")
 
 
 async def withdraw(db, match: dict, setup, incident_id: str, *, user: dict, registration_id: str) -> dict:

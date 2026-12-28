@@ -9,8 +9,12 @@ import { LazyImg } from "@/components/tls/LazyImg";
 import { ModeIcon } from "@/components/tls/ModeIcon";
 import { useVetoPolling } from "@/hooks/useVetoPolling";
 import { api } from "@/lib/api";
+import { leagueTerms } from "@/lib/leagueParticipants";
 import { actionWord, historyLine, plannedRoleLabel, stepLabel, vetoHeadline, vetoText } from "@/lib/leagueVeto";
 import { useFreshCards, useServerOffset, VetoBoard, VetoCountdown, VetoTimeline } from "./VetoLive";
+
+// Ohne Profil (Zuschauer, ältere Aufrufer) wie vor #2815: Team-Wörter.
+const TEAM_TERMS = leagueTerms("team");
 
 const REASON_MIN = 5;
 
@@ -45,11 +49,11 @@ function WeekPresets({ block }) {
 // selbst - sonst liefe die Zeit, während niemand mehr da ist -, sondern erst, wenn Captain oder Vertreter **beider** Seiten „Bereit zum
 // Veto“ getippt haben. Die Seite zeigt, wer schon bereit ist; die erste Seite kann zurücknehmen, solange die andere fehlt. Bis zum
 // Start läuft keine Frist.
-function ReadyToStart({ block, matchId, busy, run, onChanged }) {
+function ReadyToStart({ block, matchId, busy, run, onChanged, terms }) {
   const start = block.start;
   const send = (ready) => run(async () => {
     const { data } = await api.post(`/matches/${matchId}/veto/ready`, { ready });
-    toast.success(data?.started ? "Beide Seiten sind bereit – das Veto läuft." : ready ? "Ihr seid bereit – jetzt fehlt die Gegenseite." : "„Bereit“ zurückgenommen.");
+    toast.success(data?.started ? "Beide Seiten sind bereit – das Veto läuft." : ready ? terms.say("Ihr seid bereit – jetzt fehlt die Gegenseite.", "Du bist bereit – jetzt fehlt die Gegenseite.") : "„Bereit“ zurückgenommen.");
     await onChanged();
   }, ready ? "„Bereit zum Veto“ hat nicht geklappt." : "Zurücknehmen hat nicht geklappt.");
   return (
@@ -88,7 +92,7 @@ function ReadyToStart({ block, matchId, busy, run, onChanged }) {
 
 // Notfall (Nr. 127): Die Liga-Leitung startet das wartende Veto, ohne dass beide Seiten „Bereit“ getippt haben - nur mit Grund, im
 // Protokoll; im eigenen Spiel als Superadmin nur mit zweitem Grund (Befangenheit).
-function LeadStart({ block, matchId, busy, run, onChanged }) {
+function LeadStart({ block, matchId, busy, run, onChanged, terms }) {
   const [reason, setReason] = useState("");
   const [conflictReason, setConflictReason] = useState("");
   const [problem, setProblem] = useState("");
@@ -113,7 +117,7 @@ function LeadStart({ block, matchId, busy, run, onChanged }) {
       {needsConflictReason ? <p className="mt-2 tls-type-small text-warn" data-testid="veto-lead-start-conflict">Du bist an diesem Spiel selbst beteiligt – als Superadmin nur als Notausnahme mit Grund.</p> : null}
       <label className="mt-3 block tls-type-small text-white/60">
         Grund (Pflicht)
-        <input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); setProblem(""); }} className="input mt-1 w-full" placeholder="z. B. Captain ohne Netz, per Telefon bereit" data-testid="veto-lead-start-reason" />
+        <input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); setProblem(""); }} className="input mt-1 w-full" placeholder={terms.say("z. B. Captain ohne Netz, per Telefon bereit", "z. B. Spieler ohne Netz, per Telefon bereit")} data-testid="veto-lead-start-reason" />
       </label>
       {needsConflictReason ? (
         <label className="mt-3 block tls-type-small text-white/60">
@@ -131,12 +135,14 @@ function LeadStart({ block, matchId, busy, run, onChanged }) {
 }
 
 /** Die eigene Seite ist am Zug: die Frage und - ist eine Map ausgegraut - warum. Die Auswahl selbst sind die Karten im Brett darunter. */
-function OwnTurn({ block }) {
+function OwnTurn({ block, terms }) {
   if (!block.can_pick || !block.current) return null;
   return (
     <div className="mt-4 rounded-sm border border-brand/40 bg-brand/5 px-4 py-3" data-testid="veto-own">
       <h3 className="tls-type-label text-brand">
-        {block.current.kind === "ban" ? `Welche Map sperrt ihr (${block.current.mode_label})?` : `Welche Map spielt ihr als Map ${block.current.position} (${block.current.mode_label})?`}
+        {block.current.kind === "ban"
+          ? terms.say(`Welche Map sperrt ihr (${block.current.mode_label})?`, `Welche Map sperrst du (${block.current.mode_label})?`)
+          : terms.say(`Welche Map spielt ihr als Map ${block.current.position} (${block.current.mode_label})?`, `Welche Map spielst du als Map ${block.current.position} (${block.current.mode_label})?`)}
       </h3>
       <p className="mt-1 tls-type-small text-white/65">Tippt unten im Kasten {block.current.mode_label} eine Map an – {block.current.kind === "ban" ? "sie ist dann gesperrt" : "sie wird gespielt"}.</p>
       {block.options.some((option) => !option.allowed) ? (
@@ -149,7 +155,7 @@ function OwnTurn({ block }) {
   );
 }
 
-function LeadControls({ block, matchId, busy, run, onChanged }) {
+function LeadControls({ block, matchId, busy, run, onChanged, terms }) {
   const [reason, setReason] = useState("");
   const [conflictReason, setConflictReason] = useState("");
   const [problem, setProblem] = useState("");
@@ -179,7 +185,7 @@ function LeadControls({ block, matchId, busy, run, onChanged }) {
       {needsConflictReason ? <p className="mt-2 tls-type-small text-warn" data-testid="veto-lead-conflict">Du bist an diesem Spiel selbst beteiligt – als Superadmin nur als Notausnahme mit Grund.</p> : null}
       <label className="mt-3 block tls-type-small text-white/60">
         Grund (Pflicht)
-        <input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} className="input mt-1 w-full" placeholder="z. B. Technische Störung bei einem Team" data-testid="veto-lead-reason" />
+        <input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} className="input mt-1 w-full" placeholder={terms.say("z. B. Technische Störung bei einem Team", "z. B. Technische Störung bei einem Spieler")} data-testid="veto-lead-reason" />
       </label>
       {needsConflictReason ? (
         <label className="mt-3 block tls-type-small text-white/60">
@@ -215,7 +221,7 @@ function PlannedGames({ games }) {
   );
 }
 
-export function VetoPanel({ block, matchId, busy, run, onChanged, onPoll, bothIn = false, readOnly = false, tvHref = null }) {
+export function VetoPanel({ block, matchId, busy, run, onChanged, onPoll, bothIn = false, readOnly = false, tvHref = null, terms = TEAM_TERMS }) {
   const live = Boolean(block && (block.status === "running" || block.status === "paused"));
   // Vorgabe der Woche fehlt (#2326): Das Veto wartet. Sind beide Seiten eingecheckt (`bothIn`), fragt die Seite weiter nach, damit es
   // ohne Neuladen beginnt, sobald die Vorgabe steht - vor dem Check-in gibt es noch nichts abzuwarten.
@@ -251,11 +257,11 @@ export function VetoPanel({ block, matchId, busy, run, onChanged, onPoll, bothIn
             ) : null}
           </div>
           <h3 className="mt-1 tls-type-card" data-testid="veto-headline">{vetoHeadline(block)}</h3>
-          <p className="mt-1 tls-type-small text-white/75" data-testid="veto-text">{vetoText(block)}</p>
+          <p className="mt-1 tls-type-small text-white/75" data-testid="veto-text">{vetoText(block, terms)}</p>
           {block.current ? <p className="mt-1 tls-type-small text-white/55" data-testid="veto-step">{stepLabel(block.current)}</p> : null}
           {block.team_a ? (
             <p className="mt-1 tls-type-small text-white/45" data-testid="veto-teams">
-              <span className="text-brand">Team A</span>: {block.team_a.name}{block.team_a.via === "draw" ? " (gelost)" : " (Heim)"} · <span className="text-event">Team B</span>: {block.team_b?.name}
+              <span className="text-brand">{terms.side.one} A</span>: {block.team_a.name}{block.team_a.via === "draw" ? " (gelost)" : " (Heim)"} · <span className="text-event">{terms.side.one} B</span>: {block.team_b?.name}
             </p>
           ) : null}
         </div>
@@ -271,19 +277,19 @@ export function VetoPanel({ block, matchId, busy, run, onChanged, onPoll, bothIn
       ) : null}
       {blocked ? (
         <p className="mt-3 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-body text-white/85" role="status" data-testid="veto-blocked">
-          Gewertet wird nichts von selbst. Sind beide Seiten eingecheckt, bekommt die Liga-Leitung einen Hinweis. Sobald die Vorgabe steht, bekommt ihr eine Nachricht – das Veto beginnt, wenn beide Seiten hier „Bereit zum Veto“ getippt haben.
+          Gewertet wird nichts von selbst. Sind beide Seiten eingecheckt, bekommt die Liga-Leitung einen Hinweis. Sobald die Vorgabe steht, {terms.say("bekommt ihr", "bekommst du")} eine Nachricht – das Veto beginnt, wenn beide Seiten hier „Bereit zum Veto“ getippt haben.
         </p>
       ) : null}
       {block.status === "done" ? null : <WeekPresets block={block} />}
-      {startReady && !readOnly ? <ReadyToStart block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} /> : null}
-      {startReady && !readOnly ? <LeadStart block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} /> : null}
+      {startReady && !readOnly ? <ReadyToStart block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} terms={terms} /> : null}
+      {startReady && !readOnly ? <LeadStart block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} terms={terms} /> : null}
       {block.status === "skipped" ? <p className="mt-3 tls-type-small text-white/55" data-testid="veto-skipped">Die Maps werden beim Ergebnis eingetragen.</p> : null}
       {block.status === "done" && block.planned_games?.length ? <PlannedGames games={block.planned_games} /> : null}
       {live || block.status === "done" ? <VetoTimeline block={block} /> : null}
-      {readOnly ? null : <OwnTurn block={block} />}
+      {readOnly ? null : <OwnTurn block={block} terms={terms} />}
       {live ? <VetoBoard block={block} busy={busy} onChoose={choose} fresh={fresh} /> : null}
       {block.status === "running" && !block.can_pick && block.pick_hint ? <p className="mt-3 tls-type-small text-white/55" data-testid="veto-wait">{block.pick_hint} Die Seite aktualisiert sich von selbst.</p> : null}
-      {readOnly ? null : <LeadControls block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} />}
+      {readOnly ? null : <LeadControls block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} terms={terms} />}
       {block.history?.length ? (
         <details className="mt-4 tls-type-small text-white/60" open={block.status !== "done"} data-testid="veto-history">
           <summary className="cursor-pointer tls-hit inline-flex items-center gap-1.5 text-white/70"><ListOrdered className="h-3.5 w-3.5" aria-hidden="true" /> Verlauf ({block.history.length} {block.history.length === 1 ? "Schritt" : "Schritte"})</summary>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  broadcastProblem, broadcastResultText, deskResponsible, deskWhen, filterGroups, peopleText, scopeOptions, seasonDeskUrl, splitScope, staffelGroups,
+  AUDIENCES, audiencesFor, broadcastProblem, broadcastResultText, deskResponsible, deskWhen, filterGroups, peopleText, scopeOptions, seasonDeskUrl, splitScope, staffelGroups,
   staffelOpenCount,
 } from "./leagueDesk";
 
@@ -73,5 +73,15 @@ describe("Rundnachricht", () => {
     expect(broadcastResultText({ state: "failed" })).toMatch(/abgebrochen/);
     expect(peopleText(1)).toBe("1 Person");
     expect(peopleText(3)).toBe("3 Personen");
+  });
+});
+
+// Solo-Liga (#2815): keine Captains - die Rundnachricht geht an jeden Spieler.
+describe("Kreise der Rundnachricht je Teilnehmerart", () => {
+  it("kennt in der Solo-Liga nur „Alle Spieler“, die Team-Liga behält Captains und Vertreter", () => {
+    expect(audiencesFor(true).map((row) => row.key)).toEqual(["players"]);
+    expect(audiencesFor(true).map((row) => `${row.label} ${row.hint}`).join(" ")).not.toMatch(/Captain|Co-Team/);
+    expect(audiencesFor()).toBe(AUDIENCES);
+    expect(AUDIENCES[0].label).toBe("Captains und Vertreter");
   });
 });

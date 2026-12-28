@@ -106,3 +106,14 @@ test("Teilansicht (eine Season nicht öffentlich): kein Gesamtsieger, keine Herv
   expect(within(table).getByTestId("overall-1-teams-table-row-0")).not.toHaveAttribute("data-leader");
   expect(screen.getByTestId("overall-1-state")).toHaveTextContent("Endstand ohne nicht öffentliche Seasons");
 });
+
+// Solo-Liga (#2815): eine Wertung je Person - keine Wahl Co-Teams/Spieler, die Tabelle heißt „Spieler“.
+test("Solo-Liga: eine Wertung der Spieler ohne Umschalter und ohne Co-Team-Wort", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/overall") ? OVERALL
+    : { ...SEASON_VIEW, league: { ...SEASON_VIEW.league, participant_kind: "solo" } } }));
+  renderPage();
+  const table = await screen.findByTestId("overall-1-teams-table");
+  expect(screen.queryByTestId("overall-1-players")).toBeNull();
+  expect(table).not.toHaveTextContent("Co-Team");
+  expect(screen.getByTestId("overall-1")).not.toHaveTextContent("Co-Team");
+});

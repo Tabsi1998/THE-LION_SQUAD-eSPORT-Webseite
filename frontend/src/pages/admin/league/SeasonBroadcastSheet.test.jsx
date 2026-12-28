@@ -180,3 +180,11 @@ test("wieder geöffnet nach fertigem Versand: neu beginnen, nichts fortsetzen", 
   expect(screen.getByTestId("broadcast-title")).toHaveValue("");
   expect(screen.queryByTestId("broadcast-progress")).not.toBeInTheDocument();
 });
+
+// Solo-Liga (#2815): keine Captains - einziger Kreis „Alle Spieler“, die Vorschau fragt gleich nach ihnen.
+test("Solo-Liga: nur „Alle Spieler“, ohne Captains und Co-Teams", async () => {
+  renderSheet({ solo: true });
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith(PREVIEW, expect.objectContaining({ audience: "players" })));
+  expect(screen.queryByTestId("broadcast-audience-captains")).toBeNull();
+  expect(screen.getByTestId("broadcast-audience-players")).not.toHaveTextContent(/Captain|Co-Team/);
+});

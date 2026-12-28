@@ -52,6 +52,7 @@ import { LeagueEmblem } from "@/components/tls/league/public/LeagueLook";
 import { noteOwnMatches } from "@/lib/liveQueue";
 import { GuestBadge } from "@/components/tls/league/GuestBadge";
 import { teamLeadsWord } from "@/lib/words";
+import { leagueTerms } from "@/lib/leagueParticipants";
 import { When } from "@/components/tls/When";
 import { BreakableName } from "@/components/tls/BreakableName";
 
@@ -143,13 +144,13 @@ function firstTimeError(errors) {
 // auf - Chat-Entwurf, Anhänge und Eingaben gehen weg, späte Antworten laufen ins Leere. Das erste Laden der
 // Anmeldung zählt nicht als Wechsel.
 // Befangenheit (#2203): Wer hier sonst entscheiden dürfte, aber selbst beteiligt ist, sieht warum - der Server entscheidet.
-function ConflictNotice({ conflict }) {
+function ConflictNotice({ conflict, terms }) {
   return (
     <p className="mt-5 rounded-sm border border-warn/40 bg-warn/10 px-4 py-3 tls-type-small text-white/85" data-testid="match-conflict">
       <strong>Du bist an diesem Spiel selbst beteiligt.</strong>{" "}
       {conflict.override
         ? "Das entscheidet sonst eine zweite Person. Als Superadmin geht es nur als Notausnahme: Im Ergebnis-Fenster und im Matchplan fragt die Seite nach dem Grund, er kommt ins Protokoll."
-        : "Ergebnisse, Proteste, Strafen und den festen Termin zu diesem Spiel entscheidet eine zweite berechtigte Person. Als Captain oder Vertreter meldest du und nutzt Vorschlag und Zustimmung wie alle anderen."}
+        : `Ergebnisse, Proteste, Strafen und den festen Termin zu diesem Spiel entscheidet eine zweite berechtigte Person. ${terms.say("Als Captain oder Vertreter meldest du", "Als Spieler meldest du")} und nutzt Vorschlag und Zustimmung wie alle anderen.`}
     </p>
   );
 }
@@ -390,6 +391,8 @@ function MatchPageView() {
   const match = data.match || {};
   // Liga (#2096): Seiten in der Reihenfolge der Plätze - Heim links, wie in der Überschrift.
   const league = sidesInSlotOrder(data.league, match);
+  // Begriffe je Teilnehmerart (#2815): In der Solo-Liga spricht die Matchseite die Person mit Du an, ohne Team und Captain.
+  const terms = leagueTerms(data.league);
   const latestProposal = (data.schedule_proposals || []).find((p) => p.status === "pending");
   const canProposeSchedule = Boolean(data.can_propose_schedule);
   const canManageSchedule = Boolean(data.can_manage_schedule);
@@ -505,7 +508,7 @@ function MatchPageView() {
         </div>
 
         {/* Regelwerk der Liga (#2269): gültige Fassung mit PDF und, für die eigene Seite, ob das Co-Team zugestimmt hat. */}
-        {data.league?.rules ? <LeagueRulesNote rules={data.league.rules} testId="match-rules" className="mt-5" /> : null}
+        {data.league?.rules ? <LeagueRulesNote rules={data.league.rules} terms={terms} testId="match-rules" className="mt-5" /> : null}
 
         {data.call && <MatchCallBox call={data.call} />}
         {/* Liga-Check-in (#1652): Stand, Countdown, Anwesende und Start - nur Beteiligte und Leitung bekommen den Block. */}
@@ -516,7 +519,7 @@ function MatchPageView() {
         ) : null}
         {/* Map-Veto für Zuschauer (#1651): wer weder dazugehört noch das Spiel leitet, sieht das laufende Veto nur lesend - live. */}
         {!data.checkin && data.veto_view && (data.veto_view.status === "running" || data.veto_view.status === "paused") ? (
-          <VetoPanel block={data.veto_view} matchId={id} busy={busy} run={runAction} onChanged={() => load()} onPoll={pollVeto} readOnly
+          <VetoPanel block={data.veto_view} terms={terms} matchId={id} busy={busy} run={runAction} onChanged={() => load()} onPoll={pollVeto} readOnly
             tvHref={`/display/veto/${id}`} />
         ) : null}
         {/* Vor Ort (#1556): wo und wann das Spiel laut Warteschlange dran ist - den Aufruf selbst zeigt die Karte darüber. */}
@@ -608,7 +611,7 @@ function MatchPageView() {
             </div>
           ) : null}
 
-          {data.conflict ? <ConflictNotice conflict={data.conflict} /> : null}
+          {data.conflict ? <ConflictNotice conflict={data.conflict} terms={terms} /> : null}
 
           {data.in_dispute && (
             <p className="mt-5 rounded-sm border border-warn/40 bg-warn/10 px-4 py-3 tls-type-body text-warn" data-testid="match-in-dispute">
@@ -631,15 +634,15 @@ function MatchPageView() {
           {procedureForm?.appealable ? (
             <section className="mt-5 space-y-2 rounded-sm border border-white/10 bg-[#121212] p-4" data-testid="match-appealable">
               <p className="tls-type-small text-white/80">
-                {procedureForm.appealable.type === "forfeit" ? "Dieses Spiel wurde kampflos gewertet." : "Das Ergebnis dieses Spiels wurde von der Liga-Leitung korrigiert."} Seid ihr nicht einverstanden, könnt ihr einmal Einspruch einlegen.
+                {procedureForm.appealable.type === "forfeit" ? "Dieses Spiel wurde kampflos gewertet." : "Das Ergebnis dieses Spiels wurde von der Liga-Leitung korrigiert."} {terms.say("Seid ihr nicht einverstanden, könnt ihr einmal Einspruch einlegen.", "Bist du nicht einverstanden, kannst du einmal Einspruch einlegen.")}
               </p>
-              <AppealForm matchId={id} against={procedureForm.appealable} until={procedureForm.appealable.until} onChanged={() => load({ preserveDrafts: false })} testId="match-appeal" />
+              <AppealForm matchId={id} against={procedureForm.appealable} until={procedureForm.appealable.until} onChanged={() => load({ preserveDrafts: false })} testId="match-appeal" terms={terms} />
             </section>
           ) : null}
           {procedures.length ? (
             <section className="mt-5 space-y-3" aria-label="Verfahren zu diesem Spiel" data-testid="match-procedures">
               {procedures.map((procedure) => (
-                <ProcedureCard key={procedure.id} matchId={id} procedure={procedure} sideNames={sideNames} proofsElsewhere={procedureStep === procedure.id} players={data.league?.moss_candidates || []}
+                <ProcedureCard key={procedure.id} matchId={id} procedure={procedure} sideNames={sideNames} terms={terms} proofsElsewhere={procedureStep === procedure.id} players={data.league?.moss_candidates || []}
                   conflictOverride={Boolean(data.conflict?.override)} onChanged={() => load({ preserveDrafts: false })}
                   onChangeResult={data.result_entry ? (reason) => { setDecisionReason(reason); setResultOpen(true); } : null} />
               ))}
@@ -685,14 +688,14 @@ function MatchPageView() {
                 </div>
               )}
               {/* Liga-Staffel (E.1, #1625): beide nicht erschienen werten oder das Spiel neu ansetzen. */}
-              {data.league && canStaffSubmit ? <DoubleNoShowAction match={match} conflict={data.conflict} onDone={() => load()} /> : null}
+              {data.league && canStaffSubmit ? <DoubleNoShowAction match={match} conflict={data.conflict} terms={terms} onDone={() => load()} /> : null}
               {canStaffSubmit && data.result_entry?.hold ? (
                 <p className="tls-type-small text-brand" data-testid="match-staff-result-held">{data.result_entry.hold.mine ? "Gespeichert – in wenigen Sekunden geht es raus." : `${data.result_entry.hold.actor_name} trägt gerade das Ergebnis ein.`}</p>
               ) : null}
 
               {canDispute && (
                 <ProblemReportForm matchId={id} until={data.dispute_until} busy={busy} onSubmit={submitDispute} separated={hasOtherResultActions} initialCategory={problemCategory}
-                guide={procedureForm} sides={(league?.sides || []).map((side) => ({ id: side.registration_id, name: side.name }))}
+                guide={procedureForm} terms={terms} sides={(league?.sides || []).map((side) => ({ id: side.registration_id, name: side.name }))}
                 createdId={procedureStep} onDone={() => setProcedureStep(null)}
                 help={data.league ? <HelpLink thema="liga-captains" schritt="problem-melden" className="-my-2" /> : null} />
               )}
@@ -743,7 +746,7 @@ function MatchPageView() {
               ) : showFixedScheduleNotice ? (
                 <p className="mt-3 tls-type-body text-white/55">Termin und Station werden durch die Turnierleitung festgelegt. Rückfragen bitte im Matchchat mit <button type="button" onClick={addStaffMention} className="text-brand font-bold hover:text-white">@leitung</button> markieren.</p>
               ) : data.schedule_block?.fixed ? null : (
-                <p className="mt-3 tls-type-body text-white/50">Termine können Teilnehmer, {teamLeadsWord(Boolean(data.league))} und Turnierleitung vorschlagen, sofern die Terminabstimmung aktiv ist.</p>
+                <p className="mt-3 tls-type-body text-white/50">Termine können {terms.captain ? `Teilnehmer, ${teamLeadsWord(Boolean(data.league))}` : "Teilnehmer"} und Turnierleitung vorschlagen, sofern die Terminabstimmung aktiv ist.</p>
               )}
 
               <div className="mt-5 space-y-3">
@@ -782,7 +785,7 @@ function MatchPageView() {
               canWrite={canUseChat && !chatClosed}
               footer={chatClosed
                 ? <p data-testid="match-chat-closed">Das Match ist beendet – der Chat bleibt zum Nachlesen.</p>
-                : <p>Schreiben können Teilnehmer, {teamLeadsWord(Boolean(data.league))} und Turnierleitung.</p>}
+                : <p>Schreiben können {terms.captain ? `Teilnehmer, ${teamLeadsWord(Boolean(data.league))}` : "Teilnehmer"} und Turnierleitung.</p>}
               tools={<button type="button" onClick={addStaffMention} className="tls-btn tls-btn--secondary tls-hit px-2.5 py-1.5 rounded-sm tls-type-label">@leitung</button>}
               text={message}
               onTextChange={setMessage}

@@ -14,7 +14,9 @@ export function rulesConsentState(rules) {
   return consent.agreed ? "agreed" : "open";
 }
 
-export function LeagueRulesNote({ rules, testId = "league-rules-note", className = "" }) {
+export function LeagueRulesNote({ rules, terms = null, testId = "league-rules-note", className = "" }) {
+  // Solo-Liga (#2815): Zugestimmt hat die Person selbst - ohne Profil wie bisher das Co-Team.
+  const say = terms?.say || ((team) => team);
   if (!rules?.url) return null;
   const state = rulesConsentState(rules);
   const pdfHref = rules.pdf_url ? `${API}${String(rules.pdf_url).replace(/^\/api/, "")}` : null;
@@ -36,14 +38,14 @@ export function LeagueRulesNote({ rules, testId = "league-rules-note", className
         <p role="status" className="mt-2 flex items-start gap-2 text-white/85" data-testid={`${testId}-consent`}>
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
           <span>
-            <strong className="text-warn">Neue Fassung, bitte zustimmen:</strong> {rules.consent?.demanded_label || rules.label} verlangt die Zustimmung deines Co-Teams.{" "}
+            <strong className="text-warn">Neue Fassung, bitte zustimmen:</strong> {rules.consent?.demanded_label || rules.label} {say("verlangt die Zustimmung deines Co-Teams.", "verlangt deine Zustimmung.")}{" "}
             <Link to={rules.url} className="underline underline-offset-2 hover:text-white">Lesen und zustimmen</Link>
           </span>
         </p>
       ) : null}
       {state === "agreed" ? (
         <p className="mt-1.5 flex items-center gap-1.5 tls-type-small text-white/60" data-testid={`${testId}-consent`}>
-          <Check className="h-3.5 w-3.5 text-ok" aria-hidden="true" /> Dein Co-Team hat zugestimmt{rules.consent?.agreed_at ? ` (${formatWhen(rules.consent.agreed_at, { time: false })})` : ""}.
+          <Check className="h-3.5 w-3.5 text-ok" aria-hidden="true" /> {say("Dein Co-Team hat zugestimmt", "Du hast zugestimmt")}{rules.consent?.agreed_at ? ` (${formatWhen(rules.consent.agreed_at, { time: false })})` : ""}.
         </p>
       ) : null}
     </div>

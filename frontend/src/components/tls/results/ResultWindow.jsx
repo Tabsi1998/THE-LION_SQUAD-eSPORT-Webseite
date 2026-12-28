@@ -8,6 +8,7 @@ import { BestOfInput, OrderInput, PointsInput, ScoreInput, WinnerInput } from "@
 import { GameEditor, ParticipantsPicker } from "@/components/tls/league/LeagueReportForm";
 import { sidesInSlotOrder } from "@/components/tls/league/leagueGames";
 import { autoLineup, changeStaffGame, isSeries, rememberGames, seriesSentence, settleStaffGames, staffListsStart, staffPayload, staffProblem, staffStart } from "@/components/tls/league/leagueGames";
+import { leagueTerms } from "@/lib/leagueParticipants";
 
 // Das eine Ergebnis-Fenster (#1156, #1370): Turnierleitung am Handy, Matchplan, Stationen und Matchseite öffnen es -
 // dieselben Felder, dieselben Wörter („Nicht erschienen“, „Aufgegeben“), derselbe Satz vor dem Speichern und danach
@@ -275,7 +276,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
           </button>
           {/* Liga-Wörter (Paket D, #2262): Ein Liga-Spiel hat keinen Baum - es zählt in der Tabelle, Bescheid bekommen die Teams. */}
           <p className="w-full tls-type-small text-white/45" data-testid="result-undo-note">{league
-            ? "Danach 10 Sekunden „Rückgängig“ – erst dann zählt das Ergebnis in der Tabelle und die Teams bekommen Bescheid."
+            ? `Danach 10 Sekunden „Rückgängig“ – erst dann zählt das Ergebnis in der Tabelle und die ${leagueTerms(league).side.many} bekommen Bescheid.`
             : "Danach 10 Sekunden „Rückgängig“ – erst dann rückt der Baum weiter und die Spieler bekommen Bescheid."}</p>
         </div>
       </div>

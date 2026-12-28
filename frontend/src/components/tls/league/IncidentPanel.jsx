@@ -18,12 +18,13 @@ import { StaggerIn } from "@/components/tls/motion";
 import { ProofList } from "@/components/tls/results/ProofList";
 import { motionAllowed } from "@/lib/motion";
 import {
-  KIND_HELP, OUTCOME_HELP, PAUSE_BETWEEN, PAUSE_BETWEEN_HELP, PAUSE_BETWEEN_LABEL, PROPOSAL_HELP, STATE_LABELS, canSettleAtOnce, clock,
+  KIND_HELP, OUTCOME_HELP, PAUSE_BETWEEN, PAUSE_BETWEEN_LABEL, pauseBetweenHelp, PROPOSAL_HELP, STATE_LABELS, canSettleAtOnce, clock,
   clockOffset, closeProblem, decisionProblem, emptyIncidentForm, holdNotice, incidentPayload, incidentProblem, mapStateNotes, positionLabel,
   pulsingIncidentId, quotaHint, quotaText, remainingMs, remainingShare, remainingText, scoreText, settleProblem, settleSentence, showsProposal,
   sortedIncidents, stateSentence,
 } from "@/lib/leagueIncidents";
 import { ConflictReasonField, overrideMissing, overridePayload } from "./ConflictOverride";
+import { leagueTerms } from "@/lib/leagueParticipants";
 import { nameWrapClass } from "@/lib/headName";
 import { BreakableName } from "@/components/tls/BreakableName";
 
@@ -253,7 +254,7 @@ function SettleForm({ league, info, incident, matchId, busy, run, onChanged }) {
   );
 }
 
-function AnswerActions({ incident, matchId, busy, run, onChanged }) {
+function AnswerActions({ incident, matchId, busy, run, onChanged, terms }) {
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState("");
   const send = (accept) => run(async () => {
@@ -266,7 +267,7 @@ function AnswerActions({ incident, matchId, busy, run, onChanged }) {
       {declining ? (
         <div className="tls-incident-open space-y-2 rounded-sm border border-warn/40 bg-warn/5 p-3">
           <label className="block tls-type-small text-white/65">
-            Warum lehnt ihr ab? (freiwillig, die Liga-Leitung liest es)
+            {terms.say("Warum lehnt ihr ab?", "Warum lehnst du ab?")} (freiwillig, die Liga-Leitung liest es)
             <textarea value={note} maxLength={500} rows={2} onChange={(event) => setNote(event.target.value)} className="input mt-1 w-full resize-y" data-testid={`incident-answer-${incident.id}-note`} />
           </label>
           <p className="tls-type-small text-white/55">Mit der Ablehnung ist die Map in Klärung: Die Liga-Leitung entscheidet, bis dahin gilt kein Ergebnis.</p>
@@ -354,7 +355,8 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
   const reporter = incident.reported_by || {};
   const other = league.sides.find((side) => side.registration_id !== reporter.registration_id);
   // Jede Angabe an einer Stelle: Restzeit und Uhrzeit der Frist stehen nur im Countdown darunter, „In Klärung“ nur am Abzeichen.
-  const sentence = stateSentence(incident, { otherName: other?.name, ownSide: Boolean(league.own_registration_id), mode: info.clarification_mode });
+  const terms = leagueTerms(league);
+  const sentence = stateSentence(incident, { otherName: other?.name, ownSide: Boolean(league.own_registration_id), mode: info.clarification_mode, terms });
   const stand = scoreText(incident.score, league.sides);
   const withdraw = () => run(async () => {
     await api.post(`/matches/${matchId}/incidents/${incident.id}/withdraw`);
@@ -366,7 +368,7 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h4 className="tls-type-card [overflow-wrap:anywhere]">{positionLabel(league, incident.position)} · {incident.between_maps ? PAUSE_BETWEEN_LABEL : incident.kind_label}</h4>
-          <p className="mt-0.5 tls-type-small text-white/55">Gemeldet von {reporter.name || "einer Seite"}{reporter.own ? " (ihr)" : ""} um {clock(incident.at)}</p>
+          <p className="mt-0.5 tls-type-small text-white/55">Gemeldet von {reporter.name || "einer Seite"}{reporter.own ? terms.say(" (ihr)", " (du)") : ""} um {clock(incident.at)}</p>
         </div>
         <StateBadge incident={incident} pulse={pulse} />
       </div>
@@ -384,7 +386,7 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
       {incident.note ? <p className="mt-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-2 tls-type-body text-white/80 whitespace-pre-wrap [overflow-wrap:anywhere]">{incident.note}</p> : null}
       {incident.answer?.note ? <p className="mt-2 tls-type-small text-white/65 [overflow-wrap:anywhere]"><span className="text-white/45">Antwort von {incident.answer.name || "der Gegenseite"}: </span>{incident.answer.note}</p> : null}
       {waiting ? <AnswerCountdown incident={incident} offset={offset} onDone={onChanged} /> : null}
-      {incident.can_answer ? <AnswerActions incident={incident} matchId={matchId} busy={busy} run={run} onChanged={onChanged} /> : null}
+      {incident.can_answer ? <AnswerActions incident={incident} matchId={matchId} busy={busy} run={run} onChanged={onChanged} terms={leagueTerms(league)} /> : null}
       {incident.can_withdraw ? (
         <button type="button" disabled={busy} onClick={withdraw} className={`${QUIET} mt-3`} data-testid={`incident-withdraw-${incident.id}`}><Undo2 className="h-4 w-4" aria-hidden="true" /> Zurückziehen</button>
       ) : null}
@@ -443,7 +445,8 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
       await onChanged();
     }, "Der Vorfall ließ sich nicht melden.");
   };
-  const quota = quotaHint(info, ownId, form.position, form.kind);
+  const terms = leagueTerms(league);
+  const quota = quotaHint(info, ownId, form.position, form.kind, terms);
   return (
     <form onSubmit={submit} className="tls-incident-open mt-4 space-y-5 rounded-sm border border-brand/35 bg-[#0A0A0A] p-4" data-testid="incident-form" noValidate>
       <fieldset>
@@ -463,7 +466,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
           {info.kinds.map((kind) => (
             <Choice key={kind.key} name="incident-kind" value={kind.key} checked={form.kind === kind.key} onChange={() => set("kind", kind.key)} label={kind.label} help={KIND_HELP[kind.key]} testId={`incident-form-kind-${kind.key}`} />
           ))}
-          <Choice name="incident-kind" value={PAUSE_BETWEEN} checked={between} onChange={() => set("kind", PAUSE_BETWEEN)} label={PAUSE_BETWEEN_LABEL} help={PAUSE_BETWEEN_HELP} testId="incident-form-kind-pause-between" />
+          <Choice name="incident-kind" value={PAUSE_BETWEEN} checked={between} onChange={() => set("kind", PAUSE_BETWEEN)} label={PAUSE_BETWEEN_LABEL} help={pauseBetweenHelp(terms)} testId="incident-form-kind-pause-between" />
         </div>
       </fieldset>
       {between ? (
@@ -476,7 +479,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
         <>
           <fieldset>
             <legend className={LEGEND}>3 · Wie stand es? (freiwillig)</legend>
-            <p className="mt-1 tls-type-small text-white/55">Der letzte Stand, den ihr belegen könnt – Runden oder Punkte. Beide Felder oder keines.</p>
+            <p className="mt-1 tls-type-small text-white/55">{terms.say("Der letzte Stand, den ihr belegen könnt", "Der letzte Stand, den du belegen kannst")} – Runden oder Punkte. Beide Felder oder keines.</p>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {league.sides.map((side) => (
                 <label key={side.registration_id} className="flex min-w-0 flex-col gap-1 tls-type-small text-white/65">
@@ -505,7 +508,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
             ) : null}
           </fieldset>
           <fieldset>
-            <legend className={LEGEND}>4 · {info.as_lead ? "Was steht zur Entscheidung?" : "Was schlagt ihr vor?"}</legend>
+            <legend className={LEGEND}>4 · {info.as_lead ? "Was steht zur Entscheidung?" : terms.say("Was schlagt ihr vor?", "Was schlägst du vor?")}</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {info.proposals.map((proposal) => (
                 <Choice key={proposal.key} name="incident-proposal" value={proposal.key} checked={form.proposal === proposal.key} onChange={() => set("proposal", proposal.key)} label={proposal.label} help={PROPOSAL_HELP[proposal.key]} testId={`incident-form-proposal-${proposal.key}`} />
@@ -518,14 +521,14 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
         <label className="block">
           <span className={LEGEND}>{between ? "4" : "5"} · Beschreibung {form.kind === "other" ? "(Pflicht)" : "(freiwillig)"}</span>
           <textarea value={form.note} maxLength={500} rows={3} onChange={(event) => set("note", event.target.value)} className="input mt-1 w-full resize-y"
-            placeholder={between ? "z. B. beide Teams wollten 10 Minuten Pause" : "Was ist passiert, Ursache soweit bekannt"} data-testid="incident-form-note" />
+            placeholder={between ? `z. B. beide ${terms.side.many} wollten 10 Minuten Pause` : "Was ist passiert, Ursache soweit bekannt"} data-testid="incident-form-note" />
         </label>
       ) : null}
       {quota ? <p className="rounded-sm border border-white/15 bg-white/[0.04] px-3 py-2 tls-type-small text-white/80" data-testid="incident-form-quota">{quota}</p> : null}
       {form.kind && !between ? (
         <p className="tls-type-small text-white/55" data-testid="incident-form-next">
           {info.as_lead ? "Als Liga-Leitung nimmst du den Vorfall auf: Die Map ist sofort in Klärung, bis du entscheidest."
-            : `Nach dem Absenden hat ${other?.name || "die Gegenseite"} ${info.answer_minutes} Minuten zum Antworten. Nachweise (Screenshot, Clip) hängt ihr gleich danach am Vorfall an.`}
+            : `Nach dem Absenden hat ${other?.name || "die Gegenseite"} ${info.answer_minutes} Minuten zum Antworten. Nachweise (Screenshot, Clip) ${terms.say("hängt ihr", "hängst du")} gleich danach am Vorfall an.`}
         </p>
       ) : null}
       {info.as_lead && info.conflict?.override ? <ConflictReasonField value={form.conflict || ""} onChange={(value) => set("conflict", value)} testId="incident-form-conflict" /> : null}

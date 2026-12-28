@@ -139,3 +139,40 @@ test("ohne Superadmin sagt die Karte beim Spiel, dass eine zweite Person entsche
   fireEvent.click(screen.getByTestId("sanction-action-run-s8"));
   expect(await screen.findByTestId("sanction-action-conflict-s8")).toBeInTheDocument();
 });
+
+// Solo-Season (#2815): Jede Strafe trifft die Person - keine Wahl „Co-Team oder Person“, die Einzel-Anmeldung geht mit.
+const SOLO_DATA = {
+  ...DATA, participant_kind: "solo", items: [item("s1", { squad_name: null, own_side: true })],
+  kinds: [{ key: "warning", label: "Verwarnung", targets: ["player"] }, { key: "disqualification", label: "Disqualifikation", targets: ["player"] }],
+  targets: [{ tournament_id: "t1", title: "Liga 1 · Staffel A",
+    squads: [{ registration_id: "r9", squad_id: null, user_id: "u9", name: "Duellant A", status: "approved", players: [{ id: "u9", name: "Duellant A" }] }],
+    matches: [] }],
+};
+
+test("Solo-Season: Ziel ist der Spieler, die Strafe geht an die Person mit ihrer Einzel-Anmeldung", async () => {
+  apiMock.get.mockImplementation(async (url) => ({ data: url.endsWith("/proofs") ? { items: [] } : SOLO_DATA }));
+  renderTab();
+  expect(await screen.findByTestId("sanction-own-team-s1")).toHaveTextContent("Über dein eigenes Spiel entscheidet eine andere Person.");
+  fireEvent.click(screen.getByTestId("sanction-add"));
+  expect(screen.queryByTestId("sanction-target-type")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("sanction-player")).not.toBeInTheDocument();
+  const form = screen.getByTestId("sanction-form");
+  expect(form).not.toHaveTextContent("Co-Team");
+  fireEvent.change(screen.getByTestId("sanction-staffel"), { target: { value: "t1" } });
+  expect(screen.getByTestId("sanction-form-hint")).toHaveTextContent("Bitte den Spieler wählen.");
+  fireEvent.change(screen.getByTestId("sanction-squad"), { target: { value: "r9" } });
+  fireEvent.change(screen.getByTestId("sanction-rule"), { target: { value: "§ 13.1" } });
+  fireEvent.change(screen.getByTestId("sanction-reason"), { target: { value: "Unsportliches Verhalten im Chat" } });
+  fireEvent.change(screen.getByTestId("sanction-kind"), { target: { value: "disqualification" } });
+  expect(screen.getByTestId("sanction-disqualification-note")).toHaveTextContent("Der Spieler scheidet aus.");
+  fireEvent.click(screen.getByTestId("sanction-submit"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/leagues/seasons/season-1/sanctions", expect.objectContaining({
+    target_type: "player", registration_id: "r9", user_id: "u9", kind: "disqualification" })));
+});
+
+test("Gegenprobe Team-Season: die Wahl „Betrifft“ und das Feld „Co-Team“ bleiben", async () => {
+  renderTab();
+  fireEvent.click(await screen.findByTestId("sanction-add"));
+  expect(screen.getByTestId("sanction-target-type")).toBeInTheDocument();
+  expect(screen.getByTestId("sanction-form")).toHaveTextContent("Co-Team");
+});

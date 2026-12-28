@@ -14,6 +14,7 @@ import {
   STATE_LABELS, clock, countdownLabel, countdownTarget, otherSide, ownSide, remainingText, ringShare, rulesSentences,
   selectionText, sideStatusText, stateText,
 } from "@/lib/leagueCheckin";
+import { SOLO, TEAM, leagueTerms } from "@/lib/leagueParticipants";
 import { VetoPanel } from "./VetoPanel";
 
 const RING = 100;
@@ -145,7 +146,7 @@ function OwnCheckin({ block, matchId, busy, run, onChanged, onAskLead }) {
   const enough = solo || selected.length >= minimum;
   const submit = () => run(async () => {
     const { data } = await api.post(`/matches/${matchId}/checkin`, { present: solo ? [] : selected });
-    toast.success(data?.ready ? "Eingecheckt – beide Seiten sind da, ihr könnt starten." : own.checked_in ? "Anwesende aktualisiert." : "Eingecheckt – jetzt fehlt noch die Gegenseite.");
+    toast.success(data?.ready ? (solo ? "Eingecheckt – beide Seiten sind da, du kannst starten." : "Eingecheckt – beide Seiten sind da, ihr könnt starten.") : own.checked_in ? "Anwesende aktualisiert." : "Eingecheckt – jetzt fehlt noch die Gegenseite.");
     await onChanged();
   }, "Einchecken hat nicht geklappt.");
   const hint = block.checkin_hint;
@@ -256,7 +257,7 @@ function LeadEntry({ block, matchId, busy, run, onChanged }) {
   return (
     <form onSubmit={submit} className="mt-5 rounded-sm border border-brand/30 bg-brand/5 p-4" data-testid="checkin-lead" noValidate>
       <h3 className="flex items-center gap-2 tls-type-small font-bold text-brand"><ShieldAlert className="h-4 w-4" aria-hidden="true" /> Für eine Seite eintragen (Liga-Leitung)</h3>
-      <p className="mt-1 tls-type-small text-white/60">Notfall, etwa Captain ohne Netz – geht auch nach dem Fenster, mit Grund im Protokoll. Die Regelwerks-Zustimmung der Seite bleibt Pflicht.</p>
+      <p className="mt-1 tls-type-small text-white/60">Notfall, etwa {solo ? "Spieler" : "Captain"} ohne Netz – geht auch nach dem Fenster, mit Grund im Protokoll. Die Regelwerks-Zustimmung der Seite bleibt Pflicht.</p>
       {needsConflictReason ? <p className="mt-2 tls-type-small text-warn" data-testid="checkin-lead-conflict">Du bist an diesem Spiel selbst beteiligt – als Superadmin nur als Notausnahme mit Grund.</p> : null}
       <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Seite">
         {(block.sides || []).map((row) => (
@@ -270,7 +271,7 @@ function LeadEntry({ block, matchId, busy, run, onChanged }) {
       <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <label className="block tls-type-small text-white/60">
           Grund (Pflicht)
-          <input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} className="input mt-1 w-full" placeholder="z. B. Captain ohne Netz, per Telefon bestätigt" data-testid="checkin-lead-reason" />
+          <input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} className="input mt-1 w-full" placeholder={solo ? "z. B. Spieler ohne Netz, per Telefon bestätigt" : "z. B. Captain ohne Netz, per Telefon bestätigt"} data-testid="checkin-lead-reason" />
         </label>
         <button type="submit" disabled={busy} data-testid="checkin-lead-submit"
           className="tls-btn tls-btn--primary min-h-11 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50">
@@ -337,7 +338,7 @@ export function CheckinPanel({ block, matchId, busy, run, onChanged, onAskLead, 
       ) : null}
 
       <OwnCheckin key={`${block.state}-${ownSide(block)?.updated_at || ""}`} block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} onAskLead={onAskLead} />
-      <VetoPanel block={block.veto} matchId={matchId} busy={busy} run={run} onChanged={onChanged} onPoll={onPoll} bothIn={vetoRunning} tvHref={vetoTvHref} />
+      <VetoPanel block={block.veto} terms={leagueTerms(block.auto_present ? SOLO : TEAM)} matchId={matchId} busy={busy} run={run} onChanged={onChanged} onPoll={onPoll} bothIn={vetoRunning} tvHref={vetoTvHref} />
       {vetoRunning ? null : <StartBlock block={block} matchId={matchId} busy={busy} run={run} onChanged={onChanged} />}
       {block.state === "open" && other && !other.checked_in && ownSide(block)?.checked_in ? (
         <p className="mt-3 tls-type-small text-white/55" data-testid="checkin-waiting">Die Seite aktualisiert sich von selbst, sobald {other.name} eingecheckt hat.</p>

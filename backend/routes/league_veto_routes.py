@@ -464,7 +464,7 @@ async def veto_pick(match_id: str, body: PickBody, me: dict = Depends(get_curren
                     _mutation: None = Depends(_serialized_match_write)):
     db, match, tournament, acting_reg = await _context(match_id, me)
     if not acting_reg:
-        raise HTTPException(status_code=403, detail=league_veto.NOT_A_SIDE_DETAIL)
+        raise HTTPException(status_code=403, detail=league_veto.not_a_side_detail(tournament))
     if not league_veto_rules.rules_of(tournament):
         raise HTTPException(status_code=409, detail=league_veto.NO_VETO_DETAIL)
     try:
@@ -483,7 +483,7 @@ async def veto_ready(match_id: str, body: ReadyBody, me: dict = Depends(get_curr
     eigenen Seite, wie bei einem Zug. Sind beide Seiten bereit, beginnt das Veto; sonst beginnt es wie immer von selbst."""
     db, match, tournament, acting_reg = await _context(match_id, me)
     if not acting_reg:
-        raise HTTPException(status_code=403, detail=league_veto.NOT_A_SIDE_DETAIL)
+        raise HTTPException(status_code=403, detail=league_veto.not_a_side_detail(tournament))
     if not league_veto_rules.rules_of(tournament):
         raise HTTPException(status_code=409, detail=league_veto.NO_VETO_DETAIL)
     try:

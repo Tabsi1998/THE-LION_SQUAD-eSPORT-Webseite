@@ -8,6 +8,7 @@ import { autoLineup, followLineups, gamesProblem, isSeries, lineupAmendClosed, p
 import { notPlayedText } from "./leagueResultRules";
 import { nameWrapClass } from "@/lib/headName";
 import { BreakableName } from "@/components/tls/BreakableName";
+import { leagueTerms } from "@/lib/leagueParticipants";
 
 // Die gespielten Maps eines Liga-Spiels (docs/LIGA.md, #1650): je Map Bild, Name, Modus, Sieger, Punkte und die
 // Aufstellungen beider Seiten - fehlt eine noch, steht es da. Wer darf, trägt die eigene Aufstellung hier nach.
@@ -143,7 +144,8 @@ export function LeagueLobbyIds({ league }) {
           </div>
         ))}
       </div>
-      <p className="border-t border-white/10 px-4 py-2 tls-type-small text-white/45">Es gilt die für die Season gemeldete ID – nur ihr, euer Gegner und die Turnierleitung seht sie.</p>
+      <p className="border-t border-white/10 px-4 py-2 tls-type-small text-white/45">{leagueTerms(league).say("Es gilt die für die Season gemeldete ID – nur ihr, euer Gegner und die Turnierleitung seht sie.",
+        "Es gilt die für die Season gemeldete ID – nur du, dein Gegner und die Turnierleitung sehen sie.")}</p>
     </details>
   );
 }

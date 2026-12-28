@@ -15,9 +15,10 @@ import { api, formatApiError } from "@/lib/api";
 import { rulesMediaProps } from "@/lib/leagueRules";
 import {
   PLACE_MODES, PLAYER_BASIS, REWARD_KINDS, REWARD_LIMIT, NAME_MAX, emptyReward, listProblem, metalOf, placeLabel,
-  rewardPayload, rewardProblem, rewardToForm,
+  recipientOptions, rewardPayload, rewardProblem, rewardToForm,
   rosterFallbackText,
 } from "@/lib/leagueRewards";
+import { isSoloLeague } from "@/lib/leagueParticipants";
 
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const SMALL = "tls-btn tls-btn--quiet inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label";
@@ -44,11 +45,11 @@ export function rewardsPayload(form) {
   };
 }
 
-function RewardRow({ item, index, onChange, onRemove, readOnly, testId, media }) {
+function RewardRow({ item, index, onChange, onRemove, readOnly, testId, media, solo }) {
   const set = (key, value) => onChange({ ...item, [key]: value });
   const setPlaces = (patch) => set("places", { ...item.places, ...patch });
   const toggle = (who) => set("recipients", item.recipients.includes(who) ? item.recipients.filter((value) => value !== who) : [...item.recipients, who]);
-  const problem = rewardProblem(item);
+  const problem = rewardProblem(item, solo);
   const preview = { ...item, art: { place: placeLabel(item.places), metal: metalOf(item.places), season: "Season", division: "Liga N" } };
   return (
     <li className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid={`${testId}-row-${index}`}>
@@ -90,7 +91,7 @@ function RewardRow({ item, index, onChange, onRemove, readOnly, testId, media })
           <fieldset className="min-w-0">
             <legend className="tls-type-label text-white/60">Bekommt</legend>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-              {[["team", "Team"], ["players", "Spieler"]].map(([key, label]) => (
+              {recipientOptions(solo).map(([key, label]) => (
                 <label key={key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 tls-type-small text-white/85">
                   <input type="checkbox" checked={item.recipients.includes(key)} disabled={readOnly} onChange={() => toggle(key)}
                     className="h-4 w-4 accent-[var(--tls-cyan)]" data-testid={`${testId}-to-${key}-${index}`} />
@@ -128,21 +129,21 @@ function RewardRow({ item, index, onChange, onRemove, readOnly, testId, media })
   );
 }
 
-export function RewardList({ items, onChange, readOnly, testId, emptyText }) {
+export function RewardList({ items, onChange, readOnly, testId, emptyText, solo = false }) {
   const media = rulesMediaProps(useAuth().user);
   return (
     <div className="space-y-3" data-testid={testId}>
       {items.length ? (
         <ul className="space-y-3">
           {items.map((item, index) => (
-            <RewardRow key={item.key} item={item} index={index} readOnly={readOnly} testId={testId} media={media}
+            <RewardRow key={item.key} item={item} index={index} readOnly={readOnly} testId={testId} media={media} solo={solo}
               onChange={(next) => onChange(items.map((row, at) => (at === index ? next : row)))}
               onRemove={() => onChange(items.filter((_, at) => at !== index))} />
           ))}
         </ul>
       ) : <p className="tls-type-body text-white/55" data-testid={`${testId}-empty`}>{emptyText}</p>}
       {readOnly || items.length >= REWARD_LIMIT ? null : (
-        <button type="button" onClick={() => onChange([...items, emptyReward(items.length)])} className={SMALL} data-testid={`${testId}-add`}>
+        <button type="button" onClick={() => onChange([...items, emptyReward(items.length, solo)])} className={SMALL} data-testid={`${testId}-add`}>
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Belohnung hinzufügen
         </button>
       )}
@@ -150,10 +151,10 @@ export function RewardList({ items, onChange, readOnly, testId, emptyText }) {
   );
 }
 
-function StaffelState({ row }) {
+function StaffelState({ row, solo = false }) {
   const text = !row.closed ? "Noch nicht abgeschlossen"
     : row.suspended ? "Ruht – Staffel wieder geöffnet"
-      : row.awards ? `${row.awards} vergeben · ${row.teams} ${row.teams === 1 ? "Team" : "Teams"} · ${row.players} Spieler · Fassung ${row.version}`
+      : row.awards ? `${row.awards} vergeben · ${solo ? "" : `${row.teams} ${row.teams === 1 ? "Team" : "Teams"} · `}${row.players} Spieler · Fassung ${row.version}`
         : "Abgeschlossen – nichts vergeben";
   return (
     <li className="tls-type-small" data-testid={`rewards-staffel-${row.tournament_id}`}>
@@ -171,7 +172,9 @@ function StaffelState({ row }) {
   );
 }
 
-export function SeasonRewardsTab({ seasonId }) {
+export function SeasonRewardsTab({ seasonId, league = null }) {
+  // Solo-Liga (#2815): Belohnungen gehen an die Person - kein Team, kein Kader, keine Wahl „Spieler-Belohnungen gehen an“.
+  const solo = isSoloLeague(league);
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
@@ -219,8 +222,9 @@ export function SeasonRewardsTab({ seasonId }) {
   return (
     <div className="space-y-6" data-testid="season-rewards">
       <FormSection title="Belohnungen der Season" className="scroll-mt-24" testId="season-rewards-season"
-        hint="Banner, Emblem, Medaille oder Titel je Platz, Platzbereich oder für alle Teilnehmer. Vergeben wird beim Abschluss einer Staffel aus dem Endstand – wer etwas bekommt, sieht es sofort in Profil und Teamseite und bekommt eine Nachricht.">
+        hint={`Banner, Emblem, Medaille oder Titel je Platz, Platzbereich oder für alle Teilnehmer. Vergeben wird beim Abschluss einer Staffel aus dem Endstand – wer etwas bekommt, sieht es sofort ${solo ? "im Profil" : "in Profil und Teamseite"} und bekommt eine Nachricht.`}>
         {readOnly ? <p className="tls-type-small text-white/55" data-testid="season-rewards-readonly">Ändern darf, wer „Season konfigurieren“ hat.</p> : null}
+        {solo ? <p className="tls-type-small text-white/60" data-testid="season-rewards-solo">Solo-Liga: Jede Belohnung geht an den Spieler selbst.</p> : (
         <fieldset>
           <legend className="tls-type-label text-white/60">Spieler-Belohnungen gehen an</legend>
           <div className="mt-1 grid gap-2 sm:grid-cols-2">
@@ -237,12 +241,13 @@ export function SeasonRewardsTab({ seasonId }) {
             ))}
           </div>
         </fieldset>
+        )}
         {/* Gehört zur Zeremonie wie die Belohnungen: Der Saisonende-Moment folgt derselben Regel „Spieler-Belohnungen gehen an“. */}
         <TextField label="Saisonende-Moment beim nächsten Besuch (Tage)" type="number" min={1} max={365} value={form.moment_days}
           disabled={readOnly} className="max-w-xs" testId="season-rewards-moment-days"
-          hint={`Vorgabe ${data?.moment_days_default ?? 45} Tage. So lange nach dem Endstand der ganzen Season erscheint der Moment für Aufstieg, Abstieg und Meister einmal - danach bleibt nur der Hinweis im Profil. Wer ihn bekommt, folgt „Spieler-Belohnungen gehen an“.`}
+          hint={`Vorgabe ${data?.moment_days_default ?? 45} Tage. So lange nach dem Endstand der ganzen Season erscheint der Moment für Aufstieg, Abstieg und Meister einmal - danach bleibt nur der Hinweis im Profil. ${solo ? "Ihn bekommt der Spieler selbst." : "Wer ihn bekommt, folgt „Spieler-Belohnungen gehen an“."}`}
           onChange={(value) => setForm((current) => ({ ...current, moment_days: value }))} />
-        <RewardList items={form.items} readOnly={readOnly} testId="season-rewards-items" onChange={(items) => setForm((current) => ({ ...current, items }))}
+        <RewardList items={form.items} readOnly={readOnly} solo={solo} testId="season-rewards-items" onChange={(items) => setForm((current) => ({ ...current, items }))}
           emptyText="Noch keine Belohnungen – die Season vergibt dann nur den Meister-Eintrag wie bisher." />
       </FormSection>
 
@@ -268,13 +273,13 @@ export function SeasonRewardsTab({ seasonId }) {
                   </p>
                 ) : (
                   <div className="mt-3">
-                    <RewardList items={own} readOnly={readOnly} testId={`season-rewards-division-items-${division.id}`} onChange={(rows) => setDivision(division.id, rows)}
+                    <RewardList items={own} readOnly={readOnly} solo={solo} testId={`season-rewards-division-items-${division.id}`} onChange={(rows) => setDivision(division.id, rows)}
                       emptyText="Diese Liga N vergibt keine Belohnungen." />
                   </div>
                 )}
                 {division.staffeln.length ? (
                   <ul className="mt-3 space-y-1 border-t border-white/10 pt-3" aria-label={`Vergabe in ${division.label}`}>
-                    {division.staffeln.map((row) => <StaffelState key={row.tournament_id} row={row} />)}
+                    {division.staffeln.map((row) => <StaffelState key={row.tournament_id} row={row} solo={solo} />)}
                   </ul>
                 ) : null}
               </section>

@@ -140,10 +140,10 @@ def _require_rules(tournament: dict | None) -> None:
         raise HTTPException(status_code=409, detail=match_flow.NO_RULES_DETAIL)
 
 
-async def _as_lead(db, user: dict, match: dict, *, action: str, conflict_reason: str | None) -> None:
+async def _as_lead(db, user: dict, match: dict, *, action: str, conflict_reason: str | None, tournament: dict | None = None) -> None:
     """Die Liga-Leitung mit „Spiele betreuen“ - befangen nur als Notausnahme des Superadmins mit Grund (#2203)."""
     if not await has_match_result_permission(user, match, capability="matches"):
-        raise HTTPException(status_code=403, detail=match_flow.NOT_A_SIDE_DETAIL)
+        raise HTTPException(status_code=403, detail=match_flow.not_a_side_detail(tournament))
     await require_no_conflict(db, user, match, action=action, conflict_reason=conflict_reason)
 
 
@@ -153,12 +153,12 @@ async def check_in(match_id: str, body: CheckinBody, me: dict = Depends(get_curr
     db, match, tournament, acting_reg = await _context(match_id, me)
     if body.registration_id and body.registration_id != (acting_reg or {}).get("id"):
         # Für eine fremde Seite trägt nur die Leitung ein - Captains checken immer die eigene Seite ein.
-        await _as_lead(db, me, match, action="checkin_lead", conflict_reason=body.conflict_reason)
+        await _as_lead(db, me, match, action="checkin_lead", conflict_reason=body.conflict_reason, tournament=tournament)
         registration_id, via = body.registration_id, match_flow.LEAD
     elif acting_reg:
         registration_id, via = acting_reg["id"], match_flow.SIDE
     else:
-        raise HTTPException(status_code=403, detail=match_flow.NOT_A_SIDE_DETAIL)
+        raise HTTPException(status_code=403, detail=match_flow.not_a_side_detail(tournament))
     _require_rules(tournament)
     setup = await match_flow.sides(db, match, tournament)
     try:
@@ -177,7 +177,8 @@ async def start_match(match_id: str, body: StartBody | None = None, me: dict = D
     if acting_reg:
         registration_id, via = acting_reg["id"], match_flow.SIDE
     else:
-        await _as_lead(db, me, match, action="checkin_start", conflict_reason=(body or StartBody()).conflict_reason)
+        await _as_lead(db, me, match, action="checkin_start", conflict_reason=(body or StartBody()).conflict_reason,
+                       tournament=tournament)
         registration_id, via = None, match_flow.LEAD
     _require_rules(tournament)
     setup = await match_flow.sides(db, match, tournament)

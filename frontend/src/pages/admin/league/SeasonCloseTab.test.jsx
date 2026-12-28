@@ -408,3 +408,19 @@ test("der Abschluss zeigt den Weg zu den Startrechten", async () => {
   expect(link).toHaveAttribute("href", "/#startrechte");
   expect(link).toHaveTextContent("Startrechte");
 });
+
+// Solo-Liga (#2815): Der Abschluss spricht von Spielern statt von Captains und Teams.
+test("Solo-Liga: Bestätigung und eigene Staffel ohne Captains und Teams - die Team-Liga bleibt wie bisher", async () => {
+  const SOLO = { participant_kind: "solo" };
+  const { unmount } = renderTab(data([staffel(), staffel({ tournament_id: "t2", staffel: "B", own_team: true, can_close: false })]), { league: SOLO });
+  expect(await screen.findByTestId("close-own-t2")).toHaveTextContent("Über dein eigenes Spiel entscheidet eine andere Person.");
+  fireEvent.click(screen.getByTestId("close-button-t1"));
+  const sheet = screen.getByTestId("close-sheet");
+  expect(sheet).toHaveTextContent("Die Spieler bekommen eine Nachricht.");
+  expect(sheet).not.toHaveTextContent("Captain");
+  unmount();
+
+  renderTab(data([staffel()]));
+  fireEvent.click(await screen.findByTestId("close-button-t1"));
+  expect(screen.getByTestId("close-sheet")).toHaveTextContent("Die Captains bekommen eine Nachricht.");
+});
