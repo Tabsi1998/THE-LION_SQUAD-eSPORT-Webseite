@@ -5,7 +5,8 @@
 - Der Job ``event_day_before`` (17:00 Wiener Zeit) schreibt allen Angemeldeten eines Events, das am nächsten Wiener Tag beginnt:
   „Mitbringen“ des Events plus die Zeilen der Spiele, die die Person - selbst oder mit ihrem Team - bei einem Turnier des Events
   spielt. Warteliste und Abgemeldete bekommen nichts.
-- Kein Doppelversand: ein zweiter Lauf schickt nichts; wird das Event verschoben, kommt am neuen Vortag eine neue Erinnerung.
+- Ohne eigene Anmeldung am Event erinnert sie die Spieler der Turniere des Events (mit Aufstellung die Aufgestellten).
+- Kein Doppelversand: ein zweiter Lauf schickt nichts, Event und Turnier zusammen ergeben eine Nachricht; wird das Event verschoben, kommt am neuen Vortag eine neue Erinnerung.
 
 Feste Uhrzeiten im Juni 2030 (Sommerzeit); Namen sind erfunden, es wird nichts echt verschickt.
 """
@@ -163,6 +164,65 @@ async def test_switched_off_cancelled_and_moved_events(flow):
     # Abgesagt: nichts mehr.
     await flow.db.events.update_one({"id": event["id"]}, {"$set": {"status": "cancelled", "start_date": "2030-06-17T16:00:00+00:00"}})
     assert (await event_day_before.send_day_before(flow.db, now=datetime(2030, 6, 16, 15, 0, tzinfo=timezone.utc)))["events"] == 0
+
+
+@pytest.mark.asyncio
+async def test_event_without_own_registration_reminds_tournament_players_once(flow):
+    """Nur Turniere, keine eigene Anmeldung am Event: die Spieler der Turniere bekommen die Erinnerung, mit ihren Spielen.
+    Wer bei zwei Turnieren spielt, bekommt eine Nachricht mit beiden Packlisten; mit Aufstellung nur die Aufgestellten."""
+    leitung = await person(flow, "leitung", role="tournament_admin")
+    flow.act_as(leitung)
+    payload = {"name": "Turniertag", "status": "registration_open", "visibility": "public", "has_registration": False,
+               "location": "Sporthalle", "start_date": START, "day_before": DAY_BEFORE}
+    response = await flow.post("/api/events", json=payload)
+    assert response.status_code == 200, response.text
+    event = response.json()
+    people = {name: await person(flow, name) for name in ("paula", "max", "bank")}
+    team_id = new_id()
+    await flow.db.teams.insert_one({"id": team_id, "name": "Kart-Crew", "member_ids": [people["max"]["id"], people["bank"]["id"]]})
+    for game_id in ("game-fc", "game-kart"):
+        await flow.db.tournaments.insert_one({"id": f"t-{game_id}", "event_id": event["id"], "game_id": game_id, "name": game_id})
+    await flow.db.tournament_registrations.insert_many([
+        {"id": new_id(), "tournament_id": "t-game-fc", "user_id": people["paula"]["id"], "status": "approved"},
+        {"id": new_id(), "tournament_id": "t-game-kart", "user_id": people["paula"]["id"], "status": "pending"},
+        # Das Team spielt mit Aufstellung: max spielt, bank sitzt draußen.
+        {"id": new_id(), "tournament_id": "t-game-kart", "team_id": team_id, "status": "approved", "lineup": [people["max"]["id"]]},
+    ])
+
+    result = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert result == {"day": "2030-06-15", "events": 1, "due": 2, "sent": 2}
+    [paula] = await reminders(flow, people["paula"])
+    assert "Pack ein: Controller, Headset, Lenkrad." in paula["body"]
+    [max_] = await reminders(flow, people["max"])
+    assert "Pack ein: Lenkrad, headset." in max_["body"]
+    assert await reminders(flow, people["bank"]) == []
+    assert (await event_day_before.send_day_before(flow.db, now=EVE))["sent"] == 0
+    assert len(await mails(flow, people["paula"])) == 1
+
+
+@pytest.mark.asyncio
+async def test_event_and_tournament_registration_get_one_reminder(flow):
+    _leitung, event, people = await setup_event(flow)
+    # paula steht beim Event und beim Turnier: eine Nachricht. otto (Warteliste am Event) spielt FC: Er ist morgen dabei.
+    await flow.db.tournament_registrations.insert_one(
+        {"id": new_id(), "tournament_id": "t-game-fc", "user_id": people["otto"]["id"], "status": "approved"})
+    result = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert result["sent"] == 4
+    assert len(await reminders(flow, people["paula"])) == 1
+    [otto] = await reminders(flow, people["otto"])
+    assert "Controller" in otto["body"]
+
+
+@pytest.mark.asyncio
+async def test_parallel_run_finds_the_claim_and_sends_nothing(flow):
+    # Zwei Läufe zugleich: beide sehen paula noch offen, nur der erste legt den Vermerk an und schickt.
+    _leitung, event, people = await setup_event(flow)
+    stored = await flow.db.events.find_one({"id": event["id"]}, {"_id": 0})
+    key = event_day_before.sent_key(stored)
+    first = await event_day_before._remind(flow.db, stored, people["paula"], ["game-fc"], key)
+    second = await event_day_before._remind(flow.db, stored, people["paula"], ["game-fc"], key)
+    assert (first, second) == (True, False)
+    assert len(await reminders(flow, people["paula"])) == 1
 
 
 def test_text_without_extras_stays_short():

@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 
 // Erinnerung am Tag vorher (#1676): an oder aus, ein kurzer Gruß, „Anfahrt und Parken“ und je Spiel eine Packliste.
-// Am Vortag um 17 Uhr bekommt jede angemeldete Person Beginn, „Mitbringen“ des Events plus die Zeilen ihrer Spiele
+// Am Vortag um 17 Uhr bekommt jede Person, die beim Event angemeldet ist oder bei einem seiner Turniere spielt, Beginn, „Mitbringen“ des Events plus die Zeilen ihrer Spiele
 // (Turniere des Events, für die sie angemeldet ist). Die Grenzen prüft der Server noch einmal (services/event_day_before.py).
 
 export const PACKING_ITEMS_MAX = 8;
@@ -29,13 +29,7 @@ export function formToDayBefore(form) {
   return { enabled: Boolean(form?.enabled), message, arrival, packing };
 }
 
-// Die Erinnerung geht an die Anmeldungen des Events selbst. Ohne eigene Anmeldung (oder mit Anmeldung auf einer fremden
-// Seite) gäbe es niemanden zu erinnern - dann lässt sich der Schalter nicht einschalten, nur noch aus.
-export function dayBeforeAvailable(form) {
-  return Boolean(form?.has_registration && !String(form?.registration_url || "").trim());
-}
-
-export function EventDayBeforeSection({ value, onChange, available = true }) {
+export function EventDayBeforeSection({ value, onChange }) {
   const [games, setGames] = useState([]);
   useEffect(() => {
     let live = true;
@@ -50,16 +44,10 @@ export function EventDayBeforeSection({ value, onChange, available = true }) {
   return (
     <div className="space-y-4" data-testid="event-day-before-admin">
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={value.enabled} onChange={(ev) => set({ enabled: ev.target.checked })} disabled={!available && !value.enabled}
+        <input type="checkbox" checked={value.enabled} onChange={(ev) => set({ enabled: ev.target.checked })}
           data-testid="event-day-before-enabled" />
         Am Tag vorher um 17 Uhr an alle Angemeldeten erinnern
       </label>
-      {!available && (
-        <p className="tls-type-small text-quiet" data-testid="event-day-before-unavailable">
-          Die Erinnerung geht an alle, die sich für dieses Event angemeldet haben. Schalte dafür unten die Anmeldung für dieses Event ein
-          (ohne Link zu einer fremden Seite). Wer nur bei einem Turnier angemeldet ist, bekommt sie nicht.
-        </p>
-      )}
       <label className="block">
         <span className="block tls-type-small text-white/50 font-bold mb-1.5">Kurzer Gruß</span>
         <input value={value.message} onChange={(ev) => set({ message: ev.target.value })} maxLength={DAY_BEFORE_TEXT_MAX}

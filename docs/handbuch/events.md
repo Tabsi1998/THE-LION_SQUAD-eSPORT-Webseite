@@ -1050,16 +1050,15 @@ Im Event unter **Erinnerung am Tag vorher** (#1676):
   („Headset“ und „headset“) steht nur einmal da.
 
 Die Nachricht kommt am Vortag um 17:00 Wiener Zeit, wenn das Event am nächsten Tag beginnt: „Morgen ist es so weit“ mit Einlass
-bzw. Beginn, Gruß, Packliste, Ort und Anfahrt. Sie geht an alle, die dabei sind (angemeldet oder eingecheckt) – nicht an die
-Warteliste und nicht an Personen ohne Konto. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
-Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Anmeldung kommt sie genau einmal. Wird das Event auf einen anderen
+bzw. Beginn, Gruß, Packliste, Ort und Anfahrt. Sie geht an alle, die beim Event dabei sind (angemeldet oder eingecheckt), und an
+alle, die bei einem Turnier des Events spielen – selbst oder im Team, mit Aufstellung nur die Aufgestellten. Das klappt auch ohne
+eigene Anmeldung am Event. Nicht an die Warteliste des Events und nicht an Personen ohne Konto. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
+Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Person kommt sie genau einmal, auch wer bei Event und Turnier
+angemeldet ist. Wird das Event auf einen anderen
 Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events und Entwürfe erinnern nicht.
 
-- **Nur mit eigener Anmeldung:** Die Erinnerung geht an die Anmeldungen des Events. Ohne „Registrierung/Anmeldung für dieses
-  Event anzeigen“ oder mit Link zu einer fremden Anmeldeseite lässt sie sich nicht einschalten – wer nur bei einem Turnier
-  angemeldet ist, bekommt sie nicht.
 - **Online-Events:** Ort und Anfahrt fallen weg.
-- **Einmal heißt einmal:** Die Anmeldung wird vor dem Versand als erinnert markiert. Klappt der Versand bei einer Person nicht
+- **Einmal heißt einmal:** Die Person wird vor dem Versand als erinnert vermerkt. Klappt der Versand bei einer Person nicht
   (etwa eine kurze Störung), kommt kein zweiter Versuch – lieber einmal zu wenig als doppelt.
 - **Abschalten:** Wer unter **Turnier-Updates** alles ausschaltet, bekommt auch diese Erinnerung nicht.
 

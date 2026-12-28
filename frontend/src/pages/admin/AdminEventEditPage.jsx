@@ -37,7 +37,7 @@ import { EventCancelSheet } from "@/pages/admin/event/EventCancelSheet";
 import { EventMinimumSection } from "@/pages/admin/event/EventMinimumSection";
 import { EventParentSection } from "@/pages/admin/event/EventParentSection";
 import { EventDutySection } from "@/pages/admin/event/EventDutySection";
-import { EventDayBeforeSection, dayBeforeAvailable, dayBeforeToForm, formToDayBefore } from "@/pages/admin/event/EventDayBeforeSection";
+import { EventDayBeforeSection, dayBeforeToForm, formToDayBefore } from "@/pages/admin/event/EventDayBeforeSection";
 import { EventPrintTools } from "@/components/tls/PrintSettingsPanel";
 import { toast } from "sonner";
 
@@ -537,8 +537,8 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
       </FormSection>
 
       <FormSection title="Erinnerung am Tag vorher" accent={ACCENT} testId="event-section-day-before"
-        hint="Am Vortag um 17 Uhr bekommen alle Angemeldeten Beginn, Ort, „Mitbringen“ und die Packliste ihrer Spiele – als Glocke, Push oder Mail, wie sie es unter „Turnier-Updates“ eingestellt haben. Je Anmeldung genau einmal.">
-        <EventDayBeforeSection value={dayBeforeForm} onChange={setDayBeforeForm} available={dayBeforeAvailable(form)} />
+        hint="Am Vortag um 17 Uhr bekommen alle Angemeldeten und alle Spieler der Turniere dieses Events Beginn, Ort, „Mitbringen“ und die Packliste ihrer Spiele – als Glocke, Push oder Mail, wie sie es unter „Turnier-Updates“ eingestellt haben. Je Person genau einmal.">
+        <EventDayBeforeSection value={dayBeforeForm} onChange={setDayBeforeForm} />
       </FormSection>
 
       <FormSection title={eventMode === "online" ? "Veranstalter" : "Ort und Veranstalter"} accent={ACCENT}>
