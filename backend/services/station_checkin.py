@@ -58,7 +58,8 @@ async def station_code(db, station: dict) -> str:
 
 def code_matches(station: dict, code: str | None) -> bool:
     expected = station.get("checkin_code") or ""
-    return bool(expected and code) and secrets.compare_digest(str(expected), str(code))
+    # Als Bytes vergleichen: ein Code mit Umlauten aus der Adresszeile ist einfach falsch, kein Absturz.
+    return bool(expected and code) and secrets.compare_digest(str(expected).encode(), str(code).encode())
 
 
 async def own_registration_ids(db, match: dict, user_id: str) -> list[str]:

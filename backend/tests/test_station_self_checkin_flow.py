@@ -90,6 +90,7 @@ async def test_without_the_option_wrong_code_or_other_account_nothing_changes(fl
 
     await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"station_self_checkin": True}})
     assert (await scan(flow, tournament, station, "falsch")).status_code == 403
+    assert (await scan(flow, tournament, station, "größ")).status_code == 403, "Umlaute im Code sind falsch, kein 500"
     flow.act_as(players[other["slots"][0]["registration_id"]])
     stranger = await scan(flow, tournament, station, code_of(path))
     assert stranger.status_code == 403
