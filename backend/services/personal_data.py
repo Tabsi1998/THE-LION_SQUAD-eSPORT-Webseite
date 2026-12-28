@@ -264,7 +264,8 @@ PERSONAL: dict[str, Entry] = {
     # Abstimmung im Event (#2612): die eigene Stimme (gewählte Antworten) je Abstimmung - mit dem Konto gelöscht.
     "event_poll_votes": Entry(DELETED, ("event_poll_votes",)),
     # Getränke-Strichliste (#2616): je Strich Getränk, Preis, Zeit und Weg; je Gast der Stand „bezahlt“. Wie die Anmeldung:
-    # Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird beim Löschen überschrieben; aufbewahrt mit dem Event.
+    # Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird beim Löschen überschrieben. Belegfrist (#2633): sieben
+    # volle Kalenderjahre nach der letzten Bewegung am Event, dann weg (Job ops_retention, services/event_tally_retention.py).
     "event_tally_marks": Entry(OVERWRITTEN, ("event_tally_marks",),
                                "Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird überschrieben"),
     "event_tally_payments": Entry(OVERWRITTEN, ("event_tally_payments",),
