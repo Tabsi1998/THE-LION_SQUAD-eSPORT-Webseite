@@ -13,7 +13,7 @@ Feste Uhrzeiten im Juni 2030 (Sommerzeit); Namen sind erfunden, es wird nichts e
 import asyncio
 import pathlib
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -146,6 +146,10 @@ async def test_day_before_sends_packing_per_game_once(flow):
     assert again["sent"] == 0 and again["due"] == 0
     assert len(await reminders(flow, people["paula"])) == 1
     assert len(await mails(flow, people["paula"])) == 1
+    # Der Merker bleibt bis 14 Tage nach Beginn, dann löscht ihn die Datenbank (TTL auf ``expires_at``).
+    claim = await flow.db[event_day_before.CLAIMS].find_one({"user_id": people["paula"]["id"]})
+    begins = datetime.fromisoformat(event["start_date"]).astimezone(timezone.utc)
+    assert claim["expires_at"].replace(tzinfo=timezone.utc) == begins + timedelta(days=14)
 
 
 @pytest.mark.asyncio

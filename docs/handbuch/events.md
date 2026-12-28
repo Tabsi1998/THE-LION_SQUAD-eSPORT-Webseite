@@ -1043,7 +1043,7 @@ Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe
 
 Im Event unter **Erinnerung am Tag vorher** (#1676):
 
-- **Einschalten:** „Am Tag vorher um 17 Uhr an alle Angemeldeten erinnern“. Aus ist die Vorgabe.
+- **Einschalten:** „Am Tag vorher um 17 Uhr an Angemeldete und Turnier-Spieler erinnern“. Aus ist die Vorgabe.
 - **Kurzer Gruß** und **Anfahrt und Parken** (je höchstens 500 Zeichen) stehen in der Nachricht.
 - **Packliste je Spiel:** Spiel wählen, eine Zeile je Punkt (höchstens acht). Die Person bekommt „Mitbringen“ des Events plus die
   Zeilen der Spiele, für die sie – selbst oder mit ihrem Team – bei einem Turnier dieses Events angemeldet ist. Doppeltes
@@ -1052,7 +1052,8 @@ Im Event unter **Erinnerung am Tag vorher** (#1676):
 Die Nachricht kommt am Vortag um 17:00 Wiener Zeit, wenn das Event am nächsten Tag beginnt: „Morgen ist es so weit“ mit Einlass
 bzw. Beginn, Gruß, Packliste, Ort und Anfahrt. Sie geht an alle, die beim Event dabei sind (angemeldet oder eingecheckt), und an
 alle, die bei einem Turnier des Events spielen – selbst oder im Team, mit Aufstellung nur die Aufgestellten. Das klappt auch ohne
-eigene Anmeldung am Event. Nicht an die Warteliste des Events und nicht an Personen ohne Konto. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
+eigene Anmeldung am Event. Wer beim Event auf der Warteliste steht, aber ein Turnier spielt, bekommt sie auch. Nur Warteliste
+ohne Turnier und Personen ohne Konto bekommen nichts. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
 Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Person kommt sie genau einmal, auch wer bei Event und Turnier
 angemeldet ist. Wird das Event auf einen anderen
 Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events und Entwürfe erinnern nicht, abgesagte,
@@ -1060,7 +1061,8 @@ archivierte und Entwurfs-Turniere zählen nicht mit. Die Erinnerung gilt als wic
 trotzdem. Die Mail hat eine eigene Vorlage „Event: Erinnerung am Tag vorher“.
 
 - **Online-Events:** Ort und Anfahrt fallen weg.
-- **Einmal heißt einmal:** Die Person wird vor dem Versand als erinnert vermerkt. Klappt der Versand bei einer Person nicht
+- **Einmal heißt einmal:** Die Person wird vor dem Versand als erinnert vermerkt. Der Vermerk wird 14 Tage nach Beginn
+  gelöscht. Klappt der Versand bei einer Person nicht
   (etwa eine kurze Störung), kommt kein zweiter Versuch – lieber einmal zu wenig als doppelt.
 - **Abschalten:** Wer unter **Turnier-Updates** alles ausschaltet, bekommt auch diese Erinnerung nicht.
 

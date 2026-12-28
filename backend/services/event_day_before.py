@@ -5,15 +5,16 @@ Packliste und Anfahrt.
   Kalendertag beginnt (auch in den Nächten der Zeitumstellung, wie ``duty_reminders``). Nur Events, bei denen die Verwaltung
   die Erinnerung eingeschaltet hat (``day_before.enabled``), nie abgesagte, archivierte oder Entwürfe.
 - **An wen**: jede Anmeldung mit Konto, die dabei ist (``registered``, ``checked_in``), und alle, die bei einem Turnier des
-  Events spielen - selbst oder im Team (mit Aufstellung die Aufgestellten). Nicht Warteliste, nicht an der Tür eingetragene
-  Personen ohne Konto, keine gesperrten oder gelöschten Konten.
+  Events spielen - selbst oder im Team (mit Aufstellung die Aufgestellten), auch wenn sie beim Event selbst auf der
+  Warteliste stehen. Wer nur auf der Warteliste steht und kein Turnier spielt, bekommt nichts - ebenso an der Tür eingetragene
+  Personen ohne Konto und gesperrte oder gelöschte Konten.
 - **Was**: der Gruß der Verwaltung, die Packliste (``bring_along`` des Events und die Zeilen der Spiele, für die die Person -
   selbst oder mit ihrem Team - bei einem Turnier des Events angemeldet ist), der Ort und „Anfahrt und Parken“.
 - **Wie**: Glocke, Push und Mail über das Thema „Turnier-Updates“ - die Person stellt es im Benachrichtigungs-Zentrum ein.
   Wichtig wie die Dienst-Erinnerung, eigene Mail-Vorlage ``event_day_before``. Die Mail wird nie gesammelt: Eine Sammel-Mail
   käme nach dem Event. Abgesagte, archivierte und Entwurfs-Turniere zählen nicht.
 - **Genau einmal**: Je Person und Termin ein Vermerk in ``event_day_before_sent``, dessen Kennung aus Event, Beginn und Person
-  besteht; angelegt wird er, bevor etwas hinausgeht. Zwei Läufe (oder zwei Server) schicken nie doppelt, wer bei Event und
+  besteht; angelegt wird er, bevor etwas hinausgeht, und 14 Tage nach Beginn von der Datenbank gelöscht (``expires_at``). Zwei Läufe (oder zwei Server) schicken nie doppelt, wer bei Event und
   Turnier angemeldet ist, bekommt eine Nachricht, ein verschobenes Event wird neu erinnert. Scheitert danach das Senden, gibt
   es keinen zweiten Versuch - lieber eine zu wenig als eine doppelt.
 """
@@ -48,6 +49,7 @@ ITEM_LENGTH = 80
 ROWS_MAX = 5000
 # Je Person und Termin ein Vermerk mit eindeutiger Kennung - auch für alle, die nur bei einem Turnier des Events angemeldet sind.
 CLAIMS = "event_day_before_sent"
+CLAIM_DAYS = 14
 
 
 class DayBeforeError(ValueError):
@@ -137,6 +139,11 @@ def sent_key(event: dict) -> str:
     return f"event-day-before:{event['id']}:{begins.isoformat() if begins else ''}"
 
 
+def claim_expiry(event: dict) -> datetime:
+    """Bis wann der Merker bleibt: 14 Tage nach Beginn - lange genug gegen Doppelversand, danach löscht ihn die Datenbank."""
+    return (as_utc(event.get("start_date")) or now_utc()) + timedelta(days=CLAIM_DAYS)
+
+
 async def _events_tomorrow(db, start: datetime, end: datetime) -> list[dict]:
     # Gröber suchen (Schreibweisen der Zeit), dann nach dem Moment vergleichen.
     rows = await db.events.find(
@@ -187,7 +194,7 @@ async def _remind(db, event: dict, user: dict, game_ids, key: str) -> bool:
     # Erst den Vermerk anlegen, dann senden: Die Kennung ist eindeutig, ein zweiter Lauf (oder Server) scheitert daran.
     try:
         await db[CLAIMS].insert_one({"_id": f"{key}:{user['id']}", "key": key, "event_id": event["id"], "user_id": user["id"],
-                                     "sent_at": now_utc().isoformat()})
+                                     "sent_at": now_utc().isoformat(), "expires_at": claim_expiry(event)})
     except DuplicateKeyError:
         return False
     title, body = reminder_text(event, packing_list(event, game_ids))

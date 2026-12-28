@@ -46,7 +46,7 @@ export function EventDayBeforeSection({ value, onChange }) {
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={value.enabled} onChange={(ev) => set({ enabled: ev.target.checked })}
           data-testid="event-day-before-enabled" />
-        Am Tag vorher um 17 Uhr an alle Angemeldeten erinnern
+        Am Tag vorher um 17 Uhr an Angemeldete und Turnier-Spieler erinnern
       </label>
       <label className="block">
         <span className="block tls-type-small text-white/50 font-bold mb-1.5">Kurzer Gruß</span>
