@@ -893,7 +893,9 @@ Warteschlange. In der Turnierleitung am Handy (`/tournaments/<slug>/leitung`) st
   A4-Blatt zum Ausdrucken – der Code bleibt gültig, ein neuer Druck zeigt denselben. Wer zu einem aufgerufenen Spiel an
   dieser Station gehört, scannt mit seinem Konto (Website oder App) und gilt als **angetreten**, bei Teams das ganze
   Team. In der Kachel steht „Angetreten: … · es fehlen noch …“. Sind alle da, startet das Spiel von selbst (wie
-  **Starten**, im Protokoll mit „Selbst-Check-in“); sonst bleibt es beim Aufruf mit Frist „nicht erschienen“. Die Leitung
+  **Starten**, im Protokoll mit „Selbst-Check-in“, und nur, wenn auch „Starten“ ginge); sonst bleibt es beim Aufruf mit
+  Frist „nicht erschienen“. Nach der Frist bietet die Karte „Nicht erschienen?“ nur noch an, wer **nicht** angetreten ist –
+  eine angetretene Seite lässt sich dort nicht kampflos werten; sind alle da, kommt keine Karte. Die Leitung
   kann jederzeit selbst starten, freigeben oder umlegen. Ein neuer Aufruf zählt neu. Ohne die Option bleibt alles wie
   oben, ein Scan sagt dann „Selbst-Check-in ist bei diesem Turnier aus“.
 
