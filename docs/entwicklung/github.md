@@ -72,6 +72,16 @@ python scripts/test-shards.py durations ci-zeiten/backend/*/backend-junit-*.xml 
 cd frontend && node scripts/e2e-shards.mjs durations ../ci-zeiten/browser/*/e2e-durations-*.json > e2e/shard-durations.json
 ```
 
+Die Abläufe auf MongoDB haben eigene Messwerte (`backend/tests/shard-durations-mongo.json`): Auf echtem MongoDB
+kostet jeder Test einen festen Aufschlag, mit den Dauern von mongomock lief ein Teil über sein Zeitlimit (#3257). Ihr
+Job lädt keine JUnit-Berichte hoch; gemessen wird lokal gegen einen MongoDB-Container
+([Abnahme lokal](abnahme-lokal.md#7-backend-abläufe-auf-echtem-mongodb)), danach dieselbe Umrechnung:
+
+```bash
+FLOW_MONGO_URL=mongodb://127.0.0.1:27217 python scripts/flow_mongo_tests.py -n 4 --junitxml=ci-zeiten/mongo.xml
+python scripts/test-shards.py durations ci-zeiten/mongo.xml > backend/tests/shard-durations-mongo.json
+```
+
 Lokal ändert sich nichts: `python -m pytest -m "not live"` und `yarn test:e2e` laufen wie bisher ganz.
 Schneller geht das Backend lokal mit `-n auto` (pytest-xdist); jeder Prozess bekommt dabei einen eigenen
 Upload-Ordner unter `UPLOAD_DIR`, die Datenbank im Speicher (mongomock) hat ohnehin jeder für sich.
