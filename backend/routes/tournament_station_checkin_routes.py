@@ -21,7 +21,7 @@ from database import get_db
 from models import new_id, now_utc
 from routes.station_routes import _assign_match_to_station, _tournament_lock
 from routes.tournament_common import _ensure_tournament_unlocked, _resolve_tid
-from routes.tournament_live_routes import _check_station, _own_station, _running, _station_context, _station_name
+from routes.tournament_live_routes import _check_open, _check_station, _own_station, _running, _station_context, _station_name
 from routes.tournament_router import router
 from services import station_checkin
 from services.match_calls import CALL_OPEN_STATUSES
@@ -112,8 +112,10 @@ async def _view(db, tournament: dict, station: dict, match: dict | None, me: dic
 
 
 def _may_start(station: dict, match: dict) -> bool:
-    """Dieselben Regeln wie „Starten“ der Leitung (``_check_station``) - verletzt, bleibt es beim Aufruf."""
+    """Dieselben Regeln wie „Starten“ der Leitung (``_check_open`` und ``_check_station``) - verletzt, bleibt es beim
+    Aufruf. So startet zum Beispiel kein Spiel, in dem nach dem Aufruf ein Platz wieder frei geworden ist."""
     try:
+        _check_open(match)
         _check_station(station, match)
     except HTTPException:
         return False

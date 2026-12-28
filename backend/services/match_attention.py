@@ -28,6 +28,7 @@ from datetime import datetime
 from models import REGISTRATION_LIMIT, now_utc
 from services.league_incident_rules import current_reports
 from services.league_scope import is_league_staffel
+from services.station_checkin import appeared_ids as station_appeared_ids, enabled as station_checkin_enabled
 from services.match_deadlines import no_show_action, no_show_candidates, no_show_deadline, no_show_due_text
 from services.match_disputes import DECIDED_STATUSES, PROCEDURE_WORDS, category_label, open_dispute, open_procedure_rows
 from services.match_duration import load_duration_game
@@ -128,6 +129,10 @@ def attention_items(tournament: dict, matches: list[dict], stations: list[dict],
             due = no_show_deadline(match, tournament, (stages or {}).get(match.get("stage_id") or ""))
             open_proposal = bool(due and due["due_at"] <= now and set(due.get("missing") or []) & set(candidates))
             candidates = [item for item in candidates if item in set(due.get("missing") or [])] if open_proposal else []
+        if open_proposal and station_checkin_enabled(tournament):
+            # Selbst-Check-in an der Station (#1654): wer per QR angetreten ist, steht nicht zur Wahl - nur, wer fehlt.
+            appeared = set(station_appeared_ids(match))
+            candidates = [item for item in candidates if item not in appeared]
         # Mit einer Meldung gilt der Vorschlag nicht mehr (Bestätigen gäbe 409) - sie darf „Ergebnis fehlt“ nicht verdecken.
         if open_proposal and status in NO_SHOW_STATUSES and not match.get("started_at") and not match.get("reports") and candidates:
             # Liga-Check-in (D.2): die Leitung kann die fehlende Seite auch nachtragen - das steht in der Karte mit.

@@ -21,7 +21,7 @@ from database import get_db
 from models import new_id, now_utc
 from routes.tournament_common import _ensure_tournament_unlocked, _resolve_tid, _serialized_tournament_write
 from routes.tournament_router import router
-from services import checkin_rules, tournament_onsite_fees
+from services import checkin_rules, station_checkin, tournament_onsite_fees
 from services.league_permissions import READ, require_no_conflict
 from services.match_forfeit import apply_forfeit
 from services.league_scope import is_league_staffel
@@ -300,6 +300,9 @@ async def decide_no_show(tid: str, match_id: str, body: NoShowDecision, me: dict
     if proposal.get("rule") == "check_in" and body.registration_id not in (proposal.get("missing_registration_ids") or []):
         # Kampflos verliert nur, wer nicht eingecheckt hat - nie die Seite, die da war.
         raise HTTPException(status_code=422, detail="Diese Seite hat eingecheckt. Kampflos verlieren kann nur die Seite ohne Check-in.")
+    if station_checkin.enabled(tournament) and body.registration_id in station_checkin.appeared_ids(match):
+        # Selbst-Check-in an der Station (#1654): wer per QR angetreten ist, war da - „nicht erschienen“ passt dann nicht.
+        raise HTTPException(status_code=422, detail="Diese Seite ist per QR angetreten. Nicht erschienen ist nur, wer fehlt.")
     minutes = int(proposal.get("minutes") or 0)
     if proposal.get("rule") == "check_in":
         # Liga-Check-in (D.2, #1652): die Seite hat bis zum Ende des Fensters nicht eingecheckt - die Leitung entscheidet.

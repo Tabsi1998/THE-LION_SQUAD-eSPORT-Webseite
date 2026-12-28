@@ -14,7 +14,7 @@ import pytest_asyncio
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from test_live_queue_flow import call, first_round, on_site, queue  # noqa: E402
+from test_live_queue_flow import call, first_round, on_site, queue, start  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
 
 
@@ -171,3 +171,88 @@ async def test_a_broken_station_keeps_the_call_even_when_everyone_is_there(flow)
     assert last.json()["started"] is False and last.json()["state"] == "called"
     stored = await flow.reload(match)
     assert not stored.get("started_at") and len(stored["self_checkin"]["registration_ids"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_seat_freed_after_the_call_keeps_the_call_like_start_would(flow):
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    code = code_of(await station_path(flow, tournament, station))
+    assert (await call(flow, tournament, station, match)).status_code == 200
+    first = players[match["slots"][0]["registration_id"]]
+    # Ein Vorspiel wurde korrigiert: der zweite Platz ist wieder offen - „Starten“ der Leitung lehnt das ab.
+    await flow.db.matches_v2.update_one(
+        {"id": match["id"]}, {"$set": {"slots.1.registration_id": None, "participant_b_id": None}},
+    )
+    flow.act_as(staff)
+    assert (await start(flow, tournament, station, match)).status_code == 409
+    flow.act_as(first)
+    alone = await scan(flow, tournament, station, code)
+    assert alone.status_code == 200, alone.text
+    assert alone.json()["started"] is False and alone.json()["state"] == "called"
+    stored = await flow.reload(match)
+    assert not stored.get("started_at")
+
+
+@pytest.mark.asyncio
+async def test_after_the_deadline_only_the_missing_side_is_proposed_as_no_show(flow):
+    from datetime import timedelta
+
+    from models import now_utc
+    from services.match_deadline_sweep import sweep
+
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    code = code_of(await station_path(flow, tournament, station))
+    assert (await call(flow, tournament, station, match)).status_code == 200
+    here, away = (slot["registration_id"] for slot in match["slots"])
+    flow.act_as(players[here])
+    assert (await scan(flow, tournament, station, code)).status_code == 200
+    # Die Frist ist um: Aufruf (und damit der Stand des Selbst-Check-ins) liegt eine halbe Stunde zurück.
+    past = (now_utc() - timedelta(minutes=30)).isoformat()
+    await flow.db.matches_v2.update_one({"id": match["id"]}, {"$set": {
+        "called_at": past, "scheduled_at": past, "self_checkin.called_at": past}})
+    assert (await sweep(flow.db))["proposed"] == 1
+    proposal = (await flow.reload(match))["no_show_proposal"]
+    assert proposal["missing_registration_ids"] == [away] and proposal["appeared_registration_ids"] == [here]
+    note = await flow.db.notifications.find_one({"kind": "match_attention", "meta.reason": "no_show"}, {"_id": 0})
+    assert "Per QR angetreten sind alle außer" in note["body"]
+
+    flow.act_as(staff)
+    lead = await flow.get(f"/api/tournaments/{tournament['id']}/lead")
+    assert lead.status_code == 200, lead.text
+    item = next(row for row in lead.json()["attention"] if row["kind"] == "no_show")
+    assert [row["registration_id"] for row in item["participants"]] == [away], "wer angetreten ist, steht nicht zur Wahl"
+    decide = f"/api/tournaments/{tournament['id']}/lead/no-show/{match['id']}"
+    refused = await flow.post(decide, json={"action": "confirm", "registration_id": here})
+    assert refused.status_code == 422 and "QR" in refused.json()["detail"]
+    confirmed = await flow.post(decide, json={"action": "confirm", "registration_id": away})
+    assert confirmed.status_code == 200, confirmed.text
+    assert (await flow.reload(match))["forfeit_registration_id"] == away
+
+
+@pytest.mark.asyncio
+async def test_when_everyone_appeared_the_deadline_proposes_nothing(flow):
+    from datetime import timedelta
+
+    from models import now_utc
+    from services.match_deadline_sweep import sweep
+
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    code = code_of(await station_path(flow, tournament, station))
+    assert (await call(flow, tournament, station, match)).status_code == 200
+    # Defekte Station: alle sind da, das Spiel startet aber nicht von selbst -
+    # die Frist darf dann niemanden „nicht erschienen“ nennen.
+    await flow.db.stations.update_one({"id": station["id"]}, {"$set": {"status": "broken"}})
+    for slot in match["slots"]:
+        flow.act_as(players[slot["registration_id"]])
+        assert (await scan(flow, tournament, station, code)).status_code == 200
+    past = (now_utc() - timedelta(minutes=30)).isoformat()
+    await flow.db.matches_v2.update_one({"id": match["id"]}, {"$set": {
+        "called_at": past, "scheduled_at": past, "self_checkin.called_at": past}})
+    assert (await sweep(flow.db))["proposed"] == 0
+    assert not (await flow.reload(match)).get("no_show_proposal")
