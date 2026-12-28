@@ -71,6 +71,8 @@ PERSONAL: dict[str, Entry] = {
     # Sammel-Mail (#1662): die gesammelten Mails (Betreff, eine Zeile, Link) und je Zeitraum ein Lauf ohne Inhalt.
     "mail_digest_items": Entry(DELETED, ("mail_digest_items",)),
     "mail_digest_runs": Entry(DELETED, note="je Zeitraum ein Merker, dass die Sammel-Mail verschickt ist - ohne Inhalt"),
+    # Erinnerung am Tag vorher (#1676): je Person und Termin ein Merker, dass sie verschickt ist. Die Nachricht selbst steht unter notifications.
+    "event_day_before_sent": Entry(DELETED, note="je Person und Event-Termin ein Merker, dass die Erinnerung am Vortag verschickt ist - ohne Inhalt"),
     "chat_reads": Entry(DELETED, ("chat_reads",)),
     "document_opens": Entry(DELETED, ("document_opens",)),
     "year_review_notices": Entry(DELETED, ("year_review_notices",)),
