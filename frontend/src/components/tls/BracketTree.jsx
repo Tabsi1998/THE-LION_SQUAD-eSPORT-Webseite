@@ -677,9 +677,10 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
   const mains = left.filter((name) => sectionGroup(name) === "main");
   const compact = Boolean(right.length || champion) && mains.length === 1 && columnsOf("loser") > columnsOf("main");
   const finals = order(right).filter((name) => sectionGroup(name) === "final");
-  // Nur K.-o. ohne Loser Bracket und ohne weitere Abschnitte: der Pokal steht unter dem Finale in der letzten Spalte,
-  // statt eine ganze Spalte breiter zu machen (#1591).
-  const championBelow = Boolean(champion) && !right.length && !left.some((name) => sectionGroup(name) === "loser") && mains.length === 1;
+  // Ohne Abschnitte rechts (kein Grand Final) steht der Pokal unter dem Finale in der letzten Spalte, statt eine ganze
+  // Spalte breiter zu machen (#1591) - auch mit Loser Bracket darunter: rechts daneben saß er mittig über beiden
+  // Brackets, weit unter dem Finale (#1247).
+  const championBelow = Boolean(champion) && !right.length && !compact && mains.length === 1;
   const others = order(right).filter((name) => sectionGroup(name) !== "final");
   // Breitbild (#1247): wie viele Spalten und Gassen nebeneinander stehen - daraus rechnet index.css die Spaltenbreite.
   const mainColumns = Math.max(0, ...left.map((name) => roundNumbers(sections[name]).length));
