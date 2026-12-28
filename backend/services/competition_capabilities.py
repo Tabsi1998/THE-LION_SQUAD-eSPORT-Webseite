@@ -227,11 +227,12 @@ CAPABILITIES: tuple[Capability, ...] = (
             "unter der Turnier-Sperre, nur mit Stations-Recht; lesen öffentlich wie der Turnierbaum. #1162: Freigeben, "
             "Defekt und Umlegen vom Handy für dieselben Rollen, ohne Admin-Recht."),
     _c("lead.station_checkin", "Selbst-Check-in an der Station per QR",
-       ["GET /api/tournaments/{tid}/live-queue/station-code", "GET /api/tournaments/{tid}/station-checkin/{station_id}",
+       ["GET /api/tournaments/{tid}/live-queue/station-code", "POST /api/tournaments/{tid}/live-queue/station-code/renew",
+        "GET /api/tournaments/{tid}/station-checkin/{station_id}",
         "POST /api/tournaments/{tid}/station-checkin/{station_id}"], [GRAPH],
        note="#1654: Option je Turnier, Standard aus, nur vor Ort. Der QR-Code der Station setzt die eigene Anmeldung "
             "zum Aufruf auf angetreten; sind alle da, startet das Spiel wie mit „Starten“. Den QR-Weg holt, wer die "
-            "Station bedienen darf."),
+            "Station bedienen darf und kann ihn neu erzeugen (der alte Aushang gilt dann nicht mehr)."),
     _c("lead.notices", "Hinweis der Turnierleitung an alle im Turnier",
        ["GET /api/tournaments/{tid}/notices", "GET /api/tournaments/{tid}/lead/notices",
         "POST /api/tournaments/{tid}/lead/notices/preview", "POST /api/tournaments/{tid}/lead/notices",

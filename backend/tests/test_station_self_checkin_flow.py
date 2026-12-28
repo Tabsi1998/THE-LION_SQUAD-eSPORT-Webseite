@@ -224,14 +224,71 @@ async def test_after_the_deadline_only_the_missing_side_is_proposed_as_no_show(f
     lead = await flow.get(f"/api/tournaments/{tournament['id']}/lead")
     assert lead.status_code == 200, lead.text
     item = next(row for row in lead.json()["attention"] if row["kind"] == "no_show")
-    offered = [row["registration_id"] for row in item["participants"]]
-    assert offered == [away], "wer angetreten ist, steht nicht zur Wahl"
+    offered = [(row["registration_id"], row.get("appeared", False)) for row in item["participants"]]
+    assert offered == [(away, False), (here, True)], "wer fehlt, steht vorne - wer per QR da ist, bleibt wählbar"
     decide = f"/api/tournaments/{tournament['id']}/lead/no-show/{match['id']}"
-    refused = await flow.post(decide, json={"action": "confirm", "registration_id": here})
-    assert refused.status_code == 422 and "QR" in refused.json()["detail"]
+    asked = await flow.post(decide, json={"action": "confirm", "registration_id": here})
+    assert asked.status_code == 409 and "QR" in asked.json()["detail"], "per QR angetreten: erst nach Rückfrage"
+    assert not (await flow.reload(match)).get("forfeit_registration_id")
     confirmed = await flow.post(decide, json={"action": "confirm", "registration_id": away})
     assert confirmed.status_code == 200, confirmed.text
     assert (await flow.reload(match))["forfeit_registration_id"] == away
+
+
+@pytest.mark.asyncio
+async def test_the_lead_may_still_rule_a_qr_appeared_side_as_no_show_after_asking(flow):
+    """Ein Scan von irgendwo (Foto des Aushangs) sperrt die Leitung nicht: nach Rückfrage wertet sie trotzdem."""
+    from datetime import timedelta
+
+    from models import now_utc
+    from services.match_deadline_sweep import sweep
+
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    code = code_of(await station_path(flow, tournament, station))
+    assert (await call(flow, tournament, station, match)).status_code == 200
+    here, away = (slot["registration_id"] for slot in match["slots"])
+    flow.act_as(players[here])
+    assert (await scan(flow, tournament, station, code)).status_code == 200
+    past = (now_utc() - timedelta(minutes=30)).isoformat()
+    await flow.db.matches_v2.update_one({"id": match["id"]}, {"$set": {
+        "called_at": past, "scheduled_at": past, "self_checkin.called_at": past}})
+    assert (await sweep(flow.db))["proposed"] == 1
+
+    flow.act_as(staff)
+    decide = f"/api/tournaments/{tournament['id']}/lead/no-show/{match['id']}"
+    ruled = await flow.post(decide, json={"action": "confirm", "registration_id": here, "despite_qr": True})
+    assert ruled.status_code == 200, ruled.text
+    assert (await flow.reload(match))["forfeit_registration_id"] == here
+    audit = await flow.db.audit_logs.find_one({"action": "match.no_show.confirmed"}, {"_id": 0})
+    assert audit["data"]["despite_qr"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_new_code_makes_the_old_printout_worthless(flow):
+    staff, tournament, stations, players = await on_site(flow, station_self_checkin=True)
+    match = (await first_round(flow, tournament))[0]
+    station = stations[0]
+    old = code_of(await station_path(flow, tournament, station))
+    assert (await call(flow, tournament, station, match)).status_code == 200
+
+    renew = f"/api/tournaments/{tournament['id']}/live-queue/station-code/renew"
+    player = players[match["slots"][0]["registration_id"]]
+    flow.act_as(player)
+    refused = await flow.post(renew, json={"station_id": station["id"]})
+    assert refused.status_code == 403, "nur, wer die Station bedient"
+
+    flow.act_as(staff)
+    renewed = await flow.post(renew, json={"station_id": station["id"]})
+    assert renewed.status_code == 200, renewed.text
+    new = code_of(renewed.json()["path"])
+    reprint = code_of(await station_path(flow, tournament, station))
+    assert new != old and reprint == new, "der neue Druck zeigt den neuen"
+
+    flow.act_as(player)
+    assert (await scan(flow, tournament, station, old)).status_code == 403, "der alte Aushang zählt nicht mehr"
+    assert (await scan(flow, tournament, station, new)).status_code == 200
 
 
 @pytest.mark.asyncio

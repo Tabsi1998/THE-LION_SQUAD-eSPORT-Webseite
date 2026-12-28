@@ -2,6 +2,8 @@
 
 - ``GET /tournaments/{tid}/live-queue/station-code?station_id=``: der QR-Weg der Station für den Aushang. Wer die
   Station bedienen darf (wie Aufrufen und Starten).
+- ``POST /tournaments/{tid}/live-queue/station-code/renew``: ein neuer Code für die Station - der alte Aushang gilt
+  dann nicht mehr (etwa, wenn der Code fotografiert herumgeht). Dieselben Rechte.
 - ``GET /tournaments/{tid}/station-checkin/{station_id}?code=``: was an der Station aufgerufen ist und wer schon
   angetreten ist - für die Seite hinter dem QR-Code (angemeldet).
 - ``POST /tournaments/{tid}/station-checkin/{station_id}``: „Ich bin da“ - setzt die eigene Anmeldung (bei Teams das
@@ -49,6 +51,29 @@ async def station_checkin_code(tid: str, station_id: str, me: dict = Depends(get
     """Der QR-Weg einer Station - nur für die, die die Station bedienen dürfen."""
     db, tournament, station = await _station_context(tid, station_id, me)
     code = await station_checkin.station_code(db, station)
+    return {
+        "enabled": station_checkin.enabled(tournament),
+        "station_id": station["id"],
+        "station_text": _station_name(station),
+        "path": _path(tournament, station["id"], code),
+    }
+
+
+class StationCodeRenew(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    station_id: str = Field(min_length=1, max_length=120)
+
+
+@router.post("/{tid}/live-queue/station-code/renew")
+async def station_checkin_code_renew(tid: str, body: StationCodeRenew, me: dict = Depends(get_current_user)):
+    """Neuer Code für den Aushang: der alte QR-Code (auch ein Foto oder ein weitergeschickter Link) zählt nicht mehr."""
+    db, tournament, station = await _station_context(tid, body.station_id, me)
+    code = await station_checkin.renew_code(db, station)
+    await db.audit_logs.insert_one({
+        "id": new_id(), "action": "station.checkin_code.renewed", "target_id": tournament["id"], "actor_id": me["id"],
+        "created_at": now_utc().isoformat(), "data": {"station_id": station["id"]},
+    })
     return {
         "enabled": station_checkin.enabled(tournament),
         "station_id": station["id"],

@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, RefreshCw } from "lucide-react";
 import { api, formatRequestError } from "@/lib/api";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 // QR-Code zum Antreten an einer Station (#1654): ein A4-Blatt für die Station - hell für den Drucker, aus zwei Metern
 // lesbar. Der Code der Station steht nur im QR-Code; er bleibt gültig, ein neuer Druck zeigt denselben. Den Weg holt
-// nur, wer die Station bedienen darf (GET …/live-queue/station-code).
+// nur, wer die Station bedienen darf (GET …/live-queue/station-code). „Neuer Code“ macht den alten Aushang (und Fotos
+// davon) wertlos - danach neu drucken.
 export default function StationQrPage() {
   const { slug, stationId } = useParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [renewing, setRenewing] = useState(false);
   useDocumentTitle(data ? `QR-Code – ${data.station_text}` : "QR-Code zum Antreten", "QR-Code zum Antreten an der Station.", { robots: "noindex, nofollow" });
 
   useEffect(() => {
@@ -22,6 +24,20 @@ export default function StationQrPage() {
     return () => { cancelled = true; };
   }, [slug, stationId]);
 
+  const renew = async () => {
+    if (!window.confirm("Neuen Code erzeugen? Der alte Aushang gilt dann nicht mehr – bitte danach neu drucken.")) return;
+    setRenewing(true);
+    try {
+      const { data: body } = await api.post(`/tournaments/${encodeURIComponent(slug)}/live-queue/station-code/renew`, { station_id: stationId });
+      setData(body);
+      setError("");
+    } catch (reason) {
+      setError(formatRequestError(reason, "Der neue Code konnte nicht erzeugt werden."));
+    } finally {
+      setRenewing(false);
+    }
+  };
+
   const url = data?.path ? `${window.location.origin}${data.path}` : "";
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white print:bg-white print:min-h-0">
@@ -31,9 +47,14 @@ export default function StationQrPage() {
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Zur Turnierleitung
         </Link>
         {data?.enabled ? (
-          <button type="button" onClick={() => window.print()} data-testid="station-qr-print" className="tls-btn tls-btn--primary inline-flex min-h-[40px] items-center gap-2 px-5 py-2 rounded-sm tls-type-label">
-            <Printer className="w-4 h-4" aria-hidden="true" /> Drucken
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={renew} disabled={renewing} data-testid="station-qr-renew" className="tls-btn tls-btn--quiet inline-flex min-h-[40px] items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Neuer Code
+            </button>
+            <button type="button" onClick={() => window.print()} data-testid="station-qr-print" className="tls-btn tls-btn--primary inline-flex min-h-[40px] items-center gap-2 px-5 py-2 rounded-sm tls-type-label">
+              <Printer className="w-4 h-4" aria-hidden="true" /> Drucken
+            </button>
+          </div>
         ) : null}
       </div>
 

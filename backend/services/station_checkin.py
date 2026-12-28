@@ -16,6 +16,9 @@ from services.match_audience import playing_ids, registrations_for_match, teams_
 from services.tournament_rules import tournament_event_mode
 
 CODE_BYTES = 9
+DESPITE_QR_DETAIL = (
+    "Diese Seite ist per QR angetreten. Ist sie trotzdem nicht da, bestätige „nicht erschienen“ noch einmal."
+)
 
 
 def enabled(tournament: dict | None) -> bool:
@@ -54,6 +57,13 @@ async def station_code(db, station: dict) -> str:
     )
     stored = await db.stations.find_one({"id": station["id"]}, {"_id": 0, "checkin_code": 1}) or {}
     return stored.get("checkin_code") or ""
+
+
+async def renew_code(db, station: dict) -> str:
+    """Ein neuer Code für die Station - der alte Aushang (oder ein Foto davon) gilt danach nicht mehr."""
+    code = secrets.token_urlsafe(CODE_BYTES)
+    await db.stations.update_one({"id": station["id"]}, {"$set": {"checkin_code": code}})
+    return code
 
 
 def code_matches(station: dict, code: str | None) -> bool:
