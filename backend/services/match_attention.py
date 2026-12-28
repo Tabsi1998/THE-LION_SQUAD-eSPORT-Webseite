@@ -28,6 +28,7 @@ from datetime import datetime
 from models import REGISTRATION_LIMIT, now_utc
 from services.league_incident_rules import current_reports
 from services.league_scope import is_league_staffel
+from services.station_checkin import appeared_ids as station_appeared_ids, enabled as station_checkin_enabled
 from services.match_deadlines import no_show_action, no_show_candidates, no_show_deadline, no_show_due_text
 from services.match_disputes import DECIDED_STATUSES, PROCEDURE_WORDS, category_label, open_dispute, open_procedure_rows
 from services.match_duration import load_duration_game
@@ -128,6 +129,11 @@ def attention_items(tournament: dict, matches: list[dict], stations: list[dict],
             due = no_show_deadline(match, tournament, (stages or {}).get(match.get("stage_id") or ""))
             open_proposal = bool(due and due["due_at"] <= now and set(due.get("missing") or []) & set(candidates))
             candidates = [item for item in candidates if item in set(due.get("missing") or [])] if open_proposal else []
+        appeared = set(station_appeared_ids(match)) if station_checkin_enabled(tournament) else set()
+        if open_proposal and appeared:
+            # Selbst-Check-in an der Station (#1654): wer fehlt, steht vorne; wer per QR angetreten ist, bleibt wählbar
+            # (die Leitung sieht ihn vielleicht nicht) - markiert, Werten nur mit Rückfrage.
+            candidates = sorted(candidates, key=lambda item: item in appeared)
         # Mit einer Meldung gilt der Vorschlag nicht mehr (Bestätigen gäbe 409) - sie darf „Ergebnis fehlt“ nicht verdecken.
         if open_proposal and status in NO_SHOW_STATUSES and not match.get("started_at") and not match.get("reports") and candidates:
             # Liga-Check-in (D.2): die Leitung kann die fehlende Seite auch nachtragen - das steht in der Karte mit.
@@ -136,7 +142,8 @@ def attention_items(tournament: dict, matches: list[dict], stations: list[dict],
                           "detail": f"{no_show_due_text(match, proposal)} – {action}.",
                           "action": "no_show", "since": proposal.get("due_at"),
                           "participants": [{"registration_id": registration_id,
-                                            "name": registration_name(regs_by_id.get(registration_id))}
+                                            "name": registration_name(regs_by_id.get(registration_id)),
+                                            **({"appeared": True} if registration_id in appeared else {})}
                                            for registration_id in candidates]})
             continue
         # Vorfälle (D.5, #1619): Meldungen von vor einem Neustart oder einer Wiederholung zählen nicht mehr.
