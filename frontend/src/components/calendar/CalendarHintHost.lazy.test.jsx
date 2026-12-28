@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { CALENDAR_HINT_EVENT } from "@/lib/calendarHint";
 
@@ -31,7 +31,8 @@ test("gesehen erst mit sichtbarem Kasten; Escape wirkt erst dann", async () => {
 
   await act(async () => { gate.open(); });
   expect(await screen.findByTestId("calendar-hint")).toBeInTheDocument();
-  expect(apiMock.post).toHaveBeenCalledWith("/calendar/hint");
+  // „gesehen“ meldet der Kasten in seinem Effekt nach dem Zeichnen - unter Last kommt der erst nach findByTestId.
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/calendar/hint"));
   await act(async () => {});
   escape();
   expect(screen.queryByTestId("calendar-hint")).toBeNull();
