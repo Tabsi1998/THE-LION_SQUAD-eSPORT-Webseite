@@ -40,7 +40,7 @@ Teilen auf mehreren Rechnern gleichzeitig – mit denselben Tests und denselben 
 | Job | Was |
 | --- | --- |
 | Doku-Links | Linkziele aller Markdown-Dateien und die Größe von `CLAUDE.md` (`scripts/check-doc-links.py`), bei jeder Änderung |
-| Backend-Prüfungen | Kompilieren, Shell-Skripte, flake8, pip-audit |
+| Backend-Prüfungen | Kompilieren, Shell-Skripte, flake8, pip-audit (befristete Ausnahmen in `scripts/backend-audit.py`) |
 | Backend-Tests (1/6 … 6/6) | je ein Sechstel der Testdateien, darin vier Prozesse (`pytest-xdist`, `--numprocesses=auto`) |
 | Backend-Coverage | prüft, dass jede Testdatei in genau einem Teil lief, legt die Coverage aller Teile zusammen und verlangt wie bisher **35 % über das ganze Backend** |
 | Backend-Abläufe auf MongoDB (1/2, 2/2) | je die Hälfte der Liga-, Squad-, Match- und Map-Abläufe auf echtem MongoDB, ein eigener Job prüft danach, dass jede Datei in genau einem Teil lief; jeder Prozess mit eigener Datenbank ([Abnahme lokal](abnahme-lokal.md#7-backend-abläufe-auf-echtem-mongodb), #2200) |
