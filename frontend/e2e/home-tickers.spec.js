@@ -104,7 +104,9 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
       expect((await partnerHeading.boundingBox()).y - (sponsorLogo.y + sponsorLogo.height)).toBeGreaterThanOrEqual(32);
       const sponsorPitch = (await sponsors.getByTitle("Energie Tirol").first().boundingBox()).x - sponsorLogo.x;
       const partnerPitch = Math.abs((await partners.getByTitle("eSport Verein B").first().boundingBox()).x - partnerLogo.x);
-      expect(partnerPitch).toBeLessThan(Math.abs(sponsorPitch) * 0.75);
+      // Passen alle Logos in die Breite, verteilen sich beide Reihen über das ganze Band, dann ist der Abstand gleich.
+      const spread = await partners.locator(".tls-logo-ticker__track > div").first().evaluate((node) => Boolean(node.style.minWidth));
+      if (!spread) expect(partnerPitch).toBeLessThan(Math.abs(sponsorPitch) * 0.75);
 
       // Gleicher Grund: keines der beiden Bänder bringt eine eigene Fläche oder Linie mit.
       const looks = await page.evaluate(() => ["sponsor-ticker", "partner-ticker"].map((id) => {
@@ -134,7 +136,7 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
   }
 
   // TAB-745: das Band füllte wenige Logos auf eine Mindestzahl auf - auf breiten Bildschirmen stand dasselbe Logo zweimal
-  // nebeneinander im Bild. Jetzt ist jedes Logo in jedem Band höchstens einmal zu sehen, ob es läuft oder still steht.
+  // nebeneinander im Bild. Jetzt ist jedes Logo in jedem Band höchstens einmal zu sehen, und die Bänder laufen in jeder Breite.
   for (const width of [390, 1440, 2560]) {
     test(`bei ${width} px steht kein Logo zweimal gleichzeitig im Bild`, async ({ page }) => {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
@@ -154,9 +156,13 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
         }));
         expect(doubled).toEqual([]);
       }
-      if (width >= 1440) {
-        // Drei Sponsoren passen in die Breite: die Bänder stehen still, nichts läuft im Kreis.
-        await expect(page.locator("footer").getByTestId("sponsor-ticker-band")).toHaveAttribute("data-marquee", "0");
+      // Auch wenn alle Logos in die Breite passen, laufen beide Bänder.
+      for (const band of ["sponsor-ticker-band", "partner-ticker-band"]) {
+        const track = page.locator("footer").getByTestId(band).locator(".tls-logo-ticker__track");
+        const x = () => track.evaluate((node) => new window.DOMMatrix(getComputedStyle(node).transform).m41);
+        const before = await x();
+        await page.waitForTimeout(500);
+        expect(Math.abs((await x()) - before), band).toBeGreaterThan(2);
       }
     });
   }
@@ -199,7 +205,7 @@ test.describe("Logo-Bänder: Sponsoren groß auf der Startseite, Sponsoren und P
   });
 
   test("mit „Bewegung reduzieren“ stehen alle Bänder still", async ({ page }) => {
-    // Schmal, damit die Bänder laufen würden - passen alle Logos in die Breite, steht ein Band ohnehin (TAB-745).
+    // Schmal: hier passen nicht alle Logos in die Breite, das Band wird angehalten. Passen sie, stehen sie zentriert.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await mockServer(page);

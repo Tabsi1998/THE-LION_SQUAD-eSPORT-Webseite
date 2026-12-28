@@ -36,7 +36,8 @@ test("läuft ab drei Logos: zwei Gruppen mit je einer Runde, die zweite ohne Tab
 });
 
 // TAB-745: Raiffeisen stand im Footer-Band zweimal nebeneinander - das Band füllte 5 Logos auf 15 auf. Jetzt gilt:
-// Passen alle Logos in die Breite, steht das Band still; sonst läuft es, ohne dass ein Logo zweimal im Bild ist.
+// Das Band läuft immer, und eine Runde ist mindestens so breit wie das Band samt breitestem Logo - so steht nie ein Logo
+// zweimal im Bild.
 function fakeLayout({ bandWidth, logoWidth, gap }) {
   const spies = [
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function clientWidth() {
@@ -55,7 +56,25 @@ function fakeLayout({ bandWidth, logoWidth, gap }) {
   return () => spies.forEach((spy) => spy.mockRestore());
 }
 
-test("passen alle Logos in die Breite, steht das Band still und jedes Logo genau einmal da", () => {
+test("passen alle Logos in die Breite, läuft das Band trotzdem: Runde so breit wie Band plus Logo, gleiches Tempo", () => {
+  const restore = fakeLayout({ bandWidth: 1920, logoWidth: 200, gap: 48 });
+  try {
+    render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} secondsPerItem={10} testId="band" /></MemoryRouter>);
+    const band = screen.getByTestId("band");
+    expect(band).toHaveAttribute("data-marquee", "1");
+    const [round, copy] = band.firstChild.children;
+    expect(round.style.minWidth).toBe("2120px");
+    expect(copy.style.minWidth).toBe("2120px");
+    // Eine Runde ohne Strecken wäre 744 px breit und liefe 30 s - gestreckt auf 2120 px also 85 s.
+    expect(band.firstChild.style.getPropertyValue("--tls-logo-ticker-speed")).toBe("85s");
+  } finally {
+    restore();
+  }
+});
+
+test("mit „Bewegung reduzieren“ stehen die Logos zentriert, wenn alle hineinpassen - jedes genau einmal", () => {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} });
   const restore = fakeLayout({ bandWidth: 1920, logoWidth: 200, gap: 48 });
   try {
     render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
@@ -65,6 +84,7 @@ test("passen alle Logos in die Breite, steht das Band still und jedes Logo genau
     for (const name of ["Alpha", "Beta", "Gamma"]) expect(screen.getAllByTitle(name)).toHaveLength(1);
   } finally {
     restore();
+    window.matchMedia = original;
   }
 });
 
@@ -74,12 +94,13 @@ test("ist die Runde breiter als das Band, läuft es - und eine Runde ist breiter
     render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
     expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
     expect(screen.getAllByTitle("Alpha")).toHaveLength(2);
+    expect(screen.getByTestId("band").firstChild.firstChild.style.minWidth).toBe("");
   } finally {
     restore();
   }
 });
 
-test("wird das Fenster breiter, hält das Band an", () => {
+test("wird das Fenster breiter, wächst die Runde mit", () => {
   let observed = null;
   const original = window.ResizeObserver;
   window.ResizeObserver = class {
@@ -94,7 +115,8 @@ test("wird das Fenster breiter, hält das Band an", () => {
     expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
     width = 1920;
     act(() => observed([]));
-    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "0");
+    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
+    expect(screen.getByTestId("band").firstChild.firstChild.style.minWidth).toBe("2120px");
   } finally {
     restore();
     window.ResizeObserver = original;

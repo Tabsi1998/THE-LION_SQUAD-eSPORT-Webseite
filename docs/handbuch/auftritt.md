@@ -335,7 +335,8 @@ Die Startseite hat keinen eigenen Editor. Sie setzt sich aus Inhalten zusammen, 
 | Deko, Wetter | Admin → Auftritt → Jahreszeiten |
 
 Die Logo-Bänder (Sponsoren auf der Startseite, Sponsoren und Partner im Footer) zeigen jedes Logo höchstens einmal
-gleichzeitig: Passen alle Logos in die Breite, steht das Band still und zentriert, sonst läuft es.
+gleichzeitig und laufen immer durch. Passen alle in die Breite, verteilen sie sich gleichmäßig. Mit „Bewegung reduzieren“
+am Gerät stehen die Bänder still.
 
 Gibt es weder Live-Inhalte noch Termine noch News, zeigt die Startseite „Aktuell ruht das Rudel“ mit Knöpfen zu den
 News und zur Mitgliedschaft.
