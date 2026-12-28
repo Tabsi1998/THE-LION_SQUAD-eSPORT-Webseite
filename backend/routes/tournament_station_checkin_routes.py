@@ -93,9 +93,23 @@ async def _checkin_context(tid: str, station_id: str, code: str | None) -> tuple
         raise HTTPException(status_code=404, detail="Station nicht gefunden")
     if not station_checkin.code_matches(station, code):
         raise HTTPException(status_code=403, detail=CODE_DETAIL)
+    tournament = await _holding_tournament(db, tournament, station)
     if not station_checkin.enabled(tournament):
         raise HTTPException(status_code=409, detail=OFF_DETAIL)
     return db, tournament, station
+
+
+async def _holding_tournament(db, tournament: dict, station: dict) -> dict:
+    """Das Turnier, dessen Spiel die Station gerade hält. Eine geteilte Event-Station (#1801) trägt nur einen
+    Aushang - gedruckt aus dem Cockpit irgendeines Turniers des Events. Ruft dort ein anderes Turnier des Events auf,
+    gelten dessen Spiel und dessen Option, nicht das Turnier in der Adresse. Hält die Station nichts, bleibt es beim
+    Turnier der Adresse."""
+    match = await _held_match(db, station)
+    other_id = (match or {}).get("tournament_id")
+    if not other_id or other_id == tournament["id"]:
+        return tournament
+    other = await db.tournaments.find_one({"id": other_id}, {"_id": 0, "creation_key": 0, "billing": 0})
+    return other if other and _own_station(station, other) else tournament
 
 
 async def _names(db, ids: list[str]) -> dict[str, str]:

@@ -16,6 +16,9 @@ from services.match_audience import playing_ids, registrations_for_match, teams_
 from services.tournament_rules import tournament_event_mode
 
 CODE_BYTES = 9
+# Stationen nach außen immer ohne Code: mit ihm ließe sich aus der Ferne „angetreten“ setzen. Den Code bekommt nur, wer
+# die Station bedient (``live-queue/station-code``).
+WITHOUT_CODE = {"_id": 0, "checkin_code": 0}
 DESPITE_QR_DETAIL = (
     "Diese Seite ist per QR angetreten. Ist sie trotzdem nicht da, bestätige „nicht erschienen“ noch einmal."
 )

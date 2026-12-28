@@ -314,3 +314,54 @@ async def test_when_everyone_appeared_the_deadline_proposes_nothing(flow):
         "called_at": past, "scheduled_at": past, "self_checkin.called_at": past}})
     assert (await sweep(flow.db))["proposed"] == 0
     assert not (await flow.reload(match)).get("no_show_proposal")
+
+
+@pytest.mark.asyncio
+async def test_a_shared_event_station_counts_for_the_tournament_that_called_there(flow):
+    # Geteilte Event-Station (#1801): ein Aushang, gedruckt aus dem Cockpit von Turnier A (Option aus). Ruft Turnier B
+    # (Option an) dort auf, gelten Spiel und Option von B - der Slug von A in der Adresse ist egal.
+    from models import new_id
+
+    staff_a, tournament_a, _stations_a, _players_a = await on_site(flow)
+    staff_b, tournament_b, _stations_b, players_b = await on_site(flow, station_self_checkin=True)
+    for tournament in (tournament_a, tournament_b):
+        await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"event_id": "event-1654"}})
+    shared = {"id": new_id(), "name": "PC 3", "device_type": "switch2", "event_id": "event-1654",
+              "tournament_id": None, "status": "free", "current_match_id": None}
+    await flow.db.stations.insert_one(dict(shared))
+
+    flow.act_as(staff_a)
+    path = await station_path(flow, tournament_a, shared)
+    assert f"/{tournament_a['slug'] or tournament_a['id']}/antreten/" in path
+    idle = await flow.get(f"/api/tournaments/{tournament_a['id']}/station-checkin/{shared['id']}?code={code_of(path)}")
+    assert idle.status_code == 409, "nichts gehalten: es gilt das Turnier der Adresse, dort ist die Option aus"
+
+    flow.act_as(staff_b)
+    match = (await first_round(flow, tournament_b))[0]
+    called = await call(flow, tournament_b, shared, match)
+    assert called.status_code == 200, called.text
+
+    results = []
+    for slot in match["slots"]:
+        flow.act_as(players_b[slot["registration_id"]])
+        response = await scan(flow, tournament_a, shared, code_of(path))
+        assert response.status_code == 200, response.text
+        results.append(response.json())
+    assert results[0]["tournament"]["id"] == tournament_b["id"] and results[0]["started"] is False
+    assert results[1]["started"] is True and results[1]["state"] == "running"
+    assert (await flow.reload(match))["started_at"]
+
+
+@pytest.mark.asyncio
+async def test_station_lists_and_edits_never_hand_out_the_code(flow):
+    staff, tournament, stations, _players = await on_site(flow, station_self_checkin=True)
+    station = stations[0]
+    assert code_of(await station_path(flow, tournament, station))
+    listed = await flow.get(f"/api/stations?tournament_id={tournament['id']}")
+    assert listed.status_code == 200, listed.text
+    assert listed.json() and all("checkin_code" not in row for row in listed.json())
+    admin = await flow.add_user(role="superadmin")
+    flow.act_as(admin)
+    edited = await flow.patch(f"/api/stations/{station['id']}", json={"notes": "Neu"})
+    assert edited.status_code == 200, edited.text
+    assert "checkin_code" not in edited.json()

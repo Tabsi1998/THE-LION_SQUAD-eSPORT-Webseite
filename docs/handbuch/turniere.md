@@ -891,15 +891,17 @@ Warteschlange. In der Turnierleitung am Handy (`/tournaments/<slug>/leitung`) st
 - **Selbst-Check-in an der Station per QR** (Option je Turnier, Standard aus, nur vor Ort): eingeschaltet beim Turnier
   unter „Selbst-Check-in an der Station per QR“. In der Kachel jeder Station führt **QR-Code zum Antreten** zu einem
   A4-Blatt zum Ausdrucken – der Code bleibt gültig, ein neuer Druck zeigt denselben. Geht der Code als Foto oder Link
-herum, erzeugt **Neuer Code** auf dem Blatt einen neuen; der alte Aushang zählt dann nicht mehr (neu drucken). Wer zu einem aufgerufenen Spiel an
-  dieser Station gehört, scannt mit seinem Konto (Website oder App) und gilt als **angetreten**, bei Teams das ganze
-  Team. In der Kachel steht „Angetreten: … · es fehlen noch …“. Sind alle da, startet das Spiel von selbst (wie
-  **Starten**, im Protokoll mit „Selbst-Check-in“, und nur, wenn auch „Starten“ ginge); sonst bleibt es beim Aufruf mit
-  Frist „nicht erschienen“. Nach der Frist nennt die Karte „Nicht erschienen?“ zuerst, wer **nicht** angetreten ist.
-  Eine per QR angetretene Seite steht mit „per QR angetreten“ dabei: Siehst du sie trotzdem nicht, wertest du sie nach
-  einer Rückfrage kampflos. Sind alle per QR da, kommt keine Karte. Die Leitung
-  kann jederzeit selbst starten, freigeben oder umlegen. Ein neuer Aufruf zählt neu. Ohne die Option bleibt alles wie
-  oben, ein Scan sagt dann „Selbst-Check-in ist bei diesem Turnier aus“.
+  herum, erzeugt **Neuer Code** auf dem Blatt einen neuen; der alte Aushang zählt dann nicht mehr (neu drucken). Den
+  Code sieht nur, wer die Station bedient – Stationslisten und Exporte enthalten ihn nicht. An einer geteilten
+  Event-Station reicht ein Aushang: Es zählt das Turnier, das dort gerade aufgerufen hat, mit seiner Option. Wer zu
+  einem aufgerufenen Spiel an dieser Station gehört, scannt mit seinem Konto (Website oder App) und gilt als
+  **angetreten**, bei Teams das ganze Team. In der Kachel steht „Angetreten: … · es fehlen noch …“. Sind alle da,
+  startet das Spiel von selbst (wie **Starten**, im Protokoll mit „Selbst-Check-in“, und nur, wenn auch „Starten“
+  ginge); sonst bleibt es beim Aufruf mit Frist „nicht erschienen“. Nach der Frist nennt die Karte „Nicht erschienen?“
+  zuerst, wer **nicht** angetreten ist. Eine per QR angetretene Seite steht mit „per QR angetreten“ dabei: Siehst du sie
+  trotzdem nicht, wertest du sie nach einer Rückfrage kampflos. Sind alle per QR da, kommt keine Karte. Die Leitung kann
+  jederzeit selbst starten, freigeben oder umlegen. Ein neuer Aufruf zählt neu. Ohne die Option bleibt alles wie oben,
+  ein Scan sagt dann „Selbst-Check-in ist bei diesem Turnier aus“.
 
 <table><tr><th>Nach dem Scan</th><th>Alle da – läuft</th><th>Kachel der Leitung</th></tr><tr>
 <td><img src="../assets/turniere/selbst-checkin-angetreten-handy.png" alt="Seite Antreten am Handy: PC 2, Du bist angetreten. Es fehlt noch 1, darunter TurboTina mit Haken und Frostbiss mit Uhr, Knopf Zum Spiel" width="200"></td>
