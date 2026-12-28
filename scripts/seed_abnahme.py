@@ -604,7 +604,9 @@ async def inside_main() -> None:
         #     exec -T backend python -c "import asyncio; from database import get_db; \
         #     from services.event_day_before import send_day_before; print(asyncio.run(send_day_before(get_db())))"
         # Ein zweiter Aufruf meldet "sent": 0 - kein Doppelversand.
-        tomorrow = now_utc() + timedelta(days=1)
+        # Morgen nach Wiener Kalender: Ab 23 Uhr (Winter) bzw. 22 Uhr UTC (Sommer) ist es in Wien schon der nächste Tag.
+        from zoneinfo import ZoneInfo
+        tomorrow = now_utc().astimezone(ZoneInfo("Europe/Vienna")) + timedelta(days=1)
         packing_event = await admin.call("POST", "/api/events", json={
             "name": f"Abnahme Packliste-LAN ({stamp})", "status": "registration_open", "visibility": "public", "has_registration": True,
             "location": "Vereinsheim", "address": "Teststraße 1", "postal_code": "6020", "city": "Innsbruck",
