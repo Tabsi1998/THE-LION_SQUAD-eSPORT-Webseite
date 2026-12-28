@@ -209,6 +209,17 @@ describe("Runden, Freilos, Karten, Pokal", () => {
     expect(document.querySelector("path[data-to='bracket-champion']")).not.toBeNull();
   });
 
+  it("ohne Grand Final und mit längerem Loser Bracket steht der Pokal ebenfalls unter dem Finale (#1247)", () => {
+    // Früher „kompakt“: der Pokal saß in der Spalte rechts neben dem Winner Bracket, ganz unten statt beim Finale.
+    const data = doubleElimination(8);
+    data.matches_v2 = data.matches_v2.filter((match) => match.section !== "GF");
+    render(<BracketTree data={data} layout="tree" />);
+    const champion = screen.getByTestId("bracket-champion");
+    expect(within(screen.getByTestId("bracket-section-wb")).getByTestId("bracket-champion")).toBe(champion);
+    expect(document.querySelector("[data-layout='compact']")).toBeNull();
+    expect(document.querySelector("[data-bracket-cols]")).toHaveAttribute("data-bracket-cols", "4");
+  });
+
   it("Gruppen, Liga und Swiss sind keine Baum-Spalten, sondern ein Verweis auf Tabelle und Spielplan", () => {
     render(<BracketTree data={league(4)} layout="tree" />);
     const hint = screen.getByTestId("bracket-table-hint");
