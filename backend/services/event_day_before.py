@@ -10,7 +10,8 @@ Packliste und Anfahrt.
 - **Was**: der Gruß der Verwaltung, die Packliste (``bring_along`` des Events und die Zeilen der Spiele, für die die Person -
   selbst oder mit ihrem Team - bei einem Turnier des Events angemeldet ist), der Ort und „Anfahrt und Parken“.
 - **Wie**: Glocke, Push und Mail über das Thema „Turnier-Updates“ - die Person stellt es im Benachrichtigungs-Zentrum ein.
-  Die Mail wird nie gesammelt: Eine Sammel-Mail käme nach dem Event.
+  Wichtig wie die Dienst-Erinnerung, eigene Mail-Vorlage ``event_day_before``. Die Mail wird nie gesammelt: Eine Sammel-Mail
+  käme nach dem Event. Abgesagte, archivierte und Entwurfs-Turniere zählen nicht.
 - **Genau einmal**: Je Person und Termin ein Vermerk in ``event_day_before_sent``, dessen Kennung aus Event, Beginn und Person
   besteht; angelegt wird er, bevor etwas hinausgeht. Zwei Läufe (oder zwei Server) schicken nie doppelt, wer bei Event und
   Turnier angemeldet ist, bekommt eine Nachricht, ein verschobenes Event wird neu erinnert. Scheitert danach das Senden, gibt
@@ -34,7 +35,7 @@ from services.log_safe import log_safe
 logger = logging.getLogger("tls.events.day_before")
 
 KIND = "event_day_before"
-TEMPLATE = "event_registration"
+TEMPLATE = "event_day_before"
 CATEGORY = "tournament_updates"
 SEND_HOUR = 17
 ACTIVE = ("registered", "checked_in")
@@ -156,7 +157,11 @@ async def _audience(db, event: dict, key: str) -> dict[str, set[str]]:
             {"event_id": event["id"], "status": {"$in": list(ACTIVE)}, "user_id": {"$nin": [None, ""]}, "walk_in": {"$ne": True}},
             {"_id": 0, "user_id": 1}):
         people.setdefault(row["user_id"], set())
-    tournaments = await db.tournaments.find({"event_id": event["id"]}, {"_id": 0, "id": 1, "game_id": 1}).to_list(200)
+    from services.tournament_notices import SKIPPED_TOURNAMENT_STATUSES
+
+    # Abgesagte, archivierte und Entwurfs-Turniere zählen nicht - wie bei den Turnier-Hinweisen.
+    tournaments = await db.tournaments.find({"event_id": event["id"], "status": {"$nin": list(SKIPPED_TOURNAMENT_STATUSES)}},
+                                            {"_id": 0, "id": 1, "game_id": 1}).to_list(200)
     games = {row["id"]: row.get("game_id") or "" for row in tournaments if row.get("id")}
     if games:
         registrations = await db.tournament_registrations.find(

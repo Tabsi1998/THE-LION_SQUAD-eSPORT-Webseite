@@ -10,6 +10,7 @@
 
 Feste Uhrzeiten im Juni 2030 (Sommerzeit); Namen sind erfunden, es wird nichts echt verschickt.
 """
+import asyncio
 import pathlib
 import sys
 from datetime import datetime, timezone
@@ -75,7 +76,7 @@ async def setup_event(flow, **extra):
     team_id = new_id()
     await flow.db.teams.insert_one({"id": team_id, "name": "Kart-Crew", "member_ids": [people["max"]["id"]]})
     for game_id in ("game-fc", "game-kart", "game-chess"):
-        await flow.db.tournaments.insert_one({"id": f"t-{game_id}", "event_id": event["id"], "game_id": game_id, "name": game_id})
+        await flow.db.tournaments.insert_one({"id": f"t-{game_id}", "slug": f"t-{game_id}-{event['id']}", "event_id": event["id"], "game_id": game_id, "name": game_id})
     await flow.db.tournament_registrations.insert_many([
         {"id": new_id(), "tournament_id": "t-game-fc", "user_id": people["paula"]["id"], "status": "approved"},
         {"id": new_id(), "tournament_id": "t-game-kart", "team_id": team_id, "user_id": "someone-else", "status": "approved"},
@@ -90,7 +91,7 @@ async def reminders(flow, user):
 
 
 async def mails(flow, user):
-    return await flow.db.mail_jobs.find({"template_key": "event_registration", "to": user["email"], "subject": {"$regex": "^Morgen"}},
+    return await flow.db.mail_jobs.find({"template_key": "event_day_before", "to": user["email"], "subject": {"$regex": "^Morgen"}},
                                         {"_id": 0}).to_list(10)
 
 
@@ -181,7 +182,7 @@ async def test_event_without_own_registration_reminds_tournament_players_once(fl
     team_id = new_id()
     await flow.db.teams.insert_one({"id": team_id, "name": "Kart-Crew", "member_ids": [people["max"]["id"], people["bank"]["id"]]})
     for game_id in ("game-fc", "game-kart"):
-        await flow.db.tournaments.insert_one({"id": f"t-{game_id}", "event_id": event["id"], "game_id": game_id, "name": game_id})
+        await flow.db.tournaments.insert_one({"id": f"t-{game_id}", "slug": f"t-{game_id}-{event['id']}", "event_id": event["id"], "game_id": game_id, "name": game_id})
     await flow.db.tournament_registrations.insert_many([
         {"id": new_id(), "tournament_id": "t-game-fc", "user_id": people["paula"]["id"], "status": "approved"},
         {"id": new_id(), "tournament_id": "t-game-kart", "user_id": people["paula"]["id"], "status": "pending"},
@@ -214,15 +215,67 @@ async def test_event_and_tournament_registration_get_one_reminder(flow):
 
 
 @pytest.mark.asyncio
-async def test_parallel_run_finds_the_claim_and_sends_nothing(flow):
-    # Zwei Läufe zugleich: beide sehen paula noch offen, nur der erste legt den Vermerk an und schickt.
+async def test_parallel_run_finds_the_claim_and_sends_nothing(flow, monkeypatch):
+    """Ein zweiter Server legt paulas Vermerk an, nachdem dieser Lauf sie noch offen gesehen hat: Er schickt ihr nichts."""
     _leitung, event, people = await setup_event(flow)
-    stored = await flow.db.events.find_one({"id": event["id"]}, {"_id": 0})
-    key = event_day_before.sent_key(stored)
-    first = await event_day_before._remind(flow.db, stored, people["paula"], ["game-fc"], key)
-    second = await event_day_before._remind(flow.db, stored, people["paula"], ["game-fc"], key)
-    assert (first, second) == (True, False)
-    assert len(await reminders(flow, people["paula"])) == 1
+    original = event_day_before._audience
+
+    async def audience_then_other_server(db, row, key):
+        open_people = await original(db, row, key)
+        assert people["paula"]["id"] in open_people
+        await db[event_day_before.CLAIMS].insert_one({"_id": f"{key}:{people['paula']['id']}", "key": key,
+                                                      "event_id": row["id"], "user_id": people["paula"]["id"]})
+        return open_people
+
+    monkeypatch.setattr(event_day_before, "_audience", audience_then_other_server)
+    result = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert result == {"day": "2030-06-15", "events": 1, "due": 3, "sent": 2}
+    assert await reminders(flow, people["paula"]) == []
+    assert await mails(flow, people["paula"]) == []
+    assert len(await reminders(flow, people["lena"])) == 1
+
+
+@pytest.mark.asyncio
+async def test_two_runs_at_once_send_each_reminder_once(flow):
+    _leitung, _event, people = await setup_event(flow)
+    first, second = await asyncio.gather(event_day_before.send_day_before(flow.db, now=EVE),
+                                         event_day_before.send_day_before(flow.db, now=EVE))
+    assert first["sent"] + second["sent"] == 3
+    for name in ("paula", "max", "lena"):
+        assert len(await reminders(flow, people[name])) == 1
+        assert len(await mails(flow, people[name])) == 1
+
+
+@pytest.mark.asyncio
+async def test_cancelled_draft_and_archived_tournaments_do_not_count(flow):
+    """Spieler eines abgesagten, archivierten oder Entwurfs-Turniers bekommen weder Erinnerung noch dessen Packliste."""
+    _leitung, event, people = await setup_event(flow)
+    await flow.db.tournaments.update_one({"id": "t-game-fc"}, {"$set": {"status": "cancelled"}})
+    gone = {}
+    for status in ("cancelled", "draft", "archived"):
+        gone[status] = await person(flow, f"spieler-{status}")
+        await flow.db.tournaments.insert_one({"id": f"t-{status}", "slug": f"t-{status}-{event['id']}", "event_id": event["id"], "game_id": "game-fc", "status": status})
+        await flow.db.tournament_registrations.insert_one(
+            {"id": new_id(), "tournament_id": f"t-{status}", "user_id": gone[status]["id"], "status": "approved"})
+    result = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert result["sent"] == 3
+    for user in gone.values():
+        assert await reminders(flow, user) == []
+    [paula] = await reminders(flow, people["paula"])  # am Event angemeldet, aber ohne Controller: FC ist abgesagt
+    assert "Pack ein: Gute Laune, Headset." in paula["body"]
+
+
+def test_the_kind_has_a_topic_importance_channel_and_own_mail():
+    from services.mail_catalog import CATALOG, code_templates
+    from services.notification_preferences import NOTIFICATION_KIND_CATEGORY, TEMPLATE_CATEGORY, notification_importance
+    from services.push_notifications import PUSH_CHANNELS
+
+    assert NOTIFICATION_KIND_CATEGORY[KIND] == "tournament_updates"
+    # Wie die Dienst- und Abstimmungs-Erinnerung wichtig: Wer nur Wichtiges zulässt, bekommt die Packliste trotzdem.
+    assert notification_importance(KIND) == "important"
+    assert PUSH_CHANNELS[KIND] == "lion_tournaments"
+    assert event_day_before.TEMPLATE == KIND and KIND in CATALOG and TEMPLATE_CATEGORY[KIND] == "tournament_updates"
+    assert KIND in code_templates()
 
 
 def test_text_without_extras_stays_short():

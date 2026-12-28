@@ -1055,7 +1055,9 @@ alle, die bei einem Turnier des Events spielen – selbst oder im Team, mit Aufs
 eigene Anmeldung am Event. Nicht an die Warteliste des Events und nicht an Personen ohne Konto. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
 Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Person kommt sie genau einmal, auch wer bei Event und Turnier
 angemeldet ist. Wird das Event auf einen anderen
-Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events und Entwürfe erinnern nicht.
+Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events und Entwürfe erinnern nicht, abgesagte,
+archivierte und Entwurfs-Turniere zählen nicht mit. Die Erinnerung gilt als wichtig: Wer nur Wichtiges zulässt, bekommt sie
+trotzdem. Die Mail hat eine eigene Vorlage „Event: Erinnerung am Tag vorher“.
 
 - **Online-Events:** Ort und Anfahrt fallen weg.
 - **Einmal heißt einmal:** Die Person wird vor dem Versand als erinnert vermerkt. Klappt der Versand bei einer Person nicht
