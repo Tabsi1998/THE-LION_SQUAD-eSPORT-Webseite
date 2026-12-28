@@ -14,8 +14,9 @@ Packliste und Anfahrt.
   Wichtig wie die Dienst-Erinnerung, eigene Mail-Vorlage ``event_day_before``. Die Mail wird nie gesammelt: Eine Sammel-Mail
   käme nach dem Event. Abgesagte, archivierte und Entwurfs-Turniere zählen nicht.
 - **Genau einmal**: Je Person und Termin ein Vermerk in ``event_day_before_sent``, dessen Kennung aus Event, Beginn und Person
-  besteht; angelegt wird er, bevor etwas hinausgeht, und 14 Tage nach Beginn von der Datenbank gelöscht (``expires_at``). Zwei Läufe (oder zwei Server) schicken nie doppelt, wer bei Event und
-  Turnier angemeldet ist, bekommt eine Nachricht, ein verschobenes Event wird neu erinnert. Scheitert danach das Senden, gibt
+  besteht; angelegt wird er, bevor etwas hinausgeht, und 14 Tage nach Beginn von der Datenbank gelöscht (``expires_at``).
+  Zwei Läufe (oder zwei Server) schicken nie doppelt, wer bei Event und Turnier angemeldet ist, bekommt eine Nachricht,
+  ein verschobenes Event wird neu erinnert. Scheitert danach das Senden, gibt
   es keinen zweiten Versuch - lieber eine zu wenig als eine doppelt.
 """
 from __future__ import annotations
