@@ -224,7 +224,8 @@ async def test_after_the_deadline_only_the_missing_side_is_proposed_as_no_show(f
     lead = await flow.get(f"/api/tournaments/{tournament['id']}/lead")
     assert lead.status_code == 200, lead.text
     item = next(row for row in lead.json()["attention"] if row["kind"] == "no_show")
-    assert [row["registration_id"] for row in item["participants"]] == [away], "wer angetreten ist, steht nicht zur Wahl"
+    offered = [row["registration_id"] for row in item["participants"]]
+    assert offered == [away], "wer angetreten ist, steht nicht zur Wahl"
     decide = f"/api/tournaments/{tournament['id']}/lead/no-show/{match['id']}"
     refused = await flow.post(decide, json={"action": "confirm", "registration_id": here})
     assert refused.status_code == 422 and "QR" in refused.json()["detail"]
