@@ -65,11 +65,11 @@ Flächen-Regel aus dem [Design-System](design-system.md).
 | Teilen-Bilder, Liga-Banner (`share_image.py`, `league_rank_banner.py`) | Gold nur für Platz 1 | Ehre | bleibt |
 | PDF-Urkunden (`pdf_style.py`, `GOLD_HEX`) | Gold für Platz 1 und Rang-Rahmen | Ehre | bleibt |
 
-**Offen, braucht ein Ja vom Betreiber:** Karten mit goldener Kante (`tls-card--gold`) gibt es an vier Stellen:
+**Offen, braucht ein Ja vom Betreiber:** Karten mit goldener Kante (`tls-card--gold`) gibt es an sechs Stellen in vier Dateien:
 
 | Datei | Wo | Bedeutung heute |
 | --- | --- | --- |
-| `pages/public/SponsorsPage.jsx` (2×) | Sponsorenseite, Paket-Karten und Liste | Gold ist der Name eines Pakets (`tierColor.gold`) |
+| `pages/public/SponsorsPage.jsx` (3×) | Sponsorenseite: Paket-Karten, Liste und die drei Kacheln „Event-Sichtbarkeit“, „Partner-Netzwerk“, „Sponsor werden“ (`SupportLink`) | Paket-Karten: Gold ist der Name eines Pakets (`tierColor.gold`); Kacheln: Werbung |
 | `pages/public/PartnersPage.jsx` | Partnerseite, Verweis auf die Sponsoren | Werbung |
 | `pages/public/HomePage.jsx` | Startseite, „Ansprechpartner“ | steht für den Verein |
 | `pages/public/EventsPage.jsx` | Event-Übersicht, **jede Karte außer Fast Lap** | keine eigene Bedeutung |
