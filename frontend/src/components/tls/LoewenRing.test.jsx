@@ -23,11 +23,11 @@ test("Ring mit Level-Zahl, Rangname und Bild", () => {
   expect(img.getAttribute("sizes")).toBe("28px");
 });
 
-test("ohne Bild die Initialen, ohne Level Rang 1", () => {
+test("ohne Bild der erste Buchstabe, ohne Level Rang 1", () => {
   render(<LoewenRing name="kiwi" testId="ring" />);
   const ring = screen.getByTestId("ring");
   expect(ring.querySelector("img")).toBeNull();
-  expect(ring).toHaveTextContent("KI");
+  expect(ring.querySelector(".tls-lvr-photo")).toHaveTextContent(/^K$/);
   expect(ring.getAttribute("data-level")).toBe("1");
 });
 
