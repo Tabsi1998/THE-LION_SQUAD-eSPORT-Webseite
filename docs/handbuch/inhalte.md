@@ -389,10 +389,16 @@ stehen unter **Partner** (3.7). Je Sponsor ein Blatt (**Sponsor bearbeiten**):
   IP, kein Cookie, keine Kennung. Auch nginx und der Server schreiben diese Weiterleitung nicht ins Zugriffsprotokoll. Bots und
   Browser mit „Do Not Track“ bzw. „Global Privacy Control“ zählen nicht. Ohne Link beim Sponsor gibt es keinen Klick. Die Zahlen
   stehen im Sponsoring-Bericht unter **Reichweite in Zahlen** (siehe unten).
-- **QR-Codes** (#1955): Auf jeder Sponsor-Karte steht der **Link für QR-Codes**. Macht daraus mit einem beliebigen QR-Werkzeug
-  den Code für Flyer, Banner vor Ort oder den TV – jeder Scan zählt dann unter „QR-Code“, getrennt von den Klicks auf der Website
-  und in der App („LionsAPP“). Der Link führt immer auf die beim Sponsor hinterlegte Website; ändert sich die, braucht es keinen
-  neuen Code.
+- **QR-Codes** (#1955): Auf jeder Sponsor-Karte steht der **Link für QR-Codes**. Macht daraus den Code für Flyer, Banner vor Ort
+  oder den TV – jeder Scan zählt dann unter „QR-Code“, getrennt von den Klicks auf der Website und in der App („LionsAPP“). Nehmt
+  ein QR-Werkzeug, das den Link unverändert in den Code schreibt, und keinen Dienst, der einen eigenen Kurz-Link mit eigener
+  Zählung dazwischenschaltet. Die Website selbst erzeugt noch kein QR-Bild, und der TV zeigt keinen Sponsor-QR.
+  - Der Link führt immer auf die beim Sponsor hinterlegte Website; ändert sich die, braucht es keinen neuen Code.
+  - Der Link hängt an der Kennung des Sponsors. **Archiviert** ihr den Sponsor oder legt ihn neu an, führt ein gedruckter Code
+    ins Leere. Vor dem Druck also prüfen, dass der Sponsor aktiv bleibt.
+  - Manche Scanner-Apps rufen den Link schon für eine Vorschau ab. Ein Scan kann dann doppelt zählen; die Zahl ist eher etwas zu hoch.
+- **App:** Tipps auf ein Sponsor-Logo in der LionsAPP zählen immer unter „LionsAPP“, auch auf Event-Seiten der App. Welches Event
+  es war, steht bei diesen Klicks nicht dabei.
 - **Sichtbarkeit zählen** (#1955): Auf der Sponsorenseite und auf Event-Seiten zählt ein Logo einmal je Seitenaufruf, wenn es
   mindestens zur Hälfte im Bild ist – nur als Tagessumme je Sponsor und Stelle, ohne IP und Cookie; Bots und „Do Not Track“ bzw.
   „Global Privacy Control“ zählen nicht. Das Laufband (Startseite, Fußzeile) zählt bewusst nicht: Dort wechseln die Logos zu
