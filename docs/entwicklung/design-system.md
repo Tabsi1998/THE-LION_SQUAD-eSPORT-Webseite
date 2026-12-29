@@ -255,6 +255,12 @@ Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeil
 - **Kein Springen** beim Seitenwechsel: alle Seiten teilen Kante und Rand. `scrollbar-gutter: stable` ist bewusst
   nicht gesetzt – mit offenem Dialog bliebe rechts ein 15 px breiter Streifen ohne Abdunkelung.
 - Die Verwaltung hat ihr eigenes Gerüst (`AdminLayout.jsx`) und bleibt.
+- **Breitbild (#1247):** nur Turnierbaum und Galerie werden ab 1920 px breiter, bis 2400 px (`min-[1920px]:max-w-[2400px]`);
+  Lesetexte, Listen und Tabellen bleiben im `tls-container`. Im Baum wachsen die Spalten mit der Leinwand
+  (`--tls-bracket-col`, 232 bis 420 px, `tls-bracket-wide` in `index.css`), Schrift und Bilder der Karten eine Stufe
+  größer; auf Liga-Seiten und im TV bleibt es bei 232 px. Galerie: Album 5 Spalten ab 1536 px, 6 ab 1920 px; Übersicht 6
+  ab 1920 px (`lib/gallerySizes.js` rechnet `sizes` mit). Darunter (1440 px) ändert sich nichts. Playwright:
+  `e2e/wide-screens.spec.js` (1440, 1920, 2560 px, Bildschirmfotos als Anhang).
 
 Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
 aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
@@ -268,7 +274,9 @@ aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Seri
 Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
 Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
 Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
-und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
+und zählen im Wächter nicht. Teil 5: Kasse und Bestellung links mit eigener Breite (`max-w-3xl`) – die Grundlinie
+ist damit leer, jeder neue mittige Schmal-Kasten schlägt an. Ihre Kante misst `e2e/shop-checkout.spec.js` (768, 1440
+und 2560 px, mit nachgestellter Anmeldung).
 
 ## Lesetext (#1308)
 

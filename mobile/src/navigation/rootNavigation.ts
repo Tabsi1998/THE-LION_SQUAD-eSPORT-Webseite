@@ -199,6 +199,10 @@ export function targetFromNotification(item: UserNotification): AppTarget | null
 
   const tournamentId = stringMeta(meta, "tournament_id");
   if (tournamentId && kind.includes("tournament_chat")) return detail("TournamentChat", { id: tournamentId, title: "Turnier-Chat" });
+  // „Jetzt einchecken“ aus der Meldung (#1165): das Turnier checkt gleich ein; der Zeitstempel macht einen zweiten Tipp neu.
+  if (tournamentId && kind === "tournament_checkin" && meta.checkin_now === true) {
+    return detail("TournamentDetail", { id: tournamentId, checkinAt: Date.now() });
+  }
   if (tournamentId && kind.includes("tournament")) return detail("TournamentDetail", { id: tournamentId });
 
   // Rückmeldung (#1196): „Wie war der FC 26 Cup?“ öffnet Home mit dem Bewerten.
@@ -236,6 +240,10 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
   // Turnierleitung (#1156, #1160): /tournaments/<slug>/leitung?spiel=…&fall=… öffnet die Ansicht der Turnierleitung.
   if (first === "tournaments" && second && third === "leitung") {
     return detail("TournamentLead", { id: second, ...(query.get("spiel") ? { spiel: query.get("spiel") } : {}), ...(query.get("fall") ? { fall: query.get("fall") } : {}) });
+  }
+  // Selbst-Check-in an der Station (#1654): der QR-Code an der Station - ohne Code bleibt es die Turnierseite.
+  if (first === "tournaments" && second && third === "antreten" && parts[3] && query.get("code")) {
+    return detail("StationCheckin", { id: second, station: parts[3], code: query.get("code") || "" });
   }
   if (first === "tournaments" && second) return detail(third === "chat" ? "TournamentChat" : "TournamentDetail", { id: second });
   // „Mein Dienst“ (#2635 Stufe 3): Glocke, Push und Mail nennen /dienst/<event>, die Website /events/<event>/dienst - beide vor dem

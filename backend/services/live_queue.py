@@ -37,6 +37,7 @@ from services.match_scheduler import (
     playable,
 )
 from services.round_labels import attach_round_labels
+from services.station_checkin import appeared_ids, enabled as station_checkin_enabled
 from services.station_labels import station_text
 from services.tournament_rules import match_policy
 from services.date_text import as_utc
@@ -233,6 +234,9 @@ def build_live_queue(
             "called_at": match.get("called_at") if called else None,
             "report_by": _iso(due),
             "no_show_due_at": _iso(no_show["due_at"]) if no_show else None,
+            # Selbst-Check-in an der Station (#1654): wer zum Aufruf schon angetreten ist.
+            "appeared_names": [names.get(registration_id) or "Teilnehmer"
+                               for registration_id in appeared_ids(match) if registration_id in filled] if called else [],
             # Im Lauf als nicht erschienen markiert (#1823): wer fehlt - statt der Frist.
             "no_show_names": [names.get(registration_id) or "Teilnehmer"
                               for registration_id in match.get("no_show_registration_ids") or [] if registration_id in filled],
@@ -310,6 +314,7 @@ def build_live_queue(
     return {
         "applies": True,
         "reason": None,
+        "self_checkin": station_checkin_enabled(tournament),
         "now": now.isoformat(),
         "stations": station_rows,
         "matches": entries,
