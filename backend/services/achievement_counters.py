@@ -414,12 +414,14 @@ async def _loewen_sprung(ctx):
 
 @counter("audience_votes_won", "event")
 async def _audience_votes_won(ctx):
-    """Live-Abstimmungen am Event-Abend (#1670), die die Person gewonnen hat: ihre Antwort mit klarer Mehrheit, eingefroren."""
+    """Live-Abstimmungen am Event-Abend (#1670), die die Person gewonnen hat: ihre Antwort mit klarer Mehrheit - die Person
+    steht beim Einfrieren mit im Ergebnis, nicht erst bei der Auswertung."""
     from services.event_poll_freeze import audience_winner
 
     rows = await ctx.db.event_polls.find(
-        {"audience": {"$nin": [None, ""]}, "final_result.outcome": "winner", "options.user_id": ctx.user_id},
-        {"_id": 0, "audience": 1, "options": 1, "final_result": 1},
+        {"audience": {"$nin": [None, ""]}, "final_result.outcome": "winner",
+         "final_result.winner_user_id": ctx.user_id},
+        {"_id": 0, "audience": 1, "final_result": 1},
     ).to_list(1000)
     return sum(1 for row in rows if audience_winner(row) == ctx.user_id)
 

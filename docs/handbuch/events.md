@@ -696,7 +696,8 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
   Eine Erinnerung vor der Frist gibt es bei einer Live-Abstimmung nicht.
   Mit **Jetzt beenden** endet sie, danach nimmt sie keine Stimme mehr an und öffnet nicht wieder. Gewinnt eine Antwort mit klarer
   Mehrheit und steht eine Person dabei, bekommt sie das Abzeichen **Vom Publikum gewählt** ([Erfolge](erfolge.md)); ein Gleichstand
-  zählt nicht. Wer eine Antwort meint, sieht nur die Verwaltung – nie die Event-Seite oder der TV.
+  zählt nicht. Wer eine Antwort meint, sieht nur die Verwaltung – nie die Event-Seite oder der TV. Nach dem Ende steht die Person
+  fest: umbenennen geht noch, eine andere Person eintragen oder sie herausnehmen nicht mehr.
   **TV:** TV & Beamer → Ansicht **Live-Abstimmung** mit dem Anzeige-Schlüssel des Events (`/display/event/<Event>/abstimmung?key=…`).
   Der TV zeigt die zuletzt geöffnete, laufende Abstimmung; ist keine offen, die zuletzt beendete mit ihrem Gewinner. Die Balken wachsen
   weich, bei einem Führungswechsel gleitet die Reihenfolge, der Gewinner bekommt einen kurzen goldenen Moment; mit „Bewegung

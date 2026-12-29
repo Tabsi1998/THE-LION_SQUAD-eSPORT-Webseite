@@ -225,6 +225,93 @@ async def test_clear_winner_counts_for_the_badge_a_tie_does_not(flow, monkeypatc
     assert await REGISTRY["audience_votes_won"].compute(Context(flow.db, people["anna"]["id"])) == 1
 
 
+async def won_by_anna(flow, monkeypatch):
+    """Anna gewinnt eine beendete Live-Abstimmung; ihre und Bens Antwort nennen die beiden."""
+    from services import achievement_queue
+
+    async def fake_request(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(achievement_queue, "request_evaluation", fake_request)
+    leitung, event, people = await setup_event(flow)
+    options = [{"label": "Anna", "user_id": people["anna"]["id"]}, {"label": "Ben", "user_id": people["ben"]["id"]}]
+    poll = (await create_live(flow, leitung, event, options=options)).json()
+    code = codes(poll)
+    await admin_action(flow, leitung, event, poll, "open")
+    for name in ("anna", "cleo"):
+        await vote(flow, people[name], event, poll, code["Anna"])
+    await admin_action(flow, leitung, event, poll, "close")
+    return leitung, event, people, poll, code
+
+
+@pytest.mark.asyncio
+async def test_after_the_end_the_person_behind_an_answer_stays(flow, monkeypatch):
+    """Review: Nach dem Ende verschiebt keine Änderung an den Antworten den Sieg auf jemand anderen."""
+    from services.achievement_counters import REGISTRY, Context
+
+    leitung, event, people, poll, code = await won_by_anna(flow, monkeypatch)
+    stored = await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0})
+    assert stored["final_result"]["winner_user_id"] == people["anna"]["id"]
+    url = f"/api/admin/events/{event['id']}/polls/{poll['id']}"
+    flow.act_as(leitung)
+    swapped = [{"code": code["Anna"], "label": "Anna", "user_id": people["cleo"]["id"]},
+               {"code": code["Ben"], "label": "Ben", "user_id": people["ben"]["id"]}]
+    response = await flow.patch(url, json={"options": swapped})
+    assert response.status_code == 409, response.text
+    assert "bleibt" in response.json()["detail"]
+    cleared = [{"code": code["Anna"], "label": "Anna", "user_id": None}, {"code": code["Ben"], "label": "Ben", "user_id": people["ben"]["id"]}]
+    response = await flow.patch(url, json={"options": cleared})
+    assert response.status_code == 409, response.text
+    # Umbenennen geht weiter; ohne ``user_id`` bleibt die Person stehen, statt still herauszufallen.
+    response = await flow.patch(url, json={"options": [{"code": code["Anna"], "label": "Anna (Siegerin)"}, {"code": code["Ben"], "label": "Ben"}]})
+    assert response.status_code == 200, response.text
+    assert {row["user_id"] for row in response.json()["option_people"].values()} == {people["anna"]["id"], people["ben"]["id"]}
+    # Selbst wenn die Antworten in der Datenbank anders stünden: gezählt wird die Person aus dem eingefrorenen Ergebnis.
+    await flow.db.event_polls.update_one({"id": poll["id"]}, {"$set": {"options.0.user_id": people["ben"]["id"], "options.1.user_id": None}})
+    assert await REGISTRY["audience_votes_won"].compute(Context(flow.db, people["anna"]["id"])) == 1
+    assert await REGISTRY["audience_votes_won"].compute(Context(flow.db, people["ben"]["id"])) == 0
+
+
+@pytest.mark.asyncio
+async def test_while_running_a_patch_without_user_id_keeps_the_person(flow):
+    leitung, event, people = await setup_event(flow)
+    options = [{"label": "Anna", "user_id": people["anna"]["id"]}, {"label": "Ben"}]
+    poll = (await create_live(flow, leitung, event, options=options)).json()
+    code = codes(poll)
+    url = f"/api/admin/events/{event['id']}/polls/{poll['id']}"
+    flow.act_as(leitung)
+    response = await flow.patch(url, json={"options": [{"code": code["Anna"], "label": "Anna B."}, {"code": code["Ben"], "label": "Ben"}]})
+    assert response.status_code == 200, response.text
+    assert response.json()["option_people"][code["Anna"]]["user_id"] == people["anna"]["id"]
+    # Solange sie läuft, lässt sich die Person ausdrücklich wechseln oder herausnehmen.
+    response = await flow.patch(url, json={"options": [{"code": code["Anna"], "label": "Anna B.", "user_id": None},
+                                                       {"code": code["Ben"], "label": "Ben", "user_id": people["ben"]["id"]}]})
+    assert response.status_code == 200, response.text
+    assert {key: row["user_id"] for key, row in response.json()["option_people"].items()} == {code["Ben"]: people["ben"]["id"]}
+
+
+@pytest.mark.asyncio
+async def test_account_erasure_drops_the_person_from_answers_and_win_and_the_export_names_it(flow, monkeypatch):
+    from routes import dsgvo_routes
+    from services import account_erasure
+    from services.achievement_counters import REGISTRY, Context
+
+    leitung, event, people, poll, code = await won_by_anna(flow, monkeypatch)
+    export = await dsgvo_routes._user_data_export(flow.db, people["anna"]["id"])
+    assert export["event_poll_people"] == [{"event_id": event["id"], "poll_id": poll["id"], "question": poll["question"],
+                                            "audience": "crowd_favourite", "options": ["Anna"], "won": True}]
+    assert [row["won"] for row in (await dsgvo_routes._user_data_export(flow.db, people["ben"]["id"]))["event_poll_people"]] == [False]
+    assert (await dsgvo_routes._user_data_export(flow.db, people["cleo"]["id"]))["event_poll_people"] == []
+
+    await account_erasure.erase_related(flow.db, people["anna"], now_utc().isoformat())
+    stored = await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0})
+    assert people["anna"]["id"] not in json.dumps(stored)
+    assert [option["label"] for option in stored["options"]] == ["Anna", "Ben"]
+    assert stored["final_result"]["winner"] == code["Anna"] and stored["final_result"]["winner_user_id"] is None
+    assert stored["options"][1]["user_id"] == people["ben"]["id"]
+    assert await REGISTRY["audience_votes_won"].compute(Context(flow.db, people["anna"]["id"])) == 0
+
+
 @pytest.mark.asyncio
 async def test_tv_needs_the_event_key_and_shows_only_numbers_then_the_winner(flow):
     leitung, event, people = await setup_event(flow)

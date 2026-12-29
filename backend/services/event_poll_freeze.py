@@ -167,6 +167,10 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
         return fresh
     counted = await _counted(db, fresh, await active_voters(db, event["id"]), before=end_of(fresh, now))
     final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
+    if fresh.get("audience"):
+        # Live-Abstimmung (#1670): Die Person hinter der Siegerantwort steht mit dem Ergebnis fest - eine spätere Änderung
+        # an den Antworten verschiebt den Sieg nicht mehr auf jemand anderen.
+        final["winner_user_id"] = _option_person(fresh, final)
     written = await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
     after = await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
     if written.modified_count and after.get("location_key"):
@@ -176,16 +180,22 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
     return after
 
 
-def audience_winner(poll: dict) -> str | None:
-    """Live-Abstimmung (#1670): das Konto hinter der siegreichen Antwort - nur bei einer klaren Mehrheit, nie bei
-    Gleichstand oder ohne Stimmen."""
-    final = poll.get("final_result") or {}
-    if not poll.get("audience") or final.get("outcome") != "winner":
+def _option_person(poll: dict, final: dict) -> str | None:
+    """Das Konto hinter der siegreichen Antwort - nur bei einer klaren Mehrheit, nie bei Gleichstand oder ohne Stimmen."""
+    if final.get("outcome") != "winner":
         return None
     for option in poll.get("options") or []:
         if isinstance(option, dict) and option.get("code") == final.get("winner") and not option.get("cancelled"):
             return option.get("user_id") or None
     return None
+
+
+def audience_winner(poll: dict) -> str | None:
+    """Live-Abstimmung (#1670): wer gewonnen hat - so, wie es beim Einfrieren festgeschrieben wurde."""
+    final = poll.get("final_result") or {}
+    if not poll.get("audience") or final.get("outcome") != "winner":
+        return None
+    return final.get("winner_user_id") or None
 
 
 async def _reward_winner(poll: dict) -> None:

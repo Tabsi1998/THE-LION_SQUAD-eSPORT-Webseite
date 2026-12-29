@@ -212,25 +212,32 @@ def _audience(raw) -> str | None:
     return value
 
 
-async def _with_people(db, raw, options: list[dict], audience: str | None) -> list[dict]:
+async def _with_people(db, raw, options: list[dict], audience: str | None, previous: list[dict] | None = None) -> list[dict]:
     """Live-Abstimmung (#1670): eine Antwort darf eine Person nennen - sie bekommt beim Sieg das Abzeichen. Die Kennung
-    muss ein Konto sein; bei anderen Abstimmungen gibt es das Feld nicht."""
+    muss ein Konto sein; bei anderen Abstimmungen gibt es das Feld nicht. Beim Ändern bleibt die Person einer Antwort, wenn
+    ``user_id`` fehlt; leer (``null`` oder "") nimmt sie heraus."""
     if not audience:
         return options
     items = raw if isinstance(raw, list) else []
+    before = {option.get("code"): option.get("user_id") for option in previous or [] if isinstance(option, dict)}
     seen: set[str] = set()
     for index, option in enumerate(options):
         item = items[index] if index < len(items) and isinstance(items[index], dict) else {}
-        user_id = str(item.get("user_id") or "").strip()
+        user_id = str((item.get("user_id") if "user_id" in item else before.get(option.get("code"))) or "").strip()
+        option.pop("user_id", None)
         if not user_id:
             continue
         if user_id in seen:
             raise PollError(400, f"Antwort {index + 1}: Diese Person steht schon bei einer anderen Antwort.")
-        if not await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1}):
+        if user_id != before.get(option.get("code")) and not await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1}):
             raise PollError(400, f"Antwort {index + 1}: Diese Person gibt es nicht.")
         seen.add(user_id)
         option["user_id"] = user_id
     return options
+
+
+def _people(options: list[dict]) -> dict:
+    return {option.get("code"): option.get("user_id") for option in options if isinstance(option, dict) and option.get("user_id")}
 
 
 def _voters(raw) -> str:
@@ -683,7 +690,7 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         most = max(most, len(row.get("choices") or []))
     if "options" in raw:
         options = _options(raw.get("options"), existing=poll.get("options"))
-        options = await _with_people(db, raw.get("options"), options, poll.get("audience"))
+        options = await _with_people(db, raw.get("options"), options, poll.get("audience"), previous=poll.get("options"))
         if poll.get("location_key"):
             options = _site_options(event, poll["location_key"], options, previous=poll.get("options"))
         kept = {option["code"] for option in options}
@@ -692,6 +699,9 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
             raise PollError(409, f"Für „{gone[0]}“ gibt es schon Stimmen – die Antwort bleibt; ändern lässt sich nur ihre Beschriftung.")
         if closed and kept != {option["code"] for option in poll.get("options") or []}:
             raise PollError(409, "Die Abstimmung ist beendet – Antworten lassen sich nur noch umbenennen.")
+        if closed and _people(options) != _people(poll.get("options") or []):
+            # Das Abzeichen hängt an der Person, die beim Ende hinter der Siegerantwort stand (#1670, Review).
+            raise PollError(409, "Die Abstimmung ist beendet – wer hinter einer Antwort steht, bleibt.")
         updates["options"] = options
     if "max_choices" in raw or "options" in raw:
         updates["max_choices"] = _max_choices(raw.get("max_choices", poll.get("max_choices")), options)
@@ -881,3 +891,34 @@ async def forget_event(db, event_id: str) -> None:
     """Mit dem Event gehen seine Abstimmungen samt Stimmen."""
     await db.event_poll_votes.delete_many({"event_id": event_id})
     await db.event_polls.delete_many({"event_id": event_id})
+
+
+# ---------------------------------------------------------------- Konto
+
+async def export_people(db, user_id: str) -> list[dict]:
+    """Auskunft (#1670): bei welcher Live-Abstimmung die Person hinter einer Antwort steht und ob sie gewonnen hat."""
+    out = []
+    query = {"$or": [{"options.user_id": user_id}, {"final_result.winner_user_id": user_id}]}
+    rows = await db.event_polls.find(query, {"_id": 0, "id": 1, "event_id": 1, "question": 1, "audience": 1,
+                                             "options": 1, "final_result": 1}).to_list(1000)
+    for poll in rows:
+        labels = [option.get("label") for option in poll.get("options") or []
+                  if isinstance(option, dict) and option.get("user_id") == user_id]
+        out.append({"event_id": poll.get("event_id"), "poll_id": poll.get("id"), "question": poll.get("question"),
+                    "audience": poll.get("audience"), "options": labels,
+                    "won": (poll.get("final_result") or {}).get("winner_user_id") == user_id})
+    return out
+
+
+async def scrub_person(db, user_id: str) -> None:
+    """Kontolöschung (#1670): Die Kennung fällt aus den Antworten und aus dem eingefrorenen Sieg - die Antwort und das
+    Ergebnis in Zahlen bleiben."""
+    query = {"$or": [{"options.user_id": user_id}, {"final_result.winner_user_id": user_id}]}
+    for poll in await db.event_polls.find(query, {"_id": 0, "id": 1, "options": 1, "final_result": 1}).to_list(1000):
+        options = [{key: value for key, value in option.items() if key != "user_id"}
+                   if isinstance(option, dict) and option.get("user_id") == user_id else option
+                   for option in poll.get("options") or []]
+        updates: dict = {"options": options}
+        if (poll.get("final_result") or {}).get("winner_user_id") == user_id:
+            updates["final_result.winner_user_id"] = None
+        await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})

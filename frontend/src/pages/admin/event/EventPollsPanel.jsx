@@ -113,7 +113,7 @@ export function reminderHint(form, remindedAt, now = new Date()) {
   return "An alle, die abstimmen dürfen und noch nicht abgestimmt haben – je Person einmal. Ist die Abstimmung kürzer als der Vorlauf, entfällt sie.";
 }
 
-function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed = false, remindedAt = null, siteBound = false }) {
+export function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed = false, remindedAt = null, siteBound = false }) {
   const [form, setForm] = useState(initial);
   // Die Antworten einer Abstimmung über die Pläne eines Standorts sind seine Pläne - umbenennen ja, dazu oder weg nein.
   const fixedOptions = siteBound || Boolean(form.location_key);
@@ -155,8 +155,9 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
             ) : null}
           </div>
           {live ? (
-            <PersonPicker purpose="event_vote" value={option.person || null} onChange={(person) => setPerson(index, person)}
-              label={`Person zu Antwort ${index + 1} (optional)`} testId={`event-poll-option-${index}-person`} />
+            <PersonPicker purpose="event_vote" value={option.person || null} onChange={(person) => setPerson(index, person)} disabled={closed}
+              label={`Person zu Antwort ${index + 1} (optional)`} hint={closed ? "Die Abstimmung ist beendet – die Person bleibt." : ""}
+              testId={`event-poll-option-${index}-person`} />
           ) : null}
           </div>
         ))}
