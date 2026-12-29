@@ -150,7 +150,7 @@ export default function GalleryAlbumPage() {
 
   return (
     <PublicLayout>
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section className="max-w-7xl min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Breadcrumbs
           items={[
             { label: "Start", to: "/" },
@@ -202,7 +202,7 @@ export default function GalleryAlbumPage() {
                     <span className="tls-type-label text-quiet">{group.items.length} Medien</span>
                   </div>
                 )}
-                <div className="columns-2 sm:columns-3 xl:columns-4 gap-3">
+                <div className="columns-2 sm:columns-3 xl:columns-4 2xl:columns-5 min-[1920px]:columns-6 gap-3">
                   {group.items.map(({ item, index }) => (
                     <button
                       key={item.id}

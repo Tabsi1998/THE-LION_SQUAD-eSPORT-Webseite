@@ -804,6 +804,36 @@ test("vor Ort (#2124, Review O4): nach dem Check-in-Ende bleibt bis zum Start �
 });
 
 
+// „Jetzt einchecken“ aus der Browser-Meldung (#1165): ?checkin=1 checkt nach dem Öffnen einmal ein - vor Ort nie.
+describe("Check-in aus der Browser-Meldung (#1165)", () => {
+  const open = { ...base, ...DATES, status: "check_in", public_phase: { state: "check_in", label: "Check-in" } };
+  const mine = (status = "approved") => [{ id: "r1", status, display_name: "Paula", user_id: "u1", is_mine: true }];
+  beforeEach(() => apiMock.post.mockClear());
+
+  test("online checkt die Seite einmal ein", async () => {
+    mockApi(open, mine());
+    apiMock.post.mockResolvedValue({ data: { ok: true, idempotent_replay: false } });
+    renderPage("/tournaments/cup?checkin=1");
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t1/checkin"));
+    expect(await screen.findByTestId("tournament-checkin-btn")).toBeInTheDocument();
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+
+  test("ohne Wunsch, schon eingecheckt oder vor Ort checkt die Seite nicht ein", async () => {
+    for (const [tournament, rows, path] of [
+      [open, mine(), "/tournaments/cup"],
+      [open, mine("checked_in"), "/tournaments/cup?checkin=1"],
+      [{ ...open, event_mode: "local" }, mine(), "/tournaments/cup?checkin=1"],
+    ]) {
+      mockApi(tournament, rows);
+      const { unmount } = renderPage(path);
+      expect(await screen.findByTestId("tournament-my-stand")).toBeInTheDocument();
+      unmount();
+    }
+    expect(apiMock.post).not.toHaveBeenCalled();
+  });
+});
+
 test("disqualifiert: „Dein Stand“ ohne Abmelden - das nimmt nur die Turnierleitung zurück", async () => {
   const tournament = { ...base, ...DATES, status: "check_in", public_phase: { state: "check_in", label: "Check-in" } };
   apiMock.get.mockImplementation((path) => {
