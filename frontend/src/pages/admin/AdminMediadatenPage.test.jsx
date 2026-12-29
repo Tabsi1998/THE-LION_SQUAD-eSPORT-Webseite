@@ -92,7 +92,7 @@ test("öffentlicher Link: erzeugen zeigt die Adresse einmal, zurückziehen beend
   await user.click(screen.getByTestId("mediadaten-link-create"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/mediadaten/link", { days: 14, preset: "jahr" }));
   expect(await screen.findByTestId("mediadaten-link-url")).toHaveValue(`${window.location.origin}/api/mediadaten/blatt.pdf?key=erfunden`);
-  expect(screen.getByTestId("mediadaten-link-status")).toHaveTextContent("15.01.2027");
+  expect(screen.getByTestId("mediadaten-link-status")).toHaveTextContent("Fr 15. Jänner");
   expect(screen.getByTestId("mediadaten-link-create")).toHaveTextContent("Neuer Link");
   await user.click(screen.getByTestId("mediadaten-link-revoke"));
   await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/admin/mediadaten/link"));

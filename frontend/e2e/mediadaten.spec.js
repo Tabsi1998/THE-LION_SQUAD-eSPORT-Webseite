@@ -92,7 +92,7 @@ for (const [label, width, height] of WIDTHS) {
       await expect(page.getByTestId("mediadaten-link-none")).toBeVisible();
       await page.getByTestId("mediadaten-link-create").click();
       await expect(page.getByTestId("mediadaten-link-url")).toHaveValue(/\/api\/mediadaten\/blatt\.pdf\?key=/);
-      await expect(page.getByTestId("mediadaten-link-status")).toContainText("15.01.2027");
+      await expect(page.getByTestId("mediadaten-link-status")).toContainText("Fr 15. Jänner");
       expect(calls.find((call) => call.method === "POST" && call.path === "/api/admin/mediadaten/link").body).toEqual({ days: 30, preset: "jahr" });
       expect(await overflow(page)).toBeLessThanOrEqual(2);
     });
