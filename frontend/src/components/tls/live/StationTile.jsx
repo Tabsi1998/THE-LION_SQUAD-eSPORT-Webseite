@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Eraser, Hourglass, ListPlus, Play, RotateCcw, Unlock, Wrench } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRightLeft, BellRing, Check, Eraser, Hourglass, ListPlus, Play, QrCode, RotateCcw, Unlock, Wrench } from "lucide-react";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { delayText } from "@/lib/liveQueue";
 import { stationWho, queueWhat } from "@/lib/tvQueue";
@@ -28,6 +29,14 @@ function calledLine(entry) {
     // Im Lauf markiert (#1823): die Frist ist vorbei, es steht, wer fehlt.
     entry.no_show_names?.length ? `${entry.no_show_names.join(", ")} nicht erschienen` : "",
   ].filter(Boolean).join(" · ");
+}
+
+// Selbst-Check-in an der Station (#1654): wer zum Aufruf schon per QR angetreten ist - und wie viele noch fehlen.
+export function appearedLine(entry) {
+  const appeared = entry?.appeared_names || [];
+  const missing = Math.max(0, (entry?.names || []).length - appeared.length);
+  if (!appeared.length) return "Noch niemand per QR angetreten";
+  return `Angetreten: ${appeared.join(", ")}${missing ? ` · es fehlen noch ${missing}` : ""}`;
 }
 
 // Zustand der Kachel als Zustands-Schild (#1306): dieselben Arten wie überall - läuft (rot, Punkt), aufgerufen (bald),
@@ -91,7 +100,9 @@ export function moveTargets(stations = [], from, canOperate = () => true) {
 
 const BTN = "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-sm px-3 py-2 tls-type-label";
 
-export function StationTile({ station, index = 0, highlighted = "", busy = false, canOperate = false, targets = [], callable = [], onCall, onStart, onRelease, onBroken, onMove, onClear }) {
+// `selfCheckin`: das Turnier hat den Selbst-Check-in an (#1654) - dann steht beim Aufruf, wer schon angetreten ist, und
+// `checkinQrHref(station)` führt zum QR-Code der Station für den Aushang.
+export function StationTile({ station, index = 0, highlighted = "", busy = false, canOperate = false, targets = [], callable = [], selfCheckin = false, checkinQrHref = null, onCall, onStart, onRelease, onBroken, onMove, onClear }) {
   const tone = stationTone(station);
   const [chip, chipKind] = TONES[tone];
   const { running, next, after } = station;
@@ -147,6 +158,12 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
             {next.state === "called" ? <BellRing className="tls-live-bell mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
             <span className="min-w-0 [overflow-wrap:anywhere]">{next.state === "called" ? calledLine(next) : when(next)}</span>
           </div>
+          {selfCheckin && next.state === "called" ? (
+            <div className={`mt-1 flex items-start gap-1.5 tls-type-small ${next.appeared_names?.length ? "text-ok" : "text-white/50"}`} data-testid={`live-appeared-${station.id}`}>
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{appearedLine(next)}</span>
+            </div>
+          ) : null}
           <NextAction station={station} next={next} running={running} broken={broken} blocked={tone === "other" || tone === "stuck"} busy={busy} canOperate={canOperate} onCall={onCall} onStart={onStart} />
         </div>
       ) : (
@@ -201,6 +218,12 @@ export function StationTile({ station, index = 0, highlighted = "", busy = false
               </button>
             ) : <span />}
           </div>
+
+          {selfCheckin && checkinQrHref ? (
+            <Link to={checkinQrHref(station)} className={`tls-btn tls-btn--secondary mt-2 ${BTN}`} data-testid={`live-qr-${station.id}`}>
+              <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" /> QR-Code zum Antreten
+            </Link>
+          ) : null}
 
           {panel === "broken-other" && tone === "other" ? (
             <ConfirmPanel testId={`live-broken-confirm-${station.id}`} yesTestId={`live-broken-yes-${station.id}`} busy={busy} yes="Defekt melden"

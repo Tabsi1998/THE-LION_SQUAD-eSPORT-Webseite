@@ -174,6 +174,9 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   dem Start vergangen ist) und gegen das Höchsttempo des Löwen (nicht mehr Weg und Münzen, als in der Zeit gehen) – mit
   Rate-Limit. Gespeichert wird nur der Tag (Signal `loewen_sprung`, je Tag einmal), keine Punkte. Auf einer statischen
   Ausfallseite gibt es den Erfolg nicht.
+- **Vom Publikum gewählt** (Community, seit Dezember 2026, #1670): Stufen 1, 3 und 10. Zählt, wenn bei einer **Live-Abstimmung am
+  Event-Abend** (Spiel des Abends, Publikumsliebling, Beste Aktion) die Antwort mit deinem Namen mit klarer Mehrheit gewinnt – sobald die
+  Leitung die Abstimmung beendet. Ein Gleichstand zählt nicht. Welche Antwort eine Person meint, legt die Leitung beim Anlegen fest.
 - **Acht neue Erfolge (seit Dezember 2026):** Alle zählt der Server dort, wo es passiert – kein Browser und keine App kann
   sie melden.
   - **Rückmelder / Rückmelderin** (Community): jede abgegebene Bewertung „Wie war …?“ nach Turnier oder Event, einmal je

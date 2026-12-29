@@ -367,6 +367,18 @@ async def _safe_duty_reminders_soon():
         _log_task_failure("duty_reminders_soon", exc)
 
 
+async def _safe_event_day_before():
+    """Events (#1676): am Vortag an alle Angemeldeten - Beginn, Packliste je Spiel, Anfahrt und Parken; je Anmeldung einmal."""
+    try:
+        from database import get_db
+        from services.event_day_before import send_day_before
+        res = await send_day_before(get_db())
+        if res.get("sent"):
+            logger.info(f"[scheduler] event_day_before {res}")
+    except Exception as exc:
+        _log_task_failure("event_day_before", exc)
+
+
 async def _safe_year_review_notices():
     """Jahresrückblick (#1195): im Zeitraum einmal je Person und Jahr „Dein Jahr ist da“ - nur mit Aktivität."""
     try:
@@ -1738,6 +1750,8 @@ def start_scheduler() -> AsyncIOScheduler:
                   CronTrigger(hour=17, minute=0, timezone="Europe/Vienna"), id="duty_reminders_day", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("duty_reminders_soon", _safe_duty_reminders_soon, lease_seconds=240.0), IntervalTrigger(minutes=5),
                   id="duty_reminders_soon", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("event_day_before", _safe_event_day_before, lease_seconds=900.0),
+                  CronTrigger(hour=17, minute=0, timezone="Europe/Vienna"), id="event_day_before", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("year_review_notices", _safe_year_review_notices, lease_seconds=900.0), CronTrigger(hour=10, minute=15, timezone="Europe/Vienna"),
                   id="year_review_notices", max_instances=1, coalesce=True)
     # Jobs zu festen Uhrzeiten holen einen Lauf in der Schreibpause nach, statt ihn bis morgen auszulassen (#1009).

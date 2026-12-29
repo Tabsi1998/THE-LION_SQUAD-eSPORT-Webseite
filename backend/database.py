@@ -406,6 +406,11 @@ async def init_indexes():
     await db.mail_digest_runs.create_index("id", unique=True)
     await db.mail_digest_runs.create_index([("user_id", 1), ("period", 1)], unique=True, name="user_period")
     await db.mail_digest_runs.create_index([("status", 1), ("claimed_at", 1)])
+    # Erinnerung am Tag vorher (#1676): je Person und Termin ein Merker - gesucht nach Termin und Person, gelöscht mit dem Konto.
+    # Nach dem Event braucht ihn niemand mehr: ``expires_at`` liegt 14 Tage nach Beginn.
+    await db.event_day_before_sent.create_index([("key", 1), ("user_id", 1)])
+    await db.event_day_before_sent.create_index("user_id")
+    await db.event_day_before_sent.create_index("expires_at", expireAfterSeconds=0)
     await db.mobile_push_tokens.create_index("token", unique=True)
     # App-Releases (#250): ein Eintrag je Build.
     await db.app_releases.create_index("build", unique=True)
