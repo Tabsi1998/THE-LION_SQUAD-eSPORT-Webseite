@@ -105,6 +105,8 @@ class FakeDb:
             "shop_buyer_mockups",
             # Dienstplan (#2635), Stufe 2 mit den Änderungswünschen, Schicht-Wünsche (#2718)
             "duty_shifts", "duty_rosters", "duty_requests", "duty_shift_wishes",
+            # Live-Abstimmung (#1670): die Person hinter einer Antwort
+            "event_polls",
         ):
             setattr(self, name, FakeCollection())
 

@@ -91,3 +91,20 @@ test("kaputte Daten reißen nichts mit", () => {
   show([null, { id: "p9", question: 3, options: "x", rights: {} }]);
   expect(screen.getByTestId("event-poll-p9")).toBeInTheDocument();
 });
+
+test("Nachladen mit neuen Objekten lässt die angetippte Antwort stehen, eine neue eigene Stimme übernimmt sie", () => {
+  const view = show([POLL]);
+  fireEvent.click(screen.getByTestId("ballot-option-user:u1-o1"));
+  // Live-Abstimmung (#1670): Alle paar Sekunden kommt der Stand neu - als neue Objekte mit derselben eigenen Stimme.
+  const again = () => view.rerender(<MemoryRouter><EventPolls event={{ id: "e1", polls: [structuredClone(POLL)] }} now={NOW} /></MemoryRouter>);
+  again();
+  again();
+  expect(screen.getByTestId("ballot-option-user:u1-o1")).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByTestId("event-poll-p1-submit")).toBeEnabled();
+  // Hat die Person inzwischen anderswo abgestimmt, zeigt die Karte diese Stimme.
+  const elsewhere = { ...POLL, rights: [{ ...POLL.rights[0], state: "used", choices: ["o2"] }] };
+  view.rerender(<MemoryRouter><EventPolls event={{ id: "e1", polls: [elsewhere] }} now={NOW} /></MemoryRouter>);
+  expect(screen.getByTestId("ballot-option-user:u1-o2")).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByTestId("ballot-option-user:u1-o1")).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByTestId("event-poll-p1-submit")).toBeDisabled();
+});

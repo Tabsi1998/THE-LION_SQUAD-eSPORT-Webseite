@@ -218,6 +218,7 @@ export function TournamentCockpit({ problems, loaded, queue, offset = null, busy
                 index={index}
                 busy={busyStation === station.id || busyStation === "all"}
                 canOperate={canOperate(station)}
+                selfCheckin={Boolean(queue.self_checkin)}
                 targets={moveTargets(stations, station, canOperate)}
                 callable={callableFor(station, queue.matches)}
                 highlight={highlight?.id === station.id ? highlight.pulse : 0}

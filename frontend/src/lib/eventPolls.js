@@ -4,9 +4,22 @@ import { formatWhen } from "@/lib/datetime";
 // stehen hier in Wiener Zeit (formatWhen). Der Server entscheidet, ob abgestimmt werden darf und ob das Ergebnis zu
 // sehen ist - die Seite erklärt es nur.
 
-/** Das Schild der Karte: offen, schon abgestimmt oder beendet (Arten aus lib/statusKinds.js). */
+// Live-Abstimmung am Event-Abend (#1670): die drei Arten, dieselben Namen wie am Server (event_polls.AUDIENCE).
+export const AUDIENCE_KINDS = [
+  { key: "game_of_night", label: "Spiel des Abends" },
+  { key: "crowd_favourite", label: "Publikumsliebling" },
+  { key: "best_action", label: "Beste Aktion" },
+];
+
+/** Läuft die Live-Abstimmung gerade? Dann lädt die Seite den Stand öfter nach. */
+export function hasLivePoll(polls) {
+  return (polls || []).some((poll) => poll?.audience && (poll.status === "open" || poll.status === "waiting"));
+}
+
+/** Das Schild der Karte: wartet, offen, schon abgestimmt oder beendet (Arten aus lib/statusKinds.js). */
 export function pollChip(poll) {
   if (poll?.status === "closed") return { kind: "done", label: "Beendet" };
+  if (poll?.status === "waiting") return { kind: "waiting", label: "Gleich offen" };
   const voted = (poll?.rights || []).some((right) => right?.state === "used");
   return voted ? { kind: "joined", label: "Abgestimmt" } : { kind: "soon", label: "Offen" };
 }
@@ -17,11 +30,13 @@ export function pollDeadlineText(poll, now = new Date()) {
     const end = poll.closed_at || poll.closes_at;
     return end ? `Beendet seit ${formatWhen(end, { now })}` : "Beendet";
   }
+  if (poll?.status === "waiting") return "Die Leitung öffnet sie gleich – dann hier abstimmen";
   return poll?.closes_at ? `Abstimmen bis ${formatWhen(poll.closes_at, { now })}` : "Offen, bis die Verwaltung sie beendet";
 }
 
 /** Was die Abstimmung erlaubt: eine oder mehrere Antworten, Ergebnis sofort oder später. */
 export function pollRuleText(poll) {
+  if (poll?.audience) return "Live-Abstimmung · Eine Stimme je Person · Stand live am TV";
   const max = Number(poll?.max_choices) || 1;
   const choices = max > 1 ? `Bis zu ${max} Antworten` : "Eine Antwort";
   const result = poll?.results_visibility === "after_close"
