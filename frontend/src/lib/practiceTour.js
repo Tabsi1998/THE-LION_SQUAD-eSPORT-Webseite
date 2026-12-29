@@ -40,7 +40,7 @@ export const TOUR_STEPS = [
   {
     key: "fastlap",
     title: "4. Fast-Lap-Zeit",
-    hint: "Fahrer wählen, Zeit tippen, z. B. 1:24,587, dann „Eintragen“. Oben steht, der wievielte Versuch es ist.",
+    hint: "Fahrer wählen, Zeit tippen, z. B. 1:24,587, dann „Eintragen & nächster Fahrer“. Oben steht, der wievielte Versuch es ist.",
     target: "fastlap",
     done: (view) => (view?.laps || []).length > 0,
   },
