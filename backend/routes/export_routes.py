@@ -20,6 +20,7 @@ from services.visibility import user_can_see
 from services.access_links import validate_access_link
 from services.competition_read import load_competition_read_model, observe_structure_read
 from services import sponsor_images, sponsor_utils
+from services.station_checkin import WITHOUT_CODE
 from pdf_service import (
     pdf_participants, pdf_f1_leaderboard, pdf_matches, pdf_standings, pdf_checkin,
     pdf_station_signs, pdf_qr_sign, pdf_certificate, pdf_certificates,
@@ -366,7 +367,7 @@ async def pdf_tournament_station_signs(
     t = await db.tournaments.find_one({"$or": [{"id": slug_or_id}, {"slug": slug_or_id}]}, {"_id": 0})
     if not t:
         raise HTTPException(status_code=404)
-    stations = await db.stations.find({"tournament_id": t["id"]}, {"_id": 0}).sort("name", 1).to_list(500)
+    stations = await db.stations.find({"tournament_id": t["id"]}, WITHOUT_CODE).sort("name", 1).to_list(500)
     # Zweitzeile „Gerät · Spiel“ wie beim Aufsteller für die Druckerei: Spiel der Station, sonst das des Turniers.
     game_ids = sorted({gid for gid in [t.get("game_id"), *(s.get("game_id") for s in stations)] if gid})
     games = {

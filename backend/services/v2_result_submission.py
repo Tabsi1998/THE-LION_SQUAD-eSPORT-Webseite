@@ -141,6 +141,12 @@ async def _finish_reset_side_effects(db, match: dict, reset_docs: list[dict], no
 
     tournament = await db.tournaments.find_one({"id": match.get("tournament_id")}, {"_id": 0, "title": 1}) or {}
     for before in reset_docs:
+        # Löwen-Rang (#1669): das alte Ergebnis gilt nicht mehr - seine Spiel-XP gehen zurück (``match_xp.revoke_match_xp``).
+        try:
+            from services.match_xp import revoke_match_xp
+            await revoke_match_xp(db, before.get("id"))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[xp] Spiel-XP nicht zurückgenommen type=%s", type(exc).__name__)
         try:
             await release_station_for_match(db, before, "matches_v2")
         except Exception as exc:  # noqa: BLE001

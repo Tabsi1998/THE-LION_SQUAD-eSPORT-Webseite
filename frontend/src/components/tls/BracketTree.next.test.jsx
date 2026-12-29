@@ -73,7 +73,8 @@ describe("Linien aus den echten Quellen", () => {
     render(<BracketTree data={doubleElimination(8)} layout="tree" />);
     const heads = document.querySelectorAll("[data-section-head]");
     expect(heads.length).toBe(3);
-    for (const head of heads) expect(head.style.maxWidth).toBe("232px");
+    // Breitbild (#1247): die Breite kommt aus einer CSS-Variable, ohne sie sind es 232 px.
+    for (const head of heads) expect(head.style.maxWidth).toBe("var(--tls-bracket-col, 232px)");
   });
 
   it("andere Namen für das Loser Bracket (lower_bracket) zählen wie „LB“", () => {
@@ -194,6 +195,29 @@ describe("Runden, Freilos, Karten, Pokal", () => {
     const winnerRow = within(screen.getByTestId("bracket-match-v2-m-A")).getByText("NeonFalke").closest("[data-row]");
     expect(winnerRow).toHaveClass("is-winner");
     expect(document.querySelector("path[data-to='bracket-champion']")).not.toBeNull();
+  });
+
+  it("ohne Grand Final steht der Pokal auch mit Loser Bracket direkt unter dem Finale (#1247)", () => {
+    // Loser Bracket nur für die Plätze: das Finale ist das letzte Spiel im Winner Bracket.
+    const data = doubleElimination(16);
+    data.matches_v2 = data.matches_v2.filter((match) => match.section === "WB" || ["Loser Runde 1", "Loser Runde 2"].includes(match.round_name));
+    render(<BracketTree data={data} layout="tree" />);
+    const champion = screen.getByTestId("bracket-champion");
+    // In der Spalte des Finales, nicht in einer eigenen Spalte rechts mittig über beiden Brackets.
+    expect(within(screen.getByTestId("bracket-section-wb")).getByTestId("bracket-champion")).toBe(champion);
+    expect(document.querySelector("[data-bracket-cols]")).toHaveAttribute("data-bracket-cols", "4");
+    expect(document.querySelector("path[data-to='bracket-champion']")).not.toBeNull();
+  });
+
+  it("ohne Grand Final und mit längerem Loser Bracket steht der Pokal ebenfalls unter dem Finale (#1247)", () => {
+    // Früher „kompakt“: der Pokal saß in der Spalte rechts neben dem Winner Bracket, ganz unten statt beim Finale.
+    const data = doubleElimination(8);
+    data.matches_v2 = data.matches_v2.filter((match) => match.section !== "GF");
+    render(<BracketTree data={data} layout="tree" />);
+    const champion = screen.getByTestId("bracket-champion");
+    expect(within(screen.getByTestId("bracket-section-wb")).getByTestId("bracket-champion")).toBe(champion);
+    expect(document.querySelector("[data-layout='compact']")).toBeNull();
+    expect(document.querySelector("[data-bracket-cols]")).toHaveAttribute("data-bracket-cols", "4");
   });
 
   it("Gruppen, Liga und Swiss sind keine Baum-Spalten, sondern ein Verweis auf Tabelle und Spielplan", () => {

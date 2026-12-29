@@ -21,11 +21,13 @@ KINDS = ("click", "view")
 # Sichtbarkeit (#1955, TAB-527): nur Stellen, an denen das Logo fest steht - das Laufband wechselt zu schnell für eine ehrliche Zahl.
 VIEW_SOURCES = ("sponsors-page", "former", "event")
 VIEW_IDS_MAX = 60
-SOURCES = ("home", "footer", "tv", "sponsors-page", "former", "event", "banner")
+# „app“: Logo-Kachel in der LionsAPP; „qr“: QR-Code auf Flyer, Banner oder TV vor Ort (Scans).
+SOURCES = ("home", "footer", "tv", "sponsors-page", "former", "event", "banner", "app", "qr")
 OTHER_SOURCE = "other"
 SOURCE_LABELS = {
     "home": "Laufband Startseite", "footer": "Fußzeile", "tv": "TV und Beamer", "sponsors-page": "Sponsorenseite",
-    "former": "Ehemalige auf der Sponsorenseite", "event": "Event-Seite", "banner": "Hauptsponsor-Banner", OTHER_SOURCE: "Sonstige",
+    "former": "Ehemalige auf der Sponsorenseite", "event": "Event-Seite", "banner": "Hauptsponsor-Banner", "app": "LionsAPP",
+    "qr": "QR-Code", OTHER_SOURCE: "Sonstige",
 }
 
 # Grob, nicht vollständig: Suchmaschinen, Link-Vorschauen (Messenger, soziale Netze), Prüf- und Skript-Werkzeuge.
