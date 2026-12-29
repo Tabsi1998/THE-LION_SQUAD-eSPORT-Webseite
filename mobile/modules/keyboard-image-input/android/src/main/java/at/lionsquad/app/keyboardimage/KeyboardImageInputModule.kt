@@ -16,18 +16,33 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 // Bilder aus der Tastatur (#239): Samsung-Tastatur und Gboard reichen Sticker und GIFs per
 // InputConnection.commitContent. Das TextInput von React Native nennt der Tastatur keine Bildtypen, deshalb
 // lehnt Android sie ab. Das Modul gibt dem fertigen Eingabefeld einen OnReceiveContentListener -
 // AppCompatEditText (ReactEditText) trägt die Typen dann in die EditorInfo ein -, kopiert das Bild in den
-// App-Cache und meldet es als onKeyboardImage an JS. Text und alles, was nicht kopiert werden kann, geht
-// den normalen Weg weiter.
+// App-Cache und meldet es als onKeyboardImage an JS. Geht das nicht (falscher Typ, zu groß, Lesefehler),
+// kommt onKeyboardImageRejected - das Bild landet nie als content://-Text im Feld. Text geht den normalen Weg.
 class KeyboardImageInputModule : Module() {
+  // Kopiert wird nicht auf dem UI-Thread: bis zu 25 MB aus dem ContentProvider einer Tastatur ließen die
+  // App sonst ruckeln oder einfrieren.
+  private val copier: ExecutorService = Executors.newSingleThreadExecutor()
+
   override fun definition() = ModuleDefinition {
     Name("KeyboardImageInput")
 
-    Events(EVENT)
+    Events(EVENT, EVENT_REJECTED)
+
+    OnCreate {
+      appContext.reactContext?.let { context -> copier.execute { removeOldImages(context) } }
+    }
+
+    OnDestroy {
+      copier.shutdown()
+    }
 
     AsyncFunction("attach") { viewTag: Int, promise: Promise ->
       val view = appContext.findView<View>(viewTag)
@@ -51,27 +66,43 @@ class KeyboardImageInputModule : Module() {
     }.runOnQueue(Queues.MAIN)
   }
 
-  // Nur Elemente, die als Bild kopiert und an JS gemeldet wurden, nimmt das Modul heraus. Alles andere -
-  // falscher Typ, zu groß, kein content://, eingefügter Text oder Adressen aus der Zwischenablage - geht
-  // zurück an das Eingabefeld und wird dort wie bisher behandelt, statt still zu verschwinden.
+  // Bild-Elemente (content:// mit Bildtyp) übernimmt das Modul ganz; alles andere - Text, andere Adressen -
+  // geht zurück an das Eingabefeld und wird dort wie bisher behandelt.
   private fun listenerFor(viewTag: Int) = OnReceiveContentListener { view, payload ->
-    val split = payload.partition { item ->
-      val image = item.uri?.let { uri -> copyImage(view.context, uri) }
-      if (image != null) sendEvent(EVENT, image.toBundle(viewTag))
-      image != null
+    val context = view.context.applicationContext
+    val split = payload.partition { item -> item.uri?.let { uri -> imageType(context, uri) } != null }
+    split.first?.let { images ->
+      val clip = images.clip
+      val uris = (0 until clip.itemCount).mapNotNull { index -> clip.getItemAt(index).uri }
+      copier.execute {
+        for (uri in uris) {
+          val image = copyImage(context, uri)
+          if (image != null) sendEvent(EVENT, image.toBundle(viewTag))
+          else sendEvent(EVENT_REJECTED, bundleOf("viewTag" to viewTag))
+        }
+      }
     }
     split.second
   }
 
-  private fun copyImage(context: Context, uri: Uri): KeyboardImage? {
+  private fun imageType(context: Context, uri: Uri): String? {
     // Nur Inhalte, die die Tastatur über ihren ContentProvider freigibt - kein file://, das sonst
     // mit den Rechten der App gelesen würde.
     if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
+    val mimeType = try {
+      context.contentResolver.getType(uri)?.lowercase()
+    } catch (error: Exception) {
+      null
+    }
+    return mimeType?.takeIf { it.startsWith("image/") }
+  }
+
+  private fun copyImage(context: Context, uri: Uri): KeyboardImage? {
     val resolver = context.contentResolver
-    val mimeType = resolver.getType(uri)?.lowercase() ?: return null
+    val mimeType = imageType(context, uri) ?: return null
     if (mimeType !in MIME_TYPES) return null
     val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: mimeType.substringAfter('/')
-    val folder = File(context.cacheDir, "keyboard-images").apply { mkdirs() }
+    val folder = File(context.cacheDir, FOLDER).apply { mkdirs() }
     val target = File(folder, "tastatur-${UUID.randomUUID()}.$extension")
     return try {
       var copied = 0L
@@ -100,6 +131,12 @@ class KeyboardImageInputModule : Module() {
     }
   }
 
+  // Hochgeladene Bilder braucht die App nicht mehr; was älter als ein Tag ist, räumt sie beim Start weg.
+  private fun removeOldImages(context: Context) {
+    val cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+    File(context.cacheDir, FOLDER).listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+  }
+
   private fun restartInput(view: View) {
     val manager = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
     if (view.hasFocus()) manager?.restartInput(view)
@@ -119,6 +156,8 @@ class KeyboardImageInputModule : Module() {
 
   companion object {
     private const val EVENT = "onKeyboardImage"
+    private const val EVENT_REJECTED = "onKeyboardImageRejected"
+    private const val FOLDER = "keyboard-images"
     private const val MAX_BYTES = 25L * 1024 * 1024
     private val MIME_TYPES = arrayOf("image/gif", "image/png", "image/jpeg", "image/webp")
   }

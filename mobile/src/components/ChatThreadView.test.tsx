@@ -228,12 +228,19 @@ test("ein GIF aus der Tastatur wird wie ein Anhang hochgeladen - als GIF - und g
   }
   const realFormData = globalThis.FormData;
   (globalThis as unknown as { FormData: unknown }).FormData = RecordingFormData;
+  // Jest vergibt keine nativen Tags; der Ersatz gibt nur für ein vorhandenes Feld eine Zahl.
+  const nodeHandle = jest
+    .spyOn(jest.requireActual<typeof import("react-native")>("react-native"), "findNodeHandle")
+    .mockImplementation((ref) => (ref ? 41 : null));
   try {
   await renderChat();
+  await screen.findByPlaceholderText("Nachricht schreiben ...");
 
-  // Der Chat meldet sein Eingabefeld beim nativen Modul an ...
-  await waitFor(() => expect(mockAcceptKeyboardImages).toHaveBeenCalled());
-  const onImage = mockAcceptKeyboardImages.mock.calls[0][1] as (image: unknown) => void;
+  // Der Chat meldet sein Eingabefeld beim nativen Modul an - erst wenn es da ist und mit seinem
+  // Tag. Mit null hängt das echte Modul nie an (#1013).
+  await waitFor(() => expect(mockAcceptKeyboardImages).toHaveBeenCalledWith(41, expect.any(Function), expect.any(Function)));
+  expect(mockAcceptKeyboardImages.mock.calls.every(([viewTag]) => viewTag === 41)).toBe(true);
+  const onImage = mockAcceptKeyboardImages.mock.calls.at(-1)?.[1] as (image: unknown) => void;
 
   // ... und die Tastatur liefert ein GIF, das im App-Cache liegt.
   await act(async () => {
@@ -250,7 +257,20 @@ test("ein GIF aus der Tastatur wird wie ein Anhang hochgeladen - als GIF - und g
   await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/teams/t-1/chat", { message: "", attachment_ids: ["att-gif"] }));
   } finally {
     (globalThis as unknown as { FormData: unknown }).FormData = realFormData;
+    nodeHandle.mockRestore();
   }
+});
+
+test("ein Tastaturbild, das nicht übernommen werden kann, bringt eine Meldung statt Text im Feld (#1013)", async () => {
+  await renderChat();
+  await waitFor(() => expect(mockAcceptKeyboardImages).toHaveBeenCalled());
+  const onRejected = mockAcceptKeyboardImages.mock.calls.at(-1)?.[2] as () => void;
+
+  await act(async () => {
+    onRejected();
+  });
+  expect(screen.getByText("Das Bild der Tastatur geht hier nicht – nur GIF, PNG, JPEG oder WebP bis 25 MB.")).toBeTruthy();
+  expect(mockPost).not.toHaveBeenCalledWith("/chat-attachments", expect.anything(), expect.anything());
 });
 
 test("lange auf eine fremde Nachricht drücken meldet sie - eigene nicht (#414)", async () => {

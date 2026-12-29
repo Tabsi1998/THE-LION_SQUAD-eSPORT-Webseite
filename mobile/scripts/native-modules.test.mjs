@@ -37,8 +37,11 @@ test("das Keyboardbild-Modul meldet sich unter dem Namen, den JS lädt", () => {
   const js = readFileSync(path.join(mobile, "modules/keyboard-image-input/index.ts"), "utf8");
   assert.match(js, /requireOptionalNativeModule<Native>\("KeyboardImageInput"\)/);
   assert.match(kotlin, /Name\("KeyboardImageInput"\)/);
-  assert.match(kotlin, /Events\(EVENT\)/);
-  assert.match(kotlin, /EVENT = "onKeyboardImage"/);
+  assert.match(kotlin, /Events\(EVENT, EVENT_REJECTED\)/);
+  for (const [constant, event] of [["EVENT", "onKeyboardImage"], ["EVENT_REJECTED", "onKeyboardImageRejected"]]) {
+    assert.match(kotlin, new RegExp(`${constant} = "${event}"`));
+    assert.match(js, new RegExp(`addListener\\("${event}"`));
+  }
   for (const fn of ["attach", "detach"]) assert.match(kotlin, new RegExp(`AsyncFunction\\("${fn}"\\)`));
 });
 

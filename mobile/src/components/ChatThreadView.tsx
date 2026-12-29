@@ -88,13 +88,19 @@ export function ChatThreadView({
   const [stickersOpen, setStickersOpen] = useState(false);
 
   // Sticker und GIFs der Tastatur (#239) kommen wie ein ausgewähltes Bild in die Anhangleiste.
+  // Das Eingabefeld gibt es erst nach dem Laden; vorher stünde hier kein Tag, und das Modul
+  // würde nie angehängt (#1013). Darum hängt der Effekt an `loading`.
   const addAssets = attachments.addAssets;
-  useEffect(
-    () => acceptKeyboardImages(findNodeHandle(inputRef.current), (image) => {
-      addAssets([{ uri: image.uri, mimeType: image.mimeType, fileName: image.fileName, fileSize: image.fileSize }]);
-    }),
-    [addAssets],
-  );
+  useEffect(() => {
+    if (loading) return undefined;
+    return acceptKeyboardImages(
+      findNodeHandle(inputRef.current),
+      (image) => {
+        addAssets([{ uri: image.uri, mimeType: image.mimeType, fileName: image.fileName, fileSize: image.fileSize }]);
+      },
+      () => setError("Das Bild der Tastatur geht hier nicht – nur GIF, PNG, JPEG oder WebP bis 25 MB."),
+    );
+  }, [addAssets, loading]);
 
   const scrollToLatest = useCallback((animated = false) => {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated }));
