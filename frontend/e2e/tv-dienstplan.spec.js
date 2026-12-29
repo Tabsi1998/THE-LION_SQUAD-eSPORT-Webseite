@@ -145,13 +145,21 @@ test.describe("TV „Wer ist gerade wo“", () => {
             const found = await measure(page);
             if (found.length) problems.push(`${label}: ${found[0]}`);
             // Wer nicht mehr Platz hat, steht als Zahl da - nie fehlt jemand ohne Hinweis.
-            const card = page.locator(".tv-duty__area").first();
-            const id = (await card.getAttribute("data-testid")).replace("tv-duty-area-", "");
+            // In einem Zug lesen: Ab sieben Bereichen blättert die Tafel in echter Zeit weiter - einzeln gelesen läge
+            // die Karte sonst schon auf der anderen Seite, bevor ihre Namen gezählt sind.
+            const counts = await page.evaluate(() => {
+              const card = document.querySelector(".tv-duty__area");
+              const id = card.dataset.testid.replace("tv-duty-area-", "");
+              return Object.fromEntries(["now", "break", "next"].map((tone) => {
+                const group = card.querySelector(`[data-testid="tv-duty-${tone}-${id}"]`);
+                const shown = group ? group.querySelectorAll(".tv-duty__person").length : 0;
+                const more = Number((group?.querySelector(".tv-duty__more")?.textContent || "+ 0").match(/\d+/)[0]);
+                return [tone, { shown, more }];
+              }));
+            });
             for (const [tone, count] of [["now", now], ["break", breaks], ["next", next]]) {
               if (!count) continue;
-              const group = page.getByTestId(`tv-duty-${tone}-${id}`);
-              const shown = await group.locator(".tv-duty__person").count();
-              const more = Number(((await group.locator(".tv-duty__more").allTextContents())[0] || "+ 0").match(/\d+/)[0]);
+              const { shown, more } = counts[tone];
               if (shown + more !== count) problems.push(`${label}, ${tone}: ${shown} + ${more} statt ${count}`);
             }
           }

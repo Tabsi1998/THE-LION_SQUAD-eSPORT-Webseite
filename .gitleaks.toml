@@ -179,3 +179,11 @@ condition = "AND"
 paths = ['''^backend/assets/achievement_art/manifest\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{24}$''']
+
+[[allowlists]]
+description = "Kein Zugangsschlüssel: die Issuer-ID von App Store Connect, die #3074 in mobile/eas.json geschrieben hat. Sie kennzeichnet nur den Aussteller und hilft ohne den privaten Schlüssel nicht weiter, den nur der Rechner des Betreibers hat. Seit #3206 kommt sie aus der Umgebung. Die Historie bleibt, wie sie ist (kein Force-Push). Diese Ausnahme gilt nur für diesen einen Commit, nur für diese Datei und nur für die Regel generic-api-key; der Wert steht bewusst nicht hier."
+condition = "AND"
+commits = ["dd34e81bd50769f2da90e6fb017bd9539f57fc35"]
+paths = ['''^mobile/eas\.json$''']
+regexTarget = "line"
+regexes = ['''"ascApiKeyIssuerId"''']
