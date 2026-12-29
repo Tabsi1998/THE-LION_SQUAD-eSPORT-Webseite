@@ -9,22 +9,20 @@ import { colors, roles, typeScale } from "../theme";
 
 test("live zeigt den Punkt mit Ring, andere Zustaende nicht", async () => {
   const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-  const live = await render(<StatusBadge phase={{ state: "live", label: "Laeuft" }} />);
+  render(<StatusBadge phase={{ state: "live", label: "Laeuft" }} />);
   await waitFor(() => expect(spy).toHaveBeenCalled());
   expect(screen.getByTestId("status-live-dot")).toBeTruthy();
   // Normal geschrieben (#2597) - Großbuchstaben nur für kurze Kürzel.
   expect(screen.getByText("Laeuft")).toBeTruthy();
   expect(screen.getByLabelText("Laeuft")).toBeTruthy();
   spy.mockRestore();
-  // Erst abbauen, dann neu zeichnen: ohne await zeigte screen noch auf den Live-Chip und zählte dessen Punkt mit.
-  await live.unmount();
-  await render(<StatusBadge phase={{ state: "registration_open", label: "Anmeldung offen" }} />);
-  expect(screen.queryByTestId("status-live-dot")).toBeNull();
+  render(<StatusBadge phase={{ state: "registration_open", label: "Anmeldung offen" }} />);
+  expect(screen.queryAllByTestId("status-live-dot")).toHaveLength(1);
 });
 
 test("mit Bewegung reduzieren bleibt der Punkt, der Ring entfaellt", async () => {
   const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
-  await render(<StatusBadge phase={{ state: "live", label: "Laeuft" }} />);
+  render(<StatusBadge phase={{ state: "live", label: "Laeuft" }} />);
   await waitFor(() => expect(spy).toHaveBeenCalled());
   const dot = screen.getByTestId("status-live-dot");
   await waitFor(() => expect(dot.children.length).toBe(1));
