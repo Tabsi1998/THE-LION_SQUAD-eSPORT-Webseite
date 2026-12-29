@@ -13,7 +13,7 @@ Jede Entscheidung ist mit ihrem Kommentar im Issue verlinkt.
 
 | Datum | Frage | Entscheidung |
 | --- | --- | --- |
-| [07.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7490469758) | Gold ganz raus oder nur aus Markenflächen? | **Nur aus Logo- und Werbeflächen.** Für Verein und Mitglied bleibt Gold (Datums-Kachel #1318, Platzhalter-Krone #1319). |
+| [07.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7490469758) | Gold ganz raus oder nur aus Markenflächen? | **Nur aus Logo- und Werbeflächen.** Für Verein und Mitglied bleibt Gold (betrifft #1318 und #1319). |
 | [07.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7490469758) | Schrift auch in der App? | **Nein.** Die App behält die Schrift des Handys, bekommt aber den dunklen Grund. |
 | [17.12.2026](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2784#issuecomment-7820230447) | Grund #16191D auf der Website? | **Variante A: bleibt wie heute** (#0A0A0A, Karten #121214). Anthrazit wird nicht umgesetzt. |
 | offen | Schrift Asap auf der Website | „separat“ – noch keine Freigabe. |
@@ -26,7 +26,7 @@ Jede Entscheidung ist mit ihrem Kommentar im Issue verlinkt.
 | Web (öffentlich, Mitglieder) | Bühne Unbounded 700/800, Text Outfit 400–800, Zahlen Rajdhani 600/700 | `styles/system.css` (`--tls-font-stage`, `--tls-font-text`, `--tls-font-num`), `index.css` (Grundschrift, `.font-heading`), `fonts.css`, `index.html` (Vorabladen). Unbounded 21/9, Outfit 24/8, Rajdhani 33/11, `font-heading` 42/19 | Asap 600–700 / 400–500, Rajdhani nur Zahlen |
 | Verwaltung | wie Web, nur über die Rollen | Rajdhani 3/1 | wie Web |
 | TV (`pages/display`) | Unbounded über `font-heading` 14/5; `lib/tvType.js` misst Zeilenlängen an Outfit 600 | | Zeilenmaß nach dem Wechsel neu messen |
-| Druckansicht im Browser | Outfit | `pages/print`, `styles/printView.css` | Asap |
+| Druckansicht im Browser | Unbounded für Titel (`.tls-print-title`), Outfit für Text | `pages/print`, `styles/printView.css` | Asap |
 | PDFs und Druck-PDFs | **schon Asap und Rajdhani** | `services/pdf_style.py`, `print_kit.py`, `print_layouts.py`, `backend/assets/print/Asap-*.ttf` | erfüllt |
 | Teilen-Bilder | Saira Condensed (Namen, Zahlen), Outfit (Text) | `services/share_image.py`, `backend/static/fonts` | offen, eigener PR |
 | Gamertag-Shop | Outfit als wählbare Schrift | `services/shop_gamertag.py` | Produktschrift, nicht Marke – bleibt |
@@ -46,9 +46,11 @@ Asap läuft schmaler als Unbounded: Seitentitel und TV-Folien vorher im [Bildver
 | Web | `--tls-surface-0..3` #0A0A0A, #121214, #18181C, #1F1F24 | #0A0A0A direkt 378/188, #121214 3/3 |
 | Verwaltung | dieselben Stufen | #0A0A0A direkt 487/175 |
 | App | `surfaces.base` #0A0A0A, `surface` #121212 | `mobile/src/theme.ts`, #0A0A0A 8/6 |
+| TV (`pages/display`) | überwiegend Schwarz #000 | `components/tv/tv.css`, `bg-black` 5/1, `surface-0/1` je 1 |
 | Druck-PDFs | schon Anthrazit („Tirol Luxe“) | `print_layouts.py` |
+| Mails | hell: Grund #f4f6f8, Karte #ffffff; Knopf als volle Fläche in #23AAE1 | `backend/email_service.py` (Vorlage mit `cta`) |
 
-Entschieden: bleibt (Variante A). Kein Umbau nötig. Die vielen direkten #0A0A0A-Stellen bleiben Altlast für die
+Entschieden: bleibt (Variante A). Kein Umbau nötig, auch nicht im TV und in den hellen Mails. Die vielen direkten #0A0A0A-Stellen bleiben Altlast für die
 Flächen-Regel aus dem [Design-System](design-system.md).
 
 ## Gold
@@ -65,20 +67,29 @@ Flächen-Regel aus dem [Design-System](design-system.md).
 | Teilen-Bilder, Liga-Banner (`share_image.py`, `league_rank_banner.py`) | Gold nur für Platz 1 | Ehre | bleibt |
 | PDF-Urkunden (`pdf_style.py`, `GOLD_HEX`) | Gold für Platz 1 und Rang-Rahmen | Ehre | bleibt |
 
-**Offen, braucht ein Ja vom Betreiber:** Karten mit goldener Kante (`tls-card--gold`) gibt es an sechs Stellen in vier Dateien:
+**Offen, braucht ein Ja vom Betreiber:** Karten mit `tls-card--gold` gibt es an sechs Stellen in vier Dateien. Die
+Klasse färbt **nur beim Zeigen mit der Maus oder beim Fokus** Rand, Schein und Titel golden (`index.css`, `.tls-card`);
+ohne Hover bleibt die Kante grau.
 
 | Datei | Wo | Bedeutung heute |
 | --- | --- | --- |
-| `pages/public/SponsorsPage.jsx` (3×) | Sponsorenseite: Paket-Karten, Liste und die drei Kacheln „Event-Sichtbarkeit“, „Partner-Netzwerk“, „Sponsor werden“ (`SupportLink`) | Paket-Karten: Gold ist der Name eines Pakets (`tierColor.gold`); Kacheln: Werbung |
+| `pages/public/SponsorsPage.jsx` (3×) | Paket-Karten, Liste und die drei Kacheln „Event-Sichtbarkeit“, „Partner-Netzwerk“, „Sponsor werden“ (`SupportLink`) | Werbung. Die goldene Hover-Kante hängt an **jeder** Paket-Karte, auch Hauptsponsor, Platin, Silber und Bronze – sie hat nichts mit dem Paket zu tun |
 | `pages/public/PartnersPage.jsx` | Partnerseite, Verweis auf die Sponsoren | Werbung |
 | `pages/public/HomePage.jsx` | Startseite, „Ansprechpartner“ | steht für den Verein |
 | `pages/public/EventsPage.jsx` | Event-Übersicht, **jede Karte außer Fast Lap** | keine eigene Bedeutung |
 
+Getrennt davon trägt nur das Paket „Gold“ seinen Namen in Gold: Stern und Überschrift (`tierColor.gold`) und der
+feine Rand im Ruhezustand (`tierCard.gold`, `border-honor/15`). Das ist der Paketname, wie Silber und Bronze ihre
+Farbe tragen.
+
 Dazu der Mitgliedsausweis: `.tls-member-card__logo` (`index.css`, `MemberCardArt.jsx`) färbt den weißen Löwen per
-Filter golden (#FFD700). Das ist der Löwe selbst, also eine Logo-Fläche. Ob Sponsoren- und Partnerseite als „Werbefläche“ gelten, entscheidet der Betreiber. Vorschlag: Sponsor-Paket „Gold“ behält seinen Ton (es ist das Paket),
-die übrigen Karten der Sponsorenseite bekommen das Türkis als Kante statt Gold. Die Event-Karten tragen
-Gold ohne Bedeutung und verstoßen damit gegen „Jede Farbe hat eine Aufgabe“ (#1305): Vorschlag neutrale Kante. Der
-Löwe auf dem Ausweis wird weiß wie im Logo; Gold kann als Rahmen des Ausweises bleiben (Mitglied).
+Filter golden (#FFD700). Das ist der Löwe selbst, also eine Logo-Fläche.
+
+Vorschlag: Ob Sponsoren- und Partnerseite als „Werbefläche“ gelten, entscheidet der Betreiber. Wenn ja, bekommen
+**alle** Karten dort die türkise Hover-Kante wie jede andere Karte (`tls-card--gold` weg); der Paketname „Gold“
+behält seinen Ton. Die Event-Karten tragen Gold ohne Bedeutung und verstoßen gegen „Jede Farbe hat eine Aufgabe“
+(#1305): Vorschlag neutrale Kante. Der Löwe auf dem Ausweis wird weiß wie im Logo; Gold kann als Rahmen des
+Ausweises bleiben (Mitglied).
 
 ## Löwe und Logo
 
@@ -101,26 +112,31 @@ weglassen. Das ist klein und kann in den ersten Umbau-PR.
 ## Türkis nur als Akzent
 
 Die Vereinsfarbe #23AAE1 steht seit #2729 überall richtig. Große Türkisflächen gibt es nur bei den Hauptknöpfen
-(`tls-btn--primary`, App `buttons.primary`). Ob die Knöpfe bleiben dürfen, ist Teil der offenen Freigabe.
+(`tls-btn--primary`, App `buttons.primary`) und beim Knopf in den Mails (`email_service.py`, volle Fläche
+#23AAE1). Ob die Knöpfe bleiben dürfen, ist Teil der offenen Freigabe.
 
 ## Vorher/Nachher-Bilder
 
-**Noch offen.** Das Issue verlangt Bilder, bevor der Betreiber entscheidet. Sie sind nicht Teil dieses Stands. Für
-die offenen Fragen braucht es je ein Paar (heute / Vorschlag), als Kommentar im Issue:
+Aufgenommen am PC (1440 × 900) mit dem gebauten Stand und erfundenen Testdaten wie im [Bildvergleich](bildvergleich.md)
+(Uhr 17.06.2026, API nachgestellt, keine echten Mitglieder). Der Vorschlag ist nur eingespieltes CSS, im Code ist
+nichts umgestellt. Asap kommt dafür aus den beiden Druckdateien (400 und 700), die Web-Datei fehlt noch.
 
-| Frage | Seiten | So entsteht das Bild |
+| Frage | Heute | Vorschlag |
 | --- | --- | --- |
-| Asap auf der Website | Startseite (Bühne), Turnier-Detail, eine TV-Folie | Asap probeweise in `--tls-font-stage`/`--tls-font-text`, [Bildvergleich](bildvergleich.md) |
-| Türkis-Knöpfe | Startseite, Anmeldung | `tls-btn--primary` als Kontur statt Fläche |
-| Gold-Karten | Sponsoren, Events, Startseite „Ansprechpartner“ | `tls-card--gold` weg bzw. türkise Kante |
-| Löwe | Team ohne Banner, Vorstand ohne Foto, Ausweis | Wasserzeichen verkleinert, Ausweis-Löwe weiß |
+| Asap statt Unbounded und Outfit (Startseite) | ![Startseite heute](../assets/markenlinie/start-heute.png) | ![Startseite mit Asap](../assets/markenlinie/schrift-asap.png) |
+| Hauptknopf als türkise Kontur statt Fläche (oben rechts „Mitglied werden“) | ![Startseite heute](../assets/markenlinie/start-heute.png) | ![Hauptknopf als Kontur](../assets/markenlinie/knoepfe-kontur.png) |
+| Sponsorenseite: Hover auf einer Silber-Karte | ![Silber-Karte mit goldener Kante](../assets/markenlinie/sponsoren-heute.png) | ![Silber-Karte mit türkiser Kante](../assets/markenlinie/sponsoren-tuerkis.png) |
+| Event-Übersicht: Hover auf einer Karte | ![Event-Karte mit goldener Kante](../assets/markenlinie/events-heute.png) | ![Event-Karte mit neutraler Kante](../assets/markenlinie/events-neutral.png) |
+| Vorstand ohne Foto: Löwen-Wasserzeichen | ![Löwe angeschnitten](../assets/markenlinie/vorstand-heute.png) | ![Löwe vollständig im Feld](../assets/markenlinie/vorstand-loewe-ganz.png) |
 
-Vorlage für den Kommentar: je Frage eine Zeile „Heute | Vorschlag“ mit beiden Bildern, darunter die Frage mit
-„Ja / Nein / anders: …“ zum Ankreuzen. Ohne Mitgliedsnamen in den Bildern (Testdaten aus dem Bildvergleich).
+Nicht im Bild: Team-Seite ohne Banner und Mitgliedsausweis (brauchen Anmeldung bzw. Team-Testdaten), TV-Folien. Die
+kommen mit dem jeweiligen Umbau-PR aus dem Bildvergleich.
+
+Für den Kommentar im Issue: je Frage die Zeile oben, darunter „Ja / Nein / anders: …“ zum Ankreuzen.
 
 ## Nächste Schritte
 
-1. Bilder wie oben als Kommentar ins Issue.
+1. Bilder wie oben als Kommentar ins Issue (vorbereitet, gepostet wird erst nach Freigabe).
 2. Betreiber gibt Schrift Asap und Türkis-Akzent auf der Website frei (oder nicht) und sagt, ob Sponsoren- und
    Partnerseite als Werbefläche gelten, was mit den Event-Karten und dem Ausweis-Löwen passiert.
 3. Danach je Bereich ein PR mit Vorher/Nachher aus dem Bildvergleich, Release-Zeile und Handbuch:
