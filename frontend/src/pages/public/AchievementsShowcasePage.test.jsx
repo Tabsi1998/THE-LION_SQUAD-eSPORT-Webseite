@@ -10,7 +10,7 @@ const authState = { user: null, isClubMember: false };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (v) => v || "" }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
-vi.mock("@/components/tls/LevelAvatarFrame", () => ({ LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrownFor: () => null }));
+vi.mock("@/components/tls/LevelAvatarFrame", async (importOriginal) => ({ ...(await importOriginal()), LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrownFor: () => null }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 

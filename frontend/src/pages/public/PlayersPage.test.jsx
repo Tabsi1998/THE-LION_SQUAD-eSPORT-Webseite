@@ -8,7 +8,7 @@ const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <main>{children}</main> }));
 vi.mock("@/components/tls/Reveal", () => ({ Reveal: ({ children, className }) => <div className={className}>{children}</div> }));
-vi.mock("@/components/tls/LevelAvatarFrame", () => ({ LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrowns: () => ({}) }));
+vi.mock("@/components/tls/LevelAvatarFrame", async (importOriginal) => ({ ...(await importOriginal()), LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrowns: () => ({}) }));
 vi.mock("@/pages/user/profile/FriendsPanel", () => ({ FriendsPanel: () => null }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
