@@ -29,7 +29,7 @@ BONUS_MIN, BONUS_MAX = 10, 500
 TARGET_MIN, TARGET_MAX = 1, 20
 
 # Was eine Aufgabe zählen kann: XP-Quellen, die man mit eigenem Tun erreicht und für die der Code wirklich gutschreibt
-# (``test_every_task_source_has_a_real_grant`` prüft das). Erfolge, Korrekturen und die Aufgaben selbst zählen nicht.
+# (``test_jede_quelle_einer_aufgabe_hat_eine_echte_gutschrift`` prüft das). Erfolge, Korrekturen und die Aufgaben selbst zählen nicht.
 # Bestzeit, Abstimmung und Helferstunde stehen zwar in ``xp.SOURCES``, bringen aber noch keine Gutschrift - eine Aufgabe
 # damit wäre eine Woche lang für alle unerreichbar.
 TASK_SOURCES: dict[str, str] = {

@@ -102,7 +102,7 @@ export function useWeeklyTasks(enabled = true, onAwarded = null) {
       setView(next);
       const fresh = justAwardedXp(next);
       if (fresh > 0) awardedRef.current?.(fresh);
-    }).catch(() => {}); // Fehler: der letzte Stand bleibt stehen (beim ersten Laden: nichts).
+    }).catch(() => {}); // Bewusst still: Nebenkasten, der letzte Stand bleibt stehen (beim ersten Laden: nichts).
   }, [enabled]);
   useEffect(() => { load(); }, [load]);
   // Ergebnis bestätigt, Runde gefahren, Check-in: der Fortschritt kommt ohne Neuladen (wie Rang und Listen der Seite).
