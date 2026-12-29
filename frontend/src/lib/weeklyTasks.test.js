@@ -1,4 +1,4 @@
-import { RING_LENGTH, justAwardedXp, progressLabel, rankCount, ringSegments, summaryLine, weekRange } from "./weeklyTasks";
+import { RING_LENGTH, justAwardedXp, progressLabel, rankCount, ringSegments, summaryLine, taskXp, weekRange } from "./weeklyTasks";
 
 test("ein Bogen je Schritt, erreichte Bögen gefüllt, nie mehr als das Ziel", () => {
   const segments = ringSegments(2, 3);
@@ -37,4 +37,10 @@ test("der Rang zählt von der alten zur neuen XP-Zahl, nie rückwärts", () => {
   expect(rankCount(400, 480, 1)).toEqual({ from: 400, key: "1" });
   expect(rankCount(950, 30, 2)).toBeNull();
   expect(rankCount(undefined, 30, 3)).toBeNull();
+});
+
+test("erledigt zählt die gutgeschriebenen XP (mit Vereinsbonus), offen der versprochene Betrag", () => {
+  expect(taskXp({ awarded: true, bonus: 25, awarded_xp: 30 })).toBe(30);
+  expect(taskXp({ awarded: false, bonus: 25, awarded_xp: 0 })).toBe(25);
+  expect(taskXp({ awarded: true, bonus: 25 })).toBe(25);
 });

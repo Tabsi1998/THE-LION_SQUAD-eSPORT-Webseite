@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Target } from "lucide-react";
 import { api } from "@/lib/api";
-import { RING_RADIUS, RING_SIZE, justAwardedXp, progressLabel, ringSegments, summaryLine, weekRange } from "@/lib/weeklyTasks";
+import { RING_RADIUS, RING_SIZE, justAwardedXp, progressLabel, ringSegments, summaryLine, taskXp, weekRange } from "@/lib/weeklyTasks";
 import { CountUp } from "@/components/tls/motion/CountUp";
 import "./weeklyTasks.css";
 
@@ -53,7 +53,7 @@ export function WeeklyTaskRow({ task }) {
         <div className="sr-only">{task.done ? "Geschafft" : progressLabel(task)}</div>
       </div>
       <div className={`tls-type-label tabular-nums whitespace-nowrap ${task.awarded ? "text-ok" : "text-quiet"}`} data-testid={`weekly-task-bonus-${task.id}`}>
-        {task.awarded ? "✓ " : ""}+{task.bonus} XP
+        {task.awarded ? "✓ " : ""}+{taskXp(task)} XP
       </div>
     </li>
   );

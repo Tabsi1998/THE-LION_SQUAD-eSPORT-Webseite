@@ -46,6 +46,13 @@ export function summaryLine(view) {
   return `${done} von ${tasks.length} geschafft.`;
 }
 
+/** Die XP einer Aufgabe: erledigt, was wirklich gutgeschrieben wurde (für Mitglieder mit Vereinsbonus) - so passt die
+ * Zeile zur Summe darüber; offen, was die Aufgabe verspricht. */
+export function taskXp(task) {
+  if (task?.awarded && Number(task.awarded_xp) > 0) return Number(task.awarded_xp);
+  return Number(task?.bonus) || 0;
+}
+
 /** Die Extra-XP, die dieser Abruf gerade erst gutgeschrieben hat (`just_awarded`) - nur sie feiern den Abschluss. */
 export function justAwardedXp(view) {
   return (view?.tasks || []).filter((task) => task.just_awarded).reduce((sum, task) => sum + (Number(task.awarded_xp) || 0), 0);

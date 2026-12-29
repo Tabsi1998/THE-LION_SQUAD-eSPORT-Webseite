@@ -122,7 +122,7 @@ beforeEach(() => {
 });
 
 describe("Reiter", () => {
-  it("hat genau die neun Reiter mit Namen und öffnet den per ?tab= gewünschten", async () => {
+  it("hat genau die zehn Reiter mit Namen und öffnet den per ?tab= gewünschten", async () => {
     renderAt("xp");
     expect(TABS.map((t) => t.label)).toEqual(["Übersicht", "Katalog", "Vergeben", "Saison", "Jahresrückblick", "XP", "Wochen-Aufgaben", "Vorschau", "Negativ & Vorfälle", "Statistik"]);
     expect(screen.getAllByRole("tab")).toHaveLength(10);

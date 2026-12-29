@@ -8,9 +8,9 @@ vi.mock("@/lib/api", () => ({ api: apiMock }));
 const { WeeklyTasks, WeeklyTasksView } = await import("./WeeklyTasks");
 
 const VIEW = {
-  week: "2026-W52", starts: "2026-12-21", ends: "2026-12-27", done: 1, bonus_earned: 120, bonus_open: 230,
+  week: "2026-W52", starts: "2026-12-21", ends: "2026-12-27", done: 1, bonus_earned: 144, bonus_open: 230,
   tasks: [
-    { id: "wt-spiele", title: "Drei Spiele bestreiten", description: "Ein Match zählt.", source: "match_played", target: 3, progress: 3, done: true, bonus: 120, awarded: true, awarded_xp: 120 },
+    { id: "wt-spiele", title: "Drei Spiele bestreiten", description: "Ein Match zählt.", source: "match_played", target: 3, progress: 3, done: true, bonus: 120, awarded: true, awarded_xp: 144 },
     { id: "wt-runde", title: "Eine Zeit einreichen", description: "", source: "lap_valid", target: 1, progress: 0, done: false, bonus: 80, awarded: false, awarded_xp: 0 },
     { id: "wt-event", title: "Ein Event besuchen", description: "", source: "event_attended", target: 2, progress: 1, done: false, bonus: 150, awarded: false, awarded_xp: 0 },
   ],
@@ -24,9 +24,9 @@ describe("WeeklyTasks", () => {
     expect(screen.getByTestId("weekly-tasks-summary")).toHaveTextContent("1 von 3 geschafft.");
     expect(screen.getByTestId("weekly-task-wt-spiele")).toHaveAttribute("data-done", "true");
     expect(screen.getByTestId("weekly-task-wt-event")).toHaveTextContent("1 von 2");
-    expect(screen.getByTestId("weekly-task-bonus-wt-spiele")).toHaveTextContent("✓ +120 XP");
+    expect(screen.getByTestId("weekly-task-bonus-wt-spiele")).toHaveTextContent("✓ +144 XP");
     expect(screen.getByTestId("weekly-task-bonus-wt-runde")).toHaveTextContent("+80 XP");
-    expect(screen.getByTestId("weekly-tasks-earned")).toHaveTextContent("+120 XP im Löwen-Rang");
+    expect(screen.getByTestId("weekly-tasks-earned")).toHaveTextContent("+144 XP im Löwen-Rang");
   });
 
   it("füllt den Ring Bogen für Bogen und setzt den Haken nur bei erledigten Aufgaben", async () => {
@@ -68,7 +68,7 @@ describe("WeeklyTasks", () => {
     const onAwarded = vi.fn();
     apiMock.get.mockResolvedValueOnce({ data: fresh });
     render(<WeeklyTasks onAwarded={onAwarded} />);
-    await waitFor(() => expect(onAwarded).toHaveBeenCalledWith(120));
+    await waitFor(() => expect(onAwarded).toHaveBeenCalledWith(144));
     expect(screen.getAllByTestId("weekly-task-ring-wt-spiele").at(-1)).toHaveAttribute("data-celebrate", "true");
   });
 
