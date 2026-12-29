@@ -76,7 +76,7 @@ def _hint_paused(closed_at) -> bool:
 
 
 # Nach dem Verknüpfen (#2240): einmal eine Bestätigung, was jetzt im Discord passiert - bis sie weggeklickt ist.
-DISCORD_CONFIRM_FIELD = "discord_link_confirm_pending"
+DISCORD_CONFIRM_FIELD = "discord_link_confirm_pending"  # in Projektionen wörtlich, sonst schlägt der Wächter für private Felder an
 
 
 async def _discord_hint(db, user_id: str) -> dict:
@@ -84,7 +84,7 @@ async def _discord_hint(db, user_id: str) -> dict:
     Karte nicht in den letzten 30 Tagen weggeklickt. Eben verknüpft: ``confirm`` statt der Karte, bis sie weggeklickt ist."""
     if not platform_links.providers_configured(await _branding(db)).get("discord"):
         return {"show": False}
-    user = await db.users.find_one({"id": user_id}, {"_id": 0, "discord_link_hint_closed_at": 1, DISCORD_CONFIRM_FIELD: 1}) or {}
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "discord_link_hint_closed_at": 1, "discord_link_confirm_pending": 1}) or {}
     if user.get(DISCORD_CONFIRM_FIELD):
         linked = await db.platform_links.find_one({"user_id": user_id, "platform": "discord"}, {"_id": 1})
         if linked:
@@ -104,7 +104,7 @@ async def my_discord_link_hint(me: dict = Depends(get_current_user)):
 async def close_discord_link_hint(request: Request, me: dict = Depends(get_current_user)):
     await enforce_rate_limit(request, "discord_link_hint", 20, 60, subject=me["id"])
     db = get_db()
-    user = await db.users.find_one({"id": me["id"]}, {"_id": 0, DISCORD_CONFIRM_FIELD: 1}) or {}
+    user = await db.users.find_one({"id": me["id"]}, {"_id": 0, "discord_link_confirm_pending": 1}) or {}
     linked = await db.platform_links.find_one({"user_id": me["id"], "platform": "discord"}, {"_id": 1})
     if user.get(DISCORD_CONFIRM_FIELD) and linked:
         # Die Bestätigung ist gelesen - die 30-Tage-Pause der Karte bleibt davon unberührt.
