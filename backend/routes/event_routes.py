@@ -43,6 +43,7 @@ REOPENING_STATUSES = {"registered", "checked_in", "waitlist"}
 EVENT_CANCELLED_DETAIL = "Das Event ist abgesagt – die Anmeldung lässt sich nicht wieder aktivieren. Zuerst die Absage zurücknehmen."
 # Absage, während eine abgelaufene Abstimmung gesperrt ist (#2627): nichts gespeichert, gleich noch einmal.
 POLL_BUSY_DETAIL = "Gerade wird das Ergebnis einer Abstimmung festgeschrieben – bitte gleich noch einmal absagen. Gespeichert ist noch nichts."
+LIVE_POLL_BUSY_DETAIL = "Gerade wird live abgestimmt – bitte gleich noch einmal speichern. Gespeichert ist noch nichts."
 
 
 async def _user_can_see(user: dict | None, visibility: str) -> bool:
@@ -1449,6 +1450,13 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
             await event_polls.freeze_ended(db, event_id)
         except MutationLockBusy:
             raise HTTPException(status_code=409, detail=POLL_BUSY_DETAIL)
+    if updates.get("status") in {"completed", "archived"} and existing.get("status") != updates.get("status"):
+        # Live-Abstimmung (#1670): Endet das Event, endet sie mit - sonst bliebe sie ohne Ergebnis und ohne Abzeichen,
+        # und „Jetzt beenden“ gäbe es nicht mehr. Ist eine gerade gesperrt, kommt 409, bevor etwas gespeichert ist.
+        try:
+            await event_polls.end_live_polls(db, event_id)
+        except MutationLockBusy:
+            raise HTTPException(status_code=409, detail=LIVE_POLL_BUSY_DETAIL)
     if existing.get("status") == "cancelled" and updates.get("status") not in (None, "cancelled"):
         updates["cancel_reason"] = None  # Absage zurückgenommen: ihr Grund gilt nicht mehr.
     if cancelling:

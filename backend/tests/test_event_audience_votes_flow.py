@@ -225,6 +225,69 @@ async def test_clear_winner_counts_for_the_badge_a_tie_does_not(flow, monkeypatc
     assert await REGISTRY["audience_votes_won"].compute(Context(flow.db, people["anna"]["id"])) == 1
 
 
+@pytest.mark.asyncio
+async def test_ending_the_event_ends_the_running_live_poll_and_rewards_the_winner(flow, monkeypatch):
+    from services import achievement_queue
+    from services.achievement_counters import REGISTRY, Context
+
+    asked = []
+
+    async def fake_request(user_ids, reason="", sources=None, **_kwargs):
+        asked.append(list(user_ids))
+
+    monkeypatch.setattr(achievement_queue, "request_evaluation", fake_request)
+    leitung, event, people = await setup_event(flow)
+    options = [{"label": "Anna", "user_id": people["anna"]["id"]}, {"label": "Ben", "user_id": people["ben"]["id"]}]
+    running = (await create_live(flow, leitung, event, options=options)).json()
+    waiting = (await create_live(flow, leitung, event, audience="best_action", options=options)).json()
+    code = codes(running)
+    await admin_action(flow, leitung, event, running, "open")
+    for name in ("anna", "cleo"):
+        assert (await vote(flow, people[name], event, running, code["Anna"])).status_code == 200
+
+    # Die Leitung setzt das Event auf „beendet“, ohne vorher „Jetzt beenden“ zu tippen.
+    flow.act_as(leitung)
+    response = await flow.put(f"/api/events/{event['id']}", json={"status": "completed"})
+    assert response.status_code == 200, response.text
+    stored = await flow.db.event_polls.find_one({"id": running["id"]}, {"_id": 0})
+    assert stored["closed_at"] and stored["final_result"]["outcome"] == "winner"
+    assert stored["final_result"]["winner_user_id"] == people["anna"]["id"]
+    assert asked == [[people["anna"]["id"]]]
+    assert await REGISTRY["audience_votes_won"].compute(Context(flow.db, people["anna"]["id"])) == 1
+    # Die noch nicht geöffnete endet ohne Stimmen und ohne Gewinner.
+    untouched = await flow.db.event_polls.find_one({"id": waiting["id"]}, {"_id": 0})
+    assert untouched["closed_at"] and untouched["final_result"]["outcome"] != "winner"
+    # Eine spätere Abmeldung verschiebt den Sieg nicht mehr.
+    flow.act_as(people["cleo"])
+    await flow.delete(f"/api/events/{event['id']}/registrations/me")
+    again = await flow.db.event_polls.find_one({"id": running["id"]}, {"_id": 0})
+    assert again["final_result"] == stored["final_result"]
+
+
+@pytest.mark.asyncio
+async def test_ending_the_event_waits_while_a_live_poll_is_locked(flow, monkeypatch):
+    from services import event_poll_freeze
+
+    monkeypatch.setattr(event_poll_freeze, "POLL_LOCK_WAIT", 0.05)
+    leitung, event, _people = await setup_event(flow)
+    poll = (await create_live(flow, leitung, event)).json()
+    await admin_action(flow, leitung, event, poll, "open")
+    # Ein anderer Worker hält die Sperre der Abstimmung (etwa eine Stimme, die gerade ankommt) - wie in der echten
+    # Datenbank mit eindeutigem Index je Sperre.
+    await flow.db.mutation_locks.create_index("resource", unique=True)
+    await flow.db.mutation_locks.insert_one({"resource": f"event_poll:{poll['id']}", "owner": "anderer-worker",
+                                             "expires_at": now_utc() + timedelta(minutes=5)})
+    flow.act_as(leitung)
+    busy = await flow.put(f"/api/events/{event['id']}", json={"status": "archived"})
+    assert busy.status_code == 409 and "Gespeichert ist noch nichts" in busy.json()["detail"]
+    assert (await flow.db.events.find_one({"id": event["id"]}))["status"] == "registration_open"
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["closed_at"] is None
+    await flow.db.mutation_locks.delete_many({"owner": "anderer-worker"})
+    done = await flow.put(f"/api/events/{event['id']}", json={"status": "archived"})
+    assert done.status_code == 200, done.text
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["final_result"] is not None
+
+
 async def won_by_anna(flow, monkeypatch):
     """Anna gewinnt eine beendete Live-Abstimmung; ihre und Bens Antwort nennen die beiden."""
     from services import achievement_queue
