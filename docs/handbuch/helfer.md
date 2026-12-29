@@ -15,6 +15,11 @@ die [Druckfassung](helfer-eventtag-druck.md) passt auf zwei A4-Seiten.
 **Vorher (alle):** Am Handy bei **lionsquad.at** anmelden (Zwei-Faktor bereit). Die Turnierleitung trägt dich ein – du
 siehst nur, wofür du eingeteilt bist. Jede Eingabe wird gespeichert, auch wer sie gemacht hat.
 
+**Vorher üben:** Unter [lionsquad.at/turniertag/uebung](https://lionsquad.at/turniertag/uebung) (auch über „Mein Dienst“)
+wartet ein **Übungsturnier** mit Testspielern. Eine kurze Tour zeigt Schritt für Schritt **Aufrufen**, **Starten**,
+**Ergebnis eintragen**, eine **Fast-Lap-Zeit** und die **Auslosung**. Nichts davon ist echt: keine Meldungen, keine
+Wertung, nichts im TV der Halle. **Auf Anfang** setzt die Übung jederzeit zurück.
+
 ---
 
 ## A. Station (Turnier)

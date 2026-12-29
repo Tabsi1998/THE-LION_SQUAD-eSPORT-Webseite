@@ -153,3 +153,25 @@ test("Nicht erschienen?: Seite wählen mit Rückfrage oder um 5 Minuten verläng
   await waitFor(() => expect(screen.getByTestId("lead-notice")).toHaveTextContent("Kampflos gewertet – beide Seiten bekommen Bescheid."));
   alert.mockRestore();
 });
+
+// Selbst-Check-in (#1654): per QR angetreten bleibt wählbar - die Rückfrage sagt es, gewertet wird mit ``despite_qr``.
+test("Nicht erschienen?: per QR angetreten nur mit Hinweis in der Rückfrage", async () => {
+  const { Alert } = jest.requireActual("react-native");
+  const alert = jest.spyOn(Alert, "alert").mockImplementation((...args: unknown[]) => {
+    const buttons = args[2] as Array<{ text: string; onPress?: () => void }>;
+    buttons.find((button) => button.text === "Kampflos werten")?.onPress?.();
+  });
+  mockGet.mockResolvedValue({ data: {
+    tournament: { id: "t1", slug: "fc-cup", title: "FC 26 Herbst-Cup" }, matches: [LATE], recent: [], counts: { open: 1 },
+    attention: [{ id: "ns-m2", kind: "no_show", title: "Nicht erschienen?", action: "no_show", match_id: "m2", station_text: "PC 4", label: "Halbfinale B",
+      names: "Frostbiss gegen TurboTina", detail: "Frist um",
+      participants: [{ registration_id: "r4", name: "Frostbiss" }, { registration_id: "r3", name: "TurboTina", appeared: true }] }],
+  } });
+  mockPost.mockResolvedValue({ data: { ok: true } });
+  await render(<TournamentLeadScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("lead-no-show-r3")).toBeTruthy());
+  await act(async () => { await fireEvent.press(screen.getByTestId("lead-no-show-r3")); });
+  expect(alert).toHaveBeenCalledWith("TurboTina nicht erschienen?", expect.stringContaining("per QR angetreten"), expect.any(Array));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/tournaments/fc-cup/lead/no-show/m2", { action: "confirm", registration_id: "r3", despite_qr: true }));
+  alert.mockRestore();
+});

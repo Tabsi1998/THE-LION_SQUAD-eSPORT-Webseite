@@ -27,6 +27,8 @@ export type QueueEntry = {
   report_by?: string | null;
   no_show_due_at?: string | null;
   no_show_names?: string[];
+  /** Selbst-Check-in an der Station (#1654): wer zum Aufruf schon per QR angetreten ist. */
+  appeared_names?: string[];
   started_at?: string | null;
   paused_at?: string | null;
   paused_seconds?: number | null;
@@ -53,6 +55,8 @@ export type LiveQueue = {
   unplaced?: string[];
   summary?: { delay_minutes?: number | null; last?: { label?: string | null; forecast_at?: string | null } | null } | null;
   operate?: { all?: boolean; station_ids?: string[] } | null;
+  /** Ist der Selbst-Check-in an der Station bei diesem Turnier an (#1654)? */
+  self_checkin?: boolean;
 };
 
 // Ab so viel Verschiebung heißt es „Verzug“ - darunter ist es Rauschen (wie am TV, #1564).
@@ -117,6 +121,14 @@ export function calledLine(entry: QueueEntry): string {
     entry.no_show_due_at ? `nicht erschienen ab ${clock(entry.no_show_due_at)}` : "",
     entry.no_show_names?.length ? `${entry.no_show_names.join(", ")} nicht erschienen` : "",
   ].filter(Boolean).join(" · ");
+}
+
+/** Selbst-Check-in (#1654): „Angetreten: Lea · es fehlen noch 1“ - dieselben Wörter wie im Web (appearedLine). */
+export function appearedLine(entry: QueueEntry | null | undefined): string {
+  const appeared = entry?.appeared_names || [];
+  const missing = Math.max(0, (entry?.names || []).length - appeared.length);
+  if (!appeared.length) return "Noch niemand per QR angetreten";
+  return `Angetreten: ${appeared.join(", ")}${missing ? ` · es fehlen noch ${missing}` : ""}`;
 }
 
 export type StationTone = "running" | "called" | "broken" | "free" | "other" | "stuck";
