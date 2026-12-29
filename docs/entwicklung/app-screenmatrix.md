@@ -96,6 +96,7 @@ keinen Emulator. Issue #1021 bleibt offen, bis die Ergebnisse hier stehen.
 | `FastLapDetail` | Fast Lap | alle | Gast, Mitglied, lange Bestenliste | offen |
 | `MatchDetail` | Match | alle | Zuschauer, Spieler, Liga, Streitfall | offen |
 | `TournamentLead` | Turnierleitung | Recht | Cockpit, Check-in, Stationen | offen |
+| `StationCheckin` | Antreten | Konto | Gast, angetreten, alle da, falscher Code | offen |
 | `TournamentChat` | Turnier-Chat | Konto | Tastatur, lange Nachrichten | offen |
 | `TeamDetail` | Team | alle | Gast, Mitglied des Teams, Leitung | offen |
 | `TeamChat` | Team-Chat | Konto | Tastatur, lange Nachrichten | offen |
