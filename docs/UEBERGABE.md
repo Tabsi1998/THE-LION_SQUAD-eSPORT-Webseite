@@ -41,7 +41,7 @@ selbst gehostet, Website und Android-App „LionsAPP“ haben dieselben Funktion
 | Dienstplan, Strichliste | Stufe 1–2 bzw. Stufe 1 **fertig**, Stufe 3–4 bzw. 2 **offen**. |
 | Löwen-Rang neu (#2755) | **Geplant:** Demo abgenommen, Bau nach den Erfolgen. |
 | Start/Profil/Einstellungen (#2753) | **Geplant**, baut auf #2755 auf. |
-| Markenlinie auf der Website (#2784) | **Geplant:** Schrift Asap, Anthrazit, kein Gold. Die Website nutzt noch Unbounded/Outfit. |
+| Markenlinie auf der Website (#2784) | **Bestandsaufnahme fertig** ([Markenlinie](entwicklung/markenlinie.md)). Grund bleibt #0A0A0A, Gold nur aus Logo- und Werbeflächen, App-Schrift bleibt. Vorher/Nachher-Bilder für die offenen Fragen liegen in der Doku. Offen: Freigabe Schrift Asap und Türkis-Akzent, Gold-Karten (Sponsoren, Events), drei angeschnittene Löwen-Wasserzeichen. |
 | Solo-Ligen (#1629) | **Geparkt.** |
 | Vereinsshop (Printful, Epic #1699) | **Halb fertig:** Teile gemergt (z. B. #2795, #2796), für Besucher unsichtbar. Freigabe erst nach Printful-Konto, Steuer und Rechtstexten (#1700–#1702). Ob der Shop wieder Vorrang hat: unsicher. |
 | iOS-App | **Geplant für 2027** (#2647). |
@@ -297,20 +297,20 @@ und Hintergründe und hat Vorrang vor allen älteren Angaben.
 | Druck | PDF/X-4, CMYK, ISO Coated v2 300 %. Türkis = C73 M13 Y0 K0. Verläufe mit feinem Korn gegen Banding. Bei großen dunklen Flächen auf PVC vorher ein Muster. |
 | Bewegung (Stream) | ein Lichtstreif wandert langsam, Nebel zieht, nichts lenkt ab. Im Druck alles statisch. |
 
-### Stand im Code (#2784 stellt die Website noch um)
+### Stand im Code (#2784: Schrift und Türkis-Akzent offen, Flächen bleiben)
 
 | Was | Wert im Code | Ort |
 | --- | --- | --- |
 | Vereinsfarbe | Rolle `brand` = #23AAE1, `--tls-brand-rgb: 35 170 225` | `frontend/src/styles/system.css`, Tailwind, `backend/services/brand_colors.py` |
-| Flächen | `--tls-surface-0..3`: #0A0A0A, #121214, #18181C, #1F1F24 | `system.css` |
+| Flächen | `--tls-surface-0..3`: #0A0A0A, #121214, #18181C, #1F1F24 – **bleiben so (Variante A, 17.12.2026)**, nicht auf #16191D umstellen | `system.css` |
 | Farb-Rollen | live #FF3B30, warn #FF9F43, ok #1FD08E, honor #FFD700, event #9F7AEA, quiet #8E8E99 | [`docs/entwicklung/design-system.md`](entwicklung/design-system.md) |
 | Schriften | Bühne Unbounded, Text Outfit, Zahlen Rajdhani | `system.css` |
 | Rundungen | `--radius`, Tailwind `lg`/`md`/`sm` davon abgeleitet. Konkrete Pixelwerte der Markenlinie: unsicher | `tailwind.config.js` |
 | Bewegung | 150 ms (Drücken), 240 ms (Hover, Einblenden), 420 ms (Bühne), 900 ms Hochzählen, 840 ms Aufleuchten | `lib/motion.js`, `index.css` |
 
-- **Offene Frage Gold auf der Website (unsicher):** Die Markenlinie nennt ausdrücklich Stream, Social Media, Druck
-  und Discord. Auf der Website gibt es Gold noch als Rolle `honor`, z. B. für Platz 1 und den Zitat-Strich (#1308).
-  Die Löwen-Rang-Rahmen enthalten Gold als bewussten Rang-Kontrast („Goldmähne“). Klären mit #2784.
+- **Gold auf der Website (entschieden 07.12.2026):** Gold kommt nur aus Logo- und Werbeflächen. Als Rolle `honor`
+  (Platz 1, Mitgliedschaft, Rang-Rahmen) bleibt es. Offen: ob die Sponsorenseite als Werbefläche gilt
+  ([Markenlinie](entwicklung/markenlinie.md)).
 
 ### Design-Regeln für die Website
 
@@ -480,9 +480,10 @@ ausgegeben.
    #2636). Stand: unsicher, im Verlauf prüfen.
 4. **Löwen-Rang neu (#2755)**, danach **Start/Profil/Einstellungen (#2753)**.
 5. **Markenlinie auf der Website (#2784):**
-   1. Bestandsaufnahme mit Vorher/Nachher.
-   2. Freigabe durch den Betreiber.
-   3. Umstellung: Asap, Anthrazit, Türkis nur als Akzent, Gold klären.
+   1. Bestandsaufnahme: fertig ([Markenlinie](entwicklung/markenlinie.md)), Vorher/Nachher-Bilder für die offenen Fragen liegen dort; Team-Seite, Ausweis und TV fehlen.
+   2. Freigabe durch den Betreiber: Grund bleibt, Gold nur aus Logo/Werbung, App-Schrift bleibt. Offen: Asap und
+      Türkis-Akzent auf der Website.
+   3. Umstellung nach Freigabe: Asap für Web und Verwaltung, dann TV, dann Teilen-Bilder.
    - Dazu Favicon sowie Hilfe-, Doku- und README-Bilder in der neuen Farbe (#2733).
 6. **Aus der Social-Media-Übergabe:**
    - #2783 Sponsoren-Haken „Im Stream zeigen“ (Migration aus `show_on_tv`)

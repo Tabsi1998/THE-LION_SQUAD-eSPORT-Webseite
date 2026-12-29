@@ -13,6 +13,7 @@ from models import REGISTRATION_LIMIT, now_utc, new_id
 from services.user_notifications import create_user_notification
 from services.chat_attachments import MAX_ATTACHMENTS_PER_MESSAGE, chat_message_preview, claim_attachments, register_chat_access
 from services import word_filter
+from services.xp_view import prestige_map
 from services.log_safe import log_safe
 from routes.tournament_common import (
     TOURNAMENT_MUTATION_LOCKED_DETAIL,
@@ -240,6 +241,7 @@ async def post_tournament_chat(tid: str, body: TournamentChatCreate, me: dict = 
         "username": me.get("username"),
         "display_name": me.get("display_name") or me.get("username"),
         "avatar_url": me.get("avatar_url"),
+        "prestige": (await prestige_map(db, [me.get("id")])).get(me.get("id"), 0),
     }
     doc["own"] = True
     return doc

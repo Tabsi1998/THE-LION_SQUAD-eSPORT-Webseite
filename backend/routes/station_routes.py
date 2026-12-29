@@ -26,6 +26,7 @@ from services.tv_display import DISPLAY_GRANT, event_on_tv, key_expired, listed_
 from services.visibility import lead_can_see
 from services.match_calls import notify_match_called
 from services.station_runtime import notify_match_started
+from services.station_checkin import WITHOUT_CODE
 from services.competition_read import find_match_source, load_competition_read_model, load_matches_by_query
 from services.match_scheduler import DONE_STATUSES, RUNNING_STATUSES, plan_for_tournament
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
@@ -194,7 +195,7 @@ async def list_stations(tournament_id: str | None = None, event_id: str | None =
         q["tournament_id"] = tournament_id
     if event_id:
         q["event_id"] = event_id
-    stations = await db.stations.find(q, {"_id": 0}).to_list(500)
+    stations = await db.stations.find(q, WITHOUT_CODE).to_list(500)
     return await _StationView(db, user, key).rows(stations)
 
 
@@ -301,7 +302,7 @@ async def update_station(sid: str, body: StationUpdate, me: dict = Depends(requi
             "data": {"tournament_id": current.get("tournament_id"), "changes": edited},
             "created_at": updates["updated_at"],
         })
-    s = await db.stations.find_one({"id": sid}, {"_id": 0})
+    s = await db.stations.find_one({"id": sid}, WITHOUT_CODE)
     return s
 
 

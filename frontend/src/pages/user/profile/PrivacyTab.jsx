@@ -62,6 +62,16 @@ export function PrivacyTab({ form, set, setVisibility, setVisibilityGroup, autos
         testId="profile-privacy-rank-ups"
       />
 
+      {/* Spiel-Ränge (#2243): die am Discord-Server gewählten Ränge im Profil - sichtbar und abschaltbar. */}
+      <SwitchRow
+        label="Spiel-Ränge im Profil zeigen"
+        description="Wenn aktiv, zeigt dein Profil die Ränge, die du am Discord-Server gewählt hast – mit Emblem, so weit dein Discord im Profil sichtbar ist. Wenn aus, siehst nur du sie."
+        hint={publicProfile ? null : "Wirkt erst, sobald das Profil öffentlich ist."}
+        checked={form.privacy_game_ranks_public !== false}
+        onCheckedChange={(checked) => set("privacy_game_ranks_public", checked)}
+        testId="profile-privacy-game-ranks"
+      />
+
       <SwitchRow
         label="Saison-Fundstücke öffentlich"
         description="Wenn aktiv, zeigt dein öffentliches Profil, was du über die Jahreszeiten gesammelt hast – nur die Summen je Saison, nie wann. Wenn aus, siehst nur du sie."
