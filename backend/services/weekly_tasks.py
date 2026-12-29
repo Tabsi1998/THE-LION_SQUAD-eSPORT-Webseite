@@ -46,15 +46,13 @@ TASK_SOURCES: dict[str, str] = {
     "helper_hour": "Helferstunden leisten",
 }
 
-# Der Anfangsvorrat - fair und in einer normalen Woche erreichbar. Die Verwaltung kann jede Aufgabe ändern oder ruhen lassen.
+# Der Anfangsvorrat nach der Entscheidung des Obmanns vom 07.12.2026: ein Spiel, eine Zeit, ein Event, je 25 XP.
+# Drei Aufgaben mit drei Quellen - jede Woche stehen also genau diese drei an. Die Verwaltung kann jede ändern, ruhen
+# lassen oder neue dazulegen; dann zieht die Woche drei aus dem größeren Vorrat.
 DEFAULT_POOL: tuple[dict, ...] = (
-    {"id": "wt-spiele", "title": "Drei Spiele bestreiten", "description": "Ein Match in einem Turnier oder einer Liga zählt - egal, wie es ausgeht.", "source": "match_played", "target": 3, "bonus": 120},
-    {"id": "wt-runde", "title": "Eine Zeit einreichen", "description": "Fahr eine gültige Runde in Fast Lap.", "source": "lap_valid", "target": 1, "bonus": 80},
-    {"id": "wt-bestzeit", "title": "Eigene Bestzeit knacken", "description": "Verbessere deine Zeit auf einer Strecke.", "source": "personal_best", "target": 1, "bonus": 100},
-    {"id": "wt-event", "title": "Ein Event besuchen", "description": "Komm bei einem Vereins-Event vorbei und lass dich einchecken.", "source": "event_attended", "target": 1, "bonus": 150},
-    {"id": "wt-turnier", "title": "Bei einem Turnier anmelden", "description": "Such dir ein offenes Turnier aus.", "source": "tournament_registered", "target": 1, "bonus": 80},
-    {"id": "wt-besuch", "title": "An drei Tagen vorbeischauen", "description": "Melde dich an drei verschiedenen Tagen an.", "source": "daily_login", "target": 3, "bonus": 60},
-    {"id": "wt-chat", "title": "In der Community mitreden", "description": "Schreib fünf Nachrichten im Community-Chat.", "source": "community_chat", "target": 5, "bonus": 50},
+    {"id": "wt-spiel", "title": "Ein Spiel spielen", "description": "Ein Match in einem Turnier oder einer Liga zählt - egal, wie es ausgeht.", "source": "match_played", "target": 1, "bonus": 25},
+    {"id": "wt-zeit", "title": "Eine Zeit einreichen", "description": "Fahr eine gültige Runde in Fast Lap.", "source": "lap_valid", "target": 1, "bonus": 25},
+    {"id": "wt-event", "title": "Ein Event besuchen", "description": "Komm bei einem Vereins-Event vorbei und lass dich einchecken.", "source": "event_attended", "target": 1, "bonus": 25},
 )
 
 

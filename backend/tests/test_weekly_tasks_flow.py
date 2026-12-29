@@ -50,7 +50,9 @@ def test_wiener_woche_und_feste_ziehung():
 @pytest.mark.asyncio
 async def test_anfangsvorrat_wird_einmal_angelegt(flow):
     chosen = await weekly_tasks.selection(flow.db, WEDNESDAY)
-    assert len(chosen["tasks"]) == 3
+    # Entscheidung des Obmanns: ein Spiel, eine Zeit, ein Event - je einmal, je 25 XP.
+    assert sorted((task["source"], task["target"], task["bonus"]) for task in chosen["tasks"]) == [
+        ("event_attended", 1, 25), ("lap_valid", 1, 25), ("match_played", 1, 25)]
     count = await flow.db.weekly_tasks.count_documents({})
     assert count == len(weekly_tasks.DEFAULT_POOL)
     await weekly_tasks.seed_defaults(flow.db)

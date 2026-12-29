@@ -407,7 +407,7 @@ und jeder Stern macht den Weg zu Level 60 um ein Viertel länger. Die Person ent
 (#1502) und noch nicht da.
 
 **Wochen-Aufgaben (#1669):** Jede Woche (Montag bis Sonntag, Wiener Zeit) gibt es **drei Aufgaben** für Extra-XP im Löwen-Rang,
-zum Beispiel drei Spiele bestreiten, eine Zeit in Fast Lap einreichen oder ein Event besuchen. Sie stehen im Profil (Reiter
+zum Start **ein Spiel spielen**, **eine Zeit in Fast Lap einreichen** und **ein Event besuchen**, je **25 XP**. Sie stehen im Profil (Reiter
 **Erfolge**) und auf Home, mit einem Ring je Aufgabe. Gezählt wird, was in dieser Woche ohnehin XP gebracht hat; ist eine Aufgabe
 geschafft, kommen die Extra-XP **einmal** dazu (Mitglieder mit Vereinsbonus). Keine Serien, keine Strafen: eine verpasste Woche kostet
 nichts, am Montag beginnt alles neu. Wird etwas zurückgenommen, das für eine Aufgabe zählte (etwa eine Turnier-Abmeldung), und ist

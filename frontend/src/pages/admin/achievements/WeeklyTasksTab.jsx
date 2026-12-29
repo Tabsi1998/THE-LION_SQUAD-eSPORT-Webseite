@@ -8,7 +8,7 @@ import { Panel, errorText } from "./shared";
 // Wochen-Aufgaben (#1669): den Vorrat pflegen, aus dem jede Woche drei Aufgaben gezogen werden. Gelöscht wird nichts -
 // eine Aufgabe, die nicht mehr passt, ruht. Änderungen gelten ab der nächsten Woche; die laufende steht fest.
 
-const EMPTY = { title: "", description: "", source: "match_played", target: 1, bonus: 100, active: true };
+const EMPTY = { title: "", description: "", source: "match_played", target: 1, bonus: 25, active: true };
 
 function TaskForm({ value, sources, limits, onSave, onCancel, busy, testId }) {
   const [draft, setDraft] = useState(value);
@@ -19,7 +19,7 @@ function TaskForm({ value, sources, limits, onSave, onCancel, busy, testId }) {
   };
   return (
     <form onSubmit={submit} className="grid gap-2 sm:grid-cols-2" data-testid={testId}>
-      <input value={draft.title} onChange={set("title")} placeholder="Titel, z. B. Drei Spiele bestreiten" aria-label="Titel" maxLength={80} required className={`${INPUT_CLASS} sm:col-span-2`} data-testid={`${testId}-title`} />
+      <input value={draft.title} onChange={set("title")} placeholder="Titel, z. B. Ein Spiel spielen" aria-label="Titel" maxLength={80} required className={`${INPUT_CLASS} sm:col-span-2`} data-testid={`${testId}-title`} />
       <input value={draft.description} onChange={set("description")} placeholder="Kurz erklärt (optional)" aria-label="Beschreibung" maxLength={200} className={`${INPUT_CLASS} sm:col-span-2`} data-testid={`${testId}-description`} />
       <label className="tls-type-small text-quiet">Was zählt
         <select value={draft.source} onChange={set("source")} className={INPUT_CLASS} data-testid={`${testId}-source`}>
@@ -31,7 +31,7 @@ function TaskForm({ value, sources, limits, onSave, onCancel, busy, testId }) {
           <input type="number" min={limits.target[0]} max={limits.target[1]} value={draft.target} onChange={set("target")} className={INPUT_CLASS} data-testid={`${testId}-target`} />
         </label>
         <label className="tls-type-small text-quiet">Extra-XP
-          <input type="number" min={limits.bonus[0]} max={limits.bonus[1]} step={10} value={draft.bonus} onChange={set("bonus")} className={INPUT_CLASS} data-testid={`${testId}-bonus`} />
+          <input type="number" min={limits.bonus[0]} max={limits.bonus[1]} step={5} value={draft.bonus} onChange={set("bonus")} className={INPUT_CLASS} data-testid={`${testId}-bonus`} />
         </label>
       </div>
       <label className="tls-type-small text-white/70 inline-flex items-center gap-2">
@@ -74,6 +74,8 @@ export function WeeklyTasksTab() {
 
   if (!data) return <p className="tls-type-small text-quiet" data-testid="weekly-tasks-admin-loading">Lädt …</p>;
   const label = Object.fromEntries((data.sources || []).map((source) => [source.value, source.label]));
+  // Der Server nimmt nur bekannte Quellen an - fehlt das Wort trotzdem, steht kein Rohwert da.
+  const counts = (source) => label[source] || "Andere Quelle";
   const limits = data.limits || { target: [1, 20], bonus: [10, 500] };
   const current = data.current?.tasks || [];
   return (
@@ -81,7 +83,7 @@ export function WeeklyTasksTab() {
       <Panel title={`Diese Woche${data.current?.week ? ` (${data.current.week})` : ""}`} icon={CalendarCheck} hint="Die drei Aufgaben stehen für die laufende Woche fest. Änderungen am Vorrat gelten ab Montag." testId="weekly-tasks-current">
         {current.length ? (
           <ul className="space-y-1 tls-type-small">
-            {current.map((task) => <li key={task.id}>{task.title} · {task.target}× {label[task.source] || task.source} · +{task.bonus} XP</li>)}
+            {current.map((task) => <li key={task.id}>{task.title} · {task.target}× {counts(task.source)} · +{task.bonus} XP</li>)}
           </ul>
         ) : <p className="tls-type-small text-quiet">Keine aktive Aufgabe im Vorrat.</p>}
       </Panel>
@@ -95,7 +97,7 @@ export function WeeklyTasksTab() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className={`tls-type-card leading-tight ${task.active ? "text-white" : "text-quiet"}`}>{task.title}{task.active ? "" : " · ruht"}</div>
-                    <div className="tls-type-small text-quiet">{task.target}× {label[task.source] || task.source} · +{task.bonus} XP</div>
+                    <div className="tls-type-small text-quiet">{task.target}× {counts(task.source)} · +{task.bonus} XP</div>
                   </div>
                   <button type="button" onClick={() => setEditing(task.id)} className="tls-btn tls-btn--quiet" data-testid={`weekly-pool-edit-${task.id}`}>Bearbeiten</button>
                 </div>

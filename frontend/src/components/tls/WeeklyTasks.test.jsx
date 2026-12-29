@@ -20,7 +20,7 @@ describe("WeeklyTasks", () => {
   it("zeigt drei Aufgaben mit Ring, Fortschritt und Extra-XP", async () => {
     render(<WeeklyTasksView view={VIEW} />);
     expect(screen.getByTestId("weekly-tasks")).toHaveTextContent("Wochen-Aufgaben");
-    expect(screen.getByTestId("weekly-tasks")).toHaveTextContent("21.–27.12.");
+    expect(screen.getByTestId("weekly-tasks")).toHaveTextContent("Mo 21. – So 27. Dezember");
     expect(screen.getByTestId("weekly-tasks-summary")).toHaveTextContent("1 von 3 geschafft.");
     expect(screen.getByTestId("weekly-task-wt-spiele")).toHaveAttribute("data-done", "true");
     expect(screen.getByTestId("weekly-task-wt-event")).toHaveTextContent("1 von 2");

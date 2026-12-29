@@ -1,4 +1,5 @@
 // Wochen-Aufgaben (#1669): Rechnen für den Fortschrittsring und die Texte - ohne React, damit es testbar bleibt.
+import { formatRange } from "./datetime";
 
 export const RING_SIZE = 40;
 export const RING_RADIUS = 16;
@@ -29,13 +30,10 @@ export function progressLabel(task) {
   return `${progress} von ${target}`;
 }
 
-/** Der Wochenrahmen als „21.–27.12.“ aus den Tagen JJJJ-MM-TT (Wiener Tage vom Server, ohne Umrechnung). */
-export function weekRange(starts, ends) {
-  const parts = (value) => String(value || "").split("-").map(Number);
-  const [, sm, sd] = parts(starts);
-  const [, em, ed] = parts(ends);
-  if (!sd || !ed) return "";
-  return sm === em ? `${sd}.–${ed}.${em}.` : `${sd}.${sm}.–${ed}.${em}.`;
+/** Der Wochenrahmen als „Mo 21. – So 27. Dezember“ aus den Wiener Tagen JJJJ-MM-TT vom Server (Form aus lib/datetime). */
+export function weekRange(starts, ends, { now } = {}) {
+  if (!starts || !ends) return "";
+  return formatRange(String(starts).slice(0, 10), String(ends).slice(0, 10), now ? { now } : {});
 }
 
 /** Kurzer Satz über der Liste - ruhig, ohne Druck. */

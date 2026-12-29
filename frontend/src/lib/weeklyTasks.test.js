@@ -18,8 +18,10 @@ test("ein Ziel von eins ist ein ganzer Ring ohne Lücke, oben beginnend", () => 
 test("Texte: Fortschritt, Woche und Zusammenfassung", () => {
   expect(progressLabel({ progress: 1, target: 3 })).toBe("1 von 3");
   expect(progressLabel({ progress: 7, target: 3 })).toBe("3 von 3");
-  expect(weekRange("2026-12-21", "2026-12-27")).toBe("21.–27.12.");
-  expect(weekRange("2026-12-28", "2027-01-03")).toBe("28.12.–3.1.");
+  const now = new Date("2026-12-23T12:00:00Z");
+  expect(weekRange("2026-12-21", "2026-12-27", { now })).toBe("Mo 21. – So 27. Dezember");
+  expect(weekRange("2026-12-28", "2027-01-03", { now })).toBe("Mo 28. Dezember 2026 – So 3. Jänner 2027");
+  expect(weekRange("", "2026-12-27", { now })).toBe("");
   expect(summaryLine({ tasks: [] })).toBe("Diese Woche gibt es keine Aufgaben.");
   expect(summaryLine({ tasks: [{ done: false }, { done: true }, { done: false }] })).toBe("1 von 3 geschafft.");
   expect(summaryLine({ tasks: [{ done: true }, { done: true }] })).toBe("Alle Aufgaben dieser Woche geschafft.");

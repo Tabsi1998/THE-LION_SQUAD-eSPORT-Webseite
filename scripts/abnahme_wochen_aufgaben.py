@@ -137,8 +137,9 @@ async def main() -> int:
 
     chosen = await weekly_tasks.selection(db)
     assert chosen and len(chosen["tasks"]) == 3, f"drei Aufgaben erwartet, gezogen: {chosen}"
-    # Die erste Aufgabe, die sich an einem Tag erfüllen lässt („An drei Tagen vorbeischauen“ braucht drei Tage).
-    task = next((row for row in chosen["tasks"] if row.get("source") != "daily_login"), chosen["tasks"][0])
+    # Ein Spiel spielen, wenn es diese Woche ansteht - sonst die erste Aufgabe. „Tage vorbeischauen“ zählt nur einmal je Tag.
+    task = next((row for row in chosen["tasks"] if row.get("source") == "match_played"),
+                next((row for row in chosen["tasks"] if row.get("source") != "daily_login"), chosen["tasks"][0]))
     print(f"Woche {chosen['week']}: " + " · ".join(f"{row['title']} (+{row['bonus']} XP)" for row in chosen["tasks"]))
 
     client = await api_session(args.api, password)

@@ -22,7 +22,7 @@ class TaskPayload(BaseModel):
     description: str = Field("", max_length=200)
     source: str = Field(min_length=2, max_length=40)
     target: int = Field(1, ge=weekly_tasks.TARGET_MIN, le=weekly_tasks.TARGET_MAX)
-    bonus: int = Field(100, ge=weekly_tasks.BONUS_MIN, le=weekly_tasks.BONUS_MAX)
+    bonus: int = Field(25, ge=weekly_tasks.BONUS_MIN, le=weekly_tasks.BONUS_MAX)
     active: bool = True
 
 

@@ -41,7 +41,7 @@ test("legt eine Aufgabe an und lässt eine ruhen", async () => {
   fireEvent.change(screen.getByTestId("weekly-new-source"), { target: { value: "lap_valid" } });
   fireEvent.change(screen.getByTestId("weekly-new-target"), { target: { value: "2" } });
   fireEvent.click(screen.getByTestId("weekly-new-save"));
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/weekly-tasks", expect.objectContaining({ title: "Zwei Runden fahren", source: "lap_valid", target: 2, bonus: 100, active: true })));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/weekly-tasks", expect.objectContaining({ title: "Zwei Runden fahren", source: "lap_valid", target: 2, bonus: 25, active: true })));
 
   fireEvent.click(screen.getByTestId("weekly-pool-edit-wt-spiele"));
   fireEvent.click(screen.getByTestId("weekly-edit-active"));
