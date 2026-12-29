@@ -37,3 +37,14 @@ async def own_view(user_id: str) -> dict:
     doc = await state(user_id)
     undo_until = str((doc.get("prestige_undo") or {}).get("until") or "")
     return {**await view(user_id), "prestige_undo_until": undo_until if undo_until and undo_until >= now_utc().isoformat() else None}
+
+
+async def prestige_map(db, user_ids) -> dict[str, int]:
+    """Kennung → Prestige (1 … 5) für Namen in Chat und Listen (#2755). Wer kein Prestige hat, fehlt - eine Abfrage."""
+    ids = sorted({uid for uid in (user_ids or []) if uid})
+    if not ids:
+        return {}
+    out = {}
+    async for row in db.user_xp.find({"user_id": {"$in": ids}, "prestige": {"$gt": 0}}, {"_id": 0, "user_id": 1, "prestige": 1}):
+        out[row["user_id"]] = max(0, min(int(row.get("prestige") or 0), levels.MAX_PRESTIGE))
+    return out
