@@ -237,10 +237,12 @@ async def test_public_link_shows_only_the_pdf_until_it_expires(flow, monkeypatch
     assert issued.status_code == 200, issued.text
     link = issued.json()
     path = link["path"]
-    assert path.startswith("/api/mediadaten/blatt.pdf?key=") and link["period"] == {"preset": "vorjahr"}
+    assert path.startswith("/api/mediadaten/blatt.pdf?key=")
+    assert link["period"] == {"preset": "vorjahr", "start": "2025-01-01", "end": "2025-12-31"}
     assert link["expires_at"].startswith("2027-01-15")
     status = (await flow.get(f"{URL}/link")).json()
     assert status["active"] is True and "path" not in status and status["expires_at"] == link["expires_at"]
+    assert status["last_used_at"] is None
     stored = await flow.db.settings.find_one({"id": mediadaten_link.LINK_ID}, {"_id": 0})
     assert path.split("key=")[1] not in str(stored), "nur der Hash liegt in der Datenbank"
 
@@ -256,9 +258,19 @@ async def test_public_link_shows_only_the_pdf_until_it_expires(flow, monkeypatch
     too_long = await flow.get("/api/mediadaten/blatt.pdf?key=" + "x" * 300)
     assert too_long.status_code == 404 and "x" * 300 not in too_long.text, "ein zu langer Schlüssel sieht gleich aus"
     assert "key=***" in log_safe.redact_secret_paths(path) and path.split("key=")[1] not in log_safe.redact_secret_paths(path)
+    per_link = await flow.db.rate_limits.find({"bucket": "mediadaten:public-link"}, {"_id": 0, "subject": 1}).to_list(None)
+    assert len(per_link) == 1, "nur der echte Schlüssel hat einen Zähler, Geratenes nicht"
+    assert per_link[0]["subject"] != mediadaten_link.token_hash(path.split("key=")[1])[:24], "Zähler nur per HMAC"
+
+    clock["now"] = NOW + timedelta(days=2)
+    flow.act_as(user)
+    seen = (await flow.get(f"{URL}/link")).json()
+    assert seen["last_used_at"].startswith("2026-12-16"), "zuletzt geöffnet"
+    flow.act_as(None)
 
     clock["now"] = NOW + timedelta(days=31)
-    assert (await flow.get(path)).status_code == 404, "abgelaufen"
+    expired = await flow.get(path)
+    assert expired.status_code == 404, "abgelaufen"
     flow.act_as(user)
     assert (await flow.get(f"{URL}/link")).json() == {"active": False}
 
@@ -281,3 +293,32 @@ async def test_new_link_replaces_the_old_and_revoke_ends_it(flow):
     issue_denied = await flow.post(f"{URL}/link", json={})
     revoke_denied = await flow.delete(f"{URL}/link")
     assert issue_denied.status_code == 403 and revoke_denied.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_link_keeps_its_days_over_new_year(flow, monkeypatch):
+    """Am 29.12. mit „Dieses Jahr“ erzeugt: am 2.1. zeigt der Link weiter das alte Jahr, nicht das fast leere neue."""
+    await seed(flow)
+    monkeypatch.setattr(mediadaten, "today", lambda: date(2026, 12, 29))
+    await editor(flow)
+    link = (await flow.post(f"{URL}/link", json={"days": 30, "preset": "jahr"})).json()
+    assert link["period"] == {"preset": "jahr", "start": "2026-01-01", "end": "2026-12-29"}
+
+    monkeypatch.setattr(mediadaten, "today", lambda: date(2027, 1, 2))
+    flow.act_as(None)
+    opened = await flow.get(link["path"])
+    assert opened.status_code == 200, opened.text
+    text = pdf_text(opened.content)
+    assert "01.01.–29.12.2026" in text and "2027" not in text.split("Stand")[0]
+
+
+@pytest.mark.asyncio
+async def test_public_link_answers_429_over_the_limit(flow, monkeypatch):
+    from routes import mediadaten_routes
+
+    monkeypatch.setattr(mediadaten_routes, "PUBLIC_PER_ADDRESS", (2, 3600))
+    for _ in range(2):
+        missing = await flow.get("/api/mediadaten/blatt.pdf?key=" + "y" * 43)
+        assert missing.status_code == 404
+    blocked = await flow.get("/api/mediadaten/blatt.pdf?key=" + "y" * 43)
+    assert blocked.status_code == 429

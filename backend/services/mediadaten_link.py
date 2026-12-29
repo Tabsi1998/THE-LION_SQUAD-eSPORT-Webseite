@@ -4,7 +4,8 @@
   beendet ihn. Gespeichert wird nur der SHA-256-Hash des Schlüssels (``settings`` mit ``id = "mediadaten_link"``): wer die
   Datenbank liest, baut daraus keine Adresse. Die Verwaltung sieht die Adresse nur einmal, direkt nach dem Erzeugen.
 - Der Link zeigt nur das PDF, ohne Anmeldung, ohne Cookies, ohne fremden Dienst. Die Zahlen rechnet das Blatt bei jedem
-  Abruf neu; gemerkt wird nur der Zeitraum, den die Verwaltung beim Erzeugen gewählt hat.
+  Abruf neu; gemerkt wird der Zeitraum, den die Verwaltung beim Erzeugen gewählt hat, als feste Tage (auch bei „Dieses
+  Jahr“ - der Link springt zum Jahreswechsel nicht auf ein neues, fast leeres Jahr).
 - Der Schlüssel steht als Parameter ``key`` in der Adresse: nginx schreibt solche Abrufe in kein Zugriffsprotokoll, im
   Protokoll von Uvicorn kürzt ``log_safe`` ihn auf „***“.
 """

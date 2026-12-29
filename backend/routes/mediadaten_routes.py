@@ -21,7 +21,7 @@ from auth import require_area
 from database import get_db
 from models import new_id, now_utc
 from services import mediadaten, mediadaten_link
-from services.rate_limit import enforce_rate_limit
+from services.rate_limit import enforce_rate_limit, keyed_subject
 
 router = APIRouter(prefix="/api/admin/mediadaten", tags=["admin"])
 public_router = APIRouter(prefix="/api/mediadaten", tags=["public"])
@@ -166,7 +166,9 @@ async def mediadaten_link_issue(body: LinkBody, me: dict = Depends(require_area(
     """Ein neuer öffentlicher Link, Vorgabe 30 Tage gültig. Ersetzt den alten: dessen Adresse gilt sofort nicht mehr."""
     db = get_db()
     kind, lower, upper = _period(body.preset, body.start, body.end)
-    remembered = {"preset": kind} if kind != "frei" else {"preset": kind, "start": lower.isoformat(), "end": upper.isoformat()}
+    # Immer feste Tage: „Dieses Jahr“ vom 29.12. springt sonst am 1.1. auf ein fast leeres neues Jahr. Die Art bleibt
+    # nur als Hinweis stehen, gerechnet wird beim Öffnen mit start/end.
+    remembered = {"preset": kind, "start": lower.isoformat(), "end": upper.isoformat()}
     link = await mediadaten_link.issue(db, days=body.days, period=remembered, actor_id=me.get("id"))
     await db.audit_logs.insert_one({"id": new_id(), "action": "mediadaten.link", "actor_id": me.get("id"), "target_id": mediadaten_link.LINK_ID,
                                     "data": {"days": body.days, "preset": kind}, "created_at": now_utc().isoformat()})
@@ -187,10 +189,13 @@ async def mediadaten_public_pdf(request: Request, key: str = Query("")):
     """Das Blatt für den weitergegebenen Link: nur das PDF, keine Anmeldung, keine Cookies. Unbekannt, abgelaufen oder
     zurückgezogen sieht gleich aus (404)."""
     await enforce_rate_limit(request, "mediadaten:public", *PUBLIC_PER_ADDRESS)
-    await enforce_rate_limit(request, "mediadaten:public-link", *PUBLIC_PER_LINK, subject=mediadaten_link.token_hash(key)[:24])
     db = get_db()
     remembered = await mediadaten_link.period_for(db, key)
     if remembered is None:
         raise HTTPException(404, NOT_FOUND, headers={"Cache-Control": "no-store"})
-    _, sheet = await _sheet(db, remembered.get("preset"), remembered.get("start"), remembered.get("end"))
+    # Erst der gültige Link bekommt einen Zähler - geratene Schlüssel bremst schon die Grenze je Adresse.
+    await enforce_rate_limit(request, "mediadaten:public-link", *PUBLIC_PER_LINK, subject=keyed_subject(mediadaten_link.token_hash(key)))
+    # Ältere Links ohne feste Tage rechnen wie bisher mit der Vorgabe.
+    preset = "frei" if remembered.get("start") and remembered.get("end") else remembered.get("preset")
+    _, sheet = await _sheet(db, preset, remembered.get("start"), remembered.get("end"))
     return _pdf_response(await _pdf(db, sheet), sheet["filename"], inline=True)
