@@ -113,6 +113,16 @@ describe("AchievementsShowcasePage (#619, #1229)", () => {
     expect(screen.getByTestId("podium-1")).toHaveTextContent("2 Erfolge");
   });
 
+  it("zeigt Prestige am Namen in Podest und Bestenliste aus entry.prestige (#2755)", async () => {
+    const rest = [3, 4].map((rank) => ({ user_id: `u${rank}`, username: `p${rank}`, display_name: `P${rank}`, count: 1, points: 1, level: 1, prestige: rank === 4 ? 5 : 0, rank }));
+    mockApi({ board: [...BOARD, ...rest] });
+    renderPage();
+    const row = await screen.findByTestId("leaderboard-row-4");
+    expect(row.querySelector(".tls-pname")).toHaveAttribute("data-prestige", "5");
+    expect(screen.getByTestId("podium-1").querySelector(".tls-pname")).toHaveAttribute("data-prestige", "1");
+    expect(screen.getByTestId("podium-2").querySelector(".tls-pname")).not.toHaveAttribute("data-prestige");
+  });
+
   it("lädt beim Öffnen nur Übersicht und Bestenliste - kein ganzer Katalog, keine Abzeichen", async () => {
     mockApi();
     renderPage();

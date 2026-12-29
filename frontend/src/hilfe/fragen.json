@@ -290,7 +290,7 @@
   {
     "id": "prestige-wirkung",
     "frage": "Was bringt mir Prestige?",
-    "antwort": "Ab Level 60 kannst du im Profil Prestige machen. Jede Stufe zeigt mehr: Sterne am Rahmen, Nordlicht, Rudelzeichen, Hell-Gold und zuletzt die Legenden-Aura. Dein Name trägt das Prestige auch in Listen und im Chat.",
+    "antwort": "Ab Level 60 kannst du im Profil Prestige machen. Jede Stufe zeigt mehr: Sterne am Rahmen, Nordlicht, Rudelzeichen, Hell-Gold und zuletzt die Legenden-Aura. Auf der Website trägt dein Name das Prestige auch in Listen und im Chat, in der App kommt das noch.",
     "bereich": "gewinne", "rollen": ["spieler", "captain"], "sichtbar_fuer": "alle"
   },
   {

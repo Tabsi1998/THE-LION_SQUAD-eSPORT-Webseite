@@ -67,3 +67,13 @@ test("erfolgreich ohne Treffer: „Keine Spieler gefunden.“", async () => {
   renderPage();
   expect(await screen.findByText("Keine Spieler gefunden.")).toBeInTheDocument();
 });
+
+test("Prestige am Namen (#2755): die Stufe aus achievement_level.prestige, ohne Prestige kein Zeichen", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve(url === "/membership/public" ? { data: [] } : { data: { items: [
+    { id: "u-sternwolf", username: "sternwolf", display_name: "Sternwolf", achievement_level: { level: 12, prestige: 3 } },
+    { id: "u-neuling", username: "neuling", display_name: "Neuling", achievement_level: { level: 2, prestige: 0 } },
+  ], total: 2 } }));
+  renderPage();
+  expect(await screen.findByTestId("player-name-sternwolf")).toHaveAttribute("data-prestige", "3");
+  expect(screen.getByTestId("player-name-neuling")).not.toHaveAttribute("data-prestige");
+});

@@ -61,21 +61,46 @@ async def test_teamchat_traegt_das_prestige(flow):
     res = await flow.get(f"/api/teams/{team['id']}/chat")
     assert res.status_code == 200, res.text
     rows = res.json()
-    rows = rows.get("messages", rows) if isinstance(rows, dict) else rows
+    assert isinstance(rows, list), rows
     shown = {row["author"]["display_name"]: row["author"]["prestige"] for row in rows}
     assert shown == {"stern": 3, "ohne": 0}
 
 
 @pytest.mark.asyncio
-async def test_turnierchat_prestige_nur_bei_offenem_profil(flow):
+async def test_turnierchat_prestige_nur_bei_offenem_profil_ausser_fuer_die_leitung(flow):
+    tournament = await flow.create_tournament(status="live", show_chat=True)
+    offen = await person(flow, "offen", prestige=4)
+    zu = await person(flow, "zu", prestige=5, public=False)
+    leser = await person(flow, "leser", prestige=2, public=False)
+    for user in (offen, zu, leser):
+        await flow.register(tournament, user)
+        flow.act_as(user)
+        sent = await flow.post(f"/api/tournaments/{tournament['id']}/chat", json={"message": f"Probe {user['id']}"})
+        assert sent.status_code == 200, sent.text
+        assert sent.json()["author"]["prestige"] == {offen["id"]: 4, zu["id"]: 5, leser["id"]: 2}[user["id"]], "eigene Nachricht"
+
+    def by_author(rows: list[dict]) -> dict[str, object]:
+        return {row["message"].removeprefix("Probe "): row["author"].get("prestige") for row in rows}
+
+    flow.act_as(leser)
+    res = await flow.get(f"/api/tournaments/{tournament['id']}/chat")
+    assert res.status_code == 200, res.text
+    assert by_author(res.json()) == {offen["id"]: 4, zu["id"]: None, leser["id"]: 2}, "verborgen: kein Prestige, das eigene schon"
+
+    flow.act_as(await flow.add_staff("Probe Leitung"))
+    res = await flow.get(f"/api/tournaments/{tournament['id']}/chat")
+    assert res.status_code == 200, res.text
+    assert by_author(res.json()) == {offen["id"]: 4, zu["id"]: 5, leser["id"]: 2}, "die Leitung sieht alles"
+
+
+@pytest.mark.asyncio
+async def test_vorschau_der_chatliste_fragt_kein_prestige_ab(flow):
     from services.profile_avatars import shown_authors
 
     offen = await person(flow, "offen", prestige=4)
-    zu = await person(flow, "zu", prestige=5, public=False)
     leser = await person(flow, "leser")
-    shown = await shown_authors(flow.db, "tournament:probe", [offen["id"], zu["id"]], leser, lead=False)
-    assert shown[offen["id"]]["prestige"] == 4
-    assert "prestige" not in shown[zu["id"]], "verborgen: kein Prestige"
+    shown = await shown_authors(flow.db, "tournament:probe", [offen["id"]], leser, lead=False, with_prestige=False)
+    assert "prestige" not in shown[offen["id"]]
 
 
 @pytest.mark.asyncio
@@ -91,10 +116,15 @@ async def test_matchchat_prestige_fuer_teilnehmende_nicht_fuer_zuschauer(flow):
                                                    {"slot": 2, "status": "filled", "registration_id": reg_b["id"]}]})
     await say(flow, "match_chat_messages", "match_id", match_id, stern, "gg")
 
+    flow.act_as(stern)
+    sent = await flow.post(f"/api/matches/{match_id}/chat", json={"message": "glhf"})
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["author"]["prestige"] == 1, "eigene Nachricht"
+
     flow.act_as(gegner)
     res = await flow.get(f"/api/matches/{match_id}/chat")
     assert res.status_code == 200, res.text
-    assert [row["author"]["prestige"] for row in res.json()] == [1]
+    assert [row["author"]["prestige"] for row in res.json()] == [1, 1]
 
     flow.act_as(None)
     res = await flow.get(f"/api/matches/{match_id}/chat")
