@@ -199,6 +199,10 @@ export function targetFromNotification(item: UserNotification): AppTarget | null
 
   const tournamentId = stringMeta(meta, "tournament_id");
   if (tournamentId && kind.includes("tournament_chat")) return detail("TournamentChat", { id: tournamentId, title: "Turnier-Chat" });
+  // „Jetzt einchecken“ aus der Meldung (#1165): das Turnier checkt gleich ein; der Zeitstempel macht einen zweiten Tipp neu.
+  if (tournamentId && kind === "tournament_checkin" && meta.checkin_now === true) {
+    return detail("TournamentDetail", { id: tournamentId, checkinAt: Date.now() });
+  }
   if (tournamentId && kind.includes("tournament")) return detail("TournamentDetail", { id: tournamentId });
 
   // Rückmeldung (#1196): „Wie war der FC 26 Cup?“ öffnet Home mit dem Bewerten.

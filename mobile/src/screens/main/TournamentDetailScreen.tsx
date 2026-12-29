@@ -390,6 +390,16 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
     }
   }, [busy, load, tournament]);
 
+  // „Jetzt einchecken“ aus der Benachrichtigung (#1165): die Seite checkt einmal je Tipp ein, sobald sie den Knopf zeigen
+  // würde. Entscheidung vom 07.12.2026: nicht vom Sperrbildschirm - mit App-Sperre steht die Seite erst nach dem Entsperren.
+  const checkinWish = route.params.checkinAt;
+  const handledCheckinWish = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!checkinWish || handledCheckinWish.current === checkinWish || !canCheckIn || busy) return;
+    handledCheckinWish.current = checkinWish;
+    void checkIn();
+  }, [busy, canCheckIn, checkIn, checkinWish]);
+
   const unregister = useCallback(async () => {
     if (!tournament || !ownRegistration?.id || busy) return;
     Alert.alert("Vom Turnier abmelden?", "Deine Turnier-Anmeldung wird entfernt.", [
