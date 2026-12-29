@@ -910,6 +910,23 @@ class EventMinimum(BaseModel):
     public: bool = True
 
 
+class EventPackingGame(BaseModel):
+    """Packliste für ein Spiel (#1676): was mitkommt, wer bei einem Turnier dieses Spiels am Event angemeldet ist."""
+    model_config = ConfigDict(extra="forbid")
+    game_id: str = Field(max_length=64)
+    items: List[str] = Field(default_factory=list, max_length=20)
+
+
+class EventDayBefore(BaseModel):
+    """Erinnerung am Tag vorher (#1676): an oder aus, ein kurzer Gruß, Anfahrt und Parken, Packliste je Spiel.
+    Geprüft in services/event_day_before."""
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    message: Optional[str] = Field(default=None, max_length=1000)
+    arrival: Optional[str] = Field(default=None, max_length=1000)
+    packing: Optional[List[EventPackingGame]] = Field(default=None, max_length=20)
+
+
 EventBannerStyle = Literal["auto", "photo", "logo"]
 
 
@@ -978,6 +995,8 @@ class EventCreate(BaseModel):
     min_registrations: Optional[EventMinimum] = None
     # Gehört zu Event (#2663): die Kennung des Haupt-Events, etwa die interne LAN nach der Messe; leer = eigenständig.
     parent_event_id: Optional[str] = Field(default=None, max_length=64)
+    # Erinnerung am Tag vorher (#1676): Packliste je Spiel, Anfahrt und Parken; leer = keine Erinnerung.
+    day_before: Optional[EventDayBefore] = None
 
 
 class EventUpdate(BaseModel):
@@ -1045,6 +1064,8 @@ class EventUpdate(BaseModel):
     cancel_reason: Optional[str] = Field(default=None, max_length=500)
     # Gehört zu Event (#2663): null löst den Bezug - das Event steht wieder für sich.
     parent_event_id: Optional[str] = Field(default=None, max_length=64)
+    # Erinnerung am Tag vorher (#1676): null schaltet sie ab und leert die Texte.
+    day_before: Optional[EventDayBefore] = None
 
 
 EventRegistrationStatus =Literal["registered", "waitlist", "checked_in", "cancelled", "no_show"]
