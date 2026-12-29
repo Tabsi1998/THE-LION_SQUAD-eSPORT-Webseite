@@ -9,6 +9,8 @@ Details stehen in der [ausführlichen Helfer-Anleitung](helfer.md).
 1. Am Handy **lionsquad.at** öffnen und anmelden. Zwei-Faktor bereithalten.
 2. Die Turnierleitung teilt dich ein. Du siehst nur die Spiele, für die du eingeteilt bist.
 3. Schau auf den **Aushang**: Dort steht, wen du bei Problemen anrufst.
+4. Noch unsicher? Vorher im **Übungsturnier** probieren: **lionsquad.at/turniertag/uebung** – nur Testspieler, nichts
+   davon ist öffentlich, **Auf Anfang** setzt zurück.
 
 Jede Eingabe wird gespeichert, auch wer sie gemacht hat. Du kannst nichts kaputt machen, was sich nicht korrigieren lässt.
 

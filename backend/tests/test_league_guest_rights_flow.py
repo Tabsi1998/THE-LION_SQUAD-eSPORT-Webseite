@@ -53,6 +53,7 @@ NOT_A_RIGHT = {
     ("DELETE", "/api/matches/{match_id}/proofs/{proof_id}"): (404, "nur eigene Nachweise: fremde gibt es für die Person nicht"),
     ("PATCH", "/api/tournaments/{tid}/my-registration"): (404, "handelt nur mit der eigenen Anmeldung - in der fremden Staffel gibt es keine"),
     ("POST", "/api/tournaments/{tid}/checkin"): (404, "handelt nur mit der eigenen Anmeldung - in der fremden Staffel gibt es keine"),
+    ("POST", "/api/tournaments/{tid}/station-checkin/{station_id}"): (404, "Selbst-Check-in (#1654) handelt nur mit der eigenen Anmeldung an einer Station dieses Turniers - eine fremde gibt es nicht"),
     ("POST", "/api/teams/{team_id}/restore"): (404, "nur aufgelöste eigene Teams lassen sich wiederherstellen"),
     ("POST", "/api/matches/{match_id}/reschedule"): (409, "die Staffel hat keine Verschiebung eingeschaltet - abgeschaltet vor dem Recht"),
     ("POST", "/api/matches/{match_id}/reschedule/{request_id}/decision"): (409, "wie oben: ohne Verschiebung in der Staffel"),

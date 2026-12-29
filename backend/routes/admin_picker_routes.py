@@ -38,6 +38,8 @@ PURPOSES = {
     "league_staff": "Zuständige einer Liga",
     # Dienstplan (#2635): Helfer und Ansprechpersonen - alle Konten, nicht nur Mitglieder.
     "duty_roster": "Einteilung im Dienstplan",
+    # Live-Abstimmung am Event-Abend (#1670): die Person hinter einer Antwort (bekommt beim Sieg das Abzeichen).
+    "event_vote": "Personen einer Live-Abstimmung",
 }
 MISSING_RIGHT = "Dafür fehlt dir das Recht: {what}."
 
@@ -84,6 +86,9 @@ async def _allowed(purpose: str, me: dict, context_id: str | None) -> bool:
     if purpose == "duty_roster":
         # Wie der Dienstplan selbst (require_area("tournaments", "club")): Turnierleitung oder Vereinsverwaltung mit Zwei-Faktor.
         return await user_has_area(me, "tournaments", "club") and not needs_mfa(me)
+    if purpose == "event_vote":
+        # Wie die Abstimmungen am Event selbst: Turnierleitung mit Zwei-Faktor.
+        return await user_has_area(me, "tournaments") and not needs_mfa(me)
     return False
 
 

@@ -355,6 +355,8 @@ export default function TournamentLeadPage() {
     onBroken: (station, value, extra) => operateStation("broken", station, { broken: value, ...extra }, value ? brokenText : (done, where) => (done.idempotent_replay ? `${where} war schon bereit.` : `${where} ist wieder bereit.`)),
     onMove: (station, entry, target) => operateStation("move", station, { match_id: entry.match_id, to_station_id: target.id }, movedText),
     onCallAll: callAll,
+    // Selbst-Check-in (#1654): der QR-Code der Station zum Ausdrucken.
+    checkinQrHref: (station) => `/tournaments/${encodeURIComponent(slug)}/leitung/station-qr/${encodeURIComponent(station.id)}`,
     onClear: (station) => operateStation("clear", station, {}, (done, where) => (done.idempotent_replay ? `${where} war schon frei.` : `${where} ist geräumt und wieder frei.`)),
   };
 
@@ -604,6 +606,14 @@ function movedText(done, where) {
   return done.state === "running" ? `Von ${where} an ${done.to} umgelegt – die Uhr läuft weiter.` : `An ${done.to} neu aufgerufen – die Spieler bekommen Bescheid.`;
 }
 
+// Selbst-Check-in (#1654): per QR angetreten heißt meist „da“ - wer die Seite trotzdem nicht sieht, wertet nach Rückfrage.
+function confirmNoShow(side, onNoShow) {
+  const body = { action: "confirm", registration_id: side.registration_id };
+  if (!side.appeared) return onNoShow(body);
+  if (!window.confirm(`${side.name} ist per QR angetreten. Trotzdem als nicht erschienen werten?`)) return undefined;
+  return onNoShow({ ...body, despite_qr: true });
+}
+
 function AttentionRow({ item, highlighted, busy, canEnter, conflict = false, moving, stations, onEnter, onMove, onMoveTo, onNoShow }) {
   const bad = item.kind === "station_broken";
   return (
@@ -632,8 +642,8 @@ function AttentionRow({ item, highlighted, busy, canEnter, conflict = false, mov
       {item.action === "no_show" && !conflict ? (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3" data-testid={`lead-no-show-${item.id}`}>
           {(item.participants || []).map((side) => (
-            <button key={side.registration_id} type="button" disabled={busy} onClick={() => onNoShow({ action: "confirm", registration_id: side.registration_id })} className="tls-btn tls-btn--secondary min-h-[44px] min-w-0 max-w-full px-3 py-2 rounded-sm text-left tls-type-small font-bold [overflow-wrap:anywhere]" data-testid={`lead-no-show-${side.registration_id}`}>
-              {side.name} nicht erschienen
+            <button key={side.registration_id} type="button" disabled={busy} onClick={() => confirmNoShow(side, onNoShow)} className="tls-btn tls-btn--secondary min-h-[44px] min-w-0 max-w-full px-3 py-2 rounded-sm text-left tls-type-small font-bold [overflow-wrap:anywhere]" data-testid={`lead-no-show-${side.registration_id}`}>
+              {side.name} nicht erschienen{side.appeared ? <span className="block font-normal text-white/60">per QR angetreten</span> : null}
             </button>
           ))}
           <button type="button" disabled={busy} onClick={() => onNoShow({ action: "extend", minutes: 5 })} className="tls-btn tls-btn--quiet min-h-[44px] shrink-0 px-3 py-2 rounded-sm tls-type-label" data-testid={`lead-no-show-extend-${item.id}`}>+5 Min. verlängern</button>
