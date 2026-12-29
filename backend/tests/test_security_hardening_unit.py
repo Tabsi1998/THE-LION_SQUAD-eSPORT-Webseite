@@ -165,8 +165,13 @@ def test_internal_nginx_preserves_tls_and_sanitizes_forwarded_host():
     assert "proxy_set_header X-Forwarded-Proto $scheme;" not in nginx
     # 7 Proxy-Blöcke plus der Rückfall für Uploads, die nginx nicht selbst liefert (#232).
     assert nginx.count("proxy_set_header X-Forwarded-Host $host;") == 8
-    assert 'if ($host = "www.lionsquad.at")' in nginx
+    assert "if ($tls_www_redirect) {" in nginx
     assert "return 308 https://lionsquad.at$request_uri;" in nginx
+    # #1018: www leitet alles weiter, nur die Datei der Android-App-Links nicht - Android folgt keiner Weiterleitung.
+    block = nginx.split('map "$host$uri" $tls_www_redirect {', 1)[1].split("}", 1)[0]
+    assert "default 0;" in block
+    assert '"www.lionsquad.at/.well-known/assetlinks.json" 0;' in block
+    assert '"~^www\\.lionsquad\\.at/" 1;' in block
     assert '"www.lionsquad.at" "308"' in route_contract
 
 

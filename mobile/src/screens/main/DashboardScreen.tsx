@@ -30,6 +30,7 @@ import { afterDashboard } from "../../notifications/pushPrompt";
 import { openSignIn, openTab } from "../../navigation/rootNavigation";
 import { FeedbackSheet } from "../../components/FeedbackSheet";
 import { YearReviewCard } from "../../components/YearReviewCard";
+import { WeeklyTasksCard } from "../../components/WeeklyTasksCard";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { AppStackParamList } from "../../navigation/types";
 import { colors, radius, typeScale } from "../../theme";
@@ -88,6 +89,8 @@ export function DashboardScreen({ navigation, route }: Props) {
   const [invitation, setInvitation] = useState<{ open: boolean; note?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // Wochen-Aufgaben (#1669): laden bei jedem Nachladen der Startseite mit (Fokus, Live, Ziehen).
+  const [weeklyRound, setWeeklyRound] = useState(0);
   const [error, setError] = useState("");
   // Rückmeldung (#1196): „Wie war …?“ aus den offenen Aktionen oder aus der Meldung (Parameter `feedback`).
   const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
@@ -116,6 +119,7 @@ export function DashboardScreen({ navigation, route }: Props) {
       const nextData = normalizeDashboard(response.data);
       nextData.me.matches = nextData.me.matches.filter((match: any) => OPEN_MATCH_STATUSES.has(String(match.status || "")));
       setData(nextData);
+      setWeeklyRound((round) => round + 1);
       // Turniertag (#1169): Läuft ein eigenes Spiel oder ist es aufgerufen, pausiert die Saison-Deko überall.
       noteOwnMatches(nextData.me.matches, "dashboard");
       if (!isGuest) {
@@ -246,6 +250,8 @@ export function DashboardScreen({ navigation, route }: Props) {
         <AdventHint onOpen={() => navigation.navigate("AdventCalendar")} />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         {!isGuest ? <YearReviewCard onOpen={() => navigation.navigate("YearReview")} /> : null}
+        {/* Wochen-Aufgaben (#1669): drei Aufgaben der Woche für Extra-XP im Löwen-Rang. */}
+        {!isGuest ? <WeeklyTasksCard reloadKey={weeklyRound} /> : null}
 
         {error ? <Muted style={styles.error}>{error}</Muted> : null}
 
