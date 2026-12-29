@@ -72,6 +72,8 @@ PUSH_CHANNELS = {
     "event_registration": "lion_tournaments",
     # Abstimmung am Event endet bald (#2618).
     "event_poll_reminder": "lion_tournaments",
+    # Erinnerung am Tag vorher (#1676): Beginn, Packliste und Anfahrt.
+    "event_day_before": "lion_tournaments",
     # Fotos vom Event (#1185) und Bescheid zu eingesandten Fotos (#1186).
     "gallery_event": "lion_tournaments",
     "gallery_member": "lion_tournaments",

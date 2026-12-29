@@ -71,8 +71,12 @@ PERSONAL: dict[str, Entry] = {
     # Sammel-Mail (#1662): die gesammelten Mails (Betreff, eine Zeile, Link) und je Zeitraum ein Lauf ohne Inhalt.
     "mail_digest_items": Entry(DELETED, ("mail_digest_items",)),
     "mail_digest_runs": Entry(DELETED, note="je Zeitraum ein Merker, dass die Sammel-Mail verschickt ist - ohne Inhalt"),
+    # Erinnerung am Tag vorher (#1676): je Person und Termin ein Merker, dass sie verschickt ist. Die Nachricht selbst steht unter notifications.
+    "event_day_before_sent": Entry(DELETED, note="je Person und Event-Termin ein Merker, dass die Erinnerung am Vortag verschickt ist - ohne Inhalt"),
     "chat_reads": Entry(DELETED, ("chat_reads",)),
     "document_opens": Entry(DELETED, ("document_opens",)),
+    # Übungsmodus für Helfer (#1685): je Konto ein Übungsturnier mit erfundenen Testspielern - keine echten Daten.
+    "practice_drills": Entry(DELETED, note="Übungsturnier mit erfundenen Testspielern; nur der Fortschritt der Übung, ohne Aussage über die Person"),
     "year_review_notices": Entry(DELETED, ("year_review_notices",)),
     "feedback_receipts": Entry(DELETED, ("feedback_answered",)),
     # Freunde, Nachrichten, Moderation
@@ -263,6 +267,9 @@ PERSONAL: dict[str, Entry] = {
                                  "gesendeten Einladung wird gleich nach dem Versand geschwärzt (enthielt den Link)"),
     # Abstimmung im Event (#2612): die eigene Stimme (gewählte Antworten) je Abstimmung - mit dem Konto gelöscht.
     "event_poll_votes": Entry(DELETED, ("event_poll_votes",)),
+    # Abstimmungen am Event (#2612): Frage, Antworten, Frist; bei einer Live-Abstimmung (#1670) kann eine Antwort eine Person nennen.
+    "event_polls": Entry(OVERWRITTEN, ("event_poll_people",), "Abstimmung des Vereins; bei einer Live-Abstimmung fällt die "
+                         "Kennung der Person aus ihrer Antwort und aus dem eingefrorenen Sieg, Antwort und Zahlen bleiben"),
     # Getränke-Strichliste (#2616): je Strich Getränk, Preis, Zeit und Weg; je Gast der Stand „bezahlt“. Wie die Anmeldung:
     # Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird beim Löschen überschrieben; aufbewahrt mit dem Event.
     "event_tally_marks": Entry(OVERWRITTEN, ("event_tally_marks",),
@@ -319,8 +326,6 @@ CLUB_CONTENT = frozenset({
     "member_benefits", "references", "seasons", "settings", "site_banners", "stations", "sticker_packs", "stickers",
     "team_invite_links", "tournament_awards", "tournament_groups", "tournament_onsite_access", "tournament_stages",
     "tournaments",
-    # Abstimmungen am Event (#2612): Frage, Antworten, Frist - die Stimmen stehen bei den Daten zur Person.
-    "event_polls",
     # Update-Notizen „Was ist neu“ (#3056): Text des Vereins, nur die Kennung, wer sie angelegt hat; „gelesen“ merkt der Browser.
     "member_updates",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.

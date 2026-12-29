@@ -62,6 +62,8 @@ export type DetailParamList = {
   // Turnierleitung am Handy (#1156): offene Spiele eines Turniers; `spiel` öffnet gleich das Ergebnis-Fenster.
   TournamentLead: { id: string; spiel?: string; fall?: string };
   TournamentChat: { id: string; title?: string };
+  // Selbst-Check-in an der Station per QR (#1654): /tournaments/<slug>/antreten/<station>?code=…
+  StationCheckin: { id: string; station: string; code: string };
   // `invite` (#1191): der Schlüssel aus einem Einladungs-Link (/teams/<id>?einladung=…) - oben steht dann „Beitreten“.
   // `tab` (#2425): „trophies“ öffnet gleich den Reiter Trophäen (aus /teams/<id>?tab=trophaeen).
   TeamDetail: { id: string; invite?: string; tab?: "trophies" };

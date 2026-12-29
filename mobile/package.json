@@ -97,6 +97,7 @@
     "metro-config": "0.84.5",
     "metro-transform-worker": "0.84.5",
     "nanoid": "3.3.18",
+    "parse5": "8.1.1",
     "postcss": "8.5.26",
     "shell-quote": "1.12.0",
     "test-exclude": {
