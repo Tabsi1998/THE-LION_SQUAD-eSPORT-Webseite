@@ -108,10 +108,12 @@ async def test_admin_keeps_texts_and_refuses_too_long_lines(flow):
     assert response.status_code == 400
     assert "höchstens 80 Zeichen" in response.json()["detail"]
     twice = {**DAY_BEFORE, "packing": [{"game_id": "game-fc", "items": ["A"]}, {"game_id": "game-fc", "items": ["B"]}]}
-    assert (await flow.put(f"/api/events/{event['id']}", json={"day_before": twice})).status_code == 400
+    response = await flow.put(f"/api/events/{event['id']}", json={"day_before": twice})
+    assert response.status_code == 400
     off = await flow.put(f"/api/events/{event['id']}", json={"day_before": None})
     assert off.status_code == 200, off.text
-    assert (await flow.db.events.find_one({"id": event["id"]}, {"_id": 0, "day_before": 1})).get("day_before") is None
+    stored = await flow.db.events.find_one({"id": event["id"]}, {"_id": 0, "day_before": 1})
+    assert stored.get("day_before") is None
 
 
 @pytest.mark.asyncio
@@ -155,20 +157,26 @@ async def test_day_before_sends_packing_per_game_once(flow):
 @pytest.mark.asyncio
 async def test_switched_off_cancelled_and_moved_events(flow):
     leitung, event, people = await setup_event(flow, day_before={**DAY_BEFORE, "enabled": False})
-    assert (await event_day_before.send_day_before(flow.db, now=EVE))["events"] == 0
+    switched_off = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert switched_off["events"] == 0
     flow.act_as(leitung)
-    assert (await flow.put(f"/api/events/{event['id']}", json={"day_before": DAY_BEFORE})).status_code == 200
-    assert (await event_day_before.send_day_before(flow.db, now=EVE))["sent"] == 3
+    response = await flow.put(f"/api/events/{event['id']}", json={"day_before": DAY_BEFORE})
+    assert response.status_code == 200, response.text
+    first = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert first["sent"] == 3
     # Verschoben auf den nächsten Tag: am neuen Vortag eine neue Erinnerung, je Person wieder genau eine.
     await flow.db.events.update_one({"id": event["id"]}, {"$set": {"start_date": "2030-06-16T16:00:00+00:00", "door_time": None}})
     later = datetime(2030, 6, 15, 15, 0, tzinfo=timezone.utc)
-    assert (await event_day_before.send_day_before(flow.db, now=later))["sent"] == 3
-    assert (await event_day_before.send_day_before(flow.db, now=later))["sent"] == 0
+    moved = await event_day_before.send_day_before(flow.db, now=later)
+    assert moved["sent"] == 3
+    moved_again = await event_day_before.send_day_before(flow.db, now=later)
+    assert moved_again["sent"] == 0
     rows = await reminders(flow, people["paula"])
     assert len(rows) == 2 and "los geht es um 18:00" in rows[-1]["body"]
     # Abgesagt: nichts mehr.
     await flow.db.events.update_one({"id": event["id"]}, {"$set": {"status": "cancelled", "start_date": "2030-06-17T16:00:00+00:00"}})
-    assert (await event_day_before.send_day_before(flow.db, now=datetime(2030, 6, 16, 15, 0, tzinfo=timezone.utc)))["events"] == 0
+    cancelled = await event_day_before.send_day_before(flow.db, now=datetime(2030, 6, 16, 15, 0, tzinfo=timezone.utc))
+    assert cancelled["events"] == 0
 
 
 @pytest.mark.asyncio
@@ -201,7 +209,8 @@ async def test_event_without_own_registration_reminds_tournament_players_once(fl
     [max_] = await reminders(flow, people["max"])
     assert "Pack ein: Lenkrad, headset." in max_["body"]
     assert await reminders(flow, people["bank"]) == []
-    assert (await event_day_before.send_day_before(flow.db, now=EVE))["sent"] == 0
+    again = await event_day_before.send_day_before(flow.db, now=EVE)
+    assert again["sent"] == 0
     assert len(await mails(flow, people["paula"])) == 1
 
 
