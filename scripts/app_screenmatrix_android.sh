@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Screenmatrix der LionsAPP (#1021, docs/entwicklung/app-screenmatrix.md): spielt mobile/e2e/screenmatrix.yaml im
 # Android-Emulator je Geräteprofil einmal durch - kleines und mittleres Telefon, Tablet, quer, Schrift 1,5 und 2,
-# Kerbe mit Gestenleiste. Danach stellt es den Emulator zurück. Voraussetzung wie bei scripts/app_e2e_android.sh:
+# Kerbe mit Gestenleiste. Danach stellt es die Einstellungen von vorher wieder her (Größe und Dichte auf Standard). Voraussetzung wie bei scripts/app_e2e_android.sh:
 # Abnahme-Stand läuft, Emulator läuft, Debug-Build installiert, Metro zeigt auf den Stand. Nie gegen Produktion.
 #
 # Umgebung: ABNAHME_PROJECT, FRONTEND_PORT, ABNAHME_STATE wie beim Stand; APP_MATRIX_RESULTS (Bilder und Protokoll),
@@ -30,15 +30,41 @@ print(node)' "$ABNAHME_STATE" "$1"
 EMAIL="$(read_state accounts.member.email)"
 PASSWORD="$(read_state accounts.member.password)"
 
-# Alles zurück auf den Grundzustand des Emulators - nach jedem Profil und beim Abbruch.
-reset_device() {
+# Vor dem ersten Profil merken, wie der Emulator eingestellt war, und das am Ende (auch beim Abbruch) wiederherstellen.
+setting() { adb shell settings get system "$1" | tr -d '\r'; }
+overlay_on() { adb shell cmd overlay list 2>/dev/null | tr -d '\r' | grep -qF "[x] $1"; }
+SAVED_FONT_SCALE="$(setting font_scale)"
+SAVED_USER_ROTATION="$(setting user_rotation)"
+SAVED_AUTO_ROTATION="$(setting accelerometer_rotation)"
+SAVED_CUTOUT=false; overlay_on "$CUTOUT" && SAVED_CUTOUT=true
+SAVED_GESTURES=false; overlay_on "$GESTURES" && SAVED_GESTURES=true
+
+restore() {
+  local name="$1" value="$2" fallback="$3"
+  if [ "$value" = "null" ] || [ -z "$value" ]; then value="$fallback"; fi
+  adb shell settings put system "$name" "$value" >/dev/null
+}
+set_overlay() { adb shell cmd overlay "$([ "$2" = true ] && echo enable || echo disable)" "$1" >/dev/null 2>&1 || true; }
+
+# Vor jedem Profil: neutrale Größe und Schrift, keine Kerbe, keine Gestenleiste.
+neutral_device() {
   adb shell wm size reset >/dev/null
   adb shell wm density reset >/dev/null
   adb shell settings put system font_scale 1.0 >/dev/null
   adb shell settings put system user_rotation 0 >/dev/null
-  adb shell settings put system accelerometer_rotation 1 >/dev/null
-  adb shell cmd overlay disable "$CUTOUT" >/dev/null 2>&1 || true
-  adb shell cmd overlay disable "$GESTURES" >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation 0 >/dev/null
+  set_overlay "$CUTOUT" false
+  set_overlay "$GESTURES" false
+}
+
+reset_device() {
+  adb shell wm size reset >/dev/null
+  adb shell wm density reset >/dev/null
+  restore font_scale "$SAVED_FONT_SCALE" 1.0
+  restore user_rotation "$SAVED_USER_ROTATION" 0
+  restore accelerometer_rotation "$SAVED_AUTO_ROTATION" 1
+  set_overlay "$CUTOUT" "$SAVED_CUTOUT"
+  set_overlay "$GESTURES" "$SAVED_GESTURES"
 }
 trap reset_device EXIT
 
@@ -50,7 +76,6 @@ apply_profile() {
     tablet) adb shell wm size 1600x2560 && adb shell wm density 320 ;;
     quer)
       adb shell wm size 1080x2280 && adb shell wm density 480
-      adb shell settings put system accelerometer_rotation 0
       adb shell settings put system user_rotation 1
       ;;
     schrift-1_5) adb shell wm size 1080x2280 && adb shell wm density 480 && adb shell settings put system font_scale 1.5 ;;
@@ -73,7 +98,7 @@ mkdir -p "$RESULTS"
 
 failed=()
 for profile in $PROFILES; do
-  reset_device
+  neutral_device
   apply_profile "$profile"
   sleep 3
   if ! maestro test --test-output-dir "$RESULTS/$profile" \

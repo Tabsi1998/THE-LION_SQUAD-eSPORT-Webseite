@@ -1,6 +1,7 @@
-# Screenmatrix (#1021): ein Rundgang mit Bildern - Gast, Anmelden mit offener Tastatur, dann die fünf Tabs als Mitglied,
-# je oben und nach dem Scrollen. Läuft je Geräteprofil einmal über scripts/app_screenmatrix_android.sh (Größe, Schrift,
-# Drehung, Kerbe), die Bilder heißen „<Profil>-…“. Nur gegen den lokalen Abnahme-Stand, nie gegen Produktion.
+# Screenmatrix (#1021): ein Rundgang mit Bildern - Gast, Anmelden, Hilfe und Registrieren mit offener Tastatur,
+# dann die fünf Tabs als Mitglied, je oben und nach dem Scrollen. Läuft je Geräteprofil einmal über
+# scripts/app_screenmatrix_android.sh (Größe, Schrift, Drehung, Kerbe), die Bilder heißen „<Profil>-…“.
+# Nur gegen den lokalen Abnahme-Stand, nie gegen Produktion.
 appId: at.lionsquad.app
 ---
 - launchApp:
@@ -16,8 +17,26 @@ appId: at.lionsquad.app
 - runFlow: warnleiste-zu.yaml
 - takeScreenshot: ${PROFIL}-02-gast-home
 
-# Anmelden: Felder und Knopf müssen mit offener Tastatur erreichbar bleiben (MR01).
+# Anmelden: Felder und Knopf müssen mit offener Tastatur erreichbar bleiben (MR01) - auch bei „Hilfe beim Anmelden“
+# und Registrieren. Den Modus Wiederherstellungscode braucht ein Konto mit MFA, der bleibt Handarbeit.
 - tapOn: "Anmelden"
+- scrollUntilVisible:
+    element: "Passwort vergessen?"
+- tapOn: "Passwort vergessen?"
+- tapOn: { text: "E-Mail", index: 1 }
+- takeScreenshot: ${PROFIL}-03a-hilfe-tastatur
+- hideKeyboard
+- back
+- scrollUntilVisible:
+    element: "Noch kein Konto? Registrieren"
+- tapOn: "Noch kein Konto? Registrieren"
+- tapOn: { text: "Passwort", index: 1 }
+- takeScreenshot: ${PROFIL}-03b-registrieren-tastatur
+- hideKeyboard
+- back
+- scrollUntilVisible:
+    element: { text: "E-Mail", index: 1 }
+    direction: UP
 - tapOn: { text: "E-Mail", index: 1 }
 - takeScreenshot: ${PROFIL}-03-anmelden-tastatur
 - inputText: ${EMAIL}

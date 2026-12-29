@@ -6,11 +6,18 @@ import path from "path";
 
 const read = (file: string) => fs.readFileSync(path.join(__dirname, file), "utf8");
 
-/** Die Schlüssel eines `export const NAME: Record<…> = { … };` in screenRegistry.ts. */
+/**
+ * Die Schlüssel eines `export const NAME: Record<…> = { … };` in screenRegistry.ts. Jede Zeile im Block, die kein
+ * Kommentar ist, muss mit `Schlüssel:` beginnen - sonst bricht der Test laut ab, statt einen Screen still zu übergehen.
+ * (Die echte Registry per require zu laden geht nicht: sie zieht native Module wie das Tastatur-Modul mit.)
+ */
 function registryKeys(source: string, name: string): string[] {
   const match = source.match(new RegExp(`export const ${name}[^=]*= \\{([\\s\\S]*?)\\n\\};`));
   if (!match) throw new Error(`${name} nicht gefunden`);
-  return [...match[1].matchAll(/^\s*(\w+):\s*\w+,?$/gm)].map((entry) => entry[1]);
+  const lines = match[1].split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("//"));
+  const unread = lines.filter((line) => !/^\w+:/.test(line));
+  if (unread.length) throw new Error(`${name}: Zeilen ohne lesbaren Schlüssel: ${unread.join(" | ")}`);
+  return lines.map((line) => line.match(/^(\w+):/)![1]);
 }
 
 const registry = read("screenRegistry.ts");

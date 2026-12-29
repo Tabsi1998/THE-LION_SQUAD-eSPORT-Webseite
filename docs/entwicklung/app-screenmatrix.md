@@ -19,9 +19,10 @@ Jest rendert ohne echtes Layout. Abgeschnittene Texte, verdeckte Knöpfe und die
 
 ## Rundgang im Emulator
 
-`mobile/e2e/screenmatrix.yaml` nimmt Bilder auf: erster Start, Gast-Home, Anmelden mit offener Tastatur, dann die
-fünf Tabs als Mitglied, jeweils oben und nach dem Scrollen. `scripts/app_screenmatrix_android.sh` spielt den Rundgang
-je Profil einmal durch und stellt den Emulator danach zurück. Der Aufbau ist derselbe wie beim App-Flow in der
+`mobile/e2e/screenmatrix.yaml` nimmt Bilder auf: erster Start, Gast-Home, Anmelden, „Hilfe beim
+Anmelden“ und Registrieren mit offener Tastatur, dann die fünf Tabs als Mitglied, jeweils oben und nach dem Scrollen.
+`scripts/app_screenmatrix_android.sh` spielt den Rundgang je Profil einmal durch. Schrift, Drehung, Kerbe und
+Gestenleiste stellt es danach so ein wie vorher, Größe und Dichte auf Standard. Der Aufbau ist derselbe wie beim App-Flow in der
 [Abnahme lokal](abnahme-lokal.md): Abnahme-Stand, Emulator, Debug-Build, Metro. Nie gegen Produktion.
 
 ```bash

@@ -2,10 +2,12 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { RegisterScreen } from "./RegisterScreen";
 
-// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021).
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021). Der Ersatz reicht die Props durch, damit der Test die
+// Tastatur-Behandlung sieht.
 jest.mock("react-native-keyboard-controller", () => {
+  const { createElement } = jest.requireActual("react");
   const { View } = jest.requireActual("react-native");
-  return { KeyboardAvoidingView: View };
+  return { KeyboardAvoidingView: (props: object) => createElement(View, { ...props, testID: "keyboard-avoiding" }) };
 });
 
 // Konto anlegen (#2173, #2126): derselbe Benutzernamen-Hinweis und dieselbe Prüfung wie im Web - ein Name, den der Server
@@ -51,4 +53,12 @@ test("ein passender Name wird ohne Leerzeichen am Rand gesendet", async () => {
   await fill("  paula_42 ");
   await waitFor(() => expect(mockRegister).toHaveBeenCalledWith(expect.objectContaining({ username: "paula_42" })));
   expect(await screen.findByText(/Bestätigungslink wurde an paula@example.test gesendet/)).toBeTruthy();
+});
+
+test("die Tastatur schiebt die Fläche auch unter Android hoch (#1021)", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await render(<RegisterScreen navigation={navigation as any} route={route as any} />);
+  const area = screen.getByTestId("keyboard-avoiding");
+  expect(area.props.behavior).toBe("padding");
+  expect(area.props.automaticOffset).toBe(true);
 });
