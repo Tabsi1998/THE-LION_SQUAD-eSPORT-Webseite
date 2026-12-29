@@ -75,8 +75,8 @@ Hinweis: Wenn Android eine App per Systemeinstellung "Stopp erzwingen" beendet, 
 
 ## Push-Abnahme Android 13+ (#1014)
 
-Einmal je App-Version mit der signierten APK aus `npm run release:local` auf einem echten Gerät mit Android 13
-oder neuer, mit zwei Testkonten A und B (keine echten Mitglieder). Mocks und `expo export` belegen weder die Frage
+Einmal je App-Version vor dem Veröffentlichen mit der signierten APK aus `npm run release:local -- --dry-run` auf
+einem echten Gerät mit Android 13 oder neuer, mit zwei Testkonten A und B (keine echten Mitglieder). Mocks und `expo export` belegen weder die Frage
 des Systems noch FCM. Ergebnis kurz im Issue festhalten: Gerät, Android-Version, Build, je Punkt „ok“ oder was
 passiert ist – ohne Token, Schlüssel oder Inhalte der Push-Datei.
 
@@ -110,7 +110,7 @@ Abmelden und Kontowechsel:
 
 Konfiguration ohne Geheimnisse:
 
-- [ ] `npm run release:local` meldet „Prepared mobile/google-services.json for Android Firebase/FCM push config.“ –
+- [ ] `npm run release:local -- --dry-run` meldet „Prepared mobile/google-services.json for Android Firebase/FCM push config.“ –
   damit enthält die Push-Datei das Paket `at.lionsquad.app`. Fehlt sie, bricht der Build ab.
 - [ ] Im Logcat des Geräts kein `Default FirebaseApp is not initialized`. Logs nur gekürzt teilen, nie ganze Token.
 
