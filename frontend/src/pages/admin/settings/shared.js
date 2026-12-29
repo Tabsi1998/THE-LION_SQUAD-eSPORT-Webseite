@@ -27,6 +27,7 @@ export const MAIL_TEMPLATE_LABELS = {
   newsletter_event: "Newsletter: Event",
   event_message: "Event: Nachricht an alle",
   event_registration: "Event: Stand der Anmeldung",
+  event_day_before: "Event: Erinnerung am Tag vorher",
   contact_autoreply: "Kontakt-Eingangsbestätigung",
   contact_reply: "Kontakt-Antwort",
   contact_admin_notify: "Kontaktmeldung",

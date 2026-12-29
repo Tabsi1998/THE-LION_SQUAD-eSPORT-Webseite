@@ -23,7 +23,7 @@ from services.match_deadlines import (
     no_show_due_text,
     single_report,
 )
-from services import league_participants
+from services import league_participants, station_checkin
 from services.league_scope import is_league_staffel
 from services.live_sweep import live_tournaments_with
 from services.match_timing import registration_name
@@ -79,6 +79,16 @@ async def _propose_no_show(db, tournament: dict, match: dict, info: dict, now: d
             if info.get("missing"):
                 # Liga-Check-in (D.2, #1652): der Vorschlag nennt die Seiten ohne Check-in - nur über sie entscheidet die Leitung.
                 proposal["missing_registration_ids"] = list(info["missing"])
+            elif station_checkin.enabled(tournament):
+                # Selbst-Check-in an der Station (#1654): wer per QR angetreten ist, ist erschienen - der Vorschlag nennt nur,
+                # wer noch fehlt. Sind alle da (das Spiel durfte nur nicht von selbst starten), gibt es keinen.
+                appeared = set(station_checkin.appeared_ids(match)) & set(filled)
+                if appeared:
+                    missing = [reg_id for reg_id in filled if reg_id not in appeared]
+                    if not missing:
+                        return 0
+                    proposal["missing_registration_ids"] = missing
+                    proposal["appeared_registration_ids"] = sorted(appeared)
             stored = await db.matches_v2.update_one(
                 {"id": match["id"], "no_show_proposal": None, "status": {"$in": sorted(NO_SHOW_OPEN_STATUSES)},
                  "reports.0": {"$exists": False}, "started_at": None, "pending_result": None},
@@ -107,6 +117,10 @@ async def _propose_no_show(db, tournament: dict, match: dict, info: dict, now: d
         action = no_show_action(match)
         body = (f"{tournament.get('title') or 'Turnier'} · {label}: {names} – "
                 f"{no_show_due_text(match, info)}. {action[:1].upper()}{action[1:]}?")
+        if proposal.get("appeared_registration_ids"):
+            regs_by_id = {reg["id"]: reg for reg in regs if reg.get("id")}
+            missing = ", ".join(registration_name(regs_by_id.get(reg_id)) for reg_id in proposal["missing_registration_ids"])
+            body += f" Per QR angetreten sind alle außer {missing}."
     for user_id in sorted(await result_staff_user_ids(db, match)):
         await create_user_notification(
             user_id, "Nicht erschienen?", body, url=f"/tournaments/{key}/leitung?fall=ns-{match['id']}",

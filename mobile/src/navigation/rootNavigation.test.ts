@@ -78,6 +78,9 @@ const ADDRESSES: Array<[string, unknown]> = [
   // Turnierleitung am Handy (#1156, #1160): die Ansicht der Turnierleitung, mit Spiel oder Fall.
   ["/tournaments/herbst-cup/leitung", detail("TournamentLead", { id: "herbst-cup" })],
   ["/tournaments/herbst-cup/leitung?spiel=m-1&fall=rm-m-1", detail("TournamentLead", { id: "herbst-cup", spiel: "m-1", fall: "rm-m-1" })],
+  // Selbst-Check-in an der Station (#1654): der QR-Code an der Station - ohne Code bleibt es die Turnierseite.
+  ["/tournaments/herbst-cup/antreten/st-2?code=abc", detail("StationCheckin", { id: "herbst-cup", station: "st-2", code: "abc" })],
+  ["/tournaments/herbst-cup/antreten/st-2", detail("TournamentDetail", { id: "herbst-cup" })],
   ["/events/herbst-lan", detail("EventDetail", { id: "herbst-lan" })],
   // „Mein Dienst“ (#2635 Stufe 3): beide Adressen - aus Glocke, Push und Mail (/dienst/…) und von der Website.
   ["/dienst/herbst-lan", detail("EventDuty", { id: "herbst-lan" })],

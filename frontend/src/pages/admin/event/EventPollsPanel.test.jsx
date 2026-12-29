@@ -1,4 +1,5 @@
-import { emptyPollForm, formToPoll, pollFormError, pollFormFromPlans, pollFormFromPoll, reminderHint } from "./EventPollsPanel";
+import { render, screen } from "@testing-library/react";
+import { PollForm, emptyPollForm, formToPoll, pollFormError, pollFormFromPlans, pollFormFromPoll, reminderHint } from "./EventPollsPanel";
 
 // Abstimmung über die Ort-Pläne (#2612/#2613, Review-Befund 10): lange Plan-Namen werden zur Antwort gekürzt statt mit
 // 400 abgelehnt; die Maske prüft die Länge selbst.
@@ -45,4 +46,28 @@ test("Erinnerung: der Satz darunter sagt, wem sie geht oder warum nicht", () => 
   expect(reminderHint({ closes_at: "2026-12-23T18:00", reminder_hours: 24 }, null, now)).toMatch(/noch nicht abgestimmt haben – je Person einmal/);
   expect(reminderHint({ closes_at: "2026-12-23T18:00", reminder_hours: 24 }, "2026-12-22T17:00:00Z", now))
     .toBe("Ist am Di 22. Dezember · 18:00 hinausgegangen – je Person nur einmal.");
+});
+// Live-Abstimmung (#1670, Review): Nach dem Ende steht fest, wer hinter einer Antwort steht - das Abzeichen hängt daran.
+const livePoll = {
+  question: "Publikumsliebling?", audience: "crowd_favourite", max_choices: 1, results_visibility: "live", reminder_hours: 0,
+  options: [{ code: "o1", label: "Team Nord" }, { code: "o2", label: "Team Süd" }],
+  option_people: { o1: { user_id: "u-nord", name: "Spieler Nord" } },
+};
+
+test("Live-Abstimmung: die Person einer Antwort geht mit an den Server", () => {
+  const body = formToPoll(pollFormFromPoll(livePoll));
+  expect(body.options.map((option) => option.user_id)).toEqual(["u-nord", null]);
+});
+
+test("Live-Abstimmung beendet: die Person lässt sich nicht mehr wechseln oder entfernen", async () => {
+  await render(<PollForm initial={pollFormFromPoll(livePoll)} onCancel={() => {}} onSubmit={() => {}} busy={false} closed />);
+  expect(screen.getByTestId("event-poll-option-0-person-selected")).toHaveTextContent("Spieler Nord");
+  expect(screen.queryByTestId("event-poll-option-0-person-clear")).toBeNull();
+  expect(screen.getByTestId("event-poll-option-1-person").querySelector("input")).toBeDisabled();
+});
+
+test("Live-Abstimmung läuft: die Person lässt sich noch ändern", async () => {
+  await render(<PollForm initial={pollFormFromPoll(livePoll)} onCancel={() => {}} onSubmit={() => {}} busy={false} />);
+  expect(screen.getByTestId("event-poll-option-0-person-clear")).toBeInTheDocument();
+  expect(screen.getByTestId("event-poll-option-1-person").querySelector("input")).not.toBeDisabled();
 });

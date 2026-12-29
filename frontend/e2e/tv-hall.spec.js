@@ -132,15 +132,26 @@ test.describe("TV III: Ablauf im Raum (Meilenstein 60)", () => {
     expect(await slideOf(page)).toBe("tree");
     const bar = page.getByTestId("tv-slide-bar");
     await expect(bar).toHaveAttribute("data-total", "3000");
-    const width = () => bar.locator("i").evaluate((element) => parseFloat(element.style.width));
-    const first = await width();
-    await page.waitForTimeout(1200);
-    expect(await width()).toBeGreaterThan(first);
-    // Baum → Live-Spiele → Aufrufe → Baum, je etwa 3 Sekunden.
+    // Folie und Balken in einem Zug lesen: Der Balken wächst innerhalb einer Folie. Wechselt die Folie dazwischen (auf
+    // einem ausgelasteten Rechner reichen dafür 1,2 s), beginnt er neu - dann zählt der nächste Vergleich.
+    const sample = () => bar.locator("i").evaluate((element) => ({
+      slide: element.closest("[data-testid='bracket-tv']").dataset.slide,
+      width: parseFloat(element.style.width),
+    }));
+    let before = await sample();
+    await expect.poll(async () => {
+      const now = await sample();
+      const grew = now.slide === before.slide && now.width > before.width;
+      before = now;
+      return grew;
+    }, { intervals: [1200], timeout: 15_000 }).toBe(true);
+    // Baum → Live-Spiele → Aufrufe → Baum, je etwa 3 Sekunden - ab der Folie, die gerade läuft.
+    const cycle = ["tree", "live", "calls"];
+    let last = await slideOf(page);
+    const expected = [1, 2, 3].map((step) => cycle[(cycle.indexOf(last) + step) % cycle.length]);
     const order = [];
     const started = Date.now();
     const changes = [];
-    let last = "tree";
     while (Date.now() - started < 10_500) {
       const slide = await slideOf(page);
       if (slide !== last) {
@@ -150,7 +161,7 @@ test.describe("TV III: Ablauf im Raum (Meilenstein 60)", () => {
       }
       await page.waitForTimeout(100);
     }
-    expect(order.slice(0, 3)).toEqual(["live", "calls", "tree"]);
+    expect(order.slice(0, 3)).toEqual(expected);
     const gaps = changes.slice(1, 3).map((time, index) => time - changes[index]);
     for (const gap of gaps) {
       expect(gap).toBeGreaterThan(2500);
