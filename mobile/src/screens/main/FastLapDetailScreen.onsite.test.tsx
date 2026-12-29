@@ -1,4 +1,5 @@
 import React from "react";
+import { Animated as RNAnimated } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { FastLapDetailScreen } from "./FastLapDetailScreen";
 
@@ -17,6 +18,13 @@ jest.mock("../../components/MediaImage", () => ({ MediaImage: () => null }));
 jest.mock("../../components/AddToCalendarButton", () => ({ AddToCalendarButton: () => null }));
 const mockVibrate = jest.fn();
 jest.mock("../../lib/vibration", () => ({ ...jest.requireActual("../../lib/vibration"), vibrateImpact: () => mockVibrate() }));
+
+// Das Aufleuchten selbst prüft motion.test.tsx; hier zählt, welche Zeile es beim Zeichnen anstößt.
+const mockGlow = jest.fn();
+jest.mock("../../components/motion", () => ({
+  ...jest.requireActual("../../components/motion"),
+  Glow: (props: Record<string, unknown>) => { mockGlow(props); return null; },
+}));
 
 const route = { params: { id: "hotlap" } };
 const CHALLENGE = {
@@ -148,4 +156,85 @@ test("Leitung: drei Zeiten hintereinander mit „Eintragen & nächster Fahrer“
     { done_id: "q3", station: "Simulator 1", track_id: "tr1" },
   ]);
   await waitFor(() => expect(screen.getByText("Niemand am Start.")).toBeTruthy());
+});
+
+/** Die Fahrer-Liste wie der Server: „Nächster“ nimmt den Fertigen heraus und holt den Ersten der Wartenden. */
+function serverQueue(rows: Array<Record<string, unknown>>, entries: () => unknown[]) {
+  mockGet.mockImplementation((path: string) => {
+    if (path === "/f1/challenges/hotlap") return Promise.resolve({ data: { ...CHALLENGE, can_manage_times: true } });
+    if (path.endsWith("/leaderboard")) return Promise.resolve({ data: { entries: entries(), track: { id: "tr1", name: "Spielberg" }, max_attempts: 3 } });
+    if (path.endsWith("/queue")) return Promise.resolve({ data: { challenge_id: "c1", max_attempts: 3, on_track: rows.filter((row) => row.state === "on_track"), next: rows.filter((row) => row.state === "waiting"), stations: ["Simulator 1"] } });
+    return Promise.resolve({ data: [] });
+  });
+  mockPost.mockImplementation((path: string, body: { done_id?: string | null; station?: string | null }) => {
+    if (!path.endsWith("/queue/next")) return Promise.resolve({ data: { id: "lap" } });
+    const done = rows.findIndex((row) => row.id === body.done_id);
+    if (done >= 0) rows.splice(done, 1);
+    const following = rows.find((row) => row.state === "waiting");
+    if (following) Object.assign(following, { state: "on_track", station: body.station });
+    return Promise.resolve({ data: following || null });
+  });
+}
+
+const glowOf = (testID: string) => mockGlow.mock.calls.map(([props]) => props as { active?: boolean; trigger?: unknown; testID?: string }).filter((props) => props.testID === testID);
+
+test("neue Zeit leuchtet in der Tabelle auf: die erste Zeit eines Fahrers als neue Zeile, eine bessere Zeit über die Zeit - beim Öffnen nichts", async () => {
+  const rows = [
+    { id: "q1", state: "on_track", track_id: "tr1", station: "Simulator 1", guest_id: "g1", is_guest: true, display_name: "Gast Lena", attempts_used: 0 },
+    { id: "q2", state: "waiting", track_id: "tr1", station: null, user_id: "u2", display_name: "Max Fahrer", attempts_used: 0 },
+  ];
+  let entries: unknown[] = [{ rank: 1, user_id: "u9", participant_id: "u9", display_name: "Ida Fahrerin", time_str: "1:26.000", attempts: 1 }];
+  serverQueue(rows, () => entries);
+  await render(<FastLapDetailScreen route={route} />);
+  await waitFor(() => expect(glowOf("fastlap-entry-glow-u9").length).toBeGreaterThan(0));
+  expect(glowOf("fastlap-entry-glow-u9").every((props) => !props.active)).toBe(true);
+  await waitFor(() => expect(screen.getByText("Gast Lena · Simulator 1")).toBeTruthy());
+  await fireEvent.press(screen.getByText("Gast Lena · Simulator 1"));
+
+  // Gast Lena fährt ihre erste Zeit, Ida ist zugleich schneller geworden.
+  entries = [
+    { rank: 1, participant_id: "guest-g1", is_guest: true, display_name: "Gast Lena", time_str: "1:24.587", attempts: 1 },
+    { rank: 2, user_id: "u9", participant_id: "u9", display_name: "Ida Fahrerin", time_str: "1:25.100", attempts: 2 },
+  ];
+  for (const key of ["8", "4", "comma", "5", "8", "7"]) await fireEvent.press(screen.getByTestId(`fastlap-key-${key}`));
+  await fireEvent.press(screen.getByTestId("fastlap-save-next"));
+  await waitFor(() => expect(glowOf("fastlap-entry-glow-guest-g1").length).toBeGreaterThan(0));
+  // Die neue Zeile stößt das Aufleuchten gleich beim ersten Zeichnen an.
+  expect(glowOf("fastlap-entry-glow-guest-g1")[0].active).toBe(true);
+  // Die bestehende Zeile bekommt die neue Zeit als Anstoß (Glow leuchtet bei jeder Änderung danach), nicht `active`.
+  const ida = glowOf("fastlap-entry-glow-u9");
+  expect(ida[ida.length - 1]).toEqual(expect.objectContaining({ active: false, trigger: "1:25.100" }));
+});
+
+test("„Nächster“: der Block des neuen Fahrers am Start hebt sich einmal an - beim Öffnen nicht", async () => {
+  const rows = [
+    { id: "q1", state: "on_track", track_id: "tr1", station: "Simulator 1", guest_id: "g1", is_guest: true, display_name: "Gast Lena", attempts_used: 0 },
+    { id: "q2", state: "waiting", track_id: "tr1", station: null, user_id: "u2", display_name: "Max Fahrer", attempts_used: 0 },
+  ];
+  serverQueue(rows, () => []);
+  const timing = jest.spyOn(RNAnimated, "timing");
+  const lifts = () => timing.mock.calls.filter(([, config]) => (config as { toValue?: number }).toValue === -6).length;
+  await render(<FastLapDetailScreen route={route} />);
+  await waitFor(() => expect(screen.getByTestId("fastlap-queue-ontrack-q1")).toBeTruthy());
+  expect(lifts()).toBe(0);
+
+  await fireEvent.press(screen.getByTestId("fastlap-queue-next-q1"));
+  await waitFor(() => expect(screen.getByTestId("fastlap-queue-ontrack-q2")).toBeTruthy());
+  await waitFor(() => expect(lifts()).toBe(1));
+  timing.mockRestore();
+});
+
+test("Versuche: die Zahl vom Server gilt für die Wertung, in der gefahren wird - von Hand auf Vereins-Referenz keine Sperre", async () => {
+  const rows = [{ id: "q2", state: "on_track", track_id: "tr1", station: "Simulator 1", user_id: "u2", display_name: "Max Fahrer", attempts_used: 3 }];
+  serverQueue(rows, () => []);
+  await render(<FastLapDetailScreen route={route} />);
+  await waitFor(() => expect(screen.getByText("Max Fahrer · Simulator 1")).toBeTruthy());
+  await fireEvent.press(screen.getByText("Max Fahrer · Simulator 1"));
+  await fireEvent.press(screen.getByTestId("fastlap-key-9"));
+  expect(screen.getByTestId("fastlap-quick-attempt")).toBeTruthy();
+  expect(screen.getByTestId("fastlap-save-next")).toBeDisabled();
+
+  await fireEvent.press(screen.getByText("Vereins-Referenz"));
+  expect(screen.queryByTestId("fastlap-quick-attempt")).toBeNull();
+  expect(screen.getByTestId("fastlap-save-next")).toBeEnabled();
 });

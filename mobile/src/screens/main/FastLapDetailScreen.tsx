@@ -19,7 +19,7 @@ import { formatDate, formatDateTime } from "../../lib/format";
 import { getRegistrationState, hasOnlineRegistration } from "../../lib/registration";
 import { colors, radius, numeric } from "../../theme";
 import type { F1Challenge, F1LeaderboardEntry, F1LeaderboardPayload } from "../../types";
-import { attemptsText, entryRowKeys } from "../../lib/fastLapAttempts";
+import { attemptsText, entryRowKeys, freshRowKeys, type SeenRows } from "../../lib/fastLapAttempts";
 import { parseLapTime, plausibilityText, showLapTime } from "../../lib/laptime";
 import { Button } from "../../components/Button";
 import { YouCorners, YouFill, YouTag } from "../../components/YouFrame";
@@ -111,6 +111,18 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
   // Zeilen stabil über die Person (#1969): eine neue Zeit oben lässt die Zeilen darunter nicht neu hochzählen.
   const rowKeys = useMemo(() => entryRowKeys(leaderboard?.entries || []), [leaderboard]);
   const refKeys = useMemo(() => entryRowKeys(leaderboard?.club_reference_entries || []), [leaderboard]);
+  // Neue Zeile beim Nachladen (#1637, etwa die erste Zeit eines Fahrers): leuchtet gleich beim ersten Zeichnen einmal auf.
+  // Verglichen wird mit dem zuletzt gezeigten Stand derselben Strecke - beim Öffnen und Streckenwechsel ist nichts neu.
+  const boardKey = `${route.params.id}:${selectedTrackId || ""}`;
+  const seenRows = useRef<SeenRows | null>(null);
+  const seenRefRows = useRef<SeenRows | null>(null);
+  const freshRows = useMemo(() => freshRowKeys(seenRows.current, boardKey, rowKeys), [boardKey, rowKeys]);
+  const freshRefRows = useMemo(() => freshRowKeys(seenRefRows.current, boardKey, refKeys), [boardKey, refKeys]);
+  useEffect(() => {
+    if (!leaderboard) return;
+    seenRows.current = { board: boardKey, keys: rowKeys };
+    seenRefRows.current = { board: boardKey, keys: refKeys };
+  }, [boardKey, leaderboard, refKeys, rowKeys]);
   const registration = useMemo(() => getRegistrationState(challenge, "Einreichung"), [challenge]);
   const showRegistrationInfo = hasOnlineRegistration(challenge) || challenge?.block_club_member_results || challenge?.allow_club_reference_times !== false;
   const participantCount = challenge?.participant_count || leaderboard?.entries.length || 0;
@@ -145,7 +157,10 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
     seenOnTrack.current = onTrack.map((row) => row.id);
   }, [onTrack, queue]);
   const queueRow = onTrack.find((row) => sameDriver(row, selectedUser ? { id: selectedUser.id, name: selectedUser.name, kind: selectedUser.kind || "user" } : null)) || null;
-  const used = queueRow?.attempts_used ?? null;
+  // Der Server zählt die Versuche in der Wertung, in der die Person fährt. Stellt die Leitung von Hand auf Vereins-Referenz
+  // um, passt die Zahl nicht mehr - dann keine Anzeige und keine Sperre (die Grenze prüft der Server ohnehin).
+  const countFits = selectedUser?.kind === "guest" || forceReference || scoreScope === "official";
+  const used = countFits ? queueRow?.attempts_used ?? null : null;
   const maxAttempts = queue?.max_attempts ?? leaderboard?.max_attempts ?? null;
   const attemptsLeft = used === null || canDriveAgain(used, maxAttempts);
   const preview = timePreview(timeInput);
@@ -466,7 +481,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
                 ))}
               </View>
             ) : null}
-            {selectedUser && queueRow ? <Muted style={attemptsLeft ? styles.brandText : styles.warning} testID="fastlap-quick-attempt">{attemptLabel(used, maxAttempts)}</Muted> : null}
+            {selectedUser && used !== null ? <Muted style={attemptsLeft ? styles.brandText : styles.warning} testID="fastlap-quick-attempt">{attemptLabel(used, maxAttempts)}</Muted> : null}
             <View style={styles.userGrid}>
               {(selectedUser && !driverHits.some((hit) => hit.id === selectedUser.id) ? [selectedUser, ...driverHits] : driverHits).map((candidate) => (
                 <Pressable
@@ -525,7 +540,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
           <Heading>Leaderboard</Heading>
           {error ? <Muted style={styles.error}>{error}</Muted> : null}
           {leaderboard?.entries?.length ? (
-            leaderboard.entries.map((entry, index) => <EntryRow key={`${activeTrackId || ""}:${rowKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} own={isOwnEntry(entry, user?.id)} />)
+            leaderboard.entries.map((entry, index) => <EntryRow key={`${activeTrackId || ""}:${rowKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} own={isOwnEntry(entry, user?.id)} fresh={freshRows.has(rowKeys[index])} />)
           ) : (
             <EmptyState title="Noch keine Zeiten" detail="Sobald Zeiten eingetragen sind, stehen sie hier pro Strecke." />
           )}
@@ -534,7 +549,7 @@ export function FastLapDetailScreen({ navigation, route }: Props) {
         {leaderboard?.club_reference_entries?.length ? (
           <View style={styles.section}>
             <Heading>Vereins-Referenzzeiten</Heading>
-            {leaderboard.club_reference_entries.map((entry, index) => <EntryRow key={`ref-${activeTrackId || ""}:${refKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} reference />)}
+            {leaderboard.club_reference_entries.map((entry, index) => <EntryRow key={`ref-${activeTrackId || ""}:${refKeys[index]}`} entry={entry} maxAttempts={leaderboard.max_attempts} index={index} playKey={activeTrackId || ""} reference fresh={freshRefRows.has(refKeys[index])} />)}
           </View>
         ) : null}
       </ScrollView>
@@ -549,12 +564,13 @@ export function isOwnEntry(entry: Pick<F1LeaderboardEntry, "user_id" | "particip
 
 // Zeiten zählen beim Öffnen und bei jedem Streckenwechsel hoch, je Zeile versetzt (#1969); beim Nachladen nicht neu.
 // Deine Zeit trägt die Ecken-Klammern (5 Punkte außen, die Liste hat Luft) und das Etikett „Du“ (#1316).
-function EntryRow({ entry, maxAttempts, index = 0, playKey = "", reference = false, own = false }: { entry: F1LeaderboardEntry; maxAttempts?: number | null; index?: number; playKey?: string; reference?: boolean; own?: boolean }) {
+function EntryRow({ entry, maxAttempts, index = 0, playKey = "", reference = false, own = false, fresh = false }: { entry: F1LeaderboardEntry; maxAttempts?: number | null; index?: number; playKey?: string; reference?: boolean; own?: boolean; fresh?: boolean }) {
   return (
     <Card style={[styles.entry, reference && styles.referenceEntry]} testID={own ? `fastlap-entry-you-${entry.rank ?? index}` : undefined}>
       {own ? <YouFill radius={radius.lg} /> : null}
-      {/* Neue Zeit (#1637): die Zeile leuchtet einmal auf, wenn sich ihre Zeit beim Nachladen ändert - nicht beim Öffnen. */}
-      <Glow trigger={entry.time_str} radius={radius.lg} testID={`fastlap-entry-glow-${entry.participant_id || entry.user_id || index}`} />
+      {/* Neue Zeit (#1637): die Zeile leuchtet einmal auf, wenn sie beim Nachladen neu ist oder sich ihre Zeit ändert -
+          nicht beim Öffnen. */}
+      <Glow active={fresh} trigger={entry.time_str} radius={radius.lg} testID={`fastlap-entry-glow-${entry.participant_id || entry.user_id || index}`} />
       <View style={styles.rankBox}>
         {Number(entry.rank || 0) <= 3 && entry.rank ? (
           <Ionicons name="medal-outline" color={colors.gold} size={20} />

@@ -35,7 +35,8 @@ export function LiveQueuePlayerCard({ tournamentId, signedIn }: { tournamentId: 
   const [mine, setMine] = useState<QueueEntry | null>(null);
   const reduce = useReduceMotion();
   const lift = useSharedValue(0);
-  const lastState = useRef<string | null | undefined>(undefined);
+  const [ready, setReady] = useState(false);
+  const lastCall = useRef<string | null | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (!tournamentId) return;
@@ -52,6 +53,7 @@ export function LiveQueuePlayerCard({ tournamentId, signedIn }: { tournamentId: 
       const data = own.value?.data;
       setMine(data?.applies ? (data.entries || [])[0] || null : null);
     }
+    setReady(true);
   }, [signedIn, tournamentId]);
 
   useEffect(() => { void load(); }, [load]);
@@ -60,15 +62,18 @@ export function LiveQueuePlayerCard({ tournamentId, signedIn }: { tournamentId: 
   const onSite = Boolean(queue?.applies || mine);
   useLiveRefresh(load, ["tournaments", "matches-v2", "stations"], { enabled: onSite, fallbackMs: 30000, pollMs: 60000 });
 
-  // Aufgerufen (#1637): einmal anheben und ein leichter Stoß - beim ersten Stand nicht.
-  const state = mine?.state;
+  // Aufgerufen (#1637): einmal anheben und ein leichter Stoß - beim ersten geladenen Stand nicht. Gemerkt wird der Aufruf
+  // selbst (Spiel und Zeitpunkt), nicht nur der Zustand: auch „kein Spiel offen“ → aufgerufen und ein fertiges
+  // aufgerufenes Spiel, auf das gleich das nächste aufgerufene folgt, zählen als neuer Aufruf.
+  const call = mine?.state === "called" ? `${mine.match_id}:${mine.called_at || ""}` : null;
   useEffect(() => {
-    const before = lastState.current;
-    lastState.current = state;
-    if (before === undefined || state !== "called" || before === "called") return;
+    if (!ready) return;
+    const before = lastCall.current;
+    lastCall.current = call;
+    if (before === undefined || !call || before === call) return;
     vibrateImpact();
     if (!reduce) lift.value = withSequence(withTiming(-6, { duration: motion.mid, easing: ease }), withTiming(0, { duration: motion.slow, easing: ease }));
-  }, [lift, reduce, state]);
+  }, [call, lift, ready, reduce]);
   const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
 
   const stations = stationsNowNext(queue);

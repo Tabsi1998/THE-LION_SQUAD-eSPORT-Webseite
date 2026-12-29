@@ -28,7 +28,12 @@ const QUEUE = {
   ],
 };
 
+const reanimated = jest.requireMock("react-native-reanimated");
+// Das Anheben der eigenen Zeile: 6 Punkte nach oben, dann zurück.
+const lifts = (timing: jest.SpyInstance) => timing.mock.calls.filter(([to]) => to === -6).length;
+
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.restoreAllMocks());
 
 test("eigene Zeile: aufgerufen, als Nächstes, später, läuft", () => {
   expect(myQueueLine({ match_id: "m", state: "called", station_text: "Station 2" })).toEqual({ title: "Du bist dran: Station 2", detail: "Bitte jetzt antreten", tone: "call" });
@@ -82,19 +87,55 @@ test("aufgerufen: einmal ein Stoß beim Wechsel, nicht beim Öffnen und nicht do
   mockGet.mockImplementation((path: string) => Promise.resolve({
     data: path.endsWith("/me") ? { applies: true, entries: [{ match_id: "m3", state: mineState, station_text: "Station 1", position: 1, called_at: "2026-12-23T17:30:00Z" }] } : QUEUE,
   }));
+  jest.spyOn(reanimated, "useReducedMotion").mockReturnValue(false);
+  const timing = jest.spyOn(reanimated, "withTiming");
   await render(<LiveQueuePlayerCard tournamentId="cup" signedIn />);
   await waitFor(() => expect(screen.getByText("Du bist als Nächstes an Station 1")).toBeTruthy());
   expect(mockVibrate).not.toHaveBeenCalled();
+  expect(lifts(timing)).toBe(0);
   expect(mockRefresh.options.enabled).toBe(true);
 
   mineState = "called";
   await act(async () => { await mockRefresh.load?.(); });
   await waitFor(() => expect(screen.getByText("Du bist dran: Station 1")).toBeTruthy());
   expect(mockVibrate).toHaveBeenCalledTimes(1);
+  expect(lifts(timing)).toBe(1);
 
-  // Gleicher Stand beim nächsten Nachladen: kein zweiter Stoß.
+  // Gleicher Stand beim nächsten Nachladen: kein zweiter Stoß, kein zweites Anheben.
   await act(async () => { await mockRefresh.load?.(); });
   expect(mockVibrate).toHaveBeenCalledTimes(1);
+  expect(lifts(timing)).toBe(1);
+});
+
+test("schon beim Öffnen aufgerufen: kein Stoß und kein Anheben", async () => {
+  jest.spyOn(reanimated, "useReducedMotion").mockReturnValue(false);
+  const timing = jest.spyOn(reanimated, "withTiming");
+  mockGet.mockImplementation((path: string) => Promise.resolve({
+    data: path.endsWith("/me") ? { applies: true, entries: [{ match_id: "m3", state: "called", station_text: "Station 1", called_at: "2026-12-23T17:30:00Z" }] } : QUEUE,
+  }));
+  await render(<LiveQueuePlayerCard tournamentId="cup" signedIn />);
+  await waitFor(() => expect(screen.getByText("Du bist dran: Station 1")).toBeTruthy());
+  expect(mockVibrate).not.toHaveBeenCalled();
+  expect(lifts(timing)).toBe(0);
+});
+
+test("aufgerufen ohne Zwischenstand: von „kein Spiel“ direkt und vom einen Aufruf zum nächsten Spiel", async () => {
+  let entries: unknown[] = [];
+  mockGet.mockImplementation((path: string) => Promise.resolve({ data: path.endsWith("/me") ? { applies: true, entries } : QUEUE }));
+  await render(<LiveQueuePlayerCard tournamentId="cup" signedIn />);
+  await waitFor(() => expect(screen.getByTestId("live-queue-player")).toBeTruthy());
+  expect(screen.queryByTestId("live-queue-mine")).toBeNull();
+
+  entries = [{ match_id: "m3", state: "called", station_text: "Station 1", called_at: "2026-12-23T17:30:00Z" }];
+  await act(async () => { await mockRefresh.load?.(); });
+  await waitFor(() => expect(screen.getByText("Du bist dran: Station 1")).toBeTruthy());
+  expect(mockVibrate).toHaveBeenCalledTimes(1);
+
+  // Das Spiel ist fertig, das nächste schon aufgerufen - zwischen zwei Abrufen.
+  entries = [{ match_id: "m4", state: "called", station_text: "Station 2", called_at: "2026-12-23T17:55:00Z" }];
+  await act(async () => { await mockRefresh.load?.(); });
+  await waitFor(() => expect(screen.getByText("Du bist dran: Station 2")).toBeTruthy());
+  expect(mockVibrate).toHaveBeenCalledTimes(2);
 });
 
 test("online: kein Nachladen im Takt", async () => {
