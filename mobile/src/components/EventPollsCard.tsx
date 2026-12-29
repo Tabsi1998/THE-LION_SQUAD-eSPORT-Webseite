@@ -96,7 +96,13 @@ export function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onCl
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   // Jede angekommene Stimme lässt „Deine Stimme“ einmal aufleuchten.
   const [savedAt, setSavedAt] = useState<number | null>(null);
-  useEffect(() => { setChosen(chosenOf(poll)); }, [poll]);
+  // Die Auswahl folgt der eigenen Stimme - nur wenn sie sich wirklich ändert. Das Nachladen alle paar Sekunden bringt
+  // jedes Mal neue Objekte; wer gerade eine Antwort angetippt hat, behält sie bis „Abstimmen“.
+  const [seenOwn, setSeenOwn] = useState<string[]>(own);
+  if (!sameChoices(seenOwn, own)) {
+    setSeenOwn(own);
+    setChosen(own);
+  }
   const right = poll.rights[0];
   const chip = pollChip(poll);
   const voted = right?.state === "used";

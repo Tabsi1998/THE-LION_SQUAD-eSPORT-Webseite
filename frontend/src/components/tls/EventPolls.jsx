@@ -27,7 +27,13 @@ export function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser, co
   const [chosen, setChosen] = useState(own);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  useEffect(() => { setChosen(chosenOf(poll)); }, [poll]);
+  // Die Auswahl folgt der eigenen Stimme - nur wenn sie sich wirklich ändert. Das Nachladen alle paar Sekunden bringt
+  // jedes Mal neue Objekte; wer gerade eine Antwort angetippt hat, behält sie bis „Abstimmen“.
+  const [seenOwn, setSeenOwn] = useState(own);
+  if (!sameChoices(seenOwn, own)) {
+    setSeenOwn(own);
+    setChosen(own);
+  }
   const right = poll.rights[0];
   const chip = pollChip(poll);
   const voted = right?.state === "used";
