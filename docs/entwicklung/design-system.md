@@ -256,7 +256,8 @@ Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-
 Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
 Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
 und zählen im Wächter nicht. Teil 5: Kasse und Bestellung links mit eigener Breite (`max-w-3xl`) – die Grundlinie
-ist damit leer, jeder neue mittige Schmal-Kasten schlägt an.
+ist damit leer, jeder neue mittige Schmal-Kasten schlägt an. Ihre Kante misst `e2e/shop-checkout.spec.js` (768, 1440
+und 2560 px, mit nachgestellter Anmeldung).
 
 ## Lesetext (#1308)
 
