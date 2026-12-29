@@ -30,6 +30,7 @@ import { afterDashboard } from "../../notifications/pushPrompt";
 import { openSignIn, openTab } from "../../navigation/rootNavigation";
 import { FeedbackSheet } from "../../components/FeedbackSheet";
 import { YearReviewCard } from "../../components/YearReviewCard";
+import { WeeklyTasksCard } from "../../components/WeeklyTasksCard";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { AppStackParamList } from "../../navigation/types";
 import { colors, radius, typeScale } from "../../theme";
@@ -246,6 +247,8 @@ export function DashboardScreen({ navigation, route }: Props) {
         <AdventHint onOpen={() => navigation.navigate("AdventCalendar")} />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         {!isGuest ? <YearReviewCard onOpen={() => navigation.navigate("YearReview")} /> : null}
+        {/* Wochen-Aufgaben (#1669): drei Aufgaben der Woche für Extra-XP im Löwen-Rang. */}
+        {!isGuest ? <WeeklyTasksCard /> : null}
 
         {error ? <Muted style={styles.error}>{error}</Muted> : null}
 
