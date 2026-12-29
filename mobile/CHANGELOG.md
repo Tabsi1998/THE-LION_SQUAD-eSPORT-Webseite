@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Event → Abstimmungen: Eine Live-Abstimmung am Event-Abend (Spiel des Abends, Publikumsliebling, Beste Aktion) steht vor dem Öffnen als „Gleich offen“ da und nennt ihre Regel „Eine Stimme je Person · Stand live am TV“ – wie im Web. Solange sie wartet oder läuft, lädt die Karte alle 5 Sekunden nach, so steht das Öffnen ohne Neuladen da. (#1670)
 - Mobile: Selbst-Check-in an der Station: Hat das Turnier die Option an, öffnet der QR-Code an der Station in der App „Antreten“ – dein Scan setzt dich (oder dein Team) beim Aufruf auf angetreten, mit Haken und leichter Vibration. Wer da ist, rückt in der Aufstellung nach vorn; sind alle da, startet das Spiel von selbst und der Rahmen leuchtet einmal auf. Mit „Bewegung reduzieren“ steht alles sofort. Im Cockpit der Turnierleitung steht bei der aufgerufenen Station „Angetreten: … · es fehlen noch …“. Bei „Nicht erschienen?“ steht eine per QR angetretene Seite mit Hinweis dabei und lässt sich nach einer Rückfrage trotzdem kampflos werten. Wie im Web. (#1654)
 - Mobile: Verein → Karte: Hat der Verein Google Wallet eingerichtet, legt „Zu Google Wallet hinzufügen“ die Mitgliedskarte als Pass aufs Handy – ohne Foto und ohne Prüfcode, „Prüfcode öffnen“ im Pass führt zur Karte. Wie im Web. (#2692)
 - Mobile: Ein Wort je Sache wie im Web: „Konto erstellen“, „Noch kein Konto? Registrieren“, „Konto-Level & Erfolge“ statt „Account“. Ein Wächter prüft die sichtbaren Texte gegen die gemeinsame Liste `docs/words.json`. (#2477)
