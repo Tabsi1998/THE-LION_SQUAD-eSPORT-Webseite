@@ -6,8 +6,10 @@ Personen, nie Produktion. Das Skript bricht ab, wenn Datenbank, Mongo-Adresse od
 Ablauf:
   1. Testkonto „Wochen Abnahme“ anlegen (Passwort zufällig, nur in der Stand-Datei), seine XP auf null stellen.
   2. Die Aufgaben der laufenden Woche ziehen und Bilder „vorher“ (Home, Profil) aufnehmen.
-  3. Eine Aufgabe erfüllen - so oft die passende XP-Gutschrift, wie ihr Ziel verlangt (wie nach einem Spiel,
-     einer Runde, einem Check-in) - und Bilder „Abschluss“ aufnehmen, wenn Haken und Hochzählen gerade spielen.
+  3. „Ein Spiel spielen“ erfüllen, über den echten Haken: ein Testturnier mit einem zweiten Testkonto als Gegner, das
+     Ergebnis geht durch ``notify_match_result_confirmed`` - dieselbe Folge wie nach ``POST /api/matches/{id}/result``
+     (Spiel-XP, Sieg-XP, Prüfung der Wochen-Aufgaben). Ohne Spiel-Aufgabe in der Woche die Runde in Fast Lap über
+     ``badges.on_lap_submitted``. Danach Bilder „Abschluss“, wenn Haken und Hochzählen gerade spielen.
   4. Prüfen: die Extra-XP stehen genau einmal im Rang, der erste Abruf feiert, der zweite nicht mehr; Bild „später“
      und eins mit „Bewegung reduzieren“.
 
@@ -40,6 +42,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 EMAIL = "wochen-abnahme@abnahme.lionsquad.at"
 USER_ID = "abnahme-wochen-aufgaben"
+OPPONENT_ID = "abnahme-wochen-gegner"
+TOURNAMENT_ID = "abnahme-wochen-turnier"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 MONGO_HOSTS = LOCAL_HOSTS | {"mongodb"}
 VIEWPORTS = {"desktop": {"width": 1280, "height": 900}, "handy": {"width": 390, "height": 844}}
@@ -77,12 +81,37 @@ async def prepare_account(db, password: str) -> dict:
     }
     await db.users.update_one({"email": EMAIL}, {"$set": doc}, upsert=True)
     # Wiederholbar: das Testkonto beginnt jedes Mal ohne XP (nur dieses Konto, nur in der Abnahme-Datenbank).
-    await db.xp_events.delete_many({"user_id": USER_ID})
-    await db.user_xp.delete_many({"user_id": USER_ID})
+    await db.xp_events.delete_many({"user_id": {"$in": [USER_ID, OPPONENT_ID]}})
+    await db.user_xp.delete_many({"user_id": {"$in": [USER_ID, OPPONENT_ID]}})
+    await db.matches_v2.delete_many({"tournament_id": TOURNAMENT_ID})
     # Die Erstberechnung (xp.rebuild) gleich als erledigt anlegen - sonst läuft sie nach der Anmeldung nebenher und
     # setzt den Stand auf die Historie (0) zurück, während die Gutschriften der Abnahme schon dastehen.
     await db.user_xp.insert_one({"user_id": USER_ID, "total": 0, "prestige": 0, "level": 1, "baseline_at": stamp, "updated_at": stamp})
     return doc
+
+
+async def play_match(db, week: str) -> str:
+    """Ein bestätigtes Spiel des Testkontos gegen das Gegner-Testkonto - nur Testdaten mit eigenen Kennungen."""
+    from models import now_utc
+    from services.match_notifications import notify_match_result_confirmed
+
+    stamp = now_utc().isoformat()
+    await db.users.update_one({"id": OPPONENT_ID}, {"$set": {"id": OPPONENT_ID, "username": "wochen-gegner", "display_name": "Wochen Gegner",
+                                                           "email": "wochen-gegner@abnahme.lionsquad.at", "role": "player", "is_active": True,
+                                                           "created_at": stamp}}, upsert=True)
+    await db.tournaments.update_one({"id": TOURNAMENT_ID}, {"$set": {"id": TOURNAMENT_ID, "slug": TOURNAMENT_ID, "title": "Wochen-Abnahme-Cup",
+                                                                  "status": "draft", "created_at": stamp}}, upsert=True)
+    regs = [{"id": f"{TOURNAMENT_ID}-{user}", "tournament_id": TOURNAMENT_ID, "user_id": user, "status": "checked_in", "display_name": name}
+            for user, name in ((USER_ID, "Wochen Abnahme"), (OPPONENT_ID, "Wochen Gegner"))]
+    for reg in regs:
+        await db.tournament_registrations.update_one({"id": reg["id"]}, {"$set": reg}, upsert=True)
+    match_id = f"{TOURNAMENT_ID}-{week}"
+    match = {"id": match_id, "tournament_id": TOURNAMENT_ID, "match_type": "duel", "status": "completed", "completed_at": stamp, "updated_at": stamp,
+             "slots": [{"slot": index, "registration_id": reg["id"]} for index, reg in enumerate(regs, start=1)],
+             "results": [{"registration_id": regs[0]["id"], "rank": 1, "score": 2}, {"registration_id": regs[1]["id"], "rank": 2, "score": 1}]}
+    await db.matches_v2.update_one({"id": match_id}, {"$set": match}, upsert=True)
+    await notify_match_result_confirmed(db, match, "matches_v2")
+    return match_id
 
 
 async def api_session(api: str, password: str):
@@ -147,9 +176,10 @@ async def main() -> int:
 
     chosen = await weekly_tasks.selection(db)
     assert chosen and len(chosen["tasks"]) == 3, f"drei Aufgaben erwartet, gezogen: {chosen}"
-    # Ein Spiel spielen, wenn es diese Woche ansteht - sonst die erste Aufgabe. „Tage vorbeischauen“ zählt nur einmal je Tag.
+    # Ein Spiel spielen, wenn es diese Woche ansteht - sonst die Runde in Fast Lap.
     task = next((row for row in chosen["tasks"] if row.get("source") == "match_played"),
-                next((row for row in chosen["tasks"] if row.get("source") != "daily_login"), chosen["tasks"][0]))
+                next((row for row in chosen["tasks"] if row.get("source") == "lap_valid"), None))
+    assert task, "weder „Ein Spiel spielen“ noch „Eine Zeit einreichen“ steht diese Woche an"
     print(f"Woche {chosen['week']}: " + " · ".join(f"{row['title']} (+{row['bonus']} XP)" for row in chosen["tasks"]))
 
     client = await api_session(args.api, password)
@@ -158,10 +188,16 @@ async def main() -> int:
         assert not any(row["awarded"] for row in before["tasks"]), "Testkonto beginnt ohne erledigte Aufgabe"
         await shots(args.web, browser_cookies(client, args.web), args.bilder, "1-vorher")
 
-        # Aufgabe erfüllen: die XP-Gutschriften, die das echte Tun auslöst - xp.grant prüft die Wochen-Aufgaben gleich mit.
+        # Aufgabe erfüllen über den echten Haken - er schreibt die XP gut, und xp.grant prüft die Wochen-Aufgaben gleich mit.
         target = int(task.get("target") or 1)
-        for index in range(target):
-            await xp.grant(USER_ID, task["source"], f"abnahme-wochen-{chosen['week']}-{index}")
+        assert target == 1, "die Abnahme erfüllt eine Aufgabe mit Ziel 1 (Startvorrat)"
+        if task["source"] == "match_played":
+            match_id = await play_match(db, chosen["week"])
+            played = await db.xp_events.count_documents({"user_id": USER_ID, "source": "match_played", "ref": match_id})
+            assert played == 1, "das bestätigte Spiel bringt dem Testkonto Spiel-XP"
+        else:
+            from badges import on_lap_submitted
+            await on_lap_submitted(USER_ID, "abnahme-wochen-fastlap", chosen["week"], False, False)
         state = await xp.state(USER_ID)
         bonus_events = [row async for row in db.xp_events.find({"user_id": USER_ID, "source": "weekly_task"}, {"_id": 0})]
         assert len(bonus_events) == 1, f"genau eine Extra-Gutschrift erwartet, gefunden {len(bonus_events)}"

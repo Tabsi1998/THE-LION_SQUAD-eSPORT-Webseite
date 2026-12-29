@@ -53,7 +53,14 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
 - Startvorrat (Beschluss des Obmanns, 07.12.2026): ein Spiel spielen (`match_played`), eine Zeit einreichen
   (`lap_valid`), ein Event besuchen (`event_attended`), je einmal und je 25 XP (Mitglieder mit Vereinsbonus). Mit drei
   Aufgaben aus drei Quellen stehen jede Woche genau diese drei an; legt die Redaktion mehr an, wird gezogen.
-- Abnahme: `scripts/abnahme_wochen_aufgaben.py` am lokalen Abnahme-Stand (Aufgabe erfüllen, Extra-XP genau einmal, Rang).
+- Woher die Quellen kommen: `match_played`/`match_won` schreibt `badges.match_xp_for_result` mit jeder Ergebnis-Meldung
+  (`match_notifications.notify_match_result_confirmed`: bestätigt, Leitung, kampflos, Dispute, Korrektur), im Turnier wie
+  in der Liga-Staffel. Was als Spiel zählt, regelt `services/match_winner.py` wie bei den Spiel-Erfolgen (kein Freilos,
+  wer nicht antrat, bekommt nichts, Unentschieden ist kein Sieg). Eine Korrektur nimmt Sieg- bzw. Spiel-XP zurück, wo sie
+  nicht mehr stimmen. `lap_valid` kommt aus `badges.on_lap_submitted`, `event_attended` aus `services/event_rewards.py`.
+  Die Tests in `test_weekly_tasks_flow.py` erfüllen jede Startaufgabe über diese echten Wege.
+- Abnahme: `scripts/abnahme_wochen_aufgaben.py` am lokalen Abnahme-Stand. Es erfüllt „Ein Spiel spielen“ mit einem
+  bestätigten Testspiel über `notify_match_result_confirmed` und prüft Extra-XP genau einmal sowie den Rang.
 - Rücknahme: nimmt `xp.revoke` eine zählende Gutschrift zurück (Turnier-Abmeldung, zurückgenommener Check-in) und fällt
   die Aufgabe jener Woche damit unter ihr Ziel, gehen auch ihre Extra-XP zurück (`weekly_tasks.after_revoke`). Wer sie
   danach wieder erfüllt, bekommt sie erneut. So lässt sich keine Aufgabe mit Anmelden und Abmelden erfüllen.
@@ -63,7 +70,10 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   Aufgabe gerade gutgeschrieben hat (`just_awarded`): der Haken setzt sich über transform/opacity, die Extra-XP zählen
   mit `CountUp` hoch, und der Rang (Profilkopf bzw. Level auf Home) lädt nach und zählt vom alten XP-Stand hoch. Sonst
   steht der Haken ohne Bewegung da. Mit „Bewegung reduzieren“ steht alles sofort da.
-- App: kommt in einem eigenen Schritt (Folge-Issue), die Schnittstelle `GET /api/me/weekly-tasks` steht.
+- App: `mobile/src/components/WeeklyTasksCard.tsx` auf Start und im Profil (über dem Reiter Erfolge), Rechnung in
+  `mobile/src/lib/weeklyTasks.ts` wie im Web. Die erreichten Bögen blenden ein, ein frischer Abschluss setzt den Haken
+  (Deckkraft und Größe) und zählt die Extra-XP mit `CountUp` hoch; im Profil lädt danach der Rang nach. Mit „Bewegung
+  reduzieren“ steht alles still. Start zeigt in der App keinen Rang, dort steht nur die Karte.
 
 ## Rahmen-Grafiken
 
