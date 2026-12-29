@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from typing import Optional
+from contextlib import AsyncExitStack
 from datetime import datetime, timezone
 from urllib.parse import quote, urlencode
 from database import get_db
@@ -19,6 +20,7 @@ from services import event_entry, news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
+from services.event_recap import ENDED_EVENT_STATUSES
 from services import duty_roster, event_companions, event_parent, event_place_plans, event_polls, event_sites, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
@@ -43,6 +45,7 @@ REOPENING_STATUSES = {"registered", "checked_in", "waitlist"}
 EVENT_CANCELLED_DETAIL = "Das Event ist abgesagt – die Anmeldung lässt sich nicht wieder aktivieren. Zuerst die Absage zurücknehmen."
 # Absage, während eine abgelaufene Abstimmung gesperrt ist (#2627): nichts gespeichert, gleich noch einmal.
 POLL_BUSY_DETAIL = "Gerade wird das Ergebnis einer Abstimmung festgeschrieben – bitte gleich noch einmal absagen. Gespeichert ist noch nichts."
+LIVE_POLL_BUSY_DETAIL = "Gerade wird live abgestimmt – bitte gleich noch einmal speichern. Gespeichert ist noch nichts."
 
 
 async def _user_can_see(user: dict | None, visibility: str) -> bool:
@@ -1469,11 +1472,24 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     site_fields = ("locations", "planned_times", *event_sites.WATCHED)
     sites_changed = writes_sites and any(field in updates and updates[field] != existing.get(field) for field in site_fields)
     change = {"$set": updates, **({"$inc": {"site_round": 1}} if sites_changed else {})}
-    if (await db.events.update_one(where, change)).matched_count == 0 and (writes_plans or writes_sites):
-        if writes_sites and not writes_plans:
-            raise HTTPException(409, "Inzwischen wurde an den Standorten etwas abgesagt oder festgelegt – bitte neu laden. "
-                                     "Deine Änderungen sind nicht gespeichert.")
-        raise HTTPException(409, "Inzwischen wurde umgeschaltet – bitte neu laden. Deine Änderungen am Ort sind nicht gespeichert.")
+    async with AsyncExitStack() as held:
+        end_live = None
+        if updates.get("status") in ENDED_EVENT_STATUSES and existing.get("status") != updates.get("status"):
+            # Live-Abstimmung (#1670): Endet das Event (beendet, Ergebnisse veröffentlicht oder archiviert), endet sie mit -
+            # sonst bliebe sie ohne Ergebnis und ohne Abzeichen, und „Jetzt beenden“ gäbe es nicht mehr. Erst alle Sperren holen (ist eine belegt, kommt 409, und nichts ist
+            # gespeichert), beendet wird erst, wenn das Event gespeichert ist.
+            try:
+                end_live = await held.enter_async_context(event_polls.live_polls_held(db, event_id))
+            except MutationLockBusy:
+                raise HTTPException(status_code=409, detail=LIVE_POLL_BUSY_DETAIL)
+        saved = (await db.events.update_one(where, change)).matched_count > 0
+        if not saved and (writes_plans or writes_sites):
+            if writes_sites and not writes_plans:
+                raise HTTPException(409, "Inzwischen wurde an den Standorten etwas abgesagt oder festgelegt – bitte neu laden. "
+                                         "Deine Änderungen sind nicht gespeichert.")
+            raise HTTPException(409, "Inzwischen wurde umgeschaltet – bitte neu laden. Deine Änderungen am Ort sind nicht gespeichert.")
+        if saved and end_live:
+            await end_live()
     newly_cancelled = cancelling and (await db.events.update_one(
         {"id": event_id, "status": {"$ne": "cancelled"}},
         {"$set": {"status": "cancelled", "cancelled_at": updates["updated_at"], "updated_at": updates["updated_at"],

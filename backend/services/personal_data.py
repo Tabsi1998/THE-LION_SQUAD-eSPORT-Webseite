@@ -263,6 +263,9 @@ PERSONAL: dict[str, Entry] = {
                                  "gesendeten Einladung wird gleich nach dem Versand geschwärzt (enthielt den Link)"),
     # Abstimmung im Event (#2612): die eigene Stimme (gewählte Antworten) je Abstimmung - mit dem Konto gelöscht.
     "event_poll_votes": Entry(DELETED, ("event_poll_votes",)),
+    # Abstimmungen am Event (#2612): Frage, Antworten, Frist; bei einer Live-Abstimmung (#1670) kann eine Antwort eine Person nennen.
+    "event_polls": Entry(OVERWRITTEN, ("event_poll_people",), "Abstimmung des Vereins; bei einer Live-Abstimmung fällt die "
+                         "Kennung der Person aus ihrer Antwort und aus dem eingefrorenen Sieg, Antwort und Zahlen bleiben"),
     # Getränke-Strichliste (#2616): je Strich Getränk, Preis, Zeit und Weg; je Gast der Stand „bezahlt“. Wie die Anmeldung:
     # Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird beim Löschen überschrieben; aufbewahrt mit dem Event.
     "event_tally_marks": Entry(OVERWRITTEN, ("event_tally_marks",),
@@ -319,8 +322,6 @@ CLUB_CONTENT = frozenset({
     "member_benefits", "references", "seasons", "settings", "site_banners", "stations", "sticker_packs", "stickers",
     "team_invite_links", "tournament_awards", "tournament_groups", "tournament_onsite_access", "tournament_stages",
     "tournaments",
-    # Abstimmungen am Event (#2612): Frage, Antworten, Frist - die Stimmen stehen bei den Daten zur Person.
-    "event_polls",
     # Update-Notizen „Was ist neu“ (#3056): Text des Vereins, nur die Kennung, wer sie angelegt hat; „gelesen“ merkt der Browser.
     "member_updates",
     # Wochen-Aufgaben (#1669): Vorrat der Redaktion - Titel, Quelle, Ziel, Extra-XP, nur die Kennung, wer zuletzt änderte.
