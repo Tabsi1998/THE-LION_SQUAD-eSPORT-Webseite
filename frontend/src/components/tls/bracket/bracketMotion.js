@@ -102,7 +102,7 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
     const events = withDrawOrigins(diffBracket(before, matches), matches).filter((event) => !seen.current.has(event.key));
     for (const event of events) seen.current.add(event.key);
     const hidden = typeof document !== "undefined" && document.hidden;
-    const entered = events.length && !quiet && !hidden ? groupsAdvance(events, matches) : null;
+    const entered = events.length && !quiet && !hidden ? groupsAdvance(events, matches, before) : null;
     if (entered) setAdvance(entered);
     if (!events.length || quiet || hidden || events.length > MAX_EVENTS || !motionAllowed()) {
       setState((current) => (current === EMPTY ? current : EMPTY));

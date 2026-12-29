@@ -60,11 +60,46 @@ describe("Einzug aus der Gruppenphase (kind groups)", () => {
     expect(momentsFromChange(null, quarterfinals(["A"])).moments).toEqual([]);
   });
 
-  it("ein Platz, der noch auf das Los wartet (Setzmuster Auslosung), zählt nicht als Einzug", () => {
-    const before = quarterfinals();
-    const after = quarterfinals();
-    after[0].slots[0] = seat(1, "A", 1, "A1", { draw: { group: "groups", label: "Gruppenphase" } });
+  it("Setzmuster Auslosung: erst wartet der Platz aufs Los, dann lost und füllt der Server zugleich - der Einzug", () => {
+    // Wie group_knockout._perform_draw: vor dem Los steht `source.draw` am leeren Platz, beim Füllen ist es weg.
+    const before = quarterfinals(["A", "B", "C"]).map((match) => ({
+      ...match,
+      slots: match.slots.map((slot) => ({ ...slot, registration_id: null, status: "pending", source: { ...slot.source, draw: { group: "groups", label: "Gruppenphase" } } })),
+    }));
+    const { moments } = momentsFromChange(before, quarterfinals(["A", "B", "C", "D"]));
+    expect(moments).toHaveLength(1);
+    expect(moments[0]).toMatchObject({ kind: "groups", groups: ["A", "B", "C", "D"], done: true });
+    expect(groupsAdvanceText(moments[0])).toBe("Gruppenphase beendet – diese ziehen ein");
+  });
+
+  it("Freilos aus einer Gruppe (zu wenige Aktive) zählt als besetzt: mit der letzten Gruppe „Gruppenphase beendet“", () => {
+    const withBye = (matches) => matches.map((match) => ({
+      ...match,
+      slots: match.slots.map((slot) => (slot.source.group_key === "C" && slot.source.rank === 2 ? { ...slot, registration_id: null, status: "bye" } : slot)),
+    }));
+    const before = withBye(quarterfinals(["A", "B", "C"]));
+    const { moments } = momentsFromChange(before, withBye(quarterfinals(["A", "B", "C", "D"])));
+    expect(moments[0]).toMatchObject({ kind: "groups", groups: ["D"], done: true });
+    expect(groupsAdvanceText(moments[0])).toBe("Gruppenphase beendet – diese ziehen ein");
+  });
+
+  it("Platz 2 erst nach dem Gleichstand gefüllt: kein zweites „Gruppe A beendet“, sondern „rückt nach“", () => {
+    const partial = quarterfinals(["A"]);
+    partial[2].slots[1] = seat(2, "A", 2);
+    const { moments } = momentsFromChange(partial, quarterfinals(["A"]));
+    expect(moments).toHaveLength(1);
+    expect(moments[0]).toMatchObject({ kind: "groups", groups: [], late: ["A"], done: false });
+    expect(groupsAdvanceText(moments[0])).toBe("Aus Gruppe A rückt jemand nach");
+  });
+
+  it("ein Eingezogener fällt aus, der Nächste aus der Tabelle rückt nach: kein neues „beendet“", () => {
+    const before = quarterfinals(["A", "B", "C", "D"]);
+    const after = quarterfinals(["A", "B", "C", "D"]);
+    after[0].slots[0] = seat(1, "A", 1, "A3");
     const { moments } = momentsFromChange(before, after);
-    expect(moments.some((moment) => moment.kind === "groups")).toBe(false);
+    const groups = moments.filter((moment) => moment.kind === "groups");
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ groups: [], late: ["A"], done: false });
+    expect(groupsAdvanceText(groups[0])).toBe("Aus Gruppe A rückt jemand nach");
   });
 });

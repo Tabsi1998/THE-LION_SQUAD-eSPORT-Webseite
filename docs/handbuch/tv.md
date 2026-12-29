@@ -157,7 +157,11 @@ Turnier, wechselt er durch die **Wiedergabeliste**:
   Namen als Auslosung in die Spiele.
 - **Gruppenphase → K.-o.-Phase:** Ist eine Gruppe fertig, steht oben „**Gruppe A beendet – diese ziehen ein**“, und die
   Platzierten kommen nacheinander auf ihre Plätze im Baum („Sieger Gruppe A“, „Zweiter Gruppe B“). Mit der letzten
-  Gruppe heißt es „**Gruppenphase beendet – diese ziehen ein**“. Bei „Bewegung reduzieren“ stehen die Namen sofort da.
+  Gruppe heißt es „**Gruppenphase beendet – diese ziehen ein**“; ein Freilos im Baum zählt dabei als besetzt. Rückt
+  später noch jemand aus einer Gruppe nach (Gleichstand entschieden, ein Eingezogener fällt aus), steht dort „**Aus
+  Gruppe A rückt jemand nach**“. Beim Setzmuster Auslosung lost der Server erst, wenn alle Gruppen fertig sind, und
+  füllt den Baum im selben Zug – dann kommt gleich „Gruppenphase beendet …“, kein eigener Auslosungs-Moment. Bei
+  „Bewegung reduzieren“ stehen die Namen sofort da.
 - **Sofort zufällig:** Mit jedem Ergebnis landet der Weiterkommer auf seinem gezogenen Platz – kurz oben „Zufällig
   gezogen · Name → Spiel“, der Platz leuchtet auf.
 - Ist das Turnier noch nicht gestartet, zeigt der TV von selbst **Anmeldung offen** oder **Check-in**. Beim Status

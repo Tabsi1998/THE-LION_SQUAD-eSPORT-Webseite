@@ -65,6 +65,15 @@ describe("Einzug aus der Gruppenphase im Web-Baum", () => {
     expect(screen.getByTestId("bracket-groups-advance")).toHaveTextContent("Gruppenphase beendet – diese ziehen ein");
   });
 
+  it("rückt aus einer schon eingezogenen Gruppe jemand nach, heißt es nicht noch einmal „beendet“", async () => {
+    const before = bracket(["A", "B"]);
+    const after = bracket(["A", "B"]);
+    after.matches_v2[0].slots[0] = { ...after.matches_v2[0].slots[0], registration_id: "A3" };
+    const { rerender } = render(<BracketTree data={before} layout="tree" />);
+    rerender(<BracketTree data={{ ...after, registrations: [...registrations, { id: "A3", display_name: "Team A3", status: "checked_in" }] }} layout="tree" />);
+    expect(screen.getByTestId("bracket-groups-advance")).toHaveTextContent("Aus Gruppe A rückt jemand nach");
+  });
+
   it("nicht beim ersten Laden", async () => {
     render(<BracketTree data={bracket(["A", "B"])} layout="tree" />);
     expect(screen.queryByTestId("bracket-groups-advance")).toBeNull();

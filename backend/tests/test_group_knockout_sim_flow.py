@@ -2,10 +2,12 @@
 
 Wie ``test_bracket_generator_sim_unit.py`` für den Baum allein - hier der ganze Weg: Gruppen auslosen, K.-o.-Phase aus
 Gruppen anlegen (Kreuzsetzung oder Auslosung), Gruppen mit zufälligen Ergebnissen durchspielen, Gleichstände durch die
-Leitung entscheiden, unterwegs scheiden Teilnehmer aus (Austritt, Disqualifikation) - in der Gruppe wie im Baum. Jeder
-Fall hat einen festen Zufallsstart aus seiner Kennung, ein roter Lauf lässt sich also nachstellen.
+Leitung entscheiden, unterwegs scheiden Teilnehmer aus (Austritt, Disqualifikation) - zufällig aus allen offenen
+Spielen, der letzte Ausfall sicher mitten im Baum. Jeder Fall hat einen festen Zufallsstart aus seiner Kennung, ein
+roter Lauf lässt sich also nachstellen.
 
-Geprüft wird je Schritt: niemand steht doppelt in einer Runde des Baums, kein Ausgeschiedener wartet auf ein Spiel.
+Geprüft wird nach dem Anlegen und am Ende: der Graph ist gültig (``validate_competition_graph``, wie in der
+Baum-Simulation). Je Schritt: niemand steht doppelt in einer Runde des Baums, kein Ausgeschiedener wartet auf ein Spiel.
 Am Ende: jedes Spiel im Baum ist entschieden, das Finale hat genau einen Sieger, und das Best of je Runde stimmt.
 """
 import pathlib
@@ -21,6 +23,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 from services import group_knockout  # noqa: E402
+from services.competition_graph_validation import validate_competition_graph  # noqa: E402
+from services.competition_snapshot import build_structure_snapshot  # noqa: E402
 
 GROUP_TYPE = "round_robin_groups"
 KNOCKOUT_TYPE = "single_elimination"
@@ -68,6 +72,26 @@ async def _removed(flow, tournament) -> set[str]:
     rows = await flow.db.tournament_registrations.find(
         {"tournament_id": tournament["id"], "status": {"$in": list(REMOVED)}}, {"_id": 0, "id": 1}).to_list(100)
     return {row["id"] for row in rows}
+
+
+async def _assert_graph_valid(flow, tournament) -> None:
+    """Gruppen und Baum zusammen - der Verweis „Platz n aus Gruppe X“ eingeschlossen."""
+    stages = await flow.db.tournament_stages.find({"tournament_id": tournament["id"]}, {"_id": 0}).to_list(10)
+    matches = await flow.db.matches_v2.find({"tournament_id": tournament["id"]}, {"_id": 0}).to_list(500)
+    assert {stage["stage_type"] for stage in stages} >= {GROUP_TYPE, KNOCKOUT_TYPE}
+    snapshot = build_structure_snapshot(tournament["id"], stage_matches=matches, stages=stages)
+    report = validate_competition_graph(snapshot)
+    assert report["valid"], [issue for issue in report["issues"] if issue["severity"] == "error"]
+    # Der Validator sieht Gruppenquellen als Einstieg - deshalb hier selbst: jeder Verweis „Platz n aus Gruppe X“
+    # zeigt auf eine echte Gruppe und einen Platz, den sie hat, und kein Platz zieht zweimal ein.
+    sizes = {group["group_key"]: len(group.get("participant_ids") or []) for group in
+             await flow.db.tournament_groups.find({"tournament_id": tournament["id"]}, {"_id": 0}).to_list(20)}
+    seats = [(str(slot["source"]["group_key"]), int(slot["source"]["rank"]))
+             for match in matches if match.get("stage_type") == KNOCKOUT_TYPE for slot in match.get("slots") or []
+             if (slot.get("source") or {}).get("type") == "group"]
+    assert seats, "der Baum hat Plätze aus den Gruppen"
+    assert len(seats) == len(set(seats)), "ein Gruppenplatz zieht doppelt ein"
+    assert all(key in sizes and 1 <= rank <= sizes[key] for key, rank in seats), f"Verweis ins Leere: {seats}"
 
 
 def _filled(match) -> list[str]:
@@ -140,6 +164,7 @@ async def _simulate(flow, rng, count: int, group_count: int, per_group: int, see
                             json={"per_group": per_group, "bronze_match": False, "seeding": seeding,
                                   "best_of": _best_of(_rounds(group_count, per_group))})
     assert built.status_code == 200, built.text
+    await _assert_graph_valid(flow, tournament)
 
     left = dropouts
     knockout_dropouts = 0
@@ -150,7 +175,8 @@ async def _simulate(flow, rng, count: int, group_count: int, per_group: int, see
         removed = await _removed(flow, tournament)
         _check_tree(knockout, removed)
         ready = [match for match in groups + knockout if match["status"] == "ready" and len(_filled(match)) >= 2]
-        # Ein Spieler aus einem offenen Spiel fällt aus - zuerst in der Gruppe, der letzte Ausfall im Baum.
+        # Ein Spieler aus einem offenen Spiel fällt aus - die frühen zufällig (15 % je Schritt, Gruppe oder Baum),
+        # der letzte sicher im Baum.
         in_tree = left == 1 and dropouts > 1
         pool = [match for match in ready if match["stage_type"] == KNOCKOUT_TYPE] if in_tree else ready
         if left and pool and (in_tree or rng.random() < 0.15):
@@ -202,6 +228,7 @@ CASES = [
 async def test_groups_through_knockout_to_one_winner_with_dropouts(flow, rng, count, group_count, per_group,
                                                                    seeding, dropouts):
     tournament = await _simulate(flow, rng, count, group_count, per_group, seeding, dropouts)
+    await _assert_graph_valid(flow, tournament)
 
     groups = await _stage_matches(flow, tournament, GROUP_TYPE)
     assert all(match["status"] in TERMINAL for match in groups), "jedes Gruppenspiel ist entschieden"
