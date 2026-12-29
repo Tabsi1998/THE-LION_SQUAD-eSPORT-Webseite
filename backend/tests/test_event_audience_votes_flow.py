@@ -227,7 +227,8 @@ async def test_clear_winner_counts_for_the_badge_a_tie_does_not(flow, monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_ending_the_event_ends_the_running_live_poll_and_rewards_the_winner(flow, monkeypatch):
+@pytest.mark.parametrize("ended", ["completed", "results_published", "archived"])
+async def test_ending_the_event_ends_the_running_live_poll_and_rewards_the_winner(flow, monkeypatch, ended):
     from services import achievement_queue
     from services.achievement_counters import REGISTRY, Context
 
@@ -246,9 +247,9 @@ async def test_ending_the_event_ends_the_running_live_poll_and_rewards_the_winne
     for name in ("anna", "cleo"):
         assert (await vote(flow, people[name], event, running, code["Anna"])).status_code == 200
 
-    # Die Leitung setzt das Event auf „beendet“, ohne vorher „Jetzt beenden“ zu tippen.
+    # Die Leitung setzt das Event auf einen Endstand, ohne vorher „Jetzt beenden“ zu tippen.
     flow.act_as(leitung)
-    response = await flow.put(f"/api/events/{event['id']}", json={"status": "completed"})
+    response = await flow.put(f"/api/events/{event['id']}", json={"status": ended})
     assert response.status_code == 200, response.text
     stored = await flow.db.event_polls.find_one({"id": running["id"]}, {"_id": 0})
     assert stored["closed_at"] and stored["final_result"]["outcome"] == "winner"

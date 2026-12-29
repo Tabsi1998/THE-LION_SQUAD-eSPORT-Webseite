@@ -20,6 +20,7 @@ from services import event_entry, news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
+from services.event_recap import ENDED_EVENT_STATUSES
 from services import duty_roster, event_companions, event_parent, event_place_plans, event_polls, event_sites, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
@@ -1473,9 +1474,9 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     change = {"$set": updates, **({"$inc": {"site_round": 1}} if sites_changed else {})}
     async with AsyncExitStack() as held:
         end_live = None
-        if updates.get("status") in {"completed", "archived"} and existing.get("status") != updates.get("status"):
-            # Live-Abstimmung (#1670): Endet das Event, endet sie mit - sonst bliebe sie ohne Ergebnis und ohne Abzeichen,
-            # und „Jetzt beenden“ gäbe es nicht mehr. Erst alle Sperren holen (ist eine belegt, kommt 409, und nichts ist
+        if updates.get("status") in ENDED_EVENT_STATUSES and existing.get("status") != updates.get("status"):
+            # Live-Abstimmung (#1670): Endet das Event (beendet, Ergebnisse veröffentlicht oder archiviert), endet sie mit -
+            # sonst bliebe sie ohne Ergebnis und ohne Abzeichen, und „Jetzt beenden“ gäbe es nicht mehr. Erst alle Sperren holen (ist eine belegt, kommt 409, und nichts ist
             # gespeichert), beendet wird erst, wenn das Event gespeichert ist.
             try:
                 end_live = await held.enter_async_context(event_polls.live_polls_held(db, event_id))
