@@ -410,7 +410,7 @@ KINDS["link_hint"] = {
                        "Server, sammelst Erfolge und XP fürs Mitmachen und meldest dich direkt hier im Discord zu Turnieren und Events an.",
         "fields": [{"name": "So geht's", "value": "1. Knopf „Konto verknüpfen“ drücken und auf der Website anmelden.\n"
                                                   "2. Bei Discord „Autorisieren“ wählen.\n"
-                                                  "3. Fertig – deine Rolle kommt in den nächsten Minuten.", "inline": False}],
+                                                  "3. Fertig – den Rest erledigt der Bot.", "inline": False}],
         "footer": {"text": "{club}", "icon_url": "{logo}"},
     },
 }
