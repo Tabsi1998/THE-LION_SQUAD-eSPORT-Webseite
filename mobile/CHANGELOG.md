@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Platzhalter beim Laden: Statt kurz zu pulsieren läuft ein zarter Schimmer langsam über die Karten, wie im Web. Die Karte steht dabei fest, nichts springt. Mit „Bewegung reduzieren“ gibt es keinen Schimmer. (#1679)
 - Mobile: Info → Sponsoren und Event-Sponsoren: Ein Tipp auf ein Sponsor-Logo öffnet die Website des Sponsors über die zählende Weiterleitung der Website – gezählt wird nur ein Tageszähler „LionsAPP“ je Sponsor, ohne IP und ohne Kennung. So sieht der Verein, wie oft Sponsoren aus der App besucht werden. (#1955)
 - Mobile: Einlass (Vorstand): Startet die Kamera nicht, etwa weil eine andere App sie belegt, steht „Die Kamera startet nicht“ mit „Kamera neu starten“ statt einer schwarzen Fläche, und die Mitgliedsnummer lässt weiter ein. Nach Hintergrund oder Tabwechsel versucht die App es von selbst neu. Die Geräteabnahme des Einlasses (Kamerarecht, Ausfall, schnelle Codes, Rücknahme, Sperre und Abmelden) steht jetzt im Smoke-Test. (#1020)
 - Mobile: Push-Abnahme für Android 13 und neuer steht in `RELEASE_SMOKE_TEST.md` – frische Installation, Ablehnen, später Erlauben, Widerruf, Neuinstallation, Empfang im Vorder- und Hintergrund und aus der Übersicht entfernt, Abmelden und Kontowechsel, Prüfung der Push-Datei ohne Geheimnisse. Ein Test hält Paket, Firebase-Datei, Push-Erlaubnis und `expo-notifications` in `app.json` fest. Das Verhalten der App ändert sich nicht: Sie legt die Android-Kanäle schon vor der Frage nach der Erlaubnis an. Die Abnahme am Gerät mit signierter APK steht noch aus. (#1014)
