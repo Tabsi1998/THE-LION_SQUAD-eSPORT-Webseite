@@ -7,6 +7,8 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 import { LINK_DAYS_DEFAULT, LINK_DAYS_MAX, PERIODS, SOCIAL_MAX, emptySocial, linkBody, periodParams, publicLinkUrl, settingsBody, socialState, toggleHidden } from "@/lib/mediadaten";
 import { viennaDate } from "@/lib/vienna";
 
+const DAY = { day: "2-digit", month: "2-digit", year: "numeric" };
+
 // Mediadaten-Blatt (#1956): die Zahlen des Vereins auf einer Seite für Gespräche mit neuen Sponsoren. Nur Auskunft - keine
 // Pakete, keine Preise. Gespeichert wird nur die Auswahl; das Blatt rechnet bei jedem Abruf neu (docs/entwicklung/mediadaten.md).
 
@@ -75,7 +77,7 @@ function PublicLink({ params, periodLabel }) {
       <h2 className="tls-type-subtitle mb-1">Link zum Weitergeben</h2>
       <p className="tls-type-small text-white/45 mb-3">Zeigt nur das PDF, ohne Anmeldung und ohne Cookies. Die Zahlen sind beim Öffnen immer aktuell; der Link merkt sich den Zeitraum {periodLabel}. Ein neuer Link ersetzt den alten.</p>
       {state?.active && (
-        <p className="tls-type-small text-white/80 mb-3" data-testid="mediadaten-link-status">Ein Link gilt bis {viennaDate(state.expires_at)}{state.last_used_at ? `, zuletzt geöffnet am ${viennaDate(state.last_used_at)}` : ", noch nicht geöffnet"}.</p>
+        <p className="tls-type-small text-white/80 mb-3" data-testid="mediadaten-link-status">Ein Link gilt bis {viennaDate(state.expires_at, DAY)}{state.last_used_at ? `, zuletzt geöffnet am ${viennaDate(state.last_used_at, DAY)}` : ", noch nicht geöffnet"}.</p>
       )}
       {state && !state.active && <p className="tls-type-small text-white/60 mb-3" data-testid="mediadaten-link-none">Gerade gilt kein Link.</p>}
       {url && (
