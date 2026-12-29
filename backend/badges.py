@@ -602,6 +602,39 @@ async def on_match_completed(winner_user_id: str, loser_user_id: str | None,
         await evaluate_user_progress(loser_user_id, {"match", "tournament"}, occasion=occasion)
 
 
+async def match_xp_for_result(db, match: dict, registrations: list[dict]) -> None:
+    """XP für ein bestätigtes Spiel (#1669) - aufgerufen mit jeder Ergebnis-Meldung (``match_notifications``), im Turnier
+    wie in der Liga-Staffel. Was als Spiel zählt, regelt ``services.match_winner`` wie bei den Spiel-Erfolgen: kein
+    Freilos, wer nicht angetreten ist, bekommt nichts, ein Unentschieden ist kein Sieg. Je Person und Spiel einmal (der
+    Bezug ist das Spiel). Nach einer Korrektur stimmt der Stand wieder: wer den Sieg verlor oder doch nicht antrat,
+    gibt diese XP zurück."""
+    from services.match_audience import playing_ids, teams_by_id
+    from services.match_winner import is_real_match, match_winner_id, no_show_ids
+
+    match_id = str(match.get("id") or "")
+    if not match_id or not is_real_match(match):
+        return
+    absent, winner = no_show_ids(match), match_winner_id(match)
+    teams = await teams_by_id(db, registrations)
+    for reg in registrations:
+        reg_id = str(reg.get("id") or "")
+        if not reg_id:
+            continue
+        for user_id in sorted(playing_ids(reg, teams.get(reg.get("team_id") or ""))):
+            try:
+                if reg_id in absent:
+                    await xp.revoke(user_id, "match_played", match_id)
+                    await xp.revoke(user_id, "match_won", match_id)
+                    continue
+                await xp.grant(user_id, "match_played", match_id)
+                if reg_id == winner:
+                    await xp.grant(user_id, "match_won", match_id)
+                else:
+                    await xp.revoke(user_id, "match_won", match_id)
+            except Exception:  # noqa: BLE001 - XP halten kein Ergebnis auf
+                logger.debug("match xp failed", exc_info=True)
+
+
 async def on_tournament_completed(tournament_id: str, placements: list[dict]):
     if await _is_league_staffel(tournament_id):
         return  # Liga-Titel und Pokale kommen mit #1638 ff.

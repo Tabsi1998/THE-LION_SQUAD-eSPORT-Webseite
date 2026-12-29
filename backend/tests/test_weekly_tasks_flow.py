@@ -20,6 +20,8 @@ SUNDAY_LATE_UTC = datetime(2026, 12, 27, 23, 30, tzinfo=timezone.utc)
 @pytest_asyncio.fixture
 async def flow():
     instance, shutdown = make_flow()
+    # Die eindeutigen Indizes wie im Betrieb - sie machen jede Gutschrift einmalig.
+    await xp.ensure_indexes(instance.db)
     try:
         xp._daily_seen.clear()
         yield instance
@@ -184,3 +186,98 @@ async def test_abschluss_wird_einmal_gefeiert_auch_wenn_schon_die_gutschrift_ihn
     assert first["tasks"][0]["awarded"] and first["tasks"][0]["just_awarded"]
     second = (await flow.get("/api/me/weekly-tasks")).json()
     assert second["tasks"][0]["awarded"] and not second["tasks"][0]["just_awarded"]
+
+
+# ------------------------------------------------------------------ Startaufgaben über die echten Wege
+# Kein direkt eingefügtes XP-Ereignis: Spiel, Runde und Event laufen über dieselben Routen wie im Betrieb.
+
+async def _own_tasks(flow, user: dict) -> dict[str, dict]:
+    flow.act_as(user)
+    response = await flow.get("/api/me/weekly-tasks")
+    assert response.status_code == 200, response.text
+    return {task["id"]: task for task in response.json()["tasks"]}
+
+
+@pytest.mark.asyncio
+async def test_ein_spiel_spielen_zaehlt_mit_dem_bestaetigten_ergebnis(flow):
+    from achievement_play import cup, decide, open_matches, sides
+
+    staff, tournament, users, registrations = await cup(flow, 2)
+    match = (await open_matches(flow, tournament))[0]
+    winner_reg = sides(match)[0]
+    await decide(flow, staff, match, winner_reg)
+    by_reg = {reg["id"]: user for reg, user in zip(registrations, users)}
+    winner, loser = by_reg[winner_reg], next(user for reg_id, user in by_reg.items() if reg_id != winner_reg)
+    for person in (winner, loser):
+        task = (await _own_tasks(flow, person))["wt-spiel"]
+        assert task["done"] and task["awarded"] and task["awarded_xp"] >= 25, "auch wer verliert, hat gespielt"
+    won = await flow.db.xp_events.count_documents({"source": "match_won", "ref": match["id"]})
+    assert won == 1 and await flow.db.xp_events.count_documents({"user_id": winner["id"], "source": "match_won"}) == 1
+
+
+@pytest.mark.asyncio
+async def test_korrektur_verschiebt_den_sieg_und_kampflos_zaehlt_nur_fuer_wer_da_war(flow):
+    from achievement_play import cup, decide, open_matches, sides, walkover
+
+    staff, tournament, _users, _registrations = await cup(flow, 4)
+    first, second = (await open_matches(flow, tournament))[:2]
+    a, b = sides(first)
+    await decide(flow, staff, first, a)
+    flow.act_as(staff)
+    corrected = await flow.post(f"/api/matches/{first['id']}/result?force=true", json={"reason": "Stand vertauscht", "results": [
+        {"registration_id": a, "rank": 2}, {"registration_id": b, "rank": 1}]})
+    assert corrected.status_code == 200, corrected.text
+    won = [row["user_id"] async for row in flow.db.xp_events.find({"source": "match_won", "ref": first["id"]}, {"_id": 0})]
+    regs = {reg["id"]: reg async for reg in flow.db.tournament_registrations.find({}, {"_id": 0})}
+    assert won == [regs[b]["user_id"]], "nach der Korrektur trägt nur der neue Sieger die Sieg-XP"
+    played = await flow.db.xp_events.count_documents({"source": "match_played", "ref": first["id"]})
+    assert played == 2
+
+    present, absent = sides(second)
+    await walkover(flow, staff, second, absent)
+    rows = {row["user_id"]: row async for row in flow.db.xp_events.find({"ref": second["id"]}, {"_id": 0})}
+    assert regs[absent]["user_id"] not in rows, "wer nicht erschienen ist, bekommt kein Spiel"
+    assert regs[present]["user_id"] in rows
+
+
+@pytest.mark.asyncio
+async def test_eine_zeit_einreichen_zaehlt_mit_der_runde_in_fast_lap(flow):
+    from models import new_id
+
+    lead = await flow.add_staff()
+    cid, tid = new_id(), new_id()
+    await flow.db.f1_challenges.insert_one({"id": cid, "slug": f"fl-{cid[:8]}", "title": "Fast Lap", "status": "live", "visibility": "public",
+                                            "unlimited_attempts": True})
+    await flow.db.f1_tracks.insert_one({"id": tid, "challenge_id": cid, "name": "Teststrecke"})
+    driver = await flow.add_user(name="fahrerin")
+    flow.act_as(lead)
+    response = await flow.post(f"/api/f1/challenges/{cid}/times", json={"user_id": driver["id"], "track_id": tid, "time_ms": 81234})
+    assert response.status_code == 200, response.text
+    task = (await _own_tasks(flow, driver))["wt-zeit"]
+    assert task["done"] and task["awarded"]
+
+
+@pytest.mark.asyncio
+async def test_ein_event_besuchen_zaehlt_mit_dem_checkin(flow):
+    from datetime import timedelta
+
+    from models import now_utc
+
+    lead = await flow.add_user(role="tournament_admin", name="leitung")
+    flow.act_as(lead)
+    event = (await flow.post("/api/events", json={"name": "Herbst-LAN", "status": "registration_open", "visibility": "public", "has_registration": True,
+                                                  "start_date": (now_utc() + timedelta(days=3)).isoformat()})).json()
+    player = await flow.add_user(role="player", name="spielerin")
+    flow.act_as(player)
+    reg = (await flow.post(f"/api/events/{event['id']}/registrations", json={"companion_count": 0})).json()
+    assert not (await _own_tasks(flow, player))["wt-event"]["done"]
+    flow.act_as(lead)
+    response = await flow.patch(f"/api/events/{event['id']}/registrations/{reg['id']}", json={"status": "checked_in"})
+    assert response.status_code == 200, response.text
+    task = (await _own_tasks(flow, player))["wt-event"]
+    assert task["done"] and task["awarded"]
+    # Check-in zurückgenommen: die Aufgabe ist offen, ihre Extra-XP gehen mit.
+    flow.act_as(lead)
+    await flow.patch(f"/api/events/{event['id']}/registrations/{reg['id']}", json={"status": "registered"})
+    task = (await _own_tasks(flow, player))["wt-event"]
+    assert not task["done"] and not task["awarded"]
