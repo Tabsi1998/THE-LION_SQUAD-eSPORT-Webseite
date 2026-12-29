@@ -50,6 +50,10 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
   Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
   gleich mit, sonst der Abruf `GET /api/me/weekly-tasks`. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`).
+- Startvorrat (Beschluss des Obmanns, 07.12.2026): ein Spiel spielen (`match_played`), eine Zeit einreichen
+  (`lap_valid`), ein Event besuchen (`event_attended`), je einmal und je 25 XP (Mitglieder mit Vereinsbonus). Mit drei
+  Aufgaben aus drei Quellen stehen jede Woche genau diese drei an; legt die Redaktion mehr an, wird gezogen.
+- Abnahme: `scripts/abnahme_wochen_aufgaben.py` am lokalen Abnahme-Stand (Aufgabe erfüllen, Extra-XP genau einmal, Rang).
 - Rücknahme: nimmt `xp.revoke` eine zählende Gutschrift zurück (Turnier-Abmeldung, zurückgenommener Check-in) und fällt
   die Aufgabe jener Woche damit unter ihr Ziel, gehen auch ihre Extra-XP zurück (`weekly_tasks.after_revoke`). Wer sie
   danach wieder erfüllt, bekommt sie erneut. So lässt sich keine Aufgabe mit Anmelden und Abmelden erfüllen.

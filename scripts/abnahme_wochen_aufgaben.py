@@ -16,6 +16,11 @@ Aufruf im Backend-Ordner, mit der Umgebung des Abnahme-Backends (DB_NAME, MONGO_
     python ../scripts/abnahme_wochen_aufgaben.py --web http://127.0.0.1:23000 --api http://127.0.0.1:28001 \\
         --bilder ../.local-testing/abnahme/wochen-aufgaben
 
+Das Backend-Bild ist schreibgeschützt; dann in einem Hilfs-Container im Netz des Abnahme-Backends, mit dessen Umgebung
+und dem Repo als Laufwerk (``docker run --network container:lsw-abnahme-backend --env-file … -v <repo>:/src:ro
+-v <repo>/.local-testing:/src/.local-testing -w /src/backend --entrypoint python lsw-abnahme-backend
+../scripts/abnahme_wochen_aufgaben.py --api http://127.0.0.1:8001``).
+
 Ohne ``--bilder`` nur die Prüfungen. Bilder brauchen Playwright für Python (``pip install playwright``,
 ``playwright install chromium``). Schreibt den Zugang nach ``.local-testing/abnahme/state-wochen.json`` (nicht im Repo).
 """
@@ -65,13 +70,18 @@ async def prepare_account(db, password: str) -> dict:
     doc = {
         "id": USER_ID, "email": EMAIL, "username": "wochen-abnahme", "display_name": "Wochen Abnahme", "role": "player",
         "is_active": True, "email_verified": True, "privacy_policy_version": "2026-08-26", "terms_version": "2026-08-26",
-        "accepted_privacy": True, "accepted_terms": True, "consent_required": False, "consent_updated_at": stamp,
+        "accepted_privacy": True, "accepted_terms": True,
+        # Öffentlich, sonst zeigt das eigene Profil statt der Reiter nur den Hinweis „Dein Profil ist privat“.
+        "privacy_public_profile": True, "consent_required": False, "consent_updated_at": stamp,
         "created_at": stamp, "updated_at": stamp, **password_fields(password),
     }
     await db.users.update_one({"email": EMAIL}, {"$set": doc}, upsert=True)
     # Wiederholbar: das Testkonto beginnt jedes Mal ohne XP (nur dieses Konto, nur in der Abnahme-Datenbank).
     await db.xp_events.delete_many({"user_id": USER_ID})
     await db.user_xp.delete_many({"user_id": USER_ID})
+    # Die Erstberechnung (xp.rebuild) gleich als erledigt anlegen - sonst läuft sie nach der Anmeldung nebenher und
+    # setzt den Stand auf die Historie (0) zurück, während die Gutschriften der Abnahme schon dastehen.
+    await db.user_xp.insert_one({"user_id": USER_ID, "total": 0, "prestige": 0, "level": 1, "baseline_at": stamp, "updated_at": stamp})
     return doc
 
 
