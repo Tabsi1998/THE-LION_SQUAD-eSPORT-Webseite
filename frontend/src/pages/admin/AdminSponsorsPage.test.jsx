@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 
 const apiMock = { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() };
 const toastMock = { success: vi.fn(), error: vi.fn() };
-vi.mock("@/lib/api", () => ({ api: apiMock, formatApiError: (detail) => detail || "Fehler", resolveMediaUrl: (value) => value || "" }));
+vi.mock("@/lib/api", () => ({ API: "/api", api: apiMock, formatApiError: (detail) => detail || "Fehler", resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/components/tls/AdminLayout", () => ({ AdminLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/components/tls/ImageUpload", () => ({ ImageUpload: () => <div data-testid="image-upload" /> }));
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
@@ -240,4 +240,24 @@ test("Im Stream zeigen: Haken mit Hinweis, „Vorgabe der Stufe“ lässt ihn st
   expect(screen.getByTestId("sponsor-show-stream")).toBeChecked();
   fireEvent.click(screen.getByTestId("sponsor-save"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/sponsors/s7", expect.objectContaining({ show_on_stream: true, show_on_tv: true })));
+});
+
+// QR-Codes (#1955): eine aktive Karte mit Website zeigt den fertigen Link mit Quelle „qr“; archivierte und solche ohne
+// Website nicht - die Weiterleitung antwortet für sie mit 404, ein gedruckter Code liefe ins Leere.
+test("QR-Link nur bei aktiven Sponsoren mit Website", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/admin/dolibarr/sponsors") return { data: SOURCE_OFF };
+    if (url === "/sponsors/admin") return { data: [
+      { id: "q1", name: "Probe Bäckerei", tier: "gold", link: "https://probe-baeckerei.example", is_active: true, effective_status: "active" },
+      { id: "q2", name: "Alt GmbH", tier: "bronze", link: "https://alt.example", is_active: false, effective_status: "archived" },
+      { id: "q3", name: "Ohne Website", tier: "bronze", is_active: true, effective_status: "active" },
+    ] };
+    return { data: [] };
+  });
+  render(<MemoryRouter><AdminSponsorsPage /></MemoryRouter>);
+  const qr = await screen.findByTestId("sponsor-qr-link-q1");
+  expect(qr).toHaveTextContent("Link für QR-Codes");
+  expect(qr.textContent).toMatch(/^.*https?:\/\/\S+\/sponsors\/q1\/besuch\?quelle=qr$/);
+  expect(screen.queryByTestId("sponsor-qr-link-q2")).toBeNull();
+  expect(screen.queryByTestId("sponsor-qr-link-q3")).toBeNull();
 });

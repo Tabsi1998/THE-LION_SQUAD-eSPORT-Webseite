@@ -160,6 +160,7 @@ function LinkedAccountCard({ account }) {
   if (!account?.profile_url) return null;
   const level = account.achievement_level?.level || 1;
   const progress = account.achievement_level?.progress || 0;
+  const prestige = account.achievement_level?.prestige || 0;
   return (
     <div>
       <div className="tls-type-label text-quiet">Plattformkonto</div>
@@ -168,7 +169,7 @@ function LinkedAccountCard({ account }) {
         className={`tls-card mt-2 group block border ${accountLevelFrameClass(level)} bg-[#08151A] rounded-sm p-3`}
       >
         <div className="flex items-center gap-3">
-          <LevelAvatarFrame level={level} compact className="shrink-0">
+          <LevelAvatarFrame level={level} prestige={prestige} size="list" className="shrink-0">
             {account.avatar_url ? (
               <SizedImage src={account.avatar_url} size={72} alt="" className="w-full h-full" />
             ) : (

@@ -36,6 +36,8 @@ from services.achievement_progress import (  # noqa: F401 - umgezogen (#1420), h
     compute_profile_completeness,
 )
 from services import xp
+# Wochen-Aufgaben (#1669): der Import meldet die Prüfung nach jeder Gutschrift bei ``xp`` an.
+from services import weekly_tasks
 # Das Band der Wappen (#2741) steht seit #2743 in einem Blatt-Modul - das Teilen-Bild braucht dieselbe Zahl.
 from services.achievement_band import BAND_YEAR_GROUPS, band_year, season_year  # noqa: F401 - hier weiter erreichbar
 
@@ -123,6 +125,7 @@ async def seed_badges():
     await db.achievements.create_index([("group_code", 1), ("level", 1)])
     await db.achievements.create_index([("group_code", 1), ("rank", 1)])
     await xp.ensure_indexes(db)
+    await weekly_tasks.ensure_indexes(db)
     # Erfolge II (#611): Vergaben mit Material versehen und die Abbildung alt → neu anwenden.
     try:
         from services.achievement_migration import run_all

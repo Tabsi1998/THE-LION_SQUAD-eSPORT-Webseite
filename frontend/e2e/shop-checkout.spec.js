@@ -231,3 +231,21 @@ test("Kasse: ohne Vorschau mit Gamertag wird nicht bestellt", async ({ page }) =
   await expect(page.getByTestId("shop-order")).toBeVisible();
   expect(state.orders).toHaveLength(1);
 });
+
+// Eine linke Kante (#1309): Kasse und Bestellung beginnen an der Kante des Logos, nicht mittig eingerückt.
+for (const width of [768, 1440, 2560]) {
+  test(`Kasse und Bestellung an der Kante des Logos (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const state = { quotes: [], orders: [], lookups: [], keys: new Set(), last: summary({}) };
+    await mockServer(page, state);
+    for (const [path, id] of [["/shop/kasse", "checkout-cart"], ["/shop/bestellung/o-1", "order-total"]]) {
+      await page.goto(path);
+      await expect(page.getByTestId(id)).toBeVisible();
+      const brand = page.getByTestId("site-header-brand");
+      await expect(brand).toBeVisible();
+      const logo = (await brand.boundingBox()).x;
+      const title = (await page.locator("#main-content h1").first().boundingBox()).x;
+      expect(Math.abs(title - logo), `${path}: Logo bei ${logo} px, Titel bei ${title} px`).toBeLessThanOrEqual(1);
+    }
+  });
+}
