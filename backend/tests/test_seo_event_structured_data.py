@@ -152,3 +152,62 @@ def test_cancelled_or_invite_only_tournament_offers_no_registration(monkeypatch)
     invite, _ = _node(monkeypatch, "/tournaments/cup", "SportsEvent",
                       tournaments=_tournament(status="registration_open", is_invite_only=True))
     assert "offers" not in invite
+
+
+def _challenge(**extra) -> dict:
+    return {"slug": "monza", "title": "Monza Hotlap", "status": "active", "visibility": "public",
+            "start_date": "2026-05-23T16:00:00+00:00", **extra}
+
+
+def test_fastlap_uses_vienna_time_status_and_drops_empty_fields(monkeypatch):
+    node, _ = _node(monkeypatch, "/fastlap/monza", "SportsEvent", f1_challenges=_challenge())
+    assert node["startDate"] == "2026-05-23T18:00:00+02:00"
+    assert node["eventStatus"] == "https://schema.org/EventScheduled"
+    assert node["eventAttendanceMode"] == "https://schema.org/OnlineEventAttendanceMode"
+    assert "endDate" not in node
+
+    cancelled, _ = _node(monkeypatch, "/fastlap/monza", "SportsEvent", f1_challenges=_challenge(status="cancelled"))
+    assert cancelled["eventStatus"] == "https://schema.org/EventCancelled"
+
+
+def test_private_fastlap_gets_no_structured_data(monkeypatch):
+    node, _ = _node(monkeypatch, "/fastlap/monza", "SportsEvent", f1_challenges=_challenge(visibility="members"))
+    assert node is None
+
+
+def _og(html: str, prop: str) -> str | None:
+    import re
+
+    match = re.search(rf'<meta property="og:image:{prop}" content="([^"]+)"', html)
+    return match.group(1) if match else None
+
+
+def test_share_preview_names_image_size_only_for_own_images(monkeypatch, tmp_path):
+    from PIL import Image
+
+    import storage
+
+    monkeypatch.setattr(storage, "PUBLIC_UPLOAD_DIR", tmp_path)
+    Image.new("RGB", (1600, 900)).save(tmp_path / "banner.png")
+    base = {"title": "LAN", "description": "x", "url": "https://lionsquad.at/events/lan",
+            "canonical": "https://lionsquad.at/events/lan", "site_name": "THE LION SQUAD"}
+
+    own = seo_render_routes.render_preview_html({**base, "image": "https://lionsquad.at/api/static/uploads/banner.png"})
+    assert (_og(own, "width"), _og(own, "height")) == ("1600", "900")
+
+    default = seo_render_routes.render_preview_html({**base, "image": "https://lionsquad.at/assets/brand/og-default.png"})
+    assert (_og(default, "width"), _og(default, "height")) == ("1200", "630")
+
+    for image in ("https://cdn.example.org/api/static/uploads/banner.png",
+                  "https://lionsquad.at/api/static/uploads/fehlt.png",
+                  "https://lionsquad.at/api/static/uploads/../secret.png"):
+        html = seo_render_routes.render_preview_html({**base, "image": image})
+        assert _og(html, "width") is None and _og(html, "height") is None
+
+
+def test_default_share_image_size_matches_file():
+    from PIL import Image
+
+    path = Path(__file__).resolve().parents[2] / "frontend" / "public" / "assets" / "brand" / "og-default.png"
+    with Image.open(path) as image:
+        assert image.size == seo_render_routes.DEFAULT_SHARE_IMAGE_SIZE

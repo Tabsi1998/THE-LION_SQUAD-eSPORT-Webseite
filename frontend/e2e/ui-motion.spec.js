@@ -254,6 +254,9 @@ test.describe("Oberfläche, Welle 1: Kopfleiste, Menü, Seitenwechsel, Social-Lo
     await page.getByTestId("global-search-open").click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    // Erst steht der Platzhalter, dann tauscht der nachgeladene Dialog ihn aus. Mitten im Tausch hat das Fenster kein
+    // Maß - darum erst messen, wenn das echte Suchfeld da ist.
+    await expect(page.getByTestId("global-search-input")).toBeVisible();
     const box = await dialog.boundingBox();
     expect(Math.round(box.width)).toBe(1440);
     expect(Math.round(box.height)).toBe(900);

@@ -31,6 +31,7 @@ import { ProfileView, type PublicProfilePayload } from "./PublicProfileScreen";
 import { profileStyles, WEB_BASE_URL, type ModerationStanding } from "./profile/parts";
 import { ProfileReferences } from "./profile/ProfileReferences";
 import { LeagueSanctionsList } from "../../components/league/LeagueSanctionsList";
+import { WeeklyTasksCard } from "../../components/WeeklyTasksCard";
 import { useMemberPlacements } from "../../lib/memberPlacements";
 import { requestMoment } from "../../lib/leagueMoments";
 
@@ -274,6 +275,10 @@ function OwnProfile() {
   const ownAchievements = (
     <>
       {message ? <Muted style={message.includes("konnten") ? profileStyles.error : profileStyles.success}>{message}</Muted> : null}
+      {/* Wochen-Aufgaben (#1669): ein frischer Abschluss lädt Level und Rang nach - die Extra-XP stehen gleich im Kopf. */}
+      <WeeklyTasksCard onAwarded={() => {
+        api.get<AchievementsMe>("/achievements/me").then(({ data }) => { if (data) setAchievements(data); }).catch(() => {});
+      }} />
       {/* Erfolge (E13, #623): derselbe Reiter wie im Web - Level, Prestige, „Als Nächstes“, Angeheftete, Vitrinen, Filter. */}
       <AchievementsTab
         data={achievements}

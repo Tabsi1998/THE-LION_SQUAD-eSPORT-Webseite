@@ -20,6 +20,9 @@ async def flow():
     try:
         await badges.seed_badges()
         xp._daily_seen.clear()
+        # Die Wochen-Aufgaben ruhen (#1669): diese Tests rechnen einzelne Gutschriften nach, eine erste Gutschrift der Woche
+        # brächte sonst Extra-XP dazu. Die Aufgaben selbst prüft test_weekly_tasks_flow.py.
+        await instance.db.weekly_tasks.insert_one({"id": "ruht", "title": "Ruht", "source": "match_played", "target": 1, "bonus": 25, "active": False})
         yield instance
     finally:
         await shutdown()

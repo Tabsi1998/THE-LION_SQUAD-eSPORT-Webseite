@@ -8,6 +8,10 @@ oder Unit). Die Messwerte veralten, wenn Tests wachsen: läuft ein Teil deutlich
 denselben Plan aus derselben Sammlung, so läuft jede Datei in genau einem Teil; ``scripts/check-test-shards.py``
 prüft das nach dem Lauf anhand der Berichte, die hier geschrieben werden (``TEST_SHARD_REPORT``).
 
+Die Abläufe auf echtem MongoDB (``FLOW_MONGO_URL``) haben eigene Messwerte (``shard-durations-mongo.json``): Dort kostet
+jeder Test einen festen Aufschlag für Datenbank und Indizes, die Dauern von mongomock passen nicht. Mit ihnen landeten
+Dateien mit vielen kurzen Tests in einem Teil, der über das Zeitlimit lief (#3257).
+
 Ohne ``TEST_SHARD`` ändert sich nichts: lokal läuft wie bisher die ganze Suite.
 """
 
@@ -22,6 +26,15 @@ from pathlib import Path
 import pytest
 
 DURATIONS_FILE = Path(__file__).with_name("shard-durations.json")
+MONGO_DURATIONS_FILE = Path(__file__).with_name("shard-durations-mongo.json")
+
+
+def durations_file(env=None) -> Path:
+    """Die Messwerte zum Lauf: auf echtem MongoDB (``FLOW_MONGO_URL`` gesetzt) die eigenen, sonst die von mongomock."""
+    env = os.environ if env is None else env
+    if str(env.get("FLOW_MONGO_URL") or "").strip() and MONGO_DURATIONS_FILE.is_file():
+        return MONGO_DURATIONS_FILE
+    return DURATIONS_FILE
 
 
 def parse_shard(value: str) -> tuple[int, int]:
@@ -90,10 +103,9 @@ class ShardPlugin:
         counts: dict[str, int] = {}
         for item in items:
             counts[name(item)] = counts.get(name(item), 0) + 1
+        source = durations_file()
         durations = (
-            json.loads(DURATIONS_FILE.read_text(encoding="utf-8"))
-            if DURATIONS_FILE.is_file()
-            else {}
+            json.loads(source.read_text(encoding="utf-8")) if source.is_file() else {}
         )
         mine = set(plan(counts, self.total, durations)[self.current - 1])
 
