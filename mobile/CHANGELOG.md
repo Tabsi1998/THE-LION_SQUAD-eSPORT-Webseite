@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Einlass (Vorstand): Startet die Kamera nicht, etwa weil eine andere App sie belegt, steht „Die Kamera startet nicht“ mit „Kamera neu starten“ statt einer schwarzen Fläche, und die Mitgliedsnummer lässt weiter ein. Nach Hintergrund oder Tabwechsel versucht die App es von selbst neu. Die Geräteabnahme des Einlasses (Kamerarecht, Ausfall, schnelle Codes, Rücknahme, Sperre und Abmelden) steht jetzt im Smoke-Test. (#1020)
 - Mobile: Push-Abnahme für Android 13 und neuer steht in `RELEASE_SMOKE_TEST.md` – frische Installation, Ablehnen, später Erlauben, Widerruf, Neuinstallation, Empfang im Vorder- und Hintergrund und aus der Übersicht entfernt, Abmelden und Kontowechsel, Prüfung der Push-Datei ohne Geheimnisse. Ein Test hält Paket, Firebase-Datei, Push-Erlaubnis und `expo-notifications` in `app.json` fest. Das Verhalten der App ändert sich nicht: Sie legt die Android-Kanäle schon vor der Frage nach der Erlaubnis an. Die Abnahme am Gerät mit signierter APK steht noch aus. (#1014)
 - Mobile: Turnierseite vor Ort: „Jetzt / Als Nächstes“ je Station mit Spielzeit-Uhr, dazu oben deine eigene Zeile („Du bist als Nächstes an Station 2 · ca. 18:40“, „Du bist dran“). Wirst du aufgerufen, hebt sich die Zeile einmal leicht an und das Handy gibt einen leichten Stoß. Online-Turniere zeigen nichts. Wie im Web. (#1637)
 - Mobile: Turnierleitung: Aufrufen und Starten an einer Station bestätigt das Handy mit einem leichten Stoß. (#1637)
