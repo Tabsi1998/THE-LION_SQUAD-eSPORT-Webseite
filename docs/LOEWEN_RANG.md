@@ -43,6 +43,45 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   Überstand frei (Liste 7, Podest 5 Punkte). Das Schild wächst mit großer Schrift höchstens 1,3-fach und wird sonst
   kleiner statt breiter als die Fläche.
 
+## Wochen-Aufgaben (#1669)
+
+- Backend: `backend/services/weekly_tasks.py`. Vorrat in `weekly_tasks`, die Ziehung je Wiener Kalenderwoche in
+  `weekly_task_weeks` (eine Abschrift der drei Aufgaben, fest für die Woche, je Quelle höchstens eine). Der Fortschritt
+  zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
+  Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
+  (über `xp.on_grant`, ohne Import-Kreis) gleich mit und zieht die Woche, falls das noch niemand tat - die Extra-XP
+  kommen also auch ohne Blick auf Home oder Profil. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`); ihr
+  Abruf liest die Woche nur (`selection(create=False)`) und zieht sie nicht. `TASK_SOURCES` enthält nur Quellen mit
+  echtem `xp.grant`-Aufrufer (`personal_best`, `vote`, `helper_hour` fehlen bewusst) - `test_jede_quelle_einer_aufgabe_hat_eine_echte_gutschrift`
+  hält das fest. Web und App laden die Aufgaben mit der Seite nach (`useApiInvalidation`, `reloadKey` auf App-Start).
+- Startvorrat (Beschluss des Obmanns, 07.12.2026): ein Spiel spielen (`match_played`), eine Zeit einreichen
+  (`lap_valid`), ein Event besuchen (`event_attended`), je einmal und je 25 XP (Mitglieder mit Vereinsbonus). Mit drei
+  Aufgaben aus drei Quellen stehen jede Woche genau diese drei an; legt die Redaktion mehr an, wird gezogen.
+- Woher die Quellen kommen: `match_played`/`match_won` schreibt `services/match_xp.py` mit jeder Ergebnis-Meldung
+  (`match_notifications.notify_match_result_confirmed`: bestätigt, Leitung, kampflos, Dispute, Korrektur), im Turnier wie
+  in der Liga-Staffel. Was als Spiel zählt, regelt `services/match_winner.py` wie bei den Spiel-Erfolgen (kein Freilos,
+  wer nicht antrat, bekommt nichts, Unentschieden ist kein Sieg). Eine Korrektur nimmt Sieg- bzw. Spiel-XP zurück, wo sie
+  nicht mehr stimmen. Gilt ein Ergebnis gar nicht mehr („Rückgängig“ in `result_hold._revert_published`, ein Folgespiel,
+  das eine Korrektur zurücksetzt), nimmt `match_xp.revoke_match_xp` alle Spiel- und Sieg-XP dieses Spiels zurück. Die
+  Personen eines Spiels laufen nebeneinander (`MATCH_XP_PARALLEL`), damit große Lobbys die Meldung nicht aufhalten.
+  `lap_valid` kommt aus `badges.on_lap_submitted`, `event_attended` aus `services/event_rewards.py`.
+  Die Tests in `test_weekly_tasks_flow.py` erfüllen jede Startaufgabe über diese echten Wege.
+- Abnahme: `scripts/abnahme_wochen_aufgaben.py` am lokalen Abnahme-Stand. Es erfüllt „Ein Spiel spielen“ mit einem
+  bestätigten Testspiel über `notify_match_result_confirmed` und prüft Extra-XP genau einmal sowie den Rang.
+- Rücknahme: nimmt `xp.revoke` eine zählende Gutschrift zurück (Turnier-Abmeldung, zurückgenommener Check-in) und fällt
+  die Aufgabe jener Woche damit unter ihr Ziel, gehen auch ihre Extra-XP zurück (`weekly_tasks.after_revoke`). Wer sie
+  danach wieder erfüllt, bekommt sie erneut. So lässt sich keine Aufgabe mit Anmelden und Abmelden erfüllen.
+- Web: `frontend/src/components/tls/WeeklyTasks.jsx` (Home und Profil, Reiter Erfolge), Rechnung in
+  `frontend/src/lib/weeklyTasks.js`, Verwaltung im Reiter „Wochen-Aufgaben“ unter `/admin/achievements?tab=weekly`.
+  Der Ring füllt sich Bogen für Bogen nur über die Deckkraft. Der Abschluss-Moment spielt nur, wenn der Abruf die
+  Aufgabe gerade gutgeschrieben hat (`just_awarded`): der Haken setzt sich über transform/opacity, die Extra-XP zählen
+  mit `CountUp` hoch, und der Rang (Profilkopf bzw. Level auf Home) lädt nach und zählt vom alten XP-Stand hoch. Sonst
+  steht der Haken ohne Bewegung da. Mit „Bewegung reduzieren“ steht alles sofort da.
+- App: `mobile/src/components/WeeklyTasksCard.tsx` auf Start und im Profil (über dem Reiter Erfolge), Rechnung in
+  `mobile/src/lib/weeklyTasks.ts` wie im Web. Die erreichten Bögen blenden ein, ein frischer Abschluss setzt den Haken
+  (Deckkraft und Größe) und zählt die Extra-XP mit `CountUp` hoch; im Profil lädt danach der Rang nach. Mit „Bewegung
+  reduzieren“ steht alles still. Start zeigt in der App keinen Rang, dort steht nur die Karte.
+
 ## Rahmen-Grafiken
 
 Herkunft: Die 12 Rahmen hat der Verein THE LION SQUAD für sich erzeugt (KI-Bildwerkzeug nach eigenen Vorgaben, Farben

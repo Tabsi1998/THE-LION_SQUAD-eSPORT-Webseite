@@ -126,6 +126,14 @@ test("Dienstplan „Wer ist gerade wo“ (#2635): nur mit dem Schlüssel des Eve
   expect(fieldsForView("duty").map((field) => field.key)).toContain("contrast");
 });
 
+test("Live-Abstimmung (#1670): nur mit dem Schlüssel des Events - und zurückgelesen", () => {
+  const meta = TV_VIEWS.find((entry) => entry.key === "vote");
+  expect(meta).toMatchObject({ needsKey: true, keyFor: "event", target: "Event", suffix: "/abstimmung" });
+  const link = buildTvLink({ origin: "https://club.example", view: "vote", targetId: "e1", displayKey: "event-1" });
+  expect(link).toBe("https://club.example/display/event/e1/abstimmung?key=event-1");
+  expect(parseTvPath(new URL(link).pathname)).toEqual({ view: "vote", targetId: "e1", stationId: "" });
+});
+
 test("Stations-Ansicht (#1120): ein Link je Station, mit dem Schlüssel des Turniers - und zurückgelesen", () => {
   const link = buildTvLink({ origin: "https://club.example", view: "station", targetId: "t-1", stationId: "st_3", displayKey: "geheim", overrides: { contrast: true } });
   expect(link).toBe("https://club.example/display/bracket/t-1/station/st_3?key=geheim&contrast=1");

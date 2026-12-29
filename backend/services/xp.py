@@ -54,10 +54,30 @@ SOURCES: dict[str, tuple[int, int | None]] = {
     "vote": (20, None),
     "achievement": (0, None),
     "correction": (0, None),
+    # Wochen-Aufgaben (#1669): der Betrag steht an der Aufgabe, services/weekly_tasks.py gibt ihn mit.
+    "weekly_task": (0, None),
 }
 ACHIEVEMENT_FACTOR = 10
 LOGIN_STREAK_STEP = 5
 LOGIN_STREAK_MAX = 50
+
+
+# Wer nach einer Gutschrift oder Rücknahme etwas prüfen will (die Wochen-Aufgaben, #1669), meldet sich hier an - so muss
+# dieses Modul niemanden importieren, und es entsteht kein Import-Kreis. Ein Fehler dort fängt der Listener selbst ab.
+GRANT_LISTENERS: list = []
+REVOKE_LISTENERS: list = []
+
+
+def on_grant(listener) -> None:
+    """``listener(user_id, source)`` läuft nach jeder Gutschrift."""
+    if listener not in GRANT_LISTENERS:
+        GRANT_LISTENERS.append(listener)
+
+
+def on_revoke(listener) -> None:
+    """``listener(user_id, source, day)`` läuft nach jeder Rücknahme - ``day`` ist der Wiener Tag der Gutschrift."""
+    if listener not in REVOKE_LISTENERS:
+        REVOKE_LISTENERS.append(listener)
 
 
 def today_key(now: datetime | None = None) -> str:
@@ -68,6 +88,8 @@ async def ensure_indexes(db) -> None:
     await db.xp_events.create_index([("user_id", 1), ("source", 1), ("ref", 1)], unique=True)
     await db.xp_events.create_index([("user_id", 1), ("at", -1)])
     await db.xp_events.create_index([("user_id", 1), ("source", 1), ("day", 1)])
+    # Rücknahme eines Spiels für alle Beteiligten (#1669, ``match_xp.revoke_match_xp``): nach Bezug, ohne Person.
+    await db.xp_events.create_index([("ref", 1), ("source", 1)])
     await db.user_xp.create_index([("total", -1)])
 
 
@@ -121,6 +143,9 @@ async def grant(user_id: str, source: str, ref: str, *, amount: int | None = Non
             await request_evaluation([user_id], "level_up", sources={"xp"})
         except Exception:  # noqa: BLE001
             logger.debug("[xp] queue after level-up failed", exc_info=True)
+    # Wochen-Aufgaben (#1669): zählt diese Quelle für eine Aufgabe der Woche, gleich die Extra-XP prüfen.
+    for listener in list(GRANT_LISTENERS):
+        await listener(user_id, source)
     return result
 
 
@@ -147,6 +172,9 @@ async def revoke(user_id: str, source: str, ref: str) -> dict | None:
         await db.user_xp.update_one({"user_id": user_id, "total": {"$lt": 0}}, {"$set": {"total": 0}})
         total_after = 0
     await db.user_xp.update_one({"user_id": user_id}, {"$set": {"level": levels.level_for_xp(total_after, prestige_stars), "updated_at": now_utc().isoformat()}})
+    # Wochen-Aufgaben (#1669): fällt eine Aufgabe dadurch unter ihr Ziel, gehen auch ihre Extra-XP zurück.
+    for listener in list(REVOKE_LISTENERS):
+        await listener(user_id, source, event.get("day"))
     return {"removed": gained, "total": total_after}
 
 
