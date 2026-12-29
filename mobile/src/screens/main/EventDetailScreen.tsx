@@ -31,6 +31,7 @@ import { EventParticipants } from "../../components/EventParticipants";
 import { EventStaffList } from "../../components/EventStaffList";
 import type { ContentTarget } from "../../lib/contentLinks";
 import { openLink } from "../../lib/openLink";
+import { sponsorHref } from "../../lib/sponsors";
 import { companionChangeHint, eventBasisLabel, eventOfferSummary, formatCents, ownEventPriceLine, quoteTotal } from "../../lib/eventPrice";
 import { eventDayItems, scheduleLine } from "../../lib/eventDays";
 import { eventIsOver } from "../../lib/afterEnd";
@@ -919,11 +920,9 @@ function openMap(query?: string | null) {
   Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`).catch(() => {});
 }
 
-function openSponsor(sponsor: { url?: string | null; link?: string | null }) {
-  const raw = String(sponsor.url || sponsor.link || "").trim();
-  if (!raw) return;
-  const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  openLink(url);
+function openSponsor(sponsor: { id?: string | null; url?: string | null; link?: string | null }) {
+  const url = sponsorHref(sponsor);
+  if (url) openLink(url);
 }
 
 const styles = StyleSheet.create({
