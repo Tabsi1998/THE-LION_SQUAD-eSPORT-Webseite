@@ -52,3 +52,14 @@ def frame_of(doc: dict | None) -> dict:
     """Level und Prestige aus einem ``user_xp``-Eintrag - gerechnet wie ``levels.level_view``."""
     view = levels.level_view((doc or {}).get("total", 0), (doc or {}).get("prestige", 0))
     return {"level": view["level"], "prestige": view["prestige"]}
+
+
+async def prestige_map(db, user_ids) -> dict[str, int]:
+    """Kennung → Prestige (1 … 5) für Namen in Chat und Listen (#2755). Wer kein Prestige hat, fehlt - eine Abfrage."""
+    ids = sorted({uid for uid in (user_ids or []) if uid})
+    if not ids:
+        return {}
+    out = {}
+    async for row in db.user_xp.find({"user_id": {"$in": ids}, "prestige": {"$gt": 0}}, {"_id": 0, "user_id": 1, "prestige": 1}):
+        out[row["user_id"]] = max(0, min(int(row.get("prestige") or 0), levels.MAX_PRESTIGE))
+    return out

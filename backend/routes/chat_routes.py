@@ -302,7 +302,8 @@ async def _tournament_preview_authors(db, me: dict, tournament_items: list[dict]
         if not author_id:
             continue
         tid = item["target_id"]
-        shown = await shown_authors(db, f"tournament:{tid}", [author_id], me, lead=await leads_tournament(me, tid))
+        shown = await shown_authors(db, f"tournament:{tid}", [author_id], me, lead=await leads_tournament(me, tid),
+                                   with_prestige=False)
         if author_id in shown:
             out[(tid, author_id)] = shown[author_id]
     return out
