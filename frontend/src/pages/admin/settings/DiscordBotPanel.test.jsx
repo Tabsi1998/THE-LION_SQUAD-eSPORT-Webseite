@@ -80,3 +80,16 @@ test("Löwenrang als Rolle (#2233): Vorschau der zwölf Rollen, Hinweis ohne Rol
   await user.click(screen.getByTestId("discord-rank-roles-enabled"));
   await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/settings/discord", { rank_roles: true }));
 });
+
+test("zeigt verknüpfte Konten und wann zuletzt eins dazukam (#2240)", async () => {
+  apiMock.get.mockResolvedValue({ data: botState({ linked_count: 3, last_linked_at: null }) });
+  const view = render(<DiscordBotPanel canSystem />);
+  expect(await screen.findByTestId("discord-bot-last-linked")).toHaveTextContent("zuletzt verknüpft: noch nie");
+  expect(screen.getByText("3 verknüpfte Konten")).toBeInTheDocument();
+  view.unmount();
+  apiMock.get.mockResolvedValue({ data: botState({ linked_count: 3, last_linked_at: "2026-12-20T18:30:00+00:00" }) });
+  render(<DiscordBotPanel canSystem />);
+  const last = await screen.findByTestId("discord-bot-last-linked");
+  expect(last).not.toHaveTextContent("noch nie");
+  expect(last).toHaveTextContent("19:30");
+});
