@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupsAdvanceText, momentsFromChange } from "./tvMoments";
+import { groupsAdvanceText } from "./groupsAdvance";
+import { momentsFromChange } from "./tvMoments";
 
 // Gruppenphase → K.-o.-Phase am TV (#1778): Füllt der Server die Plätze „Sieger Gruppe A“ im Baum, ist das keine
 // Auslosung, sondern der Moment „Gruppe A beendet – diese ziehen ein“; sind alle Gruppenplätze besetzt,

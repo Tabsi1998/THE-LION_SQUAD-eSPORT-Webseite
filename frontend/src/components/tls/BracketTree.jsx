@@ -14,6 +14,7 @@ import { motionTransition } from "@/lib/motion";
 import { stageLines } from "@/lib/bracketLines";
 import { TV_LINE, TV_STAGE_UNIT_PX, treeBlockUnits, treeBox, treeScale } from "@/lib/tvType";
 import { effectiveMatchDuration } from "@/lib/matchDuration";
+import { groupsAdvanceText } from "@/lib/groupsAdvance";
 import { BracketMotionContext, useBracketMotion, useBracketMotionState } from "./bracket/bracketMotion";
 import { LiveClock, MatchCard, getStationLabel, slotLabel, formatNodeDateTime } from "./bracket/BracketCards";
 import {
@@ -171,6 +172,7 @@ export function BracketTree({ data, compact = false, viewMode = "standard", onMa
     <div data-bracket-root="" data-season-quiet="bracket" className="space-y-8">
       {mine && !finished ? <NextMatchBanner matches={matches_v2} regMap={regMap} mineId={mine} /> : null}
       {steps && !finished ? <LiveStrip matches={matches_v2} regMap={regMap} duration={duration} /> : null}
+      <GroupsAdvanceNote advance={motionValue.advance} />
       <WebStages stages={stages} matches={matches_v2} regMap={regMap} podiumMap={podiumMap} steps={steps} finalMatch={finalMatch} tournamentPath={tournamentPath} />
     </div>
   );
@@ -248,6 +250,16 @@ function NextMatchBanner({ matches, regMap, mineId }) {
       {opponents.length ? <span className="tls-type-small text-white/75">gegen {opponents.length > 3 ? `${opponents.length} Gegner` : opponents.join(", ")}</span> : <span className="tls-type-small text-muted-text">Gegner steht noch nicht fest</span>}
       {(when || station) && <span className="tls-type-label text-muted-text">{[forecast ? `voraussichtlich ${when}` : when, station].filter(Boolean).join(" · ")}</span>}
     </button>
+  );
+}
+
+/** Einzug aus der Gruppenphase (#1778): „Gruppe A beendet – diese ziehen ein“, solange die Namen in den Baum kommen. */
+function GroupsAdvanceNote({ advance }) {
+  if (!advance) return null;
+  return (
+    <p role="status" data-testid="bracket-groups-advance" className="rounded-md border border-brand/45 bg-brand/[0.08] px-4 py-3 tls-type-label text-brand">
+      {groupsAdvanceText(advance)}
+    </p>
   );
 }
 

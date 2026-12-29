@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { BracketTree } from "./BracketTree";
+
+// Gruppenphase → K.-o.-Phase im Web-Baum (#1778): Füllt der Server „Sieger Gruppe A“ im Baum, steht oben derselbe Satz
+// wie am TV - „Gruppe A beendet – diese ziehen ein“, mit der letzten Gruppe „Gruppenphase beendet …“. Auch bei
+// „Bewegung reduzieren“ (nur die Bewegung fällt weg), nie beim ersten Laden, und nach ein paar Sekunden wieder weg.
+
+let reduce = false;
+const realMatchMedia = window.matchMedia;
+const realAnimate = window.Element.prototype.animate;
+
+beforeEach(() => {
+  reduce = false;
+  window.matchMedia = (query) => ({
+    matches: (query.includes("reduce") && reduce) || query.includes("min-width: 768px"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  window.Element.prototype.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel() {}, onfinish: null }));
+});
+
+afterEach(() => {
+  window.matchMedia = realMatchMedia;
+  window.Element.prototype.animate = realAnimate;
+  vi.useRealTimers();
+});
+
+const NAMES = ["A1", "A2", "B1", "B2"];
+const registrations = NAMES.map((id) => ({ id, display_name: `Team ${id}`, status: "checked_in" }));
+
+/** Halbfinale aus 2 Gruppen über Kreuz (A1–B2, B1–A2) und das Finale; `filled` nennt die schon fertigen Gruppen. */
+function bracket(filled = []) {
+  const seat = (slot, key, rank) => {
+    const id = filled.includes(key) ? `${key}${rank}` : null;
+    return { slot, registration_id: id, status: id ? "filled" : "pending", source: { type: "group", group_key: key, rank, raw: `G:${key}:${rank}` } };
+  };
+  const semi = (index, a, b) => ({
+    id: `sf${index}`, stage_id: "ko", round: 1, order: index, match_key: String.fromCharCode(64 + index), status: "pending",
+    slots: [seat(1, ...a), seat(2, ...b)],
+  });
+  return {
+    tournament: { id: "t1", slug: "t1", status: "in_progress" },
+    stages: [{ id: "ko", name: "K.-o.-Phase", number: 2, stage_type: "single_elimination" }],
+    registrations,
+    matches_v2: [
+      semi(1, ["A", 1], ["B", 2]),
+      semi(2, ["B", 1], ["A", 2]),
+      {
+        id: "f", stage_id: "ko", round: 2, order: 1, match_key: "C", status: "pending",
+        slots: [1, 2].map((slot) => ({ slot, registration_id: null, status: "pending", source: { type: "winner", match_key: slot === 1 ? "A" : "B", raw: `W:${slot === 1 ? "A" : "B"}:1` } })),
+      },
+    ],
+  };
+}
+
+describe("Einzug aus der Gruppenphase im Web-Baum", () => {
+  it("eine Gruppe fertig, dann die letzte: der Satz wie am TV", async () => {
+    const { rerender } = render(<BracketTree data={bracket()} layout="tree" />);
+    expect(screen.queryByTestId("bracket-groups-advance")).toBeNull();
+    rerender(<BracketTree data={bracket(["A"])} layout="tree" />);
+    expect(screen.getByTestId("bracket-groups-advance")).toHaveTextContent("Gruppe A beendet – diese ziehen ein");
+    rerender(<BracketTree data={bracket(["A", "B"])} layout="tree" />);
+    expect(screen.getByTestId("bracket-groups-advance")).toHaveTextContent("Gruppenphase beendet – diese ziehen ein");
+  });
+
+  it("nicht beim ersten Laden", async () => {
+    render(<BracketTree data={bracket(["A", "B"])} layout="tree" />);
+    expect(screen.queryByTestId("bracket-groups-advance")).toBeNull();
+  });
+
+  it("bei „Bewegung reduzieren“ steht der Satz trotzdem - und verschwindet nach ein paar Sekunden", async () => {
+    vi.useFakeTimers();
+    reduce = true;
+    const { rerender } = render(<BracketTree data={bracket()} layout="tree" />);
+    rerender(<BracketTree data={bracket(["A"])} layout="tree" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Gruppe A beendet – diese ziehen ein");
+    act(() => { vi.advanceTimersByTime(9000); });
+    expect(screen.queryByTestId("bracket-groups-advance")).toBeNull();
+  });
+
+  it("ein Nachladen nach einer Neuverbindung zeigt nichts", async () => {
+    const { rerender } = render(<BracketTree data={bracket()} layout="tree" quietUpdate />);
+    rerender(<BracketTree data={bracket(["A"])} layout="tree" quietUpdate />);
+    expect(screen.queryByTestId("bracket-groups-advance")).toBeNull();
+  });
+});

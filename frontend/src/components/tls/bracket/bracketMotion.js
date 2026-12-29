@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { diffBracket, railKey, slotDraw } from "@/lib/bracketGraph";
+import { groupsAdvance } from "@/lib/groupsAdvance";
 import { finderFor } from "@/lib/slotSource";
 import { EASE_MOVE, MOTION, motionAllowed } from "@/lib/motion";
 
@@ -11,6 +12,8 @@ import { EASE_MOVE, MOTION, motionAllowed } from "@/lib/motion";
 //   Zusammenlegen die Namen fließen aus dem alten Lauf in die Sammelkarte, die alte Karte verblasst
 //   Auslosung     die Namen kommen nacheinander in die Läufe (data-motion="draw")
 //   kampflos      der Platz blinkt einmal; entfällt: die Karte verblasst
+//   Einzug        aus der Gruppenphase (#1778): wie die Auslosung, dazu oben „Gruppe A beendet – diese ziehen ein“
+//                 (`advance`, 8 s) - der Satz steht auch bei „Bewegung reduzieren“ und vielen Ereignissen, nur die Bewegung nicht
 // Gestaffelt (60 ms), nie alles auf einmal. Jede Bewegung läuft genau einmal (Schlüssel aus diffBracket). Kommt ein
 // neuer Stand, während noch etwas fliegt, springt alles sofort ans Ende. Der erste Stand, ein Nachladen nach einer
 // Neuverbindung (`quiet`), ein verdeckter Tab, ein Riesen-Sprung und „Bewegung reduzieren“ zeigen sofort das Ende.
@@ -20,6 +23,8 @@ const STAGGER_MS = 60;
 const GLIDE_AFTER_POP_MS = MOTION.slow;
 const HOLD_MS = GLIDE_AFTER_POP_MS + GLIDE_MS + MOTION.slow * 3;
 const MAX_EVENTS = 48;
+// „Gruppe A beendet – diese ziehen ein“ (#1778) bleibt lesbar stehen, länger als die Bewegung selbst.
+const ADVANCE_NOTE_MS = 8000;
 const EASE = `cubic-bezier(${EASE_MOVE.join(", ")})`;
 
 const EMPTY = Object.freeze({ stamp: 0, pop: new Set(), blink: new Set(), fade: new Set(), rows: new Map(), fresh: new Map(), drawStep: STAGGER_MS });
@@ -87,6 +92,7 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
   const [played] = useState(() => new Set());
   const stamp = useRef(0);
   const [state, setState] = useState(EMPTY);
+  const [advance, setAdvance] = useState(null);
 
   useLayoutEffect(() => {
     const before = previous.current;
@@ -96,6 +102,8 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
     const events = withDrawOrigins(diffBracket(before, matches), matches).filter((event) => !seen.current.has(event.key));
     for (const event of events) seen.current.add(event.key);
     const hidden = typeof document !== "undefined" && document.hidden;
+    const entered = events.length && !quiet && !hidden ? groupsAdvance(events, matches) : null;
+    if (entered) setAdvance(entered);
     if (!events.length || quiet || hidden || events.length > MAX_EVENTS || !motionAllowed()) {
       setState((current) => (current === EMPTY ? current : EMPTY));
       return undefined;
@@ -111,9 +119,15 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
     return () => clearTimeout(timer);
   }, [state]);
 
+  useEffect(() => {
+    if (!advance) return undefined;
+    const timer = setTimeout(() => setAdvance(null), ADVANCE_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [advance]);
+
   useEffect(() => () => finishFlights(), []);
 
-  return { state, played };
+  return { state, played, advance };
 }
 
 function makeGhost(toEl, a, b) {
