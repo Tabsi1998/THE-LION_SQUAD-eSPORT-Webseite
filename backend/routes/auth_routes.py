@@ -456,6 +456,9 @@ async def _attach_membership(user: dict) -> dict:
         user["user_type"] = "club_member"
     elif not user.get("user_type"):
         user["user_type"] = "community_user"
+    # Löwen-Rahmen im Kopf (#2753): auch die Antworten der Anmeldung (Passwort, MFA, Passkey, Google, Registrierung)
+    # tragen Level und Prestige - sonst zeigt der Ring bis zum nächsten /auth/me ein falsches Level.
+    user["achievement_level"] = await own_frame_level(db, user["id"])
     return user
 
 

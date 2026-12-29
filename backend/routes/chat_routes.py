@@ -141,8 +141,9 @@ async def _direct_items(db, me: dict) -> list[dict]:
         {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
     ).to_list(600)
     users.update({u["id"]: shown_person(u, contacts) for u in found})
-    # Löwen-Rahmen in der Chatliste (#2753): Level und Prestige nur, wo auch Name und Bild sichtbar sind.
-    shown_ids = [u["id"] for u in found if person_visible(u, contacts)]
+    # Löwen-Rahmen in der Chatliste (#2753): Level und Prestige nur, wo auch Name und Bild sichtbar sind - und nicht
+    # für anonymisierte Konten, auch wenn sie Kontakt waren.
+    shown_ids = [u["id"] for u in found if person_visible(u, contacts) and not u.get("anonymized_at")]
     xp_docs = {doc["user_id"]: doc for doc in await db.user_xp.find(
         {"user_id": {"$in": shown_ids}}, {"_id": 0, "user_id": 1, "total": 1, "prestige": 1},
     ).to_list(len(shown_ids) or 1)} if shown_ids else {}
