@@ -73,6 +73,8 @@ const QUIET = new Set([
   // Turniertag (#1169): Matchseite (mit der Aufruf-Karte), Turnierleitung (mit Cockpit) und der Reiter „Baum“ der
   // Turnierseite (`TournamentBracket`, hält die Bühne über useStillHold still) bleiben ganz ohne Deko - wie im Web.
   "MatchDetail", "TournamentLead", "TournamentBracket",
+  // Selbst-Check-in an der Station (#1654): am Turniertag ohne Deko.
+  "StationCheckin",
 ]);
 
 /** Klasse eines Screens: lebendig (Dashboard, News, Galerie), mittel (Details, Community, Verein), ruhig (Turniere, Chats, Formulare, Konto), still (Sperre, Einwilligung, Einstellungen). */

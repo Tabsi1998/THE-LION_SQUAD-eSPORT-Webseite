@@ -20,6 +20,7 @@ Das Ergebnis einer beendeten Abstimmung steht in ``final_result`` - nur Zahlen, 
 from __future__ import annotations
 
 import logging
+from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from models import now_utc
@@ -167,11 +168,49 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
         return fresh
     counted = await _counted(db, fresh, await active_voters(db, event["id"]), before=end_of(fresh, now))
     final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
+    if fresh.get("audience"):
+        # Live-Abstimmung (#1670): Die Person hinter der Siegerantwort steht mit dem Ergebnis fest - eine spätere Änderung
+        # an den Antworten verschiebt den Sieg nicht mehr auf jemand anderen.
+        final["winner_user_id"] = _option_person(fresh, final)
     written = await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
     after = await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
     if written.modified_count and after.get("location_key"):
         await _decide_site(db, event["id"], after)
+    if written.modified_count and after.get("audience"):
+        await _reward_winner(after)
     return after
+
+
+def _option_person(poll: dict, final: dict) -> str | None:
+    """Das Konto hinter der siegreichen Antwort - nur bei einer klaren Mehrheit, nie bei Gleichstand oder ohne Stimmen."""
+    if final.get("outcome") != "winner":
+        return None
+    for option in poll.get("options") or []:
+        if isinstance(option, dict) and option.get("code") == final.get("winner") and not option.get("cancelled"):
+            return option.get("user_id") or None
+    return None
+
+
+def audience_winner(poll: dict) -> str | None:
+    """Live-Abstimmung (#1670): wer gewonnen hat - so, wie es beim Einfrieren festgeschrieben wurde."""
+    final = poll.get("final_result") or {}
+    if not poll.get("audience") or final.get("outcome") != "winner":
+        return None
+    return final.get("winner_user_id") or None
+
+
+async def _reward_winner(poll: dict) -> None:
+    """Das Abzeichen „Vom Publikum gewählt“: die Auswertung der siegreichen Person anstoßen (Zähler ``audience_votes_won``).
+    Ein Fehler hier hält das Einfrieren nicht auf - der nächtliche Abgleich holt es nach."""
+    winner = audience_winner(poll)
+    if not winner:
+        return
+    try:
+        from services.achievement_queue import request_evaluation
+
+        await request_evaluation([winner], "event_audience_vote", sources={"event"})
+    except Exception:
+        logger.warning("Abstimmung %s: Abzeichen nicht angestoßen", log_safe(poll.get("id")), exc_info=True)
 
 
 async def _decide_site(db, event_id: str, poll: dict) -> None:
@@ -237,6 +276,39 @@ async def freeze_ended(db, event_id: str, *, on_busy: str = ON_BUSY_RAISE) -> in
         if has_ended(poll, now) and await _freeze_one(db, event_id, poll, now, on_busy):
             frozen += 1
     return frozen
+
+
+@asynccontextmanager
+async def live_polls_held(db, event_id: str):
+    """Das Event geht zu Ende (beendet oder archiviert, #1670): Live-Abstimmungen, die noch laufen oder warten, endet die
+    Leitung damit mit - wie „Jetzt beenden“, unter derselben Sperre. So steht der Gewinner fest und bekommt sein
+    Abzeichen, statt dass der TV „Beendet“ mit Live-Zahlen zeigt, die sich danach noch verschieben. Eine Absage endet
+    sie nicht (Nachprüfung N2: sie lässt sich zurücknehmen).
+
+    Zuerst werden die Sperren aller dieser Abstimmungen geholt; ist eine belegt, kommt ``MutationLockBusy``, bevor sich
+    irgendetwas ändert. Beendet wird erst, wenn der Aufrufer das zurückgegebene ``end()`` aufruft - also nachdem das Event
+    gespeichert ist. Schlägt das Speichern fehl, bleiben alle Abstimmungen, wie sie waren."""
+    rows = await db.event_polls.find({"event_id": event_id, "audience": {"$ne": None}, "final_result": None},
+                                     {"_id": 0}).to_list(POLL_LIMIT * 2)
+    rows.sort(key=lambda poll: poll["id"])  # feste Reihenfolge: zwei Worker warten nicht übers Kreuz aufeinander
+    async with AsyncExitStack() as held:
+        for poll in rows:
+            await held.enter_async_context(mutation_lock(db, f"event_poll:{poll['id']}", wait_seconds=POLL_LOCK_WAIT))
+
+        async def end() -> int:
+            ended = 0
+            for poll in rows:
+                now = now_utc()
+                fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+                if not has_ended(fresh, now):
+                    written = await db.event_polls.update_one({"id": fresh["id"], "closed_at": None},
+                                                              {"$set": {"closed_at": now.isoformat(), "updated_at": now.isoformat()}})
+                    ended += written.modified_count
+                    fresh = await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
+                await _freeze_locked(db, {"id": event_id}, fresh, now)
+            return ended
+
+        yield end
 
 
 async def freeze_for_account(db, user_id: str) -> None:

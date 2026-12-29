@@ -519,6 +519,17 @@ def tpl_event_registration(display_name: str, event_name: str, headline: str, de
     return f"{headline}: {event_name}", _wrap(headline, body, "Zum Event" if url else None, url or None)
 
 
+# Erinnerung am Tag vorher (#1676): Beginn, Packliste, Ort und Anfahrt - auch für alle, die nur bei einem Turnier spielen.
+@mail_template
+def tpl_event_day_before(display_name: str, event_name: str, headline: str, detail: str, url: str = "") -> tuple[str, str]:
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>morgen geht es los: <strong>{event_name}</strong>.</p>"
+        f"<p>{detail}</p>"
+    )
+    return f"{headline}: {event_name}", _wrap(headline, body, "Zum Event" if url else None, url or None)
+
+
 # Begleitperson (#2615): der persönliche Link zum Event - nur, wenn die anmeldende Person die Mail ausdrücklich auslöst.
 @mail_template
 def tpl_event_companion_invite(companion_name: str, registrant_name: str, event_name: str, when: str = "", url: str = "") -> tuple[str, str]:
@@ -872,6 +883,7 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "event_message": tpl_event_message,
         "event_registration": tpl_event_registration,
         "event_cancelled": tpl_event_cancelled,
+        "event_day_before": tpl_event_day_before,
         "event_companion_invite": tpl_event_companion_invite,
         "tournament_cancelled": tpl_tournament_cancelled,
         "duty_roster_published": tpl_duty_roster_published,
