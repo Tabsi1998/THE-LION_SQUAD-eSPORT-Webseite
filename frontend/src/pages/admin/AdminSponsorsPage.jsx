@@ -205,8 +205,8 @@ export default function AdminSponsorsPage() {
             )}
             {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-brand hover:underline truncate" title={s.link}>{s.link}</a>}
             {qrLinks[s.id] && (
-              <p className="mt-2 tls-type-small text-white/45 break-all" data-testid={`sponsor-qr-link-${s.id}`}>
-                Link für QR-Codes (Flyer, Banner, TV – zählt als Scan): <span className="select-all text-white/70">{qrLinks[s.id]}</span>
+              <p className="mt-2 tls-type-small text-white/45" data-testid={`sponsor-qr-link-${s.id}`}>
+                Link für QR-Codes (Flyer, Banner, TV – zählt als Scan): <span className="select-all break-all text-white/70">{qrLinks[s.id]}</span>
               </p>
             )}
             <div className="mt-auto pt-4">

@@ -32,4 +32,6 @@ test("ohne Website kein Link, ohne Kennung oder ohne http(s) der direkte", () =>
   expect(sponsorHref(null)).toBe("");
   expect(sponsorHref({ link: "https://probefirma.example" })).toBe("https://probefirma.example");
   expect(sponsorHref({ id: "s1", url: "probefirma.example" })).toBe("https://probefirma.example");
+  // Die Weiterleitung liest nur „link“ - ein altes „url“ allein liefe dort ins Leere, also direkt öffnen.
+  expect(sponsorHref({ id: "s1", url: "https://probefirma.example" })).toBe("https://probefirma.example");
 });
