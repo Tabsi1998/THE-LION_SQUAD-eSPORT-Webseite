@@ -5,6 +5,8 @@
 // So oft lädt der TV nach, solange eine Abstimmung läuft; sonst seltener.
 export const VOTE_RELOAD_MS = 3000;
 export const VOTE_IDLE_MS = 15000;
+// Bis zu so vielen Antworten in voller Größe; darüber eine Schriftstufe kleiner (je Reihe zwei Zeilen, nie „…“).
+export const VOTE_ROWS_FULL = 6;
 
 /** Die Reihen in Platzierung: Code, Name, Stimmen, Platz (ab 0), Anteil an der stärksten (0 … 1) und Prozent der Stimmen. */
 export function voteRows(result) {

@@ -2124,7 +2124,9 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
 .tv-vote { display: flex; flex-direction: column; gap: calc(var(--tv-u) * 1.5); }
 .tv-vote__status { color: var(--tv-muted); }
 .tv-vote__list {
-  --tv-vote-step: calc(var(--tv-u) * 6.5);
+  /* Platz für zwei Zeilen: eine lange Antwort bricht um statt „…“ (#1314). Ab sieben Antworten eine Stufe kleiner. */
+  --tv-vote-row: calc(var(--tv-fs-head) * var(--tv-lh-head) * 2 + var(--tv-u) * 1.2);
+  --tv-vote-step: calc(var(--tv-vote-row) + var(--tv-u));
   position: relative;
   list-style: none;
   margin: 0;
@@ -2134,7 +2136,7 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
 .tv-vote__row {
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(var(--tv-vote-step) - var(--tv-u));
+  height: var(--tv-vote-row);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -2155,7 +2157,7 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
   transition: transform calc(var(--tls-motion-slow) * 2) var(--tls-ease);
 }
 .tv-vote__label, .tv-vote__count, .tv-vote__percent { position: relative; min-width: 0; }
-.tv-vote__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-vote__list--many { --tv-vote-row: calc(var(--tv-fs-info) * var(--tv-lh-info) * 2 + var(--tv-u) * 1.2); }
 .tv-vote__count { font-variant-numeric: tabular-nums; font-weight: 800; }
 .tv-vote__row--winner .tv-vote__bar { background: rgb(var(--tls-honor-rgb) / 0.4); }
 .tv-vote__row--winner::after {

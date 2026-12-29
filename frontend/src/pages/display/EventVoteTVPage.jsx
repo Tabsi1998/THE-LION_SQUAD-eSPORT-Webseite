@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { DisplayStatusBanner } from "@/components/tls/DisplayStatusBanner";
 import { TvScreen } from "@/components/tv/TvScreen";
 import { TvFooter, TvHeader, TvKeyRefused, TvPill } from "@/components/tv/TvParts";
-import { voteReloadDelay, voteRows, voteStatusText, voteWinner } from "@/lib/tvVote";
+import { VOTE_ROWS_FULL, voteReloadDelay, voteRows, voteStatusText, voteWinner } from "@/lib/tvVote";
 
 // TV der Live-Abstimmung am Event-Abend (#1670): die laufende Publikumsabstimmung mit Balken, am Ende der Gewinner. Nur mit
 // dem Anzeige-Schlüssel des Events im Link; ohne gültigen Schlüssel „Dieser TV-Link gilt nicht mehr“. Ruhig-edel: Balken
@@ -63,14 +63,16 @@ function useVoteBoard(id, key) {
 function VoteBars({ poll }) {
   const rows = voteRows(poll.result);
   const winner = voteWinner(poll);
+  // Ab sieben Antworten eine Schriftstufe kleiner, damit alle Reihen auf den Schirm passen - umgebrochen, nie gekürzt.
+  const many = rows.length > VOTE_ROWS_FULL;
   return (
-    <ol className="tv-vote__list" style={{ "--tv-vote-count": rows.length }} data-testid="tv-vote-list">
+    <ol className={`tv-vote__list${many ? " tv-vote__list--many" : ""}`} style={{ "--tv-vote-count": rows.length }} data-testid="tv-vote-list">
       {rows.map((row) => (
         // Fester Schlüssel je Antwort: die Reihe bleibt im DOM und gleitet über ihren Rang an den neuen Platz.
         <li key={row.code} className={`tv-vote__row${winner === row.code ? " tv-vote__row--winner" : ""}`}
           style={{ "--tv-vote-rank": row.rank, "--tv-vote-share": row.share }} data-rank={row.rank} data-testid={`tv-vote-row-${row.code}`}>
           <div className="tv-vote__bar" aria-hidden="true" />
-          <span className="tv-vote__label tv-t-head font-heading font-black uppercase">{row.label}</span>
+          <span className={`tv-vote__label tls-wrap tls-wrap--title ${many ? "tv-t-info" : "tv-t-head"} font-heading font-black uppercase`} data-testid={`tv-vote-label-${row.code}`}>{row.label}</span>
           <span className="tv-vote__count tv-t-info" data-testid={`tv-vote-count-${row.code}`}>{row.count}</span>
           <span className="tv-vote__percent tv-t-meta tv-muted">{row.percent} %</span>
         </li>

@@ -84,3 +84,15 @@ test("ohne Schlüssel keine Abfrage, falscher Schlüssel „gilt nicht mehr“",
   await renderAt("/display/event/winterabend/abstimmung?key=falsch");
   expect((await screen.findAllByTestId("tv-key-refused")).length).toBeGreaterThan(0);
 });
+
+test("lange Antworten stehen ganz da und brechen um, ab sieben Antworten eine Stufe kleiner", async () => {
+  const long = "Der unglaubliche Rettungssprung in der letzten Sekunde der Verlängerung";
+  const many = Array.from({ length: 7 }, (_, index) => ({ code: `o${index}`, label: index ? `Antwort ${index}` : long, count: index }));
+  serve(() => ({ data: { ...board(), poll: { ...board().poll, result: { counts: many, valid: 21, outcome: "winner", winner: "o6" } } } }));
+  await renderAt("/display/event/winterabend/abstimmung?key=geheim");
+  const label = await screen.findByTestId("tv-vote-label-o0");
+  expect(label).toHaveTextContent(long);
+  expect(label.className).toContain("tls-wrap");
+  expect(label.className).toContain("tv-t-info");
+  expect(screen.getByTestId("tv-vote-list").className).toContain("tv-vote__list--many");
+});
