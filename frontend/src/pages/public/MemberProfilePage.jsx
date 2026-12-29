@@ -47,7 +47,7 @@ export default function MemberProfilePage() {
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Vereinsmitglieder", to: "/members" }, { label: profile?.display_name || "Profil" }]} className="mb-6" />
 
         {/* Skelett in Form der Seite, danach weich einblenden (#1679); „nicht gefunden“ ist ein eigener Zustand. */}
-        <SkeletonReveal loading={loading} fallback={<SkeletonDetailPage label="Lade Profil" />} testId="member-profile-content">
+        <SkeletonReveal loading={loading} fallback={<SkeletonDetailPage label="Lade Profil" className="min-h-[100svh]" />} testId="member-profile-content">
         {!profile ? (
           <div className="border border-dashed border-white/15 bg-[#121212] rounded-sm p-12 text-center">
             <UserIcon className="w-9 h-9 mx-auto text-quiet mb-3" />

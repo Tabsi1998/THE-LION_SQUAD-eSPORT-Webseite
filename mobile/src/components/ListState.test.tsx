@@ -171,6 +171,8 @@ test("Platzhalter (#1679): der Schimmer wandert nur per translateX, die Karte h√
   await render(<SkeletonCard hasImage lines={2} />);
   await waitFor(() => expect(screen.getByTestId("skeleton-card").props["data-still"]).toBe("0"));
   const card = screen.getByTestId("skeleton-card");
+  // Vor dem Messen der Breite steht kein Band (es st√ºnde sonst still links auf der Karte).
+  expect(screen.queryByTestId("skeleton-shimmer")).toBeNull();
   await act(async () => {
     card.props.onLayout({ nativeEvent: { layout: { width: 300, height: 220, x: 0, y: 0 } } });
   });

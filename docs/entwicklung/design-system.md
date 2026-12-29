@@ -61,8 +61,9 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Abnahme: `e2e/skeleton-reveal.spec.js` lädt Startseite, Turnier, Vereinsmitglied und Spielerprofil über eine langsame
   Verbindung (1,5 s) bei 390 und 1440 px und misst den Layout-Sprung (CLS unter 0,05). Mit `SHOT_DIR=…` legt er je
   Seite ein Bild vom Skelett und vom fertigen Inhalt ab.
-- In Arbeit: Die Profilseiten nutzen `SkeletonReveal`. Die übrigen Seiten und in der App eigene Platzhalter für
-  Zeile, Bild und Tabelle sowie das App-Profil folgen schrittweise.
+- Stand: Die Profilseiten nutzen `SkeletonReveal`, auch der Turnierweg und die Ehrungen im Profil laden als Skelett.
+  Offen (#1679 bleibt dafür offen): die übrigen Seiten mit „Lade …“ oder Kreisel, `SkeletonImage` auf echten Seiten und
+  in der App eigene Platzhalter für Zeile, Bild und Tabelle sowie das App-Profil.
 
 ## Wischleisten (`tls-swipe`)
 

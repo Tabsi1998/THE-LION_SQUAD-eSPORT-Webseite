@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { runAtTestClock } from "@/testClock";
 
@@ -302,4 +302,41 @@ test("ein Name mit 24 Zeichen kommt eine Stufe kleiner, ein kurzer Name nicht", 
   expect(short.className).toContain("tls-head-name");
   expect(short.className).not.toContain("tls-head-name--long");
   expect(short.className).toContain("tls-type-title");
+});
+
+// ---------------------------------------------------------------- Laden ohne Springen (#1679)
+
+function slowProfile() {
+  let settle;
+  const pending = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+  apiMock.get.mockImplementation((url) => {
+    if (url === "/reference-series/public/lineages") return Promise.resolve({ data: lineageData });
+    return pending;
+  });
+  return settle;
+}
+
+test("langsame Antwort: bis dahin nur das Skelett in Bildschirmhöhe, kein „nicht gefunden“, danach blendet das Profil ein", async () => {
+  const settle = slowProfile();
+  renderProfile();
+  const skeleton = screen.getByTestId("skeleton-detail");
+  expect(skeleton).toHaveAttribute("aria-busy", "true");
+  expect(skeleton.className).toContain("min-h-[100svh]");
+  expect(screen.queryByText("Mitglied nicht gefunden")).toBeNull();
+  expect(screen.queryByTestId("member-profile-content")).toBeNull();
+  await act(async () => { settle.resolve({ data: PODIUM_PROFILE }); });
+  expect(await screen.findByTestId("member-head-name")).toBeInTheDocument();
+  expect(screen.queryByTestId("skeleton-detail")).toBeNull();
+  expect(screen.getByTestId("member-profile-content").className).toContain("tls-content-enter");
+});
+
+test("langsame 404: erst das Skelett, dann „nicht gefunden“ als eigener Zustand ohne Skelett", async () => {
+  const settle = slowProfile();
+  renderProfile();
+  expect(screen.getByTestId("skeleton-detail")).toBeInTheDocument();
+  expect(screen.queryByText("Mitglied nicht gefunden")).toBeNull();
+  await act(async () => { settle.reject(Object.assign(new Error("weg"), { response: { status: 404 } })); });
+  expect(await screen.findByText("Mitglied nicht gefunden")).toBeInTheDocument();
+  expect(screen.queryByTestId("skeleton-detail")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
 });

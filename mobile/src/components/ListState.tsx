@@ -257,7 +257,8 @@ export function SkeletonCard({ hasImage = true, lines = 3 }: { hasImage?: boolea
           />
         ))}
       </View>
-      {reduce ? null : (
+      {/* Erst mit gemessener Breite: vorher stünde das Band still links auf der Karte. */}
+      {reduce || width <= 0 ? null : (
         <Animated.View
           pointerEvents="none"
           testID="skeleton-shimmer"
