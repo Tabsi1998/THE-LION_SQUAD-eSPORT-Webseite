@@ -104,3 +104,48 @@ test("Leitung: Löschen und Leeren am Ziffernblock, Starten aus der Liste mit le
   await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/f1/queue/q2/start", { station: null }));
   expect(mockVibrate).toHaveBeenCalledTimes(1);
 });
+
+test("Leitung: drei Zeiten hintereinander mit „Eintragen & nächster Fahrer“ - jede geht an den Fahrer am Start", async () => {
+  // Die Liste verhält sich wie der Server: „Nächster“ nimmt den Fertigen heraus und holt den Ersten der Wartenden.
+  const rows = [
+    { id: "q1", state: "on_track", track_id: "tr1", station: "Simulator 1", guest_id: "g1", is_guest: true, display_name: "Gast Lena", attempts_used: 0 },
+    { id: "q2", state: "waiting", track_id: "tr1", station: null, user_id: "u2", display_name: "Max Fahrer", attempts_used: 0 },
+    { id: "q3", state: "waiting", track_id: "tr1", station: null, user_id: "u3", display_name: "Ida Fahrerin", attempts_used: 0 },
+  ];
+  const current = () => ({ challenge_id: "c1", max_attempts: 3, on_track: rows.filter((row) => row.state === "on_track"), next: rows.filter((row) => row.state === "waiting"), stations: ["Simulator 1"] });
+  mockGet.mockImplementation((path: string) => {
+    if (path === "/f1/challenges/hotlap") return Promise.resolve({ data: { ...CHALLENGE, can_manage_times: true } });
+    if (path.endsWith("/leaderboard")) return Promise.resolve({ data: { entries: [], track: { id: "tr1", name: "Spielberg" }, max_attempts: 3 } });
+    if (path.endsWith("/queue")) return Promise.resolve({ data: current() });
+    return Promise.resolve({ data: [] });
+  });
+  mockPost.mockImplementation((path: string, body: { done_id?: string | null; station?: string | null }) => {
+    if (!path.endsWith("/queue/next")) return Promise.resolve({ data: { id: "lap" } });
+    const done = rows.findIndex((row) => row.id === body.done_id);
+    if (done >= 0) rows.splice(done, 1);
+    const following = rows.find((row) => row.state === "waiting");
+    if (following) Object.assign(following, { state: "on_track", station: body.station });
+    return Promise.resolve({ data: following || null });
+  });
+  await render(<FastLapDetailScreen route={route} />);
+  await waitFor(() => expect(screen.getByText("Gast Lena · Simulator 1")).toBeTruthy());
+  await fireEvent.press(screen.getByText("Gast Lena · Simulator 1"));
+
+  const laps = [["8", "4", "comma", "5", "8", "7"], ["8", "5", "comma", "1"], ["9", "0"]];
+  for (const [round, keys] of laps.entries()) {
+    await waitFor(() => expect(screen.getByTestId("fastlap-quick-attempt")).toHaveTextContent("Versuch 1 von 3"));
+    for (const key of keys) await fireEvent.press(screen.getByTestId(`fastlap-key-${key}`));
+    await fireEvent.press(screen.getByTestId("fastlap-save-next"));
+    await waitFor(() => expect(mockPost.mock.calls.filter(([path]) => path.endsWith("/queue/next"))).toHaveLength(round + 1));
+    await waitFor(() => expect(screen.getByTestId("fastlap-time-input").props.value).toBe(""));
+  }
+
+  const times = mockPost.mock.calls.filter(([path]) => path === "/f1/challenges/c1/times").map(([, body]) => body as Record<string, unknown>);
+  expect(times.map((body) => [body.guest_id ?? body.user_id, body.time_ms])).toEqual([["g1", 84587], ["u2", 85100], ["u3", 90000]]);
+  expect(mockPost.mock.calls.filter(([path]) => path.endsWith("/queue/next")).map(([, body]) => body)).toEqual([
+    { done_id: "q1", station: "Simulator 1", track_id: "tr1" },
+    { done_id: "q2", station: "Simulator 1", track_id: "tr1" },
+    { done_id: "q3", station: "Simulator 1", track_id: "tr1" },
+  ]);
+  await waitFor(() => expect(screen.getByText("Niemand am Start.")).toBeTruthy());
+});
