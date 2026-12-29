@@ -33,6 +33,7 @@ STAFF_HIDDEN_STATUSES = {"draft", "archived", "cancelled"}
 MARKDOWN_RE = re.compile(r"(!?\[[^\]]*\]\([^)]+\)|[`*_>#~-]+|\r?\n+)")
 HTML_RE = re.compile(r"<[^>]+>")
 DEFAULT_SHARE_IMAGE = "/assets/brand/og-default.png"
+DEFAULT_SHARE_IMAGE_SIZE = (1200, 630)  # frontend/public/assets/brand/og-default.png
 DEFAULT_LOGO_IMAGE = "/assets/brand/tls-mascot.png"
 DEFAULT_FAVICON = "/assets/brand/tls-favicon.png"
 DEFAULT_FAVICON_LIGHT = "/assets/brand/tls-favicon-light.png"
@@ -584,19 +585,22 @@ async def fastlap_meta(db, slug: str, base: dict, origin: str) -> dict:
         "canonical": canonical,
         "type": "website",
     }
-    meta["json_ld"] = {
+    # Wie Events und Turniere (#1688): Wiener Zeit, Absage als Status, keine leeren Angaben.
+    meta["json_ld"] = compact_json_ld({
         "@context": "https://schema.org",
         "@type": "SportsEvent",
         "name": challenge.get("title"),
         "description": description,
         "image": [image],
-        "startDate": challenge.get("start_date"),
-        "endDate": challenge.get("end_date"),
+        "startDate": schema_moment(challenge.get("start_date")),
+        "endDate": schema_moment(challenge.get("end_date")),
+        "eventStatus": schema_event_status(challenge),
+        "eventAttendanceMode": SCHEMA_ATTENDANCE["online"],
         "sport": "eSports Racing",
         "location": {"@type": "VirtualLocation", "url": meta["canonical"]},
         "organizer": {"@type": "Organization", "name": base["site_name"], "url": origin},
         "url": meta["canonical"],
-    }
+    })
     return add_breadcrumbs(meta, origin, [("Fast Lap", "/fastlap")], challenge.get("title"))
 
 
@@ -1109,6 +1113,10 @@ def render_preview_html(meta: dict) -> str:
     image_type = image_mime_type(meta.get("image"))
     if image_type:
         optional.append(f'<meta property="og:image:type" content="{escape(image_type, quote=True)}" />')
+    size = image_size(meta.get("image"), meta.get("canonical"))
+    if size:
+        optional.append(f'<meta property="og:image:width" content="{size[0]}" />')
+        optional.append(f'<meta property="og:image:height" content="{size[1]}" />')
     if meta.get("published_time"):
         optional.append(f'<meta property="article:published_time" content="{escape(str(meta["published_time"]), quote=True)}" />')
     if meta.get("modified_time"):
@@ -1202,6 +1210,37 @@ def image_mime_type(value: str | None) -> str:
         ".webp": "image/webp",
         ".gif": "image/gif",
     }.get(ext, "")
+
+
+_OWN_IMAGE = re.compile(r"/api/static/uploads/([A-Za-z0-9][A-Za-z0-9_.-]{0,150}\.(?:png|jpe?g|webp|gif))")
+
+
+def image_size(value: str | None, canonical: str | None) -> tuple[int, int] | None:
+    """Breite und Höhe des Vorschaubilds für ``og:image:width/height`` (#1688) - damit Messenger die große Karte
+    schon beim ersten Teilen zeigen. Nur eigene Bilder: das Standardbild und Uploads auf derselben Adresse;
+    fremde oder unlesbare Bilder bekommen keine Angabe statt einer geratenen."""
+    parsed = urlparse(str(value or ""))
+    if canonical and parsed.netloc and parsed.netloc != urlparse(canonical).netloc:
+        return None
+    if parsed.path == DEFAULT_SHARE_IMAGE:
+        return DEFAULT_SHARE_IMAGE_SIZE
+    match = _OWN_IMAGE.fullmatch(parsed.path)
+    if not match:
+        return None
+    from PIL import Image
+
+    from storage import PUBLIC_UPLOAD_DIR
+
+    base = os.path.realpath(PUBLIC_UPLOAD_DIR)
+    candidate = os.path.realpath(os.path.join(base, match.group(1)))
+    if not candidate.startswith(base + os.sep) or not os.path.isfile(candidate):
+        return None
+    try:
+        with Image.open(candidate) as image:  # liest nur den Kopf der Datei
+            width, height = image.size
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+    return (width, height) if width > 0 and height > 0 else None
 
 
 def clean_text(value: str | None, max_len: int = 180) -> str:

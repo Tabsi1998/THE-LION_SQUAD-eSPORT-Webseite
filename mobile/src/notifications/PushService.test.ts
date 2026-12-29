@@ -111,6 +111,38 @@ describe("Vordergrund (#1052)", () => {
   });
 });
 
+// „Jetzt einchecken“ (#1165): der Knopf öffnet das Turnier mit dem Wunsch einzuchecken - die App checkt nichts im Hintergrund.
+describe("Jetzt einchecken aus der Leiste (#1165)", () => {
+  const tap = (action: string, account = pushAccountTag(ACCOUNT)) => ({
+    actionIdentifier: action,
+    notification: push({ notification_id: "n9", kind: "tournament_checkin", url: "/tournaments/cup", account,
+      meta: { tournament_id: "t-1", checkin_action: true } }),
+  });
+
+  test("der Knopf öffnet das Turnier mit Check-in-Wunsch, ohne selbst einzuchecken", async () => {
+    const opened: UserNotification[] = [];
+    addPushNotificationResponseListener((item) => opened.push(item));
+    mockNotifications.response?.(tap("checkin"));
+    mockNotifications.response?.(tap("expo.modules.notifications.actions.DEFAULT"));
+    expect(opened.map((item) => item.meta?.checkin_now)).toEqual([true, undefined]);
+    expect(opened[0].meta).toMatchObject({ tournament_id: "t-1" });
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  test("fürs falsche Konto passiert nichts", () => {
+    const opened: UserNotification[] = [];
+    addPushNotificationResponseListener((item) => opened.push(item));
+    mockNotifications.response?.(tap("checkin", pushAccountTag("u-anderes")));
+    expect(opened).toEqual([]);
+  });
+
+  test("kam der Tipp vor dem Start der App, gilt der Wunsch nach dem Start", async () => {
+    mockNotifications.last = tap("checkin");
+    expect((await consumeInitialPushNotification())?.meta?.checkin_now).toBe(true);
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+});
+
 describe("Kontobindung (#1053)", () => {
   test("Empfangen und Antippen verwerfen Pushes eines anderen Kontos", async () => {
     const received: UserNotification[] = [];

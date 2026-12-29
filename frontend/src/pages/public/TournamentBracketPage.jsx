@@ -69,7 +69,7 @@ export default function TournamentBracketPage() {
   if (!data) {
     return (
       <PublicLayout>
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 min-h-[100svh]">
+        <div className="max-w-[1600px] min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 min-h-[100svh]">
           <SkeletonDetailHeader label="Lade Turnierbaum" />
           <SkeletonCards count={4} columns={4} image={false} label="Lade Turnierbaum" />
         </div>
@@ -82,7 +82,7 @@ export default function TournamentBracketPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="tls-bracket-wide max-w-[1600px] min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
             {/* Eine Brotkrumen-Kette (#2124): kein zusätzliches „← Zurück“ - die Reiter darunter führen weiter. */}
