@@ -1310,7 +1310,7 @@ export function GameRanksCard({ ranks }) {
             )}
             <div className="min-w-0">
               <div className="tls-type-label text-quiet">{row.game}</div>
-              <div className={`font-bold tls-wrap ${row.top ? "text-[#FFD700]" : ""}`}>{row.rank}</div>
+              <div className={`font-bold tls-wrap ${row.top ? "text-honor" : ""}`}>{row.rank}</div>
             </div>
           </div>
         ))}

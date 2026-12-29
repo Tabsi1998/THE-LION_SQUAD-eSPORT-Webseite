@@ -587,4 +587,12 @@ def wire(runner, client, tree, view: dict, db) -> None:
         await interaction.followup.send(content=content, embed=discord.Embed.from_dict(embed), ephemeral=True, **extra)
 
 
+async def sync_game_rank_profiles(db, guilds, links: dict[str, str]) -> int:
+    """Nach dem Rollenabgleich (#2243): die Spiel-Ränge an den Discord-Verknüpfungen nachziehen."""
+    from services import discord_game_ranks
+
+    return await discord_game_ranks.sync_profiles(db, guilds, links)
+
+
 discord_runtime.register_wiring(wire)
+discord_runtime.register_after_role_sync(sync_game_rank_profiles)
