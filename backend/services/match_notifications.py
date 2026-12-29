@@ -108,7 +108,7 @@ async def notify_match_result_confirmed(db, match: dict, collection_name: str = 
     ).to_list(len(reg_ids))
     # Löwen-Rang (#1669): XP für das Spiel und den Sieg - die Wochen-Aufgabe „Ein Spiel spielen“ zählt sie mit.
     try:
-        from badges import match_xp_for_result
+        from services.match_xp import match_xp_for_result
         await match_xp_for_result(db, match, registrations)
     except Exception as exc:  # noqa: BLE001 - XP halten kein Ergebnis auf
         logger.warning("[xp] Spiel-XP nicht gutgeschrieben type=%s", type(exc).__name__)

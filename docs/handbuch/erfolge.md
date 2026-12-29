@@ -410,7 +410,7 @@ und jeder Stern macht den Weg zu Level 60 um ein Viertel länger. Die Person ent
 zum Start **ein Spiel spielen**, **eine Zeit in Fast Lap einreichen** und **ein Event besuchen**, je **25 XP**. Sie stehen im Profil (Reiter
 **Erfolge**) und auf Home, im Web wie in der App, mit einem Ring je Aufgabe. Gezählt wird, was in dieser Woche ohnehin XP gebracht hat; ist eine Aufgabe
 geschafft, kommen die Extra-XP **einmal** dazu (Mitglieder mit Vereinsbonus). Ein Spiel zählt, sobald sein Ergebnis bestätigt
-ist, im Turnier wie in der Liga, egal wie es ausgeht. Ein Freilos zählt nicht, und wer nicht erschienen ist, bekommt nichts. Keine Serien, keine Strafen: eine verpasste Woche kostet
+ist, im Turnier wie in der Liga, egal wie es ausgeht. Ein Freilos zählt nicht, und wer nicht erschienen ist, bekommt nichts. Nimmt die Leitung ein Ergebnis zurück, gehen die XP für dieses Spiel mit zurück. Keine Serien, keine Strafen: eine verpasste Woche kostet
 nichts, am Montag beginnt alles neu. Wird etwas zurückgenommen, das für eine Aufgabe zählte (etwa eine Turnier-Abmeldung), und ist
 sie dadurch nicht mehr geschafft, gehen ihre Extra-XP mit zurück; wer sie wieder erfüllt, bekommt sie erneut. Den **Vorrat** pflegt die Redaktion im Reiter **Wochen-Aufgaben**: Titel, was zählt, wie oft
 (1–20) und wie viele Extra-XP (10–500). Gelöscht wird nichts - eine Aufgabe, die nicht mehr passt, **ruht**. Die drei Aufgaben der

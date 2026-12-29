@@ -112,11 +112,14 @@ async def test_gutschrift_prueft_gleich_mit_und_vorrat_aendert_laufende_woche_ni
 
 
 @pytest.mark.asyncio
-async def test_ohne_gezogene_woche_vergibt_die_gutschrift_nichts_extra(flow):
+async def test_erste_gutschrift_der_woche_zieht_sie_und_schreibt_die_extra_xp_gleich_gut(flow):
+    # Wer als Erster in der Woche spielt und danach weder Home noch Profil öffnet, bekommt die Extra-XP trotzdem.
     user = await flow.add_user(name="Spieler")
-    await xp.grant(user["id"], "match_played", "match-1")
+    await _only(flow, {"id": "spiel", "title": "Ein Spiel", "source": "match_played", "target": 1, "bonus": 50})
     assert await flow.db.weekly_task_weeks.count_documents({}) == 0
-    assert (await xp.state(user["id"]))["total"] == 20
+    await xp.grant(user["id"], "match_played", "match-1")
+    assert await flow.db.weekly_task_weeks.count_documents({}) == 1
+    assert (await xp.state(user["id"]))["total"] == 20 + 50
 
 
 @pytest.mark.asyncio
@@ -238,6 +241,53 @@ async def test_korrektur_verschiebt_den_sieg_und_kampflos_zaehlt_nur_fuer_wer_da
     rows = {row["user_id"]: row async for row in flow.db.xp_events.find({"ref": second["id"]}, {"_id": 0})}
     assert regs[absent]["user_id"] not in rows, "wer nicht erschienen ist, bekommt kein Spiel"
     assert regs[present]["user_id"] in rows
+
+
+async def _total(flow, user_id: str) -> int:
+    return int((await xp.state(user_id))["total"])
+
+
+@pytest.mark.asyncio
+async def test_rueckgaengig_nimmt_spiel_xp_und_extra_xp_zurueck(flow):
+    from achievement_play import cup, decide, open_matches, sides
+
+    staff, tournament, users, registrations = await cup(flow, 2)
+    match = (await open_matches(flow, tournament))[0]
+    before = {user["id"]: await _total(flow, user["id"]) for user in users}
+    await decide(flow, staff, match, sides(match)[0])
+    for user in users:
+        assert await _total(flow, user["id"]) > before[user["id"]]
+    flow.act_as(staff)
+    undone = await flow.post(f"/api/matches/{match['id']}/result/undo", json={})
+    assert undone.status_code == 200, undone.text
+    assert await flow.db.xp_events.count_documents({"ref": match["id"]}) == 0, "ohne Ergebnis kein gespieltes Spiel"
+    assert await flow.db.xp_events.count_documents({"source": "weekly_task"}) == 0, "die Aufgabe ist nicht mehr erfüllt"
+    for user in users:
+        assert await _total(flow, user["id"]) == before[user["id"]]
+    # Wird das Spiel danach gespielt, gibt es alles wieder - genau einmal.
+    await decide(flow, staff, await flow.reload(match), sides(match)[1])
+    assert await flow.db.xp_events.count_documents({"source": "match_played", "ref": match["id"]}) == 2
+    assert await flow.db.xp_events.count_documents({"source": "weekly_task"}) == 2
+
+
+@pytest.mark.asyncio
+async def test_korrektur_die_ein_folgespiel_zuruecksetzt_nimmt_dessen_spiel_xp_zurueck(flow):
+    from achievement_play import cup, decide, open_matches, sides
+
+    staff, tournament, _users, _registrations = await cup(flow, 4)
+    first, second = (await open_matches(flow, tournament))[:2]
+    await decide(flow, staff, first, sides(first)[0])
+    await decide(flow, staff, second, sides(second)[0])
+    final = (await open_matches(flow, tournament))[0]
+    await decide(flow, staff, final, sides(final)[0])
+    assert await flow.db.xp_events.count_documents({"source": "match_played", "ref": final["id"]}) == 2
+    a, b = sides(first)
+    flow.act_as(staff)
+    corrected = await flow.post(f"/api/matches/{first['id']}/result?force=true", json={"reason": "Stand vertauscht", "results": [
+        {"registration_id": a, "rank": 2}, {"registration_id": b, "rank": 1}]})
+    assert corrected.status_code == 200, corrected.text
+    assert not (await flow.reload(final)).get("results"), "die Korrektur setzt das Finale zurück"
+    assert await flow.db.xp_events.count_documents({"ref": final["id"]}) == 0, "das Finale ist nach der Korrektur offen"
 
 
 @pytest.mark.asyncio

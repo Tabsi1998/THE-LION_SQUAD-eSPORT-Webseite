@@ -49,15 +49,19 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   `weekly_task_weeks` (eine Abschrift der drei Aufgaben, fest für die Woche, je Quelle höchstens eine). Der Fortschritt
   zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
   Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
-  gleich mit, sonst der Abruf `GET /api/me/weekly-tasks`. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`).
+  (über `xp.on_grant`, ohne Import-Kreis) gleich mit und zieht die Woche, falls das noch niemand tat - die Extra-XP
+  kommen also auch ohne Blick auf Home oder Profil. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`).
 - Startvorrat (Beschluss des Obmanns, 07.12.2026): ein Spiel spielen (`match_played`), eine Zeit einreichen
   (`lap_valid`), ein Event besuchen (`event_attended`), je einmal und je 25 XP (Mitglieder mit Vereinsbonus). Mit drei
   Aufgaben aus drei Quellen stehen jede Woche genau diese drei an; legt die Redaktion mehr an, wird gezogen.
-- Woher die Quellen kommen: `match_played`/`match_won` schreibt `badges.match_xp_for_result` mit jeder Ergebnis-Meldung
+- Woher die Quellen kommen: `match_played`/`match_won` schreibt `services/match_xp.py` mit jeder Ergebnis-Meldung
   (`match_notifications.notify_match_result_confirmed`: bestätigt, Leitung, kampflos, Dispute, Korrektur), im Turnier wie
   in der Liga-Staffel. Was als Spiel zählt, regelt `services/match_winner.py` wie bei den Spiel-Erfolgen (kein Freilos,
   wer nicht antrat, bekommt nichts, Unentschieden ist kein Sieg). Eine Korrektur nimmt Sieg- bzw. Spiel-XP zurück, wo sie
-  nicht mehr stimmen. `lap_valid` kommt aus `badges.on_lap_submitted`, `event_attended` aus `services/event_rewards.py`.
+  nicht mehr stimmen. Gilt ein Ergebnis gar nicht mehr („Rückgängig“ in `result_hold._revert_published`, ein Folgespiel,
+  das eine Korrektur zurücksetzt), nimmt `match_xp.revoke_match_xp` alle Spiel- und Sieg-XP dieses Spiels zurück. Die
+  Personen eines Spiels laufen nebeneinander (`MATCH_XP_PARALLEL`), damit große Lobbys die Meldung nicht aufhalten.
+  `lap_valid` kommt aus `badges.on_lap_submitted`, `event_attended` aus `services/event_rewards.py`.
   Die Tests in `test_weekly_tasks_flow.py` erfüllen jede Startaufgabe über diese echten Wege.
 - Abnahme: `scripts/abnahme_wochen_aufgaben.py` am lokalen Abnahme-Stand. Es erfüllt „Ein Spiel spielen“ mit einem
   bestätigten Testspiel über `notify_match_result_confirmed` und prüft Extra-XP genau einmal sowie den Rang.

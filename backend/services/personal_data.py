@@ -323,6 +323,9 @@ CLUB_CONTENT = frozenset({
     "event_polls",
     # Update-Notizen „Was ist neu“ (#3056): Text des Vereins, nur die Kennung, wer sie angelegt hat; „gelesen“ merkt der Browser.
     "member_updates",
+    # Wochen-Aufgaben (#1669): Vorrat der Redaktion - Titel, Quelle, Ziel, Extra-XP, nur die Kennung, wer zuletzt änderte.
+    # Die Gutschriften stehen bei den Daten zur Person (``xp_events``, Quelle ``weekly_task``).
+    "weekly_tasks",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
     # Kassenabschluss beim Startgeld vor Ort (#2869): je Turnier und Tag Summen bar und Karte, gezähltes Bargeld, Notiz - nur die
@@ -410,6 +413,8 @@ NO_PERSON = frozenset({
     "meeting_admission_counts", "mutation_locks",
     # Leader-Sperre (#1803): Sperrname, zufälliges Token, Ablauf - keine Person.
     "leader_leases",
+    # Wochen-Aufgaben (#1669): je Woche die Abschrift der drei gezogenen Aufgaben - keine Person.
+    "weekly_task_weeks",
     # Änderungsstrom über Prozesse hinweg (#1803): gedeckelte Sammlung mit Ereignissen für die Zwischenspeicher - nur
     # Ressourcenname, Pfad und bei privaten Ressourcen interne Nutzerkennungen als Ziel, nie Inhalte; der Datenbankdeckel
     # überschreibt alte Einträge von selbst (Minuten) - kein eigener Personenbestand.

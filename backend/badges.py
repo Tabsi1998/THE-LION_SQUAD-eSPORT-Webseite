@@ -36,6 +36,8 @@ from services.achievement_progress import (  # noqa: F401 - umgezogen (#1420), h
     compute_profile_completeness,
 )
 from services import xp
+# Wochen-Aufgaben (#1669): der Import meldet die Prüfung nach jeder Gutschrift bei ``xp`` an.
+from services import weekly_tasks
 # Das Band der Wappen (#2741) steht seit #2743 in einem Blatt-Modul - das Teilen-Bild braucht dieselbe Zahl.
 from services.achievement_band import BAND_YEAR_GROUPS, band_year, season_year  # noqa: F401 - hier weiter erreichbar
 
@@ -123,6 +125,7 @@ async def seed_badges():
     await db.achievements.create_index([("group_code", 1), ("level", 1)])
     await db.achievements.create_index([("group_code", 1), ("rank", 1)])
     await xp.ensure_indexes(db)
+    await weekly_tasks.ensure_indexes(db)
     # Erfolge II (#611): Vergaben mit Material versehen und die Abbildung alt → neu anwenden.
     try:
         from services.achievement_migration import run_all
@@ -600,39 +603,6 @@ async def on_match_completed(winner_user_id: str, loser_user_id: str | None,
     if loser_user_id:
         await _xp(loser_user_id, "match_played", match_id)
         await evaluate_user_progress(loser_user_id, {"match", "tournament"}, occasion=occasion)
-
-
-async def match_xp_for_result(db, match: dict, registrations: list[dict]) -> None:
-    """XP für ein bestätigtes Spiel (#1669) - aufgerufen mit jeder Ergebnis-Meldung (``match_notifications``), im Turnier
-    wie in der Liga-Staffel. Was als Spiel zählt, regelt ``services.match_winner`` wie bei den Spiel-Erfolgen: kein
-    Freilos, wer nicht angetreten ist, bekommt nichts, ein Unentschieden ist kein Sieg. Je Person und Spiel einmal (der
-    Bezug ist das Spiel). Nach einer Korrektur stimmt der Stand wieder: wer den Sieg verlor oder doch nicht antrat,
-    gibt diese XP zurück."""
-    from services.match_audience import playing_ids, teams_by_id
-    from services.match_winner import is_real_match, match_winner_id, no_show_ids
-
-    match_id = str(match.get("id") or "")
-    if not match_id or not is_real_match(match):
-        return
-    absent, winner = no_show_ids(match), match_winner_id(match)
-    teams = await teams_by_id(db, registrations)
-    for reg in registrations:
-        reg_id = str(reg.get("id") or "")
-        if not reg_id:
-            continue
-        for user_id in sorted(playing_ids(reg, teams.get(reg.get("team_id") or ""))):
-            try:
-                if reg_id in absent:
-                    await xp.revoke(user_id, "match_played", match_id)
-                    await xp.revoke(user_id, "match_won", match_id)
-                    continue
-                await xp.grant(user_id, "match_played", match_id)
-                if reg_id == winner:
-                    await xp.grant(user_id, "match_won", match_id)
-                else:
-                    await xp.revoke(user_id, "match_won", match_id)
-            except Exception:  # noqa: BLE001 - XP halten kein Ergebnis auf
-                logger.debug("match xp failed", exc_info=True)
 
 
 async def on_tournament_completed(tournament_id: str, placements: list[dict]):

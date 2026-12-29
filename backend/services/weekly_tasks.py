@@ -198,14 +198,15 @@ async def check(user_id: str, now: datetime | None = None, *, create: bool = Tru
 
 
 async def after_grant(user_id: str, source: str) -> None:
-    """Nach einer XP-Gutschrift: zählt die Quelle für eine Aufgabe dieser Woche, gleich prüfen. Eine Woche, die noch
-    niemand angesehen hat, wird hier nicht gezogen - das holt der erste Blick nach, denn er zählt die ganze Woche."""
+    """Nach einer XP-Gutschrift: zählt die Quelle für eine Aufgabe dieser Woche, gleich prüfen. Ist die Woche noch nicht
+    gezogen, zieht sie diese Gutschrift - sonst bekäme, wer als Erster spielt und danach weder Home noch Profil öffnet,
+    die Extra-XP nie (``check`` sieht nur die laufende Woche). Die Ziehung ist je Woche fest, gleichzeitig ist egal."""
     if source not in TASK_SOURCES:
         return
     try:
-        chosen = await selection(get_db(), create=False)
+        chosen = await selection(get_db())
         if chosen and any(task.get("source") == source for task in chosen.get("tasks") or []):
-            await check(user_id, create=False)
+            await check(user_id)
     except Exception:  # noqa: BLE001 - die Aufgaben dürfen keine Gutschrift stören
         logger.warning("[weekly_tasks] check after grant failed", exc_info=True)
 
@@ -257,3 +258,8 @@ async def save_task(db, data: dict, *, actor_id: str, task_id: str | None = None
     await db.audit_logs.insert_one({"id": new_id(), "action": action, "actor_id": actor_id, "target_id": task_id,
                                     "data": {key: fields[key] for key in ("source", "target", "bonus", "active")}, "created_at": fields["updated_at"]})
     return await db.weekly_tasks.find_one({"id": task_id}, {"_id": 0})
+
+
+# Bei jeder Gutschrift und Rücknahme mitprüfen (``xp.on_grant``/``xp.on_revoke``) - ``badges`` lädt dieses Modul.
+xp.on_grant(after_grant)
+xp.on_revoke(after_revoke)
