@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 // Bestellseite des Käufers: Rückfragen des Vereins (#1722) stehen oben, ohne wer gefragt hat. Erfundene Daten.
@@ -47,7 +47,18 @@ test("eine Sendung zeigt Versanddienst, Tracking-Link und voraussichtliche Zuste
     tracking_url: "https://track.example/TEST123", estimated_delivery: "2026-12-12" }] });
   expect(await screen.findByTestId("order-shipments")).toHaveTextContent("DHL · TEST123");
   expect(screen.getByTestId("order-shipment-link-0")).toHaveAttribute("href", "https://track.example/TEST123");
-  expect(screen.getByTestId("order-shipment-eta-0")).toHaveTextContent("12.");
+  expect(screen.getByTestId("order-shipment-when-0")).toHaveTextContent("voraussichtlich da am Sa 12. Dezember");
+});
+
+test("wie Printful v2 meldet: Versandtag ohne Versanddienst, danach der Zustelltag", async () => {
+  show({ ...ORDER, status: "shipped", queries: [], shipments: [{ tracking_number: "TEST0000000001",
+    tracking_url: "https://track.example/TEST0000000001", shipped_at: "2026-12-04T14:30:00Z" }] });
+  expect(await screen.findByTestId("order-shipment-0")).toHaveTextContent("TEST0000000001");
+  expect(screen.getByTestId("order-shipment-when-0")).toHaveTextContent("Verschickt am Fr 4. Dezember");
+  cleanup();
+  show({ ...ORDER, status: "delivered", queries: [], shipments: [{ tracking_number: "TEST0000000001", delivered: true,
+    shipped_at: "2026-12-04T14:30:00Z", delivered_at: "2026-12-07T09:00:00Z" }] });
+  expect(await screen.findByTestId("order-shipment-when-0")).toHaveTextContent("Zugestellt am Mo 7. Dezember");
 });
 
 test("mehrere Pakete heißen „Deine Sendungen“", async () => {

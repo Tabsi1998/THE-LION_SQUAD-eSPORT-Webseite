@@ -9,6 +9,8 @@ Details stehen in der [ausführlichen Helfer-Anleitung](helfer.md).
 1. Am Handy **lionsquad.at** öffnen und anmelden. Zwei-Faktor bereithalten.
 2. Die Turnierleitung teilt dich ein. Du siehst nur die Spiele, für die du eingeteilt bist.
 3. Schau auf den **Aushang**: Dort steht, wen du bei Problemen anrufst.
+4. Noch unsicher? Vorher im **Übungsturnier** probieren: **lionsquad.at/turniertag/uebung** – nur Testspieler, nichts
+   davon ist öffentlich, **Auf Anfang** setzt zurück.
 
 Jede Eingabe wird gespeichert, auch wer sie gemacht hat. Du kannst nichts kaputt machen, was sich nicht korrigieren lässt.
 
@@ -66,6 +68,10 @@ Stationen mit denselben Knöpfen. Nur die Stationen gibt es im Reiter **Statione
 > **Wenn** die letzte Zeit falsch ist, **dann** **Letzte korrigieren** tippen, richtige Zeit eingeben, speichern.
 > **Wenn** „Zeit prüfen“ kommt, **dann** die Zeit noch einmal am Simulator ansehen – erst danach **Trotzdem speichern**.
 > **Wenn** ein Fahrer alle Versuche gefahren hat, geht Eintragen nicht mehr. Das ist so gewollt.
+
+**In der LionsAPP:** Fast Lap öffnen → „Am Start / Als Nächstes“ mit **Starten** und **Nächster**, darunter
+**Zeit eintragen** mit Ziffernblock. Fahrer unter „Am Start“ antippen, Zeit tippen, **Eintragen & nächster Fahrer**.
+Gäste anlegen, in die Liste setzen, **Ungültig** und **Letzte korrigieren** gehen auf der Website.
 
 ---
 

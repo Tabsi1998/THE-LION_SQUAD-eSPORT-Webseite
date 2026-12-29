@@ -19,6 +19,7 @@ from services.shop_fulfillment import (  # noqa: E402
     Costs, FulfillmentOrder, FulfillmentPermanent, PrintfulOrderId)
 
 EXTERNAL = "lsw-webhook-0001"
+CONTRACTS = pathlib.Path(__file__).resolve().parent / "contracts" / "printful" / "webhooks"
 
 
 @pytest.fixture
@@ -100,6 +101,20 @@ async def test_the_account_shows_tracking_link_and_expected_delivery_but_no_canc
     assert mine["shipments"] == [{"carrier": "DHL", "tracking_number": "TEST123",
                                   "tracking_url": "https://track.example/TEST123", "estimated_delivery": "2026-12-12"}]
     assert shop_checkout.public_shipments([{"tracking_url": "javascript:alert(1)"}]) == [{}], "nur https-Links"
+
+
+@pytest.mark.asyncio
+async def test_the_real_v2_shape_reaches_the_account_without_internal_fields(db):
+    """Der Vertragsrumpf von Printful v2: ohne Versanddienst und voraussichtliche Zustellung, mit Versandtag."""
+    from services import shop_checkout
+
+    await order_in(db, "in_production")
+    payload = json.loads((CONTRACTS / "shipment_sent.json").read_text(encoding="utf-8"))
+    payload["data"]["order"]["external_id"] = EXTERNAL
+    await deliver(db, json.dumps(payload).encode())
+    (shipment,) = (await shop_checkout.own_order(db, {"id": "konto-1"}, "bestellung-1"))["shipments"]
+    assert shipment == {"tracking_number": "TEST0000000001", "tracking_url": "https://track.example/TEST0000000001",
+                        "shipped_at": "2026-12-04T14:30:00Z"}
 
 
 @pytest.mark.asyncio
