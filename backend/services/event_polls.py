@@ -58,8 +58,8 @@ from services.mutation_lock import MutationLockBusy
 # Zählen und Einfrieren stehen in event_poll_freeze (#2627) - hier weitergereicht, damit alle Aufrufer bleiben, wie sie sind.
 from services.event_poll_freeze import (  # noqa: F401
     ELIGIBLE_STATUSES, POLL_LOCK_WAIT, VOTER_COMPANION, VOTER_USER, VOTERS, VOTERS_WITH_COMPANIONS, Voters, _counted, _dt,
-    _freeze_locked, _lock, _row_key, _tally, active_voters, end_live_polls, end_of, freeze_ended, freeze_sweep, has_ended, open_options,
-    voter_key,
+    _freeze_locked, _lock, _row_key, _tally, active_voters, end_of, freeze_ended, freeze_sweep, has_ended, live_polls_held,
+    open_options, voter_key,
 )
 
 logger = logging.getLogger("tls.events.polls")

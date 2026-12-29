@@ -12,6 +12,7 @@ Namen sind erfunden; es wird nichts echt verschickt.
 import json
 import pathlib
 import sys
+from contextlib import asynccontextmanager
 from datetime import timedelta
 
 import pytest
@@ -286,6 +287,66 @@ async def test_ending_the_event_waits_while_a_live_poll_is_locked(flow, monkeypa
     done = await flow.put(f"/api/events/{event['id']}", json={"status": "archived"})
     assert done.status_code == 200, done.text
     assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["final_result"] is not None
+
+
+@pytest.mark.asyncio
+async def test_ending_the_event_ends_no_live_poll_while_another_is_locked(flow, monkeypatch):
+    """Zwei Live-Abstimmungen, die zweite ist gesperrt: 409, und auch die erste läuft weiter - nichts ist festgeschrieben."""
+    from services import event_poll_freeze
+
+    monkeypatch.setattr(event_poll_freeze, "POLL_LOCK_WAIT", 0.05)
+    leitung, event, people = await setup_event(flow)
+    polls = sorted([(await create_live(flow, leitung, event)).json(),
+                    (await create_live(flow, leitung, event, audience="best_action")).json()], key=lambda poll: poll["id"])
+    for poll in polls:
+        await admin_action(flow, leitung, event, poll, "open")
+    await flow.db.mutation_locks.create_index("resource", unique=True)
+    await flow.db.mutation_locks.insert_one({"resource": f"event_poll:{polls[1]['id']}", "owner": "anderer-worker",
+                                             "expires_at": now_utc() + timedelta(minutes=5)})
+    flow.act_as(leitung)
+    busy = await flow.put(f"/api/events/{event['id']}", json={"status": "completed"})
+    assert busy.status_code == 409 and "Gespeichert ist noch nichts" in busy.json()["detail"]
+    assert (await flow.db.events.find_one({"id": event["id"]}))["status"] == "registration_open"
+    for poll in polls:
+        stored = await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0})
+        assert stored.get("closed_at") is None and stored.get("final_result") is None
+    # Die erste nimmt weiter Stimmen an, und ihre Sperre ist wieder frei.
+    response = await vote(flow, people["anna"], event, polls[0], codes(polls[0])["Anna"])
+    assert response.status_code == 200, response.text
+    assert await flow.db.mutation_locks.count_documents({"resource": f"event_poll:{polls[0]['id']}"}) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_failed_event_save_leaves_the_live_poll_running(flow, monkeypatch):
+    """Die Sperren sind geholt, dann schlägt das Speichern fehl (jemand hat an den Standorten etwas geändert): Die
+    Live-Abstimmung bleibt offen und lässt sich weiter beenden."""
+    from services import event_polls
+
+    leitung, event, people = await setup_event(flow)
+    poll = (await create_live(flow, leitung, event)).json()
+    await admin_action(flow, leitung, event, poll, "open")
+    held = event_polls.live_polls_held
+
+    @asynccontextmanager
+    async def held_then_sites_change(db, event_id):
+        async with held(db, event_id) as end:
+            await db.events.update_one({"id": event_id}, {"$inc": {"site_round": 1}})  # ein anderer Worker war schneller
+            yield end
+
+    monkeypatch.setattr(event_polls, "live_polls_held", held_then_sites_change)
+    flow.act_as(leitung)
+    failed = await flow.put(f"/api/events/{event['id']}", json={"status": "completed", "locations": []})
+    assert failed.status_code == 409 and "nicht gespeichert" in failed.json()["detail"]
+    assert (await flow.db.events.find_one({"id": event["id"]}))["status"] == "registration_open"
+    stored = await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0})
+    assert stored.get("closed_at") is None and stored.get("final_result") is None
+    response = await vote(flow, people["anna"], event, poll, codes(poll)["Anna"])
+    assert response.status_code == 200, response.text
+    monkeypatch.setattr(event_polls, "live_polls_held", held)
+    flow.act_as(leitung)
+    done = await flow.put(f"/api/events/{event['id']}", json={"status": "completed"})
+    assert done.status_code == 200, done.text
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}))["final_result"]["outcome"] == "winner"
 
 
 async def won_by_anna(flow, monkeypatch):
