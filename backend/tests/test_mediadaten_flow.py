@@ -12,7 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import pdf_catalog  # noqa: E402
 import pdf_service  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import mediadaten, print_render, sponsor_report  # noqa: E402
+from services import club_stats, mediadaten, print_render, sponsor_report  # noqa: E402
 
 fitz = pytest.importorskip("pymupdf", reason="pymupdf liest die erzeugten PDFs")
 
@@ -22,6 +22,8 @@ URL = "/api/admin/mediadaten"
 
 @pytest_asyncio.fixture
 async def flow(monkeypatch):
+    # Der Zähler je Link rechnet mit keyed_subject (HMAC über JWT_SECRET) - den Wert gibt make_flow nur beim Import.
+    monkeypatch.setenv("JWT_SECRET", "mediadaten-tests-secret-with-at-least-32-characters")
     monkeypatch.setattr(sponsor_report, "now_moment", lambda: NOW)
     monkeypatch.setattr(mediadaten, "now_moment", lambda: NOW)
     monkeypatch.setattr(mediadaten, "today", lambda: date(2026, 12, 16))
@@ -299,21 +301,25 @@ async def test_new_link_replaces_the_old_and_revoke_ends_it(flow):
 async def test_link_keeps_its_days_over_new_year(flow, monkeypatch):
     """Am 29.12. mit „Dieses Jahr“ erzeugt: am 2.1. zeigt der Link weiter das alte Jahr, nicht das fast leere neue."""
     await seed(flow)
+    # Beide Uhren fest: club_stats.parse_range zieht das Ende von „frei“ an club_today() - sonst hinge der Test am echten Tag.
     monkeypatch.setattr(mediadaten, "today", lambda: date(2026, 12, 29))
+    monkeypatch.setattr(club_stats, "club_today", lambda: "2026-12-29")
     await editor(flow)
     link = (await flow.post(f"{URL}/link", json={"days": 30, "preset": "jahr"})).json()
     assert link["period"] == {"preset": "jahr", "start": "2026-01-01", "end": "2026-12-29"}
 
     monkeypatch.setattr(mediadaten, "today", lambda: date(2027, 1, 2))
+    monkeypatch.setattr(club_stats, "club_today", lambda: "2027-01-02")
     flow.act_as(None)
     opened = await flow.get(link["path"])
     assert opened.status_code == 200, opened.text
     text = pdf_text(opened.content)
-    assert "01.01.–29.12.2026" in text and "2027" not in text.split("Stand")[0]
+    assert "01.01.–29.12.2026" in text
+    assert "01.01.–02.01.2027" not in text, "nicht das neue Jahr"
 
 
 @pytest.mark.asyncio
-async def test_public_link_answers_429_over_the_limit(flow, monkeypatch):
+async def test_public_link_answers_429_over_the_limit(flow, monkeypatch, still_rate_limit_clock):
     from routes import mediadaten_routes
 
     monkeypatch.setattr(mediadaten_routes, "PUBLIC_PER_ADDRESS", (2, 3600))
