@@ -71,17 +71,17 @@ trap reset_device EXIT
 # 360 dp = 1080 px bei Dichte 480; 320 dp = 720 px bei 360; Tablet 800 dp = 1600 px bei 320.
 apply_profile() {
   case "$1" in
-    klein-320) adb shell wm size 720x1280 && adb shell wm density 360 ;;
-    telefon-360) adb shell wm size 1080x2280 && adb shell wm density 480 ;;
-    tablet) adb shell wm size 1600x2560 && adb shell wm density 320 ;;
+    klein-320) adb shell wm size 720x1280 && adb shell wm density 360 || return 1 ;;
+    telefon-360) adb shell wm size 1080x2280 && adb shell wm density 480 || return 1 ;;
+    tablet) adb shell wm size 1600x2560 && adb shell wm density 320 || return 1 ;;
     quer)
-      adb shell wm size 1080x2280 && adb shell wm density 480
-      adb shell settings put system user_rotation 1
+      adb shell wm size 1080x2280 && adb shell wm density 480 || return 1
+      adb shell settings put system user_rotation 1 || return 1
       ;;
-    schrift-1_5) adb shell wm size 1080x2280 && adb shell wm density 480 && adb shell settings put system font_scale 1.5 ;;
-    schrift-2) adb shell wm size 1080x2280 && adb shell wm density 480 && adb shell settings put system font_scale 2.0 ;;
+    schrift-1_5) adb shell wm size 1080x2280 && adb shell wm density 480 && adb shell settings put system font_scale 1.5 || return 1 ;;
+    schrift-2) adb shell wm size 1080x2280 && adb shell wm density 480 && adb shell settings put system font_scale 2.0 || return 1 ;;
     kerbe-gesten)
-      adb shell wm size 1080x2280 && adb shell wm density 480
+      adb shell wm size 1080x2280 && adb shell wm density 480 || return 1
       adb shell cmd overlay enable "$CUTOUT" || echo "Kerbe lässt sich in diesem Emulator nicht nachstellen" >&2
       adb shell cmd overlay enable "$GESTURES" || echo "Gestenleiste lässt sich in diesem Emulator nicht einschalten" >&2
       ;;
@@ -99,7 +99,12 @@ mkdir -p "$RESULTS"
 failed=()
 for profile in $PROFILES; do
   neutral_device
-  apply_profile "$profile"
+  # Lässt sich das Profil nicht einstellen, trügen die Bilder sonst seinen Namen bei Standardgröße.
+  if ! apply_profile "$profile"; then
+    echo "Profil $profile ließ sich nicht einstellen" >&2
+    failed+=("$profile")
+    continue
+  fi
   sleep 3
   if ! maestro test --test-output-dir "$RESULTS/$profile" \
     -e PROFIL="$profile" -e EMAIL="$EMAIL" -e PASSWORD="$PASSWORD" \

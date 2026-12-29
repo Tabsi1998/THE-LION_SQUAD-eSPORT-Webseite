@@ -43,6 +43,10 @@ Bilder und `geraet.txt` (Gerät, Android-Version, App-Version, Stand) liegen in
 `.local-testing/abnahme/app-screenmatrix/`. Die Bilder kommen nicht ins Repository, denn sie können Namen zeigen.
 Im Ergebnis stehen nur Profil, Gerät und der Befund.
 
+Das Passwort des Test-Mitglieds geht als Parameter an Maestro und ist deshalb in der Prozessliste und im
+Protokoll unter `.local-testing/` lesbar. Nimm dafür nur das lokale Abnahme-Konto, nie ein echtes.
+Lässt sich ein Profil nicht einstellen, bricht es mit Meldung ab und zählt als nicht durchgelaufen.
+
 Von Hand, weil Maestro das nicht abdeckt: TalkBack (Lesereihenfolge und Namen), Detail-Screens mit langen, leeren
 und fehlerhaften Daten, Flugmodus. Die Punkte für echte Geräte stehen auf der [Geräte-Prüfliste](geraete-pruefliste.md).
 
