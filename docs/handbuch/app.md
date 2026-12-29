@@ -213,10 +213,10 @@ Eine Benachrichtigung entsteht einmal und geht dann über die Kanäle, die die P
   Account- und Sicherheitsmails bleiben immer aktiv. Mit einem älteren Server zeigt die App die bisherige Ansicht (Kanäle und „Jede Benachrichtigung pro Kanal“).
 - **Check-in aus der Benachrichtigung** (#1165): Bei Online- und Hybrid-Turnieren hat die Meldung „Check-in ist offen“
   bzw. „Check-in endet bald“ den Knopf **Jetzt einchecken** – in der Android-Leiste und im Browser, wo er Knöpfe kann.
-  Ein Tipp checkt ein, ohne die App zu öffnen – auch wenn sie ganz geschlossen ist –; danach steht „Eingecheckt ✓“. Geht es nicht, steht „Check-in nicht
-  möglich – tippen für Details“, ein Tipp öffnet das Turnier. Bei Teams bekommen Teamleitung und Co-Leitung die Meldung;
-  tippen beide, ist das Team einmal eingecheckt. Vor Ort gibt es keinen Knopf, die Meldung sagt „bei der Turnierleitung
-  melden“. Im Browser ohne direkten Check-in oder mit abgelaufener Anmeldung öffnet der Knopf die Turnierseite.
+  Der Knopf öffnet das Turnier in der App (mit App-Sperre erst nach dem Entsperren) bzw. die Turnierseite, und dort
+  checkst du gleich ein – nicht vom Sperrbildschirm aus. Danach steht dort „Eingecheckt“; geht es nicht, steht dort der
+  Grund. Bei Teams bekommen Teamleitung und Co-Leitung die Meldung; tippen beide, ist das Team einmal eingecheckt. Vor Ort
+  gibt es keinen Knopf, die Meldung sagt „bei der Turnierleitung melden“.
 - **Android-Kanäle** (in den Handy-Einstellungen einzeln stumm schaltbar):
   - **Aufrufe & Spielstart** – wichtig, mit Gong: „Du bist dran“, „Match startet jetzt“, Erinnerung vor dem Spiel; für die Turnierleitung „Braucht Aufmerksamkeit“.
   - **Aufrufe & Spielstart (normaler Ton)** – dieselben Meldungen mit dem Ton des Handys statt des Gongs. Die App nutzt ihn, wenn unter

@@ -1,7 +1,9 @@
 """Check-in direkt aus der Benachrichtigung (#1165).
 
 Online und hybrid trägt die Check-in-Meldung den Knopf „Jetzt einchecken“ - in der Android-Leiste (Kategorie am
-Expo-Push) und im Browser (Knopf mit Turnier-Kennung). Vor Ort gibt es keinen Knopf, der Text nennt die Turnierleitung.
+Expo-Push) und im Browser (Knopf auf die Turnierseite mit ?checkin=1). Der Knopf öffnet App oder Seite, eingecheckt wird
+dort - nicht vom Sperrbildschirm (Entscheidung vom 07.12.2026). Vor Ort gibt es keinen Knopf, der Text nennt die
+Turnierleitung.
 Bei Teams bekommen Teamleitung und Co-Leitung die Meldung; der zweite Tipp schadet nicht.
 """
 import pathlib
@@ -53,15 +55,15 @@ def test_app_push_bekommt_die_kategorie_nur_mit_knopf():
     assert "categoryId" not in _push_payload(_note(tournament_id="t1", checkin_action=True), {**row, "private_content": True})
 
 
-def test_browser_knopf_checkt_ein_vor_ort_kein_knopf():
-    online = web_push.build_payload(_note(tournament_id="t-1", checkin_action=True, tournament_title="Cup"), "https://club.example")
-    assert online["actions"] == [{"action": "checkin", "title": "Jetzt einchecken", "url": "/tournaments/cup",
-                                  "checkin": "t-1", "done": "Cup"}]
+def test_browser_knopf_oeffnet_die_turnierseite_vor_ort_kein_knopf():
+    # Kein Check-in vom Sperrbildschirm (Entscheidung vom 07.12.2026): der Knopf öffnet die Seite, die dort eincheckt.
+    online = web_push.build_payload(_note(tournament_id="t-1", checkin_action=True), "https://club.example")
+    assert online["actions"] == [{"action": "checkin", "title": "Jetzt einchecken", "url": "/tournaments/cup?checkin=1"}]
+    assert online["url"] == "/tournaments/cup", "ein Tipp auf die Meldung öffnet nur das Turnier"
+    with_query = web_push.build_payload({**_note(checkin_action=True), "url": "/tournaments/cup?access=abc#stand"}, "https://club.example")
+    assert with_query["actions"][0]["url"] == "/tournaments/cup?access=abc&checkin=1#stand"
     local = web_push.build_payload(_note(tournament_id="t-1"), "https://club.example")
     assert "actions" not in local
-    odd = web_push.build_payload(_note(tournament_id="../admin", checkin_action=True), "https://club.example")
-    assert odd["actions"] == [{"action": "checkin", "title": "Jetzt einchecken", "url": "/tournaments/cup"}], \
-        "eine seltsame Kennung öffnet nur die Seite"
 
 
 async def _team(flow, *, leader: dict, co_leader: dict, member: dict) -> dict:
@@ -79,7 +81,7 @@ async def test_meldungen_online_mit_knopf_vor_ort_ohne(flow):
     times = {"status": "check_in", "start_date": (now_utc() + timedelta(hours=1)).isoformat(),
              "check_in_from": (now_utc() - timedelta(minutes=30)).isoformat(),
              "check_in_until": (now_utc() + timedelta(minutes=10)).isoformat()}
-    online = await flow.create_tournament(event_mode="online", title="Online-Cup", **times)
+    online = await flow.create_tournament(event_mode="online", **times)
     hybrid = await flow.create_tournament(event_mode="hybrid", **times)
     local = await flow.create_tournament(event_mode="local", **times)
     for tournament in (online, hybrid, local):
@@ -89,7 +91,6 @@ async def test_meldungen_online_mit_knopf_vor_ort_ohne(flow):
     rows = await flow.db.notifications.find({"kind": "tournament_checkin"}, {"_id": 0}).to_list(10)
     notes = {row["meta"]["tournament_id"]: row for row in rows}
     assert notes[online["id"]]["meta"]["checkin_action"] is True
-    assert notes[online["id"]]["meta"]["tournament_title"] == "Online-Cup"
     assert notes[hybrid["id"]]["meta"]["checkin_action"] is True
     assert "checkin_action" not in notes[local["id"]]["meta"]
     assert "vor Ort bei der Turnierleitung melden" in notes[local["id"]]["body"]

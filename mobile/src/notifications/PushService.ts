@@ -7,7 +7,7 @@
  * 2. Beim Logout: Push-Token beim Backend deregistrieren
  * 3. Foreground-Notifications: Werden als System-Banner plus In-App-Popup angezeigt
  * 4. Background/Tap: App öffnet die richtige Seite (Deep-Link via navigateToNotification)
- * 5. „Jetzt einchecken“ in der Check-in-Meldung (#1165): checkt ein, ohne etwas zu öffnen (checkinAction.ts)
+ * 5. „Jetzt einchecken“ in der Check-in-Meldung (#1165): öffnet das Turnier, das dort eincheckt (checkinAction.ts)
  *
  * WICHTIG: expo-notifications muss installiert sein:
  *   npx expo install expo-notifications
@@ -18,15 +18,14 @@
 
 import { Platform } from "react-native";
 import Constants from "expo-constants";
-import { api, authBridgeConfigured } from "../lib/api";
-import { restoreStoredSessionInBackground } from "../auth/backgroundSession";
+import { api } from "../lib/api";
 import { sha256Hex } from "../lib/sha256";
 import type { UserNotification } from "../types";
 import { PUSH_CHANNELS, PUSH_CHANNEL_SET, RETIRED_CHANNEL_IDS } from "./channels";
 import { DEFAULT_CALL_SOUND, type CallSound } from "./callSound";
 import { getInstallationId } from "./installationId";
 import { markPushAsked } from "./pushPrompt";
-import { checkinTournamentId, runCheckinAction, setupCheckinCategory } from "./checkinAction";
+import { checkinTournamentId, setupCheckinCategory } from "./checkinAction";
 
 // Graceful import – falls expo-notifications nicht installiert ist
 // Installieren mit: npx expo install expo-notifications expo-device
@@ -100,46 +99,9 @@ export function configurePushNotifications() {
   void setupCheckinCategory(Notifications);
 }
 
-// Schon behandelte Tipps (#1165): kommt derselbe Tipp über die Hintergrund-Aufgabe und den Listener, zählt er einmal.
-const handledCheckins = new Set<string>();
-
-/** Checkt ein - nur fürs angemeldete Konto und je Meldung einmal. */
-async function checkinFromResponse(response: unknown): Promise<void> {
-  const identifier = (response as { notification?: { request?: { identifier?: unknown } } } | null)?.notification?.request?.identifier;
-  if (typeof identifier === "string" && identifier) {
-    if (handledCheckins.has(identifier)) return;
-    handledCheckins.add(identifier);
-  }
-  // Fürs falsche Konto (#1053) passiert nichts - weder Check-in noch Sprung.
-  if (notificationFromResponse(response)) await runCheckinAction(Notifications, response);
-}
-
-/** Der Tipp auf „Jetzt einchecken“ (#1165): checkt ein, statt etwas zu öffnen. */
-function handledAsCheckin(response: unknown): boolean {
-  if (!checkinTournamentId(response)) return false;
-  void checkinFromResponse(response);
-  return true;
-}
-
-/**
- * „Jetzt einchecken“ im Hintergrund (#1165): Android startet bei geschlossener App nur diese Aufgabe (checkinTask.ts).
- * Ist die App nicht gestartet, fehlt die Anmeldung - dann gilt die gemerkte Sitzung aus dem sicheren Speicher.
- */
-export async function handleCheckinInBackground(payload: unknown): Promise<void> {
-  if (!Notifications || !checkinTournamentId(payload)) return;
-  if (!authBridgeConfigured()) setPushAccount(await restoreStoredSessionInBackground());
-  await checkinFromResponse(payload);
-}
-
-/** Nur für Tests: vergisst die schon behandelten Tipps. */
-export function resetHandledCheckinsForTests() {
-  handledCheckins.clear();
-}
-
 export function addPushNotificationResponseListener(onOpen: (item: UserNotification) => void) {
   if (!Notifications) return undefined;
   const subscription = Notifications.addNotificationResponseReceivedListener((response: unknown) => {
-    if (handledAsCheckin(response)) return;
     const item = notificationFromResponse(response);
     if (item) onOpen(item);
   });
@@ -163,10 +125,9 @@ export async function consumeInitialPushNotification(): Promise<UserNotification
   if (!Notifications) return null;
   try {
     const response = await Notifications.getLastNotificationResponseAsync?.();
+    const item = notificationFromResponse(response);
     await Notifications.clearLastNotificationResponseAsync?.();
-    // Kam „Jetzt einchecken“ vor dem Start der App an, checkt sie jetzt ein und bleibt, wo sie ist (#1165).
-    if (handledAsCheckin(response)) return null;
-    return notificationFromResponse(response);
+    return item;
   } catch {
     return null;
   }
@@ -328,7 +289,10 @@ function notificationFromResponse(response: unknown): UserNotification | null {
   const content = (response as {
     notification?: { request?: { content?: { title?: string | null; body?: string | null; data?: Record<string, unknown> } } };
   } | null)?.notification?.request?.content;
-  return notificationFromContent(content);
+  const item = notificationFromContent(content);
+  // „Jetzt einchecken“ (#1165): das Turnier checkt nach dem Öffnen ein - mit App-Sperre erst nach dem Entsperren.
+  if (item && checkinTournamentId(response)) return { ...item, meta: { ...(item.meta || {}), checkin_now: true } };
+  return item;
 }
 
 function notificationFromContent(content?: { title?: string | null; body?: string | null; data?: Record<string, unknown> } | null): UserNotification | null {

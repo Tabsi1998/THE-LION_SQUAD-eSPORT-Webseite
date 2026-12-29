@@ -108,7 +108,7 @@ def test_inhalt_der_meldung_mit_knopf_nur_bei_eigenem_ziel():
         "url": "/tournaments/cup", "meta": {"checkin_action": True},
     }, "https://club.example")
     assert checkin["url"] == "/tournaments/cup"
-    assert checkin["actions"] == [{"action": "checkin", "title": "Jetzt einchecken", "url": "/tournaments/cup"}]
+    assert checkin["actions"] == [{"action": "checkin", "title": "Jetzt einchecken", "url": "/tournaments/cup?checkin=1"}]
     # Vor Ort (#1165): kein Knopf - dort checkt die Turnierleitung ein.
     assert "actions" not in web_push.build_payload({"id": "n0", "kind": "tournament_checkin", "title": "x", "url": "/tournaments/cup"},
                                                    "https://club.example")

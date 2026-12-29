@@ -185,9 +185,8 @@ async def schedule_checkin_reminders(now: datetime | None = None) -> dict:
                             "category": "tournament_updates",
                             "tournament_id": tournament["id"],
                             "reminder": spec.label,
-                            # Knopf in Android-Leiste und Browser (#1165); die App ruft damit POST /tournaments/{id}/checkin.
-                            **({"checkin_action": True, "tournament_title": (tournament.get("title") or "Turnier")[:80]}
-                               if with_action else {}),
+                            # Knopf in Android-Leiste und Browser (#1165): öffnet das Turnier, das dort eincheckt.
+                            **({"checkin_action": True} if with_action else {}),
                         },
                     )
                     if created:

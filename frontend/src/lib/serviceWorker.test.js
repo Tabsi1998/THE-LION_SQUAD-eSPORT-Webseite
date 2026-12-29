@@ -105,7 +105,7 @@ describe("production service worker", () => {
 });
 
 // Browser-Benachrichtigungen (#1163): anzeigen, Tipp öffnet die richtige Seite - nur auf dieser Website, nie als HTML.
-function pushWorker({ windows = [], maxActions = 2, fetch = vi.fn(), cookieStore } = {}) {
+function pushWorker({ windows = [], maxActions = 2 } = {}) {
   const handlers = {};
   const shown = [];
   const clients = {
@@ -120,9 +120,8 @@ function pushWorker({ windows = [], maxActions = 2, fetch = vi.fn(), cookieStore
     skipWaiting: vi.fn(),
     Notification: { maxActions },
     registration: { showNotification: vi.fn(async (title, options) => { shown.push({ title, options }); }) },
-    cookieStore,
   };
-  vm.runInNewContext(source.replace("__TLS_BUILD_ID__", "build-new"), { self, caches: {}, clients, fetch, URL, Response });
+  vm.runInNewContext(source.replace("__TLS_BUILD_ID__", "build-new"), { self, caches: {}, clients, fetch: vi.fn(), URL, Response });
   const push = async (data) => {
     let waiting;
     handlers.push({ data: data === undefined ? null : { json: () => (typeof data === "string" ? JSON.parse(data) : data) }, waitUntil: (p) => { waiting = p; } });
@@ -191,91 +190,21 @@ describe("Browser-Benachrichtigungen im Service Worker (#1163)", () => {
     expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup#checkin");
   });
 
+  // „Jetzt einchecken“ (#1165): der Knopf öffnet die Turnierseite mit dem Wunsch, die Seite checkt dort ein - nicht im
+  // Hintergrund vom Sperrbildschirm aus (Entscheidung vom 07.12.2026). Ein Tipp auf die Meldung öffnet nur das Turnier.
+  test("„Jetzt einchecken“ öffnet die Turnierseite mit ?checkin=1, ein Tipp auf die Meldung nur das Turnier", async () => {
+    const runtime = pushWorker();
+    const shown = await runtime.push({ title: "Check-in ist offen", url: "/tournaments/cup",
+      actions: [{ action: "checkin", title: "Jetzt einchecken", url: "/tournaments/cup?checkin=1" }] });
+    await runtime.click(shown.options, "checkin");
+    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup?checkin=1");
+    await runtime.click(shown.options);
+    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup");
+  });
+
   test("öffnet nie eine fremde Adresse", async () => {
     const runtime = pushWorker();
     await runtime.click({ data: { url: "https://evil.example/", actions: {} } });
     expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/notifications");
-  });
-});
-
-// Check-in direkt aus der Browser-Meldung (#1165): ein Klick checkt ein, die Meldung sagt danach „Eingecheckt ✓“.
-describe("Jetzt einchecken in der Browser-Meldung (#1165)", () => {
-  const checkinPush = { title: "Check-in ist offen", body: "Cup: Check-in ist jetzt offen.", url: "/tournaments/cup", tag: "n7",
-    actions: [{ action: "checkin", title: "Jetzt einchecken", url: "/tournaments/cup", checkin: "t-1", done: "Cup" }] };
-  const csrf = { get: vi.fn(async () => ({ value: "tok%3D" })) };
-  const reply = (status, body = {}) => ({ ok: status < 400, status, json: async () => body });
-
-  test("ein Klick checkt ein und ersetzt die Meldung", async () => {
-    const fetch = vi.fn(async () => reply(200, { ok: true, idempotent_replay: false }));
-    const runtime = pushWorker({ fetch, cookieStore: csrf });
-    const shown = await runtime.push(checkinPush);
-    expect(shown.options.data.checkins.checkin).toEqual({ id: "t-1", done: "Cup" });
-    await runtime.click(shown.options, "checkin");
-    expect(fetch).toHaveBeenCalledWith("/api/tournaments/t-1/checkin",
-      { method: "POST", credentials: "same-origin", headers: { "X-CSRF-Token": "tok=" } });
-    const done = runtime.shown.at(-1);
-    expect(done.title).toBe("Eingecheckt ✓");
-    expect(done.options.body).toBe("Cup");
-    expect(done.options.tag).toBe("n7");
-    expect(done.options.actions).toBeUndefined();
-    expect(runtime.clients.openWindow).not.toHaveBeenCalled();
-  });
-
-  test("schon eingecheckt ist auch eingecheckt", async () => {
-    const runtime = pushWorker({ fetch: vi.fn(async () => reply(200, { ok: true, idempotent_replay: true })), cookieStore: csrf });
-    const shown = await runtime.push(checkinPush);
-    await runtime.click(shown.options, "checkin");
-    expect(runtime.shown.at(-1).title).toBe("Eingecheckt ✓");
-  });
-
-  test("bei Fehler sagt die Meldung warum, ein Tipp öffnet die Turnierseite", async () => {
-    const runtime = pushWorker({ fetch: vi.fn(async () => reply(409, { detail: "Der Check-in ist beendet – bitte bei der Turnierleitung melden." })), cookieStore: csrf });
-    const shown = await runtime.push(checkinPush);
-    await runtime.click(shown.options, "checkin");
-    const failed = runtime.shown.at(-1);
-    expect(failed.title).toBe("Check-in nicht möglich – tippen für Details");
-    expect(failed.options.body).toBe("Der Check-in ist beendet – bitte bei der Turnierleitung melden.");
-    await runtime.click(failed.options);
-    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup");
-  });
-
-  test("ohne Netz ebenso", async () => {
-    const runtime = pushWorker({ fetch: vi.fn(async () => { throw new Error("offline"); }), cookieStore: csrf });
-    const shown = await runtime.push(checkinPush);
-    await runtime.click(shown.options, "checkin");
-    expect(runtime.shown.at(-1).title).toBe("Check-in nicht möglich – tippen für Details");
-  });
-
-  test("abgelaufene Anmeldung öffnet die Turnierseite statt einer englischen Meldung", async () => {
-    const runtime = pushWorker({ fetch: vi.fn(async () => reply(401, { detail: "Not authenticated" })), cookieStore: csrf });
-    const shown = await runtime.push(checkinPush);
-    await runtime.click(shown.options, "checkin");
-    expect(runtime.shown.at(-1).title).toBe("Check-in ist offen");
-    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup");
-  });
-
-  test("ohne Grund vom Server nennt die Meldung einen deutschen Hinweis", async () => {
-    const runtime = pushWorker({ fetch: vi.fn(async () => reply(500)), cookieStore: csrf });
-    const shown = await runtime.push(checkinPush);
-    await runtime.click(shown.options, "checkin");
-    expect(runtime.shown.at(-1).options.body).toBe("Bitte auf der Turnierseite nachsehen.");
-  });
-
-  test("ohne cookieStore öffnet der Knopf die Turnierseite", async () => {
-    const fetch = vi.fn();
-    const runtime = pushWorker({ fetch });
-    const shown = await runtime.push(checkinPush);
-    await runtime.click(shown.options, "checkin");
-    expect(fetch).not.toHaveBeenCalled();
-    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup");
-  });
-
-  test("eine seltsame Kennung checkt nicht ein", async () => {
-    const fetch = vi.fn();
-    const runtime = pushWorker({ fetch, cookieStore: csrf });
-    const shown = await runtime.push({ ...checkinPush, actions: [{ ...checkinPush.actions[0], checkin: "../admin" }] });
-    expect(shown.options.data.checkins).toEqual({});
-    await runtime.click(shown.options, "checkin");
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
