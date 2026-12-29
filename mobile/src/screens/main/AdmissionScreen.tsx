@@ -277,7 +277,7 @@ export function AdmissionScreen(_props: Props) {
               {cameraReady && cameraFailed ? (
                 <View style={styles.cameraOff} testID="admission-camera-failed">
                   <Ionicons name="camera-outline" size={28} color={colors.muted} />
-                  <Muted style={styles.permissionText}>Die Kamera startet nicht – bitte die Mitgliedsnummer von Hand eingeben.</Muted>
+                  <Muted style={styles.permissionText}>Die Kamera startet nicht – gib die Mitgliedsnummer von Hand ein.</Muted>
                   <Button label="Kamera neu starten" variant="secondary" onPress={() => setCameraFailed(false)} testID="admission-camera-retry" />
                 </View>
               ) : cameraReady ? (
