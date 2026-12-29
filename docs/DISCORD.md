@@ -472,10 +472,14 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   einem geänderten Rang `remember_member`. Gespeichert an der Verknüpfung `platform_links.game_ranks` (je Server eine
   Liste: `code`, `game`, `rank`, `index`, `top`, `emblem_url`) – nur verknüpfte Konten; mit vollständiger
   Mitgliederliste heißt „nicht am Server“ keine Ränge, Server außerhalb des Abgleichs fallen weg, geschrieben wird nur
-  bei Änderung. Emblem = Rang-Emoji des Servers (`https://cdn.discordapp.com/emojis/<id>.png|gif?size=128`, Top 2 als
-  GIF), fehlt es, bleibt es leer. `GET /api/users/public/{name}` liefert `game_ranks` (je Spiel der höchste Rang über
-  alle Server, nur Discord-Adressen) nur, wenn Discord in `verified_platforms` steht, also für den Betrachter sichtbar
-  ist; das Profil zeigt den Kasten „Spiel-Ränge“ in der Seitenleiste. Trennen löscht die Verknüpfung samt Rängen.
+  bei Änderung. Emblem = Rang-Emoji des Servers (Top 2 als GIF): der Bot legt es einmal als
+  `public/discord-emoji-<id>.png|gif` ab (`store_emblem`, nur echte PNG/GIF bis 512 KB), das Profil lädt es unter
+  `/api/static/uploads/…` – Besucher laden nichts bei Discord. Fehlt das Emoji oder klappt das Ablegen nicht, bleibt das
+  Emblem leer. `GET /api/users/public/{name}` liefert `game_ranks` (je Spiel der höchste Rang über alle Server, nur
+  eigene Emblem-Adressen), wenn Discord in `verified_platforms` steht (für den Betrachter sichtbar) und
+  `users.privacy_game_ranks_public` nicht `false` ist (Profil → Privatsphäre „Spiel-Ränge im Profil zeigen“, Vorgabe an;
+  aus sieht nur die Person selbst sie). Das Profil zeigt den Kasten „Spiel-Ränge“ in der Seitenleiste. Trennen löscht
+  die Verknüpfung samt Rängen.
   Offen: CoD-Server (`CoD_MP_*`, `CoD_WZ_*`).
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an

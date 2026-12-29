@@ -236,22 +236,75 @@ async def handle(db, guild_id: str, member_id: str, display_name: str, before_ro
 # Die gewählten Spiel-Ränge stehen an der Discord-Verknüpfung (``platform_links.game_ranks``, je Server eine Liste).
 # Gleichgezogen im Rollenabgleich (``BotRunner.sync_roles``, alle zehn Minuten) und sofort beim Rollenwechsel - wie die
 # Vereinsrollen nur für verknüpfte Konten. Trennt jemand die Verknüpfung, fällt der Eintrag samt Rängen weg.
-# Das Emblem ist das Rang-Emoji des Servers (128 px, bei den obersten zwei Rängen das animierte GIF) - fehlt es, steht
-# der Rang ohne Bild da.
+# Das Emblem ist das Rang-Emoji des Servers (bei den obersten zwei Rängen das animierte GIF). Der Bot legt es einmal
+# unter den öffentlichen Uploads ab (``discord-emoji-<id>.png|gif``) - Besucher des Profils laden so nichts bei Discord.
+# Fehlt das Emoji oder klappt das Ablegen nicht, steht der Rang ohne Bild da.
 LINK_FIELD = "game_ranks"
-EMOJI_CDN = "https://cdn.discordapp.com/emojis/"
+# Profil-Schalter „Spiel-Ränge im Profil zeigen“ (Entscheidung 07.12.2026: sichtbar und abschaltbar), Vorgabe an.
+PRIVACY_FIELD = "privacy_game_ranks_public"
+EMBLEM_URL = "/api/static/uploads/"
+EMBLEM_PREFIX = "discord-emoji-"
+EMBLEM_MAX_BYTES = 512 * 1024
+_EMBLEM_MAGIC = {"png": b"\x89PNG\r\n\x1a\n", "gif": b"GIF8"}
 _ORDER = list(GAMES)
 
 
-def emblem_url(emoji) -> str:
-    """Adresse des Emoji-Bilds bei Discord - GIF für animierte, sonst PNG, immer 128 px."""
+def game_ranks_public(user: dict | None) -> bool:
+    """Zeigt das Profil die Spiel-Ränge anderen? Nur ein ausdrückliches Aus versteckt sie."""
+    return (user or {}).get(PRIVACY_FIELD) is not False
+
+
+def emblem_file(emoji) -> str:
+    """Dateiname des abgelegten Emoji-Bilds - GIF für animierte, sonst PNG."""
     emoji_id = str(getattr(emoji, "id", "") or "")
     if not emoji_id.isdigit():
         return ""
-    return f"{EMOJI_CDN}{emoji_id}.{'gif' if getattr(emoji, 'animated', False) else 'png'}?size=128"
+    return f"{EMBLEM_PREFIX}{emoji_id}.{'gif' if getattr(emoji, 'animated', False) else 'png'}"
 
 
-def profile_entries(role_names, emojis) -> list[dict]:
+def _is_emblem_url(url: str) -> bool:
+    name = url.removeprefix(EMBLEM_URL)
+    stem, _, ext = name.removeprefix(EMBLEM_PREFIX).partition(".")
+    return url.startswith(EMBLEM_URL + EMBLEM_PREFIX) and stem.isdigit() and ext in _EMBLEM_MAGIC
+
+
+async def store_emblem(emoji, directory=None) -> str:
+    """Das Emoji-Bild einmal unter den öffentlichen Uploads ablegen; die Adresse kommt zurück, sonst ``""``.
+    Liegt die Datei schon da, wird nichts geladen."""
+    import asyncio
+
+    from storage import PUBLIC_UPLOAD_DIR, ensure_directory
+
+    name = emblem_file(emoji)
+    if not name:
+        return ""
+    folder = directory or PUBLIC_UPLOAD_DIR
+    path = folder / name
+    if path.is_file():
+        return EMBLEM_URL + name
+    try:
+        data = await emoji.read()
+    except Exception as exc:  # noqa: BLE001 - ohne Bild steht der Rang ohne Emblem da
+        logger.warning("[discord-bot] Rang-Emblem nicht geladen: %s", type(exc).__name__)
+        return ""
+    if not isinstance(data, (bytes, bytearray)) or len(data) > EMBLEM_MAX_BYTES or not bytes(data).startswith(_EMBLEM_MAGIC[name.rsplit(".", 1)[1]]):
+        return ""
+
+    def write() -> None:
+        ensure_directory(folder)
+        partial = folder / f".{name}.part"
+        partial.write_bytes(bytes(data))
+        partial.replace(path)
+
+    try:
+        await asyncio.to_thread(write)
+    except OSError as exc:
+        logger.warning("[discord-bot] Rang-Emblem nicht abgelegt: %s", type(exc).__name__)
+        return ""
+    return EMBLEM_URL + name
+
+
+async def profile_entries(role_names, emojis, directory=None) -> list[dict]:
     """Die Spiel-Ränge einer Person auf einem Server - je Spiel der höchste, mit Emblem, wenn der Server das Emoji hat."""
     by_name: dict[str, object] = {}
     for emoji in emojis or ():
@@ -262,7 +315,7 @@ def profile_entries(role_names, emojis) -> list[dict]:
     for code, pick in sorted(picks(role_names).items(), key=lambda item: _ORDER.index(item[0].casefold())):
         name = emoji_name(pick, list(by_name))
         out.append({"code": code, "game": pick.game.name, "rank": pick.rank, "index": pick.index, "top": pick.top,
-                    "emblem_url": emblem_url(by_name.get(name)) if name else ""})
+                    "emblem_url": await store_emblem(by_name[name], directory) if name else ""})
     return out
 
 
@@ -281,7 +334,7 @@ def profile_ranks(link: dict | None) -> list[dict]:
         entry = best[code]
         url = str(entry.get("emblem_url") or "")
         out.append({"code": code, "game": str(entry.get("game") or ""), "rank": str(entry.get("rank") or ""), "top": bool(entry.get("top")),
-                    "emblem_url": url if url.startswith(EMOJI_CDN) else ""})
+                    "emblem_url": url if _is_emblem_url(url) else ""})
     return out
 
 
@@ -301,7 +354,7 @@ async def remember_member(db, guild_id: str, discord_id: str, role_names, emojis
     außerhalb des Abgleichs passiert nichts."""
     if not await tracked(db, guild_id, guild_ids if guild_ids is not None else [guild_id], main_id):
         return False
-    entries = profile_entries(role_names, emojis)
+    entries = await profile_entries(role_names, emojis)
     result = await db.platform_links.update_one({"platform": "discord", "external_id": str(discord_id)},
                                                 {"$set": {f"{LINK_FIELD}.{guild_id}": entries}})
     return bool(getattr(result, "matched_count", 0))
@@ -324,7 +377,7 @@ async def sync_profiles(db, guilds, links: dict[str, str]) -> int:
             guild_id = str(guild.id)
             member = guild.get_member(int(discord_id)) if discord_id.isdigit() else None
             if member is not None:
-                entries = profile_entries([role.name for role in member.roles], getattr(guild, "emojis", None))
+                entries = await profile_entries([role.name for role in member.roles], getattr(guild, "emojis", None))
             elif getattr(guild, "chunked", False):
                 entries = []
             else:

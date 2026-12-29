@@ -758,10 +758,12 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
     # Die verknüpften Konten mit offizieller Adresse - nur die Plattformen, deren Feld sichtbar ist.
     from services.platform_links import linked_accounts
     base["linked_accounts"] = await linked_accounts(db, u["id"], base["verified_platforms"])
-    # Spiel-Ränge aus den Rangfragen (#2243): aus den Discord-Rollen des verknüpften Kontos - nur wo Discord sichtbar ist.
-    from services.discord_game_ranks import LINK_FIELD as GAME_RANKS_FIELD, profile_ranks
+    # Spiel-Ränge aus den Rangfragen (#2243): aus den Discord-Rollen des verknüpften Kontos - nur wo Discord sichtbar ist
+    # und die Person „Spiel-Ränge im Profil zeigen“ nicht ausgeschaltet hat (dann sieht nur sie selbst sie).
+    from services.discord_game_ranks import LINK_FIELD as GAME_RANKS_FIELD, game_ranks_public, profile_ranks
+    shows_game_ranks = "discord" in base["verified_platforms"] and (game_ranks_public(u) or ctx.get("self"))
     discord_link = await db.platform_links.find_one({"user_id": u["id"], "platform": "discord"}, {"_id": 0, GAME_RANKS_FIELD: 1}) \
-        if "discord" in base["verified_platforms"] else None
+        if shows_game_ranks else None
     base["game_ranks"] = profile_ranks(discord_link)
     # Vereinsprofil (#1267): nur ein Hinweis „Vereinsmitglied · Funktion“ mit Link - Adresse und öffentliche Funktion des
     # verbundenen, aktiven Vereinsprofils. Kein Zusammenführen, nichts Privates aus der Vereinsakte.
@@ -1044,7 +1046,8 @@ async def _check_game_id_formats(db, user_id: str, game_ids: dict | None) -> Non
 # Die Felder unter Einstellungen → Privatsphäre (#2338): wer eines davon selbst speichert, hat sich um seine
 # Privatsphäre gekümmert („Datenbewusst“).
 PRIVACY_SETTING_FIELDS = frozenset({
-    "privacy_public_profile", "privacy_achievements_public", "privacy_rank_ups_public", "privacy_season_finds_public",
+    "privacy_public_profile", "privacy_achievements_public", "privacy_rank_ups_public", "privacy_game_ranks_public",
+    "privacy_season_finds_public",
     "privacy_friends_see_registrations", "privacy_members_see_internal", "profile_visibility", "dm_privacy",
 })
 

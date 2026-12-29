@@ -82,13 +82,13 @@ test("PSN-ID: gültige Online-ID und eingefügte Profil-Adresse werden verlinkt,
 
 test("Spiel-Ränge (#2243): Emblem vom Server, ohne Emoji ein Ersatz, ohne Ränge kein Kasten", () => {
   const { unmount } = render(<GameRanksCard ranks={[
-    { code: "V", game: "Valorant", rank: "Radiant", top: true, emblem_url: "https://cdn.discordapp.com/emojis/802.gif?size=128" },
+    { code: "V", game: "Valorant", rank: "Radiant", top: true, emblem_url: "/api/static/uploads/discord-emoji-802.gif" },
     { code: "LoL", game: "League of Legends", rank: "Gold", top: false, emblem_url: "" },
   ]} />);
   expect(screen.getByTestId("public-profile-game-ranks")).toHaveTextContent("Spiel-Ränge");
   expect(screen.getByTestId("profile-game-rank-V")).toHaveTextContent("ValorantRadiant");
   const emblem = screen.getByTestId("profile-game-rank-V-emblem");
-  expect(emblem).toHaveAttribute("src", "https://cdn.discordapp.com/emojis/802.gif?size=128");
+  expect(emblem).toHaveAttribute("src", "/api/static/uploads/discord-emoji-802.gif");
   expect(emblem).toHaveAttribute("width", "32");
   expect(screen.getByTestId("profile-game-rank-LoL")).toHaveTextContent("League of LegendsGold");
   expect(screen.queryByTestId("profile-game-rank-LoL-emblem")).toBeNull();
