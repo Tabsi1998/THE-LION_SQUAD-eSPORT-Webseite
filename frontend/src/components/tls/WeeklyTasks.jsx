@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Target } from "lucide-react";
 import { api } from "@/lib/api";
+import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { RING_RADIUS, RING_SIZE, justAwardedXp, progressLabel, ringSegments, summaryLine, taskXp, weekRange } from "@/lib/weeklyTasks";
 import { CountUp } from "@/components/tls/motion/CountUp";
 import "./weeklyTasks.css";
@@ -85,6 +86,9 @@ export function WeeklyTasksView({ view, compact = false }) {
   );
 }
 
+// Was den Fortschritt ändern kann: Spiele, Fast Lap, Events, Turnier-Anmeldung und Check-in.
+const INVALIDATING_RESOURCES = ["tournaments", "matches", "fastlap", "events"];
+
 /** Lädt die eigenen Aufgaben. `onAwarded(xp)` meldet frisch gutgeschriebene Extra-XP - der Rang lädt dann nach. */
 export function useWeeklyTasks(enabled = true, onAwarded = null) {
   const [view, setView] = useState(null);
@@ -98,9 +102,11 @@ export function useWeeklyTasks(enabled = true, onAwarded = null) {
       setView(next);
       const fresh = justAwardedXp(next);
       if (fresh > 0) awardedRef.current?.(fresh);
-    }).catch(() => setView(null));
+    }).catch(() => {}); // Fehler: der letzte Stand bleibt stehen (beim ersten Laden: nichts).
   }, [enabled]);
   useEffect(() => { load(); }, [load]);
+  // Ergebnis bestätigt, Runde gefahren, Check-in: der Fortschritt kommt ohne Neuladen (wie Rang und Listen der Seite).
+  useApiInvalidation(load, INVALIDATING_RESOURCES, { debounceMs: 800 });
   return [view, load];
 }
 

@@ -115,8 +115,9 @@ export function WeeklyTasksCardView({ view }: { view: WeeklyTasksView }) {
   );
 }
 
-/** Lädt die eigenen Aufgaben der Woche. `onAwarded` meldet frisch gutgeschriebene Extra-XP - der Rang lädt dann nach. */
-export function WeeklyTasksCard({ onAwarded }: { onAwarded?: (xp: number) => void }) {
+/** Lädt die eigenen Aufgaben der Woche. `onAwarded` meldet frisch gutgeschriebene Extra-XP - der Rang lädt dann nach.
+ * Ändert sich `reloadKey` (die Seite hat nachgeladen, etwa nach einem bestätigten Ergebnis), lädt die Karte mit. */
+export function WeeklyTasksCard({ onAwarded, reloadKey = 0 }: { onAwarded?: (xp: number) => void; reloadKey?: number }) {
   const [view, setView] = useState<WeeklyTasksView | null>(null);
   const awarded = useRef(onAwarded);
   awarded.current = onAwarded;
@@ -132,9 +133,9 @@ export function WeeklyTasksCard({ onAwarded }: { onAwarded?: (xp: number) => voi
         const fresh = justAwardedXp(next);
         if (fresh > 0) awarded.current?.(fresh);
       })
-      .catch(() => { if (alive) setView(null); });
+      .catch(() => {}); // Fehler: der letzte Stand bleibt stehen (beim ersten Laden: nichts).
     return () => { alive = false; };
-  }, []);
+  }, [reloadKey]);
   if (!view || !view.tasks.length) return null;
   return <WeeklyTasksCardView view={view} />;
 }

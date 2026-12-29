@@ -34,6 +34,12 @@ test("zeigt die Woche und den Vorrat, ruhende Aufgaben gekennzeichnet", async ()
   expect(screen.queryByRole("button", { name: /löschen/i })).toBeNull();
 });
 
+test("eine noch nicht gezogene Woche sagt, dass Änderungen noch für sie gelten", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...DATA, current: null } });
+  render(<WeeklyTasksTab />);
+  expect(await screen.findByTestId("weekly-tasks-current")).toHaveTextContent("Noch nicht gezogen – Änderungen am Vorrat gelten noch für diese Woche.");
+});
+
 test("legt eine Aufgabe an und lässt eine ruhen", async () => {
   render(<WeeklyTasksTab />);
   await screen.findByTestId("weekly-new");

@@ -417,7 +417,9 @@ ist, im Turnier wie in der Liga, egal wie es ausgeht. Ein Freilos zählt nicht, 
 nichts, am Montag beginnt alles neu. Wird etwas zurückgenommen, das für eine Aufgabe zählte (etwa eine Turnier-Abmeldung), und ist
 sie dadurch nicht mehr geschafft, gehen ihre Extra-XP mit zurück; wer sie wieder erfüllt, bekommt sie erneut. Den **Vorrat** pflegt die Redaktion im Reiter **Wochen-Aufgaben**: Titel, was zählt, wie oft
 (1–20) und wie viele Extra-XP (10–500). Gelöscht wird nichts - eine Aufgabe, die nicht mehr passt, **ruht**. Die drei Aufgaben der
-laufenden Woche stehen fest; Änderungen gelten ab der nächsten Woche.
+laufenden Woche stehen fest, sobald jemand sie aufruft (das Ansehen des Reiters zählt nicht); danach gelten Änderungen ab der
+nächsten Woche. Zur Wahl stehen nur Dinge, die heute schon XP bringen – Bestzeit, Abstimmung und Helferstunde gehören (noch) nicht dazu.
+Home und Profil zeigen neuen Fortschritt ohne Neuladen.
 
 **Eingriffe (Reiter XP):** Person wählen, dann Level, XP, Prestige, Login-Serie und die **Tagesdeckel heute** (je Quelle, voll heißt bis
 Mitternacht nichts mehr). **XP korrigieren** (Plus oder Minus, immer mit Grund, im Protokoll) und **Prestige zurücksetzen** (alle Sterne

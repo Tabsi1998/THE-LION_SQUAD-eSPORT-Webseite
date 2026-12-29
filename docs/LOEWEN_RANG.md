@@ -50,7 +50,10 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
   Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
   (über `xp.on_grant`, ohne Import-Kreis) gleich mit und zieht die Woche, falls das noch niemand tat - die Extra-XP
-  kommen also auch ohne Blick auf Home oder Profil. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`).
+  kommen also auch ohne Blick auf Home oder Profil. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`); ihr
+  Abruf liest die Woche nur (`selection(create=False)`) und zieht sie nicht. `TASK_SOURCES` enthält nur Quellen mit
+  echtem `xp.grant`-Aufrufer (`personal_best`, `vote`, `helper_hour` fehlen bewusst) - `test_jede_quelle_einer_aufgabe_hat_eine_echte_gutschrift`
+  hält das fest. Web und App laden die Aufgaben mit der Seite nach (`useApiInvalidation`, `reloadKey` auf App-Start).
 - Startvorrat (Beschluss des Obmanns, 07.12.2026): ein Spiel spielen (`match_played`), eine Zeit einreichen
   (`lap_valid`), ein Event besuchen (`event_attended`), je einmal und je 25 XP (Mitglieder mit Vereinsbonus). Mit drei
   Aufgaben aus drei Quellen stehen jede Woche genau diese drei an; legt die Redaktion mehr an, wird gezogen.

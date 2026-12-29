@@ -52,3 +52,13 @@ test("ohne frische Gutschrift kein Melden, ohne Antwort kein Kasten", async () =
   await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
   expect(screen.queryByTestId("weekly-tasks")).toBeNull();
 });
+
+test("lädt mit, wenn die Startseite nachlädt - der Fortschritt steht ohne Neustart da", async () => {
+  const before = { ...VIEW, tasks: VIEW.tasks.map((task) => (task.id === "wt-event" ? { ...task, progress: 0 } : task)) };
+  mockGet.mockResolvedValueOnce({ data: before }).mockResolvedValueOnce({ data: VIEW });
+  const screenRef = await render(<WeeklyTasksCard reloadKey={0} />);
+  await waitFor(() => expect(screen.getByTestId("weekly-task-wt-event")).toHaveTextContent(/0 von 2/));
+  await screenRef.rerender(<WeeklyTasksCard reloadKey={1} />);
+  await waitFor(() => expect(screen.getByTestId("weekly-task-wt-event")).toHaveTextContent(/1 von 2/));
+  expect(mockGet).toHaveBeenCalledTimes(2);
+});

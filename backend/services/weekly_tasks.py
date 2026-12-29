@@ -28,22 +28,21 @@ SOURCE = "weekly_task"
 BONUS_MIN, BONUS_MAX = 10, 500
 TARGET_MIN, TARGET_MAX = 1, 20
 
-# Was eine Aufgabe zählen kann: XP-Quellen, die man mit eigenem Tun erreicht. Erfolge, Korrekturen und die Aufgaben
-# selbst zählen nicht.
+# Was eine Aufgabe zählen kann: XP-Quellen, die man mit eigenem Tun erreicht und für die der Code wirklich gutschreibt
+# (``test_every_task_source_has_a_real_grant`` prüft das). Erfolge, Korrekturen und die Aufgaben selbst zählen nicht.
+# Bestzeit, Abstimmung und Helferstunde stehen zwar in ``xp.SOURCES``, bringen aber noch keine Gutschrift - eine Aufgabe
+# damit wäre eine Woche lang für alle unerreichbar.
 TASK_SOURCES: dict[str, str] = {
     "match_played": "Spiele bestreiten",
     "match_won": "Spiele gewinnen",
     "tournament_registered": "Zu Turnieren anmelden",
     "checked_in": "Bei Turnieren einchecken",
     "lap_valid": "Gültige Runden in Fast Lap fahren",
-    "personal_best": "Eigene Bestzeit verbessern",
     "event_attended": "Events besuchen",
     "daily_login": "Tage vorbeischauen",
     "friend": "Freundschaften schließen",
-    "vote": "An Abstimmungen teilnehmen",
     "community_chat": "Im Community-Chat schreiben",
     "team_chat": "Im Team-Chat schreiben",
-    "helper_hour": "Helferstunden leisten",
 }
 
 # Der Anfangsvorrat nach der Entscheidung des Obmanns vom 07.12.2026: ein Spiel, eine Zeit, ein Event, je 25 XP.

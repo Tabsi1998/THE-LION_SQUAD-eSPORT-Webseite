@@ -38,7 +38,8 @@ async def admin_weekly_tasks(me: dict = Depends(require_editor)):
     return {
         "tasks": await weekly_tasks.pool(db),
         "sources": [{"value": key, "label": label} for key, label in weekly_tasks.TASK_SOURCES.items()],
-        "current": await weekly_tasks.selection(db),
+        # Nur lesen: das Ansehen soll die Woche nicht ziehen, sonst gälten Änderungen am Montag erst ab nächster Woche.
+        "current": await weekly_tasks.selection(db, create=False),
         "limits": {"target": [weekly_tasks.TARGET_MIN, weekly_tasks.TARGET_MAX], "bonus": [weekly_tasks.BONUS_MIN, weekly_tasks.BONUS_MAX]},
     }
 

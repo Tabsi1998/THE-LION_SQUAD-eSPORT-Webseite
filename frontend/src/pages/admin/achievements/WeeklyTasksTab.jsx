@@ -80,12 +80,12 @@ export function WeeklyTasksTab() {
   const current = data.current?.tasks || [];
   return (
     <div className="space-y-6" data-testid="ach-weekly">
-      <Panel title={`Diese Woche${data.current?.week ? ` (${data.current.week})` : ""}`} icon={CalendarCheck} hint="Die drei Aufgaben stehen für die laufende Woche fest. Änderungen am Vorrat gelten ab Montag." testId="weekly-tasks-current">
+      <Panel title={`Diese Woche${data.current?.week ? ` (${data.current.week})` : ""}`} icon={CalendarCheck} hint="Sobald jemand die Woche aufruft, stehen ihre drei Aufgaben fest. Danach gelten Änderungen am Vorrat ab Montag." testId="weekly-tasks-current">
         {current.length ? (
           <ul className="space-y-1 tls-type-small">
             {current.map((task) => <li key={task.id}>{task.title} · {task.target}× {counts(task.source)} · +{task.bonus} XP</li>)}
           </ul>
-        ) : <p className="tls-type-small text-quiet">Keine aktive Aufgabe im Vorrat.</p>}
+        ) : <p className="tls-type-small text-quiet">{data.current ? "Keine aktive Aufgabe im Vorrat." : "Noch nicht gezogen – Änderungen am Vorrat gelten noch für diese Woche."}</p>}
       </Panel>
       <Panel title="Vorrat" icon={Target} hint="Fair und in einer normalen Woche erreichbar - keine Strafen, keine Serien. Ruhende Aufgaben werden nicht gezogen." testId="weekly-tasks-pool">
         <ul className="divide-y divide-white/5">

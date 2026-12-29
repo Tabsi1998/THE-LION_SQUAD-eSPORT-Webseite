@@ -6,6 +6,7 @@ const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock }));
 
 const { WeeklyTasks, WeeklyTasksView } = await import("./WeeklyTasks");
+const { emitApiInvalidation } = await import("@/lib/apiInvalidation");
 
 const VIEW = {
   week: "2026-W52", starts: "2026-12-21", ends: "2026-12-27", done: 1, bonus_earned: 144, bonus_open: 230,
@@ -78,5 +79,16 @@ describe("WeeklyTasks", () => {
     render(<WeeklyTasks onAwarded={onAwarded} />);
     expect(await screen.findByTestId("weekly-tasks")).toBeInTheDocument();
     expect(onAwarded).not.toHaveBeenCalled();
+  });
+
+  it("lädt nach einem bestätigten Ergebnis von selbst nach, ohne Neuladen der Seite", async () => {
+    const before = { ...VIEW, tasks: VIEW.tasks.map((task) => (task.id === "wt-event" ? { ...task, progress: 0 } : task)) };
+    apiMock.get.mockReset();
+    apiMock.get.mockResolvedValueOnce({ data: before }).mockResolvedValueOnce({ data: VIEW });
+    render(<WeeklyTasks />);
+    expect(await screen.findByTestId("weekly-task-wt-event")).toHaveTextContent("0 von 2");
+    emitApiInvalidation({ source: "client", method: "POST", path: "/matches/m1/result", status: 200 });
+    await waitFor(() => expect(screen.getByTestId("weekly-task-wt-event")).toHaveTextContent("1 von 2"), { timeout: 3000 });
+    expect(apiMock.get).toHaveBeenCalledTimes(2);
   });
 });

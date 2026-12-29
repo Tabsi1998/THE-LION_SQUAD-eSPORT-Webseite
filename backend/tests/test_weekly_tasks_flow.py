@@ -1,6 +1,7 @@
 """Wochen-Aufgaben (#1669): drei Aufgaben je Wiener Woche aus dem Vorrat, Fortschritt aus den XP-Ereignissen der
 Woche, Extra-XP je Aufgabe und Woche genau einmal, der Wochenwechsel beginnt neu, die Redaktion pflegt den Vorrat."""
 import pathlib
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -145,6 +146,46 @@ async def test_api_und_pflege_des_vorrats(flow):
     assert paused.status_code == 200 and paused.json()["active"] is False
     missing = await flow.put("/api/admin/weekly-tasks/gibt-es-nicht", json={**task})
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_verwaltung_sieht_die_woche_an_ohne_sie_zu_ziehen(flow):
+    editor = await flow.add_staff()
+    flow.act_as(editor)
+    listing = (await flow.get("/api/admin/weekly-tasks")).json()
+    assert listing["current"] is None
+    assert await flow.db.weekly_task_weeks.count_documents({}) == 0
+
+
+_GRANT_CALL = re.compile(r"\b(?:grant|_xp)\(\s*[^,()]+,\s*(?:\"(\w+)\"|([A-Z_]+)\b)")
+
+
+def _granted_sources() -> set[str]:
+    """Alle Quellen, für die der Code außerhalb der Tests wirklich ``xp.grant`` (oder ``badges._xp``) aufruft - als
+    Text im Aufruf oder als Konstante derselben Datei."""
+    root = pathlib.Path(__file__).resolve().parents[1]
+    found: set[str] = set()
+    for path in root.rglob("*.py"):
+        if "tests" in path.parts or ".venv" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for literal, constant in _GRANT_CALL.findall(text):
+            if literal:
+                found.add(literal)
+            else:
+                match = re.search(rf"^{constant}\s*=\s*\"(\w+)\"", text, re.M)
+                if match:
+                    found.add(match.group(1))
+    return found
+
+
+def test_jede_quelle_einer_aufgabe_hat_eine_echte_gutschrift():
+    # Sonst böte die Verwaltung eine Aufgabe an, die eine ganze Woche lang niemand schaffen kann.
+    granted = _granted_sources()
+    assert {"match_played", "lap_valid", "event_attended"} <= granted  # die Probe findet die bekannten Aufrufer
+    assert set(weekly_tasks.TASK_SOURCES) - granted == set()
+    for task in weekly_tasks.DEFAULT_POOL:
+        assert task["source"] in weekly_tasks.TASK_SOURCES
 
 
 @pytest.mark.asyncio
