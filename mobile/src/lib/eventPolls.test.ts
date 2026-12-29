@@ -66,7 +66,7 @@ test("Weg zur Anmeldung: ohne Konto, oder als Begleitung ohne Konto - nicht auf 
 
 test("Live-Abstimmung (#1670): wartet auf die Leitung, eine Stimme je Person - dieselben Wörter wie im Web", () => {
   const live = { id: "l1", question: "Publikumsliebling", options: [], rights: [], audience: "crowd_favourite", status: "waiting" };
-  expect(pollChip(live)).toEqual({ kind: "soon", label: "Gleich offen" });
+  expect(pollChip(live)).toEqual({ kind: "waiting", label: "Gleich offen" });
   expect(pollDeadlineText(live)).toBe("Die Leitung öffnet sie gleich – dann hier abstimmen");
   expect(pollRuleText(live)).toBe("Live-Abstimmung · Eine Stimme je Person · Stand live am TV");
   expect(pollRuleText({ ...live, audience: null, max_choices: 1 })).toBe("Eine Antwort · Ergebnis sofort sichtbar");

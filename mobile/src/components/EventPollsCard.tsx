@@ -33,8 +33,9 @@ type Props = {
   access?: string;
 };
 
-// Die Art des Schilds wie im Web (StatusChip): offen („soon“) ruhig weiß, abgestimmt („joined“) Cyan, beendet („done“) grau.
-const POLL_CHIP_TONES = { soon: "neutral", joined: "cyan", done: "default" } as const;
+// Die Art des Schilds wie im Web (StatusChip): offen („soon“) ruhig weiß, abgestimmt („joined“) Cyan, beendet („done“) grau,
+// eine Live-Abstimmung, die noch nicht offen ist („waiting“, #1670), gedämpft.
+const POLL_CHIP_TONES = { soon: "neutral", joined: "cyan", done: "default", waiting: "default" } as const;
 
 /**
  * Der Stand der Abstimmungen eines Events: aus der Event-Antwort, nach einer Stimme ersetzt, nach einem 409 neu geholt.

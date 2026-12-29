@@ -72,9 +72,9 @@ export function pollsIntro(polls: EventPoll[]): string {
 }
 
 /** Das Schild der Karte: offen, schon abgestimmt oder beendet. */
-export function pollChip(poll: EventPoll | null | undefined): { kind: "done" | "joined" | "soon"; label: string } {
+export function pollChip(poll: EventPoll | null | undefined): { kind: "done" | "joined" | "soon" | "waiting"; label: string } {
   if (poll?.status === "closed") return { kind: "done", label: "Beendet" };
-  if (poll?.status === "waiting") return { kind: "soon", label: "Gleich offen" };
+  if (poll?.status === "waiting") return { kind: "waiting", label: "Gleich offen" };
   const voted = (poll?.rights || []).some((right) => right?.state === "used");
   return voted ? { kind: "joined", label: "Abgestimmt" } : { kind: "soon", label: "Offen" };
 }
