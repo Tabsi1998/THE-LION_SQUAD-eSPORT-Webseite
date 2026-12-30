@@ -150,6 +150,7 @@ for (const [form, viewport] of [["handy", { width: 390, height: 844 }], ["pc", {
       ["Rechnungen", "rechnungen", null, "my-invoices"],
       ["Unterlagen", "rechnungen", "mein-bereich-tab-unterlagen", "account-documents-empty"],
       ["Strafen", "rechnungen", "mein-bereich-tab-strafen", "my-penalties-list"],
+      ["Anfragen", "rechnungen", "mein-bereich-tab-anfragen", "my-requests-empty"],
       ["Verein", "verein", null, "member-area"],
       ["Benachrichtigungen", "benachrichtigungen", null, "mein-bereich-benachrichtigungen"],
       ["Passwort", "konto", null, "profile-password-panel"],
