@@ -4,8 +4,9 @@ import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
+import { useLivePolls } from "../lib/useLivePolls";
 import {
-  cancelledOptionText, chosenOf, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
+  cancelledOptionText, chosenOf, hasLivePoll, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
   sameChoices, sharePercent, toggleChoice, type EventPoll, type PollResult,
 } from "../lib/eventPolls";
 import { colors, micro, motion, radius, roles, typeScale } from "../theme";
@@ -32,8 +33,9 @@ type Props = {
   access?: string;
 };
 
-// Die Art des Schilds wie im Web (StatusChip): offen („soon“) ruhig weiß, abgestimmt („joined“) Cyan, beendet („done“) grau.
-const POLL_CHIP_TONES = { soon: "neutral", joined: "cyan", done: "default" } as const;
+// Die Art des Schilds wie im Web (StatusChip): offen („soon“) ruhig weiß, abgestimmt („joined“) Cyan, beendet („done“) grau,
+// eine Live-Abstimmung, die noch nicht offen ist („waiting“, #1670), gedämpft.
+const POLL_CHIP_TONES = { soon: "neutral", joined: "cyan", done: "default", waiting: "default" } as const;
 
 /**
  * Der Stand der Abstimmungen eines Events: aus der Event-Antwort, nach einer Stimme ersetzt, nach einem 409 neu geholt.
@@ -57,6 +59,8 @@ export function useEventPolls(raw: unknown, eventId: string, access = "") {
       // Bleibt der alte Stand, steht wenigstens der Satz des Servers da.
     }
   };
+  // Wartet oder läuft eine Live-Abstimmung (#1670), lädt die Karte selbst nach - das Öffnen steht dann ohne Neuladen da.
+  useLivePolls(refresh, hasLivePoll(polls));
   return { polls, replace, refresh };
 }
 
@@ -93,7 +97,13 @@ export function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onCl
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   // Jede angekommene Stimme lässt „Deine Stimme“ einmal aufleuchten.
   const [savedAt, setSavedAt] = useState<number | null>(null);
-  useEffect(() => { setChosen(chosenOf(poll)); }, [poll]);
+  // Die Auswahl folgt der eigenen Stimme - nur wenn sie sich wirklich ändert. Das Nachladen alle paar Sekunden bringt
+  // jedes Mal neue Objekte; wer gerade eine Antwort angetippt hat, behält sie bis „Abstimmen“.
+  const [seenOwn, setSeenOwn] = useState<string[]>(own);
+  if (!sameChoices(seenOwn, own)) {
+    setSeenOwn(own);
+    setChosen(own);
+  }
   const right = poll.rights[0];
   const chip = pollChip(poll);
   const voted = right?.state === "used";

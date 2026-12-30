@@ -152,3 +152,29 @@ async def discord_guild_greeting_test(guild_id: str, body: dict = Body(default={
 
     kind = _greeting_kind(body)
     return await discord_greeting.send_test(get_db(), me, await _greeting_row(guild_id), kind, str((body or {}).get("text") or ""))
+
+
+@router.post("/{guild_id}/link-pin/preview")
+async def discord_guild_link_pin_preview(guild_id: str, me: dict = Depends(require_club_admin())):
+    """Der Hinweis „So verknüpfst du dein Konto“ (#2240), wie er im Kanal der Begrüßung ankommt."""
+    from services import discord_link_pin
+    from services.discord_style import house_style
+
+    row = await _greeting_row(guild_id)
+    out = await discord_link_pin.message(get_db(), str(row.get("name") or ""))
+    out["embed"] = await house_style(out["embed"])
+    return out
+
+
+@router.post("/{guild_id}/link-pin")
+async def discord_guild_link_pin(guild_id: str, body: dict = Body(default={}), me: dict = Depends(require_club_admin())):
+    """Den Hinweis „So verknüpfst du dein Konto“ (#2240) im Kanal der Begrüßung senden und anpinnen - einmal je Server,
+    ein zweites Mal nur mit ``again``."""
+    from services import discord_link_pin
+    from routes.settings_routes import _audit_settings_change
+
+    db = get_db()
+    result = await discord_link_pin.post(db, await _greeting_row(guild_id), again=bool((body or {}).get("again")), actor_id=me["id"])
+    if result.get("ok"):
+        await _audit_settings_change(db, "settings.discord.guild.link_pin", "discord", me["id"], [f"guilds.{guild_id}.link_pin"])
+    return result

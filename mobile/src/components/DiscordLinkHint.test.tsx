@@ -55,3 +55,15 @@ test("Ausblenden merkt der Server und nimmt die Karte weg", async () => {
   expect(screen.queryByTestId("discord-link-hint")).toBeNull();
   expect(mockPost).toHaveBeenCalledWith("/me/discord-link-hint/close");
 });
+
+test("eben verknüpft: einmal die Bestätigung, was jetzt im Discord passiert", async () => {
+  mockGet.mockResolvedValue({ data: { show: false, confirm: true } });
+  await renderHint();
+  expect(await screen.findByTestId("discord-link-confirm")).toBeTruthy();
+  expect(screen.getByText("Discord ist verknüpft")).toBeTruthy();
+  expect(screen.getByText(/Rang-Rolle/)).toBeTruthy();
+  expect(screen.queryByTestId("discord-link-hint")).toBeNull();
+  await fireEvent.press(screen.getByTestId("discord-link-confirm-close"));
+  expect(screen.queryByTestId("discord-link-confirm")).toBeNull();
+  expect(mockPost).toHaveBeenCalledWith("/me/discord-link-hint/close");
+});

@@ -403,8 +403,20 @@ async def test_own_list_shows_history_without_internal_fields(flow):
     data = (await flow.get("/api/tickets/mine")).json()["items"]
     assert len(data) == 1 and data[0]["replies"][0]["text"] == "Noch eine Frage" and data[0]["ticket"]["state"] == "open"
     assert "internal_note" not in data[0] and "assigned_to" not in data[0] and "discord_user_id" not in data[0]["ticket"]
+    assert not {"error", "mode", "delete_after", "discord_user_id"} & set(data[0]["ticket"]), "nichts, was nur das Team braucht"
     flow.act_as(await person(flow, "Otto"))
     assert (await flow.get("/api/tickets/mine")).json()["items"] == [], "nur die eigenen"
+
+
+@pytest.mark.asyncio
+async def test_own_list_hides_the_team_text_of_a_failed_room(flow):
+    owner = await person(flow, "Paula", discord_id=OWNER_DISCORD)
+    await configure(flow)
+    flow.rooms.fail_with = "forbidden"
+    await tickets.open_from_discord(flow.db, OWNER_DISCORD, GUILD, "general", "Hallo", "Eine Frage")
+    flow.act_as(owner)
+    room = (await flow.get("/api/tickets/mine")).json()["items"][0]["ticket"]
+    assert room["state"] == "failed" and "error" not in room
 
 
 def test_room_overwrites_hide_the_room_from_everyone_else():

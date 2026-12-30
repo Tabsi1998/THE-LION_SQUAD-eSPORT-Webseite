@@ -64,7 +64,7 @@ PUSH_SERVICE_HOSTS = (
     "notify.windows.com",
 )
 # Knöpfe in der Meldung (#1163): nur für Arten, deren Ziel die Seite der Handlung ist. Ein Knopf öffnet immer eine Seite -
-# im Hintergrund passiert nichts.
+# im Hintergrund passiert nichts; „Jetzt einchecken“ checkt erst auf der geöffneten Turnierseite ein (#1165).
 ACTION_LABELS = {
     "tournament_checkin": ("checkin", "Jetzt einchecken"),
     "match_call": ("open_match", "Zum Spiel"),
@@ -380,9 +380,18 @@ def build_payload(notification: dict[str, Any], base_url: str = "", *, private: 
     if private:
         return payload
     action = ACTION_LABELS.get(kind)
+    meta = notification.get("meta") or {}
+    if kind == "tournament_checkin" and not meta.get("checkin_action"):
+        # Vor Ort checkt die Turnierleitung ein (#1165): dann gibt es keinen Knopf, der Text nennt die Turnierleitung.
+        action = None
     # Ein Knopf nur mit eigenem Ziel auf dieser Website - ohne Ziel bleibt es beim Tipp auf die Meldung.
     if action and notification.get("url") and path != "/notifications":
-        payload["actions"] = [{"action": action[0], "title": action[1], "url": path}]
+        url = path
+        if kind == "tournament_checkin":
+            # Die Turnierseite checkt mit ?checkin=1 nach dem Öffnen ein (#1165) - nicht im Hintergrund vom Sperrbildschirm.
+            base, _, fragment = path.partition("#")
+            url = f"{base}{'&' if '?' in base else '?'}checkin=1" + (f"#{fragment}" if fragment else "")
+        payload["actions"] = [{"action": action[0], "title": action[1], "url": url}]
     return payload
 
 

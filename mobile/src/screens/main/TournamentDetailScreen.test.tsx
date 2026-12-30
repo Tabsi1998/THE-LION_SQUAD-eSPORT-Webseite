@@ -171,6 +171,51 @@ test("vor Ort: kein Check-in-Knopf, sondern „Check-in vor Ort bei der Turnierl
   jest.useRealTimers();
 });
 
+// „Jetzt einchecken“ aus der Benachrichtigung (#1165): die Seite checkt nach dem Öffnen einmal ein, nie vor Ort.
+describe("Check-in aus der Benachrichtigung (#1165)", () => {
+  const open = {
+    ...TOURNAMENT, event_gate: null, status: "check_in", public_phase: { state: "check_in", label: "Check-in offen" },
+    check_in_from: "2026-11-14T17:00:00Z", check_in_until: "2026-11-14T17:45:00Z",
+    my_registration: { id: "reg-1", status: "approved", user_id: "u-1" },
+  };
+  const fromNotification = (stamp: number) => ({ key: "t", name: "TournamentDetail", params: { id: "cup", checkinAt: stamp } }) as never;
+
+  beforeEach(() => jest.useFakeTimers({ now: new Date("2026-11-14T17:10:00Z"), advanceTimers: true }));
+  afterEach(() => jest.useRealTimers());
+
+  test("online checkt die Seite einmal ein, auch wenn sie neu zeichnet", async () => {
+    answer({ ...open, event_mode: "online" });
+    mockPost.mockResolvedValue({ data: { ok: true, idempotent_replay: false } });
+    const view = await render(<TournamentDetailScreen navigation={navigation} route={fromNotification(1)} />);
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/tournaments/t1/checkin"));
+    await view.rerender(<TournamentDetailScreen navigation={navigation} route={fromNotification(1)} />);
+    await waitFor(() => expect(screen.getByTestId("tournament-checkin")).toBeTruthy());
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  test("schon eingecheckt (Co-Kapitän war schneller): kein zweiter Aufruf, die Seite sagt „Eingecheckt“", async () => {
+    answer({ ...open, event_mode: "online", my_registration: { ...open.my_registration, status: "checked_in" } });
+    await render(<TournamentDetailScreen navigation={navigation} route={fromNotification(2)} />);
+    await waitFor(() => expect(screen.getByText("Du bist angemeldet: Eingecheckt")).toBeTruthy());
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  test("Fehler: die Seite nennt den Grund", async () => {
+    answer({ ...open, event_mode: "online" });
+    mockPost.mockRejectedValue(new Error("Der Check-in ist beendet."));
+    await render(<TournamentDetailScreen navigation={navigation} route={fromNotification(3)} />);
+    await waitFor(() => expect(screen.getByText("Der Check-in ist beendet.")).toBeTruthy());
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  test("vor Ort checkt die Seite nicht ein", async () => {
+    answer({ ...open, event_mode: "local" });
+    await render(<TournamentDetailScreen navigation={navigation} route={fromNotification(4)} />);
+    await waitFor(() => expect(screen.getByTestId("tournament-checkin-local")).toBeTruthy());
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+});
+
 // Kleinigkeiten (#1139): keine Kennzahl „Engine“, „Vom Turnier abmelden“ als leiser Link.
 test("keine „Engine“-Kennzahl; abmelden ist ein leiser Link", async () => {
   answer({ ...TOURNAMENT, event_gate: null, my_registration: { id: "reg-1", status: "approved", user_id: "u-1" } });

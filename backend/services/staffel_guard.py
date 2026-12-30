@@ -71,12 +71,14 @@ STAFFEL_LOCKED_FIELDS: dict[str, tuple[str, str]] = {
     "requires_event_registration": ("Anmeldung nur mit Event-Anmeldung", NOT_IN_LEAGUE),
     "site_banner_enabled": ("Turnier-Hinweisbanner", NOT_IN_LEAGUE),
     "auto_start_enabled": ("Automatisch live/beendet", NOT_IN_LEAGUE),
+    "station_self_checkin": ("Selbst-Check-in an der Station", NOT_IN_LEAGUE),
 }
 DATE_FIELDS = frozenset({"start_date", "end_date", "registration_open_from", "registration_open_until",
                          "check_in_from", "check_in_until"})
 # Schalter, die fehlend „aus“ heißen: ``False`` und fehlend sind derselbe Wert.
 OFF_BY_DEFAULT = frozenset({"bronze_match", "substitutes_allowed", "is_invite_only", "requires_event_registration",
-                            "site_banner_enabled", "auto_start_enabled", "randomize_advancement_rounds"})
+                            "site_banner_enabled", "auto_start_enabled", "randomize_advancement_rounds",
+                            "station_self_checkin"})
 EMPTY_VALUES = (None, "", {}, [])
 
 # Status einer Staffel (S1): keine Anmeldung, kein Check-in - „Liga starten“ macht den Spielplan fest.
