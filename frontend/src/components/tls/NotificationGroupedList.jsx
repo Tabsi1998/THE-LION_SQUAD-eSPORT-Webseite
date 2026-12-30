@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Award, BadgeCheck, CalendarClock, Gift, HeartHandshake, House, Inbox, MessageCircle, Newspaper, Receipt, ShieldCheck, ShoppingBag, Swords, Trophy,
 } from "lucide-react";
@@ -42,12 +42,17 @@ export function TopicIcon({ bundle, compact = false }) {
 /** Merkt sich, wann eine Meldung zum ersten Mal da war - was bei offener Liste dazukommt, gilt kurz als „neu“. Gezählt wird
  * über alle Meldungen, nicht über die sichtbaren: Ein Wechsel von „Ungelesen“ auf „Alle“ zeigt alte Zeilen, keine neuen. */
 function useFreshness(ids) {
-  const firstSeen = useRef(null);
-  if (firstSeen.current === null) firstSeen.current = new Map(ids.map((id) => [id, 0]));
+  const [seen, setSeen] = useState(() => new Map(ids.map((id) => [id, 0])));
   const now = deviceNow();
-  for (const id of ids) if (!firstSeen.current.has(id)) firstSeen.current.set(id, now);
+  let firstSeen = seen;
+  const fresh = ids.filter((id) => !seen.has(id));
+  if (fresh.length) {
+    firstSeen = new Map(seen);
+    for (const id of fresh) firstSeen.set(id, now);
+    setSeen(firstSeen);
+  }
   return (id) => {
-    const at = firstSeen.current.get(id);
+    const at = firstSeen.get(id);
     return Boolean(at) && now - at < FRESH_MS;
   };
 }
@@ -63,14 +68,15 @@ export function NotificationGroupedList({
   const isFresh = useFreshness((rows || []).map((row) => row.id));
   const bundleFresh = (bundle) => bundle.ids.some(isFresh);
   // Eine ruhige Ansage nur für dringende Meldungen, die eben eingetroffen sind - nicht die ganze Liste bei jedem Filter.
-  const spoken = useRef("");
+  const [lastSpoken, setLastSpoken] = useState("");
   const freshUrgent = (rows || []).find((row) => row.importance === "urgent" && isFresh(row.id));
-  if (freshUrgent) spoken.current = `Dringend: ${freshUrgent.title || "Benachrichtigung"}`;
+  const spoken = freshUrgent ? `Dringend: ${freshUrgent.title || "Benachrichtigung"}` : lastSpoken;
+  if (spoken !== lastSpoken) setLastSpoken(spoken);
   const pad = compact ? "px-3" : "px-4";
 
   return (
     <div data-testid={testId}>
-      {announce ? <div className="sr-only" role="status" aria-live="polite" data-testid={`${testId}-announce`}>{spoken.current}</div> : null}
+      {announce ? <div className="sr-only" role="status" aria-live="polite" data-testid={`${testId}-announce`}>{spoken}</div> : null}
       {topics.length > 1 ? (
         <div className={`tls-swipe tls-note-topics ${pad} py-2 border-b border-white/5`} role="group" aria-label="Nach Thema filtern" data-testid={`${testId}-topics`}>
           {[{ key: "", label: "Alle", count: rows.length }, ...topics].map((entry) => (
@@ -91,7 +97,7 @@ export function NotificationGroupedList({
         </div>
       ) : null}
       {groups.length === 0 ? (
-        <div className="px-4 py-10 text-center text-white/40" data-testid={`${testId}-empty`}>
+        <div className="px-4 py-10 text-center text-quiet" data-testid={`${testId}-empty`}>
           <Inbox className="w-8 h-8 mx-auto mb-2 opacity-50" aria-hidden="true" />
           <div className="tls-type-small">{activeTopic ? `Nichts zu „${TOPIC_LABELS[activeTopic]}“.` : emptyText || "Keine Benachrichtigungen."}</div>
         </div>

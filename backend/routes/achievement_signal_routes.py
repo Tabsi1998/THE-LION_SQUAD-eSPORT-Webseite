@@ -37,7 +37,7 @@ async def post_signal(body: SignalBody, request: Request, me: dict = Depends(get
     """Ein Signal melden (Kürbis, Konami, Schneeflocken …). Unbekannte Namen sind ein Fehler, Deckel und
     Saison entscheidet der Server."""
     await enforce_rate_limit(request, "achievement_signal", 30, 60, subject=me["id"])
-    if body.name not in counters.SIGNAL_RULES:
+    if counters.signal_name(body.name) not in counters.SIGNAL_RULES:
         raise HTTPException(400, "Dieses Signal gibt es nicht.")
     result = await counters.record_signal(me["id"], body.name, body.count, body.day)
     if result.get("accepted"):

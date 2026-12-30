@@ -34,7 +34,7 @@ export function LeagueOverallStanding({ rows, showTeam = false, testId = "league
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small tabular-nums">
                 {row.closed && row.complete && row.place === 1 ? <span className="inline-flex items-center gap-1 font-bold text-honor"><Trophy className="h-4 w-4" aria-hidden="true" /> Gesamtsieger</span> : null}
-                {row.closed ? <Lock className="h-3.5 w-3.5 text-white/40" aria-label="Abgeschlossen" /> : null}
+                {row.closed ? <Lock className="h-3.5 w-3.5 text-quiet" aria-label="Abgeschlossen" /> : null}
                 <span className="text-white/80">Platz {row.place} von {row.of}</span>
                 <span className="text-white/60">{pointsWord(row.points)}</span>
               </div>

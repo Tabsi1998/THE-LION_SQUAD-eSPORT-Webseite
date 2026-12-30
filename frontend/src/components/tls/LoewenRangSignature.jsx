@@ -3,6 +3,7 @@ import RING from "@/lib/loewenRangRing.json";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { canvasDpr, signatureFor } from "@/lib/loewenSignatur";
 import { createSignatureEngine, fallbackEdge, signatureGeometry } from "./loewenSignaturEngine";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /* Löwen-Rang Teil 2 (#1455): die Signatur des Rangs als leichtes Canvas über dem Rahmen - nur im Profilkopf.
    LevelAvatarFrame lädt diese Datei erst bei Bedarf (dynamischer Import), das Profil-Bundle wächst nicht.
@@ -53,10 +54,8 @@ export default function LoewenRangSignature({ level, fit, scale, ox, oy, ring, b
   const [edges, setEdges] = useState(null);
   const active = !reduced && (sig.layers.length > 0 || Boolean(burst));
   const engineRef = useRef(null);
-  const burstRef = useRef(burst);
-  burstRef.current = burst;
-  const joltRef = useRef(onJolt);
-  joltRef.current = onJolt;
+  const burstRef = useLatestRef(burst);
+  const joltRef = useLatestRef(onJolt);
   // Je Engine spielt jeder Moment höchstens einmal - auch wenn React die Wirkung doppelt ansetzt.
   const playedRef = useRef(new WeakMap());
   const playBurst = useCallback(() => {
@@ -68,7 +67,7 @@ export default function LoewenRangSignature({ level, fit, scale, ox, oy, ring, b
     played.add(next.id);
     playedRef.current.set(engine, played);
     engine.burst(next.strong !== false, { delay: Number(next.delay) || 0 });
-  }, []);
+  }, [burstRef]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -136,7 +135,7 @@ export default function LoewenRangSignature({ level, fit, scale, ox, oy, ring, b
       viewObserver?.disconnect();
       engine.reset();
     };
-  }, [active, edges, sig.fx, sig.k, fit, scale, ox, oy, playBurst]);
+  }, [active, edges, sig.fx, sig.k, fit, scale, ox, oy, playBurst, joltRef]);
 
   // Ein neuer Moment auf einer laufenden Engine.
   useEffect(() => {

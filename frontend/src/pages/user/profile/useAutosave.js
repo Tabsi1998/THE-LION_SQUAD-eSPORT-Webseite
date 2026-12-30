@@ -16,30 +16,38 @@ const AUTOSAVE_ERROR = "Änderung konnte nicht gespeichert werden.";
 // ältere Antwort überschreibt keine neuere Eingabe. Ein anderes Konto (oder abgemeldet) verwirft offene Änderungen; der
 // Server prüft das Konto zusätzlich am Header X-Expected-User-Id. Beim Verlassen der Seite geht Offenes sofort, beim
 // Schließen des Tabs per keepalive-fetch.
-export function useProfileSave({ user, refresh }) {
-  const refreshRef = useRef(refresh);
-  useEffect(() => {
-    refreshRef.current = refresh;
+// Die Warteschlange des Profils mit dem, was ihre Rückrufe später lesen: das neueste `refresh` und ob der Lauf per
+// keepalive-fetch geht (beim Verlassen des Tabs, damit der Browser ihn nicht abbricht). Außerhalb des Hooks gebaut: Die
+// Rückrufe entstehen beim ersten Rendern und dürfen dort keinen Ref mitnehmen (React-Compiler-Regel `refs`, #3188).
+function createProfileQueue(user, refresh) {
+  const live = { refresh, keepalive: false };
+  const queue = createSaveQueue({
+    send: (payload, { account }) => {
+      const headers = { [EXPECTED_USER_HEADER]: account };
+      if (live.keepalive) return keepaliveRequest("PATCH", "/users/me", payload, headers);
+      return api.patch("/users/me", payload, { headers }).then(({ data }) => data);
+    },
+    fromServer: (data) => keepTypedSpaces(profileToForm(data), queue.getState().local),
+    toPayload: profileFormPayload,
+    onSaved: () => {
+      // Die Sitzung (Name oben, Avatar …) nachziehen; ältere Stände verwirft die Warteschlange selbst.
+      // Bewusst still: Nachladen nach dem Speichern - gespeichert ist schon, den Ladefehler zeigt die Seite selbst.
+      void Promise.resolve(live.refresh?.()).catch(() => {});
+    },
   });
-  // Beim Verlassen des Tabs geht der Lauf per keepalive-fetch, damit der Browser ihn nicht abbricht.
-  const keepaliveRef = useRef(false);
-  const [queue] = useState(() => {
-    const created = createSaveQueue({
-      send: (payload, { account }) => {
-        const headers = { [EXPECTED_USER_HEADER]: account };
-        if (keepaliveRef.current) return keepaliveRequest("PATCH", "/users/me", payload, headers);
-        return api.patch("/users/me", payload, { headers }).then(({ data }) => data);
-      },
-      fromServer: (data) => keepTypedSpaces(profileToForm(data), created.getState().local),
-      toPayload: profileFormPayload,
-      onSaved: () => {
-        // Die Sitzung (Name oben, Avatar …) nachziehen; ältere Stände verwirft die Warteschlange selbst.
-        // Bewusst still: Nachladen nach dem Speichern - gespeichert ist schon, den Ladefehler zeigt die Seite selbst.
-        void Promise.resolve(refreshRef.current?.()).catch(() => {});
-      },
-    });
-    if (user) created.load(user);
-    return created;
+  if (user) queue.load(user);
+  return {
+    queue,
+    setRefresh: (next) => { live.refresh = next; },
+    setKeepalive: (on) => { live.keepalive = on; },
+  };
+}
+
+export function useProfileSave({ user, refresh }) {
+  const [profile] = useState(() => createProfileQueue(user, refresh));
+  const { queue } = profile;
+  useEffect(() => {
+    profile.setRefresh(refresh);
   });
   const [state, setState] = useState(() => queue.getState());
   // „Gespeichert ✓“ steht kurz und blendet dann aus.
@@ -139,13 +147,13 @@ export function useProfileSave({ user, refresh }) {
       timer.current = null;
       setTimerActive(false);
     }
-    keepaliveRef.current = true;
+    profile.setKeepalive(true);
     try {
       void queue.flush();
     } finally {
-      keepaliveRef.current = false;
+      profile.setKeepalive(false);
     }
-  }, [queue, shouldFlushOnLeave]);
+  }, [profile, queue, shouldFlushOnLeave]);
 
   const form = useMemo(() => ({ ...state.local, ...drafts }), [state.local, drafts]);
   const fieldErrors = useMemo(() => {

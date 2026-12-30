@@ -86,17 +86,17 @@ export function FastLapGuestsPanel({ guests, locked, onChanged }) {
         {guests.map((guest) => (
           <li key={guest.id} data-testid={`f1-guest-${guest.id}`} className="flex items-center justify-between gap-3 border border-white/5 rounded-sm px-3 py-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-              <UserRound className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />
+              <UserRound className="w-4 h-4 shrink-0 text-quiet" aria-hidden="true" />
               <span className={`min-w-0 tls-type-small text-white ${nameWrapClass(guest.display_name)}`}><BreakableName>{guest.display_name}</BreakableName></span>
               {guest.linked_user_id && <span className="tls-type-label text-brand border border-brand/40 rounded-sm px-1">Verknüpft</span>}
               {!guest.has_times && <span className="tls-type-small text-quiet">ohne Zeiten</span>}
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              <button type="button" onClick={() => rename(guest)} data-testid={`f1-guest-rename-${guest.id}`} aria-label={`${guest.display_name} umbenennen`} title="Umbenennen" className="p-2 text-white/40 hover:text-brand">
+              <button type="button" onClick={() => rename(guest)} data-testid={`f1-guest-rename-${guest.id}`} aria-label={`${guest.display_name} umbenennen`} title="Umbenennen" className="p-2 text-quiet hover:text-brand">
                 <Pencil className="w-3.5 h-3.5" />
               </button>
               {!guest.has_times && (
-                <button type="button" onClick={() => remove(guest)} data-testid={`f1-guest-delete-${guest.id}`} aria-label={`${guest.display_name} löschen`} title="Gast löschen" className="p-2 text-white/40 hover:text-live">
+                <button type="button" onClick={() => remove(guest)} data-testid={`f1-guest-delete-${guest.id}`} aria-label={`${guest.display_name} löschen`} title="Gast löschen" className="p-2 text-quiet hover:text-live">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}

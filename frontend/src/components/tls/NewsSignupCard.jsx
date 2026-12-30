@@ -71,7 +71,7 @@ function SignupCard({ item }) {
           <div className="tls-type-card leading-tight break-words">{item.title}</div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/65">
             {signup.start_date && <span className="tabular-nums">{formatDateTime(signup.start_date)}</span>}
-            {seats && <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5 text-white/40" aria-hidden="true" />{seats}</span>}
+            {seats && <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5 text-quiet" aria-hidden="true" />{seats}</span>}
           </div>
           {state && !open && <div className="mt-1 tls-type-label" style={{ color: stateColor }}>{state}</div>}
         </div>

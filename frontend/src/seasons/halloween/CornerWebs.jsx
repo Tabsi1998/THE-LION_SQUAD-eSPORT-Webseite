@@ -218,7 +218,7 @@ export function CornerWebs({ count, seed, salt, moving = true, walkDelayMs = DEF
   // Netz reißt (#1089): hebt sich die Karte unter einem Netz, reißt es - höchstens einmal je Minute je Karte, nie neben
   // einer anderen großen Reaktion. Nach einer Minute baut die Spinne neu.
   const restRef = useRef(null);
-  if (!restRef.current) restRef.current = createRest(REST_MS.big);
+  if (restRef.current === null) restRef.current = createRest(REST_MS.big);
   const tearTimers = useRef(new Set());
   const tearTokens = useRef(new Set());
   useEffect(() => () => {

@@ -109,7 +109,7 @@ export function SeasonPassWidget() {
                       </div>
                       <div className="pb-2">
                         <div className="tls-type-label text-quiet">Erfolge / Wertungen</div>
-                        <div className="tls-type-card tls-type-num text-white">{spotlight.wins} <span className="text-white/40">/</span> {spotlight.events_count}</div>
+                        <div className="tls-type-card tls-type-num text-white">{spotlight.wins} <span className="text-quiet">/</span> {spotlight.events_count}</div>
                       </div>
                     </div>
                 </div>

@@ -14,6 +14,8 @@ export default function CheckoutMockups({ onReadyChange }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const polls = useRef(0);
+  // Für die Anzeige: alle Nachfragen verbraucht (der Ref zählt im Zeitgeber, der State zeigt es an - #3188).
+  const [pollsUsed, setPollsUsed] = useState(false);
 
   const apply = useCallback((data) => {
     setState(data);
@@ -24,6 +26,7 @@ export default function CheckoutMockups({ onReadyChange }) {
     setBusy(true);
     setError("");
     polls.current = 0;
+    setPollsUsed(false);
     try {
       const { data } = await api.post("/shop/checkout/mockups");
       apply(data);
@@ -41,6 +44,7 @@ export default function CheckoutMockups({ onReadyChange }) {
     let live = true;
     const timer = setTimeout(async () => {
       polls.current += 1;
+      if (polls.current >= MAX_POLLS) setPollsUsed(true);
       try {
         const { data } = await api.get("/shop/checkout/mockups");
         if (live) apply(data);
@@ -74,7 +78,7 @@ export default function CheckoutMockups({ onReadyChange }) {
         ))}
       </ul>
       {error ? <p role="alert" className="tls-type-small text-warn" data-testid="checkout-mockups-error">{error}</p> : null}
-      {again || error || (state?.pending && polls.current >= MAX_POLLS) ? (
+      {again || error || (state?.pending && pollsUsed) ? (
         <button type="button" onClick={requestAll} disabled={busy} data-testid="checkout-mockups-again" className="tls-btn tls-btn--secondary min-h-10 px-4 tls-type-label rounded-sm disabled:opacity-40">
           Vorschau noch einmal anfordern
         </button>

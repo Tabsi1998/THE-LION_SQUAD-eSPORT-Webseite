@@ -66,7 +66,7 @@ export function NewsFilterRow({ categories = [], active = "", onSelect, query = 
       </div>
       {searchOpen ? (
         <div className="tls-news-search relative shrink-0 w-44 sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-quiet" aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
@@ -78,7 +78,7 @@ export function NewsFilterRow({ categories = [], active = "", onSelect, query = 
             placeholder="News suchen"
             aria-label="News suchen"
             data-testid="news-search"
-            className="w-full rounded-full border border-white/10 bg-[#0A0A0A] py-1.5 pl-8 pr-9 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand/60"
+            className="w-full rounded-full border border-white/10 bg-[#0A0A0A] py-1.5 pl-8 pr-9 text-sm text-white outline-none transition-colors placeholder:text-quiet focus:border-brand/60"
           />
           <button
             type="button"

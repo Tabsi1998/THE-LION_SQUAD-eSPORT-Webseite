@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 const ACTIVE_TOURNAMENT_STATUSES = new Set(["check_in", "live", "paused"]);
 const REMOVABLE_REGISTRATION_STATUSES = new Set(["approved", "checked_in"]);
@@ -58,7 +59,19 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
   const [busy, setBusy] = useState("");
   const reasonId = useId();
   const confirmRef = useRef(null);
-  const cancelRef = useRef(null);
+
+  const url = `/tournaments/${tournament?.id}/registrations/${registration?.id}/removal`;
+  const cancel = async () => {
+    const planId = plan?.id;
+    setPlan(null);
+    if (!planId) return;
+    try {
+      await api.post(`${url}/reject`, { plan_id: planId });
+    } catch {
+      // Ein liegen gebliebener Vorschlag stört nicht: der nächste Klick ersetzt ihn.
+    }
+  };
+  const cancelRef = useLatestRef(cancel);
 
   // Escape schließt und lehnt ab - wie „Abbrechen“. Tab bleibt im Dialog, die Liste dahinter ist gesperrt (#2412).
   const dialogRef = useModalBehavior(Boolean(plan), () => cancelRef.current?.());
@@ -71,7 +84,6 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
   if (!permitted || !ACTIVE_TOURNAMENT_STATUSES.has(String(tournament?.status || ""))) return null;
   if (!REMOVABLE_REGISTRATION_STATUSES.has(String(registration?.status || ""))) return null;
 
-  const url = `/tournaments/${tournament.id}/registrations/${registration.id}/removal`;
   const name = registrationName(registration);
 
   const propose = async (nextKind) => {
@@ -111,17 +123,6 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
     }
   };
 
-  const cancel = async () => {
-    const planId = plan?.id;
-    setPlan(null);
-    if (!planId) return;
-    try {
-      await api.post(`${url}/reject`, { plan_id: planId });
-    } catch {
-      // Ein liegen gebliebener Vorschlag stört nicht: der nächste Klick ersetzt ihn.
-    }
-  };
-  cancelRef.current = cancel;
 
   const buttonClass = touch
     ? "inline-flex min-h-[44px] items-center justify-center px-3 border border-live/40 text-live rounded-sm tls-type-label disabled:opacity-50"

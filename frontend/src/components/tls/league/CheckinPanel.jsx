@@ -67,7 +67,7 @@ function SideCard({ side }) {
           <div className="tls-type-card [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">ihr</span> : null}</div>
           <div className="mt-1 tls-type-small text-white/60" data-testid={`checkin-side-status-${side.registration_id}`}>{sideStatusText(side)}</div>
         </div>
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${side.checked_in ? "border-ok text-ok" : "border-white/15 text-white/30"}`} aria-hidden="true">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${side.checked_in ? "border-ok text-ok" : "border-white/15 text-quiet"}`} aria-hidden="true">
           {side.checked_in ? <Check className="tls-checkin-tick h-5 w-5" /> : <AlarmClock className="h-4 w-4" />}
         </span>
       </div>

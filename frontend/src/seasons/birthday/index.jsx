@@ -17,6 +17,7 @@ import { GARLAND_PAD, SAGS, garlandPlan, garlandSpan, pennants, probePoints, str
 import { BirthdayHats } from "./hat";
 import { StickerClaim } from "./StickerClaim";
 import "./birthday.css";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Vereinsgeburtstag (Jahreszeiten III S13 #644; B1–B3 #749–#751): am Gründungstag „X Jahre THE LION SQUAD - eSPORTS“. Einmal am
 // Tag kommt die Karte mit der Torte - Kerzen nach Jahren, die eine nach der anderen angehen, vorne das Maskottchen auf
@@ -216,8 +217,7 @@ export function useIgnition(plan, moving, onDone) {
   const items = plan.numbers ? plan.digits : plan.candles;
   const [lit, setLit] = useState(() => (moving ? new Set() : new Set(items.map((item) => item.index))));
   const [lighting, setLighting] = useState(() => new Set());
-  const done = useRef(onDone);
-  done.current = onDone;
+  const done = useLatestRef(onDone);
   useEffect(() => {
     if (!moving) {
       setLit(new Set((plan.numbers ? plan.digits : plan.candles).map((item) => item.index)));
@@ -239,7 +239,7 @@ export function useIgnition(plan, moving, onDone) {
     const last = order.length ? order[order.length - 1].at : 0;
     timers.push(window.setTimeout(() => done.current?.(), IGNITE_DELAY_MS + last + 500));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [plan, moving]);
+  }, [plan, moving, done]);
   return { lit, lighting };
 }
 

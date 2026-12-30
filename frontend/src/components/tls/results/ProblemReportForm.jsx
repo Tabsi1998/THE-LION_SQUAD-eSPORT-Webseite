@@ -26,7 +26,7 @@ function Steps({ current }) {
         const state = index < current ? "done" : index === current ? "current" : "upcoming";
         return (
           <li key={label} aria-current={state === "current" ? "step" : undefined} data-state={state}
-            className={`flex items-center gap-1.5 transition-colors motion-reduce:transition-none ${state === "upcoming" ? "text-white/35" : state === "done" ? "text-white/60" : "text-brand"}`}>
+            className={`flex items-center gap-1.5 transition-colors motion-reduce:transition-none ${state === "upcoming" ? "text-quiet" : state === "done" ? "text-white/60" : "text-brand"}`}>
             <span className={`flex h-5 w-5 items-center justify-center rounded-full border tls-type-small ${state === "current" ? "border-brand/70 bg-brand/15" : "border-white/15"}`}>
               {state === "done" ? <Check className="h-3 w-3" aria-hidden="true" /> : index + 1}
             </span>

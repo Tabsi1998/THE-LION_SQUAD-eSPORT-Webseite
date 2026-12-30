@@ -109,7 +109,7 @@ export function TournamentFlowStepper({ tournament, registrations = [], matchesV
               ? "border-brand text-brand shadow-[0_0_18px_rgba(35,170,225,0.35)]"
               : state === "done"
               ? "border-brand bg-brand text-black"
-              : "border-white/15 text-white/40";
+              : "border-white/15 text-quiet";
           return (
             <div key={step.id} className={stack ? "flex items-center flex-1 min-w-0 sm:min-w-[120px]" : "flex items-center flex-1 min-w-[120px]"}>
               <button

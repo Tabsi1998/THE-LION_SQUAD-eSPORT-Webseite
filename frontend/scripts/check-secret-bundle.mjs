@@ -52,12 +52,10 @@ export function secretNegatives(repo = REPO, femaleNames = {}) {
   return out;
 }
 
-// Begründete Ausnahmen: Wörter, die als Code eines geheimen Erfolgs gelten, im Bundle aber etwas anderes bedeuten - oder
-// deren Umbau Server und App mit ändern müsste. Jede neue Ausnahme braucht eine Begründung im PR.
+// Begründete Ausnahmen: Wörter, die als Code eines geheimen Erfolgs gelten, im Bundle aber etwas anderes bedeuten. Jede neue
+// Ausnahme braucht eine Begründung im PR. Signal und Motiv der Tastenfolge sind seit #3012 neutral benannt.
 export const ALLOWED = {
   lost: "Ergebnis eines Matches („won“/„lost“) in Liga und Tabellen - kein Bezug zum Erfolg „Verlaufen“.",
-  konami: "Name des Signals, das die Tastenfolge an den Server meldet (seasons/secretFinds.js, Server und App zählen danach), "
-    + "und Schlüssel des Motivs in badgeArt.jsx (die App erzeugt ihre Motive daraus) - Umbenennen erst mit dem App-Paket (Stufe 4).",
 };
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

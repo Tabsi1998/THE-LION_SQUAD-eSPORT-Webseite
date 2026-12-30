@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ChevronRight, CircleCheck, ClipboardX, MessagesSquare, Scale, Shuffle, Timer, UserX, Wrench } from "lucide-react";
@@ -6,6 +6,7 @@ import { EASE_MOVE, MICRO, MOTION, motionAllowed } from "@/lib/motion";
 import { problemCountText } from "@/lib/tournamentCockpit";
 import { StationQueueBoard } from "@/components/tls/live/StationQueueBoard";
 import "./cockpit.css";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Turnier-Cockpit (#1653): der Einstieg der Turnierleitung am Turniertag vor Ort. Oben bzw. am Tablet quer links die
 // „Probleme“ - dringendstes zuerst, jede Zeile ein Tipp zum Fall (lib/tournamentCockpit). Darunter bzw. rechts die
@@ -39,12 +40,18 @@ const seconds = (ms) => ms / 1000;
  * `MICRO.staggerMax`) - Zeilen, die schon standen, behalten ihren Platz und bewegen sich nicht.
  */
 export function useStaggerOrder(ids) {
-  const seen = useRef(new Map());
+  const [seen, setSeen] = useState(() => new Map());
   const current = new Set(ids);
   // Ein erledigter Fall, der später wiederkommt, steigt neu ein.
-  for (const id of [...seen.current.keys()]) if (!current.has(id)) seen.current.delete(id);
-  ids.filter((id) => !seen.current.has(id)).forEach((id, index) => seen.current.set(id, Math.min(index, MICRO.staggerMax)));
-  return (id) => seen.current.get(id) ?? 0;
+  const gone = [...seen.keys()].some((id) => !current.has(id));
+  const fresh = ids.filter((id) => !seen.has(id));
+  let order = seen;
+  if (gone || fresh.length) {
+    order = new Map([...seen].filter(([id]) => current.has(id)));
+    fresh.forEach((id, index) => order.set(id, Math.min(index, MICRO.staggerMax)));
+    setSeen(order);
+  }
+  return (id) => order.get(id) ?? 0;
 }
 
 function ProblemRow({ problem, onOpen }) {
@@ -72,7 +79,7 @@ function ProblemRow({ problem, onOpen }) {
         {problem.what ? <span className="block tls-type-small text-white/55 [overflow-wrap:anywhere]">{problem.what}</span> : null}
         {problem.detail ? <span className="mt-0.5 block tls-type-small text-white/70 [overflow-wrap:anywhere]">{problem.detail}</span> : null}
       </span>
-      <ChevronRight className="tls-cockpit-chevron h-5 w-5 shrink-0 text-white/35 group-hover:text-white/70" aria-hidden="true" />
+      <ChevronRight className="tls-cockpit-chevron h-5 w-5 shrink-0 text-quiet group-hover:text-white/70" aria-hidden="true" />
     </Link>
   );
 }
@@ -124,8 +131,7 @@ export function TournamentCockpit({ problems = [], loaded = false, queue, board 
   const [drained, setDrained] = useState(true);
   // framer-motion meldet `onExitComplete` nach jedem fertigen Hinausgleiten, auch wenn noch Zeilen stehen - darum zählt
   // nur die aktuelle Zahl (Ref: der Rückruf kann aus einem früheren Render stammen).
-  const countRef = useRef(count);
-  countRef.current = count;
+  const countRef = useLatestRef(count);
   useEffect(() => {
     if (count) setDrained(false);
   }, [count]);
@@ -165,7 +171,7 @@ export function TournamentCockpit({ problems = [], loaded = false, queue, board 
         <div className="mt-3">
           {queue ? (
             <StationQueueBoard queue={queue} gridClassName="md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" highlightId={highlightStation} highlightPulse={highlightPulse} {...board} />
-          ) : <div className="py-10 text-center text-white/40">Wird geladen …</div>}
+          ) : <div className="py-10 text-center text-quiet">Wird geladen …</div>}
         </div>
       </section>
     </div>

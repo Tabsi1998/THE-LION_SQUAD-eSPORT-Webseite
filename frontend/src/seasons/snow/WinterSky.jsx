@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TEXT_LIKE } from "../anchors";
 import { blocksPoint } from "../glyphs";
 import { MoonInSky } from "../MoonInSky";
 import { Moon } from "../MoonArt";
 import { winterStars } from "../skyLight";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Der Winterhimmel (W4 #730): eine ruhige Tiefe hinter dem Inhalt - nachts ein leiser Blauschein, um Auf- und
 // Untergang ein warmes Glühen auf der Seite der Sonne, Sterne nur in freien dunklen Flächen (nie im Kasten von
@@ -40,8 +41,7 @@ function viewport() {
 /** Nachsehen nach dem Laden, nach dem Scrollen und bei neuer Fenstergröße - `check` misst, `deps` sagen, wann neu. */
 function useSettledCheck(check, deps) {
   // Gemessen wird mit dem aktuellen `check` - auch beim Nachsehen nach dem Scrollen (#937).
-  const checkRef = useRef(check);
-  checkRef.current = check;
+  const checkRef = useLatestRef(check);
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return undefined;
     let cancelled = false;

@@ -5,6 +5,7 @@ import { feedUrls } from "@/lib/calendar";
 import { motionAllowed } from "@/lib/motion";
 import { SUBSCRIBE_ANCHOR, SUBSCRIBE_GUIDE, googleSubscribeUrl, subscriptionLine } from "@/lib/myCalendar";
 import { formatWhen } from "@/lib/datetime";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Mein Kalender-Abo (#1189, #1788): der persönliche Link - nur die eigenen Termine, für die Kalender-App. Ein Baustein
 // für /calendar, „Mein Kalender“ und die Einstellungen. Gespeichert ist nur ein Hash: die Adresse steht nur direkt nach
@@ -63,12 +64,11 @@ export function PersonalFeedCard({ origin = typeof window !== "undefined" ? wind
   const [problem, setProblem] = useState("");
 
   // Der Rückruf der Seite kann sich ändern - gemeldet wird immer an den aktuellen, geladen aber nur einmal (#937).
-  const onStatusRef = useRef(onStatus);
-  onStatusRef.current = onStatus;
+  const onStatusRef = useLatestRef(onStatus);
   const remember = useCallback((next) => {
     setStatus(next);
     onStatusRef.current?.(next);
-  }, []);
+  }, [onStatusRef]);
 
   useEffect(() => {
     let alive = true;

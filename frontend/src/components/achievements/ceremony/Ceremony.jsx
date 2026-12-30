@@ -16,6 +16,7 @@ import { sceneProps } from "../scenes/band";
 import { particleKind, RECOUNT_SHOWN, counterText, groupTier, impactAt, itemEyebrow, levelTexts, materialLabel, materialOf, recountTexts, stackTexts } from "./select";
 import { playCeremonySound, readSoundPrefs, writeSoundPrefs } from "./sounds";
 import "./ceremony.css";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Erfolge II (E8, #618), neu seit „Erfolge neu, Stufe 2“ (#2740): die Verleihung. Ein Plan (select.js) sagt, welcher
 // Ablauf läuft; hier steht die Bühne dazu, wie in der abgenommenen Demo vom 01.12.2026:
@@ -330,13 +331,12 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
     playCeremonySound(plan.sound, { user, force: sound === "on" });
   }, [plan, user, sound]);
   // Nur beim Wechsel des Erfolgs, nicht beim Stummschalten - Stumm und Konto kommen deshalb über eine Referenz.
-  const soundState = useRef({ muted, user });
-  soundState.current = { muted, user };
+  const soundState = useLatestRef({ muted, user });
   const itemSound = oneByOne ? item.sound : null;
   useEffect(() => {
     if (!itemSound || sound === "off" || soundState.current.muted) return;
     playCeremonySound(itemSound, { user: soundState.current.user, force: sound === "on" });
-  }, [itemSound, index, sound]);
+  }, [itemSound, index, sound, soundState]);
 
   // Schließen nur einmal (Review #2740): ein Doppelklick, Escape oder Tipp während des Ausblendens darf kein zweites
   // „weiter“ an die Warteschlange schicken - sonst gälte das nächste Paket als gesehen, ohne je da gewesen zu sein.

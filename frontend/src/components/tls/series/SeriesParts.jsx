@@ -48,7 +48,7 @@ export function SeriesProgress({ progress, rounds, words: given, profile = null,
         <p className="tls-type-small text-white/80 tabular-nums">
           <span className="tls-type-card tls-type-num text-white">{progress?.scored || 0}</span>
           <span className="text-white/50"> von {progress?.total || 0} {words.rounds} gewertet</span>
-          {progress?.cancelled > 0 && <span className="text-white/40"> · {progress.cancelled} abgesagt</span>}
+          {progress?.cancelled > 0 && <span className="text-quiet"> · {progress.cancelled} abgesagt</span>}
         </p>
       </div>
       {(steps.length > 0 || final || planned > 0) && (
@@ -161,7 +161,7 @@ export function SeriesFinal({ final }) {
                   {row.place ? `${row.place}.` : "–"}
                   {metal && <span className="sr-only"> ({metal.label})</span>}
                 </span>
-                <span className={`min-w-0 flex-1 ${row.name_hidden ? "text-white/40 italic" : "text-white"}`}>{nameOf(row)}</span>
+                <span className={`min-w-0 flex-1 ${row.name_hidden ? "text-quiet italic" : "text-white"}`}>{nameOf(row)}</span>
                 {row.club_member && <span className="tls-standing-me">Verein</span>}
               </li>
             );

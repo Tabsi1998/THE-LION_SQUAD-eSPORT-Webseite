@@ -11,6 +11,7 @@ import {
   readyAttachmentIds,
 } from "@/lib/chatAttachments";
 import { captureVideoPoster } from "@/lib/videoPoster";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 function newLocalId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -32,12 +33,11 @@ function uploadErrorText(error) {
  */
 export function useChatAttachmentDrafts() {
   const [drafts, setDrafts] = useState([]);
-  const draftsRef = useRef(drafts);
-  draftsRef.current = drafts;
+  const draftsRef = useLatestRef(drafts);
 
   useEffect(() => () => {
     draftsRef.current.forEach((draft) => draft.previewUrl && URL.revokeObjectURL(draft.previewUrl));
-  }, []);
+  }, [draftsRef]);
 
   const update = useCallback((localId, patch) => {
     setDrafts((rows) => rows.map((row) => (row.localId === localId ? { ...row, ...patch } : row)));
@@ -80,7 +80,7 @@ export function useChatAttachmentDrafts() {
       uploadOne(localId, file, kind);
     }
     setDrafts((rows) => [...rows, ...added]);
-  }, [uploadOne]);
+  }, [draftsRef, uploadOne]);
 
   const remove = useCallback((localId) => {
     setDrafts((rows) => rows.filter((row) => {

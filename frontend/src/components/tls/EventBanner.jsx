@@ -16,7 +16,7 @@ export function EventBanner({ event, className = "", eager = false, testId = "ev
   if (!banner) {
     return (
       <div className={`${frame} bg-gradient-to-br from-[#7655CC]/45 via-[#1b1530] to-[#0A0A0A] flex items-center justify-center`} data-testid={testId} data-kind="none">
-        <CalendarDays className="w-12 h-12 text-white/35" aria-hidden="true" />
+        <CalendarDays className="w-12 h-12 text-quiet" aria-hidden="true" />
       </div>
     );
   }

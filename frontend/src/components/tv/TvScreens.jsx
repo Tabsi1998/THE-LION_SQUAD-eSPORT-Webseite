@@ -1,7 +1,7 @@
-import { useRef } from "react";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
 import { checkInView, pauseClock, pauseView, registrationView } from "@/lib/tvScreens";
 import { charsPerLine, wrapLines } from "@/lib/tvType";
+import { useHeld } from "@/hooks/useHeld";
 import { useTv, useTvArea } from "./TvScreen";
 import { useSecondTick } from "./TvTreeNode";
 
@@ -15,9 +15,7 @@ export function TvPauseScreen({ tournament, matches = [] }) {
   const second = useSecondTick();
   const view = pauseView(tournament, matches, second * 1000);
   // Der Balken zeigt, wie viel von der Pause noch übrig ist - gemessen ab dem Moment, ab dem dieser TV die Uhrzeit kennt.
-  const firstRef = useRef({ until: null, seconds: null });
-  if (firstRef.current.until !== view.until) firstRef.current = { until: view.until, seconds: view.seconds };
-  const total = firstRef.current.seconds || 0;
+  const total = useHeld(view.until, () => view.seconds) || 0;
   const share = view.state === "running" && total ? Math.min(1, view.seconds / total) : 0;
   return (
     <section className="tv-screen-pause" data-testid="tv-pause-screen" data-state={view.state}>

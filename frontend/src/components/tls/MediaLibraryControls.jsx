@@ -5,7 +5,7 @@ export function MediaLibrarySearch({ library, testId = "media-library" }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <label className="flex min-w-[12rem] flex-1 items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3">
-        <Search className="h-4 w-4 shrink-0 text-white/40" aria-hidden="true" />
+        <Search className="h-4 w-4 shrink-0 text-quiet" aria-hidden="true" />
         <input
           type="search"
           value={library.search}

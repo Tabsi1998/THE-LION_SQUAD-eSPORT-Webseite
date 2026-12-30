@@ -5,7 +5,6 @@ Middleware verlässt; das Nachschlagen kommt meist aus dem Zwischenspeicher.
 """
 import pathlib
 import sys
-from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -37,16 +36,26 @@ def last_event() -> dict | None:
 
 @pytest.mark.asyncio
 async def test_the_change_is_published_before_the_response_leaves(flow):
+    # Reine ASGI-Schicht (#1804): die Meldung steht schon im Puffer, wenn der Beginn der Antwort hinausgeht.
     _database, server, *_rest = load_application()
-    request = SimpleNamespace(method="POST", url=SimpleNamespace(path="/api/tournaments/irgendwas/register"))
+    from services.asgi_layers import OnResponseStart
 
-    async def call_next(_request):
-        return Response(status_code=200)
+    seen_at_start = []
 
-    response = await server.api_change_notifications(request, call_next)
+    async def send(message):
+        if message["type"] == "http.response.start":
+            seen_at_start.append(last_event())
 
-    assert last_event()["path"] == "/api/tournaments/irgendwas/register"
-    assert response.background is None
+    layer = OnResponseStart(Response(status_code=200), hook=server.api_change_notifications)
+    scope = {"type": "http", "method": "POST", "path": "/api/tournaments/irgendwas/register", "headers": [],
+             "query_string": b"", "server": ("testserver", 80), "scheme": "http"}
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    await layer(scope, receive, send)
+
+    assert seen_at_start and seen_at_start[0]["path"] == "/api/tournaments/irgendwas/register"
 
 
 @pytest.mark.asyncio

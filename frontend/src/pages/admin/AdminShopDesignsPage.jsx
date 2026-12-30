@@ -890,11 +890,15 @@ function MotifSettings({ settings, busy, onSave }) {
   const [ink, setInk] = useState(settings.light_ink);
   const [threshold, setThreshold] = useState(String(settings.threshold).replace(".", ","));
   const [pairValues, setPairValues] = useState(() => pairInputs(settings));
-  useEffect(() => {
+  // Neue Werte vom Server übernehmen, noch im Rendern statt per Effekt: Ein Effekt lief nach dem ersten Anzeigen
+  // nach und überschrieb, was bis dahin schon eingegeben war - auf langsamen Rechnern sichtbar (#3217).
+  const [shown, setShown] = useState(settings);
+  if (shown !== settings) {
+    setShown(settings);
     setInk(settings.light_ink);
     setThreshold(String(settings.threshold).replace(".", ","));
     setPairValues(pairInputs(settings));
-  }, [settings]);
+  }
   const parsed = Number(String(threshold).replace(",", "."));
   const { min_threshold: low, max_threshold: high } = settings.limits;
   const inkValid = /^#[0-9a-f]{6}$/i.test(ink) && ink.toLowerCase() !== "#ffffff";

@@ -11,6 +11,7 @@ import {
   renderAvatarFile,
   zoomAvatarCrop,
 } from "@/lib/avatarCrop";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Profilbild zuschneiden (#1459): Die Löwen-Rahmen zeigen das Foto rund. Nach der Dateiwahl wählt man hier den
 // Ausschnitt - zoomen (Regler, Mausrad, zwei Finger, Plus/Minus) und verschieben (ziehen, Pfeiltasten). Der Ausschnitt
@@ -56,10 +57,9 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
   const [working, setWorking] = useState(false);
   const imgRef = useRef(null);
   const viewRef = useRef(null);
-  const cropRef = useRef(crop);
+  const cropRef = useLatestRef(crop);
   const pointers = useRef(new Map());
   const gesture = useRef(null);
-  cropRef.current = crop;
   const locked = busy || working;
   const dialogRef = useModalBehavior(true, () => {
     if (!locked) onCancel?.();
@@ -70,8 +70,7 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
     viewRef.current?.focus();
   }, []);
 
-  const loadErrorRef = useRef(onLoadError);
-  loadErrorRef.current = onLoadError;
+  const loadErrorRef = useLatestRef(onLoadError);
 
   useEffect(() => {
     if (!file) return undefined;
@@ -90,7 +89,7 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
     setUrl("");
     loadErrorRef.current?.();
     return undefined;
-  }, [file]);
+  }, [file, loadErrorRef]);
 
   const update = useCallback((next) => {
     if (!dims) return;

@@ -39,3 +39,7 @@ test("findet Codes als Zeichenkette und Namen als ganzes Wort", () => {
 test("jede Ausnahme hat eine Begründung", () => {
   for (const [word, reason] of Object.entries(ALLOWED)) assert.ok(reason.length > 40, word);
 });
+
+test("die Tastenfolge braucht keine Ausnahme mehr (#3012)", () => {
+  assert.equal(Object.hasOwn(ALLOWED, "konami"), false);
+});

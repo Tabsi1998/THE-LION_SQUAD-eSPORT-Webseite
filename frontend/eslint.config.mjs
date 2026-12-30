@@ -144,9 +144,9 @@ export default [
     rules: {
       ...react.configs.flat.recommended.rules,
       // react-hooks 7: die klassischen Regeln plus die React-Compiler-Regeln, deren Funde
-      // behoben sind (#3188, Teil 1: globals, immutability, static-components). Die übrigen
-      // Regeln der Voreinstellung (set-state-in-effect, refs) folgen schrittweise, nicht über die
-      // Unterdrückungsliste. purity und preserve-manual-memoization stehen am Ende der Regeln.
+      // behoben sind (#3188, Teil 1: globals, immutability, static-components). Die letzte offene
+      // Regel der Voreinstellung (set-state-in-effect) folgt schrittweise, nicht über die
+      // Unterdrückungsliste. purity, preserve-manual-memoization und refs stehen am Ende der Regeln.
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
       "react-hooks/globals": "error",
@@ -186,6 +186,10 @@ export default [
       // React-Compiler-Regel preserve-manual-memoization (#3188, Teil 3): useMemo/useCallback hängen an genau den
       // Werten, die sie lesen. Eigenschaften wie `challenge?.id` stehen dafür vorher in einer eigenen Konstante.
       "react-hooks/preserve-manual-memoization": "error",
+      // React-Compiler-Regel refs (#3188, Teil 4): beim Rendern kein `ref.current` lesen oder schreiben. Den neuesten Wert
+      // für Effekte und Handler hält hooks/useLatestRef, einen Wert je Schlüssel hooks/useHeld; was die Anzeige braucht,
+      // steht im State.
+      "react-hooks/refs": "error",
     },
   },
   {

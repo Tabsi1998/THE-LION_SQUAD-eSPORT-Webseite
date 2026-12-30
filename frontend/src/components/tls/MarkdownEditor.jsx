@@ -583,7 +583,7 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
       )}
 
       {mode === "preview" && (
-        <div className="min-h-48 p-4 prose-cms tls-type-small" dangerouslySetInnerHTML={{ __html: preview || '<p class="text-white/35">Keine Vorschau</p>' }} />
+        <div className="min-h-48 p-4 prose-cms tls-type-small" dangerouslySetInnerHTML={{ __html: preview || '<p class="text-quiet">Keine Vorschau</p>' }} />
       )}
 
       {mode === "html" && (
@@ -625,9 +625,9 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
             </div>
             <MediaLibrarySearch library={media} testId="markdown-media" />
             {media.loading ? (
-              <div className="text-white/40 py-12 text-center">Lade Medien…</div>
+              <div className="text-quiet py-12 text-center">Lade Medien…</div>
             ) : media.items.length === 0 ? (
-              <div className="text-white/40 py-12 text-center">{media.search ? "Nichts gefunden." : "Keine Bilder in der Medienbibliothek vorhanden."}</div>
+              <div className="text-quiet py-12 text-center">{media.search ? "Nichts gefunden." : "Keine Bilder in der Medienbibliothek vorhanden."}</div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                 {media.items.map((item) => (

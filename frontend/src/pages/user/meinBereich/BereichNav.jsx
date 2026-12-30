@@ -93,7 +93,7 @@ export function BereichListe({ gruppen, offen = {}, testId = "mein-bereich-liste
                 <span className="tls-wrap block tls-type-small text-white/55">{GRUPPEN_TEXT[item.key]}</span>
               </span>
               {count ? <span className="tls-mb-dot shrink-0 rounded-full bg-brand px-2 py-0.5 tls-type-small font-black text-black" aria-hidden="true">{offenText(count)}</span> : null}
-              <ChevronRight className="tls-card__arrow w-4 h-4 shrink-0 text-white/35" aria-hidden="true" />
+              <ChevronRight className="tls-card__arrow w-4 h-4 shrink-0 text-quiet" aria-hidden="true" />
             </Link>
           </li>
         );

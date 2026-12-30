@@ -9,10 +9,11 @@ import {
   MapPinOff, Medal, Megaphone, MessageCircle, MessageSquare, MessageSquareWarning, MessagesSquare, MicOff, MonitorX, Moon,
   MoonStar, Mountain, Music2, Network, Newspaper, PackageOpen, PartyPopper, Percent, Play, Radio, RadioTower, Repeat, Rocket,
   RotateCcw, Scissors, Server, Shield, ShieldAlert, ShieldCheck, Smartphone, Smile, Snail, Snowflake, Sparkles, Star, Sun,
-  Sunrise, Swords, Target, ThermometerSnowflake, ThumbsUp, Ticket, Timer, TrendingDown, TrendingUp, Trophy, Tv, Twitch,
+  Sunrise, Swords, Target, ThermometerSnowflake, ThumbsUp, Ticket, Timer, TrendingDown, TrendingUp, Trophy, Tv,
   Undo2, UserCheck, UserPlus, UserRound, UserRoundX, Users, UsersRound, UserX, Video, VolumeX, WifiOff, Wrench, XCircle,
-  XOctagon, Youtube, Zap, ZapOff,
+  XOctagon, Zap, ZapOff,
 } from "lucide-react";
+import { Twitch, Youtube } from "./brandIcons";
 
 // Jeder Symbol-Name aus dem Katalog und den Kategorien (backend/achievement_catalog) steht hier - sonst zeigte die Seite das
 // Ersatzsymbol. backend/tests/test_achievement_icon_names.py prüft das (#2339).

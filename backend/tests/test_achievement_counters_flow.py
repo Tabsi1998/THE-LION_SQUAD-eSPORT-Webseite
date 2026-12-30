@@ -80,9 +80,12 @@ async def test_signale_mit_deckel_und_saison(flow, monkeypatch):
     user = await flow.add_user(name="Klickerin")
     flow.act_as(user)
     assert (await flow.post("/api/achievements/signal", json={"name": "unsinn"})).status_code == 400
-    res = await flow.post("/api/achievements/signal", json={"name": "konami"})
+    res = await flow.post("/api/achievements/signal", json={"name": "key_sequence"})
     assert res.status_code == 200 and res.json() == {"accepted": True, "count": 1, "day_count": 1, "day": "2026-09-15"}
-    assert (await flow.post("/api/achievements/signal", json={"name": "konami"})).json()["accepted"] is False, "einmal am Tag"
+    assert (await flow.post("/api/achievements/signal", json={"name": "key_sequence"})).json()["accepted"] is False, "einmal am Tag"
+    # Der alte Name (#3012) zählt unter dem neuen - also auch in denselben Deckel.
+    old = await flow.post("/api/achievements/signal", json={"name": "konami"})
+    assert old.status_code == 200 and old.json()["accepted"] is False and old.json()["reason"] == "cap"
     res = await flow.post("/api/achievements/signal", json={"name": "logo_clicks", "count": 150})
     assert res.json()["count"] == 100, "Deckel 100 am Tag"
     # Saisongebunden: Halloween läuft im Test nicht → abgelehnt; erzwungen im Admin → angenommen.
@@ -95,6 +98,23 @@ async def test_signale_mit_deckel_und_saison(flow, monkeypatch):
     assert "signal" in queued["sources"] and not queued.get("full")
     values = await counters.refresh(user["id"], {"signal"})
     assert values["konami_found"] == 1 and values["logo_clicks"] == 100 and values["halloween_bats_scared"] == 1 and values["halloween_pumpkin"] == 0
+
+
+@pytest.mark.asyncio
+async def test_alter_signalname_der_tastenfolge_zaehlt_weiter(flow, monkeypatch):
+    """#3012: Ältere Clients melden noch unter dem alten Namen, und wer die Tastenfolge vorher gefunden hat, behält den
+    Fund - gespeichert wird unter dem neuen Namen, gelesen werden beide."""
+    set_clock(monkeypatch, QUIET_DAY)
+    early = await flow.add_user(name="Frühe Finderin")
+    await flow.db[counters.SIGNALS].insert_one({"user_id": early["id"], "name": "konami", "count": 1, "days": {"2026-01-02": 1}})
+    assert (await counters.refresh(early["id"], {"signal"}))["konami_found"] == 1
+    late = await flow.add_user(name="Alter Client")
+    flow.act_as(late)
+    res = await flow.post("/api/achievements/signals", json={"items": [{"name": "konami", "count": 1}]})
+    assert res.status_code == 200 and res.json()["accepted"] == 1
+    stored = await flow.db[counters.SIGNALS].find_one({"user_id": late["id"]}, {"_id": 0})
+    assert stored["name"] == "key_sequence"
+    assert (await counters.refresh(late["id"], {"signal"}))["konami_found"] == 1
 
 
 async def seed_match(flow, a: dict, b: dict, *, when: str, winner: str, seed_a: int = 2, seed_b: int = 1, match_id: str = "m1"):

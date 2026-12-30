@@ -171,7 +171,7 @@ export function ScheduleChangePanel({ block, matchId, busy, run, onChanged, onAs
                 <span className="font-bold text-white/85">{line.kind}</span>: {line.to}
                 {line.from ? <span className="text-white/45"> (vorher {line.from})</span> : null}
                 {line.who ? <span> · {line.who}</span> : null}
-                {line.at ? <span className="text-white/40"> · {line.at}</span> : null}
+                {line.at ? <span className="text-quiet"> · {line.at}</span> : null}
                 {line.reason ? <div className="text-white/55">Grund: {line.reason}</div> : null}
               </li>
             ))}

@@ -19,7 +19,7 @@ function Line({ cart, row, max, busy, onSave }) {
         {row.image?.src ? (
           <LazyImg src={row.image.src} srcSet={row.image.srcset} sizes="80px" width={80} height={80} alt={row.image.alt || ""}
             className="h-full w-full object-cover" />
-        ) : <ShoppingBag aria-hidden="true" className="m-6 h-8 w-8 text-white/20" />}
+        ) : <ShoppingBag aria-hidden="true" className="m-6 h-8 w-8 text-quiet" />}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-2">
@@ -117,7 +117,7 @@ export function ShopCartSheet({ cart, onClose }) {
         </ul>
       ) : (
         <div className="space-y-3 py-6 text-center" data-testid="shop-cart-empty">
-          <ShoppingBag aria-hidden="true" className="mx-auto h-10 w-10 text-white/25" />
+          <ShoppingBag aria-hidden="true" className="mx-auto h-10 w-10 text-quiet" />
           <p className="tls-type-body text-white/70">Dein Warenkorb ist leer.</p>
           <Link to="/shop" onClick={onClose} className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center px-4">Zum Shop</Link>
         </div>

@@ -34,7 +34,7 @@ export function MultiSelect({ options = [], value = [], onChange, testId = "ms" 
           >
             {on && <Check className="w-3 h-3" />}
             {o.label}
-            {o.hint && <span className="text-white/40 normal-case font-normal">· {o.hint}</span>}
+            {o.hint && <span className="text-quiet normal-case font-normal">· {o.hint}</span>}
           </button>
         );
       })}

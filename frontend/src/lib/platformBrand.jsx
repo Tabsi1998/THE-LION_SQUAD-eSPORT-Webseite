@@ -1,4 +1,5 @@
-import { AtSign, Bird, Box, Castle, CircleDot, Crosshair, Facebook, Flag, Gamepad2, Ghost, Github, Globe, Globe2, Linkedin, MessageCircle, Music2, Orbit, Pin, Radio, Send, Shield, Trophy, Zap } from "lucide-react";
+import { AtSign, Bird, Box, Castle, CircleDot, Crosshair, Flag, Gamepad2, Ghost, Globe, Globe2, MessageCircle, Music2, Orbit, Pin, Radio, Send, Shield, Trophy, Zap } from "lucide-react";
+import { Facebook, Github, Linkedin } from "@/components/tls/brandIcons";
 
 // Marken der Plattformen an einer Stelle (#527, #521): Kennung, Name, Farbe und Logo je Plattform -
 // für das öffentliche Profil (Kasten „Konten“) und die Knöpfe „Mit … verknüpfen“ im eigenen Profil.

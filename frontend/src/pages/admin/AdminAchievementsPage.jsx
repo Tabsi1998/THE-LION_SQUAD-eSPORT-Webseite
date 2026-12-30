@@ -3,9 +3,9 @@
  * Übersicht · Katalog · Vergeben · Saison · Jahresrückblick (#1195) · XP · Vorschau · Negativ und Vorfälle · Statistik.
  * Massenvergabe, Import und XP-Eingriffe nur für Vorstand oder Systemverwaltung (der Server prüft das auch).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertOctagon, Award, BarChart3, BookOpen, CalendarCheck, Eye, LayoutDashboard, Sparkles, Zap } from "lucide-react";
+import { AlertOctagon, Award, BarChart3, BookOpen, CalendarCheck, Eye, LayoutDashboard, Sparkles, Target, Zap } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { OverviewTab } from "./achievements/OverviewTab";
 import { CatalogTab } from "./achievements/CatalogTab";
@@ -13,11 +13,13 @@ import { AwardTab } from "./achievements/AwardTab";
 import { SeasonTab } from "./achievements/SeasonTab";
 import { YearReviewTab } from "./achievements/YearReviewTab";
 import { XpTab } from "./achievements/XpTab";
+import { WeeklyTasksTab } from "./achievements/WeeklyTasksTab";
 import { PreviewTab } from "./achievements/PreviewTab";
 import { NegativeTab } from "./achievements/NegativeTab";
 import { StatsTab } from "./achievements/StatsTab";
 import { useBoardRights } from "./achievements/shared";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 export { MATERIALS, materialColor, materialLabel } from "./achievements/shared";
 
@@ -28,6 +30,7 @@ export const TABS = [
   { key: "season", label: "Saison", icon: CalendarCheck },
   { key: "year", label: "Jahresrückblick", icon: Sparkles },
   { key: "xp", label: "XP", icon: Zap },
+  { key: "weekly", label: "Wochen-Aufgaben", icon: Target },
   { key: "preview", label: "Vorschau", icon: Eye },
   { key: "negative", label: "Negativ & Vorfälle", icon: AlertOctagon },
   { key: "stats", label: "Statistik", icon: BarChart3 },
@@ -47,11 +50,10 @@ export default function AdminAchievementsPage() {
   // Nur ein neuer ?tab= (Zurück im Browser, Link) stellt den Reiter um - verglichen mit dem aktuellen Reiter (Ref), damit
   // ein Klick, der Reiter und Adresse zugleich setzt, nicht kurz auf den alten zurückspringt (#937).
   const requestedValid = valid(requested);
-  const tabRef = useRef(tab);
-  tabRef.current = tab;
+  const tabRef = useLatestRef(tab);
   useEffect(() => {
     if (requestedValid && requested !== tabRef.current) setTabState(requested);
-  }, [requested, requestedValid]);
+  }, [requested, requestedValid, tabRef]);
 
   return (
     <AdminLayout>
@@ -84,6 +86,7 @@ export default function AdminAchievementsPage() {
         {tab === "season" && <SeasonTab />}
         {tab === "year" && <YearReviewTab />}
         {tab === "xp" && <XpTab board={board} />}
+        {tab === "weekly" && <WeeklyTasksTab />}
         {tab === "preview" && <PreviewTab />}
         {tab === "negative" && <NegativeTab />}
         {tab === "stats" && <StatsTab />}

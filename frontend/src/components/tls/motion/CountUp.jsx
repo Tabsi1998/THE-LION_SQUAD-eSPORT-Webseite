@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motionAllowed } from "@/lib/motion";
 import { COUNT_UP_MS, countFrame, countShape, countStart } from "@/lib/countUp";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Baustein „Hochzählen“ (#1950, der eine für die ganze Seite, #1969): eine Zeit, ein Abstand oder eine Zahl läuft beim
 // ersten Sichtbarwerden von null - oder vom alten Wert `from` - auf den Wert: ease-out, in der Form des Endwerts und
@@ -55,8 +56,7 @@ export function CountUp({
 }) {
   const shape = countShape(value, format);
   const text = shape ? shape.text : value === null || value === undefined ? "" : String(value);
-  const live = useRef({ value, format, from, onDone, split });
-  live.current = { value, format, from, onDone, split };
+  const live = useLatestRef({ value, format, from, onDone, split });
   const ref = useRef(null);
   const digits = useRef(null);
   const finished = useRef(null);

@@ -42,7 +42,7 @@ test("Schichten mit Stand; Anfrage nach Rückfrage, abgelehnt schickt nichts; R�
   const no = jest.fn(async (_title: string, _message: string) => false);
   const { rerender } = await render(<MemberHelperShiftsScreen navigation={navigation} route={route} confirmShift={no} />);
   await waitFor(() => expect(screen.getByTestId("helper-event-5")).toBeTruthy());
-  expect(shiftWhen(shift(51))).toContain("14:00–16:00 Uhr");
+  expect(shiftWhen(shift(51))).toMatch(/ · 14:00–16:00$/);
   expect(screen.getByTestId("shift-53-mine")).toBeTruthy();
   expect(screen.getByText(/einem Dienst/)).toBeTruthy();
 

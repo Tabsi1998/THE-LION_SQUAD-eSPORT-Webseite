@@ -31,7 +31,7 @@ export const ALIASES = Object.freeze({
   "gamepad-2": "gamepad",
   ghost: "pumpkin-night",
   "image-off": "negative",
-  keyboard: "konami",
+  keyboard: "arrow-keys",
   "map-off": "lost",
   "message-square": "speech-bubble",
   "messages-square": "speech-bubbles",

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Search, Sticker as StickerIcon, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { searchStickers, stickerSrc } from "@/lib/stickers";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // Ein Katalog für alle Chats der Seite. Beim Öffnen wird er trotzdem neu
 // geholt, damit ein frisch angelegtes Paket ohne Neuladen erscheint.
@@ -30,8 +31,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [activePackId, setActivePackId] = useState(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const closeRef = useLatestRef(onClose);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -54,7 +54,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
       cancelled = true;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [closeRef, open]);
 
   if (!open) return null;
 
@@ -68,7 +68,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
       <div className="flex items-center gap-2">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Sticker suchen</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/35" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-quiet" />
           <input
             type="search"
             value={query}

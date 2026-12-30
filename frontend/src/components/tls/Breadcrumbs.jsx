@@ -18,7 +18,7 @@ export function Breadcrumbs({ items = [], className = "" }) {
           const isLast = idx === items.length - 1;
           return (
             <li key={`${item.to || item.label}-${idx}`} className="inline-flex items-center gap-1">
-              {idx > 0 && <ChevronRight className="w-3 h-3 text-white/30" />}
+              {idx > 0 && <ChevronRight className="w-3 h-3 text-quiet" />}
               {isLast || !item.to ? (
                 <span className="px-1 py-0.5 text-white/80 font-medium" aria-current="page">
                   {item.label}

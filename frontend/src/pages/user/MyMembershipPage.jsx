@@ -156,7 +156,7 @@ export default function MyMembershipPage() {
                       Status:{" "}
                       <strong className="text-honor">{STATUS_LABELS[h.to_status] || h.to_status || "—"}</strong>
                       {h.from_status && h.from_status !== h.to_status && (
-                        <span className="text-white/40"> (vorher: {STATUS_LABELS[h.from_status] || h.from_status})</span>
+                        <span className="text-quiet"> (vorher: {STATUS_LABELS[h.from_status] || h.from_status})</span>
                       )}
                     </div>
                     <div className="tls-type-small text-quiet mt-0.5">{formatWhen(h.at)}</div>
@@ -403,7 +403,7 @@ function WebsiteProfileCard() {
       <form onSubmit={save} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="membership-website-form">
         {fields.map((field) => (
           <label key={field.code} className={`block ${field.type === "textarea" ? "sm:col-span-2" : ""}`}>
-            <div className="tls-type-label text-white/60 mb-1.5">{field.label}{!field.editable && <span className="ml-2 normal-case tracking-normal text-white/35">pflegt der Verein</span>}</div>
+            <div className="tls-type-label text-white/60 mb-1.5">{field.label}{!field.editable && <span className="ml-2 normal-case tracking-normal text-quiet">pflegt der Verein</span>}</div>
             {field.editable
               ? <WebsiteFieldInput field={field} value={value(field)} onChange={(v) => setDraft((d) => ({ ...d, [field.code]: v }))} />
               : <div className="tls-type-small text-white/80" data-testid={`membership-website-${field.code}`}>{websiteFieldText(field) || "–"}</div>}

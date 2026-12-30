@@ -32,7 +32,7 @@ export function useSponsorImpressions(source) {
   const observer = useRef(null);
   const timer = useRef(null);
   const ids = useRef(new WeakMap());
-  if (!log.current) log.current = createImpressionLog();
+  if (log.current === null) log.current = createImpressionLog();
 
   const flush = useCallback(() => {
     window.clearTimeout(timer.current);

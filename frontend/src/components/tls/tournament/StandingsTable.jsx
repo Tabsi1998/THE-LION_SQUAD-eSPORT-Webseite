@@ -80,7 +80,7 @@ function Form({ form }) {
       {list.length ? list.map((letter, index) => (
         // Die Reihenfolge ist fest (ältestes links) - der Index ist hier der Schlüssel.
         <span key={index} className="tls-standing-form__dot" data-result={letter} aria-hidden="true">{FORM_LETTERS[letter]}</span>
-      )) : <span className="text-white/30" aria-hidden="true">–</span>}
+      )) : <span className="text-quiet" aria-hidden="true">–</span>}
     </span>
   );
 }
@@ -192,7 +192,7 @@ export function StandingsTable({ rows, kind = "league", changed, registerRow, ce
                   <td className="pr-4 py-2.5 text-right hidden sm:table-cell">
                     {row.rank <= 4 ? (
                       <a href={certificateHref(row)} target="_blank" rel="noreferrer" className="tls-type-label text-[var(--tls-honor)] hover:text-white">PDF</a>
-                    ) : <span className="text-white/25">–</span>}
+                    ) : <span className="text-quiet">–</span>}
                   </td>
                 )}
               </tr>

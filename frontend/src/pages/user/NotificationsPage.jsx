@@ -100,7 +100,7 @@ export default function NotificationsPage() {
 
 function NoNotifications({ tab }) {
   return (
-    <div className="px-4 py-14 text-center text-white/40">
+    <div className="px-4 py-14 text-center text-quiet">
       <Inbox className="w-8 h-8 mx-auto mb-2 opacity-50" />
       <div className="tls-type-small">{tab === "unread" ? "Keine ungelesenen Benachrichtigungen." : "Keine Benachrichtigungen."}</div>
     </div>

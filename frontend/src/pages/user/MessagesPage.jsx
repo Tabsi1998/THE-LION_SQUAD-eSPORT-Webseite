@@ -20,6 +20,7 @@ import { useChatFullscreen } from "./messages/useChatFullscreen";
 import { mergeMessages } from "./messages/messageGroups";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { BreakableName } from "@/components/tls/BreakableName";
+import { LoewenRing } from "@/components/tls/LoewenRing";
 
 // Chats (#1148, vorher „Nachrichten“, #254): links alle Unterhaltungen - Direktnachrichten, Team-, Turnier- und
 // Match-Chats - das Neueste oben, mit der Zahl der Ungelesenen; rechts die Direktnachricht in fester Höhe mit eigener
@@ -290,7 +291,7 @@ export default function MessagesPage() {
                 <h1 className="tls-type-title"><ShortCaps>Chats</ShortCaps></h1>
               </div>
               <div className="relative mt-3">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-quiet" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -329,9 +330,14 @@ export default function MessagesPage() {
                     const unread = Number(item.unread_count || 0);
                     const body = (
                       <>
-                        <span className={`mt-0.5 shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-sm ${item.kind === "tournament" ? "bg-brand/10 text-brand" : "bg-brand/10 text-brand"}`}>
-                          <Icon className="w-4 h-4" />
-                        </span>
+                        {/* Direktnachricht (#2753): der Löwen-Rahmen der Person als Ring - wie im Kopf und in der Seitenleiste. */}
+                        {item.kind === "direct" && item.level ? (
+                          <LoewenRing avatarUrl={item.image} name={item.title} level={item.level} prestige={item.prestige} px={36} className="mt-0.5" testId="chat-list-ring" />
+                        ) : (
+                          <span className="mt-0.5 shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-sm bg-brand/10 text-brand">
+                            <Icon className="w-4 h-4" />
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
                             <span className={`font-bold tls-type-small ${nameWrapClass(item.title)} ${unread ? "text-white" : "text-white/85"}`}><BreakableName>{item.title}</BreakableName></span>
@@ -422,7 +428,7 @@ export default function MessagesPage() {
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center p-8 text-center text-white/40">
+              <div className="flex-1 flex items-center justify-center p-8 text-center text-quiet">
                 <div>
                   <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-50" />
                   <div className="font-bold uppercase">Chat auswählen</div>

@@ -47,7 +47,7 @@ function usePresentTargets(keys) {
     observer.observe(node, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
   }, [wanted]);
-  return { ref, keys: new Set(found ? found.split(" ") : []) };
+  return [ref, new Set(found ? found.split(" ") : [])];
 }
 
 export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canApplications, canRoster, formProps, onJump, applicationsWaiting = 0,
@@ -62,14 +62,14 @@ export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canAppl
   ) : null;
   // Leere Ziele blendet die Leiste aus (#2539): Abschnitte wie Los oder Nachmeldungen zeigen sich nur mit Inhalt - ein Sprung ins Leere
   // führte nirgends hin. Was es gibt, liest die Leiste aus dem Reiter selbst, auch wenn ein Abschnitt später nachlädt.
-  const present = usePresentTargets(JUMPS.map(([key]) => key));
+  const [presentRef, presentKeys] = usePresentTargets(JUMPS.map(([key]) => key));
   const jumps = JUMPS.filter(([key]) => (solo && !SOLO_JUMPS.has(key) ? false
     : key === "anmeldungen" || key === "auslosung" || key === "nachmeldungen" ? canApplications
-      : key === "kader" ? canRoster : key === "startrechte" ? canSeason || canApplications : canSeason)).filter(([key]) => present.keys.has(key));
+      : key === "kader" ? canRoster : key === "startrechte" ? canSeason || canApplications : canSeason)).filter(([key]) => presentKeys.has(key));
   // Los und Nachmeldungen rechnen mit Co-Teams - in der Solo-Liga folgen sie. Startrechte gibt es für beide Arten (S9).
   const teamPanels = !solo;
   return (
-    <div className="space-y-6" ref={present.ref}>
+    <div className="space-y-6" ref={presentRef}>
       {jumps.length > 1 ? (
         <nav aria-label="Abschnitte" className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small" data-testid="season-entry-jumps">
           {jumps.map(([key, label]) => (

@@ -182,7 +182,7 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
           maxLength={NOTICE_MAX}
           rows={2}
           placeholder="z. B. Pause bis 14:30"
-          className="mt-2 w-full resize-none rounded-sm border border-white/15 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-brand focus:outline-none"
+          className="mt-2 w-full resize-none rounded-sm border border-white/15 bg-black/40 px-3 py-2 text-base text-white placeholder:text-quiet focus:border-brand focus:outline-none"
           data-testid="notice-text-input"
         />
         <div className={`mt-1 text-right tls-type-small tabular-nums ${length > NOTICE_MAX - 20 ? "text-warn" : "text-quiet"}`} data-testid="notice-count">{length}/{NOTICE_MAX}</div>

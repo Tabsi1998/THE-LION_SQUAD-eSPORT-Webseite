@@ -94,7 +94,7 @@ export function TeamDayPanel({ tournament }) {
                     className="w-4 h-4 accent-brand"
                   />
                 ) : (
-                  <span className={`w-4 h-4 inline-flex items-center justify-center ${on ? "text-brand" : "text-white/20"}`}>{on ? <Check className="w-4 h-4" /> : "·"}</span>
+                  <span className={`w-4 h-4 inline-flex items-center justify-center ${on ? "text-brand" : "text-quiet"}`}>{on ? <Check className="w-4 h-4" /> : "·"}</span>
                 )}
                 <span className={`flex-1 ${nameWrapClass(member.display_name)} tls-type-small font-bold`}><BreakableName>{member.display_name}</BreakableName></span>
                 <span className={`tls-type-label ${on ? "text-brand" : "text-white/45"}`}>{label}</span>

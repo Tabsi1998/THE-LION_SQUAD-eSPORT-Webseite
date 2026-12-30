@@ -64,7 +64,7 @@ export function TeamMark({ name, logo, size = 20, className = "" }) {
 }
 
 function TeamName({ side, won, logo, align = "left" }) {
-  if (!side) return <span className="text-white/40">–</span>;
+  if (!side) return <span className="text-quiet">–</span>;
   const tone = won ? "text-white font-bold" : "text-white/75";
   // Ganz lesbar statt abgeschnitten: der Name bricht um; nennt das Co-Team das Hauptteam schon, fällt es am Handy weg.
   const { club, squad, redundant } = splitTeamName(side.name);
@@ -193,7 +193,7 @@ function Week({ week, logos, order }) {
     return (
       <li className="tls-league-week" data-kind="pause" data-testid={`league-week-${week.week}`}>
         <div className="tls-league-week__head">
-          <Coffee className="h-4 w-4 text-white/40" aria-hidden="true" />
+          <Coffee className="h-4 w-4 text-quiet" aria-hidden="true" />
           <span className="font-semibold text-white/70">{week.label}</span>
           <span className="ml-auto tls-type-small text-quiet tabular-nums">{weekHeading(week)}</span>
         </div>

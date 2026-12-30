@@ -10,7 +10,7 @@ const STATE_CLASS = {
   ok: "border-ok/40 text-ok",
   missing: "border-warn/50 text-warn",
   optional: "border-white/15 text-white/50",
-  unknown: "border-white/10 text-white/35",
+  unknown: "border-white/10 text-quiet",
 };
 const STATE_LABEL = { ok: "Eingerichtet", missing: "Fehlt", optional: "Optional", unknown: "–" };
 

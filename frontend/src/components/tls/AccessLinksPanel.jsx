@@ -277,8 +277,8 @@ export function AccessLinksPanel({ targetType, targetId, allowRegister = false, 
             <div className="min-w-0">
               <div className="tls-type-small font-bold text-white/80">
                 <StatusChip status={linkState(link)} testId={`access-link-state-${link.id}`} />
-                <span className="text-white/30"> · </span>
-                {linkGrantsText(link.grants)} {link.note ? <span className="text-white/40 font-normal">- {link.note}</span> : null}
+                <span className="text-quiet"> · </span>
+                {linkGrantsText(link.grants)} {link.note ? <span className="text-quiet font-normal">- {link.note}</span> : null}
               </div>
               <div className="mt-0.5 tls-type-small text-quiet">
                 {linkUseText(link)}

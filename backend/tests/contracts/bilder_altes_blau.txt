@@ -1,3 +1,0 @@
-docs/assets/helfer/a3-ergebnis-app.png
-docs/assets/helfer/a4-rueckgaengig-app.png
-docs/assets/helfer/x-aufmerksamkeit-app.png

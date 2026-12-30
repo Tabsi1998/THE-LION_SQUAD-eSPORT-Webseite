@@ -62,7 +62,7 @@ function TeamCell({ row, index, rows, drivers, lead }) {
 }
 
 function TeamResult({ result, name, rows }) {
-  if (!result) return <span className="text-white/20" title={`${name}: nicht dabei`}><span aria-hidden="true">–</span><span className="sr-only">{`${name}: nicht dabei`}</span></span>;
+  if (!result) return <span className="text-quiet" title={`${name}: nicht dabei`}><span aria-hidden="true">–</span><span className="sr-only">{`${name}: nicht dabei`}</span></span>;
   const who = (result.drivers || []).map((key) => nameOf(rows.find((item) => item.key === key))).join(", ");
   const label = `${name}: ${formatNumber(result.points)} ${Number(result.points) === 1 ? "Punkt" : "Punkte"}${who ? ` (${who})` : ""}`;
   return (

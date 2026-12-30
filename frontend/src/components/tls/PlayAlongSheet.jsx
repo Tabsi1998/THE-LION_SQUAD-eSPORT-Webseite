@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle, Clock, Flag, Trophy, Users, X } from "lucide-react";
 import { api, formatRequestError } from "@/lib/api";
@@ -10,6 +10,7 @@ import { offerFriendsHint } from "@/lib/friendsHint";
 import { offerCalendarHint } from "@/lib/calendarHint";
 import { registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
 import { KIND_COLORS } from "@/lib/categoryColors";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 // „Spielst du auch mit?“ (#1184): nach der Event-Anmeldung die Turniere des Events in einem Schritt. Am Handy ein Blatt
 // von unten, ab 640 px mittig. Haken nur bei Einzel-Turnieren; Team-Turniere sagen, dass die Teamleitung anmeldet (Teamleitungen
@@ -82,8 +83,7 @@ export function PlayAlongSheet({ event, from = "", userId = null, onClose }) {
   const { submitting, submitOnce } = useSubmissionGuard();
   const dialogRef = useModalBehavior(Boolean(entries?.length), () => onClose?.());
   // Geladen wird nur beim Öffnen (je Event); Schließen und Vorauswahl nehmen dabei den aktuellen Stand (#937).
-  const latest = useRef({ from, onClose });
-  latest.current = { from, onClose };
+  const latest = useLatestRef({ from, onClose });
 
   useEffect(() => {
     let alive = true;
@@ -97,7 +97,7 @@ export function PlayAlongSheet({ event, from = "", userId = null, onClose }) {
       setSelected(initialSelection(data.entries, latest.current.from));
     }).catch(() => { if (alive) latest.current.onClose?.(); });
     return () => { alive = false; };
-  }, [event.id]);
+  }, [event.id, latest]);
 
   const rows = useMemo(() => playAlongRows(entries, { multiDay: Boolean(event.schedule?.multi_day) }), [entries, event.schedule?.multi_day]);
   const sum = selectionTotal(entries, selected);

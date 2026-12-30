@@ -85,7 +85,7 @@ export default function MemberDocumentsPage() {
             ))}
           </div>
           <div className="relative w-full md:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-quiet" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Dokumente suchen…" data-testid="docs-search" className="w-full bg-[#0A0A0A] border border-white/10 pl-9 pr-3 py-2 rounded-sm text-sm" />
           </div>
         </div>

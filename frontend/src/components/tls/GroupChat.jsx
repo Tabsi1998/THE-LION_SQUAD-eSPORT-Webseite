@@ -8,6 +8,7 @@ import { MentionText } from "@/components/tls/MentionText";
 import { MentionTextarea } from "@/components/tls/MentionTextarea";
 import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
 import { When } from "@/components/tls/When";
+import { PrestigeName } from "@/components/tls/LevelAvatarFrame";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { useOptionalPrompt } from "@/components/tls/ConfirmDialog";
 import { ChatAttachButton, ChatAttachmentDrafts, ChatMessageAttachments } from "@/components/tls/ChatAttachments";
@@ -184,7 +185,7 @@ export function GroupChat({
                   <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[85%] min-w-0 border rounded-sm px-3 py-2 ${mine ? "border-brand/40 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"}`}>
                       <div className="flex items-center gap-2 tls-type-small text-quiet">
-                        <span className={`min-w-0 tls-wrap ${mine ? "text-brand" : "text-white/55"}`}>{name}</span>
+                        <span className={`min-w-0 tls-wrap ${mine ? "text-brand" : "text-white/55"}`}><PrestigeName name={name} prestige={message.author?.prestige} testId={`${testId}-author-${message.id}`} /></span>
                         {message.created_at && <span className="shrink-0"><When value={message.created_at} /></span>}
                         {reportable ? (
                           <button
@@ -193,7 +194,7 @@ export function GroupChat({
                             aria-label={`Nachricht von ${name} melden`}
                             title="Nachricht melden"
                             data-testid={`${testId}-report-${message.id}`}
-                            className="tls-hit tls-chat-press ml-auto -my-1 -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-white/35 hover:text-warn focus-visible:text-warn transition-[color,transform] duration-fast ease-tls"
+                            className="tls-hit tls-chat-press ml-auto -my-1 -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-quiet hover:text-warn focus-visible:text-warn transition-[color,transform] duration-fast ease-tls"
                           >
                             <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>

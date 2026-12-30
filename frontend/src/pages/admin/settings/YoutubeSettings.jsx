@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Youtube } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Youtube } from "@/components/tls/brandIcons";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";

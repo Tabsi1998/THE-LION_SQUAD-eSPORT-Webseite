@@ -128,6 +128,8 @@ const LeagueApplyPage = lazyPage(() => import("@/pages/public/LeagueApplyPage"))
 const MatchPage = lazyPage(() => import("@/pages/public/MatchPage"));
 // Turnierleitung am Handy (#1156): Ergebnisse eintragen, was fehlt, Streitfälle - nur für die Turnierleitung des Turniers.
 const TournamentLeadPage = lazyPage(() => import("@/pages/public/TournamentLeadPage"));
+const StationCheckinPage = lazyPage(() => import("@/pages/public/StationCheckinPage"));
+const StationQrPage = lazyPage(() => import("@/pages/public/StationQrPage"));
 const EsportsOverviewPage = lazyPage(() => import("@/pages/public/EsportsOverviewPage"));
 const F1ListPage = lazyPage(() => import("@/pages/public/F1ListPage"));
 const F1DetailPage = lazyPage(() => import("@/pages/public/F1DetailPage"));
@@ -167,6 +169,8 @@ const HelpTopicPage = lazyPage(() => import("@/pages/public/HelpTopicPage"));
 
 const DashboardPage = lazyPage(() => import("@/pages/user/DashboardPage"));
 const YearReviewPage = lazyPage(() => import("@/pages/user/YearReviewPage"));
+// Übungsmodus für Helfer (#1685): ein Übungsturnier je Konto mit Testspielern und Tour - nichts davon ist öffentlich.
+const PracticeDrillPage = lazyPage(() => import("@/pages/user/PracticeDrillPage"));
 const MessagesPage = lazyPage(() => import("@/pages/user/MessagesPage"));
 const NotificationsPage = lazyPage(() => import("@/pages/user/NotificationsPage"));
 const MatchHubPage = lazyPage(() => import("@/pages/user/MatchHubPage"));
@@ -295,6 +299,7 @@ const StationTVPage = lazyPage(() => import("@/pages/display/StationTVPage"));
 const EventTVPage = lazyPage(() => import("@/pages/display/EventTVPage"));
 const EventCallsTVPage = lazyPage(() => import("@/pages/display/EventCallsTVPage"));
 const EventDutyTVPage = lazyPage(() => import("@/pages/display/EventDutyTVPage"));
+const EventVoteTVPage = lazyPage(() => import("@/pages/display/EventVoteTVPage"));
 // Terminal der Getränke-Strichliste (#2616): Tablet vor Ort, nur mit dem Terminal-Zugang im Link.
 const EventTallyTerminalPage = lazyPage(() => import("@/pages/display/EventTallyTerminalPage"));
 // Map-Veto am TV (#1651): öffentlich wie Matchseite und Event-TV, mit Anzeige-Schlüssel auch für Staffeln „Nur Mitglieder“.
@@ -412,6 +417,9 @@ function App() {
           <Route path="/liga/:league/:season/gesamtwertung" element={<LeagueSeasonOverallPage />} />
           <Route path="/liga/:league/:season/anmelden" element={<ProtectedRoute><LeagueApplyPage /></ProtectedRoute>} />
           <Route path="/tournaments/:slug/leitung" element={<TournamentLeadPage />} />
+          {/* Selbst-Check-in an der Station per QR (#1654) - der QR-Code an der Station führt hierher. */}
+          <Route path="/tournaments/:slug/antreten/:stationId" element={<ProtectedRoute><StationCheckinPage /></ProtectedRoute>} />
+          <Route path="/tournaments/:slug/leitung/station-qr/:stationId" element={<ProtectedRoute><StationQrPage /></ProtectedRoute>} />
           <Route path="/tournaments/:slug/ergebnis/:username" element={<ResultSharePage />} />
           <Route path="/matches/:id" element={<MatchPage />} />
           <Route path="/f1" element={<FastLapLegacyRedirect />} />
@@ -457,6 +465,7 @@ function App() {
           {/* User */}
           <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/dein-jahr" element={<ProtectedRoute><YearReviewPage /></ProtectedRoute>} />
+          <Route path="/turniertag/uebung" element={<ProtectedRoute><PracticeDrillPage /></ProtectedRoute>} />
           {/* Vereinsshop (#1714): Kasse und eigene Bestellung - angemeldet; den Zugang je Stufe prüft der Server (404). */}
           <Route path="/shop/kasse" element={<ProtectedRoute><ShopCheckoutPage /></ProtectedRoute>} />
           <Route path="/shop/bestellung/:orderId" element={<ProtectedRoute><ShopOrderPage /></ProtectedRoute>} />
@@ -638,6 +647,7 @@ function App() {
           <Route path="/display/event/:id" element={<EventTVPage />} />
           <Route path="/display/event/:id/calls" element={<EventCallsTVPage />} />
           <Route path="/display/event/:id/dienst" element={<EventDutyTVPage />} />
+          <Route path="/display/event/:id/abstimmung" element={<EventVoteTVPage />} />
           <Route path="/display/event/:id/strichliste" element={<EventTallyTerminalPage />} />
           <Route path="/display/veto/:matchId" element={<VetoTVPage />} />
           <Route path="/display/bracket/:id" element={<BracketTvRoute />} />

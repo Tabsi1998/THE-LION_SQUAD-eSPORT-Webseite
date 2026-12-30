@@ -46,7 +46,7 @@ function Name({ row }) {
       {row.club_member && row.profile_slug ? (
         <Link to={`/members/${row.profile_slug}`} className="tls-standing-name text-white font-semibold hover:text-brand focus-visible:text-brand">{name}</Link>
       ) : (
-        <span className={`tls-standing-name ${row.name_hidden ? "text-white/40 italic" : "text-white font-medium"}`}>{name}</span>
+        <span className={`tls-standing-name ${row.name_hidden ? "text-quiet italic" : "text-white font-medium"}`}>{name}</span>
       )}
       {row.club_member && <span className="tls-standing-me">Verein</span>}
     </span>
@@ -69,7 +69,7 @@ export function Points({ row, topN }) {
 }
 
 function ResultValue({ result, name }) {
-  if (!result) return <span className="text-white/20" aria-label={`${name}: nicht dabei`}>–</span>;
+  if (!result) return <span className="text-quiet" aria-label={`${name}: nicht dabei`}>–</span>;
   return (
     <span className={result.dropped ? "tls-series-dropped" : undefined} title={resultLabel(result, name)} data-dropped={result.dropped ? "true" : undefined}>
       <span aria-hidden="true">{formatNumber(result.points)}</span>
@@ -120,7 +120,7 @@ function RoundHead({ round, index, href }) {
 /** Kopf mit Runden über ihren Läufen (#1930): eine Runde mit einem Lauf steht über zwei Zeilen, eine mit mehreren
  * spannt über ihre Läufe, darunter je Lauf das Kürzel. */
 function WeekendHead({ groups, columns, label, extraColumn, roundHref }) {
-  const cancelled = (round) => (round.state === "cancelled" ? "line-through text-white/25" : "");
+  const cancelled = (round) => (round.state === "cancelled" ? "line-through text-quiet" : "");
   const sub = groups.filter((group) => group.rounds.length > 1).flatMap((group) => group.rounds);
   return (
     <thead className="tls-type-label text-white/50">
@@ -133,7 +133,7 @@ function WeekendHead({ groups, columns, label, extraColumn, roundHref }) {
           return (
             <th key={group.key} scope={single ? "col" : "colgroup"} colSpan={single ? undefined : group.rounds.length} rowSpan={single ? 2 : undefined}
               title={group.state === "cancelled" ? "Abgesagt" : undefined}
-              className={`px-2 font-semibold whitespace-nowrap ${single ? "py-2.5 text-right align-bottom border-b border-white/10" : "pt-2.5 pb-1 text-center align-bottom"} ${single ? cancelled(group.rounds[0]) : group.state === "cancelled" ? "line-through text-white/25" : ""}`}
+              className={`px-2 font-semibold whitespace-nowrap ${single ? "py-2.5 text-right align-bottom border-b border-white/10" : "pt-2.5 pb-1 text-center align-bottom"} ${single ? cancelled(group.rounds[0]) : group.state === "cancelled" ? "line-through text-quiet" : ""}`}
               data-testid={single ? undefined : "series-weekend-head"}>
               {single ? <RoundHead round={group.rounds[0]} index={index} href={roundHref?.(group.rounds[0])} /> : (
                 <HeadLink href={roundHref?.(group.lead)} title={`Ergebnis ${roundLabel({ ...group.lead, position: group.lead.position || index + 1 })}`}>
@@ -173,7 +173,7 @@ function DesktopTable({ rows, columns, groups, topN, cutAfter, label, view }) {
             <th scope="col" className="text-left pl-4 pr-1 py-2.5 w-16 font-semibold">#</th>
             <th scope="col" className="text-left px-2 py-2.5 font-semibold">Name</th>
             {columns.map((round, index) => (
-              <th key={round.id} scope="col" title={round.state === "cancelled" ? "Abgesagt" : undefined} className={`px-2 py-2.5 text-right align-bottom font-semibold whitespace-nowrap ${round.state === "cancelled" ? "line-through text-white/25" : ""}`}>
+              <th key={round.id} scope="col" title={round.state === "cancelled" ? "Abgesagt" : undefined} className={`px-2 py-2.5 text-right align-bottom font-semibold whitespace-nowrap ${round.state === "cancelled" ? "line-through text-quiet" : ""}`}>
                 {/* Flagge des Rennens (#1925) über dem Kürzel - Spalten ohne Land bleiben auf derselben Grundlinie. */}
                 <RoundHead round={round} index={index} href={view.roundHref?.(round)} />
               </th>
@@ -240,7 +240,7 @@ function MobileCards({ rows, allCount, columns, topN, expanded, onExpand, view }
                     if (!result) return null;
                     return (
                       <span key={round.id} className="whitespace-nowrap">
-                        <span className="text-white/35" aria-hidden="true">{name} </span>
+                        <span className="text-quiet" aria-hidden="true">{name} </span>
                         {view.renderResult(result, name, row)}
                       </span>
                     );

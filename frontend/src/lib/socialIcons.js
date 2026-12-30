@@ -1,4 +1,5 @@
-import { AtSign, Cloud, Gamepad2, Ghost, Github, Globe, Hash, Link2, Linkedin, Mail, MessageSquare, Music, Pin, Radio, Send, Video } from "lucide-react";
+import { AtSign, Cloud, Gamepad2, Ghost, Globe, Hash, Link2, Mail, MessageSquare, Music, Pin, Radio, Send, Video } from "lucide-react";
+import { Github, Linkedin } from "@/components/tls/brandIcons";
 
 // Symbole der Kanäle - Footer (Socials des Vereins), Partnerseiten (#469), die Auswahl unter
 // Einstellungen → Socials und die App nehmen dieselben Schlüssel und Farben. Wo es einen eigenen

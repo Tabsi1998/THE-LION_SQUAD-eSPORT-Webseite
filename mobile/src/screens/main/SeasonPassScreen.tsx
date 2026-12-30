@@ -11,7 +11,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
 import type { MoreStackParamList } from "../../navigation/types";
 import { colors, radius, numeric, typeScale } from "../../theme";
-import { viennaDate } from "../../lib/vienna";
+import { formatRange } from "../../lib/format";
 import { openTab } from "../../navigation/rootNavigation";
 import { YouFrame, YouTag } from "../../components/YouFrame";
 
@@ -160,8 +160,7 @@ export function SeasonPassScreen({ navigation }: Props) {
           </Muted>
           {season?.start_date || season?.end_date ? (
             <Muted style={styles.dateRange}>
-              {season.start_date ? formatDate(season.start_date) : "Start offen"}
-              {season.end_date ? ` - ${formatDate(season.end_date)}` : ""}
+              {season.start_date ? formatRange(season.start_date, season.end_date) : `Start offen – ${formatRange(season.end_date)}`}
             </Muted>
           ) : null}
         </View>
@@ -333,14 +332,6 @@ function entryEvents(entry: JahreswertungEntry) {
 function formatPoints(value: number) {
   if (!Number.isFinite(value)) return "0";
   return (Number.isInteger(value) ? value : Number(value.toFixed(1))).toLocaleString("de-AT");
-}
-
-function formatDate(iso: string) {
-  try {
-    return viennaDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
-  } catch {
-    return iso;
-  }
 }
 
 const styles = StyleSheet.create({
